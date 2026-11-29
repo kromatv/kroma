@@ -55,25 +55,25 @@ fn events_sql(played_percent: i64) -> String {
     )
 }
 
-type Raw = (String, String, String, Option<i64>, String, i64, f64);
-
 fn event(r: &rusqlite::Row<'_>) -> rusqlite::Result<ViewingEvent> {
-    let (user_id, title, item, at, kind, finished, ratio) = Raw::try_from(r)?;
     Ok(ViewingEvent {
-        user_id,
-        title,
-        item,
-        at: at.unwrap_or(0),
-        what: what(&kind, finished == 1, ratio as f32),
+        user_id: r.get(0)?,
+        title: r.get(1)?,
+        item: r.get(2)?,
+        at: r.get::<_, Option<i64>>(3)?.unwrap_or(0),
+        what: what(r)?,
     })
 }
 
-fn what(kind: &str, finished: bool, ratio: f32) -> Viewing {
-    match kind {
+fn what(r: &rusqlite::Row<'_>) -> rusqlite::Result<Viewing> {
+    Ok(match r.get::<_, String>(4)?.as_str() {
         "play" => Viewing::Play,
         "saved" => Viewing::Saved,
-        _ => Viewing::Progress { finished, ratio },
-    }
+        _ => Viewing::Progress {
+            finished: r.get::<_, i64>(5)? == 1,
+            ratio: r.get::<_, f64>(6)? as f32,
+        },
+    })
 }
 
 /// Every viewer's events, oldest first. It reads every progress, watched, play
