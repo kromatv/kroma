@@ -8,6 +8,16 @@ use rusqlite::params;
 
 use crate::Pool;
 
+pub(super) const PLAYS: &str =
+    "SELECT COALESCE(i.show_id, ph.item_id), COUNT(*), MAX(ph.ended_at) \
+    FROM play_history ph LEFT JOIN items i ON i.id = ph.item_id \
+    WHERE ph.user_id = ?1 AND ph.item_id IS NOT NULL GROUP BY 1";
+
+pub(super) const HOUSEHOLD_PLAYS: &str =
+    "SELECT DISTINCT ph.user_id, COALESCE(i.show_id, ph.item_id) \
+    FROM play_history ph LEFT JOIN items i ON i.id = ph.item_id \
+    WHERE ph.user_id IS NOT NULL AND ph.item_id IS NOT NULL";
+
 /// One viewer's history with one movie or one show. An episode folds into its
 /// show, so a binge reads as one strong entry and not as a row of weak ones.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -73,11 +83,7 @@ pub fn engagements(
     }
     drop(stmt);
 
-    let mut stmt = conn.prepare(
-        "SELECT COALESCE(i.show_id, ph.item_id), COUNT(*), MAX(ph.ended_at) \
-           FROM play_history ph LEFT JOIN items i ON i.id = ph.item_id \
-          WHERE ph.user_id = ?1 AND ph.item_id IS NOT NULL GROUP BY 1",
-    )?;
+    let mut stmt = conn.prepare(PLAYS)?;
     let rows = stmt.query_map(params![user_id], |r| {
         Ok((
             r.get::<_, String>(0)?,
@@ -112,11 +118,7 @@ pub fn engagements(
 /// pairs: what "people who watch what you watch" is computed from.
 pub fn household_plays(pool: &Pool) -> Result<Vec<(String, String)>> {
     let conn = pool.get()?;
-    let mut stmt = conn.prepare(
-        "SELECT DISTINCT ph.user_id, COALESCE(i.show_id, ph.item_id) \
-           FROM play_history ph LEFT JOIN items i ON i.id = ph.item_id \
-          WHERE ph.user_id IS NOT NULL AND ph.item_id IS NOT NULL",
-    )?;
+    let mut stmt = conn.prepare(HOUSEHOLD_PLAYS)?;
     let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }

@@ -7,6 +7,18 @@ use rusqlite::params;
 
 use crate::Pool;
 
+pub(super) const STAMP: &str = "SELECT \
+   (SELECT COUNT(*) FROM progress WHERE user_id = ?1), \
+   (SELECT MAX(updated_at) FROM progress WHERE user_id = ?1), \
+   (SELECT COUNT(*) FROM watched WHERE user_id = ?1), \
+   (SELECT MAX(watched_at) FROM watched WHERE user_id = ?1), \
+   (SELECT COUNT(*) FROM play_history), \
+   (SELECT MAX(ended_at) FROM play_history), \
+   (SELECT updated_at FROM user_taste WHERE user_id = ?1), \
+   (SELECT MAX(updated_at) FROM item_vectors), \
+   (SELECT COUNT(*) FROM my_list WHERE user_id = ?1), \
+   (SELECT MAX(added_at) FROM my_list WHERE user_id = ?1)";
+
 /// Counts plus newest timestamps, so an insert, an update and a delete all move
 /// it. Two equal stamps mean the rows behind them are the same.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -23,30 +35,16 @@ pub struct HomeActivity {
 /// it costs a fraction of the home it guards.
 pub fn home_activity(pool: &Pool, user_id: &str) -> Result<HomeActivity> {
     let conn = pool.get()?;
-    let stamp = conn.query_row(
-        "SELECT \
-           (SELECT COUNT(*) FROM progress WHERE user_id = ?1), \
-           (SELECT MAX(updated_at) FROM progress WHERE user_id = ?1), \
-           (SELECT COUNT(*) FROM watched WHERE user_id = ?1), \
-           (SELECT MAX(watched_at) FROM watched WHERE user_id = ?1), \
-           (SELECT COUNT(*) FROM play_history), \
-           (SELECT MAX(ended_at) FROM play_history), \
-           (SELECT updated_at FROM user_taste WHERE user_id = ?1), \
-           (SELECT MAX(updated_at) FROM item_vectors), \
-           (SELECT COUNT(*) FROM my_list WHERE user_id = ?1), \
-           (SELECT MAX(added_at) FROM my_list WHERE user_id = ?1)",
-        params![user_id],
-        |r| {
-            Ok(HomeActivity {
-                progress: (r.get(0)?, r.get(1)?),
-                watched: (r.get(2)?, r.get(3)?),
-                plays: (r.get(4)?, r.get(5)?),
-                taste: r.get(6)?,
-                vectors: r.get(7)?,
-                listed: (r.get(8)?, r.get(9)?),
-            })
-        },
-    )?;
+    let stamp = conn.query_row(STAMP, params![user_id], |r| {
+        Ok(HomeActivity {
+            progress: (r.get(0)?, r.get(1)?),
+            watched: (r.get(2)?, r.get(3)?),
+            plays: (r.get(4)?, r.get(5)?),
+            taste: r.get(6)?,
+            vectors: r.get(7)?,
+            listed: (r.get(8)?, r.get(9)?),
+        })
+    })?;
     Ok(stamp)
 }
 

@@ -54,7 +54,7 @@
     },
     "files": {
       "broke": 1,
-      "changed": 33
+      "changed": 53
     },
     "identities": {
       "broke": 15,
@@ -114,7 +114,7 @@
     },
     "items": {
       "broke": 5,
-      "changed": 26
+      "changed": 53
     },
     "job_logs": {
       "broke": 1,
@@ -206,7 +206,7 @@
     },
     "play_history": {
       "broke": 1,
-      "changed": 28
+      "changed": 53
     },
     "profile_title_rules": {
       "broke": 30,
@@ -266,7 +266,7 @@
     },
     "translations": {
       "broke": 1,
-      "changed": 1
+      "changed": 53
     },
     "upgrade_tasks": {
       "broke": 2,
@@ -290,12 +290,12 @@
     },
     "watched": {
       "broke": 1,
-      "changed": 1
+      "changed": 53
     },
     "whisper_jobs": {
       "broke": 1,
       "changed": 1
     }
   },
-  "version": 52
+  "version": 53
 }

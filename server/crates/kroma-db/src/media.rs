@@ -31,15 +31,13 @@ pub use shows::*;
 pub use splash::*;
 pub use subtitle_files::*;
 
+pub(crate) const PRESENT_TITLES: &str = "SELECT COUNT(*) FROM items WHERE absent_since IS NULL";
+
 /// (libraries, items, shows) counts for `/api/health`.
 pub fn counts(pool: &Pool) -> Result<(usize, usize, usize)> {
     let conn = pool.get()?;
     let libs: i64 = conn.query_row("SELECT COUNT(*) FROM libraries", [], |r| r.get(0))?;
-    let items: i64 = conn.query_row(
-        "SELECT COUNT(*) FROM items WHERE absent_since IS NULL",
-        [],
-        |r| r.get(0),
-    )?;
+    let items: i64 = conn.query_row(PRESENT_TITLES, [], |r| r.get(0))?;
     let shows: i64 = conn.query_row(
         &format!("SELECT COUNT(*) FROM shows s WHERE {PRESENT_SHOW}"),
         [],

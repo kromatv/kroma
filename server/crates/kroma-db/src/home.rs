@@ -14,6 +14,8 @@ mod last_viewer;
 mod title_facts;
 
 #[cfg(test)]
+mod cold_reads;
+#[cfg(test)]
 mod test_support;
 
 pub use activity::*;
@@ -58,13 +60,13 @@ pub fn trending_ids(pool: &Pool, n: usize) -> Result<Vec<String>> {
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
+const NEWEST_TITLES: &str = "SELECT id FROM items WHERE kind != 'episode' \
+    AND absent_since IS NULL ORDER BY added_at DESC LIMIT ?1";
+
 /// Most-recently-added movie ids (episodes excluded rows are movie/show level).
 pub fn recently_added_ids(pool: &Pool, n: usize) -> Result<Vec<String>> {
     let conn = pool.get()?;
-    let mut stmt = conn.prepare(
-        "SELECT id FROM items WHERE kind != 'episode' AND absent_since IS NULL \
-         ORDER BY added_at DESC LIMIT ?1",
-    )?;
+    let mut stmt = conn.prepare(NEWEST_TITLES)?;
     let rows = stmt.query_map(params![n as i64], |r| r.get::<_, String>(0))?;
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
