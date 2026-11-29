@@ -93,22 +93,21 @@ impl<'a> Pool<'a> {
     /// Blocks while any playback session is live, logging the pause and the
     /// resume once each.
     pub(super) fn yield_to_playback(&self) {
-        loop {
-            if self.ctx.cancelled() {
-                return;
-            }
-            if self.ctx.state.playback.list().is_empty() {
-                if self.paused.swap(false, Ordering::Relaxed) {
-                    self.ctx.info("  ▶ playback ended - resuming");
-                }
-                return;
-            }
-            if !self.paused.swap(true, Ordering::Relaxed) {
-                self.ctx
-                    .info("  ⏸ playback active - pausing (playback has priority)");
-            }
+        while !self.ctx.cancelled() && self.playing() {
             thread::sleep(Duration::from_secs(PAUSE_POLL_S));
         }
+    }
+
+    fn playing(&self) -> bool {
+        let live = !self.ctx.state.playback.list().is_empty();
+        if self.paused.swap(live, Ordering::Relaxed) != live {
+            self.ctx.info(if live {
+                "  ⏸ playback active - pausing (playback has priority)"
+            } else {
+                "  ▶ playback ended - resuming"
+            });
+        }
+        live
     }
 }
 
@@ -145,5 +144,28 @@ fn decode_one(pool: &Pool, plan: Plan, e: &MediaItem) -> EpData {
             error: Some(err.context(path.display().to_string())),
             ..EpData::default()
         },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::services::markers::test_support::someone_watches;
+    use crate::test_support::test_state;
+
+    #[test]
+    fn a_live_session_holds_the_pool_until_it_ends() {
+        let state = test_state();
+        let ctx = JobContext::for_test(state.clone());
+        let pool = Pool::new(&ctx, 1);
+        someone_watches(&state);
+
+        let held = (pool.playing(), pool.playing());
+        state.playback.remove("watching");
+        let freed = pool.playing();
+
+        assert_eq!(held, (true, true));
+        assert!(!freed);
+        assert_eq!(pool.run(2, |i| i * 10), vec![0, 10]);
     }
 }

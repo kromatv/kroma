@@ -4,6 +4,8 @@ use std::process::Command;
 use kroma_media::input;
 
 use crate::services::markers::video::{HEIGHT, WIDTH};
+use crate::services::playback::Ping;
+use crate::state::SharedState;
 
 const EVERY_FRAME_A_KEYFRAME: [&str; 2] = ["-g", "1"];
 
@@ -34,9 +36,7 @@ pub(super) fn scene_clip(dir: &Path, seconds: u32) -> PathBuf {
 pub(super) fn credits_clip(dir: &Path, seconds: u32) -> PathBuf {
     render(
         &dir.join("credits.mp4"),
-        &format!(
-            "color=c=black:s={WIDTH}x{HEIGHT}:r=1:d={seconds},drawgrid=w=20:h=30:t=1:c=white"
-        ),
+        &format!("color=c=black:s={WIDTH}x{HEIGHT}:r=1:d={seconds},drawgrid=w=20:h=30:t=1:c=white"),
     )
 }
 
@@ -80,4 +80,27 @@ pub(super) fn episode_wav(path: &Path, parts: &[Vec<i16>]) -> u64 {
     let samples = parts.concat();
     crate::test_support::write_wav(path, 1, &samples);
     samples.len() as u64 * 1000 / 11_025
+}
+
+/// Starts a playback session named `watching` on `state`.
+pub(super) fn someone_watches(state: &SharedState) {
+    state.playback.upsert(
+        Ping {
+            session_id: "watching".into(),
+            item_id: "movie".into(),
+            position_ms: 0,
+            duration_ms: None,
+            state: "playing".into(),
+            mode: "direct".into(),
+            player: "web".into(),
+            device: "browser".into(),
+            audio: None,
+            subtitle: None,
+        },
+        None,
+        "viewer".into(),
+        "127.0.0.1".into(),
+        "LAN".into(),
+        None,
+    );
 }
