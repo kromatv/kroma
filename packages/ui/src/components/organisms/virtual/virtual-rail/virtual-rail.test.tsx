@@ -3,6 +3,9 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
+import { FOCUS_BLEED } from '#ui/components/organisms/virtual/clip';
+import { RING_ROOM } from '#ui/core/tokens';
+import { declared } from '#ui/testing';
 import { VirtualRail } from './virtual-rail.component';
 
 beforeEach(() => {
@@ -33,9 +36,18 @@ function mount() {
   return container;
 }
 
+function element(node: Element | null | undefined): HTMLElement {
+  if (!(node instanceof HTMLElement)) {
+    throw new TypeError('expected an element');
+  }
+  return node;
+}
+
+const scrollerOf = (container: HTMLElement) =>
+  element(container.firstElementChild?.firstElementChild);
+
 function flingTo(container: HTMLElement, scrollLeft: number): void {
-  const scroller = container.firstElementChild?.firstElementChild as HTMLElement;
-  fireEvent.scroll(scroller, { target: { scrollLeft } });
+  fireEvent.scroll(scrollerOf(container), { target: { scrollLeft } });
 }
 
 describe('a rail whose rows arrive after it does', () => {
@@ -79,5 +91,42 @@ describe('an unscoped rail', () => {
     );
 
     expect(masked).toHaveLength(0);
+  });
+});
+
+describe('a rail a pointer scrolls', () => {
+  it('reaches past the row above and below, so a lifted tile keeps its ring and shadow', () => {
+    const scroller = scrollerOf(mount());
+
+    expect(declared(scroller, 'marginTop')).toBe(`-${FOCUS_BLEED}px`);
+    expect(declared(scroller, 'paddingTop')).toBe(`${FOCUS_BLEED}px`);
+    expect(declared(scroller, 'marginBottom')).toBe(`-${FOCUS_BLEED}px`);
+    expect(declared(scroller, 'paddingBottom')).toBe(`${FOCUS_BLEED}px`);
+  });
+
+  it('lets the pointer through where it reaches past the row', () => {
+    const scroller = scrollerOf(mount());
+    const content = element(scroller.firstElementChild);
+
+    expect(declared(scroller, 'pointerEvents')).toBe('none');
+    expect(declared(content, 'pointerEvents')).toBe('auto');
+  });
+
+  it('keeps room for a ring before the first tile and after the last', () => {
+    const gap = 10;
+    const { container } = render(
+      <VirtualRail
+        data={DATA}
+        itemWidth={200}
+        gap={gap}
+        style={{ height: 300 }}
+        renderItem={(label) => <Text>{label}</Text>}
+      />,
+    );
+
+    const row = element(scrollerOf(container).firstElementChild?.firstElementChild);
+
+    expect(declared(row, 'paddingLeft')).toBe(`${RING_ROOM - gap / 2}px`);
+    expect(declared(row, 'paddingRight')).toBe(`${RING_ROOM - gap / 2}px`);
   });
 });

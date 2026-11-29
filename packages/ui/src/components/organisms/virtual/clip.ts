@@ -58,4 +58,7 @@ export const clipStyles = styles({
     ps: FOCUS_BLEED,
     overflow: 'hidden',
   },
+
+  scroller: { my: -FOCUS_BLEED, py: FOCUS_BLEED, pointerEvents: 'none' },
+  through: { pointerEvents: 'auto' },
 });
