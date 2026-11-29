@@ -47,16 +47,20 @@ def token() -> str:
     return (signing_input + b"." + _b64(raw)).decode()
 
 
-def _call(method: str, path: str, jwt: str, body: dict | None = None) -> dict:
+def _send(method: str, path: str, jwt: str, body: dict | None = None) -> dict:
     data = json.dumps(body).encode() if body is not None else None
     headers = {"Authorization": f"Bearer {jwt}"}
     if data:
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(f"{API}/{path}", data=data, headers=headers, method=method)
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        raw = resp.read()
+        return json.loads(raw) if raw else {}
+
+
+def _call(method: str, path: str, jwt: str, body: dict | None = None) -> dict:
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            raw = resp.read()
-            return json.loads(raw) if raw else {}
+        return _send(method, path, jwt, body)
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode()[:600]
         raise SystemExit(f"::error::{method} {path} -> HTTP {exc.code}\n{detail}") from exc
@@ -70,5 +74,10 @@ def post(path: str, jwt: str, body: dict) -> dict:
     return _call("POST", path, jwt, body)
 
 
-def delete(path: str, jwt: str) -> dict:
-    return _call("DELETE", path, jwt)
+def delete(path: str, jwt: str) -> bool:
+    """True once Apple deleted it, False when it answered an error instead."""
+    try:
+        _send("DELETE", path, jwt)
+    except urllib.error.HTTPError:
+        return False
+    return True

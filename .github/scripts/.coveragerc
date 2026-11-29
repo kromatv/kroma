@@ -1,0 +1,12 @@
+[run]
+data_file = coverage/python/.coverage-scripts
+relative_files = True
+include =
+    .github/scripts/asc_api.py
+    .github/scripts/asc-mint-profiles.py
+
+[report]
+show_missing = True
+
+[xml]
+output = coverage/python/scripts.xml
