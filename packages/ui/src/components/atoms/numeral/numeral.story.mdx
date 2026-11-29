@@ -13,7 +13,7 @@ export const story = defineStory({
   },
 });
 
-A number drawn as outlines, in the display face. It is the rank beside a poster in a top ten: a shape more than text, far larger than any type role. React Native cannot stroke text and no two browsers stroke it alike, so the ten digits are lifted out of the font once (`packages/ui/scripts/numeral-glyphs.ts`) and drawn as paths, the same on every target.
+A number drawn as outlines, in the display face. It is the rank beside a poster in a top ten: a shape more than text, far larger than any type role. React Native cannot stroke text and no two browsers stroke it alike, so the ten digits are lifted out of the font once (`packages/ui/scripts/numeral-glyphs.py`) and drawn as paths, the same on every target. Each is lifted as its silhouette, its overlapping contours merged, so the outline follows the edge a reader sees and nothing inside it.
 
 <Scene name="One to ten">
   Each digit stands on the same line, and "10" keeps its two digits close enough to read as one number.
