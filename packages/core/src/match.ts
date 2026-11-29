@@ -4,35 +4,34 @@
 type Predicate<T> = (value: T) => boolean;
 type Produce<T, R> = R | ((value: T) => R);
 
+interface Matcher<T, R> {
+  /** `cond` is a predicate, or a value compared with `===`. */
+  when<U>(cond: Predicate<T> | T, produce: Produce<T, U>): Matcher<T, R | U>;
+  otherwise<U>(fallback: Produce<T, U>): R | U;
+}
+
 function evaluate<T, R>(produce: Produce<T, R>, value: T): R {
   return typeof produce === 'function' ? (produce as (value: T) => R)(value) : produce;
 }
 
-class Matcher<T, R = never> {
-  private done = false;
-  private result: unknown;
+function hits<T>(cond: Predicate<T> | T, value: T): boolean {
+  return typeof cond === 'function' ? (cond as Predicate<T>)(value) : value === cond;
+}
 
-  constructor(private readonly value: T) {}
+function settled<T, R>(result: R): Matcher<T, R> {
+  const matcher: Matcher<T, R> = { when: () => matcher, otherwise: () => result };
+  return matcher;
+}
 
-  /** `cond` is a predicate, or a value compared with `===`. */
-  when<U>(cond: Predicate<T> | T, produce: Produce<T, U>): Matcher<T, R | U> {
-    if (!this.done) {
-      const hit =
-        typeof cond === 'function' ? (cond as Predicate<T>)(this.value) : this.value === cond;
-      if (hit) {
-        this.done = true;
-        this.result = evaluate(produce, this.value);
-      }
-    }
-    return this;
-  }
-
-  otherwise<U>(fallback: Produce<T, U>): R | U {
-    return (this.done ? this.result : evaluate(fallback, this.value)) as R | U;
-  }
+function pending<T, R>(value: T): Matcher<T, R> {
+  const matcher: Matcher<T, R> = {
+    when: (cond, produce) => (hits(cond, value) ? settled(evaluate(produce, value)) : matcher),
+    otherwise: (fallback) => evaluate(fallback, value),
+  };
+  return matcher;
 }
 
 /** First match wins, and only the winning branch's producer is evaluated. */
-export function match<T>(value: T): Matcher<T> {
-  return new Matcher<T>(value);
+export function match<T>(value: T): Matcher<T, never> {
+  return pending(value);
 }

@@ -234,7 +234,7 @@ fn folder_library(dir: &std::path::Path) -> LibraryDef {
     let path = dir.to_string_lossy().to_string();
     let name = dir
         .file_name()
-        .and_then(|n| n.to_str())
+        .and_then(std::ffi::OsStr::to_str)
         .unwrap_or("Bibliothèque")
         .to_string();
     LibraryDef {

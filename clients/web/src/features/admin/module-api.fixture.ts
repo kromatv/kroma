@@ -16,12 +16,12 @@ export const calls: Array<{ url: string; init: RequestInit }> = [];
 export function installHarness(): void {
   beforeEach(() => {
     calls.length = 0;
-    setSessionToken(undefined);
+    setSessionToken();
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    setSessionToken(undefined);
+    setSessionToken();
   });
 }
 
