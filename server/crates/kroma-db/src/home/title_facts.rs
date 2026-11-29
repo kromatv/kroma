@@ -33,6 +33,10 @@ pub struct TitleFacts {
     pub keywords: Vec<String>,
     /// The TMDB collection a film belongs to: its saga.
     pub collection: Option<u64>,
+    /// How many votes `rating` averages, when TMDB said.
+    pub votes: Option<u32>,
+    /// The TMDB ids TMDB recommends beside this title, the closest first.
+    pub also_liked: Vec<u64>,
     /// The companies that made a film, or the networks that air a show.
     pub studios: Vec<String>,
 }
@@ -61,6 +65,9 @@ struct Slim {
 struct Taste {
     keywords: Vec<String>,
     collection: Option<u64>,
+    votes: Option<u32>,
+    #[serde(rename = "alsoLiked")]
+    also_liked: Vec<u64>,
 }
 
 #[derive(Deserialize, Default)]
@@ -149,6 +156,8 @@ fn facts(row: Row, slim: Slim) -> TitleFacts {
         episodes: row.episodes,
         keywords: named(slim.taste.keywords.into_iter(), usize::MAX),
         collection: slim.taste.collection,
+        votes: slim.taste.votes,
+        also_liked: slim.taste.also_liked,
         studios: named(slim.studios.into_iter(), MAX_STUDIOS),
     }
 }
@@ -209,7 +218,7 @@ mod tests {
     }
 
     #[test]
-    fn a_movie_reads_its_keywords_saga_and_first_two_studios() {
+    fn a_movie_reads_what_tmdb_keeps_for_the_recommender_and_its_first_two_studios() {
         let pool = seeded();
         pool.get()
             .unwrap()
@@ -219,7 +228,7 @@ mod tests {
                 params![serde_json::json!({
                     "tmdbId": 438631, "tmdbUrl": "x",
                     "studios": ["Legendary Pictures", "Warner Bros.", "Villeneuve Films"],
-                    "taste": { "keywords": ["desert", "", "spice"], "collection": 726871, "votes": 12418 }
+                    "taste": { "keywords": ["desert", "", "spice"], "collection": 726871, "votes": 12418, "alsoLiked": [693134, 841] }
                 })
                 .to_string()],
             )
@@ -229,6 +238,7 @@ mod tests {
 
         assert_eq!(dune.keywords, ["desert", "spice"]);
         assert_eq!(dune.collection, Some(726871));
+        assert_eq!((dune.votes, dune.also_liked), (Some(12418), vec![693134, 841]));
         assert_eq!(dune.studios, ["Legendary Pictures", "Warner Bros."]);
     }
 
@@ -254,6 +264,7 @@ mod tests {
         assert_eq!(bare.tmdb_id, None);
         assert!(bare.genre_names.is_empty() && bare.cast.is_empty());
         assert!(bare.keywords.is_empty() && bare.studios.is_empty() && bare.collection.is_none());
+        assert!(bare.votes.is_none() && bare.also_liked.is_empty());
         assert!(!bare.has_backdrop && !bare.has_overview);
         assert_eq!(bare.rating, None);
     }

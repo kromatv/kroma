@@ -24,6 +24,15 @@ fn sagas() -> Vec<TitleFacts> {
     facts
 }
 
+fn recommended() -> Vec<TitleFacts> {
+    let mut facts = vec![
+        TitleFacts { tmdb_id: Some(1), also_liked: vec![2], ..film("arrival", &[ADVENTURE], &["Amy Adams"], "Denis Villeneuve") },
+        TitleFacts { tmdb_id: Some(2), rating: Some(3.0), ..film("contact", &[ADVENTURE], &[], "") },
+    ];
+    facts.extend((1..=60).map(|n| film(&format!("trip{n}"), &[ADVENTURE], &[], "")));
+    facts
+}
+
 fn variant<'r>(report: &'r Report, name: &str) -> &'r Score {
     &report.scores.iter().find(|(variant, _)| variant.name == name).unwrap().1
 }
@@ -129,6 +138,20 @@ fn counting_sagas_puts_the_next_part_first_when_nothing_else_tells_it_apart() {
     assert_eq!((with_sagas.replays, with_sagas.hits), (2, 2));
     assert!((with_sagas.reciprocal_rank() - 1.0).abs() < 1e-9, "{}", with_sagas.reciprocal_rank());
     assert!(with_sagas.reciprocal_rank() > home(&report).reciprocal_rank());
+}
+
+#[test]
+fn counting_tmdb_s_similar_titles_puts_the_one_it_recommends_first_even_when_poorly_rated() {
+    let library = recommended();
+    let events = vec![finished("arrival", 100 * DAY), finished("contact", 102 * DAY)];
+    let targets = replay::targets(&events, 101 * DAY);
+
+    let report = report(&library, &events, &targets);
+
+    let similar = variant(&report, "with TMDB's similar titles");
+    assert_eq!((similar.replays, similar.hits), (1, 1));
+    assert!((similar.reciprocal_rank() - 1.0).abs() < 1e-9, "{}", similar.reciprocal_rank());
+    assert_eq!(home(&report).hits, 0);
 }
 
 #[test]
