@@ -60,6 +60,21 @@ fn with_no_history_the_better_rated_and_the_newer_lead() {
 }
 
 #[test]
+fn with_no_history_a_title_added_this_month_leads_an_older_one_rated_twice_as_well() {
+    let mut new = film("new", &[COMEDY], &[], "");
+    (new.rating, new.added_at) = (Some(4.5), NOW - 30 * 86_400);
+    let mut old = film("old", &[COMEDY], &[], "");
+    (old.rating, old.added_at) = (Some(9.0), NOW - 900 * 86_400);
+    let catalog = Catalog::build(vec![new, old]);
+    let taste = taste_for(&catalog, &[]);
+    let none = HashMap::new();
+
+    let ranked = rank(&signals(&taste, &none), &catalog.titles);
+
+    assert_eq!(ids(&ranked), ["new", "old"]);
+}
+
+#[test]
 fn a_rating_few_people_gave_yields_to_a_lower_one_many_gave_once_votes_count() {
     let mut hyped = film("hyped", &[COMEDY], &[], "");
     (hyped.rating, hyped.votes) = (Some(9.0), Some(12));

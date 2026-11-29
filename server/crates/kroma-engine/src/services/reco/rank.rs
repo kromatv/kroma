@@ -41,7 +41,7 @@ impl Weights {
         quality: 0.17,
         vector: 0.13,
         social: 0.10,
-        fresh: 0.10,
+        fresh: 0.20,
         similar: 0.0,
         saved: 0.08,
         sway: 0.06,
