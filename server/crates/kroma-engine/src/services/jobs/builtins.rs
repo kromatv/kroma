@@ -17,6 +17,7 @@ mod library_scan;
 mod metadata_enrich;
 mod notifications_digest;
 mod people_match;
+mod reco_evaluate;
 mod reco_refresh;
 mod reembed;
 mod search_reindex;
@@ -49,6 +50,7 @@ const JOBS: &[Builtin] = &[
     database_tidy::SPEC,
     backup_save::SPEC,
     reco_refresh::SPEC,
+    reco_evaluate::SPEC,
     reembed::SPEC,
     sections_personalize::SPEC,
     sections_curate::SPEC,
