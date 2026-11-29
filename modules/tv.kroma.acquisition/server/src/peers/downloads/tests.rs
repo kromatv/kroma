@@ -183,6 +183,7 @@ async fn the_import_pass_reads_and_writes_the_ledger() {
 
     let outcome = kroma_module_sdk::testing::blocking(move || {
         let ready = completed(&host)?;
+        queue_cleanup(&host, "d1")?;
         mark_imported(&host, "done", &["/media/a.mkv".to_string()], 42)?;
         let flipped = set_status(&host, "done", "completed", Some("why"))?;
         anyhow::Ok((ready, flipped))
@@ -205,11 +206,9 @@ async fn the_lifecycle_calls_never_propagate_a_failure() {
 
     kroma_module_sdk::testing::blocking(move || {
         activate(&host, "d1");
-        drop_data(&host, "d1");
         // Neither of these is delivered anywhere, and neither may panic.
         let absent = StubHost::new();
         activate(&absent, "d1");
-        drop_data(&absent, "d1");
     })
     .await;
 }

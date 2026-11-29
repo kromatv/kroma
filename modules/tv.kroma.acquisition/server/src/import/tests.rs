@@ -92,7 +92,8 @@ async fn an_import_that_finds_another_still_running_leaves_the_queue_to_it() {
             .await;
     let (base, token) = resolve().expect("the fake ledger is up");
     let host = ledger_host(&base, &token);
-    let earlier = crate::lease::IMPORT.claim(host.store(), now_ms()).unwrap();
+    let mut conn = crate::lease::import_lock(host.store()).unwrap();
+    let earlier = crate::lease::claim_import(&mut conn).unwrap();
     let said = Arc::new(Mutex::new(Vec::new()));
     let log = {
         let said = Arc::clone(&said);

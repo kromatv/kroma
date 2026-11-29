@@ -21,10 +21,27 @@ pub(crate) const SEARCH: Lease = Lease {
     lasts_ms: 15 * 60 * 1000,
 };
 
-pub(crate) const IMPORT: Lease = Lease {
-    name: "import",
-    lasts_ms: 60 * 60 * 1000,
-};
+/// Opens a separate database so the import lock never delays writes to the module store.
+pub(crate) fn import_lock(store: &Pool) -> Result<rusqlite::Connection> {
+    let conn = rusqlite::Connection::open(store.path().with_file_name("import-lock.sqlite"))?;
+    conn.busy_timeout(std::time::Duration::ZERO)?;
+    Ok(conn)
+}
+
+pub(crate) fn claim_import(
+    conn: &mut rusqlite::Connection,
+) -> Result<Option<rusqlite::Transaction<'_>>> {
+    use rusqlite::{Error, ErrorCode, TransactionBehavior};
+    match conn.transaction_with_behavior(TransactionBehavior::Immediate) {
+        Ok(lock) => Ok(Some(lock)),
+        Err(Error::SqliteFailure(e, _))
+            if matches!(e.code, ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked) =>
+        {
+            Ok(None)
+        }
+        Err(e) => Err(e.into()),
+    }
+}
 
 impl Lease {
     pub(crate) fn held(self, store: &Pool, now: i64) -> Result<bool> {
@@ -163,11 +180,24 @@ mod tests {
     }
 
     #[test]
+    fn a_second_connection_cannot_import_until_the_first_releases_its_transaction() {
+        let store = store();
+        let mut first = import_lock(&store).unwrap();
+        let mut second = import_lock(&store).unwrap();
+        let lock = claim_import(&mut first).unwrap().unwrap();
+
+        assert!(claim_import(&mut second).unwrap().is_none());
+        drop(lock);
+        assert!(claim_import(&mut second).unwrap().is_some());
+    }
+
+    #[test]
     fn the_import_and_the_search_hold_their_leases_apart() {
         let store = store();
 
         let search = SEARCH.claim(&store, NOW).unwrap();
-        let import = IMPORT.claim(&store, NOW).unwrap();
+        let mut conn = import_lock(&store).unwrap();
+        let import = claim_import(&mut conn).unwrap();
 
         assert!(search.is_some());
         assert!(import.is_some());

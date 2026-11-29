@@ -1,3 +1,10 @@
+use std::sync::Arc;
+use std::time::Duration;
+
+use kroma_module_sdk::host::HostCtx;
+#[cfg(not(target_family = "wasm"))]
+use kroma_module_sdk::host::run_blocking;
+
 use crate::db::{self, DownloadRow};
 
 use super::DownloadManager;
@@ -6,32 +13,44 @@ impl DownloadManager {
     /// Drops the engine torrent and its data but KEEPS the ledger row. A drop
     /// the engine refuses stays owed in this module's own database until it
     /// runs, so a restart does not lose it.
-    pub fn drop_data(&self, row: &DownloadRow) {
+    async fn drop_data(&self, row: &DownloadRow) {
         if row.client_ref.is_empty() {
             self.forget_drop(&row.id);
             return;
         }
-        match self.drop_now(row) {
+        match self.drop_now(row).await {
             Ok(()) => self.forget_drop(&row.id),
-            Err(why) => self.defer_drop(&row.id, why),
+            Err(why) => tracing::debug!(id = %row.id, why = %why, "delete-after-import still deferred"),
         }
     }
 
-    /// Owes the drop of a download's torrent and data, which the monitor runs on
-    /// its next tick, so the caller does not wait for the client to delete files.
-    pub fn drop_later(&self, id: &str) {
-        self.defer_drop(id, "handed over by the import");
+    /// Record cleanup before marking the import done.
+    pub fn drop_later(&self, id: &str) -> anyhow::Result<()> {
+        if db::defer_drop(self.store(), id)? {
+            tracing::info!(id, "delete-after-import deferred");
+        }
+        Ok(())
     }
 
-    pub(super) fn retry_deferred_drops(&self) {
+    pub(super) async fn cleanup_loop(self: Arc<Self>, host: Arc<dyn HostCtx>) {
+        loop {
+            if host.module_enabled(crate::MODULE_ID) {
+                self.retry_deferred_drops().await;
+            }
+            tokio::time::sleep(Duration::from_secs(5)).await;
+        }
+    }
+
+    async fn retry_deferred_drops(&self) {
         for id in self.deferred_drops() {
             match self
                 .core()
                 .get()
                 .and_then(|c| Ok(db::get_download(&c, &id)?))
             {
-                Ok(Some(row)) => self.drop_data(&row),
-                Ok(None) => self.forget_drop(&id),
+                Ok(Some(row)) if row.status == "imported" => self.drop_data(&row).await,
+                Ok(Some(row)) if row.status == "completed" => {}
+                Ok(_) => self.forget_drop(&id),
                 Err(e) => {
                     tracing::warn!(id, error = %format!("{e:#}"), "could not read the ledger for a deferred drop")
                 }
@@ -39,20 +58,23 @@ impl DownloadManager {
         }
     }
 
-    fn drop_now(&self, row: &DownloadRow) -> Result<(), &'static str> {
+    async fn drop_now(&self, row: &DownloadRow) -> anyhow::Result<()> {
         let client = self
             .store()
             .get()
             .ok()
             .and_then(|c| db::get_download_client(&c, &row.client_id).ok().flatten())
-            .ok_or("the download client is gone")?;
-        let engine = self
-            .engine_for(&client)
-            .map_err(|_| "the engine is not up")?;
-        engine
-            .remove(&row.client_ref, true)
-            .map_err(|_| "the engine refused to remove it")?;
-        let _ = db::set_download_ref(self.core(), &row.id, "");
+            .ok_or_else(|| anyhow::anyhow!("the download client is gone"))?;
+        let engine = self.engine_for(&client)?;
+        #[cfg(not(target_family = "wasm"))]
+        {
+            let client_ref = row.client_ref.clone();
+            run_blocking(move || engine.remove(&client_ref, true)).await??;
+        }
+        #[cfg(target_family = "wasm")]
+        engine.cleanup_request(&row.client_ref)?.send(&self.state_dir).await?;
+
+        db::clear_cleaned_ref(self.core(), &row.id, &row.client_ref)?;
         tracing::info!(release = %row.release_title, "deleted torrent + data after import");
         Ok(())
     }
@@ -65,18 +87,6 @@ impl DownloadManager {
                 tracing::warn!(error = %format!("{e:#}"), "could not read the deferred drops");
                 Vec::new()
             })
-    }
-
-    fn defer_drop(&self, id: &str, why: &str) {
-        match db::defer_drop(self.store(), id) {
-            Ok(true) => {
-                tracing::info!(id, why, "delete-after-import deferred")
-            }
-            Ok(false) => tracing::debug!(id, why, "delete-after-import still deferred"),
-            Err(e) => {
-                tracing::warn!(id, error = %format!("{e:#}"), "could not record a deferred drop")
-            }
-        }
     }
 
     fn forget_drop(&self, id: &str) {
@@ -104,41 +114,56 @@ mod tests {
     #[test]
     fn a_deferred_drop_survives_the_module_restarting() {
         let (host, manager) = manager_over("torrents-drops-restart", &[added("d1")]);
-        manager.drop_data(&added("d1"));
+        crate::db::mark_download_imported(manager.core(), "d1", &[], 0).unwrap();
+        manager.drop_later("d1").unwrap();
 
         let after_restart = restarted(&host);
 
         assert_eq!(after_restart.deferred_drops(), ["d1"]);
     }
 
-    #[test]
-    fn a_drop_the_engine_could_not_take_is_still_owed_after_a_retry() {
+    #[tokio::test]
+    async fn a_drop_the_engine_could_not_take_is_still_owed_after_a_retry() {
         let (_host, manager) = manager_over("torrents-drops-engineless", &[added("d1")]);
-        manager.drop_data(&added("d1"));
+        crate::db::mark_download_imported(manager.core(), "d1", &[], 0).unwrap();
+        manager.drop_later("d1").unwrap();
 
-        manager.retry_deferred_drops();
+        manager.retry_deferred_drops().await;
 
         assert_eq!(manager.deferred_drops(), ["d1"]);
     }
 
-    #[test]
-    fn a_drop_stops_being_owed_once_the_torrent_has_left_the_engine() {
+    #[tokio::test]
+    async fn a_drop_stops_being_owed_once_the_torrent_has_left_the_engine() {
         let (_host, manager) = manager_over("torrents-drops-settled", &[added("d1")]);
-        manager.drop_data(&added("d1"));
+        crate::db::mark_download_imported(manager.core(), "d1", &[], 0).unwrap();
+        manager.drop_later("d1").unwrap();
 
         crate::db::set_download_ref(manager.core(), "d1", "").unwrap();
-        manager.retry_deferred_drops();
+        manager.retry_deferred_drops().await;
 
         assert!(manager.deferred_drops().is_empty());
     }
 
-    #[test]
-    fn a_drop_owed_for_a_row_that_left_the_ledger_is_forgotten() {
+    #[tokio::test]
+    async fn cleanup_waits_for_the_import_to_be_recorded() {
+        let (_host, manager) = manager_over("torrents-drops-pending-import", &[added("d1")]);
+        crate::db::set_download_status(manager.core(), "d1", "completed", None).unwrap();
+        manager.drop_later("d1").unwrap();
+
+        manager.retry_deferred_drops().await;
+
+        assert_eq!(manager.deferred_drops(), ["d1"]);
+    }
+
+    #[tokio::test]
+    async fn a_drop_owed_for_a_row_that_left_the_ledger_is_forgotten() {
         let (_host, manager) = manager_over("torrents-drops-erased", &[added("d1")]);
-        manager.drop_data(&added("d1"));
+        crate::db::mark_download_imported(manager.core(), "d1", &[], 0).unwrap();
+        manager.drop_later("d1").unwrap();
 
         manager.remove("d1", false).unwrap();
-        manager.retry_deferred_drops();
+        manager.retry_deferred_drops().await;
 
         assert!(manager.deferred_drops().is_empty());
     }

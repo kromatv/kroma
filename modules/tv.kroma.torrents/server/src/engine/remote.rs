@@ -117,11 +117,10 @@ impl DownloadClient for RemoteEngine {
         )
     }
 
-    fn statuses(&self, client_refs: &[String]) -> anyhow::Result<Vec<TorrentStatus>> {
-        if !self.caps().is_some_and(|caps| caps.batch_status) {
-            return super::one_by_one(self, client_refs);
-        }
-        self.ask("statuses", json!({ "client_refs": client_refs }))
+    fn batch_statuses(&self, client_refs: &[String]) -> Option<anyhow::Result<Vec<TorrentStatus>>> {
+        self.caps()
+            .is_some_and(|caps| caps.batch_status)
+            .then(|| self.ask("statuses", json!({ "client_refs": client_refs })))
     }
 
     fn pause(&self, client_ref: &str) -> anyhow::Result<()> {
@@ -137,11 +136,20 @@ impl DownloadClient for RemoteEngine {
     }
 
     fn remove(&self, client_ref: &str, delete_data: bool) -> anyhow::Result<()> {
-        self.ask(
-            "remove",
-            json!({ "client_ref": client_ref, "delete_data": delete_data }),
-        )
+        self.ask("remove", remove_args(client_ref, delete_data))
     }
+
+    #[cfg(target_family = "wasm")]
+    fn cleanup_request(&self, client_ref: &str) -> anyhow::Result<super::cleanup::Request> {
+        let (base, token) = (self.resolve)().ok_or_else(|| anyhow::anyhow!("download engine unavailable"))?;
+        let url = format!("{base}/_port/{DOWNLOAD_CLIENT}/remove");
+        let body = json!({ "client": &self.def, "args": remove_args(client_ref, true) });
+        super::cleanup::Request::peer(&url, &token, &body.to_string())
+    }
+}
+
+fn remove_args(client_ref: &str, delete_data: bool) -> serde_json::Value {
+    json!({ "client_ref": client_ref, "delete_data": delete_data })
 }
 
 const MAX_UPLOAD_BYTES: usize = 8 * 1024 * 1024;

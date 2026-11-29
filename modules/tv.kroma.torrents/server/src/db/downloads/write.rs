@@ -121,11 +121,17 @@ pub fn update_download_progress(
     Ok(())
 }
 
-pub fn mark_download_completed(pool: &Pool, id: &str, now_ms: i64) -> Result<()> {
+pub fn mark_download_completed(
+    pool: &Pool,
+    id: &str,
+    now_ms: i64,
+    save_path: Option<&str>,
+) -> Result<()> {
     let conn = pool.get()?;
     conn.execute(
-        "UPDATE downloads SET status = 'completed', progress = 1.0, completed_at = ?2 WHERE id = ?1",
-        params![id, now_ms],
+        "UPDATE downloads SET status = 'completed', progress = 1.0, completed_at = ?2, \
+            save_path = COALESCE(?3, save_path), error = NULL WHERE id = ?1",
+        params![id, now_ms, save_path],
     )?;
     Ok(())
 }
@@ -186,6 +192,14 @@ pub fn set_download_status(
         params![id, status, error],
     )?;
     Ok(n > 0)
+}
+
+pub(crate) fn clear_cleaned_ref(pool: &Pool, id: &str, client_ref: &str) -> Result<()> {
+    pool.get()?.execute(
+        "UPDATE downloads SET client_ref = '' WHERE id = ?1 AND client_ref = ?2",
+        params![id, client_ref],
+    )?;
+    Ok(())
 }
 
 /// Records the hash the engine resolved, for a row grabbed from a link that
@@ -289,7 +303,7 @@ mod tests {
             assert_eq!(d.error.as_deref(), Some("warn"));
         }
 
-        mark_download_completed(&pool, "d1", 12_345).unwrap();
+        mark_download_completed(&pool, "d1", 12_345, None).unwrap();
         {
             let conn = pool.get().unwrap();
             let d = get_download(&conn, "d1").unwrap().unwrap();

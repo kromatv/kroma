@@ -57,9 +57,6 @@ fn finalize_import<S: HostStorage>(state: &S, row: &DownloadRow, written: &[Stri
         record_file_tmdb(state, row.tmdb_id, written);
     }
     record_releases(state, &row.release_title, written);
-    if state.setting_bool("acqDeleteAfterImport", false) {
-        crate::peers::downloads::drop_data(state, &row.id);
-    }
 }
 
 fn record_releases<S: HostStorage>(state: &S, release_title: &str, written: &[String]) {
@@ -91,7 +88,8 @@ fn record_file_tmdb<S: HostStorage>(state: &S, tmdb_id: u64, written: &[String])
 /// a pass that finds another still running leaves the queue to it.
 pub fn import_pass<S: HostStorage>(state: &S, log: &dyn Fn(String)) -> Result<ImportSummary> {
     let mut summary = ImportSummary::default();
-    let Some(slot) = crate::lease::IMPORT.claim(state.store(), now_ms())? else {
+    let mut lock = crate::lease::import_lock(state.store())?;
+    let Some(_slot) = crate::lease::claim_import(&mut lock)? else {
         log("an earlier import is still running; this one leaves the queue to it".to_string());
         return Ok(summary);
     };
@@ -103,7 +101,6 @@ pub fn import_pass<S: HostStorage>(state: &S, log: &dyn Fn(String)) -> Result<Im
             }
             None => summary.failed += 1,
         }
-        slot.renew();
     }
     if summary.imported > 0 {
         state.trigger_job("library.scan", "acquisition-import");
@@ -197,6 +194,11 @@ fn import_one<S: HostStorage>(state: &S, row: &DownloadRow) -> Result<Vec<String
         (true, false) => Placement::Beside,
         (false, _) => Placement::Skip,
     };
+    if state.setting_bool("acqDeleteAfterImport", false) {
+        until_it_lands(&BUSY_BACKOFF, "queue download cleanup", || {
+            crate::peers::downloads::queue_cleanup(state, &row.id)
+        })?;
+    }
     // A replaced episode is only known once its number is, and what it replaces
     // depends on where the new file landed: collect both as they are placed.
     let mut placed: Vec<(Replaced, String)> = Vec::new();

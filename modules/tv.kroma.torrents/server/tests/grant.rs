@@ -84,7 +84,7 @@ fn the_grant_covers_the_ledger_this_module_owns_in_the_core_database() {
 
     kroma_torrent::db::update_download_progress(&scoped, "d1", "downloading", 0.5, None, None)
         .unwrap();
-    kroma_torrent::db::mark_download_completed(&scoped, "d1", 3).unwrap();
+    kroma_torrent::db::mark_download_completed(&scoped, "d1", 3, None).unwrap();
     kroma_torrent::db::delete_download_row(&scoped, "d1").unwrap();
 }
 

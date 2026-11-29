@@ -51,17 +51,19 @@ impl DownloadManager {
             let _ = db::set_download_info_hash(self.core(), &row.id, hash);
         }
         if finished {
-            // save_path may only be known now (external clients).
-            let _ = db::update_download_progress(
-                self.core(),
-                &row.id,
-                "completed",
-                1.0,
-                status.save_path.as_deref(),
-                None,
-            );
-            let _ = db::set_download_contents(self.store(), &row.id, &status.files);
-            let _ = db::mark_download_completed(self.core(), &row.id, now_ms());
+            let completed = db::set_download_contents(self.store(), &row.id, &status.files)
+                .and_then(|()| {
+                    db::mark_download_completed(
+                        self.core(),
+                        &row.id,
+                        now_ms(),
+                        status.save_path.as_deref(),
+                    )
+                });
+            if let Err(e) = completed {
+                tracing::warn!(id = %row.id, error = %format!("{e:#}"), "could not record completion");
+                return false;
+            }
         } else if moved {
             let _ = db::update_download_progress(
                 self.core(),

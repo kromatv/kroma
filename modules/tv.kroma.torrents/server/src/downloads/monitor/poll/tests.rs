@@ -2,6 +2,7 @@ use std::sync::{Arc, Mutex};
 
 use axum::Json;
 use axum::extract::State;
+use axum::http::StatusCode;
 use axum::routing::post;
 use kroma_module_sdk::host::HostStorage as _;
 use kroma_module_sdk::host::testing::StubHost;
@@ -50,13 +51,16 @@ fn downloading(id: &str, client_ref: &str) -> db::DownloadRow {
 struct Fake {
     held: Vec<Value>,
     calls: Calls,
+    batch: bool,
+    broken_details: Option<&'static str>,
 }
 
 impl Fake {
     fn holding(held: Vec<Value>) -> Self {
         Self {
             held,
-            calls: Calls::default(),
+            batch: true,
+            ..Self::default()
         }
     }
 
@@ -65,10 +69,8 @@ impl Fake {
     }
 }
 
-async fn caps(Json(_): Json<Value>) -> Json<Result<Value, String>> {
-    Json(Ok(
-        json!({ "protocols": ["torrent"], "batch_status": true }),
-    ))
+async fn caps(State(fake): State<Fake>, Json(_): Json<Value>) -> Json<Result<Value, String>> {
+    Json(Ok(json!({ "protocols": ["torrent"], "batch_status": fake.batch })))
 }
 
 async fn statuses(
@@ -89,14 +91,20 @@ async fn statuses(
     Json(Ok(found))
 }
 
-async fn status(State(fake): State<Fake>, Json(call): Json<Value>) -> Json<Option<Value>> {
+async fn status(
+    State(fake): State<Fake>,
+    Json(call): Json<Value>,
+) -> Result<Json<Option<Value>>, StatusCode> {
     fake.calls.lock().unwrap().push("status".into());
+    if call["args"]["client_ref"].as_str() == fake.broken_details {
+        return Err(StatusCode::BAD_GATEWAY);
+    }
     let found = fake
         .held
         .iter()
         .find(|t| t["client_ref"] == call["args"]["client_ref"])
         .cloned();
-    Json(found)
+    Ok(Json(found))
 }
 
 async fn holding(tag: &str, rows: &[db::DownloadRow], fake: &Fake) -> StubHost {
@@ -177,6 +185,46 @@ async fn only_a_download_that_just_finished_is_asked_for_its_files() {
     assert_eq!(fake.calls(), ["statuses", "status"]);
     assert_eq!(finished.status, "completed");
     assert_eq!(contents, ["aaa/film.mkv"]);
+}
+
+#[tokio::test]
+async fn a_failed_detail_lookup_keeps_the_download_out_of_the_import_queue() {
+    let fake = Fake {
+        broken_details: Some("aaa"),
+        ..Fake::holding(vec![torrent("aaa", 1.0, "seeding")])
+    };
+    let host = holding("poll-missing-files", &[downloading("d1", "aaa")], &fake).await;
+
+    let (download, files) = blocking(move || {
+        restarted(&host).tick(&host);
+        (row(&host, "d1"), db::download_contents(host.store(), "d1").unwrap())
+    })
+    .await;
+
+    assert_eq!(fake.calls(), ["statuses", "status"]);
+    assert_eq!(download.status, "downloading");
+    assert!(files.is_empty());
+}
+
+#[tokio::test]
+async fn an_error_on_a_legacy_engine_leaves_other_rows_free_to_complete() {
+    let rows = [downloading("d1", "aaa"), downloading("d2", "bbb")];
+    let fake = Fake {
+        batch: false,
+        broken_details: Some("aaa"),
+        ..Fake::holding(vec![torrent("bbb", 1.0, "seeding")])
+    };
+    let host = holding("poll-legacy-error", &rows, &fake).await;
+
+    let (broken, healthy) = blocking(move || {
+        restarted(&host).tick(&host);
+        (row(&host, "d1"), row(&host, "d2"))
+    })
+    .await;
+
+    assert_eq!(fake.calls(), ["status", "status"]);
+    assert_eq!(broken.status, "downloading");
+    assert_eq!(healthy.status, "completed");
 }
 
 #[tokio::test]

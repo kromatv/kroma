@@ -121,7 +121,7 @@ async fn drop_data<S: HostStorage + Clone + Send + Sync + 'static>(
         let Some(row) = ledger(&host).get(&req.id)? else {
             return Ok(false);
         };
-        manager.drop_later(&row.id);
+        manager.drop_later(&row.id)?;
         Ok(true)
     })
     .await
@@ -141,16 +141,53 @@ async fn completed<S: HostStorage + Clone + Send + Sync + 'static>(
         ledger(&host)
             .completed()?
             .into_iter()
-            .map(|row| {
-                let content_rel_paths = crate::db::download_contents(host.store(), &row.id)?;
-                Ok(CompletedRow {
-                    row,
-                    content_rel_paths,
-                })
+            .filter_map(|row| match completed_contents(&host, &row) {
+                Ok(Some(content_rel_paths)) => Some(Ok(CompletedRow { row, content_rel_paths })),
+                Ok(None) => None,
+                Err(e) => Some(Err(e)),
             })
             .collect()
     })
     .await
+}
+
+fn completed_contents(
+    host: &impl HostStorage,
+    row: &DownloadRow,
+) -> anyhow::Result<Option<Vec<String>>> {
+    let paths = crate::db::download_contents(host.store(), &row.id)?;
+    if !paths.is_empty()
+        || row.client_ref.is_empty()
+        || crate::engine::protocol_or_torrent(&row.protocol) != crate::engine::TORRENT
+    {
+        return Ok(Some(paths));
+    }
+    match refresh_completed_contents(host, row) {
+        Ok(Some(paths)) if !paths.is_empty() => {
+            crate::db::set_download_contents(host.store(), &row.id, &paths)?;
+            Ok(Some(paths))
+        }
+        Ok(_) => Ok(None),
+        Err(e) => {
+            tracing::debug!(id = %row.id, error = %format!("{e:#}"), "completed torrent files unavailable");
+            Ok(None)
+        }
+    }
+}
+
+fn refresh_completed_contents(
+    host: &impl HostStorage,
+    row: &DownloadRow,
+) -> anyhow::Result<Option<Vec<String>>> {
+    let client = {
+        let conn = host.store().get()?;
+        crate::db::get_download_client(&conn, &row.client_id)?
+    };
+    let Some(client) = client else {
+        return Ok(None);
+    };
+    let status = manager(host)?.engine_for(&client)?.status(&row.client_ref)?;
+    Ok(status.map(|status| status.files))
 }
 
 #[derive(Deserialize)]

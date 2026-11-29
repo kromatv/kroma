@@ -50,7 +50,7 @@
     "module": "./remoteEntry.js"
   },
   "dependencies": {
-    "tv.kroma.torrents": ">=0.7.0"
+    "tv.kroma.torrents": ">=0.7.20"
   },
   "contributes": [
     {

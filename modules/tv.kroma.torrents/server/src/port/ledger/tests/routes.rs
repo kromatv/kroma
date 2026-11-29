@@ -158,6 +158,25 @@ async fn dropping_the_data_is_owed_to_the_monitor_rather_than_asked_of_the_clien
     assert_eq!(removes.load(std::sync::atomic::Ordering::SeqCst), 0);
 }
 
+#[tokio::test]
+async fn a_failed_cleanup_write_keeps_the_import_retryable() {
+    let host = with_manager(migrated_host());
+    seed_row(&host, "d1");
+    crate::db::set_download_status(host.db(), "d1", "completed", None).unwrap();
+    host.store().get().unwrap().execute_batch("DROP TABLE deferred_drops").unwrap();
+
+    let (_, answer) = post(
+        host.clone(),
+        "/_port/tv.kroma.torrents/grab/drop-data",
+        json!({ "id": "d1" }),
+    )
+    .await;
+
+    assert!(answer["Err"].as_str().unwrap().contains("deferred_drops"));
+    let conn = host.db().get().unwrap();
+    assert_eq!(crate::db::get_download(&conn, "d1").unwrap().unwrap().status, "completed");
+}
+
 async fn client_that_counts_removes(removes: Arc<std::sync::atomic::AtomicUsize>) -> DbHost {
     let host = migrated_host();
     let client = crate::db::DownloadClientRow {
@@ -217,6 +236,21 @@ async fn a_completed_row_names_the_files_the_torrent_itself_holds() {
         answer["Ok"][0]["content_rel_paths"],
         json!(["Pack/The.Matrix.mkv", "Pack/sample.mkv"])
     );
+}
+
+#[tokio::test]
+async fn a_completed_legacy_torrent_waits_if_its_file_list_cannot_be_recovered() {
+    let host = migrated_host();
+    let completed = DownloadRow {
+        client_ref: "r1".into(),
+        status: "completed".into(),
+        ..row_with_id("d1")
+    };
+    crate::db::insert_download(host.db(), &completed).unwrap();
+
+    let (_, answer) = post(host, "/_port/tv.kroma.torrents/db/completed", json!({})).await;
+
+    assert_eq!(answer["Ok"], json!([]));
 }
 
 #[tokio::test]

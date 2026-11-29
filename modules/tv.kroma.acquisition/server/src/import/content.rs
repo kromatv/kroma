@@ -20,6 +20,9 @@ impl Content {
             });
         }
         let files = resolve(save_path, named);
+        if named.iter().map(Path::new).any(is_video) && !files.iter().any(|path| is_video(path)) {
+            anyhow::bail!("the video files the download client named are not under {} yet", save_path.display());
+        }
         if files.is_empty() {
             anyhow::bail!(
                 "none of the {} file(s) the download client named is under {} yet",
@@ -51,9 +54,7 @@ impl Content {
     pub(super) fn videos(&self) -> Vec<PathBuf> {
         self.files
             .iter()
-            .filter(|path| {
-                kroma_module_sdk::primitives::video::has_video_extension(path) && !is_a_sample(path)
-            })
+            .filter(|path| is_video(path))
             .cloned()
             .collect()
     }
@@ -136,6 +137,10 @@ fn files_under(root: &Path) -> Vec<PathBuf> {
         .filter(|entry| entry.file_type().is_file())
         .map(walkdir::DirEntry::into_path)
         .collect()
+}
+
+fn is_video(path: &Path) -> bool {
+    kroma_module_sdk::primitives::video::has_video_extension(path) && !is_a_sample(path)
 }
 
 fn is_a_sample(path: &Path) -> bool {
@@ -242,7 +247,19 @@ mod tests {
             .unwrap()
             .to_string();
 
-        assert!(err.contains("none of the 1 file(s)"), "{err}");
+        assert!(err.contains("video files the download client named"), "{err}");
+    }
+
+    #[test]
+    fn a_readme_arriving_before_the_video_does_not_fail_the_release() {
+        let scratch = kroma_module_sdk::testing::temp_dir("content-late-video");
+        write(&scratch.path().join("readme.txt"), "notes");
+        let named = ["readme.txt".to_string(), "feature.mkv".to_string()];
+
+        let err = Content::under(scratch.path(), &named).err().unwrap();
+        assert!(!err.is::<NoVideo>());
+        write(&scratch.path().join("feature.mkv"), "video");
+        assert_eq!(Content::under(scratch.path(), &named).unwrap().videos().len(), 1);
     }
 
     #[test]

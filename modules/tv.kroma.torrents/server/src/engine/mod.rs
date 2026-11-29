@@ -1,6 +1,8 @@
 //! What this module needs of a download client, and how it reaches one.
 
 pub mod remote;
+#[cfg(any(target_family = "wasm", all(test, unix)))]
+pub mod cleanup;
 
 use std::collections::BTreeMap;
 
@@ -117,8 +119,8 @@ pub trait DownloadClient: Send + Sync {
     fn status(&self, client_ref: &str) -> anyhow::Result<Option<TorrentStatus>>;
     /// Every torrent of `client_refs` the engine still knows; one it forgot is
     /// absent. File lists may be left empty.
-    fn statuses(&self, client_refs: &[String]) -> anyhow::Result<Vec<TorrentStatus>> {
-        one_by_one(self, client_refs)
+    fn batch_statuses(&self, _client_refs: &[String]) -> Option<anyhow::Result<Vec<TorrentStatus>>> {
+        None
     }
     fn pause(&self, client_ref: &str) -> anyhow::Result<()>;
     fn resume(&self, client_ref: &str) -> anyhow::Result<()>;
@@ -128,17 +130,10 @@ pub trait DownloadClient: Send + Sync {
         Ok(())
     }
     fn remove(&self, client_ref: &str, delete_data: bool) -> anyhow::Result<()>;
-}
-
-fn one_by_one<C: DownloadClient + ?Sized>(
-    client: &C,
-    client_refs: &[String],
-) -> anyhow::Result<Vec<TorrentStatus>> {
-    let mut found = Vec::new();
-    for client_ref in client_refs {
-        found.extend(client.status(client_ref)?);
+    #[cfg(target_family = "wasm")]
+    fn cleanup_request(&self, _client_ref: &str) -> anyhow::Result<cleanup::Request> {
+        anyhow::bail!("this engine has no deferred cleanup request")
     }
-    Ok(found)
 }
 
 /// One configured client, as an engine is sent it with every call. `settings`

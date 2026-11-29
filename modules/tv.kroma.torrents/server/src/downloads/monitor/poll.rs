@@ -38,23 +38,45 @@ impl DownloadManager {
             return polled;
         };
         let refs: Vec<String> = rows.iter().map(|row| row.client_ref.clone()).collect();
-        let mut by_ref = match engine.statuses(&refs) {
-            Ok(found) => keyed(found),
-            Err(e) => {
+        let by_ref = match engine.batch_statuses(&refs) {
+            Some(Ok(found)) => Some(keyed(found)),
+            Some(Err(e)) => {
                 tracing::debug!(client = %client_id, error = %format!("{e:#}"), "status poll failed");
                 return polled;
             }
+            None => None,
         };
         for row in rows {
-            let Some(status) = by_ref.remove(&row.client_ref.to_ascii_lowercase()) else {
-                self.forget(row);
-                continue;
+            let status = match &by_ref {
+                Some(found) => Ok(found.get(&row.client_ref.to_ascii_lowercase()).cloned()),
+                None => engine.status(&row.client_ref),
             };
-            polled.live.insert(row.id.clone(), LiveStat::from(&status));
-            let status = with_files(&*engine, row, status);
-            polled.completed_any |= self.apply_status(host, row, &status);
+            self.record_poll(host, &*engine, row, status, by_ref.is_some(), &mut polled);
         }
         polled
+    }
+
+    fn record_poll(
+        &self,
+        host: &dyn HostCtx,
+        engine: &dyn DownloadClient,
+        row: &DownloadRow,
+        status: anyhow::Result<Option<TorrentStatus>>,
+        batched: bool,
+        polled: &mut Polled,
+    ) {
+        let status = match status {
+            Ok(Some(status)) => status,
+            Ok(None) => return self.forget(row),
+            Err(e) => {
+                tracing::debug!(id = %row.id, error = %format!("{e:#}"), "status poll failed");
+                return;
+            }
+        };
+        polled.live.insert(row.id.clone(), LiveStat::from(&status));
+        if let Some(status) = with_files(engine, row, status, batched) {
+            polled.completed_any |= self.apply_status(host, row, &status);
+        }
     }
 
     fn polled_engine(
@@ -104,15 +126,23 @@ fn with_files(
     engine: &dyn DownloadClient,
     row: &DownloadRow,
     status: TorrentStatus,
-) -> TorrentStatus {
-    if !status.files.is_empty() || !is_finished(&row.protocol, &status) {
-        return status;
+    batched: bool,
+) -> Option<TorrentStatus> {
+    let torrent = crate::engine::protocol_or_torrent(&row.protocol) == crate::engine::TORRENT;
+    if !torrent || !is_finished(&row.protocol, &status) || !status.files.is_empty() {
+        return Some(status);
     }
-    engine
-        .status(&row.client_ref)
-        .ok()
-        .flatten()
-        .unwrap_or(status)
+    let details = if batched { engine.status(&row.client_ref) } else { Ok(None) };
+    match details {
+        Ok(Some(details)) if !is_finished(&row.protocol, &details) || !details.files.is_empty() => {
+            Some(details)
+        }
+        Ok(_) => None,
+        Err(e) => {
+            tracing::debug!(id = %row.id, error = %format!("{e:#}"), "torrent files unavailable");
+            None
+        }
+    }
 }
 
 #[cfg(test)]
