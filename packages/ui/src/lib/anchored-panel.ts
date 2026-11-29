@@ -42,7 +42,8 @@ function webTrigger(anchor: RefObject<unknown>): HTMLElement | null {
   return typeof node?.setAttribute === 'function' ? node : null;
 }
 
-function viewport(): AnchorViewport | null {
+/** The window an anchored panel is placed in, or null where none is reported. */
+export function viewport(): AnchorViewport | null {
   const win = webWindow();
   if (win) {
     return { width: win.innerWidth, height: win.innerHeight };
@@ -51,10 +52,11 @@ function viewport(): AnchorViewport | null {
   return width > 0 && height > 0 ? { width, height } : null;
 }
 
-// A browser measures synchronously, which is what keeps the panel from painting
-// a frame behind the trigger; `measureInWindow` answers on the next tick, and an
-// unplaced panel draws nothing until it does.
-function measureAnchor(anchor: RefObject<unknown>, into: (rect: AnchorRect) => void): void {
+/** Reads the box of the view behind `anchor`, in viewport coordinates. A
+ *  browser measures synchronously, which is what keeps the panel from painting
+ *  a frame behind the trigger; `measureInWindow` answers on the next tick, and
+ *  an unplaced panel draws nothing until it does. */
+export function measureAnchor(anchor: RefObject<unknown>, into: (rect: AnchorRect) => void): void {
   const handle = anchor.current as AnchorHandle | null;
   if (handle?.getBoundingClientRect) {
     into(handle.getBoundingClientRect());
@@ -83,7 +85,7 @@ export function useAnchoredPlacement(
   const [placement, setPlacement] = useState<AnchorPlacement | null>(null);
   useLayoutEffect(() => {
     let live = true;
-    const settle = () => {
+    const stop = followWindow(() => {
       measureAnchor(anchor, (rect) => {
         if (live) {
           setPlacement(
@@ -91,38 +93,43 @@ export function useAnchoredPlacement(
           );
         }
       });
-    };
-    settle();
-    const win = webWindow();
-    if (!win) {
-      const rotation = Dimensions.addEventListener('change', settle);
-      return () => {
-        live = false;
-        rotation.remove();
-      };
-    }
-    let frame = 0;
-    const settleOnFrame = () => {
-      frame = 0;
-      settle();
-    };
-    const queue = () => {
-      if (frame === 0) {
-        frame = win.requestAnimationFrame(settleOnFrame);
-      }
-    };
-    win.addEventListener('resize', queue);
-    win.addEventListener('scroll', queue, true);
+    });
     return () => {
       live = false;
-      if (frame !== 0) {
-        win.cancelAnimationFrame(frame);
-      }
-      win.removeEventListener('resize', queue);
-      win.removeEventListener('scroll', queue, true);
+      stop();
     };
   }, [anchor, minWidth, matchWidth, maxHeight, align, grow]);
   return placement;
+}
+
+/** Runs `settle` now, then whenever the window changes size and on any scroll a
+ *  browser reports, at most once a frame. Answers the way to stop. */
+export function followWindow(settle: () => void): () => void {
+  settle();
+  const win = webWindow();
+  if (!win) {
+    const rotation = Dimensions.addEventListener('change', settle);
+    return () => rotation.remove();
+  }
+  let frame = 0;
+  const settleOnFrame = () => {
+    frame = 0;
+    settle();
+  };
+  const queue = () => {
+    if (frame === 0) {
+      frame = win.requestAnimationFrame(settleOnFrame);
+    }
+  };
+  win.addEventListener('resize', queue);
+  win.addEventListener('scroll', queue, true);
+  return () => {
+    if (frame !== 0) {
+      win.cancelAnimationFrame(frame);
+    }
+    win.removeEventListener('resize', queue);
+    win.removeEventListener('scroll', queue, true);
+  };
 }
 
 /** Keeps the focus on the trigger for the panel's whole life: the trigger owns

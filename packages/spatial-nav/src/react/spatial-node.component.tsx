@@ -31,6 +31,8 @@ interface SpatialNodeProps {
   spatial?: boolean;
   /** Where the node shows on screen, asked when a move has to choose by place. */
   rect?: () => Rect | null;
+  /** Where a move into the parent lands: see `NodeConfig.preferred`. */
+  preferred?: boolean;
   index?: number;
   onFocus?: () => void;
   onBlur?: () => void;
@@ -49,6 +51,7 @@ function SpatialNode({
   alignInGrid = false,
   spatial = false,
   rect,
+  preferred = false,
   index,
   onFocus,
   onBlur,
@@ -76,6 +79,7 @@ function SpatialNode({
     onInactive,
     onKey,
     rect,
+    preferred,
     watched: false,
   });
   useEffect(() => {
@@ -88,6 +92,7 @@ function SpatialNode({
       onInactive,
       onKey,
       rect,
+      preferred,
       watched: typeof children === 'function',
     };
   });
@@ -103,6 +108,7 @@ function SpatialNode({
       alignInGrid,
       spatial,
       rect: () => latest.current.rect?.() ?? null,
+      preferred: () => latest.current.preferred,
       index,
       onFocus: () => {
         latest.current.onFocus?.();

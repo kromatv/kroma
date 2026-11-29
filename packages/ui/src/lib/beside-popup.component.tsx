@@ -1,0 +1,85 @@
+import type { ReactNode, RefObject } from 'react';
+import { Pressable, type View } from 'react-native';
+import { Box, type BoxProps } from '#ui/components/atoms/box';
+import { PANEL_BACKDROP, PANEL_SHELL } from '#ui/lib/anchored-panel';
+import { useBesidePlacement } from '#ui/lib/beside-placement.hook';
+import { useOutsidePress } from '#ui/lib/outside-press.hook';
+import type { AnchorAlign, AnchorSide } from '#ui/lib/place-beside';
+import { Portal } from '#ui/lib/portal.component';
+import { useTDefault } from '#ui/services/i18n';
+
+const PAD = 16;
+const MAX_WIDTH = 320;
+const UNPLACED = { left: 0, top: 0, opacity: 0, pointerEvents: 'none' } as const;
+
+type BesidePopupBox = Omit<
+  BoxProps,
+  'ref' | 'style' | 'children' | 'onLayout' | 'nativeID' | 'align' | 'w' | 'maxW'
+>;
+
+/** What `<BesidePopup>` takes: where it goes, and the props of the box it draws. */
+export interface BesidePopupProps extends BesidePopupBox {
+  anchor: RefObject<unknown>;
+  box: RefObject<View | null>;
+  side: AnchorSide;
+  align: AnchorAlign;
+  /** Names the box, which is how a press is told inside it from outside it. */
+  nativeID: string;
+  width?: number;
+  /** A press outside the popup and its trigger. Absent, every press is the page's. */
+  onOutside?: () => void;
+  children: ReactNode;
+}
+
+function OutsideBackdrop({
+  anchor,
+  nativeID,
+  onOutside,
+}: Readonly<Pick<BesidePopupProps, 'anchor' | 'nativeID'> & { onOutside: () => void }>) {
+  const t = useTDefault();
+  const passing = useOutsidePress({ within: anchor, listId: nativeID, onOutside });
+  if (passing) {
+    return null;
+  }
+  return (
+    <Pressable
+      accessibilityLabel={t('common.close')}
+      tabIndex={-1}
+      onPress={onOutside}
+      style={PANEL_BACKDROP}
+    />
+  );
+}
+
+/**
+ * The box a popover or a hover card floats in, beside its trigger, above the
+ * page. It draws nothing until both have been measured, then sits where
+ * `side` and `align` put it, kept inside the viewport.
+ */
+export function BesidePopup(props: Readonly<BesidePopupProps>) {
+  const { anchor, box, side, align, nativeID, width, onOutside, children, ...rest } = props;
+  const { point, onLayout } = useBesidePlacement(anchor, box, { side, align });
+  return (
+    <Portal>
+      {onOutside ? (
+        <OutsideBackdrop anchor={anchor} nativeID={nativeID} onOutside={onOutside} />
+      ) : null}
+      <Box
+        {...rest}
+        ref={box}
+        nativeID={nativeID}
+        onLayout={onLayout}
+        w={width}
+        maxW={width ?? MAX_WIDTH}
+        p={PAD}
+        gap={PAD}
+        radius="xl"
+        border="borderStrong"
+        bg="surface2"
+        style={[PANEL_SHELL, point ?? UNPLACED]}
+      >
+        {children}
+      </Box>
+    </Portal>
+  );
+}

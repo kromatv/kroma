@@ -1,11 +1,10 @@
-import type { AccessibilityValue } from 'react-native';
 import { currentMark } from '#ui/lib/control-role';
-import { type A11yFlags, a11yState, a11yValue } from '#ui/lib/a11y';
+import { type A11yFlags, type AdjustableValue, a11yState, a11yValue } from '#ui/lib/a11y';
 import type { A11yState, FocusCurrent } from './focusable-types';
 
 function claimProps(
   state: A11yFlags,
-  value: AccessibilityValue | undefined,
+  value: AdjustableValue | undefined,
   current?: FocusCurrent,
 ): A11yState {
   const claimed = Object.values(state).some((claim) => claim !== undefined);

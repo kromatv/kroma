@@ -1,0 +1,63 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { toggleVariants } from '#ui/components/atoms/toggle';
+import { Formatting, Sizes, Spacing, Vertical, Disabled } from './toggle-group.fixtures';
+
+export const story = defineStory({
+  group: 'Actions',
+  variants: toggleVariants,
+  omit: ['pressed'],
+  component: Formatting,
+  args: { variant: 'outline', orientation: 'horizontal' },
+  controls: { orientation: ['horizontal', 'vertical'] },
+});
+
+Several toggles welded into one row, each pressed in or out on its own: bold, italic and underline, which can all be on at once. A **group** to assistive tech, named by `label`, whose members are toggle buttons that each carry their pressed state. Composed, in Radix's shape: **Root** owns the set of values pressed in and hands every member its variant and size, and **Item** is one member, a `<Toggle>` pressed while its value is in the set.
+
+```tsx
+<ToggleGroup.Root label="Text formatting" value={formats} onValueChange={setFormats}>
+  <ToggleGroup.Item value="bold" icon="bold" label="Bold" />
+  <ToggleGroup.Item value="italic" icon="italic" label="Italic" />
+  <ToggleGroup.Item value="underline" icon="underline" label="Underline" />
+</ToggleGroup.Root>
+```
+
+## One at a time is a SegmentGroup
+
+There is no single mode here. Where pressing one member lets go of the others, the row is a choice of one value, and that is a `<SegmentGroup>`: a radiogroup whose segments carry their checked state, with the arrow keys moving the selection. A toggle group in single mode would announce several independent toggles for what is one answer, so the kit spells the two differently and each one says what it is.
+
+The welded shape is a `<ButtonGroup>`'s: adjacent members share one edge and their inner corners flatten. A group of toggles that each mean something different, and report nothing together, is a `<ButtonGroup>` of `<Toggle>`s.
+
+<Scene name="Size">
+  `size` on the Root is the step every member takes from `lib/field-shell`.
+
+  <Sizes />
+</Scene>
+
+<Scene name="Spacing">
+  `gap` stands the members apart, each with its own corners, instead of welding them.
+
+  <Spacing />
+</Scene>
+
+<Scene name="Vertical">
+  The same set down a column, which a remote walks with up and down.
+
+  <Vertical />
+</Scene>
+
+<Scene name="Disabled">
+  `disabled` on the Root takes every member out of reach at once.
+
+  <Disabled />
+</Scene>
+
+<Do>
+- Name the group with `label`. It is what a screen reader announces before the members.
+- Give a glyph-only Item a `label`.
+- Keep the members to things that can be on together.
+</Do>
+
+<Dont>
+- Use it to pick one option of a few. That is a `<SegmentGroup>`.
+- Wrap an Item in a layout `<Box>`: the wrapper takes the member's place in the welded shape.
+</Dont>

@@ -1,7 +1,9 @@
 import { defineStory } from '@kromatv/workbench/story';
 import { Badge } from '#ui/components/atoms/badge';
 import { Box } from '#ui/components/atoms/box';
+import { Button } from '#ui/components/atoms/button';
 import { IconButton } from '#ui/components/atoms/icon-button';
+import { Kbd } from '#ui/components/atoms/kbd';
 import { Tooltip } from './tooltip.component';
 
 export const story = defineStory({
@@ -28,6 +30,49 @@ A short label over its child on hover or keyboard focus, after a beat, or under 
   <Badge tone="H.265">H.265 OK</Badge>
 </Tooltip>
 ```
+
+<Scene name="Side">
+  `side` puts the bubble on any edge of its child. Start and end follow the reading direction, and the top moves under a child at the top of the window.
+
+  <Box row gap={8}>
+    <Tooltip label="Add to library" side="start">
+      <Button variant="outline" label="Start" />
+    </Tooltip>
+    <Tooltip label="Add to library" side="top">
+      <Button variant="outline" label="Top" />
+    </Tooltip>
+    <Tooltip label="Add to library" side="bottom">
+      <Button variant="outline" label="Bottom" />
+    </Tooltip>
+    <Tooltip label="Add to library" side="end">
+      <Button variant="outline" label="End" />
+    </Tooltip>
+  </Box>
+</Scene>
+
+<Scene name="With Keyboard Shortcut">
+  `shortcut` draws the keycaps of the chord that does the same after the label. The button keeps its own name; the caps are part of the description.
+
+  <Tooltip
+    label="Save Changes"
+    shortcut={
+      <Box row gap={3}>
+        <Kbd icon="command" />
+        <Kbd>S</Kbd>
+      </Box>
+    }
+  >
+    <IconButton icon="device-floppy" label="Save Changes" variant="glass" />
+  </Tooltip>
+</Scene>
+
+<Scene name="Disabled Button">
+  A disabled control leaves the focus order, but the pointer still rests on it, so the bubble can say why it is off.
+
+  <Tooltip label="This feature is currently unavailable">
+    <Button variant="outline" label="Disabled" disabled />
+  </Tooltip>
+</Scene>
 
 <Do>
 - Use it for the secondary fact: where a value came from, what a glyph means.

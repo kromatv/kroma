@@ -1,0 +1,75 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Box } from '#ui/components/atoms/box';
+import { Slider, sliderVariants } from './slider.component';
+import { Temperature } from './slider.fixtures';
+
+export const story = defineStory({
+  group: 'Input',
+  width: { min: 240, max: 480 },
+  variants: sliderVariants,
+  component: Slider,
+  args: { label: 'Volume', defaultValue: [75], max: 100, step: 1 },
+});
+
+Picks a number, or a range of them, on a track. `value` holds one entry per thumb, so a single value, a range and a set of thresholds are the same component. Each thumb is a focus stop of its own and a slider of its own to assistive tech.
+
+The arrows along the track step the focused thumb, mirrored right to left. Page Up and Page Down move ten steps, Home and End go to either end. Under a remote, Left and Right step a horizontal slider and Up and Down leave it; a vertical one is the other way round. A step the thumb cannot take, at the end of the track or against its neighbour, goes to the navigator, so the focus moves on. A pointer or a finger drags a thumb, and a press on the track takes the nearest thumb there. Thumbs never cross.
+
+`onValueChange` hears every move of a drag. `onValueCommit` hears where the hand let go, and every key that moved a thumb, so that is the one to save from.
+
+```tsx
+<Slider label="Volume" defaultValue={[75]} max={100} step={1} />
+<Slider label="Price" value={range} onValueChange={setRange} onValueCommit={save} step={5} />
+```
+
+<Scene name="Range">
+  Two entries are two thumbs, and the fill runs between them.
+
+  <Slider label="Price" defaultValue={[25, 50]} max={100} step={5} />
+</Scene>
+
+<Scene name="Multiple thumbs">
+  Any number of entries. A thumb pushed into its neighbour stops there, so the values keep their order. Each thumb is named for its place: "Thresholds, 2 of 3".
+
+  <Slider label="Thresholds" defaultValue={[10, 20, 70]} max={100} step={10} />
+</Scene>
+
+<Scene name="Vertical">
+  `orientation="vertical"` runs from `min` at the bottom, 160 tall unless `style` gives it a height. Up and Down step it, and Left and Right move between the two.
+
+  <Box row justify="center" gap={24}>
+    <Slider label="Bass" orientation="vertical" defaultValue={[50]} max={100} step={1} />
+    <Slider label="Treble" orientation="vertical" defaultValue={[25]} max={100} step={1} />
+  </Box>
+</Scene>
+
+<Scene name="Controlled">
+  Owned by the screen, and labelled by a `<Field.Root>` like any other control, with the values read out at the end of its label row. The slider's own `label` stays the accessible name.
+
+  <Temperature />
+</Scene>
+
+<Scene name="Disabled">
+  Drawn faded, out of the focus order, and deaf to the pointer.
+
+  <Slider label="Volume" defaultValue={[50]} max={100} step={1} disabled />
+</Scene>
+
+<Scene name="RTL">
+  Right to left, the track fills from the right and the arrow keys follow it: Left raises the value.
+
+  <Box dir="rtl">
+    <Slider label="Volume" defaultValue={[75]} max={100} step={1} />
+  </Box>
+</Scene>
+
+<Do>
+- Give it a `label`. Nothing draws it, and each thumb of a range is named from it.
+- Save from `onValueCommit`. `onValueChange` fires for every point of a drag.
+- Pick a `step` that is the value's grain: 0.1 for a temperature, 5 for a price.
+</Do>
+
+<Dont>
+- Use it for a number that has to be exact, such as a port or a year. That is a `<NumberField>`.
+- Use it for a few named choices. That is a `<SegmentGroup>`.
+</Dont>

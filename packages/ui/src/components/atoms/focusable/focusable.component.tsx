@@ -40,6 +40,7 @@ import { LinkForm } from './focusable-link.component';
 import { useFocusablePaint } from './focusable-paint';
 import type { A11yState, FocusableProps, TouchAt } from './focusable-types';
 import { useEntryFocus } from './use-entry-focus.hook';
+import { usePointerHover } from './use-pointer-hover.hook';
 import { useRingOwner } from './use-ring-owner.hook';
 
 function attach(box: RefObject<View | null>, outer: Ref<View> | undefined, view: View | null) {
@@ -58,9 +59,11 @@ function Focusable<R extends AnySv = AnySv>({
   onPress,
   onLongPress,
   onKey,
+  preferred = false,
   onFocus,
   onBlur,
   onHoverIn,
+  onHoverOut,
   onLayout,
   autoFocus,
   focusHandle,
@@ -113,20 +116,10 @@ function Focusable<R extends AnySv = AnySv>({
   );
 
   const lift = useFocusLift();
-  const [hovered, setHovered] = useState(false);
-  const hoverIn = () => {
-    setHovered(true);
-    onHoverIn?.();
-  };
-  // The navigator path renders a plain view rather than a <Pressable>, so it has
-  // no onPressIn and leans on the pointer events react-native-web forwards.
-  const [pointerPressed, setPointerPressed] = useState(false);
-  const pointerDown = () => setPointerPressed(true);
-  const pointerUp = () => setPointerPressed(false);
-  const hoverOut = () => {
-    setHovered(false);
-    setPointerPressed(false);
-  };
+  const { hovered, pointerPressed, hoverIn, hoverOut, pointerDown, pointerUp } = usePointerHover(
+    onHoverIn,
+    onHoverOut,
+  );
   const keyedFocus = useFocusVisibleBy(focused, source.focusHidden);
   const focusVisible = keyedFocus && (hovered || !source.pointerDriving());
   const { ringToken, showRing, part, corner } = useRingOwner({ ring, visible: focusVisible });
@@ -307,6 +300,7 @@ function Focusable<R extends AnySv = AnySv>({
         onLongPress,
         onLongSelect: onLongPress ? longPress : undefined,
         onKey,
+        preferred,
         hitSlop,
         resolve,
         children: content,

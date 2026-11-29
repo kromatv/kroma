@@ -1,0 +1,52 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Img } from '#ui/components/atoms/img';
+import { posterArt, stillArt } from '#ui/lib/sample-art';
+import { AspectRatio } from './aspect-ratio.component';
+
+export const story = defineStory({
+  group: 'Layout',
+  width: { min: 240, max: 384 },
+  args: { ratio: 16 / 9, radius: 'lg' },
+  controls: { ratio: { min: 0.5, max: 2.4, step: 0.05 }, radius: ['sm', 'md', 'lg', 'xl'] },
+  render: ({ ratio, radius }) => (
+    <AspectRatio ratio={ratio} radius={radius} bg="surface2">
+      <Img src={stillArt(0)} alt="Photo" />
+    </AspectRatio>
+  ),
+});
+
+A box that keeps a width-to-height ratio and clips what it holds, for artwork whose real size is not known yet. The frame has its height before the picture arrives, so nothing under it jumps when it lands.
+
+`<Box aspect>` keeps the ratio and `<Img fill>` covers a box, but neither clips the other or knows the corner. `AspectRatio` adds those three: it clips, it takes a `radius`, and it lays its one child over the whole box, so the `<Img>` inside needs no `fill`. Given no `radius`, it takes the corner the container it sits in hands what it holds: inside a `<Card>`, the card's corner less its padding.
+
+```tsx
+<AspectRatio ratio={16 / 9} radius="lg">
+  <Img src={still} alt="Photo" />
+</AspectRatio>
+```
+
+<Scene name="Square">
+  `ratio={1}` for a picture that has to sit in a grid of equals.
+
+  <AspectRatio ratio={1} radius="lg" w={192} bg="surface2">
+    <Img src={stillArt(1)} alt="Photo" />
+  </AspectRatio>
+</Scene>
+
+<Scene name="Portrait">
+  `ratio={9 / 16}`, taller than it is wide.
+
+  <AspectRatio ratio={9 / 16} radius="lg" w={160} bg="surface2">
+    <Img src={posterArt(0)} alt="Photo" />
+  </AspectRatio>
+</Scene>
+
+<Do>
+- Give it a width, or a column to stretch across: the height comes from the ratio.
+- Leave `radius` off inside a card, so the corner nests in the card's.
+</Do>
+
+<Dont>
+- Put two children in it. It clips one picture; a caption goes beside it.
+- Reach for it where the art is already sized and the box hugs it.
+</Dont>

@@ -2,11 +2,11 @@ import { DomOnly } from '#ui/lib/dom-only.component';
 import { TooltipBubble } from './tooltip-bubble.component';
 import type { TooltipProps } from './tooltip-props';
 
-/** A short label over its child on hover or keyboard focus, or under it at the top of the window; where there is no pointer the child renders untouched. */
-function Tooltip({ label, children }: Readonly<TooltipProps>) {
+/** A short label beside its child on hover or keyboard focus, over it unless `side` says otherwise; where there is no pointer the child renders untouched. */
+function Tooltip({ children, ...props }: Readonly<TooltipProps>) {
   return (
     <DomOnly fallback={children}>
-      <TooltipBubble label={label}>{children}</TooltipBubble>
+      <TooltipBubble {...props}>{children}</TooltipBubble>
     </DomOnly>
   );
 }

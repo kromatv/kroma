@@ -51,10 +51,10 @@ input device, never a boolean spelled as a string.
 | --- | --- | --- |
 | `Root` | Owns state, semantics and context. | Required. Every compound has one. |
 | `Trigger` | The control that opens or toggles the thing. | Required for anything that opens a surface. |
-| `Panel` | The region a surface owns rather than pins: the body it scrolls, the region it expands, or the one it hands the whole stage to. | `Dialog`/`Drawer`'s scrolling middle between a pinned header and footer, `Resizable`'s re-proportioned area, `Disclosure`'s expanding region, and the player's stopped-state takeover. Not `Backdrop`, which is the inert scrim and never holds a control. |
+| `Panel` | The region a surface owns rather than pins: the body it scrolls, the region it expands, or the one it hands the whole stage to. | `Dialog`/`Drawer`'s scrolling middle between a pinned header and footer, `Resizable`'s re-proportioned area, `Disclosure`'s expanding region, the region one tab of `Tabs` or one step of `Stepper` shows, and the player's stopped-state takeover. Not `Backdrop`, which is the inert scrim and never holds a control. |
 | `Popup` | The floating, styled, animated box. | Mounts itself into the overlay host. |
 | `Backdrop` | The scrim over inert content. | Not `Overlay`, which reads as the popup. |
-| `Item` | One entry of a collection: selectable, actionable, or simply listed. | Namespaced (`Menu.Item`), never prefixed. A document's bullet is an `Item` too: an entry does not have to be pressable to be one. |
+| `Item` | One entry of a collection: selectable, actionable, or simply listed. | Namespaced (`Menu.Item`), never prefixed. A document's bullet is an `Item` too: an entry does not have to be pressable to be one. A tab is an `Item` of its `List`: selecting it shows a panel already in the page, where a `Trigger` opens or toggles a surface. |
 | `Leading` / `Trailing` | The head and tail of a row: media, a face, a chevron. | Named for the end of the row, not for what is put there. Neither is a second focus stop. |
 | `Indicator` | The selected/checked face. | Never pressable. See §2. |
 | `Label` | The accessible name for the control. | |
@@ -66,14 +66,14 @@ input device, never a boolean spelled as a string.
 | `Input` / `Textarea` | The text entry a field owns. | Named for the entry, not the field. |
 | `Value` | The thing being reported: a selection inside a trigger, a readout beside its `Label`. | Reports, never controls. `Select.Value` and `DataField.Value` are the same role. `Combobox.Value` gives the name it is written for the face the entry draws while it holds that name. |
 | `Tag` | One of the names a field holds, drawn in its well with a way to take it out. | Its place comes from the value, never from where it is written: a written `Tag` only gives its name a face. Not `Chip`, which names a look, and not `Value`, which reports and never controls. |
-| `Media` | The mark that stands for the thing: a glyph, a poster, an avatar, an illustration. | A leaf: `name` for a glyph the kit can size, children for media it cannot. shadcn's `EmptyMedia` is the same idea. |
+| `Media` | The mark that stands for the thing: a glyph, a poster, an avatar, an illustration. | A leaf: `name` for a glyph the kit can size, children for media it cannot. shadcn's `EmptyMedia` is the same idea, and a card's `Media` is the picture over its top. |
 | `Icon` | A glyph that is an affordance on a control. | A prop (`<Button icon>`), never a part. Where the mark is the subject rather than an affordance, it is `Media`. |
 | `Group` / `Separator` | A section of items; a divider. | A separator is always semantic. |
 | `Slot` | One fixed position in a composite value: a character of a code. | Never pressable. Its place comes from its position in its `Group`, never from an index prop, because a hand-written index duplicates what the tree already says and a wrong one fails silently. |
 | `Close` / `Title` | Dismisses; names the surface. | |
 | `Clear` | Empties what a surface is about: the selection a `SelectionBar` counts. | Not `Close`: a closed surface keeps its state, a cleared selection is gone, and the surface leaves because nothing is left to show. |
 | `SelectAll` | Widens a partial selection to the whole set it was drawn from. | Written while part of the set is selected, left out once all of it is. Not a checkbox: it widens, and `Clear` is the way back. |
-| `List` | The scrollable container of items. | Only where a virtualiser needs a real node. |
+| `List` | The container of items, where the Root needs a node of its own between it and them. | A virtualiser's scrolling node, or the tablist `Tabs` and `Stepper` arrow along. |
 | `Empty` | What a collection shows in place of itself when it holds nothing. | A sibling of the `List`, never a child of it: exactly one of the two draws. Distinct from `<EmptyState>`, the molecule it is usually made of. |
 | `Handle` | The grip on a boundary a reader may move: a seam between panels. | The WHOLE strip is the control, so nothing inside it is pressable. Not `Resizer`, not `Splitter`, not `Divider`: a divider draws, a handle moves. |
 | `Frame` | The stage a subject is arranged behind: the clipped box a crop is read from. | The WHOLE frame is the control: one focus stop that owns the drag, the pinch and the keys, so nothing inside it is pressable. Not `Viewport`, which is banned below, and not `Panel`, which holds content rather than a subject. |
@@ -91,7 +91,7 @@ input device, never a boolean spelled as a string.
 | `Tooltip` | The readout for whatever the cursor is on. | Positioned inside the plot rather than mounted into the overlay host, which is why it is not a `Popup`. Same role as the `<Tooltip>` molecule. |
 | `Aside` | What stands beside a surface's main column where there is room for it, and is not drawn where there is not: the list of a flow's steps. | Its own focus group. Not `Leading`, which is the head of a row and never a focus stop. `GuidedFlow.Status` is drawn in its place on a narrow screen. |
 | `Header` / `Footer` | Layout regions of a surface. | Layout, not semantics. A chart's `Footer` is its caption, on the key's row. A table's `Header` is the same word for the same thing: the band that names its columns rather than filling them. A menu's `Header` names what it acts for, above its items, and the keys pass over it. |
-| `Body` | The rows a table is about, under its `Header`. | Only where a `Header` exists for it to be distinguished from. Not `Content`, which is banned below. |
+| `Body` | What a surface is about, under its `Header`: the rows of a table, the matter of a card between its `Header` and its `Footer`. | Only where a `Header` exists for it to be distinguished from. Not `Content`, which is banned below, and not `Panel`, which is a region a surface scrolls or expands. |
 | `Row` | One band across a table: a record, read left to right. | The rule between two rows belongs to the row UNDER it, so the last one cannot double the frame. |
 | `Cell` | One field of a row, in the column its position gives it. | Its column comes from where it sits, never from an index prop: Yoga lines up the nth children of two rows, and nothing else does. |
 

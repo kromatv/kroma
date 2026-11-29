@@ -1,0 +1,118 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Surface } from '#ui/components/atoms/surface';
+import { Card } from '#ui/components/molecules/card';
+import { Accordion } from './accordion.component';
+import { ACCOUNT, HISTORY, PLANS, SERVICE, SETTINGS, SHIPPING } from './accordion.fixture';
+
+export const story = defineStory({
+  group: 'Layout',
+  width: { min: 320, max: 512 },
+  render: () => (
+    <Accordion.Root defaultValue="shipping">
+      {SHIPPING.map((item) => (
+        <Accordion.Item key={item.value} value={item.value}>
+          <Accordion.Trigger>{item.trigger}</Accordion.Trigger>
+          <Accordion.Panel>{item.content}</Accordion.Panel>
+        </Accordion.Item>
+      ))}
+    </Accordion.Root>
+  ),
+});
+
+A stack of sections, one open at a time, for a page of questions or settings that would be too long with every answer showing. Each item is a `<Disclosure>` whose open state the Root holds, so the trigger announces whether it is **expanded**, the panel is unmounted while it is closed, and a rule separates the items.
+
+Composed: `Root` owns which items are open, `Item` is one section and carries its `value`, `Trigger` is the whole header row (one D-pad stop, with the chevron as a face) and `Panel` is what it opens. Under a D-pad, Up and Down walk the triggers, and the controls of an open panel in between. Uncontrolled from `defaultValue`; pass `value`/`onValueChange` to own it.
+
+```tsx
+<Accordion.Root defaultValue="shipping">
+  <Accordion.Item value="shipping">
+    <Accordion.Trigger>What are your shipping options?</Accordion.Trigger>
+    <Accordion.Panel>We offer standard (5-7 days), express (2-3 days), and overnight shipping.</Accordion.Panel>
+  </Accordion.Item>
+</Accordion.Root>
+```
+
+<Scene name="Basic">
+  One item open at a time. Opening another closes it, and pressing the open one closes it too.
+
+  <Accordion.Root defaultValue="item-1">
+    {ACCOUNT.map((item) => (
+      <Accordion.Item key={item.value} value={item.value}>
+        <Accordion.Trigger>{item.trigger}</Accordion.Trigger>
+        <Accordion.Panel>{item.content}</Accordion.Panel>
+      </Accordion.Item>
+    ))}
+  </Accordion.Root>
+</Scene>
+
+<Scene name="Multiple">
+  `multiple` leaves the other items as they are, and `value` becomes a list.
+
+  <Accordion.Root multiple defaultValue={['notifications']}>
+    {SETTINGS.map((item) => (
+      <Accordion.Item key={item.value} value={item.value}>
+        <Accordion.Trigger>{item.trigger}</Accordion.Trigger>
+        <Accordion.Panel>{item.content}</Accordion.Panel>
+      </Accordion.Item>
+    ))}
+  </Accordion.Root>
+</Scene>
+
+<Scene name="Disabled">
+  A `disabled` item's trigger takes no press, so the item stays as it is.
+
+  <Accordion.Root>
+    {HISTORY.map((item) => (
+      <Accordion.Item key={item.value} value={item.value} disabled={item.disabled}>
+        <Accordion.Trigger>{item.trigger}</Accordion.Trigger>
+        <Accordion.Panel>{item.content}</Accordion.Panel>
+      </Accordion.Item>
+    ))}
+  </Accordion.Root>
+</Scene>
+
+<Scene name="Borders">
+  An outlined `<Surface>` around it. The surface pads its sides, so the rules between the items stop short of its edge, as they do between the rows of a `<ListRow.Group>`.
+
+  <Surface tone="outline" pad="none" px={16} radius="lg">
+    <Accordion.Root defaultValue="billing">
+      {SERVICE.map((item) => (
+        <Accordion.Item key={item.value} value={item.value}>
+          <Accordion.Trigger>{item.trigger}</Accordion.Trigger>
+          <Accordion.Panel>{item.content}</Accordion.Panel>
+        </Accordion.Item>
+      ))}
+    </Accordion.Root>
+  </Surface>
+</Scene>
+
+<Scene name="Card">
+  In the body of a `<Card>`, under the card's own title.
+
+  <Card.Root>
+    <Card.Header>
+      <Card.Title>Subscription & Billing</Card.Title>
+      <Card.Subtitle>Common questions about your account, plans, payments and cancellations.</Card.Subtitle>
+    </Card.Header>
+    <Card.Body>
+      <Accordion.Root defaultValue="plans">
+        {PLANS.map((item) => (
+          <Accordion.Item key={item.value} value={item.value}>
+            <Accordion.Trigger>{item.trigger}</Accordion.Trigger>
+            <Accordion.Panel>{item.content}</Accordion.Panel>
+          </Accordion.Item>
+        ))}
+      </Accordion.Root>
+    </Card.Body>
+  </Card.Root>
+</Scene>
+
+<Do>
+- Write each trigger as the question or the name a reader scans for.
+- Open the item a visit is most likely to need with `defaultValue`.
+</Do>
+
+<Dont>
+- Hide the one thing a page is for behind a closed item.
+- Nest an accordion in a panel. Two levels of maybe is a navigation problem.
+</Dont>

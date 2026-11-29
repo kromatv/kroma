@@ -8,6 +8,7 @@ import type {
   SelectValueDetails,
 } from './select-context';
 import { NONE, selectControl } from './select-control';
+import { reportOneOrMany } from '#ui/lib/one-or-many';
 
 interface SelectSingleValueProps {
   multiple?: false;
@@ -58,18 +59,6 @@ const withItem = (
   item,
 });
 
-function report(
-  props: Readonly<SelectValueProps>,
-  next: readonly string[],
-  details: SelectValueDetails,
-): void {
-  if (props.multiple) {
-    props.onValueChange?.([...next], details);
-  } else {
-    props.onValueChange?.(next[0] ?? '', details);
-  }
-}
-
 function useValueReport(props: Readonly<SelectValueProps>, options: readonly SelectOption[]) {
   const heldRef = useRef(NONE);
   const onValueChange = useStableCallback(
@@ -77,7 +66,7 @@ function useValueReport(props: Readonly<SelectValueProps>, options: readonly Sel
       const changed = moved(heldRef.current, next);
       const item = options.find((option) => option.value === changed);
       if (item) {
-        report(props, next, withItem(details, item));
+        reportOneOrMany(props, next, withItem(details, item));
       }
     },
   );

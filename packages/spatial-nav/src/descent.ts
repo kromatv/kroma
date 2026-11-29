@@ -1,10 +1,22 @@
 import type { FocusTree, TreeNode } from './focus-tree';
 
-/** The focusable node `node` stands for: itself when it is focusable, else the
- *  child it was last left on, else its first focusable descendant. */
+/** The focusable child that asks to be where `node` is entered, if any. */
+export function preferredIn(tree: FocusTree, node: TreeNode): TreeNode | undefined {
+  return tree
+    .childrenOf(node.id)
+    .find((child) => child.focusable && child.config.preferred?.() === true);
+}
+
+/** The focusable node `node` stands for: itself when it is focusable, else its
+ *  preferred child, else the child it was last left on, else its first
+ *  focusable descendant. */
 export function focusableIn(tree: FocusTree, node: TreeNode): TreeNode | null {
   if (node.focusable) {
     return node;
+  }
+  const preferred = preferredIn(tree, node);
+  if (preferred !== undefined) {
+    return preferred;
   }
   const remembered = tree.activeChildOf(node);
   const found = remembered ? focusableIn(tree, remembered) : null;

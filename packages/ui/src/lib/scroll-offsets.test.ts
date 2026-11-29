@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bandOffset } from './scroll-offsets';
+import { bandOffset, stepOffset } from './scroll-offsets';
 
 describe('bandOffset', () => {
   const band = { size: 100, margin: 10, viewport: 450, content: 1040 };
@@ -24,5 +24,25 @@ describe('bandOffset', () => {
 
   it('leaves a row that is already whole where it is', () => {
     expect(bandOffset({ top: 300, current: 200, ...band })).toBe(200);
+  });
+});
+
+describe('stepOffset', () => {
+  const extent = { viewport: 100, content: 400 };
+
+  it('moves most of a viewport towards the end', () => {
+    expect(stepOffset({ offset: 0, ...extent }, 1)).toBe(80);
+  });
+
+  it('stops at the end of the content', () => {
+    expect(stepOffset({ offset: 280, ...extent }, 1)).toBe(300);
+  });
+
+  it('stops at the start going back', () => {
+    expect(stepOffset({ offset: 40, ...extent }, -1)).toBe(0);
+  });
+
+  it('stays at the start of content shorter than its viewport', () => {
+    expect(stepOffset({ offset: 0, viewport: 100, content: 60 }, 1)).toBe(0);
   });
 });

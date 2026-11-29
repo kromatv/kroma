@@ -1,0 +1,64 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Text } from '#ui/components/atoms/text';
+import { HoverCard } from './hover-card.component';
+import { NextjsCard, Sides } from './hover-card.fixtures';
+
+export const story = defineStory({
+  group: 'Overlays',
+  pad: 120,
+  args: { side: 'bottom', align: 'center' },
+  controls: { side: ['bottom', 'top', 'start', 'end'], align: ['center', 'start', 'end'] },
+  render: ({ side, align }) => <NextjsCard side={side} align={align} />,
+});
+
+A rich preview of what its trigger names, for a sighted pointer user: who an account is, what a title is about. It carries nothing a reader needs to act on, so it is never the only place a fact lives. **Root** owns the open state and the two delays, **Trigger** is what the card previews and hangs off, and **Popup** is the card. `side` and `align` place it as they place a `<Popover>`.
+
+The card opens once the pointer has rested on the trigger for `openDelay`, and leaves `closeDelay` after the pointer has left both the trigger and the card, so the pointer can cross into it. A trigger that scrolls under a pointer nobody moved does not count as a hover, the same rule `<Menu>` rows follow. Under a D-pad there is no hover, so the card answers what the `<Tooltip>` answers to a keyboard: it opens once the trigger has held the focus for `openDelay`, and leaves when the focus moves on. It is never a focus stop: the ring stays on the trigger and the next arrow goes where it would have gone without the card. Escape closes it while the trigger holds the focus.
+
+```tsx
+<HoverCard.Root openDelay={10} closeDelay={100}>
+  <HoverCard.Trigger variant="ghost" label="Hover Here" />
+  <HoverCard.Popup>
+    <Text variant="label">@nextjs</Text>
+    <Text variant="meta">The React Framework - created and maintained by @vercel.</Text>
+  </HoverCard.Popup>
+</HoverCard.Root>
+```
+
+<Scene name="Trigger Delays">
+  `openDelay` and `closeDelay`, in milliseconds: here the card waits 100 to open and 200 to close.
+
+  <HoverCard.Root openDelay={100} closeDelay={200}>
+    <HoverCard.Trigger variant="ghost" label="Hover" />
+    <HoverCard.Popup>
+      <Text>Content</Text>
+    </HoverCard.Popup>
+  </HoverCard.Root>
+</Scene>
+
+<Scene name="Positioning">
+  Over the trigger, lined up with its start.
+
+  <HoverCard.Root>
+    <HoverCard.Trigger variant="ghost" label="Hover" />
+    <HoverCard.Popup side="top" align="start">
+      <Text>Content</Text>
+    </HoverCard.Popup>
+  </HoverCard.Root>
+</Scene>
+
+<Scene name="Sides">
+  One card on each edge. Start and end follow the reading direction.
+
+  <Sides />
+</Scene>
+
+<Do>
+- Preview something the trigger already names: a profile behind a handle, a title behind its name.
+- Keep the trigger a control of its own, a link or a button that goes somewhere, so a touch screen still reaches what the card previews.
+</Do>
+
+<Dont>
+- Put a control in the card. Nothing can focus it, and a touch screen never sees it.
+- Use it for a one-line label. That is a `<Tooltip>`.
+</Dont>

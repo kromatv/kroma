@@ -55,5 +55,21 @@ function bandOffset(metrics: NearestMetrics): number {
   return offset;
 }
 
-export type { NearestMetrics, PageMetrics };
-export { bandOffset, nearestOffset, pageOffset };
+interface StepMetrics {
+  offset: number;
+  viewport: number;
+  content: number;
+}
+
+const STEP = 0.8;
+
+/** Where a scroller lands one key press on, `toward` its end (1) or its start
+ *  (-1): most of a viewport, so a line of the last one is still in sight, and
+ *  never past either end. */
+function stepOffset({ offset, viewport, content }: StepMetrics, toward: 1 | -1): number {
+  const last = Math.max(0, content - viewport);
+  return Math.min(last, Math.max(0, offset + toward * viewport * STEP));
+}
+
+export type { NearestMetrics, PageMetrics, StepMetrics };
+export { bandOffset, nearestOffset, pageOffset, stepOffset };

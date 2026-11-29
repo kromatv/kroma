@@ -99,6 +99,14 @@ export { Menu } from './menu';
 export type { NearbyTvListProps } from './nearby-tv-list';
 export { NearbyTvList } from './nearby-tv-list';
 export { PerfHud } from './perf-hud';
+export type {
+  PopoverOpenDetails,
+  PopoverOpenReason,
+  PopoverPopupProps,
+  PopoverRootProps,
+  PopoverTriggerProps,
+} from './popover';
+export { Popover } from './popover';
 export type { RailListProps, RailRootProps, RailTitleProps } from './rail';
 export { RAIL_GAP, Rail } from './rail';
 export type {
