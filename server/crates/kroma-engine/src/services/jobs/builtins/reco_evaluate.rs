@@ -1,11 +1,12 @@
 //! `recommendations.evaluate` replays every title a viewer went on to finish
 //! over the last 180 days and logs how often For You would have offered it,
 //! with the home's weights, with each signal taken out in turn and with each
-//! trait the home does not count yet.
+//! trait the home does not count yet, then how much of what For You actually
+//! showed was played.
 
 use super::prelude::*;
 use crate::db;
-use crate::services::reco::evaluate::Replay;
+use crate::services::reco::evaluate::{Replay, Uptake};
 use crate::services::reco::replay;
 use crate::services::settings::played_percent;
 
@@ -22,7 +23,8 @@ pub(super) const SPEC: Builtin = Builtin {
 pub(super) fn run(ctx: &JobContext) -> Result<()> {
     let state = &ctx.state;
     let events = db::viewing_events(&state.db, played_percent(&state.settings))?;
-    let since = crate::services::jobs::now_ms().div_euclid(1000) - DAYS * 86_400;
+    let now = crate::services::jobs::now_ms().div_euclid(1000);
+    let since = now - DAYS * 86_400;
     let targets = replay::targets(&events, since);
     if targets.is_empty() {
         ctx.warn(format!("nobody finished a title over the last {DAYS} days: there is nothing to replay"));
@@ -39,6 +41,8 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
     for line in report.lines(DAYS) {
         ctx.info(line);
     }
+    let shown = db::for_you_shown_since(&state.db, since.div_euclid(86_400))?;
+    ctx.info(Uptake::of(&shown, &events, now).line());
     Ok(())
 }
 

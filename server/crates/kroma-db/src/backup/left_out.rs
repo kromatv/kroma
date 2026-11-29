@@ -41,6 +41,7 @@ const SIGNED_IN_DEVICES: &[&str] = &[
 const SHORT_LIVED: &[&str] = &[
     "credential_resets",
     "email_verifications",
+    "for_you_shown",
     "import_unmatched",
     "imports",
     "job_logs",

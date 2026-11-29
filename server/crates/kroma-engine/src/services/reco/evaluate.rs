@@ -12,8 +12,10 @@ use super::replay::{self, Target};
 use super::taste::Taste;
 use super::VECTOR_SEEDS;
 
+mod uptake;
 mod variants;
 
+pub use uptake::Uptake;
 pub use variants::VARIANTS;
 
 const ROW: usize = 20;

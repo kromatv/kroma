@@ -56,6 +56,7 @@ pub async fn home(
     {
         Ok(list) => {
             let list = visibility::keep_sections(&viewer, list);
+            sections::note_shown(&state, &viewer.user.id, &list);
             let list = sections::adapt(&list, sections::Accepts::parse(q.layouts.as_deref()));
             match q.view {
                 Some(ListView::Card) => Json(cards(&list)).into_response(),
