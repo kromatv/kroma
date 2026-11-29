@@ -1,4 +1,4 @@
-use super::*;
+use crate::db::TitleFacts;
 
 pub fn film(id: &str, genres: &[u32], cast: &[&str], director: &str) -> TitleFacts {
     TitleFacts {

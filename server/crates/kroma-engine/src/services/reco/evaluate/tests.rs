@@ -1,6 +1,6 @@
 use super::*;
 use crate::db::{Viewing, ViewingEvent};
-use crate::services::reco::catalog::fixtures::film;
+use crate::services::reco::catalog::test_support::film;
 use crate::services::reco::genre::{ADVENTURE, COMEDY, SCIENCE_FICTION};
 
 fn library() -> Vec<TitleFacts> {

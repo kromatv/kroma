@@ -1,4 +1,4 @@
-use super::fixtures::{film, series};
+use super::test_support::{film, series};
 use super::*;
 use crate::services::reco::genre::{COMEDY, CRIME, HORROR, SCIENCE_FICTION};
 
