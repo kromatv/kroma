@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { activeTheme, color as resolve, useStyleScope } from '#ui/core';
 import type { ColorToken } from '#ui/core/tokens';
-import { G, Path, Svg } from '#ui/lib/svg.component';
+import { Path, Svg } from '#ui/lib/svg.component';
 import { NUMERAL_BOX, NUMERAL_GLYPHS } from './numeral-glyphs.gen';
 
 const TRACKING = 0.08;
@@ -38,10 +38,11 @@ function digitsOf(value: number): number[] {
 }
 
 function place(value: number, height: number, thickness: number) {
-  const scale = Math.max(height - thickness * 2, 0) / NUMERAL_BOX;
+  const edge = thickness / 2;
+  const scale = Math.max(height - thickness, 0) / NUMERAL_BOX;
   const gap = height * TRACKING;
   const placed: Placed[] = [];
-  let x = thickness;
+  let x = edge;
   for (const [at, digit] of digitsOf(value).entries()) {
     const glyph = NUMERAL_GLYPHS[digit];
     if (!glyph) {
@@ -50,7 +51,7 @@ function place(value: number, height: number, thickness: number) {
     placed.push({ key: `${at}:${digit}`, d: glyph.d, x });
     x += glyph.width * scale + gap;
   }
-  const width = placed.length === 0 ? 0 : x - gap + thickness;
+  const width = placed.length === 0 ? 0 : x - gap + edge;
   return { placed, scale, width, height };
 }
 
@@ -68,7 +69,7 @@ function fit(value: number, { height, thickness, maxWidth }: Fit) {
   const digits = digitsOf(value);
   const drawn = digits.reduce((sum, digit) => sum + (NUMERAL_GLYPHS[digit]?.width ?? 0), 0);
   const perHeight = drawn / NUMERAL_BOX + TRACKING * (digits.length - 1);
-  const fixed = thickness * 2 - (thickness * 2 * drawn) / NUMERAL_BOX;
+  const fixed = thickness - (thickness * drawn) / NUMERAL_BOX;
   return place(value, Math.max(Math.floor((maxWidth - fixed) / perHeight), 0), thickness);
 }
 
@@ -82,19 +83,15 @@ interface DigitProps {
 }
 
 function Digit({ d, x, scale, thickness, stroke, ground }: Readonly<DigitProps>) {
-  const at = `translate(${x} ${thickness}) scale(${scale})`;
   return (
-    <G>
-      <Path
-        d={d}
-        transform={at}
-        fill="none"
-        stroke={stroke}
-        strokeWidth={(thickness * 2) / scale}
-        strokeLinejoin="round"
-      />
-      <Path d={d} transform={at} fill={ground} />
-    </G>
+    <Path
+      d={d}
+      transform={`translate(${x} ${thickness / 2}) scale(${scale})`}
+      fill={ground}
+      stroke={stroke}
+      strokeWidth={thickness / scale}
+      strokeLinejoin="round"
+    />
   );
 }
 
