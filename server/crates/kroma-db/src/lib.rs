@@ -100,7 +100,9 @@ pub use markers::*;
 pub use media::*;
 pub use passkeys::*;
 pub use playback::*;
-pub use kroma_sqlite::{apply_migrations, init_scoped, open, Grant, Pool, PoolInner, PooledConn};
+pub use kroma_sqlite::{
+    apply_migrations, init_scoped, open, Generation, Grant, Pool, PoolInner, PooledConn,
+};
 pub use reports::*;
 pub use requests::*;
 pub(crate) use rows::*;

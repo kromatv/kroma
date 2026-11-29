@@ -18,7 +18,7 @@ use super::profile::UpdateMeBody;
 use super::{ThisDevice, auth_result};
 use crate::api::error::json_error;
 use crate::api::dto::SessionUser;
-use crate::api::extract::{AuthUser, bearer_from_headers};
+use crate::api::extract::{self, AuthUser, bearer_from_headers, profile_of};
 use crate::api::util::query;
 use crate::db::{self, KidsProfile};
 use crate::model::User;
@@ -137,12 +137,7 @@ pub(crate) async fn session_user(state: &SharedState, user: User) -> Result<Sess
 /// Whether `user`'s session wears the Kids experience: a Kids profile held at
 /// 10+ or below (ACCT-130).
 pub(crate) async fn wears_kids(state: &SharedState, user: &User) -> Result<bool, Response> {
-    let id = user.id.clone();
-    query(&state.db, move |pool| kids_experience(&pool, &id)).await
-}
-
-fn kids_experience(pool: &db::Pool, user_id: &str) -> anyhow::Result<bool> {
-    Ok(db::is_kids_profile(pool, user_id)? && db::profile_maturity(pool, user_id)?.level.is_kids())
+    Ok(profile_of(state, user.id.clone()).await?.wears_kids())
 }
 
 /// `routes` refused to a session that wears the Kids experience (ACCT-137,
@@ -162,13 +157,11 @@ async fn refuse_kids_session(
     let Some(token) = bearer_from_headers(request.headers()) else {
         return next.run(request).await;
     };
-    let kids = query(&state.db, move |pool| {
-        let Some(user) = db::session_user(&pool, &token)? else {
-            return Ok(false);
-        };
-        kids_experience(&pool, &user.id)
-    })
-    .await;
+    let kids = match extract::session_user(&state, token).await {
+        Ok(Some(user)) => wears_kids(&state, &user).await,
+        Ok(None) => Ok(false),
+        Err(refused) => Err(refused),
+    };
     match kids {
         Ok(false) => next.run(request).await,
         Ok(true) => json_error(StatusCode::FORBIDDEN, "a Kids session cannot do this"),
