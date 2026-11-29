@@ -55,22 +55,25 @@ fn events_sql(played_percent: i64) -> String {
     )
 }
 
+type Raw = (String, String, String, Option<i64>, String, i64, f64);
+
 fn event(r: &rusqlite::Row<'_>) -> rusqlite::Result<ViewingEvent> {
-    let what = match r.get::<_, String>(4)?.as_str() {
+    let (user_id, title, item, at, kind, finished, ratio) = Raw::try_from(r)?;
+    Ok(ViewingEvent {
+        user_id,
+        title,
+        item,
+        at: at.unwrap_or(0),
+        what: what(&kind, finished == 1, ratio as f32),
+    })
+}
+
+fn what(kind: &str, finished: bool, ratio: f32) -> Viewing {
+    match kind {
         "play" => Viewing::Play,
         "saved" => Viewing::Saved,
-        _ => Viewing::Progress {
-            finished: r.get::<_, i64>(5)? == 1,
-            ratio: r.get::<_, f64>(6)? as f32,
-        },
-    };
-    Ok(ViewingEvent {
-        user_id: r.get(0)?,
-        title: r.get(1)?,
-        item: r.get(2)?,
-        at: r.get::<_, Option<i64>>(3)?.unwrap_or(0),
-        what,
-    })
+        _ => Viewing::Progress { finished, ratio },
+    }
 }
 
 /// Every viewer's events, oldest first. It reads every progress, watched, play
@@ -111,5 +114,23 @@ mod tests {
         assert!(matches!(of("c2").what, Viewing::Progress { finished: false, .. }));
         assert_eq!((of("e1").title.as_str(), of("e1").at, of("e1").what), ("sh1", 100, Viewing::Play));
         assert!(events.windows(2).all(|pair| pair[0].at <= pair[1].at), "oldest first");
+    }
+
+    #[test]
+    fn a_title_saved_to_the_list_comes_back_as_saved_at_its_date() {
+        let pool = seeded();
+        let user = seeded_user(&pool);
+        pool.get()
+            .unwrap()
+            .execute(
+                "INSERT INTO my_list (user_id,item_id,added_at) VALUES (?1,'c1','2026-01-02T00:00:00Z')",
+                params![user],
+            )
+            .unwrap();
+
+        let events = viewing_events(&pool, 90).unwrap();
+
+        let saved = events.iter().find(|e| e.what == Viewing::Saved).unwrap();
+        assert_eq!((saved.title.as_str(), saved.at), ("c1", 1_767_312_000));
     }
 }
