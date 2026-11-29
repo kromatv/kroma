@@ -9,3 +9,8 @@ export function pointerControls(_wanted: boolean): boolean {
 export function keyedEdges(scoped: boolean): boolean {
   return scoped && Platform.isTV;
 }
+
+/** Whether a pointer-driven scroller reaches past its row for a lit tile's ring: never where a finger pans it. */
+export function scrollerBleeds(): boolean {
+  return false;
+}
