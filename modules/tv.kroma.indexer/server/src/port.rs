@@ -241,12 +241,16 @@ async fn search<S: HostStorage + Clone + Send + Sync + 'static>(
 ) -> Json<Result<SearchOutcome, String>> {
     port_reply(move || {
         let row = row_of(&host, &req.indexer_id)?;
-        let categories = if req.categories.is_empty() {
-            row.categories.clone()
+        let query: Query = req.query.into();
+        let chosen = if req.categories.is_empty() {
+            &row.categories
         } else {
-            req.categories
+            &req.categories
         };
-        crate::search::run(&host, &row, &req.query.into(), &categories)
+        let Some(categories) = query.narrow(chosen) else {
+            return Ok(SearchOutcome::default());
+        };
+        crate::search::run(&host, &row, &query, &categories)
     })
     .await
 }
@@ -450,6 +454,25 @@ mod tests {
         assert_eq!(status, StatusCode::OK);
         let err = answer["Err"].as_str().expect("an Err envelope");
         assert!(err.contains("ghost"), "{err}");
+    }
+
+    #[tokio::test]
+    async fn an_episode_search_never_asks_an_indexer_that_holds_only_films() {
+        let host = host_with(&[("films", "torznab", true, 30)]);
+
+        let (status, answer) = call(
+            host,
+            "/_port/tv.kroma.indexer/search/search",
+            json!({
+                "indexer_id": "films",
+                "query": { "Episode": { "tmdb_id": null, "title": "Severance", "season": 2, "episode": 7 } },
+            }),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(answer["Ok"]["releases"], json!([]));
+        assert_eq!(answer["Ok"]["errors"], json!([]));
     }
 
     #[tokio::test]

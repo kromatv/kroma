@@ -115,6 +115,11 @@ pub trait DownloadClient: Send + Sync {
     }
     // `Ok(None)` = the engine no longer knows this torrent.
     fn status(&self, client_ref: &str) -> anyhow::Result<Option<TorrentStatus>>;
+    /// Every torrent of `client_refs` the engine still knows; one it forgot is
+    /// absent. File lists may be left empty.
+    fn batch_statuses(&self, _client_refs: &[String]) -> Option<anyhow::Result<Vec<TorrentStatus>>> {
+        None
+    }
     fn pause(&self, client_ref: &str) -> anyhow::Result<()>;
     fn resume(&self, client_ref: &str) -> anyhow::Result<()>;
     // Force a tracker / DHT re-announce now. Best-effort; the default is a

@@ -133,3 +133,36 @@ fn a_hybrid_torrent_has_no_v1_hash_a_client_is_sure_to_file_it_under() {
 
     assert_eq!(v1_info_hash(hybrid), None);
 }
+
+fn single_file(name: &str) -> Vec<u8> {
+    format!(
+        "d4:infod6:lengthi1e{}{}12:piece lengthi16384e6:pieces0:ee",
+        bstr("name"),
+        bstr(name)
+    )
+    .into_bytes()
+}
+
+#[test]
+fn a_torrent_that_lists_a_video_is_not_called_video_free() {
+    assert_eq!(files_without_video(&sample()), None);
+    assert_eq!(
+        files_without_video(&multi_file(
+            "ld6:lengthi4e4:pathl5:a.mkveed6:lengthi6e4:pathl5:b.nfoeee"
+        )),
+        None
+    );
+}
+
+#[test]
+fn a_torrent_that_lists_no_video_names_what_it_holds() {
+    assert_eq!(
+        files_without_video(&single_file("Film.2024.exe")),
+        Some(vec!["Film.2024.exe".to_string()])
+    );
+}
+
+#[test]
+fn bytes_that_are_no_torrent_are_left_to_the_torrent_check() {
+    assert_eq!(files_without_video(b"<!DOCTYPE html>"), None);
+}

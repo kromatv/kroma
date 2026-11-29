@@ -134,11 +134,9 @@ pub fn activate_later<H: HostCtx + Send + Sync + 'static>(host: H, id: String) {
     });
 }
 
-/// Free a download's data and stop seeding, once its files were imported.
-pub fn drop_data(host: &dyn HostCtx, id: &str) {
-    if let Err(e) = lifecycle(host, "drop-data", id) {
-        tracing::warn!(target: "acquisition", download = %id, "could not free the download: {e:#}");
-    }
+pub fn queue_cleanup(host: &dyn HostCtx, id: &str) -> anyhow::Result<()> {
+    anyhow::ensure!(lifecycle(host, "drop-data", id)?, "download {id} disappeared");
+    Ok(())
 }
 
 fn lifecycle(host: &dyn HostCtx, method: &str, id: &str) -> anyhow::Result<bool> {

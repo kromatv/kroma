@@ -121,7 +121,7 @@ async fn drop_data<S: HostStorage + Clone + Send + Sync + 'static>(
         let Some(row) = ledger(&host).get(&req.id)? else {
             return Ok(false);
         };
-        manager.drop_data(&row);
+        manager.drop_later(&row.id)?;
         Ok(true)
     })
     .await
@@ -141,16 +141,32 @@ async fn completed<S: HostStorage + Clone + Send + Sync + 'static>(
         ledger(&host)
             .completed()?
             .into_iter()
-            .map(|row| {
-                let content_rel_paths = crate::db::download_contents(host.store(), &row.id)?;
-                Ok(CompletedRow {
-                    row,
-                    content_rel_paths,
-                })
+            .filter_map(|row| match completed_contents(&host, &row) {
+                Ok(Some(content_rel_paths)) => Some(Ok(CompletedRow { row, content_rel_paths })),
+                Ok(None) => None,
+                Err(e) => Some(Err(e)),
             })
             .collect()
     })
     .await
+}
+
+fn completed_contents(
+    host: &impl HostStorage,
+    row: &DownloadRow,
+) -> anyhow::Result<Option<Vec<String>>> {
+    let paths = crate::db::download_contents(host.store(), &row.id)?;
+    if !paths.is_empty() || !lists_its_files(row) {
+        return Ok(Some(paths));
+    }
+    Ok(manager(host)
+        .ok()
+        .and_then(|manager| manager.recover_contents(row)))
+}
+
+fn lists_its_files(row: &DownloadRow) -> bool {
+    !row.client_ref.is_empty()
+        && crate::engine::protocol_or_torrent(&row.protocol) == crate::engine::TORRENT
 }
 
 #[derive(Deserialize)]

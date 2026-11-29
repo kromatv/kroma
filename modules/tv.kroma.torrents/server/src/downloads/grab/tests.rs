@@ -149,7 +149,9 @@ mod external {
     use crate::downloads::test_support::{host_over, restarted};
     use crate::engine::remote::DOWNLOAD_CLIENT;
 
-    const TORRENT: &[u8] = b"d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces0:ee";
+    const TORRENT: &[u8] = b"d4:infod6:lengthi1e4:name5:a.mkv12:piece lengthi16384e6:pieces0:ee";
+    const EXE_ONLY: &[u8] =
+        b"d4:infod6:lengthi1e4:name9:setup.exe12:piece lengthi16384e6:pieces0:ee";
     const LOGIN_PAGE: &[u8] = b"<!DOCTYPE html><html><body>Please log in</body></html>";
 
     fn tracker_serving(body: &'static [u8]) -> String {
@@ -292,6 +294,31 @@ mod external {
         assert_eq!(adds.len(), 1);
         assert!(adds[0]["torrent_b64"].is_string(), "{}", adds[0]);
         assert_eq!(adds[0]["info_hash"].as_str().map(str::len), Some(40));
+    }
+
+    #[tokio::test]
+    #[cfg_attr(
+        target_family = "wasm",
+        ignore = "binds a test server, and a component holds no socket"
+    )]
+    async fn a_torrent_that_holds_no_video_fails_before_the_external_client_sees_it() {
+        let adds = Arc::default();
+        let host = qbittorrent_with(
+            "grab-ext-exe",
+            &tracker_serving(EXE_ONLY),
+            Arc::clone(&adds),
+        )
+        .await;
+
+        let row = activated(host).await;
+
+        assert_eq!(row.status, "failed");
+        let error = row.error.unwrap_or_default();
+        assert!(
+            error.contains("holds no video file, only setup.exe"),
+            "{error}"
+        );
+        assert!(adds.lock().unwrap().is_empty());
     }
 
     #[tokio::test]

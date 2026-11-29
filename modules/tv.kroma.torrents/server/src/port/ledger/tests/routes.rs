@@ -1,6 +1,7 @@
 //! Every route the ledger port mounts, answered against a real migrated store.
 
 use super::*;
+use crate::downloads::fake_engine::{Fake, holding, on_client, torrent};
 
 #[tokio::test]
 async fn every_route_is_mounted_where_a_consumer_calls_it() {
@@ -136,6 +137,43 @@ async fn dropping_the_data_of_a_row_leaves_the_row_in_the_ledger() {
 }
 
 #[tokio::test]
+async fn dropping_the_data_is_owed_to_the_monitor_rather_than_asked_of_the_client() {
+    let fake = Fake::default();
+    let rows = [on_client("d1", "imported", "abc")];
+    let host = with_manager(holding("ledger-drop-owed", &rows, &fake).await);
+
+    post(
+        host.clone(),
+        "/_port/tv.kroma.torrents/grab/drop-data",
+        json!({ "id": "d1" }),
+    )
+    .await;
+
+    let owed = crate::db::deferred_drops(&host.store().get().unwrap()).unwrap();
+    assert_eq!(owed, ["d1"]);
+    assert!(fake.calls().is_empty());
+}
+
+#[tokio::test]
+async fn a_failed_cleanup_write_keeps_the_import_retryable() {
+    let host = with_manager(migrated_host());
+    seed_row(&host, "d1");
+    crate::db::set_download_status(host.db(), "d1", "completed", None).unwrap();
+    host.store().get().unwrap().execute_batch("DROP TABLE deferred_drops").unwrap();
+
+    let (_, answer) = post(
+        host.clone(),
+        "/_port/tv.kroma.torrents/grab/drop-data",
+        json!({ "id": "d1" }),
+    )
+    .await;
+
+    assert!(answer["Err"].as_str().unwrap().contains("deferred_drops"));
+    let conn = host.db().get().unwrap();
+    assert_eq!(crate::db::get_download(&conn, "d1").unwrap().unwrap().status, "completed");
+}
+
+#[tokio::test]
 async fn a_malformed_body_is_rejected_by_the_extractor() {
     let (status, _) = call(
         "/_port/tv.kroma.torrents/db/mark-imported",
@@ -169,6 +207,34 @@ async fn a_completed_row_names_the_files_the_torrent_itself_holds() {
         answer["Ok"][0]["content_rel_paths"],
         json!(["Pack/The.Matrix.mkv", "Pack/sample.mkv"])
     );
+}
+
+#[tokio::test]
+async fn a_completed_legacy_torrent_waits_if_its_file_list_cannot_be_recovered() {
+    let host = migrated_host();
+    let completed = DownloadRow {
+        client_ref: "r1".into(),
+        status: "completed".into(),
+        ..row_with_id("d1")
+    };
+    crate::db::insert_download(host.db(), &completed).unwrap();
+
+    let (_, answer) = post(host, "/_port/tv.kroma.torrents/db/completed", json!({})).await;
+
+    assert_eq!(answer["Ok"], json!([]));
+}
+
+#[tokio::test]
+async fn a_completed_torrent_with_no_recorded_files_is_handed_over_with_the_files_its_client_lists() {
+    let fake = Fake::holding(vec![torrent("abc", 1.0, "seeding")]);
+    let rows = [on_client("d1", "completed", "abc")];
+    let host = with_manager(holding("ledger-recovered", &rows, &fake).await);
+
+    let (_, answer) = post(host.clone(), "/_port/tv.kroma.torrents/db/completed", json!({})).await;
+
+    assert_eq!(answer["Ok"][0]["content_rel_paths"], json!(["abc/film.mkv"]));
+    let kept = crate::db::download_contents(host.store(), "d1").unwrap();
+    assert_eq!(kept, ["abc/film.mkv"]);
 }
 
 #[tokio::test]

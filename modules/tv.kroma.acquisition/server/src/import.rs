@@ -24,8 +24,8 @@ mod subtitles;
 
 pub use recycle::empty_recycle_bin;
 
-use content::{is_gone, is_held, largest, Content, FilesGone};
-use ledger::{until_it_lands, BUSY_BACKOFF};
+use content::{Content, FilesGone, NoVideo, is_gone, is_held, largest};
+use ledger::{BUSY_BACKOFF, until_it_lands};
 use naming::{episode_ctx, movie_ctx, resolve_meta, stem_of};
 use place::{ext_of, Placement};
 use replace::drop_replaced;
@@ -57,9 +57,6 @@ fn finalize_import<S: HostStorage>(state: &S, row: &DownloadRow, written: &[Stri
         record_file_tmdb(state, row.tmdb_id, written);
     }
     record_releases(state, &row.release_title, written);
-    if state.setting_bool("acqDeleteAfterImport", false) {
-        crate::peers::downloads::drop_data(state, &row.id);
-    }
 }
 
 fn record_releases<S: HostStorage>(state: &S, release_title: &str, written: &[String]) {
@@ -87,53 +84,85 @@ fn record_file_tmdb<S: HostStorage>(state: &S, tmdb_id: u64, written: &[String])
 }
 
 /// Import every `completed` download. Failures land on the row's `error`
-/// (visible in the queue) without blocking the others.
+/// (visible in the queue) without blocking the others. One pass runs at a time:
+/// a pass that finds another still running leaves the queue to it.
 pub fn import_pass<S: HostStorage>(state: &S, log: &dyn Fn(String)) -> Result<ImportSummary> {
-    let ready = crate::peers::downloads::completed(state)?;
     let mut summary = ImportSummary::default();
-    for row in ready {
-        match import_one(state, &row) {
-            Ok(paths) => {
-                log(format!(
-                    "imported \"{}\" ({} files)",
-                    row.release_title,
-                    paths.len()
-                ));
+    let mut lock = crate::lease::import_lock(state.store())?;
+    let Some(_slot) = crate::lease::claim_import(&mut lock)? else {
+        log("an earlier import is still running; this one leaves the queue to it".to_string());
+        return Ok(summary);
+    };
+    for row in crate::peers::downloads::completed(state)? {
+        match import_row(state, &row, log)? {
+            Some(files) => {
                 summary.imported += 1;
-                summary.files += paths.len();
-                let marked = until_it_lands(&BUSY_BACKOFF, "mark imported", || {
-                    crate::peers::downloads::mark_imported(state, &row.id, &paths, now_ms())
-                });
-                if let Err(e) = marked {
-                    tracing::warn!(download = %row.id, error = %format!("{e:#}"), "could not mark the download imported");
-                    continue;
-                }
-                finalize_import(state, &row, &paths);
+                summary.files += files;
             }
-            Err(e) => {
-                log(format!(
-                    "import failed for \"{}\": {e:#}",
-                    row.release_title
-                ));
-                summary.failed += 1;
-                let status = if e.is::<FilesGone>() {
-                    "removed"
-                } else {
-                    "completed"
-                };
-                crate::peers::downloads::set_status(
-                    state,
-                    &row.id,
-                    status,
-                    Some(&format!("import: {e:#}")),
-                )?;
-            }
+            None => summary.failed += 1,
         }
     }
     if summary.imported > 0 {
         state.trigger_job("library.scan", "acquisition-import");
     }
     Ok(summary)
+}
+
+fn import_row<S: HostStorage>(
+    state: &S,
+    row: &DownloadRow,
+    log: &dyn Fn(String),
+) -> Result<Option<usize>> {
+    let paths = match import_one(state, row) {
+        Ok(paths) => paths,
+        Err(e) => {
+            log(format!(
+                "import failed for \"{}\": {e:#}",
+                row.release_title
+            ));
+            let reason = format!("import: {e:#}");
+            crate::peers::downloads::set_status(state, &row.id, status_after(&e), Some(&reason))?;
+            return Ok(None);
+        }
+    };
+    log(format!(
+        "imported \"{}\" ({} files)",
+        row.release_title,
+        paths.len()
+    ));
+    settle_import(state, row, &paths);
+    Ok(Some(paths.len()))
+}
+
+fn settle_import<S: HostStorage>(state: &S, row: &DownloadRow, paths: &[String]) {
+    let marked = until_it_lands(&BUSY_BACKOFF, "mark imported", || {
+        crate::peers::downloads::mark_imported(state, &row.id, paths, now_ms())
+    });
+    match marked {
+        Ok(_) => finalize_import(state, row, paths),
+        Err(e) => {
+            tracing::warn!(download = %row.id, error = %format!("{e:#}"), "could not mark the download imported")
+        }
+    }
+}
+
+fn status_after(error: &anyhow::Error) -> &'static str {
+    if error.is::<FilesGone>() {
+        "removed"
+    } else if error.is::<NoVideo>() {
+        "failed"
+    } else {
+        "completed"
+    }
+}
+
+fn owe_cleanup<S: HostStorage>(state: &S, row: &DownloadRow) -> Result<()> {
+    if !state.setting_bool("acqDeleteAfterImport", false) {
+        return Ok(());
+    }
+    until_it_lands(&BUSY_BACKOFF, "queue download cleanup", || {
+        crate::peers::downloads::queue_cleanup(state, &row.id)
+    })
 }
 
 fn import_one<S: HostStorage>(state: &S, row: &DownloadRow) -> Result<Vec<String>> {
@@ -151,11 +180,9 @@ fn import_one<S: HostStorage>(state: &S, row: &DownloadRow) -> Result<Vec<String
     }
     let meta = resolve_meta(state, row)?;
 
-    let content = Content::under(Path::new(save_path), &row.content_rel_paths);
+    let content = Content::under(Path::new(save_path), &row.content_rel_paths)?;
     let videos = content.videos();
-    let Some(largest_video) = largest(&videos) else {
-        bail!("no video file found under {save_path}");
-    };
+    let largest_video = largest(&videos).ok_or_else(|| content.no_video(save_path))?;
 
     let lib = target_library_def(state, meta.kind)?;
     let lib_root = PathBuf::from(
@@ -176,6 +203,7 @@ fn import_one<S: HostStorage>(state: &S, row: &DownloadRow) -> Result<Vec<String
         (true, false) => Placement::Beside,
         (false, _) => Placement::Skip,
     };
+    owe_cleanup(state, row)?;
     // A replaced episode is only known once its number is, and what it replaces
     // depends on where the new file landed: collect both as they are placed.
     let mut placed: Vec<(Replaced, String)> = Vec::new();

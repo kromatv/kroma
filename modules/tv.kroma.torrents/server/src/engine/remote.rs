@@ -117,6 +117,12 @@ impl DownloadClient for RemoteEngine {
         )
     }
 
+    fn batch_statuses(&self, client_refs: &[String]) -> Option<anyhow::Result<Vec<TorrentStatus>>> {
+        self.caps()
+            .is_some_and(|caps| caps.batch_status)
+            .then(|| self.ask("statuses", json!({ "client_refs": client_refs })))
+    }
+
     fn pause(&self, client_ref: &str) -> anyhow::Result<()> {
         self.ask("pause", json!({ "client_ref": client_ref }))
     }
@@ -144,6 +150,7 @@ const MAX_UPLOAD_BYTES: usize = 8 * 1024 * 1024;
 struct Caps {
     protocols: Vec<String>,
     torrent_file: bool,
+    batch_status: bool,
 }
 
 impl RemoteEngine {

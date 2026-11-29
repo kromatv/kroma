@@ -91,6 +91,23 @@ pub fn v1_info_hash(bytes: &[u8]) -> Option<String> {
     Some(crate::magnet::to_hex(&info_hash(info)))
 }
 
+/// The names of the files a `.torrent` lists, when none of them is a video.
+/// `None` for one that lists a video, and for bytes that do not decode.
+pub fn files_without_video(bytes: &[u8]) -> Option<Vec<String>> {
+    let torrent = bencode::parse(bytes)?;
+    let entries = entries_of(torrent.get(b"info")?).ok()?;
+    let names: Vec<String> = entries
+        .iter()
+        .filter(|entry| !entry.padding)
+        .filter_map(|entry| entry.components.last())
+        .map(|name| String::from_utf8_lossy(name).into_owned())
+        .collect();
+    let holds_video = names
+        .iter()
+        .any(|name| kroma_module_sdk::primitives::video::has_video_extension(Path::new(name)));
+    (!holds_video).then_some(names)
+}
+
 struct TorrentEntry<'a> {
     components: Vec<&'a [u8]>,
     length: u64,

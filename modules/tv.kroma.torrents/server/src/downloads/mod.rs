@@ -22,8 +22,11 @@ use kroma_module_sdk::primitives::now_ms;
 mod bandwidth;
 mod claim;
 mod clients;
+mod contents;
 mod drops;
 mod engine;
+#[cfg(test)]
+pub(crate) mod fake_engine;
 mod fetch;
 mod gate;
 mod grab;
@@ -53,7 +56,7 @@ pub struct DownloadManager {
     vpn_status: Mutex<Option<VpnStatusView>>,
     paused_by_killswitch: Mutex<Vec<String>>,
     paused_by_disable: Mutex<Vec<String>>,
-    speed_history: Mutex<Vec<crate::SpeedSample>>,
+    observed: Mutex<throughput::Observed>,
     bandwidth: Mutex<crate::bandwidth::meter::Meter>,
     starting_since: Mutex<Option<i64>>,
     engine_gate: tokio::sync::Mutex<()>,
@@ -96,7 +99,7 @@ impl DownloadManager {
             vpn_status: Mutex::new(None),
             paused_by_killswitch: Mutex::new(Vec::new()),
             paused_by_disable: Mutex::new(Vec::new()),
-            speed_history: Mutex::new(Vec::new()),
+            observed: Mutex::default(),
             bandwidth: Mutex::new(crate::bandwidth::meter::Meter::default()),
             starting_since: Mutex::new(None),
             engine_gate: tokio::sync::Mutex::new(()),

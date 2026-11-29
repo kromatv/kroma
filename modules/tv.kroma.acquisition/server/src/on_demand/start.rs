@@ -7,9 +7,9 @@ use kroma_module_sdk::primitives::now_ms;
 use kroma_module_sdk::host::HostStorage;
 use serde::Serialize;
 
-use super::lease;
 use super::queue::{self, Ask};
 use super::{Unit, missing_units};
+use crate::lease;
 use crate::peers::indexers::IndexerRef;
 
 pub const ON_DEMAND_JOB: &str = "acquisition.ondemand";
@@ -57,7 +57,7 @@ impl Started {
 /// deliberately not read: it governs the passes that run on their own, and
 /// this one an admin asked for.
 pub fn ready<S: HostStorage>(state: &S) -> Result<Vec<IndexerRef>, NotStarted> {
-    if lease::held(state.store(), now_ms()).unwrap_or(false) {
+    if lease::SEARCH.held(state.store(), now_ms()).unwrap_or(false) {
         return Err(NotStarted::Busy);
     }
     if !crate::peers::downloads::gate_open(state) {
@@ -190,7 +190,8 @@ mod tests {
     #[tokio::test]
     async fn a_search_asked_for_while_one_runs_says_it_is_busy() {
         let host = host_with(true, one_indexer()).await;
-        let held = lease::claim(host.store(), now_ms())
+        let held = lease::SEARCH
+            .claim(host.store(), now_ms())
             .unwrap()
             .expect("a free search");
 

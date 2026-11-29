@@ -24,6 +24,17 @@ pub struct LiveStat {
     pub peers_seen: u32,
 }
 
+impl From<&crate::TorrentStatus> for LiveStat {
+    fn from(status: &crate::TorrentStatus) -> Self {
+        Self {
+            down_bps: status.down_bps,
+            up_bps: status.up_bps,
+            peers: status.peers,
+            peers_seen: status.peers_seen,
+        }
+    }
+}
+
 impl DownloadManager {
     /// Brings the engine up unless one already runs. Callers race at boot (the
     /// enable hook and the monitor's first tick), so starts are single-flight.
@@ -133,43 +144,10 @@ impl DownloadManager {
         })
     }
 
-    /// What every running download is doing, keyed by download id. Blocking.
+    /// What every running download was doing at the monitor's last tick, keyed
+    /// by download id. Asks no engine.
     pub fn live_stats(&self) -> std::collections::HashMap<String, LiveStat> {
-        let mut out = std::collections::HashMap::new();
-        let Ok(rows) = self
-            .core()
-            .get()
-            .and_then(|c| Ok(db::active_downloads(&c)?))
-        else {
-            return out;
-        };
-        for row in rows {
-            if row.never_reached_an_engine() {
-                continue;
-            }
-            let client = match self
-                .store()
-                .get()
-                .and_then(|c| Ok(db::get_download_client(&c, &row.client_id)?))
-            {
-                Ok(Some(c)) => c,
-                _ => continue,
-            };
-            if let Ok(engine) = self.engine_for(&client) {
-                if let Ok(Some(s)) = engine.status(&row.client_ref) {
-                    out.insert(
-                        row.id,
-                        LiveStat {
-                            down_bps: s.down_bps,
-                            up_bps: s.up_bps,
-                            peers: s.peers,
-                            peers_seen: s.peers_seen,
-                        },
-                    );
-                }
-            }
-        }
-        out
+        self.observed.lock().unwrap().live.clone()
     }
 
     /// Ends the helper: no download, no seed, no DHT. Idempotent.

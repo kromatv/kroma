@@ -60,10 +60,12 @@ impl RqbitEngine {
             .iter()
             .map(FileDetail::path)
             .collect();
-        self.files
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .insert(client_ref.to_string(), files.clone());
+        if !files.is_empty() {
+            self.files
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .insert(client_ref.to_string(), files.clone());
+        }
         Ok(files)
     }
 

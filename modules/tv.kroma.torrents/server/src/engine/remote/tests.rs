@@ -300,6 +300,17 @@ async fn an_engine_that_does_not_say_it_reads_torrent_files_gets_the_link_alone(
 }
 
 #[tokio::test]
+async fn a_legacy_engine_leaves_batching_to_the_caller() {
+    let (host, _) = engine_on("qbittorrent").await;
+    let engine = RemoteEngine::new(&host, def("qbittorrent")).unwrap();
+    let refs = vec!["abc".to_string(), "forgotten".to_string()];
+
+    let result = kroma_module_sdk::testing::blocking(move || engine.batch_statuses(&refs)).await;
+
+    assert!(result.is_none());
+}
+
+#[tokio::test]
 async fn a_status_crosses_field_for_field() {
     let (host, _) = engine_on("qbittorrent").await;
     let engine = RemoteEngine::new(&host, def("qbittorrent")).unwrap();

@@ -121,11 +121,18 @@ pub fn update_download_progress(
     Ok(())
 }
 
-pub fn mark_download_completed(pool: &Pool, id: &str, now_ms: i64) -> Result<()> {
+/// When a download finished, and where its engine put it when the engine says.
+pub struct Completion<'a> {
+    pub at_ms: i64,
+    pub save_path: Option<&'a str>,
+}
+
+pub fn mark_download_completed(pool: &Pool, id: &str, done: &Completion<'_>) -> Result<()> {
     let conn = pool.get()?;
     conn.execute(
-        "UPDATE downloads SET status = 'completed', progress = 1.0, completed_at = ?2 WHERE id = ?1",
-        params![id, now_ms],
+        "UPDATE downloads SET status = 'completed', progress = 1.0, completed_at = ?2, \
+            save_path = COALESCE(?3, save_path), error = NULL WHERE id = ?1",
+        params![id, done.at_ms, done.save_path],
     )?;
     Ok(())
 }
@@ -289,13 +296,19 @@ mod tests {
             assert_eq!(d.error.as_deref(), Some("warn"));
         }
 
-        mark_download_completed(&pool, "d1", 12_345).unwrap();
+        let done = Completion {
+            at_ms: 12_345,
+            save_path: None,
+        };
+        mark_download_completed(&pool, "d1", &done).unwrap();
         {
             let conn = pool.get().unwrap();
             let d = get_download(&conn, "d1").unwrap().unwrap();
             assert_eq!(d.status, "completed");
             assert!((d.progress - 1.0).abs() < 1e-9);
             assert_eq!(d.completed_at, Some(12_345));
+            assert_eq!(d.save_path.as_deref(), Some("/dl/path"));
+            assert!(d.error.is_none());
         }
 
         mark_download_imported(&pool, "d1", &["/lib/a.mkv".to_string()], 67_890).unwrap();
@@ -480,5 +493,22 @@ mod tests {
         let conn = pool.get().unwrap();
         let row = get_download(&conn, "d1").unwrap().unwrap();
         assert_eq!(row.info_hash.as_deref(), Some("ABC123"));
+    }
+    #[test]
+    fn a_completion_records_where_the_engine_finally_put_the_download() {
+        let pool = test_db();
+        insert_download(&pool, &download("d1", "downloading", 10)).unwrap();
+        update_download_progress(&pool, "d1", "downloading", 0.5, Some("/incomplete"), None).unwrap();
+
+        let done = Completion {
+            at_ms: 20,
+            save_path: Some("/complete"),
+        };
+        mark_download_completed(&pool, "d1", &done).unwrap();
+
+        let conn = pool.get().unwrap();
+        let row = get_download(&conn, "d1").unwrap().unwrap();
+        assert_eq!(row.save_path.as_deref(), Some("/complete"));
+        assert_eq!(row.completed_at, Some(20));
     }
 }

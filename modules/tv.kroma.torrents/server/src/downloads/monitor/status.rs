@@ -29,16 +29,27 @@ impl DownloadManager {
         let new_status = ledger_status(status, finished);
         let moved = progress_moved(row, status, new_status);
         if moved || finished {
-            tracing::info!(
-                release = %row.release_title,
-                state = ?status.state,
-                progress = format!("{:.1}%", status.progress * 100.0),
-                peers = status.peers,
-                peers_seen = status.peers_seen,
-                down = format!("{}/s", human_bytes(status.down_bps)),
-                "download tick"
+            log_tick(row, status);
+        }
+        self.record_counters(row, status);
+        if finished {
+            return self.record_completion(host, row, status);
+        }
+        if moved {
+            let _ = db::update_download_progress(
+                self.core(),
+                &row.id,
+                new_status,
+                status.progress,
+                status.save_path.as_deref(),
+                status.error.as_deref(),
             );
         }
+        host.publish(progress_event(row, status, new_status));
+        false
+    }
+
+    fn record_counters(&self, row: &db::DownloadRow, status: &crate::TorrentStatus) {
         if bytes_moved(row, status) {
             let _ = db::update_download_bytes(
                 self.core(),
@@ -50,54 +61,63 @@ impl DownloadManager {
         if let (None, Some(hash)) = (row.info_hash.as_deref(), status.info_hash.as_deref()) {
             let _ = db::set_download_info_hash(self.core(), &row.id, hash);
         }
-        if finished {
-            // save_path may only be known now (external clients).
-            let _ = db::update_download_progress(
-                self.core(),
-                &row.id,
-                "completed",
-                1.0,
-                status.save_path.as_deref(),
-                None,
-            );
-            let _ = db::set_download_contents(self.store(), &row.id, &status.files);
-            let _ = db::mark_download_completed(self.core(), &row.id, now_ms());
-        } else if moved {
-            let _ = db::update_download_progress(
-                self.core(),
-                &row.id,
-                new_status,
-                status.progress,
-                status.save_path.as_deref(),
-                status.error.as_deref(),
-            );
+    }
+
+    fn record_completion(
+        &self,
+        host: &dyn HostCtx,
+        row: &db::DownloadRow,
+        status: &crate::TorrentStatus,
+    ) -> bool {
+        let done = db::Completion {
+            at_ms: now_ms(),
+            save_path: status.save_path.as_deref(),
+        };
+        let recorded = db::set_download_contents(self.store(), &row.id, &status.files)
+            .and_then(|()| db::mark_download_completed(self.core(), &row.id, &done));
+        if let Err(e) = recorded {
+            tracing::warn!(id = %row.id, error = %format!("{e:#}"), "could not record completion");
+            return false;
         }
+        host.publish(progress_event(row, status, "completed"));
         host.publish(Event::new(
-            "download.progress",
-            json!({
-                "id": row.id,
-                "requestId": row.request_id,
-                "progress": status.progress,
-                "downBps": status.down_bps,
-                "upBps": status.up_bps,
-                "peers": status.peers,
-                "peersSeen": status.peers_seen,
-                "state": new_status.to_string(),
-            }),
+            "download.completed",
+            json!({ "id": row.id, "title": row.release_title }),
         ));
-        if finished {
-            host.publish(Event::new(
-                "download.completed",
-                json!({ "id": row.id, "title": row.release_title }),
-            ));
-            host.notify(&notice::audience(), &notice::completed(row));
-            return true;
-        }
-        false
+        host.notify(&notice::audience(), &notice::completed(row));
+        true
     }
 }
 
-fn is_finished(protocol: &str, status: &crate::TorrentStatus) -> bool {
+fn log_tick(row: &db::DownloadRow, status: &crate::TorrentStatus) {
+    tracing::info!(
+        release = %row.release_title,
+        state = ?status.state,
+        progress = format!("{:.1}%", status.progress * 100.0),
+        peers = status.peers,
+        peers_seen = status.peers_seen,
+        down = format!("{}/s", human_bytes(status.down_bps)),
+        "download tick"
+    );
+}
+
+fn progress_event(row: &db::DownloadRow, status: &crate::TorrentStatus, state: &str) -> Event {
+    Event::new(
+        "download.progress",
+        json!({
+            "id": row.id,
+            "requestId": row.request_id,
+            "progress": status.progress,
+            "downBps": status.down_bps,
+            "upBps": status.up_bps,
+            "peers": status.peers,
+            "peersSeen": status.peers_seen,
+            "state": state,
+        }),
+    )
+}
+
+pub(super) fn is_finished(protocol: &str, status: &crate::TorrentStatus) -> bool {
     use crate::TorrentState::{Completed, Failed, Processing, Seeding};
     match status.state {
         Completed | Seeding => true,

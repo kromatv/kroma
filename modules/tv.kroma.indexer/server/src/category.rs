@@ -39,6 +39,23 @@ pub fn newznab_id(name: &str) -> u32 {
     }
 }
 
+/// Newznab's anime category. Anime trackers file their films under it too.
+pub const ANIME: u32 = 5070;
+
+/// The first category a Torznab feed may define for itself: what it holds is the
+/// tracker's own business.
+pub const FIRST_CUSTOM: u32 = 100_000;
+
+/// Whether a film can be found in Newznab category `id`.
+pub fn holds_films(id: u32) -> bool {
+    id / 1000 == 2 || id == ANIME || id >= FIRST_CUSTOM
+}
+
+/// Whether an episode or a season can be found in Newznab category `id`.
+pub fn holds_episodes(id: u32) -> bool {
+    id / 1000 == 5 || id >= FIRST_CUSTOM
+}
+
 /// A wanted parent (`2000` Movies) pulls in every tracker category mapped to a
 /// `2xxx` sub-bucket; exact ids match too.
 pub fn tracker_ids_for(def: &Definition, wanted: &[u32]) -> Vec<String> {

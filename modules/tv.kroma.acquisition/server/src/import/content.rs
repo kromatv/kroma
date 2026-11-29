@@ -13,14 +13,38 @@ pub(super) struct Content {
 }
 
 impl Content {
-    pub(super) fn under(save_path: &Path, named: &[String]) -> Self {
-        let found = resolve(save_path, named);
-        let files = if found.is_empty() {
-            files_under(save_path)
-        } else {
-            found
-        };
-        Self { files }
+    pub(super) fn under(save_path: &Path, named: &[String]) -> anyhow::Result<Self> {
+        if named.is_empty() {
+            return Ok(Self {
+                files: files_under(save_path),
+            });
+        }
+        let files = resolve(save_path, named);
+        if named.iter().map(Path::new).any(is_video) && !files.iter().any(|path| is_video(path)) {
+            anyhow::bail!("the video files the download client named are not under {} yet", save_path.display());
+        }
+        if files.is_empty() {
+            anyhow::bail!(
+                "none of the {} file(s) the download client named is under {} yet",
+                named.len(),
+                save_path.display()
+            );
+        }
+        Ok(Self { files })
+    }
+
+    pub(super) fn no_video(&self, save_path: &str) -> anyhow::Error {
+        if self.files.is_empty() {
+            return anyhow::anyhow!("no video file found under {save_path}");
+        }
+        let names: Vec<String> = self
+            .files
+            .iter()
+            .take(5)
+            .filter_map(|path| path.file_name())
+            .map(|name| name.to_string_lossy().into_owned())
+            .collect();
+        NoVideo(names.join(", ")).into()
     }
 
     pub(super) fn files(&self) -> &[PathBuf] {
@@ -30,9 +54,7 @@ impl Content {
     pub(super) fn videos(&self) -> Vec<PathBuf> {
         self.files
             .iter()
-            .filter(|path| {
-                kroma_module_sdk::primitives::video::has_video_extension(path) && !is_a_sample(path)
-            })
+            .filter(|path| is_video(path))
             .cloned()
             .collect()
     }
@@ -52,6 +74,17 @@ impl std::fmt::Display for FilesGone {
 }
 
 impl std::error::Error for FilesGone {}
+
+#[derive(Debug)]
+pub(super) struct NoVideo(String);
+
+impl std::fmt::Display for NoVideo {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "the download holds no video file, only {}", self.0)
+    }
+}
+
+impl std::error::Error for NoVideo {}
 
 pub(super) fn is_gone(save_path: &Path) -> bool {
     let absent = matches!(save_path.try_exists(), Ok(false));
@@ -77,9 +110,6 @@ pub(super) fn largest(files: &[PathBuf]) -> Option<&Path> {
 }
 
 fn resolve(save_path: &Path, named: &[String]) -> Vec<PathBuf> {
-    if named.is_empty() {
-        return Vec::new();
-    }
     let under = files_under(save_path);
     named
         .iter()
@@ -107,6 +137,10 @@ fn files_under(root: &Path) -> Vec<PathBuf> {
         .filter(|entry| entry.file_type().is_file())
         .map(walkdir::DirEntry::into_path)
         .collect()
+}
+
+fn is_video(path: &Path) -> bool {
+    kroma_module_sdk::primitives::video::has_video_extension(path) && !is_a_sample(path)
 }
 
 fn is_a_sample(path: &Path) -> bool {
@@ -146,7 +180,8 @@ mod tests {
         let content = Content::under(
             shared.path(),
             &["Wanted.S01E01/Wanted.S01E01.mkv".to_string()],
-        );
+        )
+        .unwrap();
 
         assert_eq!(
             largest(&content.videos()),
@@ -163,7 +198,7 @@ mod tests {
     fn a_torrent_whose_engine_named_no_file_falls_back_to_the_whole_folder() {
         let shared = shared_folder("unnamed");
 
-        let content = Content::under(shared.path(), &[]);
+        let content = Content::under(shared.path(), &[]).unwrap();
 
         assert_eq!(content.files().len(), 2);
         assert_eq!(
@@ -181,7 +216,7 @@ mod tests {
     fn a_file_the_engine_names_against_another_root_is_found_by_its_tail() {
         let shared = shared_folder("tail");
 
-        let content = Content::under(shared.path(), &["Wanted.S01E01.mkv".to_string()]);
+        let content = Content::under(shared.path(), &["Wanted.S01E01.mkv".to_string()]).unwrap();
 
         assert_eq!(content.files().len(), 1);
         assert!(content.files()[0].ends_with("Wanted.S01E01/Wanted.S01E01.mkv"));
@@ -197,9 +232,59 @@ mod tests {
                 "Wanted.S01E01/Wanted.S01E01.mkv".to_string(),
                 "Wanted.S01E02/Wanted.S01E02.mkv".to_string(),
             ],
-        );
+        )
+        .unwrap();
 
         assert_eq!(content.files().len(), 1);
+    }
+
+    #[test]
+    fn named_files_missing_from_a_shared_folder_import_no_other_download() {
+        let shared = shared_folder("named-missing");
+
+        let err = Content::under(shared.path(), &["Gone.Film/Gone.Film.mkv".to_string()])
+            .err()
+            .unwrap()
+            .to_string();
+
+        assert!(err.contains("video files the download client named"), "{err}");
+    }
+
+    #[test]
+    fn a_readme_arriving_before_the_video_does_not_fail_the_release() {
+        let scratch = kroma_module_sdk::testing::temp_dir("content-late-video");
+        write(&scratch.path().join("readme.txt"), "notes");
+        let named = ["readme.txt".to_string(), "feature.mkv".to_string()];
+
+        let err = Content::under(scratch.path(), &named).err().unwrap();
+        assert!(!err.is::<NoVideo>());
+        write(&scratch.path().join("feature.mkv"), "video");
+        assert_eq!(Content::under(scratch.path(), &named).unwrap().videos().len(), 1);
+    }
+
+    #[test]
+    fn a_download_of_no_video_says_which_files_it_holds() {
+        let scratch = kroma_module_sdk::testing::temp_dir("content-exe");
+        write(&scratch.path().join("Film.2024/Film.2024.exe"), "MZ");
+        write(&scratch.path().join("Film.2024/readme.txt"), "run me");
+
+        let content = Content::under(scratch.path(), &[]).unwrap();
+
+        assert!(content.videos().is_empty());
+        let said = content.no_video("/downloads");
+        assert!(said.is::<NoVideo>());
+        assert!(said.to_string().contains("Film.2024.exe"), "{said}");
+    }
+
+    #[test]
+    fn an_empty_download_folder_is_not_called_a_release_without_video() {
+        let scratch = kroma_module_sdk::testing::temp_dir("content-empty");
+
+        let content = Content::under(scratch.path(), &[]).unwrap();
+
+        let said = content.no_video("/downloads/x");
+        assert!(!said.is::<NoVideo>());
+        assert!(said.to_string().contains("no video file found"), "{said}");
     }
 
     #[test]
@@ -208,7 +293,7 @@ mod tests {
         write(&scratch.path().join("sample.mkv"), "xxxxxxxxxxxx");
         write(&scratch.path().join("feature.mkv"), "xx");
 
-        let content = Content::under(scratch.path(), &[]);
+        let content = Content::under(scratch.path(), &[]).unwrap();
 
         assert_eq!(
             largest(&content.videos()),
@@ -222,7 +307,7 @@ mod tests {
         let file = scratch.path().join("Kroma.Test.2026.1080p.WEB-DL.x264-GRP.mkv");
         write(&file, "xx");
 
-        let content = Content::under(&file, &[]);
+        let content = Content::under(&file, &[]).unwrap();
 
         assert_eq!(content.videos(), vec![file]);
     }
