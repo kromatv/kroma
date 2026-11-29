@@ -18,7 +18,6 @@ pub(super) const SPEC: Builtin = Builtin {
 const PERSONALIZE_CLUSTERS: usize = 4;
 
 pub(super) fn run(ctx: &JobContext) -> Result<()> {
-    use crate::infra::events::ServerEvent;
     use crate::services::sections::{generate, taste};
 
     let state = &ctx.state;
@@ -96,10 +95,17 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
         }
     }
 
-    ctx.info(format!("personalized {generated}/{total} users"));
-    // Tell live clients to refetch the home screen with their new rows.
-    state.events.publish(ServerEvent::LibraryUpdated);
+    finish(ctx, generated, total);
     Ok(())
+}
+
+fn finish(ctx: &JobContext, generated: usize, total: usize) {
+    ctx.info(format!("personalized {generated}/{total} users"));
+    crate::services::sections::embed_phrases(&ctx.state);
+    // Tell live clients to refetch the home screen with their new rows.
+    ctx.state
+        .events
+        .publish(crate::infra::events::ServerEvent::LibraryUpdated);
 }
 
 fn short_id(id: &str) -> &str {
@@ -111,7 +117,9 @@ mod tests {
     use super::{run, short_id};
     use crate::services::jobs::JobContext;
     use crate::state::SharedState;
-    use crate::test_support::{seed_movie, seed_play, test_state, FakeLlm};
+    use crate::test_support::{
+        seed_movie, seed_play, test_state, test_state_with_embedder, FakeLlm,
+    };
 
     // Enough watched, embedded titles for `taste::cluster` to produce groups.
     fn seed_history(state: &SharedState, user: &str) {
@@ -173,6 +181,48 @@ mod tests {
         assert!(sections.contains("90s Comfort Comedies"), "{sections}");
         // One request per user with enough history - not one per cluster.
         assert_eq!(llm.requests().len(), 1);
+    }
+
+    #[test]
+    fn the_rows_a_model_named_are_embedded_before_a_home_asks_for_them() {
+        let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let heard = std::sync::Arc::clone(&asked);
+        let state = test_state_with_embedder(crate::point::Point::stub(
+            "embedder",
+            move |method, body| {
+                heard
+                    .lock()
+                    .unwrap()
+                    .push(body["text"].as_str().unwrap_or(method).to_string());
+                match method {
+                    "meta" => Some(serde_json::json!({ "dim": 2, "relevance_floor": 0.1 })),
+                    _ => Some(serde_json::json!([0.6, 0.8])),
+                }
+            },
+        ));
+        let user = user_of(&state);
+        seed_history(&state, &user);
+        state
+            .db
+            .get()
+            .unwrap()
+            .execute(
+                "INSERT INTO translations (subject_kind,subject_id,lang,source,data,updated_at) \
+             VALUES ('item','itm-0','en','tmdb','{\"genres\":[\"Thriller\"]}',0)",
+                [],
+            )
+            .unwrap();
+        let llm = FakeLlm::always(
+            r#"{"profile": "p", "sections": [{"title": "Slow Burn", "query": "tense patient thriller", "genres": ["Thriller"]}]}"#,
+        );
+        llm.configure(&state);
+
+        run(&JobContext::for_test(state.clone())).unwrap();
+
+        assert!(asked
+            .lock()
+            .unwrap()
+            .contains(&"tense patient thriller".to_string()));
     }
 
     #[test]

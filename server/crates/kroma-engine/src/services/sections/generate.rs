@@ -92,6 +92,13 @@ pub fn load(pool: &Pool, user_id: &str) -> Vec<GenSection> {
     serde_json::from_str(&json).unwrap_or_default()
 }
 
+/// The sections of [`load`] a home shows: those that name a genre.
+pub fn shown(pool: &Pool, user_id: &str) -> Vec<GenSection> {
+    let mut sections = load(pool, user_id);
+    sections.retain(|row| !row.genres.is_empty());
+    sections
+}
+
 /// Build the (system, user) prompt for one user's clusters. `locale` is the
 /// account's UI language code (`"fr"`/`"en"`); `prev_profile` is last run's
 /// profile, if any, so the model refines rather than restarts.

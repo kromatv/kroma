@@ -6,22 +6,58 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::db::{self, Phrase};
-use crate::services::embeddings;
+use crate::services::embeddings::{self, Meta};
+use crate::services::jobs::now_ms;
 use crate::state::SharedState;
 
 const MOST_HELD: usize = 128;
+const META_FRESH_FOR_MS: i64 = 60 * 60_000;
 
 struct Held {
     module: String,
     vector: Arc<[f32]>,
 }
 
+struct Said {
+    module: String,
+    meta: Meta,
+    at_ms: i64,
+}
+
 #[derive(Default)]
 pub struct Phrases {
     held: Mutex<HashMap<String, Held>>,
+    said: Mutex<Option<Said>>,
 }
 
 impl Phrases {
+    /// What the module answering the embedder says of its vectors, asked again
+    /// after an hour or once another module answers. An answer of no width is
+    /// never kept.
+    pub fn meta(&self, state: &SharedState) -> Meta {
+        self.meta_at(state, now_ms())
+    }
+
+    fn meta_at(&self, state: &SharedState, now_ms: i64) -> Meta {
+        let Some(module) = state.embedder.answering().into_iter().next() else {
+            return Meta::default();
+        };
+        let mut said = self.said.lock().unwrap_or_else(PoisonError::into_inner);
+        let fresh = said
+            .as_ref()
+            .filter(|s| s.module == module && now_ms - s.at_ms < META_FRESH_FOR_MS);
+        if let Some(kept) = fresh {
+            return kept.meta;
+        }
+        let meta = embeddings::meta(&state.embedder);
+        *said = (meta.dim > 0).then_some(Said {
+            module,
+            meta,
+            at_ms: now_ms,
+        });
+        meta
+    }
+
     /// The vector of `phrase`, computed once per module answering the embedder
     /// and per width `dim` it says its vectors have, then reused, across starts
     /// too. Empty when nothing answers or `dim` is `0`, and never kept then.

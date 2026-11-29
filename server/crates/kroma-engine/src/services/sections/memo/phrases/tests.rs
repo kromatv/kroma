@@ -128,3 +128,55 @@ fn no_embedder_installed_reads_as_no_vector() {
 
     assert!(vector.is_empty());
 }
+
+fn meta_module(module: &str, calls: &Arc<AtomicUsize>, dim: usize) -> SharedState {
+    embedding(module, calls, json!({ "dim": dim, "relevance_floor": 0.2 }))
+}
+
+#[test]
+fn the_embedder_is_asked_its_width_once_an_hour() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let state = meta_module("tv.kroma.vector", &calls, 384);
+    let phrases = Phrases::default();
+
+    let first = phrases.meta_at(&state, 0);
+    let within = phrases.meta_at(&state, META_FRESH_FOR_MS - 1);
+    let after = phrases.meta_at(&state, META_FRESH_FOR_MS);
+
+    assert_eq!((first.dim, within.dim, after.dim), (384, 384, 384));
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+}
+
+#[test]
+fn another_module_answering_is_asked_its_own_width() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let phrases = Phrases::default();
+    phrases.meta_at(&meta_module("tv.kroma.vector", &calls, 384), 0);
+
+    let theirs = phrases.meta_at(&meta_module("org.example.vectors", &calls, 512), 1);
+
+    assert_eq!(theirs.dim, 512);
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+}
+
+#[test]
+fn an_answer_of_no_width_is_asked_again() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let state = meta_module("tv.kroma.vector", &calls, 0);
+    let phrases = Phrases::default();
+
+    phrases.meta(&state);
+    let again = phrases.meta(&state);
+
+    assert_eq!(again.dim, 0);
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+}
+
+#[test]
+fn no_embedder_installed_reads_as_no_width() {
+    let state = test_state_with_embedder(Point::absent("embedder"));
+
+    let meta = Phrases::default().meta(&state);
+
+    assert_eq!(meta, Meta::default());
+}

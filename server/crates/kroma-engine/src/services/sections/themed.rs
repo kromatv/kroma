@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::db;
-use crate::services::embeddings::{self, Meta};
+use crate::services::embeddings::Meta;
 use crate::services::reco::rank::{rank, spread};
 use crate::services::reco::{Scored, Signals};
 
@@ -24,7 +24,7 @@ impl Board<'_> {
     /// The themes worth a row today, the seasonal ones first, then the ones
     /// whose best members suit the viewer most.
     pub(super) fn themes(&self) -> Vec<Draft> {
-        let embedder = embeddings::meta(&self.state.embedder);
+        let embedder = self.state.home.phrases.meta(self.state);
         let embeds = embedder.relevance_floor < 1.0;
         let mut rows: Vec<(f32, Draft)> = themes::eligible(self.ctx)
             .into_iter()
@@ -93,12 +93,11 @@ impl Board<'_> {
     /// genres; the members are catalogue titles of those genres, in the order
     /// the embedder puts them.
     pub(super) fn authored(&self) -> Vec<Draft> {
-        let embedder = embeddings::meta(&self.state.embedder);
+        let embedder = self.state.home.phrases.meta(self.state);
         let floor = embedder.relevance_floor;
         let open: HashSet<&str> = self.ranked.iter().map(|s| s.title.facts.id.as_str()).collect();
-        generate::load(self.pool, &self.viewer.user_id)
+        generate::shown(self.pool, &self.viewer.user_id)
             .into_iter()
-            .filter(|row| !row.genres.is_empty())
             .map(|row| {
                 let query = self.state.home.phrases.vector(self.state, embedder.dim, &row.query);
                 let near = self.state.vectors.nearest(&query, FETCH * 2, &HashSet::new());

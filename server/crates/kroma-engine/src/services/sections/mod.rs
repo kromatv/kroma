@@ -25,7 +25,7 @@ pub mod world;
 pub use cache::VectorCache;
 pub use memo::{hero, home, HomeMemo};
 pub use page::{adapt, Accepts};
-pub use warm::warm_up;
+pub use warm::{embed_phrases, warm_up};
 
 use crate::db::{self, Pool};
 use crate::i18n;
