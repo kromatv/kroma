@@ -17,8 +17,9 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::Router;
 
+use crate::api::extract::session_user;
 use crate::api::util::client_ip;
-use crate::model::{Permission, User};
+use crate::model::Permission;
 use crate::services::playback::classify_network;
 use crate::services::settings;
 use crate::state::SharedState;
@@ -45,7 +46,7 @@ pub async fn events(
         return (StatusCode::UNAUTHORIZED, "authentication required").into_response();
     };
     let token = offered[SESSION_PROTO_PREFIX.len()..].to_string();
-    let Some(user) = session_user(&state, token).await else {
+    let Ok(Some(user)) = session_user(&state, token).await else {
         return (StatusCode::UNAUTHORIZED, "invalid or expired session").into_response();
     };
     // The bus carries per-user events (notifications) alongside server-wide
@@ -64,15 +65,6 @@ pub async fn events(
         .max_message_size(MAX_SOCKET_MESSAGE)
         .max_frame_size(MAX_SOCKET_MESSAGE)
         .on_upgrade(move |socket| connection::pump(socket, state, who))
-}
-
-async fn session_user(state: &SharedState, token: String) -> Option<User> {
-    let pool = state.db.clone();
-    tokio::task::spawn_blocking(move || crate::db::session_user(&pool, &token))
-        .await
-        .ok()
-        .and_then(|r| r.ok())
-        .flatten()
 }
 
 fn offered_protocol(headers: &HeaderMap) -> Option<String> {

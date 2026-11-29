@@ -30,6 +30,7 @@ pub(crate) fn pool_at(path: &Path, max_idle: usize) -> Result<Pool> {
         path: path.to_path_buf(),
         idle: Mutex::new(Vec::new()),
         max_idle,
+        watches: Arc::default(),
     });
     let _ = pool.get()?;
     Ok(pool)
@@ -58,6 +59,7 @@ pub(crate) fn scoped_pool_at(
         path: path.to_path_buf(),
         idle: Mutex::new(Vec::new()),
         max_idle,
+        watches: Arc::default(),
         scope,
     });
     let _ = pool.get()?;

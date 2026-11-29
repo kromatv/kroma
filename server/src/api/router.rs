@@ -22,28 +22,25 @@ use super::{
     title_edits, trailers, ws,
 };
 use crate::api::error::json_error;
-use crate::api::extract::bearer_from_headers;
+use crate::api::extract::{Authenticated, bearer_from_headers, session_user};
 use crate::state::SharedState;
 
 // Rejects a missing/expired/unknown bearer with 401 before the handler runs,
 // so the catalogue can't be listed anonymously.
-async fn require_session(State(state): State<SharedState>, req: Request, next: Next) -> Response {
+async fn require_session(
+    State(state): State<SharedState>,
+    mut req: Request,
+    next: Next,
+) -> Response {
     let Some(token) = bearer_from_headers(req.headers()) else {
         return json_error(StatusCode::UNAUTHORIZED, "authentication required");
     };
-    let pool = state.db.clone();
-    let ok = tokio::task::spawn_blocking(kroma_perf::carry(move || {
-        crate::db::session_user(&pool, &token)
-    }))
-        .await
-        .ok()
-        .and_then(|r| r.ok())
-        .flatten()
-        .is_some();
-    if ok {
-        next.run(req).await
-    } else {
-        json_error(StatusCode::UNAUTHORIZED, "authentication required")
+    match session_user(&state, token).await {
+        Ok(Some(user)) => {
+            req.extensions_mut().insert(Authenticated(user));
+            next.run(req).await
+        }
+        _ => json_error(StatusCode::UNAUTHORIZED, "authentication required"),
     }
 }
 

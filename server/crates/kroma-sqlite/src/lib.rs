@@ -39,7 +39,7 @@ pub use migrate::prune_snapshots;
 pub use open::{apply_migrations, migrate_store, migrate_store_sql, open, open_with};
 #[cfg(not(target_family = "wasm"))]
 pub use own_file::{journal_of, module_databases_dir, open_owned, refuse_unowned, JOURNALS};
-pub use pool::{Pool, PoolInner, PooledConn};
+pub use pool::{Generation, Pool, PoolInner, PooledConn};
 
 pub const MODULE_DATABASES_DIR: &str = "databases";
 

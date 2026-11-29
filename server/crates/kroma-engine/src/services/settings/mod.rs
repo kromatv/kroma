@@ -48,7 +48,10 @@ pub use library_list::{
     library_list, set_library_defs, stored_library_defs, UnreadableLibraryList,
 };
 pub use llm::*;
-pub use ratings_country::{household_country, known as known_ratings_country, RATINGS_COUNTRY_KEY};
+pub use ratings_country::{
+    household_country, household_country_with, known as known_ratings_country, owner_region,
+    RATINGS_COUNTRY_KEY,
+};
 pub use schema::*;
 pub use shared_files::{holds, library_sharing_files};
 pub use sign_in::*;
