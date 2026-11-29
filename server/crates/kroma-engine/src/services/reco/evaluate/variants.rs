@@ -21,8 +21,9 @@ const SIMILAR: f32 = 0.15;
 const PRIOR_VOTES: f32 = 300.0;
 
 /// The home first, then the home without one signal at a time, then the home
-/// with each trait and signal it does not count yet.
-pub const VARIANTS: [Variant; 13] = [
+/// with each trait and signal it does not count yet, then with the signals
+/// that matter most counting twice.
+pub const VARIANTS: [Variant; 15] = [
     variant("home", Weights::HOME, Traits::HOME),
     variant("without the rating", Weights { quality: 0.0, ..Weights::HOME }, Traits::HOME),
     variant("without freshness", Weights { fresh: 0.0, ..Weights::HOME }, Traits::HOME),
@@ -40,6 +41,8 @@ pub const VARIANTS: [Variant; 13] = [
     ),
     variant("with TMDB's similar titles", Weights { similar: SIMILAR, ..Weights::HOME }, Traits::HOME),
     variant("with ratings weighed by their votes", Weights { prior_votes: PRIOR_VOTES, ..Weights::HOME }, Traits::HOME),
+    variant("with freshness counting twice", Weights { fresh: 2.0 * Weights::HOME.fresh, ..Weights::HOME }, Traits::HOME),
+    variant("with the household counting twice", Weights { social: 2.0 * Weights::HOME.social, ..Weights::HOME }, Traits::HOME),
 ];
 
 const fn variant(name: &'static str, weights: Weights, traits: Traits) -> Variant {
