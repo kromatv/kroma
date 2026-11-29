@@ -11,19 +11,16 @@ const styleHost = createStyleTestHost();
 
 afterEach(cleanup);
 
-const outlines = (container: HTMLElement) =>
-  Array.from(container.querySelectorAll('path')).filter(
-    (path) => path.getAttribute('fill') === 'none',
-  );
+const outlines = (container: HTMLElement) => Array.from(container.querySelectorAll('path'));
 
 function weightAt(height: number): number {
   const { container } = styleHost.render(
     onScreen(<Numeral value={3} height={height} thickness={4} />),
   );
   const path = outlines(container)[0];
-  const scale = (height - 8) / NUMERAL_BOX;
+  const scale = (height - 4) / NUMERAL_BOX;
   cleanup();
-  return (Number(path?.getAttribute('stroke-width')) * scale) / 2;
+  return Number(path?.getAttribute('stroke-width')) * scale;
 }
 
 describe('Numeral', () => {
@@ -35,17 +32,16 @@ describe('Numeral', () => {
     expect(drawn).toEqual([NUMERAL_GLYPHS[1]?.d, NUMERAL_GLYPHS[0]?.d]);
   });
 
-  it('fills each digit over its own outline, so the seams of the face do not show', () => {
+  it('fills and outlines each digit as one shape, so a see-through fill shows one outline', () => {
     const { container } = styleHost.render(
-      onScreen(<Numeral value={8} height={120} thickness={3} />),
+      onScreen(<Numeral value={8} height={120} color="accent" fill="wash" />),
     );
 
-    const [outline, cover] = [...container.querySelectorAll('path')];
+    const drawn = outlines(container);
 
-    expect(outline?.getAttribute('fill')).toBe('none');
-    expect(cover?.getAttribute('d')).toBe(outline?.getAttribute('d'));
-    expect(cover?.getAttribute('fill')).not.toBe('none');
-    expect(cover?.getAttribute('stroke')).toBeNull();
+    expect(drawn).toHaveLength(1);
+    expect(drawn[0]?.getAttribute('fill')).not.toBe('none');
+    expect(drawn[0]?.getAttribute('stroke')).not.toBeNull();
   });
 
   it('keeps its outline the same weight at every height', () => {
@@ -124,5 +120,11 @@ describe('Numeral', () => {
       expect(glyph.d.endsWith('Z')).toBe(true);
       expect(glyph.width).toBeGreaterThan(0);
     }
+  });
+
+  it('carries each digit as its silhouette, one contour per edge a reader sees', () => {
+    const contours = NUMERAL_GLYPHS.map((glyph) => glyph.d.split('M').length - 1);
+
+    expect(contours).toEqual([2, 1, 1, 1, 2, 1, 2, 1, 3, 2]);
   });
 });
