@@ -70,6 +70,8 @@
   "jobs.pipeline.storyboard.name": "Storyboard previews",
   "jobs.pipeline.subtitles.desc": "Pre-extracts each embedded text subtitle track to WebVTT so it loads instantly at playback instead of demuxing the whole file on first use. One ffmpeg pass per file for all tracks; incremental and resumable, and pauses while anyone is watching. Image subs (PGS/VobSub) are skipped.",
   "jobs.pipeline.subtitles.name": "Subtitle extraction",
+  "jobs.recommendations.evaluate.desc": "Replays every title someone finished over the last 180 days and writes in the log how often \"For You\" would have offered it, with the current weights and with each signal taken out in turn. Changes nothing.",
+  "jobs.recommendations.evaluate.name": "Measure \"For You\"",
   "jobs.recommendations.reembed.desc": "Re-encodes every title with the active embedding model from the metadata already in the database (after switching models, e.g. enabling MiniLM). No TMDB calls.",
   "jobs.recommendations.reembed.name": "Re-embed recommendations",
   "jobs.recommendations.refresh.desc": "Recomputes the vectors powering \"For You\" and similar rows.",

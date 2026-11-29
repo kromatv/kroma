@@ -12,6 +12,7 @@ mod hero_candidates;
 mod hydration;
 mod last_viewer;
 mod title_facts;
+mod viewing;
 
 #[cfg(test)]
 mod cold_reads;
@@ -26,6 +27,7 @@ pub use hero_candidates::*;
 pub use hydration::*;
 pub use last_viewer::*;
 pub use title_facts::*;
+pub use viewing::*;
 
 /// Top `n` *entity* ids by recency-weighted play count over the last 30 days a
 /// half-life decay so a burst last week outranks a stale all-time favourite.
