@@ -155,7 +155,7 @@ fn read(out: &Output) -> Option<Keyframe> {
     let field = |section: &str| {
         probed.lines().find_map(|line| {
             let value = line.strip_prefix(section)?.strip_prefix(',')?;
-            value.trim().trim_end_matches(',').parse::<f64>().ok()
+            value.split(',').next()?.trim().parse::<f64>().ok()
         })
     };
     let frame = field("frame");

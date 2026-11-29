@@ -176,3 +176,16 @@ fn a_keyframe_that_decodes_cleanly_stands_alone() {
 
     assert!(found.whole);
 }
+
+#[test]
+fn a_frame_carrying_side_data_is_read_by_its_time() {
+    let out = probed(
+        "packet,171.797000\nframe,171.797000,timecode,\nformat,0.000000\n",
+        "",
+    );
+
+    let found = read(&out).expect("a keyframe");
+
+    assert!(found.whole);
+    assert!((found.secs - 171.797).abs() < 1e-9);
+}
