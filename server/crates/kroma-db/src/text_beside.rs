@@ -11,20 +11,24 @@ use kroma_domain::title_edit::TitleEdit;
 use rusqlite::{OptionalExtension, Row};
 
 use crate::imports::{Elsewhere, Lead};
-use crate::scanned::{self, Rewrite};
+use crate::scanned::{self, Rewrite, Table};
 use crate::{Connection, Pool, Result, params};
 
-const COLUMNS: &[&str] = &[
-    "subject_kind",
-    "subject_id",
-    "library",
-    "nfo",
-    "modified",
-    "edit",
-    "tmdb_id",
-    "imdb_id",
-    "tvdb_id",
-];
+const TEXTS: Table = Table {
+    name: "text_beside",
+    columns: &[
+        "subject_kind",
+        "subject_id",
+        "library",
+        "nfo",
+        "modified",
+        "edit",
+        "tmdb_id",
+        "imdb_id",
+        "tvdb_id",
+    ],
+    key: 2,
+};
 const LEADS: &str = "SELECT subject_id, tmdb_id, imdb_id, tvdb_id FROM text_beside \
                      WHERE subject_kind = ?1 \
                        AND (tmdb_id > 0 OR (tmdb_id IS NULL \
@@ -97,9 +101,7 @@ pub fn replace(pool: &Pool, texts: &[Text], kept: &HashSet<String>) -> Result<us
         })
         .collect::<Result<Vec<_>>>()?;
     let table = Rewrite {
-        table: "text_beside",
-        columns: COLUMNS,
-        key: &COLUMNS[..2],
+        table: &TEXTS,
         kept,
     };
     scanned::rewrite(pool, table, rows)

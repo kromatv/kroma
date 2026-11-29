@@ -3,7 +3,11 @@ use std::collections::HashSet;
 use super::*;
 use crate::testing::{temp_pool, TempPool};
 
-const COLUMNS: &[&str] = &["id", "library", "value"];
+const THINGS: Table = Table {
+    name: "things",
+    columns: &["id", "library", "value"],
+    key: 1,
+};
 
 fn pool() -> TempPool {
     let pool = temp_pool("scanned");
@@ -20,9 +24,7 @@ fn pool() -> TempPool {
 fn write(pool: &Pool, rows: &[(&str, &str, Option<&str>)], kept: &[&str]) -> usize {
     let kept: HashSet<String> = kept.iter().map(ToString::to_string).collect();
     let table = Rewrite {
-        table: "things",
-        columns: COLUMNS,
-        key: &COLUMNS[..1],
+        table: &THINGS,
         kept: &kept,
     };
     rewrite(pool, table, rows.iter().copied()).unwrap()

@@ -9,7 +9,7 @@ use rusqlite::{params, OptionalExtension};
 use kroma_domain::Metadata;
 
 use crate::chunked::query_by_subject_ids;
-use crate::scanned::{self, Rewrite};
+use crate::scanned::{self, Rewrite, Table};
 use crate::{Connection, Pool, Result};
 
 /// The role of a picture kept as a title's poster.
@@ -42,14 +42,18 @@ macro_rules! kept_url {
 }
 pub(crate) use kept_url;
 
-const COLUMNS: &[&str] = &[
-    "subject_kind",
-    "subject_id",
-    "role",
-    "library",
-    "picture",
-    "url",
-];
+const PICTURES: Table = Table {
+    name: "art_beside",
+    columns: &[
+        "subject_kind",
+        "subject_id",
+        "role",
+        "library",
+        "picture",
+        "url",
+    ],
+    key: 3,
+};
 
 /// One picture a scan found beside a title's files: whose it is, what it is to
 /// that title, where it is on disk, and the URL it is served under.
@@ -96,9 +100,7 @@ pub fn replace(pool: &Pool, pictures: &[Picture], kept: &HashSet<String>) -> Res
         )
     });
     let table = Rewrite {
-        table: "art_beside",
-        columns: COLUMNS,
-        key: &COLUMNS[..3],
+        table: &PICTURES,
         kept,
     };
     scanned::rewrite(pool, table, rows)

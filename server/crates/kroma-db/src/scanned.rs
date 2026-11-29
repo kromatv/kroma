@@ -4,10 +4,14 @@ use rusqlite::{Params, Transaction};
 
 use crate::{Pool, Result};
 
+pub(crate) struct Table {
+    pub name: &'static str,
+    pub columns: &'static [&'static str],
+    pub key: usize,
+}
+
 pub(crate) struct Rewrite<'a> {
-    pub table: &'a str,
-    pub columns: &'a [&'a str],
-    pub key: &'a [&'a str],
+    pub table: &'a Table,
     pub kept: &'a HashSet<String>,
 }
 
@@ -18,7 +22,7 @@ pub(crate) fn rewrite<P: Params>(
 ) -> Result<usize> {
     let mut conn = pool.get()?;
     let tx = conn.transaction()?;
-    let sql = Sql::of(&rewrite);
+    let sql = Sql::of(rewrite.table);
     found_only(&tx, &sql, rows)?;
     tx.execute(&sql.remove_unfound, [serde_json::to_string(rewrite.kept)?])?;
     let written = tx.execute(&sql.write_changed, [])?;
@@ -36,12 +40,12 @@ struct Sql {
 }
 
 impl Sql {
-    fn of(rewrite: &Rewrite<'_>) -> Self {
-        let table = rewrite.table;
+    fn of(scanned: &Table) -> Self {
+        let table = scanned.name;
         let found = format!("found_{table}");
-        let columns = rewrite.columns.join(", ");
-        let key = rewrite.key.join(", ");
-        let values: Vec<String> = (1..=rewrite.columns.len())
+        let columns = scanned.columns.join(", ");
+        let key = scanned.columns[..scanned.key].join(", ");
+        let values: Vec<String> = (1..=scanned.columns.len())
             .map(|n| format!("?{n}"))
             .collect();
         Self {
