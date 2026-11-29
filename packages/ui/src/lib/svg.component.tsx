@@ -7,10 +7,12 @@
 
 export {
   Circle,
+  Defs,
   default as Svg,
   Ellipse,
   G,
   Line,
+  Mask,
   Path,
   Polygon,
   Polyline,

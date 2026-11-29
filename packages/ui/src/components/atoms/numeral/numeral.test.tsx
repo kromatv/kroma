@@ -11,7 +11,14 @@ const styleHost = createStyleTestHost();
 
 afterEach(cleanup);
 
-const outlines = (container: HTMLElement) => Array.from(container.querySelectorAll('path'));
+const outlines = (container: HTMLElement) =>
+  Array.from(container.querySelectorAll('path')).filter((path) => !path.closest('mask'));
+
+const maskOf = (path: Element | undefined) =>
+  /^url\(#(.+)\)$/.exec(path?.closest('g')?.getAttribute('mask') ?? '')?.[1];
+
+const offsetOf = (path: Element | undefined) =>
+  Number(/^translate\(([\d.]+) /.exec(path?.getAttribute('transform') ?? '')?.[1]);
 
 function weightAt(height: number): number {
   const { container } = styleHost.render(
@@ -42,6 +49,47 @@ describe('Numeral', () => {
     expect(drawn).toHaveLength(1);
     expect(drawn[0]?.getAttribute('fill')).not.toBe('none');
     expect(drawn[0]?.getAttribute('stroke')).not.toBeNull();
+  });
+
+  it('slides each digit over the one before it', () => {
+    const { container } = styleHost.render(onScreen(<Numeral value={10} height={120} />));
+    const scale = (120 - 3) / NUMERAL_BOX;
+
+    const [one, zero] = outlines(container);
+
+    expect(offsetOf(zero)).toBeLessThan(offsetOf(one) + (NUMERAL_GLYPHS[1]?.width ?? 0) * scale);
+  });
+
+  it('hides a digit where the next one lies over it, so their outlines never cross', () => {
+    const { container } = styleHost.render(onScreen(<Numeral value={10} height={120} />));
+
+    const [one, zero] = outlines(container);
+    const cover = container.querySelector(`mask[id="${maskOf(one)}"]`);
+
+    expect(cover?.querySelector('path')?.getAttribute('d')).toBe(NUMERAL_GLYPHS[0]?.d);
+    expect(cover?.querySelector('path')?.getAttribute('stroke-width')).toBe(
+      zero?.getAttribute('stroke-width'),
+    );
+    expect(maskOf(zero)).toBeUndefined();
+  });
+
+  it('gives each numeral masks of its own, and a single digit none', () => {
+    const { container } = styleHost.render(
+      onScreen(
+        <>
+          <Numeral value={8} height={120} />
+          <Numeral value={10} height={120} />
+          <Numeral value={10} height={120} />
+        </>,
+      ),
+    );
+
+    const masks = outlines(container).map(maskOf);
+
+    expect(masks[0]).toBeUndefined();
+    expect(masks[1]).toBeDefined();
+    expect(masks[3]).toBeDefined();
+    expect(masks[1]).not.toBe(masks[3]);
   });
 
   it('keeps its outline the same weight at every height', () => {

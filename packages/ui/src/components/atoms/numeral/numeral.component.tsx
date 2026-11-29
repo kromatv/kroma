@@ -1,10 +1,11 @@
+import { useId } from 'react';
 import { View } from 'react-native';
 import { activeTheme, color as resolve, useStyleScope } from '#ui/core';
 import type { ColorToken } from '#ui/core/tokens';
-import { Path, Svg } from '#ui/lib/svg.component';
+import { Defs, G, Mask, Path, Rect, Svg } from '#ui/lib/svg.component';
 import { NUMERAL_BOX, NUMERAL_GLYPHS } from './numeral-glyphs.gen';
 
-const TRACKING = 0.08;
+const OVERLAP = 0.1;
 const DEFAULT_THICKNESS = 3;
 
 interface NumeralProps {
@@ -40,7 +41,7 @@ function digitsOf(value: number): number[] {
 function place(value: number, height: number, thickness: number) {
   const edge = thickness / 2;
   const scale = Math.max(height - thickness, 0) / NUMERAL_BOX;
-  const gap = height * TRACKING;
+  const gap = -height * OVERLAP;
   const placed: Placed[] = [];
   let x = edge;
   for (const [at, digit] of digitsOf(value).entries()) {
@@ -68,18 +69,21 @@ function fit(value: number, { height, thickness, maxWidth }: Fit) {
   }
   const digits = digitsOf(value);
   const drawn = digits.reduce((sum, digit) => sum + (NUMERAL_GLYPHS[digit]?.width ?? 0), 0);
-  const perHeight = drawn / NUMERAL_BOX + TRACKING * (digits.length - 1);
+  const perHeight = drawn / NUMERAL_BOX - OVERLAP * (digits.length - 1);
   const fixed = thickness - (thickness * drawn) / NUMERAL_BOX;
   return place(value, Math.max(Math.floor((maxWidth - fixed) / perHeight), 0), thickness);
 }
 
-interface DigitProps {
-  d: string;
-  x: number;
+interface Ink {
   scale: number;
   thickness: number;
   stroke: string;
   ground: string;
+}
+
+interface DigitProps extends Ink {
+  d: string;
+  x: number;
 }
 
 function Digit({ d, x, scale, thickness, stroke, ground }: Readonly<DigitProps>) {
@@ -107,17 +111,59 @@ function numeralColumn(height: number, thickness = DEFAULT_THICKNESS): number {
   return Math.max(...NUMERAL_GLYPHS.map((_, digit) => numeralWidth(digit, height, thickness)));
 }
 
-interface FigureProps {
-  fitted: ReturnType<typeof fit>;
-  thickness: number;
-  stroke: string;
-  ground: string;
+interface Box {
+  width: number;
+  height: number;
+}
+
+interface Layers {
+  id: string;
+  placed: readonly Placed[];
+  ink: Ink;
+}
+
+const maskOf = (id: string, at: number) => `${id}-${at}`;
+
+function Covers({ id, placed, ink, width, height }: Readonly<Layers & Box>) {
+  if (placed.length < 2) {
+    return null;
+  }
+  const knockout = { ...ink, stroke: 'black', ground: 'black' };
+  return (
+    <Defs>
+      {placed.slice(1).map((over, at) => (
+        <Mask
+          key={over.key}
+          id={maskOf(id, at)}
+          maskUnits="userSpaceOnUse"
+          x={0}
+          y={0}
+          width={width}
+          height={height}
+        >
+          <Rect width={width} height={height} fill="white" />
+          <Digit d={over.d} x={over.x} {...knockout} />
+        </Mask>
+      ))}
+    </Defs>
+  );
+}
+
+function Digits({ id, placed, ink }: Readonly<Layers>) {
+  return placed.map((digit, at) => (
+    <G key={digit.key} mask={at < placed.length - 1 ? `url(#${maskOf(id, at)})` : undefined}>
+      <Digit d={digit.d} x={digit.x} {...ink} />
+    </G>
+  ));
+}
+
+interface FigureProps extends Layers {
+  box: Box;
   label?: string;
 }
 
-function Figure({ fitted, thickness, stroke, ground, label }: Readonly<FigureProps>) {
-  const { placed, scale, width, height } = fitted;
-  const box = Math.ceil(width);
+function Figure({ id, placed, ink, box, label }: Readonly<FigureProps>) {
+  const width = Math.ceil(box.width);
   return (
     <View
       accessibilityRole={label ? 'image' : undefined}
@@ -125,18 +171,9 @@ function Figure({ fitted, thickness, stroke, ground, label }: Readonly<FigurePro
       accessibilityElementsHidden={!label}
       importantForAccessibility={label ? 'yes' : 'no-hide-descendants'}
     >
-      <Svg width={box} height={height} viewBox={`0 0 ${box} ${height}`}>
-        {placed.map((digit) => (
-          <Digit
-            key={digit.key}
-            d={digit.d}
-            x={digit.x}
-            scale={scale}
-            thickness={thickness}
-            stroke={stroke}
-            ground={ground}
-          />
-        ))}
+      <Svg width={width} height={box.height} viewBox={`0 0 ${width} ${box.height}`}>
+        <Covers id={id} placed={placed} ink={ink} width={width} height={box.height} />
+        <Digits id={id} placed={placed} ink={ink} />
       </Svg>
     </View>
   );
@@ -157,15 +194,18 @@ function Numeral({
   label,
 }: Readonly<NumeralProps>) {
   const theme = activeTheme(useStyleScope().theme);
+  const id = useId();
   const fitted = fit(value, { height, thickness, maxWidth });
   if (fitted.placed.length === 0 || fitted.scale === 0) {
     return null;
   }
-  const stroke = resolve(color, theme);
-  const ground = resolve(fill, theme);
-  return (
-    <Figure fitted={fitted} thickness={thickness} stroke={stroke} ground={ground} label={label} />
-  );
+  const ink = {
+    scale: fitted.scale,
+    thickness,
+    stroke: resolve(color, theme),
+    ground: resolve(fill, theme),
+  };
+  return <Figure id={id} placed={fitted.placed} ink={ink} box={fitted} label={label} />;
 }
 
 export type { NumeralProps };
