@@ -3,7 +3,7 @@
 
 use anyhow::Result;
 use kroma_domain::{ProgressEntry, WatchThresholds};
-use rusqlite::{Connection, Row, TransactionBehavior, params};
+use rusqlite::{Connection, TransactionBehavior, params};
 
 use super::stamped::{Stopped, write_progress, write_watched};
 use crate::Pool;
@@ -66,16 +66,12 @@ fn write_save(conn: &Connection, save: &PositionSave) -> rusqlite::Result<()> {
 
 /// The [`ItemMarks`] of `item_id`, in one read. An unknown item has neither.
 pub fn item_marks(pool: &Pool, item_id: &str) -> Result<ItemMarks> {
-    let marks = pool
+    let (runtime_ms, credits_ms) = pool
         .get()?
-        .query_row(ITEM_MARKS, params![item_id], row_to_marks)?;
-    Ok(marks)
-}
-
-fn row_to_marks(r: &Row) -> rusqlite::Result<ItemMarks> {
+        .query_row(ITEM_MARKS, params![item_id], |r| Ok((r.get(0)?, r.get(1)?)))?;
     Ok(ItemMarks {
-        runtime_ms: r.get(0)?,
-        credits_ms: r.get(1)?,
+        runtime_ms,
+        credits_ms,
     })
 }
 

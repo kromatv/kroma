@@ -117,13 +117,17 @@ pub async fn run(
 }
 
 async fn write_what_is_pending(state: &state::SharedState) {
-    let network = state.network.clone();
-    if let Ok(Err(e)) = tokio::task::spawn_blocking(move || network.flush()).await {
-        tracing::warn!("the last network tallies could not be written: {e:#}");
+    let (network, progress) = (state.network.clone(), state.progress.clone());
+    let written = tokio::task::spawn_blocking(move || (network.flush(), progress.flush())).await;
+    if let Ok((tallies, positions)) = written {
+        warn_unwritten(tallies, "the last network tallies");
+        warn_unwritten(positions, "the last resume positions");
     }
-    let progress = state.progress.clone();
-    if let Ok(Err(e)) = tokio::task::spawn_blocking(move || progress.flush()).await {
-        tracing::warn!("the last resume positions could not be written: {e:#}");
+}
+
+fn warn_unwritten(written: anyhow::Result<()>, what: &str) {
+    if let Err(e) = written {
+        tracing::warn!("{what} could not be written: {e:#}");
     }
 }
 
