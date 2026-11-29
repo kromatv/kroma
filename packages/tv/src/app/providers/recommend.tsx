@@ -1,7 +1,9 @@
+import type { KromaClient } from '@kromatv/client';
 import type { CardSection, SectionItem, SectionLayoutRequest } from '@kromatv/client/media';
 import {
   createContext,
   type ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -15,59 +17,93 @@ import { buildHomeChannels } from '#tv/shared/launcher/cards';
 
 const DRAWN_LAYOUTS: readonly SectionLayoutRequest[] = ['hero', 'spotlight', 'ranked', 'wide'];
 
-interface Recommend {
+interface Rows {
   sections: CardSection[];
   featured: SectionItem | null;
 }
 
+interface Recommend extends Rows {
+  refresh: () => void;
+}
+
+const NO_ROWS: Rows = { sections: [], featured: null };
+
 const Ctx = createContext<Recommend | null>(null);
 
-/** Bearer-scoped, so it must be mounted inside auth + connection; stays empty
- * until there is a session and a reachable server. */
-export function RecommendProvider({ children }: Readonly<{ children: ReactNode }>) {
-  const launcher = useLauncherBackend();
+interface Request {
+  client: KromaClient;
+  current: () => boolean;
+  show: (rows: Partial<Rows>) => void;
+}
+
+function ask({ client, current, show }: Request): void {
+  client.media
+    .homeCards({ layouts: DRAWN_LAYOUTS })
+    .then((home) => {
+      if (!current()) {
+        return null;
+      }
+      show({ sections: home });
+      return home.some((section) => section.layout === 'hero') ? null : client.media.featured();
+    })
+    .then((pick) => {
+      if (current() && pick) {
+        show({ featured: pick });
+      }
+    })
+    .catch(() => undefined);
+}
+
+function useHomeRequest(show: Request['show']): () => void {
   const { user, ready } = useAuth();
   const { client } = useConnection();
-  const [sections, setSections] = useState<CardSection[]>([]);
-  const [featured, setFeatured] = useState<SectionItem | null>(null);
+  const asked = useRef(0);
+
+  const refresh = useCallback(() => {
+    if (!ready || !user || !client) {
+      return;
+    }
+    asked.current += 1;
+    const mine = asked.current;
+    ask({ client, current: () => mine === asked.current, show });
+  }, [ready, user, client, show]);
+
+  useEffect(() => {
+    refresh();
+    return () => {
+      asked.current += 1;
+    };
+  }, [refresh]);
+
+  return refresh;
+}
+
+function useHomeRows(): Recommend {
+  const { user, ready } = useAuth();
+  const { client } = useConnection();
+  const [rows, setRows] = useState<Rows>(NO_ROWS);
 
   const active = ready && !!user && !!client;
   const [wasActive, setWasActive] = useState(active);
   if (wasActive !== active) {
     setWasActive(active);
     if (!active) {
-      setSections([]);
-      setFeatured(null);
+      setRows(NO_ROWS);
     }
   }
 
-  useEffect(() => {
-    if (!ready || !user || !client) {
-      return undefined;
-    }
-    let cancelled = false;
-    client.media
-      .homeCards({ layouts: DRAWN_LAYOUTS })
-      .then((home) => {
-        if (cancelled) {
-          return null;
-        }
-        setSections(home);
-        if (home.some((section) => section.layout === 'hero')) {
-          return null;
-        }
-        return client.media.featured();
-      })
-      .then((pick) => {
-        if (!cancelled && pick) {
-          setFeatured(pick);
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [ready, user, client]);
+  const show = useCallback((part: Partial<Rows>) => setRows((was) => ({ ...was, ...part })), []);
+  const refresh = useHomeRequest(show);
+  return useMemo(() => ({ ...rows, refresh }), [rows, refresh]);
+}
+
+/** Bearer-scoped, so it must be mounted inside auth + connection; stays empty
+ * until there is a session and a reachable server. */
+export function RecommendProvider({ children }: Readonly<{ children: ReactNode }>) {
+  const launcher = useLauncherBackend();
+  const { client } = useConnection();
+  const value = useHomeRows();
+  const { sections } = value;
 
   // Mirror the rows into the Android TV / Google TV launcher home, guarded on the
   // serialized payload so render churn does not re-push. No-op without a backend.
@@ -88,7 +124,6 @@ export function RecommendProvider({ children }: Readonly<{ children: ReactNode }
     launcher.setHomeChannel(json);
   }, [sections, client, launcher]);
 
-  const value = useMemo<Recommend>(() => ({ sections, featured }), [sections, featured]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
