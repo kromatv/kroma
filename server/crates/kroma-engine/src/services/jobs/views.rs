@@ -3,9 +3,10 @@
 
 use time::OffsetDateTime;
 
+use super::journal::LINES_SHOWN;
 use super::{now_local, Cron, JobKey, JobManager, RUNS_KEPT};
 use crate::db;
-use crate::model::{JobDetail, JobInfo};
+use crate::model::{JobDetail, JobInfo, JobLog};
 use crate::state::SharedState;
 
 impl JobManager {
@@ -28,6 +29,18 @@ impl JobManager {
         let info = self.info_for(&pool, now, job)?;
         let runs = db::list_job_runs(&pool, job.as_str(), RUNS_KEPT).unwrap_or_default();
         Some(JobDetail { info, runs })
+    }
+
+    /// A run's last lines, oldest first: from memory while it runs, so lines
+    /// not yet written are there too, and from the database once it ended.
+    pub fn run_logs(&self, pool: &db::Pool, run_id: &str) -> anyhow::Result<Vec<JobLog>> {
+        let running = self.running.read().unwrap();
+        let handle = running.values().find(|h| h.run_id == run_id).cloned();
+        drop(running);
+        match handle {
+            Some(handle) => Ok(handle.journal.recent()),
+            None => db::list_job_logs(pool, run_id, LINES_SHOWN),
+        }
     }
 
     fn info_for(&self, pool: &db::Pool, now: OffsetDateTime, job: JobKey) -> Option<JobInfo> {

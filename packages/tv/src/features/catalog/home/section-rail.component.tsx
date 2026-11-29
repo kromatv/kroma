@@ -15,15 +15,17 @@ interface SectionRailProps {
 }
 
 /** A home section as a rail of 16:9 cards. A `wide` section's cards say what
- * the server noted about each entry where a plain rail names its genre. */
+ * the server noted about each entry where a plain rail names its genre, and a
+ * `collection` is featured under its name. */
 export function SectionRail({ section, onHold }: Readonly<SectionRailProps>) {
   const client = useClient();
   const t = useT();
   const tileOf = useHomeTile(onHold);
   const noted = section.layout === 'wide';
+  const featured = section.layout === 'collection' ? t('content.spotlightCollection') : undefined;
 
   return (
-    <HomeRow title={section.title} reason={section.reason}>
+    <HomeRow title={section.title} reason={section.reason} overline={featured}>
       <Rail.List {...ROW_TILE}>
         {section.items.slice(0, RAIL_LIMIT).map((entry) => {
           const id = entryId(entry);

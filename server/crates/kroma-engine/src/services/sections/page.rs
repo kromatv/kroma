@@ -111,7 +111,7 @@ impl Page<'_, '_> {
             })
             .collect();
         let unpromised = open.iter().filter(|(_, mine)| !mine).count();
-        let rail = matches!(draft.layout, Layout::Rail | Layout::Wide) && !draft.factual;
+        let rail = matches!(draft.layout, Layout::Rail | Layout::Wide | Layout::Collection) && !draft.factual;
         let cap = if rail {
             draft.cap.min(self.row_cap.max(draft.min))
         } else {
@@ -182,8 +182,17 @@ pub(super) fn compose(board: &Board, show_recent: bool) -> Vec<Section> {
         }
     }
     let mut sections: Vec<Section> = placed.into_iter().flatten().take(MAX_SECTIONS).collect();
+    feature_one(&mut sections);
     dress(board, &mut sections);
     sections
+}
+
+fn feature_one(sections: &mut [Section]) {
+    let mut collections = sections.iter_mut().filter(|section| section.layout == Layout::Collection);
+    collections.next();
+    for section in collections {
+        section.layout = Layout::Rail;
+    }
 }
 
 fn dress(board: &Board, sections: &mut [Section]) {
@@ -206,6 +215,7 @@ fn dress(board: &Board, sections: &mut [Section]) {
 pub struct Accepts {
     pub hero: bool,
     pub spotlight: bool,
+    pub collection: bool,
     pub ranked: bool,
     pub wide: bool,
 }
@@ -213,13 +223,14 @@ pub struct Accepts {
 const MIN_RAIL: usize = 3;
 
 impl Accepts {
-    /// Reads `hero,spotlight,ranked,wide`. A client that names none draws
+    /// Reads `hero,spotlight,collection,ranked,wide`. A client that names none draws
     /// rails only, which is every client released before layouts existed.
     pub fn parse(raw: Option<&str>) -> Self {
         let named: HashSet<&str> = raw.unwrap_or_default().split(',').map(str::trim).collect();
         Self {
             hero: named.contains("hero"),
             spotlight: named.contains("spotlight"),
+            collection: named.contains("collection"),
             ranked: named.contains("ranked"),
             wide: named.contains("wide"),
         }
@@ -230,6 +241,7 @@ impl Accepts {
             Layout::Rail => true,
             Layout::Hero => self.hero,
             Layout::Spotlight => self.spotlight,
+            Layout::Collection => self.collection,
             Layout::Ranked => self.ranked,
             Layout::Wide => self.wide,
         }
@@ -246,7 +258,7 @@ pub fn adapt(sections: &[Section], accepts: Accepts) -> Vec<Section> {
             if accepts.draws(section.layout) {
                 return Some(section.clone());
             }
-            let reads_as_a_rail = matches!(section.layout, Layout::Ranked | Layout::Wide)
+            let reads_as_a_rail = matches!(section.layout, Layout::Ranked | Layout::Wide | Layout::Collection)
                 && section.items.len() >= MIN_RAIL;
             reads_as_a_rail.then(|| Section {
                 layout: Layout::Rail,
@@ -269,11 +281,32 @@ mod tests {
 
     #[test]
     fn a_client_names_the_layouts_it_draws() {
-        let all = Accepts::parse(Some("hero, spotlight,ranked,wide"));
+        let all = Accepts::parse(Some("hero, spotlight,collection,ranked,wide"));
         let some = Accepts::parse(Some("ranked,carousel"));
 
-        assert!(all.hero && all.spotlight && all.ranked && all.wide);
+        assert!(all.hero && all.spotlight && all.collection && all.ranked && all.wide);
         assert_eq!(some, Accepts { ranked: true, ..Accepts::default() });
         assert_eq!(Accepts::parse(None), Accepts::default());
+    }
+
+    fn drawn(id: &str, layout: Layout) -> Section {
+        Section {
+            layout,
+            ..Section::rail(id, id.to_string(), None, Vec::new())
+        }
+    }
+
+    #[test]
+    fn a_page_features_one_collection_and_draws_the_others_as_rails() {
+        let mut sections = vec![
+            drawn("for-you", Layout::Rail),
+            drawn("themed:christmas", Layout::Collection),
+            drawn("curated:nolan", Layout::Collection),
+        ];
+
+        feature_one(&mut sections);
+
+        let layouts: Vec<Layout> = sections.iter().map(|section| section.layout).collect();
+        assert_eq!(layouts, [Layout::Rail, Layout::Collection, Layout::Rail]);
     }
 }

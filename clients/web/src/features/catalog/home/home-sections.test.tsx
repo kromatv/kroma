@@ -58,12 +58,15 @@ it.each([
   expect(screen.getByRole('heading', { name: 'A row' })).toBeTruthy();
 });
 
-it('gives a spotlight the whole band, with no row title above it', () => {
-  render(<HomeSectionView section={section('spotlight')} />);
+it.each(['spotlight', 'collection'])(
+  'gives a %s the whole band, with no row title above it',
+  (layout) => {
+    render(<HomeSectionView section={section(layout)} />);
 
-  expect(screen.getByText('spotlight')).toBeTruthy();
-  expect(screen.queryByRole('heading')).toBeNull();
-});
+    expect(screen.getByText('spotlight')).toBeTruthy();
+    expect(screen.queryByRole('heading')).toBeNull();
+  },
+);
 
 it('leaves the hero to the page, which draws it above the viewer own rows', () => {
   const { container } = render(<HomeSectionView section={section('hero')} />);

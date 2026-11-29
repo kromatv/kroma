@@ -86,6 +86,8 @@ fn curated_rows(
 }
 
 #[cfg(test)]
+mod collection_tests;
+#[cfg(test)]
 mod fixtures;
 #[cfg(test)]
 mod tests;

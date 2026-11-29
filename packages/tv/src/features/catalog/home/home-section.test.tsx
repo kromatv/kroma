@@ -134,6 +134,16 @@ describe('HomeSection', () => {
     expect(screen.getByText('A duke takes a desert planet.')).toBeTruthy();
   });
 
+  it('features a collection under its name, with what it holds, as a rail', () => {
+    mount(section('collection', { title: 'Denis Villeneuve', reason: 'Deserts and silences' }));
+
+    expect(screen.getByText('Featured collection')).toBeTruthy();
+    expect(screen.getByText('Denis Villeneuve')).toBeTruthy();
+    expect(screen.getByText('Deserts and silences')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Alien' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Silo' })).toBeTruthy();
+  });
+
   it('draws nothing for a spotlight the server left empty', () => {
     mount(section('spotlight', { items: [] }));
 

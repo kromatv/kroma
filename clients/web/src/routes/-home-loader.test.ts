@@ -56,7 +56,7 @@ it('names the layouts the page draws, so the server sends a hero', async () => {
   const home = fetched.mock.calls
     .map(([input]: unknown[]) => new URL(String(input)))
     .find((url) => url.pathname === '/api/home');
-  expect(home?.searchParams.get('layouts')).toBe('hero,spotlight,ranked,wide');
+  expect(home?.searchParams.get('layouts')).toBe('hero,spotlight,collection,ranked,wide');
   expect(home?.searchParams.get('view')).toBe('card');
 });
 
