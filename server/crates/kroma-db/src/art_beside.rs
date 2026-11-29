@@ -42,9 +42,14 @@ macro_rules! kept_url {
 }
 pub(crate) use kept_url;
 
-const INSERT: &str = "INSERT OR REPLACE INTO art_beside \
-                      (subject_kind, subject_id, role, library, picture, url) \
-                      VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
+const COLUMNS: &[&str] = &[
+    "subject_kind",
+    "subject_id",
+    "role",
+    "library",
+    "picture",
+    "url",
+];
 
 /// One picture a scan found beside a title's files: whose it is, what it is to
 /// that title, where it is on disk, and the URL it is served under.
@@ -78,7 +83,7 @@ pub struct Source {
 
 /// Replace what earlier scans found with `pictures`. The libraries of `kept`,
 /// whose folders a scan could not all read, keep what they held as well.
-/// Returns how many pictures were written.
+/// Returns how many pictures were written: only the ones that changed.
 pub fn replace(pool: &Pool, pictures: &[Picture], kept: &HashSet<String>) -> Result<usize> {
     let rows = pictures.iter().map(|p| {
         (
@@ -92,7 +97,8 @@ pub fn replace(pool: &Pool, pictures: &[Picture], kept: &HashSet<String>) -> Res
     });
     let table = Rewrite {
         table: "art_beside",
-        insert: INSERT,
+        columns: COLUMNS,
+        key: &COLUMNS[..3],
         kept,
     };
     scanned::rewrite(pool, table, rows)
