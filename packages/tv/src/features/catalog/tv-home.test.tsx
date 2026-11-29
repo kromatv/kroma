@@ -38,7 +38,7 @@ vi.mock('#tv/app/providers/mylist', () => ({
   useMyList: () => ({ refresh: home.refresh }),
 }));
 vi.mock('#tv/app/providers/recommend', () => ({
-  useRecommend: () => ({ sections: home.sections, featured: home.featured }),
+  useRecommend: () => ({ sections: home.sections, featured: home.featured, refresh: home.refresh }),
 }));
 vi.mock('#tv/app/providers/watched', () => ({
   useWatched: () => ({ has: () => false, refresh: home.refresh }),

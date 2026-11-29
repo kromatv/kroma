@@ -103,6 +103,46 @@ describe('RecommendProvider', () => {
     expect(seen.featured).toBeNull();
   });
 
+  it('asks the server again when the rows are refreshed', async () => {
+    const before = [section('recent', 'rail')];
+    const after = [section('hero', 'hero'), section('for-you', 'rail')];
+    const { homeCards } = await boot(before);
+    homeCards.mockResolvedValueOnce(after);
+
+    await act(async () => {
+      seen.refresh();
+      await new Promise<void>((settle) => setTimeout(settle, 0));
+    });
+
+    expect(homeCards).toHaveBeenCalledTimes(2);
+    expect(seen.sections).toEqual(after);
+  });
+
+  it('keeps the newest answer when an older request lands after it', async () => {
+    const stale = [section('stale', 'hero')];
+    const fresh = [section('fresh', 'hero')];
+    const { homeCards } = await boot([section('first', 'hero')]);
+    const pending: ((home: CardSection[]) => void)[] = [];
+    homeCards
+      .mockImplementationOnce(
+        () =>
+          new Promise((settle) => {
+            pending.push(settle);
+          }),
+      )
+      .mockResolvedValueOnce(fresh);
+
+    await act(async () => {
+      seen.refresh();
+      seen.refresh();
+      await new Promise<void>((settle) => setTimeout(settle, 0));
+      pending.at(0)?.(stale);
+      await new Promise<void>((settle) => setTimeout(settle, 0));
+    });
+
+    expect(seen.sections).toEqual(fresh);
+  });
+
   it('mirrors the generic rows to the launcher from card sections', async () => {
     const dune = mediaCard({ id: 'm1', title: 'Dune', year: 2021, addedAt: '2026-01-01' });
     const recent: CardSection = {

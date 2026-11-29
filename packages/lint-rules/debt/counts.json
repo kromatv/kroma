@@ -1202,7 +1202,6 @@
     "packages/tv/src/app/providers/auth.tsx": 2,
     "packages/tv/src/app/providers/continue.tsx": 1,
     "packages/tv/src/app/providers/mylist.tsx": 1,
-    "packages/tv/src/app/providers/recommend.tsx": 1,
     "packages/tv/src/app/providers/watched.tsx": 2,
     "packages/tv/src/app/router.tsx": 2,
     "packages/tv/src/app/search-request.ts": 1,
