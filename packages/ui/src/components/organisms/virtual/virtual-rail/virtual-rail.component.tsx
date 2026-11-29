@@ -1,4 +1,4 @@
-import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
+import { sharedStyle, useStyleScope } from '#ui/core';
 
 // Under a pointer or a finger the row is a REAL horizontal scroller and the
 // platform owns every gesture: a vertical wheel chains to the page with its
@@ -17,7 +17,7 @@ import {
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-  ScrollView,
+  type ScrollView,
   View,
   type ViewStyle,
 } from 'react-native';
@@ -33,6 +33,7 @@ import { useKeyGrace } from '#ui/lib/key-grace.hook';
 import { useStableCallback } from '#ui/lib/stable-callback.hook';
 import { edgeScrollOffset, fitPitch, horizontalInset, maxOffset } from './edge-scroll';
 import { edgeWidth, RailEdge } from './rail-edge.component';
+import { RailScroller, railEdge } from './rail-scroller.component';
 
 interface VirtualRailProps<T> {
   data: readonly T[];
@@ -49,8 +50,6 @@ interface VirtualRailProps<T> {
   arrows?: boolean;
 }
 
-const rangeOf = (minWidth: number, scope: StyleScope) =>
-  sharedStyle(`virtual-rail:range:${minWidth}`, { minWidth }, scope);
 function VirtualRail<T>({
   data,
   itemWidth,
@@ -66,8 +65,6 @@ function VirtualRail<T>({
 
   const scope = useStyleScope();
 
-  const s = useStyles(sDefinition);
-
   const scoped = useInsideFocusScope();
   const scroller = useRef<ScrollView | null>(null);
   const [offset, setOffset] = useState(0);
@@ -81,7 +78,8 @@ function VirtualRail<T>({
   const keyed = useKeyGrace(scoped);
 
   const count = data.length;
-  const contentInset = horizontalInset(contentStyle);
+  const ringEdge = railEdge({ scoped, gap });
+  const contentInset = horizontalInset(contentStyle) + ringEdge * 2;
   const [width, setWidth] = useState(0);
   // Everything below counts in PITCHES. Derived rather than state: a pitch cached
   // at layout goes stale when `itemWidth` changes without a resize, and an
@@ -208,12 +206,6 @@ function VirtualRail<T>({
   const fadeStart = fadeOn && offset > 1;
   const fadeEnd = fadeOn && offset < furthest - 1;
 
-  const row = scoped ? (
-    <NavigatorView direction="horizontal">{tiles}</NavigatorView>
-  ) : (
-    <View style={s.row}>{tiles}</View>
-  );
-
   return (
     <View
       style={style}
@@ -224,22 +216,19 @@ function VirtualRail<T>({
       {scoped ? (
         <View style={clipStylesScoped.clip}>
           <MovingStrip axis="x" offset={offset} style={contentStyle}>
-            {row}
+            <NavigatorView direction="horizontal">{tiles}</NavigatorView>
           </MovingStrip>
         </View>
       ) : (
-        <ScrollView
-          ref={scroller}
-          horizontal
-          showsHorizontalScrollIndicator={false}
+        <RailScroller
+          scroller={scroller}
           onScroll={onRailScroll}
-          scrollEventThrottle={16}
-          // The full row's width from the first frame: the scroll RANGE must not
-          // grow with the mounted window, or a hard fling bounces off its end.
-          contentContainerStyle={[s.row, contentStyle, rangeOf(count * pitch, scope)]}
+          contentStyle={contentStyle}
+          range={count * pitch}
+          edge={ringEdge}
         >
-          {row}
-        </ScrollView>
+          {tiles}
+        </RailScroller>
       )}
       {/* Mounted whether shown or not, so the control fades rather than appears. */}
       {arrowsOn || keyedEdges(scoped) ? (
@@ -263,10 +252,6 @@ function VirtualRail<T>({
     </View>
   );
 }
-
-const sDefinition = styles({
-  row: { row: true, align: 'center' },
-});
 
 export type { VirtualRailProps };
 export { VirtualRail };
