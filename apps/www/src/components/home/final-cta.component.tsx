@@ -1,9 +1,23 @@
 import { site } from '@kromatv/site-meta';
+import { IconHeart } from '@tabler/icons-react';
 import { Button } from '#site/components/button.component';
 import { Container } from '#site/components/container.component';
 import { AccentHeading } from '#site/components/home/heading.component';
+import { L } from '#site/components/localized-link';
 import { WheelMark } from '#site/components/wheel-mark.component';
 import { m } from '#site/paraglide/messages';
+
+function SponsorLink() {
+  return (
+    <L
+      to="/sponsor"
+      className="mt-8 inline-flex items-center gap-2 text-sm font-medium text-muted transition-colors hover:text-accent-text"
+    >
+      <IconHeart size={16} stroke={2} aria-hidden className="text-accent-text" />
+      {m.home_final_cta_sponsor()}
+    </L>
+  );
+}
 
 export function FinalCta() {
   return (
@@ -26,7 +40,8 @@ export function FinalCta() {
               {m.home_final_cta_code()}
             </Button>
           </div>
-          <p className="mt-8 font-mono text-xs text-dim">{m.home_final_cta_legal()}</p>
+          <SponsorLink />
+          <p className="mt-6 font-mono text-xs text-dim">{m.home_final_cta_legal()}</p>
         </div>
       </Container>
     </section>
