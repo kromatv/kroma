@@ -4,7 +4,7 @@ import { Button } from '#ui/components/atoms/button';
 import { Text } from '#ui/components/atoms/text';
 import { Resizable } from './resizable.component';
 import { useResizablePanel } from './resizable-panel';
-import { Pane, Shutter, Collapsing, Nested } from './resizable.fixtures';
+import { Cell, Framed, Pane, Shutter, Collapsing, Nested } from './resizable.fixtures';
 
 export const story = defineStory({
   group: 'Layout',
@@ -56,6 +56,62 @@ The whole strip is the control: drag it with a pointer, **press** it to take the
   A panel holding a group of its own. Each group measures itself, so the inner one knows nothing about the outer one and a points minimum still means points.
 
   <Nested />
+</Scene>
+
+<Scene name="One, two, three">
+  Two panels side by side, and the second holds a vertical group of its own: one seam moves across, the other up and down.
+
+  <Framed>
+    <Resizable.Root>
+      <Resizable.Panel asChild defaultSize={50}>
+        <Cell name="One" />
+      </Resizable.Panel>
+      <Resizable.Handle label="Resize One" />
+      <Resizable.Panel asChild defaultSize={50}>
+        <Resizable.Root orientation="vertical">
+          <Resizable.Panel asChild defaultSize={25}>
+            <Cell name="Two" />
+          </Resizable.Panel>
+          <Resizable.Handle label="Resize Two" />
+          <Resizable.Panel asChild defaultSize={75}>
+            <Cell name="Three" />
+          </Resizable.Panel>
+        </Resizable.Root>
+      </Resizable.Panel>
+    </Resizable.Root>
+  </Framed>
+</Scene>
+
+<Scene name="Vertical">
+  `orientation="vertical"` stacks the panels and turns the seam on its side.
+
+  <Framed>
+    <Resizable.Root orientation="vertical">
+      <Resizable.Panel asChild defaultSize={25}>
+        <Cell name="Header" />
+      </Resizable.Panel>
+      <Resizable.Handle label="Resize the header" />
+      <Resizable.Panel asChild defaultSize={75}>
+        <Cell name="Content" />
+      </Resizable.Panel>
+    </Resizable.Root>
+  </Framed>
+</Scene>
+
+<Scene name="Handle">
+  The grip is always drawn, so there is no `withHandle` to pass. The seam is a control a remote has to find, and a bare rule is too easy to miss.
+
+  <Framed>
+    <Resizable.Root>
+      <Resizable.Panel asChild defaultSize={25}>
+        <Cell name="Sidebar" />
+      </Resizable.Panel>
+      <Resizable.Handle label="Resize the sidebar" />
+      <Resizable.Panel asChild defaultSize={75}>
+        <Cell name="Content" />
+      </Resizable.Panel>
+    </Resizable.Root>
+  </Framed>
 </Scene>
 
 <Do>

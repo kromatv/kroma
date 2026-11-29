@@ -5,7 +5,7 @@ import { Box } from '#ui/components/atoms/box';
 import { IconButton } from '#ui/components/atoms/icon-button';
 import { Text } from '#ui/components/atoms/text';
 import { ChoiceList } from './choice-list.component';
-import { QUALITIES, LIBRARIES, Single, Multiple, WithActions, Composed, Cards } from './choice-list.fixtures';
+import { QUALITIES, LIBRARIES, Single, Multiple, WithActions, Composed, Cards, Radios, InField, SPACING, PLANS, OPTIONS, BILLING, CHANNELS } from './choice-list.fixtures';
 
 export const story = defineStory({
   group: 'Input',
@@ -67,6 +67,57 @@ A list whose rows ARE the control: pick one (`single`, radios) or pick several (
   On a `surface`, each choice is a card of its own and the chosen one wears the accent, which is how a guided flow asks its one question. A `<ChoiceList.Media>` leads the card: `name` for a glyph, children for a logo or a poster. With one, the indicator moves to the end of the card.
 
   <Cards />
+</Scene>
+
+## A radio group
+
+`<ChoiceList.Root>` without `mode` is the radio group: the Root is the `radiogroup`, each row a `radio`, and only another row takes the choice away.
+
+<Scene name="Description">
+  A `<ChoiceList.Hint>` under each label says what the choice does.
+
+  <Box w={320} self="center">
+    <Radios label="Spacing" choices={SPACING} start="comfortable" />
+  </Box>
+</Scene>
+
+<Scene name="Choice card">
+  On a `surface` each plan is a card that presses as a whole, and the chosen one wears the accent.
+
+  <Box w={384} self="center">
+    <Radios label="Plan" ground="surface" choices={PLANS} start="plus" />
+  </Box>
+</Scene>
+
+<Scene name="Fieldset">
+  A `<Field.Root>` draws the group's label over it and its hint under it.
+
+  <InField
+    label="Subscription Plan"
+    hint="Yearly and lifetime plans offer significant savings."
+    choices={BILLING}
+    start="monthly"
+  />
+</Scene>
+
+<Scene name="Disabled">
+  A disabled item fades and the remote walks past it. The others still choose.
+
+  <Box w={240} self="center">
+    <Radios label="Options" choices={OPTIONS} start="option2" />
+  </Box>
+</Scene>
+
+<Scene name="Invalid">
+  `invalid` on the Root draws every indicator's edge in the danger colour.
+
+  <InField
+    label="Notification Preferences"
+    hint="Choose how you want to receive notifications."
+    choices={CHANNELS}
+    start="email"
+    invalid
+  />
 </Scene>
 
 <Do>

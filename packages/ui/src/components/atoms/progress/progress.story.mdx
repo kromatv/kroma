@@ -1,6 +1,8 @@
 import { defineStory } from '@kromatv/workbench/story';
 import { Box } from '#ui/components/atoms/box';
+import { Text } from '#ui/components/atoms/text';
 import { Progress } from './progress.component';
+import { Controlled, Filling } from './progress.fixtures';
 
 export const story = defineStory({
   group: 'Feedback',
@@ -49,3 +51,37 @@ The playback progress bar: the one running under a partially watched thumbnail, 
     </Box>
   ))}
 </Scene>
+
+<Scene name="A share that moves">
+  The fill eases to each new value rather than jumping: this one starts at 13% and goes to 66% half a second later.
+
+  <Filling />
+</Scene>
+
+<Scene name="Label">
+  The bar draws no words. Its name and its reading are a row the caller writes above it, and `label` gives assistive tech the same name.
+
+  <Box w={384} gap={8} self="center">
+    <Box row align="center" justify="space-between">
+      <Text variant="label">Upload progress</Text>
+      <Text variant="meta" color="textMuted">56%</Text>
+    </Box>
+    <Progress value={0.56} label="Upload progress" />
+  </Box>
+</Scene>
+
+<Scene name="Controlled">
+  The value is the caller's, so anything can drive it: here a `<Slider>` from 0 to 100, divided down to the bar's 0..1.
+
+  <Controlled />
+</Scene>
+
+<Do>
+- Pass `label` wherever the bar stands alone: a drawing says nothing to assistive tech.
+- Hand it a raw ratio. The bar clamps it to 0..1 itself.
+</Do>
+
+<Dont>
+- Draw a percentage inside the track. The reading belongs beside the bar, where it is legible at any thickness.
+- Use it for work whose share is unknown without `indeterminate`: a bar parked at zero reads as stuck.
+</Dont>

@@ -1,6 +1,13 @@
 import { defineStory } from '@kromatv/workbench/story';
+import { Avatar } from '#ui/components/atoms/avatar';
+import { Box } from '#ui/components/atoms/box';
 import { Button } from '#ui/components/atoms/button';
+import { Icon } from '#ui/components/atoms/icon';
+import { Kbd } from '#ui/components/atoms/kbd';
+import { Text } from '#ui/components/atoms/text';
+import { InputGroup } from '#ui/components/molecules/input-group';
 import { EmptyState } from './empty-state.component';
+import { Dashed, Team } from './empty-state.fixtures';
 
 export const story = defineStory({
   group: 'Feedback',
@@ -81,6 +88,112 @@ The empty screen: a glyph in its well, what is missing, and why, in the same voi
   ))}
 </Scene>
 
+<Scene name="No projects yet">
+  The first visit to a list the reader fills themselves: what is missing, the way to start it, a second way beside it, and a quieter way out under both.
+
+  <EmptyState.Root icon="folder-code">
+    <EmptyState.Title>No Projects Yet</EmptyState.Title>
+    <EmptyState.Hint>
+      You haven't created any projects yet. Get started by creating your first project.
+    </EmptyState.Hint>
+    <EmptyState.Actions>
+      <Box row gap={8}>
+        <Button size="sm" label="Create Project" />
+        <Button size="sm" variant="outline" label="Import Project" />
+      </Box>
+    </EmptyState.Actions>
+    <Button size="sm" variant="ghost" label="Learn More" iconRight="arrow-up-right" />
+  </EmptyState.Root>
+</Scene>
+
+<Scene name="Outline">
+  The state takes no frame of its own, so the region it stands in for draws one: a dashed edge, for a place something will be put.
+
+  <Dashed>
+    <EmptyState.Root icon="cloud">
+      <EmptyState.Title>Cloud Storage Empty</EmptyState.Title>
+      <EmptyState.Hint>Upload files to your cloud storage to access them anywhere.</EmptyState.Hint>
+      <EmptyState.Actions>
+        <Button size="sm" variant="outline" label="Upload Files" />
+      </EmptyState.Actions>
+    </EmptyState.Root>
+  </Dashed>
+</Scene>
+
+<Scene name="Background">
+  The same on a quiet wash, for a panel that is one region among several.
+
+  <Box radius="xl" px={24} bg="tint/4">
+    <EmptyState.Root icon="bell">
+      <EmptyState.Title>No Notifications</EmptyState.Title>
+      <EmptyState.Hint>You're all caught up. New notifications will appear here.</EmptyState.Hint>
+      <EmptyState.Actions>
+        <Button variant="outline" icon="refresh" label="Refresh" />
+      </EmptyState.Actions>
+    </EmptyState.Root>
+  </Box>
+</Scene>
+
+<Scene name="Avatar">
+  `variant="plain"` leaves media that brings its own shape out of the well: here the person who is not there.
+
+  <EmptyState.Root>
+    <EmptyState.Media variant="plain">
+      <Avatar name="Lee Robinson" size={48} circle />
+    </EmptyState.Media>
+    <EmptyState.Title>User Offline</EmptyState.Title>
+    <EmptyState.Hint>
+      This user is currently offline. You can leave a message to notify them or try again later.
+    </EmptyState.Hint>
+    <EmptyState.Actions>
+      <Button size="sm" label="Leave Message" />
+    </EmptyState.Actions>
+  </EmptyState.Root>
+</Scene>
+
+<Scene name="Avatar Group">
+  Any arrangement goes in a plain `Media`, such as the overlapping faces of the people who could be here.
+
+  <EmptyState.Root>
+    <EmptyState.Media variant="plain">
+      <Team />
+    </EmptyState.Media>
+    <EmptyState.Title>No Team Members</EmptyState.Title>
+    <EmptyState.Hint>Invite your team to collaborate on this project.</EmptyState.Hint>
+    <EmptyState.Actions>
+      <Button size="sm" icon="plus" label="Invite Members" />
+    </EmptyState.Actions>
+  </EmptyState.Root>
+</Scene>
+
+<Scene name="InputGroup">
+  A page that is not there offers a search in its actions, with nothing in the well because the title already says what happened.
+
+  <EmptyState.Root>
+    <EmptyState.Title>404 - Not Found</EmptyState.Title>
+    <EmptyState.Hint>
+      The page you're looking for doesn't exist. Try searching for what you need below.
+    </EmptyState.Hint>
+    <EmptyState.Actions>
+      <Box w={336} gap={12} align="center">
+        <InputGroup.Root label="Search pages">
+          <InputGroup.Addon>
+            <Icon name="search" size={18} color="textDim" />
+          </InputGroup.Addon>
+          <InputGroup.Input placeholder="Try searching for pages..." physicalKeyboard />
+          <InputGroup.Addon align="inline-end">
+            <Kbd>/</Kbd>
+          </InputGroup.Addon>
+        </InputGroup.Root>
+        <Box row align="center" gap={4}>
+          <Text variant="meta" color="textMuted">Need help?</Text>
+          <Button size="sm" variant="ghost" label="Contact support" />
+        </Box>
+      </Box>
+    </EmptyState.Actions>
+  </EmptyState.Root>
+</Scene>
+
 <Do>
 - Reach for `layout="fill"` only when the state IS the page, a whole screen with nothing on it.
 - Put the raw cause in `<EmptyState.Detail>`: a status line, a path, an error message.
@@ -89,5 +202,5 @@ The empty screen: a glyph in its well, what is missing, and why, in the same voi
 
 <Dont>
 - Use `size="md"` for a list inside a section; a second page-scale headline halfway down a screen reads as a heading.
-- Write more than one action; the state offers the one thing to do.
+- Offer a row of equal actions: one leads, and anything beside it is quieter (`outline`, `ghost`).
 </Dont>

@@ -42,10 +42,10 @@ function Row({ asChild = false, selected, children }: Readonly<TableRowProps>) {
 
   const scope = useStyleScope();
   const corner = useRingScope()?.corner ?? 0;
-  const { variant, head, ruled } = useTable('Row');
+  const { variant, head, foot, ruled } = useTable('Row');
   const host = asChild ? hostOf(children) : null;
   const cells = useMemo(() => parts(host ? host.props.children : children), [host, children]);
-  const places = cells.map((_, at) => ({ variant, head, ruled, at, of: cells.length }));
+  const places = cells.map((_, at) => ({ variant, head, foot, ruled, at, of: cells.length }));
   const paint = [s.row, selected ? s.selected : null];
   const face = (
     <>

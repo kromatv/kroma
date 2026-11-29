@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { Checkbox, checkboxVariants } from './checkbox.component';
-import { Demo } from './checkbox.fixtures';
+import { Checks, Demo, Fields, Group, InTable, NOTIFICATIONS, TERMS } from './checkbox.fixtures';
 
 export const story = defineStory({
   group: 'Input',
@@ -17,6 +17,73 @@ The many-of-N control: a `<Switch>` says "this is on", a checkbox says "this one
 <Checkbox label="Subtitles" checked={subs} onCheckedChange={setSubs} />
 <Checkbox label="All" checked={all} indeterminate={some && !all} onCheckedChange={setAll} />
 ```
+
+## A checkbox with its words
+
+A checkbox and its label are one control, so the row is the checkbox. `<ChoiceList.Root mode="multiple">` draws each item as a row that carries `checkbox` and its state, with a `<CheckboxFace>` that presses nothing: one stop under a remote, and a pointer can hit the words as well as the box. A group of one is still a group, and its `label` names it.
+
+```tsx
+<ChoiceList.Root mode="multiple" label="Terms" value={picked} onValueChange={setPicked}>
+  <ChoiceList.Item value="terms">
+    <ChoiceList.Label>Accept terms and conditions</ChoiceList.Label>
+    <ChoiceList.Hint>By clicking this checkbox, you agree to the terms.</ChoiceList.Hint>
+  </ChoiceList.Item>
+</ChoiceList.Root>
+```
+
+<Scene name="Rows">
+  A plain row, a checked row with a hint, a disabled row, and the same setting as a card on a `surface` ground.
+
+  <Fields />
+</Scene>
+
+<Scene name="Basic">
+  <Box w={320} self="center">
+    <Checks label="Terms" items={[TERMS]} />
+  </Box>
+</Scene>
+
+<Scene name="Description">
+  A `<ChoiceList.Hint>` under the label, and the row starts checked.
+
+  <Box w={384} self="center">
+    <Checks
+      label="Terms"
+      start={['terms']}
+      items={[{ ...TERMS, hint: 'By clicking this checkbox, you agree to the terms and conditions.' }]}
+    />
+  </Box>
+</Scene>
+
+<Scene name="Disabled">
+  A disabled row fades and the remote walks past it.
+
+  <Box w={320} self="center">
+    <Checks label="Notifications" items={[NOTIFICATIONS]} />
+  </Box>
+</Scene>
+
+<Scene name="Invalid">
+  `invalid` on the Root draws every box's edge in the danger colour. `<Checkbox>` and `<CheckboxFace>` take it too.
+
+  <Box w={320} self="center">
+    <Checks label="Terms" items={[TERMS]} invalid />
+  </Box>
+</Scene>
+
+<Scene name="Group">
+  A `<Field.Root>` names the set and holds its hint; the list under it picks several.
+
+  <Group />
+</Scene>
+
+## In a table
+
+A table row is a record rather than a setting, and its other cells are not the checkbox's words, so there the `<Checkbox>` itself is the control: one stop per row, named for the record it selects. The heading's checkbox selects every row, and reads as mixed while only some are.
+
+<Scene name="Table">
+  <InTable />
+</Scene>
 
 <Do>
 - Give it a `label`: it is the accessible name, even when a `<Text>` beside it carries the visible one.

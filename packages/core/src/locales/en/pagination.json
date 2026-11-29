@@ -1,0 +1,6 @@
+{
+  "pagination.next": "Next",
+  "pagination.page": "Page {page}",
+  "pagination.pageOf": "Page {page} of {count}",
+  "pagination.previous": "Previous"
+}

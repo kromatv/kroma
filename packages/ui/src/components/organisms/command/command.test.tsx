@@ -5,6 +5,7 @@ import { type ReactNode, StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { layout, onScreen } from '#ui/testing';
+import { I18nProvider } from '#ui/services/i18n';
 import { Command } from './command.component';
 import { useCommandResults } from './command-context.hook';
 import { type CommandItem, METRICS, offsetOf, sectionsOf } from './command-list';
@@ -382,6 +383,21 @@ describe('Command', () => {
     const { onClose } = show();
     fireEvent.click(screen.getByLabelText('Close search'));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('names the scrim in the language of the screen it is on', () => {
+    render(
+      onScreen(
+        <I18nProvider locale="fr">
+          <Command.Root items={ITEMS} onSelect={vi.fn()} onClose={vi.fn()}>
+            <Command.Input label="Chercher" />
+            <Command.List />
+          </Command.Root>
+        </I18nProvider>,
+      ),
+    );
+
+    expect(screen.getByLabelText('Fermer la recherche')).toBeTruthy();
   });
 });
 

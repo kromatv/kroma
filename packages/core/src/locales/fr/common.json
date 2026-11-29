@@ -7,6 +7,7 @@
   "common.close": "Fermer",
   "common.copied": "Copié",
   "common.copy": "Copier",
+  "common.copyFailed": "Copie impossible",
   "common.create": "Créer",
   "common.creating": "Création en cours…",
   "common.decrease": "Diminuer",

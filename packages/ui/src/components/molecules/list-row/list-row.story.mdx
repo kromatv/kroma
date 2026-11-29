@@ -2,10 +2,13 @@ import { defineStory } from '@kromatv/workbench/story';
 import { Avatar } from '#ui/components/atoms/avatar';
 import { Badge } from '#ui/components/atoms/badge';
 import { Box } from '#ui/components/atoms/box';
+import { Icon } from '#ui/components/atoms/icon';
 import { StatusDot } from '#ui/components/atoms/status-dot';
 import { SwitchFace } from '#ui/components/atoms/switch';
 import { Text } from '#ui/components/atoms/text';
+import { AvatarGroup } from '#ui/components/molecules/avatar-group';
 import { ListRow, listRowVariants } from './list-row.component';
+import { noop, People, PeopleMenu, Playlist } from './list-row.fixtures';
 
 export const story = defineStory({
   group: 'Display',
@@ -55,6 +58,129 @@ A row that goes somewhere rather than acting in place is the link itself, and it
   </RouteLink>
 </ListRow.Root>
 ```
+
+A row that offers an action is that action: its press runs it, and `<ListRow.Trailing>` says what it does, in a word or a glyph. A button inside it would be a second stop on a row the remote reaches once.
+
+<Scene name="Demo">
+  <Box minW={320} gap={24}>
+    <ListRow.Root onPress={noop}>
+      <ListRow.Label>Basic Item</ListRow.Label>
+      <ListRow.Hint>A simple item with title and description.</ListRow.Hint>
+      <ListRow.Trailing>
+        <Text variant="label" color="accentText">
+          Action
+        </Text>
+      </ListRow.Trailing>
+    </ListRow.Root>
+    <ListRow.Root size="sm" icon="rosette-discount-check" onPress={noop}>
+      <ListRow.Label>Your profile has been verified.</ListRow.Label>
+    </ListRow.Root>
+  </Box>
+</Scene>
+
+<Scene name="Size">
+  `size` is a step of the control shell, so a row and the field beside it share a height, a padding and a corner.
+
+  <Box minW={320} gap={24}>
+    <ListRow.Root icon="inbox">
+      <ListRow.Label>Default Size</ListRow.Label>
+      <ListRow.Hint>The standard size for most use cases.</ListRow.Hint>
+    </ListRow.Root>
+    <ListRow.Root size="sm" icon="inbox">
+      <ListRow.Label>Small Size</ListRow.Label>
+      <ListRow.Hint>A compact size for dense layouts.</ListRow.Hint>
+    </ListRow.Root>
+    <ListRow.Root size="tv" icon="inbox">
+      <ListRow.Label>TV Size</ListRow.Label>
+      <ListRow.Hint>The 10-foot step, read from across the room.</ListRow.Hint>
+    </ListRow.Root>
+  </Box>
+</Scene>
+
+<Scene name="Icon">
+  `icon` sinks a glyph into the kit's icon well at the head of the row.
+
+  <Box minW={320}>
+    <ListRow.Root icon="shield-exclamation" onPress={noop}>
+      <ListRow.Label>Security Alert</ListRow.Label>
+      <ListRow.Hint>New login detected from unknown device.</ListRow.Hint>
+      <ListRow.Trailing>
+        <Text variant="label" color="accentText">
+          Review
+        </Text>
+      </ListRow.Trailing>
+    </ListRow.Root>
+  </Box>
+</Scene>
+
+<Scene name="Avatar">
+  A person, or a group of them, at the head of the row.
+
+  <Box minW={320} gap={24}>
+    <ListRow.Root onPress={noop}>
+      <ListRow.Leading>
+        <Avatar name="Evil Rabbit" size={40} circle />
+      </ListRow.Leading>
+      <ListRow.Label>Evil Rabbit</ListRow.Label>
+      <ListRow.Hint>Last seen 5 months ago</ListRow.Hint>
+      <ListRow.Trailing>
+        <Icon name="plus" size={18} color="textMuted" />
+      </ListRow.Trailing>
+    </ListRow.Root>
+    <ListRow.Root onPress={noop}>
+      <ListRow.Leading>
+        <AvatarGroup.Root label="Team" size={32}>
+          <Avatar name="shadcn" />
+          <Avatar name="maxleiter" />
+          <Avatar name="evilrabbit" />
+        </AvatarGroup.Root>
+      </ListRow.Leading>
+      <ListRow.Label>No Team Members</ListRow.Label>
+      <ListRow.Hint>Invite your team to collaborate on this project.</ListRow.Hint>
+      <ListRow.Trailing>
+        <Text variant="label" color="accentText">
+          Invite
+        </Text>
+      </ListRow.Trailing>
+    </ListRow.Root>
+  </Box>
+</Scene>
+
+<Scene name="Image">
+  A thumbnail at the head and a value at the tail. The title is written with a quieter run inside it, so the row is named by `label`.
+
+  <Playlist />
+</Scene>
+
+<Scene name="Group">
+  Rows sharing one card, with a rule between them.
+
+  <People />
+</Scene>
+
+<Scene name="Link">
+  A row that goes somewhere draws the disclosure chevron. `href` makes it a real link on the browser targets, and a trailing glyph of its own replaces the chevron.
+
+  <Box minW={320} gap={16}>
+    <ListRow.Root onPress={noop}>
+      <ListRow.Label>Visit our documentation</ListRow.Label>
+      <ListRow.Hint>Learn how to get started with our components.</ListRow.Hint>
+    </ListRow.Root>
+    <ListRow.Root href="https://kroma.tv" onPress={noop}>
+      <ListRow.Label>External resource</ListRow.Label>
+      <ListRow.Hint>Opens in a new tab with security attributes.</ListRow.Hint>
+      <ListRow.Trailing>
+        <Icon name="external-link" size={18} color="textDim" />
+      </ListRow.Trailing>
+    </ListRow.Root>
+  </Box>
+</Scene>
+
+<Scene name="Dropdown">
+  An entry of a menu is a `<Menu.Item>`, never a row inside one: the item is the stop, and it is composed of the same avatar and two lines.
+
+  <PeopleMenu />
+</Scene>
 
 <Scene name="A list">
   {story.take(({ icon, label, hint }) => (

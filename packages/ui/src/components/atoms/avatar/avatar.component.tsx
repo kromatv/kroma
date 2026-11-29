@@ -1,9 +1,16 @@
-import { type CornerValue, type StyleScope, sharedStyle, useStyleScope } from '#ui/core';
+import {
+  type ColorValue,
+  type CornerValue,
+  type StyleScope,
+  sharedStyle,
+  useStyleScope,
+} from '#ui/core';
 import { hashString } from '@kromatv/core';
 import { Box } from '#ui/components/atoms/box';
-import { Icon } from '#ui/components/atoms/icon';
+import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Img } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
+import { useAvatarStack } from '#ui/lib/avatar-stack';
 
 const AVATAR_GRADIENTS = [
   'linear-gradient(135deg, #F4B642, #E8743B)',
@@ -60,6 +67,7 @@ interface AvatarProps {
   name?: string;
   /** Photo URL. Falls back to the initials on error or when absent. */
   src?: string | null;
+  /** Diameter in px. Defaults to the <AvatarGroup>'s, then to 64. */
   size?: number;
   /** Seed for the deterministic gradient. Defaults to `name`. */
   seed?: string;
@@ -81,6 +89,10 @@ interface AvatarProps {
   circle?: boolean;
   /** Amber padlock badge for a PIN-protected profile. */
   locked?: boolean;
+  /** A glyph in the corner badge, drawn the way `locked` draws its padlock. */
+  badge?: IconName;
+  /** A status colour as a dot in the bottom end corner. A badge takes its place. */
+  dot?: ColorValue;
 }
 
 /** The design's rounded square, as a FRACTION of the side. Exported because a
@@ -108,28 +120,21 @@ function badgeInset(size: number, corner: number): number {
 function Avatar({
   name = '',
   src = null,
-  size = 64,
+  size: asked,
   seed,
   gradient,
   roundness = ROUNDNESS,
   circle = false,
   locked = false,
+  badge,
+  dot,
 }: Readonly<AvatarProps>) {
   const scope = useStyleScope();
 
-  // Clamped, and a non-finite value falls back on the design's default: a corner
-  // of NaN renders a square on the web and throws on Android.
-  const asked = Number.isFinite(roundness) ? roundness : ROUNDNESS;
-  const ratio = circle ? CIRCLE : Math.min(Math.max(asked, 0), CIRCLE);
-  // Rounded, so the corner lands on a whole pixel: a 0.16 corner on a 45px
-  // avatar is 7.2px, and a half-pixel arc is where a rounded box looks soft on
-  // one side and crisp on the other.
-  const corner = Math.round(size * ratio);
-  // A full disc is GEOMETRY: said in those terms, no theme can square it.
-  const shape: CornerValue = circle || ratio === CIRCLE ? 'circle' : corner;
+  const stack = useAvatarStack();
+  const size = asked ?? stack?.size ?? 64;
+  const corner = cornerOf({ size, roundness, circle: circle || stack !== null });
   const fill = gradient ?? gradientFor(seed ?? name);
-  const badge = Math.max(24, size * 0.2);
-  const inset = badgeInset(size, corner);
   // The initials stand in whenever the photo is not on screen: no src at all,
   // still loading, or a stored URL that 404s - a profile is never a blank disc.
   const initials = (
@@ -141,30 +146,67 @@ function Avatar({
     // No `overflow="hidden"`: `Img` already clips the art to `corner` itself, and
     // clipping HERE cropped the padlock badge against the disc's own corner - the
     // rounder the avatar, the more of the badge the arc cut away.
-    <Box w={size} h={size} radius={shape} center>
+    <Box w={size} h={size} radius={corner.shape} center>
       <Img
         src={src}
         background={fill}
-        radius={shape}
+        radius={corner.shape}
         fill
         alt={name}
         placeholder={initials}
         fallback={initials}
       />
-      {locked ? (
-        <Box
-          absolute
-          end={inset}
-          bottom={inset}
-          w={badge}
-          h={badge}
-          center
-          radius="circle"
-          bg="bg/80"
-        >
-          <Icon name="lock" size={Math.max(14, size * 0.11)} color="accentText" />
-        </Box>
-      ) : null}
+      <AvatarCorner
+        size={size}
+        inset={badgeInset(size, corner.px)}
+        badge={locked ? 'lock' : badge}
+        dot={dot}
+      />
+    </Box>
+  );
+}
+
+function cornerOf({
+  size,
+  roundness,
+  circle,
+}: Readonly<{ size: number; roundness: number; circle: boolean }>) {
+  // Clamped, and a non-finite value falls back on the design's default: a corner
+  // of NaN renders a square on the web and throws on Android.
+  const asked = Number.isFinite(roundness) ? roundness : ROUNDNESS;
+  const ratio = circle ? CIRCLE : Math.min(Math.max(asked, 0), CIRCLE);
+  // Rounded, so the corner lands on a whole pixel: a 0.16 corner on a 45px
+  // avatar is 7.2px, and a half-pixel arc is where a rounded box looks soft on
+  // one side and crisp on the other.
+  const px = Math.round(size * ratio);
+  // A full disc is GEOMETRY: said in those terms, no theme can square it.
+  const shape: CornerValue = ratio === CIRCLE ? 'circle' : px;
+  return { px, shape };
+}
+
+function AvatarCorner({
+  size,
+  inset,
+  badge,
+  dot,
+}: Readonly<{ size: number; inset: number; badge?: IconName; dot?: ColorValue }>) {
+  if (!badge && dot === undefined) {
+    return null;
+  }
+  const disc = badge ? Math.max(24, size * 0.2) : Math.max(10, Math.round(size * 0.22));
+  return (
+    <Box
+      absolute
+      end={inset}
+      bottom={inset}
+      w={disc}
+      h={disc}
+      center
+      radius="circle"
+      bg={badge ? 'bg/80' : dot}
+      border={badge ? undefined : 'bg'}
+    >
+      {badge ? <Icon name={badge} size={Math.max(14, size * 0.11)} color="accentText" /> : null}
     </Box>
   );
 }

@@ -87,6 +87,16 @@ describe('<Toaster>', () => {
     expect(screen.getAllByText('Elsewhere').length).toBeGreaterThan(0);
   });
 
+  it('inks the glyph of a failure in the danger colour', () => {
+    const { container } = render(<Toaster />);
+
+    act(() =>
+      toast({ message: 'The event could not be created.', icon: 'alert-circle', tone: 'danger' }),
+    );
+
+    expect(container.querySelector('svg')?.getAttribute('stroke')).toBe('var(--kroma-danger)');
+  });
+
   it('is silent, not fatal, with nothing mounted', () => {
     expect(() => toast({ message: 'nobody is listening' })).not.toThrow();
   });

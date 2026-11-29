@@ -1,4 +1,7 @@
 import { defineStory } from '@kromatv/workbench/story';
+import { Box } from '#ui/components/atoms/box';
+import { IconButton } from '#ui/components/atoms/icon-button';
+import { MailActions } from '#ui/components/molecules/button-group/button-group-surfaces.fixtures';
 import { Button, buttonVariants } from './button.component';
 
 export const story = defineStory({
@@ -43,6 +46,109 @@ A button that GOES somewhere states the route as its one child, and the label an
   <RouteLink to="/movies/$id" params={{ id }} />
 </Button>
 ```
+
+<Scene name="Demo">
+  A button and its icon-only neighbour. An icon-only control is an `<IconButton>`: its `label` draws nothing and names the command, and `control` squares it at the button's height with the button's corner.
+
+  <Box row gap={8} align="center">
+    <Button variant="outline" label="Button" />
+    <IconButton variant="glass" control="md" icon="arrow-up" label="Submit" />
+  </Box>
+</Scene>
+
+<Scene name="Size">
+  `size` is a step of the control shell, so a button and the field beside it share a height and a corner. `sm`, `md` and `tv` come from that table, and an icon button takes the same step through `control`; `lg` is the button's own, between the two.
+
+  <Box gap={20} align="flex-start">
+    <Box row gap={8} align="center">
+      <Button size="sm" variant="outline" label="Small" />
+      <IconButton control="sm" variant="glass" icon="arrow-up-right" label="Submit" />
+    </Box>
+    <Box row gap={8} align="center">
+      <Button variant="outline" label="Default" />
+      <IconButton control="md" variant="glass" icon="arrow-up-right" label="Submit" />
+    </Box>
+    <Box row gap={8} align="center">
+      <Button size="lg" variant="outline" label="Large" />
+    </Box>
+    <Box row gap={8} align="center">
+      <Button size="tv" variant="outline" label="Television" />
+      <IconButton control="tv" variant="glass" icon="arrow-up-right" label="Submit" />
+    </Box>
+  </Box>
+</Scene>
+
+<Scene name="Default">
+  `primary`, the screen's one answer to Enter.
+
+  <Button label="Button" />
+</Scene>
+
+<Scene name="Outline">
+  An edge and a whisper of fill. With `active` it reads as pressed, which is what the detail screen's toggles are made of.
+
+  <Button variant="outline" label="Outline" />
+</Scene>
+
+<Scene name="Secondary">
+  `glass` is the second rank: a translucent fill that reads over artwork as well as over a page.
+
+  <Button variant="glass" label="Secondary" />
+</Scene>
+
+<Scene name="Ghost">
+  No fill until it is hovered or focused: the quiet action beside a louder one.
+
+  <Button variant="ghost" label="Ghost" />
+</Scene>
+
+<Scene name="Destructive">
+  `danger` promises destruction. `dangerGhost` is the same red as ink alone, for a destructive way out beside the screen's primary pair.
+
+  <Box row gap={8}>
+    <Button variant="danger" label="Destructive" />
+    <Button variant="dangerGhost" label="Destructive" />
+  </Box>
+</Scene>
+
+<Scene name="Icon">
+  A glyph alone. The `label` is mandatory and draws nothing: it is the command's name for assistive tech.
+
+  <IconButton variant="glass" control="md" icon="circle-arrow-up" label="Upgrade" />
+</Scene>
+
+<Scene name="With Icon">
+  `icon` leads the label and `iconRight` trails it. Both take the label's colour and size.
+
+  <Box row gap={8}>
+    <Button variant="outline" icon="git-branch" label="New Branch" />
+    <Button variant="outline" iconRight="git-fork" label="Fork" />
+  </Box>
+</Scene>
+
+<Scene name="Rounded">
+  `radius="pill"` rounds a button off. An icon button is a pill already.
+
+  <Box row gap={8} align="center">
+    <Button radius="pill" label="Get Started" />
+    <IconButton variant="glass" icon="arrow-up" label="Submit" />
+  </Box>
+</Scene>
+
+<Scene name="Spinner">
+  `loading` puts a spinner in the leading glyph's place and stops taking presses, while the button stays focusable: a submit that left the navigator mid-spin would strand the remote on nothing.
+
+  <Box row gap={8}>
+    <Button variant="outline" loading label="Generating" />
+    <Button variant="glass" loading label="Downloading" />
+  </Box>
+</Scene>
+
+<Scene name="Button Group">
+  Buttons that belong together are welded into one control by a `<ButtonGroup>`. See its story.
+
+  <MailActions />
+</Scene>
 
 <Do>
 - One `primary` button per screen: it answers "what happens on Enter".

@@ -48,3 +48,12 @@ describe('switch geometry', () => {
     }
   });
 });
+
+describe('an invalid switch', () => {
+  it('edges the track in danger, at rest and under a cursor', () => {
+    expect(switchVariants({ invalid: true }).root.borderColor).toBe('var(--kroma-danger)');
+    expect(switchVariants({ invalid: true }, { hover: true }).root.borderColor).toBe(
+      'var(--kroma-danger)',
+    );
+  });
+});
