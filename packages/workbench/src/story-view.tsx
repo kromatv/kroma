@@ -8,6 +8,7 @@
 import {
   Box,
   CodeBlock,
+  CopyButton,
   Focusable,
   Icon,
   styles,
@@ -328,10 +329,21 @@ function CodeBar({
           <Icon name={open ? 'chevron-down' : 'chevron-right'} size={14} color="textDim" />
         </Box>
       </Focusable>
-      {/* No scroller of its own: <CodeBlock> owns both axes. */}
+      {/* No scroller of its own: <CodeBlock.Panel> owns both axes. */}
       {open ? (
         <Box px={layout.gutter} pb={18}>
-          <CodeBlock code={code} maxHeight={layout.mode === 'compact' ? 180 : 260} />
+          <CodeBlock.Root>
+            <CodeBlock.Actions>
+              <CopyButton value={code.trim()} iconOnly label="Copier le code" />
+            </CodeBlock.Actions>
+            <CodeBlock.Panel
+              language="tsx"
+              lineNumbers={code.trim().includes('\n')}
+              maxHeight={layout.mode === 'compact' ? 180 : 260}
+            >
+              {code}
+            </CodeBlock.Panel>
+          </CodeBlock.Root>
         </Box>
       ) : null}
     </Box>

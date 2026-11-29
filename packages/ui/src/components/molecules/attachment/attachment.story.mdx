@@ -1,0 +1,166 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Box } from '#ui/components/atoms/box';
+import { IconButton } from '#ui/components/atoms/icon-button';
+import { Spinner } from '#ui/components/atoms/spinner';
+import { Tooltip } from '#ui/components/molecules/tooltip';
+import { Attachment } from './attachment.component';
+import { Files, IMAGES, Images, Preview } from './attachment.fixtures';
+
+export const story = defineStory({
+  group: 'Conversation',
+  width: { min: 320, max: 420 },
+  args: { size: 'md' },
+  controls: { size: ['md', 'sm', 'xs'] },
+  render: ({ size }) => (
+    <Box gap={12}>
+      <Attachment.Group label="Images">
+        {IMAGES.map((image) => (
+          <Attachment.Root key={image.name} orientation="vertical" size={size}>
+            <Attachment.Media src={image.src} alt={image.alt} />
+            <Attachment.Title>{image.name}</Attachment.Title>
+            <Attachment.Subtitle>{image.meta}</Attachment.Subtitle>
+          </Attachment.Root>
+        ))}
+      </Attachment.Group>
+      <Attachment.Root state="uploading" size={size}>
+        <Attachment.Media>
+          <Spinner size={20} />
+        </Attachment.Media>
+        <Attachment.Title>sales-dashboard.pdf</Attachment.Title>
+        <Attachment.Subtitle>Uploading · 64%</Attachment.Subtitle>
+        <Attachment.Actions>
+          <Tooltip label="Cancel upload">
+            <IconButton icon="x" label="Cancel upload" variant="ghost" diameter={28} />
+          </Tooltip>
+        </Attachment.Actions>
+      </Attachment.Root>
+      <Attachment.Root size={size}>
+        <Attachment.Media name="file-code" />
+        <Attachment.Title>message-renderer.tsx</Attachment.Title>
+        <Attachment.Subtitle>TypeScript · 12 KB</Attachment.Subtitle>
+        <Attachment.Actions>
+          <Tooltip label="Remove">
+            <IconButton icon="x" label="Remove message-renderer.tsx" variant="ghost" diameter={28} />
+          </Tooltip>
+        </Attachment.Actions>
+      </Attachment.Root>
+    </Box>
+  ),
+});
+
+A file or a picture sent in a conversation, or waiting to be: its glyph or the picture itself, its name, a line under it, its actions and how far its upload has come. In a chat composer, in a message, in a list of uploads. Inside a `<Message.Root>` it takes the message's side.
+
+Composed: `Root` owns the `state`, the `size` and the `orientation`. `Media` is the glyph or the picture, `Title` the name and `Subtitle` the line under it. `Actions` holds the attachment's own controls, each a focus stop. `Trigger` draws nothing and makes the media and the name one button or link. `Group` sets attachments in a row that scrolls sideways.
+
+```tsx
+<Attachment.Root state="uploading">
+  <Attachment.Media>
+    <Spinner size={20} />
+  </Attachment.Media>
+  <Attachment.Title>sales-dashboard.pdf</Attachment.Title>
+  <Attachment.Subtitle>Uploading · 64%</Attachment.Subtitle>
+  <Attachment.Actions>
+    <IconButton icon="x" label="Cancel upload" variant="ghost" diameter={28} />
+  </Attachment.Actions>
+</Attachment.Root>
+```
+
+<Scene name="Image">
+  `Media` takes a picture through `src` and `alt`, and `orientation="vertical"` sets it above the name. Each image here opens through its `Trigger`, and its remove button stays a focus stop of its own.
+
+  <Images />
+</Scene>
+
+<Scene name="States">
+  `state` follows the upload. `uploading` and `processing` breathe the name and mark the attachment busy, and `error` turns the name and the glyph to the danger colour. The line under the name still says what happened.
+
+  <Box gap={8}>
+    <Attachment.Root state="idle">
+      <Attachment.Media name="clock" />
+      <Attachment.Title>selected-file.pdf</Attachment.Title>
+      <Attachment.Subtitle>Ready to upload</Attachment.Subtitle>
+      <Attachment.Actions>
+        <IconButton icon="x" label="Remove selected-file.pdf" variant="ghost" diameter={28} />
+      </Attachment.Actions>
+    </Attachment.Root>
+    <Attachment.Root state="uploading">
+      <Attachment.Media>
+        <Spinner size={20} />
+      </Attachment.Media>
+      <Attachment.Title>design-system.zip</Attachment.Title>
+      <Attachment.Subtitle>Uploading · 64%</Attachment.Subtitle>
+      <Attachment.Actions>
+        <IconButton icon="x" label="Cancel upload" variant="ghost" diameter={28} />
+      </Attachment.Actions>
+    </Attachment.Root>
+    <Attachment.Root state="processing">
+      <Attachment.Media name="file-text" />
+      <Attachment.Title>market-research.pdf</Attachment.Title>
+      <Attachment.Subtitle>Processing document</Attachment.Subtitle>
+      <Attachment.Actions>
+        <IconButton icon="x" label="Remove market-research.pdf" variant="ghost" diameter={28} />
+      </Attachment.Actions>
+    </Attachment.Root>
+    <Attachment.Root state="error">
+      <Attachment.Media name="file-alert" />
+      <Attachment.Title>financial-model.xlsx</Attachment.Title>
+      <Attachment.Subtitle>Upload failed. Try again.</Attachment.Subtitle>
+      <Attachment.Actions>
+        <IconButton icon="refresh" label="Retry upload" variant="ghost" diameter={28} />
+        <IconButton icon="x" label="Remove financial-model.xlsx" variant="ghost" diameter={28} />
+      </Attachment.Actions>
+    </Attachment.Root>
+    <Attachment.Root state="done">
+      <Attachment.Media name="check" />
+      <Attachment.Title>uploaded-report.pdf</Attachment.Title>
+      <Attachment.Subtitle>Uploaded · 1.8 MB</Attachment.Subtitle>
+      <Attachment.Actions>
+        <IconButton icon="x" label="Remove uploaded-report.pdf" variant="ghost" diameter={28} />
+      </Attachment.Actions>
+    </Attachment.Root>
+  </Box>
+</Scene>
+
+<Scene name="Sizes">
+  `size` steps the well, the padding and the name down together: `md`, `sm` and `xs`.
+
+  <Box gap={12}>
+    <Attachment.Root size="md">
+      <Attachment.Media name="file-text" />
+      <Attachment.Title>Default attachment</Attachment.Title>
+      <Attachment.Subtitle>PDF · 2.4 MB</Attachment.Subtitle>
+    </Attachment.Root>
+    <Attachment.Root size="sm">
+      <Attachment.Media name="file-text" />
+      <Attachment.Title>Small attachment</Attachment.Title>
+      <Attachment.Subtitle>PDF · 2.4 MB</Attachment.Subtitle>
+    </Attachment.Root>
+    <Attachment.Root size="xs">
+      <Attachment.Media name="file-text" />
+      <Attachment.Title>Extra small attachment</Attachment.Title>
+    </Attachment.Root>
+  </Box>
+</Scene>
+
+<Scene name="Group">
+  `Group` sets attachments in a row that scrolls sideways, each horizontal one 256 wide. Given a `label`, the row is a named region the arrows scroll.
+
+  <Files />
+</Scene>
+
+<Scene name="Trigger">
+  `Trigger` makes the glyph and the name one button, here opening a dialog. The actions sit beside it, each a focus stop of its own.
+
+  <Preview />
+</Scene>
+
+<Do>
+- Name every icon-only action by what it does to which file: `Remove research-summary.pdf`.
+- Give a `Trigger` a `label` that says where it goes.
+- Say in the `Subtitle` that an upload failed. The danger colour alone tells assistive tech nothing.
+</Do>
+
+<Dont>
+- Wrap the attachment in a button of your own. A `Trigger` makes it pressable and leaves the actions reachable.
+- Label a `Group` that cannot scroll: a named region that never moves is one more stop for nothing.
+</Dont>

@@ -1351,7 +1351,6 @@
     "packages/ui/src/components/organisms/chart/chart-path.ts": 1,
     "packages/ui/src/components/organisms/chart/chart-scale.ts": 1,
     "packages/ui/src/components/organisms/chart/chart.component.tsx": 2,
-    "packages/ui/src/components/organisms/code-block/code-block.component.tsx": 1,
     "packages/ui/src/components/organisms/command/command-actions.component.tsx": 3,
     "packages/ui/src/components/organisms/command/command-parts.tsx": 1,
     "packages/ui/src/components/organisms/command/command-row.component.tsx": 1,

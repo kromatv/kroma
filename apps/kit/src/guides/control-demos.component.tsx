@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Button } from '#ui/components/atoms/button';
 import { Text } from '#ui/components/atoms/text';
+import { CopyButton } from '#ui/components/molecules/copy-button';
 import { CodeBlock } from '#ui/components/organisms/code-block';
 import { space } from '#ui/core/tokens';
 import {
@@ -82,6 +83,19 @@ function Heading({ title, hint }: Readonly<{ title: string; hint: string }>) {
   );
 }
 
+function Snippet({ code }: Readonly<{ code: string }>) {
+  return (
+    <CodeBlock.Root>
+      <CodeBlock.Actions>
+        <CopyButton value={code.trim()} iconOnly label="Copier le code" />
+      </CodeBlock.Actions>
+      <CodeBlock.Panel language="tsx" maxHeight={320}>
+        {code}
+      </CodeBlock.Panel>
+    </CodeBlock.Root>
+  );
+}
+
 interface ReadoutProps {
   title: string;
   hint: string;
@@ -92,7 +106,7 @@ function Readout({ title, hint, code }: Readonly<ReadoutProps>) {
   return (
     <Box gap={space[2]}>
       <Heading title={title} hint={hint} />
-      <CodeBlock code={code} numbers={false} />
+      <Snippet code={code} />
     </Box>
   );
 }
@@ -101,7 +115,7 @@ function ToolCall({ code, onRun }: Readonly<{ code: string; onRun: () => void }>
   return (
     <Box row wrap align="center" gap={space[3]}>
       <Box flex minW={CALL_MIN}>
-        <CodeBlock code={code} numbers={false} />
+        <Snippet code={code} />
       </Box>
       <Button label="Run" size="sm" icon="player-play" focusScale={1} onPress={onRun} />
     </Box>

@@ -2,6 +2,7 @@ import {
   Box,
   type BoxProps,
   CodeBlock,
+  CopyButton,
   Divider,
   List,
   resolveStyles,
@@ -268,9 +269,17 @@ function codeOf(children: ReactNode): string {
 }
 
 function Pre({ children }: Readonly<{ children?: ReactNode }>) {
+  const code = codeOf(children).trim();
   return (
     <DocFigure>
-      <CodeBlock code={codeOf(children)} />
+      <CodeBlock.Root>
+        <CodeBlock.Actions>
+          <CopyButton value={code} iconOnly label="Copier le code" />
+        </CodeBlock.Actions>
+        <CodeBlock.Panel language="tsx" lineNumbers={code.includes('\n')} maxHeight={320}>
+          {code}
+        </CodeBlock.Panel>
+      </CodeBlock.Root>
     </DocFigure>
   );
 }

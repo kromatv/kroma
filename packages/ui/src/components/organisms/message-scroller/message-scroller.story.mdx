@@ -1,0 +1,65 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { History } from './chat-history.fixtures';
+import { STREAMING } from './chat-scripts.fixtures';
+import { Chat } from './message-scroller.fixtures';
+
+export const story = defineStory({
+  group: 'Conversation',
+  width: { min: 320, max: 400 },
+  render: () => (
+    <Chat
+      title="New Chat"
+      subtitle="How can I help you today?"
+      script={STREAMING}
+      empty={{ title: 'Morning!', hint: 'What are we working on today? Press send to start a new conversation' }}
+      note="Demo is read only. Press send to send messages."
+    />
+  ),
+});
+
+The scrolling transcript of a conversation. It opens on the newest row and keeps the reader's place: while a reply streams in, when they scroll up to read an earlier answer, when older rows load above. Once they are away from the newest row, a button takes them back. It owns the scrolling and nothing else: the messages, the stream and the history are the app's, written as `<Message>`, `<Marker>` and `<Attachment>` rows.
+
+Composed: `Root` is the transcript, a log named "Messages" that fills its parent, so give it a bounded height. Each `Item` is one row with an `id` that stays stable for as long as the row exists. `Jump` is the way back to the newest row, drawn only while there is something newer out of view. Under a D-pad the transcript scrolls with the focus, onto whatever in it can be pressed.
+
+```tsx
+<MessageScroller.Root autoScroll busy={streaming}>
+  {messages.map((message) => (
+    <MessageScroller.Item key={message.id} id={message.id}>
+      <Message.Root align={message.role === 'user' ? 'end' : 'start'}>
+        <Bubble.Root>{message.text}</Bubble.Root>
+      </Message.Root>
+    </MessageScroller.Item>
+  ))}
+  <MessageScroller.Jump />
+</MessageScroller.Root>
+```
+
+<Scene name="Following the Live Edge">
+  With `autoScroll`, a reply stays in view as it grows, as long as the reader is at the end. Scrolling away lets go, so new words arrive without moving them, and `Jump` takes it up again. Without it, the transcript still opens on its newest row but never moves on its own.
+
+  <Chat
+    title="Streaming Messages"
+    subtitle="Auto-scroll follows the live edge of the conversation."
+    script={STREAMING}
+    empty={{ title: 'Ready to Stream', hint: 'Press send to stream a scripted launch summary.' }}
+    note="Streaming is simulated. autoScroll is enabled."
+    autoScroll
+  />
+</Scene>
+
+<Scene name="Loading Earlier Messages">
+  Rows loaded above the first one keep the rows on screen where they were, so the reader stays in the same place while history arrives. The scroller tells them apart by their `id`: the first row changed and the last did not.
+
+  <History />
+</Scene>
+
+<Do>
+- Give every `Item` an `id` that does not change while the row lives.
+- Mark the transcript `busy` while a reply streams, so it is announced once it has landed.
+- Bound its height: it fills its parent and scrolls inside it.
+</Do>
+
+<Dont>
+- Turn on `autoScroll` for a transcript the reader reads at their own pace, such as a saved thread.
+- Put the composer inside the transcript. It sits under the `Root`, outside the scrolling log.
+</Dont>
