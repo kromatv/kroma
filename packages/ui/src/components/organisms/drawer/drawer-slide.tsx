@@ -14,7 +14,9 @@ import { GlideView } from '#ui/lib/glide-view.component';
 
 const SLIDE_MS = motion.duration.slow;
 
-type DrawerSide = 'start' | 'end';
+type DrawerSide = 'start' | 'end' | 'top' | 'bottom';
+
+const isVertical = (side: DrawerSide) => side === 'top' || side === 'bottom';
 
 /** Where the slide is between mounted and shown: `mounted` keeps the panel in
  *  the tree for the exit, `shown` drives the transform, one frame late on enter
@@ -58,25 +60,43 @@ function useSlide(open: boolean): { mounted: boolean; shown: boolean } {
 interface SlidePanelProps {
   shown: boolean;
   side: DrawerSide;
-  width: number;
+  distance: number;
   inset: number;
   children: ReactNode;
 }
 
-function SlidePanel({ shown, side, width, inset, children }: Readonly<SlidePanelProps>) {
+function SlidePanel({ shown, side, distance, inset, children }: Readonly<SlidePanelProps>) {
   const scope = useStyleScope();
 
   const s = useStyles(sDefinition);
-  const onRight = (side === 'end') !== (useDirection() === 'rtl');
-
-  const holder = [side === 'end' ? s.holderEnd : s.holderStart, inset ? frame(inset, scope) : null];
-  const away = (width + 2 * inset) * 1.05 * (onRight ? 1 : -1);
+  const away = (distance + 2 * inset) * 1.05 * awaySign(side, useDirection());
+  const holder = [s[HOLDER[side]], inset ? frame(inset, scope) : null];
+  const offset = shown ? 0 : away;
   return (
-    <GlideView x={shown ? 0 : away} ms={SLIDE_MS} easing={ease.out} style={holder}>
+    <GlideView
+      x={isVertical(side) ? 0 : offset}
+      y={isVertical(side) ? offset : 0}
+      ms={SLIDE_MS}
+      easing={ease.out}
+      style={holder}
+    >
       {children}
     </GlideView>
   );
 }
+
+const AWAY: Record<DrawerSide, number> = { end: 1, start: -1, bottom: 1, top: -1 };
+
+function awaySign(side: DrawerSide, direction: 'ltr' | 'rtl'): number {
+  return isVertical(side) || direction === 'ltr' ? AWAY[side] : -AWAY[side];
+}
+
+const HOLDER = {
+  end: 'holderEnd',
+  start: 'holderStart',
+  top: 'holderTop',
+  bottom: 'holderBottom',
+} as const satisfies Record<DrawerSide, string>;
 
 const moveDefinition = styles({
   fade: {
@@ -94,7 +114,9 @@ const frame = (inset: number, scope: StyleScope) =>
 const sDefinition = styles({
   holderEnd: { absolute: true, top: 0, bottom: 0, end: 0, maxW: '100%' },
   holderStart: { absolute: true, top: 0, bottom: 0, start: 0, maxW: '100%' },
+  holderTop: { absolute: true, top: 0, start: 0, end: 0, maxH: '100%' },
+  holderBottom: { absolute: true, bottom: 0, start: 0, end: 0, maxH: '100%' },
 });
 
 export type { DrawerSide };
-export { FADE, SLIDE_MS, SlidePanel, useSlide };
+export { FADE, isVertical, SLIDE_MS, SlidePanel, useSlide };

@@ -32,5 +32,6 @@
   "common.saving": "Saving…",
   "common.showPassword": "Show password",
   "common.space": "Space",
-  "common.unsaved": "Unsaved changes"
+  "common.unsaved": "Unsaved changes",
+  "common.resize": "Resize"
 }

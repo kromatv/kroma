@@ -203,6 +203,15 @@ describe('what it calls unreachable', () => {
     expect(kinds(group)).toEqual([]);
   });
 
+  it('reads a menubar as one Tab stop with the arrows inside it', () => {
+    const bar =
+      '<div role="menubar" aria-label="Browser">' +
+      '<div role="menuitem" aria-label="File" tabindex="0"></div>' +
+      '<div role="menuitem" aria-label="Edit" tabindex="-1"></div></div>';
+
+    expect(kinds(bar)).toEqual([]);
+  });
+
   it('still reads a group nothing can Tab into as unreachable', () => {
     const group =
       '<div role="radiogroup" aria-label="Mode">' +

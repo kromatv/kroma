@@ -1,10 +1,12 @@
 import { defineStory } from '@kromatv/workbench/story';
-import { Pressable } from 'react-native';
 import { Avatar } from '#ui/components/atoms/avatar';
 import { Box } from '#ui/components/atoms/box';
+import { Button } from '#ui/components/atoms/button';
+import { IconButton } from '#ui/components/atoms/icon-button';
+import { Kbd } from '#ui/components/atoms/kbd';
 import { Text } from '#ui/components/atoms/text';
 import { Menu } from './menu.component';
-import { menuItemVariants } from './menu-item';
+import { menuItemVariants } from './menu-row.component';
 import { noop, RowActions, AccountMenu } from './menu.fixtures';
 
 export const story = defineStory({
@@ -22,13 +24,33 @@ export const story = defineStory({
   ),
 });
 
-The anchored action menu behind a "..." trigger: a download row's pause/retry/remove, a card's overflow. Composed rather than configured: **Root** owns the open state, **Trigger** opens it, **Item** is one action, **Separator** is a part rather than a string in a list, and **Header** names what the menu acts for, such as the account a profile menu belongs to, without being an action the keys stop on. Where the items appear is the shell's decision, stated once with `setSurfacePresentation` and overridable per menu with `presentation`. Under a pointer it is an anchored panel with the full menu keyboard, meaning arrows, type-ahead, Enter to fire and Esc to return to the trigger, announced as `role="menu"` through `aria-activedescendant`; under a D-pad the items open in a dialog, confined to the remote. Every way out is reported: `onOpenChange(open, { reason })` says `select`, `outside`, `escape` or `back`, the remote's Back button.
+The anchored action menu behind a "..." trigger: a download row's pause/retry/remove, a card's overflow. It is shadcn's Dropdown Menu. Composed rather than configured: **Root** owns the open state, **Trigger** opens it, **Item** is one action, **Separator** is a part rather than a string in a list, and **Header** names what the menu acts for, such as the account a profile menu belongs to, without being an action the keys stop on. Where the items appear is the shell's decision, stated once with `setSurfacePresentation` and overridable per menu with `presentation`. Under a pointer it is an anchored panel with the full menu keyboard, meaning arrows, type-ahead, Enter to fire and Esc to return to the trigger, announced as `role="menu"` through `aria-activedescendant`; under a D-pad the items open in a dialog, confined to the remote. Every way out is reported: `onOpenChange(open, { reason })` says `select`, `outside`, `escape` or `back`, the remote's Back button.
+
+**Groups and choices.** A `<Menu.Group>` is a section, and its `<Menu.GroupLabel>` heads it and names it to assistive tech. Give a group's items a `value` and the group holds a choice, with `value`, `defaultValue` and `onValueChange` on the group: one item, as radios, or several under `multiple`, as checkboxes. Picking a radio closes the menu; toggling a checkbox leaves it open for the next. The mark sits at the row's start, and every row of a menu that holds a choice keeps that space, so the labels line up. A row written as composed content puts its own `<Menu.Indicator>`.
+
+**Shortcuts.** A `<Menu.Trailing>` goes to the row's end, and a shortcut is `<Kbd>` caps inside one. It draws and does nothing: the menu does not bind the keys, and type-ahead reads the label without it. The dialog a D-pad drives leaves it out, since a remote has none of those keys.
+
+**Submenus.** A `<Menu.Submenu label>` is a row that opens a menu of its own, written inside it. Under a pointer it opens beside the row, toward the reading end, on hover, on a press or on the arrow that points into it; the other arrow or Esc closes it again. Under a D-pad it takes the dialog's place, titled with its label and led by a Back row, and the remote's Back button climbs one level, with the ring on the row that opened it.
 
 ```tsx
 <Menu.Root label={t('downloads.rowActions')} align="end">
   <Menu.Trigger />
-  <Menu.Item icon="player-pause" onSelect={pause}>Pause</Menu.Item>
-  <Menu.Item icon="refresh" onSelect={retry}>Retry</Menu.Item>
+  <Menu.Group defaultValue="normal" onValueChange={setPriority}>
+    <Menu.GroupLabel>Priority</Menu.GroupLabel>
+    <Menu.Item value="high">High</Menu.Item>
+    <Menu.Item value="normal">Normal</Menu.Item>
+  </Menu.Group>
+  <Menu.Separator />
+  <Menu.Item icon="player-pause" onSelect={pause}>
+    Pause
+    <Menu.Trailing>
+      <Kbd>P</Kbd>
+    </Menu.Trailing>
+  </Menu.Item>
+  <Menu.Submenu label="Move to" icon="folder">
+    <Menu.Item onSelect={moveToFilms}>Films</Menu.Item>
+    <Menu.Item onSelect={moveToSeries}>Series</Menu.Item>
+  </Menu.Submenu>
   <Menu.Separator />
   <Menu.Item icon="trash" tone="danger" onSelect={remove}>Remove</Menu.Item>
 </Menu.Root>
@@ -40,10 +62,446 @@ The anchored action menu behind a "..." trigger: a download row's pause/retry/re
   <AccountMenu />
 </Scene>
 
+<Scene name="Demo">
+  An account menu: a labelled group with shortcuts, a submenu, a disabled row.
+
+  <Menu.Root label="My Account" align="start">
+    <Menu.Trigger render={(bind) => <Button variant="outline" label="Open" {...bind} />} />
+    <Menu.Group>
+      <Menu.GroupLabel>My Account</Menu.GroupLabel>
+      <Menu.Item onSelect={noop}>
+        Profile
+        <Menu.Trailing>
+          <Kbd icon="arrow-big-up" />
+          <Kbd icon="command" />
+          <Kbd>P</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+      <Menu.Item onSelect={noop}>
+        Billing
+        <Menu.Trailing>
+          <Kbd icon="command" />
+          <Kbd>B</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+      <Menu.Item onSelect={noop}>
+        Settings
+        <Menu.Trailing>
+          <Kbd icon="command" />
+          <Kbd>S</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+    </Menu.Group>
+    <Menu.Separator />
+    <Menu.Item onSelect={noop}>Team</Menu.Item>
+    <Menu.Submenu label="Invite users">
+      <Menu.Item onSelect={noop}>Email</Menu.Item>
+      <Menu.Item onSelect={noop}>Message</Menu.Item>
+      <Menu.Separator />
+      <Menu.Item onSelect={noop}>More...</Menu.Item>
+    </Menu.Submenu>
+    <Menu.Item onSelect={noop}>
+      New Team
+      <Menu.Trailing>
+        <Kbd icon="command" />
+        <Kbd>T</Kbd>
+      </Menu.Trailing>
+    </Menu.Item>
+    <Menu.Separator />
+    <Menu.Item onSelect={noop}>GitHub</Menu.Item>
+    <Menu.Item onSelect={noop}>Support</Menu.Item>
+    <Menu.Item disabled onSelect={noop}>
+      API
+    </Menu.Item>
+    <Menu.Separator />
+    <Menu.Item onSelect={noop}>
+      Log out
+      <Menu.Trailing>
+        <Kbd icon="arrow-big-up" />
+        <Kbd icon="command" />
+        <Kbd>Q</Kbd>
+      </Menu.Trailing>
+    </Menu.Item>
+  </Menu.Root>
+</Scene>
+
+<Scene name="Basic">
+  A group under its heading, a separator, and a row that is disabled.
+
+  <Menu.Root label="My Account" align="start">
+    <Menu.Trigger render={(bind) => <Button variant="outline" label="Open" {...bind} />} />
+    <Menu.Group>
+      <Menu.GroupLabel>My Account</Menu.GroupLabel>
+      <Menu.Item onSelect={noop}>Profile</Menu.Item>
+      <Menu.Item onSelect={noop}>Billing</Menu.Item>
+      <Menu.Item onSelect={noop}>Settings</Menu.Item>
+    </Menu.Group>
+    <Menu.Separator />
+    <Menu.Item onSelect={noop}>GitHub</Menu.Item>
+    <Menu.Item onSelect={noop}>Support</Menu.Item>
+    <Menu.Item disabled onSelect={noop}>
+      API
+    </Menu.Item>
+  </Menu.Root>
+</Scene>
+
+<Scene name="Submenu">
+  A submenu inside a submenu. Under a D-pad each one is a level of the dialog.
+
+  <Menu.Root label="Team" align="start">
+    <Menu.Trigger render={(bind) => <Button variant="outline" label="Open" {...bind} />} />
+    <Menu.Item onSelect={noop}>Team</Menu.Item>
+    <Menu.Submenu label="Invite users">
+      <Menu.Item onSelect={noop}>Email</Menu.Item>
+      <Menu.Item onSelect={noop}>Message</Menu.Item>
+      <Menu.Submenu label="More options">
+        <Menu.Item onSelect={noop}>Calendly</Menu.Item>
+        <Menu.Item onSelect={noop}>Slack</Menu.Item>
+        <Menu.Separator />
+        <Menu.Item onSelect={noop}>Webhook</Menu.Item>
+      </Menu.Submenu>
+      <Menu.Separator />
+      <Menu.Item onSelect={noop}>Advanced...</Menu.Item>
+    </Menu.Submenu>
+    <Menu.Item onSelect={noop}>
+      New Team
+      <Menu.Trailing>
+        <Kbd icon="command" />
+        <Kbd>T</Kbd>
+      </Menu.Trailing>
+    </Menu.Item>
+  </Menu.Root>
+</Scene>
+
+<Scene name="Shortcuts">
+  Each row's shortcut in a `<Menu.Trailing>`, at the row's end.
+
+  <Menu.Root label="My Account" align="start">
+    <Menu.Trigger render={(bind) => <Button variant="outline" label="Open" {...bind} />} />
+    <Menu.Group>
+      <Menu.GroupLabel>My Account</Menu.GroupLabel>
+      <Menu.Item onSelect={noop}>
+        Profile
+        <Menu.Trailing>
+          <Kbd icon="arrow-big-up" />
+          <Kbd icon="command" />
+          <Kbd>P</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+      <Menu.Item onSelect={noop}>
+        Billing
+        <Menu.Trailing>
+          <Kbd icon="command" />
+          <Kbd>B</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+      <Menu.Item onSelect={noop}>
+        Settings
+        <Menu.Trailing>
+          <Kbd icon="command" />
+          <Kbd>S</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+    </Menu.Group>
+    <Menu.Separator />
+    <Menu.Item onSelect={noop}>
+      Log out
+      <Menu.Trailing>
+        <Kbd icon="arrow-big-up" />
+        <Kbd icon="command" />
+        <Kbd>Q</Kbd>
+      </Menu.Trailing>
+    </Menu.Item>
+  </Menu.Root>
+</Scene>
+
+<Scene name="Icons">
+  A glyph before each label, through the row's `icon`.
+
+  <Menu.Root label="Account" align="start">
+    <Menu.Trigger render={(bind) => <Button variant="outline" label="Open" {...bind} />} />
+    <Menu.Item icon="user" onSelect={noop}>
+      Profile
+    </Menu.Item>
+    <Menu.Item icon="credit-card" onSelect={noop}>
+      Billing
+    </Menu.Item>
+    <Menu.Item icon="settings" onSelect={noop}>
+      Settings
+    </Menu.Item>
+    <Menu.Separator />
+    <Menu.Item icon="logout" tone="danger" onSelect={noop}>
+      Log out
+    </Menu.Item>
+  </Menu.Root>
+</Scene>
+
+<Scene name="Checkboxes">
+  A group under `multiple` holds several values. A disabled row keeps its mark and cannot change.
+
+  <Menu.Root label="Appearance" align="start">
+    <Menu.Trigger render={(bind) => <Button variant="outline" label="Open" {...bind} />} />
+    <Menu.Group multiple defaultValue={['status']}>
+      <Menu.GroupLabel>Appearance</Menu.GroupLabel>
+      <Menu.Item value="status">Status Bar</Menu.Item>
+      <Menu.Item value="activity" disabled>
+        Activity Bar
+      </Menu.Item>
+      <Menu.Item value="panel">Panel</Menu.Item>
+    </Menu.Group>
+  </Menu.Root>
+</Scene>
+
+<Scene name="Checkboxes Icons">
+  Checkbox rows with a glyph, the mark before it.
+
+  <Menu.Root label="Notifications" align="start">
+    <Menu.Trigger render={(bind) => <Button variant="outline" label="Notifications" {...bind} />} />
+    <Menu.Group multiple defaultValue={['email', 'push']}>
+      <Menu.GroupLabel>Notification Preferences</Menu.GroupLabel>
+      <Menu.Item value="email" icon="mail">
+        Email notifications
+      </Menu.Item>
+      <Menu.Item value="sms" icon="message">
+        SMS notifications
+      </Menu.Item>
+      <Menu.Item value="push" icon="bell">
+        Push notifications
+      </Menu.Item>
+    </Menu.Group>
+  </Menu.Root>
+</Scene>
+
+<Scene name="Radio Group">
+  One value out of the group's items. Picking one closes the menu.
+
+  <Menu.Root label="Panel Position" align="start">
+    <Menu.Trigger render={(bind) => <Button variant="outline" label="Open" {...bind} />} />
+    <Menu.Group defaultValue="bottom">
+      <Menu.GroupLabel>Panel Position</Menu.GroupLabel>
+      <Menu.Item value="top">Top</Menu.Item>
+      <Menu.Item value="bottom">Bottom</Menu.Item>
+      <Menu.Item value="right">Right</Menu.Item>
+    </Menu.Group>
+  </Menu.Root>
+</Scene>
+
+<Scene name="Radio Icons">
+  Radio rows with a glyph.
+
+  <Menu.Root label="Payment Method" align="start">
+    <Menu.Trigger render={(bind) => <Button variant="outline" label="Payment Method" {...bind} />} />
+    <Menu.Group defaultValue="card">
+      <Menu.GroupLabel>Select Payment Method</Menu.GroupLabel>
+      <Menu.Item value="card" icon="credit-card">
+        Credit Card
+      </Menu.Item>
+      <Menu.Item value="paypal" icon="wallet">
+        PayPal
+      </Menu.Item>
+      <Menu.Item value="bank" icon="building-bank">
+        Bank Transfer
+      </Menu.Item>
+    </Menu.Group>
+  </Menu.Root>
+</Scene>
+
+<Scene name="Destructive">
+  The irreversible action last, after a separator, in the danger tone.
+
+  <Menu.Root label="Actions" align="start">
+    <Menu.Trigger render={(bind) => <Button variant="outline" label="Actions" {...bind} />} />
+    <Menu.Item icon="pencil" onSelect={noop}>
+      Edit
+    </Menu.Item>
+    <Menu.Item icon="share" onSelect={noop}>
+      Share
+    </Menu.Item>
+    <Menu.Separator />
+    <Menu.Item icon="trash" tone="danger" onSelect={noop}>
+      Delete
+    </Menu.Item>
+  </Menu.Root>
+</Scene>
+
+<Scene name="Avatar">
+  An account switcher behind the reader's avatar, a round button with no glyph of its own.
+
+  <Menu.Root label="Account" align="end">
+    <Menu.Trigger
+      render={(bind) => (
+        <IconButton variant="ghost" diameter={40} label="Account" {...bind}>
+          <Avatar name="Lee Robinson" size={32} />
+        </IconButton>
+      )}
+    />
+    <Menu.Item icon="circle-check" onSelect={noop}>
+      Account
+    </Menu.Item>
+    <Menu.Item icon="credit-card" onSelect={noop}>
+      Billing
+    </Menu.Item>
+    <Menu.Item icon="bell" onSelect={noop}>
+      Notifications
+    </Menu.Item>
+    <Menu.Separator />
+    <Menu.Item icon="logout" onSelect={noop}>
+      Sign Out
+    </Menu.Item>
+  </Menu.Root>
+</Scene>
+
+<Scene name="Complex">
+  Groups, glyphs, shortcuts, choices and submenus two deep, together.
+
+  <Menu.Root label="Complex Menu" align="start">
+    <Menu.Trigger render={(bind) => <Button variant="outline" label="Complex Menu" {...bind} />} />
+    <Menu.Group>
+      <Menu.GroupLabel>File</Menu.GroupLabel>
+      <Menu.Item icon="file" onSelect={noop}>
+        New File
+        <Menu.Trailing>
+          <Kbd icon="command" />
+          <Kbd>N</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+      <Menu.Item icon="folder" onSelect={noop}>
+        New Folder
+        <Menu.Trailing>
+          <Kbd icon="arrow-big-up" />
+          <Kbd icon="command" />
+          <Kbd>N</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+      <Menu.Submenu label="Open Recent" icon="folder-open">
+        <Menu.Group>
+          <Menu.GroupLabel>Recent Projects</Menu.GroupLabel>
+          <Menu.Item icon="file-code" onSelect={noop}>
+            Project Alpha
+          </Menu.Item>
+          <Menu.Item icon="file-code" onSelect={noop}>
+            Project Beta
+          </Menu.Item>
+          <Menu.Submenu label="More Projects" icon="dots">
+            <Menu.Item icon="file-code" onSelect={noop}>
+              Project Gamma
+            </Menu.Item>
+            <Menu.Item icon="file-code" onSelect={noop}>
+              Project Delta
+            </Menu.Item>
+          </Menu.Submenu>
+        </Menu.Group>
+        <Menu.Separator />
+        <Menu.Item icon="folder-search" onSelect={noop}>
+          Browse...
+        </Menu.Item>
+      </Menu.Submenu>
+      <Menu.Separator />
+      <Menu.Item icon="device-floppy" onSelect={noop}>
+        Save
+        <Menu.Trailing>
+          <Kbd icon="command" />
+          <Kbd>S</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+      <Menu.Item icon="download" onSelect={noop}>
+        Export
+        <Menu.Trailing>
+          <Kbd icon="arrow-big-up" />
+          <Kbd icon="command" />
+          <Kbd>E</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+    </Menu.Group>
+    <Menu.Separator />
+    <Menu.Group multiple defaultValue={['sidebar']}>
+      <Menu.GroupLabel>View</Menu.GroupLabel>
+      <Menu.Item value="sidebar" icon="eye">
+        Show Sidebar
+      </Menu.Item>
+      <Menu.Item value="status" icon="layout">
+        Show Status Bar
+      </Menu.Item>
+      <Menu.Submenu label="Theme" icon="palette">
+        <Menu.Group defaultValue="light">
+          <Menu.GroupLabel>Appearance</Menu.GroupLabel>
+          <Menu.Item value="light" icon="sun">
+            Light
+          </Menu.Item>
+          <Menu.Item value="dark" icon="moon">
+            Dark
+          </Menu.Item>
+          <Menu.Item value="system" icon="device-desktop">
+            System
+          </Menu.Item>
+        </Menu.Group>
+      </Menu.Submenu>
+    </Menu.Group>
+    <Menu.Separator />
+    <Menu.Group>
+      <Menu.GroupLabel>Account</Menu.GroupLabel>
+      <Menu.Item icon="user" onSelect={noop}>
+        Profile
+        <Menu.Trailing>
+          <Kbd icon="arrow-big-up" />
+          <Kbd icon="command" />
+          <Kbd>P</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+      <Menu.Item icon="credit-card" onSelect={noop}>
+        Billing
+      </Menu.Item>
+      <Menu.Submenu label="Settings" icon="settings">
+        <Menu.Group>
+          <Menu.GroupLabel>Preferences</Menu.GroupLabel>
+          <Menu.Item icon="keyboard" onSelect={noop}>
+            Keyboard Shortcuts
+          </Menu.Item>
+          <Menu.Item icon="language" onSelect={noop}>
+            Language
+          </Menu.Item>
+          <Menu.Submenu label="Notifications" icon="bell">
+            <Menu.Group multiple defaultValue={['push']}>
+              <Menu.GroupLabel>Notification Types</Menu.GroupLabel>
+              <Menu.Item value="push" icon="bell">
+                Push Notifications
+              </Menu.Item>
+              <Menu.Item value="email" icon="mail">
+                Email Notifications
+              </Menu.Item>
+            </Menu.Group>
+          </Menu.Submenu>
+        </Menu.Group>
+        <Menu.Separator />
+        <Menu.Item icon="shield" onSelect={noop}>
+          Privacy & Security
+        </Menu.Item>
+      </Menu.Submenu>
+    </Menu.Group>
+    <Menu.Separator />
+    <Menu.Item icon="help-circle" onSelect={noop}>
+      Help & Support
+    </Menu.Item>
+    <Menu.Item icon="file-text" onSelect={noop}>
+      Documentation
+    </Menu.Item>
+    <Menu.Separator />
+    <Menu.Item icon="logout" tone="danger" onSelect={noop}>
+      Sign Out
+      <Menu.Trailing>
+        <Kbd icon="arrow-big-up" />
+        <Kbd icon="command" />
+        <Kbd>Q</Kbd>
+      </Menu.Trailing>
+    </Menu.Item>
+  </Menu.Root>
+</Scene>
+
 <Do>
 - Order by frequency, destructive last after a `<Menu.Separator>`.
 - Name the menu with Root's `label`. The trigger takes it as its accessible name.
 - Reach for `render` when the trigger is not a round icon button; spread `bind` onto the control itself.
+- Head a group that holds a choice with a `<Menu.GroupLabel>`, so the radios or checkboxes are announced under a name.
 - Write a row that goes somewhere as a link, so the browser can open it in a tab:
 
 ```tsx
@@ -58,4 +516,5 @@ The anchored action menu behind a "..." trigger: a download row's pause/retry/re
 <Dont>
 - Hide the row's ONE primary action in the overflow. Promote it to its own button.
 - Nest a pressable inside `<Menu.Trigger>`: the trigger already presses.
+- Nest submenus more than two deep. Each level is one more press of Back on a remote.
 </Dont>

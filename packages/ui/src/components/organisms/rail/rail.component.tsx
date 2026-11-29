@@ -13,9 +13,11 @@ import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 
 import { gutter, type TypeRole } from '#ui/core/tokens';
+import { type ChangeDetails, defineControl, useControl } from '#ui/lib/control';
 import { sortParts } from '#ui/lib/parts';
-import { RailContext, useRail } from './rail-context';
-import { GrowingRow, List } from './rail-row.component';
+import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { RailContext, type RailOrientation, useRail } from './rail-context';
+import { ColumnRow, GrowingRow, List } from './rail-row.component';
 
 /**
  * A rail's gap between tiles. Tighter than what a focused tile puts outside
@@ -47,7 +49,21 @@ function Title({ variant = 'h2', style, children }: Readonly<RailTitleProps>) {
   );
 }
 
+const railControl = defineControl('rail', {
+  state: { value: 0 },
+  reasons: [],
+});
+
 interface RailRootProps {
+  /** The index of the tile the row is on: the focused one under a D-pad, and
+   *  on a `<Rail.List>` the first in view under a pointer. Given, a
+   *  `<Rail.List>` brings that tile to its start. */
+  value?: number;
+  defaultValue?: number;
+  onValueChange?: (next: number, details: ChangeDetails) => void;
+  /** `vertical` stacks plain tiles in a column that scrolls up and down inside
+   *  the height its parent gives it. A `<Rail.List>` is always a row. */
+  orientation?: RailOrientation;
   gap?: number;
   /** Defaults to the overscan-safe 10-foot gutter, applied inside the
    *  scroller so the first tile's focus ring is never clipped by the
@@ -71,18 +87,34 @@ function Root({
   gap = RAIL_GAP,
   inset = gutter.tv,
   grow = true,
+  orientation = 'horizontal',
   children,
+  ...props
 }: Readonly<RailRootProps>) {
-  const ctx = useMemo(() => ({ gap, inset }), [gap, inset]);
+  const [{ value, setValue }] = useControl(railControl, props);
+  const report = useStableCallback((index: number) => setValue(index));
+  const ctx = useMemo(
+    () => ({ gap, inset, orientation, value, report }),
+    [gap, inset, orientation, value, report],
+  );
   const [title, list, tiles] = sortParts(children, Title, List);
+  const vertical = orientation === 'vertical';
   return (
     <RailContext value={ctx}>
-      <Box gap={16}>
+      <Box gap={16} flex={vertical}>
         {title}
-        {list.length > 0 ? list : <GrowingRow grow={grow}>{tiles}</GrowingRow>}
+        {list.length > 0 ? list : <TileRow vertical={vertical} grow={grow} tiles={tiles} />}
       </Box>
     </RailContext>
   );
+}
+
+function TileRow({
+  vertical,
+  grow,
+  tiles,
+}: Readonly<{ vertical: boolean; grow: boolean; tiles: readonly ReactNode[] }>) {
+  return vertical ? <ColumnRow>{tiles}</ColumnRow> : <GrowingRow grow={grow}>{tiles}</GrowingRow>;
 }
 
 /**
@@ -94,7 +126,7 @@ function Root({
  *   {cards}
  * </Rail.Root>
  *
- * <Rail.Root>
+ * <Rail.Root onValueChange={setCurrent}>
  *   <Rail.Title variant="subheadingTv">Reprendre</Rail.Title>
  *   <Rail.List pitch={320 + RAIL_GAP} height={180}>
  *     {cards}
@@ -105,5 +137,6 @@ function Root({
 const Rail = { Root, Title, List };
 
 export type { RailListProps } from './rail-row.component';
+export type { RailOrientation } from './rail-context';
 export type { RailRootProps, RailTitleProps };
 export { RAIL_GAP, Rail };

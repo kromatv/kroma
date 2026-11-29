@@ -1,35 +1,20 @@
 // The D-pad presentation of <Menu>'s items: a <Dialog>, for the same reason
 // <Select> uses one (the remote is confined to the options).
 
-import { type ReactElement, type RefObject, useMemo } from 'react';
-import type { View } from 'react-native';
+import { type ReactNode, useState } from 'react';
+import { Focusable } from '#ui/components/atoms/focusable';
+import { Icon } from '#ui/components/atoms/icon';
+import { Text } from '#ui/components/atoms/text';
 import { Dialog } from '#ui/components/organisms/dialog';
+import { createFocusEntry, FocusEntryProvider } from '#ui/lib/focus-entry';
 import { FocusColumn } from '#ui/lib/focus-scope.component';
 import { usePointerDriving } from '#ui/lib/input-source';
-import type { SurfacePresentation } from '#ui/lib/surface-presentation.hook';
-import { type MenuDismissReason, MenuRowContext, type MenuRowState } from './menu-context';
-
-/** One actionable row, in the order the items were written. `at` is the
- *  position among the ENTRIES, which count the separators too. `select` is
- *  absent on a row that delegates, whose link is what activation reaches. */
-export interface MenuRowSpec {
-  at: number;
-  label: string;
-  disabled: boolean;
-  select?: () => void;
-}
-
-export interface MenuSurfaceProps {
-  open: boolean;
-  presentation: SurfacePresentation;
-  label: string | undefined;
-  /** The <Menu.Item> and <Menu.Separator> elements, in order. */
-  entries: readonly ReactElement[];
-  rows: readonly MenuRowSpec[];
-  align: 'start' | 'end';
-  onDismiss: (reason: MenuDismissReason) => void;
-  anchor: RefObject<View | null>;
-}
+import { useTDefault } from '#ui/services/i18n';
+import { type MenuChoices, useMenuChoices } from './menu-choice';
+import type { MenuDismissReason, MenuRowState } from './menu-context';
+import { choiceState, MenuEntries, type MenuSurfaceProps } from './menu-entries.component';
+import { menuItemVariants } from './menu-row.component';
+import { firstEnabled, type MenuLevel, type MenuRowSpec, pickRow } from './menu-tree';
 
 // The dialog's two ways out, and it is handed neither: the backdrop belongs to
 // a pointer, and everything else here is Back - a remote's button, a phone's
@@ -38,64 +23,115 @@ function dismissReason(pointerDriving: () => boolean): MenuDismissReason {
   return pointerDriving() ? 'outside' : 'back';
 }
 
-interface DialogEntryProps {
-  entry: ReactElement;
-  spec: MenuRowSpec | undefined;
-  first: boolean;
-  onFire: (spec: MenuRowSpec) => void;
+function levelAt(root: MenuLevel, trail: readonly number[]): MenuLevel {
+  return trail.reduce((level, row) => level.rows[row]?.submenu ?? level, root);
 }
 
-function DialogEntry({ entry, spec, first, onFire }: Readonly<DialogEntryProps>) {
-  const row = useMemo<MenuRowState>(
-    () => ({
-      presentation: 'dialog',
-      active: false,
-      entry: first,
-      fire: () => {
-        if (spec) {
-          onFire(spec);
-        }
-      },
-    }),
-    [spec, first, onFire],
-  );
-  return <MenuRowContext value={row}>{entry}</MenuRowContext>;
+function LevelEntry({ children }: Readonly<{ children: ReactNode }>) {
+  const [entry] = useState(createFocusEntry);
+  return <FocusEntryProvider value={entry}>{children}</FocusEntryProvider>;
 }
 
-export function MenuSurfaceDialog({
-  open,
-  onDismiss,
-  label,
-  entries,
-  rows,
-}: Readonly<MenuSurfaceProps>) {
-  const pointerDriving = usePointerDriving();
-  const fire = (spec: MenuRowSpec) => {
-    if (spec.disabled) {
-      return;
-    }
-    onDismiss('select');
-    spec.select?.();
-  };
-  const opening = rows.find((row) => !row.disabled)?.at;
+function BackRow({ onPress }: Readonly<{ onPress: () => void }>) {
+  const t = useTDefault();
   return (
-    <Dialog.Root
-      open={open}
-      onClose={() => onDismiss(dismissReason(pointerDriving))}
-      title={label}
-      width="sm"
-    >
-      <FocusColumn>
-        {entries.map((entry, at) => (
-          <DialogEntry
-            key={entry.key}
-            entry={entry}
-            spec={rows.find((row) => row.at === at)}
-            first={at === opening}
-            onFire={fire}
-          />
-        ))}
-      </FocusColumn>
+    <Focusable label={t('common.back')} onPress={onPress} sv={menuItemVariants}>
+      {(focus) => (
+        <>
+          <Icon name="arrow-left" size={16} color="text/80" />
+          <Text variant="body" style={focus.slots.ink}>
+            {t('common.back')}
+          </Text>
+        </>
+      )}
+    </Focusable>
+  );
+}
+
+interface Trail {
+  rows: readonly number[];
+  from: number | undefined;
+  visit: number;
+}
+
+const START: Trail = { rows: [], from: undefined, visit: 0 };
+
+function useTrail({ open }: Readonly<{ open: boolean }>) {
+  const [trail, setTrail] = useState(START);
+  if (!open && trail !== START) {
+    setTrail(START);
+  }
+  return {
+    trail,
+    push: (row: number) =>
+      setTrail({ rows: [...trail.rows, row], from: undefined, visit: trail.visit + 1 }),
+    pop: () =>
+      setTrail({ rows: trail.rows.slice(0, -1), from: trail.rows.at(-1), visit: trail.visit + 1 }),
+  };
+}
+
+interface DialogLevel {
+  level: MenuLevel;
+  choices: MenuChoices;
+  entry: number;
+  push: (row: number) => void;
+  dismiss: (reason: MenuDismissReason) => void;
+}
+
+function fireRow(
+  { choices, push, dismiss }: Readonly<DialogLevel>,
+  row: MenuRowSpec,
+  index: number,
+) {
+  if (row.disabled) {
+    return;
+  }
+  if (row.submenu) {
+    push(index);
+  } else {
+    pickRow(row, { choices, dismiss });
+  }
+}
+
+function dialogRow(at: Readonly<DialogLevel>, index: number): MenuRowState {
+  const row = at.level.rows[index];
+  return {
+    presentation: 'dialog',
+    active: false,
+    entry: index === at.entry && row?.disabled !== true,
+    inset: at.level.inset,
+    choice: choiceState(row, at.choices),
+    fire: () => {
+      if (row) {
+        fireRow(at, row, index);
+      }
+    },
+  };
+}
+
+export function MenuSurfaceDialog({ open, onDismiss, level: root }: Readonly<MenuSurfaceProps>) {
+  const pointerDriving = usePointerDriving();
+  const choices = useMenuChoices();
+  const { trail, push, pop } = useTrail({ open });
+  const level = levelAt(root, trail.rows);
+  const deep = trail.rows.length > 0;
+  const close = () => {
+    if (deep && !pointerDriving()) {
+      pop();
+    } else {
+      onDismiss(dismissReason(pointerDriving));
+    }
+  };
+  const entry = trail.from ?? firstEnabled(level.rows);
+  const at: DialogLevel = { level, choices, entry, push, dismiss: onDismiss };
+  return (
+    <Dialog.Root open={open} onClose={close} title={level.label} width="sm">
+      <LevelEntry key={trail.visit}>
+        <FocusColumn>
+          {deep ? <BackRow onPress={pop} /> : null}
+          <MenuEntries entries={level.entries} rowAt={(index) => dialogRow(at, index)} />
+        </FocusColumn>
+      </LevelEntry>
     </Dialog.Root>
   );
 }

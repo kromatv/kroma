@@ -2,6 +2,14 @@
 // behaviour of its own.
 
 export type {
+  CalendarDetails,
+  CalendarRange,
+  CalendarReason,
+  CalendarRootProps,
+  CalendarWeekday,
+} from './calendar';
+export { Calendar } from './calendar';
+export type {
   ChartAxisProps,
   ChartBarProps,
   ChartCurve,
@@ -51,6 +59,16 @@ export type {
 } from './cropper';
 export { Cropper, useCropper } from './cropper';
 export type {
+  DatePickerDetails,
+  DatePickerPopupProps,
+  DatePickerRangeRootProps,
+  DatePickerReason,
+  DatePickerRootProps,
+  DatePickerSingleRootProps,
+  DatePickerTriggerProps,
+} from './date-picker';
+export { DatePicker } from './date-picker';
+export type {
   ConfirmDialogProps,
   ConfirmOptions,
   DialogActionsProps,
@@ -86,16 +104,36 @@ export type {
 } from './language-picker';
 export { LanguagePicker } from './language-picker';
 export type {
+  MenuCheckboxDetails,
+  MenuCheckboxGroupProps,
   MenuDismissReason,
+  MenuGroupProps,
   MenuItemProps,
   MenuOpenDetails,
   MenuOpenReason,
+  MenuRadioDetails,
+  MenuRadioGroupProps,
+  MenuRegionProps,
   MenuRootProps,
+  MenuSide,
+  MenuSubmenuProps,
   MenuTone,
   MenuTriggerBind,
   MenuTriggerProps,
 } from './menu';
 export { Menu } from './menu';
+export type { MenubarMenuProps, MenubarRootProps } from './menubar';
+export { Menubar } from './menubar';
+export type {
+  NavigationMenuItemProps,
+  NavigationMenuLinkProps,
+  NavigationMenuPopupProps,
+  NavigationMenuReason,
+  NavigationMenuRootProps,
+  NavigationMenuTriggerProps,
+  NavigationMenuValueDetails,
+} from './navigation-menu';
+export { NavigationMenu, navigationMenuVariants } from './navigation-menu';
 export type { NearbyTvListProps } from './nearby-tv-list';
 export { NearbyTvList } from './nearby-tv-list';
 export { PerfHud } from './perf-hud';

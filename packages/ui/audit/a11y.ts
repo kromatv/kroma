@@ -223,7 +223,7 @@ function ownedByActiveDescendant(el: Element): boolean {
 // The roving-tabindex pattern: the group is ONE Tab stop and its arrows move
 // the focus inside it, so `tabindex="-1"` on a member is the correct spelling
 // of that. The group has to hold the stop, or nothing reaches the set at all.
-const ROVING: Record<string, string> = { radio: 'radiogroup', tab: 'tablist' };
+const ROVING: Record<string, string> = { radio: 'radiogroup', tab: 'tablist', menuitem: 'menubar' };
 
 function inRovingSet(el: Element, role: string): boolean {
   const owner = ROVING[role];

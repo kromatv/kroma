@@ -1,0 +1,42 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { NavigationMenuDemo } from './navigation-menu.fixtures';
+
+export const story = defineStory({
+  group: 'Navigation',
+  pad: 120,
+  width: 'fill',
+  args: { size: 'sm' },
+  controls: { size: ['sm', 'md', 'tv'] },
+  render: ({ size }) => <NavigationMenuDemo size={size} />,
+});
+
+A bar of links to the sections of a site, where a trigger opens a panel of the links under it. Composed rather than configured: **Root** owns which panel is open and is the navigation landmark, **Item** is one entry of the bar, **Trigger** opens the item's **Popup**, and **Link** is a destination, a row of a panel or an entry of the bar itself. A link in a panel is a **Label** with a **Hint** under it, or its name in plain text, with an `icon` before it.
+
+Every trigger and every link is one focus stop. Under a D-pad, Left and Right move along the bar, and Down or OK opens the trigger's panel and puts the focus on its first link. The panel takes the remote until Back closes it and gives the focus back to its trigger. Under a pointer, a press opens or closes a panel, the panel moves to another trigger the pointer rests on while it is open, and Escape or a press outside closes it. A press of a link runs it and closes its panel. `onValueChange(value, { reason })` says what happened: `toggle`, `open`, `hover`, `link`, `outside`, `escape` or `back`.
+
+```tsx
+<NavigationMenu.Root label="Documentation">
+  <NavigationMenu.Item value="getting-started">
+    <NavigationMenu.Trigger>Getting started</NavigationMenu.Trigger>
+    <NavigationMenu.Popup width="sm">
+      <NavigationMenu.Link onPress={openIntroduction}>
+        <NavigationMenu.Label>Introduction</NavigationMenu.Label>
+        <NavigationMenu.Hint>Re-usable components built with Tailwind CSS.</NavigationMenu.Hint>
+      </NavigationMenu.Link>
+    </NavigationMenu.Popup>
+  </NavigationMenu.Item>
+  <NavigationMenu.Item>
+    <NavigationMenu.Link onPress={openDocs}>Docs</NavigationMenu.Link>
+  </NavigationMenu.Item>
+</NavigationMenu.Root>
+```
+
+<Do>
+- Give a panel a `width` step when its links carry a hint, and set a grid of them in a `<Grid columns={2}>`.
+- Hand a link to the router with `asChild`, and pass `onPress` as well: a D-pad drops the element.
+</Do>
+
+<Dont>
+- Put a control other than a link in a panel. It is a list of destinations, and a form belongs in a `<Popover>`.
+- Hide the destination a trigger stands for behind it alone. A section with one page is a link on the bar.
+</Dont>

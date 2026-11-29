@@ -1,4 +1,4 @@
-import { resolveStyles, type StyleScope, styles, useStyleScope } from '#ui/core';
+import { styles, useStyleScope } from '#ui/core';
 
 // <Drawer>: the edge-anchored slide-in sheet (a detail inspector, an edit form,
 // the phone nav), on all four targets. The same overlay contract as <Dialog> -
@@ -23,10 +23,13 @@ import { ScopeCarrier } from '#ui/lib/scope-carrier.component';
 import { PlacedBands } from '#ui/lib/surface-band.component';
 import { useScrollLock } from '#ui/lib/scroll-lock';
 import { surfaceBands } from '#ui/lib/surface-bands';
-import { SURFACE_WIDTH, type SurfaceWidth, surfaceGutter } from '#ui/lib/surface-shell';
+import { type SurfaceWidth, surfaceGutter } from '#ui/lib/surface-shell';
+import { edgeOf, sheetFrame } from './drawer-frame';
+import { type SnapProps, useSnap } from './drawer-snap';
 import {
   Close,
   Footer,
+  Handle,
   Header,
   PAD,
   Panel,
@@ -35,17 +38,27 @@ import {
 } from './drawer-parts.component';
 import { type DrawerSide, FADE, SlidePanel, useSlide } from './drawer-slide';
 
-interface DrawerRootProps {
+interface DrawerRootProps extends SnapProps {
   open: boolean;
   onClose?: () => void;
   /** The sheet's accessible name, and the title of the header the Root draws
    *  when no <Drawer.Header> was composed. */
   title: string;
-  /** The edge it slides in from, `end` by default: the right in a left-to-right language. */
+  /** The edge it slides in from, `end` by default: the right in a left-to-right
+   *  language. A `top` or `bottom` sheet spans the window's width. */
   side?: DrawerSide;
-  /** The sheet's step on the kit's width ladder, named for the densest thing it
-   *  holds rather than measured in pixels. See {@link SURFACE_WIDTH}. */
+  /** A side sheet's step on the kit's width ladder, named for the densest thing
+   *  it holds rather than measured in pixels. See `SURFACE_WIDTH`. */
   width?: SurfaceWidth;
+  /** A `top` or `bottom` sheet's height in px, held under the window's. Without
+   *  it the sheet is as tall as its content. Ignored on a side. */
+  height?: number;
+  /** Heights a `top` or `bottom` sheet rests at, in px, smallest first. A
+   *  `<Drawer.Handle>` steps between them, and they win over `height`. */
+  snapPoints?: readonly number[];
+  /** The height the sheet rests at, one of `snapPoints`: the first by default. */
+  snapPoint?: number;
+  defaultSnapPoint?: number;
   /** Viewport width under which the panel takes the whole screen (the phone
    *  nav sheet). 0 keeps the fixed width everywhere. */
   fullBelow?: number;
@@ -67,12 +80,15 @@ function Root({
   title,
   side = 'end',
   width = 'md',
+  height,
   fullBelow = 0,
   floating = false,
   panelStyle,
   pad = PAD,
   children,
+  ...snap
 }: Readonly<DrawerRootProps>) {
+  const { resting, step } = useSnap(snap);
   const { mounted, shown } = useSlide(open);
   useModalPortalRepair(mounted);
   useScrollLock(mounted);
@@ -87,6 +103,8 @@ function Root({
       title={title}
       side={side}
       width={width}
+      height={resting ?? height}
+      step={step}
       fullBelow={fullBelow}
       floating={floating}
       panelStyle={panelStyle}
@@ -116,6 +134,8 @@ function DrawerSurface({
   title,
   side,
   width,
+  height,
+  step,
   fullBelow,
   floating,
   panelStyle,
@@ -125,7 +145,8 @@ function DrawerSurface({
   bridge,
   children,
 }: Readonly<
-  Omit<DrawerRootProps, 'open'> & {
+  Omit<DrawerRootProps, 'open' | keyof SnapProps> & {
+    step: (() => void) | undefined;
     side: DrawerSide;
     width: SurfaceWidth;
     fullBelow: number;
@@ -144,8 +165,8 @@ function DrawerSurface({
   const window = useWindowDimensions();
   const full = fullBelow > 0 && window.width < fullBelow;
   const inset = floating && !full ? surfaceGutter(window.width) : 0;
-  const panelWidth = full ? window.width : SURFACE_WIDTH[width];
-  const shell = useMemo<Shell>(() => ({ pad, onClose }), [pad, onClose]);
+  const frame = sheetFrame({ side, width, height, full, inset, window });
+  const shell = useMemo<Shell>(() => ({ pad, onClose, step }), [pad, onClose, step]);
 
   const {
     header: headerPart,
@@ -163,11 +184,13 @@ function DrawerSurface({
       >
         <DismissBackdrop onPress={onClose} />
       </Box>
-      <SlidePanel shown={shown} side={side} width={panelWidth} inset={inset}>
+      <SlidePanel shown={shown} side={side} distance={frame.distance} inset={inset}>
         <Box
-          flex
-          w={panelWidth}
+          flex={frame.fills}
+          w={frame.width}
+          h={frame.height}
           maxW="100%"
+          maxH={frame.maxHeight}
           bg={inset ? 'surface2' : 'surface1'}
           style={[edgeOf(side, inset, scope), panelStyle]}
           role="dialog"
@@ -195,15 +218,6 @@ function DrawerSurface({
   );
 }
 
-function edgeOf(side: DrawerSide, inset: number, scope: StyleScope): ViewStyle {
-  if (inset) {
-    return resolveStyles(sDefinition, scope).card;
-  }
-  return side === 'end'
-    ? resolveStyles(sDefinition, scope).panelEnd
-    : resolveStyles(sDefinition, scope).panelStart;
-}
-
 function defaultHeader(title: string): ReactNode {
   return (
     <Header>
@@ -224,9 +238,6 @@ const sDefinition = styles({
   scrim: { bg: 'overlay' },
   scrimActive: { pointerEvents: 'auto' },
   scrimInert: { pointerEvents: 'none' },
-  panelEnd: { borderStartWidth: 1, borderColor: 'borderStrong', h: '100%' },
-  panelStart: { borderEndWidth: 1, borderColor: 'borderStrong', h: '100%' },
-  card: { border: 'borderStrong', radius: 'xl', overflow: 'hidden', h: '100%' },
 });
 
 /**
@@ -251,12 +262,13 @@ const sDefinition = styles({
  * Either way only `Panel` scrolls, through a `ScrollView` that works on a
  * television and a phone as well as in a browser; the header and the footer
  * stay put behind a hairline. `Close` carries the Root's `onClose`, so a header
- * of your own keeps the way out the default one draws. A part is found
+ * of your own keeps the way out the default one draws, and `Handle` steps a
+ * sheet with `snapPoints` to its next height. A part is found
  * only as a DIRECT child of the Root, so a header built by a component of your
  * own is wrapped at the call site rather than returning `<Drawer.Header>`
  * itself.
  */
-const Drawer = { Root, Header, Panel, Footer, Close };
+const Drawer = { Root, Header, Panel, Footer, Close, Handle };
 
 export type { DrawerRootProps, DrawerSide };
 export { Drawer };

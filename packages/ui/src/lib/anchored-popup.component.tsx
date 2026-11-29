@@ -8,6 +8,7 @@ import type { AnchorPlacement } from '#ui/lib/anchor';
 import type { PanelScroll } from '#ui/lib/anchored-keys.hook';
 import { PANEL_BACKDROP, PANEL_SHELL } from '#ui/lib/anchored-panel';
 import { useOutsidePress } from '#ui/lib/outside-press.hook';
+import { PopupNest, useNestedPopups } from '#ui/lib/use-nested-popups.hook';
 import { Portal } from '#ui/lib/portal.component';
 import { useTDefault } from '#ui/services/i18n';
 
@@ -28,7 +29,7 @@ interface AnchoredPopupProps {
   label: string | undefined;
   multiselectable?: boolean;
   listId: string;
-  onDismiss: () => void;
+  onDismiss?: () => void;
   within?: RefObject<unknown>;
   scroll?: PanelScroll;
   children: ReactNode;
@@ -46,10 +47,16 @@ function AnchoredPopup({
   children,
 }: Readonly<AnchoredPopupProps>) {
   const t = useTDefault();
-  const passing = useOutsidePress({ within, listId, onOutside: onDismiss });
+  const popups = useNestedPopups(listId);
+  const passing = useOutsidePress({
+    within,
+    listId,
+    nested: popups.ids,
+    onOutside: () => onDismiss?.(),
+  });
   return (
     <Portal>
-      {passing ? null : (
+      {passing || !onDismiss ? null : (
         <Pressable
           accessibilityLabel={t('common.close')}
           tabIndex={-1}
@@ -79,7 +86,9 @@ function AnchoredPopup({
         ]}
       >
         <ScrollView {...scroll} scrollEventThrottle={16} style={{ maxHeight: at.maxHeight }}>
-          <Box p={PAD}>{children}</Box>
+          <Box p={PAD}>
+            <PopupNest value={popups.nest}>{children}</PopupNest>
+          </Box>
         </ScrollView>
       </Box>
     </Portal>

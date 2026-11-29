@@ -32,5 +32,6 @@
   "common.saving": "Enregistrement…",
   "common.showPassword": "Afficher le mot de passe",
   "common.space": "Espace",
-  "common.unsaved": "Modifications non enregistrées"
+  "common.unsaved": "Modifications non enregistrées",
+  "common.resize": "Redimensionner"
 }

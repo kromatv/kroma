@@ -5,6 +5,7 @@ import { RING_ROOM, type StyleScope, sharedStyle, styles, useStyleScope } from '
 
 import { createContext, type ReactNode, useContext } from 'react';
 import { Box } from '#ui/components/atoms/box';
+import { Icon, type IconName } from '#ui/components/atoms/icon';
 
 import { useStyles } from '#ui/core/styles';
 import { FocusScrollView } from '#ui/lib/focus-scroll-view.component';
@@ -97,9 +98,37 @@ function Footer({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
+type DialogMediaTone = 'neutral' | 'danger';
+
+interface DialogMediaProps {
+  /** A glyph the kit sizes and tints. Children instead, for media that brings
+   *  its own shape. */
+  name?: IconName;
+  /** `danger` tints the well and the glyph for a question that destroys something. */
+  tone?: DialogMediaTone;
+  children?: ReactNode;
+}
+
+const MEDIA_GLYPH = 32;
+
+/** The mark the question is about, in a well above the title. As a direct
+ *  child of the Root it heads the header the Root draws; inside a
+ *  <Dialog.Header> of your own it sits where it is written. */
+function Media({ name, tone = 'neutral', children }: Readonly<DialogMediaProps>) {
+  const s = useStyles(sDefinition);
+  const danger = tone === 'danger';
+  return (
+    <Box style={[s.media, danger ? s.mediaDanger : null]}>
+      {name ? <Icon name={name} size={MEDIA_GLYPH} color={danger ? 'danger' : 'text'} /> : children}
+    </Box>
+  );
+}
+
 const sDefinition = styles({
   panel: { shrink: 1 },
+  media: { center: true, w: 64, h: 64, radius: 'md', bg: 'tint/5', mb: 8 },
+  mediaDanger: { bg: 'danger/10' },
 });
 
-export type { Shell };
-export { Footer, Header, Panel, ShellContext };
+export type { DialogMediaProps, DialogMediaTone, Shell };
+export { Footer, Header, Media, Panel, ShellContext };

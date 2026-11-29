@@ -1,0 +1,84 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Field } from '#ui/components/molecules/field';
+import { selectTriggerVariants } from '#ui/components/organisms/select';
+import { DatePicker } from './date-picker.component';
+import { DateAndTime, DateOfBirth, DatePickerDemo, RangePicker, TypedDate } from './date-picker.fixtures';
+
+export const story = defineStory({
+  group: 'Input',
+  variants: selectTriggerVariants,
+  args: { size: 'md', invalid: false, filled: false, block: false, presentation: 'panel' },
+  controls: { presentation: ['panel', 'dialog', 'auto'] },
+  render: (args) => <DatePickerDemo {...args} />,
+});
+
+A date picked from a calendar that opens off a field. It is a `<Popover>` holding a `<Calendar>`, behind a trigger that wears `<Select>`'s well: **Root** owns the value and the open state, **Trigger** shows the date picked, and **Popup** is the calendar and takes its options (`caption`, `min`, `max`, `numberOfMonths`, `unavailable`). A date is a `YYYY-MM-DD` string, as the calendar holds it, and the trigger writes it in the reader's language through `Intl`. Until then it shows the `placeholder`, "Pick a date" by default.
+
+A press on a day picks it and closes the calendar, the day already picked included, and `onValueChange(next, { reason: 'pick' })` reports a change. Under `range` the first press starts a span and the second closes it with `reason: 'span'`. Like every anchored surface, the calendar opens beside the trigger under a pointer and in a **Dialog** under a D-pad, with the ring on the day picked and Back to close it. The workbench is a D-pad screen, so the scenes name `presentation="panel"`, and the `presentation` control flips the demo above.
+
+```tsx
+const [date, setDate] = useState<string | null>(null);
+
+<Field.Root label="Date">
+  <DatePicker.Root label="Date" value={date} onValueChange={setDate}>
+    <DatePicker.Trigger block />
+    <DatePicker.Popup />
+  </DatePicker.Root>
+</Field.Root>
+```
+
+<Scene name="Basic">
+  A field and its label over the trigger. The calendar opens on the month of the date picked, or on today.
+
+  <Field.Root label="Date" w={240}>
+    <DatePicker.Root label="Date" presentation="panel">
+      <DatePicker.Trigger block />
+      <DatePicker.Popup />
+    </DatePicker.Root>
+  </Field.Root>
+</Scene>
+
+<Scene name="Range Picker">
+  `range` picks a span in two presses over two months side by side. The trigger writes both ends, each month cut short.
+
+  <RangePicker />
+</Scene>
+
+<Scene name="Date of Birth">
+  `caption="select"` puts a month and a year select over the grid, so a date thirty years back is two picks away. `max` stops the calendar at today.
+
+  <DateOfBirth />
+</Scene>
+
+<Scene name="Input">
+  The date is typed, and the calendar is one way to fill it in. `asChild` hands the trigger to the button at the end of an `<InputGroup>`, the Root's value is controlled, and the text follows the pick.
+
+  <TypedDate />
+</Scene>
+
+<Scene name="Time Picker">
+  The date picker beside a field for the time. The value has no time in it, so the two are joined when the form is saved.
+
+  <DateAndTime />
+</Scene>
+
+<Scene name="Under a D-pad">
+  The same picker with `presentation="dialog"`, which is what a remote gets: the calendar fills a dialog, OK picks the day under the ring and Back closes it.
+
+  <DatePicker.Root label="Date" defaultValue="2026-11-12" presentation="dialog">
+    <DatePicker.Trigger />
+    <DatePicker.Popup />
+  </DatePicker.Root>
+</Scene>
+
+<Do>
+- Wrap it in `<Field.Root>` for the label row, and give the Root the same `label`: it is what the trigger announces with the date.
+- Give a date of birth `caption="select"` and a `max`.
+- Keep the time in a field of its own and join the two when you save.
+</Do>
+
+<Dont>
+- Turn a `Date` into the value with `toISOString()`. That is the day in UTC, which is yesterday or tomorrow for half the world.
+- Use it for several separate dates. That is a `<Calendar.Root multiple>` on the page, or a field of tags.
+- Write the trigger's text yourself. The Root writes the date in the reader's language.
+</Dont>
