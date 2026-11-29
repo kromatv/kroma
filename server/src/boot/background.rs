@@ -28,6 +28,7 @@ pub async fn spawn(state: &state::SharedState) {
     state.cast.spawn_reaper(state.events.clone());
     state.metrics.spawn_sampler();
     state.network.clone().spawn_flusher();
+    state.progress.clone().spawn_writer();
     state.jobs.clone().spawn_scheduler(state.clone());
     let upgrading = state.clone();
     tokio::task::spawn_blocking(move || {

@@ -132,7 +132,9 @@ pub fn next_episode(pool: &Pool, item_id: &str) -> Result<Option<MediaItem>> {
 mod tests {
     use super::*;
     use crate::playback::test_support::*;
-    use crate::playback::{mark_watched, save_progress, unmark_watched, upsert_progress};
+    use crate::playback::{
+        PositionSave, mark_watched, unmark_watched, upsert_progress, write_saves,
+    };
 
     #[test]
     fn up_next_and_next_episode() {
@@ -237,7 +239,12 @@ mod tests {
         let (pool, uid) = pool_with_user();
         seed_show(&pool, "s1", "e", 3);
 
-        save_progress(&pool, &uid, "e1", 920_000, Some(1_000_000), 90).unwrap();
+        let finished = PositionSave {
+            duration_ms: Some(1_000_000),
+            finished: true,
+            ..saved(&uid, "e1", 920_000)
+        };
+        write_saves(&pool, &[finished]).unwrap();
         let (item, resume) = up_next_episode(&pool, (&uid, "s1"), WatchThresholds::default())
             .unwrap()
             .unwrap();

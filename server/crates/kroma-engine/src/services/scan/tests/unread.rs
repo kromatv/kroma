@@ -76,7 +76,7 @@ fn resume_a_share_film(state: &SharedState) {
             r.get(0)
         })
         .unwrap();
-    crate::db::save_progress(&state.db, &user.id, &item, 60_000, Some(7_200_000), 90).unwrap();
+    crate::db::upsert_progress(&state.db, &user.id, &item, 60_000, Some(7_200_000)).unwrap();
 }
 
 fn resume_positions(state: &SharedState) -> i64 {

@@ -53,19 +53,35 @@ async fn every_resume_position_refuses_when_the_progress_table_is_gone() {
     let show = demo_show_id("Planet Earth II");
     sql(&t, "DROP TABLE progress");
 
-    refuses(
-        &t,
-        "PUT",
-        &format!("/api/progress/{item}"),
-        Some(json!({ "positionMs": 1000 })),
-    )
-    .await;
     refuses(&t, "DELETE", &format!("/api/progress/{item}"), None).await;
     refuses(&t, "GET", &format!("/api/progress/{item}"), None).await;
     refuses(&t, "GET", "/api/progress", None).await;
     refuses(&t, "GET", "/api/continue", None).await;
     refuses(&t, "GET", &format!("/api/shows/{show}/up-next"), None).await;
     refuses(&t, "PUT", &format!("/api/watched/{item}"), None).await;
+}
+
+#[tokio::test]
+async fn a_resume_position_is_answered_before_it_is_written_and_kept_while_it_cannot_be() {
+    let t = test_app();
+    let item = demo_item_id("The Matrix");
+    let path = format!("/api/progress/{item}");
+    sql(&t, "DROP TABLE progress");
+
+    let (status, _) = send(
+        &t.app,
+        "PUT",
+        &path,
+        Some(&t.token),
+        Some(json!({ "positionMs": 60_000 })),
+    )
+    .await;
+    let written = t.state.progress.flush();
+
+    assert_eq!(status, StatusCode::OK);
+    assert!(written.is_err());
+    let (_, entry) = get(&t.app, &path, Some(&t.token)).await;
+    assert_eq!(entry["positionMs"], json!(60_000));
 }
 
 #[tokio::test]

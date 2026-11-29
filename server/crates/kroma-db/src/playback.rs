@@ -7,11 +7,11 @@
 
 use super::{now_or_blank, params, Connection, Pool, Result, Row};
 use kroma_domain::{ProgressEntry, WatchThresholds};
-use rusqlite::OptionalExtension;
 
 mod continue_watching;
 mod on_deck;
 mod removals;
+mod saves;
 mod show_progress;
 mod stamped;
 mod up_next;
@@ -22,6 +22,7 @@ mod test_support;
 
 pub use continue_watching::*;
 pub(crate) use removals::removed;
+pub use saves::*;
 pub use show_progress::*;
 pub(crate) use stamped::{write_listed, write_progress, write_watched, Stopped};
 pub use up_next::*;
@@ -48,40 +49,6 @@ pub(crate) fn resumable_sql(thresholds: WatchThresholds) -> String {
         thresholds.resume_percent,
         finished_sql(thresholds.played_percent)
     )
-}
-
-/// Save a position and apply the watched rule to it: past the credits marker or
-/// `played_percent` of the runtime the item is flagged watched, position kept.
-/// The runtime is the one the player reports, else the catalogue's. Returns
-/// whether the item counts as watched now.
-pub fn save_progress(
-    pool: &Pool,
-    user_id: &str,
-    item_id: &str,
-    position_ms: i64,
-    duration_ms: Option<i64>,
-    played_percent: i64,
-) -> Result<bool> {
-    upsert_progress(pool, user_id, item_id, position_ms, duration_ms)?;
-    let conn = pool.get()?;
-    let runtime = match duration_ms.filter(|d| *d > 0) {
-        Some(d) => Some(d),
-        None => conn
-            .query_row(
-                "SELECT duration_ms FROM items WHERE id = ?1",
-                params![item_id],
-                |r| r.get::<_, Option<i64>>(0),
-            )
-            .optional()?
-            .flatten(),
-    };
-    let credits = crate::markers::credits_start_ms(&conn, item_id)?;
-    drop(conn);
-    let finished = kroma_domain::finished(position_ms, runtime, credits, played_percent);
-    if finished {
-        mark_finished(pool, user_id, item_id)?;
-    }
-    Ok(finished)
 }
 
 /// Upsert one item's playback position for a user.
@@ -256,45 +223,6 @@ mod tests {
                 .len(),
             2
         );
-    }
-
-    #[test]
-    fn saving_past_the_threshold_flags_the_item_watched_and_keeps_the_position() {
-        let (pool, uid) = pool_with_user();
-
-        assert!(!save_progress(&pool, &uid, "m1", 80_000, Some(100_000), 90).unwrap());
-        assert!(list_watched(&pool, &uid).unwrap().is_empty());
-        assert!(save_progress(&pool, &uid, "m1", 91_000, Some(100_000), 90).unwrap());
-
-        assert_eq!(list_watched(&pool, &uid).unwrap(), vec!["m1".to_string()]);
-        let kept = get_progress(&pool, (&uid, "m1"), WatchThresholds::default())
-            .unwrap()
-            .unwrap();
-        assert_eq!(kept.position_ms, 91_000);
-    }
-
-    #[test]
-    fn saving_into_the_credits_flags_the_item_watched_below_the_threshold() {
-        let (pool, uid) = pool_with_user();
-        crate::set_marker(&pool, "m1", MarkerKind::Credits, 70_000, 100_000, "video").unwrap();
-
-        assert!(!save_progress(&pool, &uid, "m1", 69_000, Some(100_000), 90).unwrap());
-        assert!(save_progress(&pool, &uid, "m1", 70_000, Some(100_000), 90).unwrap());
-
-        assert_eq!(list_watched(&pool, &uid).unwrap(), vec!["m1".to_string()]);
-    }
-
-    #[test]
-    fn a_player_that_reports_no_duration_borrows_the_catalogue_runtime() {
-        let (pool, uid) = pool_with_user();
-        pool.get()
-            .unwrap()
-            .execute("UPDATE items SET duration_ms = 100000 WHERE id = 'm1'", [])
-            .unwrap();
-        seed_movie(&pool, "m2");
-
-        assert!(save_progress(&pool, &uid, "m1", 95_000, None, 90).unwrap());
-        assert!(!save_progress(&pool, &uid, "m2", 95_000, None, 90).unwrap());
     }
 
     #[test]

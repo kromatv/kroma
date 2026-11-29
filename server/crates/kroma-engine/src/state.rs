@@ -14,6 +14,7 @@ use crate::services::activity;
 use crate::services::jobs::JobManager;
 use crate::services::pairing::{handoff, quickconnect, Handoff, QuickConnect};
 use crate::services::playback::Registry;
+use crate::services::progress::ProgressWriter;
 use crate::services::search::SearchEngine;
 use crate::services::sections::{HomeMemo, VectorCache};
 use crate::services::settings::Settings;
@@ -64,6 +65,7 @@ pub struct AppState {
     pub handoff: Handoff,
     pub playback: Registry,
     pub last_seen: crate::services::last_seen::LastSeen,
+    pub progress: Arc<ProgressWriter>,
     pub cast: crate::services::cast::Registry,
     pub screens: crate::services::screens::Screens,
     pub metrics: Metrics,
@@ -124,7 +126,7 @@ impl AppState {
         wiring: ModuleWiring,
     ) -> SharedState {
         let ModuleWiring {
-            services: module_services,
+            services,
             jobs: module_jobs,
             contributions,
             official_modules,
@@ -145,9 +147,7 @@ impl AppState {
             crate::services::stats::ensure_identity(&settings, &db);
         }
         let downloads = download_gate(&settings);
-        let services = module_services;
-        kroma_media::ffmpeg_gate::set_capacity(crate::services::settings::media_workers(&settings));
-        crate::services::settings::apply_encoder_choice(&settings);
+        apply_media_settings(&settings);
         let mut jobs = JobManager::new();
         crate::services::jobs::register_all(&mut jobs);
         for b in module_jobs {
@@ -174,6 +174,7 @@ impl AppState {
         Arc::new_cyclic(|weak| AppState {
             config,
             ffprobe_available,
+            progress: Arc::new(ProgressWriter::new(db.clone())),
             db,
             settings,
             metadata_cache: Arc::new(metadata::Cache::new()),
@@ -212,6 +213,11 @@ impl AppState {
             scratch_dir: std::sync::OnceLock::new(),
         })
     }
+}
+
+fn apply_media_settings(settings: &Settings) {
+    kroma_media::ffmpeg_gate::set_capacity(crate::services::settings::media_workers(settings));
+    crate::services::settings::apply_encoder_choice(settings);
 }
 
 fn download_gate(settings: &Settings) -> Arc<tokio::sync::Semaphore> {

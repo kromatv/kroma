@@ -242,6 +242,7 @@ async fn progress_past_the_played_threshold_flags_the_title_watched_and_keeps_th
         Some(json!({ "positionMs": 800_000, "durationMs": 888_000 })),
     )
     .await;
+    t.state.progress.flush().unwrap();
 
     assert_eq!(early["watched"], json!(false));
     assert_eq!(late["watched"], json!(true));
@@ -322,6 +323,7 @@ async fn the_resume_threshold_setting_decides_where_a_title_picks_up() {
         Some(json!({ "positionMs": 100_000, "durationMs": 888_000 })),
     )
     .await;
+    t.state.progress.flush().unwrap();
 
     let (_, by_default) = get(&t.app, &path, Some(&t.token)).await;
     t.state.settings.set_patch(
