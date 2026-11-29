@@ -1,0 +1,91 @@
+// @vitest-environment jsdom
+import { I18nProvider } from '@kromatv/ui';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SearchScope } from './discover-search';
+
+let permissions: string[] = [];
+const searched = vi.fn();
+
+vi.mock('#web/shared/lib/auth', () => ({ useAuth: () => ({ user: { permissions } }) }));
+vi.mock('#web/features/requests/use-discover-search.hook', () => ({
+  useDiscoverSearch: (query: string, type: string) => {
+    searched(query, type);
+    return { loading: false, local: [], people: [], discover: [], canDiscover: true };
+  },
+  useTrending: () => ({ loading: false, entries: [] }),
+}));
+vi.mock('#web/features/requests/search-results.component', () => ({
+  SearchResults: ({ scope }: { scope: SearchScope }) => <p>{`results in ${scope}`}</p>,
+}));
+vi.mock('#web/features/requests/trending.component', () => ({
+  TrendingBrowse: () => <p>trending</p>,
+}));
+
+const { SearchPage } = await import('./search.component');
+
+function open(query: string, scope: SearchScope = 'all') {
+  const setQuery = vi.fn();
+  const setType = vi.fn();
+  render(
+    <I18nProvider locale="en">
+      <SearchPage
+        query={query}
+        type="all"
+        scope={scope}
+        setQuery={setQuery}
+        setType={setType}
+        setScope={vi.fn()}
+      />
+    </I18nProvider>,
+  );
+  return { setQuery, setType };
+}
+
+beforeEach(() => {
+  permissions = ['requests.create'];
+  searched.mockReset();
+});
+
+afterEach(cleanup);
+
+describe('the search page', () => {
+  it('shows the results of a query in the part the viewer picked', () => {
+    open('dune', 'discover');
+
+    expect(screen.getByText('results in discover')).toBeTruthy();
+    expect(searched).toHaveBeenCalledWith('dune', 'all');
+  });
+
+  it('browses what is trending before anything is typed', () => {
+    open('  ');
+
+    expect(screen.getByText('trending')).toBeTruthy();
+  });
+
+  it('empties the query from its clear button', () => {
+    const { setQuery } = open('dune');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+
+    expect(setQuery).toHaveBeenCalledWith('');
+  });
+
+  it('hands back the kind of title the viewer picks', () => {
+    const { setType } = open('dune');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Shows' }));
+
+    expect(setType).toHaveBeenCalledWith('tv');
+  });
+
+  it('keeps a viewer who cannot request to the library, with nothing to browse', () => {
+    permissions = [];
+
+    open('');
+
+    expect(screen.getByText('Start typing to search.')).toBeTruthy();
+    expect(screen.queryByText('trending')).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Shows' })).toBeNull();
+  });
+});
