@@ -156,38 +156,17 @@ fn completed_contents(
     row: &DownloadRow,
 ) -> anyhow::Result<Option<Vec<String>>> {
     let paths = crate::db::download_contents(host.store(), &row.id)?;
-    if !paths.is_empty()
-        || row.client_ref.is_empty()
-        || crate::engine::protocol_or_torrent(&row.protocol) != crate::engine::TORRENT
-    {
+    if !paths.is_empty() || !lists_its_files(row) {
         return Ok(Some(paths));
     }
-    match refresh_completed_contents(host, row) {
-        Ok(Some(paths)) if !paths.is_empty() => {
-            crate::db::set_download_contents(host.store(), &row.id, &paths)?;
-            Ok(Some(paths))
-        }
-        Ok(_) => Ok(None),
-        Err(e) => {
-            tracing::debug!(id = %row.id, error = %format!("{e:#}"), "completed torrent files unavailable");
-            Ok(None)
-        }
-    }
+    Ok(manager(host)
+        .ok()
+        .and_then(|manager| manager.recover_contents(row)))
 }
 
-fn refresh_completed_contents(
-    host: &impl HostStorage,
-    row: &DownloadRow,
-) -> anyhow::Result<Option<Vec<String>>> {
-    let client = {
-        let conn = host.store().get()?;
-        crate::db::get_download_client(&conn, &row.client_id)?
-    };
-    let Some(client) = client else {
-        return Ok(None);
-    };
-    let status = manager(host)?.engine_for(&client)?.status(&row.client_ref)?;
-    Ok(status.map(|status| status.files))
+fn lists_its_files(row: &DownloadRow) -> bool {
+    !row.client_ref.is_empty()
+        && crate::engine::protocol_or_torrent(&row.protocol) == crate::engine::TORRENT
 }
 
 #[derive(Deserialize)]

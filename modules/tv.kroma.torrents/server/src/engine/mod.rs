@@ -1,8 +1,6 @@
 //! What this module needs of a download client, and how it reaches one.
 
 pub mod remote;
-#[cfg(any(target_family = "wasm", all(test, unix)))]
-pub mod cleanup;
 
 use std::collections::BTreeMap;
 
@@ -130,10 +128,6 @@ pub trait DownloadClient: Send + Sync {
         Ok(())
     }
     fn remove(&self, client_ref: &str, delete_data: bool) -> anyhow::Result<()>;
-    #[cfg(target_family = "wasm")]
-    fn cleanup_request(&self, _client_ref: &str) -> anyhow::Result<cleanup::Request> {
-        anyhow::bail!("this engine has no deferred cleanup request")
-    }
 }
 
 /// One configured client, as an engine is sent it with every call. `settings`

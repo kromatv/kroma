@@ -21,10 +21,9 @@ pub(crate) const SEARCH: Lease = Lease {
     lasts_ms: 15 * 60 * 1000,
 };
 
-/// Opens a separate database so the import lock never delays writes to the module store.
 pub(crate) fn import_lock(store: &Pool) -> Result<rusqlite::Connection> {
     let conn = rusqlite::Connection::open(store.path().with_file_name("import-lock.sqlite"))?;
-    conn.busy_timeout(std::time::Duration::ZERO)?;
+    conn.pragma_update(None, "busy_timeout", 0)?;
     Ok(conn)
 }
 
@@ -189,6 +188,20 @@ mod tests {
         assert!(claim_import(&mut second).unwrap().is_none());
         drop(lock);
         assert!(claim_import(&mut second).unwrap().is_some());
+    }
+
+    #[test]
+    fn a_second_import_gives_up_at_once_instead_of_waiting_on_the_first() {
+        let store = store();
+        let mut first = import_lock(&store).unwrap();
+        let mut second = import_lock(&store).unwrap();
+        let _held = claim_import(&mut first).unwrap().unwrap();
+
+        let asked = std::time::Instant::now();
+        let refused = claim_import(&mut second).unwrap();
+
+        assert!(refused.is_none());
+        assert!(asked.elapsed() < std::time::Duration::from_secs(1), "{:?}", asked.elapsed());
     }
 
     #[test]

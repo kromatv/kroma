@@ -135,23 +135,22 @@ impl Query {
         }
     }
 
-    /// The categories among `categories` that hold what this query looks for, or
-    /// `None` when none of them does, so a film search never asks a TV-only
-    /// tracker. A free-text query keeps them all, and an empty set stays empty.
+    /// The categories among `categories` that can hold what this query looks
+    /// for, or `None` when none can, so a film search never asks a TV-only
+    /// tracker. A film keeps the anime category, where anime trackers file their
+    /// films, and every query keeps a tracker's own categories (100000 and up),
+    /// whose content nothing here knows. A free-text query keeps them all, and an
+    /// empty set stays empty.
     pub fn narrow(&self, categories: &[u32]) -> Option<Vec<u32>> {
-        let bucket = match self {
-            Query::Movie { .. } => 2,
-            Query::Episode { .. } | Query::Season { .. } => 5,
+        let holds: fn(u32) -> bool = match self {
+            Query::Movie { .. } => category::holds_films,
+            Query::Episode { .. } | Query::Season { .. } => category::holds_episodes,
             Query::Text { .. } => return Some(categories.to_vec()),
         };
         if categories.is_empty() {
             return Some(Vec::new());
         }
-        let kept: Vec<u32> = categories
-            .iter()
-            .copied()
-            .filter(|category| category / 1000 == bucket)
-            .collect();
+        let kept: Vec<u32> = categories.iter().copied().filter(|&id| holds(id)).collect();
         (!kept.is_empty()).then_some(kept)
     }
 

@@ -156,6 +156,15 @@ fn status_after(error: &anyhow::Error) -> &'static str {
     }
 }
 
+fn owe_cleanup<S: HostStorage>(state: &S, row: &DownloadRow) -> Result<()> {
+    if !state.setting_bool("acqDeleteAfterImport", false) {
+        return Ok(());
+    }
+    until_it_lands(&BUSY_BACKOFF, "queue download cleanup", || {
+        crate::peers::downloads::queue_cleanup(state, &row.id)
+    })
+}
+
 fn import_one<S: HostStorage>(state: &S, row: &DownloadRow) -> Result<Vec<String>> {
     let save_path = row
         .save_path
@@ -194,11 +203,7 @@ fn import_one<S: HostStorage>(state: &S, row: &DownloadRow) -> Result<Vec<String
         (true, false) => Placement::Beside,
         (false, _) => Placement::Skip,
     };
-    if state.setting_bool("acqDeleteAfterImport", false) {
-        until_it_lands(&BUSY_BACKOFF, "queue download cleanup", || {
-            crate::peers::downloads::queue_cleanup(state, &row.id)
-        })?;
-    }
+    owe_cleanup(state, row)?;
     // A replaced episode is only known once its number is, and what it replaces
     // depends on where the new file landed: collect both as they are placed.
     let mut placed: Vec<(Replaced, String)> = Vec::new();

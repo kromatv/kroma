@@ -103,6 +103,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_torrent_listed_without_its_counters_reads_as_zero() {
+        let torrent = serde_json::json!({ "name": "Film", "state": "missingFiles" });
+
+        let status = status_of("abc", &torrent, Vec::new());
+
+        assert_eq!(status.client_ref, "abc");
+        assert_eq!(status.progress, 0.0);
+        assert_eq!((status.down_bps, status.up_bps), (0, 0));
+        assert_eq!((status.peers, status.peers_seen), (0, 0));
+        assert_eq!(status.size_bytes, 0);
+        assert_eq!(status.lifetime_downloaded_bytes, 0);
+        assert_eq!(status.lifetime_uploaded_bytes, 0);
+        assert_eq!(status.save_path, None);
+        assert_eq!(status.error.as_deref(), Some("state: missingFiles"));
+    }
+
+    #[test]
     fn state_mapping_covers_every_qbit_state() {
         assert_eq!(state_of("error", 0.5), TorrentState::Error);
         assert_eq!(state_of("missingFiles", 0.5), TorrentState::Error);

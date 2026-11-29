@@ -339,6 +339,22 @@ mod tests {
 
     #[test]
     #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+    fn a_post_refused_for_an_expired_session_logs_in_and_is_sent_again() {
+        let s = FakeQbit::start(|key, n| match (key, n) {
+            ("POST /api/v2/torrents/stop", 1) => (403, "Forbidden".into()),
+            _ => (200, "Ok.".into()),
+        });
+
+        s.client().pause("abc").unwrap();
+
+        let reqs = s.requests();
+        let stops = reqs.iter().filter(|r| *r == "POST /api/v2/torrents/stop").count();
+        assert_eq!(stops, 2, "{reqs:?}");
+        assert!(reqs.contains(&"POST /api/v2/auth/login".to_string()), "{reqs:?}");
+    }
+
+    #[test]
+    #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
     fn a_login_the_server_does_not_confirm_is_an_error() {
         // qBittorrent answers 200 with "Fails." on bad credentials, so the STATUS
         // is not enough - the body has to be read.

@@ -182,6 +182,14 @@ fn film() -> Query {
     }
 }
 
+fn season() -> Query {
+    Query::Season {
+        tmdb_id: None,
+        title: "Severance".into(),
+        season: 2,
+    }
+}
+
 fn episode() -> Query {
     Query::Episode {
         tmdb_id: None,
@@ -193,14 +201,28 @@ fn episode() -> Query {
 
 #[test]
 fn a_film_search_keeps_only_the_film_categories() {
-    assert_eq!(film().narrow(&[2000, 2040, 5000]), Some(vec![2000, 2040]));
-    assert_eq!(episode().narrow(&[2000, 5040]), Some(vec![5040]));
+    assert_eq!(film().narrow(&[1000, 2000, 2040, 2999, 3000, 5000]), Some(vec![2000, 2040, 2999]));
+    assert_eq!(episode().narrow(&[2000, 4999, 5000, 5040, 5999, 6000]), Some(vec![5000, 5040, 5999]));
 }
 
 #[test]
 fn a_film_search_on_an_indexer_that_holds_only_series_asks_nothing() {
     assert_eq!(film().narrow(&[5000, 5040]), None);
     assert_eq!(episode().narrow(&[2000]), None);
+    assert_eq!(season().narrow(&[2000, 2040]), None);
+}
+
+#[test]
+fn a_film_search_still_asks_an_anime_tracker() {
+    assert_eq!(film().narrow(&[5070]), Some(vec![5070]));
+    assert_eq!(film().narrow(&[5000, 5070, 5080]), Some(vec![5070]));
+    assert_eq!(episode().narrow(&[5070]), Some(vec![5070]));
+}
+
+#[test]
+fn a_category_the_tracker_defined_itself_is_kept_for_every_search() {
+    assert_eq!(film().narrow(&[5000, 100_000, 100_042]), Some(vec![100_000, 100_042]));
+    assert_eq!(season().narrow(&[2000, 99_999, 100_000]), Some(vec![100_000]));
 }
 
 #[test]
@@ -210,5 +232,7 @@ fn a_free_text_search_and_an_indexer_of_any_category_keep_what_they_had() {
     };
 
     assert_eq!(text.narrow(&[5000]), Some(vec![5000]));
+    assert_eq!(text.narrow(&[]), Some(Vec::new()));
     assert_eq!(film().narrow(&[]), Some(Vec::new()));
+    assert_eq!(episode().narrow(&[]), Some(Vec::new()));
 }

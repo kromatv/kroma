@@ -22,8 +22,11 @@ use kroma_module_sdk::primitives::now_ms;
 mod bandwidth;
 mod claim;
 mod clients;
+mod contents;
 mod drops;
 mod engine;
+#[cfg(test)]
+pub(crate) mod fake_engine;
 mod fetch;
 mod gate;
 mod grab;

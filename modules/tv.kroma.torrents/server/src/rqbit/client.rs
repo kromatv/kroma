@@ -158,13 +158,6 @@ impl DownloadClient for RqbitClient {
             self.engine.api.forget(client_ref)
         }
     }
-
-    #[cfg(target_family = "wasm")]
-    fn cleanup_request(&self, client_ref: &str) -> Result<crate::engine::cleanup::Request> {
-        self.engine.forget_snapshot();
-        self.engine.forget_files(client_ref);
-        Ok(self.engine.api.cleanup_request(client_ref))
-    }
 }
 
 fn add_bytes(engine: &RqbitEngine, bytes: &[u8], req: &AddTorrentReq) -> Result<String> {

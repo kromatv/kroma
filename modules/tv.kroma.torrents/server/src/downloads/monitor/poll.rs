@@ -14,6 +14,16 @@ pub(super) struct Polled {
     pub(super) live: HashMap<String, LiveStat>,
 }
 
+struct Seen {
+    live: LiveStat,
+    completed: bool,
+}
+
+struct Lookup<'a> {
+    engine: &'a dyn DownloadClient,
+    batched: Option<HashMap<String, TorrentStatus>>,
+}
+
 impl DownloadManager {
     pub(super) fn poll_rows(&self, host: &dyn HostCtx, rows: &[DownloadRow]) -> Polled {
         let mut by_client: BTreeMap<&str, Vec<&DownloadRow>> = BTreeMap::new();
@@ -37,46 +47,35 @@ impl DownloadManager {
         let Some(engine) = self.polled_engine(client_id, rows) else {
             return polled;
         };
-        let refs: Vec<String> = rows.iter().map(|row| row.client_ref.clone()).collect();
-        let by_ref = match engine.batch_statuses(&refs) {
-            Some(Ok(found)) => Some(keyed(found)),
-            Some(Err(e)) => {
-                tracing::debug!(client = %client_id, error = %format!("{e:#}"), "status poll failed");
-                return polled;
-            }
-            None => None,
+        let Some(lookup) = Lookup::of(&*engine, rows, client_id) else {
+            return polled;
         };
         for row in rows {
-            let status = match &by_ref {
-                Some(found) => Ok(found.get(&row.client_ref.to_ascii_lowercase()).cloned()),
-                None => engine.status(&row.client_ref),
-            };
-            self.record_poll(host, &*engine, row, status, by_ref.is_some(), &mut polled);
+            if let Some(seen) = self.record_poll(host, &lookup, row) {
+                polled.completed_any |= seen.completed;
+                polled.live.insert(row.id.clone(), seen.live);
+            }
         }
         polled
     }
 
-    fn record_poll(
-        &self,
-        host: &dyn HostCtx,
-        engine: &dyn DownloadClient,
-        row: &DownloadRow,
-        status: anyhow::Result<Option<TorrentStatus>>,
-        batched: bool,
-        polled: &mut Polled,
-    ) {
-        let status = match status {
+    fn record_poll(&self, host: &dyn HostCtx, lookup: &Lookup<'_>, row: &DownloadRow) -> Option<Seen> {
+        let status = match lookup.status(row) {
             Ok(Some(status)) => status,
-            Ok(None) => return self.forget(row),
+            Ok(None) => {
+                self.forget(row);
+                return None;
+            }
             Err(e) => {
                 tracing::debug!(id = %row.id, error = %format!("{e:#}"), "status poll failed");
-                return;
+                return None;
             }
         };
-        polled.live.insert(row.id.clone(), LiveStat::from(&status));
-        if let Some(status) = with_files(engine, row, status, batched) {
-            polled.completed_any |= self.apply_status(host, row, &status);
-        }
+        let live = LiveStat::from(&status);
+        let completed = lookup
+            .with_files(row, status)
+            .is_some_and(|status| self.apply_status(host, row, &status));
+        Some(Seen { live, completed })
     }
 
     fn polled_engine(
@@ -115,34 +114,54 @@ impl DownloadManager {
     }
 }
 
+impl<'a> Lookup<'a> {
+    fn of(engine: &'a dyn DownloadClient, rows: &[&DownloadRow], client_id: &str) -> Option<Self> {
+        let refs: Vec<String> = rows.iter().map(|row| row.client_ref.clone()).collect();
+        let batched = match engine.batch_statuses(&refs) {
+            None => None,
+            Some(Ok(found)) => Some(keyed(found)),
+            Some(Err(e)) => {
+                tracing::debug!(client = %client_id, error = %format!("{e:#}"), "status poll failed");
+                return None;
+            }
+        };
+        Some(Self { engine, batched })
+    }
+
+    fn status(&self, row: &DownloadRow) -> anyhow::Result<Option<TorrentStatus>> {
+        match &self.batched {
+            Some(found) => Ok(found.get(&row.client_ref.to_ascii_lowercase()).cloned()),
+            None => self.engine.status(&row.client_ref),
+        }
+    }
+
+    fn with_files(&self, row: &DownloadRow, status: TorrentStatus) -> Option<TorrentStatus> {
+        if !awaits_its_files(row, &status) {
+            return Some(status);
+        }
+        self.batched.as_ref()?;
+        match self.engine.status(&row.client_ref) {
+            Ok(Some(details)) if !awaits_its_files(row, &details) => Some(details),
+            Ok(_) => None,
+            Err(e) => {
+                tracing::debug!(id = %row.id, error = %format!("{e:#}"), "torrent files unavailable");
+                None
+            }
+        }
+    }
+}
+
+fn awaits_its_files(row: &DownloadRow, status: &TorrentStatus) -> bool {
+    crate::engine::protocol_or_torrent(&row.protocol) == crate::engine::TORRENT
+        && is_finished(&row.protocol, status)
+        && status.files.is_empty()
+}
+
 fn keyed(found: Vec<TorrentStatus>) -> HashMap<String, TorrentStatus> {
     found
         .into_iter()
         .map(|status| (status.client_ref.to_ascii_lowercase(), status))
         .collect()
-}
-
-fn with_files(
-    engine: &dyn DownloadClient,
-    row: &DownloadRow,
-    status: TorrentStatus,
-    batched: bool,
-) -> Option<TorrentStatus> {
-    let torrent = crate::engine::protocol_or_torrent(&row.protocol) == crate::engine::TORRENT;
-    if !torrent || !is_finished(&row.protocol, &status) || !status.files.is_empty() {
-        return Some(status);
-    }
-    let details = if batched { engine.status(&row.client_ref) } else { Ok(None) };
-    match details {
-        Ok(Some(details)) if !is_finished(&row.protocol, &details) || !details.files.is_empty() => {
-            Some(details)
-        }
-        Ok(_) => None,
-        Err(e) => {
-            tracing::debug!(id = %row.id, error = %format!("{e:#}"), "torrent files unavailable");
-            None
-        }
-    }
 }
 
 #[cfg(test)]

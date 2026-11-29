@@ -198,6 +198,16 @@ async fn the_import_pass_reads_and_writes_the_ledger() {
     assert!(flipped);
 }
 
+#[tokio::test]
+async fn a_cleanup_for_a_download_the_ledger_no_longer_holds_is_refused() {
+    let host = ledger_host().await;
+
+    let queued = kroma_module_sdk::testing::blocking(move || queue_cleanup(&host, "gone")).await;
+
+    let error = format!("{:#}", queued.unwrap_err());
+    assert!(error.contains("download gone disappeared"), "{error}");
+}
+
 // Best effort by design: the row is already in the ledger, so a lifecycle call
 // that cannot be delivered must not propagate.
 #[tokio::test]

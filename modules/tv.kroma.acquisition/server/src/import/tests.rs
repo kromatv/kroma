@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use kroma_module_sdk::host::testing::StubHost;
 
 use super::*;
-use crate::peers::downloads::DOWNLOAD_DB;
+use crate::peers::downloads::{DOWNLOAD_DB, DOWNLOAD_GRAB};
 
 type Moves = Arc<Mutex<Vec<(String, String, String)>>>;
 
@@ -46,7 +46,16 @@ fn ledger(rows: Vec<Value>) -> axum::Router<Moves> {
             .push((id, "imported".to_string(), paths));
         Json(Ok::<_, String>(()))
     };
+    let drop_data = |State(moves): State<Moves>, Json(req): Json<Value>| async move {
+        let id = req["id"].as_str().unwrap_or_default().to_string();
+        moves
+            .lock()
+            .unwrap()
+            .push((id, "drop-data".to_string(), String::new()));
+        Json(Ok::<_, String>(true))
+    };
     axum::Router::new()
+        .route("/_port/tv.kroma.torrents/grab/drop-data", post(drop_data))
         .route("/_port/tv.kroma.torrents/db/completed", post(completed))
         .route("/_port/tv.kroma.torrents/db/set-status", post(set_status))
         .route(
@@ -56,7 +65,9 @@ fn ledger(rows: Vec<Value>) -> axum::Router<Moves> {
 }
 
 fn ledger_host(base: &str, token: &str) -> StubHost {
-    let host = StubHost::with_db("acq-import").with_point(DOWNLOAD_DB, None, base, token);
+    let host = StubHost::with_db("acq-import")
+        .with_point(DOWNLOAD_DB, None, base, token)
+        .with_point(DOWNLOAD_GRAB, None, base, token);
     crate::rules::schema::install(host.store());
     host
 }
@@ -79,6 +90,33 @@ async fn a_placed_import_is_marked_on_the_ledger_with_its_files() {
         ("f1", "imported")
     );
     assert!(moves[0].2.contains("S01E01.mkv"), "{}", moves[0].2);
+}
+
+#[tokio::test]
+async fn a_cleanup_is_owed_only_when_the_admin_asked_to_delete_after_import() {
+    let moves = Moves::default();
+    let resolve = kroma_module_sdk::testing::serve(ledger(Vec::new()), moves.clone()).await;
+    let (base, token) = resolve().expect("the fake ledger is up");
+    let keeping = ledger_host(&base, &token);
+    let deleting = ledger_host(&base, &token).with_setting("acqDeleteAfterImport", json!(true));
+    let row: DownloadRow =
+        serde_json::from_value(season_row("f1", Path::new("/downloads/f1"))).unwrap();
+    let heard = moves.clone();
+
+    let (kept, deleted) = kroma_module_sdk::testing::blocking(move || {
+        owe_cleanup(&keeping, &row)?;
+        let kept = heard.lock().unwrap().clone();
+        owe_cleanup(&deleting, &row)?;
+        anyhow::Ok((kept, heard.lock().unwrap().clone()))
+    })
+    .await
+    .unwrap();
+
+    assert!(kept.is_empty(), "{kept:?}");
+    assert_eq!(
+        deleted,
+        vec![("f1".to_string(), "drop-data".to_string(), String::new())]
+    );
 }
 
 #[tokio::test]

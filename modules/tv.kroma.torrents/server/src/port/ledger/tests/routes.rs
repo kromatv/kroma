@@ -1,6 +1,7 @@
 //! Every route the ledger port mounts, answered against a real migrated store.
 
 use super::*;
+use crate::downloads::fake_engine::{Fake, holding, on_client, torrent};
 
 #[tokio::test]
 async fn every_route_is_mounted_where_a_consumer_calls_it() {
@@ -137,14 +138,9 @@ async fn dropping_the_data_of_a_row_leaves_the_row_in_the_ledger() {
 
 #[tokio::test]
 async fn dropping_the_data_is_owed_to_the_monitor_rather_than_asked_of_the_client() {
-    let removes = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-    let host = with_manager(client_that_counts_removes(Arc::clone(&removes)).await);
-    let row = DownloadRow {
-        client_id: "qb".into(),
-        client_ref: "abc".into(),
-        ..row_with_id("d1")
-    };
-    crate::db::insert_download(host.db(), &row).unwrap();
+    let fake = Fake::default();
+    let rows = [on_client("d1", "imported", "abc")];
+    let host = with_manager(holding("ledger-drop-owed", &rows, &fake).await);
 
     post(
         host.clone(),
@@ -155,7 +151,7 @@ async fn dropping_the_data_is_owed_to_the_monitor_rather_than_asked_of_the_clien
 
     let owed = crate::db::deferred_drops(&host.store().get().unwrap()).unwrap();
     assert_eq!(owed, ["d1"]);
-    assert_eq!(removes.load(std::sync::atomic::Ordering::SeqCst), 0);
+    assert!(fake.calls().is_empty());
 }
 
 #[tokio::test]
@@ -175,31 +171,6 @@ async fn a_failed_cleanup_write_keeps_the_import_retryable() {
     assert!(answer["Err"].as_str().unwrap().contains("deferred_drops"));
     let conn = host.db().get().unwrap();
     assert_eq!(crate::db::get_download(&conn, "d1").unwrap().unwrap().status, "completed");
-}
-
-async fn client_that_counts_removes(removes: Arc<std::sync::atomic::AtomicUsize>) -> DbHost {
-    let host = migrated_host();
-    let client = crate::db::DownloadClientRow {
-        kind: "qbittorrent".into(),
-        ..crate::db::test_support::client("qb", 50, true, 1)
-    };
-    crate::db::insert_download_client(host.store(), &client).unwrap();
-    let remove = move |axum::Json(_): axum::Json<serde_json::Value>| {
-        removes.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        async { axum::Json(Ok::<(), String>(())) }
-    };
-    let router = axum::Router::new().route(
-        "/_port/tv.kroma.torrents/client/remove",
-        axum::routing::post(remove),
-    );
-    let resolve = kroma_module_sdk::testing::serve(router, ()).await;
-    let (base, token) = resolve().expect("the fake engine is up");
-    host.with_point(
-        crate::engine::remote::DOWNLOAD_CLIENT,
-        Some("qbittorrent"),
-        &base,
-        &token,
-    )
 }
 
 #[tokio::test]
@@ -251,6 +222,19 @@ async fn a_completed_legacy_torrent_waits_if_its_file_list_cannot_be_recovered()
     let (_, answer) = post(host, "/_port/tv.kroma.torrents/db/completed", json!({})).await;
 
     assert_eq!(answer["Ok"], json!([]));
+}
+
+#[tokio::test]
+async fn a_completed_torrent_with_no_recorded_files_is_handed_over_with_the_files_its_client_lists() {
+    let fake = Fake::holding(vec![torrent("abc", 1.0, "seeding")]);
+    let rows = [on_client("d1", "completed", "abc")];
+    let host = with_manager(holding("ledger-recovered", &rows, &fake).await);
+
+    let (_, answer) = post(host.clone(), "/_port/tv.kroma.torrents/db/completed", json!({})).await;
+
+    assert_eq!(answer["Ok"][0]["content_rel_paths"], json!(["abc/film.mkv"]));
+    let kept = crate::db::download_contents(host.store(), "d1").unwrap();
+    assert_eq!(kept, ["abc/film.mkv"]);
 }
 
 #[tokio::test]

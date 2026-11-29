@@ -24,10 +24,7 @@ impl DownloadManager {
     /// Spawn the resident monitor. Call once.
     pub fn spawn_monitor(self: &Arc<Self>, host: Arc<dyn HostCtx>) {
         let manager = self.clone();
-        let cleanup_host = Arc::clone(&host);
         tokio::spawn(async move { manager.monitor_loop(host).await });
-        let manager = Arc::clone(self);
-        tokio::spawn(async move { manager.cleanup_loop(cleanup_host).await });
     }
 
     async fn monitor_loop(self: Arc<Self>, host: Arc<dyn HostCtx>) {
@@ -81,6 +78,7 @@ impl DownloadManager {
         }
         let had_active = self.tick(host);
         self.sample_bandwidth(host);
+        self.retry_deferred_drops();
         had_active
     }
 

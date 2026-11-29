@@ -135,10 +135,14 @@ impl DownloadManager {
         db::get_download(&ledger, id)?.ok_or_else(|| anyhow!("download not found"))
     }
 
-    fn client_of(&self, row: &DownloadRow) -> Result<DownloadClientRow> {
-        let clients = self.store().get()?;
-        db::get_download_client(&clients, &row.client_id)?
+    pub(super) fn client_of(&self, row: &DownloadRow) -> Result<DownloadClientRow> {
+        self.configured_client(row)?
             .ok_or_else(|| anyhow!("download client no longer configured"))
+    }
+
+    pub(super) fn configured_client(&self, row: &DownloadRow) -> Result<Option<DownloadClientRow>> {
+        let clients = self.store().get()?;
+        Ok(db::get_download_client(&clients, &row.client_id)?)
     }
 }
 

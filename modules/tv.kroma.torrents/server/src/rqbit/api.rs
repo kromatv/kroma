@@ -188,12 +188,6 @@ impl Api {
         self.act(client_ref, "delete")
     }
 
-    #[cfg(target_family = "wasm")]
-    pub(super) fn cleanup_request(&self, client_ref: &str) -> crate::engine::cleanup::Request {
-        let url = self.url(&format!("/torrents/{}/delete", encode(client_ref)));
-        crate::engine::cleanup::Request::helper(url, self.authorization.clone())
-    }
-
     pub(super) fn add_peers(&self, client_ref: &str, peers: &[SocketAddr]) -> Result<usize> {
         let url = self.url(&format!("/torrents/{client_ref}/add_peers"));
         let body: Vec<String> = peers.iter().map(ToString::to_string).collect();
