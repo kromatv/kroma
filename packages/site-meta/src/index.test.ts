@@ -1,8 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { site } from './index';
 
-const properties = [site.url, site.tvUrl, site.uiUrl, site.modulesUrl, site.packagesUrl];
-const urls = [...properties, site.repo, ...Object.values(site.links)];
+const properties = [
+  site.url,
+  site.tvUrl,
+  site.uiUrl,
+  site.modulesUrl,
+  site.packagesUrl,
+  site.linguaUrl,
+];
+const urls = [
+  ...properties,
+  site.repo,
+  ...Object.values(site.links),
+  ...Object.values(site.funding),
+];
 
 describe('site', () => {
   it('serves every address over https', () => {

@@ -57,6 +57,7 @@ export function SiteFooter() {
         { label: m.footer_link_source(), href: site.repo },
         { label: m.footer_link_install_guide(), to: '/docs' },
         { label: m.footer_link_contribute(), href: site.links.contributing },
+        { label: m.footer_link_sponsor(), to: '/sponsor' },
       ],
     },
     {
