@@ -19,6 +19,17 @@ pub(super) struct Covered {
 pub(super) struct Answer {
     pub(super) key: String,
     pub(super) shift: Shift,
+    pub(super) first: u64,
+}
+
+impl Answer {
+    fn of(key: String, shift: Shift, cut: &Cut) -> Self {
+        Self {
+            key,
+            shift,
+            first: cut.sequence,
+        }
+    }
 }
 
 #[derive(Default)]
@@ -89,7 +100,7 @@ impl Sessions {
             let Some((cut, shift)) = whole_cut(&session, anchor).await else {
                 continue;
             };
-            best = Some(covered(Answer { key: other, shift }, session, cut));
+            best = Some(covered(Answer::of(other, shift, &cut), session, cut));
         }
         best
     }
@@ -141,6 +152,7 @@ mod tests {
         Answer {
             key: key.to_string(),
             shift: shift_at(seconds),
+            first: seconds / 6,
         }
     }
 

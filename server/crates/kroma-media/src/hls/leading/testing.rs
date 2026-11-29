@@ -1,0 +1,156 @@
+use super::super::boxes::{children, read_u32, top};
+use super::super::retime::testing::{full, mp4};
+use super::{samples, tracks};
+
+const MOOF_BASED: u32 = 0x02_0000;
+const KEY: u32 = 0x0200_0000;
+const NOT_KEY: u32 = 0x0101_0000;
+pub(super) const PICTURE_BYTES: usize = 8;
+const SOUND_BYTES: usize = 4;
+const SOUNDS: u8 = 3;
+
+#[derive(Clone, Copy)]
+pub(super) struct Picture {
+    duration: u32,
+    offset: i32,
+    key: bool,
+}
+
+pub(super) const fn key(duration: u32, offset: i32) -> Picture {
+    Picture {
+        duration,
+        offset,
+        key: true,
+    }
+}
+
+pub(super) const fn picture(duration: u32, offset: i32) -> Picture {
+    Picture {
+        duration,
+        offset,
+        key: false,
+    }
+}
+
+#[derive(Debug, PartialEq)]
+pub(super) struct Shown {
+    pub(super) decoded: i64,
+    pub(super) presented: i64,
+    pub(super) payload: Vec<u8>,
+}
+
+pub(super) fn fragment(version: u8, pictures: &[Picture]) -> Vec<u8> {
+    let video = pictures.len() * PICTURE_BYTES;
+    let measured = moof(version, pictures, (0, 0)).len() + 8;
+    let moof = moof(version, pictures, (measured, measured + video));
+    let data: Vec<u8> = (0..pictures.len())
+        .flat_map(picture_bytes)
+        .chain((0..SOUNDS).flat_map(sound_bytes))
+        .collect();
+    [mp4(b"styp", b"msdh\0\0\0\0"), moof, mp4(b"mdat", &data)].concat()
+}
+
+pub(super) fn picture_bytes(index: usize) -> Vec<u8> {
+    vec![u8::try_from(index + 1).expect("a small index"); PICTURE_BYTES]
+}
+
+pub(super) fn sound_bytes(index: u8) -> Vec<u8> {
+    vec![0xa0 + index; SOUND_BYTES]
+}
+
+pub(super) fn shown(segment: &[u8]) -> Vec<Shown> {
+    let moof = top(segment, b"moof").expect("a fragment");
+    let video = tracks(segment, &moof).expect("readable tracks").remove(0);
+    let version = video.trun.version(segment);
+    let mut at = video.data;
+    let mut decoded = 0;
+    let mut shown = Vec::new();
+    for sample in samples(segment, &video.trun).expect("readable samples") {
+        let end = at + usize::try_from(sample.size).expect("a small sample");
+        shown.push(Shown {
+            decoded,
+            presented: sample.presented(decoded, version),
+            payload: segment[at..end].to_vec(),
+        });
+        decoded += i64::from(sample.duration);
+        at = end;
+    }
+    shown
+}
+
+pub(super) fn sounds(segment: &[u8]) -> Vec<Vec<u8>> {
+    let moof = top(segment, b"moof").expect("a fragment");
+    let sound = tracks(segment, &moof).expect("readable tracks").remove(1);
+    let count = read_u32(segment, sound.trun.body + 4).expect("a count");
+    (0..usize::try_from(count).expect("a small count"))
+        .map(|index| sound.data + index * SOUND_BYTES)
+        .map(|at| segment[at..at + SOUND_BYTES].to_vec())
+        .collect()
+}
+
+pub(super) fn ends_where_its_boxes_end(segment: &[u8]) -> bool {
+    children(segment, 0..segment.len())
+        .last()
+        .is_some_and(|last| last.inner().end == segment.len())
+}
+
+fn moof(version: u8, pictures: &[Picture], (video, sound): (usize, usize)) -> Vec<u8> {
+    let trafs = [
+        traf(1, run(version, 0x0f01, &video_entries(pictures, video))),
+        traf(2, run(0, 0x0201, &sound_entries(sound))),
+    ];
+    mp4(
+        b"moof",
+        &[full(b"mfhd", 0, &1u32.to_be_bytes()), trafs.concat()].concat(),
+    )
+}
+
+fn video_entries(pictures: &[Picture], at: usize) -> Vec<u8> {
+    let count = u32::try_from(pictures.len()).expect("a few pictures");
+    let size = u32::try_from(PICTURE_BYTES).expect("a small picture");
+    let entries = pictures.iter().flat_map(|picture| {
+        let flags = if picture.key { KEY } else { NOT_KEY };
+        [
+            picture.duration,
+            size,
+            flags,
+            u32::from_be_bytes(picture.offset.to_be_bytes()),
+        ]
+    });
+    head(count, at)
+        .chain(entries)
+        .flat_map(u32::to_be_bytes)
+        .collect()
+}
+
+fn sound_entries(at: usize) -> Vec<u8> {
+    let size = u32::try_from(SOUND_BYTES).expect("a small sound");
+    let entries = (0..SOUNDS).map(|_| size);
+    head(u32::from(SOUNDS), at)
+        .chain(entries)
+        .flat_map(u32::to_be_bytes)
+        .collect()
+}
+
+fn head(count: u32, at: usize) -> impl Iterator<Item = u32> {
+    [count, u32::try_from(at).expect("a small offset")].into_iter()
+}
+
+fn traf(track: u32, trun: Vec<u8>) -> Vec<u8> {
+    let tfhd = flagged(b"tfhd", (0, MOOF_BASED), &track.to_be_bytes());
+    mp4(
+        b"traf",
+        &[tfhd, full(b"tfdt", 1, &0u64.to_be_bytes()), trun].concat(),
+    )
+}
+
+fn run(version: u8, flags: u32, fields: &[u8]) -> Vec<u8> {
+    flagged(b"trun", (version, flags), fields)
+}
+
+pub(super) fn flagged(kind: &[u8; 4], (version, flags): (u8, u32), fields: &[u8]) -> Vec<u8> {
+    mp4(
+        kind,
+        &[[version].as_slice(), &flags.to_be_bytes()[1..], fields].concat(),
+    )
+}

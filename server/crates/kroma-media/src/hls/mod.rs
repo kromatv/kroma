@@ -18,6 +18,7 @@ mod ffmpeg;
 mod fit;
 mod hwaccel;
 mod key;
+mod leading;
 mod live;
 mod mode;
 mod naming;

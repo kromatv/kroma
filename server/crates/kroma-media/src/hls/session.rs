@@ -20,12 +20,12 @@ use tracing::{info, warn};
 
 use super::admission::{max_live_transcodes, Refusal};
 use super::Asked;
-use super::covered::Serving;
+use super::covered::{Answer, Serving};
 use super::ffmpeg::{detect_burst, spawn_stream};
 use super::hwaccel::Pipeline;
+use super::leading::served;
 use super::live::Plan;
 use super::naming::{contains, content_type, is_safe_name, seg_index, session_dir};
-use super::retime::{retimed, Shift};
 use super::start::{keyframe_before, seeks, Start};
 use super::window::Window;
 use super::{StreamMode, VideoMode};
@@ -154,7 +154,7 @@ impl Sessions {
         if !is_safe_name(name) {
             return None;
         }
-        let (session, shift) = self.serving_session(key).await?;
+        let (session, answer) = self.serving_session(key).await?;
         session.touch().await;
         let idx = seg_index(name);
         // A pruned segment is never reproduced (the remux only moves forward), so
@@ -169,7 +169,7 @@ impl Sessions {
                 let bytes = if name.ends_with(".m3u8") {
                     ended(&session, bytes).await
                 } else {
-                    retimed(bytes, idx.and(shift.as_ref()))
+                    served(bytes, idx, answer.as_ref())
                 };
                 return Some((bytes, content_type(name)));
             }
@@ -270,13 +270,13 @@ impl Sessions {
         self.reap_superseded(&mut map, key, opener).await
     }
 
-    async fn serving_session(&self, key: &str) -> Option<(Arc<Session>, Option<Shift>)> {
+    async fn serving_session(&self, key: &str) -> Option<(Arc<Session>, Option<Answer>)> {
         if let Some(session) = self.inner.lock().await.get(key).cloned() {
             return Some((session, None));
         }
         let answer = self.serving.answering(key).await?;
         let session = self.inner.lock().await.get(&answer.key).cloned()?;
-        Some((session, Some(answer.shift)))
+        Some((session, Some(answer)))
     }
 }
 

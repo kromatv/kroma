@@ -3,6 +3,7 @@ use std::ops::Range;
 #[derive(Clone, Copy)]
 pub(super) struct Child {
     pub(super) kind: [u8; 4],
+    pub(super) start: usize,
     pub(super) body: usize,
     end: usize,
 }
@@ -59,7 +60,12 @@ impl Iterator for Children<'_> {
             return None;
         }
         self.at = end;
-        Some(Child { kind, body, end })
+        Some(Child {
+            kind,
+            start: at,
+            body,
+            end,
+        })
     }
 }
 
@@ -71,6 +77,12 @@ pub(super) fn read_u32(buf: &[u8], at: usize) -> Option<u32> {
 pub(super) fn read_u64(buf: &[u8], at: usize) -> Option<u64> {
     let bytes = buf.get(at..at.checked_add(8)?)?;
     Some(u64::from_be_bytes(bytes.try_into().ok()?))
+}
+
+pub(super) fn write_u32(buf: &mut [u8], at: usize, value: u32) {
+    if let Some(field) = at.checked_add(4).and_then(|end| buf.get_mut(at..end)) {
+        field.copy_from_slice(&value.to_be_bytes());
+    }
 }
 
 pub(super) fn read_time(buf: &[u8], at: usize, version: u8) -> Option<u64> {
@@ -89,5 +101,12 @@ pub(super) fn write_time(buf: &mut [u8], at: usize, version: u8, value: u64) {
         .and_then(|end| buf.get_mut(at..end))
     {
         field.copy_from_slice(bytes);
+    }
+}
+
+pub(super) fn reduce<N: TryInto<u64>>(buf: &mut [u8], (at, version): (usize, u8), by: N) {
+    if let Some(value) = read_time(buf, at, version) {
+        let by = by.try_into().unwrap_or(u64::MAX);
+        write_time(buf, at, version, value.saturating_sub(by));
     }
 }
