@@ -101,6 +101,49 @@ fn leaning_clip(dir: &Path) -> Option<PathBuf> {
         .then_some(path)
 }
 
+fn reordering_clip(dir: &Path) -> Option<PathBuf> {
+    let path = dir.join("reordering.mkv");
+    std::process::Command::new("ffmpeg")
+        .args(["-v", "error"])
+        .args(input::generated("testsrc=duration=4:size=64x48:rate=25"))
+        .args(["-c:v", "libx264", "-bf", "1", "-g", "3", "-keyint_min", "3"])
+        .args(["-sc_threshold", "0", "-y"])
+        .arg(&path)
+        .status()
+        .ok()?
+        .success()
+        .then_some(path)
+}
+
+fn remux_begins(path: &Path, seek: f64) -> Option<f64> {
+    let out = path.with_extension("remux.mkv");
+    std::process::Command::new("ffmpeg")
+        .args(["-v", "error", "-y", "-noaccurate_seek", "-ss"])
+        .arg(format!("{seek:.3}"))
+        .args(input::file(path))
+        .args(["-copyts", "-start_at_zero", "-map", "0:v:0", "-c", "copy"])
+        .arg(&out)
+        .status()
+        .ok()?
+        .success()
+        .then_some(())?;
+    let probed = std::process::Command::new("ffprobe")
+        .args(["-v", "error", "-select_streams", "v:0"])
+        .args([
+            "-show_entries",
+            "packet=pts_time",
+            "-read_intervals",
+            "%+#1",
+        ])
+        .args(["-of", "csv=p=0"])
+        .args(input::file(&out))
+        .output()
+        .ok()?;
+    String::from_utf8_lossy(&probed.stdout)
+        .lines()
+        .find_map(|line| line.trim().trim_end_matches(',').parse().ok())
+}
+
 #[tokio::test]
 async fn a_seek_starts_on_the_keyframe_at_or_before_the_second_asked_for() {
     let dir = kroma_testing::temp_dir("hls-keyframe");
@@ -125,6 +168,24 @@ async fn a_keyframe_leaning_on_sets_sent_before_it_is_passed_over_for_one_that_s
 
     assert!((entry.start - 4.0).abs() < 0.05, "{}", entry.start);
     assert!((entry.seek - entry.start - PAST_THE_KEYFRAME).abs() < 1e-9);
+}
+
+#[tokio::test]
+async fn a_remux_begins_on_the_probed_keyframe_where_ffmpeg_steps_back_before_seeking() {
+    let dir = kroma_testing::temp_dir("hls-keyframe-step-back");
+    let Some(path) = reordering_clip(dir.path()) else {
+        return;
+    };
+
+    let entry = entry_before(&path, 2.05).await;
+    let begins = remux_begins(&path, entry.seek).expect("a remux");
+
+    assert!((entry.start - 2.04).abs() < 0.005, "{}", entry.start);
+    assert!(
+        (begins - entry.start).abs() < 0.005,
+        "{begins} {}",
+        entry.start
+    );
 }
 
 #[tokio::test]
@@ -188,4 +249,25 @@ fn a_frame_carrying_side_data_is_read_by_its_time() {
 
     assert!(found.whole);
     assert!((found.secs - 171.797).abs() < 1e-9);
+}
+
+#[test]
+fn ffmpeg_steps_back_before_seeking_matroska_whose_video_reorders_frames() {
+    let probed = "has_b_frames=2\nformat_name=matroska,webm\n";
+
+    assert_eq!(lead(probed), FFMPEG_STEP_BACK);
+}
+
+#[test]
+fn a_container_that_seeks_by_presentation_time_takes_no_step_back() {
+    let probed = "has_b_frames=2\nformat_name=mov,mp4,m4a,3gp,3g2,mj2\n";
+
+    assert_eq!(lead(probed), 0.0);
+}
+
+#[test]
+fn video_that_does_not_reorder_frames_takes_no_step_back() {
+    let probed = "has_b_frames=0\nformat_name=matroska,webm\n";
+
+    assert_eq!(lead(probed), 0.0);
 }

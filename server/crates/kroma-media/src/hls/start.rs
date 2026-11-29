@@ -14,6 +14,8 @@ use crate::input;
 const FIRST_FRAME_WAIT: Duration = Duration::from_secs(3);
 const STEPS_BACK: [f64; 6] = [1.0, 2.0, 4.0, 8.0, 16.0, 32.0];
 const PAST_THE_KEYFRAME: f64 = 0.005;
+const FFMPEG_STEP_BACK: f64 = 3.0 / 23.0;
+const SEEKS_BY_PTS: [&str; 5] = ["mov", "mxf", "nut", "dhav", "dvdvideo"];
 
 /// The start a client adds its own clock to. The probe of the source guesses it
 /// before ffmpeg has written anything; the first segment on disk settles it,
@@ -95,7 +97,9 @@ struct Keyframe {
 /// Read as one frame FROM the anchor, not a scan of the window before it: the
 /// demuxer's seek, counted like `-ss` from where the file's clock begins, is the
 /// seek `-ss` will make, so the first frame handed back is the answer, and a scan
-/// would demux every byte of that window instead.
+/// would demux every byte of that window instead. Where ffmpeg steps back before
+/// it seeks, on a container that does not seek by presentation time holding
+/// video that reorders frames, the seek it is handed carries that step.
 ///
 /// A keyframe that does not decode on its own, an IDR picture leaning on
 /// parameter sets sent before it, is passed over for one further back that does:
@@ -107,16 +111,56 @@ pub(super) async fn entry_before(input: &Path, anchor: f64) -> Entry {
             seek: anchor,
         };
     }
-    let found = keyframe(input, anchor).await;
+    let (found, lead) = tokio::join!(keyframe(input, anchor), step_back(input));
     let start = found.as_ref().map_or(anchor, |found| found.secs);
     let unseekable = Entry {
         start,
         seek: anchor,
     };
-    match found {
+    let entry = match found {
         Some(found) if !found.whole => whole_before(input, found.secs).await.unwrap_or(unseekable),
         _ => unseekable,
+    };
+    Entry {
+        seek: entry.seek + lead,
+        ..entry
     }
+}
+
+async fn step_back(input: &Path) -> f64 {
+    let Ok(out) = Command::new("ffprobe")
+        .args([
+            "-v",
+            "error",
+            "-show_entries",
+            "format=format_name:stream=has_b_frames",
+        ])
+        .args(["-of", "default=nw=1"])
+        .args(input::file(input))
+        .output()
+        .await
+    else {
+        return 0.0;
+    };
+    lead(&String::from_utf8_lossy(&out.stdout))
+}
+
+fn lead(probed: &str) -> f64 {
+    let by_pts = values(probed, "format_name")
+        .any(|names| names.split(',').any(|name| SEEKS_BY_PTS.contains(&name)));
+    let reorders = values(probed, "has_b_frames")
+        .any(|delay| delay.parse::<u32>().is_ok_and(|delay| delay > 0));
+    if reorders && !by_pts {
+        FFMPEG_STEP_BACK
+    } else {
+        0.0
+    }
+}
+
+fn values<'a>(probed: &'a str, key: &'a str) -> impl Iterator<Item = &'a str> {
+    probed
+        .lines()
+        .filter_map(move |line| Some(line.strip_prefix(key)?.strip_prefix('=')?.trim()))
 }
 
 async fn whole_before(input: &Path, broken: f64) -> Option<Entry> {
