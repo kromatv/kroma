@@ -23,7 +23,7 @@ async fn the_first_eight_titles_of_for_you_are_noted_once_a_day() {
     let again = note_shown(&state, &user, &sections);
 
     let head: Vec<&str> = ids_of(row(&sections, FOR_YOU).unwrap()).into_iter().take(HEAD).collect();
-    let mut expected: Vec<String> = head.iter().map(|id| id.to_string()).collect();
+    let mut expected: Vec<String> = head.iter().map(ToString::to_string).collect();
     expected.sort();
     assert_eq!(noted(&state), expected);
     assert!(again.is_none());

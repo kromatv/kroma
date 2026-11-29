@@ -11,7 +11,7 @@ fn viewer(pool: &Pool, name: &str) -> String {
 }
 
 fn note(pool: &Pool, user_id: &str, day: i64, titles: &[&str]) {
-    let title_ids: Vec<String> = titles.iter().map(|t| t.to_string()).collect();
+    let title_ids: Vec<String> = titles.iter().map(ToString::to_string).collect();
     note_for_you_shown(pool, ForYouHead { user_id, day, title_ids: &title_ids }).unwrap();
 }
 
