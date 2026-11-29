@@ -28,6 +28,11 @@ export function entryBackdrop(client: KromaClient, entry: HomeEntry, width?: num
   );
 }
 
+/** The title's logo, its name as artwork, or `null` when the provider has none. */
+export function entryLogo(client: KromaClient, entry: HomeEntry, width?: number): string | null {
+  return client.media.artwork.resolve(entryMetadata(entry)?.logoUrl, width);
+}
+
 /** Year, then runtime for a film or the season count for a show, then up to
  * two genres. */
 export function entryFacts(t: Translate, entry: HomeEntry): string[] {
