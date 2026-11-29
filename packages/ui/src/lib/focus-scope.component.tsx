@@ -11,6 +11,7 @@ import type { Direction } from '@kromatv/spatial-nav';
 import { NavigatorView, RemoteProvider, useLockNavigator } from '@kromatv/spatial-nav/react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { type StyleProp, View, type ViewStyle } from 'react-native';
+import { useDirection } from './direction';
 import { createFocusEntry, FocusEntryProvider } from './focus-entry';
 import { FocusLiftHost, GROUNDED, LIFTED } from './focus-lift';
 import {
@@ -157,6 +158,7 @@ function useLockFocusBehind(active: boolean): void {
  * from the tree.
  */
 function FocusRegion({ children, style, onKey }: Readonly<FocusGroupProps>) {
+  const rightToLeft = useDirection() === 'rtl';
   // A group is only a group to a navigator. Unscoped - the browser app, a
   // phone - there is none to register with, and asking would throw ("No
   // registered spatial navigator"), so the row is a plain view. This is the
@@ -174,6 +176,7 @@ function FocusRegion({ children, style, onKey }: Readonly<FocusGroupProps>) {
         // row after it. No wrapper view - one would collapse the row.
         <NavigatorView
           direction="horizontal"
+          rightToLeft={rightToLeft}
           onKey={onKey}
           style={flat([style, held ? LIFTED : GROUNDED])}
         >

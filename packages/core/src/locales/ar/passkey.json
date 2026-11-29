@@ -1,0 +1,10 @@
+{
+  "passkey.authFailed": "تعذّر تسجيل الدخول بمفتاح المرور",
+  "passkey.ceremonyExpired": "انتهت صلاحية طلب مفتاح المرور. أعد المحاولة.",
+  "passkey.defaultName": "مفتاح المرور",
+  "passkey.notFound": "تعذّر العثور على مفتاح المرور",
+  "passkey.originInvalid": "تتطلب مفاتيح المرور اتصالًا آمنًا (HTTPS)",
+  "passkey.originMissing": "مصدر الطلب مفقود",
+  "passkey.registerFailed": "تعذّر حفظ مفتاح المرور",
+  "passkey.startFailed": "تعذّر بدء طلب مفتاح المرور"
+}

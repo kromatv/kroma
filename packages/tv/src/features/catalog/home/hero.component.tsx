@@ -19,6 +19,7 @@ import {
   typeSpec as textRoles,
   fontSizes as textSizes,
   tintGradient,
+  useLineKeys,
   useStyles,
   Veil,
 } from '@kromatv/ui/kit';
@@ -81,6 +82,7 @@ export function Hero({ slides, onPlay, onSelectEntry, maskInset }: Readonly<Hero
   const s = useStyles(sDefinition);
 
   const t = useT();
+  const { back, ahead } = useLineKeys();
   const primary = useRef<FocusHandle>(null);
   const [focused, setFocused] = useState<HeroButton | null>(null);
   const held = focused !== null;
@@ -156,9 +158,9 @@ export function Hero({ slides, onPlay, onSelectEntry, maskInset }: Readonly<Hero
             if (slides.length < 2) {
               return false;
             }
-            if (direction === 'left' && focused === 'primary') {
+            if (direction === back && focused === 'primary') {
               page(-1);
-            } else if (direction === 'right' && focused === last) {
+            } else if (direction === ahead && focused === last) {
               page(1);
             } else {
               return false;

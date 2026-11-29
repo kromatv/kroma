@@ -1,6 +1,7 @@
 import { NavigatorNode, type NodeHandle } from '@kromatv/spatial-nav/react';
 import { memo, type ReactElement, useCallback } from 'react';
 import { View, type ViewStyle } from 'react-native';
+import { useDirection } from '#ui/lib/direction';
 
 interface GridRowProps<T> {
   data: readonly T[];
@@ -49,7 +50,12 @@ function GridRowImpl<T>({
   }
 
   return (
-    <NavigatorNode ref={attach} index={row} orientation="horizontal">
+    <NavigatorNode
+      ref={attach}
+      index={row}
+      orientation="horizontal"
+      rightToLeft={useDirection() === 'rtl'}
+    >
       <View style={[style, { top }]}>{cells}</View>
     </NavigatorNode>
   );

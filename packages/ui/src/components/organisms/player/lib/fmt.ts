@@ -1,5 +1,6 @@
 /** Player-chrome formatting helpers shared by web + TV. */
 
+import { intlLocale } from '@kromatv/i18n';
 import { clamp01 } from '#ui/components/atoms/progress';
 
 const FRENCH = /^fr(?:[-_]|$)/i;
@@ -24,7 +25,7 @@ export function endsAtClock(remainingMs: number | null | undefined, locale?: str
     return frenchClock(at);
   }
   try {
-    return at.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+    return at.toLocaleTimeString(intlLocale(locale), { hour: 'numeric', minute: '2-digit' });
   } catch {
     return frenchClock(at);
   }

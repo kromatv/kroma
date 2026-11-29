@@ -1,3 +1,4 @@
+import { intlLocale } from '@kromatv/i18n';
 import { hasPermission, type Invite, type Permission } from '@kromatv/client/accounts';
 import { PERMISSIONS } from '@kromatv/core';
 import { useLocale, useT } from '@kromatv/ui';
@@ -211,7 +212,9 @@ function CreatedLink({ link, expiresAt }: Readonly<{ link: string; expiresAt: nu
       </InputGroup.Root>
       <Row gap={10} align="center" wrap>
         <Badge tone="success">
-          {t('admin.expiresOn', { date: new Date(expiresAt * 1000).toLocaleDateString(locale) })}
+          {t('admin.expiresOn', {
+            date: new Date(expiresAt * 1000).toLocaleDateString(intlLocale(locale)),
+          })}
         </Badge>
       </Row>
       <Text variant="meta" color="textDim">
@@ -235,7 +238,7 @@ function PendingInviteRow({ inv, onChange }: Readonly<{ inv: Invite; onChange: (
     t(p.labelKey),
   );
   const expiresOn = t('admin.expiresOn', {
-    date: new Date(inv.expiresAt * 1000).toLocaleDateString(locale),
+    date: new Date(inv.expiresAt * 1000).toLocaleDateString(intlLocale(locale)),
   });
 
   async function revoke() {

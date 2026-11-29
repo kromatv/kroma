@@ -311,3 +311,68 @@ describe('nested containers', () => {
     expect(nav.focusedId).toBe('b');
   });
 });
+
+function mirroredRow(items: readonly string[]): SpatialNavigator {
+  const nav = new SpatialNavigator();
+  nav.registerNode('page', { orientation: 'vertical' });
+  nav.registerNode('row', { parent: 'page', orientation: 'horizontal', rightToLeft: true });
+  for (const item of items) {
+    nav.registerNode(item, { parent: 'row', focusable: true });
+  }
+  return nav;
+}
+
+describe('a row laid out right to left', () => {
+  it('walks left forward along the row', () => {
+    const nav = mirroredRow(['a0', 'a1', 'a2']);
+    nav.focus('a0');
+
+    nav.handle('left');
+
+    expect(nav.focusedId).toBe('a1');
+  });
+
+  it('walks right back along the row', () => {
+    const nav = mirroredRow(['a0', 'a1', 'a2']);
+    nav.focus('a2');
+
+    nav.handle('right');
+
+    expect(nav.focusedId).toBe('a1');
+  });
+
+  it('refuses right at the start of the row, where the edge listener hears it', () => {
+    const nav = mirroredRow(['a0', 'a1']);
+    const heard: string[] = [];
+    nav.onEdge = (direction) => heard.push(direction);
+    nav.focus('a0');
+
+    expect(nav.handle('right')).toBe(false);
+    expect(heard).toEqual(['right']);
+  });
+
+  it('keeps up and down as they are', () => {
+    const nav = new SpatialNavigator();
+    nav.registerNode('page', { orientation: 'vertical', rightToLeft: true });
+    nav.registerNode('top', { parent: 'page', focusable: true });
+    nav.registerNode('bottom', { parent: 'page', focusable: true });
+    nav.focus('top');
+
+    nav.handle('down');
+
+    expect(nav.focusedId).toBe('bottom');
+  });
+
+  it('walks a left to right row inside it the way that row runs', () => {
+    const nav = new SpatialNavigator();
+    nav.registerNode('page', { orientation: 'horizontal', rightToLeft: true });
+    nav.registerNode('controls', { parent: 'page', orientation: 'horizontal' });
+    nav.registerNode('rewind', { parent: 'controls', focusable: true });
+    nav.registerNode('play', { parent: 'controls', focusable: true });
+    nav.focus('rewind');
+
+    nav.handle('right');
+
+    expect(nav.focusedId).toBe('play');
+  });
+});

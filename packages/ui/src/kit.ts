@@ -100,6 +100,7 @@ export {
   useControlMetrics,
   useEntryDefaults,
 } from './lib/field-shell';
+export { type LineKeys, useDirection, useLineGradient, useLineKeys } from './lib/direction';
 export { useFocusNav } from './lib/focus-nav.hook';
 export type { FocusDirection, FocusOwner } from './lib/focus-platform';
 export { usePlatformFocus } from './lib/focus-platform';

@@ -40,4 +40,30 @@ describe('DirectionRoot', () => {
 
     expect(screen.getByTestId('probe').textContent).toBe('ltr');
   });
+
+  it('sets the next launch to run the way the language is written', () => {
+    const allow = vi.spyOn(I18nManager, 'allowRTL').mockImplementation(() => undefined);
+    const force = vi.spyOn(I18nManager, 'forceRTL').mockImplementation(() => undefined);
+
+    render(
+      <DirectionRoot locale="ar">
+        <Probe />
+      </DirectionRoot>,
+    );
+
+    expect([allow.mock.calls, force.mock.calls]).toEqual([[[true]], [[true]]]);
+  });
+
+  it('turns the next launch back left to right for a language written that way', () => {
+    const allow = vi.spyOn(I18nManager, 'allowRTL').mockImplementation(() => undefined);
+    const force = vi.spyOn(I18nManager, 'forceRTL').mockImplementation(() => undefined);
+
+    render(
+      <DirectionRoot locale="fr">
+        <Probe />
+      </DirectionRoot>,
+    );
+
+    expect([allow.mock.calls, force.mock.calls]).toEqual([[[false]], [[false]]]);
+  });
 });

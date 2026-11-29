@@ -1,0 +1,18 @@
+{
+  "permissions.library": "المكتبة",
+  "permissions.libraryHint": "الفحص والمكتبات والبيانات الوصفية",
+  "permissions.playback": "التشغيل",
+  "permissions.playbackHint": "مشاهدة الأفلام والمسلسلات واستئنافها",
+  "permissions.reportsManage": "إدارة البلاغات",
+  "permissions.reportsManageHint": "فرز البلاغات التي يرسلها المستخدمون",
+  "permissions.requestAuto": "الموافقة التلقائية",
+  "permissions.requestAutoHint": "تتجاوز طلبات هذا الحساب قائمة انتظار الموافقة",
+  "permissions.requestCreate": "الطلبات",
+  "permissions.requestCreateHint": "البحث في TMDB وطلب الأفلام أو المسلسلات",
+  "permissions.requestManage": "إدارة الطلبات",
+  "permissions.requestManageHint": "الموافقة على الطلبات أو رفضها، وإدارة التنزيلات",
+  "permissions.settings": "الإعدادات",
+  "permissions.settingsHint": "تكوين الخادم",
+  "permissions.users": "المستخدمون",
+  "permissions.usersHint": "إدارة الحسابات ودعوة الأشخاص"
+}

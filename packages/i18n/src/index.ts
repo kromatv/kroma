@@ -31,6 +31,7 @@ export {
   createLocales,
   deviceLanguageTags,
   directionOf,
+  intlLocale,
   LABEL_NAMESPACE,
   labelKey,
   matchLocale,

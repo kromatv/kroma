@@ -1,0 +1,18 @@
+{
+  "rematch.action": "تصحيح المطابقة",
+  "rematch.applyFailed": "تعذّر تحديث المطابقة.",
+  "rematch.confidence": "نسبة الثقة {score}%",
+  "rematch.confidenceValue": "{score}%",
+  "rematch.current": "الحالي",
+  "rematch.groupLikely": "تطابقات محتملة",
+  "rematch.groupOther": "نتائج أخرى",
+  "rematch.loadFailed": "تعذّر تحميل اقتراحات TMDB.",
+  "rematch.noResults": "لا توجد نتائج على TMDB لهذا البحث.",
+  "rematch.noResultsHint": "يمكنك كتابة اسمه وسنته وملخصه بنفسك.",
+  "rematch.parsedAs": "التعرف التلقائي: {title}",
+  "rematch.reset": "استعادة المطابقة التلقائية",
+  "rematch.search": "بحث",
+  "rematch.searchPlaceholder": "ابحث في TMDB عن عمل آخر",
+  "rematch.title": "تصحيح مطابقة TMDB",
+  "rematch.tmdbId": "TMDB #{id}"
+}

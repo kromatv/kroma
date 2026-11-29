@@ -9,6 +9,9 @@ interface NavigatorNodeProps {
   children: ReactNode | ((state: NodeState) => ReactNode);
   orientation?: Orientation;
   alignInGrid?: boolean;
+  /** A horizontal node laid out right to left, so Left walks forward through
+   *  it: true under a layout that runs right to left. */
+  rightToLeft?: boolean;
   /** A move across this container's children lands on the control nearest on
    *  screen to the one it leaves, instead of the one the next child was last
    *  left on: the rows of a page, whose rails scroll each on their own. */

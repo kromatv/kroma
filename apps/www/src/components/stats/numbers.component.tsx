@@ -1,3 +1,4 @@
+import { intlLocale } from '@kromatv/i18n';
 import type { ReactNode } from 'react';
 import { Card } from '#site/components/stats/card.component';
 import { StatsHeading } from '#site/components/stats/heading.component';
@@ -29,7 +30,7 @@ function Figure({ label, value, hint, detail }: Readonly<FigureProps>) {
 
 export function Numbers({ stats }: Readonly<{ stats: Stats }>) {
   const locale = getLocale();
-  const count = (n: number) => n.toLocaleString(locale);
+  const count = (n: number) => n.toLocaleString(intlLocale(locale));
   const sizes = stats.sizes ?? null;
   const kinds = [
     [m.stats_tile_tv(), stats.clients.tv],

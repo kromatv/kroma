@@ -1,3 +1,4 @@
+import { intlLocale } from '@kromatv/i18n';
 import { getLocale } from '#site/lib/i18n';
 
 export interface BarListProps {
@@ -55,7 +56,10 @@ export function BarList({
     rows.push({ key: otherLabel, label: otherLabel, icon: null, n: rest, other: true });
   }
   const peak = rows.reduce((top, { n }) => Math.max(top, n), 0);
-  const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
+  const percent = new Intl.NumberFormat(intlLocale(locale), {
+    style: 'percent',
+    maximumFractionDigits: 0,
+  });
 
   return (
     <section className="flex min-w-0 flex-col">
@@ -98,7 +102,7 @@ export function BarList({
                 />
               </span>
               <span className="text-right text-sm tabular-nums">
-                <span className="text-text">{row.n.toLocaleString(locale)}</span>
+                <span className="text-text">{row.n.toLocaleString(intlLocale(locale))}</span>
                 {total !== undefined && total > 0 && (
                   <span className="ml-2 inline-block w-9 text-dim">
                     {percent.format(row.n / total)}

@@ -12,9 +12,9 @@ describe('calendar names', () => {
     expect(names.monthName('2026-02')).toBe('février');
   });
 
-  it('writes a day as its number alone, in the script the language counts in', () => {
+  it('writes a day as its number alone, in Western digits whatever the language', () => {
     expect(calendarNames('ja').dayNumber('2026-11-09')).toBe('9');
-    expect(calendarNames('ar-EG').dayNumber('2026-11-29')).toBe('٢٩');
+    expect(calendarNames('ar-EG').dayNumber('2026-11-29')).toBe('29');
   });
 
   it('writes the bare date and numbers where the engine has no formatter for the language', () => {

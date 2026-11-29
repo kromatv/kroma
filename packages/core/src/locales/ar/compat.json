@@ -1,0 +1,9 @@
+{
+  "compat.clientOutdated": "إصدار هذا التطبيق هو {client}، ولم يعد الخادم {server} يدعمه. حدّث التطبيق للمتابعة.",
+  "compat.clientOutdatedTitle": "يجب تحديث هذا التطبيق",
+  "compat.howToUpdateMobile": "حدّث KROMA من App Store أو Google Play.",
+  "compat.howToUpdateTv": "حدّث KROMA من متجر تطبيقات التلفزيون، أو من المكان الذي ثبّته منه.",
+  "compat.howToUpdateWeb": "أعد تحميل الصفحة. إذا استمر ظهور هذه الرسالة، فتطبيق الويب مثبّت بشكل منفصل عن الخادم ويجب تحديثه.",
+  "compat.reload": "إعادة التحميل",
+  "compat.serverOutdated": "إصدار خادمك ({server}) أقدم مما يحتاجه هذا التطبيق (الإصدار {client}). حدّث الخادم لتجنب المشكلات."
+}

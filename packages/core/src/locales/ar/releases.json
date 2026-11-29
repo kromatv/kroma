@@ -1,0 +1,22 @@
+{
+  "releases.action": "إجراء مطلوب",
+  "releases.current": "المثبّت",
+  "releases.empty": "لا توجد ملاحظات إصدار بعد.",
+  "releases.fixCount": "{count} إصلاح",
+  "releases.fixCount_few": "{count} إصلاحات",
+  "releases.fixCount_many": "{count} إصلاحًا",
+  "releases.fixCount_two": "إصلاحان",
+  "releases.fixCount_zero": "لا توجد إصلاحات",
+  "releases.fixCount_one": "إصلاح واحد",
+  "releases.fixed": "الإصلاحات",
+  "releases.highlightCount": "{count} ميزة جديدة",
+  "releases.highlightCount_few": "{count} ميزات جديدة",
+  "releases.highlightCount_two": "ميزتان جديدتان",
+  "releases.highlightCount_zero": "لا توجد ميزات جديدة",
+  "releases.highlightCount_one": "ميزة جديدة واحدة",
+  "releases.owner": "لمالك الخادم",
+  "releases.subtitle": "ما تغيّر في KROMA، إصدارًا تلو الآخر.",
+  "releases.title": "ما الجديد",
+  "releases.upToDate": "محدّث",
+  "releases.version": "KROMA {version}"
+}

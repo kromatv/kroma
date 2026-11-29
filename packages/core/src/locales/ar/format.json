@@ -1,0 +1,20 @@
+{
+  "format.durationHours": "{hours} س {minutes} د",
+  "format.durationMinutes": "{minutes} د",
+  "format.hours": "{hours} س",
+  "format.justNow": "الآن",
+  "format.never": "أبدًا",
+  "format.numberSample": "12,345.6",
+  "format.runtimeHours": "{hours} س {minutes} د",
+  "format.runtimeMinutes": "{minutes} د",
+  "format.size.bytes": "{size} بايت",
+  "format.size.gigabytes": "{size} غ.ب",
+  "format.size.kilobytes": "{size} ك.ب",
+  "format.size.megabytes": "{size} م.ب",
+  "format.size.petabytes": "{size} ب.ب",
+  "format.size.terabytes": "{size} ت.ب",
+  "format.unknownTime": "–",
+  "format.uptimeDays": "{days} ي {hours} س",
+  "format.uptimeHours": "{hours} س {minutes} د",
+  "format.uptimeMinutes": "{minutes} د"
+}

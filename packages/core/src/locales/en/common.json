@@ -31,7 +31,9 @@
   "common.save": "Save",
   "common.saved": "Saved",
   "common.saving": "Saving…",
+  "common.showNext": "Show next",
   "common.showPassword": "Show password",
+  "common.showPrevious": "Show previous",
   "common.space": "Space",
   "common.unsaved": "Unsaved changes",
   "common.resize": "Resize"

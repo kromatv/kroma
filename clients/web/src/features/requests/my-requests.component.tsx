@@ -1,3 +1,4 @@
+import { intlLocale } from '@kromatv/i18n';
 import { tmdbKindOf } from '@kromatv/client/discovery';
 import { KromaEvents, type ServerEvent } from '@kromatv/client/events';
 import type { DownloadProgressEvent, MediaRequest } from '@kromatv/client/requests';
@@ -134,7 +135,7 @@ function RequestRow({
   const upcoming =
     req.nextAirDate && req.nextAirDate >= today
       ? t(upcomingKey, {
-          date: new Date(`${req.nextAirDate}T00:00:00`).toLocaleDateString(locale),
+          date: new Date(`${req.nextAirDate}T00:00:00`).toLocaleDateString(intlLocale(locale)),
         })
       : null;
 

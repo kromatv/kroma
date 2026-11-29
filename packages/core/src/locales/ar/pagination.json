@@ -1,0 +1,6 @@
+{
+  "pagination.next": "التالي",
+  "pagination.page": "الصفحة {page}",
+  "pagination.pageOf": "الصفحة {page} من {count}",
+  "pagination.previous": "السابق"
+}

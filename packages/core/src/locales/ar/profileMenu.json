@@ -1,0 +1,11 @@
+{
+  "profileMenu.changePin": "تغيير رمز PIN",
+  "profileMenu.gpuRendering": "العرض عبر GPU (يعيد تشغيل التطبيق)",
+  "profileMenu.off": "متوقف",
+  "profileMenu.on": "مُفعَّل",
+  "profileMenu.perfHud": "مؤشرات الأداء",
+  "profileMenu.pin": "رمز PIN",
+  "profileMenu.quitApp": "الخروج من KROMA",
+  "profileMenu.removePin": "إزالة رمز PIN",
+  "profileMenu.setPin": "تعيين رمز PIN"
+}

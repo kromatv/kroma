@@ -1,3 +1,4 @@
+import { intlLocale } from '@kromatv/i18n';
 import type { Highlight, Release } from '@kromatv/client/releases';
 
 const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -21,7 +22,9 @@ export function formatReleaseDate(
     return null;
   }
   const at = Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3]));
-  return new Intl.DateTimeFormat(locale, { dateStyle: style, timeZone: 'UTC' }).format(at);
+  return new Intl.DateTimeFormat(intlLocale(locale), { dateStyle: style, timeZone: 'UTC' }).format(
+    at,
+  );
 }
 
 /** What a release's heading counts, highlights first, leaving out a zero. */

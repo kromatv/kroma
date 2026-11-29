@@ -22,10 +22,10 @@ describe('languageChoices', () => {
 });
 
 describe('languageFlagUrl', () => {
-  it('has a square flag for every language the site is written in', () => {
+  it('has a square flag for every language the site is written in but Arabic', () => {
     const unflagged = LOCALES.filter((lang) => languageFlagUrl(lang) === undefined);
 
-    expect(unflagged).toEqual([]);
+    expect(unflagged).toEqual(['ar']);
   });
 
   it('draws English with the flag of the United States, as the site spells it', () => {

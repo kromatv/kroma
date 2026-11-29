@@ -1,0 +1,19 @@
+{
+  "nav.vpn": "VPN",
+  "vpnBandwidth.bypassed": "مرّ {total} من البيانات عبر عميل تنزيل لا يشمله النفق.",
+  "vpnBandwidth.direction": "الاتجاه",
+  "vpnBandwidth.down": "التنزيل",
+  "vpnBandwidth.empty": "لم يُسجَّل شيء بعد. تبدأ الأرقام مع أول تنزيل.",
+  "vpnBandwidth.gap": "لم تتسرّب أي بيانات خارج النفق، لكن النفق كان متوقفًا لمدة {duration} خلال هذه الفترة.",
+  "vpnBandwidth.inTunnel": "داخل النفق",
+  "vpnBandwidth.leaked": "مرّ {total} من البيانات غير المحمية بينما لم يكن النفق محكمًا.",
+  "vpnBandwidth.noBridge": "لم يُعَدّ أي نفق WireGuard، لذا لم يمرّ شيء من هذه البيانات عبر نفق.",
+  "vpnBandwidth.noEngine": "لا توجد وحدة تنزيل مثبّتة، لذا لا يمرّ شيء عبر النفق لقياسه.",
+  "vpnBandwidth.otherClient": "عميل آخر",
+  "vpnBandwidth.outsideTunnel": "خارج النفق",
+  "vpnBandwidth.sealed": "ظلّ النفق قائمًا طوال الفترة، لذا مرّت كل البيانات أدناه عبره.",
+  "vpnBandwidth.throughTunnel": "عبر النفق: {total}",
+  "vpnBandwidth.title": "حركة بيانات النفق",
+  "vpnBandwidth.up": "الرفع",
+  "vpnBandwidth.window": "الفترة"
+}

@@ -2,7 +2,7 @@
 // messages. What `Intl` cannot write, a unit symbol or a separator on an engine
 // without it, is the language's own and comes from its catalogs.
 
-import type { Locale, Translate } from '@kromatv/i18n';
+import { intlLocale, type Locale, type Translate } from '@kromatv/i18n';
 
 /** The reader's language as a formatter needs it: the tag `Intl` formats in,
  *  and the translator whose catalogs write what `Intl` does not. */
@@ -33,7 +33,7 @@ function relativeFormat(locale: Locale): Intl.RelativeTimeFormat | null {
   }
   let made: Intl.RelativeTimeFormat | null = null;
   try {
-    made = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' });
+    made = new Intl.RelativeTimeFormat(intlLocale(locale), { numeric: 'auto', style: 'short' });
   } catch {
     made = null;
   }
@@ -72,7 +72,7 @@ function numberFormat(locale: Locale, digits: number): Intl.NumberFormat | null 
   }
   const made = built(
     () =>
-      new Intl.NumberFormat(locale, {
+      new Intl.NumberFormat(intlLocale(locale), {
         minimumFractionDigits: digits,
         maximumFractionDigits: digits,
         useGrouping: false,
@@ -99,7 +99,7 @@ function groupDigits(n: number, { groupSeparator, decimalSeparator }: Separators
 export function formatCount({ locale, t }: Language, n: number): string {
   let made = COUNTS.get(locale);
   if (made === undefined) {
-    made = built(() => new Intl.NumberFormat(locale));
+    made = built(() => new Intl.NumberFormat(intlLocale(locale)));
     COUNTS.set(locale, made);
   }
   return made?.format(n) ?? groupDigits(n, separators(t));
@@ -116,10 +116,10 @@ function dateFormat(locale: Locale): Intl.DateTimeFormat | null {
   }
   let made: Intl.DateTimeFormat | null = null;
   try {
-    made = new Intl.DateTimeFormat(locale, { dateStyle: 'short' });
+    made = new Intl.DateTimeFormat(intlLocale(locale), { dateStyle: 'short' });
   } catch {
     try {
-      made = new Intl.DateTimeFormat(locale, {
+      made = new Intl.DateTimeFormat(intlLocale(locale), {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
@@ -244,7 +244,7 @@ function stampFormat(locale: Locale): Intl.DateTimeFormat | null {
   }
   let made: Intl.DateTimeFormat | null = null;
   try {
-    made = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
+    made = new Intl.DateTimeFormat(intlLocale(locale), { dateStyle: 'medium', timeStyle: 'short' });
   } catch {
     made = null;
   }

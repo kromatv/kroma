@@ -10,6 +10,7 @@ function rail({ scoped }: Pick<RailMotion, 'scoped'>) {
     measured: { current: 400 },
     at: { current: 0 },
     scroller: { current: { scrollTo } },
+    dir: 'ltr',
     setOffset: vi.fn(),
     grow: vi.fn(),
   };

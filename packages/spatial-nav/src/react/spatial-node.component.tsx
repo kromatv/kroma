@@ -28,6 +28,7 @@ interface SpatialNodeProps {
   focusable?: boolean;
   orientation?: Orientation;
   alignInGrid?: boolean;
+  rightToLeft?: boolean;
   spatial?: boolean;
   /** Where the node shows on screen, asked when a move has to choose by place. */
   rect?: () => Rect | null;
@@ -49,6 +50,7 @@ function SpatialNode({
   focusable = false,
   orientation = 'vertical',
   alignInGrid = false,
+  rightToLeft = false,
   spatial = false,
   rect,
   preferred = false,
@@ -106,6 +108,7 @@ function SpatialNode({
       focusable,
       orientation,
       alignInGrid,
+      rightToLeft,
       spatial,
       rect: () => latest.current.rect?.() ?? null,
       preferred: () => latest.current.preferred,
@@ -140,7 +143,7 @@ function SpatialNode({
       },
     });
     return () => navigator.unregisterNode(id);
-  }, [navigator, id, parentId, focusable, orientation, alignInGrid, spatial, index]);
+  }, [navigator, id, parentId, focusable, orientation, alignInGrid, rightToLeft, spatial, index]);
 
   useEffect(() => {
     if (focusable && wantsFocus) {

@@ -39,12 +39,13 @@ describe('LangSwitcher', () => {
     expect(current?.textContent).toBe('English');
   });
 
-  it('draws each language with its square flag, on the toggle too', () => {
+  it('draws each language with its square flag, on the toggle too, and Arabic with none', () => {
     const details = opened();
 
     const flags = [...details.querySelectorAll('img')].map((img) => img.getAttribute('src'));
 
-    expect(flags).toHaveLength(screen.getAllByRole('link').length + 1);
+    expect(screen.getByRole('link', { name: /العربية/ }).querySelector('img')).toBeNull();
+    expect(flags).toHaveLength(screen.getAllByRole('link').length);
     expect(flags[0]).toContain('/US.svg');
     expect(flags.every(Boolean)).toBe(true);
   });

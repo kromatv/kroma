@@ -9,6 +9,7 @@
     "ja": { "stage": "beta" },
     "pt": { "stage": "beta" },
     "vi": { "stage": "beta" },
-    "zh-Hans": { "stage": "beta" }
+    "zh-Hans": { "stage": "beta" },
+    "ar": { "stage": "beta" }
   }
 }

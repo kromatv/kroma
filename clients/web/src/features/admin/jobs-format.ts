@@ -1,13 +1,13 @@
 // Small time formatters shared by the jobs page + its detail panel.
 
-import type { Locale } from '@kromatv/i18n';
+import { intlLocale, type Locale } from '@kromatv/i18n';
 
 /** Relative time in the READER's language, e.g. "dans 3 heures". The locale is
  *  passed rather than read from `Intl`'s default: the browser's language and the
  *  account's UI language are two different settings, and the label beside this
  *  comes from the catalogue. */
 export function rel(ms: number, locale: Locale): string {
-  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+  const rtf = new Intl.RelativeTimeFormat(intlLocale(locale), { numeric: 'auto' });
   const diff = ms - Date.now();
   const abs = Math.abs(diff);
   if (abs < 60_000) {
@@ -40,5 +40,8 @@ export function dur(ms: number): string {
 
 /** Absolute clock time (hh:mm) in the reader's language. */
 export function clock(ms: number, locale: Locale): string {
-  return new Date(ms).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+  return new Date(ms).toLocaleTimeString(intlLocale(locale), {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }

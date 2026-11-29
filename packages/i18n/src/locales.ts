@@ -42,6 +42,16 @@ export function directionOf(tag: string): TextDirection {
   return rightToLeft ? 'rtl' : 'ltr';
 }
 
+const EXTENDED = /-[ux]-/i;
+
+/** The tag `Intl` formats a locale in: the locale with Western digits, so a
+ *  number reads the same in every language and on every engine, whatever its
+ *  CLDR picks (`ar` meant Arabic-Indic digits before CLDR 46). A tag that
+ *  already carries an extension is left as it is. */
+export function intlLocale(tag: string): string {
+  return EXTENDED.test(tag) ? tag : `${tag}-u-nu-latn`;
+}
+
 /** The locale of `codes` a BCP 47 tag asks for, or `null`. The longest prefix a
  *  locale is named after wins, `pt-BR` before `pt`; a bare language then takes
  *  its first regional locale, so a reader asking for `pt` is not sent elsewhere

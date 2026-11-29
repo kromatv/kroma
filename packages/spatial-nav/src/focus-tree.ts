@@ -17,6 +17,9 @@ export interface NodeConfig {
   focusable?: boolean;
   orientation?: Orientation;
   alignInGrid?: boolean;
+  /** A horizontal container laid out right to left: Left walks forward through
+   *  its children and Right back, so a press goes the way it points. */
+  rightToLeft?: boolean;
   /** A move across this container's children lands on the focusable nearest
    *  on screen to the one it leaves, by what {@link NodeConfig.rect} answers,
    *  rather than on the child the next container was last left on. */

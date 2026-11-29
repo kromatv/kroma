@@ -1,3 +1,4 @@
+import { intlLocale } from '@kromatv/i18n';
 import type { StatsState } from '#site/components/stats/use-stats.hook';
 import { getLocale } from '#site/lib/i18n';
 import type { Stats } from '#site/lib/stats';
@@ -29,7 +30,7 @@ function Value({ stats, pick }: Readonly<{ stats: Stats | null; pick: Figure['pi
   const value = pick(stats);
   return (
     <span className="block font-display text-4xl font-extrabold leading-none text-text tabular-nums">
-      {value === undefined ? HIDDEN : value.toLocaleString(getLocale())}
+      {value === undefined ? HIDDEN : value.toLocaleString(intlLocale(getLocale()))}
     </span>
   );
 }

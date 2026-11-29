@@ -1,0 +1,18 @@
+{
+  "mediaInfo.action": "تفاصيل الملف",
+  "mediaInfo.audio": "الصوت",
+  "mediaInfo.bit": "بت",
+  "mediaInfo.container": "الحاوية",
+  "mediaInfo.default": "افتراضي",
+  "mediaInfo.duration": "المدة",
+  "mediaInfo.editionUnnamed": "الطبعة القياسية",
+  "mediaInfo.noFile": "لا يوجد ملف لهذا العنصر.",
+  "mediaInfo.noSubs": "بلا",
+  "mediaInfo.size": "الحجم",
+  "mediaInfo.subtitles": "الترجمة",
+  "mediaInfo.title": "تفاصيل الملف",
+  "mediaInfo.unknownFile": "ملف غير معروف",
+  "mediaInfo.unprobed": "تحليل الملف قيد الانتظار.",
+  "mediaInfo.unreadable": "تعذّر فتح هذا الملف.",
+  "mediaInfo.video": "الفيديو"
+}

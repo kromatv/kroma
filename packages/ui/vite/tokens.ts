@@ -232,9 +232,10 @@ export const motionCss = () => sheetCss(MOTION);
  *  needs whatever chrome it goes on to supply itself. */
 export const resetCss = () => sheetCss(RESET);
 
-/** Where each language's lines may break, under its `html:lang()`: Korean
- *  between words rather than between any two syllables, Japanese between
- *  phrases where the engine knows how. */
+/** What each language needs of the type, under its `html:lang()`: Korean
+ *  breaks between words rather than between any two syllables, Japanese
+ *  between phrases where the engine knows how, and Arabic sets no tracking,
+ *  which would pull its joined letters apart. */
 export const languageCss = () => sheetCss(LANGUAGE);
 
 /** The page furniture on top of a reset: the grounded body, the focus ring, the

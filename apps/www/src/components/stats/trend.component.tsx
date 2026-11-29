@@ -1,3 +1,4 @@
+import { intlLocale } from '@kromatv/i18n';
 import { useId, useState } from 'react';
 import { scaleFor } from '#site/components/stats/scale';
 import { formatDay, formatDayShort } from '#site/lib/day';
@@ -71,7 +72,8 @@ export function Trend({ days, series, empty }: Readonly<TrendProps>) {
   const shown = hovered ?? last;
   const shownDay = days[shown];
   const shownValue = values[shown] ?? null;
-  const said = (v: number | null | undefined) => (v == null ? HIDDEN : v.toLocaleString(lang));
+  const said = (v: number | null | undefined) =>
+    v == null ? HIDDEN : v.toLocaleString(intlLocale(lang));
   const firstDay = days[0];
   const lastDay = days[last];
 
@@ -140,7 +142,7 @@ export function Trend({ days, series, empty }: Readonly<TrendProps>) {
                 textAnchor="end"
                 className="fill-dim text-[11px] tabular-nums"
               >
-                {value.toLocaleString(lang)}
+                {value.toLocaleString(intlLocale(lang))}
               </text>
             </g>
           );

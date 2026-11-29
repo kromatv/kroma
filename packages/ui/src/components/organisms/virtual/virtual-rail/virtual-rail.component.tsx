@@ -25,11 +25,13 @@ import { clipStyles, OVERSCAN } from '#ui/components/organisms/virtual/clip';
 import { MovingStrip } from '#ui/components/organisms/virtual/moving-strip.component';
 
 import { useStyles } from '#ui/core/styles';
+import { useDirection } from '#ui/lib/direction';
 import { FocusLiftView } from '#ui/lib/focus-lift';
 import { useInsideFocusScope } from '#ui/lib/focus-presence';
 import { FocusReporter } from '#ui/lib/focus-report';
 import { keyedEdges, pointerControls } from '#ui/lib/input-kind';
 import { useKeyGrace } from '#ui/lib/key-grace.hook';
+import { lineScrollX } from '#ui/lib/line-scroll';
 import { useStableCallback } from '#ui/lib/stable-callback.hook';
 import { edgeScrollOffset, fitPitch, horizontalInset, maxOffset } from './edge-scroll';
 import { type RailMotion, moveRail } from './move-rail';
@@ -75,6 +77,8 @@ function VirtualRail<T>({
   const scope = useStyleScope();
 
   const scoped = useInsideFocusScope();
+  const dir = useDirection();
+  const rightToLeft = dir === 'rtl';
   const scroller = useRef<ScrollView | null>(null);
   const [offset, setOffset] = useState(0);
   const [reach, setReach] = useState(OVERSCAN);
@@ -100,7 +104,17 @@ function VirtualRail<T>({
   // after the row has already reached past it.
   const grow = (index: number) => setReach((prev) => Math.max(prev, index));
 
-  const motion: RailMotion = { scoped, count, pitch, measured, at, scroller, setOffset, grow };
+  const motion: RailMotion = {
+    scoped,
+    count,
+    pitch,
+    measured,
+    at,
+    scroller,
+    dir,
+    setOffset,
+    grow,
+  };
 
   const report = useRailIndex({
     index: wanted,
@@ -140,7 +154,7 @@ function VirtualRail<T>({
   });
 
   const onRailScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const x = Math.round(event.nativeEvent.contentOffset.x);
+    const x = Math.round(lineScrollX(event.nativeEvent.contentOffset.x, dir));
     at.current = x;
     setOffset(x);
     report(Math.round(x / pitch));
@@ -184,8 +198,8 @@ function VirtualRail<T>({
     }
     at.current = snapped;
     setOffset(snapped);
-    scroller.current?.scrollTo({ x: snapped, animated: false });
-  }, [pitch, count]);
+    scroller.current?.scrollTo({ x: lineScrollX(snapped, dir), animated: false });
+  }, [pitch, count, dir]);
 
   const mounted = Math.min(count, reach + 1);
   // Every cell is the same box, so it is the same OBJECT: the tiles rebuild on
@@ -231,7 +245,9 @@ function VirtualRail<T>({
       {scoped ? (
         <View style={clipStylesScoped.clip}>
           <MovingStrip axis="x" offset={offset} style={contentStyle}>
-            <NavigatorView direction="horizontal">{tiles}</NavigatorView>
+            <NavigatorView direction="horizontal" rightToLeft={rightToLeft}>
+              {tiles}
+            </NavigatorView>
           </MovingStrip>
         </View>
       ) : (
