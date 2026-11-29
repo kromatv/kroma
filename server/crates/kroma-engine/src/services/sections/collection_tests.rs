@@ -5,10 +5,11 @@ use time::Weekday;
 use super::board::Board;
 use super::context::{Context, PartOfDay};
 use super::fixtures::{film, row, seed, seed_many, viewer, Film};
-use super::*;
+use super::{adapt, build_home, Accepts};
 use crate::db::CuratedRow;
 use crate::model::Layout;
 use crate::services::reco::genre::{COMEDY, FAMILY};
+use crate::services::reco::Viewer;
 use crate::test_support::{self, now_secs};
 
 fn in_english(text: &str) -> HashMap<String, String> {
