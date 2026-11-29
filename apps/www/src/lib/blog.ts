@@ -1,3 +1,4 @@
+import { intlLocale } from '@kromatv/i18n';
 import type { ComponentType } from 'react';
 import { CONTENT_FALLBACK_LANG, groupByName, pickLocale } from '#site/lib/content-locale';
 import type { Lang } from '#site/lib/i18n';
@@ -44,7 +45,11 @@ const formatters = new Map<Lang, Intl.DateTimeFormat>();
 function formatDate(date: string, lang: Lang): string {
   let fmt = formatters.get(lang);
   if (!fmt) {
-    fmt = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' });
+    fmt = new Intl.DateTimeFormat(intlLocale(lang), {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
     formatters.set(lang, fmt);
   }
   return fmt.format(new Date(date));

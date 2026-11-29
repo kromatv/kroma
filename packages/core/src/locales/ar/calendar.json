@@ -1,0 +1,10 @@
+{
+  "calendar.dayHint": "{date}، {hint}",
+  "calendar.month": "الشهر",
+  "calendar.next": "الشهر التالي",
+  "calendar.previous": "الشهر السابق",
+  "calendar.today": "اليوم، {date}",
+  "calendar.week": "الأسبوع {week}",
+  "calendar.weekColumn": "الأسبوع",
+  "calendar.year": "السنة"
+}

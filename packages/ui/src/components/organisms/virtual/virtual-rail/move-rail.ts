@@ -1,6 +1,8 @@
+import type { TextDirection } from '@kromatv/i18n';
 import type { RefObject } from 'react';
 import type { ScrollView } from 'react-native';
 import { OVERSCAN } from '#ui/components/organisms/virtual/clip';
+import { lineScrollX } from '#ui/lib/line-scroll';
 import { maxOffset } from './edge-scroll';
 
 /** What a rail moves with: the offset it translates under a D-pad, the
@@ -12,6 +14,7 @@ export interface RailMotion {
   measured: RefObject<number>;
   at: RefObject<number>;
   scroller: RefObject<Pick<ScrollView, 'scrollTo'> | null>;
+  dir: TextDirection;
   setOffset: (offset: number) => void;
   grow: (index: number) => void;
 }
@@ -29,6 +32,6 @@ export function moveRail(rail: Readonly<RailMotion>, offsetBy: number): number {
     rail.setOffset(target);
     return target;
   }
-  rail.scroller.current?.scrollTo({ x: target, animated: true });
+  rail.scroller.current?.scrollTo({ x: lineScrollX(target, rail.dir), animated: true });
   return target;
 }

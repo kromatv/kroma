@@ -69,6 +69,14 @@ describe('the plugin', () => {
     expect(transform('@import "@kromatv/ui/css/reset";')).not.toContain('keep-all');
   });
 
+  it('sets no tracking on Arabic, whose letters join', () => {
+    const language = languageCss();
+
+    expect(language).toContain('html:lang(ar),\nhtml:lang(ar) * {');
+    expect(language).toContain('--type-overline-spacing: 0px;');
+    expect(language).not.toMatch(/html:lang\(ar\)[^}]*word-break/);
+  });
+
   it('accepts single quotes and stray whitespace', () => {
     expect(transform("@import '@kromatv/ui/css/tokens' ;")).toBe(tokensCss());
   });

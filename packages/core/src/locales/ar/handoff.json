@@ -1,0 +1,20 @@
+{
+  "handoff.checkHint": "انظر إلى أسفل شاشة التلفزيون.",
+  "handoff.checkPrompt": "اكتب الرمز الظاهر على {name}",
+  "handoff.checkRequired": "يطلب هذا التلفزيون الرمز الظاهر على شاشته",
+  "handoff.checkTooMany": "رموز خاطئة كثيرة جدًا. ابدأ من جديد على التلفزيون.",
+  "handoff.checkWrong": "الرمز غير صحيح. اقرأه مجددًا من التلفزيون.",
+  "handoff.connecting": "جارٍ تسجيل الدخول…",
+  "handoff.gone": "لم يعد في الانتظار",
+  "handoff.nearbyEmpty": "لا يوجد تلفزيون في الانتظار",
+  "handoff.nearbyEmptyHint": "افتح KROMA على التلفزيون واتركه على شاشة تسجيل الدخول.",
+  "handoff.nearbySearching": "جارٍ البحث عن أجهزة تلفزيون…",
+  "handoff.nearbySub": "اختر التلفزيون لتسجيل الدخول عليه. لا مسح ولا كتابة.",
+  "handoff.nearbyTitle": "أجهزة التلفزيون على هذه الشبكة",
+  "handoff.otherWays": "طرق أخرى للربط",
+  "handoff.rowDone": "تم تسجيل الدخول",
+  "handoff.tooManyHere": "عدد كبير من أجهزة التلفزيون ينتظر بالفعل على هذه الشبكة",
+  "handoff.tooOften": "أعلن هذا التلفزيون عن نفسه مرات كثيرة جدًا. سيحاول مجددًا بعد قليل.",
+  "handoff.tvBeacon": "يظهر هذا التلفزيون على هاتفك باسم {name}",
+  "handoff.tvCheck": "الرمز {check}"
+}

@@ -9,6 +9,8 @@ interface NavigatorViewProps {
   children: ReactNode;
   direction: Orientation;
   alignInGrid?: boolean;
+  /** The row is laid out right to left, so Left walks forward through it. */
+  rightToLeft?: boolean;
   /** Answers a press while the focus is inside this view, before the navigator moves; true keeps it. */
   onKey?: (direction: Direction) => boolean;
   style?: StyleProp<ViewStyle>;
@@ -23,6 +25,7 @@ function NavigatorView({
   children,
   direction,
   alignInGrid = false,
+  rightToLeft = false,
   onKey,
   style,
   ref,
@@ -35,7 +38,13 @@ function NavigatorView({
     return box;
   }
   return (
-    <NavigatorNode orientation={direction} alignInGrid={alignInGrid} onKey={onKey} ref={ref}>
+    <NavigatorNode
+      orientation={direction}
+      alignInGrid={alignInGrid}
+      rightToLeft={rightToLeft}
+      onKey={onKey}
+      ref={ref}
+    >
       {box}
     </NavigatorNode>
   );

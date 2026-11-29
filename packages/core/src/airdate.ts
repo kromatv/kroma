@@ -3,6 +3,8 @@
 // functions (no JSX); every date-relative helper takes an optional `now` so
 // tests are deterministic.
 
+import { intlLocale } from '@kromatv/i18n';
+
 // `new Date('2025-09-16')` is UTC midnight, which renders as the 15th anywhere
 // west of Greenwich. A calendar date has no time zone, so it is read field by
 // field into local midnight and stays the day it says.
@@ -32,7 +34,7 @@ export function relativeAirDate(
     return '';
   }
   const days = daysFromToday(airDate, now);
-  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+  const rtf = new Intl.RelativeTimeFormat(intlLocale(locale), { numeric: 'auto' });
   if (Math.abs(days) < 31) {
     return rtf.format(days, 'day');
   }
@@ -56,7 +58,7 @@ export function sentenceCase(text: string, locale: string): string {
 
 /** Compact day label with the weekday, e.g. "ven. 24 juil." / "Fri, Jul 24". */
 export function shortDayLabel(airDate: string, locale: string): string {
-  return localMidnight(airDate).toLocaleDateString(locale, {
+  return localMidnight(airDate).toLocaleDateString(intlLocale(locale), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -66,7 +68,7 @@ export function shortDayLabel(airDate: string, locale: string): string {
 /** Dated day label, e.g. "24 juil. 2025" / "Jul 24, 2025". Carries the year,
  * for a list spanning several of them. */
 export function datedDayLabel(airDate: string, locale: string): string {
-  return localMidnight(airDate).toLocaleDateString(locale, {
+  return localMidnight(airDate).toLocaleDateString(intlLocale(locale), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -75,7 +77,7 @@ export function datedDayLabel(airDate: string, locale: string): string {
 
 /** Month heading label, e.g. "juillet 2026" / "July 2026". */
 export function monthLabel(airDate: string, locale: string): string {
-  return localMidnight(airDate).toLocaleDateString(locale, {
+  return localMidnight(airDate).toLocaleDateString(intlLocale(locale), {
     month: 'long',
     year: 'numeric',
   });

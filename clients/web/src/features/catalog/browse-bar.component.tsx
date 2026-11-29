@@ -23,6 +23,7 @@ import {
   sharedStyle,
   styles,
   useBreakpoint,
+  useLineGradient,
   useStyleScope,
   useStyles,
   useThemeVersion,
@@ -140,21 +141,24 @@ function useStuck(bar: RefObject<HTMLDivElement | null>): boolean {
   return stuck;
 }
 
+interface EdgeFades {
+  start: boolean;
+  end: boolean;
+}
+
 /** Which edges of a horizontal scroller are clipping content, so the strip can
  * fade exactly the sides that hide more chips. */
 function useEdgeFades(strip: RefObject<HTMLDivElement | null>, deps: readonly unknown[]) {
-  const [fades, setFades] = useState<{ left: boolean; right: boolean }>({
-    left: false,
-    right: false,
-  });
+  const [fades, setFades] = useState<EdgeFades>({ start: false, end: false });
   const update = () => {
     const el = strip.current;
     if (!el) {
       return;
     }
-    const left = el.scrollLeft > 2;
-    const right = el.scrollLeft < el.scrollWidth - el.clientWidth - 2;
-    setFades((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
+    const travelled = Math.abs(el.scrollLeft);
+    const start = travelled > 2;
+    const end = travelled < el.scrollWidth - el.clientWidth - 2;
+    setFades((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
   };
   useEffect(() => {
     const frame = requestAnimationFrame(update);
@@ -167,12 +171,12 @@ function useEdgeFades(strip: RefObject<HTMLDivElement | null>, deps: readonly un
   return { fades, update };
 }
 
-function fadeMask({ left, right }: { left: boolean; right: boolean }): string | undefined {
-  if (!(left || right)) {
+function fadeMask({ start, end }: EdgeFades): string | undefined {
+  if (!(start || end)) {
     return undefined;
   }
-  const from = left ? 'transparent, #000 32px' : '#000';
-  const to = right ? '#000 calc(100% - 32px), transparent' : '#000';
+  const from = start ? 'transparent, #000 32px' : '#000';
+  const to = end ? '#000 calc(100% - 32px), transparent' : '#000';
   return `linear-gradient(90deg, ${from}, ${to})`;
 }
 
@@ -232,7 +236,7 @@ export function BrowseBar({
   }
   const activeLabel = active ? genreLabel(t, active) : undefined;
   const { fades, update } = useEdgeFades(strip, [inline.length]);
-  const mask = fadeMask(fades);
+  const mask = useLineGradient(fadeMask(fades));
 
   // Keep the picked chip in sight: a deep pick from a long strip would
   // otherwise sit scrolled out of view after a reload or a back-navigation.

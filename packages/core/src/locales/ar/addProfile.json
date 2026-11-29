@@ -1,0 +1,17 @@
+{
+  "addProfile.addManually": "إضافة يدويًا",
+  "addProfile.addManuallySub": "أدخل عنوان خادم بعيد",
+  "addProfile.availableServers": "الخوادم المتاحة",
+  "addProfile.checking": "جارٍ التحقق…",
+  "addProfile.new": "جديد",
+  "addProfile.reachable": "متصل",
+  "addProfile.showCount": "{count} مسلسل",
+  "addProfile.showCount_few": "{count} مسلسلات",
+  "addProfile.showCount_many": "{count} مسلسلًا",
+  "addProfile.showCount_two": "مسلسلان",
+  "addProfile.showCount_zero": "لا توجد مسلسلات",
+  "addProfile.showCount_one": "مسلسل واحد",
+  "addProfile.subtitle": "اختر الخادم، ثم اربط ملفك الشخصي عبر الاتصال السريع.",
+  "addProfile.title": "إضافة ملف شخصي",
+  "addProfile.unreachable": "غير متصل"
+}

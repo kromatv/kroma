@@ -1,7 +1,7 @@
 // A person's provider profile (from `GET /api/people/details`) turned into the
 // localized lines a client shows above their filmography.
 
-import type { Translate } from '@kromatv/i18n';
+import { intlLocale, type Translate } from '@kromatv/i18n';
 
 /** Whole years between two `YYYY-MM-DD` dates, null when unparseable. */
 export function personAge(
@@ -44,7 +44,11 @@ export function formatDay(day: string | null | undefined, locale?: string): stri
     return null;
   }
   try {
-    return date.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+    return date.toLocaleDateString(locale === undefined ? undefined : intlLocale(locale), {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
   } catch {
     return day ?? null;
   }

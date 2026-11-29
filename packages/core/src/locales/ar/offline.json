@@ -1,0 +1,18 @@
+{
+  "offline.cancelDownload": "إلغاء التنزيل",
+  "offline.download": "تنزيل",
+  "offline.downloadSeason": "تنزيل الموسم",
+  "offline.downloaded": "تم التنزيل",
+  "offline.downloading": "جارٍ التنزيل {percent}%",
+  "offline.downloads": "التنزيلات",
+  "offline.empty": "لا توجد تنزيلات بعد. استخدم زر التنزيل في صفحة فيلم أو حلقة للمشاهدة دون اتصال.",
+  "offline.failed": "تعذّر التنزيل. قد يحتاج خادمك إلى تحديث.",
+  "offline.inProgressCount": "قيد التنزيل: {count}",
+  "offline.pause": "إيقاف مؤقت",
+  "offline.paused": "متوقف مؤقتًا",
+  "offline.queued": "في الانتظار",
+  "offline.remove": "إزالة التنزيل",
+  "offline.resume": "استئناف",
+  "offline.storageFree": "متاح",
+  "offline.storageOther": "مستخدم"
+}

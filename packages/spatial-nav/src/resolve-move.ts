@@ -22,6 +22,11 @@ export function resolveMove(tree: FocusTree, from: TreeNode, move: Move): TreeNo
   return null;
 }
 
+function walksForward(container: TreeNode, move: Move): boolean {
+  const mirrored = move.orientation === 'horizontal' && container.config.rightToLeft === true;
+  return move.forward !== mirrored;
+}
+
 function stepAcross(
   tree: FocusTree,
   container: TreeNode,
@@ -30,7 +35,7 @@ function stepAcross(
   move: Move,
 ): TreeNode | null {
   const siblings = tree.siblingsAround(child);
-  const ahead = move.forward ? siblings.after : siblings.before;
+  const ahead = walksForward(container, move) ? siblings.after : siblings.before;
   const column = container.alignInGrid ? (tree.activeChildOf(child)?.index ?? null) : null;
   if (column === null) {
     const nearest = container.config.spatial ? nearestAmong(tree, ahead, from, move) : null;

@@ -5,6 +5,7 @@
 // also goes inside "De {first} à {last}"; the row sentence-cases it where it
 // stands on its own.
 
+import { intlLocale } from '@kromatv/i18n';
 import { sentenceCase } from '@kromatv/core';
 import { useFormat, useLocale } from '@kromatv/ui';
 
@@ -41,6 +42,6 @@ export function useExactTime(): (at: number) => string {
     const clock = { hour: '2-digit', minute: '2-digit' } as const;
     const sameDay = new Date(at).toDateString() === today;
     const shape = sameDay ? clock : { day: 'numeric' as const, month: 'short' as const, ...clock };
-    return new Intl.DateTimeFormat(locale, shape).format(at);
+    return new Intl.DateTimeFormat(intlLocale(locale), shape).format(at);
   };
 }

@@ -1,5 +1,6 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
+import { useLineGradient } from '#ui/lib/direction';
 import { useKitSettings } from '#ui/lib/kit-settings';
 import { FrostLayerContext } from './context';
 import { createFrostEngine, type FrostEngine } from './engine.web';
@@ -27,12 +28,13 @@ const GONE: CSSProperties = { ...FILL, display: 'none' };
 export function FrostSource({
   src,
   position = '50% 50%',
-  veil,
+  veil: written,
   amount = 12,
   backdrop,
   style,
   children,
 }: Readonly<FrostSourceProps>) {
+  const veil = useLineGradient(written);
   const frame = useRef<View>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [engine, setEngine] = useState<FrostEngine | null>(null);

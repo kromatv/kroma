@@ -1,5 +1,5 @@
 import { commitLabel, formatBuildDate, repoLabel } from '@kromatv/core';
-import type { Translate } from '@kromatv/i18n';
+import { intlLocale, type Translate } from '@kromatv/i18n';
 import { useLocale, useT } from '@kromatv/ui';
 import {
   Dialog,
@@ -88,7 +88,7 @@ function memoryLabel(hardware: ClientHardware, t: Translate, locale: string): st
 }
 
 function gb(value: number, locale: string): string {
-  return value.toLocaleString(locale, { maximumFractionDigits: 1 });
+  return value.toLocaleString(intlLocale(locale), { maximumFractionDigits: 1 });
 }
 
 function Fact({

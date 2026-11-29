@@ -1,0 +1,14 @@
+{
+  "modules.accessDenied": "الوصول مرفوض",
+  "modules.errorDetails": "التفاصيل",
+  "modules.errorNotRunning": "الوحدة مثبّتة، لكن عمليتها لا تعمل.",
+  "modules.errorNotRunningHint": "ربما تعذّر تشغيلها. غالبًا ما تحل إعادة تشغيلها المشكلة.",
+  "modules.errorServerDown": "الخادم لا يستجيب.",
+  "modules.errorServerDownHint": "ربما تجري إعادة تشغيله أو أنه متوقف. ستعمل الصفحة مجددًا عند عودته.",
+  "modules.errorStatus": "خطأ HTTP {status}",
+  "modules.loadFailed": "تعذّر تحميل هذه الصفحة",
+  "modules.loadFailedHint": "الوحدة مثبّتة، لكن بياناتها لم تستجب.",
+  "modules.sectionDenied": "ليس لديك إذن بالوصول إلى هذا القسم.",
+  "modules.unavailable": "الوحدة غير متاحة",
+  "modules.unavailableHint": "لم يتم تثبيتها، أو تم إيقافها."
+}

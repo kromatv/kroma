@@ -1,6 +1,6 @@
 import type { InviteCreated } from '@kromatv/client/accounts';
 import type { AdminUser, InvitationState } from '@kromatv/client/admin';
-import type { MessageKey } from '@kromatv/i18n';
+import { intlLocale, type MessageKey } from '@kromatv/i18n';
 import { useLocale, useT } from '@kromatv/ui';
 import { Box, Button, Callout, Text, useConfirm } from '@kromatv/ui/kit';
 import { useState } from 'react';
@@ -35,7 +35,7 @@ function MintedLink({
 }: Readonly<{ minted: InviteCreated; address: string | null }>) {
   const t = useT();
   const locale = useLocale();
-  const until = new Date(minted.expiresAt * 1000).toLocaleDateString(locale);
+  const until = new Date(minted.expiresAt * 1000).toLocaleDateString(intlLocale(locale));
   return (
     <Callout.Root tone="accent">
       <Callout.Title>{t('admin.inviteLink')}</Callout.Title>

@@ -1,3 +1,4 @@
+import { intlLocale } from '@kromatv/i18n';
 import { Container } from '#site/components/container.component';
 import type { GlobePin } from '#site/components/stats/globe/model';
 import { GlobeView } from '#site/components/stats/globe-view.component';
@@ -87,7 +88,7 @@ interface CountProps {
 }
 
 function Count({ stats, fetchedAt, locale }: Readonly<CountProps>) {
-  const count = (n: number) => n.toLocaleString(locale);
+  const count = (n: number) => n.toLocaleString(intlLocale(locale));
   const one = (n: number) => new Intl.PluralRules(locale).select(n) === 'one';
   const countries = stats.located?.countries;
   const devices = stats.clients.total;
@@ -115,7 +116,7 @@ function Count({ stats, fetchedAt, locale }: Readonly<CountProps>) {
       <p className="mt-3 text-sm text-dim">{m.stats_tile_instances_hint()}</p>
       <p
         className="mt-1 text-sm text-dim"
-        title={new Date(stats.updatedAt * 1000).toLocaleString(locale)}
+        title={new Date(stats.updatedAt * 1000).toLocaleString(intlLocale(locale))}
       >
         {m.stats_updated({ when: relativeTime(stats.updatedAt, fetchedAt, locale) })}
       </p>

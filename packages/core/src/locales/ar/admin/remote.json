@@ -1,0 +1,18 @@
+{
+  "admin.remoteAccess": "الوصول عن بُعد",
+  "admin.remoteAccessDesc": "البث خارج شبكتك المحلية",
+  "admin.remoteBinaryMissing": "برنامج cloudflared غير متوفر على الخادم.",
+  "admin.remoteConnected": "متصل",
+  "admin.remoteConnecting": "جارٍ الاتصال…",
+  "admin.remoteDisconnected": "متوقف",
+  "admin.remoteGetToken": "الحصول على رمز مميز من Cloudflare",
+  "admin.remoteLogs": "سجلات الموصل",
+  "admin.remoteManaged": "موصل مُدار (Cloudflare Tunnel)",
+  "admin.remoteManagedHint": "اختياري. إذا لم يكن لدى خادمك نفق بعد، يمكن أن يشغّل KROMA برنامج cloudflared ويراقبه لتوفير عنوان HTTPS عام دون إعادة توجيه المنافذ. إذا كان لديك نفق يعمل بالفعل (حاوية مشتركة، أو خدمة نظام)، فاترك هذا الخيار متوقفًا وعيّن عنوان URL العام فقط.",
+  "admin.remoteNoLogs": "لا توجد سجلات بعد.",
+  "admin.remoteSaved": "تم الحفظ",
+  "admin.remoteSince": "منذ",
+  "admin.remoteToken": "الرمز المميز للنفق",
+  "admin.remoteTokenHint": "الصق الرمز المميز لموصل Cloudflare Tunnel. يشغّل الخادم cloudflared ويراقبه.",
+  "admin.remoteTokenKeep": "•••••• (اتركه فارغًا للاحتفاظ به)"
+}

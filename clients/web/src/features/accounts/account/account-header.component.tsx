@@ -1,3 +1,4 @@
+import { intlLocale } from '@kromatv/i18n';
 import { sizedImageUrl } from '@kromatv/core';
 import { useLocale, useT } from '@kromatv/ui';
 import {
@@ -54,7 +55,9 @@ export function AccountHeader() {
     if (!joined || Number.isNaN(joined.getTime())) {
       return null;
     }
-    return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(joined);
+    return new Intl.DateTimeFormat(intlLocale(locale), { month: 'long', year: 'numeric' }).format(
+      joined,
+    );
   }, [user, locale]);
 
   if (!user) {

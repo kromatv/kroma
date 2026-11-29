@@ -1,3 +1,4 @@
+import { intlLocale } from '@kromatv/i18n';
 import {
   Box,
   type ColorValue,
@@ -106,7 +107,7 @@ function DayMark({ ts }: Readonly<{ ts: number }>) {
   return (
     <Row align="center" gap={10} pt={10} pb={6}>
       <Text variant="overline" color="textDim" shrink={0}>
-        {new Date(ts).toLocaleDateString(locale, {
+        {new Date(ts).toLocaleDateString(intlLocale(locale), {
           weekday: 'long',
           day: 'numeric',
           month: 'long',
@@ -119,7 +120,7 @@ function DayMark({ ts }: Readonly<{ ts: number }>) {
 
 function LogLine({ entry }: Readonly<{ entry: LogEntry }>) {
   const locale = useLocaleDefault();
-  const time = new Date(entry.ts).toLocaleTimeString(locale, { hour12: false });
+  const time = new Date(entry.ts).toLocaleTimeString(intlLocale(locale), { hour12: false });
   const tone = LEVEL_TONE[entry.level] ?? INFO_TONE;
   return (
     <>

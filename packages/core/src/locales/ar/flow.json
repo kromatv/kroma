@@ -1,0 +1,8 @@
+{
+  "flow.continue": "متابعة",
+  "flow.next": "التالي",
+  "flow.previous": "السابق",
+  "flow.step": "الخطوة {position} من {count}",
+  "flow.stepDone": "{step}، مكتملة",
+  "flow.stepNamed": "الخطوة {position} من {count}: {name}"
+}

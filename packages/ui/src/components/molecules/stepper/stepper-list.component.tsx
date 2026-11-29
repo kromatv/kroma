@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
+import { useLineKeys } from '#ui/lib/direction';
 import { CONTROL } from '#ui/lib/field-shell';
 import { FocusColumn, FocusRegion } from '#ui/lib/focus-scope.component';
 import { stepShape, useStepperPart } from './stepper-context';
@@ -13,10 +14,16 @@ interface StepperListProps {
 }
 
 /** The indicator: the steps in order, with the rule between them. */
+const ARROW: Readonly<Record<'left' | 'right', string>> = {
+  left: 'ArrowLeft',
+  right: 'ArrowRight',
+};
+
 function List({ children, style }: Readonly<StepperListProps>) {
   const { flow, size, orientation, label } = useStepperPart('List');
   const vertical = orientation === 'vertical';
   const shape = stepShape(CONTROL[size]);
+  const { back, ahead } = useLineKeys();
 
   // Stops at the ends rather than wrapping the way <SegmentGroup> does: a
   // sequence has a first step and a last one.
@@ -46,9 +53,9 @@ function List({ children, style }: Readonly<StepperListProps>) {
         accessibilityLabel={label}
         onKeyDown={(event) => {
           const key = event.nativeEvent.key;
-          if (key === 'ArrowLeft' || key === 'ArrowUp') {
+          if (key === ARROW[back] || key === 'ArrowUp') {
             walk(-1);
-          } else if (key === 'ArrowRight' || key === 'ArrowDown') {
+          } else if (key === ARROW[ahead] || key === 'ArrowDown') {
             walk(1);
           }
         }}

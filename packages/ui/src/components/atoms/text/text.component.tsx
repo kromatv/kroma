@@ -155,6 +155,7 @@ function PaintedText({
     ? sharedStyle(`txt:layout:${key}`, split.shorthand as StyleDecl, scope)
     : null;
   const painted = [
+    (lines ?? 1) > 1 ? null : sharedStyle('txt:line-start', { textAlign: 'start' }, scope),
     typeStyles(scope.theme)[variant],
     font ? familyStyles(scope.theme)[font] : null,
     ink,

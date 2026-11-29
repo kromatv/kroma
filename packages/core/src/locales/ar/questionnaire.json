@@ -1,0 +1,7 @@
+{
+  "questionnaire.required": "أجب عن هذا السؤال للمتابعة.",
+  "questionnaire.reset": "التراجع عن التغييرات",
+  "questionnaire.skip": "تخطي",
+  "questionnaire.status": "السؤال {position} من {count}",
+  "questionnaire.submit": "إرسال"
+}

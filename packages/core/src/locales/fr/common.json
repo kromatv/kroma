@@ -31,7 +31,9 @@
   "common.save": "Enregistrer",
   "common.saved": "Enregistré",
   "common.saving": "Enregistrement…",
+  "common.showNext": "Voir les suivants",
   "common.showPassword": "Afficher le mot de passe",
+  "common.showPrevious": "Voir les précédents",
   "common.space": "Espace",
   "common.unsaved": "Modifications non enregistrées",
   "common.resize": "Redimensionner"

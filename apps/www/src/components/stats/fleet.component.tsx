@@ -1,3 +1,4 @@
+import { intlLocale } from '@kromatv/i18n';
 import { catalog } from 'virtual:kroma-modules';
 import { BarList } from '#site/components/stats/bar-list.component';
 import { Card } from '#site/components/stats/card.component';
@@ -21,7 +22,7 @@ const buildAges: Record<string, () => string> = {
 
 export function Fleet({ stats }: Readonly<{ stats: Stats }>) {
   const locale = getLocale();
-  const count = (n: number) => n.toLocaleString(locale);
+  const count = (n: number) => n.toLocaleString(intlLocale(locale));
   const regions = displayName('region', locale);
   const languages = displayName('language', locale);
   const empty = m.stats_empty();

@@ -1,3 +1,4 @@
+import { intlLocale } from '@kromatv/i18n';
 import { firstOf, instantOf, type CalendarWeekday } from './calendar-dates';
 import { localeWeekStart } from './calendar-week-start';
 
@@ -23,7 +24,7 @@ export function dateFormat(
   options: Intl.DateTimeFormatOptions,
 ): Intl.DateTimeFormat | null {
   try {
-    return new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' });
+    return new Intl.DateTimeFormat(intlLocale(locale), { ...options, timeZone: 'UTC' });
   } catch {
     return null;
   }
@@ -31,7 +32,7 @@ export function dateFormat(
 
 function numberFormat(locale: string): Intl.NumberFormat | null {
   try {
-    return new Intl.NumberFormat(locale, { useGrouping: false });
+    return new Intl.NumberFormat(intlLocale(locale), { useGrouping: false });
   } catch {
     return null;
   }

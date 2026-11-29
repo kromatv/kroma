@@ -1,0 +1,17 @@
+{
+  "playbackEngine.auto": "تلقائي",
+  "playbackEngine.autoNote": "يشغّل الملف كما هو عندما يستطيع الجهاز ذلك، وإلا فعبر الخادم",
+  "playbackEngine.avplay": "مشغّل Samsung",
+  "playbackEngine.avplayNote": "وحدة فك الترميز المدمجة في أجهزة تلفزيون Tizen",
+  "playbackEngine.mpv": "مشغّل mpv",
+  "playbackEngine.mpvNote": "المشغّل الأصلي لتطبيق سطح المكتب",
+  "playbackEngine.remux": "إعادة التغليف على الخادم",
+  "playbackEngine.remuxNote": "يعيد الخادم تغليف الملف مباشرة، دون إعادة ترميز الصورة",
+  "playbackEngine.shaka": "مشغّل Shaka",
+  "playbackEngine.shakaNote": "مشغّل JavaScript للبث المجزّأ",
+  "playbackEngine.title": "محرك التشغيل",
+  "playbackEngine.vlc": "مشغّل VLC",
+  "playbackEngine.vlcNote": "وحدات فك ترميز برمجية مضمّنة، لما ترفضه الشريحة",
+  "playbackEngine.webview": "مشغّل المتصفح",
+  "playbackEngine.webviewNote": "عنصر الفيديو الخاص بالمتصفح، دون مكتبة"
+}

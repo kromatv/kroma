@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { createLocales, deviceLanguageTags, directionOf, matchLocale } from './locales';
+import { createLocales, deviceLanguageTags, directionOf, intlLocale, matchLocale } from './locales';
 import type { TextDirection } from './types';
 
 const locales = createLocales({ en: 'English', fr: 'Français' }, 'en');
@@ -170,5 +170,29 @@ describe('directionOf', () => {
 
       expect(disagreements).toEqual([]);
     });
+  });
+});
+
+describe('intlLocale', () => {
+  it('formats Arabic with Western digits even where its region writes Arabic-Indic ones', () => {
+    const written = ['ar', 'ar-EG', 'ar-SA'].map((tag) =>
+      new Intl.NumberFormat(intlLocale(tag)).format(1234),
+    );
+
+    expect(written).toEqual(['1,234', '1,234', '1,234']);
+  });
+
+  it('keeps the language and the script the tag names', () => {
+    expect([intlLocale('zh-Hans'), intlLocale('pt')]).toEqual([
+      'zh-Hans-u-nu-latn',
+      'pt-u-nu-latn',
+    ]);
+  });
+
+  it('leaves a tag that already carries an extension alone', () => {
+    expect([intlLocale('ar-u-nu-arab'), intlLocale('ja-x-test')]).toEqual([
+      'ar-u-nu-arab',
+      'ja-x-test',
+    ]);
   });
 });

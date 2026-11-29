@@ -1,0 +1,11 @@
+{
+  "pin.backHint": "اضغط «رجوع» للعودة إلى الملفات الشخصية",
+  "pin.changeSubtitle": "أدخل رمز PIN الحالي",
+  "pin.clearSubtitle": "أدخل رمز PIN لإزالته",
+  "pin.confirmSubtitle": "أدخل رمز PIN مرة أخرى",
+  "pin.lockedRetry": "أعد المحاولة بعد {seconds} ث",
+  "pin.mismatch": "رمزا PIN غير متطابقين",
+  "pin.setSubtitle": "اختر رمز PIN من 4 أرقام",
+  "pin.verifySubtitle": "ملف شخصي محمي برمز PIN",
+  "pin.verifying": "جارٍ التحقق…"
+}

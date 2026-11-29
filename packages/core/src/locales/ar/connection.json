@@ -1,0 +1,10 @@
+{
+  "connection.directOfferAction": "الاتصال مباشرة",
+  "connection.directOfferDetail": "يتجنب الاتصال المباشر المرور عبر الإنترنت. سيطلب متصفحك الإذن بالوصول إلى شبكتك المحلية.",
+  "connection.directOfferDismiss": "عدم الاقتراح مجددًا",
+  "connection.directOfferFailed": "لم يستجب الخادم على عنوانه المحلي.",
+  "connection.directOfferTitle": "جهازك وخادمك على الشبكة نفسها",
+  "connection.directRoute": "اتصال مباشر ({host})",
+  "connection.offline": "غير متصل",
+  "connection.reconnecting": "جارٍ إعادة الاتصال…"
+}

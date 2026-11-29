@@ -1,3 +1,4 @@
+import { intlLocale } from '@kromatv/i18n';
 import type { Lang } from '#site/lib/i18n';
 
 /**
@@ -7,7 +8,7 @@ import type { Lang } from '#site/lib/i18n';
  * midnight: left to a local zone behind Greenwich it would render the day before.
  */
 export function formatDay(day: string, lang: Lang): string {
-  return new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeZone: 'UTC' }).format(
+  return new Intl.DateTimeFormat(intlLocale(lang), { dateStyle: 'long', timeZone: 'UTC' }).format(
     new Date(day),
   );
 }
@@ -15,9 +16,11 @@ export function formatDay(day: string, lang: Lang): string {
 /** `2026-08-14` as the reader's own short date, `14 Aug`, pinned to UTC like
  * `formatDay`. For an axis, where the long form would not fit. */
 export function formatDayShort(day: string, lang: Lang): string {
-  return new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
-    new Date(day),
-  );
+  return new Intl.DateTimeFormat(intlLocale(lang), {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(day));
 }
 
 /** A build timestamp in UTC so server and browser render the same instant. */
@@ -29,7 +32,7 @@ export function formatMoment(iso: string | null | undefined, lang: Lang): string
   if (Number.isNaN(at.getTime())) {
     return null;
   }
-  return `${new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(at)} UTC`;
+  return `${new Intl.DateTimeFormat(intlLocale(lang), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(at)} UTC`;
 }
 
 /** The month a timestamp falls in, as `2026-08`, or null for no timestamp. */
@@ -43,7 +46,7 @@ export function monthKey(at: string | null | undefined): string | null {
 
 /** `2026-08` as the reader's own month, pinned to UTC as `formatDay` is. */
 export function formatMonth(key: string, lang: Lang): string {
-  return new Intl.DateTimeFormat(lang, {
+  return new Intl.DateTimeFormat(intlLocale(lang), {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',

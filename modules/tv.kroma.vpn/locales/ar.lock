@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "messages": {
+    "nav.vpn": "95462336 95462336 mt",
+    "vpnBandwidth.bypassed": "d724e69c 53a55a1d mt",
+    "vpnBandwidth.direction": "e26cd9b4 04a28cff mt",
+    "vpnBandwidth.down": "a4925f5b 890cd198 mt",
+    "vpnBandwidth.empty": "9003940d ce12c6c9 mt",
+    "vpnBandwidth.gap": "866746eb 041f8501 mt",
+    "vpnBandwidth.inTunnel": "2e54ea20 8c381b9c mt",
+    "vpnBandwidth.leaked": "e27e5767 1d6e2d8b mt",
+    "vpnBandwidth.noBridge": "b9d51fc9 cfbaeaa0 mt",
+    "vpnBandwidth.noEngine": "7a9782b2 ca52f579 mt",
+    "vpnBandwidth.otherClient": "96f64dcc a535eaf0 mt",
+    "vpnBandwidth.outsideTunnel": "962eec6f 292e52f1 mt",
+    "vpnBandwidth.sealed": "dc5055fb 3cdfc98d mt",
+    "vpnBandwidth.throughTunnel": "4b32f168 ee581aa3 mt",
+    "vpnBandwidth.title": "e9af6def 6a4bf349 mt",
+    "vpnBandwidth.up": "f2ae45f2 4ab563ae mt",
+    "vpnBandwidth.window": "f3885109 84afa94e mt"
+  }
+}

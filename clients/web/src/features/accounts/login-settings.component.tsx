@@ -1,3 +1,4 @@
+import { intlLocale } from '@kromatv/i18n';
 import buildInfo from 'virtual:build-info';
 import type { Health } from '@kromatv/client/media';
 import { LOCALES } from '@kromatv/core';
@@ -90,7 +91,10 @@ export function LoginSettings() {
   const builtMs = Date.parse(buildInfo.buildDate);
   const builtAt = Number.isNaN(builtMs)
     ? buildInfo.buildDate
-    : new Date(builtMs).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
+    : new Date(builtMs).toLocaleString(intlLocale(locale), {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      });
 
   const contentLine = (h: Health) =>
     [

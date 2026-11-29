@@ -1,5 +1,5 @@
 import { artworkWidth, type MediaItem, type VideoTrack } from '@kromatv/client/media';
-import type { Translate } from '@kromatv/i18n';
+import { intlLocale, type Translate } from '@kromatv/i18n';
 import { match } from './match';
 
 /** A title's runtime in the compact words of the reader's catalog: `2h08` or
@@ -223,7 +223,7 @@ export function formatBuildDate(iso: string | null | undefined, locale: string):
     return iso;
   }
   try {
-    return date.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
+    return date.toLocaleString(intlLocale(locale), { dateStyle: 'medium', timeStyle: 'short' });
   } catch {
     return date.toISOString();
   }

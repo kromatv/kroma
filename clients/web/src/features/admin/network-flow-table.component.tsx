@@ -1,5 +1,5 @@
 import { type Flow, type Rule, UNDECLARED_RULE } from '@kromatv/client/network';
-import type { MessageKey } from '@kromatv/i18n';
+import { intlLocale, type MessageKey } from '@kromatv/i18n';
 import { TABULAR } from '@kromatv/module-sdk';
 import { useFormat, useLocale, useT } from '@kromatv/ui';
 import { Badge, Box, Table, type TableColumn, Text } from '@kromatv/ui/kit';
@@ -25,6 +25,8 @@ const COLUMNS: readonly FlowColumn[] = [
 ];
 
 const ABSENT = '-';
+
+const CLOCK: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', second: '2-digit' };
 
 interface RuleRef {
   position: number;
@@ -138,11 +140,7 @@ export function FlowTable({ flows, rules }: Readonly<FlowTableProps>) {
   const t = useT();
   const locale = useLocale();
   const callerName = useCallerName();
-  const clock = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-    [locale],
-  );
+  const clock = useMemo(() => new Intl.DateTimeFormat(intlLocale(locale), CLOCK), [locale]);
   const byId = useMemo(
     () => new Map(rules.map((rule, index) => [rule.id, { position: index + 1, rule }])),
     [rules],

@@ -13,8 +13,10 @@ import { FADE, SETTLE_MS } from '#ui/components/organisms/virtual/strip-motion';
 import { useStyles } from '#ui/core/styles';
 import { SHADE, shade } from '#ui/core/tokens';
 import { gradient } from '#ui/lib/css';
+import { useDirection } from '#ui/lib/direction';
 import { ease } from '#ui/lib/ease';
 import { GlideView } from '#ui/lib/glide-view.component';
+import { useTDefault } from '#ui/services/i18n';
 
 const EDGE_SHARE = 0.15;
 const EDGE_MIN = 88;
@@ -46,19 +48,19 @@ const FADE_CURVE = [
   [1, 1],
 ] as const;
 
-function scrim(start: boolean, fade: number): string {
+function scrim(fromLeft: boolean, fade: number): string {
   const stops = FADE_CURVE.map(
     ([t, visible]) =>
       `${shade(Number((1 - visible).toFixed(2)))} ${Math.round(FOCUS_BLEED + t * fade)}px`,
   );
-  return `linear-gradient(to ${start ? 'right' : 'left'}, ${SHADE.full} 0px, ${stops.join(', ')})`;
+  return `linear-gradient(to ${fromLeft ? 'right' : 'left'}, ${SHADE.full} 0px, ${stops.join(', ')})`;
 }
 
 // `RailEdge` isn't memoised and mounts twice, so recomputing on every D-pad
 // scroll would remap the curve needlessly.
 
-function scrimStyle(start: boolean, fade: number, scope: StyleScope): ViewStyle {
-  return sharedStyle(`rail-edge:scrim:${start}:${fade}`, gradient(scrim(start, fade)), scope);
+function scrimStyle(fromLeft: boolean, fade: number, scope: StyleScope): ViewStyle {
+  return sharedStyle(`rail-edge:scrim:${fromLeft}:${fade}`, gradient(scrim(fromLeft, fade)), scope);
 }
 
 /** One end of the row: the fade over the row's last tiles, plus the pointer's
@@ -81,7 +83,9 @@ export function RailEdge({
 
   const s = useStyles(sDefinition);
 
+  const t = useTDefault();
   const start = side === 'start';
+  const fromLeft = start === (useDirection() === 'ltr');
   return (
     <GlideView
       opacity={shown ? 1 : 0}
@@ -92,7 +96,7 @@ export function RailEdge({
         shown && arrow ? s.passThrough : s.inert,
         widthOf(width + FOCUS_BLEED, scope),
         start ? s.edgeStart : s.edgeEnd,
-        scrimStyle(start, width, scope),
+        scrimStyle(fromLeft, width, scope),
       ]}
     >
       <Pressable
@@ -100,7 +104,7 @@ export function RailEdge({
         // the former, so `focusable={false}` leaves it in the browser tab order.
         tabIndex={-1}
         accessibilityRole="button"
-        accessibilityLabel={start ? 'Scroll left' : 'Scroll right'}
+        accessibilityLabel={start ? t('common.showPrevious') : t('common.showNext')}
         onPress={onPress}
         style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
           s.arrow,

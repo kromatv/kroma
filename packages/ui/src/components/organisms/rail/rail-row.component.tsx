@@ -12,6 +12,7 @@ import { Children, isValidElement, type ReactElement, type ReactNode, useCallbac
 import { ScrollView, View, type ViewStyle } from 'react-native';
 import { VirtualRail } from '#ui/components/organisms/virtual';
 import { RING_ROOM } from '#ui/core/tokens';
+import { useDirection } from '#ui/lib/direction';
 import { useInsideFocusScope } from '#ui/lib/focus-presence';
 import { FocusRail } from '#ui/lib/focus-scroll.component';
 import { FocusScrollView } from '#ui/lib/focus-scroll-view.component';
@@ -76,6 +77,7 @@ function GrowingRow({
   // Same rule as <Focusable>: no navigator above means this is a thumb (or a
   // bare web page), not a remote.
   const scoped = useInsideFocusScope();
+  const rightToLeft = useDirection() === 'rtl';
   const rowStyle = { gap, paddingHorizontal: inset, paddingVertical: 12 };
   const reach = useStableCallback((index: number) => {
     report(index);
@@ -100,7 +102,7 @@ function GrowingRow({
       {/* The scroller scrolls; this is the row itself. A focus ring is drawn
           OUTSIDE the tile's box and a focused tile scales up, so it needs
           vertical room or the ring is clipped. */}
-      <NavigatorView direction="horizontal" style={rowStyle}>
+      <NavigatorView direction="horizontal" rightToLeft={rightToLeft} style={rowStyle}>
         {/* Each tile gets a node that DECLARES its position, and that is not
             ceremony: a rail's tiles arrive as the data does, so without a slot
             of its own a tile takes the place its registration fell in and

@@ -7,6 +7,8 @@ const STEPS: readonly [Intl.RelativeTimeFormatUnit, number][] = [
   ['month', 12],
 ];
 
+import { intlLocale } from '@kromatv/i18n';
+
 /**
  * An instant as the reader would say it from `now`: `2 hours ago`, `yesterday`,
  * `in 3 days`. Both arguments are unix seconds.
@@ -21,5 +23,8 @@ export function relativeTime(atSeconds: number, nowSeconds: number, locale: stri
     }
     value /= span;
   }
-  return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(Math.round(value), unit);
+  return new Intl.RelativeTimeFormat(intlLocale(locale), { numeric: 'auto' }).format(
+    Math.round(value),
+    unit,
+  );
 }
