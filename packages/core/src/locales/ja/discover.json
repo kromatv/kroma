@@ -1,5 +1,4 @@
 {
-  "discover.all": "すべて",
   "discover.back": "検索に戻る",
   "discover.discoverEmpty": "新しく見つかる作品はありません",
   "discover.empty": "キーワードを入力して検索してください。",
@@ -22,7 +21,6 @@
   "discover.scope": "検索範囲",
   "discover.scopeAll": "すべての結果",
   "discover.scopeLibrary": "ライブラリ",
-  "discover.scopeOption": "{scope}、{count}作品",
   "discover.seasonN": "シーズン{n}",
   "discover.sectionDiscover": "見つける",
   "discover.sectionLibrary": "ライブラリ内",

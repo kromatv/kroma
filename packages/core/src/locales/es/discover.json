@@ -1,5 +1,4 @@
 {
-  "discover.all": "Todo",
   "discover.back": "Volver a la búsqueda",
   "discover.discoverEmpty": "Nada nuevo por descubrir",
   "discover.empty": "Empieza a escribir para buscar.",
@@ -22,8 +21,6 @@
   "discover.scope": "Dónde buscar",
   "discover.scopeAll": "En todas partes",
   "discover.scopeLibrary": "Biblioteca",
-  "discover.scopeOption": "{scope}, {count} títulos",
-  "discover.scopeOption_one": "{scope}, {count} título",
   "discover.seasonN": "Temporada {n}",
   "discover.sectionDiscover": "Por descubrir",
   "discover.sectionLibrary": "En tu biblioteca",

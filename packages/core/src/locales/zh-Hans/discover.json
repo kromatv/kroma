@@ -1,5 +1,4 @@
 {
-  "discover.all": "全部",
   "discover.back": "返回搜索",
   "discover.discoverEmpty": "没有可发现的新作品",
   "discover.empty": "输入关键词开始搜索。",
@@ -22,7 +21,6 @@
   "discover.scope": "搜索范围",
   "discover.scopeAll": "全部来源",
   "discover.scopeLibrary": "媒体库",
-  "discover.scopeOption": "{scope}，{count} 部作品",
   "discover.seasonN": "第 {n} 季",
   "discover.sectionDiscover": "发现",
   "discover.sectionLibrary": "在媒体库中",

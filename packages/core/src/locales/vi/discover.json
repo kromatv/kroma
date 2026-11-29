@@ -1,5 +1,4 @@
 {
-  "discover.all": "Tất cả",
   "discover.back": "Quay lại tìm kiếm",
   "discover.discoverEmpty": "Không có gì mới để khám phá",
   "discover.empty": "Nhập để bắt đầu tìm kiếm.",
@@ -22,7 +21,6 @@
   "discover.scope": "Phạm vi tìm kiếm",
   "discover.scopeAll": "Mọi nơi",
   "discover.scopeLibrary": "Thư viện",
-  "discover.scopeOption": "{scope}, {count} phim",
   "discover.seasonN": "Phần {n}",
   "discover.sectionDiscover": "Khám phá",
   "discover.sectionLibrary": "Trong thư viện",

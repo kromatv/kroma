@@ -1,5 +1,4 @@
 {
-  "discover.all": "전체",
   "discover.back": "검색으로 돌아가기",
   "discover.discoverEmpty": "새로 둘러볼 작품이 없습니다",
   "discover.empty": "검색어를 입력하세요.",
@@ -22,7 +21,6 @@
   "discover.scope": "검색 범위",
   "discover.scopeAll": "모든 결과",
   "discover.scopeLibrary": "라이브러리",
-  "discover.scopeOption": "{scope}, 작품 {count}편",
   "discover.seasonN": "시즌 {n}",
   "discover.sectionDiscover": "둘러보기",
   "discover.sectionLibrary": "내 라이브러리",
