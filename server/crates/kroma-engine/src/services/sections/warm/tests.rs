@@ -78,3 +78,89 @@ fn nobody_seen_yet_builds_no_home() {
 
     assert_eq!(calls.load(Ordering::SeqCst), 0);
 }
+
+fn named(state: &SharedState, user: &str, query: &str, genres: &[&str]) {
+    let reply = json!({ "profile": "p", "sections": [{ "title": query, "query": query, "genres": genres }] });
+    let vocabulary: Vec<String> = genres.iter().map(ToString::to_string).collect();
+    let (_, rows) = generate::parse_response(&reply.to_string(), &vocabulary).unwrap();
+    db::set_user_taste(
+        &state.db,
+        user,
+        Some("p"),
+        &serde_json::to_string(&rows).unwrap(),
+    )
+    .unwrap();
+}
+
+#[test]
+fn every_mood_and_every_row_a_home_shows_is_embedded_while_warming() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let state = counted(&calls);
+    let user = viewer(&state, "last");
+    db::touch_last_seen(&state.db, &user).unwrap();
+    named(
+        &state,
+        &viewer(&state, "other"),
+        "tense patient thriller",
+        &["Thriller"],
+    );
+    let mood = themes::BANK.iter().find_map(|theme| theme.vibe).unwrap();
+
+    warm(&state);
+    let asked_while_warming = calls.load(Ordering::SeqCst);
+    state.home.phrases.vector(&state, 2, mood);
+    state
+        .home
+        .phrases
+        .vector(&state, 2, "tense patient thriller");
+
+    assert_eq!(calls.load(Ordering::SeqCst), asked_while_warming);
+}
+
+#[test]
+fn a_row_that_names_no_genre_is_left_to_the_home() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let state = counted(&calls);
+    let user = viewer(&state, "last");
+    named(&state, &user, "anything at all", &[]);
+
+    embed_phrases(&state);
+    let asked = calls.load(Ordering::SeqCst);
+    state.home.phrases.vector(&state, 2, "anything at all");
+
+    assert_eq!(calls.load(Ordering::SeqCst), asked + 1);
+}
+
+#[test]
+fn no_embedder_installed_embeds_no_phrase() {
+    let state = crate::test_support::test_state_with_embedder(Point::absent("embedder"));
+    viewer(&state, "last");
+
+    embed_phrases(&state);
+
+    let conn = state.db.get().unwrap();
+    let kept: i64 = conn
+        .query_row("SELECT COUNT(*) FROM phrase_vectors", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(kept, 0);
+}
+
+#[test]
+fn viewers_that_cannot_be_read_still_leave_every_mood_embedded() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let state = counted(&calls);
+    state
+        .db
+        .get()
+        .unwrap()
+        .execute("ALTER TABLE users RENAME TO users_gone", [])
+        .unwrap();
+    let mood = themes::BANK.iter().find_map(|theme| theme.vibe).unwrap();
+
+    embed_phrases(&state);
+    let asked = calls.load(Ordering::SeqCst);
+    state.home.phrases.vector(&state, 2, mood);
+
+    assert!(asked > 0);
+    assert_eq!(calls.load(Ordering::SeqCst), asked);
+}
