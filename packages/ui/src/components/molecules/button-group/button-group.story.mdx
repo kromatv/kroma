@@ -5,7 +5,8 @@ import { IconButton } from '#ui/components/atoms/icon-button';
 import { Text } from '#ui/components/atoms/text';
 import { TextField } from '#ui/components/atoms/text-field';
 import { ButtonGroup } from './button-group.component';
-import { Caption, Split, Segmented, Chips, Borderless, WithEntry, Vertical, Toolbar } from './button-group.fixtures';
+import { Split, Segmented, Chips, Borderless, WithEntry, Vertical, Toolbar, Sizes, SplitAdd, SearchEntry } from './button-group.fixtures';
+import { MailActions, FollowMenu, CurrencyAmount, CopilotTask, MessageEntry, VoiceMessage } from './button-group-surfaces.fixtures';
 
 export const story = defineStory({
   group: 'Actions',
@@ -59,6 +60,72 @@ use a SegmentGroup, and for a set of toggles a ChoiceList.
 </ButtonGroup.Root>
 ```
 
+<Scene name="Demo">
+  A mail toolbar: three clusters, the last one a split button whose end opens a menu with a submenu of choices. The menu passes `presentation="panel"` so it hangs off its trigger the way a pointer expects, on a television too.
+
+  <MailActions />
+</Scene>
+
+<Scene name="Orientation">
+  The same rule turned ninety degrees: the top and bottom corners are the ones that survive, and the shared border is the top one. What a remote walks with up and down rather than left and right.
+
+  <Vertical />
+</Scene>
+
+<Scene name="Size">
+  `size` on the group is the step every member takes, so a run of buttons and an icon button stay one height. The kit's steps are `sm`, `md` and the 10-foot `tv`.
+
+  <Sizes />
+</Scene>
+
+<Scene name="Nested">
+  A group of groups spaces its clusters. A cluster may hold any control: here an `<InputGroup>`, which keeps its own well and its own corner.
+
+  <MessageEntry />
+</Scene>
+
+<Scene name="Separator">
+  A filled member has no edge to share, so two of them would run together into one slab. The separator draws the line the collapsed borders would have drawn, and it occupies a slot, so the member after it is still shaped as the member after it. Bordered members need none.
+
+  <Borderless />
+</Scene>
+
+<Scene name="Split">
+  An action and the icon button beside it, cut by a separator.
+
+  <SplitAdd />
+</Scene>
+
+<Scene name="Input">
+  A `<TextField>` welded to the icon button that submits it.
+
+  <SearchEntry />
+</Scene>
+
+<Scene name="Input Group">
+  The voice toggle is an icon button inside the input group's own well, with a tooltip naming it. While it is on, the entry is read-only and its placeholder says what happens instead.
+
+  <VoiceMessage />
+</Scene>
+
+<Scene name="Dropdown Menu">
+  A split button whose end is a `<Menu.Trigger>`: it is an icon button, so it reads the group's slot and takes the member's shape and height.
+
+  <FollowMenu />
+</Scene>
+
+<Scene name="Select">
+  A currency beside the amount it is counted in. The `<Select>` stands as a cluster of its own, since its trigger keeps its own corners, and the amount is welded to the button that sends it.
+
+  <CurrencyAmount />
+</Scene>
+
+<Scene name="Popover">
+  A `<Popover.Trigger asChild>` hands the trigger role to an icon button of the group, and the popup holds a short form.
+
+  <CopilotTask />
+</Scene>
+
 <Scene name="A segmented run">
   Bordered members need no separator: their shared edge is one line because each member after the first drops its leading border. `size` on the group is what keeps the run one height.
 
@@ -71,24 +138,12 @@ use a SegmentGroup, and for a set of toggles a ChoiceList.
   <Chips />
 </Scene>
 
-<Scene name="A separator for borderless members">
-  A filled member has no edge to share, so two of them would run together into one slab. The separator draws the line the collapsed borders would have drawn, and it occupies a slot, so the member after it is still shaped as the member after it.
-
-  <Borderless />
-</Scene>
-
 <Scene name="An entry welded to a button">
   A `<TextField>` is a member like any button: it takes the group's size, drops the corners and the border edge it shares, and lifts itself over its neighbour while it wears the focus ring. That last part is why the field reads the slot rather than the group styling it. Only the field knows it is focused, and a collapsed border would otherwise let the member after it overpaint the ring.
 
   Where this is the whole control rather than a row of them, a search box with a count welded inside its own well, reach for an `<InputGroup>` instead: there the shell is one well and the addons live *inside* it, so the field draws no fill, frost or edge of its own.
 
   <WithEntry />
-</Scene>
-
-<Scene name="Vertical">
-  The same rule turned ninety degrees: the top and bottom corners are the ones that survive, and the shared border is the top one. What a remote walks with up and down rather than left and right.
-
-  <Vertical />
 </Scene>
 
 <Scene name="Nested clusters">

@@ -14,6 +14,7 @@ import { Text } from '#ui/components/atoms/text';
 import { styles, sv, useSv } from '#ui/core';
 import { matchText, textRuns } from '#ui/lib/text-match';
 import { type CommandItem, isTall, METRICS } from './command-list';
+import { Shortcut } from './command-shortcut.component';
 
 const MARK = 30;
 const POSTER = { w: MARK, h: 45 };
@@ -86,6 +87,7 @@ function CommandRow({ item, query, open, cursor, onHover, onPress }: Readonly<Co
 function RowEnd({ item, open }: Readonly<{ item: CommandItem; open: boolean }>) {
   return (
     <>
+      {item.shortcut ? <Shortcut keys={item.shortcut} /> : null}
       {item.status ? (
         <Box shrink={0}>
           <Badge tone={item.status.tone ?? 'neutral'}>{item.status.label}</Badge>

@@ -2,12 +2,12 @@ import { defineStory } from '@kromatv/workbench/story';
 import { Box } from '#ui/components/atoms/box';
 import { Button } from '#ui/components/atoms/button';
 import { Toaster, toast } from './toast';
-import { Screen, POSITIONS } from './toast.fixtures';
+import { createEvent, Screen, POSITIONS, TYPES } from './toast.fixtures';
 
 export const story = defineStory({
   name: 'Toaster',
   group: 'Feedback',
-  aka: ['Sonner'],
+  aka: ['Sonner', 'Toast'],
   width: 'fill',
   args: {
     message: 'iPhone connected',
@@ -15,7 +15,7 @@ export const story = defineStory({
     tone: 'success',
     position: 'top-end',
   },
-  controls: { tone: ['plain', 'success', 'accent'], position: POSITIONS },
+  controls: { tone: ['plain', 'success', 'accent', 'danger'], position: POSITIONS },
   render: ({ message, detail, tone, position }) => (
     <Screen position={position}>
       <Button
@@ -38,6 +38,38 @@ toast({ message: 'iPhone connected', detail: 'maxime', icon: 'cast', tone: 'succ
 // and the rare notice that belongs somewhere else
 toast({ message: 'Link copied', position: 'bottom-center' })
 ```
+
+<Scene name="Event created">
+  A line and the detail under it. shadcn's notice also carries an Undo button, and this one cannot: a notice never takes the remote, so the way back from an action sits where the action was taken.
+
+  <Screen position="bottom-end">
+    <Button
+      variant="outline"
+      label="Show Toast"
+      onPress={() => toast({ message: 'Event created', detail: 'Sunday, December 3 at 9:00 AM' })}
+    />
+  </Screen>
+</Scene>
+
+<Scene name="Types">
+  The glyph says what kind of news it is and `tone` inks it: `success`, `accent` for a warning, `danger` for a failure. Information keeps the plain ink.
+
+  <Screen position="bottom-end">
+    <Box row wrap gap={10}>
+      {TYPES.map(({ type, ...options }) => (
+        <Button key={type} variant="outline" size="sm" label={type} onPress={() => toast(options)} />
+      ))}
+    </Box>
+  </Screen>
+</Scene>
+
+<Scene name="Promise">
+  A notice cannot change once it is up, so a task says it started and then says how it ended: a spinner in the well for as long as the work should take, then the result.
+
+  <Screen position="bottom-end">
+    <Button variant="outline" label="Create Event" onPress={createEvent} />
+  </Screen>
+</Scene>
 
 <Scene name="A remote joins">
   What a television shows when somebody picks up its remote, and why the default is `top-end`: a notice about the status cluster belongs beside it, not over the row the viewer is browsing.

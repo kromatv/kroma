@@ -26,6 +26,7 @@ import { useActionPanel } from './use-action-panel.hook';
 import { useCommandChoice } from './use-command-choice.hook';
 import { useCommandPages } from './use-command-pages.hook';
 import { leave, usePaletteKeys } from './use-palette-keys.hook';
+import { useTDefault } from '#ui/services/i18n';
 import { useQueryCursor } from './use-query-cursor.hook';
 
 const commandControl = defineControl('command', { state: { query: '' } });
@@ -80,11 +81,14 @@ function Root({
   onSelect,
   onClose,
   modal = false,
-  closeLabel = 'Close search',
-  backLabel = 'Back',
+  closeLabel: closeLabelProp,
+  backLabel: backLabelProp,
   children,
   ...props
 }: Readonly<CommandRootProps>) {
+  const t = useTDefault();
+  const closeLabel = closeLabelProp ?? t('search.close');
+  const backLabel = backLabelProp ?? t('common.back');
   const [{ query, setQuery }] = useControl(commandControl, props);
   const pages = useCommandPages({ items, query, setQuery });
   const [cursor, setCursor] = useQueryCursor(pages.scope, pages.start);

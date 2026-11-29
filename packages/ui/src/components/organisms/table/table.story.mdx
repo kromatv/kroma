@@ -5,7 +5,9 @@ import { Chip } from '#ui/components/atoms/chip';
 import { Text } from '#ui/components/atoms/text';
 import { Table } from './table.component';
 import { Filtered, Paginated, RowActions, Selectable, Sorted, Toggled } from './data-table.fixtures';
+import { INVOICE_COLUMNS, INVOICES } from './invoices.fixtures';
 import { capitalized, dollars, PAYMENTS } from './payments.fixtures';
+import { PRODUCT_COLUMNS, PRODUCTS, ProductActions } from './products.fixtures';
 import {
   Columned,
   MODULES,
@@ -246,6 +248,69 @@ The whole heading is the control, so it is one D-pad stop with a hit area the si
       </Table.Body>
     </Table.Root>
   ))}
+</Scene>
+
+<Scene name="Footer">
+  `<Table.Footer>` closes the table with a band under its rows, for what sums them. Its band is painted like the header, and its cells are set in the body's type, a step brighter. A cell has no span: the nth cell of a row is the nth column, so the total sits in the last one and the two between are written empty. The caption is plain text under the table, and the same words name it on the Root.
+
+  <Box gap={12}>
+    <Table.Root label="A list of your recent invoices." columns={INVOICE_COLUMNS}>
+      <Table.Header>
+        <Table.Row>
+          <Table.Cell>Invoice</Table.Cell>
+          <Table.Cell>Status</Table.Cell>
+          <Table.Cell>Method</Table.Cell>
+          <Table.Cell>Amount</Table.Cell>
+        </Table.Row>
+      </Table.Header>
+      <Table.Body>
+        {INVOICES.slice(0, 3).map((invoice) => (
+          <Table.Row key={invoice.invoice}>
+            <Table.Cell>{invoice.invoice}</Table.Cell>
+            <Table.Cell>{invoice.status}</Table.Cell>
+            <Table.Cell>{invoice.method}</Table.Cell>
+            <Table.Cell>{invoice.amount}</Table.Cell>
+          </Table.Row>
+        ))}
+      </Table.Body>
+      <Table.Footer>
+        <Table.Row>
+          <Table.Cell>Total</Table.Cell>
+          <Table.Cell />
+          <Table.Cell />
+          <Table.Cell>$2,500.00</Table.Cell>
+        </Table.Row>
+      </Table.Footer>
+    </Table.Root>
+    <Box row justify="center">
+      <Text variant="meta" color="textDim">A list of your recent invoices.</Text>
+    </Box>
+  </Box>
+</Scene>
+
+<Scene name="Actions">
+  A `<Menu>` in the last cell of each row: one stop for everything the row can do, with the destructive item set apart at the end. The column reads from the end, so the trigger lines up under its heading.
+
+  <Table.Root label="Products" columns={PRODUCT_COLUMNS}>
+    <Table.Header>
+      <Table.Row>
+        <Table.Cell>Product</Table.Cell>
+        <Table.Cell>Price</Table.Cell>
+        <Table.Cell>Actions</Table.Cell>
+      </Table.Row>
+    </Table.Header>
+    <Table.Body>
+      {PRODUCTS.map((product) => (
+        <Table.Row key={product.name}>
+          <Table.Cell>{product.name}</Table.Cell>
+          <Table.Cell>{product.price}</Table.Cell>
+          <Table.Cell>
+            <ProductActions />
+          </Table.Cell>
+        </Table.Row>
+      ))}
+    </Table.Body>
+  </Table.Root>
 </Scene>
 
 ## Data table

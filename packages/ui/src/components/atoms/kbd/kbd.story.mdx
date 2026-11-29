@@ -1,6 +1,11 @@
 import { defineStory } from '@kromatv/workbench/story';
 import { Box } from '#ui/components/atoms/box';
+import { Button } from '#ui/components/atoms/button';
+import { Icon } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
+import { ButtonGroup } from '#ui/components/molecules/button-group';
+import { InputGroup } from '#ui/components/molecules/input-group';
+import { Tooltip } from '#ui/components/molecules/tooltip';
 import { Kbd } from './kbd.component';
 import { Chord } from './kbd.fixtures';
 
@@ -27,6 +32,89 @@ Every cap is the same height, and square when it holds one symbol, so a run of t
   <Text variant="meta" color="textDim">search</Text>
 </Box>
 ```
+
+A run of caps is a row, `<Box row align="center" gap={3}>`: there is no group part, because the caps have nothing to share but the gap.
+
+<Scene name="Demo">
+  The four modifiers, drawn as the symbols on the keys, and a chord spelled the way the keyboard prints it.
+
+  <Box gap={16} align="center">
+    <Box row align="center" gap={3}>
+      <Kbd icon="command" />
+      <Kbd icon="arrow-big-up" />
+      <Kbd icon="option" />
+      <Kbd icon="chevron-up" />
+    </Box>
+    <Box row align="center" gap={3}>
+      <Kbd>Ctrl</Kbd>
+      <Text variant="meta" color="textDim">+</Text>
+      <Kbd>B</Kbd>
+    </Box>
+  </Box>
+</Scene>
+
+<Scene name="Group">
+  Caps sit in a sentence as a row between its words: one cap per key, so a chord reads as the two keys it is.
+
+  <Box row wrap align="center" gap={6}>
+    <Text variant="meta" color="textMuted">Use</Text>
+    <Box row align="center" gap={3}>
+      <Kbd>Ctrl</Kbd>
+      <Kbd>B</Kbd>
+    </Box>
+    <Box row align="center" gap={3}>
+      <Kbd>Ctrl</Kbd>
+      <Kbd>K</Kbd>
+    </Box>
+    <Text variant="meta" color="textMuted">to open the command palette</Text>
+  </Box>
+</Scene>
+
+<Scene name="Button">
+  A button's children follow its label, so a cap written inside one trails it.
+
+  <Button variant="outline" label="Accept">
+    <Kbd icon="corner-down-left" />
+  </Button>
+</Scene>
+
+<Scene name="Tooltip">
+  A tooltip's `shortcut` draws the caps after its label.
+
+  <ButtonGroup.Root label="Document">
+    <Tooltip label="Save Changes" shortcut={<Kbd>S</Kbd>}>
+      <Button variant="outline" label="Save" />
+    </Tooltip>
+    <Tooltip
+      label="Print Document"
+      shortcut={
+        <Box row align="center" gap={3}>
+          <Kbd>Ctrl</Kbd>
+          <Kbd>P</Kbd>
+        </Box>
+      }
+    >
+      <Button variant="outline" label="Print" />
+    </Tooltip>
+  </ButtonGroup.Root>
+</Scene>
+
+<Scene name="Input Group">
+  The shortcut that focuses a search field, at the end of its well.
+
+  <Box w={320}>
+    <InputGroup.Root label="Search">
+      <InputGroup.Input placeholder="Search..." physicalKeyboard />
+      <InputGroup.Addon>
+        <Icon name="search" size={18} color="textDim" />
+      </InputGroup.Addon>
+      <InputGroup.Addon align="inline-end">
+        <Kbd icon="command" />
+        <Kbd>K</Kbd>
+      </InputGroup.Addon>
+    </InputGroup.Root>
+  </Box>
+</Scene>
 
 <Scene name="A chord, and a hint">
   One cap per key. The label beside them is ordinary text: a cap is the key, never the sentence.

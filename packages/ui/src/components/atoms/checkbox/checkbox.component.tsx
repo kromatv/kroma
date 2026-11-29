@@ -39,8 +39,9 @@ const checkboxVariants = sv({
       },
       false: { _hover: { bg: 'tint/12', border: 'tint/32' } },
     },
+    invalid: { true: { border: 'danger', _hover: { border: 'danger' } } },
   },
-  defaults: { size: 'sm', checked: false },
+  defaults: { size: 'sm', checked: false, invalid: false },
 });
 
 interface CheckboxProps extends Omit<
@@ -57,12 +58,18 @@ interface CheckboxProps extends Omit<
   /** `details.cancel()` keeps the box as it was. */
   onCheckedChange?: (next: boolean, details: ChangeDetails) => void;
   size?: CheckboxSize;
+  invalid?: boolean;
 }
 
 /** The many-of-N control: a <Switch> says "this is on", a checkbox says "this one
  *  is included". It toggles on Select and paints its state as a FILL rather than
  *  a mark alone, so it reads from three metres. */
-function Checkbox({ indeterminate = false, size = 'sm', ...props }: Readonly<CheckboxProps>) {
+function Checkbox({
+  indeterminate = false,
+  size = 'sm',
+  invalid = false,
+  ...props
+}: Readonly<CheckboxProps>) {
   const [{ checked, toggle }, focusProps] = useControl(checkboxControl, props);
   const on = checked || indeterminate;
   return (
@@ -72,7 +79,7 @@ function Checkbox({ indeterminate = false, size = 'sm', ...props }: Readonly<Che
       checked={indeterminate ? 'mixed' : checked}
       onPress={toggle}
       sv={checkboxVariants}
-      vars={{ size, checked: on }}
+      vars={{ size, checked: on, invalid }}
     >
       <CheckboxMark checked={checked} indeterminate={indeterminate} size={size} />
     </Focusable>
@@ -83,6 +90,7 @@ interface CheckboxFaceProps {
   checked: boolean;
   indeterminate?: boolean;
   size?: CheckboxSize;
+  invalid?: boolean;
 }
 
 /**
@@ -94,11 +102,12 @@ function CheckboxFace({
   checked,
   indeterminate = false,
   size = 'sm',
+  invalid = false,
 }: Readonly<CheckboxFaceProps>) {
   const checkboxVariantsScoped = useSv(checkboxVariants);
 
   return (
-    <Box style={checkboxVariantsScoped({ size, checked: checked || indeterminate }).root}>
+    <Box style={checkboxVariantsScoped({ size, checked: checked || indeterminate, invalid }).root}>
       <CheckboxMark checked={checked} indeterminate={indeterminate} size={size} />
     </Box>
   );

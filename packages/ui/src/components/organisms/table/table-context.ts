@@ -8,6 +8,7 @@ type TableVariant = 'framed' | 'plain';
 interface Place {
   variant: TableVariant;
   head: boolean;
+  foot: boolean;
   ruled: boolean;
   at: number;
   of: number;

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { Radio, radioVariants } from './radio.component';
-import { MODES, Demo } from './radio.fixtures';
+import { MODES, Demo, Spacing } from './radio.fixtures';
 
 export const story = defineStory({
   group: 'Input',
@@ -21,6 +21,14 @@ The one-of-N control. Unlike a checkbox it cannot be un-picked by pressing it ag
   ))}
 </Box>
 ```
+
+<Scene name="Radio group">
+  Three radios in a named `radiogroup`, each beside its word. Pressing the chosen one changes nothing.
+
+  <Spacing />
+</Scene>
+
+A radio and its word are one choice, and here only the circle presses. Where the rows carry their words, a hint or a card, write them as a `<ChoiceList.Root>`: the whole row is the radio there, and its story carries the rest of these examples.
 
 <Do>
 - Wrap a set in a `radiogroup` with a name: a lone radio tells a screen reader nothing about what it chooses between.

@@ -1,5 +1,7 @@
 import { defineStory } from '@kromatv/workbench/story';
-import { CastRow, Faces, Form } from './combobox.fixtures';
+import { Box } from '#ui/components/atoms/box';
+import { Combobox } from './combobox.component';
+import { CastRow, Countries, Faces, Form } from './combobox.fixtures';
 
 export const story = defineStory({
   group: 'Input',
@@ -42,6 +44,74 @@ Typing opens the list. A search already matched what it returns, so `filter={fal
   Type `j` or `rebecca`. The entry starts on the face the row was loaded with, and a pick brings the face of the person picked.
 
   <CastRow presentation="panel" />
+</Scene>
+
+## Picking from a list
+
+Items with nothing but a `value` are a list to search: the Root matches them against what is typed, best first, and draws `<Combobox.Empty>` once nothing is left. Several names at once are a `<TagField>`, which is this list with a tag for each name picked.
+
+<Scene name="Basic">
+  Five names to search. Type `q` and none is left, so the list says what `<Combobox.Empty>` says.
+
+  <Box w={256} self="center">
+    <Combobox.Root label="Framework" placeholder="Select a framework" presentation="panel">
+      <Combobox.Item value="Next.js" />
+      <Combobox.Item value="SvelteKit" />
+      <Combobox.Item value="Nuxt.js" />
+      <Combobox.Item value="Remix" />
+      <Combobox.Item value="Astro" />
+      <Combobox.Empty>No items found.</Combobox.Empty>
+    </Combobox.Root>
+  </Box>
+</Scene>
+
+<Scene name="Custom items">
+  A `<Combobox.Hint>` is the second line of a row: here the country's continent and its code.
+
+  <Countries placeholder="Search countries..." hints />
+</Scene>
+
+<Scene name="Auto highlight">
+  Nothing to turn on. Type `s` and the best match, SvelteKit, is the active row, so Enter picks it. Up from the first row lets go, and Enter keeps the text as typed.
+
+  <Box w={256} self="center">
+    <Combobox.Root label="Framework" placeholder="Select a framework" presentation="panel">
+      <Combobox.Item value="Next.js" />
+      <Combobox.Item value="SvelteKit" />
+      <Combobox.Item value="Nuxt.js" />
+      <Combobox.Item value="Remix" />
+      <Combobox.Item value="Astro" />
+      <Combobox.Empty>No items found.</Combobox.Empty>
+    </Combobox.Root>
+  </Box>
+</Scene>
+
+<Scene name="Invalid">
+  `invalid` draws the well's edge in the danger colour. Inside a `<Field.Root>`, its `error` turns it on.
+
+  <Box w={256} self="center">
+    <Combobox.Root label="Framework" placeholder="Select a framework" presentation="panel" invalid>
+      <Combobox.Item value="Next.js" />
+      <Combobox.Item value="SvelteKit" />
+      <Combobox.Item value="Nuxt.js" />
+    </Combobox.Root>
+  </Box>
+</Scene>
+
+<Scene name="Disabled">
+  <Box w={256} self="center">
+    <Combobox.Root label="Framework" placeholder="Select a framework" presentation="panel" disabled>
+      <Combobox.Item value="Next.js" />
+      <Combobox.Item value="SvelteKit" />
+      <Combobox.Item value="Nuxt.js" />
+    </Combobox.Root>
+  </Box>
+</Scene>
+
+<Scene name="Popup">
+  The entry inside the surface rather than on the page: the `dialog` presentation is one stop that names the pick, and its press opens the search. A remote gets it without asking.
+
+  <Countries placeholder="Search" presentation="dialog" />
 </Scene>
 
 ## A name's face

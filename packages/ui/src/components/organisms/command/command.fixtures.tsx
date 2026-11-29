@@ -113,3 +113,23 @@ export function Palette() {
     </Box>
   );
 }
+
+const noop = () => {};
+
+export function MenuOpener({ items }: Readonly<{ items: readonly CommandItem[] }>) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Box h={480} p={20} bg="bg" radius="xl" overflow="hidden">
+      <Box row>
+        <Button size="sm" variant="outline" label="Open Menu" onPress={() => setOpen(true)} />
+      </Box>
+      {open ? (
+        <Command.Root items={items} onSelect={noop} onClose={() => setOpen(false)}>
+          <Command.Input label="Search commands" placeholder="Type a command or search..." />
+          <Command.List />
+          <Command.Empty>No results found.</Command.Empty>
+        </Command.Root>
+      ) : null}
+    </Box>
+  );
+}

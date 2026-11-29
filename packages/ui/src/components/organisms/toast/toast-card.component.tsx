@@ -84,13 +84,7 @@ function ToastCard({
 }
 
 function wellTone(tone: ToastOptions['tone']): ColorToken {
-  if (tone === 'success') {
-    return 'success';
-  }
-  if (tone === 'accent') {
-    return 'accent';
-  }
-  return 'text';
+  return tone === undefined || tone === 'plain' ? 'text' : tone;
 }
 
 const sDefinition = styles({

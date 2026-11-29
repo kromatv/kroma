@@ -14,8 +14,10 @@ import {
 import { AnchoredPopup, LISTBOX } from '#ui/lib/anchored-popup.component';
 import { useFocusVisible } from '#ui/lib/focus-visible.hook';
 import { PresentedSurface } from '#ui/lib/presented-surface.component';
-import { type SelectOption, SelectRowContext, type SelectRowState } from './select-context';
+import type { SelectOption, SelectRowState } from './select-context';
+import { SelectEntries } from './select-entries.component';
 import { SelectOptionsDialog } from './select-options-dialog.component';
+import { useGroupedRowLayout } from './select-row-layout.hook';
 import type { SelectSurfaceProps } from './select-surface';
 
 function SelectOptions(props: Readonly<SelectSurfaceProps>) {
@@ -40,7 +42,7 @@ function SelectPopover({
   onDismiss,
   label,
   options,
-  items,
+  entries,
   values,
   multiple,
   onPick,
@@ -50,6 +52,7 @@ function SelectPopover({
   const [active, setActive] = useState(() => firstEnabled(options, values));
   const keyed = useFocusVisible(active);
   const { scroll, onRowLayout } = useRowInView(active);
+  const laid = useGroupedRowLayout(onRowLayout);
 
   const at = useAnchoredPlacement(anchor, {
     minWidth: MIN_WIDTH,
@@ -76,14 +79,14 @@ function SelectPopover({
   useTriggerKeys(anchor, { listId: `${baseId}-list`, haspopup: LISTBOX, onKeyDown });
   useActiveDescendant(anchor, `${baseId}-${active}`);
 
-  const row = (index: number): SelectRowState => ({
+  const row = (index: number, group: string | undefined): SelectRowState => ({
     presentation: 'panel',
     nativeID: `${baseId}-${index}`,
     active: index === active,
     keyed,
     onHoverIn: () => setActive(index),
     onPicked: () => focusTrigger(anchor),
-    onLayout: (y, height) => onRowLayout(index, y, height),
+    onLayout: (y, height) => laid.onRow(index, { group, y, height }),
   });
 
   if (!at) {
@@ -100,11 +103,7 @@ function SelectPopover({
       onDismiss={() => onDismiss('outside')}
       scroll={scroll}
     >
-      {items.map((item, index) => (
-        <SelectRowContext key={item.key} value={row(index)}>
-          {item}
-        </SelectRowContext>
-      ))}
+      <SelectEntries entries={entries} rowAt={row} onGroupLayout={laid.onGroup} />
     </AnchoredPopup>
   );
 }

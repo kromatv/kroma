@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import type { StyleProp, ViewStyle } from 'react-native';
+
 import { Box } from '#ui/components/atoms/box';
 
 import { Button } from '#ui/components/atoms/button';
@@ -12,10 +14,10 @@ import { useResizablePanel } from './resizable-panel';
 
 export // Every pane reports its own share, which is the fastest way to see what a seam
 // is actually doing - and what `useResizablePanel()` is for.
-function Pane({ name, hint, children }: Readonly<PaneProps>) {
+function Pane({ name, hint, style, children }: Readonly<PaneProps>) {
   const panel = useResizablePanel();
   return (
-    <Box flex p={14} gap={4} bg="surface1" radius="xl">
+    <Box flex p={14} gap={4} bg="surface1" radius="xl" style={style}>
       <Box row align="center" gap={8}>
         <Text variant="overline" color="accent">
           {name}
@@ -38,6 +40,7 @@ function Pane({ name, hint, children }: Readonly<PaneProps>) {
 export interface PaneProps {
   name: string;
   hint?: string;
+  style?: StyleProp<ViewStyle>;
   children?: ReactNode;
 }
 
@@ -94,6 +97,22 @@ export function Nested() {
           </Resizable.Root>
         </Resizable.Panel>
       </Resizable.Root>
+    </Box>
+  );
+}
+
+export function Cell({ name, style }: Readonly<{ name: string; style?: StyleProp<ViewStyle> }>) {
+  return (
+    <Box flex center p={24} style={style}>
+      <Text variant="label">{name}</Text>
+    </Box>
+  );
+}
+
+export function Framed({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <Box w={384} h={200} self="center" radius="lg" border="border" overflow="hidden">
+      {children}
     </Box>
   );
 }

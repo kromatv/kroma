@@ -5,6 +5,7 @@ import { Text } from '#ui/components/atoms/text';
 import { Field } from '#ui/components/molecules/field';
 import { Select, selectTriggerVariants } from './select.component';
 import { TRACKS, Tracks, Subtitles, Composed, LongOptions, Members, Options, Statuses, Summaries, Clearable } from './select.fixtures';
+import { Timezones } from './timezones.fixtures';
 
 export const story = defineStory({
   group: 'Input',
@@ -43,6 +44,102 @@ Pick one of a few, from a trigger that says what is picked. Composed rather than
   A row written out of the parts, beside the one-line sugar and a disabled option.
 
   <Composed />
+</Scene>
+
+<Scene name="Fruits">
+  One labelled group of five, behind a trigger that reads the placeholder until something is picked.
+
+  <Box w={192} self="center">
+    <Select.Root label="Fruit" placeholder="Select a fruit" presentation="panel">
+      <Select.Trigger block />
+      <Select.Group>
+        <Select.GroupLabel>Fruits</Select.GroupLabel>
+        <Select.Item value="apple">Apple</Select.Item>
+        <Select.Item value="banana">Banana</Select.Item>
+        <Select.Item value="blueberry">Blueberry</Select.Item>
+        <Select.Item value="grapes">Grapes</Select.Item>
+        <Select.Item value="pineapple">Pineapple</Select.Item>
+      </Select.Group>
+    </Select.Root>
+  </Box>
+</Scene>
+
+## Groups
+
+`<Select.Group>` is a section of the options, headed by a `<Select.GroupLabel>` that names it to assistive tech, and `<Select.Separator>` rules one section off from the next. Write both as DIRECT children of the Root, and the items as direct children of their group: the Root walks them into one list, so the keys and type-ahead run across every group and pass over the labels and the rules. Nothing of a group draws where it is written. It draws in the popover and in the dialog alike.
+
+```tsx
+<Select.Root label="Produce" placeholder="Select a fruit">
+  <Select.Trigger />
+  <Select.Group>
+    <Select.GroupLabel>Fruits</Select.GroupLabel>
+    <Select.Item value="apple">Apple</Select.Item>
+  </Select.Group>
+  <Select.Separator />
+  <Select.Group>
+    <Select.GroupLabel>Vegetables</Select.GroupLabel>
+    <Select.Item value="carrot">Carrot</Select.Item>
+  </Select.Group>
+</Select.Root>
+```
+
+<Scene name="Groups">
+  Two groups and the rule between them.
+
+  <Box w={192} h={340} self="center">
+    <Select.Root label="Produce" placeholder="Select a fruit" presentation="panel" defaultOpen>
+      <Select.Trigger block />
+      <Select.Group>
+        <Select.GroupLabel>Fruits</Select.GroupLabel>
+        <Select.Item value="apple">Apple</Select.Item>
+        <Select.Item value="banana">Banana</Select.Item>
+        <Select.Item value="blueberry">Blueberry</Select.Item>
+      </Select.Group>
+      <Select.Separator />
+      <Select.Group>
+        <Select.GroupLabel>Vegetables</Select.GroupLabel>
+        <Select.Item value="carrot">Carrot</Select.Item>
+        <Select.Item value="broccoli">Broccoli</Select.Item>
+        <Select.Item value="spinach">Spinach</Select.Item>
+      </Select.Group>
+    </Select.Root>
+  </Box>
+</Scene>
+
+<Scene name="Scrollable">
+  Past 320px the list scrolls, and the keys keep the active row in sight whichever group it is in.
+
+  <Timezones />
+</Scene>
+
+<Scene name="Disabled">
+  A disabled Root fades its trigger, and nothing opens it. An item takes `disabled` of its own, which keeps it in the list and out of reach.
+
+  <Box w={192} self="center">
+    <Select.Root label="Fruit" placeholder="Select a fruit" disabled>
+      <Select.Trigger block />
+      <Select.Item value="apple">Apple</Select.Item>
+      <Select.Item value="banana">Banana</Select.Item>
+      <Select.Item value="blueberry">Blueberry</Select.Item>
+      <Select.Item value="grapes" disabled>Grapes</Select.Item>
+      <Select.Item value="pineapple">Pineapple</Select.Item>
+    </Select.Root>
+  </Box>
+</Scene>
+
+<Scene name="Invalid">
+  The error goes on the `<Field.Root>`, which draws it in the hint's place, and `invalid` on the trigger draws its edge in the danger colour.
+
+  <Box w={192} self="center">
+    <Field.Root label="Fruit" error="Please select a fruit.">
+      <Select.Root label="Fruit" placeholder="Select a fruit" presentation="panel">
+        <Select.Trigger block invalid />
+        <Select.Item value="apple">Apple</Select.Item>
+        <Select.Item value="banana">Banana</Select.Item>
+        <Select.Item value="blueberry">Blueberry</Select.Item>
+      </Select.Root>
+    </Field.Root>
+  </Box>
 </Scene>
 
 ## A row that stands for a person
@@ -172,17 +269,84 @@ this device would have chosen.
   <Options presentation="dialog" />
 </Scene>
 
+## Native Select
+
+The kit has no native select. React Native has no `<select>`, and the list a browser draws for one is outside the kit's theme and its D-pad focus. `<Select>` is the one spelling. Under a pointer it opens the anchored listbox the browser's own taught everyone, with the same keys, and under a D-pad a dialog. These are the native select's examples, written with it.
+
+<Scene name="Status">
+  <Box w={192} self="center">
+    <Select.Root label="Status" placeholder="Select status" presentation="panel">
+      <Select.Trigger block />
+      <Select.Item value="todo">Todo</Select.Item>
+      <Select.Item value="in-progress">In Progress</Select.Item>
+      <Select.Item value="done">Done</Select.Item>
+      <Select.Item value="cancelled">Cancelled</Select.Item>
+    </Select.Root>
+  </Box>
+</Scene>
+
+<Scene name="Departments">
+  The native select's option groups are `<Select.Group>`s.
+
+  <Box w={224} self="center">
+    <Select.Root label="Department" placeholder="Select department" presentation="panel">
+      <Select.Trigger block />
+      <Select.Group>
+        <Select.GroupLabel>Engineering</Select.GroupLabel>
+        <Select.Item value="frontend">Frontend</Select.Item>
+        <Select.Item value="backend">Backend</Select.Item>
+        <Select.Item value="devops">DevOps</Select.Item>
+      </Select.Group>
+      <Select.Group>
+        <Select.GroupLabel>Sales</Select.GroupLabel>
+        <Select.Item value="sales-rep">Sales Rep</Select.Item>
+        <Select.Item value="account-manager">Account Manager</Select.Item>
+        <Select.Item value="sales-director">Sales Director</Select.Item>
+      </Select.Group>
+      <Select.Group>
+        <Select.GroupLabel>Operations</Select.GroupLabel>
+        <Select.Item value="support">Customer Support</Select.Item>
+        <Select.Item value="product-manager">Product Manager</Select.Item>
+        <Select.Item value="ops-manager">Operations Manager</Select.Item>
+      </Select.Group>
+    </Select.Root>
+  </Box>
+</Scene>
+
+<Scene name="Native disabled">
+  <Box w={192} self="center">
+    <Select.Root label="Fruit" placeholder="Disabled" disabled>
+      <Select.Trigger block />
+      <Select.Item value="apple">Apple</Select.Item>
+      <Select.Item value="banana">Banana</Select.Item>
+      <Select.Item value="blueberry">Blueberry</Select.Item>
+    </Select.Root>
+  </Box>
+</Scene>
+
+<Scene name="Native invalid">
+  <Box w={192} self="center">
+    <Select.Root label="Fruit" placeholder="Error state" presentation="panel">
+      <Select.Trigger block invalid />
+      <Select.Item value="apple">Apple</Select.Item>
+      <Select.Item value="banana">Banana</Select.Item>
+      <Select.Item value="blueberry">Blueberry</Select.Item>
+    </Select.Root>
+  </Box>
+</Scene>
+
 <Do>
 - Use a `note` for the fact that settles the choice: a bitrate, a codec, a count.
 - Wrap it in `<Field.Root>` for the label row. The select is the control, not the form row.
 - Give a composed row a `label`: it is what the trigger and assistive tech read.
 - Size what you put in a `<Select.Media>` to 18px, so the faces line up with the glyphs.
+- Head a group with a `<Select.GroupLabel>`: it names the group to assistive tech as well as drawing over it.
 - Give a `multiple` select a `placeholder` that names the filter: it is what the trigger reads while nothing is picked.
 </Do>
 
 <Dont>
 - Reach for it with two options. Two Chips show both answers at once.
-- Put dozens of items in one: past a screenful it is a search problem, not a pick.
+- Put dozens of items in one: past a screenful it is a search problem, not a pick. Groups make a long list easier to read, not shorter.
 - Give `multiple` a single string. The value is an array both ways, empty for nothing picked.
 - Use it for three rows that would fit on the page. That is a `<ChoiceList multiple>`, or a row of `<Chip>`s.
 - Add an option that means "all" and expect it to tick. A row that undoes the others is the caller's, and never part of the value.

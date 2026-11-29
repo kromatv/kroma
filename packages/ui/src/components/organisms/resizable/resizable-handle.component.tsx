@@ -1,3 +1,4 @@
+import { useTDefault } from '#ui/services/i18n';
 import { useResizableGroup, useSeamIndex } from './resizable-context';
 import { Seam } from './resizable-seam.component';
 
@@ -17,7 +18,8 @@ interface ResizableHandleProps {
  * and it answers three gestures: drag it, press it to take the arrow keys, and
  * press it twice (or hold it) to put its two panels back.
  */
-function Handle({ label = 'Resize', disabled }: Readonly<ResizableHandleProps>) {
+function Handle({ label, disabled }: Readonly<ResizableHandleProps>) {
+  const t = useTDefault();
   const at = useSeamIndex();
   const group = useResizableGroup('Handle');
   const { orientation, begin, drag, reset } = group;
@@ -29,7 +31,7 @@ function Handle({ label = 'Resize', disabled }: Readonly<ResizableHandleProps>) 
     <Seam
       variant="panel"
       orientation={orientation}
-      label={label}
+      label={label ?? t('common.resize')}
       disabled={disabled === true || group.disabled}
       share={Math.round(group.layout[at] ?? 0)}
       onBegin={begin}

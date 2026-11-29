@@ -5,15 +5,7 @@
 // popover under a pointer, with the combobox keyboard the browser's native
 // select taught everyone.
 
-import {
-  Children,
-  isValidElement,
-  type ReactElement,
-  type ReactNode,
-  useContext,
-  useMemo,
-  useRef,
-} from 'react';
+import { Children, type ReactNode, useContext, useMemo, useRef } from 'react';
 import type { StyleProp, View, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable, type FocusableProps } from '#ui/components/atoms/focusable';
@@ -32,9 +24,13 @@ import {
 } from './select-context';
 
 export type { SelectOpenReason, SelectValueDetails } from './select-context';
+export type { SelectGroupProps } from './select-group.component';
+export type { SelectItemProps } from './select-item';
 
-import { Indicator, Item, Media, mediaOf, optionOf, type SelectItemProps } from './select-item';
+import { Indicator, Item, Media, mediaOf, optionOf } from './select-item';
+import { Group, GroupLabel, Separator } from './select-group.component';
 import { SelectOptions } from './select-options.component';
+import { isEntry, selectTreeOf } from './select-tree';
 import {
   type SelectMultipleValueProps,
   type SelectSingleValueProps,
@@ -52,6 +48,7 @@ const triggerVariants = sv({
       bg: CONTROL.md.bg,
       border: 'borderStrong',
       _hover: { bg: 'surface3' },
+      _disabled: { opacity: 0.5 },
     },
     ink: { shrink: 1 },
   },
@@ -85,7 +82,8 @@ interface SelectRootBase {
   presentation?: SelectPresentation;
   disabled?: boolean;
   /** A <Select.Trigger> and the <Select.Item>s, in any order. Only DIRECT
-   *  children are collected as options. */
+   *  children are collected as options, and the items of a DIRECT
+   *  <Select.Group>. */
   children: ReactNode;
 }
 
@@ -93,16 +91,12 @@ type SelectSingleRootProps = SelectRootBase & SelectSingleValueProps;
 type SelectMultipleRootProps = SelectRootBase & SelectMultipleValueProps;
 type SelectRootProps = SelectSingleRootProps | SelectMultipleRootProps;
 
-function isItem(node: ReactNode): node is ReactElement<SelectItemProps> {
-  return isValidElement(node) && node.type === Item;
-}
-
 function Root(props: Readonly<SelectRootProps>) {
   const { label, placeholder, presentation = 'auto', disabled = false, children } = props;
   const anchor = useRef<View>(null);
 
   const kids = useMemo(() => Children.toArray(children), [children]);
-  const items = useMemo(() => kids.filter(isItem), [kids]);
+  const { entries, items } = useMemo(() => selectTreeOf(kids), [kids]);
   const options = useMemo(() => items.map((item) => optionOf(item.props)), [items]);
   const control = useSelectControl(props, options);
   const { value: values, multiple, open, setOpen, trigger, select: pick } = control;
@@ -135,13 +129,13 @@ function Root(props: Readonly<SelectRootProps>) {
 
   return (
     <SelectContext value={state}>
-      {kids.filter((node) => !isItem(node))}
+      {kids.filter((node) => !isEntry(node))}
       <SelectOptions
         open={open}
         presentation={presentation}
         label={label ?? placeholder}
         options={options}
-        items={items}
+        entries={entries}
         values={values}
         multiple={multiple}
         onPick={pick}
@@ -236,11 +230,10 @@ function Value() {
   );
 }
 
-const Select = { Root, Trigger, Value, Item, Media, Indicator };
+const Select = { Root, Trigger, Value, Item, Media, Indicator, Group, GroupLabel, Separator };
 
 export type {
   SelectDismissReason,
-  SelectItemProps,
   SelectMultipleRootProps,
   SelectOpenDetails,
   SelectOption,

@@ -2,6 +2,7 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { I18nProvider } from '#ui/services/i18n';
 import { CopyButton } from './copy-button.component';
 
 beforeEach(() => {
@@ -35,6 +36,30 @@ describe('CopyButton', () => {
     render(<CopyButton value="kroma.local" label="Copier" failedLabel="Copie impossible" />);
     fireEvent.click(screen.getByText('Copier'));
     expect(await screen.findByText('Copie impossible')).toBeTruthy();
+  });
+
+  it('says copy and copied in the language of the screen when no label is given', async () => {
+    render(
+      <I18nProvider locale="fr">
+        <CopyButton value="kroma.local" />
+      </I18nProvider>,
+    );
+
+    fireEvent.click(screen.getByText('Copier'));
+
+    expect(await screen.findByText('Copié')).toBeTruthy();
+  });
+
+  it("falls back on the interface's own words for a refused write", async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: vi.fn().mockRejectedValue(new Error('NotAllowedError')) },
+    });
+    render(<CopyButton value="kroma.local" />);
+
+    fireEvent.click(screen.getByText('Copy'));
+
+    expect(await screen.findByText("Couldn't copy")).toBeTruthy();
   });
 
   it('renders nothing at all where the platform has no clipboard', async () => {
