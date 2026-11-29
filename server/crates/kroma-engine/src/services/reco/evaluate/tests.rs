@@ -122,7 +122,7 @@ fn the_report_leads_with_what_it_measured_then_sets_each_variant_against_the_hom
     assert_eq!(lines.len(), 1 + VARIANTS.len());
     assert!(lines[0].starts_with("2 titles first watched by 1 viewers over the last 180 days"), "{}", lines[0]);
     assert!(lines[1].starts_with("home: For You held 100.0% of them, mean"), "{}", lines[1]);
-    assert!(lines[2..].iter().all(|line| line.contains("points against the home")));
+    assert!(lines[2..].iter().all(|line| line.contains("points against the home, ") && line.contains(" titles placed higher and ")));
     assert!(!lines.iter().any(|line| line.contains("NaN")));
 }
 
@@ -138,6 +138,8 @@ fn counting_sagas_puts_the_next_part_first_when_nothing_else_tells_it_apart() {
     assert_eq!((with_sagas.replays, with_sagas.hits), (2, 2));
     assert!((with_sagas.reciprocal_rank() - 1.0).abs() < 1e-9, "{}", with_sagas.reciprocal_rank());
     assert!(with_sagas.reciprocal_rank() > home(&report).reciprocal_rank());
+    assert_eq!(with_sagas.moved(home(&report)).1, 0);
+    assert!(with_sagas.moved(home(&report)).0 >= 1);
 }
 
 #[test]
@@ -152,6 +154,15 @@ fn counting_tmdb_s_similar_titles_puts_the_one_it_recommends_first_even_when_poo
     assert_eq!((similar.replays, similar.hits), (1, 1));
     assert!((similar.reciprocal_rank() - 1.0).abs() < 1e-9, "{}", similar.reciprocal_rank());
     assert_eq!(home(&report).hits, 0);
+}
+
+#[test]
+fn a_variant_counts_the_titles_it_placed_higher_and_lower_than_the_home_and_skips_ties() {
+    let home = Score { places: vec![2, 5, 1, 0], ..Score::default() };
+    let variant = Score { places: vec![0, 5, 3, 0], ..Score::default() };
+
+    assert_eq!(variant.moved(&home), (1, 1));
+    assert_eq!(home.moved(&home), (0, 0));
 }
 
 #[test]
