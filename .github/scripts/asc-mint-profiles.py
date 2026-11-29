@@ -83,7 +83,7 @@ def ensure_capabilities(bundle: str, bundle_id: str, jwt: str) -> bool:
     return changed
 
 
-def main() -> int:
+def parse_args() -> argparse.Namespace:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=".", help="where to write the .b64 files")
     ap.add_argument(
@@ -91,7 +91,62 @@ def main() -> int:
         default="",
         help="comma-separated output basenames to mint (ios, tvos, tvos-topshelf); all when empty",
     )
-    args = ap.parse_args()
+    return ap.parse_args()
+
+
+def newest_distribution_certificate(jwt: str) -> dict | None:
+    certs = [
+        c
+        for c in asc.get("certificates?limit=200", jwt).get("data", [])
+        if "DISTRIBUTION" in c["attributes"].get("certificateType", "")
+    ]
+    # Newest by expiry: after a rotation the freshest is the one CI holds.
+    return max(certs, key=lambda c: c["attributes"].get("expirationDate", ""), default=None)
+
+
+def remove_spares(same_name: list[dict], keep: dict | None, jwt: str) -> None:
+    # Every other profile of this name goes: it signs nothing this run
+    # uses, and while it holds the name Apple refuses a new one (409).
+    for spare in same_name:
+        if spare is keep:
+            continue
+        if asc.delete(f"profiles/{spare['id']}", jwt):
+            print(f"  (removed a spare profile of this name: {spare['id']})")
+        else:
+            print(f"  (a spare profile of this name was already gone: {spare['id']})")
+
+
+def mint(name: str, profile_type: str, bundle_id: str, cert_id: str, jwt: str) -> dict:
+    # Re-runnable: a same-day rerun would hit the 409 on the duplicate name,
+    # so an existing profile of this exact name is reused instead. Asked for
+    # by name, because the account holds more profiles than one page lists.
+    listed = asc.get(f"profiles?filter[name]={urllib.parse.quote(name)}&limit=200", jwt)
+    same_name = sorted(
+        (p for p in listed.get("data", []) if p["attributes"].get("name") == name),
+        key=lambda p: p["id"],
+    )
+    existing = next(
+        (p for p in same_name if p["attributes"].get("profileState") == "ACTIVE"), None
+    )
+    remove_spares(same_name, existing, jwt)
+    if existing:
+        print("  (reusing the still-ACTIVE profile of this name)")
+        return existing["attributes"]
+    body = {
+        "data": {
+            "type": "profiles",
+            "attributes": {"name": name, "profileType": profile_type},
+            "relationships": {
+                "bundleId": {"data": {"type": "bundleIds", "id": bundle_id}},
+                "certificates": {"data": [{"type": "certificates", "id": cert_id}]},
+            },
+        }
+    }
+    return asc.post("profiles", jwt, body)["data"]["attributes"]
+
+
+def main() -> int:
+    args = parse_args()
     os.makedirs(args.out, exist_ok=True)
 
     only = {name for name in args.only.split(",") if name}
@@ -111,18 +166,11 @@ def main() -> int:
         for b in asc.get(f"bundleIds?filter[identifier]={BUNDLE}&limit=200", jwt).get("data", [])
     }
 
-    certs = [
-        c
-        for c in asc.get("certificates?limit=200", jwt).get("data", [])
-        if "DISTRIBUTION" in c["attributes"].get("certificateType", "")
-    ]
-    if not certs:
+    cert = newest_distribution_certificate(jwt)
+    if not cert:
         print("::error::no distribution certificate on the account; a profile cannot be minted")
         return 1
-    # Newest by expiry: after a rotation the freshest is the one CI holds.
-    certs.sort(key=lambda c: c["attributes"].get("expirationDate", ""), reverse=True)
-    cert_id = certs[0]["id"]
-    print(f"using certificate {certs[0]['attributes'].get('displayName','?')}")
+    print(f"using certificate {cert['attributes'].get('displayName','?')}")
 
     # Capabilities FIRST, for every App ID: enabling one invalidates every
     # existing profile for that App ID, including any minted earlier in a loop.
@@ -140,40 +188,7 @@ def main() -> int:
         # The bundle id is IN the name so the app's profile cannot be mistaken
         # for the extension's; Apple rejects duplicate names outright (409).
         name = f"KROMA {bundle} {profile_type} CI {stamp}"
-        body = {
-            "data": {
-                "type": "profiles",
-                "attributes": {"name": name, "profileType": profile_type},
-                "relationships": {
-                    "bundleId": {"data": {"type": "bundleIds", "id": bundle_id}},
-                    "certificates": {"data": [{"type": "certificates", "id": cert_id}]},
-                },
-            }
-        }
-        # Re-runnable: a same-day rerun would hit the 409 on the duplicate name,
-        # so an existing profile of this exact name is reused instead. Asked for
-        # by name, because the account holds more profiles than one page lists.
-        listed = asc.get(f"profiles?filter[name]={urllib.parse.quote(name)}&limit=200", jwt)
-        same_name = sorted(
-            (p for p in listed.get("data", []) if p["attributes"].get("name") == name),
-            key=lambda p: p["id"],
-        )
-        existing = next(
-            (p for p in same_name if p["attributes"].get("profileState") == "ACTIVE"), None
-        )
-        # Every other profile of this name goes: it signs nothing this run
-        # uses, and while it holds the name Apple refuses a new one (409).
-        for spare in same_name:
-            if spare is existing:
-                continue
-            try:
-                asc.delete(f"profiles/{spare['id']}", jwt)
-                print(f"  (removed a spare profile of this name: {spare['id']})")
-            except SystemExit:
-                print(f"  (a spare profile of this name was already gone: {spare['id']})")
-        attrs = (existing or asc.post("profiles", jwt, body)["data"])["attributes"]
-        if existing:
-            print("  (reusing the still-ACTIVE profile of this name)")
+        attrs = mint(name, profile_type, bundle_id, cert["id"], jwt)
         # profileContent IS the .mobileprovision, already base64 - the form the
         # GitHub secret holds, so it is written through untouched.
         path = f"{args.out}/{basename}.b64"
