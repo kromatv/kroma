@@ -51,17 +51,19 @@ describe('fetchMaster', () => {
   });
 
   it('waits longer between each ask rather than spending the module on retries', async () => {
-    answers(503, 503, 503, 503);
-    const waits: number[] = [];
-    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void, ms?: number) => {
-      waits.push(ms ?? 0);
-      run();
-      return 0 as unknown as ReturnType<typeof setTimeout>;
-    }) as typeof setTimeout);
+    const start = Date.now();
+    const asked: number[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        asked.push(Date.now() - start);
+        return { status: 503 };
+      }),
+    );
 
-    await fetchMaster('/index.m3u8');
+    await settled(fetchMaster('/index.m3u8'));
 
-    expect(waits).toEqual([500, 1000, 2000]);
+    expect(asked).toEqual([0, 500, 1500, 3500]);
   });
 
   it('never asks again after a refusal', async () => {
