@@ -1,16 +1,12 @@
 use std::ops::Range;
 
-use super::boxes::{Child, children, first, read_u32, reduce, top, write_u32};
+use super::boxes::{Child, read_u32, reduce, top, write_u32};
 use super::covered::Answer;
-use super::retime::retimed;
+use super::fragment::{Track, flags, only, tracks};
 
-const BASE_DATA_OFFSET: u32 = 0x00_0001;
-const BASE_IS_MOOF: u32 = 0x02_0000;
-const DATA_OFFSET: u32 = 0x00_0001;
 const FIRST_SAMPLE_FLAGS: u32 = 0x00_0004;
 const EVERY_SAMPLE_FIELD: u32 = 0x00_0f00;
 const NON_SYNC: u32 = 0x01_0000;
-const FLAGS: u32 = 0x00ff_ffff;
 const ENTRIES_AT: usize = 12;
 const ENTRY: usize = 16;
 
@@ -34,12 +30,6 @@ impl Sample {
         };
         decoded + offset
     }
-}
-
-struct Track {
-    traf: Child,
-    trun: Child,
-    data: usize,
 }
 
 struct Plan {
@@ -96,14 +86,13 @@ impl Plan {
     }
 }
 
-pub(super) fn served(segment: Vec<u8>, idx: Option<u64>, answer: Option<&Answer>) -> Vec<u8> {
+pub(super) fn opened(segment: Vec<u8>, idx: Option<u64>, answer: Option<&Answer>) -> Vec<u8> {
     let opening = answer.map_or(0, |answer| answer.first);
-    let segment = if idx == Some(opening) {
+    if idx == Some(opening) {
         without_leading_pictures(segment)
     } else {
         segment
-    };
-    retimed(segment, idx.and(answer.map(|answer| &answer.shift)))
+    }
 }
 
 fn without_leading_pictures(segment: Vec<u8>) -> Vec<u8> {
@@ -130,40 +119,6 @@ fn plan(segment: &[u8]) -> Option<Plan> {
         at,
     };
     plan.sound(segment).then_some(plan)
-}
-
-fn only(segment: &[u8], within: Range<usize>, kind: &[u8; 4]) -> Option<Child> {
-    let mut found = children(segment, within).filter(|child| &child.kind == kind);
-    let child = found.next()?;
-    found.next().is_none().then_some(child)
-}
-
-fn tracks(segment: &[u8], moof: &Child) -> Option<Vec<Track>> {
-    children(segment, moof.inner())
-        .filter(|child| &child.kind == b"traf")
-        .map(|traf| track(segment, moof, traf))
-        .collect()
-}
-
-fn track(segment: &[u8], moof: &Child, traf: Child) -> Option<Track> {
-    moof_based(segment, &traf)?;
-    let trun = only(segment, traf.inner(), b"trun")?;
-    (flags(segment, &trun)? & DATA_OFFSET != 0).then_some(())?;
-    let offset = usize::try_from(read_u32(segment, trun.body + 8)?).ok()?;
-    Some(Track {
-        traf,
-        trun,
-        data: moof.start.checked_add(offset)?,
-    })
-}
-
-fn moof_based(segment: &[u8], traf: &Child) -> Option<()> {
-    let tfhd = flags(segment, &first(segment, traf, b"tfhd")?)?;
-    (tfhd & BASE_IS_MOOF != 0 && tfhd & BASE_DATA_OFFSET == 0).then_some(())
-}
-
-fn flags(segment: &[u8], full_box: &Child) -> Option<u32> {
-    read_u32(segment, full_box.body).map(|word| word & FLAGS)
 }
 
 fn leading_of(
@@ -301,7 +256,7 @@ fn spliced(head: &[u8], plan: &Plan) -> Vec<u8> {
 }
 
 #[cfg(test)]
-mod testing;
+pub(super) mod testing;
 
 #[cfg(test)]
 mod tests;

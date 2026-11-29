@@ -10,21 +10,20 @@ const SOUND_BYTES: usize = 4;
 const SOUNDS: u8 = 3;
 
 #[derive(Clone, Copy)]
-pub(super) struct Picture {
+pub(in crate::hls) struct Picture {
     duration: u32,
     offset: i32,
     key: bool,
 }
 
-pub(super) const fn key(duration: u32, offset: i32) -> Picture {
+pub(in crate::hls) const fn key(duration: u32, offset: i32) -> Picture {
     Picture {
-        duration,
-        offset,
         key: true,
+        ..picture(duration, offset)
     }
 }
 
-pub(super) const fn picture(duration: u32, offset: i32) -> Picture {
+pub(in crate::hls) const fn picture(duration: u32, offset: i32) -> Picture {
     Picture {
         duration,
         offset,
@@ -33,18 +32,24 @@ pub(super) const fn picture(duration: u32, offset: i32) -> Picture {
 }
 
 #[derive(Debug, PartialEq)]
-pub(super) struct Shown {
-    pub(super) decoded: i64,
-    pub(super) presented: i64,
-    pub(super) payload: Vec<u8>,
+pub(in crate::hls) struct Shown {
+    pub(in crate::hls) decoded: i64,
+    pub(in crate::hls) presented: i64,
+    pub(in crate::hls) payload: Vec<u8>,
 }
 
 pub(super) fn fragment(version: u8, pictures: &[Picture]) -> Vec<u8> {
-    let video = pictures.len() * PICTURE_BYTES;
-    let measured = moof(version, pictures, (0, 0)).len() + 8;
-    let moof = moof(version, pictures, (measured, measured + video));
-    let data: Vec<u8> = (0..pictures.len())
-        .flat_map(picture_bytes)
+    let payloads: Vec<Vec<u8>> = (0..pictures.len()).map(picture_bytes).collect();
+    carrying(version, pictures, &payloads)
+}
+
+pub(in crate::hls) fn carrying(version: u8, pictures: &[Picture], payloads: &[Vec<u8>]) -> Vec<u8> {
+    let video = payloads.iter().map(Vec::len).sum::<usize>();
+    let measured = moof(version, (pictures, payloads), (0, 0)).len() + 8;
+    let moof = moof(version, (pictures, payloads), (measured, measured + video));
+    let data: Vec<u8> = payloads
+        .concat()
+        .into_iter()
         .chain((0..SOUNDS).flat_map(sound_bytes))
         .collect();
     [mp4(b"styp", b"msdh\0\0\0\0"), moof, mp4(b"mdat", &data)].concat()
@@ -54,11 +59,11 @@ pub(super) fn picture_bytes(index: usize) -> Vec<u8> {
     vec![u8::try_from(index + 1).expect("a small index"); PICTURE_BYTES]
 }
 
-pub(super) fn sound_bytes(index: u8) -> Vec<u8> {
+pub(in crate::hls) fn sound_bytes(index: u8) -> Vec<u8> {
     vec![0xa0 + index; SOUND_BYTES]
 }
 
-pub(super) fn shown(segment: &[u8]) -> Vec<Shown> {
+pub(in crate::hls) fn shown(segment: &[u8]) -> Vec<Shown> {
     let moof = top(segment, b"moof").expect("a fragment");
     let video = tracks(segment, &moof).expect("readable tracks").remove(0);
     let version = video.trun.version(segment);
@@ -78,7 +83,7 @@ pub(super) fn shown(segment: &[u8]) -> Vec<Shown> {
     shown
 }
 
-pub(super) fn sounds(segment: &[u8]) -> Vec<Vec<u8>> {
+pub(in crate::hls) fn sounds(segment: &[u8]) -> Vec<Vec<u8>> {
     let moof = top(segment, b"moof").expect("a fragment");
     let sound = tracks(segment, &moof).expect("readable tracks").remove(1);
     let count = read_u32(segment, sound.trun.body + 4).expect("a count");
@@ -88,15 +93,15 @@ pub(super) fn sounds(segment: &[u8]) -> Vec<Vec<u8>> {
         .collect()
 }
 
-pub(super) fn ends_where_its_boxes_end(segment: &[u8]) -> bool {
+pub(in crate::hls) fn ends_where_its_boxes_end(segment: &[u8]) -> bool {
     children(segment, 0..segment.len())
         .last()
         .is_some_and(|last| last.inner().end == segment.len())
 }
 
-fn moof(version: u8, pictures: &[Picture], (video, sound): (usize, usize)) -> Vec<u8> {
+fn moof(version: u8, shown: (&[Picture], &[Vec<u8>]), (video, sound): (usize, usize)) -> Vec<u8> {
     let trafs = [
-        traf(1, run(version, 0x0f01, &video_entries(pictures, video))),
+        traf(1, run(version, 0x0f01, &video_entries(shown, video))),
         traf(2, run(0, 0x0201, &sound_entries(sound))),
     ];
     mp4(
@@ -105,18 +110,20 @@ fn moof(version: u8, pictures: &[Picture], (video, sound): (usize, usize)) -> Ve
     )
 }
 
-fn video_entries(pictures: &[Picture], at: usize) -> Vec<u8> {
+fn video_entries((pictures, payloads): (&[Picture], &[Vec<u8>]), at: usize) -> Vec<u8> {
     let count = u32::try_from(pictures.len()).expect("a few pictures");
-    let size = u32::try_from(PICTURE_BYTES).expect("a small picture");
-    let entries = pictures.iter().flat_map(|picture| {
-        let flags = if picture.key { KEY } else { NOT_KEY };
-        [
-            picture.duration,
-            size,
-            flags,
-            u32::from_be_bytes(picture.offset.to_be_bytes()),
-        ]
-    });
+    let entries = pictures
+        .iter()
+        .zip(payloads)
+        .flat_map(|(picture, payload)| {
+            let flags = if picture.key { KEY } else { NOT_KEY };
+            [
+                picture.duration,
+                u32::try_from(payload.len()).expect("a small picture"),
+                flags,
+                u32::from_be_bytes(picture.offset.to_be_bytes()),
+            ]
+        });
     head(count, at)
         .chain(entries)
         .flat_map(u32::to_be_bytes)

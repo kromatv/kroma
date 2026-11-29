@@ -145,9 +145,9 @@ fn bytes_that_are_not_a_segment_are_handed_back_untouched() {
 
 #[test]
 fn only_the_first_segment_of_a_session_loses_its_leading_pictures() {
-    let first = served(opening(), Some(0), None);
+    let first = opened(opening(), Some(0), None);
 
-    let later = served(opening(), Some(1), None);
+    let later = opened(opening(), Some(1), None);
 
     assert_eq!(payloads(&first), KEPT.map(picture_bytes));
     assert_eq!(later, opening());
@@ -157,16 +157,16 @@ fn only_the_first_segment_of_a_session_loses_its_leading_pictures() {
 fn a_sibling_answering_a_key_strips_the_segment_its_cut_begins_on() {
     let answer = answering_from(2);
 
-    let first = served(opening(), Some(2), Some(&answer));
+    let first = opened(opening(), Some(2), Some(&answer));
 
-    let before = served(opening(), Some(0), Some(&answer));
+    let before = opened(opening(), Some(0), Some(&answer));
     assert_eq!(payloads(&first), KEPT.map(picture_bytes));
     assert_eq!(before, opening());
 }
 
 #[test]
 fn the_init_segment_is_never_taken_for_the_first_one() {
-    let served = served(b"init".to_vec(), None, None);
+    let served = opened(b"init".to_vec(), None, None);
 
     assert_eq!(served, b"init");
 }

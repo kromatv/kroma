@@ -139,7 +139,7 @@ fn track_timescale(init: &[u8], trak: &Child) -> Option<(u32, u32)> {
     (timescale > 0).then_some((track, timescale))
 }
 
-fn header_field(init: &[u8], full_box: &Child) -> usize {
+pub(super) fn header_field(init: &[u8], full_box: &Child) -> usize {
     match full_box.version(init) {
         1 => 20,
         _ => 12,
