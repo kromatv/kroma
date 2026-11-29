@@ -2,10 +2,12 @@ import { Box } from '#ui/components/atoms/box';
 import { IconButton } from '#ui/components/atoms/icon-button';
 import { Text } from '#ui/components/atoms/text';
 import { Select } from '#ui/components/organisms/select';
-import { CONTROL } from '#ui/lib/field-shell';
+import { CONTROL, type ControlSize } from '#ui/lib/field-shell';
 import { FocusRegion } from '#ui/lib/focus-scope.component';
 import { useTDefault } from '#ui/services/i18n';
 import { useCalendarDays, useCalendarView } from './calendar-context';
+
+const PICKER: Record<ControlSize, ControlSize> = { sm: 'sm', md: 'sm', tv: 'md' };
 
 const MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'] as const;
 
@@ -26,7 +28,7 @@ function MonthSelect({ month, at }: Readonly<CaptionProps>) {
       onValueChange={(next) => show(`${year}-${next}`, at)}
       disabled={disabled}
     >
-      <Select.Trigger size={size} />
+      <Select.Trigger size={PICKER[size]} />
       {MONTHS.map((number) => (
         <Select.Item key={number} value={number} disabled={!page.allowed(`${year}-${number}`)}>
           {names.monthName(`${year}-${number}`)}
@@ -48,7 +50,7 @@ function YearSelect({ month, at }: Readonly<CaptionProps>) {
       onValueChange={(next) => show(`${next}-${number}`, at)}
       disabled={disabled}
     >
-      <Select.Trigger size={size} />
+      <Select.Trigger size={PICKER[size]} />
       {page.years.map((year) => (
         <Select.Item key={year} value={year}>
           {names.count(Number(year))}
@@ -101,7 +103,13 @@ function Caption({ month, at }: Readonly<CaptionProps>) {
   const room = <Box w={CONTROL[size].height} />;
   return (
     <FocusRegion>
-      <Box row align="center" justify="space-between" gap={CONTROL[size].gap / 2}>
+      <Box
+        row
+        align="center"
+        justify="space-between"
+        gap={CONTROL[size].gap / 2}
+        pb={CONTROL[size].gap}
+      >
         {at === 0 ? <Turn step={-1} /> : room}
         <Title month={month} at={at} />
         {at === page.months.length - 1 ? <Turn step={1} /> : room}
