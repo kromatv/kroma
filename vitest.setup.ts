@@ -5,6 +5,7 @@
 // stays mounted for the whole file, with its effects still running - quietly
 // inflating the call counts of later, unrelated tests in the same file.
 
+import * as timers from 'node:timers';
 import { cleanup, configure } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 
@@ -87,6 +88,14 @@ vi.useRealTimers();
 vi.restoreAllMocks();
 vi.unstubAllGlobals();
 vi.unstubAllEnvs();
+Object.assign(globalThis, {
+  setTimeout: timers.setTimeout,
+  clearTimeout: timers.clearTimeout,
+  setInterval: timers.setInterval,
+  clearInterval: timers.clearInterval,
+  setImmediate: timers.setImmediate,
+  clearImmediate: timers.clearImmediate,
+});
 if (hasDom) {
   document.body.replaceChildren();
   localStorage.clear();

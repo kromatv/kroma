@@ -42,8 +42,8 @@ afterEach(() => {
   stop();
   wantStatus(null);
   document.body.innerHTML = '';
-  vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe('pointing at a message', () => {
