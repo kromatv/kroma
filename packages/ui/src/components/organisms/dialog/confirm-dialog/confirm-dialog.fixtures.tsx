@@ -8,7 +8,7 @@ import { ConfirmDialog, type ConfirmDialogProps } from './confirm-dialog.compone
 
 export type AskProps = Omit<ConfirmDialogProps, 'open' | 'onClose' | 'onConfirm' | 'children'> & {
   trigger: string;
-  triggerVariant?: ButtonProps['variant'];
+  triggerVariant?: NonNullable<ButtonProps['variant']>;
   children?: ReactNode;
 };
 

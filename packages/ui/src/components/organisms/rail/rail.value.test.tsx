@@ -2,7 +2,7 @@
 
 import { cleanup, fireEvent } from '@testing-library/react';
 import { act } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { FocusScope } from '#ui/lib/focus-scope.component';
 import { createInputTestHost } from '#ui/testing-input';
@@ -10,9 +10,17 @@ import { Rail, type RailOrientation } from './rail.component';
 
 const { clearPressGuard, render } = createInputTestHost();
 
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
 afterEach(() => {
+  act(() => {
+    vi.runOnlyPendingTimers();
+  });
   cleanup();
   clearPressGuard();
+  vi.useRealTimers();
 });
 
 function press(key: string) {

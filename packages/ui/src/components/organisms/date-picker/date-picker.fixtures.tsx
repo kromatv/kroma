@@ -32,7 +32,13 @@ interface DemoProps {
   presentation?: SurfacePresentation;
 }
 
-export function DatePickerDemo({ size, invalid, block, filled, presentation }: DemoProps) {
+export function DatePickerDemo({
+  size,
+  invalid,
+  block,
+  filled,
+  presentation,
+}: Readonly<DemoProps>) {
   return (
     <Box w={block ? 320 : undefined} self="flex-start">
       <DatePicker.Root

@@ -37,14 +37,14 @@ describe('calendar dates', () => {
   it('lays a month out in whole weeks from the first day of the week', () => {
     const weeks = weeksOf('2026-11', { weekStart: 1, fixedWeeks: false });
 
-    expect(weeks.length).toBe(6);
+    expect(weeks).toHaveLength(6);
     expect(weeks[0]?.[0]).toBe('2026-10-26');
     expect(weeks.at(-1)?.at(-1)).toBe('2026-12-06');
   });
 
   it('draws only the weeks a month reaches, unless the weeks are fixed', () => {
-    expect(weeksOf('2026-02', { weekStart: 0, fixedWeeks: false }).length).toBe(4);
-    expect(weeksOf('2026-02', { weekStart: 0, fixedWeeks: true }).length).toBe(6);
+    expect(weeksOf('2026-02', { weekStart: 0, fixedWeeks: false })).toHaveLength(4);
+    expect(weeksOf('2026-02', { weekStart: 0, fixedWeeks: true })).toHaveLength(6);
   });
 
   it('names the week by its Thursday, as ISO 8601 does', () => {
