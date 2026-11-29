@@ -174,7 +174,7 @@ impl<'a> Board<'a> {
                 let name = spelled(&title.facts.directors, key)?;
                 Some(self.t("content.noteFrom", &[("name", name)]))
             }
-            Feature::Decade(_) | Feature::Show(_) => None,
+            _ => None,
         }
     }
 }

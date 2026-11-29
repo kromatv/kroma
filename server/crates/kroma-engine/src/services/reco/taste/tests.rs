@@ -1,5 +1,5 @@
 use super::*;
-use crate::services::reco::catalog::fixtures::{film, series};
+use crate::services::reco::catalog::test_support::{film, series};
 use crate::services::reco::genre::{COMEDY, HORROR, SCIENCE_FICTION};
 
 const NOW: i64 = 1_800_000_000;

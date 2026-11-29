@@ -1,48 +1,32 @@
 //! The backtest: every title a viewer went on to finish, ranked from what they
 //! had done before it, with the home's weights and with each variant beside them.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
-use crate::db::ViewingEvent;
+use crate::db::{Engagement, TitleFacts, ViewingEvent};
 use crate::services::sections::VectorCache;
 
-use super::catalog::{Catalog, Title};
+use super::catalog::{Catalog, Title, Traits};
 use super::rank::{self, rank, shared_genres, spread, Scored, Signals, Weights};
 use super::replay::{self, Target};
 use super::taste::Taste;
 use super::VECTOR_SEEDS;
 
+mod variants;
+
+pub use variants::VARIANTS;
+
 const ROW: usize = 20;
 const DAY: i64 = 86_400;
 
-/// One set of weights a replay ranks with.
+/// One set of weights a replay ranks with, and the traits its catalogue is
+/// built from.
 #[derive(Debug, Clone, Copy)]
 pub struct Variant {
     pub name: &'static str,
     pub weights: Weights,
+    pub traits: Traits,
 }
-
-/// The home's weights first, then the home without one signal at a time.
-pub const VARIANTS: [Variant; 7] = [
-    Variant { name: "home", weights: Weights::HOME },
-    Variant { name: "without the rating", weights: Weights { quality: 0.0, ..Weights::HOME } },
-    Variant { name: "without freshness", weights: Weights { fresh: 0.0, ..Weights::HOME } },
-    Variant { name: "without the household", weights: Weights { social: 0.0, ..Weights::HOME } },
-    Variant { name: "without embeddings", weights: Weights { vector: 0.0, ..Weights::HOME } },
-    Variant { name: "without the daily sway", weights: Weights { sway: 0.0, ..Weights::HOME } },
-    Variant {
-        name: "taste alone",
-        weights: Weights {
-            taste: 1.0,
-            quality: 0.0,
-            vector: 0.0,
-            social: 0.0,
-            fresh: 0.0,
-            saved: 0.0,
-            sway: 0.0,
-        },
-    },
-];
 
 /// How one variant did over every replayed title.
 #[derive(Debug, Default)]
@@ -113,7 +97,7 @@ fn variety(row: &[&Title]) -> Option<f64> {
 /// What a replay reads: the library, every viewer's dated events, and the
 /// embeddings while a module provides them.
 pub struct Replay<'a> {
-    pub catalog: &'a Catalog,
+    pub library: &'a [TitleFacts],
     pub events: &'a [ViewingEvent],
     pub vectors: &'a VectorCache,
 }
@@ -130,9 +114,14 @@ impl Replay<'_> {
     /// Replays every target, calling `go_on` with how many are done and the
     /// total after each one. A `false` from it ends the replay there.
     pub fn run(&self, targets: &[Target], mut go_on: impl FnMut(usize, usize) -> bool) -> Report {
+        let catalogs = catalogs(self.library);
         let mut scores: Vec<(Variant, Score)> = VARIANTS.iter().map(|v| (*v, Score::default())).collect();
         for (done, target) in targets.iter().enumerate() {
-            self.replay(target, &mut scores);
+            let moment = self.moment(target);
+            for (traits, catalog) in &catalogs {
+                let scores = scores.iter_mut().filter(|(variant, _)| variant.traits == *traits);
+                self.replay(catalog, &moment, scores);
+            }
             if !go_on(done + 1, targets.len()) {
                 break;
             }
@@ -140,36 +129,59 @@ impl Replay<'_> {
         let viewers: HashSet<&str> = targets.iter().map(|t| t.user_id.as_str()).collect();
         Report {
             viewers: viewers.len(),
-            library: self.catalog.titles.len(),
+            library: self.library.len(),
             scores,
         }
     }
 
-    fn replay(&self, target: &Target, scores: &mut [(Variant, Score)]) {
-        let history = replay::history_before(self.events, &target.user_id, target.at);
-        let taste = Taste::read(self.catalog, &history, target.at);
-        let open: Vec<&Title> = self
-            .catalog
+    fn moment<'t>(&self, target: &'t Target) -> Moment<'t> {
+        Moment {
+            target,
+            history: replay::history_before(self.events, &target.user_id, target.at),
+            social: rank::cowatched(&replay::household_before(self.events, target.at), &target.user_id),
+            salt: rank::salt(&target.user_id, target.at.div_euclid(DAY)),
+        }
+    }
+
+    fn replay<'s>(&self, catalog: &Catalog, moment: &Moment, scores: impl Iterator<Item = &'s mut (Variant, Score)>) {
+        let at = moment.target.at;
+        let taste = Taste::read(catalog, &moment.history, at);
+        let open: Vec<&Title> = catalog
             .titles
             .iter()
-            .filter(|t| t.facts.added_at <= target.at && !taste.seen.contains(&t.facts.id))
+            .filter(|t| t.facts.added_at <= at && !taste.seen.contains(&t.facts.id))
             .collect();
         let seeds: Vec<String> = taste.liked.iter().take(VECTOR_SEEDS).map(|(id, _)| id.clone()).collect();
         let vectors = self.vectors.nearest_to_any(&seeds);
-        let social = rank::cowatched(&replay::household_before(self.events, target.at), &target.user_id);
-        let salt = rank::salt(&target.user_id, target.at.div_euclid(DAY));
         for (variant, score) in scores {
             let signals = Signals {
                 taste: &taste,
                 vectors: &vectors,
-                social: &social,
-                now: target.at,
-                salt,
+                social: &moment.social,
+                now: at,
+                salt: moment.salt,
                 weights: variant.weights,
             };
-            score.record(&rank(&signals, open.iter().copied()), &target.title);
+            score.record(&rank(&signals, open.iter().copied()), &moment.target.title);
         }
     }
+}
+
+struct Moment<'t> {
+    target: &'t Target,
+    history: HashMap<String, Engagement>,
+    social: HashMap<String, f32>,
+    salt: u64,
+}
+
+fn catalogs(library: &[TitleFacts]) -> Vec<(Traits, Catalog)> {
+    let mut built: Vec<(Traits, Catalog)> = Vec::new();
+    for variant in &VARIANTS {
+        if !built.iter().any(|(traits, _)| *traits == variant.traits) {
+            built.push((variant.traits, Catalog::build_with(library.to_vec(), &variant.traits)));
+        }
+    }
+    built
 }
 
 impl Report {
@@ -183,7 +195,7 @@ impl Report {
             home.replays, self.viewers, self.library
         )];
         lines.extend(self.scores.iter().map(|(variant, score)| {
-            let against = if variant.weights == Weights::HOME {
+            let against = if variant.weights == Weights::HOME && variant.traits == Traits::HOME {
                 String::new()
             } else {
                 format!(" ({:+.1} points against the home)", 100.0 * (score.hit_rate() - home.hit_rate()))
