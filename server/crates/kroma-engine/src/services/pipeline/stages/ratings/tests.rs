@@ -35,7 +35,7 @@ fn context(state: &SharedState) -> JobContext {
 }
 
 #[test]
-fn only_a_title_missing_its_countries_its_genre_ids_or_its_taste_facts_is_queued() {
+fn only_a_title_missing_its_countries_its_genre_ids_its_studios_or_its_taste_facts_is_queued() {
     let state = test_state_with_tmdb("test-key");
     seed_movie(&state, "old");
     seed_movie(&state, "new");
@@ -43,6 +43,7 @@ fn only_a_title_missing_its_countries_its_genre_ids_or_its_taste_facts_is_queued
     let mut rated = legacy(603, "R");
     rated.ratings.insert("US".into(), "R".into());
     rated.tmdb_genre_ids = vec![878];
+    rated.studios = vec!["Warner Bros. Pictures".into()];
     rated.taste.votes = Some(26_000);
     db::set_item_metadata(&state.db, "new", &rated).unwrap();
 
@@ -190,6 +191,7 @@ fn a_rated_title_gains_its_keywords_saga_votes_and_what_tmdb_recommends_beside_i
             json!({
                 "id": 438631,
                 "vote_count": 12418,
+                "production_companies": [{ "name": "Legendary Pictures" }],
                 "belongs_to_collection": { "id": 726871, "name": "Dune" },
                 "keywords": { "keywords": [{ "id": 1, "name": "desert" }] },
                 "recommendations": { "results": [{ "id": 693134 }, { "id": 335984 }] },
@@ -205,6 +207,55 @@ fn a_rated_title_gains_its_keywords_saga_votes_and_what_tmdb_recommends_beside_i
     assert_eq!((stored.taste.collection, stored.taste.votes), (Some(726871), Some(12418)));
     assert_eq!(stored.taste.also_liked, [693134, 335984]);
     assert!(enumerate(&state).unwrap().is_empty());
+}
+
+#[test]
+fn a_film_and_a_show_enriched_before_studios_were_kept_gain_their_studios_and_networks() {
+    let state = test_state_with_tmdb("test-key");
+    seed_movie(&state, "dune");
+    seed_show_episode(&state, "show", "ep");
+    db::set_item_metadata(&state.db, "dune", &legacy(438631, "12")).unwrap();
+    db::set_show_metadata(&state.db, "show", &legacy(1396, "TV-MA")).unwrap();
+    let _tmdb = FakeTmdb::start(|path| match path {
+        "/movie/438631" => (
+            200,
+            json!({ "id": 438631, "production_companies": [{ "name": "Legendary Pictures" }] }),
+        ),
+        "/tv/1396" => (
+            200,
+            json!({
+                "id": 1396,
+                "production_companies": [{ "name": "Sony Pictures Television" }],
+                "networks": [{ "name": "AMC" }],
+            }),
+        ),
+        _ => (404, json!({})),
+    });
+
+    process(&context(&state), "dune").unwrap();
+    process(&context(&state), "show").unwrap();
+
+    let film = db::get_item(&state.db, "dune").unwrap().unwrap().metadata.unwrap();
+    let show = db::show_metadata(&state.db, "show").unwrap().unwrap();
+    assert_eq!(film.studios, ["Legendary Pictures"]);
+    assert_eq!(show.studios, ["AMC"]);
+}
+
+#[test]
+fn a_title_that_already_names_its_studios_keeps_them() {
+    let state = test_state_with_tmdb("test-key");
+    seed_movie(&state, "dune");
+    let mut named = legacy(438631, "12");
+    named.studios = vec!["Villeneuve Films".into()];
+    db::set_item_metadata(&state.db, "dune", &named).unwrap();
+    let _tmdb = FakeTmdb::start(|_| {
+        (200, json!({ "id": 438631, "production_companies": [{ "name": "Legendary Pictures" }] }))
+    });
+
+    process(&context(&state), "dune").unwrap();
+
+    let stored = db::get_item(&state.db, "dune").unwrap().unwrap().metadata.unwrap();
+    assert_eq!(stored.studios, ["Villeneuve Films"]);
 }
 
 #[test]

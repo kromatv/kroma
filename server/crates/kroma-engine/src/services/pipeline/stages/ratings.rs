@@ -1,6 +1,6 @@
-//! Pipeline stage `ratings`: every country's age rating, the genre ids and the
-//! taste facts for a film or a show enriched before they were kept (ACCT-157,
-//! ACCT-183), one TMDB request per title.
+//! Pipeline stage `ratings`: every country's age rating, the genre ids, the
+//! studios and the taste facts for a film or a show enriched before they were
+//! kept (ACCT-157, ACCT-183), one TMDB request per title.
 
 use anyhow::Result;
 
@@ -44,7 +44,10 @@ fn unrated(id: String, meta: Option<&Metadata>) -> Option<(String, String)> {
 }
 
 fn lacks_facts(meta: &Metadata) -> bool {
-    meta.ratings.is_empty() || meta.tmdb_genre_ids.is_empty() || meta.taste.is_unasked()
+    meta.ratings.is_empty()
+        || meta.tmdb_genre_ids.is_empty()
+        || meta.studios.is_empty()
+        || meta.taste.is_unasked()
 }
 
 struct Asked<'a> {
@@ -81,7 +84,8 @@ impl Asked<'_> {
         let rated = self.fill_ratings(&mut meta, facts.ratings);
         let sorted = fill_genres(&mut meta, (facts.genres, facts.genre_ids));
         let tasted = fill_taste(&mut meta, facts.taste);
-        Ok((rated || sorted || tasted).then_some(meta))
+        let made = fill_studios(&mut meta, facts.studios);
+        Ok((rated || sorted || tasted || made).then_some(meta))
     }
 
     fn fill_ratings(&self, meta: &mut Metadata, ratings: CountryRatings) -> bool {
@@ -101,6 +105,14 @@ fn fill_genres(meta: &mut Metadata, (names, ids): (Vec<String>, Vec<u32>)) -> bo
     }
     meta.genres = names;
     meta.tmdb_genre_ids = ids;
+    true
+}
+
+fn fill_studios(meta: &mut Metadata, studios: Vec<String>) -> bool {
+    if studios.is_empty() || !meta.studios.is_empty() {
+        return false;
+    }
+    meta.studios = studios;
     true
 }
 

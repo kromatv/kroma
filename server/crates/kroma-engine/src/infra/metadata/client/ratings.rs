@@ -1,21 +1,24 @@
 //! What the gates and the recommender weigh a title by, asked for by itself:
-//! every country's age rating, the title's genres (ACCT-157, ACCT-183) and its
-//! taste facts.
+//! every country's age rating, the title's genres (ACCT-157, ACCT-183), its
+//! studios and its taste facts.
 
 use crate::domain::metadata::TasteFacts;
 use crate::domain::CountryRatings;
 
+use super::super::common::studios_of;
 use super::details_json::Details;
 use super::taste::{taste_of, APPEND};
 use super::{Target, api, tmdb_json};
 
 /// Every country's label for a title, its genres in the language they were
-/// asked in, names and TMDB ids aligned by index, and its taste facts.
+/// asked in, names and TMDB ids aligned by index, its studios and its taste
+/// facts.
 #[derive(Debug, Default)]
 pub struct TitleFacts {
     pub ratings: CountryRatings,
     pub genres: Vec<String>,
     pub genre_ids: Vec<u32>,
+    pub studios: Vec<String>,
     pub taste: TasteFacts,
 }
 
@@ -45,6 +48,7 @@ pub fn facts_by_id(
         ratings,
         genre_ids: details.genres.iter().map(|genre| genre.id).collect(),
         genres: details.genres.into_iter().map(|genre| genre.name).collect(),
+        studios: studios_of(details.production_companies, details.networks),
         taste,
     })
 }
