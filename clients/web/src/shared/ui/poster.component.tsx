@@ -17,7 +17,6 @@ import {
   VirtualRail,
 } from '@kromatv/ui/kit';
 import { type ReactElement, type ReactNode, useState } from 'react';
-import { LIFT_ROOM_ABOVE, LIFT_ROOM_BELOW } from '#web/shared/ui/lift-room';
 import type { PosterAction } from '#web/shared/ui/poster-action-bar.component';
 import { ART_FADE, PosterTile } from '#web/shared/ui/poster-tile.component';
 
@@ -39,7 +38,9 @@ export interface PosterProps {
 
 const RAIL_TILE = rhythm.cardWidth;
 const RAIL_GAP = rhythm.rowGap;
-const railDefinition = styles({ content: { pt: LIFT_ROOM_ABOVE, pb: LIFT_ROOM_BELOW } });
+const RAIL_PAD = 12;
+
+const railDefinition = styles({ content: { py: RAIL_PAD } });
 
 const railHeight = (height: number, scope: StyleScope) =>
   sharedStyle(`poster-rail:${height}`, { height }, scope);
@@ -67,10 +68,7 @@ export function PosterRail<T>({
       data={data}
       itemWidth={RAIL_TILE + RAIL_GAP}
       gap={RAIL_GAP}
-      style={railHeight(
-        Math.round(RAIL_TILE * 1.5) + extraHeight + LIFT_ROOM_ABOVE + LIFT_ROOM_BELOW,
-        scope,
-      )}
+      style={railHeight(Math.round(RAIL_TILE * 1.5) + extraHeight + RAIL_PAD * 2, scope)}
       contentStyle={rail.content}
       onEndReached={onEndReached}
       renderItem={(item, index) => (

@@ -21,15 +21,16 @@ import {
 } from '#web/features/catalog/home/entries';
 import { entryLink } from '#web/features/catalog/home/entry-link';
 import { useAuth } from '#web/shared/lib/auth';
-import { Image, LIFT_ROOM_ABOVE, LIFT_ROOM_BELOW } from '#web/shared/ui';
+import { Image } from '#web/shared/ui';
 
 const CARD_W = 320;
 const GAP = 18;
+const PAD = 12;
 const CARD_H = Math.round((CARD_W * 9) / 16);
 
 const sDefinition = styles({
-  rail: { height: CARD_H + LIFT_ROOM_ABOVE + LIFT_ROOM_BELOW },
-  content: { pt: LIFT_ROOM_ABOVE, pb: LIFT_ROOM_BELOW },
+  rail: { height: CARD_H + PAD * 2 },
+  content: { py: PAD },
   hit: { w: '100%', radius: 'xl' },
   lift: {
     transitionProperty: 'transform',
