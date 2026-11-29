@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use axum::body::HttpBody;
-use axum::extract::{MatchedPath, Request, State};
+use axum::extract::{MatchedPath, OriginalUri, Request, State};
 use axum::http::HeaderValue;
 use axum::http::header::HeaderName;
 use axum::middleware::Next;
@@ -46,7 +46,11 @@ fn route_of(req: &Request, running: impl Fn(&str) -> bool) -> String {
         return "(unrouted)".into();
     };
     let template = matched.as_str();
-    module_route(template, req.uri().path())
+    let path = req
+        .extensions()
+        .get::<OriginalUri>()
+        .map_or_else(|| req.uri().path(), |original| original.path());
+    module_route(template, path)
         .filter(|(_, id)| running(id))
         .map_or_else(|| template.to_string(), |(prefix, id)| format!("{prefix}{id}/*"))
 }
@@ -61,7 +65,49 @@ fn module_route<'a>(template: &str, path: &'a str) -> Option<(&'static str, &'a 
 
 #[cfg(test)]
 mod tests {
-    use super::module_route;
+    use std::sync::{Arc, OnceLock};
+
+    use axum::Router;
+    use axum::body::Body;
+    use axum::extract::Request;
+    use axum::middleware::{Next, from_fn};
+    use axum::routing::any;
+
+    use super::{module_route, route_of};
+
+    async fn name_under_api_nest(path: &str) -> String {
+        let named = Arc::new(OnceLock::new());
+        let seen = named.clone();
+        let api = Router::new()
+            .route("/module/{id}/{*rest}", any(|| async {}))
+            .route_layer(from_fn(move |req: Request, next: Next| {
+                let seen = seen.clone();
+                async move {
+                    seen.get_or_init(|| route_of(&req, |id| id == "tv.kroma.torrents"));
+                    next.run(req).await
+                }
+            }));
+        let app = Router::new().nest("/api", api);
+        let req = Request::get(path).body(Body::empty()).unwrap();
+
+        tower::ServiceExt::oneshot(app, req).await.unwrap();
+
+        named.get().cloned().unwrap_or_default()
+    }
+
+    #[tokio::test]
+    async fn a_running_module_under_the_api_nest_is_named_after_its_id() {
+        let name = name_under_api_nest("/api/module/tv.kroma.torrents/downloads").await;
+
+        assert_eq!(name, "/api/module/tv.kroma.torrents/*");
+    }
+
+    #[tokio::test]
+    async fn a_module_that_is_not_running_keeps_the_route_template() {
+        let name = name_under_api_nest("/api/module/made.up.module/downloads").await;
+
+        assert_eq!(name, "/api/module/{id}/{*rest}");
+    }
 
     #[test]
     fn a_module_route_names_its_module() {
