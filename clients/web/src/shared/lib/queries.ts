@@ -39,7 +39,13 @@ export interface ShowBundle {
  * shape). The queries that can come up empty spell the `| null` themselves. */
 export type HeroEntry = { type: 'movie'; movie: MovieCardView } | { type: 'show'; show: ShowView };
 
-const HOME_LAYOUTS: readonly SectionLayoutRequest[] = ['hero', 'spotlight', 'ranked', 'wide'];
+const HOME_LAYOUTS: readonly SectionLayoutRequest[] = [
+  'hero',
+  'spotlight',
+  'collection',
+  'ranked',
+  'wide',
+];
 
 /** Query factories capture the API client owned by this router. */
 export function createQueries(client: QueryClient) {

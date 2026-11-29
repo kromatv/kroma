@@ -38,6 +38,9 @@ pub struct Theme {
     /// evidence is a mood no rule can check, so it stands only while an
     /// embedder answers, and only over what clears that embedder's own floor.
     pub vibe: Option<&'static str>,
+    /// What the row says under its name. A theme with one is drawn as a
+    /// collection, the width of the page.
+    pub blurb: Option<&'static str>,
 }
 
 impl Theme {

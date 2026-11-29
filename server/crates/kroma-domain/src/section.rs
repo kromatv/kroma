@@ -23,6 +23,8 @@ pub enum Layout {
     Ranked,
     /// One title, given the width of the page.
     Spotlight,
+    /// Several titles under one name, given the width of the page.
+    Collection,
     /// The few titles the page opens on, one at a time.
     Hero,
 }

@@ -80,6 +80,11 @@ impl Draft {
         self.layout = layout;
         self
     }
+
+    pub(super) fn collection(mut self, reason: String) -> Self {
+        self.reason = Some(reason);
+        self.drawn(Layout::Collection)
+    }
 }
 
 pub(super) struct Board<'a> {
