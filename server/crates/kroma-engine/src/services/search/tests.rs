@@ -523,6 +523,7 @@ fn a_rebuild_that_fails_keeps_the_index_that_was_working() {
     let state = test_state();
     seed_titled_movie(&state, "itm-1", "Amelie");
     state.search.reindex_from_db(&state.db).unwrap();
+    seed_movie(&state, "itm-2");
     state
         .db
         .get()

@@ -1,0 +1,51 @@
+use crate::db;
+use crate::state::SharedState;
+use crate::test_support::{seed_movie, test_state};
+
+fn found(state: &SharedState, query: &str) -> Vec<String> {
+    let hits = state.search.search(query, 5);
+    hits.into_iter().map(|hit| hit.id).collect()
+}
+
+fn rename(pool: &db::Pool, title: &str) {
+    let sql = format!("UPDATE items SET title = '{title}' WHERE id = 'itm-1'");
+    pool.get().unwrap().execute(&sql, []).unwrap();
+}
+
+#[test]
+fn a_reindex_with_nothing_written_through_the_pool_keeps_the_index_it_has() {
+    let state = test_state();
+    seed_movie(&state, "itm-1");
+    state.search.reindex_from_db(&state.db).unwrap();
+    let elsewhere = db::open(state.db.path()).unwrap();
+    rename(&elsewhere, "Elsewhere");
+
+    state.search.reindex_from_db(&state.db).unwrap();
+
+    assert_eq!(found(&state, "Title itm-1"), ["itm-1"]);
+    assert!(found(&state, "Elsewhere").is_empty());
+}
+
+#[test]
+fn a_title_renamed_since_the_last_rebuild_is_found_by_its_new_name_after_the_next() {
+    let state = test_state();
+    seed_movie(&state, "itm-1");
+    state.search.reindex_from_db(&state.db).unwrap();
+    rename(&state.db, "Renamed");
+
+    state.search.reindex_from_db(&state.db).unwrap();
+
+    assert_eq!(found(&state, "Renamed"), ["itm-1"]);
+}
+
+#[test]
+fn an_index_built_from_slices_is_built_from_the_database_again_on_the_next_reindex() {
+    let state = test_state();
+    seed_movie(&state, "itm-1");
+    state.search.reindex_from_db(&state.db).unwrap();
+    state.search.rebuild(&[], &[], &[]).unwrap();
+
+    state.search.reindex_from_db(&state.db).unwrap();
+
+    assert_eq!(found(&state, "Title itm-1"), ["itm-1"]);
+}
