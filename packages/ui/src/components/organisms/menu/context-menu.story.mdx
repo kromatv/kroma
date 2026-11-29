@@ -1,0 +1,387 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Box } from '#ui/components/atoms/box';
+import { Kbd } from '#ui/components/atoms/kbd';
+import { Menu } from './menu.component';
+import { noop } from './menu.fixtures';
+import { Area } from './context-menu.fixtures';
+
+export const story = defineStory({
+  group: 'Overlays',
+  pad: 120,
+  render: () => (
+    <Menu.Root label="Page">
+      <Menu.Region>
+        <Area>Right click here</Area>
+      </Menu.Region>
+      <Menu.Item onSelect={noop}>
+        Back
+        <Menu.Trailing>
+          <Kbd icon="command" />
+          <Kbd>[</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+      <Menu.Item disabled onSelect={noop}>
+        Forward
+        <Menu.Trailing>
+          <Kbd icon="command" />
+          <Kbd>]</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+      <Menu.Item onSelect={noop}>
+        Reload
+        <Menu.Trailing>
+          <Kbd icon="command" />
+          <Kbd>R</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+      <Menu.Submenu label="More Tools">
+        <Menu.Item onSelect={noop}>Save Page...</Menu.Item>
+        <Menu.Item onSelect={noop}>Create Shortcut...</Menu.Item>
+        <Menu.Item onSelect={noop}>Name Window...</Menu.Item>
+        <Menu.Separator />
+        <Menu.Item onSelect={noop}>Developer Tools</Menu.Item>
+        <Menu.Separator />
+        <Menu.Item tone="danger" onSelect={noop}>
+          Delete
+        </Menu.Item>
+      </Menu.Submenu>
+      <Menu.Separator />
+      <Menu.Group multiple defaultValue={['bookmarks']}>
+        <Menu.Item value="bookmarks">Show Bookmarks</Menu.Item>
+        <Menu.Item value="urls">Show Full URLs</Menu.Item>
+      </Menu.Group>
+      <Menu.Separator />
+      <Menu.Group defaultValue="pedro">
+        <Menu.GroupLabel>People</Menu.GroupLabel>
+        <Menu.Item value="pedro">Pedro Duarte</Menu.Item>
+        <Menu.Item value="colm">Colm Tuite</Menu.Item>
+      </Menu.Group>
+    </Menu.Root>
+  ),
+});
+
+The menu of what can be done to the thing under the pointer, opened where the reader asked for it rather than from a button. It is a `<Menu.Root>` like any other, with a `<Menu.Region>` in place of the `<Menu.Trigger>`, so groups, choices, shortcuts and submenus work as they do in a `Menu`.
+
+The region opens the menu on the secondary button, at the point it was pressed, and on a long press, by touch or with the mouse. A remote has no secondary button and `lib/remote-keys` names no menu key, so a television asks the way a poster card already does: OK held on the region. There the menu opens in a dialog, as every menu does under a D-pad, and has no point to open from. A plain press of the region runs its `onPress`, if it has one.
+
+The region is one focus stop for everything it wraps, so nothing inside it is pressable. While the menu is open under a pointer the region keeps the focus and the menu keys work from it: arrows, type-ahead, Enter, Esc.
+
+```tsx
+<Menu.Root label={t('library.titleActions')}>
+  <Menu.Region onPress={open}>
+    <PosterCard item={item} />
+  </Menu.Region>
+  <Menu.Item icon="player-play" onSelect={play}>Play</Menu.Item>
+  <Menu.Item icon="check" onSelect={markWatched}>Mark as watched</Menu.Item>
+  <Menu.Separator />
+  <Menu.Item icon="trash" tone="danger" onSelect={remove}>Remove</Menu.Item>
+</Menu.Root>
+```
+
+<Scene name="Basic">
+  Three actions, one of them disabled.
+
+  <Menu.Root label="Page">
+    <Menu.Region>
+      <Area>Right click here</Area>
+    </Menu.Region>
+    <Menu.Item onSelect={noop}>Back</Menu.Item>
+    <Menu.Item disabled onSelect={noop}>
+      Forward
+    </Menu.Item>
+    <Menu.Item onSelect={noop}>Reload</Menu.Item>
+  </Menu.Root>
+</Scene>
+
+<Scene name="Submenu">
+  A `<Menu.Submenu>` opens beside its row under a pointer, and in place of the list under a D-pad.
+
+  <Menu.Root label="Page">
+    <Menu.Region>
+      <Area>Right click here</Area>
+    </Menu.Region>
+    <Menu.Item onSelect={noop}>
+      Copy
+      <Menu.Trailing>
+        <Kbd icon="command" />
+        <Kbd>C</Kbd>
+      </Menu.Trailing>
+    </Menu.Item>
+    <Menu.Item onSelect={noop}>
+      Cut
+      <Menu.Trailing>
+        <Kbd icon="command" />
+        <Kbd>X</Kbd>
+      </Menu.Trailing>
+    </Menu.Item>
+    <Menu.Submenu label="More Tools">
+      <Menu.Item onSelect={noop}>Save Page...</Menu.Item>
+      <Menu.Item onSelect={noop}>Create Shortcut...</Menu.Item>
+      <Menu.Item onSelect={noop}>Name Window...</Menu.Item>
+      <Menu.Separator />
+      <Menu.Item onSelect={noop}>Developer Tools</Menu.Item>
+      <Menu.Separator />
+      <Menu.Item tone="danger" onSelect={noop}>
+        Delete
+      </Menu.Item>
+    </Menu.Submenu>
+  </Menu.Root>
+</Scene>
+
+<Scene name="Shortcuts">
+  Each row's shortcut in a `<Menu.Trailing>`.
+
+  <Menu.Root label="Page">
+    <Menu.Region>
+      <Area>Right click here</Area>
+    </Menu.Region>
+    <Menu.Item onSelect={noop}>
+      Back
+      <Menu.Trailing>
+        <Kbd icon="command" />
+        <Kbd>[</Kbd>
+      </Menu.Trailing>
+    </Menu.Item>
+    <Menu.Item disabled onSelect={noop}>
+      Forward
+      <Menu.Trailing>
+        <Kbd icon="command" />
+        <Kbd>]</Kbd>
+      </Menu.Trailing>
+    </Menu.Item>
+    <Menu.Item onSelect={noop}>
+      Reload
+      <Menu.Trailing>
+        <Kbd icon="command" />
+        <Kbd>R</Kbd>
+      </Menu.Trailing>
+    </Menu.Item>
+    <Menu.Separator />
+    <Menu.Item onSelect={noop}>
+      Save
+      <Menu.Trailing>
+        <Kbd icon="command" />
+        <Kbd>S</Kbd>
+      </Menu.Trailing>
+    </Menu.Item>
+    <Menu.Item onSelect={noop}>
+      Save As...
+      <Menu.Trailing>
+        <Kbd icon="arrow-big-up" />
+        <Kbd icon="command" />
+        <Kbd>S</Kbd>
+      </Menu.Trailing>
+    </Menu.Item>
+  </Menu.Root>
+</Scene>
+
+<Scene name="Groups">
+  Related actions under a heading, set apart by separators.
+
+  <Menu.Root label="Editor">
+    <Menu.Region>
+      <Area>Right click here</Area>
+    </Menu.Region>
+    <Menu.Group>
+      <Menu.GroupLabel>File</Menu.GroupLabel>
+      <Menu.Item onSelect={noop}>
+        New File
+        <Menu.Trailing>
+          <Kbd icon="command" />
+          <Kbd>N</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+      <Menu.Item onSelect={noop}>
+        Open File
+        <Menu.Trailing>
+          <Kbd icon="command" />
+          <Kbd>O</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+      <Menu.Item onSelect={noop}>
+        Save
+        <Menu.Trailing>
+          <Kbd icon="command" />
+          <Kbd>S</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+    </Menu.Group>
+    <Menu.Separator />
+    <Menu.Group>
+      <Menu.GroupLabel>Edit</Menu.GroupLabel>
+      <Menu.Item onSelect={noop}>
+        Undo
+        <Menu.Trailing>
+          <Kbd icon="command" />
+          <Kbd>Z</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+      <Menu.Item onSelect={noop}>
+        Redo
+        <Menu.Trailing>
+          <Kbd icon="arrow-big-up" />
+          <Kbd icon="command" />
+          <Kbd>Z</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+    </Menu.Group>
+    <Menu.Separator />
+    <Menu.Item onSelect={noop}>
+      Cut
+      <Menu.Trailing>
+        <Kbd icon="command" />
+        <Kbd>X</Kbd>
+      </Menu.Trailing>
+    </Menu.Item>
+    <Menu.Item onSelect={noop}>
+      Copy
+      <Menu.Trailing>
+        <Kbd icon="command" />
+        <Kbd>C</Kbd>
+      </Menu.Trailing>
+    </Menu.Item>
+    <Menu.Item onSelect={noop}>
+      Paste
+      <Menu.Trailing>
+        <Kbd icon="command" />
+        <Kbd>V</Kbd>
+      </Menu.Trailing>
+    </Menu.Item>
+    <Menu.Separator />
+    <Menu.Item tone="danger" onSelect={noop}>
+      Delete
+      <Menu.Trailing>
+        <Kbd icon="backspace" />
+      </Menu.Trailing>
+    </Menu.Item>
+  </Menu.Root>
+</Scene>
+
+<Scene name="Icons">
+  A glyph before each label, through the row's `icon`.
+
+  <Menu.Root label="Clipboard">
+    <Menu.Region>
+      <Area>Right click here</Area>
+    </Menu.Region>
+    <Menu.Item icon="copy" onSelect={noop}>
+      Copy
+    </Menu.Item>
+    <Menu.Item icon="scissors" onSelect={noop}>
+      Cut
+    </Menu.Item>
+    <Menu.Item icon="clipboard" onSelect={noop}>
+      Paste
+    </Menu.Item>
+    <Menu.Separator />
+    <Menu.Item icon="trash" tone="danger" onSelect={noop}>
+      Delete
+    </Menu.Item>
+  </Menu.Root>
+</Scene>
+
+<Scene name="Checkboxes">
+  A group under `multiple`. Toggling a row leaves the menu open.
+
+  <Menu.Root label="View">
+    <Menu.Region>
+      <Area>Right click here</Area>
+    </Menu.Region>
+    <Menu.Group multiple defaultValue={['bookmarks', 'tools']}>
+      <Menu.Item value="bookmarks">Show Bookmarks Bar</Menu.Item>
+      <Menu.Item value="urls">Show Full URLs</Menu.Item>
+      <Menu.Item value="tools">Show Developer Tools</Menu.Item>
+    </Menu.Group>
+  </Menu.Root>
+</Scene>
+
+<Scene name="Radio">
+  Two choices in one menu, each its own group under its own heading.
+
+  <Menu.Root label="Preferences">
+    <Menu.Region>
+      <Area>Right click here</Area>
+    </Menu.Region>
+    <Menu.Group defaultValue="pedro">
+      <Menu.GroupLabel>People</Menu.GroupLabel>
+      <Menu.Item value="pedro">Pedro Duarte</Menu.Item>
+      <Menu.Item value="colm">Colm Tuite</Menu.Item>
+    </Menu.Group>
+    <Menu.Separator />
+    <Menu.Group defaultValue="light">
+      <Menu.GroupLabel>Theme</Menu.GroupLabel>
+      <Menu.Item value="light">Light</Menu.Item>
+      <Menu.Item value="dark">Dark</Menu.Item>
+      <Menu.Item value="system">System</Menu.Item>
+    </Menu.Group>
+  </Menu.Root>
+</Scene>
+
+<Scene name="Destructive">
+  The irreversible action last, in the danger tone.
+
+  <Menu.Root label="Item">
+    <Menu.Region>
+      <Area>Right click here</Area>
+    </Menu.Region>
+    <Menu.Item icon="pencil" onSelect={noop}>
+      Edit
+    </Menu.Item>
+    <Menu.Item icon="share" onSelect={noop}>
+      Share
+    </Menu.Item>
+    <Menu.Separator />
+    <Menu.Item icon="trash" tone="danger" onSelect={noop}>
+      Delete
+    </Menu.Item>
+  </Menu.Root>
+</Scene>
+
+<Scene name="Sides">
+  The region's `side` says where the menu opens from the point: below it by default, above it, or toward the reading start or end. It flips where the screen has no room.
+
+  <Box row wrap gap={16} maxW={600}>
+    <Menu.Root label="Top">
+      <Menu.Region side="top">
+        <Area>Right click (top)</Area>
+      </Menu.Region>
+      <Menu.Item onSelect={noop}>Back</Menu.Item>
+      <Menu.Item onSelect={noop}>Forward</Menu.Item>
+      <Menu.Item onSelect={noop}>Reload</Menu.Item>
+    </Menu.Root>
+    <Menu.Root label="End">
+      <Menu.Region side="end">
+        <Area>Right click (end)</Area>
+      </Menu.Region>
+      <Menu.Item onSelect={noop}>Back</Menu.Item>
+      <Menu.Item onSelect={noop}>Forward</Menu.Item>
+      <Menu.Item onSelect={noop}>Reload</Menu.Item>
+    </Menu.Root>
+    <Menu.Root label="Bottom">
+      <Menu.Region side="bottom">
+        <Area>Right click (bottom)</Area>
+      </Menu.Region>
+      <Menu.Item onSelect={noop}>Back</Menu.Item>
+      <Menu.Item onSelect={noop}>Forward</Menu.Item>
+      <Menu.Item onSelect={noop}>Reload</Menu.Item>
+    </Menu.Root>
+    <Menu.Root label="Start">
+      <Menu.Region side="start">
+        <Area>Right click (start)</Area>
+      </Menu.Region>
+      <Menu.Item onSelect={noop}>Back</Menu.Item>
+      <Menu.Item onSelect={noop}>Forward</Menu.Item>
+      <Menu.Item onSelect={noop}>Reload</Menu.Item>
+    </Menu.Root>
+  </Box>
+</Scene>
+
+<Do>
+- Offer in a context menu only what is also reachable another way, such as a row's actions or a detail screen. Nothing tells a reader the menu is there.
+- Give the region an `onPress` for its main action, the one a plain press or OK should run.
+</Do>
+
+<Dont>
+- Put a button inside the region. It is one stop, and a second control inside it is out of reach of the D-pad.
+- Wrap a whole screen in one region. Each thing with its own actions is its own region.
+</Dont>

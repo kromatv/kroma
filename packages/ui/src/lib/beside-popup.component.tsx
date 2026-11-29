@@ -4,6 +4,7 @@ import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { PANEL_BACKDROP, PANEL_SHELL } from '#ui/lib/anchored-panel';
 import { useBesidePlacement } from '#ui/lib/beside-placement.hook';
 import { useOutsidePress } from '#ui/lib/outside-press.hook';
+import { PopupNest, useNestedPopups } from '#ui/lib/use-nested-popups.hook';
 import type { AnchorAlign, AnchorSide } from '#ui/lib/place-beside';
 import { Portal } from '#ui/lib/portal.component';
 import { useTDefault } from '#ui/services/i18n';
@@ -26,18 +27,21 @@ export interface BesidePopupProps extends BesidePopupBox {
   /** Names the box, which is how a press is told inside it from outside it. */
   nativeID: string;
   width?: number;
+  /** The space round what the popup holds and between its children, defaulting to 16. */
+  pad?: number;
   /** A press outside the popup and its trigger. Absent, every press is the page's. */
   onOutside?: () => void;
   children: ReactNode;
 }
 
-function OutsideBackdrop({
-  anchor,
-  nativeID,
-  onOutside,
-}: Readonly<Pick<BesidePopupProps, 'anchor' | 'nativeID'> & { onOutside: () => void }>) {
+interface OutsideBackdropProps extends Pick<BesidePopupProps, 'anchor' | 'nativeID'> {
+  nested: RefObject<ReadonlySet<string>>;
+  onOutside: () => void;
+}
+
+function OutsideBackdrop({ anchor, nativeID, nested, onOutside }: Readonly<OutsideBackdropProps>) {
   const t = useTDefault();
-  const passing = useOutsidePress({ within: anchor, listId: nativeID, onOutside });
+  const passing = useOutsidePress({ within: anchor, listId: nativeID, nested, onOutside });
   if (passing) {
     return null;
   }
@@ -56,14 +60,14 @@ function OutsideBackdrop({
  * page. It draws nothing until both have been measured, then sits where
  * `side` and `align` put it, kept inside the viewport.
  */
-export function BesidePopup(props: Readonly<BesidePopupProps>) {
+export function BesidePopup({ pad = PAD, ...props }: Readonly<BesidePopupProps>) {
   const { anchor, box, side, align, nativeID, width, onOutside, children, ...rest } = props;
   const { point, onLayout } = useBesidePlacement(anchor, box, { side, align });
+  const popups = useNestedPopups(nativeID);
+  const outside = onOutside ? { anchor, nativeID, nested: popups.ids, onOutside } : null;
   return (
     <Portal>
-      {onOutside ? (
-        <OutsideBackdrop anchor={anchor} nativeID={nativeID} onOutside={onOutside} />
-      ) : null}
+      {outside ? <OutsideBackdrop {...outside} /> : null}
       <Box
         {...rest}
         ref={box}
@@ -71,14 +75,14 @@ export function BesidePopup(props: Readonly<BesidePopupProps>) {
         onLayout={onLayout}
         w={width}
         maxW={width ?? MAX_WIDTH}
-        p={PAD}
-        gap={PAD}
+        p={pad}
+        gap={pad}
         radius="xl"
         border="borderStrong"
         bg="surface2"
         style={[PANEL_SHELL, point ?? UNPLACED]}
       >
-        {children}
+        <PopupNest value={popups.nest}>{children}</PopupNest>
       </Box>
     </Portal>
   );

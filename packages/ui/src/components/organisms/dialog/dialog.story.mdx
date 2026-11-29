@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Button } from '#ui/components/atoms/button';
 import { Text } from '#ui/components/atoms/text';
+import { Field } from '#ui/components/molecules/field';
 import { Dialog } from './dialog.component';
-import { Demo } from './dialog.fixtures';
+import { Demo, LoremParagraphs } from './dialog.fixtures';
 
 export const story = defineStory({
   group: 'Overlays',
@@ -183,6 +184,97 @@ ordinary header when nothing else does. Everything else is a band you write.
       )}
     />
   ))}
+</Scene>
+
+<Scene name="Edit profile">
+  A form in a panel: the fields are the body, and the footer holds the way out and the save.
+
+  <Demo
+    trigger="Open Dialog"
+    width="sm"
+    title="Edit profile"
+    description="Make changes to your profile here. Click save when you're done."
+    panel={(close) => (
+      <>
+        <Field.Root label="Name" defaultValue="Pedro Duarte" />
+        <Field.Root label="Username" defaultValue="@peduarte" />
+        <Dialog.Footer>
+          <Dialog.Actions
+            cancelLabel="Cancel"
+            onCancel={close}
+            confirmLabel="Save changes"
+            onConfirm={close}
+          />
+        </Dialog.Footer>
+      </>
+    )}
+  />
+</Scene>
+
+<Scene name="Custom Close Button">
+  The panel draws no close glyph of its own, so the way out is a button you write in the footer. Back and an outside press still close it.
+
+  <Demo
+    trigger="Share"
+    width="sm"
+    title="Share link"
+    description="Anyone who has this link will be able to view this."
+    panel={(close) => (
+      <>
+        <Field.Root label="Link" hideLabel defaultValue="https://ui.shadcn.com/docs/installation">
+          <Field.Input readOnly />
+        </Field.Root>
+        <Dialog.Footer>
+          <Dialog.Actions>
+            <Button size="sm" label="Close" onPress={close} />
+          </Dialog.Actions>
+        </Dialog.Footer>
+      </>
+    )}
+  />
+</Scene>
+
+<Scene name="No Close Button">
+  A panel with nothing to press. Back on a remote, Escape on a keyboard and a press outside it are the ways out.
+
+  <Demo
+    trigger="No Close Button"
+    width="sm"
+    title="No Close Button"
+    description="This dialog doesn't have a close button in the top-right corner."
+    panel={() => null}
+  />
+</Scene>
+
+<Scene name="Sticky Footer">
+  The footer stays put while the panel scrolls, so the action is never out of reach.
+
+  <Demo
+    trigger="Sticky Footer"
+    title="Sticky Footer"
+    description="This dialog has a sticky footer that stays visible while the content scrolls."
+    panel={(close) => (
+      <>
+        <LoremParagraphs />
+        <Dialog.Footer>
+          <Dialog.Actions>
+            <Button variant="outline" size="sm" label="Close" onPress={close} />
+          </Dialog.Actions>
+        </Dialog.Footer>
+      </>
+    )}
+  />
+</Scene>
+
+<Scene name="Scrollable Content">
+  Long content scrolls in the panel while the header stays in view.
+
+  <Demo
+    trigger="Scrollable Content"
+    title="Scrollable Content"
+    description="This is a dialog with scrollable content."
+    panel={() => <LoremParagraphs />}
+  />
 </Scene>
 
 <Do>

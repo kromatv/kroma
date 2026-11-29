@@ -4,7 +4,26 @@ import { webWindow } from '#ui/lib/dom';
 interface OutsidePressAt {
   within: RefObject<unknown> | undefined;
   listId: string;
+  nested?: RefObject<ReadonlySet<string>>;
   onOutside: () => void;
+}
+
+interface PressScope {
+  win: Window;
+  within: RefObject<unknown>;
+  popups: readonly string[];
+}
+
+function popupIds(listId: string, nested: RefObject<ReadonlySet<string>> | undefined): string[] {
+  return [listId, ...(nested?.current ?? [])];
+}
+
+function landsOutside({ win, within, popups }: Readonly<PressScope>, target: EventTarget | null) {
+  if (!(target instanceof Node)) {
+    return false;
+  }
+  const holds = (node: unknown) => node instanceof Node && node.contains(target);
+  return !popups.some((id) => holds(win.document.getElementById(id))) && !holds(within.current);
 }
 
 /**
@@ -26,12 +45,8 @@ export function useOutsidePress(at: OutsidePressAt): boolean {
       return undefined;
     }
     const onDown = (event: Event) => {
-      const target = event.target;
-      if (!(target instanceof Node)) {
-        return;
-      }
-      const holds = (node: unknown) => node instanceof Node && node.contains(target);
-      if (!holds(win.document.getElementById(listId)) && !holds(within.current)) {
+      const popups = popupIds(listId, live.current.nested);
+      if (landsOutside({ win, within, popups }, event.target)) {
         live.current.onOutside();
       }
     };

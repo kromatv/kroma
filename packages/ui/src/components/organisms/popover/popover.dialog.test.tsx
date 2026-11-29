@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { FocusScope } from '#ui/lib/focus-scope.component';
-import { wearsRing } from '#ui/testing';
+import { declared, wearsRing } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
 import { Popover, type PopoverRootProps } from './popover.component';
 
@@ -82,6 +82,21 @@ describe('<Popover> under a D-pad', () => {
       false,
       expect.objectContaining({ reason: 'back' }),
     );
+  });
+
+  it('takes the narrowest dialog that holds a width given in px', () => {
+    render(
+      <FocusScope>
+        <Popover.Root defaultOpen>
+          <Popover.Trigger label="Open popover" />
+          <Popover.Popup width={722}>
+            <Popover.Title>Dimensions</Popover.Title>
+          </Popover.Popup>
+        </Popover.Root>
+      </FocusScope>,
+    );
+
+    expect(declared(screen.getByRole('dialog'), 'width')).toBe('960px');
   });
 
   it('gives the ring back to the trigger once Back has closed it', () => {

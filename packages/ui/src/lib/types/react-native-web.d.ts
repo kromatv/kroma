@@ -13,6 +13,8 @@ declare module 'react-native' {
      *  element, and DOM events bubble to it from any focused child. */
     onKeyDown?: ((event: KeyboardBubble) => void) | undefined;
     onClick?: ((event: { stopPropagation: () => void }) => void) | undefined;
+    /** The secondary button, or a touch held, where the browser offers its own menu. */
+    onContextMenu?: ((event: SecondaryPress) => void) | undefined;
     /** The active-row wiring of the aria-activedescendant listbox pattern. */
     'aria-activedescendant'?: string | undefined;
     /** The list a combobox entry opens, by its `nativeID`. */
@@ -26,4 +28,11 @@ interface KeyboardBubble {
   nativeEvent: { key: string };
   preventDefault: () => void;
   stopPropagation: () => void;
+}
+
+/** The slice of a browser's `contextmenu` event the kit reads: where it landed, in
+ *  viewport coordinates. */
+interface SecondaryPress {
+  nativeEvent: { clientX: number; clientY: number };
+  preventDefault: () => void;
 }

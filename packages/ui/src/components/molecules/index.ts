@@ -18,6 +18,12 @@ export { AlphabetRail } from './alphabet-rail';
 export type { BackButtonProps } from './back-button';
 export { BackButton } from './back-button';
 export type {
+  BreadcrumbLinkProps,
+  BreadcrumbRootProps,
+  BreadcrumbSeparatorProps,
+} from './breadcrumb';
+export { Breadcrumb, breadcrumbVariants } from './breadcrumb';
+export type {
   ButtonGroupAddonProps,
   ButtonGroupRootProps,
   GroupMember,

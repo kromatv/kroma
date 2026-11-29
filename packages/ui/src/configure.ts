@@ -30,6 +30,7 @@ import { createInputSource, InputSourceProvider, useInputSourceParent } from './
 import { InspectAnchor } from './lib/inspect/inspect-anchor';
 import { KitSettingsContext, useKitSettings } from './lib/kit-settings';
 import { createMenuKeys } from './lib/menu-keys';
+import { createRingLift } from './lib/ring-lift';
 import { createScrollLock } from './lib/scroll-lock';
 import type { SurfacePresentation } from './lib/surface-presentation.hook';
 
@@ -121,6 +122,8 @@ export function KitProvider<P extends FrostBackdropProps = FrostBackdropProps>({
   );
   const input = inheritedInput ?? ownedInput;
   useEffect(() => input.retain(), [input]);
+  const [ringLift] = useState(createRingLift);
+  useEffect(() => ringLift.retain(), [ringLift]);
   const inheritedGate = useInputGateParent();
   const [ownedGate] = useState(createInputGate);
   const inheritedFocus = useFocusServicesParent();

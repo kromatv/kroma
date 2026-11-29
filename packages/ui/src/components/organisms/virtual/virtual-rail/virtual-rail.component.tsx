@@ -32,7 +32,9 @@ import { keyedEdges, pointerControls } from '#ui/lib/input-kind';
 import { useKeyGrace } from '#ui/lib/key-grace.hook';
 import { useStableCallback } from '#ui/lib/stable-callback.hook';
 import { edgeScrollOffset, fitPitch, horizontalInset, maxOffset } from './edge-scroll';
+import { type RailMotion, moveRail } from './move-rail';
 import { edgeWidth, RailEdge } from './rail-edge.component';
+import { useRailIndex } from './rail-index.hook';
 import { RailScroller, railEdge } from './rail-scroller.component';
 
 interface VirtualRailProps<T> {
@@ -48,6 +50,11 @@ interface VirtualRailProps<T> {
   /** Look-ahead kept past the selection, in TILES, before the row starts moving. */
   edgeMargin?: number;
   arrows?: boolean;
+  /** A tile to bring to the row's start. */
+  index?: number;
+  /** The tile the row is on: the focused one under a D-pad, the first in view
+   *  under a pointer or a finger. */
+  onIndexChange?: (index: number) => void;
 }
 
 function VirtualRail<T>({
@@ -60,6 +67,8 @@ function VirtualRail<T>({
   onEndReached,
   edgeMargin = 1,
   arrows = true,
+  index: wanted,
+  onIndexChange,
 }: Readonly<VirtualRailProps<T>>) {
   const clipStylesScoped = useStyles(clipStyles);
 
@@ -91,6 +100,14 @@ function VirtualRail<T>({
   // after the row has already reached past it.
   const grow = (index: number) => setReach((prev) => Math.max(prev, index));
 
+  const motion: RailMotion = { scoped, count, pitch, measured, at, scroller, setOffset, grow };
+
+  const report = useRailIndex({
+    index: wanted,
+    onIndexChange,
+    bring: (tile) => moveRail(motion, tile * pitch),
+  });
+
   // Stable, so the tiles never rebuild when the row grows: one function,
   // always seeing the current pitch and count. Not `useEffectEvent`, whose new
   // closure per render moves every tile's `onFocus` and rebuilds the row.
@@ -104,6 +121,7 @@ function VirtualRail<T>({
     if (!scoped) {
       return;
     }
+    report(index);
     // Only a PRESS moves the row: the navigator focuses whatever the cursor
     // enters, so scrolling on every focus change made the row creep sideways
     // under a wandering pointer.
@@ -125,6 +143,7 @@ function VirtualRail<T>({
     const x = Math.round(event.nativeEvent.contentOffset.x);
     at.current = x;
     setOffset(x);
+    report(Math.round(x / pitch));
     grow(Math.ceil((x + measured.current) / pitch) + OVERSCAN);
     if (x >= maxOffset(count, pitch, measured.current) - OVERSCAN * pitch) {
       onEndReached?.();
@@ -134,17 +153,13 @@ function VirtualRail<T>({
   // A screenful less a tile, so the row overlaps itself by one. In PITCHES:
   // paging by the authored width left the row a fraction of a tile out of step.
   const page = (direction: 1 | -1) => {
-    const by = direction * Math.max(pitch, measured.current - pitch);
-    const furthest = maxOffset(count, pitch, measured.current);
-    const target = Math.round(Math.min(furthest, Math.max(0, at.current + by)));
-    // Mounted before the move, or the scroll runs into an unrendered gap.
-    grow(Math.ceil((target + measured.current) / pitch) + OVERSCAN);
+    const target = moveRail(
+      motion,
+      at.current + direction * Math.max(pitch, measured.current - pitch),
+    );
     if (scoped) {
-      at.current = target;
-      setOffset(target);
-      return;
+      report(Math.round(target / pitch));
     }
-    scroller.current?.scrollTo({ x: target, animated: true });
   };
 
   const onLayout = (e: LayoutChangeEvent) => {

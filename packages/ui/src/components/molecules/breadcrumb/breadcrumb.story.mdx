@@ -1,0 +1,156 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Menu } from '#ui/components/organisms/menu';
+import { Breadcrumb } from './breadcrumb.component';
+import { noop } from './breadcrumb.fixtures';
+
+export const story = defineStory({
+  group: 'Navigation',
+  pad: 80,
+  render: () => (
+    <Breadcrumb.Root>
+      <Breadcrumb.Item>
+        <Breadcrumb.Link onPress={noop}>Home</Breadcrumb.Link>
+      </Breadcrumb.Item>
+      <Breadcrumb.Separator />
+      <Breadcrumb.Item>
+        <Menu.Root label="Toggle menu" align="start">
+          <Menu.Trigger
+            render={(bind) => (
+              <Breadcrumb.Link {...bind} label="Toggle menu">
+                <Breadcrumb.Ellipsis />
+              </Breadcrumb.Link>
+            )}
+          />
+          <Menu.Item onSelect={noop}>Documentation</Menu.Item>
+          <Menu.Item onSelect={noop}>Themes</Menu.Item>
+          <Menu.Item onSelect={noop}>GitHub</Menu.Item>
+        </Menu.Root>
+      </Breadcrumb.Item>
+      <Breadcrumb.Separator />
+      <Breadcrumb.Item>
+        <Breadcrumb.Link onPress={noop}>Components</Breadcrumb.Link>
+      </Breadcrumb.Item>
+      <Breadcrumb.Separator />
+      <Breadcrumb.Item>
+        <Breadcrumb.Page>Breadcrumb</Breadcrumb.Page>
+      </Breadcrumb.Item>
+    </Breadcrumb.Root>
+  ),
+});
+
+The path to the page being shown, one crumb per level above it. Composed: **Root** is the navigation landmark and the list, **Item** is one level, **Link** goes to it, **Page** is the level being shown, and a **Separator** stands between two items. A long path folds the levels it leaves out into an **Ellipsis**.
+
+Each link is one focus stop, and Left and Right walk the trail under a D-pad. The page is not pressable: it is announced as the current page and the remote passes over it. The separator and the ellipsis are faces, so assistive tech hears a list of links and nothing between them. A crumb that opens a menu is a link handed to `<Menu.Trigger render>`: given the menu's `bind`, it announces as a button, and a name in plain text draws a chevron after it.
+
+```tsx
+<Breadcrumb.Root>
+  <Breadcrumb.Item>
+    <Breadcrumb.Link onPress={goHome}>Home</Breadcrumb.Link>
+  </Breadcrumb.Item>
+  <Breadcrumb.Separator />
+  <Breadcrumb.Item>
+    <Breadcrumb.Page>Breadcrumb</Breadcrumb.Page>
+  </Breadcrumb.Item>
+</Breadcrumb.Root>
+```
+
+<Scene name="Basic">
+  A home link and a components link, then the page.
+
+  <Breadcrumb.Root>
+    <Breadcrumb.Item>
+      <Breadcrumb.Link onPress={noop}>Home</Breadcrumb.Link>
+    </Breadcrumb.Item>
+    <Breadcrumb.Separator />
+    <Breadcrumb.Item>
+      <Breadcrumb.Link onPress={noop}>Components</Breadcrumb.Link>
+    </Breadcrumb.Item>
+    <Breadcrumb.Separator />
+    <Breadcrumb.Item>
+      <Breadcrumb.Page>Breadcrumb</Breadcrumb.Page>
+    </Breadcrumb.Item>
+  </Breadcrumb.Root>
+</Scene>
+
+<Scene name="Custom separator">
+  `icon` on a separator draws another glyph between the crumbs.
+
+  <Breadcrumb.Root>
+    <Breadcrumb.Item>
+      <Breadcrumb.Link onPress={noop}>Home</Breadcrumb.Link>
+    </Breadcrumb.Item>
+    <Breadcrumb.Separator icon="point-filled" />
+    <Breadcrumb.Item>
+      <Breadcrumb.Link onPress={noop}>Components</Breadcrumb.Link>
+    </Breadcrumb.Item>
+    <Breadcrumb.Separator icon="point-filled" />
+    <Breadcrumb.Item>
+      <Breadcrumb.Page>Breadcrumb</Breadcrumb.Page>
+    </Breadcrumb.Item>
+  </Breadcrumb.Root>
+</Scene>
+
+<Scene name="Dropdown">
+  A crumb that opens a menu of the pages beside it, with a chevron after its name.
+
+  <Breadcrumb.Root>
+    <Breadcrumb.Item>
+      <Breadcrumb.Link onPress={noop}>Home</Breadcrumb.Link>
+    </Breadcrumb.Item>
+    <Breadcrumb.Separator icon="point-filled" />
+    <Breadcrumb.Item>
+      <Menu.Root label="Components" align="start">
+        <Menu.Trigger render={(bind) => <Breadcrumb.Link {...bind}>Components</Breadcrumb.Link>} />
+        <Menu.Item onSelect={noop}>Documentation</Menu.Item>
+        <Menu.Item onSelect={noop}>Themes</Menu.Item>
+        <Menu.Item onSelect={noop}>GitHub</Menu.Item>
+      </Menu.Root>
+    </Breadcrumb.Item>
+    <Breadcrumb.Separator icon="point-filled" />
+    <Breadcrumb.Item>
+      <Breadcrumb.Page>Breadcrumb</Breadcrumb.Page>
+    </Breadcrumb.Item>
+  </Breadcrumb.Root>
+</Scene>
+
+<Scene name="Collapsed">
+  The ellipsis stands for the levels a long path leaves out, and opens a menu of them.
+
+  <Breadcrumb.Root>
+    <Breadcrumb.Item>
+      <Breadcrumb.Link onPress={noop}>Home</Breadcrumb.Link>
+    </Breadcrumb.Item>
+    <Breadcrumb.Separator />
+    <Breadcrumb.Item>
+      <Menu.Root label="Hidden pages" align="start">
+        <Menu.Trigger
+          render={(bind) => (
+            <Breadcrumb.Link {...bind} label="Show hidden pages">
+              <Breadcrumb.Ellipsis />
+            </Breadcrumb.Link>
+          )}
+        />
+        <Menu.Item onSelect={noop}>Docs</Menu.Item>
+      </Menu.Root>
+    </Breadcrumb.Item>
+    <Breadcrumb.Separator />
+    <Breadcrumb.Item>
+      <Breadcrumb.Link onPress={noop}>Components</Breadcrumb.Link>
+    </Breadcrumb.Item>
+    <Breadcrumb.Separator />
+    <Breadcrumb.Item>
+      <Breadcrumb.Page>Breadcrumb</Breadcrumb.Page>
+    </Breadcrumb.Item>
+  </Breadcrumb.Root>
+</Scene>
+
+<Do>
+- End the trail on a `<Breadcrumb.Page>`: the reader is already there.
+- Name an ellipsis crumb with `label`, since it has no text to read.
+- Hand a crumb to the router with `asChild`, and pass `onPress` as well: a D-pad drops the element.
+</Do>
+
+<Dont>
+- Make the current page a link. It goes nowhere, and a D-pad stops on it for nothing.
+- Use it as the only way back. It says where the page sits, and the remote's Back button is how a television leaves it.
+</Dont>
