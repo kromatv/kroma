@@ -14,6 +14,7 @@ import { Route as R404RouteImport } from './routes/404'
 import { Route as DownloadRouteImport } from './routes/download'
 import { Route as ModulesRouteImport } from './routes/modules'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as SponsorRouteImport } from './routes/sponsor'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as BetaAndroidRouteImport } from './routes/beta.android'
@@ -46,6 +47,11 @@ const ModulesRoute = ModulesRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SponsorRoute = SponsorRouteImport.update({
+  id: '/sponsor',
+  path: '/sponsor',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StatsRoute = StatsRouteImport.update({
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/download': typeof DownloadRoute
   '/modules': typeof ModulesRoute
   '/privacy': typeof PrivacyRoute
+  '/sponsor': typeof SponsorRoute
   '/stats': typeof StatsRoute
   '/support': typeof SupportRoute
   '/beta/android': typeof BetaAndroidRoute
@@ -110,6 +117,7 @@ export interface FileRoutesByTo {
   '/download': typeof DownloadRoute
   '/modules': typeof ModulesRoute
   '/privacy': typeof PrivacyRoute
+  '/sponsor': typeof SponsorRoute
   '/stats': typeof StatsRoute
   '/support': typeof SupportRoute
   '/beta/android': typeof BetaAndroidRoute
@@ -126,6 +134,7 @@ export interface FileRoutesById {
   '/download': typeof DownloadRoute
   '/modules': typeof ModulesRoute
   '/privacy': typeof PrivacyRoute
+  '/sponsor': typeof SponsorRoute
   '/stats': typeof StatsRoute
   '/support': typeof SupportRoute
   '/beta/android': typeof BetaAndroidRoute
@@ -143,6 +152,7 @@ export interface FileRouteTypes {
     | '/download'
     | '/modules'
     | '/privacy'
+    | '/sponsor'
     | '/stats'
     | '/support'
     | '/beta/android'
@@ -158,6 +168,7 @@ export interface FileRouteTypes {
     | '/download'
     | '/modules'
     | '/privacy'
+    | '/sponsor'
     | '/stats'
     | '/support'
     | '/beta/android'
@@ -173,6 +184,7 @@ export interface FileRouteTypes {
     | '/download'
     | '/modules'
     | '/privacy'
+    | '/sponsor'
     | '/stats'
     | '/support'
     | '/beta/android'
@@ -189,6 +201,7 @@ export interface RootRouteChildren {
   DownloadRoute: typeof DownloadRoute
   ModulesRoute: typeof ModulesRoute
   PrivacyRoute: typeof PrivacyRoute
+  SponsorRoute: typeof SponsorRoute
   StatsRoute: typeof StatsRoute
   SupportRoute: typeof SupportRoute
   BetaAndroidRoute: typeof BetaAndroidRoute
@@ -234,6 +247,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sponsor': {
+      id: '/sponsor'
+      path: '/sponsor'
+      fullPath: '/sponsor'
+      preLoaderRoute: typeof SponsorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/stats': {
@@ -301,6 +321,7 @@ const rootRouteChildren: RootRouteChildren = {
   DownloadRoute: DownloadRoute,
   ModulesRoute: ModulesRoute,
   PrivacyRoute: PrivacyRoute,
+  SponsorRoute: SponsorRoute,
   StatsRoute: StatsRoute,
   SupportRoute: SupportRoute,
   BetaAndroidRoute: BetaAndroidRoute,

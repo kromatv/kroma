@@ -21,7 +21,8 @@ Everything past playback and catalog is a module you install from inside the app
 <a href="https://kroma.tv/download">Download</a> ·
 <a href="docs/setup/README.md">Setup guides</a> ·
 <a href="BETA.md">Join the beta</a> ·
-<a href="CONTRIBUTING.md">Contributing</a>
+<a href="CONTRIBUTING.md">Contributing</a> ·
+<a href="https://kroma.tv/sponsor">Sponsor</a>
 </p>
 
 <br/>

@@ -15,7 +15,12 @@ export const site = {
   modulesUrl: 'https://modules.kroma.tv',
   packagesUrl: 'https://packages.kroma.tv',
   statsUrl: 'https://stats.kroma.tv',
+  linguaUrl: 'https://lingua.kroma.tv',
   license: 'AGPL-3.0',
+  funding: {
+    github: 'https://github.com/sponsors/maxscharwath',
+    kofi: 'https://ko-fi.com/kromatv',
+  },
   email: {
     support: 'support@kroma.tv',
     privacy: 'privacy@kroma.tv',
@@ -26,6 +31,7 @@ export const site = {
     privacy: `${url}/privacy`,
     stats: `${url}/stats`,
     support: `${url}/support`,
+    sponsor: `${url}/sponsor`,
     releases: `${repo}/releases`,
     issues: `${repo}/issues`,
     license: `${repo}/blob/main/LICENSE`,
