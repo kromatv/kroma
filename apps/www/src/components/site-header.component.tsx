@@ -1,5 +1,5 @@
 import { site } from '@kromatv/site-meta';
-import { IconBrandGithub, IconMenu2 } from '@tabler/icons-react';
+import { IconBrandGithub, IconHeart, IconMenu2 } from '@tabler/icons-react';
 import { Button } from '#site/components/button.component';
 import { LangSwitcher } from '#site/components/lang-switcher.component';
 import { L } from '#site/components/localized-link';
@@ -55,6 +55,14 @@ export function SiteHeader() {
         <div className="flex items-center gap-2">
           <ThemeSwitcher className="max-sm:hidden" />
           <LangSwitcher className="max-sm:hidden" />
+          <L
+            to="/sponsor"
+            aria-label={m.header_sponsor()}
+            className="hidden size-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-wash hover:text-accent-text sm:flex"
+            activeClassName="text-accent-text"
+          >
+            <IconHeart size={20} stroke={1.75} aria-hidden />
+          </L>
           <a
             href={site.repo}
             target="_blank"
@@ -106,6 +114,12 @@ export function SiteHeader() {
                 >
                   <IconBrandGithub size={18} stroke={1.75} aria-hidden /> GitHub
                 </a>
+                <L
+                  to="/sponsor"
+                  className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-muted hover:bg-wash hover:text-text"
+                >
+                  <IconHeart size={18} stroke={1.75} aria-hidden /> {m.footer_link_sponsor()}
+                </L>
                 <div className="mt-1 flex flex-col gap-2 border-t border-border px-1 pt-3">
                   <LangSwitcher placement="inline" />
                   <ThemeSwitcher className="self-start" />
