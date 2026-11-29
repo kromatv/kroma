@@ -33,6 +33,14 @@ fn log_filter() -> EnvFilter {
 }
 
 pub fn init_tracing(log_dir: &std::path::Path) -> Vec<WorkerGuard> {
+    let (subscriber, guards) = subscriber(log_dir);
+    subscriber.init();
+    guards
+}
+
+fn subscriber(
+    log_dir: &std::path::Path,
+) -> (impl tracing::Subscriber + Send + Sync + 'static, Vec<WorkerGuard>) {
     let (console, console_guard) = tracing_appender::non_blocking(std::io::stdout());
     let (file_layer, file_guard) = rolling_file(log_dir)
         .map(tracing_appender::non_blocking)
@@ -43,8 +51,7 @@ pub fn init_tracing(log_dir: &std::path::Path) -> Vec<WorkerGuard> {
             (layer, guard)
         })
         .unzip();
-
-    tracing_subscriber::registry()
+    let subscriber = tracing_subscriber::registry()
         .with(
             tracing_subscriber::fmt::layer()
                 .with_writer(console)
@@ -52,10 +59,9 @@ pub fn init_tracing(log_dir: &std::path::Path) -> Vec<WorkerGuard> {
         )
         .with(file_layer.with_filter(log_filter()))
         .with(LogBufferLayer.with_filter(log_filter()))
-        .with(kroma_perf::span_layer(PROFILED_TARGETS))
-        .init();
-
-    std::iter::once(console_guard).chain(file_guard).collect()
+        .with(kroma_perf::span_layer(PROFILED_TARGETS));
+    let guards = std::iter::once(console_guard).chain(file_guard).collect();
+    (subscriber, guards)
 }
 
 fn rolling_file(log_dir: &std::path::Path) -> Option<RollingFileAppender> {
@@ -140,6 +146,32 @@ mod tests {
             .with(EnvFilter::new(DEFAULT_FILTER))
             .with(LogBufferLayer);
         tracing::subscriber::with_default(subscriber, emit);
+    }
+
+    #[test]
+    fn a_line_is_written_to_the_rolling_file_once_the_guards_are_dropped() {
+        let folder = tempfile::tempdir().unwrap();
+        let (subscriber, guards) = subscriber(folder.path());
+
+        tracing::subscriber::with_default(subscriber, || {
+            tracing::warn!("boot-tracing-file-marker");
+        });
+        drop(guards);
+
+        let written: String = std::fs::read_dir(folder.path())
+            .unwrap()
+            .map(|entry| std::fs::read_to_string(entry.unwrap().path()).unwrap())
+            .collect();
+        assert!(written.contains("boot-tracing-file-marker"), "{written}");
+    }
+
+    #[test]
+    fn a_log_folder_that_cannot_be_made_keeps_only_the_console() {
+        let blocker = tempfile::NamedTempFile::new().unwrap();
+
+        let (_, guards) = subscriber(&blocker.path().join("logs"));
+
+        assert_eq!(guards.len(), 1);
     }
 
     #[test]
