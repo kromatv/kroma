@@ -12,7 +12,7 @@ import { Field } from '#ui/components/molecules/field';
 
 import { SegmentGroup } from '#ui/components/molecules/segment-group';
 
-import { Select } from '#ui/components/molecules/select';
+import { Select } from '#ui/components/organisms/select';
 
 import { CONTROL, type ControlSize } from '#ui/lib/field-shell';
 

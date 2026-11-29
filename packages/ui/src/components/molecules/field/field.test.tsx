@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
 import { ButtonGroup } from '#ui/components/molecules/button-group';
-import { Select } from '#ui/components/molecules/select';
+import { Select } from '#ui/components/organisms/select';
 import { KitProvider } from '#ui/configure';
 import { act as call, screenText, snapshot } from '#ui/lib/inspect';
 import { declared, onScreen } from '#ui/testing';

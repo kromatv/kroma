@@ -431,7 +431,7 @@ live list. They fall into five reasons, and a new one needs to name its reason t
 | Browser APIs with no RN equivalent | `lib/{portal,modal-portal,landmark,scroll-lock,drag-select,loop,wheel-pan,perf-memory}` | a DOM portal, a landmark role, pointer capture and `performance.memory` have no React Native spelling |
 | Drawing primitives | `lib/{css,svg}`, `lib/icons/stroke-prop` | React Native prefixes gradients `experimental_`; react-native-svg vs the browser's own SVG parser |
 | Motion | `lib/{progress-motion,splash-motion}`, `organisms/kroma-intro` | a CSS transition vs an `Animated` value |
-| Layered surfaces | `molecules/tooltip` | the web stacks it in a portal above the document, native in a modal host. `molecules/select` and `organisms/menu` do the same job in one file, behind a shared surface contract |
+| Layered surfaces | `molecules/tooltip` | the web stacks it in a portal above the document, native in a modal host. `organisms/select` and `organisms/menu` do the same job in one file, behind a shared surface contract |
 
 The table names one module per reason rather than every split. Each split is a
 whole-module swap, so the two halves must export the same names, and a split that

@@ -1,11 +1,12 @@
 import { defineStory } from '@kromatv/workbench/story';
 import { Box } from '#ui/components/atoms/box';
-import { Select } from '#ui/components/molecules/select';
+import { Select } from '#ui/components/organisms/select';
 import { Field } from './field.component';
 import { TYPES } from './field.fixtures';
 
 export const story = defineStory({
   group: 'Input',
+  aka: ['Label'],
   // At the narrow end the hint has to wrap rather than push the entry out of
   // shape, and the reveal eye has to stay off the text.
   width: { min: 280, max: 560 },

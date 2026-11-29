@@ -23,7 +23,7 @@ describe('the identity read off the documents', () => {
   });
 
   it('reads the group no path spells, keyed the way both bundlers can reach it', () => {
-    expect(codes[LIST_ROW]?.group).toBe('Layout');
+    expect(codes[LIST_ROW]?.group).toBe('Display');
   });
 });
 

@@ -52,6 +52,22 @@ describe('readStoryMdxCode', () => {
     expect(codes['src/plain.story.mdx']).toEqual({ group: 'Media' });
   });
 
+  it('reads the other names a story answers to beside its name and group', async () => {
+    const codes = await read({
+      'drawer.story.mdx':
+        "export const story = defineStory({ group: 'Overlays', aka: ['Sheet'] });\n",
+    });
+    expect(codes['src/drawer.story.mdx']).toEqual({ group: 'Overlays', aka: ['Sheet'] });
+  });
+
+  it('ships no other names it could only know by running the module', async () => {
+    const codes = await read({
+      'drawer.story.mdx':
+        "export const story = defineStory({ group: 'Overlays', aka: [SHEET] });\n",
+    });
+    expect(codes['src/drawer.story.mdx']).toEqual({ group: 'Overlays' });
+  });
+
   it('ships nothing for a file it cannot read, rather than failing the build', async () => {
     const codes = await read({ 'broken.story.mdx': '<Unclosed\n' });
     expect(codes).toEqual({});

@@ -12,16 +12,12 @@ import {
 import { AnchoredPopup } from '#ui/lib/anchored-popup.component';
 import { webDocument } from '#ui/lib/dom';
 import { useFocusVisible } from '#ui/lib/focus-visible.hook';
-import { useSurfacePresentation } from '#ui/lib/surface-presentation.hook';
+import { PresentedSurface } from '#ui/lib/presented-surface.component';
 import { MenuRowContext, type MenuRowState } from './menu-context';
 import { MenuSurfaceDialog, type MenuSurfaceProps } from './menu-surface-dialog.component';
 
 function MenuSurface(props: Readonly<MenuSurfaceProps>) {
-  const presentation = useSurfacePresentation(props.presentation);
-  if (presentation === 'dialog') {
-    return <MenuSurfaceDialog {...props} />;
-  }
-  return props.open ? <MenuPanel {...props} /> : null;
+  return <PresentedSurface props={props} dialog={MenuSurfaceDialog} panel={MenuPanel} />;
 }
 
 const MIN_WIDTH = 184;

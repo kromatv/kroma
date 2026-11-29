@@ -9,13 +9,14 @@
 
 import { relative, sep } from 'node:path';
 
-/** What the build knows about one story file: the `name` and `group` a
- *  workbench needs to LIST it without running the module that draws it. Mirrors
- *  `StoryCode` in @kromatv/workbench; kept structural rather than imported so
- *  this build-time module has no runtime dependency on the package. */
+/** What the build knows about one story file: the `name`, `group` and `aka` a
+ *  workbench needs to LIST and search it without running the module that draws
+ *  it. Mirrors `StoryCode` in @kromatv/workbench; kept structural rather than
+ *  imported so this build-time module has no runtime dependency on the package. */
 export interface StoryCode {
   name?: string;
   group?: string;
+  aka?: readonly string[];
 }
 
 /** Every story file's identity, keyed by repository-relative path - the one
@@ -62,23 +63,36 @@ function storyObject(program: { body: readonly Node[] }): Node | null {
   return null;
 }
 
-/** A string property of the story object, read literally: anything computed is
- * a value the index cannot know without running the module. */
-function wordOf(definition: Node, name: string): string | undefined {
-  for (const entry of definition.properties as Node[]) {
-    if (entry.type !== 'Property' || entry.computed) {
-      continue;
-    }
-    const key = entry.key as Node;
-    const value = entry.value as Node;
-    if (key.type !== 'Identifier' || key.name !== name) {
-      continue;
-    }
-    if (value.type === 'Literal' && typeof value.value === 'string') {
-      return value.value;
-    }
+function isNode(value: unknown): value is Node {
+  return value instanceof Object && typeof Reflect.get(value, 'type') === 'string';
+}
+
+function isKey(entry: unknown, name: string): entry is Node {
+  if (!isNode(entry) || entry.type !== 'Property' || entry.computed) {
+    return false;
   }
-  return undefined;
+  return isNode(entry.key) && entry.key.type === 'Identifier' && entry.key.name === name;
+}
+
+function propertyOf(definition: Node, name: string): unknown {
+  const entries: readonly unknown[] = Array.isArray(definition.properties)
+    ? definition.properties
+    : [];
+  return entries.find((entry) => isKey(entry, name))?.value;
+}
+
+function textOf(value: unknown): string | undefined {
+  return isNode(value) && value.type === 'Literal' && typeof value.value === 'string'
+    ? value.value
+    : undefined;
+}
+
+function textsOf(value: unknown): string[] | undefined {
+  if (!isNode(value) || value.type !== 'ArrayExpression' || !Array.isArray(value.elements)) {
+    return undefined;
+  }
+  const texts: (string | undefined)[] = value.elements.map(textOf);
+  return texts.every((text) => text !== undefined) ? texts : undefined;
 }
 
 async function parseModule(fileName: string): Promise<{ body: readonly Node[] } | null> {
@@ -102,22 +116,29 @@ async function parseModule(fileName: string): Promise<{ body: readonly Node[] } 
   }
 }
 
-async function mdxIdentity(fileName: string): Promise<StoryCode | null> {
-  const program = await parseModule(fileName);
-  const definition = program && storyObject(program);
-  if (!definition) {
-    return null;
-  }
-  const name = wordOf(definition, 'name');
-  const group = wordOf(definition, 'group');
+function identityOf(definition: Node): StoryCode | null {
+  const name = textOf(propertyOf(definition, 'name'));
+  const group = textOf(propertyOf(definition, 'group'));
+  const aka = textsOf(propertyOf(definition, 'aka'));
   if (!name && !group) {
     return null;
   }
-  return { ...(name ? { name } : null), ...(group ? { group } : null) };
+  return {
+    ...(name ? { name } : null),
+    ...(group ? { group } : null),
+    ...(aka?.length ? { aka } : null),
+  };
+}
+
+async function mdxIdentity(fileName: string): Promise<StoryCode | null> {
+  const program = await parseModule(fileName);
+  const definition = program && storyObject(program);
+  return definition ? identityOf(definition) : null;
 }
 
 /** What every `.story.mdx` declares about itself - the `name` and `group` an
- * index lists it by - keyed by repository-relative path. */
+ * index lists it by, and the `aka` it is searched by - keyed by
+ * repository-relative path. */
 export async function readStoryMdxCode(
   repo: string,
   files: readonly string[],

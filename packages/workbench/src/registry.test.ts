@@ -161,6 +161,11 @@ describe('matches', () => {
     expect(matches(placed, 'switch')).toBe(false);
   });
 
+  it('finds a story by another name it is known by', () => {
+    const known = story({ name: 'Drawer', group: 'Overlays', aka: ['Sheet'], render: () => null });
+    expect(matches(known, 'shee')).toBe(true);
+  });
+
   it('searches a story whose tier was never attached instead of crashing', () => {
     const orphan = { id: 'orphan', group: 'Media', name: 'Orphan' } as Story;
     expect(matches(orphan, 'orphan')).toBe(true);

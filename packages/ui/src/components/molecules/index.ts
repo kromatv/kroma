@@ -99,17 +99,6 @@ export type { SectionRootProps } from './section';
 export { Section } from './section';
 export type { SegmentGroupRootProps } from './segment-group';
 export { SegmentGroup, segmentGroupVariants } from './segment-group';
-export type {
-  SelectDismissReason,
-  SelectItemProps,
-  SelectOpenDetails,
-  SelectOpenReason,
-  SelectOption,
-  SelectRootProps,
-  SelectTriggerProps,
-  SelectValueDetails,
-} from './select';
-export { Select, selectTriggerVariants } from './select';
 export type { StatCardRootProps, StatCardValueProps } from './stat-card';
 export { StatCard } from './stat-card';
 export type {

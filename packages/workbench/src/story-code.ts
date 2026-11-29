@@ -4,10 +4,12 @@
 // (see story-scenes.mjs), so there is nothing else to carry here.
 
 /** What the build read out of one story file: the `name` and `group` a
- * workbench lists it by - unlike its level, no path spells them. */
+ * workbench lists it by and the `aka` it searches - unlike its level, no path
+ * spells them. */
 interface StoryCode {
   name?: string;
   group?: string;
+  aka?: readonly string[];
 }
 
 /** Every story file's identity, keyed by repository-relative path. */

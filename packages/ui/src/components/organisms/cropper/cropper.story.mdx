@@ -2,7 +2,7 @@ import { defineStory } from '@kromatv/workbench/story';
 import { Avatar, Cover, Demo } from './cropper.fixtures';
 
 export const story = defineStory({
-  group: 'Media',
+  group: 'Input',
   component: Demo,
   args: { shape: 'rect', aspect: 1, minZoom: 1, maxZoom: 3 },
   controls: { shape: ['rect', 'circle'] },

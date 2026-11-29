@@ -20,7 +20,7 @@ const STORIES = [
   at('Colors', 'Foundations', 'Foundations'),
   at('Button', 'Actions', 'Atoms'),
   at('Chip', 'Actions', 'Atoms'),
-  at('Field', 'Input', 'Molecules'),
+  { ...at('Field', 'Input', 'Molecules'), aka: ['Label'] },
 ];
 
 const PAGES = [
@@ -117,6 +117,17 @@ describe('the palette the workbench mounts', () => {
       target: { value: 'tabler' },
     });
     expect(screen.getByRole('button', { name: 'Icons' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Chip' })).toBeNull();
+  });
+
+  it('finds a story by another name it is known by', () => {
+    show();
+
+    fireEvent.change(screen.getByLabelText('Search the component list'), {
+      target: { value: 'label' },
+    });
+
+    expect(screen.getByRole('button', { name: 'Field' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Chip' })).toBeNull();
   });
 

@@ -56,10 +56,10 @@ describe('the story registry', () => {
 // the canvas draws another - so they are compared here, story by story.
 describe('the index against the stories it fetches', () => {
   it(
-    'names and files every story exactly as its own module does',
+    'names, files and aliases every story exactly as its own module does',
     async () => {
-      const indexed = STORIES.map((entry) => `${entry.id} ${entry.name} ${entry.group}`);
-      const own = (await loaded()).map((s) => `${s.id} ${s.name} ${s.group}`);
+      const indexed = STORIES.map((e) => `${e.id} ${e.name} ${e.group} ${e.aka?.join('|')}`);
+      const own = (await loaded()).map((s) => `${s.id} ${s.name} ${s.group} ${s.aka?.join('|')}`);
       expect(indexed).toEqual(own);
     },
     LOAD_MS,

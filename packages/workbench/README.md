@@ -202,6 +202,11 @@ against the component's props. Write a `render` instead when the story has to
 compose a provider, a surface to sit on, or two of the component side by side, and
 take the args as its argument.
 
+`aka` lists the other names a component goes by (`aka: ['Sheet']` on the drawer),
+and the palette finds the story by any of them. Write them as string literals: the
+build reads them beside the name and the group, so the search knows them before the
+story's module is fetched.
+
 `defineStory` exists for the types. MDX is not typechecked by `tsc`, so the one
 place the story declares itself is a function call whose argument is, and every
 story is rendered under jsdom by `apps/kit/src/stories.smoke.test.tsx`, the
@@ -295,7 +300,7 @@ Four things are read rather than declared, which is the theme of the folder:
 | A demo's name, prose and code | its file name, doc comment and text |
 | Every prop, with its documentation | the component's props interface, and a compound one's parts off its namespace object (`props.ts`) |
 | The code under a scene, and under the preview | the document's own JSX, lifted at compile time by the remark plugin in `@kromatv/bundler/mdx` |
-| A story's name and group, before its module is fetched | its declaration, read at build time (`storyCode`, served as `virtual:kroma-story-code`) |
+| A story's name, group and `aka`, before its module is fetched | its declaration, read at build time (`storyCode`, served as `virtual:kroma-story-code`) |
 
 ### The code drawer
 
@@ -307,8 +312,9 @@ lifts the scenes, and travel inside the compiled module.
 
 That last part is why a scene's source reaches a television: the plugin runs in the
 shared MDX options, so Metro compiles it too. The reader Vite runs
-(`story-code-read.ts`) is left with one job, the index, meaning a story's `name` and
-`group`, which a sidebar needs before any module is fetched.
+(`story-code-read.ts`) is left with one job, the index, meaning a story's `name`,
+`group` and `aka`, which the sidebar and the palette need before any module is
+fetched.
 
 A plain-element take is shown as its JSX, because the arrow the compiler wraps it in
 binds nothing a reader needs. An `(args) => …` take is kept whole: the parameter is
