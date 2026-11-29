@@ -5,6 +5,19 @@ use rusqlite::params;
 
 use crate::Pool;
 
+pub(super) const FED_SINCE: &str = "SELECT show_id, SUM(at >= ?1), MIN(at), MAX(at), \
+        MAX(CASE WHEN at >= ?1 THEN season * 100000 + episode END) \
+   FROM (SELECT show_id, COALESCE(season, 0) AS season, COALESCE(episode, 0) AS episode, \
+                COALESCE(CAST(strftime('%s', added_at) AS INTEGER), 0) AS at \
+           FROM items \
+          WHERE kind = 'episode' AND show_id IS NOT NULL AND absent_since IS NULL) \
+  GROUP BY show_id HAVING SUM(at >= ?1) > 0 \
+  ORDER BY MAX(at) DESC, show_id LIMIT ?2";
+
+pub(super) const FIRST_ARRIVED: &str = "SELECT show_id FROM items \
+  WHERE kind = 'episode' AND show_id IS NOT NULL AND absent_since IS NULL \
+  GROUP BY show_id ORDER BY MIN(added_at) DESC, show_id LIMIT ?1";
+
 /// A show with episodes added since a given moment.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FreshShow {
@@ -24,16 +37,7 @@ pub struct FreshShow {
 /// recently fed first.
 pub fn fresh_shows(pool: &Pool, since: i64, n: usize) -> Result<Vec<FreshShow>> {
     let conn = pool.get()?;
-    let mut stmt = conn.prepare(
-        "SELECT show_id, SUM(at >= ?1), MIN(at), MAX(at), \
-                MAX(CASE WHEN at >= ?1 THEN season * 100000 + episode END) \
-           FROM (SELECT show_id, COALESCE(season, 0) AS season, COALESCE(episode, 0) AS episode, \
-                        COALESCE(CAST(strftime('%s', added_at) AS INTEGER), 0) AS at \
-                   FROM items \
-                  WHERE kind = 'episode' AND show_id IS NOT NULL AND absent_since IS NULL) \
-          GROUP BY show_id HAVING SUM(at >= ?1) > 0 \
-          ORDER BY MAX(at) DESC, show_id LIMIT ?2",
-    )?;
+    let mut stmt = conn.prepare(FED_SINCE)?;
     let rows = stmt.query_map(params![since, n as i64], |r| {
         let newest: i64 = r.get::<_, Option<i64>>(4)?.unwrap_or(0);
         Ok(FreshShow {
@@ -51,11 +55,7 @@ pub fn fresh_shows(pool: &Pool, since: i64, n: usize) -> Result<Vec<FreshShow>> 
 /// Show ids by when their first episode arrived, newest first.
 pub fn recently_added_show_ids(pool: &Pool, n: usize) -> Result<Vec<String>> {
     let conn = pool.get()?;
-    let mut stmt = conn.prepare(
-        "SELECT show_id FROM items \
-          WHERE kind = 'episode' AND show_id IS NOT NULL AND absent_since IS NULL \
-          GROUP BY show_id ORDER BY MIN(added_at) DESC, show_id LIMIT ?1",
-    )?;
+    let mut stmt = conn.prepare(FIRST_ARRIVED)?;
     let rows = stmt.query_map(params![n as i64], |r| r.get::<_, String>(0))?;
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }

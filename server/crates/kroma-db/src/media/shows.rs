@@ -20,7 +20,7 @@ pub(crate) use present_show;
 pub(crate) const PRESENT_SHOW: &str = present_show!();
 
 // Callers append their own `AND`/`ORDER BY` and map rows with `row_to_show_counted`.
-pub(super) const SHOWS_COUNTED_SELECT: &str = concat!(
+pub(crate) const SHOWS_COUNTED_SELECT: &str = concat!(
     "SELECT s.id,s.title,s.year,s.library,s.added_at,\
     (SELECT COUNT(DISTINCT i.season) FROM items i WHERE i.show_id=s.id AND i.absent_since IS NULL),\
     (SELECT COUNT(*) FROM items i WHERE i.show_id=s.id AND i.absent_since IS NULL),\
@@ -131,8 +131,6 @@ pub fn get_shows_by_ids(pool: &Pool, ids: &[String]) -> Result<Vec<Show>> {
     Ok(shows)
 }
 
-// Rows arrive widest-first, so the first row seen per show wins exactly the
-// per-show `ORDER BY v_width DESC LIMIT 1` the single-show query does.
 pub(super) fn apply_representative_videos(
     conn: &rusqlite::Connection,
     shows: &mut [Show],
@@ -140,23 +138,23 @@ pub(super) fn apply_representative_videos(
     if shows.is_empty() {
         return Ok(());
     }
-    use std::collections::HashMap;
     let ids: Vec<&str> = shows.iter().map(|s| s.id.as_str()).collect();
-    let mut best: HashMap<String, VideoStream> = HashMap::new();
+    let mut best = std::collections::HashMap::<String, VideoStream>::new();
     for chunk in ids.chunks(IN_CHUNK) {
         let ph = vec!["?"; chunk.len()].join(",");
         let mut stmt = conn.prepare(&format!(
-            "SELECT i.show_id,{VIDEO_COLS} \
-             FROM files f JOIN items i ON f.item_id = i.id \
-             WHERE i.show_id IN ({ph}) AND f.probed = 1 AND f.v_codec IS NOT NULL \
-             ORDER BY f.v_width DESC NULLS LAST",
+            "SELECT b.show_id,{VIDEO_COLS} FROM (SELECT i.show_id, c.rowid AS file, \
+             ROW_NUMBER() OVER (PARTITION BY i.show_id ORDER BY c.v_width DESC NULLS LAST) AS rank \
+             FROM items i JOIN files c ON c.item_id = i.id \
+             WHERE i.show_id IN ({ph}) AND c.probed = 1 AND c.v_codec IS NOT NULL) b \
+             JOIN files f ON f.rowid = b.file WHERE b.rank = 1",
         ))?;
         let rows = stmt.query_map(rusqlite::params_from_iter(chunk.iter()), |r| {
             Ok((r.get::<_, String>(0)?, row_to_video_at(r, 1)?))
         })?;
         for row in rows {
             let (show_id, video) = row?;
-            best.entry(show_id).or_insert(video);
+            best.insert(show_id, video);
         }
     }
     for s in shows.iter_mut() {
@@ -170,10 +168,10 @@ pub(super) fn representative_video(
     show_id: &str,
 ) -> Result<Option<VideoStream>> {
     let mut stmt = conn.prepare(&format!(
-        "SELECT {VIDEO_COLS} \
-         FROM files f JOIN items i ON f.item_id = i.id \
-         WHERE i.show_id = ?1 AND f.probed = 1 AND f.v_codec IS NOT NULL \
-         ORDER BY f.v_width DESC NULLS LAST LIMIT 1",
+        "SELECT {VIDEO_COLS} FROM files f WHERE f.rowid = \
+           (SELECT c.rowid FROM items i JOIN files c ON c.item_id = i.id \
+             WHERE i.show_id = ?1 AND c.probed = 1 AND c.v_codec IS NOT NULL \
+             ORDER BY c.v_width DESC NULLS LAST LIMIT 1)",
     ))?;
     let mut rows = stmt.query_map(params![show_id], |r| row_to_video_at(r, 0))?;
     match rows.next() {
@@ -220,6 +218,28 @@ mod tests {
         assert_eq!(s.video.as_ref().map(|v| v.width), Some(Some(1920)));
         assert_eq!(list_shows(&p, Some("lib")).unwrap().len(), 1);
         assert!(list_shows(&p, Some("nope")).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_show_is_headed_by_the_widest_file_of_any_of_its_episodes() {
+        let p = pool();
+        let conn = p.get().unwrap();
+        conn.execute_batch(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t'); \
+             INSERT INTO shows (id,library,title,year,added_at) VALUES ('s1','lib','Dark',2017,'t'); \
+             INSERT INTO items (id,kind,title,container,library,show_id,season,episode,added_at) \
+               VALUES ('e1','episode','Ep','mkv','lib','s1',1,1,'t'), ('e2','episode','Ep','mkv','lib','s1',1,2,'t');",
+        )
+        .unwrap();
+        seed_probed_file(&conn, "f-e1", "e1", "/media/e1.mkv", 1920);
+        seed_probed_file(&conn, "f-e2", "e2", "/media/e2.mkv", 3840);
+        drop(conn);
+
+        let listed = list_shows(&p, None).unwrap();
+        let one = representative_video(&p.get().unwrap(), "s1").unwrap();
+
+        assert_eq!(listed[0].video.as_ref().map(|v| v.width), Some(Some(3840)));
+        assert_eq!(one.map(|v| v.width), Some(Some(3840)));
     }
 
     #[test]

@@ -73,7 +73,7 @@ pub fn genre_guard(pool: &Pool, seed: &str, ranked: Vec<(String, f32)>) -> Vec<(
 pub fn catalogue_genres(pool: &Pool) -> Result<Vec<String>> {
     let conn = pool.get()?;
     let mut stmt = conn.prepare(
-        "SELECT DISTINCT g.value FROM translations t, json_each(t.data,'$.genres') g \
+        "SELECT DISTINCT g.value FROM translations t, json_each(t.data -> '$.genres') g \
          WHERE t.lang = 'en' AND t.subject_kind IN ('item','show') ORDER BY g.value",
     )?;
     let out = stmt
@@ -104,7 +104,7 @@ pub fn ids_with_genres(
     let genre_ph = vec!["?"; genres.len()].join(",");
     let kind_ph = vec!["?"; kinds.len()].join(",");
     let sql = format!(
-        "SELECT DISTINCT t.subject_id FROM translations t, json_each(t.data,'$.genres') g \
+        "SELECT DISTINCT t.subject_id FROM translations t, json_each(t.data -> '$.genres') g \
          WHERE t.lang = 'en' AND t.subject_kind IN ({kind_ph}) \
          AND t.subject_id IN ({cand_ph}) AND g.value IN ({genre_ph})"
     );
@@ -188,6 +188,23 @@ mod tests {
             kept.iter().map(|(id, _)| id.as_str()).collect::<Vec<_>>(),
             ["c1"]
         );
+    }
+
+    #[test]
+    fn a_translation_holding_one_genre_as_a_name_is_still_kept_by_it() {
+        let p = seeded();
+        p.get()
+            .unwrap()
+            .execute(
+                "INSERT INTO translations (subject_kind,subject_id,lang,source,data,updated_at) \
+                 VALUES ('item','c2','en','tmdb','{\"genres\":\"Horror\"}',1)",
+                [],
+            )
+            .unwrap();
+
+        let kept = ids_with_genres(&p, &["c2".to_string()], &["Horror".to_string()], &["item"]);
+
+        assert_eq!(kept.unwrap(), Some(["c2".to_string()].into()));
     }
 
     #[test]
