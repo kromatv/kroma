@@ -45,10 +45,8 @@ impl RunHandle {
 
     /// `total == 0` means "indeterminate".
     pub fn progress(&self) -> (i64, i64) {
-        (
-            self.done.load(Ordering::Relaxed),
-            self.total.load(Ordering::Relaxed),
-        )
+        let done = self.done.load(Ordering::Relaxed);
+        (done, self.total.load(Ordering::Relaxed))
     }
 
     pub(super) fn log(&self, state: &SharedState, level: &'static str, message: String) {
