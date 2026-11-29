@@ -4,8 +4,10 @@
 //! is not missed when none does.
 
 pub mod catalog;
+pub mod evaluate;
 pub mod genre;
 pub mod rank;
+pub mod replay;
 pub mod taste;
 
 use std::collections::HashMap;
@@ -15,7 +17,7 @@ use crate::db::{self, Pool};
 use crate::state::SharedState;
 
 pub use catalog::{Catalog, Feature, Title};
-pub use rank::{Scored, Signals};
+pub use rank::{Scored, Signals, Weights};
 pub use taste::Taste;
 
 /// The catalogue as features, rebuilt when the catalogue changes: it depends
@@ -65,7 +67,7 @@ pub struct Viewer {
     pub now: i64,
 }
 
-const VECTOR_SEEDS: usize = 5;
+pub(super) const VECTOR_SEEDS: usize = 5;
 const TREND_DEPTH: usize = 50;
 const TREND_SHARE: f32 = 0.7;
 const WORLD_SHARE: f32 = 0.5;
@@ -135,6 +137,7 @@ impl Viewer {
             social: &self.social,
             now: self.now,
             salt: self.salt,
+            weights: Weights::HOME,
         }
     }
 }

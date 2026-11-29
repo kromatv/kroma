@@ -70,6 +70,8 @@
   "jobs.pipeline.storyboard.name": "Aperçus de la barre de lecture",
   "jobs.pipeline.subtitles.desc": "Extrait à l'avance chaque piste de sous-titres texte en WebVTT, pour qu'elle se charge tout de suite à la lecture au lieu de démultiplexer tout le fichier la première fois. Une seule passe ffmpeg par fichier pour toutes les pistes. Incrémental et reprenable, en pause pendant la lecture. Les sous-titres image (PGS, VobSub) sont ignorés.",
   "jobs.pipeline.subtitles.name": "Extraction des sous-titres",
+  "jobs.recommendations.evaluate.desc": "Rejoue chaque titre terminé ces 180 derniers jours et note dans le journal combien de fois « Pour vous » l'aurait proposé, avec les réglages actuels puis sans chacun des signaux. Ne modifie rien.",
+  "jobs.recommendations.evaluate.name": "Mesurer « Pour vous »",
   "jobs.recommendations.reembed.desc": "Ré-encode chaque fiche avec le modèle d'embedding actif, depuis les métadonnées déjà en base, par exemple après avoir activé MiniLM. Sans appel à TMDB.",
   "jobs.recommendations.reembed.name": "Ré-encoder les recommandations",
   "jobs.recommendations.refresh.desc": "Recalcule les vecteurs alimentant « Pour vous » et les sections similaires.",

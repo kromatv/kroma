@@ -9,16 +9,35 @@ use super::taste::Taste;
 
 const DAY: f32 = 86_400.0;
 
-const W_TASTE: f32 = 0.50;
-const W_QUALITY: f32 = 0.17;
-const W_VECTOR: f32 = 0.13;
-const W_SOCIAL: f32 = 0.10;
-const W_FRESH: f32 = 0.10;
-
 const UNRATED: f32 = 0.55;
 const FRESH_HALF_LIFE_DAYS: f32 = 30.0;
-const SAVED_BONUS: f32 = 0.08;
-const DAILY_SWAY: f32 = 0.06;
+
+/// How much each signal counts in a ranking. The first five are shares of a
+/// weighted mean; `saved` is added to a saved title's score, and `sway` is the
+/// width of the daily wobble.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Weights {
+    pub taste: f32,
+    pub quality: f32,
+    pub vector: f32,
+    pub social: f32,
+    pub fresh: f32,
+    pub saved: f32,
+    pub sway: f32,
+}
+
+impl Weights {
+    /// What the home ranks with.
+    pub const HOME: Self = Self {
+        taste: 0.50,
+        quality: 0.17,
+        vector: 0.13,
+        social: 0.10,
+        fresh: 0.10,
+        saved: 0.08,
+        sway: 0.06,
+    };
+}
 
 /// Everything a ranking reads beyond the titles themselves.
 pub struct Signals<'a> {
@@ -32,6 +51,7 @@ pub struct Signals<'a> {
     /// Changes with the viewer and the day, so two people and two days do not
     /// get the same order out of the same scores.
     pub salt: u64,
+    pub weights: Weights,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -40,36 +60,25 @@ pub struct Scored<'a> {
     pub score: f32,
 }
 
+struct Spans {
+    taste: Option<(f32, f32)>,
+    vector: Option<(f32, f32)>,
+}
+
 /// `pool` scored for the viewer, the best first.
 pub fn rank<'a>(signals: &Signals, pool: impl IntoIterator<Item = &'a Title>) -> Vec<Scored<'a>> {
     let pool: Vec<&Title> = pool.into_iter().collect();
     let fits: Vec<f32> = pool.iter().map(|t| signals.taste.affinity(t)).collect();
-    let taste_span = span(fits.iter().copied()).filter(|_| !signals.taste.is_blank());
-    let vector_span = span(pool.iter().filter_map(|t| signals.vectors.get(&t.facts.id).copied()));
-
+    let spans = Spans {
+        taste: span(fits.iter().copied()).filter(|_| !signals.taste.is_blank()),
+        vector: span(pool.iter().filter_map(|t| signals.vectors.get(&t.facts.id).copied())),
+    };
     let mut scored: Vec<Scored> = pool
         .iter()
         .zip(&fits)
-        .map(|(title, fit)| {
-            let id = &title.facts.id;
-            let mut sum = W_QUALITY * quality(title)
-                + W_FRESH * freshness(title.facts.added_at, signals.now)
-                + W_SOCIAL * signals.social.get(id).copied().unwrap_or(0.0);
-            let mut weight = W_QUALITY + W_FRESH + W_SOCIAL;
-            if let Some((low, spread)) = taste_span {
-                sum += W_TASTE * (fit - low) / spread;
-                weight += W_TASTE;
-            }
-            if let (Some((low, spread)), Some(cosine)) = (vector_span, signals.vectors.get(id)) {
-                sum += W_VECTOR * (cosine - low) / spread;
-                weight += W_VECTOR;
-            }
-            let mut score = sum / weight;
-            if signals.taste.saved.contains(id) {
-                score += SAVED_BONUS;
-            }
-            score *= 1.0 + DAILY_SWAY * (sway(signals.salt, id) - 0.5);
-            Scored { title, score }
+        .map(|(title, fit)| Scored {
+            title,
+            score: score(signals, &spans, (title, *fit)),
         })
         .collect();
     scored.sort_by(|a, b| {
@@ -78,6 +87,28 @@ pub fn rank<'a>(signals: &Signals, pool: impl IntoIterator<Item = &'a Title>) ->
             .then_with(|| a.title.facts.id.cmp(&b.title.facts.id))
     });
     scored
+}
+
+fn score(signals: &Signals, spans: &Spans, (title, fit): (&Title, f32)) -> f32 {
+    let w = &signals.weights;
+    let id = &title.facts.id;
+    let mut sum = w.quality * quality(title)
+        + w.fresh * freshness(title.facts.added_at, signals.now)
+        + w.social * signals.social.get(id).copied().unwrap_or(0.0);
+    let mut weight = w.quality + w.fresh + w.social;
+    if let Some((low, spread)) = spans.taste {
+        sum += w.taste * (fit - low) / spread;
+        weight += w.taste;
+    }
+    if let (Some((low, spread)), Some(cosine)) = (spans.vector, signals.vectors.get(id)) {
+        sum += w.vector * (cosine - low) / spread;
+        weight += w.vector;
+    }
+    let mut score = if weight > 0.0 { sum / weight } else { 0.0 };
+    if signals.taste.saved.contains(id) {
+        score += w.saved;
+    }
+    score * (1.0 + w.sway * (sway(signals.salt, id) - 0.5))
 }
 
 fn span(values: impl Iterator<Item = f32>) -> Option<(f32, f32)> {
@@ -150,7 +181,7 @@ pub fn spread<'a>(ranked: &[Scored<'a>], n: usize) -> Vec<&'a Title> {
     picked
 }
 
-fn shared_genres(a: &Title, b: &Title) -> f32 {
+pub(super) fn shared_genres(a: &Title, b: &Title) -> f32 {
     let mine: HashSet<u32> = a.genres.iter().copied().collect();
     let theirs: HashSet<u32> = b.genres.iter().copied().collect();
     let union = mine.union(&theirs).count();
