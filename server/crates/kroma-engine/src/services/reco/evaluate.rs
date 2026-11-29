@@ -37,6 +37,7 @@ pub struct Score {
     shown: HashSet<String>,
     variety: f64,
     rows: usize,
+    places: Vec<usize>,
 }
 
 impl Score {
@@ -46,6 +47,7 @@ impl Score {
         };
         let row = spread(ranked, ROW);
         self.replays += 1;
+        self.places.push(place);
         self.reciprocal += 1.0 / (place + 1) as f64;
         self.hits += usize::from(row.iter().any(|t| t.facts.id == target));
         self.shown.extend(row.iter().map(|t| t.facts.id.clone()));
@@ -74,6 +76,15 @@ impl Score {
     /// The share of a library of `size` titles that reached a row at least once.
     pub fn coverage(&self, size: usize) -> f64 {
         ratio(self.shown.len() as f64, size)
+    }
+
+    /// How many replayed titles this score placed higher than `home` did, and
+    /// how many lower.
+    pub fn moved(&self, home: &Score) -> (usize, usize) {
+        let pairs = || self.places.iter().zip(&home.places);
+        let higher = pairs().filter(|(mine, theirs)| mine < theirs).count();
+        let lower = pairs().filter(|(mine, theirs)| mine > theirs).count();
+        (higher, lower)
     }
 }
 
@@ -195,11 +206,7 @@ impl Report {
             home.replays, self.viewers, self.library
         )];
         lines.extend(self.scores.iter().map(|(variant, score)| {
-            let against = if variant.weights == Weights::HOME && variant.traits == Traits::HOME {
-                String::new()
-            } else {
-                format!(" ({:+.1} points against the home)", 100.0 * (score.hit_rate() - home.hit_rate()))
-            };
+            let against = against(variant, score, home);
             format!(
                 "{}: For You held {:.1}% of them{against}, mean reciprocal rank {:.3}, {:.1}% of the library shown, variety {:.2}",
                 variant.name,
@@ -211,6 +218,17 @@ impl Report {
         }));
         lines
     }
+}
+
+fn against(variant: &Variant, score: &Score, home: &Score) -> String {
+    if variant.weights == Weights::HOME && variant.traits == Traits::HOME {
+        return String::new();
+    }
+    let (higher, lower) = score.moved(home);
+    format!(
+        " ({:+.1} points against the home, {higher} titles placed higher and {lower} lower)",
+        100.0 * (score.hit_rate() - home.hit_rate())
+    )
 }
 
 #[cfg(test)]
