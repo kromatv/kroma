@@ -76,7 +76,10 @@ export function DocPage({ slug }: Readonly<{ slug: DocSlug }>) {
           <p className="col-span-2 font-sans text-xs font-bold uppercase tracking-[0.18em] text-accent-text sm:col-span-1">
             {DOC_SECTION_LABEL[doc.section]()}
           </p>
-          <h1 className="col-span-2 text-balance font-display text-4xl font-extrabold leading-[1.08] text-text sm:text-5xl">
+          <h1
+            dir="auto"
+            className="col-span-2 text-balance font-display text-4xl font-extrabold leading-[1.08] text-text sm:text-5xl"
+          >
             {doc.title}
           </h1>
           <DocActions
@@ -93,7 +96,7 @@ export function DocPage({ slug }: Readonly<{ slug: DocSlug }>) {
           </p>
         )}
 
-        <div className="prose-kroma prose-docs mt-10">
+        <div dir="auto" className="prose-kroma prose-docs mt-10">
           <Component components={components} />
         </div>
 

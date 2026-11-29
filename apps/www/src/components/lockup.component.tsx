@@ -28,6 +28,7 @@ export function Lockup({ className }: Readonly<LockupProps>) {
   return (
     <span
       role="img"
+      dir="ltr"
       aria-label={m.home_hero_logo_alt()}
       className={['inline-flex items-center text-text', className].filter(Boolean).join(' ')}
     >
