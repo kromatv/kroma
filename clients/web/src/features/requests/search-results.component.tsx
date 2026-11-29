@@ -8,6 +8,7 @@ import { useT } from '@kromatv/ui';
 import {
   Avatar,
   Box,
+  Button,
   classes,
   EmptyState,
   Focusable,
@@ -19,6 +20,8 @@ import {
 
 import type { ReactNode } from 'react';
 import { DiscoverCard } from '#web/features/requests/discover-card.component';
+import type { SearchScope } from '#web/features/requests/discover-search';
+import { NoTitles } from '#web/features/requests/no-titles.component';
 import type { DiscoverSearchState } from '#web/features/requests/use-discover-search.hook';
 import { imageUrl } from '#web/shared/lib/api';
 import { useAuth } from '#web/shared/lib/auth';
@@ -161,37 +164,31 @@ function People({ people }: Readonly<{ people: readonly PersonHit[] }>) {
   );
 }
 
-function foundNothing({ local, discover, people }: Readonly<DiscoverSearchState>): boolean {
+function foundNothing({ local, discover, people }: Readonly<SearchAnswers>): boolean {
   return local.length === 0 && discover.length === 0 && people.length === 0;
 }
 
-export function SearchResults({ state }: Readonly<{ state: DiscoverSearchState }>) {
+type SearchAnswers = Pick<DiscoverSearchState, 'local' | 'people' | 'discover'>;
+
+function within(state: Readonly<DiscoverSearchState>, scope: SearchScope): SearchAnswers {
+  if (scope === 'library') {
+    return { ...state, discover: [] };
+  }
+  if (scope === 'discover') {
+    return { ...state, local: [], people: [] };
+  }
+  return state;
+}
+
+function Answers({ answers }: Readonly<{ answers: SearchAnswers }>) {
   const t = useT();
-
-  if (state.loading) {
-    return (
-      <Box mt={32}>
-        <SkeletonRow count={10} />
-      </Box>
-    );
-  }
-
-  if (foundNothing(state)) {
-    return (
-      <EmptyState.Root icon="mood-empty">
-        <EmptyState.Title>{t('discover.noResults')}</EmptyState.Title>
-        <EmptyState.Hint>{t('discover.noResultsHint')}</EmptyState.Hint>
-      </EmptyState.Root>
-    );
-  }
-
   return (
-    <Box mt={28}>
-      {state.people.length > 0 ? <People people={state.people} /> : null}
-      {state.local.length > 0 ? (
-        <Section title={t('discover.sectionLibrary')} count={state.local.length}>
+    <>
+      {answers.people.length > 0 ? <People people={answers.people} /> : null}
+      {answers.local.length > 0 ? (
+        <Section title={t('discover.sectionLibrary')} count={answers.local.length}>
           {(width) =>
-            state.local.map((hit) => {
+            answers.local.map((hit) => {
               // Stable, unique key from the hit's own id (show vs item/episode).
               const id = hit.type === 'show' ? hit.show.id : hit.item.id;
               return <LocalHit key={`${hit.type}-${id}`} hit={hit} width={width} />;
@@ -199,15 +196,73 @@ export function SearchResults({ state }: Readonly<{ state: DiscoverSearchState }
           }
         </Section>
       ) : null}
-      {state.canDiscover && state.discover.length > 0 ? (
-        <Section title={t('discover.sectionDiscover')} count={state.discover.length}>
+      {answers.discover.length > 0 ? (
+        <Section title={t('discover.sectionDiscover')} count={answers.discover.length}>
           {(width) =>
-            state.discover.map((entry) => (
+            answers.discover.map((entry) => (
               <DiscoverCard key={`${entry.kind}-${entry.tmdbId}`} entry={entry} width={width} />
             ))
           }
         </Section>
       ) : null}
+    </>
+  );
+}
+
+function OtherPart({
+  scope,
+  discover,
+  onScopeChange,
+}: Readonly<{ scope: SearchScope; discover: number; onScopeChange: (next: SearchScope) => void }>) {
+  const t = useT();
+  const inLibrary = scope === 'library';
+  return (
+    <EmptyState.Root icon="mood-empty">
+      <EmptyState.Title>
+        {t(inLibrary ? 'discover.libraryEmpty' : 'discover.discoverEmpty')}
+      </EmptyState.Title>
+      <EmptyState.Actions>
+        <Button
+          variant="glass"
+          size="sm"
+          label={
+            inLibrary ? t('discover.showDiscover', { count: discover }) : t('discover.showLibrary')
+          }
+          onPress={() => onScopeChange(inLibrary ? 'discover' : 'library')}
+        />
+      </EmptyState.Actions>
+    </EmptyState.Root>
+  );
+}
+
+export function SearchResults({
+  state,
+  scope,
+  onScopeChange,
+}: Readonly<{
+  state: DiscoverSearchState;
+  scope: SearchScope;
+  onScopeChange: (next: SearchScope) => void;
+}>) {
+  if (state.loading) {
+    return (
+      <Box mt={32}>
+        <SkeletonRow count={10} />
+      </Box>
+    );
+  }
+  if (foundNothing(state)) {
+    return <NoTitles title="discover.noResults" hint="discover.noResultsHint" />;
+  }
+  const answers = within(state, state.canDiscover ? scope : 'all');
+  if (foundNothing(answers)) {
+    return (
+      <OtherPart scope={scope} discover={state.discover.length} onScopeChange={onScopeChange} />
+    );
+  }
+  return (
+    <Box mt={28}>
+      <Answers answers={answers} />
     </Box>
   );
 }

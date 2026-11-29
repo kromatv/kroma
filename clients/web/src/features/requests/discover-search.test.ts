@@ -48,4 +48,23 @@ describe('validateDiscoverSearch', () => {
       type: 'tv',
     });
   });
+
+  it('keeps a scope that narrows the results', () => {
+    expect(validateDiscoverSearch({ q: 'dune', scope: 'discover' })).toEqual({
+      q: 'dune',
+      type: 'all',
+      scope: 'discover',
+    });
+    expect(validateDiscoverSearch({ q: 'dune', scope: 'library' })).toEqual({
+      q: 'dune',
+      type: 'all',
+      scope: 'library',
+    });
+  });
+
+  it('leaves the scope out when it would show everything or names nothing it knows', () => {
+    for (const scope of ['all', 'elsewhere', 42, null, ['library']]) {
+      expect(validateDiscoverSearch({ q: 'dune', scope }).scope).toBeUndefined();
+    }
+  });
 });

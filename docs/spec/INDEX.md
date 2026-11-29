@@ -3,7 +3,7 @@
 
 # Requirement index
 
-855 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
+856 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
 
 ## ACCT - [accounts](accounts/)
 
@@ -432,6 +432,7 @@
 - **BROWSE-64** (SHIPPED) - The Films and Series pages filter by audio language and by subtitle
 - **BROWSE-65** (SHIPPED) - A subtitle file beside a video, and a subtitle downloaded for it,
 - **BROWSE-66** (SHIPPED) - With both filters set, a series passes only when one of its episodes
+- **BROWSE-67** (SHIPPED) - A viewer who may request titles searches TMDB as well as the
 
 ## DISC - [discovery](discovery/)
 

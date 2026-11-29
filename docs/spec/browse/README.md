@@ -213,6 +213,11 @@ that did not match itself is represented by at most three of its episodes.
 **BROWSE-48** (SHIPPED) - A title the library holds under two entries is listed once, in
 search and on a person's page.
 
+**BROWSE-67** (SHIPPED) - A viewer who may request titles searches TMDB as well as the
+library, and the answers come in two parts: the titles the library holds, then the ones it
+could request. A title the library holds is never offered for request. On the web the viewer
+can narrow the answers to either part, and each choice says how many titles it holds.
+
 ## Filtering the Films and Series pages
 
 Status: **SHIPPED** on web, television and mobile

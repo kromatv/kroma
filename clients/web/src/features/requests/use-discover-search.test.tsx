@@ -6,6 +6,9 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const trending = vi.fn();
+const searchLibrary = vi.fn();
+const searchProvider = vi.fn();
+let permissions: string[] = [];
 const trendingQuery = (page: unknown) => ({
   queryKey: ['discover', 'trending', page],
   queryFn: () => trending(page),
@@ -18,14 +21,18 @@ vi.mock('#web/shared/lib/web-runtime', async (importOriginal) => {
   const { QueryClient: ActualQueryClient } =
     await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query');
   const queryCache = new ActualQueryClient();
-  const stubs = { discovery: { trending }, query: { discovery: { trending: trendingQuery } } };
+  const stubs = {
+    media: { search: searchLibrary },
+    discovery: { trending, search: searchProvider },
+    query: { discovery: { trending: trendingQuery } },
+  };
   const runtime = createWebTestRuntime(stubs, () => queryCache);
   return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };
 });
 
-vi.mock('#web/shared/lib/auth', () => ({ useAuth: () => ({ user: null }) }));
+vi.mock('#web/shared/lib/auth', () => ({ useAuth: () => ({ user: { permissions } }) }));
 
-const { useTrending, useTrendingPage } =
+const { useDiscoverSearch, useTrending, useTrendingPage } =
   await import('#web/features/requests/use-discover-search.hook');
 
 const ENTRY = { tmdbId: 603, title: 'The Matrix' } as DiscoverEntry;
@@ -39,6 +46,7 @@ function wrapper({ children }: { children: ReactNode }) {
 beforeEach(() => {
   queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   trending.mockReset().mockResolvedValue({ results: [ENTRY] });
+  permissions = [];
 });
 
 describe('the trending rail', () => {
@@ -112,5 +120,19 @@ describe('a page of trending titles', () => {
 
     await waitFor(() => expect(result.current.entries).toEqual([ENTRY]));
     expect(trending).toHaveBeenCalledWith({ type: 'tv', page: 2 });
+  });
+});
+
+describe('a search', () => {
+  it('leaves what the library already holds out of the titles it could request', async () => {
+    permissions = ['requests.create'];
+    const owned = { ...ENTRY, tmdbId: 438631, title: 'Dune', inLibrary: true };
+    const missing = { ...ENTRY, tmdbId: 841, title: 'Dune (1984)', inLibrary: false };
+    searchLibrary.mockResolvedValue({ results: [], people: [] });
+    searchProvider.mockResolvedValue({ results: [owned, missing] });
+
+    const { result } = renderHook(() => useDiscoverSearch('dune', 'all'), { wrapper });
+
+    await waitFor(() => expect(result.current.discover).toEqual([missing]));
   });
 });
