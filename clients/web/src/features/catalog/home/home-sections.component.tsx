@@ -39,7 +39,7 @@ export function HomeSectionView({ section }: Readonly<{ section: HomeSection }>)
   if (section.items.length === 0 || section.layout === 'hero') {
     return null;
   }
-  if (section.layout === 'spotlight') {
+  if (section.layout === 'spotlight' || section.layout === 'collection') {
     return <Spotlight section={section} />;
   }
   return (

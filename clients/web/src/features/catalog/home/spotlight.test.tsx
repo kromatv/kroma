@@ -112,15 +112,30 @@ describe('the spotlight', () => {
     expect(screen.queryByText('Play')).toBeNull();
   });
 
-  it('draws several titles as a collection under the section name', () => {
+  it('draws a collection under its own name, with what it holds', () => {
     const titles = [movie('m1', 'Dune'), movie('m2', 'Arrival'), movie('m3', 'Sicario')];
 
-    mount(section(titles, { title: 'Denis Villeneuve', reason: 'Deserts and silences' }));
+    mount(
+      section(titles, {
+        layout: 'collection',
+        title: 'Denis Villeneuve',
+        reason: 'Deserts and silences',
+      }),
+    );
 
     expect(screen.getByRole('heading', { name: 'Denis Villeneuve' })).toBeTruthy();
     expect(screen.getByText('Featured collection')).toBeTruthy();
     expect(screen.getByText('Deserts and silences')).toBeTruthy();
     expect(screen.getByText('3 titles')).toBeTruthy();
+  });
+
+  it('keeps a spotlight to its first title, however many came', () => {
+    const titles = [movie('m1', 'Dune'), movie('m2', 'Arrival'), movie('m3', 'Sicario')];
+
+    mount(section(titles));
+
+    expect(screen.getByRole('heading', { name: 'Dune' })).toBeTruthy();
+    expect(screen.queryByText('Featured collection')).toBeNull();
   });
 
   it('draws nothing when the server left it empty', () => {

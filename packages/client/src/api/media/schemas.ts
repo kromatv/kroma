@@ -258,7 +258,7 @@ export type SectionItem = z.infer<typeof SectionItem>;
  * reads as a rail, which is how the server serves it to a client that did not
  * ask for it. */
 export const SectionLayout = z
-  .enum(['rail', 'wide', 'ranked', 'spotlight', 'hero'])
+  .enum(['rail', 'wide', 'ranked', 'spotlight', 'collection', 'hero'])
   .default('rail')
   .catch('rail');
 export type SectionLayout = z.infer<typeof SectionLayout>;

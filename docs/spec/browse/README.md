@@ -31,10 +31,12 @@ visits an hour apart.
 
 Status: **SHIPPED**
 
-**BROWSE-5** (SHIPPED) - Every section names one of five layouts: a **rail** of posters; a
+**BROWSE-5** (SHIPPED) - Every section names one of six layouts: a **rail** of posters; a
 **wide** rail of landscape cards with room for a line under each title; a **ranked** rail whose
 entries are numbered because their order is the point; a **spotlight**, one title given the
-width of the page; and the **hero**, the few titles the page opens on, shown one at a time.
+width of the page; a **collection**, several titles under one name given the width of the page,
+with a line on what they share; and the **hero**, the few titles the page opens on, shown one
+at a time.
 
 **BROWSE-6** (SHIPPED) - A client is only sent the layouts it says it can draw. A layout it
 cannot draw arrives as a rail when the section still reads as one, and is left out when it does
@@ -56,6 +58,10 @@ library, so that a library of thirty titles is not spent on its first screen.
 
 **BROWSE-10** (SHIPPED) - No recommendation repeats a title another recommendation on the same
 page already offers. The hero and the spotlight choose first, because they show a title large.
+
+**BROWSE-68** (SHIPPED) - A page features at most one collection: the season's theme while it
+is in season, and otherwise a collection put together for everyone (a director's films, a saga)
+that says why. Any other row that could have been one is a rail.
 
 **BROWSE-11** (SHIPPED) - A row that lists facts (what was added, what gained episodes, what
 is trending, what the viewer saved or loved) shows what it lists, whatever the other rows hold.

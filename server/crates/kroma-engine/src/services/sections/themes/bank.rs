@@ -19,6 +19,7 @@ pub const BANK: &[Theme] = &[
         none: FEEL_BAD,
         evidence: Some("vocab.theme.christmas"),
         vibe: Some("heartwarming christmas holiday movie"),
+        blurb: Some("content.themeChristmasBlurb"),
     },
     Theme {
         key: "halloween",
@@ -29,6 +30,7 @@ pub const BANK: &[Theme] = &[
         none: &[],
         evidence: None,
         vibe: None,
+        blurb: Some("content.themeHalloweenBlurb"),
     },
     Theme {
         key: "romance",
@@ -39,6 +41,7 @@ pub const BANK: &[Theme] = &[
         none: &[HORROR, WAR],
         evidence: None,
         vibe: None,
+        blurb: Some("content.themeRomanceBlurb"),
     },
     Theme {
         key: "summer",
@@ -49,6 +52,7 @@ pub const BANK: &[Theme] = &[
         none: FEEL_BAD,
         evidence: Some("vocab.theme.summer"),
         vibe: Some("summer road trip adventure movie"),
+        blurb: Some("content.themeSummerBlurb"),
     },
     Theme {
         key: "cozy-autumn",
@@ -59,6 +63,7 @@ pub const BANK: &[Theme] = &[
         none: &[HORROR, ACTION, WAR, SCIENCE_FICTION],
         evidence: None,
         vibe: Some("cozy atmospheric autumn drama"),
+        blurb: Some("content.themeCozyAutumnBlurb"),
     },
     Theme {
         key: "heist",
@@ -69,6 +74,7 @@ pub const BANK: &[Theme] = &[
         none: &[HORROR, DOCUMENTARY],
         evidence: Some("vocab.theme.heist"),
         vibe: Some("clever heist crew robbery thriller"),
+        blurb: None,
     },
     Theme {
         key: "true-story",
@@ -79,6 +85,7 @@ pub const BANK: &[Theme] = &[
         none: &[HORROR, FANTASY, SCIENCE_FICTION, ANIMATION],
         evidence: Some("vocab.theme.trueStory"),
         vibe: Some("based on a true story biographical drama"),
+        blurb: None,
     },
     Theme {
         key: "family",
@@ -89,6 +96,7 @@ pub const BANK: &[Theme] = &[
         none: &[HORROR, THRILLER, WAR],
         evidence: None,
         vibe: None,
+        blurb: None,
     },
     Theme {
         key: "action",
@@ -99,6 +107,7 @@ pub const BANK: &[Theme] = &[
         none: &[ANIMATION, DOCUMENTARY, ROMANCE],
         evidence: None,
         vibe: Some("high octane action movie"),
+        blurb: None,
     },
     Theme {
         key: "feel-good",
@@ -109,6 +118,7 @@ pub const BANK: &[Theme] = &[
         none: &[HORROR, THRILLER, WAR, CRIME, DRAMA],
         evidence: None,
         vibe: Some("feel-good uplifting comedy"),
+        blurb: None,
     },
     Theme {
         key: "thriller",
@@ -119,6 +129,7 @@ pub const BANK: &[Theme] = &[
         none: &[FAMILY, ANIMATION, COMEDY, DOCUMENTARY],
         evidence: None,
         vibe: Some("edge of your seat suspense thriller"),
+        blurb: None,
     },
     Theme {
         key: "adventure",
@@ -129,6 +140,7 @@ pub const BANK: &[Theme] = &[
         none: &[HORROR, DOCUMENTARY],
         evidence: None,
         vibe: Some("epic adventure fantasy quest"),
+        blurb: None,
     },
     Theme {
         key: "documentary",
@@ -139,6 +151,7 @@ pub const BANK: &[Theme] = &[
         none: &[],
         evidence: None,
         vibe: None,
+        blurb: None,
     },
     Theme {
         key: "tearjerker",
@@ -149,6 +162,7 @@ pub const BANK: &[Theme] = &[
         none: &[HORROR, ACTION, COMEDY, THRILLER, SCIENCE_FICTION],
         evidence: None,
         vibe: Some("emotional heartbreaking tearjerker drama"),
+        blurb: None,
     },
     Theme {
         key: "mind-bending",
@@ -159,6 +173,7 @@ pub const BANK: &[Theme] = &[
         none: &[FAMILY, COMEDY, ROMANCE, DOCUMENTARY],
         evidence: None,
         vibe: Some("mind-bending surreal science fiction"),
+        blurb: None,
     },
     Theme {
         key: "neon-night",
@@ -169,5 +184,6 @@ pub const BANK: &[Theme] = &[
         none: &[FAMILY, ANIMATION, COMEDY, DOCUMENTARY],
         evidence: None,
         vibe: Some("neon-soaked night drive crime thriller"),
+        blurb: None,
     },
 ];

@@ -108,7 +108,7 @@ pub fn director_collections(catalog: &[CatalogEntry]) -> Vec<CuratedRow> {
                 // The director's name is language-invariant; the reason is
                 // localized per supported language via the shared i18n catalog.
                 titles: per_locale(|_| name.to_string()),
-                reasons: per_locale(|l| i18n::t(l, "content.directedBy", &[("name", name)])),
+                reasons: per_locale(|l| i18n::t(l, "content.directorCollection", &[("name", name)])),
             }
         })
         .collect()

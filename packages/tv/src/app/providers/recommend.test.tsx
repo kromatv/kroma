@@ -73,7 +73,9 @@ describe('RecommendProvider', () => {
 
     const { homeCards } = await boot(home);
 
-    expect(homeCards).toHaveBeenCalledWith({ layouts: ['hero', 'spotlight', 'ranked', 'wide'] });
+    expect(homeCards).toHaveBeenCalledWith({
+      layouts: ['hero', 'spotlight', 'collection', 'ranked', 'wide'],
+    });
     expect(seen.sections).toEqual(home);
   });
 

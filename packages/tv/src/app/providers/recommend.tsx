@@ -15,7 +15,13 @@ import { useAuth } from '#tv/app/providers/auth';
 import { useConnection } from '#tv/app/providers/connection';
 import { buildHomeChannels } from '#tv/shared/launcher/cards';
 
-const DRAWN_LAYOUTS: readonly SectionLayoutRequest[] = ['hero', 'spotlight', 'ranked', 'wide'];
+const DRAWN_LAYOUTS: readonly SectionLayoutRequest[] = [
+  'hero',
+  'spotlight',
+  'collection',
+  'ranked',
+  'wide',
+];
 
 interface Rows {
   sections: CardSection[];

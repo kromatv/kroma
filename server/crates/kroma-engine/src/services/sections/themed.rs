@@ -71,7 +71,14 @@ impl Board<'_> {
         )
         .at_least(MIN_THEME_ITEMS)
         .claiming(CLAIM_THEME);
-        Some((head + lead, draft))
+        Some((head + lead, self.said(theme, draft)))
+    }
+
+    fn said(&self, theme: &Theme, draft: Draft) -> Draft {
+        match theme.blurb {
+            Some(blurb) => draft.collection(self.t(blurb, &[])),
+            None => draft,
+        }
     }
 
     fn near(&self, theme: &Theme, embedder: Option<Meta>) -> HashMap<String, f32> {
@@ -119,14 +126,17 @@ impl Board<'_> {
             .collect()
     }
 
-    /// Collections curated for everyone, a different pair each day.
+    /// Collections curated for everyone, a different pair each day. One that
+    /// says why it was put together is drawn as a collection.
     pub(super) fn curated(&self) -> Vec<Draft> {
         super::curated_rows(self.pool, self.locale, MAX_CURATED)
             .into_iter()
             .map(|(key, title, reason, ids)| {
-                let mut draft = Draft::rail(format!("curated:{key}"), title, ids);
-                draft.reason = reason;
-                draft.claiming(CLAIM_THEME)
+                let draft = Draft::rail(format!("curated:{key}"), title, ids).claiming(CLAIM_THEME);
+                match reason {
+                    Some(reason) => draft.collection(reason),
+                    None => draft,
+                }
             })
             .collect()
     }
