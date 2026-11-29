@@ -21,6 +21,7 @@ import {
 import type { ReactNode } from 'react';
 import { DiscoverCard } from '#web/features/requests/discover-card.component';
 import type { SearchScope } from '#web/features/requests/discover-search';
+import { NoTitles } from '#web/features/requests/no-titles.component';
 import type { DiscoverSearchState } from '#web/features/requests/use-discover-search.hook';
 import { imageUrl } from '#web/shared/lib/api';
 import { useAuth } from '#web/shared/lib/auth';
@@ -179,16 +180,6 @@ function within(state: Readonly<DiscoverSearchState>, scope: SearchScope): Searc
   return state;
 }
 
-function NothingFound() {
-  const t = useT();
-  return (
-    <EmptyState.Root icon="mood-empty">
-      <EmptyState.Title>{t('discover.noResults')}</EmptyState.Title>
-      <EmptyState.Hint>{t('discover.noResultsHint')}</EmptyState.Hint>
-    </EmptyState.Root>
-  );
-}
-
 function Answers({ answers }: Readonly<{ answers: SearchAnswers }>) {
   const t = useT();
   return (
@@ -261,7 +252,7 @@ export function SearchResults({
     );
   }
   if (foundNothing(state)) {
-    return <NothingFound />;
+    return <NoTitles title="discover.noResults" hint="discover.noResultsHint" />;
   }
   const answers = within(state, state.canDiscover ? scope : 'all');
   if (foundNothing(answers)) {

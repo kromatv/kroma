@@ -8,7 +8,6 @@ import { useT } from '@kromatv/ui';
 import {
   Box,
   classes,
-  EmptyState,
   Icon,
   InputGroup,
   PageHeader,
@@ -18,6 +17,7 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import type { SearchScope } from '#web/features/requests/discover-search';
+import { NoTitles } from '#web/features/requests/no-titles.component';
 import { SearchResults } from '#web/features/requests/search-results.component';
 import { SearchScopeSwitch } from '#web/features/requests/search-scope.component';
 import { TrendingBrowse } from '#web/features/requests/trending.component';
@@ -97,7 +97,6 @@ function SearchBody({
   scope,
   setScope,
 }: Readonly<SearchBodyProps>) {
-  const t = useT();
   const trending = useTrending(canDiscover);
   if (searching) {
     return <SearchResults state={state} scope={scope} onScopeChange={setScope} />;
@@ -105,11 +104,7 @@ function SearchBody({
   if (canDiscover) {
     return <TrendingBrowse entries={trending.entries} loading={trending.loading} type={type} />;
   }
-  return (
-    <EmptyState.Root icon="mood-empty">
-      <EmptyState.Title>{t('discover.empty')}</EmptyState.Title>
-    </EmptyState.Root>
-  );
+  return <NoTitles title="discover.empty" />;
 }
 
 const scopeCounts = (state: DiscoverSearchState) =>

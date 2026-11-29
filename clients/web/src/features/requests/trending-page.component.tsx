@@ -4,7 +4,6 @@ import { useT } from '@kromatv/ui';
 import {
   Box,
   classes,
-  EmptyState,
   Icon,
   PageHeader,
   Pagination,
@@ -16,6 +15,7 @@ import {
 } from '@kromatv/ui/kit';
 import { Link } from '@tanstack/react-router';
 import { DiscoverCard } from '#web/features/requests/discover-card.component';
+import { NoTitles } from '#web/features/requests/no-titles.component';
 import {
   type TrendingPageState,
   useTrendingPage,
@@ -73,18 +73,9 @@ export function TrendingPage({
       {canDiscover ? (
         <Listing kind={kind} page={page} title={title} onPageChange={onPageChange} />
       ) : (
-        <NothingToDiscover />
+        <NoTitles title="discover.empty" />
       )}
     </PageFrame>
-  );
-}
-
-function NothingToDiscover() {
-  const t = useT();
-  return (
-    <EmptyState.Root icon="mood-empty">
-      <EmptyState.Title>{t('discover.empty')}</EmptyState.Title>
-    </EmptyState.Root>
   );
 }
 
@@ -140,7 +131,6 @@ function Listing({ kind, page, title, onPageChange }: Readonly<ListingProps>) {
 }
 
 function Body({ state }: Readonly<{ state: TrendingPageState }>) {
-  const t = useT();
   if (state.loading) {
     return (
       <Box mt={32}>
@@ -149,11 +139,7 @@ function Body({ state }: Readonly<{ state: TrendingPageState }>) {
     );
   }
   if (state.entries.length === 0) {
-    return (
-      <EmptyState.Root icon="mood-empty">
-        <EmptyState.Title>{t('discover.noResults')}</EmptyState.Title>
-      </EmptyState.Root>
-    );
+    return <NoTitles title="discover.noResults" />;
   }
   return (
     <Box mt={32}>
