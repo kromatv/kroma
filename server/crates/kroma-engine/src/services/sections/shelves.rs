@@ -13,7 +13,7 @@ use super::world;
 
 const DAY: i64 = 86_400;
 const NEW_EPISODES_FOR_DAYS: i64 = 21;
-const TOP: usize = 9;
+const TOP: usize = 10;
 const MIN_SHOWS: usize = 3;
 const MIN_RANKED: usize = 3;
 const MIN_SAVED: usize = 2;
