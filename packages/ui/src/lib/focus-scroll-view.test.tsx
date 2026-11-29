@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { RING_ROOM } from '#ui/core/tokens';
-import { FocusColumn, FocusScope } from './focus-scope.component';
+import { FocusColumn, FocusRegion, FocusScope } from './focus-scope.component';
 import { FocusScrollView } from './focus-scroll-view.component';
 import { PageScrollContext, RailScrollContext } from './reveal-contexts';
 
@@ -13,7 +13,10 @@ const ROW = 100;
 const ROWS = 10;
 const VIEWPORT = 450;
 
-const geometry = new WeakMap<Element, { top: number; height: number }>();
+const geometry = new WeakMap<
+  Element,
+  { top: number; height: number; left?: number; width?: number }
+>();
 const observed = new Set<Element>();
 type Notify = (entries: readonly { target: Element }[]) => void;
 
@@ -37,6 +40,8 @@ class LayoutObserver {
 const descriptors = {
   offsetTop: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetTop'),
   offsetHeight: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight'),
+  offsetLeft: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetLeft'),
+  offsetWidth: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth'),
 };
 
 beforeAll(() => {
@@ -51,6 +56,18 @@ beforeAll(() => {
     configurable: true,
     get() {
       return geometry.get(this)?.height ?? 0;
+    },
+  });
+  Object.defineProperty(HTMLElement.prototype, 'offsetLeft', {
+    configurable: true,
+    get() {
+      return geometry.get(this)?.left ?? 0;
+    },
+  });
+  Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+    configurable: true,
+    get() {
+      return geometry.get(this)?.width ?? 0;
     },
   });
 });
@@ -116,6 +133,45 @@ async function laidOut() {
 
 const lastTop = (scroll: ReturnType<typeof vi.fn>) => scroll.mock.lastCall?.[0]?.top;
 
+function Strip() {
+  return (
+    <FocusScope>
+      <FocusScrollView horizontal>
+        <Box accessibilityLabel="strip">
+          <FocusRegion>
+            {Array.from({ length: ROWS }, (_, at) => (
+              <Focusable key={at} label={`Tile ${at}`} autoFocus={at === 0} />
+            ))}
+          </FocusRegion>
+        </Box>
+      </FocusScrollView>
+    </FocusScope>
+  );
+}
+
+async function stripLaidOut() {
+  const content = screen.getByLabelText('strip').parentElement?.parentElement;
+  const scroller = content?.parentElement;
+  if (!content || !scroller) {
+    throw new Error('the strip is not inside a scroll view');
+  }
+  geometry.set(scroller, { top: 0, height: ROW, left: 0, width: VIEWPORT });
+  geometry.set(content, { top: 0, height: ROW, left: 0, width: ROW * ROWS });
+  for (let at = 0; at < ROWS; at += 1) {
+    geometry.set(screen.getByLabelText(`Tile ${at}`), {
+      top: 0,
+      height: ROW,
+      left: at * ROW,
+      width: ROW,
+    });
+  }
+  const scroll = vi.fn();
+  Object.assign(scroller, { scroll });
+  notify([...observed].map((target) => ({ target })));
+  await settle();
+  return scroll;
+}
+
 describe('FocusScrollView', () => {
   it('scrolls a row the focus reaches below the fold just into view', async () => {
     render(<List />);
@@ -154,5 +210,30 @@ describe('FocusScrollView', () => {
 
     expect(page).not.toHaveBeenCalled();
     expect(rail).not.toHaveBeenCalled();
+  });
+});
+
+describe('a horizontal FocusScrollView', () => {
+  it('scrolls a tile the focus reaches past the end just into view', async () => {
+    render(<Strip />);
+    const scroll = await stripLaidOut();
+
+    await press('ArrowRight', 4);
+
+    expect(scroll.mock.lastCall?.[0]?.left).toBe(4 * ROW + ROW + RING_ROOM - VIEWPORT);
+  });
+
+  it('still asks the page behind it to show the row', async () => {
+    const page = vi.fn();
+    render(
+      <PageScrollContext value={page}>
+        <Strip />
+      </PageScrollContext>,
+    );
+    await stripLaidOut();
+
+    await press('ArrowRight');
+
+    expect(page).toHaveBeenCalled();
   });
 });

@@ -23,6 +23,10 @@ export interface NodeConfig {
   spatial?: boolean;
   /** Where the node shows on screen right now, or null when it cannot say. */
   rect?: () => Rect | null;
+  /** A focusable answering true is where a move into its parent lands, from
+   *  wherever the move comes and whatever the parent was left on: the selected
+   *  tab of a tablist. */
+  preferred?: () => boolean;
   onFocus?: () => void;
   onBlur?: () => void;
   onActive?: () => void;

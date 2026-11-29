@@ -1,12 +1,15 @@
 import { useStyles } from '#ui/core/styles';
 import { fontSizes as textSizes } from '#ui/core/tokens';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import type { TextDirection } from '@kromatv/i18n';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { styles } from '#ui/core';
 import { classes } from '#ui/lib/classed';
+import { useDirection } from '#ui/lib/direction';
 import { webWindow } from '#ui/lib/dom';
 import { OVERLAY_Z } from '#ui/lib/overlay-z';
 import { Portal } from '#ui/lib/portal.component';
+import type { AnchorSide } from '#ui/lib/place-beside';
 import type { TooltipProps } from './tooltip-props';
 
 const SHOW_DELAY_MS = 300;
@@ -16,16 +19,42 @@ const ROOM_ABOVE = 48;
 interface Spot {
   left: number;
   top: number;
-  under: boolean;
+  transform: string | undefined;
 }
 
-function spotBeside(rect: DOMRect): Spot {
-  const under = rect.top < ROOM_ABOVE;
-  return {
+type Edge = 'top' | 'bottom' | 'left' | 'right';
+
+const SPOTS: Record<Edge, (rect: DOMRect) => Spot> = {
+  top: (rect) => ({ left: rect.left + rect.width / 2, top: rect.top - GAP, transform: undefined }),
+  bottom: (rect) => ({
     left: rect.left + rect.width / 2,
-    top: under ? rect.bottom + GAP : rect.top - GAP,
-    under,
-  };
+    top: rect.bottom + GAP,
+    transform: 'translateX(-50%)',
+  }),
+  left: (rect) => ({
+    left: rect.left - GAP,
+    top: rect.top + rect.height / 2,
+    transform: 'translate(-100%, -50%)',
+  }),
+  right: (rect) => ({
+    left: rect.right + GAP,
+    top: rect.top + rect.height / 2,
+    transform: 'translateY(-50%)',
+  }),
+};
+
+function edgeOf(rect: DOMRect, side: AnchorSide, direction: TextDirection): Edge {
+  if (side === 'top') {
+    return rect.top < ROOM_ABOVE ? 'bottom' : 'top';
+  }
+  if (side === 'bottom') {
+    return 'bottom';
+  }
+  return (side === 'start') === (direction === 'ltr') ? 'left' : 'right';
+}
+
+function spotBeside(rect: DOMRect, side: AnchorSide, direction: TextDirection): Spot {
+  return SPOTS[edgeOf(rect, side, direction)](rect);
 }
 
 const sDefinition = styles({
@@ -48,10 +77,15 @@ const sDefinition = styles({
     fontWeight: '600',
     lineHeight: '1.4',
     pointerEvents: 'none',
+    display: 'flex',
+    row: true,
+    align: 'center',
+    gap: 8,
   },
 });
-function TooltipBubble({ label, children }: Readonly<TooltipProps>) {
+function TooltipBubble({ label, side = 'top', shortcut, children }: Readonly<TooltipProps>) {
   const s = useStyles(sDefinition);
+  const direction = useDirection();
 
   const id = useId();
   const box = useRef<HTMLSpanElement>(null);
@@ -65,7 +99,7 @@ function TooltipBubble({ label, children }: Readonly<TooltipProps>) {
     timer.current = setTimeout(() => {
       const rect = box.current?.getBoundingClientRect();
       if (rect) {
-        setSpot(spotBeside(rect));
+        setSpot(spotBeside(rect, side, direction));
       }
     }, SHOW_DELAY_MS);
   };
@@ -94,7 +128,7 @@ function TooltipBubble({ label, children }: Readonly<TooltipProps>) {
     const settle = () => {
       const rect = box.current?.getBoundingClientRect();
       if (rect) {
-        setSpot(spotBeside(rect));
+        setSpot(spotBeside(rect, side, direction));
       }
     };
     const view = webWindow();
@@ -107,7 +141,7 @@ function TooltipBubble({ label, children }: Readonly<TooltipProps>) {
       view.removeEventListener('resize', settle);
       view.removeEventListener('scroll', settle, true);
     };
-  }, [shown]);
+  }, [shown, side, direction]);
 
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the wrapper only watches hover/focus travelling through it; the child stays the interactive element.
@@ -122,12 +156,17 @@ function TooltipBubble({ label, children }: Readonly<TooltipProps>) {
       onBlurCapture={hide}
     >
       {children}
-      {spot ? <Bubble id={id} label={label} spot={spot} /> : null}
+      {spot ? <Bubble id={id} label={label} shortcut={shortcut} spot={spot} /> : null}
     </span>
   );
 }
 
-function Bubble({ id, label, spot }: Readonly<{ id: string; label: string; spot: Spot }>) {
+function Bubble({
+  id,
+  label,
+  shortcut,
+  spot,
+}: Readonly<{ id: string; label: string; shortcut: ReactNode; spot: Spot }>) {
   const s = useStyles(sDefinition);
 
   return (
@@ -139,10 +178,11 @@ function Bubble({ id, label, spot }: Readonly<{ id: string; label: string; spot:
         style={{
           left: spot.left,
           top: spot.top,
-          transform: spot.under ? 'translateX(-50%)' : undefined,
+          transform: spot.transform,
         }}
       >
         {label}
+        {shortcut}
       </span>
     </Portal>
   );

@@ -36,6 +36,10 @@ describe('a11yValue', () => {
     });
   });
 
+  it('says which way the range runs', () => {
+    expect(a11yValue({ now: 1, orientation: 'vertical' })['aria-orientation']).toBe('vertical');
+  });
+
   it('never writes the accessibilityValue object, which the browser drops', () => {
     expect(a11yValue({ now: 1 })).not.toHaveProperty('accessibilityValue');
   });

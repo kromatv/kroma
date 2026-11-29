@@ -9,8 +9,11 @@ interface RingScopeProps {
   /** Where every control inside draws its focus ring. */
   placement: RingPlacement;
   /** The container's own corner. A control inside that states none of its own
-   *  takes it less `MEMBER_INSET`, so it sits concentric with the container. */
+   *  takes it less `inset`, so it sits concentric with the container. */
   corner?: CornerValue;
+  /** How far the container keeps what it holds off its edge, in px. Defaults
+   *  to `MEMBER_INSET`. */
+  inset?: number;
   children?: ReactNode;
 }
 
@@ -20,13 +23,16 @@ interface RingScopeProps {
  * `placement="inside"`, so neither a row nor the button a caller puts beside it
  * has to know what it was placed in.
  */
-export function RingScope({ placement, corner, children }: Readonly<RingScopeProps>) {
+export function RingScope({
+  placement,
+  corner,
+  inset = MEMBER_INSET,
+  children,
+}: Readonly<RingScopeProps>) {
   const scope = useStyleScope();
   const theme = activeTheme(scope.theme);
   const member =
-    corner === undefined
-      ? undefined
-      : nestedRadius(radiusValue(corner, undefined, theme), MEMBER_INSET);
+    corner === undefined ? undefined : nestedRadius(radiusValue(corner, undefined, theme), inset);
   const value = useMemo(() => ({ placement, corner: member }), [placement, member]);
   return <RingScopeContext value={value}>{children}</RingScopeContext>;
 }

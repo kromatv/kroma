@@ -2,7 +2,6 @@ import type { Direction } from '@kromatv/spatial-nav';
 import type { ComponentRef, ReactElement, ReactNode, Ref } from 'react';
 import type {
   AccessibilityRole,
-  AccessibilityValue,
   Insets,
   LayoutChangeEvent,
   StyleProp,
@@ -11,7 +10,7 @@ import type {
 } from 'react-native';
 import type { AnySv, StyleDecl, SvStateName } from '#ui/core';
 import type { RingToken } from '#ui/core/theme';
-import type { A11yProps } from '#ui/lib/a11y';
+import type { A11yProps, AdjustableValue } from '#ui/lib/a11y';
 import type { KeyProps } from '#ui/lib/key-press.hook';
 import type { RingPlacement } from '#ui/lib/ring-scope';
 
@@ -74,9 +73,12 @@ interface FocusableProps<R extends AnySv = AnySv> {
   onLongPress?: () => void;
   /** A remote press while this control holds the focus, before the navigator moves: return true to keep it. */
   onKey?: (direction: Direction) => boolean;
+  /** Where a remote move into this control's group lands, over the nearest control or the last one left. */
+  preferred?: boolean;
   onFocus?: () => void;
   onBlur?: () => void;
   onHoverIn?: () => void;
+  onHoverOut?: () => void;
   /** The control's own measured box. Forwarded from the host element, so a
    *  component that positions something against the control (a thumb, a lens)
    *  measures the control itself rather than paying a wrapper per item. */
@@ -147,7 +149,7 @@ interface FocusableProps<R extends AnySv = AnySv> {
   busy?: boolean;
   /** Where a `role="adjustable"` control sits in its range: a resize seam, a
    *  volume rail. Without it the control announces as a slider with no value. */
-  value?: AccessibilityValue;
+  value?: AdjustableValue;
   ref?: Ref<ComponentRef<typeof View>>;
 }
 

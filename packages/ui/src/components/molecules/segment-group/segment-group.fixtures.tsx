@@ -1,6 +1,10 @@
 import { useState } from 'react';
 
 import { Box } from '#ui/components/atoms/box';
+import { Text } from '#ui/components/atoms/text';
+import { Field } from '#ui/components/molecules/field';
+import { styles } from '#ui/core';
+import { useStyles } from '#ui/core/styles';
 
 import type { ControlSize } from '#ui/lib/field-shell';
 
@@ -80,5 +84,47 @@ export function Sizes() {
       <Modes size="md" />
       <Modes size="tv" />
     </Box>
+  );
+}
+
+const WEIGHTS = [
+  { value: 'light', label: 'Light' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'bold', label: 'Bold' },
+] as const;
+
+const weightDefinition = styles({
+  light: { fontWeight: '300' },
+  normal: { fontWeight: '400' },
+  medium: { fontWeight: '500' },
+  bold: { fontWeight: '700' },
+});
+
+export function FontWeight() {
+  const sample = useStyles(weightDefinition);
+  const [weight, setWeight] = useState('normal');
+  return (
+    <Field.Root label="Font Weight">
+      <SegmentGroup.Root label="Font Weight" value={weight} onValueChange={setWeight}>
+        {WEIGHTS.map((each) => (
+          <SegmentGroup.Item key={each.value} value={each.value} label={each.label}>
+            <Box align="center" gap={2}>
+              <Text variant="subheading" font="ui" style={sample[each.value]}>
+                Aa
+              </Text>
+              <SegmentGroup.Label>{each.label}</SegmentGroup.Label>
+            </Box>
+          </SegmentGroup.Item>
+        ))}
+      </SegmentGroup.Root>
+      <Field.Hint>
+        Use{' '}
+        <Text variant="meta" font="mono">
+          font-{weight}
+        </Text>{' '}
+        to set the font weight.
+      </Field.Hint>
+    </Field.Root>
   );
 }

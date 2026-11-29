@@ -1,0 +1,62 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { toggleVariants } from './toggle.component';
+import { Bookmark, Outline, WithText, Sizes, Disabled } from './toggle.fixtures';
+
+export const story = defineStory({
+  group: 'Actions',
+  variants: toggleVariants,
+  omit: ['pressed'],
+  component: Bookmark,
+  args: { variant: 'outline', size: 'sm' },
+});
+
+A two-state button: pressed in or out. A **button** to assistive tech that carries its pressed state, so a screen reader says "Bookmark, toggle button, pressed" rather than leaving the fill to say it. Pressed, it takes the accent's soft fill and ink, the same coat `<Button variant="outline" active>` paints. Pass `pressed` to own the state, or `defaultPressed` and it runs itself.
+
+A plain string child is the drawn word. A toggle drawn as its glyph alone has no word to read, so `label` names it, and draws nothing.
+
+```tsx
+<Toggle icon="bookmark" pressed={saved} onPressedChange={setSaved}>
+  Bookmark
+</Toggle>
+
+// A glyph alone: `label` carries the name.
+<Toggle icon="bold" label="Bold" />
+```
+
+Inside a `<ButtonGroup>` a toggle is a member like a button: it takes the group's size and welds to its neighbours. A row of toggles that report one set of values is a `<ToggleGroup>`.
+
+<Scene name="Outline">
+  `variant="outline"` draws the edge at rest as well as pressed.
+
+  <Outline />
+</Scene>
+
+<Scene name="With text">
+  A glyph and a word, in the quiet `default` variant: no fill until it is pressed or a pointer rests on it.
+
+  <WithText />
+</Scene>
+
+<Scene name="Size">
+  The three shell sizes, from the one table in `lib/field-shell`, so a toggle beside a field or a button is the same height.
+
+  <Sizes />
+</Scene>
+
+<Scene name="Disabled">
+  A disabled toggle stays in the row, faded, and the remote walks past it.
+
+  <Disabled />
+</Scene>
+
+<Do>
+- Use it for a state the reader switches on a thing in front of them: a bookmark, bold, a filter.
+- Give a glyph-only toggle a `label`.
+- Keep the glyph and the word the same whether it is pressed or not, apart from a filled twin of the glyph.
+</Do>
+
+<Dont>
+- Use it for a setting that takes effect elsewhere. That is a `<Switch>`.
+- Relabel it when it is pressed ("Bookmark" becoming "Bookmarked"): the pressed state already says it, and a word that changes reads as a different action.
+- Use it to pick one option of several. That is a `<SegmentGroup>`.
+</Dont>

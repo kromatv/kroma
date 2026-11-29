@@ -1,3 +1,11 @@
+export type {
+  AccordionItemProps,
+  AccordionMultipleRootProps,
+  AccordionRootProps,
+  AccordionSingleRootProps,
+  AccordionTriggerProps,
+} from './accordion';
+export { Accordion } from './accordion';
 export type { AddTileProps, AddTileSize } from './add-tile';
 export { AddTile, addTileVariants } from './add-tile';
 export type {
@@ -19,6 +27,8 @@ export type {
 export { ButtonGroup, useGroupMember, useGroupShape } from './button-group';
 export type { CalloutRootProps, CalloutTone } from './callout';
 export { Callout } from './callout';
+export type { CardRootProps, CardSize } from './card';
+export { Card } from './card';
 export type { CategoryTileProps, CategoryTileSize } from './category-tile';
 export { CategoryTile, categoryTileVariants } from './category-tile';
 export type {
@@ -42,6 +52,14 @@ export type { FieldInputProps, FieldRootProps, FieldTextareaProps } from './fiel
 export { Field } from './field';
 export type { HintKey, HintProps } from './hint';
 export { HINT_KEYS, Hint } from './hint';
+export type {
+  HoverCardOpenDetails,
+  HoverCardOpenReason,
+  HoverCardPopupProps,
+  HoverCardRootProps,
+  HoverCardTriggerProps,
+} from './hover-card';
+export { HoverCard } from './hover-card';
 export type { InputGroupAddonProps, InputGroupRootProps } from './input-group';
 export { InputGroup } from './input-group';
 export type { KeypadProps } from './keypad';
@@ -115,9 +133,20 @@ export type {
   StepperValueDetails,
 } from './stepper';
 export { Stepper, stepperVariants, useStepper, useStepperItem, useSteps } from './stepper';
+export type {
+  TabsItemProps,
+  TabsListProps,
+  TabsOrientation,
+  TabsPanelProps,
+  TabsRootProps,
+  TabsVariant,
+} from './tabs';
+export { Tabs, tabsVariants } from './tabs';
 export type { ThemeSwitchProps } from './theme-switch';
 export { ThemeSwitch } from './theme-switch';
 export type { TimelineItemProps, TimelineRootProps, TimelineTone } from './timeline';
 export { Timeline } from './timeline';
+export type { ToggleGroupItemProps, ToggleGroupRootProps } from './toggle-group';
+export { ToggleGroup } from './toggle-group';
 export type { TooltipProps } from './tooltip';
 export { Tooltip } from './tooltip';

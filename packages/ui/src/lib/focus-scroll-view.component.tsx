@@ -1,13 +1,5 @@
 import { type ReactNode, type RefObject, useCallback, useRef } from 'react';
-import {
-  type LayoutChangeEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  ScrollView,
-  type StyleProp,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import { ScrollView, type StyleProp, View, type ViewStyle } from 'react-native';
 import { style as staticStyle } from '#ui/core';
 import { RING_ROOM } from '#ui/core/tokens';
 import { usePointerDriving } from '#ui/lib/input-source';
@@ -18,25 +10,31 @@ import {
   RailScrollContext,
   RowContext,
 } from '#ui/lib/reveal-contexts';
+import {
+  type ScrollAxis,
+  type ScrollExtent,
+  scrollPoint,
+  useScrollExtent,
+} from '#ui/lib/use-scroll-extent.hook';
 import { bandOffset } from '#ui/lib/scroll-offsets';
 
 interface FocusScrollViewProps {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   contentContainerStyle?: StyleProp<ViewStyle>;
-}
-
-interface Extent {
-  offset: number;
-  viewport: number;
-  content: number;
+  /** Scrolls sideways, as the rail its controls ask to be shown by. */
+  horizontal?: boolean;
 }
 
 const GROW = staticStyle({ flexGrow: 1 });
 
 const ignore = () => {};
 
-function follow(box: { top: number; size: number }, extent: Extent, scroll: (y: number) => void) {
+function follow(
+  box: { top: number; size: number },
+  extent: ScrollExtent,
+  scroll: (to: number) => void,
+) {
   const { offset, viewport, content } = extent;
   const next = bandOffset({ ...box, current: offset, margin: RING_ROOM, viewport, content });
   if (next !== offset) {
@@ -45,7 +43,16 @@ function follow(box: { top: number; size: number }, extent: Extent, scroll: (y: 
   }
 }
 
-function useRevealIn(inner: RefObject<View | null>, extent: RefObject<Extent>) {
+function along(axis: ScrollAxis, layout: readonly [number, number, number, number]) {
+  const [left, top, width, height] = layout;
+  return axis === 'x' ? { top: left, size: width } : { top, size: height };
+}
+
+function useRevealIn(
+  inner: RefObject<View | null>,
+  extent: RefObject<ScrollExtent>,
+  axis: ScrollAxis,
+) {
   const reduced = useReducedMotion();
   const scroller = useRef<ScrollView>(null);
   const showing = useRef<Anchor | null>(null);
@@ -56,75 +63,80 @@ function useRevealIn(inner: RefObject<View | null>, extent: RefObject<Extent>) {
       if (!anchor.current || !content || extent.current.viewport === 0) {
         return;
       }
-      const scroll = (y: number) => {
-        scroller.current?.scrollTo({ y, animated: !reduced });
+      const scroll = (to: number) => {
+        scroller.current?.scrollTo({ ...scrollPoint(axis, to), animated: !reduced });
       };
       anchor.current.measureLayout(
         content,
-        (...[, top, , size]) => follow({ top, size }, extent.current, scroll),
+        (...layout) => follow(along(axis, layout), extent.current, scroll),
         ignore,
       );
     },
-    [extent, inner, reduced],
+    [axis, extent, inner, reduced],
   );
   return { scroller, showing, reveal };
 }
 
-function useReveal() {
+function useReveal(axis: ScrollAxis) {
   const pointerDriving = usePointerDriving();
   const inner = useRef<View>(null);
-  const extent = useRef<Extent>({ offset: 0, viewport: 0, content: 0 });
-  const { scroller, showing, reveal } = useRevealIn(inner, extent);
+  const extent = useRef<ScrollExtent>({ offset: 0, viewport: 0, content: 0 });
+  const { scroller, showing, reveal } = useRevealIn(inner, extent, axis);
   const again = () => {
     if (showing.current && !pointerDriving()) {
       reveal(showing.current);
     }
   };
-  const handlers = {
-    onLayout: (event: LayoutChangeEvent) => {
-      extent.current.viewport = event.nativeEvent.layout.height;
-      again();
-    },
-    onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      extent.current.offset = event.nativeEvent.contentOffset.y;
-    },
-    onContentSizeChange: (_width: number, height: number) => {
-      extent.current.content = height;
-      again();
-    },
-  };
+  const handlers = useScrollExtent(axis, extent, again);
   return { scroller, inner, reveal, handlers };
+}
+
+function Reveals({
+  axis,
+  reveal,
+  children,
+}: Readonly<{ axis: ScrollAxis; reveal: (anchor: Anchor) => void; children: ReactNode }>) {
+  if (axis === 'x') {
+    return <RailScrollContext value={reveal}>{children}</RailScrollContext>;
+  }
+  return (
+    <PageScrollContext value={reveal}>
+      <RailScrollContext value={null}>
+        <RowContext value={null}>{children}</RowContext>
+      </RailScrollContext>
+    </PageScrollContext>
+  );
 }
 
 /**
  * A surface's scrolling band. Touch, a wheel and a pointer scroll it as they
  * scroll any `ScrollView`; the focus scrolls it too, by just as far as showing
  * the focused control whole takes. Whatever it holds asks it alone to be shown,
- * never a page or a rail behind the surface.
+ * never a page or a rail behind the surface. A `horizontal` band is a rail to
+ * what it holds, so the page around it still brings its row into view.
  */
 export function FocusScrollView({
   children,
   style,
   contentContainerStyle,
+  horizontal = false,
 }: Readonly<FocusScrollViewProps>) {
-  const { scroller, inner, reveal, handlers } = useReveal();
+  const axis = horizontal ? 'x' : 'y';
+  const { scroller, inner, reveal, handlers } = useReveal(axis);
   return (
-    <PageScrollContext value={reveal}>
-      <RailScrollContext value={null}>
-        <RowContext value={null}>
-          <ScrollView
-            ref={scroller}
-            style={style}
-            contentContainerStyle={GROW}
-            scrollEventThrottle={16}
-            {...handlers}
-          >
-            <View ref={inner} style={contentContainerStyle}>
-              {children}
-            </View>
-          </ScrollView>
-        </RowContext>
-      </RailScrollContext>
-    </PageScrollContext>
+    <Reveals axis={axis} reveal={reveal}>
+      <ScrollView
+        ref={scroller}
+        horizontal={horizontal}
+        style={style}
+        contentContainerStyle={GROW}
+        scrollEventThrottle={16}
+        {...handlers}
+      >
+        <View ref={inner} style={contentContainerStyle}>
+          {children}
+        </View>
+      </ScrollView>
+    </Reveals>
   );
 }

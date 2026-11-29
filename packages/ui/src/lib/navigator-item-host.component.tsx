@@ -16,6 +16,7 @@ export interface NavigatorItemHostProps {
   onSelect: () => void;
   onLongSelect: (() => void) | undefined;
   onKey?: NavigatorItemProps['onKey'];
+  preferred?: boolean;
   onFocus: () => void;
   onBlur: () => void;
   painted: StyleProp<ViewStyle>[];
@@ -51,6 +52,7 @@ export function NavigatorItemHost({
   onSelect,
   painted,
   pointer,
+  preferred,
   viewProps,
 }: Readonly<NavigatorItemHostProps>): ReactNode {
   const target = useFocusTarget(focused, radiusOf(painted), 'child');
@@ -63,6 +65,7 @@ export function NavigatorItemHost({
       onSelect={onSelect}
       onLongSelect={onLongSelect}
       onKey={onKey}
+      preferred={preferred}
       onFocus={onFocus}
       onBlur={onBlur}
       style={StyleSheet.flatten([layers?.box, focused ? LIFTED : GROUNDED]) as NavigatorStyle}

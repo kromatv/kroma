@@ -166,6 +166,7 @@ function NavigatorForm({
     onLongPress: FocusableProps['onLongPress'];
     onLongSelect: (() => void) | undefined;
     onKey: FocusableProps['onKey'];
+    preferred: boolean;
     hitSlop: FocusableProps['hitSlop'];
     resolve: Resolve;
     children: FocusableProps['children'];
@@ -197,6 +198,7 @@ function NavigatorForm({
       onSelect={at.press}
       onLongSelect={at.onLongSelect}
       onKey={at.onKey}
+      preferred={at.preferred}
       onFocus={mirror.focus}
       onBlur={at.handleBlur}
       painted={painted}

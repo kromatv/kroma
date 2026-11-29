@@ -55,6 +55,9 @@ interface NavigatorItemProps {
   children: ReactNode | ((state: ItemState) => ReactNode);
   /** This item's slot among its siblings, the same as a node's. */
   index?: number;
+  /** Where a move into the parent lands, from wherever it comes: the selected
+   *  tab of a tablist. */
+  preferred?: boolean;
   onSelect?: () => void;
   onLongSelect?: () => void;
   onFocus?: () => void;
@@ -76,6 +79,7 @@ interface NavigatorItemProps {
 function NavigatorItem({
   children,
   index,
+  preferred,
   onSelect,
   onLongSelect,
   onFocus,
@@ -90,6 +94,7 @@ function NavigatorItem({
     <SpatialNode
       focusable
       rect={() => onScreen(view.current)}
+      preferred={preferred}
       index={index}
       onSelect={onSelect}
       onLongSelect={onLongSelect}

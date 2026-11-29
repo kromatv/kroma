@@ -1,9 +1,14 @@
+import { preferredIn } from './descent';
 import type { Move } from './directions';
 import type { FocusTree, Rect, TreeNode } from './focus-tree';
 
 function focusablesIn(tree: FocusTree, node: TreeNode): TreeNode[] {
   if (node.focusable) {
     return [node];
+  }
+  const preferred = preferredIn(tree, node);
+  if (preferred !== undefined) {
+    return [preferred];
   }
   return tree.childrenOf(node.id).flatMap((child) => focusablesIn(tree, child));
 }

@@ -1,10 +1,9 @@
 import { defineStory } from '@kromatv/workbench/story';
 import { segmentGroupVariants } from './segment-group-item';
-import { Modes, Glyphs, Stretched, WithDisabled, Sizes } from './segment-group.fixtures';
+import { Modes, Glyphs, Stretched, WithDisabled, Sizes, FontWeight } from './segment-group.fixtures';
 
 export const story = defineStory({
   group: 'Input',
-  aka: ['Toggle Group'],
   variants: segmentGroupVariants,
   omit: ['active'],
   component: Modes,
@@ -50,6 +49,12 @@ One selected option among a few, all visible at once. It is the choice a dropdow
   The three shell sizes, from the one table in `lib/field-shell`.
 
   <Sizes />
+</Scene>
+
+<Scene name="Custom">
+  A segment draws whatever it is given: here a sample of each weight over its name, inside a `<Field>` whose hint follows the pick. `label` on the Item names the segment, since its first plain text is the sample.
+
+  <FontWeight />
 </Scene>
 
 <Do>

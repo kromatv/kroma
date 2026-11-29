@@ -1,0 +1,158 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { AspectRatio } from '#ui/components/atoms/aspect-ratio';
+import { Badge } from '#ui/components/atoms/badge';
+import { Box } from '#ui/components/atoms/box';
+import { Button } from '#ui/components/atoms/button';
+import { Img } from '#ui/components/atoms/img';
+import { ScrollArea } from '#ui/components/atoms/scroll-area';
+import { Text } from '#ui/components/atoms/text';
+import { Field } from '#ui/components/molecules/field';
+import { List } from '#ui/components/molecules/list';
+import { stillArt } from '#ui/lib/sample-art';
+import { Card } from './card.component';
+import { TERMS } from './card.fixture';
+
+export const story = defineStory({
+  group: 'Layout',
+  width: { min: 320, max: 400 },
+  args: { spacing: 24, tone: 'plain' },
+  controls: { spacing: { min: 8, max: 40, step: 4 }, tone: ['plain', 'raised', 'outline', 'glass'] },
+  render: ({ spacing, tone }) => (
+    <Card.Root spacing={spacing} tone={tone}>
+      <Card.Header>
+        <Card.Title>Login to your account</Card.Title>
+        <Card.Subtitle>Enter your email below to login to your account</Card.Subtitle>
+        <Card.Actions>
+          <Button variant="ghost" size="sm" label="Sign Up" />
+        </Card.Actions>
+      </Card.Header>
+      <Card.Body>
+        <Box gap={24}>
+          <Field.Root label="Email">
+            <Field.Input type="email" placeholder="m@example.com" physicalKeyboard />
+          </Field.Root>
+          <Field.Root label="Password">
+            <Field.Actions>
+              <Button variant="ghost" size="sm" label="Forgot your password?" />
+            </Field.Actions>
+            <Field.Input type="password" physicalKeyboard />
+          </Field.Root>
+        </Box>
+      </Card.Body>
+      <Card.Footer>
+        <Box flex gap={8}>
+          <Button label="Login" block />
+          <Button variant="outline" label="Login with Google" block />
+        </Box>
+      </Card.Footer>
+    </Card.Root>
+  ),
+});
+
+A surface that frames one subject: a heading with its actions, a body, a footer of buttons, and a picture over the top where the subject has one. It is a `<Surface>` that pads its own bands, so a picture can run to its edges while the text keeps its inset.
+
+Composed: `Root` owns the spacing and the corner, `Header` holds a `Title`, its `Subtitle` and the `Actions` pinned to the end, `Body` is what the card is about and `Footer` closes it. A `Media` goes to the top whatever order it is written in. Anything else is drawn where it is written, edge to edge: a rule, a region that scrolls.
+
+```tsx
+<Card.Root>
+  <Card.Header>
+    <Card.Title>Login to your account</Card.Title>
+    <Card.Subtitle>Enter your email below to login to your account</Card.Subtitle>
+    <Card.Actions>
+      <Button variant="ghost" size="sm" label="Sign Up" />
+    </Card.Actions>
+  </Card.Header>
+  <Card.Body>…</Card.Body>
+  <Card.Footer>
+    <Button label="Login" block />
+  </Card.Footer>
+</Card.Root>
+```
+
+<Scene name="Size">
+  `size="sm"` tightens the spacing from 24 to 16, for a card in a column of others.
+
+  <Card.Root size="sm">
+    <Card.Header>
+      <Card.Title>Scheduled reports</Card.Title>
+      <Card.Subtitle>Weekly snapshots. No more manual exports.</Card.Subtitle>
+    </Card.Header>
+    <Card.Body>
+      <List.Root>
+        <List.Item>Choose a schedule (daily, or weekly).</List.Item>
+        <List.Item>Send to channels or specific teammates.</List.Item>
+        <List.Item>Include charts, tables, and key metrics.</List.Item>
+      </List.Root>
+    </Card.Body>
+    <Card.Footer>
+      <Box flex gap={8}>
+        <Button size="sm" label="Set up scheduled reports" block />
+        <Button variant="outline" size="sm" label="See what's new" block />
+      </Box>
+    </Card.Footer>
+  </Card.Root>
+</Scene>
+
+<Scene name="Spacing" args={{ spacing: 16 }}>
+  `spacing` is the gap between the bands and their inset from the edge, in px, and it overrides the one `size` gives. The control walks it through 16, 20, 24 and 32. The corner of anything inside follows it: the card's own less the spacing.
+</Scene>
+
+<Scene name="Edge to edge">
+  Anything that is no band runs to the card's edges. Here a `focusable` `<ScrollArea>` of terms fills the width between the header and the footer, and its text keeps the bands' inset of its own.
+
+  <Card.Root>
+    <Card.Header>
+      <Card.Title>Terms of Service</Card.Title>
+      <Card.Subtitle>Review the terms before accepting the agreement.</Card.Subtitle>
+    </Card.Header>
+    <ScrollArea focusable label="Terms of Service" maxH={192} bg="surface2">
+      <Box gap={16} px={24} py={16}>
+        {TERMS.map((paragraph) => (
+          <Text key={paragraph} variant="meta" color="textMuted">
+            {paragraph}
+          </Text>
+        ))}
+      </Box>
+    </ScrollArea>
+    <Card.Footer>
+      <Box flex row justify="flex-end" gap={8}>
+        <Button variant="outline" label="Decline" />
+        <Button label="Accept" />
+      </Box>
+    </Card.Footer>
+  </Card.Root>
+</Scene>
+
+<Scene name="Image">
+  A `Media` runs to the card's edges and is clipped to its corners, and the card drops its top padding for it. The `AspectRatio` inside states no corner, so it takes the card's less the spacing.
+
+  <Card.Root>
+    <Card.Media>
+      <AspectRatio ratio={16 / 9}>
+        <Img src={stillArt(2)} alt="Event cover" />
+      </AspectRatio>
+    </Card.Media>
+    <Card.Header>
+      <Card.Title>Design systems meetup</Card.Title>
+      <Card.Subtitle>A practical talk on component APIs, accessibility, and shipping faster.</Card.Subtitle>
+      <Card.Actions>
+        <Badge tone="neutral">Featured</Badge>
+      </Card.Actions>
+    </Card.Header>
+    <Card.Footer>
+      <Box flex>
+        <Button label="View Event" block />
+      </Box>
+    </Card.Footer>
+  </Card.Root>
+</Scene>
+
+<Do>
+- Put one subject on a card, and its actions in its header or its footer.
+- Leave the corners of what it holds unset, so they nest in the card's.
+</Do>
+
+<Dont>
+- Wrap a `Header`, `Body` or `Footer` in a layout view: only a direct child is inset as a band.
+- Nest a card in a card. A panel on a card is a `<Surface tone="raised">`.
+</Dont>

@@ -29,4 +29,11 @@ export interface A11yProps {
   'aria-valuemin'?: number;
   'aria-valuenow'?: number;
   'aria-valuetext'?: string;
+  'aria-orientation'?: 'horizontal' | 'vertical';
+}
+
+/** Where an `adjustable` control sits in its range, and which way the range
+ *  runs: React Native reads the first four, only a browser reads `orientation`. */
+export interface AdjustableValue extends AccessibilityValue {
+  orientation?: 'horizontal' | 'vertical';
 }

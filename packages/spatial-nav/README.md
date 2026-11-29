@@ -58,7 +58,7 @@ React and no React Native. `./react` is the only half that renders anything.
 | `SpatialNavigationRoot isActive onDirectionHandledWithoutMovement` | `<NavigatorRoot active onEdge>` |
 | `SpatialNavigationNode orientation alignInGrid onActive onInactive` | `<NavigatorNode orientation alignInGrid index onActive onInactive>` |
 | `SpatialNavigationView direction alignInGrid style` | `<NavigatorView direction alignInGrid style>` |
-| `SpatialNavigationFocusableView onSelect onFocus onBlur style viewProps` | `<NavigatorItem onSelect onLongSelect onFocus onBlur index style viewProps>` |
+| `SpatialNavigationFocusableView onSelect onFocus onBlur style viewProps` | `<NavigatorItem onSelect onLongSelect onFocus onBlur index preferred style viewProps>` |
 | `SpatialNavigationNodeRef` | `NodeHandle` |
 | `DefaultFocus enable` | `<DefaultFocus enable>` |
 | `useLockSpatialNavigation()` | `useLockNavigator()` |
@@ -142,6 +142,12 @@ measuring its view in the window. An item that cannot say yet (not laid out, or
 a platform that answers a measure later) is skipped, and when the item being
 left cannot say, the order of the tree decides as before. `<FocusScroll>` in `@kromatv/ui` puts its rows under a
 spatial node.
+
+**One flag makes an item the way in.** `preferred` on a `<NavigatorItem>` makes
+it where a move into its container lands, from wherever the move comes: before
+the child the container was last left on, and before the nearest one under a
+spatial container. Inside the container it is walked past like any other. It is
+how a tablist is entered on its selected tab, so arriving never turns the page.
 
 **Registration order does not have to match the tree.** A node registered under a
 parent that does not exist yet is held and attached when the parent arrives,

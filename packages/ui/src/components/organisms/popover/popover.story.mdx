@@ -1,0 +1,100 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Box } from '#ui/components/atoms/box';
+import { Text } from '#ui/components/atoms/text';
+import { Popover } from './popover.component';
+import { DimensionsPopover, FormPopover } from './popover.fixtures';
+
+export const story = defineStory({
+  group: 'Overlays',
+  pad: 120,
+  args: { side: 'bottom', align: 'center', presentation: 'panel' },
+  controls: {
+    side: ['bottom', 'top', 'start', 'end'],
+    align: ['center', 'start', 'end'],
+    presentation: ['panel', 'dialog', 'auto'],
+  },
+  render: ({ side, align, presentation }) => (
+    <DimensionsPopover side={side} align={align} presentation={presentation} />
+  ),
+});
+
+A floating panel anchored to its trigger, holding anything: a short form, a few facts. Composed rather than configured: **Root** owns the open state, **Trigger** opens and closes it and is what it hangs off, **Popup** is the box, and **Header** holds a **Title** that names the popup and a **Subtitle** read as its description. `side` puts the popup on any edge of the trigger, `start` and `end` following the reading direction, and `align` lines it up with the start, the centre or the end of that edge. A popup with no room on its own side moves to the opposite one.
+
+Where the popup appears follows the kit's other anchored surfaces, `<Menu>`, `<Select>` and `<TagField>`: the shell states it once with `setSurfacePresentation`, and `presentation` overrides it per popover. Under a pointer it is a panel beside the trigger. The focus moves onto the first control it holds and goes back to the trigger when it closes, Escape closes it, and so does a press anywhere outside it. Under a D-pad it opens in a **Dialog**. A panel hanging off a control is a pointer's idea: at three metres the remote needs a focus scope it cannot walk out of, and a dialog is that scope, with Back to close it. `side`, `align` and the trigger's position stop mattering there. Every way out is reported: `onOpenChange(open, { reason })` says `toggle`, `outside`, `escape` or `back`, the remote's Back button.
+
+The workbench is a D-pad screen itself, so the scenes here name `presentation="panel"` to show what a pointer gets, and the `presentation` control flips the demo above to the dialog.
+
+```tsx
+<Popover.Root>
+  <Popover.Trigger variant="outline" label="Open popover" />
+  <Popover.Popup align="start" width="xs">
+    <Popover.Header>
+      <Popover.Title>Dimensions</Popover.Title>
+      <Popover.Subtitle>Set the dimensions for the layer.</Popover.Subtitle>
+    </Popover.Header>
+    <Field.Root label="Width" defaultValue="100%" />
+  </Popover.Popup>
+</Popover.Root>
+```
+
+<Scene name="Basic">
+  A header and nothing else: a title and the line under it.
+
+  <Popover.Root presentation="panel">
+    <Popover.Trigger variant="outline" label="Open Popover" />
+    <Popover.Popup align="start">
+      <Popover.Header>
+        <Popover.Title>Dimensions</Popover.Title>
+        <Popover.Subtitle>Set the dimensions for the layer.</Popover.Subtitle>
+      </Popover.Header>
+    </Popover.Popup>
+  </Popover.Root>
+</Scene>
+
+<Scene name="Align">
+  `align` lines the popup up with the start of its trigger, its centre or its end.
+
+  <Box row gap={24}>
+    <Popover.Root presentation="panel">
+      <Popover.Trigger variant="outline" size="sm" label="Start" />
+      <Popover.Popup align="start">
+        <Text>Aligned to start</Text>
+      </Popover.Popup>
+    </Popover.Root>
+    <Popover.Root presentation="panel">
+      <Popover.Trigger variant="outline" size="sm" label="Center" />
+      <Popover.Popup align="center">
+        <Text>Aligned to center</Text>
+      </Popover.Popup>
+    </Popover.Root>
+    <Popover.Root presentation="panel">
+      <Popover.Trigger variant="outline" size="sm" label="End" />
+      <Popover.Popup align="end">
+        <Text>Aligned to end</Text>
+      </Popover.Popup>
+    </Popover.Root>
+  </Box>
+</Scene>
+
+<Scene name="With Form">
+  A header over two fields, each with its label beside it. Opening it puts the focus in the first field.
+
+  <FormPopover />
+</Scene>
+
+<Do>
+- Name the popup with a `<Popover.Title>`, or with Root's `label` when it has no visible title.
+- Give a popup that holds fields a `width` step, so the fields have a width to fill.
+- Hand the trigger to a control of your own with `asChild`:
+
+```tsx
+<Popover.Trigger asChild>
+  <IconButton icon="adjustments" label="Layer settings" />
+</Popover.Trigger>
+```
+</Do>
+
+<Dont>
+- Put what the screen cannot do without in one. Lay it out on the page instead.
+- Open a popover from another popover's popup. Close the first, or make the second a step of the same form.
+</Dont>

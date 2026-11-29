@@ -17,4 +17,9 @@ describe('a11yValue', () => {
     const value = { min: 0, max: 100, now: 30 };
     expect(a11yValue(value)).toEqual({ accessibilityValue: value });
   });
+
+  it('keeps the orientation off the object, which React Native has no field for', () => {
+    const value = a11yValue({ min: 0, max: 100, now: 30, orientation: 'vertical' });
+    expect(value.accessibilityValue).not.toHaveProperty('orientation');
+  });
 });

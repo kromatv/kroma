@@ -2,6 +2,8 @@ export type { AgeRatingProps, AgeRatingValue } from './age-rating';
 export { AgeRating, ageRatingVariants } from './age-rating';
 export type { ArtScrimProps, ArtScrimVariant } from './art-scrim';
 export { ArtScrim, CARD_SCRIM, POSTER_SCRIM } from './art-scrim';
+export type { AspectRatioProps } from './aspect-ratio';
+export { AspectRatio } from './aspect-ratio';
 export type { AvatarProps } from './avatar';
 export {
   AVATAR_GRADIENT,
@@ -66,6 +68,8 @@ export type { ProgressRingProps } from './progress-ring';
 export { ProgressRing } from './progress-ring';
 export type { RadioFaceProps, RadioProps, RadioSize } from './radio';
 export { Radio, RadioFace, radioVariants } from './radio';
+export type { ScrollAreaProps, ScrollOrientation } from './scroll-area';
+export { ScrollArea } from './scroll-area';
 export type {
   CardSkeletonProps,
   PosterSkeletonProps,
@@ -74,6 +78,8 @@ export type {
   TableSkeletonProps,
 } from './skeleton';
 export { CardSkeleton, PosterSkeleton, Skeleton, TableSkeleton } from './skeleton';
+export type { SliderProps } from './slider';
+export { Slider, sliderVariants } from './slider';
 export type { SpinnerProps } from './spinner';
 export { Spinner } from './spinner';
 export type { StatusDotProps } from './status-dot';
@@ -88,6 +94,8 @@ export { Text } from './text';
 // through <Field>, whose <Field.Input> and <Field.Textarea> are the two doors.
 export type { TextAreaProps } from './text-area';
 export type { TextFieldProps, TextFieldType } from './text-field';
+export type { ToggleProps, ToggleVariant } from './toggle';
+export { Toggle, toggleVariants } from './toggle';
 export type { VeilProps } from './veil';
 export { Veil } from './veil';
 export type { WatchedBadgeProps } from './watched-badge';

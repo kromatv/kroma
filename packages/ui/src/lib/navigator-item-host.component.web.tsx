@@ -15,6 +15,7 @@ export function NavigatorItemHost({
   onSelect,
   painted,
   pointer,
+  preferred,
   pressed,
   render,
   viewProps,
@@ -25,6 +26,7 @@ export function NavigatorItemHost({
       onSelect={onSelect}
       onLongSelect={onLongSelect}
       onKey={onKey}
+      preferred={preferred}
       onFocus={onFocus}
       onBlur={onBlur}
       style={painted as NavigatorItemProps['style']}

@@ -1,0 +1,69 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { tabsVariants } from './tabs.component';
+import { Project, Line, Vertical, Disabled, Icons } from './tabs.fixtures';
+
+export const story = defineStory({
+  group: 'Navigation',
+  variants: tabsVariants,
+  omit: ['selected'],
+  component: Project,
+  args: { variant: 'default', orientation: 'horizontal' },
+  width: { min: 360, max: 520 },
+});
+
+Panels shown one at a time, picked from a row of tabs. A **tablist** to assistive tech, named by `label`, where each tab carries its selected state and the panel it shows is a **tabpanel** named after it. Composed, in Radix's shape: **Root** owns the value and lays the parts out, **List** is the row of tabs, **Item** is one tab with **Label** as its drawn title, and **Panel** is the region a tab shows. Only the selected tab's panel is drawn.
+
+Moving the focus onto a tab selects it. That is what a television expects: the D-pad walks the row and the page turns under it, with no OK to press. A move into the list from anywhere else lands on the selected tab, never on the nearest one, so arriving never turns the page. On a keyboard the arrows do the same along the row (mirrored in a language written right to left), Home and End jump to the ends, and the list is one Tab stop, the tab that is selected. The arrows stop at the last tab rather than wrapping round, because the remote does.
+
+```tsx
+<Tabs.Root label="Project" defaultValue="overview">
+  <Tabs.List>
+    <Tabs.Item value="overview">
+      <Tabs.Label>Overview</Tabs.Label>
+    </Tabs.Item>
+    <Tabs.Item value="reports" icon="file-text">
+      <Tabs.Label>Reports</Tabs.Label>
+    </Tabs.Item>
+  </Tabs.List>
+  <Tabs.Panel value="overview">…</Tabs.Panel>
+  <Tabs.Panel value="reports">…</Tabs.Panel>
+</Tabs.Root>
+```
+
+The Root reads its tabs off its children on the first render, so the List is a direct child of the Root and every Item a direct child of the List.
+
+<Scene name="Line">
+  `variant="line"` on the List draws the tabs bare and underlines the one selected, for a row that sits under a page header rather than inside a form.
+
+  <Line />
+</Scene>
+
+<Scene name="Vertical">
+  `orientation="vertical"` stacks the tabs in a column at the start, beside the panels, and walks them with up and down.
+
+  <Vertical />
+</Scene>
+
+<Scene name="Disabled">
+  A disabled tab stays in the row, out of reach: the arrows and the remote pass over it.
+
+  <Disabled />
+</Scene>
+
+<Scene name="Icons">
+  `icon` puts a glyph before the label. A tab drawn as its glyph alone has no label to read, so `label` names it.
+
+  <Icons />
+</Scene>
+
+<Do>
+- Name the list with `label`. It is what a screen reader announces before the tabs.
+- Keep the labels short and the row to what fits on one line.
+- Give every tab a panel. A tab that selects nothing is a `<SegmentGroup>`.
+</Do>
+
+<Dont>
+- Put an action on a tab: moving the focus onto it already selects it, so the remote would fire it on the way past.
+- Wrap a `<Tabs.Item>` in a layout `<Box>`: the Root no longer sees it, so the arrows skip it and its panel goes unnamed.
+- Use it to walk a sequence. That is a `<Stepper>`.
+</Dont>

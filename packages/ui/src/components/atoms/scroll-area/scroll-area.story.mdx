@@ -1,0 +1,68 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Fragment } from 'react';
+import { AspectRatio } from '#ui/components/atoms/aspect-ratio';
+import { Box } from '#ui/components/atoms/box';
+import { Divider } from '#ui/components/atoms/divider';
+import { Img } from '#ui/components/atoms/img';
+import { Text } from '#ui/components/atoms/text';
+import { ScrollArea } from './scroll-area.component';
+import { TAGS, WORKS } from './scroll-area.fixture';
+
+export const story = defineStory({
+  group: 'Layout',
+  width: 240,
+  render: () => (
+    <ScrollArea focusable label="Tags" h={288} w={192} radius="md" border="border">
+      <Box p={16}>
+        <Text variant="label" mb={16}>
+          Tags
+        </Text>
+        {TAGS.map((tag) => (
+          <Fragment key={tag}>
+            <Text variant="meta">{tag}</Text>
+            <Divider spacing={8} />
+          </Fragment>
+        ))}
+      </Box>
+    </ScrollArea>
+  ),
+});
+
+A region that scrolls what it holds, vertically or sideways, under the kit's own thin scrollbar wherever there is a pointer. The box shorthands size and paint the frame, and the content scrolls inside it, so a padding written on the content scrolls with it.
+
+A television has no wheel, so what the D-pad does depends on what the area holds. Controls in it take the focus one by one, and the area scrolls just far enough to show the one that has it. Plain text has nothing to take the focus, so a `focusable` area is one stop of its own: the arrow keys along it scroll it by most of its height, and once it shows its end the next press moves the focus on. Assistive tech hears it as a region, named by its `label`.
+
+```tsx
+<ScrollArea focusable label="Tags" h={288} radius="md" border="border">
+  <Box p={16}>{tags}</Box>
+</ScrollArea>
+```
+
+<Scene name="Horizontal">
+  `orientation="horizontal"` scrolls sideways, with the scrollbar along the bottom. The strip holds pictures and no control, so it is `focusable` too, and Left and Right scroll it.
+
+  <ScrollArea focusable orientation="horizontal" label="Artworks" w={384} radius="md" border="border">
+    <Box row gap={16} p={16}>
+      {WORKS.map((work) => (
+        <Box key={work.artist} w={150} gap={8}>
+          <AspectRatio ratio={3 / 4}>
+            <Img src={work.art} alt={`Photo by ${work.artist}`} />
+          </AspectRatio>
+          <Text variant="meta" color="textDim">
+            Photo by <Text variant="meta" color="text">{work.artist}</Text>
+          </Text>
+        </Box>
+      ))}
+    </Box>
+  </ScrollArea>
+</Scene>
+
+<Do>
+- Make an area of text `focusable` and give it a `label`, or a remote never reaches the end of it.
+- Leave an area of controls as it is: each control is a stop, and the area follows the focus.
+</Do>
+
+<Dont>
+- Make an area `focusable` with a control inside it. The area takes the stop the control needed.
+- Scroll a whole page with it. A page scrolls on its own.
+</Dont>
