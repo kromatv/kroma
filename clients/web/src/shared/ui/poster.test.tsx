@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { I18nProvider } from '@kromatv/ui';
+import { motion, RING_ROOM } from '@kromatv/ui/kit';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { Poster } from './poster.component';
+import { Poster, PosterRail } from './poster.component';
 
 afterEach(cleanup);
 
@@ -48,5 +49,25 @@ describe('Poster', () => {
     poster({ poster: '/dune.jpg', caption: false });
 
     expect(screen.queryByText('Sci-fi')).toBeNull();
+  });
+});
+
+function paddedAbove(element: Element): string {
+  let box = element.parentElement;
+  while (box && getComputedStyle(box).paddingTop === '0px') {
+    box = box.parentElement;
+  }
+  return box ? getComputedStyle(box).paddingTop : '0px';
+}
+
+describe('PosterRail', () => {
+  it('leaves room above a tile for its ring while the pointer lifts it', () => {
+    render(
+      <I18nProvider locale="en">
+        <PosterRail data={['Dune']} renderItem={(title) => <Poster title={title} />} />
+      </I18nProvider>,
+    );
+
+    expect(paddedAbove(screen.getByLabelText('Dune'))).toBe(`${RING_ROOM - motion.focusLift}px`);
   });
 });

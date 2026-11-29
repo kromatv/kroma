@@ -12,6 +12,7 @@ use serde_json::json;
 use super::DownloadManager;
 
 mod notice;
+mod poll;
 mod status;
 
 const ACTIVE_TICK: Duration = Duration::from_secs(5);
@@ -93,22 +94,17 @@ impl DownloadManager {
                 return false;
             }
         };
+        let polled = self.poll_rows(host, &rows);
+        self.observed.lock().unwrap().live = polled.live;
         if rows.is_empty() {
             return false;
-        }
-
-        let mut completed_any = false;
-        for row in &rows {
-            if self.process_row(host, row) {
-                completed_any = true;
-            }
         }
         self.link_unresolved(host, &rows);
         self.sample_throughput(host, &rows);
         self.apply_rate_limits(host);
         self.fill_free_slots(host);
 
-        if completed_any {
+        if polled.completed_any {
             host.trigger_job("acquisition.import", "download-complete");
         }
         true
@@ -152,51 +148,6 @@ impl DownloadManager {
         for row in self.claim_free_slots(host) {
             tracing::info!(release = %row.release_title, "queue slot free; starting held download");
             self.activate(host, &row);
-        }
-    }
-
-    fn process_row(&self, host: &dyn HostCtx, row: &db::DownloadRow) -> bool {
-        if row.client_ref.is_empty() {
-            return false;
-        }
-        let client = match self
-            .store()
-            .get()
-            .and_then(|c| Ok(db::get_download_client(&c, &row.client_id)?))
-        {
-            Ok(Some(c)) => c,
-            _ => {
-                let _ = db::set_download_status(
-                    self.core(),
-                    &row.id,
-                    "failed",
-                    Some("download client removed"),
-                );
-                return false;
-            }
-        };
-        let engine = match self.engine_for(&client) {
-            Ok(e) => e,
-            Err(e) => {
-                tracing::debug!(id = %row.id, error = %format!("{e:#}"), "engine unavailable");
-                return false;
-            }
-        };
-        match engine.status(&row.client_ref) {
-            Ok(Some(status)) => self.apply_status(host, row, &status),
-            Ok(None) => {
-                let _ = db::set_download_status(
-                    self.core(),
-                    &row.id,
-                    "failed",
-                    Some("torrent disappeared from the download client"),
-                );
-                false
-            }
-            Err(e) => {
-                tracing::debug!(id = %row.id, error = %format!("{e:#}"), "status poll failed");
-                false
-            }
         }
     }
 }

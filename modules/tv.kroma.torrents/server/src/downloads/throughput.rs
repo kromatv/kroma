@@ -1,19 +1,27 @@
 //! How fast the engine is allowed to go, how fast it actually went, and how
 //! many downloads may move at once.
 
+use std::collections::HashMap;
+
 use kroma_module_sdk::host::HostCtx;
 use kroma_module_sdk::primitives::now_ms;
 
 use crate::db;
 use crate::SpeedSample;
 
-use super::DownloadManager;
+use super::{DownloadManager, LiveStat};
 
 pub const HISTORY_LEN: usize = 180;
 
 pub const DOWN_KBPS_KEY: &str = "rqbitDownKbps";
 pub const UP_KBPS_KEY: &str = "rqbitUpKbps";
 pub const MAX_ACTIVE_KEY: &str = "torrentMaxActive";
+
+#[derive(Default)]
+pub(super) struct Observed {
+    history: Vec<SpeedSample>,
+    pub(super) live: HashMap<String, LiveStat>,
+}
 
 /// A kbps setting as bytes per second, with `<= 0` meaning unlimited.
 pub fn bps_setting(host: &dyn HostCtx, key: &str) -> Option<u32> {
@@ -25,7 +33,7 @@ impl DownloadManager {
     /// Records one throughput sample, dropping the oldest once the window is
     /// full.
     pub fn record_speed(&self, down_bps: u64, up_bps: u64, active: u32, peers: u32) {
-        let mut history = self.speed_history.lock().unwrap();
+        let history = &mut self.observed.lock().unwrap().history;
         if history.len() >= HISTORY_LEN {
             history.remove(0);
         }
@@ -40,7 +48,7 @@ impl DownloadManager {
 
     /// The recent throughput, oldest sample first.
     pub fn speed_history(&self) -> Vec<SpeedSample> {
-        self.speed_history.lock().unwrap().clone()
+        self.observed.lock().unwrap().history.clone()
     }
 
     pub fn apply_rate_limits(&self, host: &dyn HostCtx) {

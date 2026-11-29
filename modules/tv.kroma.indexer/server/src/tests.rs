@@ -172,3 +172,43 @@ fn a_release_of_another_protocol_keeps_its_name_and_reports_no_seeders() {
     assert_eq!(settled.protocol, "usenet");
     assert_eq!(settled.seeders, None);
 }
+
+fn film() -> Query {
+    Query::Movie {
+        tmdb_id: None,
+        imdb_id: None,
+        title: "Dune".into(),
+        year: Some(2021),
+    }
+}
+
+fn episode() -> Query {
+    Query::Episode {
+        tmdb_id: None,
+        title: "Severance".into(),
+        season: 2,
+        episode: 7,
+    }
+}
+
+#[test]
+fn a_film_search_keeps_only_the_film_categories() {
+    assert_eq!(film().narrow(&[2000, 2040, 5000]), Some(vec![2000, 2040]));
+    assert_eq!(episode().narrow(&[2000, 5040]), Some(vec![5040]));
+}
+
+#[test]
+fn a_film_search_on_an_indexer_that_holds_only_series_asks_nothing() {
+    assert_eq!(film().narrow(&[5000, 5040]), None);
+    assert_eq!(episode().narrow(&[2000]), None);
+}
+
+#[test]
+fn a_free_text_search_and_an_indexer_of_any_category_keep_what_they_had() {
+    let text = Query::Text {
+        query: "dune".into(),
+    };
+
+    assert_eq!(text.narrow(&[5000]), Some(vec![5000]));
+    assert_eq!(film().narrow(&[]), Some(Vec::new()));
+}

@@ -125,15 +125,7 @@ pub async fn list<S: HostStorage + Clone + Send + Sync + 'static>(
     let manager = dm(&state);
     let vpn = manager.vpn_status();
     let history = manager.speed_history();
-    // Polled from the engine so the panel still has stats when the live
-    // WebSocket can't reach the client. Blocking: engine stats run off the
-    // runtime.
-    let live: HashMap<String, LiveStat> = {
-        let mgr = manager.clone();
-        kroma_module_sdk::host::run_blocking(move || mgr.live_stats())
-            .await
-            .unwrap_or_default()
-    };
+    let live: HashMap<String, LiveStat> = manager.live_stats();
     // Resolved before the blocking closure, which cannot borrow the host.
     let indexers: HashMap<String, String> = crate::port::indexers::names(&state)
         .into_iter()

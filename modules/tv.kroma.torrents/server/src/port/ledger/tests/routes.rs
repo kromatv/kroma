@@ -136,6 +136,54 @@ async fn dropping_the_data_of_a_row_leaves_the_row_in_the_ledger() {
 }
 
 #[tokio::test]
+async fn dropping_the_data_is_owed_to_the_monitor_rather_than_asked_of_the_client() {
+    let removes = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let host = with_manager(client_that_counts_removes(Arc::clone(&removes)).await);
+    let row = DownloadRow {
+        client_id: "qb".into(),
+        client_ref: "abc".into(),
+        ..row_with_id("d1")
+    };
+    crate::db::insert_download(host.db(), &row).unwrap();
+
+    post(
+        host.clone(),
+        "/_port/tv.kroma.torrents/grab/drop-data",
+        json!({ "id": "d1" }),
+    )
+    .await;
+
+    let owed = crate::db::deferred_drops(&host.store().get().unwrap()).unwrap();
+    assert_eq!(owed, ["d1"]);
+    assert_eq!(removes.load(std::sync::atomic::Ordering::SeqCst), 0);
+}
+
+async fn client_that_counts_removes(removes: Arc<std::sync::atomic::AtomicUsize>) -> DbHost {
+    let host = migrated_host();
+    let client = crate::db::DownloadClientRow {
+        kind: "qbittorrent".into(),
+        ..crate::db::test_support::client("qb", 50, true, 1)
+    };
+    crate::db::insert_download_client(host.store(), &client).unwrap();
+    let remove = move |axum::Json(_): axum::Json<serde_json::Value>| {
+        removes.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        async { axum::Json(Ok::<(), String>(())) }
+    };
+    let router = axum::Router::new().route(
+        "/_port/tv.kroma.torrents/client/remove",
+        axum::routing::post(remove),
+    );
+    let resolve = kroma_module_sdk::testing::serve(router, ()).await;
+    let (base, token) = resolve().expect("the fake engine is up");
+    host.with_point(
+        crate::engine::remote::DOWNLOAD_CLIENT,
+        Some("qbittorrent"),
+        &base,
+        &token,
+    )
+}
+
+#[tokio::test]
 async fn a_malformed_body_is_rejected_by_the_extractor() {
     let (status, _) = call(
         "/_port/tv.kroma.torrents/db/mark-imported",

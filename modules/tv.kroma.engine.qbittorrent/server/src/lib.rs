@@ -12,6 +12,7 @@ use serde_json::Value;
 
 mod add;
 pub mod port;
+mod status;
 pub mod types;
 
 pub use types::{
@@ -97,22 +98,20 @@ impl QBittorrent {
         self.send(|f| f.post_form(&url, fields))?.ensure_ok()
     }
 
+    fn post_renamed(&self, verb: &str, before_5_0: &str, fields: &[(&str, &str)]) -> Result<()> {
+        let url = format!("{}/api/v2/torrents/{verb}", self.base);
+        let resp = self.send(|f| f.post_form(&url, fields))?;
+        if resp.status == 404 {
+            return self
+                .post(&format!("/api/v2/torrents/{before_5_0}"), fields)
+                .map(|_| ());
+        }
+        resp.ensure_ok().map(|_| ())
+    }
+
     fn torrents_info(&self, params: &[(&str, &str)]) -> Result<Vec<Value>> {
         let resp = self.get("/api/v2/torrents/info", params)?;
         resp.json::<Vec<Value>>()
-    }
-}
-
-fn state_of(qbit_state: &str, progress: f64) -> TorrentState {
-    match qbit_state {
-        "error" | "missingFiles" => TorrentState::Error,
-        "pausedDL" | "stoppedDL" => TorrentState::Paused,
-        "pausedUP" | "stoppedUP" => TorrentState::Completed,
-        "uploading" | "stalledUP" | "queuedUP" | "forcedUP" => TorrentState::Seeding,
-        "checkingDL" | "checkingUP" | "checkingResumeData" | "metaDL" | "queuedDL"
-        | "allocating" => TorrentState::Queued,
-        _ if progress >= 1.0 => TorrentState::Seeding,
-        _ => TorrentState::Downloading,
     }
 }
 
@@ -125,63 +124,12 @@ impl QBittorrent {
         Ok(format!("qBittorrent {}", version.trim()))
     }
 
-    pub fn status(&self, client_ref: &str) -> Result<Option<TorrentStatus>> {
-        let torrents = self.torrents_info(&[("hashes", client_ref)])?;
-        let Some(t) = torrents.first() else {
-            return Ok(None);
-        };
-        let progress = t.get("progress").and_then(Value::as_f64).unwrap_or(0.0);
-        let qstate = t.get("state").and_then(Value::as_str).unwrap_or("");
-        let files: Vec<String> = self
-            .get("/api/v2/torrents/files", &[("hash", client_ref)])
-            .and_then(|r| r.json::<Vec<Value>>())
-            .map(|fs| {
-                fs.iter()
-                    .filter_map(|f| f.get("name").and_then(Value::as_str))
-                    .map(str::to_string)
-                    .collect()
-            })
-            .unwrap_or_default();
-        Ok(Some(TorrentStatus {
-            client_ref: client_ref.to_string(),
-            name: t
-                .get("name")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_string(),
-            info_hash: Some(client_ref.to_string()),
-            progress,
-            state: state_of(qstate, progress),
-            down_bps: t.get("dlspeed").and_then(Value::as_u64).unwrap_or(0),
-            up_bps: t.get("upspeed").and_then(Value::as_u64).unwrap_or(0),
-            // Connected leechers + seeds currently in swarm.
-            peers: (t.get("num_leechs").and_then(Value::as_u64).unwrap_or(0)
-                + t.get("num_seeds").and_then(Value::as_u64).unwrap_or(0))
-                as u32,
-            // Total swarm size the tracker reported (incl. not-connected).
-            peers_seen: (t.get("num_incomplete").and_then(Value::as_u64).unwrap_or(0)
-                + t.get("num_complete").and_then(Value::as_u64).unwrap_or(0))
-                as u32,
-            size_bytes: t.get("size").and_then(Value::as_u64).unwrap_or(0),
-            save_path: t
-                .get("save_path")
-                .and_then(Value::as_str)
-                .map(str::to_string),
-            files,
-            error: matches!(qstate, "error" | "missingFiles").then(|| format!("state: {qstate}")),
-            lifetime_downloaded_bytes: t.get("downloaded").and_then(Value::as_u64).unwrap_or(0),
-            lifetime_uploaded_bytes: t.get("uploaded").and_then(Value::as_u64).unwrap_or(0),
-        }))
-    }
-
     pub fn pause(&self, client_ref: &str) -> Result<()> {
-        self.post("/api/v2/torrents/pause", &[("hashes", client_ref)])
-            .map(|_| ())
+        self.post_renamed("stop", "pause", &[("hashes", client_ref)])
     }
 
     pub fn resume(&self, client_ref: &str) -> Result<()> {
-        self.post("/api/v2/torrents/resume", &[("hashes", client_ref)])
-            .map(|_| ())
+        self.post_renamed("start", "resume", &[("hashes", client_ref)])
     }
 
     pub fn reannounce(&self, client_ref: &str) -> Result<()> {
@@ -246,6 +194,7 @@ mod tests {
     struct FakeQbit {
         base: String,
         seen: Arc<Mutex<Vec<String>>>,
+        targets: Arc<Mutex<Vec<String>>>,
         bodies: Arc<Mutex<Vec<Vec<u8>>>>,
         jar_dir: kroma_module_sdk::testing::TempDir,
     }
@@ -253,7 +202,7 @@ mod tests {
     // (status, body)
     type Reply = (u16, String);
 
-    fn read_request(reader: &mut impl BufRead) -> Option<(String, usize)> {
+    fn read_request(reader: &mut impl BufRead) -> Option<(String, String, usize)> {
         let mut first = String::new();
         if reader.read_line(&mut first).unwrap_or(0) == 0 {
             return None;
@@ -261,19 +210,14 @@ mod tests {
         // "GET /path?query HTTP/1.1" -> "GET /path"
         let mut parts = first.split_whitespace();
         let method = parts.next().unwrap_or("").to_string();
-        let path = parts
-            .next()
-            .unwrap_or("")
-            .split('?')
-            .next()
-            .unwrap_or("")
-            .to_string();
+        let target = parts.next().unwrap_or("").to_string();
+        let path = target.split('?').next().unwrap_or("").to_string();
 
         let mut len = 0usize;
         loop {
             let mut line = String::new();
             if reader.read_line(&mut line).unwrap_or(0) == 0 || line == "\r\n" {
-                return Some((format!("{method} {path}"), len));
+                return Some((format!("{method} {path}"), target, len));
             }
             if let Some(v) = line.to_ascii_lowercase().strip_prefix("content-length:") {
                 len = v.trim().parse().unwrap_or(0);
@@ -301,6 +245,8 @@ mod tests {
             let log = Arc::clone(&seen);
             let bodies = Arc::new(Mutex::new(Vec::new()));
             let kept = Arc::clone(&bodies);
+            let targets = Arc::new(Mutex::new(Vec::new()));
+            let heard = Arc::clone(&targets);
 
             std::thread::spawn(move || {
                 let mut counts: std::collections::HashMap<String, usize> =
@@ -308,9 +254,10 @@ mod tests {
                 for stream in listener.incoming() {
                     let Ok(mut stream) = stream else { break };
                     let mut reader = BufReader::new(stream.try_clone().unwrap());
-                    let Some((key, len)) = read_request(&mut reader) else {
+                    let Some((key, target, len)) = read_request(&mut reader) else {
                         continue;
                     };
+                    heard.lock().unwrap().push(target);
 
                     let mut body = vec![0u8; len];
                     let _ = reader.read_exact(&mut body);
@@ -327,6 +274,7 @@ mod tests {
             Self {
                 base: format!("http://127.0.0.1:{port}"),
                 seen,
+                targets,
                 bodies,
                 jar_dir: kroma_module_sdk::testing::temp_dir("qbit-jar"),
             }
@@ -344,6 +292,10 @@ mod tests {
 
         fn requests(&self) -> Vec<String> {
             self.seen.lock().unwrap().clone()
+        }
+
+        fn targets(&self) -> Vec<String> {
+            self.targets.lock().unwrap().clone()
         }
 
         fn impatient(&self) -> QBittorrent {
@@ -684,8 +636,8 @@ mod tests {
 
         let reqs = s.requests();
         for path in [
-            "POST /api/v2/torrents/pause",
-            "POST /api/v2/torrents/resume",
+            "POST /api/v2/torrents/stop",
+            "POST /api/v2/torrents/start",
             "POST /api/v2/torrents/reannounce",
             "POST /api/v2/torrents/delete",
         ] {
@@ -694,6 +646,110 @@ mod tests {
                 "{path} not called: {reqs:?}"
             );
         }
+    }
+
+    #[test]
+    #[cfg_attr(
+        target_family = "wasm",
+        ignore = "binds a test server, and a component holds no socket"
+    )]
+    fn a_qbittorrent_before_5_0_is_paused_and_resumed_by_the_old_names() {
+        let s = FakeQbit::start(|key, _| match key {
+            "POST /api/v2/torrents/stop" | "POST /api/v2/torrents/start" => {
+                (404, "Not Found".into())
+            }
+            _ => (200, "Ok.".into()),
+        });
+        let c = s.client();
+
+        c.pause("abc").unwrap();
+        c.resume("abc").unwrap();
+
+        let reqs = s.requests();
+        assert!(
+            reqs.contains(&"POST /api/v2/torrents/pause".to_string()),
+            "{reqs:?}"
+        );
+        assert!(
+            reqs.contains(&"POST /api/v2/torrents/resume".to_string()),
+            "{reqs:?}"
+        );
+    }
+
+    #[test]
+    #[cfg_attr(
+        target_family = "wasm",
+        ignore = "binds a test server, and a component holds no socket"
+    )]
+    fn a_pause_qbittorrent_refuses_for_another_reason_is_not_retried_under_the_old_name() {
+        let s = FakeQbit::start(|key, _| match key {
+            "POST /api/v2/torrents/stop" => (409, "Conflict".into()),
+            _ => (200, "Ok.".into()),
+        });
+
+        let err = s.client().pause("abc").unwrap_err().to_string();
+
+        assert!(err.contains("HTTP 409"), "{err}");
+        assert!(
+            !s.requests()
+                .contains(&"POST /api/v2/torrents/pause".to_string())
+        );
+    }
+
+    #[test]
+    #[cfg_attr(
+        target_family = "wasm",
+        ignore = "binds a test server, and a component holds no socket"
+    )]
+    fn statuses_read_every_torrent_in_one_call_without_file_lists() {
+        let s = FakeQbit::start(|key, _| match key {
+            "GET /api/v2/torrents/info" => (
+                200,
+                r#"[{"hash":"aaa","name":"A","progress":0.5,"state":"downloading","dlspeed":7},
+                    {"hash":"bbb","name":"B","progress":1.0,"state":"stoppedUP"}]"#
+                    .into(),
+            ),
+            _ => (200, "Ok.".into()),
+        });
+        let refs = ["aaa".to_string(), "bbb".to_string(), "gone".to_string()];
+
+        let statuses = s.client().statuses(&refs).unwrap();
+
+        let reqs = s.requests();
+        let info = s
+            .targets()
+            .into_iter()
+            .find(|t| t.starts_with("/api/v2/torrents/info?"))
+            .unwrap_or_default();
+        assert!(
+            ["aaa", "bbb", "gone"].iter().all(|r| info.contains(r)),
+            "{info}"
+        );
+        assert_eq!(statuses.len(), 2);
+        assert_eq!(statuses[0].client_ref, "aaa");
+        assert_eq!(statuses[0].down_bps, 7);
+        assert_eq!(statuses[1].state, TorrentState::Completed);
+        assert!(statuses.iter().all(|st| st.files.is_empty()));
+        assert_eq!(
+            reqs.iter()
+                .filter(|r| *r == "GET /api/v2/torrents/info")
+                .count(),
+            1
+        );
+        assert!(!reqs.contains(&"GET /api/v2/torrents/files".to_string()));
+    }
+
+    #[test]
+    fn statuses_of_nothing_ask_nothing() {
+        let def = ClientDef {
+            kind: "qbittorrent".into(),
+            url: "http://127.0.0.1:1".into(),
+            username: String::new(),
+            password: String::new(),
+        };
+        let client = QBittorrent::new(&def, std::path::PathBuf::from("/tmp/none.cookies"));
+
+        assert!(client.statuses(&[]).unwrap().is_empty());
     }
 
     #[test]
@@ -726,32 +782,6 @@ mod tests {
         assert!(name.starts_with("qbit-") && name.ends_with(".cookies"));
     }
 
-    #[test]
-    fn state_mapping_covers_every_qbit_state() {
-        assert_eq!(state_of("error", 0.5), TorrentState::Error);
-        assert_eq!(state_of("missingFiles", 0.5), TorrentState::Error);
-        assert_eq!(state_of("pausedDL", 0.3), TorrentState::Paused);
-        assert_eq!(state_of("stoppedDL", 0.3), TorrentState::Paused);
-        assert_eq!(state_of("pausedUP", 1.0), TorrentState::Completed);
-        assert_eq!(state_of("stoppedUP", 1.0), TorrentState::Completed);
-        for s in ["uploading", "stalledUP", "queuedUP", "forcedUP"] {
-            assert_eq!(state_of(s, 1.0), TorrentState::Seeding, "{s}");
-        }
-        for s in [
-            "checkingDL",
-            "checkingUP",
-            "checkingResumeData",
-            "metaDL",
-            "queuedDL",
-            "allocating",
-        ] {
-            assert_eq!(state_of(s, 0.0), TorrentState::Queued, "{s}");
-        }
-        // Unknown state falls back on progress: complete -> seeding, else downloading.
-        assert_eq!(state_of("downloading", 0.5), TorrentState::Downloading);
-        assert_eq!(state_of("weird", 1.0), TorrentState::Seeding);
-        assert_eq!(state_of("weird", 0.99), TorrentState::Downloading);
-    }
 
     #[test]
     fn new_trims_trailing_slash_from_base() {

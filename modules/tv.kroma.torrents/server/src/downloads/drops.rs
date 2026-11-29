@@ -17,6 +17,12 @@ impl DownloadManager {
         }
     }
 
+    /// Owes the drop of a download's torrent and data, which the monitor runs on
+    /// its next tick, so the caller does not wait for the client to delete files.
+    pub fn drop_later(&self, id: &str) {
+        self.defer_drop(id, "handed over by the import");
+    }
+
     pub(super) fn retry_deferred_drops(&self) {
         for id in self.deferred_drops() {
             match self

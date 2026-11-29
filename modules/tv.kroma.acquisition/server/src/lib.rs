@@ -13,6 +13,7 @@ pub mod dtos;
 pub mod failures;
 mod http;
 pub mod import;
+mod lease;
 pub mod on_demand;
 pub mod peers;
 pub mod release_flags;

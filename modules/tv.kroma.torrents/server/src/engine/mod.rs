@@ -115,6 +115,11 @@ pub trait DownloadClient: Send + Sync {
     }
     // `Ok(None)` = the engine no longer knows this torrent.
     fn status(&self, client_ref: &str) -> anyhow::Result<Option<TorrentStatus>>;
+    /// Every torrent of `client_refs` the engine still knows; one it forgot is
+    /// absent. File lists may be left empty.
+    fn statuses(&self, client_refs: &[String]) -> anyhow::Result<Vec<TorrentStatus>> {
+        one_by_one(self, client_refs)
+    }
     fn pause(&self, client_ref: &str) -> anyhow::Result<()>;
     fn resume(&self, client_ref: &str) -> anyhow::Result<()>;
     // Force a tracker / DHT re-announce now. Best-effort; the default is a
@@ -123,6 +128,17 @@ pub trait DownloadClient: Send + Sync {
         Ok(())
     }
     fn remove(&self, client_ref: &str, delete_data: bool) -> anyhow::Result<()>;
+}
+
+fn one_by_one<C: DownloadClient + ?Sized>(
+    client: &C,
+    client_refs: &[String],
+) -> anyhow::Result<Vec<TorrentStatus>> {
+    let mut found = Vec::new();
+    for client_ref in client_refs {
+        found.extend(client.status(client_ref)?);
+    }
+    Ok(found)
 }
 
 /// One configured client, as an engine is sent it with every call. `settings`

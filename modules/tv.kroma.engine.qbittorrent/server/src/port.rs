@@ -30,6 +30,10 @@ pub fn routes<S: HostCtx + Clone + Send + Sync + 'static>() -> Router<S> {
             post(add::<S>).layer(DefaultBodyLimit::max(MAX_ADD_BYTES)),
         )
         .route("/_port/tv.kroma.torrents/client/status", post(status::<S>))
+        .route(
+            "/_port/tv.kroma.torrents/client/statuses",
+            post(statuses::<S>),
+        )
         .route("/_port/tv.kroma.torrents/client/pause", post(pause::<S>))
         .route("/_port/tv.kroma.torrents/client/resume", post(resume::<S>))
         .route(
@@ -65,6 +69,7 @@ struct Args {
     download_dir: Option<String>,
     label: String,
     client_ref: String,
+    client_refs: Vec<String>,
     delete_data: bool,
     torrent_b64: Option<String>,
     info_hash: Option<String>,
@@ -107,7 +112,7 @@ fn engine<S: HostCtx>(host: &S, client: &Client) -> QBittorrent {
 
 async fn caps() -> Json<Result<serde_json::Value, String>> {
     Json(Ok(
-        serde_json::json!({ "protocols": ["torrent"], "torrent_file": true }),
+        serde_json::json!({ "protocols": ["torrent"], "torrent_file": true, "batch_status": true }),
     ))
 }
 
@@ -162,6 +167,17 @@ async fn status<S: HostCtx + Clone + Send + Sync + 'static>(
     polled
         .map(|found| Json(found.map(wire)))
         .map_err(|e| (StatusCode::BAD_GATEWAY, format!("{e:#}")))
+}
+
+async fn statuses<S: HostCtx + Clone + Send + Sync + 'static>(
+    State(host): State<S>,
+    Json(call): Json<Call>,
+) -> Json<Result<Vec<Status>, String>> {
+    port_reply(move || {
+        let found = engine(&host, &call.client).statuses(&call.args.client_refs)?;
+        Ok(found.into_iter().map(wire).collect())
+    })
+    .await
 }
 
 fn wire(s: crate::TorrentStatus) -> Status {
@@ -258,10 +274,21 @@ mod tests {
     async fn every_method_is_mounted_where_the_consumer_calls_it() {
         // A path renamed on one side only fails at runtime, in another process,
         // with no compile error anywhere.
-        for method in ["test", "add", "pause", "resume", "reannounce", "remove"] {
+        for method in [
+            "test",
+            "add",
+            "statuses",
+            "pause",
+            "resume",
+            "reannounce",
+            "remove",
+        ] {
             let (status, answer) = call(
                 &format!("/_port/tv.kroma.torrents/client/{method}"),
-                json!({ "client": unreachable_client(), "args": { "client_ref": "abc" } }),
+                json!({
+                    "client": unreachable_client(),
+                    "args": { "client_ref": "abc", "client_refs": ["abc"] },
+                }),
             )
             .await;
 
@@ -325,6 +352,7 @@ mod tests {
         assert_eq!(status, StatusCode::OK);
         assert_eq!(answer["Ok"]["protocols"], json!(["torrent"]));
         assert_eq!(answer["Ok"]["torrent_file"], json!(true));
+        assert_eq!(answer["Ok"]["batch_status"], json!(true));
     }
 
     #[tokio::test]

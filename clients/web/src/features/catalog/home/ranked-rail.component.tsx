@@ -22,7 +22,7 @@ import {
 } from '#web/features/catalog/home/entries';
 import { entryLink } from '#web/features/catalog/home/entry-link';
 import { useAuth } from '#web/shared/lib/auth';
-import { Image } from '#web/shared/ui';
+import { Image, LIFT_ROOM_ABOVE, LIFT_ROOM_BELOW } from '#web/shared/ui';
 
 const RANKED_CAP = 9;
 
@@ -34,11 +34,10 @@ const COLUMN = numeralColumn(NUMERAL_H);
 const NUMERAL_W = COLUMN - TUCK;
 const CELL_W = NUMERAL_W + POSTER_W;
 const GAP = 10;
-const PAD = 12;
 
 const sDefinition = styles({
-  rail: { height: POSTER_H + PAD * 2 },
-  content: { py: PAD },
+  rail: { height: POSTER_H + LIFT_ROOM_ABOVE + LIFT_ROOM_BELOW },
+  content: { pt: LIFT_ROOM_ABOVE, pb: LIFT_ROOM_BELOW },
   cell: { w: '100%', maxW: CELL_W, h: POSTER_H, self: 'center' },
   hit: { w: '100%', h: '100%', radius: 'xl', row: true, align: 'flex-end' },
   numeral: { w: COLUMN, me: -TUCK, align: 'flex-end' },

@@ -121,7 +121,7 @@ async fn drop_data<S: HostStorage + Clone + Send + Sync + 'static>(
         let Some(row) = ledger(&host).get(&req.id)? else {
             return Ok(false);
         };
-        manager.drop_data(&row);
+        manager.drop_later(&row.id);
         Ok(true)
     })
     .await

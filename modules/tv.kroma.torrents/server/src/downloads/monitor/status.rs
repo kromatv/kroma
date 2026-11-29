@@ -97,7 +97,7 @@ impl DownloadManager {
     }
 }
 
-fn is_finished(protocol: &str, status: &crate::TorrentStatus) -> bool {
+pub(super) fn is_finished(protocol: &str, status: &crate::TorrentStatus) -> bool {
     use crate::TorrentState::{Completed, Failed, Processing, Seeding};
     match status.state {
         Completed | Seeding => true,

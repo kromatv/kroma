@@ -13,10 +13,10 @@ use kroma_module_sdk::primitives::now_ms;
 use serde::{Deserialize, Serialize};
 
 use crate::auto::{AutoSummary, Pass, search_title};
+use crate::lease;
 use crate::peers::indexers::IndexerRef;
 use crate::upgrades::{Sweep, upgrade_pass};
 
-mod lease;
 mod queue;
 mod routes;
 mod start;
@@ -41,7 +41,7 @@ pub struct Unit {
 /// Searches every title a page queued. The `acquisition.ondemand` job.
 pub fn drain_queue<S: HostStorage>(state: &S, log: &dyn Fn(String)) -> Result<AutoSummary> {
     let mut summary = AutoSummary::default();
-    let Some(slot) = lease::claim(state.store(), now_ms())? else {
+    let Some(slot) = lease::SEARCH.claim(state.store(), now_ms())? else {
         log("another search is already running".into());
         return Ok(summary);
     };
@@ -62,7 +62,7 @@ pub fn drain_queue<S: HostStorage>(state: &S, log: &dyn Fn(String)) -> Result<Au
 /// `acquisition.cutoff` job.
 pub fn sweep_cutoff<S: HostStorage>(state: &S, log: &dyn Fn(String)) -> Result<AutoSummary> {
     let mut summary = AutoSummary::default();
-    let Some(slot) = lease::claim(state.store(), now_ms())? else {
+    let Some(slot) = lease::SEARCH.claim(state.store(), now_ms())? else {
         log("another search is already running".into());
         return Ok(summary);
     };
@@ -368,7 +368,8 @@ mod tests {
         let fakes = Fakes::new().offering(&[DUNE_1080]);
         let host = wanting_dune(&fakes).await;
         ask_for_dune(&host);
-        let held = lease::claim(host.store(), now_ms())
+        let held = lease::SEARCH
+            .claim(host.store(), now_ms())
             .unwrap()
             .expect("a free search");
 
@@ -410,7 +411,8 @@ mod tests {
     async fn a_cutoff_sweep_started_while_another_runs_does_nothing() {
         let fakes = Fakes::new();
         let host = host(&fakes).await;
-        let held = lease::claim(host.store(), now_ms())
+        let held = lease::SEARCH
+            .claim(host.store(), now_ms())
             .unwrap()
             .expect("a free search");
 

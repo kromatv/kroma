@@ -35,7 +35,7 @@ impl DownloadManager {
             crate::torrent_file::stored_bytes(&self.state_dir, self.uploaded_hash(row).as_deref())
         {
             tracing::info!(id = %row.id, bytes = bytes.len(), "starting from the uploaded .torrent");
-            return Ok(Prefetched::torrent(bytes));
+            return self.checked(row, bytes);
         }
         if !row.magnet_or_url.starts_with("http") {
             return Ok(Prefetched::default());
@@ -43,7 +43,7 @@ impl DownloadManager {
         match fetch_torrent_for(host, row) {
             Ok(bytes) => {
                 tracing::info!(id = %row.id, bytes = bytes.len(), "fetched .torrent ahead of the engine");
-                Ok(Prefetched::torrent(bytes))
+                self.checked(row, bytes)
             }
             Err(e) => self.refused(row, &format!("could not fetch .torrent from the indexer: {e:#}")),
         }
@@ -61,7 +61,7 @@ impl DownloadManager {
             return Ok(Prefetched::default());
         }
         match fetch_torrent_for(host, row) {
-            Ok(bytes) => Ok(Prefetched::torrent(bytes)),
+            Ok(bytes) => self.checked(row, bytes),
             Err(e) if e.is::<NotATorrent>() => {
                 self.refused(row, &format!("the release link is not a .torrent: {e:#}"))
             }
@@ -74,6 +74,20 @@ impl DownloadManager {
                 })
             }
         }
+    }
+
+    fn checked(&self, row: &DownloadRow, bytes: Vec<u8>) -> Result<Prefetched, ()> {
+        let Some(names) = crate::torrent_file::files_without_video(&bytes) else {
+            return Ok(Prefetched::torrent(bytes));
+        };
+        let listed: Vec<&str> = names.iter().take(5).map(String::as_str).collect();
+        self.refused(
+            row,
+            &format!(
+                "the .torrent holds no video file, only {}",
+                listed.join(", ")
+            ),
+        )
     }
 
     fn refused(&self, row: &DownloadRow, msg: &str) -> Result<Prefetched, ()> {
