@@ -13,15 +13,16 @@ const UNRATED: f32 = 0.55;
 const AVERAGE_RATING: f32 = 0.65;
 const FRESH_HALF_LIFE_DAYS: f32 = 30.0;
 
-/// How much each signal counts in a ranking. The first six are shares of a
-/// weighted mean, `similar` being what TMDB recommends beside the titles the
-/// viewer liked; `saved` is added to a saved title's score, `sway` is the
+/// How much each signal counts in a ranking. The first seven are shares of a
+/// weighted mean, `recent` being the taste of the last 14 days alone and
+/// `similar` what TMDB recommends beside the titles the viewer liked; `saved` is added to a saved title's score, `sway` is the
 /// width of the daily wobble, and `prior_votes` is how many votes at an
 /// average rating each rating is blended with, so one few people gave counts
 /// for less. 0 takes every rating as it stands.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Weights {
     pub taste: f32,
+    pub recent: f32,
     pub quality: f32,
     pub vector: f32,
     pub social: f32,
@@ -36,6 +37,7 @@ impl Weights {
     /// What the home ranks with.
     pub const HOME: Self = Self {
         taste: 0.50,
+        recent: 0.0,
         quality: 0.17,
         vector: 0.13,
         social: 0.10,
@@ -68,17 +70,27 @@ pub struct Scored<'a> {
     pub score: f32,
 }
 
+struct Fit {
+    taste: f32,
+    recent: f32,
+}
+
 struct Spans {
     taste: Option<(f32, f32)>,
+    recent: Option<(f32, f32)>,
     vector: Option<(f32, f32)>,
 }
 
 /// `pool` scored for the viewer, the best first.
 pub fn rank<'a>(signals: &Signals, pool: impl IntoIterator<Item = &'a Title>) -> Vec<Scored<'a>> {
     let pool: Vec<&Title> = pool.into_iter().collect();
-    let fits: Vec<f32> = pool.iter().map(|t| signals.taste.affinity(t)).collect();
+    let fits: Vec<Fit> = pool
+        .iter()
+        .map(|t| Fit { taste: signals.taste.affinity(t), recent: signals.taste.recent_affinity(t) })
+        .collect();
     let spans = Spans {
-        taste: span(fits.iter().copied()).filter(|_| !signals.taste.is_blank()),
+        taste: span(fits.iter().map(|f| f.taste)).filter(|_| !signals.taste.is_blank()),
+        recent: span(fits.iter().map(|f| f.recent)),
         vector: span(pool.iter().filter_map(|t| signals.vectors.get(&t.facts.id).copied())),
     };
     let mut scored: Vec<Scored> = pool
@@ -86,7 +98,7 @@ pub fn rank<'a>(signals: &Signals, pool: impl IntoIterator<Item = &'a Title>) ->
         .zip(&fits)
         .map(|(title, fit)| Scored {
             title,
-            score: score(signals, &spans, (title, *fit)),
+            score: score(signals, &spans, (title, fit)),
         })
         .collect();
     scored.sort_by(|a, b| {
@@ -97,7 +109,7 @@ pub fn rank<'a>(signals: &Signals, pool: impl IntoIterator<Item = &'a Title>) ->
     scored
 }
 
-fn score(signals: &Signals, spans: &Spans, (title, fit): (&Title, f32)) -> f32 {
+fn score(signals: &Signals, spans: &Spans, (title, fit): (&Title, &Fit)) -> f32 {
     let w = &signals.weights;
     let id = &title.facts.id;
     let mut sum = w.quality * trusted(title, w.prior_votes)
@@ -105,13 +117,16 @@ fn score(signals: &Signals, spans: &Spans, (title, fit): (&Title, f32)) -> f32 {
         + w.social * signals.social.get(id).copied().unwrap_or(0.0)
         + w.similar * signals.taste.similar.get(id).copied().unwrap_or(0.0);
     let mut weight = w.quality + w.fresh + w.social + w.similar;
-    if let Some((low, spread)) = spans.taste {
-        sum += w.taste * (fit - low) / spread;
-        weight += w.taste;
-    }
-    if let (Some((low, spread)), Some(cosine)) = (spans.vector, signals.vectors.get(id)) {
-        sum += w.vector * (cosine - low) / spread;
-        weight += w.vector;
+    let spanned = [
+        (w.taste, spans.taste, Some(fit.taste)),
+        (w.recent, spans.recent, Some(fit.recent)),
+        (w.vector, spans.vector, signals.vectors.get(id).copied()),
+    ];
+    for (share, span, value) in spanned {
+        if let (Some((low, spread)), Some(value)) = (span, value) {
+            sum += share * (value - low) / spread;
+            weight += share;
+        }
     }
     let mut score = if weight > 0.0 { sum / weight } else { 0.0 };
     if signals.taste.saved.contains(id) {

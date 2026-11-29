@@ -23,6 +23,7 @@ const SHOW_CEILING: f32 = 1.4;
 const EPISODES_TO_CONVINCE: f32 = 3.0;
 const SHOW_SAMPLED_AND_LEFT: f32 = -0.3;
 const SHOW_SETTLED_AFTER_DAYS: i64 = 7;
+const RECENT_DAYS: i64 = 14;
 
 /// How much one title counts for (above zero) or against (below) a viewer's
 /// taste. Zero for one they only just started.
@@ -71,6 +72,8 @@ fn fade(idle_days: i64) -> f32 {
 pub struct Taste {
     features: HashMap<Feature, f32>,
     norm: f32,
+    recent: HashMap<Feature, f32>,
+    recent_norm: f32,
     /// Titles that counted for the taste, the strongest first.
     pub liked: Vec<(String, f32)>,
     /// Titles a recommendation must not offer again: watched, in flight or
@@ -89,28 +92,34 @@ impl Taste {
             let Some(title) = catalog.get(id) else {
                 continue;
             };
-            taste.last_at.insert(id.clone(), engagement.last_at);
-            if engagement.listed {
-                taste.saved.insert(id.clone());
-            }
-            if engagement.started > 0 || engagement.plays > 0 {
-                taste.seen.insert(id.clone());
-            }
+            taste.note(id, engagement);
             let weight = weight(engagement, title.facts.show, now);
             if weight == 0.0 {
                 continue;
             }
-            for (feature, value) in &title.features {
-                *taste.features.entry(feature.clone()).or_default() += weight * value;
+            add(&mut taste.features, title, weight);
+            if now - engagement.last_at <= RECENT_DAYS * DAY {
+                add(&mut taste.recent, title, weight);
             }
             if weight > 0.0 {
                 taste.liked.push((id.clone(), weight));
             }
         }
         taste.liked.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-        taste.norm = taste.features.values().map(|w| w * w).sum::<f32>().sqrt();
+        taste.norm = norm(&taste.features);
+        taste.recent_norm = norm(&taste.recent);
         taste.similar = similar::recommended(catalog, &taste.liked);
         taste
+    }
+
+    fn note(&mut self, id: &str, engagement: &Engagement) {
+        self.last_at.insert(id.to_string(), engagement.last_at);
+        if engagement.listed {
+            self.saved.insert(id.to_string());
+        }
+        if engagement.started > 0 || engagement.plays > 0 {
+            self.seen.insert(id.to_string());
+        }
     }
 
     pub fn is_blank(&self) -> bool {
@@ -123,15 +132,13 @@ impl Taste {
 
     /// How well a title fits, on -1..1: the cosine between it and the taste.
     pub fn affinity(&self, title: &Title) -> f32 {
-        if self.norm == 0.0 {
-            return 0.0;
-        }
-        let dot: f32 = title
-            .features
-            .iter()
-            .map(|(feature, value)| value * self.features.get(feature).copied().unwrap_or(0.0))
-            .sum();
-        dot / self.norm
+        cosine(&self.features, self.norm, title)
+    }
+
+    /// How well a title fits what the viewer watched in the last 14 days, on
+    /// -1..1. 0 for every title when they watched nothing in that time.
+    pub fn recent_affinity(&self, title: &Title) -> f32 {
+        cosine(&self.recent, self.recent_norm, title)
     }
 
     /// The feature of `title` that counts most for this viewer, when one does.
@@ -171,6 +178,28 @@ impl Taste {
         out.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
         out
     }
+}
+
+fn add(into: &mut HashMap<Feature, f32>, title: &Title, weight: f32) {
+    for (feature, value) in &title.features {
+        *into.entry(feature.clone()).or_default() += weight * value;
+    }
+}
+
+fn norm(features: &HashMap<Feature, f32>) -> f32 {
+    features.values().map(|w| w * w).sum::<f32>().sqrt()
+}
+
+fn cosine(features: &HashMap<Feature, f32>, norm: f32, title: &Title) -> f32 {
+    if norm == 0.0 {
+        return 0.0;
+    }
+    let dot: f32 = title
+        .features
+        .iter()
+        .map(|(feature, value)| value * features.get(feature).copied().unwrap_or(0.0))
+        .sum();
+    dot / norm
 }
 
 #[cfg(test)]

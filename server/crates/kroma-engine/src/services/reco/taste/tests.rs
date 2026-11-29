@@ -136,3 +136,38 @@ fn one_film_is_not_a_leaning_and_two_are() {
     assert_eq!(genres.len(), 1);
     assert_eq!(genres[0].0, Feature::Genre(HORROR));
 }
+
+#[test]
+fn the_recent_taste_follows_the_last_two_weeks_where_the_long_one_follows_the_years() {
+    let catalog = Catalog::build(vec![
+        film("old-1", &[HORROR], &[], ""),
+        film("old-2", &[HORROR], &[], ""),
+        film("old-3", &[HORROR], &[], ""),
+        film("new", &[COMEDY], &[], ""),
+        film("more-horror", &[HORROR], &[], ""),
+        film("more-comedy", &[COMEDY], &[], ""),
+    ]);
+    let history = HashMap::from([
+        ("old-1".to_string(), finished(200)),
+        ("old-2".to_string(), finished(210)),
+        ("old-3".to_string(), finished(220)),
+        ("new".to_string(), finished(3)),
+    ]);
+
+    let taste = Taste::read(&catalog, &history, NOW);
+    let title = |id: &str| catalog.get(id).unwrap();
+
+    assert!(taste.affinity(title("more-horror")) > taste.affinity(title("more-comedy")));
+    assert!(taste.recent_affinity(title("more-comedy")) > taste.recent_affinity(title("more-horror")));
+}
+
+#[test]
+fn nothing_watched_these_two_weeks_leaves_the_recent_taste_blank() {
+    let catalog = Catalog::build(vec![film("old", &[HORROR], &[], ""), film("more", &[HORROR], &[], "")]);
+    let history = HashMap::from([("old".to_string(), finished(30))]);
+
+    let taste = Taste::read(&catalog, &history, NOW);
+
+    assert_eq!(taste.recent_affinity(catalog.get("more").unwrap()), 0.0);
+    assert!(taste.affinity(catalog.get("more").unwrap()) > 0.0);
+}

@@ -93,6 +93,30 @@ fn what_tmdb_recommends_beside_a_liked_title_is_lifted_once_it_counts() {
 }
 
 #[test]
+fn what_was_watched_these_two_weeks_is_lifted_over_an_older_habit_once_it_counts() {
+    let mut library: Vec<_> = (0..6).map(|n| film(&format!("old-{n}"), &[HORROR], &[], "")).collect();
+    library.extend([film("new-1", &[COMEDY], &[], ""), film("new-2", &[COMEDY], &[], "")]);
+    library.extend([film("scary", &[HORROR], &[], ""), film("funny", &[COMEDY], &[], "")]);
+    let catalog = Catalog::build(library);
+    let finished = |days_ago: i64| Engagement {
+        started: 1,
+        finished: 1,
+        plays: 1,
+        last_at: NOW - days_ago * 86_400,
+        ..Engagement::default()
+    };
+    let mut history: HashMap<String, Engagement> = (0..6).map(|n| (format!("old-{n}"), finished(200))).collect();
+    history.extend([("new-1".to_string(), finished(3)), ("new-2".to_string(), finished(4))]);
+    let taste = Taste::read(&catalog, &history, NOW);
+    let none = HashMap::new();
+    let pool = || ["scary", "funny"].map(|id| catalog.get(id).unwrap());
+    let with = |weights| ids(&rank(&Signals { weights, ..signals(&taste, &none) }, pool()));
+
+    assert_eq!(with(Weights::HOME), ["scary", "funny"]);
+    assert_eq!(with(Weights { recent: 1.0, ..Weights::HOME }), ["funny", "scary"]);
+}
+
+#[test]
 fn a_saved_title_is_lifted_among_equals() {
     let catalog = Catalog::build(vec![film("a", &[COMEDY], &[], ""), film("b", &[COMEDY], &[], "")]);
     let history = HashMap::from([(
