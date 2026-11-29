@@ -31,28 +31,28 @@ function narrowLocal(local: SearchHit[], type: DiscoverType): SearchHit[] {
   return local.filter((h) => (type === 'movie' ? h.type === 'movie' : h.type !== 'movie'));
 }
 
-interface SearchScope {
+interface SearchAsk {
   client: WebRuntime['client'];
   q: string;
   type: DiscoverType;
   canDiscover: boolean;
 }
 
-function searchDiscovery({ client, q, type, canDiscover }: Readonly<SearchScope>) {
+function searchDiscovery({ client, q, type, canDiscover }: Readonly<SearchAsk>) {
   if (!canDiscover) {
     return Promise.resolve(NO_DISCOVER);
   }
   return client.discovery
     .search(q, { type })
-    .then((r) => r.results)
+    .then((r) => r.results.filter((entry) => !entry.inLibrary))
     .catch(() => NO_DISCOVER);
 }
 
-async function searchEverywhere(scope: Readonly<SearchScope>) {
-  const { client, q, type } = scope;
+async function searchEverywhere(ask: Readonly<SearchAsk>) {
+  const { client, q, type } = ask;
   const [{ results, people }, discover] = await Promise.all([
     client.media.search(q, { limit: 24 }).catch(() => NO_LOCAL),
-    searchDiscovery(scope),
+    searchDiscovery(ask),
   ]);
   return { local: narrowLocal(results, type), people, discover };
 }

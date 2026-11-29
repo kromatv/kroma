@@ -17,6 +17,7 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
+import type { SearchScope } from '#web/features/requests/discover-search';
 import { SearchResults } from '#web/features/requests/search-results.component';
 import { TrendingBrowse } from '#web/features/requests/trending.component';
 import { useDiscoverSearch, useTrending } from '#web/features/requests/use-discover-search.hook';
@@ -54,13 +55,17 @@ const sDefinition = styles({
 export function SearchPage({
   query,
   type,
+  scope,
   setQuery,
   setType,
+  setScope,
 }: Readonly<{
   query: string;
   type: DiscoverType;
+  scope: SearchScope;
   setQuery: (q: string) => void;
   setType: (t: DiscoverType) => void;
+  setScope: (scope: SearchScope) => void;
 }>) {
   const s = useStyles(sDefinition);
 
@@ -75,7 +80,7 @@ export function SearchPage({
   // discovery is available) or a local-only empty state.
   let body: ReactNode;
   if (searching) {
-    body = <SearchResults state={state} />;
+    body = <SearchResults state={state} scope={scope} onScopeChange={setScope} />;
   } else if (canDiscover) {
     body = <TrendingBrowse entries={trending.entries} loading={trending.loading} type={type} />;
   } else {

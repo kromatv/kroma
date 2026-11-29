@@ -19,6 +19,8 @@ import {
 
 import type { ReactNode } from 'react';
 import { DiscoverCard } from '#web/features/requests/discover-card.component';
+import type { SearchScope } from '#web/features/requests/discover-search';
+import { SearchScopeSwitch } from '#web/features/requests/search-scope.component';
 import type { DiscoverSearchState } from '#web/features/requests/use-discover-search.hook';
 import { imageUrl } from '#web/shared/lib/api';
 import { useAuth } from '#web/shared/lib/auth';
@@ -161,37 +163,41 @@ function People({ people }: Readonly<{ people: readonly PersonHit[] }>) {
   );
 }
 
-function foundNothing({ local, discover, people }: Readonly<DiscoverSearchState>): boolean {
+function foundNothing({ local, discover, people }: Readonly<SearchAnswers>): boolean {
   return local.length === 0 && discover.length === 0 && people.length === 0;
 }
 
-export function SearchResults({ state }: Readonly<{ state: DiscoverSearchState }>) {
+type SearchAnswers = Pick<DiscoverSearchState, 'local' | 'people' | 'discover'>;
+
+function within(state: Readonly<DiscoverSearchState>, scope: SearchScope): SearchAnswers {
+  if (scope === 'library') {
+    return { ...state, discover: [] };
+  }
+  if (scope === 'discover') {
+    return { ...state, local: [], people: [] };
+  }
+  return state;
+}
+
+function NothingFound() {
   const t = useT();
-
-  if (state.loading) {
-    return (
-      <Box mt={32}>
-        <SkeletonRow count={10} />
-      </Box>
-    );
-  }
-
-  if (foundNothing(state)) {
-    return (
-      <EmptyState.Root icon="mood-empty">
-        <EmptyState.Title>{t('discover.noResults')}</EmptyState.Title>
-        <EmptyState.Hint>{t('discover.noResultsHint')}</EmptyState.Hint>
-      </EmptyState.Root>
-    );
-  }
-
   return (
-    <Box mt={28}>
-      {state.people.length > 0 ? <People people={state.people} /> : null}
-      {state.local.length > 0 ? (
-        <Section title={t('discover.sectionLibrary')} count={state.local.length}>
+    <EmptyState.Root icon="mood-empty">
+      <EmptyState.Title>{t('discover.noResults')}</EmptyState.Title>
+      <EmptyState.Hint>{t('discover.noResultsHint')}</EmptyState.Hint>
+    </EmptyState.Root>
+  );
+}
+
+function Answers({ answers }: Readonly<{ answers: SearchAnswers }>) {
+  const t = useT();
+  return (
+    <>
+      {answers.people.length > 0 ? <People people={answers.people} /> : null}
+      {answers.local.length > 0 ? (
+        <Section title={t('discover.sectionLibrary')} count={answers.local.length}>
           {(width) =>
-            state.local.map((hit) => {
+            answers.local.map((hit) => {
               // Stable, unique key from the hit's own id (show vs item/episode).
               const id = hit.type === 'show' ? hit.show.id : hit.item.id;
               return <LocalHit key={`${hit.type}-${id}`} hit={hit} width={width} />;
@@ -199,15 +205,48 @@ export function SearchResults({ state }: Readonly<{ state: DiscoverSearchState }
           }
         </Section>
       ) : null}
-      {state.canDiscover && state.discover.length > 0 ? (
-        <Section title={t('discover.sectionDiscover')} count={state.discover.length}>
+      {answers.discover.length > 0 ? (
+        <Section title={t('discover.sectionDiscover')} count={answers.discover.length}>
           {(width) =>
-            state.discover.map((entry) => (
+            answers.discover.map((entry) => (
               <DiscoverCard key={`${entry.kind}-${entry.tmdbId}`} entry={entry} width={width} />
             ))
           }
         </Section>
       ) : null}
+    </>
+  );
+}
+
+export function SearchResults({
+  state,
+  scope,
+  onScopeChange,
+}: Readonly<{
+  state: DiscoverSearchState;
+  scope: SearchScope;
+  onScopeChange: (next: SearchScope) => void;
+}>) {
+  if (state.loading) {
+    return (
+      <Box mt={32}>
+        <SkeletonRow count={10} />
+      </Box>
+    );
+  }
+  if (foundNothing(state)) {
+    return <NothingFound />;
+  }
+  const answers = within(state, state.canDiscover ? scope : 'all');
+  const counts = { library: state.local.length, discover: state.discover.length };
+  return (
+    <Box mt={28}>
+      {state.canDiscover ? (
+        <Box mb={28}>
+          <SearchScopeSwitch scope={scope} counts={counts} onScopeChange={onScopeChange} />
+        </Box>
+      ) : null}
+      {foundNothing(answers) ? <NothingFound /> : <Answers answers={answers} />}
     </Box>
   );
 }
