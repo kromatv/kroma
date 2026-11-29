@@ -1,9 +1,11 @@
 import { defineStory } from '@kromatv/workbench/story';
 import { Box } from '#ui/components/atoms/box';
+import { TagField } from './tag-field.component';
 import { Directors, Form, Genres, Studios } from './tag-field.fixtures';
 
 export const story = defineStory({
   group: 'Input',
+  aka: ['Combobox Chips'],
   width: { min: 300, max: 560 },
   args: { size: 'sm', invalid: false, disabled: false, presentation: 'auto' },
   controls: { size: ['sm', 'md', 'tv'], presentation: ['auto', 'panel', 'dialog'] },
@@ -33,6 +35,26 @@ The well is the one every entry wears, so a line of tags is exactly a `<Field.In
 Typing writes the query and the Root matches the items against it, case and accents aside, best first. Once something is typed the first suggestion is the active row. Enter adds it, Down and Up walk the rows, and Up from the first lets go of them so Enter adds the text as typed. A comma closes a name, and a pasted `Action, Comedy, Crime` is three. Backspace in an empty entry takes the last tag out. A name the field already holds is ignored however it is spelled, and `max` stops adding at that count.
 
 While the query names no suggestion exactly, the list ends on a row that adds it as typed. Its words default to the kit's "Add" and `addLabel` changes them.
+
+<Scene name="Multiple">
+  A combobox that holds several names. Each pick becomes a tag and the list leaves it out, and Backspace in the empty entry takes the last tag back.
+
+  <Box w={320} self="center">
+    <TagField.Root
+      label="Frameworks"
+      placeholder="Add framework"
+      defaultValue={['Next.js']}
+      presentation="panel"
+    >
+      <TagField.Item value="Next.js" />
+      <TagField.Item value="SvelteKit" />
+      <TagField.Item value="Nuxt.js" />
+      <TagField.Item value="Remix" />
+      <TagField.Item value="Astro" />
+      <TagField.Empty>No items found.</TagField.Empty>
+    </TagField.Root>
+  </Box>
+</Scene>
 
 ## Suggestions from a search
 

@@ -3,8 +3,7 @@
 //! [`Network::install`]; a module's are ruled when the module host asks on its
 //! behalf.
 
-use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::sync::Arc;
 
 use kroma_http::address::WebTarget;
 use kroma_http::egress::{Decision, Outgoing, Ruling};
@@ -42,7 +41,7 @@ pub use sockets::{LocalNetwork, LocalNetworks, RawSocket, SocketRefusal};
 pub use summary::{Summary, SummaryRow, Totals, MAX_DAYS};
 
 use middleware::Middleware;
-use offers::Offers;
+use offers::OfferCache;
 
 pub const NETWORK_POINT: &str = "network";
 
@@ -60,7 +59,7 @@ pub struct Network {
     listeners: DeclaredListeners,
     journal: Journal,
     inbound: InboundJournal,
-    offers: Mutex<Option<(Instant, Offers)>>,
+    offers: Arc<OfferCache>,
     core_port: Option<u16>,
     https_port: Option<u16>,
     declared: DeclaredPermissions,
@@ -80,7 +79,7 @@ impl Network {
             listeners: Arc::new(Vec::new),
             journal: Journal::default(),
             inbound: InboundJournal::default(),
-            offers: Mutex::new(None),
+            offers: Arc::default(),
             core_port: None,
             https_port: None,
             declared: Arc::new(|_| None),

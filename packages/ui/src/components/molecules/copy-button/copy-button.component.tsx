@@ -2,14 +2,17 @@ import { Button, type ButtonSize, type ButtonVariant } from '#ui/components/atom
 import type { IconName } from '#ui/components/atoms/icon';
 import { IconButton } from '#ui/components/atoms/icon-button';
 import { type CopyState, useCopy } from '#ui/lib/use-copy.hook';
+import { useTDefault } from '#ui/services/i18n';
 
 export interface CopyButtonProps {
   /** What lands on the clipboard. */
   value: string;
+  /** Defaults to the interface's "Copy". */
   label?: string;
+  /** Said once the write lands. Defaults to the interface's "Copied". */
   copiedLabel?: string;
   /** Said when the platform refuses the write: an insecure origin, or a
-   *  document that does not have focus. */
+   *  document that does not have focus. Defaults to the interface's own. */
   failedLabel?: string;
   size?: ButtonSize;
   variant?: ButtonVariant;
@@ -33,14 +36,15 @@ const GLYPH_OF: Record<CopyState, IconName> = {
  * one nor anywhere to paste. */
 export function CopyButton({
   value,
-  label = 'Copier',
-  copiedLabel = 'Copié',
-  failedLabel = 'Copie impossible',
+  label,
+  copiedLabel,
+  failedLabel,
   size = 'sm',
   variant = 'outline',
   iconOnly = false,
 }: Readonly<CopyButtonProps>) {
   const { available, state, copy } = useCopy();
+  const t = useTDefault();
   const onPress = () => copy(value);
 
   if (!available) {
@@ -49,7 +53,11 @@ export function CopyButton({
 
   // The glyph is the whole confirmation on the icon-only face, so the name has
   // to carry it too or the press reads as having done nothing.
-  const said = { idle: label, copied: copiedLabel, failed: failedLabel }[state];
+  const said = {
+    idle: label ?? t('common.copy'),
+    copied: copiedLabel ?? t('common.copied'),
+    failed: failedLabel ?? t('common.copyFailed'),
+  }[state];
 
   if (iconOnly) {
     return (

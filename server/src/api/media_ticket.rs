@@ -10,7 +10,7 @@ use kroma_media::Credential;
 use serde::Deserialize;
 
 use crate::api::error::json_error;
-use crate::api::extract::bearer_from_headers;
+use crate::api::extract::{bearer_from_headers, session_user};
 use crate::api::util::query;
 use crate::api::visibility::{self, Viewer};
 use crate::db;
@@ -73,7 +73,7 @@ impl FromRequestParts<SharedState> for MediaViewer {
         state: &SharedState,
     ) -> Result<Self, Self::Rejection> {
         if let Some(token) = bearer_from_headers(&parts.headers) {
-            let user = query(&state.db, move |pool| db::session_user(&pool, &token)).await?;
+            let user = session_user(state, token).await?;
             return media_viewer(state, user).await;
         }
         let presented = Query::<TicketQuery>::from_request_parts(parts, state)

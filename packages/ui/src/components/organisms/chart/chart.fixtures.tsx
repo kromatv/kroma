@@ -36,3 +36,12 @@ export const weeks = ['W09', 'W10', 'W11', 'W12', 'W13', 'W14'].map((at, index) 
 export const mbps = (value: number) => `${value.toFixed(1)} Mb/s`;
 
 export const hours = (value: number) => `${Math.round(value)} h`;
+
+export const VISITS = [
+  { month: 'January', desktop: 186, mobile: 80 },
+  { month: 'February', desktop: 305, mobile: 200 },
+  { month: 'March', desktop: 237, mobile: 120 },
+  { month: 'April', desktop: 73, mobile: 190 },
+  { month: 'May', desktop: 209, mobile: 130 },
+  { month: 'June', desktop: 214, mobile: 140 },
+];

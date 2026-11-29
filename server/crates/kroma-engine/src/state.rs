@@ -10,6 +10,7 @@ use crate::infra::external_subtitles::ExternalSubtitles;
 use crate::infra::metadata;
 use crate::infra::metrics::Metrics;
 use crate::infra::storyboard::Storyboard;
+use crate::services::account_cache::AccountCache;
 use crate::services::activity;
 use crate::services::jobs::JobManager;
 use crate::services::pairing::{handoff, quickconnect, Handoff, QuickConnect};
@@ -52,6 +53,7 @@ pub struct AppState {
     pub config: Config,
     pub ffprobe_available: bool,
     pub db: Pool,
+    pub account_cache: AccountCache,
     pub settings: Settings,
     pub metadata_cache: Arc<metadata::Cache>,
     pub art_refills: crate::services::art_refill::Inflight,
@@ -136,16 +138,7 @@ impl AppState {
         } = wiring;
         let hls = hls_engine(&config, &settings);
         let storyboard = Storyboard::new(&config.data_dir);
-        // Mint (or read back) this install's stable identity before anything can
-        // serve `/api/health`.
-        let instance_id = crate::services::settings::ensure_instance_id(&settings, &db);
-        let media_ticket_key = crate::services::media_ticket::signing_key(&settings, &db);
-        // Minted here rather than on the statistics job's first run: the settings
-        // page shows it and an operator quotes it to have their row erased, so it
-        // has to exist from the moment the feature is on rather than an hour later.
-        if settings.get_bool(crate::services::stats::ENABLED_KEY, false) {
-            crate::services::stats::ensure_identity(&settings, &db);
-        }
+        let (instance_id, media_ticket_key) = mint_identities(&settings, &db);
         let downloads = download_gate(&settings);
         apply_media_settings(&settings);
         let mut jobs = JobManager::new();
@@ -171,11 +164,13 @@ impl AppState {
         .with_core_ports(config.port, config.https_port_override)
         .with_declared(permissions));
         let direct = crate::services::direct::Direct::new(config.public_ip_url.clone());
+        let account_cache = AccountCache::new(&db);
         Arc::new_cyclic(|weak| AppState {
             config,
             ffprobe_available,
             progress: Arc::new(ProgressWriter::new(db.clone())),
             db,
+            account_cache,
             settings,
             metadata_cache: Arc::new(metadata::Cache::new()),
             art_refills: Default::default(),
@@ -218,6 +213,20 @@ impl AppState {
 fn apply_media_settings(settings: &Settings) {
     kroma_media::ffmpeg_gate::set_capacity(crate::services::settings::media_workers(settings));
     crate::services::settings::apply_encoder_choice(settings);
+}
+
+fn mint_identities(settings: &Settings, db: &Pool) -> (String, String) {
+    // Mint (or read back) this install's stable identity before anything can
+    // serve `/api/health`.
+    let instance_id = crate::services::settings::ensure_instance_id(settings, db);
+    let media_ticket_key = crate::services::media_ticket::signing_key(settings, db);
+    // Minted here rather than on the statistics job's first run: the settings
+    // page shows it and an operator quotes it to have their row erased, so it
+    // has to exist from the moment the feature is on rather than an hour later.
+    if settings.get_bool(crate::services::stats::ENABLED_KEY, false) {
+        crate::services::stats::ensure_identity(settings, db);
+    }
+    (instance_id, media_ticket_key)
 }
 
 fn download_gate(settings: &Settings) -> Arc<tokio::sync::Semaphore> {

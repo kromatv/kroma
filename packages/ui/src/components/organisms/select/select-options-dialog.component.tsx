@@ -9,10 +9,10 @@ import {
   DIALOG_ROW,
   SelectContext,
   type SelectDismissReason,
-  SelectRowContext,
   type SelectRowState,
   useSelect,
 } from './select-context';
+import { SelectEntries } from './select-entries.component';
 import type { SelectSurfaceProps } from './select-surface';
 
 // The dialog's two ways out, and it is handed neither: the backdrop belongs to
@@ -25,7 +25,7 @@ function dismissReason(pointerDriving: () => boolean): SelectDismissReason {
 const ENTRY_ROW: SelectRowState = { ...DIALOG_ROW, autoFocus: true };
 
 function SelectOptionsDialog(props: Readonly<SelectSurfaceProps>) {
-  const { open, onDismiss, label, items, options, values } = props;
+  const { open, onDismiss, label, entries, options, values } = props;
   const pointerDriving = usePointerDriving();
   const select = useSelect('Root');
   const entry = Math.max(
@@ -41,11 +41,10 @@ function SelectOptionsDialog(props: Readonly<SelectSurfaceProps>) {
     >
       <SelectContext value={select}>
         <FocusColumn>
-          {items.map((item, index) => (
-            <SelectRowContext key={item.key} value={index === entry ? ENTRY_ROW : DIALOG_ROW}>
-              {item}
-            </SelectRowContext>
-          ))}
+          <SelectEntries
+            entries={entries}
+            rowAt={(index) => (index === entry ? ENTRY_ROW : DIALOG_ROW)}
+          />
         </FocusColumn>
       </SelectContext>
     </Dialog.Root>

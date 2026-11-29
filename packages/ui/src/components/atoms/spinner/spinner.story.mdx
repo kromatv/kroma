@@ -1,4 +1,10 @@
 import { defineStory } from '@kromatv/workbench/story';
+import { Box } from '#ui/components/atoms/box';
+import { Button } from '#ui/components/atoms/button';
+import { Text } from '#ui/components/atoms/text';
+import { EmptyState } from '#ui/components/molecules/empty-state';
+import { InputGroup } from '#ui/components/molecules/input-group';
+import { ListRow } from '#ui/components/molecules/list-row';
 import { Spinner } from './spinner.component';
 
 export const story = defineStory({
@@ -9,3 +15,104 @@ export const story = defineStory({
 });
 
 The indeterminate waiting indicator. It runs on `Animated` rather than CSS keyframes, which makes it correct on all four targets and immune to the animation freeze of a hidden window.
+
+```tsx
+<Spinner label="Loading" />
+<Button loading label="Please wait" />
+```
+
+<Scene name="Processing payment">
+  In the leading slot of a row, beside what is being waited for. The row's label already says it, so the spinner takes no name of its own.
+
+  <Box w={320} self="center">
+    <ListRow.Root ground="surface">
+      <ListRow.Leading>
+        <Spinner size={16} />
+      </ListRow.Leading>
+      <ListRow.Label>Processing payment...</ListRow.Label>
+      <ListRow.Trailing>
+        <Text variant="meta">$100.00</Text>
+      </ListRow.Trailing>
+    </ListRow.Root>
+  </Box>
+</Scene>
+
+<Scene name="Customization">
+  `color` paints the arc and, faded, the track under it; `thickness` is the width of both.
+
+  <Box row align="center" gap={24}>
+    <Spinner label="Loading" />
+    <Spinner label="Loading" color="textMuted" />
+    <Spinner label="Loading" color="success" thickness={2} />
+  </Box>
+</Scene>
+
+<Scene name="Size">
+  `size` is the diameter in points, and the ring keeps a tenth of it, never under 2.5.
+
+  <Box row align="center" gap={24}>
+    <Spinner label="Loading" size={12} />
+    <Spinner label="Loading" size={16} />
+    <Spinner label="Loading" size={24} />
+    <Spinner label="Loading" size={32} />
+  </Box>
+</Scene>
+
+<Scene name="Button">
+  A button draws its own: `loading` puts the spinner where the glyph goes and ignores presses, and the button stays a focus stop.
+
+  <Box gap={16} align="center">
+    <Button size="sm" loading label="Loading..." />
+    <Button size="sm" variant="outline" loading label="Please wait" />
+    <Button size="sm" variant="glass" loading label="Processing" />
+  </Box>
+</Scene>
+
+<Scene name="Input Group">
+  An addon holds a spinner like any other mark: at the end of an entry, or in the bar under a text area beside what it is checking.
+
+  <Box gap={16} w={448} self="center">
+    <InputGroup.Root label="Message">
+      <InputGroup.Input placeholder="Send a message..." disabled physicalKeyboard />
+      <InputGroup.Addon align="inline-end">
+        <Spinner size={16} />
+      </InputGroup.Addon>
+    </InputGroup.Root>
+    <InputGroup.Root label="Message">
+      <InputGroup.Textarea rows={3} placeholder="Send a message..." disabled physicalKeyboard />
+      <InputGroup.Addon align="block-end">
+        <Spinner size={16} />
+        <InputGroup.Text>Validating...</InputGroup.Text>
+        <Box flex />
+        <InputGroup.IconButton variant="primary" icon="arrow-up" label="Send" />
+      </InputGroup.Addon>
+    </InputGroup.Root>
+  </Box>
+</Scene>
+
+<Scene name="Empty">
+  `<EmptyState.Media>` takes a spinner in its well, for a page that is busy rather than empty.
+
+  <EmptyState.Root>
+    <EmptyState.Media>
+      <Spinner size={24} />
+    </EmptyState.Media>
+    <EmptyState.Title>Processing your request</EmptyState.Title>
+    <EmptyState.Hint>
+      Please wait while we process your request. Do not refresh the page.
+    </EmptyState.Hint>
+    <EmptyState.Actions>
+      <Button variant="outline" size="sm" label="Cancel" />
+    </EmptyState.Actions>
+  </EmptyState.Root>
+</Scene>
+
+<Do>
+- Name a spinner that stands alone with `label`, so assistive tech says what is being waited for.
+- Reach for `<Button loading>` rather than writing a spinner into a button.
+</Do>
+
+<Dont>
+- Name a spinner inside a row or a control that already says it is busy: a second name is noise.
+- Use it for work whose share is known. That is a `<Progress>`.
+</Dont>

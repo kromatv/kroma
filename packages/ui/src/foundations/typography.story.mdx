@@ -2,7 +2,7 @@ import { defineStory } from '@kromatv/workbench/story';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { BASE_RAMP, mobileType, mobileTypeSpec, TV_RAMP, typeSpec } from '#ui/core/tokens';
-import { SPECIMEN, tracking, metrics, Row, Section } from './typography.fixtures';
+import { SPECIMEN, tracking, metrics, Row, Section, SectionHeading, Blockquote, InlineCode, TreasuryTable, JokeTaxList } from './typography.fixtures';
 
 export const story = defineStory({
   group: 'Foundations',
@@ -55,3 +55,96 @@ export const story = defineStory({
 });
 
 Bricolage Grotesque for headings, Hanken Grotesk for everything else. Every step is a size AND its leading, so a call site never states either. The 10-foot ramp is drawn on the fixed 1920x1080 canvas, largest first; the mobile ramp is in real points.
+
+A piece of prose is written in those roles and nothing else: a heading is a role, a paragraph is `body`, and a quieter line is the same role in a quieter colour. The kit draws the parts prose is made of as components, `<List>` for a list and `<Table>` for a table, and a heading says it is one with `accessibilityRole="header"`. The scenes below are the elements of a page one at a time; *The Joke Tax Chronicles* is all of them on one.
+
+```tsx
+<Text variant="h1" accessibilityRole="header">Taxing Laughter</Text>
+<Text>Once upon a time, in a far-off land, there was a very lazy king.</Text>
+<Text variant="meta" color="textMuted">Enter your email address.</Text>
+```
+
+<Scene name="h1">
+  <Text variant="h1" accessibilityRole="header">
+    Taxing Laughter: The Joke Tax Chronicles
+  </Text>
+</Scene>
+
+<Scene name="h2">
+  A section heading over a rule.
+
+  <SectionHeading>The People of the Kingdom</SectionHeading>
+</Scene>
+
+<Scene name="h3">
+  <Text variant="subheading" accessibilityRole="header">
+    The Joke Tax
+  </Text>
+</Scene>
+
+<Scene name="h4">
+  <Text variant="title" accessibilityRole="header">
+    People stopped telling jokes
+  </Text>
+</Scene>
+
+<Scene name="p">
+  `body` is the reading role, and the default.
+
+  <Text>
+    The king, seeing how much happier his subjects were, realized the error of his ways and repealed the joke tax.
+  </Text>
+</Scene>
+
+<Scene name="blockquote">
+  <Blockquote>
+    "After all," he said, "everyone enjoys a good joke, so it's only fair that they should pay for the privilege."
+  </Blockquote>
+</Scene>
+
+<Scene name="table">
+  <TreasuryTable />
+</Scene>
+
+<Scene name="list">
+  <JokeTaxList />
+</Scene>
+
+<Scene name="Inline code">
+  `font="mono"` keeps the role's size and rhythm and changes only the face.
+
+  <InlineCode>@radix-ui/react-alert-dialog</InlineCode>
+</Scene>
+
+<Scene name="Lead">
+  The base tier has no larger reading size: an introduction is `body` in `textMuted`.
+
+  <Text color="textMuted">
+    A modal dialog that interrupts the user with important content and expects a response.
+  </Text>
+</Scene>
+
+<Scene name="Large">
+  <Text variant="cardTitle">Are you absolutely sure?</Text>
+</Scene>
+
+<Scene name="Small">
+  <Text variant="label">Email address</Text>
+</Scene>
+
+<Scene name="Muted">
+  <Text variant="meta" color="textMuted">
+    Enter your email address.
+  </Text>
+</Scene>
+
+<Do>
+- Pick the role that names what the text is: `heading`, `body`, `label`, `meta`.
+- Make a line quieter with its colour, `textMuted` or `textDim`, and keep its role.
+- Set a heading with `accessibilityRole="header"`, so it is announced as one.
+</Do>
+
+<Dont>
+- State a size, a weight or a leading on a `<Text>`: a size the ramp does not have is a role it is missing.
+- Draw a list or a table out of rows of text: `<List>` and `<Table>` carry the semantics.
+</Dont>

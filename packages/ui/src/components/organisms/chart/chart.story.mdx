@@ -1,6 +1,6 @@
 import { defineStory } from '@kromatv/workbench/story';
 import { Chart } from './chart.component';
-import { CLOCK, REMOTE, LOCAL, traffic, asleep, patchy, weeks, mbps, hours } from './chart.fixtures';
+import { CLOCK, REMOTE, LOCAL, traffic, asleep, patchy, weeks, mbps, hours, VISITS } from './chart.fixtures';
 
 export const story = defineStory({
   group: 'Display',
@@ -139,6 +139,65 @@ A plot of one or more series over one shared scale. The Root owns the box, the s
 
   <Chart.Root data={traffic} width={160} height={40}>
     <Chart.Area series="remote" />
+  </Chart.Root>
+</Scene>
+
+## Your first chart
+
+shadcn builds its first chart in five steps, and so does this: the marks, then the grid, a scale, the readout and the key, each one more direct child of the Root. The data is desktop and mobile visitors over six months.
+
+<Scene name="Your First Chart">
+  Two series as bars. A `<Chart.Bar>` that does not say `stack` stands beside the ones declared before it, so each month is a pair, and each series takes the palette slot its position earns.
+
+  <Chart.Root data={VISITS} x="month" height={200} label="Desktop and mobile visitors, January to June">
+    <Chart.Bar series="desktop" label="Desktop" />
+    <Chart.Bar series="mobile" label="Mobile" />
+  </Chart.Root>
+</Scene>
+
+<Scene name="Add a Grid">
+  `<Chart.Grid>` rules the ground the bars are read against: horizontal levels only, since a bar is read by its height.
+
+  <Chart.Root data={VISITS} x="month" height={200} label="Desktop and mobile visitors, January to June">
+    <Chart.Grid />
+    <Chart.Bar series="desktop" label="Desktop" />
+    <Chart.Bar series="mobile" label="Mobile" />
+  </Chart.Root>
+</Scene>
+
+<Scene name="Add an Axis">
+  `<Chart.Axis edge="bottom">` names each sample from the field `x` points at. It labels every month while there is room, and one in every few once there is not.
+
+  <Chart.Root data={VISITS} x="month" height={200} label="Desktop and mobile visitors, January to June">
+    <Chart.Grid />
+    <Chart.Bar series="desktop" label="Desktop" />
+    <Chart.Bar series="mobile" label="Mobile" />
+    <Chart.Axis edge="bottom" />
+  </Chart.Root>
+</Scene>
+
+<Scene name="Add Tooltip">
+  `<Chart.Tooltip>` is what makes the plot follow a pointer at all: the month under it, and each series' value beside its colour.
+
+  <Chart.Root data={VISITS} x="month" height={200} label="Desktop and mobile visitors, January to June">
+    <Chart.Grid />
+    <Chart.Bar series="desktop" label="Desktop" />
+    <Chart.Bar series="mobile" label="Mobile" />
+    <Chart.Axis edge="bottom" />
+    <Chart.Tooltip />
+  </Chart.Root>
+</Scene>
+
+<Scene name="Add Legend">
+  `<Chart.Legend>` is read off the marks, so the key names exactly the series drawn, in their colours.
+
+  <Chart.Root data={VISITS} x="month" height={200} label="Desktop and mobile visitors, January to June">
+    <Chart.Grid />
+    <Chart.Bar series="desktop" label="Desktop" />
+    <Chart.Bar series="mobile" label="Mobile" />
+    <Chart.Axis edge="bottom" />
+    <Chart.Tooltip />
+    <Chart.Legend />
   </Chart.Root>
 </Scene>
 

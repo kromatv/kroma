@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
+import { type CornerValue, sharedStyle, type StyleScope, useStyleScope } from '#ui/core';
 import { Box } from '#ui/components/atoms/box';
 import { delegateOf, Focusable, type FocusableProps } from '#ui/components/atoms/focusable';
 import { useFrostCoat } from '#ui/components/atoms/frost';
@@ -25,6 +26,8 @@ interface ButtonProps extends Omit<
   size?: ButtonSize;
   /** Stretch to the width of the parent. */
   block?: boolean;
+  /** Corner by token or px, `pill` to round it off; a <ButtonGroup> still shapes a member. */
+  radius?: CornerValue;
   /** The active coat, which only the `outline` variant paints. It is paint and
    *  nothing else: a button that toggles something says so with `pressed`,
    *  which is what assistive tech hears. */
@@ -50,6 +53,10 @@ interface ButtonProps extends Omit<
   focusScale?: number;
 }
 
+function cornerOf(radius: CornerValue | undefined, scope: StyleScope) {
+  return radius === undefined ? null : sharedStyle(`button:radius:${radius}`, { radius }, scope);
+}
+
 /** The action primitive: a <Focusable>, so it is a mouse button in the browser and
  *  a D-pad target on a TV, with the amber ring and the design's 1.04 press scale
  *  already wired. The design itself lives in button-variants.ts. */
@@ -57,6 +64,7 @@ function Button({
   variant = 'primary',
   size,
   block = false,
+  radius,
   active = false,
   icon,
   iconRight,
@@ -72,15 +80,17 @@ function Button({
   onBlur,
   ...focusProps
 }: Readonly<ButtonProps>) {
+  const scope = useStyleScope();
   const entryDefaults = useEntryDefaults();
   const delegate = delegateOf(asChild, children);
   const group = useGroupMember(onFocus, onBlur);
   const shell = size ?? group.size ?? entryDefaults.size;
   const s = buttonVariants({ variant, size: shell, block, active }, { disabled });
-  const frost = useFrostCoat([s.root, style], {
+  const corner = cornerOf(radius, scope);
+  const frost = useFrostCoat([s.root, corner, style], {
     on: FROSTED.has(variant) || (disabled && !UNFILLED.has(variant)),
   });
-  const box = [frost.style, group.style, style];
+  const box = [frost.style, corner, group.style, style];
   return (
     <Focusable
       {...focusProps}

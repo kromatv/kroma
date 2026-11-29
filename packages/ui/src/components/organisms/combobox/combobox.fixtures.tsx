@@ -115,3 +115,53 @@ export function Form(args: Readonly<CastArgs>) {
     </Box>
   );
 }
+
+const COUNTRIES = [
+  { code: 'ar', label: 'Argentina', continent: 'South America' },
+  { code: 'au', label: 'Australia', continent: 'Oceania' },
+  { code: 'br', label: 'Brazil', continent: 'South America' },
+  { code: 'ca', label: 'Canada', continent: 'North America' },
+  { code: 'cn', label: 'China', continent: 'Asia' },
+  { code: 'co', label: 'Colombia', continent: 'South America' },
+  { code: 'eg', label: 'Egypt', continent: 'Africa' },
+  { code: 'fr', label: 'France', continent: 'Europe' },
+  { code: 'de', label: 'Germany', continent: 'Europe' },
+  { code: 'it', label: 'Italy', continent: 'Europe' },
+  { code: 'jp', label: 'Japan', continent: 'Asia' },
+  { code: 'ke', label: 'Kenya', continent: 'Africa' },
+  { code: 'mx', label: 'Mexico', continent: 'North America' },
+  { code: 'nz', label: 'New Zealand', continent: 'Oceania' },
+  { code: 'ng', label: 'Nigeria', continent: 'Africa' },
+  { code: 'za', label: 'South Africa', continent: 'Africa' },
+  { code: 'kr', label: 'South Korea', continent: 'Asia' },
+  { code: 'gb', label: 'United Kingdom', continent: 'Europe' },
+  { code: 'us', label: 'United States', continent: 'North America' },
+];
+
+interface CountriesProps {
+  placeholder: string;
+  presentation?: NonNullable<ComboboxRootProps['presentation']>;
+  hints?: boolean;
+}
+
+/** Twenty countries to search, each with its continent and code under it when `hints`. */
+export function Countries({
+  placeholder,
+  presentation = 'panel',
+  hints = false,
+}: Readonly<CountriesProps>) {
+  return (
+    <Box w={256} self="center">
+      <Combobox.Root label="Country" placeholder={placeholder} presentation={presentation}>
+        {COUNTRIES.map((country) => (
+          <Combobox.Item key={country.code} value={country.label}>
+            {hints ? (
+              <Combobox.Hint>{`${country.continent} (${country.code})`}</Combobox.Hint>
+            ) : null}
+          </Combobox.Item>
+        ))}
+        <Combobox.Empty>No countries found.</Combobox.Empty>
+      </Combobox.Root>
+    </Box>
+  );
+}

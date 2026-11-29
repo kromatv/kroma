@@ -1,8 +1,8 @@
 import { createContext, type ReactNode, useContext, useId } from 'react';
 import { Box } from '#ui/components/atoms/box';
-import { Divider } from '#ui/components/atoms/divider';
 import { Text } from '#ui/components/atoms/text';
 import { CONTROL } from '#ui/lib/field-shell';
+import { GroupRule } from '#ui/lib/group-rule.component';
 import type { MenuGroupProps } from './menu-choice';
 import { useMenuRow } from './menu-context';
 
@@ -52,11 +52,7 @@ function Header({ children }: Readonly<{ children: ReactNode }>) {
 
 /** A rule between two groups of actions. */
 function Separator() {
-  return (
-    <Box role="separator">
-      <Divider spacing={6} />
-    </Box>
-  );
+  return <GroupRule />;
 }
 
 export { Group, GroupFrame, GroupLabel, Header, Separator };

@@ -25,6 +25,8 @@ export type {
   AttachmentTriggerProps,
 } from './attachment';
 export { Attachment } from './attachment';
+export type { AvatarGroupEllipsisProps, AvatarGroupRootProps } from './avatar-group';
+export { AvatarGroup } from './avatar-group';
 export type { BackButtonProps } from './back-button';
 export { BackButton } from './back-button';
 export type {

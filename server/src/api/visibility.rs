@@ -12,8 +12,8 @@ use axum::http::request::Parts;
 use axum::response::Response;
 
 use crate::api::error::json_error;
-use crate::api::extract::AuthUser;
-use crate::api::util::{blocking, query};
+use crate::api::extract::{AuthUser, profile_of};
+use crate::api::util::query;
 use crate::db::{self, TitleAccess};
 use crate::model::{MediaItem, RequestKind, User};
 use crate::state::SharedState;
@@ -39,11 +39,12 @@ impl FromRequestParts<SharedState> for AuthViewer {
     }
 }
 
-/// `user` with the ceiling stored on its row, read on every request so a
-/// changed ceiling bites on the next one (ACCT-114).
+/// `user` with the ceiling stored on its row, answered from memory only while
+/// nothing it was read from has been written since, so a changed ceiling
+/// bites on the next request (ACCT-114).
 pub async fn viewer_of(state: &SharedState, user: User) -> Result<Viewer, Response> {
-    let engine = state.clone();
-    blocking(move || Viewer::load(&engine, user)).await
+    let profile = profile_of(state, user.id.clone()).await?;
+    Ok(Viewer::of(state, user, profile))
 }
 
 /// A title the caller may not see answers exactly as one that was never

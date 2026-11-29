@@ -25,3 +25,25 @@ describe('the toggle fills under a cursor', () => {
     );
   });
 });
+
+describe('an invalid control draws its edge in danger', () => {
+  it('edges an invalid checkbox in danger, at rest and under a cursor', () => {
+    expect(checkboxVariants({ invalid: true }).root.borderColor).toBe('var(--kroma-danger)');
+    expect(checkboxVariants({ invalid: true }, { hover: true }).root.borderColor).toBe(
+      'var(--kroma-danger)',
+    );
+  });
+
+  it('keeps the danger edge on a checked box over its amber fill', () => {
+    const root = checkboxVariants({ checked: true, invalid: true }).root;
+
+    expect(root.backgroundColor).toBe('var(--kroma-accent)');
+    expect(root.borderColor).toBe('var(--kroma-danger)');
+  });
+
+  it('edges an invalid radio in danger', () => {
+    expect(radioVariants({ invalid: true }, { hover: true }).root.borderColor).toBe(
+      'var(--kroma-danger)',
+    );
+  });
+});

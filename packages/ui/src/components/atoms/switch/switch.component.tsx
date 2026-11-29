@@ -52,8 +52,9 @@ const switchVariants = sv({
      * which a static style can't describe, but `checked` is still the
      * component's axis, and the workbench matrix reads the axes from here. */
     checked: { true: {} },
+    invalid: { true: { border: 'danger', _hover: { border: 'danger' } } },
   },
-  defaults: { size: 'sm', checked: false },
+  defaults: { size: 'sm', checked: false, invalid: false },
 });
 
 type SwitchSize = keyof typeof track;
@@ -74,13 +75,14 @@ interface SwitchProps extends Omit<
   /** `details.cancel()` keeps the switch as it was. */
   onCheckedChange?: (next: boolean, details: ChangeDetails) => void;
   size?: SwitchSize;
+  invalid?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
 /** The on/off primitive. A television has no gestures, so it is a Focusable that
  *  toggles on Select rather than a draggable thumb, and the track fills amber so
  *  the state reads from three metres. */
-function Switch({ size = 'sm', style, ...props }: Readonly<SwitchProps>) {
+function Switch({ size = 'sm', invalid = false, style, ...props }: Readonly<SwitchProps>) {
   const [{ checked, toggle }, focusProps] = useControl(switchControl, props);
   return (
     <Focusable
@@ -89,7 +91,7 @@ function Switch({ size = 'sm', style, ...props }: Readonly<SwitchProps>) {
       checked={checked}
       onPress={toggle}
       sv={switchVariants}
-      vars={{ size, checked }}
+      vars={{ size, checked, invalid }}
       style={style}
     >
       <Flip on={checked} travel={travelOf(size)} thumb={track[size].thumb} />
@@ -100,6 +102,7 @@ function Switch({ size = 'sm', style, ...props }: Readonly<SwitchProps>) {
 interface SwitchFaceProps {
   checked: boolean;
   size?: SwitchSize;
+  invalid?: boolean;
   style?: ViewStyle;
 }
 
@@ -110,11 +113,11 @@ interface SwitchFaceProps {
  * navigation, where a `Focusable` switch would be a second stop the D-pad has
  * to fight past).
  */
-function SwitchFace({ checked, size = 'sm', style }: Readonly<SwitchFaceProps>) {
+function SwitchFace({ checked, size = 'sm', invalid = false, style }: Readonly<SwitchFaceProps>) {
   const switchVariantsScoped = useSv(switchVariants);
 
   return (
-    <View style={[switchVariantsScoped({ size }).root, style]}>
+    <View style={[switchVariantsScoped({ size, invalid }).root, style]}>
       <Flip on={checked} travel={travelOf(size)} thumb={track[size].thumb} />
     </View>
   );

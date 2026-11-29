@@ -2,6 +2,7 @@
 
 use std::ops::{Deref, DerefMut};
 use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result};
@@ -9,6 +10,11 @@ use rusqlite::Connection;
 
 #[cfg(not(target_family = "wasm"))]
 use crate::PRAGMAS;
+
+mod watch;
+
+pub use watch::Generation;
+pub(crate) use watch::Watches;
 
 /// A small, cheap-to-clone WAL connection pool. Cloning shares the same idle
 /// connection set (it's an `Arc` inside). Read queries on separate
@@ -18,12 +24,18 @@ pub type Pool = Arc<PoolInner>;
 
 pub struct PoolInner {
     pub(crate) path: PathBuf,
-    pub(crate) idle: Mutex<Vec<Connection>>,
+    pub(crate) idle: Mutex<Vec<Kept>>,
     pub(crate) max_idle: usize,
+    pub(crate) watches: Arc<Watches>,
     // `None` for the core's own pool: the app is not scoped against itself. A
     // module's pool carries the grant its manifest declared (see [`Grant`]).
     #[cfg(not(target_family = "wasm"))]
     pub(crate) scope: Option<crate::authorizer::Scope>,
+}
+
+pub(crate) struct Kept {
+    conn: Connection,
+    changed: Arc<AtomicBool>,
 }
 
 impl PoolInner {
@@ -32,14 +44,29 @@ impl PoolInner {
         &self.path
     }
 
+    /// A [`Generation`] that moves when a statement on any of this pool's
+    /// connections changes a row of one of `tables`, then again when that
+    /// connection comes back to the pool, after its commit. Writes through
+    /// another pool or process, and a `DELETE` with no `WHERE` (which SQLite
+    /// runs without reporting rows), go unseen. A connection coming back after
+    /// such a change moves every watch of the pool.
+    #[cfg(not(target_family = "wasm"))]
+    pub fn watch(&self, tables: &[&str]) -> Generation {
+        self.watches.add(tables)
+    }
+
     // In a component the host opens the file, applies the pragmas and the grant.
     #[cfg(target_family = "wasm")]
-    fn open(&self) -> Result<Connection> {
-        Connection::open(&self.path).context("open sqlite connection")
+    fn open(&self) -> Result<Kept> {
+        let conn = Connection::open(&self.path).context("open sqlite connection")?;
+        Ok(Kept {
+            conn,
+            changed: Arc::default(),
+        })
     }
 
     #[cfg(not(target_family = "wasm"))]
-    fn open(&self) -> Result<Connection> {
+    fn open(&self) -> Result<Kept> {
         let conn = crate::own_file::connect(&self.path, self.scope.as_ref())?;
         conn.execute_batch(PRAGMAS).context("apply pragmas")?;
         // After the pragmas, never before: the authorizer denies PRAGMA, and
@@ -47,19 +74,21 @@ impl PoolInner {
         if let Some(scope) = &self.scope {
             scope.install(&conn).context("install storage grant")?;
         }
-        Ok(conn)
+        let changed = Arc::new(AtomicBool::new(false));
+        self.watches.hook(&conn, Arc::clone(&changed))?;
+        Ok(Kept { conn, changed })
     }
 
     /// Check out a connection (reused or freshly opened). Returned to the pool on
     /// drop, up to `max_idle`.
     pub fn get(self: &Arc<Self>) -> Result<PooledConn> {
         let reused = self.idle.lock().unwrap().pop();
-        let conn = match reused {
-            Some(c) => c,
+        let kept = match reused {
+            Some(k) => k,
             None => self.open()?,
         };
         Ok(PooledConn {
-            inner: Some(conn),
+            inner: Some(kept),
             pool: Arc::clone(self),
         })
     }
@@ -67,29 +96,30 @@ impl PoolInner {
 
 /// RAII connection handle; derefs to [`rusqlite::Connection`].
 pub struct PooledConn {
-    inner: Option<Connection>,
+    inner: Option<Kept>,
     pool: Pool,
 }
 
 impl Deref for PooledConn {
     type Target = Connection;
     fn deref(&self) -> &Connection {
-        self.inner.as_ref().expect("connection present")
+        &self.inner.as_ref().expect("connection present").conn
     }
 }
 
 impl DerefMut for PooledConn {
     fn deref_mut(&mut self) -> &mut Connection {
-        self.inner.as_mut().expect("connection present")
+        &mut self.inner.as_mut().expect("connection present").conn
     }
 }
 
 impl Drop for PooledConn {
     fn drop(&mut self) {
-        if let Some(conn) = self.inner.take() {
+        if let Some(kept) = self.inner.take() {
+            self.pool.watches.returned(&kept.changed);
             let mut idle = self.pool.idle.lock().unwrap();
             if idle.len() < self.pool.max_idle {
-                idle.push(conn);
+                idle.push(kept);
             }
         }
     }
@@ -122,5 +152,55 @@ mod pool_tests {
             max_idle,
             "connections past the cap are closed, not hoarded"
         );
+    }
+
+    fn pool_with_tables(tag: &str) -> crate::testing::TempPool {
+        let pool = crate::testing::temp_pool(tag);
+        pool.get()
+            .unwrap()
+            .execute_batch("CREATE TABLE seen (id INTEGER); CREATE TABLE other (id INTEGER);")
+            .unwrap();
+        pool
+    }
+
+    #[test]
+    fn a_write_to_a_watched_table_moves_its_generation() {
+        let pool = pool_with_tables("watch-write");
+        let generation = pool.watch(&["seen"]);
+        let before = generation.current();
+
+        pool.get()
+            .unwrap()
+            .execute("INSERT INTO seen VALUES (1)", [])
+            .unwrap();
+
+        assert_ne!(generation.current(), before);
+    }
+
+    #[test]
+    fn a_write_to_another_table_leaves_the_generation_where_it_was() {
+        let pool = pool_with_tables("watch-other");
+        let generation = pool.watch(&["seen"]);
+        let before = generation.current();
+
+        pool.get()
+            .unwrap()
+            .execute("INSERT INTO other VALUES (1)", [])
+            .unwrap();
+
+        assert_eq!(generation.current(), before);
+    }
+
+    #[test]
+    fn the_generation_moves_again_when_the_writing_connection_goes_back() {
+        let pool = pool_with_tables("watch-return");
+        let generation = pool.watch(&["seen"]);
+        let conn = pool.get().unwrap();
+        conn.execute("INSERT INTO seen VALUES (1)", []).unwrap();
+        let committed = generation.current();
+
+        drop(conn);
+
+        assert_ne!(generation.current(), committed);
     }
 }

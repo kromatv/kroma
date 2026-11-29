@@ -21,9 +21,19 @@ const OWNER_LOCALE: &str = "SELECT COALESCE((SELECT a.language FROM access_token
 /// `CH`), else the country the metadata language names. The owner's locale is
 /// the language their latest device asked in, or their account's own.
 pub fn household_country(settings: &Settings, config: &Config, pool: &Pool) -> String {
+    household_country_with(settings, config, || owner_region(pool))
+}
+
+/// [`household_country`] with the owner's region from `owner_region`, asked
+/// only when the admin chose no country.
+pub fn household_country_with(
+    settings: &Settings,
+    config: &Config,
+    owner_region: impl FnOnce() -> Option<String>,
+) -> String {
     let chosen = settings.get_str(RATINGS_COUNTRY_KEY, super::TMDB_LANGUAGE_AUTO);
     known(&chosen)
-        .or_else(|| owner_region(pool))
+        .or_else(owner_region)
         .unwrap_or_else(|| metadata_country(settings, config))
 }
 
@@ -52,7 +62,9 @@ pub(super) fn ratings_country_row(locale: &str, value: serde_json::Value) -> Set
     }
 }
 
-fn owner_region(pool: &Pool) -> Option<String> {
+/// The region of the owner's locale, the household's country when the admin
+/// chose none. Blocking: it reads the database.
+pub fn owner_region(pool: &Pool) -> Option<String> {
     let conn = pool.get().ok()?;
     let locale: Option<String> = conn.query_row(OWNER_LOCALE, [], |r| r.get(0)).ok()?;
     known(i18n::region(locale.as_deref()?)?)

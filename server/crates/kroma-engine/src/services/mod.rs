@@ -1,6 +1,7 @@
 //! Use-cases / orchestration: the domain workflows that coordinate the infra
 //! adapters and the database.
 
+pub mod account_cache;
 pub mod activity;
 pub mod art_beside;
 pub mod art_chosen;

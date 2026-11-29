@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 
 import { Box } from '#ui/components/atoms/box';
+import { Spinner } from '#ui/components/atoms/spinner';
 
-import { Toaster, type ToastPosition } from './toast';
+import { Toaster, type ToastOptions, type ToastPosition, toast } from './toast';
 
 export // The story's stand-in for a screen. <Toaster/> is a full-bleed layer over its
 // parent, so a demo has to give it one; the app gives it the view the shell
@@ -30,3 +31,30 @@ export const POSITIONS: ToastPosition[] = [
   'bottom-center',
   'bottom-end',
 ];
+
+export const TYPES: readonly (ToastOptions & { type: string })[] = [
+  { type: 'Default', message: 'Event has been created.' },
+  { type: 'Success', message: 'Event has been created.', icon: 'circle-check', tone: 'success' },
+  { type: 'Info', message: 'Arrive 10 minutes before the event.', icon: 'info-circle' },
+  {
+    type: 'Warning',
+    message: 'The event cannot start before 8:00 AM.',
+    icon: 'alert-triangle',
+    tone: 'accent',
+  },
+  {
+    type: 'Error',
+    message: 'The event could not be created.',
+    icon: 'alert-circle',
+    tone: 'danger',
+  },
+];
+
+const CREATING_MS = 2000;
+
+export function createEvent() {
+  toast({ message: 'Creating event...', icon: <Spinner size={22} />, duration: CREATING_MS });
+  setTimeout(() => {
+    toast({ message: 'Event created.', icon: 'circle-check', tone: 'success' });
+  }, CREATING_MS);
+}

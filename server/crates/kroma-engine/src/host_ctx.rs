@@ -42,7 +42,7 @@ impl HostCtx for AppState {
     }
 
     fn session_user(&self, token: &str) -> Option<User> {
-        kroma_db::session_user(&self.db, token).ok().flatten()
+        self.account_cache.session_user(token).ok().flatten()
     }
 
     fn require(&self, user: &User, perm: Permission) -> Result<(), Response> {

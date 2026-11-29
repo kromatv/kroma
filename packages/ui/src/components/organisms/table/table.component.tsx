@@ -55,7 +55,7 @@ interface TableRootProps {
   /** Where `autoSaveId` writes. Defaults to `localStorage`, which is null off
    *  the web. */
   storage?: ResizableStorage | null;
-  /** A DIRECT <Table.Header>, <Table.Body> or <Table.Row> child. */
+  /** A DIRECT <Table.Header>, <Table.Body>, <Table.Footer> or <Table.Row> child. */
   children?: ReactNode;
 }
 
@@ -78,6 +78,7 @@ function Root({
       sections.map((_, at) => ({
         variant,
         head: false,
+        foot: false,
         ruled: at !== 0,
         at,
         of: sections.length,
@@ -142,19 +143,32 @@ function GridScope({
 
 const NO_SORT: readonly SortColumn[] = [];
 
-function Section({ head, children }: Readonly<{ head: boolean } & TableSectionProps>) {
-  const { variant, ruled } = useTable(head ? 'Header' : 'Body');
+type Band = 'head' | 'body' | 'foot';
+
+const BAND = {
+  head: { part: 'Header', bg: 'surface2', inset: false },
+  body: { part: 'Body', bg: undefined, inset: true },
+  foot: { part: 'Footer', bg: 'surface2', inset: false },
+} as const;
+
+function Section({ band, children }: Readonly<{ band: Band } & TableSectionProps>) {
+  const { part, bg, inset } = BAND[band];
+  const { variant, ruled } = useTable(part);
+  const head = band === 'head';
+  const foot = band === 'foot';
   const rows = useMemo(() => parts(children), [children]);
   const places = useMemo(
-    () => rows.map((_, at) => ({ variant, head, ruled: ruled || at !== 0, at, of: rows.length })),
-    [variant, head, ruled, rows],
+    () =>
+      rows.map((_, at) => ({ variant, head, foot, ruled: ruled || at !== 0, at, of: rows.length })),
+    [variant, head, foot, ruled, rows],
   );
+  const framed = variant === 'framed';
   return (
     <Box
       role="rowgroup"
-      bg={head && variant === 'framed' ? 'surface2' : undefined}
-      px={variant === 'framed' ? MEMBER_INSET : undefined}
-      pb={variant === 'framed' && !head ? MEMBER_INSET : undefined}
+      bg={framed ? bg : undefined}
+      px={framed ? MEMBER_INSET : undefined}
+      pb={framed && inset ? MEMBER_INSET : undefined}
     >
       <Placed places={places} items={rows} />
     </Box>
@@ -162,11 +176,15 @@ function Section({ head, children }: Readonly<{ head: boolean } & TableSectionPr
 }
 
 function Header({ children }: Readonly<TableSectionProps>) {
-  return <Section head>{children}</Section>;
+  return <Section band="head">{children}</Section>;
 }
 
 function Body({ children }: Readonly<TableSectionProps>) {
-  return <Section head={false}>{children}</Section>;
+  return <Section band="body">{children}</Section>;
+}
+
+function Footer({ children }: Readonly<TableSectionProps>) {
+  return <Section band="foot">{children}</Section>;
 }
 
 /**
@@ -189,7 +207,7 @@ function Body({ children }: Readonly<TableSectionProps>) {
  * </Table.Root>
  * ```
  */
-const Table = { Root, Header, Body, Row, Cell };
+const Table = { Root, Header, Body, Footer, Row, Cell };
 
 export type { TableCellProps } from './table-cell.component';
 export type { TableRowProps } from './table-row.component';

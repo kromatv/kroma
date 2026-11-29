@@ -6,7 +6,8 @@ import { Kbd } from '#ui/components/atoms/kbd';
 import { Text } from '#ui/components/atoms/text';
 import { Command } from './command.component';
 import { useCommandResults } from './command-context.hook';
-import { LIBRARY, Tally, Palette } from './command.fixtures';
+import { LIBRARY, MenuOpener, Tally, Palette } from './command.fixtures';
+import { MANY, PLAIN_SUGGESTIONS, SETTINGS, SUGGESTIONS } from './app-commands.fixtures';
 
 export const story = defineStory({
   group: 'Overlays',
@@ -28,6 +29,8 @@ The search-and-jump overlay: one field, a grouped list that a query turns into o
 
 On the web the arrows drive a cursor the pointer shares, once the pointer has really moved: a row that slides under a mouse at rest does not take the cursor, so Enter opens what was typed for. On a television there is no keyboard, so the spatial navigator walks the rows and the palette draws no cursor of its own.
 
+**A shortcut is a face.** Give a row `shortcut`, its keys as they are printed (`⌘P`, `⇧⌘N`), and the end of the row draws one cap per key, a modifier as the glyph on it. The palette binds none of them and does not search them: a reader types what a row says.
+
 **Over a whole app**, pass `modal`: it draws above everything, holds the focus and the page's scroll, and gives the focus back when it closes. `useCommandKey(toggle)` binds the key that opens it, `⌘K` on Apple hardware and `Ctrl+K` on Windows and Linux, and `<CommandKeys />` draws that key.
 
 ```tsx
@@ -43,6 +46,30 @@ useCommandKey(toggle);
   </Command.Footer>
 </Command.Root>
 ```
+
+<Scene name="Basic">
+  A button that opens it, and three rows under one heading.
+
+  <MenuOpener items={PLAIN_SUGGESTIONS} />
+</Scene>
+
+<Scene name="Shortcuts">
+  `shortcut` draws each key on its own cap: the Command key as its glyph, the letter as it is printed.
+
+  <MenuOpener items={SETTINGS} />
+</Scene>
+
+<Scene name="Groups">
+  Rows are listed under their `group` in the order they come, with an icon in the same square well on every row and a shortcut at the end of the ones that have one.
+
+  <MenuOpener items={[...SUGGESTIONS, ...SETTINGS]} />
+</Scene>
+
+<Scene name="Scrollable">
+  Five groups and twenty-three rows. The list keeps one height whatever it holds, so nothing moves while typing, and the cursor scrolls it.
+
+  <MenuOpener items={MANY} />
+</Scene>
 
 <Do>
 - Give each row a `group`: a palette of thirty flat rows is a list, not a map.

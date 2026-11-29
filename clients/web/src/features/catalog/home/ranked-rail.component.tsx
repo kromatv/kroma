@@ -24,7 +24,7 @@ import { entryLink } from '#web/features/catalog/home/entry-link';
 import { useAuth } from '#web/shared/lib/auth';
 import { Image } from '#web/shared/ui';
 
-const RANKED_CAP = 9;
+const RANKED_CAP = 10;
 
 const POSTER_W = Math.round(rhythm.cardWidth * 0.78);
 const POSTER_H = Math.round(POSTER_W * 1.5);
