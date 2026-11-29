@@ -10,6 +10,8 @@ export const FOCUS_SCALE = 1.07;
 
 export interface SeekBarPaint {
   track: ColorValue;
+  /** The unplayed track under the intro and the credits. */
+  marked: ColorValue;
   buffered: ColorValue;
   played: readonly [string, string];
   playheadHalo: string;
@@ -19,6 +21,7 @@ export interface SeekBarPaint {
  *  the identical track. A function, so the accent follows the theme. */
 export const seekBarPaint = ({ colors }: import('#ui/core/theme').Theme): SeekBarPaint => ({
   track: 'rgba(255, 255, 255, 0.2)',
+  marked: 'accentBright/30',
   buffered: 'rgba(255, 255, 255, 0.28)',
   played: [colors.accent, colors.accentBright],
   playheadHalo: withAlpha(colors.accentWash, 0.5),

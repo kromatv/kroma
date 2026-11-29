@@ -1,3 +1,4 @@
+import type { Chapter } from '@kromatv/ui';
 // The controls themselves: scrims, title bar, transport row and the scrub bar
 // with its actions. Mounted only while controls are up; every press pokes the
 // auto-hide timer, and a finger on the controls or a scrub in flight holds it off.
@@ -38,7 +39,7 @@ export function ControlsFrame({
   engine,
   title,
   subtitle,
-  markers,
+  chapters,
   tileFor,
   insets,
   poke,
@@ -51,7 +52,7 @@ export function ControlsFrame({
   engine: Transport;
   title: string;
   subtitle?: string;
-  markers?: number[];
+  chapters?: readonly Chapter[];
   tileFor?: (abs: number) => StoryboardTile | null;
   insets: EdgeInsets;
   poke(): void;
@@ -133,7 +134,7 @@ export function ControlsFrame({
           onInteract={poke}
           hold={hold}
           tileFor={tileFor}
-          markers={markers}
+          chapters={chapters}
         />
         {/* Icon-only: labels ride on accessibility, not the row itself. */}
         <Box style={s.actionsRow}>

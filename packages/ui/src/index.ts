@@ -47,4 +47,5 @@ export type {
 export { useSubtitleGenerations } from './services/subtitle-generations.hook';
 export type { ThemeAudio } from './services/theme-audio.hook';
 export { useThemeAudio } from './services/theme-audio.hook';
+export { useChapters } from './services/chapters.hook';
 export { type UpNext, useUpNext } from './services/up-next.hook';

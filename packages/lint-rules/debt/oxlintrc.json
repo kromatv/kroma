@@ -186,7 +186,6 @@
         "modules/tv.kroma.acquisition/ui/src/fact-labels.ts",
         "modules/tv.kroma.acquisition/ui/src/monitoring-panel.component.tsx",
         "modules/tv.kroma.acquisition/ui/src/quality-target.ts",
-        "modules/tv.kroma.acquisition/ui/src/refusal-text.hook.ts",
         "modules/tv.kroma.acquisition/ui/src/release-breakdown.component.tsx",
         "modules/tv.kroma.acquisition/ui/src/release-numbers.component.tsx",
         "modules/tv.kroma.acquisition/ui/src/release-sort.ts",
@@ -495,7 +494,6 @@
         "packages/core/src/lang-table.ts",
         "packages/mail-relay/worker/mail-relay-worker.ts",
         "packages/ui/bundler/bundler.ts",
-        "packages/ui/src/components/organisms/player/parts/seek-bar/seek-bar.component.tsx",
         "packages/ui/src/components/organisms/player/parts/stats-panel/stats-panel.component.tsx"
       ],
       "rules": {
@@ -998,7 +996,6 @@
         "modules/tv.kroma.acquisition/ui/src/profiles-view.component.tsx",
         "modules/tv.kroma.acquisition/ui/src/quality-goal-card.component.tsx",
         "modules/tv.kroma.acquisition/ui/src/ranking-preview.component.tsx",
-        "modules/tv.kroma.acquisition/ui/src/refusal-text.hook.ts",
         "modules/tv.kroma.acquisition/ui/src/release-breakdown.component.tsx",
         "modules/tv.kroma.acquisition/ui/src/release-card.component.tsx",
         "modules/tv.kroma.acquisition/ui/src/release-facts.component.tsx",
@@ -1636,7 +1633,6 @@
         "modules/tv.kroma.acquisition/ui/src/coverage-draft.ts",
         "modules/tv.kroma.acquisition/ui/src/free-search-target.ts",
         "modules/tv.kroma.acquisition/ui/src/monitoring-search.component.tsx",
-        "modules/tv.kroma.acquisition/ui/src/refusal-text.hook.ts",
         "modules/tv.kroma.acquisition/ui/src/use-free-search.hook.ts",
         "modules/tv.kroma.indexer/ui/src/definition-filter.test.ts",
         "packages/bundler/src/deep-tier.ts",

@@ -53,6 +53,7 @@ async fn a_title_above_the_ceiling_is_refused_by_its_id_as_an_unknown_one_is() {
         ("GET", "/api/items/{id}/next"),
         ("GET", "/api/items/{id}/following"),
         ("GET", "/api/items/{id}/download"),
+        ("GET", "/api/items/{id}/chapters"),
         ("GET", "/api/items/{id}/subtitles/downloaded"),
         ("GET", "/api/progress/{id}"),
         ("DELETE", "/api/progress/{id}"),

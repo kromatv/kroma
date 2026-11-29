@@ -48,6 +48,10 @@
       "broke": 1,
       "changed": 1
     },
+    "file_chapters": {
+      "broke": 54,
+      "changed": 54
+    },
     "file_segments": {
       "broke": 1,
       "changed": 1
@@ -297,5 +301,5 @@
       "changed": 1
     }
   },
-  "version": 53
+  "version": 54
 }

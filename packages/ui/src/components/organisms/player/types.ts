@@ -99,8 +99,10 @@ export interface PlayerQuality {
 export interface Chapter {
   startMs: number;
   endMs: number;
-  title: string;
-  /** Marker origin, for the coloured intro/credits treatment when derived. */
+  /** Absent or empty when the file names none: the bar then calls it after its
+   *  kind or its number. */
+  title?: string | null;
+  /** The intro and the credits are drawn and named as such. */
   kind?: 'intro' | 'credits' | 'chapter';
 }
 

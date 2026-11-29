@@ -1,3 +1,4 @@
+import type { Chapter } from '@kromatv/ui';
 import { formatTimecode } from '@kromatv/ui/intl';
 import { Box, styles, Text, fontSizes, useStyles } from '@kromatv/ui/kit';
 import { useControlsHold } from './use-controls-hold.hook';
@@ -10,13 +11,13 @@ export function PlayerScrubRow({
   onInteract,
   hold,
   tileFor,
-  markers,
+  chapters,
 }: Readonly<{
   engine: Transport;
   onInteract(): void;
   hold?: () => () => void;
   tileFor?: (abs: number) => StoryboardTile | null;
-  markers?: number[];
+  chapters?: readonly Chapter[];
 }>) {
   const s = useStyles(definition);
 
@@ -28,7 +29,7 @@ export function PlayerScrubRow({
         dur={engine.dur}
         buffered={engine.buffered}
         tileFor={tileFor}
-        markers={markers}
+        chapters={chapters}
         onScrubStart={scrub.take}
         onScrubEnd={scrub.give}
         onSeek={(abs) => {

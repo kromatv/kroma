@@ -4,6 +4,7 @@ import type { EdgeInsets } from 'react-native-safe-area-context';
 import { useT } from '#mobile/lib/i18n';
 import type { Engine } from '#mobile/player/engine';
 import type { SheetView } from '#mobile/player/track-sheet.component';
+import { usePlayerChapters } from '#mobile/player/use-player-chapters.hook';
 import type { StoryboardTile } from '#mobile/player/use-storyboard.hook';
 import { ControlsFrame, RowShortcut } from './controls-frame.component';
 
@@ -39,6 +40,7 @@ export function ControlsLayer({
   onBarLayout(height: number): void;
 }>) {
   const t = useT();
+  const chapters = usePlayerChapters(item, { durSec: engine.dur, online: !engine.offline });
   const title = item.showTitle ?? item.metadata?.title ?? item.title;
   // For an episode the big line is the SHOW, so the subtitle carries both the
   // tag and the episode's own name: "S1E2 · The Kingsroad", the way the TV
@@ -59,7 +61,7 @@ export function ControlsLayer({
       engine={engine}
       title={title}
       subtitle={sub}
-      markers={(item.markers ?? []).map((m) => m.startMs / 1000)}
+      chapters={chapters}
       tileFor={tileFor}
       insets={insets}
       poke={poke}

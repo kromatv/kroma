@@ -15,7 +15,7 @@ export type { RemoteKey } from '#ui/lib/remote-keys';
 export type Spot = 'back' | 'progress' | 'skip' | ControlId;
 
 /** An open panel that captures navigation until dismissed. */
-export type Overlay = 'settings' | 'audio' | 'subtitles' | 'sheet' | null;
+export type Overlay = 'settings' | 'audio' | 'subtitles' | 'chapters' | 'sheet' | null;
 
 /**
  * Every focusable control in the middle row, in visual order. The cluster stops
