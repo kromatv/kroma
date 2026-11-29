@@ -8,6 +8,7 @@ pub mod evaluate;
 pub mod genre;
 pub mod rank;
 pub mod replay;
+mod similar;
 pub mod taste;
 
 use std::collections::HashMap;

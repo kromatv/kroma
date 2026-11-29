@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 use crate::db::Engagement;
 
 use super::catalog::{Catalog, Feature, Title};
+use super::similar;
 
 const DAY: i64 = 86_400;
 const HALF_LIFE_DAYS: f32 = 90.0;
@@ -76,6 +77,8 @@ pub struct Taste {
     /// dropped. A title only saved is not among them.
     pub seen: HashSet<String>,
     pub saved: HashSet<String>,
+    /// What TMDB recommends beside the liked titles, on 0..1.
+    pub similar: HashMap<String, f32>,
     last_at: HashMap<String, i64>,
 }
 
@@ -106,6 +109,7 @@ impl Taste {
         }
         taste.liked.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
         taste.norm = taste.features.values().map(|w| w * w).sum::<f32>().sqrt();
+        taste.similar = similar::recommended(catalog, &taste.liked);
         taste
     }
 

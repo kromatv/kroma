@@ -10,11 +10,15 @@ use super::taste::Taste;
 const DAY: f32 = 86_400.0;
 
 const UNRATED: f32 = 0.55;
+const AVERAGE_RATING: f32 = 0.65;
 const FRESH_HALF_LIFE_DAYS: f32 = 30.0;
 
-/// How much each signal counts in a ranking. The first five are shares of a
-/// weighted mean; `saved` is added to a saved title's score, and `sway` is the
-/// width of the daily wobble.
+/// How much each signal counts in a ranking. The first six are shares of a
+/// weighted mean, `similar` being what TMDB recommends beside the titles the
+/// viewer liked; `saved` is added to a saved title's score, `sway` is the
+/// width of the daily wobble, and `prior_votes` is how many votes at an
+/// average rating each rating is blended with, so one few people gave counts
+/// for less. 0 takes every rating as it stands.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Weights {
     pub taste: f32,
@@ -22,8 +26,10 @@ pub struct Weights {
     pub vector: f32,
     pub social: f32,
     pub fresh: f32,
+    pub similar: f32,
     pub saved: f32,
     pub sway: f32,
+    pub prior_votes: f32,
 }
 
 impl Weights {
@@ -34,8 +40,10 @@ impl Weights {
         vector: 0.13,
         social: 0.10,
         fresh: 0.10,
+        similar: 0.0,
         saved: 0.08,
         sway: 0.06,
+        prior_votes: 0.0,
     };
 }
 
@@ -92,10 +100,11 @@ pub fn rank<'a>(signals: &Signals, pool: impl IntoIterator<Item = &'a Title>) ->
 fn score(signals: &Signals, spans: &Spans, (title, fit): (&Title, f32)) -> f32 {
     let w = &signals.weights;
     let id = &title.facts.id;
-    let mut sum = w.quality * quality(title)
+    let mut sum = w.quality * trusted(title, w.prior_votes)
         + w.fresh * freshness(title.facts.added_at, signals.now)
-        + w.social * signals.social.get(id).copied().unwrap_or(0.0);
-    let mut weight = w.quality + w.fresh + w.social;
+        + w.social * signals.social.get(id).copied().unwrap_or(0.0)
+        + w.similar * signals.taste.similar.get(id).copied().unwrap_or(0.0);
+    let mut weight = w.quality + w.fresh + w.social + w.similar;
     if let Some((low, spread)) = spans.taste {
         sum += w.taste * (fit - low) / spread;
         weight += w.taste;
@@ -123,6 +132,17 @@ pub fn quality(title: &Title) -> f32 {
         .facts
         .rating
         .map_or(UNRATED, |r| (r / 10.0).clamp(0.0, 1.0))
+}
+
+fn trusted(title: &Title, prior_votes: f32) -> f32 {
+    let rated = quality(title);
+    match title.facts.votes {
+        Some(votes) if prior_votes > 0.0 && title.facts.rating.is_some() => {
+            let votes = votes as f32;
+            (votes * rated + prior_votes * AVERAGE_RATING) / (votes + prior_votes)
+        }
+        _ => rated,
+    }
 }
 
 pub fn freshness(added_at: i64, now: i64) -> f32 {
@@ -215,6 +235,10 @@ pub fn cowatched(plays: &[(String, String)], user_id: &str) -> HashMap<String, f
             *scores.entry((*title).to_string()).or_default() += kinship;
         }
     }
+    to_top(scores)
+}
+
+pub(super) fn to_top(mut scores: HashMap<String, f32>) -> HashMap<String, f32> {
     let top = scores.values().copied().fold(0.0, f32::max);
     if top > 0.0 {
         for score in scores.values_mut() {

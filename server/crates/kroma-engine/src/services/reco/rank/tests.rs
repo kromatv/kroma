@@ -60,6 +60,39 @@ fn with_no_history_the_better_rated_and_the_newer_lead() {
 }
 
 #[test]
+fn a_rating_few_people_gave_yields_to_a_lower_one_many_gave_once_votes_count() {
+    let mut hyped = film("hyped", &[COMEDY], &[], "");
+    (hyped.rating, hyped.votes) = (Some(9.0), Some(12));
+    let mut proven = film("proven", &[COMEDY], &[], "");
+    (proven.rating, proven.votes) = (Some(8.1), Some(20_000));
+    let catalog = Catalog::build(vec![hyped, proven]);
+    let taste = taste_for(&catalog, &[]);
+    let none = HashMap::new();
+    let with = |weights| ids(&rank(&Signals { weights, ..signals(&taste, &none) }, &catalog.titles));
+
+    assert_eq!(with(Weights::HOME), ["hyped", "proven"]);
+    assert_eq!(with(Weights { prior_votes: 300.0, ..Weights::HOME }), ["proven", "hyped"]);
+}
+
+#[test]
+fn what_tmdb_recommends_beside_a_liked_title_is_lifted_once_it_counts() {
+    let mut seen = film("seen", &[COMEDY], &[], "");
+    (seen.tmdb_id, seen.also_liked) = (Some(1), vec![2]);
+    let mut next = film("next", &[COMEDY], &[], "");
+    (next.tmdb_id, next.rating) = (Some(2), Some(6.0));
+    let mut other = film("other", &[COMEDY], &[], "");
+    (other.tmdb_id, other.rating) = (Some(3), Some(8.0));
+    let catalog = Catalog::build(vec![seen, next, other]);
+    let taste = taste_for(&catalog, &["seen"]);
+    let none = HashMap::new();
+    let pool = || catalog.titles.iter().filter(|t| t.facts.id != "seen");
+    let with = |weights| ids(&rank(&Signals { weights, ..signals(&taste, &none) }, pool()));
+
+    assert_eq!(with(Weights::HOME), ["other", "next"]);
+    assert_eq!(with(Weights { similar: 0.15, ..Weights::HOME }), ["next", "other"]);
+}
+
+#[test]
 fn a_saved_title_is_lifted_among_equals() {
     let catalog = Catalog::build(vec![film("a", &[COMEDY], &[], ""), film("b", &[COMEDY], &[], "")]);
     let history = HashMap::from([(
