@@ -20,6 +20,8 @@ interface TableRowProps {
   /** Render onto the one element the children name, so a row that goes
    *  somewhere is a real link. The row keeps its `role="row"`. */
   asChild?: boolean;
+  /** Paints the row as picked; the checkbox in it is what assistive tech hears. */
+  selected?: boolean;
   /** A DIRECT <Table.Cell> child per column. Under `asChild` it is instead the
    *  one element the row renders as, whose own children are the cells. */
   children?: ReactNode;
@@ -35,15 +37,16 @@ function hostOf(children: ReactNode): RowHost {
   return host;
 }
 
-function Row({ asChild = false, children }: Readonly<TableRowProps>) {
+function Row({ asChild = false, selected, children }: Readonly<TableRowProps>) {
   const s = useStyles(sDefinition);
 
   const scope = useStyleScope();
   const corner = useRingScope()?.corner ?? 0;
-  const { variant, head, ruled } = useTable('Row');
+  const { variant, head, foot, ruled } = useTable('Row');
   const host = asChild ? hostOf(children) : null;
   const cells = useMemo(() => parts(host ? host.props.children : children), [host, children]);
-  const places = cells.map((_, at) => ({ variant, head, ruled, at, of: cells.length }));
+  const places = cells.map((_, at) => ({ variant, head, foot, ruled, at, of: cells.length }));
+  const paint = [s.row, selected ? s.selected : null];
   const face = (
     <>
       {ruled ? <Box pointerEvents="none" style={[s.rule, ruleReach(corner, scope)]} /> : null}
@@ -52,13 +55,13 @@ function Row({ asChild = false, children }: Readonly<TableRowProps>) {
   );
   if (!host) {
     return (
-      <Box role="row" style={s.row}>
+      <Box role="row" style={paint}>
         {face}
       </Box>
     );
   }
   return (
-    <Focusable asChild states={ROW_STATES} style={s.row}>
+    <Focusable asChild states={ROW_STATES} style={paint}>
       {cloneElement(host, { role: 'row', children: face })}
     </Focusable>
   );
@@ -68,6 +71,7 @@ const ROW_STATES = { hover: { bg: 'tint/7' }, press: { bg: 'tint/12' } } as cons
 
 const sDefinition = styles({
   row: { row: true, position: 'relative' },
+  selected: { bg: 'accent/10' },
   rule: { position: 'absolute', top: 0, h: 1, bg: 'border' },
 });
 

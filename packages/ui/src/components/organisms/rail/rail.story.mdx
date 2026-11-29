@@ -5,7 +5,14 @@ import { Text } from '#ui/components/atoms/text';
 import { MediaCard } from '#ui/components/molecules/media-card';
 import { stillArt } from '#ui/lib/sample-art';
 import { Rail } from './rail.component';
-import { TINT, SelectableRail } from './rail.fixtures';
+import {
+  SelectableRail,
+  SlideCounter,
+  SlideEvents,
+  Slides,
+  TINT,
+  VerticalSlides,
+} from './rail.fixtures';
 
 export const story = defineStory({
   group: 'Media',
@@ -32,9 +39,53 @@ A horizontal scrolling row. `<Rail.Root>` holds a `<Rail.Title>` and the tiles; 
 </Rail.Root>
 ```
 
+`value` is the index of the tile the row is on: the one holding the focus
+under a D-pad, and on a `<Rail.List>` the first in view under a pointer or a
+finger. `onValueChange` hears it move, which is all a "3 of 5" readout needs,
+and a `value` you hold brings that tile to the start of a `<Rail.List>`.
+`orientation="vertical"` stacks plain tiles in a column that scrolls up and
+down inside the height its parent gives it.
+
+<Scene name="Carousel">
+  One slide per view: the pitch is the row's own width, and a pointer gets an arrow at each end.
+
+  <Slides width={320} />
+</Scene>
+
+<Scene name="Sizes">
+  Half the row per tile: the pitch is the row's width over the tiles it shows at once.
+
+  <Slides width={384} perView={2} />
+</Scene>
+
+<Scene name="Spacing">
+  `gap` is the space between two tiles; the pitch keeps its width, so a tile grows into what the gap gives back.
+
+  <Slides width={384} perView={3} gap={4} />
+</Scene>
+
+<Scene name="Orientation">
+  A column of tiles in a 270px box: Up and Down walk it, and a wheel or a finger scrolls it.
+
+  <VerticalSlides />
+</Scene>
+
+<Scene name="API">
+  `onValueChange` reports the tile the row is on, and the readout under it is the caller's own text.
+
+  <SlideCounter />
+</Scene>
+
+<Scene name="Events">
+  The same report as a stream: each move of the row lands here, newest first.
+
+  <SlideEvents />
+</Scene>
+
 <Do>
 - Reach for `<Rail.List>` once a row can run past a couple of screens; it is the one that costs a screenful whatever its length.
 - Pass `grow={false}` on a short strip of controls, so it does not open showing only its first chunk.
+- Read `onValueChange` for a "Slide 3 of 5" readout rather than measuring the row yourself.
 </Do>
 
 <Dont>

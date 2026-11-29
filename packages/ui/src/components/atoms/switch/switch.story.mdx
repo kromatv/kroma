@@ -1,5 +1,7 @@
 import { defineStory } from '@kromatv/workbench/story';
+import { Box } from '#ui/components/atoms/box';
 import { Switch, switchVariants } from './switch.component';
+import { ChoiceCard, Description, Invalid, Sizes, SwitchRow } from './switch.fixtures';
 
 export const story = defineStory({
   group: 'Input',
@@ -26,6 +28,60 @@ The on/off switch. A television has no gestures: this is not a thumb you slide b
 <Switch defaultChecked />
 ```
 
+## A switch with its words
+
+A switch and its label are one control. Write the row as the switch: `<ListRow.Root role="switch">` carries the state and the press, so a remote stops on it once and a pointer can hit the words as well as the track. `<SwitchFace>` draws the track at whichever end the row puts it, and presses nothing.
+
+```tsx
+<ListRow.Root role="switch" checked={on} chevron={false} onPress={() => setOn(!on)}>
+  <ListRow.Label>Share across devices</ListRow.Label>
+  <ListRow.Hint>Focus is shared across devices, and turns off when you leave the app.</ListRow.Hint>
+  <ListRow.Trailing>
+    <SwitchFace checked={on} />
+  </ListRow.Trailing>
+</ListRow.Root>
+```
+
+<Scene name="Airplane mode">
+  The track before the words, in a `<ListRow.Leading>`.
+
+  <Box w={240} self="center">
+    <SwitchRow face="leading" label="Airplane Mode" />
+  </Box>
+</Scene>
+
+<Scene name="Description">
+  A `<ListRow.Hint>` under the label says what the setting does. The track moves to the end of the row.
+
+  <Description />
+</Scene>
+
+<Scene name="Choice card">
+  On a `surface` ground each setting is a card of its own, and the whole card presses.
+
+  <ChoiceCard />
+</Scene>
+
+<Scene name="Disabled">
+  The row stays in place, faded, and the remote walks past it.
+
+  <Box w={240} self="center">
+    <SwitchRow face="leading" label="Disabled" disabled />
+  </Box>
+</Scene>
+
+<Scene name="Invalid">
+  `invalid` draws the track's edge in the danger colour, on `<Switch>` and on `<SwitchFace>` alike.
+
+  <Invalid />
+</Scene>
+
+<Scene name="Size">
+  `sm` for a pointer's screen and `tv` for a settings row read from the sofa. The row takes the same step.
+
+  <Sizes />
+</Scene>
+
 <Do>
 - Use the `tv` size on a settings row read from the sofa.
 - Give it a `label`, or pair it with one: a switch says a state, and a state
@@ -34,4 +90,5 @@ The on/off switch. A television has no gestures: this is not a thumb you slide b
 
 <Dont>
 - Use a Switch for an action; it states a condition, not a command.
+- Put a focusable `<Switch>` inside a row that presses. That is two stops for one setting; the row takes a `<SwitchFace>`.
 </Dont>

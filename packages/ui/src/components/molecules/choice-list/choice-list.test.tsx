@@ -34,6 +34,25 @@ function Sources({ ground, onValueChange = IGNORE }: Readonly<SourcesProps>) {
   );
 }
 
+function Plans({ invalid }: Readonly<{ invalid?: boolean }>) {
+  return (
+    <ChoiceList.Root label="Plan" value="monthly" invalid={invalid} onValueChange={IGNORE}>
+      <ChoiceList.Item value="monthly">
+        <ChoiceList.Label>Monthly</ChoiceList.Label>
+      </ChoiceList.Item>
+      <ChoiceList.Item value="lifetime" disabled>
+        <ChoiceList.Label>Lifetime</ChoiceList.Label>
+      </ChoiceList.Item>
+    </ChoiceList.Root>
+  );
+}
+
+function edgedInDanger(row: Element): boolean {
+  return [...row.querySelectorAll('*')].some(
+    (el) => declared(el, 'borderTopColor') === 'var(--kroma-danger)',
+  );
+}
+
 function follows(earlier: Element, later: Element): boolean {
   return (earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 }
@@ -84,6 +103,25 @@ describe('ChoiceList', () => {
     render(onScreen(<Sources ground="surface" />));
 
     expect(declared(screen.getByText('Installé'), 'WebkitLineClamp')).toBeNull();
+  });
+
+  it('edges the indicators of an invalid group in danger', () => {
+    render(onScreen(<Plans invalid />));
+
+    expect(edgedInDanger(screen.getByRole('radio', { name: 'Monthly' }))).toBe(true);
+  });
+
+  it('leaves the indicators of a valid group on their usual edge', () => {
+    render(onScreen(<Plans />));
+
+    expect(edgedInDanger(screen.getByRole('radio', { name: 'Monthly' }))).toBe(false);
+  });
+
+  it('fades a choice that cannot be made', () => {
+    render(onScreen(<Plans />));
+
+    expect(declared(screen.getByRole('radio', { name: 'Lifetime' }), 'opacity')).toBe('0.5');
+    expect(declared(screen.getByRole('radio', { name: 'Monthly' }), 'opacity')).toBeNull();
   });
 
   it('refuses a mark outside a choice', () => {

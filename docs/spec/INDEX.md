@@ -396,7 +396,7 @@
 - **BROWSE-28** (SHIPPED) - Themes follow the calendar and the clock: a season's themes in its
 - **BROWSE-29** (SHIPPED) - New films and new shows are two rows. A show is new by when its
 - **BROWSE-30** (SHIPPED) - "New episodes" lists the shows that were already in the library and
-- **BROWSE-31** (SHIPPED) - "Trending" is a ranked row of at most nine. A household of several
+- **BROWSE-31** (SHIPPED) - "Trending" is a ranked row of at most ten. A household of several
 - **BROWSE-32** (SHIPPED) - What the viewer saved and has not finished is a row of the home, the
 - **BROWSE-33** (SHIPPED) - An admin can turn the recently added rows off ([`admin/`](../admin/)).
 - **BROWSE-34** (SHIPPED) - Every word of a query has to land somewhere in a result: its title in

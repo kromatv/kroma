@@ -142,7 +142,7 @@ first episode arrived.
 gained episodes in the last three weeks, the ones the viewer follows first. Each says what is
 new in it: the episode, or how many.
 
-**BROWSE-31** (SHIPPED) - "Trending" is a ranked row of at most nine. A household of several
+**BROWSE-31** (SHIPPED) - "Trending" is a ranked row of at most ten. A household of several
 leads it with what it watched most over the last month.
 
 **BROWSE-55** (SHIPPED) - What the world is watching this week, as the metadata provider ranks

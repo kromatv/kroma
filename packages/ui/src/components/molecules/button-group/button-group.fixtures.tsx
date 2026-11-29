@@ -70,11 +70,53 @@ export function Chips() {
 
 export function Borderless() {
   return (
-    <ButtonGroup.Root label="Sharing">
-      <Button label="Copy link" icon="link" />
+    <ButtonGroup.Root label="Clipboard" size="sm">
+      <Button label="Copy" />
       <ButtonGroup.Separator />
-      <Button label="Invite" icon="user-plus" />
+      <Button label="Paste" />
     </ButtonGroup.Root>
+  );
+}
+
+export function SplitAdd() {
+  return (
+    <ButtonGroup.Root label="Create">
+      <Button label="Button" />
+      <ButtonGroup.Separator />
+      <IconButton variant="primary" icon="plus" label="Add" />
+    </ButtonGroup.Root>
+  );
+}
+
+export function SearchEntry() {
+  return (
+    <Box w={320}>
+      <ButtonGroup.Root label="Search">
+        <TextField flex={1} minW={0} type="search" placeholder="Search..." physicalKeyboard />
+        <IconButton variant="glass" icon="search" label="Search" />
+      </ButtonGroup.Root>
+    </Box>
+  );
+}
+
+const SIZES = [
+  { size: 'sm', first: 'Small' },
+  { size: 'md', first: 'Default' },
+  { size: 'tv', first: 'Large' },
+] as const;
+
+export function Sizes() {
+  return (
+    <Box gap={24}>
+      {SIZES.map(({ size, first }) => (
+        <ButtonGroup.Root key={size} label={`${first} button group`} size={size}>
+          <Button variant="glass" label={first} />
+          <Button variant="glass" label="Button" />
+          <Button variant="glass" label="Group" />
+          <IconButton variant="glass" icon="plus" label="Add" />
+        </ButtonGroup.Root>
+      ))}
+    </Box>
   );
 }
 
@@ -96,10 +138,9 @@ export function WithEntry() {
 
 export function Vertical() {
   return (
-    <ButtonGroup.Root orientation="vertical" label="Volume">
-      <IconButton variant="glass" icon="plus" label="Volume up" />
-      <IconButton variant="glass" icon="minus" label="Volume down" />
-      <IconButton variant="glass" icon="volume-off" label="Mute" />
+    <ButtonGroup.Root orientation="vertical" label="Media controls">
+      <IconButton variant="glass" icon="plus" label="Increase" />
+      <IconButton variant="glass" icon="minus" label="Decrease" />
     </ButtonGroup.Root>
   );
 }

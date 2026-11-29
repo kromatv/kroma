@@ -88,9 +88,10 @@ interface PopoverPopupProps {
   side?: AnchorSide;
   /** Which end of the trigger the panel lines up with, defaulting to `center`. */
   align?: AnchorAlign;
-  /** A step on the overlay ladder. Absent, the panel is as wide as what it
-   *  holds, up to `xs`, and the dialog is `sm`. */
-  width?: SurfaceWidth;
+  /** A step on the overlay ladder, or the px width of what it holds, which
+   *  takes the narrowest step that fits it. Absent, the panel is as wide as
+   *  what it holds, up to `xs`, and the dialog is `sm`. */
+  width?: SurfaceWidth | number;
   children: ReactNode;
 }
 

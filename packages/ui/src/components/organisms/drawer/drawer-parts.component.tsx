@@ -7,6 +7,7 @@ import { createContext, type ReactNode, useContext } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Divider } from '#ui/components/atoms/divider';
+import { Focusable } from '#ui/components/atoms/focusable';
 import { IconButton, type IconButtonProps } from '#ui/components/atoms/icon-button';
 
 import { useStyles } from '#ui/core/styles';
@@ -17,6 +18,7 @@ import { useTDefault } from '#ui/services/i18n';
 interface Shell {
   pad: number;
   onClose?: () => void;
+  step?: () => void;
 }
 
 const PAD = 24;
@@ -115,9 +117,29 @@ function Close({ variant = 'ghost', ...button }: Readonly<DrawerCloseProps>) {
   );
 }
 
+/** The grip a sheet with `snapPoints` is moved by: one stop across the whole
+ *  strip, and a press, a tap or OK steps the sheet to its next height, back to
+ *  the first after the last. Renders nothing on a sheet with no snap points.
+ *  Write it first in a `<Drawer.Header>`. */
+function Handle() {
+  const s = useStyles(sDefinition);
+  const { step } = useShell();
+  const t = useTDefault();
+  if (!step) {
+    return null;
+  }
+  return (
+    <Focusable label={t('common.resize')} onPress={step} style={s.handle}>
+      <Box style={s.grip} />
+    </Focusable>
+  );
+}
+
 const sDefinition = styles({
   panel: { shrink: 1 },
+  handle: { center: true, h: 24, mt: -12, mb: 8, radius: 'md' },
+  grip: { w: 48, h: 5, radius: 'circle', bg: 'tint/20' },
 });
 
 export type { DrawerBandProps, DrawerCloseProps, Shell };
-export { Close, Footer, Header, PAD, Panel, ShellContext };
+export { Close, Footer, Handle, Header, PAD, Panel, ShellContext };

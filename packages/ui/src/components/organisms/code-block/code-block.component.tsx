@@ -1,148 +1,156 @@
-import { useStyles } from '#ui/core/styles';
-import { fontSizes as textSizes } from '#ui/core/tokens';
-// <CodeBlock>: a block of TSX, highlighted, numbered and copyable.
-//
-// It parses the code with Lezer and paints the result through <Text> and <Box>,
-// because every highlighter worth having emits HTML and there is no HTML on a
-// television. The palette is the design's own tokens, written as token NAMES
-// resolved at render: the workbench swaps themes at run time, and a colour read
-// once keeps the palette it was read under.
-
-import { ScrollView } from 'react-native';
+import { type ReactNode, useMemo } from 'react';
 import { Box } from '#ui/components/atoms/box';
+import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
-import { CopyButton } from '#ui/components/molecules/copy-button';
 import { styles } from '#ui/core';
+import { useStyles } from '#ui/core/styles';
+import { sortParts } from '#ui/lib/parts';
 import { RingScope } from '#ui/lib/ring-scope.component';
-import { useCopy } from '#ui/lib/use-copy.hook';
-import { useCodeLines } from './use-code-lines.hook';
+import {
+  CodeBlockContext,
+  type CodeBlockSize,
+  type CodeBlockTone,
+  useCodeBlock,
+} from './code-block-context';
+import { Line } from './code-block-line.component';
+import { Panel } from './code-block-panel.component';
 
-// `lineHeight` is shared with the gutter, and neither column adds row spacing of
-// its own, which is what keeps a number level with its line.
-const LINE = { font: 'mono', fontSize: textSizes.captionRaised, lineHeight: 19 } as const;
-
-const inkDefinition = styles({
-  plain: { ...LINE, color: 'text' },
-  tag: { ...LINE, color: 'accent' },
-  attr: { ...LINE, color: 'info' },
-  string: { ...LINE, color: 'h265' },
-  keyword: { ...LINE, color: 'hdr' },
-  number: { ...LINE, color: 'h265' },
-  brace: { ...LINE, color: 'textDim' },
-  comment: { ...LINE, color: 'textDim' },
-});
-
-interface CodeBlockProps {
-  /** The snippet, trimmed before it is painted. */
-  code: string;
-  /** Numbers the lines. Defaults to on for anything longer than one line. */
-  numbers?: boolean;
-  /** The height past which the block scrolls rather than growing. Defaults to
-   *  320: a two-line snippet is a two-line block, never a mostly-empty well. */
-  maxHeight?: number;
+interface CodeBlockRootProps {
+  /** Defaults to `md`. */
+  size?: CodeBlockSize;
+  /** Defaults to `neutral`. */
+  tone?: CodeBlockTone;
+  /** A DIRECT <CodeBlock.Actions> floats over the panel's top end, not in a header. */
+  children?: ReactNode;
 }
 
-/**
- * A block of TSX. Code is never wrapped and never truncated - a broken call site
- * reads as a different call site - so a long line scrolls sideways instead.
- * Which is why the layout is two scrollers rather than one: the line numbers sit
- * OUTSIDE the horizontal one, so they stay put while the code slides under them,
- * and INSIDE the vertical one, so they still travel with their own lines.
- *
- * ```tsx
- * <CodeBlock code={`<Button label="Play" onPress={play} />`} />
- * ```
- */
-function CodeBlock({ code, numbers, maxHeight = 320 }: Readonly<CodeBlockProps>) {
-  const ink = useStyles(inkDefinition);
+function Root({ size = 'md', tone = 'neutral', children }: Readonly<CodeBlockRootProps>) {
   const s = useStyles(sDefinition);
-
-  const trimmed = code.trim();
-  const rows = useCodeLines(trimmed);
-  const showNumbers = numbers ?? rows.length > 1;
-  // No clipboard, no corner: a television has neither one nor anywhere to
-  // paste, and the clearance goes with the button that needed it.
-  const { available } = useCopy();
-  // The gutter is as wide as the LAST line number, so a 100-line snippet does
-  // not shove its code sideways one digit at a time.
-  const digits = String(rows.length).length;
+  const [floating, rest] = sortParts(children, Actions);
+  const afloat = floating.length > 0;
+  const value = useMemo(() => ({ size, tone, floating: afloat }), [size, tone, afloat]);
   return (
-    <Box bg="surface2" radius="xl" dir="ltr" style={[s.frame, { maxHeight }]}>
-      {available ? (
-        <RingScope placement="inside">
-          <Box absolute style={s.copySlot}>
-            <CopyButton value={trimmed} iconOnly label="Copier le code" />
-          </Box>
-        </RingScope>
-      ) : null}
-      <ScrollView style={s.scrollY} contentContainerStyle={[s.body, available ? s.bodyCopy : null]}>
-        {showNumbers ? (
-          <Box style={s.gutterCol}>
-            {rows.map((_, at) => (
-              // Line order is fixed for a given snippet, so the index IS the
-              // identity.
-              // oxlint-disable-next-line react/no-array-index-key -- positional by nature
-              <Text key={at} style={s.gutter} color="textDim">
-                {String(at + 1).padStart(digits, ' ')}
-              </Text>
-            ))}
-          </Box>
-        ) : null}
-        {/* The sideways scroller's own content view is the column sized to the
-            LONGEST line: every shorter line then fits inside it untouched, which
-            is what keeps them unwrapped without a web-only `white-space`
-            override. */}
-        <ScrollView horizontal style={s.scrollX} contentContainerStyle={s.codeCol}>
-          {rows.map((row, at) => (
-            // oxlint-disable-next-line react/no-array-index-key -- positional by nature
-            <Text key={at} style={s.line}>
-              {row.length === 0
-                ? ' '
-                : row.map((token, index) => (
-                    // oxlint-disable-next-line react/no-array-index-key -- positional by nature
-                    <Text key={index} style={ink[token.kind]}>
-                      {token.text}
-                    </Text>
-                  ))}
-            </Text>
-          ))}
-        </ScrollView>
-      </ScrollView>
+    <CodeBlockContext value={value}>
+      <RingScope placement="inside">
+        <Box radius="xl" style={[s.frame, tone === 'danger' ? s.frameDanger : s.frameNeutral]}>
+          {afloat ? (
+            <Box absolute style={size === 'sm' ? s.floatSm : s.floatMd}>
+              {floating}
+            </Box>
+          ) : null}
+          {rest}
+        </Box>
+      </RingScope>
+    </CodeBlockContext>
+  );
+}
+
+interface CodeBlockSectionProps {
+  children?: ReactNode;
+}
+
+function Band({ part, children }: Readonly<CodeBlockSectionProps & { part: 'Header' | 'Footer' }>) {
+  const s = useStyles(sDefinition);
+  const { size, tone } = useCodeBlock(part);
+  return (
+    <Box
+      style={[
+        part === 'Header' ? s.header : s.footer,
+        size === 'sm' ? s.bandSm : s.bandMd,
+        tone === 'danger' ? s.ruleDanger : s.ruleNeutral,
+      ]}
+    >
+      {children}
     </Box>
   );
 }
 
+/** The band over the panel: a <CodeBlock.Title> and its <CodeBlock.Actions>.
+ *  It follows the page's direction, where the panel is always left to right. */
+function Header({ children }: Readonly<CodeBlockSectionProps>) {
+  return <Band part="Header">{children}</Band>;
+}
+
+interface CodeBlockTitleProps {
+  icon?: IconName;
+  /** Cut short at the end when the header runs out of room. */
+  children: string;
+}
+
+/** What the code is: a file's path, or the program that printed it. */
+function Title({ icon, children }: Readonly<CodeBlockTitleProps>) {
+  const s = useStyles(sDefinition);
+  const { tone } = useCodeBlock('Title');
+  const ink = tone === 'danger' ? 'dangerHover' : 'textMuted';
+  return (
+    <Box style={s.title}>
+      {icon ? <Icon name={icon} size={14} color={ink} /> : null}
+      <Text variant="meta" color={ink} lines={1} style={s.titleText}>
+        {children}
+      </Text>
+    </Box>
+  );
+}
+
+/** The controls the block offers: copy, wrap, download. At the end of a
+ *  header, or over the panel's top end where there is none. */
+function Actions({ children }: Readonly<CodeBlockSectionProps>) {
+  const s = useStyles(sDefinition);
+  useCodeBlock('Actions');
+  return <Box style={s.actions}>{children}</Box>;
+}
+
+/** The band under the panel, for what follows the code: a show more. */
+function Footer({ children }: Readonly<CodeBlockSectionProps>) {
+  return <Band part="Footer">{children}</Band>;
+}
+
 const sDefinition = styles({
-  frame: { border: 'border', overflow: 'hidden' },
-  // Hug the content: the cap lives on the frame's maxHeight, and a ScrollView
-  // that grows would stretch a two-line snippet to fill it.
-  scrollY: { grow: 0 },
-  // The sideways scroller, by contrast, must be CLAMPED to the width left
-  // beside the gutter - that clamp is what it scrolls within. `minW: 0` is what
-  // lets a flex child shrink under its (very wide) content on the web targets.
-  scrollX: { flex: true, minW: 0 },
-  // The row of gutter and code: the vertical scroller's own content view, rather
-  // than a box inside it.
-  body: { p: 14, row: true },
-  // Fill the scroller when the code is narrower than the frame, and never shrink
-  // to the frame: shrinking is what would re-wrap the long lines. The axis is
-  // named because a HORIZONTAL ScrollView lays its content view out in a row,
-  // which would put the lines side by side.
-  codeCol: { grow: 1, shrink: 0, flexDirection: 'column' },
-  // Clearance for the copy button floating over the top-right corner.
-  bodyCopy: { pe: 44 },
-  // The gutter is a fixed column, so the separator is what tells you the
-  // numbers are parked rather than scrolled off with the code.
-  gutterCol: { pe: 12, me: 12, borderEndWidth: 1, borderEndColor: 'border' },
-  line: { ...LINE },
-  gutter: {
-    font: 'mono',
-    fontSize: textSizes.overlineRaised,
-    lineHeight: LINE.lineHeight,
-    opacity: 0.6,
-  },
-  copySlot: { top: 6, end: 6, z: 1 },
+  frame: { overflow: 'hidden', alignSelf: 'stretch' },
+  frameNeutral: { bg: 'surface2', border: 'border' },
+  frameDanger: { bg: 'danger/10', border: 'danger/25' },
+  floatMd: { top: 6, end: 6, z: 1 },
+  floatSm: { top: 3, end: 3, z: 1 },
+  header: { row: true, align: 'center', gap: 8, borderBottomWidth: 1 },
+  footer: { row: true, align: 'center', justify: 'center', gap: 8, borderTopWidth: 1 },
+  bandMd: { ps: 14, pe: 6, minH: 40 },
+  bandSm: { ps: 10, pe: 3, minH: 32 },
+  ruleNeutral: { borderColor: 'border' },
+  ruleDanger: { borderColor: 'danger/25' },
+  title: { row: true, align: 'center', gap: 6, flex: true, minW: 0 },
+  titleText: { shrink: 1 },
+  actions: { row: true, align: 'center', gap: 2, marginStart: 'auto' },
 });
 
-export type { CodeBlockProps };
+/**
+ * Code, terminal output, a log or a diff, with an optional header, line
+ * numbers and marked lines. The panel is painted through <Text> and <Box>,
+ * because there is no HTML on a television; `language="tsx"` parses it with
+ * Lezer and colours it with the theme's own tokens.
+ *
+ * ```tsx
+ * <CodeBlock.Root>
+ *   <CodeBlock.Header>
+ *     <CodeBlock.Title icon="terminal-2">Terminal</CodeBlock.Title>
+ *     <CodeBlock.Actions>
+ *       <CopyButton value={output} iconOnly label="Copy" />
+ *     </CodeBlock.Actions>
+ *   </CodeBlock.Header>
+ *   <CodeBlock.Panel>{output}</CodeBlock.Panel>
+ * </CodeBlock.Root>
+ * ```
+ */
+const CodeBlock = { Root, Header, Title, Actions, Panel, Line, Footer };
+
+export type { CodeBlockLineProps } from './code-block-line.component';
+export type { CodeBlockPanelProps } from './code-block-panel.component';
+export type { CodeLineVariant } from './code-listing';
+export type { CodeLanguage } from './use-code-lines.hook';
+export type {
+  CodeBlockRootProps,
+  CodeBlockSectionProps,
+  CodeBlockSize,
+  CodeBlockTitleProps,
+  CodeBlockTone,
+};
 export { CodeBlock };

@@ -1,5 +1,12 @@
 import { type ReactNode, type RefObject, useCallback, useRef } from 'react';
-import { ScrollView, type StyleProp, View, type ViewStyle } from 'react-native';
+import {
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  ScrollView,
+  type StyleProp,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import { style as staticStyle } from '#ui/core';
 import { RING_ROOM } from '#ui/core/tokens';
 import { usePointerDriving } from '#ui/lib/input-source';
@@ -24,6 +31,11 @@ interface FocusScrollViewProps {
   contentContainerStyle?: StyleProp<ViewStyle>;
   /** Scrolls sideways, as the rail its controls ask to be shown by. */
   horizontal?: boolean;
+  /** Filled with the ScrollView, for a caller that scrolls it too. */
+  scrollRef?: RefObject<ScrollView | null>;
+  /** Told the offset, the viewport and the content, in px, after every scroll
+   *  and every resize. */
+  onExtent?: (extent: Readonly<ScrollExtent>) => void;
 }
 
 const GROW = staticStyle({ flexGrow: 1 });
@@ -48,13 +60,14 @@ function along(axis: ScrollAxis, layout: readonly [number, number, number, numbe
   return axis === 'x' ? { top: left, size: width } : { top, size: height };
 }
 
-function useRevealIn(
-  inner: RefObject<View | null>,
-  extent: RefObject<ScrollExtent>,
-  axis: ScrollAxis,
-) {
+interface RevealRefs {
+  inner: RefObject<View | null>;
+  extent: RefObject<ScrollExtent>;
+  scroller: RefObject<ScrollView | null>;
+}
+
+function useRevealIn({ inner, extent, scroller }: RevealRefs, axis: ScrollAxis) {
   const reduced = useReducedMotion();
-  const scroller = useRef<ScrollView>(null);
   const showing = useRef<Anchor | null>(null);
   const reveal = useCallback(
     (anchor: Anchor) => {
@@ -72,23 +85,33 @@ function useRevealIn(
         ignore,
       );
     },
-    [axis, extent, inner, reduced],
+    [axis, extent, inner, scroller, reduced],
   );
-  return { scroller, showing, reveal };
+  return { showing, reveal };
 }
 
-function useReveal(axis: ScrollAxis) {
+function useReveal(
+  axis: ScrollAxis,
+  { scrollRef, onExtent }: Pick<FocusScrollViewProps, 'scrollRef' | 'onExtent'>,
+) {
   const pointerDriving = usePointerDriving();
   const inner = useRef<View>(null);
   const extent = useRef<ScrollExtent>({ offset: 0, viewport: 0, content: 0 });
-  const { scroller, showing, reveal } = useRevealIn(inner, extent, axis);
+  const own = useRef<ScrollView>(null);
+  const scroller = scrollRef ?? own;
+  const { showing, reveal } = useRevealIn({ inner, extent, scroller }, axis);
   const again = () => {
     if (showing.current && !pointerDriving()) {
       reveal(showing.current);
     }
+    onExtent?.(extent.current);
   };
   const handlers = useScrollExtent(axis, extent, again);
-  return { scroller, inner, reveal, handlers };
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    handlers.onScroll(event);
+    onExtent?.(extent.current);
+  };
+  return { scroller, inner, reveal, handlers: { ...handlers, onScroll } };
 }
 
 function Reveals({
@@ -120,9 +143,11 @@ export function FocusScrollView({
   style,
   contentContainerStyle,
   horizontal = false,
+  scrollRef,
+  onExtent,
 }: Readonly<FocusScrollViewProps>) {
   const axis = horizontal ? 'x' : 'y';
-  const { scroller, inner, reveal, handlers } = useReveal(axis);
+  const { scroller, inner, reveal, handlers } = useReveal(axis, { scrollRef, onExtent });
   return (
     <Reveals axis={axis} reveal={reveal}>
       <ScrollView

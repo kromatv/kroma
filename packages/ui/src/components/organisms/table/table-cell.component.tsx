@@ -4,7 +4,7 @@ import { resolveStyles, type StyleScope, styles, useStyleScope } from '#ui/core'
 import { useStyles } from '#ui/core/styles';
 import { space } from '#ui/core/tokens';
 import { CellText } from './table-cell-text.component';
-import { drawn, FILL, lastDrawn, NO_COLUMNS, useTableGrid } from './table-columns';
+import { drawn, FILL, lastDrawn, type TableGrid, useTableGrid } from './table-columns';
 import { type TableVariant, useTable } from './table-context';
 import { HeadCell } from './table-head-cell.component';
 
@@ -15,33 +15,43 @@ interface TableCellProps {
   children?: ReactNode;
 }
 
+const NO_GRID: Pick<TableGrid, 'columns' | 'boxes' | 'step'> = { columns: [], boxes: [], step: 0 };
+
 function Cell({ children }: Readonly<TableCellProps>) {
-  const scope = useStyleScope();
-
-  const s = useStyles(sDefinition);
-
-  const { head, variant, at, of } = useTable('Cell');
-  const grid = useTableGrid();
-  const column = grid?.columns[at];
-  const step = grid?.step ?? 0;
-  if (!drawn(column, step)) {
+  const { head, foot, variant, at, of } = useTable('Cell');
+  const seat = useSeat(variant, at, of);
+  if (!seat) {
     return null;
   }
-  const pads = padsFor(variant, at !== lastDrawn(grid?.columns ?? NO_COLUMNS, of, step), scope);
-  const box = grid?.boxes[at] ?? FILL;
-  const end = column?.align === 'end' ? s.end : null;
   if (head) {
     return (
-      <HeadCell at={at} column={column} seat={{ box, end, ...pads }}>
+      <HeadCell at={at} column={seat.column} seat={seat}>
         {children}
       </HeadCell>
     );
   }
   return (
-    <Box role="cell" style={[box, end, pads.pad]}>
-      <CellText face="body">{children}</CellText>
+    <Box role="cell" style={[seat.box, seat.end, seat.pad]}>
+      <CellText face={foot ? 'foot' : 'body'}>{children}</CellText>
     </Box>
   );
+}
+
+function useSeat(variant: TableVariant, at: number, of: number) {
+  const scope = useStyleScope();
+  const s = useStyles(sDefinition);
+  const grid = useTableGrid() ?? NO_GRID;
+  const column = grid.columns[at];
+  if (!drawn(column, grid.step)) {
+    return null;
+  }
+  const pads = padsFor(variant, at !== lastDrawn(grid.columns, of, grid.step), scope);
+  return {
+    column,
+    box: grid.boxes[at] ?? FILL,
+    end: column?.align === 'end' ? s.end : null,
+    ...pads,
+  };
 }
 
 const sDefinition = styles({

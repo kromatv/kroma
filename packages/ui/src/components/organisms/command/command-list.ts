@@ -44,6 +44,10 @@ interface CommandItem {
   keywords?: string;
   /** Reported at the end of the row, after the label. */
   meta?: string;
+  /** The keys that run it elsewhere, as they are printed: `⌘P`, `⇧⌘N`. Each
+   *  character is a cap and a modifier is drawn as its glyph. A face only: the
+   *  palette binds nothing, and the keys are not searched. */
+  shortcut?: string;
   /** A state drawn as a badge at the very end of the row. `tone` defaults to `neutral`. */
   status?: { label: string; tone?: 'neutral' | 'success' | 'warning' | 'danger' };
   /** Listed whatever is typed: on what its label scores, otherwise below every

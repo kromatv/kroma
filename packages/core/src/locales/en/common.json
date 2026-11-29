@@ -7,6 +7,7 @@
   "common.close": "Close",
   "common.copied": "Copied",
   "common.copy": "Copy",
+  "common.copyFailed": "Couldn't copy",
   "common.create": "Create",
   "common.creating": "Creating…",
   "common.decrease": "Decrease",
@@ -32,5 +33,6 @@
   "common.saving": "Saving…",
   "common.showPassword": "Show password",
   "common.space": "Space",
-  "common.unsaved": "Unsaved changes"
+  "common.unsaved": "Unsaved changes",
+  "common.resize": "Resize"
 }

@@ -2,6 +2,14 @@
 // behaviour of its own.
 
 export type {
+  CalendarDetails,
+  CalendarRange,
+  CalendarReason,
+  CalendarRootProps,
+  CalendarWeekday,
+} from './calendar';
+export { Calendar } from './calendar';
+export type {
   ChartAxisProps,
   ChartBarProps,
   ChartCurve,
@@ -14,7 +22,17 @@ export type {
   ChartTraceProps,
 } from './chart';
 export { Chart } from './chart';
-export type { CodeBlockProps } from './code-block';
+export type {
+  CodeBlockLineProps,
+  CodeBlockPanelProps,
+  CodeBlockRootProps,
+  CodeBlockSectionProps,
+  CodeBlockSize,
+  CodeBlockTitleProps,
+  CodeBlockTone,
+  CodeLanguage,
+  CodeLineVariant,
+} from './code-block';
 export { CodeBlock } from './code-block';
 export type {
   ComboboxDetails,
@@ -51,6 +69,16 @@ export type {
 } from './cropper';
 export { Cropper, useCropper } from './cropper';
 export type {
+  DatePickerDetails,
+  DatePickerPopupProps,
+  DatePickerRangeRootProps,
+  DatePickerReason,
+  DatePickerRootProps,
+  DatePickerSingleRootProps,
+  DatePickerTriggerProps,
+} from './date-picker';
+export { DatePicker } from './date-picker';
+export type {
   ConfirmDialogProps,
   ConfirmOptions,
   DialogActionsProps,
@@ -86,16 +114,38 @@ export type {
 } from './language-picker';
 export { LanguagePicker } from './language-picker';
 export type {
+  MenuCheckboxDetails,
+  MenuCheckboxGroupProps,
   MenuDismissReason,
+  MenuGroupProps,
   MenuItemProps,
   MenuOpenDetails,
   MenuOpenReason,
+  MenuRadioDetails,
+  MenuRadioGroupProps,
+  MenuRegionProps,
   MenuRootProps,
+  MenuSide,
+  MenuSubmenuProps,
   MenuTone,
   MenuTriggerBind,
   MenuTriggerProps,
 } from './menu';
 export { Menu } from './menu';
+export type { MenubarMenuProps, MenubarRootProps } from './menubar';
+export { Menubar } from './menubar';
+export type { MessageScrollerItemProps, MessageScrollerRootProps } from './message-scroller';
+export { MessageScroller } from './message-scroller';
+export type {
+  NavigationMenuItemProps,
+  NavigationMenuLinkProps,
+  NavigationMenuPopupProps,
+  NavigationMenuReason,
+  NavigationMenuRootProps,
+  NavigationMenuTriggerProps,
+  NavigationMenuValueDetails,
+} from './navigation-menu';
+export { NavigationMenu, navigationMenuVariants } from './navigation-menu';
 export type { NearbyTvListProps } from './nearby-tv-list';
 export { NearbyTvList } from './nearby-tv-list';
 export { PerfHud } from './perf-hud';
@@ -107,6 +157,23 @@ export type {
   PopoverTriggerProps,
 } from './popover';
 export { Popover } from './popover';
+export type {
+  QuestionnaireAnswer,
+  QuestionnaireAnswers,
+  QuestionnaireChoiceProps,
+  QuestionnaireChoicesProps,
+  QuestionnaireInputProps,
+  QuestionnaireItemProps,
+  QuestionnaireItemStatus,
+  QuestionnaireMoveProps,
+  QuestionnaireReadout,
+  QuestionnaireRootProps,
+  QuestionnaireShortcuts,
+  QuestionnaireStatusProps,
+  QuestionnaireStatusState,
+  QuestionnaireSubmitDetails,
+} from './questionnaire';
+export { Questionnaire, useQuestionnaire } from './questionnaire';
 export type { RailListProps, RailRootProps, RailTitleProps } from './rail';
 export { RAIL_GAP, Rail } from './rail';
 export type {
@@ -140,6 +207,19 @@ export type {
   SelectionBarTone,
 } from './selection-bar';
 export { SelectionBar } from './selection-bar';
+export type {
+  SidebarAsideProps,
+  SidebarCollapsible,
+  SidebarGroupProps,
+  SidebarItemProps,
+  SidebarOpenDetails,
+  SidebarReason,
+  SidebarRootProps,
+  SidebarSide,
+  SidebarSubmenuProps,
+  SidebarTriggerProps,
+} from './sidebar';
+export { Sidebar } from './sidebar';
 export type { SplashBackdropProps, SplashCover } from './splash-backdrop';
 export { SplashBackdrop } from './splash-backdrop';
 export type {

@@ -48,6 +48,39 @@ export function Composed({ pageCount = 24, siblings, size }: Readonly<DemoProps>
   );
 }
 
+export function Usage() {
+  const [page, setPage] = useState(2);
+  return (
+    <Pagination.Root label="Releases" page={page} pageCount={10} onPageChange={setPage}>
+      <Pagination.Previous />
+      <Pagination.Item page={1} />
+      <Pagination.Item page={2} />
+      <Pagination.Item page={3} />
+      <Pagination.Ellipsis />
+      <Pagination.Next />
+    </Pagination.Root>
+  );
+}
+
+export function Simple() {
+  const [page, setPage] = useState(2);
+  return (
+    <Pagination.Root label="Releases" page={page} pageCount={5} onPageChange={setPage}>
+      <Pagination.Pages />
+    </Pagination.Root>
+  );
+}
+
+export function Steps() {
+  const [page, setPage] = useState(1);
+  return (
+    <Pagination.Root label="Rows" page={page} pageCount={8} onPageChange={setPage}>
+      <Pagination.Previous />
+      <Pagination.Next />
+    </Pagination.Root>
+  );
+}
+
 export function Labelled({ children, name }: Readonly<{ children: ReactNode; name: string }>) {
   return (
     <Box gap={10}>

@@ -8,12 +8,14 @@
 // a node that exists).
 
 import { NavigatorNode, NavigatorView } from '@kromatv/spatial-nav/react';
-import { Children, type ReactElement, type ReactNode } from 'react';
-import { ScrollView, type ViewStyle } from 'react-native';
+import { Children, isValidElement, type ReactElement, type ReactNode, useCallback } from 'react';
+import { ScrollView, View, type ViewStyle } from 'react-native';
 import { VirtualRail } from '#ui/components/organisms/virtual';
 import { RING_ROOM } from '#ui/core/tokens';
 import { useInsideFocusScope } from '#ui/lib/focus-presence';
 import { FocusRail } from '#ui/lib/focus-scroll.component';
+import { FocusScrollView } from '#ui/lib/focus-scroll-view.component';
+import { useStableCallback } from '#ui/lib/stable-callback.hook';
 import { useGrowingCount } from '#ui/lib/use-growing-count.hook';
 import { useRail } from './rail-context';
 
@@ -39,7 +41,7 @@ const asTile = (tile: ReactNode) => tile as ReactElement;
  * `<Rail.Root>` renders for plain children.
  */
 function List({ pitch, height, children }: Readonly<RailListProps>) {
-  const { gap, inset } = useRail('List');
+  const { gap, inset, value, report } = useRail('List');
   const tiles = Children.toArray(children);
   const style = { height: height + RING_ROOM * 2 };
   // The list translates the whole content and parks the focused tile at the
@@ -54,6 +56,8 @@ function List({ pitch, height, children }: Readonly<RailListProps>) {
       gap={gap}
       style={style}
       contentStyle={contentStyle}
+      index={value}
+      onIndexChange={report}
     />
   );
 }
@@ -62,7 +66,7 @@ function GrowingRow({
   grow: growing,
   children,
 }: Readonly<{ grow: boolean; children: readonly ReactNode[] }>) {
-  const { gap, inset } = useRail('Root');
+  const { gap, inset, report } = useRail('Root');
   // `grow={false}` asks for the whole strip up front: one chunk big enough to
   // hold it, so `isNearEnd` never fires.
   const { count, isNearEnd, grow } = useGrowingCount(
@@ -73,6 +77,12 @@ function GrowingRow({
   // bare web page), not a remote.
   const scoped = useInsideFocusScope();
   const rowStyle = { gap, paddingHorizontal: inset, paddingVertical: 12 };
+  const reach = useStableCallback((index: number) => {
+    report(index);
+    if (isNearEnd(index)) {
+      grow();
+    }
+  });
 
   // No navigator: a plain scrolled row. Everything mounts at once: the
   // unscoped rails are the short ones (chip strips, cast faces); a long
@@ -100,14 +110,53 @@ function GrowingRow({
           // is what takes the focus. A container asked for `onFocus` is a
           // focusable that can never be focused, and the remote dies on it.
           // oxlint-disable-next-line react/no-array-index-key -- the index IS the identity here - it is the slot in the row.
-          <NavigatorNode key={index} index={index} onActive={isNearEnd(index) ? grow : undefined}>
+          <TileSlot key={index} index={index} onReach={reach}>
             {child as ReactElement}
-          </NavigatorNode>
+          </TileSlot>
         ))}
       </NavigatorView>
     </FocusRail>
   );
 }
+
+function TileSlot({
+  index,
+  onReach,
+  children,
+}: Readonly<{ index: number; onReach: (index: number) => void; children: ReactElement }>) {
+  const active = useCallback(() => onReach(index), [onReach, index]);
+  return (
+    <NavigatorNode index={index} onActive={active}>
+      {children}
+    </NavigatorNode>
+  );
+}
+
+/** Plain tiles stacked in a column, scrolled up and down by the focus, a
+ *  wheel or a finger, inside the height its parent gives it. */
+function ColumnRow({ children }: Readonly<{ children: readonly ReactNode[] }>) {
+  const { gap, inset, report } = useRail('Root');
+  const scoped = useInsideFocusScope();
+  const column = { gap, paddingVertical: inset, paddingHorizontal: RING_ROOM };
+  return (
+    <FocusScrollView style={SHRINK} contentContainerStyle={column}>
+      {scoped ? (
+        <NavigatorView direction="vertical" style={{ gap }}>
+          {children.filter(isValidElement).map((child, index) => (
+            // oxlint-disable-next-line react/no-array-index-key -- the index IS the identity here - it is the slot in the column.
+            <TileSlot key={index} index={index} onReach={report}>
+              {child}
+            </TileSlot>
+          ))}
+        </NavigatorView>
+      ) : (
+        <View style={{ gap }}>{children}</View>
+      )}
+    </FocusScrollView>
+  );
+}
+
+const SHRINK = { flexShrink: 1 } as const;
 
 function ScrolledRow({
   contentStyle,
@@ -125,4 +174,4 @@ function ScrolledRow({
 }
 
 export type { RailListProps };
-export { GrowingRow, List };
+export { ColumnRow, GrowingRow, List };

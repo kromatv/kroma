@@ -62,8 +62,9 @@ export interface ToastOptions {
   icon?: IconName | Exclude<ReactNode, string>;
   /** Milliseconds on screen. Defaults to {@link DEFAULT_MS}. */
   duration?: number;
-  /** `success` tints the well; `plain` is the default neutral. */
-  tone?: 'plain' | 'success' | 'accent';
+  /** Inks the glyph in the well: `success`, `accent` for a warning, `danger`
+   *  for a failure. `plain` is the default neutral. */
+  tone?: 'plain' | 'success' | 'accent' | 'danger';
   /** Beats the <Toaster/>'s own, for the one notice that belongs somewhere
    *  else. Read when the notice appears and kept: a notice never moves under
    *  a viewer who is reading it. */

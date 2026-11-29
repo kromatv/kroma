@@ -1,47 +1,264 @@
 import { defineStory } from '@kromatv/workbench/story';
+import { Box } from '#ui/components/atoms/box';
+import { CopyButton } from '#ui/components/molecules/copy-button';
+import { Tabs } from '#ui/components/molecules/tabs';
 import { CodeBlock } from './code-block.component';
-import { CALL_SITE, LONG_LINE, A_FILE } from './code-block.fixtures';
+import {
+  ActionsExample,
+  ADD,
+  ADDED,
+  BUILD,
+  CodeBlockDemo,
+  CONFIG,
+  DASHBOARD,
+  DEPENDENCIES,
+  diffVariant,
+  FILES,
+  fileName,
+  HIGHLIGHTED,
+  INSTALLED,
+  LOGS,
+  PACKAGE,
+  PATCH,
+  ShowMore,
+  TOO_LARGE,
+  TYPE_ERROR,
+} from './code-block.fixtures';
 
 export const story = defineStory({
   group: 'Display',
   width: { min: 320, max: 720 },
-  component: CodeBlock,
-  args: { code: CALL_SITE, numbers: true, maxHeight: 320 },
-  controls: { maxHeight: { min: 80, max: 480, step: 20 } },
+  args: { size: 'md', tone: 'neutral' },
+  controls: { size: ['md', 'sm'], tone: ['neutral', 'danger'] },
+  render: ({ size, tone }) => <CodeBlockDemo size={size} tone={tone} />,
 });
 
-A block of TSX, highlighted, numbered and copyable. It parses the code with Lezer, the parser behind CodeMirror, and paints the result through `<Text>` and `<Box>`, because every highlighter worth having emits HTML and there is no HTML on a television. Code is never wrapped and never truncated, because a broken call site reads as a different call site, so a long line scrolls sideways under line numbers that stay put.
+Code, terminal output, a log or a diff, with a header, line numbers and marked lines. **Root** owns the size and the tone, **Header** holds a **Title** and the **Actions**, **Panel** is the listing, **Line** is one line of it when a line needs a variant, and **Footer** is the band under it. The panel is painted through `<Text>` and `<Box>`, because there is no HTML on a television: `language="tsx"` parses it with Lezer, the parser behind CodeMirror, and colours it with the theme's tokens, and anything else is set in one ink. The panel reads left to right in every language and owns both of its scroll axes; the header follows the page's direction.
 
 ```tsx
-<CodeBlock code={source} />
-
-<CodeBlock code={source} numbers={false} maxHeight={180} />
+<CodeBlock.Root>
+  <CodeBlock.Header>
+    <CodeBlock.Title icon="terminal-2">Terminal</CodeBlock.Title>
+    <CodeBlock.Actions>
+      <CopyButton value={output} iconOnly label="Copy" />
+    </CodeBlock.Actions>
+  </CodeBlock.Header>
+  <CodeBlock.Panel>{output}</CodeBlock.Panel>
+</CodeBlock.Root>
 ```
 
-<Scene name="One line">
-  A single line is not numbered: the gutter would be a column saying "1".
+The copy control is `<CopyButton>`, which draws nothing where the platform has no clipboard: a television has neither one nor anywhere to paste.
 
-  <CodeBlock code={'<Button label="Play" onPress={play} />'} />
+<Scene name="Basic">
+  Hand the panel a string. Blank lines at either end are dropped and every other one is kept.
+
+  <CodeBlock.Root>
+    <CodeBlock.Panel>{BUILD}</CodeBlock.Panel>
+  </CodeBlock.Root>
 </Scene>
 
-<Scene name="A line too long for the block">
-  The code scrolls sideways rather than wrapping. The numbers sit outside that scroller, so they stay put while the code slides under them.
+<Scene name="Header">
+  `Header` holds a `Title` and the `Actions`. A long title is cut short at its end.
 
-  <CodeBlock code={LONG_LINE} />
+  <CodeBlock.Root>
+    <CodeBlock.Header>
+      <CodeBlock.Title icon="terminal-2">Terminal</CodeBlock.Title>
+      <CodeBlock.Actions>
+        <CopyButton value={ADD} iconOnly label="Copy" />
+      </CodeBlock.Actions>
+    </CodeBlock.Header>
+    <CodeBlock.Panel>{ADDED}</CodeBlock.Panel>
+  </CodeBlock.Root>
 </Scene>
 
-<Scene name="Past its height">
-  The block hugs its content up to `maxHeight`; only past that does it scroll, so a two-line snippet is a two-line block rather than a mostly-empty well.
+<Scene name="Actions">
+  `Actions` holds any number of controls. For a wrap toggle, keep the state yourself and pass it to the panel's `wrap`.
 
-  <CodeBlock code={A_FILE} maxHeight={140} />
+  <ActionsExample />
+</Scene>
+
+<Scene name="Floating Actions">
+  Without a header, write `Actions` straight inside the Root. It floats over the panel's top end, and the lines leave it room. It stays drawn rather than waiting for a hover, because a remote has none.
+
+  <CodeBlock.Root>
+    <CodeBlock.Actions>
+      <CopyButton value={DEPENDENCIES} iconOnly label="Copy" />
+    </CodeBlock.Actions>
+    <CodeBlock.Panel>{DEPENDENCIES}</CodeBlock.Panel>
+  </CodeBlock.Root>
+</Scene>
+
+<Scene name="Line Numbers">
+  `lineNumbers` adds a column the code scrolls under sideways, so the numbers stay put.
+
+  <CodeBlock.Root>
+    <CodeBlock.Panel lineNumbers>{PACKAGE}</CodeBlock.Panel>
+  </CodeBlock.Root>
+</Scene>
+
+<Scene name="Start Line">
+  `startLine` numbers a snippet from the middle of a file. The column is as wide as the last number, so the code never steps sideways a digit at a time.
+
+  <CodeBlock.Root>
+    <CodeBlock.Header>
+      <CodeBlock.Title>app/dashboard/page.tsx</CodeBlock.Title>
+    </CodeBlock.Header>
+    <CodeBlock.Panel language="tsx" lineNumbers startLine={995}>
+      {DASHBOARD}
+    </CodeBlock.Panel>
+  </CodeBlock.Root>
+</Scene>
+
+<Scene name="Wrap">
+  A long line scrolls sideways by default, because a broken call site reads as a different one. `wrap` wraps it instead, which suits tool output and error messages.
+
+  <Box gap={16}>
+    <CodeBlock.Root>
+      <CodeBlock.Panel>{TOO_LARGE}</CodeBlock.Panel>
+    </CodeBlock.Root>
+    <CodeBlock.Root>
+      <CodeBlock.Panel wrap>{TOO_LARGE}</CodeBlock.Panel>
+    </CodeBlock.Root>
+  </Box>
+</Scene>
+
+<Scene name="Highlighted Lines">
+  Write each line as a `Line` and give the ones to call out `variant="highlighted"`. The lines are still parsed as one listing, so a string that opens on one line closes on the next.
+
+  <CodeBlock.Root>
+    <CodeBlock.Panel lineNumbers>
+      {CONFIG.split('\n').map((line, index) => (
+        <CodeBlock.Line key={index} variant={HIGHLIGHTED.includes(index) ? 'highlighted' : 'default'}>
+          {line}
+        </CodeBlock.Line>
+      ))}
+    </CodeBlock.Panel>
+  </CodeBlock.Root>
+</Scene>
+
+<Scene name="Diff">
+  `variant="added"` and `variant="removed"` draw a `+` or a `-` before the line, and every other line keeps that column blank so the code stays aligned.
+
+  <CodeBlock.Root>
+    <CodeBlock.Header>
+      <CodeBlock.Title>components/greeting.tsx</CodeBlock.Title>
+      <CodeBlock.Actions>
+        <CopyButton value={PATCH} iconOnly label="Copy" />
+      </CodeBlock.Actions>
+    </CodeBlock.Header>
+    <CodeBlock.Panel>
+      {PATCH.split('\n').map((line, index) => (
+        <CodeBlock.Line key={index} variant={diffVariant(line)}>
+          {line.slice(1)}
+        </CodeBlock.Line>
+      ))}
+    </CodeBlock.Panel>
+  </CodeBlock.Root>
+</Scene>
+
+<Scene name="Height">
+  `maxHeight` caps the panel, and the code scrolls inside it under a header that stays put. Left out, the panel grows with its code.
+
+  <CodeBlock.Root>
+    <CodeBlock.Header>
+      <CodeBlock.Title>Logs</CodeBlock.Title>
+      <CodeBlock.Actions>
+        <CopyButton value={LOGS} iconOnly label="Copy" />
+      </CodeBlock.Actions>
+    </CodeBlock.Header>
+    <CodeBlock.Panel maxHeight={192}>{LOGS}</CodeBlock.Panel>
+  </CodeBlock.Root>
+</Scene>
+
+<Scene name="Show More">
+  `Footer` is the band under the panel. For a show more, cap the panel while it is collapsed and put a ghost `Button` in the footer that lifts the cap.
+
+  <ShowMore />
+</Scene>
+
+<Scene name="Max Height">
+  To keep a long block from taking over the page, raise the cap rather than lifting it: the expanded panel scrolls.
+
+  <ShowMore expandedHeight={384} />
+</Scene>
+
+<Scene name="Size">
+  `size="sm"` is the tighter block for tool output, with smaller type and less padding.
+
+  <Box gap={16}>
+    <CodeBlock.Root>
+      <CodeBlock.Header>
+        <CodeBlock.Title icon="terminal-2">Terminal</CodeBlock.Title>
+        <CodeBlock.Actions>
+          <CopyButton value={INSTALLED} iconOnly label="Copy" />
+        </CodeBlock.Actions>
+      </CodeBlock.Header>
+      <CodeBlock.Panel wrap>{INSTALLED}</CodeBlock.Panel>
+    </CodeBlock.Root>
+    <CodeBlock.Root size="sm">
+      <CodeBlock.Header>
+        <CodeBlock.Title icon="terminal-2">Terminal</CodeBlock.Title>
+        <CodeBlock.Actions>
+          <CopyButton value={INSTALLED} iconOnly label="Copy" />
+        </CodeBlock.Actions>
+      </CodeBlock.Header>
+      <CodeBlock.Panel wrap>{INSTALLED}</CodeBlock.Panel>
+    </CodeBlock.Root>
+  </Box>
+</Scene>
+
+<Scene name="Destructive">
+  `tone="danger"` is for an error or a failed run.
+
+  <CodeBlock.Root tone="danger">
+    <CodeBlock.Header>
+      <CodeBlock.Title>Error</CodeBlock.Title>
+      <CodeBlock.Actions>
+        <CopyButton value={TYPE_ERROR} iconOnly label="Copy" />
+      </CodeBlock.Actions>
+    </CodeBlock.Header>
+    <CodeBlock.Panel wrap>{TYPE_ERROR}</CodeBlock.Panel>
+  </CodeBlock.Root>
+</Scene>
+
+<Scene name="Tabs">
+  Several files under `<Tabs>`, one block in each panel.
+
+  <Tabs.Root label="Files" defaultValue="route">
+    <Tabs.List>
+      {FILES.map((file) => (
+        <Tabs.Item key={file.id} value={file.id}>
+          <Tabs.Label>{fileName(file.title)}</Tabs.Label>
+        </Tabs.Item>
+      ))}
+    </Tabs.List>
+    {FILES.map((file) => (
+      <Tabs.Panel key={file.id} value={file.id}>
+        <CodeBlock.Root>
+          <CodeBlock.Header>
+            <CodeBlock.Title>{file.title}</CodeBlock.Title>
+            <CodeBlock.Actions>
+              <CopyButton value={file.code} iconOnly label="Copy" />
+            </CodeBlock.Actions>
+          </CodeBlock.Header>
+          <CodeBlock.Panel language={file.id === 'env' ? 'text' : 'tsx'} lineNumbers>
+            {file.code}
+          </CodeBlock.Panel>
+        </CodeBlock.Root>
+      </Tabs.Panel>
+    ))}
+  </Tabs.Root>
 </Scene>
 
 <Do>
-- Hand it the snippet as it is written: it trims the ends and paints everything in between.
-- Lower `maxHeight` where the block sits in a dock or a drawer, so it scrolls instead of pushing the rest of the panel out.
+- Hand the panel the code as it is written: it drops the blank lines at the ends and keeps the indentation.
+- Say `language="tsx"` only for TSX, JSX or TypeScript. Terminal output and logs read better in one ink than coloured by a parser that does not know them.
+- Cap a block that sits in a dock, a drawer or a message with `maxHeight`, so it scrolls instead of pushing the rest of the panel out.
+- Write a line as a `Line` only where it needs a variant, and every line once one does.
 </Do>
 
 <Dont>
-- Wrap it in a scroller of its own: the block owns both axes.
+- Wrap the block in a scroller of its own: the panel owns both axes.
+- Put a press on a `Line`. A line is read, not pressed, and a stop per line is a remote walking the whole file.
 - Use it for one word of code inside a sentence. That is an inline mark, not a block.
 </Dont>

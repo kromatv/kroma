@@ -8,18 +8,26 @@ import { useEscapeKey } from '#ui/lib/escape-key.hook';
 import { usePointerDriving } from '#ui/lib/input-source';
 import { namingProps } from '#ui/lib/naming-props';
 import type { AnchorAlign, AnchorSide } from '#ui/lib/place-beside';
-import { SURFACE_WIDTH, type SurfaceWidth } from '#ui/lib/surface-shell';
+import { DIALOG_PAD, SURFACE_WIDTH, type SurfaceWidth } from '#ui/lib/surface-shell';
 import { PopoverContext, type PopoverState } from './popover-context';
 
 interface PopoverSurfaceProps {
   popover: PopoverState;
   side: AnchorSide;
   align: AnchorAlign;
-  width: SurfaceWidth | undefined;
+  width: SurfaceWidth | number | undefined;
   children: ReactNode;
 }
 
 const GAP = 16;
+const STEPS: readonly SurfaceWidth[] = ['xs', 'sm', 'md', 'lg', 'xl', '2xl'];
+
+function stepOf(width: SurfaceWidth | number, pad: number): SurfaceWidth {
+  if (typeof width !== 'number') {
+    return width;
+  }
+  return STEPS.find((step) => SURFACE_WIDTH[step] >= width + 2 * pad) ?? '2xl';
+}
 
 function namingOf(popover: PopoverState) {
   return namingProps({
@@ -47,7 +55,7 @@ export function PopoverPanel({
       box={box}
       side={side}
       align={align}
-      width={width ? SURFACE_WIDTH[width] : undefined}
+      width={width === undefined ? undefined : SURFACE_WIDTH[stepOf(width, GAP)]}
       nativeID={`${id}-popup`}
       role="dialog"
       onOutside={() => popover.setOpen(false, 'outside')}
@@ -69,7 +77,7 @@ export function PopoverDialog({
       onClose={() => popover.setOpen(false, pointerDriving() ? 'outside' : 'back')}
       title={popover.label}
       titleHidden
-      width={width ?? 'sm'}
+      width={width === undefined ? 'sm' : stepOf(width, DIALOG_PAD)}
     >
       <PopoverContext value={popover}>
         <Box gap={GAP}>{children}</Box>

@@ -1,6 +1,7 @@
 import { defineStory } from '@kromatv/workbench/story';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
+import { Card } from '#ui/components/molecules/card';
 import { CardSkeleton } from './card-skeleton.component';
 import { PosterSkeleton } from './poster-skeleton.component';
 import { Skeleton } from './skeleton.component';
@@ -73,6 +74,84 @@ The pulsing placeholder for content that is loading. It takes the same layout sh
     <Box w={340}>
       <CardSkeleton fields={2} />
     </Box>
+  </Box>
+</Scene>
+
+<Scene name="A profile, loading">
+  A circle where the avatar goes and two lines where the name and the handle go.
+
+  <Box row align="center" gap={16}>
+    <Skeleton shape="circle" size={48} />
+    <Box gap={8}>
+      <Skeleton h={16} w={250} />
+      <Skeleton h={16} w={200} />
+    </Box>
+  </Box>
+</Scene>
+
+<Scene name="Avatar">
+  The same pair at the size of a list row.
+
+  <Box row align="center" gap={16}>
+    <Skeleton shape="circle" size={40} />
+    <Box gap={8}>
+      <Skeleton h={16} w={150} />
+      <Skeleton h={16} w={100} />
+    </Box>
+  </Box>
+</Scene>
+
+<Scene name="Card">
+  A `<Card>` holding its own placeholders: two lines in the header, and a `still` where the picture will be.
+
+  <Box w={320} self="center">
+    <Card.Root>
+      <Card.Header>
+        <Skeleton h={16} w="66%" />
+        <Skeleton h={16} w="50%" />
+      </Card.Header>
+      <Card.Body>
+        <Skeleton shape="still" self="stretch" />
+      </Card.Body>
+    </Card.Root>
+  </Box>
+</Scene>
+
+<Scene name="Text">
+  `shape="text"` draws the lines on the type role's rhythm, the last one short, so a paragraph takes the height it will have.
+
+  <Box w={320} self="center">
+    <Skeleton shape="text" lines={3} />
+  </Box>
+</Scene>
+
+<Scene name="Form">
+  A label over a field, twice, and the button under them.
+
+  <Box w={320} gap={28} self="center">
+    <Box gap={12}>
+      <Skeleton h={16} w={80} />
+      <Skeleton h={32} self="stretch" />
+    </Box>
+    <Box gap={12}>
+      <Skeleton h={16} w={96} />
+      <Skeleton h={32} self="stretch" />
+    </Box>
+    <Skeleton h={32} w={96} />
+  </Box>
+</Scene>
+
+<Scene name="Table">
+  Five rows of three cells: the first takes what is left, the other two keep their width.
+
+  <Box w={384} gap={8} self="center">
+    {[0, 1, 2, 3, 4].map((row) => (
+      <Box key={row} row gap={16}>
+        <Skeleton h={16} flex />
+        <Skeleton h={16} w={96} />
+        <Skeleton h={16} w={80} />
+      </Box>
+    ))}
   </Box>
 </Scene>
 

@@ -3,8 +3,10 @@
 
 import { createContext, type RefObject, useContext } from 'react';
 import type { View } from 'react-native';
+import type { AnchorRect } from '#ui/lib/anchor';
 import { type ChangeDetails, type ControlOf, defineControl, type ReasonOf } from '#ui/lib/control';
 import { partContext } from '#ui/lib/part-context';
+import type { AnchorSide } from '#ui/lib/place-beside';
 
 const menuControl = defineControl('menu', {
   state: { open: false },
@@ -22,9 +24,12 @@ type MenuDismissReason = Exclude<MenuOpenReason, 'trigger' | 'set'>;
 
 type MenuOpenDetails = ChangeDetails<MenuOpenReason>;
 
+type MenuPoint = { box: AnchorRect; side: AnchorSide };
+
 type MenuState = Pick<ControlOf<typeof menuControl>, 'open' | 'setOpen' | 'trigger'> & {
   label: string | undefined;
   anchor: RefObject<View | null>;
+  openAt: (point: MenuPoint | null) => void;
 };
 
 const [MenuContext, useMenu] = partContext<MenuState>('Menu.Root');
@@ -37,6 +42,10 @@ interface MenuRowState {
   /** Whether the keys put the highlight here rather than a cursor sweeping
    *  past: the ring is the keyboard's, the wash is the pointer's. */
   keyed?: boolean;
+  inset: boolean;
+  choice?: { checked: boolean; multiple: boolean };
+  expanded?: boolean;
+  host?: (node: View | null) => void;
   onHoverIn?: () => void;
   /** Closes the menu and runs the item's `onSelect`, in that order. The
    *  keyboard fires the same one. */
@@ -53,5 +62,16 @@ function useMenuRow(part: string): MenuRowState {
   return state;
 }
 
-export type { MenuDismissReason, MenuOpenDetails, MenuOpenReason, MenuRowState, MenuState };
-export { MenuContext, MenuRowContext, menuControl, useMenu, useMenuRow };
+function useOptionalMenuRow(): MenuRowState | null {
+  return useContext(MenuRowContext);
+}
+
+export type {
+  MenuDismissReason,
+  MenuOpenDetails,
+  MenuOpenReason,
+  MenuPoint,
+  MenuRowState,
+  MenuState,
+};
+export { MenuContext, MenuRowContext, menuControl, useMenu, useMenuRow, useOptionalMenuRow };

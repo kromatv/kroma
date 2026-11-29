@@ -18,11 +18,12 @@ import { namingProps } from '#ui/lib/naming-props';
 import { ScopeCarrier } from '#ui/lib/scope-carrier.component';
 import { PlacedBands } from '#ui/lib/surface-band.component';
 import { useScrollLock } from '#ui/lib/scroll-lock';
+import { sortParts } from '#ui/lib/parts';
 import { surfaceBands } from '#ui/lib/surface-bands';
 import { dialogPad, SURFACE_WIDTH, type SurfaceWidth, surfaceGutter } from '#ui/lib/surface-shell';
 import { Actions } from './dialog-actions.component';
 import { useDialogEntryFocus } from './dialog-entry-focus.hook';
-import { Footer, Header, Panel, type Shell, ShellContext } from './dialog-parts.component';
+import { Footer, Header, Media, Panel, type Shell, ShellContext } from './dialog-parts.component';
 
 interface DialogRootProps {
   open: boolean;
@@ -30,7 +31,8 @@ interface DialogRootProps {
   title?: string;
   description?: string;
   /** The panel's bands: a `<Dialog.Header>`, a `<Dialog.Panel>` and a
-   *  `<Dialog.Footer>`, each optional. Anything else is the panel's content. */
+   *  `<Dialog.Footer>`, each optional, and a `<Dialog.Media>` that heads the
+   *  header the Root draws. Anything else is the panel's content. */
   children?: ReactNode;
   /** The panel's step on the kit's width ladder, named for the densest thing it
    *  holds rather than measured in pixels. See {@link SURFACE_WIDTH}. */
@@ -131,15 +133,16 @@ function DialogSurface({
   const titleId = useId();
   const descriptionId = useId();
   const showsTitle = Boolean(title) && !titleHidden;
+  const [media, bands] = sortParts(children, Media);
   const {
     header: headerPart,
     panel: panelPart,
     footer: footerPart,
     loose,
     unplaced,
-  } = surfaceBands(children, { header: Header, panel: Panel, footer: Footer });
+  } = surfaceBands(bands, { header: Header, panel: Panel, footer: Footer });
   const header =
-    headerPart ?? defaultHeader({ showsTitle, title, description, titleId, descriptionId });
+    headerPart ?? defaultHeader({ showsTitle, title, description, titleId, descriptionId, media });
   const hasHeader = Boolean(header);
   const hasFooter = Boolean(footerPart);
   const shell = useMemo<Shell>(
@@ -197,12 +200,14 @@ function defaultHeader(at: {
   description: string | undefined;
   titleId: string;
   descriptionId: string;
+  media: ReactNode[];
 }): ReactNode {
-  if (!at.showsTitle && !at.description) {
+  if (!at.showsTitle && !at.description && at.media.length === 0) {
     return null;
   }
   return (
     <Header>
+      {at.media}
       {at.showsTitle ? (
         <Text nativeID={at.titleId} variant="h2">
           {at.title}
@@ -241,11 +246,13 @@ const sDefinition = styles({
  * </Dialog.Root>
  * ```
  *
- * Either way only `Panel` scrolls; the header and the footer stay put.
+ * Either way only `Panel` scrolls; the header and the footer stay put. A
+ * `Media` written as a direct child heads the header the Root draws.
  * `Footer` is the pinned shelf and `Actions` is the row of controls, so the two
  * nest rather than compete.
  */
-const Dialog = { Root, Header, Panel, Footer, Actions };
+const Dialog = { Root, Header, Panel, Footer, Actions, Media };
 
+export type { DialogMediaProps, DialogMediaTone } from './dialog-parts.component';
 export type { DialogRootProps };
 export { Dialog };

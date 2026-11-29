@@ -4,6 +4,10 @@ import { Box } from '#ui/components/atoms/box';
 import { Chip } from '#ui/components/atoms/chip';
 import { Text } from '#ui/components/atoms/text';
 import { Table } from './table.component';
+import { Filtered, Paginated, RowActions, Selectable, Sorted, Toggled } from './data-table.fixtures';
+import { INVOICE_COLUMNS, INVOICES } from './invoices.fixtures';
+import { capitalized, dollars, PAYMENTS } from './payments.fixtures';
+import { PRODUCT_COLUMNS, PRODUCTS, ProductActions } from './products.fixtures';
 import {
   Columned,
   MODULES,
@@ -246,6 +250,167 @@ The whole heading is the control, so it is one D-pad stop with a hit area the si
   ))}
 </Scene>
 
+<Scene name="Footer">
+  `<Table.Footer>` closes the table with a band under its rows, for what sums them. Its band is painted like the header, and its cells are set in the body's type, a step brighter. A cell has no span: the nth cell of a row is the nth column, so the total sits in the last one and the two between are written empty. The caption is plain text under the table, and the same words name it on the Root.
+
+  <Box gap={12}>
+    <Table.Root label="A list of your recent invoices." columns={INVOICE_COLUMNS}>
+      <Table.Header>
+        <Table.Row>
+          <Table.Cell>Invoice</Table.Cell>
+          <Table.Cell>Status</Table.Cell>
+          <Table.Cell>Method</Table.Cell>
+          <Table.Cell>Amount</Table.Cell>
+        </Table.Row>
+      </Table.Header>
+      <Table.Body>
+        {INVOICES.slice(0, 3).map((invoice) => (
+          <Table.Row key={invoice.invoice}>
+            <Table.Cell>{invoice.invoice}</Table.Cell>
+            <Table.Cell>{invoice.status}</Table.Cell>
+            <Table.Cell>{invoice.method}</Table.Cell>
+            <Table.Cell>{invoice.amount}</Table.Cell>
+          </Table.Row>
+        ))}
+      </Table.Body>
+      <Table.Footer>
+        <Table.Row>
+          <Table.Cell>Total</Table.Cell>
+          <Table.Cell />
+          <Table.Cell />
+          <Table.Cell>$2,500.00</Table.Cell>
+        </Table.Row>
+      </Table.Footer>
+    </Table.Root>
+    <Box row justify="center">
+      <Text variant="meta" color="textDim">A list of your recent invoices.</Text>
+    </Box>
+  </Box>
+</Scene>
+
+<Scene name="Actions">
+  A `<Menu>` in the last cell of each row: one stop for everything the row can do, with the destructive item set apart at the end. The column reads from the end, so the trigger lines up under its heading.
+
+  <Table.Root label="Products" columns={PRODUCT_COLUMNS}>
+    <Table.Header>
+      <Table.Row>
+        <Table.Cell>Product</Table.Cell>
+        <Table.Cell>Price</Table.Cell>
+        <Table.Cell>Actions</Table.Cell>
+      </Table.Row>
+    </Table.Header>
+    <Table.Body>
+      {PRODUCTS.map((product) => (
+        <Table.Row key={product.name}>
+          <Table.Cell>{product.name}</Table.Cell>
+          <Table.Cell>{product.price}</Table.Cell>
+          <Table.Cell>
+            <ProductActions />
+          </Table.Cell>
+        </Table.Row>
+      ))}
+    </Table.Body>
+  </Table.Root>
+</Scene>
+
+## Data table
+
+shadcn builds its data table on TanStack Table. Here it is the same `<Table>` with the state written beside it: the rows are filtered, sorted and paged before they are written, and the table draws what it is handed. The worked screen with every feature at once is the **Data table** demo; each scene below adds one. A row the reader has picked says so with `selected`, which paints it. The table holds no selection of its own: the checkbox in the row is the control and what assistive tech hears, and the one in the header picks the whole page. Under a D-pad the heading that sorts, each checkbox and each row's menu are one stop apiece.
+
+```tsx
+<Table.Row key={payment.id} selected={selected.includes(payment.id)}>
+  <Table.Cell>
+    <Checkbox label="Select row" checked={selected.includes(payment.id)} onCheckedChange={pick} />
+  </Table.Cell>
+  ...
+</Table.Row>
+```
+
+<Scene name="Basic Table">
+  The payments, one row each, with a string in every cell.
+
+  <Table.Root label="Payments" columns={[{ width: 132 }, { flex: 1, min: 200 }, { width: 112 }]}>
+    <Table.Header>
+      <Table.Row>
+        <Table.Cell>Status</Table.Cell>
+        <Table.Cell>Email</Table.Cell>
+        <Table.Cell>Amount</Table.Cell>
+      </Table.Row>
+    </Table.Header>
+    <Table.Body>
+      {PAYMENTS.map((payment) => (
+        <Table.Row key={payment.id}>
+          <Table.Cell>{payment.status}</Table.Cell>
+          <Table.Cell>{payment.email}</Table.Cell>
+          <Table.Cell>{String(payment.amount)}</Table.Cell>
+        </Table.Row>
+      ))}
+    </Table.Body>
+  </Table.Root>
+</Scene>
+
+<Scene name="Cell Formatting">
+  Format the value before it reaches the cell: the amount in dollars, at the end of its column with `align: 'end'`, where the heading follows it.
+
+  <Table.Root
+    label="Payments"
+    columns={[{ width: 132 }, { flex: 1, min: 200 }, { width: 112, align: 'end' }]}
+  >
+    <Table.Header>
+      <Table.Row>
+        <Table.Cell>Status</Table.Cell>
+        <Table.Cell>Email</Table.Cell>
+        <Table.Cell>Amount</Table.Cell>
+      </Table.Row>
+    </Table.Header>
+    <Table.Body>
+      {PAYMENTS.map((payment) => (
+        <Table.Row key={payment.id}>
+          <Table.Cell>{capitalized(payment.status)}</Table.Cell>
+          <Table.Cell>{payment.email.toLowerCase()}</Table.Cell>
+          <Table.Cell>{dollars(payment.amount)}</Table.Cell>
+        </Table.Row>
+      ))}
+    </Table.Body>
+  </Table.Root>
+</Scene>
+
+<Scene name="Row Actions">
+  A `<Menu>` in the last cell of each row: one stop for the row's actions, whatever the menu holds.
+
+  <RowActions />
+</Scene>
+
+<Scene name="Pagination">
+  Cut the rows to the page before writing them, and page with `<Pagination>`: three payments at a time here, with the steps dim at either end.
+
+  <Paginated />
+</Scene>
+
+<Scene name="Sorting">
+  The Email column names `column: 'email'`, so its heading is the sort control. `required` keeps the sort from emptying, so a press turns it around between ascending and descending.
+
+  <Sorted />
+</Scene>
+
+<Scene name="Filtering">
+  A `<TextField>` above the table keeps the payments whose email holds what is typed. A filter that leaves nothing says so under the header.
+
+  <Filtered />
+</Scene>
+
+<Scene name="Visibility">
+  A `<Menu>` whose group holds several values lists the columns as checkboxes. A column left out is dropped from `columns` and from every row in the same render, because the nth cell of a row is the nth column.
+
+  <Toggled />
+</Scene>
+
+<Scene name="Row Selection">
+  A checkbox in the first cell of every row, and one in the header that picks the page, mixed while only some rows are. The line under the table counts what is picked.
+
+  <Selectable />
+</Scene>
+
 <Do>
 - Write the same number of cells in every row: a column is as wide as the cells in it, and nothing else lines them up.
 - Name the table on the Root with `label`, so a reader who lands in the middle of it hears what it is.
@@ -266,5 +431,6 @@ The whole heading is the control, so it is one D-pad stop with a hit area the si
 - Ask for a modifier key to add a column to the sort. Set `multiple` and let each press build it, or the remote cannot reach it.
 - Write a different number of cells in the header and the body. The nth cell of every row is the nth column, and nothing else lines them up.
 - Give the arrow a press of its own. The heading is the control, and a target inside it is a second D-pad stop for the same act.
+- Paint a row as picked by hand, or make the whole row the checkbox. `selected` paints it, and the checkbox in it stays one stop beside the row's other controls.
 - Put the link in one cell when the whole row goes there. Write `asChild` on the row: an anchor cannot hold another anchor, and half a row is a smaller target.
 </Dont>

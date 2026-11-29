@@ -1,0 +1,196 @@
+import { type ReactNode, type Ref, useContext } from 'react';
+import type { StyleProp, View, ViewStyle } from 'react-native';
+import { Box } from '#ui/components/atoms/box';
+import { type Delegate, delegateOf, Focusable } from '#ui/components/atoms/focusable';
+import { Icon, type IconName } from '#ui/components/atoms/icon';
+import { Text } from '#ui/components/atoms/text';
+import { Tooltip } from '#ui/components/molecules/tooltip';
+import { styles } from '#ui/core';
+import { useStyles } from '#ui/core/styles';
+import { FocusRegion } from '#ui/lib/focus-scope.component';
+import { nameOf } from '#ui/lib/name-of';
+import { sortParts } from '#ui/lib/parts';
+import { FoldContext, ItemContext, useSidebar, useSidebarAside } from './sidebar-context';
+import { Actions, Leading, Trailing } from './sidebar-faces.component';
+import { type SidebarRowSlots, sidebarRowVariants } from './sidebar-variants';
+
+interface SidebarItemProps {
+  /** The glyph at the head of the row, and what the row shows while the
+   *  sidebar is folded to its icons. */
+  icon?: IconName;
+  /** Names the row and draws nothing; defaults to its plain text. Folded to
+   *  icons, it is the tooltip as well. */
+  label?: string;
+  /** The row for the page being shown: announced as the current page, painted
+   *  in the accent, and where a D-pad entering the sidebar lands. */
+  current?: boolean;
+  /** What a press does. In the sheet a narrow room opens, it closes the sheet
+   *  as well. */
+  onPress?: () => void;
+  /** A destination outside the app: an `<a href>` on the browser targets. */
+  href?: string;
+  /** Renders onto the one element `children` names, a router's link, whose own
+   *  children are then the row's faces. A D-pad still runs `onPress`. */
+  asChild?: boolean;
+  disabled?: boolean;
+  /** Given, the row opens something, as a <Menu.Trigger>'s `bind` hands it: it
+   *  announces as a button and keeps the sheet open. */
+  expanded?: boolean;
+  ref?: Ref<View>;
+  /** The row's faces: a <Sidebar.Leading>, <Sidebar.Label>, <Sidebar.Hint>
+   *  and <Sidebar.Trailing>, or its name in plain text. A DIRECT
+   *  <Sidebar.Actions> is set beside the row rather than in it. */
+  children?: ReactNode;
+}
+
+interface RowProps extends SidebarItemProps {
+  chevron?: ReactNode;
+  open: boolean;
+  closesSheet: boolean;
+}
+
+const sDefinition = styles({
+  line: { row: true, align: 'center', gap: 2 },
+  grow: { flex: 1, minW: 0 },
+});
+
+function middleOf(middle: readonly ReactNode[], slots: SidebarRowSlots): ReactNode {
+  const [only] = middle;
+  if (middle.length === 1 && typeof only === 'string') {
+    return (
+      <Text style={slots.label} lines={1}>
+        {only}
+      </Text>
+    );
+  }
+  return middle;
+}
+
+interface FacesProps {
+  icon: IconName | undefined;
+  faces: ReactNode;
+  slots: SidebarRowSlots;
+}
+
+function Faces({ icon, faces, slots }: Readonly<FacesProps>) {
+  const { icons } = useSidebarAside('Item');
+  const [leading, trailing, middle] = sortParts(faces, Leading, Trailing);
+  const glyph = icon ? <Icon name={icon} {...slots.icon} /> : null;
+  if (icons) {
+    return (
+      <>
+        {glyph}
+        {leading}
+      </>
+    );
+  }
+  return (
+    <>
+      {glyph}
+      {leading}
+      <Box flex minW={0}>
+        {middleOf(middle, slots)}
+      </Box>
+      {trailing}
+    </>
+  );
+}
+
+function usePress({ onPress, closesSheet }: Pick<RowProps, 'onPress' | 'closesSheet'>) {
+  const { setSheetOpen } = useSidebar('Item');
+  const { sheet } = useSidebarAside('Item');
+  return function press() {
+    onPress?.();
+    if (sheet && closesSheet) {
+      setSheetOpen(false, 'item');
+    }
+  };
+}
+
+function Tipped({ name, children }: Readonly<{ name: string | undefined; children: ReactNode }>) {
+  const { side } = useSidebar('Item');
+  if (name === undefined) {
+    return children;
+  }
+  return (
+    <Tooltip label={name} side={side === 'start' ? 'end' : 'start'}>
+      {children}
+    </Tooltip>
+  );
+}
+
+interface ControlProps extends Omit<RowProps, 'children'> {
+  delegate: Delegate;
+  faces: ReactNode;
+  name: string | undefined;
+  style: StyleProp<ViewStyle>;
+}
+
+function Control({ delegate, faces, name, ...row }: Readonly<ControlProps>) {
+  const { size } = useSidebar('Item');
+  const { icons } = useSidebarAside('Item');
+  const { icon, current = false, expanded, open, chevron, closesSheet, onPress, ...host } = row;
+  const press = usePress({ onPress, closesSheet });
+  const folded = useContext(FoldContext);
+  return (
+    <Focusable
+      {...host}
+      role={expanded === undefined ? 'link' : 'button'}
+      label={name}
+      current={current ? 'page' : undefined}
+      preferred={current && !folded}
+      expanded={expanded}
+      onPress={press}
+      sv={sidebarRowVariants}
+      vars={{ size, icons, open, current }}
+    >
+      {(state) =>
+        delegate.wrap(
+          <ItemContext value={state.slots}>
+            <Faces icon={icon} faces={faces} slots={state.slots} />
+            {icons ? null : chevron}
+          </ItemContext>,
+        )
+      }
+    </Focusable>
+  );
+}
+
+function Row({ children, label, ...row }: Readonly<RowProps>) {
+  const s = useStyles(sDefinition);
+  const { icons } = useSidebarAside('Item');
+  const delegate = delegateOf(row.asChild, children);
+  const [actions, faces] = sortParts(delegate.content, Actions);
+  const name = label ?? nameOf(faces);
+  const beside = actions.length > 0 && !icons;
+  const style = beside ? s.grow : undefined;
+  const control = <Control {...row} delegate={delegate} faces={faces} name={name} style={style} />;
+  if (icons) {
+    return <Tipped name={name}>{control}</Tipped>;
+  }
+  if (!beside) {
+    return control;
+  }
+  return (
+    <FocusRegion style={s.line}>
+      {control}
+      {actions}
+    </FocusRegion>
+  );
+}
+
+/** One entry of the sidebar: the whole row is the control, one D-pad stop and
+ *  a pointer's whole hit area, whatever faces it draws. */
+function Item({ expanded, ...props }: Readonly<SidebarItemProps>) {
+  return (
+    <Row
+      {...props}
+      expanded={expanded}
+      open={expanded === true}
+      closesSheet={expanded === undefined}
+    />
+  );
+}
+
+export type { SidebarItemProps };
+export { Item, Row };

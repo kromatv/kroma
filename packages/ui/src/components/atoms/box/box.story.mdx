@@ -1,9 +1,13 @@
 import { defineStory } from '@kromatv/workbench/story';
+import { Button } from '#ui/components/atoms/button';
 import { Text } from '#ui/components/atoms/text';
+import { Card } from '#ui/components/molecules/card';
+import { Field } from '#ui/components/molecules/field';
 import { Box } from './box.component';
 
 export const story = defineStory({
   group: 'Layout',
+  aka: ['Direction'],
   args: {
     row: true,
     gap: 12,
@@ -41,6 +45,51 @@ The layout atom, and the most-used component in the kit. React Native has no `cl
   The same three children, stacked and centred: `row` off, `center` on.
 </Scene>
 
+## Direction
+
+The app's root says which way its language is written, and every start and end under it follows: a padding, a border, a row, the side a chevron points to. A kit component that computes a value rather than laying one out, such as the sign of a slide, reads the same answer from `useDirection()` (`#ui/lib/direction`). `dir` on a box turns everything under it one way whatever the language. A seek bar or a code listing needs that in Arabic, and this card needs it to read as Arabic inside an English page.
+
+```tsx
+<Box dir="ltr">
+  <SeekBar />
+</Box>
+```
+
+<Scene name="Direction">
+  The login card under `dir="rtl"`: the title column starts on the right, the action in the header sits on the left, and each field's link sits at the end of its label row.
+
+  <Box dir="rtl" w={384} self="center">
+    <Card.Root>
+      <Card.Header>
+        <Card.Title>تسجيل الدخول إلى حسابك</Card.Title>
+        <Card.Subtitle>أدخل بريدك الإلكتروني أدناه لتسجيل الدخول إلى حسابك</Card.Subtitle>
+        <Card.Actions>
+          <Button variant="ghost" size="sm" label="إنشاء حساب" />
+        </Card.Actions>
+      </Card.Header>
+      <Card.Body>
+        <Box gap={24}>
+          <Field.Root label="البريد الإلكتروني">
+            <Field.Input type="email" placeholder="m@example.com" physicalKeyboard />
+          </Field.Root>
+          <Field.Root label="كلمة المرور">
+            <Field.Actions>
+              <Button variant="ghost" size="sm" label="نسيت كلمة المرور؟" />
+            </Field.Actions>
+            <Field.Input type="password" physicalKeyboard />
+          </Field.Root>
+        </Box>
+      </Card.Body>
+      <Card.Footer>
+        <Box flex gap={8}>
+          <Button label="تسجيل الدخول" block />
+          <Button variant="outline" label="تسجيل الدخول باستخدام Google" block />
+        </Box>
+      </Card.Footer>
+    </Card.Root>
+  </Box>
+</Scene>
+
 <Do>
 - Reach for `row`, `center`, `gap` before writing a `style` at all.
 - Use a token name for `bg`, `radius` and `shadow`; a raw string only for a one-off wash.
@@ -49,4 +98,5 @@ The layout atom, and the most-used component in the kit. React Native has no `cl
 <Dont>
 - Add a viewport unit: the stage is a fixed 1920x1080, so `82` is the answer, not `7.6vh`.
 - Reach past it to a bare `View` for layout. The shorthand is the house style.
+- Write `left` or `right` for a side that should follow the language. Write `start` and `end`, and `dir` only for what must not turn.
 </Dont>

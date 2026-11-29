@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { ANCHOR_GAP } from './anchor';
-import { type AnchorAlign, type AnchorSide, placeBeside } from './place-beside';
+import { type AnchorAlign, type AnchorSide, placeBeside, placeBesideUnsized } from './place-beside';
 
 const VIEW = { width: 1024, height: 768 };
 const TRIGGER = { left: 400, top: 300, width: 100, height: 40 };
 const SIZE = { width: 200, height: 120 };
+const POINT = { left: 300, top: 400, width: 0, height: 0 };
 
 function beside(at: {
   side: AnchorSide;
@@ -77,5 +78,102 @@ describe('placeBeside', () => {
     });
 
     expect(point).toEqual({ left: -ANCHOR_GAP - 200, top: 220 });
+  });
+
+  it('hangs the popup flush against the trigger when the gap is zero', () => {
+    const point = placeBeside(POINT, VIEW, {
+      size: SIZE,
+      side: 'bottom',
+      align: 'start',
+      direction: 'ltr',
+      gap: 0,
+    });
+
+    expect(point).toEqual({ left: 300, top: 400 });
+  });
+});
+
+function unsized(at: {
+  side: AnchorSide;
+  align?: 'start' | 'end';
+  direction?: 'ltr' | 'rtl';
+  trigger?: typeof TRIGGER;
+  gap?: number;
+}) {
+  return placeBesideUnsized(at.trigger ?? TRIGGER, VIEW, {
+    width: 200,
+    maxHeight: 400,
+    side: at.side,
+    align: at.align ?? 'start',
+    direction: at.direction ?? 'ltr',
+    gap: at.gap,
+  });
+}
+
+describe('placeBesideUnsized', () => {
+  it('hangs the popup from the trigger edge, its height capped to what is left', () => {
+    expect(unsized({ side: 'bottom' })).toEqual({
+      left: 400,
+      top: 340 + ANCHOR_GAP,
+      width: 200,
+      maxHeight: 400,
+    });
+  });
+
+  it('caps the height to the room on its side', () => {
+    const low = { ...TRIGGER, top: 500 };
+
+    expect(unsized({ side: 'bottom', trigger: low }).maxHeight).toBe(768 - 540 - ANCHOR_GAP - 12);
+  });
+
+  it('runs up from its bottom edge when it opens on top, needing no height', () => {
+    expect(unsized({ side: 'top' })).toEqual({
+      left: 400,
+      bottom: 768 - 300 + ANCHOR_GAP,
+      width: 200,
+      maxHeight: 300 - ANCHOR_GAP - 12,
+    });
+  });
+
+  it('runs up from the trigger bottom where below has no room', () => {
+    const low = { ...TRIGGER, top: 700 };
+
+    expect(unsized({ side: 'end', trigger: low })).toMatchObject({ bottom: 768 - 740 });
+  });
+
+  it('opens beside the trigger level with its top, toward the end of the line', () => {
+    expect(unsized({ side: 'end', gap: 0 })).toMatchObject({ left: 500, top: 300 });
+    expect(unsized({ side: 'end', direction: 'rtl', gap: 0 })).toMatchObject({ left: 200 });
+  });
+
+  it('flips across where the end has no room', () => {
+    const nearEnd = { ...TRIGGER, left: 820 };
+
+    expect(unsized({ side: 'end', trigger: nearEnd, gap: 0 }).left).toBe(620);
+  });
+
+  it('opens at a point with a zero gap', () => {
+    const below = placeBesideUnsized(POINT, VIEW, {
+      width: 200,
+      maxHeight: 400,
+      side: 'bottom',
+      align: 'start',
+      direction: 'ltr',
+      gap: 0,
+    });
+
+    expect(below).toMatchObject({ left: 300, top: 400 });
+  });
+
+  it('hangs down from the trigger where nothing is measured', () => {
+    const point = placeBesideUnsized(TRIGGER, null, {
+      width: 200,
+      maxHeight: 400,
+      side: 'top',
+      align: 'start',
+      direction: 'ltr',
+    });
+
+    expect(point).toEqual({ left: 400, top: 340 + ANCHOR_GAP, width: 200, maxHeight: 400 });
   });
 });

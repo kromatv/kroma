@@ -1,0 +1,146 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Box } from '#ui/components/atoms/box';
+import { Spinner } from '#ui/components/atoms/spinner';
+import { Marker } from './marker.component';
+import { LinksAndButtons } from './marker.fixtures';
+
+export const story = defineStory({
+  group: 'Conversation',
+  width: { min: 320, max: 480 },
+  args: { variant: 'inline', shimmer: true },
+  controls: { variant: ['inline', 'border', 'separator'] },
+  render: ({ variant, shimmer }) => (
+    <Box gap={24}>
+      <Marker.Root variant={variant}>
+        <Marker.Media name="git-branch" />
+        Switched to a new branch
+      </Marker.Root>
+      <Marker.Root variant={variant} live shimmer={shimmer}>
+        <Marker.Media>
+          <Spinner size={16} />
+        </Marker.Media>
+        Thinking...
+      </Marker.Root>
+      <Marker.Root variant="separator">Conversation compacted</Marker.Root>
+      <Marker.Root variant={variant}>
+        <Marker.Media name="search" />
+        Explored 4 files
+      </Marker.Root>
+    </Box>
+  ),
+});
+
+A line of the conversation that is no message: a status while the assistant works, a note about what it did, a break between days. It reads quieter than a `<Bubble>` and takes no side. A marker is no focus stop unless it is given `onPress` or `href`.
+
+Composed: `Root` is the marker, with its `variant`, and its words are its children. `Media` is the glyph or the spinner before them, placed first wherever it is written, and is hidden from assistive tech.
+
+```tsx
+<Marker.Root live shimmer>
+  <Marker.Media>
+    <Spinner size={16} />
+  </Marker.Media>
+  Thinking...
+</Marker.Root>
+```
+
+<Scene name="Variants">
+  `inline` is a line of its own, `border` draws a rule under it to close a row, and `separator` sets the words between two rules.
+
+  <Box gap={24}>
+    <Marker.Root>A default marker for inline notes.</Marker.Root>
+    <Marker.Root variant="separator">A separator marker</Marker.Root>
+    <Marker.Root variant="border">A border marker for row boundaries.</Marker.Root>
+  </Box>
+</Scene>
+
+<Scene name="Status">
+  A marker of work in progress is `live`, so assistive tech announces each change, and holds a spinner in its `Media`.
+
+  <Box gap={24}>
+    <Marker.Root live>
+      <Marker.Media>
+        <Spinner size={16} />
+      </Marker.Media>
+      Compacting conversation
+    </Marker.Root>
+    <Marker.Root variant="separator" live>
+      <Marker.Media>
+        <Spinner size={16} />
+      </Marker.Media>
+      Running tests
+    </Marker.Root>
+  </Box>
+</Scene>
+
+<Scene name="Shimmer">
+  `shimmer` makes the words breathe while they stream in.
+
+  <Box gap={24}>
+    <Marker.Root live shimmer>Thinking...</Marker.Root>
+    <Marker.Root variant="separator" live shimmer>Reading 4 files</Marker.Root>
+  </Box>
+</Scene>
+
+<Scene name="Separator">
+  A labelled break in the thread: a date, how long a step took, a compaction.
+
+  <Box gap={24}>
+    <Marker.Root variant="separator">Today</Marker.Root>
+    <Marker.Root variant="separator">Worked for 42s</Marker.Root>
+    <Marker.Root variant="separator">Conversation compacted</Marker.Root>
+  </Box>
+</Scene>
+
+<Scene name="Border">
+  Status rows that keep the inline alignment and close themselves off from the next row.
+
+  <Box gap={16}>
+    <Marker.Root variant="border">
+      <Marker.Media name="git-branch" />
+      Switched to release-candidate
+    </Marker.Root>
+    <Marker.Root variant="border">
+      <Marker.Media name="search" />
+      Reviewed 8 related files
+    </Marker.Root>
+    <Marker.Root variant="border">
+      <Marker.Media name="file-text" />
+      Opened implementation notes
+    </Marker.Root>
+  </Box>
+</Scene>
+
+<Scene name="With Icon">
+  `Media` takes a glyph `name`. `orientation="vertical"` stacks it over the words.
+
+  <Box gap={24}>
+    <Marker.Root>
+      <Marker.Media name="git-branch" />
+      Switched to a new branch
+    </Marker.Root>
+    <Marker.Root variant="separator">
+      <Marker.Media name="search" />
+      Explored 4 files
+    </Marker.Root>
+    <Marker.Root orientation="vertical">
+      <Marker.Media name="book" />
+      Syncing completed
+    </Marker.Root>
+  </Box>
+</Scene>
+
+<Scene name="Links and Buttons">
+  Given `href`, the marker is a link; given `onPress`, a button. Either way it is one focus stop, named by its words, and lights up under the focus.
+
+  <LinksAndButtons />
+</Scene>
+
+<Do>
+- Make a marker of work in progress `live`, so its changes are announced.
+- Keep what the marker says in its words. The glyph is hidden from assistive tech.
+</Do>
+
+<Dont>
+- Use a marker for something a person wrote. That is a `<Message>`.
+- Make a marker pressable for a note nobody acts on.
+</Dont>

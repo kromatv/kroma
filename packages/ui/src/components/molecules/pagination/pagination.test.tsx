@@ -2,6 +2,7 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { I18nProvider } from '#ui/services/i18n';
 import { Pagination } from './pagination.component';
 import { type PageSlot, pageWindow, paginate } from './paging';
 
@@ -128,34 +129,34 @@ describe('Pagination', () => {
 
   it('disables previous on the first page and keeps it in the row', () => {
     row(1);
-    expect(disabled('Précédent')).toBe(true);
-    expect(disabled('Suivant')).toBe(false);
+    expect(disabled('Previous')).toBe(true);
+    expect(disabled('Next')).toBe(false);
   });
 
   it('disables next on the last page and keeps it in the row', () => {
     row(20);
-    expect(disabled('Suivant')).toBe(true);
-    expect(disabled('Précédent')).toBe(false);
+    expect(disabled('Next')).toBe(true);
+    expect(disabled('Previous')).toBe(false);
   });
 
   it('disables both when there is a single page', () => {
     row(1, 1);
-    expect(disabled('Précédent')).toBe(true);
-    expect(disabled('Suivant')).toBe(true);
+    expect(disabled('Previous')).toBe(true);
+    expect(disabled('Next')).toBe(true);
     expect(shown()).toEqual([1]);
   });
 
   it('steps one page at a time', () => {
     const onPageChange = row(10);
-    fireEvent.click(screen.getByLabelText('Suivant'));
+    fireEvent.click(screen.getByLabelText('Next'));
     expect(onPageChange).toHaveBeenCalledWith(11);
-    fireEvent.click(screen.getByLabelText('Précédent'));
+    fireEvent.click(screen.getByLabelText('Previous'));
     expect(onPageChange).toHaveBeenCalledWith(9);
   });
 
   it('a disabled step reports nothing', () => {
     const onPageChange = row(1);
-    fireEvent.click(screen.getByLabelText('Précédent'));
+    fireEvent.click(screen.getByLabelText('Previous'));
     expect(onPageChange).not.toHaveBeenCalled();
   });
 
@@ -172,6 +173,17 @@ describe('Pagination', () => {
     expect(screen.getByLabelText('Page 3 sur 4')).toBeTruthy();
   });
 
+  it('names the steps in the language of the screen it is on', () => {
+    render(
+      <I18nProvider locale="fr">
+        <Pagination.Root label="Sorties" page={2} pageCount={4} onPageChange={vi.fn()} />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByLabelText('Précédent')).toBeTruthy();
+    expect(screen.getByLabelText('Suivant')).toBeTruthy();
+  });
+
   it('spells the position out through the Status part', () => {
     render(
       <Pagination.Root label="Releases" page={7} pageCount={20} onPageChange={vi.fn()}>
@@ -179,7 +191,21 @@ describe('Pagination', () => {
         <Pagination.Pages />
       </Pagination.Root>,
     );
-    expect(screen.getByText('Page 7 sur 20')).toBeTruthy();
+    expect(screen.getByText('Page 7 of 20')).toBeTruthy();
+  });
+
+  it('names the pages and the position in the language of the screen it is on', () => {
+    render(
+      <I18nProvider locale="fr">
+        <Pagination.Root label="Sorties" page={3} pageCount={12} onPageChange={vi.fn()}>
+          <Pagination.Status />
+          <Pagination.Pages />
+        </Pagination.Root>
+      </I18nProvider>,
+    );
+
+    expect(screen.getByText('Page 3 sur 12')).toBeTruthy();
+    expect(screen.getByLabelText('Page 4')).toBeTruthy();
   });
 
   it('refuses to render a part outside its Root', () => {

@@ -1,0 +1,135 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Dialog } from '#ui/components/organisms/dialog/dialog.component';
+import { Ask } from './confirm-dialog.fixtures';
+
+export const story = defineStory({
+  group: 'Overlays',
+  aka: ['Alert Dialog'],
+  args: {
+    trigger: 'Show Dialog',
+    title: 'Are you absolutely sure?',
+    description:
+      'This action cannot be undone. This will permanently delete your account from our servers.',
+    cancelLabel: 'Cancel',
+    confirmLabel: 'Continue',
+    destructive: false,
+    width: 'sm',
+  },
+  controls: { width: ['xs', 'sm', 'md'] },
+  render: (props) => <Ask {...props} />,
+});
+
+A question that interrupts and waits for its answer: a title, the reason it is
+asked, and a pair of full-size buttons with the ring already on the answer. It
+is a **Dialog** with nothing to arrange, so it has no bands of its own: `title`
+and `description` draw the header, the pair draws the footer, and Back, Escape
+or a press outside answers no.
+
+A screen that only needs the answer calls `useConfirm()` under a
+`<ConfirmHost>` and awaits it. The component is for the screen that holds the
+open state itself.
+
+```tsx
+<ConfirmDialog
+  open={open}
+  onClose={close}
+  onConfirm={remove}
+  width="xs"
+  title="Delete chat?"
+  description="This will permanently delete this chat conversation."
+  cancelLabel="Cancel"
+  confirmLabel="Delete"
+  destructive
+>
+  <Dialog.Media name="trash" tone="danger" />
+</ConfirmDialog>
+```
+
+`width` is the step on the overlay ladder every **Dialog** reads: `sm` for a
+question, `xs` for a short one. A `<Dialog.Media>` written as its child heads
+the header with the mark the question is about, and `tone="danger"` tints it
+for a question that destroys something.
+
+<Scene name="Basic">
+  A title, a description, and the cancel and continue pair.
+
+  <Ask
+    trigger="Show Dialog"
+    width="sm"
+    title="Are you absolutely sure?"
+    description="This action cannot be undone. This will permanently delete your account and remove your data from our servers."
+    cancelLabel="Cancel"
+    confirmLabel="Continue"
+  />
+</Scene>
+
+<Scene name="Small">
+  The `xs` step, for a question short enough to read at a glance.
+
+  <Ask
+    trigger="Show Dialog"
+    width="xs"
+    title="Allow accessory to connect?"
+    description="Do you want to allow the USB accessory to connect to this device?"
+    cancelLabel="Don't allow"
+    confirmLabel="Allow"
+  />
+</Scene>
+
+<Scene name="Media">
+  A `<Dialog.Media>` heads the header with the mark the question is about.
+
+  <Ask
+    trigger="Share Project"
+    width="sm"
+    title="Share this project?"
+    description="Anyone with the link will be able to view and edit this project."
+    cancelLabel="Cancel"
+    confirmLabel="Share"
+  >
+    <Dialog.Media name="circle-dashed-plus" />
+  </Ask>
+</Scene>
+
+<Scene name="Small with Media">
+  The short step and a mark together.
+
+  <Ask
+    trigger="Show Dialog"
+    width="xs"
+    title="Allow accessory to connect?"
+    description="Do you want to allow the USB accessory to connect to this device?"
+    cancelLabel="Don't allow"
+    confirmLabel="Allow"
+  >
+    <Dialog.Media name="bluetooth" />
+  </Ask>
+</Scene>
+
+<Scene name="Destructive">
+  `destructive` turns the answer red, and `tone="danger"` tints the mark to match.
+
+  <Ask
+    trigger="Delete Chat"
+    triggerVariant="danger"
+    width="xs"
+    title="Delete chat?"
+    description="This will permanently delete this chat conversation. View Settings delete any memories saved during this chat."
+    cancelLabel="Cancel"
+    confirmLabel="Delete"
+    destructive
+  >
+    <Dialog.Media name="trash" tone="danger" />
+  </Ask>
+</Scene>
+
+<Do>
+- Ask a question a person can answer from the title alone; the description says what follows.
+- Name the answer for what it does ("Delete", "Allow"), never "OK".
+- Use `destructive` for an answer that destroys something; the pair stays cancel-then-confirm.
+</Do>
+
+<Dont>
+- Put a form in it; a question with fields is a **Dialog**.
+- Draw the mark as an `icon`: the mark is what the question is about, so it is a `<Dialog.Media>`.
+</Dont>

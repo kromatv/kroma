@@ -1,6 +1,9 @@
 import { defineStory } from '@kromatv/workbench/story';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
+import { AvatarGroup } from '#ui/components/molecules/avatar-group';
+import { Menu } from '#ui/components/organisms/menu';
+import { stillArt } from '#ui/lib/sample-art';
 import { Avatar } from './avatar.component';
 import { NAMES, SHAPES, SIZES } from './avatar.fixtures';
 
@@ -30,7 +33,71 @@ The corner is a RATIO of the size (`roundness`, 0.16 by default), not a pixel ra
 <Avatar name="Marie Curie" size={96} />
 <Avatar name="Marie Curie" circle locked />
 <Avatar name="Marie Curie" roundness={0.33} />
+<Avatar name="evilrabbit" circle dot="success" />
 ```
+
+The corner holds one mark: `locked`'s padlock, a `badge` glyph drawn the same way, or a `dot` in a status colour, in that order. A row of people is an `<AvatarGroup>`, which overlaps them and counts the rest.
+
+<Scene name="Demo">
+  <Box row gap={40} align="center">
+    <Avatar name="shadcn" size={40} circle />
+    <Avatar name="evilrabbit" size={40} circle dot="success" />
+    <AvatarGroup.Root label="Team">
+      <Avatar name="shadcn" />
+      <Avatar name="maxleiter" />
+      <Avatar name="evilrabbit" />
+      <AvatarGroup.Ellipsis>+3</AvatarGroup.Ellipsis>
+    </AvatarGroup.Root>
+  </Box>
+</Scene>
+
+<Scene name="Basic">
+  The photo when there is one, and the initials on their gradient while it loads, when it fails, or when there is none.
+
+  <Box row gap={16} align="center">
+    <Avatar name="shadcn" src={stillArt(0)} size={40} circle />
+    <Avatar name="shadcn" size={40} circle />
+  </Box>
+</Scene>
+
+<Scene name="Badge">
+  `dot` is a status colour in the bottom end corner, ringed in the page colour so it reads over the photo.
+
+  <Avatar name="shadcn" size={40} circle dot="success" />
+</Scene>
+
+<Scene name="Badge with Icon">
+  `badge` puts a glyph in the corner, on the same disc as the padlock of a locked profile.
+
+  <Avatar name="pranathip" size={64} circle badge="plus" />
+</Scene>
+
+<Scene name="Sizes">
+  `size` is the diameter in px, and the initials, the corner and the badge scale with it.
+
+  <Box row gap={8} align="center">
+    <Avatar name="shadcn" size={24} circle />
+    <Avatar name="shadcn" size={32} circle />
+    <Avatar name="shadcn" size={40} circle />
+  </Box>
+</Scene>
+
+<Scene name="Dropdown">
+  An avatar is a face, never a control: the trigger is the menu's own icon button, and the avatar is what it shows.
+
+  <Menu.Root label="Account" align="start" presentation="panel">
+    <Menu.Trigger diameter={44}>
+      <Avatar name="shadcn" size={36} circle />
+    </Menu.Trigger>
+    <Menu.Group>
+      <Menu.Item>Profile</Menu.Item>
+      <Menu.Item>Billing</Menu.Item>
+      <Menu.Item>Settings</Menu.Item>
+    </Menu.Group>
+    <Menu.Separator />
+    <Menu.Item tone="danger">Log out</Menu.Item>
+  </Menu.Root>
+</Scene>
 
 <Scene name="A team">
   {story.take((props) => (
@@ -77,6 +144,7 @@ The corner is a RATIO of the size (`roundness`, 0.16 by default), not a pixel ra
 </Scene>
 
 <Do>
+- Give `dot` the colour the status is drawn in everywhere else.
 - Use `circle` for a profile or a cast member. A person is a disc, a title is a rounded rectangle.
 - Pass a stable `seed` (the user id) so a profile keeps its colour on every screen.
 </Do>

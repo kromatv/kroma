@@ -1,7 +1,11 @@
+import type { ReactNode } from 'react';
 import { Button } from '#ui/components/atoms/button';
 import { Dialog, type DialogRootProps } from '#ui/components/organisms/dialog/dialog.component';
 
-interface ConfirmDialogProps extends Omit<DialogRootProps, 'children'> {
+interface ConfirmDialogProps extends DialogRootProps {
+  /** What the question needs beyond its words: a `<Dialog.Media>` heads the
+   *  header, anything else is the body above the answers. */
+  children?: ReactNode;
   confirmLabel: string;
   cancelLabel: string;
   onConfirm: () => void;
@@ -15,10 +19,12 @@ function ConfirmDialog({
   cancelLabel,
   onConfirm,
   destructive = false,
+  children,
   ...dialog
 }: Readonly<ConfirmDialogProps>) {
   return (
     <Dialog.Root {...dialog}>
+      {children}
       <Dialog.Footer>
         <Dialog.Actions>
           <Button variant="ghost" label={cancelLabel} onPress={dialog.onClose} />

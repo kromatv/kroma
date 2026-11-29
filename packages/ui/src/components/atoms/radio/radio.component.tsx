@@ -34,8 +34,9 @@ const radioVariants = sv({
       },
       false: { root: { _hover: { bg: 'tint/12', border: 'tint/32' } } },
     },
+    invalid: { true: { root: { border: 'danger', _hover: { border: 'danger' } } } },
   },
-  defaults: { size: 'sm', checked: false },
+  defaults: { size: 'sm', checked: false, invalid: false },
 });
 
 interface RadioProps extends Omit<
@@ -47,6 +48,7 @@ interface RadioProps extends Omit<
    *  a change, so nothing is reported. */
   onValueChange?: () => void;
   size?: RadioSize;
+  invalid?: boolean;
 }
 
 /** The one-of-N control. A press always reports `true` and the group owns which
@@ -57,6 +59,7 @@ function Radio({
   onValueChange,
   size = 'sm',
   disabled = false,
+  invalid = false,
   ...focusProps
 }: Readonly<RadioProps>) {
   return (
@@ -71,7 +74,7 @@ function Radio({
         }
       }}
       sv={radioVariants}
-      vars={{ size, checked }}
+      vars={{ size, checked, invalid }}
     >
       {(state) => (checked ? <Box style={state.slots.dot} /> : null)}
     </Focusable>
@@ -81,13 +84,14 @@ function Radio({
 interface RadioFaceProps {
   checked: boolean;
   size?: RadioSize;
+  invalid?: boolean;
 }
 
 /** The radio's visuals alone, for a row that is itself the control. */
-function RadioFace({ checked, size = 'sm' }: Readonly<RadioFaceProps>) {
+function RadioFace({ checked, size = 'sm', invalid = false }: Readonly<RadioFaceProps>) {
   const radioVariantsScoped = useSv(radioVariants);
 
-  const s = radioVariantsScoped({ size, checked });
+  const s = radioVariantsScoped({ size, checked, invalid });
   return <Box style={s.root}>{checked ? <Box style={s.dot} /> : null}</Box>;
 }
 

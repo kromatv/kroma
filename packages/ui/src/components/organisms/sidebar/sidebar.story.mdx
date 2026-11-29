@@ -1,0 +1,119 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { AppSidebar } from './sidebar-app.fixtures';
+import { BadgesAndActions, DocsSidebar, FileTree, WorkspaceSidebar } from './sidebar-blocks.fixtures';
+import { ControlledSidebar, Frame, LoadingSidebar } from './sidebar.fixtures';
+
+export const story = defineStory({
+  group: 'Navigation',
+  width: 'fill',
+  args: { collapsible: 'icon', side: 'start', size: 'sm' },
+  controls: {
+    collapsible: ['icon', 'offcanvas', 'none'],
+    side: ['start', 'end'],
+    size: ['sm', 'md', 'tv'],
+  },
+  render: ({ collapsible, side, size }) => (
+    <Frame>
+      <AppSidebar collapsible={collapsible} side={side} size={size} />
+    </Frame>
+  ),
+});
+
+A column of navigation beside the page: a header, groups of rows, and a footer. Composed rather than configured: **Root** owns whether the sidebar is open and lays it beside the page, **Aside** is the sidebar itself and its navigation landmark, **Header** and **Footer** stay put while the **Panel** between them scrolls, and a **Group** is a **GroupLabel**, its **Actions** and its rows. A row is an **Item**, drawn as its `icon`, a **Leading**, a **Label**, a **Hint** and a **Trailing**, or its name in plain text; a **Submenu** is a row that opens a list of its own under it. The **Trigger** opens and closes the sidebar from the page, and the **Handle** is the strip along its edge a pointer presses to do the same.
+
+`collapsible` says what closing does in a wide room: `icon` folds the column to its icons, each row keeping its name for assistive tech and showing it in a tooltip under a pointer; `offcanvas` slides it away; `none` keeps it. In a room narrower than a tablet the sidebar is not drawn beside the page. The trigger opens it as a sheet from the same edge, and a press of a row closes the sheet. `onOpenChange(open, { reason })` and `onSheetOpenChange` say what happened.
+
+Every row is one focus stop. Under a D-pad, Up and Down walk the rows, Right leaves for the page, and moving into the sidebar lands on the `current` row. OK on a submenu opens its list under it, and Down walks into it. A row's **Actions** are the one exception: they sit after the row on its line, so Right reaches them before it leaves.
+
+```tsx
+<Sidebar.Root collapsible="icon">
+  <Sidebar.Aside>
+    <Sidebar.Header>
+      <TeamSwitcher />
+    </Sidebar.Header>
+    <Sidebar.Panel>
+      <Sidebar.Group>
+        <Sidebar.GroupLabel>Platform</Sidebar.GroupLabel>
+        <Sidebar.Submenu icon="terminal-2" defaultExpanded>
+          <Sidebar.Label>Playground</Sidebar.Label>
+          <Sidebar.Item onPress={openHistory}>History</Sidebar.Item>
+          <Sidebar.Item onPress={openStarred}>Starred</Sidebar.Item>
+        </Sidebar.Submenu>
+        <Sidebar.Item icon="inbox" current onPress={openInbox}>
+          <Sidebar.Label>Inbox</Sidebar.Label>
+          <Sidebar.Trailing>24</Sidebar.Trailing>
+        </Sidebar.Item>
+      </Sidebar.Group>
+    </Sidebar.Panel>
+    <Sidebar.Footer>
+      <NavUser />
+    </Sidebar.Footer>
+    <Sidebar.Handle />
+  </Sidebar.Aside>
+  <Sidebar.Trigger />
+  <Page />
+</Sidebar.Root>
+```
+
+<Scene name="Collapsible to icons">
+  The same sidebar folded. Each row shows its glyph or its leading mark, keeps its name for assistive tech and in a tooltip under a pointer, and a press of a submenu opens the sidebar so its list has room.
+
+  <Frame>
+    <AppSidebar defaultOpen={false} />
+  </Frame>
+</Scene>
+
+<Scene name="Collapsible groups">
+  Every group folds under its label, which is the group's one stop. The header opens a menu of versions from a row.
+
+  <DocsSidebar />
+</Scene>
+
+<Scene name="File tree">
+  Submenus inside submenus: each folder is a row that opens its own list, and a change carries its state at the end of its row.
+
+  <FileTree />
+</Scene>
+
+<Scene name="Badges and actions">
+  A count at the end of a row is a face. An action beside the group's label or a row is a control of its own, and the menu behind a project's More is a `<Menu>`.
+
+  <BadgesAndActions />
+</Scene>
+
+<Scene name="Header and footer">
+  The header picks a workspace and the footer opens the account menu, each from a row written as the `<Menu.Trigger>`'s `render`.
+
+  <WorkspaceSidebar />
+</Scene>
+
+<Scene name="Offcanvas on a narrow screen">
+  In a room narrower than a tablet, the trigger opens the sidebar as a sheet from its edge.
+
+  <Frame w={360}>
+    <AppSidebar collapsible="offcanvas" />
+  </Frame>
+</Scene>
+
+<Scene name="Menu skeleton">
+  The rows' shape while they load, made of `<Skeleton>`.
+
+  <LoadingSidebar />
+</Scene>
+
+<Scene name="Controlled">
+  `open` held by the page, with a button of its own.
+
+  <ControlledSidebar />
+</Scene>
+
+<Do>
+- Mark the row for the page being shown `current`: it is where the D-pad enters.
+- Write a menu's trigger as a row with `render={(bind) => <Sidebar.Item {...bind}>…}`, so it stays one stop.
+- Give a folded sidebar an `icon` or a `<Sidebar.Leading>` on every row.
+</Do>
+
+<Dont>
+- Put a pressable inside a row. Its face is drawn, and a control beside it is a `<Sidebar.Actions>`.
+- Write the parts of a row in a component of your own inside a `<Sidebar.Submenu>`: only a direct `<Sidebar.Item>` or `<Sidebar.Submenu>` goes in its list.
+</Dont>

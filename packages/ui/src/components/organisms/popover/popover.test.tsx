@@ -5,6 +5,8 @@ import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { IconButton } from '#ui/components/atoms/icon-button';
 import { TextField } from '#ui/components/atoms/text-field';
+import { Select } from '#ui/components/organisms/select';
+import { declared } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
 import { Popover, type PopoverRootProps } from './popover.component';
 
@@ -109,6 +111,30 @@ describe('<Popover> under a pointer', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
+  it('stays open while an option of a select it holds is picked', () => {
+    const onValueChange = vi.fn();
+    render(
+      <Popover.Root defaultOpen>
+        <Popover.Trigger label="Open popover" />
+        <Popover.Popup>
+          <Select.Root label="Unit" onValueChange={onValueChange}>
+            <Select.Trigger />
+            <Select.Item value="px">Pixels</Select.Item>
+            <Select.Item value="pt">Points</Select.Item>
+          </Select.Root>
+        </Popover.Popup>
+      </Popover.Root>,
+    );
+    fireEvent.click(screen.getByRole('combobox', { name: 'Unit' }));
+    const points = screen.getByRole('option', { name: 'Points' });
+
+    fireEvent.pointerDown(points);
+    fireEvent.click(points);
+
+    expect(onValueChange).toHaveBeenCalledWith('pt', expect.anything());
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
   it('closes on a second press of the trigger', () => {
     const onOpenChange = vi.fn();
     render(<Dimensions onOpenChange={onOpenChange} />);
@@ -122,6 +148,21 @@ describe('<Popover> under a pointer', () => {
       false,
       expect.objectContaining({ reason: 'toggle' }),
     );
+  });
+});
+
+describe('the width of a <Popover.Popup>', () => {
+  it('takes the narrowest step that holds a width given in px, with its padding', () => {
+    render(
+      <Popover.Root defaultOpen presentation="panel">
+        <Popover.Trigger label="Open popover" />
+        <Popover.Popup width={350}>
+          <Popover.Title>Dimensions</Popover.Title>
+        </Popover.Popup>
+      </Popover.Root>,
+    );
+
+    expect(declared(screen.getByRole('dialog'), 'width')).toBe('440px');
   });
 });
 

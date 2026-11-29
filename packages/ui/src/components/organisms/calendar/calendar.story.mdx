@@ -1,0 +1,114 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Calendar } from './calendar.component';
+import {
+  BookedDates,
+  Framed,
+  InYourZone,
+  PricedDays,
+  RangeCalendar,
+  TodayByZone,
+  WithPresets,
+  WithTime,
+} from './calendar.fixtures';
+
+export const story = defineStory({
+  group: 'Input',
+  args: {
+    caption: 'select',
+    size: 'md',
+    numberOfMonths: 1,
+    weekNumbers: false,
+    outsideDays: true,
+    fixedWeeks: false,
+    disabled: false,
+  },
+  controls: { caption: ['label', 'select'], size: ['sm', 'md', 'tv'] },
+  render: (props) => (
+    <Framed size={props.size}>
+      <Calendar.Root {...props} />
+    </Framed>
+  ),
+});
+
+A month of days to pick from: one day, several with `multiple`, or a span with `range`. A day is a `YYYY-MM-DD` string and a month a `YYYY-MM` one. They name a date on a wall calendar rather than an instant, so a pick made in Paris is the same day when it reaches a server in Tokyo, and the value survives JSON as it is. Every word and digit on it comes from `Intl` in the reader's language, and so does the column the week starts on.
+
+```tsx
+const [day, setDay] = useState<string | null>(null);
+
+<Calendar.Root value={day} onValueChange={setDay} min={today} unavailable={isBooked} />
+```
+
+The grid is one focus stop, the day Tab lands on: the first one picked, else today, else the first open day. Inside it the arrows move a day or a week, mirrored in a language written right to left, and a step past the end of the month turns the page. Page Up and Page Down turn a month, and a year with Shift. Home and End go to the ends of the week. Enter picks. On a remote, Up off the first week reaches the caption's arrows and Down off the last week leaves the calendar, so the D-pad reaches every day and everything around it. A day nobody may pick is struck through, read out as unavailable and stepped over.
+
+A `range` takes two presses, and `onValueChange` hears only the second, once the span is whole. Between them the span follows the focus from the first day, so the reader sees what the second press will pick.
+
+<Scene name="Range Calendar">
+  Two months side by side, the arrows at the two ends, a span of 31 days across them.
+
+  <RangeCalendar />
+</Scene>
+
+<Scene name="Month and Year Selector">
+  `caption="select"` puts a select for the month and one for the year between the arrows. A month outside `min` and `max` is in the list and cannot be picked.
+
+  <Framed>
+    <Calendar.Root caption="select" />
+  </Framed>
+</Scene>
+
+<Scene name="Presets">
+  The month is controlled here, so a preset that lands in another month turns the page to it. `fixedWeeks` keeps six rows, and the buttons under the grid stay where they are.
+
+  <WithPresets />
+</Scene>
+
+<Scene name="Date and Time Picker">
+  The calendar picks the day and two fields beside it hold the times. There is no time in the value.
+
+  <WithTime />
+</Scene>
+
+<Scene name="Booked dates">
+  `unavailable` answers for each day. Here it is fifteen booked nights from January 12.
+
+  <BookedDates />
+</Scene>
+
+<Scene name="Custom Cell Size">
+  A cell is square to the control shell of its `size`, here `tv`. `dayHint` writes a line under the number, a price here, and reads it out with the date.
+
+  <PricedDays />
+</Scene>
+
+<Scene name="Week Numbers">
+  The ISO 8601 number heads each week, whichever day the week starts on.
+
+  <Framed>
+    <Calendar.Root weekNumbers defaultMonth={`${new Date().getFullYear()}-01`} />
+  </Framed>
+</Scene>
+
+<Scene name="Selected Date (With TimeZone)">
+  `timeZone` decides which day is today and nothing else. The value is already a calendar date, so no zone can move a pick. These two islands are 25 hours apart.
+
+  <TodayByZone />
+</Scene>
+
+<Scene name="Today where you are">
+  The reader's own zone, with today picked.
+
+  <InYourZone />
+</Scene>
+
+<Do>
+- Pass `min` and `max` where the dates run out. The arrows stop at their months and the days beyond them cannot be picked.
+- Answer `unavailable` from a set built once. It runs for every day drawn, every render.
+- Give `autoFocus` to a calendar that opens on a press, such as a date picker's popover, so the remote lands on the picked day.
+- Keep a time in fields of its own beside the calendar, and join the two when you save.
+</Do>
+
+<Dont>
+- Turn a `Date` into the value with `toISOString()`. That is the day in UTC, which is yesterday or tomorrow for half the world. Write the reader's date as `YYYY-MM-DD`.
+- Set `weekStart` to match your own habit. Left out, it is the reader's: Monday in French, Sunday in American English, Saturday in Persian.
+- Expect a Persian or Hijri calendar. `Intl` can write those dates but cannot count months in them, so the grid is always Gregorian.
+</Dont>

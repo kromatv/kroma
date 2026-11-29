@@ -74,7 +74,14 @@ describe('the names the build gives the kit doors', () => {
   });
 
   it('gives the namespace object itself no new property', () => {
-    expect(Object.keys(kit.Dialog)).toEqual(['Root', 'Header', 'Panel', 'Footer', 'Actions']);
+    expect(Object.keys(kit.Dialog)).toEqual([
+      'Root',
+      'Header',
+      'Panel',
+      'Footer',
+      'Actions',
+      'Media',
+    ]);
   });
 
   it('shows the part names on the components a mounted compound renders', () => {

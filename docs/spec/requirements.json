@@ -3835,7 +3835,7 @@
     "space": "browse",
     "number": 31,
     "status": "SHIPPED",
-    "text": "\"Trending\" is a ranked row of at most nine. A household of several",
+    "text": "\"Trending\" is a ranked row of at most ten. A household of several",
     "file": "docs/spec/browse/README.md",
     "line": 145
   },

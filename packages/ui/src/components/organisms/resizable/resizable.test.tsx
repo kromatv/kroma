@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
+import { I18nProvider } from '#ui/services/i18n';
 import { onScreen } from '#ui/testing';
 import { Resizable, type ResizableLayoutDetails } from './index';
 import type { ResizableStorage } from './resizable-store';
@@ -109,6 +110,26 @@ function memoryStore(): ResizableStorage & { held: Map<string, string> } {
 afterEach(cleanup);
 
 describe('Resizable', () => {
+  it('names the seam in the language of the screen it is on', async () => {
+    render(
+      onScreen(
+        <I18nProvider locale="fr">
+          <Resizable.Root>
+            <Resizable.Panel>
+              <Text>One</Text>
+            </Resizable.Panel>
+            <Resizable.Handle />
+            <Resizable.Panel>
+              <Text>Two</Text>
+            </Resizable.Panel>
+          </Resizable.Root>
+        </I18nProvider>,
+      ),
+    );
+
+    expect(screen.getByLabelText('Redimensionner')).toBeTruthy();
+  });
+
   it('opens on the layout the panels themselves describe', async () => {
     const changed = await show();
     expect(lastLayout(changed)).toEqual([50, 50]);

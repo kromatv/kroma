@@ -10,6 +10,7 @@ import { bySize, CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/fie
 import { FocusRegion } from '#ui/lib/focus-scope.component';
 import { partContext } from '#ui/lib/part-context';
 import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { useTDefault } from '#ui/services/i18n';
 import { clamp, pageWindow } from './paging';
 
 const paginationVariants = svFor<{
@@ -50,14 +51,6 @@ interface PaginationContext {
 
 const [Context, usePagination] = partContext<PaginationContext>('Pagination.Root');
 
-function numberedPage(page: number): string {
-  return `Page ${page}`;
-}
-
-function pageOfCount(page: number, pageCount: number): string {
-  return `Page ${page} sur ${pageCount}`;
-}
-
 interface PaginationRootProps {
   /** The page being shown, one-based. Clamped into `pageCount`. */
   page: number;
@@ -90,10 +83,15 @@ function Root({
   label,
   size,
   siblings = 1,
-  pageLabel = numberedPage,
+  pageLabel: pageLabelProp,
   children,
   style,
 }: Readonly<PaginationRootProps>) {
+  const t = useTDefault();
+  const pageLabel = useMemo(
+    () => pageLabelProp ?? ((number: number) => t('pagination.page', { page: number })),
+    [pageLabelProp, t],
+  );
   const entryDefaults = useEntryDefaults();
   const shell = size ?? entryDefaults.size;
   const gap = Math.round(CONTROL[shell].gap / 2);
@@ -160,19 +158,36 @@ function Step({
 }
 
 interface PaginationStepProps {
+  /** The accessible name. Defaults to the interface's "Previous" or "Next". */
   label?: string;
 }
 
 /** The step back, disabled rather than hidden on the first page. */
-function Previous({ label = 'Précédent' }: Readonly<PaginationStepProps>) {
+function Previous({ label }: Readonly<PaginationStepProps>) {
   const { page } = usePagination('Previous');
-  return <Step icon="chevron-left" label={label} to={page - 1} disabled={page <= 1} />;
+  const t = useTDefault();
+  return (
+    <Step
+      icon="chevron-left"
+      label={label ?? t('pagination.previous')}
+      to={page - 1}
+      disabled={page <= 1}
+    />
+  );
 }
 
 /** The step forward, disabled rather than hidden on the last page. */
-function Next({ label = 'Suivant' }: Readonly<PaginationStepProps>) {
+function Next({ label }: Readonly<PaginationStepProps>) {
   const { page, pageCount } = usePagination('Next');
-  return <Step icon="chevron-right" label={label} to={page + 1} disabled={page >= pageCount} />;
+  const t = useTDefault();
+  return (
+    <Step
+      icon="chevron-right"
+      label={label ?? t('pagination.next')}
+      to={page + 1}
+      disabled={page >= pageCount}
+    />
+  );
 }
 
 /** The windowed run of page controls. Rendered for you by <Root>; name it
@@ -232,11 +247,12 @@ interface PaginationStatusProps {
 }
 
 /** Where you are in words, for a row that has room to say it. */
-function Status({ format = pageOfCount }: Readonly<PaginationStatusProps>) {
+function Status({ format }: Readonly<PaginationStatusProps>) {
   const { page, pageCount, size } = usePagination('Status');
+  const t = useTDefault();
   return (
     <Text variant={size === 'tv' ? 'body' : 'meta'} color="textDim">
-      {format(page, pageCount)}
+      {format ? format(page, pageCount) : t('pagination.pageOf', { page, count: pageCount })}
     </Text>
   );
 }

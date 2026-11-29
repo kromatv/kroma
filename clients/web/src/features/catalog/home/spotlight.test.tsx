@@ -8,13 +8,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HomeSection } from '#web/features/catalog/home/entries';
 
 const artwork = {
+  resolve: (url?: string | null) => url ?? null,
   backdropFor: () => null,
   posterFor: () => 'p.webp',
   showPosterFor: () => 'p.webp',
 };
 
 vi.mock('#web/shared/lib/auth', () => ({ useAuth: () => ({ client: { media: { artwork } } }) }));
-vi.mock('#web/shared/ui', () => ({ Image: () => null }));
+vi.mock('#web/shared/ui', () => ({
+  Image: ({ src }: { src: string | null }) => (src ? <img src={src} alt="" /> : null),
+}));
 vi.mock('#web/shared/lib/mylist', () => ({
   useMyList: () => ({ inList: () => false, toggle: () => undefined }),
 }));
@@ -136,6 +139,24 @@ describe('the spotlight', () => {
 
     expect(screen.getByRole('heading', { name: 'Dune' })).toBeTruthy();
     expect(screen.queryByText('Featured collection')).toBeNull();
+  });
+
+  it('lays the title logo over its still, when the provider has one', () => {
+    const rubber = movie('m1', 'Rubber');
+    const logoed = {
+      ...rubber,
+      item: { ...rubber.item, metadata: { ...rubber.item.metadata, logoUrl: 'logo.webp' } },
+    };
+
+    const { container } = mount(section([logoed]));
+
+    expect(container.querySelector('img[src="logo.webp"]')).toBeTruthy();
+  });
+
+  it('draws no logo for a title the provider has none for', () => {
+    const { container } = mount(section([movie('m1', 'Rubber')]));
+
+    expect(container.querySelectorAll('img')).toHaveLength(2);
   });
 
   it('draws nothing when the server left it empty', () => {

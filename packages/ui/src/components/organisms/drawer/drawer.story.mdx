@@ -4,14 +4,23 @@ import { Box } from '#ui/components/atoms/box';
 import { Button } from '#ui/components/atoms/button';
 import { Text } from '#ui/components/atoms/text';
 import { Field } from '#ui/components/molecules/field';
+import { LoremParagraphs } from '#ui/components/organisms/dialog/dialog.fixtures';
 import { Drawer } from './drawer.component';
-import { LONG_LIST, Demo } from './drawer.fixtures';
+import {
+  DeliveryTime,
+  Demo,
+  LONG_LIST,
+  Placeholder,
+  ResponsiveProfile,
+  StackedActions,
+  TitledHeader,
+} from './drawer.fixtures';
 
 export const story = defineStory({
   group: 'Overlays',
   aka: ['Sheet'],
   args: { title: 'Edit registry', side: 'end', width: 'md' },
-  controls: { side: ['end', 'start'], width: ['xs', 'sm', 'md', 'lg', 'xl'] },
+  controls: { side: ['end', 'start', 'top', 'bottom'], width: ['xs', 'sm', 'md', 'lg', 'xl'] },
   render: (props) => (
     <Demo
       {...props}
@@ -58,10 +67,15 @@ three parts rather than five. A band holding nothing draws neither, so a footer
 written around a condition costs nothing on the pass where the condition is
 false.
 
-`width` is a step on the same overlay ladder **Dialog** reads (`xs` a rail,
-`sm` a question, `md` a form, `lg` rows that each carry a hint, `xl` a grid),
-never a number; `fullBelow` is the viewport width under which the sheet takes
-the screen instead.
+`side` is the edge it slides in from: `start` or `end`, which mirror in a
+language written right to left, or `top` or `bottom`, which span the window's
+width. A side sheet's `width` is a step on the same overlay ladder **Dialog**
+reads (`xs` a rail, `sm` a question, `md` a form, `lg` rows that each carry a
+hint, `xl` a grid), never a number; `fullBelow` is the viewport width under
+which it takes the screen instead. A top or bottom sheet is as tall as what it
+holds, never taller than the window less room to see the page behind it, and
+`height` sets it in px. `snapPoints` give it several heights to rest at, and
+`<Drawer.Handle />` is the control that steps between them.
 
 `floating` holds the sheet off the screen's edges, by the same gutter a
 **Dialog** keeps, and rounds every corner: a card that slides in rather than a
@@ -189,6 +203,169 @@ call site (`<Drawer.Header><MyHeader /></Drawer.Header>`) rather than returning
       )}
     />
   ))}
+</Scene>
+
+<Scene name="Edit profile">
+  A form in a sheet: a header of its own with the subtitle under the title, the fields in the panel, and the actions on the footer shelf.
+
+  <Demo
+    trigger="Open"
+    title="Edit profile"
+    width="sm"
+    body={(close) => (
+      <>
+        <Drawer.Header>
+          <TitledHeader
+            title="Edit profile"
+            subtitle="Make changes to your profile here. Click save when you're done."
+          />
+        </Drawer.Header>
+        <Field.Root label="Name" defaultValue="Pedro Duarte" />
+        <Field.Root label="Username" defaultValue="@peduarte" />
+        <Drawer.Footer>
+          <StackedActions confirm="Save changes" onConfirm={close} cancel="Close" onCancel={close} />
+        </Drawer.Footer>
+      </>
+    )}
+  />
+</Scene>
+
+<Scene name="Side">
+  One sheet from each edge. `start` and `end` swap sides in a language written right to left; `top` and `bottom` here take half the window's height.
+
+  <Box row gap={8} wrap>
+    {['top', 'end', 'bottom', 'start'].map((side) => (
+      <Demo
+        key={side}
+        trigger={side}
+        side={side}
+        width="sm"
+        height={540}
+        title="Edit profile"
+        body={(close) => (
+          <>
+            <Drawer.Header>
+              <TitledHeader
+                title="Edit profile"
+                subtitle="Make changes to your profile here. Click save when you're done."
+              />
+            </Drawer.Header>
+            <Drawer.Panel>
+              <LoremParagraphs />
+            </Drawer.Panel>
+            <Drawer.Footer>
+              <StackedActions
+                confirm="Save changes"
+                onConfirm={close}
+                cancel="Cancel"
+                onCancel={close}
+              />
+            </Drawer.Footer>
+          </>
+        )}
+      />
+    ))}
+  </Box>
+</Scene>
+
+<Scene name="No Close Button">
+  A header of its own that leaves out `<Drawer.Close />`. Back, Escape and a press outside still close it.
+
+  <Demo
+    trigger="Open Sheet"
+    title="No Close Button"
+    width="sm"
+    body={() => (
+      <Drawer.Header>
+        <TitledHeader
+          title="No Close Button"
+          subtitle="This sheet doesn't have a close button in the top-right corner. Click outside to close."
+          closes={false}
+        />
+      </Drawer.Header>
+    )}
+  />
+</Scene>
+
+<Scene name="Pick a delivery time">
+  A bottom sheet holding a single choice: the slots are one `ChoiceList`, one D-pad stop per row, and the footer confirms the one picked.
+
+  <DeliveryTime />
+</Scene>
+
+<Scene name="Custom Sizes">
+  A top or bottom sheet takes `height` in px and is otherwise as tall as its content; a side sheet takes a step of `width`.
+
+  <Box row gap={8} wrap>
+    <Demo
+      trigger="Half height"
+      side="bottom"
+      height={540}
+      title="Half height"
+      body={() => <Placeholder height={360} />}
+    />
+    <Demo
+      trigger="Narrow side"
+      side="end"
+      width="xs"
+      title="Narrow side"
+      body={() => <Placeholder />}
+    />
+  </Box>
+</Scene>
+
+<Scene name="Position">
+  `side` sets the edge. `start` is the left in a language written left to right.
+
+  <Demo
+    trigger="Open Start Drawer"
+    side="start"
+    width="sm"
+    title="Move Goal"
+    body={(close) => (
+      <>
+        <Drawer.Header>
+          <TitledHeader title="Move Goal" subtitle="Set your daily activity goal." />
+        </Drawer.Header>
+        <Placeholder />
+        <Drawer.Footer>
+          <Button block label="Close" onPress={close} />
+        </Drawer.Footer>
+      </>
+    )}
+  />
+</Scene>
+
+<Scene name="Snap Points">
+  `snapPoints` are the heights a bottom sheet rests at, and a `<Drawer.Handle />` written first in its header steps it to the next one: a press, a tap, or OK on a remote, which has nothing to drag.
+
+  <Demo
+    trigger="Open Snap Drawer"
+    side="bottom"
+    snapPoints={[496, 960]}
+    title="Snap points"
+    body={(close) => (
+      <>
+        <Drawer.Header>
+          <Drawer.Handle />
+          <TitledHeader
+            title="Snap points"
+            subtitle="Press the handle to snap between a compact peek and a near full-height view."
+          />
+        </Drawer.Header>
+        <Placeholder height={320} />
+        <Drawer.Footer>
+          <Button block label="Close" onPress={close} />
+        </Drawer.Footer>
+      </>
+    )}
+  />
+</Scene>
+
+<Scene name="Responsive">
+  A **Dialog** where the window is wide, a bottom sheet where it is not, around the same form. The choice is the window's width, read by the caller.
+
+  <ResponsiveProfile />
 </Scene>
 
 <Do>

@@ -14,11 +14,12 @@ import type { A11yProps, AdjustableValue } from '#ui/lib/a11y';
 import type { KeyProps } from '#ui/lib/key-press.hook';
 import type { RingPlacement } from '#ui/lib/ring-scope';
 
-// `option` is not in React Native's union: react-native-web passes it through
-// to the ARIA role a listbox row needs, but Android's accessibility delegate
-// THROWS on it, so the native forms swap it for the nearest legal role and
-// keep the selected state (see `platformRole`).
-type FocusRole = AccessibilityRole | 'option';
+// `option`, `gridcell`, `menuitemcheckbox` and `menuitemradio` are not in React
+// Native's union: react-native-web passes them through to the ARIA role a
+// listbox row, a grid's cell or a menu's choice needs, but Android's
+// accessibility delegate THROWS on them, so the native forms swap them for the
+// nearest legal role and keep the selected state (see `platformRole`).
+type FocusRole = AccessibilityRole | 'option' | 'gridcell' | 'menuitemcheckbox' | 'menuitemradio';
 
 /** What the control claims about itself, in whichever shape the platform reads
  *  (`#ui/lib/a11y`). */
@@ -124,9 +125,10 @@ interface FocusableProps<R extends AnySv = AnySv> {
   label?: string;
   /** What the control IS to assistive tech. Defaults to `button`; a control
    *  with its own semantics (`switch`, `radio`, `tab`, ...) says so here and
-   *  pairs it with `checked`/`selected`/`expanded` below. `option` is not in
-   *  React Native's union but passes through react-native-web to the ARIA
-   *  role a listbox row needs; native platforms ignore it harmlessly. */
+   *  pairs it with `checked`/`selected`/`expanded` below. `option` and
+   *  `gridcell` are not in React Native's union but pass through
+   *  react-native-web to the ARIA role a listbox row or a grid's cell needs;
+   *  native platforms read them as the nearest role they have. */
   role?: FocusRole;
   /** Which one of a set is the one being shown: the page a pagination row is on,
    *  the step a wizard is at. Browser targets only, where it is `aria-current`;

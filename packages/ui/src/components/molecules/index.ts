@@ -15,8 +15,28 @@ export type {
   LetterRange,
 } from './alphabet-rail';
 export { AlphabetRail } from './alphabet-rail';
+export type {
+  AttachmentGroupProps,
+  AttachmentMediaProps,
+  AttachmentOrientation,
+  AttachmentRootProps,
+  AttachmentSize,
+  AttachmentState,
+  AttachmentTriggerProps,
+} from './attachment';
+export { Attachment } from './attachment';
+export type { AvatarGroupEllipsisProps, AvatarGroupRootProps } from './avatar-group';
+export { AvatarGroup } from './avatar-group';
 export type { BackButtonProps } from './back-button';
 export { BackButton } from './back-button';
+export type {
+  BreadcrumbLinkProps,
+  BreadcrumbRootProps,
+  BreadcrumbSeparatorProps,
+} from './breadcrumb';
+export { Breadcrumb, breadcrumbVariants } from './breadcrumb';
+export type { BubbleReactionsProps, BubbleRootProps, BubbleVariant } from './bubble';
+export { Bubble, bubbleVariants } from './bubble';
 export type {
   ButtonGroupAddonProps,
   ButtonGroupRootProps,
@@ -78,8 +98,12 @@ export type { ListItemProps, ListRootProps } from './list';
 export { List } from './list';
 export type { ListGroupProps, ListRowRootProps, ListRowSize } from './list-row';
 export { ListRow, listRowVariants } from './list-row';
+export type { MarkerMediaProps, MarkerOrientation, MarkerRootProps, MarkerVariant } from './marker';
+export { Marker } from './marker';
 export type { MediaCardProps } from './media-card';
 export { MediaCard, tintGradient } from './media-card';
+export type { MessageRootProps, MessageSide } from './message';
+export { Message, useMessageSide } from './message';
 export type {
   NavPillIcon,
   NavPillItemProps,
@@ -150,3 +174,11 @@ export type { ToggleGroupItemProps, ToggleGroupRootProps } from './toggle-group'
 export { ToggleGroup } from './toggle-group';
 export type { TooltipProps } from './tooltip';
 export { Tooltip } from './tooltip';
+export type {
+  TraceItemProps,
+  TraceMarkProps,
+  TracePanelProps,
+  TraceRootProps,
+  TraceTone,
+} from './trace';
+export { Trace } from './trace';

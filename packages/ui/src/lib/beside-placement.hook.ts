@@ -19,7 +19,7 @@ export interface BesidePlacement {
   onLayout: (event: LayoutChangeEvent) => void;
 }
 
-function useMeasured(anchor: RefObject<unknown>, popup: RefObject<unknown>) {
+function useMeasured(anchor: RefObject<unknown>, popup?: RefObject<unknown>) {
   const [trigger, setTrigger] = useState<AnchorRect | null>(null);
   const [size, setSize] = useState<AnchorSize | null>(null);
   useLayoutEffect(() => {
@@ -30,11 +30,13 @@ function useMeasured(anchor: RefObject<unknown>, popup: RefObject<unknown>) {
           setTrigger(rect);
         }
       });
-      measureAnchor(popup, ({ width, height }) => {
-        if (live) {
-          setSize({ width, height });
-        }
-      });
+      if (popup) {
+        measureAnchor(popup, ({ width, height }) => {
+          if (live) {
+            setSize({ width, height });
+          }
+        });
+      }
     });
     return () => {
       live = false;
@@ -42,6 +44,12 @@ function useMeasured(anchor: RefObject<unknown>, popup: RefObject<unknown>) {
     };
   }, [anchor, popup]);
   return { trigger, size, setSize };
+}
+
+/** The box of the view behind `anchor`, in viewport coordinates, measured
+ *  again when the window changes size or anything scrolls. Null until then. */
+export function useAnchorRect(anchor: RefObject<unknown>): AnchorRect | null {
+  return useMeasured(anchor).trigger;
 }
 
 /**

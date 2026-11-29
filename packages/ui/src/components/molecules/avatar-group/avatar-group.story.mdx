@@ -1,0 +1,72 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Avatar } from '#ui/components/atoms/avatar';
+import { AvatarGroup } from './avatar-group.component';
+
+export const story = defineStory({
+  group: 'Display',
+  aka: ['Avatar Group'],
+  args: { size: 40 },
+  controls: { size: { min: 24, max: 96, step: 8 } },
+  render: ({ size }) => (
+    <AvatarGroup.Root label="Team" size={size}>
+      <Avatar name="shadcn" />
+      <Avatar name="maxleiter" />
+      <Avatar name="evilrabbit" />
+      <AvatarGroup.Ellipsis>+3</AvatarGroup.Ellipsis>
+    </AvatarGroup.Root>
+  ),
+});
+
+People drawn as one object: overlapping discs, each ringed in the page colour so the one in front reads as in front. **Root** names the group and declares the diameter its members take, so an `<Avatar>` inside it is a disc of that size without being told. **Ellipsis** is the disc at the end that stands for the people the group does not draw, as a count or a glyph.
+
+It is a face, never a control. Where pressing it should open the full list, it goes inside the control that does, the way an avatar goes inside a menu's trigger.
+
+```tsx
+<AvatarGroup.Root label="Watching now" size={40}>
+  {viewers.slice(0, 3).map((viewer) => (
+    <Avatar key={viewer.id} name={viewer.name} src={viewer.photo} seed={viewer.id} />
+  ))}
+  <AvatarGroup.Ellipsis>+{viewers.length - 3}</AvatarGroup.Ellipsis>
+</AvatarGroup.Root>
+```
+
+<Scene name="Avatar Group">
+  <AvatarGroup.Root label="Team">
+    <Avatar name="shadcn" />
+    <Avatar name="maxleiter" />
+    <Avatar name="evilrabbit" />
+  </AvatarGroup.Root>
+</Scene>
+
+<Scene name="Avatar Group Count">
+  The count is written as it should read. The group draws it at its members' diameter.
+
+  <AvatarGroup.Root label="Team">
+    <Avatar name="shadcn" />
+    <Avatar name="maxleiter" />
+    <Avatar name="evilrabbit" />
+    <AvatarGroup.Ellipsis>+3</AvatarGroup.Ellipsis>
+  </AvatarGroup.Root>
+</Scene>
+
+<Scene name="Avatar Group with Icon">
+  `icon` draws a glyph in the count's place.
+
+  <AvatarGroup.Root label="Team">
+    <Avatar name="shadcn" />
+    <Avatar name="maxleiter" />
+    <Avatar name="evilrabbit" />
+    <AvatarGroup.Ellipsis icon="plus" />
+  </AvatarGroup.Root>
+</Scene>
+
+<Do>
+- Name the group with `label`: it is what a screen reader says before the people in it.
+- State `size` once, on the Root.
+- Draw three or four people and count the rest.
+</Do>
+
+<Dont>
+- Give one member a `size` of its own: the overlap is cut for the group's diameter.
+- Make a member pressable. The group is one face, so a press belongs to the control around it.
+</Dont>

@@ -20,6 +20,7 @@ interface ChoiceContext {
   mode: 'single' | 'multiple';
   size: ControlSize;
   ground: RowGround;
+  invalid: boolean;
   picked: (value: string) => boolean;
   toggle: (value: string) => void;
 }
@@ -36,6 +37,8 @@ interface RootBase {
   /** What the rows are drawn on, as `<ListRow.Root ground>` says. On a
    *  `surface` each choice is a card, and the chosen one wears the accent. */
   ground?: RowGround;
+  /** Draws every row's indicator with the danger edge of a field in error. */
+  invalid?: boolean;
   gap?: number;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
@@ -56,7 +59,15 @@ interface MultipleRootProps extends RootBase {
 type ChoiceRootProps = SingleRootProps | MultipleRootProps;
 
 function Root(props: Readonly<ChoiceRootProps>) {
-  const { label, size = 'sm', ground = 'artwork', gap = 8, style, children } = props;
+  const {
+    label,
+    size = 'sm',
+    ground = 'artwork',
+    invalid = false,
+    gap = 8,
+    style,
+    children,
+  } = props;
   const many = props.mode === 'multiple';
   const value = props.value;
   const onValueChange = props.onValueChange;
@@ -79,10 +90,11 @@ function Root(props: Readonly<ChoiceRootProps>) {
       mode: many ? 'multiple' : 'single',
       size,
       ground,
+      invalid,
       picked: (v) => (many ? (value as readonly string[]).includes(v) : value === v),
       toggle,
     }),
-    [many, size, ground, value, toggle],
+    [many, size, ground, invalid, value, toggle],
   );
 
   return (
@@ -128,7 +140,7 @@ function Item({ value, disabled, children, actions }: Readonly<ItemProps>) {
         checked={on}
         chevron={false}
         onPress={() => toggle(value)}
-        style={on && ground === 'surface' ? s.chosen : undefined}
+        style={[on && ground === 'surface' ? s.chosen : null, disabled ? s.disabled : null]}
       >
         <ListRow.Leading>{media ?? <Indicator />}</ListRow.Leading>
         {rest}
@@ -144,12 +156,12 @@ function Item({ value, disabled, children, actions }: Readonly<ItemProps>) {
 /** The checkbox or radio face. Rendered for you by <Item>; name it yourself
  *  only when the row's arrangement puts it somewhere else. */
 function Indicator() {
-  const { mode, size } = useChoice('Indicator');
+  const { mode, size, invalid } = useChoice('Indicator');
   const { on } = useItem('Indicator');
   return mode === 'multiple' ? (
-    <CheckboxFace checked={on} size={FACE[size]} />
+    <CheckboxFace checked={on} size={FACE[size]} invalid={invalid} />
   ) : (
-    <RadioFace checked={on} size={FACE[size]} />
+    <RadioFace checked={on} size={FACE[size]} invalid={invalid} />
   );
 }
 
@@ -196,6 +208,7 @@ function Media({ name, children }: Readonly<ChoiceMediaProps>) {
 
 const sDefinition = styles({
   chosen: { bg: 'accentSoft', border: 'accent' },
+  disabled: { opacity: 0.5 },
 });
 
 /** A list whose rows ARE the control: pick one (radio) or several (checkbox). Each

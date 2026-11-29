@@ -1,4 +1,5 @@
 import { defineStory } from '@kromatv/workbench/story';
+import { Box } from '#ui/components/atoms/box';
 import { Button } from '#ui/components/atoms/button';
 import { Text } from '#ui/components/atoms/text';
 import { Callout } from './callout.component';
@@ -89,6 +90,70 @@ The toned block a page keeps beside its content: a failure, a warning, a result 
       </Text>
     </Callout.Root>
   ))}
+</Scene>
+
+<Scene name="A stack of alerts">
+  Two neutral blocks, each with its mark: a payment that went through, and a new feature. The title is the news and the detail says what follows from it.
+
+  <Box gap={16}>
+    <Callout.Root icon="circle-check">
+      <Callout.Title>Payment successful</Callout.Title>
+      <Callout.Detail>
+        Your payment of $29.99 has been processed. A receipt has been sent to your email address.
+      </Callout.Detail>
+    </Callout.Root>
+    <Callout.Root icon="info-circle">
+      <Callout.Title>New feature available</Callout.Title>
+      <Callout.Detail>
+        We've added dark mode support. You can enable it in your account settings.
+      </Callout.Detail>
+    </Callout.Root>
+  </Box>
+</Scene>
+
+<Scene name="Basic">
+  A mark, a title and a detail.
+
+  <Callout.Root icon="circle-check">
+    <Callout.Title>Account updated successfully</Callout.Title>
+    <Callout.Detail>
+      Your profile information has been saved. Changes will be reflected immediately.
+    </Callout.Detail>
+  </Callout.Root>
+</Scene>
+
+<Scene name="Destructive">
+  `tone="danger"`: red ink on a red wash, and a block a screen reader reads out at once.
+
+  <Callout.Root tone="danger" icon="alert-circle">
+    <Callout.Title>Payment failed</Callout.Title>
+    <Callout.Detail>
+      Your payment could not be processed. Please check your payment method and try again.
+    </Callout.Detail>
+  </Callout.Root>
+</Scene>
+
+<Scene name="Action">
+  `<Callout.Actions>` pins a button to the end of the block, beside the text rather than under it.
+
+  <Callout.Root>
+    <Callout.Title>Dark mode is now available</Callout.Title>
+    <Callout.Detail>Enable it under your profile settings to get started.</Callout.Detail>
+    <Callout.Actions>
+      <Button size="sm" label="Enable" />
+    </Callout.Actions>
+  </Callout.Root>
+</Scene>
+
+<Scene name="Custom Colors">
+  There is no colour to pass: the amber shadcn paints by hand is `tone="accent"`, the one warm hue the palette has for a warning.
+
+  <Callout.Root tone="accent" icon="alert-triangle">
+    <Callout.Title>Your subscription will expire in 3 days.</Callout.Title>
+    <Callout.Detail>
+      Renew now to avoid service interruption or upgrade to a paid plan to continue using the service.
+    </Callout.Detail>
+  </Callout.Root>
 </Scene>
 
 <Do>

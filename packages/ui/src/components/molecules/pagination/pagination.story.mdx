@@ -2,8 +2,9 @@ import { defineStory } from '@kromatv/workbench/story';
 import { useState } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
+import { Select } from '#ui/components/organisms/select';
 import { Pagination, paginationVariants } from './pagination.component';
-import { Demo, Composed, Labelled } from './pagination.fixtures';
+import { Demo, Composed, Labelled, Simple, Steps, Usage } from './pagination.fixtures';
 
 export const story = defineStory({
   group: 'Navigation',
@@ -30,6 +31,36 @@ Paging controls for a list that arrives one page at a time. A **navigation** lan
   <Pagination.Next />
 </Pagination.Root>
 ```
+
+<Scene name="Usage">
+  The parts written one by one: the step back, three pages with the second one current, an ellipsis for the rest, and the step forward.
+
+  <Usage />
+</Scene>
+
+<Scene name="Simple">
+  Only the pages, with no step either side.
+
+  <Simple />
+</Scene>
+
+<Scene name="Icons Only">
+  Only the two steps, beside a rows per page picker: the row a data table pages with.
+
+  <Box row align="center" justify="space-between" gap={24}>
+    <Box row align="center" gap={12}>
+      <Text variant="label">Rows per page</Text>
+      <Select.Root label="Rows per page" defaultValue="25">
+        <Select.Trigger size="sm" />
+        <Select.Item value="10">10</Select.Item>
+        <Select.Item value="25">25</Select.Item>
+        <Select.Item value="50">50</Select.Item>
+        <Select.Item value="100">100</Select.Item>
+      </Select.Root>
+    </Box>
+    <Steps />
+  </Box>
+</Scene>
 
 <Scene name="The ends">
   On the first page previous is dim, on the last one next is; both keep their place, so the numbers never slide sideways.

@@ -1,0 +1,303 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Kbd } from '#ui/components/atoms/kbd';
+import { Menu } from '#ui/components/organisms/menu';
+import { Menubar } from './menubar.component';
+import { noop } from './menubar.fixtures';
+
+export const story = defineStory({
+  group: 'Navigation',
+  pad: 120,
+  render: () => (
+    <Menubar.Root label="Browser">
+      <Menubar.Menu presentation="panel">
+        <Menubar.Trigger>File</Menubar.Trigger>
+        <Menu.Item onSelect={noop}>
+          New Tab
+          <Menu.Trailing>
+            <Kbd icon="command" />
+            <Kbd>T</Kbd>
+          </Menu.Trailing>
+        </Menu.Item>
+        <Menu.Item onSelect={noop}>
+          New Window
+          <Menu.Trailing>
+            <Kbd icon="command" />
+            <Kbd>N</Kbd>
+          </Menu.Trailing>
+        </Menu.Item>
+        <Menu.Item disabled onSelect={noop}>
+          New Incognito Window
+        </Menu.Item>
+        <Menu.Separator />
+        <Menu.Submenu label="Share">
+          <Menu.Item onSelect={noop}>Email link</Menu.Item>
+          <Menu.Item onSelect={noop}>Messages</Menu.Item>
+          <Menu.Item onSelect={noop}>Notes</Menu.Item>
+        </Menu.Submenu>
+        <Menu.Separator />
+        <Menu.Item onSelect={noop}>
+          Print...
+          <Menu.Trailing>
+            <Kbd icon="command" />
+            <Kbd>P</Kbd>
+          </Menu.Trailing>
+        </Menu.Item>
+      </Menubar.Menu>
+      <Menubar.Menu presentation="panel">
+        <Menubar.Trigger>Edit</Menubar.Trigger>
+        <Menu.Item onSelect={noop}>
+          Undo
+          <Menu.Trailing>
+            <Kbd icon="command" />
+            <Kbd>Z</Kbd>
+          </Menu.Trailing>
+        </Menu.Item>
+        <Menu.Item onSelect={noop}>
+          Redo
+          <Menu.Trailing>
+            <Kbd icon="arrow-big-up" />
+            <Kbd icon="command" />
+            <Kbd>Z</Kbd>
+          </Menu.Trailing>
+        </Menu.Item>
+        <Menu.Separator />
+        <Menu.Submenu label="Find">
+          <Menu.Item onSelect={noop}>Search the web</Menu.Item>
+          <Menu.Separator />
+          <Menu.Item onSelect={noop}>Find...</Menu.Item>
+          <Menu.Item onSelect={noop}>Find Next</Menu.Item>
+          <Menu.Item onSelect={noop}>Find Previous</Menu.Item>
+        </Menu.Submenu>
+        <Menu.Separator />
+        <Menu.Item onSelect={noop}>Cut</Menu.Item>
+        <Menu.Item onSelect={noop}>Copy</Menu.Item>
+        <Menu.Item onSelect={noop}>Paste</Menu.Item>
+      </Menubar.Menu>
+      <Menubar.Menu presentation="panel">
+        <Menubar.Trigger>View</Menubar.Trigger>
+        <Menu.Group multiple defaultValue={['urls']}>
+          <Menu.Item value="bookmarks">Bookmarks Bar</Menu.Item>
+          <Menu.Item value="urls">Full URLs</Menu.Item>
+        </Menu.Group>
+        <Menu.Separator />
+        <Menu.Item onSelect={noop}>
+          Reload
+          <Menu.Trailing>
+            <Kbd icon="command" />
+            <Kbd>R</Kbd>
+          </Menu.Trailing>
+        </Menu.Item>
+        <Menu.Item disabled onSelect={noop}>
+          Force Reload
+          <Menu.Trailing>
+            <Kbd icon="arrow-big-up" />
+            <Kbd icon="command" />
+            <Kbd>R</Kbd>
+          </Menu.Trailing>
+        </Menu.Item>
+        <Menu.Separator />
+        <Menu.Item onSelect={noop}>Toggle Fullscreen</Menu.Item>
+        <Menu.Separator />
+        <Menu.Item onSelect={noop}>Hide Sidebar</Menu.Item>
+      </Menubar.Menu>
+      <Menubar.Menu presentation="panel">
+        <Menubar.Trigger>Profiles</Menubar.Trigger>
+        <Menu.Group defaultValue="benoit">
+          <Menu.Item value="andy">Andy</Menu.Item>
+          <Menu.Item value="benoit">Benoit</Menu.Item>
+          <Menu.Item value="luis">Luis</Menu.Item>
+        </Menu.Group>
+        <Menu.Separator />
+        <Menu.Item onSelect={noop}>Edit...</Menu.Item>
+        <Menu.Separator />
+        <Menu.Item onSelect={noop}>Add Profile...</Menu.Item>
+      </Menubar.Menu>
+    </Menubar.Root>
+  ),
+});
+
+The row of menus a desktop application keeps at its top: File, Edit, View. Each `<Menubar.Menu presentation="panel">` is a `<Menu.Root>` the bar holds open or closed, so it takes the same items, groups, choices, shortcuts and submenus, and `<Menubar.Trigger>` is the word that opens it and names it.
+
+The bar is one tab stop. Left and Right walk its triggers, mirrored in a right-to-left language and wrapping at the ends, Home and End go to the first and the last, and Down or Enter opens the menu under the focus. Once one menu is open, Left and Right move to the menu beside it, except on a row whose submenu the arrow points into, which opens that first. Esc closes the menu and leaves the focus on its trigger.
+
+Under a D-pad the triggers are stops the spatial navigator walks like any other row of buttons, and OK opens the menu in a dialog, as every menu does there. The bar leaves the arrows to the navigator.
+
+```tsx
+<Menubar.Root label={t('editor.menus')}>
+  <Menubar.Menu presentation="panel">
+    <Menubar.Trigger>File</Menubar.Trigger>
+    <Menu.Item onSelect={newFile}>New File</Menu.Item>
+    <Menu.Item onSelect={save}>Save</Menu.Item>
+  </Menubar.Menu>
+  <Menubar.Menu presentation="panel">
+    <Menubar.Trigger>Edit</Menubar.Trigger>
+    <Menu.Item onSelect={undo}>Undo</Menu.Item>
+  </Menubar.Menu>
+</Menubar.Root>
+```
+
+<Scene name="Checkbox">
+  Rows that toggle, in a group under `multiple`. The menu stays open while they change.
+
+  <Menubar.Root label="Browser">
+    <Menubar.Menu presentation="panel">
+      <Menubar.Trigger>View</Menubar.Trigger>
+      <Menu.Group multiple defaultValue={['urls']}>
+        <Menu.Item value="bookmarks">Always Show Bookmarks Bar</Menu.Item>
+        <Menu.Item value="urls">Always Show Full URLs</Menu.Item>
+      </Menu.Group>
+      <Menu.Separator />
+      <Menu.Item onSelect={noop}>
+        Reload
+        <Menu.Trailing>
+          <Kbd icon="command" />
+          <Kbd>R</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+      <Menu.Item disabled onSelect={noop}>
+        Force Reload
+        <Menu.Trailing>
+          <Kbd icon="arrow-big-up" />
+          <Kbd icon="command" />
+          <Kbd>R</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+    </Menubar.Menu>
+    <Menubar.Menu presentation="panel">
+      <Menubar.Trigger>Format</Menubar.Trigger>
+      <Menu.Group multiple defaultValue={['strikethrough']}>
+        <Menu.Item value="strikethrough">Strikethrough</Menu.Item>
+        <Menu.Item value="code">Code</Menu.Item>
+        <Menu.Item value="superscript">Superscript</Menu.Item>
+      </Menu.Group>
+    </Menubar.Menu>
+  </Menubar.Root>
+</Scene>
+
+<Scene name="Radio">
+  One value out of a group, in each of two menus.
+
+  <Menubar.Root label="Account">
+    <Menubar.Menu presentation="panel">
+      <Menubar.Trigger>Profiles</Menubar.Trigger>
+      <Menu.Group defaultValue="benoit">
+        <Menu.Item value="andy">Andy</Menu.Item>
+        <Menu.Item value="benoit">Benoit</Menu.Item>
+        <Menu.Item value="luis">Luis</Menu.Item>
+      </Menu.Group>
+      <Menu.Separator />
+      <Menu.Item onSelect={noop}>Edit...</Menu.Item>
+      <Menu.Item onSelect={noop}>Add Profile...</Menu.Item>
+    </Menubar.Menu>
+    <Menubar.Menu presentation="panel">
+      <Menubar.Trigger>Theme</Menubar.Trigger>
+      <Menu.Group defaultValue="system">
+        <Menu.Item value="light">Light</Menu.Item>
+        <Menu.Item value="dark">Dark</Menu.Item>
+        <Menu.Item value="system">System</Menu.Item>
+      </Menu.Group>
+    </Menubar.Menu>
+  </Menubar.Root>
+</Scene>
+
+<Scene name="Submenu">
+  A `<Menu.Submenu>` in a bar's menu. Right opens it from its row, and Right again moves on to the next menu.
+
+  <Menubar.Root label="Browser">
+    <Menubar.Menu presentation="panel">
+      <Menubar.Trigger>File</Menubar.Trigger>
+      <Menu.Submenu label="Share">
+        <Menu.Item onSelect={noop}>Email link</Menu.Item>
+        <Menu.Item onSelect={noop}>Messages</Menu.Item>
+        <Menu.Item onSelect={noop}>Notes</Menu.Item>
+      </Menu.Submenu>
+      <Menu.Separator />
+      <Menu.Item onSelect={noop}>
+        Print...
+        <Menu.Trailing>
+          <Kbd icon="command" />
+          <Kbd>P</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+    </Menubar.Menu>
+    <Menubar.Menu presentation="panel">
+      <Menubar.Trigger>Edit</Menubar.Trigger>
+      <Menu.Item onSelect={noop}>
+        Undo
+        <Menu.Trailing>
+          <Kbd icon="command" />
+          <Kbd>Z</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+      <Menu.Item onSelect={noop}>
+        Redo
+        <Menu.Trailing>
+          <Kbd icon="arrow-big-up" />
+          <Kbd icon="command" />
+          <Kbd>Z</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+      <Menu.Separator />
+      <Menu.Submenu label="Find">
+        <Menu.Item onSelect={noop}>Find...</Menu.Item>
+        <Menu.Item onSelect={noop}>Find Next</Menu.Item>
+        <Menu.Item onSelect={noop}>Find Previous</Menu.Item>
+      </Menu.Submenu>
+      <Menu.Separator />
+      <Menu.Item onSelect={noop}>Cut</Menu.Item>
+      <Menu.Item onSelect={noop}>Copy</Menu.Item>
+      <Menu.Item onSelect={noop}>Paste</Menu.Item>
+    </Menubar.Menu>
+  </Menubar.Root>
+</Scene>
+
+<Scene name="With Icons">
+  A glyph before each label, through the row's `icon`.
+
+  <Menubar.Root label="Editor">
+    <Menubar.Menu presentation="panel">
+      <Menubar.Trigger>File</Menubar.Trigger>
+      <Menu.Item icon="file" onSelect={noop}>
+        New File
+        <Menu.Trailing>
+          <Kbd icon="command" />
+          <Kbd>N</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+      <Menu.Item icon="folder" onSelect={noop}>
+        Open Folder
+      </Menu.Item>
+      <Menu.Separator />
+      <Menu.Item icon="device-floppy" onSelect={noop}>
+        Save
+        <Menu.Trailing>
+          <Kbd icon="command" />
+          <Kbd>S</Kbd>
+        </Menu.Trailing>
+      </Menu.Item>
+    </Menubar.Menu>
+    <Menubar.Menu presentation="panel">
+      <Menubar.Trigger>More</Menubar.Trigger>
+      <Menu.Item icon="settings" onSelect={noop}>
+        Settings
+      </Menu.Item>
+      <Menu.Item icon="help-circle" onSelect={noop}>
+        Help
+      </Menu.Item>
+      <Menu.Separator />
+      <Menu.Item icon="trash" tone="danger" onSelect={noop}>
+        Delete
+      </Menu.Item>
+    </Menubar.Menu>
+  </Menubar.Root>
+</Scene>
+
+<Do>
+- Name the bar with Root's `label`, and each menu with its trigger's words.
+- Keep the menus in the order desktop applications use: File, Edit, View, then what is yours, then Help.
+</Do>
+
+<Dont>
+- Build a television screen around a menubar. A row of menus is a desktop habit; on a remote, put the actions where they apply.
+- Put a control other than a `<Menubar.Menu presentation="panel">` in the bar. Only its direct menus take part in the arrows.
+</Dont>

@@ -6,6 +6,9 @@ import { Box } from '#ui/components/atoms/box';
 
 import { IconButton } from '#ui/components/atoms/icon-button';
 
+import { Field } from '#ui/components/molecules/field';
+import type { RowGround } from '#ui/components/molecules/list-row';
+
 import { ChoiceList } from './choice-list.component';
 
 export const QUALITIES = [
@@ -20,18 +23,44 @@ export const LIBRARIES = [
   { value: 'concerts', label: 'Concerts', hint: 'Scan in progress' },
 ];
 
-export function Single() {
-  const [quality, setQuality] = useState<string | null>('original');
+interface Choice {
+  value: string;
+  label: string;
+  hint?: string;
+  disabled?: boolean;
+}
+
+interface RadiosProps {
+  label: string;
+  choices: readonly Choice[];
+  start: string;
+  ground?: RowGround;
+  invalid?: boolean;
+}
+
+/** One of several, each row a radio. */
+export function Radios({ label, choices, start, ground, invalid }: Readonly<RadiosProps>) {
+  const [picked, setPicked] = useState<string | null>(start);
   return (
-    <ChoiceList.Root label="Quality" value={quality} onValueChange={setQuality}>
-      {QUALITIES.map((q) => (
-        <ChoiceList.Item key={q.value} value={q.value}>
-          <ChoiceList.Label>{q.label}</ChoiceList.Label>
-          <ChoiceList.Hint>{q.hint}</ChoiceList.Hint>
+    <ChoiceList.Root
+      label={label}
+      value={picked}
+      onValueChange={setPicked}
+      ground={ground}
+      invalid={invalid}
+    >
+      {choices.map((choice) => (
+        <ChoiceList.Item key={choice.value} value={choice.value} disabled={choice.disabled}>
+          <ChoiceList.Label>{choice.label}</ChoiceList.Label>
+          {choice.hint ? <ChoiceList.Hint>{choice.hint}</ChoiceList.Hint> : null}
         </ChoiceList.Item>
       ))}
     </ChoiceList.Root>
   );
+}
+
+export function Single() {
+  return <Radios label="Quality" choices={QUALITIES} start="original" />;
 }
 
 export function Multiple() {
@@ -114,5 +143,47 @@ export function Cards() {
         </ChoiceList.Item>
       ))}
     </ChoiceList.Root>
+  );
+}
+
+export const SPACING: readonly Choice[] = [
+  { value: 'default', label: 'Default', hint: 'Standard spacing for most use cases.' },
+  { value: 'comfortable', label: 'Comfortable', hint: 'More space between elements.' },
+  { value: 'compact', label: 'Compact', hint: 'Minimal spacing for dense layouts.' },
+];
+
+export const PLANS: readonly Choice[] = [
+  { value: 'plus', label: 'Plus', hint: 'For individuals and small teams.' },
+  { value: 'pro', label: 'Pro', hint: 'For growing businesses.' },
+  { value: 'enterprise', label: 'Enterprise', hint: 'For large teams and enterprises.' },
+];
+
+export const OPTIONS: readonly Choice[] = [
+  { value: 'option1', label: 'Disabled', disabled: true },
+  { value: 'option2', label: 'Option 2' },
+  { value: 'option3', label: 'Option 3' },
+];
+
+export const BILLING: readonly Choice[] = [
+  { value: 'monthly', label: 'Monthly ($9.99/month)' },
+  { value: 'yearly', label: 'Yearly ($99.99/year)' },
+  { value: 'lifetime', label: 'Lifetime ($299.99)' },
+];
+
+export const CHANNELS: readonly Choice[] = [
+  { value: 'email', label: 'Email only' },
+  { value: 'sms', label: 'SMS only' },
+  { value: 'both', label: 'Both Email & SMS' },
+];
+
+/** The list under a <Field.Root>, which names it and holds its hint. */
+export function InField({ hint, ...radios }: Readonly<RadiosProps & { hint: string }>) {
+  return (
+    <Box w={320} self="center">
+      <Field.Root label={radios.label}>
+        <Radios {...radios} />
+        <Field.Hint>{hint}</Field.Hint>
+      </Field.Root>
+    </Box>
   );
 }

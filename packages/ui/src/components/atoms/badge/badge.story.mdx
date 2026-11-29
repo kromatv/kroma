@@ -15,9 +15,52 @@ A metadata pill: video quality, codec, state. Each tone has its own dedicated co
 ```tsx
 <Badge tone="4K" />
 <Badge tone={qualityTone(quality)}>{quality}</Badge>
+<Badge tone="neutral" variant="outline" icon="bookmark">Bookmark</Badge>
+<Badge tone="danger" loading>Deleting</Badge>
 ```
 
+<Scene name="Demo">
+  <Box row wrap gap={8} align="center">
+    <Badge>Badge</Badge>
+    <Badge tone="neutral">Secondary</Badge>
+    <Badge tone="danger">Destructive</Badge>
+    <Badge tone="neutral" variant="outline">Outline</Badge>
+  </Box>
+</Scene>
+
+<Scene name="Variants">
+  The colour is the `tone`, and `variant` is how it is worn: `solid` washes the pill in the tone, `outline` trades the wash for an edge, and `ghost` keeps only the ink.
+
+  <Box row wrap gap={8} align="center">
+    <Badge>Default</Badge>
+    <Badge tone="neutral">Secondary</Badge>
+    <Badge tone="danger">Destructive</Badge>
+    <Badge tone="neutral" variant="outline">Outline</Badge>
+    <Badge tone="neutral" variant="ghost">Ghost</Badge>
+  </Box>
+</Scene>
+
+<Scene name="With Icon">
+  `icon` leads the label, in the tone's ink and at the label's size.
+
+  <Box row wrap gap={8} align="center">
+    <Badge tone="neutral" icon="rosette-discount-check">Verified</Badge>
+    <Badge tone="neutral" variant="outline" icon="bookmark">Bookmark</Badge>
+  </Box>
+</Scene>
+
+<Scene name="With Spinner">
+  `loading` puts a spinner in the glyph's place, for a state that is still under way.
+
+  <Box row wrap gap={8} align="center">
+    <Badge tone="danger" loading>Deleting</Badge>
+    <Badge tone="neutral" loading>Generating</Badge>
+  </Box>
+</Scene>
+
 <Scene name="All tones">
+  A colour is a tone, never a one-off class: each one is a hue the design names, washed at 16% so it stays readable on a poster.
+
   {story.take((props) => (
     <Box row wrap gap={12} align="center">
       {TONES.map((tone) => (
