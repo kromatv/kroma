@@ -171,3 +171,26 @@ fn nothing_watched_these_two_weeks_leaves_the_recent_taste_blank() {
     assert_eq!(taste.recent_affinity(catalog.get("more").unwrap()), 0.0);
     assert!(taste.affinity(catalog.get("more").unwrap()) > 0.0);
 }
+
+#[test]
+fn a_title_fits_the_interest_it_belongs_to_better_than_the_blur_of_two() {
+    let catalog = Catalog::build(vec![
+        film("h1", &[HORROR], &[], ""),
+        film("h2", &[HORROR], &[], ""),
+        film("h3", &[HORROR], &[], ""),
+        film("c1", &[COMEDY], &[], ""),
+        film("c2", &[COMEDY], &[], ""),
+        film("c3", &[COMEDY], &[], ""),
+        film("more-horror", &[HORROR], &[], ""),
+        film("more-comedy", &[COMEDY], &[], ""),
+    ]);
+    let history: HashMap<String, Engagement> =
+        ["h1", "h2", "h3", "c1", "c2", "c3"].iter().map(|id| (id.to_string(), finished(1))).collect();
+
+    let taste = Taste::read(&catalog, &history, NOW);
+    let title = |id: &str| catalog.get(id).unwrap();
+
+    assert!(taste.interest_affinity(title("more-horror")) > taste.affinity(title("more-horror")));
+    assert!(taste.interest_affinity(title("more-comedy")) > taste.affinity(title("more-comedy")));
+    assert_eq!(Taste::default().interest_affinity(title("more-horror")), 0.0);
+}

@@ -132,6 +132,24 @@ fn what_was_watched_these_two_weeks_is_lifted_over_an_older_habit_once_it_counts
 }
 
 #[test]
+fn a_title_squarely_in_one_interest_beats_a_blend_of_two_once_interests_count() {
+    let horror: Vec<String> = (0..6).map(|n| format!("h{n}")).collect();
+    let comedy: Vec<String> = (0..3).map(|n| format!("c{n}")).collect();
+    let mut library: Vec<_> = horror.iter().map(|id| film(id, &[HORROR], &[], "")).collect();
+    library.extend(comedy.iter().map(|id| film(id, &[COMEDY], &[], "")));
+    library.extend([film("blend", &[HORROR, COMEDY], &[], ""), film("comedy", &[COMEDY], &[], "")]);
+    let catalog = Catalog::build(library);
+    let liked: Vec<&str> = horror.iter().chain(&comedy).map(String::as_str).collect();
+    let taste = taste_for(&catalog, &liked);
+    let none = HashMap::new();
+    let pool = || ["blend", "comedy"].map(|id| catalog.get(id).unwrap());
+    let with = |weights| ids(&rank(&Signals { weights, ..signals(&taste, &none) }, pool()));
+
+    assert_eq!(with(Weights::HOME), ["blend", "comedy"]);
+    assert_eq!(with(Weights { taste: 0.0, interests: 0.5, ..Weights::HOME }), ["comedy", "blend"]);
+}
+
+#[test]
 fn a_saved_title_is_lifted_among_equals() {
     let catalog = Catalog::build(vec![film("a", &[COMEDY], &[], ""), film("b", &[COMEDY], &[], "")]);
     let history = HashMap::from([(

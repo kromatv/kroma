@@ -8,6 +8,10 @@ use crate::db::Engagement;
 use super::catalog::{Catalog, Feature, Title};
 use super::similar;
 
+mod interests;
+
+use interests::Interest;
+
 const DAY: i64 = 86_400;
 const HALF_LIFE_DAYS: f32 = 90.0;
 const FADED_FLOOR: f32 = 0.35;
@@ -74,6 +78,7 @@ pub struct Taste {
     norm: f32,
     recent: HashMap<Feature, f32>,
     recent_norm: f32,
+    interests: Vec<Interest>,
     /// Titles that counted for the taste, the strongest first.
     pub liked: Vec<(String, f32)>,
     /// Titles a recommendation must not offer again: watched, in flight or
@@ -108,6 +113,7 @@ impl Taste {
         taste.liked.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
         taste.norm = norm(&taste.features);
         taste.recent_norm = norm(&taste.recent);
+        taste.interests = interests::split(catalog, &taste.liked);
         taste.similar = similar::recommended(catalog, &taste.liked);
         taste
     }
@@ -139,6 +145,12 @@ impl Taste {
     /// -1..1. 0 for every title when they watched nothing in that time.
     pub fn recent_affinity(&self, title: &Title) -> f32 {
         cosine(&self.recent, self.recent_norm, title)
+    }
+
+    /// How well a title fits the one of the viewer's few separate interests
+    /// it is closest to, on 0..1. 0 for every title when they liked nothing.
+    pub fn interest_affinity(&self, title: &Title) -> f32 {
+        self.interests.iter().map(|interest| interest.fit(title)).fold(0.0, f32::max)
     }
 
     /// The feature of `title` that counts most for this viewer, when one does.
