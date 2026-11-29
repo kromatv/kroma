@@ -4,7 +4,8 @@ use crate::domain::ratings::{reader_rating, AgeRating, CountryRatings};
 use super::super::certifications::Certifications;
 use super::super::common::{build_cast, build_crew, studios_of};
 use super::certification::country_of;
-use super::details_json::{collect_keywords, pick_logo, Details};
+use super::details_json::{pick_logo, Details};
+use super::taste::{taste_of, APPEND};
 use super::{api, tmdb_json, Target, IMG, MAX_CAST, MAX_CREW};
 
 pub(super) fn fetch_details(
@@ -21,7 +22,7 @@ pub(super) fn fetch_details(
         (
             "append_to_response",
             format!(
-                "external_ids,credits,images,keywords,{}",
+                "external_ids,credits,images,{APPEND},{}",
                 target.certification_append()
             ),
         ),
@@ -47,6 +48,7 @@ fn metadata_from(mut d: Details, target: Target, id: u64, lang2: &str, country: 
     let (ratings, age_rating) = age_ratings(certifications, country);
     let (imdb_id, tvdb_id) = ids_of(&mut d);
     let (cast, crew) = people_of(&mut d);
+    let taste = taste_of(&mut d);
     Metadata {
         provider: "tmdb",
         tmdb_id: d.id,
@@ -59,6 +61,8 @@ fn metadata_from(mut d: Details, target: Target, id: u64, lang2: &str, country: 
         tmdb_url: format!("https://www.themoviedb.org/{}/{id}", target.web_kind()),
         ratings,
         age_rating,
+        keywords: taste.keywords.clone(),
+        taste,
         ..texts_of(d)
     }
 }
@@ -79,7 +83,6 @@ fn texts_of(d: Details) -> Metadata {
         tmdb_genre_ids: d.genres.iter().map(|g| g.id).collect(),
         genres: d.genres.into_iter().map(|g| g.name).collect(),
         studios: studios_of(d.production_companies, d.networks),
-        keywords: d.keywords.map(collect_keywords).unwrap_or_default(),
         rating: d.vote_average.filter(|v| *v > 0.0),
         poster_url: d.poster_path.map(|p| format!("{IMG}/w500{p}")),
         backdrop_url: d.backdrop_path.map(|p| format!("{IMG}/w1280{p}")),
