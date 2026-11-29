@@ -29,10 +29,17 @@ pub struct TitleFacts {
     pub has_overview: bool,
     /// Episodes on disk, `0` for a movie.
     pub episodes: u32,
+    /// TMDB's thematic tags, in its order.
+    pub keywords: Vec<String>,
+    /// The TMDB collection a film belongs to: its saga.
+    pub collection: Option<u64>,
+    /// The companies that made a film, or the networks that air a show.
+    pub studios: Vec<String>,
 }
 
 const MAX_CAST: usize = 8;
 const MAX_DIRECTORS: usize = 3;
+const MAX_STUDIOS: usize = 2;
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -45,6 +52,15 @@ struct Slim {
     overview: Option<String>,
     cast: Vec<Named>,
     crew: Vec<Crew>,
+    studios: Vec<String>,
+    taste: Taste,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Taste {
+    keywords: Vec<String>,
+    collection: Option<u64>,
 }
 
 #[derive(Deserialize, Default)]
@@ -115,7 +131,6 @@ struct Row {
 }
 
 fn facts(row: Row, slim: Slim) -> TitleFacts {
-    let directing = |job: &str| matches!(job, "Director" | "Creator");
     TitleFacts {
         id: row.id,
         show: row.show,
@@ -126,25 +141,26 @@ fn facts(row: Row, slim: Slim) -> TitleFacts {
         added_at: row.added_at.max(0),
         genre_ids: slim.tmdb_genre_ids,
         genre_names: slim.genres,
-        cast: slim
-            .cast
-            .into_iter()
-            .map(|member| member.name)
-            .filter(|name| !name.trim().is_empty())
-            .take(MAX_CAST)
-            .collect(),
-        directors: slim
-            .crew
-            .into_iter()
-            .filter(|member| directing(&member.job) && !member.name.trim().is_empty())
-            .map(|member| member.name)
-            .take(MAX_DIRECTORS)
-            .collect(),
+        cast: named(slim.cast.into_iter().map(|member| member.name), MAX_CAST),
+        directors: named(directing(slim.crew), MAX_DIRECTORS),
         rating: slim.rating.filter(|r| *r > 0.0),
         has_backdrop: slim.backdrop_url.is_some(),
         has_overview: slim.overview.is_some_and(|o| !o.trim().is_empty()),
         episodes: row.episodes,
+        keywords: named(slim.taste.keywords.into_iter(), usize::MAX),
+        collection: slim.taste.collection,
+        studios: named(slim.studios.into_iter(), MAX_STUDIOS),
     }
+}
+
+fn directing(crew: Vec<Crew>) -> impl Iterator<Item = String> {
+    crew.into_iter()
+        .filter(|member| matches!(member.job.as_str(), "Director" | "Creator"))
+        .map(|member| member.name)
+}
+
+fn named(names: impl Iterator<Item = String>, most: usize) -> Vec<String> {
+    names.filter(|name| !name.trim().is_empty()).take(most).collect()
 }
 
 #[cfg(test)]
@@ -193,6 +209,30 @@ mod tests {
     }
 
     #[test]
+    fn a_movie_reads_its_keywords_saga_and_first_two_studios() {
+        let pool = seeded();
+        pool.get()
+            .unwrap()
+            .execute(
+                "INSERT INTO items (id,kind,title,year,duration_ms,container,library,added_at,metadata) \
+                 VALUES ('dune','movie','Dune',2021,9300000,'mkv','lib','2026-01-02T00:00:00Z',?1)",
+                params![serde_json::json!({
+                    "tmdbId": 438631, "tmdbUrl": "x",
+                    "studios": ["Legendary Pictures", "Warner Bros.", "Villeneuve Films"],
+                    "taste": { "keywords": ["desert", "", "spice"], "collection": 726871, "votes": 12418 }
+                })
+                .to_string()],
+            )
+            .unwrap();
+
+        let dune = by_id(&pool, "dune");
+
+        assert_eq!(dune.keywords, ["desert", "spice"]);
+        assert_eq!(dune.collection, Some(726871));
+        assert_eq!(dune.studios, ["Legendary Pictures", "Warner Bros."]);
+    }
+
+    #[test]
     fn a_show_counts_its_episodes_and_an_episode_is_never_a_title() {
         let pool = seeded();
 
@@ -213,6 +253,7 @@ mod tests {
 
         assert_eq!(bare.tmdb_id, None);
         assert!(bare.genre_names.is_empty() && bare.cast.is_empty());
+        assert!(bare.keywords.is_empty() && bare.studios.is_empty() && bare.collection.is_none());
         assert!(!bare.has_backdrop && !bare.has_overview);
         assert_eq!(bare.rating, None);
     }

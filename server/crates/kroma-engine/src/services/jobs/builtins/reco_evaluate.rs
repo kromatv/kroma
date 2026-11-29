@@ -1,11 +1,12 @@
 //! `recommendations.evaluate` replays every title a viewer went on to finish
 //! over the last 180 days and logs how often For You would have offered it,
-//! with the home's weights and with each signal taken out in turn.
+//! with the home's weights, with each signal taken out in turn and with each
+//! trait the home does not count yet.
 
 use super::prelude::*;
 use crate::db;
 use crate::services::reco::evaluate::Replay;
-use crate::services::reco::{replay, Catalog};
+use crate::services::reco::replay;
 use crate::services::settings::played_percent;
 
 const DAYS: i64 = 180;
@@ -28,9 +29,9 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
         return Ok(());
     }
     state.vectors.refresh_if_stale(&state.db)?;
-    let catalog = Catalog::build(db::title_facts(&state.db)?);
+    let library = db::title_facts(&state.db)?;
     ctx.info(format!("replaying {} titles against {} viewing events…", targets.len(), events.len()));
-    let replay = Replay { catalog: &catalog, events: &events, vectors: &state.vectors };
+    let replay = Replay { library: &library, events: &events, vectors: &state.vectors };
     let report = replay.run(&targets, |done, total| {
         ctx.progress(done, total);
         !ctx.cancelled()

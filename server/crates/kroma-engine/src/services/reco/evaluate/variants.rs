@@ -1,0 +1,41 @@
+use super::super::catalog::Traits;
+use super::super::rank::Weights;
+use super::Variant;
+
+const ALONE: Weights = Weights {
+    taste: 1.0,
+    quality: 0.0,
+    vector: 0.0,
+    social: 0.0,
+    fresh: 0.0,
+    saved: 0.0,
+    sway: 0.0,
+};
+
+const KEYWORDS: f32 = 0.8;
+const SAGA: f32 = 1.0;
+const STUDIO: f32 = 0.3;
+
+/// The home first, then the home without one signal at a time, then the home
+/// with each trait it does not count yet.
+pub const VARIANTS: [Variant; 11] = [
+    variant("home", Weights::HOME, Traits::HOME),
+    variant("without the rating", Weights { quality: 0.0, ..Weights::HOME }, Traits::HOME),
+    variant("without freshness", Weights { fresh: 0.0, ..Weights::HOME }, Traits::HOME),
+    variant("without the household", Weights { social: 0.0, ..Weights::HOME }, Traits::HOME),
+    variant("without embeddings", Weights { vector: 0.0, ..Weights::HOME }, Traits::HOME),
+    variant("without the daily sway", Weights { sway: 0.0, ..Weights::HOME }, Traits::HOME),
+    variant("taste alone", ALONE, Traits::HOME),
+    variant("with keywords", Weights::HOME, Traits { keywords: KEYWORDS, ..Traits::HOME }),
+    variant("with sagas", Weights::HOME, Traits { collection: SAGA, ..Traits::HOME }),
+    variant("with studios", Weights::HOME, Traits { studio: STUDIO, ..Traits::HOME }),
+    variant(
+        "with keywords, sagas and studios",
+        Weights::HOME,
+        Traits { keywords: KEYWORDS, collection: SAGA, studio: STUDIO, ..Traits::HOME },
+    ),
+];
+
+const fn variant(name: &'static str, weights: Weights, traits: Traits) -> Variant {
+    Variant { name, weights, traits }
+}
