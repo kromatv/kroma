@@ -11,13 +11,24 @@ use kroma_domain::title_edit::TitleEdit;
 use rusqlite::{OptionalExtension, Row};
 
 use crate::imports::{Elsewhere, Lead};
-use crate::scanned::{self, Rewrite};
+use crate::scanned::{self, Rewrite, Table};
 use crate::{Connection, Pool, Result, params};
 
-const INSERT: &str = "INSERT OR REPLACE INTO text_beside \
-                      (subject_kind, subject_id, library, nfo, modified, edit, tmdb_id, \
-                       imdb_id, tvdb_id) \
-                      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)";
+const TEXTS: Table = Table {
+    name: "text_beside",
+    columns: &[
+        "subject_kind",
+        "subject_id",
+        "library",
+        "nfo",
+        "modified",
+        "edit",
+        "tmdb_id",
+        "imdb_id",
+        "tvdb_id",
+    ],
+    key: 2,
+};
 const LEADS: &str = "SELECT subject_id, tmdb_id, imdb_id, tvdb_id FROM text_beside \
                      WHERE subject_kind = ?1 \
                        AND (tmdb_id > 0 OR (tmdb_id IS NULL \
@@ -65,7 +76,7 @@ fn loaded(id: Option<i64>) -> Option<u64> {
 
 /// Replace what earlier scans read with `texts`. The libraries of `kept`,
 /// whose folders a scan could not all read, keep what they held as well.
-/// Returns how many texts were written.
+/// Returns how many texts were written: only the ones that changed.
 pub fn replace(pool: &Pool, texts: &[Text], kept: &HashSet<String>) -> Result<usize> {
     let rows = texts
         .iter()
@@ -90,8 +101,7 @@ pub fn replace(pool: &Pool, texts: &[Text], kept: &HashSet<String>) -> Result<us
         })
         .collect::<Result<Vec<_>>>()?;
     let table = Rewrite {
-        table: "text_beside",
-        insert: INSERT,
+        table: &TEXTS,
         kept,
     };
     scanned::rewrite(pool, table, rows)
