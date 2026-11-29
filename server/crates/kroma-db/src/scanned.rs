@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use rusqlite::{Params, Transaction};
+use rusqlite::{Connection, Params, TransactionBehavior};
 
 use crate::{Pool, Result};
 
@@ -21,9 +21,9 @@ pub(crate) fn rewrite<P: Params>(
     rows: impl IntoIterator<Item = P>,
 ) -> Result<usize> {
     let mut conn = pool.get()?;
-    let tx = conn.transaction()?;
     let sql = Sql::of(rewrite.table);
-    found_only(&tx, &sql, rows)?;
+    stage(&mut conn, &sql, rows)?;
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     tx.execute(&sql.remove_unfound, [serde_json::to_string(rewrite.kept)?])?;
     let written = tx.execute(&sql.write_changed, [])?;
     tx.commit()?;
@@ -70,18 +70,22 @@ impl Sql {
     }
 }
 
-fn found_only<P: Params>(
-    tx: &Transaction<'_>,
+fn stage<P: Params>(
+    conn: &mut Connection,
     sql: &Sql,
     rows: impl IntoIterator<Item = P>,
 ) -> Result<()> {
-    tx.execute(&sql.create, [])?;
-    tx.execute(&sql.index, [])?;
+    conn.execute(&sql.create, [])?;
+    conn.execute(&sql.index, [])?;
+    let tx = conn.transaction()?;
     tx.execute(&sql.clear, [])?;
-    let mut insert = tx.prepare(&sql.insert)?;
-    for row in rows {
-        insert.execute(row)?;
+    {
+        let mut insert = tx.prepare(&sql.insert)?;
+        for row in rows {
+            insert.execute(row)?;
+        }
     }
+    tx.commit()?;
     Ok(())
 }
 

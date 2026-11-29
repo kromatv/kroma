@@ -95,3 +95,29 @@ fn a_key_found_twice_keeps_the_last_and_is_not_written_again_next_time() {
     assert_eq!(written, 0);
     assert_eq!(stored(&pool)[0].2.as_deref(), Some("last"));
 }
+
+#[test]
+fn a_write_committed_while_the_scan_stages_its_rows_does_not_fail_the_rewrite() {
+    let pool = pool();
+    pool.get()
+        .unwrap()
+        .execute("INSERT INTO things VALUES ('a', 'lib', NULL)", [])
+        .unwrap();
+    let kept = HashSet::new();
+    let table = Rewrite {
+        table: &THINGS,
+        kept: &kept,
+    };
+    let rows = [("a", "lib", Some("one"))].into_iter().inspect(|_| {
+        pool.get()
+            .unwrap()
+            .execute("INSERT INTO things VALUES ('z', 'lib', NULL)", [])
+            .unwrap();
+    });
+
+    let written = rewrite(&pool, table, rows).unwrap();
+
+    let ids: Vec<String> = stored(&pool).into_iter().map(|row| row.1).collect();
+    assert_eq!(written, 1);
+    assert_eq!(ids, ["a"]);
+}
