@@ -178,7 +178,7 @@ export function AppSidebar({
   collapsible = 'icon',
   defaultOpen = true,
   ...shape
-}: AppSidebarProps) {
+}: Readonly<AppSidebarProps>) {
   return (
     <Sidebar.Root collapsible={collapsible} defaultOpen={defaultOpen} {...shape}>
       <Sidebar.Aside>

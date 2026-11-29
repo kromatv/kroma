@@ -1,4 +1,4 @@
-import type { Asked } from './questionnaire.fixture';
+import { type Asked, options } from './questionnaire.fixture';
 
 export const WORKFLOW: readonly Asked[] = [
   {
@@ -6,31 +6,31 @@ export const WORKFLOW: readonly Asked[] = [
     required: true,
     title: 'What may the agent change?',
     subtitle: 'The host stores the active checkpoint while Questionnaire navigates.',
-    choices: [
-      { value: 'component', label: 'Only the target component' },
-      { value: 'tests', label: 'Component and related tests' },
-      { value: 'feature', label: 'The complete feature area' },
-    ],
+    choices: options({
+      component: 'Only the target component',
+      tests: 'Component and related tests',
+      feature: 'The complete feature area',
+    }),
   },
   {
     name: 'checks',
     required: true,
     title: 'Which verification level should it use?',
-    choices: [
-      { value: 'targeted', label: 'Targeted tests' },
-      { value: 'package', label: 'Package tests and typecheck' },
-      { value: 'full', label: 'Full workspace verification' },
-    ],
+    choices: options({
+      targeted: 'Targeted tests',
+      package: 'Package tests and typecheck',
+      full: 'Full workspace verification',
+    }),
   },
   {
     name: 'output',
     required: true,
     title: 'What should the agent return when finished?',
-    choices: [
-      { value: 'summary', label: 'Concise summary' },
-      { value: 'diff', label: 'Summary with changed files' },
-      { value: 'handoff', label: 'Detailed implementation handoff' },
-    ],
+    choices: options({
+      summary: 'Concise summary',
+      diff: 'Summary with changed files',
+      handoff: 'Detailed implementation handoff',
+    }),
   },
 ];
 
@@ -46,10 +46,7 @@ export const MIGRATION: readonly Asked[] = [
     required: true,
     title: 'What kind of migration is this?',
     subtitle: 'This answer was saved during the previous session.',
-    choices: [
-      { value: 'incremental', label: 'Incremental migration' },
-      { value: 'cutover', label: 'Single cutover' },
-    ],
+    choices: options({ incremental: 'Incremental migration', cutover: 'Single cutover' }),
   },
   {
     name: 'verification',
@@ -57,11 +54,11 @@ export const MIGRATION: readonly Asked[] = [
     multiple: true,
     title: 'How should the migration be verified?',
     subtitle: 'These checks were selected during the previous session.',
-    choices: [
-      { value: 'tests', label: 'Run migration tests' },
-      { value: 'typecheck', label: 'Run the typecheck' },
-      { value: 'manual', label: 'Perform a manual smoke test' },
-    ],
+    choices: options({
+      tests: 'Run migration tests',
+      typecheck: 'Run the typecheck',
+      manual: 'Perform a manual smoke test',
+    }),
   },
   {
     name: 'notes',
@@ -83,30 +80,23 @@ export const EXECUTION: readonly Asked[] = [
     required: true,
     title: 'Where should the agent run?',
     subtitle: 'Cloud runs add an environment question to this flow.',
-    choices: [
-      { value: 'local', label: 'Local workspace' },
-      { value: 'cloud', label: 'Cloud workspace' },
-    ],
+    choices: options({ local: 'Local workspace', cloud: 'Cloud workspace' }),
   },
   {
     name: 'environment',
     required: true,
     title: 'Which cloud environment should it use?',
-    choices: [
-      { value: 'preview', label: 'Preview' },
-      { value: 'staging', label: 'Staging' },
-      { value: 'isolated', label: 'Isolated sandbox' },
-    ],
+    choices: options({ preview: 'Preview', staging: 'Staging', isolated: 'Isolated sandbox' }),
   },
   {
     name: 'approval',
     required: true,
     title: 'When should the agent request approval?',
-    choices: [
-      { value: 'writes', label: 'Before writing files' },
-      { value: 'commands', label: 'Before running commands' },
-      { value: 'sensitive', label: 'Only for sensitive actions' },
-    ],
+    choices: options({
+      writes: 'Before writing files',
+      commands: 'Before running commands',
+      sensitive: 'Only for sensitive actions',
+    }),
   },
 ];
 
@@ -116,21 +106,21 @@ export const PERMISSIONS: readonly Asked[] = [
     required: true,
     title: 'What may the agent modify?',
     subtitle: 'Next is intentionally disabled until an answer is selected.',
-    choices: [
-      { value: 'files', label: 'Project files' },
-      { value: 'tests', label: 'Project files and tests' },
-      { value: 'config', label: 'Files, tests, and configuration' },
-    ],
+    choices: options({
+      files: 'Project files',
+      tests: 'Project files and tests',
+      config: 'Files, tests, and configuration',
+    }),
   },
   {
     name: 'verification',
     required: true,
     title: 'What must pass before completion?',
-    choices: [
-      { value: 'tests', label: 'Tests' },
-      { value: 'types', label: 'Tests and types' },
-      { value: 'all', label: 'Tests, types, and visual QA' },
-    ],
+    choices: options({
+      tests: 'Tests',
+      types: 'Tests and types',
+      all: 'Tests, types, and visual QA',
+    }),
   },
 ];
 
@@ -139,41 +129,41 @@ export const PULL_REQUEST: readonly Asked[] = [
     name: 'scope',
     required: true,
     title: 'How large is the change?',
-    choices: [
-      { value: 'small', label: 'Small patch' },
-      { value: 'medium', label: 'Feature-sized change' },
-      { value: 'large', label: 'Cross-package change' },
-    ],
+    choices: options({
+      small: 'Small patch',
+      medium: 'Feature-sized change',
+      large: 'Cross-package change',
+    }),
   },
   {
     name: 'strategy',
     required: true,
     title: 'How should commits be organized?',
-    choices: [
-      { value: 'single', label: 'Single commit' },
-      { value: 'logical', label: 'Logical commits' },
-      { value: 'squash', label: 'Squash before review' },
-    ],
+    choices: options({
+      single: 'Single commit',
+      logical: 'Logical commits',
+      squash: 'Squash before review',
+    }),
   },
   {
     name: 'tests',
     required: true,
     title: 'Which tests should run?',
-    choices: [
-      { value: 'targeted', label: 'Targeted tests' },
-      { value: 'package', label: 'Package suite' },
-      { value: 'workspace', label: 'Full workspace' },
-    ],
+    choices: options({
+      targeted: 'Targeted tests',
+      package: 'Package suite',
+      workspace: 'Full workspace',
+    }),
   },
   {
     name: 'delivery',
     required: true,
     title: 'How should the work be delivered?',
-    choices: [
-      { value: 'patch', label: 'Patch only' },
-      { value: 'commit', label: 'Committed locally' },
-      { value: 'branch', label: 'Push a review branch' },
-    ],
+    choices: options({
+      patch: 'Patch only',
+      commit: 'Committed locally',
+      branch: 'Push a review branch',
+    }),
   },
 ];
 
@@ -183,32 +173,32 @@ export const RUN: readonly Asked[] = [
     required: true,
     title: 'What should the agent do?',
     subtitle: 'Choose the task for this run.',
-    choices: [
-      { value: 'implement', label: 'Implement the requested change' },
-      { value: 'debug', label: 'Debug the current behavior' },
-      { value: 'review', label: 'Review the implementation' },
-    ],
+    choices: options({
+      implement: 'Implement the requested change',
+      debug: 'Debug the current behavior',
+      review: 'Review the implementation',
+    }),
   },
   {
     name: 'review',
     required: true,
     title: 'How should the work be reviewed?',
     subtitle: 'Select the verification depth.',
-    choices: [
-      { value: 'targeted', label: 'Targeted checks' },
-      { value: 'complete', label: 'Complete test suite' },
-      { value: 'manual', label: 'Tests and manual QA' },
-    ],
+    choices: options({
+      targeted: 'Targeted checks',
+      complete: 'Complete test suite',
+      manual: 'Tests and manual QA',
+    }),
   },
   {
     name: 'delivery',
     required: true,
     title: 'How should the result be delivered?',
     subtitle: 'Choose the final handoff format.',
-    choices: [
-      { value: 'summary', label: 'Concise summary' },
-      { value: 'diff', label: 'Summary and changed files' },
-      { value: 'handoff', label: 'Detailed review handoff' },
-    ],
+    choices: options({
+      summary: 'Concise summary',
+      diff: 'Summary and changed files',
+      handoff: 'Detailed review handoff',
+    }),
   },
 ];

@@ -204,7 +204,11 @@ export function CardQuestion({
   asked,
   error,
   face,
-}: Readonly<{ asked: Asked; error?: string; face?: QuestionnaireStatusProps['children'] }>) {
+}: Readonly<{
+  asked: Asked;
+  error?: string;
+  face?: NonNullable<QuestionnaireStatusProps['children']>;
+}>) {
   return (
     <Questionnaire.Item name={asked.name} required={asked.required} invalid={error !== undefined}>
       <Card.Header>

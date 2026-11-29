@@ -8,6 +8,9 @@ export interface Asked {
   input?: { label: string; placeholder?: string };
 }
 
+export const options = (labels: Readonly<Record<string, string>>) =>
+  Object.entries(labels).map(([value, label]) => ({ value, label }));
+
 export const PLAN: readonly Asked[] = [
   {
     name: 'direction',
@@ -38,23 +41,23 @@ export const PLAN: readonly Asked[] = [
     multiple: true,
     title: 'What should every progress update include?',
     subtitle: 'Select all that apply, or skip this question.',
-    choices: [
-      { value: 'progress', label: 'Progress' },
-      { value: 'decisions', label: 'Decisions' },
-      { value: 'risks', label: 'Risks' },
-      { value: 'next-step', label: 'Next step' },
-    ],
+    choices: options({
+      progress: 'Progress',
+      decisions: 'Decisions',
+      risks: 'Risks',
+      'next-step': 'Next step',
+    }),
   },
   {
     name: 'timing',
     required: true,
     title: 'When should work begin?',
     subtitle: 'Choose when the agent should begin the work.',
-    choices: [
-      { value: 'now', label: 'Start now' },
-      { value: 'next-cycle', label: 'Next development cycle' },
-      { value: 'backlog', label: 'Add it to the backlog' },
-    ],
+    choices: options({
+      now: 'Start now',
+      'next-cycle': 'Next development cycle',
+      backlog: 'Add it to the backlog',
+    }),
   },
 ];
 
@@ -65,12 +68,12 @@ export const CONTEXT: readonly Asked[] = [
     multiple: true,
     title: 'What context should the agent inspect?',
     subtitle: 'Select every source that may affect the implementation.',
-    choices: [
-      { value: 'source', label: 'Relevant source files' },
-      { value: 'tests', label: 'Existing tests' },
-      { value: 'docs', label: 'Architecture documentation' },
-      { value: 'history', label: 'Recent commit history' },
-    ],
+    choices: options({
+      source: 'Relevant source files',
+      tests: 'Existing tests',
+      docs: 'Architecture documentation',
+      history: 'Recent commit history',
+    }),
   },
 ];
 
@@ -80,11 +83,11 @@ export const APPROACH: readonly Asked[] = [
     required: true,
     title: 'How should the agent approach this refactor?',
     subtitle: 'Choose a strategy or write a more specific instruction.',
-    choices: [
-      { value: 'incremental', label: 'Make the smallest safe change' },
-      { value: 'module', label: 'Refactor one module at a time' },
-      { value: 'rewrite', label: 'Replace the implementation completely' },
-    ],
+    choices: options({
+      incremental: 'Make the smallest safe change',
+      module: 'Refactor one module at a time',
+      rewrite: 'Replace the implementation completely',
+    }),
     input: { label: 'Another refactoring approach', placeholder: 'Describe another approach...' },
   },
 ];
@@ -95,21 +98,17 @@ export const BRIEF: readonly Asked[] = [
     required: true,
     title: 'What kind of change is this?',
     subtitle: 'Choose the category that best describes the work.',
-    choices: [
-      { value: 'feature', label: 'New feature' },
-      { value: 'fix', label: 'Bug fix' },
-      { value: 'refactor', label: 'Refactor' },
-    ],
+    choices: options({ feature: 'New feature', fix: 'Bug fix', refactor: 'Refactor' }),
   },
   {
     name: 'constraints',
     title: 'Are there any implementation constraints?',
     subtitle: 'Answer if needed, or intentionally skip this question.',
-    choices: [
-      { value: 'no-dependencies', label: 'Do not add dependencies' },
-      { value: 'no-migrations', label: 'Do not change the database' },
-      { value: 'preserve-api', label: 'Preserve the public API' },
-    ],
+    choices: options({
+      'no-dependencies': 'Do not add dependencies',
+      'no-migrations': 'Do not change the database',
+      'preserve-api': 'Preserve the public API',
+    }),
     input: {
       label: 'Another implementation constraint',
       placeholder: 'Describe another constraint...',
@@ -120,11 +119,11 @@ export const BRIEF: readonly Asked[] = [
     required: true,
     title: 'How should the work be reviewed?',
     subtitle: 'Choose the checks the agent should complete before handoff.',
-    choices: [
-      { value: 'tests', label: 'Run the test suite' },
-      { value: 'diff', label: 'Review the final diff' },
-      { value: 'both', label: 'Tests and diff review' },
-    ],
+    choices: options({
+      tests: 'Run the test suite',
+      diff: 'Review the final diff',
+      both: 'Tests and diff review',
+    }),
   },
 ];
 
@@ -134,11 +133,11 @@ export const ACTION: readonly Asked[] = [
     required: true,
     title: 'What should the agent do next?',
     subtitle: 'Use the displayed shortcut or navigate with the keyboard.',
-    choices: [
-      { value: 'inspect', label: 'Inspect the implementation' },
-      { value: 'tests', label: 'Run the relevant tests' },
-      { value: 'patch', label: 'Prepare the patch' },
-    ],
+    choices: options({
+      inspect: 'Inspect the implementation',
+      tests: 'Run the relevant tests',
+      patch: 'Prepare the patch',
+    }),
   },
 ];
 
@@ -148,20 +147,14 @@ export const DEPTH: readonly Asked[] = [
     required: true,
     title: 'How much detail should the answer include?',
     subtitle: 'Choose the response depth.',
-    choices: [
-      { value: 'summary', label: 'Concise summary' },
-      { value: 'complete', label: 'Complete answer' },
-    ],
+    choices: options({ summary: 'Concise summary', complete: 'Complete answer' }),
   },
   {
     name: 'audience',
     required: true,
     title: 'Who will read the answer?',
     subtitle: 'Public answers require complete context.',
-    choices: [
-      { value: 'team', label: 'My team' },
-      { value: 'public', label: 'Public audience' },
-    ],
+    choices: options({ team: 'My team', public: 'Public audience' }),
   },
 ];
 
@@ -171,22 +164,22 @@ export const TASK: readonly Asked[] = [
     required: true,
     title: 'What should the agent work on?',
     subtitle: 'Choose the task that should be handled next.',
-    choices: [
-      { value: 'fix', label: 'Fix the failing tests' },
-      { value: 'refactor', label: 'Refactor the data layer' },
-      { value: 'docs', label: 'Update the integration guide' },
-    ],
+    choices: options({
+      fix: 'Fix the failing tests',
+      refactor: 'Refactor the data layer',
+      docs: 'Update the integration guide',
+    }),
   },
   {
     name: 'output',
     required: true,
     title: 'What should the final handoff include?',
     subtitle: 'Pick the level of detail needed for review.',
-    choices: [
-      { value: 'summary', label: 'Summary only' },
-      { value: 'files', label: 'Summary and changed files' },
-      { value: 'review', label: 'Full review handoff' },
-    ],
+    choices: options({
+      summary: 'Summary only',
+      files: 'Summary and changed files',
+      review: 'Full review handoff',
+    }),
   },
 ];
 
@@ -196,21 +189,21 @@ export const CLARIFY: readonly Asked[] = [
     required: true,
     title: 'Which files are in scope?',
     subtitle: 'Choose how broadly the agent can update the workspace.',
-    choices: [
-      { value: 'component', label: 'Component only' },
-      { value: 'feature', label: 'Complete feature directory' },
-      { value: 'workspace', label: 'Any related workspace file' },
-    ],
+    choices: options({
+      component: 'Component only',
+      feature: 'Complete feature directory',
+      workspace: 'Any related workspace file',
+    }),
   },
   {
     name: 'tests',
     required: true,
     title: 'How much verification is needed?',
     subtitle: 'Choose the checks the agent should run before handoff.',
-    choices: [
-      { value: 'targeted', label: 'Targeted tests' },
-      { value: 'package', label: 'Package tests' },
-      { value: 'full', label: 'Full workspace verification' },
-    ],
+    choices: options({
+      targeted: 'Targeted tests',
+      package: 'Package tests',
+      full: 'Full workspace verification',
+    }),
   },
 ];
