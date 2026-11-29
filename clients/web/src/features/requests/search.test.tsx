@@ -79,6 +79,19 @@ describe('the search page', () => {
     expect(setType).toHaveBeenCalledWith('tv');
   });
 
+  it('counts each part of a query above its results', () => {
+    open('dune');
+
+    expect(screen.getByRole('radiogroup', { name: 'Where to look' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Everywhere, 0 titles' })).toBeTruthy();
+  });
+
+  it('offers no part to pick before anything is typed', () => {
+    open('');
+
+    expect(screen.queryByRole('radiogroup', { name: 'Where to look' })).toBeNull();
+  });
+
   it('keeps a viewer who cannot request to the library, with nothing to browse', () => {
     permissions = [];
 
@@ -87,5 +100,6 @@ describe('the search page', () => {
     expect(screen.getByText('Start typing to search.')).toBeTruthy();
     expect(screen.queryByText('trending')).toBeNull();
     expect(screen.queryByRole('radio', { name: 'Shows' })).toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: 'Where to look' })).toBeNull();
   });
 });

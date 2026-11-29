@@ -14,13 +14,18 @@ import {
   PageHeader,
   SegmentGroup,
   styles,
+  useBreakpoint,
   useStyles,
 } from '@kromatv/ui/kit';
-import type { ReactNode } from 'react';
 import type { SearchScope } from '#web/features/requests/discover-search';
 import { SearchResults } from '#web/features/requests/search-results.component';
+import { SearchScopeSwitch } from '#web/features/requests/search-scope.component';
 import { TrendingBrowse } from '#web/features/requests/trending.component';
-import { useDiscoverSearch, useTrending } from '#web/features/requests/use-discover-search.hook';
+import {
+  type DiscoverSearchState,
+  useDiscoverSearch,
+  useTrending,
+} from '#web/features/requests/use-discover-search.hook';
 import { useAuth } from '#web/shared/lib/auth';
 
 const TYPES: {
@@ -36,6 +41,7 @@ const GUTTER = { paddingStart: 'var(--gutter-web)', paddingEnd: 'var(--gutter-we
 
 const sDefinition = styles({
   searchBox: { width: '100%', maxWidth: 672 },
+  scopeBar: { width: '100%', maxWidth: 672, mt: 12 },
   page: { minWidth: 0, pb: 80 },
   gutter: GUTTER,
   hero: { ...GUTTER, position: 'relative', pt: 36 },
@@ -51,6 +57,63 @@ const sDefinition = styles({
   },
   aboveWash: { position: 'relative' },
 });
+
+function TypePicker({
+  type,
+  setType,
+}: Readonly<{ type: DiscoverType; setType: (t: DiscoverType) => void }>) {
+  const t = useT();
+  const phone = useBreakpoint() === 'base';
+  return (
+    <SegmentGroup.Root
+      size={phone ? 'sm' : 'md'}
+      label={t('discover.title')}
+      value={type}
+      onValueChange={setType}
+    >
+      {TYPES.map((tp) => (
+        <SegmentGroup.Item key={tp.value} value={tp.value}>
+          <SegmentGroup.Label>{t(tp.labelKey)}</SegmentGroup.Label>
+        </SegmentGroup.Item>
+      ))}
+    </SegmentGroup.Root>
+  );
+}
+
+interface SearchBodyProps {
+  searching: boolean;
+  canDiscover: boolean;
+  type: DiscoverType;
+  state: DiscoverSearchState;
+  scope: SearchScope;
+  setScope: (scope: SearchScope) => void;
+}
+
+function SearchBody({
+  searching,
+  canDiscover,
+  type,
+  state,
+  scope,
+  setScope,
+}: Readonly<SearchBodyProps>) {
+  const t = useT();
+  const trending = useTrending(canDiscover);
+  if (searching) {
+    return <SearchResults state={state} scope={scope} onScopeChange={setScope} />;
+  }
+  if (canDiscover) {
+    return <TrendingBrowse entries={trending.entries} loading={trending.loading} type={type} />;
+  }
+  return (
+    <EmptyState.Root icon="mood-empty">
+      <EmptyState.Title>{t('discover.empty')}</EmptyState.Title>
+    </EmptyState.Root>
+  );
+}
+
+const scopeCounts = (state: DiscoverSearchState) =>
+  state.loading ? null : { library: state.local.length, discover: state.discover.length };
 
 export function SearchPage({
   query,
@@ -73,23 +136,7 @@ export function SearchPage({
   const { user } = useAuth();
   const canDiscover = !!user && hasPermission(user, 'requests.create');
   const state = useDiscoverSearch(query, type);
-  const trending = useTrending(canDiscover);
   const searching = query.trim().length > 0;
-
-  // Page body: search results while searching, else the trending browse (when
-  // discovery is available) or a local-only empty state.
-  let body: ReactNode;
-  if (searching) {
-    body = <SearchResults state={state} scope={scope} onScopeChange={setScope} />;
-  } else if (canDiscover) {
-    body = <TrendingBrowse entries={trending.entries} loading={trending.loading} type={type} />;
-  } else {
-    body = (
-      <EmptyState.Root icon="mood-empty">
-        <EmptyState.Title>{t('discover.empty')}</EmptyState.Title>
-      </EmptyState.Root>
-    );
-  }
 
   return (
     <main className={classes(s.page)}>
@@ -127,25 +174,31 @@ export function SearchPage({
               ) : null}
             </InputGroup.Root>
 
-            {canDiscover ? (
-              <SegmentGroup.Root
-                size="md"
-                label={t('discover.title')}
-                value={type}
-                onValueChange={setType}
-              >
-                {TYPES.map((tp) => (
-                  <SegmentGroup.Item key={tp.value} value={tp.value}>
-                    <SegmentGroup.Label>{t(tp.labelKey)}</SegmentGroup.Label>
-                  </SegmentGroup.Item>
-                ))}
-              </SegmentGroup.Root>
-            ) : null}
+            {canDiscover ? <TypePicker type={type} setType={setType} /> : null}
           </Box>
+
+          {canDiscover && searching ? (
+            <Box style={s.scopeBar}>
+              <SearchScopeSwitch
+                scope={scope}
+                counts={scopeCounts(state)}
+                onScopeChange={setScope}
+              />
+            </Box>
+          ) : null}
         </div>
       </div>
 
-      <div className={classes(s.gutter)}>{body}</div>
+      <div className={classes(s.gutter)}>
+        <SearchBody
+          searching={searching}
+          canDiscover={canDiscover}
+          type={type}
+          state={state}
+          scope={scope}
+          setScope={setScope}
+        />
+      </div>
     </main>
   );
 }

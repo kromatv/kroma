@@ -8,6 +8,7 @@ import { useT } from '@kromatv/ui';
 import {
   Avatar,
   Box,
+  Button,
   classes,
   EmptyState,
   Focusable,
@@ -20,7 +21,6 @@ import {
 import type { ReactNode } from 'react';
 import { DiscoverCard } from '#web/features/requests/discover-card.component';
 import type { SearchScope } from '#web/features/requests/discover-search';
-import { SearchScopeSwitch } from '#web/features/requests/search-scope.component';
 import type { DiscoverSearchState } from '#web/features/requests/use-discover-search.hook';
 import { imageUrl } from '#web/shared/lib/api';
 import { useAuth } from '#web/shared/lib/auth';
@@ -218,6 +218,32 @@ function Answers({ answers }: Readonly<{ answers: SearchAnswers }>) {
   );
 }
 
+function OtherPart({
+  scope,
+  discover,
+  onScopeChange,
+}: Readonly<{ scope: SearchScope; discover: number; onScopeChange: (next: SearchScope) => void }>) {
+  const t = useT();
+  const inLibrary = scope === 'library';
+  return (
+    <EmptyState.Root icon="mood-empty">
+      <EmptyState.Title>
+        {t(inLibrary ? 'discover.libraryEmpty' : 'discover.discoverEmpty')}
+      </EmptyState.Title>
+      <EmptyState.Actions>
+        <Button
+          variant="glass"
+          size="sm"
+          label={
+            inLibrary ? t('discover.showDiscover', { count: discover }) : t('discover.showLibrary')
+          }
+          onPress={() => onScopeChange(inLibrary ? 'discover' : 'library')}
+        />
+      </EmptyState.Actions>
+    </EmptyState.Root>
+  );
+}
+
 export function SearchResults({
   state,
   scope,
@@ -238,15 +264,14 @@ export function SearchResults({
     return <NothingFound />;
   }
   const answers = within(state, state.canDiscover ? scope : 'all');
-  const counts = { library: state.local.length, discover: state.discover.length };
+  if (foundNothing(answers)) {
+    return (
+      <OtherPart scope={scope} discover={state.discover.length} onScopeChange={onScopeChange} />
+    );
+  }
   return (
     <Box mt={28}>
-      {state.canDiscover ? (
-        <Box mb={28}>
-          <SearchScopeSwitch scope={scope} counts={counts} onScopeChange={onScopeChange} />
-        </Box>
-      ) : null}
-      {foundNothing(answers) ? <NothingFound /> : <Answers answers={answers} />}
+      <Answers answers={answers} />
     </Box>
   );
 }

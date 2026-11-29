@@ -71,14 +71,12 @@ function show(state: DiscoverSearchState, scope: SearchScope = 'all') {
 afterEach(cleanup);
 
 describe('the search results', () => {
-  it('shows the library and what it could request, each part counted', () => {
+  it('shows the library and what it could request everywhere', () => {
     show(found());
 
     expect(screen.getByText('Dune')).toBeTruthy();
+    expect(screen.getByText('Denis Villeneuve')).toBeTruthy();
     expect(screen.getByText('Dune (1984)')).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'Everywhere, 2 titles' })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'Library, 1 title' })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'Discover, 1 title' })).toBeTruthy();
   });
 
   it('keeps to the library, its people included, when narrowed to it', () => {
@@ -97,32 +95,34 @@ describe('the search results', () => {
     expect(screen.queryByText('Denis Villeneuve')).toBeNull();
   });
 
-  it('hands back the part the viewer picks', () => {
-    const onScopeChange = show(found());
+  it('offers what could be requested when the library holds nothing', () => {
+    const onScopeChange = show(found({ local: [], people: [] }), 'library');
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Discover, 1 title' }));
+    fireEvent.click(screen.getByRole('button', { name: 'See the title to discover' }));
 
+    expect(screen.getByText('Nothing in your library')).toBeTruthy();
     expect(onScopeChange).toHaveBeenCalledWith('discover');
   });
 
-  it('says nothing was found in the part shown while the other part has titles', () => {
-    show(found({ local: [], people: [] }), 'library');
+  it('offers the library when there is nothing new to request', () => {
+    const onScopeChange = show(found({ discover: [] }), 'discover');
 
-    expect(screen.getByText('No results.')).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'Discover, 1 title' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'See the results in your library' }));
+
+    expect(screen.getByText('Nothing new to discover')).toBeTruthy();
+    expect(onScopeChange).toHaveBeenCalledWith('library');
   });
 
-  it('offers no choice to a viewer who cannot request, and shows them the library', () => {
+  it('shows a viewer who cannot request the library, whatever the scope', () => {
     show(found({ discover: [], canDiscover: false }), 'discover');
 
     expect(screen.getByText('Dune')).toBeTruthy();
-    expect(screen.queryByRole('radiogroup')).toBeNull();
+    expect(screen.queryByText('Nothing new to discover')).toBeNull();
   });
 
-  it('offers no choice when nothing was found anywhere', () => {
+  it('says nothing was found when no part holds anything', () => {
     show(found({ local: [], people: [], discover: [] }));
 
     expect(screen.getByText('No results.')).toBeTruthy();
-    expect(screen.queryByRole('radiogroup')).toBeNull();
   });
 });
