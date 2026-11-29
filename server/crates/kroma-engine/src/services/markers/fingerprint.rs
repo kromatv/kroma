@@ -1,52 +1,74 @@
 //! Audio-fingerprint intro/credits detection (Jellyfin "Intro Skipper" style).
 //!
-//! `ffmpeg` decodes a window of mono PCM, `rusty-chromaprint` turns it into a
-//! Chromaprint fingerprint, and the crate's `match_fingerprints` aligns two
-//! episodes to surface the run they share: the intro (near the start of the file)
-//! or the recurring credits theme (near the end).
+//! `ffmpeg` decodes a window of mono PCM and `rusty-chromaprint` turns it into a
+//! Chromaprint fingerprint, which `season` aligns across a season's episodes.
 
 use std::ffi::OsString;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use kroma_media::ffmpeg_gate::Footprint;
 use kroma_media::input;
-use rusty_chromaprint::{match_fingerprints, Configuration, Fingerprinter};
-
-// Keep only well-aligned segments. `Segment::score` is 0 (identical) … 32 (worst).
-const MAX_SCORE: f64 = 10.0;
+use rusty_chromaprint::{Configuration, Fingerprinter};
 
 /// Chromaprint config (preset_test1 ≈ standard fpcalc). Cheap to build.
 pub fn config() -> Configuration {
     Configuration::preset_test1()
 }
 
-/// A fingerprint plus where its window began in the file (seconds), so a match's
-/// in-window time can be mapped back to an absolute position.
+/// Seconds of audio one fingerprint item covers.
+pub fn item_s() -> f32 {
+    config().item_duration_in_seconds()
+}
+
+/// Which stretch of a file to fingerprint.
+#[derive(Debug, Clone, Copy)]
+pub struct Window {
+    pub secs: u32,
+    /// The last `secs` of the file rather than the first.
+    pub from_end: bool,
+    /// The probed length of the file, which anchors an end window.
+    pub duration_s: f64,
+}
+
+/// A window's fingerprint, and where the window sits in the file, in seconds.
 pub struct WindowFp {
     pub data: Vec<u32>,
     pub window_start_s: f64,
+    pub len_s: f64,
 }
 
-/// Decode `secs` of mono PCM from `path` and fingerprint it. `from_end` takes the
-/// last `secs` (credits) instead of the first (intro). `duration_s` anchors the
-/// end window in absolute time.
-pub fn fingerprint_window(
-    path: &Path,
-    secs: u32,
-    from_end: bool,
-    duration_s: f64,
-) -> Result<WindowFp> {
-    let cfg = config();
-    let sr = cfg.sample_rate();
+/// Decode `window` of mono PCM from `path` and fingerprint it. An end window
+/// keeps the last `secs` of what was decoded, so a file longer than its probed
+/// duration still yields its real ending.
+pub fn fingerprint_window(path: &Path, window: Window) -> Result<WindowFp> {
+    let sr = config().sample_rate();
+    let mut samples = decode(path, window, sr)?;
+    let keep = (window.secs as usize * sr as usize).min(samples.len());
+    let dropped = samples.len() - keep;
+    if window.from_end {
+        samples.drain(..dropped);
+    } else {
+        samples.truncate(keep);
+    }
+    let shift = if window.from_end {
+        dropped as f64 / f64::from(sr)
+    } else {
+        0.0
+    };
+    Ok(WindowFp {
+        data: fingerprint(&samples, sr)?,
+        window_start_s: window_start_s(window.secs, window.from_end, window.duration_s) + shift,
+        len_s: keep as f64 / f64::from(sr),
+    })
+}
+
+fn decode(path: &Path, window: Window, sr: u32) -> Result<Vec<i16>> {
     let mut cmd = Command::new("ffmpeg");
-    cmd.args(decode_args(path, secs, from_end, sr))
+    cmd.args(decode_args(path, window.secs, window.from_end, sr))
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
-
-    // Share the process-wide ffmpeg budget (see `kroma_media::ffmpeg_gate`); the permit
-    // is held only for the decode and dropped as this block ends.
     let out = {
         let _permit = kroma_media::ffmpeg_gate::acquire(Footprint::LIGHT);
         cmd.output().context("spawn ffmpeg for fingerprint")?
@@ -58,16 +80,17 @@ pub fn fingerprint_window(
     if samples.is_empty() {
         bail!("no audio decoded from {}", path.display());
     }
+    Ok(samples)
+}
 
+fn fingerprint(samples: &[i16], sr: u32) -> Result<Vec<u32>> {
+    let cfg = config();
     let mut fp = Fingerprinter::new(&cfg);
     fp.start(sr, 1)
         .map_err(|e| anyhow::anyhow!("fingerprinter start: {e:?}"))?;
-    fp.consume(&samples);
+    fp.consume(samples);
     fp.finish();
-    Ok(WindowFp {
-        data: fp.fingerprint().to_vec(),
-        window_start_s: window_start_s(secs, from_end, duration_s),
-    })
+    Ok(fp.fingerprint().to_vec())
 }
 
 // Seeking to the wrong end, or a sample rate that disagrees with the Chromaprint
@@ -117,54 +140,9 @@ fn window_start_s(secs: u32, from_end: bool, duration_s: f64) -> f64 {
     }
 }
 
-/// The (start, end) seconds **within `a`'s window** of the longest well-aligned
-/// segment shared by `a` and `b` whose start lies in `region` and that is at least
-/// `min_len_s` long. `None` if nothing qualifies.
-pub fn matched_range(
-    a: &[u32],
-    b: &[u32],
-    region: (f32, f32),
-    min_len_s: f32,
-) -> Option<(f32, f32)> {
-    let cfg = config();
-    let segments = match_fingerprints(a, b, &cfg).ok()?;
-    let ranges: Vec<(f32, f32)> = segments
-        .iter()
-        .filter(|s| s.score <= MAX_SCORE)
-        .map(|s| (s.start1(&cfg), s.end1(&cfg)))
-        .collect();
-    pick_range(&ranges, region, min_len_s)
-}
-
-/// Pure: from candidate `(start, end)` ranges, keep those starting in `region` and
-/// at least `min_len_s` long; return the longest.
-pub fn pick_range(ranges: &[(f32, f32)], region: (f32, f32), min_len_s: f32) -> Option<(f32, f32)> {
-    ranges
-        .iter()
-        .copied()
-        .filter(|(s, e)| *s >= region.0 && *s <= region.1 && (e - s) >= min_len_s)
-        .max_by(|x, y| {
-            (x.1 - x.0)
-                .partial_cmp(&(y.1 - y.0))
-                .unwrap_or(std::cmp::Ordering::Equal)
-        })
-}
-
-/// Pure: consensus of per-pair ranges: the median range, accepted only if at
-/// least `min_support` of the candidates start within 3 s of it. `None` otherwise.
-/// Guards against one anomalous episode producing a spurious marker.
-pub fn consensus(mut ranges: Vec<(f32, f32)>, min_support: usize) -> Option<(f32, f32)> {
-    if ranges.len() < min_support.max(1) {
-        return None;
-    }
-    ranges.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
-    let (ms, me) = ranges[ranges.len() / 2];
-    let support = ranges.iter().filter(|(s, _)| (s - ms).abs() <= 3.0).count();
-    (support >= min_support.max(1)).then_some((ms, me))
-}
-
+/// `secs` into a window that starts `window_start_s` into the file, in ms.
 pub fn abs_ms(window_start_s: f64, secs: f32) -> u64 {
-    ((window_start_s + secs as f64) * 1000.0).max(0.0) as u64
+    ((window_start_s + f64::from(secs)) * 1000.0).max(0.0) as u64
 }
 
 #[cfg(test)]
@@ -174,6 +152,14 @@ mod tests {
             .into_iter()
             .map(|a| a.to_string_lossy().to_string())
             .collect()
+    }
+
+    fn window(secs: u32, from_end: bool, duration_s: f64) -> Window {
+        Window {
+            secs,
+            from_end,
+            duration_s,
+        }
     }
 
     fn at(args: &[String], flag: &str) -> Option<usize> {
@@ -255,9 +241,11 @@ mod tests {
         let broken = dir.path().join("not-media.mkv");
         std::fs::write(&broken, b"this is not a container").unwrap();
 
-        assert!(fingerprint_window(&broken, 30, false, 1800.0).is_err());
-        assert!(fingerprint_window(&broken, 30, true, 1800.0).is_err());
-        assert!(fingerprint_window(&dir.path().join("absent.mkv"), 30, false, 1800.0).is_err());
+        assert!(fingerprint_window(&broken, window(30, false, 1800.0)).is_err());
+        assert!(fingerprint_window(&broken, window(30, true, 1800.0)).is_err());
+        assert!(
+            fingerprint_window(&dir.path().join("absent.mkv"), window(30, false, 1800.0)).is_err()
+        );
     }
 
     #[test]
@@ -266,13 +254,16 @@ mod tests {
         let media = dir.path().join("tone.wav");
         crate::test_support::write_test_wav(&media, 8.0, 1);
 
-        let intro = fingerprint_window(&media, 4, false, 8.0).expect("the first seconds decode");
+        let intro =
+            fingerprint_window(&media, window(4, false, 8.0)).expect("the first seconds decode");
         assert!(!intro.data.is_empty());
         assert_eq!(intro.window_start_s, 0.0);
 
-        let credits = fingerprint_window(&media, 4, true, 8.0).expect("the last seconds decode");
+        let credits =
+            fingerprint_window(&media, window(4, true, 8.0)).expect("the last seconds decode");
         assert!(!credits.data.is_empty());
         assert_eq!(credits.window_start_s, 4.0);
+        assert!((credits.len_s - 4.0).abs() < 0.05, "{}", credits.len_s);
     }
 
     #[test]
@@ -281,7 +272,7 @@ mod tests {
         let media = dir.path().join("nothing.wav");
         crate::test_support::write_test_wav(&media, 0.0, 1);
 
-        assert!(fingerprint_window(&media, 4, false, 8.0).is_err());
+        assert!(fingerprint_window(&media, window(4, false, 8.0)).is_err());
     }
 
     #[test]
@@ -316,45 +307,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn pick_range_filters_region_and_length_then_longest() {
-        let ranges = [
-            (0.5, 5.0),     // too short (4.5 s)
-            (2.0, 20.0),    // 18 s, in region → candidate
-            (2.5, 30.0),    // 27.5 s, in region → longest
-            (400.0, 460.0), // outside region
-        ];
-        assert_eq!(pick_range(&ranges, (0.0, 60.0), 10.0), Some((2.5, 30.0)));
-        assert_eq!(pick_range(&ranges, (0.0, 60.0), 40.0), None);
-        assert_eq!(
-            pick_range(&ranges, (300.0, 500.0), 10.0),
-            Some((400.0, 460.0))
-        );
-    }
-
-    #[test]
-    fn consensus_needs_support() {
-        let agree = vec![(1.0, 90.0), (1.5, 91.0), (2.0, 89.0)];
-        assert_eq!(consensus(agree, 2), Some((1.5, 91.0)));
-        assert_eq!(consensus(vec![(1.0, 90.0), (40.0, 130.0)], 2), None);
-        assert_eq!(consensus(vec![(1.0, 90.0)], 2), None);
-    }
-
-    #[test]
     fn abs_ms_anchors_to_window() {
         assert_eq!(abs_ms(0.0, 12.0), 12_000); // intro window starts at 0
         assert_eq!(abs_ms(1200.0, 15.0), 1_215_000); // end window offset added
-    }
-
-    fn synthetic_fp(len: usize, seed: u32) -> Vec<u32> {
-        // A simple LCG: reproducible, and varied enough that two different seeds
-        // do not accidentally align.
-        let mut x = seed.wrapping_mul(2_654_435_761).wrapping_add(1);
-        (0..len)
-            .map(|_| {
-                x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-                x
-            })
-            .collect()
     }
 
     #[test]
@@ -367,62 +322,5 @@ mod tests {
             cfg.sample_rate(),
             Configuration::preset_test1().sample_rate()
         );
-    }
-
-    #[test]
-    fn a_fingerprint_matched_against_itself_covers_its_whole_length() {
-        let fp = synthetic_fp(600, 1);
-        let got = matched_range(&fp, &fp, (0.0, 600.0), 1.0).expect("identical input must match");
-        assert!(
-            got.0 < 1.0,
-            "the match should start at the beginning, got {got:?}"
-        );
-        assert!(
-            got.1 - got.0 > 30.0,
-            "the match should be long, got {got:?}"
-        );
-    }
-
-    #[test]
-    fn a_match_outside_the_region_of_interest_is_not_returned() {
-        let fp = synthetic_fp(600, 1);
-        assert_eq!(matched_range(&fp, &fp, (500.0, 600.0), 1.0), None);
-    }
-
-    #[test]
-    fn a_match_shorter_than_the_floor_is_not_a_marker() {
-        let fp = synthetic_fp(600, 1);
-        assert_eq!(matched_range(&fp, &fp, (0.0, 600.0), 10_000.0), None);
-    }
-
-    // The shape of the same intro re-encoded at a different bitrate: aligns, but
-    // not perfectly.
-    fn noisy(a: &[u32], bits: u32) -> Vec<u32> {
-        let mask = (1u32 << bits) - 1;
-        a.iter().map(|v| v ^ mask).collect()
-    }
-
-    #[test]
-    fn a_heavily_corrupted_fingerprint_yields_no_marker() {
-        // This does NOT pin MAX_SCORE's upper bound: chromaprint returns no
-        // segment here (not a high-scoring one), and testing that needs real audio.
-        let a = synthetic_fp(600, 1);
-        assert_eq!(matched_range(&a, &noisy(&a, 24), (0.0, 600.0), 10.0), None);
-    }
-
-    #[test]
-    fn two_unrelated_fingerprints_do_not_produce_a_marker() {
-        let a = synthetic_fp(600, 1);
-        let b = synthetic_fp(600, 999);
-        assert_eq!(matched_range(&a, &b, (0.0, 600.0), 10.0), None);
-    }
-
-    #[test]
-    fn an_empty_fingerprint_is_handled_rather_than_panicking() {
-        // A decode that produced no audio (a video-only file) reaches here as an
-        // empty vector.
-        assert_eq!(matched_range(&[], &[], (0.0, 600.0), 1.0), None);
-        let fp = synthetic_fp(600, 1);
-        assert_eq!(matched_range(&fp, &[], (0.0, 600.0), 1.0), None);
     }
 }

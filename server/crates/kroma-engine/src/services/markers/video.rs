@@ -1,14 +1,13 @@
-//! Where a film's credits start, read from its picture: rolling credits are a
-//! dark frame carrying dense small text, and they run to the end of the file.
-//! `ffmpeg` decodes the keyframes of the final stretch as tiny grayscale frames
-//! at one per second; the pure half scores each frame and finds the earliest
-//! point from which the tail stays credits-like.
+//! Where the credits roll in a picture: a dark frame carrying small text, a
+//! roll a film runs to the end of the file and an episode may follow with a
+//! scene. `ffmpeg` decodes the keyframes of the final stretch as tiny grayscale
+//! frames at one per second; the pure half scores each frame and finds the run.
 
 use std::ffi::OsString;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use kroma_media::ffmpeg_gate::Footprint;
 use kroma_media::input;
 
@@ -18,8 +17,14 @@ const FRAME_BYTES: usize = WIDTH * HEIGHT;
 
 const DARK_LUMA: u8 = 40;
 const EDGE_STEP: i16 = 60;
-const MIN_DARK: f32 = 0.6;
-const MIN_EDGES: f32 = 0.02;
+const FILM_TEXT: TextRule = TextRule {
+    min_dark: 0.6,
+    min_edges: 0.02,
+};
+const EPISODE_TEXT: TextRule = TextRule {
+    min_dark: 0.85,
+    min_edges: 0.005,
+};
 const MAX_EDGES: f32 = 0.35;
 const BLACK_DARK: f32 = 0.985;
 const BLACK_EDGES: f32 = 0.002;
@@ -42,14 +47,33 @@ pub struct FrameStats {
     pub edges: f32,
 }
 
-impl FrameStats {
-    fn is_black(self) -> bool {
-        self.dark >= BLACK_DARK && self.edges <= BLACK_EDGES
-    }
+#[derive(Debug, Clone, Copy)]
+struct TextRule {
+    min_dark: f32,
+    min_edges: f32,
+}
 
-    fn is_text_on_dark(self) -> bool {
-        self.dark >= MIN_DARK && (MIN_EDGES..=MAX_EDGES).contains(&self.edges)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Look {
+    Text,
+    Black,
+    Scene,
+}
+
+impl FrameStats {
+    fn look(self, text: TextRule) -> Look {
+        if self.dark >= BLACK_DARK && self.edges <= BLACK_EDGES {
+            Look::Black
+        } else if self.dark >= text.min_dark && (text.min_edges..=MAX_EDGES).contains(&self.edges) {
+            Look::Text
+        } else {
+            Look::Scene
+        }
     }
+}
+
+fn read_looks(frames: &[FrameStats], text: TextRule) -> Vec<Look> {
+    frames.iter().map(|f| f.look(text)).collect()
 }
 
 /// Score one `WIDTH` x `HEIGHT` grayscale frame.
@@ -78,46 +102,69 @@ pub fn frame_stats(gray: &[u8]) -> FrameStats {
 /// after which most of the tail stays dark, snapped back onto the fade to black
 /// that precedes it. `None` when the tail never looks like credits.
 pub fn credits_start(frames: &[FrameStats]) -> Option<usize> {
-    let n = frames.len();
-    let inside: Vec<bool> = frames
-        .iter()
-        .map(|f| f.is_text_on_dark() || f.is_black())
-        .collect();
+    let looks = read_looks(frames, FILM_TEXT);
+    let n = looks.len();
     let mut inside_after = vec![0usize; n + 1];
     for i in (0..n).rev() {
-        inside_after[i] = inside_after[i + 1] + usize::from(inside[i]);
+        inside_after[i] = inside_after[i + 1] + usize::from(looks[i] != Look::Scene);
     }
     let start = (0..n).find(|&i| {
-        if !frames[i].is_text_on_dark() {
+        if looks[i] != Look::Text {
             return false;
         }
         let coverage = inside_after[i] as f32 / (n - i) as f32;
-        coverage >= MIN_COVERAGE && text_in_run(frames, &inside, i) >= MIN_TEXT_S
+        coverage >= MIN_COVERAGE && run_from(&looks, i).0 >= MIN_TEXT_S
     })?;
-    Some(snap_to_fade(frames, start))
+    Some(snap_to_fade(&looks, start))
 }
 
-fn text_in_run(frames: &[FrameStats], inside: &[bool], from: usize) -> usize {
+/// The last stretch of an episode's `frames` (one per second) that rolls like
+/// credits: nearly black frames carrying even sparse text, and black frames,
+/// with no gap longer than a few seconds, carrying at least `min_text_s`
+/// seconds of text. Its start is snapped back onto the fade to black before
+/// it, its end is one past its last frame, so a scene after the credits is
+/// left out.
+pub fn last_credits_run(frames: &[FrameStats], min_text_s: usize) -> Option<(usize, usize)> {
+    let looks = read_looks(frames, EPISODE_TEXT);
+    let mut found = None;
+    let mut i = 0;
+    while i < looks.len() {
+        if looks[i] != Look::Text {
+            i += 1;
+            continue;
+        }
+        let (text, end) = run_from(&looks, i);
+        if text >= min_text_s {
+            found = Some((snap_to_fade(&looks, i), end));
+        }
+        i = end;
+    }
+    found
+}
+
+fn run_from(looks: &[Look], from: usize) -> (usize, usize) {
     let mut text = 0usize;
     let mut gap = 0usize;
-    for i in from..frames.len() {
-        if inside[i] {
-            gap = 0;
-            text += usize::from(frames[i].is_text_on_dark());
-        } else {
+    let mut end = from;
+    for (i, &look) in looks.iter().enumerate().skip(from) {
+        if look == Look::Scene {
             gap += 1;
             if gap > GAP_S {
                 break;
             }
+        } else {
+            gap = 0;
+            end = i + 1;
+            text += usize::from(look == Look::Text);
         }
     }
-    text
+    (text, end)
 }
 
-fn snap_to_fade(frames: &[FrameStats], start: usize) -> usize {
+fn snap_to_fade(looks: &[Look], start: usize) -> usize {
     let floor = start.saturating_sub(SNAP_BACK_S);
     let mut at = start;
-    while at > floor && frames[at - 1].is_black() {
+    while at > floor && looks[at - 1] == Look::Black {
         at -= 1;
     }
     at
@@ -135,7 +182,9 @@ pub fn credits_start_ms(path: &Path, duration_ms: u64, need: Footprint) -> Resul
     Ok(credits_start(&frames).map(|i| ((window_start_s + i as f64) * 1000.0) as u64))
 }
 
-fn scan_tail(path: &Path, window_start_s: f64, need: Footprint) -> Result<Vec<FrameStats>> {
+/// Score one frame a second of `path` from `window_start_s` to its end,
+/// decoding keyframes only.
+pub fn scan_tail(path: &Path, window_start_s: f64, need: Footprint) -> Result<Vec<FrameStats>> {
     let mut cmd = Command::new("ffmpeg");
     cmd.args(decode_args(path, window_start_s))
         .stdout(Stdio::piped())
@@ -227,13 +276,30 @@ mod tests {
 
     #[test]
     fn text_on_a_dark_ground_scores_dark_and_edgy_while_a_scene_does_neither() {
-        assert!(credits().is_text_on_dark());
-        assert!(black().is_black());
-        assert!(!scene().is_text_on_dark());
-        assert!(
-            !night().is_text_on_dark(),
-            "a dark scene carries no sharp edges"
-        );
+        assert_eq!(credits().look(FILM_TEXT), Look::Text);
+        assert_eq!(credits().look(EPISODE_TEXT), Look::Text);
+        assert_eq!(black().look(FILM_TEXT), Look::Black);
+        assert_eq!(scene().look(EPISODE_TEXT), Look::Scene);
+        assert_ne!(night().look(EPISODE_TEXT), Look::Text);
+    }
+
+    #[test]
+    fn one_line_of_text_is_an_episode_credit_but_too_sparse_for_a_film() {
+        let line = frame_stats(&frame(5, 1));
+
+        assert_eq!(line.look(EPISODE_TEXT), Look::Text);
+        assert_eq!(line.look(FILM_TEXT), Look::Scene);
+    }
+
+    #[test]
+    fn text_over_a_lit_band_is_a_film_credit_but_not_an_episode_one() {
+        let mut gray = frame(5, 12);
+        gray[68 * WIDTH..].fill(120);
+
+        let lit = frame_stats(&gray);
+
+        assert_eq!(lit.look(FILM_TEXT), Look::Text);
+        assert_eq!(lit.look(EPISODE_TEXT), Look::Scene);
     }
 
     #[test]
@@ -261,6 +327,39 @@ mod tests {
         frames.extend(vec![credits(); 40]);
 
         assert_eq!(credits_start(&frames), Some(600));
+    }
+
+    #[test]
+    fn an_episode_credits_roll_ends_where_the_scene_after_it_begins() {
+        let mut frames = vec![scene(); 400];
+        frames.extend(vec![black(); 2]);
+        frames.extend(vec![credits(); 30]);
+        frames.extend(vec![scene(); 60]);
+
+        assert_eq!(last_credits_run(&frames, 20), Some((400, 432)));
+    }
+
+    #[test]
+    fn the_last_roll_long_enough_is_the_credits_and_a_short_card_is_not() {
+        let mut frames = vec![scene(); 100];
+        frames.extend(vec![credits(); 40]);
+        frames.extend(vec![scene(); 200]);
+        frames.extend(vec![credits(); 25]);
+        frames.extend(vec![scene(); 30]);
+        frames.extend(vec![credits(); 8]);
+
+        assert_eq!(last_credits_run(&frames, 20), Some((340, 365)));
+    }
+
+    #[test]
+    fn a_roll_with_a_short_gap_is_one_roll_and_a_picture_has_none() {
+        let mut frames = vec![scene(); 50];
+        frames.extend(vec![credits(); 12]);
+        frames.extend(vec![scene(); 3]);
+        frames.extend(vec![credits(); 12]);
+
+        assert_eq!(last_credits_run(&frames, 20), Some((50, 77)));
+        assert_eq!(last_credits_run(&vec![night(); 300], 20), None);
     }
 
     #[test]
