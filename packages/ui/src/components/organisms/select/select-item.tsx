@@ -95,77 +95,87 @@ function mediaOf(props: Readonly<SelectItemProps>): ReactNode {
   return <Media name={props.icon} />;
 }
 
-function Item(props: Readonly<SelectItemProps>) {
+interface OptionProps {
+  option: SelectOption;
+  chosen: boolean;
+  onPick: () => void;
+  children: (ink: StyleProp<TextStyle>) => ReactNode;
+}
+
+function PanelOption({ option, chosen, onPick, children }: Readonly<OptionProps>) {
   const optionVariantsScoped = useSv(optionVariants);
-
   const s = useStyles(sDefinition);
+  const row = useSelectRow();
+  const slots = optionVariantsScoped({ chosen });
+  return (
+    <Pressable
+      nativeID={row.nativeID}
+      role="option"
+      aria-label={option.label}
+      aria-selected={chosen}
+      aria-disabled={option.disabled}
+      tabIndex={-1}
+      onPress={option.disabled ? undefined : onPick}
+      onHoverIn={row.onHoverIn}
+      onLayout={(event) => {
+        const { y, height } = event.nativeEvent.layout;
+        row.onLayout?.(y, height);
+      }}
+      style={[
+        slots.root,
+        s.row,
+        row.active ? s.active : null,
+        row.active && row.keyed ? s.keyed : null,
+        option.disabled ? s.disabled : null,
+      ]}
+    >
+      {children(slots.ink)}
+    </Pressable>
+  );
+}
 
+function DialogOption({ option, chosen, onPick, children }: Readonly<OptionProps>) {
+  const row = useSelectRow();
+  return (
+    <Focusable
+      role="option"
+      selected={chosen}
+      autoFocus={row.autoFocus}
+      label={option.label}
+      disabled={option.disabled}
+      onPress={onPick}
+      sv={optionVariants}
+      vars={{ chosen }}
+    >
+      {(focus) => children(focus.slots.ink)}
+    </Focusable>
+  );
+}
+
+function Item(props: Readonly<SelectItemProps>) {
   const { value, children, disabled = false } = props;
   const { values, pick } = useSelect('Item');
   const row = useSelectRow();
-  const option = optionOf(props);
+  const option = { ...optionOf(props), disabled };
   const chosen = values.includes(value);
   const state = useMemo(() => ({ value, chosen }), [value, chosen]);
   const [, body] = sortParts(children, Media);
   const composed = body.length > 0 && textOf(body) === undefined;
-  const content = (ink: StyleProp<TextStyle>) => (
-    <>
-      {mediaOf(props)}
-      {composed ? body : <ItemRow option={option} ink={ink} />}
-    </>
-  );
-
-  if (row.presentation === 'panel') {
-    const slots = optionVariantsScoped({ chosen });
-    return (
-      <SelectItemContext value={state}>
-        <Pressable
-          nativeID={row.nativeID}
-          role="option"
-          aria-label={option.label}
-          aria-selected={chosen}
-          aria-disabled={disabled}
-          tabIndex={-1}
-          onPress={() => {
-            if (disabled) {
-              return;
-            }
-            pick(value);
-            row.onPicked?.();
-          }}
-          onHoverIn={row.onHoverIn}
-          onLayout={(event) => {
-            const { y, height } = event.nativeEvent.layout;
-            row.onLayout?.(y, height);
-          }}
-          style={[
-            slots.root,
-            s.row,
-            row.active ? s.active : null,
-            row.active && row.keyed ? s.keyed : null,
-            disabled ? s.disabled : null,
-          ]}
-        >
-          {content(slots.ink)}
-        </Pressable>
-      </SelectItemContext>
-    );
-  }
-
+  const Option = row.presentation === 'panel' ? PanelOption : DialogOption;
+  const onPick = () => {
+    pick(value);
+    row.onPicked?.();
+  };
   return (
     <SelectItemContext value={state}>
-      <Focusable
-        role="option"
-        selected={chosen}
-        autoFocus={row.autoFocus}
-        label={option.label}
-        disabled={disabled}
-        onPress={() => pick(value)}
-        sv={optionVariants}
-        vars={{ chosen }}
-      >
-        {(focus) => content(focus.slots.ink)}
-      </Focusable>
+      <Option option={option} chosen={chosen} onPick={onPick}>
+        {(ink) => (
+          <>
+            {mediaOf(props)}
+            {composed ? body : <ItemRow option={option} ink={ink} />}
+          </>
+        )}
+      </Option>
     </SelectItemContext>
   );
 }

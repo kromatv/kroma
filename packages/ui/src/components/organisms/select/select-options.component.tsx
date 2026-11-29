@@ -13,17 +13,13 @@ import {
 } from '#ui/lib/anchored-panel';
 import { AnchoredPopup, LISTBOX } from '#ui/lib/anchored-popup.component';
 import { useFocusVisible } from '#ui/lib/focus-visible.hook';
-import { useSurfacePresentation } from '#ui/lib/surface-presentation.hook';
+import { PresentedSurface } from '#ui/lib/presented-surface.component';
 import { type SelectOption, SelectRowContext, type SelectRowState } from './select-context';
 import { SelectOptionsDialog } from './select-options-dialog.component';
 import type { SelectSurfaceProps } from './select-surface';
 
 function SelectOptions(props: Readonly<SelectSurfaceProps>) {
-  const presentation = useSurfacePresentation(props.presentation);
-  if (presentation === 'dialog') {
-    return <SelectOptionsDialog {...props} />;
-  }
-  return props.open ? <SelectPopover {...props} /> : null;
+  return <PresentedSurface props={props} dialog={SelectOptionsDialog} panel={SelectPopover} />;
 }
 
 const MIN_WIDTH = 160;

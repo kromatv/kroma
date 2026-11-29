@@ -64,9 +64,7 @@ function storyObject(program: { body: readonly Node[] }): Node | null {
 }
 
 function isNode(value: unknown): value is Node {
-  return (
-    typeof value === 'object' && value !== null && 'type' in value && typeof value.type === 'string'
-  );
+  return value instanceof Object && typeof Reflect.get(value, 'type') === 'string';
 }
 
 function isKey(entry: unknown, name: string): entry is Node {
