@@ -13,9 +13,10 @@ const UNRATED: f32 = 0.55;
 const AVERAGE_RATING: f32 = 0.65;
 const FRESH_HALF_LIFE_DAYS: f32 = 30.0;
 
-/// How much each signal counts in a ranking. The first seven are shares of a
-/// weighted mean, `recent` being the taste of the last 14 days alone and
-/// `similar` what TMDB recommends beside the titles the viewer liked; `saved` is added to a saved title's score, `sway` is the
+/// How much each signal counts in a ranking. The first eight are shares of a
+/// weighted mean, `recent` being the taste of the last 14 days alone,
+/// `interests` the fit to the closest of the viewer's few separate interests
+/// and `similar` what TMDB recommends beside the titles the viewer liked; `saved` is added to a saved title's score, `sway` is the
 /// width of the daily wobble, and `prior_votes` is how many votes at an
 /// average rating each rating is blended with, so one few people gave counts
 /// for less. 0 takes every rating as it stands.
@@ -23,6 +24,7 @@ const FRESH_HALF_LIFE_DAYS: f32 = 30.0;
 pub struct Weights {
     pub taste: f32,
     pub recent: f32,
+    pub interests: f32,
     pub quality: f32,
     pub vector: f32,
     pub social: f32,
@@ -38,6 +40,7 @@ impl Weights {
     pub const HOME: Self = Self {
         taste: 0.50,
         recent: 0.0,
+        interests: 0.0,
         quality: 0.17,
         vector: 0.13,
         social: 0.10,
@@ -73,24 +76,34 @@ pub struct Scored<'a> {
 struct Fit {
     taste: f32,
     recent: f32,
+    interest: f32,
+}
+
+impl Fit {
+    fn of(taste: &Taste, title: &Title) -> Self {
+        Self {
+            taste: taste.affinity(title),
+            recent: taste.recent_affinity(title),
+            interest: taste.interest_affinity(title),
+        }
+    }
 }
 
 struct Spans {
     taste: Option<(f32, f32)>,
     recent: Option<(f32, f32)>,
+    interest: Option<(f32, f32)>,
     vector: Option<(f32, f32)>,
 }
 
 /// `pool` scored for the viewer, the best first.
 pub fn rank<'a>(signals: &Signals, pool: impl IntoIterator<Item = &'a Title>) -> Vec<Scored<'a>> {
     let pool: Vec<&Title> = pool.into_iter().collect();
-    let fits: Vec<Fit> = pool
-        .iter()
-        .map(|t| Fit { taste: signals.taste.affinity(t), recent: signals.taste.recent_affinity(t) })
-        .collect();
+    let fits: Vec<Fit> = pool.iter().map(|t| Fit::of(signals.taste, t)).collect();
     let spans = Spans {
         taste: span(fits.iter().map(|f| f.taste)).filter(|_| !signals.taste.is_blank()),
         recent: span(fits.iter().map(|f| f.recent)),
+        interest: span(fits.iter().map(|f| f.interest)),
         vector: span(pool.iter().filter_map(|t| signals.vectors.get(&t.facts.id).copied())),
     };
     let mut scored: Vec<Scored> = pool
@@ -120,6 +133,7 @@ fn score(signals: &Signals, spans: &Spans, (title, fit): (&Title, &Fit)) -> f32 
     let spanned = [
         (w.taste, spans.taste, Some(fit.taste)),
         (w.recent, spans.recent, Some(fit.recent)),
+        (w.interests, spans.interest, Some(fit.interest)),
         (w.vector, spans.vector, signals.vectors.get(id).copied()),
     ];
     for (share, span, value) in spanned {

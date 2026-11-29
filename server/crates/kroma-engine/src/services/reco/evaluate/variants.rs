@@ -5,6 +5,7 @@ use super::Variant;
 const ALONE: Weights = Weights {
     taste: 1.0,
     recent: 0.0,
+    interests: 0.0,
     quality: 0.0,
     vector: 0.0,
     social: 0.0,
@@ -21,10 +22,11 @@ const STUDIO: f32 = 0.3;
 const SIMILAR: f32 = 0.15;
 const PRIOR_VOTES: f32 = 300.0;
 const RECENT: f32 = 0.25;
+const INTERESTS: f32 = 0.25;
 
 /// The home first, then the home without one signal at a time, then the home
 /// with each trait and signal it does not count yet.
-pub const VARIANTS: [Variant; 15] = [
+pub const VARIANTS: [Variant; 17] = [
     variant("home", Weights::HOME, Traits::HOME),
     variant("without the rating", Weights { quality: 0.0, ..Weights::HOME }, Traits::HOME),
     variant("without freshness", Weights { fresh: 0.0, ..Weights::HOME }, Traits::HOME),
@@ -46,6 +48,12 @@ pub const VARIANTS: [Variant; 15] = [
     variant(
         "with the last two weeks' taste counting as much as the rest",
         Weights { recent: Weights::HOME.taste, ..Weights::HOME },
+        Traits::HOME,
+    ),
+    variant("with several tastes", Weights { interests: INTERESTS, ..Weights::HOME }, Traits::HOME),
+    variant(
+        "with several tastes in place of one",
+        Weights { taste: 0.0, interests: Weights::HOME.taste, ..Weights::HOME },
         Traits::HOME,
     ),
 ];
