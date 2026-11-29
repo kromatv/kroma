@@ -1,5 +1,5 @@
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
 use anyhow::Result;
 use tantivy::collector::TopDocs;
@@ -15,15 +15,18 @@ use super::people::{self, PersonHit};
 use super::query::{self, Need};
 use super::run::{ord_of, Run};
 use super::schema::{self, Fields, ORD};
-use crate::db::{self, Pool};
+use crate::db::{self, Generation, Pool};
 use crate::model::{Kind, MediaItem, Show};
 use crate::state::SharedState;
+
+const CATALOG: &[&str] = &["items", "shows", "translations", "title_edits", "text_beside"];
 
 pub struct SearchEngine {
     schema: Schema,
     fields: Fields,
     active: RwLock<Arc<Active>>,
-    rebuilding: Mutex<()>,
+    rebuilding: Mutex<Option<u64>>,
+    catalog: Option<Generation>,
 }
 
 /// Who is asking, as far as ranking goes.
@@ -57,7 +60,17 @@ impl SearchEngine {
             schema,
             fields,
             active: RwLock::new(Arc::new(active)),
-            rebuilding: Mutex::new(()),
+            rebuilding: Mutex::new(None),
+            catalog: None,
+        })
+    }
+
+    /// An index [`Self::reindex_from_db`] rebuilds only when a table it is
+    /// built from was written through `pool` since its last rebuild.
+    pub fn watching(pool: &Pool) -> Result<Self> {
+        Ok(Self {
+            catalog: Some(pool.watch(CATALOG)),
+            ..Self::new()?
         })
     }
 
@@ -81,17 +94,28 @@ impl SearchEngine {
         };
         let active = build_active(self.schema.clone(), &self.fields, &catalog)?;
         *self.active.write().unwrap() = Arc::new(active);
+        *self.rebuilding.lock().unwrap_or_else(PoisonError::into_inner) = None;
         Ok(())
     }
 
+    /// Rebuild from the database, unless nothing the index is built from was
+    /// written since the last rebuild.
     pub fn reindex_from_db(&self, pool: &Pool) -> Result<()> {
         // One rebuild at a time, snapshot taken under the lock: two overlapping
         // callers would otherwise race to publish, and the one that read the
         // older catalog could land last.
-        let _rebuilding = self
-            .rebuilding
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut built = self.rebuilding.lock().unwrap_or_else(PoisonError::into_inner);
+        let read_at = self.catalog.as_ref().map(Generation::current);
+        if read_at.is_some() && *built == read_at {
+            return Ok(());
+        }
+        let active = self.build_from_db(pool)?;
+        *self.active.write().unwrap() = Arc::new(active);
+        *built = read_at;
+        Ok(())
+    }
+
+    fn build_from_db(&self, pool: &Pool) -> Result<Active> {
         let (items, shows) = db::index_snapshot(pool)?;
         let (episodes, movies): (Vec<MediaItem>, Vec<MediaItem>) = items
             .into_iter()
@@ -110,9 +134,7 @@ impl SearchEngine {
             tr_episodes: &tr_episodes,
             tr_shows: &tr_shows,
         };
-        let active = build_active(self.schema.clone(), &self.fields, &catalog)?;
-        *self.active.write().unwrap() = Arc::new(active);
-        Ok(())
+        build_active(self.schema.clone(), &self.fields, &catalog)
     }
 
     /// Top-`limit` hits for `raw`, best first, for somebody who sees every

@@ -168,6 +168,7 @@ impl AppState {
         Arc::new_cyclic(|weak| AppState {
             config,
             ffprobe_available,
+            search: Arc::new(SearchEngine::watching(&db).expect("init search index")),
             db,
             account_cache,
             settings,
@@ -189,7 +190,6 @@ impl AppState {
             embedder,
             network,
             direct,
-            search: Arc::new(SearchEngine::new().expect("init search index")),
             vectors: Arc::new(VectorCache::new()),
             home: HomeMemo::default(),
             trending_lists: TrendingLists::default(),
