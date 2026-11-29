@@ -10,10 +10,12 @@
 import type { Ref } from 'react';
 import type { PanelHandle } from '#ui/components/organisms/player/lib/nav';
 import type { SubtitleAppearance } from '#ui/components/organisms/player/lib/subtitle-appearance';
-import type { PlayerController } from '#ui/components/organisms/player/types';
+import type { Chapter, PlayerController } from '#ui/components/organisms/player/types';
+import type { StoryboardTile } from '#ui/services/storyboard.hook';
 import type { PlayerReportCategory } from '../../../media-types';
 import { AudioFilterPanel } from './audio-filter-panel.component';
 import { AudioPanel } from './audio-panel.component';
+import { ChaptersPanel } from './chapters-panel.component';
 import type { View } from './entries';
 import type { SubtitleGenBundle } from './gen';
 import { QualityPanel } from './quality-panel.component';
@@ -25,25 +27,47 @@ import { SubtitlesPanel } from './subtitles-panel.component';
 export interface SubViewProps {
   view: View;
   controller: PlayerController;
+  chapters: readonly Chapter[];
+  tileAt: (sec: number) => StoryboardTile | null;
   appearance: SubtitleAppearance;
   onAppearanceChange: (p: Partial<SubtitleAppearance>) => void;
   subtitleGen: SubtitleGenBundle;
   onReport?: (category: PlayerReportCategory) => Promise<void>;
   onBack: () => void;
+  onClose: () => void;
   ref?: Ref<PanelHandle>;
+}
+
+function reportPanel(onReport: SubViewProps['onReport']) {
+  return onReport ? <ReportPanel onReport={onReport} /> : null;
 }
 
 export function SubView({
   view,
   controller: c,
+  chapters,
+  tileAt,
   appearance,
   onAppearanceChange,
   subtitleGen,
   onReport,
   onBack,
+  onClose,
   ref,
 }: Readonly<SubViewProps>) {
   switch (view) {
+    case 'chapters':
+      return (
+        <ChaptersPanel
+          chapters={chapters}
+          cur={c.cur}
+          tileAt={tileAt}
+          onSelect={(chapter) => {
+            c.seekTo(chapter.startMs / 1000);
+            onClose();
+          }}
+        />
+      );
     case 'quality':
       return (
         <QualityPanel
@@ -96,7 +120,7 @@ export function SubView({
         <SubtitleAppearancePanel appearance={appearance} onAppearanceChange={onAppearanceChange} />
       );
     case 'report':
-      return onReport ? <ReportPanel onReport={onReport} /> : null;
+      return reportPanel(onReport);
     case 'speed':
       return <SpeedPanel rate={c.rate} onSelect={(r) => c.setRate(r)} onBack={onBack} />;
     default:

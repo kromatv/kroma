@@ -76,4 +76,5 @@ pub(super) const STEPS: &[Step] = &[
     sql_step!("0051_text_beside_studio"),
     sql_step!("0052_phrase_vectors"),
     sql_step!("0053_narrow_home_indexes"),
+    sql_step!("0054_file_chapters"),
 ];

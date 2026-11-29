@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { onScreen } from '#ui/testing';
 import { SeekBarLabels, type SeekBarLabelsProps } from './seek-bar-labels.component';
 
@@ -22,6 +22,16 @@ describe('the times above the seek bar', () => {
 
   it('follows the elapsed time with the chapter title', () => {
     expect(draw({ chapterLabel: 'Opening' }).textContent).toContain('0:42 · Opening');
+  });
+
+  it('opens the chapter list from the chapter title when it has one to open', () => {
+    const onChapters = vi.fn();
+    draw({ chapterLabel: 'Opening', onChapters });
+
+    fireEvent.click(screen.getByText(/Opening/));
+
+    expect(onChapters).toHaveBeenCalled();
+    expect(screen.getByText(/Opening/).textContent).toContain('›');
   });
 
   it('follows the total with the time the title ends at', () => {

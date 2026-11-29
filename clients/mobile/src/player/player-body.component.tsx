@@ -12,6 +12,7 @@ import { useT } from '#mobile/lib/i18n';
 import { useLangPrefs } from '#mobile/lib/lang-prefs.hook';
 import { goBack } from '#mobile/lib/nav';
 import { useClient } from '#mobile/lib/session';
+import { usePlayerChapters } from '#mobile/player/use-player-chapters.hook';
 import { useKromaEngine } from '#mobile/player/engine';
 import { useHeartbeat } from '#mobile/player/heartbeat';
 import { PlayerLayout } from '#mobile/player/player-layout.component';
@@ -62,6 +63,7 @@ export function PlayerBody({
   useEffect(() => () => rememberPosition(), []);
   const video = useRef<PlayerVideoHandle>(null);
   const tileFor = useStoryboard(client, item, !localUri, offline);
+  const chapters = usePlayerChapters(item, { durSec: engine.dur, online: !localUri });
   // Which sheet view is open, or null: the gear opens the menu, the CC capsule
   // jumps straight to subtitles.
   const [sheet, setSheet] = useState<SheetView | null>(null);
@@ -196,7 +198,7 @@ export function PlayerBody({
       transport={
         <PortraitPlaybackStrip
           engine={engine}
-          markers={item.markers?.map((marker) => marker.startMs / 1000)}
+          chapters={chapters}
           tileFor={tileFor}
           onFullscreen={presentation.toggle}
         />

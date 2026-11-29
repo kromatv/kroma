@@ -13,8 +13,9 @@ import { useSlot } from './player-scope.component';
 import type { Chapter } from './types';
 
 interface PlayerTransportProps {
-  /** Chapter stops on the scrub bar. */
-  chapters?: Chapter[];
+  /** The file's own chapters. Without two, the bar is cut where the `Credits`
+   *  part's markers start and end, and no chapter list is offered. */
+  chapters?: readonly Chapter[];
   /** The storyboard tile under the scrub head, by second. */
   tileAt: (sec: number) => StoryboardTile | null;
 }

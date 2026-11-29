@@ -2,13 +2,11 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { type GestureResponderEvent, PanResponder, type PointerEvent, View } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
-import { Text } from '#ui/components/atoms/text';
 import { useDragTrack } from '#ui/components/organisms/player/hooks/use-drag-track.hook';
 import { clamp01 } from '#ui/components/organisms/player/lib/fmt';
 import { scaler } from '#ui/components/organisms/player/lib/metrics';
+import { currentChapterIndex } from '#ui/components/organisms/player/lib/chapters';
 import { msAtOffset, offsetAt, SEGMENT_GAP } from '#ui/components/organisms/player/lib/seek-track';
-import { seekBar } from '#ui/components/organisms/player/lib/style';
-import { StoryboardThumb } from '#ui/components/organisms/player/parts/storyboard-thumb';
 import type { Chapter } from '#ui/components/organisms/player/types';
 import {
   resolveStyles,
@@ -22,15 +20,15 @@ import {
   useSv,
 } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { gradient } from '#ui/lib/css';
 import { suppressSelection } from '#ui/lib/drag-select';
 import { useFocusWithin } from '#ui/lib/focus-within.hook';
 import { usePointerDriving } from '#ui/lib/input-source';
-import { formatTimecode } from '#ui/lib/intl';
 import { useT } from '#ui/services/i18n';
 import type { StoryboardTile } from '#ui/services/storyboard.hook';
 import { seekBarPaint } from '../../lib/style';
 import { SeekBarLabels } from './seek-bar-labels.component';
+import { SeekPreview } from './seek-preview.component';
+import { SeekSegment } from './seek-segment.component';
 
 const seekTrack = sv({ base: { _focus: { ring: 'focusWash' } } });
 
@@ -46,6 +44,8 @@ export interface SeekBarProps {
   tileAt: (sec: number) => StoryboardTile | null;
   elapsed: string;
   chapterLabel?: string;
+  /** Pressing the chapter's name above the bar opens the chapter list. */
+  onChapters?: () => void;
   total: string;
   endsAt: string;
   scale?: number;
@@ -61,14 +61,16 @@ export interface SeekBarProps {
   onBlur: () => void;
 }
 
-function previewCentre(centre: number, trackWidth: number, half: number): number {
-  if (trackWidth <= 0) {
-    return 0;
-  }
-  if (half * 2 >= trackWidth) {
-    return centre;
-  }
-  return Math.max(half, Math.min(trackWidth - half, centre));
+function isMarked(seg: Chapter): boolean {
+  return seg.kind === 'intro' || seg.kind === 'credits';
+}
+
+function segmentAt(segs: readonly Chapter[], sec: number | null): number {
+  return sec == null ? -1 : currentChapterIndex(segs, sec * 1000);
+}
+
+function nameAt(chapters: readonly Chapter[], at: number): string {
+  return chapters[at]?.title ?? '';
 }
 
 export function SeekBar({
@@ -80,6 +82,7 @@ export function SeekBar({
   tileAt,
   elapsed,
   chapterLabel,
+  onChapters,
   total,
   endsAt,
   scale = 1,
@@ -208,14 +211,7 @@ export function SeekBar({
   } else if (within.focused && !pointerDriving()) {
     previewSec = shown;
   }
-  const previewTile = previewSec != null ? tileAt(previewSec) : null;
-  // Centred on the cursor, but kept inside the track: at 0:00 half the thumbnail
-  // would otherwise hang off the edge of the screen.
-  const previewHalf = (previewTile?.width ?? 0) / 2;
-  const previewX =
-    previewSec == null
-      ? 0
-      : previewCentre(offsetAt(previewSec * 1000, segs, trackWidth), trackWidth, previewHalf);
+  const activeSeg = segmentAt(segs, previewSec);
 
   return (
     <Box mb={labels === 'above' ? px(20) : 0} dir="ltr">
@@ -225,6 +221,7 @@ export function SeekBar({
           total={total}
           endsAt={endsAt}
           chapterLabel={chapterLabel}
+          onChapters={onChapters}
           scale={scale}
         />
       ) : null}
@@ -255,20 +252,14 @@ export function SeekBar({
         {/* The varying offset rides the transform via `style`, never a shorthand
             prop: a shorthand mints a permanent sharedBoxStyle entry per pixel. */}
         {previewSec != null ? (
-          <Box
-            absolute
-            bottom={px(36)}
-            start={0}
-            z={6}
-            align="center"
-            gap={px(8)}
-            style={[s.inert, { transform: [{ translateX: previewX - previewHalf }] }]}
-          >
-            {previewTile ? <StoryboardThumb tile={previewTile} /> : null}
-            <Box radius="sm" bg="black/80" px={px(12)} py={px(4)}>
-              <Text style={sized.stamp}>{formatTimecode(previewSec)}</Text>
-            </Box>
-          </Box>
+          <SeekPreview
+            sec={previewSec}
+            name={nameAt(chapters, activeSeg)}
+            centre={offsetAt(previewSec * 1000, segs, trackWidth)}
+            trackWidth={trackWidth}
+            tileAt={tileAt}
+            scale={scale}
+          />
         ) : null}
 
         {/* segmented track */}
@@ -280,39 +271,18 @@ export function SeekBar({
           style={s.hit}
         >
           <View ref={trackRef} onLayout={onTrackLayout} style={[sized.track, s.inert]}>
-            {segs.map((seg) => {
+            {segs.map((seg, at) => {
               const span = Math.max(1, seg.endMs - seg.startMs);
-              const played = clamp01((shownMs - seg.startMs) / span);
-              const buffed = bufMs == null ? null : clamp01((bufMs - seg.startMs) / span);
               return (
-                // `flex={span}`: a segment is as wide as its chapter is long, so the
-                // playhead agrees with its fill. `h="100%"` mints one shared style,
-                // not one per chapter per scale.
-                <Box
+                <SeekSegment
                   key={seg.startMs}
-                  flex={span}
-                  h="100%"
-                  radius="pill"
-                  overflow="hidden"
-                  bg={seekBar(scope.theme).track}
-                  style={s.inert}
-                >
-                  {/* Insets vary per tick, so they bypass the shared cache via `style`.
-                    Not scaleX: that would stretch the gradient and the pill caps. */}
-                  {buffed == null ? null : (
-                    <Box
-                      fill
-                      radius="pill"
-                      bg={seekBar(scope.theme).buffered}
-                      style={{ end: `${(1 - buffed) * 100}%` }}
-                    />
-                  )}
-                  <Box
-                    fill
-                    radius="pill"
-                    style={[playedFill(scope.theme), { end: `${(1 - played) * 100}%` }]}
-                  />
-                </Box>
+                  span={span}
+                  played={clamp01((shownMs - seg.startMs) / span)}
+                  buffed={bufMs == null ? null : clamp01((bufMs - seg.startMs) / span)}
+                  marked={isMarked(seg)}
+                  grown={at === activeSeg}
+                  scale={scale}
+                />
               );
             })}
 
@@ -341,17 +311,8 @@ export function SeekBar({
   );
 }
 
-const STAMP_SIZE = 14;
 const TRACK_HEIGHT = 6;
 const HIT_PAD = 14;
-
-const playedFill = themed((theme) =>
-  style(
-    gradient(
-      `linear-gradient(90deg, ${seekBarPaint(theme).played[0]}, ${seekBarPaint(theme).played[1]})`,
-    ),
-  ),
-);
 
 const playheadRing = themed((theme) =>
   style({ boxShadow: `0 0 0 4px ${seekBarPaint(theme).playheadHalo}` }),
@@ -359,7 +320,6 @@ const playheadRing = themed((theme) =>
 
 const sDefinition = styles({
   track: { position: 'relative', row: true, align: 'center', gap: SEGMENT_GAP },
-  stamp: { font: 'ui', fontWeight: '700', color: 'white', fontVariant: ['tabular-nums'] },
   inert: { pointerEvents: 'none' },
   bar: { row: true, align: 'center', radius: 'pill' },
   hit: { flex: true, py: HIT_PAD, my: -HIT_PAD },
@@ -368,10 +328,6 @@ const sDefinition = styles({
 function scaled(scale: number, scope: StyleScope) {
   const px = scaler(scale);
   return {
-    stamp: [
-      resolveStyles(sDefinition, scope).stamp,
-      sharedStyle(`seek:stamp:${scale}`, { fontSize: px(STAMP_SIZE) }, scope),
-    ],
     track: [
       resolveStyles(sDefinition, scope).track,
       sharedStyle(`seek:track:${scale}`, { height: px(TRACK_HEIGHT) }, scope),

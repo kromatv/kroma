@@ -11,6 +11,7 @@ import { langName } from '@kromatv/core';
 import type { MessageKey } from '@kromatv/i18n';
 import type { ReactNode } from 'react';
 import { audioFilterLabels } from '#ui/components/organisms/player/lib/audio-filter';
+import { currentChapter } from '#ui/components/organisms/player/lib/chapters';
 import type { ControlId } from '#ui/components/organisms/player/lib/nav';
 import { subtitleName } from '#ui/components/organisms/player/lib/subtitle-name';
 import {
@@ -19,6 +20,7 @@ import {
   IconAudioTrack,
   IconSkipBack,
   IconCast,
+  IconChapters,
   IconSkipForward,
   IconGear,
   IconMute,
@@ -30,7 +32,7 @@ import {
   IconStats,
   IconSubtitles,
 } from '#ui/components/organisms/player/parts/icons.component';
-import type { PlayerController } from '#ui/components/organisms/player/types';
+import type { Chapter, PlayerController } from '#ui/components/organisms/player/types';
 import type { useT } from '#ui/services/i18n';
 
 type T = ReturnType<typeof useT>;
@@ -39,6 +41,7 @@ type T = ReturnType<typeof useT>;
  *  (statistics) act in place and never become a view. */
 export type View =
   | 'menu'
+  | 'chapters'
   | 'quality'
   | 'engine'
   | 'audio'
@@ -101,6 +104,20 @@ export function movedEntries(
   });
 }
 
+function chapterEntries(
+  t: T,
+  cur: number,
+  at: Readonly<{ chapters: readonly Chapter[]; go: (view: View) => void }>,
+): Entry[] {
+  return when(at.chapters.length > 1, {
+    id: 'chapters',
+    icon: <IconChapters />,
+    label: t('player.chapters'),
+    value: currentChapter(at.chapters, cur * 1000)?.title ?? undefined,
+    activate: () => at.go('chapters'),
+  });
+}
+
 /** Every setting the panel offers, in the order it is read. */
 export function menuEntries(
   t: T,
@@ -109,12 +126,14 @@ export function menuEntries(
     statsOn: boolean;
     onToggleStats: () => void;
     canReport: boolean;
+    chapters: readonly Chapter[];
     go: (view: View) => void;
   }>,
 ): Entry[] {
   const audio = c.audioTracks.find((a) => a.index === c.audioIndex);
   const sub = c.subtitleIndex == null ? null : c.subtitles.find((s) => s.index === c.subtitleIndex);
   return [
+    ...chapterEntries(t, c.cur, at),
     {
       id: 'quality',
       icon: <IconQuality />,

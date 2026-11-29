@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { style, styles } from '#ui/core';
@@ -8,7 +7,7 @@ import { formatTimecode as fmtTime } from '#ui/lib/intl';
 import { useLocale, useT } from '#ui/services/i18n';
 import type { StoryboardTile } from '#ui/services/storyboard.hook';
 import type { PlayerNav } from '../../hooks/use-player-nav.hook';
-import { currentChapter, normalizeChapters } from '../../lib/chapters';
+import { currentChapter } from '../../lib/chapters';
 import { endsAtClock } from '../../lib/fmt';
 import { type ChromeMetrics, GUTTER, scaler } from '../../lib/metrics';
 import type { Chapter, PlayerController } from '../../types';
@@ -17,7 +16,9 @@ import { SeekBar } from '../seek-bar';
 
 interface TransportProps {
   controller: PlayerController;
-  chapters?: Chapter[];
+  chapters: Chapter[];
+  /** Opens the chapter list; absent when the film has none to list. */
+  onChapters?: () => void;
   tileAt: (sec: number) => StoryboardTile | null;
   metrics: ChromeMetrics;
   nav: PlayerNav;
@@ -34,7 +35,8 @@ interface TransportProps {
 
 function Transport({
   controller: c,
-  chapters: rawChapters,
+  chapters,
+  onChapters,
   tileAt,
   metrics,
   nav,
@@ -50,10 +52,6 @@ function Transport({
   const locale = useLocale();
   const px = scaler(metrics.scale);
 
-  const chapters = useMemo(
-    () => normalizeChapters(rawChapters, c.dur * 1000),
-    [rawChapters, c.dur],
-  );
   const shown = c.seekPreview ?? c.cur;
   const curChapter = currentChapter(chapters, shown * 1000);
   const endsAt = c.dur ? endsAtClock(Math.max(0, c.dur - c.cur) * 1000, locale) : '';
@@ -87,6 +85,7 @@ function Transport({
           tileAt={tileAt}
           elapsed={fmtTime(shown)}
           chapterLabel={curChapter?.title || undefined}
+          onChapters={onChapters}
           total={fmtTime(c.dur)}
           endsAt={endsAt ? t('content.endsAtShort', { time: endsAt }) : ''}
           scale={metrics.scale}

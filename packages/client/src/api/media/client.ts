@@ -20,7 +20,7 @@ import {
   SplashEntry,
 } from './schemas';
 import { PersonDetailResponse, PersonResponse, SearchResponse } from './search';
-import { type HlsAudioFilter, StoryboardManifest } from './tracks';
+import { type Chapter, ChapterList, type HlsAudioFilter, StoryboardManifest } from './tracks';
 
 /** What this device can decode, for the HLS master builder.
  *
@@ -235,6 +235,13 @@ export default function mediaApi(ctx: RequestContext) {
      * subtitles on demand. */
     subtitleUrl: (id: ItemId, index: number) =>
       ctx.url('/items/:id/subtitles/:index.vtt', { params: { id, index }, query: ticket(ctx) }),
+
+    /** The chapters of the file the title plays, in order. Empty when the file
+     * has none. */
+    chapters: async (id: ItemId): Promise<Chapter[]> => {
+      const list = await ctx.get('/items/:id/chapters', ChapterList, { params: { id } });
+      return list.chapters;
+    },
 
     /** Manifest endpoint for an item's storyboard. */
     storyboardUrl: (id: ItemId) =>

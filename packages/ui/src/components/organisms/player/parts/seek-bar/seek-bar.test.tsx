@@ -102,3 +102,27 @@ describe('the seek bar on the navigator', () => {
     expect(onNudge.mock.calls).toEqual([[1], [-1]]);
   });
 });
+
+describe('the chapters on the track', () => {
+  const chapters = [
+    { startMs: 0, endMs: 30_000, title: 'Intro', kind: 'intro' as const },
+    { startMs: 30_000, endMs: 100_000, title: 'The heist', kind: 'chapter' as const },
+  ];
+
+  it('names the chapter under the playhead in the preview the remote raises', () => {
+    draw({ chapters, cur: 42 }, true);
+
+    press('ArrowDown');
+
+    expect(document.body.textContent).toContain('The heist');
+    expect(document.body.textContent).toContain('0:42');
+  });
+
+  it('names nothing in a preview over a bar with no chapters', () => {
+    draw({ cur: 42 }, true);
+
+    press('ArrowDown');
+
+    expect(document.body.textContent).not.toContain('The heist');
+  });
+});

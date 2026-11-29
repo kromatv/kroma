@@ -12,6 +12,7 @@ pub mod ws;
 
 mod accounts;
 mod cast;
+mod chapters;
 mod diagnostics;
 mod direct;
 mod discover;
@@ -146,6 +147,8 @@ mod it_account_identifiers;
 mod it_kids;
 #[cfg(test)]
 mod it_maturity;
+#[cfg(test)]
+mod it_chapters;
 #[cfg(test)]
 mod it_media;
 #[cfg(test)]

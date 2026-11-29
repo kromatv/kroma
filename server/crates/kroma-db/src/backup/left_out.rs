@@ -16,6 +16,7 @@ const REBUILT_FROM_THE_MEDIA_AND_ITS_PROVIDERS: &[&str] = &[
     "audio_analysis",
     "curated_sections",
     "episode_guide",
+    "file_chapters",
     "file_segments",
     "item_suggestions",
     "item_vectors",
