@@ -1,9 +1,7 @@
+use super::test_support::{
+    ended, last_one, line, logged_runs, messages, pool, run_with_a_log, start,
+};
 use super::*;
-use crate::testing::TempPool;
-
-fn pool() -> TempPool {
-    crate::testing::temp_pool("jobs")
-}
 
 #[test]
 fn a_write_against_a_held_lock_is_busy() {
@@ -40,13 +38,7 @@ fn reconcile_flips_only_running_to_failed() {
     let p = pool();
     insert_job_run(&p, "r1", "cache.cleanup", "manual", 1).unwrap();
     insert_job_run(&p, "r2", "cache.cleanup", "manual", 1).unwrap();
-    let r2 = RunStart {
-        id: "r2",
-        key: "cache.cleanup",
-        trigger: "manual",
-        started_ms: 1,
-    };
-    finish_job_run(&p, &r2, "success", 2, None).unwrap();
+    end_job_run(&p, &ended(start("r2"), RunJournal::default(), None)).unwrap();
 
     let n = reconcile_running_runs(&p).unwrap();
     assert_eq!(n, 1);
@@ -65,41 +57,6 @@ fn the_last_run_is_the_newest_and_a_job_that_never_ran_has_none() {
     insert_job_run(&p, "r2", "library.scan", "schedule", 20).unwrap();
     assert_eq!(last_job_run(&p, "library.scan").unwrap().unwrap().id, "r2");
     assert!(last_job_run(&p, "library.never-ran").unwrap().is_none());
-}
-
-#[test]
-fn job_logs_keep_the_newest_window_but_read_oldest_first() {
-    let p = pool();
-    insert_job_run(&p, "r1", "library.scan", "manual", 1).unwrap();
-    for (ts, message) in [(1, "started"), (2, "halfway"), (3, "done")] {
-        insert_job_log(&p, "r1", ts, "info", message).unwrap();
-    }
-
-    let messages = |limit| {
-        list_job_logs(&p, "r1", limit)
-            .unwrap()
-            .into_iter()
-            .map(|l| l.message)
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(messages(10), ["started", "halfway", "done"]);
-    assert_eq!(
-        messages(2),
-        ["halfway", "done"],
-        "a limit drops the OLDEST lines"
-    );
-    assert_eq!(list_job_logs(&p, "r1", 1).unwrap()[0].level, "info");
-    assert!(list_job_logs(&p, "another-run", 10).unwrap().is_empty());
-}
-
-fn last_one(p: &Pool, id: &str) -> JobRun {
-    let conn = p.get().unwrap();
-    conn.query_row(
-        &format!("SELECT {RUN_COLS} FROM job_runs WHERE id=?1"),
-        params![id],
-        row_to_run,
-    )
-    .unwrap()
 }
 
 fn busy() -> anyhow::Error {
@@ -149,20 +106,6 @@ fn any_other_failure_is_returned_at_once() {
     assert_eq!(attempts, 1);
 }
 
-fn logged_runs(p: &Pool) -> Vec<String> {
-    let conn = p.get().unwrap();
-    let mut stmt = conn
-        .prepare("SELECT DISTINCT run_id FROM job_logs ORDER BY run_id")
-        .unwrap();
-    let rows = stmt.query_map([], |r| r.get(0)).unwrap();
-    rows.collect::<rusqlite::Result<Vec<String>>>().unwrap()
-}
-
-fn run_with_a_log(p: &Pool, id: &str, key: &str, started_ms: i64) {
-    insert_job_run(p, id, key, "schedule", started_ms).unwrap();
-    insert_job_log(p, id, started_ms, "info", "started").unwrap();
-}
-
 #[test]
 fn pruning_keeps_the_newest_runs_of_a_job_and_drops_the_logs_of_the_rest() {
     let p = pool();
@@ -187,13 +130,47 @@ fn pruning_keeps_the_newest_runs_of_a_job_and_drops_the_logs_of_the_rest() {
 }
 
 #[test]
-fn a_log_whose_run_has_no_row_is_dropped_at_the_orphan_sweep() {
+fn an_end_whose_start_was_lost_still_lands_its_row_and_its_last_lines() {
     let p = pool();
-    run_with_a_log(&p, "r1", "library.scan", 1);
-    insert_job_log(&p, "lost", 2, "info", "the start never landed").unwrap();
+    let logs = [line(2, "done")];
+    let journal = RunJournal {
+        progress: Some((1, 1)),
+        logs: &logs,
+    };
 
-    let dropped = drop_orphan_job_logs(&p).unwrap();
+    end_job_run(&p, &ended(start("r1"), journal, None)).unwrap();
 
-    assert_eq!(dropped, 1);
-    assert_eq!(logged_runs(&p), ["r1"]);
+    let run = last_one(&p, "r1");
+    assert_eq!(run.status, "success");
+    assert_eq!(run.progress_done, Some(1));
+    assert_eq!(messages(&p, "r1"), ["done"]);
+}
+
+#[test]
+fn an_end_due_a_prune_keeps_the_bound_and_one_that_is_not_keeps_every_run() {
+    let p = pool();
+    for (id, started) in [("r1", 1), ("r2", 2), ("r3", 3)] {
+        run_with_a_log(&p, id, "cache.cleanup", started);
+    }
+    let r4 = RunStart {
+        started_ms: 4,
+        ..start("r4")
+    };
+    let r5 = RunStart {
+        started_ms: 5,
+        ..start("r5")
+    };
+
+    end_job_run(&p, &ended(r4, RunJournal::default(), None)).unwrap();
+    let before_the_prune = list_job_runs(&p, "cache.cleanup", 10).unwrap().len();
+    end_job_run(&p, &ended(r5, RunJournal::default(), Some(2))).unwrap();
+
+    assert_eq!(before_the_prune, 4);
+    let kept: Vec<String> = list_job_runs(&p, "cache.cleanup", 10)
+        .unwrap()
+        .into_iter()
+        .map(|r| r.id)
+        .collect();
+    assert_eq!(kept, ["r5", "r4"]);
+    assert!(logged_runs(&p).is_empty());
 }

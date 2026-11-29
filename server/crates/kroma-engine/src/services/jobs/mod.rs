@@ -5,9 +5,12 @@
 mod builtins;
 mod context;
 mod cron;
+mod journal;
 mod registry;
 mod run;
+mod run_handle;
 mod scheduler;
+mod since_boot;
 mod trigger;
 mod views;
 
@@ -15,8 +18,9 @@ mod views;
 mod test_support;
 
 pub use builtins::{register_all, Builtin};
-pub use context::{JobContext, RunHandle};
+pub use context::JobContext;
 pub use cron::Cron;
+pub use run_handle::RunHandle;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -26,6 +30,8 @@ use time::OffsetDateTime;
 
 use crate::model::Category;
 use crate::state::SharedState;
+
+use since_boot::SinceBoot;
 
 /// The run logic of a remote (module) job, injected from
 /// `server/src`: `kroma-engine` must not depend on the module supervisor, so it
@@ -117,6 +123,7 @@ pub struct JobManager {
     // Global "hold all pipeline stages" switch, separate from the per-stage
     // playback pause. Seeded from the persisted `pipelinePaused` setting at boot.
     pipeline_paused: AtomicBool,
+    since_boot: SinceBoot,
 }
 
 impl JobManager {
@@ -131,6 +138,7 @@ impl JobManager {
             again: Mutex::new(HashMap::new()),
             counter: AtomicU64::new(0),
             pipeline_paused: AtomicBool::new(false),
+            since_boot: SinceBoot::default(),
         }
     }
 

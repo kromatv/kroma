@@ -5,7 +5,7 @@ use std::sync::{Arc, MutexGuard, PoisonError};
 use crate::infra::events::ServerEvent;
 use crate::state::SharedState;
 
-use super::run::run_job;
+use super::run::{run_job, Launch};
 use super::{now_ms, JobKey, JobManager, RunHandle, Runner, TriggerError};
 
 #[cfg(test)]
@@ -19,44 +19,54 @@ impl JobManager {
         job: JobKey,
         trigger: &'static str,
     ) -> std::result::Result<String, TriggerError> {
-        let runner = if let Some(b) = self.jobs.get(&job) {
-            Runner::Local(b.run)
-        } else if let Some(r) = self.remote.read().unwrap().get(job.as_str()) {
-            Runner::Remote(r.run.clone())
-        } else {
-            return Err(TriggerError::Unknown);
-        };
-        let key = job.as_str();
-
-        // One run per key. Reserve the slot under the lock to avoid a race.
+        let runner = self.runner_of(job).ok_or(TriggerError::Unknown)?;
         let started_ms = now_ms();
-        let n = self.counter.fetch_add(1, Ordering::Relaxed);
-        let run_id = format!("{}-{started_ms}-{n}", key.replace('.', "_"));
-        let handle = Arc::new(RunHandle::new(run_id.clone(), key.to_string()));
-        {
-            let mut running = self.running.write().unwrap();
-            if running.contains_key(&job) {
-                return Err(TriggerError::AlreadyRunning);
-            }
-            running.insert(job, handle.clone());
-        }
-
-        // Announce before the DB insert (on the worker thread below) so the UI
-        // flips to "running" without waiting on it.
+        let run_id = self.next_run_id(job, started_ms);
+        let handle = Arc::new(RunHandle::new(run_id.clone(), job.as_str().to_string()));
+        self.reserve(job, &handle)?;
         state.events.publish(ServerEvent::JobStarted {
-            key: key.to_string(),
+            key: job.as_str().to_string(),
             run_id: run_id.clone(),
         });
+        let launch = Launch {
+            manager: self.clone(),
+            state,
+            runner,
+            handle,
+            job,
+            trigger,
+            started_ms,
+        };
+        tokio::task::spawn_blocking(move || run_job(launch));
+        Ok(run_id)
+    }
 
-        let manager = self.clone();
-        let returned_id = run_id.clone();
-        tokio::task::spawn_blocking(move || {
-            run_job(
-                manager, state, runner, handle, run_id, key, trigger, job, started_ms,
-            )
-        });
+    fn runner_of(&self, job: JobKey) -> Option<Runner> {
+        if let Some(builtin) = self.jobs.get(&job) {
+            return Some(Runner::Local(builtin.run));
+        }
+        let remote = self.remote.read().unwrap();
+        remote
+            .get(job.as_str())
+            .map(|r| Runner::Remote(r.run.clone()))
+    }
 
-        Ok(returned_id)
+    fn next_run_id(&self, job: JobKey, started_ms: i64) -> String {
+        let n = self.counter.fetch_add(1, Ordering::Relaxed);
+        format!("{}-{started_ms}-{n}", job.as_str().replace('.', "_"))
+    }
+
+    fn reserve(
+        &self,
+        job: JobKey,
+        handle: &Arc<RunHandle>,
+    ) -> std::result::Result<(), TriggerError> {
+        let mut running = self.running.write().unwrap();
+        if running.contains_key(&job) {
+            return Err(TriggerError::AlreadyRunning);
+        }
+        running.insert(job, handle.clone());
+        Ok(())
     }
 
     /// Runs `job` now, or once more after the run in progress, so that what
