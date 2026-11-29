@@ -1,10 +1,11 @@
 import { posterColors, synopsisLead } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, Row, styles, Text, useBreakpoint, useStyles } from '@kromatv/ui/kit';
+import { Box, Row, shade, styles, Text, useBreakpoint, useStyles } from '@kromatv/ui/kit';
 import {
   entryBackdrop,
   entryFacts,
   entryId,
+  entryLogo,
   entryMetadata,
   entryTitle,
   type HomeEntry,
@@ -15,6 +16,7 @@ import { useAuth } from '#web/shared/lib/auth';
 import { Image } from '#web/shared/ui';
 
 const BACKDROP_W = 1280;
+const LOGO_W = 500;
 const SYNOPSIS_BUDGET = 220;
 const SIDE_BY_SIDE = new Set(['lg', 'tv']);
 
@@ -35,7 +37,42 @@ const sDefinition = styles({
     border: 'border',
     shadow: 'pop',
   },
+  shadeUnderLogo: {
+    backgroundImage: `linear-gradient(0deg, ${shade(0.62)} 0%, ${shade(0.22)} 32%, transparent 56%)`,
+  },
+  logo: {
+    position: 'absolute',
+    start: '5%',
+    bottom: '7%',
+    width: '44%',
+    height: '30%',
+    filter: `drop-shadow(0 2px 14px ${shade(0.55)})`,
+  },
 });
+
+function SpotlightStill({ entry, fallback }: Readonly<{ entry: HomeEntry; fallback: string }>) {
+  const s = useStyles(sDefinition);
+  const { client } = useAuth();
+  const logo = entryLogo(client, entry, LOGO_W);
+
+  return (
+    <Box style={s.still}>
+      <Image
+        src={entryBackdrop(client, entry, BACKDROP_W)}
+        background={fallback}
+        fit="cover"
+        position="center 22%"
+        fill
+      />
+      {logo ? (
+        <>
+          <Box fill pointerEvents="none" style={s.shadeUnderLogo} />
+          <Image src={logo} fit="contain" position="left bottom" style={s.logo} />
+        </>
+      ) : null}
+    </Box>
+  );
+}
 
 function SpotlightFacts({ entry }: Readonly<{ entry: HomeEntry }>) {
   const t = useT();
@@ -103,11 +140,7 @@ export function SpotlightTitle({ entry, title, note }: Readonly<SpotlightTitlePr
   const beside = SIDE_BY_SIDE.has(useBreakpoint());
   const art = entryBackdrop(client, entry, BACKDROP_W);
   const fallback = `linear-gradient(158deg, ${posterColors(entryId(entry)).join(', ')})`;
-  const still = (
-    <Box style={s.still}>
-      <Image src={art} background={fallback} fit="cover" position="center 22%" fill />
-    </Box>
-  );
+  const still = <SpotlightStill entry={entry} fallback={fallback} />;
 
   return (
     <SpotlightBand label={title} art={art} fallback={fallback} contentStyle={s.layout}>
