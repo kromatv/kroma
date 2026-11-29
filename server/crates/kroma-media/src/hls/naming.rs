@@ -14,6 +14,11 @@ pub fn seg_index(name: &str) -> Option<u64> {
         .ok()
 }
 
+/// The name ffmpeg gives the media segment at `idx`, which [`seg_index`] reads back.
+pub fn seg_name(idx: u64) -> String {
+    format!("seg_{idx:05}.m4s")
+}
+
 /// Rejects anything that is not a bare filename: the request path is
 /// attacker-controlled and joins onto the session directory.
 pub fn is_safe_name(name: &str) -> bool {
@@ -74,6 +79,7 @@ mod tests {
     fn round_trips_the_ffmpeg_pattern() {
         let name = super::super::ffmpeg::SEGMENT_PATTERN.replace("%05d", "00007");
         assert_eq!(seg_index(&name), Some(7));
+        assert_eq!(seg_name(7), name);
     }
 
     #[test]

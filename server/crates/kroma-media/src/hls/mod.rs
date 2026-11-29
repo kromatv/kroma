@@ -12,17 +12,22 @@
 
 mod admission;
 mod boxes;
+mod carried;
 mod covered;
 mod cut;
 mod ffmpeg;
 mod fit;
+mod fragment;
 mod hwaccel;
 mod key;
+mod leading;
 mod live;
 mod mode;
 mod naming;
+mod params;
 mod progress;
 mod reclaim;
+mod restate;
 mod retime;
 mod session;
 mod software;

@@ -6,7 +6,7 @@ use std::process::Stdio;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use tokio::process::Command;
+use tokio::process::{Child, Command};
 use tokio::sync::Mutex;
 
 use super::super::hwaccel::devices::SOFTWARE;
@@ -41,20 +41,24 @@ fn mode_of(key: &str) -> StreamMode {
         .unwrap_or(StreamMode::new(VideoMode::Copy, AudioMode::Copy))
 }
 
-pub(in crate::hls) fn fake_session(
-    key: &str,
-    dir: PathBuf,
-    age: Duration,
-    opener: Option<&str>,
-) -> Arc<Session> {
-    let child = Command::new("sleep")
+fn stand_in() -> Child {
+    Command::new("sleep")
         .arg("30")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .kill_on_drop(true)
         .spawn()
-        .expect("spawn the stand-in child");
+        .expect("spawn the stand-in child")
+}
+
+pub(in crate::hls) fn fake_session(
+    key: &str,
+    dir: PathBuf,
+    age: Duration,
+    opener: Option<&str>,
+) -> Arc<Session> {
+    let child = stand_in();
     let last = Instant::now()
         .checked_sub(age)
         .expect("monotonic clock older than the test window");
@@ -77,6 +81,7 @@ pub(in crate::hls) fn fake_session(
         window: Window::new(),
         plan,
         start: crate::hls::start::Start::settled(0.0),
+        carried: Default::default(),
         opener: opener.map(str::to_owned),
         superseded: std::sync::atomic::AtomicBool::new(false),
         _cpu: None,

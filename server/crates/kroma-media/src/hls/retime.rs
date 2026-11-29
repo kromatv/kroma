@@ -2,7 +2,7 @@ use std::path::Path;
 
 use tokio::io::AsyncReadExt;
 
-use super::boxes::{children, first, read_time, read_u32, top, write_time, Child};
+use super::boxes::{children, first, read_time, read_u32, reduce, top, Child};
 
 const HEAD_BYTES: u64 = 256 * 1024;
 
@@ -81,7 +81,7 @@ fn retime_index(segment: &mut [u8], sidx: &Child, shift: &Shift) {
     let Some(timescale) = read_u32(segment, sidx.body + 8).filter(|ts| *ts > 0) else {
         return;
     };
-    move_back(
+    reduce(
         segment,
         (sidx.body + 12, sidx.version(segment)),
         shift.ticks_in(timescale),
@@ -97,14 +97,8 @@ fn retime_fragment(segment: &mut [u8], moof: &Child, shift: &Shift) {
             continue;
         };
         if let Some(by) = shift.ticks_on(track) {
-            move_back(segment, (tfdt.body + 4, tfdt.version(segment)), by);
+            reduce(segment, (tfdt.body + 4, tfdt.version(segment)), by);
         }
-    }
-}
-
-fn move_back(segment: &mut [u8], (at, version): (usize, u8), by: u64) {
-    if let Some(time) = read_time(segment, at, version) {
-        write_time(segment, at, version, time.saturating_sub(by));
     }
 }
 
@@ -145,7 +139,7 @@ fn track_timescale(init: &[u8], trak: &Child) -> Option<(u32, u32)> {
     (timescale > 0).then_some((track, timescale))
 }
 
-fn header_field(init: &[u8], full_box: &Child) -> usize {
+pub(super) fn header_field(init: &[u8], full_box: &Child) -> usize {
     match full_box.version(init) {
         1 => 20,
         _ => 12,

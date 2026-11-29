@@ -136,16 +136,8 @@ pub fn spawn_stream(
     cmd.arg("-progress")
         .arg(dir.join(super::progress::FILE))
         .args(["-stats_period", "1"]);
-    let hls_time = SEGMENT_SECONDS.to_string();
-    cmd.args(["-f", "hls", "-hls_time", hls_time.as_str()])
-        .args(["-hls_playlist_type", "event"])
-        .args(["-hls_segment_type", "fmp4"])
-        .args(["-hls_fmp4_init_filename", "init.mp4"])
-        .arg("-hls_segment_filename")
-        .arg(dir.join(SEGMENT_PATTERN))
-        .args(["-hls_flags", "independent_segments+temp_file"])
-        .arg(dir.join("index.m3u8"))
-        .stdin(Stdio::null())
+    hls_output(&mut cmd, dir);
+    cmd.stdin(Stdio::null())
         .stdout(Stdio::null())
         .kill_on_drop(true);
     match std::fs::File::create(dir.join("ffmpeg.log")) {
@@ -157,6 +149,19 @@ pub fn spawn_stream(
         }
     }
     cmd.spawn()
+}
+
+fn hls_output(cmd: &mut Command, dir: &Path) {
+    let hls_time = SEGMENT_SECONDS.to_string();
+    cmd.args(["-f", "hls", "-hls_time", hls_time.as_str()])
+        .args(["-hls_playlist_type", "event"])
+        .args(["-hls_segment_type", "fmp4"])
+        .args(["-hls_segment_options", "movflags=+skip_sidx"])
+        .args(["-hls_fmp4_init_filename", "init.mp4"])
+        .arg("-hls_segment_filename")
+        .arg(dir.join(SEGMENT_PATTERN))
+        .args(["-hls_flags", "independent_segments+temp_file"])
+        .arg(dir.join("index.m3u8"));
 }
 
 #[cfg(test)]
@@ -173,6 +178,23 @@ mod tests {
         // anchor, and an expression in absolute time forces a keyframe on every
         // frame until the count has caught up with it.
         assert!(!expr.contains("n_forced"), "{expr}");
+    }
+
+    #[test]
+    fn segments_carry_no_index_so_each_one_opens_on_its_keyframe_s_own_time() {
+        let mut cmd = Command::new("ffmpeg");
+
+        hls_output(&mut cmd, Path::new("session"));
+
+        let args: Vec<String> = cmd
+            .as_std()
+            .get_args()
+            .map(|arg| arg.to_string_lossy().into_owned())
+            .collect();
+        assert!(
+            args.windows(2)
+                .any(|pair| pair == ["-hls_segment_options", "movflags=+skip_sidx"])
+        );
     }
 
     #[test]

@@ -20,13 +20,13 @@ use tracing::{info, warn};
 
 use super::admission::{max_live_transcodes, Refusal};
 use super::Asked;
-use super::covered::Serving;
+use super::carried::Carried;
+use super::covered::{Answer, Serving};
 use super::ffmpeg::{detect_burst, spawn_stream};
 use super::hwaccel::Pipeline;
 use super::live::Plan;
 use super::naming::{contains, content_type, is_safe_name, seg_index, session_dir};
-use super::retime::{retimed, Shift};
-use super::start::{keyframe_before, seeks, Start};
+use super::start::{entry_before, Start};
 use super::window::Window;
 use super::{StreamMode, VideoMode};
 use crate::ffmpeg_gate;
@@ -44,6 +44,7 @@ pub(super) struct Session {
     pub(super) start: Start,
     pub(super) opener: Option<String>,
     pub(super) superseded: AtomicBool,
+    pub(super) carried: Carried,
     // Held only where the picture is re-encoded on the CPU, and dropped with the
     // session: for as long as it lives, background media passes are held to one
     // at a time (see [`crate::ffmpeg_gate`]).
@@ -154,7 +155,7 @@ impl Sessions {
         if !is_safe_name(name) {
             return None;
         }
-        let (session, shift) = self.serving_session(key).await?;
+        let (session, answer) = self.serving_session(key).await?;
         session.touch().await;
         let idx = seg_index(name);
         // A pruned segment is never reproduced (the remux only moves forward), so
@@ -169,7 +170,7 @@ impl Sessions {
                 let bytes = if name.ends_with(".m3u8") {
                     ended(&session, bytes).await
                 } else {
-                    retimed(bytes, idx.and(shift.as_ref()))
+                    session.served(bytes, idx, answer.as_ref()).await
                 };
                 return Some((bytes, content_type(name)));
             }
@@ -199,7 +200,7 @@ impl Sessions {
             self.reclaim_superseded_later();
         }
         // Both shell out on their first call: must not run under the lock.
-        let start = keyframe_before(input, start_secs).await;
+        let entry = entry_before(input, start_secs).await;
         // Off the reactor: the first call makes every candidate device encode a
         // test frame, and this one runs inside the request that starts a session.
         let target = mode.video.box_size();
@@ -223,7 +224,7 @@ impl Sessions {
         let dir = self.root.join(session_dir(key));
         super::reclaim::discard_dir(&dir);
         let child = match self
-            .spawn_into(&dir, input, audio, mode, start_secs, pipeline)
+            .spawn_into(&dir, input, audio, mode, entry.seek, pipeline)
             .await
         {
             Ok(child) => child,
@@ -232,18 +233,15 @@ impl Sessions {
                 return Err(Refusal::Unavailable);
             }
         };
-        info!(session = %key, audio, mode = ?mode, anchor = start_secs, start, accel = pipeline.accel.label(), effort = pipeline.effort.label(), "started HLS remux");
+        info!(session = %key, audio, mode = ?mode, anchor = start_secs, start = entry.start, accel = pipeline.accel.label(), effort = pipeline.effort.label(), "started HLS remux");
         let session = Arc::new(Session {
             plan: Plan::new(key, audio, mode, pipeline, source, child.id(), start_secs),
             dir,
             child: Mutex::new(child),
             last_access: Mutex::new(Instant::now()),
             window: Window::new(),
-            start: if seeks(start_secs) {
-                Start::probed(start)
-            } else {
-                Start::settled(start)
-            },
+            start: Start::for_anchor(start_secs, entry.start),
+            carried: Carried::default(),
             opener: asked.opener.map(str::to_owned),
             superseded: AtomicBool::new(false),
             _cpu: on_the_cpu.then(ffmpeg_gate::reserve),
@@ -270,13 +268,13 @@ impl Sessions {
         self.reap_superseded(&mut map, key, opener).await
     }
 
-    async fn serving_session(&self, key: &str) -> Option<(Arc<Session>, Option<Shift>)> {
+    async fn serving_session(&self, key: &str) -> Option<(Arc<Session>, Option<Answer>)> {
         if let Some(session) = self.inner.lock().await.get(key).cloned() {
             return Some((session, None));
         }
         let answer = self.serving.answering(key).await?;
         let session = self.inner.lock().await.get(&answer.key).cloned()?;
-        Some((session, Some(answer.shift)))
+        Some((session, Some(answer)))
     }
 }
 
