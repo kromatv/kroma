@@ -1,6 +1,6 @@
 use super::*;
 use crate::db::Engagement;
-use crate::services::reco::catalog::fixtures::film;
+use crate::services::reco::catalog::test_support::film;
 use crate::services::reco::catalog::Catalog;
 use crate::services::reco::genre::{COMEDY, HORROR, SCIENCE_FICTION};
 

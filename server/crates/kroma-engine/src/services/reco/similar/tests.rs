@@ -1,6 +1,6 @@
 use super::*;
 use crate::db::TitleFacts;
-use crate::services::reco::catalog::fixtures::{film, series};
+use crate::services::reco::catalog::test_support::{film, series};
 use crate::services::reco::genre::COMEDY;
 
 fn listed(id: &str, tmdb: u64, also_liked: &[u64]) -> TitleFacts {
