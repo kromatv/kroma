@@ -1,0 +1,131 @@
+// @vitest-environment jsdom
+
+import { CardSection } from '@kromatv/client/media';
+import { I18nProvider } from '@kromatv/ui';
+import { cleanup, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { HomeSection } from '#web/features/catalog/home/entries';
+
+const artwork = {
+  backdropFor: () => null,
+  posterFor: () => 'p.webp',
+  showPosterFor: () => 'p.webp',
+};
+
+vi.mock('#web/shared/lib/auth', () => ({ useAuth: () => ({ client: { media: { artwork } } }) }));
+vi.mock('#web/shared/ui', () => ({ Image: () => null }));
+vi.mock('#web/shared/lib/mylist', () => ({
+  useMyList: () => ({ inList: () => false, toggle: () => undefined }),
+}));
+vi.mock('#web/shared/ui/route-link.component', () => ({
+  RouteLink: ({ children }: { children?: ReactNode }) => <a href="/watch">{children}</a>,
+}));
+vi.mock('#web/features/catalog/home/entry-link', () => ({
+  entryLink: () => <a href="/title">info</a>,
+}));
+vi.mock('#web/features/catalog/home/wide-rail.component', () => ({
+  WideRail: ({ section: row }: { section: HomeSection }) => <p>{`${row.items.length} titles`}</p>,
+}));
+
+const { Spotlight } = await import('#web/features/catalog/home/spotlight.component');
+
+const movie = (id: string, title: string) => ({
+  type: 'movie',
+  item: {
+    id,
+    title,
+    kind: 'movie',
+    year: 2010,
+    durationMs: 79 * 60_000,
+    video: null,
+    library: 'l1',
+    addedAt: '2026-01-01T00:00:00Z',
+    metadata: {
+      provider: 'tmdb',
+      tmdbId: 45649,
+      title,
+      overview: 'A tyre with a mind of its own.',
+      genres: [],
+      rating: 5.9,
+      tmdbUrl: 'https://www.themoviedb.org/movie/45649',
+    },
+  },
+});
+
+const show = {
+  type: 'show',
+  show: {
+    id: 's1',
+    title: 'Dark',
+    year: 2017,
+    library: 'l1',
+    video: null,
+    addedAt: '2026-01-01T00:00:00Z',
+    seasonCount: 3,
+    episodeCount: 26,
+  },
+};
+
+function section(items: unknown[], extra: Record<string, unknown> = {}): HomeSection {
+  return CardSection.parse({
+    id: 'spot',
+    title: "Don't miss",
+    layout: 'spotlight',
+    items,
+    ...extra,
+  });
+}
+
+function mount(spotlit: HomeSection) {
+  return render(
+    <I18nProvider locale="en">
+      <Spotlight section={spotlit} />
+    </I18nProvider>,
+  );
+}
+
+afterEach(cleanup);
+
+describe('the spotlight', () => {
+  it('draws one title with why it was picked and the ways into it', () => {
+    mount(section([movie('m1', 'Rubber')], { notes: { m1: 'For you' } }));
+
+    expect(screen.getByRole('heading', { name: 'Rubber' })).toBeTruthy();
+    expect(screen.getByText('For you')).toBeTruthy();
+    expect(screen.getByText('A tyre with a mind of its own.')).toBeTruthy();
+    expect(screen.getByRole('region', { name: "Don't miss" })).toBeTruthy();
+    expect(screen.getByText('Play')).toBeTruthy();
+    expect(screen.getByLabelText('Add to my list')).toBeTruthy();
+  });
+
+  it('falls back to the section reason when the title has no note', () => {
+    mount(section([movie('m1', 'Rubber')], { reason: 'Because you watched Dune' }));
+
+    expect(screen.getByText('Because you watched Dune')).toBeTruthy();
+  });
+
+  it('offers no Play on a show, which opens on its page', () => {
+    mount(section([show]));
+
+    expect(screen.getByRole('heading', { name: 'Dark' })).toBeTruthy();
+    expect(screen.queryByText('Play')).toBeNull();
+  });
+
+  it('draws several titles as a collection under the section name', () => {
+    const titles = [movie('m1', 'Dune'), movie('m2', 'Arrival'), movie('m3', 'Sicario')];
+
+    mount(section(titles, { title: 'Denis Villeneuve', reason: 'Deserts and silences' }));
+
+    expect(screen.getByRole('heading', { name: 'Denis Villeneuve' })).toBeTruthy();
+    expect(screen.getByText('Featured collection')).toBeTruthy();
+    expect(screen.getByText('Deserts and silences')).toBeTruthy();
+    expect(screen.getByText('3 titles')).toBeTruthy();
+  });
+
+  it('draws nothing when the server left it empty', () => {
+    const { container } = mount(section([]));
+
+    expect(container.textContent).toBe('');
+  });
+});

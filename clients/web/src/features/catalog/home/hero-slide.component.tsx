@@ -1,28 +1,13 @@
-import type { SubjectId } from '@kromatv/client/media';
 import { ageRatingOf, qualityBadge, qualityBadgeForVideo, synopsisLead } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import {
-  AgeRating,
-  Badge,
-  Box,
-  Button,
-  IconButton,
-  qualityTone,
-  Row,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { AgeRating, Badge, Box, qualityTone, Row, styles, Text, useStyles } from '@kromatv/ui/kit';
 import {
   entryFacts,
-  entryId,
   entryMetadata,
   entryTitle,
   type HomeEntry,
 } from '#web/features/catalog/home/entries';
-import { entryLink } from '#web/features/catalog/home/entry-link';
-import { useMyList } from '#web/shared/lib/mylist';
-import { RouteLink } from '#web/shared/ui/route-link.component';
+import { EntryActions } from '#web/features/catalog/home/entry-actions.component';
 
 const SYNOPSIS_BUDGET = 240;
 
@@ -59,46 +44,6 @@ function SlideFacts({ entry }: Readonly<{ entry: HomeEntry }>) {
   );
 }
 
-function SlideSave({ id }: Readonly<{ id: SubjectId }>) {
-  const t = useT();
-  const { inList, toggle } = useMyList();
-  const saved = inList(id);
-
-  return (
-    <IconButton
-      variant="glass"
-      icon={saved ? 'bookmark-filled' : 'bookmark'}
-      label={t(saved ? 'content.removeFromList' : 'content.addToList')}
-      pressed={saved}
-      active={saved}
-      onPress={() => toggle(id)}
-    />
-  );
-}
-
-function SlideActions({ entry }: Readonly<{ entry: HomeEntry }>) {
-  const t = useT();
-
-  return (
-    <Row wrap gap={12}>
-      {entry.type === 'movie' ? (
-        <Button icon="player-play-filled" label={t('content.play')} asChild>
-          <RouteLink to="/watch/$id" params={{ id: entry.item.id }} />
-        </Button>
-      ) : null}
-      <Button
-        variant={entry.type === 'movie' ? 'glass' : undefined}
-        icon="info-circle"
-        label={t('content.moreInfo')}
-        asChild
-      >
-        {entryLink(entry)}
-      </Button>
-      <SlideSave id={entryId(entry)} />
-    </Row>
-  );
-}
-
 /** What one hero title says about itself, and the ways into it. */
 export function HeroSlide({ entry, note, position }: Readonly<HeroSlideProps>) {
   const s = useStyles(sDefinition);
@@ -118,7 +63,7 @@ export function HeroSlide({ entry, note, position }: Readonly<HeroSlideProps>) {
           {synopsis}
         </Text>
       ) : null}
-      <SlideActions entry={entry} />
+      <EntryActions entry={entry} />
     </Box>
   );
 }
