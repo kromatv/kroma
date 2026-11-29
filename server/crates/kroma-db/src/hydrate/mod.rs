@@ -5,7 +5,7 @@ mod representative;
 
 use rusqlite::{params, Connection};
 
-use kroma_domain::{Kind, MediaFile, MediaItem};
+use kroma_domain::{MediaFile, MediaItem};
 
 use self::representative::apply_files;
 use crate::{audio_analysis, markers, row_to_file, row_to_item, FILE_COLS, IN_CHUNK, ITEM_COLS};
@@ -31,10 +31,7 @@ fn files_for_item(conn: &Connection, item_id: &str) -> rusqlite::Result<Vec<Medi
 pub(crate) fn attach_files(conn: &Connection, item: &mut MediaItem) -> rusqlite::Result<()> {
     let files = files_for_item(conn, &item.id)?;
     apply_files(item, files);
-    // Episodes carry intro/credits markers (skip-intro + next-up-at-credits).
-    if item.kind == Kind::Episode {
-        item.markers = markers::markers_for_item(conn, &item.id)?;
-    }
+    item.markers = markers::markers_for_item(conn, &item.id)?;
     if let Some(fid) = item.default_file_id.clone() {
         item.audio_analysis = audio_analysis::audio_analysis_for_file(conn, &fid)?;
     }
@@ -73,19 +70,12 @@ pub(crate) fn attach_files_batch(
         }
     }
 
-    let episode_ids: Vec<&str> = items
-        .iter()
-        .filter(|i| i.kind == Kind::Episode)
-        .map(|i| i.id.as_str())
-        .collect();
-    let mut markers_by_item = markers::markers_for_items(conn, &episode_ids)?;
+    let mut markers_by_item = markers::markers_for_items(conn, &ids)?;
 
     for item in items.iter_mut() {
         let files = files_by_item.remove(&item.id).unwrap_or_default();
         apply_files(item, files);
-        if item.kind == Kind::Episode {
-            item.markers = markers_by_item.remove(&item.id).unwrap_or_default();
-        }
+        item.markers = markers_by_item.remove(&item.id).unwrap_or_default();
     }
 
     // Loudness analysis of each item's representative file, batched like files.

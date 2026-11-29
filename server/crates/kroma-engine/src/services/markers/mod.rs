@@ -1,11 +1,17 @@
 //! Intro / credits segment detection beyond the chapter titles the probe pass
 //! reads (`infra::probe`). Episodes get the audio-fingerprint pass in `job`,
-//! which aligns a season pairwise; a film has no sibling to align against, so
-//! `credits` reads its ending from the picture (`video`) and its chapter cut.
+//! which aligns a season pairwise and reads the picture (`picture`) of the
+//! endings the audio leaves in doubt; a film has no sibling to align against,
+//! so `credits` reads its ending from the picture (`video`) and its chapter cut.
 
+mod align;
 pub mod credits;
+mod decode;
+mod episode;
 pub mod fingerprint;
 pub mod job;
+mod picture;
+mod season;
 pub mod video;
 
 #[cfg(test)]

@@ -505,15 +505,22 @@ pub(crate) fn test_state_as_package(releases_url: &str) -> SharedState {
 pub(crate) fn write_test_wav(path: &std::path::Path, secs: f32, channels: u16) {
     const RATE: u32 = 11_025;
     let frames = (secs * RATE as f32) as u32;
-    let mut data = Vec::with_capacity(frames as usize * channels as usize * 2);
+    let mut samples = Vec::with_capacity(frames as usize * channels as usize);
     for i in 0..frames {
         for c in 0..channels {
             let hz = 220.0 + 80.0 * f32::from(c);
             let t = i as f32 / RATE as f32;
-            let s = (12_000.0 * (std::f32::consts::TAU * hz * t).sin()) as i16;
-            data.extend_from_slice(&s.to_le_bytes());
+            samples.push((12_000.0 * (std::f32::consts::TAU * hz * t).sin()) as i16);
         }
     }
+    write_wav(path, channels, &samples);
+}
+
+/// Write interleaved `samples` as a `channels`-channel 16-bit PCM WAV at 11025 Hz,
+/// the rate the fingerprint decodes at.
+pub(crate) fn write_wav(path: &std::path::Path, channels: u16, samples: &[i16]) {
+    const RATE: u32 = 11_025;
+    let data: Vec<u8> = samples.iter().flat_map(|s| s.to_le_bytes()).collect();
     let block_align = channels * 2;
     let byte_rate = RATE * u32::from(block_align);
     let mut out = Vec::with_capacity(44 + data.len());

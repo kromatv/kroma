@@ -47,7 +47,10 @@ fn enumerate(state: &SharedState) -> Result<Vec<(String, String)>> {
 // `UNREADABLE_SIG`, so `reconcile` skips it instead of re-fingerprinting on
 // every flap.
 fn season_signature(mode: &str, season: &crate::model::Season) -> Option<String> {
-    let mut parts = vec![mode.to_string()];
+    let mut parts = vec![
+        mode.to_string(),
+        crate::services::markers::job::DETECTION_VERSION.to_string(),
+    ];
     let mut playable = 0usize;
     let mut unreadable = false;
     for ep in &season.episodes {
