@@ -19,6 +19,7 @@
   "discover.requestShow": "Serie anfragen",
   "discover.scope": "Suchbereich",
   "discover.scopeAll": "Überall",
+  "discover.scopeLibrary": "Bibliothek",
   "discover.scopeOption": "{scope}, {count} Titel",
   "discover.seasonN": "Staffel {n}",
   "discover.sectionDiscover": "Entdecken",

@@ -19,6 +19,7 @@
   "discover.requestShow": "Pedir série",
   "discover.scope": "Onde buscar",
   "discover.scopeAll": "Em toda parte",
+  "discover.scopeLibrary": "Biblioteca",
   "discover.scopeOption": "{scope}, {count} títulos",
   "discover.scopeOption_zero": "{scope}, {count} títulos",
   "discover.scopeOption_one": "{scope}, {count} título",

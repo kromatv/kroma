@@ -4,10 +4,10 @@ import type { SearchScope } from '#web/features/requests/discover-search';
 
 const SCOPES: {
   value: SearchScope;
-  labelKey: 'discover.scopeAll' | 'discover.sectionLibrary' | 'discover.sectionDiscover';
+  labelKey: 'discover.scopeAll' | 'discover.scopeLibrary' | 'discover.sectionDiscover';
 }[] = [
   { value: 'all', labelKey: 'discover.scopeAll' },
-  { value: 'library', labelKey: 'discover.sectionLibrary' },
+  { value: 'library', labelKey: 'discover.scopeLibrary' },
   { value: 'discover', labelKey: 'discover.sectionDiscover' },
 ];
 

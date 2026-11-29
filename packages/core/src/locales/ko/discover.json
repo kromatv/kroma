@@ -19,6 +19,7 @@
   "discover.requestShow": "시리즈 요청",
   "discover.scope": "검색 범위",
   "discover.scopeAll": "모든 결과",
+  "discover.scopeLibrary": "라이브러리",
   "discover.scopeOption": "{scope}, 작품 {count}편",
   "discover.seasonN": "시즌 {n}",
   "discover.sectionDiscover": "둘러보기",

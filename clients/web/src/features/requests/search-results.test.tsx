@@ -77,7 +77,7 @@ describe('the search results', () => {
     expect(screen.getByText('Dune')).toBeTruthy();
     expect(screen.getByText('Dune (1984)')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Everywhere, 2 titles' })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'In your library, 1 title' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Library, 1 title' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Discover, 1 title' })).toBeTruthy();
   });
 

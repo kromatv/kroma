@@ -19,6 +19,7 @@
   "discover.requestShow": "シリーズをリクエスト",
   "discover.scope": "検索範囲",
   "discover.scopeAll": "すべての結果",
+  "discover.scopeLibrary": "ライブラリ",
   "discover.scopeOption": "{scope}、{count}作品",
   "discover.seasonN": "シーズン{n}",
   "discover.sectionDiscover": "見つける",

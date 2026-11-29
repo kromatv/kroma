@@ -19,6 +19,7 @@
   "discover.requestShow": "Demander la série",
   "discover.scope": "Où chercher",
   "discover.scopeAll": "Partout",
+  "discover.scopeLibrary": "Bibliothèque",
   "discover.scopeOption": "{scope}, {count} titres",
   "discover.scopeOption_one": "{scope}, {count} titre",
   "discover.seasonN": "Saison {n}",

@@ -19,6 +19,7 @@
   "discover.requestShow": "Request series",
   "discover.scope": "Where to look",
   "discover.scopeAll": "Everywhere",
+  "discover.scopeLibrary": "Library",
   "discover.scopeOption": "{scope}, {count} titles",
   "discover.scopeOption_one": "{scope}, {count} title",
   "discover.seasonN": "Season {n}",

@@ -19,6 +19,7 @@
   "discover.requestShow": "Yêu cầu phim bộ",
   "discover.scope": "Phạm vi tìm kiếm",
   "discover.scopeAll": "Mọi nơi",
+  "discover.scopeLibrary": "Thư viện",
   "discover.scopeOption": "{scope}, {count} phim",
   "discover.seasonN": "Phần {n}",
   "discover.sectionDiscover": "Khám phá",
