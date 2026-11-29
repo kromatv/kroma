@@ -133,6 +133,40 @@ Status: **SHIPPED** under direct play and remux, **AGREED** under transcode.
 - **PLAY-32** (AGREED) - Seeking accuracy is never silently coarsened. A transcoded seek lands
   on the requested frame's keyframe, not a rounded chapter.
 
+## Chapters
+
+Status: **SHIPPED**
+
+A title whose file marks chapters shows them the way a video site does. The viewer sees
+which chapter is playing, where the next one starts, and can jump to one by its name.
+
+**PLAY-63** (SHIPPED) - When a title's file marks two chapters or more, the progress bar is cut
+where each one starts, on every surface.
+
+**PLAY-64** (SHIPPED) - Hovering or scrubbing the bar names the chapter at that point, above the
+time it previews. On the web and on a television, that chapter's part of the bar grows thicker.
+
+**PLAY-65** (SHIPPED) - A chapter the file leaves unnamed, or names only with a number or a
+timestamp, is called *Chapitre N* in the viewer's language, N being its place in the film.
+
+**PLAY-66** (SHIPPED) - The intro and the credits are named as such and drawn in their own tint
+on the bar, whether the file's chapters say so or KROMA found them.
+
+**PLAY-67** (SHIPPED) - A title whose file marks fewer than two chapters has its bar cut only
+where the intro and the credits start and end, and offers no chapter list.
+
+**PLAY-68** (SHIPPED) - On the web and on a television, the player's settings list every
+chapter with the frame it opens on and the time it starts at, the one playing marked.
+
+**PLAY-69** (SHIPPED) - Picking a chapter in that list plays from its start and closes the
+settings.
+
+**PLAY-70** (SHIPPED) - Where there is a pointer, the chapter's name next to the time opens the
+same list.
+
+**PLAY-71** (SHIPPED) - Chapters show for files that were in the library before KROMA read
+them, without a rescan.
+
 ## Resume and continue watching
 
 Status: **SHIPPED**, with the reconciliation rules **AGREED**.

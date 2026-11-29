@@ -1,0 +1,108 @@
+use super::*;
+use crate::db::{Viewing, ViewingEvent};
+use crate::services::reco::catalog::fixtures::film;
+use crate::services::reco::genre::{COMEDY, SCIENCE_FICTION};
+
+fn library() -> Catalog {
+    let mut facts: Vec<_> = (1..=4)
+        .map(|n| film(&format!("dune{n}"), &[SCIENCE_FICTION], &["Rebecca Ferguson"], "Denis Villeneuve"))
+        .collect();
+    facts.extend((1..=30).map(|n| film(&format!("comedy{n}"), &[COMEDY], &[], "")));
+    Catalog::build(facts)
+}
+
+fn finished(title: &str, at: i64) -> ViewingEvent {
+    ViewingEvent {
+        user_id: "ana".into(),
+        title: title.into(),
+        item: title.into(),
+        at,
+        what: Viewing::Progress { finished: true, ratio: 1.0 },
+    }
+}
+
+fn saga() -> Vec<ViewingEvent> {
+    vec![finished("dune1", 100 * DAY), finished("dune2", 101 * DAY), finished("dune3", 102 * DAY)]
+}
+
+fn report(catalog: &Catalog, events: &[ViewingEvent], targets: &[Target]) -> Report {
+    let vectors = VectorCache::new();
+    let replay = Replay { catalog, events, vectors: &vectors };
+    replay.run(targets, |_, _| true)
+}
+
+fn home(report: &Report) -> &Score {
+    &report.scores[0].1
+}
+
+#[test]
+fn a_viewer_who_keeps_to_one_director_finds_the_next_film_in_the_row() {
+    let catalog = library();
+    let events = saga();
+    let targets = replay::targets(&events, 101 * DAY);
+
+    let report = report(&catalog, &events, &targets);
+
+    assert_eq!((report.viewers, report.library), (1, 34));
+    assert_eq!((home(&report).replays, home(&report).hits), (2, 2));
+    assert!(home(&report).reciprocal_rank() >= 0.5, "{}", home(&report).reciprocal_rank());
+    assert!(home(&report).variety() > 0.0);
+    assert!(home(&report).coverage(report.library) > 0.5);
+}
+
+#[test]
+fn a_title_the_library_did_not_hold_yet_is_not_replayed() {
+    let mut late = film("dune2", &[SCIENCE_FICTION], &[], "Denis Villeneuve");
+    late.added_at = 200 * DAY;
+    let catalog = Catalog::build(vec![film("dune1", &[SCIENCE_FICTION], &[], "Denis Villeneuve"), late]);
+    let events = saga();
+    let targets = replay::targets(&events, 101 * DAY);
+
+    let report = report(&catalog, &events, &targets);
+
+    assert_eq!(home(&report).replays, 0);
+    assert_eq!(
+        (home(&report).hit_rate(), home(&report).reciprocal_rank(), home(&report).variety()),
+        (0.0, 0.0, 0.0)
+    );
+}
+
+#[test]
+fn a_replay_ends_where_its_caller_says_so() {
+    let catalog = library();
+    let events = saga();
+    let targets = replay::targets(&events, 101 * DAY);
+    let vectors = VectorCache::new();
+    let replay = Replay { catalog: &catalog, events: &events, vectors: &vectors };
+    let mut seen = Vec::new();
+
+    let report = replay.run(&targets, |done, total| {
+        seen.push((done, total));
+        false
+    });
+
+    assert_eq!(seen, [(1, 2)]);
+    assert_eq!(home(&report).replays, 1);
+}
+
+#[test]
+fn the_report_leads_with_what_it_measured_then_sets_each_variant_against_the_home() {
+    let catalog = library();
+    let events = saga();
+    let targets = replay::targets(&events, 101 * DAY);
+
+    let lines = report(&catalog, &events, &targets).lines(180);
+
+    assert_eq!(lines.len(), 1 + VARIANTS.len());
+    assert!(lines[0].starts_with("2 titles first watched by 1 viewers over the last 180 days"), "{}", lines[0]);
+    assert!(lines[1].starts_with("home: For You held 100.0% of them, mean"), "{}", lines[1]);
+    assert!(lines[2..].iter().all(|line| line.contains("points against the home")));
+    assert!(!lines.iter().any(|line| line.contains("NaN")));
+}
+
+#[test]
+fn a_report_with_no_variant_has_nothing_to_say() {
+    let report = Report { viewers: 0, library: 0, scores: Vec::new() };
+
+    assert!(report.lines(180).is_empty());
+}

@@ -11,8 +11,9 @@ use tracing::{info, warn};
 use crate::db::{self, FileProbe, Pool};
 use crate::infra::events::{Bus, ServerEvent};
 use crate::services::activity::{self, Shared as Activity};
+use crate::services::chapters;
 
-use super::probe_file;
+use super::{probe_file, ProbeResult};
 
 // Half the cores, clamped to 2..4: each ffprobe is a real process, and more at
 // once starves interactive work on a small NAS. `KROMA_PROBE_WORKERS` overrides.
@@ -143,8 +144,8 @@ fn probe_worker_loop(
     }
 }
 
-/// Store the stream columns (+ `probed=1`), derive intro/credits markers from any
-/// embedded chapters, and emit `ItemUpdated` when this is the item's first probed
+/// Store the stream columns (+ `probed=1`) and the chapters, derive intro/credits
+/// markers from them, and emit `ItemUpdated` when this is the item's first probed
 /// file. Shared by the background probe pass and the `pipeline.probe` stage.
 ///
 /// A probe a signal took writes nothing: the file keeps `probed = 0` so a later
@@ -164,18 +165,8 @@ pub fn probe_one(
         warn!(file = %file_id, "ffprobe was killed before it answered; leaving the file unprobed");
         return Ok(());
     };
-    db::set_file_probe(
-        pool,
-        file_id,
-        &FileProbe {
-            duration_ms: result.duration_ms,
-            video: result.video.as_ref(),
-            audio: result.audio.as_ref(),
-            audio_tracks: &result.audio_tracks,
-            subtitles: &result.subtitles,
-            unreadable: result.unreadable.as_deref(),
-        },
-    )?;
+    db::set_file_probe(pool, file_id, &file_probe(&result))?;
+    chapters::store(pool, file_id, &result.chapters)?;
     for (kind, start, end) in super::markers_from_chapters(&result.chapters, result.duration_ms) {
         let _ = db::set_marker(pool, item_id, kind, start, end, "chapters");
     }
@@ -185,4 +176,15 @@ pub fn probe_one(
         });
     }
     Ok(())
+}
+
+fn file_probe(result: &ProbeResult) -> FileProbe<'_> {
+    FileProbe {
+        duration_ms: result.duration_ms,
+        video: result.video.as_ref(),
+        audio: result.audio.as_ref(),
+        audio_tracks: &result.audio_tracks,
+        subtitles: &result.subtitles,
+        unreadable: result.unreadable.as_deref(),
+    }
 }

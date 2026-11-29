@@ -24,7 +24,7 @@ fn ids(ranked: &[Scored]) -> Vec<String> {
 }
 
 fn signals<'a>(taste: &'a Taste, none: &'a HashMap<String, f32>) -> Signals<'a> {
-    Signals { taste, vectors: none, social: none, now: NOW, salt: 7 }
+    Signals { taste, vectors: none, social: none, now: NOW, salt: 7, weights: Weights::HOME }
 }
 
 #[test]
@@ -82,7 +82,7 @@ fn the_same_viewer_gets_the_same_order_all_day_and_another_tomorrow() {
     let none = HashMap::new();
     let on = |salt| {
         ids(&rank(
-            &Signals { taste: &taste, vectors: &none, social: &none, now: NOW, salt },
+            &Signals { taste: &taste, vectors: &none, social: &none, now: NOW, salt, weights: Weights::HOME },
             &catalog.titles,
         ))
     };

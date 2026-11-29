@@ -3,6 +3,7 @@ import { audioSupport, playerSubtitle } from '@kromatv/core';
 import {
   Player as UnifiedPlayer,
   useCast,
+  useChapters,
   useSubtitleAppearance,
   useT,
   useUpNext,
@@ -63,6 +64,7 @@ export function Player({
   const storyboard = useStoryboard(item.id);
   const tileAt = useCallback((sec: number) => storyboard.tile(sec, PREVIEW_W), [storyboard]);
   const upNext = useUpNext(webRuntime.client, t, item, following);
+  const chapters = useChapters(webRuntime.client, item.id);
   const flags = useMemo(() => ({ ...WEB_FLAGS, cast: cast.available }), [cast.available]);
 
   const position = useMemo(() => ({ getPosition: pb.getPosition }), [pb.getPosition]);
@@ -147,7 +149,7 @@ export function Player({
       <UnifiedPlayer.Title>{item.title}</UnifiedPlayer.Title>
       <UnifiedPlayer.Subtitle>{playerSubtitle(t, item)}</UnifiedPlayer.Subtitle>
       {warn ? <UnifiedPlayer.Warning>{warn}</UnifiedPlayer.Warning> : null}
-      <UnifiedPlayer.Transport tileAt={tileAt} />
+      <UnifiedPlayer.Transport chapters={chapters} tileAt={tileAt} />
       <UnifiedPlayer.Subtitles
         appearance={appearance}
         onAppearanceChange={setAppearance}

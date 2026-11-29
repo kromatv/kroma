@@ -2,6 +2,30 @@ import { describe, expect, it } from 'vitest';
 import { baselineVersion, nextStep } from './schema-step';
 
 const EMPTY = 'use kroma_sqlite::Step;\n\npub(super) const STEPS: &[Step] = &[];\n';
+const THROUGH_THE_MACRO = [
+  'use kroma_sqlite::{Run, Step};',
+  '',
+  'macro_rules! sql_step {',
+  '    ($name:literal) => {',
+  '        Step {',
+  '            name: $name,',
+  '            run: Run::Sql(include_str!(concat!("steps/", $name, ".sql"))),',
+  '            rebuilds: false,',
+  '        }',
+  '    };',
+  '}',
+  '',
+  'pub(super) const STEPS: &[Step] = &[',
+  '    sql_step!("0002_upgrade_tasks"),',
+  '    Step {',
+  '        name: "0003_rebuild_items",',
+  '        run: Run::Sql(include_str!("steps/0003_rebuild_items.sql")),',
+  '        rebuilds: true,',
+  '    },',
+  '    sql_step!("0004_notification_dedupe"),',
+  '];',
+  '',
+].join('\n');
 
 describe('nextStep', () => {
   it('numbers the first step after the baseline and imports Run for it', () => {
@@ -23,6 +47,17 @@ describe('nextStep', () => {
       second.steps.indexOf('0003_drop_legacy_tokens'),
     );
     expect(second.steps.trimEnd().endsWith('];')).toBe(true);
+  });
+
+  it('counts the steps the macro lists and appends the next one through it', () => {
+    const step = nextStep(THROUGH_THE_MACRO, 1, 'file_chapters');
+
+    expect(step.name).toBe('0005_file_chapters');
+    expect(
+      step.steps.endsWith(
+        '    sql_step!("0004_notification_dedupe"),\n    sql_step!("0005_file_chapters"),\n];\n',
+      ),
+    ).toBe(true);
   });
 
   it('refuses a name that is not snake_case', () => {

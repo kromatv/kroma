@@ -1,6 +1,7 @@
 // One player chrome for web + TV. Styled with Tailwind, legacy-safe: flex only,
 // no /opacity (see ./tw).
 
+export { type ChapterTrackView, useChapterTrack } from './hooks/use-chapter-track.hook';
 export { PLAYER_ROOT_ID } from './hooks/use-idle-cursor.hook';
 export { RESUME_WINDOW, type ResumeNotice, useResumeNotice } from './hooks/use-resume-notice.hook';
 export {

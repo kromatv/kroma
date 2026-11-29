@@ -42,6 +42,12 @@ describe('the media endpoints', () => {
     { name: 'show', call: (c) => c.media.show(show), method: 'GET', path: '/shows/s1' },
     { name: 'item', call: (c) => c.media.item(spaced), method: 'GET', path: '/items/i%201' },
     {
+      name: 'chapters',
+      call: (c) => c.media.chapters(spaced),
+      method: 'GET',
+      path: '/items/i%201/chapters',
+    },
+    {
       name: 'similar',
       call: (c) => c.media.similar(spaced),
       method: 'GET',
@@ -368,5 +374,17 @@ describe('storyboard', () => {
     await expect(pending.media.storyboard(item)).resolves.toBe('pending');
     await expect(missing.media.storyboard(item)).resolves.toBeNull();
     await expect(ready.media.storyboard(item)).resolves.toEqual(manifest);
+  });
+});
+
+describe('chapters', () => {
+  it('answers the list the server sends, a chapter with no name included', async () => {
+    const chapters = [
+      { startMs: 0, endMs: 96_000, title: 'Opening' },
+      { startMs: 96_000, endMs: 2_760_000 },
+    ];
+    const { client } = recordingClient(() => ({ json: { chapters } }));
+
+    await expect(client.media.chapters(item)).resolves.toEqual(chapters);
   });
 });

@@ -12,7 +12,7 @@ import {
 // thumbnail + time bubble, drawn from the kit's seek-bar paints so it matches
 // the TV seek bar.
 
-import { seekBar } from '@kromatv/ui';
+import { type Chapter, currentChapter, seekBar } from '@kromatv/ui';
 import { formatTimecode } from '@kromatv/ui/intl';
 
 import { Image } from 'expo-image';
@@ -31,6 +31,37 @@ const BAR_H = 6;
 const THUMB_W = 148;
 const KNOB = 14;
 const KNOB_ACTIVE = 18;
+const NO_CHAPTERS: readonly Chapter[] = [];
+
+function ChapterTicks({
+  chapters,
+  durMs,
+}: Readonly<{ chapters: readonly Chapter[]; durMs: number }>) {
+  const s = useStyles(sDefinition);
+  return (
+    <>
+      {chapters
+        .filter((c) => c.startMs > 0 && c.startMs < durMs)
+        .map((c) => (
+          <Box key={c.startMs} style={[s.markerTick, { start: `${(c.startMs / durMs) * 100}%` }]} />
+        ))}
+    </>
+  );
+}
+
+function TimeBubble({ title, sec }: Readonly<{ title: string | null | undefined; sec: number }>) {
+  const s = useStyles(sDefinition);
+  return (
+    <Box style={s.bubble}>
+      {title ? (
+        <Text numberOfLines={1} style={s.bubbleTitle}>
+          {title}
+        </Text>
+      ) : null}
+      <Text style={s.bubbleText}>{formatTimecode(sec)}</Text>
+    </Box>
+  );
+}
 
 export function ScrubBar({
   cur,
@@ -40,7 +71,7 @@ export function ScrubBar({
   onScrubStart,
   onScrubEnd,
   tileFor,
-  markers,
+  chapters = NO_CHAPTERS,
   compact = false,
 }: Readonly<{
   cur: number;
@@ -50,7 +81,7 @@ export function ScrubBar({
   onScrubStart?(): void;
   onScrubEnd?(): void;
   tileFor?: (abs: number) => StoryboardTile | null;
-  markers?: number[];
+  chapters?: readonly Chapter[];
   compact?: boolean;
 }>) {
   const scope = useStyleScope();
@@ -129,9 +160,7 @@ export function ScrubBar({
                 />
               </Box>
             ) : null}
-            <Box style={s.bubble}>
-              <Text style={s.bubbleText}>{formatTimecode(shown)}</Text>
-            </Box>
+            <TimeBubble title={currentChapter(chapters, shown * 1000)?.title} sec={shown} />
           </Box>
         ) : null}
         <Box style={[s.track, compact && s.compactTrack, { backgroundColor: paint.track }]}>
@@ -144,13 +173,7 @@ export function ScrubBar({
             end={{ x: 1, y: 0.5 }}
             style={[s.played, { width: `${playedFrac * 100}%` }]}
           />
-          {dur > 0
-            ? (markers ?? [])
-                .filter((m) => m > 0 && m < dur)
-                .map((m) => (
-                  <Box key={m} style={[s.markerTick, { start: `${(m / dur) * 100}%` }]} />
-                ))
-            : null}
+          <ChapterTicks chapters={chapters} durMs={dur * 1000} />
         </Box>
         <Box
           style={[
@@ -181,6 +204,7 @@ const sDefinition = styles({
   knob: { absolute: true, bg: 'white', borderWidth: 3 },
   previewBox: { absolute: true, bottom: 38, align: 'center', gap: 6, w: THUMB_W },
   thumb: { bg: 'black', radius: radius.md, border: 'borderStrong', overflow: 'hidden' },
-  bubble: { px: 12, py: 4, bg: 'black/80', radius: radius.md },
+  bubble: { px: 12, py: 4, bg: 'black/80', radius: radius.md, align: 'center', maxW: '100%' },
+  bubbleTitle: { color: 'text', fontSize: textRoles.overline.size, fontWeight: '600' },
   bubbleText: { color: 'text', fontSize: textRoles.overline.size, fontVariant: ['tabular-nums'] },
 });

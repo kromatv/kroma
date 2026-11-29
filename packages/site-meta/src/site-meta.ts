@@ -18,7 +18,7 @@ export const site = {
   linguaUrl: 'https://lingua.kroma.tv',
   license: 'AGPL-3.0',
   funding: {
-    github: 'https://github.com/sponsors/maxscharwath',
+    github: 'https://github.com/sponsors/kromatv',
     kofi: 'https://ko-fi.com/kromatv',
   },
   email: {

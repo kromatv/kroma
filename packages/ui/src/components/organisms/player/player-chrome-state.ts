@@ -1,14 +1,10 @@
 import type { usePlayerNav } from './hooks/use-player-nav.hook';
 import type { UpNextData } from './parts/up-next-sheet';
 
-function initialSettingsView(overlay: string | null): 'audio' | 'subtitles' | 'menu' {
-  if (overlay === 'audio') {
-    return 'audio';
-  }
-  if (overlay === 'subtitles') {
-    return 'subtitles';
-  }
-  return 'menu';
+const QUICK_VIEWS = ['audio', 'subtitles', 'chapters'] as const;
+
+function initialSettingsView(overlay: string | null): (typeof QUICK_VIEWS)[number] | 'menu' {
+  return QUICK_VIEWS.find((view) => view === overlay) ?? 'menu';
 }
 
 function hasUpNext(data: UpNextData): boolean {
@@ -21,8 +17,7 @@ function deriveChrome(
   panelCovers: boolean,
   over = false,
 ) {
-  const settingsOpen =
-    nav.overlay === 'settings' || nav.overlay === 'audio' || nav.overlay === 'subtitles';
+  const settingsOpen = nav.overlay === 'settings' || initialSettingsView(nav.overlay) !== 'menu';
   const sheetOpen = nav.overlay === 'sheet';
   // Whether the picture is on the card, not HOW it got there: which hold the
   // card takes is the surface's business (see lib/surface-shrink).

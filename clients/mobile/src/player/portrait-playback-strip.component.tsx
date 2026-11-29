@@ -1,3 +1,4 @@
+import type { Chapter } from '@kromatv/ui';
 import { formatTimecode } from '@kromatv/ui/intl';
 import { Box, IconButton, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { useT } from '#mobile/lib/i18n';
@@ -8,12 +9,12 @@ import type { StoryboardTile } from './use-storyboard.hook';
 
 export function PortraitPlaybackStrip({
   engine,
-  markers,
+  chapters,
   tileFor,
   onFullscreen,
 }: Readonly<{
   engine: Transport;
-  markers?: number[];
+  chapters?: readonly Chapter[];
   tileFor?: (abs: number) => StoryboardTile | null;
   onFullscreen(): void;
 }>) {
@@ -28,7 +29,7 @@ export function PortraitPlaybackStrip({
         buffered={engine.buffered}
         onSeek={engine.seekTo}
         tileFor={tileFor}
-        markers={markers}
+        chapters={chapters}
       />
       <Box style={s.row}>
         <Text style={s.time}>

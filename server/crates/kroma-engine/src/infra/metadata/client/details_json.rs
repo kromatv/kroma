@@ -29,6 +29,12 @@ pub(super) struct Details {
     #[serde(default)]
     pub(super) vote_average: Option<f32>,
     #[serde(default)]
+    pub(super) vote_count: Option<u32>,
+    #[serde(default)]
+    pub(super) belongs_to_collection: Option<Reference>, // movies
+    #[serde(default)]
+    pub(super) recommendations: Option<References>,
+    #[serde(default)]
     pub(super) poster_path: Option<String>,
     #[serde(default)]
     pub(super) backdrop_path: Option<String>,
@@ -78,6 +84,17 @@ pub(super) fn collect_keywords(k: Keywords) -> Vec<String> {
         .filter(|n| !n.is_empty())
         .take(MAX_KEYWORDS)
         .collect()
+}
+
+#[derive(Debug, Deserialize)]
+pub(super) struct Reference {
+    pub(super) id: u64,
+}
+
+#[derive(Debug, Deserialize)]
+pub(super) struct References {
+    #[serde(default)]
+    pub(super) results: Vec<Reference>,
 }
 
 #[derive(Debug, Deserialize)]

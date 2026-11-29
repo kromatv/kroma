@@ -111,6 +111,17 @@ export const Marker = z.object({
 });
 export type Marker = z.infer<typeof Marker>;
 
+/** One chapter of the file a title plays, as the file itself cuts it. `title`
+ * is absent when the file names none. */
+export const Chapter = z.object({
+  startMs: z.number(),
+  endMs: z.number(),
+  title: z.string().nullish(),
+});
+export type Chapter = z.infer<typeof Chapter>;
+
+export const ChapterList = z.object({ chapters: z.array(Chapter) });
+
 /** Server-side loudness-filter variant of the HLS master (night-mode volume
  * leveling for engines with no local audio DSP, e.g. Tizen AVPlay). The names
  * match the client Web Audio compressor modes; either one forces the AAC

@@ -8,6 +8,7 @@
 //! field names and casing must not drift.
 
 mod card;
+mod chapter;
 mod edition;
 mod loudness;
 mod preference;
@@ -16,6 +17,7 @@ mod track_languages;
 mod trailer;
 
 pub use card::*;
+pub use chapter::*;
 pub use edition::*;
 pub use kroma_module_wire::{AudioStream, ColorInfo, HdrFormat, SubtitleTrack, VideoStream};
 pub use loudness::*;

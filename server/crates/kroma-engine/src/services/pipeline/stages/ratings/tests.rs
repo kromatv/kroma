@@ -35,7 +35,7 @@ fn context(state: &SharedState) -> JobContext {
 }
 
 #[test]
-fn only_a_title_missing_its_countries_or_its_genre_ids_is_queued() {
+fn only_a_title_missing_its_countries_its_genre_ids_or_its_taste_facts_is_queued() {
     let state = test_state_with_tmdb("test-key");
     seed_movie(&state, "old");
     seed_movie(&state, "new");
@@ -43,6 +43,7 @@ fn only_a_title_missing_its_countries_or_its_genre_ids_is_queued() {
     let mut rated = legacy(603, "R");
     rated.ratings.insert("US".into(), "R".into());
     rated.tmdb_genre_ids = vec![878];
+    rated.taste.votes = Some(26_000);
     db::set_item_metadata(&state.db, "new", &rated).unwrap();
 
     let queued = enumerate(&state).unwrap();
@@ -173,6 +174,37 @@ fn a_title_rated_before_its_genre_ids_were_kept_is_queued_and_gains_them() {
         vec!["Action".to_string(), "Horreur".to_string()]
     );
     assert_eq!(stored.ratings.len(), 1);
+}
+
+#[test]
+fn a_rated_title_gains_its_keywords_saga_votes_and_what_tmdb_recommends_beside_it() {
+    let state = test_state_with_tmdb("test-key");
+    seed_movie(&state, "dune");
+    let mut rated = legacy(438631, "12");
+    rated.ratings.insert("FR".into(), "12".into());
+    rated.tmdb_genre_ids = vec![878];
+    db::set_item_metadata(&state.db, "dune", &rated).unwrap();
+    let _tmdb = FakeTmdb::start(|path| match path {
+        "/movie/438631" => (
+            200,
+            json!({
+                "id": 438631,
+                "vote_count": 12418,
+                "belongs_to_collection": { "id": 726871, "name": "Dune" },
+                "keywords": { "keywords": [{ "id": 1, "name": "desert" }] },
+                "recommendations": { "results": [{ "id": 693134 }, { "id": 335984 }] },
+            }),
+        ),
+        _ => (404, json!({})),
+    });
+
+    process(&context(&state), "dune").unwrap();
+
+    let stored = db::get_item(&state.db, "dune").unwrap().unwrap().metadata.unwrap();
+    assert_eq!(stored.taste.keywords, ["desert"]);
+    assert_eq!((stored.taste.collection, stored.taste.votes), (Some(726871), Some(12418)));
+    assert_eq!(stored.taste.also_liked, [693134, 335984]);
+    assert!(enumerate(&state).unwrap().is_empty());
 }
 
 #[test]

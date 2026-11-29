@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
 import { act, renderHook } from '@testing-library/react';
-import { createElement, type ReactNode } from 'react';
+import { createElement, Fragment, type ReactNode } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
+import { onScreen } from '#ui/testing';
 import { PEEK_HEIGHT, type UpNextItem } from '../parts/up-next-sheet';
 import { fakeController } from '../player.fixture';
 import { Credits, Resume, UpNext } from '../player-parts';
@@ -15,6 +16,9 @@ const layout = (width: number, height: number) =>
 
 const EMPTY_DATA = { nextEpisodes: [], recommendations: [] };
 
+const onScreenWrapper = ({ children }: { children: ReactNode }) =>
+  onScreen(createElement(Fragment, null, children));
+
 function root(over: Partial<PlayerController> = {}, children?: ReactNode) {
   const controller = fakeController({
     seekTo: vi.fn(),
@@ -22,7 +26,12 @@ function root(over: Partial<PlayerController> = {}, children?: ReactNode) {
     ...over,
   });
   const onClose = vi.fn();
-  const view = renderHook(() => usePlayerRoot({ controller, flags: WEB_FLAGS, onClose, children }));
+  const view = renderHook(
+    () => usePlayerRoot({ controller, flags: WEB_FLAGS, onClose, children }),
+    {
+      wrapper: onScreenWrapper,
+    },
+  );
   return { ...view, controller, onClose };
 }
 

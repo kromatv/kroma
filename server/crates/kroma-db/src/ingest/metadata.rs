@@ -244,6 +244,9 @@ fn stored_json(meta: &Metadata) -> Result<String> {
     if !meta.ratings.is_empty() {
         blob["ratings"] = serde_json::to_value(&meta.ratings)?;
     }
+    if !meta.taste.is_unasked() {
+        blob["taste"] = serde_json::to_value(&meta.taste)?;
+    }
     Ok(blob.to_string())
 }
 

@@ -3,7 +3,7 @@
 
 # Requirement index
 
-847 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
+856 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
 
 ## ACCT - [accounts](accounts/)
 
@@ -813,6 +813,15 @@
 - **PLAY-60** (SHIPPED) - When a trailer cannot be fetched, the player says so plainly. Where the
 - **PLAY-61** (SHIPPED) - A position short of the **resume threshold** does not resume: the title
 - **PLAY-62** (SHIPPED) - Both thresholds judge the stored position each time it is read, so
+- **PLAY-63** (SHIPPED) - When a title's file marks two chapters or more, the progress bar is cut
+- **PLAY-64** (SHIPPED) - Hovering or scrubbing the bar names the chapter at that point, above the
+- **PLAY-65** (SHIPPED) - A chapter the file leaves unnamed, or names only with a number or a
+- **PLAY-66** (SHIPPED) - The intro and the credits are named as such and drawn in their own tint
+- **PLAY-67** (SHIPPED) - A title whose file marks fewer than two chapters has its bar cut only
+- **PLAY-68** (SHIPPED) - On the web and on a television, the player's settings list every
+- **PLAY-69** (SHIPPED) - Picking a chapter in that list plays from its start and closes the
+- **PLAY-70** (SHIPPED) - Where there is a pointer, the chapter's name next to the time opens the
+- **PLAY-71** (SHIPPED) - Chapters show for files that were in the library before KROMA read
 
 ## SURF - [surfaces](surfaces/)
 

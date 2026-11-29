@@ -43,12 +43,13 @@ export function TvHome() {
 
   const { movies } = useConnection();
   const { items: continueItems, refresh: refreshContinue } = useContinue();
-  const { sections, featured } = useRecommend();
+  const { sections, featured, refresh: refreshRows } = useRecommend();
   const { refresh: refreshWatched } = useWatched();
   const { refresh: refreshMyList } = useMyList();
   const { go } = useNav();
   const client = useClient();
   useEffect(() => refreshContinue(), [refreshContinue]);
+  useEffect(() => refreshRows(), [refreshRows]);
   // Re-pull the watched + my-list sets on entry so a title finished in the player
   // (auto-marked) or added on another device shows up the moment we land on Home.
   useEffect(() => refreshWatched(), [refreshWatched]);
