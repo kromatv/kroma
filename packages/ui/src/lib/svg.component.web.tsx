@@ -26,6 +26,8 @@ export const Polyline: El<SVGPolylineElement> = (props) => <polyline {...props} 
 export const Polygon: El<SVGPolygonElement> = (props) => <polygon {...props} />;
 export const Ellipse: El<SVGEllipseElement> = (props) => <ellipse {...props} />;
 export const G: El<SVGGElement> = (props) => <g {...props} />;
+export const Defs: El<SVGDefsElement> = (props) => <defs {...props} />;
+export const Mask: El<SVGMaskElement> = (props) => <mask {...props} />;
 
 /** Render a raw SVG document string.
  *
