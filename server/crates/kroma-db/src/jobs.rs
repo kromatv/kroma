@@ -3,9 +3,15 @@
 
 use rusqlite::OptionalExtension;
 
-use super::{params, Pool, Result, Row};
+use super::{params, Connection, Pool, Result, Row};
 
-use kroma_domain::{JobLog, JobRun};
+use kroma_domain::JobRun;
+
+mod logs;
+#[cfg(test)]
+mod test_support;
+
+pub use logs::*;
 
 const INTERRUPTED: &str = "interrupted by server restart";
 
@@ -76,17 +82,9 @@ pub fn insert_job_run(
     Ok(())
 }
 
-pub fn update_job_run_progress(pool: &Pool, id: &str, done: i64, total: i64) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE job_runs SET progress_done=?2, progress_total=?3 WHERE id=?1",
-        params![id, done, total],
-    )?;
-    Ok(())
-}
-
 /// A run as it was started, so its finish can be recorded even when the start
 /// row never landed.
+#[derive(Clone, Copy)]
 pub struct RunStart<'a> {
     pub id: &'a str,
     pub key: &'a str,
@@ -94,15 +92,44 @@ pub struct RunStart<'a> {
     pub started_ms: i64,
 }
 
-/// Records a run's terminal status, inserting the row if its start was lost.
-pub fn finish_job_run(
-    pool: &Pool,
-    run: &RunStart<'_>,
-    status: &str,
-    finished_ms: i64,
-    error: Option<&str>,
-) -> Result<()> {
-    let conn = pool.get()?;
+/// How a run ended, with the journal it had not written yet and, when its
+/// job is due a prune, how many of its runs to keep.
+pub struct RunEnd<'a> {
+    pub start: RunStart<'a>,
+    pub status: &'a str,
+    pub finished_ms: i64,
+    pub error: Option<&'a str>,
+    pub journal: RunJournal<'a>,
+    pub keep: Option<usize>,
+}
+
+impl<'a> RunEnd<'a> {
+    /// An end with no error, nothing left to write and no prune.
+    pub fn new(start: RunStart<'a>, status: &'a str, finished_ms: i64) -> Self {
+        Self {
+            start,
+            status,
+            finished_ms,
+            error: None,
+            journal: RunJournal::default(),
+            keep: None,
+        }
+    }
+}
+
+/// Records a run's end in one transaction: its terminal row (inserted if its
+/// start was lost), the rest of its journal, and the prune when `keep` is set.
+pub fn end_job_run(pool: &Pool, end: &RunEnd<'_>) -> Result<()> {
+    in_transaction(pool, |conn| {
+        finish_in(conn, end)?;
+        journal_in(conn, end.start.id, &end.journal)?;
+        end.keep
+            .map_or(Ok(()), |keep| prune_in(conn, end.start.key, keep))
+    })
+}
+
+fn finish_in(conn: &Connection, end: &RunEnd<'_>) -> Result<()> {
+    let run = &end.start;
     conn.execute(
         "INSERT INTO job_runs (id, job_key, trigger_kind, status, started_at, finished_at, error) \
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) \
@@ -112,13 +139,21 @@ pub fn finish_job_run(
             run.id,
             run.key,
             run.trigger,
-            status,
+            end.status,
             run.started_ms,
-            finished_ms,
-            error
+            end.finished_ms,
+            end.error
         ],
     )?;
     Ok(())
+}
+
+fn in_transaction<T>(pool: &Pool, write: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
+    let mut conn = pool.get()?;
+    let tx = conn.transaction()?;
+    let written = write(&tx)?;
+    tx.commit()?;
+    Ok(written)
 }
 
 /// Whether `e` is SQLite saying another connection holds the lock, which a
@@ -226,61 +261,20 @@ const OLDER_RUNS: &str = "SELECT id FROM job_runs WHERE job_key=?1 AND id NOT IN
 /// Drop all but the newest `keep` runs for a job, and the logs of the runs it
 /// drops, in one write.
 pub fn prune_job_runs(pool: &Pool, key: &str, keep: usize) -> Result<()> {
-    let mut conn = pool.get()?;
-    let tx = conn.transaction()?;
+    in_transaction(pool, |conn| prune_in(conn, key, keep))
+}
+
+fn prune_in(conn: &Connection, key: &str, keep: usize) -> Result<()> {
     let args = params![key, keep as i64];
-    tx.execute(
+    conn.execute(
         &format!("DELETE FROM job_logs WHERE run_id IN ({OLDER_RUNS})"),
         args,
     )?;
-    tx.execute(
+    conn.execute(
         &format!("DELETE FROM job_runs WHERE id IN ({OLDER_RUNS})"),
         args,
     )?;
-    tx.commit()?;
     Ok(())
-}
-
-const ORPHAN_LOGS: &str = "DELETE FROM job_logs WHERE run_id NOT IN (SELECT id FROM job_runs)";
-
-/// Drop the logs of runs that have no row, which only a run whose start and
-/// finish both failed to land leaves behind. A whole-table pass: run it once,
-/// at startup.
-pub fn drop_orphan_job_logs(pool: &Pool) -> Result<usize> {
-    Ok(pool.get()?.execute(ORPHAN_LOGS, [])?)
-}
-
-pub fn insert_job_log(
-    pool: &Pool,
-    run_id: &str,
-    ts: i64,
-    level: &str,
-    message: &str,
-) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "INSERT INTO job_logs (run_id, ts, level, message) VALUES (?1, ?2, ?3, ?4)",
-        params![run_id, ts, level, message],
-    )?;
-    Ok(())
-}
-
-/// The last `limit` lines, in chronological order.
-pub fn list_job_logs(pool: &Pool, run_id: &str, limit: usize) -> Result<Vec<JobLog>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
-        "SELECT ts, level, message FROM job_logs WHERE run_id=?1 ORDER BY rowid DESC LIMIT ?2",
-    )?;
-    let rows = stmt.query_map(params![run_id, limit as i64], |r| {
-        Ok(JobLog {
-            ts: r.get(0)?,
-            level: r.get(1)?,
-            message: r.get(2)?,
-        })
-    })?;
-    let mut logs = rows.collect::<rusqlite::Result<Vec<_>>>()?;
-    logs.reverse(); // DESC fetch → chronological
-    Ok(logs)
 }
 
 #[cfg(test)]

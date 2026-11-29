@@ -14,6 +14,7 @@ use axum::routing::post;
 use axum::{Extension, Json, Router};
 use kroma_module_supervisor::Supervisor;
 
+use crate::api::util::blocking;
 use crate::model::Category;
 use crate::services::jobs::{Cron, JobContext, RemoteRun};
 use crate::state::SharedState;
@@ -47,29 +48,39 @@ async fn register_job(
         tracing::warn!(module = %body.module_id, key = %body.key, "refusing job key");
         return (StatusCode::BAD_REQUEST, "unusable job key").into_response();
     };
-    let schedule = match body.schedule {
-        Some(expr) if !Cron::is_valid(&expr) => {
+    let run = remote_run(supervisor.clone(), body.module_id.clone(), key.to_string());
+    let (category, schedule) = (category_of(&body, key), schedule_of(&body, key));
+    state.jobs.register_remote(key, category, schedule, run);
+    let overlaid = blocking(move || {
+        state.jobs.load_schedules(&state.db);
+        Ok(())
+    });
+    if let Err(failed) = overlaid.await {
+        return failed;
+    }
+    tracing::info!(module = %body.module_id, key, "registered remote job");
+    StatusCode::NO_CONTENT.into_response()
+}
+
+fn schedule_of(body: &RegisterJobBody, key: &str) -> Option<String> {
+    match &body.schedule {
+        Some(expr) if !Cron::is_valid(expr) => {
             tracing::warn!(module = %body.module_id, key, "job is manual-only: bad cron");
             None
         }
-        given => given,
-    };
-    let category = body.category.parse::<Category>().unwrap_or_else(|()| {
+        given => given.clone(),
+    }
+}
+
+fn category_of(body: &RegisterJobBody, key: &str) -> Category {
+    body.category.parse::<Category>().unwrap_or_else(|()| {
         tracing::warn!(
             category = %body.category,
             key,
             "unknown job category from module; defaulting to acquisition"
         );
         Category::Acquisition
-    });
-    let run = remote_run(supervisor.clone(), body.module_id.clone(), key.to_string());
-    state.jobs.register_remote(key, category, schedule, run);
-    // register_remote seeds only the module's default schedule; overlay any
-    // persisted admin override now that the key exists in the schedules map (the
-    // startup load_schedules ran before this module was up, so it skipped it).
-    state.jobs.load_schedules(&state.db);
-    tracing::info!(module = %body.module_id, key, "registered remote job");
-    StatusCode::NO_CONTENT.into_response()
+    })
 }
 
 fn remote_run(supervisor: Arc<Supervisor>, module_id: String, key: String) -> RemoteRun {
@@ -221,5 +232,33 @@ mod tests {
             .find(|j| j.key == "flood.hourly")
             .expect("job registered");
         assert_eq!(job.schedule, None);
+    }
+
+    #[tokio::test]
+    async fn a_module_job_registered_after_boot_takes_the_schedule_an_admin_saved() {
+        let t = test_app();
+        crate::db::upsert_job_schedule(&t.state.db, "flood.saved", Some("0 3 * * *"), false)
+            .unwrap();
+        let body = serde_json::json!({
+            "moduleId": "tv.kroma.flood",
+            "key": "flood.saved",
+            "category": "maintenance",
+            "schedule": "0 4 * * *",
+        });
+
+        let (status, _) = send(
+            &t.seam,
+            "POST",
+            "/api/_host/register-job",
+            Some("test-host-token"),
+            Some(body),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::NO_CONTENT);
+        let listed = t.state.jobs.list(&t.state);
+        let job = listed.iter().find(|j| j.key == "flood.saved").unwrap();
+        assert_eq!(job.schedule.as_deref(), Some("0 3 * * *"));
+        assert!(!job.enabled);
     }
 }

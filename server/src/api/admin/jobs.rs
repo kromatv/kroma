@@ -31,9 +31,6 @@ pub fn routes() -> Router<SharedState> {
         .route("/jobs/{key}/cancel", post(cancel_job))
 }
 
-// Max log lines returned for one run.
-const LOG_LIMIT: usize = 500;
-
 /// `GET /api/admin/jobs` → every job with its schedule + latest run + next fire.
 pub async fn list_jobs(
     State(state): State<SharedState>,
@@ -145,7 +142,7 @@ pub async fn run_logs(
     AxPath(run_id): AxPath<String>,
 ) -> Result<Response, Response> {
     super::require_any_admin(&user)?;
-    let logs = blocking(move || crate::db::list_job_logs(&state.db, &run_id, LOG_LIMIT)).await?;
+    let logs = blocking(move || state.jobs.run_logs(&state.db, &run_id)).await?;
     Ok(Json(json!({ "logs": logs })).into_response())
 }
 
