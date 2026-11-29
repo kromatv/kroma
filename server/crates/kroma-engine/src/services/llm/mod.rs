@@ -2,9 +2,11 @@
 //! vendor-neutral [`ToolBox`](crate::infra::llm::ToolBox) foundation.
 
 mod budget;
+mod reply;
 mod suggest;
 mod tools;
 
 pub use budget::{localized_reply_budget, reply_budget};
+pub use reply::from_model_json;
 pub use suggest::{covers, regenerate, suggest_for};
 pub use tools::CatalogTools;
