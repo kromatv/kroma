@@ -8,7 +8,7 @@ import { Text } from '#ui/components/atoms/text';
 import { Field } from '#ui/components/molecules/field';
 import { Pagination, paginate } from '#ui/components/molecules/pagination';
 import { SegmentGroup } from '#ui/components/molecules/segment-group';
-import { Select } from '#ui/components/molecules/select';
+import { Select } from '#ui/components/organisms/select';
 import { SearchKeyboard } from '#ui/components/organisms/keyboard';
 import { styles } from '#ui/core';
 import { space } from '#ui/core/tokens';

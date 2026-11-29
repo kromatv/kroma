@@ -4,7 +4,7 @@ import { Box } from '#ui/components/atoms/box';
 import { Button } from '#ui/components/atoms/button';
 import { Text } from '#ui/components/atoms/text';
 import { Field } from '#ui/components/molecules/field';
-import { Select } from '#ui/components/molecules/select';
+import { Select } from '#ui/components/organisms/select';
 import { msg, useForm } from '#ui/lib/form';
 import { useT } from '#ui/services/i18n';
 

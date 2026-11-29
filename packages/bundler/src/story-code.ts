@@ -39,7 +39,8 @@ async function fingerprint(
 
 /**
  * Serves `virtual:kroma-story-code`: what each story declares about itself -
- * its name and its group - keyed by repository-relative path.
+ * its name, its group and the other names it answers to - keyed by
+ * repository-relative path.
  *
  * They are the half a workbench needs BEFORE it loads anything: authored in the
  * story file rather than implied by where it sits, so a list of every component
@@ -63,7 +64,7 @@ export function storyCode(options: StoryCodeOptions): import('vite').Plugin {
     id: 'story-code',
     virtual: 'virtual:kroma-story-code',
     binding: 'STORY_CODE',
-    version: 4,
+    version: 5,
     fingerprint: () => fingerprint(options.tsconfig, include),
     read,
     watch: options.watch ?? include,

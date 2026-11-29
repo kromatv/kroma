@@ -18,6 +18,8 @@ interface StoryEntry {
   id: string;
   name: string;
   group: string;
+  /** Other names the story is searched by. */
+  aka?: readonly string[];
   tier: string;
   /** Where the story was discovered, as the bundler spells it. */
   path?: string;
@@ -49,6 +51,7 @@ function held(story: Story): StoryEntry {
     id: story.id,
     name: story.name,
     group: story.group,
+    aka: story.aka,
     tier: story.tier,
     path: story.path,
     ready: () => story,

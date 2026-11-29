@@ -50,6 +50,7 @@ interface Row {
   id: string;
   name: string;
   group: string;
+  aka?: readonly string[];
   tier: string;
   path: string;
   demos: readonly string[];
@@ -135,6 +136,7 @@ function entryOf(row: Row, registry: LazyRegistry): StoryEntry {
     id: row.id,
     name: row.name,
     group: row.group,
+    aka: row.aka,
     tier: row.tier,
     path: row.path,
     ready: () => done,
@@ -164,7 +166,8 @@ function entryOf(row: Row, registry: LazyRegistry): StoryEntry {
 
 function rowAt(path: string, code: StoryCode | undefined): Omit<Row, 'demos'> {
   const name = code?.name ?? nameFromPath(path, STORY_MDX);
-  return { id: slug(name), name, group: code?.group ?? UNFILED, tier: tierFor(path), path };
+  const group = code?.group ?? UNFILED;
+  return { id: slug(name), name, group, aka: code?.aka, tier: tierFor(path), path };
 }
 
 /**

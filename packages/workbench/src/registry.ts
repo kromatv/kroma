@@ -21,6 +21,7 @@ function slug(name: string): string {
 interface Searchable {
   name: string;
   group: string;
+  aka?: readonly string[];
   tier?: string;
   summary?: string;
 }
@@ -32,10 +33,12 @@ const GROUP_GLYPH: Record<string, IconName> = {
   Guides: 'book',
   Foundations: 'palette',
   Layout: 'layout',
+  Navigation: 'compass',
   Actions: 'pointer',
   Input: 'forms',
   Overlays: 'stack-2',
   Feedback: 'progress',
+  Display: 'list-details',
   Media: 'photo',
   Player: 'player-play',
   Brand: 'diamond',
@@ -53,7 +56,7 @@ function matches(entry: Searchable, query: string): boolean {
     return true;
   }
   const needle = query.toLowerCase();
-  return [entry.name, entry.group, entry.tier, entry.summary].some((field) =>
+  return [entry.name, entry.group, entry.tier, entry.summary, ...(entry.aka ?? [])].some((field) =>
     (field ?? '').toLowerCase().includes(needle),
   );
 }
@@ -65,10 +68,12 @@ function matches(entry: Searchable, query: string): boolean {
 const GROUP_ORDER = [
   'Foundations',
   'Layout',
+  'Navigation',
   'Actions',
   'Input',
   'Overlays',
   'Feedback',
+  'Display',
   'Media',
   'Player',
   'Brand',

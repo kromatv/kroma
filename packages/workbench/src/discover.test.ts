@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type Context, discoverMetro, discoverVite, type Modules } from './discover';
+import { storyEntries } from './entry';
 import type { PropDoc } from './props';
 
 const BUTTON = 'src/components/atoms/button/button.story.mdx';
@@ -13,8 +14,8 @@ const cardDoc = () => null;
 
 // A compiled `.story.mdx` arrives as the module itself, not under `default`:
 // discovery reads `story`, `__scenes` and the document straight off it.
-const modules = (): Modules => ({
-  [CARD]: { default: cardDoc, story: { group: 'Input', render: () => null } } as never,
+const modules = (card: object = { group: 'Input', render: () => null }): Modules => ({
+  [CARD]: { default: cardDoc, story: card } as never,
   [DEMO]: { default: demoComponent },
   [BUTTON]: { default: buttonDoc, story: { group: 'Actions', render: () => null } } as never,
   'src/components/atoms/button/button.tsx': { default: demoComponent },
@@ -107,8 +108,7 @@ describe('discoverVite', () => {
   });
 });
 
-const context = (): Context => {
-  const found = modules();
+const context = (found: Modules = modules()): Context => {
   const load = (id: string) => found[id];
   return Object.assign(load as Context, { keys: () => Object.keys(found) });
 };
@@ -116,6 +116,12 @@ const context = (): Context => {
 describe('discoverMetro', () => {
   it('finds the same stories through Metro’s context', () => {
     expect(discoverMetro(context()).map((s) => s.id)).toEqual(['button', 'card']);
+  });
+
+  it('answers to the other names a story’s own module declares, with no index to read', () => {
+    const found = modules({ group: 'Input', aka: ['Tile'], render: () => null });
+    const entries = storyEntries(discoverMetro(context(found)));
+    expect(entries.map((entry) => entry.aka)).toEqual([undefined, ['Tile']]);
   });
 
   it('keeps the file each story was found at, in Metro’s own spelling', () => {

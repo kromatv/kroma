@@ -6,7 +6,7 @@ import { Box } from '#ui/components/atoms/box';
 import { Focusable, type FocusableProps } from '#ui/components/atoms/focusable';
 import { Icon } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
-import { selectTriggerVariants } from '#ui/components/molecules/select';
+import { selectTriggerVariants } from '#ui/components/organisms/select';
 import { useControl } from '#ui/lib/control';
 import { CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
 import { useLocaleDefault, useTDefault } from '#ui/services/i18n';

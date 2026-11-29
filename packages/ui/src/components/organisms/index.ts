@@ -113,6 +113,17 @@ export type {
 } from './resizable';
 export { Resizable, useResizablePanel } from './resizable';
 export type {
+  SelectDismissReason,
+  SelectItemProps,
+  SelectOpenDetails,
+  SelectOpenReason,
+  SelectOption,
+  SelectRootProps,
+  SelectTriggerProps,
+  SelectValueDetails,
+} from './select';
+export { Select, selectTriggerVariants } from './select';
+export type {
   SelectionBarActionsProps,
   SelectionBarItemProps,
   SelectionBarPlacement,

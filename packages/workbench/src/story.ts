@@ -66,6 +66,8 @@ interface DemoDef {
 interface StoryCommon<A extends Args> {
   name: string;
   group: string;
+  /** Other names the component is known by, so a search finds it by them. */
+  aka?: readonly string[];
   variants?: VariantSource;
   /** Variant groups to leave out of the derived controls, for a recipe that
    *  belongs to a PART while the story renders the Root: the Root cannot take
@@ -100,6 +102,10 @@ interface StoryMdxCommon<A extends Args> {
    * `OtpField`); write it only where the derivation is wrong. */
   name?: string;
   group: string;
+  /** Other names the component is known by (`Sheet` for a `Drawer`), so
+   * the palette finds it by them before its module is fetched. Written as
+   * literals: the build reads them without running the story. */
+  aka?: readonly string[];
   variants?: VariantSource;
   /** Variant groups to leave out of the derived controls; see StoryCommon. */
   omit?: readonly string[];
@@ -163,6 +169,7 @@ interface Story {
   id: string;
   name: string;
   group: string;
+  aka?: readonly string[];
   tier: string;
   /** Absent until the registry attaches the file the story was discovered at. */
   path?: string;
@@ -261,6 +268,7 @@ function story<const A extends Args = Record<string, never>, P extends object = 
     id: slug(def.name),
     name: def.name,
     group: def.group,
+    aka: def.aka,
     // Overwritten by the registry, the only thing that knows the file path.
     tier: 'Other',
     args,

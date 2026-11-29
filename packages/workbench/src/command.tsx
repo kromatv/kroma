@@ -39,7 +39,7 @@ function entriesOf(stories: readonly StoryEntry[], pages: readonly Page[] = []):
       label: story.name,
       group: story.group,
       icon: glyphFor(story.group),
-      keywords: story.tier,
+      keywords: [story.tier, ...(story.aka ?? [])].join(' '),
       meta: story.group,
     })),
   ];

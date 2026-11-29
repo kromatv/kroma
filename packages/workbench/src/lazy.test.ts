@@ -15,7 +15,7 @@ const buttonDoc = () => null;
 
 const CODES: StoryCodes = {
   [BUTTON]: { name: 'Button', group: 'Actions' },
-  [LIST_ROW]: { name: 'ListRow', group: 'Layout' },
+  [LIST_ROW]: { name: 'ListRow', group: 'Layout', aka: ['Item'] },
 };
 
 const modules = (): Loaders => ({
@@ -61,6 +61,11 @@ describe('the index, before anything is fetched', () => {
       'ListRow/Layout',
       'Button/Actions',
     ]);
+  });
+
+  it('answers to the other names the build read, before anything is fetched', () => {
+    const index = indexVite({ modules: modules(), codes: CODES });
+    expect(index.map((entry) => entry.aka)).toEqual([['Item'], undefined]);
   });
 
   it('reads each story’s atomic level out of the path it was found at', () => {
