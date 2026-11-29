@@ -3,7 +3,7 @@
 
 # Requirement index
 
-856 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
+857 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
 
 ## ACCT - [accounts](accounts/)
 
@@ -370,7 +370,7 @@
 - **BROWSE-2** (SHIPPED) - A viewer with no history still opens on a full page: with nothing to
 - **BROWSE-3** (SHIPPED) - The home is the same on every surface: the same sections, in the same
 - **BROWSE-4** (SHIPPED) - The order of a row sways from one day to the next and holds still
-- **BROWSE-5** (SHIPPED) - Every section names one of five layouts: a **rail** of posters; a
+- **BROWSE-5** (SHIPPED) - Every section names one of six layouts: a **rail** of posters; a
 - **BROWSE-6** (SHIPPED) - A client is only sent the layouts it says it can draw. A layout it
 - **BROWSE-7** (SHIPPED) - An app released before a layout existed therefore keeps a home it can
 - **BROWSE-8** (SHIPPED) - A section may say one line about an entry: why it is offered to this
@@ -433,6 +433,7 @@
 - **BROWSE-65** (SHIPPED) - A subtitle file beside a video, and a subtitle downloaded for it,
 - **BROWSE-66** (SHIPPED) - With both filters set, a series passes only when one of its episodes
 - **BROWSE-67** (SHIPPED) - A viewer who may request titles searches TMDB as well as the
+- **BROWSE-68** (SHIPPED) - A page features at most one collection: the season's theme while it
 
 ## DISC - [discovery](discovery/)
 
