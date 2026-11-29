@@ -112,6 +112,7 @@ async fn a_film_started_since_the_tag_was_taken_gets_the_new_home() {
         Some(progress),
     )
     .await;
+    t.state.progress.flush().unwrap();
 
     let (status, _, again) = raw(
         &t.app,

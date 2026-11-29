@@ -202,6 +202,7 @@ async fn progress_round_trips_per_user() {
     assert_eq!(entry["itemId"], json!(id));
     assert_eq!(entry["positionMs"], json!(60_000));
 
+    t.state.progress.flush().unwrap();
     let (status, list) = get(&t.app, "/api/progress", Some(&t.token)).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(list.as_array().map(Vec::len), Some(1));

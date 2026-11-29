@@ -133,7 +133,9 @@ pub fn show_progress_one(
 mod tests {
     use super::*;
     use crate::playback::test_support::*;
-    use crate::playback::{continue_watching, mark_watched, save_progress, upsert_progress};
+    use crate::playback::{
+        PositionSave, continue_watching, mark_watched, upsert_progress, write_saves,
+    };
 
     #[test]
     fn show_progress_and_one_compute_percent() {
@@ -256,7 +258,12 @@ mod tests {
         let (pool, uid) = pool_with_user();
         seed_show(&pool, "s1", "e", 4);
 
-        save_progress(&pool, &uid, "e1", 920_000, Some(1_000_000), 90).unwrap();
+        let finished = PositionSave {
+            duration_ms: Some(1_000_000),
+            finished: true,
+            ..saved(&uid, "e1", 920_000)
+        };
+        write_saves(&pool, &[finished]).unwrap();
         let one = show_progress_one(&pool, (&uid, "s1"), WatchThresholds::default()).unwrap();
         let all = show_progress(&pool, &uid, WatchThresholds::default()).unwrap();
 

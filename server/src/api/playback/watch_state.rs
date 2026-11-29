@@ -5,6 +5,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 
+use super::progress::overrule;
 use crate::api::util::query;
 use crate::api::visibility::{self, AuthViewer, Viewer};
 use crate::db;
@@ -20,14 +21,7 @@ pub async fn mark_watched(
     if let Err(resp) = visibility::gate_saved(&state, &viewer, &subject_id).await {
         return resp;
     }
-    match query(&state.db, move |pool| {
-        db::mark_watched(&pool, &viewer.user.id, &subject_id)
-    })
-    .await
-    {
-        Ok(()) => StatusCode::NO_CONTENT.into_response(),
-        Err(resp) => resp,
-    }
+    overrule(&state, (viewer.user.id, subject_id), db::mark_watched).await
 }
 
 /// `DELETE /api/watched/:id` (Bearer) → 204. Clears the watched flag.
@@ -39,14 +33,7 @@ pub async fn unmark_watched(
     if let Err(resp) = visibility::gate_saved(&state, &viewer, &subject_id).await {
         return resp;
     }
-    match query(&state.db, move |pool| {
-        db::unmark_watched(&pool, &viewer.user.id, &subject_id)
-    })
-    .await
-    {
-        Ok(()) => StatusCode::NO_CONTENT.into_response(),
-        Err(resp) => resp,
-    }
+    overrule(&state, (viewer.user.id, subject_id), db::unmark_watched).await
 }
 
 /// `GET /api/watched` (Bearer) → `string[]` (item ids the user marked watched).

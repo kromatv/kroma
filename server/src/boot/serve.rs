@@ -112,11 +112,23 @@ pub async fn run(
     // Blocking: each module runs its own shutdown hooks.
     let _ = tokio::task::spawn_blocking(move || supervisor.stop_all()).await;
     drop(seam);
-    let network = state.network.clone();
-    if let Ok(Err(e)) = tokio::task::spawn_blocking(move || network.flush()).await {
-        tracing::warn!("the last network tallies could not be written: {e:#}");
-    }
+    write_what_is_pending(&state).await;
     Ok(())
+}
+
+async fn write_what_is_pending(state: &state::SharedState) {
+    let (network, progress) = (state.network.clone(), state.progress.clone());
+    let written = tokio::task::spawn_blocking(move || (network.flush(), progress.flush())).await;
+    if let Ok((tallies, positions)) = written {
+        warn_unwritten(tallies, "the last network tallies");
+        warn_unwritten(positions, "the last resume positions");
+    }
+}
+
+fn warn_unwritten(written: anyhow::Result<()>, what: &str) {
+    if let Err(e) = written {
+        tracing::warn!("{what} could not be written: {e:#}");
+    }
 }
 
 fn open_seam(

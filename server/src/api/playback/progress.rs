@@ -10,8 +10,9 @@ use serde_json::json;
 
 use crate::api::util::query;
 use crate::api::visibility::{self, AuthViewer, Title};
-use crate::db;
+use crate::db::{self, ItemMarks};
 use crate::i18n::ContentLocale;
+use crate::services::progress::Reported;
 use crate::services::settings;
 use crate::state::SharedState;
 
@@ -26,7 +27,8 @@ pub struct ProgressBody {
 /// `PUT /api/progress/:id` (Bearer) `{ positionMs, durationMs }` → 200
 /// `{ watched }`. The server applies the watched rule here, once for every
 /// client: past the credits marker or the played threshold the item is flagged
-/// watched, and the position is kept.
+/// watched, and the position is kept. The answer waits on no write: the save is
+/// written in the background, and reads of this item see it at once.
 pub async fn save_progress(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,
@@ -36,21 +38,46 @@ pub async fn save_progress(
     if let Err(resp) = visibility::gate(&state, &viewer, Title::Item(&item_id)).await {
         return resp;
     }
-    let pos = body.position_ms.max(0);
-    let played_percent = settings::played_percent(&state.settings);
+    let marks = match item_marks(&state, &item_id).await {
+        Ok(marks) => marks,
+        Err(resp) => return resp,
+    };
+    let reported = Reported {
+        user_id: viewer.user.id,
+        item_id,
+        position_ms: body.position_ms.max(0),
+        duration_ms: body.duration_ms,
+    };
+    let watched = state
+        .progress
+        .save(reported, marks, settings::played_percent(&state.settings));
+    Json(json!({ "watched": watched })).into_response()
+}
+
+async fn item_marks(state: &SharedState, item_id: &str) -> Result<ItemMarks, Response> {
+    if let Some(marks) = state.progress.cached_marks(item_id) {
+        return Ok(marks);
+    }
+    let id = item_id.to_owned();
+    let marks = query(&state.db, move |pool| db::item_marks(&pool, &id)).await?;
+    state.progress.remember_marks(item_id, marks);
+    Ok(marks)
+}
+
+/// Runs `write` for one account and item once every save made before it is
+/// written, answering 204.
+pub(super) async fn overrule(
+    state: &SharedState,
+    (user_id, item_id): (String, String),
+    write: fn(&db::Pool, &str, &str) -> anyhow::Result<()>,
+) -> Response {
+    let progress = state.progress.clone();
     match query(&state.db, move |pool| {
-        db::save_progress(
-            &pool,
-            &viewer.user.id,
-            &item_id,
-            pos,
-            body.duration_ms,
-            played_percent,
-        )
+        progress.after_pending(|| write(&pool, &user_id, &item_id))
     })
     .await
     {
-        Ok(watched) => Json(json!({ "watched": watched })).into_response(),
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
         Err(resp) => resp,
     }
 }
@@ -64,19 +91,13 @@ pub async fn delete_progress(
     if let Err(resp) = visibility::gate(&state, &viewer, Title::Item(&item_id)).await {
         return resp;
     }
-    match query(&state.db, move |pool| {
-        db::delete_progress(&pool, &viewer.user.id, &item_id)
-    })
-    .await
-    {
-        Ok(()) => StatusCode::NO_CONTENT.into_response(),
-        Err(resp) => resp,
-    }
+    overrule(&state, (viewer.user.id, item_id), db::delete_progress).await
 }
 
 /// `GET /api/progress/:id` (Bearer) → `ProgressEntry | null` for one item, so the
 /// player can resume without fetching the whole list. `resumable` says whether
-/// it should: past the resume threshold and not yet watched.
+/// it should: past the resume threshold and not yet watched. A save not yet
+/// written reads as it will once it is.
 pub async fn get_progress(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,
@@ -86,8 +107,9 @@ pub async fn get_progress(
         return resp;
     }
     let thresholds = settings::watch_thresholds(&state.settings);
-    match query(&state.db, move |pool| {
-        db::get_progress(&pool, (&viewer.user.id, &item_id), thresholds)
+    let progress = state.progress.clone();
+    match query(&state.db, move |_| {
+        progress.read((&viewer.user.id, &item_id), thresholds)
     })
     .await
     {

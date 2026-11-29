@@ -53,3 +53,14 @@ pub(super) fn seed_show(pool: &Pool, sid: &str, prefix: &str, n: i64) {
         .unwrap();
     }
 }
+
+pub(super) fn saved(user_id: &str, item_id: &str, position_ms: i64) -> super::PositionSave {
+    super::PositionSave {
+        user_id: user_id.to_string(),
+        item_id: item_id.to_string(),
+        position_ms,
+        duration_ms: Some(120_000),
+        updated_at: "2021-01-01T00:00:00Z".to_string(),
+        finished: false,
+    }
+}

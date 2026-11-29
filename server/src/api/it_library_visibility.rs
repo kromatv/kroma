@@ -247,6 +247,7 @@ async fn another_accounts_watch_state_does_not_leak_a_hidden_title() {
         let (status, _) = send(&h.app.app, method, &uri, owner, body).await;
         assert_eq!(status, answer, "{uri}");
     }
+    h.app.state.progress.flush().unwrap();
 
     let (_status, owner_progress) = get(&h.app.app, "/api/progress", owner).await;
     assert_eq!(owner_progress.as_array().map(Vec::len), Some(1));

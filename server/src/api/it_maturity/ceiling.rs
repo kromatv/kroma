@@ -125,6 +125,7 @@ async fn leave_watch_state_on_hidden_titles(h: &HeldHousehold) {
         let (status, _) = send(&h.app.app, "PUT", &uri, Some(&h.viewer), body).await;
         assert!(status.is_success(), "{uri}: {status}");
     }
+    h.app.state.progress.flush().unwrap();
 }
 
 async fn watch_state_lengths(h: &HeldHousehold) -> Vec<Option<usize>> {
