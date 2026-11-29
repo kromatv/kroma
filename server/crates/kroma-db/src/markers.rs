@@ -1,4 +1,4 @@
-//! Episode segment markers: one row per `(item_id, kind)`, bounds in ms.
+//! Segment markers of episodes and films: one row per `(item_id, kind)`, bounds in ms.
 
 use super::{params, Connection, Pool, Result};
 use kroma_domain::{Marker, MarkerKind};
@@ -131,6 +131,16 @@ pub fn set_marker(
     Ok(())
 }
 
+/// Drops what an earlier detection wrote for `kind` on `item_id`, leaving a
+/// manual marker in place, so a new run's verdict replaces the old one.
+pub fn clear_detected_marker(pool: &Pool, item_id: &str, kind: MarkerKind) -> Result<()> {
+    pool.get()?.execute(
+        "DELETE FROM markers WHERE item_id = ?1 AND kind = ?2 AND source <> 'manual'",
+        params![item_id, kind_str(kind)],
+    )?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -188,6 +198,43 @@ mod tests {
         let conn = p.get().unwrap();
         let m = &markers_for_item(&conn, "e1").unwrap()[0];
         assert_eq!((m.start_ms, m.end_ms), (100, 200));
+    }
+
+    #[test]
+    fn clearing_a_detected_marker_keeps_the_manual_one_and_the_other_kind() {
+        let p = pool_with_item();
+        set_marker(&p, "e1", MarkerKind::Intro, 0, 5_000, "fingerprint").unwrap();
+        set_marker(&p, "e1", MarkerKind::Credits, 60_000, 65_000, "manual").unwrap();
+
+        clear_detected_marker(&p, "e1", MarkerKind::Intro).unwrap();
+        clear_detected_marker(&p, "e1", MarkerKind::Credits).unwrap();
+
+        let conn = p.get().unwrap();
+        let left = markers_for_item(&conn, "e1").unwrap();
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].kind, MarkerKind::Credits);
+    }
+
+    #[test]
+    fn a_film_is_hydrated_with_its_markers_like_an_episode() {
+        let p = pool_with_item();
+        p.get()
+            .unwrap()
+            .execute(
+                "INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','Film','mkv','lib','t')",
+                [],
+            )
+            .unwrap();
+        set_marker(&p, "m1", MarkerKind::Credits, 5_000_000, 5_400_000, "chapters").unwrap();
+
+        let one = crate::media::get_item(&p, "m1").unwrap().unwrap();
+        let conn = p.get().unwrap();
+        let many = crate::hydrate::items_by_ids_ordered(&conn, &["m1"]).unwrap();
+
+        assert_eq!(one.markers.len(), 1);
+        assert_eq!(one.markers[0].start_ms, 5_000_000);
+        assert_eq!(many[0].markers.len(), 1);
+        assert_eq!(many[0].markers[0].kind, MarkerKind::Credits);
     }
 
     #[test]
