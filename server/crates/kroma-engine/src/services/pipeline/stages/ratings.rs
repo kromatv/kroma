@@ -1,10 +1,11 @@
-//! Pipeline stage `ratings`: every country's age rating and the genre ids for
-//! a film or a show enriched before they were kept (ACCT-157, ACCT-183), one
-//! TMDB request per title.
+//! Pipeline stage `ratings`: every country's age rating, the genre ids and the
+//! taste facts for a film or a show enriched before they were kept (ACCT-157,
+//! ACCT-183), one TMDB request per title.
 
 use anyhow::Result;
 
 use crate::db;
+use crate::domain::metadata::TasteFacts;
 use crate::domain::ratings::reader_rating;
 use crate::infra::metadata::{Target, facts_by_id};
 use crate::model::{CountryRatings, Kind, Metadata};
@@ -43,7 +44,7 @@ fn unrated(id: String, meta: Option<&Metadata>) -> Option<(String, String)> {
 }
 
 fn lacks_facts(meta: &Metadata) -> bool {
-    meta.ratings.is_empty() || meta.tmdb_genre_ids.is_empty()
+    meta.ratings.is_empty() || meta.tmdb_genre_ids.is_empty() || meta.taste.is_unasked()
 }
 
 struct Asked<'a> {
@@ -79,7 +80,8 @@ impl Asked<'_> {
             .ok_or_else(|| anyhow::anyhow!("TMDB did not answer for {}", meta.tmdb_id))?;
         let rated = self.fill_ratings(&mut meta, facts.ratings);
         let sorted = fill_genres(&mut meta, (facts.genres, facts.genre_ids));
-        Ok((rated || sorted).then_some(meta))
+        let tasted = fill_taste(&mut meta, facts.taste);
+        Ok((rated || sorted || tasted).then_some(meta))
     }
 
     fn fill_ratings(&self, meta: &mut Metadata, ratings: CountryRatings) -> bool {
@@ -99,6 +101,14 @@ fn fill_genres(meta: &mut Metadata, (names, ids): (Vec<String>, Vec<u32>)) -> bo
     }
     meta.genres = names;
     meta.tmdb_genre_ids = ids;
+    true
+}
+
+fn fill_taste(meta: &mut Metadata, taste: TasteFacts) -> bool {
+    if taste.is_unasked() || !meta.taste.is_unasked() {
+        return false;
+    }
+    meta.taste = taste;
     true
 }
 

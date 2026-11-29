@@ -6,6 +6,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::ratings::{AgeRating, CountryRatings};
 
+mod taste;
+
+pub use taste::TasteFacts;
+
 /// Provider metadata for one movie or show. Serialized to clients and
 /// round-tripped through the DB's `metadata` JSON column (hence `Deserialize`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -80,6 +84,9 @@ pub struct Metadata {
     /// The rating a reader is shown, picked from `ratings`.
     #[serde(rename = "ageRating", default, skip_serializing_if = "Option::is_none")]
     pub age_rating: Option<AgeRating>,
+    /// Kept in the database blob and never sent to a client, like `ratings`.
+    #[serde(default, skip_serializing)]
+    pub taste: TasteFacts,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -196,6 +203,7 @@ impl Metadata {
             tmdb_url: String::new(),
             ratings: Default::default(),
             age_rating: None,
+            taste: TasteFacts::default(),
         }
     }
 }
@@ -324,6 +332,7 @@ mod tests {
             tmdb_url: "https://themoviedb.org/movie/603".into(),
             ratings: Default::default(),
             age_rating: None,
+            taste: TasteFacts::default(),
         }
     }
 

@@ -29,3 +29,5 @@ pub use unsettled::{unsettle_shows, unsettled_shows, UNSETTLED_SHOWS_KEY};
 
 #[cfg(test)]
 mod stored_ratings_tests;
+#[cfg(test)]
+mod stored_taste_tests;

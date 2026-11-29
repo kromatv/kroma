@@ -7,6 +7,7 @@ mod details;
 mod details_json;
 mod lookup;
 mod ratings;
+mod taste;
 
 pub(crate) use certification::country_of;
 pub use lookup::{lookup, lookup_all, lookup_all_by_id};
