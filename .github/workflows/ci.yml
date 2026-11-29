@@ -151,11 +151,19 @@ jobs:
           "$RUNNER_TEMP/kroma-python/bin/python" -m coverage run --rcfile=server/updater/.coveragerc -m unittest discover -s server/updater -v
           "$RUNNER_TEMP/kroma-python/bin/python" -m coverage report --rcfile=server/updater/.coveragerc
           "$RUNNER_TEMP/kroma-python/bin/python" -m coverage xml --rcfile=server/updater/.coveragerc
+      - name: Release script tests
+        if: matrix.shard == 1
+        run: |
+          "$RUNNER_TEMP/kroma-python/bin/python" -m coverage run --rcfile=.github/scripts/.coveragerc -m unittest discover -s .github/scripts -v
+          "$RUNNER_TEMP/kroma-python/bin/python" -m coverage report --rcfile=.github/scripts/.coveragerc
+          "$RUNNER_TEMP/kroma-python/bin/python" -m coverage xml --rcfile=.github/scripts/.coveragerc
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.shard == 1
         with:
           name: coverage-python
-          path: coverage/python/coverage.xml
+          path: |
+            coverage/python/coverage.xml
+            coverage/python/scripts.xml
           retention-days: 1
           if-no-files-found: error
       # A dot-directory: without include-hidden-files the upload finds nothing.
