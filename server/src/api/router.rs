@@ -15,10 +15,10 @@ use tower_http::trace::TraceLayer;
 
 use super::spa::{accepts_html, spa_cache_headers};
 use super::{
-    accounts, admin, cast, chosen_art, diagnostics, direct, discover, handoff, home, images,
-    inbound, invites, mail, media, metadata, modules, monitoring, notifications, online_subs,
-    origin, passkeys, people, pin, playback, plugin, profiling, recommend, releases, rematch,
-    remote_art, reports, requests, search, server_status, sso, stream, suggest, themes,
+    accounts, admin, cast, chapters, chosen_art, diagnostics, direct, discover, handoff, home,
+    images, inbound, invites, mail, media, metadata, modules, monitoring, notifications,
+    online_subs, origin, passkeys, people, pin, playback, plugin, profiling, recommend, releases,
+    rematch, remote_art, reports, requests, search, server_status, sso, stream, suggest, themes,
     title_edits, trailers, ws,
 };
 use crate::api::error::json_error;
@@ -149,6 +149,7 @@ fn content_routes(state: &SharedState) -> Router<SharedState> {
     // is not library bytes.
     Router::new()
         .merge(media::routes())
+        .merge(chapters::routes())
         .merge(server_status::routes())
         .merge(direct::routes())
         .merge(stream::protected_routes())

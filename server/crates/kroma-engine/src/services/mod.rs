@@ -8,6 +8,7 @@ pub mod art_refill;
 pub mod auth;
 pub mod backup;
 pub mod cast;
+pub mod chapters;
 pub mod demo;
 pub mod direct;
 pub mod email;

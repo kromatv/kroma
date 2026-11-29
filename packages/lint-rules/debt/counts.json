@@ -482,7 +482,6 @@
     "packages/core/src/lang-table.ts": 1,
     "packages/mail-relay/worker/mail-relay-worker.ts": 1,
     "packages/ui/bundler/bundler.ts": 1,
-    "packages/ui/src/components/organisms/player/parts/seek-bar/seek-bar.component.tsx": 1,
     "packages/ui/src/components/organisms/player/parts/stats-panel/stats-panel.component.tsx": 1
   },
   "eslint/max-lines-per-function": {
@@ -1403,7 +1402,7 @@
     "packages/ui/src/components/organisms/player/parts/countdown-card/countdown-card.component.tsx": 1,
     "packages/ui/src/components/organisms/player/parts/post-play/post-play.component.tsx": 1,
     "packages/ui/src/components/organisms/player/parts/resume-prompt/resume-prompt.component.tsx": 1,
-    "packages/ui/src/components/organisms/player/parts/seek-bar/seek-bar.component.tsx": 2,
+    "packages/ui/src/components/organisms/player/parts/seek-bar/seek-bar.component.tsx": 1,
     "packages/ui/src/components/organisms/player/parts/seek-bar/seek-bar.fixtures.tsx": 1,
     "packages/ui/src/components/organisms/player/parts/settings-panel/settings-panel.component.tsx": 1,
     "packages/ui/src/components/organisms/player/parts/settings-panel/settings/audio-panel.component.tsx": 1,

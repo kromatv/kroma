@@ -42,6 +42,7 @@ export const IconQuality = glyph('badge-4k', 22, 1.8);
 export const IconAudioFilter = glyph('adjustments-horizontal', 22, 1.8);
 export const IconAppearance = glyph('typography', 22, 1.8);
 export const IconSpeed = glyph('gauge', 22, 1.8);
+export const IconChapters = glyph('list-details', 22, 1.8);
 export const IconReport = glyph('flag', 22, 1.8);
 export const IconStop = glyph('player-stop-filled', 52);
 export const IconEndsAt = glyph('clock', 15, 1.8);

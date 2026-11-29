@@ -29,7 +29,7 @@ export const story = defineStory({
   },
 });
 
-The progress bar, aware of what it is scrubbing through. Each chapter is its OWN segment with its own played fill and buffered zone, so the shape of the film is visible before you touch it, and the intro and credits segments are tinted, which is what makes "skip the recap" a target rather than a guess. With no chapter data it degrades to one continuous segment rather than disappearing. `seekPreview` is the pending scrub position: the bar shows where you are *going*, while playback stays where it is.
+The progress bar, aware of what it is scrubbing through. Each chapter is its OWN segment with its own played fill and buffered zone, so the shape of the film is visible before you touch it, and the intro and credits segments are tinted, which is what makes "skip the recap" a target rather than a guess. The segment under the pointer, or under the playhead while the remote holds the bar, thickens, and the preview names its chapter above the time. With no chapter data the bar is cut where the intro and credits markers are, and with neither it degrades to one continuous segment rather than disappearing. `seekPreview` is the pending scrub position: the bar shows where you are *going*, while playback stays where it is.
 
 ```tsx
 <SeekBar
@@ -63,6 +63,7 @@ The progress bar, aware of what it is scrubbing through. Each chapter is its OWN
 
 <Do>
 - Pass real `chapters` when the file has them: the segments are the navigation.
+- Give `onChapters` where a chapter list exists, so the name above the bar opens it.
 - Keep `seekPreview` separate from `cur`. The bar must show the target, not jump playback.
 </Do>
 

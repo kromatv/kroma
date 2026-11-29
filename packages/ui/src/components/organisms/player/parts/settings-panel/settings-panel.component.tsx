@@ -18,13 +18,14 @@ import type { ControlId, PanelHandle } from '#ui/components/organisms/player/lib
 import { playerStyle } from '#ui/components/organisms/player/lib/style';
 import type { SubtitleAppearance } from '#ui/components/organisms/player/lib/subtitle-appearance';
 import { VIRTUAL_FOCUS } from '#ui/lib/player/virtual-focus';
-import type { PlayerController } from '#ui/components/organisms/player/types';
+import type { Chapter, PlayerController } from '#ui/components/organisms/player/types';
 
 import { useStyles } from '#ui/core/styles';
 import { FocusScroll } from '#ui/lib/focus-scroll.component';
 import { FocusScope, useLockFocusBehind } from '#ui/lib/focus-scope.component';
 import { usePanelTravel } from '#ui/lib/player/panel-travel.hook';
 import { useT } from '#ui/services/i18n';
+import type { StoryboardTile } from '#ui/services/storyboard.hook';
 import type { PlayerReportCategory } from '../../media-types';
 import { menuEntries, movedEntries, panelTitle, type View } from './settings/entries';
 import type { SubtitleGenBundle } from './settings/gen';
@@ -34,6 +35,10 @@ import { TitleBar } from './settings/title-bar.component';
 
 interface SettingsPanelProps {
   controller: PlayerController;
+  /** The film's own chapters. Two or more grow a Chapters row that lists them. */
+  chapters?: readonly Chapter[];
+  /** The storyboard frame at a second, for each chapter's picture. */
+  tileAt?: (sec: number) => StoryboardTile | null;
   /** Controls the transport row had no room for (see ../lib/metrics). The panel
    *  grows a row for each, so a narrow window moves them here instead of losing
    *  them. Empty on any stage wide enough for the whole row. */
@@ -82,8 +87,13 @@ const panelWidth = (width: number | string, scope: StyleScope) =>
 
 const panelPad = (x: number, y: number, scope: StyleScope) =>
   sharedStyle(`settings:pad:${x}:${y}`, { paddingHorizontal: x, paddingVertical: y }, scope);
+const NO_CHAPTERS: readonly Chapter[] = [];
+const NO_TILE = () => null;
+
 export function SettingsPanel({
   controller,
+  chapters = NO_CHAPTERS,
+  tileAt = NO_TILE,
   appearance,
   onAppearanceChange,
   statsOn,
@@ -126,6 +136,7 @@ export function SettingsPanel({
       statsOn,
       onToggleStats,
       canReport: Boolean(onReport),
+      chapters,
       go: setView,
     }),
   ];
@@ -187,11 +198,14 @@ export function SettingsPanel({
                 ref={subRef}
                 view={view}
                 controller={controller}
+                chapters={chapters}
+                tileAt={tileAt}
                 appearance={appearance}
                 onAppearanceChange={onAppearanceChange}
                 subtitleGen={subtitleGen}
                 onReport={onReport}
                 onBack={backToMenu}
+                onClose={onClose}
               />
             )}
           </FocusScroll>

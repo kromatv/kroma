@@ -8,6 +8,7 @@ import { useStyles } from '#ui/core/styles';
 import { useInsideFocusScope } from '#ui/lib/focus-presence';
 import { FocusColumn, FocusScope } from '#ui/lib/focus-scope.component';
 import { PLAYER_ROOT_ID } from './hooks/use-idle-cursor.hook';
+import type { ChapterTrackView } from './hooks/use-chapter-track.hook';
 import { usePlayerRoot } from './hooks/use-player-root.hook';
 import { surfaceShrink } from './lib/surface-shrink';
 import { CreditsCard } from './parts/credits-card';
@@ -23,6 +24,10 @@ import { Transport } from './parts/transport';
 import { UpNextSheet } from './parts/up-next-sheet';
 import { PlayerScope } from './player-parts';
 import type { PlayerCloseDetails, PlayerController, PlayerFlags } from './types';
+
+function whenListed(track: ChapterTrackView, open: () => void): (() => void) | undefined {
+  return track.listed.length > 0 ? open : undefined;
+}
 
 export interface PlayerRootProps {
   controller: PlayerController;
@@ -77,7 +82,8 @@ function Root({
     onAppearanceChange,
     subtitleGen,
     onReport,
-    rawChapters,
+    chapterTrack,
+    openChapters,
     tileAt,
     stageSize,
     onStageLayout,
@@ -213,7 +219,8 @@ function Root({
 
               <Transport
                 controller={c}
-                chapters={rawChapters}
+                chapters={chapterTrack.chapters}
+                onChapters={whenListed(chapterTrack, openChapters)}
                 tileAt={tileAt}
                 metrics={metrics}
                 nav={nav}
@@ -248,6 +255,8 @@ function Root({
               covers={panel.covers}
               scale={metrics.scale}
               controller={c}
+              chapters={chapterTrack.listed}
+              tileAt={tileAt}
               appearance={appearance}
               onAppearanceChange={onAppearanceChange}
               statsOn={statsOn}

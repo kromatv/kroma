@@ -20,6 +20,7 @@ import type {
   PlayerFlags,
   PlayerCloseDetails,
 } from '../types';
+import { useChapterTrack } from './use-chapter-track.hook';
 import { useIdleCursor } from './use-idle-cursor.hook';
 import { usePlayerEnding } from './use-player-ending.hook';
 import { usePlayerNav } from './use-player-nav.hook';
@@ -74,7 +75,6 @@ function usePlayerRoot({
   const onAppearanceChange = slots.subtitles?.onAppearanceChange ?? NO_APPEARANCE_CHANGE;
   const subtitleGen = slots.subtitles?.gen ?? NO_SUBTITLE_GEN;
   const onReport = slots.report?.onReport;
-  const rawChapters = slots.transport?.chapters;
   const tileAt = slots.transport?.tileAt ?? NO_TILE;
   // Seeded from the window so the first frame is not measured at zero, then kept
   // honest by the root's own layout. Read once rather than through
@@ -118,6 +118,7 @@ function usePlayerRoot({
   const px = scaler(metrics.scale);
 
   const seek = useSeekNudge(c);
+  const chapterTrack = useChapterTrack(slots.transport?.chapters, markers, c.dur);
   const volumeFlash = useVolumeFlash();
   const volumeMax = c.volumeMax ?? 1;
   const setVolume = (level: number) => {
@@ -197,6 +198,7 @@ function usePlayerRoot({
 
   const { openOverlay } = nav;
   const openSheet = () => openOverlay('sheet');
+  const openChapters = () => openOverlay('chapters');
   // Close first: pip, cast and the next episode all change what is on screen, and
   // leaving the panel over it would hide the thing just asked for.
   const runOverflow = (id: ControlId) => {
@@ -218,7 +220,8 @@ function usePlayerRoot({
     onAppearanceChange,
     subtitleGen,
     onReport,
-    rawChapters,
+    chapterTrack,
+    openChapters,
     tileAt,
     stageSize,
     onStageLayout,

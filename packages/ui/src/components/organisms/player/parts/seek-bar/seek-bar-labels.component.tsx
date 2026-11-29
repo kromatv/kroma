@@ -8,6 +8,8 @@ export interface SeekBarLabelsProps {
   total: string;
   endsAt: string;
   chapterLabel?: string;
+  /** Pressing the chapter's name opens the chapter list. Without it the name is text. */
+  onChapters?: () => void;
   scale?: number;
 }
 
@@ -16,6 +18,7 @@ export function SeekBarLabels({
   total,
   endsAt,
   chapterLabel,
+  onChapters,
   scale = 1,
 }: Readonly<SeekBarLabelsProps>) {
   const scope = useStyleScope();
@@ -27,7 +30,9 @@ export function SeekBarLabels({
       <Text lines={1} style={sized.timeShrink}>
         {elapsed}
         {chapterLabel ? (
-          <Text style={sized.timeMuted} color="text/50">{` · ${chapterLabel}`}</Text>
+          <Text style={sized.timeMuted} color="text/50" onPress={onChapters}>
+            {onChapters ? ` · ${chapterLabel} ›` : ` · ${chapterLabel}`}
+          </Text>
         ) : null}
       </Text>
       <Text lines={1} style={sized.time} color="text/50">

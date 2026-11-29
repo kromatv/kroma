@@ -6,6 +6,7 @@ import {
   TV_FLAGS,
   UP_NEXT_ART_W,
   type UpNextItem,
+  useChapters,
   useSubtitleAppearance,
   useT,
   useUpNext,
@@ -58,6 +59,7 @@ export function TvPlayer() {
   useCastTarget(item, controller);
   const [appearance, setAppearance] = useSubtitleAppearance();
   const storyboard = useStoryboard(client, item.id);
+  const chapters = useChapters(client, item.id);
   const tileAt = useCallback((sec: number) => storyboard.tile(sec, PREVIEW_W), [storyboard]);
 
   // Upcoming episodes (series autoplay uses [0]) + the up-next sheet data.
@@ -162,7 +164,7 @@ export function TvPlayer() {
     >
       <Player.Title>{item.title}</Player.Title>
       {subtitle ? <Player.Subtitle>{subtitle}</Player.Subtitle> : null}
-      <Player.Transport tileAt={tileAt} />
+      <Player.Transport chapters={chapters} tileAt={tileAt} />
       <Player.Subtitles
         appearance={appearance}
         onAppearanceChange={setAppearance}

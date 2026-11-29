@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Chapter } from '#ui/components/organisms/player/types';
-import { currentChapter, currentChapterIndex, normalizeChapters } from './chapters';
+import {
+  chapterTitle,
+  chapterTrack,
+  currentChapter,
+  currentChapterIndex,
+  nameChapters,
+  normalizeChapters,
+} from './chapters';
 
 const raw = (startMs: number, title = `c${startMs}`, kind?: Chapter['kind']): Chapter => ({
   startMs,
@@ -81,5 +88,97 @@ describe('currentChapter', () => {
 
   it('returns null when there are no chapters', () => {
     expect(currentChapter([], 10)).toBeNull();
+  });
+});
+
+const intro = { kind: 'intro', startMs: 60_000, endMs: 150_000 } as const;
+const credits = { kind: 'credits', startMs: 2_400_000, endMs: 2_580_000 } as const;
+const DUR = 2_580_000;
+
+describe('chapterTitle', () => {
+  it.each(['Chapter 01', 'Chapitre 3', 'Kapitel 12', '07', '00:05:12.000', '1:02:03', '  '])(
+    'drops %j, a name that only numbers or times the chapter',
+    (title) => {
+      expect(chapterTitle(title)).toBe('');
+    },
+  );
+
+  it('keeps a real name, trimmed', () => {
+    expect(chapterTitle('  The heist ')).toBe('The heist');
+    expect(chapterTitle(null)).toBe('');
+  });
+});
+
+describe('chapterTrack', () => {
+  it('keeps the file chapters and marks the ones the markers cover', () => {
+    const track = chapterTrack(
+      [
+        { startMs: 0, endMs: 0, title: 'Cold open' },
+        { startMs: 60_000, endMs: 0, title: 'Chapter 2' },
+        { startMs: 150_000, endMs: 0, title: 'The plan' },
+        { startMs: 2_400_000, endMs: 0 },
+      ],
+      [intro, credits],
+      DUR,
+    );
+
+    expect(track.fromFile).toBe(true);
+    expect(track.chapters.map((c) => [c.title, c.kind])).toEqual([
+      ['Cold open', 'chapter'],
+      ['', 'intro'],
+      ['The plan', 'chapter'],
+      ['', 'credits'],
+    ]);
+  });
+
+  it('cuts a file with no chapters where its markers start and end', () => {
+    const track = chapterTrack([], [intro, credits], DUR);
+
+    expect(track.fromFile).toBe(false);
+    expect(track.chapters.map((c) => [c.startMs, c.endMs, c.kind])).toEqual([
+      [0, 60_000, 'chapter'],
+      [60_000, 150_000, 'intro'],
+      [150_000, 2_400_000, 'chapter'],
+      [2_400_000, DUR, 'credits'],
+    ]);
+  });
+
+  it('leaves out a sliver shorter than a second, such as an intro that opens the file', () => {
+    const track = chapterTrack(null, [{ kind: 'intro', startMs: 400, endMs: 90_000 }], DUR);
+
+    expect(track.chapters.map((c) => c.kind)).toEqual(['intro', 'chapter']);
+  });
+
+  it('draws one plain bar with neither chapters nor markers, or before the runtime is known', () => {
+    expect(chapterTrack(null, null, DUR).chapters).toEqual([]);
+    expect(chapterTrack(null, [intro], 0).chapters).toEqual([]);
+  });
+});
+
+describe('nameChapters', () => {
+  const names = { intro: 'Intro', credits: 'Credits', numbered: (n: number) => `Chapter ${n}` };
+
+  it('names an untitled file chapter by its kind, else by its number', () => {
+    const track = chapterTrack(
+      [
+        { startMs: 0, endMs: 0 },
+        { startMs: 60_000, endMs: 0 },
+        { startMs: 150_000, endMs: 0, title: 'The plan' },
+      ],
+      [intro],
+      DUR,
+    );
+
+    expect(nameChapters(track, names).map((c) => c.title)).toEqual([
+      'Chapter 1',
+      'Intro',
+      'The plan',
+    ]);
+  });
+
+  it('leaves the stretches the markers cut unnamed', () => {
+    const track = chapterTrack([], [intro, credits], DUR);
+
+    expect(nameChapters(track, names).map((c) => c.title)).toEqual(['', 'Intro', '', 'Credits']);
   });
 });
