@@ -149,6 +149,7 @@ pub struct HomeMemo {
     pub(super) catalog: crate::services::reco::CatalogMemo,
     pub(crate) world: super::world::WorldTrending,
     pub(super) phrases: Phrases,
+    pub(super) noted: super::shown::Noted,
 }
 
 impl HomeMemo {

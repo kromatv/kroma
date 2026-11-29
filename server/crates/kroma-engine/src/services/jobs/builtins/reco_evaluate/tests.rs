@@ -38,4 +38,5 @@ fn a_finished_film_is_replayed_and_every_variant_reported() {
     assert!(lines[1].contains("1 titles first watched by 1 viewers over the last 180 days"), "{lines:?}");
     assert!(lines.iter().any(|line| line.starts_with("info: home: For You held")), "{lines:?}");
     assert!(lines.iter().any(|line| line.starts_with("info: taste alone:")), "{lines:?}");
+    assert!(lines.last().unwrap().contains("For You has noted nothing it showed yet"), "{lines:?}");
 }

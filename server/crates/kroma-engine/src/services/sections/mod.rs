@@ -16,6 +16,7 @@ mod memo;
 mod page;
 mod rows;
 mod shelves;
+mod shown;
 pub mod taste;
 mod themed;
 mod themes;
@@ -25,6 +26,7 @@ pub mod world;
 pub use cache::VectorCache;
 pub use memo::{hero, home, HomeMemo};
 pub use page::{adapt, Accepts};
+pub use shown::note_shown;
 pub use warm::{embed_phrases, warm_up};
 
 use crate::db::{self, Pool};

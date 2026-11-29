@@ -204,3 +204,36 @@ async fn home_opens_on_a_hero_for_a_client_that_draws_one() {
     assert!(!hero["items"].as_array().unwrap().is_empty());
     assert_eq!(hero["items"][0]["item"].get("files"), None, "a card carries no files");
 }
+
+async fn noted_for_you(t: &crate::api::test_support::TestApp) -> Vec<String> {
+    for _ in 0..200 {
+        let noted = crate::db::for_you_shown_since(&t.state.db, 0).expect("the noted titles");
+        if !noted.is_empty() {
+            return noted.into_iter().map(|shown| shown.title_id).collect();
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    Vec::new()
+}
+
+#[tokio::test]
+async fn the_head_of_the_for_you_row_a_viewer_is_served_is_noted() {
+    let t = test_app();
+
+    let (status, home) = get(&t.app, "/api/home", Some(&t.token)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    let for_you: Vec<Value> = home
+        .as_array()
+        .expect("sections")
+        .iter()
+        .filter(|s| s["id"] == "for-you")
+        .cloned()
+        .collect();
+    let mut head: Vec<String> = entry_ids(&Value::Array(for_you)).into_iter().take(8).collect();
+    let mut noted = noted_for_you(&t).await;
+    head.sort();
+    noted.sort();
+    assert!(!head.is_empty());
+    assert_eq!(noted, head);
+}
