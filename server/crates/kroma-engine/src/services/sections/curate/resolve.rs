@@ -27,7 +27,7 @@ pub struct CuratedSpec {
 /// Parse a model reply (tolerant of fences/prose) into curated specs.
 pub fn parse_curate(text: &str) -> anyhow::Result<Vec<CuratedSpec>> {
     let json = extract_json_array(text).ok_or_else(|| anyhow::anyhow!("no JSON array in reply"))?;
-    let specs = serde_json::from_str::<Vec<CuratedSpec>>(json)?
+    let specs = crate::services::llm::from_model_json::<Vec<CuratedSpec>>(json)?
         .into_iter()
         .take(MAX_LLM)
         .collect();

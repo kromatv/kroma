@@ -193,7 +193,7 @@ pub fn parse_response(
     vocabulary: &[String],
 ) -> anyhow::Result<(String, Vec<GenSection>)> {
     let json = extract_json(text).ok_or_else(|| anyhow::anyhow!("no JSON object in reply"))?;
-    let out: LlmOut = serde_json::from_str(json)?;
+    let out: LlmOut = crate::services::llm::from_model_json(json)?;
 
     let mut sections = Vec::new();
     let mut seen = std::collections::HashSet::new();

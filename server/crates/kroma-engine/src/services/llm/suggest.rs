@@ -162,7 +162,7 @@ fn parse(text: &str) -> Option<Spec> {
     if end <= start {
         return None;
     }
-    serde_json::from_str(&text[start..=end]).ok()
+    super::from_model_json(&text[start..=end]).ok()
 }
 
 #[cfg(test)]
