@@ -1,10 +1,13 @@
-use std::sync::{Arc, PoisonError};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::thread;
 use std::time::{Duration, Instant};
 
 use kroma_http::egress::Decision;
 use kroma_module_host::{NetworkOffer, NetworkSeal};
 
 use super::Network;
+use crate::point::Point;
 
 pub const NO_NETWORK: &str = "no network is running, and this call may not go direct";
 
@@ -20,6 +23,39 @@ pub type NetworkProviders = Arc<dyn Fn() -> Vec<String> + Send + Sync>;
 pub(super) struct Offers {
     offers: Vec<NetworkOffer>,
     a_provider_is_silent: bool,
+}
+
+/// The last answer of the `network` point, served while a newer one is asked for.
+#[derive(Default)]
+pub(super) struct OfferCache {
+    kept: Mutex<Option<(Instant, Offers)>>,
+    asking: AtomicBool,
+}
+
+impl OfferCache {
+    fn kept(&self) -> Option<(Instant, Offers)> {
+        self.kept.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+
+    fn keep(&self, offers: Offers) {
+        *self.kept.lock().unwrap_or_else(PoisonError::into_inner) = Some((Instant::now(), offers));
+    }
+
+    #[cfg(test)]
+    pub(super) fn age(&self) {
+        let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some((at, _)) = kept.as_mut() {
+            *at = Instant::now().checked_sub(OFFERS_TTL).unwrap_or(*at);
+        }
+    }
+}
+
+struct Asking(Arc<OfferCache>);
+
+impl Drop for Asking {
+    fn drop(&mut self) {
+        self.0.asking.store(false, Ordering::Release);
+    }
 }
 
 impl Network {
@@ -63,45 +99,59 @@ impl Network {
     }
 
     fn current_offers(&self) -> Offers {
-        let cached = self.offers.lock().unwrap_or_else(PoisonError::into_inner).clone();
-        if let Some((at, offers)) = cached {
-            if at.elapsed() < OFFERS_TTL {
-                return offers;
+        match self.offers.kept() {
+            Some((at, offers)) if at.elapsed() < OFFERS_TTL => offers,
+            Some((_, offers)) => {
+                self.ask_in_background();
+                offers
+            }
+            None => {
+                let offers = ask_for_offers(&self.networks, &self.providers);
+                self.offers.keep(offers.clone());
+                offers
             }
         }
-        let offers = self.ask_for_offers();
-        *self.offers.lock().unwrap_or_else(PoisonError::into_inner) =
-            Some((Instant::now(), offers.clone()));
-        offers
     }
 
-    fn ask_for_offers(&self) -> Offers {
-        let answers = self
-            .networks
-            .answers::<_, Vec<NetworkOffer>>("list", &serde_json::json!({}));
-        let mut offers: Vec<NetworkOffer> = Vec::new();
-        let mut answered = Vec::new();
-        for (module, answer) in answers {
-            let Some(list) = answer else {
-                tracing::warn!(module = %module, "a network provider did not answer");
+    fn ask_in_background(&self) {
+        if self.offers.asking.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        let asking = Asking(Arc::clone(&self.offers));
+        let (networks, providers) = (self.networks.clone(), Arc::clone(&self.providers));
+        let spawned = thread::Builder::new()
+            .name("kroma-network-offers".into())
+            .spawn(move || asking.0.keep(ask_for_offers(&networks, &providers)));
+        if let Err(error) = spawned {
+            tracing::warn!(%error, "could not ask the network providers again");
+        }
+    }
+}
+
+fn ask_for_offers(networks: &Point, providers: &NetworkProviders) -> Offers {
+    let answers = networks.answers::<_, Vec<NetworkOffer>>("list", &serde_json::json!({}));
+    let mut offers: Vec<NetworkOffer> = Vec::new();
+    let mut answered = Vec::new();
+    for (module, answer) in answers {
+        let Some(list) = answer else {
+            tracing::warn!(module = %module, "a network provider did not answer");
+            continue;
+        };
+        answered.push(module.clone());
+        for offer in list {
+            if offers.iter().any(|kept| kept.name == offer.name) {
+                tracing::warn!(module = %module, network = %offer.name, "a network name is taken");
                 continue;
-            };
-            answered.push(module.clone());
-            for offer in list {
-                if offers.iter().any(|kept| kept.name == offer.name) {
-                    tracing::warn!(module = %module, network = %offer.name, "a network name is taken");
-                    continue;
-                }
-                offers.push(offer);
             }
+            offers.push(offer);
         }
-        let a_provider_is_silent = (self.providers)()
-            .iter()
-            .any(|provider| !answered.contains(provider));
-        Offers {
-            offers,
-            a_provider_is_silent,
-        }
+    }
+    let a_provider_is_silent = providers()
+        .iter()
+        .any(|provider| !answered.contains(provider));
+    Offers {
+        offers,
+        a_provider_is_silent,
     }
 }
 

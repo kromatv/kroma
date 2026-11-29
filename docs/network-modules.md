@@ -28,7 +28,11 @@ a network module should do nothing else.
 
 ### `network/list`
 
-The core asks every provider what it offers, at most every 5 seconds.
+The core asks every provider what it offers, at most every 5 seconds. Only the
+first call after a start waits for that answer: every later one is ruled on
+the last answer while the next is asked for, so a provider that is slow to
+answer holds up no connection. A stale answer fails closed: a network that
+went down meanwhile refuses the connection, it never goes direct.
 
 ```json
 [
