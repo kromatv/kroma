@@ -11,9 +11,8 @@ import {
   Icon,
   InputGroup,
   PageHeader,
-  SegmentGroup,
+  Select,
   styles,
-  useBreakpoint,
   useStyles,
 } from '@kromatv/ui/kit';
 import type { SearchScope } from '#web/features/requests/discover-search';
@@ -30,9 +29,9 @@ import { useAuth } from '#web/shared/lib/auth';
 
 const TYPES: {
   value: DiscoverType;
-  labelKey: 'discover.all' | 'discover.movies' | 'discover.shows';
+  labelKey: 'discover.typeAll' | 'discover.movies' | 'discover.shows';
 }[] = [
-  { value: 'all', labelKey: 'discover.all' },
+  { value: 'all', labelKey: 'discover.typeAll' },
   { value: 'movie', labelKey: 'discover.movies' },
   { value: 'tv', labelKey: 'discover.shows' },
 ];
@@ -41,7 +40,7 @@ const GUTTER = { paddingStart: 'var(--gutter-web)', paddingEnd: 'var(--gutter-we
 
 const sDefinition = styles({
   searchBox: { width: '100%', maxWidth: 672 },
-  scopeBar: { width: '100%', maxWidth: 672, mt: 12 },
+  scopeBar: { mt: 16 },
   page: { minWidth: 0, pb: 80 },
   gutter: GUTTER,
   hero: { ...GUTTER, position: 'relative', pt: 36 },
@@ -58,25 +57,27 @@ const sDefinition = styles({
   aboveWash: { position: 'relative' },
 });
 
+const typeOf = (value: string): DiscoverType =>
+  TYPES.find((tp) => tp.value === value)?.value ?? 'all';
+
 function TypePicker({
   type,
   setType,
 }: Readonly<{ type: DiscoverType; setType: (t: DiscoverType) => void }>) {
   const t = useT();
-  const phone = useBreakpoint() === 'base';
   return (
-    <SegmentGroup.Root
-      size={phone ? 'sm' : 'md'}
-      label={t('discover.title')}
-      value={type}
-      onValueChange={setType}
-    >
-      {TYPES.map((tp) => (
-        <SegmentGroup.Item key={tp.value} value={tp.value}>
-          <SegmentGroup.Label>{t(tp.labelKey)}</SegmentGroup.Label>
-        </SegmentGroup.Item>
-      ))}
-    </SegmentGroup.Root>
+    <Box w={{ base: '100%', md: 200 }}>
+      <Select.Root
+        label={t('discover.typeLabel')}
+        value={type}
+        onValueChange={(next) => setType(typeOf(next))}
+      >
+        <Select.Trigger block size="md" />
+        {TYPES.map((tp) => (
+          <Select.Item key={tp.value} value={tp.value} label={t(tp.labelKey)} />
+        ))}
+      </Select.Root>
+    </Box>
   );
 }
 

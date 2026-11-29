@@ -37,5 +37,7 @@
   "discover.title": "Rechercher",
   "discover.trending": "Tendances cette semaine",
   "discover.trendingMovies": "Films tendance",
-  "discover.trendingShows": "Séries tendance"
+  "discover.trendingShows": "Séries tendance",
+  "discover.typeAll": "Films et séries",
+  "discover.typeLabel": "Type de titre"
 }

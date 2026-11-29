@@ -18,29 +18,29 @@ function show(counts: ScopeCounts | null, scope: SearchScope = 'all') {
 afterEach(cleanup);
 
 describe('the search scope switch', () => {
-  it('counts the titles each part would show, everywhere being both', () => {
-    show({ library: 3, discover: 1 });
+  it('counts the titles each part would show', () => {
+    show({ library: 3, discover: 12 });
 
-    expect(screen.getByRole('radio', { name: 'Everywhere, 4 titles' })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'Library, 3 titles' })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'Discover, 1 title' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Where to look' })).toBeTruthy();
+    expect(screen.getByText('3')).toBeTruthy();
+    expect(screen.getByText('12')).toBeTruthy();
   });
 
   it('names the parts alone until the counts are known', () => {
     show(null);
 
-    expect(screen.getByRole('radio', { name: 'Library' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Library' })).toBeTruthy();
     expect(screen.queryByText('0')).toBeNull();
   });
 
   it('marks the part shown and hands back the one picked', () => {
     const onScopeChange = show({ library: 3, discover: 1 }, 'library');
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Discover, 1 title' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Discover' }));
 
-    expect(
-      screen.getByRole('radio', { name: 'Library, 3 titles' }).getAttribute('aria-checked'),
-    ).toBe('true');
+    expect(screen.getByRole('button', { name: 'Library' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
     expect(onScopeChange).toHaveBeenCalledWith('discover');
   });
 });

@@ -39,5 +39,7 @@
   "discover.title": "Buscar",
   "discover.trending": "Em alta esta semana",
   "discover.trendingMovies": "Filmes em alta",
-  "discover.trendingShows": "Séries em alta"
+  "discover.trendingShows": "Séries em alta",
+  "discover.typeAll": "Filmes e séries",
+  "discover.typeLabel": "Tipo de título"
 }

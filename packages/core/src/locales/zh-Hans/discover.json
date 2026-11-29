@@ -35,5 +35,7 @@
   "discover.title": "搜索",
   "discover.trending": "本周热门",
   "discover.trendingMovies": "热门电影",
-  "discover.trendingShows": "热门剧集"
+  "discover.trendingShows": "热门剧集",
+  "discover.typeAll": "电影和剧集",
+  "discover.typeLabel": "作品类型"
 }

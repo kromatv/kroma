@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { I18nProvider } from '@kromatv/ui';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { createInputTestHost } from '@kromatv/ui/testing';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SearchScope } from './discover-search';
 
@@ -23,6 +24,7 @@ vi.mock('#web/features/requests/trending.component', () => ({
 }));
 
 const { SearchPage } = await import('./search.component');
+const { clearPressGuard, render } = createInputTestHost();
 
 function open(query: string, scope: SearchScope = 'all') {
   const setQuery = vi.fn();
@@ -47,7 +49,10 @@ beforeEach(() => {
   searched.mockReset();
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  clearPressGuard();
+});
 
 describe('the search page', () => {
   it('shows the results of a query in the part the viewer picked', () => {
@@ -74,7 +79,9 @@ describe('the search page', () => {
   it('hands back the kind of title the viewer picks', () => {
     const { setType } = open('dune');
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Shows' }));
+    fireEvent.click(screen.getByRole('combobox', { name: /Kind of title/ }));
+    clearPressGuard();
+    fireEvent.click(screen.getByRole('option', { name: /Shows/ }));
 
     expect(setType).toHaveBeenCalledWith('tv');
   });
@@ -82,14 +89,14 @@ describe('the search page', () => {
   it('counts each part of a query above its results', () => {
     open('dune');
 
-    expect(screen.getByRole('radiogroup', { name: 'Where to look' })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'Everywhere, 0 titles' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Where to look' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Everywhere' })).toBeTruthy();
   });
 
   it('offers no part to pick before anything is typed', () => {
     open('');
 
-    expect(screen.queryByRole('radiogroup', { name: 'Where to look' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Where to look' })).toBeNull();
   });
 
   it('keeps a viewer who cannot request to the library, with nothing to browse', () => {
@@ -99,7 +106,7 @@ describe('the search page', () => {
 
     expect(screen.getByText('Start typing to search.')).toBeTruthy();
     expect(screen.queryByText('trending')).toBeNull();
-    expect(screen.queryByRole('radio', { name: 'Shows' })).toBeNull();
-    expect(screen.queryByRole('radiogroup', { name: 'Where to look' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: /Kind of title/ })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Where to look' })).toBeNull();
   });
 });

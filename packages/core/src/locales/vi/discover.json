@@ -35,5 +35,7 @@
   "discover.title": "Tìm kiếm",
   "discover.trending": "Thịnh hành tuần này",
   "discover.trendingMovies": "Phim lẻ thịnh hành",
-  "discover.trendingShows": "Phim bộ thịnh hành"
+  "discover.trendingShows": "Phim bộ thịnh hành",
+  "discover.typeAll": "Phim lẻ và phim bộ",
+  "discover.typeLabel": "Loại nội dung"
 }

@@ -35,5 +35,7 @@
   "discover.title": "검색",
   "discover.trending": "이번 주 인기",
   "discover.trendingMovies": "인기 영화",
-  "discover.trendingShows": "인기 시리즈"
+  "discover.trendingShows": "인기 시리즈",
+  "discover.typeAll": "영화 및 시리즈",
+  "discover.typeLabel": "작품 종류"
 }

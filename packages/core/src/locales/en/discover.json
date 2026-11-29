@@ -37,5 +37,7 @@
   "discover.title": "Search",
   "discover.trending": "Trending this week",
   "discover.trendingMovies": "Trending movies",
-  "discover.trendingShows": "Trending shows"
+  "discover.trendingShows": "Trending shows",
+  "discover.typeAll": "Movies and shows",
+  "discover.typeLabel": "Kind of title"
 }

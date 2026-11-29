@@ -35,5 +35,7 @@
   "discover.title": "検索",
   "discover.trending": "今週の話題作",
   "discover.trendingMovies": "話題の映画",
-  "discover.trendingShows": "話題のシリーズ"
+  "discover.trendingShows": "話題のシリーズ",
+  "discover.typeAll": "映画とシリーズ",
+  "discover.typeLabel": "作品の種類"
 }
