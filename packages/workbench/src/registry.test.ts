@@ -76,6 +76,15 @@ describe('orderStories', () => {
     expect(GROUP_ORDER).toContain('Brand');
   });
 
+  it('files the conversation section after the display one', () => {
+    const sorted = orderStories([
+      make('Molecules', 'Media', 'Card'),
+      make('Molecules', 'Conversation', 'Bubble'),
+      make('Molecules', 'Display', 'Badge'),
+    ]);
+    expect(sorted.map((entry) => entry.group)).toEqual(['Display', 'Conversation', 'Media']);
+  });
+
   it('puts an unlisted group last, alphabetically, instead of silently dropping it', () => {
     const sorted = orderStories([
       make('Atoms', 'Zzz unknown', 'Thing'),
@@ -139,6 +148,10 @@ describe('glyphFor', () => {
   it('names a section the tree and the palette both know', () => {
     expect(glyphFor('Guides')).toBe('book');
     expect(glyphFor('Input')).toBe('forms');
+  });
+
+  it('marks the conversation section with the speech glyph', () => {
+    expect(glyphFor('Conversation')).toBe('messages');
   });
 
   it('falls back to a neutral mark rather than drawing nothing', () => {

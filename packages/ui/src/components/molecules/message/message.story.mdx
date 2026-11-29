@@ -1,0 +1,201 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Avatar } from '#ui/components/atoms/avatar';
+import { Box } from '#ui/components/atoms/box';
+import { Icon } from '#ui/components/atoms/icon';
+import { IconButton } from '#ui/components/atoms/icon-button';
+import { Text } from '#ui/components/atoms/text';
+import { Attachment } from '#ui/components/molecules/attachment';
+import { Bubble } from '#ui/components/molecules/bubble';
+import { Marker } from '#ui/components/molecules/marker';
+import { Tooltip } from '#ui/components/molecules/tooltip';
+import { stillArt } from '#ui/lib/sample-art';
+import { Message } from './message.component';
+
+export const story = defineStory({
+  group: 'Conversation',
+  width: { min: 320, max: 400 },
+  args: { align: 'end' },
+  controls: { align: ['end', 'start'] },
+  render: ({ align }) => (
+    <Box gap={24}>
+      <Message.Root align={align}>
+        <Message.Media>
+          <Avatar name="Me" size={32} circle />
+        </Message.Media>
+        <Bubble.Root>Deploying to prod real quick.</Bubble.Root>
+      </Message.Root>
+      <Message.Root>
+        <Message.Media>
+          <Avatar name="R" size={32} circle />
+        </Message.Media>
+        <Bubble.Root variant="muted">It's 4:55 PM. On a Friday.</Bubble.Root>
+      </Message.Root>
+      <Message.Root align={align}>
+        <Message.Media>
+          <Avatar name="Me" size={32} circle />
+        </Message.Media>
+        <Bubble.Root>It's a one-line change.</Bubble.Root>
+        <Message.Footer>Delivered</Message.Footer>
+      </Message.Root>
+      <Message.Root>
+        <Message.Media>
+          <Avatar name="R" size={32} circle />
+        </Message.Media>
+        <Bubble.Group>
+          <Bubble.Root variant="muted">It's always a one-line change.</Bubble.Root>
+          <Bubble.Root variant="muted">
+            Alright, let me take a look.
+            <Bubble.Reactions label="Reactions: thumbs up">
+              <Icon name="thumb-up" size={16} />
+            </Bubble.Reactions>
+          </Bubble.Root>
+        </Bubble.Group>
+      </Message.Root>
+      <Marker.Root live shimmer>Oliver is typing...</Marker.Root>
+    </Box>
+  ),
+});
+
+One message of a conversation, laid out: the avatar beside it, the sender's name above it, its status and actions under it, all on the side of the conversation it belongs to. What it says is written inside, usually as a `<Bubble>`, and a `<Bubble>` or an `<Attachment>` in a message takes the message's side without being told. The scrolling list a conversation lives in is `<MessageScroller>`.
+
+Composed: `Root` owns the side, through `align`. `Media` holds the avatar at the foot of the bubbles, `Header` sits above them and `Footer` under them, each placed wherever it is written; everything else is the message itself. `Group` stacks consecutive messages from one sender. The message is no focus stop. The controls in its footer are, one row of them.
+
+```tsx
+<Message.Root align="end">
+  <Message.Media>
+    <Avatar name="Me" size={32} circle />
+  </Message.Media>
+  <Bubble.Root>It's a one-line change.</Bubble.Root>
+  <Message.Footer>Delivered</Message.Footer>
+</Message.Root>
+```
+
+<Scene name="Avatar">
+  The avatar sits at the foot of the message, on its side: at the start for what others wrote, at the end under `align="end"`.
+
+  <Box gap={24}>
+    <Message.Root>
+      <Message.Media>
+        <Avatar name="R" size={32} circle />
+      </Message.Media>
+      <Bubble.Root variant="muted">The build failed during dependency installation.</Bubble.Root>
+    </Message.Root>
+    <Message.Root align="end">
+      <Message.Media>
+        <Avatar name="R" size={32} circle />
+      </Message.Media>
+      <Bubble.Root>Can you share the exact error?</Bubble.Root>
+    </Message.Root>
+    <Message.Root>
+      <Message.Media>
+        <Avatar name="R" size={32} circle />
+      </Message.Media>
+      <Bubble.Group>
+        <Bubble.Root variant="muted">Here's the error from the logs</Bubble.Root>
+        <Bubble.Root variant="muted">Something went wrong with the build. The libraries are not installed correctly. Try running the build again.</Bubble.Root>
+      </Bubble.Group>
+    </Message.Root>
+  </Box>
+</Scene>
+
+<Scene name="Group">
+  Consecutive messages from one sender. An empty `Media` on the earlier ones keeps them in line with the avatar on the last.
+
+  <Message.Group>
+    <Message.Root>
+      <Message.Media />
+      <Bubble.Root variant="muted">I checked the registry addresses.</Bubble.Root>
+    </Message.Root>
+    <Message.Root>
+      <Message.Media>
+        <Avatar name="CN" size={32} circle />
+      </Message.Media>
+      <Bubble.Root variant="muted">The component and example JSON now live under the UI registry.</Bubble.Root>
+    </Message.Root>
+  </Message.Group>
+</Scene>
+
+<Scene name="Header and Footer">
+  A string in `Header` is set as the sender's name, and a string in `Footer` as the status. Both follow the message's side.
+
+  <Box gap={32}>
+    <Message.Root>
+      <Message.Header>Olivia</Message.Header>
+      <Bubble.Root variant="muted">I already checked the logs.</Bubble.Root>
+    </Message.Root>
+    <Message.Root align="end">
+      <Bubble.Root>Send the report to the team. Ping @shadcn if you need help.</Bubble.Root>
+      <Message.Footer>Read Yesterday</Message.Footer>
+    </Message.Root>
+  </Box>
+</Scene>
+
+<Scene name="Actions">
+  The message's own actions go in its `Footer`, one row of focus stops: copy, feedback, retry.
+
+  <Box gap={32}>
+    <Message.Root>
+      <Bubble.Root variant="muted">The install failure is coming from the workspace package.</Bubble.Root>
+      <Message.Footer>
+        <Tooltip label="Copy">
+          <IconButton icon="copy" label="Copy" variant="ghost" diameter={32} />
+        </Tooltip>
+        <Tooltip label="Like">
+          <IconButton icon="thumb-up" label="Like" variant="ghost" diameter={32} />
+        </Tooltip>
+        <Tooltip label="Dislike">
+          <IconButton icon="thumb-down" label="Dislike" variant="ghost" diameter={32} />
+        </Tooltip>
+      </Message.Footer>
+    </Message.Root>
+    <Message.Root align="end">
+      <Bubble.Root>Okay drop me a link. Taking a look...</Bubble.Root>
+      <Message.Footer>
+        <Text variant="meta" color="danger">Failed to send</Text>
+        <Tooltip label="Retry">
+          <IconButton icon="refresh" label="Retry" variant="ghost" diameter={28} />
+        </Tooltip>
+      </Message.Footer>
+    </Message.Root>
+  </Box>
+</Scene>
+
+<Scene name="Attachment">
+  An `<Attachment>` in a message takes its side like a bubble does, above or under the words that go with it.
+
+  <Box gap={32}>
+    <Message.Root align="end">
+      <Attachment.Root orientation="vertical">
+        <Attachment.Media src={stillArt(1)} alt="Workspace" />
+      </Attachment.Root>
+      <Bubble.Root>Here's the image. Can you add it to the PDF? Use it for the cover page.</Bubble.Root>
+    </Message.Root>
+    <Message.Root>
+      <Bubble.Root variant="muted">Done. Here's the PDF with the image added as the cover page.</Bubble.Root>
+      <Attachment.Root>
+        <Attachment.Media name="file-text" />
+        <Attachment.Title>sales-dashboard.pdf</Attachment.Title>
+        <Attachment.Subtitle>PDF · 2.4 MB</Attachment.Subtitle>
+        <Attachment.Actions>
+          <Tooltip label="Download">
+            <IconButton icon="download" label="Download" diameter={32} />
+          </Tooltip>
+        </Attachment.Actions>
+      </Attachment.Root>
+    </Message.Root>
+    <Message.Root align="end">
+      <Bubble.Root>Thanks. Looks good.</Bubble.Root>
+    </Message.Root>
+  </Box>
+</Scene>
+
+<Do>
+- Set the side once, on the `Root`; the bubbles and attachments inside follow it.
+- Give every icon-only action in the footer a `label`.
+- Announce a message in progress with a `<Marker.Root live>`.
+</Do>
+
+<Dont>
+- Wrap a `Media`, a `Header` or a `Footer` in a layout view: only a direct child is placed.
+- Put the sender's name inside the bubble. It is the message's `Header`.
+</Dont>

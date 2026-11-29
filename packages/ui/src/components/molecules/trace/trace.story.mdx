@@ -1,0 +1,354 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Box } from '#ui/components/atoms/box';
+import { Chip } from '#ui/components/atoms/chip';
+import { Spinner } from '#ui/components/atoms/spinner';
+import { Text } from '#ui/components/atoms/text';
+import { Trace } from './trace.component';
+import { SOURCES } from './trace.fixture';
+import {
+  CiTurn,
+  Commit,
+  ExploredSheet,
+  OpenState,
+  Output,
+  Question,
+  Reasoning,
+  SearchDialog,
+} from './trace.fixtures';
+
+export const story = defineStory({
+  group: 'Conversation',
+  width: { min: 320, max: 560 },
+  component: Trace.Root,
+  args: { size: 'sm' },
+  controls: { size: ['sm', 'md', 'tv'] },
+  render: () => <CiTurn />,
+});
+
+The steps an agent took: reading a file, running a command, searching the web. Every step is the same line, a mark, a title and the particular after it, so reasoning, tool calls and sources read alike. A line that holds a `<Trace.Panel>` opens onto its detail, and one with an `onPress` goes somewhere or opens a dialog; either way the whole line is one D-pad stop, and a line that does neither is text the remote passes over.
+
+```tsx
+<Trace.Root>
+  <Trace.Item>
+    <Trace.Media name="search" />
+    <Trace.Title>Searched for minimumReleaseAge</Trace.Title>
+  </Trace.Item>
+  <Trace.Item tone="error" defaultOpen>
+    <Trace.Media name="terminal" />
+    <Trace.Title>Failed to run pnpm --version</Trace.Title>
+    <Trace.Panel>command not found: pnpm</Trace.Panel>
+  </Trace.Item>
+</Trace.Root>
+```
+
+Use `<Trace>` for what the agent did. Its reply is ordinary text between two lists of steps.
+
+<Scene name="Trace Line">
+  A line with no detail to show. It reads as plain text and takes no focus.
+
+  {story.take(({ size }) => (
+    <Trace.Root size={size}>
+      <Trace.Item>
+        <Trace.Media name="git-branch" />
+        <Trace.Title>Created branch fix/frozen-lockfile</Trace.Title>
+      </Trace.Item>
+    </Trace.Root>
+  ))}
+</Scene>
+
+<Scene name="Status">
+  `tone` says where the work stands. Colour is not enough on its own, so the title says it as well: in the past for done work, in the present while it runs, as an instruction while it waits.
+
+  {story.take(({ size }) => (
+    <Trace.Root size={size}>
+      <Trace.Item>
+        <Trace.Media name="circle-check" />
+        <Trace.Title>Ran pnpm install</Trace.Title>
+      </Trace.Item>
+      <Trace.Item tone="error">
+        <Trace.Media name="alert-circle" />
+        <Trace.Title>Failed to run pnpm lint</Trace.Title>
+      </Trace.Item>
+      <Trace.Item tone="running">
+        <Trace.Media>
+          <Spinner size={14} />
+        </Trace.Media>
+        <Trace.Title>Running pnpm build</Trace.Title>
+      </Trace.Item>
+      <Trace.Item tone="pending">
+        <Trace.Media name="circle" />
+        <Trace.Title>Run pnpm test</Trace.Title>
+      </Trace.Item>
+    </Trace.Root>
+  ))}
+</Scene>
+
+<Scene name="Description">
+  A diff stat, a duration or a count goes in `<Trace.Detail>` after the title. The title truncates; the detail never does.
+
+  {story.take(({ size }) => (
+    <Trace.Root size={size}>
+      <Trace.Item>
+        <Trace.Media name="file-pencil" />
+        <Trace.Title>Edited components/settings/notification-preferences-form.tsx</Trace.Title>
+        <Trace.Detail>+48 −12</Trace.Detail>
+      </Trace.Item>
+      <Trace.Item>
+        <Trace.Media name="terminal" />
+        <Trace.Title>Ran pnpm test</Trace.Title>
+        <Trace.Detail>14s</Trace.Detail>
+      </Trace.Item>
+      <Trace.Item>
+        <Trace.Media name="search" />
+        <Trace.Title>Searched for useChat</Trace.Title>
+        <Trace.Detail>8 results</Trace.Detail>
+      </Trace.Item>
+    </Trace.Root>
+  ))}
+</Scene>
+
+<Scene name="Collapsible">
+  A `<Trace.Panel>` written in the item makes the line the control that opens it, with a chevron after it. The panel is unmounted while the step is closed.
+
+  {story.take(({ size }) => (
+    <Trace.Root size={size}>
+      <Trace.Item>
+        <Trace.Media name="terminal" />
+        <Trace.Title>Ran node --version</Trace.Title>
+        <Trace.Panel>
+          <Output>{'$ node --version\nv24.18.0'}</Output>
+        </Trace.Panel>
+      </Trace.Item>
+    </Trace.Root>
+  ))}
+</Scene>
+
+<Scene name="Open State">
+  Steps start closed. `defaultOpen` starts one open; `open` with `onOpenChange` hands it to the caller. To open a step while it streams and let the reader's press win, pass `open ?? running`.
+
+  <OpenState />
+</Scene>
+
+<Scene name="Link">
+  An `onPress` makes the line go somewhere, with a `<Trace.Trailing>` saying where. `href` makes it a real link on the browser targets.
+
+  {story.take(({ size }) => (
+    <Trace.Root size={size}>
+      <Trace.Item onPress={() => undefined}>
+        <Trace.Media name="file-text" />
+        <Trace.Title>Read apps/v4/lib/docs.ts</Trace.Title>
+        <Trace.Trailing name="chevron-right" />
+      </Trace.Item>
+      <Trace.Item href="https://docs.astro.build/en/install-and-setup/">
+        <Trace.Media name="world" />
+        <Trace.Title>Install Astro | docs.astro.build</Trace.Title>
+        <Trace.Trailing name="arrow-up-right" />
+      </Trace.Item>
+    </Trace.Root>
+  ))}
+</Scene>
+
+<Scene name="Dialog">
+  The line's `onPress` opens the dialog, which owns its dismissal, Back and where the focus returns.
+
+  <SearchDialog />
+</Scene>
+
+<Scene name="Sheet">
+  The same shape with a `<Drawer>` from the end.
+
+  <ExploredSheet />
+</Scene>
+
+<Scene name="Group">
+  Lines that sit together go in one `<Trace.Root>`.
+
+  {story.take(({ size }) => (
+    <Trace.Root size={size}>
+      <Trace.Item>
+        <Trace.Media name="search" />
+        <Trace.Title>Searched for minimumReleaseAge</Trace.Title>
+      </Trace.Item>
+      <Trace.Item>
+        <Trace.Media name="file-text" />
+        <Trace.Title>Read pnpm-workspace.yaml</Trace.Title>
+      </Trace.Item>
+      <Trace.Item>
+        <Trace.Media name="terminal" />
+        <Trace.Title>Ran pnpm install</Trace.Title>
+      </Trace.Item>
+    </Trace.Root>
+  ))}
+</Scene>
+
+<Scene name="Sources">
+  A step whose panel is a list of link lines.
+
+  {story.take(({ size }) => (
+    <Trace.Root size={size}>
+      <Trace.Item defaultOpen>
+        <Trace.Media name="world" />
+        <Trace.Title>{`Used ${SOURCES.length} sources`}</Trace.Title>
+        <Trace.Panel>
+          <Trace.Root>
+            {SOURCES.map((source) => (
+              <Trace.Item key={source.href} href={source.href}>
+                <Trace.Media name="world" />
+                <Trace.Title>{source.title}</Trace.Title>
+                <Trace.Trailing name="arrow-up-right" />
+              </Trace.Item>
+            ))}
+          </Trace.Root>
+        </Trace.Panel>
+      </Trace.Item>
+    </Trace.Root>
+  ))}
+</Scene>
+
+<Scene name="Chain of Thought">
+  A summary that opens onto the steps behind it. The summary's tone and title come from its steps; `keepMounted` keeps each step's own open state while the summary closes.
+
+  {story.take(({ size }) => (
+    <Trace.Root size={size}>
+      <Trace.Item tone="running" defaultOpen>
+        <Trace.Title>Looking into the slow deploy</Trace.Title>
+        <Trace.Panel keepMounted>
+          <Trace.Root>
+            <Trace.Item>
+              <Trace.Media name="search" />
+              <Trace.Title>Searched for the checkout build log</Trace.Title>
+              <Trace.Panel>
+                <Box row gap={6}>
+                  <Chip variant="subtle" label="vercel.com" />
+                  <Chip variant="subtle" label="github.com" />
+                </Box>
+              </Trace.Panel>
+            </Trace.Item>
+            <Trace.Item onPress={() => undefined}>
+              <Trace.Media name="file-text" />
+              <Trace.Title>Read the last twelve deploys</Trace.Title>
+              <Trace.Trailing name="chevron-right" />
+            </Trace.Item>
+            <Trace.Item tone="running">
+              <Trace.Media name="search" />
+              <Trace.Title>Searching for the cache key</Trace.Title>
+              <Trace.Panel>
+                <Output>cache key image optimization</Output>
+              </Trace.Panel>
+            </Trace.Item>
+          </Trace.Root>
+        </Trace.Panel>
+      </Trace.Item>
+    </Trace.Root>
+  ))}
+</Scene>
+
+<Scene name="Commit">
+  One line per changed file, saying what happened to it, with the line counts in its detail. Each file opens its diff in a drawer.
+
+  <Commit />
+</Scene>
+
+<Scene name="Whole Turn">
+  Three levels: the turn, a summary, and its steps. Text the agent wrote between steps sits between two lists.
+
+  {story.take(({ size }) => (
+    <Trace.Root size={size}>
+      <Trace.Item tone="error" defaultOpen>
+        <Trace.Title>Worked for 2m 4s, 1 command failed</Trace.Title>
+        <Trace.Panel keepMounted>
+          <Box gap={8}>
+            <Trace.Root>
+              <Trace.Item>
+                <Trace.Media name="brain" />
+                <Trace.Title>Thought</Trace.Title>
+                <Trace.Detail>12s</Trace.Detail>
+                <Trace.Panel>
+                  I should check which package managers are installed before I scaffold anything.
+                </Trace.Panel>
+              </Trace.Item>
+              <Trace.Item tone="error" defaultOpen>
+                <Trace.Media name="terminal" />
+                <Trace.Title>Ran 2 commands, 1 failed</Trace.Title>
+                <Trace.Panel keepMounted>
+                  <Trace.Root>
+                    <Trace.Item>
+                      <Trace.Media name="terminal" />
+                      <Trace.Title>Ran node --version</Trace.Title>
+                    </Trace.Item>
+                    <Trace.Item tone="error">
+                      <Trace.Media name="terminal" />
+                      <Trace.Title>Failed to run pnpm --version</Trace.Title>
+                      <Trace.Panel>
+                        <Output failed>command not found: pnpm</Output>
+                      </Trace.Panel>
+                    </Trace.Item>
+                  </Trace.Root>
+                </Trace.Panel>
+              </Trace.Item>
+            </Trace.Root>
+            <Text variant="meta">Node is installed and pnpm is not. Reading the docs config.</Text>
+            <Trace.Root>
+              <Trace.Item onPress={() => undefined}>
+                <Trace.Media name="file-text" />
+                <Trace.Title>Read apps/v4/lib/docs.ts</Trace.Title>
+                <Trace.Trailing name="chevron-right" />
+              </Trace.Item>
+            </Trace.Root>
+          </Box>
+        </Trace.Panel>
+      </Trace.Item>
+    </Trace.Root>
+  ))}
+</Scene>
+
+<Scene name="Reasoning">
+  The agent's thinking as it streams. The step opens while it runs and closes when it ends, unless the reader opened or closed it in between.
+
+  <Reasoning />
+</Scene>
+
+<Scene name="Tool">
+  One line per tool call, from the command to its output, then the reply.
+
+  {story.take(({ size }) => (
+    <Box gap={16}>
+      <Question>Which package managers are installed?</Question>
+      <Trace.Root size={size}>
+        <Trace.Item>
+          <Trace.Media name="terminal" />
+          <Trace.Title>Ran node --version</Trace.Title>
+          <Trace.Panel>
+            <Output>v24.18.0</Output>
+          </Trace.Panel>
+        </Trace.Item>
+        <Trace.Item>
+          <Trace.Media name="terminal" />
+          <Trace.Title>Ran npm --version</Trace.Title>
+          <Trace.Panel>
+            <Output>11.6.2</Output>
+          </Trace.Panel>
+        </Trace.Item>
+        <Trace.Item tone="error">
+          <Trace.Media name="terminal" />
+          <Trace.Title>Failed to run pnpm --version</Trace.Title>
+          <Trace.Panel>
+            <Output failed>command not found: pnpm</Output>
+          </Trace.Panel>
+        </Trace.Item>
+      </Trace.Root>
+      <Text>Node 24 and npm 11 are installed. pnpm is not.</Text>
+    </Box>
+  ))}
+</Scene>
+
+<Do>
+- Write the title as a sentence that says what happened: "Edited trace.tsx", not "trace.tsx". It is what a screen reader reads.
+- Say the tone in the title too: "Running pnpm build", then "Ran pnpm build" or "Failed to run pnpm build".
+- Put a step's output in its `<Trace.Panel>`, so the line stays one line.
+</Do>
+
+<Dont>
+- Put a button inside a line: the line itself presses, through its panel or its `onPress`.
+- Use it for the agent's reply, which is text between two lists of steps.
+</Dont>

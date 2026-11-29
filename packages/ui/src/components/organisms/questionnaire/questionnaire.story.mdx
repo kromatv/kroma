@@ -1,0 +1,195 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Questionnaire } from './questionnaire.component';
+import { APPROACH, BRIEF, CONTEXT } from './questionnaire.fixture';
+import {
+  ClarificationDialog,
+  Flow,
+  Moves,
+  PlanDemo,
+  ShortcutStyles,
+  TaskCardDemo,
+} from './questionnaire.fixtures';
+import { MIGRATION, PULL_REQUEST, RUN, SAVED_DRAFT } from './questionnaire-navigation.fixture';
+import {
+  Checkpoint,
+  Checkpoints,
+  ExecutionPlan,
+  Permissions,
+  ResponseDepth,
+} from './questionnaire-navigation.fixtures';
+
+export const story = defineStory({
+  group: 'Conversation',
+  width: { min: 320, max: 560 },
+  component: Questionnaire.Root,
+  args: { shortcuts: 'letters' },
+  controls: { shortcuts: ['letters', 'numbers'] },
+  render: ({ shortcuts }) => <PlanDemo shortcuts={shortcuts} />,
+});
+
+Questions an agent asks before it starts, shown one at a time. Each `<Questionnaire.Item>` is one question, and only the one showing is drawn. The Root keeps the answers by item `name`, refuses Next on a required item left unanswered, and hands everything to `onSubmit` once the last one passes. Previous, Skip, Next and Submit each draw only where the move can be made, so one row of actions serves every item.
+
+A choice is a whole row, one D-pad stop. After every move the ring lands on the item's picked choice, or on its first one.
+
+```tsx
+<Questionnaire.Root onSubmit={save}>
+  <Questionnaire.Status />
+  <Questionnaire.Item name="timing" required>
+    <Questionnaire.Title>When should work begin?</Questionnaire.Title>
+    <Questionnaire.Choices>
+      <Questionnaire.Choice value="now">Start now</Questionnaire.Choice>
+      <Questionnaire.Choice value="backlog">Add it to the backlog</Questionnaire.Choice>
+    </Questionnaire.Choices>
+    <Questionnaire.Error />
+  </Questionnaire.Item>
+  <Questionnaire.Actions>
+    <Questionnaire.Previous />
+    <Questionnaire.Next />
+    <Questionnaire.Submit label="Save plan" />
+  </Questionnaire.Actions>
+</Questionnaire.Root>
+```
+
+<Scene name="Multiple Selection">
+  `multiple` makes the answer a list. Each choice is a checkbox, and a required item needs one ticked.
+
+  <Flow asked={CONTEXT} said="Context selected" fields={[['Context', 'context']]} shortcuts="letters">
+    <Questionnaire.Submit label="Share context" />
+  </Flow>
+</Scene>
+
+<Scene name="Freeform Answer">
+  A `<Questionnaire.Input>` among the choices takes the answer none of them gives. Writing clears the pick, and a pick clears what was written.
+
+  <Flow asked={APPROACH} said="Approach selected" fields={[['Approach', 'approach']]} shortcuts="letters">
+    <Questionnaire.Submit label="Use this approach" />
+  </Flow>
+</Scene>
+
+<Scene name="Explicit Skip">
+  An item that is not `required` gets a Skip. `onSubmit` lists what was skipped in `details.skipped`, so a skipped item reads differently from one never reached.
+
+  <Flow
+    asked={BRIEF}
+    said="Agent brief submitted"
+    fields={[
+      ['Task', 'task'],
+      ['Constraints', 'constraints'],
+      ['Review', 'review'],
+    ]}
+    head={<Questionnaire.Status />}
+    defaultItem="task"
+  >
+    <Moves submit="Submit brief" />
+  </Flow>
+</Scene>
+
+<Scene name="Shortcuts">
+  `shortcuts` puts a key on each choice, `A B C` or `1 2 3`. The key picks its choice while the focus is in the questionnaire, and does nothing while a text field holds the caret. A remote walks the same choices with the arrows and picks with OK.
+
+  <ShortcutStyles />
+</Scene>
+
+<Scene name="Custom Validation">
+  A check of your own runs in `onSubmit`. Here a zod schema refuses a summary for a public audience. Set `invalid` on the item, pass the message to `<Questionnaire.Error>`, and move `item` back to it.
+
+  <ResponseDepth />
+</Scene>
+
+<Scene name="Controlled">
+  With `item` and `onItemChange`, the caller holds which item shows. The moves ask for a change, and nothing moves until the caller sets it.
+
+  <Checkpoint />
+</Scene>
+
+<Scene name="Resume">
+  `defaultItem` and `defaultValue` reopen a saved draft. `<Questionnaire.Reset>` puts those answers back, and takes no press until something has changed.
+
+  <Flow
+    asked={MIGRATION}
+    said="Draft updated"
+    fields={[
+      ['Migration', 'change'],
+      ['Verification', 'verification'],
+      ['Notes', 'notes'],
+    ]}
+    head={<Questionnaire.Status />}
+    defaultItem="verification"
+    defaultValue={SAVED_DRAFT}
+  >
+    <Questionnaire.Reset />
+    <Moves submit="Update draft" />
+  </Flow>
+</Scene>
+
+<Scene name="Conditional Items">
+  A `disabled` item does not apply. The moves pass over it and the status leaves it out of the count. Pick Cloud workspace and the environment question joins the flow.
+
+  <ExecutionPlan />
+</Scene>
+
+<Scene name="Navigation State">
+  `useQuestionnaire()` reads the item showing and where each item stands, for a part of your own. Here Next and Submit stay disabled until the item has an answer.
+
+  <Permissions />
+</Scene>
+
+<Scene name="Custom Progress">
+  `<Questionnaire.Status>` takes a function of `{ position, count }` for a face of its own. It is still announced as a progress bar.
+
+  <Flow
+    asked={PULL_REQUEST}
+    said="Pull request plan ready"
+    fields={[
+      ['Scope', 'scope'],
+      ['Commits', 'strategy'],
+      ['Tests', 'tests'],
+      ['Delivery', 'delivery'],
+    ]}
+    head={<Questionnaire.Status>{(state) => <Checkpoints {...state} />}</Questionnaire.Status>}
+    defaultItem="scope"
+  >
+    <Moves submit="Finish plan" />
+  </Flow>
+</Scene>
+
+<Scene name="Animated Items">
+  Each item fades and rises in as it arrives, and the status and actions stay put. There is nothing to turn on, and nothing moves under reduced motion.
+
+  <Flow
+    asked={RUN}
+    said="Agent workflow saved"
+    fields={[
+      ['Task', 'task'],
+      ['Review', 'review'],
+      ['Delivery', 'delivery'],
+    ]}
+    head={<Questionnaire.Status />}
+    defaultItem="task"
+  >
+    <Moves submit="Save workflow" />
+  </Flow>
+</Scene>
+
+<Scene name="Card">
+  The parts go anywhere under the Root. Here each item draws a `<Card.Header>` with its status at the end, and the actions sit in the card's footer.
+
+  <TaskCardDemo />
+</Scene>
+
+<Scene name="Dialog">
+  The Root goes inside `<Dialog.Root>`, so the dialog's own layer still reaches it on a television. Cancel and closing belong to the dialog, and a submit closes it.
+
+  <ClarificationDialog />
+</Scene>
+
+<Do>
+- Write each title as the question itself, ending in a question mark. It names the item to a screen reader.
+- Mark an item `required` when the work cannot start without it, and leave Skip to the rest.
+- Keep one row of actions under the items. Each move draws only where it applies.
+</Do>
+
+<Dont>
+- Put a button inside a choice. The whole row is the control, one D-pad stop.
+- Use it for a form whose fields all fit on one screen. That is a `<Field>` list.
+</Dont>
