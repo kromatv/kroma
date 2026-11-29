@@ -1,60 +1,45 @@
 import { Box } from '#ui/components/atoms/box';
 import { Select } from './select.component';
 
-const ZONES = [
-  {
-    region: 'North America',
-    zones: [
-      { value: 'est', label: 'Eastern Standard Time' },
-      { value: 'cst', label: 'Central Standard Time' },
-      { value: 'mst', label: 'Mountain Standard Time' },
-      { value: 'pst', label: 'Pacific Standard Time' },
-      { value: 'akst', label: 'Alaska Standard Time' },
-      { value: 'hst', label: 'Hawaii Standard Time' },
-    ],
+const ZONES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  'North America': {
+    est: 'Eastern Standard Time',
+    cst: 'Central Standard Time',
+    mst: 'Mountain Standard Time',
+    pst: 'Pacific Standard Time',
+    akst: 'Alaska Standard Time',
+    hst: 'Hawaii Standard Time',
   },
-  {
-    region: 'Europe & Africa',
-    zones: [
-      { value: 'gmt', label: 'Greenwich Mean Time' },
-      { value: 'cet', label: 'Central European Time' },
-      { value: 'eet', label: 'Eastern European Time' },
-      { value: 'west', label: 'Western European Summer Time' },
-      { value: 'cat', label: 'Central Africa Time' },
-      { value: 'eat', label: 'East Africa Time' },
-    ],
+  'Europe & Africa': {
+    gmt: 'Greenwich Mean Time',
+    cet: 'Central European Time',
+    eet: 'Eastern European Time',
+    west: 'Western European Summer Time',
+    cat: 'Central Africa Time',
+    eat: 'East Africa Time',
   },
-  {
-    region: 'Asia',
-    zones: [
-      { value: 'msk', label: 'Moscow Time' },
-      { value: 'ist', label: 'India Standard Time' },
-      { value: 'cst_china', label: 'China Standard Time' },
-      { value: 'jst', label: 'Japan Standard Time' },
-      { value: 'kst', label: 'Korea Standard Time' },
-      { value: 'ist_indonesia', label: 'Indonesia Central Standard Time' },
-    ],
+  Asia: {
+    msk: 'Moscow Time',
+    ist: 'India Standard Time',
+    cst_china: 'China Standard Time',
+    jst: 'Japan Standard Time',
+    kst: 'Korea Standard Time',
+    ist_indonesia: 'Indonesia Central Standard Time',
   },
-  {
-    region: 'Australia & Pacific',
-    zones: [
-      { value: 'awst', label: 'Australian Western Standard Time' },
-      { value: 'acst', label: 'Australian Central Standard Time' },
-      { value: 'aest', label: 'Australian Eastern Standard Time' },
-      { value: 'nzst', label: 'New Zealand Standard Time' },
-      { value: 'fjt', label: 'Fiji Time' },
-    ],
+  'Australia & Pacific': {
+    awst: 'Australian Western Standard Time',
+    acst: 'Australian Central Standard Time',
+    aest: 'Australian Eastern Standard Time',
+    nzst: 'New Zealand Standard Time',
+    fjt: 'Fiji Time',
   },
-  {
-    region: 'South America',
-    zones: [
-      { value: 'art', label: 'Argentina Time' },
-      { value: 'bot', label: 'Bolivia Time' },
-      { value: 'brt', label: 'Brasilia Time' },
-      { value: 'clt', label: 'Chile Standard Time' },
-    ],
+  'South America': {
+    art: 'Argentina Time',
+    bot: 'Bolivia Time',
+    brt: 'Brasilia Time',
+    clt: 'Chile Standard Time',
   },
-];
+};
 
 /** Twenty-seven options in five groups, open, so the list scrolls. */
 export function Timezones() {
@@ -67,12 +52,12 @@ export function Timezones() {
         defaultOpen
       >
         <Select.Trigger block />
-        {ZONES.map((group) => (
-          <Select.Group key={group.region}>
-            <Select.GroupLabel>{group.region}</Select.GroupLabel>
-            {group.zones.map((zone) => (
-              <Select.Item key={zone.value} value={zone.value}>
-                {zone.label}
+        {Object.entries(ZONES).map(([region, zones]) => (
+          <Select.Group key={region}>
+            <Select.GroupLabel>{region}</Select.GroupLabel>
+            {Object.entries(zones).map(([value, label]) => (
+              <Select.Item key={value} value={value}>
+                {label}
               </Select.Item>
             ))}
           </Select.Group>
