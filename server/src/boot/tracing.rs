@@ -2,6 +2,8 @@
 //! console reads.
 
 use kroma_engine::infra;
+use tracing_appender::non_blocking::WorkerGuard;
+use tracing_appender::rolling::{RollingFileAppender, Rotation};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter, Layer};
 
 /// What a server with no `RUST_LOG` says about itself.
@@ -30,41 +32,47 @@ fn log_filter() -> EnvFilter {
     EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(DEFAULT_FILTER))
 }
 
-pub fn init_tracing(
-    log_dir: &std::path::Path,
-) -> Option<tracing_appender::non_blocking::WorkerGuard> {
-    let (file_layer, guard) = match std::fs::create_dir_all(log_dir) {
-        Ok(()) => {
-            let appender = tracing_appender::rolling::Builder::new()
-                .rotation(tracing_appender::rolling::Rotation::DAILY)
-                .filename_prefix("kroma.log")
-                .max_log_files(KEEP_DAYS)
-                .build(log_dir)
-                .unwrap_or_else(|_| tracing_appender::rolling::daily(log_dir, "kroma.log"));
-            let (writer, guard) = tracing_appender::non_blocking(appender);
+pub fn init_tracing(log_dir: &std::path::Path) -> Vec<WorkerGuard> {
+    let (console, console_guard) = tracing_appender::non_blocking(std::io::stdout());
+    let (file_layer, file_guard) = rolling_file(log_dir)
+        .map(tracing_appender::non_blocking)
+        .map(|(writer, guard)| {
             let layer = tracing_subscriber::fmt::layer()
                 .with_ansi(false)
                 .with_writer(writer);
-            (Some(layer), Some(guard))
-        }
-        Err(e) => {
-            // Tracing isn't initialised yet, so report to stderr directly.
-            eprintln!(
-                "warning: could not create log dir {} ({e}); file logging disabled",
-                log_dir.display()
-            );
-            (None, None)
-        }
-    };
+            (layer, guard)
+        })
+        .unzip();
 
     tracing_subscriber::registry()
-        .with(tracing_subscriber::fmt::layer().with_filter(log_filter()))
+        .with(
+            tracing_subscriber::fmt::layer()
+                .with_writer(console)
+                .with_filter(log_filter()),
+        )
         .with(file_layer.with_filter(log_filter()))
         .with(LogBufferLayer.with_filter(log_filter()))
         .with(kroma_perf::span_layer(PROFILED_TARGETS))
         .init();
 
-    guard
+    std::iter::once(console_guard).chain(file_guard).collect()
+}
+
+fn rolling_file(log_dir: &std::path::Path) -> Option<RollingFileAppender> {
+    if let Err(e) = std::fs::create_dir_all(log_dir) {
+        eprintln!(
+            "warning: could not create log dir {} ({e}); file logging disabled",
+            log_dir.display()
+        );
+        return None;
+    }
+    let appender = RollingFileAppender::builder()
+        .rotation(Rotation::DAILY)
+        .filename_prefix("kroma.log")
+        .max_log_files(KEEP_DAYS)
+        .build(log_dir)
+        .unwrap_or_else(|_| tracing_appender::rolling::daily(log_dir, "kroma.log"));
+    Some(appender)
 }
 
 struct LogBufferLayer;
