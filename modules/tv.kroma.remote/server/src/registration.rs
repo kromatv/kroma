@@ -66,7 +66,13 @@ fn field(line: &str, key: &str) -> Option<String> {
     let value = &line[line.find(&needle)? + needle.len()..];
     match value.strip_prefix('"') {
         Some(quoted) => Some(unquote(quoted)),
-        None => Some(value.split_whitespace().next().unwrap_or_default().to_string()),
+        None => Some(
+            value
+                .split_whitespace()
+                .next()
+                .unwrap_or_default()
+                .to_string(),
+        ),
     }
 }
 
@@ -103,7 +109,10 @@ mod tests {
 
         assert_eq!(
             event,
-            Some(Event::Refused { conn: Some(0), reason: "Unauthorized: Invalid tunnel secret".into() })
+            Some(Event::Refused {
+                conn: Some(0),
+                reason: "Unauthorized: Invalid tunnel secret".into()
+            })
         );
     }
 
@@ -123,7 +132,13 @@ mod tests {
 
         let event = read(line);
 
-        assert_eq!(event, Some(Event::Refused { conn: Some(0), reason: r#"tunnel "home" not found"#.into() }));
+        assert_eq!(
+            event,
+            Some(Event::Refused {
+                conn: Some(0),
+                reason: r#"tunnel "home" not found"#.into()
+            })
+        );
     }
 
     #[test]
@@ -153,7 +168,10 @@ mod tests {
     #[test]
     fn forgets_a_refusal_once_cloudflare_registers_a_connection() {
         let mut registration = Registration::default();
-        registration.apply(Event::Refused { conn: Some(0), reason: "Unauthorized".into() });
+        registration.apply(Event::Refused {
+            conn: Some(0),
+            reason: "Unauthorized".into(),
+        });
 
         let refused = registration.refusal();
         registration.apply(Event::Registered(0));

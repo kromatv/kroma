@@ -60,13 +60,14 @@ impl RemoteAccess {
                 g.starting = true;
                 g.last_error = None;
             }
-            let result = self.spawn_child(token).await;
+            let result = self.spawn_child(token.clone()).await;
             {
                 let mut g = self.inner.lock().await;
                 g.starting = false;
                 match result {
                     Ok(child) => {
                         g.child = Some(child);
+                        g.token = Some(token);
                         g.running = true;
                         g.since = Some(kroma_module_sdk::primitives::now_iso8601());
                         info!("remote access: cloudflared connector started");
@@ -98,25 +99,34 @@ impl RemoteAccess {
     }
 
     /// One reconcile step: make the running connector match the persisted setting.
-    /// Enabled + token → launch (if down and not already starting); otherwise →
-    /// kill. Called both by the loop and immediately after a settings change so
+    /// Enabled + token → launch (if down and not already starting), and restart a
+    /// connector that runs with another token; otherwise → kill. Called both by the loop and immediately after a settings change so
     /// the panel reflects the action without waiting a full tick.
     ///
     /// A latched [`Self::shutdown`] outranks the setting: the module is going
     /// away, so the only correct state is "connector down".
     pub async fn reconcile(self: &Arc<Self>, host: &dyn HostCtx) {
-        let enabled = host.setting_bool("remoteAccess", false);
-        let token = host.setting_str("remoteAccessToken", "");
-        let desired = enabled && !token.trim().is_empty() && !self.stopping.load(Ordering::SeqCst);
+        let token = host.setting_str("remoteAccessToken", "").trim().to_string();
+        let desired = host.setting_bool("remoteAccess", false)
+            && !token.is_empty()
+            && !self.stopping.load(Ordering::SeqCst);
         let alive = self.alive().await;
-        let starting = self.inner.lock().await.starting;
-        if desired {
-            if !alive && !starting {
-                self.clone().launch(token);
-            }
-        } else if alive {
+        if alive && (!desired || self.runs_another_token(&token).await) {
             self.kill_child().await;
         }
+        let starting = self.inner.lock().await.starting;
+        if desired && !self.alive().await && !starting {
+            self.clone().launch(token);
+        }
+    }
+
+    async fn runs_another_token(&self, token: &str) -> bool {
+        self.inner
+            .lock()
+            .await
+            .token
+            .as_deref()
+            .is_some_and(|running| running != token)
     }
 
     /// Take the connector down for good: latch the reconcile loop off, then kill
@@ -243,7 +253,10 @@ mod tests {
         let status = remote.status().await;
         assert!(status.running);
         assert_eq!(status.connections, 0);
-        assert_eq!(status.refusal.as_deref(), Some("Unauthorized: Invalid tunnel secret"));
+        assert_eq!(
+            status.refusal.as_deref(),
+            Some("Unauthorized: Invalid tunnel secret")
+        );
         remote.shutdown().await;
     }
 
@@ -258,6 +271,23 @@ mod tests {
         remote.shutdown().await;
 
         assert_eq!(remote.status().await.connections, 0);
+    }
+
+    #[tokio::test]
+    async fn restarts_the_connector_with_a_token_saved_while_it_runs() {
+        let host = enabled(host());
+        let remote = remote_for(&host);
+        install_script(host.data_dir(), RUNNING);
+        remote.reconcile(&host).await;
+        eventually(|| async { remote.status().await.running }).await;
+
+        host.set_settings([("remoteAccessToken".to_string(), json!(" eyJuZXcifQ "))].into());
+        remote.reconcile(&host).await;
+
+        eventually(|| async { remote.inner.lock().await.token.as_deref() == Some("eyJuZXcifQ") })
+            .await;
+        assert!(remote.status().await.running);
+        remote.shutdown().await;
     }
 
     #[tokio::test]

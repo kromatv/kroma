@@ -23,12 +23,14 @@ pub(crate) struct Inner {
     pub(crate) since: Option<String>,
     pub(crate) last_error: Option<String>,
     pub(crate) registration: Registration,
+    pub(crate) token: Option<String>,
 }
 
 impl Inner {
     pub(crate) fn forget_child(&mut self) {
         self.running = false;
         self.child = None;
+        self.token = None;
         self.registration = Registration::default();
     }
 }
