@@ -1,4 +1,4 @@
-use crate::peers;
+use crate::contract::engine;
 
 use super::{db_pool, port_query, seed_row, DbHost};
 use crate::{db, search};
@@ -34,9 +34,9 @@ fn a_torznab_search_without_the_torznab_engine_names_the_missing_piece() {
     );
 }
 
-fn fake_torznab() -> axum::Router<()> {
-    use axum::routing::post;
-    use axum::Json;
+fn fake_torznab() -> kroma::axum::Router<()> {
+    use kroma::axum::routing::post;
+    use kroma::axum::Json;
     use serde_json::{json, Value};
 
     async fn caps(Json(endpoint): Json<Value>) -> Json<Result<Value, String>> {
@@ -63,23 +63,23 @@ fn fake_torznab() -> axum::Router<()> {
         ]))
     }
 
-    axum::Router::new()
+    kroma::axum::Router::new()
         .route("/_port/tv.kroma.indexer/engine/caps", post(caps))
         .route("/_port/tv.kroma.indexer/engine/search", post(search))
 }
 
-#[tokio::test]
+#[kroma::test]
 async fn a_row_of_a_kind_this_module_never_heard_of_reaches_its_contributor() {
     let pool = db_pool();
     let mut row = seed_row("pl-1", "prowlarr", true, 100);
     row.url = "http://prowlarr.example/api".into();
     db::insert_indexer(&pool, &row).unwrap();
-    let resolve = kroma_module_sdk::testing::serve(fake_torznab(), ()).await;
+    let resolve = kroma::testing::serve(fake_torznab(), ()).await;
     let (base, token) = resolve().expect("the fake engine is up");
     let host =
-        DbHost::with_store(pool.clone()).with_point(peers::ENGINE, Some("prowlarr"), &base, &token);
+        DbHost::with_store(pool.clone()).with_point(engine::POINT, Some("prowlarr"), &base, &token);
 
-    let outcome = kroma_module_sdk::testing::blocking(move || {
+    let outcome = kroma::testing::blocking(move || {
         search::run(&host, &row, &port_query(), &[2000])
     })
     .await
@@ -89,18 +89,18 @@ async fn a_row_of_a_kind_this_module_never_heard_of_reaches_its_contributor() {
     assert_eq!(outcome.releases[0].guid, "http://prowlarr.example/api");
 }
 
-#[tokio::test]
+#[kroma::test]
 async fn a_torznab_search_goes_out_through_the_resolved_provider() {
     let pool = db_pool();
     let mut row = seed_row("tz-engine", "torznab", true, 100);
     row.url = "http://tracker.example/api".into();
     db::insert_indexer(&pool, &row).unwrap();
-    let resolve = kroma_module_sdk::testing::serve(fake_torznab(), ()).await;
+    let resolve = kroma::testing::serve(fake_torznab(), ()).await;
     let (base, token) = resolve().expect("the fake provider is up");
     let host =
-        DbHost::with_store(pool.clone()).with_point(peers::ENGINE, Some("torznab"), &base, &token);
+        DbHost::with_store(pool.clone()).with_point(engine::POINT, Some("torznab"), &base, &token);
 
-    let outcome = kroma_module_sdk::testing::blocking(move || {
+    let outcome = kroma::testing::blocking(move || {
         search::run(&host, &row, &port_query(), &[2000])
     })
     .await
@@ -121,9 +121,9 @@ async fn a_torznab_search_goes_out_through_the_resolved_provider() {
     assert_eq!(stored.last_error, None);
 }
 
-fn fake_usenet_engine() -> axum::Router<()> {
-    use axum::routing::post;
-    use axum::Json;
+fn fake_usenet_engine() -> kroma::axum::Router<()> {
+    use kroma::axum::routing::post;
+    use kroma::axum::Json;
     use serde_json::{json, Value};
 
     async fn caps(Json(_): Json<Value>) -> Json<Result<Value, String>> {
@@ -139,23 +139,23 @@ fn fake_usenet_engine() -> axum::Router<()> {
         })]))
     }
 
-    axum::Router::new()
+    kroma::axum::Router::new()
         .route("/_port/tv.kroma.indexer/engine/caps", post(caps))
         .route("/_port/tv.kroma.indexer/engine/search", post(search))
 }
 
-#[tokio::test]
+#[kroma::test]
 async fn a_release_keeps_the_protocol_its_engine_named() {
     let pool = db_pool();
     let mut row = seed_row("nz-1", "torznab", true, 100);
     row.url = "http://indexer.example/api".into();
     db::insert_indexer(&pool, &row).unwrap();
-    let resolve = kroma_module_sdk::testing::serve(fake_usenet_engine(), ()).await;
+    let resolve = kroma::testing::serve(fake_usenet_engine(), ()).await;
     let (base, token) = resolve().expect("the fake engine is up");
     let host =
-        DbHost::with_store(pool.clone()).with_point(peers::ENGINE, Some("torznab"), &base, &token);
+        DbHost::with_store(pool.clone()).with_point(engine::POINT, Some("torznab"), &base, &token);
 
-    let outcome = kroma_module_sdk::testing::blocking(move || {
+    let outcome = kroma::testing::blocking(move || {
         search::run(&host, &row, &port_query(), &[2000])
     })
     .await

@@ -2,7 +2,7 @@ use std::io::ErrorKind;
 use std::path::Path;
 
 use anyhow::{anyhow, bail, Context as _, Result};
-use kroma_module_sdk::primitives::now_ms;
+use kroma::primitives::now_ms;
 use serde::{Deserialize, Serialize};
 
 use super::lock::SyncLock;

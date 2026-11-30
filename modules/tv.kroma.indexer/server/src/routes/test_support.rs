@@ -1,13 +1,12 @@
-use axum::body::Body;
-use axum::http::{Request, StatusCode};
-use kroma_module_sdk::domain::{LibraryScope, User};
-use kroma_module_sdk::host::testing::StubHost;
-use kroma_module_sdk::host::HostStorage;
-use serde_json::{json, Value};
-use tower::ServiceExt as _;
+use kroma::host::HostStorage as _;
+use kroma::prelude::Permission;
+use kroma::testing::TestApp;
+use kroma::User;
+use serde_json::json;
 
 use crate::admin::{definition_store, KIND_BUILTIN};
 use crate::db::{self, IndexerRow};
+use crate::IndexersModule;
 
 pub(super) const DEFINITION: &str = "\
 id: demo
@@ -23,6 +22,11 @@ settings:
     label: Login
   - name: password
     type: password
+  - name: sort
+    type: select
+    options:
+      seeders: Seeders
+      added: Date added
 caps:
   modes:
     search: [q]
@@ -31,33 +35,15 @@ search:
     selector: tr
 ";
 
-fn user() -> User {
-    User {
-        id: "u1".into(),
-        email: "a@b.c".into(),
-        username: "ana".into(),
-        avatar_url: None,
-        language: None,
-        audio_language: None,
-        subtitle_language: None,
-        permissions: Vec::new(),
-        libraries: LibraryScope::All,
-        created_at: "2024-01-01T00:00:00Z".into(),
-        has_pin: false,
-    }
+pub(super) fn admin() -> TestApp {
+    TestApp::new(IndexersModule).signed_in(User::fixture().with(Permission::SettingsManage))
 }
 
-pub(super) fn host() -> StubHost {
-    let pool = kroma_module_sdk::db::testing::temp_pool("indexer-routes");
-    kroma_module_sdk::db::apply_migrations(&pool.get().unwrap(), db::MIGRATIONS).unwrap();
-    StubHost::with_store((*pool).clone()).with_session("tok", user())
-}
-
-pub(super) fn with_definition(host: StubHost) -> StubHost {
-    let dir = definition_store(&host).dir().to_path_buf();
+pub(super) fn with_definition(app: TestApp) -> TestApp {
+    let dir = definition_store(app.host()).dir().to_path_buf();
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("demo.yml"), DEFINITION).unwrap();
-    host
+    app
 }
 
 pub(super) fn row(id: &str, kind: &str) -> IndexerRow {
@@ -79,31 +65,10 @@ pub(super) fn row(id: &str, kind: &str) -> IndexerRow {
     }
 }
 
-pub(super) fn seed(host: &StubHost, row: &IndexerRow) {
-    db::insert_indexer(host.store(), row).unwrap();
+pub(super) fn seed(app: &TestApp, row: &IndexerRow) {
+    db::insert_indexer(app.host().store(), row).unwrap();
 }
 
-pub(super) async fn call(
-    host: &StubHost,
-    method: &str,
-    path: &str,
-    body: Value,
-) -> (StatusCode, Value) {
-    let app = super::routes::<StubHost>().with_state(host.clone());
-    let req = Request::builder()
-        .method(method)
-        .uri(path)
-        .header("content-type", "application/json")
-        .header("authorization", "Bearer tok")
-        .body(Body::from(body.to_string()))
-        .unwrap();
-    let resp = app.oneshot(req).await.unwrap();
-    let status = resp.status();
-    let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
-        .await
-        .unwrap();
-    (
-        status,
-        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
-    )
+pub(super) fn stored(app: &TestApp, id: &str) -> IndexerRow {
+    db::find_indexer(app.host().store(), id).unwrap().unwrap()
 }

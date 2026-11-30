@@ -1,12 +1,13 @@
 use anyhow::Result;
 use serde_json::Value;
 
-use crate::{QBittorrent, TorrentState, TorrentStatus};
+use crate::QBittorrent;
+use crate::torrents::{State, Status};
 
 impl QBittorrent {
     /// One torrent with its file list, or `None` when qBittorrent no longer
     /// holds it.
-    pub fn status(&self, client_ref: &str) -> Result<Option<TorrentStatus>> {
+    pub fn status(&self, client_ref: &str) -> Result<Option<Status>> {
         let torrents = self.torrents_info(&[("hashes", client_ref)])?;
         let Some(torrent) = torrents.first() else {
             return Ok(None);
@@ -20,7 +21,7 @@ impl QBittorrent {
 
     /// Every torrent of `client_refs` that qBittorrent still holds, in one call
     /// and without file lists. A ref it no longer holds is absent.
-    pub fn statuses(&self, client_refs: &[String]) -> Result<Vec<TorrentStatus>> {
+    pub fn statuses(&self, client_refs: &[String]) -> Result<Vec<Status>> {
         if client_refs.is_empty() {
             return Ok(Vec::new());
         }
@@ -49,13 +50,13 @@ impl QBittorrent {
     }
 }
 
-fn status_of(client_ref: &str, torrent: &Value, files: Vec<String>) -> TorrentStatus {
+fn status_of(client_ref: &str, torrent: &Value, files: Vec<String>) -> Status {
     let progress = torrent
         .get("progress")
         .and_then(Value::as_f64)
         .unwrap_or(0.0);
     let qstate = text(torrent, "state");
-    TorrentStatus {
+    Status {
         client_ref: client_ref.to_string(),
         name: text(torrent, "name").to_string(),
         info_hash: Some(client_ref.to_string()),
@@ -85,16 +86,16 @@ fn count(torrent: &Value, key: &str) -> u64 {
     torrent.get(key).and_then(Value::as_u64).unwrap_or(0)
 }
 
-pub(crate) fn state_of(qbit_state: &str, progress: f64) -> TorrentState {
+pub(crate) fn state_of(qbit_state: &str, progress: f64) -> State {
     match qbit_state {
-        "error" | "missingFiles" => TorrentState::Error,
-        "pausedDL" | "stoppedDL" => TorrentState::Paused,
-        "pausedUP" | "stoppedUP" => TorrentState::Completed,
-        "uploading" | "stalledUP" | "queuedUP" | "forcedUP" => TorrentState::Seeding,
+        "error" | "missingFiles" => State::Error,
+        "pausedDL" | "stoppedDL" => State::Paused,
+        "pausedUP" | "stoppedUP" => State::Completed,
+        "uploading" | "stalledUP" | "queuedUP" | "forcedUP" => State::Seeding,
         "checkingDL" | "checkingUP" | "checkingResumeData" | "metaDL" | "queuedDL"
-        | "allocating" => TorrentState::Queued,
-        _ if progress >= 1.0 => TorrentState::Seeding,
-        _ => TorrentState::Downloading,
+        | "allocating" => State::Queued,
+        _ if progress >= 1.0 => State::Seeding,
+        _ => State::Downloading,
     }
 }
 
@@ -121,14 +122,14 @@ mod tests {
 
     #[test]
     fn state_mapping_covers_every_qbit_state() {
-        assert_eq!(state_of("error", 0.5), TorrentState::Error);
-        assert_eq!(state_of("missingFiles", 0.5), TorrentState::Error);
-        assert_eq!(state_of("pausedDL", 0.3), TorrentState::Paused);
-        assert_eq!(state_of("stoppedDL", 0.3), TorrentState::Paused);
-        assert_eq!(state_of("pausedUP", 1.0), TorrentState::Completed);
-        assert_eq!(state_of("stoppedUP", 1.0), TorrentState::Completed);
+        assert_eq!(state_of("error", 0.5), State::Error);
+        assert_eq!(state_of("missingFiles", 0.5), State::Error);
+        assert_eq!(state_of("pausedDL", 0.3), State::Paused);
+        assert_eq!(state_of("stoppedDL", 0.3), State::Paused);
+        assert_eq!(state_of("pausedUP", 1.0), State::Completed);
+        assert_eq!(state_of("stoppedUP", 1.0), State::Completed);
         for s in ["uploading", "stalledUP", "queuedUP", "forcedUP"] {
-            assert_eq!(state_of(s, 1.0), TorrentState::Seeding, "{s}");
+            assert_eq!(state_of(s, 1.0), State::Seeding, "{s}");
         }
         for s in [
             "checkingDL",
@@ -138,10 +139,10 @@ mod tests {
             "queuedDL",
             "allocating",
         ] {
-            assert_eq!(state_of(s, 0.0), TorrentState::Queued, "{s}");
+            assert_eq!(state_of(s, 0.0), State::Queued, "{s}");
         }
-        assert_eq!(state_of("downloading", 0.5), TorrentState::Downloading);
-        assert_eq!(state_of("weird", 1.0), TorrentState::Seeding);
-        assert_eq!(state_of("weird", 0.99), TorrentState::Downloading);
+        assert_eq!(state_of("downloading", 0.5), State::Downloading);
+        assert_eq!(state_of("weird", 1.0), State::Seeding);
+        assert_eq!(state_of("weird", 0.99), State::Downloading);
     }
 }

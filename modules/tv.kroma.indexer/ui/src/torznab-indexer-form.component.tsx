@@ -1,10 +1,9 @@
-import { apiErrorText, useAsyncAction, useT } from '@kromatv/module-sdk';
+import { useT } from '@kromatv/module-sdk';
 import { Button, Dialog, Field, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { useIndexerApi } from './api.hook';
+import { type IndexerView, useRemoveIndexer, useUpdateIndexer } from './api.gen';
 import { CategoriesAndPriority } from './categories-and-priority.component';
 import { parseCats } from './parse-cats';
-import type { IndexerView, SaveIndexerBody } from './schemas';
 
 export function TorznabIndexerForm({
   indexer,
@@ -14,39 +13,35 @@ export function TorznabIndexerForm({
   end: (saved: boolean) => void;
 }>) {
   const t = useT();
-  const indexerApi = useIndexerApi();
-  const { busy, error, run } = useAsyncAction();
+  const update = useUpdateIndexer();
+  const remove = useRemoveIndexer();
   const [name, setName] = useState(indexer.name);
   const [url, setUrl] = useState(indexer.url);
   const [apiKey, setApiKey] = useState('');
   const [cats, setCats] = useState(indexer.categories.join(', '));
   const [priority, setPriority] = useState(String(indexer.priority));
+  const busy = update.busy || remove.busy;
+  const error = update.error ?? remove.error;
 
-  const save = () =>
-    run(
-      async () => {
-        const body: SaveIndexerBody = {
-          name: name.trim() || null,
-          url: url.trim() || null,
-          apiKey: apiKey.trim() || null,
-          categories: parseCats(cats),
-          enabled: null,
-          priority: Number.parseInt(priority, 10) || 0,
-        };
-        await indexerApi.update(indexer.id, body);
-        end(true);
-      },
-      (e) => apiErrorText(e, t('requests.actionFailed')),
-    );
+  const save = async () => {
+    const saved = await update.run({
+      id: indexer.id,
+      name: name.trim() || null,
+      url: url.trim() || null,
+      apiKey: apiKey.trim() || null,
+      categories: parseCats(cats),
+      priority: Number.parseInt(priority, 10) || 0,
+    });
+    if (saved) {
+      end(true);
+    }
+  };
 
-  const remove = () =>
-    run(
-      async () => {
-        await indexerApi.remove(indexer.id);
-        end(true);
-      },
-      (e) => apiErrorText(e, t('requests.actionFailed')),
-    );
+  const removeIndexer = async () => {
+    if (await remove.run({ id: indexer.id })) {
+      end(true);
+    }
+  };
 
   return (
     <Dialog.Root open title={t('indexers.edit')} onClose={() => end(false)} width="md">
@@ -75,7 +70,7 @@ export function TorznabIndexerForm({
       <Dialog.Actions
         onCancel={() => end(false)}
         cancelLabel={t('common.cancel')}
-        onConfirm={save}
+        onConfirm={() => void save()}
         confirmLabel={busy ? t('common.saving') : t('common.save')}
         busy={busy}
         disabled={!name.trim() || !url.trim()}
@@ -84,7 +79,7 @@ export function TorznabIndexerForm({
           variant="dangerGhost"
           size="sm"
           label={t('indexers.delete')}
-          onPress={remove}
+          onPress={() => void removeIndexer()}
           disabled={busy}
         />
       </Dialog.Actions>

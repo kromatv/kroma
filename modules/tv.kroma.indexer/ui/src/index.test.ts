@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { useIndexerApi } from './api.hook';
 import indexerModule from './module';
 
 describe('indexerModule', () => {
@@ -21,11 +20,5 @@ describe('indexerModule', () => {
         to: '/admin/indexers',
       },
     ]);
-  });
-});
-
-describe('useIndexerApi', () => {
-  it('binds to whichever module the host is rendering rather than a written-down id', () => {
-    expect(useIndexerApi.name).toBe('useScopedModuleApi');
   });
 });

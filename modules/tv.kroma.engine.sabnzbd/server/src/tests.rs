@@ -1,9 +1,10 @@
-use kroma_module_sdk::testing::{FakeUpstream, Received};
+use kroma::testing::{FakeUpstream, Received};
 use serde_json::json;
 
 use super::*;
+use crate::torrents::State;
 
-fn sabnzbd<R: Into<kroma_module_sdk::http::Response>>(
+fn sabnzbd<R: Into<kroma::http::Response>>(
     answer: impl Fn(&Received) -> R + Send + Sync + 'static,
 ) -> FakeUpstream {
     FakeUpstream::new().get("/api", answer)
@@ -20,12 +21,20 @@ fn mode(call: &Received) -> String {
     call.query("mode").unwrap_or_default()
 }
 
-fn usenet<'a>(url: &'a str, name: &'a str, label: &'a str) -> AddNzbReq<'a> {
-    AddNzbReq {
-        protocol: "usenet",
-        url,
-        name,
-        label,
+fn usenet(url: &str, name: &str, label: &str) -> AddArgs {
+    AddArgs {
+        protocol: USENET.to_owned(),
+        magnet_or_url: url.to_owned(),
+        name: name.to_owned(),
+        label: label.to_owned(),
+        ..AddArgs::default()
+    }
+}
+
+fn removal(client_ref: &str, delete_data: bool) -> Removal {
+    Removal {
+        client_ref: client_ref.to_owned(),
+        delete_data,
     }
 }
 
@@ -103,9 +112,12 @@ fn add_refuses_a_torrent_and_an_unlabelled_release() {
     let s = sabnzbd(healthy);
 
     for protocol in ["torrent", ""] {
-        let req = AddNzbReq { protocol, ..usenet("magnet:?xt=urn:btih:AB", "", "") };
+        let args = AddArgs {
+            protocol: protocol.to_owned(),
+            ..usenet("magnet:?xt=urn:btih:AB", "", "")
+        };
 
-        let err = client(&s).add(&req).unwrap_err().to_string();
+        let err = client(&s).add(&args).unwrap_err().to_string();
 
         assert_eq!(err, "SABnzbd downloads usenet releases only, this one is torrent");
     }
@@ -129,7 +141,7 @@ fn status_reads_the_queue_first() {
 
     let job = client(&s).status("n").unwrap().unwrap();
 
-    assert_eq!(job.state, JobState::Downloading);
+    assert_eq!(job.state, State::Downloading);
     assert_eq!(job.progress, 0.5);
     assert_eq!(s.requests().len(), 1);
     assert_eq!(s.requests()[0].query("nzo_ids").as_deref(), Some("n"));
@@ -144,7 +156,7 @@ fn status_falls_through_to_the_history() {
 
     let job = client(&s).status("n").unwrap().unwrap();
 
-    assert_eq!(job.state, JobState::Processing);
+    assert_eq!(job.state, State::Processing);
 }
 
 #[test]
@@ -161,7 +173,7 @@ fn the_lifecycle_verbs_hit_their_endpoints() {
 
     engine.pause("n").unwrap();
     engine.resume("n").unwrap();
-    engine.remove("n", true).unwrap();
+    engine.remove(&removal("n", true)).unwrap();
 
     let seen: Vec<_> = s
         .requests()
@@ -178,7 +190,7 @@ fn the_lifecycle_verbs_hit_their_endpoints() {
 fn removing_a_job_the_server_does_not_know_is_not_an_error() {
     let s = sabnzbd(|_| json!({ "status": false, "nzo_ids": [] }));
 
-    client(&s).remove("gone", false).unwrap();
+    client(&s).remove(&removal("gone", false)).unwrap();
 
     assert_eq!(s.requests()[1].query("del_files").as_deref(), Some("0"));
 }

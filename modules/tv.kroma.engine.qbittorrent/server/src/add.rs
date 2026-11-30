@@ -1,8 +1,11 @@
 use anyhow::{Result, anyhow, bail};
-use kroma_module_sdk::http::Response;
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
+use kroma::http::Response;
 use serde_json::Value;
 
-use crate::{AddTorrentReq, QBittorrent, magnet_info_hash};
+use crate::torrents::AddArgs;
+use crate::{QBittorrent, magnet_info_hash};
 
 const ADD: &str = "/api/v2/torrents/add";
 const BOUNDARY: &str = "kroma-qbittorrent-torrent-upload";
@@ -19,35 +22,35 @@ const FILE_NOT_LISTED: &str = "qBittorrent took the .torrent file but listed no 
 impl QBittorrent {
     /// Adds a magnet, a `.torrent` link, or the `.torrent` file itself when the
     /// caller fetched it, and answers the torrent's hash.
-    pub fn add(&self, req: &AddTorrentReq) -> Result<String> {
-        if let Some(bytes) = req.torrent_bytes {
-            return self.add_file(req, bytes);
+    pub fn add(&self, args: &AddArgs) -> Result<String> {
+        if let Some(bytes) = uploaded(args)? {
+            return self.add_file(args, &bytes);
         }
-        let known = magnet_info_hash(req.magnet_or_url);
-        let before = self.hashes_unless_known(req.label, known.as_deref())?;
+        let known = magnet_info_hash(&args.magnet_or_url);
+        let before = self.hashes_unless_known(&args.label, known.as_deref())?;
         let mut fields: Vec<(&str, &str)> =
-            vec![("urls", req.magnet_or_url), ("category", req.label)];
-        if let Some(dir) = req.download_dir {
+            vec![("urls", &args.magnet_or_url), ("category", &args.label)];
+        if let Some(dir) = &args.download_dir {
             fields.push(("savepath", dir));
         }
         let url = format!("{}{ADD}", self.base);
         verdict(self.send(|f| f.post_form(&url, &fields))?)?;
         match known {
             Some(hash) => Ok(hash),
-            None => self.newly_listed(req.label, &before, LINK_NOT_ADDED),
+            None => self.newly_listed(&args.label, &before, LINK_NOT_ADDED),
         }
     }
 
-    fn add_file(&self, req: &AddTorrentReq, bytes: &[u8]) -> Result<String> {
-        let known = req.info_hash.map(str::to_ascii_lowercase);
-        let before = self.hashes_unless_known(req.label, known.as_deref())?;
-        let body = upload_body(req, bytes);
+    fn add_file(&self, args: &AddArgs, bytes: &[u8]) -> Result<String> {
+        let known = args.info_hash.as_deref().map(str::to_ascii_lowercase);
+        let before = self.hashes_unless_known(&args.label, known.as_deref())?;
+        let body = upload_body(args, bytes);
         let url = format!("{}{ADD}", self.base);
         let content_type = format!("multipart/form-data; boundary={BOUNDARY}");
         verdict(self.send(|f| f.post_bytes(&url, &content_type, &body))?)?;
         match known {
             Some(hash) => Ok(hash),
-            None => self.newly_listed(req.label, &before, FILE_NOT_LISTED),
+            None => self.newly_listed(&args.label, &before, FILE_NOT_LISTED),
         }
     }
 
@@ -79,6 +82,16 @@ impl QBittorrent {
     }
 }
 
+fn uploaded(args: &AddArgs) -> Result<Option<Vec<u8>>> {
+    let Some(encoded) = &args.torrent_b64 else {
+        return Ok(None);
+    };
+    let bytes = STANDARD
+        .decode(encoded)
+        .map_err(|_| anyhow!("the .torrent file did not arrive intact"))?;
+    Ok(Some(bytes))
+}
+
 fn verdict(resp: Response) -> Result<()> {
     if resp.status == 415 {
         bail!("qBittorrent refused the .torrent file as invalid");
@@ -90,7 +103,7 @@ fn verdict(resp: Response) -> Result<()> {
     Ok(())
 }
 
-fn upload_body(req: &AddTorrentReq, bytes: &[u8]) -> Vec<u8> {
+fn upload_body(args: &AddArgs, bytes: &[u8]) -> Vec<u8> {
     let mut body = Vec::with_capacity(bytes.len() + 512);
     let mut text = |name: &str, value: &str| {
         body.extend_from_slice(
@@ -100,8 +113,8 @@ fn upload_body(req: &AddTorrentReq, bytes: &[u8]) -> Vec<u8> {
             .as_bytes(),
         );
     };
-    text("category", req.label);
-    if let Some(dir) = req.download_dir {
+    text("category", &args.label);
+    if let Some(dir) = &args.download_dir {
         text("savepath", dir);
     }
     body.extend_from_slice(

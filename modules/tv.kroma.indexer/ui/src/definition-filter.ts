@@ -1,4 +1,4 @@
-import type { IndexerDefinitionView } from './schemas';
+import type { IndexerDefinitionView } from './api.gen';
 
 export type KindFilter = 'all' | 'public' | 'private';
 

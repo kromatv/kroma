@@ -2,7 +2,8 @@
 
 use std::time::{Duration, Instant};
 
-use kroma_sabnzbd::{AddNzbReq, ClientDef, JobState, JobStatus, Sabnzbd};
+use kroma_sabnzbd::torrents::{AddArgs, Removal, State, Status};
+use kroma_sabnzbd::{ClientDef, Sabnzbd, USENET};
 
 const NEEDS: &str = "needs a running SABnzbd with a news server: set KROMA_TEST_SABNZBD_URL, KROMA_TEST_SABNZBD_KEY and KROMA_TEST_NZB_BASE";
 
@@ -19,24 +20,32 @@ fn sabnzbd(api_key: &str) -> Sabnzbd {
 
 fn add(sab: &Sabnzbd, nzb: &str, name: &str) -> String {
     let url = format!("{}/{nzb}", env("KROMA_TEST_NZB_BASE"));
-    sab.add(&AddNzbReq {
-        protocol: "usenet",
-        url: &url,
-        name,
-        label: "",
+    sab.add(&AddArgs {
+        protocol: USENET.to_owned(),
+        magnet_or_url: url,
+        name: name.to_owned(),
+        ..AddArgs::default()
     })
     .unwrap()
 }
 
-fn settled(sab: &Sabnzbd, id: &str) -> (JobStatus, Vec<JobState>) {
+fn remove(sab: &Sabnzbd, id: &str) {
+    let removal = Removal {
+        client_ref: id.to_owned(),
+        delete_data: true,
+    };
+    sab.remove(&removal).unwrap();
+}
+
+fn settled(sab: &Sabnzbd, id: &str) -> (Status, Vec<State>) {
     let deadline = Instant::now() + Duration::from_secs(120);
-    let mut seen: Vec<JobState> = Vec::new();
+    let mut seen: Vec<State> = Vec::new();
     loop {
         if let Some(job) = sab.status(id).unwrap() {
             if seen.last() != Some(&job.state) {
                 seen.push(job.state);
             }
-            if matches!(job.state, JobState::Completed | JobState::Failed) {
+            if matches!(job.state, State::Completed | State::Failed) {
                 return (job, seen);
             }
         }
@@ -53,10 +62,10 @@ fn a_real_sabnzbd_downloads_an_nzb_through_to_completed_and_forgets_it_once_remo
     let version = sab.test().unwrap();
     let id = add(&sab, "good.nzb", "Kroma.Test.2026.1080p.WEB-DL.x264-GRP");
     let (job, seen) = settled(&sab, &id);
-    sab.remove(&id, true).unwrap();
+    remove(&sab, &id);
 
     assert!(version.starts_with("SABnzbd "), "{version}");
-    assert_eq!(job.state, JobState::Completed, "{seen:?} {:?}", job.error);
+    assert_eq!(job.state, State::Completed, "{seen:?} {:?}", job.error);
     assert_eq!(job.progress, 1.0);
     assert!(job.save_path.as_deref().is_some_and(|p| p.contains("Kroma.Test")), "{job:?}");
     assert_eq!(sab.status(&id).unwrap(), None);
@@ -69,9 +78,9 @@ fn a_real_sabnzbd_fails_an_nzb_whose_articles_the_server_does_not_have() {
 
     let id = add(&sab, "missing.nzb", "Kroma.Missing.2026.1080p.WEB-DL.x264-GRP");
     let (job, seen) = settled(&sab, &id);
-    sab.remove(&id, true).unwrap();
+    remove(&sab, &id);
 
-    assert_eq!(job.state, JobState::Failed, "{seen:?}");
+    assert_eq!(job.state, State::Failed, "{seen:?}");
     assert!(job.error.as_deref().is_some_and(|e| !e.is_empty()), "{job:?}");
     assert_eq!(job.save_path, None);
 }

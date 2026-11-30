@@ -1,13 +1,12 @@
-//! Indexer wire types: the admin config views and the built-in Cardigann
-//! definition catalog shapes. Pure data (serde); relocated here from the core
-//! `kroma-domain` crate so the module that owns them also owns their contract.
+//! The admin routes' wire types: the configured indexers and the built-in
+//! Cardigann definition catalog.
 
 use serde::{Deserialize, Serialize};
 
 /// One configured Torznab indexer, as listed to admins. The API key is
 /// write-only (mirroring the remote-access token convention): clients only
 /// learn whether one is set.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct IndexerView {
     pub id: String,
@@ -30,7 +29,7 @@ pub struct IndexerView {
 }
 
 /// `GET /indexers`.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, kroma::Wire)]
 pub struct IndexersView {
     pub indexers: Vec<IndexerView>,
 }
@@ -38,7 +37,7 @@ pub struct IndexersView {
 /// `POST /indexers` / `PUT /indexers/:id` body. Omitted
 /// fields keep their current value on update; an omitted `api_key` keeps the
 /// stored secret.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct SaveIndexerBody {
     pub name: Option<String>,
@@ -60,7 +59,7 @@ pub struct SaveIndexerBody {
 }
 
 /// One Cardigann definition in the admin's browse list.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct IndexerDefinitionView {
     pub id: String,
@@ -74,7 +73,7 @@ pub struct IndexerDefinitionView {
 }
 
 /// `GET /indexers/definitions`.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct IndexerDefinitionsView {
     pub definitions: Vec<IndexerDefinitionView>,
@@ -85,7 +84,7 @@ pub struct IndexerDefinitionsView {
 }
 
 /// One configurable setting of a definition, for rendering the add form.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct IndexerDefinitionSettingView {
     pub name: String,
@@ -93,11 +92,18 @@ pub struct IndexerDefinitionSettingView {
     pub kind: String,
     pub label: String,
     pub default: Option<String>,
-    pub options: Vec<(String, String)>,
+    pub options: Vec<SettingOption>,
+}
+
+/// One choice of a `select` setting: the value stored, and what the form shows.
+#[derive(Debug, Clone, Serialize, kroma::Wire)]
+pub struct SettingOption {
+    pub value: String,
+    pub label: String,
 }
 
 /// `GET /indexers/definitions/:id` - the schema needed to add it.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct IndexerDefinitionDetailView {
     pub id: String,
@@ -109,7 +115,7 @@ pub struct IndexerDefinitionDetailView {
 }
 
 /// `POST /indexers/:id/test` result (a `t=caps` round-trip).
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct IndexerTestResult {
     pub ok: bool,

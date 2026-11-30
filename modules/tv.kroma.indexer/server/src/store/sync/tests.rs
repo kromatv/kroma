@@ -23,7 +23,7 @@ fn a_sync_the_vpn_must_carry_is_refused_while_the_vpn_is_down() {
 
 #[test]
 fn version_dir_picks_highest() {
-    let tmp = kroma_module_sdk::testing::temp_dir("defs-test");
+    let tmp = kroma::testing::temp_dir("defs-test");
     let defs = tmp.path().join("definitions");
     for v in ["v1", "v9", "v11", "v10", "notaversion"] {
         std::fs::create_dir_all(defs.join(v)).unwrap();

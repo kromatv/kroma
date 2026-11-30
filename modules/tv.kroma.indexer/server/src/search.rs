@@ -5,12 +5,10 @@
 //! this process, anything else goes out over the `torznab` point. The caller names
 //! the indexer and never the engine behind it.
 
-use kroma_module_sdk::host::HostStorage;
+use kroma::host::HostStorage;
 
 use crate::db::IndexerRow;
-use crate::port::{DownloadTarget, SearchOutcome};
-use crate::DownloadTarget as NativeTarget;
-use crate::{admin, peers, Query, Release};
+use crate::{admin, peers, DownloadTarget, Query, Release, SearchOutcome};
 
 /// Search one indexer over `categories`.
 pub fn run<S: HostStorage>(
@@ -70,10 +68,7 @@ pub fn resolve_download<S: HostStorage>(
         details_url: details_url.map(str::to_string),
         ..Default::default()
     };
-    Ok(match session.resolve_download(&release)? {
-        NativeTarget::Magnet(m) => DownloadTarget::Magnet(m),
-        NativeTarget::TorrentUrl(u) => DownloadTarget::TorrentUrl(u),
-    })
+    session.resolve_download(&release)
 }
 
 /// The `.torrent` bytes for `url` through the indexer's authenticated session.

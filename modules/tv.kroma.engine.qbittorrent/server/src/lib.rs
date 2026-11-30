@@ -8,16 +8,22 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use anyhow::{Result, bail};
+use kroma::http::{Fetch, Response};
 use serde_json::Value;
 
+use torrents::{Client, Removal};
+
 mod add;
-pub mod port;
+mod port;
 mod status;
 pub mod types;
 
-pub use types::{
-    cookie_jar_path, magnet_info_hash, AddTorrentReq, ClientDef, TorrentState, TorrentStatus,
-};
+pub use types::{cookie_jar_path, magnet_info_hash};
+
+/// The `tv.kroma.torrents` contract, whose `client` point this module answers.
+pub mod torrents {
+    kroma::contract!("tv.kroma.torrents");
+}
 
 pub struct QBittorrent {
     base: String,
@@ -28,18 +34,18 @@ pub struct QBittorrent {
 }
 
 impl QBittorrent {
-    pub fn new(def: &ClientDef, jar: PathBuf) -> Self {
+    pub fn new(client: &Client, jar: PathBuf) -> Self {
         Self {
-            base: def.url.trim_end_matches('/').to_string(),
-            username: def.username.clone(),
-            password: def.password.clone(),
+            base: client.url.trim_end_matches('/').to_string(),
+            username: client.username.clone(),
+            password: client.password.clone(),
             jar,
             poll: Duration::from_millis(700),
         }
     }
 
-    fn fetch(&self) -> kroma_module_sdk::http::Fetch {
-        kroma_module_sdk::http::Fetch::new()
+    fn fetch(&self) -> Fetch {
+        Fetch::new()
             .purpose("download-client")
             .max_time(60)
             .cookie_jar(&self.jar)
@@ -60,7 +66,7 @@ impl QBittorrent {
         Ok(())
     }
 
-    fn get(&self, path: &str, params: &[(&str, &str)]) -> Result<kroma_module_sdk::http::Response> {
+    fn get(&self, path: &str, params: &[(&str, &str)]) -> Result<Response> {
         let url = format!("{}{path}", self.base);
         let build = || {
             let mut f = self.fetch();
@@ -77,10 +83,7 @@ impl QBittorrent {
         resp.ensure_ok()
     }
 
-    fn send(
-        &self,
-        call: impl Fn(kroma_module_sdk::http::Fetch) -> Result<kroma_module_sdk::http::Response>,
-    ) -> Result<kroma_module_sdk::http::Response> {
+    fn send(&self, call: impl Fn(Fetch) -> Result<Response>) -> Result<Response> {
         let resp = call(self.fetch())?;
         if resp.status == 403 {
             self.login()?;
@@ -89,11 +92,7 @@ impl QBittorrent {
         Ok(resp)
     }
 
-    fn post(
-        &self,
-        path: &str,
-        fields: &[(&str, &str)],
-    ) -> Result<kroma_module_sdk::http::Response> {
+    fn post(&self, path: &str, fields: &[(&str, &str)]) -> Result<Response> {
         let url = format!("{}{path}", self.base);
         self.send(|f| f.post_form(&url, fields))?.ensure_ok()
     }
@@ -115,8 +114,6 @@ impl QBittorrent {
     }
 }
 
-/// The engine itself. [`port`] serves these over the `download-client` point;
-/// nothing here implements a trait another crate owns.
 impl QBittorrent {
     pub fn test(&self) -> Result<String> {
         self.login()?;
@@ -137,27 +134,18 @@ impl QBittorrent {
             .map(|_| ())
     }
 
-    pub fn remove(&self, client_ref: &str, delete_data: bool) -> Result<()> {
+    pub fn remove(&self, removal: &Removal) -> Result<()> {
+        let delete_files = if removal.delete_data { "true" } else { "false" };
         self.post(
             "/api/v2/torrents/delete",
             &[
-                ("hashes", client_ref),
-                ("deleteFiles", if delete_data { "true" } else { "false" }),
+                ("hashes", removal.client_ref.as_str()),
+                ("deleteFiles", delete_files),
             ],
         )
         .map(|_| ())
     }
 }
-
-/// The client `kind` this module answers for, and the instance name the
-/// download module resolves it under. It is declared in `module.json` as well,
-/// which is what the supervisor reads.
-pub const KIND: &str = "qbittorrent";
-
-pub const MODULE_ID: &str = "tv.kroma.engine.qbittorrent";
-
-use kroma_module_sdk::EmbeddedModule;
-pub const MODULE: EmbeddedModule = kroma_module_sdk::embedded_module!();
 
 /// The qBittorrent engine has no lifecycle and no admin routes of its own: being
 /// installed and enabled IS the registration, because the download module
@@ -165,19 +153,10 @@ pub const MODULE: EmbeddedModule = kroma_module_sdk::embedded_module!();
 /// the process, and the point stops resolving to it.
 pub struct QbittorrentModule;
 
-#[kroma_module_sdk::host::async_trait]
-impl<S: kroma_module_sdk::host::HostCtx + Clone + Send + Sync + 'static>
-    kroma_module_sdk::host::ServerModule<S> for QbittorrentModule
-{
-    fn id(&self) -> &'static str {
-        MODULE_ID
+impl kroma::Module for QbittorrentModule {
+    fn points(&self) -> kroma::Router {
+        torrents::client::provide(port::ClientPoint)
     }
-}
-
-/// This module's backend behavior, for the host's generic module roster.
-pub fn server_module<S: kroma_module_sdk::host::HostCtx + Clone + Send + Sync + 'static>(
-) -> Box<dyn kroma_module_sdk::host::ServerModule<S>> {
-    Box::new(QbittorrentModule)
 }
 
 #[cfg(test)]
@@ -186,7 +165,11 @@ mod tests {
     use std::net::TcpListener;
     use std::sync::{Arc, Mutex};
 
+    use base64::Engine as _;
+    use base64::engine::general_purpose::STANDARD;
+
     use super::*;
+    use crate::torrents::{AddArgs, State};
 
     // `Fetch` shells out to curl, so this has to be a real socket rather than a
     // mocked client - which exercises the connector's actual request/response
@@ -196,7 +179,7 @@ mod tests {
         seen: Arc<Mutex<Vec<String>>>,
         targets: Arc<Mutex<Vec<String>>>,
         bodies: Arc<Mutex<Vec<Vec<u8>>>>,
-        jar_dir: kroma_module_sdk::testing::TempDir,
+        jar_dir: kroma::testing::TempDir,
     }
 
     // (status, body)
@@ -276,18 +259,18 @@ mod tests {
                 seen,
                 targets,
                 bodies,
-                jar_dir: kroma_module_sdk::testing::temp_dir("qbit-jar"),
+                jar_dir: kroma::testing::temp_dir("qbit-jar"),
             }
         }
 
         fn client(&self) -> QBittorrent {
-            let def = ClientDef {
-                kind: "qbittorrent".into(),
+            let client = Client {
                 url: self.base.clone(),
                 username: "u".into(),
                 password: "p".into(),
+                ..Client::default()
             };
-            QBittorrent::new(&def, self.jar_dir.path().join("cookies.txt"))
+            QBittorrent::new(&client, self.jar_dir.path().join("cookies.txt"))
         }
 
         fn requests(&self) -> Vec<String> {
@@ -409,7 +392,7 @@ mod tests {
 
         assert_eq!(st.name, "A Film");
         assert_eq!(st.progress, 0.5);
-        assert_eq!(st.state, TorrentState::Downloading);
+        assert_eq!(st.state, State::Downloading);
         assert_eq!((st.down_bps, st.up_bps), (100, 10));
         // Connected peers vs the swarm the tracker reported - two different
         // numbers the UI shows side by side.
@@ -443,7 +426,7 @@ mod tests {
             _ => (200, "Ok.".into()),
         });
         let st = s.client().status("abc").unwrap().unwrap();
-        assert_eq!(st.state, TorrentState::Error);
+        assert_eq!(st.state, State::Error);
         assert_eq!(st.error.as_deref(), Some("state: missingFiles"));
     }
 
@@ -451,13 +434,10 @@ mod tests {
     #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
     fn add_takes_the_hash_straight_from_a_magnet() {
         let s = FakeQbit::start(healthy);
-        let req = AddTorrentReq {
-            magnet_or_url: "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567",
-            label: "kroma",
-            download_dir: Some("/downloads"),
-            only_files: None,
-            torrent_bytes: None,
-            info_hash: None,
+        let req = AddArgs {
+            magnet_or_url: "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567".into(),
+            download_dir: Some("/downloads".into()),
+            ..torrent_link("kroma")
         };
         let hash = s.client().add(&req).unwrap();
 
@@ -477,13 +457,9 @@ mod tests {
             "POST /api/v2/torrents/add" => (200, "Fails.".into()),
             _ => (200, "Ok.".into()),
         });
-        let req = AddTorrentReq {
-            magnet_or_url: "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567",
-            label: "kroma",
-            download_dir: None,
-            only_files: None,
-            torrent_bytes: None,
-            info_hash: None,
+        let req = AddArgs {
+            magnet_or_url: "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567".into(),
+            ..torrent_link("kroma")
         };
         // Another 200-with-a-failure-body: silently returning a hash here would
         // leave the ledger tracking a download that never started.
@@ -491,14 +467,19 @@ mod tests {
         assert!(err.contains("rejected"), "{err}");
     }
 
-    fn torrent_link(label: &'static str) -> AddTorrentReq<'static> {
-        AddTorrentReq {
-            magnet_or_url: "https://tracker.invalid/download/1",
-            label,
-            download_dir: None,
-            only_files: None,
-            torrent_bytes: None,
-            info_hash: None,
+    fn torrent_link(label: &str) -> AddArgs {
+        AddArgs {
+            magnet_or_url: "https://tracker.invalid/download/1".into(),
+            label: label.into(),
+            ..AddArgs::default()
+        }
+    }
+
+    fn uploading(info_hash: Option<&str>) -> AddArgs {
+        AddArgs {
+            torrent_b64: Some(STANDARD.encode(TORRENT)),
+            info_hash: info_hash.map(str::to_owned),
+            ..torrent_link("kroma")
         }
     }
 
@@ -548,11 +529,9 @@ mod tests {
     )]
     fn a_fetched_torrent_file_is_uploaded_and_answers_the_hash_it_came_with() {
         let s = FakeQbit::start(healthy);
-        let req = AddTorrentReq {
-            torrent_bytes: Some(TORRENT),
-            info_hash: Some("ABCDEF0123456789ABCDEF0123456789ABCDEF01"),
-            download_dir: Some("/downloads"),
-            ..torrent_link("kroma")
+        let req = AddArgs {
+            download_dir: Some("/downloads".into()),
+            ..uploading(Some("ABCDEF0123456789ABCDEF0123456789ABCDEF01"))
         };
 
         let hash = s.impatient().add(&req).unwrap();
@@ -589,11 +568,7 @@ mod tests {
             "POST /api/v2/torrents/add" => (415, "Torrent file is not valid".into()),
             _ => (200, "Ok.".into()),
         });
-        let req = AddTorrentReq {
-            torrent_bytes: Some(TORRENT),
-            info_hash: Some("abcdef0123456789abcdef0123456789abcdef01"),
-            ..torrent_link("kroma")
-        };
+        let req = uploading(Some("abcdef0123456789abcdef0123456789abcdef01"));
 
         let err = s.impatient().add(&req).unwrap_err().to_string();
 
@@ -632,10 +607,7 @@ mod tests {
             ("GET /api/v2/torrents/info", _) => (200, r#"[{"hash":"fresh"}]"#.into()),
             _ => (200, "Ok.".into()),
         });
-        let req = AddTorrentReq {
-            torrent_bytes: Some(TORRENT),
-            ..torrent_link("kroma")
-        };
+        let req = uploading(None);
 
         assert_eq!(s.impatient().add(&req).unwrap(), "fresh");
     }
@@ -648,7 +620,11 @@ mod tests {
         c.pause("abc").unwrap();
         c.resume("abc").unwrap();
         c.reannounce("abc").unwrap();
-        c.remove("abc", true).unwrap();
+        c.remove(&Removal {
+            client_ref: "abc".into(),
+            delete_data: true,
+        })
+        .unwrap();
 
         let reqs = s.requests();
         for path in [
@@ -744,7 +720,7 @@ mod tests {
         assert_eq!(statuses.len(), 2);
         assert_eq!(statuses[0].client_ref, "aaa");
         assert_eq!(statuses[0].down_bps, 7);
-        assert_eq!(statuses[1].state, TorrentState::Completed);
+        assert_eq!(statuses[1].state, State::Completed);
         assert!(statuses.iter().all(|st| st.files.is_empty()));
         assert_eq!(
             reqs.iter()
@@ -757,26 +733,23 @@ mod tests {
 
     #[test]
     fn statuses_of_nothing_ask_nothing() {
-        let def = ClientDef {
-            kind: "qbittorrent".into(),
+        let unreachable = Client {
             url: "http://127.0.0.1:1".into(),
-            username: String::new(),
-            password: String::new(),
+            ..Client::default()
         };
-        let client = QBittorrent::new(&def, std::path::PathBuf::from("/tmp/none.cookies"));
+        let client = QBittorrent::new(&unreachable, std::path::PathBuf::from("/tmp/none.cookies"));
 
         assert!(client.statuses(&[]).unwrap().is_empty());
     }
 
     #[test]
     fn cookie_jars_are_stable_and_distinct() {
-        let a = ClientDef {
-            kind: "qbittorrent".into(),
+        let a = Client {
             url: "http://a:8080".into(),
             username: "u".into(),
-            password: String::new(),
+            ..Client::default()
         };
-        let b = ClientDef {
+        let b = Client {
             url: "http://b:8080".into(),
             ..a.clone()
         };
@@ -784,7 +757,7 @@ mod tests {
         assert_eq!(cookie_jar_path(dir, &a), cookie_jar_path(dir, &a));
         assert_ne!(cookie_jar_path(dir, &a), cookie_jar_path(dir, &b));
         // Same URL, different user -> a distinct jar.
-        let c = ClientDef {
+        let c = Client {
             username: "other".into(),
             ..a.clone()
         };
@@ -801,13 +774,13 @@ mod tests {
 
     #[test]
     fn new_trims_trailing_slash_from_base() {
-        let def = ClientDef {
-            kind: "qbittorrent".into(),
+        let client = Client {
             url: "http://host:8080/".into(),
             username: "u".into(),
             password: "p".into(),
+            ..Client::default()
         };
-        let q = QBittorrent::new(&def, std::path::PathBuf::from("/tmp/j.cookies"));
+        let q = QBittorrent::new(&client, std::path::PathBuf::from("/tmp/j.cookies"));
         assert_eq!(q.base, "http://host:8080");
         assert_eq!(q.username, "u");
         assert_eq!(q.password, "p");
