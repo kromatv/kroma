@@ -1,6 +1,7 @@
 //! The long-running work started once the state exists: metadata probing, the
 //! search index, the reapers that reclaim sessions and transcodes, the job
-//! scheduler, the one-off upgrade tasks, and bringing the installed modules up.
+//! scheduler and the pipeline stages a restart cut short, the one-off upgrade
+//! tasks, and bringing the installed modules up.
 
 use kroma_engine::{infra, services, state};
 
@@ -30,13 +31,17 @@ pub async fn spawn(state: &state::SharedState) {
     state.network.clone().spawn_flusher();
     state.progress.clone().spawn_writer();
     state.jobs.clone().spawn_scheduler(state.clone());
-    let upgrading = state.clone();
+    state.jobs.clone().resume_interrupted(state.clone());
+    spawn_upgrade_tasks(state.clone());
+
+    kroma_module_kernel::apply_enabled_states(state).await;
+}
+
+fn spawn_upgrade_tasks(state: state::SharedState) {
     tokio::task::spawn_blocking(move || {
         let tasks = services::upgrade_tasks::TASKS;
-        if let Err(e) = services::upgrade_tasks::run_pending(&upgrading, tasks) {
+        if let Err(e) = services::upgrade_tasks::run_pending(&state, tasks) {
             tracing::warn!("the upgrade tasks could not run: {e:#}");
         }
     });
-
-    kroma_module_kernel::apply_enabled_states(state).await;
 }

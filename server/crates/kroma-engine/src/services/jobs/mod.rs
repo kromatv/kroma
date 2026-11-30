@@ -7,6 +7,7 @@ mod context;
 mod cron;
 mod journal;
 mod registry;
+mod resume;
 mod run;
 mod run_handle;
 mod scheduler;
