@@ -1147,14 +1147,28 @@ from `kroma release`. See
 
 ### Releasing this repo's modules
 
-**Bump `version` in `module.json` in the same commit as the change.** Modules
+**Leave `version` in `module.json` alone: the release stamps it.** Modules
 release on their own tags (`<module-id>@<version>`) from
-`.github/workflows/modules.yml`, and it refuses a module whose bundle changed
-while its version stood still. The Store decides "update available" by comparing
-versions, so a silent republish reaches nobody. `bun run i18n` bumps the patch
-itself, once per branch, when it writes a module's messages. `bun run kroma
-release --dry-run --repo <owner/repo>` gives the same verdict locally, against
-whatever `dist/modules` currently holds. Full shape in
+`.github/workflows/modules.yml`, which builds them with `kroma stamp`:
+
+1. Each module is built at its published version, or at a later one its
+   `module.json` names.
+2. A bundle whose bytes then differ from the published one takes the next
+   version, from the squash titles that touched `modules/<id>` since its tag:
+   below 1.0 a breaking change (`!` or a `BREAKING CHANGE:` footer) bumps the
+   minor and anything else the patch, so a `^0.4.0` range keeps holding; from
+   1.0 on, `feat` bumps the minor and a breaking change the major. A bundle that
+   moved through a crate it links, with no commit of its own, takes a patch.
+3. Only those modules are built again, and `module.json` in the tree is put back
+   as it was: the version lives in the bundle, the tag and the catalog.
+
+Write a version in `module.json` only to force one: a 1.0, or the floor a peer's
+`dependencies` range has to reach (`kroma check` compares those ranges with the
+versions in the tree). The Store decides "update available" by comparing
+versions, which is why a bundle never moves under a published one.
+
+`bun run kroma stamp && bun run kroma release --dry-run --repo <owner/repo>`
+gives CI's verdict locally. Full shape in
 [`docs/modules-as-kmod.md`](../docs/modules-as-kmod.md#the-release-train).
 
 ## Checks
