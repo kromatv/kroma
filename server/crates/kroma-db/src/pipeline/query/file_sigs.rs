@@ -2,19 +2,18 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 
+use crate::text_pairs::text_pairs;
 use crate::Pool;
 
 /// What the last scan recorded of every catalogued file, keyed by its absolute
 /// path: `mtime:size`, the text a stage would build from a fresh `stat` of an
 /// unchanged file. A file the scan recorded no mtime or size for is left out.
 pub fn recorded_file_sigs(pool: &Pool) -> Result<HashMap<String, String>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
+    text_pairs(
+        pool,
         "SELECT abs_path, mtime || ':' || size FROM files \
          WHERE mtime IS NOT NULL AND size IS NOT NULL",
-    )?;
-    let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
-    Ok(rows.collect::<rusqlite::Result<_>>()?)
+    )
 }
 
 #[cfg(test)]
