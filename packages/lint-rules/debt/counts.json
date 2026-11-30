@@ -2104,7 +2104,7 @@
     "packages/cli/src/bundle/tar.ts": 1,
     "packages/cli/src/cargo.ts": 1,
     "packages/cli/src/commands/cargo.test.ts": 1,
-    "packages/cli/src/commands/create.ts": 3,
+    "packages/cli/src/commands/create.ts": 2,
     "packages/cli/src/commands/login.ts": 1,
     "packages/cli/src/commands/release.ts": 1,
     "packages/cli/src/scaffold/plan.ts": 1,
