@@ -63,6 +63,7 @@ candle-transformers = { version = "0.11", default-features = false, features = [
 # `core` for the grant test: it prepares its statements against the core
 # schema, not a copy of the two columns it reaches.
 kroma-module-sdk = { path = "../../../server/crates/kroma-module-sdk", features = ["testing", "core"] }
+kroma = { path = "../../../server/crates/kroma", features = ["testing"] }
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 axum = { version = "0.8", features = ["macros"] }

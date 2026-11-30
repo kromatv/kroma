@@ -25,7 +25,8 @@ pub fn embedder_routes<S: Clone + Send + Sync + 'static>(emb: Arc<dyn Embedder>)
         .layer(Extension(emb))
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct EmbedReq {
     text: String,
 }
@@ -40,7 +41,8 @@ async fn embed_h(
     Json(v)
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct EmbedBatchReq {
     texts: Vec<String>,
 }
@@ -169,4 +171,6 @@ mod tests {
             assert_eq!(status, StatusCode::OK, "{path}");
         }
     }
+
+    mod conformance;
 }

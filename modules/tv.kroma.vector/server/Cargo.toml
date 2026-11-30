@@ -51,6 +51,7 @@ candle-transformers = { version = "0.11", default-features = false, features = [
 [dev-dependencies]
 # `testing::temp_dir`, the scratch dir the model tests write in.
 kroma-module-sdk = { path = "../../../server/crates/kroma-module-sdk", features = ["testing"] }
+kroma = { path = "../../../server/crates/kroma", features = ["testing"] }
 # `oneshot`, to drive the embedder routes without binding a port.
 tower = "0.5"
 

@@ -45,6 +45,7 @@ walkdir = "2"
 # The shared HostCtx doubles, the throwaway pool and the self-deleting scratch
 # dir, all through the SDK's `testing` feature.
 kroma-module-sdk = { path = "../../../server/crates/kroma-module-sdk", features = ["testing"] }
+kroma = { path = "../../../server/crates/kroma", features = ["testing"] }
 # `oneshot`, to drive the module routes without binding a port.
 tower = "0.5"
 

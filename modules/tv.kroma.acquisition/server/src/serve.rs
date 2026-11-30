@@ -14,10 +14,10 @@ pub fn acqsearch_routes<S: HostStorage + Clone + Send + Sync + 'static>() -> Rou
         .route("/_port/acquisition/grab", post(grab_h::<S>))
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct SearchReq {
     request_id: String,
-    #[serde(default)]
     scope: crate::search::SearchScope,
 }
 
@@ -35,11 +35,11 @@ async fn search_h<S: HostStorage + Clone + Send + Sync + 'static>(
     .await
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct SearchNowReq {
     kind: String,
     tmdb_id: u64,
-    #[serde(default)]
     units: Vec<crate::on_demand::Unit>,
 }
 
@@ -55,10 +55,10 @@ async fn search_now_h<S: HostStorage + Clone + Send + Sync + 'static>(
     .await
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct GrabReq {
     request_id: String,
-    #[serde(default)]
     scope: crate::search::SearchScope,
     guid: String,
     indexer_id: String,
@@ -219,15 +219,19 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_malformed_body_is_rejected_by_the_extractor() {
-        let (status, _) = post("/_port/acquisition/search", serde_json::json!({})).await;
-        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    async fn a_body_missing_a_field_reads_with_its_default_and_answers_inside_the_envelope() {
+        let (status, body) = post("/_port/acquisition/search", serde_json::json!({})).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(body["Err"].as_str().is_some(), "{body}");
 
-        let (status, _) = post(
+        let (status, body) = post(
             "/_port/acquisition/grab",
             serde_json::json!({ "request_id": "r1", "guid": "g" }),
         )
         .await;
-        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(status, StatusCode::OK);
+        assert!(body["Err"].as_str().is_some(), "{body}");
     }
+
+    mod conformance;
 }

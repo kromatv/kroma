@@ -18,7 +18,8 @@ pub fn whisper_routes<S: HostStorage + Clone + Send + Sync + 'static>() -> Route
     Router::new().route("/_port/transcriber/transcribe", post(transcribe_h::<S>))
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct TranscribeReq {
     job_id: String,
     data_dir: String,
@@ -216,4 +217,6 @@ mod tests {
         assert_eq!(text, None);
         assert_eq!(stage, "model");
     }
+
+    mod conformance;
 }
