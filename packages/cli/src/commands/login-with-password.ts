@@ -3,8 +3,8 @@ import { Session } from './login-session';
 
 /** What the flags or the environment already gave; the rest is asked for. */
 export interface Credentials {
-  email?: string | undefined;
-  password?: string | undefined;
+  email?: string;
+  password?: string;
 }
 
 function answered(answer: string | typeof p.CANCEL_SYMBOL): string {

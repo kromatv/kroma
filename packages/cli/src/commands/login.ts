@@ -8,8 +8,8 @@ import { type CodeLoginDeps, loginWithCode } from './login-with-code';
 import { type Credentials, loginWithPassword } from './login-with-password';
 
 export interface LoginOptions extends Credentials {
-  server?: string | undefined;
-  browser?: boolean | undefined;
+  server?: string;
+  browser?: boolean;
 }
 
 function givenCredentials(options: LoginOptions): Credentials | undefined {
