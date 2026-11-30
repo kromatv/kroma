@@ -53,6 +53,20 @@
   z-index: 1;
 }
 
+html:lang(ar) .font-mono:not(:is(pre, code, kbd, samp, pre *, code *)) {
+  font-family: var(--font-sans);
+}
+
+[dir="rtl"]
+  :is(
+    .tabler-icon-arrow-right,
+    .tabler-icon-arrow-left,
+    .tabler-icon-arrow-narrow-right,
+    .tabler-icon-arrow-narrow-left
+  ) {
+  scale: -1 1;
+}
+
 @layer base {
   html {
     scrollbar-gutter: stable;
@@ -82,6 +96,14 @@
 
   p {
     text-wrap: pretty;
+  }
+
+  pre,
+  code,
+  kbd,
+  samp {
+    direction: ltr;
+    unicode-bidi: isolate;
   }
 }
 

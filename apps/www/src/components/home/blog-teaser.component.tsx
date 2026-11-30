@@ -56,11 +56,16 @@ export function BlogTeaser() {
                   ))}
                 </div>
               )}
-              <h3 className="font-display text-xl font-bold leading-snug text-text transition-colors group-hover:text-accent-text sm:text-2xl">
+              <h3
+                dir="auto"
+                className="font-display text-xl font-bold leading-snug text-text transition-colors group-hover:text-accent-text sm:text-2xl"
+              >
                 {post.title}
               </h3>
               {post.excerpt && (
-                <p className="mt-3 flex-1 text-pretty leading-relaxed text-muted">{post.excerpt}</p>
+                <p dir="auto" className="mt-3 flex-1 text-pretty leading-relaxed text-muted">
+                  {post.excerpt}
+                </p>
               )}
               <div className="mt-6 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs text-dim">
                 <span>{post.author}</span>

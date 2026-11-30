@@ -63,11 +63,17 @@ function BlogIndex() {
                         ))}
                       </div>
                     )}
-                    <h2 className="font-display text-2xl font-bold leading-snug text-text transition-colors group-hover:text-accent-text">
+                    <h2
+                      dir="auto"
+                      className="font-display text-2xl font-bold leading-snug text-text transition-colors group-hover:text-accent-text"
+                    >
                       {post.title}
                     </h2>
                     {post.excerpt && (
-                      <p className="mt-2 max-w-2xl text-pretty leading-relaxed text-muted">
+                      <p
+                        dir="auto"
+                        className="mt-2 max-w-2xl text-pretty leading-relaxed text-muted"
+                      >
                         {post.excerpt}
                       </p>
                     )}

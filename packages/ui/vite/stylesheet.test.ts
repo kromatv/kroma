@@ -74,6 +74,7 @@ describe('the plugin', () => {
 
     expect(language).toContain('html:lang(ar),\nhtml:lang(ar) * {');
     expect(language).toContain('--type-overline-spacing: 0px;');
+    expect(language).toContain('letter-spacing: 0px;');
     expect(language).not.toMatch(/html:lang\(ar\)[^}]*word-break/);
   });
 

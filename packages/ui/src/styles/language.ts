@@ -9,11 +9,14 @@ const WORD_BREAK: Readonly<Record<string, string>> = {
 
 const JOINED_LETTERS = ['ar'] as const;
 
-const UNTRACKED: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(typeSpec)
-    .filter(([, spec]) => 'em' in spec)
-    .map(([role]) => [typeProperty(role, 'spacing'), '0px']),
-);
+const UNTRACKED: Readonly<Record<string, string>> = {
+  letterSpacing: '0px',
+  ...Object.fromEntries(
+    Object.entries(typeSpec)
+      .filter(([, spec]) => 'em' in spec)
+      .map(([role]) => [typeProperty(role, 'spacing'), '0px']),
+  ),
+};
 
 export const LANGUAGE: readonly SheetEntry[] = [
   ...Object.entries(WORD_BREAK).map(([code, wordBreak]) =>

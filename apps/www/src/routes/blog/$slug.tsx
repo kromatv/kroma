@@ -68,7 +68,10 @@ function BlogPost() {
               ))}
             </div>
           )}
-          <h1 className="text-balance font-display text-4xl font-extrabold leading-[1.08] text-text sm:text-5xl">
+          <h1
+            dir="auto"
+            className="text-balance font-display text-4xl font-extrabold leading-[1.08] text-text sm:text-5xl"
+          >
             {post.title}
           </h1>
           <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-dim">
@@ -86,7 +89,7 @@ function BlogPost() {
 
         <div className="mt-12 h-px bg-border" />
 
-        <div className="prose-kroma mt-12">
+        <div dir="auto" className="prose-kroma mt-12">
           <Component />
         </div>
       </article>

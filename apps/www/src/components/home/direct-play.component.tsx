@@ -37,6 +37,7 @@ export function DirectPlay() {
               {CODECS.map((c) => (
                 <span
                   key={c.label}
+                  dir="ltr"
                   className={`rounded-md border px-2.5 py-1 font-mono text-xs ${
                     c.hero
                       ? 'border-accent/40 bg-accent-soft text-accent-text'
