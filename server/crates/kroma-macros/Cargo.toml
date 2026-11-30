@@ -3,14 +3,14 @@ name = "kroma-macros"
 version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
-description = "Proc-macros behind the kroma crate: what a module reads of its module.json at compile time."
+description = "Proc-macros behind the kroma crate: what a module reads of its module.json and of its point contracts at compile time."
 license.workspace = true
 
 [lib]
 proc-macro = true
 
 [dependencies]
-serde_json = { workspace = true }
+serde_json = { workspace = true, features = ["preserve_order"] }
 
 [dev-dependencies]
 kroma-testing = { workspace = true }
