@@ -1,15 +1,12 @@
-use std::sync::Arc;
-
-use axum::extract::{Path, Query, State};
+use axum::extract::{Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use axum::{Extension, Json};
+use axum::Json;
 use kroma_module_supervisor::Supervisor;
 use serde_json::json;
 
 use super::{bad, events};
-use crate::api::extract::AuthUser;
-use crate::model::Permission;
+use crate::api::admin::module_call::ModuleCall;
 use crate::state::SharedState;
 
 #[derive(serde::Deserialize, Default)]
@@ -21,12 +18,9 @@ pub(super) struct UninstallQuery {
 
 pub(super) async fn uninstall(
     State(state): State<SharedState>,
-    Extension(sup): Extension<Arc<Supervisor>>,
-    AuthUser(user): AuthUser,
-    Path(id): Path<String>,
+    ModuleCall { id, supervisor: sup, .. }: ModuleCall,
     Query(q): Query<UninstallQuery>,
 ) -> Result<Response, Response> {
-    crate::api::admin::require(&user, Permission::SettingsManage)?;
     if !q.force {
         refuse_when_depended_on(&state, &id)?;
     }

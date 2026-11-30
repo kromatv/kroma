@@ -38,12 +38,16 @@ impl std::error::Error for ConfigError {}
 /// `KROMA_HOST_TOKEN`, as the runtime does: a component's call goes out through
 /// `host-api`, which puts the module's own token on it. Blocks the calling thread.
 pub fn read<T: DeserializeOwned>() -> Result<T, ConfigError> {
+    let (core_url, token) = core_address(|name| std::env::var(name).ok())?;
+    read_from(&core_url, &token)
+}
+
+fn core_address(var: impl Fn(&str) -> Option<String>) -> Result<(String, String), ConfigError> {
     let env = |name: &str| {
-        std::env::var(name)
-            .map_err(|_| ConfigError::Unreachable(anyhow::anyhow!("{name} is not set")))
+        var(name).ok_or_else(|| ConfigError::Unreachable(anyhow::anyhow!("{name} is not set")))
     };
     let token = env("KROMA_MODULE_TOKEN").or_else(|_| env("KROMA_HOST_TOKEN"))?;
-    read_from(&env("KROMA_CORE_URL")?, &token)
+    Ok((env("KROMA_CORE_URL")?, token))
 }
 
 /// [`read`], from the core at `core_url` for the module `module_token` names.

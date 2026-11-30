@@ -17,6 +17,7 @@ mod join_requests;
 mod libraries;
 mod llm;
 mod logs;
+mod module_call;
 mod module_config;
 mod modules;
 mod network;

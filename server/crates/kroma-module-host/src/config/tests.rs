@@ -100,3 +100,46 @@ async fn values_that_do_not_fit_the_type_say_so() {
 
     assert!(matches!(read, Err(ConfigError::Mismatch(_))));
 }
+
+fn vars(set: &'static [(&'static str, &'static str)]) -> impl Fn(&str) -> Option<String> {
+    move |name| set.iter().find(|(key, _)| *key == name).map(|(_, value)| value.to_string())
+}
+
+#[test]
+fn the_core_is_asked_with_the_module_token_before_the_host_token() {
+    let both = vars(&[
+        ("KROMA_CORE_URL", "http://core"),
+        ("KROMA_MODULE_TOKEN", "module"),
+        ("KROMA_HOST_TOKEN", "host"),
+    ]);
+    let host_only = vars(&[("KROMA_CORE_URL", "http://core"), ("KROMA_HOST_TOKEN", "host")]);
+
+    let first = core_address(both).unwrap();
+    let second = core_address(host_only).unwrap();
+
+    assert_eq!(first, ("http://core".to_string(), "module".to_string()));
+    assert_eq!(second, ("http://core".to_string(), "host".to_string()));
+}
+
+#[test]
+fn a_module_with_no_core_to_ask_names_what_is_missing() {
+    let no_token = vars(&[("KROMA_CORE_URL", "http://core")]);
+    let no_core = vars(&[("KROMA_MODULE_TOKEN", "module")]);
+
+    let without_token = core_address(no_token).unwrap_err().to_string();
+    let without_core = core_address(no_core).unwrap_err().to_string();
+
+    assert_eq!(without_token, "the core could not be asked: KROMA_HOST_TOKEN is not set");
+    assert_eq!(without_core, "the core could not be asked: KROMA_CORE_URL is not set");
+}
+
+#[test]
+fn each_failure_says_what_went_wrong() {
+    let mismatch = serde_json::from_str::<u32>("\"ten\"").unwrap_err();
+
+    let refused = ConfigError::Refused(403).to_string();
+    let unfit = ConfigError::Mismatch(mismatch).to_string();
+
+    assert_eq!(refused, "the core answered 403");
+    assert!(unfit.starts_with("the settings do not fit: invalid type"));
+}

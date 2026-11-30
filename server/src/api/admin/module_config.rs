@@ -5,11 +5,11 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use axum::extract::{Path, State};
+use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use axum::{Extension, Json, Router};
+use axum::{Json, Router};
 use kroma_engine::modules::{ConfigRefusal, ModuleConfig, ModuleWords};
 use kroma_module_manifest::ConfigSetting;
 use kroma_module_supervisor::Supervisor;
@@ -17,9 +17,8 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 
 use crate::api::error::{json_error, lerr_with};
-use crate::api::extract::AuthUser;
+use super::module_call::ModuleCall;
 use crate::api::util::blocking;
-use crate::model::Permission;
 use crate::state::SharedState;
 
 /// Paths are relative to the `/api/admin` nest.
@@ -105,25 +104,19 @@ async fn declared(
 
 async fn read_config(
     State(state): State<SharedState>,
-    Extension(supervisor): Extension<Arc<Supervisor>>,
-    AuthUser(user): AuthUser,
-    Path(id): Path<String>,
+    call: ModuleCall,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
-    let declared = declared(&state, &supervisor, id).await?;
-    Ok(Json(declared.form(&state, super::user_locale(&user))).into_response())
+    let declared = declared(&state, &call.supervisor, call.id).await?;
+    Ok(Json(declared.form(&state, super::user_locale(&call.user))).into_response())
 }
 
 async fn save_config(
     State(state): State<SharedState>,
-    Extension(supervisor): Extension<Arc<Supervisor>>,
-    AuthUser(user): AuthUser,
-    Path(id): Path<String>,
+    call: ModuleCall,
     Json(patch): Json<Map<String, Value>>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
-    let locale = super::user_locale(&user);
-    let declared = declared(&state, &supervisor, id).await?;
+    let locale = super::user_locale(&call.user);
+    let declared = declared(&state, &call.supervisor, call.id).await?;
     let saving = state.clone();
     let (saved, declared) = blocking(move || {
         let saved = declared.config().save(&saving.settings, &saving.db, patch);
