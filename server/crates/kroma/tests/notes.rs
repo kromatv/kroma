@@ -1,10 +1,10 @@
-use axum::body::{to_bytes, Body};
+use axum::body::Body;
 use axum::http::{header, Request};
-use kroma::db::{migrate_store, Run, Step};
+use kroma::db::{Run, Step};
 use kroma::prelude::*;
 use kroma::primitives::now_ms;
-use kroma::testing::{ctx, StubHost};
-use tower::ServiceExt;
+use kroma::serde_json::json;
+use kroma::testing::TestApp;
 
 const MIGRATIONS: &str = "CREATE TABLE IF NOT EXISTS notes (
     id INTEGER PRIMARY KEY,
@@ -89,104 +89,88 @@ async fn whoami(user: Option<User>) -> String {
     user.map_or_else(|| "anyone".to_owned(), |user| user.username.clone())
 }
 
-fn ana() -> kroma::domain::User {
-    serde_json::from_value(serde_json::json!({
-        "id": "ana",
-        "email": "ana@example.org",
-        "username": "ana",
-        "permissions": [],
-        "libraries": null,
-        "createdAt": "2026-01-01T00:00:00Z",
-        "hasPin": false,
-    }))
-    .unwrap()
+#[kroma::test]
+async fn a_note_written_through_a_route_is_read_back_through_another() {
+    let app = TestApp::new(Notes).signed_in(User::fixture());
+
+    app.post("/notes/movie-1", json!({ "body": "rewatch the ending" }))
+        .await
+        .expect(201);
+    let notes: Vec<Note> = app.get("/notes/movie-1").await.expect(200).json();
+
+    assert_eq!(notes[0].body, "rewatch the ending");
+    assert!(!notes[0].pinned);
+    assert!(notes[0].created_at > 0);
 }
 
-fn signed_in() -> Ctx {
-    let notes = ctx(StubHost::with_db("kroma-notes").with_session("ana-token", ana()));
-    migrate_store(
-        &notes.store(),
-        "tv.kroma.notes",
-        Notes.migrations(),
-        Notes.steps(),
-    )
-    .unwrap();
-    notes
+#[kroma::test]
+async fn a_caller_with_no_session_is_refused_before_the_handler_runs() {
+    let app = TestApp::new(Notes);
+
+    let refused = app.get("/notes/movie-1").await;
+
+    assert_eq!(refused.status(), StatusCode::UNAUTHORIZED);
 }
 
-async fn call(notes: &Ctx, request: Request<Body>) -> (StatusCode, String) {
-    let response = Notes
-        .routes()
-        .with_state(notes.clone().into())
-        .oneshot(request)
+#[kroma::test]
+async fn a_caller_without_the_permission_a_route_requires_gets_the_host_s_403() {
+    let app = TestApp::new(Notes).signed_in(User::fixture());
+
+    let refused = app.delete("/notes").await.expect(403);
+
+    assert_eq!(refused.text(), r#"{"error":"forbidden"}"#);
+}
+
+#[kroma::test]
+async fn a_caller_holding_the_permission_reaches_the_route() {
+    let app = TestApp::new(Notes).signed_in(User::fixture().with(Permission::SettingsManage));
+
+    app.post("/notes/movie-1", json!({ "body": "a" })).await.expect(201);
+    app.delete("/notes").await.expect(204);
+
+    assert_eq!(app.get("/notes/movie-1").await.json::<Vec<Note>>().len(), 0);
+}
+
+#[kroma::test]
+async fn a_route_that_answers_anyone_still_knows_a_signed_in_caller() {
+    let app = TestApp::new(Notes).signed_in(User::fixture().named("sam"));
+
+    let known = app.get("/whoami").await.text();
+    let unknown = app.anonymous().get("/whoami").await.text();
+
+    assert_eq!((known.as_str(), unknown.as_str()), ("sam", "anyone"));
+}
+
+#[kroma::test]
+async fn a_request_built_by_hand_keeps_the_session_it_names() {
+    let app = TestApp::new(Notes).signed_in(User::fixture());
+    let stranger = Request::get("/whoami")
+        .header(header::AUTHORIZATION, "Bearer unknown")
+        .body(Body::empty())
+        .unwrap();
+
+    let answered = app.send(stranger).await.expect(200);
+
+    assert_eq!(answered.text(), "anyone");
+}
+
+#[kroma::test]
+async fn what_the_routes_wrote_is_read_back_through_the_module_s_own_database() {
+    let app = TestApp::new(Notes).signed_in(User::fixture());
+
+    app.post("/notes/movie-1", json!({ "body": "a" })).await.expect(201);
+    let stored: i64 = app
+        .ctx()
+        .store()
+        .one("SELECT COUNT(*) FROM notes WHERE user_id = 'ana'", ())
         .await
         .unwrap();
-    let status = response.status();
-    let body = to_bytes(response.into_body(), 1 << 16).await.unwrap();
-    (status, String::from_utf8(body.to_vec()).unwrap())
+
+    assert_eq!(stored, 1);
 }
 
-fn as_ana(method: &str, uri: &str, body: &str) -> Request<Body> {
-    Request::builder()
-        .method(method)
-        .uri(uri)
-        .header(header::AUTHORIZATION, "Bearer ana-token")
-        .header(header::CONTENT_TYPE, "application/json")
-        .body(Body::from(body.to_owned()))
-        .unwrap()
-}
-
-#[tokio::test]
-async fn a_note_written_through_a_route_is_read_back_through_another() {
-    let notes = signed_in();
-
-    let added = call(
-        &notes,
-        as_ana("POST", "/notes/movie-1", r#"{"body":"rewatch the ending"}"#),
-    )
-    .await;
-    let (status, listed) = call(&notes, as_ana("GET", "/notes/movie-1", "")).await;
-
-    assert_eq!(added.0, StatusCode::CREATED);
-    assert_eq!(status, StatusCode::OK);
-    let listed: Vec<serde_json::Value> = serde_json::from_str(&listed).unwrap();
-    assert_eq!(listed[0]["body"], "rewatch the ending");
-    assert_eq!(listed[0]["pinned"], false);
-    assert!(listed[0]["createdAt"].is_i64());
-}
-
-#[tokio::test]
-async fn a_caller_with_no_session_is_refused_before_the_handler_runs() {
-    let notes = signed_in();
-    let anonymous = Request::get("/notes/movie-1").body(Body::empty()).unwrap();
-
-    let (status, _) = call(&notes, anonymous).await;
-
-    assert_eq!(status, StatusCode::UNAUTHORIZED);
-}
-
-#[tokio::test]
-async fn a_caller_without_the_permission_a_route_requires_gets_the_host_s_403() {
-    let notes = signed_in();
-
-    let refused = call(&notes, as_ana("DELETE", "/notes", "")).await;
-
-    assert_eq!(
-        refused,
-        (StatusCode::FORBIDDEN, r#"{"error":"forbidden"}"#.to_owned())
-    );
-}
-
-#[tokio::test]
-async fn a_route_that_answers_anyone_still_knows_a_signed_in_caller() {
-    let notes = signed_in();
-    let anonymous = Request::get("/whoami").body(Body::empty()).unwrap();
-
-    let known = call(&notes, as_ana("GET", "/whoami", "")).await;
-    let unknown = call(&notes, anonymous).await;
-
-    assert_eq!(
-        (known.1, unknown.1),
-        ("ana".to_owned(), "anyone".to_owned())
-    );
+#[kroma::test]
+#[should_panic(expected = "GET /notes/movie-1 answered 401 Unauthorized")]
+async fn a_status_other_than_the_one_expected_fails_naming_the_call() {
+    TestApp::new(Notes).get("/notes/movie-1").await.expect(200);
 }

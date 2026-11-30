@@ -155,6 +155,8 @@ mod it_media;
 #[cfg(test)]
 mod it_module_config;
 #[cfg(test)]
+mod it_module_dev_entry;
+#[cfg(test)]
 mod it_module_frontend;
 #[cfg(test)]
 mod it_media_bearer;

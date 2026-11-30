@@ -1,8 +1,10 @@
 use std::path::Path;
 use std::time::Duration;
 
+use super::super::delay::testing::dubbed;
 use super::super::leading::testing::{carrying, key, shown};
 use super::super::params::testing::{idr, init, pps, sample, sps};
+use super::super::retime::testing::{AUDIO, VIDEO, decode_times, segment};
 use super::super::session::testing::fake_session;
 use super::*;
 
@@ -79,4 +81,27 @@ async fn the_init_segment_is_served_as_it_came() {
     let served = session.served(b"init".to_vec(), None, None).await;
 
     assert_eq!(served, b"init");
+}
+
+#[tokio::test]
+async fn a_sound_track_that_starts_late_is_served_late_in_every_segment() {
+    let dir = kroma_testing::temp_dir("hls-carried-delayed");
+    let session = session_in(dir.path());
+    std::fs::write(dir.path().join("init.mp4"), dubbed()).expect("write a dubbed init");
+
+    let served = session
+        .served(segment(&[(VIDEO, 0), (AUDIO, 0)]), Some(1), None)
+        .await;
+
+    assert_eq!(decode_times(&served), vec![(1, 0), (2, 47_424)]);
+}
+
+#[tokio::test]
+async fn the_init_of_a_sound_track_that_starts_late_holds_no_empty_edit() {
+    let dir = kroma_testing::temp_dir("hls-carried-undelayed-init");
+    let session = session_in(dir.path());
+
+    let served = session.served(dubbed(), None, None).await;
+
+    assert_eq!(super::super::delay::Delays::read(&served).on(AUDIO.0), 0);
 }

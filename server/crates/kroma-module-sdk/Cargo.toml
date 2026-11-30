@@ -52,7 +52,7 @@ tokio = { package = "tokio", version = "1", default-features = false, features =
 [features]
 # Everything a module's tests reach: the `StubHost` double, `test_serve`, a
 # throwaway pool and a self-deleting scratch dir.
-testing = ["kroma-module-host/testing", "storage", "kroma-sqlite/testing", "kroma-db?/testing", "dep:kroma-testing", "dep:ctor", "dep:kroma-module-runtime"]
+testing = ["kroma-module-host/testing", "kroma-http/testing", "storage", "kroma-sqlite/testing", "kroma-db?/testing", "dep:kroma-testing", "dep:ctor", "dep:kroma-module-runtime"]
 # The `storage` capability: `host::HostStorage` and the `db` facade. A module
 # enables it when its `module.json` declares `storage`. In a component the SQL
 # runs in the host, so it links rusqlite's API and no SQLite.
