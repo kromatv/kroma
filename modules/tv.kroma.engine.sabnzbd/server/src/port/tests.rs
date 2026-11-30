@@ -164,24 +164,23 @@ fn a_status_answers_the_keys_the_consumer_reads() {
     );
 }
 
-#[cfg(not(target_family = "wasm"))]
 mod served {
+    use kroma_module_sdk::testing::FakeUpstream;
+
     use super::*;
-    use crate::fake::FakeSabnzbd;
 
     #[tokio::test]
     async fn a_completed_job_crosses_with_its_folder() {
-        let s = FakeSabnzbd::start(|t| {
-            if t.contains("mode=history") {
-                r#"{"history":{"slots":[{"nzo_id":"n","status":"Completed","name":"A","storage":"/c/A","bytes":10}]}}"#.into()
-            } else {
-                r#"{"queue":{"slots":[]}}"#.into()
-            }
+        let s = FakeUpstream::new().get("/api", |call| match call.query("mode").as_deref() {
+            Some("history") => json!({ "history": { "slots": [
+                { "nzo_id": "n", "status": "Completed", "name": "A", "storage": "/c/A", "bytes": 10 }
+            ] } }),
+            _ => json!({ "queue": { "slots": [] } }),
         });
 
         let (_, answer) = call(
             "/_port/tv.kroma.torrents/client/status",
-            json!({ "client": client(&s.base), "args": { "client_ref": "n" } }),
+            json!({ "client": client(&s.url()), "args": { "client_ref": "n" } }),
         )
         .await;
 
@@ -192,12 +191,13 @@ mod served {
 
     #[tokio::test]
     async fn an_add_answers_the_nzo_id() {
-        let s = FakeSabnzbd::start(|_| r#"{"status":true,"nzo_ids":["SABnzbd_nzo_a"]}"#.into());
+        let s = FakeUpstream::new()
+            .get("/api", |_| json!({ "status": true, "nzo_ids": ["SABnzbd_nzo_a"] }));
 
         let (_, answer) = call(
             "/_port/tv.kroma.torrents/client/add",
             json!({
-                "client": client(&s.base),
+                "client": client(&s.url()),
                 "args": { "protocol": "usenet", "magnet_or_url": "http://idx/a.nzb", "name": "A", "label": "kroma" },
             }),
         )

@@ -41,7 +41,11 @@ describe('serverForDev', () => {
 
     const server = await serverForDev({}, checkout(), io);
 
-    expect(server).toEqual({ url: 'http://localhost:4040', token: 'login-token' });
+    expect(server).toEqual({
+      url: 'http://localhost:4040',
+      token: 'login-token',
+      throwaway: false,
+    });
     expect(spawned).toEqual([]);
   });
 
@@ -59,7 +63,7 @@ describe('serverForDev', () => {
 
     const server = await serverForDev({}, checkout(), io);
 
-    expect(server).toEqual({ url: 'http://127.0.0.1:4040', token: 'owner-token' });
+    expect(server).toEqual({ url: 'http://127.0.0.1:4040', token: 'owner-token', throwaway: true });
     expect(spawned.map((s) => s.command)).toEqual(['cargo', SERVER_BINARY]);
     expect(spawned[1]?.options.env).toMatchObject({
       KROMA_HOST: '127.0.0.1',

@@ -2089,6 +2089,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "kroma"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "axum",
+ "kroma",
+ "kroma-macros",
+ "kroma-module-host",
+ "kroma-module-runtime",
+ "kroma-module-sdk",
+ "kroma-module-wire",
+ "kroma-sqlite-guest",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tower",
+ "tracing",
+]
+
+[[package]]
 name = "kroma-config"
 version = "0.1.0"
 dependencies = [
@@ -2194,6 +2216,7 @@ dependencies = [
  "http-body-util",
  "hyper",
  "hyper-util",
+ "kroma-http",
  "kroma-testing",
  "serde",
  "serde_json",
@@ -2205,6 +2228,14 @@ dependencies = [
 name = "kroma-i18n"
 version = "0.1.0"
 dependencies = [
+ "serde_json",
+]
+
+[[package]]
+name = "kroma-macros"
+version = "0.1.0"
+dependencies = [
+ "kroma-testing",
  "serde_json",
 ]
 
@@ -2288,6 +2319,7 @@ name = "kroma-module-macros"
 version = "0.1.0"
 dependencies = [
  "kroma-testing",
+ "sha2 0.10.9",
 ]
 
 [[package]]

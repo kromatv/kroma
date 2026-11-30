@@ -80,7 +80,7 @@ fn the_lifecycle_names_every_job_and_topic_once() {
             schedule: Some("0 * * * *".into()),
         })
     );
-    assert_eq!(lifecycle.jobs.len(), 3);
+    assert_eq!(lifecycle.jobs.len(), 4);
     assert_eq!(lifecycle.events, ["demo.ping", "demo.other"]);
     assert_eq!(lifecycle.migrations, None);
 }

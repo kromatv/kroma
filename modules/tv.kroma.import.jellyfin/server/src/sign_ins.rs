@@ -1,24 +1,12 @@
 use anyhow::Result;
-use kroma_module_sdk::db::Pool;
+use kroma_module_sdk::db::{Migrations, Pool};
 use kroma_module_sdk::primitives::{now_ms, random_token};
+
+const SCHEMA: Migrations = kroma_module_sdk::migrations!();
 
 /// The importer's own database: this installation's device, and each sign-in
 /// it keeps.
-pub const MIGRATIONS: &str = "
-CREATE TABLE IF NOT EXISTS installation (
-    id INTEGER PRIMARY KEY CHECK (id = 1),
-    device TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS sign_ins (
-    id TEXT PRIMARY KEY,
-    address TEXT NOT NULL,
-    server_id TEXT NOT NULL,
-    user_id TEXT NOT NULL,
-    token TEXT NOT NULL,
-    device TEXT NOT NULL,
-    created_at INTEGER NOT NULL
-);
-";
+pub const MIGRATIONS: &str = SCHEMA.baseline;
 
 // No `Debug`: this holds the token.
 pub(crate) struct SignIn {

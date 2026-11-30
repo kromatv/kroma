@@ -14,6 +14,12 @@ const WEB_DEV_PORT = 3000;
 
 export type DevServerOptions = ServerOptions & ThrowawayOptions;
 
+/** The server `kroma dev` talks to; `throwaway` when this run started it and
+ *  stops it on the way out. */
+export interface DevServer extends Server {
+  throwaway: boolean;
+}
+
 /** The server `kroma dev` installs on. A loopback `http` address nothing
  *  listens on gets a throwaway server, its owner signed in for this run only;
  *  any other address is `resolveServer`'s, login and all. */
@@ -21,16 +27,16 @@ export async function serverForDev(
   options: DevServerOptions,
   projectDir: string,
   io: Io = systemIo,
-): Promise<Server> {
+): Promise<DevServer> {
   const address = loopbackAddress(serverUrl(options));
   if (!address || (await io.listening(address.host, address.port))) {
-    return resolveServer(options);
+    return { ...resolveServer(options), throwaway: false };
   }
   const launch = findServer(options, findRepo(projectDir), (command) => io.onPath(command));
   const server = await startThrowaway(launch, address, io);
   const owner = await createOwner(server.url, io);
   await announce(server, owner, io);
-  return { url: server.url, token: owner.token };
+  return { url: server.url, token: owner.token, throwaway: true };
 }
 
 function loopbackAddress(url: string): Address | null {

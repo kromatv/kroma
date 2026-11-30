@@ -125,6 +125,18 @@ describe('openProject', () => {
     expect(project.server).toMatchObject({ bin: null, features: [] });
   });
 
+  it('takes the package as the binary of a crate whose main is its src/main.rs', () => {
+    const dir = tree({
+      'module.json': MANIFEST_JSON,
+      'server/Cargo.toml': '[package]\nname = "kroma-notes"\n',
+      'server/src/main.rs': 'kroma::main!(kroma_notes::Notes);\n',
+    });
+
+    const project = openProject(dir);
+
+    expect(project.server).toMatchObject({ bin: 'kroma-notes' });
+  });
+
   it('finds the frontend entry however the module spells it', () => {
     const entries = [
       'ui/src/module.tsx',

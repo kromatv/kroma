@@ -43,10 +43,15 @@ export const ModuleFrontend = z.object({
 });
 export type ModuleFrontend = z.infer<typeof ModuleFrontend>;
 
+/** Where `kroma dev` serves a module's frontend entry while its author works
+ * on it. The server names one only to the account that registered it. */
+export const DevEntry = z.url({ protocol: /^https?$/ }).max(2048);
+
 /** One module from `GET /api/modules`: its manifest identity, admin `enabled`
  * flag (default true), the points it answers, and its frontend when the
  * installed bundle carries one. A server that predates `frontend` names only
- * `feRemote`, the manifest's claim that there is one. */
+ * `feRemote`, the manifest's claim that there is one. `devEntry` replaces the
+ * installed frontend for the account running `kroma dev` on the module. */
 export const ModuleInfo = z.object({
   id: ModuleId,
   name: z.string(),
@@ -54,5 +59,6 @@ export const ModuleInfo = z.object({
   contributes: z.array(EngineContribution).optional(),
   feRemote: z.object({ module: z.string() }).optional().catch(undefined),
   frontend: ModuleFrontend.optional().catch(undefined),
+  devEntry: DevEntry.optional().catch(undefined),
 });
 export type ModuleInfo = z.infer<typeof ModuleInfo>;

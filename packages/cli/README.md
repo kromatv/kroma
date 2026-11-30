@@ -43,7 +43,10 @@ packs `module.json` + `module.wasm` + the icon + `fe/` into a zstd tar. The same
 `kroma dev` uploads a debug build to the server and re-uploads whatever half
 changed on every save: the server replaces the running module and keeps its
 database. The server can be this machine or another one on the network, after
-`kroma login <server>` once with an account that has `settings.manage`.
+`kroma login <server>` once with an account that has `settings.manage`: it
+prints a code to approve in the browser. The frontend is also served live from
+this machine, so a save under `ui/src` reaches your open page without an
+install.
 
 With no server listening on `http://localhost:4040`, `kroma dev` runs a
 throwaway one from the published Docker image (`ghcr.io/kromatv/kroma:stable`,
@@ -58,11 +61,11 @@ next one. `--server-bin <path>` runs a `kroma-server` binary instead, and
 | Command | What it does |
 |---|---|
 | `create [dir]` | Scaffold a module. `--yes` takes every default; `--kind full\|server\|ui`, `--storage`. |
-| `dev` | Build once, install, then rebuild and reinstall on every save. With no server running, starts a throwaway one: `--server-bin`, `--server-image`. |
+| `dev` | Build once, install, then rebuild and reinstall on every save; the frontend reloads live in the page. With no server running, starts a throwaway one: `--server-bin`, `--server-image`. |
 | `build [dirs]` | Pack `.kmod` bundles into `dist/modules`. `--out`, `--debug`. |
 | `check [dirs]` | Manifest valid, frontend typed and its imports in bounds, clippy clean here and for `wasm32-wasip2`. `--no-rust`, `--no-ts`. |
 | `install [id]` | Upload a packed bundle to a server. `--file`, `--from`, `--server`, `--token`. |
-| `login [server]` | Sign in once; the token is kept in `~/.config/kroma/cli.json`. |
+| `login [server]` | Sign in once with a code approved in a browser; the token is kept in `~/.config/kroma/cli.json`. `--email` and `--password` sign in with a password instead; `--no-browser`. |
 | `cargo <sub>` | One cargo subcommand in every module workspace. |
 | `registry` / `serve` | A directory of bundles as a static or live RFC 110 registry. |
 | `release` | Which packed modules publish on their own tags, against the live catalog. |

@@ -34,7 +34,8 @@ const CargoManifest = z.object({
 export interface ServerCrate {
   dir: string;
   crate: string;
-  /** The component's binary name; `null` for a library module, which runs nothing. */
+  /** The component's binary: the first `[[bin]]`, else the package itself when it has a
+   *  `src/main.rs`; `null` for a library module, which runs nothing. */
   bin: string | null;
   /** Cargo features the `.kmod` build enables (`[package.metadata.kmod] features`). */
   features: string[];
@@ -55,6 +56,14 @@ export interface Project {
 
 const UI_ENTRIES = ['ui/src/module.tsx', 'ui/src/module.ts', 'ui/src/index.tsx', 'ui/src/index.ts'];
 
+function binOf(cargo: z.infer<typeof CargoManifest>, serverDir: string): string | null {
+  const declared = cargo.bin[0]?.name;
+  if (declared) {
+    return declared;
+  }
+  return existsSync(join(serverDir, 'src/main.rs')) ? cargo.package.name : null;
+}
+
 function readServer(dir: string): ServerCrate | null {
   const serverDir = join(dir, 'server');
   const cargoPath = join(serverDir, 'Cargo.toml');
@@ -65,7 +74,7 @@ function readServer(dir: string): ServerCrate | null {
   return {
     dir: serverDir,
     crate: cargo.package.name,
-    bin: cargo.bin[0]?.name ?? null,
+    bin: binOf(cargo, serverDir),
     features: cargo.package.metadata?.kmod?.features ?? [],
   };
 }
