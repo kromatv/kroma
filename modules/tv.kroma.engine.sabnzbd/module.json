@@ -3,7 +3,7 @@
   "schemaVersion": 3,
   "id": "tv.kroma.engine.sabnzbd",
   "name": "SABnzbd engine",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "SABnzbd as a Usenet download sub-engine for the Downloads module. Toggle it to add/remove SABnzbd from the download-client picker.",
   "engines": {
     "server": ">=0.1.39"

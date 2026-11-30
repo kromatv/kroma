@@ -29,6 +29,12 @@ impl User {
     }
 }
 
+impl From<kroma_module_wire::User> for User {
+    fn from(user: kroma_module_wire::User) -> Self {
+        Self(user)
+    }
+}
+
 impl Deref for User {
     type Target = kroma_module_wire::User;
 
