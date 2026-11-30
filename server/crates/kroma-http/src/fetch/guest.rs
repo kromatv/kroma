@@ -110,11 +110,12 @@ impl Fetch {
         let fetcher = FETCHER
             .get()
             .ok_or_else(|| anyhow!("this component has no way out yet"))?;
-        let (content_type, body) = payload.encode()?;
-        let response = fetcher(&self.call_for(method, url, content_type.as_deref(), body))?;
-        if let Some(jar) = &self.cookie_jar {
-            keep_cookies(jar, &response);
-        }
+        let response = payload.encode().and_then(|(content_type, body)| {
+            fetcher(&self.call_for(method, url, content_type.as_deref(), body))
+        })?;
+        self.cookie_jar
+            .iter()
+            .for_each(|jar| keep_cookies(jar, &response));
         Ok(response)
     }
 
@@ -130,10 +131,10 @@ impl Fetch {
         if let Some(answered) = self.faked("GET", &url, Payload::Empty) {
             return super::faked::written_to(answered, dest);
         }
-        let downloader = DOWNLOADER
+        DOWNLOADER
             .get()
-            .ok_or_else(|| anyhow!("this component has no way out yet"))?;
-        downloader(&self.call_for("GET", &url, None, Vec::new()), dest)
+            .ok_or_else(|| anyhow!("this component has no way out yet"))
+            .and_then(|downloader| downloader(&self.call_for("GET", &url, None, Vec::new()), dest))
     }
 
     pub fn post_json(&self, url: &str, body: &serde_json::Value) -> Result<Response> {

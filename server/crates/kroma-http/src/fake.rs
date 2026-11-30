@@ -10,7 +10,7 @@ use anyhow::{bail, Result};
 use serde::de::DeserializeOwned;
 
 use crate::egress::{self, Decision, BLOCKED};
-use crate::response::Response;
+use crate::response::{header_in, Response};
 
 /// One call a stand-in received, as the code under test made it: the URL
 /// carries the query string, and `headers` the content type of the body.
@@ -40,10 +40,7 @@ impl Received {
 
     /// The first header called `name`, case-insensitively.
     pub fn header(&self, name: &str) -> Option<&str> {
-        self.headers
-            .iter()
-            .find(|(key, _)| key.eq_ignore_ascii_case(name))
-            .map(|(_, value)| value.as_str())
+        header_in(&self.headers, name)
     }
 
     pub fn text(&self) -> String {
