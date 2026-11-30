@@ -35,6 +35,9 @@ export function ReleaseRow({ release, current = false }: Readonly<ReleaseRowProp
             {release.version}
           </Text>
         </Box>
+        <Text variant="meta" color="textDim" font="mono" lines={1}>
+          {release.arch}
+        </Text>
         <ChannelBadge channel={release.channel} current={current} />
       </Row>
       <Row gap={16} shrink={1} minW={0} wrap>

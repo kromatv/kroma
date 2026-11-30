@@ -18,7 +18,7 @@ name: Build & Release
 # later run can read.
 #
 # The artifact set:
-#   - Synology .spk (server + web SPA + ffmpeg, x86_64 musl)
+#   - Synology .spk (server + web SPA + ffmpeg, x86_64 and aarch64 musl)
 #   - Desktop installers (macOS .dmg, Windows .exe/.msi, Linux .AppImage/.deb)
 #   - Samsung Tizen .tpk and LG webOS .ipk, the native TV app (React Native on
 #     the set itself, no browser), for Tizen 6.0+ and webOS 4+. Signed, for

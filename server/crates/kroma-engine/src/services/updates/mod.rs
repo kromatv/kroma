@@ -179,7 +179,7 @@ fn fetch(base: &str, channel: Channel) -> Result<Option<Latest>> {
     let release = res.ensure_ok()?.json::<feed::Release>()?;
     Ok(match channel {
         Channel::Stable => feed::stable(release),
-        Channel::Canary => feed::canary(release),
+        Channel::Canary => feed::canary(release, std::env::consts::ARCH),
     })
 }
 

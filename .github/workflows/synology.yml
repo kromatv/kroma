@@ -3,12 +3,13 @@ name: Synology
 # Everything for the server deliverables in ONE workflow:
 #   tag vX.Y.Z  -> build the stable .spk + attach it (+ its .info.json sidecar)
 #                  to that GitHub Release
-#   push main   -> build a canary .spk -> rolling `canary` prerelease
+#   push main   -> build the canary .spks (x86_64 + aarch64) -> rolling
+#                  `canary` prerelease
 #   either      -> push the MULTI-ARCH Docker image (linux/amd64 + linux/arm64)
 #                  ASSEMBLED FROM static musl binaries + the web SPA (no
-#                  from-source docker compile): amd64 reuses the .spk payload,
-#                  arm64 comes from its own cross-compile job (Raspberry Pi
-#                  4/5 and other ARM64 hosts)
+#                  from-source docker compile): amd64 reuses the x86_64 .spk
+#                  payload, arm64 the aarch64 one (Raspberry Pi 4/5 and other
+#                  ARM64 hosts)
 #
 # The package source is the DYNAMIC Cloudflare Worker at packages.kroma.tv
 # (apps/packages); it reads releases + the .info.json sidecars
@@ -161,14 +162,12 @@ jobs:
           path: clients/web/dist/client
           if-no-files-found: error
 
-  # The arm64 half of the Docker image: same model as the .spk (static musl
-  # kroma-server + the pinned shared ffmpeg), cross-compiled in the aarch64
-  # flavor of the exact toolchain image the .spk build uses. No ARM .spk is
-  # published (ARM DSM models are too weak to matter); this payload only feeds
-  # the linux/arm64 image, which covers Raspberry Pi 4/5 and other ARM64 hosts.
-  # The web SPA is arch-independent and reused from the .spk payload.
+  # The ARM .spk, for DSM's armv8 models (rtd1296, rtd1619b, armada37xx): the
+  # same build.sh in the aarch64 flavor of the musl cross image. Its payload is
+  # also the linux/arm64 half of the Docker image (Raspberry Pi 4/5 and other
+  # ARM64 hosts).
   arm64:
-    name: Build arm64 payload
+    name: Build aarch64 .spk
     needs: [changes, version]
     permissions:
       contents: read
@@ -181,71 +180,56 @@ jobs:
           || needs.changes.outputs.relevant == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    env:
-      TARGET: aarch64-unknown-linux-musl
-      # Digest-pinned like the x86_64 image in clients/synology/build.sh: a
-      # moving tag swaps rustc underneath and invalidates the cached target dir.
-      RUST_IMAGE: messense/rust-musl-cross:aarch64-musl@sha256:ecae5dd62d1c938c14f8071d36c16fa699860aace03bfb5284fb1216474d2643
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Same warm-target rationale as the .spk cache above, per-arch key, and
-      # the same two target dirs. The ffmpeg archive rides along;
-      # fetch-ffmpeg.sh checks it against ffmpeg.lock.
-      - name: Cache cargo registry + aarch64 target
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Cache build inputs + musl target
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            .cargo-registry
+            clients/synology/.cache
             server/target/aarch64-unknown-linux-musl
             server/target/release
-            .ffmpeg-cache
-          key: synology-arm64-v3-${{ hashFiles('server/Cargo.lock') }}
+          key: synology-aarch64-v1-${{ hashFiles('server/Cargo.lock') }}
           restore-keys: |
-            synology-arm64-v3-
+            synology-aarch64-v1-
 
-      # Mirrors clients/synology/build.sh step 2: server/ -> /home/rust/src
-      # (WORKDIR), packages/ -> /home/rust/packages (i18n.rs include_str!s the
-      # shared locale catalogs from outside server/), cargo registry cached.
-      - name: Cross-compile kroma-server (aarch64 musl)
-        run: |
-          mkdir -p .cargo-registry
-          docker run --rm \
-            -v "$PWD":/home/rust/repo \
-            -w /home/rust/repo/server \
-            -v "$PWD/.cargo-registry":/root/.cargo/registry \
-            -e KROMA_GIT_HASH="$(git rev-parse --short HEAD)" \
-            -e KROMA_VERSION="${{ needs.version.outputs.version }}" \
-            -e KROMA_BUILD="${{ needs.version.outputs.build }}" \
-            "$RUST_IMAGE" \
-            cargo build --release --locked --target "$TARGET"
+      - name: Build .spk
+        run: clients/synology/build.sh ${{ needs.version.outputs.version }}
+        env:
+          SPK_ARCH: aarch64
+          BUILD: ${{ needs.version.outputs.build }}
 
-      # The container runs as root; hand the tree back so actions/cache can save.
       - name: Fix cache permissions
         if: always()
-        run: sudo chown -R "$(id -u):$(id -g)" server/target .cargo-registry || true
+        run: sudo chown -R "$(id -u):$(id -g)" clients/synology/.cache server/target || true
 
-      # The arch check is by inspection, on the binary behind the wrapper: an
-      # arm64 binary cannot run here.
-      - name: Stage the arm64 payload
+      - name: Generate .info.json sidecar
         run: |
-          set -euo pipefail
-          mkdir -p payload/bin
-          install -m755 "server/target/$TARGET/release/kroma-server" payload/bin/kroma-server
-          clients/synology/fetch-ffmpeg.sh aarch64 payload/ffmpeg .ffmpeg-cache
-          file payload/ffmpeg/libexec/ffmpeg | grep -qiE 'aarch64|arm' || { echo "ffmpeg is not an arm64 binary"; exit 1; }
+          SPK="$(ls clients/synology/dist/*.spk | head -1)"
+          bun packages/synology-repo/src/gen-spk-info.ts "$SPK"
 
-      - name: Upload arm64 payload artifact
+      - name: Upload .spk artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: kroma-linux-arm64
-          path: payload
+          name: kroma-synology-spk-aarch64
+          path: |
+            clients/synology/dist/*.spk
+            clients/synology/dist/*.spk.info.json
           if-no-files-found: error
 
   # The Docker image is ASSEMBLED from prebuilt payloads (static musl binaries +
   # web SPA + pinned ffmpeg), not compiled again: this replaced a ~13-minute
   # from-source docker.yml build with a copy + push. linux/amd64 reuses the .spk
-  # payload, linux/arm64 the payload from the arm64 job; Dockerfile.runtime
+  # payload, linux/arm64 the aarch64 .spk payload; Dockerfile.runtime
   # picks per platform via TARGETARCH. Pushed as latest + <version>.<build>;
   # deploy.yml adds the release tags when a candidate is promoted.
   docker:
@@ -270,8 +254,8 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: kroma-linux-arm64
-          path: arm64-payload
+          name: kroma-synology-spk-aarch64
+          path: dist-aarch64
 
       # Context layout Dockerfile.runtime expects: web/ shared (arch-independent
       # SPA from the .spk payload) + one bin/ + ffmpeg/ pair per TARGETARCH.
@@ -280,8 +264,9 @@ jobs:
         run: |
           set -euo pipefail
           SPK="$(ls dist/*.spk | head -1)"
-          mkdir -p spk-payload docker-ctx/amd64 docker-ctx/arm64
+          mkdir -p spk-payload arm64-payload docker-ctx/amd64 docker-ctx/arm64
           tar -xOf "$SPK" package.tgz | tar -xJ -C spk-payload
+          tar -xOf "$(ls dist-aarch64/*.spk | head -1)" package.tgz | tar -xJ -C arm64-payload
           mv spk-payload/web docker-ctx/web
           mv spk-payload/bin spk-payload/ffmpeg docker-ctx/amd64/
           mv arm64-payload/bin arm64-payload/ffmpeg docker-ctx/arm64/
@@ -367,7 +352,7 @@ jobs:
   publish-canary:
     name: Publish canary prerelease
     if: always() && !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, arm64]
     permissions:
       contents: write # create/update the rolling canary release + assets
     runs-on: ubuntu-latest
@@ -385,12 +370,19 @@ jobs:
         with:
           name: kroma-synology-spk
           path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.arm64.result == 'success'
+        with:
+          name: kroma-synology-spk-aarch64
+          path: dist
       - run: bun install --frozen-lockfile --filter '@kromatv/ci-tools'
       # Retention (older than two weeks AND past the newest five of each kind)
       # lives in `bun run ci canary`, shared with the fleet's upload from
       # release.yml.
       - name: Upload to the canary prerelease
         run: |
-          SPK="$(ls dist/*.spk | head -1)"
-          bun packages/synology-repo/src/gen-spk-info.ts "$SPK" --beta
-          bun run ci canary publish "$SPK" "$SPK.info.json"
+          for SPK in dist/*-aarch64.spk dist/*-x86_64.spk; do
+            [[ -f "$SPK" ]] || continue
+            bun packages/synology-repo/src/gen-spk-info.ts "$SPK" --beta
+            bun run ci canary publish "$SPK" "$SPK.info.json"
+          done

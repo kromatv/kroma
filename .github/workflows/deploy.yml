@@ -121,12 +121,12 @@ jobs:
           run-id: ${{ inputs.build_run_id }}
           github-token: ${{ github.token }}
 
-      - name: Collect the Synology .spk
+      - name: Collect the Synology .spk files
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: assets
           merge-multiple: true
-          name: kroma-synology-spk
+          pattern: kroma-synology-spk*
           run-id: ${{ needs.verify.outputs.synology_run }}
           github-token: ${{ github.token }}
 

@@ -184,6 +184,7 @@ describe('machineResponse', () => {
     expect(body.fetchedAt).toBeTruthy();
     expect(body.packages.map((p) => p.channel)).toEqual(['canary', 'stable']);
     expect(body.packages[1]).toMatchObject({
+      arch: 'x86_64',
       version: '1.2.3-3439372',
       link: 'https://dl/kroma-1.2.3-3439372-x86_64.spk',
       release: 'https://github.com/o/r/releases/v1.2.3',
@@ -252,6 +253,66 @@ describe('the DSM feed at the root', () => {
     ghServing([release()]);
     const res = await machine('/', { method: 'POST', body: 'arch=armada38x&major=7' });
     expect(await res.json()).toEqual({ packages: [] });
+  });
+
+  it('gives an ARM NAS the aarch64 package and an Intel one the x86_64 package', async () => {
+    ghServing([
+      release({
+        assets: [asset('kroma-1.2.3.7-x86_64.spk'), asset('kroma-1.2.3.7-aarch64.spk')],
+      }),
+    ]);
+
+    const arm = await machine('/', { method: 'POST', body: 'arch=rtd1296&major=7' });
+    const intel = await machine('/', { method: 'POST', body: 'arch=geminilake&major=7' });
+
+    expect((await packagesOf(arm))[0]?.link).toBe('https://dl/kroma-1.2.3.7-aarch64.spk');
+    expect((await packagesOf(intel))[0]?.link).toBe('https://dl/kroma-1.2.3.7-x86_64.spk');
+  });
+
+  it('offers an ARM NAS nothing on a channel that never built for it', async () => {
+    ghServing([release(), CANARY]);
+
+    const stable = await machine('/', { method: 'POST', body: 'arch=rtd1619b' });
+    const beta = await machine('/', {
+      method: 'POST',
+      body: 'arch=rtd1619b&package_update_channel=beta',
+    });
+
+    expect(await packagesOf(stable)).toEqual([]);
+    expect(await packagesOf(beta)).toEqual([]);
+  });
+
+  it('gives an ARM beta subscriber the newest aarch64 canary, not a newer x86_64 one', async () => {
+    ghServing([
+      release({
+        tag_name: 'canary',
+        prerelease: true,
+        assets: [asset('kroma-1.3.0.9-x86_64.spk'), asset('kroma-1.3.0.8-aarch64.spk')],
+      }),
+    ]);
+
+    const res = await machine('/', {
+      method: 'POST',
+      body: 'arch=armada37xx&package_update_channel=beta',
+    });
+
+    expect((await packagesOf(res))[0]?.link).toBe('https://dl/kroma-1.3.0.8-aarch64.spk');
+  });
+
+  it('reads the arch off the query of the static feeds too', async () => {
+    ghServing([
+      release({
+        assets: [asset('kroma-1.2.3.7-x86_64.spk'), asset('kroma-1.2.3.7-aarch64.spk')],
+      }),
+    ]);
+
+    const plain = await packagesOf(await machine('/catalog.json'));
+    const arm = await packagesOf(await machine('/catalog.json?arch=rtd1296'));
+    const unknown = await packagesOf(await machine('/catalog.json?arch=armada38x'));
+
+    expect(plain[0]?.link).toBe('https://dl/kroma-1.2.3.7-x86_64.spk');
+    expect(arm[0]?.link).toBe('https://dl/kroma-1.2.3.7-aarch64.spk');
+    expect(unknown).toEqual([]);
   });
 
   it('offers nothing below DSM 7, and stays permissive when major is unreadable', async () => {

@@ -1,5 +1,5 @@
+import { packageArch, type SpkArch } from '#site/lib/arch';
 import {
-  archSupported,
   type Catalog,
   cmpDsmVersion,
   DEFAULT_REPO,
@@ -30,9 +30,12 @@ async function dsmParams(request: Request, url: URL): Promise<URLSearchParams> {
   return url.searchParams;
 }
 
+const newest = (catalog: Catalog, channel: Entry['channel'], arch: SpkArch | null) =>
+  catalog.entries.find((e) => e.channel === channel && e.arch === arch);
+
 function dsmPackages(catalog: Catalog, params: URLSearchParams, origin: string) {
-  const arch = params.get('arch');
-  if (!archSupported(arch)) {
+  const arch = packageArch(params.get('arch'));
+  if (!arch) {
     return { packages: [] };
   }
   const major = Number.parseInt(params.get('major') ?? '', 10);
@@ -41,8 +44,8 @@ function dsmPackages(catalog: Catalog, params: URLSearchParams, origin: string) 
   }
 
   const beta = params.get('package_update_channel') === 'beta';
-  const stable = catalog.entries.find((e) => e.channel === 'stable');
-  const canary = catalog.entries.find((e) => e.channel === 'canary');
+  const stable = newest(catalog, 'stable', arch);
+  const canary = newest(catalog, 'canary', arch);
 
   // On a tie stable wins: its .spk is the released one.
   let pick: Entry | undefined = stable;
@@ -133,13 +136,14 @@ export async function machineResponse(
     return json({ packages: [], error: 'catalog unavailable' }, 503);
   }
 
+  const arch = packageArch(url.searchParams.get('arch'));
   switch (path) {
     case '/catalog.json': {
-      const stable = catalog.entries.find((e) => e.channel === 'stable');
+      const stable = newest(catalog, 'stable', arch);
       return json({ packages: stable ? [toDsmPackage(stable, origin, catalog.repo)] : [] });
     }
     case '/canary.json': {
-      const canary = catalog.entries.find((e) => e.channel === 'canary');
+      const canary = newest(catalog, 'canary', arch);
       return json({ packages: canary ? [toDsmPackage(canary, origin, catalog.repo)] : [] });
     }
     case '/all.json':
@@ -148,6 +152,7 @@ export async function machineResponse(
         repo: catalog.repo,
         packages: catalog.entries.map((e) => ({
           channel: e.channel,
+          arch: e.arch,
           version: entryVersion(e),
           published: e.publishedAt,
           size: e.info?.size ?? e.spkSize,
