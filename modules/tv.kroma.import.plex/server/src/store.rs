@@ -7,7 +7,7 @@ mod readers;
 mod sign_ins;
 
 use anyhow::Result;
-use kroma_module_sdk::db::{Pool, Run, Step};
+use kroma_module_sdk::db::{Migrations, Pool, Step};
 use kroma_module_sdk::primitives::random_token;
 
 pub(crate) use pending::{drop_pending, open_pending, pending, sweep_pending, Pending};
@@ -16,55 +16,12 @@ pub(crate) use sign_ins::{
     forget, keep_sign_in, server, servers, set_route, sign_in, Finished, ServerRow, SignIn,
 };
 
-pub(crate) const MIGRATIONS: &str = "
-    CREATE TABLE IF NOT EXISTS client (
-        id TEXT PRIMARY KEY
-    );
-    CREATE TABLE IF NOT EXISTS pending (
-        id         TEXT PRIMARY KEY,
-        pin_id     INTEGER NOT NULL,
-        code       TEXT NOT NULL,
-        expires_at INTEGER NOT NULL,
-        sign_in    TEXT
-    );
-    CREATE TABLE IF NOT EXISTS sign_ins (
-        id         TEXT PRIMARY KEY,
-        token      TEXT NOT NULL,
-        account_id TEXT NOT NULL,
-        created_at INTEGER NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS servers (
-        sign_in TEXT NOT NULL,
-        id      TEXT NOT NULL,
-        name    TEXT NOT NULL,
-        token   TEXT NOT NULL,
-        address TEXT,
-        route   TEXT,
-        PRIMARY KEY (sign_in, id)
-    );
-    CREATE TABLE IF NOT EXISTS readers (
-        sign_in TEXT NOT NULL,
-        server  TEXT NOT NULL,
-        user    TEXT NOT NULL,
-        token   TEXT NOT NULL,
-        PRIMARY KEY (sign_in, server, user)
-    );
-";
+const SCHEMA: Migrations = kroma_module_sdk::migrations!();
+
+pub(crate) const MIGRATIONS: &str = SCHEMA.baseline;
 
 /// Every change to this module's database since [`MIGRATIONS`], oldest first.
-pub(crate) const STEPS: &[Step] = &[Step {
-    name: "unlocked",
-    run: Run::Sql(
-        "CREATE TABLE IF NOT EXISTS unlocked (
-            sign_in TEXT NOT NULL,
-            server  TEXT NOT NULL,
-            user    TEXT NOT NULL,
-            token   TEXT NOT NULL,
-            PRIMARY KEY (sign_in, server, user)
-        );",
-    ),
-    rebuilds: false,
-}];
+pub(crate) const STEPS: &[Step] = SCHEMA.steps;
 
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct ServerKey<'a> {

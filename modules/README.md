@@ -1098,33 +1098,62 @@ rusqlite;`, as `tv.kroma.indexer` does.
 
 ### Changing the module's own schema
 
-`migrations()` is the baseline: `IF NOT EXISTS` DDL that a new file is created
-from. Every later change is a step in `steps()`, applied once, in order, each in
-its own transaction, with the version kept in the file's `PRAGMA user_version`:
+The schema is a folder of plain SQL files beside `module.json`, numbered one
+after another:
+
+```text
+migrations/
+  0001_notes.sql       creates a new database
+  0002_pinned.sql      applied once to every database made before it
+  migrations.lock      the sha256 of every file above
+```
+
+`kroma_module_sdk::migrations!()` reads the folder when the crate compiles, so
+nothing is read at run time and the bundle runs on any server that runs modules
+with storage:
 
 ```rust
-const STEPS: &[Step] = &[Step {
-    name: "0002_notes_pinned",
-    run: Run::Sql("ALTER TABLE notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0"),
-    rebuilds: false,
-}];
+use kroma_module_sdk::db::{Migrations, Step};
+
+const SCHEMA: Migrations = kroma_module_sdk::migrations!();
+
+fn migrations(&self) -> &'static str {
+    SCHEMA.baseline
+}
 
 fn steps(&self) -> &'static [Step] {
-    STEPS
+    SCHEMA.steps
 }
 ```
 
-A module that asks `kroma create` for a database starts with no baseline and its
-first table as a step, so it grows by adding steps and never by editing what
-shipped.
+`0001` is the baseline a new file is created from. Every later file is a step,
+named by its file name, applied once, in order, each in its own transaction,
+with the version kept in the file's `PRAGMA user_version`. A gap or two files
+with one number fail the compile. A step that rebuilds a table (create the new
+one, copy, drop, rename) starts with the line `-- kroma: rebuilds`, which turns
+foreign keys off around it and checks them before it commits.
 
-`Step` and `Run` come from `kroma_module_sdk::db`. The host applies them, through
-the same guard as every other statement on the file. It is handed SQL, so a
-`Run::Code` step cannot reach it: a module with one does not start, and its log
-names the step. A store written before the module had steps runs its baseline
-once more and then takes them. A step that has shipped is never edited, and a
-store a newer version of the module wrote is refused at startup instead of read
-with the wrong shape. The core database works the same way; see
+**A migration that shipped is never edited.** An installed database already ran
+it and never runs it again, so a table added to `0001` after a release reaches
+new installs only, and every existing one fails on the missing table. To change
+the schema, add the next file. `migrations.lock` holds that rule:
+
+```bash
+bun run kroma check --fix   # locks every file the lock does not name yet
+bun run kroma check         # refuses a locked file that changed or is gone, and an unlocked one
+```
+
+A locked file that changed fails the compile too, with the name of the file to
+add instead, and the module release runs `kroma check` before it builds
+anything. A file that never left your branch can still be rewritten: drop its
+line from `migrations.lock`, then run `kroma check --fix` again. Lock a new file
+before building it: cargo does not notice a new file in a folder, and the lock
+it rewrites is what makes it look again.
+
+The host applies the steps, through the same guard as every other statement on
+the file. A store written before the module had steps runs its baseline once
+more and then takes them, and a store a newer version of the module wrote is
+refused at startup instead of read with the wrong shape. The core database works the same way; see
 [`docs/database-migrations.md`](../docs/database-migrations.md).
 
 Two rules about a grant come from SQLite rather than from us, and both have bitten:
