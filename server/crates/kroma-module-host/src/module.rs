@@ -1,7 +1,7 @@
 //! The backend contract a module crate implements to own its server-side
 //! vertical, and the scheduled jobs it contributes.
 
-use super::HostCtx;
+use super::{BlockingFailed, HostCtx};
 
 use async_trait::async_trait;
 
@@ -17,6 +17,16 @@ pub struct ModuleJob<S> {
     pub category: &'static str,
     pub schedule: Option<&'static str>,
     pub run: fn(&S) -> anyhow::Result<()>,
+}
+
+impl<S: Send + 'static> ModuleJob<S> {
+    /// Run [`run`](Self::run) against `host` off the async runtime, the way the
+    /// runtime runs a job whose module does not answer
+    /// [`ServerModule::run_job`] itself.
+    pub async fn run_with(&self, host: S) -> Result<anyhow::Result<()>, BlockingFailed> {
+        let run = self.run;
+        crate::run_blocking(move || run(&host)).await
+    }
 }
 
 /// The backend contract a module crate implements to own its server-side
@@ -51,6 +61,16 @@ where
 
     fn jobs(&self) -> Vec<ModuleJob<S>> {
         Vec::new()
+    }
+
+    // One of `jobs()`, when the scheduler runs it. A module whose jobs are not
+    // plain functions of the host answers here by `job.key`.
+    async fn run_job(
+        &self,
+        host: S,
+        job: &ModuleJob<S>,
+    ) -> Result<anyhow::Result<()>, BlockingFailed> {
+        job.run_with(host).await
     }
 
     // Event topics this module wants delivered, as they appear in an event's

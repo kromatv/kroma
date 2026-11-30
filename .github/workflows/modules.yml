@@ -27,6 +27,8 @@ on:
       # content-hash gate is what decides whether it actually did.
       - 'modules/**'
       - 'server/crates/kroma-module-*/**'
+      - 'server/crates/kroma/**'
+      - 'server/crates/kroma-macros/**'
       - 'packages/cli/**'
       - 'packages/module-sdk/**'
       - 'rust-toolchain.toml'

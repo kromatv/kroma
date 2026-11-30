@@ -6,6 +6,8 @@ import { z } from 'zod';
 /** The crates a module links, then the host `kroma audit` runs it on, closed
  *  over their dependencies on each other. */
 export const CLOSURE = [
+  'kroma',
+  'kroma-macros',
   'kroma-module-sdk',
   'kroma-module-runtime',
   'kroma-module-host',

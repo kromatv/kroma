@@ -34,6 +34,9 @@ pub use remote_host::RemoteHost;
 pub use serve::refuse_native;
 pub use serve::{serve, serve_one};
 
+#[doc(hidden)]
+pub use anyhow as __anyhow;
+
 /// A module's `main`: `wire` and the modules as [`serve`] takes them. A
 /// WebAssembly component serves them; any other build says it cannot and exits
 /// with a failure.
@@ -52,11 +55,11 @@ macro_rules! module_main {
         const _: () = {
             struct Entry;
 
-            fn start() -> ::anyhow::Result<()> {
+            fn start() -> $crate::__anyhow::Result<()> {
                 $crate::guest::block_on($crate::serve($wire, $modules))
             }
 
-            fn declare() -> ::anyhow::Result<$crate::guest::Lifecycle> {
+            fn declare() -> $crate::__anyhow::Result<$crate::guest::Lifecycle> {
                 $crate::guest::declare($modules)
             }
 
