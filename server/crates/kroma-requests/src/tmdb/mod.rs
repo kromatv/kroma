@@ -10,7 +10,7 @@ pub use seasons::{season_episodes, season_episodes_multi, EpisodeArt, SeasonData
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use kroma_http::Fetch;
+use kroma_http::{Fetch, Response};
 use serde::de::DeserializeOwned;
 use tracing::{debug, warn};
 
@@ -79,9 +79,11 @@ pub mod test_override {
 // enrichment pass.
 static FAILURE_WARNED: AtomicBool = AtomicBool::new(false);
 
-fn note_failure(reason: &str, detail: &str) {
+const NOT_FOUND: u16 = 404;
+
+fn note_failure(warned: &AtomicBool, reason: &str, detail: &str) {
     let detail = detail.trim();
-    if FAILURE_WARNED.swap(true, Ordering::Relaxed) {
+    if warned.swap(true, Ordering::Relaxed) {
         debug!(reason, detail, "TMDB request failed");
     } else {
         warn!(
@@ -115,16 +117,71 @@ pub fn tmdb_json<T: DeserializeOwned>(
     }
     let response = request
         .get(url)
-        .map_err(|e| note_failure("transport", &format!("{e:#}")))?
-        .ensure_ok()
-        .map_err(|e| note_failure("http_status", &e.to_string()))?;
-    response
+        .map_err(|e| note_failure(&FAILURE_WARNED, "transport", &format!("{e:#}")))?;
+    check_status(response, &FAILURE_WARNED)?
         .json()
-        .map_err(|e| note_failure("parse", &e.to_string()))
+        .map_err(|e| note_failure(&FAILURE_WARNED, "parse", &e.to_string()))
+}
+
+fn check_status(response: Response, warned: &AtomicBool) -> Result<Response, ()> {
+    if response.status == NOT_FOUND {
+        debug!(detail = response.text().trim(), "TMDB has no such resource");
+        return Err(());
+    }
+    response
+        .ensure_ok()
+        .map_err(|e| note_failure(warned, "http_status", &e.to_string()))
 }
 
 // A TMDB v4 read token is a JWT (`header.payload.signature`); v3 keys are
 // 32-char hex with no dots.
 fn is_bearer_token(key: &str) -> bool {
     key.split('.').count() == 3
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    use kroma_http::Response;
+
+    use super::check_status;
+
+    fn answer(status: u16, body: &str) -> Response {
+        Response {
+            status,
+            headers: Vec::new(),
+            body: body.as_bytes().to_vec(),
+        }
+    }
+
+    #[test]
+    fn a_missing_resource_leaves_the_warning_for_a_real_failure() {
+        let warned = AtomicBool::new(false);
+
+        let checked = check_status(answer(404, r#"{"status_code":34}"#), &warned);
+
+        assert!(checked.is_err());
+        assert!(!warned.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn a_refused_key_takes_the_warning() {
+        let warned = AtomicBool::new(false);
+
+        let checked = check_status(answer(401, r#"{"status_code":7}"#), &warned);
+
+        assert!(checked.is_err());
+        assert!(warned.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn a_found_resource_passes_through() {
+        let warned = AtomicBool::new(false);
+
+        let checked = check_status(answer(200, "{}"), &warned);
+
+        assert_eq!(checked.map(|r| r.status), Ok(200));
+        assert!(!warned.load(Ordering::Relaxed));
+    }
 }
