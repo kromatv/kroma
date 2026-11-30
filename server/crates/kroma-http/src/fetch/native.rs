@@ -9,6 +9,7 @@ use crate::config::{header_line, option_line};
 use crate::multipart::FormPart;
 use crate::response::Response;
 
+use super::payload::Payload;
 use super::render::body_line;
 use super::send::Call;
 use super::Fetch;
@@ -88,7 +89,7 @@ impl Fetch {
         let body = serde_json::to_vec(body)?;
         let file = body_file(&body)?;
         let config = self.put_json_config(url, file.path());
-        self.send(Call::put(body.len() as u64), url, config)
+        self.send(Call::put(Payload::Bytes("application/json", &body)), url, config)
     }
 
     /// DELETE `url`, with no body.
@@ -107,25 +108,21 @@ impl Fetch {
         config.push_str(&header_line("content-type", content_type));
         config.push_str(&body_line(file.path()));
         config.push_str(&option_line("url", url));
-        self.send(Call::post(body.len() as u64), url, config)
+        self.send(Call::post(Payload::Bytes(content_type, body)), url, config)
     }
 
     /// `application/x-www-form-urlencoded` POST (qBittorrent login/actions).
     /// With no fields it is a POST with an empty body rather than a GET, which
     /// is what Roku's ECP wants: the arguments in the query string, nothing else.
     pub fn post_form(&self, url: &str, fields: &[(&str, &str)]) -> Result<Response> {
-        let sent = fields
-            .iter()
-            .map(|(k, v)| (k.len() + v.len() + 1) as u64)
-            .sum();
-        self.send(Call::post(sent), url, self.form_config(url, fields))
+        self.send(Call::post(Payload::Form(fields)), url, self.form_config(url, fields))
     }
 
     /// `multipart/form-data` POST (Roku's developer installer takes the channel
     /// zip this way).
     pub fn post_multipart(&self, url: &str, parts: &[(&str, FormPart<'_>)]) -> Result<Response> {
-        let sent = parts.iter().map(|(_, part)| part.size()).sum();
-        self.send(Call::post(sent), url, self.multipart_config(url, parts))
+        let config = self.multipart_config(url, parts);
+        self.send(Call::post(Payload::Multipart(parts)), url, config)
     }
 
     /// GET expecting a 2xx JSON body; the common happy path in one call.

@@ -2216,6 +2216,7 @@ dependencies = [
  "http-body-util",
  "hyper",
  "hyper-util",
+ "kroma-http",
  "kroma-testing",
  "serde",
  "serde_json",
@@ -2318,6 +2319,7 @@ name = "kroma-module-macros"
 version = "0.1.0"
 dependencies = [
  "kroma-testing",
+ "sha2 0.10.9",
 ]
 
 [[package]]

@@ -1,6 +1,9 @@
-//! What a module's tests reach: the [`StubHost`] double and its fixtures, the
-//! scratch directory, the point helpers, [`ctx`], the [`Ctx`] a handler, a job
-//! or a hook is called with, and [`with_state`], the module's state on it.
+//! What a module's tests reach: [`TestApp`], a module served as the host
+//! serves it, [`FakeUpstream`], a server it calls answered with no socket, the
+//! [`StubHost`] double and its fixtures, the scratch directory, the point
+//! helpers, [`ctx`], the [`Ctx`] a handler, a job or a hook is called with, and
+//! [`with_state`], the module's state on it. `User::fixture()` is the account a
+//! test signs in.
 
 use std::sync::Arc;
 
@@ -8,6 +11,13 @@ pub use kroma_module_host::testing::*;
 pub use kroma_module_sdk::testing::*;
 
 use crate::{Ctx, Module};
+
+mod app;
+mod response;
+mod user;
+
+pub use app::TestApp;
+pub use response::TestResponse;
 
 #[used]
 static LINKED_TEST_HOOK: fn() =

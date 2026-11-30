@@ -14,7 +14,8 @@ shows up in the device list and revokes like any other.
 Quick Connect is the floor. It asks a human to carry four digits between two
 screens, which is slow and is exactly why it works everywhere: across subnets,
 over a tunnel, from a phone on cellular, on a television that cannot do anything
-else. It is never removed.
+else. It is never removed. `kroma login`, the module author's CLI, takes this
+road too.
 
 A server with no account has nobody to approve a request, so no road opens on it:
 the television says that the server is not set up, shows the address to open in a

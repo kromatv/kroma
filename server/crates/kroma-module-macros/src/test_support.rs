@@ -34,6 +34,21 @@ impl Scratch {
         crate::expansion(Some(self.server_dir()))
     }
 
+    pub(crate) fn write_migration(&self, name: &str, sql: &str) {
+        let path = self.migration(name);
+        std::fs::create_dir_all(path.parent().expect("a file under migrations"))
+            .expect("migrations dir");
+        std::fs::write(path, sql).expect("write");
+    }
+
+    pub(crate) fn migration(&self, name: &str) -> PathBuf {
+        self.0.path().join("migrations").join(name)
+    }
+
+    pub(crate) fn expand_migrations(&self) -> Result<String, String> {
+        crate::migrations::expansion(Some(self.server_dir()))
+    }
+
     pub(crate) fn expand_locales(&self) -> String {
         crate::locales::expansion(Some(self.server_dir()))
     }

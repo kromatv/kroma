@@ -1,52 +1,48 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import * as p from '@clack/prompts';
-import { z } from 'zod';
-import { configPath, normalizeServer, readConfig, writeConfig } from '../config';
+import { normalizeServer } from '../config';
+import { openBrowser } from '../open-browser';
 import { DEFAULT_SERVER } from '../server';
+import { keepSession, type Session } from './login-session';
+import { type CodeLoginDeps, loginWithCode } from './login-with-code';
+import { type Credentials, loginWithPassword } from './login-with-password';
 
-const Login = z.object({
-  token: z.string(),
-  user: z.object({ email: z.string().optional(), name: z.string().optional() }).loose().optional(),
-});
-
-export interface LoginOptions {
+export interface LoginOptions extends Credentials {
   server?: string;
-  email?: string;
-  password?: string;
+  browser?: boolean;
 }
 
-async function ask(label: string, given: string | undefined, secret: boolean): Promise<string> {
-  if (given) {
-    return given;
-  }
-  const answer = secret
-    ? await p.password({ message: label })
-    : await p.text({ message: label, validate: (v) => (v ? undefined : 'required') });
-  if (p.isCancel(answer)) {
-    throw new Error('cancelled');
-  }
-  return answer;
+function givenCredentials(options: LoginOptions): Credentials | undefined {
+  const email = options.email || process.env.KROMA_EMAIL;
+  const password = options.password || process.env.KROMA_PASSWORD;
+  return email || password ? { email, password } : undefined;
+}
+
+function codeLoginDeps(options: LoginOptions): CodeLoginDeps {
+  const opensBrowser = options.browser !== false && process.stdout.isTTY;
+  return {
+    fetch: (url, init) => fetch(url, init),
+    sleep: (ms) => sleep(ms),
+    openBrowser: opensBrowser ? openBrowser : () => undefined,
+    print: (line) => p.log.message(line),
+  };
 }
 
 /** `kroma login [server]`: sign in once, keep the session token for `dev` and
- *  `install`. The account needs `settings.manage`. */
-export async function loginCommand(options: LoginOptions): Promise<number> {
+ *  `install`. With no email or password given, a signed-in account approves a
+ *  Quick Connect code in a browser. `deps` replaces the code sign-in's network,
+ *  clock and browser. */
+export async function loginCommand(
+  options: LoginOptions,
+  deps: Partial<CodeLoginDeps> = {},
+): Promise<number> {
   const url = normalizeServer(options.server || process.env.KROMA_SERVER || DEFAULT_SERVER);
   p.intro(`sign in to ${url}`);
-  const email = await ask('email or username', options.email || process.env.KROMA_EMAIL, false);
-  const password = await ask('password', options.password || process.env.KROMA_PASSWORD, true);
-  const res = await fetch(`${url}/api/auth/login`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  });
-  if (!res.ok) {
-    throw new Error(`login failed (${res.status}): ${(await res.text()).trim()}`);
-  }
-  const { token, user } = Login.parse(await res.json());
-  const config = readConfig();
-  config.servers[url] = { token, user: user?.email ?? user?.name ?? email };
-  config.defaultServer = url;
-  writeConfig(config);
-  p.outro(`signed in; token kept in ${configPath()}`);
+  const given = givenCredentials(options);
+  const session: Session = given
+    ? await loginWithPassword(url, given)
+    : await loginWithCode(url, { ...codeLoginDeps(options), ...deps });
+  const kept = keepSession(url, session);
+  p.outro(`signed in as ${session.user ?? 'an unnamed account'}; token kept in ${kept}`);
   return 0;
 }

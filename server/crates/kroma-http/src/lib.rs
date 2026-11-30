@@ -23,6 +23,8 @@ mod config;
 #[cfg(not(target_family = "wasm"))]
 mod curl;
 pub mod egress;
+#[cfg(feature = "testing")]
+pub mod fake;
 mod fetch;
 pub mod loopback;
 mod multipart;

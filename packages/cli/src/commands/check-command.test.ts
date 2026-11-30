@@ -233,6 +233,21 @@ describe('checkCommand', () => {
     ]);
   });
 
+  it('refuses a migration the lock does not name, and locks it under --fix', async () => {
+    modules();
+    moduleAt('notes', 'tv.acme.notes');
+    mkdirSync(join(dir, 'modules', 'notes', 'migrations'));
+    writeFileSync(join(dir, 'modules', 'notes', 'migrations', '0001_notes.sql'), 'SELECT 1;\n');
+
+    const codes = [
+      await checkCommand({ dirs: [], rust: false, ts: false, cwd: dir }),
+      await checkCommand({ dirs: [], rust: false, ts: false, fix: true, cwd: dir }),
+    ];
+
+    expect(codes).toEqual([1, 0]);
+    expect(said()).toContain('migrations/0001_notes.sql is not locked yet');
+  });
+
   it('reports a frontend with no tsconfig beside it, and its imports all the same', async () => {
     modules();
     moduleAt('notes', 'tv.acme.notes', "import { Button } from '#ui/atoms/button';\n");

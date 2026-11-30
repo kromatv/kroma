@@ -401,62 +401,18 @@ mod tests {
         assert!(a[1].contains(&("t", "search".to_string())));
     }
 
-    //
-    // The transport shells out to curl, so a socket serving canned XML drives
-    // the real request - including the attempt ladder, which is only observable
-    // by watching what the indexer was actually asked.
+    use kroma_module_sdk::testing::{FakeUpstream, Received};
 
-    use std::io::{BufRead, BufReader, Write};
-    use std::net::TcpListener;
-    use std::sync::{Arc, Mutex};
-
-    // A Torznab endpoint that answers each request from `route`, keyed on the
-    // query string it received.
     struct FakeJackett {
+        server: FakeUpstream,
         url: String,
-        seen: Arc<Mutex<Vec<String>>>,
     }
 
     impl FakeJackett {
-        fn routed(route: impl Fn(&str) -> (u16, String) + Send + 'static) -> Self {
-            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-            let port = listener.local_addr().unwrap().port();
-            let seen = Arc::new(Mutex::new(Vec::new()));
-            let log = Arc::clone(&seen);
-
-            std::thread::spawn(move || {
-                for stream in listener.incoming() {
-                    let Ok(mut stream) = stream else { break };
-                    let mut reader = BufReader::new(stream.try_clone().unwrap());
-                    let mut request = String::new();
-                    let _ = reader.read_line(&mut request);
-                    loop {
-                        let mut header = String::new();
-                        if reader.read_line(&mut header).unwrap_or(0) == 0 || header == "\r\n" {
-                            break;
-                        }
-                    }
-                    // "GET /api?t=caps HTTP/1.1" -> "t=caps"
-                    let query = request
-                        .split_whitespace()
-                        .nth(1)
-                        .and_then(|p| p.split_once('?').map(|(_, q)| q.to_string()))
-                        .unwrap_or_default();
-                    log.lock().unwrap().push(query.clone());
-                    let (status, body) = route(&query);
-                    let resp = format!(
-                        "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nContent-Type: application/xml\r\nConnection: close\r\n\r\n{body}",
-                        body.len()
-                    );
-                    let _ = stream.write_all(resp.as_bytes());
-                    let _ = stream.flush();
-                }
-            });
-
-            Self {
-                url: format!("http://127.0.0.1:{port}/api"),
-                seen,
-            }
+        fn routed(route: impl Fn(&str) -> (u16, String) + Send + Sync + 'static) -> Self {
+            let server = FakeUpstream::new().get("/api", move |call: &Received| route(&raw_query(call)));
+            let url = format!("{}/api", server.url());
+            Self { server, url }
         }
 
         fn always(body: &str) -> Self {
@@ -474,8 +430,15 @@ mod tests {
         }
 
         fn queries(&self) -> Vec<String> {
-            self.seen.lock().unwrap().clone()
+            self.server.requests().iter().map(raw_query).collect()
         }
+    }
+
+    fn raw_query(call: &Received) -> String {
+        call.url
+            .split_once('?')
+            .map(|(_, query)| query.to_string())
+            .unwrap_or_default()
     }
 
     const CAPS_XML: &str = r#"<caps>
@@ -503,7 +466,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
     fn caps_are_fetched_with_the_api_key() {
         let jackett = FakeJackett::always(CAPS_XML);
         let got = caps(&jackett.endpoint()).unwrap();
@@ -517,7 +479,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
     fn a_search_stops_at_the_first_attempt_that_returns_anything() {
         // The strongest parameter set the indexer supports comes first; once it
         // answers there is no reason to spend the weaker calls.
@@ -537,7 +498,6 @@ mod tests {
         assert!(queries[0].contains("tmdbid=603"), "{}", queries[0]);
         // The configured categories ride along, or the tracker returns its whole
         // catalogue.
-        // curl percent-encodes the comma, in lowercase hex.
         let cats = queries[0].to_ascii_lowercase();
         assert!(
             cats.contains("cat=2000%2c2040") || cats.contains("cat=2000,2040"),
@@ -547,7 +507,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
     fn an_id_that_finds_nothing_falls_through_to_the_next_attempt() {
         // Not every tracker behind Jackett resolves external ids, and an id miss
         // must not hide releases a text query would find.
@@ -576,7 +535,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
     fn an_indexer_that_supports_no_ids_is_only_asked_for_text() {
         // Spending an id call on an indexer whose caps say it cannot answer one
         // is a wasted round trip against a tracker that is already slow.
@@ -592,7 +550,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
     fn a_genuinely_empty_indexer_is_not_an_error() {
         // "No releases" is a normal answer; erroring would mark a healthy
         // indexer as broken in the admin list.
@@ -607,7 +564,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
     fn an_indexer_that_fails_every_attempt_surfaces_the_failure() {
         // Auth and network problems must NOT read as "no releases found" - that
         // is how a misconfigured tracker sits silently broken for weeks.
@@ -640,7 +596,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
     fn an_endpoint_routed_through_a_proxy_never_goes_out_directly() {
         let jackett = FakeJackett::always(CAPS_XML);
         let endpoint = IndexerEndpoint {
@@ -654,7 +609,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
     fn an_endpoint_without_a_key_sends_none() {
         // Public Jackett instances take no key, and sending an empty apikey= is
         // rejected by some of them.
@@ -674,7 +628,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
     fn caps_then_search_is_one_probe_and_one_query() {
         let jackett = FakeJackett::routed(|q| {
             if q.contains("t=caps") {

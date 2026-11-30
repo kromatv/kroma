@@ -143,7 +143,7 @@ fn the_module_hands_the_host_every_schema_step() {
 
     let declared: Vec<&str> = db::STEPS.iter().map(|step| step.name).collect();
     assert_eq!(steps, declared);
-    assert!(steps.contains(&"indexer_pace"));
+    assert!(steps.contains(&"0002_indexer_pace"));
 }
 
 #[test]
