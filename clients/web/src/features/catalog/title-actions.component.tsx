@@ -1,5 +1,6 @@
 import { hasPermission, type Permission } from '@kromatv/client/accounts';
 import { ShowId } from '@kromatv/client/media';
+import type { Treatment } from '@kromatv/client/pipeline';
 import { useT } from '@kromatv/ui';
 import { Button, Menu, type MenuTriggerBind } from '@kromatv/ui/kit';
 
@@ -7,7 +8,12 @@ import { ArtworkDialog } from '#web/features/catalog/artwork-dialog.component';
 import { RematchDialog } from '#web/features/catalog/rematch-dialog.component';
 import { TitleInfoDialog } from '#web/features/catalog/title-info-dialog.component';
 import type { TitleShown } from '#web/features/catalog/title-shown';
+import {
+  TreatmentsCue,
+  TreatmentsSummary,
+} from '#web/features/catalog/treatments-status.component';
 import { useReloadShow } from '#web/features/catalog/use-reload-show.hook';
+import { useTreatments } from '#web/features/catalog/use-treatments.hook';
 import { useAuth } from '#web/shared/lib/auth';
 import { MediaInfoModal } from '#web/shared/ui/media-info-modal.component';
 
@@ -19,18 +25,19 @@ type Props = Readonly<{
   title: string;
   shown: TitleShown;
   seasons: readonly number[];
-  onChanged: () => void;
 }>;
+
+type Pipeline = Readonly<{ treatments: readonly Treatment[] | null; reprocess: () => void }>;
 
 const POSTER = ['poster'] as const;
 
-function usePermits(kind: Props['kind']) {
+function usePermits() {
   const { user } = useAuth();
   const can = (permission: Permission) => (user ? hasPermission(user, permission) : false);
-  return { library: can('library.manage'), details: kind === 'item' && can('settings.manage') };
+  return { admin: can('settings.manage'), library: can('library.manage') };
 }
 
-async function rematch({ kind, id, title, onChanged }: Props) {
+async function rematch({ kind, id, title }: Props, onChanged: () => void) {
   const outcome = await RematchDialog.call({
     kind: kind === 'show' ? 'show' : 'movie',
     id,
@@ -59,18 +66,20 @@ function useSeasonPoster({ kind, id, title }: Props) {
   };
 }
 
-const manageTrigger = (label: string) => (bind: MenuTriggerBind) => (
-  <Button
-    ref={bind.ref}
-    variant="glass"
-    size="sm"
-    icon="adjustments-horizontal"
-    iconRight="chevron-down"
-    label={label}
-    expanded={bind.expanded}
-    onPress={bind.onPress}
-  />
-);
+const manageTrigger =
+  (label: string, treatments: readonly Treatment[] | null) => (bind: MenuTriggerBind) => (
+    <Button
+      ref={bind.ref}
+      variant="glass"
+      icon="adjustments-horizontal"
+      iconRight="chevron-down"
+      label={label}
+      expanded={bind.expanded}
+      onPress={bind.onPress}
+    >
+      {treatments ? <TreatmentsCue treatments={treatments} /> : null}
+    </Button>
+  );
 
 function seasonEntries(seasons: readonly number[], edit: (season: number) => void, t: Translate) {
   if (seasons.length === 0) {
@@ -87,7 +96,9 @@ function seasonEntries(seasons: readonly number[], edit: (season: number) => voi
   );
 }
 
-function libraryEntries(props: Props, editSeason: (season: number) => void, t: Translate) {
+type Follow = Readonly<{ refresh: () => void; editSeason: (season: number) => void }>;
+
+function libraryEntries(props: Props, follow: Follow, t: Translate) {
   const { kind, id, title, shown, seasons } = props;
   return (
     <>
@@ -100,39 +111,53 @@ function libraryEntries(props: Props, editSeason: (season: number) => void, t: T
       <Menu.Item icon="photo" onSelect={() => void ArtworkDialog.call({ kind, id, title, shown })}>
         {t('artwork.action')}
       </Menu.Item>
-      {seasonEntries(seasons, editSeason, t)}
-      <Menu.Item icon="wand" onSelect={() => void rematch(props)}>
+      {seasonEntries(seasons, follow.editSeason, t)}
+      <Menu.Item icon="wand" onSelect={() => void rematch(props, follow.refresh)}>
         {t('rematch.action')}
       </Menu.Item>
     </>
   );
 }
 
-function detailsEntry({ id, title }: Props, t: Translate) {
+function pipelineEntries({ kind, id, title }: Props, pipeline: Pipeline, t: Translate) {
   return (
-    <Menu.Item icon="file-info" onSelect={() => void MediaInfoModal.call({ id, title })}>
-      {t('mediaInfo.action')}
-    </Menu.Item>
+    <>
+      {pipeline.treatments ? (
+        <Menu.Header>
+          <TreatmentsSummary treatments={pipeline.treatments} />
+        </Menu.Header>
+      ) : null}
+      <Menu.Item icon="refresh" onSelect={pipeline.reprocess}>
+        {t('pipeline.reprocessBtn')}
+      </Menu.Item>
+      {kind === 'item' ? (
+        <Menu.Item icon="file-info" onSelect={() => void MediaInfoModal.call({ id, title })}>
+          {t('mediaInfo.action')}
+        </Menu.Item>
+      ) : null}
+    </>
   );
 }
 
-/** The menu on a title's page for the people who look after the library: its
- * text, its artwork, each season's poster on a show, its match and, for a film,
- * its media details. Each entry shows for the permission it needs, and
- * `onChanged` runs once a new match is applied. */
+/** The menu in a title's hero for the people who look after the library: its
+ * text, its artwork, each season's poster on a show and its match
+ * (`library.manage`), then how far the pipeline has come with it, a reprocess
+ * and a film's media details (`settings.manage`). Its button wears a glyph while
+ * a treatment is under way or has failed. Nothing for anyone else. */
 export function TitleActions(props: Props) {
   const t = useT();
-  const { library, details } = usePermits(props.kind);
+  const { admin, library } = usePermits();
+  const pipeline = useTreatments({ kind: props.kind, id: props.id, enabled: admin });
   const editSeason = useSeasonPoster(props);
-  if (!library && !details) {
+  if (!admin && !library) {
     return null;
   }
   return (
     <Menu.Root label={t('common.manage')} align="start">
-      <Menu.Trigger render={manageTrigger(t('common.manage'))} />
-      {library ? libraryEntries(props, editSeason, t) : null}
-      {library && details ? <Menu.Separator /> : null}
-      {details ? detailsEntry(props, t) : null}
+      <Menu.Trigger render={manageTrigger(t('common.manage'), pipeline.treatments)} />
+      {library ? libraryEntries(props, { refresh: pipeline.refresh, editSeason }, t) : null}
+      {admin && library ? <Menu.Separator /> : null}
+      {admin ? pipelineEntries(props, pipeline, t) : null}
     </Menu.Root>
   );
 }

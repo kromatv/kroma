@@ -13,6 +13,7 @@ import { TitleActions } from './title-actions.component';
 
 const seen = vi.hoisted(() => ({
   permissions: Array.of<string>(),
+  pipeline: { item: vi.fn(), show: vi.fn(), reprocessSubject: vi.fn() },
   rematch: vi.fn(),
   artwork: vi.fn(),
   info: vi.fn(),
@@ -20,7 +21,7 @@ const seen = vi.hoisted(() => ({
 }));
 
 vi.mock('#web/shared/lib/auth', () => ({
-  useAuth: () => ({ user: { permissions: seen.permissions } }),
+  useAuth: () => ({ user: { permissions: seen.permissions }, client: { pipeline: seen.pipeline } }),
 }));
 vi.mock('#web/features/catalog/rematch-dialog.component', () => ({
   RematchDialog: { call: seen.rematch },
@@ -50,6 +51,11 @@ const SHOWN = {
   poster: '/api/images/heat.webp',
   backdrop: null,
 };
+const TREATMENTS = [
+  { key: 'probe', status: 'done' },
+  { key: 'markers', status: 'running' },
+  { key: 'embed', status: 'failed', error: 'model missing' },
+];
 
 afterEach(() => {
   cleanup();
@@ -58,8 +64,10 @@ afterEach(() => {
 
 type Setup = { kind: 'item' | 'show'; permissions: string[]; seasons?: number[] };
 
-function show({ kind, permissions, seasons = [] }: Setup, onChanged = vi.fn()) {
+function show({ kind, permissions, seasons = [] }: Setup) {
   seen.permissions = permissions;
+  seen.pipeline.item.mockResolvedValue({ treatments: TREATMENTS });
+  seen.pipeline.show.mockResolvedValue({ treatments: TREATMENTS });
   const runtime = createWebTestRuntime({});
   const queries = new QueryClient();
   const invalidate = vi.spyOn(queries, 'invalidateQueries');
@@ -68,20 +76,13 @@ function show({ kind, permissions, seasons = [] }: Setup, onChanged = vi.fn()) {
       <WebRuntimeProvider value={runtime}>
         <I18nProvider locale="en">
           <KitProvider>
-            <TitleActions
-              kind={kind}
-              id="m1"
-              title="Heat"
-              shown={SHOWN}
-              seasons={seasons}
-              onChanged={onChanged}
-            />
+            <TitleActions kind={kind} id="m1" title="Heat" shown={SHOWN} seasons={seasons} />
           </KitProvider>
         </I18nProvider>
       </WebRuntimeProvider>
     </QueryClientProvider>,
   );
-  return { onChanged, runtime, invalidate };
+  return { runtime, invalidate };
 }
 
 async function pick(entry?: string, inside?: string) {
@@ -105,45 +106,73 @@ it('offers the text, the artwork and the match to someone who manages the librar
   await pick();
 
   expect(entries()).toEqual(['Edit info', 'Edit artwork', 'Fix the match']);
+  expect(seen.pipeline.item).not.toHaveBeenCalled();
 });
 
-it('adds the media details of a film for an admin', async () => {
+it('adds the treatments, a reprocess and the media details of a film for an admin', async () => {
   show({ kind: 'item', permissions: ['library.manage', 'settings.manage'] });
 
   await pick();
 
-  expect(entries()).toEqual(['Edit info', 'Edit artwork', 'Fix the match', 'Media details']);
+  expect(await screen.findByText('Failed · model missing')).toBeTruthy();
+  expect(screen.getByText('Treatments')).toBeTruthy();
+  expect(screen.getByText('Markers')).toBeTruthy();
+  expect(entries()).toEqual([
+    'Edit info',
+    'Edit artwork',
+    'Fix the match',
+    'Reprocess',
+    'Media details',
+  ]);
 });
 
-it('shows no menu to an admin on a show they cannot edit', () => {
+it('offers only a reprocess to an admin on a show they cannot edit', async () => {
   show({ kind: 'show', permissions: ['settings.manage'] });
+
+  await pick();
+
+  expect(entries()).toEqual(['Reprocess']);
+  await waitFor(() => expect(seen.pipeline.show).toHaveBeenCalledWith('m1'));
+});
+
+it('shows no menu to someone who cannot manage the title', () => {
+  show({ kind: 'item', permissions: [] });
 
   expect(screen.queryByRole('button', { name: 'Manage' })).toBeNull();
 });
 
-it('says the title changed only once a new match was applied', async () => {
+it.each(['item', 'show'] as const)('sends a %s through the pipeline again', async (kind) => {
+  seen.pipeline.reprocessSubject.mockResolvedValue(undefined);
+  show({ kind, permissions: ['settings.manage'] });
+
+  await pick('Reprocess');
+
+  expect(seen.pipeline.reprocessSubject).toHaveBeenCalledWith(kind, 'm1');
+});
+
+it('reads the treatments again only once a new match was applied', async () => {
   seen.rematch.mockResolvedValueOnce('dismissed').mockResolvedValueOnce('applied');
-  const { onChanged } = show({ kind: 'show', permissions: ['library.manage'] });
+  const { invalidate } = show({ kind: 'show', permissions: ['library.manage'] });
+  const treatments = { queryKey: ['treatments', 'show', 'm1'] };
 
   await pick('Fix the match');
   await waitFor(() => expect(seen.rematch).toHaveBeenCalledTimes(1));
-  expect(onChanged).not.toHaveBeenCalled();
   await pick('Fix the match');
 
-  await waitFor(() => expect(onChanged).toHaveBeenCalled());
+  await waitFor(() => expect(invalidate).toHaveBeenCalledWith(treatments), { timeout: 3000 });
+  expect(invalidate).toHaveBeenCalledTimes(1);
   expect(seen.rematch).toHaveBeenCalledWith({ kind: 'show', id: 'm1', title: 'Heat' });
 });
 
 it('opens the title to writing by hand when the person asks from the match', async () => {
   seen.rematch.mockResolvedValue('edit');
-  const { onChanged } = show({ kind: 'item', permissions: ['library.manage'] });
+  show({ kind: 'item', permissions: ['library.manage'] });
 
   await pick('Fix the match');
 
   await waitFor(() =>
     expect(seen.info).toHaveBeenCalledWith({ kind: 'item', id: 'm1', title: 'Heat' }),
   );
-  expect(onChanged).not.toHaveBeenCalled();
 });
 
 it.each([

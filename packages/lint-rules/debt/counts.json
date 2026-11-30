@@ -140,7 +140,7 @@
     "clients/web/src/features/catalog/episode-row.component.tsx": 3,
     "clients/web/src/features/catalog/rematch-dialog.component.tsx": 1,
     "clients/web/src/features/catalog/season-card.component.tsx": 1,
-    "clients/web/src/features/catalog/title-detail.component.tsx": 2,
+    "clients/web/src/features/catalog/title-detail.component.tsx": 1,
     "clients/web/src/features/catalog/title-hero.component.tsx": 1,
     "clients/web/src/features/catalog/use-library-search-commands.hook.ts": 1,
     "clients/web/src/features/notifications/notification-row.component.tsx": 1,

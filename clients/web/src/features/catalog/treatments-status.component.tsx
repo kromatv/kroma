@@ -1,18 +1,8 @@
-import { ItemId, ShowId } from '@kromatv/client/media';
 import type { Treatment } from '@kromatv/client/pipeline';
 import { useT } from '@kromatv/ui';
-import { Box, Button, Icon, type IconName, Popover, Spinner, Text } from '@kromatv/ui/kit';
-import { useState } from 'react';
+import { Box, Icon, type IconName, Spinner, Text } from '@kromatv/ui/kit';
 
-import { useAuth } from '#web/shared/lib/auth';
-import { useLater } from '#web/shared/lib/use-later.hook';
-
-type Props = Readonly<{
-  kind: 'item' | 'show';
-  id: string;
-  treatments: readonly Treatment[];
-  onChanged: () => void;
-}>;
+import { isBusy } from '#web/features/catalog/use-treatments.hook';
 
 type Look = Readonly<{ icon: IconName; ink: string; spin?: boolean }>;
 
@@ -26,8 +16,6 @@ const STATUS = new Map<string, Look>([
   ['missing', MISSING],
 ]);
 
-const GLYPH = 12;
-
 function StatusGlyph({ status, size }: Readonly<{ status: string; size: number }>) {
   const meta = STATUS.get(status) ?? MISSING;
   if (meta.spin) {
@@ -36,91 +24,57 @@ function StatusGlyph({ status, size }: Readonly<{ status: string; size: number }
   return <Icon name={meta.icon} size={size} color={meta.ink} />;
 }
 
-function useReprocess({ kind, id, onChanged }: Props) {
-  const { client } = useAuth();
-  const [busy, setBusy] = useState(false);
-  const later = useLater();
-  const reprocess = () => {
-    setBusy(true);
-    client.pipeline
-      .reprocessSubject(kind, kind === 'show' ? ShowId.parse(id) : ItemId.parse(id))
-      .then(onChanged)
-      .catch(() => {})
-      .finally(() => later(() => setBusy(false), 1500));
-  };
-  return { busy, reprocess };
-}
+type Treatments = Readonly<{ treatments: readonly Treatment[] }>;
 
-function TreatmentRow({ treatment }: Readonly<{ treatment: Treatment }>) {
+const SUMMARY_WIDTH = 248;
+
+function TreatmentCell({ treatment }: Readonly<{ treatment: Treatment }>) {
   const t = useT();
+  const { status, error } = treatment;
+  const word = t(`pipeline.st.${status}`);
   return (
-    <Box gap={2}>
-      <Box row align="center" gap={10}>
-        <StatusGlyph status={treatment.status} size={16} />
-        <Box flex>
-          <Text variant="meta" color="white/80">
-            {t(`pipeline.t.${treatment.key}`)}
-          </Text>
-        </Box>
-        <Text variant="meta" color="white/45">
-          {t(`pipeline.st.${treatment.status}`)}
+    <Box w="50%" pe={8} gap={2}>
+      <Box row align="center" gap={6}>
+        <StatusGlyph status={status} size={14} />
+        <Text variant="meta" color="white/80" lines={1}>
+          {t(`pipeline.t.${treatment.key}`)}
         </Text>
       </Box>
-      {treatment.error ? (
-        <Text variant="meta" color="danger" lines={2} ms={26}>
-          {treatment.error}
+      {status === 'done' ? null : (
+        <Text variant="meta" color={status === 'failed' ? 'danger' : 'textDim'} lines={2} ms={20}>
+          {error ? `${word} · ${error}` : word}
         </Text>
-      ) : null}
+      )}
     </Box>
   );
 }
 
-function StatusGlyphs({ treatments }: Readonly<{ treatments: readonly Treatment[] }>) {
-  return (
-    <Box row align="center" gap={3}>
-      {treatments.map((treatment) => (
-        <StatusGlyph key={treatment.key} status={treatment.status} size={GLYPH} />
-      ))}
-    </Box>
-  );
+/** The one glyph a button wears while the pipeline still works on a title, or
+ * failed one of its treatments. Nothing once every treatment is settled. */
+export function TreatmentsCue({ treatments }: Treatments) {
+  if (treatments.some((one) => one.status === 'failed')) {
+    return <StatusGlyph status="failed" size={16} />;
+  }
+  if (treatments.some(isBusy)) {
+    return <StatusGlyph status="running" size={16} />;
+  }
+  return null;
 }
 
-function TreatmentList({ treatments }: Readonly<{ treatments: readonly Treatment[] }>) {
-  return (
-    <Box gap={10}>
-      {treatments.map((treatment) => (
-        <TreatmentRow key={treatment.key} treatment={treatment} />
-      ))}
-    </Box>
-  );
-}
-
-/** How far the pipeline has come with a title, as one glyph per treatment on a
- * button whose popup names each one and offers to reprocess the title.
- * `onChanged` runs once a reprocess is under way. */
-export function TreatmentsStatus(props: Props) {
+/** Every treatment of a title with its status, under a heading, two to a row.
+ * One that is not done says so in words, and a failed one adds its error. */
+export function TreatmentsSummary({ treatments }: Treatments) {
   const t = useT();
-  const { busy, reprocess } = useReprocess(props);
-  const label = t('pipeline.treatments');
   return (
-    <Popover.Root label={label}>
-      <Popover.Trigger variant="glass" size="sm" label={label} iconRight="chevron-down">
-        <StatusGlyphs treatments={props.treatments} />
-      </Popover.Trigger>
-      <Popover.Popup align="start" width={260}>
-        <Popover.Header>
-          <Popover.Title>{label}</Popover.Title>
-        </Popover.Header>
-        <TreatmentList treatments={props.treatments} />
-        <Button
-          variant="glass"
-          size="sm"
-          icon="refresh"
-          label={t('pipeline.reprocessBtn')}
-          loading={busy}
-          onPress={reprocess}
-        />
-      </Popover.Popup>
-    </Popover.Root>
+    <Box w={SUMMARY_WIDTH} gap={8} pb={4}>
+      <Text variant="overline" color="textDim">
+        {t('pipeline.treatments')}
+      </Text>
+      <Box row wrap gapY={8}>
+        {treatments.map((treatment) => (
+          <TreatmentCell key={treatment.key} treatment={treatment} />
+        ))}
+      </Box>
+    </Box>
   );
 }

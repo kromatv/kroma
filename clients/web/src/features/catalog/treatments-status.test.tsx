@@ -2,67 +2,28 @@
 
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
-import { TreatmentsStatus } from './treatments-status.component';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, expect, it } from 'vitest';
+import { TreatmentsCue } from './treatments-status.component';
 
-const seen = vi.hoisted(() => ({ reprocess: vi.fn() }));
+afterEach(cleanup);
 
-vi.mock('#web/shared/lib/auth', () => ({
-  useAuth: () => ({ client: { pipeline: { reprocessSubject: seen.reprocess } } }),
-}));
+it.each([
+  ['nothing once every treatment is settled', ['done', 'missing'], 0],
+  ['a glyph while one is under way', ['done', 'pending'], 1],
+  ['a glyph when one failed', ['running', 'failed'], 1],
+])('shows %s', (_, statuses, glyphs) => {
+  const treatments = statuses.map((status, n) => ({ key: `t${n}`, status }));
 
-const inputHost = createInputTestHost();
-
-const TREATMENTS = [
-  { key: 'probe', status: 'done' },
-  { key: 'markers', status: 'running' },
-  { key: 'embed', status: 'failed', error: 'model missing' },
-  { key: 'subtitles', status: 'pending' },
-];
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
-
-function show(kind: 'item' | 'show', onChanged = vi.fn()) {
-  inputHost.render(
+  render(
     <I18nProvider locale="en">
       <KitProvider>
-        <TreatmentsStatus kind={kind} id="t1" treatments={TREATMENTS} onChanged={onChanged} />
+        <div data-testid="cue">
+          <TreatmentsCue treatments={treatments} />
+        </div>
       </KitProvider>
     </I18nProvider>,
   );
-  return onChanged;
-}
 
-async function open() {
-  inputHost.clearPressGuard();
-  fireEvent.click(screen.getByRole('button', { name: 'Treatments' }));
-  return screen.findByRole('dialog');
-}
-
-it('names each treatment, its status and why it failed in the popup', async () => {
-  show('item');
-
-  const popup = await open();
-
-  expect(within(popup).getByText('Media')).toBeTruthy();
-  expect(within(popup).getByText('In progress')).toBeTruthy();
-  expect(within(popup).getByText('Failed')).toBeTruthy();
-  expect(within(popup).getByText('model missing')).toBeTruthy();
-});
-
-it.each(['item', 'show'] as const)('reprocesses a %s and says it changed', async (kind) => {
-  seen.reprocess.mockResolvedValue(undefined);
-  const onChanged = show(kind);
-  const popup = await open();
-
-  inputHost.clearPressGuard();
-  fireEvent.click(within(popup).getByRole('button', { name: 'Reprocess' }));
-
-  await waitFor(() => expect(onChanged).toHaveBeenCalled());
-  expect(seen.reprocess).toHaveBeenCalledWith(kind, 't1');
+  expect(screen.getByTestId('cue').childElementCount).toBe(glyphs);
 });

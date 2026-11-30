@@ -11,8 +11,8 @@ import {
   qualityBadges,
   subString,
 } from '#web/features/catalog/detail.component';
-import { FollowState } from '#web/features/catalog/follow-state.component';
 import { ReportDialog } from '#web/features/catalog/report-dialog.component';
+import { TitleAdmin } from '#web/features/catalog/title-admin.component';
 import { TrailerButton } from '#web/features/catalog/trailer-button.component';
 import { savedTitleId } from '#web/shared/lib/saved-title-id';
 import { type TitleView, tmdbMetaLine } from '#web/shared/lib/title-view';
@@ -100,9 +100,7 @@ export function TitleHero({
           <TrailerButton kind={tmdbKindOf(view.kind)} tmdbId={view.tmdbId} title={view.title} />
         )
       }
-      adminAction={
-        <FollowState kind={view.kind === 'show' ? 'show' : 'movie'} tmdbId={view.tmdbId ?? null} />
-      }
+      adminAction={<TitleAdmin view={view} localId={owned ? localId : null} />}
       onBack={onBack}
       onPlay={playable ? () => onPlay(playable.id) : undefined}
       onReport={
