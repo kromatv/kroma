@@ -1,4 +1,5 @@
-use super::testing::{decode_times, full, index_times, init, mp4, segment, traf, AUDIO, VIDEO};
+use super::super::delay::testing::dubbed;
+use super::testing::{AUDIO, VIDEO, decode_times, full, index_times, init, mp4, segment, traf};
 use super::*;
 
 const VIDEO_AT_60: u64 = 960_944;
@@ -128,4 +129,13 @@ fn an_init_written_with_64_bit_headers_still_names_its_timescales() {
     let timescales = timescales(&mp4(b"moov", &trak));
 
     assert_eq!(timescales, vec![(7, 90_000)]);
+}
+
+#[test]
+fn a_re_anchor_counts_a_delayed_track_from_where_it_is_presented() {
+    let raw = segment(&[(VIDEO, 960_000), (AUDIO, 2_880_000 - 47_424)]);
+
+    let shift = shift(&dubbed(), &raw).expect("a shift");
+
+    assert_eq!(shift.seconds(), 60.0);
 }
