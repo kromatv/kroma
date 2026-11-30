@@ -6,7 +6,7 @@
       "version": 1,
       "revision": 1,
       "answers": "named",
-      "doc": "The search engine an indexer row is served by, picked by the row's kind. Every call carries the endpoint it is for. indexer declares a builtin contribution but mounts no route for it. Its Cardigann definitions run in process.",
+      "doc": "The search engine an indexer row is served by, picked by the row's kind. Every call carries the endpoint it is for. indexer answers it as builtin only so that kind is listed: its Cardigann definitions run in process, so both methods refuse inside the envelope.",
       "methods": {
         "caps": {
           "ask": "Endpoint",
