@@ -67,10 +67,10 @@ fn an_ask_from_a_later_core_reads_with_the_field_this_importer_does_not_know() {
 }
 
 #[test]
-fn an_ask_that_names_no_sign_in_is_not_read() {
-    let ask = serde_json::from_value::<SurveyAsk>(json!({ "server": "srv" }));
+fn an_ask_that_names_no_sign_in_reads_as_an_empty_one() {
+    let ask: SurveyAsk = read(json!({ "server": "srv" }));
 
-    assert!(ask.is_err());
+    assert_eq!((ask.sign_in.as_str(), ask.server.as_str()), ("", "srv"));
 }
 
 #[test]

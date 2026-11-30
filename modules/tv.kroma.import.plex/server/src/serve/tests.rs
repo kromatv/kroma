@@ -150,3 +150,5 @@ async fn discover_answers_the_servers_found_on_the_network() {
         json!({ "Ok": { "servers": [{ "id": "srv", "name": "Den", "address": "http://192.168.1.2:32400" }] } })
     );
 }
+
+mod conformance;

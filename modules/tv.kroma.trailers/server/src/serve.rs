@@ -22,22 +22,23 @@ pub fn routes<S: Clone + Send + Sync + 'static>(trailers: Arc<Trailers>) -> Rout
         .layer(Extension(trailers))
 }
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
 struct FetchBody {
     video: String,
-    #[serde(default)]
     max_height: Option<u32>,
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct ReadBody {
     video: String,
     offset: u64,
     length: u64,
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct ForgetBody {
     video: String,
 }
@@ -127,4 +128,6 @@ mod tests {
             .unwrap()
             .contains("not a YouTube video id"));
     }
+
+    mod conformance;
 }

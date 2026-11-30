@@ -254,4 +254,6 @@ mod tests {
 
         assert_eq!(offered[0].health.exit.as_deref(), Some("203.0.113.7"));
     }
+
+    mod conformance;
 }

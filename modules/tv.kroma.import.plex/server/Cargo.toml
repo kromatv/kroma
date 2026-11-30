@@ -23,6 +23,7 @@ kroma-lan-probe = { path = "../../lib/lan-probe" }
 
 [dev-dependencies]
 kroma-module-sdk = { path = "../../../server/crates/kroma-module-sdk", features = ["testing"] }
+kroma = { path = "../../../server/crates/kroma", features = ["testing"] }
 tower = { version = "0.5", features = ["util"] }
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
