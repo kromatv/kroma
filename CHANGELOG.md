@@ -1,13 +1,13 @@
 # Changelog
 
-## 0.1.39 (2026-11-30)
+## 0.1.39 (2026-12-01)
 
 Everything since 0.1.38 (14 August 2026). Each line links the pull requests behind it.
 
 ### Home and discovery
 
-- The home is built for each profile from what it watched, finished and saved: For you, Because you watched, the genres and people a viewer leans to, acclaimed films, quick watches and watch again. Each pick says why it is there ([#705](https://github.com/kromatv/kroma/pull/705))
-- Trending is a numbered top ten that mixes what the household plays with TMDB's weekly ranking, and its two-digit ranks overlap ([#705](https://github.com/kromatv/kroma/pull/705), [#1100](https://github.com/kromatv/kroma/pull/1100), [#1101](https://github.com/kromatv/kroma/pull/1101))
+- The home is built for each profile from what it watched, finished and saved: For you, Because you watched, the genres and people a viewer leans to, acclaimed films, quick watches and watch again. Each pick says why it is there ([#705](https://github.com/kromatv/kroma/pull/705), [#1131](https://github.com/kromatv/kroma/pull/1131))
+- Trending is a numbered top ten that mixes what the household plays with TMDB's weekly ranking, and its two-digit ranks overlap ([#705](https://github.com/kromatv/kroma/pull/705), [#1100](https://github.com/kromatv/kroma/pull/1100), [#1101](https://github.com/kromatv/kroma/pull/1101), [#1140](https://github.com/kromatv/kroma/pull/1140))
 - A spotlight band presents one title, or one collection across the page, readable on any artwork, with the title's logo over its still ([#1109](https://github.com/kromatv/kroma/pull/1109), [#1112](https://github.com/kromatv/kroma/pull/1112), [#1114](https://github.com/kromatv/kroma/pull/1114))
 - The same title never shows twice on the home, and the home fills in while a scan is still running ([#180](https://github.com/kromatv/kroma/pull/180), [#765](https://github.com/kromatv/kroma/pull/765), [#801](https://github.com/kromatv/kroma/pull/801))
 - Search reads the query: a year, the word for film or show, a season and an episode, numbers written as words or Roman numerals. A name also finds the person ([#705](https://github.com/kromatv/kroma/pull/705))
@@ -19,6 +19,7 @@ Everything since 0.1.38 (14 August 2026). Each line links the pull requests behi
 - A title outside the library shows its studios and age rating, and its English overview when TMDB has none in the reader's language ([#1062](https://github.com/kromatv/kroma/pull/1062))
 - Cards gather their actions in one menu, and My list replaces Watch later ([#147](https://github.com/kromatv/kroma/pull/147))
 - A row comes to rest with a whole tile at its start after a swipe, a sideways wheel or a paging arrow, on the web, the desktop and the phone ([#1128](https://github.com/kromatv/kroma/pull/1128))
+- On the web, the Films and Series grids break up with sections picked for the viewer: a title, a collection, or a row such as an actor or a decade. No title moves ([#1143](https://github.com/kromatv/kroma/pull/1143))
 
 ### Player
 
@@ -61,6 +62,7 @@ Everything since 0.1.38 (14 August 2026). Each line links the pull requests behi
 - Edit info lets a library manager correct a title's name, year, summary, genres, release date, sort title, tagline, original title, directors, cast, studios and age rating, with suggestions from TMDB ([#975](https://github.com/kromatv/kroma/pull/975), [#982](https://github.com/kromatv/kroma/pull/982), [#983](https://github.com/kromatv/kroma/pull/983), [#1015](https://github.com/kromatv/kroma/pull/1015), [#1030](https://github.com/kromatv/kroma/pull/1030), [#1035](https://github.com/kromatv/kroma/pull/1035), [#1039](https://github.com/kromatv/kroma/pull/1039), [#1040](https://github.com/kromatv/kroma/pull/1040), [#1047](https://github.com/kromatv/kroma/pull/1047), [#1049](https://github.com/kromatv/kroma/pull/1049), [#1053](https://github.com/kromatv/kroma/pull/1053))
 - A library manager uploads a poster, backdrop, logo, season poster or episode thumbnail, or takes one from a link, and writes an episode's name, air date and summary ([#974](https://github.com/kromatv/kroma/pull/974), [#989](https://github.com/kromatv/kroma/pull/989), [#997](https://github.com/kromatv/kroma/pull/997), [#999](https://github.com/kromatv/kroma/pull/999), [#1006](https://github.com/kromatv/kroma/pull/1006), [#1009](https://github.com/kromatv/kroma/pull/1009))
 - When Fix the match finds nothing, it offers to edit the title's info ([#995](https://github.com/kromatv/kroma/pull/995))
+- On the web, a title's admin actions sit in one Manage menu in its hero, with its treatments and Reprocess ([#1138](https://github.com/kromatv/kroma/pull/1138))
 - A show's seasons are a row of posters, TMDB's when none is kept beside the files ([#986](https://github.com/kromatv/kroma/pull/986), [#987](https://github.com/kromatv/kroma/pull/987))
 - An episode that is not on disk shows its title, still and air date ([#265](https://github.com/kromatv/kroma/pull/265))
 - A title's files rank within their edition, and HDR is named ([#220](https://github.com/kromatv/kroma/pull/220), [#223](https://github.com/kromatv/kroma/pull/223))
@@ -92,7 +94,7 @@ Everything since 0.1.38 (14 August 2026). Each line links the pull requests behi
 ### Phone
 
 - The player opens upright, with the controls under the picture, and says why a playback failed ([#409](https://github.com/kromatv/kroma/pull/409))
-- The app opens on the KROMA film, upright when the phone is upright ([#520](https://github.com/kromatv/kroma/pull/520))
+- The app opens on the KROMA film, upright when the phone is upright, with the same sound either way ([#520](https://github.com/kromatv/kroma/pull/520), [#1141](https://github.com/kromatv/kroma/pull/1141))
 - The app language and the system's per-app language follow each other ([#1058](https://github.com/kromatv/kroma/pull/1058))
 - Android asks for nearby devices and notifications only when it needs them ([#469](https://github.com/kromatv/kroma/pull/469), [#473](https://github.com/kromatv/kroma/pull/473), [#475](https://github.com/kromatv/kroma/pull/475), [#691](https://github.com/kromatv/kroma/pull/691))
 - The Android app reaches a server at an http:// address ([#372](https://github.com/kromatv/kroma/pull/372))
@@ -133,6 +135,7 @@ Everything since 0.1.38 (14 August 2026). Each line links the pull requests behi
 - The VPN connects to Mullvad by country and to Proton from its file, and keeps torrents and indexers behind it ([#501](https://github.com/kromatv/kroma/pull/501), [#562](https://github.com/kromatv/kroma/pull/562), [#616](https://github.com/kromatv/kroma/pull/616), [#623](https://github.com/kromatv/kroma/pull/623))
 - The tracker catalog keeps itself current ([#611](https://github.com/kromatv/kroma/pull/611))
 - A module can be written outside this repository, against @kromatv/sdk ([#196](https://github.com/kromatv/kroma/pull/196))
+- For module authors, `kroma dev` reinstalls in about a second when the component did not change, and `kroma create` starts the schema in a migration step ([#1144](https://github.com/kromatv/kroma/pull/1144), [#1145](https://github.com/kromatv/kroma/pull/1145))
 
 ### Security
 
@@ -143,9 +146,10 @@ Everything since 0.1.38 (14 August 2026). Each line links the pull requests behi
 
 ### Performance
 
-- Progress saves, job runs and the search index write in batches, so a busy server no longer holds requests behind its database ([#349](https://github.com/kromatv/kroma/pull/349), [#1113](https://github.com/kromatv/kroma/pull/1113), [#1115](https://github.com/kromatv/kroma/pull/1115), [#1116](https://github.com/kromatv/kroma/pull/1116), [#1117](https://github.com/kromatv/kroma/pull/1117), [#1118](https://github.com/kromatv/kroma/pull/1118), [#1119](https://github.com/kromatv/kroma/pull/1119))
+- Progress saves, job runs and the search index write in batches, so a busy server no longer holds requests behind its database ([#349](https://github.com/kromatv/kroma/pull/349), [#1113](https://github.com/kromatv/kroma/pull/1113), [#1115](https://github.com/kromatv/kroma/pull/1115), [#1116](https://github.com/kromatv/kroma/pull/1116), [#1117](https://github.com/kromatv/kroma/pull/1117), [#1118](https://github.com/kromatv/kroma/pull/1118), [#1119](https://github.com/kromatv/kroma/pull/1119), [#1139](https://github.com/kromatv/kroma/pull/1139))
 - The home counts its titles from narrow indexes instead of reading each title's metadata ([#1076](https://github.com/kromatv/kroma/pull/1076))
-- Background media work runs one pass at a time while someone watches, and waits for memory instead of pushing the server into swap ([#716](https://github.com/kromatv/kroma/pull/716), [#969](https://github.com/kromatv/kroma/pull/969))
+- Background media work runs one pass at a time while someone watches, waits for memory instead of pushing the server into swap, and gives way to other reads on the disk ([#716](https://github.com/kromatv/kroma/pull/716), [#969](https://github.com/kromatv/kroma/pull/969), [#1134](https://github.com/kromatv/kroma/pull/1134), [#1135](https://github.com/kromatv/kroma/pull/1135))
+- The database page caches share 64 MB between all connections, which leaves a small NAS more memory ([#1136](https://github.com/kromatv/kroma/pull/1136))
 - A scan only enriches what changed ([#442](https://github.com/kromatv/kroma/pull/442), [#458](https://github.com/kromatv/kroma/pull/458), [#543](https://github.com/kromatv/kroma/pull/543))
 - One re-encode per viewer, and a ceiling per server ([#440](https://github.com/kromatv/kroma/pull/440))
 - A 4K file is scaled down for a television that stops at 1080p, on an Intel NAS's GPU when it has one, and a Raspberry Pi 4 re-encodes on its H.264 chip ([#178](https://github.com/kromatv/kroma/pull/178), [#181](https://github.com/kromatv/kroma/pull/181), [#342](https://github.com/kromatv/kroma/pull/342), [#348](https://github.com/kromatv/kroma/pull/348), [#829](https://github.com/kromatv/kroma/pull/829), [#831](https://github.com/kromatv/kroma/pull/831))
@@ -155,7 +159,7 @@ Everything since 0.1.38 (14 August 2026). Each line links the pull requests behi
 
 - A paused film no longer starts by itself, and plays on after a long pause ([#174](https://github.com/kromatv/kroma/pull/174), [#772](https://github.com/kromatv/kroma/pull/772), [#781](https://github.com/kromatv/kroma/pull/781), [#789](https://github.com/kromatv/kroma/pull/789))
 - A remux no longer freezes for half a second at a time ([#124](https://github.com/kromatv/kroma/pull/124), [#249](https://github.com/kromatv/kroma/pull/249))
-- A Blu-ray remux plays through instead of looping on the same seconds ([#1108](https://github.com/kromatv/kroma/pull/1108), [#1110](https://github.com/kromatv/kroma/pull/1110), [#1111](https://github.com/kromatv/kroma/pull/1111))
+- A Blu-ray remux plays through instead of looping on the same seconds, and one that stopped with an error in Chrome on a Mac now plays ([#1108](https://github.com/kromatv/kroma/pull/1108), [#1110](https://github.com/kromatv/kroma/pull/1110), [#1111](https://github.com/kromatv/kroma/pull/1111), [#1142](https://github.com/kromatv/kroma/pull/1142))
 - A seek into a running remux starts where it lands, and subtitles stay in step after buffering ([#715](https://github.com/kromatv/kroma/pull/715), [#823](https://github.com/kromatv/kroma/pull/823), [#824](https://github.com/kromatv/kroma/pull/824))
 - The next episode keeps the chosen subtitles and stays in fullscreen ([#261](https://github.com/kromatv/kroma/pull/261), [#262](https://github.com/kromatv/kroma/pull/262))
 - A TV app plays the audio track the viewer chose ([#582](https://github.com/kromatv/kroma/pull/582), [#804](https://github.com/kromatv/kroma/pull/804))
@@ -166,5 +170,6 @@ Everything since 0.1.38 (14 August 2026). Each line links the pull requests behi
 - Back on Android TV no longer quits the player, and Menu on Apple TV backs out one screen ([#97](https://github.com/kromatv/kroma/pull/97), [#104](https://github.com/kromatv/kroma/pull/104))
 - A held OK on Android TV no longer presses what it just opened ([#690](https://github.com/kromatv/kroma/pull/690))
 - A title whose probe was cut short no longer stays empty ([#445](https://github.com/kromatv/kroma/pull/445))
+- A media pass cut short by a restart starts again five minutes after the server is back, not a day later ([#1137](https://github.com/kromatv/kroma/pull/1137))
 - Tapping Play several times on an iPhone opens one player ([#407](https://github.com/kromatv/kroma/pull/407))
 - A cleared image cache fills itself again ([#265](https://github.com/kromatv/kroma/pull/265))
