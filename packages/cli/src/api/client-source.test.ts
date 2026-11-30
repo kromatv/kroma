@@ -53,6 +53,7 @@ describe('clientSource', () => {
   it('declares a schema and a type for every type the routes reach', () => {
     const source = clientSource(TABLE, '@kromatv/sdk');
 
+    expect(source).toContain("import { useModuleMutation, useModuleQuery } from '@kromatv/sdk';");
     expect(source).toContain('export const Note = z.object({\n  body: z.string(),\n});');
     expect(source).toContain('export type Note = z.infer<typeof Note>;');
     expect(source).toContain("from '@kromatv/sdk';");
@@ -88,6 +89,27 @@ describe('clientSource', () => {
 
     expect(source).toContain('const tagBody = z.array(z.string());');
     expect(source).toContain('useModuleMutation<{ body: z.infer<typeof tagBody> }, void>');
+  });
+
+  it('imports only the hooks and the zod the generated code uses', () => {
+    const reads = {
+      routes: [route({ name: 'all', method: 'GET', path: '/notes', answer: NOTE })],
+      types: {},
+    };
+    const drops = {
+      routes: [route({ name: 'drop', method: 'DELETE', path: '/z.json' })],
+      types: {},
+    };
+
+    const readSource = clientSource(reads, '@kromatv/sdk');
+    const dropSource = clientSource(drops, '@kromatv/sdk');
+
+    expect(readSource).toContain(
+      "import { useModuleQuery } from '@kromatv/sdk';\nimport { z } from 'zod';",
+    );
+    expect(dropSource).toContain(
+      "import { useModuleMutation } from '@kromatv/sdk';\n\nexport function useDrop()",
+    );
   });
 
   it('refuses two routes with one name, which would be one hook', () => {

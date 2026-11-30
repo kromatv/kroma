@@ -157,12 +157,24 @@ function checkNames(routes: readonly ApiRoute[]): void {
   }
 }
 
+function uses(code: string, name: string): boolean {
+  const unquoted = code.replaceAll(/'(?:[^'\\]|\\.)*'/g, "''");
+  return new RegExp(String.raw`\b${name}[(<.]`).test(unquoted);
+}
+
+function importsOf(code: string, sdk: string): string[] {
+  const hooks = ['useModuleMutation', 'useModuleQuery'].filter((hook) => uses(code, hook));
+  const sdkLine = hooks.length ? [`import { ${hooks.join(', ')} } from '${sdk}';`] : [];
+  return uses(code, 'z') ? [...sdkLine, "import { z } from 'zod';"] : sdkLine;
+}
+
 /** A module's `api.gen.ts`: a zod schema and a type for every type its routes
  *  reach, and a hook for every route, over the SDK `sdk` names. */
 export function clientSource(table: ApiTable, sdk: string): string {
   checkNames(table.routes);
   const types = ordered(table.types).map((name) => declaration(name, table.types[name] ?? {}));
   const hooks = table.routes.map((route) => hookOf(route, table)).filter((hook) => hook !== null);
-  const imports = `import { useModuleMutation, useModuleQuery } from '${sdk}';\nimport { z } from 'zod';`;
-  return `${[HEADER, imports, ...types, ...hooks].join('\n\n')}\n`;
+  const code = [...types, ...hooks];
+  const imports = importsOf(code.join('\n'), sdk).join('\n');
+  return `${[HEADER, imports, ...code].filter(Boolean).join('\n\n')}\n`;
 }
