@@ -44,6 +44,7 @@ tracing = "0.1"
 # The shared HostCtx double, the throwaway pool and the scratch dir, all through
 # the SDK's `testing` feature.
 kroma-module-sdk = { path = "../../../server/crates/kroma-module-sdk", features = ["testing"] }
+kroma = { path = "../../../server/crates/kroma", features = ["testing"] }
 # `oneshot`, to drive the points' routes without binding a port.
 tower = { version = "0.5", features = ["util"] }
 

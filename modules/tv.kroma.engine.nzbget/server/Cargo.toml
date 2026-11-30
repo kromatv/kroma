@@ -38,6 +38,7 @@ tokio = { version = "1", default-features = false, features = ["sync", "macros",
 tower = { version = "0.5", features = ["util"] }
 # The shared HostCtx double, for the routes' state.
 kroma-module-sdk = { path = "../../../server/crates/kroma-module-sdk", features = ["testing"] }
+kroma = { path = "../../../server/crates/kroma", features = ["testing"] }
 
 # The profile `kroma build` builds this component with: release + `panic =
 # "abort"`, which drops the unwinding tables at no speed cost (opt-level stays

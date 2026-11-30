@@ -16,6 +16,9 @@ fn manager<S: HostCtx>(host: &S) -> anyhow::Result<Arc<DownloadManager>> {
 }
 
 #[cfg(test)]
+mod conformance;
+
+#[cfg(test)]
 async fn post<S: Clone + Send + Sync + 'static>(
     app: axum::Router<S>,
     host: S,

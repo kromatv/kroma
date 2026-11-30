@@ -45,10 +45,10 @@ struct Client {
     password: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
 struct Call {
     client: Client,
-    #[serde(default)]
     args: Args,
 }
 
@@ -189,6 +189,8 @@ async fn remove<S: HostCtx + Clone + Send + Sync + 'static>(
 }
 
 #[cfg(test)]
+mod conformance;
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -281,10 +283,11 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_body_with_no_client_at_all_is_rejected_by_the_extractor() {
-        let (status, _) = call("/_port/tv.kroma.torrents/client/test", json!({})).await;
+    async fn a_body_with_no_client_at_all_is_refused_inside_the_envelope() {
+        let (status, answer) = call("/_port/tv.kroma.torrents/client/test", json!({})).await;
 
-        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(status, StatusCode::OK);
+        assert!(answer["Err"].is_string(), "{answer}");
     }
 
     #[test]

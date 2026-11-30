@@ -62,7 +62,8 @@ async fn grab<S: HostStorage + Clone + Send + Sync + 'static>(
     port_reply(move || manager(&host)?.grab(&host, spec)).await
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct MagnetReq {
     magnet_or_url: String,
 }
@@ -92,7 +93,8 @@ async fn held<S: HostStorage + Clone + Send + Sync + 'static>(
     Json(manager(&host).map(|m| m.held_protocols()).unwrap_or_default())
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct IdReq {
     id: String,
 }
@@ -169,7 +171,8 @@ fn lists_its_files(row: &DownloadRow) -> bool {
         && crate::engine::protocol_or_torrent(&row.protocol) == crate::engine::TORRENT
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct ImportedReq {
     id: String,
     paths: Vec<String>,
@@ -183,11 +186,11 @@ async fn mark_imported<S: HostStorage + Clone + Send + Sync + 'static>(
     port_reply(move || ledger(&host).mark_imported(&req.id, &req.paths, req.now_ms)).await
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct StatusReq {
     id: String,
     status: String,
-    #[serde(default)]
     error: Option<String>,
 }
 
