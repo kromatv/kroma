@@ -1,6 +1,6 @@
 import { defineStory } from '@kromatv/workbench/story';
 import { Box } from '#ui/components/atoms/box';
-import { Numeral } from './numeral.component';
+import { Numeral, numeralColumn } from './numeral.component';
 
 export const story = defineStory({
   group: 'Media',
@@ -53,6 +53,28 @@ A number drawn as outlines, in the display face. It is the rank beside a poster 
         <Numeral value={10} height={height} thickness={thickness} color="accent" fill="accent/20" />
         <Numeral value={88} height={height} thickness={thickness} color="accent" fill="accent/20" />
       </Box>
+    </Box>
+  ))}
+</Scene>
+
+<Scene name="Beside a poster">
+  A row of ranks gives each one the column of the widest digit and passes it as `maxWidth`. A number wider than that keeps its height and runs on under the poster drawn after it, so 10 stands as tall as 9.
+
+  {story.take(({ height, thickness }) => (
+    <Box row align="flex-end" gap={24}>
+      {[9, 10].map((rank) => (
+        <Box key={rank} row align="flex-end">
+          <Box w={numeralColumn(height, thickness)} me={-16} align="flex-end">
+            <Numeral
+              value={rank}
+              height={height}
+              thickness={thickness}
+              maxWidth={numeralColumn(height, thickness)}
+            />
+          </Box>
+          <Box w={Math.round(height * 0.95)} h={Math.round(height * 1.4)} bg="surface3" radius="lg" />
+        </Box>
+      ))}
     </Box>
   ))}
 </Scene>

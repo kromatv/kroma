@@ -111,17 +111,18 @@ describe('Numeral', () => {
     expect(numeralWidth(1, 120)).toBeLessThan(numeralWidth(8, 120));
   });
 
-  it('draws a number too wide for its column smaller, so ten stands where one digit does', () => {
+  it('keeps a number too wide for its column at its height, running past the column', () => {
     const column = numeralColumn(120);
     const { container } = styleHost.render(
       onScreen(<Numeral value={10} height={120} maxWidth={column} />),
     );
 
     const svg = container.querySelector('svg');
+    const frame = svg?.parentElement;
 
-    expect(Number(svg?.getAttribute('width'))).toBeLessThanOrEqual(column);
-    expect(Number(svg?.getAttribute('width'))).toBeGreaterThan(column - 4);
-    expect(Number(svg?.getAttribute('height'))).toBeLessThan(120);
+    expect(svg?.getAttribute('height')).toBe('120');
+    expect(svg?.getAttribute('width')).toBe(String(numeralWidth(10, 120)));
+    expect(frame ? getComputedStyle(frame).width : null).toBe(`${column}px`);
   });
 
   it('leaves a number that fits its column at the height it was given', () => {
