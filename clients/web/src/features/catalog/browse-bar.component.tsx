@@ -85,7 +85,9 @@ const stripStyleDefinition = styles({
   root: {
     display: 'flex',
     minWidth: 0,
-    flex: true,
+    grow: 1,
+    shrink: 1,
+    basis: { base: '100%', lg: 0 },
     gap: 8,
     overflowX: 'auto',
     // A scrolling box cannot let a focus ring out: `overflow-x: auto` forces the
@@ -263,7 +265,7 @@ export function BrowseBar({
         barGeometry(gutter, wide ? 0 : DOCK_TOP, scope),
       )}
     >
-      <Row gap={12}>
+      <Row gap={12} wrap>
         {genres.length > 0 ? (
           <div
             ref={strip}
