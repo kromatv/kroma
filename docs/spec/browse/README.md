@@ -242,16 +242,30 @@ read its folder.
 **BROWSE-66** (SHIPPED) - With both filters set, a series passes only when one of its episodes
 has both, not when one episode has the audio and another the subtitles.
 
-## The spotlight on the Films and Series pages
+## Sections across the Films and Series grids
 
 Status: **SHIPPED** on web
 
-**BROWSE-69** (SHIPPED) - The Films page and the Series page each lay the home's spotlight
-section across their grid, after its first two rows, or under the grid when it holds no more.
-On one day it is a title of that kind that fits the viewer well, a different one each such
-day. On the next day it is a collection of that kind, the season's theme or a collection put
-together for everyone, when one holds enough titles of that kind, and a title otherwise. While
-a filter narrows the page, there is none.
+**BROWSE-69** (SHIPPED) - The Films page and the Series page lay sections across their grid,
+always between two whole rows, so no title moves, hides or leaves the order the page is sorted
+in. The first comes after the second row, then one every eight rows while four rows are left
+under it, eight at most. A grid too short for that has one, under it. In title order there is
+only the first, so a letter of the rail still lands on its row.
+
+**BROWSE-70** (SHIPPED) - A section is a title of that kind picked for the viewer, a collection
+of that kind, or a row of that kind: what resembles a title they liked, an actor or a director
+they come back to, what has waited in the library for months unwatched, a decade, a genre they
+lean to, the acclaimed. Two sections of one shape never follow each other while another is
+left. The page's order leads the rows: decades in release order, the acclaimed in rating order,
+what has waited longest otherwise.
+
+**BROWSE-71** (SHIPPED) - A section shows only titles the grid holds as filtered, none another
+section of the page shows, and none from the rows around it unless the grid is too short to
+spare them. One left with too few titles is not laid; its place stays plain grid.
+
+**BROWSE-72** (SHIPPED) - What the sections pick turns once a day, at the viewer's midnight, and
+holds through the day, so coming back to the page finds them where they were. A title day and a
+collection day take turns leading the page.
 
 ## Every language
 

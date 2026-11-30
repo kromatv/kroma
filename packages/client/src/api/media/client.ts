@@ -54,6 +54,16 @@ export interface HomeOptions {
   layouts?: readonly SectionLayoutRequest[];
 }
 
+/** The page sections are laid across. */
+export type BandPage = 'movies' | 'shows';
+
+/** What the sections of a browse page are picked for: the order the page is
+ * in, and the caller's day since the epoch. */
+export interface BandAsk {
+  sort?: 'added' | 'release' | 'title' | 'rating';
+  day?: number;
+}
+
 const homeQuery = (opts?: HomeOptions): Query =>
   opts?.layouts?.length ? { layouts: opts.layouts.join(',') } : {};
 
@@ -153,11 +163,11 @@ export default function mediaApi(ctx: RequestContext) {
         concurrency: 'share',
       }),
 
-    /** The band heading the films or the series page (Bearer), slimmed to what
-     * a card draws: a title picked for the caller on one day, a collection of
-     * that kind on the next. `null` when nothing of that kind is worth it. */
-    bandCards: (browse: 'movies' | 'shows') =>
-      ctx.get('/home/band', CardSection.nullable(), { query: { browse, view: 'card' } }),
+    /** The sections laid across the films or the series grid (Bearer), in the
+     * order the page lays them, slimmed to what a card draws. `ask.day` is the
+     * caller's day since the epoch, so what is picked turns at their midnight. */
+    bandCards: (browse: BandPage, ask: BandAsk = {}) =>
+      ctx.get('/home/bands', CardSection.array(), { query: { browse, view: 'card', ...ask } }),
 
     /** Today's "En vedette" hero for the caller (Bearer): one movie or show
      * picked server-side with a deterministic daily rotation. `null` only when

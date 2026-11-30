@@ -1,5 +1,5 @@
 import { Box, classes, styles, useStyles } from '@kromatv/ui/kit';
-import type { ReactNode } from 'react';
+import { createContext, type ReactNode, useContext } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Image } from '#web/shared/ui';
 
@@ -27,8 +27,31 @@ const sDefinition = styles({
       `linear-gradient(${VEIL}, ${VEIL})`,
     ].join(' '),
   },
+  inset: {
+    marginStart: 0,
+    marginEnd: 0,
+    mt: 0,
+    paddingStart: { base: 20, lg: 40 },
+    paddingEnd: { base: 20, lg: 40 },
+    py: { base: 24, lg: 36 },
+    radius: 'xl',
+  },
   content: { position: 'relative' },
 });
+
+const Inset = createContext(false);
+
+/** Draws every spotlight under it inside the content box rather than across the
+ * whole page: a rounded panel with a margin of its own, shorter, nothing in it
+ * running past its edge. */
+export function SpotlightInset({ children }: Readonly<{ children: ReactNode }>) {
+  return <Inset.Provider value>{children}</Inset.Provider>;
+}
+
+/** Whether the spotlight being drawn sits inside the content box. */
+export function useSpotlightInset(): boolean {
+  return useContext(Inset);
+}
 
 export interface SpotlightBandProps {
   label: string;
@@ -49,9 +72,10 @@ export function SpotlightBand({
   children,
 }: Readonly<SpotlightBandProps>) {
   const s = useStyles(sDefinition);
+  const inset = useSpotlightInset();
 
   return (
-    <section className={classes(s.band)} aria-label={label}>
+    <section className={classes(s.band, inset && s.inset)} aria-label={label}>
       <Box pointerEvents="none" style={s.ambient}>
         <Image src={art} background={fallback} fit="cover" fill />
       </Box>

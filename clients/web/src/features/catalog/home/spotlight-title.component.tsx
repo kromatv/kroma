@@ -11,7 +11,10 @@ import {
   type HomeEntry,
 } from '#web/features/catalog/home/entries';
 import { EntryActions } from '#web/features/catalog/home/entry-actions.component';
-import { SpotlightBand } from '#web/features/catalog/home/spotlight-band.component';
+import {
+  SpotlightBand,
+  useSpotlightInset,
+} from '#web/features/catalog/home/spotlight-band.component';
 import { useAuth } from '#web/shared/lib/auth';
 import { Image } from '#web/shared/ui';
 
@@ -94,22 +97,31 @@ interface SpotlightCopyProps {
   note: string | null;
 }
 
+function SpotlightOverline({ title, note }: Readonly<{ title: string; note: string | null }>) {
+  const lead = useSpotlightInset() && note;
+
+  return (
+    <Row wrap gap={10} mb={12}>
+      <Text variant="overline" color="accentText">
+        {lead || title}
+      </Text>
+      {note && !lead ? (
+        <Text variant="overline" color="textMuted">
+          {note}
+        </Text>
+      ) : null}
+    </Row>
+  );
+}
+
 function SpotlightCopy({ entry, title, note }: Readonly<SpotlightCopyProps>) {
   const s = useStyles(sDefinition);
+  const inset = useSpotlightInset();
   const synopsis = synopsisLead(entryMetadata(entry)?.overview, SYNOPSIS_BUDGET);
 
   return (
     <Box style={s.copy}>
-      <Row wrap gap={10} mb={12}>
-        <Text variant="overline" color="accentText">
-          {title}
-        </Text>
-        {note ? (
-          <Text variant="overline" color="textMuted">
-            {note}
-          </Text>
-        ) : null}
-      </Row>
+      <SpotlightOverline title={title} note={note} />
       <h2>
         <Text variant="h1" lines={2} mb={12}>
           {entryTitle(entry)}
@@ -117,7 +129,7 @@ function SpotlightCopy({ entry, title, note }: Readonly<SpotlightCopyProps>) {
       </h2>
       <SpotlightFacts entry={entry} />
       {synopsis ? (
-        <Text variant="body" lines={4} mb={22} color="text/82">
+        <Text variant="body" lines={inset ? 2 : 4} mb={22} color="text/82">
           {synopsis}
         </Text>
       ) : null}

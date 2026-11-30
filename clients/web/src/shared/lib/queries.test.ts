@@ -113,7 +113,6 @@ describe('the plain reads', () => {
     ['catalog.personDetails', () => catalogQueries.personDetails('Ana'), c.media.person],
     ['catalog.upNext', () => catalogQueries.upNext(ShowId.parse('s1')), c.playback.upNext],
     ['user.home', () => userQueries.home(), c.media.homeCards],
-    ['user.band', () => userQueries.band('shows'), c.media.bandCards, 'shows'],
     ['user.continueWatching', () => userQueries.continueWatching(), c.playback.continueWatching],
     ['user.progress', () => userQueries.progress(), c.playback.progress],
     ['user.myRequests', () => userQueries.myRequests(), c.requests.list, { mine: true }],
@@ -144,6 +143,24 @@ describe('the plain reads', () => {
     if (arg !== undefined) {
       expect(endpoint).toHaveBeenCalledWith(arg);
     }
+  });
+});
+
+describe('the sections of a browse page', () => {
+  it('are asked for the order and the day they are picked for', async () => {
+    c.media.bandCards.mockResolvedValue([]);
+
+    await run(userQueries.bands('movies', { sort: 'release', day: 7 }));
+
+    expect(c.media.bandCards).toHaveBeenCalledWith('movies', { sort: 'release', day: 7 });
+  });
+
+  it('share the key of their page whatever the order and the day', () => {
+    const page = userQueries.bandsOf('movies');
+
+    const sorted = userQueries.bands('movies', { sort: 'title', day: 3 }).queryKey;
+
+    expect(sorted.slice(0, page.length)).toEqual(page);
   });
 });
 

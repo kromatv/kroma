@@ -67,8 +67,8 @@ const HOME_WINDOW_MS = 2500;
 
 const homeKeys = [
   userQueries.home().queryKey,
-  userQueries.band('movies').queryKey,
-  userQueries.band('shows').queryKey,
+  userQueries.bandsOf('movies'),
+  userQueries.bandsOf('shows'),
   catalogQueries.featured().queryKey,
   catalogQueries.moviesView().queryKey,
   catalogQueries.showsView().queryKey,

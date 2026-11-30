@@ -19,6 +19,7 @@ mod page;
 mod rows;
 mod shelves;
 mod shown;
+mod strips;
 pub mod taste;
 mod themed;
 mod themes;
@@ -27,8 +28,8 @@ pub mod world;
 
 pub use cache::VectorCache;
 pub use adapt::{adapt, Accepts};
-pub use browse::Browse;
-pub use memo::{band, hero, home, HomeMemo};
+pub use browse::{Browse, BrowseSort};
+pub use memo::{bands, hero, home, HomeMemo};
 pub use shown::note_shown;
 pub use warm::{embed_phrases, warm_up};
 
@@ -44,12 +45,17 @@ use crate::services::settings;
 use board::Board;
 use context::Context;
 
-/// The band one viewer asks for: whose, in which language, over which page.
+/// The sections one viewer asks for across a browse page: whose, in which
+/// language, over which page in which order, on which of their days.
 #[derive(Debug, Clone, Copy)]
 pub struct BandAsk<'a> {
     pub user_id: &'a str,
     pub locale: &'a str,
     pub browse: Browse,
+    pub sort: BrowseSort,
+    /// Days since the epoch where the viewer is: what is picked turns at their
+    /// midnight.
+    pub day: i64,
 }
 
 struct Grounds {
@@ -82,13 +88,13 @@ pub fn build_home(state: &SharedState, pool: &Pool, locale: &str, user_id: &str)
     page::compose(&board, state.settings.get_bool("showRecentHome", true))
 }
 
-/// The spotlight section of the films or the series page for one user, or `None` when
-/// nothing of that kind is worth it.
+/// The sections laid across the films or the series grid for one viewer, in
+/// the order the page lays them. Empty when nothing of that kind is worth it.
 #[tracing::instrument(level = "trace", skip_all)]
-pub fn build_band(state: &SharedState, pool: &Pool, ask: BandAsk) -> Option<Section> {
+pub fn build_bands(state: &SharedState, pool: &Pool, ask: BandAsk) -> Vec<Section> {
     let grounds = Grounds::read(state, pool, ask.user_id);
     let board = grounds.board(state, pool, ask.locale);
-    page::alone(&board, &board.band(ask.browse)?)
+    page::laid(&board, &board.bands(ask.browse, ask.sort, ask.day))
 }
 
 // Logs before falling back to empty: swallowing the error made a broken query

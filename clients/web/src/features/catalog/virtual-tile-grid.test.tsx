@@ -1,60 +1,80 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it } from 'vitest';
-import { gridGeometry } from '#web/features/catalog/virtual-tile-grid.component';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { gridGeometry, VirtualTileGrid } from '#web/features/catalog/virtual-tile-grid.component';
 
-interface Run {
-  count: number;
-  top: number;
-  bottom: number;
-}
+afterEach(() => {
+  cleanup();
+});
 
-function grid({ count, top, bottom }: Run): HTMLElement {
-  const el = document.createElement('div');
-  el.dataset.tileColumns = '4';
-  el.dataset.tilePitch = '300';
-  el.dataset.tileCount = String(count);
-  el.getBoundingClientRect = () =>
-    DOMRect.fromRect({ x: 0, y: top, width: 800, height: bottom - top });
-  return el;
-}
-
-function page(...runs: Run[]): HTMLElement {
+function page(breaks?: string): HTMLElement {
+  const grid = document.createElement('div');
+  grid.dataset.tileColumns = '4';
+  grid.dataset.tilePitch = '300';
+  if (breaks !== undefined) {
+    grid.dataset.tileBreaks = breaks;
+  }
+  grid.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 100, width: 800, height: 2000 });
   const root = document.createElement('div');
-  root.append(...runs.map(grid));
+  root.append(grid);
   return root;
 }
 
 describe('gridGeometry', () => {
   it('measures the one grid of a page', () => {
-    expect(gridGeometry(page({ count: 8, top: 100, bottom: 700 }))).toEqual({
-      top: 100,
-      bottom: 700,
-      columns: 4,
-      pitch: 300,
-      rest: undefined,
-    });
-  });
-
-  it('measures a grid split by a section as one, its second run in rest', () => {
-    const root = page({ count: 8, top: 100, bottom: 700 }, { count: 12, top: 1200, bottom: 2100 });
-
-    expect(gridGeometry(root)).toMatchObject({
+    expect(gridGeometry(page(''))).toEqual({
       top: 100,
       bottom: 2100,
-      rest: { from: 8, top: 1200 },
+      columns: 4,
+      pitch: 300,
+      breaks: [],
     });
   });
 
-  it('leaves out a run that holds no tile', () => {
-    const root = page({ count: 6, top: 100, bottom: 700 }, { count: 0, top: 1200, bottom: 1200 });
-
-    expect(gridGeometry(root)).toMatchObject({ bottom: 700, rest: undefined });
+  it('reads what is laid across the grid, in its order', () => {
+    expect(gridGeometry(page('2:540,10:320'))?.breaks).toEqual([
+      { at: 2, height: 540 },
+      { at: 10, height: 320 },
+    ]);
   });
 
   it('has nothing to measure before the grid is laid out', () => {
-    const root = page({ count: 0, top: 0, bottom: 0 });
+    const root = page();
+    root.querySelector<HTMLElement>('[data-tile-pitch]')?.setAttribute('data-tile-pitch', '0');
 
     expect([gridGeometry(root), gridGeometry(null)]).toEqual([null, null]);
+  });
+});
+
+const rowTop = (id: string) => screen.getByText(id).parentElement?.style.top;
+
+class QuietResizeObserver {
+  observe = vi.fn();
+  disconnect = vi.fn();
+}
+
+describe('VirtualTileGrid', () => {
+  it('lays an insert across it and pushes the rows under it down', () => {
+    vi.stubGlobal('ResizeObserver', QuietResizeObserver);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1046);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(500);
+    const titles = Array.from({ length: 40 }, (_, n) => `t${n}`);
+
+    const { container } = render(
+      <VirtualTileGrid
+        data={titles}
+        keyOf={(id) => id}
+        renderItem={(id) => <span>{id}</span>}
+        inserts={() => [{ key: 'band', row: 2, node: <p>band</p> }]}
+      />,
+    );
+
+    expect(container.querySelector<HTMLElement>('[data-tile-pitch]')?.dataset.tileBreaks).toBe(
+      '2:500',
+    );
+    expect([rowTop('t4'), screen.getByText('band').parentElement?.style.top, rowTop('t8')]).toEqual(
+      ['396px', '792px', '1292px'],
+    );
   });
 });

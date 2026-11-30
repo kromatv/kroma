@@ -6,22 +6,32 @@ import {
   type ReactNode,
   type RefObject,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
 import {
+  type GridInsert,
+  type LaidInserts,
+  useGridInserts,
+} from '#web/features/catalog/use-grid-inserts.hook';
+import {
+  type GridBreak,
   type GridGeometry,
-  type GridRest,
   type GridShape,
   gridShape,
   type RowWindow,
+  rowTop,
   rowWindow,
   TILE_GAP,
+  withBreaks,
 } from '#web/shared/lib/tile-layout';
 
 const OVERSCAN = 3;
 
 const NOTHING: RowWindow = { first: 0, count: 0 };
+
+const NO_INSERTS: readonly GridInsert[] = [];
 
 // Chrome re-anchors the scroll position when content above the viewport changes
 // size, which is exactly what mounting a row is. Left on, its compensation
@@ -36,8 +46,7 @@ const sDefinition = styles({
 // lands a frame late: for that frame the grid would reserve no height at all,
 // and a browser restoring a scroll position clamps it against a page that is
 // briefly one viewport tall.
-/** The width of `box`, measured before paint and again on every resize. */
-export function useRoom(box: RefObject<HTMLDivElement | null>): number {
+function useRoom(box: RefObject<HTMLDivElement | null>): number {
   const [room, setRoom] = useState(0);
   useLayoutEffect(() => {
     const el = box.current;
@@ -54,7 +63,11 @@ export function useRoom(box: RefObject<HTMLDivElement | null>): number {
   return room;
 }
 
-function useRowWindow(box: RefObject<HTMLDivElement | null>, shape: GridShape): RowWindow {
+function useRowWindow(
+  box: RefObject<HTMLDivElement | null>,
+  shape: GridShape,
+  breaks: readonly GridBreak[],
+): RowWindow {
   const [shown, setShown] = useState<RowWindow>(NOTHING);
   const { rows, pitch } = shape;
   useLayoutEffect(() => {
@@ -71,6 +84,7 @@ function useRowWindow(box: RefObject<HTMLDivElement | null>, shape: GridShape): 
         top: el.getBoundingClientRect().top,
         viewport: window.innerHeight,
         overscan: OVERSCAN,
+        breaks,
       });
       setShown((current) =>
         current.first === next.first && current.count === next.count ? current : next,
@@ -91,9 +105,31 @@ function useRowWindow(box: RefObject<HTMLDivElement | null>, shape: GridShape): 
         cancelAnimationFrame(raf);
       }
     };
-  }, [box, rows, pitch]);
+  }, [box, rows, pitch, breaks]);
   return shown;
 }
+
+interface GridLayout extends LaidInserts {
+  shape: GridShape;
+  rows: number[];
+}
+
+function useGridLayout(
+  box: RefObject<HTMLDivElement | null>,
+  count: number,
+  inserts: ((columns: number) => readonly GridInsert[]) | undefined,
+): GridLayout {
+  const plain = gridShape(useRoom(box), count);
+  const placed = useMemo(() => inserts?.(plain.columns) ?? NO_INSERTS, [inserts, plain.columns]);
+  const { breaks, laid } = useGridInserts(placed, plain.pitch);
+  const shape = withBreaks(plain, breaks);
+  const shown = useRowWindow(box, shape, breaks);
+  const rows = Array.from({ length: shown.count }, (_, at) => shown.first + at);
+  return { shape, breaks, laid, rows };
+}
+
+const spell = (breaks: readonly GridBreak[]): string =>
+  breaks.map(({ at, height }) => `${at}:${height}`).join(',');
 
 interface GridRowProps<T> {
   data: readonly T[];
@@ -134,25 +170,25 @@ export interface VirtualTileGridProps<T> {
   data: readonly T[];
   keyOf: (item: T) => string;
   renderItem: (item: T, width: number) => ReactNode;
+  /** What to lay across the grid between whole rows, for the columns it has. */
+  inserts?: (columns: number) => readonly GridInsert[];
 }
 
 /** The catalogue's poster grid at library scale: it reserves the height of
  * every row and mounts only the ones near the viewport. `TileGrid` is the one
  * to reach for where the whole list fits a screen or two. */
-export function VirtualTileGrid<T>({ data, keyOf, renderItem }: Readonly<VirtualTileGridProps<T>>) {
+export function VirtualTileGrid<T>(props: Readonly<VirtualTileGridProps<T>>) {
+  const { data, keyOf, renderItem } = props;
   const s = useStyles(sDefinition);
-
   const box = useRef<HTMLDivElement>(null);
-  const shape = gridShape(useRoom(box), data.length);
-  const shown = useRowWindow(box, shape);
-  const rows = Array.from({ length: shown.count }, (_, at) => shown.first + at);
+  const { shape, breaks, laid, rows } = useGridLayout(box, data.length, props.inserts);
 
   return (
     <div
       ref={box}
       data-tile-columns={shape.columns}
       data-tile-pitch={shape.pitch}
-      data-tile-count={data.length}
+      data-tile-breaks={spell(breaks)}
       className={classes(s.box)}
       style={{ height: shape.height }}
     >
@@ -166,29 +202,32 @@ export function VirtualTileGrid<T>({ data, keyOf, renderItem }: Readonly<Virtual
           data={data}
           from={row * shape.columns}
           to={(row + 1) * shape.columns}
-          top={row * shape.pitch}
+          top={rowTop(row, shape.pitch, breaks)}
           cell={shape.cell}
           keyOf={keyOf}
           renderItem={renderItem}
         />
       ))}
+      {laid}
     </div>
   );
 }
 
-const RUN = '[data-tile-pitch]:not([data-tile-count="0"])';
-
-function restOf(grid: HTMLElement, rest: HTMLElement | undefined): GridRest | undefined {
-  return rest
-    ? { from: Number(grid.dataset.tileCount), top: rest.getBoundingClientRect().top }
-    : undefined;
+function breaksOf(spelled: string | undefined): GridBreak[] {
+  return (spelled ?? '')
+    .split(',')
+    .filter(Boolean)
+    .map((pair) => {
+      const [at = 0, height = 0] = pair.split(':').map(Number);
+      return { at, height };
+    });
 }
 
 /** The laid-out grid inside `root`, measured once so a caller asking about
- * many rows forces one layout rather than one per question. A grid split in
- * two by something laid across it is measured as one, its second run in `rest`. */
+ * many rows forces one layout rather than one per question, with whatever is
+ * laid across it. */
 export function gridGeometry(root: HTMLElement | null | undefined): GridGeometry | null {
-  const [grid, rest] = root ? Array.from(root.querySelectorAll<HTMLElement>(RUN)) : [];
+  const grid = root?.querySelector<HTMLElement>('[data-tile-pitch]');
   if (!grid) {
     return null;
   }
@@ -198,6 +237,11 @@ export function gridGeometry(root: HTMLElement | null | undefined): GridGeometry
     return null;
   }
   const box = grid.getBoundingClientRect();
-  const bottom = (rest ?? grid).getBoundingClientRect().bottom;
-  return { top: box.top, bottom, columns, pitch, rest: restOf(grid, rest) };
+  return {
+    top: box.top,
+    bottom: box.bottom,
+    columns,
+    pitch,
+    breaks: breaksOf(grid.dataset.tileBreaks),
+  };
 }

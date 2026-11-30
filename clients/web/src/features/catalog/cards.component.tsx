@@ -2,6 +2,7 @@ import type { CardSection } from '@kromatv/client/media';
 import { genreLabels, posterColors } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { memo } from 'react';
+import type { GridInsert } from '#web/features/catalog/use-grid-inserts.hook';
 import { VirtualTileGrid } from '#web/features/catalog/virtual-tile-grid.component';
 import type { MovieCardView, ShowView } from '#web/shared/lib/api';
 import { useAuth } from '#web/shared/lib/auth';
@@ -123,20 +124,28 @@ export const SectionPoster = memo(function SectionPoster({
   );
 });
 
-export function MovieGrid({ movies }: Readonly<{ movies: MovieCardView[] }>) {
+export function MovieGrid({
+  movies,
+  inserts,
+}: Readonly<{ movies: MovieCardView[]; inserts?: (columns: number) => GridInsert[] }>) {
   return (
     <VirtualTileGrid
       data={movies}
+      inserts={inserts}
       keyOf={(item) => item.id}
       renderItem={(item, width) => <MoviePoster item={item} width={width} />}
     />
   );
 }
 
-export function ShowGrid({ shows }: Readonly<{ shows: ShowView[] }>) {
+export function ShowGrid({
+  shows,
+  inserts,
+}: Readonly<{ shows: ShowView[]; inserts?: (columns: number) => GridInsert[] }>) {
   return (
     <VirtualTileGrid
       data={shows}
+      inserts={inserts}
       keyOf={(show) => show.id}
       renderItem={(show, width) => <ShowPoster show={show} width={width} />}
     />

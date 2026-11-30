@@ -13,6 +13,7 @@ pub(super) struct Film<'a> {
     pub(super) director: &'a str,
     pub(super) days_old: i64,
     pub(super) tmdb: Option<u64>,
+    pub(super) year: u32,
 }
 
 pub(super) fn film<'a>(id: &'a str, genres: &'a [u32]) -> Film<'a> {
@@ -23,6 +24,7 @@ pub(super) fn film<'a>(id: &'a str, genres: &'a [u32]) -> Film<'a> {
         director: "",
         days_old: 400,
         tmdb: None,
+        year: 2015,
     }
 }
 
@@ -56,8 +58,9 @@ pub(super) fn seed(state: &SharedState, film: Film) {
         .execute(
             &format!(
                 "INSERT INTO items (id,kind,title,year,duration_ms,container,library,added_at,metadata) \
-                 VALUES ('{id}','movie','{id}',2015,6000000,'mkv','lib-movies','{added}',json('{meta}'))",
+                 VALUES ('{id}','movie','{id}',{year},6000000,'mkv','lib-movies','{added}',json('{meta}'))",
                 id = film.id,
+                year = film.year,
                 added = stamp(film.days_old),
                 meta = meta.to_string().replace('\'', "''"),
             ),

@@ -129,5 +129,10 @@
   "content.maturity10": "10+",
   "content.maturity13": "13+",
   "content.maturity16": "16+",
-  "content.maturity18": "18+"
+  "content.maturity18": "18+",
+  "content.decade": "The {decade}s",
+  "content.longUnwatched": "Waiting in your library for months",
+  "content.longUnwatchedReason": "You have not started them yet",
+  "content.collectionOf": "Collection · {count} titles",
+  "content.collectionOf_one": "Collection · {count} title"
 }

@@ -7,7 +7,10 @@ import {
   type HomeEntry,
   type HomeSection,
 } from '#web/features/catalog/home/entries';
-import { SpotlightBand } from '#web/features/catalog/home/spotlight-band.component';
+import {
+  SpotlightBand,
+  useSpotlightInset,
+} from '#web/features/catalog/home/spotlight-band.component';
 import { WideRail } from '#web/features/catalog/home/wide-rail.component';
 import { useAuth } from '#web/shared/lib/auth';
 
@@ -26,16 +29,19 @@ const sDefinition = styles({
     minW: 0,
     marginEnd: 'calc(var(--gutter-web) * -1)',
   },
+  railInset: { marginEnd: 0 },
 });
 
 function CollectionCopy({ section }: Readonly<{ section: HomeSection }>) {
   const s = useStyles(sDefinition);
   const t = useT();
+  const inset = useSpotlightInset();
+  const count = section.items.length;
 
   return (
     <Box style={s.copy}>
       <Text variant="overline" color="accentText" mb={12}>
-        {t('content.spotlightCollection')}
+        {inset ? t('content.collectionOf', { count }) : t('content.spotlightCollection')}
       </Text>
       <h2>
         <Text variant="h1" lines={3} mb={12}>
@@ -59,6 +65,7 @@ export function SpotlightCollection({
 }: Readonly<{ section: HomeSection; lead: HomeEntry }>) {
   const s = useStyles(sDefinition);
   const { client } = useAuth();
+  const inset = useSpotlightInset();
   const fallback = `linear-gradient(158deg, ${posterColors(entryId(lead)).join(', ')})`;
 
   return (
@@ -69,7 +76,7 @@ export function SpotlightCollection({
       contentStyle={s.layout}
     >
       <CollectionCopy section={section} />
-      <Box style={s.rail}>
+      <Box style={[s.rail, inset && s.railInset]}>
         <WideRail section={section} />
       </Box>
     </SpotlightBand>

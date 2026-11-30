@@ -191,12 +191,17 @@ pub(super) fn compose(board: &Board, show_recent: bool) -> Vec<Section> {
     sections
 }
 
-/// `draft` on a page of its own, dressed like a row of the home.
-pub(super) fn alone(board: &Board, draft: &Draft) -> Option<Section> {
-    let mut section = [Page::new(board).place(0, draft)?];
-    dress(board, &mut section);
-    let [section] = section;
-    Some(section)
+/// `drafts` laid across one page in their order, no title in two of them, each
+/// dressed like a row of the home.
+pub(super) fn laid(board: &Board, drafts: &[Draft]) -> Vec<Section> {
+    let mut page = Page::new(board);
+    let mut sections: Vec<Section> = drafts
+        .iter()
+        .enumerate()
+        .filter_map(|(slot, draft)| page.place(slot, draft))
+        .collect();
+    dress(board, &mut sections);
+    sections
 }
 
 fn feature_one(sections: &mut [Section]) {

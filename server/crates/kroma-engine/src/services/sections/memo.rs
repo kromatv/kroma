@@ -17,7 +17,7 @@ use crate::services::settings;
 use crate::state::SharedState;
 
 use super::context::PartOfDay;
-use super::{featured, BandAsk, Browse};
+use super::{featured, BandAsk};
 
 mod phrases;
 
@@ -59,6 +59,7 @@ impl Inputs {
 struct Key {
     user_id: String,
     locale: String,
+    scope: String,
 }
 
 impl Key {
@@ -66,6 +67,7 @@ impl Key {
         Self {
             user_id: user_id.to_string(),
             locale: locale.to_string(),
+            scope: String::new(),
         }
     }
 }
@@ -145,8 +147,7 @@ pub struct HomeMemo {
     sections: Shelf<Arc<Vec<Section>>>,
     moves: Moves,
     hero: Shelf<SectionItem>,
-    movie_band: Shelf<Option<Section>>,
-    show_band: Shelf<Option<Section>>,
+    bands: Shelf<Arc<Vec<Section>>>,
     candidates: Slot<Arc<Vec<HeroCandidate>>>,
     pub(super) catalog: crate::services::reco::CatalogMemo,
     pub(crate) world: super::world::WorldTrending,
@@ -220,17 +221,17 @@ pub fn hero(state: &SharedState, pool: &Pool, locale: &str, user_id: &str) -> Op
     )
 }
 
-/// [`super::build_band`] for one viewer and page, reused like [`home`]. A page
-/// with no band is remembered too, so a thin catalogue is not ranked on every
-/// visit.
-#[tracing::instrument(level = "trace", skip_all, name = "band_memo")]
-pub fn band(state: &SharedState, pool: &Pool, ask: BandAsk) -> Option<Section> {
-    let shelf = match ask.browse {
-        Browse::Movies => &state.home.movie_band,
-        Browse::Shows => &state.home.show_band,
-    };
-    let key = Key::new(ask.user_id, ask.locale);
-    remember(shelf, state, pool, key, || Some(super::build_band(state, pool, ask))).flatten()
+/// [`super::build_bands`] for one viewer, page, order and day, reused like
+/// [`home`]. A page with no section is remembered too, so a thin catalogue is
+/// not ranked on every visit.
+#[tracing::instrument(level = "trace", skip_all, name = "bands_memo")]
+pub fn bands(state: &SharedState, pool: &Pool, ask: BandAsk) -> Arc<Vec<Section>> {
+    let scope = format!("{:?}:{:?}:{}", ask.browse, ask.sort, ask.day);
+    let key = Key { scope, ..Key::new(ask.user_id, ask.locale) };
+    remember(&state.home.bands, state, pool, key, || {
+        Some(Arc::new(super::build_bands(state, pool, ask)))
+    })
+    .unwrap_or_default()
 }
 
 // A stamp that cannot be read builds afresh rather than trusting an old entry.

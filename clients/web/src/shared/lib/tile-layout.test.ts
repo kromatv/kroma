@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { gridShape, rowBounds, rowWindow, tileColumns } from '#web/shared/lib/tile-layout';
+import {
+  breakTop,
+  gridShape,
+  rowBounds,
+  rowTop,
+  rowWindow,
+  tileColumns,
+  withBreaks,
+} from '#web/shared/lib/tile-layout';
 
 const PITCH = 100;
 
@@ -86,17 +94,83 @@ describe('gridShape', () => {
 });
 
 describe('rowBounds', () => {
-  const geometry = { top: 100, bottom: 2000, columns: 4, pitch: PITCH };
+  const geometry = { top: 100, bottom: 2000, columns: 4, pitch: PITCH, breaks: [] };
 
   it('places a tile by its row under the top of the grid', () => {
     expect(rowBounds(geometry, 9)).toEqual({ top: 300, bottom: 376 });
   });
 
-  it('places a tile past a break under the top of the run that picks up after it', () => {
-    const split = { ...geometry, rest: { from: 8, top: 900 } };
+  it('places a tile below every break laid across the grid above its row', () => {
+    const laid = {
+      ...geometry,
+      breaks: [
+        { at: 2, height: 500 },
+        { at: 4, height: 300 },
+      ],
+    };
 
-    expect([rowBounds(split, 7).top, rowBounds(split, 8).top, rowBounds(split, 13).top]).toEqual([
-      200, 900, 1000,
-    ]);
+    const tops = [7, 8, 15, 16].map((index) => rowBounds(laid, index).top);
+
+    expect(tops).toEqual([200, 800, 900, 1300]);
+  });
+});
+
+describe('breaks across a grid', () => {
+  const breaks = [
+    { at: 2, height: 500 },
+    { at: 10, height: 300 },
+  ];
+
+  it('open the room they take', () => {
+    const shape = gridShape(1046, 100);
+
+    expect(withBreaks(shape, breaks).height).toBe(shape.height + 800);
+  });
+
+  it('push the rows under them down and leave the rows above alone', () => {
+    expect([1, 2, 10, 11].map((row) => rowTop(row, PITCH, breaks))).toEqual([100, 700, 1800, 1900]);
+  });
+
+  it('each start under the rows and the breaks above it', () => {
+    expect([0, 1].map((index) => breakTop(index, PITCH, breaks))).toEqual([200, 1500]);
+  });
+
+  it('mount no row while a break fills the viewport', () => {
+    const shown = rowWindow({
+      rows: 50,
+      pitch: PITCH,
+      top: -250,
+      viewport: 400,
+      overscan: 0,
+      breaks,
+    });
+
+    expect(shown.count).toBe(0);
+  });
+
+  it('mount the row above a break the viewport also shows', () => {
+    const shown = rowWindow({
+      rows: 50,
+      pitch: PITCH,
+      top: -150,
+      viewport: 400,
+      overscan: 0,
+      breaks,
+    });
+
+    expect(shown).toEqual({ first: 1, count: 1 });
+  });
+
+  it('count the rows under a break from its far edge', () => {
+    const shown = rowWindow({
+      rows: 50,
+      pitch: PITCH,
+      top: -1000,
+      viewport: 300,
+      overscan: 0,
+      breaks,
+    });
+
+    expect(shown).toEqual({ first: 5, count: 3 });
   });
 });

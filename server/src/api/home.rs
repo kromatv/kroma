@@ -2,8 +2,6 @@
 //! (For You, "because you watched …", themed rows, trending, recently added),
 //! assembled + de-duplicated server-side so clients render them generically.
 
-use std::sync::Arc;
-
 use axum::extract::{Query, State};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
@@ -15,7 +13,7 @@ use crate::api::util::query;
 use crate::api::{etag, visibility};
 use crate::i18n::ReqLocale;
 use crate::model::{CardSection, Section};
-use crate::services::sections::{self, BandAsk, Browse};
+use crate::services::sections::{self, BandAsk, Browse, BrowseSort};
 use crate::state::SharedState;
 use axum::routing::get;
 use axum::Router;
@@ -24,7 +22,7 @@ pub fn routes() -> Router<SharedState> {
     Router::new()
         .route("/home", get(home))
         .route("/home/featured", get(featured))
-        .route("/home/band", get(band))
+        .route("/home/bands", get(bands))
         .route_layer(axum::middleware::from_fn(etag::revalidate))
 }
 
@@ -95,35 +93,47 @@ pub async fn featured(
 }
 
 #[derive(Debug, Deserialize)]
-pub struct BandQuery {
+pub struct BandsQuery {
     pub browse: Browse,
+    #[serde(default)]
+    pub sort: BrowseSort,
+    /// Days since the epoch where the viewer is. One more than a day away from
+    /// the server's is not believed.
+    pub day: Option<i64>,
     pub view: Option<ListView>,
 }
 
-/// `GET /api/home/band?browse=movies|shows` (Bearer) → `Section | null`, or with
-/// `?view=card` → `CardSection | null`: the spotlight section of the films or
-/// the series page, a title picked for the caller on one day and a collection
-/// of that kind on the next. `null` when nothing of that kind is worth it.
-pub async fn band(
+const DAY_SECS: i64 = 86_400;
+
+fn viewer_day(asked: Option<i64>) -> i64 {
+    let today = crate::services::jobs::now_ms().div_euclid(1000).div_euclid(DAY_SECS);
+    asked.filter(|day| (day - today).abs() <= 1).unwrap_or(today)
+}
+
+/// `GET /api/home/bands?browse=movies|shows&sort=&day=` (Bearer) →
+/// `Section[]`, or with `?view=card` → `CardSection[]`: the sections laid
+/// across the films or the series grid, in the order the page lays them.
+/// Titles picked for the caller, collections of that kind and rows of it, led
+/// by the rows `sort` gives a sense to, turning at the caller's midnight.
+pub async fn bands(
     State(state): State<SharedState>,
     (AuthViewer(viewer), ReqLocale(locale)): (AuthViewer, ReqLocale),
-    Query(q): Query<BandQuery>,
+    Query(q): Query<BandsQuery>,
 ) -> Response {
     let gen_state = state.clone();
     let user_id = viewer.user.id.clone();
-    let browse = q.browse;
+    let (browse, sort, day) = (q.browse, q.sort, viewer_day(q.day));
     let built = query(&state.db, move |pool| {
-        let ask = BandAsk { user_id: &user_id, locale, browse };
-        Ok(sections::band(&gen_state, &pool, ask))
+        let ask = BandAsk { user_id: &user_id, locale, browse, sort, day };
+        Ok(sections::bands(&gen_state, &pool, ask))
     })
     .await;
     match built {
-        Ok(band) => {
-            let kept = visibility::keep_sections(&viewer, Arc::new(band.into_iter().collect()));
-            let band = kept.first().cloned();
+        Ok(list) => {
+            let list = visibility::keep_sections(&viewer, list);
             match q.view {
-                Some(ListView::Card) => Json(band.map(CardSection::from)).into_response(),
-                None => Json(band).into_response(),
+                Some(ListView::Card) => Json(cards(&list)).into_response(),
+                None => Json(list.as_slice()).into_response(),
             }
         }
         Err(resp) => resp,
