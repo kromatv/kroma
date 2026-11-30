@@ -10,11 +10,13 @@ use crate::Pool;
 use kroma_domain::{PipelineTaskView, StageStat};
 
 mod elements;
+mod file_sigs;
 
 #[cfg(test)]
 mod test_support;
 
 pub use elements::*;
+pub use file_sigs::recorded_file_sigs;
 
 /// Per-stage status tally `(pending, running, done, failed, blocked)`.
 pub fn counts(pool: &Pool, stage: &str) -> Result<(i64, i64, i64, i64, i64)> {

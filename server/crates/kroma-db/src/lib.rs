@@ -53,6 +53,7 @@ mod reports;
 mod requests;
 mod suggest;
 mod taste;
+mod text_pairs;
 // Namespaced (`db::translations::…` / `db::metadata_core::…`) rather than
 // glob-exported: the generic language cache the whole app writes into, kept
 // scoped so `put`/`resolve_*`/`get_core` read clearly at the call sites.

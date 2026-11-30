@@ -113,12 +113,10 @@ pub(crate) fn audio_analysis_for_files(
 /// stage's enumeration: unprobed files stay out of scope (their track layout is
 /// unknown) and flow in once the probe stage lands.
 pub fn analyzable_file_sigs(pool: &Pool) -> Result<Vec<(String, String)>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
+    crate::text_pairs::text_pairs(
+        pool,
         "SELECT id, COALESCE(mtime,0) || ':' || COALESCE(size,0) FROM files WHERE probed = 1",
-    )?;
-    let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
-    Ok(rows.collect::<rusqlite::Result<_>>()?)
+    )
 }
 
 /// `(abs_path, audio_tracks_json)` for one file the loudness stage's

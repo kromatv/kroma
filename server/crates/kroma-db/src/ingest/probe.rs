@@ -60,11 +60,10 @@ pub fn unprobe_item_files(pool: &Pool, item_id: &str) -> Result<()> {
 /// Every file's `(id, "mtime:size")`: a changed file gets a new signature and is
 /// re-probed.
 pub fn all_file_sigs(pool: &Pool) -> Result<Vec<(String, String)>> {
-    let conn = pool.get()?;
-    let mut stmt =
-        conn.prepare("SELECT id, COALESCE(mtime,0) || ':' || COALESCE(size,0) FROM files")?;
-    let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    crate::text_pairs::text_pairs(
+        pool,
+        "SELECT id, COALESCE(mtime,0) || ':' || COALESCE(size,0) FROM files",
+    )
 }
 
 /// One file as a probe pass sees it. `described` is false for a file nothing has

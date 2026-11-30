@@ -24,6 +24,7 @@ stage! {
 // Signed by the file's `mtime:size` so a replaced file re-extracts.
 fn enumerate(state: &SharedState) -> Result<Vec<(String, String)>> {
     let items = crate::db::list_items(&state.db, None)?;
+    let sigs = super::FileSigs::recorded(state)?;
     Ok(items
         .into_iter()
         .filter_map(|i| {
@@ -35,7 +36,7 @@ fn enumerate(state: &SharedState) -> Result<Vec<(String, String)>> {
             {
                 return None;
             }
-            Some((i.id, super::sig_for_path(abs)))
+            Some((i.id, sigs.of(abs)))
         })
         .collect())
 }

@@ -29,13 +29,14 @@ fn enumerate(state: &SharedState) -> Result<Vec<(String, String)>> {
         return Ok(Vec::new());
     }
     let shows = crate::db::list_shows(&state.db, None)?;
+    let sigs = super::FileSigs::recorded(state)?;
     let mut out = Vec::new();
     for show in &shows {
         let Some(detail) = crate::db::get_show(&state.db, &show.id)? else {
             continue;
         };
         for season in &detail.seasons {
-            if let Some(sig) = season_signature(&mode, season) {
+            if let Some(sig) = season_signature(&mode, season, &sigs) {
                 out.push((format!("{}#{}", show.id, season.number), sig));
             }
         }
@@ -46,7 +47,11 @@ fn enumerate(state: &SharedState) -> Result<Vec<(String, String)>> {
 // One unreadable episode (a mount blip) collapses the whole season to
 // `UNREADABLE_SIG`, so `reconcile` skips it instead of re-fingerprinting on
 // every flap.
-fn season_signature(mode: &str, season: &crate::model::Season) -> Option<String> {
+fn season_signature(
+    mode: &str,
+    season: &crate::model::Season,
+    sigs: &super::FileSigs,
+) -> Option<String> {
     let mut parts = vec![
         mode.to_string(),
         crate::services::markers::job::DETECTION_VERSION.to_string(),
@@ -57,7 +62,7 @@ fn season_signature(mode: &str, season: &crate::model::Season) -> Option<String>
         if let (Some(abs), Some(d)) = (ep.abs_path.as_deref(), ep.duration_ms) {
             if d > 0 {
                 playable += 1;
-                let sig = super::sig_for_path(abs);
+                let sig = sigs.of(abs);
                 unreadable |= sig == crate::db::pipeline::UNREADABLE_SIG;
                 parts.push(sig);
             }
@@ -93,8 +98,12 @@ fn process(ctx: &JobContext, subject_id: &str) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::season_signature;
+    use super::super::FileSigs;
     use crate::model::{Kind, MediaItem, Season};
+
+    fn season_signature(mode: &str, season: &Season) -> Option<String> {
+        super::season_signature(mode, season, &FileSigs::default())
+    }
 
     fn episode(abs_path: Option<&str>, duration_ms: Option<u64>) -> MediaItem {
         MediaItem {

@@ -25,6 +25,7 @@ fn enumerate(state: &SharedState) -> Result<Vec<(String, String)>> {
         return Ok(Vec::new());
     }
     let items = crate::db::list_items(&state.db, None)?;
+    let sigs = super::FileSigs::recorded(state)?;
     Ok(items
         .into_iter()
         .filter(|i| i.kind == Kind::Movie)
@@ -33,7 +34,7 @@ fn enumerate(state: &SharedState) -> Result<Vec<(String, String)>> {
             if i.duration_ms.unwrap_or(0) == 0 {
                 return None;
             }
-            let sig = super::sig_for_path(abs);
+            let sig = sigs.of(abs);
             if sig == crate::db::pipeline::UNREADABLE_SIG {
                 return Some((i.id, sig));
             }
