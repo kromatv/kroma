@@ -1139,11 +1139,61 @@ The server applies the same gates the Store does. It refuses a bundle built
 against another manifest schema, or one that carries a native binary, with what
 to do about it.
 
-To serve modules to others, host them: `bun run kroma registry` writes the same
-documents to disk (`catalog.json`, `registry.json`, `index.json`, `m/*.json` and
-the schemas), which any static host can serve. The `modules.json` mirror comes
-from `kroma release`. See
-[`docs/module-registries.md`](../docs/module-registries.md).
+To serve modules to others, publish them from the module's own GitHub
+repository:
+
+```bash
+bunx kroma publish             # build, release, serve the registry on GitHub Pages
+bunx kroma publish --dry-run   # build and print every step, write nothing
+```
+
+It builds the `.kmod`, creates the release `<id>@<version>` on the repository
+`origin` points at (`--repo owner/name` to name another) and uploads the bundle
+and its `.sha256` to it. Then it commits the registry documents to the
+`gh-pages` branch (`--branch` to name another), keeping every version published
+before, turns GitHub Pages on for that branch if it is off, and prints the URL
+an operator adds under Admin → Modules → Registries:
+
+```
+registry: https://acme.github.io/kroma-notes/registry.json
+  add it under Admin > Modules > Registries
+```
+
+The token is `GH_TOKEN`, else `GITHUB_TOKEN`, else the one `gh auth login`
+signed in. A version already released with other content is refused: bump
+`version` in `module.json`. Running it again with the same bundle uploads
+nothing and refreshes the registry. `--from dist/modules` publishes bundles
+already packed, for a workflow that builds in a step of its own.
+
+Any other static host works too: `bun run kroma registry --base <url>` writes
+the same documents to disk (`catalog.json`, `registry.json`, `index.json`,
+`m/*.json` and the schemas). The `modules.json` mirror comes from `kroma
+release`. See [`docs/module-registries.md`](../docs/module-registries.md).
+
+### List it on modules.kroma.tv
+
+modules.kroma.tv shows a Community section under the official modules: every
+registry in [`apps/modules/community.json`](../apps/modules/community.json),
+each with the modules it serves. A registry joins by pull request, as a plugin
+joins Obsidian's or Raycast's list. Add one entry:
+
+```json
+{
+  "id": "acme-notes",
+  "name": "Acme Notes",
+  "author": "Acme",
+  "repo": "acme/kroma-notes",
+  "url": "https://acme.github.io/kroma-notes/registry.json"
+}
+```
+
+`id` is a lowercase slug, `repo` the GitHub repository with the module's source,
+and `url` the https URL `kroma publish` printed. The review reads the source,
+the manifest's permissions and what the module does with them. The site reads
+every listed registry when it is built and leaves out one that does not answer
+or whose documents do not parse, so a registry that breaks later drops off the
+page until it is fixed. The list only shows a registry: an operator still adds
+its URL, and a server installs from it under the same checks as any other.
 
 ### Releasing this repo's modules
 

@@ -12,6 +12,7 @@ bunx kroma check                  # manifest, types, clippy
 bunx kroma audit                  # start it alone and list what it attempts
 bunx kroma build                  # dist/modules/tv.acme.notes.kmod (+ .sha256)
 bunx kroma install --server http://kroma.local:4040
+bunx kroma publish                # release on GitHub, registry on GitHub Pages
 ```
 
 Bun 1.4 or newer, and a Rust toolchain with the `wasm32-wasip2` target for a
@@ -58,6 +59,7 @@ database. The server can be this machine or another one on the network.
 | `cargo <sub>` | One cargo subcommand in every module workspace. |
 | `registry` / `serve` | A directory of bundles as a static or live RFC 110 registry. |
 | `release` | Which packed modules publish on their own tags, against the live catalog. |
+| `publish [dirs]` | Build, release `<id>@<version>` on GitHub, serve the registry from GitHub Pages and print its URL. `--repo`, `--branch`, `--from`, `--dry-run`. |
 
 With no directory given, `build`, `check` and `cargo` run over the
 module in the current directory, or over every `modules/*` below it: the same

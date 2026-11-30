@@ -1054,7 +1054,6 @@
     "packages/cli/src/commands/check.ts": 1,
     "packages/cli/src/commands/create.ts": 1,
     "packages/cli/src/commands/dev.ts": 1,
-    "packages/cli/src/commands/registry.ts": 1,
     "packages/cli/src/commands/release.ts": 2,
     "packages/cli/src/commands/serve.ts": 1,
     "packages/cli/src/fe/build.ts": 1,

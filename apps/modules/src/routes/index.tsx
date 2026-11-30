@@ -4,6 +4,8 @@ import { Text } from '@kromatv/ui/kit/atoms/text';
 import { EmptyState } from '@kromatv/ui/kit/molecules/empty-state';
 import { Pagination } from '@kromatv/ui/kit/molecules/pagination';
 import { createFileRoute } from '@tanstack/react-router';
+import community from 'virtual:kroma-community';
+import { CommunityRegistries } from '#site/components/community-registries.component';
 import { ModuleCard } from '#site/components/module-card.component';
 import { ModuleSearch } from '#site/components/module-search.component';
 import { RegistryUrl } from '#site/components/registry-url.component';
@@ -82,6 +84,8 @@ function Registry() {
                 </Row>
               ) : null}
             </Column>
+
+            <CommunityRegistries registries={community} />
           </Column>
         </Box>
       </PageMain>

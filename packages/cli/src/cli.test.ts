@@ -27,6 +27,7 @@ describe('cli', () => {
       'registry',
       'serve',
       'release',
+      'publish',
     ]);
   });
 });

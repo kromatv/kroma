@@ -1071,7 +1071,6 @@
         "packages/cli/src/commands/check.ts",
         "packages/cli/src/commands/create.ts",
         "packages/cli/src/commands/dev.ts",
-        "packages/cli/src/commands/registry.ts",
         "packages/cli/src/commands/release.ts",
         "packages/cli/src/commands/serve.ts",
         "packages/cli/src/fe/build.ts",

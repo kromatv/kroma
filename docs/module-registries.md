@@ -251,6 +251,22 @@ Host the documents and the `.kmod` files anywhere that serves them over https
 (GitHub Releases, GitHub Pages, an S3 bucket, a NAS), then add the URL under
 Admin → Modules → Registries.
 
+`kroma publish` does all of it on GitHub in one command, from a module's own
+repository: it builds the bundle, creates the release `<id>@<version>` and
+uploads the `.kmod` to it, commits the documents to the `gh-pages` branch with
+every artifact URL pointing at its release, turns Pages on, and prints the
+registry URL. It reads what the branch already serves first, so a module's
+earlier versions stay in its `/m/{id}.json` and a module published from another
+folder stays in the index. A version already released with other content is
+refused. See [`modules/README.md`](../modules/README.md#publish-one).
+
+A published registry can be listed in the Community section of
+modules.kroma.tv by a pull request to `apps/modules/community.json`
+([how](../modules/README.md#list-it-on-moduleskromatv)). The site fetches each
+listed registry at build time and leaves out one whose documents do not parse.
+Being listed grants nothing: the operator still adds the URL, and every check
+above still applies.
+
 ## Which registry serves an id
 
 An id is resolved against the operator's **configured registry list**, in

@@ -7,6 +7,7 @@ import { create } from './create';
 import { dev } from './dev';
 import { install } from './install';
 import { login } from './login';
+import { publish } from './publish';
 import { registry } from './registry';
 import { release } from './release';
 import { serve } from './serve';
@@ -23,6 +24,7 @@ const handlers = vi.hoisted(() => ({
   registry: vi.fn(),
   serve: vi.fn(),
   release: vi.fn(),
+  publish: vi.fn(),
 }));
 
 vi.mock('../exit-after', () => ({ exitAfter: (work: Promise<number>) => work }));
@@ -37,6 +39,7 @@ vi.mock('../commands/cargo', () => ({ cargoCommand: handlers.cargo }));
 vi.mock('../commands/registry', () => ({ registryCommand: handlers.registry }));
 vi.mock('../commands/serve', () => ({ serveCommand: handlers.serve }));
 vi.mock('../commands/release', () => ({ releaseCommand: handlers.release }));
+vi.mock('../commands/publish', () => ({ publishCommand: handlers.publish }));
 
 type Run = (context: { args: Record<string, unknown>; rawArgs: string[] }) => Promise<unknown>;
 
@@ -181,6 +184,23 @@ describe('release', () => {
       out: undefined,
       dryRun: true,
       strict: false,
+    });
+  });
+});
+
+describe('publish', () => {
+  it('hands the directories, the repository, the branch and the dry-run flag on', async () => {
+    await runOf(publish)({
+      args: { _: ['m'], repo: 'o/n', branch: 'pages', 'dry-run': true },
+      rawArgs: [],
+    });
+
+    expect(handlers.publish).toHaveBeenCalledWith({
+      dirs: ['m'],
+      repo: 'o/n',
+      branch: 'pages',
+      from: undefined,
+      dryRun: true,
     });
   });
 });
