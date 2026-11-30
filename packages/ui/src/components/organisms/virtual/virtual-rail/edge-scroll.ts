@@ -71,13 +71,23 @@ function maxOffset(count: number, pitch: number, room: number): number {
  * win over the shorthand, matching React Native's own precedence.
  */
 function horizontalInset(style: ViewStyle | undefined): number {
+  return sideInset(style, 'paddingStart') + sideInset(style, 'paddingEnd');
+}
+
+/** The padding a content style spends before its first tile, under the same rules. */
+function startInset(style: ViewStyle | undefined): number {
+  return sideInset(style, 'paddingStart');
+}
+
+function sideInset(style: ViewStyle | undefined, side: 'paddingStart' | 'paddingEnd'): number {
   if (!style) {
     return 0;
   }
-  const both = typeof style.paddingHorizontal === 'number' ? style.paddingHorizontal : 0;
-  const start = typeof style.paddingStart === 'number' ? style.paddingStart : both;
-  const end = typeof style.paddingEnd === 'number' ? style.paddingEnd : both;
-  return start + end;
+  const own = style[side];
+  if (typeof own === 'number') {
+    return own;
+  }
+  return typeof style.paddingHorizontal === 'number' ? style.paddingHorizontal : 0;
 }
 
 /**
@@ -96,4 +106,4 @@ function fitPitch(itemWidth: number, viewport: number): number {
 }
 
 export type { EdgeScrollInput };
-export { edgeScrollOffset, fitPitch, horizontalInset, maxOffset };
+export { edgeScrollOffset, fitPitch, horizontalInset, maxOffset, startInset };
