@@ -142,6 +142,21 @@ describe('publishCommand', () => {
     expect(statSync(keyPath()).mode & 0o777).toBe(0o600);
   });
 
+  it('refuses to sign the next version with another key than the published ones', async () => {
+    pack('tv.acme.notes', '0.1.0');
+    await publishCommand({ dirs: [], cwd: dir }, deps());
+    rmSync(keyPath());
+    pack('tv.acme.notes', '0.2.0');
+
+    const code = await publishCommand({ dirs: [], cwd: dir }, deps());
+
+    expect(code).toBe(1);
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining('a server that installed it refuses a version signed by another key'),
+    );
+    expect(gh.releases.has('tv.acme.notes@0.2.0')).toBe(false);
+  });
+
   it('creates no key on a dry run and says it would', async () => {
     pack('tv.acme.notes', '0.2.0');
 

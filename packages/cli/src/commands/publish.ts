@@ -1,11 +1,12 @@
 import { join } from 'node:path';
+import type { Catalog } from '../bundle/catalog';
 import { type Bundle, readBundles } from '../bundle/read';
 import { findProjects } from '../project';
 import { type GitHub, restGitHub } from '../publish/github';
 import { resolveRepo, resolveToken } from '../publish/origin';
 import { pagesFiles, pagesTarget, publishedCatalog } from '../publish/pages';
 import { type Checked, checkRelease } from '../publish/release-check';
-import { localSigner, type Signer, type SignerSource } from '../publish/signing';
+import { localSigner, type Signer, type SignerSource, signingKeyPath } from '../publish/signing';
 import { describeStep, releaseSteps, runSteps, type Step } from '../publish/steps';
 import { buildCommand } from './build';
 import { resolveDir } from './registry';
@@ -81,12 +82,27 @@ function bundlesFor(options: PublishOptions, cwd: string, deps: PublishDeps) {
   return deps.build(options.dirs, cwd);
 }
 
+function keyChanges(checked: readonly Checked[], published: Catalog): string[] {
+  const keys = new Map(published.modules.map((m) => [m.id, m.artifacts[0]?.signature?.publicKey]));
+  return checked.flatMap(({ bundle }) => {
+    const before = keys.get(bundle.manifest.id);
+    const now = bundle.signature?.publicKey;
+    if (!before || !now || before === now) {
+      return [];
+    }
+    return [
+      `${bundle.manifest.id} is published signed by ${before}, and this run signs with ${now}: a server that installed it refuses a version signed by another key. Sign with the first key (KROMA_SIGNING_KEY or ${signingKeyPath()})`,
+    ];
+  });
+}
+
 async function refusals(checked: readonly Checked[], gh: GitHub, branch: string) {
   const published = await publishedCatalog(gh, branch);
   const bundles = checked.map((c) => c.bundle);
   const decided = decide(bundles, published, gh.repo, new Date().toISOString());
   const conflicts = checked.flatMap((c) => (c.conflict ? [c.conflict] : []));
-  return { decided, refused: [...conflicts, ...decided.stale, ...decided.errors] };
+  const refused = [...conflicts, ...keyChanges(checked, published), ...decided.stale];
+  return { decided, refused: [...refused, ...decided.errors] };
 }
 
 async function plan(gh: GitHub, checked: readonly Checked[], branch: string) {
