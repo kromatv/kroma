@@ -108,9 +108,11 @@ fn a_tagged_union_names_its_tag_and_reads_an_unknown_tag_as_other() {
 
 #[test]
 fn an_externally_tagged_union_defaults_to_its_first_variant() {
-    let types = json!({ "Target": { "union": { "url": "string", "bytes": "[u8]" } } });
+    let points = one_method(json!({ "answer": "Target" }));
+    let types = r#"{ "Target": { "union": { "url": "string", "bytes": "[u8]" } } }"#;
+    let file = format!(r#"{{ "definer": "{DEFINER}", "points": {points}, "types": {types} }}"#);
 
-    let out = compact(&expand(one_method(json!({ "answer": "Target" })), types));
+    let out = compact(&expansion(&file, DEFINER));
 
     assert!(out.contains("impl::core::default::DefaultforTarget{fndefault()->Self{Self::Url(::core::default::Default::default())}}"), "{out}");
 }

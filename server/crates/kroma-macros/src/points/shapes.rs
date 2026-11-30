@@ -1,4 +1,4 @@
-use serde_json::Value;
+use super::json::Value;
 
 use super::expr::Expr;
 use super::file::{self, Object, entries, flag, known, object, optional_string};

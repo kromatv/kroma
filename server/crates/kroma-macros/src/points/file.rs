@@ -1,4 +1,4 @@
-use serde_json::{Map, Value};
+use super::json::{Map, Value};
 
 use super::expr::Expr;
 use super::shapes::{self, TypeDef};
@@ -49,7 +49,7 @@ pub(super) struct Example {
     pub(super) answer: Option<String>,
 }
 
-pub(super) type Object<'a> = &'a Map<String, Value>;
+pub(super) type Object<'a> = &'a Map;
 
 pub(super) fn parse(json: &str) -> Result<Contract, String> {
     let file: Value = serde_json::from_str(json).map_err(|e| format!("not JSON: {e}"))?;

@@ -1,6 +1,7 @@
 mod check;
 mod expr;
 mod file;
+mod json;
 mod methods;
 mod names;
 mod shapes;
