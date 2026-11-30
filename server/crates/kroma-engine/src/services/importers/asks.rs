@@ -22,7 +22,7 @@ pub struct SurveyAsk {
 }
 
 /// One page of a library's titles. No `cursor` asks for the first page.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TitlesAsk {
     pub sign_in: String,
@@ -34,7 +34,7 @@ pub struct TitlesAsk {
 
 /// One page of one user's watch state in one library. `changed_since` is unix
 /// seconds, and asks only for what changed at or after it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StatesAsk {
     pub sign_in: String,
@@ -49,7 +49,7 @@ pub struct StatesAsk {
 
 /// One page of a server's plays. `changed_since` is unix seconds, and asks only
 /// for the plays recorded at or after it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PlaysAsk {
     pub sign_in: String,
@@ -79,7 +79,7 @@ pub struct UnlockAsk {
 }
 
 /// What the core sends `discover`: how long to look, in milliseconds.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DiscoverAsk {
     pub wait_ms: u32,
