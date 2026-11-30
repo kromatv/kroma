@@ -6,9 +6,8 @@ import { Image } from '#web/shared/ui';
 const VEIL = 'color-mix(in srgb, var(--kroma-bg) 78%, transparent)';
 
 const sDefinition = styles({
-  band: {
-    position: 'relative',
-    overflow: 'hidden',
+  band: { position: 'relative', overflow: 'hidden' },
+  bleed: {
     marginStart: 'calc(var(--gutter-web) * -1)',
     marginEnd: 'calc(var(--gutter-web) * -1)',
     mt: 24,
@@ -28,11 +27,7 @@ const sDefinition = styles({
     ].join(' '),
   },
   inset: {
-    marginStart: 0,
-    marginEnd: 0,
-    mt: 0,
-    paddingStart: { base: 20, lg: 40 },
-    paddingEnd: { base: 20, lg: 40 },
+    px: { base: 20, lg: 40 },
     py: { base: 24, lg: 36 },
     radius: 'xl',
   },
@@ -75,7 +70,7 @@ export function SpotlightBand({
   const inset = useSpotlightInset();
 
   return (
-    <section className={classes(s.band, inset && s.inset)} aria-label={label}>
+    <section className={classes(s.band, inset ? s.inset : s.bleed)} aria-label={label}>
       <Box pointerEvents="none" style={s.ambient}>
         <Image src={art} background={fallback} fit="cover" fill />
       </Box>

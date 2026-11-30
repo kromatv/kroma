@@ -29,7 +29,7 @@ const sDefinition = styles({
     minW: 0,
     marginEnd: 'calc(var(--gutter-web) * -1)',
   },
-  railInset: { marginEnd: 0 },
+  railInset: { me: { base: -20, lg: -40 } },
 });
 
 function CollectionCopy({ section }: Readonly<{ section: HomeSection }>) {
