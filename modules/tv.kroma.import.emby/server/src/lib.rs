@@ -20,11 +20,8 @@ impl Module for EmbyImport {
 
 #[cfg(test)]
 mod tests {
-    use kroma::axum::body::{to_bytes, Body};
-    use kroma::axum::http::{header, Request};
     use kroma::serde_json::{json, Value};
-    use kroma::testing::{ctx, StubHost};
-    use tower::ServiceExt;
+    use kroma::testing::TestApp;
 
     use super::*;
 
@@ -35,20 +32,13 @@ mod tests {
         assert_eq!(migrations, kroma_import_jellyfin::MIGRATIONS);
     }
 
-    #[tokio::test]
+    #[kroma::test]
     async fn the_routes_refuse_an_address_that_is_not_a_web_one_before_calling_any_server() {
-        let host = ctx(StubHost::with_db("import-emby"));
-        let app = EmbyImport.points().with_state(host.into());
+        let app = TestApp::new(EmbyImport);
         let ask = json!({ "fields": { "url": "ftp://nas.local", "username": "sam" } });
-        let request = Request::post("/_port/importer/connect")
-            .header(header::CONTENT_TYPE, "application/json")
-            .body(Body::from(ask.to_string()))
-            .unwrap();
 
-        let response = app.oneshot(request).await.unwrap();
+        let answer: Value = app.post("/_port/importer/connect", ask).await.json();
 
-        let body = to_bytes(response.into_body(), 1 << 16).await.unwrap();
-        let answer: Value = kroma::serde_json::from_slice(&body).unwrap();
         assert_eq!(
             answer,
             json!({ "Ok": { "status": "refused", "reason": "unreachable" } })

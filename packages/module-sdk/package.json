@@ -15,7 +15,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./vite": "./vite.ts",
-    "./shared": "./src/shared.ts"
+    "./shared": "./src/shared.ts",
+    "./testing": "./src/testing.tsx"
   },
   "scripts": {
     "typecheck": "bun check",

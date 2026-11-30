@@ -139,9 +139,23 @@ describe('install', () => {
 
 describe('login', () => {
   it('hands the server and credentials on', async () => {
-    await runOf(login)({ args: { server: 's', email: 'e', password: 'p' }, rawArgs: [] });
+    await runOf(login)({
+      args: { server: 's', email: 'e', password: 'p', browser: true },
+      rawArgs: [],
+    });
 
-    expect(handlers.login).toHaveBeenCalledWith({ server: 's', email: 'e', password: 'p' });
+    expect(handlers.login).toHaveBeenCalledWith({
+      server: 's',
+      email: 'e',
+      password: 'p',
+      browser: true,
+    });
+  });
+
+  it('keeps the browser closed on --no-browser', async () => {
+    await runOf(login)({ args: { browser: false }, rawArgs: [] });
+
+    expect(handlers.login).toHaveBeenCalledWith(expect.objectContaining({ browser: false }));
   });
 });
 

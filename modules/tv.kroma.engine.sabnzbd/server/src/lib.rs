@@ -11,9 +11,6 @@ mod jobs;
 pub mod port;
 pub mod types;
 
-#[cfg(all(test, not(target_family = "wasm")))]
-mod fake;
-
 pub use types::{api_base, AddNzbReq, ClientDef, JobState, JobStatus};
 
 pub const USENET: &str = "usenet";
@@ -145,5 +142,5 @@ pub fn server_module<S: kroma_module_sdk::host::HostCtx + Clone + Send + Sync + 
     Box::new(SabnzbdModule)
 }
 
-#[cfg(all(test, not(target_family = "wasm")))]
+#[cfg(test)]
 mod tests;

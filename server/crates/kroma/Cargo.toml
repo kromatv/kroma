@@ -12,7 +12,7 @@ storage = ["kroma-module-sdk/storage", "kroma-module-runtime/storage", "kroma-mo
 # Reading and re-encoding one media input, as `kroma::media`.
 transcode = ["kroma-module-sdk/transcode"]
 # What a module's tests reach: `kroma::testing`, over the `StubHost` double.
-testing = ["storage", "kroma-module-sdk/testing", "kroma-module-host/testing"]
+testing = ["storage", "kroma-module-sdk/testing", "kroma-module-host/testing", "dep:tower"]
 
 [dependencies]
 kroma-module-sdk = { path = "../kroma-module-sdk" }
@@ -25,6 +25,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 anyhow = { workspace = true }
 tracing = { workspace = true }
+tower = { workspace = true, features = ["util"], optional = true }
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 axum = { workspace = true }
@@ -38,4 +39,3 @@ kroma-sqlite-guest = { workspace = true, optional = true }
 
 [dev-dependencies]
 kroma = { path = ".", features = ["testing"] }
-tower = { workspace = true }

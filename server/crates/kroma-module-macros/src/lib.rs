@@ -2,12 +2,14 @@
 //! `module.json` and `icon.<ext>` by convention - the module root is the parent
 //! of the server crate - and expands to the right `EmbeddedModule` constructor.
 //! [`embedded_locales!`] finds its `locales/<code>.json`, or the files of its
-//! `locales/<code>/` folders, the same way.
+//! `locales/<code>/` folders, the same way, and [`migrations!`] its
+//! `migrations/` folder.
 
 use proc_macro::TokenStream;
 use std::path::{Path, PathBuf};
 
 mod locales;
+mod migrations;
 #[cfg(test)]
 mod test_support;
 
@@ -66,6 +68,16 @@ pub fn embedded_locales(_input: TokenStream) -> TokenStream {
     locales::expansion(std::env::var("CARGO_MANIFEST_DIR").ok())
         .parse()
         .expect("embedded_locales!(): generated a valid const expression")
+}
+
+/// Builds a module's schema from its `migrations/` folder, beside its
+/// `module.json`: `0001_<name>.sql` is the baseline and every later file a
+/// step, numbered one after another. A file `migrations.lock` names fails the
+/// compile once its bytes change. Takes the SDK's `$crate`, which
+/// `kroma_module_sdk::migrations!()` passes.
+#[proc_macro]
+pub fn migrations(krate: TokenStream) -> TokenStream {
+    migrations::tokens(krate, std::env::var("CARGO_MANIFEST_DIR").ok())
 }
 
 fn find_icon(dir: &Path) -> Option<(PathBuf, &'static str)> {
