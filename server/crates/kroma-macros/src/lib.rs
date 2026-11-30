@@ -4,6 +4,7 @@ use proc_macro::TokenStream;
 
 mod field;
 mod points;
+mod test;
 
 /// One top-level string of the module's `module.json`, as a literal a `const`
 /// can hold: `module_field!(version)`. The crate rebuilds when the file changes.
@@ -27,4 +28,16 @@ pub fn contract(input: TokenStream) -> TokenStream {
     points::expansion_at(std::env::var("CARGO_MANIFEST_DIR").ok(), &input.to_string())
         .parse()
         .expect("contract!(): generated valid items")
+}
+
+/// `#[kroma::test]`: an async test on the runtime the `kroma` crate re-exports,
+/// so a module needs no `tokio` of its own. It takes `#[tokio::test]`'s
+/// arguments.
+#[proc_macro_attribute]
+pub fn test(args: TokenStream, item: TokenStream) -> TokenStream {
+    let mut expanded: TokenStream = test::attribute(&args.to_string())
+        .parse()
+        .expect("#[kroma::test]: generated a valid attribute");
+    expanded.extend(item);
+    expanded
 }

@@ -8,25 +8,26 @@ use anyhow::{anyhow, Result};
 
 use crate::address::WebTarget;
 use crate::curl::run;
-use crate::egress::{self, scrubbed, Decision, Exchange, Route, Ruling, BLOCKED};
+use crate::egress::{self, scrubbed, Decision, Exchange, Gateway, Route, Ruling, BLOCKED};
 use crate::pin::public_resolve_line;
 use crate::response::Response;
 
 use super::bare_proxy;
+use super::payload::Payload;
 use super::render::{gateway_lines, proxy_lines};
 use super::Fetch;
 
 pub(super) struct Call<'a> {
-    method: &'static str,
-    bytes_out: u64,
-    output: Option<&'a Path>,
+    pub(super) method: &'static str,
+    pub(super) payload: Payload<'a>,
+    pub(super) output: Option<&'a Path>,
 }
 
 impl<'a> Call<'a> {
     pub(super) fn get() -> Self {
         Self {
             method: "GET",
-            bytes_out: 0,
+            payload: Payload::Empty,
             output: None,
         }
     }
@@ -38,18 +39,18 @@ impl<'a> Call<'a> {
         }
     }
 
-    pub(super) fn post(bytes_out: u64) -> Self {
+    pub(super) fn post(payload: Payload<'a>) -> Self {
         Self {
             method: "POST",
-            bytes_out,
+            payload,
             output: None,
         }
     }
 
-    pub(super) fn put(bytes_out: u64) -> Self {
+    pub(super) fn put(payload: Payload<'a>) -> Self {
         Self {
             method: "PUT",
-            ..Self::post(bytes_out)
+            ..Self::post(payload)
         }
     }
 
@@ -70,6 +71,7 @@ impl<'a> Call<'a> {
 
 struct Sent<'a> {
     call: Call<'a>,
+    url: &'a str,
     target: Option<WebTarget>,
     rule: Option<String>,
     started: Instant,
@@ -77,10 +79,15 @@ struct Sent<'a> {
 
 impl Fetch {
     pub(super) fn send(&self, call: Call<'_>, url: &str, mut config: String) -> Result<Response> {
+        #[cfg(feature = "testing")]
+        if let Some(answered) = self.faked_call(&call, url) {
+            return answered;
+        }
         let started = Instant::now();
         let (target, Ruling { decision, rule }) = egress::rule_url(self.purpose, call.method, url);
         let sent = Sent {
             call,
+            url,
             target,
             rule,
             started,
@@ -94,23 +101,23 @@ impl Fetch {
             }
         };
         if let Some(gateway) = egress::gateway() {
-            let username =
-                egress::Gateway::username(self.purpose, self.public_only, self.socks5.is_some());
-            config.push_str(&gateway_lines(gateway, &username));
-            let outcome = run(config);
-            self.report(sent, Route::Proxy, url, &outcome, true);
-            return outcome;
+            return self.carried(gateway, sent, config);
         }
         if let Some(proxy) = &proxy {
             config.push_str(&proxy_lines(proxy));
         }
         let outcome = self.pinned(url, config).and_then(run);
-        let route = if proxy.is_some() {
-            Route::Proxy
-        } else {
-            Route::Direct
-        };
+        let route = proxy.map_or(Route::Direct, |_| Route::Proxy);
         self.report(sent, route, url, &outcome, false);
+        outcome
+    }
+
+    fn carried(&self, gateway: &Gateway, sent: Sent<'_>, mut config: String) -> Result<Response> {
+        let username = Gateway::username(self.purpose, self.public_only, self.socks5.is_some());
+        config.push_str(&gateway_lines(gateway, &username));
+        let outcome = run(config);
+        let url = sent.url;
+        self.report(sent, Route::Proxy, url, &outcome, true);
         outcome
     }
 
@@ -140,7 +147,7 @@ impl Fetch {
             bytes_in: outcome
                 .as_ref()
                 .map_or(0, |response| sent.call.bytes_in(response)),
-            bytes_out: if delivered { sent.call.bytes_out } else { 0 },
+            bytes_out: if delivered { sent.call.payload.size() } else { 0 },
             duration_ms: u64::try_from(sent.started.elapsed().as_millis()).unwrap_or(u64::MAX),
             error: outcome
                 .as_ref()

@@ -6,6 +6,9 @@ rust-version.workspace = true
 description = "KROMA's two HTTP transports: a curl process per call for the outside world, and a pooled client for the loopback seam between the core and its modules"
 license.workspace = true
 
+[features]
+testing = []
+
 [dependencies]
 anyhow = { workspace = true }
 serde = { workspace = true }
@@ -25,4 +28,5 @@ tokio = { workspace = true }
 [target.'cfg(target_family = "wasm")'.dependencies]
 
 [dev-dependencies]
+kroma-http = { path = ".", features = ["testing"] }
 kroma-testing = { workspace = true }

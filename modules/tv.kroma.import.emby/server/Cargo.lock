@@ -505,6 +505,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+ "tower",
  "tracing",
 ]
 
@@ -564,8 +565,6 @@ version = "0.1.0"
 dependencies = [
  "kroma",
  "kroma-import-jellyfin",
- "tokio",
- "tower",
 ]
 
 [[package]]
