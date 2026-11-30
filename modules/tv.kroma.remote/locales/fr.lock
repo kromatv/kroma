@@ -1,6 +1,8 @@
 {
   "version": 1,
   "messages": {
-    "nav.remote": "64da4a4c 318e5064"
+    "nav.remote": "64da4a4c 318e5064",
+    "remote.refused": "110735fd e5bcaca1",
+    "remote.refusedHint": "ea38b1f9 9ed144d4"
   }
 }

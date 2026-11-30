@@ -10,6 +10,7 @@ use tracing::info;
 
 use crate::process::binary_version;
 use crate::provision;
+use crate::registration::{self, Registration};
 
 const LOG_CAP: usize = 200;
 
@@ -21,6 +22,15 @@ pub(crate) struct Inner {
     pub(crate) starting: bool,
     pub(crate) since: Option<String>,
     pub(crate) last_error: Option<String>,
+    pub(crate) registration: Registration,
+}
+
+impl Inner {
+    pub(crate) fn forget_child(&mut self) {
+        self.running = false;
+        self.child = None;
+        self.registration = Registration::default();
+    }
 }
 
 /// Supervised `cloudflared` connector, held once in [`crate::state::AppState`].
@@ -40,6 +50,8 @@ pub struct RemoteAccess {
 pub struct RemoteStatus {
     pub running: bool,
     pub connecting: bool,
+    pub connections: usize,
+    pub refusal: Option<String>,
     pub since: Option<String>,
     pub last_error: Option<String>,
     pub binary_found: bool,
@@ -79,6 +91,9 @@ impl RemoteAccess {
 
     pub(crate) async fn push_log(&self, line: String) {
         let mut g = self.inner.lock().await;
+        if let Some(event) = registration::read(&line) {
+            g.registration.apply(event);
+        }
         if g.logs.len() >= LOG_CAP {
             g.logs.pop_front();
         }
@@ -91,8 +106,7 @@ impl RemoteAccess {
             let mut g = self.inner.lock().await;
             let exited = g.child.as_ref().and_then(|child| child.try_wait().ok().flatten());
             if let Some(status) = exited {
-                g.running = false;
-                g.child = None;
+                g.forget_child();
                 g.last_error = Some(format!("cloudflared exited ({status})"));
             }
             (g.running, g.starting)
@@ -102,6 +116,8 @@ impl RemoteAccess {
         RemoteStatus {
             running,
             connecting,
+            connections: g.registration.connections(),
+            refusal: g.registration.refusal(),
             since: g.since.clone(),
             last_error: g.last_error.clone(),
             binary_found: version.is_some(),

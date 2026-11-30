@@ -7,6 +7,8 @@ import { z } from 'zod';
 export const RemoteConnectorStatus = z.object({
   running: z.boolean(),
   connecting: z.boolean(),
+  connections: z.number().int().nonnegative(),
+  refusal: z.string().nullish(),
   since: z.string().nullish(),
   lastError: z.string().nullish(),
   binaryFound: z.boolean(),

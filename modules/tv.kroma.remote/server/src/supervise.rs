@@ -22,8 +22,7 @@ impl RemoteAccess {
             None => false,
             Some(Ok(None) | Err(_)) => true,
             Some(Ok(Some(status))) => {
-                g.running = false;
-                g.child = None;
+                g.forget_child();
                 g.last_error = Some(format!("cloudflared exited ({status})"));
                 false
             }
@@ -35,8 +34,9 @@ impl RemoteAccess {
     pub(crate) async fn kill_child(&self) {
         let child = {
             let mut g = self.inner.lock().await;
-            g.running = false;
-            g.child.take()
+            let child = g.child.take();
+            g.forget_child();
+            child
         };
         let had = child.is_some();
         if let Some(child) = child {
@@ -155,7 +155,8 @@ mod tests {
     use kroma_module_sdk::host::HostCtx;
 
     use crate::test_support::{
-        enabled, eventually, host, install_inert_file, install_script, remote_for, EXITING, RUNNING,
+        enabled, eventually, host, install_inert_file, install_script, remote_for, EXITING,
+        REFUSED, REGISTERED, RUNNING,
     };
 
     use super::*;
@@ -228,6 +229,35 @@ mod tests {
 
         let last_error = remote.inner.lock().await.last_error.clone();
         assert!(last_error.is_some_and(|e| e.contains("cloudflared exited")));
+    }
+
+    #[tokio::test]
+    async fn reports_a_running_connector_that_cloudflare_refuses_as_not_connected() {
+        let host = enabled(host());
+        let remote = remote_for(&host);
+        install_script(host.data_dir(), REFUSED);
+
+        remote.reconcile(&host).await;
+
+        eventually(|| async { remote.status().await.refusal.is_some() }).await;
+        let status = remote.status().await;
+        assert!(status.running);
+        assert_eq!(status.connections, 0);
+        assert_eq!(status.refusal.as_deref(), Some("Unauthorized: Invalid tunnel secret"));
+        remote.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn counts_the_connections_cloudflare_registered_until_the_connector_stops() {
+        let host = enabled(host());
+        let remote = remote_for(&host);
+        install_script(host.data_dir(), REGISTERED);
+
+        remote.reconcile(&host).await;
+        eventually(|| async { remote.status().await.connections == 1 }).await;
+        remote.shutdown().await;
+
+        assert_eq!(remote.status().await.connections, 0);
     }
 
     #[tokio::test]

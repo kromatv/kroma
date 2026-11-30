@@ -1,3 +1,5 @@
 {
-  "nav.remote": "Remote access"
+  "nav.remote": "Remote access",
+  "remote.refused": "Refused by Cloudflare",
+  "remote.refusedHint": "Cloudflare refuses this connector: {reason}. Copy the token again from your tunnel in the Cloudflare dashboard."
 }

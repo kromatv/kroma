@@ -1,3 +1,5 @@
 {
-  "nav.remote": "Accès distant"
+  "nav.remote": "Accès distant",
+  "remote.refused": "Refusé par Cloudflare",
+  "remote.refusedHint": "Cloudflare refuse ce connecteur : {reason}. Copiez à nouveau le jeton de votre tunnel dans le tableau de bord Cloudflare."
 }
