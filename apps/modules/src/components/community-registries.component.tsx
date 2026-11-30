@@ -7,7 +7,8 @@ import { Text } from '@kromatv/ui/kit/atoms/text';
 import { CopyButton } from '@kromatv/ui/kit/molecules/copy-button';
 import { EmptyState } from '@kromatv/ui/kit/molecules/empty-state';
 import { site } from '@kromatv/site-meta';
-import { type CommunityModule, type CommunityRegistry, registryRoot } from '#site/lib/community';
+import { RegistryUrl } from '#site/components/registry-url.component';
+import { type CommunityModule, type CommunityRegistry, descriptorUrl } from '#site/lib/community';
 
 const HOW_TO_LIST = `${site.repo}/blob/main/modules/README.md#list-it-on-moduleskromatv`;
 const ICON = 36;
@@ -35,7 +36,7 @@ function ModuleLine({ module: m }: Readonly<{ module: CommunityModule }>) {
 }
 
 function RegistryLinks({ registry: r }: Readonly<{ registry: CommunityRegistry }>) {
-  const url = `${registryRoot(r.url)}/registry.json`;
+  const url = descriptorUrl(r);
   return (
     <Row gap={8} wrap align="center">
       <Box grow={1} shrink={1} basis={200} minW={0}>
@@ -62,9 +63,14 @@ function RegistryTitle({ registry: r }: Readonly<{ registry: CommunityRegistry }
       <Text variant="title" lines={2}>
         {r.name}
       </Text>
-      <Text color="textDim" variant="meta" lines={1}>
-        by {r.author}
-      </Text>
+      <Row gap={8} wrap align="baseline">
+        <Text color="textDim" variant="meta" lines={1}>
+          by {r.author}
+        </Text>
+        <Text color="textDim" variant="meta" font="mono" lines={1}>
+          {r.prefix}.*
+        </Text>
+      </Row>
     </Column>
   );
 }
@@ -133,22 +139,27 @@ function HowToList() {
   );
 }
 
-/** The registries outside authors publish, as the reviewed list names them,
- *  and how to add one. */
+/** The community registry's URL, the registries it gathers as the reviewed list
+ *  names them, and how to add one. */
 export function CommunityRegistries({
+  registry,
   registries,
-}: Readonly<{ registries: readonly CommunityRegistry[] }>) {
+}: Readonly<{ registry: string; registries: readonly CommunityRegistry[] }>) {
   return (
-    <Column gap={20}>
+    <Column gap={20} nativeID="community">
       <Column gap={4}>
         <Text variant="overline" color="accentText">
           Community
         </Text>
         <Text color="textDim" variant="meta">
-          Registries their authors publish and maintain. Each was reviewed when it joined this list;
-          add its URL under Admin → Modules → Registries to install from it.
+          Registries their authors publish and maintain, gathered at one URL. Each was reviewed when
+          it joined this list, and serves only the ids under its own prefix.
         </Text>
       </Column>
+      <RegistryUrl
+        url={registry}
+        note="A KROMA server can also turn on Community modules under Admin → Modules → Registries."
+      />
       <Listed registries={registries} />
       <HowToList />
     </Column>

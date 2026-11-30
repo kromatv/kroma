@@ -1876,8 +1876,6 @@
   "eslint/no-console": {
     "apps/modules/src/lib/history.ts": 1,
     "apps/modules/src/lib/releases.ts": 1,
-    "apps/modules/src/lib/source.ts": 1,
-    "apps/modules/src/lib/version-history.ts": 1,
     "apps/packages/src/lib/api.ts": 1,
     "apps/packages/src/lib/get-catalog.ts": 1,
     "apps/www/worker.ts": 2,
