@@ -24,13 +24,12 @@ pub fn decode(
     out: &Path,
     cancel: &dyn Fn() -> bool,
 ) -> Result<u64, String> {
-    if let Some(problem) = pcm.problem() {
-        return Err(problem);
-    }
+    pcm.problem().map_or(Ok(()), Err)?;
     let tmp = unique_tmp(out);
     let mut pass = Command::new("ffmpeg");
     pass.args(kroma_primitives::pcm::decode_args(input, track, pcm, &tmp));
     let budget = timeout_for(&input.to_string_lossy()).max(SHORTEST_BUDGET);
+    let _released = crate::page_cache::release_while_reading(input);
     let written =
         run_capturing_cancellable(pass, budget, Footprint::LIGHT, cancel).and_then(|()| {
             std::fs::metadata(&tmp)

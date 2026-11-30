@@ -81,6 +81,7 @@ fn run_meters(path: &Path, meter_args: &[String]) -> Result<String> {
     cmd.stdout(Stdio::null()).stderr(Stdio::piped());
     let out = {
         let _permit = kroma_media::ffmpeg_gate::acquire(Footprint::LIGHT);
+        let _released = kroma_media::page_cache::release_while_reading(path);
         cmd.output()
             .context("spawn ffmpeg for loudness measurement")?
     };

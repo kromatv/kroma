@@ -2216,6 +2216,7 @@ dependencies = [
  "kroma-module-wire",
  "kroma-primitives",
  "kroma-testing",
+ "libc",
  "serde",
  "serde_json",
  "tempfile",

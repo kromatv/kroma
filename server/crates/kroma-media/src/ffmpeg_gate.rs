@@ -27,6 +27,7 @@
 
 mod footprint;
 mod host;
+mod io_priority;
 
 use std::sync::{Condvar, Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -37,6 +38,7 @@ pub use footprint::Footprint;
 
 use footprint::MIB;
 use host::{Reading, Swap, SwapWatch};
+use io_priority::Lowered;
 
 struct Gate {
     inner: Mutex<Inner>,
@@ -212,8 +214,23 @@ pub fn set_capacity(permits: usize) {
 
 /// Held for the lifetime of one ffmpeg pass; returns its slot and its footprint
 /// to the pool on drop (including on panic or an early `?` return), so neither
-/// is ever leaked.
-pub struct Permit(Footprint);
+/// is ever leaked. While it is held, the thread that took it, and every program
+/// it starts, reads the disk at the lowest best-effort priority, so a pass
+/// yields the disk to requests and playback; the thread's priority comes back
+/// when it drops.
+pub struct Permit {
+    need: Footprint,
+    _lowered: Lowered,
+}
+
+impl Permit {
+    fn admitted(need: Footprint) -> Self {
+        Self {
+            need,
+            _lowered: Lowered::now(),
+        }
+    }
+}
 
 impl Drop for Permit {
     fn drop(&mut self) {
@@ -221,7 +238,7 @@ impl Drop for Permit {
         {
             let mut inner = gate.inner.lock().unwrap();
             inner.in_use = inner.in_use.saturating_sub(1);
-            inner.committed = inner.committed.saturating_sub(self.0.bytes());
+            inner.committed = inner.committed.saturating_sub(self.need.bytes());
         }
         gate.changed.notify_all();
     }
@@ -238,7 +255,7 @@ pub fn acquire(need: Footprint) -> Permit {
     while !inner.try_admit(need, Instant::now()) {
         inner = gate.changed.wait_timeout(inner, RECHECK).unwrap().0;
     }
-    Permit(need)
+    Permit::admitted(need)
 }
 
 /// [`acquire`] that gives up, answering `None`, the moment `cancel` flips, so a
@@ -254,7 +271,7 @@ pub fn acquire_cancellable(need: Footprint, cancel: &dyn Fn() -> bool) -> Option
         }
         inner = gate.changed.wait_timeout(inner, RECHECK).unwrap().0;
     }
-    Some(Permit(need))
+    Some(Permit::admitted(need))
 }
 
 /// Held for as long as something the viewer is waiting on owns the box: the

@@ -1,0 +1,52 @@
+use std::time::Duration;
+
+use super::*;
+
+fn written(name: &str) -> (kroma_testing::TempDir, std::path::PathBuf) {
+    let dir = kroma_testing::temp_dir(name);
+    let path = dir.path().join("episode.mkv");
+    std::fs::write(&path, vec![7u8; 256 * 1024]).unwrap();
+    (dir, path)
+}
+
+#[test]
+fn a_file_whose_pages_are_released_while_it_is_read_keeps_every_byte() {
+    let (_dir, path) = written("page-release-bytes");
+
+    let releasing = release_every(&path, Duration::from_millis(1));
+    std::thread::sleep(Duration::from_millis(20));
+    let read = std::fs::read(&path).unwrap();
+    drop(releasing);
+
+    assert_eq!(read, vec![7u8; 256 * 1024]);
+}
+
+#[test]
+fn a_file_that_cannot_be_opened_is_left_to_the_cache() {
+    let dir = kroma_testing::temp_dir("page-release-missing");
+
+    let releasing = release_while_reading(&dir.path().join("gone.mkv"));
+
+    assert!(releasing.stop.is_none());
+    assert!(releasing.thread.is_none());
+}
+
+#[test]
+fn an_open_file_s_pages_can_be_released() {
+    let (_dir, path) = written("page-release-once");
+
+    let released = release(&std::fs::File::open(&path).unwrap());
+
+    assert!(released.is_ok());
+}
+
+#[test]
+fn the_releasing_thread_ends_with_its_guard() {
+    let (_dir, path) = written("page-release-ends");
+    let mut releasing = release_while_reading(&path);
+    let thread = releasing.thread.take().unwrap();
+
+    drop(releasing.stop.take());
+
+    assert!(thread.join().is_ok());
+}

@@ -191,6 +191,7 @@ pub fn scan_tail(path: &Path, window_start_s: f64, need: Footprint) -> Result<Ve
         .stderr(Stdio::null());
     let out = {
         let _permit = kroma_media::ffmpeg_gate::acquire(need);
+        let _released = kroma_media::page_cache::release_while_reading(path);
         cmd.output().context("spawn ffmpeg for the credits scan")?
     };
     if !out.status.success() {
