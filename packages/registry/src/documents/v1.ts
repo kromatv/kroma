@@ -8,6 +8,7 @@ import { Helpers } from '../manifest/helpers.ts';
 import { SettingsScope } from '../manifest/settings-scope.ts';
 import { Storage } from '../manifest/storage.ts';
 import { ModuleTranslations } from '../manifest/words.ts';
+import { ArtifactSignature } from '../signature.ts';
 
 /** Subresource-Integrity form of a sha256 digest: `sha256-<base64>`. */
 export const Integrity = z.string().regex(/^sha256-[A-Za-z0-9+/]{43}=$/, 'not an sha256 SRI');
@@ -52,6 +53,7 @@ export const RegistryArtifact = z.object({
   // sha256 of the uncompressed tar: the publisher's "did the bundle change?"
   // key, not something an installer verifies.
   contentHash: Integrity.nullish(),
+  signature: ArtifactSignature.nullish(),
 });
 export type RegistryArtifact = z.infer<typeof RegistryArtifact>;
 

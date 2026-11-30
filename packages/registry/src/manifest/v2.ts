@@ -10,6 +10,7 @@ import { NotificationType } from './notifications.ts';
 import { Permissions } from './permissions.ts';
 import { SettingsScope } from './settings-scope.ts';
 import { Storage } from './storage.ts';
+import { ArtifactSignature } from '../signature.ts';
 
 // Any optional field may arrive as an explicit null.
 const DependencyMap = z.record(z.string(), z.string()).nullish();
@@ -179,6 +180,7 @@ export const ArtifactRef = z.object({
   size: z.number().int().nonnegative(),
   sha256: z.string().nullish(),
   contentHash: z.string().nullish(),
+  signature: ArtifactSignature.nullish(),
 });
 export type ArtifactRef = z.infer<typeof ArtifactRef>;
 

@@ -61,4 +61,12 @@ export {
   schemaPath,
   schemaVersionOf,
 } from './spec.ts';
+export {
+  ArtifactSignature,
+  hexFromSri,
+  PublicKey,
+  publicKeyText,
+  signedMessage,
+  verifySignature,
+} from './signature.ts';
 export { base64, trimTrailingSlashes } from './text.ts';
