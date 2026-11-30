@@ -78,7 +78,7 @@ Synology the web SPA, `site.yml` the site. A break still turns a run red. **andr
 their jobs write the Gradle and cargo caches the pull requests read, and only
 main writes a cache.
 
-Prose opens no lane, with two exceptions. `docs/spec/**` opens **spec**, which
+Prose opens no lane, with three exceptions. `docs/spec/**` opens **spec**, which
 runs `bun run spec:check`. The requirement index is generated and committed, so
 a chapter edited without regenerating it is one way a prose change can be
 wrong. The script imports nothing, so it runs as a step of `required`,
@@ -88,6 +88,11 @@ The setup guides are the other: `docs/setup/**` and their translations in
 `apps/www/content/docs/**` open **site**, because kroma.tv compiles them into
 its `/docs` pages, and a guide that does not compile breaks the site build.
 `site.yml` deploys on them for the same reason.
+
+The release notes are the third: `releases/**` opens **synology**, and Build &
+Release builds on it too. The server embeds `releases/<version>/` as its in-app
+history, and `deploy.yml` reads the Release body at the candidate's sha, so a
+note merged without a new candidate would ship the old one.
 
 Every other lane excludes prose, including the markdown that lives inside a code
 tree. `modules/README.md` used to open the rust lane, where the shard list is

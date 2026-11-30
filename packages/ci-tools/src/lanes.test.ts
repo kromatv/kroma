@@ -9,6 +9,10 @@ describe('matchLanes', () => {
     expect(matchLanes(['README.md', 'docs/tv-pairing.md', '.claude/CLAUDE.md'])).toEqual(only());
   });
 
+  it('rebuilds the Synology package for a release note, which the server embeds', () => {
+    expect(matchLanes(['releases/0.1.39/en.md'])).toEqual(only('synology'));
+  });
+
   it('puts a server change in the rust and synology lanes only', () => {
     expect(matchLanes(['server/src/main.rs'])).toEqual(only('code', 'rust', 'synology'));
   });
