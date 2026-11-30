@@ -122,11 +122,11 @@ function Focusable<R extends AnySv = AnySv>({
   );
   const keyedFocus = useFocusVisibleBy(focused, source.focusHidden);
   const focusVisible = keyedFocus && (hovered || !source.pointerDriving());
-  const { ringToken, showRing, part, corner } = useRingOwner({ ring, visible: focusVisible });
 
   const animated = useFocusScale(focused || hovered, focusScale);
 
   const box = useRef<View>(null);
+  const owner = useRingOwner({ ring, visible: focusVisible, hovered, inert, box, label });
   // A callback ref, so it re-binds when this control swaps its host element (a
   // disabled <Focusable> renders a different one).
   const passthrough = useHoverPassthrough<View>();
@@ -194,7 +194,7 @@ function Focusable<R extends AnySv = AnySv>({
   const { dressed, focusedStyle, hoveredStyle, layers, paintedPressed, resolve, rest } =
     useFocusablePaint({
       recipe,
-      beneath: corner,
+      beneath: owner.corner,
       vars,
       states,
       style,
@@ -245,8 +245,8 @@ function Focusable<R extends AnySv = AnySv>({
     hoveredStyle,
     pressedStyle: paintedPressed,
     animated,
-    showRing,
-    ringToken,
+    showRing: owner.showRing,
+    ringToken: owner.ringToken,
     controlled,
     focused,
     focusVisible,
@@ -278,8 +278,8 @@ function Focusable<R extends AnySv = AnySv>({
         a11yState: stateProps,
         focusedStyle,
         animated,
-        showRing,
-        ringToken,
+        showRing: owner.showRing,
+        ringToken: owner.ringToken,
         focused,
         focusVisible,
         hovered,
@@ -309,7 +309,7 @@ function Focusable<R extends AnySv = AnySv>({
   );
 
   return (
-    <FocusRingPartProvider value={part}>
+    <FocusRingPartProvider value={owner.part}>
       {controlForm({
         controlled,
         scoped,

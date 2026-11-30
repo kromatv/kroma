@@ -64,19 +64,15 @@ One ring, everywhere: the theme's accent, four pixels wide. A control never pick
 </Scene>
 
 <Scene name="On a part">
-  `<FocusRing>` moves the ring onto one part of the control: the artwork of a tile, not the artwork and its caption. `lit` rings it under the pointer as well.
+  `<FocusRing>` moves the ring onto one part of the control: the artwork of a tile, not the artwork and its caption. The ring takes the part's corner, and a tile has no hover fill, so the part rings under the pointer as well as under the keys. A tile that holds a picture always names its part: on the control itself the ring wraps the caption too, on the control's corner, square when it has none.
 
   <Box row gap={28} p={16}>
     {['Alien', 'Dune'].map((title) => (
       <Focusable key={title} label={title} style={s.tile} onPress={() => {}}>
-        {({ hovered }) => (
-          <>
-            <FocusRing lit={hovered} style={s.art}>
-              <Box flex bg="surface3" />
-            </FocusRing>
-            <Text variant="label">{title}</Text>
-          </>
-        )}
+        <FocusRing style={s.art}>
+          <Box flex bg="surface3" />
+        </FocusRing>
+        <Text variant="label">{title}</Text>
       </Focusable>
     ))}
   </Box>

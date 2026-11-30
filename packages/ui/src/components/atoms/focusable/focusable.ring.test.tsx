@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Box } from '#ui/components/atoms/box';
 import { activeTheme } from '#ui/core';
 
 import { FocusRegion, FocusScope } from '#ui/lib/focus-scope.component';
 import { RingScope } from '#ui/lib/ring-scope.component';
-import { declared } from '#ui/testing';
+import { declared, wearsRing } from '#ui/testing';
+import { FocusRing } from './focus-ring.component';
 import { Focusable } from './focusable.component';
 
 afterEach(() => {
@@ -79,5 +81,77 @@ describe('the ring a control draws', () => {
     expect(declared(painted('Propre'), 'outlineOffset')).toBe(
       `${activeTheme().ring.focusLift.outlineOffset}px`,
     );
+  });
+});
+
+function Tile({ inert = false }: Readonly<{ inert?: boolean }>) {
+  return (
+    <Focusable label="Tuile" inert={inert} onPress={() => {}}>
+      <FocusRing asChild>
+        <Box testID="art" />
+      </FocusRing>
+    </Focusable>
+  );
+}
+
+const art = () => screen.getByTestId('art');
+
+describe('the ring a part wears', () => {
+  it('rings the part, not the control, under the pointer', () => {
+    render(<Tile />);
+
+    fireEvent.pointerEnter(painted('Tuile'));
+
+    expect(wearsRing(art())).toBe(true);
+    expect(wearsRing(painted('Tuile'))).toBe(false);
+  });
+
+  it('takes the ring back when the pointer leaves', () => {
+    render(<Tile />);
+
+    fireEvent.pointerEnter(painted('Tuile'));
+    fireEvent.pointerLeave(painted('Tuile'));
+
+    expect(wearsRing(art())).toBe(false);
+  });
+
+  it('leaves the part of an inert control unringed under the pointer', () => {
+    render(<Tile inert />);
+
+    fireEvent.pointerEnter(painted('Tuile'));
+
+    expect(wearsRing(art())).toBe(false);
+  });
+});
+
+describe('a ring drawn square around a picture', () => {
+  it('is flagged the first time it shows', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    screenWith(
+      <FocusRegion>
+        <Focusable autoFocus label="Affiche">
+          <img alt="" />
+        </Focusable>
+      </FocusRegion>,
+    );
+
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('<Focusable label="Affiche">'));
+  });
+
+  it('is not flagged when a part wears the ring', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    screenWith(
+      <FocusRegion>
+        <Focusable autoFocus label="Affiche">
+          <FocusRing>
+            <img alt="" />
+          </FocusRing>
+        </Focusable>
+      </FocusRegion>,
+    );
+
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('square ring'));
   });
 });

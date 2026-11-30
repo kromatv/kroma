@@ -920,7 +920,7 @@
     "clients/web/src/routes/_app.genres.$id.tsx": 1,
     "clients/web/src/routes/_app.genres.index.tsx": 1,
     "clients/web/src/routes/_app.my-list.tsx": 1,
-    "clients/web/src/routes/_app.people.$person.tsx": 3,
+    "clients/web/src/routes/_app.people.$person.tsx": 1,
     "clients/web/src/routes/_app.tsx": 1,
     "clients/web/src/routes/admin.backup.tsx": 1,
     "clients/web/src/routes/admin.storage.tsx": 2,

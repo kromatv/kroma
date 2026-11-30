@@ -11,6 +11,7 @@ import { useT } from '@kromatv/ui';
 import {
   Box,
   Focusable,
+  FocusRing,
   genreIcon,
   Icon,
   Img,
@@ -30,16 +31,10 @@ import { View, type ViewStyle } from 'react-native';
 import { wash } from '#web/shared/lib/art-styles';
 import { RouteLink } from '#web/shared/ui/route-link.component';
 
-const genreTile = svFor<{ root: StyleDecl; art: StyleDecl }>()({
+const genreTile = svFor<{ root: StyleDecl; frame: StyleDecl; art: StyleDecl }>()({
   slots: {
-    root: {
-      overflow: 'hidden',
-      aspect: 3 / 2,
-      radius: 'xl',
-      borderWidth: 1,
-      border: 'tint/6',
-      _hover: { border: 'accent/50' },
-    },
+    root: { aspect: 3 / 2, radius: 'xl' },
+    frame: { fill: true, overflow: 'hidden', radius: 'xl', borderWidth: 1, border: 'tint/6' },
     art: { fill: true },
   },
 });
@@ -77,27 +72,29 @@ export function GenreTile({ genre, count, backdrop }: Readonly<GenreTileProps>) 
   const icon = genreIcon(genre.slug);
   const label = genreLabel(t, findGenre(genre.slug) ?? genre.name);
   return (
-    <Focusable sv={genreTile} label={label} style={wash(from, to, 150, scope)} asChild>
+    <Focusable sv={genreTile} label={label} asChild>
       {({ hovered, slots }) => (
         <RouteLink to="/genres/$id" params={{ id: genreSegment(genre.slug) }}>
-          <Art src={backdrop} hovered={hovered} style={slots.art} />
-          <Box fill pointerEvents="none" style={tint(genre.slug, scope)} />
-          <Box
-            absolute
-            start={{ base: 16, md: 20 }}
-            end={{ base: 16, md: 20 }}
-            bottom={{ base: 14, md: 16 }}
-          >
-            <Box row align="center" gap={8}>
-              {icon ? <Icon name={icon} size={18} color="white" /> : null}
-              <Text variant="cardTitle" color="white">
-                {label}
+          <FocusRing style={[slots.frame, wash(from, to, 150, scope)]}>
+            <Art src={backdrop} hovered={hovered} style={slots.art} />
+            <Box fill pointerEvents="none" style={tint(genre.slug, scope)} />
+            <Box
+              absolute
+              start={{ base: 16, md: 20 }}
+              end={{ base: 16, md: 20 }}
+              bottom={{ base: 14, md: 16 }}
+            >
+              <Box row align="center" gap={8}>
+                {icon ? <Icon name={icon} size={18} color="white" /> : null}
+                <Text variant="cardTitle" color="white">
+                  {label}
+                </Text>
+              </Box>
+              <Text variant="meta" color="white/70" mt={2}>
+                {count}
               </Text>
             </Box>
-            <Text variant="meta" color="white/70" mt={2}>
-              {count}
-            </Text>
-          </Box>
+          </FocusRing>
         </RouteLink>
       )}
     </Focusable>
