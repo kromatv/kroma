@@ -208,6 +208,29 @@ jobs:
           github-token: ${{ github.token }}
       - run: bun run ci desktop-feed publish --tag desktop-stable --version "$VERSION" --sha "$SHA" feed
 
+  # The npm packages (the module SDK, the kit and the TV installer) under
+  # `latest`, at the promoted version. Build & Release is the workflow npm
+  # trusts to publish them, and the tag `publish` made with this token starts no
+  # workflow, so this dispatches it at that tag with `targets=packages`: those
+  # three alone are built from the tag, published, and checked on npm there.
+  packages:
+    name: Publish the npm packages under latest
+    needs: [verify, publish]
+    if: ${{ !inputs.prerelease }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write # dispatch Build & Release at the new tag
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.verify.outputs.version }}
+    steps:
+      - name: Dispatch Build & Release at the tag
+        run: |
+          gh workflow run release.yml --ref "$TAG" -f targets=packages
+          echo "::notice::Build & Release publishes the npm packages of $TAG: $GITHUB_SERVER_URL/$GH_REPO/actions/workflows/release.yml?query=branch%3A$TAG"
+
   # Shipping to testers is a DEPLOY act, not a build one - which is the whole
   # reason candidates do not do it. But moving publishing out of release.yml
   # left distribution on no path at all: the candidate skips it because it is
