@@ -1,14 +1,14 @@
 use std::sync::Arc;
 
 use anyhow::{anyhow, Result};
-use kroma_module_sdk::db::Pool;
+use kroma::db::Pool;
+use kroma::points::ForgetAsk;
 
 use crate::account::Account;
 use crate::failure::Failure;
 use crate::server::{Server, SERVER};
 use crate::store::{self, ServerKey, SignIn};
 use crate::web::Web;
-use crate::wire::ForgetAsk;
 
 /// The importer: the seven methods of the `importer` point, each in the file
 /// named after it, over the network and the importer's own database.

@@ -1,5 +1,5 @@
 use anyhow::Result;
-use kroma_module_sdk::http::Fetch;
+use kroma::http::Fetch;
 use serde_json::Value;
 
 use crate::dialect::Method;
@@ -66,7 +66,7 @@ mod tests {
     use std::net::{TcpListener, TcpStream};
     use std::sync::mpsc::{channel, Receiver};
 
-    use kroma_module_sdk::primitives::random_token;
+    use kroma::primitives::random_token;
     use serde_json::json;
 
     use super::*;

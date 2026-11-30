@@ -1,6 +1,6 @@
 use std::fs::File;
 
-use kroma_module_sdk::testing::{temp_dir, TempDir};
+use kroma::testing::{temp_dir, TempDir};
 
 use super::boxes::{boxed, full_box, Body};
 

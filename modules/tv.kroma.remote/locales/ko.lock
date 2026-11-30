@@ -1,6 +1,27 @@
 {
   "version": 1,
   "messages": {
+    "admin.aiSaving": "e68582f4 b43af42f mt",
+    "admin.customUrl": "e118b5d5 d4245dab mt",
+    "admin.customUrlHint": "dbd397dc c2a907d5 mt",
+    "admin.enableRemoteAccess": "7bcf655e 32ba221f mt",
+    "admin.remoteAccess": "64da4a4c f7aee9b7 mt",
+    "admin.remoteAccessDesc": "397f6c25 4dd0a1b8 mt",
+    "admin.remoteBinaryMissing": "6e5398a4 8c51d8e5 mt",
+    "admin.remoteConnected": "f77fcea9 3fed03c4 mt",
+    "admin.remoteConnecting": "613aa9f6 6334761a mt",
+    "admin.remoteDisconnected": "beda45ec 62c1114d mt",
+    "admin.remoteGetToken": "b9474253 325199ec mt",
+    "admin.remoteLogs": "26fc212b 1c0e589a mt",
+    "admin.remoteManaged": "311d0e43 86e46a68 mt",
+    "admin.remoteManagedHint": "bcee83f1 73dfde15 mt",
+    "admin.remoteNoLogs": "67984290 69d8d24e mt",
+    "admin.remoteSaved": "ed5aa4ef c957786d mt",
+    "admin.remoteSince": "b215cf5f 63cc4012 mt",
+    "admin.remoteToken": "4afd4609 9479ea39 mt",
+    "admin.remoteTokenHint": "ba5d8bb2 80627433 mt",
+    "admin.remoteTokenKeep": "c144ef84 896cb4a4 mt",
+    "common.save": "6e3b9b01 2995f74d mt",
     "nav.remote": "64da4a4c f7aee9b7 mt"
   }
 }

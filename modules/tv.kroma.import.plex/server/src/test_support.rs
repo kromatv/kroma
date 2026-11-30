@@ -1,19 +1,18 @@
 mod household;
 mod recorded;
 
-use kroma_module_sdk::db::migrate_store;
-use kroma_module_sdk::db::testing::{temp_pool, TempPool};
-use kroma_module_sdk::primitives::random_token;
+use kroma::db::migrate_store;
+use kroma::db::testing::{temp_pool, TempPool};
+use kroma::primitives::random_token;
 
 use crate::store::{MIGRATIONS, STEPS};
-use crate::MODULE_ID;
 
 pub(crate) use household::{Household, ACCOUNT, LOCAL, LOCAL_PLAIN, MACHINE, OWNER, RELAY, REMOTE};
 pub(crate) use recorded::{get, post, Seen, When};
 
 pub(crate) fn store() -> TempPool {
     let pool = temp_pool("plex-import");
-    migrate_store(&pool, MODULE_ID, MIGRATIONS, STEPS).unwrap();
+    migrate_store(&pool, kroma::id!(), MIGRATIONS, STEPS).unwrap();
     pool
 }
 

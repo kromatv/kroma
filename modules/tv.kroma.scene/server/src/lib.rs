@@ -154,6 +154,3 @@ pub use upgrade::{cutoff_unmet, upgrade_verdict, Reason, Verdict};
 
 #[cfg(test)]
 mod tests;
-
-pub mod module;
-pub use module::MODULE;

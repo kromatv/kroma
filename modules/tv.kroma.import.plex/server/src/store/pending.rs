@@ -1,5 +1,5 @@
 use anyhow::Result;
-use kroma_module_sdk::db::Pool;
+use kroma::db::Pool;
 
 /// A sign-in the owner has not finished on plex.tv yet, or has: `sign_in` then
 /// names what it became, so asking again answers the same thing.

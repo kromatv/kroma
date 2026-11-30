@@ -1056,6 +1056,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "kroma"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "axum",
+ "kroma-macros",
+ "kroma-module-host",
+ "kroma-module-runtime",
+ "kroma-module-sdk",
+ "kroma-module-wire",
+ "kroma-sqlite-guest",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tower",
+ "tracing",
+]
+
+[[package]]
 name = "kroma-db"
 version = "0.1.0"
 dependencies = [
@@ -1103,6 +1124,17 @@ name = "kroma-i18n"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+]
+
+[[package]]
+name = "kroma-macros"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "serde",
+ "serde_json",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -1231,18 +1263,13 @@ name = "kroma-vector"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "axum",
  "candle-core",
  "candle-nn",
  "candle-transformers",
- "kroma-module-runtime",
- "kroma-module-sdk",
+ "kroma",
  "kroma-weights",
- "serde",
  "serde_json",
  "tokenizers",
- "tokio",
- "tower",
  "tracing",
 ]
 

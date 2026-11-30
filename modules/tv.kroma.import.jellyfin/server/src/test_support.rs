@@ -2,15 +2,15 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use anyhow::{anyhow, Result};
-use kroma_module_sdk::db::apply_migrations;
-use kroma_module_sdk::db::testing::{temp_pool, TempPool};
-use kroma_module_sdk::primitives::random_token;
+use kroma::db::apply_migrations;
+use kroma::db::testing::{temp_pool, TempPool};
+use kroma::points::{ConnectAsk, Connected};
+use kroma::primitives::random_token;
 use serde_json::{json, Value};
 
 use crate::dialect::{Dialect, Method, EMBY, JELLYFIN};
 use crate::sign_ins::MIGRATIONS;
 use crate::web::{Answer, Request, Web};
-use crate::wire::{ConnectAsk, Connected};
 use crate::Importer;
 
 pub(crate) const ADDRESS: &str = "http://jellyfin.test:8096";
@@ -292,7 +292,7 @@ impl World {
     pub(crate) fn signed_in(&self) -> String {
         match self.importer.connect(&self.form(ADDRESS, "sam")).unwrap() {
             Connected::Ready { sign_in, .. } => sign_in,
-            Connected::Refused { reason, .. } => panic!("the sign-in was refused: {reason:?}"),
+            other => panic!("the sign-in was refused: {other:?}"),
         }
     }
 }

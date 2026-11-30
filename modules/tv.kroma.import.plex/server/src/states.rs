@@ -1,10 +1,10 @@
 use anyhow::{anyhow, Result};
+use kroma::points::{StatePage, StatesAsk, WatchState};
 
 use crate::library::{self, playable, Shelf};
 use crate::paging;
 use crate::plex::Plex;
 use crate::store::{self, ServerKey};
-use crate::wire::{StatePage, StatesAsk, WatchState};
 use crate::xml::Element;
 
 enum Reader {
@@ -77,6 +77,7 @@ fn state(item: &Element, changed_since: Option<i64>) -> Option<WatchState> {
         position_ms: position,
         duration_ms: item.number("duration"),
         last_played_at,
+        favourite: false,
     })
 }
 

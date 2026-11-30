@@ -1,11 +1,11 @@
 use std::collections::BTreeMap;
 
 use anyhow::{bail, Result};
+use kroma::points::{ExternalIds, Series, Title, TitleKind, TitlePage, TitlesAsk};
 
 use crate::client::Session;
 use crate::jellyfin::{Item, ItemsPage};
 use crate::queries::{by_ids, in_library, paged, titles_and_shows, with_fields, Window};
-use crate::wire::{ExternalIds, Series, Title, TitleKind, TitlePage, TitlesAsk};
 use crate::Importer;
 
 const TITLE_FIELDS: &str = "Path,ProviderIds,MediaSourceCount";

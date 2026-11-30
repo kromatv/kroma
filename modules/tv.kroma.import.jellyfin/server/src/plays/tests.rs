@@ -84,6 +84,7 @@ fn a_watched_film_is_one_play_at_the_time_it_was_last_played() {
             user: ANA.to_string(),
             title: HEAT.to_string(),
             played_at: 1_700_000_000,
+            duration_ms: None,
         }
     );
 }

@@ -43,7 +43,7 @@ Updated-At: 1585769946
 Version: 1.18.8.2527-740d4c206
 ";
 
-fn found(lan: &Heard) -> Vec<ServerRef> {
+fn found(lan: &Heard) -> Vec<Server> {
     discover(lan, &DiscoverAsk::default()).unwrap().servers
 }
 
@@ -67,7 +67,7 @@ fn a_server_that_answers_is_found_at_its_address_and_port() {
 
     assert_eq!(
         servers,
-        [ServerRef {
+        [Server {
             id: "646ab0aa8a01c543e94ba975f6fd6efadc36b7".to_string(),
             name: "Living room".to_string(),
             address: Some("http://192.168.1.2:32400".to_string()),

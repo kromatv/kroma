@@ -2,12 +2,12 @@
 //! watched or started. It keeps no older one.
 
 use anyhow::{anyhow, Result};
+use kroma::points::{Play, PlayPage, PlaysAsk};
 
 use crate::jellyfin::{Item, ItemsPage, Listing, User};
 use crate::queries::{films_and_episodes, filtered, page_rows, paged, with_user_data, Window};
 use crate::states::last_played;
 use crate::survey::{PLAYED, STARTED};
-use crate::wire::{Play, PlayPage, PlaysAsk};
 use crate::Importer;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -100,6 +100,7 @@ fn play(user: &str, item: &Item) -> Option<Play> {
         user: user.to_string(),
         title: item.id.clone(),
         played_at,
+        duration_ms: None,
     })
 }
 

@@ -1,5 +1,5 @@
 use anyhow::Result;
-use kroma_module_sdk::db::Pool;
+use kroma::db::Pool;
 
 use super::ServerKey;
 

@@ -1,8 +1,6 @@
-use axum::body::{to_bytes, Body};
-use axum::http::{header, Request, StatusCode};
-use kroma_module_sdk::host::testing::StubHost;
+use kroma::testing::{StubHost, TestApp};
+use kroma::{Module, Router};
 use serde_json::{json, Value};
-use tower::ServiceExt;
 
 use super::*;
 
@@ -10,25 +8,30 @@ use crate::test_support::{mint, post, Household, MACHINE};
 
 const PIN: &str = r#"<pin id="4242" code="{{code}}" authToken=""/>"#;
 
-fn app(home: &Household) -> Router {
-    let host = StubHost::with_store(home.pool.clone());
-    routes_over::<StubHost>(home.web.clone()).with_state(host)
+struct Over(Reader);
+
+impl Module for Over {
+    fn points(&self) -> Router {
+        importer::provide(self.0.clone())
+    }
 }
 
-fn asked(method: &str, body: String) -> Request<Body> {
-    Request::post(format!("/_port/importer/{method}"))
-        .header(header::CONTENT_TYPE, "application/json")
-        .body(Body::from(body))
-        .unwrap()
+fn reading(home: &Household, lan: impl Lan + 'static) -> TestApp {
+    let reader = Reader::reaching(home.web.clone(), Arc::new(lan));
+    TestApp::with_host(Over(reader), StubHost::with_store(home.pool.clone()))
 }
 
-async fn answer(app: Router, method: &str, ask: Value) -> Value {
-    let response = app.oneshot(asked(method, ask.to_string())).await.unwrap();
-    let body = to_bytes(response.into_body(), 1 << 20).await.unwrap();
-    serde_json::from_slice(&body).unwrap()
+fn app(home: &Household) -> TestApp {
+    reading(home, Udp)
 }
 
-#[tokio::test]
+async fn answer(app: TestApp, method: &str, ask: Value) -> Value {
+    app.post(&format!("/_port/importer/{method}"), ask)
+        .await
+        .json()
+}
+
+#[kroma::test]
 async fn connect_answers_the_envelope_the_core_reads() {
     let home = Household::new();
     let code = mint("code");
@@ -48,7 +51,7 @@ async fn connect_answers_the_envelope_the_core_reads() {
     assert!(answer["Ok"]["expiresAt"].as_i64().unwrap() > 1_700_000_000);
 }
 
-#[tokio::test]
+#[kroma::test]
 async fn every_method_of_the_point_answers_for_a_signed_in_owner() {
     let (home, sign_in) = Household::signed_in();
     let on_server = json!({ "signIn": sign_in, "server": MACHINE });
@@ -93,7 +96,7 @@ async fn every_method_of_the_point_answers_for_a_signed_in_owner() {
     assert_eq!(forgotten, json!({ "Ok": null }));
 }
 
-#[tokio::test]
+#[kroma::test]
 async fn a_failure_of_the_importer_is_an_err_with_the_reason() {
     let home = Household::new();
 
@@ -110,17 +113,16 @@ async fn a_failure_of_the_importer_is_an_err_with_the_reason() {
     );
 }
 
-#[tokio::test]
+#[kroma::test]
 async fn an_ask_past_the_size_any_ask_has_is_refused_before_it_is_read() {
     let home = Household::new();
-    let padding = "x".repeat(MAX_ASK_BYTES);
+    let padding = "x".repeat(64 * 1024);
 
     let response = app(&home)
-        .oneshot(asked("forget", json!({ "signIn": padding }).to_string()))
-        .await
-        .unwrap();
+        .post("/_port/importer/forget", json!({ "signIn": padding }))
+        .await;
 
-    assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE);
+    assert_eq!(response.status(), 413);
 }
 
 struct OneServerAnswers;
@@ -137,11 +139,10 @@ impl Lan for OneServerAnswers {
     }
 }
 
-#[tokio::test]
+#[kroma::test]
 async fn discover_answers_the_servers_found_on_the_network() {
     let home = Household::new();
-    let host = StubHost::with_store(home.pool.clone());
-    let app = routes_reaching::<StubHost>(home.web.clone(), Arc::new(OneServerAnswers)).with_state(host);
+    let app = reading(&home, OneServerAnswers);
 
     let answered = answer(app, "discover", json!({ "waitMs": 500 })).await;
 
@@ -150,3 +151,5 @@ async fn discover_answers_the_servers_found_on_the_network() {
         json!({ "Ok": { "servers": [{ "id": "srv", "name": "Den", "address": "http://192.168.1.2:32400" }] } })
     );
 }
+
+mod conformance;

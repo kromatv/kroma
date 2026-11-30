@@ -73,7 +73,7 @@ fn a_server_that_answers_is_found_by_its_id_and_name() {
         [Server {
             id: "5f2c1d3e4b6a4c8e9d0f1a2b3c4d5e6f".to_string(),
             name: "Living room".to_string(),
-            address: "http://192.168.1.2:8096".to_string(),
+            address: Some("http://192.168.1.2:8096".to_string()),
         }]
     );
 }
@@ -85,7 +85,10 @@ fn the_address_is_the_one_the_answer_came_from_with_the_port_it_names() {
 
     let servers = found(&lan, &JELLYFIN);
 
-    assert_eq!(servers[0].address, "https://192.168.1.7:8920");
+    assert_eq!(
+        servers[0].address.as_deref(),
+        Some("https://192.168.1.7:8920")
+    );
 }
 
 #[test]

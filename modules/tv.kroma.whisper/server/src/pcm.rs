@@ -3,8 +3,8 @@
 use std::fs::File;
 use std::path::Path;
 
-use kroma_module_sdk::host::media::{self, Pcm, SampleFormat};
-use kroma_module_sdk::primitives::random_token;
+use kroma::host::media::{self, Pcm, SampleFormat};
+use kroma::primitives::random_token;
 
 const WHISPER_READS: Pcm = Pcm {
     sample_rate: 16_000,
@@ -34,8 +34,8 @@ mod tests {
     use std::io::Read;
     use std::process::Command;
 
-    use kroma_module_sdk::primitives::input;
-    use kroma_module_sdk::testing::temp_dir;
+    use kroma::primitives::input;
+    use kroma::testing::temp_dir;
 
     use super::*;
 

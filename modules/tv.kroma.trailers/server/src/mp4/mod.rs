@@ -54,7 +54,7 @@ mod tests {
 
     use boxes::{children, need, Reader};
     use fixture::{audio_fragments, video_fragments};
-    use kroma_module_sdk::testing::temp_dir;
+    use kroma::testing::temp_dir;
 
     fn sample_bytes(file: &[u8], stbl: &[u8]) -> Vec<Vec<u8>> {
         let stsz = need(stbl, b"stsz").unwrap();

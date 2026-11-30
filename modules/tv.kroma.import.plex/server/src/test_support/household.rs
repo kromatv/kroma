@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use kroma_module_sdk::db::testing::TempPool;
+use kroma::db::testing::TempPool;
 
 use super::recorded::{get, Recorded};
 use super::{filled, mint, store};

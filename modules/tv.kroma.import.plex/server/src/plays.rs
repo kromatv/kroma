@@ -1,11 +1,11 @@
 use anyhow::Result;
+use kroma::points::{Play, PlayPage, PlaysAsk};
 
 use crate::library::playable;
 use crate::paging;
 use crate::plex::Plex;
 use crate::server::{is_key, Ask};
 use crate::store::ServerKey;
-use crate::wire::{Play, PlayPage, PlaysAsk};
 use crate::xml::Element;
 
 const HISTORY: &str = "/status/sessions/history/all";
@@ -59,6 +59,7 @@ fn play(row: &Element, owner: &str) -> Option<Play> {
         user: user.to_string(),
         title,
         played_at: row.number("viewedAt")?,
+        duration_ms: None,
     })
 }
 

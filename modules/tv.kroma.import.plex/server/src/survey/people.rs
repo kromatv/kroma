@@ -1,5 +1,6 @@
+use kroma::points::User;
+
 use crate::account::{Friend, Me, Share};
-use crate::wire::User;
 
 const PIN: &str = "pin";
 
@@ -84,7 +85,7 @@ fn with_a_row(share: &Share, friend: Option<&Friend>, opened: Option<String>) ->
         libraries,
         finer_limits: friend.map(finer_limits).unwrap_or_default(),
         state_locked: token.is_none(),
-        state_needs: (protected && token.is_none()).then_some(PIN),
+        state_needs: (protected && token.is_none()).then(|| PIN.to_owned()),
     };
     Person { user, token }
 }
@@ -108,12 +109,12 @@ fn without_a_row(friend: &Friend, machine: &str, opened: Option<String>) -> Opti
         libraries: Vec::new(),
         finer_limits: finer_limits(friend),
         state_locked: token.is_none(),
-        state_needs: (friend.protected && token.is_none()).then_some(PIN),
+        state_needs: (friend.protected && token.is_none()).then(|| PIN.to_owned()),
     };
     Some(Person { user, token })
 }
 
-fn finer_limits(friend: &Friend) -> Vec<&'static str> {
+fn finer_limits(friend: &Friend) -> Vec<String> {
     let mut limits = Vec::new();
     let keys = friend
         .filters
@@ -126,8 +127,8 @@ fn finer_limits(friend: &Friend) -> Vec<&'static str> {
             "label" => "label",
             _ => "filter",
         };
-        if !limits.contains(&limit) {
-            limits.push(limit);
+        if !limits.iter().any(|kept| kept == limit) {
+            limits.push(limit.to_owned());
         }
     }
     limits

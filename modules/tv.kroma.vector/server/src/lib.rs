@@ -16,12 +16,13 @@
 
 use std::sync::Arc;
 
+use kroma::points::embedder;
+use kroma::prelude::*;
+
 mod lexical;
 pub use lexical::LexicalEmbedder;
 
-// The out-of-process provider routes (the `.kmod`'s embedder-over-HTTP surface).
 mod serve;
-pub use serve::embedder_routes;
 
 #[cfg(feature = "semantic")]
 mod candle;
@@ -80,8 +81,15 @@ fn l2_normalize(v: &mut [f32]) {
     }
 }
 
-pub mod module;
-pub use module::MODULE;
+/// The vector module: it answers the core's `embedder` point with the
+/// [`default_embedder`], built once when the module starts.
+pub struct VectorModule;
+
+impl Module for VectorModule {
+    fn points(&self) -> Router {
+        embedder::provide(serve::Embedding(default_embedder()))
+    }
+}
 
 #[cfg(test)]
 mod tests {

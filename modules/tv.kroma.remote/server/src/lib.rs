@@ -21,8 +21,6 @@
 //! (SIGKILL, a crash) leaves an untracked `cloudflared` still serving the
 //! tunnel, so the next start sweeps for one before reconciling.
 
-#![allow(clippy::result_large_err)]
-
 mod access;
 mod module;
 mod process;
@@ -33,8 +31,4 @@ mod supervise;
 mod test_support;
 
 pub use access::{RemoteAccess, RemoteStatus};
-pub use module::{server_module, RemoteModule, MODULE_ID};
-pub use routes::routes;
-
-use kroma_module_sdk::EmbeddedModule;
-pub const MODULE: EmbeddedModule = kroma_module_sdk::embedded_module!();
+pub use module::RemoteModule;

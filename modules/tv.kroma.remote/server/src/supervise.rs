@@ -2,10 +2,10 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Duration;
 
+use kroma::host::process::Child;
+use kroma::host::{run_blocking, HostCtx};
+use kroma::tokio;
 use tracing::{info, warn};
-
-use kroma_module_sdk::host::process::Child;
-use kroma_module_sdk::host::{run_blocking, HostCtx};
 
 use crate::access::RemoteAccess;
 use crate::process::{drain, spawn_tunnel};
@@ -68,7 +68,7 @@ impl RemoteAccess {
                     Ok(child) => {
                         g.child = Some(child);
                         g.running = true;
-                        g.since = Some(kroma_module_sdk::primitives::now_iso8601());
+                        g.since = Some(kroma::primitives::now_iso8601());
                         info!("remote access: cloudflared connector started");
                     }
                     Err(e) => {
@@ -151,8 +151,6 @@ impl RemoteAccess {
 #[cfg(all(test, unix))]
 mod tests {
     use serde_json::json;
-
-    use kroma_module_sdk::host::HostCtx;
 
     use crate::test_support::{
         enabled, eventually, host, install_inert_file, install_script, remote_for, EXITING, RUNNING,

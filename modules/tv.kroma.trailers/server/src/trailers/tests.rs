@@ -1,6 +1,6 @@
 use super::*;
 
-use kroma_module_sdk::testing::temp_dir;
+use kroma::testing::temp_dir;
 use serde_json::json;
 
 use crate::mp4::fixture::{audio_fragments, video_fragments};
