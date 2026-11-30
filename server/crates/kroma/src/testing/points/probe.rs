@@ -54,9 +54,10 @@ impl<'a> Probe<'a> {
         let Some(first) = self.reach(b"{}") else {
             return false;
         };
+        let unrouted = unrouted(self.info.envelope, &first);
         match first.status {
-            404 if self.info.optional => false,
-            404 | 405 => {
+            404 if unrouted && self.info.optional => false,
+            404 | 405 if unrouted => {
                 self.fail(format!("is not mounted ({})", first.status));
                 false
             }
@@ -184,4 +185,8 @@ fn with_unknown_key(ask: Value) -> Value {
 fn is_octet_stream(answered: &Response) -> bool {
     let kind = answered.header("content-type");
     kind.is_some_and(|kind| kind.starts_with("application/octet-stream"))
+}
+
+fn unrouted(envelope: Envelope, answered: &Response) -> bool {
+    answered.status == 405 || envelope != Envelope::Bytes || answered.text().is_empty()
 }

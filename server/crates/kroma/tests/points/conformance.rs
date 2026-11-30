@@ -1,9 +1,10 @@
 use std::sync::{Arc, Mutex};
 
 use axum::Json;
+use axum::http::StatusCode;
 use axum::routing::post;
 use kroma::point::Routes;
-use kroma::points::{DiscoverAsk, EmbedderMeta, embedder, importer};
+use kroma::points::{DiscoverAsk, EmbedderMeta, embedder, importer, trailer};
 use kroma::testing::{Report, conformance};
 use serde_json::{Value, json};
 
@@ -128,4 +129,16 @@ async fn an_ask_given_to_the_run_replaces_the_contracts_examples() {
     assert!(of("discover", report.failures()).is_empty(), "{report:?}");
     assert!(asked.iter().any(|body| body.contains(r#""waitMs":0"#)));
     assert!(!asked.iter().any(|body| body.contains("1500")), "{asked:?}");
+}
+
+#[tokio::test]
+async fn a_bytes_method_answering_404_with_a_reason_is_mounted() {
+    let routes = kroma::Router::new().route(
+        "/_port/trailer/read",
+        post(|| async { (StatusCode::NOT_FOUND, "never fetched") }),
+    );
+
+    let report = conformance::<trailer::Point>(support::stated(routes)).await;
+
+    assert!(of("read", report.failures()).is_empty(), "{report:?}");
 }
