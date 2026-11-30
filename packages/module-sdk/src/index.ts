@@ -65,6 +65,7 @@ export {
 } from './scope';
 export type { SharedModule } from './shared';
 export {
+  HOT_EVENT,
   PUBLIC_NAME,
   REMOTE_ENTRY,
   REMOTE_SHARED,
