@@ -30,6 +30,7 @@ stage! {
 // makes them eligible that is the probe dependency, encoded as a filter.
 fn enumerate(state: &SharedState) -> Result<Vec<(String, String)>> {
     let items = crate::db::list_items(&state.db, None)?;
+    let sigs = super::FileSigs::recorded(state)?;
     Ok(items
         .into_iter()
         .filter_map(|i| {
@@ -37,7 +38,7 @@ fn enumerate(state: &SharedState) -> Result<Vec<(String, String)>> {
             if i.duration_ms.unwrap_or(0) == 0 {
                 return None;
             }
-            let sig = super::sig_for_path(abs);
+            let sig = sigs.of(abs);
             Some((i.id, sig))
         })
         .collect())

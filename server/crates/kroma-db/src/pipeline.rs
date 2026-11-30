@@ -21,6 +21,6 @@ pub use ops::{
     retry_backoff_ms, TaskResult, UNREADABLE_SIG,
 };
 pub use query::{
-    counts, failed_tasks, item_titles, raw_items, raw_shows, show_titles, stage_stat,
-    stage_statuses, task_status, worst_status, RawItem,
+    counts, failed_tasks, item_titles, raw_items, raw_shows, recorded_file_sigs, show_titles,
+    stage_stat, stage_statuses, task_status, worst_status, RawItem,
 };
