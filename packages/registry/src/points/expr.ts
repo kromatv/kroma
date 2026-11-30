@@ -30,8 +30,10 @@ interface Read {
 
 const WORD = /^[A-Za-z][A-Za-z0-9]*/;
 
+const PRIMITIVE_WORDS: ReadonlySet<string> = new Set(PRIMITIVES);
+
 function isPrimitive(word: string): word is Primitive {
-  return PRIMITIVES.some((p) => p === word);
+  return PRIMITIVE_WORDS.has(word);
 }
 
 function readWord(text: string, at: number): Read | null {
@@ -70,7 +72,7 @@ function readExpr(text: string, at: number): Read | null {
  *  the text is not one expression with nothing around it. */
 export function parseExpr(text: string): Expr | null {
   const read = readExpr(text, 0);
-  return read && read.end === text.length ? read.expr : null;
+  return read?.end === text.length ? read.expr : null;
 }
 
 /** The type names an expression reaches, at any depth. */

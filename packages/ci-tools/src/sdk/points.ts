@@ -18,5 +18,5 @@ export function stagePoints(repo: string, to: string): string[] {
   for (const [name, from] of staged) {
     copyFileSync(from, join(out, name));
   }
-  return staged.map(([name]) => name).sort();
+  return staged.map(([name]) => name).sort((a, b) => a.localeCompare(b));
 }
