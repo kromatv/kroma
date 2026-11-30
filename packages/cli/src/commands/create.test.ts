@@ -75,8 +75,8 @@ describe('createCommand outside a checkout', () => {
       'package.json',
       'rust-toolchain.toml',
       'server/Cargo.toml',
-      'server/src/bin/module.rs',
       'server/src/lib.rs',
+      'server/src/main.rs',
       'tsconfig.json',
       'ui/src/NotesPage.tsx',
       'ui/src/module.tsx',
@@ -131,19 +131,18 @@ describe('createCommand outside a checkout', () => {
     });
   });
 
-  it('writes a crate that builds a component, with axum and tokio picked per target', async () => {
+  it('writes a crate whose main is the module, over the one kroma crate', async () => {
     const cwd = plain();
 
     await create(cwd, { kind: 'server' });
 
     const at = join(cwd, 'tv.acme.notes');
     const cargo = readFileSync(join(at, 'server', 'Cargo.toml'), 'utf8');
-    expect(readFileSync(join(at, 'server', 'src', 'bin', 'module.rs'), 'utf8')).toContain(
-      'kroma_module_runtime::module_main!(',
+    expect(readFileSync(join(at, 'server', 'src', 'main.rs'), 'utf8')).toBe(
+      'kroma::main!(kroma_module_notes::NotesModule);\n',
     );
-    expect(cargo).toContain(`[target.'cfg(target_family = "wasm")'.dependencies]`);
-    expect(cargo).toContain(`[target.'cfg(not(target_family = "wasm"))'.dependencies]`);
-    expect(cargo.slice(0, cargo.indexOf('[target.'))).not.toMatch(/^(axum|tokio) =/m);
+    expect(cargo).toMatch(/^kroma = \{ path = "[^"]+\/kroma" \}$/m);
+    expect(cargo).not.toContain('[profile.');
     expect(readFileSync(join(at, 'rust-toolchain.toml'), 'utf8')).toContain(
       'targets = ["wasm32-wasip2"]',
     );

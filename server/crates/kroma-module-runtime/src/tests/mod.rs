@@ -14,7 +14,7 @@ use axum::response::IntoResponse;
 use axum::{Json, Router};
 use kroma_http::loopback::unix_url;
 use kroma_http::Loopback;
-use kroma_module_host::{async_trait, ModuleJob, ServerModule};
+use kroma_module_host::{async_trait, BlockingFailed, ModuleJob, ServerModule};
 
 use crate::env::Env;
 use crate::serve::started;
@@ -120,7 +120,24 @@ impl ServerModule<RemoteHost> for Demo {
                 schedule: None,
                 run: explode,
             },
+            ModuleJob {
+                key: "demo.own",
+                category: "maintenance",
+                schedule: None,
+                run: fail,
+            },
         ]
+    }
+
+    async fn run_job(
+        &self,
+        host: RemoteHost,
+        job: &ModuleJob<RemoteHost>,
+    ) -> Result<anyhow::Result<()>, BlockingFailed> {
+        if job.key == "demo.own" {
+            return Ok(Ok(()));
+        }
+        job.run_with(host).await
     }
 
     fn events(&self) -> Vec<&'static str> {
