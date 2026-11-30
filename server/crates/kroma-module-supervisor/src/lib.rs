@@ -66,6 +66,7 @@ const NATIVE_BINARY: &str = "module";
 const HELPERS_DIR: &str = "helpers";
 const LOCALES_DIR: &str = "locales";
 const STAGING_PREFIX: &str = ".staging-";
+const COMPILED_COPY_FILES: [&str; 2] = ["module.cwasm", "module.stamp"];
 
 /// Where a module's own log lines go, as `(module_id, line)`. `None` drops them.
 pub type LogSink = Arc<dyn Fn(&str, &str) + Send + Sync>;

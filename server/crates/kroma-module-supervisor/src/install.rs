@@ -9,7 +9,8 @@ use super::core_ceiling::within_third_party_ceiling;
 use super::lifecycle::native_build;
 use super::manifests::check_interface;
 use super::{
-    check_manifest_schema, Accept, AsksForMore, Supervisor, MODULE_COMPONENT, NATIVE_BINARY, STAGING_PREFIX,
+    check_manifest_schema, Accept, AsksForMore, Supervisor, COMPILED_COPY_FILES, MODULE_COMPONENT, NATIVE_BINARY,
+    STAGING_PREFIX,
 };
 
 mod bundle;
@@ -82,6 +83,7 @@ impl Supervisor {
             self.check_accepted(&id, &manifest, origin)?;
             self.stop(&id);
             let dest = self.installed_dir(&id);
+            carry_compiled_copy(&dest, &staging);
             let _ = std::fs::remove_dir_all(&dest);
             std::fs::rename(&staging, &dest)?;
             // Before `spawn` below, which reads the manifest again to build the
@@ -163,6 +165,12 @@ impl Supervisor {
     fn staging_dir(&self) -> std::path::PathBuf {
         self.installed_root()
             .join(format!("{STAGING_PREFIX}{}", rand::random::<u32>()))
+    }
+}
+
+fn carry_compiled_copy(from: &Path, to: &Path) {
+    for name in COMPILED_COPY_FILES {
+        let _ = std::fs::rename(from.join(name), to.join(name));
     }
 }
 

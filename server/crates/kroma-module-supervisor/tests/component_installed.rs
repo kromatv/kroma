@@ -8,7 +8,7 @@ use kroma_module_supervisor::MODULE_COMPONENT;
 mod component_support;
 mod install_support;
 
-use component_support::wasm::guest_component;
+use component_support::wasm::{guest_component, lifecycle_component};
 use component_support::{DECLARES, FIRST_PARTY, GUEST, STORES, Server, place_component, seed_core};
 
 const HOST_FILES: [&str; 5] = ["module.json", "origin.json", MODULE_COMPONENT, "module.cwasm", "module.stamp"];
@@ -109,6 +109,51 @@ fn a_compiled_copy_changed_after_it_was_kept_is_compiled_again() {
         "{said:?}"
     );
     assert!(!said.iter().any(|line| line.contains("from its compiled copy")), "{said:?}");
+}
+
+fn install_guest(server: &Server, component: &[u8]) {
+    let manifest = install_support::current(&format!(
+        r#""id": "{GUEST}", "name": "Stub", "version": "1.0.0" {DECLARES}"#
+    ));
+    let bundle = install_support::tar_with_component(&manifest, component);
+    server
+        .supervisor
+        .install(&bundle, None, install_support::uploaded())
+        .unwrap();
+}
+
+fn starts(server: &Server) -> Vec<String> {
+    let said = server.said.lock().unwrap();
+    said.iter()
+        .filter(|line| line.contains("contained:"))
+        .cloned()
+        .collect()
+}
+
+#[test]
+fn a_bundle_installed_again_with_the_same_component_starts_from_its_compiled_copy() {
+    let server = Server::new("component-installed-again", NetworkAction::Direct);
+
+    install_guest(&server, guest_component());
+    install_guest(&server, guest_component());
+    let endpoint = server.supervisor.endpoint_of(GUEST).unwrap();
+
+    assert_eq!(server.get(&endpoint, "/echo").text(), "still here");
+    let started = starts(&server);
+    assert_eq!(started.len(), 2, "{started:?}");
+    assert!(started[1].contains("from its compiled copy"), "{started:?}");
+}
+
+#[test]
+fn a_bundle_installed_with_another_component_compiles_it() {
+    let server = Server::new("component-installed-other", NetworkAction::Direct);
+
+    install_guest(&server, guest_component());
+    install_guest(&server, lifecycle_component());
+
+    let started = starts(&server);
+    assert_eq!(started.len(), 2, "{started:?}");
+    assert!(!started[1].contains("from its compiled copy"), "{started:?}");
 }
 
 #[test]
