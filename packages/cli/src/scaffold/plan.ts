@@ -124,14 +124,18 @@ export function sdkSpec(v: Versions, inRepo: boolean): string {
   return v.sdk === '0.0.0' ? '*' : `^${v.sdk}`;
 }
 
-/** The template trees a kind is rendered from. */
-export function treesFor(kind: Kind): string[] {
+/** The template trees a module is rendered from: its kind's, and the first
+ *  migration when it keeps a database. */
+export function treesFor(a: Pick<Answers, 'kind' | 'storage'>): string[] {
   const trees = ['base'];
-  if (kind !== 'server') {
+  if (a.kind !== 'server') {
     trees.push('ui');
   }
-  if (kind !== 'ui') {
+  if (a.kind !== 'ui') {
     trees.push('server');
+  }
+  if (a.storage) {
+    trees.push('storage');
   }
   return trees.map((t) => join(CLI_ROOT, 'templates', t));
 }
@@ -142,13 +146,13 @@ export function skipInRepo(rel: string): boolean {
   return rel === 'rust-toolchain.toml' || rel === '.cargo/config.toml' || rel === '.gitignore';
 }
 
-const FIRST_STEP = `
+const SCHEMA_HOOKS = `
+    fn migrations(&self) -> &'static str {
+        SCHEMA.baseline
+    }
+
     fn steps(&self) -> &'static [Step] {
-        &[Step {
-            name: "notes",
-            run: Run::Sql("CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL);"),
-            rebuilds: false,
-        }]
+        SCHEMA.steps
     }
 `;
 
@@ -169,11 +173,12 @@ const OUTSIDE = {
 
 const WITH_STORAGE = {
   SDK_FEATURES: ', features = ["storage"]',
-  STEPS: FIRST_STEP,
-  DB_USE: 'use kroma::db::{Run, Step};\n',
+  STEPS: SCHEMA_HOOKS,
+  DB_USE: 'use kroma::db::{Migrations, Step};\n',
+  SCHEMA: '\nconst SCHEMA: Migrations = kroma::migrations!();\n',
 };
 
-const WITHOUT_STORAGE = { SDK_FEATURES: '', STEPS: '', DB_USE: '' };
+const WITHOUT_STORAGE = { SDK_FEATURES: '', STEPS: '', DB_USE: '', SCHEMA: '' };
 
 export function templateVars(a: Answers, v: Versions): Vars {
   const slug = slugOf(a.id);

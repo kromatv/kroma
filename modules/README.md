@@ -81,9 +81,15 @@ release-name parser, is one).
 ### Iterating against a server
 
 ```bash
-bun run kroma login http://localhost:4040      # once; an account with settings.manage
+bun run kroma login http://localhost:4040      # once; approve the code in a browser
 bun run kroma dev modules/tv.kroma.remote      # build, install, rebuild on every save
 ```
+
+`kroma login` prints a four-digit code and the page that approves it, and
+opens that page when it can (`--no-browser` skips it). Approve the code there,
+signed in as an account with `settings.manage`, and the CLI keeps the session
+token in `~/.config/kroma/cli.json`. A script or CI signs in with a password
+instead: `--email` and `--password`, or `KROMA_EMAIL` and `KROMA_PASSWORD`.
 
 `kroma dev` uploads a debug build to the server and re-uploads whichever half
 changed on every save: the server replaces the running module and keeps its
@@ -98,7 +104,10 @@ bun run kroma create tv.kroma.notes          # a few questions; lands in modules
 ```
 
 The scaffold is the layout above: a manifest, a page, a server crate with one
-admin route, both locales, and the `package.json` that links the SDK. Outside
+admin route, both locales, and the `package.json` that links the SDK. A module
+that keeps a database also gets `migrations/0001_notes.sql`, already locked, read
+by `kroma::migrations!()` (see
+[Changing the module's own schema](#changing-the-modules-own-schema)). Outside
 this repository `bunx @kromatv/sdk create` produces the same project against the one
 public package, `@kromatv/sdk`, declarations only (`docs/module-sdk-publishing.md`).
 `modules/tv.kroma.import.emby/` is a real one written this way.
@@ -1189,14 +1198,14 @@ migrations/
   migrations.lock      the sha256 of every file above
 ```
 
-`kroma_module_sdk::migrations!()` reads the folder when the crate compiles, so
+`kroma::migrations!()` reads the folder when the crate compiles, so
 nothing is read at run time and the bundle runs on any server that runs modules
 with storage:
 
 ```rust
-use kroma_module_sdk::db::{Migrations, Step};
+use kroma::db::{Migrations, Step};
 
-const SCHEMA: Migrations = kroma_module_sdk::migrations!();
+const SCHEMA: Migrations = kroma::migrations!();
 
 fn migrations(&self) -> &'static str {
     SCHEMA.baseline
