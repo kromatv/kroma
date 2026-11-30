@@ -10,7 +10,7 @@ use crate::env::{Env, Startup};
 #[cfg(any(target_family = "wasm", test))]
 use crate::events::{event_router, register_events, wanted_topics, Subscribers};
 #[cfg(any(target_family = "wasm", test))]
-use crate::jobs::{collect_jobs, job_router, register_jobs};
+use crate::jobs::{job_router, job_specs, register_jobs, JobTable};
 #[cfg(any(target_family = "wasm", test))]
 use crate::migrations::apply_module_migrations;
 use crate::remote_host::RemoteHost;
@@ -128,7 +128,7 @@ pub(crate) async fn started(
         }
     }
 
-    let (job_fns, job_specs) = collect_jobs(&modules);
+    let (jobs, specs) = (JobTable::of(&modules), job_specs(&modules));
     let topics = wanted_topics(&modules);
 
     // `extra`'s `/_port/*` routes are ALSO reachable through the core reverse
@@ -150,8 +150,8 @@ pub(crate) async fn started(
             app = app.merge(routes);
         }
     }
-    if !job_fns.is_empty() {
-        app = app.merge(job_router(job_fns, env.host_token.clone()));
+    if !jobs.is_empty() {
+        app = app.merge(job_router(jobs, env.host_token.clone()));
     }
     if !topics.is_empty() {
         let subscribers = Arc::new(Subscribers::new(modules.clone(), &topics));
@@ -160,7 +160,7 @@ pub(crate) async fn started(
     let app = app.with_state(host.clone());
 
     if env.startup == Startup::Own {
-        announce_to_core(&env, job_specs, &topics);
+        announce_to_core(&env, specs, &topics);
     }
     Ok((app, modules, host))
 }

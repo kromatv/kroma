@@ -80,7 +80,7 @@ fn the_lifecycle_names_every_job_and_topic_once() {
             schedule: Some("0 * * * *".into()),
         })
     );
-    assert_eq!(lifecycle.jobs.len(), 3);
+    assert_eq!(lifecycle.jobs.len(), 4);
     assert_eq!(lifecycle.events, ["demo.ping", "demo.other"]);
     assert_eq!(lifecycle.migrations, None);
 }
@@ -156,4 +156,34 @@ fn a_step_that_runs_code_is_refused_by_name() {
         format!("{refused:#}").contains("0002_by_hand"),
         "{refused:#}"
     );
+}
+
+#[cfg(feature = "storage")]
+struct StepsOnly;
+
+#[cfg(feature = "storage")]
+#[async_trait]
+impl ServerModule<RemoteHost> for StepsOnly {
+    fn id(&self) -> &'static str {
+        "tv.kroma.steps-only"
+    }
+
+    fn steps(&self) -> &'static [kroma_sqlite::Step] {
+        &[kroma_sqlite::Step {
+            name: "notes",
+            run: kroma_sqlite::Run::Sql("CREATE TABLE notes (id INTEGER PRIMARY KEY);"),
+            rebuilds: false,
+        }]
+    }
+}
+
+#[cfg(feature = "storage")]
+#[test]
+fn a_module_whose_schema_starts_with_a_step_still_declares_it() {
+    let modules: Vec<Box<dyn ServerModule<RemoteHost>>> = vec![Box::new(StepsOnly)];
+
+    let migrations = declared(&modules).unwrap().migrations.unwrap();
+
+    assert_eq!(migrations.baseline, "");
+    assert_eq!(migrations.steps.len(), 1);
 }

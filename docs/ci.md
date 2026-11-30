@@ -305,6 +305,18 @@ it attaches, so `sha256sum -c SHA256SUMS` checks a whole download folder.
 `CHANGELOG.md` is written by hand after a release: `bun run ci changelog
 --version <v> --write`.
 
+A promotion also moves the npm packages, `@kromatv/sdk`, `@kromatv/ui` and
+`@kromatv/installer`, to `latest`. npm trusts `release.yml` alone to publish
+them, and the tag `deploy.yml` makes with the workflow token starts no run, so
+`deploy.yml`'s `packages` job dispatches `release.yml` at that tag with
+`targets=packages`. `ci version` reads a `packages` dispatch at a `vX.Y.Z` tag
+as stable: the three package jobs build and smoke-test the tag, publish it
+under `latest`, and `npm-latest-is.sh` fails the job when npm still serves
+another `latest` two and a half minutes later. Every other job of the run is
+skipped. A prerelease
+promotion moves nothing, and a `packages` dispatch on a branch builds the three
+packages and publishes none.
+
 `ci version` resolves one version, one `triplet`, and one `build` number
 (minutes since 2020) for the run; every store-bound package in the run carries
 that same number.
@@ -489,9 +501,13 @@ gets no comment. It reads the release build's Rust cache and never writes one.
 
 Every module is a WebAssembly component, so one job on `ubuntu-latest` builds
 all of them: it adds the `wasm32-wasip2` target to the pinned toolchain, runs
-`bun run kroma build`, and uploads `dist/modules`, one `<id>.kmod` and its
+`bun run kroma stamp`, and uploads `dist/modules`, one `<id>.kmod` and its
 `.sha256` per module. The bundle is the same on every platform a server runs
-on, so nothing is built twice.
+on, so nothing is built twice. `kroma stamp` builds each module at its
+published version; a bundle whose bytes moved takes the next version, from the
+squash titles that touched the module since its `<id>@<version>` tag, and is
+built again, so nobody bumps `module.json` by hand. It needs the whole history
+and the tags, so this checkout is blobless with `fetch-depth: 0`.
 
 Beside it, `test` runs every module's tests as the component it ships as
 (`bun run ci rust wasm-test`). A push to `main` is not held by the CI run
@@ -499,11 +515,13 @@ beside it, and the catalog is what every server reads its updates from, so the
 tests that decide a publish run in this workflow and `publish` waits for both
 jobs.
 
-`publish` then runs `kroma release` against the live catalog at
-`modules.kroma.tv`. A module whose version moved publishes on its own
-`<id>@<version>` prerelease; one whose bytes are identical is left as it is;
-one whose bytes moved under the same version is named in the run and left out,
-while the others still ship. `publish-modules.sh` cuts the releases, then
+`publish` then runs `kroma release` against the live catalog, read like
+`kroma stamp` reads it from the `modules` release asset rather than the
+five-minute edge copy at `modules.kroma.tv`. A module whose version moved
+publishes on its own `<id>@<version>` prerelease; one whose bytes are identical
+is left as it is; one whose bytes moved under the same version, which `kroma
+stamp` no longer leaves, is named in the run and left out, while the others
+still ship. `publish-modules.sh` cuts the releases, then
 refreshes the rolling `modules` prerelease that holds `modules.json`. A manual
 run with `dry_run` prints the plan and publishes nothing.
 

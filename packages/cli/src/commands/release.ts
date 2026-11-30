@@ -142,14 +142,14 @@ export function decide(
           [
             `${entry.id}: the bundle changed but the version did not.`,
             `    module.json says ${entry.version}, which is already published`,
-            `    Bump the module's version past ${verdict.published} and re-push.`,
+            `    Build it with \`kroma stamp\`, which gives it the next version, or set one past ${verdict.published} in module.json.`,
           ].join('\n'),
         );
         entries.push(underRepo(live.get(entry.id) as Entry, repo));
         break;
       case 'backwards':
         errors.push(
-          `${entry.id}: version ${entry.version} is OLDER than the published ${verdict.published}; a release cannot go backwards`,
+          `${entry.id}: version ${entry.version} is OLDER than the published ${verdict.published}; a release cannot go backwards. \`kroma stamp\` builds from the published version`,
         );
         entries.push(underRepo(live.get(entry.id) as Entry, repo));
         break;
@@ -187,7 +187,7 @@ function report(plan: Plan, stale: string[], errors: string[], strict: boolean):
     console.warn(
       strict
         ? '  --strict: treating unbumped modules as a failure.'
-        : '  The ready modules above still ship. Bump these and re-push to release them.',
+        : '  The ready modules above still ship. Build these with `kroma stamp` to release them.',
     );
   }
   if (errors.length > 0) {

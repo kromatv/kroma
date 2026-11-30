@@ -156,6 +156,7 @@ const IN_REPO = {
   SDK: '@kromatv/module-sdk',
   SDK_CRATES: '../../../server/crates',
   KROMA: 'bun run kroma',
+  DEV_PROFILE: '\n\n[profile.dev]\ndebug = false',
 };
 
 const OUTSIDE = {
@@ -163,16 +164,16 @@ const OUTSIDE = {
   SDK_CRATES: `../node_modules/${PUBLIC_NAME}/rust`,
   KROMA: 'bunx kroma',
   HERE: '',
+  DEV_PROFILE: '',
 };
 
 const WITH_STORAGE = {
   SDK_FEATURES: ', features = ["storage"]',
-  RUNTIME_FEATURES: ', features = ["storage"]',
   STEPS: FIRST_STEP,
-  DB_USE: 'use kroma_module_sdk::db::{Run, Step};\n',
+  DB_USE: 'use kroma::db::{Run, Step};\n',
 };
 
-const WITHOUT_STORAGE = { SDK_FEATURES: '', RUNTIME_FEATURES: '', STEPS: '', DB_USE: '' };
+const WITHOUT_STORAGE = { SDK_FEATURES: '', STEPS: '', DB_USE: '' };
 
 export function templateVars(a: Answers, v: Versions): Vars {
   const slug = slugOf(a.id);
