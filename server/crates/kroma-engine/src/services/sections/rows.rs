@@ -36,10 +36,17 @@ const NOT_A_SHORT_MS: i64 = 40 * 60_000;
 
 impl<'a> Board<'a> {
     fn presentable(&self) -> Vec<Scored<'a>> {
+        self.presentable_among(|_| true)
+    }
+
+    /// The titles `keep` holds that have a still and a synopsis to show, or all
+    /// of them when none has.
+    pub(super) fn presentable_among(&self, keep: impl Fn(&Title) -> bool) -> Vec<Scored<'a>> {
+        let held: Vec<Scored<'a>> = self.ranked.iter().filter(|s| keep(s.title)).copied().collect();
         let shown = |s: &&Scored| s.title.facts.has_backdrop && s.title.facts.has_overview;
-        let stage: Vec<Scored> = self.ranked.iter().filter(shown).copied().collect();
+        let stage: Vec<Scored<'a>> = held.iter().filter(shown).copied().collect();
         if stage.is_empty() {
-            self.ranked.clone()
+            held
         } else {
             stage
         }
@@ -64,19 +71,21 @@ impl<'a> Board<'a> {
         let mut seen = HashSet::new();
         picks.retain(|title| seen.insert(title.facts.id.as_str()));
         picks.truncate(HERO_FETCH);
+        self.featured(&picks, (self.ranked.len() / HERO_SHARE).clamp(1, HERO_CAP))
+    }
+
+    /// The first `cap` of `picks` across the top of a page, each with why it
+    /// was picked.
+    pub(super) fn featured(&self, picks: &[&Title], cap: usize) -> Option<Draft> {
         if picks.is_empty() {
             return None;
         }
-        let mut draft = Draft::rail("hero", self.t("content.featured", &[]), Self::ids(picks.iter().copied(), HERO_FETCH))
+        let ids = picks.iter().map(|title| title.facts.id.clone()).collect();
+        let mut draft = Draft::rail("hero", self.t("content.featured", &[]), ids)
             .drawn(Layout::Hero)
             .at_least(1);
-        draft.cap = (self.ranked.len() / HERO_SHARE).clamp(1, HERO_CAP);
-        for title in picks {
-            if let Some(why) = self.why(title) {
-                draft.notes.insert(title.facts.id.clone(), why);
-            }
-        }
-        Some(draft)
+        draft.cap = cap;
+        Some(self.noted(draft, picks))
     }
 
     /// One title given the width of the page, with why it was picked.
@@ -90,19 +99,26 @@ impl<'a> Board<'a> {
             .map(|s| s.title)
             .take(HERO_FETCH * 2)
             .collect();
-        if picks.is_empty() {
-            return None;
-        }
-        let mut draft = Draft::rail("spotlight", self.t("content.spotlight", &[]), Self::ids(picks.iter().copied(), usize::MAX))
-            .drawn(Layout::Spotlight)
-            .at_least(1);
-        draft.cap = 1;
+        self.spotlit(&picks)
+    }
+
+    /// The first of `picks` given the width of the page, with why it was picked.
+    pub(super) fn spotlit(&self, picks: &[&Title]) -> Option<Draft> {
+        let draft = self.featured(picks, 1)?;
+        Some(Draft {
+            id: "spotlight".into(),
+            title: self.t("content.spotlight", &[]),
+            ..draft.drawn(Layout::Spotlight)
+        })
+    }
+
+    fn noted(&self, mut draft: Draft, picks: &[&Title]) -> Draft {
         for title in picks {
             if let Some(why) = self.why(title) {
                 draft.notes.insert(title.facts.id.clone(), why);
             }
         }
-        Some(draft)
+        draft
     }
 
     pub(super) fn top_picks(&self) -> Option<Draft> {

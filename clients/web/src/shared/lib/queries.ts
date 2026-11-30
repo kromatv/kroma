@@ -3,6 +3,8 @@
 // share the exact same cache entry.
 import type { DiscoverDetail, DiscoverType } from '@kromatv/client/discovery';
 import type {
+  BandAsk,
+  BandPage,
   ItemId,
   SectionLayoutRequest,
   Show,
@@ -161,6 +163,12 @@ export function createQueries(client: QueryClient) {
   // Only mount once `ready && user`.
   const userQueries = {
     home: () => client.query.media.homeCards({ layouts: HOME_LAYOUTS }),
+
+    /** The sections laid across the films or the series grid. */
+    bands: (browse: BandPage, ask: BandAsk) => client.query.media.bandCards(browse, ask),
+
+    /** The key the sections of `browse` share whatever the order and the day. */
+    bandsOf: (browse: BandPage) => client.query.media.bandCards(browse).queryKey,
 
     continueWatching: () => client.query.playback.continueWatching(),
 

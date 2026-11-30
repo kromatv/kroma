@@ -3,7 +3,9 @@
 //! [`Section`]s. The client renders the result generically, so all the "what
 //! rows, in what order" logic lives here.
 
+mod adapt;
 mod board;
+mod browse;
 mod cache;
 mod context;
 pub mod curate;
@@ -17,6 +19,7 @@ mod page;
 mod rows;
 mod shelves;
 mod shown;
+mod strips;
 pub mod taste;
 mod themed;
 mod themes;
@@ -24,32 +27,74 @@ mod warm;
 pub mod world;
 
 pub use cache::VectorCache;
-pub use memo::{hero, home, HomeMemo};
-pub use page::{adapt, Accepts};
+pub use adapt::{adapt, Accepts};
+pub use browse::{Browse, BrowseSort};
+pub use memo::{bands, hero, home, HomeMemo};
 pub use shown::note_shown;
 pub use warm::{embed_phrases, warm_up};
+
+use std::sync::Arc;
 
 use crate::db::{self, Pool};
 use crate::i18n;
 use crate::model::Section;
-use crate::services::reco::Viewer;
+use crate::services::reco::{Catalog, Viewer};
 use crate::state::SharedState;
 
 use crate::services::settings;
 use board::Board;
 use context::Context;
 
+/// The sections one viewer asks for across a browse page: whose, in which
+/// language, over which page in which order, on which of their days.
+#[derive(Debug, Clone, Copy)]
+pub struct BandAsk<'a> {
+    pub user_id: &'a str,
+    pub locale: &'a str,
+    pub browse: Browse,
+    pub sort: BrowseSort,
+    /// Days since the epoch where the viewer is: what is picked turns at their
+    /// midnight.
+    pub day: i64,
+}
+
+struct Grounds {
+    ctx: Context,
+    catalog: Arc<Catalog>,
+    viewer: Viewer,
+}
+
+impl Grounds {
+    fn read(state: &SharedState, pool: &Pool, user_id: &str) -> Self {
+        let _ = state.vectors.refresh_if_stale(pool);
+        let ctx = Context::build(pool, user_id, settings::watch_thresholds(&state.settings));
+        let catalog = state.home.catalog.get(state, pool);
+        let now = crate::services::jobs::now_ms().div_euclid(1000);
+        let viewer = Viewer::read(state, pool, &catalog, user_id, now);
+        Self { ctx, catalog, viewer }
+    }
+
+    fn board<'a>(&'a self, state: &'a SharedState, pool: &'a Pool, locale: &'a str) -> Board<'a> {
+        Board::new(state, pool, locale, &self.catalog, &self.viewer, &self.ctx)
+    }
+}
+
 /// Build the ordered, de-duplicated home for one user. Infallible: any step that
 /// fails (or comes up thin) simply contributes no section.
 #[tracing::instrument(level = "trace", skip_all)]
 pub fn build_home(state: &SharedState, pool: &Pool, locale: &str, user_id: &str) -> Vec<Section> {
-    let _ = state.vectors.refresh_if_stale(pool);
-    let ctx = Context::build(pool, user_id, settings::watch_thresholds(&state.settings));
-    let catalog = state.home.catalog.get(state, pool);
-    let now = crate::services::jobs::now_ms().div_euclid(1000);
-    let viewer = Viewer::read(state, pool, &catalog, user_id, now);
-    let board = Board::new(state, pool, locale, &catalog, &viewer, &ctx);
+    let grounds = Grounds::read(state, pool, user_id);
+    let board = grounds.board(state, pool, locale);
     page::compose(&board, state.settings.get_bool("showRecentHome", true))
+}
+
+/// The sections laid across the films or the series grid for one viewer, in
+/// the order the page lays them. Empty when nothing of that kind is worth it.
+#[tracing::instrument(level = "trace", skip_all)]
+pub fn build_bands(state: &SharedState, pool: &Pool, ask: BandAsk) -> Vec<Section> {
+    let grounds = Grounds::read(state, pool, ask.user_id);
+    let board = grounds.board(state, pool, ask.locale);
+    page::laid(&board, &board.bands(ask.browse, ask.sort, ask.day))
 }
 
 // Logs before falling back to empty: swallowing the error made a broken query
@@ -85,6 +130,8 @@ fn curated_rows(
         .collect()
 }
 
+#[cfg(test)]
+mod browse_tests;
 #[cfg(test)]
 mod collection_tests;
 #[cfg(test)]

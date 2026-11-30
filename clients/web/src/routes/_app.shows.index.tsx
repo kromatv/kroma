@@ -4,8 +4,9 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { BrowseTitle } from '#web/features/catalog/browse-hero.component';
 import { BrowseScreen } from '#web/features/catalog/browse-screen.component';
-import { validateBrowseSearch } from '#web/features/catalog/browse-search';
+import { browseSort, validateBrowseSearch } from '#web/features/catalog/browse-search';
 import { ShowGrid } from '#web/features/catalog/cards.component';
+import { bandsQuery } from '#web/features/catalog/use-browse-bands.hook';
 import { isAuthed } from '#web/shared/lib/api';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';
 
@@ -13,11 +14,16 @@ import { PageFrame, SkeletonRow } from '#web/shared/ui';
 
 export const Route = createFileRoute('/_app/shows/')({
   validateSearch: validateBrowseSearch,
-  loader: async ({ context: { runtime: webRuntime, queryClient } }) => {
+  loader: async ({ context: { runtime: webRuntime, queryClient }, location }) => {
     if (!isAuthed()) {
       return;
     }
-    await queryClient.ensureQueryData(webRuntime.queries.catalogQueries.showsView());
+    await Promise.all([
+      queryClient.ensureQueryData(webRuntime.queries.catalogQueries.showsView()),
+      queryClient
+        .query(bandsQuery(webRuntime, 'shows', browseSort(validateBrowseSearch(location.search))))
+        .catch(() => null),
+    ]);
   },
   pendingComponent: ShowsPending,
   component: ShowsPage,
@@ -45,6 +51,7 @@ function ShowsPage() {
 
   return (
     <BrowseScreen
+      page="shows"
       heading={t('nav.series')}
       items={shows}
       countKey="browse.count.series"
@@ -54,7 +61,7 @@ function ShowsPage() {
       onSearch={(next, opts) =>
         navigate({ search: (p) => ({ ...p, ...next }), resetScroll: opts?.resetScroll })
       }
-      renderGrid={(view) => <ShowGrid shows={view} />}
+      renderGrid={(view, inserts) => <ShowGrid shows={view} inserts={inserts} />}
     />
   );
 }

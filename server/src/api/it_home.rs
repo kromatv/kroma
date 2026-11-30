@@ -238,3 +238,42 @@ async fn the_head_of_the_for_you_row_a_viewer_is_served_is_noted() {
     assert!(!head.is_empty());
     assert_eq!(noted, head);
 }
+
+#[tokio::test]
+async fn the_films_sections_hold_films_and_the_series_sections_hold_series() {
+    let t = test_app();
+
+    let (status, films) = get(&t.app, "/api/home/bands?browse=movies&sort=release&view=card", Some(&t.token)).await;
+    let (_, series) = get(&t.app, "/api/home/bands?browse=shows", Some(&t.token)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    let entries = |bands: &Value, kind: &str| {
+        let bands = bands.as_array().expect("a list of sections").clone();
+        let items: Vec<Value> = bands.iter().flat_map(|band| band["items"].as_array().cloned().unwrap_or_default()).collect();
+        !items.is_empty() && items.iter().all(|entry| entry.get(kind).is_some())
+    };
+    assert!(entries(&films, "item"), "{films}");
+    assert!(entries(&series, "show"), "{series}");
+}
+
+#[tokio::test]
+async fn sections_for_a_page_that_is_not_films_or_series_are_refused() {
+    let t = test_app();
+
+    let (status, _) = get(&t.app, "/api/home/bands?browse=music", Some(&t.token)).await;
+    let (sorted, _) = get(&t.app, "/api/home/bands?browse=movies&sort=size", Some(&t.token)).await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(sorted, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn a_day_far_from_the_servers_is_not_believed() {
+    let t = test_app();
+
+    let (_, today) = get(&t.app, "/api/home/bands?browse=movies", Some(&t.token)).await;
+    let (status, far) = get(&t.app, "/api/home/bands?browse=movies&day=3", Some(&t.token)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(far, today);
+}

@@ -10,6 +10,7 @@ import {
   sortTitles,
   titleLetter,
 } from '@kromatv/core';
+import type { BandPage } from '@kromatv/client/media';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { Box, EmptyState, type IconName } from '@kromatv/ui/kit';
@@ -29,6 +30,8 @@ import { filterTitles } from '#web/features/catalog/browse-filter';
 import { BrowseHero } from '#web/features/catalog/browse-hero.component';
 import { type BrowseSearch, browseSort } from '#web/features/catalog/browse-search';
 import { LanguageSelect } from '#web/features/catalog/language-select.component';
+import { useBrowseBands } from '#web/features/catalog/use-browse-bands.hook';
+import type { GridInsert } from '#web/features/catalog/use-grid-inserts.hook';
 import { gridGeometry } from '#web/features/catalog/virtual-tile-grid.component';
 import { rowBounds } from '#web/shared/lib/tile-layout';
 import { PageFrame } from '#web/shared/ui';
@@ -111,9 +114,11 @@ function useVisibleLetters(
   return enabled && marks.length > 0 ? range : undefined;
 }
 
-type Browsable = Sortable & Spoken & { backdrop: string | null };
+type Browsable = Sortable & Spoken & { id: string; backdrop: string | null };
 
 export interface BrowseScreenProps<T extends Browsable> {
+  /** Whose sections the grid lays across it. */
+  page: BandPage;
   heading: string;
   items: readonly T[];
   /** Plural count line under the heading ('browse.count.movies' or '.series'). */
@@ -125,7 +130,7 @@ export interface BrowseScreenProps<T extends Browsable> {
    *  marks a rail jump: the screen lands on the letter itself, so the router
    *  must not scroll back to the top. */
   onSearch: (next: BrowseSearch, opts?: { resetScroll?: boolean }) => void;
-  renderGrid: (view: T[]) => ReactElement;
+  renderGrid: (view: T[], inserts: (columns: number) => GridInsert[]) => ReactElement;
 }
 
 /** A whole catalogue browse page: the artwork hero, the pinned filter bar,
@@ -133,6 +138,7 @@ export interface BrowseScreenProps<T extends Browsable> {
  * screen over a different view model; sort/genre live in the caller's URL
  * search. */
 export function BrowseScreen<T extends Browsable>({
+  page,
   heading,
   items,
   countKey,
@@ -159,6 +165,7 @@ export function BrowseScreen<T extends Browsable>({
   const view = useMemo(() => sortTitles(filtered, sort), [filtered, sort]);
   const marks = useMemo(() => (sort === 'title' ? letterMarks(view) : []), [view, sort]);
   const letters = useMemo(() => new Set(filtered.map((f) => titleLetter(f.title))), [filtered]);
+  const bands = useBrowseBands(page, view, sort);
 
   // The hero's artwork rotates through the current view's best-rated titles,
   // so picking a genre visibly repaints the page and a long stay keeps it alive.
@@ -270,7 +277,7 @@ export function BrowseScreen<T extends Browsable>({
             </EmptyState.Root>
           ) : (
             <Box pe={showRail ? RAIL_RESERVE : undefined}>
-              <div ref={gridWrap}>{renderGrid(view)}</div>
+              <div ref={gridWrap}>{renderGrid(view, bands)}</div>
             </Box>
           )}
           {showRail ? (

@@ -17,7 +17,7 @@ use crate::services::settings;
 use crate::state::SharedState;
 
 use super::context::PartOfDay;
-use super::featured;
+use super::{featured, BandAsk};
 
 mod phrases;
 
@@ -59,6 +59,7 @@ impl Inputs {
 struct Key {
     user_id: String,
     locale: String,
+    scope: String,
 }
 
 impl Key {
@@ -66,6 +67,7 @@ impl Key {
         Self {
             user_id: user_id.to_string(),
             locale: locale.to_string(),
+            scope: String::new(),
         }
     }
 }
@@ -145,6 +147,7 @@ pub struct HomeMemo {
     sections: Shelf<Arc<Vec<Section>>>,
     moves: Moves,
     hero: Shelf<SectionItem>,
+    bands: Shelf<Arc<Vec<Section>>>,
     candidates: Slot<Arc<Vec<HeroCandidate>>>,
     pub(super) catalog: crate::services::reco::CatalogMemo,
     pub(crate) world: super::world::WorldTrending,
@@ -216,6 +219,19 @@ pub fn hero(state: &SharedState, pool: &Pool, locale: &str, user_id: &str) -> Op
         Key::new(user_id, locale),
         || featured::pick(state, pool, locale, user_id),
     )
+}
+
+/// [`super::build_bands`] for one viewer, page, order and day, reused like
+/// [`home`]. A page with no section is remembered too, so a thin catalogue is
+/// not ranked on every visit.
+#[tracing::instrument(level = "trace", skip_all, name = "bands_memo")]
+pub fn bands(state: &SharedState, pool: &Pool, ask: BandAsk) -> Arc<Vec<Section>> {
+    let scope = format!("{:?}:{:?}:{}", ask.browse, ask.sort, ask.day);
+    let key = Key { scope, ..Key::new(ask.user_id, ask.locale) };
+    remember(&state.home.bands, state, pool, key, || {
+        Some(Arc::new(super::build_bands(state, pool, ask)))
+    })
+    .unwrap_or_default()
 }
 
 // A stamp that cannot be read builds afresh rather than trusting an old entry.

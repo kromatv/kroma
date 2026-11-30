@@ -146,6 +146,24 @@ describe('the plain reads', () => {
   });
 });
 
+describe('the sections of a browse page', () => {
+  it('are asked for the order and the day they are picked for', async () => {
+    c.media.bandCards.mockResolvedValue([]);
+
+    await run(userQueries.bands('movies', { sort: 'release', day: 7 }));
+
+    expect(c.media.bandCards).toHaveBeenCalledWith('movies', { sort: 'release', day: 7 });
+  });
+
+  it('share the key of their page whatever the order and the day', () => {
+    const page = userQueries.bandsOf('movies');
+
+    const sorted = userQueries.bands('movies', { sort: 'title', day: 3 }).queryKey;
+
+    expect(sorted.slice(0, page.length)).toEqual(page);
+  });
+});
+
 describe('the caller’s own request lists', () => {
   it('are three distinct cache entries, each asking only for its own rows', () => {
     const builds = [userQueries.myRequests, userQueries.calendar, userQueries.missing];

@@ -63,7 +63,16 @@ fn row_cap(open: usize) -> usize {
     (open / ROW_SHARE).clamp(SHORTEST_ROW, super::board::ROW_CAP)
 }
 
-impl Page<'_, '_> {
+impl<'a, 'b> Page<'a, 'b> {
+    fn new(board: &'a Board<'b>) -> Self {
+        Self {
+            board,
+            offered: HashSet::new(),
+            promised: HashMap::new(),
+            row_cap: row_cap(board.ranked.len()),
+        }
+    }
+
     fn title_key(&self, id: &str) -> String {
         self.board
             .catalog
@@ -163,12 +172,7 @@ impl Page<'_, '_> {
 #[tracing::instrument(level = "trace", skip_all)]
 pub(super) fn compose(board: &Board, show_recent: bool) -> Vec<Section> {
     let drafts = plan(board, show_recent);
-    let mut page = Page {
-        board,
-        offered: HashSet::new(),
-        promised: HashMap::new(),
-        row_cap: row_cap(board.ranked.len()),
-    };
+    let mut page = Page::new(board);
     let leads = |draft: &Draft| matches!(draft.layout, Layout::Hero | Layout::Spotlight);
     let mut placed: Vec<Option<Section>> = drafts.iter().map(|_| None).collect();
     for first in [true, false] {
@@ -183,6 +187,19 @@ pub(super) fn compose(board: &Board, show_recent: bool) -> Vec<Section> {
     }
     let mut sections: Vec<Section> = placed.into_iter().flatten().take(MAX_SECTIONS).collect();
     feature_one(&mut sections);
+    dress(board, &mut sections);
+    sections
+}
+
+/// `drafts` laid across one page in their order, no title in two of them, each
+/// dressed like a row of the home.
+pub(super) fn laid(board: &Board, drafts: &[Draft]) -> Vec<Section> {
+    let mut page = Page::new(board);
+    let mut sections: Vec<Section> = drafts
+        .iter()
+        .enumerate()
+        .filter_map(|(slot, draft)| page.place(slot, draft))
+        .collect();
     dress(board, &mut sections);
     sections
 }
@@ -210,64 +227,6 @@ fn dress(board: &Board, sections: &mut [Section]) {
     }
 }
 
-/// The layouts a client says it can draw, beyond a rail.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Accepts {
-    pub hero: bool,
-    pub spotlight: bool,
-    pub collection: bool,
-    pub ranked: bool,
-    pub wide: bool,
-}
-
-const MIN_RAIL: usize = 3;
-
-impl Accepts {
-    /// Reads `hero,spotlight,collection,ranked,wide`. A client that names none draws
-    /// rails only, which is every client released before layouts existed.
-    pub fn parse(raw: Option<&str>) -> Self {
-        let named: HashSet<&str> = raw.unwrap_or_default().split(',').map(str::trim).collect();
-        Self {
-            hero: named.contains("hero"),
-            spotlight: named.contains("spotlight"),
-            collection: named.contains("collection"),
-            ranked: named.contains("ranked"),
-            wide: named.contains("wide"),
-        }
-    }
-
-    fn draws(&self, layout: Layout) -> bool {
-        match layout {
-            Layout::Rail => true,
-            Layout::Hero => self.hero,
-            Layout::Spotlight => self.spotlight,
-            Layout::Collection => self.collection,
-            Layout::Ranked => self.ranked,
-            Layout::Wide => self.wide,
-        }
-    }
-}
-
-/// `sections` as a client that draws `accepts` can show them: a layout it does
-/// not draw becomes a rail when the row still reads as one, and is left out
-/// when it does not (a hero is not a row of five posters).
-pub fn adapt(sections: &[Section], accepts: Accepts) -> Vec<Section> {
-    sections
-        .iter()
-        .filter_map(|section| {
-            if accepts.draws(section.layout) {
-                return Some(section.clone());
-            }
-            let reads_as_a_rail = matches!(section.layout, Layout::Ranked | Layout::Wide | Layout::Collection)
-                && section.items.len() >= MIN_RAIL;
-            reads_as_a_rail.then(|| Section {
-                layout: Layout::Rail,
-                ..section.clone()
-            })
-        })
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -277,16 +236,6 @@ mod tests {
         assert_eq!(row_cap(10), 8);
         assert_eq!(row_cap(78), 13);
         assert_eq!(row_cap(600), 20);
-    }
-
-    #[test]
-    fn a_client_names_the_layouts_it_draws() {
-        let all = Accepts::parse(Some("hero, spotlight,collection,ranked,wide"));
-        let some = Accepts::parse(Some("ranked,carousel"));
-
-        assert!(all.hero && all.spotlight && all.collection && all.ranked && all.wide);
-        assert_eq!(some, Accepts { ranked: true, ..Accepts::default() });
-        assert_eq!(Accepts::parse(None), Accepts::default());
     }
 
     fn drawn(id: &str, layout: Layout) -> Section {

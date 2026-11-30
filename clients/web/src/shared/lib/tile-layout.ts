@@ -49,6 +49,61 @@ export function gridShape(room: number, items: number): GridShape {
   return { columns, cell, pitch, rows, height: rows * pitch - TILE_ROW_GAP };
 }
 
+/** Something laid across a grid between two of its rows: how many rows sit
+ * above it, and the height it takes with the gap under it. */
+export interface GridBreak {
+  at: number;
+  height: number;
+}
+
+/** `shape` with `breaks` laid across it, in the order they come down the grid. */
+export function withBreaks(shape: GridShape, breaks: readonly GridBreak[]): GridShape {
+  const added = breaks.reduce((sum, { height }) => sum + height, 0);
+  return { ...shape, height: shape.height + added };
+}
+
+/** How far below the grid's top `row` starts once `breaks` are laid across it. */
+export function rowTop(row: number, pitch: number, breaks: readonly GridBreak[]): number {
+  const above = breaks.filter(({ at }) => at <= row).reduce((sum, { height }) => sum + height, 0);
+  return row * pitch + above;
+}
+
+/** How far below the grid's top the break of `index` starts. */
+export function breakTop(index: number, pitch: number, breaks: readonly GridBreak[]): number {
+  const above = breaks.slice(0, index).reduce((sum, { height }) => sum + height, 0);
+  return (breaks[index]?.at ?? 0) * pitch + above;
+}
+
+interface Spot {
+  shift: number;
+  within?: number;
+}
+
+function spotAt(y: number, pitch: number, breaks: readonly GridBreak[]): Spot {
+  let shift = 0;
+  for (const { at, height } of breaks) {
+    const top = at * pitch + shift;
+    if (y < top) {
+      break;
+    }
+    if (y < top + height) {
+      return { shift, within: at };
+    }
+    shift += height;
+  }
+  return { shift };
+}
+
+function firstRowFrom(y: number, pitch: number, breaks: readonly GridBreak[]): number {
+  const { shift, within } = spotAt(y, pitch, breaks);
+  return within ?? Math.floor((y - shift) / pitch);
+}
+
+function lastRowBefore(y: number, pitch: number, breaks: readonly GridBreak[]): number {
+  const { shift, within } = spotAt(y, pitch, breaks);
+  return within === undefined ? Math.ceil((y - shift) / pitch) - 1 : within - 1;
+}
+
 export interface RowWindow {
   first: number;
   count: number;
@@ -60,17 +115,25 @@ export interface RowWindowInput {
   top: number;
   viewport: number;
   overscan: number;
+  breaks?: readonly GridBreak[];
 }
 
-export function rowWindow({ rows, pitch, top, viewport, overscan }: RowWindowInput): RowWindow {
+export function rowWindow({
+  rows,
+  pitch,
+  top,
+  viewport,
+  overscan,
+  breaks = [],
+}: RowWindowInput): RowWindow {
   if (rows <= 0) {
     return { first: 0, count: 0 };
   }
   if (pitch <= 0) {
     return { first: 0, count: 1 };
   }
-  const firstSeen = Math.floor(-top / pitch);
-  const lastSeen = Math.ceil((viewport - top) / pitch) - 1;
+  const firstSeen = firstRowFrom(-top, pitch, breaks);
+  const lastSeen = lastRowBefore(viewport - top, pitch, breaks);
   const first = Math.min(Math.max(firstSeen - overscan, 0), rows - 1);
   const last = Math.min(lastSeen + overscan, rows - 1);
   return { first, count: Math.max(last - first + 1, 0) };
@@ -81,6 +144,7 @@ export interface GridGeometry {
   bottom: number;
   columns: number;
   pitch: number;
+  breaks: readonly GridBreak[];
 }
 
 export interface RowBounds {
@@ -89,6 +153,7 @@ export interface RowBounds {
 }
 
 export function rowBounds(geometry: GridGeometry, itemIndex: number): RowBounds {
-  const top = geometry.top + Math.floor(itemIndex / geometry.columns) * geometry.pitch;
+  const row = Math.floor(itemIndex / geometry.columns);
+  const top = geometry.top + rowTop(row, geometry.pitch, geometry.breaks);
   return { top, bottom: top + geometry.pitch - TILE_ROW_GAP };
 }
