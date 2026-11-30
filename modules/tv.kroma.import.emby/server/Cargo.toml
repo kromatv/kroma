@@ -14,8 +14,6 @@ kroma-import-jellyfin = { path = "../../tv.kroma.import.jellyfin/server" }
 
 [dev-dependencies]
 kroma = { path = "../../../server/crates/kroma", features = ["testing"] }
-tokio = { version = "1", features = ["macros", "rt"] }
-tower = { version = "0.5", features = ["util"] }
 
 [profile.dev]
 debug = false
