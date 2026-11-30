@@ -23,7 +23,7 @@ pub(crate) fn expansion(manifest_dir: Option<String>, field: &str) -> String {
     }
 }
 
-fn compile_error(message: &str) -> String {
+pub(crate) fn compile_error(message: &str) -> String {
     format!("compile_error!({message:?})")
 }
 

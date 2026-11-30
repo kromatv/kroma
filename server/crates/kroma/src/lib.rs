@@ -33,6 +33,8 @@
 #[cfg(all(feature = "storage", target_family = "wasm"))]
 extern crate kroma_sqlite_guest as rusqlite;
 
+extern crate self as kroma;
+
 mod adapter;
 mod blocking;
 mod ctx;
@@ -42,6 +44,8 @@ mod error;
 mod events;
 mod jobs;
 mod module;
+pub mod point;
+pub mod points;
 mod reply;
 mod routes;
 #[cfg(feature = "testing")]
@@ -55,7 +59,7 @@ pub use database::Database;
 pub use error::{Error, Result};
 pub use events::Events;
 pub use jobs::{JobFn, Jobs};
-pub use kroma_macros::test;
+pub use kroma_macros::{contract, test};
 pub use module::Module;
 pub use reply::Reply;
 pub use routes::{Answer, Routes, Types, Wire};

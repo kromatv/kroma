@@ -80,10 +80,11 @@ async fn a_daemon_that_cannot_be_reached_is_a_failed_poll_not_a_forgotten_job() 
 }
 
 #[tokio::test]
-async fn a_body_with_no_client_at_all_is_rejected_by_the_extractor() {
-    let (status, _) = call("/_port/tv.kroma.torrents/client/test", json!({})).await;
+async fn a_body_with_no_client_at_all_is_refused_inside_the_envelope() {
+    let (status, answer) = call("/_port/tv.kroma.torrents/client/test", json!({})).await;
 
-    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(status, StatusCode::OK);
+    assert!(answer["Err"].is_string(), "{answer}");
 }
 
 #[tokio::test]
