@@ -19,11 +19,12 @@ pub enum ConfigError {
 
 impl std::fmt::Display for ConfigError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Unreachable(error) => write!(f, "the core could not be asked: {error:#}"),
-            Self::Refused(status) => write!(f, "the core answered {status}"),
-            Self::Mismatch(error) => write!(f, "the settings do not fit: {error}"),
-        }
+        let text = match self {
+            Self::Unreachable(error) => format!("the core could not be asked: {error:#}"),
+            Self::Refused(status) => format!("the core answered {status}"),
+            Self::Mismatch(error) => format!("the settings do not fit: {error}"),
+        };
+        f.write_str(&text)
     }
 }
 
