@@ -48,6 +48,7 @@ pub fn extract_vtt(
             .map_err(|e| format!("could not create the subtitle output dir: {e}"))?;
     }
     let tmps: Vec<PathBuf> = tracks.iter().map(|(_, out)| unique_tmp(out)).collect();
+    let _released = crate::page_cache::release_while_reading(std::path::Path::new(input));
     let outcome = crate::ffmpeg_run::run_capturing_cancellable(
         pass(input, tracks, &tmps),
         timeout,
@@ -61,10 +62,7 @@ pub fn extract_vtt(
             false => drop(std::fs::remove_file(tmp)),
         }
     }
-    match outcome {
-        Ok(()) => Ok(landed),
-        Err(reason) => Err(reason),
-    }
+    outcome.map(|()| landed)
 }
 
 // Text-subtitle decode is trivial; the cost is the demux read, so one thread

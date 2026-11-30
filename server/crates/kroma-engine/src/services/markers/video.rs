@@ -202,6 +202,7 @@ fn run_scan(args: Vec<OsString>, need: Footprint, path: &Path) -> Result<Vec<Fra
     cmd.args(args).stdout(Stdio::piped()).stderr(Stdio::null());
     let out = {
         let _permit = kroma_media::ffmpeg_gate::acquire(need);
+        let _released = kroma_media::page_cache::release_while_reading(path);
         cmd.output().context("spawn ffmpeg for the credits scan")?
     };
     if !out.status.success() {

@@ -26,6 +26,10 @@ time = { workspace = true }
 # Walking a session directory to weigh it against the cache budget.
 walkdir = { workspace = true }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# The disk priority a pass reads at, and handing its pages back to the cache.
+libc = "0.2"
+
 [dev-dependencies]
 # The self-deleting scratch dir the session and probe tests write in.
 kroma-testing = { workspace = true }
