@@ -15,14 +15,15 @@ struct File {
 }
 
 pub(crate) fn tokens(krate: TokenStream, manifest_dir: Option<String>) -> TokenStream {
-    let body = match expansion(manifest_dir) {
-        Ok(body) => body,
-        Err(message) => {
-            return compile_error(&message)
-                .parse()
-                .expect("a compile_error! call")
-        }
-    };
+    let expanded = expansion(manifest_dir).map(|body| block(krate, &body));
+    expanded.unwrap_or_else(|message| {
+        compile_error(&message)
+            .parse()
+            .expect("a compile_error! call")
+    })
+}
+
+fn block(krate: TokenStream, body: &str) -> TokenStream {
     let mut block: TokenStream = "#[allow(unused_imports)] use".parse().expect("a use item");
     block.extend(krate);
     block.extend(
