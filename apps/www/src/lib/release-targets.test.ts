@@ -14,10 +14,12 @@ const PRODUCT = {
   'KROMA_0.1.38_amd64.deb': 'linux-deb',
   'KROMA-mobile-0.1.38.apk': 'android',
   'kroma-0.1.38.3480473-x86_64.spk': 'synology',
+  'kroma-0.1.39.3636743-aarch64.spk': 'synology-arm',
 } as const;
 
 const NOT_OFFERED = [
   'kroma-0.1.38.3480473-x86_64.spk.info.json',
+  'kroma-0.1.39.3636743-aarch64.spk.info.json',
   'KROMA-appletv-0.1.38.ipa',
   'KROMA-mobile-0.1.38.ipa',
   'modules.json',

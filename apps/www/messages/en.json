@@ -152,6 +152,7 @@
   "download_server_synology_title": "Synology (.spk)",
   "download_synology_package": "Download Synology package",
   "download_synology_title": "Synology NAS",
+  "download_synology_which": "Pick x86-64 for an Intel or AMD model, ARM64 for an ARM model such as the DS124 or DS223j (DSM 7.2 or later).",
   "download_title_prefix": "KROMA for",
   "download_tv_android_body": "Install from Google Play with the Google account on your television. Join the tester group from a phone or computer.",
   "download_tv_android_step_1": "On a phone or computer, join the tester group with the Google account on your TV.",
