@@ -43,14 +43,16 @@ packs `module.json` + `module.wasm` + the icon + `fe/` into a zstd tar. The same
 
 `kroma dev` uploads a debug build to the server and re-uploads whatever half
 changed on every save: the server replaces the running module and keeps its
-database. The server can be this machine or another one on the network.
+database. The server can be this machine or another one on the network. The
+frontend is also served live from this machine, so a save under `ui/src`
+reaches your open page without an install.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
 | `create [dir]` | Scaffold a module. `--yes` takes every default; `--kind full\|server\|ui`, `--storage`. |
-| `dev` | Build once, install, then rebuild and reinstall on every save. |
+| `dev` | Build once, install, then rebuild and reinstall on every save; the frontend reloads live in the page. |
 | `build [dirs]` | Pack `.kmod` bundles into `dist/modules`. `--out`, `--debug`. |
 | `check [dirs]` | Manifest valid, frontend typed and its imports in bounds, clippy clean here and for `wasm32-wasip2`. `--no-rust`, `--no-ts`. |
 | `install [id]` | Upload a packed bundle to a server. `--file`, `--from`, `--server`, `--token`. |

@@ -11,7 +11,7 @@ import { type QueryClient, queryOptions } from '@tanstack/react-query';
 import { apiBase } from '#web/shared/lib/api';
 import { installShared, provideEntryShared, provideShared } from './shared-scope';
 
-type RemoteSpec = { id: string; entry: string } & (
+type RemoteSpec = { id: string; entry: string; dev?: true } & (
   | { listed: true; reads: EntryReads | null }
   | { listed: false; declaration: string }
 );
@@ -40,6 +40,9 @@ export function prefetchModules(queryClient: QueryClient, client: KromaClient): 
 function remoteOf(m: ModuleInfo, base: string): RemoteSpec | null {
   if (m.enabled === false) {
     return null;
+  }
+  if (m.devEntry) {
+    return { id: m.id, entry: m.devEntry, listed: true, reads: null, dev: true };
   }
   if (m.frontend) {
     const entry = remoteEntryUrl(base, m.id, m.frontend.revision);
@@ -100,6 +103,7 @@ function unmet(registry: ModuleRegistry, m: KromaModule): string | null {
  *  installed set through `listModules`. */
 export function createRuntimeRemotes(listModules: () => Promise<readonly ModuleInfo[]>) {
   const loadedRemotes = new Set<string>();
+  const devRemotes = new Set<string>();
   let loaders = DEFAULT_LOADERS;
   let sharedReady: Promise<void> | null = null;
   let gate: Promise<void> | null = null;
@@ -142,11 +146,18 @@ export function createRuntimeRemotes(listModules: () => Promise<readonly ModuleI
     installShared(await loaders.provideEntryShared(declared), false);
   }
 
+  function markDev(spec: RemoteSpec): void {
+    if (spec.dev) {
+      devRemotes.add(spec.id);
+    }
+  }
+
   async function fetchRemote(spec: RemoteSpec): Promise<KromaModule | null> {
     loadedRemotes.add(spec.id);
     try {
       const mod = (await loaders.importRemote(spec.entry)).default;
       if (mod) {
+        markDev(spec);
         return mod;
       }
       console.warn(`[modules] runtime remote "${spec.id}" has no default export`);
@@ -168,7 +179,7 @@ export function createRuntimeRemotes(listModules: () => Promise<readonly ModuleI
     }
     const drop = (m: KromaModule, why: string) => {
       registry.unregister(m.id);
-      loadedRemotes.delete(m.id);
+      forgetRemote(m.id);
       console.warn(`[modules] runtime remote "${m.id}" unregistered: ${why}`);
     };
     const kept = new Set(added);
@@ -250,20 +261,28 @@ export function createRuntimeRemotes(listModules: () => Promise<readonly ModuleI
     return loadedRemotes.has(id);
   }
 
+  /** Whether this module's frontend came from the entry `kroma dev` serves. */
+  function isDevRemote(id: string): boolean {
+    return devRemotes.has(id);
+  }
+
   /** Forget a remote so a later reinstall re-loads it; the already-loaded code
    *  stays in memory. */
   function forgetRemote(id: string): void {
     loadedRemotes.delete(id);
+    devRemotes.delete(id);
   }
 
   return {
     loadRuntimeRemotes,
     ready,
     isLoadedRemote,
+    isDevRemote,
     forgetRemote,
     dispose() {
       disposed = true;
       loadedRemotes.clear();
+      devRemotes.clear();
     },
   };
 }

@@ -79,6 +79,11 @@ export const REMOTE_STYLES = 'style.css';
  *  without one is handed every shared module up front. */
 export const REMOTE_SHARED = 'shared.json';
 
+/** The event a module entry served by `kroma dev` dispatches on `globalThis`
+ *  when it is replaced by a newer copy of itself, with that copy's default
+ *  export as `detail`. The host swaps the module it registered for it. */
+export const HOT_EVENT = 'kroma:module-hot';
+
 /** In `REMOTE_SHARED`, a read of the namespace as a whole rather than of names. */
 export const WHOLE_NAMESPACE = '*';
 

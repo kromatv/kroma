@@ -118,6 +118,11 @@ processes, declared in the manifest. See
   theme live on the page. At boot the host hands an entry only what `shared`
   says it reads as it loads; the rest arrives when a module page, slot or panel
   first renders.
+- **A dev server's entry**: `PUT /api/admin/modules/<id>/dev-entry` with
+  `{ "entry": "<http or https URL>" }` (`settings.manage`, 204) makes
+  `GET /api/modules` list that URL as `devEntry`, to the caller alone, until 30
+  seconds pass without another PUT. `DELETE` on the same path drops it. The
+  server keeps it in memory only.
 - **Registry + Store (shipped)**: `kroma registry` builds a catalog (one
   artifact per version, with `sha256`, `contentHash`, `dependsOn`, `engines`)
   for a self-hosted directory; `kroma release` builds the

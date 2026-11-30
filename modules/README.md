@@ -90,6 +90,19 @@ database. The server can be this machine or the NAS
 (`--server http://kroma.local:4040`), and the bundle is the same for both.
 `kroma install` uploads a `kroma build` bundle the same way.
 
+The frontend does not wait for an install. `kroma dev` also serves `ui/` with
+Vite on `127.0.0.1`, and tells the server to hand your account, and only yours,
+the module's entry from there instead of from the installed bundle. Reload the
+page once after `kroma dev` prints `ui served live`; from then on a save under
+`ui/src` swaps the module in the open page in about a third of a second, and nothing
+is sent to the server. The swap remounts the module's pages, so their local
+state starts over. A save in `locales/` or `module.json` still reinstalls, so
+the server's copy keeps up, and the page gets it live too. When `kroma dev`
+stops, the server forgets the entry, and the last UI is installed if the
+installed copy lacks it. The browser has to run on the machine that runs
+`kroma dev`; a server older than 0.1.39 does not load the entry, and there
+every UI save rebuilds and installs.
+
 ## Write one
 
 ```bash
