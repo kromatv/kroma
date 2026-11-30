@@ -128,6 +128,7 @@ fn a_set_too_long_for_the_length_field_is_not_restated() {
         track: 1,
         length: 1,
         sets: carrying(&[pps(20)]),
+        declared_stamp: 3,
     };
 
     assert!(config.prefixed(&[0x68; 300]).is_empty());

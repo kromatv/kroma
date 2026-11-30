@@ -10,6 +10,11 @@ pub(in crate::hls) fn pps(tag: u8) -> Vec<u8> {
     vec![0x68, 0x80, tag]
 }
 
+pub(in crate::hls) fn marked(mut nal: Vec<u8>, mark: u8) -> Vec<u8> {
+    nal[0] = (nal[0] & 0x9f) | (mark << 5);
+    nal
+}
+
 pub(in crate::hls) fn idr(tag: u8) -> Vec<u8> {
     vec![0x65, 0x88, tag]
 }
