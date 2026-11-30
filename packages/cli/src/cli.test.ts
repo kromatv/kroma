@@ -26,6 +26,7 @@ describe('cli', () => {
       'cargo',
       'registry',
       'serve',
+      'stamp',
       'release',
     ]);
   });

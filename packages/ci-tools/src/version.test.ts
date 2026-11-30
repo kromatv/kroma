@@ -8,6 +8,7 @@ const context = (over: Partial<Context>): Context => ({
   refType: 'branch',
   refName: 'main',
   input: undefined,
+  targets: undefined,
   heading: '0.1.39',
   now: NOW,
   ...over,
@@ -31,6 +32,33 @@ describe('resolveVersion', () => {
     expect(() => resolveVersion(context({ refType: 'tag', refName: 'canary' }))).toThrow(
       /not vX\.Y\.Z/,
     );
+  });
+
+  it('releases a dispatch of the npm packages at a tag as stable, stamped with the tag', () => {
+    const resolved = resolveVersion(
+      context({
+        event: 'workflow_dispatch',
+        refType: 'tag',
+        refName: 'v0.1.39',
+        targets: 'packages',
+      }),
+    );
+
+    expect(resolved).toMatchObject({ version: '0.1.39', channel: 'stable' });
+  });
+
+  it('builds a dispatch of the npm packages on a branch and publishes nothing', () => {
+    const resolved = resolveVersion(context({ event: 'workflow_dispatch', targets: 'packages' }));
+
+    expect(resolved).toMatchObject({ version: '0.1.39', channel: 'none' });
+  });
+
+  it('builds any other dispatch at a tag and publishes nothing', () => {
+    const resolved = resolveVersion(
+      context({ event: 'workflow_dispatch', refType: 'tag', refName: 'v0.1.39', targets: 'all' }),
+    );
+
+    expect(resolved).toMatchObject({ channel: 'none' });
   });
 
   it('builds a dispatch on whatever it was asked for and publishes nothing', () => {

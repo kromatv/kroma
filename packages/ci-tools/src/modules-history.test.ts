@@ -117,7 +117,13 @@ describe('describeRelease', () => {
     });
   });
 
-  it('refuses a manifest naming another version than the tag', () => {
+  it('records a manifest the release stamped under the version of its tag', () => {
+    const manifest = { schemaVersion: 3, id: 'tv.acme.notes', name: 'Notes', version: '0.1.4' };
+
+    expect(describeRelease(notes, manifest)).toMatchObject({ version: '0.2.0' });
+  });
+
+  it('refuses a manifest naming a later version than the tag', () => {
     const manifest = { schemaVersion: 3, id: 'tv.acme.notes', name: 'Notes', version: '0.3.0' };
 
     expect(describeRelease(notes, manifest)).toBeNull();

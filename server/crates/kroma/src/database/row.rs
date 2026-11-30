@@ -74,9 +74,25 @@ impl Row {
 }
 
 macro_rules! from_the_only_cell {
-    ($($method:ident)*) => {$(
-        fn $method<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, DeError> {
-            self.only()?.$method(visitor)
+    ($($method:ident $(($($arg:ident: $type:ty),*))?)*) => {$(
+        fn $method<V: Visitor<'de>>(
+            self,
+            $($($arg: $type,)*)?
+            visitor: V,
+        ) -> Result<V::Value, DeError> {
+            self.only()?.$method($($($arg,)*)? visitor)
+        }
+    )*};
+}
+
+macro_rules! from_the_columns_in_order {
+    ($($method:ident($($ignored:ty),*))*) => {$(
+        fn $method<V: Visitor<'de>>(
+            self,
+            $(_: $ignored,)*
+            visitor: V,
+        ) -> Result<V::Value, DeError> {
+            self.deserialize_seq(visitor)
         }
     )*};
 }
@@ -113,46 +129,9 @@ impl<'de> Deserializer<'de> for Row {
         Ok(value)
     }
 
-    fn deserialize_tuple<V: Visitor<'de>>(
-        self,
-        _len: usize,
-        visitor: V,
-    ) -> Result<V::Value, DeError> {
-        self.deserialize_seq(visitor)
-    }
-
-    fn deserialize_tuple_struct<V: Visitor<'de>>(
-        self,
-        _name: &'static str,
-        _len: usize,
-        visitor: V,
-    ) -> Result<V::Value, DeError> {
-        self.deserialize_seq(visitor)
-    }
-
-    fn deserialize_unit_struct<V: Visitor<'de>>(
-        self,
-        name: &'static str,
-        visitor: V,
-    ) -> Result<V::Value, DeError> {
-        self.only()?.deserialize_unit_struct(name, visitor)
-    }
-
-    fn deserialize_newtype_struct<V: Visitor<'de>>(
-        self,
-        name: &'static str,
-        visitor: V,
-    ) -> Result<V::Value, DeError> {
-        self.only()?.deserialize_newtype_struct(name, visitor)
-    }
-
-    fn deserialize_enum<V: Visitor<'de>>(
-        self,
-        name: &'static str,
-        variants: &'static [&'static str],
-        visitor: V,
-    ) -> Result<V::Value, DeError> {
-        self.only()?.deserialize_enum(name, variants, visitor)
+    from_the_columns_in_order! {
+        deserialize_tuple(usize)
+        deserialize_tuple_struct(&'static str, usize)
     }
 
     from_the_only_cell! {
@@ -161,6 +140,9 @@ impl<'de> Deserializer<'de> for Row {
         deserialize_u128 deserialize_f32 deserialize_f64 deserialize_char deserialize_str
         deserialize_string deserialize_bytes deserialize_byte_buf deserialize_option
         deserialize_unit deserialize_identifier deserialize_ignored_any
+        deserialize_unit_struct(name: &'static str)
+        deserialize_newtype_struct(name: &'static str)
+        deserialize_enum(name: &'static str, variants: &'static [&'static str])
     }
 }
 

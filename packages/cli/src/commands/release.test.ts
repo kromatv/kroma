@@ -167,7 +167,7 @@ describe('decide', () => {
     expect(errors).toEqual([]);
     expect(stale).toHaveLength(1);
     expect(stale[0]).toContain('tv.kroma.indexer');
-    expect(stale[0]).toContain("the module's version past");
+    expect(stale[0]).toContain('kroma stamp');
   });
 
   it('publishes the ready module and only warns on the stale one', () => {
