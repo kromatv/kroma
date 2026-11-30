@@ -1,8 +1,8 @@
 use anyhow::{anyhow, bail, Result};
 
-use kroma_module_sdk::host::HostCtx;
-use kroma_module_sdk::http::address::web_target;
-use kroma_module_sdk::http::Fetch;
+use kroma::host::HostCtx;
+use kroma::http::address::web_target;
+use kroma::http::Fetch;
 
 use super::gate::{active_proxy_url, vpn_sealed_expected};
 use crate::db;
@@ -117,14 +117,14 @@ fn snippet(body: &[u8]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use kroma_module_sdk::host::testing::StubHost;
+    use kroma::host::testing::StubHost;
 
     use super::*;
 
     const PRIVATE_LINK: &str = "https://tracker.example.org/download.php?id=1&passkey=SECRET";
 
     fn vpn_configured_but_down() -> StubHost {
-        StubHost::new().with_network_seal(kroma_module_sdk::host::NetworkSeal::Down)
+        StubHost::new().with_network_seal(kroma::host::NetworkSeal::Down)
     }
 
     #[test]

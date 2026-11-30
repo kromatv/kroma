@@ -1,12 +1,16 @@
 //! The points this module answers, and the ones it calls.
 
+pub mod client;
 pub mod indexers;
 pub mod ledger;
 pub mod vpn;
 
 use std::sync::Arc;
 
-use kroma_module_sdk::host::{service, HostCtx};
+use kroma::host::{service, HostCtx};
+use kroma::point::Unanswered;
+use serde::de::DeserializeOwned;
+use serde::Serialize;
 
 use crate::DownloadManager;
 
@@ -15,22 +19,35 @@ fn manager<S: HostCtx>(host: &S) -> anyhow::Result<Arc<DownloadManager>> {
         .ok_or_else(|| anyhow::anyhow!("the download manager is not running yet"))
 }
 
+pub(crate) fn answered<T>(outcome: Result<T, Unanswered>) -> anyhow::Result<T> {
+    outcome.map_err(|unanswered| match unanswered {
+        Unanswered::Refused(why) => anyhow::anyhow!(why),
+        other => anyhow::Error::new(other),
+    })
+}
+
+fn rewire<T: DeserializeOwned>(kept: &impl Serialize) -> anyhow::Result<T> {
+    Ok(serde_json::from_value(serde_json::to_value(kept)?)?)
+}
+
 #[cfg(test)]
-async fn post<S: Clone + Send + Sync + 'static>(
-    app: axum::Router<S>,
-    host: S,
+mod conformance;
+
+#[cfg(test)]
+async fn post(
+    app: kroma::Router,
+    host: kroma::testing::StubHost,
     path: &str,
     body: serde_json::Value,
-) -> (axum::http::StatusCode, serde_json::Value) {
-    let req = axum::http::Request::post(path)
+) -> (kroma::axum::http::StatusCode, serde_json::Value) {
+    let req = kroma::axum::http::Request::post(path)
         .header("content-type", "application/json")
-        .body(axum::body::Body::from(body.to_string()))
+        .body(kroma::axum::body::Body::from(body.to_string()))
         .unwrap();
-    let resp = tower::ServiceExt::oneshot(app.with_state(host), req)
-        .await
-        .unwrap();
+    let app = app.with_state(kroma::testing::ctx(host).into());
+    let resp = tower::ServiceExt::oneshot(app, req).await.unwrap();
     let status = resp.status();
-    let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+    let bytes = kroma::axum::body::to_bytes(resp.into_body(), usize::MAX)
         .await
         .unwrap();
     (

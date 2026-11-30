@@ -2,17 +2,17 @@
 
 use std::sync::Arc;
 
-use axum::http::StatusCode;
-use kroma_module_sdk::host::HostCtx as _;
+use kroma::axum::http::StatusCode;
+use kroma::host::HostCtx as _;
 use serde_json::json;
 
 use super::*;
 use crate::DownloadManager;
 
-type DbHost = kroma_module_sdk::host::testing::StubHost;
+type DbHost = kroma::host::testing::StubHost;
 
 fn migrated_host() -> DbHost {
-    let host = DbHost::with_core(kroma_module_sdk::db::testing::temp_pool("torrents-ledger"));
+    let host = DbHost::with_core(kroma::db::testing::temp_pool("torrents-ledger"));
     let conn = host.store().get().unwrap();
     crate::db::test_support::own_schema(&conn);
     drop(conn);
@@ -26,7 +26,7 @@ fn with_manager(host: DbHost) -> DbHost {
         host.db().clone(),
         host.store().clone(),
     );
-    host.with_service(manager)
+    host.with_service(Arc::new(manager))
 }
 
 fn seed_row(host: &DbHost, id: &str) {

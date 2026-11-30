@@ -1,6 +1,7 @@
 import type { EngineChoice } from '@kromatv/module-sdk';
 import type { EngineField } from '@kromatv/client/modules';
-import type { DownloadClientView, SaveDownloadClientBody } from './schemas';
+import type { SaveDownloadClientBody } from './api.gen';
+import type { DownloadClientView } from './schemas';
 
 const COLUMNS = new Set(['name', 'url', 'username', 'password']);
 

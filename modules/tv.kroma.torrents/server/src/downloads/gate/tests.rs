@@ -1,5 +1,5 @@
-use kroma_module_sdk::host::NetworkSeal;
-use kroma_module_sdk::host::testing::StubHost;
+use kroma::host::NetworkSeal;
+use kroma::host::testing::StubHost;
 use serde_json::json;
 
 use crate::db;

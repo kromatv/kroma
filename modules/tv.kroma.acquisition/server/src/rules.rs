@@ -3,9 +3,9 @@
 //! read on a server seeds them from the settings that came before profiles.
 
 use anyhow::Result;
-use kroma_module_sdk::domain::RequestKind;
-use kroma_module_sdk::primitives::now_ms;
-use kroma_module_sdk::host::HostStorage;
+use kroma::domain::RequestKind;
+use kroma::primitives::now_ms;
+use kroma::host::HostStorage;
 use kroma_scene::{
     CustomFormat, FormatSet, Language, LegacySettings, QualityProfile, Res, Rules, Sizes,
     default_formats, default_sizes,
@@ -100,7 +100,7 @@ pub fn original_language<S: HostStorage>(
     tmdb_id: u64,
 ) -> Result<Option<Language>> {
     let conn = state.db().get()?;
-    Ok(kroma_module_sdk::db::get_monitored(&conn, kind, tmdb_id)?
+    Ok(kroma::db::get_monitored(&conn, kind, tmdb_id)?
         .and_then(|m| m.original_language)
         .and_then(|tag| Language::parse(&tag)))
 }

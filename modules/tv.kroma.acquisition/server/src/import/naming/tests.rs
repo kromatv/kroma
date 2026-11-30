@@ -1,6 +1,6 @@
 use super::*;
 
-use kroma_module_sdk::host::testing::StubHost;
+use kroma::host::testing::StubHost;
 
 const MATRIX: &str = "The.Matrix.1999.2160p.UHD.BluRay.DV.x265-GROUP";
 
@@ -23,7 +23,7 @@ fn row(release_title: &str) -> DownloadRow {
 }
 
 fn host_with_request(kind: &str, title: &str, year: &str) -> StubHost {
-    let core = kroma_module_sdk::db::testing::temp_pool("acq-naming");
+    let core = kroma::db::testing::temp_pool("acq-naming");
     core.get()
         .unwrap()
         .execute_batch(&format!(

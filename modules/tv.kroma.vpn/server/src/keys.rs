@@ -6,7 +6,7 @@ use x25519_dalek::{PublicKey, StaticSecret};
 /// WireGuard writes keys: `(private, public)`.
 pub(crate) fn keypair() -> (String, String) {
     let mut bytes = [0u8; 32];
-    bytes.copy_from_slice(&kroma_module_sdk::primitives::random_bytes(32));
+    bytes.copy_from_slice(&kroma::primitives::random_bytes(32));
     let secret = StaticSecret::from(bytes);
     let public = PublicKey::from(&secret);
     (

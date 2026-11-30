@@ -132,7 +132,7 @@ fn a_magnet_whose_add_landed_as_its_row_went_is_dropped_with_its_data() {
 #[test]
 #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn nothing_is_left_on_disk_of_an_add_that_finished() {
-    let work = kroma_module_sdk::testing::temp_dir("adding-scrubbed");
+    let work = kroma::testing::temp_dir("adding-scrubbed");
     let stub = StubApi::serving(&[(ADD, 200, ADDED)]);
     let cfg = RqbitConfig {
         work_dir: work.path().join("adding"),

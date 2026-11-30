@@ -74,7 +74,7 @@ fn announce_once(
     let sep = if base.contains('?') { '&' } else { '?' };
     let url = format!("{base}{sep}{q}");
 
-    let fetch = kroma_module_sdk::http::Fetch::new()
+    let fetch = kroma::http::Fetch::new()
         .purpose("peers-announce")
         .max_time(CALL_SECS)
         .socks5(proxy);

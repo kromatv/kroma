@@ -4,7 +4,7 @@ use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use kroma_module_sdk::host::process::{Child, Command};
+use kroma::host::process::{Child, Command};
 
 use super::api::Api;
 use super::{RqbitConfig, RqbitEngine};
@@ -117,7 +117,7 @@ pub(crate) fn sleeper() -> Child {
 
 /// An engine that talks to `stub`, its helper a process that only waits.
 pub(crate) fn engine_over(stub: &StubApi, cfg: RqbitConfig) -> Arc<RqbitEngine> {
-    let work_dir = kroma_module_sdk::testing::temp_dir("engine-work");
+    let work_dir = kroma::testing::temp_dir("engine-work");
     let cfg = RqbitConfig {
         work_dir: work_dir.path().join("adding"),
         ..cfg

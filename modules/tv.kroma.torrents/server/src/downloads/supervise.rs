@@ -4,7 +4,7 @@
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use kroma_module_sdk::host::HostCtx;
+use kroma::host::HostCtx;
 
 use super::DownloadManager;
 use super::gate::vpn_sealed_expected;
@@ -27,7 +27,7 @@ impl DownloadManager {
     /// wrong side of the tunnel until the monitor noticed.
     pub async fn follow_the_network(&self, host: &dyn HostCtx) {
         self.restart_rqbit(host).await;
-        tokio::time::sleep(NETWORK_SETTLES).await;
+        kroma::tokio::time::sleep(NETWORK_SETTLES).await;
         if self.helper_on_the_wrong_side(host) {
             self.restart_rqbit(host).await;
         }

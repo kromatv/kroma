@@ -1,20 +1,19 @@
-//! The `download-vpn` point this module answers, and whether a network must carry
+//! The `vpn` point this module answers, and whether a network must carry
 //! its peers.
 
 use std::sync::Arc;
 
-use axum::extract::State;
-use axum::routing::post;
-use axum::{Json, Router};
+use kroma::host::{HostCtx, NetworkSeal};
+use kroma::http::egress::Gateway;
+use kroma::{blocking, Ctx, Result};
 
-use kroma_module_sdk::host::{run_blocking, service, HostCtx, NetworkSeal};
-use kroma_module_sdk::http::egress::Gateway;
-
-use crate::bandwidth::{BandwidthView, Range};
+use super::{manager, rewire};
+use crate::bandwidth::Range;
 use crate::dtos::VpnStatusView;
+use crate::points::torrents::vpn;
+use crate::points::torrents::{BandwidthAsk, BandwidthView, Seal, VpnStatus};
+use crate::proxycheck::VpnCheck;
 use crate::DownloadManager;
-
-pub const DOWNLOAD_VPN: &str = "tv.kroma.torrents/vpn";
 
 const PEERS_PURPOSE: &str = "peers";
 
@@ -36,112 +35,72 @@ pub fn must_stay_behind_a_network(host: &dyn HostCtx) -> bool {
     host.network_seal() != NetworkSeal::None
 }
 
-pub fn routes<S: HostCtx + Clone + Send + Sync + 'static>() -> Router<S> {
-    Router::new()
-        .route("/_port/tv.kroma.torrents/vpn/status", post(status::<S>))
-        .route(
-            "/_port/tv.kroma.torrents/vpn/seal-check",
-            post(seal_check::<S>),
-        )
-        .route("/_port/tv.kroma.torrents/vpn/restart", post(restart::<S>))
-        .route(
-            "/_port/tv.kroma.torrents/vpn/bandwidth",
-            post(bandwidth::<S>),
-        )
+/// The download engine's kill switch and the traffic it carried, answering the
+/// `vpn` point.
+pub struct Vpn;
+
+/// The `vpn` point's routes.
+pub fn routes() -> kroma::Router {
+    vpn::provide(Vpn)
 }
 
-fn manager<S: HostCtx>(host: &S) -> Option<Arc<DownloadManager>> {
-    service::<DownloadManager>(host)
+fn running(ctx: &Ctx) -> Option<Arc<DownloadManager>> {
+    manager(&**ctx).ok()
 }
 
-async fn status<S: HostCtx + Clone + Send + Sync + 'static>(
-    State(host): State<S>,
-) -> Json<Option<VpnStatusView>> {
-    Json(manager(&host).and_then(|m| m.vpn_status()))
+impl vpn::Provider for Vpn {
+    async fn status(&self, ctx: Ctx) -> Result<Option<VpnStatus>> {
+        Ok(running(&ctx).and_then(|m| m.vpn_status()).map(status_of))
+    }
+
+    async fn seal_check(&self, ctx: Ctx) -> Result<Option<Seal>> {
+        let seal = blocking(move || {
+            let check = running(&ctx).and_then(|m| m.vpn_check(&*ctx));
+            Ok(check.map(seal_of))
+        });
+        Ok(seal.await.ok().flatten())
+    }
+
+    async fn restart(&self, ctx: Ctx) -> Result<Option<bool>> {
+        let Some(manager) = running(&ctx) else {
+            return Ok(None);
+        };
+        kroma::tokio::spawn(async move { manager.follow_the_network(&*ctx).await });
+        Ok(Some(true))
+    }
+
+    async fn bandwidth(&self, ctx: Ctx, ask: BandwidthAsk) -> Result<Option<BandwidthView>> {
+        let range: Range = rewire(&ask.range).unwrap_or_default();
+        let view = blocking(move || Ok(running(&ctx).and_then(|m| m.bandwidth(&*ctx, range).ok())));
+        Ok(view.await.ok().flatten().and_then(|view| rewire(&view).ok()))
+    }
 }
 
-#[derive(serde::Serialize)]
-struct Seal {
-    sealed: bool,
-    proxied_ip: Option<String>,
-    direct_ip: Option<String>,
-    error: Option<String>,
+fn status_of(view: VpnStatusView) -> VpnStatus {
+    VpnStatus {
+        connected: view.connected,
+        exit_ip: view.exit_ip,
+        paused: view.paused,
+    }
 }
 
-async fn seal_check<S: HostCtx + Clone + Send + Sync + 'static>(
-    State(host): State<S>,
-) -> Json<Option<Seal>> {
-    let seal = run_blocking(move || {
-        let manager = manager(&host)?;
-        let check = manager.vpn_check(&host)?;
-        Some(Seal {
-            sealed: check.sealed(),
-            proxied_ip: check.proxied_ip,
-            direct_ip: check.direct_ip,
-            error: check.error,
-        })
-    })
-    .await
-    .ok()
-    .flatten();
-    Json(seal)
-}
-
-#[derive(Debug, Clone, Default, serde::Deserialize)]
-#[serde(default)]
-struct BandwidthAsk {
-    range: String,
-}
-
-async fn bandwidth<S: HostCtx + Clone + Send + Sync + 'static>(
-    State(host): State<S>,
-    Json(ask): Json<BandwidthAsk>,
-) -> Json<Option<BandwidthView>> {
-    let view = run_blocking(move || {
-        manager(&host)?
-            .bandwidth(&host, Range::parse(&ask.range))
-            .ok()
-    })
-    .await
-    .ok()
-    .flatten();
-    Json(view)
-}
-
-async fn restart<S: HostCtx + Clone + Send + Sync + 'static>(
-    State(host): State<S>,
-) -> Json<Option<bool>> {
-    let Some(manager) = manager(&host) else {
-        return Json(None);
-    };
-    tokio::spawn(async move { manager.follow_the_network(&host).await });
-    Json(Some(true))
+fn seal_of(check: VpnCheck) -> Seal {
+    Seal {
+        sealed: check.sealed(),
+        proxied_ip: check.proxied_ip,
+        direct_ip: check.direct_ip,
+        error: check.error,
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    use kroma_module_sdk::host::testing::StubHost;
+    use kroma::host::testing::StubHost;
 
-    async fn call(path: &str) -> (axum::http::StatusCode, serde_json::Value) {
-        let host = StubHost::new();
-        let app = routes::<StubHost>().with_state(host);
-        let req = axum::http::Request::builder()
-            .method("POST")
-            .uri(path)
-            .header("content-type", "application/json")
-            .body(axum::body::Body::from("{}"))
-            .unwrap();
-        let resp = tower::ServiceExt::oneshot(app, req).await.unwrap();
-        let status = resp.status();
-        let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
-            .await
-            .unwrap();
-        (
-            status,
-            serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null),
-        )
+    async fn call(path: &str) -> (kroma::axum::http::StatusCode, serde_json::Value) {
+        super::super::post(routes(), StubHost::new(), path, serde_json::json!({})).await
     }
 
     #[tokio::test]
@@ -154,7 +113,7 @@ mod tests {
         ] {
             let (status, answer) = call(path).await;
 
-            assert_eq!(status, axum::http::StatusCode::OK, "{path}");
+            assert_eq!(status, kroma::axum::http::StatusCode::OK, "{path}");
             assert!(answer.is_null(), "{path} answered {answer}");
         }
     }
@@ -187,37 +146,37 @@ mod tests {
     }
 
     #[test]
-    fn a_status_serializes_under_the_keys_the_consumer_reads() {
-        let json = serde_json::to_value(VpnStatusView {
+    fn a_status_crosses_under_the_keys_the_consumer_reads() {
+        let json = serde_json::to_value(status_of(VpnStatusView {
             connected: true,
             exit_ip: Some("203.0.113.7".into()),
             paused: false,
-        })
+        }))
         .unwrap();
 
-        assert_eq!(json["connected"], true);
-        assert_eq!(json["exitIp"], "203.0.113.7");
-        assert_eq!(json["paused"], false);
+        assert_eq!(
+            json,
+            serde_json::json!({ "connected": true, "exitIp": "203.0.113.7", "paused": false })
+        );
     }
 
     #[test]
     fn a_caller_that_names_no_window_is_answered_with_the_day() {
-        let ask: BandwidthAsk = serde_json::from_value(serde_json::json!({})).unwrap();
+        let range: Range = rewire(&BandwidthAsk::default().range).unwrap();
 
-        assert_eq!(Range::parse(&ask.range), Range::Day);
+        assert_eq!(range, Range::Day);
     }
 
     #[test]
     fn a_seal_reports_both_addresses_so_the_admin_can_compare_them() {
-        let json = serde_json::to_value(Seal {
-            sealed: false,
+        let json = serde_json::to_value(seal_of(VpnCheck {
             proxied_ip: Some("198.51.100.2".into()),
             direct_ip: Some("203.0.113.7".into()),
             error: None,
-        })
+        }))
         .unwrap();
 
-        assert_eq!(json["sealed"], false);
+        assert_eq!(json["sealed"], true);
         assert_eq!(json["proxied_ip"], "198.51.100.2");
         assert_eq!(json["direct_ip"], "203.0.113.7");
     }

@@ -223,5 +223,16 @@
   "protocol.usenet": "Usenet",
   "manual.protocol": "Protokoll",
   "manual.link": "Download-Link",
-  "manual.linkHint": "Füge den Link ein, den der Indexer für dieses Release angibt."
+  "manual.linkHint": "Füge den Link ein, den der Indexer für dieses Release angibt.",
+  "admin.downloadsSub": "Download-Warteschlange in Echtzeit, Verlauf und Download-Clients.",
+  "admin.downloadsTitle": "Downloads",
+  "admin.namingSub": "Vorlagen für Dateinamen (im Format von Sonarr und Radarr) und Umbenennen der Bibliothek.",
+  "admin.namingTitle": "Benennung und Organisation",
+  "requests.actionFailed": "Aktion fehlgeschlagen",
+  "requests.seedersN": "{n} Seeder",
+  "common.cancel": "Abbrechen",
+  "common.close": "Schließen",
+  "common.save": "Speichern",
+  "common.saved": "Gespeichert",
+  "common.saving": "Wird gespeichert…"
 }

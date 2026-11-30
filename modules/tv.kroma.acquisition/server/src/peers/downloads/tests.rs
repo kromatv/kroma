@@ -1,6 +1,9 @@
+use kroma::axum;
 use super::*;
 
-use kroma_module_sdk::host::testing::StubHost;
+use crate::points::torrents::{db, grab};
+
+use kroma::host::testing::StubHost;
 
 #[test]
 fn a_spec_crosses_under_the_keys_the_provider_parses() {
@@ -128,18 +131,18 @@ fn fake_ledger() -> axum::Router<()> {
 }
 
 async fn ledger_host() -> StubHost {
-    let resolve = kroma_module_sdk::testing::serve(fake_ledger(), ()).await;
+    let resolve = kroma::testing::serve(fake_ledger(), ()).await;
     let (base, token) = resolve().expect("the fake ledger is up");
     StubHost::new()
-        .with_point(DOWNLOAD_GRAB, None, &base, &token)
-        .with_point(DOWNLOAD_DB, None, &base, &token)
+        .with_point(grab::POINT, None, &base, &token)
+        .with_point(db::POINT, None, &base, &token)
 }
 
 #[tokio::test]
 async fn a_grab_crosses_and_the_row_comes_back() {
     let host = ledger_host().await;
 
-    let row = kroma_module_sdk::testing::blocking(move || {
+    let row = kroma::testing::blocking(move || {
         grab(
             &host,
             &GrabSpec {
@@ -165,7 +168,7 @@ async fn a_grab_crosses_and_the_row_comes_back() {
 async fn the_gate_and_the_file_listing_answer() {
     let host = ledger_host().await;
 
-    let (open, files) = kroma_module_sdk::testing::blocking(move || {
+    let (open, files) = kroma::testing::blocking(move || {
         (gate_open(&host), list_files(&host, "magnet:?xt=1"))
     })
     .await;
@@ -181,11 +184,21 @@ async fn the_gate_and_the_file_listing_answer() {
 async fn the_import_pass_reads_and_writes_the_ledger() {
     let host = ledger_host().await;
 
-    let outcome = kroma_module_sdk::testing::blocking(move || {
+    let outcome = kroma::testing::blocking(move || {
         let ready = completed(&host)?;
         queue_cleanup(&host, "d1")?;
-        mark_imported(&host, "done", &["/media/a.mkv".to_string()], 42)?;
-        let flipped = set_status(&host, "done", "completed", Some("why"))?;
+        let imported = Imported {
+            id: "done".into(),
+            paths: vec!["/media/a.mkv".into()],
+            now_ms: 42,
+        };
+        mark_imported(&host, &imported)?;
+        let change = StatusChange {
+            id: "done".into(),
+            status: "completed".into(),
+            error: Some("why".into()),
+        };
+        let flipped = set_status(&host, &change)?;
         anyhow::Ok((ready, flipped))
     })
     .await
@@ -202,7 +215,7 @@ async fn the_import_pass_reads_and_writes_the_ledger() {
 async fn a_cleanup_for_a_download_the_ledger_no_longer_holds_is_refused() {
     let host = ledger_host().await;
 
-    let queued = kroma_module_sdk::testing::blocking(move || queue_cleanup(&host, "gone")).await;
+    let queued = kroma::testing::blocking(move || queue_cleanup(&host, "gone")).await;
 
     let error = format!("{:#}", queued.unwrap_err());
     assert!(error.contains("download gone disappeared"), "{error}");
@@ -214,7 +227,7 @@ async fn a_cleanup_for_a_download_the_ledger_no_longer_holds_is_refused() {
 async fn the_lifecycle_calls_never_propagate_a_failure() {
     let host = ledger_host().await;
 
-    kroma_module_sdk::testing::blocking(move || {
+    kroma::testing::blocking(move || {
         activate(&host, "d1");
         // Neither of these is delivered anywhere, and neither may panic.
         let absent = StubHost::new();

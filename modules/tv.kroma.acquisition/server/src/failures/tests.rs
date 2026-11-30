@@ -1,5 +1,5 @@
-use kroma_module_sdk::db::{self, WantedRow};
-use kroma_module_sdk::host::testing::StubHost;
+use kroma::db::{self, WantedRow};
+use kroma::host::testing::StubHost;
 
 use super::*;
 

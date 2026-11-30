@@ -1,83 +1,78 @@
-use axum::Router;
+use kroma::points::network;
+use kroma::prelude::*;
 
-use kroma_module_sdk::host::{async_trait, service, HostCtx, ServerModule};
-
+use crate::network::Networks;
 use crate::routes;
 use crate::vpn::Vpn;
 
-/// This module's id (matches its `module.json`).
-pub const MODULE_ID: &str = "tv.kroma.vpn";
-
-/// The VPN sub-module: serves the bridge's admin routes and, on enable, brings
-/// the WireGuard-to-SOCKS5 bridge up (from the stored config); on disable, tears
-/// it down so nothing is left tunnelling. It resolves its own [`Vpn`] through the
-/// host's service registry.
+/// The VPN module: serves the bridge's admin routes and the `network` point,
+/// and, on enable, brings the WireGuard-to-SOCKS5 bridge up (from the stored
+/// config); on disable, tears it down so nothing is left tunnelling.
 pub struct VpnModule;
 
-#[async_trait]
-impl<S: HostCtx + Clone + Send + Sync + 'static> ServerModule<S> for VpnModule {
-    fn id(&self) -> &'static str {
-        MODULE_ID
+impl Module for VpnModule {
+    fn routes(&self) -> Routes {
+        routes::routes()
     }
 
-    fn admin_routes(&self, _host: &S) -> Option<Router<S>> {
-        Some(routes::routes::<S>())
+    fn points(&self) -> Router {
+        network::provide(Networks)
     }
 
-    async fn on_enable(&self, host: S) {
-        if let Some(vpn) = service::<Vpn>(&host) {
+    fn state(&self, ctx: &Ctx) -> impl Any + Send + Sync {
+        Vpn::new(ctx.data_dir().to_path_buf())
+    }
+
+    async fn on_enable(&self, ctx: Ctx) {
+        if let Ok(vpn) = ctx.state::<Vpn>() {
             vpn.resume();
-            vpn.apply(&host).await;
+            vpn.apply(&**ctx).await;
         }
     }
 
-    async fn on_disable(&self, host: S) {
-        if let Some(vpn) = service::<Vpn>(&host) {
+    async fn on_disable(&self, ctx: Ctx) {
+        if let Ok(vpn) = ctx.state::<Vpn>() {
             vpn.stop().await;
         }
     }
 }
 
-/// This module's backend behavior, for the host's generic module roster.
-pub fn server_module<S: HostCtx + Clone + Send + Sync + 'static>() -> Box<dyn ServerModule<S>> {
-    Box::new(VpnModule)
-}
-
 #[cfg(all(test, unix))]
 mod tests {
+    use kroma::testing::{ctx, with_state, StubHost};
+
     use super::*;
-    use crate::test_support::{configured_host, eventually, install_script, vpn_for, RUNNING};
-    use kroma_module_sdk::host::testing::StubHost;
+    use crate::test_support::{configured_host, eventually, install_script, RUNNING};
 
     #[test]
-    fn the_module_answers_to_its_id_and_serves_admin_routes() {
-        let module = server_module::<StubHost>();
+    fn every_console_route_the_generated_client_reaches_requires_the_settings_permission() {
+        let table = VpnModule.routes().api().unwrap();
 
-        assert_eq!(module.id(), MODULE_ID);
-        assert!(module.admin_routes(&StubHost::new()).is_some());
+        let requires: Vec<Option<&str>> =
+            table.routes.iter().map(|r| r.requires.as_deref()).collect();
+
+        assert_eq!(requires, [Some("settings.manage"); 3]);
     }
 
     #[tokio::test]
     async fn enable_starts_the_bridge_and_disable_takes_it_down() {
         let base = configured_host();
         install_script(base.data_dir(), RUNNING);
-        let vpn = vpn_for(&base);
-        let host = base.with_service(vpn.clone());
-        let module = VpnModule;
+        let host = with_state(&VpnModule, base);
+        let vpn = ctx(host.clone()).state::<Vpn>().unwrap();
 
-        ServerModule::<StubHost>::on_enable(&module, host.clone()).await;
+        VpnModule.on_enable(ctx(host.clone())).await;
 
         eventually(|| async { vpn.running().await }).await;
-        ServerModule::<StubHost>::on_disable(&module, host).await;
+        VpnModule.on_disable(ctx(host)).await;
         assert!(!vpn.running().await);
     }
 
     #[tokio::test]
-    async fn enable_and_disable_without_a_registered_service_do_nothing() {
+    async fn enable_and_disable_without_its_state_do_nothing() {
         let host = StubHost::new();
-        let module = VpnModule;
 
-        ServerModule::<StubHost>::on_enable(&module, host.clone()).await;
-        ServerModule::<StubHost>::on_disable(&module, host).await;
+        VpnModule.on_enable(ctx(host.clone())).await;
+        VpnModule.on_disable(ctx(host)).await;
     }
 }

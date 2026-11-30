@@ -5,41 +5,15 @@
 
 use std::collections::BTreeMap;
 
-use axum::extract::State;
-use axum::http::StatusCode;
-use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
-use axum::{Json, Router};
+use kroma::prelude::*;
+use kroma::Host;
 use serde_json::{json, Value};
 
-use kroma_module_sdk::domain::{Permission, User};
-
-use crate::dtos::{NamingTemplatesView, NamingView, OrganizePlan, OrganizeResult, SampleBody};
-use kroma_module_sdk::host::{blocking, json_error, AuthUser, HostStorage};
-
+use crate::dtos::{NamingTemplatesView, NamingView, OrganizePlan, OrganizeResult, SampleNames};
 use crate::organize::{
     self,
     naming::{Casing, NamingTemplates},
 };
-
-pub fn routes<S: HostStorage + Clone + Send + Sync + 'static>() -> Router<S> {
-    Router::new()
-        .route(
-            "/organize/naming",
-            get(get_naming::<S>).put(save_naming::<S>),
-        )
-        .route("/organize/sample", post(sample::<S>))
-        .route("/organize/preview", get(preview::<S>))
-        .route("/organize/apply", post(apply::<S>))
-}
-
-fn require<S: HostStorage>(state: &S, user: &User) -> Result<(), Response> {
-    if user.can(Permission::LibraryManage) {
-        Ok(())
-    } else {
-        state.require(user, Permission::LibraryManage)
-    }
-}
 
 fn view_of(tpl: &NamingTemplates) -> NamingTemplatesView {
     NamingTemplatesView {
@@ -64,37 +38,25 @@ fn templates_of(body: &NamingTemplatesView) -> NamingTemplates {
 }
 
 /// `GET /organize/naming` current templates + a sample.
-pub async fn get_naming<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-) -> Result<Response, Response> {
-    require(&state, &user)?;
-    let tpl = NamingTemplates::read(|k, d| state.setting_str(k, d));
-    Ok(Json(NamingView {
+#[kroma::get("/organize/naming", requires = "library.manage")]
+pub async fn naming(ctx: Ctx) -> Result<NamingView> {
+    let tpl = NamingTemplates::read(|k, d| ctx.setting_str(k, d));
+    Ok(NamingView {
         templates: view_of(&tpl),
         sample: organize::sample(&tpl),
     })
-    .into_response())
 }
 
 /// `POST /organize/sample` render the sample for the given (unsaved)
 /// templates, for the live preview as the admin types.
-pub async fn sample<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-    Json(body): Json<SampleBody>,
-) -> Result<Response, Response> {
-    require(&state, &user)?;
-    Ok(Json(organize::sample(&templates_of(&body))).into_response())
+#[kroma::post("/organize/sample", requires = "library.manage")]
+pub async fn sample(body: NamingTemplatesView) -> Result<SampleNames> {
+    Ok(organize::sample(&templates_of(&body)))
 }
 
 /// `PUT /organize/naming` persist the templates.
-pub async fn save_naming<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-    Json(body): Json<NamingTemplatesView>,
-) -> Result<Response, Response> {
-    require(&state, &user)?;
+#[kroma::put("/organize/naming", requires = "library.manage")]
+pub async fn save_naming(ctx: Ctx, body: NamingTemplatesView) -> Result {
     let mut patch: BTreeMap<String, Value> = BTreeMap::new();
     patch.insert("namingMovieFolder".into(), json!(body.movie_folder.trim()));
     patch.insert("namingMovieFile".into(), json!(body.movie_file.trim()));
@@ -111,39 +73,24 @@ pub async fn save_naming<S: HostStorage + Clone + Send + Sync + 'static>(
         "namingCase".into(),
         json!(Casing::from_key(&body.case).as_key()),
     );
-    state.set_settings(patch);
-    Ok(Json(json!({ "ok": true })).into_response())
+    ctx.set_settings(patch);
+    Ok(())
 }
 
 /// `GET /organize/preview` the non-destructive rename plan.
-pub async fn preview<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-) -> Result<Response, Response> {
-    require(&state, &user)?;
-    let plan: OrganizePlan = blocking(move || organize::plan(&state)).await?;
-    Ok(Json(plan).into_response())
+#[kroma::get("/organize/preview", requires = "library.manage")]
+pub async fn preview(ctx: Ctx) -> Result<OrganizePlan> {
+    let host = Host::from(ctx);
+    kroma::blocking(move || Ok(organize::plan(&host)?)).await
 }
 
 /// `POST /organize/apply` execute the rename (destructive).
-pub async fn apply<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-) -> Result<Response, Response> {
-    require(&state, &user)?;
-    let result: OrganizeResult = match kroma_module_sdk::host::run_blocking(move || {
-        organize::apply(&state, &|line| tracing::info!(target: "organize", "{line}"))
+#[kroma::post("/organize/apply", requires = "library.manage")]
+pub async fn apply(ctx: Ctx) -> Result<OrganizeResult> {
+    let host = Host::from(ctx);
+    kroma::blocking(move || {
+        organize::apply(&host, &|line| tracing::info!(target: "organize", "{line}"))
+            .map_err(|e| Error::bad_request(format!("{e:#}")))
     })
     .await
-    {
-        Ok(Ok(r)) => r,
-        Ok(Err(e)) => return Err(json_error(StatusCode::BAD_REQUEST, &format!("{e:#}"))),
-        Err(_) => {
-            return Err(json_error(
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "internal error",
-            ))
-        }
-    };
-    Ok(Json(result).into_response())
 }

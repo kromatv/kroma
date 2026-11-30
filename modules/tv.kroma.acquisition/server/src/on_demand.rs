@@ -6,15 +6,15 @@
 use std::collections::HashSet;
 
 use anyhow::Result;
-use kroma_module_sdk::db::{self, WantedRow};
-use kroma_module_sdk::domain::RequestKind;
-use kroma_module_sdk::host::HostStorage;
-use kroma_module_sdk::primitives::now_ms;
+use kroma::db::{self, WantedRow};
+use kroma::domain::RequestKind;
+use kroma::host::HostStorage;
+use kroma::primitives::now_ms;
 use serde::{Deserialize, Serialize};
 
 use crate::auto::{AutoSummary, Pass, search_title};
 use crate::lease;
-use crate::peers::indexers::IndexerRef;
+use crate::points::indexer::IndexerRef;
 use crate::upgrades::{Sweep, upgrade_pass};
 
 mod queue;
@@ -183,8 +183,8 @@ fn asked_for(row: &WantedRow, units: &[Unit]) -> bool {
 mod tests {
     use std::sync::{Arc, Mutex};
 
-    use kroma_module_sdk::host::testing::StubHost;
-    use kroma_module_sdk::testing::blocking;
+    use kroma::host::testing::StubHost;
+    use kroma::testing::blocking;
 
     use super::queue::{self, Ask};
     use super::*;
@@ -256,7 +256,7 @@ mod tests {
         assert_eq!(unit.episode, None);
     }
 
-    fn dune() -> kroma_module_sdk::domain::MonitoredTitle {
+    fn dune() -> kroma::domain::MonitoredTitle {
         monitored(RequestKind::Movie, 2, "Dune", Some(2021))
     }
 
@@ -354,7 +354,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_queue_drained_with_no_indexer_module_says_none_answered() {
-        let host = StubHost::with_core(kroma_module_sdk::db::testing::temp_pool("acq-od"));
+        let host = StubHost::with_core(kroma::db::testing::temp_pool("acq-od"));
         crate::rules::schema::install(host.store());
         ask_for_dune(&host);
 

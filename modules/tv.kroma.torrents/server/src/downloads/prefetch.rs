@@ -1,4 +1,4 @@
-use kroma_module_sdk::host::HostCtx;
+use kroma::host::HostCtx;
 
 use crate::DownloadClient;
 use crate::db::{self, DownloadRow};

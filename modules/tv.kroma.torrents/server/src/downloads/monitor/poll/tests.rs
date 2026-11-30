@@ -1,5 +1,5 @@
-use kroma_module_sdk::host::HostStorage as _;
-use kroma_module_sdk::testing::blocking;
+use kroma::host::HostStorage as _;
+use kroma::testing::blocking;
 
 use crate::db;
 use crate::downloads::fake_engine::{Fake, holding, on_client, row, torrent};
@@ -152,7 +152,7 @@ async fn a_client_that_does_not_answer_leaves_its_downloads_as_they_were() {
     assert!(after.1.is_empty());
 }
 
-fn imports_asked(host: &kroma_module_sdk::host::testing::StubHost) -> usize {
+fn imports_asked(host: &kroma::host::testing::StubHost) -> usize {
     host.jobs()
         .iter()
         .filter(|(job, _)| *job == "acquisition.import")

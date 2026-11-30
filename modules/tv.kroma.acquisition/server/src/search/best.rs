@@ -2,11 +2,11 @@
 //! pick it: asked of every indexer, judged by the title's rules, and kept only
 //! when the caller wants what grabbing it would do.
 
-use crate::peers::indexers::IndexerRef;
+use crate::points::indexer::IndexerRef;
 use crate::rules::blocklist::Blocked;
 use crate::rules::files::JudgedFile;
 use crate::search::hits::CachedRelease;
-use kroma_module_sdk::host::HostStorage;
+use kroma::host::HostStorage;
 use kroma_scene::Verdict;
 
 use crate::search::judge::Judge;
@@ -56,7 +56,7 @@ pub fn best_release<S: HostStorage>(
     out
 }
 
-fn blocked(aim: &Aim, release: &crate::peers::indexers::Release) -> bool {
+fn blocked(aim: &Aim, release: &crate::points::indexer::Release) -> bool {
     aim.blocked
         .iter()
         .any(|b| b.matches(&release.title, release.info_hash.as_deref()))
@@ -64,7 +64,7 @@ fn blocked(aim: &Aim, release: &crate::peers::indexers::Release) -> bool {
 
 fn consider(
     aim: &Aim,
-    release: &crate::peers::indexers::Release,
+    release: &crate::points::indexer::Release,
     indexer: &IndexerRef,
     out: &mut Outcome,
 ) {
@@ -119,8 +119,8 @@ pub(crate) mod test_world;
 
 #[cfg(test)]
 mod tests {
-    use kroma_module_sdk::domain::RequestKind;
-    use kroma_module_sdk::testing::blocking;
+    use kroma::domain::RequestKind;
+    use kroma::testing::blocking;
 
     use super::test_world::{host, Fakes};
     use super::*;
@@ -140,7 +140,7 @@ mod tests {
     fn blocked(release_title: &str) -> Blocked {
         Blocked {
             id: "b1".into(),
-            kind: RequestKind::Movie,
+            kind: crate::wire::Kind(RequestKind::Movie),
             tmdb_id: 438631,
             release_title: release_title.into(),
             info_hash: None,

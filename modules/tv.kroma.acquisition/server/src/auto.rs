@@ -9,11 +9,11 @@ use std::collections::{HashMap, HashSet};
 
 use anyhow::Result;
 
-use kroma_module_sdk::db;
-use kroma_module_sdk::domain::RequestKind;
-use kroma_module_sdk::primitives::{now_ms, short_hash};
+use kroma::db;
+use kroma::domain::RequestKind;
+use kroma::primitives::{now_ms, short_hash};
 use kroma_module_sdk::requests::lifecycle::today_ymd;
-use kroma_module_sdk::host::HostStorage;
+use kroma::host::HostStorage;
 use kroma_scene::Verdict;
 
 use crate::rules::blocklist::Blocked;
@@ -39,7 +39,7 @@ pub struct AutoSummary {
 /// What one pass shares across titles.
 pub(crate) struct Pass<'a, S: HostStorage> {
     pub(crate) state: &'a S,
-    pub(crate) indexers: &'a [crate::peers::indexers::IndexerRef],
+    pub(crate) indexers: &'a [crate::points::indexer::IndexerRef],
     pub(crate) book: &'a RuleBook,
     pub(crate) log: &'a dyn Fn(String),
     pub(crate) cancelled: &'a dyn Fn() -> bool,
@@ -316,7 +316,7 @@ fn resolved_link<S: HostStorage>(
             candidate.tmdb_id,
             candidate.view.title
         )),
-        kind,
+        kind: crate::wire::Kind(kind),
         tmdb_id: candidate.tmdb_id,
         release_title: candidate.view.title.clone(),
         info_hash: candidate.info_hash.clone(),
@@ -331,7 +331,7 @@ fn resolved_link<S: HostStorage>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::peers::indexers::Query;
+    use crate::points::indexer::Query;
     use kroma_scene::Target;
 
     fn target(

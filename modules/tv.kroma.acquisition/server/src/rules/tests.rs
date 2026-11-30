@@ -1,11 +1,11 @@
-use kroma_module_sdk::host::HostStorage;
-use kroma_module_sdk::host::testing::StubHost;
+use kroma::host::HostStorage;
+use kroma::host::testing::StubHost;
 use kroma_scene::{Quality, Res};
 
 use super::*;
 
 fn host() -> StubHost {
-    let host = StubHost::with_core(kroma_module_sdk::db::testing::temp_pool("acq-rules"));
+    let host = StubHost::with_core(kroma::db::testing::temp_pool("acq-rules"));
     schema::install(host.store());
     host
 }
@@ -135,7 +135,7 @@ fn a_copy_beside_is_remembered_by_download() {
 #[test]
 fn an_upgrade_search_that_found_nothing_waits_longer_each_time() {
     let host = host();
-    let title = kroma_module_sdk::domain::MonitoredTitle {
+    let title = kroma::domain::MonitoredTitle {
         kind: RequestKind::Movie,
         tmdb_id: 603,
         title: "M".into(),

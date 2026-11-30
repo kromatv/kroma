@@ -6,8 +6,8 @@ use std::collections::hash_map::RandomState;
 use std::hash::{BuildHasher, Hasher};
 
 use anyhow::Result;
-use kroma_module_sdk::db::Pool;
-use kroma_module_sdk::primitives::now_ms;
+use kroma::db::Pool;
+use kroma::primitives::now_ms;
 use rusqlite::params;
 
 #[derive(Debug, Clone, Copy)]
@@ -111,7 +111,7 @@ impl Drop for Slot {
 
 #[cfg(test)]
 mod tests {
-    use kroma_module_sdk::db::testing::{TempPool, temp_pool};
+    use kroma::db::testing::{TempPool, temp_pool};
 
     use super::*;
 

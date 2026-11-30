@@ -1,26 +1,7 @@
-import { apiErrorText } from '@kromatv/client';
-import {
-  TABULAR,
-  Table,
-  type TableColumn,
-  useAsyncAction,
-  useFormat,
-  useT,
-} from '@kromatv/module-sdk';
-import {
-  Box,
-  Callout,
-  EmptyState,
-  Pagination,
-  Row,
-  Surface,
-  TableSkeleton,
-  Text,
-} from '@kromatv/ui/kit';
+import { TABULAR, Table, type TableColumn, useFormat, useT } from '@kromatv/module-sdk';
+import { Box, Callout, EmptyState, Pagination, Row, Surface, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { useAcquisitionApi } from './api.hook';
-import type { BlockedRelease } from './judgement-schemas';
-import { useBlocklist } from './use-rules.hook';
+import { type Blocked, useBlocklist, useUnblock } from './api.gen';
 
 const COLUMNS: TableColumn[] = [{ min: 200 }, { width: 150 }, { width: 120 }, { width: 64 }];
 
@@ -28,33 +9,20 @@ const PER_PAGE = 25;
 
 export function BlocklistView() {
   const t = useT();
-  const acquisition = useAcquisitionApi();
-  const blocked = useBlocklist();
-  const action = useAsyncAction();
+  const entries = useBlocklist();
+  const unblock = useUnblock();
   const [page, setPage] = useState(1);
-  const entries = blocked.data ?? [];
   const pageCount = Math.max(1, Math.ceil(entries.length / PER_PAGE));
   const current = Math.min(page, pageCount);
   const shown = entries.slice((current - 1) * PER_PAGE, current * PER_PAGE);
 
-  const unblock = (entry: BlockedRelease) =>
-    action.run(
-      async () => {
-        await acquisition.unblock(entry.id);
-        await blocked.reload();
-      },
-      (e) => apiErrorText(e, t('requests.actionFailed')),
-    );
-
-  if (blocked.loading) {
-    return <TableSkeleton rows={5} />;
-  }
+  const remove = (entry: Blocked) => void unblock.run({ id: entry.id });
 
   return (
     <Box gap={14}>
-      {action.error ? (
+      {unblock.error ? (
         <Callout.Root tone="danger">
-          <Callout.Title>{action.error}</Callout.Title>
+          <Callout.Title>{unblock.error}</Callout.Title>
         </Callout.Root>
       ) : null}
 
@@ -74,7 +42,7 @@ export function BlocklistView() {
             <Table.Cell />
           </Table.Header>
           {shown.map((entry) => (
-            <BlockedRow key={entry.id} entry={entry} busy={action.busy} onUnblock={unblock} />
+            <BlockedRow key={entry.id} entry={entry} busy={unblock.busy} onUnblock={remove} />
           ))}
         </Table.Root>
       )}
@@ -99,9 +67,9 @@ function BlockedRow({
   busy,
   onUnblock,
 }: Readonly<{
-  entry: BlockedRelease;
+  entry: Blocked;
   busy: boolean;
-  onUnblock: (entry: BlockedRelease) => void;
+  onUnblock: (entry: Blocked) => void;
 }>) {
   const t = useT();
   const fmt = useFormat();

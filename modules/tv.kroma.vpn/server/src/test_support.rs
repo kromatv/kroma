@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use kroma_module_sdk::host::testing::StubHost;
-use kroma_module_sdk::host::HostCtx;
+use kroma::testing::StubHost;
+use kroma::host::HostCtx;
 
 use crate::bridge::Bridge;
 use crate::provision;
@@ -21,7 +21,7 @@ pub fn configured_host() -> StubHost {
 }
 
 pub fn vpn_for(host: &StubHost) -> Arc<Vpn> {
-    Vpn::new(host.data_dir().to_path_buf())
+    Arc::new(Vpn::new(host.data_dir().to_path_buf()))
 }
 
 pub fn bridge_for(host: &StubHost) -> Arc<Bridge> {
@@ -49,7 +49,7 @@ where
         if probe().await {
             return;
         }
-        tokio::time::sleep(Duration::from_millis(25)).await;
+        kroma::tokio::time::sleep(Duration::from_millis(25)).await;
     }
     panic!("condition not met in time");
 }
@@ -58,7 +58,7 @@ pub const TOKEN: &str = "admin";
 
 /// A host with an admin signed in under [`TOKEN`].
 pub fn signed_in() -> StubHost {
-    use kroma_module_sdk::domain::{LibraryScope, Permission, User};
+    use kroma::domain::{LibraryScope, Permission, User};
     StubHost::new().with_session(
         TOKEN,
         User {
@@ -79,19 +79,19 @@ pub fn signed_in() -> StubHost {
 
 /// One request to `router` as the admin, answering the status and the JSON body.
 pub async fn call(
-    router: axum::Router<StubHost>,
+    router: kroma::axum::Router<StubHost>,
     host: &StubHost,
     method: &str,
     path: &str,
     body: serde_json::Value,
-) -> (axum::http::StatusCode, serde_json::Value) {
+) -> (kroma::axum::http::StatusCode, serde_json::Value) {
     use tower::ServiceExt as _;
-    let request = axum::http::Request::builder()
+    let request = kroma::axum::http::Request::builder()
         .method(method)
         .uri(path)
         .header("authorization", format!("Bearer {TOKEN}"))
         .header("content-type", "application/json")
-        .body(axum::body::Body::from(body.to_string()))
+        .body(kroma::axum::body::Body::from(body.to_string()))
         .unwrap();
     let response = router
         .with_state(host.clone())
@@ -99,7 +99,7 @@ pub async fn call(
         .await
         .unwrap();
     let status = response.status();
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+    let bytes = kroma::axum::body::to_bytes(response.into_body(), usize::MAX)
         .await
         .unwrap();
     (

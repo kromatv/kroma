@@ -36,27 +36,6 @@ export const DownloadClientsView = z.object({
 });
 export type DownloadClientsView = z.infer<typeof DownloadClientsView>;
 
-/** `POST /download-clients/:id/test` result. */
-export const ClientTestResult = z.object({
-  ok: z.boolean(),
-  version: z.string().nullable(),
-  error: z.string().nullable(),
-});
-export type ClientTestResult = z.infer<typeof ClientTestResult>;
-
-/** Create/update body for a download client (all fields optional patch). */
-export const SaveDownloadClientBody = z.object({
-  kind: z.string().nullable(),
-  name: z.string().nullable(),
-  url: z.string().nullable(),
-  username: z.string().nullable(),
-  password: z.string().nullable(),
-  settings: z.record(z.string(), z.string()).nullable(),
-  enabled: z.boolean().nullable(),
-  priority: z.number().nullable(),
-});
-export type SaveDownloadClientBody = z.infer<typeof SaveDownloadClientBody>;
-
 /** How a download's title was decided. `pinned` stops the automatic pass looking
  * again; `none` is it having looked and found nothing, which null (a row it has
  * not reached yet) is not. */
@@ -168,19 +147,6 @@ export interface DownloadQuery {
   dir?: SortDirection;
 }
 
-export const BulkActionResult = z.object({
-  count: z.number(),
-});
-export type BulkActionResult = z.infer<typeof BulkActionResult>;
-
-/** The engine-wide ceilings. `0` is unlimited in every field. */
-export const LimitsView = z.object({
-  downKbps: z.number(),
-  upKbps: z.number(),
-  maxActive: z.number(),
-});
-export type LimitsView = z.infer<typeof LimitsView>;
-
 /** One title a download could be for, ranked best first. */
 export const MatchCandidateView = z.object({
   tmdbId: z.number(),
@@ -205,17 +171,6 @@ export const MatchCandidatesView = z.object({
   results: z.array(MatchCandidateView),
 });
 export type MatchCandidatesView = z.infer<typeof MatchCandidatesView>;
-
-/** `PUT /downloads/:id/link` body: the title to pin the row to. */
-export interface LinkBody {
-  /** `movie` | `season` | `episode`. */
-  kind: string;
-  tmdbId: number;
-  title?: string | null;
-  year?: number | null;
-  season?: number | null;
-  episodes?: number[] | null;
-}
 
 /** One episode of a season, as the provider names it. Everything but the number
  * is optional: a season that has aired carries it all, one that has not may
@@ -246,56 +201,6 @@ export const InspectedTorrent = z.object({
   episodes: z.array(z.number()).nullable(),
 });
 export type InspectedTorrent = z.infer<typeof InspectedTorrent>;
-
-/** Example rendered names for the live preview. */
-export const SampleNames = z.object({
-  movie: z.string(),
-  episode: z.string(),
-});
-export type SampleNames = z.infer<typeof SampleNames>;
-
-/** The five naming templates plus the global case transform. */
-export const NamingTemplatesView = z.object({
-  movieFolder: z.string(),
-  movieFile: z.string(),
-  seriesFolder: z.string(),
-  seasonFolder: z.string(),
-  episodeFile: z.string(),
-  case: z.string(),
-});
-export type NamingTemplatesView = z.infer<typeof NamingTemplatesView>;
-
-/** `GET /organize/naming` current templates + a rendered sample. */
-export const NamingView = z.object({
-  templates: NamingTemplatesView,
-  sample: SampleNames,
-});
-export type NamingView = z.infer<typeof NamingView>;
-
-/** One file the rename tool would move. */
-export const OrganizeMove = z.object({
-  title: z.string(),
-  kind: z.string(),
-  from: z.string(),
-  to: z.string(),
-});
-export type OrganizeMove = z.infer<typeof OrganizeMove>;
-
-/** `GET /organize/preview`. */
-export const OrganizePlan = z.object({
-  moves: z.array(OrganizeMove),
-  totalFiles: z.number(),
-  matching: z.number(),
-});
-export type OrganizePlan = z.infer<typeof OrganizePlan>;
-
-/** `POST /organize/apply` result. */
-export const OrganizeResult = z.object({
-  moved: z.number(),
-  failed: z.number(),
-  errors: z.array(z.string()),
-});
-export type OrganizeResult = z.infer<typeof OrganizeResult>;
 
 // The frame this module streams is declared by the requests domain: it crosses
 // the shared `/api/events` socket, so its shape is a contract with every listener

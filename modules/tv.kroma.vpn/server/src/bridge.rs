@@ -2,8 +2,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
-use kroma_module_sdk::host::process::Child;
-use kroma_module_sdk::host::run_blocking;
+use kroma::host::process::Child;
+use kroma::host::run_blocking;
 
 use crate::process::spawn_child;
 use crate::socks_auth;
@@ -14,7 +14,7 @@ use crate::wireguard::ipv4_only_wg;
 pub(crate) struct Bridge {
     pub(crate) dir: PathBuf,
     secret_dir: PathBuf,
-    pub(crate) child: tokio::sync::Mutex<Option<Child>>,
+    pub(crate) child: kroma::tokio::sync::Mutex<Option<Child>>,
     // Bumped on every (re)configure so a stale exit-waiter never respawns an
     // old generation.
     pub(crate) generation: AtomicU64,
@@ -69,7 +69,7 @@ impl Bridge {
         Arc::new(Self {
             dir,
             secret_dir,
-            child: tokio::sync::Mutex::new(None),
+            child: kroma::tokio::sync::Mutex::new(None),
             generation: AtomicU64::new(0),
         })
     }

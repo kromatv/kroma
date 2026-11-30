@@ -7,7 +7,7 @@
 //! into `requests`. It is therefore part of the CORE schema, and this module
 //! reaches it through the grant its `module.json` declares.
 
-pub use kroma_module_sdk::db::*;
+pub use kroma::db::*;
 
 mod bandwidth;
 mod clients;
@@ -23,7 +23,7 @@ pub use contents::*;
 pub use downloads::*;
 pub use drops::*;
 
-const SCHEMA: Migrations = kroma_module_sdk::migrations!();
+const SCHEMA: Migrations = kroma::migrations!();
 
 pub const MIGRATIONS: &str = SCHEMA.baseline;
 

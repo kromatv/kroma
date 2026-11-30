@@ -1,16 +1,15 @@
 use std::sync::{Arc, Mutex};
 
-use axum::Json;
-use axum::routing::post;
-use kroma_module_sdk::db::{self, WantedRow};
-use kroma_module_sdk::domain::{MonitoredTitle, RequestKind};
-use kroma_module_sdk::host::testing::StubHost;
-use kroma_module_sdk::host::HostStorage;
-use kroma_module_sdk::testing::serve;
+use kroma::axum::routing::post;
+use kroma::axum::{self, Json};
+use kroma::db::{self, WantedRow};
+use kroma::domain::{MonitoredTitle, RequestKind};
+use kroma::host::testing::StubHost;
+use kroma::host::HostStorage;
+use kroma::testing::serve;
 use serde_json::{Value, json};
 
-use crate::peers::downloads::DOWNLOAD_GRAB;
-use crate::peers::indexers::{INDEXER_DB, INDEXER_SEARCH};
+use crate::points::{indexer, torrents};
 
 #[derive(Clone)]
 pub(crate) struct Fakes {
@@ -171,9 +170,9 @@ pub(crate) async fn host(fakes: &Fakes) -> StubHost {
     let (base, token) = resolve().expect("the fakes are up");
     let host = StubHost::with_core(db::testing::temp_pool("acq-world"))
         .with_setting("acqEnabled", json!(true))
-        .with_point(DOWNLOAD_GRAB, None, &base, &token)
-        .with_point(INDEXER_DB, None, &base, &token)
-        .with_point(INDEXER_SEARCH, None, &base, &token);
+        .with_point(torrents::grab::POINT, None, &base, &token)
+        .with_point(indexer::db::POINT, None, &base, &token)
+        .with_point(indexer::search::POINT, None, &base, &token);
     crate::rules::schema::install(host.store());
     host
 }

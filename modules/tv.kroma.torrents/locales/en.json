@@ -224,5 +224,16 @@
   "protocol.usenet": "Usenet",
   "manual.protocol": "Protocol",
   "manual.link": "Download link",
-  "manual.linkHint": "Paste the link the indexer gives for this release."
+  "manual.linkHint": "Paste the link the indexer gives for this release.",
+  "admin.downloadsSub": "Live download queue, history and download clients.",
+  "admin.downloadsTitle": "Downloads",
+  "admin.namingSub": "File naming templates (Sonarr/Radarr format) and library rename.",
+  "admin.namingTitle": "Naming & organization",
+  "requests.actionFailed": "Action failed",
+  "requests.seedersN": "{n} seeders",
+  "common.cancel": "Cancel",
+  "common.close": "Close",
+  "common.save": "Save",
+  "common.saved": "Saved",
+  "common.saving": "Saving…"
 }

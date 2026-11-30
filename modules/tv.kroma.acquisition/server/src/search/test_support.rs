@@ -3,7 +3,7 @@ use kroma_scene::{
     Target,
 };
 
-use crate::peers::indexers::{IndexerRef, Query, Release};
+use crate::points::indexer::{IndexerRef, Query, Release};
 use crate::search::judge::Judge;
 use crate::search::targets::SearchTarget;
 

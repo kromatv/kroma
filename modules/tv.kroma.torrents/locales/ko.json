@@ -220,5 +220,16 @@
   "protocol.usenet": "유즈넷",
   "manual.protocol": "프로토콜",
   "manual.link": "다운로드 링크",
-  "manual.linkHint": "인덱서가 이 릴리스에 대해 제공하는 링크를 붙여 넣으세요."
+  "manual.linkHint": "인덱서가 이 릴리스에 대해 제공하는 링크를 붙여 넣으세요.",
+  "admin.downloadsSub": "실시간 다운로드 대기열, 기록, 다운로드 클라이언트입니다.",
+  "admin.downloadsTitle": "다운로드",
+  "admin.namingSub": "파일 이름 템플릿(Sonarr/Radarr 형식)과 라이브러리 이름 변경입니다.",
+  "admin.namingTitle": "이름 지정 및 정리",
+  "requests.actionFailed": "작업 실패",
+  "requests.seedersN": "시더 {n}명",
+  "common.cancel": "취소",
+  "common.close": "닫기",
+  "common.save": "저장",
+  "common.saved": "저장됨",
+  "common.saving": "저장 중…"
 }

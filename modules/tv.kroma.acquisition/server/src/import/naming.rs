@@ -5,10 +5,10 @@ use std::path::Path;
 
 use anyhow::{bail, Result};
 
-use crate::peers::downloads::DownloadRow;
-use kroma_module_sdk::db;
-use kroma_module_sdk::domain::RequestKind;
-use kroma_module_sdk::host::HostStorage;
+use crate::points::torrents::DownloadRow;
+use kroma::db;
+use kroma::domain::RequestKind;
+use kroma::host::HostStorage;
 use kroma_naming as naming;
 
 pub(super) struct ImportMeta {

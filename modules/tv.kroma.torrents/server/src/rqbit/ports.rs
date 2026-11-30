@@ -4,7 +4,7 @@
 use std::ops::Range;
 use std::path::Path;
 
-use kroma_module_sdk::primitives::random_u32;
+use kroma::primitives::random_u32;
 use serde::{Deserialize, Serialize};
 
 const FILE: &str = "engine-ports.json";
@@ -62,7 +62,7 @@ mod tests {
 
     #[test]
     fn the_ports_chosen_once_are_the_ports_a_restart_finds() {
-        let dir = kroma_module_sdk::testing::temp_dir("engine-ports");
+        let dir = kroma::testing::temp_dir("engine-ports");
 
         let first = chosen(dir.path());
         let second = chosen(dir.path());
@@ -83,7 +83,7 @@ mod tests {
 
     #[test]
     fn a_rotation_is_what_the_next_read_finds() {
-        let dir = kroma_module_sdk::testing::temp_dir("engine-ports-rotate");
+        let dir = kroma::testing::temp_dir("engine-ports-rotate");
         chosen(dir.path());
 
         let rotated = rotate(dir.path());
@@ -93,7 +93,7 @@ mod tests {
 
     #[test]
     fn a_file_nobody_can_read_is_replaced_rather_than_trusted() {
-        let dir = kroma_module_sdk::testing::temp_dir("engine-ports-bad");
+        let dir = kroma::testing::temp_dir("engine-ports-bad");
         std::fs::write(dir.path().join(FILE), b"{not json").unwrap();
 
         let ports = chosen(dir.path());

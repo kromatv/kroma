@@ -1,8 +1,8 @@
 //! What one poll of one torrent means for its ledger row.
 
 use crate::db;
-use kroma_module_sdk::host::{Event, HostCtx};
-use kroma_module_sdk::primitives::now_ms;
+use kroma::host::{Event, HostCtx};
+use kroma::primitives::now_ms;
 use serde_json::json;
 
 use super::super::DownloadManager;

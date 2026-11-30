@@ -4,9 +4,9 @@
 
 use std::collections::HashSet;
 
-use crate::peers::indexers::Query;
+use crate::points::indexer::Query;
 use anyhow::{anyhow, Result};
-use kroma_module_sdk::host::HostStorage;
+use kroma::host::HostStorage;
 
 use crate::dtos::{ManualReleaseView, ManualSearchBody, ManualSearchView};
 
@@ -87,7 +87,7 @@ pub fn manual_search<S: HostStorage>(
 }
 
 fn to_view(
-    r: &crate::peers::indexers::Release,
+    r: &crate::points::indexer::Release,
     indexer_id: &str,
     indexer_name: &str,
 ) -> ManualReleaseView {
@@ -132,8 +132,8 @@ mod tests {
         title: &str,
         magnet: Option<&str>,
         link: Option<&str>,
-    ) -> crate::peers::indexers::Release {
-        crate::peers::indexers::Release {
+    ) -> crate::points::indexer::Release {
+        crate::points::indexer::Release {
             title: title.into(),
             guid: "g1".into(),
             link: link.map(str::to_string),

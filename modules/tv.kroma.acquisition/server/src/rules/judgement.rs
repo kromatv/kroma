@@ -1,26 +1,22 @@
 //! The rules editor's test box: what every profile makes of a release name.
 
-use axum::extract::State;
-use axum::response::{IntoResponse, Response};
-use axum::{Json, Router};
-use serde::{Deserialize, Serialize};
-
-use kroma_module_sdk::host::{AuthUser, HostStorage};
+use kroma::prelude::*;
+use kroma::Host;
 use kroma_scene::{
     Candidate, Evaluation, Facts, Language, ParsedRelease, Query, Rules, Sizes, Target, evaluate,
     judge,
 };
 
-use super::routes::require_reader;
 use super::{RuleBook, load};
 use crate::dtos::RefusalView;
-use crate::http::{bad, run};
+use crate::http::{bad, require_any, run, READERS};
+use crate::wire::Opaque;
 
-pub(super) fn routes<S: HostStorage + Clone + Send + Sync + 'static>() -> Router<S> {
-    Router::new().route("/acquisition/rules/test", axum::routing::post(test::<S>))
+pub(super) fn routes() -> Routes {
+    routes![test_rules]
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 struct TestBody {
     name: String,
@@ -45,22 +41,20 @@ struct TestView {
 }
 
 /// `POST /acquisition/rules/test`: what the rules make of a release name.
-async fn test<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-    Json(body): Json<TestBody>,
-) -> Result<Response, Response> {
-    require_reader(&state, &user)?;
+#[kroma::post("/acquisition/rules/test")]
+async fn test_rules(ctx: Ctx, user: User, body: TestBody) -> Result<Opaque<TestView>> {
+    require_any(&user, READERS)?;
     if body.name.trim().is_empty() || body.name.len() > 512 {
         return Err(bad("give a release name of at most 512 characters"));
     }
+    let host = Host::from(ctx);
     let view = run(move || {
-        let book = load(&state)?;
+        let book = load(&host)?;
         let original = body.original.as_deref().and_then(Language::parse);
         Ok(verdicts(&book, body.name.trim(), original.as_ref()))
     })
     .await?;
-    Ok(Json(view).into_response())
+    Ok(Opaque(view))
 }
 
 fn verdicts(book: &RuleBook, name: &str, original: Option<&Language>) -> TestView {

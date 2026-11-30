@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
-use kroma_module_sdk::host::{files, HostCtx};
+use kroma::host::{files, HostCtx};
 
 pub(super) fn ext_of(path: &Path) -> &str {
     path.extension()
@@ -82,7 +82,7 @@ fn write_to(src: &Path, dest: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kroma_module_sdk::host::testing::StubHost;
+    use kroma::host::testing::StubHost;
 
     fn write(path: &Path, body: &str) {
         if let Some(parent) = path.parent() {
@@ -91,8 +91,8 @@ mod tests {
         std::fs::write(path, body).unwrap();
     }
 
-    fn tmp(name: &str) -> kroma_module_sdk::testing::TempDir {
-        kroma_module_sdk::testing::temp_dir(&format!("import-{name}"))
+    fn tmp(name: &str) -> kroma::testing::TempDir {
+        kroma::testing::temp_dir(&format!("import-{name}"))
     }
 
     #[test]

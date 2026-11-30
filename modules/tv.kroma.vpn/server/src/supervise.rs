@@ -22,12 +22,12 @@ impl Bridge {
     /// gap. Respawns re-run the child directly, never `apply`.
     pub(crate) fn supervise(self: Arc<Self>, generation: u64, bin: String, conf_path: PathBuf) {
         let me = self;
-        tokio::spawn(async move {
+        kroma::tokio::spawn(async move {
             let mut backoff = Backoff::default();
             let mut started = Instant::now();
             let mut stderr = StderrTail::default();
             loop {
-                tokio::time::sleep(POLL).await;
+                kroma::tokio::time::sleep(POLL).await;
                 if !me.is_current(generation) {
                     return;
                 }
@@ -46,7 +46,7 @@ impl Bridge {
                     "wireguard bridge exited; restarting"
                 );
                 stderr = StderrTail::default();
-                tokio::time::sleep(retry).await;
+                kroma::tokio::time::sleep(retry).await;
                 if !me.respawn(generation, &bin, &conf_path).await {
                     return;
                 }
@@ -108,8 +108,8 @@ mod tests {
     use super::Watch;
     use crate::stderr_tail::StderrTail;
     use crate::test_support::{bridge_for, eventually, install_script, EXITING, RUNNING};
-    use kroma_module_sdk::host::testing::StubHost;
-    use kroma_module_sdk::host::HostCtx;
+    use kroma::testing::StubHost;
+    use kroma::host::HostCtx;
 
     async fn pid_of(vpn: &crate::bridge::Bridge) -> Option<u64> {
         vpn.child.lock().await.as_ref().map(|c| c.id())

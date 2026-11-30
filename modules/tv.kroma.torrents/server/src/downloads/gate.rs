@@ -2,7 +2,7 @@ use std::sync::atomic::Ordering;
 
 use serde_json::json;
 
-use kroma_module_sdk::host::{Event, HostCtx};
+use kroma::host::{Event, HostCtx};
 
 use crate::db;
 use crate::VpnStatusView;

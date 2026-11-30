@@ -4,18 +4,21 @@ import { createInputTestHost } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BlocklistView } from './blocklist-view.component';
-import type { BlockedRelease } from './judgement-schemas';
+import type { Blocked } from './api.gen';
 
-const mocks = vi.hoisted(() => ({ entries: [] as BlockedRelease[] }));
+const mocks = vi.hoisted(() => ({
+  entries: [] as Blocked[],
+  unblock: { run: vi.fn(), busy: false, error: null as string | null },
+}));
 
-vi.mock('./api.hook', () => ({ useAcquisitionApi: () => ({ unblock: vi.fn() }) }));
-vi.mock('./use-rules.hook', () => ({
-  useBlocklist: () => ({ data: mocks.entries, loading: false, reload: vi.fn() }),
+vi.mock('./api.gen', () => ({
+  useBlocklist: () => mocks.entries,
+  useUnblock: () => mocks.unblock,
 }));
 
 const inputHost = createInputTestHost();
 
-const blocked = (count: number): BlockedRelease[] =>
+const blocked = (count: number): Blocked[] =>
   Array.from({ length: count }, (_, at) => ({
     id: `b${at}`,
     kind: 'show',
@@ -33,6 +36,7 @@ const view = () => (
 
 beforeEach(() => {
   inputHost.clearPressGuard();
+  mocks.unblock = { run: vi.fn(), busy: false, error: null };
 });
 
 afterEach(cleanup);
@@ -74,5 +78,23 @@ describe('BlocklistView', () => {
     rerender(view());
 
     expect(screen.getByText('Release.24')).toBeTruthy();
+  });
+
+  it('unblocks the release whose action is pressed', () => {
+    mocks.entries = blocked(1);
+    inputHost.render(view());
+
+    fireEvent.click(screen.getByRole('button', { name: 'acq.unblock' }));
+
+    expect(mocks.unblock.run).toHaveBeenCalledWith({ id: 'b0' });
+  });
+
+  it('shows why the last unblock failed', () => {
+    mocks.entries = blocked(1);
+    mocks.unblock = { run: vi.fn(), busy: false, error: 'disk full' };
+
+    inputHost.render(view());
+
+    expect(screen.getByText('disk full')).toBeTruthy();
   });
 });

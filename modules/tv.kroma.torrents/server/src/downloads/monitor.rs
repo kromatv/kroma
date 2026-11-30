@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::db;
-use kroma_module_sdk::host::{run_blocking, Event, HostCtx};
+use kroma::host::{run_blocking, Event, HostCtx};
 use serde_json::json;
 
 use super::DownloadManager;
@@ -24,7 +24,7 @@ impl DownloadManager {
     /// Spawn the resident monitor. Call once.
     pub fn spawn_monitor(self: &Arc<Self>, host: Arc<dyn HostCtx>) {
         let manager = self.clone();
-        tokio::spawn(async move { manager.monitor_loop(host).await });
+        kroma::tokio::spawn(async move { manager.monitor_loop(host).await });
     }
 
     async fn monitor_loop(self: Arc<Self>, host: Arc<dyn HostCtx>) {
@@ -32,8 +32,8 @@ impl DownloadManager {
         let mut last_reseed = std::time::Instant::now();
         let mut last_start_try: Option<std::time::Instant> = None;
         loop {
-            if !host.module_enabled(crate::MODULE_ID) {
-                tokio::time::sleep(IDLE_TICK).await;
+            if !host.module_enabled(kroma::id!()) {
+                kroma::tokio::time::sleep(IDLE_TICK).await;
                 continue;
             }
             self.watch_helper();
@@ -61,7 +61,7 @@ impl DownloadManager {
             .await
             .unwrap_or(false);
             let fast = had_active || self.awaiting_engine();
-            tokio::time::sleep(if fast { ACTIVE_TICK } else { IDLE_TICK }).await;
+            kroma::tokio::time::sleep(if fast { ACTIVE_TICK } else { IDLE_TICK }).await;
         }
     }
 

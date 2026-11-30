@@ -2,58 +2,17 @@
 //! and one network per kept config the admin put in the router, each named
 //! after its id so a rule keeps reaching the same server.
 
-use axum::extract::State;
-use axum::routing::post;
-use axum::{Json, Router};
+use kroma::host::HostCtx;
+use kroma::points::network::Provider;
+use kroma::points::{NetworkCarries, NetworkEndpoint, NetworkHealth, NetworkOffer};
+use kroma::{Ctx, Result};
 
-use kroma_module_sdk::host::HostCtx;
-
-/// The routes this module mounts for the `network` point.
-pub fn routes<S: HostCtx + Clone + Send + Sync + 'static>() -> Router<S> {
-    Router::new().route("/_port/network/list", post(list::<S>))
-}
+/// The `network` point as this module answers it.
+pub struct Networks;
 
 const NETWORK_NAME: &str = "vpn";
 
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Offer {
-    name: String,
-    label: String,
-    endpoint: Endpoint,
-    carries: Carries,
-    health: Health,
-}
-
-#[derive(Clone, PartialEq, Eq, serde::Serialize)]
-struct Endpoint {
-    address: String,
-    username: &'static str,
-    password: String,
-}
-
-impl std::fmt::Debug for Endpoint {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Endpoint")
-            .field("address", &self.address)
-            .finish_non_exhaustive()
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
-struct Carries {
-    tcp: bool,
-    udp: bool,
-    dns: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-struct Health {
-    up: bool,
-    exit: Option<String>,
-}
-
-const CARRIES: Carries = Carries {
+const CARRIES: NetworkCarries = NetworkCarries {
     tcp: true,
     udp: false,
     dns: true,
@@ -67,28 +26,28 @@ fn offers(
     running: bool,
     exit: Option<String>,
     routed_up: &[String],
-) -> Vec<Offer> {
+) -> Vec<NetworkOffer> {
     let Some(password) = crate::admin::bridge_password(host) else {
         return Vec::new();
     };
     let dir = host.data_dir().join("vpn");
     let base = host.setting_i64("vpnLocalPort", 25345).clamp(1, 65535) as u16;
     let default_config = host.setting_str("vpnWgConfig", "");
-    let endpoint = |port: u16| Endpoint {
+    let endpoint = |port: u16| NetworkEndpoint {
         address: format!("127.0.0.1:{port}"),
-        username: crate::socks_auth::USER,
-        password: password.clone(),
+        username: Some(crate::socks_auth::USER.to_string()),
+        password: Some(password.clone()),
     };
     let default_label = crate::provider::label_of(
         &default_config,
         crate::provider::provider_of(&dir, &default_config).as_ref(),
     );
-    let mut offered = vec![Offer {
+    let mut offered = vec![NetworkOffer {
         name: NETWORK_NAME.to_string(),
         label: default_label,
         endpoint: endpoint(base),
         carries: CARRIES,
-        health: Health {
+        health: NetworkHealth {
             up: running,
             exit: exit.clone(),
         },
@@ -107,18 +66,18 @@ fn offers(
             &saved.config,
             crate::provider::provider_of_config(&saved.config).as_ref(),
         );
-        offered.push(Offer {
+        offered.push(NetworkOffer {
             name: format!("{NETWORK_NAME}-{}", saved.id),
             label,
             endpoint: endpoint(port),
             carries: CARRIES,
             health: if is_default {
-                Health {
+                NetworkHealth {
                     up: running,
                     exit: exit.clone(),
                 }
             } else {
-                Health {
+                NetworkHealth {
                     up: routed_up.contains(&saved.id),
                     exit: None,
                 }
@@ -128,19 +87,19 @@ fn offers(
     offered
 }
 
-async fn list<S: HostCtx + Clone + Send + Sync + 'static>(
-    State(host): State<S>,
-) -> Json<Vec<Offer>> {
-    let (running, exit, routed_up) = match kroma_module_sdk::host::service::<crate::Vpn>(&host) {
-        Some(vpn) => (vpn.running().await, vpn.last_exit(), vpn.routed_up().await),
-        None => (false, None, Vec::new()),
-    };
-    Json(offers(&host, running, exit, &routed_up))
+impl Provider for Networks {
+    async fn list(&self, ctx: Ctx) -> Result<Vec<NetworkOffer>> {
+        let (running, exit, routed_up) = match ctx.state::<crate::Vpn>() {
+            Ok(vpn) => (vpn.running().await, vpn.last_exit(), vpn.routed_up().await),
+            Err(_) => (false, None, Vec::new()),
+        };
+        Ok(offers(&**ctx, running, exit, &routed_up))
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use kroma_module_sdk::host::testing::StubHost;
+    use kroma::testing::StubHost;
 
     use super::*;
 
@@ -163,8 +122,12 @@ mod tests {
 
         assert_eq!(offered[0].name, "vpn");
         assert_eq!(offered[0].endpoint.address, "127.0.0.1:25345");
-        assert_eq!(offered[0].endpoint.username, crate::socks_auth::USER);
-        assert!(!offered[0].endpoint.password.is_empty());
+        assert_eq!(
+            offered[0].endpoint.username.as_deref(),
+            Some(crate::socks_auth::USER)
+        );
+        let password = offered[0].endpoint.password.as_deref().unwrap_or_default();
+        assert!(!password.is_empty());
         assert!(offered[0].health.up);
     }
 
@@ -182,9 +145,12 @@ mod tests {
     fn an_offer_never_prints_its_password() {
         let host = configured();
 
-        let printed = format!("{:?}", offers(&host, true, None, &[])[0]);
+        let offered = offers(&host, true, None, &[]);
 
-        assert!(!printed.contains(&offers(&host, true, None, &[])[0].endpoint.password));
+        let printed = format!("{:?}", offered[0]);
+
+        let password = offered[0].endpoint.password.clone().unwrap();
+        assert!(!printed.contains(&password));
     }
 
     const OTHER: &str =
@@ -254,4 +220,6 @@ mod tests {
 
         assert_eq!(offered[0].health.exit.as_deref(), Some("203.0.113.7"));
     }
+
+    mod conformance;
 }

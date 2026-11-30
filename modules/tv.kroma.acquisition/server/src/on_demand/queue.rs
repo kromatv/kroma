@@ -1,8 +1,8 @@
 //! What a page asked for, waiting for the job that answers it.
 
 use anyhow::Result;
-use kroma_module_sdk::db::Pool;
-use kroma_module_sdk::domain::RequestKind;
+use kroma::db::Pool;
+use kroma::domain::RequestKind;
 use rusqlite::{OptionalExtension, params};
 
 use super::Unit;
@@ -53,8 +53,8 @@ pub(super) fn take(pool: &Pool) -> Result<Option<Ask>> {
 mod tests {
     use super::*;
 
-    fn pool() -> kroma_module_sdk::db::testing::TempPool {
-        let pool = kroma_module_sdk::db::testing::temp_pool("acq-queue");
+    fn pool() -> kroma::db::testing::TempPool {
+        let pool = kroma::db::testing::temp_pool("acq-queue");
         crate::rules::schema::install(&pool);
         pool
     }

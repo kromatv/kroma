@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use kroma_module_sdk::host::process::{Child, Command};
+use kroma::host::process::{Child, Command};
 
 pub(crate) fn spawn_child(program: &str, conf: &Path) -> Result<Child, String> {
     Command::new(program)

@@ -3,8 +3,8 @@
 //! whether it fills a hole, replaces a file, or sits beside it.
 
 use anyhow::{anyhow, Result};
-use kroma_module_sdk::db;
-use kroma_module_sdk::host::HostStorage;
+use kroma::db;
+use kroma::host::HostStorage;
 use kroma_scene::Verdict;
 
 use super::interactive_search;
@@ -21,7 +21,7 @@ pub fn grab_cached<S: HostStorage>(
     scope: SearchScope,
     guid: &str,
     indexer_id: &str,
-) -> Result<crate::peers::downloads::DownloadRow> {
+) -> Result<crate::points::torrents::DownloadRow> {
     let key = subject.cache_key(scope);
     // A direct grab with no prior search misses; re-run the search and retry.
     let cached = match recall(state.store(), &key, guid, indexer_id)? {
@@ -70,7 +70,7 @@ pub fn replaces(verdict: Option<Verdict>) -> bool {
 }
 
 fn approve_if_needed<S: HostStorage>(state: &S, request_id: &str) -> Result<()> {
-    use kroma_module_sdk::domain::RequestStatus;
+    use kroma::domain::RequestStatus;
     let conn = state.db().get()?;
     let req = db::get_request(&conn, request_id)?.ok_or_else(|| anyhow!("request not found"))?;
     drop(conn);

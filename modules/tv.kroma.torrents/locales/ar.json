@@ -236,5 +236,16 @@
   "protocol.usenet": "Usenet",
   "manual.protocol": "البروتوكول",
   "manual.link": "رابط التنزيل",
-  "manual.linkHint": "الصق الرابط الذي يوفّره المفهرس لهذا الإصدار."
+  "manual.linkHint": "الصق الرابط الذي يوفّره المفهرس لهذا الإصدار.",
+  "admin.downloadsSub": "قائمة التنزيلات الجارية، والسجل، وعملاء التنزيل.",
+  "admin.downloadsTitle": "التنزيلات",
+  "admin.namingSub": "قوالب تسمية الملفات (بتنسيق Sonarr وRadarr) وإعادة تسمية المكتبة.",
+  "admin.namingTitle": "التسمية والتنظيم",
+  "requests.actionFailed": "تعذّر تنفيذ الإجراء",
+  "requests.seedersN": "الموزّعون: {n}",
+  "common.cancel": "إلغاء",
+  "common.close": "إغلاق",
+  "common.save": "حفظ",
+  "common.saved": "تم الحفظ",
+  "common.saving": "جارٍ الحفظ…"
 }

@@ -1,22 +1,19 @@
 //! `GET /downloads/{id}/contents` what a queued torrent actually holds.
 
-use axum::extract::{Path as AxPath, State};
-use axum::http::StatusCode;
-use axum::response::{IntoResponse, Response};
-use axum::routing::get;
-use axum::{Json, Router};
+use kroma::axum::extract::State;
+use kroma::axum::http::StatusCode;
+use kroma::axum::response::{IntoResponse, Response};
+use kroma::axum::routing::get;
+use kroma::axum::{Json, Router};
+use kroma::host::{AuthUser, HostStorage};
+use kroma::{Ctx, Error, Host};
 
-use kroma_module_sdk::host::{blocking, json_error, AuthUser, HostStorage};
-
-use super::{dm, require_downloads};
+use super::require_downloads;
 use crate::db;
-use crate::{TorrentContentsView, TorrentFileView};
+use crate::{DownloadManager, TorrentContentsView, TorrentFileEntry, TorrentFileView};
 
-pub fn routes<S: HostStorage + Clone + Send + Sync + 'static>() -> Router<S> {
-    Router::new()
-        .route("/downloads/{id}/contents", get(contents::<S>))
-        // Before the `{id}` route, which would otherwise read `episodes` as one.
-        .route("/downloads/episodes", get(episodes::<S>))
+pub fn plain() -> Router<Host> {
+    Router::new().route("/downloads/episodes", get(episodes::<Host>))
 }
 
 #[derive(Debug, serde::Deserialize)]
@@ -32,35 +29,30 @@ pub struct EpisodesParams {
 pub async fn episodes<S: HostStorage + Clone + Send + Sync + 'static>(
     State(state): State<S>,
     AuthUser(user): AuthUser,
-    axum::extract::Query(params): axum::extract::Query<EpisodesParams>,
+    kroma::axum::extract::Query(params): kroma::axum::extract::Query<EpisodesParams>,
 ) -> Result<Response, Response> {
-    require_downloads(&state, &user)?;
+    require_downloads(&user).map_err(IntoResponse::into_response)?;
     Ok(Json(state.metadata_episodes(params.tmdb_id, params.season)).into_response())
 }
 
-pub async fn contents<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-    AxPath(id): AxPath<String>,
-) -> Result<Response, Response> {
-    require_downloads(&state, &user)?;
-    let ledger = state.db().clone();
-    let lookup = id.clone();
-    let row = blocking(move || {
+#[kroma::get("/downloads/{id}/contents")]
+pub async fn contents(ctx: Ctx, user: kroma::User, id: String) -> kroma::Result<TorrentContentsView> {
+    require_downloads(&user)?;
+    let ledger = (**ctx).db().clone();
+    let row = kroma::blocking(move || {
         let conn = ledger.get()?;
-        Ok(db::get_download(&conn, &lookup)?)
+        Ok(db::get_download(&conn, &id)?)
     })
-    .await?
-    .ok_or_else(|| state.lerr(&user, StatusCode::NOT_FOUND, "error.downloadNotFound"))?;
-
-    let manager = dm(&state);
-    let host = state.clone();
-    // Reading a file list is a metadata fetch, which for a magnet with no cached
-    // `.torrent` means talking to the swarm.
-    let entries = blocking(move || manager.list_files(&host, &row.magnet_or_url))
+        .await?
+        .ok_or_else(|| Error::not_found("error.downloadNotFound"))?;
+    let manager = ctx.state::<DownloadManager>()?;
+    let entries = kroma::blocking(move || Ok(manager.list_files(&*ctx, &row.magnet_or_url)?))
         .await
-        .map_err(|_| json_error(StatusCode::BAD_GATEWAY, "could not read the torrent"))?;
+        .map_err(|_| Error::new(StatusCode::BAD_GATEWAY, "could not read the torrent"))?;
+    Ok(contents_of(&entries))
+}
 
+fn contents_of(entries: &[TorrentFileEntry]) -> TorrentContentsView {
     let sized: Vec<(String, u64)> = entries
         .iter()
         .map(|e| (e.path.clone(), e.size_bytes))
@@ -78,13 +70,12 @@ pub async fn contents<S: HostStorage + Clone + Send + Sync + 'static>(
             episode: read.episode,
         })
         .collect();
-    Ok(Json(TorrentContentsView {
+    TorrentContentsView {
         kind: serde_json::to_value(content.kind)
             .ok()
             .and_then(|v| v.as_str().map(str::to_string))
             .unwrap_or_else(|| "unknown".into()),
         seasons: content.seasons,
         files,
-    })
-    .into_response())
+    }
 }

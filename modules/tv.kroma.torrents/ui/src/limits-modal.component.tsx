@@ -15,7 +15,7 @@ import {
 import { useEffect, useState } from 'react';
 import { createCallable } from 'react-call';
 import { useTorrentsApi } from './api.hook';
-import type { LimitsView } from './schemas';
+import type { LimitsView } from './api.gen';
 
 const UNLIMITED = 0;
 const STRETCH = { alignSelf: 'stretch' } as const;

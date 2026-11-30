@@ -1,13 +1,13 @@
 use rusqlite::{params, Connection};
 
-use kroma_module_sdk::db::testing::TempPool;
+use kroma::db::testing::TempPool;
 
 use super::{apply_migrations, DownloadClientRow, DownloadRow, Pool, Run, MIGRATIONS, STEPS};
 
 // A fresh temp DB with the core schema (via `temp_pool`, so the `requests`
 // table the downloads FK points at exists) plus this module's own tables.
 pub(crate) fn test_db() -> TempPool {
-    let pool = kroma_module_sdk::db::testing::temp_pool("torrents-test");
+    let pool = kroma::db::testing::temp_pool("torrents-test");
     own_schema(&pool.get().unwrap());
     pool
 }

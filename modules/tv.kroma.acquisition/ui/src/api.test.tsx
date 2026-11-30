@@ -189,16 +189,6 @@ describe('useAcquisitionApi', () => {
       (a: Api) => a.cutoff(),
       { method: 'GET', path: '/acquisition/cutoff' },
     ],
-    [
-      'reads the blocklist',
-      (a: Api) => a.blocklist(),
-      { method: 'GET', path: '/acquisition/blocklist' },
-    ],
-    [
-      'unblocks a release by its escaped id',
-      (a: Api) => a.unblock('x/y'),
-      { method: 'DELETE', path: '/acquisition/blocklist/x%2Fy' },
-    ],
   ])('%s', async (_name, call, expected) => {
     await call(api());
 

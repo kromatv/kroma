@@ -7,11 +7,11 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{anyhow, bail, Result};
 
-use crate::peers::downloads::DownloadRow;
-use kroma_module_sdk::db;
-use kroma_module_sdk::domain::RequestKind;
-use kroma_module_sdk::primitives::now_ms;
-use kroma_module_sdk::host::{HostStorage, LibraryFolders};
+use crate::points::torrents::DownloadRow;
+use kroma::db;
+use kroma::domain::RequestKind;
+use kroma::primitives::now_ms;
+use kroma::host::{HostStorage, LibraryFolders};
 
 mod content;
 mod ledger;
@@ -24,7 +24,7 @@ mod subtitles;
 
 pub use recycle::empty_recycle_bin;
 
-use content::{Content, FilesGone, NoVideo, is_gone, is_held, largest};
+use content::{Content, FilesGone, is_gone, is_held, largest};
 use ledger::{BUSY_BACKOFF, until_it_lands};
 use naming::{episode_ctx, movie_ctx, resolve_meta, stem_of};
 use place::{ext_of, Placement};
@@ -69,7 +69,7 @@ fn record_releases<S: HostStorage>(state: &S, release_title: &str, written: &[St
 }
 
 fn canonical(path: &str) -> String {
-    kroma_module_sdk::host::files::canonical(path).unwrap_or_else(|| path.to_string())
+    kroma::host::files::canonical(path).unwrap_or_else(|| path.to_string())
 }
 
 fn record_file_tmdb<S: HostStorage>(state: &S, tmdb_id: u64, written: &[String]) {
@@ -120,8 +120,7 @@ fn import_row<S: HostStorage>(
                 "import failed for \"{}\": {e:#}",
                 row.release_title
             ));
-            let reason = format!("import: {e:#}");
-            crate::peers::downloads::set_status(state, &row.id, status_after(&e), Some(&reason))?;
+            ledger::fail(state, &row.id, &e)?;
             return Ok(None);
         }
     };
@@ -135,24 +134,11 @@ fn import_row<S: HostStorage>(
 }
 
 fn settle_import<S: HostStorage>(state: &S, row: &DownloadRow, paths: &[String]) {
-    let marked = until_it_lands(&BUSY_BACKOFF, "mark imported", || {
-        crate::peers::downloads::mark_imported(state, &row.id, paths, now_ms())
-    });
-    match marked {
-        Ok(_) => finalize_import(state, row, paths),
+    match ledger::mark_imported(state, &row.id, paths) {
+        Ok(()) => finalize_import(state, row, paths),
         Err(e) => {
             tracing::warn!(download = %row.id, error = %format!("{e:#}"), "could not mark the download imported")
         }
-    }
-}
-
-fn status_after(error: &anyhow::Error) -> &'static str {
-    if error.is::<FilesGone>() {
-        "removed"
-    } else if error.is::<NoVideo>() {
-        "failed"
-    } else {
-        "completed"
     }
 }
 

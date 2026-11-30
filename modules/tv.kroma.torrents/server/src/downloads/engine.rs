@@ -2,9 +2,9 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Duration;
 
-use kroma_module_sdk::host::HostCtx;
+use kroma::host::HostCtx;
 
-use kroma_module_sdk::primitives::now_ms;
+use kroma::primitives::now_ms;
 
 use crate::db;
 use crate::rqbit::ports;

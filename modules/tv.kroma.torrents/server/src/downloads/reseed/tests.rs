@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 
-use kroma_module_sdk::host::HostCtx as _;
+use kroma::host::HostCtx as _;
 
 use crate::downloads::test_support::{added, host_over, restarted};
 use crate::rqbit::test_support::{StubApi, engine_over};

@@ -4,7 +4,7 @@
 use kroma_scene::{Candidate, Facts, Judged, Language, QualityProfile, Query, Rules, judge};
 
 use crate::dtos::{FormatScoreView, RefusalView, ScoredReleaseView};
-use crate::peers::indexers::{IndexerRef, Release};
+use crate::points::indexer::{IndexerRef, Release};
 use crate::release_flags::{ReleaseFlag, flags_of};
 use crate::rules::files::{JudgedFile, title_runtime};
 use crate::search::targets::SearchTarget;

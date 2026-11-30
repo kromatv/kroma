@@ -5,7 +5,6 @@
 // can React.lazy it into its own chunk.
 
 import {
-  apiErrorText,
   Denied,
   ModuleFailed,
   ModuleLoading,
@@ -27,9 +26,10 @@ import {
   Text,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
+import { useTest, type VpnTestResult } from './api.gen';
 import { useVpnApi } from './api.hook';
 import { VpnBandwidthSection } from './bandwidth-panel.component';
-import type { VpnAdminView, VpnTestResult } from './schemas';
+import type { VpnAdminView } from './schemas';
 import { RouterTunnels } from './router-tunnels.component';
 import { SavedSwitcher } from './saved-switcher.component';
 import { VpnConfigDialog } from './vpn-config-dialog.component';
@@ -61,15 +61,15 @@ export function VpnCard() {
   const t = useT();
   const vpn = useVpnApi();
   const [modal, setModal] = useState(false);
-  const [test, setTest] = useState<{ busy?: boolean; result?: VpnTestResult; error?: string }>({});
+  const seal = useTest();
+  const [sealed, setSealed] = useState<VpnTestResult | undefined>();
+  const [testShown, setTestShown] = useState(false);
   const { data, failed, reload } = usePoll(['admin', 'vpn'], () => vpn.status(), 30000);
 
-  const runTest = () => {
-    setTest({ busy: true });
-    vpn
-      .test()
-      .then((result) => setTest({ result }))
-      .catch((e) => setTest({ error: apiErrorText(e, t('vpn.testFailed')) }));
+  const runTest = async () => {
+    setSealed(undefined);
+    setTestShown(true);
+    setSealed(await seal.run());
   };
 
   // Before the first answer, `wgConfigured: false` would paint the whole
@@ -106,8 +106,8 @@ export function VpnCard() {
               variant="glass"
               size="sm"
               label={t('vpn.test')}
-              onPress={runTest}
-              loading={test.busy}
+              onPress={() => void runTest()}
+              loading={seal.busy}
             />
           ) : null}
           <Button
@@ -123,7 +123,7 @@ export function VpnCard() {
         saved={state.saved}
         onSwitched={() => {
           void reload();
-          setTest({});
+          setTestShown(false);
         }}
       />
       <RouterTunnels
@@ -132,11 +132,11 @@ export function VpnCard() {
         onChanged={() => void reload()}
       />
 
-      {test.error || test.result ? (
+      {testShown && (seal.error || sealed) ? (
         <Box mt={12}>
           <Divider color="tint/6" />
           <Box pt={12}>
-            <TestResultLine test={test} />
+            <TestResultLine result={sealed} error={seal.error} />
           </Box>
         </Box>
       ) : null}
@@ -148,7 +148,7 @@ export function VpnCard() {
           onClose={() => setModal(false)}
           onSaved={() => {
             void reload();
-            setTest({});
+            setTestShown(false);
           }}
         />
       ) : null}
@@ -187,27 +187,28 @@ function BridgePill({ running }: Readonly<{ running: boolean }>) {
 }
 
 function TestResultLine({
-  test,
-}: Readonly<{ test: { busy?: boolean; result?: VpnTestResult; error?: string } }>) {
+  result,
+  error,
+}: Readonly<{ result: VpnTestResult | undefined; error: string | null }>) {
   const t = useT();
-  if (test.error) {
+  if (error) {
     return (
       <Text variant="meta" color="dangerHover">
-        {test.error}
+        {error}
       </Text>
     );
   }
-  if (test.result?.sealed) {
+  if (result?.sealed) {
     return (
       <Text variant="meta" color="success">
-        {t('vpn.sealed', { ip: test.result.proxiedIp ?? '?' })}
-        {test.result.directIp ? ` · ${t('vpn.directIp', { ip: test.result.directIp })}` : ''}
+        {t('vpn.sealed', { ip: result.proxiedIp ?? '?' })}
+        {result.directIp ? ` · ${t('vpn.directIp', { ip: result.directIp })}` : ''}
       </Text>
     );
   }
   return (
     <Text variant="meta" color="accent">
-      {test.result?.error ?? t('vpn.notSealed')}
+      {result?.error ?? t('vpn.notSealed')}
     </Text>
   );
 }

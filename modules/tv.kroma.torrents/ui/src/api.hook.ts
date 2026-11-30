@@ -8,21 +8,23 @@ import { type VpnBandwidthRange, VpnBandwidthView } from '@kromatv/module-vpn/sc
 import {
   BulkActionResult,
   ClientTestResult,
-  DownloadClientsView,
-  DownloadClientView,
-  type DownloadQuery,
-  DownloadsView,
-  EpisodeInfoList,
-  InspectedTorrent,
   LimitsView,
   type LinkBody,
-  MatchCandidatesView,
   type NamingTemplatesView,
   NamingView,
   OrganizePlan,
   OrganizeResult,
   SampleNames,
   type SaveDownloadClientBody,
+} from './api.gen';
+import {
+  DownloadClientsView,
+  DownloadClientView,
+  type DownloadQuery,
+  DownloadsView,
+  EpisodeInfoList,
+  InspectedTorrent,
+  MatchCandidatesView,
 } from './schemas';
 
 const enc = encodeURIComponent;

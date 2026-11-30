@@ -2,52 +2,42 @@
 //! failed. The admin sees the list and can clear an entry.
 
 use anyhow::Result;
-use axum::extract::{Path, State};
-use axum::response::{IntoResponse, Response};
-use axum::routing::{delete, get};
-use axum::{Json, Router};
-use kroma_module_sdk::db::Pool;
-use kroma_module_sdk::domain::RequestKind;
-use kroma_module_sdk::host::{AuthUser, HostStorage};
+use kroma::db::Pool;
+use kroma::domain::RequestKind;
+use kroma::prelude::{Ctx, User};
+use kroma::{routes, Host, Routes};
 use rusqlite::params;
 use serde::Serialize;
-use serde_json::json;
 
-use super::routes::require_reader;
-use crate::http::run;
+use crate::http::{require_any, run, READERS};
+use crate::wire::{Acknowledged, Kind};
 
-pub(super) fn routes<S: HostStorage + Clone + Send + Sync + 'static>() -> Router<S> {
-    Router::new()
-        .route("/acquisition/blocklist", get(list_h::<S>))
-        .route("/acquisition/blocklist/{id}", delete(remove_h::<S>))
+pub(super) fn routes() -> Routes {
+    routes![blocklist, unblock]
 }
 
 /// `GET /acquisition/blocklist`: releases no title will be grabbed from again.
-async fn list_h<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-) -> Result<Response, Response> {
-    require_reader(&state, &user)?;
-    let entries = run(move || list(state.store())).await?;
-    Ok(Json(entries).into_response())
+#[kroma::get("/acquisition/blocklist")]
+async fn blocklist(ctx: Ctx, user: User) -> kroma::Result<Vec<Blocked>> {
+    require_any(&user, READERS)?;
+    let host = Host::from(ctx);
+    run(move || list(host.store())).await
 }
 
 /// `DELETE /acquisition/blocklist/:id`: let a release back.
-async fn remove_h<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-    Path(id): Path<String>,
-) -> Result<Response, Response> {
-    require_reader(&state, &user)?;
-    let removed = run(move || remove(state.store(), &id)).await?;
-    Ok(Json(json!({ "ok": removed })).into_response())
+#[kroma::delete("/acquisition/blocklist/{id}")]
+async fn unblock(ctx: Ctx, user: User, id: String) -> kroma::Result<Acknowledged> {
+    require_any(&user, READERS)?;
+    let host = Host::from(ctx);
+    let ok = run(move || remove(host.store(), &id)).await?;
+    Ok(Acknowledged { ok })
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct Blocked {
     pub id: String,
-    pub kind: RequestKind,
+    pub kind: Kind,
     pub tmdb_id: u64,
     pub release_title: String,
     pub info_hash: Option<String>,
@@ -86,7 +76,7 @@ pub fn add(pool: &Pool, entry: &Blocked) -> Result<()> {
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
         params![
             entry.id,
-            entry.kind.as_str(),
+            entry.kind.0.as_str(),
             entry.tmdb_id as i64,
             entry.release_title,
             entry.info_hash,
@@ -102,7 +92,7 @@ fn row(r: &rusqlite::Row) -> rusqlite::Result<Blocked> {
     let kind: String = r.get(1)?;
     Ok(Blocked {
         id: r.get(0)?,
-        kind: RequestKind::parse(&kind).unwrap_or(RequestKind::Movie),
+        kind: Kind(RequestKind::parse(&kind).unwrap_or(RequestKind::Movie)),
         tmdb_id: r.get::<_, i64>(2)? as u64,
         release_title: r.get(3)?,
         info_hash: r.get(4)?,
@@ -141,8 +131,8 @@ pub fn remove(pool: &Pool, id: &str) -> Result<bool> {
 mod tests {
     use super::*;
 
-    fn pool() -> kroma_module_sdk::db::testing::TempPool {
-        let pool = kroma_module_sdk::db::testing::temp_pool("acq-blocklist");
+    fn pool() -> kroma::db::testing::TempPool {
+        let pool = kroma::db::testing::temp_pool("acq-blocklist");
         super::super::schema::install(&pool);
         pool
     }
@@ -150,7 +140,7 @@ mod tests {
     fn entry(id: &str, tmdb_id: u64) -> Blocked {
         Blocked {
             id: id.into(),
-            kind: RequestKind::Movie,
+            kind: Kind(RequestKind::Movie),
             tmdb_id,
             release_title: "Movie.2020.1080p.WEB-DL-GRP".into(),
             info_hash: Some("abc".into()),

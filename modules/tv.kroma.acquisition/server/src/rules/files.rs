@@ -3,9 +3,9 @@
 //! under when this module placed it.
 
 use anyhow::Result;
-use kroma_module_sdk::db::{self, TitleFile};
-use kroma_module_sdk::domain::RequestKind;
-use kroma_module_sdk::host::HostStorage;
+use kroma::db::{self, TitleFile};
+use kroma::domain::RequestKind;
+use kroma::host::HostStorage;
 use kroma_scene::{Evaluation, Language, QualityProfile, Rules, cutoff_unmet, evaluate};
 use serde::Serialize;
 
@@ -131,7 +131,7 @@ fn judge_file<S: HostStorage>(
 mod tests {
     use super::*;
     use crate::search::test_support::TestRules;
-    use kroma_module_sdk::domain::MediaFile;
+    use kroma::domain::MediaFile;
     use kroma_scene::Quality;
 
     fn judged(season: u32, episode: u32, quality: Quality, rank: u32) -> JudgedFile {
