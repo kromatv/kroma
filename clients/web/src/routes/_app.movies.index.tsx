@@ -4,6 +4,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { BrowseTitle } from '#web/features/catalog/browse-hero.component';
 import { BrowseScreen } from '#web/features/catalog/browse-screen.component';
+import { BrowseSpotlight } from '#web/features/catalog/browse-spotlight.component';
 import { validateBrowseSearch } from '#web/features/catalog/browse-search';
 import { MovieGrid } from '#web/features/catalog/cards.component';
 import { isAuthed } from '#web/shared/lib/api';
@@ -17,7 +18,10 @@ export const Route = createFileRoute('/_app/movies/')({
     if (!isAuthed()) {
       return;
     }
-    await queryClient.ensureQueryData(webRuntime.queries.catalogQueries.moviesView());
+    await Promise.all([
+      queryClient.ensureQueryData(webRuntime.queries.catalogQueries.moviesView()),
+      queryClient.query(webRuntime.queries.userQueries.band('movies')).catch(() => null),
+    ]);
   },
   pendingComponent: MoviesPending,
   component: MoviesPage,
@@ -55,6 +59,7 @@ function MoviesPage() {
         navigate({ search: (p) => ({ ...p, ...next }), resetScroll: opts?.resetScroll })
       }
       renderGrid={(view) => <MovieGrid movies={view} />}
+      spotlight={<BrowseSpotlight kind="movies" search={search} />}
     />
   );
 }

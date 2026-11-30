@@ -162,6 +162,9 @@ export function createQueries(client: QueryClient) {
   const userQueries = {
     home: () => client.query.media.homeCards({ layouts: HOME_LAYOUTS }),
 
+    /** The band heading the films or the series page. */
+    band: (browse: 'movies' | 'shows') => client.query.media.bandCards(browse),
+
     continueWatching: () => client.query.playback.continueWatching(),
 
     /** Resume progress for every item, keyed for cheap lookup. */

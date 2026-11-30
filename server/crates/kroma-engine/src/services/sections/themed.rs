@@ -129,7 +129,12 @@ impl Board<'_> {
     /// Collections curated for everyone, a different pair each day. One that
     /// says why it was put together is drawn as a collection.
     pub(super) fn curated(&self) -> Vec<Draft> {
-        super::curated_rows(self.pool, self.locale, MAX_CURATED)
+        self.curated_up_to(MAX_CURATED)
+    }
+
+    /// The first `max` collections curated for everyone, from today's on.
+    pub(super) fn curated_up_to(&self, max: usize) -> Vec<Draft> {
+        super::curated_rows(self.pool, self.locale, max)
             .into_iter()
             .map(|(key, title, reason, ids)| {
                 let draft = Draft::rail(format!("curated:{key}"), title, ids).claiming(CLAIM_THEME);

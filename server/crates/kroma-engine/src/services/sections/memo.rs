@@ -17,7 +17,7 @@ use crate::services::settings;
 use crate::state::SharedState;
 
 use super::context::PartOfDay;
-use super::featured;
+use super::{featured, BandAsk, Browse};
 
 mod phrases;
 
@@ -145,6 +145,8 @@ pub struct HomeMemo {
     sections: Shelf<Arc<Vec<Section>>>,
     moves: Moves,
     hero: Shelf<SectionItem>,
+    movie_band: Shelf<Option<Section>>,
+    show_band: Shelf<Option<Section>>,
     candidates: Slot<Arc<Vec<HeroCandidate>>>,
     pub(super) catalog: crate::services::reco::CatalogMemo,
     pub(crate) world: super::world::WorldTrending,
@@ -216,6 +218,19 @@ pub fn hero(state: &SharedState, pool: &Pool, locale: &str, user_id: &str) -> Op
         Key::new(user_id, locale),
         || featured::pick(state, pool, locale, user_id),
     )
+}
+
+/// [`super::build_band`] for one viewer and page, reused like [`home`]. A page
+/// with no band is remembered too, so a thin catalogue is not ranked on every
+/// visit.
+#[tracing::instrument(level = "trace", skip_all, name = "band_memo")]
+pub fn band(state: &SharedState, pool: &Pool, ask: BandAsk) -> Option<Section> {
+    let shelf = match ask.browse {
+        Browse::Movies => &state.home.movie_band,
+        Browse::Shows => &state.home.show_band,
+    };
+    let key = Key::new(ask.user_id, ask.locale);
+    remember(shelf, state, pool, key, || Some(super::build_band(state, pool, ask))).flatten()
 }
 
 // A stamp that cannot be read builds afresh rather than trusting an old entry.

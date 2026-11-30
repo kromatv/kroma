@@ -242,6 +242,17 @@ read its folder.
 **BROWSE-66** (SHIPPED) - With both filters set, a series passes only when one of its episodes
 has both, not when one episode has the audio and another the subtitles.
 
+## The spotlight on the Films and Series pages
+
+Status: **SHIPPED** on web
+
+**BROWSE-69** (SHIPPED) - The Films page and the Series page each lay the home's spotlight
+section across their grid, after its first two rows, or under the grid when it holds no more.
+On one day it is a title of that kind that fits the viewer well, a different one each such
+day. On the next day it is a collection of that kind, the season's theme or a collection put
+together for everyone, when one holds enough titles of that kind, and a title otherwise. While
+a filter narrows the page, there is none.
+
 ## Every language
 
 Status: **SHIPPED**

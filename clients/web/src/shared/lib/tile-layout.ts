@@ -76,11 +76,19 @@ export function rowWindow({ rows, pitch, top, viewport, overscan }: RowWindowInp
   return { first, count: Math.max(last - first + 1, 0) };
 }
 
+/** Where a grid picks up again below something laid across it: the index of
+ * its first tile there and the top of that run. */
+export interface GridRest {
+  from: number;
+  top: number;
+}
+
 export interface GridGeometry {
   top: number;
   bottom: number;
   columns: number;
   pitch: number;
+  rest?: GridRest;
 }
 
 export interface RowBounds {
@@ -89,6 +97,9 @@ export interface RowBounds {
 }
 
 export function rowBounds(geometry: GridGeometry, itemIndex: number): RowBounds {
-  const top = geometry.top + Math.floor(itemIndex / geometry.columns) * geometry.pitch;
+  const { rest } = geometry;
+  const [origin, index] =
+    rest && itemIndex >= rest.from ? [rest.top, itemIndex - rest.from] : [geometry.top, itemIndex];
+  const top = origin + Math.floor(index / geometry.columns) * geometry.pitch;
   return { top, bottom: top + geometry.pitch - TILE_ROW_GAP };
 }

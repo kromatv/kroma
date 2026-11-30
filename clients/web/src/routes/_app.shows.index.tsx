@@ -4,6 +4,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { BrowseTitle } from '#web/features/catalog/browse-hero.component';
 import { BrowseScreen } from '#web/features/catalog/browse-screen.component';
+import { BrowseSpotlight } from '#web/features/catalog/browse-spotlight.component';
 import { validateBrowseSearch } from '#web/features/catalog/browse-search';
 import { ShowGrid } from '#web/features/catalog/cards.component';
 import { isAuthed } from '#web/shared/lib/api';
@@ -17,7 +18,10 @@ export const Route = createFileRoute('/_app/shows/')({
     if (!isAuthed()) {
       return;
     }
-    await queryClient.ensureQueryData(webRuntime.queries.catalogQueries.showsView());
+    await Promise.all([
+      queryClient.ensureQueryData(webRuntime.queries.catalogQueries.showsView()),
+      queryClient.query(webRuntime.queries.userQueries.band('shows')).catch(() => null),
+    ]);
   },
   pendingComponent: ShowsPending,
   component: ShowsPage,
@@ -55,6 +59,7 @@ function ShowsPage() {
         navigate({ search: (p) => ({ ...p, ...next }), resetScroll: opts?.resetScroll })
       }
       renderGrid={(view) => <ShowGrid shows={view} />}
+      spotlight={<BrowseSpotlight kind="shows" search={search} />}
     />
   );
 }

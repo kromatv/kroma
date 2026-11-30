@@ -15,6 +15,7 @@ import { useT } from '@kromatv/ui';
 import { Box, EmptyState, type IconName } from '@kromatv/ui/kit';
 import {
   type ReactElement,
+  type ReactNode,
   type RefObject,
   useCallback,
   useEffect,
@@ -29,6 +30,7 @@ import { filterTitles } from '#web/features/catalog/browse-filter';
 import { BrowseHero } from '#web/features/catalog/browse-hero.component';
 import { type BrowseSearch, browseSort } from '#web/features/catalog/browse-search';
 import { LanguageSelect } from '#web/features/catalog/language-select.component';
+import { SplitGrid } from '#web/features/catalog/split-grid.component';
 import { gridGeometry } from '#web/features/catalog/virtual-tile-grid.component';
 import { rowBounds } from '#web/shared/lib/tile-layout';
 import { PageFrame } from '#web/shared/ui';
@@ -126,6 +128,8 @@ export interface BrowseScreenProps<T extends Browsable> {
    *  must not scroll back to the top. */
   onSearch: (next: BrowseSearch, opts?: { resetScroll?: boolean }) => void;
   renderGrid: (view: T[]) => ReactElement;
+  /** Laid across the grid after its first rows. */
+  spotlight?: ReactNode;
 }
 
 /** A whole catalogue browse page: the artwork hero, the pinned filter bar,
@@ -141,6 +145,7 @@ export function BrowseScreen<T extends Browsable>({
   search,
   onSearch,
   renderGrid,
+  spotlight,
 }: Readonly<BrowseScreenProps<T>>) {
   const t = useT();
   const sort = browseSort(search);
@@ -270,7 +275,9 @@ export function BrowseScreen<T extends Browsable>({
             </EmptyState.Root>
           ) : (
             <Box pe={showRail ? RAIL_RESERVE : undefined}>
-              <div ref={gridWrap}>{renderGrid(view)}</div>
+              <div ref={gridWrap}>
+                <SplitGrid view={view} renderGrid={renderGrid} insert={spotlight} />
+              </div>
             </Box>
           )}
           {showRail ? (
