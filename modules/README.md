@@ -218,7 +218,8 @@ run natively, but the module refuses to start.
 The crate depends on **`kroma`** alone, never on core crates directly. It
 re-exports what a module is allowed to touch: axum, tokio, serde_json, the
 database helpers (`kroma::db`), and with the `testing` feature
-`kroma::testing` (`StubHost`, `ctx`, `with_state`, `serve`, `temp_dir`):
+`kroma::testing` (`TestApp`, `FakeUpstream`, `StubHost`, `ctx`, `with_state`,
+`serve`, `temp_dir`, see [Tests](#tests)):
 
 ```toml
 [dependencies]
@@ -1178,33 +1179,62 @@ rusqlite;`, as `tv.kroma.indexer` does.
 
 ### Changing the module's own schema
 
-`migrations()` is the baseline: `IF NOT EXISTS` DDL that a new file is created
-from. Every later change is a step in `steps()`, applied once, in order, each in
-its own transaction, with the version kept in the file's `PRAGMA user_version`:
+The schema is a folder of plain SQL files beside `module.json`, numbered one
+after another:
+
+```text
+migrations/
+  0001_notes.sql       creates a new database
+  0002_pinned.sql      applied once to every database made before it
+  migrations.lock      the sha256 of every file above
+```
+
+`kroma_module_sdk::migrations!()` reads the folder when the crate compiles, so
+nothing is read at run time and the bundle runs on any server that runs modules
+with storage:
 
 ```rust
-const STEPS: &[Step] = &[Step {
-    name: "0002_notes_pinned",
-    run: Run::Sql("ALTER TABLE notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0"),
-    rebuilds: false,
-}];
+use kroma_module_sdk::db::{Migrations, Step};
+
+const SCHEMA: Migrations = kroma_module_sdk::migrations!();
+
+fn migrations(&self) -> &'static str {
+    SCHEMA.baseline
+}
 
 fn steps(&self) -> &'static [Step] {
-    STEPS
+    SCHEMA.steps
 }
 ```
 
-A module that asks `kroma create` for a database starts with no baseline and its
-first table as a step, so it grows by adding steps and never by editing what
-shipped.
+`0001` is the baseline a new file is created from. Every later file is a step,
+named by its file name, applied once, in order, each in its own transaction,
+with the version kept in the file's `PRAGMA user_version`. A gap or two files
+with one number fail the compile. A step that rebuilds a table (create the new
+one, copy, drop, rename) starts with the line `-- kroma: rebuilds`, which turns
+foreign keys off around it and checks them before it commits.
 
-`Step` and `Run` come from `kroma_module_sdk::db`. The host applies them, through
-the same guard as every other statement on the file. It is handed SQL, so a
-`Run::Code` step cannot reach it: a module with one does not start, and its log
-names the step. A store written before the module had steps runs its baseline
-once more and then takes them. A step that has shipped is never edited, and a
-store a newer version of the module wrote is refused at startup instead of read
-with the wrong shape. The core database works the same way; see
+**A migration that shipped is never edited.** An installed database already ran
+it and never runs it again, so a table added to `0001` after a release reaches
+new installs only, and every existing one fails on the missing table. To change
+the schema, add the next file. `migrations.lock` holds that rule:
+
+```bash
+bun run kroma check --fix   # locks every file the lock does not name yet
+bun run kroma check         # refuses a locked file that changed or is gone, and an unlocked one
+```
+
+A locked file that changed fails the compile too, with the name of the file to
+add instead, and the module release runs `kroma check` before it builds
+anything. A file that never left your branch can still be rewritten: drop its
+line from `migrations.lock`, then run `kroma check --fix` again. Lock a new file
+before building it: cargo does not notice a new file in a folder, and the lock
+it rewrites is what makes it look again.
+
+The host applies the steps, through the same guard as every other statement on
+the file. A store written before the module had steps runs its baseline once
+more and then takes them, and a store a newer version of the module wrote is
+refused at startup instead of read with the wrong shape. The core database works the same way; see
 [`docs/database-migrations.md`](../docs/database-migrations.md).
 
 Two rules about a grant come from SQLite rather than from us, and both have bitten:
@@ -1314,8 +1344,9 @@ bun run modules:clippy     # cargo clippy --all-targets in every module workspac
 the server's own host, in an instance of its own, with one thread, no socket,
 a real database behind `sql`, and each folder at its own path (WASI refuses an
 absolute symlink that a native build follows). `testing::serve` answers
-in-process there, so a point's round-trip test still runs. A test that cannot
-run in a component says why, and the reason shows in the report:
+in-process there, so a point's round-trip test still runs, and so does every
+call to a [`FakeUpstream`](#tests). A test that still cannot run in a component
+says why, and the reason shows in the report:
 
 ```rust
 #[test]
@@ -1328,6 +1359,84 @@ module's `module.json`: a `Fetch` made for a purpose that no
 `permissions.net.connect` entry declares panics where it is made, naming the
 purpose, because the host refuses every such call. Only the purpose is
 compared, since a test server on loopback never matches a declared host.
+
+### Tests
+
+A route test serves the module the way the host does, then calls it:
+
+```rust
+use kroma::prelude::*;
+use kroma::serde_json::json;
+use kroma::testing::TestApp;
+
+#[kroma::test]
+async fn a_note_added_to_a_title_is_listed_for_its_author() {
+    let app = TestApp::new(Notes).signed_in(User::fixture());
+
+    app.post("/notes/movie-1", json!({ "body": "rewatch the ending" })).await.expect(201);
+    let notes: Vec<Note> = app.get("/notes/movie-1").await.json();
+
+    assert_eq!(notes[0].body, "rewatch the ending");
+}
+```
+
+`TestApp::new` applies the module's schema (`migrations()` and `steps()`) to a
+database of its own, builds its state, and mounts its routes and its point
+routes. `signed_in` gives every call the session of the account it names:
+`User::fixture()` is `ana`, holding no permission, `.with(Permission::SettingsManage)`
+adds one, `.named("sam")` makes a second person, and `app.anonymous()` calls
+with no session. `get`, `post`, `put`, `patch` and `delete` send JSON and read
+the answer whole. `expect(201)` fails naming the call, its status and its body,
+and `json()` reads the body as any `Deserialize` type. `app.ctx()` reaches the
+database the routes wrote, `app.host()` what they published, and
+`TestApp::with_host` starts from a `StubHost` the test set up first.
+`#[kroma::test]` is `#[tokio::test]` on the runtime `kroma` re-exports, so a
+module needs no `tokio` of its own.
+
+A server the module calls is a `FakeUpstream`, answered inside the test process
+with no socket:
+
+```rust
+use kroma::testing::{FakeUpstream, Received};
+
+let sab = FakeUpstream::new().get("/api", |call: &Received| match call.query("mode").as_deref() {
+    Some("version") => json!({ "version": "4.3.2" }),
+    _ => json!({ "queue": { "slots": [] } }),
+});
+let engine = Sabnzbd::new(&ClientDef { url: sab.url(), api_key: "key".into() });
+
+assert_eq!(engine.test().unwrap(), "SABnzbd 4.3.2");
+assert_eq!(sab.requests()[0].query("apikey").as_deref(), Some("key"));
+```
+
+Every `Fetch` to `sab.url()` (`http://upstream-<n>.test`) is held to the
+purposes `module.json` declares, recorded, and answered by the first route that
+matches its method and path. A call no route matches answers `404` naming it,
+unless a `fallback` catches it. A handler returns JSON, a string, a
+`(status, body)` pair, or a `Response` with headers. A call made through a
+SOCKS5 proxy is not answered, since it would reach the server only through that
+proxy. Nothing binds a socket, so these tests run under `modules:test:wasm` too.
+A module written on `kroma-module-sdk` reaches the same types as
+`kroma_module_sdk::testing::{FakeUpstream, Received}`.
+
+A module UI test imports `moduleHost` from `@kromatv/module-sdk/testing`
+instead of mocking the SDK:
+
+```ts
+const host = moduleHost({ 'POST /acquisition/titles/show/1399/search': VIEW });
+const { result } = renderHook(() => useTitleSearch('show', 1399), host);
+```
+
+The SDK's own hooks run for real under it. `useT` returns each key, followed by
+its variables as JSON (`acq.short.score {"score":10,"need":50}`), and `echoT`
+does the same for code that takes a translator directly. `useFetch` and
+`usePoll` run on a fresh query cache that never retries. The module's API
+answers from the object passed in, keyed by verb and path, and the caller's
+schema parses each answer. An `Error` answers `500` with its message, and a
+route left out answers `404`. `host.requests` lists what was sent as
+`{ route, body }`, and `host.emit(type, fields)` delivers a server event to
+`useServerEvents`. A test with no `vi.mock` runs in the fast shared vitest
+project.
 
 ### Auditing your module
 

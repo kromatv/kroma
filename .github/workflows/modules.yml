@@ -90,6 +90,9 @@ jobs:
             . -> target/kmod
           key: kmod
 
+      - name: Check every manifest and migration lock
+        run: bun run kroma check --no-rust --no-ts
+
       # The catalog asset itself, not the registry worker, whose edge copy can be
       # five minutes old: a run queued behind one that just published must see
       # what it published, or it would give a moved module the same next version.

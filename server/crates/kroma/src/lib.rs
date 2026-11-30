@@ -55,6 +55,7 @@ pub use database::Database;
 pub use error::{Error, Result};
 pub use events::Events;
 pub use jobs::{JobFn, Jobs};
+pub use kroma_macros::test;
 pub use module::Module;
 pub use reply::Reply;
 pub use routes::{Answer, Routes, Types, Wire};

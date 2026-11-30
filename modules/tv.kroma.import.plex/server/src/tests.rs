@@ -196,5 +196,5 @@ fn the_module_hands_the_host_every_schema_step() {
 
     let steps: Vec<&str> = module.steps().iter().map(|step| step.name).collect();
 
-    assert_eq!(steps, vec!["unlocked"]);
+    assert_eq!(steps, vec!["0002_unlocked"]);
 }
