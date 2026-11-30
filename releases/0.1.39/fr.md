@@ -45,4 +45,4 @@ Sur le web et la TV, **Bande-annonce** lance celle du titre dans le lecteur KROM
 - Sur la fiche d'un titre, **Modifier les informations** corrige son nom, sa distribution, ses studios et sa classification, et change ses images.
 - À la maison, les apps joignent le serveur par son adresse locale, sans chiffrement. **Connexion directe à la maison**, dans **Admin > Réseau**, le désactive.
 - Si un qBittorrent ou Transmission externe enregistre hors des bibliothèques, ajoutez son dossier à **Dossiers de téléchargement**, dans **Admin > Acquisition**.
-- Les guides d'installation sont sur kroma.tv/docs. Sur une TV Samsung, `npx @kromatv/installer` installe KROMA sans Tizen Studio.
+- Les guides sont sur kroma.tv/docs. Un Synology ARM 64 bits (DSM 7.2 ou plus) a son paquet, et `npx @kromatv/installer` installe KROMA sur une TV Samsung.

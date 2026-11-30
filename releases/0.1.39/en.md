@@ -45,4 +45,4 @@ On the web and on televisions, **Trailer** plays a title's trailer in the KROMA 
 - On a title's page, **Edit info** corrects its name, cast, studios and age rating, and changes its pictures.
 - At home, apps reach the server at its local address, unencrypted. **Direct connection at home**, in **Admin > Network**, turns it off.
 - If an external qBittorrent or Transmission saves outside your libraries, add its folder to **Download folders** in **Admin > Acquisition**.
-- Setup guides are at kroma.tv/docs. On a Samsung TV, `npx @kromatv/installer` installs KROMA with no Tizen Studio.
+- Setup guides are at kroma.tv/docs. A 64-bit ARM Synology on DSM 7.2 or later now has its own package, and `npx @kromatv/installer` sets up a Samsung TV.
