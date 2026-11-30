@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use super::*;
-use crate::Fetch;
+use crate::{FormPart, Fetch};
 
 fn recorded(origin: &str, body: &'static str) -> Arc<Mutex<Vec<Received>>> {
     let seen = Arc::new(Mutex::new(Vec::new()));
@@ -118,4 +118,30 @@ fn a_call_through_a_proxy_is_not_answered_in_process() {
 
     assert!(failed.is_err());
     assert!(seen.lock().unwrap().is_empty());
+}
+
+#[test]
+fn a_multipart_post_carries_each_part_with_its_boundary() {
+    let seen = recorded("http://multipart.test", "");
+    let dir = kroma_testing::temp_dir("fake-multipart");
+    let file = dir.path().join("channel.zip");
+    std::fs::write(&file, "zip").unwrap();
+
+    Fetch::new()
+        .post_multipart(
+            "http://multipart.test/plugin_install",
+            &[("mysubmit", FormPart::Text("Install")), ("archive", FormPart::File(&file))],
+        )
+        .unwrap();
+    let missing = Fetch::new().post_multipart(
+        "http://multipart.test/plugin_install",
+        &[("archive", FormPart::File(&dir.path().join("gone.zip")))],
+    );
+
+    let received = &seen.lock().unwrap()[0];
+    let body = received.text();
+    assert!(received.header("content-type").unwrap().starts_with("multipart/form-data; boundary="));
+    assert!(body.contains("name=\"mysubmit\"\r\n\r\nInstall\r\n"), "{body}");
+    assert!(body.contains("filename=\"channel.zip\"\r\nContent-Type: application/octet-stream\r\n\r\nzip\r\n"), "{body}");
+    assert!(missing.unwrap_err().to_string().contains("gone.zip"));
 }
