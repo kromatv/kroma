@@ -163,14 +163,25 @@ describe('templateVars', () => {
     });
   });
 
-  it('carries a migration and the storage feature only for a module that asked for one', () => {
+  it('runs the CLI from the repository root inside a checkout and from the package outside it', () => {
+    expect(templateVars(answers({ inRepo: true }), V)).toMatchObject({
+      KROMA: 'bun run kroma',
+      HERE: ' modules/tv.acme.notes',
+    });
+    expect(templateVars(answers(), V)).toMatchObject({ KROMA: 'bunx kroma', HERE: '' });
+  });
+
+  it('carries a first step and the storage feature only for a module that asked for one', () => {
     const withDb = templateVars(answers({ storage: true }), V);
 
-    expect(withDb.MIGRATIONS).toContain('CREATE TABLE IF NOT EXISTS notes');
+    expect(withDb.STEPS).toContain('fn steps(&self)');
+    expect(withDb.STEPS).toContain('CREATE TABLE notes');
+    expect(withDb.DB_USE).toContain('kroma_module_sdk::db::{Run, Step}');
     expect(withDb.SDK_FEATURES).toBe(', features = ["storage"]');
     expect(withDb.RUNTIME_FEATURES).toBe(', features = ["storage"]');
     expect(templateVars(answers(), V)).toMatchObject({
-      MIGRATIONS: '',
+      STEPS: '',
+      DB_USE: '',
       SDK_FEATURES: '',
       RUNTIME_FEATURES: '',
     });
@@ -187,7 +198,7 @@ describe('manifestFor', () => {
   });
 
   it('declares storage only when the answers asked for it', () => {
-    expect(manifestFor(answers({ storage: true }), V).storage).toEqual({ core: {} });
+    expect(manifestFor(answers({ storage: true }), V).storage).toEqual({});
     expect(manifestFor(answers(), V).storage).toBeUndefined();
   });
 

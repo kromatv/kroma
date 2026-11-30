@@ -3,10 +3,10 @@
 A KROMA module (`__ID__`).
 
 ```bash
-bunx kroma login http://localhost:4040   # once, an account with settings.manage
-bunx kroma dev                      # build, install, rebuild on every save
-bunx kroma check                    # manifest, types, clippy
-bunx kroma build                    # dist/modules/__ID__.kmod
+__KROMA__ login http://localhost:4040   # once, an account with settings.manage
+__KROMA__ dev__HERE__   # build, install, rebuild on every save
+__KROMA__ check__HERE__   # manifest, types, clippy
+__KROMA__ build__HERE__   # dist/modules/__ID__.kmod
 ```
 
 Layout: `module.json` is the manifest, `ui/` the page a KROMA client renders,

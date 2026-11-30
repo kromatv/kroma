@@ -41,8 +41,8 @@ the 13 first-party modules have a frontend.
 ## Build one
 
 Every module chore is one `kroma` command (`packages/cli`). Inside this
-repository it is `bun run kroma <command>`; a module of your own gets it with
-the `kroma` package it depends on, as `bunx kroma <command>`.
+repository it is `bun run kroma <command>`, from the root; a module of your own
+gets it with the `@kromatv/sdk` package it depends on, as `bunx kroma <command>`.
 
 ```bash
 bun run kroma build modules/tv.kroma.remote   # -> dist/modules/<id>.kmod (+ .sha256)
@@ -80,8 +80,8 @@ release-name parser, is one).
 ### Iterating against a server
 
 ```bash
-bun run kroma login http://localhost:4040     # once; an account with settings.manage
-cd modules/tv.kroma.remote && bunx kroma dev  # build, install, rebuild on every save
+bun run kroma login http://localhost:4040      # once; an account with settings.manage
+bun run kroma dev modules/tv.kroma.remote      # build, install, rebuild on every save
 ```
 
 `kroma dev` uploads a debug build to the server and re-uploads whichever half
@@ -99,7 +99,7 @@ bun run kroma create tv.kroma.notes          # a few questions; lands in modules
 The scaffold is the layout above: a manifest, a page, a server crate with one
 admin route, both locales, and the `package.json` that links the SDK. Outside
 this repository `bunx @kromatv/sdk create` produces the same project against the one
-public package, `kroma`, declarations only (`docs/module-sdk-publishing.md`). Use
+public package, `@kromatv/sdk`, declarations only (`docs/module-sdk-publishing.md`). Use
 `modules/tv.kroma.remote/` as the reference for a real one.
 
 The crate exports one `pub const MODULE`, which the macro fills in from the
@@ -1063,6 +1063,10 @@ fn steps(&self) -> &'static [Step] {
     STEPS
 }
 ```
+
+A module that asks `kroma create` for a database starts with no baseline and its
+first table as a step, so it grows by adding steps and never by editing what
+shipped.
 
 `Step` and `Run` come from `kroma_module_sdk::db`. The host applies them, through
 the same guard as every other statement on the file. It is handed SQL, so a
