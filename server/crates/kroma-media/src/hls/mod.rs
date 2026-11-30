@@ -15,6 +15,7 @@ mod boxes;
 mod carried;
 mod covered;
 mod cut;
+mod delay;
 mod ffmpeg;
 mod fit;
 mod fragment;
