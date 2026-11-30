@@ -4,9 +4,13 @@ name: Modules
 # for wasm32-wasip2 into one `<id>.kmod` that installs on every platform, and
 # released on its own tag, `<module-id>@<version>`.
 #
-# `kroma release` compares each packed bundle with the live catalog: a bumped
-# version publishes, identical bytes are left as they are, and bytes that moved
-# under a version that did not are named in the run and left unpublished.
+# `kroma stamp` builds each module at the version its release takes: the
+# published one, or a later one its module.json names by hand. A bundle whose
+# bytes then differ from the published one takes the next version, worked out
+# from the squash titles that touched the module since its tag, and is built
+# again; module.json in the repository is never written. `kroma release` then
+# compares each packed bundle with the live catalog: a new version publishes and
+# identical bytes are left as they are.
 #
 # What publishing produces:
 #   <module-id>@<version>   one prerelease per module, holding its .kmod and
@@ -59,7 +63,12 @@ jobs:
       contents: read # only reads the repo and uploads run artifacts
     timeout-minutes: 90
     steps:
+      # The whole history and every tag, so `kroma stamp` can read the commits
+      # since each module's `<id>@<version>` tag. Blobless: a log needs none.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
@@ -81,8 +90,13 @@ jobs:
             . -> target/kmod
           key: kmod
 
-      - name: Build and pack every module
-        run: bun run kroma build
+      # The catalog asset itself, not the registry worker, whose edge copy can be
+      # five minutes old: a run queued behind one that just published must see
+      # what it published, or it would give a moved module the same next version.
+      - name: Build every module at the version its release takes
+        run: bun run kroma stamp --published "$CATALOG"
+        env:
+          CATALOG: https://github.com/${{ github.repository }}/releases/download/modules/modules.json
 
       - name: Upload .kmod artifacts (+ checksums)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -120,8 +134,8 @@ jobs:
   # Decide, then publish. `kroma release` compares every packed bundle against
   # the live catalog and answers per module: publish under a new tag, skip
   # identical bytes, or leave out a module whose bytes moved under the same
-  # version. A build or a test that failed publishes nothing, and the previous
-  # catalog keeps serving.
+  # version, which `kroma stamp` no longer lets happen. A build or a test that
+  # failed publishes nothing, and the previous catalog keeps serving.
   publish:
     name: Publish the module releases
     needs: [modules, test]
@@ -158,11 +172,10 @@ jobs:
       - name: Repair the version history
         run: bun run ci modules-history --out dist/registry/history.json
 
-      # Reads the live catalog off the registry worker (its default), so the
-      # comparison is against what servers are actually being served - not
-      # against a release asset that may have been superseded.
+      # The same catalog asset `kroma stamp` started from, which the registry
+      # worker serves to every server.
       - name: Decide what to publish
-        run: bun run kroma release --repo "$GH_REPO" --published-history dist/registry/history.json
+        run: bun run kroma release --repo "$GH_REPO" --published "https://github.com/$GH_REPO/releases/download/modules/modules.json" --published-history dist/registry/history.json
 
       - name: Show the plan
         run: |

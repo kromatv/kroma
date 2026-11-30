@@ -68,7 +68,7 @@ pub(crate) fn declared_migrations(modules: &[Module]) -> anyhow::Result<Option<M
 fn schema_owner(modules: &[Module]) -> anyhow::Result<Option<&Module>> {
     let mut owners = modules
         .iter()
-        .filter(|module| !module.migrations().is_empty());
+        .filter(|module| !module.migrations().is_empty() || !module.steps().is_empty());
     let owner = owners.next();
     let others = owners.count();
     anyhow::ensure!(

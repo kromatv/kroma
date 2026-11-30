@@ -1,5 +1,6 @@
 import {
   type ArtifactRef,
+  compareRaw,
   type DescribedModule,
   Manifest,
   type VersionHistory,
@@ -81,17 +82,20 @@ export function manifestPath(id: string): string {
 }
 
 /**
- * A release as the history records it, from the manifest its tag packed. Null
- * when that manifest is not one this registry reads, or names another module:
- * the version then stays undescribed, which the Store treats as incompatible.
+ * A release as the history records it, from the manifest at its tag. The
+ * release stamps the version into the bundle only, so the manifest in the tree
+ * may name an earlier one and is recorded under the tag's. Null when that
+ * manifest is not one this registry reads, names another module or a later
+ * version: the version then stays undescribed, which the Store treats as
+ * incompatible.
  */
 export function describeRelease(release: ModuleRelease, manifest: unknown): DescribedModule | null {
   const parsed = Manifest.safeParse(manifest);
   if (!parsed.success) {
     return null;
   }
-  if (parsed.data.id !== release.id || parsed.data.version !== release.version) {
+  if (parsed.data.id !== release.id || compareRaw(parsed.data.version, release.version) > 0) {
     return null;
   }
-  return { ...parsed.data, artifacts: release.artifacts };
+  return { ...parsed.data, version: release.version, artifacts: release.artifacts };
 }
