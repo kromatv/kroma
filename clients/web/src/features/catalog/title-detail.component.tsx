@@ -11,7 +11,6 @@ import { AiSuggestRail } from '#web/features/catalog/ai-suggest-rail.component';
 import { CastRail, type SimilarItem, SimilarRail } from '#web/features/catalog/detail.component';
 import { SeasonSection } from '#web/features/catalog/episode-list.component';
 import { TitleHero } from '#web/features/catalog/title-hero.component';
-import { TreatmentsPanel } from '#web/features/catalog/treatments-panel.component';
 import { useTitleCommands } from '#web/features/catalog/use-title-commands.hook';
 import { useTitleRequest } from '#web/features/catalog/use-title-request.hook';
 import { useAuth } from '#web/shared/lib/auth';
@@ -121,15 +120,6 @@ function TitleBody({
             {error}
           </Text>
         </div>
-      ) : null}
-
-      {owned && localId ? (
-        <TreatmentsPanel
-          kind={view.kind === 'show' ? 'show' : 'item'}
-          id={localId}
-          title={view.title}
-          shown={view}
-        />
       ) : null}
 
       {view.kind === 'movie' ? (

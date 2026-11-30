@@ -1,24 +1,27 @@
 // @vitest-environment jsdom
 
+import { ShowId } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
+import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { WebRuntimeProvider } from '#web/shared/lib/web-runtime';
+import { createWebTestRuntime } from '#web/shared/lib/web-runtime.fixture';
 import { TitleActions } from './title-actions.component';
 
 const seen = vi.hoisted(() => ({
   permissions: Array.of<string>(),
-  reprocess: vi.fn(),
+  pipeline: { item: vi.fn(), show: vi.fn(), reprocessSubject: vi.fn() },
   rematch: vi.fn(),
   artwork: vi.fn(),
   info: vi.fn(),
+  details: vi.fn(),
 }));
 
 vi.mock('#web/shared/lib/auth', () => ({
-  useAuth: () => ({
-    user: { permissions: seen.permissions },
-    client: { pipeline: { reprocessSubject: seen.reprocess } },
-  }),
+  useAuth: () => ({ user: { permissions: seen.permissions }, client: { pipeline: seen.pipeline } }),
 }));
 vi.mock('#web/features/catalog/rematch-dialog.component', () => ({
   RematchDialog: { call: seen.rematch },
@@ -30,7 +33,7 @@ vi.mock('#web/features/catalog/title-info-dialog.component', () => ({
   TitleInfoDialog: { call: seen.info },
 }));
 vi.mock('#web/shared/ui/media-info-modal.component', () => ({
-  MediaInfoModal: { call: vi.fn() },
+  MediaInfoModal: { call: seen.details },
 }));
 
 const inputHost = createInputTestHost();
@@ -48,88 +51,165 @@ const SHOWN = {
   poster: '/api/images/heat.webp',
   backdrop: null,
 };
+const TREATMENTS = [
+  { key: 'probe', status: 'done' },
+  { key: 'markers', status: 'running' },
+  { key: 'embed', status: 'failed', error: 'model missing' },
+];
 
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
 
-function show(kind: 'item' | 'show', permissions: string[], onChanged = vi.fn()) {
+type Setup = { kind: 'item' | 'show'; permissions: string[]; seasons?: number[] };
+
+function show({ kind, permissions, seasons = [] }: Setup) {
   seen.permissions = permissions;
+  seen.pipeline.item.mockResolvedValue({ treatments: TREATMENTS });
+  seen.pipeline.show.mockResolvedValue({ treatments: TREATMENTS });
+  const runtime = createWebTestRuntime({});
+  const queries = new QueryClient();
+  const invalidate = vi.spyOn(queries, 'invalidateQueries');
   inputHost.render(
-    <I18nProvider locale="en">
-      <TitleActions kind={kind} id="m1" title="Heat" shown={SHOWN} onChanged={onChanged} />
-    </I18nProvider>,
+    <QueryClientProvider client={queries}>
+      <WebRuntimeProvider value={runtime}>
+        <I18nProvider locale="en">
+          <KitProvider>
+            <TitleActions kind={kind} id="m1" title="Heat" shown={SHOWN} seasons={seasons} />
+          </KitProvider>
+        </I18nProvider>
+      </WebRuntimeProvider>
+    </QueryClientProvider>,
   );
-  return onChanged;
+  return { runtime, invalidate };
 }
 
-function press(name: string) {
+async function pick(entry?: string, inside?: string) {
   inputHost.clearPressGuard();
-  fireEvent.click(screen.getByRole('button', { name }));
+  fireEvent.click(screen.getByRole('button', { name: 'Manage' }));
+  if (entry) {
+    inputHost.clearPressGuard();
+    fireEvent.click(await screen.findByRole('menuitem', { name: entry }));
+  }
+  if (inside) {
+    inputHost.clearPressGuard();
+    fireEvent.click(await screen.findByRole('menuitem', { name: inside }));
+  }
 }
 
-it('offers the artwork and the match to someone who manages the library alone', () => {
-  show('item', ['library.manage']);
+const entries = () => screen.queryAllByRole('menuitem').map((row) => row.textContent);
 
-  expect(screen.getByRole('button', { name: 'Edit artwork' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Fix the match' })).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Reprocess' })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Media details' })).toBeNull();
+it('offers the text, the artwork and the match to someone who manages the library alone', async () => {
+  show({ kind: 'item', permissions: ['library.manage'] });
+
+  await pick();
+
+  expect(entries()).toEqual(['Edit info', 'Edit artwork', 'Fix the match']);
+  expect(seen.pipeline.item).not.toHaveBeenCalled();
 });
 
-it('offers an admin the media details of a film but not of a show', () => {
-  show('show', ['settings.manage']);
+it('adds the treatments, a reprocess and the media details of a film for an admin', async () => {
+  show({ kind: 'item', permissions: ['library.manage', 'settings.manage'] });
 
-  expect(screen.queryByRole('button', { name: 'Media details' })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Reprocess' })).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Edit artwork' })).toBeNull();
+  await pick();
+
+  expect(await screen.findByText('Failed · model missing')).toBeTruthy();
+  expect(screen.getByText('Treatments')).toBeTruthy();
+  expect(screen.getByText('Markers')).toBeTruthy();
+  expect(entries()).toEqual([
+    'Edit info',
+    'Edit artwork',
+    'Fix the match',
+    'Reprocess',
+    'Media details',
+  ]);
 });
 
-it('reprocesses the title and says it changed', async () => {
-  seen.reprocess.mockResolvedValue(undefined);
-  const onChanged = show('item', ['settings.manage']);
+it('offers only a reprocess to an admin on a show they cannot edit', async () => {
+  show({ kind: 'show', permissions: ['settings.manage'] });
 
-  press('Reprocess');
+  await pick();
 
-  await waitFor(() => expect(onChanged).toHaveBeenCalled());
-  expect(seen.reprocess).toHaveBeenCalledWith('item', 'm1');
+  expect(entries()).toEqual(['Reprocess']);
+  await waitFor(() => expect(seen.pipeline.show).toHaveBeenCalledWith('m1'));
 });
 
-it('says the title changed only once a new match was applied', async () => {
+it('shows no menu to someone who cannot manage the title', () => {
+  show({ kind: 'item', permissions: [] });
+
+  expect(screen.queryByRole('button', { name: 'Manage' })).toBeNull();
+});
+
+it.each(['item', 'show'] as const)('sends a %s through the pipeline again', async (kind) => {
+  seen.pipeline.reprocessSubject.mockResolvedValue(undefined);
+  show({ kind, permissions: ['settings.manage'] });
+
+  await pick('Reprocess');
+
+  expect(seen.pipeline.reprocessSubject).toHaveBeenCalledWith(kind, 'm1');
+});
+
+it('reads the treatments again only once a new match was applied', async () => {
   seen.rematch.mockResolvedValueOnce('dismissed').mockResolvedValueOnce('applied');
-  const onChanged = show('show', ['library.manage']);
+  const { invalidate } = show({ kind: 'show', permissions: ['library.manage'] });
+  const treatments = { queryKey: ['treatments', 'show', 'm1'] };
 
-  press('Fix the match');
+  await pick('Fix the match');
   await waitFor(() => expect(seen.rematch).toHaveBeenCalledTimes(1));
-  expect(onChanged).not.toHaveBeenCalled();
-  press('Fix the match');
+  await pick('Fix the match');
 
-  await waitFor(() => expect(onChanged).toHaveBeenCalled());
+  await waitFor(() => expect(invalidate).toHaveBeenCalledWith(treatments), { timeout: 3000 });
+  expect(invalidate).toHaveBeenCalledTimes(1);
   expect(seen.rematch).toHaveBeenCalledWith({ kind: 'show', id: 'm1', title: 'Heat' });
 });
 
 it('opens the title to writing by hand when the person asks from the match', async () => {
   seen.rematch.mockResolvedValue('edit');
-  const onChanged = show('item', ['library.manage']);
+  show({ kind: 'item', permissions: ['library.manage'] });
 
-  press('Fix the match');
+  await pick('Fix the match');
 
   await waitFor(() =>
     expect(seen.info).toHaveBeenCalledWith({ kind: 'item', id: 'm1', title: 'Heat' }),
   );
-  expect(onChanged).not.toHaveBeenCalled();
 });
 
-it('opens the artwork of the title', () => {
-  show('item', ['library.manage']);
+it.each([
+  ['Edit info', () => seen.info],
+  ['Edit artwork', () => seen.artwork],
+])('opens %s for the title', async (entry, dialog) => {
+  show({ kind: 'item', permissions: ['library.manage'] });
 
-  press('Edit artwork');
+  await pick(entry);
+
+  expect(dialog()).toHaveBeenCalledWith({ kind: 'item', id: 'm1', title: 'Heat', shown: SHOWN });
+});
+
+it('opens the media details of a film', async () => {
+  show({ kind: 'item', permissions: ['settings.manage'] });
+
+  await pick('Media details');
+
+  expect(seen.details).toHaveBeenCalledWith({ id: 'm1', title: 'Heat' });
+});
+
+it('opens the poster of a season and reloads the show once closed', async () => {
+  seen.artwork.mockResolvedValue(undefined);
+  const { runtime, invalidate } = show({
+    kind: 'show',
+    permissions: ['library.manage'],
+    seasons: [1, 2],
+  });
+
+  await pick('Edit season poster', 'Season 2');
 
   expect(seen.artwork).toHaveBeenCalledWith({
-    kind: 'item',
-    id: 'm1',
-    title: 'Heat',
-    shown: SHOWN,
+    kind: 'season',
+    id: 'm1:2',
+    title: 'Heat · Season 2',
+    roles: ['poster'],
   });
+  const reloaded = runtime.queries.catalogQueries.show(ShowId.parse('m1'));
+  await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: reloaded.queryKey }));
 });

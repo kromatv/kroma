@@ -109,15 +109,15 @@ bibliothèque. Un partage qui n'est pas encore monté ne perd rien.
 ## Un film affiche le mauvais titre ou la mauvaise affiche
 
 KROMA a choisi la mauvaise correspondance à partir du nom du fichier. Connecté
-avec le compte propriétaire, ouvrez le film, choisissez **Corriger la fiche**,
-cherchez le bon titre, puis sélectionnez **Utiliser ce titre**.
+avec le compte propriétaire, ouvrez le film, choisissez **Gérer** > **Corriger
+la fiche**, cherchez le bon titre, puis sélectionnez **Utiliser ce titre**.
 Pour l'éviter, nommez le dossier avec le titre et l'année :
 `Blade Runner 2049 (2017)`.
 
 Une vidéo de famille ou un film que TMDB ne connaît pas n'a pas de fiche à
-corriger. Ouvrez-le, choisissez **Modifier les informations**, puis écrivez son
-titre, sa date de sortie, son résumé, ses genres, sa réalisation, ses
-studios, sa classification et sa distribution. Quand
+corriger. Ouvrez-le, choisissez **Gérer** > **Modifier les informations**, puis
+écrivez son titre, sa date de sortie, son résumé, ses genres, sa réalisation,
+ses studios, sa classification et sa distribution. Quand
 **Corriger la fiche**
 ne trouve rien, son bouton **Modifier les informations** ouvre le même
 formulaire. Pour la date de sortie,
