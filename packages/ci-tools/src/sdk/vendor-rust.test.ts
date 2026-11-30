@@ -199,6 +199,6 @@ describe('vendorRust', () => {
 
     expect(() =>
       vendorRust({ serverDir: bare, outDir: join(ROOT, 'bare-rust'), version: '0.1.40' }),
-    ).toThrow(/no crate at .*kroma-module-sdk/);
+    ).toThrow(/no crate at .*crates\/kroma$/);
   });
 });

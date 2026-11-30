@@ -15,8 +15,21 @@ const DEV_KMOD = [
   'profile.dev-kmod.debug=false',
 ];
 
+const RELEASE_KMOD = [
+  'profile.release-kmod.inherits="release"',
+  'profile.release-kmod.opt-level=3',
+  'profile.release-kmod.lto="thin"',
+  'profile.release-kmod.codegen-units=16',
+  'profile.release-kmod.strip=true',
+  'profile.release-kmod.panic="abort"',
+];
+
 const PROFILE_ARGS: Record<Profile, readonly string[]> = {
-  'release-kmod': ['--profile', 'release-kmod'],
+  'release-kmod': [
+    '--profile',
+    'release-kmod',
+    ...RELEASE_KMOD.flatMap((setting) => ['--config', setting]),
+  ],
   'dev-kmod': [...DEV_KMOD.flatMap((setting) => ['--config', setting]), '--profile', 'dev-kmod'],
   dev: [],
 };
@@ -55,7 +68,9 @@ export function targetDir(cwd: string, projects: readonly Project[]): string {
 /**
  * The `cargo build` arguments for a module's component, and where cargo will
  * leave the `.wasm`. Bare feature names and no `-p`: a module is its own
- * single-package workspace, so `pkg/feat` would name a dependency.
+ * single-package workspace, so `pkg/feat` would name a dependency. The
+ * `release-kmod` profile is passed whole, so a module's `Cargo.toml` need not
+ * declare it.
  */
 export function cargoBuild(
   bin: string,
@@ -103,7 +118,7 @@ export async function buildComponent(
       return null;
     }
     throw new Error(
-      `${id}: server/Cargo.toml declares no [[bin]], so no component is built; a module without one is "library": true`,
+      `${id}: server has no src/main.rs and declares no [[bin]], so no component is built; a module without one is "library": true`,
     );
   }
   const { args, binPath } = cargoBuild(server.bin, server.features, profile, dir);

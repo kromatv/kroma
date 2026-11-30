@@ -184,10 +184,10 @@ fn a_registered_service_resolves_by_type() {
 fn the_core_is_told_about_jobs_and_topics_once_listening() {
     let running = running();
 
-    let jobs = running.core.wait_for("/api/_host/register-job", 3);
+    let jobs = running.core.wait_for("/api/_host/register-job", 4);
     let topics = running.core.wait_for("/api/_host/register-events", 1);
 
-    assert_eq!(jobs.len(), 3);
+    assert_eq!(jobs.len(), 4);
     assert!(jobs.iter().any(|c| c.body.contains("0 * * * *")));
     assert_eq!(topics.len(), 1);
     assert!(topics[0].body.contains("demo.ping") && topics[0].body.contains("demo.other"));
@@ -212,6 +212,15 @@ fn a_job_run_reports_its_outcome_to_the_scheduler() {
         .to("/api/_host/job")
         .iter()
         .any(|c| c.body.contains("demo.ran")));
+}
+
+#[test]
+fn a_module_that_runs_a_job_itself_answers_for_it_rather_than_the_function_it_named() {
+    let running = running();
+
+    let ran = running.post("/_job/run/demo.own", HOST_TOKEN, serde_json::json!({}));
+
+    assert_eq!(ran, 200);
 }
 
 #[test]

@@ -35,7 +35,7 @@ a scan of the loopback address under the `node` on `PATH`.
 `release.yml`'s **TV installer package** job runs stage and smoke on every push
 and uploads the tarball as the `kroma-installer-npm` artifact. It publishes
 `X.Y.Z-canary.<build>` under the `canary` dist-tag from a push to `main`, and
-`X.Y.Z` under `latest` from a stable tag, through `bun run ci npm publish`, on
+`X.Y.Z` under `latest` from a promotion, through `bun run ci npm publish`, on
 the channel rules of the SDK. `npx @kromatv/installer` takes `latest`, so a user
 gets the installer of the last stable release, and
 `npx @kromatv/installer@canary` the newest one.

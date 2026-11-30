@@ -1,0 +1,41 @@
+[package]
+name = "kroma"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+description = "The one crate a KROMA module depends on: the Module trait, the Ctx and User extractors, the database helpers, and kroma::main! for the component."
+license.workspace = true
+
+[features]
+# The `storage` capability, for a module whose `module.json` declares `storage`.
+storage = ["kroma-module-sdk/storage", "kroma-module-runtime/storage", "kroma-module-host/storage", "dep:rusqlite", "dep:kroma-sqlite-guest"]
+# Reading and re-encoding one media input, as `kroma::media`.
+transcode = ["kroma-module-sdk/transcode"]
+# What a module's tests reach: `kroma::testing`, over the `StubHost` double.
+testing = ["storage", "kroma-module-sdk/testing", "kroma-module-host/testing"]
+
+[dependencies]
+kroma-module-sdk = { path = "../kroma-module-sdk" }
+kroma-macros = { path = "../kroma-macros" }
+kroma-module-runtime = { workspace = true }
+kroma-module-host = { workspace = true }
+kroma-module-wire = { workspace = true }
+async-trait = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+tracing = { workspace = true }
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+axum = { workspace = true }
+tokio = { workspace = true }
+rusqlite = { workspace = true, optional = true }
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+axum = { package = "axum", version = "0.8", default-features = false, features = ["json", "macros", "query", "form", "matched-path"] }
+tokio = { package = "tokio", version = "1", default-features = false, features = ["sync", "macros", "rt", "time", "io-util"] }
+kroma-sqlite-guest = { workspace = true, optional = true }
+
+[dev-dependencies]
+kroma = { path = ".", features = ["testing"] }
+tower = { workspace = true }

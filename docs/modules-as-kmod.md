@@ -155,13 +155,15 @@ Modules release **independently of the server**, each on its own tag.
 
 ```
 modules.yml
-  modules (one job, wasm32-wasip2)   pack every module -> dist/modules/*.kmod
+  modules (one job, wasm32-wasip2)
+    |- kroma stamp               every module at its published version -> dist/modules/*.kmod
+    |                            a bundle that moved -> the next version, built again
     |
   publish
     |- kroma release             compare each bundle against the LIVE catalog
     |     publish   -> cut <module-id>@<version>
     |     unchanged -> skip, carry the live entry forward at its own older tag
-    |     stale     -> name it, leave it unpublished
+    |     stale     -> name it, leave it unpublished (kroma stamp leaves none)
     |- publish-modules.sh        the per-module releases, then modules.json
                                  onto the rolling `modules` release
 ```
@@ -178,13 +180,35 @@ server release.
 
 ### The version gate
 
-`module.json`'s `version` is the source of truth, bumped by hand, and CI refuses
-a run that changed a module's bytes without moving it:
+The release stamps each module's version; nobody bumps `module.json` by hand.
+`kroma stamp` builds every module at the version published in the catalog, or at
+a later one its `module.json` names. A bundle whose bytes then differ from the
+published one takes the next version and is built again:
+
+```
+  tv.kroma.indexer  0.4.46 -> 0.4.47  (1 commit(s) since tv.kroma.indexer@0.4.46)
+```
+
+The next version comes from the squash titles of the commits that touched
+`modules/<id>` since its `<id>@<version>` tag. Below 1.0 a breaking change (`!`
+or a `BREAKING CHANGE:` footer) bumps the minor and anything else the patch, the
+rule `ci version` applies to the server, so a peer's `^0.4.0` range keeps
+holding. From 1.0 on, `feat` bumps the minor and a breaking change the major. A
+bundle that moved through a crate it links, with no commit of its own, takes a
+patch. The stamp is written into `module.json` for the build only and put back
+afterwards, so the tree keeps an earlier version; the history repair records the
+manifest at a tag under the tag's version for that reason.
+
+Both commands read the catalog asset on the `modules` release rather than the
+registry worker, whose edge copy can be five minutes old: a run queued behind one
+that just published has to start from what it published.
+
+`kroma release` still refuses a bundle that moved under a published version:
 
 ```
 ✗ tv.kroma.indexer: the bundle changed but the version did not.
     module.json says 0.1.2, which is already published
-    Bump the module's version past 0.1.2 and re-push.
+    Build it with `kroma stamp`, which gives it the next version, or set one past 0.1.2 in module.json.
 ```
 
 This closes the failure the old pipeline had all along. Modules rode the server's
@@ -275,7 +299,7 @@ A restart starts from the compiled copy in about 60 ms instead of compiling.
 5. ~~**Registry**~~ shipped (see "Registry + Store" above): catalog + in-app Store
    with dependency resolution, checksums and the `engines` compatibility gate.
 6. ~~**Independent releases**~~ shipped (see "The release train" above):
-   per-module tags, a merged catalog, and a CI gate on the version bump.
+   per-module tags, a merged catalog, and versions the release stamps.
 7. ~~**Helpers as host capabilities**~~ dropped. WireGuard inside the gateway
    (#512) and the torrent engine as a component at full speed (#514) would have
    retired `wireproxy` and `rqbit`. Both issues are closed as not planned, so the

@@ -27,7 +27,7 @@ standalone, with its own `Cargo.lock`, outside the server tree:
 ```
 modules/<id>/
   module.json      manifest: id, version, engines, dependencies, points, config
-  server/          the Rust backend: a [[bin]] makes it a component
+  server/          the Rust backend: a src/main.rs makes it a component
   ui/src/module.ts optional React frontend (a KromaModule: pages, nav, slots)
   locales/         optional en.json, fr.json (or en/, fr/), this module's own catalog
   package.json     with a frontend: its dependencies (@kromatv/module-sdk, @kromatv/ui)
@@ -52,9 +52,10 @@ bun run kroma audit modules/tv.kroma.notes    # what it attempts, beside what it
 cd modules/tv.kroma.remote/server && cargo build   # a normal standalone crate
 ```
 
-`kroma build` compiles the `[[bin]]` for `wasm32-wasip2` with the
-`release-kmod` profile (release + `panic = "abort"`: a panic loses that instance,
-and the next call gets a fresh one), builds the `ui/` into `fe/` (see
+`kroma build` compiles the crate's binary (its `src/main.rs`, or its first
+`[[bin]]`) for `wasm32-wasip2` with the `release-kmod` profile, which it hands
+cargo itself (release, thin LTO, stripped, `panic = "abort"`: a panic loses
+that instance, and the next call gets a fresh one), builds the `ui/` into `fe/` (see
 [Frontend](#frontend)), and packs `module.json` + `module.wasm` + the icon +
 `fe/` + `locales/` into a zstd tarball. The same `<id>.kmod` installs on every
 platform a server runs on. The repository's `rust-toolchain.toml` installs the
@@ -73,7 +74,7 @@ line, because `kroma build` reads them:
 features = ["local"]
 ```
 
-A module with no `[[bin]]` is a *library module*: manifest + frontend only, no
+A module with no binary, neither `src/main.rs` nor `[[bin]]`, is a *library module*: manifest + frontend only, no
 component. Whatever uses it links its Rust code (`tv.kroma.scene`, the
 release-name parser, is one).
 
@@ -112,44 +113,90 @@ bun run kroma create tv.kroma.notes          # a few questions; lands in modules
 The scaffold is the layout above: a manifest, a page, a server crate with one
 admin route, both locales, and the `package.json` that links the SDK. Outside
 this repository `bunx @kromatv/sdk create` produces the same project against the one
-public package, `@kromatv/sdk`, declarations only (`docs/module-sdk-publishing.md`). Use
-`modules/tv.kroma.remote/` as the reference for a real one.
+public package, `@kromatv/sdk`, declarations only (`docs/module-sdk-publishing.md`).
+`modules/tv.kroma.import.emby/` is a real one written this way.
 
-The crate exports one `pub const MODULE`, which the macro fills in from the
-manifest and icon at compile time:
+The crate is a type implementing `kroma::Module`. Every method has a default,
+so a module writes only what it has: `routes`, `points`, `jobs`, `events`,
+`state`, `migrations`, `steps`, `on_enable` and `on_disable`.
 
 ```rust
-use kroma_module_sdk::EmbeddedModule;
-pub const MODULE: EmbeddedModule = kroma_module_sdk::embedded_module!();
+use kroma::prelude::*;
+
+pub struct Notes;
+
+impl Module for Notes {
+    fn routes(&self) -> Router {
+        Router::new().route("/notes/{item}", get(list).post(add))
+    }
+
+    fn jobs(&self) -> Jobs {
+        Jobs::new().cron("notes.prune", "0 4 * * 0", prune)
+    }
+}
+
+async fn list(ctx: Ctx, user: User, Path(item): Path<String>) -> Result<Json<Vec<Note>>> {
+    let sql = "SELECT id, body FROM notes WHERE user_id = ?1 AND item_id = ?2";
+    Ok(Json(ctx.store().all(sql, (user.id.clone(), item)).await?))
+}
 ```
 
-A module's whole `main` is one `module_main!`: the runtime builds the host, runs
-`on_enable` and answers the module's admin routes through the component's `route`
-export. The host applies the module's migrations to its own database and
-registers its jobs and event topics first, once, however many instances it runs
-(see [Instances](#instances)). The closure takes the live host, wires the
-module's own services into it, and returns an `axum::Router` of its own, mounted
-beside every module's `admin_routes`:
+Its component's whole `main`, in `src/main.rs`, is one line:
 
 ```rust
-kroma_module_runtime::module_main!(
-    |host: &RemoteHost| {
-        host.register_service(kroma_remote::RemoteAccess::new(host.data_dir().to_path_buf()));
-        axum::Router::new()
-    },
-    vec![kroma_remote::server_module::<RemoteHost>()],
-);
+kroma::main!(kroma_notes::Notes);
+```
+
+The module's id and version are the ones `module.json` names. Code that
+reports them reads `kroma::id!()` and `kroma::version!()`, never
+`CARGO_PKG_VERSION`. The host applies the module's migrations to its own
+database and registers its jobs and event topics first, once, however many
+instances it runs (see [Instances](#instances)). Each instance then builds the
+module's state, runs `on_enable` and answers its routes through the
+component's `route` export.
+
+A handler takes `Ctx` for the host, `User` for the signed-in caller (or
+`Option<User>` on a route anyone reaches) and returns `kroma::Result`.
+`user.require(Permission::SettingsManage)?` refuses with the host's `403`. An
+`Error::bad_request("notes.empty")` goes out with its status and a key the
+client translates; any other error a `?` lifts is logged and answered as a
+`500` without its text. A point handler returns `Reply<T>`, the envelope a
+peer's `call` reads, from `.into()` on its `Result`. Blocking work other than a
+query runs in `kroma::blocking(|| ...)`.
+
+What only the running host knows, such as its data directory, or what outlives
+a request is the module's state, built once and reached from every `Ctx`:
+
+```rust
+fn state(&self, ctx: &Ctx) -> impl Any + Send + Sync {
+    Devices::new(ctx.data_dir())
+}
+
+let devices = ctx.state::<Devices>()?;   // in a handler, a job or a hook
 ```
 
 Built for any target but `wasm32-wasip2` the crate still compiles, so its tests
 run natively, but the module refuses to start.
 
-Depend on **`kroma-module-sdk`** and, for a server crate, **`kroma-module-runtime`**,
-never on core crates directly. The SDK re-exports everything a module is allowed
-to touch, its `testing` feature included (`host::testing::StubHost`,
-`testing::serve`, `db::testing::temp_pool`, `testing::temp_dir`). In this repo
-they are path deps back into `server/crates/`; outside it they are the same
-crates under `node_modules/@kromatv/sdk/rust`, built into the public package.
+The crate depends on **`kroma`** alone, never on core crates directly. It
+re-exports what a module is allowed to touch: axum, tokio, serde_json, the
+database helpers (`kroma::db`), and with the `testing` feature
+`kroma::testing` (`StubHost`, `ctx`, `with_state`, `serve`, `temp_dir`):
+
+```toml
+[dependencies]
+kroma = { path = "../../../server/crates/kroma" }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+kroma = { path = "../../../server/crates/kroma", features = ["testing"] }
+```
+
+`serde` is named because its derive expands to code naming that crate. In this
+repo the path leads back into `server/crates/`; outside it, to the same crates
+under `node_modules/@kromatv/sdk/rust`. The release profile is `kroma build`'s,
+so the crate declares none. A module written against `kroma-module-sdk`'s
+generic `ServerModule<S>` and `module_main!` still builds and runs.
 
 What the SDK does NOT carry is any description of what a module is for. To reach
 a peer, ask the host for a POINT name and speak JSON both sides declare
@@ -1025,13 +1072,15 @@ way: the host holds the files and runs every statement.
 }
 ```
 
-Declaring it is half the job: the crate enables the matching SDK feature, or it
+Declaring it is half the job: the crate enables the matching feature, or it
 compiles without the API.
 
 ```toml
-kroma-module-sdk = { path = "...", features = ["storage"] }
-kroma-module-runtime = { path = "...", features = ["storage"] }
+kroma = { path = "...", features = ["storage"] }
 ```
+
+A module on the generic `ServerModule<S>` enables it on both
+`kroma-module-sdk` and `kroma-module-runtime`.
 
 The capability gives a module TWO databases, and they are not interchangeable:
 
@@ -1160,14 +1209,28 @@ from `kroma release`. See
 
 ### Releasing this repo's modules
 
-**Bump `version` in `module.json` in the same commit as the change.** Modules
+**Leave `version` in `module.json` alone: the release stamps it.** Modules
 release on their own tags (`<module-id>@<version>`) from
-`.github/workflows/modules.yml`, and it refuses a module whose bundle changed
-while its version stood still. The Store decides "update available" by comparing
-versions, so a silent republish reaches nobody. `bun run i18n` bumps the patch
-itself, once per branch, when it writes a module's messages. `bun run kroma
-release --dry-run --repo <owner/repo>` gives the same verdict locally, against
-whatever `dist/modules` currently holds. Full shape in
+`.github/workflows/modules.yml`, which builds them with `kroma stamp`:
+
+1. Each module is built at its published version, or at a later one its
+   `module.json` names.
+2. A bundle whose bytes then differ from the published one takes the next
+   version, from the squash titles that touched `modules/<id>` since its tag:
+   below 1.0 a breaking change (`!` or a `BREAKING CHANGE:` footer) bumps the
+   minor and anything else the patch, so a `^0.4.0` range keeps holding; from
+   1.0 on, `feat` bumps the minor and a breaking change the major. A bundle that
+   moved through a crate it links, with no commit of its own, takes a patch.
+3. Only those modules are built again, and `module.json` in the tree is put back
+   as it was: the version lives in the bundle, the tag and the catalog.
+
+Write a version in `module.json` only to force one: a 1.0, or the floor a peer's
+`dependencies` range has to reach (`kroma check` compares those ranges with the
+versions in the tree). The Store decides "update available" by comparing
+versions, which is why a bundle never moves under a published one.
+
+`bun run kroma stamp && bun run kroma release --dry-run --repo <owner/repo>`
+gives CI's verdict locally. Full shape in
 [`docs/modules-as-kmod.md`](../docs/modules-as-kmod.md#the-release-train).
 
 ## Checks

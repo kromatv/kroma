@@ -63,6 +63,18 @@ describe('cargoBuild', () => {
       'module',
       '--profile',
       'release-kmod',
+      '--config',
+      'profile.release-kmod.inherits="release"',
+      '--config',
+      'profile.release-kmod.opt-level=3',
+      '--config',
+      'profile.release-kmod.lto="thin"',
+      '--config',
+      'profile.release-kmod.codegen-units=16',
+      '--config',
+      'profile.release-kmod.strip=true',
+      '--config',
+      'profile.release-kmod.panic="abort"',
       '--features',
       'local,gpu',
       '--target',
@@ -116,7 +128,7 @@ describe('buildComponent', () => {
 
   it('refuses a crate with no binary in a module that is not a library, naming it', async () => {
     await expect(buildComponent(withCrate('/work', null), '/target', 'dev')).rejects.toThrow(
-      /tv\.kroma\.notes: server\/Cargo\.toml declares no \[\[bin\]\]/,
+      /tv\.kroma\.notes: server has no src\/main\.rs and declares no \[\[bin\]\]/,
     );
   });
 
