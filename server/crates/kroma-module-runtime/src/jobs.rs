@@ -4,59 +4,79 @@ use std::sync::Arc;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use kroma_module_host::host_token::{require_host_token, HostToken};
-use kroma_module_host::ServerModule;
+use kroma_module_host::{BlockingFailed, ModuleJob, ServerModule};
 use kroma_module_wire::JobSpec;
 
 use crate::remote_host::RemoteHost;
 
-// What this process serves and what it asks the core for, gathered before the
-// router is built. Kept out of [`serve`] because each is a loop over the modules
-// with its own rule, and `serve`'s own job is the order the parts come up in.
-pub(crate) fn collect_jobs(
-    modules: &[Box<dyn ServerModule<RemoteHost>>],
-) -> (HashMap<&'static str, JobFn>, Vec<JobSpec>) {
-    // job_fns backs /_job/run/{key}; job_specs registers with the core scheduler.
-    let mut job_fns: HashMap<&'static str, JobFn> = HashMap::new();
-    let mut job_specs: Vec<JobSpec> = Vec::new();
-    for job in modules.iter().flat_map(|module| module.jobs()) {
-        job_fns.insert(job.key, job.run);
-        job_specs.push(JobSpec {
+type Modules = Arc<Vec<Box<dyn ServerModule<RemoteHost>>>>;
+
+pub(crate) fn job_specs(modules: &[Box<dyn ServerModule<RemoteHost>>]) -> Vec<JobSpec> {
+    modules
+        .iter()
+        .flat_map(|module| module.jobs())
+        .map(|job| JobSpec {
             key: job.key.to_string(),
             category: job.category.to_string(),
             schedule: job.schedule.map(str::to_string),
-        });
-    }
-    (job_fns, job_specs)
+        })
+        .collect()
 }
 
-pub(crate) type JobFn = fn(&RemoteHost) -> anyhow::Result<()>;
+pub(crate) struct JobTable {
+    modules: Modules,
+    by_key: HashMap<&'static str, (usize, ModuleJob<RemoteHost>)>,
+}
 
-pub(crate) fn job_router(
-    job_fns: HashMap<&'static str, JobFn>,
-    token: String,
-) -> axum::Router<RemoteHost> {
+impl JobTable {
+    pub(crate) fn of(modules: &Modules) -> Self {
+        let mut by_key = HashMap::new();
+        for (index, module) in modules.iter().enumerate() {
+            for job in module.jobs() {
+                by_key.insert(job.key, (index, job));
+            }
+        }
+        Self {
+            modules: modules.clone(),
+            by_key,
+        }
+    }
+
+    pub(crate) fn is_empty(&self) -> bool {
+        self.by_key.is_empty()
+    }
+}
+
+pub(crate) fn job_router(table: JobTable, token: String) -> axum::Router<RemoteHost> {
     axum::Router::new()
         .route("/_job/run/{key}", axum::routing::post(run_job))
         .route_layer(axum::middleware::from_fn_with_state(
             HostToken(token),
             require_host_token,
         ))
-        .layer(axum::Extension(Arc::new(job_fns)))
+        .layer(axum::Extension(Arc::new(table)))
 }
 
 async fn run_job(
     axum::extract::State(host): axum::extract::State<RemoteHost>,
-    axum::Extension(job_fns): axum::Extension<Arc<HashMap<&'static str, JobFn>>>,
+    axum::Extension(table): axum::Extension<Arc<JobTable>>,
     axum::extract::Path(key): axum::extract::Path<String>,
 ) -> Response {
-    let Some(&run) = job_fns.get(key.as_str()) else {
+    let Some((index, job)) = table.by_key.get(key.as_str()) else {
         tracing::warn!(job = %key, "run requested for a job this process does not have");
         return (StatusCode::NOT_FOUND, format!("unknown job {key}")).into_response();
     };
     tracing::info!(job = %key, "job starting");
     let started = std::time::Instant::now();
-    let outcome = kroma_module_host::run_blocking(move || run(&host)).await;
-    let elapsed_ms = started.elapsed().as_millis();
+    let outcome = table.modules[*index].run_job(host, job).await;
+    job_response(&key, started.elapsed().as_millis(), outcome)
+}
+
+fn job_response(
+    key: &str,
+    elapsed_ms: u128,
+    outcome: Result<anyhow::Result<()>, BlockingFailed>,
+) -> Response {
     match outcome {
         Ok(Ok(())) => {
             tracing::info!(job = %key, elapsed_ms, "job done");

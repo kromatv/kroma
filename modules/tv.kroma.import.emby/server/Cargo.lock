@@ -489,6 +489,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "kroma"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "axum",
+ "kroma-macros",
+ "kroma-module-host",
+ "kroma-module-runtime",
+ "kroma-module-sdk",
+ "kroma-module-wire",
+ "kroma-sqlite-guest",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "kroma-db"
 version = "0.1.0"
 dependencies = [
@@ -542,12 +562,8 @@ dependencies = [
 name = "kroma-import-emby"
 version = "0.1.0"
 dependencies = [
- "anyhow",
- "axum",
+ "kroma",
  "kroma-import-jellyfin",
- "kroma-module-runtime",
- "kroma-module-sdk",
- "serde_json",
  "tokio",
  "tower",
 ]
@@ -569,6 +585,13 @@ dependencies = [
 [[package]]
 name = "kroma-lan-probe"
 version = "0.1.0"
+
+[[package]]
+name = "kroma-macros"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
 
 [[package]]
 name = "kroma-module-host"

@@ -11,6 +11,7 @@ import { publish } from './publish';
 import { registry } from './registry';
 import { release } from './release';
 import { serve } from './serve';
+import { stamp } from './stamp';
 
 const handlers = vi.hoisted(() => ({
   create: vi.fn(),
@@ -25,6 +26,7 @@ const handlers = vi.hoisted(() => ({
   serve: vi.fn(),
   release: vi.fn(),
   publish: vi.fn(),
+  stamp: vi.fn(),
 }));
 
 vi.mock('../exit-after', () => ({ exitAfter: (work: Promise<number>) => work }));
@@ -40,6 +42,7 @@ vi.mock('../commands/registry', () => ({ registryCommand: handlers.registry }));
 vi.mock('../commands/serve', () => ({ serveCommand: handlers.serve }));
 vi.mock('../commands/release', () => ({ releaseCommand: handlers.release }));
 vi.mock('../commands/publish', () => ({ publishCommand: handlers.publish }));
+vi.mock('../commands/stamp', () => ({ stampCommand: handlers.stamp }));
 
 type Run = (context: { args: Record<string, unknown>; rawArgs: string[] }) => Promise<unknown>;
 
@@ -201,6 +204,22 @@ describe('publish', () => {
       branch: 'pages',
       from: undefined,
       dryRun: true,
+    });
+  });
+});
+
+describe('stamp', () => {
+  it('hands the directories and the catalog on and exits 0 once the bundles are built', async () => {
+    const code = await runOf(stamp)({
+      args: { _: ['modules/tv.acme.notes'], published: 'catalog.json' },
+      rawArgs: [],
+    });
+
+    expect(code).toBe(0);
+    expect(handlers.stamp).toHaveBeenCalledWith({
+      dirs: ['modules/tv.acme.notes'],
+      published: 'catalog.json',
+      out: undefined,
     });
   });
 });
