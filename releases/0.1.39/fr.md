@@ -5,44 +5,44 @@
 
 ## Nouveautés
 
+### Un accueil choisi pour chaque profil
+Sur le web, la TV et le téléphone, l'accueil compose des rangées comme **Pour vous** et **Parce que vous avez regardé** selon ce que chaque profil a vu et gardé. **Tendances** devient un top 10.
+
+### Des profils pour les enfants
+**Ajouter un profil Kids**, dans **Admin > Utilisateurs**, crée un profil sans mot de passe pour une tranche d'âge. Il ne voit que les titres de son âge et n'en sort que par le choix du profil.
+
+### Huit langues de plus
+Le coréen, l'allemand, l'espagnol, le japonais, le portugais du Brésil, le vietnamien, le chinois simplifié et l'arabe, écrit de droite à gauche, arrivent en bêta, dans **Langue de l'interface**.
+
+### Les chapitres d'un film dans le lecteur
+La barre de lecture est découpée aux chapitres du film et affiche leur nom quand vous la parcourez. Sur le web et la TV, **Chapitres**, dans les **Réglages** du lecteur, les liste pour y sauter.
+
 ### Une suggestion à la fin du film
 Sur le web et la TV, le lecteur ne reste plus figé à la fin d'un film. Il vous propose un titre proche, avec son résumé et les boutons **Lecture** et **Accueil**, sans rien lancer tout seul.
 
 ### Les bandes-annonces dans votre langue
 Sur le web et la TV, **Bande-annonce** lance celle du titre dans le lecteur KROMA : doublée dans votre langue, sinon sous-titrée, sinon en VO. Il faut le module Trailers sur le serveur.
 
-### Plus rapide et plus fluide
-Sur une Samsung The Frame, l'accueil est fluide sur 97 % des images, contre 70 %, et la grille **Films** sur 90 %, contre 34 %. Sur TV et téléphone, la liste des films pèse 1,3 Mo au lieu de 4,9.
-
-### Le web se pilote au clavier
-**⌘K** ou **Ctrl+K** ouvre **Accès rapide**, pour aller à une page ou lancer une action. Dans le lecteur, chaque appui sur une flèche avance ou recule de 10 s, et le volume monte jusqu'à 200 %.
-
-### Un nouveau lecteur sur téléphone
-Sur téléphone, le lecteur s'ouvre à la verticale, avec la navigation et la barre de progression sous l'image. Si une lecture échoue, il en donne la raison et propose **Retour** et **Réessayer**.
-
-### L'app Mac remplit sa fenêtre
-L'app Mac occupe toute sa fenêtre, quelle que soit sa forme, sans bandes noires autour. Elle passe aussi un film en image dans l'image, avec lecture, pause et sauts de 10 s.
-
 ## Corrections
 
 - Une série ne disparaît plus de **Reprendre la lecture** quand vous finissez un épisode.
-- Un film en pause ne repart plus tout seul.
+- Un film en pause ne repart plus tout seul, et ne se fige plus après une longue pause.
 - Un remux ne se fige plus, et la reprise d'un film en cours ne charge plus indéfiniment.
+- Un remux Blu-ray se lit jusqu'au bout au lieu de boucler sur les mêmes secondes.
+- L'app TV joue la piste audio que vous avez choisie, et non celle du fichier.
 - L'app Android se connecte à un serveur en http://, comme sur un réseau local.
 - L'épisode suivant garde vos sous-titres complets, et le web reste en plein écran.
 - Rechercher une série affiche la série elle-même, et non la liste de ses épisodes.
-- **Lire sur la TV** depuis la fiche d'une série lance l'épisode au lieu de ne rien faire.
+- **Lire sur le téléviseur** depuis une série lance l'épisode au lieu de ne rien faire.
 - Des séries regroupées dans un sous-dossier ne fusionnent plus en une seule.
-- Sur iPhone, appuyer plusieurs fois sur Lecture ne lance plus un film impossible à arrêter.
-- L'app Linux, SteamOS compris, ne s'ouvre plus sur un écran noir.
 
 ## Pour le propriétaire du serveur
 
 - Votre serveur envoie chaque jour des statistiques anonymes à KROMA, désactivables dans **Admin > Général > Confidentialité**.
+- **Admin > Migration** reprend un serveur Plex, Jellyfin ou Emby, avec ses utilisateurs, ce qu'ils ont vu, leurs favoris et leurs lectures.
+- Activez **Sauvegardes automatiques** dans **Admin > Sauvegarde** : chaque nuit, le serveur se sauvegarde dans un dossier choisi et garde les sept dernières.
 - Dans **Admin > Utilisateurs**, **Bibliothèques visibles** limite un membre à certaines bibliothèques, et **Réinitialiser l'accès** crée un lien de mot de passe.
-- **Admin > Réseau** montre où chaque module se connecte, avec **Bloquer cet hôte** et **Passer par le VPN** pour chaque destination.
+- Sur la fiche d'un titre, **Modifier les informations** corrige son nom, sa distribution, ses studios et sa classification, et change ses images.
 - À la maison, les apps joignent le serveur par son adresse locale, sans chiffrement. **Connexion directe à la maison**, dans **Admin > Réseau**, le désactive.
-- Les modules s'installent sur toutes les plateformes. Avant l'installation, la carte **Sécurité** dit ce que chacun pourra lire, modifier et joindre.
 - Si un qBittorrent ou Transmission externe enregistre hors des bibliothèques, ajoutez son dossier à **Dossiers de téléchargement**, dans **Admin > Acquisition**.
-- Le paquet Synology passe de 158 Mo à 32 Mo.
 - Les guides d'installation sont sur kroma.tv/docs. Sur une TV Samsung, `npx @kromatv/installer` installe KROMA sans Tizen Studio.
