@@ -38,9 +38,12 @@ Le module **Accès distant** publie KROMA à l'adresse HTTPS de votre choix grâ
    **Activer l'accès distant**, collez le jeton dans **Jeton du tunnel**, puis
    sélectionnez **Enregistrer**.
 
-KROMA démarre le connecteur et affiche **Connecté**. Si vous gérez déjà un
-tunnel vous-même, laissez **Activer l'accès distant** désactivé et renseignez
-seulement **URL personnalisée**.
+KROMA démarre le connecteur et affiche **Connecté** dès que Cloudflare l'a
+accepté. S'il affiche **Refusé par Cloudflare**, le jeton ne correspond plus à
+un tunnel de votre compte, par exemple parce que le tunnel a été supprimé ou son
+jeton renouvelé : copiez à nouveau le jeton depuis la page du tunnel et
+collez-le. Si vous gérez déjà un tunnel vous-même, laissez **Activer l'accès
+distant** désactivé et renseignez seulement **URL personnalisée**.
 
 ### Derrière votre propre reverse proxy
 

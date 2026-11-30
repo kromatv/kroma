@@ -11,6 +11,8 @@ use crate::provision;
 
 pub const RUNNING: &str = "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo \"cloudflared version 2024.1.0\"; exit 0; fi\necho hello\nexec sleep 30\n";
 pub const EXITING: &str = "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo \"cloudflared version 2024.1.0\"; exit 0; fi\necho bye\nexit 3\n";
+pub const REFUSED: &str = "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo \"cloudflared version 2024.1.0\"; exit 0; fi\necho 'ERR Register tunnel error from server side error=\"Unauthorized: Invalid tunnel secret\" connIndex=0' >&2\nexec sleep 30\n";
+pub const REGISTERED: &str = "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo \"cloudflared version 2024.1.0\"; exit 0; fi\necho 'INF Registered tunnel connection connIndex=0 location=zrh01' >&2\nexec sleep 30\n";
 pub const TOKEN: &str = "eyJhIjoiZmFrZS10dW5uZWwtdG9rZW4ifQ";
 
 pub fn user() -> User {

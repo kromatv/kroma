@@ -180,6 +180,11 @@ export default function RemotePage() {
               </Text>
             )}
           </Row>
+          {st.refusal ? (
+            <Text variant="meta" color="danger" mt={8}>
+              {t('admin.remoteRefusedHint', { reason: st.refusal })}
+            </Text>
+          ) : null}
           {st.lastError ? (
             <Text variant="meta" color="danger" mt={8}>
               {st.lastError}
@@ -196,10 +201,13 @@ export default function RemotePage() {
 
 function StatusChip({ status }: Readonly<{ status: RemoteStatus }>) {
   const t = useT();
-  if (status.running) {
+  if (status.connections > 0) {
     return <Badge tone="success">{t('admin.remoteConnected')}</Badge>;
   }
-  if (status.connecting) {
+  if (status.refusal) {
+    return <Badge tone="danger">{t('admin.remoteRefused')}</Badge>;
+  }
+  if (status.running || status.connecting) {
     return <Badge tone="warning">{t('admin.remoteConnecting')}</Badge>;
   }
   return <Badge tone="neutral">{t('admin.remoteDisconnected')}</Badge>;

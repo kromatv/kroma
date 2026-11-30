@@ -38,8 +38,12 @@ choice through a Cloudflare Tunnel, which needs no open port on your router.
    **Enable remote access**, paste the token in **Tunnel token**, and select
    **Save**.
 
-KROMA starts the connector and shows **Connected**. If you already run a tunnel
-yourself, leave **Enable remote access** off and only fill **Custom URL**.
+KROMA starts the connector and shows **Connected** once Cloudflare has accepted
+it. If it shows **Refused by Cloudflare**, the token no longer matches a tunnel
+of your account, for example because the tunnel was deleted or its token
+refreshed: copy the token again from the tunnel's page and paste it. If you
+already run a tunnel yourself, leave **Enable remote access** off and only fill
+**Custom URL**.
 
 > [!IMPORTANT]
 > Keep TLS 1.2 allowed on your domain. Samsung TVs from 2017 to 2020 run the

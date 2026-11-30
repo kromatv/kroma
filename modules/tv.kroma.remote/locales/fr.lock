@@ -16,6 +16,8 @@
     "admin.remoteManaged": "311d0e43 a0d938da",
     "admin.remoteManagedHint": "bcee83f1 ae6e16eb",
     "admin.remoteNoLogs": "67984290 9fc3bbfd",
+    "admin.remoteRefused": "110735fd e5bcaca1",
+    "admin.remoteRefusedHint": "ea38b1f9 8e3801b2",
     "admin.remoteSaved": "ed5aa4ef 65027178",
     "admin.remoteSince": "b215cf5f d41ac956",
     "admin.remoteToken": "4afd4609 02131656",
