@@ -152,6 +152,7 @@
   "download_server_synology_title": "Synology (.spk)",
   "download_synology_package": "Télécharger le paquet Synology",
   "download_synology_title": "NAS Synology",
+  "download_synology_which": "Choisissez x86-64 pour un modèle Intel ou AMD, ARM64 pour un modèle ARM comme le DS124 ou le DS223j (DSM 7.2 minimum).",
   "download_title_prefix": "KROMA pour",
   "download_tv_android_body": "Installez KROMA depuis Google Play avec le compte Google de votre téléviseur. L’inscription se fait sur un téléphone ou un ordinateur.",
   "download_tv_android_step_1": "Sur un téléphone ou un ordinateur, rejoignez le groupe de testeurs avec le compte Google du téléviseur.",

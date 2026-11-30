@@ -1,6 +1,7 @@
 import { site } from '@kromatv/site-meta';
 import { IconBrandDocker, IconServer, IconWorld } from '@tabler/icons-react';
 import { useState } from 'react';
+import { useDownloadRelease } from '#site/components/download/channel';
 import { CodeBlock } from '#site/components/download/code-block.component';
 import { DevicePicker } from '#site/components/download/device-picker.component';
 import { DockerPanel } from '#site/components/download/families/docker.component';
@@ -10,10 +11,13 @@ import { PlatformEntry } from '#site/components/download/platform-entry.componen
 import { PlatformFamily } from '#site/components/download/platform-family.component';
 import { ServerAddressForm } from '#site/components/download/server-address-form.component';
 import { StepList } from '#site/components/download/step-list.component';
+import { TARGETS, type TargetId } from '#site/lib/release-targets';
+import { downloadsFor } from '#site/lib/releases';
 import { m } from '#site/paraglide/messages';
 
 export function NasFamily() {
   const [selected, setSelected] = useState('docker');
+  const synologyBadge = useSynologyBadge();
   const choices = [
     { id: 'docker', name: 'Docker', icon: IconBrandDocker },
     { id: 'synology', name: 'Synology NAS', icon: IconServer },
@@ -37,7 +41,7 @@ export function NasFamily() {
         <PlatformEntry
           icon={IconServer}
           name={m.download_synology_title()}
-          badge="DSM 7 · x86-64"
+          badge={synologyBadge}
           description={m.download_nas_synology_body()}
           help={
             <div className="space-y-5">
@@ -66,7 +70,7 @@ export function NasFamily() {
             </div>
           }
         >
-          <PlatformDownload target="synology" label={m.download_synology_package()} />
+          <SynologyDownloads />
         </PlatformEntry>
       )}
       {selected === 'browser' && (
@@ -92,5 +96,29 @@ export function NasFamily() {
         </p>
       )}
     </PlatformFamily>
+  );
+}
+
+function useSynologyArm() {
+  return downloadsFor(useDownloadRelease(), ['synology-arm']).length > 0;
+}
+
+function useSynologyBadge() {
+  return useSynologyArm() ? 'DSM 7 · x86-64 & ARM64' : 'DSM 7 · x86-64';
+}
+
+const chip = (target: TargetId) => m.download_for_chip({ chip: TARGETS[target].arch ?? '' });
+
+function SynologyDownloads() {
+  const arm = useSynologyArm();
+  if (!arm) {
+    return <PlatformDownload target="synology" label={m.download_synology_package()} />;
+  }
+  return (
+    <>
+      <PlatformDownload target="synology" label={chip('synology')} />
+      <PlatformDownload target="synology-arm" label={chip('synology-arm')} secondary />
+      <p className="text-xs leading-relaxed text-dim">{m.download_synology_which()}</p>
+    </>
   );
 }
