@@ -1,5 +1,5 @@
 //! Ledger write / lifecycle operations. Every write is batched into a single
-//! IMMEDIATE transaction: it takes the write lock at BEGIN, so `busy_timeout`
+//! IMMEDIATE transaction: it takes the write lock at BEGIN, so the pool's lock wait
 //! serializes concurrent stage drains, where a deferred transaction cannot
 //! upgrade mid-flight and fails `SQLITE_BUSY` instead of waiting. Timestamps
 //! are epoch milliseconds.
