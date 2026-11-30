@@ -130,3 +130,31 @@ describe('a rail a pointer scrolls', () => {
     expect(declared(row, 'paddingRight')).toBe(`${RING_ROOM - gap / 2}px`);
   });
 });
+
+describe('a rail a finger or a pointer pans', () => {
+  it('comes to rest on the start of a tile', () => {
+    const scroller = scrollerOf(mount());
+    const cell = element(scroller.firstElementChild?.firstElementChild?.firstElementChild);
+
+    expect(declared(scroller, 'scrollSnapType')).toBe('x mandatory');
+    expect(declared(cell, 'scrollSnapAlign')).toBe('start');
+  });
+
+  it('comes to rest with the room before the first tile still showing', () => {
+    const gap = 10;
+    const { container } = render(
+      <VirtualRail
+        data={DATA}
+        itemWidth={200}
+        gap={gap}
+        style={{ height: 300 }}
+        contentStyle={{ paddingHorizontal: 4 }}
+        renderItem={(label) => <Text>{label}</Text>}
+      />,
+    );
+
+    expect(declared(scrollerOf(container), 'scrollPaddingInlineStart')).toBe(
+      `${4 + RING_ROOM - gap / 2}px`,
+    );
+  });
+});
