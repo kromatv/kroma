@@ -7,13 +7,12 @@ use std::path::Path;
 
 use super::install::validate_id;
 use super::origin::{read_origin, sha256_hex, write_origin_to, Origin, ORIGIN_FILE};
-use super::{Supervisor, HELPERS_DIR, LOCALES_DIR, MODULE_COMPONENT, NATIVE_BINARY};
+use super::{Supervisor, COMPILED_COPY_FILES, HELPERS_DIR, LOCALES_DIR, MODULE_COMPONENT, NATIVE_BINARY};
 
 const MOVING: &str = ".installed-moving";
 const MANIFEST: &str = "module.json";
 const HOST_FILES: [&str; 5] = [MANIFEST, MODULE_COMPONENT, NATIVE_BINARY, "icon.svg", "icon.png"];
 const HOST_FOLDERS: [&str; 2] = ["fe", LOCALES_DIR];
-const OLD_COMPILED_COPY: [&str; 2] = ["module.cwasm", "module.stamp"];
 
 impl Supervisor {
     pub(crate) fn keep_installs_apart(&self) {
@@ -74,7 +73,7 @@ impl Supervisor {
             let _ = std::fs::remove_dir_all(own.join(name));
         }
         let helpers = self.cfg.data_dir.join(HELPERS_DIR).join(id);
-        for name in OLD_COMPILED_COPY {
+        for name in COMPILED_COPY_FILES {
             let _ = std::fs::remove_file(helpers.join(name));
         }
     }

@@ -9,7 +9,8 @@ use super::core_ceiling::within_third_party_ceiling;
 use super::lifecycle::native_build;
 use super::manifests::check_interface;
 use super::{
-    check_manifest_schema, Accept, AsksForMore, Supervisor, MODULE_COMPONENT, NATIVE_BINARY, STAGING_PREFIX,
+    check_manifest_schema, Accept, AsksForMore, Supervisor, COMPILED_COPY_FILES, MODULE_COMPONENT, NATIVE_BINARY,
+    STAGING_PREFIX,
 };
 
 mod bundle;
@@ -81,9 +82,7 @@ impl Supervisor {
             let (id, manifest) = self.staged_manifest(&staging, expected_id)?;
             self.check_accepted(&id, &manifest, origin)?;
             self.stop(&id);
-            let dest = self.installed_dir(&id);
-            let _ = std::fs::remove_dir_all(&dest);
-            std::fs::rename(&staging, &dest)?;
+            replace_installed(&staging, &self.installed_dir(&id))?;
             // Before `spawn` below, which reads the manifest again to build the
             // module's storage grant: from the cache it would build the grant
             // the PREVIOUS version declared.
@@ -164,6 +163,14 @@ impl Supervisor {
         self.installed_root()
             .join(format!("{STAGING_PREFIX}{}", rand::random::<u32>()))
     }
+}
+
+fn replace_installed(staging: &Path, dest: &Path) -> std::io::Result<()> {
+    for name in COMPILED_COPY_FILES {
+        let _ = std::fs::rename(dest.join(name), staging.join(name));
+    }
+    let _ = std::fs::remove_dir_all(dest);
+    std::fs::rename(staging, dest)
 }
 
 fn remove_if_present(dir: &std::path::Path) -> std::io::Result<()> {
