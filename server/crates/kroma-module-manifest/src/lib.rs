@@ -4,6 +4,7 @@
 //! `@kromatv/module-sdk` mirrors.
 
 mod compat;
+mod config_setting;
 mod consent;
 mod embedded;
 mod event;
@@ -21,6 +22,7 @@ pub use compat::{
     engines_satisfied, fallbacks_newest_first, interface_satisfied, is_newer, range_matches,
     version_satisfies, EngineRefusal, KNOWN_ENGINES,
 };
+pub use config_setting::ConfigSetting;
 pub use embedded::EmbeddedModule;
 pub use event::ModuleEvent;
 pub use interface::{interface_compatible, HOST_INTERFACE};

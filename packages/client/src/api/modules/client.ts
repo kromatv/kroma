@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { RequestContext } from '../../core/client';
 import type { ModuleId } from './ids';
 import { moduleApi } from './module-api';
-import { ModuleInfo } from './schemas';
+import { ModuleConfigForm, type ModuleConfigValue, ModuleInfo } from './schemas';
 
 const Relayed = z.array(z.unknown()).transform((entries) =>
   entries.flatMap((entry) => {
@@ -11,12 +11,22 @@ const Relayed = z.array(z.unknown()).transform((entries) =>
   }),
 );
 
+const configPath = (id: ModuleId) => `/admin/modules/${encodeURIComponent(id)}/config`;
+
 /** The module registry, and the door to one module's own admin API. */
 export default function modulesApi(ctx: RequestContext) {
   return {
     /** Modules on this server with their enabled flag + capabilities; drives the
      * admin console's data-driven ADD flows. */
     list: () => ctx.get('/modules', Relayed),
+
+    /** The settings module `id` declares, as its admin form draws them. */
+    config: (id: ModuleId) => ctx.get(configPath(id), ModuleConfigForm),
+
+    /** Save the settings `patch` names; a refused patch saves none of them. An
+     * empty secret keeps the one already saved. Answers the form as it now stands. */
+    saveConfig: (id: ModuleId, patch: Readonly<Record<string, ModuleConfigValue>>) =>
+      ctx.put(configPath(id), ModuleConfigForm, { body: patch }),
 
     /** The admin API of one module, addressed by its id. A module's routes are
      * its own: they live under `/api/admin/m/<id>`, so they are not part of this

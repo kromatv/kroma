@@ -17,10 +17,55 @@ const TORRENTS = {
   ],
 };
 
+const NOTES = ModuleId.parse('com.example.notes');
+
+const NOTES_FORM = {
+  fields: [
+    { key: 'limit', label: 'Notes per title', type: 'number', default: '10', min: 1, max: 50 },
+    { key: 'apiKey', label: 'API key', type: 'string', default: null, secret: true },
+  ],
+  values: { limit: 10 },
+  secrets: { apiKey: true },
+};
+
 describe('the module endpoints', () => {
   it.each<Endpoint>([
     { name: 'list', call: (c) => c.modules.list(), method: 'GET', path: '/modules' },
+    {
+      name: 'config',
+      call: (c) => c.modules.config(NOTES),
+      method: 'GET',
+      path: '/admin/modules/com.example.notes/config',
+    },
+    {
+      name: 'saveConfig',
+      call: (c) => c.modules.saveConfig(NOTES, { limit: 25 }),
+      method: 'PUT',
+      path: '/admin/modules/com.example.notes/config',
+      body: { limit: 25 },
+    },
   ])('$name', checkEndpoint);
+});
+
+describe("a module's settings form", () => {
+  it('reads each field with its bounds, what it holds, and which secrets are set', async () => {
+    const { client } = recordingClient(() => ({ json: NOTES_FORM }));
+
+    const form = await client.modules.config(NOTES);
+
+    expect(form.fields[0]).toMatchObject({ key: 'limit', type: 'number', min: 1, max: 50 });
+    expect(form.fields[1]?.default).toBeUndefined();
+    expect(form.values).toEqual({ limit: 10 });
+    expect(form.secrets).toEqual({ apiKey: true });
+  });
+
+  it('rejects a value that is not one a setting can hold', async () => {
+    const { client } = recordingClient(() => ({
+      json: { ...NOTES_FORM, values: { limit: { nested: true } } },
+    }));
+
+    await expect(client.modules.config(NOTES)).rejects.toThrow();
+  });
 });
 
 describe("a module's own admin API", () => {

@@ -96,7 +96,6 @@
         "clients/web/src/features/admin/jobs-detail.component.tsx",
         "clients/web/src/features/admin/library-hub.component.tsx",
         "clients/web/src/features/admin/logs.component.tsx",
-        "clients/web/src/features/admin/module-config-form.component.tsx",
         "clients/web/src/features/admin/module-detail-actions.component.tsx",
         "clients/web/src/features/admin/module-detail.component.tsx",
         "clients/web/src/features/admin/module-identity.tsx",
@@ -2048,7 +2047,9 @@
       }
     },
     {
-      "files": ["packages/ci-tools/src/notes-model.ts"],
+      "files": [
+        "packages/ci-tools/src/notes-model.ts"
+      ],
       "rules": {
         "import/no-named-as-default-member": "off"
       }
@@ -2622,7 +2623,9 @@
       }
     },
     {
-      "files": ["packages/workbench/src/workbench.component.tsx"],
+      "files": [
+        "packages/workbench/src/workbench.component.tsx"
+      ],
       "rules": {
         "sonarjs/cognitive-complexity": "off"
       }
@@ -3613,7 +3616,9 @@
       }
     },
     {
-      "files": ["packages/i18n/src/registry.ts"],
+      "files": [
+        "packages/i18n/src/registry.ts"
+      ],
       "rules": {
         "typescript/no-duplicate-type-constituents": "off"
       }
@@ -3656,7 +3661,9 @@
       }
     },
     {
-      "files": ["clients/web/src/features/admin/pipeline.component.tsx"],
+      "files": [
+        "clients/web/src/features/admin/pipeline.component.tsx"
+      ],
       "rules": {
         "typescript/no-misused-promises": "off"
       }
@@ -3671,7 +3678,10 @@
       }
     },
     {
-      "files": ["packages/i18n-tools/src/status.test.ts", "packages/i18n/src/messages.test.ts"],
+      "files": [
+        "packages/i18n-tools/src/status.test.ts",
+        "packages/i18n/src/messages.test.ts"
+      ],
       "rules": {
         "typescript/no-non-null-assertion": "off"
       }
@@ -4623,13 +4633,17 @@
       }
     },
     {
-      "files": ["packages/ui/src/testing-style.tsx"],
+      "files": [
+        "packages/ui/src/testing-style.tsx"
+      ],
       "rules": {
         "typescript/no-useless-default-assignment": "off"
       }
     },
     {
-      "files": ["packages/i18n/vite/folder.test.ts"],
+      "files": [
+        "packages/i18n/vite/folder.test.ts"
+      ],
       "rules": {
         "typescript/require-array-sort-compare": "off"
       }
@@ -4698,13 +4712,17 @@
       }
     },
     {
-      "files": ["packages/ci-tools/src/npm/registry.test.ts"],
+      "files": [
+        "packages/ci-tools/src/npm/registry.test.ts"
+      ],
       "rules": {
         "unicorn/no-thenable": "off"
       }
     },
     {
-      "files": ["packages/core/src/player.test.ts"],
+      "files": [
+        "packages/core/src/player.test.ts"
+      ],
       "rules": {
         "unicorn/no-useless-spread": "off"
       }
@@ -4725,7 +4743,9 @@
       }
     },
     {
-      "files": ["packages/ci-tools/src/cli.ts"],
+      "files": [
+        "packages/ci-tools/src/cli.ts"
+      ],
       "rules": {
         "unicorn/require-module-specifiers": "off"
       }

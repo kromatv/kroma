@@ -22,6 +22,7 @@ mod extract;
 mod handoff;
 mod home;
 pub mod host_events;
+mod host_config;
 mod host_jobs;
 mod images;
 mod inbound;
@@ -151,6 +152,8 @@ mod it_maturity;
 mod it_chapters;
 #[cfg(test)]
 mod it_media;
+#[cfg(test)]
+mod it_module_config;
 #[cfg(test)]
 mod it_module_frontend;
 #[cfg(test)]

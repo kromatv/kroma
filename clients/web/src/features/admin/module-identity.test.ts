@@ -38,7 +38,6 @@ const held = (manifest: Partial<AdminModule> = {}): AdminModule => ({
   version: '0.3.32',
   description: 'Held on this server',
   enabled: true,
-  configValues: {},
   removable: true,
   running: true,
   hasSidecar: true,

@@ -17,6 +17,7 @@ mod join_requests;
 mod libraries;
 mod llm;
 mod logs;
+mod module_config;
 mod modules;
 mod network;
 mod notifications;
@@ -103,6 +104,7 @@ fn noun_routes() -> Router<SharedState> {
         .merge(importers::routes())
         .merge(imports::routes())
         .merge(modules::routes())
+        .merge(module_config::routes())
         .merge(notifications::routes())
         .merge(store::routes())
         .merge(pipeline::routes())

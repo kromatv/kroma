@@ -56,7 +56,7 @@ function ModuleDetailInner({ id }: Readonly<{ id: string }>) {
   const t = useT();
   const locale = useLocale();
   const navigate = useNavigate();
-  const { modules, catalog, reload, refreshAll } = useModuleData();
+  const { modules, catalog, refreshAll } = useModuleData();
   const { activeByModule } = useStoreOps();
   const removal = useUninstall(id);
 
@@ -145,7 +145,7 @@ function ModuleDetailInner({ id }: Readonly<{ id: string }>) {
             {restartable ? <RestartCallout module={restartable} restart={restart} /> : null}
             <DepsSection installed={installed} entry={entry} all={all} />
             <Addons id={id} catalog={catalog} />
-            <InstalledSections installed={installed} id={id} onSaved={reload} />
+            <InstalledSections installed={installed} id={id} />
           </Surface>
         </Box>
       </Box>
@@ -173,14 +173,13 @@ function moduleView(
 function InstalledSections({
   installed,
   id,
-  onSaved,
-}: Readonly<{ installed: AdminModule | undefined; id: string; onSaved: () => void }>) {
+}: Readonly<{ installed: AdminModule | undefined; id: string }>) {
   if (!installed) {
     return null;
   }
   return (
     <>
-      <ModuleSettings module={installed} onSaved={onSaved} />
+      <ModuleSettings module={installed} />
       <ModuleNetwork id={id} />
       <ModuleLogs id={id} />
     </>

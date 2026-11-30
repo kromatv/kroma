@@ -208,3 +208,23 @@ fn a_library_list_that_keeps_every_held_library_is_saved_by_each_writer() {
     assert!(internal.is_ok());
     assert_eq!(Settings::load(&pool).get("libraries"), keeping);
 }
+
+#[test]
+fn removing_a_prefix_forgets_its_values_here_and_on_disk_and_keeps_the_rest() {
+    let pool = test_pool();
+    let s = Settings::load(&pool);
+    s.set_internal(&pool, "com.example.notes/limit", json!(10))
+        .unwrap();
+    s.set_internal(&pool, "com.example.notesy/limit", json!(20))
+        .unwrap();
+
+    s.remove_prefixed(&pool, "com.example.notes/").unwrap();
+
+    assert_eq!(s.get("com.example.notes/limit"), Value::Null);
+    assert_eq!(s.get("com.example.notesy/limit"), json!(20));
+    assert_eq!(
+        Settings::load(&pool).get("com.example.notes/limit"),
+        Value::Null
+    );
+    assert_eq!(s.get("serverName"), json!("KROMA"));
+}

@@ -16,7 +16,6 @@ function mod(over: Partial<AdminModule> & { id: string }): AdminModule {
     name: over.id,
     version: '1.0.0',
     enabled: true,
-    configValues: {},
     removable: true,
     running: true,
     hasSidecar: true,

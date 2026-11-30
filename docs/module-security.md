@@ -128,6 +128,7 @@ what enforces it. See
 | `media` | `media.decode-audio` checks both paths against the module's folders, then runs the core's ffmpeg |
 | `storage` | the host holds both databases, the module's own in a folder no module holds; the component has no SQLite |
 | `settings` | the host API answers only a declared key, and never one the core keeps |
+| `config` | `/_host/config` answers the caller its own values, and no other module's |
 | CPU, memory | a ceiling per instance |
 
 **Network.** A component that declares no `permissions` has no network. The
@@ -273,6 +274,16 @@ naming templates, the download limits, the VPN config, the recycle bin), so a
 module that changes one does it in the open: the key is on its manifest, and an
 update that adds one to `settings.write` waits for the operator. The component's
 `settings` import answers nothing; it is not a second way in.
+
+**A module's own settings.** What a module declares under `config` is not a core
+key and needs no `settings` declaration. The server keeps each value under
+`<module id>/<key>`, and `GET /_host/config` answers the calling module its own
+values, secrets included, naming the module by the token the host puts on the
+call. `/_host/setting` refuses every `<module id>/<key>`, the caller's own
+included, so no module reads another's. The admin API behind `settings.manage`
+saves them, refuses a key the manifest does not declare or a value outside its
+type, bounds or options, and never sends a secret back, only whether one is set.
+Uninstalling the module deletes its values.
 
 **Database.** The component has no SQLite. `kroma-sqlite-guest` gives it
 rusqlite's API and sends every statement to the `sql` import. The host holds the

@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    dep_map, ComponentNeeds, ConfigField, Contribution, Dependency, FeRemote, Helper, PointDef,
+    dep_map, ComponentNeeds, Contribution, Dependency, FeRemote, Helper, PointDef,
     PointReq, SettingsScope, Storage, Version, MODULE_SCHEMA_VERSION,
 };
 
@@ -48,8 +48,8 @@ pub struct ModuleManifest {
     pub contributes: Vec<Contribution>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub consumes: Vec<PointReq>,
-    #[serde(default)]
-    pub config: Vec<ConfigField>,
+    #[serde(default, deserialize_with = "crate::config_setting::checked")]
+    pub config: Vec<crate::ConfigSetting>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fe_remote: Option<FeRemote>,
     /// Absent for a module that touches no database, which is most of them.
