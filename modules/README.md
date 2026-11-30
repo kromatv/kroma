@@ -1233,10 +1233,13 @@ release`. See [`docs/module-registries.md`](../docs/module-registries.md).
 
 ### List it on modules.kroma.tv
 
-modules.kroma.tv shows a Community section under the official modules: every
-registry in [`apps/modules/community.json`](../apps/modules/community.json),
-each with the modules it serves. A registry joins by pull request, as a plugin
-joins Obsidian's or Raycast's list. Add one entry:
+modules.kroma.tv gathers community registries into one: every registry in
+[`apps/modules/community.json`](../apps/modules/community.json) is served again
+at `https://modules.kroma.tv/community`, and shown in the Community section
+under the official modules. A server reaches all of them with one switch,
+Community modules under Admin → Modules → Registries, or by adding that URL. A
+registry joins by pull request, as a plugin joins Obsidian's or Raycast's list.
+Add one entry:
 
 ```json
 {
@@ -1244,17 +1247,29 @@ joins Obsidian's or Raycast's list. Add one entry:
   "name": "Acme Notes",
   "author": "Acme",
   "repo": "acme/kroma-notes",
-  "url": "https://acme.github.io/kroma-notes/registry.json"
+  "url": "https://acme.github.io/kroma-notes/registry.json",
+  "prefix": "io.acme",
+  "publicKey": "ed25519-…"
 }
 ```
 
 `id` is a lowercase slug, `repo` the GitHub repository with the module's source,
-and `url` the https URL `kroma publish` printed. The review reads the source,
-the manifest's permissions and what the module does with them. The site reads
-every listed registry when it is built and leaves out one that does not answer
-or whose documents do not parse, so a registry that breaks later drops off the
-page until it is fixed. The list only shows a registry: an operator still adds
-its URL, and a server installs from it under the same checks as any other.
+and `url` the https URL `kroma publish` printed. `prefix` is the id space the
+registry alone may serve: `io.acme` covers `io.acme` and every id that starts
+with `io.acme.`, it has at least two labels, it is never `tv.kroma` or under it,
+and no two entries reserve the same or nested prefixes. A module outside it is
+not served, so no registry can take another author's ids. `publicKey` is
+optional: the key `kroma publish` printed, and with it the community registry
+serves only the versions that key signed.
+
+The review reads the source, the manifest's permissions and what the module does
+with them. After that the community registry reads each listed registry live,
+keeps a copy for an hour, and falls back on a copy up to a week old when the
+author's host does not answer, so a new version shows up within the hour and a
+registry that is down for a day stays listed. It also drops an id the official
+registry serves, an artifact that is not https, and an icon that is not a small
+inline image. A server installs from it under the same checks as from any other
+registry.
 
 ### Releasing this repo's modules
 

@@ -17,11 +17,13 @@ a clear refusal instead.
 | | |
 |---|---|
 | **Official** | Pinned first, cannot be removed or disabled. Points at `https://modules.kroma.tv/modules.json`, the first-party registry worker (`apps/modules`), which serves the merged `modules.json` this project's module release train publishes, with edge caching and a stale fallback. The URL is editable (`moduleRegistryUrl`) so it can be aimed at a mirror or a private build. |
+| **Community** | Pinned second, off until the operator turns it on (`moduleCommunityRegistry`). Points at `https://modules.kroma.tv/community/registry.json`, the registries listed on modules.kroma.tv gathered into one (see below). Its modules are not official: they get no core-database grant. |
 | **Added** | Any number of operator-added registries (`moduleRegistries`), each with a name, an https URL and an enabled flag. |
 
 **Official always wins.** When two registries publish the same module id, the
 higher-precedence one supplies it and the other's copy is hidden, reported per
-registry as `shadowed`. Precedence is official first, then the configured order.
+registry as `shadowed`. Precedence is official first, then community, then the
+configured order.
 A third-party registry therefore cannot take over an official module id, not
 even by publishing a higher version.
 
@@ -279,12 +281,17 @@ earlier versions stay in its `/m/{id}.json` and a module published from another
 folder stays in the index. A version already released with other content is
 refused. See [`modules/README.md`](../modules/README.md#publish-one).
 
-A published registry can be listed in the Community section of
-modules.kroma.tv by a pull request to `apps/modules/community.json`
-([how](../modules/README.md#list-it-on-moduleskromatv)). The site fetches each
-listed registry at build time and leaves out one whose documents do not parse.
-Being listed grants nothing: the operator still adds the URL, and every check
-above still applies.
+A published registry can be listed on modules.kroma.tv by a pull request to
+`apps/modules/community.json`
+([how](../modules/README.md#list-it-on-moduleskromatv)), which reserves it an id
+prefix and may pin its signing key. The worker serves every listed registry
+again as one, the community registry at `/community` (`registry.json`,
+`index.json` and `m/{id}.json` beneath it), read live from each author's host
+the way a server reads it, kept for an hour, and falling back on a copy up to a
+week old when that host fails. It serves a module only under its registry's
+prefix, never an id the official registry serves, only https artifacts, and,
+when the entry pins a key, only versions that key signed. Being listed grants
+nothing a server does not check again: every check above still applies.
 
 ## Which registry serves an id
 
