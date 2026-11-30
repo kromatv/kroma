@@ -85,6 +85,23 @@ describe('publishCommand', () => {
     );
   });
 
+  it('keeps the name the registry already has, escaped on the landing page', async () => {
+    pack('tv.acme.notes', '0.2.0');
+    const named = {
+      apiVersion: 1,
+      name: 'Acme <notes> & "co"',
+      url: 'https://a.test',
+      modules: [],
+    };
+    gh.branches.set('gh-pages', new Map([['registry.json', JSON.stringify(named)]]));
+
+    await publishCommand({ dirs: [], cwd: dir }, deps());
+
+    expect(gh.branches.get('gh-pages')?.get('index.html')).toContain(
+      '<title>Acme &lt;notes&gt; &amp; &quot;co&quot;</title>',
+    );
+  });
+
   it('turns GitHub Pages on for the branch and prints the URL to add', async () => {
     pack('tv.acme.notes', '0.2.0');
 
