@@ -1,4 +1,3 @@
-import { generateKeyPairSync, sign } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { sriFromHex } from './build.ts';
 import { RegistryArtifact } from './documents/index.ts';
@@ -9,35 +8,41 @@ import {
   signedMessage,
   verifySignature,
 } from './signature.ts';
+import { base64 } from './text.ts';
 
 const SHA = 'ab'.repeat(32);
 
-function signer() {
-  const { publicKey, privateKey } = generateKeyPairSync('ed25519');
-  const raw = publicKey.export({ format: 'der', type: 'spki' }).subarray(-32);
+async function signer() {
+  const pair = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
+  const raw = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey));
   return {
     key: publicKeyText(raw),
-    sign: (message: Uint8Array) => sign(null, message, privateKey).toString('base64'),
+    sign: async (message: Uint8Array) =>
+      base64(
+        new Uint8Array(
+          await crypto.subtle.sign({ name: 'Ed25519' }, pair.privateKey, Uint8Array.from(message)),
+        ),
+      ),
   };
 }
 
 describe('artifact signatures', () => {
   it('verifies a signature over the id, the version and the digest', async () => {
-    const author = signer();
+    const author = await signer();
     const message = signedMessage('tv.acme.notes', '0.2.0', SHA);
 
     const signature = ArtifactSignature.parse({
       publicKey: author.key,
-      value: author.sign(message),
+      value: await author.sign(message),
     });
 
     expect(await verifySignature(signature, message)).toBe(true);
   });
 
   it('refuses the same signature for another version or another key', async () => {
-    const author = signer();
-    const other = signer();
-    const value = author.sign(signedMessage('tv.acme.notes', '0.2.0', SHA));
+    const author = await signer();
+    const other = await signer();
+    const value = await author.sign(signedMessage('tv.acme.notes', '0.2.0', SHA));
 
     const moved = await verifySignature(
       { publicKey: author.key, value },

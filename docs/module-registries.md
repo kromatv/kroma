@@ -175,6 +175,25 @@ hosts. `@kromatv/registry` is the contract in code: the zod schemas,
 the document builders, and a typed client (`descriptor`, `index`, `module`,
 `search`, `resolve`) that any conforming registry answers.
 
+### Signed artifacts
+
+An artifact may also carry its author's signature:
+
+```json
+"signature": { "publicKey": "ed25519-<base64 of the 32-byte key>", "value": "<base64 of the 64-byte signature>" }
+```
+
+It is an Ed25519 signature, with no prehash, over the UTF-8 bytes of four lines
+joined by `\n` with no final newline: `kroma-module-signature/1`, the module id,
+the version, and the bundle's sha256 in lowercase hex. Binding the id and the
+version means a signature cannot be replayed onto another module or moved to
+another version of the same one. `signedMessage` and `verifySignature` in
+`@kromatv/registry` build and check it, and `kroma publish` signs every bundle
+it releases (see [`modules/README.md`](../modules/README.md#publish-one)).
+
+Integrity says the bytes are the ones the registry described; the signature says
+who made them, which matters once the registry itself is not trusted.
+
 ### Where the reference registry gets its modules
 
 Three sources, and the split matters:

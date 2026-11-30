@@ -10,13 +10,16 @@ import {
   schemaPath,
 } from '@kromatv/registry';
 import type { Entry } from '../bundle/catalog';
-import { readBundles, toEntries } from '../bundle/read';
+import { type Bundle, readBundles, toEntries } from '../bundle/read';
+import { localSigner, type SignerSource } from '../publish/signing';
 
 export interface RegistryOptions {
   from?: string;
   out?: string;
   base?: string;
+  sign?: boolean;
   cwd?: string;
+  signer?: SignerSource;
 }
 
 export function resolveDir(value: string | undefined, fallback: string, cwd: string): string {
@@ -60,6 +63,16 @@ export function documentText(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
+function signedIfAsked(bundles: Bundle[], options: RegistryOptions): Bundle[] {
+  if (!options.sign) {
+    return bundles;
+  }
+  const source = options.signer ?? localSigner;
+  const signer = source.load() ?? source.create();
+  console.log(`signing with ${signer.publicKey} (${signer.from})`);
+  return bundles.map((b) => signer.sign(b));
+}
+
 /** `kroma registry`: the packed bundles as a static RFC 110 registry, every
  *  field read out of the bundles themselves, under one base URL. */
 export function registryCommand(options: RegistryOptions): number {
@@ -68,7 +81,7 @@ export function registryCommand(options: RegistryOptions): number {
   const outDir = resolveDir(options.out, 'dist/registry', cwd);
   const base = (options.base ?? '').replace(/\/$/, '');
 
-  const bundles = readBundles(modulesDir);
+  const bundles = signedIfAsked(readBundles(modulesDir), options);
   mkdirSync(outDir, { recursive: true });
   for (const b of bundles) {
     copyFileSync(b.path, join(outDir, b.file));

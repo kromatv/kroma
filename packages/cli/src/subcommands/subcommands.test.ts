@@ -157,10 +157,14 @@ describe('cargo', () => {
 });
 
 describe('registry', () => {
-  it('hands the source, output and base on', async () => {
+  it('hands the source, output, base and signing flag on', async () => {
     await runOf(registry)({ args: { from: 'f', out: 'o', base: 'b' }, rawArgs: [] });
+    await runOf(registry)({ args: { sign: true }, rawArgs: [] });
 
-    expect(handlers.registry).toHaveBeenCalledWith({ from: 'f', out: 'o', base: 'b' });
+    expect(handlers.registry.mock.calls).toEqual([
+      [{ from: 'f', out: 'o', base: 'b', sign: false }],
+      [{ from: undefined, out: undefined, base: undefined, sign: true }],
+    ]);
   });
 });
 

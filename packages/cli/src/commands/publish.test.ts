@@ -1,11 +1,27 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ModuleRecord, RegistryDescriptor, RegistryIndex } from '@kromatv/registry';
+import {
+  ModuleRecord,
+  RegistryDescriptor,
+  RegistryIndex,
+  signedMessage,
+  verifySignature,
+} from '@kromatv/registry';
 import { packBundle } from '../bundle/pack';
 import { readBundles } from '../bundle/read';
 import { type FakeGitHub, fakeGitHub, seedRelease } from '../publish/github.fixture';
+import { createSigner, loadSigner } from '../publish/signing';
 import { type PublishDeps, publishCommand } from './publish';
 
 let dir: string;
@@ -30,8 +46,15 @@ function deps(token: string | null = 'token'): PublishDeps {
     repo: async (given) => given ?? 'acme/kroma-notes',
     token: async () => token ?? undefined,
     connect: () => gh,
+    signer: {
+      path: keyPath(),
+      load: () => loadSigner(keyPath()),
+      create: () => createSigner(keyPath()),
+    },
   };
 }
+
+const keyPath = () => join(dir, 'signing-key.pem');
 
 function served(path: string): unknown {
   const text = gh.branches.get('gh-pages')?.get(path);
@@ -43,6 +66,8 @@ const kmod = () => readFileSync(join(dir, 'dist', 'modules', 'tv.acme.notes.kmod
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'kroma-publish-'));
   gh = fakeGitHub();
+  vi.stubEnv('CI', '');
+  vi.stubEnv('KROMA_SIGNING_KEY', '');
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -99,6 +124,32 @@ describe('publishCommand', () => {
 
     expect(gh.branches.get('gh-pages')?.get('index.html')).toContain(
       '<title>Acme &lt;notes&gt; &amp; &quot;co&quot;</title>',
+    );
+  });
+
+  it('signs the artifact with the key it creates on the first publish', async () => {
+    pack('tv.acme.notes', '0.2.0');
+
+    await publishCommand({ dirs: [], cwd: dir }, deps());
+
+    const [entry] = RegistryIndex.parse(served('index.json'));
+    const signature = entry?.artifacts[0]?.signature;
+    const sha = createHash('sha256').update(kmod()).digest('hex');
+    expect(signature?.publicKey).toBe(loadSigner(keyPath())?.publicKey);
+    expect(
+      signature && (await verifySignature(signature, signedMessage('tv.acme.notes', '0.2.0', sha))),
+    ).toBe(true);
+    expect(statSync(keyPath()).mode & 0o777).toBe(0o600);
+  });
+
+  it('creates no key on a dry run and says it would', async () => {
+    pack('tv.acme.notes', '0.2.0');
+
+    await publishCommand({ dirs: [], cwd: dir, dryRun: true }, deps(null));
+
+    expect(existsSync(keyPath())).toBe(false);
+    expect(console.log).toHaveBeenCalledWith(
+      `  create a signing key at ${keyPath()} and sign every bundle with it`,
     );
   });
 

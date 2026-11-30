@@ -1214,6 +1214,18 @@ signed in. A version already released with other content is refused: bump
 nothing and refreshes the registry. `--from dist/modules` publishes bundles
 already packed, for a workflow that builds in a step of its own.
 
+Every bundle it publishes is signed. The first `kroma publish` on a machine
+creates an Ed25519 key at `~/.config/kroma/signing-key.pem`, readable by you
+alone, and every later one signs with it; the registry carries each artifact's
+signature beside its checksum. A server that installs a signed module keeps the
+key, and from then on takes a version of that module only when the same key
+signed it, so someone who takes over the registry or the repository cannot ship
+an update to the servers that run it. Keep the key: with a new one, every server
+that installed the module refuses your updates until its operator removes the
+module and installs it again. To publish from CI, store the file's content in
+the `KROMA_SIGNING_KEY` secret; on CI `kroma publish` creates no key and stops
+when it has none. `kroma registry --sign` signs with the same key.
+
 Any other static host works too: `bun run kroma registry --base <url>` writes
 the same documents to disk (`catalog.json`, `registry.json`, `index.json`,
 `m/*.json` and the schemas). The `modules.json` mirror comes from `kroma

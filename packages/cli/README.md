@@ -57,9 +57,9 @@ database. The server can be this machine or another one on the network.
 | `install [id]` | Upload a packed bundle to a server. `--file`, `--from`, `--server`, `--token`. |
 | `login [server]` | Sign in once; the token is kept in `~/.config/kroma/cli.json`. |
 | `cargo <sub>` | One cargo subcommand in every module workspace. |
-| `registry` / `serve` | A directory of bundles as a static or live RFC 110 registry. |
+| `registry` / `serve` | A directory of bundles as a static or live RFC 110 registry. `registry --sign` signs each bundle with your key. |
 | `release` | Which packed modules publish on their own tags, against the live catalog. |
-| `publish [dirs]` | Build, release `<id>@<version>` on GitHub, serve the registry from GitHub Pages and print its URL. `--repo`, `--branch`, `--from`, `--dry-run`. |
+| `publish [dirs]` | Build, sign with your key (`~/.config/kroma/signing-key.pem`, or `KROMA_SIGNING_KEY`), release `<id>@<version>` on GitHub, serve the registry from GitHub Pages and print its URL. `--repo`, `--branch`, `--from`, `--dry-run`. |
 
 With no directory given, `build`, `check` and `cargo` run over the
 module in the current directory, or over every `modules/*` below it: the same

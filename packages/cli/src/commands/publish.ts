@@ -5,6 +5,7 @@ import { type GitHub, restGitHub } from '../publish/github';
 import { resolveRepo, resolveToken } from '../publish/origin';
 import { pagesFiles, pagesTarget, publishedCatalog } from '../publish/pages';
 import { type Checked, checkRelease } from '../publish/release-check';
+import { localSigner, type Signer, type SignerSource } from '../publish/signing';
 import { describeStep, releaseSteps, runSteps, type Step } from '../publish/steps';
 import { buildCommand } from './build';
 import { resolveDir } from './registry';
@@ -28,6 +29,7 @@ export interface PublishDeps {
   repo: (given: string | undefined, cwd: string) => Promise<string>;
   token: (cwd: string) => Promise<string | undefined>;
   connect: (repo: string, token: string | undefined) => GitHub;
+  signer: SignerSource;
 }
 
 async function buildHere(dirs: readonly string[], cwd: string): Promise<Bundle[]> {
@@ -43,6 +45,7 @@ const realDeps: PublishDeps = {
   repo: resolveRepo,
   token: resolveToken,
   connect: (repo, token) => restGitHub({ repo, token }),
+  signer: localSigner,
 };
 
 async function connect(options: PublishOptions, cwd: string, deps: PublishDeps) {
@@ -52,6 +55,23 @@ async function connect(options: PublishOptions, cwd: string, deps: PublishDeps) 
     throw new Error('kroma publish needs a GitHub token: run `gh auth login`, or set GH_TOKEN');
   }
   return deps.connect(repo, token);
+}
+
+function signerFor(options: PublishOptions, source: SignerSource): Signer | null {
+  const loaded = source.load();
+  if (loaded || options.dryRun) {
+    return loaded;
+  }
+  const created = source.create();
+  console.log(`\ncreated your signing key ${created.publicKey} at ${created.from}`);
+  console.log(
+    '  keep it safe: a server that installed a module signed by it takes only versions signed by it',
+  );
+  return created;
+}
+
+function signedChecks(checked: readonly Checked[], signer: Signer | null): Checked[] {
+  return checked.map((c) => (signer ? { ...c, bundle: signer.sign(c.bundle) } : c));
 }
 
 function bundlesFor(options: PublishOptions, cwd: string, deps: PublishDeps) {
@@ -101,12 +121,34 @@ function printUnchanged(checked: readonly Checked[]): void {
   }
 }
 
+function printDryRun(steps: readonly Step[], gh: GitHub, registry: string): number {
+  steps.forEach((step) => console.log(`  ${describeStep(step, gh.repo)}`));
+  console.log(`\n--dry-run: nothing was released or pushed. The registry would be ${registry}`);
+  return 0;
+}
+
+function signingLine(signer: Signer | null, source: SignerSource): string {
+  return signer
+    ? `  sign every bundle with ${signer.publicKey} (${signer.from})`
+    : `  create a signing key at ${source.path} and sign every bundle with it`;
+}
+
+function printPublished(registry: string, signer: Signer | null): number {
+  console.log(`\nregistry: ${registry}\n  add it under Admin > Modules > Registries`);
+  if (signer) {
+    console.log(`  signed with ${signer.publicKey}`);
+  }
+  console.log(`  list it on modules.kroma.tv: ${COMMUNITY_GUIDE}`);
+  return 0;
+}
+
 /**
- * `kroma publish`: builds the module, releases each bundle on its own
- * `<id>@<version>` tag of the author's GitHub repository, commits the registry
- * documents to the Pages branch, and prints the URL an operator adds under
- * Admin > Modules > Registries. A version already released with other content
- * is refused. `--dry-run` reads and plans everything and writes nothing.
+ * `kroma publish`: builds the module, signs each bundle with the author's key,
+ * releases it on its own `<id>@<version>` tag of the author's GitHub
+ * repository, commits the registry documents to the Pages branch, and prints the
+ * URL an operator adds under Admin > Modules > Registries. A version already
+ * released with other content is refused. `--dry-run` reads and plans
+ * everything and writes nothing.
  */
 export async function publishCommand(
   options: PublishOptions,
@@ -115,11 +157,12 @@ export async function publishCommand(
   const cwd = options.cwd ?? process.cwd();
   const branch = options.branch ?? 'gh-pages';
   const gh = await connect(options, cwd, deps);
+  const signer = signerFor(options, deps.signer);
   const bundles = await bundlesFor(options, cwd, deps);
   if (bundles.length === 0) {
     throw new Error('no module to publish');
   }
-  const checked = await Promise.all(bundles.map((b) => checkRelease(gh, b)));
+  const checked = signedChecks(await Promise.all(bundles.map((b) => checkRelease(gh, b))), signer);
   const { refused, steps, registry } = await plan(gh, checked, branch);
   if (refused.length > 0) {
     return printRefused(refused);
@@ -127,12 +170,9 @@ export async function publishCommand(
   console.log(`\npublish to github.com/${gh.repo}`);
   printUnchanged(checked);
   if (options.dryRun) {
-    steps.forEach((step) => console.log(`  ${describeStep(step, gh.repo)}`));
-    console.log(`\n--dry-run: nothing was released or pushed. The registry would be ${registry}`);
-    return 0;
+    console.log(signingLine(signer, deps.signer));
+    return printDryRun(steps, gh, registry);
   }
   await runSteps(gh, steps);
-  console.log(`\nregistry: ${registry}\n  add it under Admin > Modules > Registries`);
-  console.log(`  list it on modules.kroma.tv: ${COMMUNITY_GUIDE}`);
-  return 0;
+  return printPublished(registry, signer);
 }
