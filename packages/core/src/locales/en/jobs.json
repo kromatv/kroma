@@ -95,6 +95,7 @@
   "jobs.status.success": "Succeeded",
   "jobs.trigger.chain": "chained",
   "jobs.trigger.manual": "manual",
+  "jobs.trigger.resume": "after a restart",
   "jobs.trigger.schedule": "scheduled",
   "jobs.trigger.watch": "file change",
   "jobs.update.check.desc": "Checks your chosen release channel every six hours. Shows available updates and, only if opted in, prepares an automatic update when idle.",

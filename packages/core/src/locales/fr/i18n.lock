@@ -1955,6 +1955,7 @@
     "jobs.status.success": "efbddcb6 ff459ba6",
     "jobs.trigger.chain": "81cf86e2 0680beaf",
     "jobs.trigger.manual": "ba9ff91c 11fcac7c",
+    "jobs.trigger.resume": "d6c78baf e81f9248",
     "jobs.trigger.schedule": "67f9ea4f 1f51aef5",
     "jobs.trigger.watch": "86da1a69 742b8d9d",
     "jobs.update.check.desc": "5504e72d 7bb05e8d",

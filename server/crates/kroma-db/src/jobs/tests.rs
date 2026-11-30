@@ -51,6 +51,35 @@ fn reconcile_flips_only_running_to_failed() {
 }
 
 #[test]
+fn a_job_counts_as_cut_short_only_while_its_newest_run_is_the_one_a_restart_ended() {
+    let p = pool();
+    let again = RunStart {
+        id: "c2",
+        key: "pipeline.credits",
+        trigger: "manual",
+        started_ms: 20,
+    };
+    let broken = RunStart {
+        id: "s1",
+        key: "library.scan",
+        ..again
+    };
+    insert_job_run(&p, "m1", "pipeline.markers", "chain", 10).unwrap();
+    insert_job_run(&p, "c1", "pipeline.credits", "chain", 10).unwrap();
+    end_job_run(&p, &RunEnd::new(again, "success", 30)).unwrap();
+    let failed = RunEnd {
+        error: Some("the disk went away"),
+        ..RunEnd::new(broken, "failed", 30)
+    };
+    end_job_run(&p, &failed).unwrap();
+    reconcile_running_runs(&p).unwrap();
+
+    let cut = interrupted_jobs(&p).unwrap();
+
+    assert_eq!(cut, ["pipeline.markers"]);
+}
+
+#[test]
 fn the_last_run_is_the_newest_and_a_job_that_never_ran_has_none() {
     let p = pool();
     insert_job_run(&p, "r1", "library.scan", "manual", 10).unwrap();

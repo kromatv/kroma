@@ -95,6 +95,7 @@
   "jobs.status.success": "Réussi",
   "jobs.trigger.chain": "enchaîné",
   "jobs.trigger.manual": "manuel",
+  "jobs.trigger.resume": "après un redémarrage",
   "jobs.trigger.schedule": "planifié",
   "jobs.trigger.watch": "changement de fichier",
   "jobs.update.check.desc": "Vérifie votre canal toutes les six heures. Annonce les nouvelles versions, et prépare une installation quand le serveur est inactif, si vous l'avez activée.",

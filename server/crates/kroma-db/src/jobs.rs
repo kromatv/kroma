@@ -255,6 +255,19 @@ pub fn reconcile_running_runs(pool: &Pool) -> Result<usize> {
     Ok(n)
 }
 
+const CUT_SHORT: &str = "SELECT job_key FROM job_runs r WHERE status='failed' AND error=?1 \
+     AND started_at=(SELECT MAX(started_at) FROM job_runs WHERE job_key=r.job_key)";
+
+/// The jobs whose newest run a restart cut short.
+pub fn interrupted_jobs(pool: &Pool) -> Result<Vec<String>> {
+    let conn = pool.get()?;
+    let keys = conn
+        .prepare(CUT_SHORT)?
+        .query_map([INTERRUPTED], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(keys)
+}
+
 const OLDER_RUNS: &str = "SELECT id FROM job_runs WHERE job_key=?1 AND id NOT IN \
      (SELECT id FROM job_runs WHERE job_key=?1 ORDER BY started_at DESC LIMIT ?2)";
 
