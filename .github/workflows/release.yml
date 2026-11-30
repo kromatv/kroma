@@ -68,24 +68,26 @@ on:
     # NOT ignored - the .spk on a Release comes from the synology run at the
     # SAME sha as the candidate, so an .spk-pipeline change still needs a
     # candidate here to be promotable.
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '.claude/**'
-      - 'LICENSE'
-      - 'apps/kit/**'
-      - 'apps/www/**'
-      - '.github/workflows/ci.yml'
-      - '.github/workflows/codeql.yml'
-      - '.github/workflows/kit.yml'
-      - '.github/workflows/tv-web.yml'
-      - '.github/workflows/repo-worker.yml'
-      - '.github/workflows/site.yml'
-      - '.github/workflows/desktop-autoupdate.yml'
-      - '.github/workflows/desktop-preview.yml'
-      - '.github/workflows/apple-signing-doctor.yml'
-      - '.github/workflows/deploy.yml'
-      - '.github/workflows/testflight.yml'
+    paths:
+      - '**'
+      - '!**.md'
+      - '!docs/**'
+      - '!.claude/**'
+      - '!LICENSE'
+      - '!apps/kit/**'
+      - '!apps/www/**'
+      - '!.github/workflows/ci.yml'
+      - '!.github/workflows/codeql.yml'
+      - '!.github/workflows/kit.yml'
+      - '!.github/workflows/tv-web.yml'
+      - '!.github/workflows/repo-worker.yml'
+      - '!.github/workflows/site.yml'
+      - '!.github/workflows/desktop-autoupdate.yml'
+      - '!.github/workflows/desktop-preview.yml'
+      - '!.github/workflows/apple-signing-doctor.yml'
+      - '!.github/workflows/deploy.yml'
+      - '!.github/workflows/testflight.yml'
+      - 'releases/**'
   workflow_dispatch:
     inputs:
       version:

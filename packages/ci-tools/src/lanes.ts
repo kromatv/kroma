@@ -82,10 +82,12 @@ export const LANES = {
       'clients/web/**',
       'clients/synology/**',
       'packages/**',
+      'releases/**',
       'rust-toolchain.toml',
       ...INSTALL,
     ],
     except: PROSE,
+    keep: ['releases/**'],
   },
   site: {
     paths: [
