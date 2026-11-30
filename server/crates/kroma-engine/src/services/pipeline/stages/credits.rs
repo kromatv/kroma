@@ -37,7 +37,8 @@ fn enumerate(state: &SharedState) -> Result<Vec<(String, String)>> {
             if sig == crate::db::pipeline::UNREADABLE_SIG {
                 return Some((i.id, sig));
             }
-            let signed = crate::services::scan::short_hash(&format!("{mode}|{sig}"));
+            let version = crate::services::markers::credits::DETECTION_VERSION;
+            let signed = crate::services::scan::short_hash(&format!("{mode}|{version}|{sig}"));
             Some((i.id, signed))
         })
         .collect())

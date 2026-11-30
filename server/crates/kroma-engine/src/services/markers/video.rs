@@ -11,6 +11,8 @@ use anyhow::{Context, Result, bail};
 use kroma_media::ffmpeg_gate::Footprint;
 use kroma_media::input;
 
+use super::film_tail::FilmTail;
+
 pub const WIDTH: usize = 160;
 pub const HEIGHT: usize = 90;
 const FRAME_BYTES: usize = WIDTH * HEIGHT;
@@ -38,6 +40,8 @@ const SNAP_BACK_S: usize = 20;
 const WINDOW_FRACTION: f64 = 0.2;
 const MIN_WINDOW_S: f64 = 300.0;
 const MAX_WINDOW_S: f64 = 1500.0;
+const PACE_BYTES_PER_S: f64 = 8.0 * 1024.0 * 1024.0;
+const MAX_READRATE: f64 = 16.0;
 
 /// What one frame looks like: the share of pixels that are dark, and the share
 /// of horizontal neighbours that differ sharply (small text is nothing but).
@@ -170,25 +174,32 @@ fn snap_to_fade(looks: &[Look], start: usize) -> usize {
     at
 }
 
-/// Scan the final stretch of `path` and return where the credits start, in ms
-/// from the beginning of the file. `duration_ms` bounds the window.
-pub fn credits_start_ms(path: &Path, duration_ms: u64, need: Footprint) -> Result<Option<u64>> {
+/// Read the final stretch of the film at `path`, `duration_ms` long, paced so
+/// a heavy file leaves its disk to the viewers.
+pub fn scan_film_tail(path: &Path, duration_ms: u64, need: Footprint) -> Result<FilmTail> {
     let duration_s = duration_ms as f64 / 1000.0;
     let window_s = (duration_s * WINDOW_FRACTION)
         .clamp(MIN_WINDOW_S, MAX_WINDOW_S)
         .min(duration_s);
     let window_start_s = duration_s - window_s;
-    let frames = scan_tail(path, window_start_s, need)?;
-    Ok(credits_start(&frames).map(|i| ((window_start_s + i as f64) * 1000.0) as u64))
+    let mut args = pace(path, duration_s);
+    args.extend(decode_args(path, window_start_s));
+    Ok(FilmTail {
+        start_ms: (window_start_s * 1000.0) as u64,
+        end_ms: duration_ms,
+        frames: run_scan(args, need, path)?,
+    })
 }
 
 /// Score one frame a second of `path` from `window_start_s` to its end,
 /// decoding keyframes only.
 pub fn scan_tail(path: &Path, window_start_s: f64, need: Footprint) -> Result<Vec<FrameStats>> {
+    run_scan(decode_args(path, window_start_s), need, path)
+}
+
+fn run_scan(args: Vec<OsString>, need: Footprint, path: &Path) -> Result<Vec<FrameStats>> {
     let mut cmd = Command::new("ffmpeg");
-    cmd.args(decode_args(path, window_start_s))
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null());
+    cmd.args(args).stdout(Stdio::piped()).stderr(Stdio::null());
     let out = {
         let _permit = kroma_media::ffmpeg_gate::acquire(need);
         cmd.output().context("spawn ffmpeg for the credits scan")?
@@ -207,6 +218,23 @@ pub fn scan_tail(path: &Path, window_start_s: f64, need: Footprint) -> Result<Ve
         bail!("no video decoded from {}", path.display());
     }
     Ok(frames)
+}
+
+fn pace(path: &Path, duration_s: f64) -> Vec<OsString> {
+    let bytes_per_s = std::fs::metadata(path).map_or(0.0, |m| m.len() as f64 / duration_s.max(1.0));
+    readrate(bytes_per_s)
+        .map(|rate| {
+            vec![
+                OsString::from("-readrate"),
+                OsString::from(format!("{rate:.2}")),
+            ]
+        })
+        .unwrap_or_default()
+}
+
+fn readrate(bytes_per_s: f64) -> Option<f64> {
+    let rate = PACE_BYTES_PER_S / bytes_per_s;
+    (rate < MAX_READRATE).then_some(rate.max(1.0))
 }
 
 fn decode_args(path: &Path, window_start_s: f64) -> Vec<OsString> {
@@ -380,9 +408,9 @@ mod tests {
         let dir = kroma_testing::temp_dir("credits-scan");
         let clip = credits_clip(dir.path(), 70);
 
-        let start = credits_start_ms(&clip, 70_000, Footprint::LIGHT).unwrap();
+        let tail = scan_film_tail(&clip, 70_000, Footprint::LIGHT).unwrap();
 
-        assert_eq!(start, Some(0));
+        assert_eq!(tail.credits_ms(), Some(0));
     }
 
     #[test]
@@ -390,9 +418,9 @@ mod tests {
         let dir = kroma_testing::temp_dir("credits-scene");
         let clip = scene_clip(dir.path(), 70);
 
-        let start = credits_start_ms(&clip, 70_000, Footprint::LIGHT).unwrap();
+        let tail = scan_film_tail(&clip, 70_000, Footprint::LIGHT).unwrap();
 
-        assert_eq!(start, None);
+        assert_eq!(tail.credits_ms(), None);
     }
 
     #[test]
@@ -400,16 +428,24 @@ mod tests {
         let dir = kroma_testing::temp_dir("credits-window");
         let clip = scene_clip(dir.path(), 5);
 
-        let refused = credits_start_ms(&clip, 3_600_000, Footprint::LIGHT);
+        let refused = scan_film_tail(&clip, 3_600_000, Footprint::LIGHT);
 
         assert!(refused.is_err());
     }
 
     #[test]
     fn a_film_nothing_can_open_fails_the_scan_rather_than_reporting_no_credits() {
-        let refused = credits_start_ms(Path::new("/nowhere/absent.mkv"), 70_000, Footprint::LIGHT);
+        let refused = scan_film_tail(Path::new("/nowhere/absent.mkv"), 70_000, Footprint::LIGHT);
 
         assert!(refused.is_err());
+    }
+
+    #[test]
+    fn a_heavy_file_is_read_at_a_capped_pace_and_a_light_one_at_full_speed() {
+        assert_eq!(readrate(PACE_BYTES_PER_S / 8.0), Some(8.0));
+        assert_eq!(readrate(PACE_BYTES_PER_S * 4.0), Some(1.0));
+        assert_eq!(readrate(PACE_BYTES_PER_S / 32.0), None);
+        assert_eq!(readrate(0.0), None);
     }
 
     #[test]

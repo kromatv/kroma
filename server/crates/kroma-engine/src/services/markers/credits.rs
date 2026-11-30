@@ -1,22 +1,24 @@
 //! Credits detection for ONE film, the unit of work of the pipeline `credits`
 //! stage. Two sources: the file's chapters (the studio's own cut, when it has
 //! one at the credits) and, when the `introDetection` setting allows the heavy
-//! pass, the picture itself. Chapters win when the two agree; the picture wins
-//! when they do not, because it is direct evidence and a distant chapter mark is
-//! usually the last scene.
+//! pass, the picture itself, which also decides which chapter, if any, opens
+//! the credits (see `film_tail`).
 
 use std::path::Path;
 
 use anyhow::Result;
 use kroma_media::ffmpeg_gate::Footprint;
 
+use super::film_tail::{ChapterCut, FilmTail};
 use super::video;
 use crate::db;
-use crate::infra::probe::{credits_from_last_chapter, markers_from_chapters, probe_file};
+use crate::infra::probe::{Chapter, credits_from_last_chapter, markers_from_chapters, probe_file};
 use crate::model::{MarkerKind, MediaItem};
 use crate::services::jobs::JobContext;
 
-const AGREE_MS: u64 = 90_000;
+/// Bumped whenever the way a film's credits are read changes, so the
+/// pipeline reads every film again.
+pub const DETECTION_VERSION: &str = "2";
 
 /// Detect where `item`'s credits start and write the marker. Reads the
 /// `introDetection` setting on each call: `off` does nothing, `chapters` reads
@@ -33,29 +35,49 @@ pub fn detect_movie(ctx: &JobContext, item: &MediaItem) -> Result<bool> {
     ) else {
         return Ok(false);
     };
-    let path = Path::new(path);
-    let probe = probe_file(path, ctx.state.ffprobe_available).unwrap_or_default();
+    let probe = probe_file(Path::new(path), ctx.state.ffprobe_available).unwrap_or_default();
     let duration_ms = probe.duration_ms.filter(|d| *d > 0).unwrap_or(duration_ms);
-    let chapter = markers_from_chapters(&probe.chapters, Some(duration_ms))
-        .into_iter()
-        .find(|(kind, _, _)| *kind == MarkerKind::Credits)
-        .map(|(_, start, end)| (start, end))
-        .or_else(|| credits_from_last_chapter(&probe.chapters, duration_ms));
-    let picture = if mode == "fingerprint" && !ctx.cancelled() {
-        let need = Footprint::decoding(item.video.as_ref());
-        match video::credits_start_ms(path, duration_ms, need) {
-            Ok(start) => start.map(|s| (s, duration_ms)),
-            Err(e) => {
-                ctx.warn(format!("  {}: picture scan failed: {e:#}", item.title));
-                None
-            }
-        }
+    let cut = chapter_cut(&probe.chapters, duration_ms);
+    let tail = if mode == "fingerprint" && !ctx.cancelled() {
+        scan(ctx, item, duration_ms)
     } else {
         None
     };
-    let Some((start, end, source)) = reconcile(chapter, picture) else {
-        return Ok(false);
+    let found = match tail {
+        Some(tail) => tail.credits_with(&cut),
+        None => cut.alone.map(|(start, end)| (start, end, "chapters")),
     };
+    found.map_or(Ok(false), |found| write(ctx, item, found))
+}
+
+fn chapter_cut(chapters: &[Chapter], duration_ms: u64) -> ChapterCut {
+    let titled = markers_from_chapters(chapters, Some(duration_ms))
+        .into_iter()
+        .find(|(kind, _, _)| *kind == MarkerKind::Credits)
+        .map(|(_, start, end)| (start, end));
+    ChapterCut {
+        starts: chapters.iter().map(|c| c.start_ms).collect(),
+        titled,
+        alone: titled.or_else(|| credits_from_last_chapter(chapters, duration_ms)),
+    }
+}
+
+fn scan(ctx: &JobContext, item: &MediaItem, duration_ms: u64) -> Option<FilmTail> {
+    let path = Path::new(item.abs_path.as_deref()?);
+    match video::scan_film_tail(path, duration_ms, Footprint::decoding(item.video.as_ref())) {
+        Ok(tail) => Some(tail),
+        Err(e) => {
+            ctx.warn(format!("  {}: picture scan failed: {e:#}", item.title));
+            None
+        }
+    }
+}
+
+fn write(
+    ctx: &JobContext,
+    item: &MediaItem,
+    (start, end, source): (u64, u64, &str),
+) -> Result<bool> {
     ctx.info(format!(
         "  + credits {} {}-{} ({source})",
         item.title,
@@ -71,19 +93,6 @@ pub fn detect_movie(ctx: &JobContext, item: &MediaItem) -> Result<bool> {
         source,
     )?;
     Ok(true)
-}
-
-/// Pure: which source's range to keep, and under which name.
-pub fn reconcile(
-    chapter: Option<(u64, u64)>,
-    picture: Option<(u64, u64)>,
-) -> Option<(u64, u64, &'static str)> {
-    match (chapter, picture) {
-        (Some(c), Some(p)) if c.0.abs_diff(p.0) <= AGREE_MS => Some((c.0, c.1, "chapters")),
-        (_, Some(p)) => Some((p.0, p.1, "video")),
-        (Some(c), None) => Some((c.0, c.1, "chapters")),
-        (None, None) => None,
-    }
 }
 
 fn fmt_ms(ms: u64) -> String {
@@ -133,33 +142,35 @@ mod tests {
             .find(|m| m.kind == MarkerKind::Credits)
     }
 
-    #[test]
-    fn a_chapter_cut_near_the_picture_wins_as_the_authored_source() {
-        assert_eq!(
-            reconcile(Some((6_000_000, 7_200_000)), Some((6_030_000, 7_200_000))),
-            Some((6_000_000, 7_200_000, "chapters"))
-        );
+    fn chapter(start_ms: u64, end_ms: u64, title: &str) -> Chapter {
+        Chapter {
+            start_ms,
+            end_ms,
+            title: Some(title.to_string()),
+        }
     }
 
     #[test]
-    fn the_picture_wins_over_a_chapter_cut_that_sits_elsewhere() {
-        assert_eq!(
-            reconcile(Some((5_400_000, 7_200_000)), Some((6_030_000, 7_200_000))),
-            Some((6_030_000, 7_200_000, "video"))
-        );
-    }
+    fn the_cut_names_the_titled_credits_and_lets_a_long_last_chapter_stand_in() {
+        let titled = [
+            chapter(0, 3_000_000, "Part 1"),
+            chapter(3_000_000, 6_000_000, "Part 2"),
+            chapter(6_000_000, 7_200_000, "End Credits"),
+        ];
+        let numbered = [
+            chapter(0, 3_000_000, "Chapter 1"),
+            chapter(3_000_000, 6_600_000, "Chapter 2"),
+            chapter(6_600_000, 7_200_000, "Chapter 3"),
+        ];
 
-    #[test]
-    fn one_source_alone_is_kept_and_none_yields_nothing() {
-        assert_eq!(
-            reconcile(Some((6_000_000, 7_200_000)), None),
-            Some((6_000_000, 7_200_000, "chapters"))
-        );
-        assert_eq!(
-            reconcile(None, Some((6_000_000, 7_200_000))),
-            Some((6_000_000, 7_200_000, "video"))
-        );
-        assert_eq!(reconcile(None, None), None);
+        let one = chapter_cut(&titled, 7_200_000);
+        let two = chapter_cut(&numbered, 7_200_000);
+
+        assert_eq!(one.starts, vec![0, 3_000_000, 6_000_000]);
+        assert_eq!(one.titled, Some((6_000_000, 7_200_000)));
+        assert_eq!(one.alone, one.titled);
+        assert_eq!(two.titled, None);
+        assert_eq!(two.alone, Some((6_600_000, 7_200_000)));
     }
 
     #[test]
@@ -209,7 +220,11 @@ mod tests {
     #[test]
     fn a_picture_scan_that_fails_leaves_the_pass_standing() {
         let ctx = detecting("fingerprint");
-        let item = film(&ctx.state, std::path::Path::new("/nowhere/absent.mkv"), 70_000);
+        let item = film(
+            &ctx.state,
+            std::path::Path::new("/nowhere/absent.mkv"),
+            70_000,
+        );
 
         assert!(!detect_movie(&ctx, &item).unwrap());
 
