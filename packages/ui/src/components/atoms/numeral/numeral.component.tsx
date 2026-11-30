@@ -1,6 +1,14 @@
 import { useId } from 'react';
 import { View } from 'react-native';
-import { activeTheme, color as resolve, useStyleScope } from '#ui/core';
+import {
+  activeTheme,
+  color as resolve,
+  type StyleScope,
+  sharedStyle,
+  styles,
+  useStyleScope,
+} from '#ui/core';
+import { useStyles } from '#ui/core/styles';
 import type { ColorToken } from '#ui/core/tokens';
 import { Defs, G, Mask, Path, Rect, Svg } from '#ui/lib/svg.component';
 import { NUMERAL_BOX, NUMERAL_GLYPHS } from './numeral-glyphs.gen';
@@ -19,7 +27,7 @@ interface NumeralProps {
   fill?: ColorToken;
   /** Outline weight in px. Defaults to 3. */
   thickness?: number;
-  /** The column to fit, in px: a number too wide for it at `height` is drawn smaller. */
+  /** The widest it lays out, in px: a number wider than this keeps its height and runs past its end, under whatever is drawn after it. */
   maxWidth?: number;
   /** Names it to assistive tech. Left out inside a control that already says the number. */
   label?: string;
@@ -54,24 +62,6 @@ function place(value: number, height: number, thickness: number) {
   }
   const width = placed.length === 0 ? 0 : x - gap + edge;
   return { placed, scale, width, height };
-}
-
-interface Fit {
-  height: number;
-  thickness: number;
-  maxWidth?: number;
-}
-
-function fit(value: number, { height, thickness, maxWidth }: Fit) {
-  const natural = place(value, height, thickness);
-  if (maxWidth === undefined || natural.width <= maxWidth) {
-    return natural;
-  }
-  const digits = digitsOf(value);
-  const drawn = digits.reduce((sum, digit) => sum + (NUMERAL_GLYPHS[digit]?.width ?? 0), 0);
-  const perHeight = drawn / NUMERAL_BOX - OVERLAP * (digits.length - 1);
-  const fixed = thickness - (thickness * drawn) / NUMERAL_BOX;
-  return place(value, Math.max(Math.floor((maxWidth - fixed) / perHeight), 0), thickness);
 }
 
 interface Ink {
@@ -157,23 +147,36 @@ function Digits({ id, placed, ink }: Readonly<Layers>) {
   ));
 }
 
-interface FigureProps extends Layers {
-  box: Box;
+const sDefinition = styles({ frame: { overflow: 'visible', align: 'flex-start' } });
+
+const frameOf = (width: number, height: number, scope: StyleScope) =>
+  sharedStyle(`numeral:${width}:${height}`, { w: width, h: height }, scope);
+
+type Drawn = ReturnType<typeof place>;
+
+interface FigureProps {
+  drawn: Drawn;
+  ink: Ink;
+  column: number;
   label?: string;
 }
 
-function Figure({ id, placed, ink, box, label }: Readonly<FigureProps>) {
-  const width = Math.ceil(box.width);
+function Figure({ drawn, ink, column, label }: Readonly<FigureProps>) {
+  const scope = useStyleScope();
+  const s = useStyles(sDefinition);
+  const id = useId();
+  const width = Math.ceil(drawn.width);
   return (
     <View
       accessibilityRole={label ? 'image' : undefined}
       accessibilityLabel={label}
       accessibilityElementsHidden={!label}
       importantForAccessibility={label ? 'yes' : 'no-hide-descendants'}
+      style={[s.frame, frameOf(Math.min(width, column), drawn.height, scope)]}
     >
-      <Svg width={width} height={box.height} viewBox={`0 0 ${width} ${box.height}`}>
-        <Covers id={id} placed={placed} ink={ink} width={width} height={box.height} />
-        <Digits id={id} placed={placed} ink={ink} />
+      <Svg width={width} height={drawn.height} viewBox={`0 0 ${width} ${drawn.height}`}>
+        <Covers id={id} placed={drawn.placed} ink={ink} width={width} height={drawn.height} />
+        <Digits id={id} placed={drawn.placed} ink={ink} />
       </Svg>
     </View>
   );
@@ -194,18 +197,19 @@ function Numeral({
   label,
 }: Readonly<NumeralProps>) {
   const theme = activeTheme(useStyleScope().theme);
-  const id = useId();
-  const fitted = fit(value, { height, thickness, maxWidth });
-  if (fitted.placed.length === 0 || fitted.scale === 0) {
+  const drawn = place(value, height, thickness);
+  if (drawn.placed.length === 0 || drawn.scale === 0) {
     return null;
   }
   const ink = {
-    scale: fitted.scale,
+    scale: drawn.scale,
     thickness,
     stroke: resolve(color, theme),
     ground: resolve(fill, theme),
   };
-  return <Figure id={id} placed={fitted.placed} ink={ink} box={fitted} label={label} />;
+  return (
+    <Figure drawn={drawn} ink={ink} column={Math.ceil(maxWidth ?? drawn.width)} label={label} />
+  );
 }
 
 export type { NumeralProps };
