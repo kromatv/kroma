@@ -13,6 +13,7 @@ import { COMPONENT_TARGET, cargo, targetDir } from '../cargo';
 import { exec } from '../exec';
 import { findProjects, type Project } from '../project';
 import { catalogsOf, writeMessageTypes } from './i18n';
+import { pointProblems } from './points-check';
 import { versions } from '../scaffold/plan';
 import { floorBeyondRelease } from '../server-floor';
 import { style } from '../style';
@@ -204,8 +205,9 @@ function releaseProblems(projects: readonly Project[], release: string): string[
 }
 
 /** `kroma check`: every manifest valid and unique, its notification types
- *  worded in every catalog, the frontend typed and its imports in bounds, the
- *  crate clean under clippy here and for the component target. */
+ *  worded in every catalog, its point contracts valid and in step with the
+ *  manifest and their definers, the frontend typed and its imports in bounds,
+ *  the crate clean under clippy here and for the component target. */
 export async function checkCommand(options: CheckOptions): Promise<number> {
   const cwd = options.cwd ?? process.cwd();
   const projects = findProjects(options.dirs, cwd);
@@ -230,6 +232,7 @@ export async function checkCommand(options: CheckOptions): Promise<number> {
     const messages = catalogsOf(project);
     problems.push(
       ...notificationProblems(project.manifest, readCatalogs(messages), messages.layout),
+      ...pointProblems(project),
     );
     if (options.ts !== false) {
       problems.push(...(await checkTs(project)));
