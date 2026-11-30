@@ -1236,8 +1236,8 @@ release`. See [`docs/module-registries.md`](../docs/module-registries.md).
 modules.kroma.tv gathers community registries into one: every registry in
 [`apps/modules/community.json`](../apps/modules/community.json) is served again
 at `https://modules.kroma.tv/community`, and shown in the Community section
-under the official modules. A server reaches all of them with one switch,
-Community modules under Admin → Modules → Registries, or by adding that URL. A
+under the official modules. A server reaches all of them with one switch, the
+Community row under Admin → Modules → Registries, or by adding that URL. A
 registry joins by pull request, as a plugin joins Obsidian's or Raycast's list.
 Add one entry:
 

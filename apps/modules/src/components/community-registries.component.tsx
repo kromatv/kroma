@@ -158,7 +158,7 @@ export function CommunityRegistries({
       </Column>
       <RegistryUrl
         url={registry}
-        note="A KROMA server can also turn on Community modules under Admin → Modules → Registries."
+        note="Or turn on Community under Admin → Modules → Registries on a KROMA server."
       />
       <Listed registries={registries} />
       <HowToList />

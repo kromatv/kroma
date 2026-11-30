@@ -196,6 +196,24 @@ it releases (see [`modules/README.md`](../modules/README.md#publish-one)).
 Integrity says the bytes are the ones the registry described; the signature says
 who made them, which matters once the registry itself is not trusted.
 
+A server checks the signature after it has hashed the downloaded bytes, and
+keeps the key in the module's `origin.json` (`signer`, also on the installed row
+the Store returns). From then on that module installs, updates and reinstalls
+from a registry only signed by the same key:
+
+| Refusal | When |
+|---|---|
+| `'{id}' {version} carries a signature this server cannot read` | the `signature` is there but is not an Ed25519 key and signature |
+| `'{id}' {version} carries a signature that does not match its bundle` | it does not verify |
+| `'{id}' is pinned to the key that signed it (…), but {version} is unsigned` | an unsigned version of a pinned module |
+| `'{id}' is pinned to the key that signed it (…), but {version} is signed by another key (…)` | another key |
+
+Removing the module drops the pin, so installing it again accepts whatever key
+signs it then: that is the operator's way to follow an author who changed keys.
+An upload or a URL install is the operator's own act; it is held to no pin and
+leaves none. A module installed unsigned takes an unsigned update, and is
+pinned by the first signed version it installs.
+
 ### Where the reference registry gets its modules
 
 Three sources, and the split matters:

@@ -42,6 +42,10 @@ pub struct Origin {
     /// start.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub component_sha256: Option<String>,
+    /// The `ed25519-<base64>` key that signed the version installed from a
+    /// registry. Every later registry install of this id must be signed by it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signer: Option<String>,
 }
 
 /// Where a module being installed came from, as the caller knows it.
@@ -53,6 +57,9 @@ pub struct Source<'a> {
     pub url: Option<&'a str>,
     /// The catalog that listed it was the official one.
     pub official: bool,
+    /// The `ed25519-<base64>` key whose signature over the artifact was
+    /// verified, recorded as the module's pin.
+    pub signer: Option<&'a str>,
     /// What the bundle may declare, for this install to go through.
     pub accept: Accept<'a>,
 }
@@ -113,6 +120,7 @@ impl Origin {
             local_build: false,
             official: false,
             component_sha256: None,
+            signer: None,
         }
     }
 }
@@ -164,6 +172,7 @@ impl Supervisor {
             local_build: false,
             official: source.official,
             component_sha256: std::fs::read(&component).ok().map(|wasm| sha256_hex(&wasm)),
+            signer: source.signer.map(str::to_string),
         };
         write_origin_to(&dir, &origin)
     }

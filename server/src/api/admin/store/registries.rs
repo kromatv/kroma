@@ -1,4 +1,5 @@
-//! The registry list: one pinned official catalog plus any the operator added.
+//! The registry list: one pinned official catalog, the community catalog when
+//! the operator turns it on, plus any the operator added.
 //!
 //! Official is always first and always wins an id clash, so a third-party
 //! registry cannot shadow an official module with its own build. Everything a
@@ -21,6 +22,10 @@ const MAX_NAME_LEN: usize = 64;
 const MAX_URL_LEN: usize = 512;
 
 pub const OFFICIAL_NAME: &str = "Official";
+const COMMUNITY_NAME: &str = "Community";
+const COMMUNITY_URL: &str = "https://modules.kroma.tv/community/registry.json";
+const COMMUNITY_SETTING: &str = "moduleCommunityRegistry";
+const ALREADY_LISTED: &str = "not consulted: already listed";
 
 /// One registry after normalization, with the reason it will not be consulted
 /// when there is one. Fetching and the admin editor read the same list, so the
@@ -29,6 +34,7 @@ pub struct Registry {
     pub name: String,
     pub url: String,
     pub official: bool,
+    pub community: bool,
     pub enabled: bool,
     pub skipped: Option<&'static str>,
 }
@@ -80,8 +86,8 @@ pub fn stored(state: &SharedState) -> Vec<StoredRegistry> {
         .collect()
 }
 
-/// Every registry in precedence order: the official slot, then each stored entry
-/// normalized and vetted.
+/// Every registry in precedence order: the official slot, the community slot,
+/// then each stored entry normalized and vetted.
 ///
 /// `moduleRegistryUrl` says WHERE the official catalog lives, so an operator who
 /// pointed the Store at their own keeps exactly that one rather than gaining the
@@ -90,44 +96,76 @@ pub fn stored(state: &SharedState) -> Vec<StoredRegistry> {
 /// cleartext hands an on-path attacker both halves. The official slot keeps its
 /// tolerance for any scheme — it is one deliberate override, and the test harness
 /// points it at a loopback server.
-pub fn considered(official_url: String, stored: Vec<StoredRegistry>) -> Vec<Registry> {
+pub fn considered(
+    official_url: String,
+    community: bool,
+    stored: Vec<StoredRegistry>,
+) -> Vec<Registry> {
     let mut seen: HashSet<String> = [official_url.trim().to_string()].into_iter().collect();
     let mut accepted = 0usize;
     let official = Registry {
         name: OFFICIAL_NAME.to_string(),
         url: official_url,
         official: true,
+        community: false,
         enabled: true,
         skipped: None,
     };
-    std::iter::once(official)
-        .chain(stored.into_iter().map(|entry| {
-            let url = entry.url.trim().to_string();
-            let name: String = entry.name.trim().chars().take(MAX_NAME_LEN).collect();
-            let name = if name.is_empty() { url.clone() } else { name };
-            let skipped = if !entry.enabled {
-                Some("disabled")
-            } else if url.len() > MAX_URL_LEN {
-                Some("not consulted: the URL is too long")
-            } else if !url.starts_with("https://") {
-                Some("not consulted: a registry URL must be https")
-            } else if !seen.insert(url.clone()) {
-                Some("not consulted: already listed")
-            } else if accepted >= MAX_EXTRA_REGISTRIES {
-                Some("not consulted: past the registry limit")
-            } else {
-                accepted += 1;
-                None
-            };
-            Registry {
-                name,
-                url,
-                official: false,
-                enabled: entry.enabled,
-                skipped,
-            }
-        }))
+    let community = community_slot(community, &mut seen);
+    [official, community]
+        .into_iter()
+        .chain(
+            stored
+                .into_iter()
+                .map(|entry| added(entry, &mut seen, &mut accepted)),
+        )
         .collect()
+}
+
+fn community_slot(enabled: bool, seen: &mut HashSet<String>) -> Registry {
+    let skipped = if !enabled {
+        Some("disabled")
+    } else if !seen.insert(COMMUNITY_URL.to_string()) {
+        Some(ALREADY_LISTED)
+    } else {
+        None
+    };
+    Registry {
+        name: COMMUNITY_NAME.to_string(),
+        url: COMMUNITY_URL.to_string(),
+        official: false,
+        community: true,
+        enabled,
+        skipped,
+    }
+}
+
+fn added(entry: StoredRegistry, seen: &mut HashSet<String>, accepted: &mut usize) -> Registry {
+    let url = entry.url.trim().to_string();
+    let name: String = entry.name.trim().chars().take(MAX_NAME_LEN).collect();
+    let name = if name.is_empty() { url.clone() } else { name };
+    let skipped = if !entry.enabled {
+        Some("disabled")
+    } else if url.len() > MAX_URL_LEN {
+        Some("not consulted: the URL is too long")
+    } else if !url.starts_with("https://") {
+        Some("not consulted: a registry URL must be https")
+    } else if !seen.insert(url.clone()) {
+        Some(ALREADY_LISTED)
+    } else if *accepted >= MAX_EXTRA_REGISTRIES {
+        Some("not consulted: past the registry limit")
+    } else {
+        *accepted += 1;
+        None
+    };
+    Registry {
+        name,
+        url,
+        official: false,
+        community: false,
+        enabled: entry.enabled,
+        skipped,
+    }
 }
 
 // `claimed` carries precedence across the walk: whoever inserts an id first
@@ -164,7 +202,11 @@ fn merge_one(
 pub async fn fetch_all(state: &SharedState, sup: &Supervisor) -> Vec<Fetched> {
     let mut claimed: HashSet<String> = HashSet::new();
     let mut out = Vec::new();
-    for registry in considered(catalog::registry_url(state), stored(state)) {
+    for registry in considered(
+        catalog::registry_url(state),
+        community_on(state),
+        stored(state),
+    ) {
         if registry.skipped.is_some() {
             out.push(Fetched {
                 registry,
@@ -184,6 +226,10 @@ pub async fn fetch_all(state: &SharedState, sup: &Supervisor) -> Vec<Fetched> {
         out.push(fetched);
     }
     out
+}
+
+fn community_on(state: &SharedState) -> bool {
+    state.settings.get_bool(COMMUNITY_SETTING, false)
 }
 
 /// The merged catalog for install and update resolution.
@@ -241,6 +287,7 @@ pub fn status(fetched: &[Fetched]) -> Value {
                 "name": f.registry.name,
                 "url": f.registry.url,
                 "official": f.registry.official,
+                "community": f.registry.community,
                 "enabled": f.registry.enabled,
                 "skipped": f.registry.skipped,
                 "error": f.error,
@@ -261,6 +308,7 @@ mod tests {
             name: name.into(),
             url: url.into(),
             official,
+            community: false,
             enabled: true,
             skipped: None,
         }
@@ -311,6 +359,7 @@ mod tests {
     fn every_rejected_entry_is_kept_with_the_reason_it_was_skipped() {
         let out = considered(
             "https://official".into(),
+            false,
             vec![
                 stored_entry("Cleartext", "http://insecure/modules.json", true),
                 stored_entry("Disabled", "https://off/modules.json", false),
@@ -323,7 +372,7 @@ mod tests {
         assert!(out[0].official, "official is first, so it claims ids first");
         assert!(out[0].skipped.is_none());
         // Nothing is dropped: the editor must be able to show and fix each one.
-        let extras = &out[1..];
+        let extras = &out[2..];
         assert_eq!(extras.len(), 6);
         let skipped: Vec<bool> = extras.iter().map(|c| c.skipped.is_some()).collect();
         assert_eq!(skipped, vec![true, true, false, true, true, false]);
@@ -339,8 +388,8 @@ mod tests {
         let many = (0..MAX_EXTRA_REGISTRIES + 5)
             .map(|i| stored_entry("r", &format!("https://r{i}/modules.json"), true))
             .collect();
-        let out = considered("https://official".into(), many);
-        let extras = &out[1..];
+        let out = considered("https://official".into(), false, many);
+        let extras = &out[2..];
         assert_eq!(
             extras.iter().filter(|c| c.skipped.is_none()).count(),
             MAX_EXTRA_REGISTRIES
@@ -356,9 +405,10 @@ mod tests {
     fn a_long_name_is_truncated_once_for_both_the_fetch_and_the_editor() {
         let out = considered(
             "https://official".into(),
+            false,
             vec![stored_entry(&"x".repeat(200), "https://a", true)],
         );
-        assert_eq!(out[1].name.chars().count(), MAX_NAME_LEN);
+        assert_eq!(out[2].name.chars().count(), MAX_NAME_LEN);
     }
 
     #[test]
@@ -366,9 +416,77 @@ mod tests {
         let long = format!("https://x/{}", "y".repeat(MAX_URL_LEN));
         let out = considered(
             "https://official".into(),
+            false,
             vec![stored_entry("Long", &long, true)],
         );
-        assert_eq!(out[1].skipped, Some("not consulted: the URL is too long"));
+        assert_eq!(out[2].skipped, Some("not consulted: the URL is too long"));
+    }
+
+    #[test]
+    fn the_community_registry_comes_after_the_official_one_and_before_the_added_ones() {
+        let added = vec![stored_entry("Mine", "https://mine/registry.json", true)];
+
+        let out = considered("https://official".into(), true, added);
+
+        let urls: Vec<&str> = out.iter().map(|r| r.url.as_str()).collect();
+        assert_eq!(
+            urls,
+            [
+                "https://official",
+                COMMUNITY_URL,
+                "https://mine/registry.json"
+            ]
+        );
+        assert!(out[1].community && !out[1].official);
+        assert_eq!(out[1].name, "Community");
+        assert!(out[1].skipped.is_none());
+    }
+
+    #[test]
+    fn the_community_registry_turned_off_is_listed_as_disabled() {
+        let out = considered("https://official".into(), false, Vec::new());
+
+        assert!(out[1].community);
+        assert!(!out[1].enabled);
+        assert_eq!(out[1].skipped, Some("disabled"));
+    }
+
+    #[test]
+    fn an_added_registry_at_the_community_url_is_already_listed_once_community_is_on() {
+        let added = vec![stored_entry("Copy", COMMUNITY_URL, true)];
+
+        let out = considered("https://official".into(), true, added);
+
+        assert_eq!(out[2].skipped, Some(ALREADY_LISTED));
+    }
+
+    #[test]
+    fn an_added_registry_at_the_community_url_is_consulted_while_community_is_off() {
+        let added = vec![stored_entry("Copy", COMMUNITY_URL, true)];
+
+        let out = considered("https://official".into(), false, added);
+
+        assert!(out[2].skipped.is_none());
+        assert!(!out[2].community);
+    }
+
+    #[tokio::test]
+    async fn the_community_registry_is_off_until_the_operator_turns_it_on() {
+        let t = crate::api::test_support::test_app();
+
+        let on = community_on(&t.state);
+
+        assert!(!on);
+    }
+
+    #[tokio::test]
+    async fn the_community_registry_is_consulted_once_its_setting_is_on() {
+        let t = crate::api::test_support::test_app();
+        crate::api::test_support::store_settings(&t, &[(COMMUNITY_SETTING, json!(true))]);
+
+        let on = community_on(&t.state);
+
+        assert!(on);
     }
 
     #[tokio::test]

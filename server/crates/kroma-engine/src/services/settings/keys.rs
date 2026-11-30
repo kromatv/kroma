@@ -80,6 +80,7 @@ fn declared() -> Declared {
     // api/admin/store/registries.rs): the list is operator input pointing at
     // third-party catalogs of native code.
     m.core_only("moduleRegistries", json!([]));
+    m.core_only("moduleCommunityRegistry", json!(false));
     m.module_declared("uiLanguage", json!("Français"));
     metadata_keys(&mut m);
     m.module_declared("timezone", json!("Europe/Zurich (UTC+1)"));

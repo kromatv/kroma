@@ -9,6 +9,7 @@
 //! [`registries`]): one pinned official catalog, whose URL the
 //! `moduleRegistryUrl` setting overrides, plus any the operator added.
 
+mod artifact;
 mod catalog;
 mod events;
 pub mod install;
@@ -16,6 +17,7 @@ pub mod offers;
 mod plan;
 mod refusal;
 mod registries;
+mod signature;
 
 use std::sync::Arc;
 
@@ -90,6 +92,7 @@ async fn install_url(
                     kind: "url",
                     url: Some(&url),
                     official: false,
+                    signer: None,
                     accept: kroma_module_supervisor::Accept::Anything,
                 },
             )
@@ -231,6 +234,7 @@ async fn install_upload(
                 kind: "upload",
                 url: None,
                 official: false,
+                signer: None,
                 accept: kroma_module_supervisor::Accept::Anything,
             },
         )
@@ -337,7 +341,7 @@ async fn uninstall(
 }
 
 fn installed_json(manifest: &kroma_module_manifest::ModuleManifest) -> Json<Value> {
-    Json(super::store::install::installed_row(manifest))
+    Json(super::store::install::installed_row(manifest, None))
 }
 
 fn bad(msg: &str) -> Response {
