@@ -54,6 +54,7 @@ pub const PRAGMAS: &str = "
     PRAGMA busy_timeout = 30000;
     PRAGMA mmap_size = 268435456;
     PRAGMA cache_size = -16000;
+    PRAGMA soft_heap_limit = 67108864;
     -- ~40 MB checkpoints instead of the 4 MB default: frequent checkpoints
     -- stall readers on HDD during scan/probe bursts.
     PRAGMA wal_autocheckpoint = 10000;
