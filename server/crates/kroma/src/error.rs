@@ -154,4 +154,34 @@ mod tests {
 
         assert_eq!(reported, "403 Forbidden forbidden");
     }
+
+    #[test]
+    fn a_job_failing_with_any_other_error_reports_that_error() {
+        let error = Error::from(anyhow::anyhow!("disk is full"));
+
+        let reported = error.into_anyhow().to_string();
+
+        assert_eq!(reported, "disk is full");
+    }
+
+    #[test]
+    fn an_error_made_here_displays_as_its_status_and_key() {
+        let error = Error::not_found("note.missing");
+
+        let shown = error.to_string();
+
+        assert_eq!(shown, "404 Not Found note.missing");
+    }
+
+    #[test]
+    fn a_bad_request_debugs_as_its_status_and_key_with_no_cause() {
+        let error = Error::bad_request("note.empty");
+
+        let debugged = format!("{error:?}");
+
+        assert_eq!(
+            debugged,
+            r#"Error { status: 400, key: "note.empty", cause: None }"#
+        );
+    }
 }

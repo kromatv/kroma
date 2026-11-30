@@ -141,4 +141,34 @@ mod tests {
             Bare.on_disable(host).await;
         });
     }
+
+    struct Scheduled;
+
+    #[async_trait]
+    impl ServerModule<Arc<testing::StubHost>> for Scheduled {
+        fn id(&self) -> &'static str {
+            "tv.kroma.scheduled"
+        }
+    }
+
+    fn prune(_host: &Arc<testing::StubHost>) -> anyhow::Result<()> {
+        anyhow::bail!("pruned nothing")
+    }
+
+    #[tokio::test]
+    async fn a_module_that_does_not_run_its_jobs_itself_runs_each_job_s_function() {
+        let job = ModuleJob {
+            key: "scheduled.prune",
+            category: "maintenance",
+            schedule: None,
+            run: prune,
+        };
+
+        let ran = Scheduled
+            .run_job(Arc::new(testing::StubHost::new()), &job)
+            .await
+            .unwrap();
+
+        assert_eq!(ran.unwrap_err().to_string(), "pruned nothing");
+    }
 }
