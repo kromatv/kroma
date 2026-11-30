@@ -106,6 +106,18 @@ export function useT(): ModuleTranslate {
   return useScopedT()(id ?? '') as ModuleTranslate;
 }
 
+/** The id of the module the host is rendering, for keys the module never
+ *  spells out itself. */
+export function useScopedModuleId(): ModuleId {
+  const id = useContext(ModuleIdContext);
+  if (id === null) {
+    throw new Error(
+      'a module hook must be used inside a module page (the host mounts ModuleScope)',
+    );
+  }
+  return id;
+}
+
 /** This module's own admin API, bound to `/api/admin/m/<its id>`. Paths are
  *  relative to that mount, so `get('/vpn')` reads the module's own `/vpn`. */
 export function useModuleApi(): ModuleApi {

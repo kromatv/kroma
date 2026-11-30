@@ -5,7 +5,7 @@
 use anyhow::{Context, Result};
 use serde_json::Value;
 
-use kroma_module_sdk::http::Loopback;
+use kroma::http::Loopback;
 
 #[derive(Clone)]
 pub struct Core {
@@ -26,7 +26,7 @@ impl Core {
     pub async fn get(&self, path: &str) -> Result<Value> {
         let url = format!("{}/api{path}", self.base);
         let fetch = Loopback::new().header("Authorization", format!("Bearer {}", self.bearer));
-        kroma_module_sdk::host::run_blocking(move || fetch.get_json::<Value>(&url))
+        kroma::host::run_blocking(move || fetch.get_json::<Value>(&url))
             .await
             .context("core call")?
     }

@@ -7,7 +7,7 @@ use std::sync::Mutex;
 use serde::Serialize;
 use tracing::{info, warn};
 
-use kroma_module_sdk::primitives::now_iso8601;
+use kroma::primitives::now_iso8601;
 
 use crate::address::DeviceAddress;
 use crate::installer::Outcome;
@@ -15,7 +15,7 @@ use crate::{config, discovery, ecp, installer};
 
 const CHANNEL_ZIP: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/channel.zip"));
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct Install {
     pub status: InstallStatus,
@@ -23,7 +23,7 @@ pub struct Install {
     pub at: Option<String>,
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub enum InstallStatus {
     #[default]
@@ -33,7 +33,7 @@ pub enum InstallStatus {
     Failed,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct Device {
     pub serial: String,
@@ -108,7 +108,7 @@ impl Roku {
         };
         for f in found {
             let address = f.address;
-            let info = kroma_module_sdk::host::run_blocking(move || ecp::device_info(address)).await;
+            let info = kroma::host::run_blocking(move || ecp::device_info(address)).await;
             match info {
                 Ok(Ok(info)) => self.remember(&f, info),
                 Ok(Err(e)) => {
@@ -120,7 +120,7 @@ impl Roku {
     }
 
     pub async fn add(&self, address: DeviceAddress) -> anyhow::Result<Device> {
-        let info = kroma_module_sdk::host::run_blocking(move || ecp::device_info(address)).await??;
+        let info = kroma::host::run_blocking(move || ecp::device_info(address)).await??;
         if info.serial.is_empty() {
             anyhow::bail!("{address} answered without a serial number");
         }
@@ -170,7 +170,7 @@ impl Roku {
         };
         let address = device.address;
         let outcome =
-            kroma_module_sdk::host::run_blocking(move || installer::install(address, &password, &zip)).await;
+            kroma::host::run_blocking(move || installer::install(address, &password, &zip)).await;
         let (status, message) = match outcome {
             Ok(Ok(Outcome::Installed)) | Ok(Ok(Outcome::Unchanged)) => {
                 (InstallStatus::Installed, None)
@@ -192,8 +192,7 @@ impl Roku {
             return;
         };
         let address = device.address;
-        let result =
-            kroma_module_sdk::host::run_blocking(move || ecp::launch_dev(address, &server_url)).await;
+        let result = kroma::host::run_blocking(move || ecp::launch_dev(address, &server_url)).await;
         if let Ok(Err(e)) = result {
             warn!(serial, error = %format!("{e:#}"), "roku: launch failed");
         }
@@ -290,7 +289,7 @@ mod tests {
 
     #[test]
     fn the_zip_is_written_once_and_rewritten_when_the_bytes_moved() {
-        let scratch = kroma_module_sdk::testing::temp_dir("roku-zip");
+        let scratch = kroma::testing::temp_dir("roku-zip");
         let roku = Roku::new(scratch.path().to_path_buf());
 
         let path = roku.ensure_zip().unwrap();

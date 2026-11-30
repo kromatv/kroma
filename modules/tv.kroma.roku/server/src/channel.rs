@@ -6,7 +6,7 @@
 use serde::Serialize;
 use serde_json::Value;
 
-use kroma_module_sdk::i18n::Translator;
+use kroma::i18n::Translator;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]

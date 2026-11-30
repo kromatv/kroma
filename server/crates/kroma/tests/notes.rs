@@ -23,11 +23,12 @@ const STEPS: &[Step] = &[Step {
 struct Notes;
 
 impl Module for Notes {
-    fn routes(&self) -> Router {
+    fn routes(&self) -> Routes {
         Router::new()
             .route("/notes/{item}", get(list).post(add))
             .route("/notes", delete(clear))
             .route("/whoami", get(whoami))
+            .into()
     }
 
     fn migrations(&self) -> &'static str {

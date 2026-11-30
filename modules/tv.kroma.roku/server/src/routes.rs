@@ -1,140 +1,107 @@
 //! The two faces of this module: the console's device list and installer,
 //! and the screens the channel on the box asks for.
 
-use std::sync::Arc;
-
-use axum::extract::{Extension, Path, State};
-use axum::http::{HeaderMap, StatusCode};
-use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
-use axum::{Json, Router};
-use serde::Deserialize;
+use kroma::axum::http::HeaderMap;
+use kroma::axum::response::{IntoResponse, Response};
+use kroma::host::{bearer_from_headers, json_error, AuthUser};
+use kroma::prelude::*;
 use serde_json::json;
-
-use kroma_module_sdk::domain::Permission;
-use kroma_module_sdk::host::{bearer_from_headers, json_error, AuthUser, HostCtx};
 
 use crate::address::DeviceAddress;
 use crate::core::Core;
-use crate::state::Roku;
+use crate::state::{Device, Roku};
 use crate::{detail, lan, rows, strings};
 
-pub fn routes<S>(roku: Arc<Roku>) -> Router<S>
-where
-    S: HostCtx + Clone + Send + Sync + 'static,
-{
-    Router::new()
-        .route("/roku", get(status::<S>).put(save_password::<S>))
-        .route("/roku/scan", post(scan::<S>))
-        .route("/roku/add", post(add::<S>))
-        .route("/roku/{serial}/install", post(install::<S>))
-        .route("/roku/{serial}/launch", post(launch::<S>))
-        .route("/channel/home", get(home))
-        .route("/channel/detail/{kind}/{id}", get(detail))
-        .layer(Extension(roku))
+pub fn routes() -> Routes {
+    routes![status, save_password, scan, add, install, launch].merge(
+        Router::new()
+            .route("/channel/home", get(home))
+            .route("/channel/detail/{kind}/{id}", get(detail)),
+    )
 }
 
-fn view(roku: &Roku) -> Response {
-    Json(json!({
-        "serverUrl": lan::server_url(),
-        "hasPassword": !roku.password().is_empty(),
-        "devices": roku.devices(),
-    }))
-    .into_response()
+#[derive(Serialize, kroma::Wire)]
+#[serde(rename_all = "camelCase")]
+pub struct RokuView {
+    server_url: Option<String>,
+    has_password: bool,
+    devices: Vec<Device>,
 }
 
-async fn status<S: HostCtx + Clone>(
-    State(state): State<S>,
-    Extension(roku): Extension<Arc<Roku>>,
-    AuthUser(user): AuthUser,
-) -> Result<Response, Response> {
-    state.require(&user, Permission::SettingsManage)?;
-    Ok(view(&roku))
+impl RokuView {
+    fn of(roku: &Roku) -> Self {
+        Self {
+            server_url: lan::server_url(),
+            has_password: !roku.password().is_empty(),
+            devices: roku.devices(),
+        }
+    }
 }
 
-async fn scan<S: HostCtx + Clone>(
-    State(state): State<S>,
-    Extension(roku): Extension<Arc<Roku>>,
-    AuthUser(user): AuthUser,
-) -> Result<Response, Response> {
-    state.require(&user, Permission::SettingsManage)?;
-    roku.scan().await;
-    Ok(view(&roku))
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct AddBody {
+#[kroma::dto]
+pub struct NewDevice {
     ip: String,
 }
 
-async fn add<S: HostCtx + Clone>(
-    State(state): State<S>,
-    Extension(roku): Extension<Arc<Roku>>,
-    AuthUser(user): AuthUser,
-    Json(body): Json<AddBody>,
-) -> Result<Response, Response> {
-    state.require(&user, Permission::SettingsManage)?;
-    let address = DeviceAddress::parse(&body.ip)
-        .ok_or_else(|| json_error(StatusCode::BAD_REQUEST, "not an address on this network"))?;
-    roku.add(address)
-        .await
-        .map_err(|e| json_error(StatusCode::BAD_GATEWAY, &format!("{e:#}")))?;
-    Ok(view(&roku))
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct PasswordBody {
+#[kroma::dto]
+pub struct Password {
     password: String,
 }
 
-async fn save_password<S: HostCtx + Clone>(
-    State(state): State<S>,
-    Extension(roku): Extension<Arc<Roku>>,
-    AuthUser(user): AuthUser,
-    Json(body): Json<PasswordBody>,
-) -> Result<Response, Response> {
-    state.require(&user, Permission::SettingsManage)?;
-    roku.set_password(&body.password)
-        .map_err(|e| json_error(StatusCode::INTERNAL_SERVER_ERROR, &format!("{e:#}")))?;
-    Ok(view(&roku))
+#[kroma::get("/roku", requires = "settings.manage")]
+async fn status(ctx: Ctx) -> Result<RokuView> {
+    Ok(RokuView::of(&*ctx.state::<Roku>()?))
 }
 
-fn server_url_or_503() -> Result<String, Response> {
+#[kroma::post("/roku/scan", requires = "settings.manage")]
+async fn scan(ctx: Ctx) -> Result<RokuView> {
+    let roku = ctx.state::<Roku>()?;
+    roku.scan().await;
+    Ok(RokuView::of(&roku))
+}
+
+#[kroma::post("/roku/add", requires = "settings.manage")]
+async fn add(ctx: Ctx, device: NewDevice) -> Result<RokuView> {
+    let roku = ctx.state::<Roku>()?;
+    let address = DeviceAddress::parse(&device.ip)
+        .ok_or_else(|| Error::bad_request("not an address on this network"))?;
+    roku.add(address)
+        .await
+        .map_err(|e| Error::new(StatusCode::BAD_GATEWAY, format!("{e:#}")))?;
+    Ok(RokuView::of(&roku))
+}
+
+#[kroma::put("/roku", requires = "settings.manage")]
+async fn save_password(ctx: Ctx, body: Password) -> Result<RokuView> {
+    let roku = ctx.state::<Roku>()?;
+    roku.set_password(&body.password)?;
+    Ok(RokuView::of(&roku))
+}
+
+#[kroma::post("/roku/{serial}/install", requires = "settings.manage")]
+async fn install(ctx: Ctx, serial: String) -> Result<RokuView> {
+    let roku = ctx.state::<Roku>()?;
+    if roku.password().is_empty() {
+        return Err(Error::bad_request("no developer password"));
+    }
+    roku.install(&serial, server_url()?).await;
+    Ok(RokuView::of(&roku))
+}
+
+#[kroma::post("/roku/{serial}/launch", requires = "settings.manage")]
+async fn launch(ctx: Ctx, serial: String) -> Result<RokuView> {
+    let roku = ctx.state::<Roku>()?;
+    roku.launch(&serial, server_url()?).await;
+    Ok(RokuView::of(&roku))
+}
+
+fn server_url() -> Result<String> {
     lan::server_url().ok_or_else(|| {
-        json_error(
+        Error::new(
             StatusCode::SERVICE_UNAVAILABLE,
             "no LAN address to hand the box",
         )
     })
-}
-
-async fn install<S: HostCtx + Clone>(
-    State(state): State<S>,
-    Extension(roku): Extension<Arc<Roku>>,
-    AuthUser(user): AuthUser,
-    Path(serial): Path<String>,
-) -> Result<Response, Response> {
-    state.require(&user, Permission::SettingsManage)?;
-    if roku.password().is_empty() {
-        return Err(json_error(StatusCode::BAD_REQUEST, "no developer password"));
-    }
-    let server_url = server_url_or_503()?;
-    roku.install(&serial, server_url).await;
-    Ok(view(&roku))
-}
-
-async fn launch<S: HostCtx + Clone>(
-    State(state): State<S>,
-    Extension(roku): Extension<Arc<Roku>>,
-    AuthUser(user): AuthUser,
-    Path(serial): Path<String>,
-) -> Result<Response, Response> {
-    state.require(&user, Permission::SettingsManage)?;
-    let server_url = server_url_or_503()?;
-    roku.launch(&serial, server_url).await;
-    Ok(view(&roku))
 }
 
 fn core_for(headers: &HeaderMap) -> Result<Core, Response> {
@@ -148,10 +115,10 @@ async fn home(AuthUser(user): AuthUser, headers: HeaderMap) -> Result<Response, 
     let core = core_for(&headers)?;
     let strings = strings::for_user(&user);
     let (continuing, sections) =
-        tokio::join!(core.get_or_null("/continue"), core.get_or_null("/home"));
+        kroma::tokio::join!(core.get_or_null("/continue"), core.get_or_null("/home"));
     let mut screen = rows::home(strings, &continuing, &sections);
     if screen.len() <= 1 {
-        let (movies, shows) = tokio::join!(
+        let (movies, shows) = kroma::tokio::join!(
             core.get_or_null("/movies?view=card"),
             core.get_or_null("/shows")
         );
@@ -204,27 +171,32 @@ async fn detail(
 
 #[cfg(test)]
 mod tests {
-    use axum::body::Body;
-    use axum::http::header::{AUTHORIZATION, CONTENT_TYPE};
-    use axum::http::Request;
+    use kroma::axum::body::Body;
+    use kroma::axum::http::header::{AUTHORIZATION, CONTENT_TYPE};
+    use kroma::axum::http::Request;
+    use kroma::testing::{with_state, StubHost};
     use tower::ServiceExt;
 
-    use kroma_module_sdk::host::testing::StubHost;
-
     use crate::test_support::user;
+    use crate::RokuModule;
 
     use super::*;
 
     async fn add_by_hand(ip: &str) -> StatusCode {
-        let host = StubHost::new().with_session("tok", user(None));
-        let app = routes::<StubHost>(crate::roku_service(std::path::Path::new("/nowhere")))
-            .with_state(host);
+        let admin = kroma::domain::User {
+            permissions: vec![Permission::SettingsManage],
+            ..user(None)
+        };
+        let host = with_state(&RokuModule, StubHost::new().with_session("tok", admin));
         let request = Request::post("/roku/add")
             .header(AUTHORIZATION, "Bearer tok")
             .header(CONTENT_TYPE, "application/json")
             .body(Body::from(json!({ "ip": ip }).to_string()))
             .unwrap();
 
+        let app = RokuModule
+            .routes()
+            .with_state(kroma::testing::ctx(host).into());
         app.oneshot(request).await.unwrap().status()
     }
 

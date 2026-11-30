@@ -4,13 +4,14 @@
 // pages vanish just like its nav. A path no module claims renders the
 // `notFound` the route hands down.
 
-import { type KromaHost, ModuleLoading, ModuleScope, ModuleUnavailable } from '@kromatv/module-sdk';
-import { type ReactNode, Suspense, useMemo } from 'react';
+import { type KromaHost, ModuleLoading, ModuleUnavailable } from '@kromatv/module-sdk';
+import { type ReactNode, useMemo } from 'react';
 import {
   useModuleHostValue,
   useModuleRouteMatch,
   useModuleT,
 } from '#web/modules/module-host-provider.component';
+import { ModulePageFrame } from '#web/modules/module-page-frame.component';
 
 interface ModuleRouteOutletProps {
   path: string;
@@ -52,10 +53,8 @@ export function ModuleRouteOutlet({ path, notFound }: Readonly<ModuleRouteOutlet
   }
   const Panel = match.route.component;
   return (
-    <Suspense fallback={<ModuleLoading />}>
-      <ModuleScope id={match.route.moduleId}>
-        <Panel host={scopedHost} />
-      </ModuleScope>
-    </Suspense>
+    <ModulePageFrame key={path} moduleId={match.route.moduleId}>
+      <Panel host={scopedHost} />
+    </ModulePageFrame>
   );
 }

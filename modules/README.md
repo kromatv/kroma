@@ -113,8 +113,8 @@ use kroma::prelude::*;
 pub struct Notes;
 
 impl Module for Notes {
-    fn routes(&self) -> Router {
-        Router::new().route("/notes/{item}", get(list).post(add))
+    fn routes(&self) -> Routes {
+        routes![list, add]
     }
 
     fn jobs(&self) -> Jobs {
@@ -122,9 +122,16 @@ impl Module for Notes {
     }
 }
 
-async fn list(ctx: Ctx, user: User, Path(item): Path<String>) -> Result<Json<Vec<Note>>> {
+#[kroma::dto]
+pub struct Note {
+    id: i64,
+    body: String,
+}
+
+#[kroma::get("/notes/{item}")]
+async fn list(ctx: Ctx, user: User, item: String) -> Result<Vec<Note>> {
     let sql = "SELECT id, body FROM notes WHERE user_id = ?1 AND item_id = ?2";
-    Ok(Json(ctx.store().all(sql, (user.id.clone(), item)).await?))
+    Ok(ctx.store().all(sql, (user.id.clone(), item)).await?)
 }
 ```
 
@@ -150,6 +157,49 @@ client translates; any other error a `?` lifts is logged and answered as a
 `500` without its text. A point handler returns `Reply<T>`, the envelope a
 peer's `call` reads, from `.into()` on its `Result`. Blocking work other than a
 query runs in `kroma::blocking(|| ...)`.
+
+### Routes
+
+A route is an `async fn` under `#[kroma::get]`, `post`, `put` or `delete`, and
+`routes![..]` mounts the ones it names. The arguments are plain types, told
+apart by what they are:
+
+- a name the path holds (`item` in `/notes/{item}`, `rest` in `/files/{*rest}`)
+  is that parameter, parsed as its type;
+- `Ctx` is the host, `User` the signed-in caller, `Option<User>` one who may be
+  absent;
+- anything else is the JSON body: one at most, and only on a `POST` or a `PUT`.
+
+The handler returns a type serialized as JSON, `()` for a `204`, or a `Result`
+of either. `requires = "settings.manage"` answers `403` to an account without
+that permission before the handler runs; a misspelled permission does not
+compile.
+
+```rust
+#[kroma::dto]
+pub struct NewNote {
+    body: String,
+}
+
+#[kroma::post("/notes/{item}", requires = "settings.manage")]
+async fn add(ctx: Ctx, user: User, item: String, note: NewNote) -> Result<Note> {
+    let sql = "INSERT INTO notes (user_id, item_id, body) VALUES (?1, ?2, ?3) RETURNING id, body";
+    Ok(ctx.store().one(sql, (user.id.clone(), item, note.body)).await?)
+}
+```
+
+Every type a route takes or returns derives `kroma::Wire`, the JSON Schema the
+CLI writes the page's client from. `#[kroma::dto]` is the short form: it derives
+`Serialize`, `Deserialize`, `Default` and `Wire`, with camelCase fields and a
+default for any field the JSON leaves out. A type the module only sends, holding
+a field that has no `Default`, derives `Serialize` and `kroma::Wire` instead.
+`Wire` follows serde's `rename_all`, `rename`, `skip` and `transparent`, and
+refuses generics, `flatten`, an enum carrying data and a type that contains
+itself.
+
+A plain axum route still mounts, beside the others, with
+`routes![list].merge(Router::new().route(..))`. It gets no hook in the
+generated client.
 
 What only the running host knows, such as its data directory, or what outlives
 a request is the module's state, built once and reached from every `Ctx`:
@@ -700,6 +750,37 @@ statically read from the host as they load; the server folds it into the module
 list, and the host hands over only that at boot. The rest, the kit included, arrives when a module page, slot or panel
 first renders. An entry that imports the kit at its top level makes every page
 of the app load it, whether or not the module shows anything there.
+
+A page reaches its server through `ui/src/api.gen.ts`, which `kroma dev`,
+`kroma build` and `kroma check` write from the server's attribute routes. The
+crate's binary prints them when run natively with `--api`. The file holds a zod
+schema and a type for every `Wire` type, and a hook for every route, named after
+the handler:
+
+```tsx
+import { useAdd, useList } from './api.gen';
+
+export function NotesPage({ item }: Readonly<{ item: string }>) {
+  const notes = useList({ item });
+  const add = useAdd();
+  return <NoteList notes={notes} onAdd={(body) => add.run({ item, body })} busy={add.busy} />;
+}
+```
+
+A `GET` hook returns the parsed answer and suspends until it arrives; its query
+key is the module and the route, with the parameters filled in. Any other
+method's hook returns `run`, `busy` and `error`: `run` puts the path parameters
+in the path and sends the rest as the body, resolves to the answer or to
+`undefined` when the call failed, and refreshes every `GET` route whose path
+begins the mutation's own. `error` is what the server said, or a translated
+"the action did not go through". Commit the file: the frontend's typecheck
+reads it.
+
+The host renders every module page inside a loading state, the module's scope
+and an error boundary. A page does not render `ModuleLoading` or `ModuleFailed`
+itself: a `GET` hook that is still waiting shows the first, one that failed shows
+the second with a retry, and a route that answered `403` shows the access-denied
+panel.
 
 ### Strings
 

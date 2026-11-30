@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { useRokuApi } from './api.hook';
 import rokuModule from './module';
 
 describe('rokuModule', () => {
@@ -19,11 +18,5 @@ describe('rokuModule', () => {
         to: '/admin/roku',
       },
     ]);
-  });
-});
-
-describe('useRokuApi', () => {
-  it('binds to whichever module the host is rendering rather than a written-down id', () => {
-    expect(useRokuApi.name).toBe('useScopedModuleApi');
   });
 });

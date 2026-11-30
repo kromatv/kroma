@@ -2344,6 +2344,7 @@
     "modulePermissions.verdictRun": "a0aa0576 9dc221ec",
     "modulePermissions.writeOnly": "6099c7c5 40554927",
     "modules.accessDenied": "d27877f1 64ff847c",
+    "modules.actionFailed": "5e7c942a e98c6033",
     "modules.errorDetails": "5531f209 44fe508e",
     "modules.errorNotRunning": "03d526e1 fbacf111",
     "modules.errorNotRunningHint": "b42c95ec a47fe827",

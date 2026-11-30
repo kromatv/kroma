@@ -1,6 +1,7 @@
 import { existsSync, watch } from 'node:fs';
 import { join, relative } from 'node:path';
 import { packForDev } from '../bundle/pack';
+import { writeApiClient } from '../api/api-client';
 import { buildComponent, targetDir } from '../cargo';
 import { buildFrontend } from '../fe/build';
 import { openProject, type Project } from '../project';
@@ -72,6 +73,7 @@ class Loop {
     try {
       if (parts.has('server')) {
         this.binPath = await buildComponent(this.project, this.dir, 'dev');
+        await writeApiClient(this.project, this.dir);
       }
       if (parts.has('ui')) {
         writeMessageTypes([this.project]);

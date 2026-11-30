@@ -1,5 +1,5 @@
 use kroma_module_host::ServerModule;
-use kroma_module_wire::Lifecycle;
+use kroma_module_wire::{Api, Lifecycle};
 
 use crate::events::wanted_topics;
 use crate::jobs::job_specs;
@@ -11,5 +11,6 @@ pub(crate) fn declared(modules: &[Box<dyn ServerModule<RemoteHost>>]) -> anyhow:
         migrations: declared_migrations(modules)?,
         jobs: job_specs(modules),
         events: wanted_topics(modules),
+        api: modules.iter().filter_map(|module| module.api()).reduce(Api::merge),
     })
 }

@@ -3,18 +3,19 @@ __DB_USE__use kroma::prelude::*;
 pub struct __STRUCT__;
 
 impl Module for __STRUCT__ {
-    fn routes(&self) -> Router {
-        Router::new().route("/hello", get(hello))
+    fn routes(&self) -> Routes {
+        routes![hello]
     }
 __STEPS__}
 
-#[derive(Serialize)]
+#[kroma::dto]
 struct Hello {
     answer: String,
 }
 
-async fn hello(user: User) -> Json<Hello> {
-    Json(Hello {
+#[kroma::get("/hello")]
+async fn hello(user: User) -> Hello {
+    Hello {
         answer: format!("hello, {}", user.username),
-    })
+    }
 }

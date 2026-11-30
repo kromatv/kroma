@@ -16,10 +16,10 @@ const Dependencies = z.looseObject({
   devDependencies: z.record(z.string(), z.string()).optional(),
 });
 
-// The package a module imports `useT` from, which is the one its key
-// declaration has to augment: the published SDK, or the workspace package for
-// a module that lives in the KROMA repository.
-function sdkOf(project: Project): string {
+/** The package a module imports `useT` from, which is the one its key
+ *  declaration has to augment: the published SDK, or the workspace package for
+ *  a module that lives in the KROMA repository. */
+export function sdkOf(project: Project): string {
   const path = join(project.dir, 'package.json');
   if (!existsSync(path)) {
     return PUBLIC_NAME;

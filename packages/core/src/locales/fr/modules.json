@@ -1,5 +1,6 @@
 {
   "modules.accessDenied": "Accès refusé",
+  "modules.actionFailed": "L'action n'a pas abouti",
   "modules.errorDetails": "Détails",
   "modules.errorNotRunning": "Le module est installé, mais son processus est arrêté.",
   "modules.errorNotRunningHint": "Il n'a peut-être pas réussi à démarrer. Le redémarrer résout généralement le problème.",

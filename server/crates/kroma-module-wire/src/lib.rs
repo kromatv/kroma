@@ -6,6 +6,7 @@
 //! this and never the crates that give these types meaning.
 
 mod accounts;
+mod api;
 mod audience;
 mod lifecycle;
 mod metadata;
@@ -14,6 +15,7 @@ mod notifications;
 mod streams;
 
 pub use accounts::*;
+pub use api::*;
 pub use audience::*;
 pub use lifecycle::*;
 pub use metadata::*;

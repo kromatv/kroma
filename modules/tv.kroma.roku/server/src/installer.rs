@@ -5,7 +5,7 @@ use std::path::Path;
 
 use anyhow::Result;
 
-use kroma_module_sdk::http::{Fetch, FormPart};
+use kroma::http::{Fetch, FormPart};
 
 use crate::address::DeviceAddress;
 
