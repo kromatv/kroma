@@ -10,8 +10,17 @@ export const login = defineCommand({
       required: false,
       description: 'The server URL (default: http://localhost:4040)',
     },
-    email: { type: 'string', description: 'Email or username (KROMA_EMAIL)' },
-    password: { type: 'string', description: 'Password (KROMA_PASSWORD)' },
+    email: {
+      type: 'string',
+      description: 'Sign in with a password: email or username (KROMA_EMAIL)',
+    },
+    password: { type: 'string', description: 'Sign in with a password (KROMA_PASSWORD)' },
+    browser: {
+      type: 'boolean',
+      default: true,
+      description: 'Open the approval page in a browser',
+      negativeDescription: 'Only print the approval link',
+    },
   },
   run: ({ args }) =>
     exitAfter(
@@ -20,6 +29,7 @@ export const login = defineCommand({
           server: text(args.server),
           email: text(args.email),
           password: text(args.password),
+          browser: args.browser,
         }),
       ),
     ),
