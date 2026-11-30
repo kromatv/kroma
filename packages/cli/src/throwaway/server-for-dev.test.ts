@@ -1,0 +1,128 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_IMAGE } from './find-server';
+import { fakeIo, SERVER_BINARY } from './io.fixture';
+import { serverForDev } from './server-for-dev';
+
+const work = mkdtempSync(join(tmpdir(), 'kroma-throwaway-'));
+afterAll(() => rmSync(work, { recursive: true, force: true }));
+
+const outside = join(work, 'tv.acme.notes');
+mkdirSync(outside);
+
+function checkout(): string {
+  const repo = mkdtempSync(join(work, 'repo-'));
+  mkdirSync(join(repo, 'server'));
+  writeFileSync(join(repo, 'package.json'), '{}');
+  writeFileSync(join(repo, 'server', 'Cargo.toml'), '[package]\nname = "kroma-server"\n');
+  const module = join(repo, 'modules', 'tv.acme.notes');
+  mkdirSync(module, { recursive: true });
+  return module;
+}
+
+const page = () => new Response('<html></html>');
+
+beforeEach(() => {
+  vi.stubEnv('KROMA_CLI_CONFIG', join(work, 'no-login.json'));
+  vi.stubEnv('KROMA_SERVER', undefined);
+  vi.stubEnv('KROMA_TOKEN', undefined);
+  vi.stubEnv('KROMA_SERVER_BIN', undefined);
+  vi.stubEnv('TMPDIR', work);
+  vi.stubEnv('XDG_CACHE_HOME', work);
+  vi.spyOn(console, 'log').mockImplementation(() => undefined);
+});
+
+describe('serverForDev', () => {
+  it('keeps the running server and its login when something listens on the port', async () => {
+    vi.stubEnv('KROMA_TOKEN', 'login-token');
+    const { io, spawned } = fakeIo({ listening: true });
+
+    const server = await serverForDev({}, checkout(), io);
+
+    expect(server).toEqual({ url: 'http://localhost:4040', token: 'login-token' });
+    expect(spawned).toEqual([]);
+  });
+
+  it('never starts a server for another machine, and asks for its login as before', async () => {
+    const { io, spawned } = fakeIo({ onPath: ['docker'] });
+
+    const server = serverForDev({ server: 'http://nas.local:4040' }, checkout(), io);
+
+    await expect(server).rejects.toThrow('kroma login http://nas.local:4040');
+    expect(spawned).toEqual([]);
+  });
+
+  it('builds the server from the repository the module sits in when nothing listens', async () => {
+    const { io, spawned } = fakeIo();
+
+    const server = await serverForDev({}, checkout(), io);
+
+    expect(server).toEqual({ url: 'http://127.0.0.1:4040', token: 'owner-token' });
+    expect(spawned.map((s) => s.command)).toEqual(['cargo', SERVER_BINARY]);
+    expect(spawned[1]?.options.env).toMatchObject({
+      KROMA_HOST: '127.0.0.1',
+      KROMA_PORT: '4040',
+      KROMA_WEB_DIR: expect.stringMatching(/clients\/web\/dist\/client$/),
+    });
+  });
+
+  it('runs the binary it is given on the port of the address', async () => {
+    const { io, spawned } = fakeIo();
+
+    await serverForDev({ server: 'localhost:4141', serverBin: '/opt/kroma-server' }, outside, io);
+
+    expect(spawned.map((s) => s.command)).toEqual(['/opt/kroma-server']);
+    expect(spawned[0]?.options.env).toMatchObject({ KROMA_PORT: '4141', KROMA_WEB_DIR: '' });
+  });
+
+  it('runs the published image, reachable from this machine only, outside the repository', async () => {
+    const { io, spawned } = fakeIo({ onPath: ['docker'] });
+
+    await serverForDev({}, outside, io);
+
+    const run = spawned.find((s) => s.args[0] === 'run')?.args;
+    expect(spawned[0]?.args).toEqual(['pull', DEFAULT_IMAGE]);
+    expect(run).toEqual(expect.arrayContaining(['--rm', '127.0.0.1:4040:4040', DEFAULT_IMAGE]));
+  });
+
+  it('names every way to a server when this machine has none', async () => {
+    const { io, spawned } = fakeIo();
+
+    const server = serverForDev({}, outside, io);
+
+    await expect(server).rejects.toThrow(
+      /--server-bin.*\n.*repository.*\n.*Docker.*\n.*--server <url>/,
+    );
+    expect(spawned).toEqual([]);
+  });
+
+  it('points at the web client the server serves, and names the owner to sign in as', async () => {
+    const { io } = fakeIo({ routes: { 'GET /': page } });
+
+    await serverForDev({ serverBin: '/opt/kroma-server' }, outside, io);
+
+    const said = vi.mocked(console.log).mock.calls.join('\n');
+    expect(said).toContain('open http://127.0.0.1:4040');
+    expect(said).toMatch(/sign in as dev, password \S{16}/);
+  });
+
+  it('points at the Vite web client inside the repository when the server serves none', async () => {
+    const { io } = fakeIo();
+
+    await serverForDev({ server: 'http://localhost:4141' }, checkout(), io);
+
+    const said = vi.mocked(console.log).mock.calls.join('\n');
+    expect(said).toContain('KROMA_SERVER_URL=http://127.0.0.1:4141 bun run dev:web');
+  });
+
+  it('keeps a server on https to its login, wherever it is', async () => {
+    const { io, spawned } = fakeIo();
+
+    const server = serverForDev({ server: 'https://localhost:4443' }, outside, io);
+
+    await expect(server).rejects.toThrow('kroma login https://localhost:4443');
+    expect(spawned).toEqual([]);
+  });
+});

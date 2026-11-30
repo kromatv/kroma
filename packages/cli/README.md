@@ -6,7 +6,6 @@ crates a module links, and the `kroma` CLI.
 ```bash
 bunx @kromatv/sdk create                 # a few questions, then a project ready to run
 cd tv.acme.notes
-bunx kroma login http://localhost:4040   # once; an account with settings.manage
 bunx kroma dev                    # build, install, rebuild on every save
 bunx kroma check                  # manifest, types, clippy
 bunx kroma audit                  # start it alone and list what it attempts
@@ -43,14 +42,23 @@ packs `module.json` + `module.wasm` + the icon + `fe/` into a zstd tar. The same
 
 `kroma dev` uploads a debug build to the server and re-uploads whatever half
 changed on every save: the server replaces the running module and keeps its
-database. The server can be this machine or another one on the network.
+database. The server can be this machine or another one on the network, after
+`kroma login <server>` once with an account that has `settings.manage`.
+
+With no server listening on `http://localhost:4040`, `kroma dev` runs a
+throwaway one from the published Docker image (`ghcr.io/kromatv/kroma:stable`,
+the server of the release your SDK comes from, on `127.0.0.1` only), creates its
+owner, signs in, and prints the password to open it with. Ctrl+C stops it and
+deletes its data; the demo videos stay in `~/.cache/kroma/demo-media` for the
+next one. `--server-bin <path>` runs a `kroma-server` binary instead, and
+`--server-image` another image.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
 | `create [dir]` | Scaffold a module. `--yes` takes every default; `--kind full\|server\|ui`, `--storage`. |
-| `dev` | Build once, install, then rebuild and reinstall on every save. |
+| `dev` | Build once, install, then rebuild and reinstall on every save. With no server running, starts a throwaway one: `--server-bin`, `--server-image`. |
 | `build [dirs]` | Pack `.kmod` bundles into `dist/modules`. `--out`, `--debug`. |
 | `check [dirs]` | Manifest valid, frontend typed and its imports in bounds, clippy clean here and for `wasm32-wasip2`. `--no-rust`, `--no-ts`. |
 | `install [id]` | Upload a packed bundle to a server. `--file`, `--from`, `--server`, `--token`. |

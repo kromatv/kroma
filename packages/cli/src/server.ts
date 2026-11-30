@@ -14,13 +14,18 @@ export interface ServerOptions {
 }
 
 /** The server a command talks to: the flag, else `KROMA_SERVER`, else the one
- *  `kroma login` was last run against, else localhost. The token follows the
- *  same order through `KROMA_TOKEN` and the login store. */
-export function resolveServer(options: ServerOptions): Server {
-  const config = readConfig();
-  const url = normalizeServer(
+ *  `kroma login` was last run against, else localhost. */
+export function serverUrl(options: ServerOptions, config = readConfig()): string {
+  return normalizeServer(
     options.server || process.env.KROMA_SERVER || config.defaultServer || DEFAULT_SERVER,
   );
+}
+
+/** `serverUrl`, and its token in the same order through `KROMA_TOKEN` and the
+ *  login store. */
+export function resolveServer(options: ServerOptions): Server {
+  const config = readConfig();
+  const url = serverUrl(options, config);
   const token = options.token || process.env.KROMA_TOKEN || config.servers[url]?.token;
   if (!token) {
     throw new Error(

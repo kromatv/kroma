@@ -1,15 +1,16 @@
 import { existsSync, watch } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { packForDev } from '../bundle/pack';
 import { buildComponent, targetDir } from '../cargo';
 import { buildFrontend } from '../fe/build';
 import { openProject, type Project } from '../project';
-import { resolveServer, type Server, type ServerOptions, uploadBundle } from '../server';
+import { type Server, uploadBundle } from '../server';
 import { style } from '../style';
+import { type DevServerOptions, serverForDev } from '../throwaway/server-for-dev';
 import { feOutDir } from './build';
 import { writeMessageTypes } from './i18n';
 
-export interface DevOptions extends ServerOptions {
+export interface DevOptions extends DevServerOptions {
   dir?: string;
   cwd?: string;
 }
@@ -97,8 +98,8 @@ class Loop {
  *  than copy, so the server can be this machine or the NAS. */
 export async function devCommand(options: DevOptions): Promise<number> {
   const cwd = options.cwd ?? process.cwd();
-  const project = openProject(options.dir ? join(cwd, options.dir) : cwd);
-  const server = resolveServer(options);
+  const project = openProject(options.dir ? resolve(cwd, options.dir) : cwd);
+  const server = await serverForDev(options, project.dir);
   const dir = targetDir(cwd, [project]);
   const loop = new Loop(project, server, dir);
   console.log(`${style.bold(project.manifest.id)} -> ${server.url}`);
