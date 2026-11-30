@@ -1,7 +1,7 @@
 use super::super::leading::testing::{
     Picture, carrying, ends_where_its_boxes_end, key, picture, shown, sound_bytes, sounds,
 };
-use super::super::params::testing::{AUD, idr, init, pps, sample, slice, sps};
+use super::super::params::testing::{AUD, idr, init, marked, pps, sample, slice, sps};
 use super::*;
 
 fn header() -> Config {
@@ -50,7 +50,7 @@ fn a_keyframe_leaning_on_sets_sent_before_it_carries_them() {
 
     let pictures = payloads(&served);
     assert_eq!(pictures[2], sample(&[pps(36), idr(3)]));
-    assert_eq!(pictures[0], sample(&[sps(1), pps(36), idr(1)]));
+    assert_eq!(pictures[0], sample(&[sps(1), marked(pps(36), 2), idr(1)]));
     assert_eq!(pictures[3], sample(&[slice(4)]));
 }
 
@@ -118,9 +118,14 @@ fn a_segment_whose_sets_match_its_header_is_served_byte_for_byte() {
 
 #[test]
 fn what_a_segment_leaves_in_effect_is_its_last_set_of_each_kind() {
+    let same = fragment(&[
+        (key(1000, 0), vec![sps(1), pps(36), idr(0)]),
+        (key(1000, 0), vec![idr(0)]),
+    ]);
+
     let left = carried(&leaning(), &header(), Sets::default());
 
-    assert_eq!(left, after(&[sps(1), pps(36), idr(0)]));
+    assert_eq!(left, carried(&same, &header(), Sets::default()));
 }
 
 #[test]
@@ -141,4 +146,73 @@ fn a_fragment_whose_mdat_is_not_where_its_sizes_say_is_served_as_it_came() {
     let (served, _) = restated_from(broken.clone(), &Sets::default());
 
     assert_eq!(served, broken);
+}
+
+#[test]
+fn an_idr_bringing_back_a_set_replaced_since_the_last_idr_carries_it_under_another_mark() {
+    let returning = fragment(&[
+        (key(1000, 0), vec![sps(1), pps(20), idr(1)]),
+        (picture(1000, 0), vec![slice(2)]),
+        (key(1000, 0), vec![sps(1), pps(36), slice(3)]),
+        (picture(1000, 0), vec![slice(4)]),
+        (key(1000, 0), vec![sps(1), pps(20), idr(5)]),
+    ]);
+
+    let (served, _) = restated_from(returning, &Sets::default());
+
+    let pictures = payloads(&served);
+    assert_eq!(pictures[0], sample(&[sps(1), pps(20), idr(1)]));
+    assert_eq!(pictures[2], sample(&[sps(1), marked(pps(36), 1), slice(3)]));
+    assert_eq!(pictures[4], sample(&[sps(1), marked(pps(20), 2), idr(5)]));
+}
+
+#[test]
+fn once_a_set_changes_in_band_each_idr_wears_the_other_mark_than_the_idr_before() {
+    let idrs = fragment(&[
+        (key(1000, 0), vec![pps(36), idr(1)]),
+        (key(1000, 0), vec![pps(36), idr(2)]),
+        (key(1000, 0), vec![pps(36), idr(3)]),
+    ]);
+
+    let (served, _) = restated_from(idrs, &Sets::default());
+
+    assert_eq!(
+        payloads(&served),
+        [(2, 1), (3, 2), (2, 3)].map(|(mark, tag)| sample(&[marked(pps(36), mark), idr(tag)]))
+    );
+}
+
+#[test]
+fn the_mark_alternates_across_segments() {
+    let next = fragment(&[(key(1000, 0), vec![pps(36), idr(2)])]);
+
+    let (served, _) = restated_from(next, &after(&[pps(36), idr(1)]));
+
+    assert_eq!(payloads(&served)[0], sample(&[marked(pps(36), 3), idr(2)]));
+}
+
+#[test]
+fn a_set_restated_on_a_keyframe_between_idrs_wears_the_mark_of_that_keyframe() {
+    let opening = fragment(&[(key(1000, 0), vec![slice(1)])]);
+
+    let (served, _) = restated_from(opening, &after(&[pps(36), idr(0)]));
+
+    assert_eq!(
+        payloads(&served)[0],
+        sample(&[marked(pps(36), 1), slice(1)])
+    );
+}
+
+#[test]
+fn the_header_set_is_restated_on_a_keyframe_whose_mark_differs_from_the_header() {
+    let returned = fragment(&[
+        (key(1000, 0), vec![pps(36), idr(0)]),
+        (key(1000, 0), vec![pps(20), idr(0)]),
+    ]);
+    let opening = fragment(&[(key(1000, 0), vec![idr(1)])]);
+    let before = carried(&returned, &header(), Sets::default());
+
+    let (served, _) = restated_from(opening, &before);
+
+    assert_eq!(payloads(&served)[0], sample(&[marked(pps(20), 2), idr(1)]));
 }

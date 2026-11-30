@@ -1,6 +1,6 @@
 use super::boxes::{Child, read_u32, top, write_u32};
 use super::fragment::{Track, flags, only, tracks};
-use super::params::{Config, Sets};
+use super::params::{Config, Sets, with_ref_idc};
 
 const FIRST_SAMPLE_FLAGS: u32 = 0x00_0004;
 const DURATION: u32 = 0x00_0100;
@@ -48,13 +48,15 @@ struct Insert {
 struct Walk {
     carried: Sets,
     inserts: Vec<Insert>,
+    stamps: Vec<(usize, u8)>,
     at: usize,
 }
 
 impl Walk {
     fn step(&mut self, segment: &[u8], config: &Config, entry: &Entry) -> Option<()> {
         let end = self.at.checked_add(entry.size)?;
-        let access = config.access(segment.get(self.at..end)?);
+        let mut access = config.access(segment.get(self.at..end)?);
+        config.stamp(&mut self.carried, &mut access);
         let bytes = config.restating(&self.carried, &access);
         if (entry.sync || access.keyframe) && !bytes.is_empty() {
             self.inserts.push(Insert {
@@ -62,6 +64,11 @@ impl Walk {
                 size_at: entry.size_at,
                 bytes,
             });
+        }
+        if let Some(stamp) = access.stamp {
+            let at = self.at;
+            self.stamps
+                .extend(access.picture_sets.iter().map(|set| (at + set, stamp)));
         }
         self.carried.carry(&access);
         self.at = end;
@@ -75,11 +82,17 @@ struct Frame {
 }
 
 pub(super) fn restated(segment: Vec<u8>, config: &Config, before: &Sets) -> (Vec<u8>, Sets) {
-    match walk(&segment, config, before) {
-        Some(walk) if walk.inserts.is_empty() => (segment, walk.carried),
-        Some(walk) => (rebuilt(segment, &walk.inserts), walk.carried),
-        None => (segment, before.clone()),
+    let Some(walk) = walk(&segment, config, before) else {
+        return (segment, before.clone());
+    };
+    let Some(frame) = frame(&segment, &walk.inserts) else {
+        return (segment, walk.carried);
+    };
+    let segment = stamped(segment, &walk.stamps);
+    if walk.inserts.is_empty() {
+        return (segment, walk.carried);
     }
+    (rebuilt(segment, &frame, &walk.inserts), walk.carried)
 }
 
 pub(super) fn carried(segment: &[u8], config: &Config, before: Sets) -> Sets {
@@ -91,6 +104,7 @@ fn walk(segment: &[u8], config: &Config, before: &Sets) -> Option<Walk> {
     let mut walk = Walk {
         carried: before.clone(),
         inserts: Vec::new(),
+        stamps: Vec::new(),
         at: video.data,
     };
     for entry in &entries {
@@ -135,10 +149,16 @@ fn run(segment: &[u8], trun: &Child) -> Option<Run> {
     })
 }
 
-fn rebuilt(mut segment: Vec<u8>, inserts: &[Insert]) -> Vec<u8> {
-    let Some(frame) = frame(&segment, inserts) else {
-        return segment;
-    };
+fn stamped(mut segment: Vec<u8>, stamps: &[(usize, u8)]) -> Vec<u8> {
+    for (at, stamp) in stamps {
+        if let Some(header) = segment.get_mut(*at) {
+            *header = with_ref_idc(*header, *stamp);
+        }
+    }
+    segment
+}
+
+fn rebuilt(mut segment: Vec<u8>, frame: &Frame, inserts: &[Insert]) -> Vec<u8> {
     for insert in inserts {
         grow(&mut segment, insert.size_at, insert.bytes.len());
     }
