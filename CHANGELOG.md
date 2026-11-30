@@ -18,6 +18,7 @@ Everything since 0.1.38 (14 August 2026). Each line links the pull requests behi
 - A member can add a title that is not in the library yet to My list ([#580](https://github.com/kromatv/kroma/pull/580))
 - A title outside the library shows its studios and age rating, and its English overview when TMDB has none in the reader's language ([#1062](https://github.com/kromatv/kroma/pull/1062))
 - Cards gather their actions in one menu, and My list replaces Watch later ([#147](https://github.com/kromatv/kroma/pull/147))
+- A row comes to rest with a whole tile at its start after a swipe, a sideways wheel or a paging arrow, on the web, the desktop and the phone ([#1128](https://github.com/kromatv/kroma/pull/1128))
 
 ### Player
 
