@@ -24,6 +24,7 @@ export interface Context {
   refType: string | undefined;
   refName: string | undefined;
   input: string | undefined;
+  targets: string | undefined;
   heading: string;
   now: Date;
 }
@@ -33,21 +34,32 @@ const EPOCH_2020 = Date.UTC(2020, 0, 1);
 /** The build number a moment maps to; strictly increasing, one per minute. */
 export const buildNumber = (now: Date) => Math.floor((now.getTime() - EPOCH_2020) / 60_000);
 
+function releasesTag(ctx: Context): boolean {
+  const packages = ctx.event === 'workflow_dispatch' && ctx.targets === 'packages';
+  return ctx.refType === 'tag' && (ctx.event === 'push' || packages);
+}
+
+function tagVersion(refName: string | undefined): string {
+  if (!refName?.startsWith('v')) {
+    throw new Error(`tag '${refName}' is not vX.Y.Z`);
+  }
+  return refName.slice(1);
+}
+
 /**
  * The one version a run stamps on everything it builds, and the channel it
- * is for. A tag push is a stable release of that tag; a push to main builds
- * the version it is heading for as a candidate, which `deploy.yml` promotes
- * byte for byte; a dispatch builds whatever it was asked for, that same
- * version by default, and publishes nothing.
+ * is for. A tag push is a stable release of that tag, and so is a dispatch of
+ * `packages` at a tag, which is how `deploy.yml` publishes the npm packages
+ * once it has made one; a push to main builds the version it is heading for as
+ * a candidate, which `deploy.yml` promotes byte for byte; any other dispatch
+ * builds whatever it was asked for, that same version by default, and
+ * publishes nothing.
  */
 export function resolveVersion(ctx: Context): Resolved {
   let version: string;
   let channel: Channel;
-  if (ctx.event === 'push' && ctx.refType === 'tag') {
-    if (!ctx.refName?.startsWith('v')) {
-      throw new Error(`tag '${ctx.refName}' is not vX.Y.Z`);
-    }
-    version = ctx.refName.slice(1);
+  if (releasesTag(ctx)) {
+    version = tagVersion(ctx.refName);
     channel = 'stable';
   } else if (ctx.event === 'push') {
     version = ctx.heading;
@@ -80,6 +92,7 @@ export function main(argv: string[]): void {
     refType: process.env.GITHUB_REF_TYPE,
     refName: process.env.GITHUB_REF_NAME,
     input: values.input,
+    targets: process.env.TARGETS_INPUT,
     heading: heading().version ?? manifestVersion(),
     now: new Date(),
   });
