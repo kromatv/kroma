@@ -33,14 +33,13 @@ pub(super) fn stamp(days_old: i64) -> String {
     at.format(&time::format_description::well_known::Rfc3339).unwrap()
 }
 
-pub(super) fn seed(state: &SharedState, film: Film) {
-    test_support::seed_library(state, "lib-movies", "movies");
+fn metadata(film: &Film) -> serde_json::Value {
     let crew = if film.director.is_empty() {
         serde_json::json!([])
     } else {
         serde_json::json!([{ "name": film.director, "job": "Director" }])
     };
-    let meta = serde_json::json!({
+    serde_json::json!({
         "tmdbId": film.tmdb.unwrap_or_else(|| TMDB.fetch_add(1, Ordering::Relaxed)),
         "tmdbUrl": "x",
         "title": film.id,
@@ -50,7 +49,12 @@ pub(super) fn seed(state: &SharedState, film: Film) {
         "genres": [],
         "tmdbGenreIds": film.genres,
         "crew": crew,
-    });
+    })
+}
+
+pub(super) fn seed(state: &SharedState, film: Film) {
+    test_support::seed_library(state, "lib-movies", "movies");
+    let meta = metadata(&film);
     state
         .db
         .get()
