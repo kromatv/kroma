@@ -42,6 +42,7 @@ const DEFENSIVE = new Set([
   // a keystore in the analysis.
   '**/*.jpeg',
   '**/*.gif',
+  '**/*.mp3',
   '**/*.woff',
   '**/*.otf',
   '**/*.keystore',
