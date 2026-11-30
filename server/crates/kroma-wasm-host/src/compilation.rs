@@ -22,11 +22,4 @@ impl Compilation {
         }
         config
     }
-
-    pub(crate) fn name(self) -> &'static str {
-        match self {
-            Self::Optimized => "optimized",
-            Self::Quick => "quick",
-        }
-    }
 }

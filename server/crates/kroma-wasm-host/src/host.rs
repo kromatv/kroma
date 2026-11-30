@@ -150,7 +150,7 @@ impl WasmHost {
     fn stamp_for(&self, key: &str) -> String {
         let mut hasher = DefaultHasher::new();
         self.engine.precompile_compatibility_hash().hash(&mut hasher);
-        format!("{key}-{}-{:x}", self.compilation.name(), hasher.finish())
+        format!("{key}-{:?}-{:x}", self.compilation, hasher.finish())
     }
 
     fn linked(&self, component: &Component) -> Result<ModuleComponent, HostError> {
