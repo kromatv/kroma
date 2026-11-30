@@ -1,5 +1,5 @@
 __DB_USE__use kroma::prelude::*;
-
+__SCHEMA__
 pub struct __STRUCT__;
 
 impl Module for __STRUCT__ {
