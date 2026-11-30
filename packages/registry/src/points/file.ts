@@ -17,7 +17,7 @@ const Expr = z
 
 export const Field = z.union([
   Expr,
-  z.object({
+  z.strictObject({
     type: Expr,
     doc: Doc.optional(),
     aliases: z.array(z.string().nonempty()).optional(),
@@ -33,15 +33,15 @@ export type Field = z.infer<typeof Field>;
 
 const Fields = z.record(z.string().nonempty(), Field);
 
-const StructType = z.object({ doc: Doc.optional(), fields: Fields });
-const EnumType = z.object({
+const StructType = z.strictObject({ doc: Doc.optional(), fields: Fields });
+const EnumType = z.strictObject({
   doc: Doc.optional(),
   enum: z.array(z.string().nonempty()).min(1),
   other: z.string().describe('The value an unknown string reads as.'),
 });
-const UnionType = z.object({
+const UnionType = z.strictObject({
   doc: Doc.optional(),
-  union: z.record(z.string().nonempty(), z.union([Expr, z.object({ fields: Fields })])),
+  union: z.record(z.string().nonempty(), z.union([Expr, z.strictObject({ fields: Fields })])),
   tag: z
     .string()
     .nonempty()
@@ -53,18 +53,18 @@ const UnionType = z.object({
 export const TypeDef = z.union([StructType, EnumType, UnionType]);
 export type TypeDef = z.infer<typeof TypeDef>;
 
-const Example = z.object({ ask: z.json().optional(), answer: z.json().optional() });
+const Example = z.strictObject({ ask: z.json().optional(), answer: z.json().optional() });
 
 export const Envelope = z.enum(['result', 'bare', 'bytes']);
 export type Envelope = z.infer<typeof Envelope>;
 
-export const MethodDef = z.object({
+export const MethodDef = z.strictObject({
   ask: Expr.optional().describe('Left out when the consumer sends no ask: it sends {}.'),
   answer: Expr,
   envelope: Envelope.optional().describe('result ({"Ok": T} or {"Err": text}) unless stated.'),
   optional: z.boolean().optional(),
   limits: z
-    .object({
+    .strictObject({
       askBytes: z.number().int().positive().optional(),
       seconds: z.number().int().positive().optional(),
     })
@@ -77,7 +77,7 @@ export type MethodDef = z.infer<typeof MethodDef>;
 export const Answers = z.enum(['one', 'named', 'every']);
 export type Answers = z.infer<typeof Answers>;
 
-export const PointContract = z.object({
+export const PointContract = z.strictObject({
   version: z.number().int().positive().describe('The major: the same number as the manifests.'),
   revision: z.number().int().positive().describe('+1 for each additive change within the major.'),
   answers: Answers,
@@ -88,7 +88,7 @@ export type PointContract = z.infer<typeof PointContract>;
 
 /** One definer's contract file: `points/<definer>.json`, the source in the
  *  definer's module and a pinned copy in every module that speaks it. */
-export const PointsFile = z.object({
+export const PointsFile = z.strictObject({
   $schema: z.string().optional(),
   definer: z.union([z.literal(CORE_DEFINER), z.string().regex(REVERSE_DNS_ID)]),
   points: z.record(Kebab, PointContract),
