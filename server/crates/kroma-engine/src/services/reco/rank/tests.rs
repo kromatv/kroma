@@ -75,6 +75,24 @@ fn with_no_history_a_title_added_this_month_leads_an_older_one_rated_twice_as_we
 }
 
 #[test]
+fn a_title_added_today_in_the_genre_a_viewer_watched_leads_an_old_one_by_the_same_director() {
+    let mut kin = film("kin", &[HORROR], &[], "Ari Aster");
+    kin.added_at = NOW - 900 * 86_400;
+    let mut cousin = film("cousin", &[HORROR], &[], "Somebody");
+    cousin.added_at = NOW;
+    let mut far = film("far", &[COMEDY], &[], "Nobody");
+    far.added_at = NOW - 900 * 86_400;
+    let catalog = Catalog::build(vec![film("seen", &[HORROR], &[], "Ari Aster"), kin, cousin, far]);
+    let taste = taste_for(&catalog, &["seen"]);
+    let none = HashMap::new();
+    let pool = catalog.titles.iter().filter(|t| t.facts.id != "seen");
+
+    let ranked = rank(&signals(&taste, &none), pool);
+
+    assert_eq!(ids(&ranked), ["cousin", "kin", "far"]);
+}
+
+#[test]
 fn a_rating_few_people_gave_yields_to_a_lower_one_many_gave_once_votes_count() {
     let mut hyped = film("hyped", &[COMEDY], &[], "");
     (hyped.rating, hyped.votes) = (Some(9.0), Some(12));
