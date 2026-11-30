@@ -50,7 +50,11 @@ name: Build & Release
 # synology.yml.
 #
 # Manual runs build artifacts without publishing a Release; `targets` scopes the
-# run (all | spk | desktop | tv | mobile | android).
+# run (all | spk | desktop | tv | mobile | android | tools | packages).
+# `packages` is the npm packages alone (the module SDK, the kit and the TV
+# installer). deploy.yml dispatches it at the tag it has just made, and there it
+# publishes them under `latest` at that version: npm trusts this workflow to
+# publish them, and a tag made with the workflow token starts no run of its own.
 #
 # The per-platform build jobs live in reusable workflows (_release-*.yml) that
 # this file calls; the calling job here carries the SAME gate as the jobs it
@@ -96,7 +100,7 @@ on:
       targets:
         description: 'What to build'
         type: choice
-        options: [all, spk, desktop, tv, mobile, android, tools]
+        options: [all, spk, desktop, tv, mobile, android, tools, packages]
         default: all
         required: false
       distribute:
@@ -144,6 +148,7 @@ jobs:
         run: bun run ci version
         env:
           VERSION_INPUT: ${{ github.event.inputs.version }}
+          TARGETS_INPUT: ${{ github.event.inputs.targets }}
           GH_TOKEN: ${{ github.token }}
       # deploy.yml promotes the version this run stamped, read back from here
       # rather than worked out again once other tags may exist.
@@ -322,8 +327,9 @@ jobs:
   # `@kromatv/module-sdk`, the one public package: the declarations of the SDK,
   # the kit and their closure, the Rust crates a module links, and the `kroma`
   # CLI, all built into one tarball stamped with this run's version. A
-  # candidate publishes under the `canary` dist-tag, a stable tag under
-  # `latest`; a dispatch publishes nothing. Not in the candidate gate: a module
+  # candidate publishes under the `canary` dist-tag, a stable release (the
+  # `packages` dispatch deploy.yml makes at its tag) under `latest`; any other
+  # dispatch publishes nothing. Not in the candidate gate: a module
   # author's toolchain must not hold a server release. The tarball is proven by
   # scaffolding a module from it alone and building it before anything ships.
   sdk:
@@ -366,6 +372,9 @@ jobs:
         run: >-
           bun run ci npm publish dist/sdk/kromatv-sdk-*.tgz --provenance
           --tag "${{ needs.version.outputs.channel == 'candidate' && 'canary' || 'latest' }}"
+      - name: latest is this version
+        if: needs.version.outputs.channel == 'stable'
+        run: .github/scripts/npm-latest-is.sh @kromatv/sdk "${{ needs.version.outputs.version }}"
 
   # ------------------------------------------------------------------- Kit ---
 
@@ -420,6 +429,9 @@ jobs:
         run: >-
           bun run ci npm publish packages/ui/dist/*.tgz --provenance
           --tag "${{ needs.version.outputs.channel == 'candidate' && 'canary' || 'latest' }}"
+      - name: latest is this version
+        if: needs.version.outputs.channel == 'stable'
+        run: .github/scripts/npm-latest-is.sh @kromatv/ui "${{ needs.version.outputs.version }}"
 
   # ---------------------------------------------------------- TV installer ---
 
@@ -482,6 +494,9 @@ jobs:
         run: >-
           bun run ci npm publish packages/installer/dist/npm/kromatv-installer-*.tgz --provenance
           --tag "${{ needs.version.outputs.channel == 'candidate' && 'canary' || 'latest' }}"
+      - name: latest is this version
+        if: needs.version.outputs.channel == 'stable' && steps.registry.outputs.published == 'true'
+        run: .github/scripts/npm-latest-is.sh @kromatv/installer "${{ needs.version.outputs.version }}"
 
   # ---------------------------------------------------------------- Canary ---
 

@@ -46,8 +46,8 @@ fails until it does.
 
 That file is what a module's `engines.core` is read from (see
 [`modules/README.md`](../modules/README.md#runtime-contract)). A step that changes a
-table a module's `storage.core` grant names moves that module's bundle, so bump
-its `version` in the same pull request. One that breaks such a table makes every
+table a module's `storage.core` grant names moves that module's bundle, and
+the next release gives it a new version. One that breaks such a table makes every
 server from this step on refuse the module's older builds, by table, until it is
 rebuilt.
 

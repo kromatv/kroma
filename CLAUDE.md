@@ -235,11 +235,13 @@ the slice enforced per connection by SQLite's authorizer. See
 [`modules/README.md`](modules/README.md#storage).
 
 Modules release **independently of the server**, each on its own tag
-`<module-id>@<version>`, from `.github/workflows/modules.yml`. So **bump
-`version` in `module.json` in the same commit as any change to a module** — CI
-content-hashes each bundle against the published catalog and fails a run whose
-bytes moved while its version stood still (the Store decides "update available"
-by comparing versions, so a silent republish reaches nobody).
+`<module-id>@<version>`, from `.github/workflows/modules.yml`. **The release
+stamps the version, so a change to a module bumps nothing by hand**: `kroma
+stamp` builds each module at its published version, and one whose bundle bytes
+moved takes the next version from the squash titles that touched it since its
+tag (below 1.0 a breaking change bumps the minor, anything else the patch).
+`module.json` keeps an earlier version in git; write a later one there only to
+force it (a 1.0, or a floor a peer's `dependencies` must reach).
 
 **Each module at `modules/<id>` is its own cargo workspace** (explicit package
 metadata, its own `Cargo.lock`, its own `release-kmod` profile), so it builds and
@@ -268,6 +270,7 @@ bun run kroma check                   # manifests, frontend types, clippy
 bun run kroma audit                   # each module alone: what it attempts vs declares
 bun run kroma build                   # every .kmod into dist/modules
 bun run kroma dev modules/tv.kroma.notes  # install on a server, rebuild on save
+bun run kroma stamp                   # every .kmod at the version its release takes
 bun run kroma release --dry-run --repo <owner/repo>   # CI's publish verdict
 ```
 
