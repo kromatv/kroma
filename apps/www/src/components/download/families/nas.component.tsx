@@ -12,12 +12,12 @@ import { PlatformFamily } from '#site/components/download/platform-family.compon
 import { ServerAddressForm } from '#site/components/download/server-address-form.component';
 import { StepList } from '#site/components/download/step-list.component';
 import { TARGETS, type TargetId } from '#site/lib/release-targets';
+import { downloadsFor } from '#site/lib/releases';
 import { m } from '#site/paraglide/messages';
 
 export function NasFamily() {
   const [selected, setSelected] = useState('docker');
-  const release = useDownloadRelease();
-  const arm = release?.downloads.some((file) => file.target === 'synology-arm') ?? false;
+  const synologyBadge = useSynologyBadge();
   const choices = [
     { id: 'docker', name: 'Docker', icon: IconBrandDocker },
     { id: 'synology', name: 'Synology NAS', icon: IconServer },
@@ -41,7 +41,7 @@ export function NasFamily() {
         <PlatformEntry
           icon={IconServer}
           name={m.download_synology_title()}
-          badge={arm ? 'DSM 7 · x86-64 & ARM64' : 'DSM 7 · x86-64'}
+          badge={synologyBadge}
           description={m.download_nas_synology_body()}
           help={
             <div className="space-y-5">
@@ -70,7 +70,7 @@ export function NasFamily() {
             </div>
           }
         >
-          <SynologyDownloads arm={arm} />
+          <SynologyDownloads />
         </PlatformEntry>
       )}
       {selected === 'browser' && (
@@ -99,9 +99,18 @@ export function NasFamily() {
   );
 }
 
+function useSynologyArm() {
+  return downloadsFor(useDownloadRelease(), ['synology-arm']).length > 0;
+}
+
+function useSynologyBadge() {
+  return useSynologyArm() ? 'DSM 7 · x86-64 & ARM64' : 'DSM 7 · x86-64';
+}
+
 const chip = (target: TargetId) => m.download_for_chip({ chip: TARGETS[target].arch ?? '' });
 
-function SynologyDownloads({ arm }: Readonly<{ arm: boolean }>) {
+function SynologyDownloads() {
+  const arm = useSynologyArm();
   if (!arm) {
     return <PlatformDownload target="synology" label={m.download_synology_package()} />;
   }
