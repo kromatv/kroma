@@ -99,6 +99,12 @@ function unmet(registry: ModuleRegistry, m: KromaModule): string | null {
   return depEntries(m.dependencies).find(({ id }) => !registry.has(id))?.id ?? null;
 }
 
+function markDev(devRemotes: Set<string>, spec: RemoteSpec): void {
+  if (spec.dev) {
+    devRemotes.add(spec.id);
+  }
+}
+
 /** Remote loading state belongs to one mounted module host, reading the
  *  installed set through `listModules`. */
 export function createRuntimeRemotes(listModules: () => Promise<readonly ModuleInfo[]>) {
@@ -146,18 +152,12 @@ export function createRuntimeRemotes(listModules: () => Promise<readonly ModuleI
     installShared(await loaders.provideEntryShared(declared), false);
   }
 
-  function markDev(spec: RemoteSpec): void {
-    if (spec.dev) {
-      devRemotes.add(spec.id);
-    }
-  }
-
   async function fetchRemote(spec: RemoteSpec): Promise<KromaModule | null> {
     loadedRemotes.add(spec.id);
     try {
       const mod = (await loaders.importRemote(spec.entry)).default;
       if (mod) {
-        markDev(spec);
+        markDev(devRemotes, spec);
         return mod;
       }
       console.warn(`[modules] runtime remote "${spec.id}" has no default export`);

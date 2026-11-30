@@ -108,11 +108,17 @@ const WATCHED = [
   'icon.png',
 ];
 
-function watchProject(project: Project, onSave: (part: Part, file: string) => void): string[] {
+/** Watches the module's sources and calls `onSave` once per part after a
+ *  burst of saves settles. Resolves the folders it watches; `signal` stops it. */
+export function watchProject(
+  project: Project,
+  onSave: (part: Part, file: string) => void,
+  signal?: AbortSignal,
+): string[] {
   const timers = new Map<Part, ReturnType<typeof setTimeout>>();
   const roots = WATCHED.map((r) => join(project.dir, r)).filter((r) => existsSync(r));
   for (const root of roots) {
-    watch(root, { recursive: true }, (_event, name) => {
+    watch(root, { recursive: true, signal }, (_event, name) => {
       const file = join(root, name ?? '');
       const part = partOf(project, file);
       if (!part) {
@@ -128,7 +134,15 @@ function watchProject(project: Project, onSave: (part: Part, file: string) => vo
   return roots;
 }
 
-async function finish(loop: Loop, hot: HotUi | null): Promise<void> {
+/** The part of the dev loop `finishDev` drives. */
+export interface Finishing {
+  request(parts: Iterable<Part>): void;
+  idle(): Promise<void>;
+}
+
+/** Stops the live UI, installs the UI as it stands when the page was shown
+ *  saves the installed copy lacks, and waits for the builds to finish. */
+export async function finishDev(loop: Finishing, hot: Pick<HotUi, 'stop'> | null): Promise<void> {
   if (await hot?.stop()) {
     console.log('\ninstalling the UI as it stands now');
     loop.request(['ui']);
@@ -162,6 +176,6 @@ export async function devCommand(options: DevOptions): Promise<number> {
   await loop.idle();
   await hot?.keep();
   await untilSignal();
-  await finish(loop, hot);
+  await finishDev(loop, hot);
   return 0;
 }
