@@ -43,7 +43,10 @@ packs `module.json` + `module.wasm` + the icon + `fe/` into a zstd tar. The same
 
 `kroma dev` uploads a debug build to the server and re-uploads whatever half
 changed on every save: the server replaces the running module and keeps its
-database. The server can be this machine or another one on the network.
+database. The server can be this machine or another one on the network. The
+build is cargo's `dev` profile at `opt-level = 1` without debug info, and the
+server compiles a `kroma dev` upload with Winch rather than optimising it, so a
+Rust change is running about two seconds after the save.
 
 ## Commands
 

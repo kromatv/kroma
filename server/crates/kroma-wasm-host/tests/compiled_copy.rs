@@ -3,7 +3,7 @@ mod support;
 use std::path::PathBuf;
 
 use kroma_testing::{temp_dir, TempDir};
-use kroma_wasm_host::{Readied, WasmHost};
+use kroma_wasm_host::{Compilation, Readied, WasmHost};
 use support::{guest_wasm, probe, sandboxed_from, text};
 
 const KEY: &str = "the-guest";
@@ -50,6 +50,54 @@ fn a_copy_changed_after_it_was_kept_is_compiled_again() {
         text(&probe(&mut sandboxed_from(&component), "/ping", "")),
         "pong"
     );
+}
+
+#[test]
+fn a_component_compiled_quickly_runs() {
+    let dir = temp_dir("copy-quick");
+    let host = WasmHost::compiling(Compilation::Quick).unwrap();
+
+    let (component, readied) = host
+        .compile_keeping(guest_wasm(), &copy_in(&dir), KEY)
+        .unwrap();
+
+    assert_eq!(readied, Readied::Compiled);
+    assert_eq!(
+        text(&probe(&mut sandboxed_from(&component), "/ping", "")),
+        "pong"
+    );
+}
+
+#[test]
+fn a_copy_compiled_quickly_is_compiled_again_by_an_optimizing_host() {
+    let dir = temp_dir("copy-quick-then-optimized");
+    WasmHost::compiling(Compilation::Quick)
+        .unwrap()
+        .compile_keeping(guest_wasm(), &copy_in(&dir), KEY)
+        .unwrap();
+
+    let (_, readied) = WasmHost::new()
+        .unwrap()
+        .compile_keeping(guest_wasm(), &copy_in(&dir), KEY)
+        .unwrap();
+
+    assert_eq!(readied, Readied::Compiled);
+}
+
+#[test]
+fn an_optimized_copy_is_compiled_again_by_a_quick_host() {
+    let dir = temp_dir("copy-optimized-then-quick");
+    WasmHost::new()
+        .unwrap()
+        .compile_keeping(guest_wasm(), &copy_in(&dir), KEY)
+        .unwrap();
+
+    let (_, readied) = WasmHost::compiling(Compilation::Quick)
+        .unwrap()
+        .compile_keeping(guest_wasm(), &copy_in(&dir), KEY)
+        .unwrap();
+
+    assert_eq!(readied, Readied::Compiled);
 }
 
 #[test]

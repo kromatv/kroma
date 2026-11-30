@@ -90,6 +90,19 @@ database. The server can be this machine or the NAS
 (`--server http://kroma.local:4040`), and the bundle is the same for both.
 `kroma install` uploads a `kroma build` bundle the same way.
 
+The debug build is cargo's `dev` profile at `opt-level = 1` without debug info,
+named `dev-kmod` and passed to cargo on the command line, so no `Cargo.toml`
+declares it. The upload is marked as a dev install, and the server compiles it
+with Winch, wasmtime's baseline compiler, instead of optimising it with
+Cranelift. On a four-core machine a one-line Rust change reaches the server in
+about two seconds: one for cargo, half a second for the compile. A save that
+touches only the page, a catalog or the icon keeps the compiled copy and takes
+under half a second. The module runs slower than an installed one, which a dev
+loop does not notice. Where Winch refuses a component, as it does for SIMD on an
+x86 CPU without AVX, the server compiles it with Cranelift and says so in the
+module's log. Any later install that is not a dev install compiles the module
+again, optimised.
+
 ## Write one
 
 ```bash

@@ -53,6 +53,10 @@ processes, declared in the manifest. See
   scans `<data>/installed/*`, hashes each enabled module's `module.wasm` against
   the `sha256` recorded when it was installed, compiles it and keeps the machine
   code beside it at `<data>/installed/<id>/module.cwasm`, so a restart reuses it.
+  A `kroma dev` upload is recorded as a dev install in `origin.json` and compiled
+  with Winch instead of Cranelift. The `module.stamp` beside the copy names the
+  compiler, so a dev copy never starts a module installed any other way, nor the
+  reverse.
   The machine code runs from that file mapped in place, so the kernel can drop
   its pages instead of swapping them, and a new compile replaces the file by a
   rename rather than writing into it.
@@ -89,8 +93,9 @@ processes, declared in the manifest. See
   `module.json` + `module.wasm` + `icon` + `fe/` + `locales/` into a zstd
   `<id>.kmod`, with its checksum in `<id>.kmod.sha256`. The server reads
   `locales/` to render the notification types the module declares in each
-  reader's language. `kroma dev` uploads a debug build to a running server and
-  again on every save.
+  reader's language. `kroma dev` uploads a `dev-kmod` build (`opt-level = 1`,
+  no debug info) to a running server, marked as a dev install, and again on
+  every save.
 - **Two folders per module.** What the host installed and reads to decide what
   a module may do (`module.json`, `origin.json`, `module.wasm` and its compiled
   copy, `fe/`, the icon and `locales/`) is in `<data>/installed/<id>/`, which no
