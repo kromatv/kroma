@@ -1,6 +1,6 @@
 import {
+  checkApiVersion,
   ModuleRecord,
-  REGISTRY_API_VERSION,
   RegistryDescriptor,
   type RegistryEntry,
   RegistryIndex,
@@ -28,12 +28,6 @@ export interface CommunitySource {
   entry: CommunityEntry;
   indexUrl: string;
   modules: RegistryEntry[];
-}
-
-function checkApiVersion(apiVersion: number, url: string): void {
-  if (apiVersion > REGISTRY_API_VERSION) {
-    throw new Error(`${url} speaks registry apiVersion ${apiVersion}`);
-  }
 }
 
 async function readSource(

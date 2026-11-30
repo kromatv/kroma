@@ -66,12 +66,7 @@ fn metadata_keys(m: &mut Declared) {
     m.core_only(super::RATINGS_COUNTRY_KEY, json!(super::TMDB_LANGUAGE_AUTO));
 }
 
-fn declared() -> Declared {
-    let mut m = Declared::new();
-    m.module_declared("serverName", json!("KROMA"));
-    m.minted("instanceId");
-    // One key for the whole blob: `{ "<id>": { "enabled": bool, "config": {..} } }`.
-    m.core_only("moduleStates", json!({}));
+fn registry_keys(m: &mut Declared) {
     // Empty = the built-in catalog (modules.json on this repo's GitHub Releases).
     // This is the OFFICIAL slot: it stays pinned first and wins on an id clash.
     m.core_only("moduleRegistryUrl", json!(""));
@@ -81,6 +76,15 @@ fn declared() -> Declared {
     // third-party catalogs of native code.
     m.core_only("moduleRegistries", json!([]));
     m.core_only("moduleCommunityRegistry", json!(false));
+}
+
+fn declared() -> Declared {
+    let mut m = Declared::new();
+    m.module_declared("serverName", json!("KROMA"));
+    m.minted("instanceId");
+    // One key for the whole blob: `{ "<id>": { "enabled": bool, "config": {..} } }`.
+    m.core_only("moduleStates", json!({}));
+    registry_keys(&mut m);
     m.module_declared("uiLanguage", json!("Français"));
     metadata_keys(&mut m);
     m.module_declared("timezone", json!("Europe/Zurich (UTC+1)"));

@@ -6,10 +6,10 @@ import {
   sign,
 } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { publicKeyText, signedMessage } from '@kromatv/registry';
 import type { Bundle } from '../bundle/read';
+import { configDir } from '../config';
 
 /** One Ed25519 key that signs bundles, and where it was read from. */
 export interface Signer {
@@ -29,8 +29,7 @@ const ENV_KEY = 'KROMA_SIGNING_KEY';
 
 /** `~/.config/kroma/signing-key.pem`, beside the CLI's own config. */
 export function signingKeyPath(): string {
-  const base = process.env.XDG_CONFIG_HOME?.trim() || join(homedir(), '.config');
-  return join(base, 'kroma', 'signing-key.pem');
+  return join(configDir(), 'signing-key.pem');
 }
 
 function signerOf(privateKey: KeyObject, from: string): Signer {

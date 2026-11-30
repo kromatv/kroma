@@ -80,28 +80,32 @@ async fn install_url(
         .download_artifact(&body.url, body.sha256.as_deref(), &|_, _| {})
         .await
         .map_err(|e| bad(&format!("install failed: {e:#}")))?;
-    // Unpack + spawn is blocking; keep it off the async runtime.
-    let url = body.url.clone();
-    let manifest = {
-        let sup = sup.clone();
-        tokio::task::spawn_blocking(move || {
-            sup.install(
-                &bytes,
-                None,
-                kroma_module_supervisor::Source {
-                    kind: "url",
-                    url: Some(&url),
-                    official: false,
-                    signer: None,
-                    accept: kroma_module_supervisor::Accept::Anything,
-                },
-            )
-        })
-        .await
-        .map_err(|_| bad("install task panicked"))?
-        .map_err(|e| bad(&format!("install failed: {e:#}")))?
-    };
+    let manifest = install_from_url(sup, bytes, body.url).await?;
     Ok(installed_json(&manifest).into_response())
+}
+
+// Unpack + spawn is blocking; keep it off the async runtime.
+async fn install_from_url(
+    sup: Arc<Supervisor>,
+    bytes: Vec<u8>,
+    url: String,
+) -> Result<kroma_module_manifest::ModuleManifest, Response> {
+    tokio::task::spawn_blocking(move || {
+        sup.install(
+            &bytes,
+            None,
+            kroma_module_supervisor::Source {
+                kind: "url",
+                url: Some(&url),
+                official: false,
+                signer: None,
+                accept: kroma_module_supervisor::Accept::Anything,
+            },
+        )
+    })
+    .await
+    .map_err(|_| bad("install task panicked"))?
+    .map_err(|e| bad(&format!("install failed: {e:#}")))
 }
 
 #[derive(serde::Deserialize)]

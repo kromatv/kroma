@@ -101,8 +101,10 @@ pub fn considered(
     community: bool,
     stored: Vec<StoredRegistry>,
 ) -> Vec<Registry> {
-    let mut seen: HashSet<String> = [official_url.trim().to_string()].into_iter().collect();
-    let mut accepted = 0usize;
+    let mut admission = Admission {
+        seen: [official_url.trim().to_string()].into_iter().collect(),
+        accepted: 0,
+    };
     let official = Registry {
         name: OFFICIAL_NAME.to_string(),
         url: official_url,
@@ -111,15 +113,35 @@ pub fn considered(
         enabled: true,
         skipped: None,
     };
-    let community = community_slot(community, &mut seen);
+    let community = community_slot(community, &mut admission.seen);
     [official, community]
         .into_iter()
-        .chain(
-            stored
-                .into_iter()
-                .map(|entry| added(entry, &mut seen, &mut accepted)),
-        )
+        .chain(stored.into_iter().map(|entry| added(entry, &mut admission)))
         .collect()
+}
+
+struct Admission {
+    seen: HashSet<String>,
+    accepted: usize,
+}
+
+impl Admission {
+    fn refusal(&mut self, url: &str) -> Option<&'static str> {
+        if url.len() > MAX_URL_LEN {
+            return Some("not consulted: the URL is too long");
+        }
+        if !url.starts_with("https://") {
+            return Some("not consulted: a registry URL must be https");
+        }
+        if !self.seen.insert(url.to_string()) {
+            return Some(ALREADY_LISTED);
+        }
+        if self.accepted >= MAX_EXTRA_REGISTRIES {
+            return Some("not consulted: past the registry limit");
+        }
+        self.accepted += 1;
+        None
+    }
 }
 
 fn community_slot(enabled: bool, seen: &mut HashSet<String>) -> Registry {
@@ -140,23 +162,14 @@ fn community_slot(enabled: bool, seen: &mut HashSet<String>) -> Registry {
     }
 }
 
-fn added(entry: StoredRegistry, seen: &mut HashSet<String>, accepted: &mut usize) -> Registry {
+fn added(entry: StoredRegistry, admission: &mut Admission) -> Registry {
     let url = entry.url.trim().to_string();
     let name: String = entry.name.trim().chars().take(MAX_NAME_LEN).collect();
     let name = if name.is_empty() { url.clone() } else { name };
-    let skipped = if !entry.enabled {
-        Some("disabled")
-    } else if url.len() > MAX_URL_LEN {
-        Some("not consulted: the URL is too long")
-    } else if !url.starts_with("https://") {
-        Some("not consulted: a registry URL must be https")
-    } else if !seen.insert(url.clone()) {
-        Some(ALREADY_LISTED)
-    } else if *accepted >= MAX_EXTRA_REGISTRIES {
-        Some("not consulted: past the registry limit")
+    let skipped = if entry.enabled {
+        admission.refusal(&url)
     } else {
-        *accepted += 1;
-        None
+        Some("disabled")
     };
     Registry {
         name,

@@ -7,6 +7,7 @@ export {
   withSetup,
 } from './build.ts';
 export {
+  checkApiVersion,
   createRegistryClient,
   type FetchJson,
   matches,
