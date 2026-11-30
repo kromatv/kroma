@@ -1,11 +1,12 @@
 # KROMA Synology package (`.spk`)
 
-One self-contained package for **x86_64 DSM 7**. It installs a single process that
+One self-contained package per arch: **x86_64** (Intel and AMD, DSM 7.0+) and
+**aarch64** (the `armv8` models: rtd1296, rtd1619b, armada37xx, DSM 7.2+). It installs a single process that
 serves the **API + streaming _and_ the web UI** on one port, plus a bundled static
 **ffmpeg/ffprobe**. No Node, no extra dependencies.
 
 ```
-kroma-<version>-x86_64.spk
+kroma-<version>-<x86_64|aarch64>.spk
  └ /var/packages/kroma/target/
      ├ bin/kroma-server     # Rust: API + streaming + serves the web SPA
      ├ web/                # the static web SPA (served on the same origin)
@@ -14,16 +15,18 @@ kroma-<version>-x86_64.spk
 
 ## Build the package (on your Mac/Linux)
 
-Prereqs: **Docker** (used to cross-compile a static `x86_64-musl` binary no host
+Prereqs: **Docker** (used to cross-compile a static musl binary no host
 Rust cross-toolchain needed), **bun**, and `curl`.
 
 ```bash
 clients/synology/build.sh 0.1.0
-# → clients/synology/dist/kroma-0.1.0-x86_64.spk
+# → clients/synology/dist/kroma-0.1.0.<build>-x86_64.spk
+SPK_ARCH=aarch64 clients/synology/build.sh 0.1.0
+# → clients/synology/dist/kroma-0.1.0.<build>-aarch64.spk
 ```
 
 The script: builds the web SPA → cross-compiles `kroma-server` to
-`x86_64-unknown-linux-musl` in a Docker musl image → fetches the ffmpeg pinned in
+`<arch>-unknown-linux-musl` in a Docker musl image → fetches the ffmpeg pinned in
 `ffmpeg.lock` (`fetch-ffmpeg.sh`) → assembles the `.spk`, its `package.tgz` packed
 with xz.
 
@@ -95,8 +98,12 @@ VA-API also needs a driver. DSM does not always carry one; SynoCommunity's
 picks it up from `/var/packages/synocli-videodriver/target/lib` on restart.
 
 ## Notes
-- **x86_64 only** for now (covers DS2xx+/DS9xx+/DS16xx+ etc.). ARM models need an
-  `aarch64-musl` build ask and I'll add the target.
+- **ARM:** the aarch64 package needs DSM 7.2, the first with the glibc (2.28+)
+  the pinned ffmpeg links against. It carries no VA-API driver and joins no
+  `videodriver` group, so an ARM model transcodes on its CPU. 32-bit ARM
+  (`armv7`: DS216j, DS218j ...) has no package: BtbN's builder, which builds our
+  ffmpeg, has no armv7 target, and wasmtime's compiler has no 32-bit ARM backend
+  for the modules.
 - **Libraries:** the wizard's Movies/TV Shows fields only seed the first two
   libraries. Everything else lives in the web admin under **Sources**.
 - Data (SQLite DB, image cache, logs) lives in `/var/packages/kroma/var/data` by
@@ -108,13 +115,16 @@ picks it up from `/var/packages/synocli-videodriver/target/lib` on restart.
 One workflow owns the whole server deliverable: `.github/workflows/synology.yml`.
 A `vX.Y.Z` tag builds the stable `.spk` and attaches it (+ a `<spk>.info.json`
 sidecar with version/md5/size, read by the dynamic source) to that GitHub
-Release; a push to `main` that touches server/web/shared code builds a canary
-`.spk` into the rolling `canary` prerelease. The same run then assembles the
-multi-arch **Docker image** (amd64 reuses the `.spk` payload with no second
-compile, arm64 cross-compiles in its own job) and pushes it to ghcr. The dynamic
-worker source needs nothing: it reads the releases live.
+Release; a push to `main` that touches server/web/shared code builds the canary
+`.spk` of each arch, in two parallel jobs, into the rolling `canary` prerelease.
+The aarch64 one is published only beside the x86_64 one of the same build. The
+same run then assembles the multi-arch **Docker image** from the two `.spk`
+payloads, with no second compile, and pushes it to ghcr. The dynamic worker
+source needs nothing: it reads the releases live and serves each NAS the
+package of its arch.
 
-The target dirs are cached between runs (`synology-v4-*` cache): the musl
+The target dirs are cached between runs (`synology-v4-*` and
+`synology-aarch64-v1-*` caches): the musl
 one, and `server/target/release`, where a `--target` build keeps its build
 scripts and proc macros. The cross image is digest-pinned, so a warm push
 build compiles only the server's own crates, then spends about seven minutes

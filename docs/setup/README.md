@@ -16,8 +16,7 @@ Pick the guide for the machine that holds your films:
 
 | Your machine | Guide |
 | --- | --- |
-| Synology NAS with an Intel or AMD processor | [Synology](synology.md) |
-| Synology NAS with an ARM processor | [Synology, with Container Manager](synology.md#install-with-container-manager) |
+| Synology NAS | [Synology](synology.md) |
 | QNAP, Unraid or TrueNAS | [Other NAS](other-nas.md) |
 | Linux computer or Raspberry Pi 4 or 5 | [Docker](docker.md) |
 | Mac or Windows computer | [Docker](docker.md), with Docker Desktop |

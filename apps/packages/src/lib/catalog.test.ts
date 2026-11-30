@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  archSupported,
   type Catalog,
   cmpDsmVersion,
   DEFAULT_REPO,
@@ -17,6 +16,7 @@ import { requestUrl } from './request-url.fixture';
 function entry(over: Partial<Entry> = {}): Entry {
   return {
     channel: 'stable',
+    arch: 'x86_64',
     tag: 'v0.1.25',
     releaseName: 'KROMA 0.1.25',
     releaseUrl: 'https://github.com/kromatv/kroma/releases/tag/v0.1.25',
@@ -86,25 +86,6 @@ describe('cmpDsmVersion', () => {
 
   it('tolerates non-numeric segments as 0', () => {
     expect(cmpDsmVersion('x.y', 'a.b')).toBe(0);
-  });
-});
-
-describe('archSupported', () => {
-  it('is permissive for a null arch', () => {
-    expect(archSupported(null)).toBe(true);
-  });
-
-  it('accepts the x86_64 codename families (case-insensitive) and noarch', () => {
-    expect(archSupported('x86_64')).toBe(true);
-    expect(archSupported('X64')).toBe(true);
-    expect(archSupported('apollolake')).toBe(true);
-    expect(archSupported('EPYC7002')).toBe(true);
-    expect(archSupported('noarch')).toBe(true);
-  });
-
-  it('rejects an unrelated arch', () => {
-    expect(archSupported('armv7')).toBe(false);
-    expect(archSupported('aarch64')).toBe(false);
   });
 });
 
@@ -401,6 +382,42 @@ describe('loadCatalog', () => {
     ]);
     const [first] = (await loadCatalog({}, () => undefined)).entries;
     expect(first?.spkName).toBe('kroma-0.1.36.300-x86_64.spk');
+  });
+
+  it('makes one entry per arch, the newest .spk of each, x86_64 first', async () => {
+    ghServing([
+      release({
+        tag_name: 'canary',
+        prerelease: true,
+        assets: [
+          { ...asset('kroma-0.1.36.300-aarch64.spk'), updated_at: '2026-08-11T00:00:00Z' },
+          { ...asset('kroma-0.1.36.300-x86_64.spk'), updated_at: '2026-08-11T00:01:00Z' },
+          { ...asset('kroma-0.1.36.200-aarch64.spk'), updated_at: '2026-08-10T00:00:00Z' },
+        ],
+      }),
+    ]);
+
+    const { entries } = await loadCatalog({}, () => undefined);
+
+    expect(entries.map((e) => [e.arch, e.spkName])).toEqual([
+      ['x86_64', 'kroma-0.1.36.300-x86_64.spk'],
+      ['aarch64', 'kroma-0.1.36.300-aarch64.spk'],
+    ]);
+  });
+
+  it('orders the arches of one version x86_64 first, whichever was uploaded last', async () => {
+    ghServing([
+      release({
+        assets: [
+          { ...asset('kroma-1.0.0.1-x86_64.spk'), updated_at: '2026-08-11T00:00:00Z' },
+          { ...asset('kroma-1.0.0.1-aarch64.spk'), updated_at: '2026-08-11T00:05:00Z' },
+        ],
+      }),
+    ]);
+
+    const { entries } = await loadCatalog({}, () => undefined);
+
+    expect(entries.map((e) => e.arch)).toEqual(['x86_64', 'aarch64']);
   });
 
   it('names an unnamed release by its tag and tolerates a missing publish date', async () => {

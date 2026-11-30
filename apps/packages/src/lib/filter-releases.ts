@@ -5,5 +5,7 @@ export function filterReleases(rows: readonly Release[], query: string): readonl
   if (!needle) {
     return rows;
   }
-  return rows.filter((r) => `${r.version} ${r.channel} ${r.day}`.toLowerCase().includes(needle));
+  return rows.filter((r) =>
+    `${r.version} ${r.arch} ${r.channel} ${r.day}`.toLowerCase().includes(needle),
+  );
 }

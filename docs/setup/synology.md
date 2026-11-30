@@ -5,17 +5,19 @@ port `4040`.
 
 | | KROMA package | Container Manager |
 | --- | --- | --- |
-| Works on | Intel and AMD models, DSM 7.0 or later | Intel, AMD and some ARM models, DSM 7.2 or later |
+| Works on | Intel and AMD models, DSM 7.0 or later; 64-bit ARM models, DSM 7.2 or later | Intel, AMD and some ARM models, DSM 7.2 or later |
 | Updates | installs them itself | you pull the new image |
 | Hardware transcoding on Intel models | set up for you | you add it to the compose file |
 | Access to your folders | you grant it to the `kroma` user | you grant it to the container |
 
-Use the package if your NAS has an Intel or AMD processor. Use Container
-Manager on an ARM model, or if you already run your other apps in Docker. To
-see your processor, open **Control Panel** > **Info Center** > **General** and
-read **CPU**, or look up your model in Synology's
+Use the package, unless you already run your other apps in Docker. The
+package runs on Intel and AMD models, and on 64-bit ARM models such as the
+DS124, DS223, DS223j, DS423, DS218, DS220j and DS120j. Older 32-bit ARM models,
+such as the DS216j and DS218j, cannot run KROMA. To see your processor, open
+**Control Panel** > **Info Center** > **General** and read **CPU**, or look up
+your model in Synology's
 [CPU list](https://kb.synology.com/en-global/DSM/tutorial/What_kind_of_CPU_does_my_NAS_have):
-`x86_64` is Intel or AMD, `armv8` is ARM.
+`x86_64` is Intel or AMD, `armv8` is 64-bit ARM, `armv7` is 32-bit ARM.
 
 ## Before you begin
 
@@ -97,9 +99,12 @@ Continue with [First run](first-run.md).
 Without the package source, DSM cannot offer updates through Package Center,
 but KROMA still updates itself (see [Updates](#updates)).
 
-1. Download `kroma-VERSION-x86_64.spk` from
-   [kroma.tv/download](https://kroma.tv/download) or from the
-   [releases](https://github.com/kromatv/kroma/releases).
+1. Download the file for your processor from
+   [packages.kroma.tv](https://packages.kroma.tv/browse) or from the
+   [releases](https://github.com/kromatv/kroma/releases):
+   `kroma-VERSION-x86_64.spk` for Intel or AMD, `kroma-VERSION-aarch64.spk`
+   for ARM. [kroma.tv/download](https://kroma.tv/download) has the Intel and
+   AMD file.
 2. In **Package Center**, select **Manual Install**, choose the file, and
    follow the same wizard.
 
@@ -122,6 +127,7 @@ nothing to use:
   have no graphics chip.
 - Synology no longer ships the graphics driver on models released in 2025 or
   later, such as the DS225+ and DS425+.
+- KROMA cannot use the video engine of an ARM model.
 
 On those, KROMA converts on the processor, which is slow for 4K. Playing the
 original file on a screen that supports it avoids the conversion. See

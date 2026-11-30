@@ -84,11 +84,28 @@ fn a_tag_that_is_not_a_version_is_no_release() {
 
 #[test]
 fn the_canary_feed_is_the_newest_build_even_under_an_older_higher_version() {
-    let found = feed::canary(canary_feed()).unwrap();
+    let found = feed::canary(canary_feed(), "x86_64").unwrap();
 
     assert_eq!(found.version, "0.1.39");
     assert_eq!(found.build, Some(3_580_000));
     assert_eq!(found.published_at.as_deref(), Some("2026-10-21T10:00:00Z"));
+}
+
+#[test]
+fn the_canary_feed_skips_a_build_with_no_package_for_this_machine() {
+    let feed = release(json!({
+        "tag_name": "canary",
+        "html_url": "",
+        "assets": [
+            { "name": "kroma-0.1.40.3600000-x86_64.spk", "created_at": "2026-11-30T10:00:00Z" },
+            { "name": "kroma-0.1.40.3600000-aarch64.spk", "created_at": "2026-11-30T09:59:00Z" },
+            { "name": "kroma-0.1.40.3600100-x86_64.spk", "created_at": "2026-11-30T12:00:00Z" },
+        ],
+    }));
+
+    let found = feed::canary(feed, "aarch64").unwrap();
+
+    assert_eq!(found.build, Some(3_600_000));
 }
 
 #[test]
