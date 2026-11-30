@@ -305,6 +305,18 @@ it attaches, so `sha256sum -c SHA256SUMS` checks a whole download folder.
 `CHANGELOG.md` is written by hand after a release: `bun run ci changelog
 --version <v> --write`.
 
+A promotion also moves the npm packages, `@kromatv/sdk`, `@kromatv/ui` and
+`@kromatv/installer`, to `latest`. npm trusts `release.yml` alone to publish
+them, and the tag `deploy.yml` makes with the workflow token starts no run, so
+`deploy.yml`'s `packages` job dispatches `release.yml` at that tag with
+`targets=packages`. `ci version` reads a `packages` dispatch at a `vX.Y.Z` tag
+as stable: the three package jobs build and smoke-test the tag, publish it
+under `latest`, and `npm-latest-is.sh` fails the job when npm still serves
+another `latest` two and a half minutes later. Every other job of the run is
+skipped. A prerelease
+promotion moves nothing, and a `packages` dispatch on a branch builds the three
+packages and publishes none.
+
 `ci version` resolves one version, one `triplet`, and one `build` number
 (minutes since 2020) for the run; every store-bound package in the run carries
 that same number.
