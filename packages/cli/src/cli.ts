@@ -11,6 +11,7 @@ import { cargo } from './subcommands/cargo';
 import { registry } from './subcommands/registry';
 import { serve } from './subcommands/serve';
 import { release } from './subcommands/release';
+import { stamp } from './subcommands/stamp';
 import { i18n } from './subcommands/i18n';
 import { point } from './subcommands/point';
 
@@ -29,6 +30,7 @@ const main = defineCommand({
     cargo,
     registry,
     serve,
+    stamp,
     release,
   },
 });

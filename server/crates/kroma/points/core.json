@@ -1,0 +1,937 @@
+{
+  "$schema": "https://modules.kroma.tv/schemas/1/points.json",
+  "definer": "core",
+  "points": {
+    "acquisition": {
+      "version": 1,
+      "revision": 1,
+      "answers": "one",
+      "doc": "Finds and grabs releases for a request. The core forwards the admin's search and grab to it, and asks it to search a title now. Asks are snake_case and answers camelCase.",
+      "methods": {
+        "search": {
+          "ask": "SearchAsk",
+          "answer": "json",
+          "doc": "A live search of every enabled indexer for one request. The answer is the search view, opaque here: the core reads releases, and in each grabbable, rejected, score, guid, indexerId and title.",
+          "examples": [
+            { "ask": { "request_id": "r1", "scope": { "kind": "season", "season": 2 } } },
+            { "ask": { "request_id": "r1", "scope": { "kind": "episode", "season": 2, "episode": 5 } } }
+          ]
+        },
+        "search-now": {
+          "ask": "SearchNowAsk",
+          "answer": "SearchNow",
+          "doc": "Requeues a title's missing units and starts a search at once. A refusal is an answer with a reason, not an Err.",
+          "examples": [
+            {
+              "ask": { "kind": "show", "tmdb_id": 1396 },
+              "answer": { "started": false, "reason": "vpnClosed" }
+            }
+          ]
+        },
+        "grab": {
+          "ask": "GrabAsk",
+          "answer": "string",
+          "doc": "Grabs one release from the last search of a request, under the scope that search ran with. Answers the id of the download it queued.",
+          "examples": [
+            { "ask": { "request_id": "r1", "guid": "g", "indexer_id": "i" } }
+          ]
+        }
+      }
+    },
+    "transcriber": {
+      "version": 1,
+      "revision": 1,
+      "answers": "one",
+      "doc": "Turns one audio track into subtitle text. Progress and cancel ride the whisper_jobs row named by job_id, not this call.",
+      "methods": {
+        "transcribe": {
+          "ask": "TranscribeAsk",
+          "answer": "string?",
+          "envelope": "bare",
+          "limits": { "seconds": 10800 },
+          "doc": "The subtitle text, or null when nothing was produced. The provider folds every failure into null.",
+          "examples": [
+            {
+              "ask": {
+                "job_id": "wj-1",
+                "data_dir": "/tmp/whisper-serve-data",
+                "model_spec": "someone/else-model",
+                "input": "/nowhere.mkv",
+                "track": 0,
+                "lang": null
+              },
+              "answer": null
+            }
+          ]
+        }
+      }
+    },
+    "embedder": {
+      "version": 1,
+      "revision": 1,
+      "answers": "one",
+      "doc": "Turns text into vectors for the core's semantic search. An empty answer reads the same as nothing answering.",
+      "methods": {
+        "embed": {
+          "ask": "EmbedAsk",
+          "answer": "[f32]",
+          "envelope": "bare",
+          "doc": "One text's vector. The provider answers an empty vector when it cannot embed, so a failure and no module look the same.",
+          "examples": [
+            { "ask": { "text": "abcd" }, "answer": [4.0, 97.0, 1.0] },
+            { "ask": { "text": "x" }, "answer": [0.1, 0.1, 0.1] }
+          ]
+        },
+        "embed_batch": {
+          "ask": "EmbedBatchAsk",
+          "answer": "[[f32]]",
+          "envelope": "bare",
+          "doc": "One vector per text, in the order sent. The caller zips them back by position.",
+          "examples": [
+            {
+              "ask": { "texts": ["a", "bb", "ccc"] },
+              "answer": [[1.0, 97.0, 1.0], [2.0, 98.0, 1.0], [3.0, 99.0, 1.0]]
+            },
+            { "ask": { "texts": [] }, "answer": [] }
+          ]
+        },
+        "meta": {
+          "answer": "EmbedderMeta",
+          "envelope": "bare",
+          "doc": "The width of the vectors and the relevance floor.",
+          "examples": [
+            { "answer": { "dim": 3, "relevance_floor": 0.25 } },
+            { "answer": { "dim": 384, "relevance_floor": 0.32 } },
+            { "answer": { "dim": 512 } }
+          ]
+        }
+      }
+    },
+    "network": {
+      "version": 1,
+      "revision": 1,
+      "answers": "every",
+      "doc": "The ways out a module runs. The core asks every provider and keeps the first offer under each name.",
+      "methods": {
+        "list": {
+          "answer": "[NetworkOffer]",
+          "envelope": "bare",
+          "examples": [
+            {
+              "answer": [
+                {
+                  "name": "vpn",
+                  "endpoint": { "address": "127.0.0.1:1000", "username": "kroma", "password": "pw" },
+                  "carries": { "tcp": true, "udp": false, "dns": true },
+                  "health": { "up": true }
+                }
+              ]
+            },
+            {
+              "answer": [
+                {
+                  "name": "vpn",
+                  "endpoint": { "address": "127.0.0.1:25345", "username": "kroma", "password": "pw" },
+                  "carries": { "tcp": true, "udp": false, "dns": true },
+                  "health": { "up": true, "exit": "203.0.113.7" }
+                },
+                {
+                  "name": "vpn-1",
+                  "label": "Proton VPN · NL#12",
+                  "endpoint": { "address": "127.0.0.1:25346", "username": "kroma", "password": "pw" },
+                  "carries": { "tcp": true, "udp": false, "dns": true },
+                  "health": { "up": true, "exit": null }
+                }
+              ]
+            },
+            { "answer": [] }
+          ]
+        }
+      }
+    },
+    "network-policy": {
+      "version": 1,
+      "revision": 1,
+      "answers": "every",
+      "doc": "Middleware that sees each allowed connection before it leaves, and may block it or move it to another network.",
+      "methods": {
+        "decide": {
+          "ask": "PolicyAsk",
+          "answer": "PolicyVerdict",
+          "envelope": "bare",
+          "doc": "The core waits 200 ms and caches a verdict for 5 seconds. No answer in time skips the middleware, or blocks the connection when the operator marked it required.",
+          "examples": [
+            {
+              "ask": {
+                "caller": "tv.kroma.indexer",
+                "purpose": "indexer",
+                "host": "tracker.example",
+                "port": 443,
+                "decision": { "action": "vpn", "rule": "all" }
+              },
+              "answer": { "verdict": "keep" }
+            },
+            { "answer": { "verdict": "block", "reason": "on the blocklist" } },
+            { "answer": { "verdict": "network", "network": "vpn-se" } }
+          ]
+        },
+        "observe": {
+          "ask": "ObserveAsk",
+          "answer": "unit",
+          "envelope": "bare",
+          "optional": true,
+          "doc": "The journal's rows in batches, once connections close. The core does not read the answer.",
+          "examples": [
+            {
+              "ask": {
+                "flows": [
+                  {
+                    "at": 1763200000000,
+                    "caller": "core",
+                    "purpose": "metadata",
+                    "method": "GET",
+                    "host": "a.example",
+                    "port": 443,
+                    "route": "direct",
+                    "status": 200,
+                    "bytesIn": 10,
+                    "bytesOut": 2,
+                    "durationMs": 5,
+                    "error": null,
+                    "rule": null
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "trailer": {
+      "version": 1,
+      "revision": 1,
+      "answers": "one",
+      "doc": "Fetches a YouTube trailer into one MP4 the core copies out a slice at a time, then forgets.",
+      "methods": {
+        "fetch": {
+          "ask": "TrailerFetch",
+          "answer": "TrailerFetched",
+          "limits": { "seconds": 600 },
+          "examples": [
+            {
+              "ask": { "video": "qu5n7RALVpE", "maxHeight": 1080 },
+              "answer": { "width": 1920, "height": 1080, "client": "visionos" }
+            },
+            { "ask": { "video": "../x" } }
+          ]
+        },
+        "read": {
+          "ask": "TrailerSlice",
+          "answer": "bytes",
+          "envelope": "bytes",
+          "limits": { "seconds": 120 },
+          "doc": "One slice of the fetched file, 8 MiB as the core asks. The provider answers 404 with text for every failure. The core reads an empty slice as the provider stopping.",
+          "examples": [
+            { "ask": { "video": "qu5n7RALVpE", "offset": 0, "length": 10 } }
+          ]
+        },
+        "forget": {
+          "ask": "TrailerVideo",
+          "answer": "unit",
+          "limits": { "seconds": 30 },
+          "doc": "Deletes the provider's copy once the core holds its own."
+        }
+      }
+    },
+    "importer": {
+      "version": 1,
+      "revision": 1,
+      "answers": "every",
+      "doc": "Reads another media server and describes its household. The core decides what each thing becomes and does every write. An id is never empty and at most 512 bytes, a cursor at most 2048.",
+      "methods": {
+        "discover": {
+          "ask": "DiscoverAsk",
+          "answer": "Discovered",
+          "limits": { "askBytes": 65536, "seconds": 10 },
+          "doc": "The servers of its kind the importer finds on the local network. The core reads at most 16 KiB and 32 servers, each with a plain http or https address.",
+          "examples": [
+            {
+              "ask": { "waitMs": 1500 },
+              "answer": { "servers": [{ "id": "srv", "name": "Den", "address": "http://192.168.1.2:8096" }] }
+            },
+            { "ask": { "waitMs": 1500 }, "answer": { "servers": [] } }
+          ]
+        },
+        "connect": {
+          "ask": "ConnectAsk",
+          "answer": "Connected",
+          "limits": { "askBytes": 65536, "seconds": 60 },
+          "doc": "Starts a sign-in from the owner's form, or asks how a pending one stands. The core reads at most 64 KiB.",
+          "examples": [
+            {
+              "ask": { "fields": { "url": "http://127.0.0.1:9", "password": "x" } },
+              "answer": { "status": "ready", "signIn": "s-1", "servers": [{ "id": "srv", "name": "Living room" }] }
+            },
+            {
+              "ask": { "fields": { "url": "http://127.0.0.1:9" } },
+              "answer": {
+                "status": "ready",
+                "signIn": "s-1",
+                "servers": [
+                  { "id": "srv", "name": "Living room", "address": "http://192.168.1.20:32400" },
+                  { "id": "far", "name": "Cabin" }
+                ]
+              }
+            },
+            {
+              "ask": { "pending": "p-7" },
+              "answer": {
+                "status": "pending",
+                "pending": "p-7",
+                "url": "https://app.plex.tv/auth#?clientID=c&code=ABCD",
+                "expiresAt": 1700000900
+              }
+            },
+            {
+              "ask": { "fields": { "password": "wrong" } },
+              "answer": { "status": "refused", "reason": "credentials" }
+            }
+          ]
+        },
+        "survey": {
+          "ask": "SurveyAsk",
+          "answer": "Survey",
+          "limits": { "askBytes": 65536, "seconds": 120 },
+          "doc": "What one server of a sign-in holds. The core reads at most 2 MiB.",
+          "examples": [
+            {
+              "ask": { "signIn": "s-1", "server": "srv" },
+              "answer": {
+                "libraries": [{ "id": "1", "name": "Films", "kind": "movies", "folders": ["/data/movies"] }],
+                "users": [{ "id": "42", "name": "Ana", "allLibraries": true }],
+                "leftBehind": ["playlists"]
+              }
+            },
+            {
+              "ask": { "signIn": "s-1", "server": "5f2c1d3e4b6a4c8e9d0f1a2b3c4d5e6f" },
+              "answer": {
+                "libraries": [
+                  {
+                    "id": "b0000000000000000000000000000001",
+                    "name": "Films",
+                    "kind": "movies",
+                    "folders": ["/data/movies", "/data/movies-4k"]
+                  }
+                ],
+                "users": [
+                  {
+                    "id": "a0000000000000000000000000000002",
+                    "name": "ana",
+                    "signedIn": false,
+                    "allLibraries": false,
+                    "libraries": ["b0000000000000000000000000000001"],
+                    "finerLimits": []
+                  }
+                ],
+                "counts": { "titles": 5094, "states": 2, "plays": 2 },
+                "leftBehind": ["collections"]
+              }
+            }
+          ]
+        },
+        "titles": {
+          "ask": "TitlesAsk",
+          "answer": "TitlePage",
+          "limits": { "askBytes": 65536, "seconds": 120 },
+          "doc": "One page of a library's titles. The core reads at most 4 MiB and refuses a page with more rows than limit.",
+          "examples": [
+            {
+              "ask": { "signIn": "s-1", "server": "srv", "library": "1", "cursor": "c-1", "limit": 500 },
+              "answer": { "titles": [{ "id": "t0", "kind": "movie" }, { "id": "t1", "kind": "movie" }], "next": "c-2" }
+            },
+            {
+              "ask": {
+                "signIn": "s-1",
+                "server": "5f2c1d3e4b6a4c8e9d0f1a2b3c4d5e6f",
+                "library": "b0000000000000000000000000000001",
+                "limit": 500
+              },
+              "answer": {
+                "titles": [
+                  {
+                    "id": "c0000000000000000000000000000001",
+                    "kind": "movie",
+                    "paths": ["/data/movies/Heat (1995)/Heat (1995).mkv"],
+                    "title": "Heat",
+                    "year": 1995,
+                    "ids": { "tmdb": "949", "imdb": "tt0113277" }
+                  },
+                  {
+                    "id": "c0000000000000000000000000000002",
+                    "kind": "movie",
+                    "paths": [
+                      "/data/movies/Alien (1979)/Alien (1979) - 1080p.mkv",
+                      "/data/movies/Alien (1979)/Alien (1979) - 2160p.mkv"
+                    ],
+                    "title": "Alien",
+                    "year": 1979,
+                    "ids": { "tmdb": "348", "imdb": "tt0078748" }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "states": {
+          "ask": "StatesAsk",
+          "answer": "StatePage",
+          "limits": { "askBytes": 65536, "seconds": 120 },
+          "doc": "One page of one user's watch state in one library. The core reads at most 4 MiB and refuses a page with more rows than limit.",
+          "examples": [
+            {
+              "ask": {
+                "signIn": "s-1",
+                "server": "srv",
+                "user": "42",
+                "library": "1",
+                "changedSince": 1700000000,
+                "limit": 500
+              },
+              "answer": { "states": [{ "title": "t1", "watched": true, "positionMs": 90000 }] }
+            },
+            {
+              "ask": {
+                "signIn": "s-1",
+                "server": "5f2c1d3e4b6a4c8e9d0f1a2b3c4d5e6f",
+                "user": "a0000000000000000000000000000002",
+                "library": "b0000000000000000000000000000001",
+                "changedSince": 1700000000,
+                "limit": 500
+              },
+              "answer": {
+                "states": [
+                  {
+                    "title": "c0000000000000000000000000000001",
+                    "watched": true,
+                    "playCount": 3,
+                    "durationMs": 10200000,
+                    "lastPlayedAt": 1700000000,
+                    "favourite": true
+                  },
+                  {
+                    "title": "c0000000000000000000000000000002",
+                    "watched": false,
+                    "playCount": 1,
+                    "positionMs": 1234000,
+                    "durationMs": 7020000,
+                    "lastPlayedAt": 1700086400,
+                    "favourite": false
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "plays": {
+          "ask": "PlaysAsk",
+          "answer": "PlayPage",
+          "limits": { "askBytes": 65536, "seconds": 120 },
+          "doc": "One page of the plays a server recorded, for every user. The core reads at most 4 MiB and refuses a page with more rows than limit.",
+          "examples": [
+            {
+              "ask": { "signIn": "s-1", "server": "srv", "cursor": "c-9", "limit": 500 },
+              "answer": { "plays": [{ "id": "p1", "user": "42", "title": "t1", "playedAt": 1700000000 }] }
+            },
+            {
+              "ask": {
+                "signIn": "s-1",
+                "server": "5f2c1d3e4b6a4c8e9d0f1a2b3c4d5e6f",
+                "cursor": "a0000000000000000000000000000002/played/0",
+                "limit": 500
+              },
+              "answer": {
+                "plays": [
+                  {
+                    "id": "a0000000000000000000000000000002:c0000000000000000000000000000001:1700000000",
+                    "user": "a0000000000000000000000000000002",
+                    "title": "c0000000000000000000000000000001",
+                    "playedAt": 1700000000
+                  }
+                ],
+                "next": "a0000000000000000000000000000002/started/0"
+              }
+            }
+          ]
+        },
+        "unlock": {
+          "ask": "UnlockAsk",
+          "answer": "Unlock",
+          "limits": { "askBytes": 65536, "seconds": 60 },
+          "doc": "Opens a user's locked watch state with the PIN the owner typed. The core reads at most 4 KiB and takes the PIN out of anything said back.",
+          "examples": [
+            {
+              "ask": { "signIn": "s-1", "server": "srv", "user": "44", "pin": "4821" },
+              "answer": { "status": "unlocked" }
+            },
+            {
+              "ask": { "signIn": "s-1", "server": "srv", "user": "44", "pin": "0000" },
+              "answer": { "status": "refused", "reason": "pin" }
+            },
+            {
+              "ask": { "signIn": "s-1", "server": "srv", "user": "44", "pin": "4821" },
+              "answer": { "status": "refused", "reason": "notLocked" }
+            }
+          ]
+        },
+        "forget": {
+          "ask": "ForgetAsk",
+          "answer": "unit",
+          "limits": { "askBytes": 65536, "seconds": 30 },
+          "doc": "Deletes a sign-in the importer keeps. One it does not hold is forgotten already. The core reads at most 4 KiB.",
+          "examples": [
+            { "ask": { "signIn": "s-1" }, "answer": null }
+          ]
+        }
+      }
+    }
+  },
+  "types": {
+    "SearchAsk": {
+      "fields": {
+        "request_id": "string",
+        "scope": { "type": "SearchScope", "doc": "Absent means all." }
+      }
+    },
+    "SearchScope": {
+      "doc": "What one search covers. Today's provider refuses a scope it does not know with 422.",
+      "tag": "kind",
+      "union": {
+        "all": "unit",
+        "movie": "unit",
+        "season": { "fields": { "season": "u32" } },
+        "episode": { "fields": { "season": "u32", "episode": "u32" } }
+      },
+      "other": "movie"
+    },
+    "GrabAsk": {
+      "fields": {
+        "request_id": "string",
+        "scope": { "type": "SearchScope", "doc": "Absent means all." },
+        "guid": "string",
+        "indexer_id": "string"
+      }
+    },
+    "SearchNowAsk": {
+      "fields": {
+        "kind": { "type": "string", "doc": "movie or show. The provider answers Err for any other value." },
+        "tmdb_id": "u64",
+        "units": { "type": "[SearchUnit]", "doc": "Empty means every missing unit of the title." }
+      }
+    },
+    "SearchUnit": {
+      "doc": "One film (both null) or one episode of a title.",
+      "fields": {
+        "season": "u32?",
+        "episode": "u32?"
+      }
+    },
+    "SearchNow": {
+      "fields": {
+        "started": "bool",
+        "reason": { "type": "NotStarted?", "omit": "none", "doc": "Why it did not start. The core reads it as free text." },
+        "units": {
+          "type": "u32?",
+          "omit": "none",
+          "doc": "How many missing units the run works through. The provider writes it only when it started, the core reads it absent as 0."
+        }
+      }
+    },
+    "NotStarted": {
+      "enum": ["busy", "noIndexer", "vpnClosed"],
+      "other": "busy"
+    },
+    "TranscribeAsk": {
+      "fields": {
+        "job_id": { "type": "string", "doc": "The whisper_jobs row the provider writes stage, done and total to, and reads cancel from." },
+        "data_dir": "string",
+        "model_spec": "string",
+        "input": "string",
+        "track": { "type": "u32", "doc": "Index among the audio tracks." },
+        "lang": { "type": "string?", "doc": "ISO code of the spoken language. Null lets the provider detect it." }
+      }
+    },
+    "EmbedAsk": {
+      "fields": { "text": "string" }
+    },
+    "EmbedBatchAsk": {
+      "fields": { "texts": "[string]" }
+    },
+    "EmbedderMeta": {
+      "fields": {
+        "dim": { "type": "u32", "doc": "Vector width. 0 means nothing answers." },
+        "relevance_floor": {
+          "type": "f32?",
+          "omit": "none",
+          "doc": "Minimum cosine for a themed hit. The core reads it absent as 1.0, never 0."
+        }
+      }
+    },
+    "NetworkOffer": {
+      "fields": {
+        "name": { "type": "string", "doc": "What rules refer to. The first provider to offer a name keeps it." },
+        "label": "string",
+        "endpoint": "NetworkEndpoint",
+        "carries": { "type": "NetworkCarries", "doc": "The core reads it absent as TCP only." },
+        "health": "NetworkHealth"
+      }
+    },
+    "NetworkEndpoint": {
+      "doc": "A SOCKS5 server only the gateway dials.",
+      "fields": {
+        "address": "string",
+        "username": { "type": "string?", "omit": "none" },
+        "password": { "type": "string?", "omit": "none", "secret": true }
+      }
+    },
+    "NetworkCarries": {
+      "doc": "dns means the network resolves a name it is handed.",
+      "fields": {
+        "tcp": { "type": "bool", "doc": "The core reads it absent as true." },
+        "udp": "bool",
+        "dns": "bool"
+      }
+    },
+    "NetworkHealth": {
+      "doc": "A network that is not up refuses every connection routed to it.",
+      "fields": {
+        "up": "bool",
+        "exit": { "type": "string?", "doc": "The vpn module writes null when unknown. kroma-module-wire leaves it out." }
+      }
+    },
+    "PolicyAsk": {
+      "fields": {
+        "caller": "string",
+        "purpose": "string",
+        "host": "string",
+        "port": "u16",
+        "decision": "PolicyDecision"
+      }
+    },
+    "PolicyDecision": {
+      "doc": "The route chosen so far. A blocked connection is never asked about.",
+      "fields": {
+        "action": { "type": "string", "doc": "direct, or a network's name." },
+        "rule": { "type": "string?", "omit": "none", "doc": "The rule that chose it, middleware:<module id> when a middleware moved it, absent for the default." }
+      }
+    },
+    "PolicyVerdict": {
+      "doc": "A middleware can keep the decision, block the connection, or move it to another network. Never send unknown: a verdict a reader does not know reads as it. Today's core treats a verdict it cannot read as no answer.",
+      "tag": "verdict",
+      "union": {
+        "keep": "unit",
+        "block": { "fields": { "reason": { "type": "string?", "omit": "none" } } },
+        "network": {
+          "fields": {
+            "network": "string",
+            "reason": { "type": "string?", "omit": "none" }
+          }
+        },
+        "unknown": "unit"
+      },
+      "other": "unknown"
+    },
+    "ObserveAsk": {
+      "fields": { "flows": "[ObservedFlow]" }
+    },
+    "ObservedFlow": {
+      "fields": {
+        "at": { "type": "i64", "doc": "Unix milliseconds." },
+        "caller": "string",
+        "purpose": "string",
+        "method": "string",
+        "host": "string",
+        "port": "u16",
+        "route": "FlowRoute",
+        "status": "u16?",
+        "bytesIn": "u64",
+        "bytesOut": "u64",
+        "durationMs": "u64",
+        "error": "string?",
+        "rule": "string?"
+      }
+    },
+    "FlowRoute": {
+      "enum": ["direct", "vpn", "blocked"],
+      "other": "direct"
+    },
+    "TrailerFetch": {
+      "fields": {
+        "video": { "type": "string", "doc": "A YouTube video id." },
+        "maxHeight": { "type": "u32?", "omit": "none", "doc": "Absent means 1080." }
+      }
+    },
+    "TrailerFetched": {
+      "doc": "The finished file. The core reads only bytes.",
+      "fields": {
+        "bytes": "u64",
+        "durationMs": "u64",
+        "width": "u32",
+        "height": "u32",
+        "client": "string"
+      }
+    },
+    "TrailerSlice": {
+      "fields": {
+        "video": "string",
+        "offset": "u64",
+        "length": "u64"
+      }
+    },
+    "TrailerVideo": {
+      "fields": { "video": "string" }
+    },
+    "DiscoverAsk": {
+      "fields": {
+        "waitMs": { "type": "u32?", "omit": "none", "doc": "How long to look. Absent means the importer's own wait." }
+      }
+    },
+    "Discovered": {
+      "fields": { "servers": "[Server]" }
+    },
+    "Server": {
+      "fields": {
+        "id": "string",
+        "name": "string",
+        "address": {
+          "type": "string?",
+          "omit": "none",
+          "doc": "Where the importer reaches the server. Required in a discover answer."
+        }
+      }
+    },
+    "ConnectAsk": {
+      "doc": "The owner's form, or the id of a pending sign-in.",
+      "fields": {
+        "fields": { "type": "{string}", "omit": "empty", "secret": true, "doc": "By field key. The plex importer reads none." },
+        "pending": { "type": "string?", "omit": "none" }
+      }
+    },
+    "Connected": {
+      "doc": "Where a sign-in stands. A message is for the owner, and the core keeps 300 characters of it. Never send unknown: a status a reader does not know reads as it. Today's core refuses such a status as unreadable.",
+      "tag": "status",
+      "union": {
+        "ready": {
+          "fields": {
+            "signIn": "string",
+            "servers": "[Server]"
+          }
+        },
+        "pending": {
+          "fields": {
+            "pending": "string",
+            "url": { "type": "string", "doc": "A plain https address, or the core refuses the answer." },
+            "expiresAt": { "type": "i64?", "omit": "none", "doc": "Unix seconds." }
+          }
+        },
+        "refused": {
+          "fields": {
+            "reason": "RefusalReason",
+            "message": { "type": "string?", "omit": "none" }
+          }
+        },
+        "unknown": "unit"
+      },
+      "other": "unknown"
+    },
+    "RefusalReason": {
+      "doc": "The plex importer never writes unsupported.",
+      "enum": ["credentials", "unreachable", "notAdministrator", "expired", "unsupported", "other"],
+      "other": "other"
+    },
+    "SurveyAsk": {
+      "fields": {
+        "signIn": "string",
+        "server": "string"
+      }
+    },
+    "Survey": {
+      "fields": {
+        "libraries": "[Library]",
+        "users": "[User]",
+        "counts": "Counts",
+        "leftBehind": { "type": "[string]", "doc": "Keys of what an import does not bring, each at most 64 bytes." }
+      }
+    },
+    "Library": {
+      "fields": {
+        "id": "string",
+        "name": "string",
+        "kind": "LibraryKind",
+        "folders": { "type": "[string]", "doc": "Paths as the other server sees them." }
+      }
+    },
+    "LibraryKind": {
+      "enum": ["movies", "shows", "mixed", "other"],
+      "other": "other"
+    },
+    "User": {
+      "doc": "A user with neither allLibraries nor a library sees none. The jellyfin importer writes no email, stateLocked or stateNeeds.",
+      "fields": {
+        "id": "string",
+        "name": "string",
+        "email": { "type": "string?", "omit": "none" },
+        "signedIn": "bool",
+        "allLibraries": "bool",
+        "libraries": "[string]",
+        "finerLimits": { "type": "[string]", "doc": "Keys of what limited the user beyond libraries, each at most 64 bytes." },
+        "stateLocked": "bool",
+        "stateNeeds": { "type": "string?", "omit": "none", "doc": "What would open a locked state, such as pin." }
+      }
+    },
+    "Counts": {
+      "doc": "An absent count was not counted, which is not zero. The plex importer never counts states.",
+      "fields": {
+        "titles": { "type": "u64?", "omit": "none" },
+        "states": { "type": "u64?", "omit": "none" },
+        "plays": { "type": "u64?", "omit": "none" }
+      }
+    },
+    "TitlesAsk": {
+      "fields": {
+        "signIn": "string",
+        "server": "string",
+        "library": "string",
+        "cursor": { "type": "string?", "omit": "none", "doc": "Absent asks for the first page." },
+        "limit": { "type": "u32?", "omit": "none", "doc": "Most rows to answer. The core sends 500. Absent means the importer's own page size." }
+      }
+    },
+    "TitlePage": {
+      "fields": {
+        "titles": "[Title]",
+        "next": { "type": "string?", "omit": "none", "doc": "Absent on the last page." }
+      }
+    },
+    "Title": {
+      "doc": "One film, episode or show. title and year are the title's own, and the show an episode belongs to is in series.",
+      "fields": {
+        "id": "string",
+        "kind": "TitleKind",
+        "paths": "[string]",
+        "title": { "type": "string?", "omit": "none" },
+        "year": { "type": "u32?", "omit": "none" },
+        "ids": { "type": "ExternalIds", "doc": "The plex importer leaves it out when it has no id." },
+        "series": { "type": "Series?", "omit": "none" },
+        "season": { "type": "u32?", "omit": "none" },
+        "episode": { "type": "u32?", "omit": "none" }
+      }
+    },
+    "TitleKind": {
+      "doc": "series is a whole show, which brings a favourite and nothing else. An import skips other.",
+      "enum": ["movie", "episode", "series", "other"],
+      "other": "other"
+    },
+    "Series": {
+      "fields": {
+        "title": { "type": "string?", "omit": "none" },
+        "year": { "type": "u32?", "omit": "none" },
+        "ids": "ExternalIds"
+      }
+    },
+    "ExternalIds": {
+      "doc": "Each id as its catalogue writes it.",
+      "fields": {
+        "tmdb": { "type": "string?", "omit": "none" },
+        "imdb": { "type": "string?", "omit": "none" },
+        "tvdb": { "type": "string?", "omit": "none" }
+      }
+    },
+    "StatesAsk": {
+      "fields": {
+        "signIn": "string",
+        "server": "string",
+        "user": "string",
+        "library": "string",
+        "cursor": { "type": "string?", "omit": "none" },
+        "changedSince": {
+          "type": "i64?",
+          "omit": "none",
+          "doc": "Unix seconds: only what changed at or after it. The jellyfin importer does not read it and answers everything."
+        },
+        "limit": { "type": "u32?", "omit": "none", "doc": "Most rows to answer. The core sends 500." }
+      }
+    },
+    "StatePage": {
+      "fields": {
+        "states": "[WatchState]",
+        "next": { "type": "string?", "omit": "none" }
+      }
+    },
+    "WatchState": {
+      "doc": "What one user did with one title, by the title's id. The plex importer writes no favourite.",
+      "fields": {
+        "title": "string",
+        "watched": "bool",
+        "playCount": { "type": "u32?", "omit": "none" },
+        "positionMs": { "type": "u64?", "omit": "none" },
+        "durationMs": { "type": "u64?", "omit": "none" },
+        "lastPlayedAt": { "type": "i64?", "omit": "none", "doc": "Unix seconds." },
+        "favourite": "bool"
+      }
+    },
+    "PlaysAsk": {
+      "fields": {
+        "signIn": "string",
+        "server": "string",
+        "cursor": { "type": "string?", "omit": "none" },
+        "changedSince": { "type": "i64?", "omit": "none", "doc": "Unix seconds: only the plays recorded at or after it." },
+        "limit": { "type": "u32?", "omit": "none", "doc": "Most rows to answer. The core sends 500." }
+      }
+    },
+    "PlayPage": {
+      "fields": {
+        "plays": "[Play]",
+        "next": { "type": "string?", "omit": "none" }
+      }
+    },
+    "Play": {
+      "doc": "One play. Its id is what lets a later import skip it.",
+      "fields": {
+        "id": "string",
+        "user": "string",
+        "title": "string",
+        "playedAt": { "type": "i64", "doc": "Unix seconds." },
+        "durationMs": { "type": "u64?", "omit": "none", "doc": "No importer writes it today." }
+      }
+    },
+    "ForgetAsk": {
+      "fields": { "signIn": "string" }
+    },
+    "UnlockAsk": {
+      "fields": {
+        "signIn": "string",
+        "server": "string",
+        "user": "string",
+        "pin": { "type": "string", "secret": true, "doc": "The core refuses an empty PIN or one past 64 characters without asking." }
+      }
+    },
+    "Unlock": {
+      "doc": "Whether a locked user can be read now. A PIN the other server did not take is a refusal, not an Err. The jellyfin importer always answers refused notLocked. Never send unknown: a status a reader does not know reads as it. Today's core refuses such a status as unreadable.",
+      "tag": "status",
+      "union": {
+        "unlocked": "unit",
+        "refused": {
+          "fields": {
+            "reason": "UnlockRefusal",
+            "message": { "type": "string?", "omit": "none" }
+          }
+        },
+        "unknown": "unit"
+      },
+      "other": "unknown"
+    },
+    "UnlockRefusal": {
+      "enum": ["pin", "notLocked", "credentials", "unreachable", "other"],
+      "other": "other"
+    }
+  }
+}

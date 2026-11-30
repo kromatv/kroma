@@ -5,7 +5,8 @@ from a baseline, every change since is a numbered step, and a database that is
 already up to date costs one read of its file header at boot.
 
 The engine lives in `kroma-sqlite` (`migrate`, `Schema`, `Step`). A module's own
-database takes the same steps through `ServerModule::steps()`; see
+database takes the same steps, written as the numbered SQL files of its
+`migrations/` folder and pinned by `migrations.lock`; see
 [`modules/README.md`](../modules/README.md#changing-the-modules-own-schema). The core's history is in
 `server/crates/kroma-db/src/schema/`.
 
@@ -45,8 +46,8 @@ fails until it does.
 
 That file is what a module's `engines.core` is read from (see
 [`modules/README.md`](../modules/README.md#runtime-contract)). A step that changes a
-table a module's `storage.core` grant names moves that module's bundle, so bump
-its `version` in the same pull request. One that breaks such a table makes every
+table a module's `storage.core` grant names moves that module's bundle, and
+the next release gives it a new version. One that breaks such a table makes every
 server from this step on refuse the module's older builds, by table, until it is
 rebuilt.
 

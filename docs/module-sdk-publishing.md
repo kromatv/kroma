@@ -36,8 +36,9 @@ through the package's `imports` map, also under a `types` condition.
 In git every package is `0.0.0`. The stage step stamps the run's version on
 the package: a module written against `@kromatv/sdk@0.1.40` targets a server
 `>=0.1.40`, and `module.json`'s `engines.server` says the same thing. A push
-to `main` publishes `0.1.40-canary.<build>` under the `canary` dist-tag; a
-`vX.Y.Z` tag publishes `X.Y.Z` as `latest`.
+to `main` publishes `0.1.40-canary.<build>` under the `canary` dist-tag; the
+promotion of `X.Y.Z` publishes `X.Y.Z` as `latest` (`deploy.yml` asks
+`release.yml` for it at the new tag, see [docs/ci.md](ci.md)).
 
 ## The Rust half rides in the package
 
@@ -94,7 +95,8 @@ bun run ci npm publish dist/sdk/kromatv-sdk-<version>.tgz --tag canary --dry-run
 
 `release.yml` runs stage and smoke on every push and uploads the tarball as the
 `kroma-sdk` artifact. It publishes `canary` when the candidate is a push to
-`main` and `latest` on a stable tag, through `bun run ci npm publish`.
+`main` and `latest` when a promotion dispatches it at the new tag, through
+`bun run ci npm publish`, then waits for npm to serve that version as `latest`.
 
 ## npm access: trusted publishing only
 

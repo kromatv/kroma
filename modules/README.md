@@ -27,7 +27,7 @@ standalone, with its own `Cargo.lock`, outside the server tree:
 ```
 modules/<id>/
   module.json      manifest: id, version, engines, dependencies, points, config
-  server/          the Rust backend: a [[bin]] makes it a component
+  server/          the Rust backend: a src/main.rs makes it a component
   ui/src/module.ts optional React frontend (a KromaModule: pages, nav, slots)
   locales/         optional en.json, fr.json (or en/, fr/), this module's own catalog
   package.json     with a frontend: its dependencies (@kromatv/module-sdk, @kromatv/ui)
@@ -52,9 +52,10 @@ bun run kroma audit modules/tv.kroma.notes    # what it attempts, beside what it
 cd modules/tv.kroma.remote/server && cargo build   # a normal standalone crate
 ```
 
-`kroma build` compiles the `[[bin]]` for `wasm32-wasip2` with the
-`release-kmod` profile (release + `panic = "abort"`: a panic loses that instance,
-and the next call gets a fresh one), builds the `ui/` into `fe/` (see
+`kroma build` compiles the crate's binary (its `src/main.rs`, or its first
+`[[bin]]`) for `wasm32-wasip2` with the `release-kmod` profile, which it hands
+cargo itself (release, thin LTO, stripped, `panic = "abort"`: a panic loses
+that instance, and the next call gets a fresh one), builds the `ui/` into `fe/` (see
 [Frontend](#frontend)), and packs `module.json` + `module.wasm` + the icon +
 `fe/` + `locales/` into a zstd tarball. The same `<id>.kmod` installs on every
 platform a server runs on. The repository's `rust-toolchain.toml` installs the
@@ -73,16 +74,22 @@ line, because `kroma build` reads them:
 features = ["local"]
 ```
 
-A module with no `[[bin]]` is a *library module*: manifest + frontend only, no
+A module with no binary, neither `src/main.rs` nor `[[bin]]`, is a *library module*: manifest + frontend only, no
 component. Whatever uses it links its Rust code (`tv.kroma.scene`, the
 release-name parser, is one).
 
 ### Iterating against a server
 
 ```bash
-bun run kroma login http://localhost:4040      # once; an account with settings.manage
+bun run kroma login http://localhost:4040      # once; approve the code in a browser
 bun run kroma dev modules/tv.kroma.remote      # build, install, rebuild on every save
 ```
+
+`kroma login` prints a four-digit code and the page that approves it, and
+opens that page when it can (`--no-browser` skips it). Approve the code there,
+signed in as an account with `settings.manage`, and the CLI keeps the session
+token in `~/.config/kroma/cli.json`. A script or CI signs in with a password
+instead: `--email` and `--password`, or `KROMA_EMAIL` and `KROMA_PASSWORD`.
 
 `kroma dev` uploads a debug build to the server and re-uploads whichever half
 changed on every save: the server replaces the running module and keeps its
@@ -99,44 +106,91 @@ bun run kroma create tv.kroma.notes          # a few questions; lands in modules
 The scaffold is the layout above: a manifest, a page, a server crate with one
 admin route, both locales, and the `package.json` that links the SDK. Outside
 this repository `bunx @kromatv/sdk create` produces the same project against the one
-public package, `@kromatv/sdk`, declarations only (`docs/module-sdk-publishing.md`). Use
-`modules/tv.kroma.remote/` as the reference for a real one.
+public package, `@kromatv/sdk`, declarations only (`docs/module-sdk-publishing.md`).
+`modules/tv.kroma.import.emby/` is a real one written this way.
 
-The crate exports one `pub const MODULE`, which the macro fills in from the
-manifest and icon at compile time:
+The crate is a type implementing `kroma::Module`. Every method has a default,
+so a module writes only what it has: `routes`, `points`, `jobs`, `events`,
+`state`, `migrations`, `steps`, `on_enable` and `on_disable`.
 
 ```rust
-use kroma_module_sdk::EmbeddedModule;
-pub const MODULE: EmbeddedModule = kroma_module_sdk::embedded_module!();
+use kroma::prelude::*;
+
+pub struct Notes;
+
+impl Module for Notes {
+    fn routes(&self) -> Router {
+        Router::new().route("/notes/{item}", get(list).post(add))
+    }
+
+    fn jobs(&self) -> Jobs {
+        Jobs::new().cron("notes.prune", "0 4 * * 0", prune)
+    }
+}
+
+async fn list(ctx: Ctx, user: User, Path(item): Path<String>) -> Result<Json<Vec<Note>>> {
+    let sql = "SELECT id, body FROM notes WHERE user_id = ?1 AND item_id = ?2";
+    Ok(Json(ctx.store().all(sql, (user.id.clone(), item)).await?))
+}
 ```
 
-A module's whole `main` is one `module_main!`: the runtime builds the host, runs
-`on_enable` and answers the module's admin routes through the component's `route`
-export. The host applies the module's migrations to its own database and
-registers its jobs and event topics first, once, however many instances it runs
-(see [Instances](#instances)). The closure takes the live host, wires the
-module's own services into it, and returns an `axum::Router` of its own, mounted
-beside every module's `admin_routes`:
+Its component's whole `main`, in `src/main.rs`, is one line:
 
 ```rust
-kroma_module_runtime::module_main!(
-    |host: &RemoteHost| {
-        host.register_service(kroma_remote::RemoteAccess::new(host.data_dir().to_path_buf()));
-        axum::Router::new()
-    },
-    vec![kroma_remote::server_module::<RemoteHost>()],
-);
+kroma::main!(kroma_notes::Notes);
+```
+
+The module's id and version are the ones `module.json` names. Code that
+reports them reads `kroma::id!()` and `kroma::version!()`, never
+`CARGO_PKG_VERSION`. The host applies the module's migrations to its own
+database and registers its jobs and event topics first, once, however many
+instances it runs (see [Instances](#instances)). Each instance then builds the
+module's state, runs `on_enable` and answers its routes through the
+component's `route` export.
+
+A handler takes `Ctx` for the host, `User` for the signed-in caller (or
+`Option<User>` on a route anyone reaches) and returns `kroma::Result`.
+`user.require(Permission::SettingsManage)?` refuses with the host's `403`. An
+`Error::bad_request("notes.empty")` goes out with its status and a key the
+client translates; any other error a `?` lifts is logged and answered as a
+`500` without its text. A point handler returns `Reply<T>`, the envelope a
+peer's `call` reads, from `.into()` on its `Result`. Blocking work other than a
+query runs in `kroma::blocking(|| ...)`.
+
+What only the running host knows, such as its data directory, or what outlives
+a request is the module's state, built once and reached from every `Ctx`:
+
+```rust
+fn state(&self, ctx: &Ctx) -> impl Any + Send + Sync {
+    Devices::new(ctx.data_dir())
+}
+
+let devices = ctx.state::<Devices>()?;   // in a handler, a job or a hook
 ```
 
 Built for any target but `wasm32-wasip2` the crate still compiles, so its tests
 run natively, but the module refuses to start.
 
-Depend on **`kroma-module-sdk`** and, for a server crate, **`kroma-module-runtime`**,
-never on core crates directly. The SDK re-exports everything a module is allowed
-to touch, its `testing` feature included (`host::testing::StubHost`,
-`testing::serve`, `db::testing::temp_pool`, `testing::temp_dir`). In this repo
-they are path deps back into `server/crates/`; outside it they are the same
-crates under `node_modules/@kromatv/sdk/rust`, built into the public package.
+The crate depends on **`kroma`** alone, never on core crates directly. It
+re-exports what a module is allowed to touch: axum, tokio, serde_json, the
+database helpers (`kroma::db`), and with the `testing` feature
+`kroma::testing` (`TestApp`, `FakeUpstream`, `StubHost`, `ctx`, `with_state`,
+`serve`, `temp_dir`, see [Tests](#tests)):
+
+```toml
+[dependencies]
+kroma = { path = "../../../server/crates/kroma" }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+kroma = { path = "../../../server/crates/kroma", features = ["testing"] }
+```
+
+`serde` is named because its derive expands to code naming that crate. In this
+repo the path leads back into `server/crates/`; outside it, to the same crates
+under `node_modules/@kromatv/sdk/rust`. The release profile is `kroma build`'s,
+so the crate declares none. A module written against `kroma-module-sdk`'s
+generic `ServerModule<S>` and `module_main!` still builds and runs.
 
 What the SDK does NOT carry is any description of what a module is for. To reach
 a peer, ask the host for a POINT name and speak JSON both sides declare
@@ -1071,13 +1125,15 @@ way: the host holds the files and runs every statement.
 }
 ```
 
-Declaring it is half the job: the crate enables the matching SDK feature, or it
+Declaring it is half the job: the crate enables the matching feature, or it
 compiles without the API.
 
 ```toml
-kroma-module-sdk = { path = "...", features = ["storage"] }
-kroma-module-runtime = { path = "...", features = ["storage"] }
+kroma = { path = "...", features = ["storage"] }
 ```
+
+A module on the generic `ServerModule<S>` enables it on both
+`kroma-module-sdk` and `kroma-module-runtime`.
 
 The capability gives a module TWO databases, and they are not interchangeable:
 
@@ -1107,33 +1163,62 @@ rusqlite;`, as `tv.kroma.indexer` does.
 
 ### Changing the module's own schema
 
-`migrations()` is the baseline: `IF NOT EXISTS` DDL that a new file is created
-from. Every later change is a step in `steps()`, applied once, in order, each in
-its own transaction, with the version kept in the file's `PRAGMA user_version`:
+The schema is a folder of plain SQL files beside `module.json`, numbered one
+after another:
+
+```text
+migrations/
+  0001_notes.sql       creates a new database
+  0002_pinned.sql      applied once to every database made before it
+  migrations.lock      the sha256 of every file above
+```
+
+`kroma_module_sdk::migrations!()` reads the folder when the crate compiles, so
+nothing is read at run time and the bundle runs on any server that runs modules
+with storage:
 
 ```rust
-const STEPS: &[Step] = &[Step {
-    name: "0002_notes_pinned",
-    run: Run::Sql("ALTER TABLE notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0"),
-    rebuilds: false,
-}];
+use kroma_module_sdk::db::{Migrations, Step};
+
+const SCHEMA: Migrations = kroma_module_sdk::migrations!();
+
+fn migrations(&self) -> &'static str {
+    SCHEMA.baseline
+}
 
 fn steps(&self) -> &'static [Step] {
-    STEPS
+    SCHEMA.steps
 }
 ```
 
-A module that asks `kroma create` for a database starts with no baseline and its
-first table as a step, so it grows by adding steps and never by editing what
-shipped.
+`0001` is the baseline a new file is created from. Every later file is a step,
+named by its file name, applied once, in order, each in its own transaction,
+with the version kept in the file's `PRAGMA user_version`. A gap or two files
+with one number fail the compile. A step that rebuilds a table (create the new
+one, copy, drop, rename) starts with the line `-- kroma: rebuilds`, which turns
+foreign keys off around it and checks them before it commits.
 
-`Step` and `Run` come from `kroma_module_sdk::db`. The host applies them, through
-the same guard as every other statement on the file. It is handed SQL, so a
-`Run::Code` step cannot reach it: a module with one does not start, and its log
-names the step. A store written before the module had steps runs its baseline
-once more and then takes them. A step that has shipped is never edited, and a
-store a newer version of the module wrote is refused at startup instead of read
-with the wrong shape. The core database works the same way; see
+**A migration that shipped is never edited.** An installed database already ran
+it and never runs it again, so a table added to `0001` after a release reaches
+new installs only, and every existing one fails on the missing table. To change
+the schema, add the next file. `migrations.lock` holds that rule:
+
+```bash
+bun run kroma check --fix   # locks every file the lock does not name yet
+bun run kroma check         # refuses a locked file that changed or is gone, and an unlocked one
+```
+
+A locked file that changed fails the compile too, with the name of the file to
+add instead, and the module release runs `kroma check` before it builds
+anything. A file that never left your branch can still be rewritten: drop its
+line from `migrations.lock`, then run `kroma check --fix` again. Lock a new file
+before building it: cargo does not notice a new file in a folder, and the lock
+it rewrites is what makes it look again.
+
+The host applies the steps, through the same guard as every other statement on
+the file. A store written before the module had steps runs its baseline once
+more and then takes them, and a store a newer version of the module wrote is
+refused at startup instead of read with the wrong shape. The core database works the same way; see
 [`docs/database-migrations.md`](../docs/database-migrations.md).
 
 Two rules about a grant come from SQLite rather than from us, and both have bitten:
@@ -1206,14 +1291,28 @@ from `kroma release`. See
 
 ### Releasing this repo's modules
 
-**Bump `version` in `module.json` in the same commit as the change.** Modules
+**Leave `version` in `module.json` alone: the release stamps it.** Modules
 release on their own tags (`<module-id>@<version>`) from
-`.github/workflows/modules.yml`, and it refuses a module whose bundle changed
-while its version stood still. The Store decides "update available" by comparing
-versions, so a silent republish reaches nobody. `bun run i18n` bumps the patch
-itself, once per branch, when it writes a module's messages. `bun run kroma
-release --dry-run --repo <owner/repo>` gives the same verdict locally, against
-whatever `dist/modules` currently holds. Full shape in
+`.github/workflows/modules.yml`, which builds them with `kroma stamp`:
+
+1. Each module is built at its published version, or at a later one its
+   `module.json` names.
+2. A bundle whose bytes then differ from the published one takes the next
+   version, from the squash titles that touched `modules/<id>` since its tag:
+   below 1.0 a breaking change (`!` or a `BREAKING CHANGE:` footer) bumps the
+   minor and anything else the patch, so a `^0.4.0` range keeps holding; from
+   1.0 on, `feat` bumps the minor and a breaking change the major. A bundle that
+   moved through a crate it links, with no commit of its own, takes a patch.
+3. Only those modules are built again, and `module.json` in the tree is put back
+   as it was: the version lives in the bundle, the tag and the catalog.
+
+Write a version in `module.json` only to force one: a 1.0, or the floor a peer's
+`dependencies` range has to reach (`kroma check` compares those ranges with the
+versions in the tree). The Store decides "update available" by comparing
+versions, which is why a bundle never moves under a published one.
+
+`bun run kroma stamp && bun run kroma release --dry-run --repo <owner/repo>`
+gives CI's verdict locally. Full shape in
 [`docs/modules-as-kmod.md`](../docs/modules-as-kmod.md#the-release-train).
 
 ## Checks
@@ -1229,8 +1328,9 @@ bun run modules:clippy     # cargo clippy --all-targets in every module workspac
 the server's own host, in an instance of its own, with one thread, no socket,
 a real database behind `sql`, and each folder at its own path (WASI refuses an
 absolute symlink that a native build follows). `testing::serve` answers
-in-process there, so a point's round-trip test still runs. A test that cannot
-run in a component says why, and the reason shows in the report:
+in-process there, so a point's round-trip test still runs, and so does every
+call to a [`FakeUpstream`](#tests). A test that still cannot run in a component
+says why, and the reason shows in the report:
 
 ```rust
 #[test]
@@ -1243,6 +1343,84 @@ module's `module.json`: a `Fetch` made for a purpose that no
 `permissions.net.connect` entry declares panics where it is made, naming the
 purpose, because the host refuses every such call. Only the purpose is
 compared, since a test server on loopback never matches a declared host.
+
+### Tests
+
+A route test serves the module the way the host does, then calls it:
+
+```rust
+use kroma::prelude::*;
+use kroma::serde_json::json;
+use kroma::testing::TestApp;
+
+#[kroma::test]
+async fn a_note_added_to_a_title_is_listed_for_its_author() {
+    let app = TestApp::new(Notes).signed_in(User::fixture());
+
+    app.post("/notes/movie-1", json!({ "body": "rewatch the ending" })).await.expect(201);
+    let notes: Vec<Note> = app.get("/notes/movie-1").await.json();
+
+    assert_eq!(notes[0].body, "rewatch the ending");
+}
+```
+
+`TestApp::new` applies the module's schema (`migrations()` and `steps()`) to a
+database of its own, builds its state, and mounts its routes and its point
+routes. `signed_in` gives every call the session of the account it names:
+`User::fixture()` is `ana`, holding no permission, `.with(Permission::SettingsManage)`
+adds one, `.named("sam")` makes a second person, and `app.anonymous()` calls
+with no session. `get`, `post`, `put`, `patch` and `delete` send JSON and read
+the answer whole. `expect(201)` fails naming the call, its status and its body,
+and `json()` reads the body as any `Deserialize` type. `app.ctx()` reaches the
+database the routes wrote, `app.host()` what they published, and
+`TestApp::with_host` starts from a `StubHost` the test set up first.
+`#[kroma::test]` is `#[tokio::test]` on the runtime `kroma` re-exports, so a
+module needs no `tokio` of its own.
+
+A server the module calls is a `FakeUpstream`, answered inside the test process
+with no socket:
+
+```rust
+use kroma::testing::{FakeUpstream, Received};
+
+let sab = FakeUpstream::new().get("/api", |call: &Received| match call.query("mode").as_deref() {
+    Some("version") => json!({ "version": "4.3.2" }),
+    _ => json!({ "queue": { "slots": [] } }),
+});
+let engine = Sabnzbd::new(&ClientDef { url: sab.url(), api_key: "key".into() });
+
+assert_eq!(engine.test().unwrap(), "SABnzbd 4.3.2");
+assert_eq!(sab.requests()[0].query("apikey").as_deref(), Some("key"));
+```
+
+Every `Fetch` to `sab.url()` (`http://upstream-<n>.test`) is held to the
+purposes `module.json` declares, recorded, and answered by the first route that
+matches its method and path. A call no route matches answers `404` naming it,
+unless a `fallback` catches it. A handler returns JSON, a string, a
+`(status, body)` pair, or a `Response` with headers. A call made through a
+SOCKS5 proxy is not answered, since it would reach the server only through that
+proxy. Nothing binds a socket, so these tests run under `modules:test:wasm` too.
+A module written on `kroma-module-sdk` reaches the same types as
+`kroma_module_sdk::testing::{FakeUpstream, Received}`.
+
+A module UI test imports `moduleHost` from `@kromatv/module-sdk/testing`
+instead of mocking the SDK:
+
+```ts
+const host = moduleHost({ 'POST /acquisition/titles/show/1399/search': VIEW });
+const { result } = renderHook(() => useTitleSearch('show', 1399), host);
+```
+
+The SDK's own hooks run for real under it. `useT` returns each key, followed by
+its variables as JSON (`acq.short.score {"score":10,"need":50}`), and `echoT`
+does the same for code that takes a translator directly. `useFetch` and
+`usePoll` run on a fresh query cache that never retries. The module's API
+answers from the object passed in, keyed by verb and path, and the caller's
+schema parses each answer. An `Error` answers `500` with its message, and a
+route left out answers `404`. `host.requests` lists what was sent as
+`{ route, body }`, and `host.emit(type, fields)` delivers a server event to
+`useServerEvents`. A test with no `vi.mock` runs in the fast shared vitest
+project.
 
 ### Auditing your module
 

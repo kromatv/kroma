@@ -163,6 +163,13 @@ describe('templateVars', () => {
     });
   });
 
+  it('builds in the repository with the dev profile its modules share, and outside with its own config', () => {
+    expect(templateVars(answers({ inRepo: true }), V).DEV_PROFILE).toBe(
+      '\n\n[profile.dev]\ndebug = false',
+    );
+    expect(templateVars(answers(), V).DEV_PROFILE).toBe('');
+  });
+
   it('runs the CLI from the repository root inside a checkout and from the package outside it', () => {
     expect(templateVars(answers({ inRepo: true }), V)).toMatchObject({
       KROMA: 'bun run kroma',
@@ -176,15 +183,9 @@ describe('templateVars', () => {
 
     expect(withDb.STEPS).toContain('fn steps(&self)');
     expect(withDb.STEPS).toContain('CREATE TABLE notes');
-    expect(withDb.DB_USE).toContain('kroma_module_sdk::db::{Run, Step}');
+    expect(withDb.DB_USE).toContain('kroma::db::{Run, Step}');
     expect(withDb.SDK_FEATURES).toBe(', features = ["storage"]');
-    expect(withDb.RUNTIME_FEATURES).toBe(', features = ["storage"]');
-    expect(templateVars(answers(), V)).toMatchObject({
-      STEPS: '',
-      DB_USE: '',
-      SDK_FEATURES: '',
-      RUNTIME_FEATURES: '',
-    });
+    expect(templateVars(answers(), V)).toMatchObject({ STEPS: '', DB_USE: '', SDK_FEATURES: '' });
   });
 });
 

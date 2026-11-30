@@ -13,6 +13,7 @@ import { COMPONENT_TARGET, cargo, targetDir } from '../cargo';
 import { exec } from '../exec';
 import { findProjects, type Project } from '../project';
 import { catalogsOf, writeMessageTypes } from './i18n';
+import { lockMigrations, migrationProblems } from './migrations';
 import { pointProblems } from './points-check';
 import { versions } from '../scaffold/plan';
 import { floorBeyondRelease } from '../server-floor';
@@ -22,6 +23,7 @@ export interface CheckOptions {
   dirs: readonly string[];
   rust?: boolean;
   ts?: boolean;
+  fix?: boolean;
   cwd?: string;
 }
 
@@ -204,10 +206,37 @@ function releaseProblems(projects: readonly Project[], release: string): string[
   return problems;
 }
 
+async function projectProblems(
+  project: Project,
+  options: CheckOptions,
+  dir: string,
+): Promise<string[]> {
+  console.log(`\n${style.bold(project.manifest.id)}`);
+  if (options.fix) {
+    for (const name of lockMigrations(project)) {
+      console.log(`  locked migrations/${name}`);
+    }
+  }
+  const messages = catalogsOf(project);
+  const problems = [
+    ...notificationProblems(project.manifest, readCatalogs(messages), messages.layout),
+    ...migrationProblems(project),
+    ...pointProblems(project),
+  ];
+  if (options.ts !== false) {
+    problems.push(...(await checkTs(project)));
+  }
+  if (options.rust !== false) {
+    problems.push(...(await checkRust(project, dir)));
+  }
+  return problems;
+}
+
 /** `kroma check`: every manifest valid and unique, its notification types
- *  worded in every catalog, its point contracts valid and in step with the
- *  manifest and their definers, the frontend typed and its imports in bounds,
- *  the crate clean under clippy here and for the component target. */
+ *  worded in every catalog, every migration in its lock and unchanged since,
+ *  its point contracts valid and in step with the manifest and their definers,
+ *  the frontend typed and its imports in bounds, the crate clean under clippy
+ *  here and for the component target. `fix` locks the new migrations first. */
 export async function checkCommand(options: CheckOptions): Promise<number> {
   const cwd = options.cwd ?? process.cwd();
   const projects = findProjects(options.dirs, cwd);
@@ -228,18 +257,7 @@ export async function checkCommand(options: CheckOptions): Promise<number> {
   );
 
   for (const project of projects) {
-    console.log(`\n${style.bold(project.manifest.id)}`);
-    const messages = catalogsOf(project);
-    problems.push(
-      ...notificationProblems(project.manifest, readCatalogs(messages), messages.layout),
-      ...pointProblems(project),
-    );
-    if (options.ts !== false) {
-      problems.push(...(await checkTs(project)));
-    }
-    if (options.rust !== false) {
-      problems.push(...(await checkRust(project, dir)));
-    }
+    problems.push(...(await projectProblems(project, options, dir)));
   }
 
   if (problems.length > 0) {
