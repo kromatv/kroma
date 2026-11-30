@@ -45,6 +45,25 @@ macro_rules! __link_test_hook {
 /// `const LOCALES: &[(&str, &str)] = kroma_module_sdk::embedded_locales!();`.
 pub use kroma_module_macros::embedded_locales;
 
+#[doc(hidden)]
+pub use kroma_module_macros::migrations as __migrations;
+
+/// `migrations!()` builds a module's schema at compile time from the
+/// `migrations/` folder beside its `module.json`: `0001_<name>.sql` creates the
+/// database and every later file is a step, applied once. A file
+/// `migrations.lock` names can no longer change: an edited one fails the
+/// compile (`kroma check --fix` locks a new one). Write
+/// `const SCHEMA: db::Migrations = kroma_module_sdk::migrations!();`, then
+/// answer `migrations()` with `SCHEMA.baseline` and `steps()` with
+/// `SCHEMA.steps`.
+#[cfg(feature = "storage")]
+#[macro_export]
+macro_rules! migrations {
+    () => {
+        $crate::__migrations!($crate)
+    };
+}
+
 /// Host contract: the `ServerModule` trait, `HostCtx`, the point resolvers and
 /// the `service` helper, and the `async_trait` re-export module impls need.
 pub mod host {
@@ -147,8 +166,8 @@ pub mod db {
     #[cfg(feature = "core")]
     pub use kroma_db::*;
     pub use kroma_sqlite::{
-        apply_migrations, init_scoped, migrate_store, open, open_with, Grant, Pool, PoolInner,
-        PooledConn, Run, Step,
+        apply_migrations, init_scoped, migrate_store, open, open_with, Grant, Migrations, Pool,
+        PoolInner, PooledConn, Run, Step,
     };
     #[cfg(all(any(test, feature = "testing"), not(feature = "core")))]
     pub use kroma_sqlite::testing;

@@ -2,10 +2,13 @@
 
 use std::path::PathBuf;
 
+#[cfg(feature = "testing")]
+mod faked;
 #[cfg(target_family = "wasm")]
 pub mod guest;
 #[cfg(not(target_family = "wasm"))]
 mod native;
+mod payload;
 #[cfg(not(target_family = "wasm"))]
 mod render;
 #[cfg(not(target_family = "wasm"))]
@@ -131,6 +134,20 @@ impl Fetch {
         self
     }
 
+    #[cfg_attr(
+        all(not(target_family = "wasm"), not(feature = "testing")),
+        allow(dead_code)
+    )]
+    fn with_query(&self, url: &str) -> String {
+        if self.query.is_empty() {
+            return url.to_string();
+        }
+        let encoded = form_urlencoded::Serializer::new(String::new())
+            .extend_pairs(self.query.iter().map(|(k, v)| (k.as_str(), v.as_str())))
+            .finish();
+        let separator = if url.contains('?') { '&' } else { '?' };
+        format!("{url}{separator}{encoded}")
+    }
 }
 
 pub(crate) fn bare_proxy(proxy: &str) -> Option<String> {

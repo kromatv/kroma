@@ -1,15 +1,9 @@
 // @vitest-environment jsdom
 import { IndexerId, type ScoredReleaseView } from '@kromatv/client/requests';
+import { moduleHost } from '@kromatv/module-sdk/testing';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { useTitleSearch } from './use-title-search.hook';
-
-const acquisition = { searchTitle: vi.fn(), grabForTitle: vi.fn() };
-
-vi.mock('@kromatv/module-sdk', () => ({
-  useT: () => (key: string) => key,
-  moduleApiHook: () => () => acquisition,
-}));
 
 const VIEW = { releases: [], indexers: [] };
 
@@ -39,43 +33,43 @@ function release(): ScoredReleaseView {
 }
 
 describe('useTitleSearch', () => {
-  beforeEach(() => vi.clearAllMocks());
-
   it('asks the title route under this module tag for the scope', async () => {
-    acquisition.searchTitle.mockResolvedValue(VIEW);
+    const host = moduleHost({ 'POST /acquisition/titles/show/1399/search': VIEW });
 
-    const { result } = renderHook(() => useTitleSearch('show', 1399));
+    const { result } = renderHook(() => useTitleSearch('show', 1399), host);
     act(() => result.current.run({ scope: 'episode', season: 2, episode: 5 }));
 
     await waitFor(() => expect(result.current.state.view).toEqual(VIEW));
-    expect(acquisition.searchTitle).toHaveBeenCalledWith('show', 1399, {
-      kind: 'episode',
-      season: 2,
-      episode: 5,
-    });
+    expect(host.requests).toEqual([
+      {
+        route: 'POST /acquisition/titles/show/1399/search',
+        body: { scope: { kind: 'episode', season: 2, episode: 5 } },
+      },
+    ]);
   });
 
   it('grabs under the scope the results answer', async () => {
-    acquisition.searchTitle.mockResolvedValue(VIEW);
-    acquisition.grabForTitle.mockResolvedValue({ id: 'd1' });
+    const host = moduleHost({
+      'POST /acquisition/titles/movie/603/search': VIEW,
+      'POST /acquisition/titles/movie/603/grab': { id: 'd1' },
+    });
 
-    const { result } = renderHook(() => useTitleSearch('movie', 603));
+    const { result } = renderHook(() => useTitleSearch('movie', 603), host);
     act(() => result.current.run({ scope: 'movie' }));
     await waitFor(() => expect(result.current.state.view).not.toBeNull());
     act(() => result.current.grab(release()));
 
     await waitFor(() => expect(result.current.state.grabbed).not.toBeNull());
-    expect(acquisition.grabForTitle).toHaveBeenCalledWith('movie', 603, {
-      scope: { kind: 'movie' },
-      guid: 'g1',
-      indexerId: 'i1',
+    expect(host.requests).toContainEqual({
+      route: 'POST /acquisition/titles/movie/603/grab',
+      body: { scope: { kind: 'movie' }, guid: 'g1', indexerId: 'i1' },
     });
   });
 
   it('keeps the scope a failed sweep was aimed at', async () => {
-    acquisition.searchTitle.mockRejectedValue(new Error('down'));
+    const host = moduleHost({ 'POST /acquisition/titles/show/1399/search': new Error() });
 
-    const { result } = renderHook(() => useTitleSearch('show', 1399));
+    const { result } = renderHook(() => useTitleSearch('show', 1399), host);
     act(() => result.current.run({ scope: 'all' }));
 
     await waitFor(() => expect(result.current.state.error).toBe('requests.searchFailed'));

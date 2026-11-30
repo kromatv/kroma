@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 use std::sync::{Mutex, OnceLock};
 
 use super::covered::Answer;
+use super::delay::{Delays, delayed, undelayed};
 use super::leading::opened;
 use super::naming::seg_name;
 use super::params::{Config, Sets};
@@ -14,6 +15,7 @@ const LOOK_BACK: u64 = 3;
 #[derive(Default)]
 pub(super) struct Carried {
     config: OnceLock<Option<Config>>,
+    delays: OnceLock<Delays>,
     after: Mutex<BTreeMap<u64, Sets>>,
 }
 
@@ -43,12 +45,26 @@ impl Session {
         idx: Option<u64>,
         answer: Option<&Answer>,
     ) -> Vec<u8> {
-        let segment = opened(segment, idx, answer);
-        let segment = match idx {
-            Some(idx) => self.restated(segment, idx).await,
-            None => segment,
+        let Some(idx) = idx else {
+            return undelayed(segment);
         };
-        retimed(segment, idx.and(answer.map(|answer| &answer.shift)))
+        let segment = opened(segment, Some(idx), answer);
+        let segment = self.restated(segment, idx).await;
+        let segment = delayed(segment, &self.delays().await);
+        retimed(segment, answer.map(|answer| &answer.shift))
+    }
+
+    async fn delays(&self) -> Delays {
+        if let Some(delays) = self.carried.delays.get() {
+            return delays.clone();
+        }
+        let Ok(init) = tokio::fs::read(self.dir.join("init.mp4")).await else {
+            return Delays::default();
+        };
+        self.carried
+            .delays
+            .get_or_init(|| Delays::read(&init))
+            .clone()
     }
 
     async fn restated(&self, segment: Vec<u8>, idx: u64) -> Vec<u8> {
