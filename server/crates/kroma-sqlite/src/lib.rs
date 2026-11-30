@@ -30,7 +30,8 @@ pub use grant::{init_scoped, Grant};
 #[cfg(not(target_family = "wasm"))]
 pub use grant::open_guarded;
 pub use migrate::{
-    migrate, user_version, Change, Legacy, Migrated, Run, Schema, SqlStep, Step, KEPT_SNAPSHOTS,
+    migrate, user_version, Change, Legacy, Migrated, Migrations, Run, Schema, SqlStep, Step,
+    KEPT_SNAPSHOTS,
 };
 /// Keeps the newest [`KEPT_SNAPSHOTS`] of the copies [`migrate`] made beside a
 /// database, and removes the rest.

@@ -79,6 +79,9 @@ jobs:
             . -> target/kmod
           key: kmod
 
+      - name: Check every manifest and migration lock
+        run: bun run kroma check --no-rust --no-ts
+
       - name: Build and pack every module
         run: bun run kroma build
 

@@ -24,6 +24,14 @@ pub struct Step {
     pub rebuilds: bool,
 }
 
+/// A module's schema as its `migrations/` folder holds it, which
+/// `kroma_module_sdk::migrations!()` reads at compile time: the first file
+/// creates a new database, and every later file is a [`Step`].
+pub struct Migrations {
+    pub baseline: &'static str,
+    pub steps: &'static [Step],
+}
+
 /// A [`Step`] that is SQL read at run time rather than compiled in, the way the
 /// host reads a module's.
 pub struct SqlStep<'a> {
