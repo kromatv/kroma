@@ -17,6 +17,7 @@ const domains = {
     people: endpoint(),
     person: endpoint(),
     homeCards: endpoint(),
+    bandCards: endpoint(),
     health: endpoint(),
     splash: endpoint(),
   },

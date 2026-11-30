@@ -11,6 +11,7 @@ import {
 } from 'react';
 import {
   type GridGeometry,
+  type GridRest,
   type GridShape,
   gridShape,
   type RowWindow,
@@ -35,7 +36,8 @@ const sDefinition = styles({
 // lands a frame late: for that frame the grid would reserve no height at all,
 // and a browser restoring a scroll position clamps it against a page that is
 // briefly one viewport tall.
-function useRoom(box: RefObject<HTMLDivElement | null>): number {
+/** The width of `box`, measured before paint and again on every resize. */
+export function useRoom(box: RefObject<HTMLDivElement | null>): number {
   const [room, setRoom] = useState(0);
   useLayoutEffect(() => {
     const el = box.current;
@@ -141,8 +143,7 @@ export function VirtualTileGrid<T>({ data, keyOf, renderItem }: Readonly<Virtual
   const s = useStyles(sDefinition);
 
   const box = useRef<HTMLDivElement>(null);
-  const room = useRoom(box);
-  const shape = gridShape(room, data.length);
+  const shape = gridShape(useRoom(box), data.length);
   const shown = useRowWindow(box, shape);
   const rows = Array.from({ length: shown.count }, (_, at) => shown.first + at);
 
@@ -151,6 +152,7 @@ export function VirtualTileGrid<T>({ data, keyOf, renderItem }: Readonly<Virtual
       ref={box}
       data-tile-columns={shape.columns}
       data-tile-pitch={shape.pitch}
+      data-tile-count={data.length}
       className={classes(s.box)}
       style={{ height: shape.height }}
     >
@@ -174,10 +176,19 @@ export function VirtualTileGrid<T>({ data, keyOf, renderItem }: Readonly<Virtual
   );
 }
 
+const RUN = '[data-tile-pitch]:not([data-tile-count="0"])';
+
+function restOf(grid: HTMLElement, rest: HTMLElement | undefined): GridRest | undefined {
+  return rest
+    ? { from: Number(grid.dataset.tileCount), top: rest.getBoundingClientRect().top }
+    : undefined;
+}
+
 /** The laid-out grid inside `root`, measured once so a caller asking about
- * many rows forces one layout rather than one per question. */
+ * many rows forces one layout rather than one per question. A grid split in
+ * two by something laid across it is measured as one, its second run in `rest`. */
 export function gridGeometry(root: HTMLElement | null | undefined): GridGeometry | null {
-  const grid = root?.querySelector<HTMLElement>('[data-tile-pitch]');
+  const [grid, rest] = root ? Array.from(root.querySelectorAll<HTMLElement>(RUN)) : [];
   if (!grid) {
     return null;
   }
@@ -187,5 +198,6 @@ export function gridGeometry(root: HTMLElement | null | undefined): GridGeometry
     return null;
   }
   const box = grid.getBoundingClientRect();
-  return { top: box.top, bottom: box.bottom, columns, pitch };
+  const bottom = (rest ?? grid).getBoundingClientRect().bottom;
+  return { top: box.top, bottom, columns, pitch, rest: restOf(grid, rest) };
 }

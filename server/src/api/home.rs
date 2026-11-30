@@ -2,6 +2,8 @@
 //! (For You, "because you watched …", themed rows, trending, recently added),
 //! assembled + de-duplicated server-side so clients render them generically.
 
+use std::sync::Arc;
+
 use axum::extract::{Query, State};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
@@ -13,7 +15,7 @@ use crate::api::util::query;
 use crate::api::{etag, visibility};
 use crate::i18n::ReqLocale;
 use crate::model::{CardSection, Section};
-use crate::services::sections;
+use crate::services::sections::{self, BandAsk, Browse};
 use crate::state::SharedState;
 use axum::routing::get;
 use axum::Router;
@@ -22,6 +24,7 @@ pub fn routes() -> Router<SharedState> {
     Router::new()
         .route("/home", get(home))
         .route("/home/featured", get(featured))
+        .route("/home/band", get(band))
         .route_layer(axum::middleware::from_fn(etag::revalidate))
 }
 
@@ -87,6 +90,42 @@ pub async fn featured(
     .await
     {
         Ok(hero) => Json(visibility::keep_section_item(&viewer, hero)).into_response(),
+        Err(resp) => resp,
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct BandQuery {
+    pub browse: Browse,
+    pub view: Option<ListView>,
+}
+
+/// `GET /api/home/band?browse=movies|shows` (Bearer) → `Section | null`, or with
+/// `?view=card` → `CardSection | null`: the spotlight section of the films or
+/// the series page, a title picked for the caller on one day and a collection
+/// of that kind on the next. `null` when nothing of that kind is worth it.
+pub async fn band(
+    State(state): State<SharedState>,
+    (AuthViewer(viewer), ReqLocale(locale)): (AuthViewer, ReqLocale),
+    Query(q): Query<BandQuery>,
+) -> Response {
+    let gen_state = state.clone();
+    let user_id = viewer.user.id.clone();
+    let browse = q.browse;
+    let built = query(&state.db, move |pool| {
+        let ask = BandAsk { user_id: &user_id, locale, browse };
+        Ok(sections::band(&gen_state, &pool, ask))
+    })
+    .await;
+    match built {
+        Ok(band) => {
+            let kept = visibility::keep_sections(&viewer, Arc::new(band.into_iter().collect()));
+            let band = kept.first().cloned();
+            match q.view {
+                Some(ListView::Card) => Json(band.map(CardSection::from)).into_response(),
+                None => Json(band).into_response(),
+            }
+        }
         Err(resp) => resp,
     }
 }

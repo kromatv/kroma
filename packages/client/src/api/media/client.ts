@@ -153,6 +153,12 @@ export default function mediaApi(ctx: RequestContext) {
         concurrency: 'share',
       }),
 
+    /** The band heading the films or the series page (Bearer), slimmed to what
+     * a card draws: a title picked for the caller on one day, a collection of
+     * that kind on the next. `null` when nothing of that kind is worth it. */
+    bandCards: (browse: 'movies' | 'shows') =>
+      ctx.get('/home/band', CardSection.nullable(), { query: { browse, view: 'card' } }),
+
     /** Today's "En vedette" hero for the caller (Bearer): one movie or show
      * picked server-side with a deterministic daily rotation. `null` only when
      * the catalogue is empty; clients keep a local fallback for that case. */

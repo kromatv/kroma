@@ -3,7 +3,7 @@
 
 # Requirement index
 
-857 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
+858 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
 
 ## ACCT - [accounts](accounts/)
 
@@ -434,6 +434,7 @@
 - **BROWSE-66** (SHIPPED) - With both filters set, a series passes only when one of its episodes
 - **BROWSE-67** (SHIPPED) - A viewer who may request titles searches TMDB as well as the
 - **BROWSE-68** (SHIPPED) - A page features at most one collection: the season's theme while it
+- **BROWSE-69** (SHIPPED) - The Films page and the Series page each lay the home's spotlight
 
 ## DISC - [discovery](discovery/)
 

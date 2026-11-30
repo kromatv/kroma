@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gridShape, rowWindow, tileColumns } from '#web/shared/lib/tile-layout';
+import { gridShape, rowBounds, rowWindow, tileColumns } from '#web/shared/lib/tile-layout';
 
 const PITCH = 100;
 
@@ -82,5 +82,21 @@ describe('gridShape', () => {
 
   it('reserves nothing for an empty library', () => {
     expect(gridShape(1046, 0)).toEqual({ columns: 0, cell: 0, pitch: 0, rows: 0, height: 0 });
+  });
+});
+
+describe('rowBounds', () => {
+  const geometry = { top: 100, bottom: 2000, columns: 4, pitch: PITCH };
+
+  it('places a tile by its row under the top of the grid', () => {
+    expect(rowBounds(geometry, 9)).toEqual({ top: 300, bottom: 376 });
+  });
+
+  it('places a tile past a break under the top of the run that picks up after it', () => {
+    const split = { ...geometry, rest: { from: 8, top: 900 } };
+
+    expect([rowBounds(split, 7).top, rowBounds(split, 8).top, rowBounds(split, 13).top]).toEqual([
+      200, 900, 1000,
+    ]);
   });
 });

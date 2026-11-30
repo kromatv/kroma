@@ -238,3 +238,28 @@ async fn the_head_of_the_for_you_row_a_viewer_is_served_is_noted() {
     assert!(!head.is_empty());
     assert_eq!(noted, head);
 }
+
+#[tokio::test]
+async fn the_films_band_holds_films_and_the_series_band_holds_series() {
+    let t = test_app();
+
+    let (status, films) = get(&t.app, "/api/home/band?browse=movies&view=card", Some(&t.token)).await;
+    let (_, series) = get(&t.app, "/api/home/band?browse=shows", Some(&t.token)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    let entries = |band: &Value, kind: &str| {
+        let items = band["items"].as_array().expect("a band").clone();
+        !items.is_empty() && items.iter().all(|entry| entry.get(kind).is_some())
+    };
+    assert!(entries(&films, "item"), "{films}");
+    assert!(entries(&series, "show"), "{series}");
+}
+
+#[tokio::test]
+async fn a_band_for_a_page_that_is_not_films_or_series_is_refused() {
+    let t = test_app();
+
+    let (status, _) = get(&t.app, "/api/home/band?browse=music", Some(&t.token)).await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
