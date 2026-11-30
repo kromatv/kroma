@@ -4,11 +4,13 @@ use kroma_module_host::ServerModule;
 use serde::Deserialize;
 use tower::ServiceExt;
 
-use super::Adapter;
+use super::{adapt, Adapter};
 use crate::prelude::*;
-use crate::testing::{with_state, StubHost};
+use crate::testing::{ctx, with_state, StubHost};
 
 struct Demo;
+
+struct Bare;
 
 struct Greeting(String);
 
@@ -33,7 +35,7 @@ impl Module for Demo {
         Jobs::new()
             .cron("demo.prune", "0 4 * * 0", prune)
             .category("library")
-            .manual("demo.scan", prune)
+            .manual("demo.scan", |ctx| async move { prune(ctx).await })
     }
 
     fn events(&self) -> Events {
@@ -49,6 +51,8 @@ impl Module for Demo {
         ));
     }
 }
+
+impl Module for Bare {}
 
 async fn language(ctx: Ctx) -> String {
     ctx.metadata_language()
@@ -75,12 +79,16 @@ async fn seen(ctx: Ctx, event: ItemUpdated) -> Result {
     Ok(())
 }
 
-fn served(adapter: &Adapter<Demo>) -> &dyn ServerModule<StubHost> {
+fn served<M: Module>(adapter: &Adapter<M>) -> &dyn ServerModule<StubHost> {
     adapter
 }
 
 fn demo() -> Adapter<Demo> {
     Adapter::new(Demo, "tv.kroma.demo")
+}
+
+fn bare() -> Adapter<Bare> {
+    Adapter::new(Bare, "tv.kroma.bare")
 }
 
 async fn get_from(host: StubHost, path: &str) -> (StatusCode, String) {
@@ -89,6 +97,10 @@ async fn get_from(host: StubHost, path: &str) -> (StatusCode, String) {
         .admin_routes(&host)
         .unwrap()
         .with_state(host);
+    answer(routes, path).await
+}
+
+async fn answer(routes: axum::Router, path: &str) -> (StatusCode, String) {
     let response = routes
         .oneshot(Request::get(path).body(Body::empty()).unwrap())
         .await
@@ -208,4 +220,70 @@ async fn enabling_and_disabling_reach_the_module() {
     served(&adapter).on_disable(host.clone()).await;
 
     assert_eq!(host.topics(), ["demo.enabled"]);
+}
+
+#[test]
+fn a_job_run_as_a_plain_function_is_refused_since_the_module_runs_it() {
+    let adapter = demo();
+    let job = served(&adapter).jobs().remove(0);
+
+    let ran = (job.run)(&StubHost::new());
+
+    assert!(ran.is_err());
+}
+
+#[test]
+fn the_runtime_knows_a_module_by_the_id_it_was_adapted_with() {
+    let adapted = adapt(Bare, "tv.kroma.bare");
+
+    let id = adapted.id();
+
+    assert_eq!(id, "tv.kroma.bare");
+}
+
+#[test]
+fn a_module_that_writes_nothing_has_no_job_event_or_migration() {
+    let adapter = bare();
+    let module = served(&adapter);
+
+    let declared = (
+        module.jobs().len(),
+        module.events(),
+        module.migrations(),
+        module.steps().len(),
+    );
+
+    assert_eq!(declared, (0, vec![], "", 0));
+}
+
+#[tokio::test]
+async fn a_module_that_writes_no_route_answers_every_path_with_a_404() {
+    let host = with_state(&Bare, StubHost::new());
+    let routes = served(&bare())
+        .admin_routes(&host)
+        .unwrap()
+        .with_state(host);
+
+    let (status, _) = answer(routes, "/notes").await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn a_module_that_writes_no_point_answers_every_port_with_a_404() {
+    let points = Bare.points().with_state(ctx(StubHost::new()).into());
+
+    let (status, _) = answer(points, "/_port/notes/list").await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn enabling_a_module_that_writes_no_hook_publishes_nothing() {
+    let adapter = bare();
+    let host = StubHost::new();
+
+    served(&adapter).on_enable(host.clone()).await;
+
+    assert!(host.topics().is_empty());
 }

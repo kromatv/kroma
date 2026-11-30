@@ -7,6 +7,19 @@ const MAINTENANCE: &str = "maintenance";
 
 type Run = Arc<dyn Fn(Ctx) -> BoxFuture<Result> + Send + Sync>;
 
+/// What a job runs: an `async fn(Ctx) -> Result`, or a closure of that shape.
+pub trait JobFn: Fn(Ctx) -> <Self as JobFn>::Future + Send + Sync + 'static {
+    type Future: Future<Output = Result> + Send + 'static;
+}
+
+impl<F, Fut> JobFn for F
+where
+    F: Fn(Ctx) -> Fut + Send + Sync + 'static,
+    Fut: Future<Output = Result> + Send + 'static,
+{
+    type Future = Fut;
+}
+
 #[derive(Clone)]
 pub(crate) struct Job {
     pub(crate) key: &'static str,
@@ -40,36 +53,23 @@ impl Jobs {
 
     /// Files the jobs added after this under `category`: `maintenance` (the
     /// default), `library`, `recommendations`, `pipeline` or `acquisition`.
-    pub fn category(mut self, category: &'static str) -> Self {
-        self.category = category;
-        self
+    pub fn category(self, category: &'static str) -> Self {
+        Self { category, ..self }
     }
 
     /// A job the scheduler runs on the cron `schedule`. `key` is dotted
     /// (`notes.prune`) and names it everywhere: its row in Admin, its URL and
     /// the base of its messages.
-    pub fn cron<F, Fut>(self, key: &'static str, schedule: &'static str, run: F) -> Self
-    where
-        F: Fn(Ctx) -> Fut + Send + Sync + 'static,
-        Fut: Future<Output = Result> + Send + 'static,
-    {
+    pub fn cron(self, key: &'static str, schedule: &'static str, run: impl JobFn) -> Self {
         self.add(key, Some(schedule), run)
     }
 
     /// A job that runs only when someone starts it.
-    pub fn manual<F, Fut>(self, key: &'static str, run: F) -> Self
-    where
-        F: Fn(Ctx) -> Fut + Send + Sync + 'static,
-        Fut: Future<Output = Result> + Send + 'static,
-    {
+    pub fn manual(self, key: &'static str, run: impl JobFn) -> Self {
         self.add(key, None, run)
     }
 
-    fn add<F, Fut>(mut self, key: &'static str, schedule: Option<&'static str>, run: F) -> Self
-    where
-        F: Fn(Ctx) -> Fut + Send + Sync + 'static,
-        Fut: Future<Output = Result> + Send + 'static,
-    {
+    fn add(mut self, key: &'static str, schedule: Option<&'static str>, run: impl JobFn) -> Self {
         self.jobs.push(Job {
             key,
             category: self.category,

@@ -67,3 +67,6 @@ where
         Ok(user.map(Self))
     }
 }
+
+#[cfg(test)]
+mod tests;

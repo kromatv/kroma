@@ -46,7 +46,7 @@ pub use ctx::{Ctx, Host, ModuleHost, Router};
 pub use database::Database;
 pub use error::{Error, Result};
 pub use events::Events;
-pub use jobs::Jobs;
+pub use jobs::{JobFn, Jobs};
 pub use kroma_macros::test;
 pub use module::Module;
 pub use reply::Reply;

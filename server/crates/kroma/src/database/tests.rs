@@ -20,6 +20,15 @@ enum Mood {
     Sad,
 }
 
+#[derive(Debug, Deserialize, PartialEq)]
+struct Line(String, i64);
+
+#[derive(Debug, Deserialize, PartialEq)]
+struct NoteId(i64);
+
+#[derive(Debug, Deserialize, PartialEq)]
+struct Nothing;
+
 async fn notes() -> Ctx {
     let notes = ctx(StubHost::with_db("kroma-database"));
     notes
@@ -147,4 +156,133 @@ async fn a_row_that_does_not_fit_fails_as_an_internal_error() {
         misread.unwrap_err().status(),
         axum::http::StatusCode::INTERNAL_SERVER_ERROR
     );
+}
+
+#[tokio::test]
+async fn a_row_read_without_a_shape_is_a_map_of_its_columns() {
+    let notes = notes().await;
+
+    let found: serde_json::Value = notes
+        .store()
+        .one(
+            "SELECT id, tag, 0.5 AS weight FROM notes WHERE id = ?1",
+            [1],
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(
+        found,
+        serde_json::json!({ "id": 1, "tag": null, "weight": 0.5 })
+    );
+}
+
+#[tokio::test]
+async fn a_tuple_struct_takes_the_columns_in_order() {
+    let notes = notes().await;
+
+    let found: Line = notes
+        .store()
+        .one("SELECT body, created_at FROM notes WHERE id = ?1", [2])
+        .await
+        .unwrap();
+
+    assert_eq!(found, Line("skip the intro".into(), 200));
+}
+
+#[tokio::test]
+async fn a_newtype_struct_takes_the_single_column() {
+    let notes = notes().await;
+
+    let found: NoteId = notes
+        .store()
+        .one("SELECT id FROM notes WHERE id = ?1", [2])
+        .await
+        .unwrap();
+
+    assert_eq!(found, NoteId(2));
+}
+
+#[tokio::test]
+async fn a_null_column_fills_a_unit_struct() {
+    let notes = notes().await;
+
+    let found: Nothing = notes
+        .store()
+        .one("SELECT tag FROM notes WHERE id = ?1", [1])
+        .await
+        .unwrap();
+
+    assert_eq!(found, Nothing);
+}
+
+#[tokio::test]
+async fn a_blob_of_text_reads_as_a_string() {
+    let notes = notes().await;
+
+    let found: String = notes
+        .store()
+        .one("SELECT CAST(body AS BLOB) FROM notes WHERE id = ?1", [1])
+        .await
+        .unwrap();
+
+    assert_eq!(found, "rewatch the ending");
+}
+
+#[tokio::test]
+async fn a_column_that_is_not_an_integer_does_not_fill_a_bool() {
+    let notes = notes().await;
+
+    let misread = notes
+        .store()
+        .one::<bool>("SELECT body FROM notes WHERE id = ?1", [1])
+        .await;
+
+    assert_eq!(
+        misread.unwrap_err().status(),
+        axum::http::StatusCode::INTERNAL_SERVER_ERROR
+    );
+}
+
+#[tokio::test]
+async fn a_column_that_is_not_text_does_not_fill_an_enum() {
+    let notes = notes().await;
+
+    let misread = notes
+        .store()
+        .one::<Mood>("SELECT id FROM notes WHERE id = ?1", [1])
+        .await;
+
+    assert_eq!(
+        misread.unwrap_err().status(),
+        axum::http::StatusCode::INTERNAL_SERVER_ERROR
+    );
+}
+
+#[tokio::test]
+async fn a_statement_that_fails_on_a_row_fails_as_an_internal_error() {
+    let notes = notes().await;
+
+    let failed = notes
+        .store()
+        .all::<String>("SELECT json(body) FROM notes", ())
+        .await;
+
+    assert_eq!(
+        failed.unwrap_err().status(),
+        axum::http::StatusCode::INTERNAL_SERVER_ERROR
+    );
+}
+
+#[tokio::test]
+async fn the_core_database_is_not_the_module_s_own() {
+    let notes = notes().await;
+
+    let tables: Vec<String> = notes
+        .db()
+        .all("SELECT name FROM sqlite_master WHERE type = 'table'", ())
+        .await
+        .unwrap();
+
+    assert!(tables.is_empty());
 }
