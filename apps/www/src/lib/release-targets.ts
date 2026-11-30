@@ -38,6 +38,7 @@ export const TARGET_IDS = [
   'linux-deb',
   'android',
   'synology',
+  'synology-arm',
 ] as const;
 
 export type TargetId = (typeof TARGET_IDS)[number];
@@ -133,6 +134,13 @@ export const TARGETS: Readonly<Record<TargetId, Target>> = {
     ext: '.spk',
     arch: 'x86-64',
     asset: /^kroma-.+-x86_64\.spk$/,
+    icon: IconServer,
+  },
+  'synology-arm': {
+    label: 'Synology',
+    ext: '.spk',
+    arch: 'ARM64',
+    asset: /^kroma-.+-aarch64\.spk$/,
     icon: IconServer,
   },
 };

@@ -60,6 +60,7 @@ describe('catalogPayload', () => {
     expect(rows).toEqual([
       {
         channel: 'stable',
+        arch: 'x86_64',
         version: '1.0.0-1',
         day: '2026-07-01',
         size: '2.0 MB',

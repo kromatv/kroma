@@ -53,8 +53,8 @@ pub(super) fn stable(release: Release) -> Option<Latest> {
         .assets
         .iter()
         .filter_map(|asset| server_package(&asset.name))
-        .filter(|(packaged, _)| *packaged == version)
-        .map(|(_, build)| build)
+        .filter(|(packaged, _, _)| *packaged == version)
+        .map(|(_, build, _)| build)
         .max();
     Some(Latest {
         version,
@@ -64,13 +64,16 @@ pub(super) fn stable(release: Release) -> Option<Latest> {
     })
 }
 
-pub(super) fn canary(release: Release) -> Option<Latest> {
+pub(super) fn canary(release: Release, arch: &str) -> Option<Latest> {
     let url = release.html_url;
     release
         .assets
         .into_iter()
         .filter_map(|asset| {
-            let (version, build) = server_package(&asset.name)?;
+            let (version, build, packaged) = server_package(&asset.name)?;
+            if packaged != arch {
+                return None;
+            }
             Some(Latest {
                 version,
                 build: Some(build),
@@ -105,12 +108,12 @@ pub(super) fn package(release: &Release, target: &Target, arch: &str) -> Option<
     })
 }
 
-fn server_package(name: &str) -> Option<(String, u64)> {
+fn server_package(name: &str) -> Option<(String, u64, &str)> {
     let stem = name.strip_prefix("kroma-")?.strip_suffix(".spk")?;
-    let (versioned, _arch) = stem.rsplit_once('-')?;
+    let (versioned, arch) = stem.rsplit_once('-')?;
     let (version, build) = versioned.rsplit_once('.')?;
     semver::Version::parse(version).ok()?;
-    Some((version.to_owned(), build.parse().ok()?))
+    Some((version.to_owned(), build.parse().ok()?, arch))
 }
 
 fn order(latest: &Latest, version: &str, build: u64) -> Ordering {

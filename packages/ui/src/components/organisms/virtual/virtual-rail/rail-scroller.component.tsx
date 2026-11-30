@@ -11,11 +11,13 @@ import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { RING_ROOM } from '#ui/core/tokens';
 import { scrollerBleeds } from '#ui/lib/input-kind';
+import { startInset } from './edge-scroll';
 
 interface RailScrollerProps {
   scroller: Ref<ScrollView>;
   onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
   contentStyle?: ViewStyle;
+  pitch: number;
   range: number;
   edge: number;
   children: ReactNode;
@@ -27,6 +29,13 @@ const sDefinition = styles({
 
 const rangeOf = (minWidth: number, scope: StyleScope) =>
   sharedStyle(`virtual-rail:range:${minWidth}`, { minWidth }, scope);
+
+const snapOf = (room: number, scope: StyleScope) =>
+  sharedStyle(
+    `virtual-rail:snap:${room}`,
+    { scrollSnapType: 'x mandatory', scrollPaddingInlineStart: room },
+    scope,
+  );
 
 const edgeOf = (edge: number, scope: StyleScope) =>
   sharedStyle(`virtual-rail:edge:${edge}`, { paddingHorizontal: edge }, scope);
@@ -47,6 +56,7 @@ export function RailScroller({
   scroller,
   onScroll,
   contentStyle,
+  pitch,
   range,
   edge,
   children,
@@ -62,7 +72,9 @@ export function RailScroller({
       showsHorizontalScrollIndicator={false}
       onScroll={onScroll}
       scrollEventThrottle={16}
-      style={scrollerBleeds() ? clip.scroller : undefined}
+      snapToInterval={pitch}
+      decelerationRate="fast"
+      style={[snapOf(edge + startInset(contentStyle), scope), scrollerBleeds() && clip.scroller]}
       // The full row's width from the first frame: the scroll RANGE must not
       // grow with the mounted window, or a hard fling bounces off its end.
       contentContainerStyle={[s.row, clip.through, contentStyle, rangeOf(range + edge * 2, scope)]}

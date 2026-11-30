@@ -162,7 +162,7 @@ replacement. The adapter downloads the exact architecture's `.spk` from the
 official release, requires GitHub's SHA-256 asset digest, verifies it, and calls
 `/usr/syno/bin/synopkg install` followed by `synopkg start kroma`. It does not
 modify DSM's package privilege policy. Only architectures with a published SPK
-are supported (currently x86_64); an absent asset or digest fails before install.
+are supported (x86_64 and aarch64); an absent asset or digest fails before install.
 DSM trust/package-policy rejection remains visible as an update failure. Validate
 the adapter on the DSM model/version you distribute before enabling it there.
 

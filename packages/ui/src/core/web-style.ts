@@ -81,6 +81,9 @@ export interface WebStyle {
   lineHeight?: Wide<'lineHeight'>;
   overflowAnchor?: 'auto' | 'none';
   scrollPadding?: number | string;
+  scrollPaddingInlineStart?: number | string;
+  scrollSnapType?: 'none' | 'x mandatory' | 'x proximity' | 'y mandatory' | 'y proximity';
+  scrollSnapAlign?: 'none' | 'start' | 'center' | 'end';
   wordBreak?: 'normal' | 'break-all' | 'keep-all' | 'break-word';
   listStyleType?: 'none' | 'disc' | 'decimal';
   letterSpacing?: Wide<'letterSpacing'>;

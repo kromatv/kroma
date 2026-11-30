@@ -209,6 +209,7 @@ function VirtualRail<T>({
     {
       width: pitch,
       paddingHorizontal: gap / 2,
+      scrollSnapAlign: 'start',
     },
     scope,
   );
@@ -255,6 +256,7 @@ function VirtualRail<T>({
           scroller={scroller}
           onScroll={onRailScroll}
           contentStyle={contentStyle}
+          pitch={pitch}
           range={count * pitch}
           edge={ringEdge}
         >

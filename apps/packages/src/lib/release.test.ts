@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Entry, SpkInfo } from './catalog';
-import { mb, toRelease } from './release';
+import { mb, newestOf, type Release, toRelease } from './release';
 
 const entry = (over: Partial<Entry> = {}): Entry => ({
   channel: 'stable',
+  arch: 'x86_64',
   tag: 'v0.1.25',
   releaseName: 'KROMA 0.1.25',
   releaseUrl: 'https://github.com/kromatv/kroma/releases/tag/v0.1.25',
@@ -41,6 +42,7 @@ describe('toRelease', () => {
   it('reads the version out of the spk name when no sidecar was published', () => {
     expect(toRelease(entry())).toEqual({
       channel: 'stable',
+      arch: 'x86_64',
       version: '0.1.25-3439372',
       day: '2026-03-04',
       size: '50.0 MB',
@@ -70,5 +72,43 @@ describe('toRelease', () => {
   it('keeps a four-segment feature version, which is what the .spk stamps', () => {
     const row = toRelease(entry({ info: info({ version: '1.2.3.4500' }) }));
     expect(row.version).toBe('1.2.3.4500');
+  });
+});
+
+const row = (over: Partial<Entry> = {}): Release => toRelease(entry(over));
+
+describe('newestOf', () => {
+  it('gives every arch of the newest version on the channel, in list order', () => {
+    const rows = [
+      row({ channel: 'canary', tag: 'canary', spkName: 'kroma-0.2.0.9-x86_64.spk' }),
+      row({ spkName: 'kroma-0.1.26.7-x86_64.spk' }),
+      row({ arch: 'aarch64', spkName: 'kroma-0.1.26.7-aarch64.spk' }),
+      row({ spkName: 'kroma-0.1.25.5-x86_64.spk' }),
+    ];
+
+    const newest = newestOf(rows, 'stable');
+
+    expect(newest.map((r) => [r.version, r.arch])).toEqual([
+      ['0.1.26.7', 'x86_64'],
+      ['0.1.26.7', 'aarch64'],
+    ]);
+  });
+
+  it('leaves out an arch whose newest build is older', () => {
+    const rows = [
+      row({ channel: 'canary', tag: 'canary', spkName: 'kroma-0.2.0.9-x86_64.spk' }),
+      row({
+        channel: 'canary',
+        tag: 'canary',
+        arch: 'aarch64',
+        spkName: 'kroma-0.2.0.8-aarch64.spk',
+      }),
+    ];
+
+    expect(newestOf(rows, 'canary').map((r) => r.arch)).toEqual(['x86_64']);
+  });
+
+  it('is empty for a channel with no release', () => {
+    expect(newestOf([row()], 'canary')).toEqual([]);
   });
 });

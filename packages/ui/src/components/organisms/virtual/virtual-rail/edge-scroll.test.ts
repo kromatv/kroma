@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { edgeScrollOffset, fitPitch, horizontalInset } from './edge-scroll';
+import { edgeScrollOffset, fitPitch, horizontalInset, startInset } from './edge-scroll';
 
 /** A row of 200 tiles, 200px pitch, showing 5 at a time, one tile of margin. */
 const ROW = { itemSize: 200, viewport: 1000, count: 200, margin: 200 };
@@ -171,5 +171,17 @@ describe('horizontalInset', () => {
     const columns = Math.round(strip / pitch);
     expect(strip - columns * pitch).toBeGreaterThanOrEqual(0);
     expect(strip - columns * pitch).toBeLessThan(columns);
+  });
+});
+
+describe('startInset', () => {
+  it('is nothing when the content has no padding before its first tile', () => {
+    expect(startInset(undefined)).toBe(0);
+    expect(startInset({ paddingEnd: 12 })).toBe(0);
+  });
+
+  it('counts one side of the shorthand, and lets the longhand win over it', () => {
+    expect(startInset({ paddingHorizontal: 4 })).toBe(4);
+    expect(startInset({ paddingHorizontal: 4, paddingStart: 16 })).toBe(16);
   });
 });

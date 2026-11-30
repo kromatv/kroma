@@ -4,6 +4,7 @@ import type { Release } from './release';
 
 const release = (over: Partial<Release> = {}): Release => ({
   channel: 'stable',
+  arch: 'x86_64',
   version: '0.1.36-3461233',
   day: '2026-07-31',
   size: '81.2 MB',
