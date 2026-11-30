@@ -1,3 +1,7 @@
+const FINGER_PANS =
+  typeof globalThis.matchMedia === 'function' &&
+  globalThis.matchMedia('(any-pointer: coarse)').matches;
+
 /** Whether pointer-only controls such as a rail's paging arrows show: never without a pointer. */
 export function pointerControls(wanted: boolean): boolean {
   return wanted;
@@ -10,5 +14,5 @@ export function keyedEdges(scoped: boolean): boolean {
 
 /** Whether a pointer-driven scroller reaches past its row for a lit tile's ring: never where a finger pans it. */
 export function scrollerBleeds(): boolean {
-  return true;
+  return !FINGER_PANS;
 }
