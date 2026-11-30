@@ -98,10 +98,10 @@ function AddTile({ label, size = 'tv', icon = 'plus', style, ...focus }: Readonl
       vars={{ size }}
       style={style}
     >
-      {({ slots, hovered }) => (
+      {({ slots }) => (
         <>
           <Frost>
-            <FocusRing lit={hovered} style={slots.well}>
+            <FocusRing style={slots.well}>
               <Icon name={icon} thickness={1.6} {...slots.glyph} />
             </FocusRing>
           </Frost>

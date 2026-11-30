@@ -108,7 +108,7 @@ function CastTile({ person }: Readonly<{ person: CastMember }>) {
     >
       {({ hovered, focused }) => (
         <RouteLink to="/people/$person" params={{ person: personSegment(person) }}>
-          <FocusRing lit={hovered} asChild>
+          <FocusRing asChild>
             <Image
               style={s.avatar}
               src={photo}

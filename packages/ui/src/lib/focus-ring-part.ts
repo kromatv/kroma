@@ -2,9 +2,11 @@ import { createContext, useContext } from 'react';
 import type { RingToken } from '#ui/core/theme';
 
 /** What a <Focusable> tells a <FocusRing> inside it: whether its focus is
- *  showing, which ring it would draw, and how to take the ring off itself. */
+ *  showing, whether a pointer is over it, which ring it would draw, and how to
+ *  take the ring off itself. */
 export interface FocusRingPart {
   visible: boolean;
+  hovered: boolean;
   token: RingToken | null;
   claim: () => () => void;
 }

@@ -40,9 +40,9 @@ export function ProfileTile({
 }>) {
   return (
     <Focusable sv={profileTile} focusScale={1.06} label={username} onPress={onPress}>
-      {({ slots, hovered }) => (
+      {({ slots }) => (
         <>
-          <FocusRing lit={hovered} style={slots.well}>
+          <FocusRing style={slots.well}>
             <UserAvatar name={username} avatarUrl={avatarUrl} seed={seed} size={AVATAR} />
             {kids ? (
               <Box absolute start={8} bottom={8}>

@@ -3,10 +3,8 @@ import { personInvolvement, posterColors, roleLabels, sizedImageUrl } from '@kro
 import { useT } from '@kromatv/ui';
 import {
   Box,
-  classes,
   color,
   EmptyState,
-  Focusable,
   PageHeader,
   Row,
   styles,
@@ -20,12 +18,12 @@ import { createFileRoute, redirect } from '@tanstack/react-router';
 import { type CatalogEntry, CatalogGrid } from '#web/features/catalog/cards.component';
 import { initials } from '#web/features/catalog/detail.component';
 import { PersonProfile } from '#web/features/catalog/person-profile.component';
+import { TmdbFilmography } from '#web/features/catalog/tmdb-filmography.component';
 import { imageUrl, isAuthed, toMovieView, toShowView } from '#web/shared/lib/api';
 import { wash } from '#web/shared/lib/art-styles';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';
 
 import { Image, PageFrame, PageSkeleton } from '#web/shared/ui';
-import { RouteLink } from '#web/shared/ui/route-link.component';
 
 const PORTRAIT_W = 104;
 
@@ -175,67 +173,10 @@ function renderPersonBody(
 }
 
 const sDefinition = styles({
-  credit: { gap: 8 },
-  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 20 },
   sheen: {
     backgroundImage: `radial-gradient(70% 60% at 50% 22%, ${color('white/20')}, transparent 60%)`,
   },
 });
-
-function TmdbFilmography({ credits }: Readonly<{ credits: readonly TmdbCredit[] }>) {
-  const s = useStyles(sDefinition);
-
-  const t = useT();
-  return (
-    <section>
-      <Box mb={20}>
-        <Text variant="h2" mb={4}>
-          {t('person.filmography')}
-        </Text>
-        <Text variant="meta" color="textMuted">
-          {t('person.filmographyHint')}
-        </Text>
-      </Box>
-      <div className={classes(s.grid)}>
-        {credits.map((credit) => (
-          <Focusable
-            key={`${credit.mediaType}-${credit.tmdbId}`}
-            style={s.credit}
-            label={credit.title}
-            asChild
-          >
-            <RouteLink
-              to="/discover/$type/$tmdbId"
-              params={{
-                type: credit.mediaType === 'tv' ? 'tv' : 'movie',
-                tmdbId: String(credit.tmdbId),
-              }}
-            >
-              <Box aspect={2 / 3} radius="md" overflow="hidden">
-                <Image src={credit.posterUrl ?? null} alt={credit.title} fit="cover" fill />
-              </Box>
-              <Text variant="label" lines={2}>
-                {credit.title}
-              </Text>
-              <Box row align="center" gap={6}>
-                {credit.year ? (
-                  <Text variant="meta" color="textDim">
-                    {credit.year}
-                  </Text>
-                ) : null}
-                {credit.character ? (
-                  <Text variant="meta" color="textMuted" lines={1}>
-                    · {credit.character}
-                  </Text>
-                ) : null}
-              </Box>
-            </RouteLink>
-          </Focusable>
-        ))}
-      </div>
-    </section>
-  );
-}
 
 function PersonInitials({ name, g1, g2 }: Readonly<{ name: string; g1: string; g2: string }>) {
   const scope = useStyleScope();
