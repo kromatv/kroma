@@ -29,12 +29,11 @@ async fn caps(Json(endpoint): Json<IndexerEndpoint>) -> Json<Result<Caps, String
     port_reply(move || crate::caps(&endpoint)).await
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct SearchReq {
-    #[serde(default)]
     endpoint: IndexerEndpoint,
     query: Query,
-    #[serde(default)]
     caps: Caps,
 }
 
@@ -42,6 +41,8 @@ async fn search(Json(req): Json<SearchReq>) -> Json<Result<Vec<Release>, String>
     port_reply(move || crate::search(&req.endpoint, &req.query, &req.caps)).await
 }
 
+#[cfg(test)]
+mod conformance;
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -53,6 +53,17 @@ pub enum Query {
     },
 }
 
+impl Default for Query {
+    fn default() -> Self {
+        Self::Movie {
+            tmdb_id: None,
+            imdb_id: None,
+            title: String::new(),
+            year: None,
+        }
+    }
+}
+
 /// A normalized Torznab or Newznab result item. `protocol` is [`TORRENT`] or
 /// [`USENET`], read off the item; a torrent always reports `seeders`, 0 when the
 /// tracker does not say, and a Usenet release never does.

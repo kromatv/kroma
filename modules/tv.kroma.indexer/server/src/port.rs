@@ -27,6 +27,9 @@ pub const INDEXER_SEARCH: &str = "tv.kroma.indexer/search";
 /// Fetching a `.torrent` through an indexer's authenticated session.
 pub const TORRENT_FETCH: &str = "tv.kroma.indexer/torrent-fetch";
 
+const BUILTIN_IN_PROCESS: &str =
+    "a builtin indexer runs its definition inside the indexer module, never through tv.kroma.indexer/engine";
+
 /// An indexer as a consumer needs it: enough to order a sweep, name the source of
 /// a release, and report which one failed. The credentials and the base URL stay
 /// in this module.
@@ -72,9 +75,13 @@ pub struct SearchOutcome {
     pub errors: Vec<String>,
 }
 
-/// The routes this module mounts for its three points.
+/// The routes this module mounts for its three points, and for the engine
+/// point it answers as `builtin` only so that kind is listed: both methods
+/// refuse inside the envelope.
 pub fn routes<S: HostStorage + Clone + Send + Sync + 'static>() -> Router<S> {
     Router::new()
+        .route("/_port/tv.kroma.indexer/engine/caps", post(builtin_engine))
+        .route("/_port/tv.kroma.indexer/engine/search", post(builtin_engine))
         .route("/_port/tv.kroma.indexer/db/list", post(list::<S>))
         .route("/_port/tv.kroma.indexer/db/enabled", post(enabled::<S>))
         .route("/_port/tv.kroma.indexer/db/get", post(get::<S>))
@@ -91,6 +98,10 @@ pub fn routes<S: HostStorage + Clone + Send + Sync + 'static>() -> Router<S> {
             "/_port/tv.kroma.indexer/torrent-fetch/fetch",
             post(fetch::<S>),
         )
+}
+
+async fn builtin_engine() -> Json<Result<(), String>> {
+    Json(Err(BUILTIN_IN_PROCESS.to_owned()))
 }
 
 async fn list<S: HostStorage + Clone + Send + Sync + 'static>(
@@ -119,7 +130,8 @@ async fn enabled<S: HostStorage + Clone + Send + Sync + 'static>(
     .await
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct IdReq {
     id: String,
 }
@@ -137,11 +149,11 @@ async fn get<S: HostStorage + Clone + Send + Sync + 'static>(
     .await
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct NoteReq {
     id: String,
     ok: bool,
-    #[serde(default)]
     error: Option<String>,
     now_ms: i64,
 }
@@ -162,13 +174,13 @@ async fn note_result<S: HostStorage + Clone + Send + Sync + 'static>(
     .await
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct SearchReq {
     indexer_id: String,
     query: WireQuery,
     /// Torznab category buckets to search. Empty means the indexer's own
     /// configured set, which is what a caller that does not care should send.
-    #[serde(default)]
     categories: Vec<u32>,
 }
 
@@ -194,6 +206,17 @@ enum WireQuery {
     Text {
         query: String,
     },
+}
+
+impl Default for WireQuery {
+    fn default() -> Self {
+        Self::Movie {
+            tmdb_id: None,
+            imdb_id: None,
+            title: String::new(),
+            year: None,
+        }
+    }
 }
 
 impl From<WireQuery> for Query {
@@ -255,11 +278,11 @@ async fn search<S: HostStorage + Clone + Send + Sync + 'static>(
     .await
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct ResolveReq {
     indexer_id: String,
     title: String,
-    #[serde(default)]
     details_url: Option<String>,
     magnet_or_url: String,
 }
@@ -281,7 +304,8 @@ async fn resolve_download<S: HostStorage + Clone + Send + Sync + 'static>(
     .await
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct FetchReq {
     indexer_id: String,
     url: String,
@@ -510,19 +534,34 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_body_missing_a_required_key_is_rejected_by_the_extractor() {
+    async fn a_body_missing_a_key_is_read_with_its_default() {
         let host = host_with(&[]);
 
-        let (status, _) = call(host.clone(), "/_port/tv.kroma.indexer/db/get", json!({})).await;
-        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+        let (status, got) = call(host.clone(), "/_port/tv.kroma.indexer/db/get", json!({})).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(got, json!({ "Ok": null }));
 
-        let (status, _) = call(
+        let (status, searched) = call(
             host,
             "/_port/tv.kroma.indexer/search/search",
             json!({ "indexer_id": "a" }),
         )
         .await;
-        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(searched, json!({ "Err": "no indexer with id a" }));
+    }
+
+    #[tokio::test]
+    async fn the_builtin_engine_refuses_inside_the_envelope() {
+        let (status, answer) = call(
+            host_with(&[]),
+            "/_port/tv.kroma.indexer/engine/search",
+            json!({}),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(answer, json!({ "Err": BUILTIN_IN_PROCESS }));
     }
 
     // A consumer builds these bodies from its own structs in another crate, so a
@@ -651,4 +690,6 @@ mod tests {
             serde_json::to_value(DownloadTarget::TorrentUrl("http://t/f.torrent".into())).unwrap();
         assert_eq!(url["TorrentUrl"], "http://t/f.torrent");
     }
+
+    mod conformance;
 }

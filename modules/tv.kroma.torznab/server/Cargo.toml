@@ -25,6 +25,7 @@ quick-xml = "0.42"
 
 [dev-dependencies]
 kroma-module-sdk = { path = "../../../server/crates/kroma-module-sdk", features = ["testing"] }
+kroma = { path = "../../../server/crates/kroma", features = ["testing"] }
 
 # The point's routes: this module mounts them itself, so it holds the axum it
 # needs rather than a shared contract crate holding it on everyone's behalf.

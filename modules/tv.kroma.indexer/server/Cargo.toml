@@ -42,6 +42,7 @@ xpath = ["dep:libxml"]
 [dev-dependencies]
 # `testing::serve` stands a fake port provider up on a real localhost port.
 kroma-module-sdk = { path = "../../../server/crates/kroma-module-sdk", features = ["testing"] }
+kroma = { path = "../../../server/crates/kroma", features = ["testing"] }
 # `oneshot`, to drive the point's routes without binding a port.
 tower = { version = "0.5", features = ["util"] }
 

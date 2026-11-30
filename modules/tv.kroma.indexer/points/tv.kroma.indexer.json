@@ -1,0 +1,336 @@
+{
+  "$schema": "https://modules.kroma.tv/schemas/1/points.json",
+  "definer": "tv.kroma.indexer",
+  "points": {
+    "engine": {
+      "version": 1,
+      "revision": 1,
+      "answers": "named",
+      "doc": "The search engine an indexer row is served by, picked by the row's kind. Every call carries the endpoint it is for. indexer answers it as builtin only so that kind is listed: its Cardigann definitions run in process, so both methods refuse inside the envelope.",
+      "methods": {
+        "caps": {
+          "ask": "Endpoint",
+          "answer": "Caps",
+          "doc": "What the endpoint can search by. Also the admin's test-connection call.",
+          "examples": [
+            { "ask": { "url": "http://127.0.0.1:9", "api_key": "k", "categories": [2000] } },
+            {
+              "answer": { "search_tmdb": true, "tv_search_season": true, "server_title": "Jackett" }
+            }
+          ]
+        },
+        "search": {
+          "ask": "EngineSearchAsk",
+          "answer": "[Release]",
+          "examples": [
+            {
+              "ask": {
+                "endpoint": { "url": "http://127.0.0.1:9", "api_key": "k", "categories": [2000] },
+                "query": {
+                  "Movie": { "tmdb_id": 603, "imdb_id": null, "title": "The Matrix", "year": 1999 }
+                },
+                "caps": { "search_tmdb": true }
+              }
+            },
+            {
+              "ask": {
+                "endpoint": { "url": "http://127.0.0.1:9", "api_key": "k", "categories": [5000] },
+                "query": {
+                  "Episode": { "tmdb_id": null, "title": "Severance", "season": 2, "episode": 7 }
+                }
+              }
+            },
+            {
+              "answer": [
+                {
+                  "title": "The.Matrix.1999.1080p",
+                  "guid": "g",
+                  "protocol": "torrent",
+                  "size_bytes": 42,
+                  "seeders": 9,
+                  "grabs": 3,
+                  "download_volume_factor": 0.0,
+                  "upload_volume_factor": 2.0,
+                  "magnet": null
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "search": {
+      "version": 1,
+      "revision": 1,
+      "answers": "one",
+      "doc": "Search one configured indexer by id, and resolve a chosen release's link. The indexer's URL and credentials stay in this module.",
+      "methods": {
+        "search": {
+          "ask": "SearchAsk",
+          "answer": "SearchOutcome",
+          "doc": "acquisition sends one search per indexer in parallel, building each call by hand, and reads the same result envelope.",
+          "examples": [
+            {
+              "ask": {
+                "indexer_id": "idx-1",
+                "query": {
+                  "Movie": { "tmdb_id": 603, "imdb_id": null, "title": "The Matrix", "year": 1999 }
+                }
+              }
+            },
+            {
+              "ask": {
+                "indexer_id": "idx-1",
+                "query": {
+                  "Episode": { "tmdb_id": null, "title": "Severance", "season": 2, "episode": 7 }
+                },
+                "categories": [5000]
+              }
+            },
+            { "ask": { "indexer_id": "idx-1", "query": { "Text": { "query": "" } } } },
+            {
+              "answer": {
+                "releases": [{ "title": "R", "guid": "g", "seeders": 9 }],
+                "errors": ["one indexer timed out"]
+              }
+            },
+            { "answer": { "releases": [], "errors": [] } }
+          ]
+        },
+        "resolve-download": {
+          "ask": "ResolveAsk",
+          "answer": "DownloadTarget",
+          "doc": "Turns a chosen release into the link to hand a download engine.",
+          "examples": [
+            {
+              "ask": {
+                "indexer_id": "a",
+                "title": "Some.Release",
+                "magnet_or_url": "magnet:?xt=urn:btih:AB"
+              },
+              "answer": { "Magnet": "magnet:?xt=urn:btih:AB" }
+            },
+            { "answer": { "TorrentUrl": "http://t/f.torrent" } }
+          ]
+        }
+      }
+    },
+    "db": {
+      "version": 1,
+      "revision": 1,
+      "answers": "one",
+      "doc": "The configured indexers and each one's last result. No answer carries an indexer's URL, API key or settings.",
+      "methods": {
+        "list": {
+          "answer": "[IndexerRef]",
+          "doc": "Every configured indexer, enabled or not.",
+          "examples": [
+            {
+              "answer": [
+                { "id": "a", "name": "A", "kind": "torznab", "priority": 30, "enabled": true },
+                { "id": "b", "name": "B", "kind": "builtin", "priority": 10, "enabled": true }
+              ]
+            }
+          ]
+        },
+        "enabled": {
+          "answer": "[IndexerRef]",
+          "doc": "The indexers a sweep should ask.",
+          "examples": [
+            {
+              "answer": [
+                { "id": "a", "name": "A", "kind": "torznab", "priority": 30, "enabled": true }
+              ]
+            }
+          ]
+        },
+        "get": {
+          "ask": "IdAsk",
+          "answer": "IndexerRef?",
+          "doc": "null when no indexer has that id.",
+          "examples": [
+            {
+              "ask": { "id": "a" },
+              "answer": {
+                "id": "a",
+                "name": "A",
+                "kind": "builtin",
+                "priority": 30,
+                "enabled": true
+              }
+            },
+            { "ask": { "id": "ghost" }, "answer": null }
+          ]
+        },
+        "note-result": {
+          "ask": "ResultNote",
+          "answer": "unit",
+          "doc": "Records how an indexer answered, so the admin sees which one stopped working.",
+          "examples": [
+            {
+              "ask": { "id": "a", "ok": false, "error": "timeout", "now_ms": 4242 },
+              "answer": null
+            },
+            { "ask": { "id": "a", "ok": true, "now_ms": 4343 } }
+          ]
+        }
+      }
+    },
+    "torrent-fetch": {
+      "version": 1,
+      "revision": 1,
+      "answers": "one",
+      "doc": "Fetch a .torrent through an indexer's authenticated session.",
+      "methods": {
+        "fetch": {
+          "ask": "FetchAsk",
+          "answer": "[u8]?",
+          "doc": "The .torrent bytes, written as a JSON array of numbers. null means this indexer needs no authenticated fetch, so the caller does a plain GET. Err means the authenticated fetch itself failed.",
+          "examples": [
+            { "ask": { "indexer_id": "a", "url": "http://127.0.0.1:9/f.torrent" }, "answer": null }
+          ]
+        }
+      }
+    }
+  },
+  "types": {
+    "Endpoint": {
+      "doc": "One configured endpoint, as the engine needs it. torznab defaults every field.",
+      "fields": {
+        "url": "string",
+        "api_key": { "type": "string", "secret": true },
+        "categories": { "type": "[u32]", "doc": "Torznab category ids to search." },
+        "proxy": {
+          "type": "string?",
+          "omit": "none",
+          "doc": "The proxy every request must take. Set only when indexers go through the VPN and the endpoint is not on the local network."
+        }
+      }
+    },
+    "Caps": {
+      "doc": "Which query parameters the endpoint's tracker understands.",
+      "fields": {
+        "search_tmdb": "bool",
+        "search_imdb": "bool",
+        "tv_search_tmdb": "bool",
+        "tv_search_season": {
+          "type": "bool",
+          "doc": "tv-search accepts a season and an episode with a plain text query."
+        },
+        "server_title": "string?"
+      }
+    },
+    "EngineQuery": {
+      "doc": "One search, externally tagged, so it can never gain a variant. It has no Text. indexer sends a free-text search as a Movie titled with the text, with no ids and no year.",
+      "union": {
+        "Movie": {
+          "fields": { "tmdb_id": "u64?", "imdb_id": "string?", "title": "string", "year": "u32?" }
+        },
+        "Episode": {
+          "fields": { "tmdb_id": "u64?", "title": "string", "season": "u32", "episode": "u32" }
+        },
+        "Season": { "fields": { "tmdb_id": "u64?", "title": "string", "season": "u32" } }
+      }
+    },
+    "EngineSearchAsk": {
+      "doc": "torznab defaults endpoint and caps when they are missing.",
+      "fields": { "endpoint": "Endpoint", "query": "EngineQuery", "caps": "Caps" }
+    },
+    "Release": {
+      "doc": "A normalized release. torznab sends no categories, and acquisition reads neither grabs nor categories.",
+      "fields": {
+        "title": "string",
+        "guid": "string",
+        "protocol": { "type": "string", "doc": "torrent or usenet. Empty reads as torrent." },
+        "link": "string?",
+        "magnet": "string?",
+        "info_hash": "string?",
+        "size_bytes": "u64?",
+        "seeders": {
+          "type": "u32?",
+          "doc": "A torrent always reports it, 0 when the tracker does not say. A usenet release never does."
+        },
+        "leechers": "u32?",
+        "grabs": "u32?",
+        "tmdb_id": "u64?",
+        "imdb_id": "string?",
+        "published_at": "string?",
+        "details_url": "string?",
+        "categories": {
+          "type": "[u32]",
+          "doc": "Torznab category ids. torznab leaves it out, which reads as empty."
+        },
+        "download_volume_factor": "f64?",
+        "upload_volume_factor": "f64?"
+      }
+    },
+    "Query": {
+      "doc": "One search, externally tagged, so it can never gain a variant.",
+      "union": {
+        "Movie": {
+          "fields": { "tmdb_id": "u64?", "imdb_id": "string?", "title": "string", "year": "u32?" }
+        },
+        "Episode": {
+          "fields": { "tmdb_id": "u64?", "title": "string", "season": "u32", "episode": "u32" }
+        },
+        "Season": { "fields": { "tmdb_id": "u64?", "title": "string", "season": "u32" } },
+        "Text": {
+          "fields": {
+            "query": {
+              "type": "string",
+              "doc": "Free text. Empty asks for the indexer's latest releases."
+            }
+          }
+        }
+      }
+    },
+    "SearchAsk": {
+      "fields": {
+        "indexer_id": "string",
+        "query": "Query",
+        "categories": {
+          "type": "[u32]",
+          "omit": "empty",
+          "doc": "Torznab category ids to search. Empty means the indexer's own set; acquisition never sends it."
+        }
+      }
+    },
+    "SearchOutcome": {
+      "doc": "One indexer's answer. An error next to releases is not fatal. The sweep reports it and keeps the releases.",
+      "fields": { "releases": "[Release]", "errors": "[string]" }
+    },
+    "ResolveAsk": {
+      "fields": {
+        "indexer_id": "string",
+        "title": "string",
+        "details_url": "string?",
+        "magnet_or_url": "string"
+      }
+    },
+    "DownloadTarget": {
+      "doc": "Where a release's bytes come from. Externally tagged, so it can never gain a variant.",
+      "union": { "Magnet": "string", "TorrentUrl": "string" }
+    },
+    "IndexerRef": {
+      "doc": "An indexer, as much as a sweep needs. torrents reads only id and name.",
+      "fields": {
+        "id": "string",
+        "name": "string",
+        "kind": {
+          "type": "string",
+          "doc": "builtin for a Cardigann definition, which needs this module's authenticated fetch; anything else is an engine contribution id."
+        },
+        "priority": {
+          "type": "i32",
+          "doc": "Higher wins when two indexers offer the same release."
+        },
+        "enabled": "bool"
+      }
+    },
+    "IdAsk": { "fields": { "id": "string" } },
+    "ResultNote": {
+      "fields": { "id": "string", "ok": "bool", "error": "string?", "now_ms": "i64" }
+    },
+    "FetchAsk": { "fields": { "indexer_id": "string", "url": "string" } }
+  }
+}
