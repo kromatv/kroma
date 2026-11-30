@@ -11,7 +11,7 @@ import { AiSuggestRail } from '#web/features/catalog/ai-suggest-rail.component';
 import { CastRail, type SimilarItem, SimilarRail } from '#web/features/catalog/detail.component';
 import { SeasonSection } from '#web/features/catalog/episode-list.component';
 import { TitleHero } from '#web/features/catalog/title-hero.component';
-import { TreatmentsPanel } from '#web/features/catalog/treatments-panel.component';
+import { TitleToolbar } from '#web/features/catalog/title-toolbar.component';
 import { useTitleCommands } from '#web/features/catalog/use-title-commands.hook';
 import { useTitleRequest } from '#web/features/catalog/use-title-request.hook';
 import { useAuth } from '#web/shared/lib/auth';
@@ -49,6 +49,10 @@ function progressMap(entries: readonly ProgressEntry[]): Record<string, number> 
     }
   }
   return map;
+}
+
+function seasonsOnDisk(view: TitleView): number[] {
+  return view.seasons.filter((one) => one.episodes.length > 0).map((one) => one.number);
 }
 
 function similarLink(target: SimilarTarget): HostElement | undefined {
@@ -124,11 +128,12 @@ function TitleBody({
       ) : null}
 
       {owned && localId ? (
-        <TreatmentsPanel
+        <TitleToolbar
           kind={view.kind === 'show' ? 'show' : 'item'}
           id={localId}
           title={view.title}
           shown={view}
+          seasons={seasonsOnDisk(view)}
         />
       ) : null}
 

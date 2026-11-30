@@ -142,7 +142,6 @@
     "clients/web/src/features/catalog/season-card.component.tsx": 1,
     "clients/web/src/features/catalog/title-detail.component.tsx": 2,
     "clients/web/src/features/catalog/title-hero.component.tsx": 1,
-    "clients/web/src/features/catalog/treatments-panel.component.tsx": 1,
     "clients/web/src/features/catalog/use-library-search-commands.hook.ts": 1,
     "clients/web/src/features/notifications/notification-row.component.tsx": 1,
     "clients/web/src/features/notifications/panel-body.component.tsx": 1,
@@ -872,7 +871,6 @@
     "clients/web/src/features/catalog/sidebar.component.tsx": 2,
     "clients/web/src/features/catalog/title-detail.component.tsx": 2,
     "clients/web/src/features/catalog/title-hero.component.tsx": 1,
-    "clients/web/src/features/catalog/treatments-panel.component.tsx": 1,
     "clients/web/src/features/catalog/use-catalog-commands.hook.ts": 1,
     "clients/web/src/features/catalog/use-library-search-commands.hook.ts": 2,
     "clients/web/src/features/catalog/use-title-request.hook.ts": 1,
@@ -2668,7 +2666,6 @@
     "clients/web/src/features/catalog/modal-shell.test.ts": 1,
     "clients/web/src/features/catalog/saved-titles.ts": 3,
     "clients/web/src/features/catalog/sidebar-account.component.tsx": 2,
-    "clients/web/src/features/catalog/treatments-panel.component.tsx": 1,
     "clients/web/src/features/catalog/use-catalog-commands.test.ts": 1,
     "clients/web/src/features/catalog/use-library-search-commands.test.tsx": 2,
     "clients/web/src/features/catalog/use-saved-titles.test.tsx": 8,
@@ -3471,8 +3468,7 @@
     "packages/bundler/src/deep-tier.test.ts": 1
   },
   "typescript/no-misused-promises": {
-    "clients/web/src/features/admin/pipeline.component.tsx": 1,
-    "clients/web/src/features/catalog/treatments-panel.component.tsx": 1
+    "clients/web/src/features/admin/pipeline.component.tsx": 1
   },
   "typescript/no-misused-spread": {
     "clients/web/src/features/admin/module-api.ts": 1,
@@ -3730,7 +3726,6 @@
     "clients/web/src/features/catalog/modal-shell.test.ts": 1,
     "clients/web/src/features/catalog/saved-titles.ts": 3,
     "clients/web/src/features/catalog/sidebar-account.component.tsx": 1,
-    "clients/web/src/features/catalog/treatments-panel.component.tsx": 1,
     "clients/web/src/features/catalog/use-saved-titles.test.tsx": 4,
     "clients/web/src/features/catalog/use-title-actions.test.ts": 1,
     "clients/web/src/features/catalog/use-title-commands.test.ts": 1,

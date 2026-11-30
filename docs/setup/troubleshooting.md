@@ -96,13 +96,13 @@ that library listed. A share that is not mounted yet loses nothing that way.
 ## A film shows the wrong title or poster
 
 KROMA picked the wrong match from the file name. Signed in as the owner, open
-the film, choose **Fix the match**, search for the right title, then select
-**Use this title**.
+the film, choose **Manage** > **Fix the match**, search for the right title,
+then select **Use this title**.
 To avoid it, name the folder with the title and the year:
 `Blade Runner 2049 (2017)`.
 
 A home video or a film TMDB does not know has no match to fix. Open it, choose
-**Edit info**, and write its title, release date, summary, genres,
+**Manage** > **Edit info**, and write its title, release date, summary, genres,
 directors, studios, age rating and cast. When
 **Fix the match** finds nothing, its **Edit info** button opens the same form. For the
 release date, write the year alone, as `1995`, or the day, as `1995-12-15`. A
