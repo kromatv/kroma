@@ -52,7 +52,8 @@ describe('useBrowseBands', () => {
 
     await waitFor(() => expect(fetch).toHaveBeenCalled());
 
-    const url = new URL(String(fetch.mock.calls[0]?.[0]));
+    const [input] = fetch.mock.calls[0] ?? [];
+    const url = new URL(input instanceof Request ? input.url : (input ?? ''));
     expect(url.pathname).toBe('/api/home/bands');
     expect(Object.fromEntries(url.searchParams)).toEqual({
       browse: 'movies',
