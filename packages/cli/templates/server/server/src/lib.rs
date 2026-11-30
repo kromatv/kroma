@@ -3,7 +3,7 @@ use axum::routing::get;
 use axum::{Json, Router};
 use serde::Serialize;
 
-use kroma_module_sdk::host::{async_trait, AuthUser, HostCtx, ServerModule};
+__DB_USE__use kroma_module_sdk::host::{async_trait, AuthUser, HostCtx, ServerModule};
 use kroma_module_sdk::EmbeddedModule;
 
 pub const MODULE: EmbeddedModule = kroma_module_sdk::embedded_module!();
@@ -18,7 +18,7 @@ where
     fn id(&self) -> &'static str {
         "__ID__"
     }
-__MIGRATIONS__
+__STEPS__
     fn admin_routes(&self, _host: &S) -> Option<Router<S>> {
         Some(Router::new().route("/hello", get(hello::<S>)))
     }

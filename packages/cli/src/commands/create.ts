@@ -166,12 +166,20 @@ async function install(quiet: boolean, inRepo: boolean, cwd: string): Promise<bo
   return true;
 }
 
-function nextSteps(where: string, inRepo: boolean): string {
-  return [
-    ...(where === '.' ? [] : [`cd ${where}`]),
-    ...(inRepo ? [] : ['bunx kroma login http://localhost:4040']),
-    'bunx kroma dev',
-  ].join('\n');
+function cdTo(cwd: string, dir: string): string[] {
+  const rel = relative(cwd, dir);
+  return rel ? [`cd ${rel}`] : [];
+}
+
+function nextSteps(cwd: string, target: string, repo: string | null): string {
+  const steps = repo
+    ? [
+        ...cdTo(cwd, repo),
+        'bun run kroma login http://localhost:4040',
+        `bun run kroma dev ${relative(repo, target)}`,
+      ]
+    : [...cdTo(cwd, target), 'bunx kroma login http://localhost:4040', 'bunx kroma dev'];
+  return steps.join('\n');
 }
 
 /** `kroma create [dir]`: a module project from a few answers, installed and
@@ -201,10 +209,11 @@ export async function createCommand(options: CreateOptions): Promise<number> {
     return 1;
   }
 
+  const next = nextSteps(cwd, target, repo);
   if (quiet) {
-    console.log(nextSteps(where, a.inRepo));
+    console.log(next);
   } else {
-    p.note(nextSteps(where, a.inRepo), 'next');
+    p.note(next, 'next');
     p.outro('done');
   }
   return 0;

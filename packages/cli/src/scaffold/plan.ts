@@ -142,19 +142,45 @@ export function skipInRepo(rel: string): boolean {
   return rel === 'rust-toolchain.toml' || rel === '.cargo/config.toml' || rel === '.gitignore';
 }
 
+const FIRST_STEP = `
+    fn steps(&self) -> &'static [Step] {
+        &[Step {
+            name: "notes",
+            run: Run::Sql("CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL);"),
+            rebuilds: false,
+        }]
+    }
+`;
+
+const IN_REPO = {
+  SDK: '@kromatv/module-sdk',
+  SDK_CRATES: '../../../server/crates',
+  KROMA: 'bun run kroma',
+};
+
+const OUTSIDE = {
+  SDK: PUBLIC_NAME,
+  SDK_CRATES: `../node_modules/${PUBLIC_NAME}/rust`,
+  KROMA: 'bunx kroma',
+  HERE: '',
+};
+
+const WITH_STORAGE = {
+  SDK_FEATURES: ', features = ["storage"]',
+  RUNTIME_FEATURES: ', features = ["storage"]',
+  STEPS: FIRST_STEP,
+  DB_USE: 'use kroma_module_sdk::db::{Run, Step};\n',
+};
+
+const WITHOUT_STORAGE = { SDK_FEATURES: '', RUNTIME_FEATURES: '', STEPS: '', DB_USE: '' };
+
 export function templateVars(a: Answers, v: Versions): Vars {
   const slug = slugOf(a.id);
   const crate = `kroma-module-${slug}`;
-  const migrations = a.storage
-    ? `
-    fn migrations(&self) -> &'static str {
-        "CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL);"
-    }
-`
-    : '';
   return {
     ID: a.id,
-    SDK: a.inRepo ? '@kromatv/module-sdk' : PUBLIC_NAME,
+    ...(a.inRepo ? { ...IN_REPO, HERE: ` modules/${a.id}` } : OUTSIDE),
+    ...(a.storage ? WITH_STORAGE : WITHOUT_STORAGE),
     SLUG: slug,
     NAME: a.name,
     DESCRIPTION: a.description,
@@ -163,10 +189,6 @@ export function templateVars(a: Answers, v: Versions): Vars {
     STRUCT: `${pascal(slug)}Module`,
     CRATE: crate,
     CRATE_IDENT: snake(crate),
-    SDK_CRATES: a.inRepo ? '../../../server/crates' : `../node_modules/${PUBLIC_NAME}/rust`,
-    SDK_FEATURES: a.storage ? ', features = ["storage"]' : '',
-    RUNTIME_FEATURES: a.storage ? ', features = ["storage"]' : '',
-    MIGRATIONS: migrations,
     RUST_CHANNEL: v.rustChannel,
   };
 }
@@ -187,7 +209,7 @@ export function manifestFor(a: Answers, v: Versions): Record<string, unknown> {
     manifest.feRemote = { module: './remoteEntry.js' };
   }
   if (a.storage) {
-    manifest.storage = { core: {} };
+    manifest.storage = {};
   }
   return manifest;
 }

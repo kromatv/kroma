@@ -39,6 +39,13 @@ function json(at: string, rel: string): Record<string, unknown> {
   return JSON.parse(readFileSync(join(at, rel), 'utf8'));
 }
 
+function printed(): string {
+  return vi
+    .mocked(console.log)
+    .mock.calls.map((call) => call.join(' '))
+    .join('\n');
+}
+
 beforeEach(() => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
 });
@@ -156,6 +163,18 @@ describe('createCommand outside a checkout', () => {
     expect(json(at, 'tsconfig.json')).toMatchObject({ extends: '@kromatv/sdk/tsconfig' });
   });
 
+  it('tells to step into the project and run the CLI its package brings', async () => {
+    const cwd = plain();
+
+    await create(cwd);
+
+    const readme = readFileSync(join(cwd, 'tv.acme.notes', 'README.md'), 'utf8');
+    expect(printed()).toContain(
+      'cd tv.acme.notes\nbunx kroma login http://localhost:4040\nbunx kroma dev',
+    );
+    expect(readme).toContain('bunx kroma dev   #');
+  });
+
   it('refuses to write over a directory that already holds something', async () => {
     const cwd = plain();
     mkdirSync(join(cwd, 'tv.acme.notes'), { recursive: true });
@@ -189,5 +208,20 @@ describe('createCommand inside a checkout', () => {
       dependencies: { '@kromatv/module-sdk': 'workspace:*', '@kromatv/ui': 'workspace:*' },
     });
     expect(json(at, 'tsconfig.json')).toMatchObject({ extends: '../../tsconfig.base.json' });
+  });
+
+  it('tells to run the CLI of the checkout from its root, since npm has no kroma to run', async () => {
+    const cwd = repo();
+    mkdirSync(join(cwd, 'modules', 'elsewhere'));
+
+    await create(join(cwd, 'modules', 'elsewhere'));
+
+    const readme = readFileSync(join(cwd, 'modules', 'tv.acme.notes', 'README.md'), 'utf8');
+    expect(printed()).toContain(
+      'cd ../..\nbun run kroma login http://localhost:4040\nbun run kroma dev modules/tv.acme.notes',
+    );
+    expect(readme).toContain('bun run kroma dev modules/tv.acme.notes');
+    expect(printed()).not.toContain('bunx');
+    expect(readme).not.toContain('bunx');
   });
 });
