@@ -5,6 +5,7 @@ import {
   trimTrailingSlashes,
 } from '@kromatv/registry';
 import { z } from 'zod';
+import { safeIcon } from './community-icon.ts';
 
 const DESCRIPTOR = '/registry.json';
 
@@ -41,6 +42,7 @@ export interface CommunityModule {
   name: string;
   version: string;
   summary: string;
+  icon: string | null;
 }
 
 /** A listed registry that answered, with the modules it serves. */
@@ -56,7 +58,13 @@ export function registryRoot(url: string): string {
 
 function moduleOf(entry: RegistryEntry): CommunityModule {
   const summary = entry.tagline ?? entry.description ?? '';
-  return { id: entry.id, name: entry.name, version: entry.version, summary };
+  return {
+    id: entry.id,
+    name: entry.name,
+    version: entry.version,
+    summary,
+    icon: safeIcon(entry.icon),
+  };
 }
 
 async function answer(entry: CommunityEntry, fetchJson: FetchJson): Promise<CommunityRegistry> {

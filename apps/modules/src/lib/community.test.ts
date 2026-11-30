@@ -104,6 +104,7 @@ describe('loadCommunity', () => {
             name: 'Notes',
             version: '0.2.0',
             summary: 'Notes for the household.',
+            icon: null,
           },
         ],
       },

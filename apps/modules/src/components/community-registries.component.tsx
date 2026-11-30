@@ -2,6 +2,7 @@ import { Badge } from '@kromatv/ui/kit/atoms/badge';
 import { Box, Column, Row } from '@kromatv/ui/kit/atoms/box';
 import { Button } from '@kromatv/ui/kit/atoms/button';
 import { Divider } from '@kromatv/ui/kit/atoms/divider';
+import { Img } from '@kromatv/ui/kit/atoms/img';
 import { Text } from '@kromatv/ui/kit/atoms/text';
 import { CopyButton } from '@kromatv/ui/kit/molecules/copy-button';
 import { EmptyState } from '@kromatv/ui/kit/molecules/empty-state';
@@ -9,20 +10,27 @@ import { site } from '@kromatv/site-meta';
 import { type CommunityModule, type CommunityRegistry, registryRoot } from '#site/lib/community';
 
 const HOW_TO_LIST = `${site.repo}/blob/main/modules/README.md#list-it-on-moduleskromatv`;
+const ICON = 36;
+const ICON_RADIUS = 9;
 
 function ModuleLine({ module: m }: Readonly<{ module: CommunityModule }>) {
   return (
-    <Column gap={2}>
-      <Row gap={8} align="baseline" wrap>
-        <Text lines={1}>{m.name}</Text>
-        <Badge tone="neutral">v{m.version}</Badge>
-      </Row>
-      {m.summary ? (
-        <Text color="textMuted" variant="meta" lines={2}>
-          {m.summary}
-        </Text>
-      ) : null}
-    </Column>
+    <Row gap={12} align="center">
+      <Box bg="surface2" radius={ICON_RADIUS} w={ICON} h={ICON} shrink={0}>
+        <Img src={m.icon} fill fit="cover" radius={ICON_RADIUS} />
+      </Box>
+      <Column gap={2} grow={1} shrink={1} minW={0}>
+        <Row gap={8} align="baseline" wrap>
+          <Text lines={1}>{m.name}</Text>
+          <Badge tone="neutral">v{m.version}</Badge>
+        </Row>
+        {m.summary ? (
+          <Text color="textMuted" variant="meta" lines={2}>
+            {m.summary}
+          </Text>
+        ) : null}
+      </Column>
+    </Row>
   );
 }
 
