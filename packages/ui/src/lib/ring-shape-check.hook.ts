@@ -11,4 +11,4 @@ export interface RingShapeInput {
 
 /** Flags, in development, a ring shown square around a picture. Native draws
  *  its tiles as their own shape, so only the browser targets measure. */
-export function useRingShapeCheck(_input: Readonly<RingShapeInput>): void {}
+export const useRingShapeCheck: (input: Readonly<RingShapeInput>) => void = () => undefined;
