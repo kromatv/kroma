@@ -82,10 +82,7 @@ impl Supervisor {
             let (id, manifest) = self.staged_manifest(&staging, expected_id)?;
             self.check_accepted(&id, &manifest, origin)?;
             self.stop(&id);
-            let dest = self.installed_dir(&id);
-            carry_compiled_copy(&dest, &staging);
-            let _ = std::fs::remove_dir_all(&dest);
-            std::fs::rename(&staging, &dest)?;
+            replace_installed(&staging, &self.installed_dir(&id))?;
             // Before `spawn` below, which reads the manifest again to build the
             // module's storage grant: from the cache it would build the grant
             // the PREVIOUS version declared.
@@ -168,10 +165,12 @@ impl Supervisor {
     }
 }
 
-fn carry_compiled_copy(from: &Path, to: &Path) {
+fn replace_installed(staging: &Path, dest: &Path) -> std::io::Result<()> {
     for name in COMPILED_COPY_FILES {
-        let _ = std::fs::rename(from.join(name), to.join(name));
+        let _ = std::fs::rename(dest.join(name), staging.join(name));
     }
+    let _ = std::fs::remove_dir_all(dest);
+    std::fs::rename(staging, dest)
 }
 
 fn remove_if_present(dir: &std::path::Path) -> std::io::Result<()> {
