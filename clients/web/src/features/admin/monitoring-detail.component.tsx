@@ -4,7 +4,16 @@ import { episodeTag } from '@kromatv/core';
 import type { MessageKey, Translate } from '@kromatv/i18n';
 import { ModuleSlot } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Button, Callout, Disclosure, EmptyState, Section, Surface } from '@kromatv/ui/kit';
+import {
+  Box,
+  Button,
+  Callout,
+  CardSkeleton,
+  Disclosure,
+  EmptyState,
+  Section,
+  Surface,
+} from '@kromatv/ui/kit';
 import { MonitoringDetailSkeleton } from '#web/features/admin/monitoring-detail-skeleton.component';
 import { MonitoringHero } from '#web/features/admin/monitoring-hero.component';
 import {
@@ -181,6 +190,7 @@ function MonitoringDetail({ kind, tmdbId }: Readonly<{ kind: RequestKind; tmdbId
           title={title}
           monitored={monitored !== null}
           fallback={<NoAcquisition />}
+          placeholder={<CardSkeleton fields={3} />}
         />
       </Box>
 

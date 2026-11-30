@@ -10,6 +10,7 @@
   "modules.loadFailed": "This page could not be loaded",
   "modules.loadFailedHint": "The module is installed; its data did not answer.",
   "modules.sectionDenied": "You don't have permission to access this section.",
+  "modules.slotFailed": "This part could not be shown",
   "modules.unavailable": "Module unavailable",
   "modules.unavailableHint": "It is not installed, or it has been turned off."
 }

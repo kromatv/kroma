@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { RequestId } from '@kromatv/client/requests';
+import { onScreen } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
+import { lazy, type ReactNode } from 'react';
+import { describe, expect, it, vi } from 'vitest';
 import { AdminHostProvider } from './admin/context';
 import { defineModule } from './define';
 import { ModuleRegistry } from './registry';
@@ -34,7 +35,9 @@ function OwnId() {
   return <span>{api.id}</span>;
 }
 
-function mount(registry: ModuleRegistry, enabled: { id: string; enabled?: boolean }[]) {
+type Listed = { id: string; enabled?: boolean }[];
+
+function hostOf(registry: ModuleRegistry, enabled: Listed) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   // The enabled flags come from `GET /api/modules`, which the slot reads through
   // the shared ['modules'] query; seeding it keeps the test off the network.
@@ -42,13 +45,54 @@ function mount(registry: ModuleRegistry, enabled: { id: string; enabled?: boolea
   const client = {
     modules: { list: () => Promise.resolve(enabled), api: (id: string) => ({ id }) },
   } as never;
-  const wrapper = ({ children }: { children: ReactNode }) => (
+  return ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>
       <AdminHostProvider value={{ client, user: null, apiBase: '' }}>
         <ModuleSlotProvider registry={registry}>{children}</ModuleSlotProvider>
       </AdminHostProvider>
     </QueryClientProvider>
   );
+}
+
+function show(registry: ModuleRegistry, enabled: Listed) {
+  render(
+    onScreen(
+      <ModuleSlot
+        name="requests.detail"
+        requestId={REQUEST}
+        kind="show"
+        title="Alien"
+        canGrab
+        placeholder={<span>on its way</span>}
+      />,
+    ),
+    { wrapper: hostOf(registry, enabled) },
+  );
+}
+
+function throwing(id: string, answer: { error: Error | null }) {
+  function Part() {
+    if (answer.error) {
+      throw answer.error;
+    }
+    return <span>{`${id} drawn`}</span>;
+  }
+  return defineModule(
+    { ...MANIFEST, id },
+    { slots: [{ slot: 'requests.detail' as const, order: 2, component: Part }] },
+  );
+}
+
+function loading(id: string) {
+  const Part = lazy(() => new Promise<{ default: () => ReactNode }>(() => undefined));
+  return defineModule(
+    { ...MANIFEST, id },
+    { slots: [{ slot: 'requests.detail' as const, order: 2, component: Part }] },
+  );
+}
+
+function mount(registry: ModuleRegistry, enabled: Listed) {
+  const wrapper = hostOf(registry, enabled);
   return render(
     <ModuleSlot
       name="requests.detail"
@@ -144,5 +188,39 @@ describe('ModuleSlot', () => {
       </QueryClientProvider>,
     );
     expect(screen.getByText('nothing')).toBeTruthy();
+  });
+
+  it('keeps the other modules of the slot drawn when one of them throws', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const registry = new ModuleRegistry()
+      .register(mod('tv.kroma.a', 'a', 1))
+      .register(throwing('tv.kroma.b', { error: new Error('boom') }));
+
+    show(registry, [{ id: 'tv.kroma.a' }, { id: 'tv.kroma.b' }]);
+
+    expect(screen.getByText('a:Alien')).toBeTruthy();
+    expect(screen.getByText('This part could not be shown')).toBeTruthy();
+  });
+
+  it('draws a module that threw again once its retry is pressed', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const answer: { error: Error | null } = { error: new Error('boom') };
+    show(new ModuleRegistry().register(throwing('tv.kroma.b', answer)), [{ id: 'tv.kroma.b' }]);
+    answer.error = null;
+
+    act(() => screen.getByText('Try again').click());
+
+    expect(screen.getByText('tv.kroma.b drawn')).toBeTruthy();
+  });
+
+  it('draws the modules that are ready while the code of another is on its way', () => {
+    const registry = new ModuleRegistry()
+      .register(mod('tv.kroma.a', 'a', 1))
+      .register(loading('tv.kroma.slow'));
+
+    show(registry, [{ id: 'tv.kroma.a' }, { id: 'tv.kroma.slow' }]);
+
+    expect(screen.getByText('a:Alien')).toBeTruthy();
+    expect(screen.getByText('on its way')).toBeTruthy();
   });
 });

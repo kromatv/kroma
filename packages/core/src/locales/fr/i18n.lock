@@ -2358,6 +2358,7 @@
     "modules.loadFailed": "4bf15f83 6e959dff",
     "modules.loadFailedHint": "552e41d9 92ea3aa8",
     "modules.sectionDenied": "ae7066eb ba3240a7",
+    "modules.slotFailed": "005ac9d7 e7f56f91",
     "modules.unavailable": "849953b0 3c780def",
     "modules.unavailableHint": "a1f9c663 ba5ef9c0",
     "monitoring.acquisitionUnavailable": "9cce2c25 593acbb1",

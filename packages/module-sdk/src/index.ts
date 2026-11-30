@@ -34,6 +34,8 @@ export { createEventBus } from './bus';
 export type { KromaEvents, ModuleApiRegistry } from './contracts';
 export type { DefineModuleOptions, ModuleManifestInput, ModulePage } from './define';
 export { defineModule, pageHref } from './define';
+export type { ModuleFailure } from './module-frame.component';
+export { ModuleFrame } from './module-frame.component';
 export { useServerEvents } from './events.hook';
 export type { HostApi, HostAuth, HostBase, HostI18n, HostNav, KromaHost } from './host';
 export { moduleIconUrl } from './icon';

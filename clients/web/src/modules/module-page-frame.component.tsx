@@ -1,39 +1,18 @@
 import { KromaApiError } from '@kromatv/client';
-import { Denied, ModuleFailed, ModuleLoading, ModuleScope } from '@kromatv/module-sdk';
-import { useQueryErrorResetBoundary } from '@tanstack/react-query';
-import { Component, type ReactNode, Suspense } from 'react';
+import {
+  Denied,
+  type ModuleFailure,
+  ModuleFailed,
+  ModuleFrame,
+  ModuleLoading,
+} from '@kromatv/module-sdk';
+import type { ReactNode } from 'react';
 
-interface BoundaryProps {
-  onRetry: () => void;
-  children: ReactNode;
-}
-
-interface BoundaryState {
-  failure: { error: unknown } | null;
-}
-
-class PageBoundary extends Component<BoundaryProps, BoundaryState> {
-  state: BoundaryState = { failure: null };
-
-  static getDerivedStateFromError(error: unknown): BoundaryState {
-    return { failure: { error } };
+function pageFailure({ error, retry }: ModuleFailure): ReactNode {
+  if (error instanceof KromaApiError && error.status === 403) {
+    return <Denied />;
   }
-
-  private readonly retry = (): void => {
-    this.props.onRetry();
-    this.setState({ failure: null });
-  };
-
-  render(): ReactNode {
-    const { failure } = this.state;
-    if (!failure) {
-      return this.props.children;
-    }
-    if (failure.error instanceof KromaApiError && failure.error.status === 403) {
-      return <Denied />;
-    }
-    return <ModuleFailed error={failure.error} retry={this.retry} />;
-  }
+  return <ModuleFailed error={error} retry={retry} />;
 }
 
 /** What the host renders a module's page in: the module's scope, its loading
@@ -43,12 +22,9 @@ export function ModulePageFrame({
   moduleId,
   children,
 }: Readonly<{ moduleId: string; children: ReactNode }>) {
-  const { reset } = useQueryErrorResetBoundary();
   return (
-    <PageBoundary onRetry={reset}>
-      <Suspense fallback={<ModuleLoading />}>
-        <ModuleScope id={moduleId}>{children}</ModuleScope>
-      </Suspense>
-    </PageBoundary>
+    <ModuleFrame moduleId={moduleId} loading={<ModuleLoading />} failure={pageFailure}>
+      {children}
+    </ModuleFrame>
   );
 }

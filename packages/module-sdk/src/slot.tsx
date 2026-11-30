@@ -12,9 +12,10 @@
 
 import { createContext, type ReactNode, useContext, useSyncExternalStore } from 'react';
 import { useModuleEnabledCheck } from './admin/engines';
+import { SlotFailed } from './admin/page-states.component';
+import { type ModuleFailure, ModuleFrame } from './module-frame.component';
 import type { SlotName, SlotProps } from './module';
 import type { ModuleRegistry, ModuleSlotEntry } from './registry';
-import { ModuleScope } from './scope';
 
 const SlotRegistryContext = createContext<ModuleRegistry | null>(null);
 
@@ -44,6 +45,9 @@ type ModuleSlotProps<Name extends SlotName> = {
   /** Shown when no enabled module fills the slot: the module is absent, or off.
    *  Absent fallback renders nothing, for a slot that is a decoration. */
   fallback?: ReactNode;
+  /** Shown in place of one module's part while its code is on its way. Absent
+   *  renders nothing there, and the rest of the slot draws without waiting. */
+  placeholder?: ReactNode;
 } & SlotProps[Name];
 
 /**
@@ -63,6 +67,7 @@ type ModuleSlotProps<Name extends SlotName> = {
 export function ModuleSlot<Name extends SlotName>({
   name,
   fallback = null,
+  placeholder = null,
   ...props
 }: Readonly<ModuleSlotProps<Name>>) {
   const registered = useSlotEntries(name);
@@ -79,11 +84,20 @@ export function ModuleSlot<Name extends SlotName>({
       {entries.map((entry) => {
         const Component = entry.component as (p: Record<string, unknown>) => ReactNode;
         return (
-          <ModuleScope key={`${entry.moduleId}:${entry.slot}`} id={entry.moduleId}>
+          <ModuleFrame
+            key={`${entry.moduleId}:${entry.slot}`}
+            moduleId={entry.moduleId}
+            loading={placeholder}
+            failure={slotFailure}
+          >
             <Component {...props} />
-          </ModuleScope>
+          </ModuleFrame>
         );
       })}
     </>
   );
+}
+
+function slotFailure({ retry }: ModuleFailure): ReactNode {
+  return <SlotFailed retry={retry} />;
 }
