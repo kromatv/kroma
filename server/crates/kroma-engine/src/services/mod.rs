@@ -55,6 +55,7 @@ pub mod trending_lists;
 pub mod updates;
 pub mod upgrade_tasks;
 pub mod viewer;
+pub mod watched;
 pub mod vocab;
 
 pub use kroma_requests::lifecycle as requests;

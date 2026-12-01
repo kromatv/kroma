@@ -21,6 +21,7 @@ use crate::services::sections::{HomeMemo, VectorCache};
 use crate::services::settings::Settings;
 use crate::services::subtitles::GenRegistry;
 use crate::services::trending_lists::TrendingLists;
+use crate::services::watched::Watched;
 use kroma_media::hls;
 
 /// Resolves a point name to every module currently contributing it. The core
@@ -75,6 +76,7 @@ pub struct AppState {
     pub network: Arc<crate::services::network::Network>,
     pub direct: crate::services::direct::Direct,
     pub search: Arc<SearchEngine>,
+    pub people: Watched<crate::db::Credits>,
     pub vectors: Arc<VectorCache>,
     pub home: HomeMemo,
     pub trending_lists: TrendingLists,
@@ -141,13 +143,7 @@ impl AppState {
         let (instance_id, media_ticket_key) = mint_identities(&settings, &db);
         let downloads = download_gate(&settings);
         apply_media_settings(&settings);
-        let mut jobs = JobManager::new();
-        crate::services::jobs::register_all(&mut jobs);
-        for b in module_jobs {
-            jobs.register(b);
-        }
-        jobs.load_schedules(&db);
-        jobs.set_pipeline_paused(settings.get_bool("pipelinePaused", false));
+        let jobs = job_manager(module_jobs, &db, &settings);
         recover_interrupted_work(&db);
         let metrics = Metrics::new(db.clone());
         let network = Arc::new(crate::services::network::Network::new(
@@ -170,6 +166,7 @@ impl AppState {
             ffprobe_available,
             progress: Arc::new(ProgressWriter::new(db.clone())),
             search: Arc::new(SearchEngine::watching(&db).expect("init search index")),
+            people: Watched::new(&db, crate::db::Credits::TABLES),
             db,
             account_cache,
             settings,
@@ -208,6 +205,21 @@ impl AppState {
             scratch_dir: std::sync::OnceLock::new(),
         })
     }
+}
+
+fn job_manager(
+    module_jobs: &'static [crate::services::jobs::Builtin],
+    db: &Pool,
+    settings: &Settings,
+) -> JobManager {
+    let mut jobs = JobManager::new();
+    crate::services::jobs::register_all(&mut jobs);
+    for b in module_jobs {
+        jobs.register(b);
+    }
+    jobs.load_schedules(db);
+    jobs.set_pipeline_paused(settings.get_bool("pipelinePaused", false));
+    jobs
 }
 
 fn apply_media_settings(settings: &Settings) {

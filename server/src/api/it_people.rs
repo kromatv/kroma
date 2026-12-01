@@ -1,6 +1,7 @@
 //! Integration tests for the person lookup and details handlers (`people.rs`).
 
 use axum::http::StatusCode;
+use kroma_requests::testing::FakeTmdb;
 use serde_json::json;
 
 use crate::api::test_support::{
@@ -146,4 +147,60 @@ async fn person_details_with_a_blank_name_never_reaches_the_provider() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["name"], json!(""));
     assert_eq!(body["person"], Value::Null);
+}
+
+fn credit_on(t: &crate::api::test_support::TestApp, title: &str, cast: &str) {
+    let conn = t.state.db.get().unwrap();
+    conn.execute(
+        "UPDATE items SET metadata = ?2 WHERE id = ?1",
+        (demo_item_id(title).as_str(), cast),
+    )
+    .unwrap();
+}
+
+#[tokio::test]
+async fn two_spellings_of_one_slug_answer_with_the_first_and_keep_its_titles() {
+    let t = test_app();
+    credit_on(
+        &t,
+        "The Matrix",
+        r#"{"tmdbId":1,"tmdbUrl":"","genres":[],"cast":[{"name":"Jose Garcia"}]}"#,
+    );
+    credit_on(
+        &t,
+        "Spirited Away",
+        r#"{"tmdbId":2,"tmdbUrl":"","genres":[],"cast":[{"name":"José García"}]}"#,
+    );
+
+    let (status, body): (StatusCode, Value) =
+        get(&t.app, "/api/people?name=jose-garcia", Some(&t.token)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["name"], json!("Jose Garcia"));
+    assert_eq!(body["results"].as_array().map(Vec::len), Some(1));
+}
+
+#[tokio::test]
+async fn person_details_ask_the_provider_for_the_id_the_credits_hold() {
+    let t = test_app_with_tmdb();
+    let tmdb = FakeTmdb::start_shared(|_| (404, json!({})));
+    credit_on(
+        &t,
+        "The Matrix",
+        r#"{"tmdbId":1,"tmdbUrl":"","genres":[],"cast":[{"name":"Ada Lovelace","tmdbId":4242}]}"#,
+    );
+
+    let (status, body): (StatusCode, Value) = get(
+        &t.app,
+        "/api/people/details?name=ada-lovelace",
+        Some(&t.token),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["name"], json!("Ada Lovelace"));
+    assert!(tmdb
+        .requests()
+        .iter()
+        .any(|asked| asked.contains("/person/4242")));
 }

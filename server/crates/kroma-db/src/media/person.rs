@@ -3,8 +3,10 @@
 //! in Rust. Folding is why it cannot be a `WHERE`: a slug has already lost the
 //! accents and punctuation an SQL comparison would need.
 
+use std::collections::HashMap;
+
 use anyhow::Result;
-use rusqlite::Connection;
+use rusqlite::{Connection, Row};
 
 use kroma_domain::people::{self, Credit, CreditedTitle, PersonMatch};
 use kroma_domain::slug::{slug_eq, slugify};
@@ -59,58 +61,112 @@ const SHOW_CREDITS: &str = credits!("shows", "show", "TRUE");
 /// casing; see [`people::resolve_person`] for which one answers. Episodes are
 /// excluded: they inherit their show's credits.
 pub fn resolve_person(pool: &Pool, lookup: &str) -> Result<Option<PersonMatch>> {
-    let want = slugify(lookup);
-    if want.is_empty() {
-        return Ok(None);
-    }
-    let id = lookup.parse::<u64>().ok();
-    // The id and the fold are both answered here so that a credit which is
-    // neither never becomes a `Credit`: `people::resolve_person` re-applies the
-    // same rules over the survivors, which is where the namesake tie-break lives.
-    let keep = |name: &str, credit_id: Option<u64>| {
-        (id.is_some() && credit_id == id) || slug_eq(name, &want)
-    };
-    let conn = pool.get()?;
-    let mut credits = read_credits(&conn, MOVIE_CREDITS, CreditedTitle::Movie, &keep)?;
-    credits.extend(read_credits(
-        &conn,
-        SHOW_CREDITS,
-        CreditedTitle::Show,
-        &keep,
-    )?);
-    Ok(people::resolve_person(credits, lookup))
+    Ok(Credits::read(pool)?.resolve(lookup))
 }
 
-fn read_credits(
-    conn: &Connection,
-    sql: &str,
-    title: fn(String) -> CreditedTitle,
-    keep: &dyn Fn(&str, Option<u64>) -> bool,
-) -> Result<Vec<Credit>> {
-    let mut stmt = conn.prepare(sql)?;
-    let mut rows = stmt.query([])?;
-    let mut credits = Vec::new();
-    // `get_ref` BORROWS out of the statement; `get` would build a String for
-    // every credit in the library before anything could reject it, and only a
-    // handful are ever the person being looked up.
-    while let Some(row) = rows.next()? {
+/// Every credit on a movie or a show, read once so that many lookups can be
+/// answered from memory.
+pub struct Credits {
+    titles: Vec<CreditedTitle>,
+    rows: Vec<CreditRow>,
+}
+
+struct CreditRow {
+    title: usize,
+    name: Box<str>,
+    tmdb_id: Option<u64>,
+}
+
+impl Credits {
+    /// Every table [`Credits::read`] reads: a write to one can change a credit.
+    pub const TABLES: &[&str] = &["items", "shows", "title_shown", "people_found"];
+
+    pub fn read(pool: &Pool) -> Result<Self> {
+        let conn = pool.get()?;
+        let mut credits = Self {
+            titles: Vec::new(),
+            rows: Vec::new(),
+        };
+        credits.add(&conn, MOVIE_CREDITS, CreditedTitle::Movie)?;
+        credits.add(&conn, SHOW_CREDITS, CreditedTitle::Show)?;
+        Ok(credits)
+    }
+
+    /// [`resolve_person`] over these credits.
+    pub fn resolve(&self, lookup: &str) -> Option<PersonMatch> {
+        let want = slugify(lookup);
+        if want.is_empty() {
+            return None;
+        }
+        let id = lookup.parse::<u64>().ok();
+        let kept = self
+            .rows
+            .iter()
+            .filter(|row| (id.is_some() && row.tmdb_id == id) || slug_eq(&row.name, &want))
+            .map(|row| Credit {
+                name: row.name.to_string(),
+                tmdb_id: row.tmdb_id,
+                title: self.titles[row.title].clone(),
+            });
+        people::resolve_person(kept, lookup)
+    }
+
+    fn add(
+        &mut self,
+        conn: &Connection,
+        sql: &str,
+        title: fn(String) -> CreditedTitle,
+    ) -> Result<()> {
+        let mut stmt = conn.prepare(sql)?;
+        let mut rows = stmt.query([])?;
+        let mut at = HashMap::new();
+        while let Some(row) = rows.next()? {
+            if let Some(read) = ReadCredit::of(row)? {
+                let title = self.title_index(&mut at, read.title_id, title);
+                self.rows.push(CreditRow {
+                    title,
+                    name: read.name,
+                    tmdb_id: read.tmdb_id,
+                });
+            }
+        }
+        Ok(())
+    }
+
+    fn title_index(
+        &mut self,
+        at: &mut HashMap<String, usize>,
+        id: String,
+        title: fn(String) -> CreditedTitle,
+    ) -> usize {
+        *at.entry(id).or_insert_with_key(|id| {
+            self.titles.push(title(id.clone()));
+            self.titles.len() - 1
+        })
+    }
+}
+
+struct ReadCredit {
+    title_id: String,
+    name: Box<str>,
+    tmdb_id: Option<u64>,
+}
+
+impl ReadCredit {
+    fn of(row: &Row) -> Result<Option<Self>> {
         let Ok(name) = row.get_ref(1)?.as_str() else {
-            continue;
+            return Ok(None);
         };
         let tmdb_id = row
             .get_ref(2)?
             .as_i64_or_null()?
             .and_then(|id| u64::try_from(id).ok());
-        if !keep(name, tmdb_id) {
-            continue;
-        }
-        credits.push(Credit {
-            name: name.to_string(),
+        Ok(Some(Self {
+            title_id: row.get(0)?,
+            name: name.into(),
             tmdb_id,
-            title: title(row.get::<_, String>(0)?),
-        });
+        }))
     }
-    Ok(credits)
 }
 
 #[cfg(test)]
