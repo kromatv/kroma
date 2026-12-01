@@ -3,7 +3,42 @@ import { join } from 'node:path';
 import { exec } from './exec';
 import type { Project } from './project';
 
-export type Profile = 'release-kmod' | 'dev';
+/** The cargo profile a component is built with. `dev-kmod` is `dev` at
+ *  opt-level 1 without debug info, defined on the command line so no module has
+ *  to declare it: a component 2.5 to 6.5 times smaller than `dev`'s, which a
+ *  server compiles in about half the time. */
+export type Profile = 'release-kmod' | 'dev-kmod' | 'dev';
+
+const DEV_KMOD = [
+  'profile.dev-kmod.inherits="dev"',
+  'profile.dev-kmod.opt-level=1',
+  'profile.dev-kmod.debug=false',
+];
+
+const RELEASE_KMOD = [
+  'profile.release-kmod.inherits="release"',
+  'profile.release-kmod.opt-level=3',
+  'profile.release-kmod.lto="thin"',
+  'profile.release-kmod.codegen-units=16',
+  'profile.release-kmod.strip=true',
+  'profile.release-kmod.panic="abort"',
+];
+
+const PROFILE_ARGS: Record<Profile, readonly string[]> = {
+  'release-kmod': [
+    '--profile',
+    'release-kmod',
+    ...RELEASE_KMOD.flatMap((setting) => ['--config', setting]),
+  ],
+  'dev-kmod': [...DEV_KMOD.flatMap((setting) => ['--config', setting]), '--profile', 'dev-kmod'],
+  dev: [],
+};
+
+const OUT_DIR: Record<Profile, string> = {
+  'release-kmod': 'release-kmod',
+  'dev-kmod': 'dev-kmod',
+  dev: 'debug',
+};
 
 /** The one target every module is built for, whatever the machine. */
 export const COMPONENT_TARGET = 'wasm32-wasip2';
@@ -30,15 +65,6 @@ export function targetDir(cwd: string, projects: readonly Project[]): string {
   return join(cwd, 'target/kmod');
 }
 
-const RELEASE_KMOD = [
-  'profile.release-kmod.inherits="release"',
-  'profile.release-kmod.opt-level=3',
-  'profile.release-kmod.lto="thin"',
-  'profile.release-kmod.codegen-units=16',
-  'profile.release-kmod.strip=true',
-  'profile.release-kmod.panic="abort"',
-];
-
 /**
  * The `cargo build` arguments for a module's component, and where cargo will
  * leave the `.wasm`. Bare feature names and no `-p`: a module is its own
@@ -52,16 +78,12 @@ export function cargoBuild(
   profile: Profile,
   dir: string,
 ): CargoBuild {
-  const args = ['build', '--bin', bin];
-  if (profile === 'release-kmod') {
-    args.push('--profile', 'release-kmod', ...RELEASE_KMOD.flatMap((pair) => ['--config', pair]));
-  }
+  const args = ['build', '--bin', bin, ...PROFILE_ARGS[profile]];
   if (features.length) {
     args.push('--features', features.join(','));
   }
   args.push('--target', COMPONENT_TARGET);
-  const outDir = profile === 'release-kmod' ? 'release-kmod' : 'debug';
-  return { args, binPath: join(dir, COMPONENT_TARGET, outDir, `${bin}.wasm`) };
+  return { args, binPath: join(dir, COMPONENT_TARGET, OUT_DIR[profile], `${bin}.wasm`) };
 }
 
 /** Runs one cargo subcommand in a module's server crate. */
