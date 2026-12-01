@@ -23,16 +23,16 @@ interface Release {
   publicKey: string | undefined;
 }
 
-async function isServed(artifact: RegistryArtifact, release: Release): Promise<boolean> {
+function isServed(artifact: RegistryArtifact, release: Release): Promise<boolean> {
   if (!artifact.url.startsWith('https://')) {
-    return false;
+    return Promise.resolve(false);
   }
   if (release.publicKey === undefined) {
-    return true;
+    return Promise.resolve(true);
   }
   const { signature } = artifact;
-  if (!signature || signature.publicKey !== release.publicKey) {
-    return false;
+  if (signature?.publicKey !== release.publicKey) {
+    return Promise.resolve(false);
   }
   const digest = hexFromSri(artifact.integrity);
   return verifySignature(signature, signedMessage(release.id, release.version, digest));

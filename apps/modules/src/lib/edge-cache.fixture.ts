@@ -4,9 +4,10 @@ export function stubEdgeCache(): Map<string, Response> {
   const store = new Map<string, Response>();
   vi.stubGlobal('caches', {
     default: {
-      match: async (key: string) => store.get(key)?.clone(),
-      put: async (key: string, res: Response) => {
+      match: (key: string) => Promise.resolve(store.get(key)?.clone()),
+      put: (key: string, res: Response) => {
         store.set(key, res);
+        return Promise.resolve();
       },
     },
   });
