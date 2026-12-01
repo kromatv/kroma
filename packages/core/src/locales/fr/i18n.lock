@@ -769,6 +769,8 @@
     "admin.realtime": "49cba96f a7b7f257",
     "admin.registriesAdd": "c4ced9f5 2d0b6746",
     "admin.registriesCheck": "ca7e6c3d f725c091",
+    "admin.registriesCommunity": "4ca494d1 521b2f99",
+    "admin.registriesCommunityDesc": "9b65f900 5fc62699",
     "admin.registriesHttps": "7bb746f6 bfa43599",
     "admin.registriesModuleCount": "4bf230d0 1702d8b7",
     "admin.registriesName": "84d376d4 cdecd0ec",

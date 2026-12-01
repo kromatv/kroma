@@ -1335,11 +1335,88 @@ The server applies the same gates the Store does. It refuses a bundle built
 against another manifest schema, or one that carries a native binary, with what
 to do about it.
 
-To serve modules to others, host them: `bun run kroma registry` writes the same
-documents to disk (`catalog.json`, `registry.json`, `index.json`, `m/*.json` and
-the schemas), which any static host can serve. The `modules.json` mirror comes
-from `kroma release`. See
-[`docs/module-registries.md`](../docs/module-registries.md).
+To serve modules to others, publish them from the module's own GitHub
+repository:
+
+```bash
+bunx kroma publish             # build, release, serve the registry on GitHub Pages
+bunx kroma publish --dry-run   # build and print every step, write nothing
+```
+
+It builds the `.kmod`, creates the release `<id>@<version>` on the repository
+`origin` points at (`--repo owner/name` to name another) and uploads the bundle
+and its `.sha256` to it. Then it commits the registry documents to the
+`gh-pages` branch (`--branch` to name another), keeping every version published
+before, turns GitHub Pages on for that branch if it is off, and prints the URL
+an operator adds under Admin → Modules → Registries:
+
+```
+registry: https://acme.github.io/kroma-notes/registry.json
+  add it under Admin > Modules > Registries
+```
+
+The token is `GH_TOKEN`, else `GITHUB_TOKEN`, else the one `gh auth login`
+signed in. A version already released with other content is refused: bump
+`version` in `module.json`. Running it again with the same bundle uploads
+nothing and refreshes the registry. `--from dist/modules` publishes bundles
+already packed, for a workflow that builds in a step of its own.
+
+Every bundle it publishes is signed. The first `kroma publish` on a machine
+creates an Ed25519 key at `~/.config/kroma/signing-key.pem`, readable by you
+alone, and every later one signs with it; the registry carries each artifact's
+signature beside its checksum. A server that installs a signed module keeps the
+key, and from then on takes a version of that module only when the same key
+signed it, so someone who takes over the registry or the repository cannot ship
+an update to the servers that run it. Keep the key: with a new one, every server
+that installed the module refuses your updates until its operator removes the
+module and installs it again. To publish from CI, store the file's content in
+the `KROMA_SIGNING_KEY` secret; on CI `kroma publish` creates no key and stops
+when it has none. `kroma registry --sign` signs with the same key.
+
+Any other static host works too: `bun run kroma registry --base <url>` writes
+the same documents to disk (`catalog.json`, `registry.json`, `index.json`,
+`m/*.json` and the schemas). The `modules.json` mirror comes from `kroma
+release`. See [`docs/module-registries.md`](../docs/module-registries.md).
+
+### List it on modules.kroma.tv
+
+modules.kroma.tv gathers community registries into one: every registry in
+[`apps/modules/community.json`](../apps/modules/community.json) is served again
+at `https://modules.kroma.tv/community`, and shown in the Community section
+under the official modules. A server reaches all of them with one switch, the
+Community row under Admin → Modules → Registries, or by adding that URL. A
+registry joins by pull request, as a plugin joins Obsidian's or Raycast's list.
+Add one entry:
+
+```json
+{
+  "id": "acme-notes",
+  "name": "Acme Notes",
+  "author": "Acme",
+  "repo": "acme/kroma-notes",
+  "url": "https://acme.github.io/kroma-notes/registry.json",
+  "prefix": "io.acme",
+  "publicKey": "ed25519-…"
+}
+```
+
+`id` is a lowercase slug, `repo` the GitHub repository with the module's source,
+and `url` the https URL `kroma publish` printed. `prefix` is the id space the
+registry alone may serve: `io.acme` covers `io.acme` and every id that starts
+with `io.acme.`, it has at least two labels, it is never `tv.kroma` or under it,
+and no two entries reserve the same or nested prefixes. A module outside it is
+not served, so no registry can take another author's ids. `publicKey` is
+optional: the key `kroma publish` printed, and with it the community registry
+serves only the versions that key signed.
+
+The review reads the source, the manifest's permissions and what the module does
+with them. After that the community registry reads each listed registry live,
+keeps a copy for an hour, and falls back on a copy up to a week old when the
+author's host does not answer, so a new version shows up within the hour and a
+registry that is down for a day stays listed. It also drops an id the official
+registry serves, an artifact that is not https, and an icon that is not a small
+inline image. A server installs from it under the same checks as from any other
+registry.
 
 ### Releasing this repo's modules
 

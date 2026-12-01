@@ -11,6 +11,7 @@ bunx kroma check                  # manifest, types, clippy
 bunx kroma audit                  # start it alone and list what it attempts
 bunx kroma build                  # dist/modules/tv.acme.notes.kmod (+ .sha256)
 bunx kroma install --server http://kroma.local:4040
+bunx kroma publish                # release on GitHub, registry on GitHub Pages
 ```
 
 Bun 1.4 or newer, and a Rust toolchain with the `wasm32-wasip2` target for a
@@ -69,8 +70,9 @@ next one. `--server-bin <path>` runs a `kroma-server` binary instead, and
 | `install [id]` | Upload a packed bundle to a server. `--file`, `--from`, `--server`, `--token`. |
 | `login [server]` | Sign in once with a code approved in a browser; the token is kept in `~/.config/kroma/cli.json`. `--email` and `--password` sign in with a password instead; `--no-browser`. |
 | `cargo <sub>` | One cargo subcommand in every module workspace. |
-| `registry` / `serve` | A directory of bundles as a static or live RFC 110 registry. |
+| `registry` / `serve` | A directory of bundles as a static or live RFC 110 registry. `registry --sign` signs each bundle with your key. |
 | `release` | Which packed modules publish on their own tags, against the live catalog. |
+| `publish [dirs]` | Build, sign with your key (`~/.config/kroma/signing-key.pem`, or `KROMA_SIGNING_KEY`), release `<id>@<version>` on GitHub, serve the registry from GitHub Pages and print its URL. `--repo`, `--branch`, `--from`, `--dry-run`. |
 
 With no directory given, `build`, `check` and `cargo` run over the
 module in the current directory, or over every `modules/*` below it: the same
