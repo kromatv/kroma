@@ -1,7 +1,9 @@
 mod support;
 
 use kroma_wasm_host::HostError;
-use support::{probe, request, sandboxed, text, CPU_BUDGET, MEMORY_CEILING_BYTES};
+use support::{
+    probe, quick_component, request, sandboxed, sandboxed_from, text, CPU_BUDGET, MEMORY_CEILING_BYTES,
+};
 
 fn past_the_ceiling() -> String {
     (MEMORY_CEILING_BYTES * 2).to_string()
@@ -44,6 +46,18 @@ fn a_component_that_allocates_past_its_ceiling_stops_with_a_memory_error() {
 #[test]
 fn a_component_that_loops_forever_stops_at_its_cpu_budget() {
     let mut module = sandboxed();
+
+    let error = module.handle(&request("/spin", "")).unwrap_err();
+
+    assert!(
+        matches!(error, HostError::CpuBudget { budget } if budget == CPU_BUDGET),
+        "{error:?}"
+    );
+}
+
+#[test]
+fn a_component_compiled_quickly_still_stops_at_its_cpu_budget() {
+    let mut module = sandboxed_from(quick_component());
 
     let error = module.handle(&request("/spin", "")).unwrap_err();
 
