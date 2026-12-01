@@ -69,16 +69,16 @@ fn flaresolverr_answering(page: &'static str) -> String {
     format!("http://127.0.0.1:{port}")
 }
 
-fn json_tracker_behind(solver: String, tag: &str) -> (Session, kroma_module_sdk::testing::TempDir) {
+fn json_tracker_behind(solver: String, tag: &str) -> (Session, kroma::testing::TempDir) {
     let def = crate::definition::parse(include_bytes!("../../tests/fixtures/synthetic-json.yml"))
         .unwrap();
-    let dir = kroma_module_sdk::testing::temp_dir(tag);
+    let dir = kroma::testing::temp_dir(tag);
     let cfg = IndexerConfig {
         base_url: "https://json.example/".into(),
         settings: Default::default(),
     };
-    let pool = kroma_module_sdk::db::testing::temp_pool(tag);
-    kroma_module_sdk::db::apply_migrations(&pool.get().unwrap(), crate::db::MIGRATIONS).unwrap();
+    let pool = kroma::db::testing::temp_pool(tag);
+    kroma::db::apply_migrations(&pool.get().unwrap(), crate::db::MIGRATIONS).unwrap();
     let session = Session::new(
         (*pool).clone(),
         dir.path(),

@@ -1,7 +1,7 @@
 use serde_json::{json, Value};
 
 use crate::fake_nzbget::{FakeNzbGet, Reply};
-use crate::JobState;
+use crate::torrents::{Removal, State};
 
 fn queued(id: i64, status: &str) -> Value {
     json!({
@@ -12,6 +12,13 @@ fn queued(id: i64, status: &str) -> Value {
         "FileSizeLo": 1_000,
         "RemainingSizeLo": 500,
     })
+}
+
+fn removal(client_ref: &str, delete_data: bool) -> Removal {
+    Removal {
+        client_ref: client_ref.to_owned(),
+        delete_data,
+    }
 }
 
 fn finished(id: i64, status: &str) -> Value {
@@ -37,7 +44,7 @@ fn a_downloading_group_takes_the_server_rate() {
 
     let got = fake.client().status("7").unwrap().expect("a known job");
 
-    assert_eq!(got.state, JobState::Downloading);
+    assert_eq!(got.state, State::Downloading);
     assert_eq!(got.progress, 0.5);
     assert_eq!(got.down_bps, 3_000_000);
     assert_eq!(got.client_ref, "7");
@@ -53,7 +60,7 @@ fn a_queued_group_does_not_ask_for_the_rate() {
 
     let got = fake.client().status("7").unwrap().unwrap();
 
-    assert_eq!(got.state, JobState::Queued);
+    assert_eq!(got.state, State::Queued);
     assert_eq!(fake.calls().len(), 1);
 }
 
@@ -67,7 +74,7 @@ fn a_group_in_post_processing_is_processing_and_never_completed() {
 
     let got = fake.client().status("7").unwrap().unwrap();
 
-    assert_eq!(got.state, JobState::Processing);
+    assert_eq!(got.state, State::Processing);
     assert_eq!(got.progress, 1.0);
 }
 
@@ -85,7 +92,7 @@ fn a_job_out_of_the_queue_is_read_from_the_history() {
 
     let got = fake.client().status("7").unwrap().unwrap();
 
-    assert_eq!(got.state, JobState::Completed);
+    assert_eq!(got.state, State::Completed);
     assert_eq!(got.save_path.as_deref(), Some("/data/final"));
 }
 
@@ -99,7 +106,7 @@ fn a_failed_history_item_is_failed_with_the_status_as_its_error() {
 
     let got = fake.client().status("7").unwrap().unwrap();
 
-    assert_eq!(got.state, JobState::Failed);
+    assert_eq!(got.state, State::Failed);
     assert!(got.error.unwrap().contains("FAILURE/HEALTH"));
 }
 
@@ -149,7 +156,7 @@ fn a_pause_the_daemon_does_not_accept_is_an_error() {
 fn remove_clears_the_queue_and_the_history() {
     let fake = FakeNzbGet::start(|_, _| Reply::ok(json!(true)));
 
-    fake.client().remove("7", false).unwrap();
+    fake.client().remove(&removal("7", false)).unwrap();
 
     let sent: Vec<Value> = fake.calls().into_iter().map(|c| c.params).collect();
     assert_eq!(
@@ -163,7 +170,7 @@ fn remove_clears_the_queue_and_the_history() {
 fn remove_with_data_uses_the_final_deletes() {
     let fake = FakeNzbGet::start(|_, _| Reply::ok(json!(true)));
 
-    fake.client().remove("7", true).unwrap();
+    fake.client().remove(&removal("7", true)).unwrap();
 
     let sent: Vec<Value> = fake.calls().into_iter().map(|c| c.params).collect();
     assert_eq!(
@@ -180,5 +187,5 @@ fn remove_with_data_uses_the_final_deletes() {
 fn removing_an_id_that_is_in_neither_list_is_not_an_error() {
     let fake = FakeNzbGet::start(|_, _| Reply::ok(json!(false)));
 
-    fake.client().remove("7", false).unwrap();
+    fake.client().remove(&removal("7", false)).unwrap();
 }

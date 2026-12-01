@@ -1,5 +1,5 @@
 use super::{db_pool, port_query, seed_row, DbHost};
-use crate::port::DownloadTarget;
+use crate::DownloadTarget;
 use crate::{admin, db, search};
 
 #[test]
@@ -48,8 +48,8 @@ fn fetching_a_torrent_from_a_builtin_indexer_reports_a_session_failure() {
 
 #[test]
 fn a_grab_whose_database_is_gone_reports_the_failure_instead_of_no_such_indexer() {
-    let dir = kroma_module_sdk::testing::temp_dir("indexer-lib-nopool");
-    let pool = kroma_module_sdk::db::open(&dir.path().join("module.sqlite")).unwrap();
+    let dir = kroma::testing::temp_dir("indexer-lib-nopool");
+    let pool = kroma::db::open(&dir.path().join("module.sqlite")).unwrap();
     let held = pool.get().unwrap();
     std::fs::remove_dir_all(dir.path()).unwrap();
     let host = DbHost::with_store(pool.clone());
@@ -134,7 +134,7 @@ pub(super) fn serve(body: &'static [u8], content_type: &'static str) -> String {
 }
 
 pub(super) fn install_definition(host: &DbHost, id: &str, yaml: &str) {
-    use kroma_module_sdk::host::HostCtx as _;
+    use kroma::host::HostCtx as _;
     let dir = host.data_dir().join("indexer-defs");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join(format!("{id}.yml")), yaml).unwrap();

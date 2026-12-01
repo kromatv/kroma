@@ -1,5 +1,5 @@
 import { langName } from '@kromatv/core';
-import { useFormat, usePoll, useT } from '@kromatv/module-sdk';
+import { useFormat, useModuleApi, usePoll, useT } from '@kromatv/module-sdk';
 import {
   Badge,
   Callout,
@@ -13,9 +13,8 @@ import {
 } from '@kromatv/ui/kit';
 import { useEffect, useMemo, useState } from 'react';
 import { createCallable } from 'react-call';
-import { useIndexerApi } from './api.hook';
+import { IndexerDefinitionsView, type IndexerDefinitionView } from './api.gen';
 import { filterDefinitions, type KindFilter, languagesIn } from './definition-filter';
-import type { IndexerDefinitionsView, IndexerDefinitionView } from './schemas';
 
 const WAITING_POLL_MS = 3000;
 const SETTLED_POLL_MS = 60 * 60 * 1000;
@@ -29,11 +28,11 @@ export const DefinitionPickerModal = createCallable<{ added: readonly string[] }
   ({ call, added }) => {
     const t = useT();
     const fmt = useFormat();
-    const indexerApi = useIndexerApi();
+    const api = useModuleApi();
     const [waiting, setWaiting] = useState(true);
     const { data, failed } = usePoll(
       ['admin', 'indexers', 'definitions'],
-      () => indexerApi.definitions(),
+      () => api.get('/indexers/definitions', IndexerDefinitionsView),
       waiting ? WAITING_POLL_MS : SETTLED_POLL_MS,
     );
     useEffect(() => {

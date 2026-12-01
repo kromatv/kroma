@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-use crate::types::{JobState, JobStatus};
+use crate::torrents::{State, Status};
 
 const PROCESSING: &[&str] = &[
     "PP_QUEUED",
@@ -89,76 +89,60 @@ fn save_path(final_dir: &str, dest_dir: &str) -> Option<String> {
         .map(str::to_string)
 }
 
-fn job(client_ref: i64, name: &str) -> JobStatus {
-    JobStatus {
-        client_ref: client_ref.to_string(),
-        name: name.to_string(),
-        info_hash: None,
-        progress: 0.0,
-        state: JobState::Queued,
-        down_bps: 0,
-        up_bps: 0,
-        peers: 0,
-        peers_seen: 0,
-        size_bytes: 0,
-        save_path: None,
-        files: Vec::new(),
-        error: None,
-        lifetime_downloaded_bytes: 0,
-        lifetime_uploaded_bytes: 0,
-    }
-}
-
 impl Group {
     pub(crate) fn is_downloading(&self) -> bool {
         self.status == "DOWNLOADING"
     }
 
-    pub(crate) fn into_status(self, rate: u64) -> JobStatus {
+    pub(crate) fn into_status(self, rate: u64) -> Status {
         let size = join(self.file_size_lo, self.file_size_hi);
         let state = match self.status.as_str() {
-            "PAUSED" => JobState::Paused,
-            "DOWNLOADING" => JobState::Downloading,
-            s if PROCESSING.contains(&s) => JobState::Processing,
-            _ => JobState::Queued,
+            "PAUSED" => State::Paused,
+            "DOWNLOADING" => State::Downloading,
+            s if PROCESSING.contains(&s) => State::Processing,
+            _ => State::Queued,
         };
         let progress = match state {
-            JobState::Processing => 1.0,
+            State::Processing => 1.0,
             _ => {
                 let wanted = size.saturating_sub(join(self.paused_size_lo, self.paused_size_hi));
                 let left = join(self.remaining_size_lo, self.remaining_size_hi);
                 ratio(size.saturating_sub(left), wanted)
             }
         };
-        JobStatus {
+        Status {
+            client_ref: self.id.to_string(),
+            name: self.name,
             progress,
             state,
-            down_bps: if state == JobState::Downloading { rate } else { 0 },
+            down_bps: if state == State::Downloading { rate } else { 0 },
             size_bytes: size,
             save_path: save_path(&self.final_dir, &self.dest_dir),
             lifetime_downloaded_bytes: join(self.downloaded_size_lo, self.downloaded_size_hi),
-            ..job(self.id, &self.name)
+            ..Status::default()
         }
     }
 }
 
 impl HistoryItem {
-    pub(crate) fn into_status(self) -> JobStatus {
+    pub(crate) fn into_status(self) -> Status {
         let size = join(self.file_size_lo, self.file_size_hi);
         let downloaded = join(self.downloaded_size_lo, self.downloaded_size_hi);
         let completed = self.status.starts_with("SUCCESS") || self.status == "WARNING/SCRIPT";
-        JobStatus {
+        Status {
+            client_ref: self.id.to_string(),
+            name: self.name,
             progress: if completed { 1.0 } else { ratio(downloaded, size) },
             state: if completed {
-                JobState::Completed
+                State::Completed
             } else {
-                JobState::Failed
+                State::Failed
             },
             size_bytes: size,
             save_path: save_path(&self.final_dir, &self.dest_dir),
             error: (!completed).then(|| format!("NZBGet ended the job as {}", self.status)),
             lifetime_downloaded_bytes: downloaded,
-            ..job(self.id, &self.name)
+            ..Status::default()
         }
     }
 }

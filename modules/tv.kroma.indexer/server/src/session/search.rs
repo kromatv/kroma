@@ -1,7 +1,7 @@
-use crate::{engine, Query};
+use crate::{engine, Query, SearchOutcome};
 
 use super::response::{browser_json, declared_empty, refusal, snippet};
-use super::{SearchOutcome, Session, RATE_LIMIT_COOLDOWN};
+use super::{Session, RATE_LIMIT_COOLDOWN};
 
 impl Session {
     /// Run `query` against this indexer: log in if needed, fetch each search

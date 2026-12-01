@@ -35,7 +35,7 @@ fn history(status: &str) -> HistoryItem {
 fn a_downloading_group_reports_progress_and_the_live_rate() {
     let s = group("DOWNLOADING").into_status(2_000);
 
-    assert_eq!(s.state, JobState::Downloading);
+    assert_eq!(s.state, State::Downloading);
     assert_eq!(s.progress, 0.75);
     assert_eq!(s.down_bps, 2_000);
     assert_eq!(s.size_bytes, 1_000);
@@ -60,10 +60,10 @@ fn only_the_downloading_group_takes_the_rate() {
 
 #[test]
 fn queue_statuses_map_onto_the_waiting_states() {
-    assert_eq!(group("QUEUED").into_status(0).state, JobState::Queued);
-    assert_eq!(group("FETCHING").into_status(0).state, JobState::Queued);
-    assert_eq!(group("PAUSED").into_status(0).state, JobState::Paused);
-    assert_eq!(group("SOMETHING_NEW").into_status(0).state, JobState::Queued);
+    assert_eq!(group("QUEUED").into_status(0).state, State::Queued);
+    assert_eq!(group("FETCHING").into_status(0).state, State::Queued);
+    assert_eq!(group("PAUSED").into_status(0).state, State::Paused);
+    assert_eq!(group("SOMETHING_NEW").into_status(0).state, State::Queued);
 }
 
 #[test]
@@ -71,7 +71,7 @@ fn every_post_processing_status_is_processing_at_full_progress() {
     for status in PROCESSING {
         let s = group(status).into_status(0);
 
-        assert_eq!(s.state, JobState::Processing, "{status}");
+        assert_eq!(s.state, State::Processing, "{status}");
         assert_eq!(s.progress, 1.0, "{status}");
     }
 }
@@ -79,7 +79,7 @@ fn every_post_processing_status_is_processing_at_full_progress() {
 #[test]
 fn a_group_never_reads_as_completed() {
     for status in PROCESSING.iter().chain(&["QUEUED", "PAUSED", "DOWNLOADING"]) {
-        assert_ne!(group(status).into_status(0).state, JobState::Completed);
+        assert_ne!(group(status).into_status(0).state, State::Completed);
     }
 }
 
@@ -105,7 +105,7 @@ fn a_successful_history_item_is_completed() {
     for status in ["SUCCESS/ALL", "SUCCESS/UNPACK", "SUCCESS/PAR", "SUCCESS/HEALTH", "SUCCESS/GOOD", "SUCCESS/MARK", "WARNING/SCRIPT"] {
         let s = history(status).into_status();
 
-        assert_eq!(s.state, JobState::Completed, "{status}");
+        assert_eq!(s.state, State::Completed, "{status}");
         assert_eq!(s.progress, 1.0, "{status}");
         assert_eq!(s.error, None, "{status}");
         assert_eq!(s.save_path.as_deref(), Some("/data/dst/Some.Show"));
@@ -127,7 +127,7 @@ fn a_history_item_the_client_gave_up_on_is_failed_and_names_the_status() {
     ] {
         let s = history(status).into_status();
 
-        assert_eq!(s.state, JobState::Failed, "{status}");
+        assert_eq!(s.state, State::Failed, "{status}");
         assert!(s.error.unwrap().contains(status), "{status}");
     }
 }

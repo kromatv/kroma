@@ -1,4 +1,4 @@
-use kroma_module_sdk::host::testing::StubHost;
+use kroma::testing::StubHost;
 
 use super::*;
 
@@ -98,52 +98,31 @@ fn caps_from_definition_no_modes_all_false() {
 }
 
 #[test]
-fn the_module_declares_its_id_migrations_and_admin_routes() {
-    let pool = kroma_module_sdk::db::testing::temp_pool("indexer-lib");
-    kroma_module_sdk::db::apply_migrations(&pool.get().unwrap(), db::MIGRATIONS).unwrap();
-    let host = StubHost::with_store(pool.clone());
-    let module = server_module::<StubHost>();
-    assert_eq!(module.id(), MODULE_ID);
-    assert_eq!(module.id(), "tv.kroma.indexer");
-    assert_eq!(module.migrations(), db::MIGRATIONS);
+fn the_module_hands_the_host_its_schema_and_every_step() {
+    let steps: Vec<&str> = IndexersModule
+        .steps()
+        .iter()
+        .map(|step| step.name)
+        .collect();
+
+    assert_eq!(IndexersModule.migrations(), db::MIGRATIONS);
     assert!(!db::MIGRATIONS.trim().is_empty());
-    assert!(
-        module.admin_routes(&host).is_some(),
-        "the admin UI has nowhere to talk to"
-    );
-}
-
-#[test]
-fn the_module_keeps_its_catalog_current_with_one_scheduled_job() {
-    let module = server_module::<StubHost>();
-
-    let jobs = module.jobs();
-
-    assert_eq!(jobs.len(), 1);
-    assert_eq!(jobs[0].key, admin::SYNC_JOB);
-    assert!(jobs[0].schedule.is_some());
-}
-
-#[test]
-fn the_catalog_job_takes_the_vpn_route_and_records_why_it_could_not() {
-    let host = StubHost::new().with_setting("acqIndexersUseVpn", serde_json::json!(true));
-    let job = server_module::<StubHost>().jobs().remove(0);
-
-    let err = (job.run)(&host).unwrap_err().to_string();
-
-    assert!(err.contains("no VPN is running"), "{err}");
-    assert!(admin::definition_store(&host).record().failure.is_some());
-}
-
-#[test]
-fn the_module_hands_the_host_every_schema_step() {
-    let module = server_module::<StubHost>();
-
-    let steps: Vec<&str> = module.steps().iter().map(|step| step.name).collect();
-
     let declared: Vec<&str> = db::STEPS.iter().map(|step| step.name).collect();
     assert_eq!(steps, declared);
     assert!(steps.contains(&"0002_indexer_pace"));
+}
+
+#[kroma::test]
+async fn the_catalog_job_takes_the_vpn_route_and_records_why_it_could_not() {
+    let host = StubHost::new().with_setting("acqIndexersUseVpn", serde_json::json!(true));
+
+    let err = sync_definitions(kroma::testing::ctx(host.clone()))
+        .await
+        .unwrap_err()
+        .to_string();
+
+    assert!(err.contains("no VPN is running"), "{err}");
+    assert!(admin::definition_store(&host).record().failure.is_some());
 }
 
 #[test]

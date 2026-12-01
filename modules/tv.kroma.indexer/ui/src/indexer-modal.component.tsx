@@ -5,7 +5,7 @@
 
 import { createCallable } from 'react-call';
 import { BuiltinIndexerForm } from './builtin-indexer-form.component';
-import type { IndexerView } from './schemas';
+import type { IndexerView } from './api.gen';
 import { TorznabIndexerForm } from './torznab-indexer-form.component';
 
 /** Router for EDITING an existing indexer: a built-in row edits in the settings

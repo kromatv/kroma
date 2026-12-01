@@ -5,8 +5,8 @@ use serde_json::{json, Value};
 use crate::NzbGet;
 
 impl NzbGet {
-    fn fetch(&self) -> kroma_module_sdk::http::Fetch {
-        let mut f = kroma_module_sdk::http::Fetch::new()
+    fn fetch(&self) -> kroma::http::Fetch {
+        let mut f = kroma::http::Fetch::new()
             .purpose("download-client")
             .max_time(60);
         if !self.username.is_empty() || !self.password.is_empty() {

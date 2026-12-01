@@ -1,9 +1,15 @@
 use serde_json::{json, Value};
 
-use crate::types::TorrentState;
+use crate::STATUS_FIELDS;
+use crate::fake_transmission::{FakeTransmission, Reply, add_req};
+use crate::torrents::{Removal, State};
 
-use crate::fake_transmission::{add_req, FakeTransmission, Reply};
-use crate::{KIND, STATUS_FIELDS};
+fn removal(client_ref: &str, delete_data: bool) -> Removal {
+    Removal {
+        client_ref: client_ref.to_owned(),
+        delete_data,
+    }
+}
 
 #[test]
 #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
@@ -36,7 +42,7 @@ fn status_maps_a_live_torrent_onto_the_port_shape() {
     assert_eq!(got.info_hash.as_deref(), Some("abc123"));
     assert_eq!(got.name, "Some.Show.S01E01");
     assert_eq!(got.progress, 0.25);
-    assert_eq!(got.state, TorrentState::Downloading);
+    assert_eq!(got.state, State::Downloading);
     assert_eq!(got.down_bps, 1_500_000);
     assert_eq!(got.up_bps, 90_000);
     assert_eq!(got.peers, 12);
@@ -90,7 +96,7 @@ fn a_sparse_torrent_falls_back_to_zeroes_rather_than_failing() {
     assert_eq!(got.size_bytes, 0);
     assert_eq!(got.save_path, None);
     assert!(got.files.is_empty());
-    assert_eq!(got.state, TorrentState::Paused, "status 0 with no progress");
+    assert_eq!(got.state, State::Paused, "status 0 with no progress");
 }
 
 #[test]
@@ -109,14 +115,14 @@ fn state_follows_the_transmission_status_codes() {
     });
     let client = fake.client();
     for (fixture, want) in [
-        ("0@1.0", TorrentState::Completed),
-        ("0@0.4", TorrentState::Paused),
-        ("1@0.0", TorrentState::Queued),
-        ("2@0.0", TorrentState::Queued),
-        ("3@0.0", TorrentState::Downloading),
-        ("4@0.5", TorrentState::Downloading),
-        ("5@1.0", TorrentState::Seeding),
-        ("6@1.0", TorrentState::Seeding),
+        ("0@1.0", State::Completed),
+        ("0@0.4", State::Paused),
+        ("1@0.0", State::Queued),
+        ("2@0.0", State::Queued),
+        ("3@0.0", State::Downloading),
+        ("4@0.5", State::Downloading),
+        ("5@1.0", State::Seeding),
+        ("6@1.0", State::Seeding),
     ] {
         let got = client.status(fixture).unwrap().unwrap();
         assert_eq!(got.state, want, "status code {fixture}");
@@ -138,7 +144,7 @@ fn an_errored_torrent_carries_its_state_as_the_error() {
         }))
     });
     let got = fake.client().status("abc123").unwrap().unwrap();
-    assert_eq!(got.state, TorrentState::Error);
+    assert_eq!(got.state, State::Error);
     assert_eq!(
         got.error.as_deref(),
         Some("Tracker gave HTTP response code 403")
@@ -242,8 +248,8 @@ fn the_lifecycle_verbs_hit_their_methods() {
     client.pause("abc123").unwrap();
     client.resume("abc123").unwrap();
     client.reannounce("abc123").unwrap();
-    client.remove("abc123", false).unwrap();
-    client.remove("abc123", true).unwrap();
+    client.remove(&removal("abc123", false)).unwrap();
+    client.remove(&removal("abc123", true)).unwrap();
 
     let calls = fake.calls();
     let methods: Vec<&str> = calls.iter().map(|c| c.method.as_str()).collect();
@@ -280,10 +286,5 @@ fn a_failing_verb_is_not_swallowed() {
     assert!(client.pause("gone").is_err());
     assert!(client.resume("gone").is_err());
     assert!(client.reannounce("gone").is_err());
-    assert!(client.remove("gone", true).is_err());
-}
-
-#[test]
-fn the_kind_is_the_instance_name_the_manifest_declares() {
-    assert_eq!(KIND, "transmission");
+    assert!(client.remove(&removal("gone", true)).is_err());
 }

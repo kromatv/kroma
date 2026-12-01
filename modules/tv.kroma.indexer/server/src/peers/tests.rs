@@ -1,4 +1,4 @@
-use kroma_module_sdk::host::testing::StubHost;
+use kroma::testing::StubHost;
 
 use super::*;
 
@@ -53,11 +53,10 @@ fn body(query: &Query) -> serde_json::Value {
         search_tmdb: true,
         ..Default::default()
     };
-    let endpoint = endpoint();
-    serde_json::to_value(SearchReq {
-        endpoint: &endpoint,
-        query: wire_query(query),
-        caps: &caps,
+    serde_json::to_value(EngineSearchAsk {
+        endpoint: endpoint(),
+        query: engine_query(query).unwrap(),
+        caps,
     })
     .unwrap()
 }

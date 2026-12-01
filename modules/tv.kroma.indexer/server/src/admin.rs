@@ -11,9 +11,9 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use crate::db::IndexerRow;
-use kroma_module_sdk::db::Pool;
-use kroma_module_sdk::host::HostCtx;
-use kroma_module_sdk::primitives::now_ms;
+use kroma::db::Pool;
+use kroma::host::HostCtx;
+use kroma::primitives::now_ms;
 
 use crate::peers;
 use crate::store::DefinitionStore;
@@ -220,10 +220,10 @@ pub fn any_indexer_caps(
 mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    use axum::routing::post;
-    use axum::{Json, Router};
-    use kroma_module_sdk::host::testing::StubHost;
-    use kroma_module_sdk::host::HostStorage as _;
+    use kroma::axum::routing::post;
+    use kroma::axum::{Json, Router};
+    use kroma::host::testing::StubHost;
+    use kroma::host::HostStorage as _;
     use serde_json::json;
 
     use super::*;
@@ -261,25 +261,25 @@ mod tests {
     }
 
     async fn host_with_an_engine() -> StubHost {
-        let pool = kroma_module_sdk::db::testing::temp_pool("indexer-admin");
-        kroma_module_sdk::db::apply_migrations(&pool.get().unwrap(), db::MIGRATIONS).unwrap();
+        let pool = kroma::db::testing::temp_pool("indexer-admin");
+        kroma::db::apply_migrations(&pool.get().unwrap(), db::MIGRATIONS).unwrap();
         let engine = Router::new().route("/_port/tv.kroma.indexer/engine/caps", post(answer_caps));
-        let resolve = kroma_module_sdk::testing::serve(engine, ()).await;
+        let resolve = kroma::testing::serve(engine, ()).await;
         let (base, token) = resolve().unwrap();
         StubHost::with_store((*pool).clone()).with_point(
-            peers::ENGINE,
+            crate::contract::engine::POINT,
             Some("torznab"),
             &base,
             &token,
         )
     }
 
-    #[tokio::test]
+    #[kroma::test]
     async fn a_probe_is_reused_while_fresh_and_made_again_once_it_is_not() {
         let host = host_with_an_engine().await;
         let row = row("caps-ttl");
 
-        let probes = kroma_module_sdk::testing::blocking(move || {
+        let probes = kroma::testing::blocking(move || {
             indexer_caps(&host, host.store(), &row).unwrap();
             indexer_caps(&host, host.store(), &row).unwrap();
             let while_fresh = PROBES.load(Ordering::SeqCst);

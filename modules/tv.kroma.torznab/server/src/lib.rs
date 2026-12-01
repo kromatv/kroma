@@ -1,23 +1,30 @@
 //! Torznab client: the Newznab-derived HTTP/XML API spoken by Jackett and
 //! Prowlarr, which is how KROMA searches torrent indexers without knowing any
-//! tracker's private dialect. One [`IndexerEndpoint`] per configured indexer;
+//! tracker's private dialect. One [`Endpoint`] per configured indexer;
 //! [`search`] normalizes the RSS answer into [`Release`]s for the decision
 //! engine (`kroma-scene`), and [`caps`] doubles as the test-connection call.
-//!
-//! The public surface is stable from day one; the transport + XML parsing land
-//! with the indexer milestone.
 
-pub mod port;
-pub mod types;
-pub use types::{Caps, IndexerEndpoint, Query, Release, CAT_MOVIES, CAT_TV, TORRENT, USENET};
+use indexer::{Caps, Endpoint, EngineQuery, Release};
 
+mod port;
 mod xml;
+
+/// The `tv.kroma.indexer` contract, whose `engine` point this module answers.
+pub mod indexer {
+    kroma::contract!("tv.kroma.indexer");
+}
+
+/// The protocol of a release a magnet or a `.torrent` downloads.
+pub const TORRENT: &str = "torrent";
+
+/// The protocol of a release an `.nzb` downloads.
+pub const USENET: &str = "usenet";
 
 // Network budget per Torznab call: trackers behind Jackett can be slow.
 const MAX_TIME_SECS: u32 = 40;
 
-fn fetch_xml(endpoint: &IndexerEndpoint, params: &[(&str, String)]) -> anyhow::Result<Vec<u8>> {
-    let mut req = kroma_module_sdk::http::Fetch::new()
+fn fetch_xml(endpoint: &Endpoint, params: &[(&str, String)]) -> anyhow::Result<Vec<u8>> {
+    let mut req = kroma::http::Fetch::new()
         .purpose("torznab")
         .max_time(MAX_TIME_SECS);
     if let Some(proxy) = &endpoint.proxy {
@@ -33,7 +40,7 @@ fn fetch_xml(endpoint: &IndexerEndpoint, params: &[(&str, String)]) -> anyhow::R
 }
 
 /// Fetch `t=caps` (also the admin test-connection call).
-pub fn caps(endpoint: &IndexerEndpoint) -> anyhow::Result<Caps> {
+pub fn caps(endpoint: &Endpoint) -> anyhow::Result<Caps> {
     let body = fetch_xml(endpoint, &[("t", "caps".to_string())])?;
     xml::parse_caps(&body)
 }
@@ -45,8 +52,8 @@ pub fn caps(endpoint: &IndexerEndpoint) -> anyhow::Result<Caps> {
 /// an empty answer: not every tracker behind Jackett resolves external ids, and
 /// an id miss must not hide releases a text query would find.
 pub fn search(
-    endpoint: &IndexerEndpoint,
-    query: &Query,
+    endpoint: &Endpoint,
+    query: &EngineQuery,
     caps: &Caps,
 ) -> anyhow::Result<Vec<Release>> {
     let cats = endpoint
@@ -75,21 +82,21 @@ pub fn search(
 }
 
 // The ordered parameter sets to try for a query, strongest first.
-fn attempts(query: &Query, caps: &Caps) -> Vec<Vec<(&'static str, String)>> {
+fn attempts(query: &EngineQuery, caps: &Caps) -> Vec<Vec<(&'static str, String)>> {
     match query {
-        Query::Movie {
+        EngineQuery::Movie {
             tmdb_id,
             imdb_id,
             title,
             year,
         } => movie_attempts(caps, *tmdb_id, imdb_id.as_deref(), title, *year),
-        Query::Episode {
+        EngineQuery::Episode {
             tmdb_id,
             title,
             season,
             episode,
         } => episode_attempts(caps, *tmdb_id, title, *season, *episode),
-        Query::Season {
+        EngineQuery::Season {
             tmdb_id,
             title,
             season,
@@ -188,6 +195,16 @@ fn season_attempts(
     out
 }
 
+/// The Torznab engine: no routes of its own, only the `engine` point the
+/// indexer module calls for a row of kind `torznab`.
+pub struct TorznabModule;
+
+impl kroma::Module for TorznabModule {
+    fn points(&self) -> kroma::Router {
+        indexer::engine::provide(port::EnginePoint)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -199,7 +216,7 @@ mod tests {
             search_imdb: true,
             ..Caps::default()
         };
-        let q = Query::Movie {
+        let q = EngineQuery::Movie {
             tmdb_id: Some(603),
             imdb_id: Some("tt0133093".into()),
             title: "The Matrix".into(),
@@ -225,7 +242,7 @@ mod tests {
             tv_search_tmdb: true,
             ..Caps::default()
         };
-        let q = Query::Episode {
+        let q = EngineQuery::Episode {
             tmdb_id: Some(1396),
             title: "Breaking Bad".into(),
             season: 1,
@@ -236,7 +253,7 @@ mod tests {
         assert!(a[0].contains(&("ep", "2".to_string())));
         assert!(a[1].contains(&("q", "Breaking Bad S01E02".to_string())));
 
-        let q = Query::Season {
+        let q = EngineQuery::Season {
             tmdb_id: None,
             title: "Breaking Bad".into(),
             season: 3,
@@ -254,7 +271,7 @@ mod tests {
             search_imdb: true,
             ..Caps::default()
         };
-        let q = Query::Movie {
+        let q = EngineQuery::Movie {
             tmdb_id: None,
             imdb_id: None,
             title: "Heat".into(),
@@ -268,7 +285,7 @@ mod tests {
 
     #[test]
     fn movie_text_attempt_includes_year_when_present() {
-        let q = Query::Movie {
+        let q = EngineQuery::Movie {
             tmdb_id: None,
             imdb_id: None,
             title: "Dune".into(),
@@ -285,7 +302,7 @@ mod tests {
             tv_search_tmdb: true,
             ..Caps::default()
         };
-        let q = Query::Season {
+        let q = EngineQuery::Season {
             tmdb_id: Some(1396),
             title: "Breaking Bad".into(),
             season: 1,
@@ -301,7 +318,7 @@ mod tests {
     fn a_tracker_that_advertises_no_tv_id_search_is_only_ever_asked_in_words() {
         let caps = Caps::default();
 
-        let episode = Query::Episode {
+        let episode = EngineQuery::Episode {
             tmdb_id: Some(1396),
             title: "Breaking Bad".into(),
             season: 1,
@@ -311,7 +328,7 @@ mod tests {
         assert_eq!(a.len(), 1);
         assert!(a[0].contains(&("q", "Breaking Bad S01E02".to_string())));
 
-        let season = Query::Season {
+        let season = EngineQuery::Season {
             tmdb_id: Some(1396),
             title: "Breaking Bad".into(),
             season: 3,
@@ -332,7 +349,7 @@ mod tests {
             ..Caps::default()
         };
 
-        let episode = Query::Episode {
+        let episode = EngineQuery::Episode {
             tmdb_id: None,
             title: "House of the Dragon".into(),
             season: 3,
@@ -349,7 +366,7 @@ mod tests {
         assert!(a[0].contains(&("ep", "8".to_string())));
         assert!(a[1].contains(&("q", "House of the Dragon S03E08".to_string())));
 
-        let season = Query::Season {
+        let season = EngineQuery::Season {
             tmdb_id: None,
             title: "House of the Dragon".into(),
             season: 3,
@@ -368,7 +385,7 @@ mod tests {
             tv_search_season: true,
             ..Caps::default()
         };
-        let q = Query::Episode {
+        let q = EngineQuery::Episode {
             tmdb_id: Some(1396),
             title: "Breaking Bad".into(),
             season: 1,
@@ -389,7 +406,7 @@ mod tests {
             search_imdb: false,
             ..Caps::default()
         };
-        let q = Query::Movie {
+        let q = EngineQuery::Movie {
             tmdb_id: Some(603),
             imdb_id: Some("tt0133093".into()),
             title: "The Matrix".into(),
@@ -401,7 +418,7 @@ mod tests {
         assert!(a[1].contains(&("t", "search".to_string())));
     }
 
-    use kroma_module_sdk::testing::{FakeUpstream, Received};
+    use kroma::testing::{FakeUpstream, Received};
 
     struct FakeJackett {
         server: FakeUpstream,
@@ -420,8 +437,8 @@ mod tests {
             Self::routed(move |_| (200, body.clone()))
         }
 
-        fn endpoint(&self) -> IndexerEndpoint {
-            IndexerEndpoint {
+        fn endpoint(&self) -> Endpoint {
+            Endpoint {
                 url: self.url.clone(),
                 api_key: "secret-key".into(),
                 categories: vec![2000, 2040],
@@ -456,8 +473,8 @@ mod tests {
 
     const NO_ITEMS: &str = r#"<rss><channel><title>Indexer</title></channel></rss>"#;
 
-    fn movie_query() -> Query {
-        Query::Movie {
+    fn movie_query() -> EngineQuery {
+        EngineQuery::Movie {
             tmdb_id: Some(603),
             imdb_id: Some("tt0133093".into()),
             title: "The Matrix".into(),
@@ -586,7 +603,7 @@ mod tests {
 
     #[test]
     fn an_endpoint_that_is_not_there_errors_rather_than_hanging() {
-        let endpoint = IndexerEndpoint {
+        let endpoint = Endpoint {
             url: "http://127.0.0.1:1/api".into(),
             api_key: String::new(),
             categories: Vec::new(),
@@ -598,10 +615,10 @@ mod tests {
     #[test]
     fn an_endpoint_routed_through_a_proxy_never_goes_out_directly() {
         let jackett = FakeJackett::always(CAPS_XML);
-        let endpoint = IndexerEndpoint {
+        let endpoint = Endpoint {
             url: jackett.url.clone(),
             proxy: Some("127.0.0.1:1".into()),
-            ..IndexerEndpoint::default()
+            ..Endpoint::default()
         };
 
         assert!(caps(&endpoint).is_err());
@@ -613,7 +630,7 @@ mod tests {
         // Public Jackett instances take no key, and sending an empty apikey= is
         // rejected by some of them.
         let jackett = FakeJackett::always(CAPS_XML);
-        let endpoint = IndexerEndpoint {
+        let endpoint = Endpoint {
             url: jackett.url.clone(),
             api_key: String::new(),
             categories: Vec::new(),
@@ -651,6 +668,3 @@ mod tests {
         );
     }
 }
-
-pub mod module;
-pub use module::MODULE;

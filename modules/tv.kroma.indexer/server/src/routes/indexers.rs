@@ -1,13 +1,10 @@
 use std::collections::HashMap;
 
-use axum::extract::{Path as AxPath, State};
-use axum::http::StatusCode;
-use axum::response::{IntoResponse, Response};
-use axum::Json;
-use kroma_module_sdk::domain::Permission;
-use kroma_module_sdk::host::{query, AuthUser, HostStorage};
-use serde_json::json;
+use kroma::host::HostStorage as _;
+use kroma::prelude::*;
+use kroma::Host;
 
+use super::NOT_FOUND;
 use crate::admin::{fetch_catalog_if_empty, invalidate_caps};
 use crate::db::{self, IndexerRow};
 use crate::{IndexerView, IndexersView};
@@ -41,34 +38,30 @@ pub(super) fn view_of(row: &IndexerRow) -> IndexerView {
     }
 }
 
-/// `GET /indexers`
-pub async fn list<S: HostStorage>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-) -> Result<Response, Response> {
-    state.require(&user, Permission::SettingsManage)?;
-    fetch_catalog_if_empty(&state);
-    let view = query(state.store(), |pool| {
-        let conn = pool.get()?;
-        let indexers = db::list_indexers(&conn)?.iter().map(view_of).collect();
-        Ok(IndexersView { indexers })
-    })
-    .await?;
-    Ok(Json(view).into_response())
+#[kroma::get("/indexers", requires = "settings.manage")]
+pub async fn indexers(ctx: Ctx) -> Result<IndexersView> {
+    let host = Host::from(ctx);
+    fetch_catalog_if_empty(&host);
+    kroma::blocking(move || listed(&host)).await
 }
 
-/// `DELETE /indexers/:id`
-pub async fn remove<S: HostStorage + Clone>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-    AxPath(id): AxPath<String>,
-) -> Result<Response, Response> {
-    state.require(&user, Permission::SettingsManage)?;
-    let id2 = id.clone();
-    let deleted = query(state.store(), move |pool| db::delete_indexer(&pool, &id2)).await?;
-    if !deleted {
-        return Err(state.lerr(&user, StatusCode::NOT_FOUND, "error.indexerNotFound"));
-    }
+/// Answers the indexers left.
+#[kroma::delete("/indexers/{id}", requires = "settings.manage")]
+pub async fn remove_indexer(ctx: Ctx, id: String) -> Result<IndexersView> {
+    let host = Host::from(ctx);
+    let removed = id.clone();
+    let left = kroma::blocking(move || match db::delete_indexer(host.store(), &removed)? {
+        true => listed(&host).map(Some),
+        false => Ok(None),
+    })
+    .await?
+    .ok_or_else(|| Error::not_found(NOT_FOUND))?;
     invalidate_caps(&id);
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(left)
+}
+
+fn listed(host: &Host) -> Result<IndexersView> {
+    let conn = host.store().get()?;
+    let indexers = db::list_indexers(&conn)?.iter().map(view_of).collect();
+    Ok(IndexersView { indexers })
 }

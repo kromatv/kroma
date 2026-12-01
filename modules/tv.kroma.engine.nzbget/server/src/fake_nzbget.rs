@@ -4,7 +4,8 @@ use std::sync::{Arc, Mutex};
 
 use serde_json::{json, Value};
 
-use crate::{ClientDef, NzbGet};
+use crate::NzbGet;
+use crate::torrents::Client;
 
 #[derive(Clone)]
 pub(crate) struct Call {
@@ -123,17 +124,18 @@ impl FakeNzbGet {
     }
 
     pub(crate) fn client(&self) -> NzbGet {
-        NzbGet::new(&ClientDef {
+        NzbGet::new(&Client {
             url: format!("{}/", self.base),
             username: "admin".into(),
             password: "secret".into(),
+            ..Client::default()
         })
     }
 
     pub(crate) fn anonymous(&self) -> NzbGet {
-        NzbGet::new(&ClientDef {
+        NzbGet::new(&Client {
             url: self.base.clone(),
-            ..ClientDef::default()
+            ..Client::default()
         })
     }
 

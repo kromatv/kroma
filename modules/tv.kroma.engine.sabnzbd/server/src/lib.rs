@@ -7,11 +7,18 @@
 use anyhow::{anyhow, bail, Result};
 use serde_json::Value;
 
+use torrents::{AddArgs, Removal, Status};
+
 mod jobs;
-pub mod port;
+mod port;
 pub mod types;
 
-pub use types::{api_base, AddNzbReq, ClientDef, JobState, JobStatus};
+pub use types::{ClientDef, api_base};
+
+/// The `tv.kroma.torrents` contract, whose `client` point this module answers.
+pub mod torrents {
+    kroma::contract!("tv.kroma.torrents");
+}
 
 pub const USENET: &str = "usenet";
 
@@ -32,7 +39,7 @@ impl Sabnzbd {
         if self.api_key.is_empty() {
             bail!("the SABnzbd API key is not set");
         }
-        let mut fetch = kroma_module_sdk::http::Fetch::new()
+        let mut fetch = kroma::http::Fetch::new()
             .purpose("download-client")
             .max_time(60)
             .query("mode", mode)
@@ -61,19 +68,23 @@ impl Sabnzbd {
         Ok(format!("SABnzbd {version}"))
     }
 
-    pub fn add(&self, req: &AddNzbReq) -> Result<String> {
-        if req.protocol != USENET {
-            let protocol = if req.protocol.is_empty() {
+    pub fn add(&self, args: &AddArgs) -> Result<String> {
+        if args.protocol != USENET {
+            let protocol = if args.protocol.is_empty() {
                 "torrent"
             } else {
-                req.protocol
+                &args.protocol
             };
             bail!("SABnzbd downloads usenet releases only, this one is {protocol}");
         }
-        let category = if req.label.is_empty() { "*" } else { req.label };
-        let mut params = vec![("name", req.url), ("cat", category)];
-        if !req.name.is_empty() {
-            params.push(("nzbname", req.name));
+        let category = if args.label.is_empty() {
+            "*"
+        } else {
+            &args.label
+        };
+        let mut params = vec![("name", args.magnet_or_url.as_str()), ("cat", category)];
+        if !args.name.is_empty() {
+            params.push(("nzbname", &args.name));
         }
         let body = self.call("addurl", &params)?;
         body.get("nzo_ids")
@@ -84,7 +95,7 @@ impl Sabnzbd {
             .ok_or_else(|| anyhow!("SABnzbd did not accept the NZB"))
     }
 
-    pub fn status(&self, client_ref: &str) -> Result<Option<JobStatus>> {
+    pub fn status(&self, client_ref: &str) -> Result<Option<Status>> {
         let queue: jobs::QueueReply =
             serde_json::from_value(self.call("queue", &[("nzo_ids", client_ref)])?)?;
         if let Some(job) = jobs::from_queue(&queue.queue, client_ref) {
@@ -105,41 +116,28 @@ impl Sabnzbd {
             .map(drop)
     }
 
-    pub fn remove(&self, client_ref: &str, delete_data: bool) -> Result<()> {
-        let del_files = if delete_data { "1" } else { "0" };
+    pub fn remove(&self, removal: &Removal) -> Result<()> {
+        let del_files = if removal.delete_data { "1" } else { "0" };
+        let job = removal.client_ref.as_str();
         for mode in ["queue", "history"] {
             self.call(
                 mode,
-                &[("name", "delete"), ("value", client_ref), ("del_files", del_files)],
+                &[("name", "delete"), ("value", job), ("del_files", del_files)],
             )?;
         }
         Ok(())
     }
 }
 
-pub const MODULE_ID: &str = "tv.kroma.engine.sabnzbd";
-
-use kroma_module_sdk::EmbeddedModule;
-pub const MODULE: EmbeddedModule = kroma_module_sdk::embedded_module!();
-
 /// The SABnzbd engine has no lifecycle and no admin routes of its own: being
 /// installed and enabled IS the registration, because the download module
 /// resolves whoever answers the point when it needs an engine.
 pub struct SabnzbdModule;
 
-#[kroma_module_sdk::host::async_trait]
-impl<S: kroma_module_sdk::host::HostCtx + Clone + Send + Sync + 'static>
-    kroma_module_sdk::host::ServerModule<S> for SabnzbdModule
-{
-    fn id(&self) -> &'static str {
-        MODULE_ID
+impl kroma::Module for SabnzbdModule {
+    fn points(&self) -> kroma::Router {
+        torrents::client::provide(port::ClientPoint)
     }
-}
-
-/// This module's backend behavior, for the host's generic module roster.
-pub fn server_module<S: kroma_module_sdk::host::HostCtx + Clone + Send + Sync + 'static>(
-) -> Box<dyn kroma_module_sdk::host::ServerModule<S>> {
-    Box::new(SabnzbdModule)
 }
 
 #[cfg(test)]

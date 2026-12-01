@@ -1,14 +1,16 @@
 use serde_json::json;
 
+use crate::PROTOCOL;
 use crate::fake_nzbget::{FakeNzbGet, Reply};
-use crate::AddReq;
+use crate::torrents::AddArgs;
 
-fn usenet<'a>(url: &'a str, name: &'a str, label: &'a str) -> AddReq<'a> {
-    AddReq {
-        protocol: "usenet",
-        url,
-        name,
-        label,
+fn usenet(url: &str, name: &str, label: &str) -> AddArgs {
+    AddArgs {
+        protocol: PROTOCOL.to_owned(),
+        magnet_or_url: url.to_owned(),
+        name: name.to_owned(),
+        label: label.to_owned(),
+        ..AddArgs::default()
     }
 }
 
@@ -132,11 +134,9 @@ fn add_refuses_anything_but_usenet_without_calling_the_daemon() {
     for protocol in ["torrent", ""] {
         let err = fake
             .client()
-            .add(&AddReq {
-                protocol,
-                url: "http://idx/a.nzb",
-                name: "n",
-                label: "",
+            .add(&AddArgs {
+                protocol: protocol.to_owned(),
+                ..usenet("http://idx/a.nzb", "n", "")
             })
             .unwrap_err()
             .to_string();

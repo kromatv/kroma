@@ -20,7 +20,7 @@ fn transmission_component() -> &'static [u8] {
         build(
             &Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../../modules/tv.kroma.engine.transmission/server"),
-            "kroma-module-transmission",
+            "kroma-transmission",
         )
     })
 }

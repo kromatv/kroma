@@ -1,11 +1,7 @@
-//! `/indexers` indexer management, for both kinds: external Torznab
-//! (Jackett / Prowlarr) endpoints and native `builtin` Cardigann definitions.
-//! CRUD + a test call, plus the definition catalog to browse. Gated on
-//! `settings.manage`. Secrets (api key, per-indexer passwords) are write-only and
-//! never leave the server.
-//!
-//! Relocated into the Indexers module; generic over any [`HostCtx`] so the binary
-//! mounts it with the app state, and it reaches the app only through the seam.
+//! `/indexers`: the configured indexers of both kinds, engine endpoints and
+//! native `builtin` Cardigann definitions, a test call, and the definition
+//! catalog to browse. Every route needs `settings.manage`. Secrets (api key,
+//! per-indexer passwords) are write-only and never leave the server.
 
 mod create;
 mod definitions;
@@ -18,29 +14,18 @@ mod test_support;
 #[cfg(test)]
 mod tests;
 
-use axum::routing::{get, post};
-use axum::Router;
-use kroma_module_sdk::host::HostStorage;
+use kroma::prelude::*;
 
-pub use create::create;
-pub use definitions::{definition_detail, list_definitions};
-pub use indexers::{list, remove};
-pub use test_call::test;
-pub use update::update;
+const NOT_FOUND: &str = "error.indexerNotFound";
 
-pub fn routes<S>() -> Router<S>
-where
-    S: HostStorage + Clone + Send + Sync + 'static,
-{
-    Router::new()
-        .route("/indexers", get(list::<S>).post(create::<S>))
-        // Static `definitions` paths are registered before the `:id` dynamic
-        // route; matchit prioritizes static segments, so order is not load-bearing.
-        .route("/indexers/definitions", get(list_definitions::<S>))
-        .route("/indexers/definitions/{defId}", get(definition_detail::<S>))
-        .route(
-            "/indexers/{id}",
-            axum::routing::put(update::<S>).delete(remove::<S>),
-        )
-        .route("/indexers/{id}/test", post(test::<S>))
+pub fn routes() -> Routes {
+    routes![
+        indexers::indexers,
+        create::add_indexer,
+        update::update_indexer,
+        indexers::remove_indexer,
+        test_call::test_indexer,
+        definitions::definitions,
+        definitions::definition,
+    ]
 }
