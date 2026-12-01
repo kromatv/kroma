@@ -1,4 +1,4 @@
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, PoisonError, RwLock};
 
 #[cfg(not(target_family = "wasm"))]
@@ -56,39 +56,42 @@ impl Watches {
     }
 
     #[cfg(not(target_family = "wasm"))]
-    pub(crate) fn hook(
-        self: &Arc<Self>,
-        conn: &Connection,
-        changed: Arc<AtomicBool>,
-    ) -> Result<()> {
+    pub(crate) fn hook(self: &Arc<Self>, conn: &Connection, touched: Arc<AtomicU64>) -> Result<()> {
         let watches = Arc::clone(self);
         let hook = move |_: rusqlite::hooks::Action, _: &str, table: &str, _: i64| {
-            if watches.saw(table) {
-                changed.store(true, Ordering::SeqCst);
-            }
+            touched.fetch_or(watches.saw(table), Ordering::SeqCst);
         };
         conn.update_hook(Some(hook))
             .context("install the write watch")
     }
 
     #[cfg(not(target_family = "wasm"))]
-    fn saw(&self, table: &str) -> bool {
+    fn saw(&self, table: &str) -> u64 {
         let watches = self.0.read().unwrap_or_else(PoisonError::into_inner);
-        let mut touched = false;
-        for watch in watches.iter().filter(|watch| watch.covers(table)) {
-            watch.generation.bump();
-            touched = true;
+        let mut touched = 0;
+        for (at, watch) in watches.iter().enumerate() {
+            if watch.covers(table) {
+                watch.generation.bump();
+                touched |= bit(at);
+            }
         }
         touched
     }
 
-    pub(crate) fn returned(&self, changed: &AtomicBool) {
-        if !changed.swap(false, Ordering::SeqCst) {
+    pub(crate) fn returned(&self, touched: &AtomicU64) {
+        let touched = touched.swap(0, Ordering::SeqCst);
+        if touched == 0 {
             return;
         }
         let watches = self.0.read().unwrap_or_else(PoisonError::into_inner);
-        for watch in watches.iter() {
-            watch.generation.bump();
+        for (at, watch) in watches.iter().enumerate() {
+            if touched & bit(at) != 0 {
+                watch.generation.bump();
+            }
         }
     }
+}
+
+fn bit(at: usize) -> u64 {
+    1 << at.min(63)
 }
