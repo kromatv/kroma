@@ -1,6 +1,7 @@
 import { useT } from '@kromatv/module-sdk';
 import { Field, Row, Select, Switch, Text } from '@kromatv/ui/kit';
 import type { IndexerDefinitionSettingView } from './api.gen';
+import { isFormField } from './builtin-indexer-values';
 
 type SettingProps = Readonly<{
   setting: IndexerDefinitionSettingView;
@@ -22,7 +23,7 @@ export function SettingFields({
   onChange: (name: string, value: string) => void;
 }>) {
   return settings
-    .filter((s) => !s.kind.startsWith('info'))
+    .filter(isFormField)
     .map((s) => (
       <SettingField
         key={s.name}
@@ -38,11 +39,13 @@ function SettingField(props: SettingProps) {
   if (props.setting.kind === 'checkbox') {
     return <CheckboxSetting {...props} />;
   }
-  return props.setting.kind === 'select' ? (
-    <SelectSetting {...props} />
-  ) : (
-    <TextSetting {...props} />
-  );
+  if (props.setting.kind === 'select') {
+    return <SelectSetting {...props} />;
+  }
+  if (props.setting.kind === 'password') {
+    return <SecretSetting {...props} />;
+  }
+  return <TextSetting {...props} />;
 }
 
 function CheckboxSetting({ setting, value, onChange }: SettingProps) {
@@ -75,13 +78,20 @@ function SelectSetting({ setting, value, onChange }: SettingProps) {
   );
 }
 
-function TextSetting({ setting, value, onChange, kept }: SettingProps) {
+function SecretSetting({ setting, value, onChange, kept }: SettingProps) {
   const t = useT();
-  const isSecret = setting.kind === 'password';
   return (
     <Field.Root label={setting.label} value={value} onValueChange={onChange} mb={16}>
-      <Field.Input type={isSecret ? 'password' : undefined} />
-      {isSecret && kept ? <Field.Hint>{t('indexers.apiKeyKept')}</Field.Hint> : null}
+      <Field.Input type="password" />
+      {kept ? <Field.Hint>{t('indexers.apiKeyKept')}</Field.Hint> : null}
+    </Field.Root>
+  );
+}
+
+function TextSetting({ setting, value, onChange }: SettingProps) {
+  return (
+    <Field.Root label={setting.label} value={value} onValueChange={onChange} mb={16}>
+      <Field.Input />
     </Field.Root>
   );
 }

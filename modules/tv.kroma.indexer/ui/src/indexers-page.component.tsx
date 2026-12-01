@@ -12,7 +12,8 @@ import {
   useT,
 } from '@kromatv/module-sdk';
 import { Box, Button, EmptyState, Grid, PageHeader, Row } from '@kromatv/ui/kit';
-import { useAddIndexer, useIndexers } from './api.gen';
+import type { ReactNode } from 'react';
+import { type IndexerView, type SaveIndexerBody, useAddIndexer, useIndexers } from './api.gen';
 import { BuiltinIndexerModal } from './builtin-indexer-modal.component';
 import { DefinitionPickerModal } from './definition-picker-modal.component';
 import { IndexerCard } from './indexer-card.component';
@@ -27,35 +28,8 @@ function Indexers() {
   const t = useT();
   const engines = useEnabledEngines('tv.kroma.indexer/engine');
   const { indexers } = useIndexers();
-  const openAddEngine = useEngineAddFlow();
-
-  const openPicker = async () => {
-    const added = indexers.flatMap((ix) => (ix.definitionId ? [ix.definitionId] : []));
-    const definitionId = await DefinitionPickerModal.call({ added });
-    if (definitionId) {
-      await BuiltinIndexerModal.call({ definitionId, indexer: null });
-    }
-  };
-
-  // One add-flow per enabled engine: the native Cardigann engine opens its
-  // definition picker (flow "definition"); every other engine (e.g. Torznab)
-  // opens the generic field form. No engines -> no add buttons.
-  const addButtons =
-    engines.length > 0 ? (
-      <Row gap={8}>
-        {engines.map((engine) => (
-          <Button
-            key={engine.id}
-            variant="primary"
-            icon="plus"
-            label={t((engine.label ?? engine.id) as MessageKey)}
-            onPress={() =>
-              engine.flow === 'definition' ? void openPicker() : void openAddEngine(engine)
-            }
-          />
-        ))}
-      </Row>
-    ) : null;
+  const addFlow = useAddFlow(indexers);
+  const addButtons = engines.length > 0 ? <AddButtons engines={engines} onAdd={addFlow} /> : null;
 
   return (
     <>
@@ -66,32 +40,83 @@ function Indexers() {
       </PageHeader.Root>
 
       {indexers.length === 0 ? (
-        <EmptyState.Root icon="antenna">
-          <EmptyState.Title>{t('indexers.emptyTitle')}</EmptyState.Title>
-          <EmptyState.Hint>
-            {engines.length === 0 ? t('indexers.noEngines') : t('indexers.emptyBody')}
-          </EmptyState.Hint>
-          {addButtons ? <EmptyState.Actions>{addButtons}</EmptyState.Actions> : null}
-        </EmptyState.Root>
+        <NoIndexers hasEngines={engines.length > 0} addButtons={addButtons} />
       ) : null}
 
-      <Box mt={24}>
-        <Grid min={448} gap={16}>
-          {indexers.map((ix) => (
-            <IndexerCard
-              key={ix.id}
-              ix={ix}
-              onEdit={() => void IndexerModal.call({ indexer: ix })}
-            />
-          ))}
-        </Grid>
-      </Box>
+      <IndexerGrid indexers={indexers} />
 
       <IndexerModal />
       <DefinitionPickerModal />
       <BuiltinIndexerModal />
     </>
   );
+}
+
+function IndexerGrid({ indexers }: Readonly<{ indexers: readonly IndexerView[] }>) {
+  return (
+    <Box mt={24}>
+      <Grid min={448} gap={16}>
+        {indexers.map((ix) => (
+          <IndexerCard key={ix.id} ix={ix} onEdit={() => void IndexerModal.call({ indexer: ix })} />
+        ))}
+      </Grid>
+    </Box>
+  );
+}
+
+function NoIndexers({
+  hasEngines,
+  addButtons,
+}: Readonly<{ hasEngines: boolean; addButtons: ReactNode }>) {
+  const t = useT();
+  return (
+    <EmptyState.Root icon="antenna">
+      <EmptyState.Title>{t('indexers.emptyTitle')}</EmptyState.Title>
+      <EmptyState.Hint>
+        {hasEngines ? t('indexers.emptyBody') : t('indexers.noEngines')}
+      </EmptyState.Hint>
+      {addButtons ? <EmptyState.Actions>{addButtons}</EmptyState.Actions> : null}
+    </EmptyState.Root>
+  );
+}
+
+function AddButtons({
+  engines,
+  onAdd,
+}: Readonly<{ engines: readonly EngineChoice[]; onAdd: (engine: EngineChoice) => void }>) {
+  const t = useT();
+  return (
+    <Row gap={8}>
+      {engines.map((engine) => (
+        <Button
+          key={engine.id}
+          variant="primary"
+          icon="plus"
+          label={t((engine.label ?? engine.id) as MessageKey)}
+          onPress={() => onAdd(engine)}
+        />
+      ))}
+    </Row>
+  );
+}
+
+function useAddFlow(indexers: readonly IndexerView[]): (engine: EngineChoice) => void {
+  const openAddEngine = useEngineAddFlow();
+  return (engine) => {
+    if (engine.flow === 'definition') {
+      void openPicker(indexers);
+      return;
+    }
+    void openAddEngine(engine);
+  };
+}
+
+async function openPicker(indexers: readonly IndexerView[]) {
+  const added = indexers.flatMap((ix) => (ix.definitionId ? [ix.definitionId] : []));
+  const definitionId = await DefinitionPickerModal.call({ added });
+  if (definitionId) {
+    await BuiltinIndexerModal.call({ definitionId, indexer: null });
+  }
 }
 
 function useEngineAddFlow(): (engine: EngineChoice) => Promise<boolean> {
@@ -103,17 +128,20 @@ function useEngineAddFlow(): (engine: EngineChoice) => Promise<boolean> {
       engines: [engine],
       title: t('indexers.addTitle'),
       onSubmit: async (kind, values) => {
-        const added = await add.run({
-          kind,
-          name: values.name,
-          url: values.url,
-          apiKey: values.apiKey,
-          categories: values.categories ? parseCats(values.categories) : null,
-          enabled: true,
-        });
-        if (!added) {
+        if (!(await add.run(engineBody(kind, values)))) {
           throw new Error(`no ${kind} indexer was added`);
         }
       },
     });
+}
+
+function engineBody(kind: string, values: Readonly<Record<string, string>>): SaveIndexerBody {
+  return {
+    kind,
+    name: values.name,
+    url: values.url,
+    apiKey: values.apiKey,
+    categories: values.categories ? parseCats(values.categories) : null,
+    enabled: true,
+  };
 }
