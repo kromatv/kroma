@@ -22,6 +22,10 @@ fn rule_module_traffic(state: &state::SharedState, supervisor: &kroma_module_sup
         state.network.clone(),
     )));
     supervisor.guard_own_ports(crate::boot::sockets::own_ports_of(state.network.clone()));
+    let settings = state.settings.clone();
+    supervisor.start_installs_when(std::sync::Arc::new(move |id: &str| {
+        kroma_engine::modules::module_enabled(&settings, id)
+    }));
 }
 
 /// Serve until a shutdown signal, then stop the jobs and every module.
