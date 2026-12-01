@@ -189,8 +189,10 @@ fn merge_one(
     error: Option<String>,
     claimed: &mut HashSet<String>,
 ) -> Fetched {
+    let official = registry.official;
     let mut shadowed = Vec::new();
-    modules.retain(|m| {
+    modules.retain_mut(|m| {
+        m.official = official;
         if claimed.insert(m.id.clone()) {
             return true;
         }
@@ -263,16 +265,7 @@ pub async fn fetch_merged(
         }
         tracing::warn!(registry = %f.registry.url, %error, "module registry unreachable; skipped");
     }
-    Ok(fetched
-        .into_iter()
-        .flat_map(|f| {
-            let official = f.registry.official;
-            f.modules.into_iter().map(move |mut m| {
-                m.official = official;
-                m
-            })
-        })
-        .collect())
+    Ok(fetched.into_iter().flat_map(|f| f.modules).collect())
 }
 
 /// What the official registry offers a server's guided setup, in its order: the
@@ -358,6 +351,23 @@ mod tests {
         assert_eq!(merged[1].shadowed, vec!["tv.kroma.a"]);
         assert_eq!(merged[1].modules.len(), 1);
         assert_eq!(merged[1].modules[0].id, "tv.x.b");
+    }
+
+    #[test]
+    fn every_row_says_whether_its_registry_is_the_official_one() {
+        let merged = merge(vec![
+            (
+                reg(OFFICIAL_NAME, "https://o", true),
+                vec![module("tv.kroma.a", "1.0.0")],
+            ),
+            (
+                reg("Third party", "https://x", false),
+                vec![module("tv.x.b", "0.1.0")],
+            ),
+        ]);
+
+        assert!(merged[0].modules[0].official);
+        assert!(!merged[1].modules[0].official);
     }
 
     fn stored_entry(name: &str, url: &str, enabled: bool) -> StoredRegistry {

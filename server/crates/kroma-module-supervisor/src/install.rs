@@ -9,7 +9,7 @@ use super::core_ceiling::within_third_party_ceiling;
 use super::lifecycle::native_build;
 use super::manifests::check_interface;
 use super::{
-    check_manifest_schema, Accept, AsksForMore, Supervisor, COMPILED_COPY_FILES, MODULE_COMPONENT, NATIVE_BINARY,
+    check_manifest_schema, Accept, AsksForMore, Enabled, Supervisor, COMPILED_COPY_FILES, MODULE_COMPONENT, NATIVE_BINARY,
     STAGING_PREFIX,
 };
 
@@ -56,9 +56,9 @@ impl Supervisor {
         Ok((id, manifest))
     }
 
-    /// Unpack a `.kmod` bundle under `<data>/installed/<id>/` and spawn it,
-    /// returning the module's manifest JSON. The module's own data in
-    /// `<modules_dir>/<id>/` is left as it is.
+    /// Unpack a `.kmod` bundle under `<data>/installed/<id>/` and spawn it unless
+    /// its operator turned it off, returning the module's manifest JSON. The
+    /// module's own data in `<modules_dir>/<id>/` is left as it is.
     ///
     /// `expected_id` must be set whenever the bundle was chosen through a
     /// catalog: the id inside the bundle decides which directory is REPLACED,
@@ -88,18 +88,33 @@ impl Supervisor {
             // the PREVIOUS version declared.
             self.invalidate_manifests();
             self.write_origin(&id, origin)?;
-            if self.has_component(&id) {
-                self.spawn(&id)?;
-            } else {
-                // A library module is a leaf crate co-linked into the components
-                // that need it, so it has none of its own to start.
-                tracing::info!(module = %id, "library module installed (no component to start)");
-            }
+            self.start_after_install(&id)?;
             Ok::<ModuleManifest, anyhow::Error>(manifest)
         })();
         let _ = std::fs::remove_dir_all(&staging);
         self.invalidate_manifests();
         result
+    }
+
+    /// Ask `enabled` before starting a module an install has just unpacked, so
+    /// an update leaves a module its operator turned off stopped. Set once: a
+    /// supervisor never told this starts every module it installs.
+    pub fn start_installs_when(&self, enabled: Enabled) {
+        let _ = self.enabled.set(enabled);
+    }
+
+    fn start_after_install(&self, id: &str) -> anyhow::Result<()> {
+        if !self.has_component(id) {
+            // A library module is a leaf crate co-linked into the components
+            // that need it, so it has none of its own to start.
+            tracing::info!(module = %id, "library module installed (no component to start)");
+            return Ok(());
+        }
+        if self.enabled.get().is_some_and(|enabled| !enabled(id)) {
+            tracing::info!(module = %id, "module installed and left stopped: it is turned off");
+            return Ok(());
+        }
+        self.spawn(id).map(drop)
     }
 
     /// What a `.kmod` declares, without installing it. Refused for the same

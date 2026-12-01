@@ -1,6 +1,7 @@
 #![cfg(unix)]
 
 use std::path::Path;
+use std::sync::Arc;
 
 use kroma_module_host::NetworkAction;
 use kroma_module_supervisor::{MODULE_COMPONENT, Source};
@@ -133,6 +134,28 @@ fn starts(server: &Server) -> Vec<String> {
         .filter(|line| line.contains("contained:"))
         .cloned()
         .collect()
+}
+
+#[test]
+fn an_update_leaves_a_module_its_operator_turned_off_stopped() {
+    let server = Server::new("component-installed-off", NetworkAction::Direct);
+    server.supervisor.start_installs_when(Arc::new(|id: &str| id != GUEST));
+    install_guest(&server, guest_component());
+
+    install_guest(&server, guest_component());
+
+    assert!(!server.supervisor.is_running(GUEST));
+    assert!(starts(&server).is_empty());
+}
+
+#[test]
+fn an_update_starts_a_module_its_operator_turned_on() {
+    let server = Server::new("component-installed-on", NetworkAction::Direct);
+    server.supervisor.start_installs_when(Arc::new(|id: &str| id == GUEST));
+
+    install_guest(&server, guest_component());
+
+    assert!(server.supervisor.is_running(GUEST));
 }
 
 #[test]

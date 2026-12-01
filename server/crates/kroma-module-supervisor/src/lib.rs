@@ -71,6 +71,9 @@ const COMPILED_COPY_FILES: [&str; 2] = ["module.cwasm", "module.stamp"];
 /// Where a module's own log lines go, as `(module_id, line)`. `None` drops them.
 pub type LogSink = Arc<dyn Fn(&str, &str) + Send + Sync>;
 
+/// Whether the operator wants an installed module running, asked by its id.
+pub type Enabled = Arc<dyn Fn(&str) -> bool + Send + Sync>;
+
 #[derive(Clone)]
 pub struct SupervisorConfig {
     pub modules_dir: PathBuf,
@@ -107,6 +110,7 @@ pub struct Supervisor {
     watching: std::sync::OnceLock<AskedSink>,
     sockets: std::sync::OnceLock<Arc<dyn SocketRules>>,
     own_ports: std::sync::OnceLock<OwnPorts>,
+    enabled: std::sync::OnceLock<Enabled>,
 }
 
 impl Supervisor {
@@ -133,6 +137,7 @@ impl Supervisor {
             watching: std::sync::OnceLock::new(),
             sockets: std::sync::OnceLock::new(),
             own_ports: std::sync::OnceLock::new(),
+            enabled: std::sync::OnceLock::new(),
         });
         supervisor.keep_installs_apart();
         supervisor
