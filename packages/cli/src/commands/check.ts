@@ -14,6 +14,7 @@ import { exec } from '../exec';
 import { findProjects, type Project } from '../project';
 import { catalogsOf, writeMessageTypes } from './i18n';
 import { lockMigrations, migrationProblems } from './migrations';
+import { pointProblems } from './points-check';
 import { versions } from '../scaffold/plan';
 import { floorBeyondRelease } from '../server-floor';
 import { style } from '../style';
@@ -220,6 +221,7 @@ async function projectProblems(
   const problems = [
     ...notificationProblems(project.manifest, readCatalogs(messages), messages.layout),
     ...migrationProblems(project),
+    ...pointProblems(project),
   ];
   if (options.ts !== false) {
     problems.push(...(await checkTs(project)));
@@ -232,6 +234,7 @@ async function projectProblems(
 
 /** `kroma check`: every manifest valid and unique, its notification types
  *  worded in every catalog, every migration in its lock and unchanged since,
+ *  its point contracts valid and in step with the manifest and their definers,
  *  the frontend typed and its imports in bounds, the crate clean under clippy
  *  here and for the component target. `fix` locks the new migrations first. */
 export async function checkCommand(options: CheckOptions): Promise<number> {
