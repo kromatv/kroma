@@ -6,9 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BlocklistView } from './blocklist-view.component';
 import type { Blocked } from './api.gen';
 
-const mocks = vi.hoisted(() => ({
-  entries: [] as Blocked[],
-  unblock: { run: vi.fn(), busy: false, error: null as string | null },
+interface Mocks {
+  entries: Blocked[];
+  unblock: { run: (body: { id: string }) => void; busy: boolean; error: string | null };
+}
+
+const mocks = vi.hoisted((): Mocks => ({
+  entries: [],
+  unblock: { run: vi.fn(), busy: false, error: null },
 }));
 
 vi.mock('./api.gen', () => ({

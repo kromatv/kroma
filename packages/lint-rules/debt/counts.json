@@ -2740,7 +2740,6 @@
     "clients/webos/src/lan.ts": 4,
     "docs/spec/scripts/spec-index.ts": 2,
     "modules/tv.kroma.acquisition/ui/src/api.test.tsx": 7,
-    "modules/tv.kroma.acquisition/ui/src/blocklist-view.test.tsx": 1,
     "modules/tv.kroma.acquisition/ui/src/condition-mode.test.ts": 1,
     "modules/tv.kroma.acquisition/ui/src/condition-text.test.ts": 1,
     "modules/tv.kroma.acquisition/ui/src/fact-labels.ts": 1,
