@@ -2,6 +2,8 @@
 
 use std::collections::BTreeSet;
 
+use serde::de::value::{self, StrDeserializer};
+use serde::de::IntoDeserializer;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Number, Value};
 
@@ -30,7 +32,8 @@ pub struct ConfigSetting {
     pub help: Option<String>,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
 enum Kind {
     String,
     Number,
@@ -40,13 +43,8 @@ enum Kind {
 
 impl Kind {
     fn of(name: &str) -> Option<Self> {
-        match name {
-            "string" => Some(Self::String),
-            "number" => Some(Self::Number),
-            "bool" => Some(Self::Bool),
-            "select" => Some(Self::Select),
-            _ => None,
-        }
+        let name: StrDeserializer<'_, value::Error> = name.into_deserializer();
+        Self::deserialize(name).ok()
     }
 
     fn read(self, raw: &str) -> Option<Value> {
