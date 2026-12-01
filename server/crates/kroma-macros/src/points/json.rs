@@ -15,7 +15,9 @@ pub(super) struct Map(Vec<(String, Value)>);
 
 impl Map {
     pub(super) fn get(&self, key: &str) -> Option<&Value> {
-        self.iter().find(|(name, _)| *name == key).map(|(_, value)| value)
+        self.iter()
+            .find(|(name, _)| *name == key)
+            .map(|(_, value)| value)
     }
 
     pub(super) fn contains_key(&self, key: &str) -> bool {
@@ -31,27 +33,21 @@ impl Map {
     }
 }
 
+macro_rules! variant_of {
+    ($name:ident, $variant:ident, $out:ty) => {
+        pub(super) fn $name(&self) -> Option<$out> {
+            match self {
+                Self::$variant(inner) => Some(inner),
+                _ => None,
+            }
+        }
+    };
+}
+
 impl Value {
-    pub(super) fn as_object(&self) -> Option<&Map> {
-        match self {
-            Self::Object(map) => Some(map),
-            _ => None,
-        }
-    }
-
-    pub(super) fn as_array(&self) -> Option<&Vec<Value>> {
-        match self {
-            Self::Array(list) => Some(list),
-            _ => None,
-        }
-    }
-
-    pub(super) fn as_str(&self) -> Option<&str> {
-        match self {
-            Self::String(text) => Some(text),
-            _ => None,
-        }
-    }
+    variant_of!(as_object, Object, &Map);
+    variant_of!(as_array, Array, &Vec<Value>);
+    variant_of!(as_str, String, &str);
 
     pub(super) fn as_u64(&self) -> Option<u64> {
         match self {
