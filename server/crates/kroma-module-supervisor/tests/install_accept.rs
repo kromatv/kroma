@@ -17,6 +17,7 @@ fn offered(accept: Accept<'_>) -> Source<'_> {
         url: None,
         official: true,
         accept,
+        dev: false,
     }
 }
 

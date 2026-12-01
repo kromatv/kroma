@@ -7,6 +7,7 @@
 mod bindings;
 mod capabilities;
 mod command;
+mod compilation;
 mod error;
 mod host;
 mod instance;
@@ -26,6 +27,7 @@ pub use capabilities::{
     SocketCall, SocketGrant, SocketProto, SocketUse, Sockets, SqlConnection, SqlFailure, SqlOutcome, SqlValue,
 };
 pub use command::CommandComponent;
+pub use compilation::Compilation;
 pub use error::HostError;
 pub use host::{ModuleComponent, Readied, WasmHost};
 pub use instance::{Grant, ModuleInstance};

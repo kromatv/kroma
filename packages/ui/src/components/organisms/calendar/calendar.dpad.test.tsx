@@ -2,9 +2,14 @@
 
 import { act, cleanup, render } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { onScreen, wearsRing } from '#ui/testing';
 import { Calendar } from './calendar.component';
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 5, 15, 12));
+});
 
 afterEach(cleanup);
 

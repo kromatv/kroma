@@ -10,6 +10,10 @@ license = "AGPL-3.0-or-later"
 name = "module"
 path = "src/bin/module.rs"
 
+[[bin]]
+name = "relaxed"
+path = "src/bin/relaxed.rs"
+
 [dependencies]
 kroma-module-runtime = { path = "../../../kroma-module-runtime", features = ["storage"] }
 kroma-module-sdk = { path = "../../../kroma-module-sdk", features = ["storage"] }

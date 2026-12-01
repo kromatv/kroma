@@ -101,7 +101,7 @@ pub struct Supervisor {
     #[cfg(unix)]
     gateway: gateway::Slot,
     #[cfg(unix)]
-    wasm: std::sync::OnceLock<kroma_wasm_host::WasmHost>,
+    wasm: component::WasmHosts,
     #[cfg(unix)]
     worker_lifetime: RwLock<std::time::Duration>,
     watching: std::sync::OnceLock<AskedSink>,
@@ -127,7 +127,7 @@ impl Supervisor {
             #[cfg(unix)]
             gateway: gateway::Slot::new(),
             #[cfg(unix)]
-            wasm: std::sync::OnceLock::new(),
+            wasm: component::WasmHosts::default(),
             #[cfg(unix)]
             worker_lifetime: RwLock::new(component::WORKER_LIFETIME),
             watching: std::sync::OnceLock::new(),

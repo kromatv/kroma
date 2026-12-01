@@ -92,12 +92,11 @@ async fn run_plan(
                 sup.install(
                     &bytes,
                     Some(&expected),
-                    kroma_module_supervisor::Source {
-                        kind: "registry",
-                        url: Some(&url),
+                    kroma_module_supervisor::Source::registry(
+                        &url,
                         official,
-                        accept: accepting(shown.as_declared(), unattended),
-                    },
+                        accepting(shown.as_declared(), unattended),
+                    ),
                 )
             })
             .await
@@ -189,12 +188,11 @@ pub async fn reinstall(state: &SharedState, sup: &Arc<Supervisor>, id: &str) -> 
             sup.install(
                 &bytes,
                 Some(&expected),
-                kroma_module_supervisor::Source {
-                    kind: "registry",
-                    url: Some(&url),
+                kroma_module_supervisor::Source::registry(
+                    &url,
                     official,
-                    accept: accepting(shown.as_declared(), Unattended::Yes),
-                },
+                    accepting(shown.as_declared(), Unattended::Yes),
+                ),
             )
         })
         .await
