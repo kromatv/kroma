@@ -19,7 +19,7 @@ fn vector_component() -> &'static [u8] {
     BUILT.get_or_init(|| {
         build_with(
             &module_source(VECTOR).join("server"),
-            "kroma-module-vector",
+            "kroma-vector",
             "semantic",
         )
     })

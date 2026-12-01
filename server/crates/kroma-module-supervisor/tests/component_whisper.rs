@@ -20,7 +20,7 @@ fn whisper_component() -> &'static [u8] {
     BUILT.get_or_init(|| {
         build_with(
             &module_source(WHISPER).join("server"),
-            "kroma-module-whisper",
+            "kroma-whisper",
             "local",
         )
     })
