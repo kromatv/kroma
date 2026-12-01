@@ -5,7 +5,6 @@
 // can React.lazy it into its own chunk.
 
 import {
-  apiErrorText,
   Denied,
   ModuleFailed,
   ModuleLoading,
@@ -27,9 +26,10 @@ import {
   Text,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
+import { useTest, type VpnTestResult } from './api.gen';
 import { useVpnApi } from './api.hook';
 import { VpnBandwidthSection } from './bandwidth-panel.component';
-import type { VpnAdminView, VpnTestResult } from './schemas';
+import type { VpnAdminView } from './schemas';
 import { RouterTunnels } from './router-tunnels.component';
 import { SavedSwitcher } from './saved-switcher.component';
 import { VpnConfigDialog } from './vpn-config-dialog.component';
@@ -58,101 +58,137 @@ export default function VpnPage() {
 }
 
 export function VpnCard() {
-  const t = useT();
   const vpn = useVpnApi();
-  const [modal, setModal] = useState(false);
-  const [test, setTest] = useState<{ busy?: boolean; result?: VpnTestResult; error?: string }>({});
   const { data, failed, reload } = usePoll(['admin', 'vpn'], () => vpn.status(), 30000);
-
-  const runTest = () => {
-    setTest({ busy: true });
-    vpn
-      .test()
-      .then((result) => setTest({ result }))
-      .catch((e) => setTest({ error: apiErrorText(e, t('vpn.testFailed')) }));
-  };
 
   // Before the first answer, `wgConfigured: false` would paint the whole
   // not-configured card - a claim about the server we cannot make yet.
   if (!data) {
     return failed ? <ModuleFailed retry={reload} /> : <ModuleLoading panels={1} />;
   }
-  const state = data;
-  const configured = state.wgConfigured;
-  const connected = state.status?.connected ?? false;
+  return <VpnCardBody state={data} reload={reload} />;
+}
+
+type SealCheck = ReturnType<typeof useSealCheck>;
+
+function useSealCheck() {
+  const seal = useTest();
+  const [sealed, setSealed] = useState<VpnTestResult | undefined>();
+  const [shown, setShown] = useState(false);
+  const run = async () => {
+    setSealed(undefined);
+    setShown(true);
+    setSealed(await seal.run());
+  };
+  return { seal, sealed, shown, run, hide: () => setShown(false) };
+}
+
+function VpnCardBody({
+  state,
+  reload,
+}: Readonly<{ state: VpnAdminView; reload: () => Promise<void> }>) {
+  const check = useSealCheck();
+  const refreshed = () => {
+    void reload();
+    check.hide();
+  };
 
   return (
     <Surface elevated border="border" pad="none" p={18} mb={20}>
       <Row wrap between gap={12}>
-        <Row shrink={1} minW={0} gap={12}>
-          <Row center w={40} h={40} shrink={0} radius="lg" border="borderStrong" bg="surface2">
-            <StatusIcon configured={configured} connected={connected} />
-          </Row>
-          <Box shrink={1} minW={0}>
-            <Row gap={8}>
-              <Text variant="cardTitle" lines={1} shrink={1} minW={0}>
-                {t('vpn.title')}
-              </Text>
-              {configured ? <BridgePill running={state?.bridgeRunning ?? false} /> : null}
-            </Row>
-            <Text variant="meta" color="textDim" mt={2}>
-              <ModeLine state={state} />
-            </Text>
-          </Box>
-        </Row>
-        <Row gap={8}>
-          {configured ? (
-            <Button
-              variant="glass"
-              size="sm"
-              label={t('vpn.test')}
-              onPress={runTest}
-              loading={test.busy}
-            />
-          ) : null}
-          <Button
-            variant="primary"
-            size="sm"
-            label={t(state?.wgConfigured ? 'vpn.reconfigure' : 'vpn.configure')}
-            onPress={() => setModal(true)}
-          />
-        </Row>
+        <CardTitle state={state} />
+        <CardActions state={state} check={check} onSaved={refreshed} />
       </Row>
-
-      <SavedSwitcher
-        saved={state.saved}
-        onSwitched={() => {
-          void reload();
-          setTest({});
-        }}
-      />
+      <SavedSwitcher saved={state.saved} onSwitched={refreshed} />
       <RouterTunnels
         saved={state.saved}
         slots={state.routerSlots}
         onChanged={() => void reload()}
       />
+      {check.shown ? <SealOutcome result={check.sealed} error={check.seal.error} /> : null}
+    </Surface>
+  );
+}
 
-      {test.error || test.result ? (
-        <Box mt={12}>
-          <Divider color="tint/6" />
-          <Box pt={12}>
-            <TestResultLine test={test} />
-          </Box>
-        </Box>
-      ) : null}
+function CardTitle({ state }: Readonly<{ state: VpnAdminView }>) {
+  const t = useT();
+  const configured = state.wgConfigured;
+  return (
+    <Row shrink={1} minW={0} gap={12}>
+      <Row center w={40} h={40} shrink={0} radius="lg" border="borderStrong" bg="surface2">
+        <StatusIcon configured={configured} connected={state.status?.connected ?? false} />
+      </Row>
+      <Box shrink={1} minW={0}>
+        <Row gap={8}>
+          <Text variant="cardTitle" lines={1} shrink={1} minW={0}>
+            {t('vpn.title')}
+          </Text>
+          {configured ? <BridgePill running={state.bridgeRunning} /> : null}
+        </Row>
+        <Text variant="meta" color="textDim" mt={2}>
+          <ModeLine state={state} />
+        </Text>
+      </Box>
+    </Row>
+  );
+}
 
-      {modal ? (
+function CardActions({
+  state,
+  check,
+  onSaved,
+}: Readonly<{ state: VpnAdminView; check: SealCheck; onSaved: () => void }>) {
+  const t = useT();
+  const [configuring, setConfiguring] = useState(false);
+  const configured = state.wgConfigured;
+  return (
+    <Row gap={8}>
+      {configured ? <SealTestButton check={check} /> : null}
+      <Button
+        variant="primary"
+        size="sm"
+        label={t(configured ? 'vpn.reconfigure' : 'vpn.configure')}
+        onPress={() => setConfiguring(true)}
+      />
+      {configuring ? (
         <VpnConfigDialog
           provider={state.provider}
           configured={configured}
-          onClose={() => setModal(false)}
-          onSaved={() => {
-            void reload();
-            setTest({});
-          }}
+          onClose={() => setConfiguring(false)}
+          onSaved={onSaved}
         />
       ) : null}
-    </Surface>
+    </Row>
+  );
+}
+
+function SealTestButton({ check }: Readonly<{ check: SealCheck }>) {
+  const t = useT();
+  return (
+    <Button
+      variant="glass"
+      size="sm"
+      label={t('vpn.test')}
+      onPress={() => void check.run()}
+      loading={check.seal.busy}
+    />
+  );
+}
+
+function SealOutcome({
+  result,
+  error,
+}: Readonly<{ result: VpnTestResult | undefined; error: string | null }>) {
+  if (!error && !result) {
+    return null;
+  }
+  return (
+    <Box mt={12}>
+      <Divider color="tint/6" />
+      <Box pt={12}>
+        <TestResultLine result={result} error={error} />
+      </Box>
+    </Box>
   );
 }
 
@@ -160,7 +196,7 @@ function StatusIcon({
   configured,
   connected,
 }: Readonly<{ configured: boolean; connected: boolean }>) {
-  const paint = statusColor(configured, connected);
+  const paint = statusColor({ configured, connected });
   if (!configured) {
     return <Icon name="shield" size={18} thickness={1.8} color={paint} />;
   }
@@ -170,7 +206,10 @@ function StatusIcon({
   return <Icon name="shield-x" size={18} thickness={1.8} color={paint} />;
 }
 
-function statusColor(configured: boolean, connected: boolean): ColorValue {
+function statusColor({
+  configured,
+  connected,
+}: Readonly<{ configured: boolean; connected: boolean }>): ColorValue {
   if (!configured) {
     return 'text/50';
   }
@@ -187,27 +226,28 @@ function BridgePill({ running }: Readonly<{ running: boolean }>) {
 }
 
 function TestResultLine({
-  test,
-}: Readonly<{ test: { busy?: boolean; result?: VpnTestResult; error?: string } }>) {
+  result,
+  error,
+}: Readonly<{ result: VpnTestResult | undefined; error: string | null }>) {
   const t = useT();
-  if (test.error) {
+  if (error) {
     return (
       <Text variant="meta" color="dangerHover">
-        {test.error}
+        {error}
       </Text>
     );
   }
-  if (test.result?.sealed) {
+  if (result?.sealed) {
     return (
       <Text variant="meta" color="success">
-        {t('vpn.sealed', { ip: test.result.proxiedIp ?? '?' })}
-        {test.result.directIp ? ` · ${t('vpn.directIp', { ip: test.result.directIp })}` : ''}
+        {t('vpn.sealed', { ip: result.proxiedIp ?? '?' })}
+        {result.directIp ? ` · ${t('vpn.directIp', { ip: result.directIp })}` : ''}
       </Text>
     );
   }
   return (
     <Text variant="meta" color="accent">
-      {test.result?.error ?? t('vpn.notSealed')}
+      {result?.error ?? t('vpn.notSealed')}
     </Text>
   );
 }

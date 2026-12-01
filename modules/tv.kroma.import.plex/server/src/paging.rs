@@ -7,7 +7,7 @@ pub(crate) const MAX_ROWS: u64 = 500;
 
 /// The window a page ask names. A cursor is the offset this importer gave as
 /// `next`, and no cursor is the first page.
-pub(crate) fn window(cursor: Option<&str>, limit: Option<u64>) -> Result<Window> {
+pub(crate) fn window(cursor: Option<&str>, limit: Option<u32>) -> Result<Window> {
     let start = match cursor {
         None => 0,
         Some(cursor) => cursor
@@ -16,7 +16,7 @@ pub(crate) fn window(cursor: Option<&str>, limit: Option<u64>) -> Result<Window>
     };
     Ok(Window {
         start,
-        size: limit.unwrap_or(MAX_ROWS).clamp(1, MAX_ROWS),
+        size: limit.map_or(MAX_ROWS, u64::from).clamp(1, MAX_ROWS),
     })
 }
 

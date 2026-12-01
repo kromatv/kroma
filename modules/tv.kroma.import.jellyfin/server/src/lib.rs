@@ -8,7 +8,6 @@ mod connect;
 mod dialect;
 mod discover;
 mod jellyfin;
-mod module;
 mod plays;
 mod queries;
 mod serve;
@@ -20,18 +19,30 @@ mod test_support;
 mod time;
 mod titles;
 mod web;
-mod wire;
 
 use std::sync::Arc;
 
-use kroma_module_sdk::db::Pool;
+use kroma::db::Pool;
+use kroma::points::importer;
+use kroma::prelude::*;
 
 pub use dialect::{Dialect, EMBY};
-pub use module::{server_module, MODULE};
-pub use serve::{routes, routes_for};
+pub use serve::Reader;
 pub use sign_ins::MIGRATIONS;
 
-pub const MODULE_ID: &str = "tv.kroma.import.jellyfin";
+/// The Jellyfin importer as the host starts it: the `importer` point for a
+/// Jellyfin server, over the module's own database of sign-ins.
+pub struct JellyfinImport;
+
+impl Module for JellyfinImport {
+    fn points(&self) -> Router {
+        importer::provide(Reader::new(&dialect::JELLYFIN))
+    }
+
+    fn migrations(&self) -> &'static str {
+        MIGRATIONS
+    }
+}
 
 pub(crate) struct Importer {
     pub(crate) store: Pool,

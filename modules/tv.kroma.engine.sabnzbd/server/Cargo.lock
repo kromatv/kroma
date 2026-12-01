@@ -672,14 +672,9 @@ name = "kroma-sabnzbd"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "axum",
  "kroma",
- "kroma-module-runtime",
- "kroma-module-sdk",
  "serde",
  "serde_json",
- "tokio",
- "tower",
 ]
 
 [[package]]

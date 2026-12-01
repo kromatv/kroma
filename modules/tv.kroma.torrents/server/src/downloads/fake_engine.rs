@@ -1,12 +1,12 @@
 use std::sync::{Arc, Mutex};
 
-use axum::Json;
-use axum::extract::State;
-use axum::http::StatusCode;
-use axum::routing::post;
-use kroma_module_sdk::host::HostStorage as _;
-use kroma_module_sdk::host::testing::StubHost;
-use kroma_module_sdk::testing::serve;
+use kroma::axum::Json;
+use kroma::axum::extract::State;
+use kroma::axum::http::StatusCode;
+use kroma::axum::routing::post;
+use kroma::host::HostStorage as _;
+use kroma::host::testing::StubHost;
+use kroma::testing::serve;
 use serde_json::{Value, json};
 
 use crate::db;
@@ -129,7 +129,7 @@ pub(crate) async fn holding(tag: &str, rows: &[db::DownloadRow], fake: &Fake) ->
         ..db::test_support::client("qb", 50, true, 1)
     };
     db::insert_download_client(host.store(), &client).unwrap();
-    let router = axum::Router::new()
+    let router = kroma::axum::Router::new()
         .route("/_port/tv.kroma.torrents/client/caps", post(caps))
         .route("/_port/tv.kroma.torrents/client/statuses", post(statuses))
         .route("/_port/tv.kroma.torrents/client/status", post(status))

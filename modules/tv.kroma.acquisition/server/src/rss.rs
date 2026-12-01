@@ -6,15 +6,15 @@
 use std::collections::{HashMap, HashSet};
 
 use anyhow::Result;
-use kroma_module_sdk::db::{self, WantedRow};
-use kroma_module_sdk::domain::{MonitoredTitle, RequestKind};
-use kroma_module_sdk::primitives::now_ms;
+use kroma::db::{self, WantedRow};
+use kroma::domain::{MonitoredTitle, RequestKind};
+use kroma::primitives::now_ms;
 use kroma_module_sdk::requests::lifecycle::today_ymd;
-use kroma_module_sdk::host::HostStorage;
+use kroma::host::HostStorage;
 use kroma_scene::ParsedRelease;
 
 use crate::auto::{Grab, grab_candidate};
-use crate::peers::indexers::{IndexerRef, Query, Release};
+use crate::points::indexer::{IndexerRef, Query, Release};
 use crate::rules::RuleBook;
 use crate::rules::files::judge_title_files;
 use crate::search::SearchTarget;

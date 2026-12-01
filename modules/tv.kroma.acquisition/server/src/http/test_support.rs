@@ -1,9 +1,11 @@
+use kroma::axum;
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
-use axum::Router;
-use kroma_module_sdk::domain::{LibraryScope, Permission, User};
-use kroma_module_sdk::host::testing::StubHost;
-use kroma_module_sdk::host::HostStorage;
+use kroma::domain::{LibraryScope, Permission, User};
+use kroma::host::testing::StubHost;
+use kroma::host::HostStorage;
+use kroma::testing::{ctx, TestApp};
+use kroma::{Host, Routes};
 use serde_json::Value;
 use tower::ServiceExt as _;
 
@@ -33,10 +35,16 @@ pub(crate) fn signed_in(host: StubHost) -> StubHost {
 
 pub(crate) fn host() -> StubHost {
     let host = signed_in(StubHost::with_core(
-        kroma_module_sdk::db::testing::temp_pool("acq-routes"),
+        kroma::db::testing::temp_pool("acq-routes"),
     ));
     crate::rules::schema::install(host.store());
     host
+}
+
+pub(crate) fn moderator() -> TestApp {
+    let host = StubHost::with_core(kroma::db::testing::temp_pool("acq-app"));
+    TestApp::with_host(crate::AcquisitionModule, host)
+        .signed_in(kroma::User::fixture().with(Permission::RequestsManage))
 }
 
 pub(crate) fn seed_movie_file(host: &StubHost, tmdb_id: u64, path: &str) {
@@ -51,7 +59,7 @@ pub(crate) fn seed_movie_file(host: &StubHost, tmdb_id: u64, path: &str) {
 }
 
 pub(crate) async fn call(
-    router: Router<StubHost>,
+    routes: Routes,
     host: &StubHost,
     method: &str,
     path: &str,
@@ -69,8 +77,8 @@ pub(crate) async fn call(
         }
         None => Body::empty(),
     };
-    let resp = router
-        .with_state(host.clone())
+    let resp = routes
+        .with_state::<()>(Host::from(ctx(host.clone())))
         .oneshot(req.body(body).unwrap())
         .await
         .unwrap();
@@ -85,11 +93,11 @@ pub(crate) async fn call(
 }
 
 pub(crate) async fn admin(
-    router: Router<StubHost>,
+    routes: Routes,
     host: &StubHost,
     method: &str,
     path: &str,
     body: Option<Value>,
 ) -> (StatusCode, Value) {
-    call(router, host, method, path, Some(TOKEN), body).await
+    call(routes, host, method, path, Some(TOKEN), body).await
 }

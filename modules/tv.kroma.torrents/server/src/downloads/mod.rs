@@ -15,9 +15,9 @@ use anyhow::Result;
 use crate::db::{self, DownloadClientRow, DownloadRow};
 
 use crate::VpnStatusView;
-use kroma_module_sdk::db::Pool;
-use kroma_module_sdk::host::HostCtx;
-use kroma_module_sdk::primitives::now_ms;
+use kroma::db::Pool;
+use kroma::host::HostCtx;
+use kroma::primitives::now_ms;
 
 mod bandwidth;
 mod claim;
@@ -59,7 +59,7 @@ pub struct DownloadManager {
     observed: Mutex<throughput::Observed>,
     bandwidth: Mutex<crate::bandwidth::meter::Meter>,
     starting_since: Mutex<Option<i64>>,
-    engine_gate: tokio::sync::Mutex<()>,
+    engine_gate: kroma::tokio::sync::Mutex<()>,
     retiring: Mutex<Option<Arc<RqbitEngine>>>,
     start_failures: AtomicU32,
     start_deferred: AtomicBool,
@@ -80,7 +80,7 @@ impl DownloadManager {
         data_dir: &std::path::Path,
         core: Pool,
         store: Pool,
-    ) -> Arc<Self> {
+    ) -> Self {
         Self::build(host, data_dir, core, store, crate::rqbit::PROGRAM.to_string())
     }
 
@@ -90,9 +90,9 @@ impl DownloadManager {
         core: Pool,
         store: Pool,
         helper: String,
-    ) -> Arc<Self> {
+    ) -> Self {
         let state_dir = state_dir_under(data_dir);
-        Arc::new(Self {
+        Self {
             rqbit: RwLock::new(None),
             gate_open: AtomicBool::new(true),
             vpn_fail_streak: AtomicU32::new(0),
@@ -102,7 +102,7 @@ impl DownloadManager {
             observed: Mutex::default(),
             bandwidth: Mutex::new(crate::bandwidth::meter::Meter::default()),
             starting_since: Mutex::new(None),
-            engine_gate: tokio::sync::Mutex::new(()),
+            engine_gate: kroma::tokio::sync::Mutex::new(()),
             retiring: Mutex::new(None),
             start_failures: AtomicU32::new(0),
             start_deferred: AtomicBool::new(false),
@@ -115,7 +115,7 @@ impl DownloadManager {
             monitor_started: AtomicBool::new(false),
             core,
             store,
-        })
+        }
     }
 
     /// The shared ledger this module writes its `downloads` rows into.
@@ -191,41 +191,12 @@ fn state_dir_under(data_dir: &std::path::Path) -> PathBuf {
     if std::fs::create_dir_all(&shared).is_ok() {
         return shared;
     }
-    let own = data_dir.join("modules").join(crate::MODULE_ID).join(STATE_DIR);
+    let own = data_dir.join("modules").join(kroma::id!()).join(STATE_DIR);
     std::fs::create_dir_all(&own).ok();
     own
 }
 
-/// Everything needed to grab a torrent + import it.
-/// `upgrade` means the grab replaces media already on disk, so the import takes
-/// the destination and clears what it superseded instead of landing beside it.
-///
-/// Tolerant, because it arrives over the `download-grab` point from a separately
-/// released module: a field that consumer does not send has to default, or an
-/// older peer's spec would be a 422 rather than a grab.
-#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
-#[serde(default)]
-pub struct GrabSpec {
-    pub magnet_or_url: String,
-    pub protocol: String,
-    pub kind: String,
-    #[serde(with = "crate::zero_as_none")]
-    pub tmdb_id: Option<u64>,
-    pub title: Option<String>,
-    pub year: Option<u32>,
-    pub season: Option<u32>,
-    pub episodes: Option<Vec<u32>>,
-    pub release_title: String,
-    pub indexer_id: Option<String>,
-    pub size_bytes: Option<u64>,
-    pub score: Option<i32>,
-    pub score_breakdown: Option<String>,
-    pub request_id: Option<String>,
-    pub wanted_ids: Vec<String>,
-    pub only_files: Option<Vec<usize>>,
-    pub details_url: Option<String>,
-    pub upgrade: bool,
-}
+pub use crate::points::torrents::GrabSpec;
 
 /// The `download-db` provider: the ledger reads the import pass makes over the
 /// port bridge.

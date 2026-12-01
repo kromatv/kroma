@@ -1,6 +1,9 @@
-use super::*;
+use serde_json::json;
 
-use kroma_module_sdk::host::testing::StubHost;
+use super::*;
+use crate::engine::TorrentState;
+
+use kroma::host::testing::StubHost;
 
 fn def(kind: &str) -> ClientDef {
     ClientDef {
@@ -51,49 +54,47 @@ fn each_kind_resolves_to_its_own_engine() {
 fn every_call_carries_the_client_it_is_for() {
     let body = json!({ "client": def("qbittorrent"), "args": { "client_ref": "abc" } });
 
-    let parsed: EngineCall = serde_json::from_value(body).unwrap();
+    let parsed: RefCall = serde_json::from_value(body).unwrap();
 
     assert_eq!(parsed.client.kind, "qbittorrent");
     assert_eq!(parsed.client.url, "http://nas:8080");
     assert_eq!(parsed.client.password, "p");
     assert_eq!(parsed.client.settings["apiKey"], "k");
-    assert_eq!(parsed.args["client_ref"], "abc");
+    assert_eq!(parsed.args.client_ref, "abc");
 }
 
 #[test]
-fn an_add_sends_the_five_fields_an_external_engine_reads() {
-    let req = AddTorrentReq {
-        magnet_or_url: "magnet:?xt=urn:btih:AB",
-        protocol: super::super::TORRENT,
-        name: "The.Matrix.1999.1080p",
-        download_dir: Some("/downloads"),
-        label: "kroma",
-        only_files: Some(&[0, 2]),
-        torrent_bytes: Some(b"d8:announce"),
+fn an_add_with_no_torrent_file_sends_the_five_fields_an_external_engine_reads() {
+    let args = AddArgs {
+        magnet_or_url: "magnet:?xt=urn:btih:AB".into(),
+        protocol: TORRENT.into(),
+        name: "The.Matrix.1999.1080p".into(),
+        download_dir: Some("/downloads".into()),
+        label: "kroma".into(),
+        torrent_b64: None,
+        info_hash: None,
     };
 
-    let sent = json!({
-        "magnet_or_url": req.magnet_or_url,
-        "protocol": req.protocol,
-        "name": req.name,
-        "download_dir": req.download_dir,
-        "label": req.label,
-    });
+    let sent = serde_json::to_value(args).unwrap();
 
-    assert_eq!(sent["magnet_or_url"], "magnet:?xt=urn:btih:AB");
-    assert_eq!(sent["protocol"], "torrent");
-    assert_eq!(sent["name"], "The.Matrix.1999.1080p");
-    assert_eq!(sent["download_dir"], "/downloads");
-    assert_eq!(sent["label"], "kroma");
-    assert_eq!(sent.as_object().unwrap().len(), 5);
+    assert_eq!(
+        sent,
+        json!({
+            "magnet_or_url": "magnet:?xt=urn:btih:AB",
+            "protocol": "torrent",
+            "name": "The.Matrix.1999.1080p",
+            "download_dir": "/downloads",
+            "label": "kroma",
+        })
+    );
 }
 
 // A fake engine module: the routes a `download-client` provider serves, with
 // its own hand-written JSON. Driving the client against THIS is the only way
 // to catch a key renamed on one side only, because the two ends share no type.
-fn fake_engine() -> axum::Router<()> {
-    use axum::routing::post;
-    use axum::Json;
+fn fake_engine() -> kroma::axum::Router<()> {
+    use kroma::axum::routing::post;
+    use kroma::axum::Json;
     use serde_json::Value;
 
     // Every method echoes what it was handed, so a test can assert the client
@@ -152,7 +153,7 @@ fn fake_engine() -> axum::Router<()> {
         Json(Err("the daemon said no".into()))
     }
 
-    axum::Router::new()
+    kroma::axum::Router::new()
         .route("/_port/tv.kroma.torrents/client/test", post(test))
         .route("/_port/tv.kroma.torrents/client/add", post(add))
         .route("/_port/tv.kroma.torrents/client/status", post(status))
@@ -163,7 +164,7 @@ fn fake_engine() -> axum::Router<()> {
 }
 
 async fn engine_on(port_name: &str) -> (StubHost, String) {
-    let resolve = kroma_module_sdk::testing::serve(fake_engine(), ()).await;
+    let resolve = kroma::testing::serve(fake_engine(), ()).await;
     let (base, token) = resolve().expect("the fake engine is up");
     let host = StubHost::new().with_point(DOWNLOAD_CLIENT, Some(port_name), &base, &token);
     (host, base)
@@ -174,7 +175,7 @@ async fn the_client_row_reaches_the_engine_with_every_call() {
     let (host, _) = engine_on("qbittorrent").await;
     let engine = RemoteEngine::new(&host, def("qbittorrent")).unwrap();
 
-    let reported = kroma_module_sdk::testing::blocking(move || engine.test())
+    let reported = kroma::testing::blocking(move || engine.test())
         .await
         .unwrap();
 
@@ -188,7 +189,7 @@ async fn an_add_sends_the_link_its_protocol_and_where_to_put_it_and_nothing_else
     let (host, _) = engine_on("qbittorrent").await;
     let engine = RemoteEngine::new(&host, def("qbittorrent")).unwrap();
 
-    let reference = kroma_module_sdk::testing::blocking(move || {
+    let reference = kroma::testing::blocking(move || {
         engine.add(&AddTorrentReq {
             magnet_or_url: "magnet:?xt=urn:btih:AB",
             protocol: super::super::TORRENT,
@@ -211,8 +212,8 @@ async fn an_add_sends_the_link_its_protocol_and_where_to_put_it_and_nothing_else
 const TORRENT_FILE: &[u8] = b"d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces0:ee";
 
 async fn engine_reading_files(reads: bool) -> StubHost {
-    use axum::Json;
-    use axum::routing::post;
+    use kroma::axum::Json;
+    use kroma::axum::routing::post;
     use serde_json::Value;
 
     let caps = move |Json(_): Json<Value>| async move {
@@ -228,10 +229,10 @@ async fn engine_reading_files(reads: bool) -> StubHost {
             args["info_hash"].as_str().unwrap_or("-")
         )))
     }
-    let router = axum::Router::new()
+    let router = kroma::axum::Router::new()
         .route("/_port/tv.kroma.torrents/client/caps", post(caps))
         .route("/_port/tv.kroma.torrents/client/add", post(add));
-    let resolve = kroma_module_sdk::testing::serve(router, ()).await;
+    let resolve = kroma::testing::serve(router, ()).await;
     let (base, token) = resolve().expect("the fake engine is up");
     StubHost::new().with_point(DOWNLOAD_CLIENT, Some("qbittorrent"), &base, &token)
 }
@@ -254,7 +255,7 @@ async fn an_engine_that_reads_torrent_files_is_sent_the_file_and_its_hash() {
     let engine = RemoteEngine::new(&host, def("qbittorrent")).unwrap();
 
     let echoed =
-        kroma_module_sdk::testing::blocking(move || engine.add(&link_with_its_file(TORRENT_FILE)))
+        kroma::testing::blocking(move || engine.add(&link_with_its_file(TORRENT_FILE)))
             .await
             .unwrap();
 
@@ -279,7 +280,7 @@ async fn a_torrent_file_too_large_to_send_leaves_the_engine_the_link() {
     let engine = RemoteEngine::new(&host, def("qbittorrent")).unwrap();
     let huge: &'static [u8] = Vec::leak(vec![b'd'; 9 * 1024 * 1024]);
 
-    let echoed = kroma_module_sdk::testing::blocking(move || engine.add(&link_with_its_file(huge)))
+    let echoed = kroma::testing::blocking(move || engine.add(&link_with_its_file(huge)))
         .await
         .unwrap();
 
@@ -292,7 +293,7 @@ async fn an_engine_that_does_not_say_it_reads_torrent_files_gets_the_link_alone(
     let engine = RemoteEngine::new(&host, def("qbittorrent")).unwrap();
 
     let echoed =
-        kroma_module_sdk::testing::blocking(move || engine.add(&link_with_its_file(TORRENT_FILE)))
+        kroma::testing::blocking(move || engine.add(&link_with_its_file(TORRENT_FILE)))
             .await
             .unwrap();
 
@@ -305,7 +306,7 @@ async fn a_legacy_engine_leaves_batching_to_the_caller() {
     let engine = RemoteEngine::new(&host, def("qbittorrent")).unwrap();
     let refs = vec!["abc".to_string(), "forgotten".to_string()];
 
-    let result = kroma_module_sdk::testing::blocking(move || engine.batch_statuses(&refs)).await;
+    let result = kroma::testing::blocking(move || engine.batch_statuses(&refs)).await;
 
     assert!(result.is_none());
 }
@@ -315,7 +316,7 @@ async fn a_status_crosses_field_for_field() {
     let (host, _) = engine_on("qbittorrent").await;
     let engine = RemoteEngine::new(&host, def("qbittorrent")).unwrap();
 
-    let status = kroma_module_sdk::testing::blocking(move || engine.status("abc"))
+    let status = kroma::testing::blocking(move || engine.status("abc"))
         .await
         .unwrap()
         .expect("the engine knows this torrent");
@@ -341,7 +342,7 @@ async fn a_torrent_the_engine_forgot_is_none_rather_than_an_error() {
     let (host, _) = engine_on("qbittorrent").await;
     let engine = RemoteEngine::new(&host, def("qbittorrent")).unwrap();
 
-    let status = kroma_module_sdk::testing::blocking(move || engine.status("forgotten"))
+    let status = kroma::testing::blocking(move || engine.status("forgotten"))
         .await
         .unwrap();
 
@@ -353,7 +354,7 @@ async fn the_lifecycle_calls_reach_the_engine_and_a_refusal_comes_back() {
     let (host, _) = engine_on("qbittorrent").await;
     let engine = RemoteEngine::new(&host, def("qbittorrent")).unwrap();
 
-    let outcome = kroma_module_sdk::testing::blocking(move || {
+    let outcome = kroma::testing::blocking(move || {
         (
             engine.pause("abc"),
             engine.resume("abc"),
@@ -393,7 +394,7 @@ async fn an_engine_that_stopped_answering_fails_the_call_rather_than_hanging() {
     );
     let engine = RemoteEngine::new(&host, def("qbittorrent")).unwrap();
 
-    let failed = kroma_module_sdk::testing::blocking(move || engine.test()).await;
+    let failed = kroma::testing::blocking(move || engine.test()).await;
 
     assert!(failed.is_err());
 }
@@ -436,26 +437,26 @@ async fn an_engine_that_answers_no_caps_downloads_torrents() {
     let (host, _) = engine_on("qbittorrent").await;
     let engine = RemoteEngine::new(&host, def("qbittorrent")).unwrap();
 
-    let protocols = kroma_module_sdk::testing::blocking(move || engine.protocols()).await;
+    let protocols = kroma::testing::blocking(move || engine.protocols()).await;
 
     assert_eq!(protocols, vec!["torrent".to_string()]);
 }
 
 #[tokio::test]
 async fn an_engine_downloads_the_protocols_its_caps_name() {
-    use axum::routing::post;
-    use axum::Json;
+    use kroma::axum::routing::post;
+    use kroma::axum::Json;
 
     async fn caps() -> Json<Result<serde_json::Value, String>> {
         Json(Ok(json!({ "protocols": ["usenet"] })))
     }
-    let router = axum::Router::new().route("/_port/tv.kroma.torrents/client/caps", post(caps));
-    let resolve = kroma_module_sdk::testing::serve(router, ()).await;
+    let router = kroma::axum::Router::new().route("/_port/tv.kroma.torrents/client/caps", post(caps));
+    let resolve = kroma::testing::serve(router, ()).await;
     let (base, token) = resolve().expect("the fake engine is up");
     let host = StubHost::new().with_point(DOWNLOAD_CLIENT, Some("sabnzbd"), &base, &token);
     let engine = RemoteEngine::new(&host, def("sabnzbd")).unwrap();
 
-    let protocols = kroma_module_sdk::testing::blocking(move || engine.protocols()).await;
+    let protocols = kroma::testing::blocking(move || engine.protocols()).await;
 
     assert_eq!(protocols, vec!["usenet".to_string()]);
 }

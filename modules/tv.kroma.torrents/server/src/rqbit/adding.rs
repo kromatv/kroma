@@ -9,7 +9,7 @@ use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use anyhow::{Result, anyhow};
-use kroma_module_sdk::host::process::{Child, Command};
+use kroma::host::process::{Child, Command};
 
 use super::api::{AddOptions, Api, OUTLIVES_THE_CALLER_MS, TIMEOUT_HEADER};
 use super::wire::Added;
@@ -96,7 +96,7 @@ fn scrub(config: &mut Option<PathBuf>) {
 fn config_path(work_dir: &Path, link: &str) -> PathBuf {
     work_dir.join(format!(
         "add-{}.curl",
-        kroma_module_sdk::primitives::short_hash(link)
+        kroma::primitives::short_hash(link)
     ))
 }
 

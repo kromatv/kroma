@@ -20,7 +20,6 @@
 
 mod admin;
 mod backoff;
-pub mod bandwidth;
 mod bridge;
 mod keys;
 mod module;
@@ -41,12 +40,9 @@ mod test_support;
 mod vpn;
 mod wireguard;
 
-/// This module's registry entry (manifest + packaged icon, embedded at compile
-/// time from the shared module folder).
-use kroma_module_sdk::EmbeddedModule;
-pub const MODULE: EmbeddedModule = kroma_module_sdk::embedded_module!();
-
-pub use admin::{bridge_password, wg_configured, SaveVpnBody, VpnAdminView, VpnTestResult};
+pub use admin::{
+    bridge_password, wg_configured, SaveVpnBody, SaveVpnResult, VpnAdminView, VpnTestResult,
+};
+pub use module::VpnModule;
 pub use provider::ProviderView;
-pub use module::{server_module, VpnModule, MODULE_ID};
 pub use vpn::Vpn;

@@ -1,8 +1,8 @@
 use anyhow::{anyhow, bail, Result};
 
-use kroma_module_sdk::domain::RequestStatus;
-use kroma_module_sdk::host::{Event, HostCtx};
-use kroma_module_sdk::primitives::now_ms;
+use kroma::domain::RequestStatus;
+use kroma::host::{Event, HostCtx};
+use kroma::primitives::now_ms;
 use serde_json::json;
 
 use crate::db::{self, DownloadRow};
@@ -21,10 +21,10 @@ impl DownloadManager {
         self.check_link(spec.magnet_or_url.trim())?;
         let client = self.client_for(&protocol)?;
 
-        let id = kroma_module_sdk::primitives::short_hash(&format!(
+        let id = kroma::primitives::short_hash(&format!(
             "download|{}|{}",
             spec.release_title,
-            kroma_module_sdk::primitives::random_token()
+            kroma::primitives::random_token()
         ));
         // External engines use their own directory and report it via status().
         let save_path = (client.kind == "rqbit")
@@ -36,7 +36,7 @@ impl DownloadManager {
             client_ref: String::new(), // filled in by activate() once added
             request_id: spec.request_id.clone(),
             kind: spec.kind,
-            tmdb_id: spec.tmdb_id,
+            tmdb_id: resolved(spec.tmdb_id),
             title: spec.title,
             year: spec.year,
             season: spec.season,
@@ -57,11 +57,11 @@ impl DownloadManager {
             completed_at: None,
             imported_at: None,
             details_url: spec.details_url,
-            only_files: spec.only_files,
+            only_files: spec.only_files.map(indexes),
             upgrade: spec.upgrade,
             lifetime_downloaded_bytes: 0,
             lifetime_uploaded_bytes: 0,
-            match_source: spec.tmdb_id.map(|_| crate::MatchSource::Pinned),
+            match_source: resolved(spec.tmdb_id).map(|_| crate::MatchSource::Pinned),
             protocol,
         };
         db::insert_download(self.core(), &row)?;
@@ -256,6 +256,14 @@ impl DownloadManager {
         let row = db::get_download(&conn, id)?.ok_or_else(|| anyhow!("download not found"))?;
         Ok(row)
     }
+}
+
+fn resolved(tmdb_id: u64) -> Option<u64> {
+    (tmdb_id != 0).then_some(tmdb_id)
+}
+
+fn indexes(files: Vec<u32>) -> Vec<usize> {
+    files.into_iter().map(|index| index as usize).collect()
 }
 
 #[cfg(test)]

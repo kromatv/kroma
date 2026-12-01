@@ -1,20 +1,20 @@
-use axum::http::StatusCode;
-use kroma_module_sdk::host::testing::StubHost;
+use kroma::axum::http::StatusCode;
+use kroma::host::testing::StubHost;
 use serde_json::{json, Value};
 
 use super::routes;
 use crate::http::test_support::{admin, call, host, seed_movie_file, LIBRARIAN};
 
 async fn get(host: &StubHost, path: &str) -> (StatusCode, Value) {
-    admin(routes::<StubHost>(), host, "GET", path, None).await
+    admin(routes(), host, "GET", path, None).await
 }
 
 async fn put(host: &StubHost, path: &str, body: Value) -> (StatusCode, Value) {
-    admin(routes::<StubHost>(), host, "PUT", path, Some(body)).await
+    admin(routes(), host, "PUT", path, Some(body)).await
 }
 
 async fn delete(host: &StubHost, path: &str) -> (StatusCode, Value) {
-    admin(routes::<StubHost>(), host, "DELETE", path, None).await
+    admin(routes(), host, "DELETE", path, None).await
 }
 
 async fn rules(host: &StubHost) -> Value {
@@ -26,7 +26,7 @@ async fn a_request_without_a_session_is_refused() {
     let host = host();
 
     let (status, _) = call(
-        routes::<StubHost>(),
+        routes(),
         &host,
         "GET",
         "/acquisition/rules",
@@ -348,7 +348,7 @@ async fn a_librarian_can_read_the_rules_without_settings_access() {
     let host = host();
 
     let (status, body) = call(
-        routes::<StubHost>(),
+        routes(),
         &host,
         "GET",
         "/acquisition/rules",

@@ -1,5 +1,5 @@
-use kroma_module_sdk::host::HostCtx;
-use kroma_module_sdk::primitives::now_ms;
+use kroma::host::HostCtx;
+use kroma::primitives::now_ms;
 
 use crate::bandwidth::meter::Seal;
 use crate::bandwidth::{self, BandwidthView, Range};

@@ -10,9 +10,9 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow, bail};
-use kroma_module_sdk::host::process::{self, Child, Command};
-use kroma_module_sdk::host::run_blocking;
-use kroma_module_sdk::http::egress::BLOCKED;
+use kroma::host::process::{self, Child, Command};
+use kroma::host::run_blocking;
+use kroma::http::egress::BLOCKED;
 
 use crate::DownloadClient;
 
@@ -70,7 +70,7 @@ pub struct RqbitEngine {
 
 fn fresh_peer_id() -> [u8; 20] {
     let mut id = *b"-rQ9100-000000000000";
-    let random = kroma_module_sdk::primitives::random_token();
+    let random = kroma::primitives::random_token();
     id[8..].copy_from_slice(&random.as_bytes()[..12]);
     id
 }
@@ -110,7 +110,7 @@ impl RqbitEngine {
             .map_err(|reason| anyhow!(reason))
             .context("fetch the rqbit helper")?;
 
-        let password = kroma_module_sdk::primitives::random_token();
+        let password = kroma::primitives::random_token();
         let mut helper = Command::new(cfg.program.clone())
             .args(command::arguments(cfg))
             .env(api::AUTH_ENV, api::user_pass(&password));
@@ -197,7 +197,7 @@ impl RqbitEngine {
             if self.exited().is_some() {
                 return;
             }
-            tokio::time::sleep(STOP_POLL).await;
+            kroma::tokio::time::sleep(STOP_POLL).await;
         }
         self.child.kill();
     }
@@ -244,7 +244,7 @@ async fn until_answering(child: &Child, api: &Api) -> Result<String> {
             }
             Err(_) => {}
         }
-        tokio::time::sleep(pause).await;
+        kroma::tokio::time::sleep(pause).await;
         pause = (pause * 2).min(LONGEST_PROBE_PAUSE);
     }
 }

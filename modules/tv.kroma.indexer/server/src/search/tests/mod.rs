@@ -24,7 +24,7 @@ fn port_row() -> db::IndexerRow {
 
 #[test]
 fn resolve_download_short_circuits_on_magnet_without_touching_host() {
-    use crate::port::DownloadTarget;
+    use crate::DownloadTarget;
     let magnet = "magnet:?xt=urn:btih:deadbeef";
     let out = search::resolve_download(&DbHost::new(), &port_row(), "Some Title", None, magnet)
         .expect("magnet resolves without a session");
@@ -34,16 +34,16 @@ fn resolve_download_short_circuits_on_magnet_without_touching_host() {
     );
 }
 
-fn db_pool() -> kroma_module_sdk::db::testing::TempPool {
-    let pool = kroma_module_sdk::db::testing::temp_pool("indexer-lib");
+fn db_pool() -> kroma::db::testing::TempPool {
+    let pool = kroma::db::testing::temp_pool("indexer-lib");
     {
         let conn = pool.get().unwrap();
-        kroma_module_sdk::db::apply_migrations(&conn, db::MIGRATIONS).expect("indexers schema");
+        kroma::db::apply_migrations(&conn, db::MIGRATIONS).expect("indexers schema");
     }
     pool
 }
 
-type DbHost = kroma_module_sdk::host::testing::StubHost;
+type DbHost = kroma::host::testing::StubHost;
 
 fn seed_row(id: &str, kind: &str, enabled: bool, created_at: i64) -> db::IndexerRow {
     let mut r = port_row();

@@ -220,5 +220,16 @@
   "protocol.usenet": "Usenet",
   "manual.protocol": "协议",
   "manual.link": "下载链接",
-  "manual.linkHint": "粘贴索引器为此资源提供的链接。"
+  "manual.linkHint": "粘贴索引器为此资源提供的链接。",
+  "admin.downloadsSub": "实时下载队列、历史记录和下载客户端。",
+  "admin.downloadsTitle": "下载",
+  "admin.namingSub": "文件命名模板（Sonarr/Radarr 格式）与媒体库重命名。",
+  "admin.namingTitle": "命名与整理",
+  "requests.actionFailed": "操作失败",
+  "requests.seedersN": "{n} 个做种者",
+  "common.cancel": "取消",
+  "common.close": "关闭",
+  "common.save": "保存",
+  "common.saved": "已保存",
+  "common.saving": "正在保存…"
 }

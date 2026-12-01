@@ -8,8 +8,8 @@
 //! query it makes is prepared here against a pool scoped by its own
 //! `module.json`, so adding a call site that reaches further fails HERE.
 
-use kroma_module_sdk::db::{self, Pool, testing::TempPool};
-use kroma_module_sdk::domain::{RequestKind, RequestStatus};
+use kroma::db::{self, Pool, testing::TempPool};
+use kroma::domain::{RequestKind, RequestStatus};
 
 // The core database plus the pool this module's process is actually handed:
 // same file, scoped to the grant its own `module.json` ships.

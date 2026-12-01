@@ -2,20 +2,20 @@
 //! cannot.
 
 use anyhow::Result;
-use kroma_module_sdk::domain::RequestKind;
-use kroma_module_sdk::primitives::now_ms;
-use kroma_module_sdk::host::HostStorage;
+use kroma::domain::RequestKind;
+use kroma::primitives::now_ms;
+use kroma::host::HostStorage;
 use serde::Serialize;
 
 use super::queue::{self, Ask};
 use super::{Unit, missing_units};
 use crate::lease;
-use crate::peers::indexers::IndexerRef;
+use crate::points::indexer::IndexerRef;
 
 pub const ON_DEMAND_JOB: &str = "acquisition.ondemand";
 pub const CUTOFF_JOB: &str = "acquisition.cutoff";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub enum NotStarted {
     Busy,
@@ -25,7 +25,7 @@ pub enum NotStarted {
 
 /// What a search-now call answers. `units` is how many missing units of the
 /// title the run will work through.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct Started {
     pub started: bool,
@@ -105,10 +105,11 @@ pub fn start_cutoff_search<S: HostStorage>(state: &S) -> Result<Started> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use kroma::axum;
     use axum::Json;
     use axum::routing::post;
-    use kroma_module_sdk::host::testing::StubHost;
-    use kroma_module_sdk::testing::{blocking, serve};
+    use kroma::host::testing::StubHost;
+    use kroma::testing::{blocking, serve};
     use serde_json::Value;
 
     async fn host_with(gate: bool, indexers: Vec<Value>) -> StubHost {
@@ -126,9 +127,9 @@ mod tests {
             );
         let resolve = serve(router, ()).await;
         let (base, token) = resolve().expect("the fakes are up");
-        let host = StubHost::with_core(kroma_module_sdk::db::testing::temp_pool("acq-start"))
-            .with_point(crate::peers::downloads::DOWNLOAD_GRAB, None, &base, &token)
-            .with_point(crate::peers::indexers::INDEXER_DB, None, &base, &token);
+        let host = StubHost::with_core(kroma::db::testing::temp_pool("acq-start"))
+            .with_point(crate::points::torrents::grab::POINT, None, &base, &token)
+            .with_point(crate::points::indexer::db::POINT, None, &base, &token);
         crate::rules::schema::install(host.store());
         host
     }

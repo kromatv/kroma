@@ -1,8 +1,8 @@
 use anyhow::Result;
-use kroma_module_sdk::db::{Migrations, Pool};
-use kroma_module_sdk::primitives::{now_ms, random_token};
+use kroma::db::{Migrations, Pool};
+use kroma::primitives::{now_ms, random_token};
 
-const SCHEMA: Migrations = kroma_module_sdk::migrations!();
+const SCHEMA: Migrations = kroma::migrations!();
 
 /// The importer's own database: this installation's device, and each sign-in
 /// it keeps.

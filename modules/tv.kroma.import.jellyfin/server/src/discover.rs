@@ -5,11 +5,11 @@
 use std::net::{Ipv4Addr, SocketAddr};
 
 use anyhow::Result;
+use kroma::points::{DiscoverAsk, Discovered, Server};
 use kroma_lan_probe::{waited, Lan};
 use serde::Deserialize;
 
 use crate::dialect::Dialect;
-use crate::wire::{DiscoverAsk, Discovered, Server};
 
 pub(crate) const DISCOVERY_PORT: u16 = 7359;
 const LONGEST_ID: usize = 512;
@@ -50,7 +50,7 @@ fn server_of(from: SocketAddr, datagram: &[u8]) -> Option<Server> {
     Some(Server {
         id,
         name: answer.name.filter(|name| !name.trim().is_empty()).unwrap_or_else(|| at.to_string()),
-        address: format!("{scheme}://{at}"),
+        address: Some(format!("{scheme}://{at}")),
     })
 }
 

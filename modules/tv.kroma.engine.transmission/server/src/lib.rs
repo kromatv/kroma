@@ -7,12 +7,15 @@ use std::sync::Mutex;
 use anyhow::{anyhow, Result};
 use serde_json::{json, Value};
 
-pub mod port;
-pub mod types;
+use torrents::{AddArgs, Client, Removal, State, Status};
 
-pub use types::{AddTorrentReq, ClientDef, TorrentState, TorrentStatus};
-
+mod port;
 mod rpc;
+
+/// The `tv.kroma.torrents` contract, whose `client` point this module answers.
+pub mod torrents {
+    kroma::contract!("tv.kroma.torrents");
+}
 
 #[cfg(test)]
 mod fake_transmission;
@@ -43,8 +46,8 @@ pub struct Transmission {
 }
 
 impl Transmission {
-    pub fn new(def: &ClientDef) -> Self {
-        let base = def.url.trim_end_matches('/');
+    pub fn new(client: &Client) -> Self {
+        let base = client.url.trim_end_matches('/');
         let url = if base.ends_with("/transmission/rpc") {
             base.to_string()
         } else {
@@ -52,15 +55,13 @@ impl Transmission {
         };
         Self {
             url,
-            username: def.username.clone(),
-            password: def.password.clone(),
+            username: client.username.clone(),
+            password: client.password.clone(),
             session_id: Mutex::new(String::new()),
         }
     }
 }
 
-/// The engine itself. [`port`] serves these over the `download-client` point;
-/// nothing here implements a trait another crate owns.
 impl Transmission {
     pub fn test(&self) -> Result<String> {
         let args = self.rpc("session-get", json!({}))?;
@@ -68,9 +69,9 @@ impl Transmission {
         Ok(format!("Transmission {version}"))
     }
 
-    pub fn add(&self, req: &AddTorrentReq) -> Result<String> {
+    pub fn add(&self, req: &AddArgs) -> Result<String> {
         let mut arguments = json!({ "filename": req.magnet_or_url });
-        if let Some(dir) = req.download_dir {
+        if let Some(dir) = &req.download_dir {
             arguments["download-dir"] = json!(dir);
         }
         if !req.label.is_empty() {
@@ -82,7 +83,7 @@ impl Transmission {
             Ok(a) => a,
             Err(_) => {
                 let mut bare = json!({ "filename": req.magnet_or_url });
-                if let Some(dir) = req.download_dir {
+                if let Some(dir) = &req.download_dir {
                     bare["download-dir"] = json!(dir);
                 }
                 self.rpc("torrent-add", bare)?
@@ -98,7 +99,7 @@ impl Transmission {
             .ok_or_else(|| anyhow!("torrent-add returned no hash"))
     }
 
-    pub fn status(&self, client_ref: &str) -> Result<Option<TorrentStatus>> {
+    pub fn status(&self, client_ref: &str) -> Result<Option<Status>> {
         let args = self.rpc(
             "torrent-get",
             json!({ "ids": [client_ref], "fields": STATUS_FIELDS }),
@@ -120,14 +121,14 @@ impl Transmission {
             .filter(|s| !s.is_empty())
             .map(str::to_string);
         let state = if error.is_some() {
-            TorrentState::Error
+            State::Error
         } else {
             match code {
-                0 if progress >= 1.0 => TorrentState::Completed,
-                0 => TorrentState::Paused,
-                1 | 2 => TorrentState::Queued,
-                3 | 4 => TorrentState::Downloading,
-                _ => TorrentState::Seeding,
+                0 if progress >= 1.0 => State::Completed,
+                0 => State::Paused,
+                1 | 2 => State::Queued,
+                3 | 4 => State::Downloading,
+                _ => State::Seeding,
             }
         };
         let files = t
@@ -140,7 +141,7 @@ impl Transmission {
                     .collect()
             })
             .unwrap_or_default();
-        Ok(Some(TorrentStatus {
+        Ok(Some(Status {
             client_ref: client_ref.to_string(),
             name: t
                 .get("name")
@@ -185,24 +186,14 @@ impl Transmission {
             .map(|_| ())
     }
 
-    pub fn remove(&self, client_ref: &str, delete_data: bool) -> Result<()> {
+    pub fn remove(&self, removal: &Removal) -> Result<()> {
         self.rpc(
             "torrent-remove",
-            json!({ "ids": [client_ref], "delete-local-data": delete_data }),
+            json!({ "ids": [removal.client_ref], "delete-local-data": removal.delete_data }),
         )
         .map(|_| ())
     }
 }
-
-/// The client `kind` this module answers for, and the instance name the download
-/// module resolves it under. It is declared in `module.json` as well, which is
-/// what the supervisor reads.
-pub const KIND: &str = "transmission";
-
-pub const MODULE_ID: &str = "tv.kroma.engine.transmission";
-
-use kroma_module_sdk::EmbeddedModule;
-pub const MODULE: EmbeddedModule = kroma_module_sdk::embedded_module!();
 
 /// The Transmission engine has no lifecycle and no admin routes of its own:
 /// being installed and enabled IS the registration, because the download module
@@ -210,19 +201,10 @@ pub const MODULE: EmbeddedModule = kroma_module_sdk::embedded_module!();
 /// the process, and the point stops resolving to it.
 pub struct TransmissionModule;
 
-#[kroma_module_sdk::host::async_trait]
-impl<S: kroma_module_sdk::host::HostCtx + Clone + Send + Sync + 'static>
-    kroma_module_sdk::host::ServerModule<S> for TransmissionModule
-{
-    fn id(&self) -> &'static str {
-        MODULE_ID
+impl kroma::Module for TransmissionModule {
+    fn points(&self) -> kroma::Router {
+        torrents::client::provide(port::ClientPoint)
     }
-}
-
-/// This module's backend behavior, for the host's generic module roster.
-pub fn server_module<S: kroma_module_sdk::host::HostCtx + Clone + Send + Sync + 'static>(
-) -> Box<dyn kroma_module_sdk::host::ServerModule<S>> {
-    Box::new(TransmissionModule)
 }
 
 #[cfg(test)]
@@ -231,11 +213,9 @@ mod tests {
 
     #[test]
     fn url_normalization_appends_rpc_path() {
-        let def = |url: &str| ClientDef {
-            kind: "transmission".into(),
+        let def = |url: &str| Client {
             url: url.into(),
-            username: String::new(),
-            password: String::new(),
+            ..Client::default()
         };
         assert_eq!(
             Transmission::new(&def("http://nas:9091")).url,
@@ -259,11 +239,11 @@ mod tests {
 
     #[test]
     fn new_stores_credentials() {
-        let t = Transmission::new(&ClientDef {
-            kind: "transmission".into(),
+        let t = Transmission::new(&Client {
             url: "http://nas:9091".into(),
             username: "admin".into(),
             password: "secret".into(),
+            ..Client::default()
         });
         assert_eq!(t.username, "admin");
         assert_eq!(t.password, "secret");

@@ -7,17 +7,17 @@
 #[cfg(target_family = "wasm")]
 extern crate kroma_sqlite_guest as rusqlite;
 
-use serde::{Deserialize, Serialize};
+use kroma::prelude::*;
 
 pub mod admin;
 pub mod category;
 pub mod context;
+pub mod contract;
 pub mod db;
 pub mod definition;
 pub mod dtos;
 pub mod engine;
 pub mod filters;
-pub mod module;
 pub mod peers;
 pub mod port;
 pub mod routes;
@@ -32,59 +32,45 @@ pub mod xpath;
 
 pub use dtos::*;
 
-pub use session::{DownloadTarget, SearchOutcome, Session};
+pub use contract::{Caps, DownloadTarget, Query, Release, SearchOutcome};
+pub use session::Session;
 
 pub use definition::Definition;
-pub use module::MODULE;
-
-pub const MODULE_ID: &str = "tv.kroma.indexer";
 
 /// The protocol of a release a magnet or a `.torrent` downloads, and of any
 /// release that names none.
 pub const TORRENT: &str = "torrent";
 
-/// The Indexers sub-module: exposes the native-engine admin routes over the
-/// HostCtx seam, and the daily job that keeps the definition catalog current.
+/// The Indexers module: the native-engine admin routes, the points it answers,
+/// and the daily job that keeps the definition catalog current.
 pub struct IndexersModule;
 
-#[kroma_module_sdk::host::async_trait]
-impl<S: kroma_module_sdk::host::HostStorage + Clone + Send + Sync + 'static>
-    kroma_module_sdk::host::ServerModule<S> for IndexersModule
-{
-    fn id(&self) -> &'static str {
-        MODULE_ID
+impl Module for IndexersModule {
+    fn routes(&self) -> Routes {
+        routes::routes()
+    }
+
+    fn points(&self) -> Router {
+        port::routes()
+    }
+
+    fn jobs(&self) -> Jobs {
+        Jobs::new()
+            .category("acquisition")
+            .cron(admin::SYNC_JOB, "17 4 * * *", sync_definitions)
     }
 
     fn migrations(&self) -> &'static str {
         db::MIGRATIONS
     }
 
-    fn steps(&self) -> &'static [kroma_module_sdk::db::Step] {
+    fn steps(&self) -> &'static [kroma::db::Step] {
         db::STEPS
     }
-
-    fn admin_routes(&self, _host: &S) -> Option<axum::Router<S>> {
-        Some(routes::routes::<S>())
-    }
-
-    fn jobs(&self) -> Vec<kroma_module_sdk::host::ModuleJob<S>> {
-        vec![kroma_module_sdk::host::ModuleJob {
-            key: admin::SYNC_JOB,
-            category: "acquisition",
-            schedule: Some("17 4 * * *"),
-            run: sync_definitions::<S>,
-        }]
-    }
 }
 
-fn sync_definitions<S: kroma_module_sdk::host::HostStorage>(host: &S) -> anyhow::Result<()> {
-    admin::definition_store(host).sync().map(|_| ())
-}
-
-/// This module's backend behavior, for the host's generic module roster.
-pub fn server_module<S: kroma_module_sdk::host::HostStorage + Clone + Send + Sync + 'static>(
-) -> Box<dyn kroma_module_sdk::host::ServerModule<S>> {
-    Box::new(IndexersModule)
+async fn sync_definitions(ctx: Ctx) -> kroma::Result {
+    kroma::blocking(move || Ok(admin::definition_store(&*ctx).sync().map(|_| ())?)).await
 }
 
 /// A configured built-in indexer: the chosen base link plus admin-entered
@@ -93,32 +79,6 @@ pub fn server_module<S: kroma_module_sdk::host::HostStorage + Clone + Send + Syn
 pub struct IndexerConfig {
     pub base_url: String,
     pub settings: std::collections::HashMap<String, String>,
-}
-
-/// One search request, for either engine. `Text` is the native engine's own: the
-/// `torznab` point has no free-text variant, so [`peers`] maps it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Query {
-    Movie {
-        tmdb_id: Option<u64>,
-        imdb_id: Option<String>,
-        title: String,
-        year: Option<u32>,
-    },
-    Episode {
-        tmdb_id: Option<u64>,
-        title: String,
-        season: u32,
-        episode: u32,
-    },
-    Season {
-        tmdb_id: Option<u64>,
-        title: String,
-        season: u32,
-    },
-    Text {
-        query: String,
-    },
 }
 
 impl Query {
@@ -175,35 +135,6 @@ impl Query {
     }
 }
 
-/// A normalized release: the fields every engine reports plus the richer
-/// attributes Cardigann exposes (categories, freeleech factors). `protocol` is
-/// the name the engine gave the way it downloads, carried and never read here.
-///
-/// Tolerant on purpose. It carries answers from the `torznab` point, whose
-/// provider is a separately released module that knows nothing of the extra
-/// fields, so a missing one has to default rather than fail the whole search.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Release {
-    pub title: String,
-    pub guid: String,
-    pub protocol: String,
-    pub link: Option<String>,
-    pub magnet: Option<String>,
-    pub info_hash: Option<String>,
-    pub size_bytes: Option<u64>,
-    pub seeders: Option<u32>,
-    pub leechers: Option<u32>,
-    pub grabs: Option<u32>,
-    pub tmdb_id: Option<u64>,
-    pub imdb_id: Option<String>,
-    pub published_at: Option<String>,
-    pub details_url: Option<String>,
-    pub categories: Vec<u32>,
-    pub download_volume_factor: Option<f64>,
-    pub upload_volume_factor: Option<f64>,
-}
-
 impl Release {
     /// The release as a consumer reads it: one that names no protocol is a
     /// torrent, the only kind before releases named theirs, and a torrent always
@@ -217,20 +148,6 @@ impl Release {
         }
         self
     }
-}
-
-/// What an indexer advertises it can do: derived from `caps.modes` for a
-/// definition, read off the `torznab` point for an external endpoint. Serde
-/// because it crosses that point, and tolerant because the two ends version
-/// apart.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Caps {
-    pub search_tmdb: bool,
-    pub search_imdb: bool,
-    pub tv_search_tmdb: bool,
-    pub tv_search_season: bool,
-    pub server_title: Option<String>,
 }
 
 impl Caps {

@@ -1,10 +1,9 @@
 use serde_json::{json, Value};
 use std::sync::Mutex;
 
-use crate::types::{AddTorrentReq, ClientDef};
-
+use crate::Transmission;
 use crate::rpc::SESSION_HEADER;
-use crate::{Transmission, KIND};
+use crate::torrents::{AddArgs, Client};
 
 // `Fetch` shells out to curl, so a socket is the only seam there is: these
 // drive the connector's real requests, CSRF handshake included.
@@ -166,20 +165,18 @@ impl FakeTransmission {
     }
 
     pub(crate) fn client(&self) -> Transmission {
-        Transmission::new(&ClientDef {
-            kind: KIND.into(),
+        Transmission::new(&Client {
             url: self.base.clone(),
             username: "admin".into(),
             password: "secret".into(),
+            ..Client::default()
         })
     }
 
     pub(crate) fn anonymous(&self) -> Transmission {
-        Transmission::new(&ClientDef {
-            kind: KIND.into(),
+        Transmission::new(&Client {
             url: self.base.clone(),
-            username: String::new(),
-            password: String::new(),
+            ..Client::default()
         })
     }
 
@@ -188,12 +185,11 @@ impl FakeTransmission {
     }
 }
 
-pub(crate) fn add_req<'a>(magnet: &'a str, label: &'a str) -> AddTorrentReq<'a> {
-    AddTorrentReq {
-        magnet_or_url: magnet,
-        download_dir: Some("/data/incoming"),
-        label,
-        only_files: None,
-        torrent_bytes: None,
+pub(crate) fn add_req(magnet: &str, label: &str) -> AddArgs {
+    AddArgs {
+        magnet_or_url: magnet.into(),
+        download_dir: Some("/data/incoming".into()),
+        label: label.into(),
+        ..AddArgs::default()
     }
 }

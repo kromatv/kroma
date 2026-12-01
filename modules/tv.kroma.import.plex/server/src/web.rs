@@ -1,5 +1,5 @@
 use anyhow::Result;
-use kroma_module_sdk::http::Fetch;
+use kroma::http::Fetch;
 
 const ACCOUNT_PURPOSE: &str = "plex-account";
 const SERVER_PURPOSE: &str = "plex-server";

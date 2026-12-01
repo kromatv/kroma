@@ -7,11 +7,11 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use anyhow::{bail, Context as _, Result};
-use kroma_module_sdk::db::Pool;
+use kroma::db::Pool;
 
 use crate::context::Context;
 use crate::definition::Definition;
-use crate::{engine, template, IndexerConfig, Release};
+use crate::{engine, template, IndexerConfig};
 
 use pace::Pace;
 
@@ -45,20 +45,6 @@ pub struct Session {
 struct SessionState {
     cookie_header: Option<String>,
     logged_in: bool,
-}
-
-/// Releases plus per-path error notes, so an empty result reads apart from a
-/// broken indexer.
-#[derive(Debug, Default)]
-pub struct SearchOutcome {
-    pub releases: Vec<Release>,
-    pub errors: Vec<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum DownloadTarget {
-    Magnet(String),
-    TorrentUrl(String),
 }
 
 impl Session {
@@ -103,8 +89,8 @@ impl Session {
         engine::join_url(&self.rendered_base(), &self.render(path))
     }
 
-    fn base_fetch(&self) -> kroma_module_sdk::http::Fetch {
-        let mut f = kroma_module_sdk::http::Fetch::new()
+    fn base_fetch(&self) -> kroma::http::Fetch {
+        let mut f = kroma::http::Fetch::new()
             .purpose("indexer")
             .max_time(MAX_TIME_SECS)
             .cookie_jar(&self.cookie_jar)

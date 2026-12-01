@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context as _, Result};
-use kroma_module_sdk::primitives::now_ms;
+use kroma::primitives::now_ms;
 
 use super::lock::SyncLock;
 use super::unpack::unpack;
@@ -39,10 +39,10 @@ impl DefinitionStore {
         std::fs::create_dir_all(&tmp).context("create sync tmp")?;
 
         let fetch = match &self.route {
-            Ok(Some(proxy)) => kroma_module_sdk::http::Fetch::new()
+            Ok(Some(proxy)) => kroma::http::Fetch::new()
                 .purpose(PURPOSE)
                 .socks5(proxy.as_str()),
-            Ok(None) => kroma_module_sdk::http::Fetch::new().purpose(PURPOSE),
+            Ok(None) => kroma::http::Fetch::new().purpose(PURPOSE),
             Err(refusal) => bail!("{refusal}"),
         };
         let bytes = fetch

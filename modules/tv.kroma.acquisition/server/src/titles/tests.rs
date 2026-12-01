@@ -1,7 +1,8 @@
+use kroma::axum;
 use axum::http::StatusCode;
-use kroma_module_sdk::domain::RequestKind;
-use kroma_module_sdk::host::testing::StubHost;
-use kroma_module_sdk::host::HostStorage;
+use kroma::domain::RequestKind;
+use kroma::host::testing::StubHost;
+use kroma::host::HostStorage;
 use serde_json::{json, Value};
 
 mod world;
@@ -24,7 +25,7 @@ async fn send(
     path: &str,
     body: Option<Value>,
 ) -> (StatusCode, Value) {
-    admin(routes::<StubHost>(), host, method, path, body).await
+    admin(routes(), host, method, path, body).await
 }
 
 fn watch(host: &StubHost, tmdb_id: u64) {
@@ -44,7 +45,7 @@ async fn a_title_route_without_a_session_is_refused() {
     let host = world(&Fakes::new()).await;
 
     let (status, _) = call(
-        routes::<StubHost>(),
+        routes(),
         &host,
         "GET",
         "/acquisition/cutoff",
@@ -226,7 +227,7 @@ async fn a_librarian_can_read_the_cutoff_list() {
     let host = world(&Fakes::new()).await;
 
     let (status, body) = call(
-        routes::<StubHost>(),
+        routes(),
         &host,
         "GET",
         "/acquisition/cutoff",

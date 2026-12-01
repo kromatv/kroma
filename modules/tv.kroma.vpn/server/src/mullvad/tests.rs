@@ -86,7 +86,7 @@ fn a_country_pick_names_the_country_and_leaves_the_city_open() {
 
 #[test]
 fn connecting_with_no_account_and_nothing_held_asks_for_one() {
-    let dir = kroma_module_sdk::testing::temp_dir("mullvad-none");
+    let dir = kroma::testing::temp_dir("mullvad-none");
 
     let refused = connect(dir.path(), None, "se", None, false).unwrap_err();
 
@@ -95,7 +95,7 @@ fn connecting_with_no_account_and_nothing_held_asks_for_one() {
 
 #[test]
 fn what_this_server_holds_survives_a_restart_and_is_private() {
-    let dir = kroma_module_sdk::testing::temp_dir("mullvad-store");
+    let dir = kroma::testing::temp_dir("mullvad-store");
 
     store::save(dir.path(), &account()).unwrap();
 
@@ -113,7 +113,7 @@ fn what_this_server_holds_survives_a_restart_and_is_private() {
 
 #[test]
 fn a_config_on_this_servers_device_key_is_this_servers_mullvad() {
-    let dir = kroma_module_sdk::testing::temp_dir("mullvad-uses-key");
+    let dir = kroma::testing::temp_dir("mullvad-uses-key");
     store::save(dir.path(), &account()).unwrap();
     let mine = "[Interface]\nPrivateKey = private\n[Peer]\nPublicKey = relay\n";
     let foreign = "[Interface]\nPrivateKey = someone-else\n[Peer]\nPublicKey = relay\n";
@@ -124,7 +124,7 @@ fn a_config_on_this_servers_device_key_is_this_servers_mullvad() {
 
 #[test]
 fn the_relays_this_device_already_uses_are_the_defaults_and_the_kept_places() {
-    let dir = kroma_module_sdk::testing::temp_dir("mullvad-in-use");
+    let dir = kroma::testing::temp_dir("mullvad-in-use");
     store::save(dir.path(), &account()).unwrap();
     let on_key = |host: &str| {
         format!("[Interface]\nPrivateKey = private\n[Peer]\n# Mullvad {host} · Switzerland\nPublicKey = {host}\n")

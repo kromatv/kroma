@@ -2,9 +2,11 @@
 //! configuration: a `_kroma._tcp` service plus the `kroma.local` hostname.
 //! Best-effort — if mDNS can't start the server runs fine without it.
 
-use anyhow::Result;
-use kroma_module_sdk::host::lan::{self, LanService};
-use tracing::info;
+use std::sync::{Mutex, PoisonError};
+
+use kroma::host::lan::{self, LanService};
+use kroma::prelude::*;
+use kroma::tracing::{info, warn};
 
 pub const HOSTNAME: &str = "kroma.local.";
 pub const SERVICE_TYPE: &str = "_kroma._tcp.local.";
@@ -18,31 +20,32 @@ pub fn service(port: u16, instance: &str) -> LanService {
         port,
         properties: vec![
             ("path".to_string(), "/api".to_string()),
-            ("version".to_string(), env!("CARGO_PKG_VERSION").to_string()),
+            ("version".to_string(), kroma::version!().to_string()),
         ],
     }
 }
 
 /// Publish the server until [`lan::withdraw`] or until this module stops.
-pub fn advertise(port: u16, instance: &str) -> Result<u64> {
+pub fn advertise(port: u16, instance: &str) -> kroma::anyhow::Result<u64> {
     info!("mDNS: advertising {HOSTNAME} on :{port} ({SERVICE_TYPE})");
-    lan::announce(service(port, instance)).map_err(anyhow::Error::msg)
+    lan::announce(service(port, instance)).map_err(kroma::anyhow::Error::msg)
 }
 
-pub mod module;
-pub use module::MODULE;
+/// Lifecycle only, no routes: advertises the server between enable and
+/// disable, when the `localDiscovery` setting allows it.
+pub struct MdnsModule;
 
-use std::sync::Mutex;
-
-use kroma_module_sdk::host::{async_trait, HostCtx, ServerModule};
-
-pub const MODULE_ID: &str = "tv.kroma.mdns";
-
-/// Lifecycle-only service, no routes: holds the announcement between enable and
-/// disable, gated on the `localDiscovery` setting.
 #[derive(Default)]
-pub struct MdnsModule {
-    announcement: Mutex<Option<u64>>,
+struct Announcement(Mutex<Option<u64>>);
+
+impl Announcement {
+    fn hold(&self, announcement: u64) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(announcement);
+    }
+
+    fn take(&self) -> Option<u64> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).take()
+    }
 }
 
 // The core's port, not this helper process's: the advertised `.local` address
@@ -51,43 +54,41 @@ fn core_port() -> Option<u16> {
     std::env::var("KROMA_CORE_PORT").ok()?.parse().ok()
 }
 
-#[async_trait]
-impl<S: HostCtx + Clone + Send + Sync + 'static> ServerModule<S> for MdnsModule {
-    fn id(&self) -> &'static str {
-        MODULE_ID
+impl Module for MdnsModule {
+    fn state(&self, _ctx: &Ctx) -> impl Any + Send + Sync {
+        Announcement::default()
     }
 
-    async fn on_enable(&self, host: S) {
-        if !host.setting_bool("localDiscovery", true) {
+    async fn on_enable(&self, ctx: Ctx) {
+        if !ctx.setting_bool("localDiscovery", true) {
             info!("mDNS: local discovery disabled in settings");
             return;
         }
         let Some(port) = core_port() else {
-            tracing::warn!("mDNS: no KROMA_CORE_PORT; not advertising");
+            warn!("mDNS: no KROMA_CORE_PORT; not advertising");
+            return;
+        };
+        let Ok(held) = ctx.state::<Announcement>() else {
             return;
         };
         match advertise(port, "KROMA") {
-            Ok(announcement) => *self.announcement.lock().unwrap() = Some(announcement),
-            Err(e) => tracing::warn!(error = %format!("{e:#}"), "mDNS advertising unavailable"),
+            Ok(announcement) => held.hold(announcement),
+            Err(e) => warn!(error = %format!("{e:#}"), "mDNS advertising unavailable"),
         }
     }
 
-    async fn on_disable(&self, _host: S) {
-        if let Some(announcement) = self.announcement.lock().unwrap().take() {
+    async fn on_disable(&self, ctx: Ctx) {
+        let held = ctx.state::<Announcement>().ok();
+        if let Some(announcement) = held.and_then(|held| held.take()) {
             lan::withdraw(announcement);
         }
     }
 }
 
-pub fn server_module<S: HostCtx + Clone + Send + Sync + 'static>() -> Box<dyn ServerModule<S>> {
-    Box::new(MdnsModule::default())
-}
-
 #[cfg(test)]
 mod tests {
-    use kroma_module_sdk::host::testing::StubHost;
-    use kroma_module_sdk::Module;
-    use serde_json::json;
+    use kroma::serde_json::json;
+    use kroma::testing::{ctx, with_state, StubHost};
 
     use super::*;
 
@@ -101,10 +102,18 @@ mod tests {
     }
 
     fn block_on<F: std::future::Future>(f: F) -> F::Output {
-        tokio::runtime::Builder::new_current_thread()
+        kroma::tokio::runtime::Builder::new_current_thread()
             .build()
             .unwrap()
             .block_on(f)
+    }
+
+    fn enabled_ctx(host: StubHost) -> Ctx {
+        ctx(with_state(&MdnsModule, host))
+    }
+
+    fn announced(ctx: &Ctx) -> Option<u64> {
+        ctx.state::<Announcement>().unwrap().take()
     }
 
     #[test]
@@ -129,7 +138,9 @@ mod tests {
         assert_eq!(published.kind, SERVICE_TYPE);
         assert_eq!(published.host, HOSTNAME);
         assert_eq!(published.port, 4040);
-        assert!(published.properties.contains(&("path".to_string(), "/api".to_string())));
+        assert!(published
+            .properties
+            .contains(&("path".to_string(), "/api".to_string())));
     }
 
     #[test]
@@ -145,49 +156,75 @@ mod tests {
     }
 
     #[test]
-    fn the_module_carries_the_id_its_manifest_declares_and_contributes_nothing_else() {
-        let module = server_module::<StubHost>();
-        assert_eq!(module.id(), MODULE_ID);
-        assert_eq!(MODULE.manifest().id, MODULE_ID);
-        assert!(
-            module.migrations().is_empty(),
-            "a lifecycle-only module owns no tables"
-        );
-        assert!(module.admin_routes(&StubHost::new()).is_none());
-        assert!(module.jobs().is_empty());
+    fn the_published_service_names_the_module_s_version_not_the_crate_s() {
+        let published = service(4040, "KROMA");
+
+        let version = published
+            .properties
+            .iter()
+            .find(|(key, _)| key == "version");
+
+        assert_eq!(version.map(|(_, v)| v.as_str()), Some(kroma::version!()));
+        assert_ne!(kroma::version!(), env!("CARGO_PKG_VERSION"));
     }
 
     #[test]
-    fn discovery_switched_off_in_settings_leaves_nothing_announced() {
-        let module = MdnsModule::default();
-        let host = StubHost::new().with_setting("localDiscovery", json!(false));
+    fn the_module_owns_no_tables_and_serves_no_routes() {
+        assert!(MdnsModule.migrations().is_empty());
+        assert!(MdnsModule.routes().api().is_none());
+    }
 
-        block_on(ServerModule::on_enable(&module, host));
+    #[kroma::test]
+    async fn discovery_switched_off_in_settings_leaves_nothing_announced() {
+        let ctx = enabled_ctx(StubHost::new().with_setting("localDiscovery", json!(false)));
 
-        assert!(module.announcement.lock().unwrap().is_none());
+        MdnsModule.on_enable(ctx.clone()).await;
+
+        assert_eq!(announced(&ctx), None);
     }
 
     #[test]
     fn a_server_that_names_no_port_gets_nothing_advertised_rather_than_a_guessed_one() {
+        let ctx = enabled_ctx(StubHost::new());
+
         with_core_port(|| {
             std::env::remove_var("KROMA_CORE_PORT");
-            let module = MdnsModule::default();
-            block_on(ServerModule::on_enable(&module, StubHost::new()));
-
-            assert!(module.announcement.lock().unwrap().is_none());
+            block_on(MdnsModule.on_enable(ctx.clone()));
         });
+
+        assert_eq!(announced(&ctx), None);
     }
 
     #[test]
-    fn disabling_a_module_that_never_started_advertising_is_a_no_op_the_kernel_can_repeat() {
-        let module = MdnsModule::default();
-        let host = StubHost::new();
+    fn a_network_that_refuses_the_announcement_leaves_nothing_held() {
+        let ctx = enabled_ctx(StubHost::new());
 
-        block_on(async {
-            ServerModule::on_disable(&module, host.clone()).await;
-            ServerModule::on_disable(&module, host).await;
+        with_core_port(|| {
+            std::env::set_var("KROMA_CORE_PORT", "4040");
+            block_on(MdnsModule.on_enable(ctx.clone()));
+            std::env::remove_var("KROMA_CORE_PORT");
         });
 
-        assert!(module.announcement.lock().unwrap().is_none());
+        assert_eq!(announced(&ctx), None);
+    }
+
+    #[kroma::test]
+    async fn disabling_a_module_that_never_started_advertising_is_a_no_op_the_kernel_can_repeat() {
+        let ctx = enabled_ctx(StubHost::new());
+
+        MdnsModule.on_disable(ctx.clone()).await;
+        MdnsModule.on_disable(ctx.clone()).await;
+
+        assert_eq!(announced(&ctx), None);
+    }
+
+    #[kroma::test]
+    async fn disabling_withdraws_what_enabling_held() {
+        let ctx = enabled_ctx(StubHost::new());
+        ctx.state::<Announcement>().unwrap().hold(7);
+
+        MdnsModule.on_disable(ctx.clone()).await;
+
+        assert_eq!(announced(&ctx), None);
     }
 }

@@ -12,8 +12,7 @@
     "directory": "modules/tv.kroma.remote"
   },
   "exports": {
-    ".": "./ui/src/module.ts",
-    "./schemas": "./ui/src/schemas.ts"
+    ".": "./ui/src/module.ts"
   },
   "scripts": {
     "typecheck": "bun check"
@@ -21,6 +20,7 @@
   "dependencies": {
     "@kromatv/module-sdk": "workspace:*",
     "@kromatv/ui": "workspace:*",
+    "@tanstack/react-query": "^5.104.5",
     "zod": "^4.6.7"
   },
   "peerDependencies": {

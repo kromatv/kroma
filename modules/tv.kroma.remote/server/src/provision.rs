@@ -9,7 +9,7 @@ pub(crate) const PROGRAM: &str = "cloudflared";
 /// Have the host fetch the pinned build.
 #[cfg(not(test))]
 pub(crate) async fn fetch() -> Result<(), String> {
-    use kroma_module_sdk::host::{process, run_blocking};
+    use kroma::host::{process, run_blocking};
 
     run_blocking(|| process::ensure(PROGRAM))
         .await

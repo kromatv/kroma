@@ -5,7 +5,7 @@ mod window;
 use anyhow::Result;
 use serde::Serialize;
 
-use kroma_module_sdk::db::Pool;
+use kroma::db::Pool;
 
 use crate::db::{self, BandwidthSample};
 

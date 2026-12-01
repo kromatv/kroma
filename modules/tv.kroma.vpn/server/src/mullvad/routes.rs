@@ -1,17 +1,17 @@
 use std::path::PathBuf;
 
-use axum::extract::State;
-use axum::http::StatusCode;
-use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
-use axum::{Json, Router};
-use kroma_module_sdk::domain::Permission;
-use kroma_module_sdk::host::{json_error, run_blocking, service, AuthUser, HostCtx};
+use kroma::axum::extract::State;
+use kroma::axum::http::StatusCode;
+use kroma::axum::response::{IntoResponse, Response};
+use kroma::axum::routing::{get, post};
+use kroma::axum::{Json, Router};
+use kroma::domain::Permission;
+use kroma::host::{json_error, run_blocking, service, AuthUser, HostCtx};
 use serde::Deserialize;
 use serde_json::json;
 
 use super::ConnectError;
-use crate::routes::bring_up;
+use crate::routes::{bring_up, unfinished};
 use crate::saved::routes::{listed, router_full};
 use crate::saved::{RoutingError, ROUTER_SLOTS};
 use crate::Vpn;
@@ -52,7 +52,7 @@ where
     S: HostCtx + Clone + Send + Sync + 'static,
 {
     Router::new()
-        .route("/vpn/mullvad", post(connect::<S>).delete(disconnect::<S>))
+        .route("/vpn/mullvad", post(connect::<S>))
         .route("/vpn/mullvad/locations", get(locations::<S>))
         .route("/vpn/mullvad/devices/remove", post(remove_device::<S>))
         .route("/vpn/mullvad/router", post(add_to_router::<S>))
@@ -174,17 +174,14 @@ async fn add_to_router<S: HostCtx + Clone + Send + Sync + 'static>(
     Ok(listed(&state))
 }
 
-async fn disconnect<S: HostCtx + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-) -> Result<Response, Response> {
-    state.require(&user, Permission::SettingsManage)?;
-    let held = dir(&state);
+#[kroma::delete("/vpn/mullvad", requires = "settings.manage")]
+pub(crate) async fn disconnect(ctx: kroma::Ctx) -> kroma::Result<()> {
+    let held = dir(&**ctx);
     run_blocking(move || super::forget(&held))
         .await
-        .map_err(|_| failed())?;
-    bring_up(&state, String::new()).await;
-    Ok(StatusCode::NO_CONTENT.into_response())
+        .map_err(|_| unfinished())?;
+    bring_up(&*ctx, String::new()).await;
+    Ok(())
 }
 
 async fn remove_device<S: HostCtx + Clone + Send + Sync + 'static>(

@@ -1,12 +1,12 @@
 mod people;
 
 use anyhow::{bail, Result};
+use kroma::points::{Counts, Library, Survey, SurveyAsk, User};
 
 use crate::failure::Failure;
 use crate::plex::Plex;
 use crate::server::{item_type, listing, Ask, Section, Server};
 use crate::store::{self, ServerKey};
-use crate::wire::{Counts, Library, Survey, SurveyAsk, User};
 
 use people::{people, Listed};
 
@@ -32,7 +32,7 @@ impl Plex {
             libraries: held.libraries,
             users: self.users(key)?,
             counts: held.counts,
-            left_behind: held.left_behind,
+            left_behind: held.left_behind.into_iter().map(str::to_owned).collect(),
         })
     }
 
@@ -65,6 +65,7 @@ fn held(server: &Server<'_>) -> Result<Held, Failure> {
     let sections = server.sections()?;
     let counts = Counts {
         titles: titles_held(server, &sections)?,
+        states: None,
         plays: server.total(Ask::small("/status/sessions/history/all"))?,
     };
     Ok(Held {

@@ -1,12 +1,12 @@
 use std::path::PathBuf;
 
-use axum::extract::{Path, State};
-use axum::http::StatusCode;
-use axum::response::{IntoResponse, Response};
-use axum::routing::{delete, post, put};
-use axum::{Json, Router};
-use kroma_module_sdk::domain::Permission;
-use kroma_module_sdk::host::{json_error, run_blocking, service, AuthUser, HostCtx};
+use kroma::axum::extract::{Path, State};
+use kroma::axum::http::StatusCode;
+use kroma::axum::response::{IntoResponse, Response};
+use kroma::axum::routing::{delete, post, put};
+use kroma::axum::{Json, Router};
+use kroma::domain::Permission;
+use kroma::host::{json_error, run_blocking, service, AuthUser, HostCtx};
 use serde::Deserialize;
 use serde_json::json;
 

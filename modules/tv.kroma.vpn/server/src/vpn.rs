@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
-use kroma_module_sdk::host::HostCtx;
+use kroma::host::HostCtx;
 
 use crate::bridge::Bridge;
 use crate::provision;
@@ -12,7 +12,7 @@ use crate::routed::{retire_routed, Routed};
 pub struct Vpn {
     pub(crate) data_dir: PathBuf,
     pub(crate) main: Arc<Bridge>,
-    pub(crate) routed: tokio::sync::Mutex<BTreeMap<String, Routed>>,
+    pub(crate) routed: kroma::tokio::sync::Mutex<BTreeMap<String, Routed>>,
     // Latched by `stop` so an `apply` racing the shutdown - a `PUT /vpn` still
     // draining while the process exits - can't bring the bridge back up.
     pub(crate) stopping: AtomicBool,
@@ -24,15 +24,15 @@ pub(crate) fn base_port(host: &dyn HostCtx) -> u16 {
 }
 
 impl Vpn {
-    pub fn new(data_dir: PathBuf) -> Arc<Self> {
+    pub fn new(data_dir: PathBuf) -> Self {
         let dir = data_dir.join("vpn");
-        Arc::new(Self {
+        Self {
             main: Bridge::new(dir.clone(), dir),
             data_dir,
-            routed: tokio::sync::Mutex::new(BTreeMap::new()),
+            routed: kroma::tokio::sync::Mutex::new(BTreeMap::new()),
             stopping: AtomicBool::new(false),
             exit: std::sync::Mutex::new(None),
-        })
+        }
     }
 
     pub(crate) fn dir(&self) -> PathBuf {
@@ -106,8 +106,8 @@ mod tests {
     use std::os::unix::fs::PermissionsExt;
 
     use crate::test_support::{configured_host, eventually, install_script, vpn_for, RUNNING};
-    use kroma_module_sdk::host::testing::StubHost;
-    use kroma_module_sdk::host::HostCtx;
+    use kroma::testing::StubHost;
+    use kroma::host::HostCtx;
 
     #[tokio::test]
     async fn apply_without_a_config_starts_nothing() {

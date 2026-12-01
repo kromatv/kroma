@@ -12,8 +12,8 @@ Layout: `server/` (the crate), `module.json` (manifest), `audit.json` (what
 ## One reader, two servers
 
 Emby and Jellyfin speak APIs of one family, so this module has no reader of its
-own. Its crate runs the routes of `tv.kroma.import.jellyfin` with that crate's
-Emby dialect (`EMBY` in its `server/src/dialect.rs`): the same calls under
+own. Its crate answers with the `Reader` of `tv.kroma.import.jellyfin` over that
+crate's Emby dialect (`EMBY` in its `server/src/dialect.rs`): the same calls under
 `/emby/`, the `Emby` authorization scheme, and Emby's `/Query` forms of the user
 and library lists. What it reads, what it leaves behind and what it keeps are
 the Jellyfin importer's, in [its README](../tv.kroma.import.jellyfin/README.md).

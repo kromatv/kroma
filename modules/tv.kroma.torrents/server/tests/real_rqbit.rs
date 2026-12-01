@@ -83,7 +83,7 @@ fn finished(client: &dyn DownloadClient, client_ref: &str) -> kroma_torrent::Tor
 }
 
 struct World {
-    _dir: kroma_module_sdk::testing::TempDir,
+    _dir: kroma::testing::TempDir,
     root: PathBuf,
     folder: PathBuf,
     program: String,
@@ -94,7 +94,7 @@ struct World {
 
 fn world(tag: &str) -> Option<World> {
     let program = std::env::var("KROMA_TEST_RQBIT").ok()?;
-    let dir = kroma_module_sdk::testing::temp_dir(tag);
+    let dir = kroma::testing::temp_dir(tag);
     let root = dir.path().to_path_buf();
     let folder = root.join("downloads").join("one");
     std::fs::create_dir_all(&folder).unwrap();
@@ -247,7 +247,7 @@ async fn the_real_api_refuses_a_caller_without_the_password() {
     };
     let engine = world.engine().await;
 
-    let answer = kroma_module_sdk::http::Fetch::new()
+    let answer = kroma::http::Fetch::new()
         .purpose("probe")
         .get(&format!("http://127.0.0.1:{}/torrents", world.port))
         .unwrap();

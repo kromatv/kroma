@@ -1,0 +1,624 @@
+{
+  "$schema": "https://modules.kroma.tv/schemas/1/points.json",
+  "definer": "tv.kroma.torrents",
+  "points": {
+    "client": {
+      "version": 1,
+      "revision": 1,
+      "answers": "named",
+      "doc": "A download engine that hands a release to a download client and reports on it. Each engine answers under its client kind. Every call carries the configured client it is for.",
+      "methods": {
+        "caps": {
+          "ask": "ClientCall",
+          "answer": "Caps",
+          "doc": "What the engine downloads. The consumer also sends an empty args object, which every provider ignores. A failed call reads as torrent only.",
+          "examples": [
+            {
+              "ask": {
+                "client": { "url": "http://127.0.0.1:9", "username": "u", "password": "p" }
+              },
+              "answer": { "protocols": ["usenet"] }
+            },
+            { "answer": { "protocols": ["torrent"], "torrent_file": true, "batch_status": true } }
+          ]
+        },
+        "test": {
+          "ask": "ClientCall",
+          "answer": "string",
+          "doc": "A reachability probe. Answers a version line to show the admin. The consumer also sends an empty args object.",
+          "examples": [
+            {
+              "ask": {
+                "client": {
+                  "kind": "qbittorrent",
+                  "url": "http://127.0.0.1:9",
+                  "username": "u",
+                  "password": "p",
+                  "settings": { "apiKey": "k" }
+                }
+              }
+            },
+            { "answer": "engine at http://nas:8080 as u" }
+          ]
+        },
+        "add": {
+          "ask": "AddCall",
+          "answer": "string",
+          "limits": { "askBytes": 16777216 },
+          "doc": "Answers the client_ref the engine gave the new download. The consumer attaches a .torrent of at most 8 MiB before base64, and only to an engine whose caps say torrent_file. qbittorrent accepts 16 MiB asks; the other engines keep the 2 MiB default.",
+          "examples": [
+            {
+              "ask": {
+                "client": { "url": "http://127.0.0.1:9", "username": "u", "password": "p" },
+                "args": {
+                  "magnet_or_url": "magnet:?xt=urn:btih:AB",
+                  "protocol": "torrent",
+                  "name": "The.Matrix",
+                  "download_dir": "/downloads",
+                  "label": "kroma"
+                }
+              }
+            },
+            {
+              "ask": {
+                "client": { "url": "http://127.0.0.1:9", "username": "u", "password": "p" },
+                "args": {
+                  "protocol": "usenet",
+                  "magnet_or_url": "http://127.0.0.1:9/a.nzb",
+                  "name": "Some.Show",
+                  "download_dir": null,
+                  "label": "kroma"
+                }
+              }
+            },
+            {
+              "ask": {
+                "client": { "url": "http://127.0.0.1:9" },
+                "args": {
+                  "magnet_or_url": "https://tracker.invalid/download/1",
+                  "label": "kroma",
+                  "torrent_b64": "ZDQ6aW5mb2Vl",
+                  "info_hash": "0123456789abcdef0123456789abcdef01234567"
+                }
+              }
+            }
+          ]
+        },
+        "status": {
+          "ask": "RefCall",
+          "answer": "Status?",
+          "envelope": "bare",
+          "doc": "null when the engine no longer knows the download. A failure is HTTP 502 with text, except the embedded rqbit engine, which answers null on a failure too. The consumer treats both as no status.",
+          "examples": [
+            {
+              "ask": {
+                "client": { "url": "http://127.0.0.1:9", "username": "u", "password": "p" },
+                "args": { "client_ref": "abc" }
+              }
+            },
+            {
+              "answer": {
+                "client_ref": "n",
+                "name": "The.Film",
+                "info_hash": null,
+                "progress": 0.5,
+                "state": "processing",
+                "down_bps": 7,
+                "up_bps": 0,
+                "peers": 0,
+                "peers_seen": 0,
+                "size_bytes": 5,
+                "save_path": "/complete/The.Film",
+                "files": [],
+                "error": null,
+                "lifetime_downloaded_bytes": 3,
+                "lifetime_uploaded_bytes": 0
+              }
+            },
+            { "answer": null }
+          ]
+        },
+        "statuses": {
+          "ask": "RefsCall",
+          "answer": "[Status]",
+          "optional": true,
+          "doc": "Every download of client_refs the engine still knows. A forgotten one is absent, and file lists may be empty. Only qbittorrent serves it, and the consumer calls it only when caps says batch_status. It is missing from the manifest's declared methods.",
+          "examples": [
+            {
+              "ask": {
+                "client": { "url": "http://127.0.0.1:9", "username": "u", "password": "p" },
+                "args": { "client_refs": ["abc"] }
+              }
+            }
+          ]
+        },
+        "pause": {
+          "ask": "RefCall",
+          "answer": "unit",
+          "examples": [
+            {
+              "ask": {
+                "client": { "url": "http://127.0.0.1:9", "username": "u", "password": "p" },
+                "args": { "client_ref": "abc" }
+              }
+            }
+          ]
+        },
+        "resume": {
+          "ask": "RefCall",
+          "answer": "unit",
+          "examples": [
+            {
+              "ask": {
+                "client": { "url": "http://127.0.0.1:9", "username": "u", "password": "p" },
+                "args": { "client_ref": "abc" }
+              }
+            }
+          ]
+        },
+        "reannounce": {
+          "ask": "RefCall",
+          "answer": "unit",
+          "doc": "Best effort. The usenet engines answer Ok without doing anything.",
+          "examples": [
+            {
+              "ask": {
+                "client": { "url": "http://127.0.0.1:9", "username": "u", "password": "p" },
+                "args": { "client_ref": "7" }
+              },
+              "answer": null
+            }
+          ]
+        },
+        "remove": {
+          "ask": "RemoveCall",
+          "answer": "unit",
+          "examples": [
+            {
+              "ask": {
+                "client": { "url": "http://127.0.0.1:9", "username": "u", "password": "p" },
+                "args": { "client_ref": "abc", "delete_data": true }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "grab": {
+      "version": 1,
+      "revision": 1,
+      "answers": "one",
+      "doc": "Hand a release to the download queue, and read the kill switch a grab must respect.",
+      "methods": {
+        "grab": {
+          "ask": "GrabSpec",
+          "answer": "DownloadRow",
+          "doc": "Records the grab in the ledger and answers its row.",
+          "examples": [
+            {
+              "ask": {
+                "magnet_or_url": "magnet:?xt=urn:btih:AB",
+                "protocol": "torrent",
+                "kind": "movie",
+                "tmdb_id": 603,
+                "release_title": "The.Matrix.1999.1080p",
+                "wanted_ids": ["w1"],
+                "upgrade": true
+              }
+            },
+            {
+              "ask": {
+                "magnet_or_url": "magnet:?xt=urn:btih:AB",
+                "kind": "movie",
+                "tmdb_id": 603,
+                "release_title": "The.Matrix.1999.1080p",
+                "request_id": "req-1"
+              },
+              "answer": {
+                "id": "d1",
+                "request_id": "req-1",
+                "kind": "movie",
+                "tmdb_id": 603,
+                "release_title": "The.Matrix.1999.1080p",
+                "magnet_or_url": "magnet:?xt=urn:btih:AB",
+                "status": "grabbed",
+                "client_id": "c1",
+                "client_ref": "r1",
+                "progress": 0.0,
+                "grabbed_at": 1
+              }
+            }
+          ]
+        },
+        "list-files": {
+          "ask": "MagnetAsk",
+          "answer": "[FileEntry]",
+          "doc": "A torrent's files without downloading it. Only the embedded rqbit engine can list them; with any other torrent client it answers Err.",
+          "examples": [
+            {
+              "ask": { "magnet_or_url": "magnet:?xt=1" },
+              "answer": [{ "index": 0, "path": "a.mkv", "size_bytes": 42 }]
+            }
+          ]
+        },
+        "gate-open": {
+          "answer": "bool",
+          "envelope": "bare",
+          "doc": "Whether any grab can go out now. Never answers 502. A closed gate and a manager that is not running both answer false.",
+          "examples": [{ "answer": false }, { "answer": true }]
+        },
+        "held": {
+          "answer": "[string]",
+          "envelope": "bare",
+          "doc": "The protocols the kill switch holds right now. Never answers 502. Nothing held, or no manager running, answers an empty list."
+        },
+        "activate": {
+          "ask": "IdAsk",
+          "answer": "bool",
+          "doc": "Hands a recorded row to its engine now. false when no row has that id.",
+          "examples": [
+            { "ask": { "id": "d1" }, "answer": true },
+            { "ask": { "id": "ghost" }, "answer": false }
+          ]
+        },
+        "drop-data": {
+          "ask": "IdAsk",
+          "answer": "bool",
+          "doc": "Queues the row's data for removal by the monitor and keeps the row. false when no row has that id.",
+          "examples": [
+            { "ask": { "id": "d1" }, "answer": true },
+            { "ask": { "id": "ghost" }, "answer": false }
+          ]
+        }
+      }
+    },
+    "db": {
+      "version": 1,
+      "revision": 1,
+      "answers": "one",
+      "doc": "The download ledger an import pass reads and writes.",
+      "methods": {
+        "completed": {
+          "answer": "[DownloadRow]",
+          "doc": "Rows the engine finished and nothing has imported yet, each with content_rel_paths. A torrent whose file list cannot be recovered yet is left out until it can.",
+          "examples": [
+            {
+              "answer": [
+                {
+                  "id": "done",
+                  "kind": "movie",
+                  "tmdb_id": 603,
+                  "release_title": "The.Matrix.1999.1080p",
+                  "magnet_or_url": "magnet:?xt=1",
+                  "status": "completed",
+                  "save_path": "/downloads/x",
+                  "content_rel_paths": ["Pack/The.Matrix.mkv", "Pack/sample.mkv"]
+                }
+              ]
+            },
+            { "answer": [] }
+          ]
+        },
+        "mark-imported": {
+          "ask": "Imported",
+          "answer": "unit",
+          "examples": [{ "ask": { "id": "d1", "paths": ["/m/a.mkv"], "now_ms": 42 } }]
+        },
+        "set-status": {
+          "ask": "StatusChange",
+          "answer": "bool",
+          "doc": "false when no row has that id.",
+          "examples": [
+            { "ask": { "id": "nobody", "status": "failed", "error": "why" }, "answer": false },
+            { "ask": { "id": "d1", "status": "failed" } }
+          ]
+        }
+      }
+    },
+    "vpn": {
+      "version": 1,
+      "revision": 1,
+      "answers": "one",
+      "doc": "The download engine's kill switch and the traffic it carried, read by the VPN admin page. Keys are camelCase except seal-check's, which are snake_case. Every method answers null when no download manager is running and never answers 502.",
+      "methods": {
+        "status": {
+          "answer": "VpnStatus?",
+          "envelope": "bare",
+          "examples": [
+            { "answer": { "connected": true, "exitIp": "203.0.113.7", "paused": false } },
+            { "answer": null }
+          ]
+        },
+        "seal-check": {
+          "answer": "Seal?",
+          "envelope": "bare",
+          "doc": "Checks now whether peer traffic leaves through the bridge.",
+          "examples": [
+            {
+              "answer": {
+                "sealed": false,
+                "proxied_ip": "198.51.100.2",
+                "direct_ip": "203.0.113.7",
+                "error": null
+              }
+            },
+            { "answer": { "sealed": false, "error": "the bridge is down" } },
+            { "answer": null }
+          ]
+        },
+        "restart": {
+          "answer": "bool?",
+          "envelope": "bare",
+          "doc": "Restarts the engine after the tunnel's configuration changed. Answers true once the restart begins. The VPN module ignores the answer.",
+          "examples": [{ "answer": null }]
+        },
+        "bandwidth": {
+          "ask": "BandwidthAsk",
+          "answer": "BandwidthView?",
+          "envelope": "bare",
+          "examples": [
+            { "ask": { "range": "24h" } },
+            {
+              "answer": {
+                "range": "7d",
+                "stepSecs": 3600,
+                "series": { "sealedDown": [10, 20] },
+                "totals": { "sealedDownBytes": 30, "unsealedSecs": 120 },
+                "bridgeConfigured": true
+              }
+            },
+            { "answer": null }
+          ]
+        }
+      }
+    }
+  },
+  "types": {
+    "Client": {
+      "doc": "One configured download client, sent with every call. Each engine reads only what it needs: sabnzbd reads url and settings, the others url, username and password, and rqbit none of it.",
+      "fields": {
+        "kind": {
+          "type": "string",
+          "doc": "The engine the client row names, which is also the contribution id that answers."
+        },
+        "url": "string",
+        "username": "string",
+        "password": { "type": "string", "secret": true },
+        "settings": {
+          "type": "{string}",
+          "secret": true,
+          "doc": "The add-form fields the engine declares beyond the URL and the credentials, by key. Values are strings; sabnzbd reads apiKey from here."
+        }
+      }
+    },
+    "ClientCall": { "fields": { "client": "Client" } },
+    "AddArgs": {
+      "fields": {
+        "magnet_or_url": "string",
+        "protocol": {
+          "type": "string",
+          "doc": "torrent or usenet; empty reads as torrent. qbittorrent and transmission do not read it, so they do not refuse a usenet release."
+        },
+        "name": {
+          "type": "string",
+          "doc": "The release name. Read by sabnzbd, nzbget and rqbit only."
+        },
+        "download_dir": {
+          "type": "string?",
+          "doc": "null means the engine's own default. sabnzbd and nzbget do not read it."
+        },
+        "label": "string",
+        "torrent_b64": {
+          "type": "string?",
+          "omit": "none",
+          "doc": "The .torrent file, base64, sent only to an engine whose caps say torrent_file. Only qbittorrent reads it."
+        },
+        "info_hash": {
+          "type": "string?",
+          "omit": "none",
+          "doc": "The v1 info hash of torrent_b64, sent with it. null when the file has no readable info dictionary."
+        }
+      }
+    },
+    "AddCall": { "fields": { "client": "Client", "args": "AddArgs" } },
+    "Ref": { "fields": { "client_ref": "string" } },
+    "RefCall": { "fields": { "client": "Client", "args": "Ref" } },
+    "Refs": { "fields": { "client_refs": "[string]" } },
+    "RefsCall": { "fields": { "client": "Client", "args": "Refs" } },
+    "Removal": { "fields": { "client_ref": "string", "delete_data": "bool" } },
+    "RemoveCall": { "fields": { "client": "Client", "args": "Removal" } },
+    "Caps": {
+      "fields": {
+        "protocols": { "type": "[string]", "doc": "Empty reads as torrent." },
+        "torrent_file": {
+          "type": "bool",
+          "doc": "Whether add reads torrent_b64. Only qbittorrent sends it; the others leave it out."
+        },
+        "batch_status": {
+          "type": "bool",
+          "doc": "Whether statuses is served. Only qbittorrent sends it; the others leave it out."
+        }
+      }
+    },
+    "State": {
+      "doc": "processing is a finished transfer the client still verifies, repairs, unpacks or moves. failed will not retry; error may recover. The usenet engines never send seeding, and qbittorrent and transmission never send processing or failed.",
+      "enum": [
+        "queued",
+        "downloading",
+        "seeding",
+        "paused",
+        "processing",
+        "completed",
+        "failed",
+        "error"
+      ],
+      "other": "error"
+    },
+    "Status": {
+      "doc": "Every provider sends all fifteen keys. Today's torrents reader fails the poll on a missing key, except the nullable ones and the two lifetime counters.",
+      "fields": {
+        "client_ref": "string",
+        "name": "string",
+        "info_hash": "string?",
+        "progress": { "type": "f64", "doc": "From 0 to 1." },
+        "state": "State",
+        "down_bps": "u64",
+        "up_bps": "u64",
+        "peers": "u32",
+        "peers_seen": "u32",
+        "size_bytes": "u64",
+        "save_path": "string?",
+        "files": "[string]",
+        "error": "string?",
+        "lifetime_downloaded_bytes": { "type": "u64", "aliases": ["downloaded_bytes"] },
+        "lifetime_uploaded_bytes": { "type": "u64", "aliases": ["uploaded_bytes"] }
+      }
+    },
+    "GrabSpec": {
+      "doc": "Everything the queue needs to grab a release and import it. acquisition writes every field.",
+      "fields": {
+        "magnet_or_url": "string",
+        "protocol": {
+          "type": "string",
+          "doc": "The name the indexer engine gave the release, which picks the download client. Empty reads as torrent."
+        },
+        "kind": "string",
+        "tmdb_id": {
+          "type": "u64",
+          "doc": "0 means none. acquisition writes a plain integer; torrents reads 0 and null as none."
+        },
+        "title": "string?",
+        "year": "u32?",
+        "season": "u32?",
+        "episodes": "[u32]?",
+        "release_title": "string",
+        "indexer_id": "string?",
+        "size_bytes": "u64?",
+        "score": "i32?",
+        "score_breakdown": "string?",
+        "request_id": "string?",
+        "wanted_ids": "[string]",
+        "only_files": {
+          "type": "[u32]?",
+          "doc": "File indexes to download. null means every file."
+        },
+        "details_url": "string?",
+        "upgrade": {
+          "type": "bool",
+          "doc": "The grab replaces media already on disk, so the import clears what it supersedes."
+        }
+      }
+    },
+    "MatchSource": {
+      "doc": "How a download's title was decided. pinned stops the automatic pass looking again; none is that pass having looked and found nothing.",
+      "enum": ["auto", "pinned", "none"],
+      "other": "auto"
+    },
+    "DownloadRow": {
+      "doc": "A ledger row. torrents writes every field; acquisition reads twenty of them and defaults the rest.",
+      "fields": {
+        "id": "string",
+        "client_id": "string",
+        "client_ref": { "type": "string", "doc": "Empty while the row has not reached an engine." },
+        "request_id": "string?",
+        "kind": "string",
+        "tmdb_id": { "type": "u64", "doc": "0 means no title is resolved." },
+        "title": "string?",
+        "year": "u32?",
+        "season": "u32?",
+        "episodes": "[u32]?",
+        "release_title": "string",
+        "indexer_id": "string?",
+        "info_hash": "string?",
+        "magnet_or_url": "string",
+        "size_bytes": "u64?",
+        "score": "i32?",
+        "score_breakdown": "string?",
+        "status": {
+          "type": "string",
+          "doc": "The ledger's status word, such as queued, downloading, paused, completed, imported, failed or removed. A free string on both ends."
+        },
+        "progress": { "type": "f64", "doc": "From 0 to 1." },
+        "save_path": "string?",
+        "imported_paths": "[string]?",
+        "error": "string?",
+        "grabbed_at": "i64",
+        "completed_at": "i64?",
+        "imported_at": "i64?",
+        "details_url": "string?",
+        "only_files": "[u32]?",
+        "upgrade": "bool",
+        "lifetime_downloaded_bytes": "u64",
+        "lifetime_uploaded_bytes": "u64",
+        "match_source": "MatchSource?",
+        "protocol": "string",
+        "content_rel_paths": {
+          "type": "[string]",
+          "doc": "The files the download holds, relative to save_path. Only completed fills it; grab leaves it out, which reads as empty."
+        }
+      }
+    },
+    "MagnetAsk": { "fields": { "magnet_or_url": "string" } },
+    "FileEntry": { "fields": { "index": "u32", "path": "string", "size_bytes": "u64" } },
+    "IdAsk": { "fields": { "id": "string" } },
+    "Imported": { "fields": { "id": "string", "paths": "[string]", "now_ms": "i64" } },
+    "StatusChange": {
+      "fields": {
+        "id": "string",
+        "status": { "type": "string", "doc": "A free string, as DownloadRow.status." },
+        "error": { "type": "string?", "doc": "The reason, when the row failed." }
+      }
+    },
+    "VpnStatus": {
+      "fields": { "connected": "bool", "exitIp": "string?", "paused": "bool" }
+    },
+    "Seal": {
+      "fields": {
+        "sealed": "bool",
+        "proxied_ip": "string?",
+        "direct_ip": "string?",
+        "error": "string?"
+      }
+    },
+    "Range": {
+      "doc": "A bandwidth window. torrents reads any other word as 24h.",
+      "enum": ["12h", "24h", "7d", "30d", "90d", "1y", "all"],
+      "other": "24h"
+    },
+    "BandwidthAsk": { "fields": { "range": "Range" } },
+    "BandwidthSeries": {
+      "doc": "One value per bucket, oldest first, every list the same length.",
+      "fields": {
+        "sealedDown": "[u64]",
+        "sealedUp": "[u64]",
+        "unsealedDown": "[u64]",
+        "unsealedUp": "[u64]",
+        "bypassDown": "[u64]",
+        "bypassUp": "[u64]",
+        "unsealedSecs": "[i64]"
+      }
+    },
+    "BandwidthTotals": {
+      "fields": {
+        "sealedDownBytes": "u64",
+        "sealedUpBytes": "u64",
+        "unsealedDownBytes": "u64",
+        "unsealedUpBytes": "u64",
+        "bypassDownBytes": "u64",
+        "bypassUpBytes": "u64",
+        "sealedSecs": "i64",
+        "unsealedSecs": "i64"
+      }
+    },
+    "BandwidthView": {
+      "fields": {
+        "range": "Range",
+        "startedAt": "i64",
+        "stepSecs": "i64",
+        "series": "BandwidthSeries",
+        "totals": "BandwidthTotals",
+        "bridgeConfigured": "bool"
+      }
+    }
+  }
+}

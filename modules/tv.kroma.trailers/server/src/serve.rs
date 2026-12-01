@@ -1,130 +1,98 @@
-use std::sync::Arc;
+use kroma::points::{trailer, TrailerFetch, TrailerFetched, TrailerSlice, TrailerVideo};
+use kroma::{blocking, Ctx, Error, Result};
 
-use axum::http::{header, StatusCode};
-use axum::response::{IntoResponse, Response};
-use axum::routing::post;
-use axum::{Extension, Json, Router};
-use kroma_module_sdk::host::{port_reply, run_blocking};
-use serde::Deserialize;
-
-use crate::trailers::{Fetched, Trailers, VideoId};
+use crate::trailers::{Trailers, VideoId};
 
 const DEFAULT_MAX_HEIGHT: u32 = 1080;
 
 /// The `trailer` point as this module answers it: `fetch` a video into the
 /// module's folder, `read` the finished MP4 back a slice at a time, and
 /// `forget` it once the core holds its own copy.
-pub fn routes<S: Clone + Send + Sync + 'static>(trailers: Arc<Trailers>) -> Router<S> {
-    Router::new()
-        .route("/_port/trailer/fetch", post(fetch))
-        .route("/_port/trailer/read", post(read))
-        .route("/_port/trailer/forget", post(forget))
-        .layer(Extension(trailers))
-}
+pub(crate) struct Trailer;
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct FetchBody {
-    video: String,
-    #[serde(default)]
-    max_height: Option<u32>,
-}
+impl trailer::Provider for Trailer {
+    async fn fetch(&self, ctx: Ctx, ask: TrailerFetch) -> Result<TrailerFetched> {
+        let max_height = ask.max_height.unwrap_or(DEFAULT_MAX_HEIGHT);
+        on_trailers(&ctx, move |trailers| {
+            trailers.fetch(&VideoId::parse(&ask.video)?, max_height)
+        })
+        .await
+    }
 
-#[derive(Deserialize)]
-struct ReadBody {
-    video: String,
-    offset: u64,
-    length: u64,
-}
+    async fn read(&self, ctx: Ctx, ask: TrailerSlice) -> Result<Vec<u8>> {
+        let trailers = ctx.state::<Trailers>()?;
+        blocking(move || {
+            let video = VideoId::parse(&ask.video).map_err(not_found)?;
+            trailers
+                .read(&video, ask.offset, ask.length)
+                .map_err(not_found)
+        })
+        .await
+    }
 
-#[derive(Deserialize)]
-struct ForgetBody {
-    video: String,
-}
-
-async fn fetch(
-    Extension(trailers): Extension<Arc<Trailers>>,
-    Json(body): Json<FetchBody>,
-) -> Json<Result<Fetched, String>> {
-    port_reply(move || {
-        let video = VideoId::parse(&body.video)?;
-        trailers.fetch(&video, body.max_height.unwrap_or(DEFAULT_MAX_HEIGHT))
-    })
-    .await
-}
-
-async fn read(
-    Extension(trailers): Extension<Arc<Trailers>>,
-    Json(body): Json<ReadBody>,
-) -> Response {
-    let answered = run_blocking(move || {
-        let video = VideoId::parse(&body.video)?;
-        trailers.read(&video, body.offset, body.length)
-    })
-    .await;
-    match answered {
-        Ok(Ok(bytes)) => {
-            ([(header::CONTENT_TYPE, "application/octet-stream")], bytes).into_response()
-        }
-        Ok(Err(error)) => (StatusCode::NOT_FOUND, format!("{error:#}")).into_response(),
-        Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    async fn forget(&self, ctx: Ctx, ask: TrailerVideo) -> Result<()> {
+        on_trailers(&ctx, move |trailers| {
+            trailers.forget(&VideoId::parse(&ask.video)?)
+        })
+        .await
     }
 }
 
-async fn forget(
-    Extension(trailers): Extension<Arc<Trailers>>,
-    Json(body): Json<ForgetBody>,
-) -> Json<Result<(), String>> {
-    port_reply(move || trailers.forget(&VideoId::parse(&body.video)?)).await
+fn not_found(failure: anyhow::Error) -> Error {
+    Error::not_found(format!("{failure:#}"))
+}
+
+async fn on_trailers<T: Send + 'static>(
+    ctx: &Ctx,
+    work: impl FnOnce(&Trailers) -> anyhow::Result<T> + Send + 'static,
+) -> Result<T> {
+    let trailers = ctx.state::<Trailers>()?;
+    blocking(move || Ok(work(&trailers)?)).await
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use kroma::serde_json::{json, Value};
+    use kroma::testing::TestApp;
 
-    use axum::body::{to_bytes, Body};
-    use axum::http::Request;
-    use kroma_module_sdk::testing::temp_dir;
-    use tower::ServiceExt;
+    use crate::TrailersModule;
 
-    fn post_json(path: &str, body: &str) -> Request<Body> {
-        Request::post(path)
-            .header(header::CONTENT_TYPE, "application/json")
-            .body(Body::from(body.to_string()))
-            .unwrap()
-    }
-
-    #[tokio::test]
+    #[kroma::test]
     async fn a_read_of_a_trailer_never_fetched_is_a_404() {
-        let dir = temp_dir("trailers-serve");
-        let app: Router = routes(Arc::new(Trailers::new(dir.path())));
+        let app = TestApp::new(TrailersModule);
+        let slice = json!({ "video": "qu5n7RALVpE", "offset": 0, "length": 10 });
 
-        let response = app
-            .oneshot(post_json(
-                "/_port/trailer/read",
-                r#"{"video":"qu5n7RALVpE","offset":0,"length":10}"#,
-            ))
-            .await
-            .unwrap();
+        let response = app.post("/_port/trailer/read", slice).await;
 
-        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+        assert_eq!(response.status(), 404);
     }
 
-    #[tokio::test]
+    #[kroma::test]
     async fn a_fetch_of_a_malformed_id_answers_the_error_envelope() {
-        let dir = temp_dir("trailers-serve");
-        let app: Router = routes(Arc::new(Trailers::new(dir.path())));
+        let app = TestApp::new(TrailersModule);
 
-        let response = app
-            .oneshot(post_json("/_port/trailer/fetch", r#"{"video":"../x"}"#))
+        let answer: Value = app
+            .post("/_port/trailer/fetch", json!({ "video": "../x" }))
             .await
-            .unwrap();
+            .json();
 
-        let body = to_bytes(response.into_body(), 1 << 16).await.unwrap();
-        let answer: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert!(answer["Err"]
             .as_str()
             .unwrap()
             .contains("not a YouTube video id"));
     }
+
+    #[kroma::test]
+    async fn forgetting_a_trailer_never_fetched_is_not_an_error() {
+        let app = TestApp::new(TrailersModule);
+
+        let answer: Value = app
+            .post("/_port/trailer/forget", json!({ "video": "qu5n7RALVpE" }))
+            .await
+            .json();
+
+        assert_eq!(answer, json!({ "Ok": null }));
+    }
+
+    mod conformance;
 }

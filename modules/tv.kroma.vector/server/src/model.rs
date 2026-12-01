@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use kroma_module_sdk::pinned::{self, PinnedFile};
+use kroma::pinned::{self, PinnedFile};
 
 const SPEC: &str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2";
 const REVISION: &str = "e8f8c211226b894fcb81acc59f3b34ba3efd5f42";
@@ -65,7 +65,7 @@ fn url(file: &PinnedFile<'_>) -> String {
 
 #[cfg(test)]
 mod tests {
-    use kroma_module_sdk::testing::temp_dir;
+    use kroma::testing::temp_dir;
 
     use super::*;
 

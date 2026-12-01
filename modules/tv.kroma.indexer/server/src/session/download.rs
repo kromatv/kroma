@@ -5,9 +5,9 @@ use scraper::ElementRef;
 use crate::context::Context;
 use crate::definition::Download;
 use crate::selector;
-use crate::{engine, template, Release};
+use crate::{engine, template, DownloadTarget, Release};
 
-use super::{DownloadTarget, Session};
+use super::Session;
 
 impl Session {
     /// Turn a search result into something grabbable: its magnet if present,

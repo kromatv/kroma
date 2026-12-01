@@ -24,8 +24,8 @@ pub use targets::{
     targets_for_scope, targets_for_wanted, wanted_ids_by, SearchScope, SearchTarget,
 };
 
-use kroma_module_sdk::db::WantedRow;
-use kroma_module_sdk::host::HostStorage;
+use kroma::db::WantedRow;
+use kroma::host::HostStorage;
 
 use crate::dtos::ScoredReleaseView;
 
@@ -67,8 +67,8 @@ pub fn grab_spec_from_release(
     request_id: Option<String>,
     wanted_ids: Vec<String>,
     upgrade: bool,
-) -> crate::peers::downloads::GrabSpec {
-    crate::peers::downloads::GrabSpec {
+) -> crate::points::torrents::GrabSpec {
+    crate::points::torrents::GrabSpec {
         magnet_or_url: magnet_or_url.to_string(),
         protocol: release.protocol.clone(),
         kind: release.target.clone(),

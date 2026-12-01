@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   ClientTestResult,
-  DownloadClientsView,
-  DownloadsView,
-  DownloadView,
   NamingView,
   OrganizePlan,
   OrganizeResult,
   SaveDownloadClientBody,
-} from './schemas';
+} from './api.gen';
+import { DownloadClientsView, DownloadsView, DownloadView } from './schemas';
 
 const download = {
   id: 'd1',

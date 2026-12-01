@@ -103,7 +103,7 @@ pub struct ScoredReleaseView {
 /// answered or not: "nothing found" and "the tracker is down" are different
 /// answers, and a sweep that only reported the failures read as the second when
 /// it was the first.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct IndexerReport {
     pub id: String,
@@ -124,7 +124,7 @@ pub struct InteractiveSearchView {
 /// One release from a free-text manual indexer search. Not scored against a
 /// specific target (the admin picks); carries parsed quality + the link to
 /// grab it, and the parse hints so the add form can pre-fill.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct ManualReleaseView {
     pub title: String,
@@ -149,7 +149,7 @@ pub struct ManualReleaseView {
 }
 
 /// `POST /acquisition/search`.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct ManualSearchView {
     pub releases: Vec<ManualReleaseView>,
@@ -159,7 +159,7 @@ pub struct ManualSearchView {
 /// `POST /acquisition/search` body. A `season` (with or without an `episode`)
 /// turns the sweep into a TV search, so a show is looked up in the tracker's TV
 /// categories instead of its movie ones.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct ManualSearchBody {
     pub query: String,
@@ -173,7 +173,7 @@ pub struct ManualSearchBody {
 
 /// `POST /acquisition/add` body: grab a magnet / `.torrent` URL (pasted
 /// or from a manual search) and import it as `kind` into the right library.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct ManualAddBody {
     pub magnet_or_url: String,
@@ -188,16 +188,16 @@ pub struct ManualAddBody {
     pub episode: Option<u32>,
     pub tmdb_id: Option<u64>,
     #[serde(default)]
-    pub only_files: Option<Vec<usize>>,
+    pub only_files: Option<Vec<u32>>,
     #[serde(default)]
     pub details_url: Option<String>,
 }
 
 /// One file inside an analyzed torrent, with its detected season/episode.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct TorrentFileView {
-    pub index: usize,
+    pub index: u32,
     pub path: String,
     pub size_bytes: u64,
     pub is_video: bool,
@@ -207,7 +207,7 @@ pub struct TorrentFileView {
 
 /// `POST /acquisition/analyze` the torrent's file list + what it holds,
 /// so the admin can pick episodes / confirm the kind before grabbing.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct TorrentAnalysis {
     pub kind: String,
@@ -216,7 +216,7 @@ pub struct TorrentAnalysis {
 }
 
 /// `POST /acquisition/analyze` body.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct AnalyzeBody {
     pub magnet_or_url: String,

@@ -3,8 +3,8 @@
 
 use std::collections::HashMap;
 
-use kroma_module_sdk::host::HostCtx;
-use kroma_module_sdk::primitives::now_ms;
+use kroma::host::HostCtx;
+use kroma::primitives::now_ms;
 
 use crate::db;
 use crate::SpeedSample;
@@ -104,7 +104,7 @@ impl DownloadManager {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kroma_module_sdk::host::testing::StubHost;
+    use kroma::host::testing::StubHost;
 
     #[test]
     fn a_kbps_ceiling_becomes_bytes_and_zero_means_unlimited() {

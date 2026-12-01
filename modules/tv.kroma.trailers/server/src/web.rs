@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use anyhow::Result;
-use kroma_module_sdk::http::Fetch;
+use kroma::http::Fetch;
 use serde_json::Value;
 
 pub(crate) const PURPOSE: &str = "trailer";

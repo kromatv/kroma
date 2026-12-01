@@ -1,16 +1,16 @@
 use anyhow::{bail, Result};
+use kroma::points::{Unlock, UnlockAsk, UnlockRefusal};
 
 use crate::account::{is_plain, Account};
 use crate::failure::Failure;
 use crate::plex::Plex;
 use crate::store::{self, ServerKey};
-use crate::wire::{UnlockAsk, UnlockRefusal, Unlocked};
 
 impl Plex {
     /// Switches to a Home user protected by a PIN and keeps the token that
     /// user holds for the server, so `survey` reports them as readable and
     /// `states` reads them. The PIN serves that one call and is kept nowhere.
-    pub(crate) fn unlock(&self, ask: &UnlockAsk) -> Result<Unlocked> {
+    pub(crate) fn unlock(&self, ask: &UnlockAsk) -> Result<Unlock> {
         let sign_in = self.signed_in(&ask.sign_in)?;
         let key = ServerKey {
             sign_in: &ask.sign_in,
@@ -23,9 +23,12 @@ impl Plex {
         match opened(&self.account(&client), &sign_in.token, ask) {
             Ok(token) => {
                 store::keep_unlocked(&self.store, key, (&ask.user, &token))?;
-                Ok(Unlocked::Unlocked)
+                Ok(Unlock::Unlocked)
             }
-            Err(reason) => Ok(Unlocked::Refused { reason }),
+            Err(reason) => Ok(Unlock::Refused {
+                reason,
+                message: None,
+            }),
         }
     }
 }

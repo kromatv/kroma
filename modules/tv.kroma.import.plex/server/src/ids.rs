@@ -1,4 +1,5 @@
-use crate::wire::ExternalIds;
+use kroma::points::ExternalIds;
+
 use crate::xml::Element;
 
 const MAX_ID_BYTES: usize = 32;

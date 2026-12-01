@@ -1,4 +1,4 @@
-use kroma_module_sdk::host::process::Child;
+use kroma::host::process::Child;
 
 const READ_AT_ONCE: u32 = 64 * 1024;
 const KEPT_BYTES: usize = 4 * 1024;

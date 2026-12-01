@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 use anyhow::Result;
-use kroma_module_sdk::db::Pool;
-use kroma_module_sdk::primitives::now_ms;
+use kroma::db::Pool;
+use kroma::primitives::now_ms;
 use rusqlite::params;
 
 const LONGEST_WAIT: Duration = Duration::from_secs(120);
@@ -48,7 +48,7 @@ impl Pace {
 
 #[cfg(test)]
 mod tests {
-    use kroma_module_sdk::db::testing::TempPool;
+    use kroma::db::testing::TempPool;
 
     use super::*;
     use crate::db::{MIGRATIONS, STEPS};
@@ -56,8 +56,8 @@ mod tests {
     const DELAY: Duration = Duration::from_secs(10);
 
     fn store() -> TempPool {
-        let pool = kroma_module_sdk::db::testing::temp_pool("indexer-pace");
-        kroma_module_sdk::db::migrate_store(&pool, crate::MODULE_ID, MIGRATIONS, STEPS).unwrap();
+        let pool = kroma::db::testing::temp_pool("indexer-pace");
+        kroma::db::migrate_store(&pool, kroma::id!(), MIGRATIONS, STEPS).unwrap();
         pool
     }
 
@@ -145,7 +145,7 @@ mod tests {
 
     #[test]
     fn a_database_that_is_missing_the_table_is_an_error_rather_than_no_pacing() {
-        let pool = kroma_module_sdk::db::testing::temp_pool("indexer-pace-missing");
+        let pool = kroma::db::testing::temp_pool("indexer-pace-missing");
 
         let outcome = Pace::new((*pool).clone(), "a").reserve(DELAY);
 

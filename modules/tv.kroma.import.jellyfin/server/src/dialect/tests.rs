@@ -1,8 +1,8 @@
+use kroma::points::{Connected, RefusalReason, Survey, SurveyAsk};
 use serde_json::json;
 
 use super::*;
 use crate::test_support::{Recorded, World, ADDRESS, LEO, SERVER};
-use crate::wire::{Connected, Refusal, Survey, SurveyAsk};
 
 #[test]
 fn the_sign_in_is_the_only_call_that_is_not_a_read() {
@@ -79,7 +79,7 @@ fn a_jellyfin_is_not_taken_for_an_emby() {
     let Connected::Refused { reason, message } = answer else {
         panic!("a Jellyfin was taken for an Emby");
     };
-    assert_eq!(reason, Refusal::Unsupported);
+    assert_eq!(reason, RefusalReason::Unsupported);
     assert_eq!(message.as_deref(), Some("Jellyfin Server 12.4.0"));
 }
 
@@ -93,7 +93,7 @@ fn an_emby_is_not_taken_for_a_jellyfin() {
     assert!(matches!(
         answer,
         Connected::Refused {
-            reason: Refusal::Unsupported,
+            reason: RefusalReason::Unsupported,
             ..
         }
     ));

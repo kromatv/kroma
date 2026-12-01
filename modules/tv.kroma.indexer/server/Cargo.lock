@@ -709,6 +709,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "kroma"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "axum",
+ "kroma-macros",
+ "kroma-module-host",
+ "kroma-module-runtime",
+ "kroma-module-sdk",
+ "kroma-module-wire",
+ "kroma-sqlite-guest",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tower",
+ "tracing",
+]
+
+[[package]]
 name = "kroma-db"
 version = "0.1.0"
 dependencies = [
@@ -763,12 +784,10 @@ name = "kroma-indexer"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "axum",
  "chrono",
  "flate2",
  "indexmap",
- "kroma-module-runtime",
- "kroma-module-sdk",
+ "kroma",
  "kroma-sqlite-guest",
  "libxml",
  "quick-xml",
@@ -779,9 +798,19 @@ dependencies = [
  "serde_json",
  "serde_yaml",
  "tar",
- "tokio",
  "tower",
  "tracing",
+]
+
+[[package]]
+name = "kroma-macros"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "serde",
+ "serde_json",
+ "syn 2.0.119",
 ]
 
 [[package]]

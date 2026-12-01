@@ -1,5 +1,5 @@
-use kroma_module_sdk::db::testing::temp_pool;
-use kroma_module_sdk::host::testing::StubHost;
+use kroma::db::testing::temp_pool;
+use kroma::host::testing::StubHost;
 
 use super::*;
 

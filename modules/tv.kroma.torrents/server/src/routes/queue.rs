@@ -3,13 +3,13 @@
 
 use std::collections::HashMap;
 
-use axum::extract::{Query as AxQuery, State};
-use axum::response::{IntoResponse, Response};
-use axum::routing::get;
-use axum::{Json, Router};
+use kroma::axum::extract::{Query as AxQuery, State};
+use kroma::axum::response::{IntoResponse, Response};
+use kroma::axum::routing::get;
+use kroma::axum::{Json, Router};
 use serde::Deserialize;
 
-use kroma_module_sdk::host::{query, AuthUser, HostStorage};
+use kroma::host::{query, AuthUser, HostStorage};
 
 use super::view::{to_view, RowContext};
 use super::{dm, require_downloads};
@@ -121,7 +121,7 @@ pub async fn list<S: HostStorage + Clone + Send + Sync + 'static>(
     AuthUser(user): AuthUser,
     AxQuery(params): AxQuery<ListParams>,
 ) -> Result<Response, Response> {
-    require_downloads(&state, &user)?;
+    require_downloads(&user).map_err(IntoResponse::into_response)?;
     let manager = dm(&state);
     let vpn = manager.vpn_status();
     let history = manager.speed_history();

@@ -228,5 +228,16 @@
   "protocol.usenet": "Usenet",
   "manual.protocol": "Protocolo",
   "manual.link": "Link de download",
-  "manual.linkHint": "Cole o link que o indexador fornece para esta versão."
+  "manual.linkHint": "Cole o link que o indexador fornece para esta versão.",
+  "admin.downloadsSub": "Fila de downloads em tempo real, histórico e clientes de download.",
+  "admin.downloadsTitle": "Downloads",
+  "admin.namingSub": "Modelos de nome de arquivo (formato do Sonarr e do Radarr) e renomeação da biblioteca.",
+  "admin.namingTitle": "Nomes e organização",
+  "requests.actionFailed": "Não foi possível concluir a ação",
+  "requests.seedersN": "{n} semeadores",
+  "common.cancel": "Cancelar",
+  "common.close": "Fechar",
+  "common.save": "Salvar",
+  "common.saved": "Salvo",
+  "common.saving": "Salvando…"
 }

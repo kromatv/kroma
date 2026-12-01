@@ -1,11 +1,11 @@
-use kroma_module_sdk::host::testing::StubHost;
+use kroma::points::{ConnectAsk, Connected, ForgetAsk, PlaysAsk, StatesAsk, SurveyAsk, TitlesAsk};
+use kroma::Module;
 
 use crate::store;
 use crate::test_support::{
     filled, get, mint, post, Household, Seen, ACCOUNT, LOCAL, MACHINE, OWNER,
 };
 use crate::web::Door;
-use crate::wire::{ConnectAsk, Connected, ForgetAsk, PlaysAsk, StatesAsk, SurveyAsk, TitlesAsk};
 
 const PIN: &str = include_str!("../fixtures/account/pin.xml");
 const NOW: i64 = 1_700_000_000;
@@ -40,6 +40,7 @@ fn a_whole_import(home: &Household) -> Vec<Seen> {
     };
     let again = ConnectAsk {
         pending: Some(pending),
+        ..ConnectAsk::default()
     };
     let Connected::Ready { sign_in, .. } = home.plex.connect(&again, NOW + 20).unwrap() else {
         panic!("an approved sign-in is ready");
@@ -192,9 +193,11 @@ fn forgetting_twice_is_not_an_error() {
 
 #[test]
 fn the_module_hands_the_host_every_schema_step() {
-    let module = crate::server_module::<StubHost>();
-
-    let steps: Vec<&str> = module.steps().iter().map(|step| step.name).collect();
+    let steps: Vec<&str> = crate::PlexImport
+        .steps()
+        .iter()
+        .map(|step| step.name)
+        .collect();
 
     assert_eq!(steps, vec!["0002_unlocked"]);
 }

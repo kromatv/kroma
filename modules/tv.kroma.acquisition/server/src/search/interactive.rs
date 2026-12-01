@@ -6,9 +6,9 @@
 use std::cmp::Ordering;
 
 use anyhow::{anyhow, Result};
-use kroma_module_sdk::primitives::now_ms;
+use kroma::primitives::now_ms;
 use kroma_module_sdk::requests::lifecycle::today_ymd;
-use kroma_module_sdk::host::HostStorage;
+use kroma::host::HostStorage;
 
 use crate::dtos::{InteractiveSearchView, ScoredReleaseView};
 use crate::rules::files::{judge_title_files, JudgedFile};
@@ -159,14 +159,14 @@ mod tests {
         assert_ne!(a, Subject::request("r2").cache_key(SearchScope::Season { season: 1 }));
     }
 
-    fn store() -> kroma_module_sdk::db::testing::TempPool {
-        let pool = kroma_module_sdk::db::testing::temp_pool("acq-remembered");
+    fn store() -> kroma::db::testing::TempPool {
+        let pool = kroma::db::testing::temp_pool("acq-remembered");
         crate::rules::schema::install(&pool);
         pool
     }
 
     fn recalled(
-        store: &kroma_module_sdk::db::testing::TempPool,
+        store: &kroma::db::testing::TempPool,
         subject: &Subject,
         scope: SearchScope,
         guid: &str,

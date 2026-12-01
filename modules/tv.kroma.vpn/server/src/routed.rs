@@ -2,7 +2,7 @@ use std::path::Path;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
-use kroma_module_sdk::host::{run_blocking, HostCtx};
+use kroma::host::{run_blocking, HostCtx};
 
 use crate::bridge::Bridge;
 use crate::provision;
@@ -107,8 +107,8 @@ fn drop_files(dir: &Path) -> std::io::Result<()> {
 #[cfg(all(test, unix))]
 mod tests {
     use crate::test_support::{configured_host, install_script, vpn_for, RUNNING};
-    use kroma_module_sdk::host::testing::StubHost;
-    use kroma_module_sdk::host::HostCtx;
+    use kroma::testing::StubHost;
+    use kroma::host::HostCtx;
 
     fn other_config(server: &str) -> String {
         format!("[Interface]\nPrivateKey = OTHER\nAddress = 10.2.0.2/32\n[Peer]\n# {server}\nPublicKey = P\nAllowedIPs = 0.0.0.0/0\nEndpoint = 192.0.2.9:51820\n")

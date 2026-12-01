@@ -18,5 +18,6 @@ by default. It needs `KROMA_TEST_NZBGET_URL`, `KROMA_TEST_NZBGET_USER`,
 `good.nzb`, whose article the news server holds, and `missing.nzb`, whose
 article it does not. Run it with `cargo test --test real_nzbget -- --ignored`.
 
-Layout: `server/` (backend crate) + `module.json` (manifest). See
-`modules/README.md` for the guide.
+Layout: `server/` (backend crate), `module.json` (manifest), and
+`points/tv.kroma.torrents.json`, the pinned contract `server/src/port.rs`
+answers and `port/tests/conformance.rs` checks. See `modules/README.md` for the guide.

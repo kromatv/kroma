@@ -3,18 +3,16 @@
 // its id, which `moduleApiHook` binds without the module naming itself.
 
 import { moduleApiHook } from '@kromatv/module-sdk';
+import { type SaveVpnBody, SaveVpnResult } from './api.gen';
 import {
   type MullvadConnectBody,
   MullvadConnectResult,
   MullvadLocations,
   type MullvadPlaceBody,
   SavedConfigs,
-  type SaveVpnBody,
-  SaveVpnResult,
   VpnAdminView,
   type VpnBandwidthRange,
   VpnBandwidthView,
-  VpnTestResult,
 } from './schemas';
 
 export const useVpnApi = moduleApiHook((api) => ({
@@ -22,8 +20,6 @@ export const useVpnApi = moduleApiHook((api) => ({
   /** Store the WireGuard config (write-only; "" removes it) and restart the
    *  bridge + embedded engine. */
   save: (body: SaveVpnBody) => api.put('/vpn', body, SaveVpnResult),
-  /** Live seal probe: exit IP through the proxy vs direct. */
-  test: () => api.post('/vpn/test', undefined, VpnTestResult),
   /** Every country and city Mullvad can take the tunnel to. */
   mullvadLocations: () => api.get('/vpn/mullvad/locations', MullvadLocations),
   /** Connect through Mullvad, registering this server on the account the first

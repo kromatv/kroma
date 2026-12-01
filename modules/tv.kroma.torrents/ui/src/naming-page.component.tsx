@@ -35,7 +35,7 @@ import {
 } from 'react';
 import { useTorrentsApi } from './api.hook';
 import { NamingTokenModal } from './naming-tokens.component';
-import type { NamingTemplatesView, OrganizePlan } from './schemas';
+import type { NamingTemplatesView, OrganizePlan } from './api.gen';
 
 type FieldKey = Exclude<keyof NamingTemplatesView, 'case'>;
 

@@ -4,8 +4,8 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 
-use kroma_module_sdk::host::HostCtx;
-use kroma_module_sdk::primitives::external_subtitles::beside;
+use kroma::host::HostCtx;
+use kroma::primitives::external_subtitles::beside;
 
 use super::place::{place, Placement};
 
@@ -56,10 +56,10 @@ fn subtitles_beside(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kroma_module_sdk::host::testing::StubHost;
+    use kroma::host::testing::StubHost;
 
-    fn scratch(name: &str) -> kroma_module_sdk::testing::TempDir {
-        kroma_module_sdk::testing::temp_dir(&format!("import-subs-{name}"))
+    fn scratch(name: &str) -> kroma::testing::TempDir {
+        kroma::testing::temp_dir(&format!("import-subs-{name}"))
     }
 
     fn write(path: &Path, body: &str) {
@@ -68,7 +68,7 @@ mod tests {
     }
 
     struct Release {
-        _scratch: kroma_module_sdk::testing::TempDir,
+        _scratch: kroma::testing::TempDir,
         video: PathBuf,
         around: Vec<PathBuf>,
         dest: PathBuf,

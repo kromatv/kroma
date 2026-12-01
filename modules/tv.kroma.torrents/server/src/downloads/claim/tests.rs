@@ -1,12 +1,12 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
-use axum::extract::State;
-use axum::routing::post;
-use axum::Json;
-use kroma_module_sdk::host::testing::StubHost;
-use kroma_module_sdk::host::HostStorage as _;
-use kroma_module_sdk::testing::blocking;
+use kroma::axum::extract::State;
+use kroma::axum::routing::post;
+use kroma::axum::Json;
+use kroma::host::testing::StubHost;
+use kroma::host::HostStorage as _;
+use kroma::testing::blocking;
 
 use crate::db::{self, DownloadClientRow, DownloadRow};
 use crate::downloads::test_support::{host_over, restarted};
@@ -20,10 +20,10 @@ async fn counting_engine() -> (String, String, Arc<AtomicUsize>) {
     async fn test() -> Json<Result<String, String>> {
         Json(Ok("fake 1.0".to_string()))
     }
-    let router = axum::Router::new()
+    let router = kroma::axum::Router::new()
         .route("/_port/tv.kroma.torrents/client/test", post(test))
         .route("/_port/tv.kroma.torrents/client/add", post(add));
-    let resolve = kroma_module_sdk::testing::serve(router, adds.clone()).await;
+    let resolve = kroma::testing::serve(router, adds.clone()).await;
     let (base, token) = resolve().expect("the fake engine is up");
     (base, token, adds)
 }

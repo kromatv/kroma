@@ -1,22 +1,22 @@
 use super::*;
-use kroma_module_sdk::db::testing::TempPool;
+use kroma::db::testing::TempPool;
 
 fn test_pool() -> TempPool {
-    let pool = kroma_module_sdk::db::testing::temp_pool("indexer-db-test");
+    let pool = kroma::db::testing::temp_pool("indexer-db-test");
     {
         let conn = pool.get().unwrap();
-        kroma_module_sdk::db::apply_migrations(&conn, MIGRATIONS).expect("indexers schema");
+        kroma::db::apply_migrations(&conn, MIGRATIONS).expect("indexers schema");
     }
     pool
 }
 
 #[test]
 fn a_database_from_before_the_pace_table_gains_it_and_keeps_its_rows() {
-    let pool = kroma_module_sdk::db::testing::temp_pool("indexer-db-step");
-    kroma_module_sdk::db::migrate_store(&pool, "t", MIGRATIONS, &[]).unwrap();
+    let pool = kroma::db::testing::temp_pool("indexer-db-step");
+    kroma::db::migrate_store(&pool, "t", MIGRATIONS, &[]).unwrap();
     insert_indexer(&pool, &row("a", 1)).unwrap();
 
-    kroma_module_sdk::db::migrate_store(&pool, "t", MIGRATIONS, STEPS).unwrap();
+    kroma::db::migrate_store(&pool, "t", MIGRATIONS, STEPS).unwrap();
 
     let conn = pool.get().unwrap();
     let paced: i64 = conn
@@ -28,9 +28,9 @@ fn a_database_from_before_the_pace_table_gains_it_and_keeps_its_rows() {
 
 #[test]
 fn a_new_database_starts_with_the_pace_table() {
-    let pool = kroma_module_sdk::db::testing::temp_pool("indexer-db-fresh");
+    let pool = kroma::db::testing::temp_pool("indexer-db-fresh");
 
-    kroma_module_sdk::db::migrate_store(&pool, "t", MIGRATIONS, STEPS).unwrap();
+    kroma::db::migrate_store(&pool, "t", MIGRATIONS, STEPS).unwrap();
 
     let paced: i64 = pool
         .get()

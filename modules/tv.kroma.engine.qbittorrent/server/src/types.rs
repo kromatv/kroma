@@ -1,68 +1,9 @@
-//! The types this module works in, and reports on the `download-client` point.
-//!
-//! Its own, not a shared crate's. It answers a point the download module defines,
-//! and the two ship on separate tags: what they agree on is the JSON in
-//! [`crate::port`], which each side's tests pin.
+//! What the engine derives from a call: a magnet's hash, and the cookie jar
+//! one configured qBittorrent's session lives in.
 
 use std::path::{Path, PathBuf};
 
-/// One configured qBittorrent, as the caller sends it per call. This process is
-/// stateless about which of the operator's clients it is serving.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct ClientDef {
-    pub kind: String,
-    pub url: String,
-    pub username: String,
-    pub password: String,
-}
-
-/// A torrent to add. `torrent_bytes` is the `.torrent` the caller already
-/// fetched, uploaded instead of handing qBittorrent the link; `info_hash` is
-/// that file's v1 hash, which saves diffing the category for it.
-#[derive(Debug, Clone)]
-pub struct AddTorrentReq<'a> {
-    pub magnet_or_url: &'a str,
-    pub download_dir: Option<&'a str>,
-    pub label: &'a str,
-    pub only_files: Option<&'a [usize]>,
-    pub torrent_bytes: Option<&'a [u8]>,
-    pub info_hash: Option<&'a str>,
-}
-
-/// What a torrent is doing, in the vocabulary the caller reads.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum TorrentState {
-    Queued,
-    Downloading,
-    Seeding,
-    Paused,
-    Completed,
-    Error,
-}
-
-/// A point-in-time view of one torrent.
-#[derive(Debug, Clone)]
-pub struct TorrentStatus {
-    pub client_ref: String,
-    pub name: String,
-    pub info_hash: Option<String>,
-    pub progress: f64,
-    pub state: TorrentState,
-    pub down_bps: u64,
-    pub up_bps: u64,
-    pub peers: u32,
-    /// Seen from tracker or DHT, connected or not. While downloading, 0 means a
-    /// dead torrent or a blocked announce; above 0 with `peers` at 0 means a
-    /// firewall or a proxy.
-    pub peers_seen: u32,
-    pub size_bytes: u64,
-    pub save_path: Option<String>,
-    pub files: Vec<String>,
-    pub error: Option<String>,
-    pub lifetime_downloaded_bytes: u64,
-    pub lifetime_uploaded_bytes: u64,
-}
+use crate::torrents::Client;
 
 /// The info hash out of a magnet URI, when it carries one. qBittorrent's add
 /// endpoint answers with no hash, so a magnet's own is the download's ref.
@@ -79,9 +20,9 @@ pub fn magnet_info_hash(uri: &str) -> Option<String> {
 
 /// The cookie jar for one endpoint: keyed by URL and user, so re-pointing a
 /// client or changing its account starts a fresh session.
-pub fn cookie_jar_path(state_dir: &Path, def: &ClientDef) -> PathBuf {
+pub fn cookie_jar_path(state_dir: &Path, client: &Client) -> PathBuf {
     let mut tag: u64 = 0xcbf2_9ce4_8422_2325;
-    for b in format!("{}|{}", def.url, def.username).bytes() {
+    for b in format!("{}|{}", client.url, client.username).bytes() {
         tag ^= u64::from(b);
         tag = tag.wrapping_mul(0x1000_0000_01b3);
     }
@@ -124,16 +65,16 @@ mod tests {
     #[test]
     fn the_jar_follows_the_url_and_the_account() {
         let dir = Path::new("/state");
-        let a = ClientDef {
+        let a = Client {
             url: "http://nas:8080".into(),
             username: "ana".into(),
             ..Default::default()
         };
-        let b = ClientDef {
+        let b = Client {
             username: "bo".into(),
             ..a.clone()
         };
-        let c = ClientDef {
+        let c = Client {
             url: "http://other:8080".into(),
             ..a.clone()
         };

@@ -1,13 +1,13 @@
 //! The Indexers module's own persistence: the `indexers` table, registered via
-//! `ServerModule::migrations`. Secrets (`api_key`, per-indexer passwords in
+//! `kroma::Module::migrations`. Secrets (`api_key`, per-indexer passwords in
 //! `settings`) never leave this layer: the routes expose only a has-secret flag.
 
 use anyhow::Result;
 use rusqlite::{params, Connection, Row};
 
-use kroma_module_sdk::db::{Migrations, Pool, Step};
+use kroma::db::{Migrations, Pool, Step};
 
-const SCHEMA: Migrations = kroma_module_sdk::migrations!();
+const SCHEMA: Migrations = kroma::migrations!();
 
 pub const MIGRATIONS: &str = SCHEMA.baseline;
 
@@ -15,7 +15,7 @@ pub const MIGRATIONS: &str = SCHEMA.baseline;
 pub const STEPS: &[Step] = SCHEMA.steps;
 
 /// A stored indexer row, credentials and all. This module's own, and it stays
-/// here: what a consumer sees is [`crate::port::IndexerRef`], which carries no
+/// here: what a consumer sees is [`crate::contract::IndexerRef`], which carries no
 /// secret.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct IndexerRow {
@@ -81,6 +81,12 @@ pub fn get_indexer(conn: &Connection, id: &str) -> rusqlite::Result<Option<Index
     ))?;
     let mut rows = stmt.query_map(params![id], row_to_indexer)?;
     rows.next().transpose()
+}
+
+/// [`get_indexer`] on a connection of its own from `pool`.
+pub fn find_indexer(pool: &Pool, id: &str) -> Result<Option<IndexerRow>> {
+    let conn = pool.get()?;
+    Ok(get_indexer(&conn, id)?)
 }
 
 pub fn insert_indexer(pool: &Pool, row: &IndexerRow) -> Result<()> {

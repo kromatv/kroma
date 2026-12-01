@@ -1,3 +1,4 @@
+use kroma::axum;
 use std::sync::{Arc, Mutex};
 
 use axum::Json;
@@ -5,10 +6,11 @@ use axum::extract::State;
 use axum::routing::post;
 use serde_json::{Value, json};
 
-use kroma_module_sdk::host::testing::StubHost;
+use kroma::host::testing::StubHost;
+
+use crate::points::torrents;
 
 use super::*;
-use crate::peers::downloads::{DOWNLOAD_DB, DOWNLOAD_GRAB};
 
 type Moves = Arc<Mutex<Vec<(String, String, String)>>>;
 
@@ -66,8 +68,8 @@ fn ledger(rows: Vec<Value>) -> axum::Router<Moves> {
 
 fn ledger_host(base: &str, token: &str) -> StubHost {
     let host = StubHost::with_db("acq-import")
-        .with_point(DOWNLOAD_DB, None, base, token)
-        .with_point(DOWNLOAD_GRAB, None, base, token);
+        .with_point(torrents::db::POINT, None, base, token)
+        .with_point(torrents::grab::POINT, None, base, token);
     crate::rules::schema::install(host.store());
     host
 }
@@ -75,14 +77,14 @@ fn ledger_host(base: &str, token: &str) -> StubHost {
 #[tokio::test]
 async fn a_placed_import_is_marked_on_the_ledger_with_its_files() {
     let moves = Moves::default();
-    let resolve = kroma_module_sdk::testing::serve(ledger(Vec::new()), moves.clone()).await;
+    let resolve = kroma::testing::serve(ledger(Vec::new()), moves.clone()).await;
     let (base, token) = resolve().expect("the fake ledger is up");
     let host = ledger_host(&base, &token);
     let row: DownloadRow =
         serde_json::from_value(season_row("f1", Path::new("/downloads/f1"))).unwrap();
     let placed = vec!["/library/The Sopranos/Season 01/S01E01.mkv".to_string()];
 
-    kroma_module_sdk::testing::blocking(move || settle_import(&host, &row, &placed)).await;
+    kroma::testing::blocking(move || settle_import(&host, &row, &placed)).await;
 
     let moves = moves.lock().unwrap();
     assert_eq!(
@@ -95,7 +97,7 @@ async fn a_placed_import_is_marked_on_the_ledger_with_its_files() {
 #[tokio::test]
 async fn a_cleanup_is_owed_only_when_the_admin_asked_to_delete_after_import() {
     let moves = Moves::default();
-    let resolve = kroma_module_sdk::testing::serve(ledger(Vec::new()), moves.clone()).await;
+    let resolve = kroma::testing::serve(ledger(Vec::new()), moves.clone()).await;
     let (base, token) = resolve().expect("the fake ledger is up");
     let keeping = ledger_host(&base, &token);
     let deleting = ledger_host(&base, &token).with_setting("acqDeleteAfterImport", json!(true));
@@ -103,7 +105,7 @@ async fn a_cleanup_is_owed_only_when_the_admin_asked_to_delete_after_import() {
         serde_json::from_value(season_row("f1", Path::new("/downloads/f1"))).unwrap();
     let heard = moves.clone();
 
-    let (kept, deleted) = kroma_module_sdk::testing::blocking(move || {
+    let (kept, deleted) = kroma::testing::blocking(move || {
         owe_cleanup(&keeping, &row)?;
         let kept = heard.lock().unwrap().clone();
         owe_cleanup(&deleting, &row)?;
@@ -121,12 +123,12 @@ async fn a_cleanup_is_owed_only_when_the_admin_asked_to_delete_after_import() {
 
 #[tokio::test]
 async fn an_import_that_finds_another_still_running_leaves_the_queue_to_it() {
-    let downloads = kroma_module_sdk::testing::temp_dir("import-overlap");
+    let downloads = kroma::testing::temp_dir("import-overlap");
     let folder = downloads.path().join("f1");
     std::fs::create_dir_all(&folder).unwrap();
     let moves = Moves::default();
     let resolve =
-        kroma_module_sdk::testing::serve(ledger(vec![season_row("f1", &folder)]), moves.clone())
+        kroma::testing::serve(ledger(vec![season_row("f1", &folder)]), moves.clone())
             .await;
     let (base, token) = resolve().expect("the fake ledger is up");
     let host = ledger_host(&base, &token);
@@ -138,7 +140,7 @@ async fn an_import_that_finds_another_still_running_leaves_the_queue_to_it() {
         move |line: String| said.lock().unwrap().push(line)
     };
 
-    let summary = kroma_module_sdk::testing::blocking(move || import_pass(&host, &log))
+    let summary = kroma::testing::blocking(move || import_pass(&host, &log))
         .await
         .unwrap();
 
@@ -150,18 +152,18 @@ async fn an_import_that_finds_another_still_running_leaves_the_queue_to_it() {
 
 #[tokio::test]
 async fn a_download_that_holds_no_video_fails_so_its_release_is_replaced() {
-    let downloads = kroma_module_sdk::testing::temp_dir("import-exe");
+    let downloads = kroma::testing::temp_dir("import-exe");
     let folder = downloads.path().join("f1");
     std::fs::create_dir_all(&folder).unwrap();
     std::fs::write(folder.join("The.Sopranos.S01.exe"), "MZ").unwrap();
     let moves = Moves::default();
     let resolve =
-        kroma_module_sdk::testing::serve(ledger(vec![season_row("f1", &folder)]), moves.clone())
+        kroma::testing::serve(ledger(vec![season_row("f1", &folder)]), moves.clone())
             .await;
     let (base, token) = resolve().expect("the fake ledger is up");
     let host = ledger_host(&base, &token);
 
-    kroma_module_sdk::testing::blocking(move || import_pass(&host, &|_| {}))
+    kroma::testing::blocking(move || import_pass(&host, &|_| {}))
         .await
         .unwrap();
 
@@ -176,7 +178,7 @@ async fn a_download_that_holds_no_video_fails_so_its_release_is_replaced() {
 
 #[tokio::test]
 async fn a_download_whose_folder_is_gone_is_marked_removed_and_says_why() {
-    let downloads = kroma_module_sdk::testing::temp_dir("import-gone");
+    let downloads = kroma::testing::temp_dir("import-gone");
     let empty = downloads.path().join("54ed71fbe0318163");
     std::fs::create_dir(&empty).unwrap();
     let rows = vec![
@@ -187,11 +189,11 @@ async fn a_download_whose_folder_is_gone_is_marked_removed_and_says_why() {
         season_row("54ed71fbe0318163", &empty),
     ];
     let moves = Moves::default();
-    let resolve = kroma_module_sdk::testing::serve(ledger(rows), moves.clone()).await;
+    let resolve = kroma::testing::serve(ledger(rows), moves.clone()).await;
     let (base, token) = resolve().expect("the fake ledger is up");
     let host = ledger_host(&base, &token);
 
-    let summary = kroma_module_sdk::testing::blocking(move || import_pass(&host, &|_| {}))
+    let summary = kroma::testing::blocking(move || import_pass(&host, &|_| {}))
         .await
         .unwrap();
 

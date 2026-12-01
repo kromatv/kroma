@@ -26,7 +26,8 @@ import { useTorrentsApi } from './api.hook';
 import { clientBody } from './client-fields';
 import { DownloadClientModal } from './download-client-modals.component';
 import { protocolLabel } from './protocol';
-import type { ClientTestResult, DownloadClientView } from './schemas';
+import type { ClientTestResult } from './api.gen';
+import type { DownloadClientView } from './schemas';
 
 type TestState = { busy?: boolean; result?: ClientTestResult; error?: string };
 

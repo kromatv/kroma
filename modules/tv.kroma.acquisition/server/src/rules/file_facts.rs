@@ -1,5 +1,5 @@
-use kroma_module_sdk::domain::{HdrFormat as ProbedHdr, MediaFile};
-use kroma_module_sdk::primitives::language::language_code;
+use kroma::domain::{HdrFormat as ProbedHdr, MediaFile};
+use kroma::primitives::language::language_code;
 use kroma_scene::{AudioCodec, AudioFact, Facts, HdrFormat, Language, Probe};
 
 /// The facts a file shows: its release name (or its own name) for what only a
@@ -59,7 +59,7 @@ fn spoken(language: Option<&str>, region: Option<&str>) -> Option<Language> {
 
 // A Dolby Vision profile 7 or 8 stream carries an HDR10 base layer, which is
 // what a player without Dolby Vision shows, so it counts as both.
-fn hdr_of(video: &kroma_module_sdk::domain::VideoStream) -> Vec<HdrFormat> {
+fn hdr_of(video: &kroma::domain::VideoStream) -> Vec<HdrFormat> {
     let mut formats = match video.hdr_format {
         Some(ProbedHdr::DolbyVision) => vec![HdrFormat::DolbyVision],
         Some(ProbedHdr::Hdr10Plus) => vec![HdrFormat::Hdr10Plus],
@@ -77,7 +77,7 @@ fn hdr_of(video: &kroma_module_sdk::domain::VideoStream) -> Vec<HdrFormat> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kroma_module_sdk::domain::{AudioStream, VideoStream};
+    use kroma::domain::{AudioStream, VideoStream};
 
     fn file() -> MediaFile {
         MediaFile {

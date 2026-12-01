@@ -6,12 +6,12 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use anyhow::{anyhow, bail, Context, Result};
-use serde::Serialize;
+use kroma::points::TrailerFetched;
 
 use crate::innertube::{self, Format, Player, Refused};
 use crate::profiles::{Client, Profiles, REMOTE};
 use crate::web::{Live, Web};
-use crate::{mp4, pick, MODULE_ID};
+use crate::{mp4, pick};
 
 const MAX_SECONDS: u64 = 15 * 60;
 const MAX_STREAM_BYTES: u64 = 1024 * 1024 * 1024;
@@ -52,17 +52,6 @@ impl std::fmt::Display for VideoId {
     }
 }
 
-/// What a finished fetch left on disk, as the `trailer/fetch` point answers it.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Fetched {
-    pub bytes: u64,
-    pub duration_ms: u64,
-    pub width: u32,
-    pub height: u32,
-    pub client: String,
-}
-
 /// Fetches one trailer at a time into the module's own folder, and serves the
 /// finished file back in slices.
 pub struct Trailers {
@@ -77,7 +66,7 @@ impl Trailers {
     pub fn new(data_dir: &Path) -> Self {
         Self::with(
             Arc::new(Live),
-            data_dir.join("modules").join(MODULE_ID).join("work"),
+            data_dir.join("modules").join(kroma::id!()).join("work"),
             CHUNK_BYTES,
         )
     }
@@ -92,7 +81,7 @@ impl Trailers {
         }
     }
 
-    pub fn fetch(&self, video: &VideoId, max_height: u32) -> Result<Fetched> {
+    pub fn fetch(&self, video: &VideoId, max_height: u32) -> Result<TrailerFetched> {
         let dir = self.work.join(video.as_str());
         self.sweep(&dir);
         fs::create_dir_all(&dir).context("create the working folder")?;
@@ -143,7 +132,7 @@ impl Trailers {
         max_height: u32,
         dir: &Path,
         failures: &mut Vec<String>,
-    ) -> Option<Fetched> {
+    ) -> Option<TrailerFetched> {
         for client in clients {
             let started = Instant::now();
             match self.with_client(client, video, max_height, dir) {
@@ -173,7 +162,7 @@ impl Trailers {
         video: &VideoId,
         max_height: u32,
         dir: &Path,
-    ) -> Result<Fetched> {
+    ) -> Result<TrailerFetched> {
         let player = self.player(client, video)?;
         let length = player.length_seconds();
         if player.video_details.is_live_content || length > MAX_SECONDS {
@@ -190,7 +179,7 @@ impl Trailers {
         let remuxed = mp4::remux(&video_path, &audio_path, &dir.join(TRAILER_FILE))?;
         let _ = fs::remove_file(&video_path);
         let _ = fs::remove_file(&audio_path);
-        Ok(Fetched {
+        Ok(TrailerFetched {
             bytes: remuxed.bytes,
             duration_ms: remuxed.duration_ms,
             width: remuxed.width,

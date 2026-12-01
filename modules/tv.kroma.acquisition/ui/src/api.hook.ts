@@ -3,7 +3,6 @@ import { InteractiveSearchView } from '@kromatv/client/requests';
 import { moduleApiHook } from '@kromatv/module-sdk';
 import {
   Acknowledged,
-  BlockedRelease,
   CutoffEntry,
   GrabAccepted,
   RulesTestView,
@@ -67,7 +66,4 @@ export const useAcquisitionApi = moduleApiHook('tv.kroma.acquisition', (api) => 
   searchCutoffNow: () => api.post('/acquisition/cutoff/search-now', {}, SearchStarted),
 
   cutoff: () => api.get('/acquisition/cutoff', CutoffEntry.array()),
-  blocklist: () => api.get('/acquisition/blocklist', BlockedRelease.array()),
-  unblock: (id: string) =>
-    api.delete(`/acquisition/blocklist/${encodeURIComponent(id)}`, Acknowledged),
 }));

@@ -1,4 +1,4 @@
-use kroma_module_sdk::http::Fetch;
+use kroma::http::Fetch;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
@@ -65,7 +65,7 @@ fn refusal(status: u16, body: &[u8]) -> ApiError {
     }
 }
 
-fn answer(sent: anyhow::Result<kroma_module_sdk::http::Response>) -> Result<Vec<u8>, ApiError> {
+fn answer(sent: anyhow::Result<kroma::http::Response>) -> Result<Vec<u8>, ApiError> {
     let response = sent.map_err(|e| ApiError::Unavailable(format!("{e:#}")))?;
     if (200..300).contains(&response.status) {
         Ok(response.body)

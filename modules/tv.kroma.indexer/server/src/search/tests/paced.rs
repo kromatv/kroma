@@ -1,12 +1,12 @@
 use std::time::{Duration, Instant};
 
-use kroma_module_sdk::db::migrate_store;
-use kroma_module_sdk::db::testing::{temp_pool, TempPool};
-use kroma_module_sdk::primitives::now_ms;
+use kroma::db::migrate_store;
+use kroma::db::testing::{temp_pool, TempPool};
+use kroma::primitives::now_ms;
 
 use super::builtin::{builtin_row, install_definition, serve};
 use super::{port_query, DbHost};
-use crate::{admin, db, MODULE_ID};
+use crate::{admin, db};
 
 const PACED_DEF: &str = r#"
 id: local
@@ -29,7 +29,7 @@ search:
 
 fn paced_pool() -> TempPool {
     let pool = temp_pool("indexer-lib-paced");
-    migrate_store(&pool, MODULE_ID, db::MIGRATIONS, db::STEPS).unwrap();
+    migrate_store(&pool, kroma::id!(), db::MIGRATIONS, db::STEPS).unwrap();
     pool
 }
 

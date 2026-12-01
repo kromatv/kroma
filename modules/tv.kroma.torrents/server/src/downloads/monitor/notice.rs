@@ -1,7 +1,7 @@
 //! What a finished download tells the people who run the library.
 
-use kroma_module_sdk::domain::Permission;
-use kroma_module_sdk::host::{Audience, NotificationSpec, NotificationSubject};
+use kroma::domain::Permission;
+use kroma::host::{Audience, NotificationSpec, NotificationSubject};
 
 use crate::db::DownloadRow;
 
@@ -22,11 +22,12 @@ pub(super) fn completed(row: &DownloadRow) -> NotificationSpec {
 
 #[cfg(test)]
 mod tests {
-    use kroma_module_sdk::Module;
+    use kroma_module_sdk::{EmbeddedModule, Module};
 
     use super::*;
     use crate::db::test_support::download;
 
+    const MODULE: EmbeddedModule = kroma_module_sdk::embedded_module!();
     const EN: &str = include_str!("../../../../locales/en.json");
     const FR: &str = include_str!("../../../../locales/fr.json");
 
@@ -49,7 +50,7 @@ mod tests {
 
     #[test]
     fn the_type_it_sends_is_declared_with_wording_in_every_catalog() {
-        let manifest = crate::MODULE.manifest();
+        let manifest = MODULE.manifest();
         let declared = manifest
             .notifications
             .iter()

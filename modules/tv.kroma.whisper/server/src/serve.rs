@@ -6,35 +6,20 @@
 use std::cell::Cell;
 use std::time::{Duration, Instant};
 
-use axum::routing::post;
-use axum::{Json, Router};
-use kroma_module_sdk::db::Pool;
-use kroma_module_sdk::host::{run_blocking, HostStorage};
-use serde::Deserialize;
+use kroma::db::Pool;
+use kroma::points::{transcriber, TranscribeAsk};
+use kroma::{blocking, Ctx, Result};
 
 const CANCEL_POLL: Duration = Duration::from_millis(300);
 
-pub fn whisper_routes<S: HostStorage + Clone + Send + Sync + 'static>() -> Router<S> {
-    Router::new().route("/_port/transcriber/transcribe", post(transcribe_h::<S>))
-}
+pub(crate) struct Transcriber;
 
-#[derive(Deserialize)]
-struct TranscribeReq {
-    job_id: String,
-    data_dir: String,
-    model_spec: String,
-    input: String,
-    track: u32,
-    lang: Option<String>,
-}
-
-async fn transcribe_h<S: HostStorage + Clone + Send + Sync + 'static>(
-    axum::extract::State(host): axum::extract::State<S>,
-    Json(req): Json<TranscribeReq>,
-) -> Json<Option<String>> {
-    let pool = host.db().clone();
-    let text = run_blocking(move || run(&pool, &req)).await.ok().flatten();
-    Json(text)
+impl transcriber::Provider for Transcriber {
+    async fn transcribe(&self, ctx: Ctx, ask: TranscribeAsk) -> Result<Option<String>> {
+        let pool = Pool::clone(&ctx.db());
+        let text = blocking(move || Ok(run(&pool, &ask))).await;
+        Ok(text.ok().flatten())
+    }
 }
 
 struct CancelFlag<'a> {
@@ -75,7 +60,7 @@ impl<'a> CancelFlag<'a> {
     }
 }
 
-fn run(pool: &Pool, req: &TranscribeReq) -> Option<String> {
+fn run(pool: &Pool, req: &TranscribeAsk) -> Option<String> {
     let flag = CancelFlag::of(pool, &req.job_id);
     let on_stage = |stage: &str| {
         if let Ok(conn) = pool.get() {
@@ -108,7 +93,7 @@ fn run(pool: &Pool, req: &TranscribeReq) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use kroma_module_sdk::db;
+    use kroma::db;
 
     use super::*;
 
@@ -196,8 +181,8 @@ mod tests {
     #[test]
     fn a_job_reports_the_stage_it_stopped_at_on_its_row() {
         let pool = pool_with_a_job();
-        let data = kroma_module_sdk::testing::temp_dir("whisper-serve-data");
-        let req = TranscribeReq {
+        let data = kroma::testing::temp_dir("whisper-serve-data");
+        let req = TranscribeAsk {
             job_id: JOB.to_string(),
             data_dir: data.path().to_string_lossy().into_owned(),
             model_spec: "someone/else-model".to_string(),
@@ -216,4 +201,6 @@ mod tests {
         assert_eq!(text, None);
         assert_eq!(stage, "model");
     }
+
+    mod conformance;
 }

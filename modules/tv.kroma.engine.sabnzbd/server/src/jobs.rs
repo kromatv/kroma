@@ -1,10 +1,10 @@
 //! SABnzbd's queue and history replies, read tolerantly, and the mapping of one
-//! job in either onto a [`JobStatus`].
+//! job in either onto a [`Status`].
 
 use serde::de::IgnoredAny;
 use serde::{Deserialize, Deserializer};
 
-use crate::types::{JobState, JobStatus};
+use crate::torrents::{State, Status};
 
 const MIB: f64 = 1_048_576.0;
 
@@ -78,12 +78,12 @@ struct HistorySlot {
     downloaded: f64,
 }
 
-pub fn from_queue(queue: &Queue, id: &str) -> Option<JobStatus> {
+pub fn from_queue(queue: &Queue, id: &str) -> Option<Status> {
     let slot = queue.slots.iter().find(|s| s.nzo_id == id)?;
     let state = match slot.status.as_str() {
-        "Paused" => JobState::Paused,
-        "Downloading" | "Fetching" => JobState::Downloading,
-        _ => JobState::Queued,
+        "Paused" => State::Paused,
+        "Downloading" | "Fetching" => State::Downloading,
+        _ => State::Queued,
     };
     let raw = if slot.mb > 0.0 {
         (slot.mb - slot.mbleft) / slot.mb
@@ -95,49 +95,48 @@ pub fn from_queue(queue: &Queue, id: &str) -> Option<JobStatus> {
     } else {
         0
     };
-    Some(JobStatus {
+    Some(Status {
         client_ref: id.to_string(),
         name: slot.filename.clone(),
         progress: raw.clamp(0.0, 1.0),
         state,
         down_bps,
         size_bytes: (slot.mb * MIB) as u64,
-        save_path: None,
-        error: None,
-        downloaded_bytes: ((slot.mb - slot.mbleft).max(0.0) * MIB) as u64,
+        lifetime_downloaded_bytes: ((slot.mb - slot.mbleft).max(0.0) * MIB) as u64,
+        ..Status::default()
     })
 }
 
-pub fn from_history(history: &History, id: &str) -> Option<JobStatus> {
+pub fn from_history(history: &History, id: &str) -> Option<Status> {
     let slot = history.slots.iter().find(|s| s.nzo_id == id)?;
     let (state, progress, error) = match slot.status.as_str() {
-        "Completed" if !slot.storage.is_empty() => (JobState::Completed, 1.0, None),
+        "Completed" if !slot.storage.is_empty() => (State::Completed, 1.0, None),
         "Failed" => {
             let reason = match slot.fail_message.trim() {
                 "" => "SABnzbd failed the job",
                 message => message,
             };
-            (JobState::Failed, 0.0, Some(reason.to_string()))
+            (State::Failed, 0.0, Some(reason.to_string()))
         }
-        _ => (JobState::Processing, 1.0, None),
+        _ => (State::Processing, 1.0, None),
     };
-    let save_path = (state == JobState::Completed && !slot.storage.is_empty())
-        .then(|| slot.storage.clone());
+    let save_path =
+        (state == State::Completed && !slot.storage.is_empty()).then(|| slot.storage.clone());
     let downloaded = if slot.downloaded > 0.0 {
         slot.downloaded
     } else {
         slot.bytes
     };
-    Some(JobStatus {
+    Some(Status {
         client_ref: id.to_string(),
         name: slot.name.clone(),
         progress,
         state,
-        down_bps: 0,
         size_bytes: slot.bytes.max(0.0) as u64,
         save_path,
         error,
-        downloaded_bytes: downloaded.max(0.0) as u64,
+        lifetime_downloaded_bytes: downloaded.max(0.0) as u64,
+        ..Status::default()
     })
 }
 
@@ -187,7 +186,7 @@ mod tests {
     fn a_downloading_slot_reports_progress_and_speed() {
         let job = from_queue(&queue("Downloading"), "nzo_a").unwrap();
 
-        assert_eq!(job.state, JobState::Downloading);
+        assert_eq!(job.state, State::Downloading);
         assert_eq!(job.progress, 0.75);
         assert_eq!(job.down_bps, 1_048_576);
         assert_eq!(job.size_bytes, 1_048_576_000);
@@ -205,11 +204,11 @@ mod tests {
     fn queue_statuses_map_onto_the_callers_states() {
         let state = |s: &str| from_queue(&queue(s), "nzo_a").unwrap().state;
 
-        assert_eq!(state("Paused"), JobState::Paused);
-        assert_eq!(state("Queued"), JobState::Queued);
-        assert_eq!(state("Propagating"), JobState::Queued);
-        assert_eq!(state("Grabbing"), JobState::Queued);
-        assert_eq!(state("Fetching"), JobState::Downloading);
+        assert_eq!(state("Paused"), State::Paused);
+        assert_eq!(state("Queued"), State::Queued);
+        assert_eq!(state("Propagating"), State::Queued);
+        assert_eq!(state("Grabbing"), State::Queued);
+        assert_eq!(state("Fetching"), State::Downloading);
     }
 
     #[test]
@@ -231,17 +230,17 @@ mod tests {
     fn only_a_completed_history_slot_is_completed() {
         let job = from_history(&history("Completed", ""), "nzo_a").unwrap();
 
-        assert_eq!(job.state, JobState::Completed);
+        assert_eq!(job.state, State::Completed);
         assert_eq!(job.progress, 1.0);
         assert_eq!(job.save_path.as_deref(), Some("/complete/A.Film"));
-        assert_eq!(job.downloaded_bytes, 4096);
+        assert_eq!(job.lifetime_downloaded_bytes, 4096);
     }
 
     #[test]
     fn a_completed_slot_that_has_not_named_its_folder_yet_is_still_processing() {
         let job = from_history(&history_at("Completed", ""), "nzo_a").unwrap();
 
-        assert_eq!(job.state, JobState::Processing);
+        assert_eq!(job.state, State::Processing);
         assert_eq!(job.save_path, None);
     }
 
@@ -253,7 +252,7 @@ mod tests {
         ] {
             let job = from_history(&history(status, ""), "nzo_a").unwrap();
 
-            assert_eq!(job.state, JobState::Processing, "{status}");
+            assert_eq!(job.state, State::Processing, "{status}");
             assert_eq!(job.progress, 1.0, "{status}");
             assert_eq!(job.save_path, None, "{status}");
         }
@@ -263,7 +262,7 @@ mod tests {
     fn a_failed_slot_carries_its_message() {
         let job = from_history(&history("Failed", "Aborted, cannot be completed"), "nzo_a").unwrap();
 
-        assert_eq!(job.state, JobState::Failed);
+        assert_eq!(job.state, State::Failed);
         assert_eq!(job.error.as_deref(), Some("Aborted, cannot be completed"));
         assert_eq!(job.save_path, None);
     }

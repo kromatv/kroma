@@ -4,13 +4,16 @@
 use anyhow::{anyhow, bail, Result};
 use serde_json::json;
 
-pub mod port;
-pub mod types;
-
-pub use types::{AddReq, ClientDef, JobState, JobStatus};
+use torrents::{AddArgs, Client, Removal, Status};
 
 mod jobs;
+mod port;
 mod rpc;
+
+/// The `tv.kroma.torrents` contract, whose `client` point this module answers.
+pub mod torrents {
+    kroma::contract!("tv.kroma.torrents");
+}
 
 #[cfg(test)]
 mod fake_nzbget;
@@ -19,12 +22,7 @@ mod it_download_client;
 #[cfg(test)]
 mod it_queue;
 
-pub const MODULE_ID: &str = "tv.kroma.engine.nzbget";
-
 pub const PROTOCOL: &str = "usenet";
-
-use kroma_module_sdk::EmbeddedModule;
-pub const MODULE: EmbeddedModule = kroma_module_sdk::embedded_module!();
 
 pub struct NzbGet {
     url: String,
@@ -33,8 +31,8 @@ pub struct NzbGet {
 }
 
 impl NzbGet {
-    pub fn new(def: &ClientDef) -> Self {
-        let base = def.url.trim_end_matches('/');
+    pub fn new(client: &Client) -> Self {
+        let base = client.url.trim_end_matches('/');
         let url = if base.ends_with("/jsonrpc") {
             base.to_string()
         } else {
@@ -42,8 +40,8 @@ impl NzbGet {
         };
         Self {
             url,
-            username: def.username.clone(),
-            password: def.password.clone(),
+            username: client.username.clone(),
+            password: client.password.clone(),
         }
     }
 
@@ -52,22 +50,29 @@ impl NzbGet {
         Ok(format!("NZBGet {version}"))
     }
 
-    pub fn add(&self, req: &AddReq) -> Result<String> {
-        if req.protocol != PROTOCOL {
-            let got = if req.protocol.is_empty() { "torrent" } else { req.protocol };
+    pub fn add(&self, args: &AddArgs) -> Result<String> {
+        if args.protocol != PROTOCOL {
+            let got = if args.protocol.is_empty() {
+                "torrent"
+            } else {
+                &args.protocol
+            };
             bail!("NZBGet downloads usenet releases only, not {got}");
         }
-        if !req.url.starts_with("http://") && !req.url.starts_with("https://") {
-            bail!("NZBGet fetches an http(s) link, not {}", req.url);
+        let url = &args.magnet_or_url;
+        if !url.starts_with("http://") && !url.starts_with("https://") {
+            bail!("NZBGet fetches an http(s) link, not {url}");
         }
-        let filename = if req.name.is_empty() {
+        let filename = if args.name.is_empty() {
             String::new()
         } else {
-            format!("{}.nzb", req.name.replace(['/', '\\'], "_"))
+            format!("{}.nzb", args.name.replace(['/', '\\'], "_"))
         };
         let id: i64 = self.rpc(
             "append",
-            json!([filename, req.url, req.label, 0, false, false, "", 0, "FORCE", false]),
+            json!([
+                filename, url, args.label, 0, false, false, "", 0, "FORCE", false
+            ]),
         )?;
         if id <= 0 {
             bail!("NZBGet refused the release (append returned {id})");
@@ -75,7 +80,7 @@ impl NzbGet {
         Ok(id.to_string())
     }
 
-    pub fn status(&self, client_ref: &str) -> Result<Option<JobStatus>> {
+    pub fn status(&self, client_ref: &str) -> Result<Option<Status>> {
         let Ok(id) = client_ref.parse::<i64>() else {
             return Ok(None);
         };
@@ -104,14 +109,14 @@ impl NzbGet {
         self.edit_accepted("GroupResume", client_ref)
     }
 
-    pub fn remove(&self, client_ref: &str, delete_data: bool) -> Result<()> {
-        let (queue, history) = if delete_data {
+    pub fn remove(&self, removal: &Removal) -> Result<()> {
+        let (queue, history) = if removal.delete_data {
             ("GroupFinalDelete", "HistoryFinalDelete")
         } else {
             ("GroupDelete", "HistoryDelete")
         };
-        self.edit(queue, client_ref)?;
-        self.edit(history, client_ref)?;
+        self.edit(queue, &removal.client_ref)?;
+        self.edit(history, &removal.client_ref)?;
         Ok(())
     }
 
@@ -131,20 +136,14 @@ impl NzbGet {
     }
 }
 
+/// The NZBGet engine: no lifecycle and no routes of its own, only the
+/// `client` point the download module resolves when it needs an engine.
 pub struct NzbGetModule;
 
-#[kroma_module_sdk::host::async_trait]
-impl<S: kroma_module_sdk::host::HostCtx + Clone + Send + Sync + 'static>
-    kroma_module_sdk::host::ServerModule<S> for NzbGetModule
-{
-    fn id(&self) -> &'static str {
-        MODULE_ID
+impl kroma::Module for NzbGetModule {
+    fn points(&self) -> kroma::Router {
+        torrents::client::provide(port::ClientPoint)
     }
-}
-
-pub fn server_module<S: kroma_module_sdk::host::HostCtx + Clone + Send + Sync + 'static>(
-) -> Box<dyn kroma_module_sdk::host::ServerModule<S>> {
-    Box::new(NzbGetModule)
 }
 
 #[cfg(test)]
@@ -152,9 +151,9 @@ mod tests {
     use super::*;
 
     fn url_of(url: &str) -> String {
-        NzbGet::new(&ClientDef {
+        NzbGet::new(&Client {
             url: url.into(),
-            ..ClientDef::default()
+            ..Client::default()
         })
         .url
     }

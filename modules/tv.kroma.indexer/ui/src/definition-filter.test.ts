@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { filterDefinitions, languagesIn } from './definition-filter';
-import type { IndexerDefinitionView } from './schemas';
+import type { IndexerDefinitionView } from './api.gen';
 
 const def = (
   id: string,

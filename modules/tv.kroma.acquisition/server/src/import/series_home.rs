@@ -8,10 +8,10 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 
-use kroma_module_sdk::db;
-use kroma_module_sdk::domain::naming::is_season_folder;
-use kroma_module_sdk::domain::RequestKind;
-use kroma_module_sdk::host::{HostStorage, LibraryFolders};
+use kroma::db;
+use kroma::domain::naming::is_season_folder;
+use kroma::domain::RequestKind;
+use kroma::host::{HostStorage, LibraryFolders};
 use kroma_naming::{NameContext, NamingTemplates};
 
 pub(super) struct SeriesHome {

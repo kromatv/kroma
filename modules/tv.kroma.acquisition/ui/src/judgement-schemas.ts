@@ -111,18 +111,6 @@ export const CutoffEntry = z.object({
 });
 export type CutoffEntry = z.infer<typeof CutoffEntry>;
 
-export const BlockedRelease = z.object({
-  id: z.string(),
-  kind: RequestKind,
-  tmdbId: z.number(),
-  releaseTitle: z.string(),
-  infoHash: z.string().nullish(),
-  indexerId: z.string().nullish(),
-  reason: z.string(),
-  addedAt: z.number(),
-});
-export type BlockedRelease = z.infer<typeof BlockedRelease>;
-
 /** The tag is `kind`, not the core client's `scope`: this is the module's own
  *  route. */
 export const TitleScope = z.discriminatedUnion('kind', [

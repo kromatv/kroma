@@ -513,6 +513,7 @@
       "dependencies": {
         "@kromatv/module-sdk": "workspace:*",
         "@kromatv/ui": "workspace:*",
+        "@tanstack/react-query": "^5.104.5",
         "zod": "^4.6.7",
       },
       "devDependencies": {

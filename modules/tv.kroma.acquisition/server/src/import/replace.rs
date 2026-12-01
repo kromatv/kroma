@@ -6,10 +6,10 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-use crate::peers::downloads::DownloadRow;
-use kroma_module_sdk::db;
-use kroma_module_sdk::domain::media::{detect_edition, edition_cut};
-use kroma_module_sdk::host::HostStorage;
+use crate::points::torrents::DownloadRow;
+use kroma::db;
+use kroma::domain::media::{detect_edition, edition_cut};
+use kroma::host::HostStorage;
 
 use super::Replaced;
 
@@ -47,7 +47,7 @@ pub(super) fn drop_replaced<S: HostStorage>(
 }
 
 fn canonical(path: &str) -> String {
-    kroma_module_sdk::host::files::canonical(path).unwrap_or_else(|| path.to_string())
+    kroma::host::files::canonical(path).unwrap_or_else(|| path.to_string())
 }
 
 fn superseded<S: HostStorage>(

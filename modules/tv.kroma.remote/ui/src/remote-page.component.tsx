@@ -5,7 +5,7 @@
 //
 // One control drives the connector: the enable toggle (auto-saved). The server
 // reconciles the running connector to match it, so disabling always stops it.
-import { Denied, ModuleFailed, ModuleLoading, useCap, useT } from '@kromatv/module-sdk';
+import { useT } from '@kromatv/module-sdk';
 import {
   Badge,
   Box,
@@ -19,14 +19,16 @@ import {
   Switch,
   Text,
 } from '@kromatv/ui/kit';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
-import { useRemoteApi } from './api.hook';
-import type { RemoteAccessView } from './schemas';
+import { type CSSProperties, useState } from 'react';
+import { type RemoteStatus, useSave, useStatus } from './api.gen';
+import { useRefetchEvery } from './use-refetch-every.hook';
 
 // Deep link to the Zero Trust "Tunnels" page (`:account` auto-resolves to the
 // signed-in account) where a tunnel's connector token is created and shown in the
 // `cloudflared … run --token <TOKEN>` command.
 const CF_TUNNELS_URL = 'https://one.dash.cloudflare.com/?to=/:account/networks/tunnels';
+
+const POLL_MS = 4000;
 
 const TOKEN_LINK: CSSProperties = {
   display: 'inline-flex',
@@ -53,69 +55,20 @@ const LOG_PANE: CSSProperties = {
 
 export default function RemotePage() {
   const t = useT();
-  const remote = useRemoteApi();
-  const canManage = useCap('settings.manage');
-
-  // Server view is the source of truth for live status + `hasToken`; the form
-  // fields are editable copies so polling never clobbers in-progress edits.
-  const [view, setView] = useState<RemoteAccessView | null>(null);
-  const [url, setUrl] = useState('');
-  const [enabled, setEnabled] = useState(false);
+  const view = useStatus();
+  const save = useSave();
+  useRefetchEvery('/remote', POLL_MS);
+  const [url, setUrl] = useState(view.url);
+  const [enabled, setEnabled] = useState(view.enabled);
   const [token, setToken] = useState('');
-  const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
-  // A first fetch that never answers must not leave a blank page: the page
-  // waits, then says the data failed. Later polls keep the last good view.
-  const [failed, setFailed] = useState(false);
-  const loaded = useRef(false);
-
-  useEffect(() => {
-    remote
-      .status()
-      .then((v) => {
-        setView(v);
-        setFailed(false);
-        if (!loaded.current) {
-          loaded.current = true;
-          setUrl(v.url);
-          setEnabled(v.enabled);
-        }
-      })
-      .catch(() => setFailed(true));
-  }, [remote]);
-
-  // Poll live status (running / logs) without touching the form fields.
-  useEffect(() => {
-    const id = setInterval(() => {
-      remote
-        .status()
-        .then(setView)
-        .catch(() => undefined);
-    }, 4000);
-    return () => clearInterval(id);
-  }, [remote]);
-
-  if (!canManage) {
-    return <Denied />;
-  }
-  if (!view) {
-    return failed ? <ModuleFailed /> : <ModuleLoading panels={2} />;
-  }
   const st = view.status;
 
-  // Persist config; the server reconciles the connector to match `enabled`.
   const persist = async (en: boolean) => {
-    setBusy(true);
     setSaved(false);
-    try {
-      const v = await remote.save({ enabled: en, url, ...(token ? { token } : {}) });
-      setView(v);
-      if (token) {
-        setToken('');
-      }
+    if (await save.run({ enabled: en, url, token })) {
+      setToken('');
       setSaved(true);
-    } finally {
-      setBusy(false);
     }
   };
   // The toggle is the single connector control it auto-saves so enabling /
@@ -188,12 +141,12 @@ export default function RemotePage() {
 
           <Row wrap gap={12} mt={4}>
             <Button
-              label={busy ? t('admin.aiSaving') : t('common.save')}
+              label={save.busy ? t('admin.aiSaving') : t('common.save')}
               icon="device-floppy"
               variant="primary"
               size="sm"
               onPress={() => void persist(enabled)}
-              disabled={busy}
+              disabled={save.busy}
             />
             {saved ? (
               <Text variant="meta" color="success">
@@ -241,7 +194,7 @@ export default function RemotePage() {
   );
 }
 
-function StatusChip({ status }: Readonly<{ status: RemoteAccessView['status'] }>) {
+function StatusChip({ status }: Readonly<{ status: RemoteStatus }>) {
   const t = useT();
   if (status.running) {
     return <Badge tone="success">{t('admin.remoteConnected')}</Badge>;

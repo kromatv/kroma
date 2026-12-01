@@ -7,6 +7,9 @@
 #[cfg(target_family = "wasm")]
 extern crate kroma_sqlite_guest as rusqlite;
 
+use kroma::prelude::*;
+use kroma::Host;
+
 mod announce;
 pub mod bandwidth;
 pub(crate) mod bencode;
@@ -14,8 +17,8 @@ pub mod db;
 pub mod downloads;
 pub mod dtos;
 pub(crate) mod magnet;
-pub mod module;
 pub mod organize;
+pub mod points;
 pub mod port;
 pub mod proxycheck;
 pub mod routes;
@@ -27,61 +30,60 @@ pub mod torrent_file;
 pub(crate) mod zero_as_none;
 
 pub use dtos::*;
-pub use module::MODULE;
 pub use rqbit::{RqbitConfig, RqbitEngine, StillAdding};
 pub use db::{requests_with_active_downloads, ActiveDownload};
 pub use downloads::{active_proxy_url, DownloadDb, DownloadManager, GrabSpec, LABEL};
 
-pub const MODULE_ID: &str = "tv.kroma.torrents";
-
-/// The Downloads module's backend behavior: it serves the queue / download-client
-/// / organize admin routes (behind its enabled-gate) and drives the rqbit helper's
-/// lifecycle, so disabling it 404s those routes and stops the running engine.
+/// The Downloads module: the queue, the download-client and organize admin
+/// routes, the points it defines and answers, and the rqbit helper's
+/// lifecycle, so disabling it stops the running engine.
 pub struct DownloadsModule;
 
-#[kroma_module_sdk::host::async_trait]
-impl<S: kroma_module_sdk::host::HostStorage + Clone + Send + Sync + 'static>
-    kroma_module_sdk::host::ServerModule<S> for DownloadsModule
-{
-    fn id(&self) -> &'static str {
-        MODULE_ID
+impl Module for DownloadsModule {
+    fn routes(&self) -> Routes {
+        routes::routes()
+    }
+
+    fn points(&self) -> Router {
+        port::ledger::routes()
+            .merge(port::vpn::routes())
+            .merge(points::torrents::client::provide(port::client::Embedded))
+    }
+
+    fn state(&self, ctx: &Ctx) -> impl Any + Send + Sync {
+        DownloadManager::new(
+            Host::from(ctx.clone()),
+            ctx.data_dir(),
+            (**ctx).db().clone(),
+            (**ctx).store().clone(),
+        )
     }
 
     fn migrations(&self) -> &'static str {
         db::MIGRATIONS
     }
 
-    fn steps(&self) -> &'static [kroma_module_sdk::db::Step] {
+    fn steps(&self) -> &'static [kroma::db::Step] {
         db::STEPS
     }
 
-    fn admin_routes(&self, _host: &S) -> Option<axum::Router<S>> {
-        Some(routes::routes::<S>())
-    }
-
-    async fn on_enable(&self, host: S) {
-        let Some(downloads) = kroma_module_sdk::host::service::<DownloadManager>(&host) else {
+    async fn on_enable(&self, ctx: Ctx) {
+        let Ok(downloads) = ctx.state::<DownloadManager>() else {
             return;
         };
         downloads.seed_embedded_client();
-        downloads.ensure_monitor(std::sync::Arc::new(host.clone()));
-        tokio::spawn(async move {
-            downloads.ensure_rqbit(&host).await;
+        downloads.ensure_monitor(Host::from(ctx.clone()));
+        kroma::tokio::spawn(async move {
+            downloads.ensure_rqbit(&*ctx).await;
             downloads.resume_after_enable();
         });
     }
 
-    async fn on_disable(&self, host: S) {
-        if let Some(downloads) = kroma_module_sdk::host::service::<DownloadManager>(&host) {
+    async fn on_disable(&self, ctx: Ctx) {
+        if let Ok(downloads) = ctx.state::<DownloadManager>() {
             downloads.disable_embedded();
         }
     }
-}
-
-/// This module's backend behavior, for the host's generic module roster.
-pub fn server_module<S: kroma_module_sdk::host::HostStorage + Clone + Send + Sync + 'static>(
-) -> Box<dyn kroma_module_sdk::host::ServerModule<S>> {
-    Box::new(DownloadsModule)
 }
 
 pub mod engine;
@@ -112,27 +114,63 @@ mod tests {
         assert_eq!(engine::remote::DOWNLOAD_CLIENT, "tv.kroma.torrents/client");
     }
 
-    type BareHost = kroma_module_sdk::host::testing::StubHost;
-
     #[test]
-    fn the_module_declares_its_id_migrations_and_admin_routes() {
-        let module = server_module::<BareHost>();
-        assert_eq!(module.id(), MODULE_ID);
-        assert_eq!(module.migrations(), db::MIGRATIONS);
+    fn the_module_migrates_its_own_database() {
+        assert_eq!(DownloadsModule.migrations(), db::MIGRATIONS);
         assert!(!db::MIGRATIONS.trim().is_empty());
-        assert!(module.admin_routes(&BareHost::new()).is_some());
+        assert_eq!(DownloadsModule.steps().len(), db::STEPS.len());
     }
 
     #[test]
-    fn enabling_without_a_download_manager_is_a_no_op_rather_than_a_panic() {
-        let module = server_module::<BareHost>();
-        let rt = tokio::runtime::Builder::new_current_thread()
-            .build()
-            .unwrap();
-        rt.block_on(async {
-            let host = BareHost::new();
-            module.on_enable(host.clone()).await;
-            module.on_disable(host).await;
-        });
+    fn the_client_and_organize_routes_require_their_permission_and_the_rest_check_by_hand() {
+        let table = DownloadsModule.routes().api().unwrap();
+
+        let required = |permission: &str| {
+            let routes = table.routes.iter();
+            routes
+                .filter(|route| route.requires.as_deref() == Some(permission))
+                .map(|route| route.name.as_str())
+                .collect::<Vec<_>>()
+        };
+
+        assert_eq!(
+            required("settings.manage"),
+            ["clients", "create_client", "update_client", "delete_client", "test_client", "save_limits"]
+        );
+        assert_eq!(
+            required("library.manage"),
+            ["naming", "save_naming", "sample", "preview", "apply"]
+        );
+        assert_eq!(table.routes.len(), 21);
+    }
+
+    #[tokio::test]
+    async fn enabling_without_a_download_manager_is_a_no_op_rather_than_a_panic() {
+        let ctx = kroma::testing::ctx(kroma::testing::StubHost::new());
+
+        DownloadsModule.on_enable(ctx.clone()).await;
+        DownloadsModule.on_disable(ctx).await;
+    }
+
+    #[tokio::test]
+    async fn disabling_the_module_pauses_what_the_embedded_engine_was_downloading() {
+        let host =
+            kroma::testing::StubHost::with_core(kroma::db::testing::temp_pool("torrents-disable"));
+        db::insert_download(
+            host.db(),
+            &db::test_support::download("d1", "downloading", 1),
+        )
+        .unwrap();
+        let host = kroma::testing::with_state(&DownloadsModule, host);
+
+        DownloadsModule
+            .on_disable(kroma::testing::ctx(host.clone()))
+            .await;
+
+        let ledger = host.db().get().unwrap();
+        assert_eq!(
+            db::get_download(&ledger, "d1").unwrap().unwrap().status,
+            "paused"
+        );
     }
 }

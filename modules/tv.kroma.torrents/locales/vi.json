@@ -220,5 +220,16 @@
   "protocol.usenet": "Usenet",
   "manual.protocol": "Giao thức",
   "manual.link": "Đường liên kết tải xuống",
-  "manual.linkHint": "Dán đường liên kết mà trình lập chỉ mục cung cấp cho bản phát hành này."
+  "manual.linkHint": "Dán đường liên kết mà trình lập chỉ mục cung cấp cho bản phát hành này.",
+  "admin.downloadsSub": "Hàng đợi tải xuống đang chạy, lịch sử và các trình tải xuống.",
+  "admin.downloadsTitle": "Nội dung tải xuống",
+  "admin.namingSub": "Mẫu đặt tên tệp (định dạng Sonarr và Radarr) và đổi tên tệp trong thư viện.",
+  "admin.namingTitle": "Đặt tên và sắp xếp",
+  "requests.actionFailed": "Thao tác không thành công",
+  "requests.seedersN": "{n} người chia sẻ",
+  "common.cancel": "Hủy",
+  "common.close": "Đóng",
+  "common.save": "Lưu",
+  "common.saved": "Đã lưu",
+  "common.saving": "Đang lưu…"
 }

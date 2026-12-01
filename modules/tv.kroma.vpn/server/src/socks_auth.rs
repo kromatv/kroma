@@ -14,7 +14,7 @@ pub(crate) fn password(vpn_dir: &Path) -> std::io::Result<String> {
         return Ok(kept);
     }
     std::fs::create_dir_all(vpn_dir)?;
-    let minted = kroma_module_sdk::primitives::random_token();
+    let minted = kroma::primitives::random_token();
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
@@ -50,7 +50,7 @@ mod tests {
 
     #[test]
     fn the_password_is_minted_once_and_then_kept() {
-        let dir = kroma_module_sdk::testing::temp_dir("socks-auth");
+        let dir = kroma::testing::temp_dir("socks-auth");
 
         let first = password(dir.path()).unwrap();
         let again = password(dir.path()).unwrap();
@@ -61,7 +61,7 @@ mod tests {
 
     #[test]
     fn an_empty_secret_file_is_replaced_rather_than_used() {
-        let dir = kroma_module_sdk::testing::temp_dir("socks-auth-empty");
+        let dir = kroma::testing::temp_dir("socks-auth-empty");
         std::fs::write(dir.path().join(FILE), "").unwrap();
 
         let password = password(dir.path()).unwrap();
@@ -73,7 +73,7 @@ mod tests {
     #[test]
     fn only_this_user_can_read_the_secret() {
         use std::os::unix::fs::PermissionsExt;
-        let dir = kroma_module_sdk::testing::temp_dir("socks-auth-mode");
+        let dir = kroma::testing::temp_dir("socks-auth-mode");
 
         password(dir.path()).unwrap();
 

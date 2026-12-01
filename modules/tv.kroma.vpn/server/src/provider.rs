@@ -159,7 +159,7 @@ mod tests {
 
     #[test]
     fn a_proton_file_is_recognised_by_its_server_and_options() {
-        let dir = kroma_module_sdk::testing::temp_dir("provider-proton");
+        let dir = kroma::testing::temp_dir("provider-proton");
 
         let view = provider_of(dir.path(), PROTON);
 
@@ -181,7 +181,7 @@ mod tests {
 
     #[test]
     fn a_config_from_another_provider_names_none() {
-        let dir = kroma_module_sdk::testing::temp_dir("provider-other");
+        let dir = kroma::testing::temp_dir("provider-other");
         let plain = "[Interface]\nPrivateKey = k\n[Peer]\nEndpoint = 1.2.3.4:51820\n";
 
         assert_eq!(provider_of(dir.path(), plain), None);
@@ -213,7 +213,7 @@ mod tests {
 
     #[test]
     fn a_mullvad_config_on_this_servers_device_names_the_device() {
-        let dir = kroma_module_sdk::testing::temp_dir("provider-mullvad-held");
+        let dir = kroma::testing::temp_dir("provider-mullvad-held");
         crate::mullvad::hold_for_test(dir.path(), "private", "Brave Otter");
 
         let view = provider_of(dir.path(), STOCKHOLM);

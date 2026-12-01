@@ -1,6 +1,6 @@
-use kroma_module_sdk::db::{Migrations, Step};
+use kroma::db::{Migrations, Step};
 
-const SCHEMA: Migrations = kroma_module_sdk::migrations!();
+const SCHEMA: Migrations = kroma::migrations!();
 
 /// The tables this module keeps in its own database, applied at boot.
 pub const MIGRATIONS: &str = SCHEMA.baseline;
@@ -9,11 +9,11 @@ pub const MIGRATIONS: &str = SCHEMA.baseline;
 pub const STEPS: &[Step] = SCHEMA.steps;
 
 #[cfg(test)]
-pub(crate) fn install(store: &kroma_module_sdk::db::Pool) {
+pub(crate) fn install(store: &kroma::db::Pool) {
     let conn = store.get().unwrap();
-    kroma_module_sdk::db::apply_migrations(&conn, MIGRATIONS).unwrap();
+    kroma::db::apply_migrations(&conn, MIGRATIONS).unwrap();
     for step in STEPS {
-        if let kroma_module_sdk::db::Run::Sql(sql) = step.run {
+        if let kroma::db::Run::Sql(sql) = step.run {
             conn.execute_batch(sql).unwrap();
         }
     }
@@ -21,11 +21,11 @@ pub(crate) fn install(store: &kroma_module_sdk::db::Pool) {
 
 #[cfg(test)]
 mod tests {
-    use kroma_module_sdk::db::{migrate_store, open};
+    use kroma::db::{migrate_store, open};
 
     use super::*;
 
-    fn tables(store: &kroma_module_sdk::db::Pool) -> Vec<String> {
+    fn tables(store: &kroma::db::Pool) -> Vec<String> {
         let conn = store.get().unwrap();
         let mut rows = conn
             .prepare("SELECT name FROM sqlite_schema WHERE type = 'table' ORDER BY name")
@@ -38,7 +38,7 @@ mod tests {
 
     #[test]
     fn a_new_file_has_the_tables_every_instance_shares() {
-        let scratch = kroma_module_sdk::testing::temp_dir("acq-schema-new");
+        let scratch = kroma::testing::temp_dir("acq-schema-new");
         let store = open(&scratch.path().join("module.sqlite")).unwrap();
 
         migrate_store(&store, "tv.kroma.acquisition", MIGRATIONS, STEPS).unwrap();
@@ -50,7 +50,7 @@ mod tests {
 
     #[test]
     fn a_file_from_before_the_step_keeps_its_rows_and_gains_the_tables() {
-        let scratch = kroma_module_sdk::testing::temp_dir("acq-schema-old");
+        let scratch = kroma::testing::temp_dir("acq-schema-old");
         let store = open(&scratch.path().join("module.sqlite")).unwrap();
         migrate_store(&store, "tv.kroma.acquisition", MIGRATIONS, &[]).unwrap();
         store
@@ -71,7 +71,7 @@ mod tests {
 
     #[test]
     fn two_instances_reaching_the_step_together_both_start() {
-        let scratch = kroma_module_sdk::testing::temp_dir("acq-schema-race");
+        let scratch = kroma::testing::temp_dir("acq-schema-race");
         let store = open(&scratch.path().join("module.sqlite")).unwrap();
         migrate_store(&store, "tv.kroma.acquisition", MIGRATIONS, &[]).unwrap();
         store.get().unwrap().execute_batch("CREATE TABLE search_results (key TEXT PRIMARY KEY, releases TEXT NOT NULL, searched_at INTEGER NOT NULL)").unwrap();

@@ -1,192 +1,158 @@
 //! The rules editor's API: profiles, custom formats and size limits, a box to
 //! test them against a release name, and how one title's files measure up.
 
-use axum::extract::{Path, State};
-use axum::response::{IntoResponse, Response};
-use axum::routing::{get, put};
-use axum::{Json, Router};
-use serde::{Deserialize, Serialize};
-use serde_json::json;
-
-use kroma_module_sdk::domain::{Permission, User};
-use kroma_module_sdk::domain::RequestKind;
-use kroma_module_sdk::primitives::now_ms;
-use kroma_module_sdk::host::{AuthUser, HostStorage};
+use kroma::domain::RequestKind;
+use kroma::prelude::*;
+use kroma::primitives::now_ms;
+use kroma::Host;
 use kroma_scene::{CustomFormat, FormatSet, Quality, QualityProfile, Sizes};
 
 use super::files::{JudgedFile, held_units, judge_title_files, unit_below_target};
 use super::{load, original_language, set_default_profile, store};
-use crate::http::{bad, run};
+use crate::http::{bad, require_any, run, READERS};
+use crate::wire::{Acknowledged, Opaque};
 
-pub fn routes<S: HostStorage + Clone + Send + Sync + 'static>() -> Router<S> {
-    Router::new()
-        .merge(super::blocklist::routes::<S>())
-        .merge(super::judgement::routes::<S>())
-        .route("/acquisition/rules", get(rules::<S>))
-        .route(
-            "/acquisition/profiles/{id}",
-            put(save_profile::<S>).delete(delete_profile::<S>),
-        )
-        .route("/acquisition/default-profile", put(default_profile::<S>))
-        .route(
-            "/acquisition/formats/{id}",
-            put(save_format::<S>).delete(delete_format::<S>),
-        )
-        .route("/acquisition/sizes", put(save_sizes::<S>))
-        .route("/acquisition/titles/{kind}/{tmdb_id}", get(title::<S>))
+pub fn routes() -> Routes {
+    let title = Router::new()
+        .route("/acquisition/titles/{kind}/{tmdb_id}", get(title))
         .route(
             "/acquisition/titles/{kind}/{tmdb_id}/profile",
-            put(title_profile::<S>),
-        )
+            put(title_profile),
+        );
+    routes![
+        rules,
+        save_profile,
+        delete_profile,
+        make_default,
+        save_format,
+        delete_format,
+        save_sizes
+    ]
+    .merge(super::blocklist::routes())
+    .merge(super::judgement::routes())
+    .merge(title)
 }
 
-pub(super) fn require_reader<S: HostStorage>(state: &S, user: &User) -> Result<(), Response> {
-    if user.can(Permission::RequestsManage) || user.can(Permission::LibraryManage) {
-        return Ok(());
-    }
-    state.require(user, Permission::SettingsManage)
-}
+const DONE: Acknowledged = Acknowledged { ok: true };
 
-
-#[derive(Serialize)]
+#[derive(Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 struct RulesView {
-    profiles: Vec<QualityProfile>,
+    profiles: Opaque<Vec<QualityProfile>>,
     default_profile: String,
-    formats: Vec<CustomFormat>,
-    sizes: Sizes,
-    qualities: Vec<Quality>,
+    formats: Opaque<Vec<CustomFormat>>,
+    sizes: Opaque<Sizes>,
+    qualities: Opaque<Vec<Quality>>,
 }
 
 /// `GET /acquisition/rules`: every rule, and the quality vocabulary.
-async fn rules<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-) -> Result<Response, Response> {
-    require_reader(&state, &user)?;
-    let book = run(move || load(&state)).await?;
-    Ok(Json(RulesView {
-        profiles: book.profiles,
+#[kroma::get("/acquisition/rules")]
+async fn rules(ctx: Ctx, user: User) -> Result<RulesView> {
+    require_any(&user, READERS)?;
+    let host = Host::from(ctx);
+    let book = run(move || load(&host)).await?;
+    Ok(RulesView {
+        profiles: Opaque(book.profiles),
         default_profile: book.default_profile,
-        formats: book.formats,
-        sizes: book.sizes,
-        qualities: Quality::ALL.to_vec(),
+        formats: Opaque(book.formats),
+        sizes: Opaque(book.sizes),
+        qualities: Opaque(Quality::ALL.to_vec()),
     })
-    .into_response())
 }
 
-async fn save_profile<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-    Path(id): Path<String>,
-    Json(profile): Json<QualityProfile>,
-) -> Result<Response, Response> {
-    state.require(&user, Permission::SettingsManage)?;
+#[kroma::put("/acquisition/profiles/{id}", requires = "settings.manage")]
+async fn save_profile(ctx: Ctx, id: String, profile: Opaque<QualityProfile>) -> Result<Acknowledged> {
+    let Opaque(profile) = profile;
     if profile.id != id || id.trim().is_empty() {
         return Err(bad("the profile id must match the address"));
     }
     profile.validate().map_err(bad)?;
+    let host = Host::from(ctx);
     run(move || {
-        load(&state)?;
-        store::save_profile(state.store(), &profile, now_ms())
+        load(&host)?;
+        store::save_profile(host.store(), &profile, now_ms())
     })
     .await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(DONE)
 }
 
-async fn delete_profile<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-    Path(id): Path<String>,
-) -> Result<Response, Response> {
-    state.require(&user, Permission::SettingsManage)?;
-    let removed = run(move || {
-        let book = load(&state)?;
+#[kroma::delete("/acquisition/profiles/{id}", requires = "settings.manage")]
+async fn delete_profile(ctx: Ctx, id: String) -> Result<Acknowledged> {
+    let host = Host::from(ctx);
+    let ok = run(move || {
+        let book = load(&host)?;
         if book.default_profile == id {
             anyhow::bail!(
                 "the default profile cannot be deleted; make another one the default first"
             );
         }
-        store::delete_profile(state.store(), &id)
+        store::delete_profile(host.store(), &id)
     })
     .await?;
-    Ok(Json(json!({ "ok": removed })).into_response())
+    Ok(Acknowledged { ok })
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, kroma::Wire)]
 struct DefaultBody {
     id: String,
 }
 
-async fn default_profile<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-    Json(body): Json<DefaultBody>,
-) -> Result<Response, Response> {
-    state.require(&user, Permission::SettingsManage)?;
+#[kroma::put("/acquisition/default-profile", requires = "settings.manage")]
+async fn make_default(ctx: Ctx, body: DefaultBody) -> Result<Acknowledged> {
+    let host = Host::from(ctx);
     run(move || {
-        let book = load(&state)?;
+        let book = load(&host)?;
         if !book.profiles.iter().any(|p| p.id == body.id) {
             anyhow::bail!("no profile is called {}", body.id);
         }
-        set_default_profile(&state, &body.id)
+        set_default_profile(&host, &body.id)
     })
     .await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(DONE)
 }
 
-async fn save_format<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-    Path(id): Path<String>,
-    Json(format): Json<CustomFormat>,
-) -> Result<Response, Response> {
-    state.require(&user, Permission::SettingsManage)?;
+#[kroma::put("/acquisition/formats/{id}", requires = "settings.manage")]
+async fn save_format(ctx: Ctx, id: String, format: Opaque<CustomFormat>) -> Result<Acknowledged> {
+    let Opaque(format) = format;
     if format.id != id || id.trim().is_empty() || format.name.trim().is_empty() {
-        return Err(bad(
-            "a format needs a name, and its id must match the address",
-        ));
+        return Err(bad("a format needs a name, and its id must match the address"));
     }
     FormatSet::compile(std::slice::from_ref(&format))
         .map_err(|e| bad(format!("{}: {}", e.format, e.reason)))?;
+    let host = Host::from(ctx);
     run(move || {
-        load(&state)?;
-        store::save_format(state.store(), &format, now_ms())
+        load(&host)?;
+        store::save_format(host.store(), &format, now_ms())
     })
     .await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(DONE)
 }
 
-async fn delete_format<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-    Path(id): Path<String>,
-) -> Result<Response, Response> {
-    state.require(&user, Permission::SettingsManage)?;
-    let removed = run(move || {
-        load(&state)?;
-        store::delete_format(state.store(), &id)
+#[kroma::delete("/acquisition/formats/{id}", requires = "settings.manage")]
+async fn delete_format(ctx: Ctx, id: String) -> Result<Acknowledged> {
+    let host = Host::from(ctx);
+    let ok = run(move || {
+        load(&host)?;
+        store::delete_format(host.store(), &id)
     })
     .await?;
-    Ok(Json(json!({ "ok": removed })).into_response())
+    Ok(Acknowledged { ok })
 }
 
-async fn save_sizes<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-    Json(sizes): Json<Sizes>,
-) -> Result<Response, Response> {
-    state.require(&user, Permission::SettingsManage)?;
+#[kroma::put("/acquisition/sizes", requires = "settings.manage")]
+async fn save_sizes(ctx: Ctx, sizes: Opaque<Sizes>) -> Result<Acknowledged> {
+    let Opaque(sizes) = sizes;
     validate_sizes(&sizes).map_err(bad)?;
+    let host = Host::from(ctx);
     run(move || {
-        load(&state)?;
-        store::save_sizes(state.store(), &sizes)
+        load(&host)?;
+        store::save_sizes(host.store(), &sizes)
     })
     .await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(DONE)
 }
 
-fn validate_sizes(sizes: &Sizes) -> Result<(), String> {
+fn validate_sizes(sizes: &Sizes) -> std::result::Result<(), String> {
     if sizes.movie_runtime == 0 || sizes.episode_runtime == 0 {
         return Err("a runtime must be at least one minute".into());
     }
@@ -213,44 +179,40 @@ struct TitleView {
     files: Vec<JudgedFile>,
 }
 
-fn kind_of(raw: &str) -> Result<RequestKind, Response> {
+fn kind_of(raw: &str) -> Result<RequestKind> {
     RequestKind::parse(raw).ok_or_else(|| bad("unknown kind"))
 }
 
 /// `GET /acquisition/titles/:kind/:tmdbId`: the title's files, judged by its
 /// profile, and whether it could still be upgraded.
-async fn title<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
+async fn title(
+    ctx: Ctx,
+    user: User,
     Path((kind, tmdb_id)): Path<(String, u64)>,
-) -> Result<Response, Response> {
-    require_reader(&state, &user)?;
+) -> Result<Json<TitleView>> {
+    require_any(&user, READERS)?;
     let kind = kind_of(&kind)?;
-    let view = run(move || {
-        let book = load(&state)?;
-        let chosen = store::title_profile(state.store(), kind, tmdb_id)?;
-        let profile = book.profile(chosen.as_deref());
-        let original = original_language(&state, kind, tmdb_id)?;
-        let files = judge_title_files(
-            &state,
-            kind,
-            tmdb_id,
-            &book.rules(profile),
-            original.as_ref(),
-        )?;
-        let cutoff_unmet = held_units(&files)
-            .into_iter()
-            .any(|(season, episode)| unit_below_target(&files, season, episode, profile));
-        Ok(TitleView {
-            profile_id: profile.id.clone(),
-            profile_name: profile.name.clone(),
-            custom_profile: chosen.is_some(),
-            cutoff_unmet,
-            files,
-        })
+    let host = Host::from(ctx);
+    let view = run(move || title_view(&host, kind, tmdb_id)).await?;
+    Ok(Json(view))
+}
+
+fn title_view(host: &Host, kind: RequestKind, tmdb_id: u64) -> anyhow::Result<TitleView> {
+    let book = load(host)?;
+    let chosen = store::title_profile(host.store(), kind, tmdb_id)?;
+    let profile = book.profile(chosen.as_deref());
+    let original = original_language(host, kind, tmdb_id)?;
+    let files = judge_title_files(host, kind, tmdb_id, &book.rules(profile), original.as_ref())?;
+    let cutoff_unmet = held_units(&files)
+        .into_iter()
+        .any(|(season, episode)| unit_below_target(&files, season, episode, profile));
+    Ok(TitleView {
+        profile_id: profile.id.clone(),
+        profile_name: profile.name.clone(),
+        custom_profile: chosen.is_some(),
+        cutoff_unmet,
+        files,
     })
-    .await?;
-    Ok(Json(view).into_response())
 }
 
 #[derive(Deserialize)]
@@ -260,25 +222,26 @@ struct TitleProfileBody {
     profile_id: Option<String>,
 }
 
-async fn title_profile<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
+async fn title_profile(
+    ctx: Ctx,
+    user: User,
     Path((kind, tmdb_id)): Path<(String, u64)>,
     Json(body): Json<TitleProfileBody>,
-) -> Result<Response, Response> {
-    require_reader(&state, &user)?;
+) -> Result<Json<Acknowledged>> {
+    require_any(&user, READERS)?;
     let kind = kind_of(&kind)?;
+    let host = Host::from(ctx);
     run(move || {
-        let book = load(&state)?;
+        let book = load(&host)?;
         if let Some(id) = body.profile_id.as_deref() {
             if !book.profiles.iter().any(|p| p.id == id) {
                 anyhow::bail!("no profile is called {id}");
             }
         }
-        store::set_title_profile(state.store(), kind, tmdb_id, body.profile_id.as_deref())
+        store::set_title_profile(host.store(), kind, tmdb_id, body.profile_id.as_deref())
     })
     .await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(Json(DONE))
 }
 
 #[cfg(test)]

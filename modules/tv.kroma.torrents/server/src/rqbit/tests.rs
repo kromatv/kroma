@@ -20,7 +20,7 @@ fn config_for(helper: &std::path::Path, stub_port: u16, dir: &std::path::Path) -
 #[tokio::test]
 #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 async fn a_start_ends_once_the_api_answers_and_names_the_version() {
-    let dir = kroma_module_sdk::testing::temp_dir("rqbit-start");
+    let dir = kroma::testing::temp_dir("rqbit-start");
     let stub = StubApi::serving(&[(ROOT, 200, ANSWERS)]);
     let helper = helper_script(dir.path(), "exec sleep 30");
 
@@ -37,7 +37,7 @@ async fn a_start_ends_once_the_api_answers_and_names_the_version() {
 #[tokio::test]
 #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 async fn a_helper_that_exits_before_answering_fails_the_start_with_what_it_said() {
-    let dir = kroma_module_sdk::testing::temp_dir("rqbit-exit");
+    let dir = kroma::testing::temp_dir("rqbit-exit");
     let stub = StubApi::serving(&[]);
     let helper = helper_script(dir.path(), "echo 'error binding: in use' >&2\nexit 3");
 
@@ -54,7 +54,7 @@ async fn a_helper_that_exits_before_answering_fails_the_start_with_what_it_said(
 #[tokio::test]
 #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 async fn a_helper_that_cannot_start_fails_the_start_rather_than_waiting() {
-    let dir = kroma_module_sdk::testing::temp_dir("rqbit-absent");
+    let dir = kroma::testing::temp_dir("rqbit-absent");
     let stub = StubApi::serving(&[]);
     let missing = dir.path().join("not-here");
 
@@ -66,7 +66,7 @@ async fn a_helper_that_cannot_start_fails_the_start_rather_than_waiting() {
 #[tokio::test]
 #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 async fn the_password_travels_in_the_environment_and_the_proxy_with_it() {
-    let dir = kroma_module_sdk::testing::temp_dir("rqbit-env");
+    let dir = kroma::testing::temp_dir("rqbit-env");
     let stub = StubApi::serving(&[(ROOT, 200, ANSWERS)]);
     let dump = dir.path().join("dump");
     let helper = helper_script(dir.path(), &dumping_to(&dump));
@@ -97,7 +97,7 @@ async fn the_password_travels_in_the_environment_and_the_proxy_with_it() {
 #[tokio::test]
 #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 async fn a_start_clears_a_persisted_torrent_that_cannot_restore_first() {
-    let dir = kroma_module_sdk::testing::temp_dir("rqbit-prune");
+    let dir = kroma::testing::temp_dir("rqbit-prune");
     let session = dir.path().join("session");
     std::fs::create_dir_all(&session).unwrap();
     std::fs::write(

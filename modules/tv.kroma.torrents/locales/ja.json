@@ -220,5 +220,16 @@
   "protocol.usenet": "Usenet",
   "manual.protocol": "プロトコル",
   "manual.link": "ダウンロードリンク",
-  "manual.linkHint": "インデクサーが提供する、このリリースのリンクを貼り付けてください。"
+  "manual.linkHint": "インデクサーが提供する、このリリースのリンクを貼り付けてください。",
+  "admin.downloadsSub": "進行中のダウンロードキュー、履歴、ダウンロードクライアントです。",
+  "admin.downloadsTitle": "ダウンロード",
+  "admin.namingSub": "ファイル名のテンプレート（Sonarr・Radarr形式）と、ライブラリ内のファイル名の変更です。",
+  "admin.namingTitle": "命名規則と整理",
+  "requests.actionFailed": "操作を完了できませんでした",
+  "requests.seedersN": "シーダー{n}",
+  "common.cancel": "キャンセル",
+  "common.close": "閉じる",
+  "common.save": "保存",
+  "common.saved": "保存しました",
+  "common.saving": "保存中…"
 }
