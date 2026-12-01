@@ -7,14 +7,14 @@ import type { Project } from '../project';
 
 /** The JSON Schema subset a module's route table describes its types with. */
 export interface JsonSchema {
-  $ref?: string | undefined;
-  type?: 'string' | 'integer' | 'number' | 'boolean' | 'array' | 'object' | 'null' | undefined;
-  items?: JsonSchema | undefined;
-  properties?: Record<string, JsonSchema> | undefined;
-  required?: string[] | undefined;
-  additionalProperties?: JsonSchema | undefined;
-  enum?: string[] | undefined;
-  anyOf?: JsonSchema[] | undefined;
+  $ref?: string;
+  type?: 'string' | 'integer' | 'number' | 'boolean' | 'array' | 'object' | 'null';
+  items?: JsonSchema;
+  properties?: Record<string, JsonSchema>;
+  required?: string[];
+  additionalProperties?: JsonSchema;
+  enum?: string[];
+  anyOf?: JsonSchema[];
 }
 
 export const JsonSchema: z.ZodType<JsonSchema> = z.lazy(() =>

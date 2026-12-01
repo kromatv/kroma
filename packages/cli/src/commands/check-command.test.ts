@@ -9,6 +9,7 @@ vi.mock('../cargo', async (importActual) => ({
   cargo: vi.fn(),
 }));
 
+import { fakeCargo } from '../api/fake-cargo.fixture';
 import { cargo } from '../cargo';
 import { checkCommand } from './check';
 
@@ -218,6 +219,22 @@ describe('checkCommand', () => {
     expect(code).toBe(1);
     expect(said()).toContain('tv.acme.notes: clippy failed for wasm32-wasip2');
     expect(said()).toContain('1 problem(s)');
+  });
+
+  it('names the module whose routes cannot be read for its generated client', async () => {
+    modules();
+    moduleAt('notes', 'tv.acme.notes', 'export default {};\n');
+    crateAt(
+      'notes',
+      '[package]\nname = "kroma-notes"\n\n[dependencies]\nkroma = "0.1"\n\n[[bin]]\nname = "module"\n',
+    );
+    vi.mocked(cargo).mockResolvedValue(0);
+    fakeCargo(dir, { stderr: 'error: could not compile `kroma-notes`\n', exitCode: 101 });
+
+    const code = await checkCommand({ dirs: [], ts: false, cwd: dir });
+
+    expect(code).toBe(1);
+    expect(said()).toContain('tv.acme.notes: could not read its routes');
   });
 
   it('lints a library crate here only, since it builds no component', async () => {
