@@ -2,7 +2,7 @@
 
 use std::ops::{Deref, DerefMut};
 use std::path::PathBuf;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result};
@@ -37,7 +37,7 @@ pub struct PoolInner {
 
 pub(crate) struct Kept {
     conn: Connection,
-    changed: Arc<AtomicBool>,
+    touched: Arc<AtomicU64>,
 }
 
 impl PoolInner {
@@ -50,8 +50,7 @@ impl PoolInner {
     /// connections changes a row of one of `tables`, then again when that
     /// connection comes back to the pool, after its commit. Writes through
     /// another pool or process, and a `DELETE` with no `WHERE` (which SQLite
-    /// runs without reporting rows), go unseen. A connection coming back after
-    /// such a change moves every watch of the pool.
+    /// runs without reporting rows), go unseen.
     #[cfg(not(target_family = "wasm"))]
     pub fn watch(&self, tables: &[&str]) -> Generation {
         self.watches.add(tables)
@@ -63,7 +62,7 @@ impl PoolInner {
         let conn = Connection::open(&self.path).context("open sqlite connection")?;
         Ok(Kept {
             conn,
-            changed: Arc::default(),
+            touched: Arc::default(),
         })
     }
 
@@ -77,9 +76,9 @@ impl PoolInner {
         if let Some(scope) = &self.scope {
             scope.install(&conn).context("install storage grant")?;
         }
-        let changed = Arc::new(AtomicBool::new(false));
-        self.watches.hook(&conn, Arc::clone(&changed))?;
-        Ok(Kept { conn, changed })
+        let touched = Arc::new(AtomicU64::new(0));
+        self.watches.hook(&conn, Arc::clone(&touched))?;
+        Ok(Kept { conn, touched })
     }
 
     /// Check out a connection (reused or freshly opened). Returned to the pool on
@@ -119,7 +118,7 @@ impl DerefMut for PooledConn {
 impl Drop for PooledConn {
     fn drop(&mut self) {
         if let Some(kept) = self.inner.take() {
-            self.pool.watches.returned(&kept.changed);
+            self.pool.watches.returned(&kept.touched);
             let mut idle = self.pool.idle.lock().unwrap();
             if idle.len() < self.pool.max_idle {
                 idle.push(kept);
@@ -197,6 +196,37 @@ mod pool_tests {
     #[test]
     fn the_generation_moves_again_when_the_writing_connection_goes_back() {
         let pool = pool_with_tables("watch-return");
+        let generation = pool.watch(&["seen"]);
+        let conn = pool.get().unwrap();
+        conn.execute("INSERT INTO seen VALUES (1)", []).unwrap();
+        let committed = generation.current();
+
+        drop(conn);
+
+        assert_ne!(generation.current(), committed);
+    }
+
+    #[test]
+    fn a_writing_connection_going_back_leaves_a_watch_of_other_tables_where_it_was() {
+        let pool = pool_with_tables("watch-return-other");
+        let generation = pool.watch(&["seen"]);
+        pool.watch(&["other"]);
+        let before = generation.current();
+
+        pool.get()
+            .unwrap()
+            .execute("INSERT INTO other VALUES (1)", [])
+            .unwrap();
+
+        assert_eq!(generation.current(), before);
+    }
+
+    #[test]
+    fn a_watch_past_the_sixty_fourth_still_moves_when_its_table_is_written() {
+        let pool = pool_with_tables("watch-many");
+        for _ in 0..70 {
+            pool.watch(&["other"]);
+        }
         let generation = pool.watch(&["seen"]);
         let conn = pool.get().unwrap();
         conn.execute("INSERT INTO seen VALUES (1)", []).unwrap();
