@@ -733,14 +733,55 @@ async fn an_added_registry_that_is_down_leaves_the_official_catalog_usable() {
     let (status, catalog) = get(&t.app, "/api/admin/store/catalog", Some(&t.token)).await;
     assert_eq!(status, StatusCode::OK);
     let rows = catalog["registries"].as_array().unwrap();
-    assert_eq!(rows.len(), 3);
+    assert_eq!(rows.len(), 4);
     assert_eq!(rows[0]["official"], json!(true));
+    assert_eq!(rows[1]["community"], json!(true));
     assert!(
-        rows[1]["error"].is_string(),
+        rows[2]["error"].is_string(),
         "the unreachable one reports its failure: {}",
-        rows[1]
+        rows[2]
     );
-    assert_eq!(rows[2]["skipped"], json!("disabled"));
+    assert_eq!(rows[3]["skipped"], json!("disabled"));
+}
+
+#[tokio::test]
+async fn the_community_registry_is_listed_second_and_off_until_an_operator_turns_it_on() {
+    let t = test_app();
+    let url = spawn_registry(json!([])).await;
+    point_store_at(&t, &url);
+
+    let (status, catalog) = get(&t.app, "/api/admin/store/catalog", Some(&t.token)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    let community = &catalog["registries"][1];
+    assert_eq!(community["name"], json!("Community"));
+    assert_eq!(
+        community["url"],
+        json!("https://modules.kroma.tv/community/registry.json")
+    );
+    assert_eq!(community["community"], json!(true));
+    assert_eq!(community["official"], json!(false));
+    assert_eq!(community["enabled"], json!(false));
+    assert_eq!(community["skipped"], json!("disabled"));
+    assert_eq!(catalog["registries"][0]["community"], json!(false));
+}
+
+#[tokio::test]
+async fn an_operator_turns_the_community_registry_on_through_the_settings() {
+    let t = test_app();
+
+    let (status, body) = send(
+        &t.app,
+        "PUT",
+        "/api/admin/settings",
+        Some(&t.token),
+        Some(json!({ "moduleCommunityRegistry": true })),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["updated"], json!(["moduleCommunityRegistry"]));
+    assert_eq!(t.state.settings.get("moduleCommunityRegistry"), json!(true));
 }
 
 #[tokio::test]

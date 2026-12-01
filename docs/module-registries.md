@@ -17,11 +17,13 @@ a clear refusal instead.
 | | |
 |---|---|
 | **Official** | Pinned first, cannot be removed or disabled. Points at `https://modules.kroma.tv/modules.json`, the first-party registry worker (`apps/modules`), which serves the merged `modules.json` this project's module release train publishes, with edge caching and a stale fallback. The URL is editable (`moduleRegistryUrl`) so it can be aimed at a mirror or a private build. |
+| **Community** | Pinned second, off until the operator turns it on (`moduleCommunityRegistry`). Points at `https://modules.kroma.tv/community/registry.json`, the registries listed on modules.kroma.tv gathered into one (see below). Its modules are not official: they get no core-database grant. |
 | **Added** | Any number of operator-added registries (`moduleRegistries`), each with a name, an https URL and an enabled flag. |
 
 **Official always wins.** When two registries publish the same module id, the
 higher-precedence one supplies it and the other's copy is hidden, reported per
-registry as `shadowed`. Precedence is official first, then the configured order.
+registry as `shadowed`. Precedence is official first, then community, then the
+configured order.
 A third-party registry therefore cannot take over an official module id, not
 even by publishing a higher version.
 
@@ -175,6 +177,43 @@ hosts. `@kromatv/registry` is the contract in code: the zod schemas,
 the document builders, and a typed client (`descriptor`, `index`, `module`,
 `search`, `resolve`) that any conforming registry answers.
 
+### Signed artifacts
+
+An artifact may also carry its author's signature:
+
+```json
+"signature": { "publicKey": "ed25519-<base64 of the 32-byte key>", "value": "<base64 of the 64-byte signature>" }
+```
+
+It is an Ed25519 signature, with no prehash, over the UTF-8 bytes of four lines
+joined by `\n` with no final newline: `kroma-module-signature/1`, the module id,
+the version, and the bundle's sha256 in lowercase hex. Binding the id and the
+version means a signature cannot be replayed onto another module or moved to
+another version of the same one. `signedMessage` and `verifySignature` in
+`@kromatv/registry` build and check it, and `kroma publish` signs every bundle
+it releases (see [`modules/README.md`](../modules/README.md#publish-one)).
+
+Integrity says the bytes are the ones the registry described; the signature says
+who made them, which matters once the registry itself is not trusted.
+
+A server checks the signature after it has hashed the downloaded bytes, and
+keeps the key in the module's `origin.json` (`signer`, also on the installed row
+the Store returns). From then on that module installs, updates and reinstalls
+from a registry only signed by the same key:
+
+| Refusal | When |
+|---|---|
+| `'{id}' {version} carries a signature this server cannot read` | the `signature` is there but is not an Ed25519 key and signature |
+| `'{id}' {version} carries a signature that does not match its bundle` | it does not verify |
+| `'{id}' is pinned to the key that signed it (…), but {version} is unsigned` | an unsigned version of a pinned module |
+| `'{id}' is pinned to the key that signed it (…), but {version} is signed by another key (…)` | another key |
+
+Removing the module drops the pin, so installing it again accepts whatever key
+signs it then: that is the operator's way to follow an author who changed keys.
+An upload or a URL install is the operator's own act; it is held to no pin and
+leaves none. A module installed unsigned takes an unsigned update, and is
+pinned by the first signed version it installs.
+
 ### Where the reference registry gets its modules
 
 Three sources, and the split matters:
@@ -250,6 +289,27 @@ never offered.
 Host the documents and the `.kmod` files anywhere that serves them over https
 (GitHub Releases, GitHub Pages, an S3 bucket, a NAS), then add the URL under
 Admin → Modules → Registries.
+
+`kroma publish` does all of it on GitHub in one command, from a module's own
+repository: it builds the bundle, creates the release `<id>@<version>` and
+uploads the `.kmod` to it, commits the documents to the `gh-pages` branch with
+every artifact URL pointing at its release, turns Pages on, and prints the
+registry URL. It reads what the branch already serves first, so a module's
+earlier versions stay in its `/m/{id}.json` and a module published from another
+folder stays in the index. A version already released with other content is
+refused. See [`modules/README.md`](../modules/README.md#publish-one).
+
+A published registry can be listed on modules.kroma.tv by a pull request to
+`apps/modules/community.json`
+([how](../modules/README.md#list-it-on-moduleskromatv)), which reserves it an id
+prefix and may pin its signing key. The worker serves every listed registry
+again as one, the community registry at `/community` (`registry.json`,
+`index.json` and `m/{id}.json` beneath it), read live from each author's host
+the way a server reads it, kept for an hour, and falling back on a copy up to a
+week old when that host fails. It serves a module only under its registry's
+prefix, never an id the official registry serves, only https artifacts, and,
+when the entry pins a key, only versions that key signed. Being listed grants
+nothing a server does not check again: every check above still applies.
 
 ## Which registry serves an id
 

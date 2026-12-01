@@ -7,6 +7,7 @@ import { create } from './create';
 import { dev } from './dev';
 import { install } from './install';
 import { login } from './login';
+import { publish } from './publish';
 import { registry } from './registry';
 import { release } from './release';
 import { serve } from './serve';
@@ -24,6 +25,7 @@ const handlers = vi.hoisted(() => ({
   registry: vi.fn(),
   serve: vi.fn(),
   release: vi.fn(),
+  publish: vi.fn(),
   stamp: vi.fn(),
 }));
 
@@ -39,6 +41,7 @@ vi.mock('../commands/cargo', () => ({ cargoCommand: handlers.cargo }));
 vi.mock('../commands/registry', () => ({ registryCommand: handlers.registry }));
 vi.mock('../commands/serve', () => ({ serveCommand: handlers.serve }));
 vi.mock('../commands/release', () => ({ releaseCommand: handlers.release }));
+vi.mock('../commands/publish', () => ({ publishCommand: handlers.publish }));
 vi.mock('../commands/stamp', () => ({ stampCommand: handlers.stamp }));
 
 type Run = (context: { args: Record<string, unknown>; rawArgs: string[] }) => Promise<unknown>;
@@ -81,9 +84,18 @@ describe('create', () => {
 
 describe('dev', () => {
   it('hands the directory and server flags on', async () => {
-    await runOf(dev)({ args: { dir: 'm', server: 's', token: 'k' }, rawArgs: [] });
+    await runOf(dev)({
+      args: { dir: 'm', server: 's', token: 'k', 'server-bin': 'b', 'server-image': 'i' },
+      rawArgs: [],
+    });
 
-    expect(handlers.dev).toHaveBeenCalledWith({ dir: 'm', server: 's', token: 'k' });
+    expect(handlers.dev).toHaveBeenCalledWith({
+      dir: 'm',
+      server: 's',
+      token: 'k',
+      serverBin: 'b',
+      serverImage: 'i',
+    });
   });
 });
 
@@ -168,10 +180,14 @@ describe('cargo', () => {
 });
 
 describe('registry', () => {
-  it('hands the source, output and base on', async () => {
+  it('hands the source, output, base and signing flag on', async () => {
     await runOf(registry)({ args: { from: 'f', out: 'o', base: 'b' }, rawArgs: [] });
+    await runOf(registry)({ args: { sign: true }, rawArgs: [] });
 
-    expect(handlers.registry).toHaveBeenCalledWith({ from: 'f', out: 'o', base: 'b' });
+    expect(handlers.registry.mock.calls).toEqual([
+      [{ from: 'f', out: 'o', base: 'b', sign: false }],
+      [{ from: undefined, out: undefined, base: undefined, sign: true }],
+    ]);
   });
 });
 
@@ -198,6 +214,23 @@ describe('release', () => {
       out: undefined,
       dryRun: true,
       strict: false,
+    });
+  });
+});
+
+describe('publish', () => {
+  it('hands the directories, the repository, the branch and the dry-run flag on', async () => {
+    await runOf(publish)({
+      args: { _: ['m'], repo: 'o/n', branch: 'pages', 'dry-run': true },
+      rawArgs: [],
+    });
+
+    expect(handlers.publish).toHaveBeenCalledWith({
+      dirs: ['m'],
+      repo: 'o/n',
+      branch: 'pages',
+      from: undefined,
+      dryRun: true,
     });
   });
 });

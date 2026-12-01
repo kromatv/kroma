@@ -6,14 +6,17 @@ import { CopyButton } from '@kromatv/ui/kit/molecules/copy-button';
 export interface RegistryUrlProps {
   url: string;
   note: string;
+  title?: string;
 }
 
-export function RegistryUrl({ url, note }: Readonly<RegistryUrlProps>) {
+export function RegistryUrl({ url, note, title }: Readonly<RegistryUrlProps>) {
   return (
     <Column gap={12}>
-      <Text variant="overline" color="accentText">
-        Registry URL
-      </Text>
+      {title ? (
+        <Text variant="overline" color="accentText">
+          {title}
+        </Text>
+      ) : null}
       <Box bg="surface1" border="border" p={16} radius="lg">
         <Row gap={12}>
           <Icon name="link" size={18} color="accentText" />

@@ -217,6 +217,7 @@ hex = { workspace = true }
 twox-hash = { workspace = true }
 # A registry publishes checksums in Subresource-Integrity form (sha256-<base64>).
 base64 = { workspace = true }
+ring = "0.17"
 walkdir = { workspace = true }
 sysinfo = { workspace = true }
 # NB: kroma-torrent and kroma-acquisition are deliberately NOT deps of the binary.

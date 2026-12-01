@@ -41,6 +41,7 @@ fn a_module_remembers_whether_the_official_catalog_served_it() {
             kind: "registry",
             url: Some("https://github.com/owner/repo/releases/download/x/demo.kmod"),
             official: true,
+            signer: None,
             accept: Accept::Anything,
             dev: false,
         },
@@ -55,6 +56,32 @@ fn a_module_remembers_whether_the_official_catalog_served_it() {
     sup.install(&bundle, Some("com.example.demo"), uploaded())
         .unwrap();
     assert!(!sup.origin("com.example.demo").official);
+}
+
+#[test]
+fn a_module_remembers_the_key_that_signed_it_until_an_upload_replaces_it() {
+    let scratch = temp_modules_dir("origin-signer");
+    let dir = scratch.path();
+    let sup = supervisor(dir, "9.9.9");
+    let bundle = tar_with_manifest(&current(
+        r#""id": "com.example.demo", "name": "Demo", "version": "1.0.0", "library": true"#,
+    ));
+    sup.install(
+        &bundle,
+        Some("com.example.demo"),
+        Source {
+            signer: Some("ed25519-key"),
+            ..Source::registry("https://r.example/demo.kmod", false, Accept::Anything)
+        },
+    )
+    .unwrap();
+    let pinned = sup.origin("com.example.demo").signer;
+
+    sup.install(&bundle, Some("com.example.demo"), uploaded())
+        .unwrap();
+
+    assert_eq!(pinned.as_deref(), Some("ed25519-key"));
+    assert_eq!(sup.origin("com.example.demo").signer, None);
 }
 
 fn tar_with_frontend(manifest: &str, entry: &str) -> Vec<u8> {

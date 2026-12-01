@@ -43,6 +43,14 @@ pub struct Artifact {
     pub url: String,
     pub size: Option<u64>,
     pub sha256: Option<String>,
+    pub signature: Option<ArtifactSignature>,
+}
+
+/// An author's Ed25519 signature over an artifact, as the registry wrote it.
+/// Decoded only when verified, so one that cannot be read refuses the install.
+pub struct ArtifactSignature {
+    pub public_key: String,
+    pub value: String,
 }
 
 pub struct CatalogModule {

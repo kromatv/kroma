@@ -63,6 +63,7 @@ pub fn uploaded() -> Source<'static> {
         kind: "upload",
         url: None,
         official: false,
+        signer: None,
         accept: Accept::Anything,
         dev: false,
     }

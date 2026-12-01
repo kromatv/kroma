@@ -1,7 +1,12 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Manifest, MODULE_SCHEMA_VERSION, speaksCurrentSchema } from '@kromatv/registry';
+import {
+  type ArtifactSignature,
+  Manifest,
+  MODULE_SCHEMA_VERSION,
+  speaksCurrentSchema,
+} from '@kromatv/registry';
 import { byCodeUnit } from '../sort';
 import type { Artifact, Entry } from './catalog';
 import { bundleName } from './pack';
@@ -16,6 +21,7 @@ export interface Bundle {
   sha256: string;
   contentHash: string;
   icon?: string;
+  signature?: ArtifactSignature;
 }
 
 const ICON_MAX = 64 * 1024;
@@ -101,6 +107,7 @@ export function toEntries(bundles: readonly Bundle[], baseFor: (b: Bundle) => st
       size: b.size,
       sha256: b.sha256,
       contentHash: b.contentHash,
+      ...(b.signature ? { signature: b.signature } : {}),
     };
     entries.set(id, {
       ...b.manifest,

@@ -68,7 +68,8 @@ export interface RegistryClient {
   resolve(id: string, range: string): Promise<Resolved | null>;
 }
 
-function checkApiVersion(apiVersion: number, what: string): void {
+/** Throws when `what` declares a registry `apiVersion` newer than this client speaks. */
+export function checkApiVersion(apiVersion: number, what: string): void {
   if (apiVersion > REGISTRY_API_VERSION) {
     throw new Error(
       `${what} declares registry apiVersion ${apiVersion}; this client speaks ${REGISTRY_API_VERSION}`,

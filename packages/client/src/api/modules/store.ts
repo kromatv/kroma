@@ -97,11 +97,13 @@ export type ModulePermissions = NonNullable<StoreModule['permissions']>;
 
 /** One registry row: the stored entry merged with its fetch outcome (`skipped`
  * carries why a row was not consulted; `shadowed` the ids a higher-priority
- * registry already claimed). */
+ * registry already claimed). `community` marks the pinned community catalog,
+ * which the `moduleCommunityRegistry` setting turns on. */
 export const StoreRegistry = z.object({
   name: z.string(),
   url: z.string(),
   official: z.boolean(),
+  community: z.boolean().default(false),
   enabled: z.boolean(),
   skipped: z.string().nullish(),
   error: z.string().nullish(),
@@ -177,7 +179,8 @@ export type StorePlan = z.infer<typeof StorePlan>;
 
 /** `POST /api/admin/store/install-id`: everything actually installed, deps
  * included, in install order. `op` names the `module.op.*` stream that carried
- * this operation's progress. */
+ * this operation's progress. `signer` is the `ed25519-` key each module is now
+ * pinned to, null when its version was unsigned. */
 export const StoreInstallReport = z.object({
   op: z.string(),
   requested: z.string(),
@@ -186,6 +189,7 @@ export const StoreInstallReport = z.object({
       id: z.string(),
       name: z.string().nullish(),
       version: z.string().nullish(),
+      signer: z.string().nullish(),
     }),
   ),
 });
