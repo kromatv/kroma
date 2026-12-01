@@ -7,7 +7,7 @@ import type { MediaRequest, RequestId } from '@kromatv/client/requests';
 import type { MessageKey } from '@kromatv/i18n';
 import { ModuleSlot } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Button, EmptyState, Row, Surface } from '@kromatv/ui/kit';
+import { Box, Button, CardSkeleton, EmptyState, Row, Surface } from '@kromatv/ui/kit';
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import {
@@ -168,6 +168,7 @@ export function RequestDetailPage({ id }: Readonly<{ id: RequestId }>) {
               title={req.title}
               canGrab={canModerate}
               fallback={<NoAcquisition />}
+              placeholder={<CardSkeleton fields={3} />}
             />
           ) : (
             <NoAcquisition />

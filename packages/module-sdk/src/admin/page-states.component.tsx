@@ -12,6 +12,7 @@ import {
   Button,
   CardSkeleton,
   EmptyState,
+  Icon,
   type IconName,
   Skeleton,
   Text,
@@ -91,6 +92,21 @@ export function ModuleFailed({ retry, error, detail }: Readonly<ModuleFailedProp
           </EmptyState.Actions>
         ) : null}
       </EmptyState.Root>
+    </Box>
+  );
+}
+
+/** One module's part of a slot, in place of what it could not render. The
+ *  rest of the page, and the other modules in the slot, stay as they were. */
+export function SlotFailed({ retry }: Readonly<{ retry: () => void }>) {
+  const t = useT();
+  return (
+    <Box row align="center" gap={8}>
+      <Icon name="alert-triangle" size={16} color="textDim" />
+      <Text variant="meta" color="textDim">
+        {t('modules.slotFailed')}
+      </Text>
+      <Button variant="ghost" size="sm" label={t('error.retry')} onPress={retry} />
     </Box>
   );
 }
