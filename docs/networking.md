@@ -219,6 +219,8 @@ exempts:
 | `kroma-module-supervisor/src/component/lan.rs` | UDP send | One SSDP search of the local network, for a module that declares `ssdp` |
 | `kroma-egress/src/gateway.rs`, `upstream.rs` | TCP connect | The gateway itself, dialling once the policy has routed the connection |
 | `kroma-engine/src/services/email/smtp.rs` | lettre SMTP transport | It asks the gate with the purpose `email` and records the exchange |
+| `kroma-engine/src/services/remote_art/download.rs` | reqwest client | Provider artwork over kept connections: it asks the gate with the purpose `artwork` before every image, records the exchange, and leaves any ruling but direct to `Fetch` |
+| `kroma-engine/src/infra/metadata/kept.rs` | reqwest client | TMDB lookups over kept connections: it asks the gate with the lookup's purpose, records the exchange, and leaves any ruling but direct to `Fetch` |
 | `kroma-engine/src/services/notify/push/deliver/tests.rs`, `kroma-egress/src/gateway/tests.rs` | TCP connect | Tests, to a server the test started on loopback |
 
 Code behind `cfg(target_os = "linux")` is only linted where it compiles. Clippy
@@ -258,7 +260,7 @@ supervisor starts a module and before any background job runs. With no gate,
 made earlier would go direct and leave no journal row. It does not:
 
 - The server binary calls `kroma_http::egress::require_gate` first thing in
-  `main`. Until the gate is installed, every call that asks it (`Fetch`, the
+  `main`, through `boot::startup::outbound`. Until the gate is installed, every call that asks it (`Fetch`, the
   registry client, SMTP) is refused with "blocked by the network policy: it is
   not installed yet", and nothing is sent.
 - An exchange recorded before the journal exists is kept, the first 256 of

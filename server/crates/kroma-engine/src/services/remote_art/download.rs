@@ -7,11 +7,12 @@
 
 use std::path::Path;
 use std::sync::LazyLock;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use anyhow::{bail, Result};
-use kroma_http::egress::{self, Decision, Exchange};
 use tokio::io::AsyncWriteExt;
+
+use crate::infra::direct_call::DirectCall;
 
 const PURPOSE: &str = "artwork";
 const MAX_TIME: Duration = Duration::from_secs(25);
@@ -36,22 +37,11 @@ impl Saved {
 }
 
 pub(super) async fn save(url: &str, tmp: &Path) -> bool {
-    let (target, ruling) = egress::rule_url(PURPOSE, "GET", url);
-    if ruling.decision != Decision::Direct {
+    let Some(call) = DirectCall::ruled(PURPOSE, url) else {
         return through_curl(url, tmp).await;
-    }
-    let started = Instant::now();
-    let (host, port) = target.map_or((String::new(), 0), |target| (target.host, target.port));
-    let (mut exchange, _) = Exchange::direct_only(PURPOSE, "GET", host, port, ruling, "");
+    };
     let outcome = write_body(url, tmp).await;
-    exchange.status = outcome.as_ref().ok().map(|saved| saved.status);
-    exchange.bytes_in = outcome.as_ref().map_or(0, |saved| saved.bytes);
-    exchange.duration_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
-    exchange.error = outcome
-        .as_ref()
-        .err()
-        .map(|error| egress::scrubbed(&format!("{error:#}"), url, &exchange.host));
-    egress::record(exchange);
+    call.filed(outcome.as_ref().map(|saved| (saved.status, saved.bytes)));
     outcome.is_ok_and(|saved| saved.kept())
 }
 
