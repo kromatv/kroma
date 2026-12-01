@@ -5,6 +5,7 @@
 mod answer;
 mod database;
 mod files;
+mod hosts;
 mod lan;
 mod media;
 mod outside;
@@ -15,6 +16,7 @@ mod sockets;
 mod startup;
 
 use answer::answer;
+pub(crate) use hosts::WasmHosts;
 pub(crate) use pool::{Pool, WORKER_LIFETIME};
 use pool::tick_forever;
 pub use roots::{FolderRoots, Folders};
@@ -26,7 +28,7 @@ use std::time::{Duration, Instant};
 use anyhow::Context;
 use kroma_http::egress::Gateway;
 use kroma_module_manifest::{ComponentNeeds, FsRoot, MediaTool, ModuleManifest};
-use kroma_wasm_host::{Limits, Readied, WasmHost};
+use kroma_wasm_host::{Limits, Readied};
 use tokio::net::UnixListener;
 use tokio::sync::Semaphore;
 
@@ -58,14 +60,6 @@ impl Supervisor {
         *self.worker_lifetime.write().unwrap_or_else(PoisonError::into_inner) = lifetime;
     }
 
-    fn wasm_host(&self) -> anyhow::Result<&WasmHost> {
-        if let Some(host) = self.wasm.get() {
-            return Ok(host);
-        }
-        let host = WasmHost::new().context("start the component host")?;
-        Ok(self.wasm.get_or_init(|| host))
-    }
-
     fn manifest_to_start(&self, id: &str) -> anyhow::Result<(ModuleManifest, bool)> {
         let manifest: ModuleManifest = self
             .manifest_on_disk(id)
@@ -87,10 +81,7 @@ impl Supervisor {
         let (wasm, key) = self.verified_component(id)?;
         super::manifests::check_interface(id, &wasm)?;
         let helpers_dir = self.cfg.data_dir.join(HELPERS_DIR).join(id);
-        let (component, readied) = self
-            .wasm_host()?
-            .compile_keeping(&wasm, &self.installed_dir(id).join(COMPILED_COPY), &key)
-            .map_err(|error| anyhow::anyhow!("compile '{id}': {error}"))?;
+        let hosts::Compiled { component, readied, compilation } = self.compiled(id, &wasm, &key)?;
         if readied == Readied::CopyRefused {
             self.say(
                 id,
@@ -264,17 +255,7 @@ impl Supervisor {
                 _gateway: Running { tasks },
             },
         );
-        self.say(
-            id,
-            &format!(
-                "INFO contained: a WebAssembly component, {} in {} ms",
-                match readied {
-                    Readied::Compiled | Readied::CopyRefused => "compiled",
-                    Readied::FromCache => "ready from its compiled copy",
-                },
-                started.elapsed().as_millis()
-            ),
-        );
+        self.say(id, &hosts::contained(readied, compilation, started));
         Ok(endpoint)
     }
 }

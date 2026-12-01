@@ -44,9 +44,11 @@ packs `module.json` + `module.wasm` + the icon + `fe/` into a zstd tar. The same
 changed on every save: the server replaces the running module and keeps its
 database. The server can be this machine or another one on the network, after
 `kroma login <server>` once with an account that has `settings.manage`: it
-prints a code to approve in the browser. The frontend is also served live from
-this machine, so a save under `ui/src` reaches your open page without an
-install.
+prints a code to approve in the browser. The build is cargo's `dev` profile at
+`opt-level = 1` without debug info, and the server compiles a `kroma dev` upload
+with Winch rather than optimising it, so a Rust change is running about two
+seconds after the save. The frontend is also served live from this machine, so a
+save under `ui/src` reaches your open page without an install.
 
 With no server listening on `http://localhost:4040`, `kroma dev` runs a
 throwaway one from the published Docker image (`ghcr.io/kromatv/kroma:stable`,

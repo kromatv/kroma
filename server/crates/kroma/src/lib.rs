@@ -56,6 +56,8 @@ pub use anyhow;
 pub use axum;
 #[cfg(feature = "storage")]
 pub use kroma_module_sdk::db;
+#[cfg(feature = "storage")]
+pub use kroma_module_sdk::migrations;
 #[cfg(feature = "transcode")]
 pub use kroma_module_sdk::media;
 pub use kroma_module_sdk::{domain, embedded_locales, host, http, i18n, pinned, primitives};

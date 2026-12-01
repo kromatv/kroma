@@ -35,10 +35,24 @@ export function resolveServer(options: ServerOptions): Server {
   return { url, token };
 }
 
+/** What an upload is for. A `dev` one is compiled for a short save-to-running
+ *  time rather than for speed; a server older than the mark installs it as any
+ *  other. */
+export type Upload = 'install' | 'dev';
+
+const INSTALL_PATH: Record<Upload, string> = {
+  install: '/api/admin/store/install',
+  dev: '/api/admin/store/install?dev=true',
+};
+
 /** Uploads a packed `.kmod` to the server, which unpacks and installs it. */
-export async function uploadBundle(server: Server, path: string): Promise<string> {
+export async function uploadBundle(
+  server: Server,
+  path: string,
+  upload: Upload = 'install',
+): Promise<string> {
   const bytes = readFileSync(path);
-  const res = await fetch(`${server.url}/api/admin/store/install`, {
+  const res = await fetch(`${server.url}${INSTALL_PATH[upload]}`, {
     method: 'POST',
     headers: {
       authorization: `Bearer ${server.token}`,
