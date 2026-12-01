@@ -8,13 +8,12 @@ use tracing::{info, warn};
 
 use crate::db;
 use crate::db::imports::Lead;
-use crate::infra::events::ServerEvent;
 use crate::infra::metadata::Target;
 use crate::model::{MediaItem, Show};
-use crate::services::activity::{self, Shared as Activity};
-use crate::services::search::SearchEngine;
+use crate::services::activity;
 use crate::state::SharedState;
 
+use super::after_scan::spawn;
 use super::engine::{engine_for, Counters, Engine};
 use super::jobs::{art_intact, build_jobs, Job};
 use super::pins::{lead_for, load_pins};
@@ -63,12 +62,7 @@ pub fn maybe_spawn(state: &SharedState, changed_shows: &HashSet<String>) {
     let total = jobs.len();
     info!(titles = total, "starting background TMDB enrichment");
     activity::enrich_started(&state.activity, total);
-    spawn(
-        engine_for(state, api_key),
-        state.activity.clone(),
-        state.search.clone(),
-        jobs,
-    );
+    spawn(state, engine_for(state, api_key), jobs);
 }
 
 pub(super) fn jobs_after_scan(
@@ -80,43 +74,6 @@ pub(super) fn jobs_after_scan(
     let mut jobs = build_jobs(&items, &shows, &load_pins(&state.db), &state.config.data_dir);
     jobs.retain(|job| job.fetches(changed_shows));
     Ok(jobs)
-}
-
-pub(super) fn spawn(eng: Engine, activity: Activity, search: Arc<SearchEngine>, jobs: Vec<Job>) {
-    let total = jobs.len();
-    let queue = Arc::new(Mutex::new(jobs));
-    let counters = Arc::new(Counters::default());
-    thread::spawn(move || {
-        let worker_count = workers().min(total.max(1));
-        let mut handles = Vec::with_capacity(worker_count);
-        for _ in 0..worker_count {
-            let (eng, queue, counters, activity) = (
-                eng.clone(),
-                queue.clone(),
-                counters.clone(),
-                activity.clone(),
-            );
-            handles.push(thread::spawn(move || loop {
-                let job = match queue.lock().unwrap().pop() {
-                    Some(j) => j,
-                    None => break,
-                };
-                process_job(&eng, &counters, total, Some(&activity), job);
-            }));
-        }
-        for h in handles {
-            let _ = h.join();
-        }
-        let resolved = counters.resolved.load(Ordering::Relaxed);
-        activity::enrich_completed(&activity);
-        info!(resolved, total, "TMDB enrichment complete");
-        eng.bus
-            .publish(ServerEvent::EnrichCompleted { resolved, total });
-        match search.reindex_from_db(&eng.pool) {
-            Ok(()) => info!("search index rebuilt after enrichment"),
-            Err(e) => warn!(error = %e, "search reindex after enrichment failed"),
-        }
-    });
 }
 
 /// Idempotent. A TMDB *miss* returns `Ok` so the ledger records it done and does
@@ -253,9 +210,9 @@ pub fn run_tracked(
     for _ in 0..worker_count {
         let (eng, queue, counters, cancel) =
             (eng.clone(), queue.clone(), counters.clone(), cancel.clone());
-        handles.push(thread::spawn(move || {
+        handles.push(thread::spawn(kroma_perf::carry(move || {
             enrich_worker(&eng, &queue, &counters, &cancel, total)
-        }));
+        })));
     }
     loop {
         thread::sleep(std::time::Duration::from_millis(250));

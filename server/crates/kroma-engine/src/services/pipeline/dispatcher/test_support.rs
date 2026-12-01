@@ -22,6 +22,13 @@ pub(super) fn process_fail(_ctx: &JobContext, id: &str) -> Result<()> {
     anyhow::bail!("boom: {id}")
 }
 
+pub(super) fn process_in_a_scope(_ctx: &JobContext, id: &str) -> Result<()> {
+    match kroma_perf::Scope::current() {
+        Some(_) => Ok(()),
+        None => anyhow::bail!("{id} ran outside any scope"),
+    }
+}
+
 pub(super) fn process_panic(_ctx: &JobContext, _id: &str) -> Result<()> {
     panic!("kaboom")
 }

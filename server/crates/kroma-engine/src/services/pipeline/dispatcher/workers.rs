@@ -32,7 +32,9 @@ pub(super) fn process_batch(
         .min(batch.len().max(1));
     thread::scope(|scope| {
         for _ in 0..workers {
-            scope.spawn(|| process_task_worker(&next, batch, ctx, &paused, &slots, stage));
+            scope.spawn(kroma_perf::carry(|| {
+                process_task_worker(&next, batch, ctx, &paused, &slots, stage);
+            }));
         }
     });
     slots
@@ -91,7 +93,7 @@ mod tests {
     use super::*;
     use crate::services::pipeline::dispatcher::test_support::log_lines;
     use crate::services::pipeline::dispatcher::test_support::{
-        process_fail, process_ok, process_panic, test_stage,
+        process_fail, process_in_a_scope, process_ok, process_panic, test_stage,
     };
     use crate::test_support;
 
@@ -111,6 +113,22 @@ mod tests {
             ids,
             ["f0", "f1", "f2"].iter().map(|s| s.to_string()).collect()
         );
+    }
+
+    #[test]
+    fn a_batch_counts_toward_the_job_that_drains_it() {
+        let state = test_support::test_state();
+        let ctx = JobContext::for_test(state);
+        let batch: Vec<(String, String)> = (0..3)
+            .map(|i| (format!("f{i}"), "sig".to_string()))
+            .collect();
+
+        let results = kroma_perf::job("pipeline.teststage", || {
+            process_batch(&test_stage(process_in_a_scope), &ctx, &batch)
+        });
+
+        let errors: Vec<_> = results.iter().filter_map(|r| r.error.clone()).collect();
+        assert_eq!(errors, Vec::<String>::new());
     }
 
     #[test]
