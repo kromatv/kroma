@@ -81,9 +81,18 @@ describe('create', () => {
 
 describe('dev', () => {
   it('hands the directory and server flags on', async () => {
-    await runOf(dev)({ args: { dir: 'm', server: 's', token: 'k' }, rawArgs: [] });
+    await runOf(dev)({
+      args: { dir: 'm', server: 's', token: 'k', 'server-bin': 'b', 'server-image': 'i' },
+      rawArgs: [],
+    });
 
-    expect(handlers.dev).toHaveBeenCalledWith({ dir: 'm', server: 's', token: 'k' });
+    expect(handlers.dev).toHaveBeenCalledWith({
+      dir: 'm',
+      server: 's',
+      token: 'k',
+      serverBin: 'b',
+      serverImage: 'i',
+    });
   });
 });
 

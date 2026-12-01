@@ -81,8 +81,31 @@ release-name parser, is one).
 ### Iterating against a server
 
 ```bash
-bun run kroma login http://localhost:4040      # once; approve the code in a browser
 bun run kroma dev modules/tv.kroma.remote      # build, install, rebuild on every save
+```
+
+When nothing listens on `http://localhost:4040`, `kroma dev` starts a throwaway
+server: an empty data folder holding the demo titles, and an owner account the
+CLI creates and signs in with. It prints the address, the username and the
+password once the server answers. Ctrl+C stops the server and deletes the
+folder. The demo videos are the exception: the first run writes them in about
+fifteen seconds and keeps them in `~/.cache/kroma/demo-media`, so a later server
+answers in about a second.
+
+Inside this repository the server is built from source with
+`cargo build -p kroma-server`, which takes a few minutes the first time. An
+author outside it gets the server from the published Docker image,
+`ghcr.io/kromatv/kroma:stable`, the release their SDK comes from, which only
+this machine can reach. `--server-bin <path>` (or `KROMA_SERVER_BIN`) runs a
+binary you already have instead, and `--server-image` another image. The server
+built from source serves no web client until `bun run build:web` has run;
+`kroma dev` prints the `bun run dev:web` command to use until then.
+
+A server you keep needs a login once, and is used as it is:
+
+```bash
+bun run kroma login http://localhost:4040      # once; approve the code in a browser
+bun run kroma dev modules/tv.kroma.remote --server http://localhost:4040
 ```
 
 `kroma login` prints a four-digit code and the page that approves it, and
