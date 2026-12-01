@@ -51,9 +51,9 @@ describe('what a built-in indexer form saves', () => {
   });
 
   it('sends no link when the field holds only spaces', () => {
-    expect(bodyOf({ baseUrl: '   ', ranking: { cats: '', priority: '' }, settings: {} }).url).toBe(
-      null,
-    );
+    expect(
+      bodyOf({ baseUrl: '   ', ranking: { cats: '', priority: '' }, settings: {} }).url,
+    ).toBeNull();
   });
 
   it('saves a priority that is not a number as 0', () => {
