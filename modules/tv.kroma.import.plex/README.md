@@ -4,7 +4,7 @@ Brings a household over from a Plex Media Server. The module answers the core's
 `importer` point: it signs in to plex.tv, reads one of the account's servers,
 and describes what it found. The core decides what each thing becomes and does
 every write. See [RFC 719](../../docs/rfcs/719-guided-setup-and-import.md) and
-[the contract](../README.md#answering-the-importer-point).
+[the contract](../../docs/modules/importer-point.md).
 
 Layout: `server/` is the crate, `server/fixtures/` the Plex answers its tests
 run against, `module.json` the manifest, `audit.json` what `kroma audit` asks

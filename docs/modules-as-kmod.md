@@ -51,7 +51,7 @@ processes, declared in the manifest. See
   manifest declared. The component holds neither file. `kroma-sqlite-guest` is rusqlite's
   API for a component (aliased as `rusqlite` on wasm) and sends every statement
   to the host's `sql` import, which opens both files and enforces the grant. See
-  `modules/README.md#storage`.
+  [Store data](modules/storage.md).
 - **`kroma-module-supervisor`** is the core side (`src/component/`). `Supervisor`
   scans `<data>/installed/*`, hashes each enabled module's `module.wasm` against
   the `sha256` recorded when it was installed, compiles it and keeps the machine

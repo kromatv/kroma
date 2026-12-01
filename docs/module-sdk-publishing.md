@@ -47,13 +47,14 @@ The stage step copies the crates a module links out of `server/crates` into
 `rust/` with every `{ workspace = true }` replaced by the concrete version or a
 sibling path, the `[dev-dependencies]` dropped, and a `[workspace]` file so
 cargo does not walk up looking for one. The scaffolded `Cargo.toml` reads
-`path = "../node_modules/@kromatv/sdk/rust/kroma-module-sdk"`, so one `bun install`
+`path = "../node_modules/@kromatv/sdk/rust/kroma"`, so one `bun install`
 delivers both halves at one version.
 
-The closure a module links is `kroma-module-sdk`, `kroma-module-runtime`,
-`kroma-module-host`, `kroma-module-manifest`, `kroma-module-macros`,
-`kroma-module-wire`, `kroma-media`, `kroma-sqlite`, `kroma-sqlite-guest`,
-`kroma-http`, `kroma-i18n`, `kroma-primitives`, `kroma-testing`.
+The closure a module links is `kroma`, `kroma-macros`, `kroma-module-sdk`,
+`kroma-module-runtime`, `kroma-module-host`, `kroma-module-manifest`,
+`kroma-module-macros`, `kroma-module-wire`, `kroma-media`, `kroma-sqlite`,
+`kroma-sqlite-guest`, `kroma-http`, `kroma-i18n`, `kroma-primitives`,
+`kroma-testing`.
 
 Four more ride along for `kroma audit`, which starts a module the way the
 server does: `kroma-module-audit`, `kroma-module-supervisor`, `kroma-wasm-host`

@@ -65,7 +65,7 @@ its isolation.
 
 | Permission | Grants | Notes |
 |---|---|---|
-| `net.connect` | connections for a purpose to a set of destinations | `to` is `public`, `lan`, a host pattern, or `setting:<key>`, which makes the operator's own configuration the allowlist. An entry that names a transport in `proto` (`tcp`, `udp`) also gives the component raw sockets of that transport, see [raw sockets](#raw-sockets) |
+| `net.connect` | connections for a purpose to a set of destinations | `to` is `public`, `lan`, a host pattern, or `setting:<key>`, which makes the operator's own configuration the allowlist. An entry that names a transport in `proto` (`tcp`, `udp`) also gives the component raw sockets of that transport, see [raw sockets](#how-each-permission-is-enforced) |
 | `net.discovery` | `mdns` to publish a service, `ssdp` to search for devices | the host sends and listens for the module, which holds no socket |
 | `net.listen` | a port a program the module starts listens on, a number or `setting:<key>`, and with `count` (1 to 16) that port and the ones after it | a component cannot listen. Shown at consent, and an update that adds one or widens its run asks again. No other module may dial these ports on this machine |
 | `net.host` | the host's network, for the programs the module starts | a tunnel (`wireproxy`, `cloudflared`) and the torrent engine reach the internet from the host. Marked as extended access |
@@ -79,7 +79,7 @@ These sit beside the declarations that already exist and keep working:
 - `storage`: the slice of the core database a module may touch, enforced per
   connection by SQLite's authorizer, in the host.
 - `settings.read` / `settings.write`: the core settings keys it may read or
-  write through the host API, and no others. See [settings](#settings).
+  write through the host API, and no others. See [settings](#how-each-permission-is-enforced).
 - `consumes`, `contributes`, `definesPoints`: the points it may call and the ones
   it answers.
 - `helpers`: the pinned upstream build, per `<os>-<arch>`, of a program `run`
@@ -507,7 +507,7 @@ Two tools let a module be judged on its own:
 What an audit sees is what the module did while it was driven. A path the
 requests did not take is a path it did not judge, so a module whose work hangs
 off a setting or a request body says so in `audit.json`
-(see [`modules/README.md`](../modules/README.md#auditing-your-module)). Plain
+(see [Audit a module](modules/audit.md#tell-the-audit-what-to-ask)). Plain
 file access is not listed: a component cannot open a path outside the folders
 it holds, so only what it asks of the host's own file calls can be refused.
 

@@ -13,7 +13,7 @@ import { resolveDir } from './registry';
 import { decide } from './release';
 
 const COMMUNITY_GUIDE =
-  'https://github.com/kromatv/kroma/blob/main/modules/README.md#list-it-on-moduleskromatv';
+  'https://github.com/kromatv/kroma/blob/main/docs/modules/publishing.md#list-it-on-moduleskromatv';
 
 export interface PublishOptions {
   dirs: readonly string[];

@@ -4,7 +4,7 @@ A module can take part in KROMA's networking in two ways: it can **provide a
 network** that rules route traffic through, or it can sit in the decision path as
 **middleware** that inspects, blocks or re-routes connections. Both are ordinary
 modules reached over points, like everything else (see
-[modules/README.md](../modules/README.md#calling-another-module)). How routing
+[Define, answer and call a point](modules/points.md)). How routing
 works is in [networking](networking.md).
 
 Both are on `main`: `network` (#491) and `network-policy` (#493).
