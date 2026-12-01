@@ -10,7 +10,7 @@ import { site } from '@kromatv/site-meta';
 import { RegistryUrl } from '#site/components/registry-url.component';
 import { type CommunityModule, type CommunityRegistry, descriptorUrl } from '#site/lib/community';
 
-const HOW_TO_LIST = `${site.repo}/blob/main/modules/README.md#list-it-on-moduleskromatv`;
+const HOW_TO_LIST = `${site.repo}/blob/main/docs/modules/publishing.md#list-it-on-moduleskromatv`;
 const ICON = 36;
 const ICON_RADIUS = 9;
 

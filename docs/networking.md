@@ -14,7 +14,7 @@ names the pull request behind each part, and the few that were dropped.
 core and every module open their connections through that door. A connection the
 door did not decide does not happen. A module has no other route: it is a
 WebAssembly component, and the only sockets it holds are the
-[raw sockets](module-security.md#raw-sockets) its manifest asks for, each use
+[raw sockets](module-security.md#how-each-permission-is-enforced) its manifest asks for, each use
 decided at the same door. The exception is a program a first-party module starts
 with the host's network (`net.host`), and its manifest says so.
 

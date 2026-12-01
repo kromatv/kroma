@@ -1,0 +1,211 @@
+# Test a module
+
+A module's tests are ordinary cargo tests that serve the module the way the
+host does, with no server, no socket and no mock. This guide tests a route,
+a call to another server, a point, and the page.
+
+## Run the tests
+
+In the module's `server/` folder, run them:
+
+```bash
+cargo test
+```
+
+The crate's dev-dependency on `kroma` turns on its `testing` feature, which
+brings `kroma::testing`: `TestApp`, `FakeUpstream`, the `StubHost` double,
+`ctx`, `with_state`, `serve`, `temp_dir`, and the point helpers below.
+`#[kroma::test]` is `#[tokio::test]` on the runtime `kroma` carries, so the
+module needs no `tokio` of its own.
+
+## Test a route
+
+`TestApp` serves the module the way the host does, then calls it:
+
+```rust
+use kroma::prelude::*;
+use kroma::serde_json::json;
+use kroma::testing::TestApp;
+
+#[kroma::test]
+async fn a_note_added_to_a_title_is_listed_for_its_author() {
+    let app = TestApp::new(Notes).signed_in(User::fixture().with(Permission::SettingsManage));
+
+    app.post("/notes/movie-1", json!({ "body": "rewatch the ending" })).await.expect(200);
+    let notes: Vec<Note> = app.get("/notes/movie-1").await.json();
+
+    assert_eq!(notes[0].body, "rewatch the ending");
+}
+```
+
+- `TestApp::new` applies the module's schema to a database of its own, builds
+  its state, and mounts its routes and its point routes.
+- `signed_in` makes every call with that account's session.
+  `User::fixture()` is `ana`, with no permission. `.with(permission)` adds
+  one, and `.named("sam")` makes another person. `app.anonymous()` calls with
+  no session.
+- `get`, `post`, `put`, `patch` and `delete` send JSON and read the whole
+  answer. `expect(200)` fails with the call, its status and its body.
+  `json()` reads the body as any type that deserializes, and `text()` as text.
+- `app.ctx()` reaches the database the routes wrote. `app.host()` holds what
+  they did: `topics()` lists what they published, `notifications()` what they
+  sent, `jobs()` the jobs they started.
+- `TestApp::with_host` starts from a `StubHost` the test set up first, for
+  example with `with_setting`.
+
+## Fake the server the module calls
+
+A server the module calls over HTTP is a `FakeUpstream`, answered inside the
+test with no socket:
+
+```rust
+use kroma::serde_json::{json, Value};
+use kroma::testing::{FakeUpstream, Received};
+
+#[test]
+fn a_call_to_the_upstream_is_answered_and_recorded() {
+    let tmdb = FakeUpstream::new().get("/movie/949", |_call: &Received| json!({ "title": "Heat" }));
+
+    let body: Value = kroma::http::Fetch::new()
+        .purpose("metadata")
+        .get(&format!("{}/movie/949", tmdb.url()))
+        .unwrap()
+        .json()
+        .unwrap();
+
+    assert_eq!(body["title"], "Heat");
+    assert_eq!(tmdb.requests()[0].path(), "/movie/949");
+}
+```
+
+Every `Fetch` to `tmdb.url()`, an address such as `http://upstream-1.test`, is
+recorded and answered by the first route that matches its method and path. A
+call that no route matches answers `404` and names the call, unless a
+`fallback` catches it. A handler returns JSON, a string, a `(status, body)`
+pair, or a `Response` with headers. A call made through a SOCKS5 proxy is not
+answered, since it would reach the server only through that proxy. Nothing
+binds a socket, so these tests also run as a component.
+
+The test is held to `module.json`: a `Fetch` for a purpose that no
+`permissions.net.connect` entry declares panics, and names the purpose,
+because the host would refuse it. Only the purpose is compared, since a fake
+server never matches a declared host.
+
+## Check a point against its contract
+
+The conformance suite runs every method of a point against your routes: is it
+mounted, does it answer in its envelope, does it read `{}`, an empty body and
+an ask with an unknown key, and does the contract read everything it answers.
+This is the trailers module's, in
+[`serve/tests/conformance.rs`](../../modules/tv.kroma.trailers/server/src/serve/tests/conformance.rs):
+
+```rust
+#[kroma::test]
+async fn the_module_answers_the_trailer_contract() {
+    let dir = temp_dir("trailers-conformance");
+    let trailers = Trailers::with(youtube(), dir.path().to_path_buf(), 64);
+    let host = StubHost::new().with_service(Arc::new(trailers));
+    let app = TrailersModule.points().with_state(Host::from(ctx(host)));
+
+    let report = conformance::<trailer::Point>(app).await;
+
+    report.assert();
+}
+```
+
+It takes any routes with their state applied, generated or written by hand,
+so it also proves that a hand-written provider speaks the contract. By default
+it asks the examples of the contract. `.with_ask::<trailer::method::Read>(ask)`
+asks a method with an ask of your own. `assert` fails with every finding, and
+`failures()` lists them.
+
+To test a module that calls a point, stand up a `Fake` provider. The VPN
+module's page reads the engine's traffic through the `vpn` point, in
+[`routes/tests.rs`](../../modules/tv.kroma.vpn/server/src/routes/tests.rs):
+
+```rust
+#[tokio::test]
+async fn bandwidth_asks_the_engine_for_the_day_when_the_window_is_unknown() {
+    let host = Fake::<Point>::new()
+        .answers::<method::Bandwidth>(|ask| {
+            Ok(Some(BandwidthView {
+                range: ask.range,
+                ..BandwidthView::default()
+            }))
+        })
+        .serve(StubHost::new())
+        .await;
+    let app = app(host);
+
+    let view: serde_json::Value = app.get("/vpn/bandwidth?range=live").await.expect(200).json();
+
+    assert_eq!(view["range"], json!("24h"));
+}
+```
+
+`serve` answers the point on the host it returns, and `named(id)` contributes
+it under an id, for a point modules answer by name. A method the fake has no
+answer for answers `404`, which the caller reads as not served.
+
+## Test the page
+
+Inside the KROMA repository, a page test runs the SDK's real hooks under
+`moduleHost`, from `@kromatv/module-sdk/testing`, instead of mocking the SDK:
+
+```tsx
+// @vitest-environment jsdom
+import { moduleHost } from '@kromatv/module-sdk/testing';
+import { act, renderHook } from '@testing-library/react';
+import { expect, it } from 'vitest';
+import { useAdd } from './api.gen';
+
+it('sends a new note to the title it names', async () => {
+  const host = moduleHost({ 'POST /notes/movie-1': { id: 1, body: 'rewatch' } });
+  const { result } = renderHook(() => useAdd(), host);
+
+  await act(() => result.current.run({ item: 'movie-1', body: 'rewatch' }));
+
+  expect(host.requests).toEqual([{ route: 'POST /notes/movie-1', body: { body: 'rewatch' } }]);
+});
+```
+
+The module's API answers from the object passed in, keyed by method and path,
+and the caller's schema reads each answer. An `Error` answers `500` with its
+message, and a route left out answers `404`. `host.requests` lists what was
+sent, as `{ route, body }`, and `host.emit(type, fields)` delivers a server
+event to `useServerEvents`. `useT` returns each key, followed by its variables
+as JSON (`page.hello {"answer":"hi"}`), and `echoT` does the same for code
+that takes a translator. `useFetch` and `usePoll` run on a new query cache that
+never retries. A test with no
+`vi.mock` runs in the fast shared vitest project. Run one module's page tests
+with `bun run test modules/tv.acme.notes`.
+
+## Run the tests as a component
+
+Inside the KROMA repository, these run every module:
+
+```bash
+bun run modules:test       # cargo test in every module
+bun run modules:test:wasm  # the same tests, each built as a component
+bun run modules:clippy     # cargo clippy --all-targets in every module
+bun run modules:check      # kroma check over every module
+```
+
+`modules:test:wasm` runs each test the way the module runs: as a component on
+the server's own host, in an instance of its own, with one thread, no socket,
+a real database behind the `sql` import, and each folder at its own path, since
+WASI refuses an absolute symbolic link that a native build follows. `TestApp`,
+`FakeUpstream`, `kroma::testing::serve` and a served `Fake` answer inside the
+process there, so their tests run too. A test that cannot run
+in a component says why, and the reason shows in the report:
+
+```rust
+#[test]
+#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+fn every_call_carries_the_credential() {}
+```
+
+## Next steps
+
+- [Audit a module](audit.md): start it alone and list what it attempts.
+- [Publish a module](publishing.md)

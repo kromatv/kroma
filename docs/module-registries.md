@@ -191,7 +191,7 @@ the version, and the bundle's sha256 in lowercase hex. Binding the id and the
 version means a signature cannot be replayed onto another module or moved to
 another version of the same one. `signedMessage` and `verifySignature` in
 `@kromatv/registry` build and check it, and `kroma publish` signs every bundle
-it releases (see [`modules/README.md`](../modules/README.md#publish-one)).
+it releases (see [Publish a module](modules/publishing.md#publish-from-github)).
 
 Integrity says the bytes are the ones the registry described; the signature says
 who made them, which matters once the registry itself is not trusted.
@@ -297,11 +297,11 @@ every artifact URL pointing at its release, turns Pages on, and prints the
 registry URL. It reads what the branch already serves first, so a module's
 earlier versions stay in its `/m/{id}.json` and a module published from another
 folder stays in the index. A version already released with other content is
-refused. See [`modules/README.md`](../modules/README.md#publish-one).
+refused. See [Publish a module](modules/publishing.md#publish-from-github).
 
 A published registry can be listed on modules.kroma.tv by a pull request to
 `apps/modules/community.json`
-([how](../modules/README.md#list-it-on-moduleskromatv)), which reserves it an id
+([how](modules/publishing.md#list-it-on-moduleskromatv)), which reserves it an id
 prefix and may pin its signing key. The worker serves every listed registry
 again as one, the community registry at `/community` (`registry.json`,
 `index.json` and `m/{id}.json` beneath it), read live from each author's host

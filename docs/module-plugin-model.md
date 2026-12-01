@@ -143,7 +143,7 @@ The slice of the core database a module reads has a version too, the core
 schema's. `kroma build` records the one a module's grant needs as `engines.core`,
 and a server refuses a module that needs a newer one, or one built before it
 changed a table the module reads in a way the module would read wrongly (see
-`engines` in [`modules/README.md`](../modules/README.md#runtime-contract)).
+[`engines`](modules/reference.md#engines)).
 
 ## The rule that keeps the core ignorant
 
@@ -224,10 +224,13 @@ What is shared is a FILE. The definer writes each point's contract in
 `points/<definer>.json`, and every module that speaks the point keeps a pinned
 copy of it: each side owns its pinned copy of the contract, frozen at the tag it
 was built on. `kroma check` holds the copies to the manifests, to the definer's
-file and to its last release, and `kroma point sync` refreshes a copy; see
-[`modules/README.md`](../modules/README.md#the-contract). The core's seven points
-are in `server/crates/kroma/points/core.json`. The contract is never put in the
-`.kmod` or read by the server: it changes nothing an installed module does.
+file and to its last release, and `kroma point sync` refreshes a copy.
+`kroma::contract!` generates each side's types, its `Provider` and its `Peer`
+from that copy when the crate compiles; see
+[Define, answer and call a point](modules/points.md). The core's seven points
+are in `server/crates/kroma/points/core.json`, which `kroma::points` is
+generated from. The contract is never put in the `.kmod` or read by the server:
+it changes nothing an installed module does.
 
 The path carries the point's FULL name, which is the same string the caller
 resolved with (`call_point` builds it), so nothing has to hold a point name and
@@ -306,7 +309,7 @@ own.
 `ids` is `{ tmdb, imdb, tvdb }`. Each answer comes in the envelope every point
 uses, `{ "Ok": ... }` or `{ "Err": "why" }`. What each field means, with an
 example of every answer, is in
-[`modules/README.md`](../modules/README.md#answering-the-importer-point).
+[The importer point](modules/importer-point.md).
 
 Four rules keep it readable in both directions as it grows:
 

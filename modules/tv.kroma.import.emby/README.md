@@ -7,7 +7,7 @@ module holds no account, no library and no watch state of KROMA.
 
 Layout: `server/` (the crate), `module.json` (manifest), `audit.json` (what
 `kroma audit` asks of it). See `modules/README.md` for the authoring guide, and
-[the point's contract](../README.md#answering-the-importer-point).
+[the point's contract](../../docs/modules/importer-point.md).
 
 ## One reader, two servers
 

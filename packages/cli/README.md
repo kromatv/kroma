@@ -29,7 +29,10 @@ tv.acme.notes/
   icon.svg
   locales/{en,fr}.json every user-visible string is a key
   ui/src/module.tsx    export default defineModule({ pages: [...] })
+  ui/src/api.gen.ts    the page's client for the server's routes, written by kroma
   server/              a cargo workspace: the component the server runs
+  migrations/          the module's own database schema, when it keeps one
+  points/              the contracts of the points it defines or speaks
   package.json         depends on @kromatv/sdk
   tsconfig.json        extends @kromatv/sdk/tsconfig
 ```
@@ -38,7 +41,7 @@ tv.acme.notes/
 (`wasm32-wasip2`, the `release-kmod` profile), builds the frontend into `fe/` (a
 bundle that takes React, the design system and the SDK from the host at load
 time, so a page renders inside the host's theme with one React on the page), and
-packs `module.json` + `module.wasm` + the icon + `fe/` into a zstd tar. The same
+packs `module.json` + `module.wasm` + the icon + `fe/` + `locales/` into a zstd tar. The same
 `<id>.kmod` installs on every platform a server runs on.
 
 `kroma dev` uploads a debug build to the server and re-uploads whatever half
@@ -53,7 +56,7 @@ save under `ui/src` reaches your open page without an install.
 
 With no server listening on `http://localhost:4040`, `kroma dev` runs a
 throwaway one from the published Docker image (`ghcr.io/kromatv/kroma:stable`,
-the server of the release your SDK comes from, on `127.0.0.1` only), creates its
+the latest stable server, on `127.0.0.1` only), creates its
 owner, signs in, and prints the password to open it with. Ctrl+C stops it and
 deletes its data; the demo videos stay in `~/.cache/kroma/demo-media` for the
 next one. `--server-bin <path>` runs a `kroma-server` binary instead, and
@@ -64,19 +67,23 @@ next one. `--server-bin <path>` runs a `kroma-server` binary instead, and
 | Command | What it does |
 |---|---|
 | `create [dir]` | Scaffold a module. `--yes` takes every default; `--kind full\|server\|ui`, `--storage`. |
-| `dev` | Build once, install, then rebuild and reinstall on every save; the frontend reloads live in the page. With no server running, starts a throwaway one: `--server-bin`, `--server-image`. |
+| `dev` | Build once, install, then rebuild and reinstall on every save; the frontend reloads live in the page. `--server`, `--token`; with no server running, starts a throwaway one: `--server-bin`, `--server-image`. |
 | `build [dirs]` | Pack `.kmod` bundles into `dist/modules`. `--out`, `--debug`. |
-| `check [dirs]` | Manifest valid, frontend typed and its imports in bounds, clippy clean here and for `wasm32-wasip2`. `--no-rust`, `--no-ts`. |
+| `check [dirs]` | Manifest valid, migrations locked, generated client current, frontend typed and its imports in bounds, clippy clean here and for `wasm32-wasip2`. `--fix` locks new migrations; `--no-rust`, `--no-ts`. |
+| `audit [dirs]` | Start the module alone, let nothing out, and print what it attempted beside what it declares. `--json`. |
+| `i18n` | The module's translations: how far each language has come, `new`, `todo`, `fill`, `check`. |
 | `install [id]` | Upload a packed bundle to a server. `--file`, `--from`, `--server`, `--token`. |
 | `login [server]` | Sign in once with a code approved in a browser; the token is kept in `~/.config/kroma/cli.json`. `--email` and `--password` sign in with a password instead; `--no-browser`. |
 | `cargo <sub>` | One cargo subcommand in every module workspace. |
 | `registry` / `serve` | A directory of bundles as a static or live RFC 110 registry. `registry --sign` signs each bundle with your key. |
+| `point add\|sync` | Pin a copy of a definer's point contract in `points/` and print the manifest entries; refresh every pin, `--major` for a breaking one. `add --from <path\|url>`. |
+| `stamp [dirs]` | Build every module at the version its release takes: the published one, or the next where its bundle moved. `--published`, `--out`. |
 | `release` | Which packed modules publish on their own tags, against the live catalog. |
 | `publish [dirs]` | Build, sign with your key (`~/.config/kroma/signing-key.pem`, or `KROMA_SIGNING_KEY`), release `<id>@<version>` on GitHub, serve the registry from GitHub Pages and print its URL. `--repo`, `--branch`, `--from`, `--dry-run`. |
 
 With no directory given, `build`, `check` and `cargo` run over the
 module in the current directory, or over every `modules/*` below it: the same
-CLI drives one module and the KROMA repository's twelve.
+CLI drives one module and the KROMA repository's nineteen.
 
 ## What a frontend may import
 
@@ -89,5 +96,6 @@ them; a deep kit import (`@kromatv/ui/kit/atoms/button`) is folded onto
 `@kromatv/ui/kit`, and any other `@kromatv/*` import fails the build. Anything
 else (`zod`, an icon set, your own code) is bundled.
 
-See [`modules/README.md`](https://github.com/kromatv/kroma/blob/main/modules/README.md)
-for the module model: points, storage, events, the runtime contract.
+Start with [Write your first module](https://github.com/kromatv/kroma/blob/main/docs/modules/first-module.md).
+Every guide and the reference are listed in
+[`modules/README.md`](https://github.com/kromatv/kroma/blob/main/modules/README.md).

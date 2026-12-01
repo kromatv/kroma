@@ -179,7 +179,7 @@ Then check the pull request itself:
   the TV experience in `@kromatv/tv`.
 - Leave a module's `version` in its `module.json` alone: the module release
   gives a module whose bundle moved its next version, from the squash titles
-  that touched it (see [modules/README.md](modules/README.md#releasing-this-repos-modules)).
+  that touched it (see [Publish a module](docs/modules/publishing.md#release-a-module-of-the-kroma-repository)).
 - Change the [setup guides](docs/setup/README.md) in the same pull request when
   a screen, a setting or a default they describe changes. They follow
   [Writing documentation](docs/writing-docs.md).
