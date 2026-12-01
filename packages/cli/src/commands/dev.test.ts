@@ -84,6 +84,7 @@ describe('watchProject', () => {
   });
 });
 
+const KEPT = { throwaway: false };
 const loop = () => ({ request: vi.fn(), idle: vi.fn(() => Promise.resolve()) });
 
 describe('finishDev', () => {
@@ -91,7 +92,7 @@ describe('finishDev', () => {
     const dev = loop();
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
 
-    await finishDev(dev, { stop: () => Promise.resolve(true) });
+    await finishDev(dev, { stop: () => Promise.resolve(true) }, KEPT);
 
     expect(dev.request).toHaveBeenCalledWith(['ui']);
     expect(dev.idle).toHaveBeenCalled();
@@ -100,10 +101,19 @@ describe('finishDev', () => {
   it('only waits for the builds when nothing was shown live', async () => {
     const dev = loop();
 
-    await finishDev(dev, { stop: () => Promise.resolve(false) });
-    await finishDev(dev, null);
+    await finishDev(dev, { stop: () => Promise.resolve(false) }, KEPT);
+    await finishDev(dev, null, KEPT);
 
     expect(dev.request).not.toHaveBeenCalled();
     expect(dev.idle).toHaveBeenCalledTimes(2);
+  });
+
+  it('installs nothing on a throwaway server, which stops with kroma dev', async () => {
+    const dev = loop();
+
+    await finishDev(dev, { stop: () => Promise.resolve(true) }, { throwaway: true });
+
+    expect(dev.request).not.toHaveBeenCalled();
+    expect(dev.idle).toHaveBeenCalled();
   });
 });

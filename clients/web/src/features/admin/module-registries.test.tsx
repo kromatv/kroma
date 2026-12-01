@@ -19,11 +19,20 @@ function registry(name: string, official: boolean): StoreRegistry {
     name,
     url: `https://${name}.test/index.json`,
     official,
+    community: false,
     enabled: true,
     moduleCount: 0,
     shadowed: [],
   };
 }
+
+const COMMUNITY: StoreRegistry = {
+  ...registry('community', false),
+  url: 'https://modules.kroma.tv/community/registry.json',
+  community: true,
+  enabled: false,
+  skipped: 'disabled',
+};
 
 function runtimeListing(registries: StoreRegistry[]): WebRuntime {
   const runtime = createWebRuntime({
@@ -59,7 +68,7 @@ async function openDrawer(runtime: WebRuntime): Promise<HTMLElement> {
 }
 
 it('saves the registry list without the one the admin removed', async () => {
-  const runtime = runtimeListing([registry('official', true), registry('community', false)]);
+  const runtime = runtimeListing([registry('official', true), COMMUNITY, registry('mine', false)]);
   const remove = await openDrawer(runtime);
 
   const save = vi.spyOn(runtime.moduleApi, 'adminApi').mockResolvedValue(undefined);
@@ -70,6 +79,35 @@ it('saves the registry list without the one the admin removed', async () => {
     expect(save).toHaveBeenCalledWith('/settings', {
       method: 'PUT',
       body: JSON.stringify({ moduleRegistries: [] }),
+    }),
+  );
+});
+
+it('shows the community registry after the official one and before the added ones', async () => {
+  const runtime = runtimeListing([registry('official', true), COMMUNITY, registry('mine', false)]);
+
+  await openDrawer(runtime);
+
+  const switches = screen.getAllByRole('switch').map((el) => el.getAttribute('aria-label'));
+  expect(switches).toEqual(['Community', 'mine']);
+  const official = screen.getByText('Official');
+  const community = screen.getByRole('switch', { name: 'Community' });
+  expect(official.compareDocumentPosition(community)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(screen.getByText(/independent authors/)).toBeTruthy();
+});
+
+it('turns the community registry on through the settings', async () => {
+  const runtime = runtimeListing([registry('official', true), COMMUNITY, registry('mine', false)]);
+  await openDrawer(runtime);
+
+  const save = vi.spyOn(runtime.moduleApi, 'adminApi').mockResolvedValue(undefined);
+
+  fireEvent.click(screen.getByRole('switch', { name: 'Community' }));
+
+  await waitFor(() =>
+    expect(save).toHaveBeenCalledWith('/settings', {
+      method: 'PUT',
+      body: JSON.stringify({ moduleCommunityRegistry: true }),
     }),
   );
 });

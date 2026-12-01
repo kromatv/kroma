@@ -4,7 +4,7 @@
 use kroma_module_supervisor::Supervisor;
 use serde_json::Value;
 
-use super::{Artifact, CatalogModule};
+use super::{Artifact, ArtifactSignature, CatalogModule};
 
 /// The registry contract this server speaks. A document declaring a higher one
 /// is refused rather than half-read: an unknown major means fields this build
@@ -190,5 +190,22 @@ fn parse_artifact(a: &Value) -> Option<Artifact> {
         url: a.get("url")?.as_str()?.to_string(),
         size: a.get("size").and_then(Value::as_u64),
         sha256: integrity.or_else(|| a.get("sha256").and_then(Value::as_str).map(str::to_string)),
+        signature: a
+            .get("signature")
+            .filter(|s| !s.is_null())
+            .map(signature_of),
     })
+}
+
+fn signature_of(s: &Value) -> ArtifactSignature {
+    let text = |key: &str| {
+        s.get(key)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string()
+    };
+    ArtifactSignature {
+        public_key: text("publicKey"),
+        value: text("value"),
+    }
 }

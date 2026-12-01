@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { StoreCatalog, StoreModule, StorePlanModule } from './store';
+import {
+  StoreCatalog,
+  StoreInstallReport,
+  StoreModule,
+  StorePlanModule,
+  StoreRegistry,
+} from './store';
 
 const ENTRY = {
   id: 'tv.kroma.acquisition',
@@ -118,5 +124,38 @@ describe('StoreCatalog', () => {
 
   it('reads a server that predates the offer as offering nothing', () => {
     expect(StoreCatalog.parse(catalog).setup).toEqual([]);
+  });
+});
+
+describe('StoreRegistry', () => {
+  const row = {
+    name: 'Official',
+    url: 'https://modules.kroma.tv/registry.json',
+    official: true,
+    enabled: true,
+    moduleCount: 3,
+    shadowed: [],
+  };
+
+  it('reads a row from a server that predates the community registry as not community', () => {
+    expect(StoreRegistry.parse(row).community).toBe(false);
+  });
+
+  it('reads the community row as such', () => {
+    const parsed = StoreRegistry.parse({ ...row, name: 'Community', community: true });
+
+    expect(parsed.community).toBe(true);
+  });
+});
+
+describe('StoreInstallReport', () => {
+  it('reads the key each installed module is pinned to, and none from an older server', () => {
+    const parsed = StoreInstallReport.parse({
+      op: 'op-1',
+      requested: 'com.example.demo',
+      installed: [{ id: 'com.example.demo', signer: 'ed25519-key' }, { id: 'com.example.dep' }],
+    });
+
+    expect(parsed.installed.map((m) => m.signer)).toEqual(['ed25519-key', undefined]);
   });
 });

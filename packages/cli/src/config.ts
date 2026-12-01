@@ -11,14 +11,19 @@ const Config = z.object({
 });
 export type Config = z.infer<typeof Config>;
 
+/** `~/.config/kroma`, or `kroma` under `XDG_CONFIG_HOME` when it is set. */
+export function configDir(): string {
+  const base = process.env.XDG_CONFIG_HOME?.trim() || join(homedir(), '.config');
+  return join(base, 'kroma');
+}
+
 /** `~/.config/kroma/cli.json`, or wherever `KROMA_CLI_CONFIG` points. */
 export function configPath(): string {
   const env = process.env.KROMA_CLI_CONFIG?.trim();
   if (env) {
     return env;
   }
-  const base = process.env.XDG_CONFIG_HOME?.trim() || join(homedir(), '.config');
-  return join(base, 'kroma', 'cli.json');
+  return join(configDir(), 'cli.json');
 }
 
 export function readConfig(path = configPath()): Config {

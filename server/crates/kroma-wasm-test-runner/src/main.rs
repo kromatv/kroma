@@ -11,7 +11,7 @@ mod suite;
 use std::process::ExitCode;
 
 use anyhow::{bail, Context, Result};
-use kroma_wasm_host::WasmHost;
+use kroma_wasm_host::{CommandComponent, Compilation, WasmHost};
 
 const FAILED: u8 = 101;
 
@@ -30,13 +30,22 @@ fn run(args: Vec<String>) -> Result<i32> {
         bail!("usage: kroma-wasm-test-runner <test.wasm> [args...]");
     };
     let wasm = std::fs::read(wasm_path).with_context(|| format!("read {wasm_path}"))?;
-    let host = WasmHost::new().context("start the component host")?;
-    let binary = host
-        .compile_command(&wasm)
-        .with_context(|| format!("compile {wasm_path}"))?;
+    let binary = compiled(&wasm).with_context(|| format!("compile {wasm_path}"))?;
     let suite = suite::Suite::new(&binary, wasm_path, harness_args);
     if suite::passes_through(harness_args) {
         return Ok(suite.pass_through());
     }
     suite.run_each()
+}
+
+fn compiled(wasm: &[u8]) -> Result<CommandComponent> {
+    compiled_as(wasm, Compilation::Quick).or_else(|error| {
+        eprintln!("kroma-wasm-test-runner: not compiled quickly ({error:#}); compiled optimised");
+        compiled_as(wasm, Compilation::Optimized)
+    })
+}
+
+fn compiled_as(wasm: &[u8], compilation: Compilation) -> Result<CommandComponent> {
+    let host = WasmHost::compiling(compilation).context("start the component host")?;
+    Ok(host.compile_command(wasm)?)
 }

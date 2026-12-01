@@ -96,6 +96,7 @@ export function buildVersion(entry: DescribedModule): RegistryVersion {
           size: a.size,
           integrity,
           contentHash: sriFromHex(a.contentHash),
+          signature: a.signature ?? undefined,
         },
       ];
     }),

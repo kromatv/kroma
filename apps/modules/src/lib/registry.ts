@@ -21,8 +21,14 @@ import { describedVersions, withDescriptions } from '#site/lib/version-history';
 const REGISTRY_NAME = 'KROMA modules';
 
 const SCHEMA_TTL = 86_400;
-const DOCUMENT_TTL = 300;
 const MISS_TTL = 60;
+
+/** How long a registry document may be cached, in seconds. */
+export const DOCUMENT_TTL = 300;
+
+/** The answer for a module id the registry does not serve. */
+export const noSuchModule = () =>
+  jsonResponse(JSON.stringify({ error: 'no such module' }), MISS_TTL, 404);
 
 type WaitUntil = (p: Promise<unknown>) => void;
 
@@ -76,7 +82,7 @@ export async function moduleResponse(id: string, env: Env, waitUntil: WaitUntil)
   }
   const entry = found.find((m) => m.id === id);
   if (!entry) {
-    return jsonResponse(JSON.stringify({ error: 'no such module' }), MISS_TTL, 404);
+    return noSuchModule();
   }
   // Only the full record carries history: the catalog names the current version
   // of each module, the releases hold every version ever cut, and the version

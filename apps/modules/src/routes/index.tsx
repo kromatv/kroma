@@ -4,6 +4,7 @@ import { Text } from '@kromatv/ui/kit/atoms/text';
 import { EmptyState } from '@kromatv/ui/kit/molecules/empty-state';
 import { Pagination } from '@kromatv/ui/kit/molecules/pagination';
 import { createFileRoute } from '@tanstack/react-router';
+import { CommunityRegistries } from '#site/components/community-registries.component';
 import { ModuleCard } from '#site/components/module-card.component';
 import { ModuleSearch } from '#site/components/module-search.component';
 import { RegistryUrl } from '#site/components/registry-url.component';
@@ -11,14 +12,18 @@ import { SiteFooter } from '#site/components/site-footer.component';
 import { SiteHeader } from '#site/components/site-header.component';
 import { sliceLabel, useModuleBrowse } from '#site/lib/browse';
 import { getCatalog } from '#site/lib/get-catalog';
+import { getCommunity } from '#site/lib/get-community';
 
 export const Route = createFileRoute('/')({
-  loader: () => getCatalog(),
+  loader: async () => {
+    const [catalog, community] = await Promise.all([getCatalog(), getCommunity()]);
+    return { ...catalog, community };
+  },
   component: Registry,
 });
 
 function Registry() {
-  const { modules, generatedAt, registry } = Route.useLoaderData();
+  const { modules, generatedAt, registry, community } = Route.useLoaderData();
   const browse = useModuleBrowse(modules);
   const count = modules.length === 1 ? '1 module' : `${modules.length} modules`;
   const updated = generatedAt ? ` · updated ${generatedAt.slice(0, 10)}` : '';
@@ -38,6 +43,7 @@ function Registry() {
             </Column>
 
             <RegistryUrl
+              title="Registry URL"
               url={registry}
               note={`Admin → Modules → Registries. ${count} available${updated}`}
             />
@@ -82,6 +88,8 @@ function Registry() {
                 </Row>
               ) : null}
             </Column>
+
+            <CommunityRegistries registry={community.registry} registries={community.registries} />
           </Column>
         </Box>
       </PageMain>
