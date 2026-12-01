@@ -80,6 +80,25 @@ fn a_job_counts_as_cut_short_only_while_its_newest_run_is_the_one_a_restart_ende
 }
 
 #[test]
+fn a_run_the_server_stopped_is_cut_short_and_one_a_person_cancelled_is_not() {
+    let p = pool();
+    let stopped = RunEnd {
+        error: Some(INTERRUPTED),
+        ..RunEnd::new(start("l1"), "cancelled", 2)
+    };
+    let let_go = RunStart {
+        key: "pipeline.chapters",
+        ..start("h1")
+    };
+    end_job_run(&p, &stopped).unwrap();
+    end_job_run(&p, &RunEnd::new(let_go, "cancelled", 2)).unwrap();
+
+    let cut = interrupted_jobs(&p).unwrap();
+
+    assert_eq!(cut, ["cache.cleanup"]);
+}
+
+#[test]
 fn the_last_run_is_the_newest_and_a_job_that_never_ran_has_none() {
     let p = pool();
     insert_job_run(&p, "r1", "library.scan", "manual", 10).unwrap();

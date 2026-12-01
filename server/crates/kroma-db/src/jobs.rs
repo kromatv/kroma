@@ -13,7 +13,8 @@ mod test_support;
 
 pub use logs::*;
 
-const INTERRUPTED: &str = "interrupted by server restart";
+/// The error a run carries when a server restart cut it short.
+pub const INTERRUPTED: &str = "interrupted by server restart";
 
 const RUN_COLS: &str = "id,job_key,trigger_kind,status,started_at,finished_at,\
     progress_done,progress_total,error";
@@ -255,7 +256,7 @@ pub fn reconcile_running_runs(pool: &Pool) -> Result<usize> {
     Ok(n)
 }
 
-const CUT_SHORT: &str = "SELECT job_key FROM job_runs r WHERE status='failed' AND error=?1 \
+const CUT_SHORT: &str = "SELECT job_key FROM job_runs r WHERE error=?1 \
      AND started_at=(SELECT MAX(started_at) FROM job_runs WHERE job_key=r.job_key)";
 
 /// The jobs whose newest run a restart cut short.

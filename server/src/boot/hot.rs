@@ -86,7 +86,7 @@ fn spawn_teardown(s: Serving) {
     tokio::spawn(async move {
         super::serve::shutdown_signal().await;
         info!("shutting down: cancelling running jobs + stopping module processes");
-        s.state.jobs.cancel_all();
+        s.state.jobs.interrupt_all();
         let _ = tokio::task::spawn_blocking(move || s.supervisor.stop_all()).await;
         std::process::exit(0);
     });
