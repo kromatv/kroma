@@ -16,8 +16,9 @@ import {
   tsconfigFor,
   versions,
 } from '../scaffold/plan';
-import { renderTree } from '../scaffold/render';
+import { renderTree, type Vars } from '../scaffold/render';
 import { style } from '../style';
+import { LOCK, lockMigrations } from './migrations';
 
 export interface CreateOptions {
   dir?: string;
@@ -123,16 +124,9 @@ function targetFor(options: CreateOptions, id: string, cwd: string, repo: string
   return explicit ?? (repo ? join(repo, 'modules', id) : join(cwd, id));
 }
 
-function scaffold(
-  a: Answers,
-  target: string,
-  repo: string | null,
-  cwd: string,
-): { written: string[]; hasPackage: boolean } {
-  const v = versions(cwd);
-  const vars = templateVars(a, v);
+function renderTrees(a: Answers, target: string, vars: Vars): string[] {
   const written: string[] = [];
-  for (const tree of treesFor(a.kind)) {
+  for (const tree of treesFor(a)) {
     for (const rel of renderTree(tree, target, vars)) {
       if (a.inRepo && skipInRepo(rel)) {
         rmSync(join(target, rel), { force: true });
@@ -141,6 +135,20 @@ function scaffold(
       written.push(rel);
     }
   }
+  if (lockMigrations({ dir: target }).length > 0) {
+    written.push(`migrations/${LOCK}`);
+  }
+  return written;
+}
+
+function scaffold(
+  a: Answers,
+  target: string,
+  repo: string | null,
+  cwd: string,
+): { written: string[]; hasPackage: boolean } {
+  const v = versions(cwd);
+  const written = renderTrees(a, target, templateVars(a, v));
   write(target, 'module.json', manifestFor(a, v));
   written.push('module.json');
   const pkg = packageJsonFor(a, v);

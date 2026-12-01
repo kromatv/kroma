@@ -117,7 +117,10 @@ bun run kroma create tv.kroma.notes          # a few questions; lands in modules
 ```
 
 The scaffold is the layout above: a manifest, a page, a server crate with one
-admin route, both locales, and the `package.json` that links the SDK. Outside
+admin route, both locales, and the `package.json` that links the SDK. A module
+that keeps a database also gets `migrations/0001_notes.sql`, already locked, read
+by `kroma::migrations!()` (see
+[Changing the module's own schema](#changing-the-modules-own-schema)). Outside
 this repository `bunx @kromatv/sdk create` produces the same project against the one
 public package, `@kromatv/sdk`, declarations only (`docs/module-sdk-publishing.md`).
 `modules/tv.kroma.import.emby/` is a real one written this way.
@@ -1127,14 +1130,14 @@ migrations/
   migrations.lock      the sha256 of every file above
 ```
 
-`kroma_module_sdk::migrations!()` reads the folder when the crate compiles, so
+`kroma::migrations!()` reads the folder when the crate compiles, so
 nothing is read at run time and the bundle runs on any server that runs modules
 with storage:
 
 ```rust
-use kroma_module_sdk::db::{Migrations, Step};
+use kroma::db::{Migrations, Step};
 
-const SCHEMA: Migrations = kroma_module_sdk::migrations!();
+const SCHEMA: Migrations = kroma::migrations!();
 
 fn migrations(&self) -> &'static str {
     SCHEMA.baseline
