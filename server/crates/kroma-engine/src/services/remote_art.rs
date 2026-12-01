@@ -12,14 +12,14 @@ use kroma_media::tmp_file::{finalize, unique_tmp};
 
 use crate::infra::image::{images_dir, PUBLIC_PREFIX};
 
+mod download;
+
 /// Where the provider serves its images from.
 pub const PROVIDER: &str = "https://image.tmdb.org/t/p/";
 
 const FOLDER: &str = "tmdb";
 const SIGNATURE_LEN: usize = 16;
 const MAX_FILE_LEN: usize = 80;
-const MAX_TIME_SECS: u32 = 25;
-const MAX_BYTES: u64 = 32 * 1024 * 1024;
 
 /// One image as the provider names it: a rendition (`w342`, `original`) and a
 /// file name.
@@ -118,23 +118,17 @@ pub fn rewrite(key: &str, document: &str) -> Option<String> {
 
 /// The image on disk, downloaded from `provider` the first time it is asked
 /// for. `None` when the provider could not be reached or does not have it.
-pub fn fetch(data_dir: &Path, provider: &str, art: Art<'_>) -> Option<PathBuf> {
+pub async fn fetch(data_dir: &Path, provider: &str, art: Art<'_>) -> Option<PathBuf> {
     let dir = images_dir(data_dir).join(FOLDER);
     let kept = dir.join(format!("{}-{}", art.size, art.file));
     if kept.exists() {
         return Some(kept);
     }
-    std::fs::create_dir_all(&dir).ok()?;
+    tokio::fs::create_dir_all(&dir).await.ok()?;
     let tmp = unique_tmp(&kept);
-    let downloaded = kroma_http::Fetch::new()
-        .purpose("artwork")
-        .max_time(MAX_TIME_SECS)
-        .max_bytes(MAX_BYTES)
-        .download(&format!("{provider}{}/{}", art.size, art.file), &tmp)
-        .is_ok_and(|response| response.ensure_ok().is_ok())
-        && tmp.exists();
-    if !downloaded {
-        let _ = std::fs::remove_file(&tmp);
+    let url = format!("{provider}{}/{}", art.size, art.file);
+    if !download::save(&url, &tmp).await {
+        let _ = tokio::fs::remove_file(&tmp).await;
         return None;
     }
     finalize(&tmp, &kept).then_some(kept)
