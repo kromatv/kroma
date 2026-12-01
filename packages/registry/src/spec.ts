@@ -9,6 +9,7 @@
 import { z } from 'zod';
 import { DOCUMENT_SCHEMAS, REGISTRY_API_VERSION } from './documents/index.ts';
 import { MANIFEST_SCHEMAS, MODULE_SCHEMA_VERSION } from './manifest/index.ts';
+import { POINTS_SCHEMA_VERSION, PointsFile } from './points/index.ts';
 
 // zod strips unknown keys, which is right for a client reading a document it
 // does not fully know. The PUBLISHED contract is open-world though: a registry
@@ -32,14 +33,20 @@ function openWorld(node: unknown): unknown {
 }
 
 /** The document names a conforming registry serves a schema for. */
-export type SchemaName = 'manifest' | 'registry' | 'index' | 'module';
+export type SchemaName = 'manifest' | 'registry' | 'index' | 'module' | 'points';
 
-export const SCHEMA_NAMES: SchemaName[] = ['manifest', 'registry', 'index', 'module'];
+export const SCHEMA_NAMES: SchemaName[] = ['manifest', 'registry', 'index', 'module', 'points'];
 
-/** Which version of its contract a document currently belongs to. The manifest
- *  and the served documents version independently. */
-export const schemaVersionOf = (name: SchemaName): number =>
-  name === 'manifest' ? MODULE_SCHEMA_VERSION : REGISTRY_API_VERSION;
+const POINTS_SCHEMAS: Record<number, z.ZodType> = { [POINTS_SCHEMA_VERSION]: PointsFile };
+
+/** Which version of its contract a document currently belongs to. The manifest,
+ *  the point contract file and the served documents version independently. */
+export function schemaVersionOf(name: SchemaName): number {
+  if (name === 'manifest') {
+    return MODULE_SCHEMA_VERSION;
+  }
+  return name === 'points' ? POINTS_SCHEMA_VERSION : REGISTRY_API_VERSION;
+}
 
 /** Where a schema is published: `/schemas/<version>/<name>.json`, the shape
  *  Biome and json-schema.org already use. Versioned, so a later contract is a NEW document
@@ -51,6 +58,9 @@ export const schemaPath = (name: SchemaName, version = schemaVersionOf(name)): s
 function schemaFor(name: SchemaName, version: number): z.ZodType | undefined {
   if (name === 'manifest') {
     return MANIFEST_SCHEMAS[version];
+  }
+  if (name === 'points') {
+    return POINTS_SCHEMAS[version];
   }
   return DOCUMENT_SCHEMAS[version]?.[name];
 }

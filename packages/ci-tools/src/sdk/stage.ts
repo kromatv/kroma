@@ -12,6 +12,7 @@ import { dirname, join } from 'node:path';
 import { $ } from 'bun';
 import { root } from '../root';
 import { BUILT_IN, PackageJson, sdkManifest, tsconfigPreset } from './manifest';
+import { stagePoints } from './points';
 import { stageReactNativeTypes } from './react-native-types';
 import { vendorRust } from './vendor-rust';
 
@@ -162,8 +163,8 @@ export interface StageOptions {
  * Assembles the one public package under `out/stage` and packs it into `out/`:
  * the declarations of every built-in package under `types/<dir>/`, the
  * tsconfig preset that maps their names onto them, the Rust crates under
- * `rust/`, the CLI under `dist/`, its templates, and one manifest for all of
- * it. The one tarball a module needs.
+ * `rust/`, the CLI under `dist/`, its templates, the point contracts under
+ * `points/`, and one manifest for all of it. The one tarball a module needs.
  */
 export async function stage(options: StageOptions): Promise<string> {
   const { version, out } = options;
@@ -188,6 +189,7 @@ export async function stage(options: StageOptions): Promise<string> {
   await bundleCli(cliDir, to);
   vendorRust({ serverDir: join(root, 'server'), outDir: join(to, 'rust'), version });
   copyFileSync(join(root, CORE_TABLE_VERSIONS), join(to, 'table_versions.json'));
+  stagePoints(root, to);
 
   const sdk = readManifest(join(root, 'packages', 'module-sdk'));
   writeFileSync(

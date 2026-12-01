@@ -1,17 +1,18 @@
 import { existsSync, watch } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { packForDev } from '../bundle/pack';
 import { buildComponent, targetDir } from '../cargo';
 import { buildFrontend } from '../fe/build';
 import { openProject, type Project } from '../project';
-import { resolveServer, type Server, type ServerOptions, uploadBundle } from '../server';
+import { type Server, uploadBundle } from '../server';
 import { style } from '../style';
+import { type DevServer, type DevServerOptions, serverForDev } from '../throwaway/server-for-dev';
 import { untilSignal } from '../until-signal';
 import { feOutDir } from './build';
 import { HotUi } from './dev-hot';
 import { writeMessageTypes } from './i18n';
 
-export interface DevOptions extends ServerOptions {
+export interface DevOptions extends DevServerOptions {
   dir?: string;
   cwd?: string;
 }
@@ -141,9 +142,15 @@ export interface Finishing {
 }
 
 /** Stops the live UI, installs the UI as it stands when the page was shown
- *  saves the installed copy lacks, and waits for the builds to finish. */
-export async function finishDev(loop: Finishing, hot: Pick<HotUi, 'stop'> | null): Promise<void> {
-  if (await hot?.stop()) {
+ *  saves the installed copy lacks, and waits for the builds to finish. A
+ *  throwaway server is on its way out, so it gets no install. */
+export async function finishDev(
+  loop: Finishing,
+  hot: Pick<HotUi, 'stop'> | null,
+  server: Pick<DevServer, 'throwaway'>,
+): Promise<void> {
+  const unsaved = await hot?.stop();
+  if (unsaved && !server.throwaway) {
     console.log('\ninstalling the UI as it stands now');
     loop.request(['ui']);
   }
@@ -157,8 +164,8 @@ export async function finishDev(loop: Finishing, hot: Pick<HotUi, 'stop'> | null
  *  on a server that loads it from there. */
 export async function devCommand(options: DevOptions): Promise<number> {
   const cwd = options.cwd ?? process.cwd();
-  const project = openProject(options.dir ? join(cwd, options.dir) : cwd);
-  const server = resolveServer(options);
+  const project = openProject(options.dir ? resolve(cwd, options.dir) : cwd);
+  const server = await serverForDev(options, project.dir);
   const dir = targetDir(cwd, [project]);
   const loop = new Loop(project, server, dir);
   const hot = await HotUi.start(project, server);
@@ -176,6 +183,6 @@ export async function devCommand(options: DevOptions): Promise<number> {
   await loop.idle();
   await hot?.keep();
   await untilSignal();
-  await finishDev(loop, hot);
+  await finishDev(loop, hot, server);
   return 0;
 }

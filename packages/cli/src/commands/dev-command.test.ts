@@ -17,8 +17,11 @@ vi.mock('node:fs', async (actual) => ({
 }));
 vi.mock('../server', async (actual) => ({
   ...(await actual<typeof import('../server')>()),
-  resolveServer: () => ({ url: 'http://nas.local:4040', token: 'session' }),
   uploadBundle: vi.fn(() => Promise.resolve()),
+}));
+vi.mock('../throwaway/server-for-dev', () => ({
+  serverForDev: () =>
+    Promise.resolve({ url: 'http://nas.local:4040', token: 'session', throwaway: false }),
 }));
 vi.mock('../cargo', async (actual) => ({
   ...(await actual<typeof import('../cargo')>()),
