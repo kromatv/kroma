@@ -269,3 +269,43 @@ fn a_viewer_whose_watch_state_moved_where_no_stamp_sees_is_built_again() {
     assert!(titles(&anns).contains(&"Renamed".to_string()));
     assert!(Arc::ptr_eq(&bobs, &home(&state, &state.db, "en", &bob)));
 }
+
+fn someone_else_played(state: &SharedState) {
+    state
+        .db
+        .get()
+        .unwrap()
+        .execute(
+            "INSERT INTO play_history (id,user_id,item_id,kind,title,started_at,ended_at) \
+             VALUES ('p1','someone-else','m1','movie','T',0,100)",
+            [],
+        )
+        .unwrap();
+}
+
+fn built_behind(state: &SharedState, user_id: &str, held: &Arc<Vec<Section>>) -> Arc<Vec<Section>> {
+    for _ in 0..500 {
+        let next = home(state, &state.db, "en", user_id);
+        if !Arc::ptr_eq(&next, held) {
+            return next;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    panic!("no home was built behind the one held");
+}
+
+#[test]
+fn someone_elses_play_serves_the_held_home_while_a_fresh_one_builds_behind() {
+    let state = test_state();
+    catalogue(&state);
+    let ann = viewer(&state, "ann");
+    let first = home(&state, &state.db, "en", &ann);
+    retitle_silently(&state, "m0", "Renamed");
+
+    someone_else_played(&state);
+    let served = home(&state, &state.db, "en", &ann);
+    let fresh = built_behind(&state, &ann, &first);
+
+    assert!(Arc::ptr_eq(&first, &served));
+    assert!(titles(&fresh).contains(&"Renamed".to_string()));
+}

@@ -1,5 +1,6 @@
+use super::candidates::{Slot, CANDIDATES_FRESH_FOR_MS};
 use super::{
-    HomeActivity, Inputs, Key, PartOfDay, Shelf, Slot, CANDIDATES_FRESH_FOR_MS, FRESH_FOR_MS,
+    HomeActivity, Inputs, Key, PartOfDay, Recalled, Shelf, Stamp, FRESH_FOR_MS, KEPT_FOR_MS,
 };
 
 fn inputs() -> Inputs {
@@ -21,40 +22,86 @@ fn inputs() -> Inputs {
     }
 }
 
-#[test]
-fn an_entry_is_served_until_it_is_ten_minutes_old() {
-    let shelf: Shelf<u32> = Shelf::default();
-    let key = Key::new("ann", "en");
-    shelf.keep(key.clone(), inputs(), 0, 7);
+pub(super) fn stamp(at_ms: i64) -> Stamp {
+    Stamp {
+        inputs: inputs(),
+        at_ms,
+    }
+}
 
-    let fresh = shelf.recall(&key, &inputs(), FRESH_FOR_MS - 1);
-    let expired = shelf.recall(&key, &inputs(), FRESH_FOR_MS);
+fn recalled(shelf: &Shelf<u32>, stamp: &Stamp) -> (&'static str, Option<u32>) {
+    match shelf.recall(&Key::new("ann", "en"), stamp) {
+        Recalled::Fresh(value) => ("fresh", Some(value)),
+        Recalled::Stale(value) => ("stale", Some(value)),
+        Recalled::Missing => ("missing", None),
+    }
+}
 
-    assert_eq!(fresh, Some(7));
-    assert_eq!(expired, None);
+fn kept_at_zero() -> Shelf<u32> {
+    let shelf = Shelf::default();
+    shelf.keep(Key::new("ann", "en"), stamp(0), 7);
+    shelf
 }
 
 #[test]
-fn an_entry_built_from_other_inputs_is_not_served() {
-    let shelf: Shelf<u32> = Shelf::default();
-    let key = Key::new("ann", "en");
-    shelf.keep(key.clone(), inputs(), 0, 7);
-    let moved = Inputs {
-        catalog: 1,
-        ..inputs()
+fn an_entry_is_fresh_for_ten_minutes_then_stale_until_it_is_two_days_old() {
+    let shelf = kept_at_zero();
+
+    let fresh = recalled(&shelf, &stamp(FRESH_FOR_MS - 1));
+    let stale = recalled(&shelf, &stamp(FRESH_FOR_MS));
+    let gone = recalled(&shelf, &stamp(KEPT_FOR_MS));
+
+    assert_eq!(fresh, ("fresh", Some(7)));
+    assert_eq!(stale, ("stale", Some(7)));
+    assert_eq!(gone, ("missing", None));
+}
+
+#[test]
+fn an_entry_built_before_the_catalogue_moved_is_not_served() {
+    let shelf = kept_at_zero();
+    let moved = Stamp {
+        inputs: Inputs {
+            catalog: 1,
+            ..inputs()
+        },
+        at_ms: 1,
     };
 
-    let recalled = shelf.recall(&key, &moved, 1);
-
-    assert_eq!(recalled, None);
+    assert_eq!(recalled(&shelf, &moved), ("missing", None));
 }
 
 #[test]
-fn an_expired_entry_is_dropped_when_another_is_kept() {
-    let shelf: Shelf<u32> = Shelf::default();
-    shelf.keep(Key::new("ann", "en"), inputs(), 0, 7);
+fn an_entry_built_before_the_viewer_watched_on_is_not_served() {
+    let shelf = kept_at_zero();
+    let mut watched_on = stamp(1);
+    watched_on.inputs.activity.progress = (1, Some("t".into()));
 
-    shelf.keep(Key::new("bob", "en"), inputs(), FRESH_FOR_MS, 8);
+    assert_eq!(recalled(&shelf, &watched_on), ("missing", None));
+}
+
+#[test]
+fn an_entry_built_before_someone_else_played_is_served_stale() {
+    let shelf = kept_at_zero();
+    let played = Stamp {
+        inputs: Inputs {
+            activity: HomeActivity {
+                plays: (1, Some(5)),
+                ..inputs().activity
+            },
+            part_of_day: PartOfDay::Evening,
+            ..inputs()
+        },
+        at_ms: 1,
+    };
+
+    assert_eq!(recalled(&shelf, &played), ("stale", Some(7)));
+}
+
+#[test]
+fn an_entry_two_days_old_is_dropped_when_another_is_kept() {
+    let shelf = kept_at_zero();
+
+    shelf.keep(Key::new("bob", "en"), stamp(KEPT_FOR_MS), 8);
 
     let held = shelf.held.lock().unwrap();
     assert_eq!(held.len(), 1);
