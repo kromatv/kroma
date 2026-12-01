@@ -21,6 +21,7 @@ function stateWith(picture: AmbientRect): AmbientState {
   return {
     at: 0,
     watch: { picture, candidate: null, since: 0 },
+    seen: GLOW_ZONES.map(() => [1, 0, 0]),
     colors: GLOW_ZONES.map(() => [1, 0, 0]),
   };
 }

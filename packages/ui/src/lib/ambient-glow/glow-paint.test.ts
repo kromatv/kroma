@@ -31,6 +31,8 @@ const edgeColors = (top: LinearRgb, bottom: LinearRgb) =>
     return BLACK;
   });
 
+const along = (edge: string) => GLOW_ZONES.flatMap((zone, i) => (zone.edge === edge ? [i] : []));
+
 describe('glowLayout', () => {
   it('sizes a band in texels of about sixteen of its units, at most sixty-four', () => {
     expect(layoutOf()).toMatchObject({ columns: 56, rows: 34 });
@@ -43,8 +45,9 @@ describe('glowLayout', () => {
   });
 
   it('lights a band from the zones of its own edge only', () => {
-    expect(layoutOf().zones).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
-    expect(layoutOf(BOTTOM).zones).toEqual([8, 9, 10, 11, 12, 13, 14, 15]);
+    expect(layoutOf().zones).toEqual(along('top'));
+    expect(layoutOf(BOTTOM).zones).toEqual(along('bottom'));
+    expect(along('top')).toHaveLength(16);
   });
 });
 

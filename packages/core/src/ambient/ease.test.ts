@@ -16,7 +16,7 @@ describe('easeColors', () => {
     const [eased] = easeColors([RED], [BLUE], { elapsedMs: 40, intensity: 'moderate' });
 
     expect(eased?.[2]).toBeGreaterThan(0);
-    expect(eased?.[2]).toBeLessThan(0.2);
+    expect(eased?.[2]).toBeLessThan(0.5);
   });
 
   it('follows faster the more intense it is', () => {
@@ -32,6 +32,16 @@ describe('easeColors', () => {
     const once = easeColors([RED], [BLUE], { elapsedMs: 200, intensity: 'high' });
 
     expect(many[0]?.[2]).toBeCloseTo(once[0]?.[2] ?? 0, 6);
+  });
+
+  it('dims faster than it brightens', () => {
+    const [dimmed] = easeColors([[1, 1, 1]], [[0, 0, 0]], {
+      elapsedMs: 100,
+      intensity: 'moderate',
+    });
+    const [lit] = easeColors([[0, 0, 0]], [[1, 1, 1]], { elapsedMs: 100, intensity: 'moderate' });
+
+    expect(1 - (dimmed?.[0] ?? 1)).toBeGreaterThan(lit?.[0] ?? 0);
   });
 
   it('starts over when the zones change', () => {

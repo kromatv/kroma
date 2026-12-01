@@ -1,8 +1,8 @@
 import { BLACK, edgeZones, type LinearRgb, srgbByte } from '@kromatv/core';
 import type { GlowBand, StageBox } from './glow-bands';
 
-/** The zones the glow colours: eight along the top and the bottom, five down each side. */
-export const GLOW_ZONES = edgeZones({ across: 8, down: 5, depth: 0.2 });
+/** The zones the glow colours: sixteen along the top and the bottom, nine down each side. */
+export const GLOW_ZONES = edgeZones({ across: 16, down: 9, depth: 0.2 });
 
 const TEXEL = 16;
 const MAX_TEXELS = 64;

@@ -30,13 +30,23 @@ describe('ambientStep', () => {
     expect(ambientPicture(state)).toEqual({ x: 0, y: 0.125, w: 1, h: 0.75 });
   });
 
-  it('eases from the last colours by the time between frames', () => {
+  it('eases toward a small change by the time between frames', () => {
+    const red = ambientStep(null, { frame: SCOPE, at: 0 }, OPTIONS);
+    const redder = letterboxed(9, [230, 30, 30]);
+
+    const next = ambientStep(red, { frame: redder, at: 50 }, OPTIONS);
+
+    expect(next.colors[0]?.[0]).toBeGreaterThan(red.colors[0]?.[0] ?? 1);
+    expect(next.colors[0]?.[0]).toBeLessThan(next.seen[0]?.[0] ?? 0);
+  });
+
+  it('takes the colours of a new shot at once', () => {
     const red = ambientStep(null, { frame: SCOPE, at: 0 }, OPTIONS);
     const blue = letterboxed(9, [40, 40, 200]);
 
     const next = ambientStep(red, { frame: blue, at: 50 }, OPTIONS);
 
-    expect(next.colors[0]?.[0]).toBeGreaterThan(next.colors[0]?.[2] ?? 1);
+    expect(next.colors).toEqual(next.seen);
   });
 
   it('puts the lights out on a black frame', () => {

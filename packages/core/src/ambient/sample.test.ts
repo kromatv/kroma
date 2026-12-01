@@ -6,14 +6,18 @@ import { edgeZones } from './zones';
 
 const LEFT_AND_RIGHT = edgeZones({ across: 2, down: 1, depth: 0.25 }).slice(0, 2);
 
+function expectColor(zone: readonly number[] | undefined, expected: readonly number[]) {
+  expected.forEach((channel, i) => expect(zone?.[i]).toBeCloseTo(channel));
+}
+
 describe('sampleZones', () => {
   it('gives each zone the colour under it', () => {
     const frame = paintFrame(8, 8, (x) => (x < 4 ? [255, 0, 0] : [0, 0, 255]));
 
     const [left, right] = sampleZones(frame, WHOLE_FRAME, LEFT_AND_RIGHT);
 
-    expect(left).toEqual([1, 0, 0]);
-    expect(right).toEqual([0, 0, 1]);
+    expectColor(left, [1, 0, 0]);
+    expectColor(right, [0, 0, 1]);
   });
 
   it('averages in linear light, so black and white make a light grey', () => {
@@ -33,18 +37,26 @@ describe('sampleZones', () => {
     expect(r - g).toBeGreaterThan(0.25);
   });
 
+  it('keeps the light level of the zone while leaning toward its vivid pixels', () => {
+    const frame = paintFrame(8, 8, (x) => (x === 0 ? [255, 0, 0] : [0, 0, 0]));
+
+    const [zone] = sampleZones(frame, WHOLE_FRAME, LEFT_AND_RIGHT);
+
+    expectColor(zone, [0.25, 0, 0]);
+  });
+
   it('samples inside the picture, not in the bars around it', () => {
     const frame = paintFrame(8, 8, (_, y) => (y < 2 ? [0, 0, 0] : [0, 255, 0]));
 
     const [zone] = sampleZones(frame, { x: 0, y: 0.25, w: 1, h: 0.75 }, LEFT_AND_RIGHT);
 
-    expect(zone).toEqual([0, 1, 0]);
+    expectColor(zone, [0, 1, 0]);
   });
 
   it('reads at least one pixel from a zone thinner than one', () => {
     const frame = paintFrame(4, 4, () => [255, 255, 255]);
     const thin = [{ edge: 'top' as const, rect: { x: 0, y: 0, w: 0.01, h: 0.01 } }];
 
-    expect(sampleZones(frame, WHOLE_FRAME, thin)).toEqual([[1, 1, 1]]);
+    expectColor(sampleZones(frame, WHOLE_FRAME, thin)[0], [1, 1, 1]);
   });
 });

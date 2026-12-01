@@ -2,6 +2,7 @@
 
 import type { AmbientFrame } from '@kromatv/core';
 import { describe, expect, it, vi } from 'vitest';
+import { GLOW_ZONES } from './glow-paint';
 import { watchStageVideo } from './watch.web';
 
 const sampler = vi.hoisted(() => ({ create: vi.fn(), read: vi.fn(), dispose: vi.fn() }));
@@ -55,7 +56,7 @@ describe('watchStageVideo', () => {
     present(0);
 
     const [colors] = onState.mock.calls.map(([state]) => state.colors);
-    expect(colors).toHaveLength(26);
+    expect(colors).toHaveLength(GLOW_ZONES.length);
     expect(colors[0][0]).toBeGreaterThan(0.5);
   });
 
