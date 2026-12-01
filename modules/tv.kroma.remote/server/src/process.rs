@@ -1,8 +1,8 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use kroma_module_sdk::host::process::{Child, Command};
-use kroma_module_sdk::host::run_blocking;
+use kroma::host::process::{Child, Command};
+use kroma::host::run_blocking;
 
 use crate::access::RemoteAccess;
 
@@ -45,7 +45,7 @@ pub(crate) async fn drain(me: Arc<RemoteAccess>, child: Child) {
         if ended {
             return;
         }
-        tokio::time::sleep(DRAIN_EVERY).await;
+        kroma::tokio::time::sleep(DRAIN_EVERY).await;
     }
 }
 
@@ -113,7 +113,7 @@ mod tests {
     async fn spawns_a_tunnel_binary_that_was_still_open_for_writing_a_moment_ago() {
         let host = crate::test_support::host();
         let bin = crate::test_support::install_script(
-            kroma_module_sdk::host::HostCtx::data_dir(&host),
+            kroma::host::HostCtx::data_dir(&host),
             crate::test_support::RUNNING,
         );
         let writer = std::fs::OpenOptions::new().append(true).open(&bin).unwrap();
@@ -133,7 +133,7 @@ mod tests {
     async fn reads_the_first_line_of_the_version_output() {
         let host = crate::test_support::host();
         let bin = crate::test_support::install_script(
-            kroma_module_sdk::host::HostCtx::data_dir(&host),
+            kroma::host::HostCtx::data_dir(&host),
             crate::test_support::RUNNING,
         );
 
@@ -147,7 +147,7 @@ mod tests {
     async fn reads_no_version_from_a_binary_that_fails() {
         let host = crate::test_support::host();
         let bin = crate::test_support::install_script(
-            kroma_module_sdk::host::HostCtx::data_dir(&host),
+            kroma::host::HostCtx::data_dir(&host),
             "#!/bin/sh\necho cloudflared version 2024.1.0\nexit 1\n",
         );
 
@@ -161,7 +161,7 @@ mod tests {
     async fn reads_no_version_from_a_binary_that_prints_nothing() {
         let host = crate::test_support::host();
         let bin = crate::test_support::install_script(
-            kroma_module_sdk::host::HostCtx::data_dir(&host),
+            kroma::host::HostCtx::data_dir(&host),
             "#!/bin/sh\nexit 0\n",
         );
 
@@ -176,7 +176,7 @@ mod tests {
         let host = crate::test_support::host();
         let remote = crate::test_support::remote_for(&host);
         let bin = crate::test_support::install_script(
-            kroma_module_sdk::host::HostCtx::data_dir(&host),
+            kroma::host::HostCtx::data_dir(&host),
             "#!/bin/sh\necho one\necho two\n",
         );
 

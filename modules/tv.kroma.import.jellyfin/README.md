@@ -74,6 +74,6 @@ no sentence: the point gives an importer no language to write one in.
 Emby speaks an API of the same family. The paths, how the server says what it
 is, the default address and the authorization scheme are the rows of `Dialect`
 in `server/src/dialect.rs`, and `EMBY` is the second one. The module
-`tv.kroma.import.emby` runs this crate's routes with it (`routes_for`). A change
-here reaches both importers; a change to the Emby module alone reaches Emby
-alone.
+`tv.kroma.import.emby` answers the point with this crate's `Reader` over it
+(`Reader::new(&EMBY)`). A change here reaches both importers; a change to the
+Emby module alone reaches Emby alone.

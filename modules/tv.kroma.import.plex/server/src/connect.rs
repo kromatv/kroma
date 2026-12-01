@@ -1,11 +1,11 @@
 use anyhow::Result;
-use kroma_module_sdk::primitives::random_token;
+use kroma::points::{ConnectAsk, Connected, RefusalReason, Server};
+use kroma::primitives::random_token;
 
 use crate::account::{Me, Pin, PinState, Resource, PRODUCT};
 use crate::failure::Failure;
 use crate::plex::Plex;
 use crate::store::{self, Finished, Pending, ServerRow, SignIn};
-use crate::wire::{ConnectAsk, Connected, Refusal, ServerRef};
 
 const PIN_SECONDS: i64 = 15 * 60;
 
@@ -72,7 +72,8 @@ impl Plex {
         if owned.is_empty() {
             store::drop_pending(&self.store, &pending.id)?;
             return Ok(Connected::Refused {
-                reason: Refusal::NotAdministrator,
+                reason: RefusalReason::NotAdministrator,
+                message: None,
             });
         }
         let sign_in = SignIn {
@@ -100,7 +101,7 @@ impl Plex {
     fn ready(&self, sign_in: &str) -> Result<Connected> {
         let servers = store::servers(&self.store, sign_in)?
             .into_iter()
-            .map(|row| ServerRef {
+            .map(|row| Server {
                 id: row.id,
                 name: row.name,
                 address: row.address,
@@ -130,7 +131,7 @@ fn waiting(client: &str, pending: &Pending) -> Connected {
             "https://app.plex.tv/auth#?clientID={client}&code={}&context%5Bdevice%5D%5Bproduct%5D={PRODUCT}",
             pending.code
         ),
-        expires_at: pending.expires_at,
+        expires_at: Some(pending.expires_at),
     }
 }
 
@@ -143,17 +144,21 @@ fn will_pass(failure: Failure) -> bool {
 
 fn expired() -> Connected {
     Connected::Refused {
-        reason: Refusal::Expired,
+        reason: RefusalReason::Expired,
+        message: None,
     }
 }
 
 fn refused(failure: Failure) -> Connected {
     let reason = match failure {
-        Failure::Unreached(_) => Refusal::Unreachable,
-        Failure::Denied(_) => Refusal::Credentials,
-        Failure::Status(..) | Failure::Unreadable(_) => Refusal::Other,
+        Failure::Unreached(_) => RefusalReason::Unreachable,
+        Failure::Denied(_) => RefusalReason::Credentials,
+        Failure::Status(..) | Failure::Unreadable(_) => RefusalReason::Other,
     };
-    Connected::Refused { reason }
+    Connected::Refused {
+        reason,
+        message: None,
+    }
 }
 
 #[cfg(test)]

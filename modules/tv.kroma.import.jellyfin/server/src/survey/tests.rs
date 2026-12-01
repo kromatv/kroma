@@ -76,6 +76,7 @@ fn the_user_who_signed_in_is_marked_and_sees_every_library() {
             all_libraries: true,
             libraries: Vec::new(),
             finer_limits: Vec::new(),
+            ..User::default()
         }
     );
 }

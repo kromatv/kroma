@@ -8,7 +8,7 @@ use crate::web::{Query, Request, Web};
 use crate::Importer;
 
 const CLIENT: &str = "KROMA";
-const VERSION: &str = env!("CARGO_PKG_VERSION");
+const VERSION: &str = kroma::version!();
 const MAX_ANSWER_BYTES: u64 = 16 * 1024 * 1024;
 pub(crate) const UNAUTHORIZED: u16 = 401;
 
@@ -170,6 +170,14 @@ mod tests {
             header,
             format!("MediaBrowser Client=\"KROMA\", Device=\"KROMA\", DeviceId=\"device-1\", Version=\"{VERSION}\"")
         );
+    }
+
+    #[test]
+    fn the_header_names_the_module_s_version_rather_than_the_crate_s() {
+        let header = authorization(&JELLYFIN, "device-1", None);
+
+        assert!(header.contains(&format!("Version=\"{}\"", kroma::version!())));
+        assert_ne!(kroma::version!(), env!("CARGO_PKG_VERSION"));
     }
 
     #[test]

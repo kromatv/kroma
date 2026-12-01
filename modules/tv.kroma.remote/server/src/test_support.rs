@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use kroma_module_sdk::domain::{LibraryScope, User};
-use kroma_module_sdk::host::testing::StubHost;
+use kroma::domain::{LibraryScope, User};
+use kroma::testing::StubHost;
 
 use crate::access::RemoteAccess;
 use crate::provision;
@@ -34,8 +34,8 @@ pub fn host() -> StubHost {
 }
 
 pub fn remote_for(host: &StubHost) -> Arc<RemoteAccess> {
-    use kroma_module_sdk::host::HostCtx;
-    RemoteAccess::new(host.data_dir().to_path_buf())
+    use kroma::host::HostCtx;
+    Arc::new(RemoteAccess::new(host.data_dir().to_path_buf()))
 }
 
 pub fn enabled(host: StubHost) -> StubHost {

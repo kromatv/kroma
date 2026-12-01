@@ -2,7 +2,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
-use kroma_module_sdk::host::run_blocking;
+use kroma::host::run_blocking;
 
 use crate::candle::MiniLmEmbedder;
 use crate::model::{self, Place};
@@ -58,7 +58,7 @@ impl Semantic {
     }
 
     fn fetch_in_the_background(&self) {
-        let Ok(runtime) = tokio::runtime::Handle::try_current() else {
+        let Ok(runtime) = kroma::tokio::runtime::Handle::try_current() else {
             return;
         };
         let now = Instant::now();
@@ -96,7 +96,7 @@ impl Embedder for Semantic {
 
 #[cfg(test)]
 mod tests {
-    use kroma_module_sdk::testing::temp_dir;
+    use kroma::testing::temp_dir;
 
     use super::*;
 
@@ -136,7 +136,9 @@ mod tests {
     fn asks_for_the_download_at_most_once_in_ten_minutes() {
         let data = temp_dir("vector-semantic");
         let embedder = nowhere(data.path(), true);
-        let runtime = tokio::runtime::Builder::new_current_thread().build().unwrap();
+        let runtime = kroma::tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
         let _inside = runtime.enter();
 
         embedder.fetch_in_the_background();

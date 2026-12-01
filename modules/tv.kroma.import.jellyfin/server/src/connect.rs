@@ -1,5 +1,6 @@
 use anyhow::Result;
-use kroma_module_sdk::primitives::{random_token, short_hash};
+use kroma::points::{ConnectAsk, Connected, RefusalReason, Server};
+use kroma::primitives::{random_token, short_hash};
 use serde_json::json;
 
 use crate::client::{ask, authorization, Failure, UNAUTHORIZED};
@@ -7,7 +8,6 @@ use crate::dialect::{Call, Dialect};
 use crate::jellyfin::{Authenticated, ServerInfo};
 use crate::sign_ins::{self, SignIn};
 use crate::web::{Query, Request};
-use crate::wire::{ConnectAsk, Connected, Refusal, Server};
 use crate::Importer;
 
 const MAX_SIGN_IN_BYTES: u64 = 256 * 1024;
@@ -23,11 +23,11 @@ impl From<anyhow::Error> for Stop {
     }
 }
 
-fn refused(reason: Refusal) -> Stop {
+fn refused(reason: RefusalReason) -> Stop {
     refused_saying(reason, None)
 }
 
-fn refused_saying(reason: Refusal, message: Option<String>) -> Stop {
+fn refused_saying(reason: RefusalReason, message: Option<String>) -> Stop {
     Stop::Refused(Connected::Refused { reason, message })
 }
 
@@ -42,10 +42,11 @@ impl<'a> Form<'a> {
         let field = |key: &str| ask.fields.get(key).map_or("", |value| value.as_str());
         let username = field("username").trim();
         if username.is_empty() {
-            return Err(refused(Refusal::Credentials));
+            return Err(refused(RefusalReason::Credentials));
         }
         Ok(Self {
-            address: address(field("url"), dialect).ok_or_else(|| refused(Refusal::Unreachable))?,
+            address: address(field("url"), dialect)
+                .ok_or_else(|| refused(RefusalReason::Unreachable))?,
             username,
             password: field("password"),
         })
@@ -88,14 +89,14 @@ impl Importer {
 
     fn ready(&self, ask: &ConnectAsk) -> Result<Connected, Stop> {
         if ask.pending.is_some() {
-            return Err(refused(Refusal::Expired));
+            return Err(refused(RefusalReason::Expired));
         }
         let form = Form::read(ask, self.dialect)?;
         let server = self.server_at(&form.address)?;
         let device = device_for(&sign_ins::installation(&self.store)?, form.username);
         let granted = self.authenticated(&form, &device)?;
         if !granted.user.policy.is_administrator {
-            return Err(refused(Refusal::NotAdministrator));
+            return Err(refused(RefusalReason::NotAdministrator));
         }
         let kept = SignIn {
             id: random_token(),
@@ -111,7 +112,7 @@ impl Importer {
             servers: vec![Server {
                 id: kept.server,
                 name: server.server_name,
-                address: kept.address,
+                address: Some(kept.address),
             }],
         })
     }
@@ -135,12 +136,17 @@ impl Importer {
             {
                 Ok(server)
             }
-            Ok(other) => Err(refused_saying(Refusal::Unsupported, described(&other))),
-            Err(Failure::Redirected(to)) => Err(refused_saying(Refusal::Unreachable, to)),
+            Ok(other) => Err(refused_saying(
+                RefusalReason::Unsupported,
+                described(&other),
+            )),
+            Err(Failure::Redirected(to)) => Err(refused_saying(RefusalReason::Unreachable, to)),
             Err(Failure::Unreachable(_) | Failure::Status(500..=599)) => {
-                Err(refused(Refusal::Unreachable))
+                Err(refused(RefusalReason::Unreachable))
             }
-            Err(Failure::Status(_) | Failure::Unreadable) => Err(refused(Refusal::Unsupported)),
+            Err(Failure::Status(_) | Failure::Unreadable) => {
+                Err(refused(RefusalReason::Unsupported))
+            }
         }
     }
 
@@ -154,12 +160,12 @@ impl Importer {
             Ok(granted) if !granted.access_token.is_empty() && !granted.user.id.is_empty() => {
                 Ok(granted)
             }
-            Ok(_) | Err(Failure::Unreadable) => Err(refused(Refusal::Unsupported)),
-            Err(Failure::Status(UNAUTHORIZED)) => Err(refused(Refusal::Credentials)),
+            Ok(_) | Err(Failure::Unreadable) => Err(refused(RefusalReason::Unsupported)),
+            Err(Failure::Status(UNAUTHORIZED)) => Err(refused(RefusalReason::Credentials)),
             Err(Failure::Unreachable(_) | Failure::Redirected(_)) => {
-                Err(refused(Refusal::Unreachable))
+                Err(refused(RefusalReason::Unreachable))
             }
-            Err(Failure::Status(_)) => Err(refused(Refusal::Other)),
+            Err(Failure::Status(_)) => Err(refused(RefusalReason::Other)),
         }
     }
 }

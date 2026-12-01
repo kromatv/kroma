@@ -1,3 +1,4 @@
+use kroma::points::ExternalIds;
 use serde_json::json;
 
 use super::*;
@@ -34,7 +35,7 @@ fn a_page_of_films_is_this_json() {
                   "paths": ["/data/movies/Alien (1979)/Alien.mkv", "/data/films-4k/Alien (1979)/Alien.2160p.mkv"],
                   "title": "Alien", "year": 1979, "ids": { "tmdb": "348", "imdb": "tt0078748", "tvdb": "166" } },
                 { "id": "103", "kind": "movie", "paths": ["/data/movies/Dune (2021)/Dune.mkv"],
-                  "title": "Dune", "year": 2021 },
+                  "title": "Dune", "year": 2021, "ids": {} },
             ],
         })
     );
@@ -92,7 +93,7 @@ fn an_episode_whose_show_the_server_does_not_give_keeps_the_shows_name() {
     let series = page.titles[0].series.as_ref().unwrap();
     assert_eq!(series.title.as_deref(), Some("The Wire"));
     assert_eq!(series.year, None);
-    assert!(series.ids.is_empty());
+    assert_eq!(series.ids, ExternalIds::default());
 }
 
 #[test]
@@ -206,5 +207,5 @@ fn an_id_plex_writes_in_a_form_the_importer_does_not_know_is_not_passed_on() {
 
     let page = home.plex.titles(&ask(&sign_in, "1")).unwrap();
 
-    assert!(page.titles[0].ids.is_empty());
+    assert_eq!(page.titles[0].ids, ExternalIds::default());
 }

@@ -1,27 +1,37 @@
+mod conformance;
 mod discovering;
 mod unlocking;
 
 use std::sync::Arc;
 
-use axum::body::{to_bytes, Body};
-use axum::http::{header, Request, StatusCode};
-use kroma_module_sdk::db::apply_migrations;
-use kroma_module_sdk::host::testing::StubHost;
+use kroma::testing::TestApp;
+use kroma::{Module, Router};
 use serde_json::{json, Value};
-use tower::ServiceExt;
 
 use super::*;
 
 use crate::dialect::{Method, EMBY, JELLYFIN};
 use crate::test_support::{fixture, Recorded, ADDRESS, ANA, FILMS, SERVER};
+use crate::JellyfinImport;
 
 const HEAT: &str = "c0000000000000000000000000000001";
 const ALIEN: &str = "c0000000000000000000000000000002";
 
+struct Over(Reader);
+
+impl Module for Over {
+    fn points(&self) -> Router {
+        importer::provide(self.0.clone())
+    }
+
+    fn migrations(&self) -> &'static str {
+        sign_ins::MIGRATIONS
+    }
+}
+
 struct Served {
-    app: Router,
+    app: TestApp,
     jellyfin: Arc<Recorded>,
-    _host: StubHost,
 }
 
 fn household() -> Recorded {
@@ -56,30 +66,27 @@ fn household() -> Recorded {
         )
 }
 
+fn reading(jellyfin: Arc<Recorded>, lan: impl Lan + 'static) -> TestApp {
+    let dialect = jellyfin.dialect();
+    TestApp::new(Over(Reader::reaching(jellyfin, Arc::new(lan), dialect)))
+}
+
 fn served(jellyfin: Recorded) -> Served {
-    let host = StubHost::with_db("import-jellyfin-routes");
-    apply_migrations(&host.store().get().unwrap(), sign_ins::MIGRATIONS).unwrap();
     let jellyfin = Arc::new(jellyfin);
     Served {
-        app: routes_over::<StubHost>(jellyfin.dialect(), jellyfin.clone()).with_state(host.clone()),
+        app: reading(jellyfin.clone(), Udp),
         jellyfin,
-        _host: host,
     }
 }
 
-async fn post(app: &Router, method: &str, ask: &Value) -> (StatusCode, Value) {
-    let request = Request::post(format!("/_port/importer/{method}"))
-        .header(header::CONTENT_TYPE, "application/json")
-        .body(Body::from(ask.to_string()))
-        .unwrap();
-    let response = app.clone().oneshot(request).await.unwrap();
-    let status = response.status();
-    let body = to_bytes(response.into_body(), 1 << 20).await.unwrap();
-    (status, serde_json::from_slice(&body).unwrap_or(Value::Null))
+async fn post(app: &TestApp, method: &str, ask: &Value) -> (u16, Value) {
+    let response = app.post(&format!("/_port/importer/{method}"), ask).await;
+    let body = serde_json::from_str(&response.text()).unwrap_or(Value::Null);
+    (response.status().as_u16(), body)
 }
 
 impl Served {
-    async fn posted(&self, method: &str, ask: &Value) -> (StatusCode, Value) {
+    async fn posted(&self, method: &str, ask: &Value) -> (u16, Value) {
         post(&self.app, method, ask).await
     }
 
@@ -102,7 +109,7 @@ impl Served {
     }
 }
 
-#[tokio::test]
+#[kroma::test]
 async fn connect_answers_ready_with_the_reference_and_the_server() {
     let served = served(household());
 
@@ -121,7 +128,7 @@ async fn connect_answers_ready_with_the_reference_and_the_server() {
     );
 }
 
-#[tokio::test]
+#[kroma::test]
 async fn a_refused_sign_in_is_an_answer_and_not_a_failure() {
     let served = served(household());
 
@@ -135,7 +142,7 @@ async fn a_refused_sign_in_is_an_answer_and_not_a_failure() {
     );
 }
 
-#[tokio::test]
+#[kroma::test]
 async fn an_ask_with_a_field_this_importer_does_not_know_is_still_read() {
     let served = served(household());
     let mut ask = served.form(served.jellyfin.password());
@@ -146,7 +153,7 @@ async fn an_ask_with_a_field_this_importer_does_not_know_is_still_read() {
     assert_eq!(answer["Ok"]["status"], json!("ready"));
 }
 
-#[tokio::test]
+#[kroma::test]
 async fn survey_answers_libraries_users_counts_and_what_stays_behind() {
     let served = served(household());
     let sign_in = served.signed_in().await;
@@ -169,6 +176,7 @@ async fn survey_answers_libraries_users_counts_and_what_stays_behind() {
             "allLibraries": false,
             "libraries": [FILMS],
             "finerLimits": [],
+            "stateLocked": false,
         })
     );
     assert_eq!(
@@ -178,7 +186,7 @@ async fn survey_answers_libraries_users_counts_and_what_stays_behind() {
     assert_eq!(survey["leftBehind"], json!(["collections"]));
 }
 
-#[tokio::test]
+#[kroma::test]
 async fn titles_answers_a_page_in_the_contract_s_words() {
     let served = served(household());
     let sign_in = served.signed_in().await;
@@ -212,7 +220,7 @@ async fn titles_answers_a_page_in_the_contract_s_words() {
     );
 }
 
-#[tokio::test]
+#[kroma::test]
 async fn states_answers_a_page_in_the_contract_s_units() {
     let served = served(household());
     let sign_in = served.signed_in().await;
@@ -247,7 +255,7 @@ async fn states_answers_a_page_in_the_contract_s_units() {
     );
 }
 
-#[tokio::test]
+#[kroma::test]
 async fn plays_answers_a_page_and_the_cursor_of_the_next() {
     let served = served(household());
     let sign_in = served.signed_in().await;
@@ -269,7 +277,7 @@ async fn plays_answers_a_page_and_the_cursor_of_the_next() {
     );
 }
 
-#[tokio::test]
+#[kroma::test]
 async fn forget_answers_nothing_and_the_sign_in_is_gone() {
     let served = served(household());
     let sign_in = served.signed_in().await;
@@ -288,7 +296,7 @@ async fn forget_answers_nothing_and_the_sign_in_is_gone() {
     );
 }
 
-#[tokio::test]
+#[kroma::test]
 async fn forgetting_a_sign_in_asks_the_other_server_nothing() {
     let served = served(household());
     let sign_in = served.signed_in().await;
@@ -299,18 +307,18 @@ async fn forgetting_a_sign_in_asks_the_other_server_nothing() {
     assert_eq!(served.jellyfin.paths().len(), before);
 }
 
-#[tokio::test]
+#[kroma::test]
 async fn an_ask_past_the_size_a_form_may_have_is_refused_before_it_is_read() {
     let served = served(household());
     let large = served.form(&"x".repeat(70 * 1024));
 
     let (status, _) = served.posted("connect", &large).await;
 
-    assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
+    assert_eq!(status, 413);
     assert!(served.jellyfin.paths().is_empty());
 }
 
-#[tokio::test]
+#[kroma::test]
 async fn a_whole_import_reads_the_other_server_and_changes_nothing_on_it() {
     let served = served(household());
     let sign_in = served.signed_in().await;
@@ -340,7 +348,7 @@ async fn a_whole_import_reads_the_other_server_and_changes_nothing_on_it() {
     assert_eq!(written, vec!["/Users/AuthenticateByName"]);
 }
 
-#[tokio::test]
+#[kroma::test]
 async fn a_whole_emby_import_calls_only_what_its_table_names() {
     let served = served(Recorded::emby());
     let sign_in = served.signed_in().await;
@@ -370,14 +378,14 @@ async fn a_whole_emby_import_calls_only_what_its_table_names() {
     assert_eq!(written, vec!["/emby/Users/AuthenticateByName"]);
 }
 
-#[tokio::test]
+#[kroma::test]
 async fn the_live_routes_refuse_a_sign_in_with_no_username_before_calling_any_server() {
-    let app = routes::<StubHost>().with_state(StubHost::with_db("import-jellyfin-live"));
+    let app = TestApp::new(JellyfinImport);
     let ask = json!({ "fields": { "url": "", "username": "" } });
 
     let (status, answer) = post(&app, "connect", &ask).await;
 
-    assert_eq!(status, StatusCode::OK);
+    assert_eq!(status, 200);
     assert_eq!(
         answer,
         json!({ "Ok": { "status": "refused", "reason": "credentials" } })

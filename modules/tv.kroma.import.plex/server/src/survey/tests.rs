@@ -1,10 +1,10 @@
+use kroma::points::{LibraryKind, User};
 use serde_json::json;
 
 use super::*;
 
 use crate::store;
 use crate::test_support::{get, Household, ACCOUNT, LOCAL, MACHINE};
-use crate::wire::{LibraryKind, User};
 
 fn ask(sign_in: &str) -> SurveyAsk {
     SurveyAsk {
@@ -86,7 +86,7 @@ fn a_home_user_protected_by_a_pin_is_reported_as_needing_it() {
     let dan = user(&survey, "Dan");
 
     assert!(dan.state_locked);
-    assert_eq!(dan.state_needs, Some("pin"));
+    assert_eq!(dan.state_needs.as_deref(), Some("pin"));
     assert_eq!(
         store::reader_token(&home.pool, home.key(&sign_in), "7004").unwrap(),
         None

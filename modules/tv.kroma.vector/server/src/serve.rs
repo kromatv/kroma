@@ -1,69 +1,55 @@
-//! The provider side of the embedder: HTTP routes the vector `.kmod` serves so
-//! the core (and any module) can embed text over the port bridge. `embed_batch`
-//! is the important one: a catalog-wide reembed sends every document in ONE
-//! request, so the module stays fast (per-item calls would be thousands of
-//! round-trips).
+//! The provider side of the embedder: the vector `.kmod`'s answer to the core's
+//! `embedder` point, so the core (and any module) can embed text over the port
+//! bridge. `embed_batch` is the important one: a catalog-wide reembed sends
+//! every document in ONE request, so the module stays fast (per-item calls
+//! would be thousands of round-trips).
 
 use std::sync::Arc;
 
-use axum::routing::post;
-use axum::{Extension, Json, Router};
-use kroma_module_sdk::host::run_blocking;
-use serde::Deserialize;
-use serde_json::json;
+use kroma::points::{embedder, EmbedAsk, EmbedBatchAsk, EmbedderMeta};
+use kroma::{blocking, Ctx, Result};
 
 use crate::Embedder;
 
-/// The routes the vector module mounts for the embedder port. Generic over the
-/// process state `S` (the runtime's `RemoteHost`); the embedder is stateless
-/// compute, so it rides in an `Extension` rather than needing the host.
-pub fn embedder_routes<S: Clone + Send + Sync + 'static>(emb: Arc<dyn Embedder>) -> Router<S> {
-    Router::new()
-        .route("/_port/embedder/embed", post(embed_h))
-        .route("/_port/embedder/embed_batch", post(embed_batch_h))
-        .route("/_port/embedder/meta", post(meta_h))
-        .layer(Extension(emb))
+pub(crate) struct Embedding(pub(crate) Arc<dyn Embedder>);
+
+impl Embedding {
+    async fn off_the_runtime<T: Default + Send + 'static>(
+        &self,
+        work: impl FnOnce(&dyn Embedder) -> T + Send + 'static,
+    ) -> T {
+        let embedder = Arc::clone(&self.0);
+        blocking(move || Ok(work(embedder.as_ref())))
+            .await
+            .unwrap_or_default()
+    }
 }
 
-#[derive(Deserialize)]
-struct EmbedReq {
-    text: String,
-}
+impl embedder::Provider for Embedding {
+    async fn embed(&self, _ctx: Ctx, ask: EmbedAsk) -> Result<Vec<f32>> {
+        Ok(self.off_the_runtime(move |e| e.embed(&ask.text)).await)
+    }
 
-async fn embed_h(
-    Extension(emb): Extension<Arc<dyn Embedder>>,
-    Json(req): Json<EmbedReq>,
-) -> Json<Vec<f32>> {
-    let v = run_blocking(move || emb.embed(&req.text))
-        .await
-        .unwrap_or_default();
-    Json(v)
-}
+    async fn embed_batch(&self, _ctx: Ctx, ask: EmbedBatchAsk) -> Result<Vec<Vec<f32>>> {
+        let texts = ask.texts;
+        Ok(self
+            .off_the_runtime(move |e| texts.iter().map(|t| e.embed(t)).collect())
+            .await)
+    }
 
-#[derive(Deserialize)]
-struct EmbedBatchReq {
-    texts: Vec<String>,
-}
-
-async fn embed_batch_h(
-    Extension(emb): Extension<Arc<dyn Embedder>>,
-    Json(req): Json<EmbedBatchReq>,
-) -> Json<Vec<Vec<f32>>> {
-    let out = run_blocking(move || req.texts.iter().map(|t| emb.embed(t)).collect::<Vec<_>>())
-        .await
-        .unwrap_or_default();
-    Json(out)
-}
-
-async fn meta_h(Extension(emb): Extension<Arc<dyn Embedder>>) -> Json<serde_json::Value> {
-    Json(json!({ "dim": emb.dim(), "relevance_floor": emb.relevance_floor() }))
+    async fn meta(&self, _ctx: Ctx) -> Result<EmbedderMeta> {
+        Ok(EmbedderMeta {
+            dim: u32::try_from(self.0.dim()).unwrap_or_default(),
+            relevance_floor: Some(self.0.relevance_floor()),
+        })
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use axum::body::Body;
-    use axum::http::{Request, StatusCode};
-    use tower::ServiceExt as _;
+    use kroma::serde_json::{json, Value};
+    use kroma::testing::TestApp;
+    use kroma::{Module, Router};
 
     use super::*;
 
@@ -87,48 +73,41 @@ mod tests {
         }
     }
 
-    fn app() -> Router {
-        let emb: Arc<dyn Embedder> = Arc::new(Marking);
-        embedder_routes::<()>(emb).with_state(())
+    struct Marked;
+
+    impl Module for Marked {
+        fn points(&self) -> Router {
+            embedder::provide(Embedding(Arc::new(Marking)))
+        }
     }
 
-    async fn post(path: &str, body: serde_json::Value) -> (StatusCode, serde_json::Value) {
-        let req = Request::builder()
-            .method("POST")
-            .uri(path)
-            .header("content-type", "application/json")
-            .body(Body::from(body.to_string()))
-            .unwrap();
-        let resp = app().oneshot(req).await.unwrap();
-        let status = resp.status();
-        let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+    async fn post(path: &str, body: Value) -> Value {
+        TestApp::new(Marked)
+            .post(path, body)
             .await
-            .unwrap();
-        (
-            status,
-            serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null),
-        )
+            .expect(200)
+            .json()
     }
 
-    #[tokio::test]
+    #[kroma::test]
     async fn one_text_embeds_to_one_vector() {
-        let (status, body) = post("/_port/embedder/embed", json!({ "text": "abcd" })).await;
-        assert_eq!(status, StatusCode::OK);
+        let body = post("/_port/embedder/embed", json!({ "text": "abcd" })).await;
+
         assert_eq!(body, json!([4.0, 97.0, 1.0]));
     }
 
-    #[tokio::test]
+    #[kroma::test]
     async fn a_batch_comes_back_in_the_order_it_was_sent() {
         // This is the whole reason `embed_batch` exists: a catalog-wide reembed
         // sends every document in ONE request and zips the answers back onto the
         // ids by POSITION. Reordering here silently attaches every vector to the
         // wrong title.
-        let (status, body) = post(
+        let body = post(
             "/_port/embedder/embed_batch",
             json!({ "texts": ["a", "bb", "ccc"] }),
         )
         .await;
-        assert_eq!(status, StatusCode::OK);
+
         let rows = body.as_array().expect("an array");
         assert_eq!(rows.len(), 3);
         assert_eq!(rows[0][0], 1.0);
@@ -136,37 +115,24 @@ mod tests {
         assert_eq!(rows[2][0], 3.0);
     }
 
-    #[tokio::test]
+    #[kroma::test]
     async fn an_empty_batch_is_an_empty_answer_not_an_error() {
         // The caller filters out titles that need no work, so an empty list is a
         // normal request rather than a bug.
-        let (status, body) = post("/_port/embedder/embed_batch", json!({ "texts": [] })).await;
-        assert_eq!(status, StatusCode::OK);
+        let body = post("/_port/embedder/embed_batch", json!({ "texts": [] })).await;
+
         assert_eq!(body, json!([]));
     }
 
-    #[tokio::test]
+    #[kroma::test]
     async fn the_meta_endpoint_reports_what_the_caller_needs_to_decide_with() {
         // `dim` is what the reembed job compares against to decide whether a
         // stored vector is stale, and the floor is backend-specific - a module
         // that misreported either would leave recommendations quietly wrong.
-        let (status, meta) = post("/_port/embedder/meta", json!({})).await;
-        assert_eq!(status, StatusCode::OK);
-        assert_eq!(meta["dim"], 3);
-        assert_eq!(meta["relevance_floor"], 0.25);
+        let meta = post("/_port/embedder/meta", json!({})).await;
+
+        assert_eq!(meta, json!({ "dim": 3, "relevance_floor": 0.25 }));
     }
 
-    #[tokio::test]
-    async fn the_routes_are_mounted_where_the_client_looks_for_them() {
-        // The consumer-side proxy builds `/_port/embedder/<method>` by hand, so
-        // a path renamed on one side only fails at runtime in another process.
-        for path in [
-            "/_port/embedder/embed",
-            "/_port/embedder/embed_batch",
-            "/_port/embedder/meta",
-        ] {
-            let (status, _) = post(path, json!({ "text": "x", "texts": [] })).await;
-            assert_eq!(status, StatusCode::OK, "{path}");
-        }
-    }
+    mod conformance;
 }

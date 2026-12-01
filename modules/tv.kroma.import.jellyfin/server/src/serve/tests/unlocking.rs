@@ -1,6 +1,6 @@
 use super::*;
 
-#[tokio::test]
+#[kroma::test]
 async fn unlock_answers_that_jellyfin_locks_no_user_and_asks_jellyfin_nothing() {
     let served = served(household());
     let sign_in = served.signed_in().await;

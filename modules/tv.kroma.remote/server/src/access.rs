@@ -1,11 +1,10 @@
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
-use std::sync::Arc;
 
+use kroma::host::process::Child;
+use kroma::tokio::sync::Mutex;
 use serde::Serialize;
-use kroma_module_sdk::host::process::Child;
-use tokio::sync::Mutex;
 use tracing::info;
 
 use crate::process::binary_version;
@@ -35,7 +34,7 @@ pub struct RemoteAccess {
 }
 
 /// Snapshot for the admin panel. Never carries the token.
-#[derive(Serialize)]
+#[derive(Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct RemoteStatus {
     pub running: bool,
@@ -48,13 +47,13 @@ pub struct RemoteStatus {
 }
 
 impl RemoteAccess {
-    pub fn new(data_dir: PathBuf) -> Arc<Self> {
-        Arc::new(Self {
+    pub fn new(data_dir: PathBuf) -> Self {
+        Self {
             inner: Mutex::new(Inner::default()),
             data_dir,
             stopping: AtomicBool::new(false),
             watching: AtomicBool::new(false),
-        })
+        }
     }
 
     pub(crate) fn resolve_binary(&self) -> String {
@@ -113,7 +112,7 @@ impl RemoteAccess {
 
 #[cfg(all(test, unix))]
 mod tests {
-    use kroma_module_sdk::host::HostCtx;
+    use kroma::prelude::*;
 
     use super::*;
 

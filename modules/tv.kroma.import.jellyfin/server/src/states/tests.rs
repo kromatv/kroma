@@ -14,8 +14,8 @@ fn of_ana(world: &World) -> StatesAsk {
         server: SERVER.to_string(),
         user: ANA.to_string(),
         library: FILMS.to_string(),
-        cursor: None,
         limit: Some(500),
+        ..StatesAsk::default()
     }
 }
 

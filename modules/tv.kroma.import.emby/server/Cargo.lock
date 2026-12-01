@@ -572,13 +572,10 @@ name = "kroma-import-jellyfin"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "axum",
+ "kroma",
  "kroma-lan-probe",
- "kroma-module-runtime",
- "kroma-module-sdk",
  "serde",
  "serde_json",
- "tokio",
 ]
 
 [[package]]

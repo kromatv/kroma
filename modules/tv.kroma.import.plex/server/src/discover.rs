@@ -5,9 +5,8 @@
 use std::net::{Ipv4Addr, SocketAddr};
 
 use anyhow::Result;
+use kroma::points::{DiscoverAsk, Discovered, Server};
 use kroma_lan_probe::{waited, Lan};
-
-use crate::wire::{DiscoverAsk, Discovered, ServerRef};
 
 pub(crate) const GDM_PORT: u16 = 32414;
 const GDM_GROUP: Ipv4Addr = Ipv4Addr::new(239, 0, 0, 250);
@@ -38,7 +37,7 @@ fn identity<'a>(headers: &[(String, &'a str)]) -> Option<(&'a str, u16)> {
     Some((id, header(headers, "port")?.parse().ok()?))
 }
 
-fn server_of(from: SocketAddr, datagram: &[u8]) -> Option<ServerRef> {
+fn server_of(from: SocketAddr, datagram: &[u8]) -> Option<Server> {
     if from.port() != GDM_PORT {
         return None;
     }
@@ -46,7 +45,7 @@ fn server_of(from: SocketAddr, datagram: &[u8]) -> Option<ServerRef> {
     let (id, port) = identity(&headers)?;
     let at = SocketAddr::new(from.ip(), port);
     let name = header(&headers, "name").filter(|name| !name.is_empty());
-    Some(ServerRef {
+    Some(Server {
         id: id.to_string(),
         name: name.map_or_else(|| at.to_string(), str::to_string),
         address: Some(format!("http://{at}")),
@@ -56,7 +55,7 @@ fn server_of(from: SocketAddr, datagram: &[u8]) -> Option<ServerRef> {
 pub(crate) fn discover(lan: &dyn Lan, ask: &DiscoverAsk) -> Result<Discovered> {
     let to = SocketAddr::from((GDM_GROUP, GDM_PORT));
     let heard = lan.ask(to, SEARCH, waited(ask.wait_ms))?;
-    let mut servers: Vec<ServerRef> = Vec::new();
+    let mut servers: Vec<Server> = Vec::new();
     for found in heard.iter().filter_map(|(from, datagram)| server_of(*from, datagram)) {
         if servers.iter().all(|kept| kept.id != found.id) {
             servers.push(found);

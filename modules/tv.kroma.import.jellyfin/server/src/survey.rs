@@ -1,9 +1,9 @@
 use anyhow::Result;
+use kroma::points::{Counts, Library, LibraryKind, Survey, SurveyAsk, User};
 
 use crate::client::Session;
 use crate::jellyfin::{self, Listing};
 use crate::queries::{counted, films_and_episodes, filtered, playlists};
-use crate::wire::{Counts, Library, LibraryKind, Survey, SurveyAsk, User};
 use crate::Importer;
 
 const MAX_COUNTED_USERS: usize = 50;
@@ -33,7 +33,7 @@ fn blocks_folders(policy: &jellyfin::Policy) -> bool {
     !policy.blocked_media_folders.is_empty() || !policy.excluded_sub_folders.is_empty()
 }
 
-fn finer_limits(policy: &jellyfin::Policy) -> Vec<&'static str> {
+fn finer_limits(policy: &jellyfin::Policy) -> Vec<String> {
     let rated = policy.max_parental_rating.is_some()
         || policy.max_parental_sub_rating.is_some()
         || !policy.block_unrated_items.is_empty();
@@ -53,6 +53,7 @@ fn finer_limits(policy: &jellyfin::Policy) -> Vec<&'static str> {
     ]
     .into_iter()
     .filter_map(|(limit, applies)| applies.then_some(limit))
+    .map(str::to_owned)
     .collect()
 }
 
@@ -72,10 +73,11 @@ fn user(found: jellyfin::User, signed_in: &str) -> Option<User> {
         all_libraries,
         id: found.id,
         name: found.name,
+        ..User::default()
     })
 }
 
-fn left_behind(counts: &jellyfin::Counts, playlists: u64) -> Vec<&'static str> {
+fn left_behind(counts: &jellyfin::Counts, playlists: u64) -> Vec<String> {
     [
         ("playlists", playlists),
         ("collections", counts.box_set_count),
@@ -83,6 +85,7 @@ fn left_behind(counts: &jellyfin::Counts, playlists: u64) -> Vec<&'static str> {
     ]
     .into_iter()
     .filter_map(|(what, held)| (held > 0).then_some(what))
+    .map(str::to_owned)
     .collect()
 }
 

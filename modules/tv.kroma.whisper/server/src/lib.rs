@@ -12,9 +12,20 @@ mod pcm;
 #[cfg_attr(not(feature = "local"), allow(dead_code))]
 mod model;
 mod serve;
-pub use serve::whisper_routes;
 
 use std::path::Path;
+
+use kroma::points::transcriber;
+use kroma::prelude::*;
+
+/// Whisper as a module: it answers the core's `transcriber` point.
+pub struct WhisperModule;
+
+impl Module for WhisperModule {
+    fn points(&self) -> Router {
+        transcriber::provide(serve::Transcriber)
+    }
+}
 
 /// Transcribe audio track `track` of `input` to WebVTT. `model_spec` is a local
 /// dir or one of the pinned `openai/whisper-*` repo ids, whose files must match
@@ -41,7 +52,7 @@ pub fn transcribe(
             return None;
         }
         on_stage("extract");
-        let pcm = pcm::extract(input, track, &data_dir.join("modules").join(MODULE_ID))?;
+        let pcm = pcm::extract(input, track, &data_dir.join("modules").join(kroma::id!()))?;
         if cancelled() {
             return None;
         }
@@ -53,9 +64,3 @@ pub fn transcribe(
         None
     }
 }
-
-#[cfg(feature = "local")]
-const MODULE_ID: &str = "tv.kroma.whisper";
-
-pub mod module;
-pub use module::MODULE;

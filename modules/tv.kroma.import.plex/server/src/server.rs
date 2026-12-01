@@ -1,9 +1,10 @@
 //! A Plex Media Server, as the importer reads it. Every call is a `GET`. Each
 //! one and its source is in `docs/reference/plex-api.md`.
 
+use kroma::points::LibraryKind;
+
 use crate::failure::Failure;
 use crate::web::{Call, Door, Web};
-use crate::wire::LibraryKind;
 use crate::xml::Element;
 
 pub(crate) const SERVER: &str = "the Plex server";
@@ -147,7 +148,7 @@ pub(crate) fn item_type(kind: LibraryKind) -> Option<&'static str> {
     match kind {
         LibraryKind::Movies => Some("1"),
         LibraryKind::Shows => Some("4"),
-        LibraryKind::Other => None,
+        LibraryKind::Mixed | LibraryKind::Other => None,
     }
 }
 

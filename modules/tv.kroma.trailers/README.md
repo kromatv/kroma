@@ -43,8 +43,9 @@ release:
 2. Edit `clients.json` here and merge it to `main`. Every server reads the file
    from `raw.githubusercontent.com` once a day, and again after a failure, so
    the fix reaches them without anyone updating anything.
-3. Bump `version` in `module.json` in the same commit: the file is compiled in
-   as the default, so the bundle's bytes change.
+3. Leave `version` in `module.json` alone: the file is compiled in as the
+   default, so the bundle's bytes change and the next module release stamps a
+   new version on its own.
 
 The module's log in Admin → Modules says which client served each trailer and
 why each failure happened.

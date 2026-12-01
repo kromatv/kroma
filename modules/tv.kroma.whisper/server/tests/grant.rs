@@ -6,7 +6,7 @@
 //! `cancel` and polls the rest; this module does the reverse. Shared by
 //! definition, so it lives in the core schema and this module holds a grant.
 
-use kroma_module_sdk::db;
+use kroma::db;
 
 #[test]
 #[cfg_attr(target_family = "wasm", ignore = "the host enforces the grant, not a component's own pool")]

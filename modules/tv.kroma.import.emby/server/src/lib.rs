@@ -2,7 +2,9 @@
 //! server with the Jellyfin importer's Emby dialect: the same calls under Emby's
 //! paths and authorization scheme.
 
+use kroma::points::importer;
 use kroma::prelude::*;
+use kroma_import_jellyfin::{Reader, EMBY};
 
 /// The `importer` point as this module answers it for an Emby server, over the
 /// Jellyfin importer's own tables.
@@ -10,7 +12,7 @@ pub struct EmbyImport;
 
 impl Module for EmbyImport {
     fn points(&self) -> Router {
-        kroma_import_jellyfin::routes_for(&kroma_import_jellyfin::EMBY)
+        importer::provide(Reader::new(&EMBY))
     }
 
     fn migrations(&self) -> &'static str {

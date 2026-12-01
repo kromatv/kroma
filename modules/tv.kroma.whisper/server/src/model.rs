@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use kroma_module_sdk::pinned::{self, PinnedFile};
+use kroma::pinned::{self, PinnedFile};
 
 mod pins;
 
@@ -53,7 +53,7 @@ fn url(model: &Model, file: &PinnedFile<'_>) -> String {
 
 #[cfg(test)]
 mod tests {
-    use kroma_module_sdk::testing::temp_dir;
+    use kroma::testing::temp_dir;
 
     use super::*;
 

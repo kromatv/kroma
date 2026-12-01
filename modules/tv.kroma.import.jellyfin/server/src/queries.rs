@@ -14,7 +14,7 @@ pub(crate) struct Window {
 }
 
 impl Window {
-    pub(crate) fn of(cursor: Option<&str>, limit: Option<usize>) -> anyhow::Result<Self> {
+    pub(crate) fn of(cursor: Option<&str>, limit: Option<u32>) -> anyhow::Result<Self> {
         let start = match cursor {
             Some(cursor) => cursor
                 .parse()
@@ -32,8 +32,11 @@ impl Window {
     }
 }
 
-pub(crate) fn page_rows(asked: Option<usize>) -> usize {
-    asked.unwrap_or(MAX_PAGE_ROWS).clamp(1, MAX_PAGE_ROWS)
+pub(crate) fn page_rows(asked: Option<u32>) -> usize {
+    asked
+        .and_then(|rows| usize::try_from(rows).ok())
+        .unwrap_or(MAX_PAGE_ROWS)
+        .clamp(1, MAX_PAGE_ROWS)
 }
 
 fn pair(name: &'static str, value: &str) -> (&'static str, String) {

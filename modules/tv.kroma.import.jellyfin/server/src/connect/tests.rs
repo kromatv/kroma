@@ -5,10 +5,10 @@ use super::*;
 use crate::dialect::{Method, JELLYFIN};
 use crate::test_support::{fixture, form, Recorded, World, ADDRESS, SERVER};
 
-fn refusal(answer: Connected) -> (Refusal, Option<String>) {
+fn refusal(answer: Connected) -> (RefusalReason, Option<String>) {
     match answer {
         Connected::Refused { reason, message } => (reason, message),
-        Connected::Ready { .. } => panic!("the sign-in was not refused"),
+        other => panic!("the sign-in was not refused: {other:?}"),
     }
 }
 
@@ -40,7 +40,7 @@ fn an_administrator_signs_in_and_the_answer_names_the_server_reached() {
         vec![Server {
             id: SERVER.to_string(),
             name: "Living room".to_string(),
-            address: ADDRESS.to_string(),
+            address: Some(ADDRESS.to_string()),
         }]
     );
 }
@@ -93,7 +93,7 @@ fn no_address_finds_a_jellyfin_on_this_machine_at_its_default_port() {
     let Connected::Ready { servers, .. } = answer else {
         panic!("the sign-in was refused");
     };
-    assert_eq!(servers[0].address, "http://127.0.0.1:8096");
+    assert_eq!(servers[0].address.as_deref(), Some("http://127.0.0.1:8096"));
 }
 
 #[test]
@@ -120,7 +120,10 @@ fn an_address_with_its_scheme_in_capitals_is_still_found() {
     let Connected::Ready { servers, .. } = answer else {
         panic!("the sign-in was refused");
     };
-    assert_eq!(servers[0].address, "http://jellyfin.test:8096");
+    assert_eq!(
+        servers[0].address.as_deref(),
+        Some("http://jellyfin.test:8096")
+    );
 }
 
 #[test]
@@ -130,7 +133,7 @@ fn a_wrong_password_is_refused_as_credentials() {
 
     let answer = world.importer.connect(&mistyped).unwrap();
 
-    assert_eq!(refusal(answer), (Refusal::Credentials, None));
+    assert_eq!(refusal(answer), (RefusalReason::Credentials, None));
 }
 
 #[test]
@@ -139,7 +142,7 @@ fn a_form_with_no_username_is_refused_before_any_call() {
 
     let answer = world.importer.connect(&world.form(ADDRESS, "  ")).unwrap();
 
-    assert_eq!(refusal(answer), (Refusal::Credentials, None));
+    assert_eq!(refusal(answer), (RefusalReason::Credentials, None));
     assert!(world.jellyfin.paths().is_empty());
 }
 
@@ -160,7 +163,7 @@ fn a_user_who_is_no_administrator_is_refused_and_nothing_is_kept() {
         .unwrap()
         .query_row("SELECT count(*) FROM sign_ins", (), |row| row.get(0))
         .unwrap();
-    assert_eq!(refusal(answer), (Refusal::NotAdministrator, None));
+    assert_eq!(refusal(answer), (RefusalReason::NotAdministrator, None));
     assert_eq!(kept, 0);
 }
 
@@ -173,19 +176,19 @@ fn an_address_where_nothing_answers_is_refused_as_unreachable() {
         .connect(&world.form("http://nothing.test:8096", "sam"))
         .unwrap();
 
-    assert_eq!(refusal(answer), (Refusal::Unreachable, None));
+    assert_eq!(refusal(answer), (RefusalReason::Unreachable, None));
 }
 
 #[test]
 fn an_address_that_is_not_a_web_address_is_refused_as_unreachable() {
     let world = World::over(Recorded::jellyfin());
 
-    let answers: Vec<Refusal> = ["ftp://jellyfin.test", "http://", "jelly fin.test"]
+    let answers: Vec<RefusalReason> = ["ftp://jellyfin.test", "http://", "jelly fin.test"]
         .into_iter()
         .map(|typed| refusal(world.importer.connect(&world.form(typed, "sam")).unwrap()).0)
         .collect();
 
-    assert_eq!(answers, vec![Refusal::Unreachable; 3]);
+    assert_eq!(answers, vec![RefusalReason::Unreachable; 3]);
     assert!(world.jellyfin.paths().is_empty());
 }
 
@@ -199,7 +202,7 @@ fn a_server_that_is_not_a_jellyfin_is_refused_as_unsupported_and_named() {
     assert_eq!(
         refusal(answer),
         (
-            Refusal::Unsupported,
+            RefusalReason::Unsupported,
             Some("Emby Server 4.8.11.0".to_string())
         )
     );
@@ -213,7 +216,7 @@ fn an_answer_that_is_not_a_server_s_is_refused_as_unsupported() {
 
     let answer = world.importer.connect(&world.form(ADDRESS, "sam")).unwrap();
 
-    assert_eq!(refusal(answer), (Refusal::Unsupported, None));
+    assert_eq!(refusal(answer), (RefusalReason::Unsupported, None));
 }
 
 #[test]
@@ -223,7 +226,7 @@ fn a_gateway_with_nothing_behind_it_is_refused_as_unreachable() {
 
     let answer = world.importer.connect(&world.form(ADDRESS, "sam")).unwrap();
 
-    assert_eq!(refusal(answer), (Refusal::Unreachable, None));
+    assert_eq!(refusal(answer), (RefusalReason::Unreachable, None));
 }
 
 #[test]
@@ -239,7 +242,7 @@ fn a_redirect_is_not_followed_and_the_refusal_says_where_it_points() {
     assert_eq!(
         refusal(answer),
         (
-            Refusal::Unreachable,
+            RefusalReason::Unreachable,
             Some("https://jellyfin.test/System/Info/Public".to_string())
         )
     );
@@ -253,7 +256,7 @@ fn a_sign_in_the_server_forbids_is_refused_as_other() {
 
     let answer = world.importer.connect(&world.form(ADDRESS, "sam")).unwrap();
 
-    assert_eq!(refusal(answer), (Refusal::Other, None));
+    assert_eq!(refusal(answer), (RefusalReason::Other, None));
 }
 
 #[test]
@@ -263,7 +266,7 @@ fn a_sign_in_that_gives_no_token_is_refused_as_unsupported() {
 
     let answer = world.importer.connect(&world.form(ADDRESS, "sam")).unwrap();
 
-    assert_eq!(refusal(answer), (Refusal::Unsupported, None));
+    assert_eq!(refusal(answer), (RefusalReason::Unsupported, None));
 }
 
 #[test]
@@ -276,7 +279,7 @@ fn a_sign_in_in_progress_is_unknown_here_and_asks_the_server_nothing() {
 
     let answer = world.importer.connect(&ask).unwrap();
 
-    assert_eq!(refusal(answer), (Refusal::Expired, None));
+    assert_eq!(refusal(answer), (RefusalReason::Expired, None));
     assert!(world.jellyfin.paths().is_empty());
 }
 

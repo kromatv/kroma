@@ -14,19 +14,13 @@ impl Lan for OneServerAnswers {
     }
 }
 
-#[tokio::test]
+#[kroma::test]
 async fn discover_answers_the_servers_found_on_the_network() {
-    let host = StubHost::with_db("import-jellyfin-discover");
-    let app = routes_reaching::<StubHost>(Reach {
-        web: Arc::new(Recorded::jellyfin()),
-        lan: Arc::new(OneServerAnswers),
-        dialect: &JELLYFIN,
-    })
-    .with_state(host);
+    let app = reading(Arc::new(Recorded::jellyfin()), OneServerAnswers);
 
     let (status, answer) = post(&app, "discover", &json!({ "waitMs": 500 })).await;
 
-    assert_eq!(status, StatusCode::OK);
+    assert_eq!(status, 200);
     assert_eq!(
         answer,
         json!({ "Ok": { "servers": [{ "id": "srv", "name": "Den", "address": "http://192.168.1.2:8096" }] } })

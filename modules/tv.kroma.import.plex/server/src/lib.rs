@@ -12,7 +12,6 @@ mod discover;
 mod failure;
 mod ids;
 mod library;
-mod module;
 mod paging;
 mod plays;
 mod plex;
@@ -29,10 +28,26 @@ mod tests;
 mod titles;
 mod unlock;
 mod web;
-mod wire;
 mod xml;
 
-pub use module::{server_module, MODULE};
-pub use serve::routes;
+use kroma::db::Step;
+use kroma::points::importer;
+use kroma::prelude::*;
 
-pub const MODULE_ID: &str = "tv.kroma.import.plex";
+/// The Plex importer as the host starts it: the `importer` point, over plex.tv,
+/// the servers it names and the module's own database.
+pub struct PlexImport;
+
+impl Module for PlexImport {
+    fn points(&self) -> Router {
+        importer::provide(serve::Reader::new())
+    }
+
+    fn migrations(&self) -> &'static str {
+        store::MIGRATIONS
+    }
+
+    fn steps(&self) -> &'static [Step] {
+        store::STEPS
+    }
+}

@@ -7,8 +7,8 @@ mod readers;
 mod sign_ins;
 
 use anyhow::Result;
-use kroma_module_sdk::db::{Migrations, Pool, Step};
-use kroma_module_sdk::primitives::random_token;
+use kroma::db::{Migrations, Pool, Step};
+use kroma::primitives::random_token;
 
 pub(crate) use pending::{drop_pending, open_pending, pending, sweep_pending, Pending};
 pub(crate) use readers::{keep_readers, keep_unlocked, reader_token, unlocked};
@@ -16,7 +16,7 @@ pub(crate) use sign_ins::{
     forget, keep_sign_in, server, servers, set_route, sign_in, Finished, ServerRow, SignIn,
 };
 
-const SCHEMA: Migrations = kroma_module_sdk::migrations!();
+const SCHEMA: Migrations = kroma::migrations!();
 
 pub(crate) const MIGRATIONS: &str = SCHEMA.baseline;
 

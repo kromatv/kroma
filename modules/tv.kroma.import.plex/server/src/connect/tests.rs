@@ -1,8 +1,9 @@
+use kroma::points::{RefusalReason, Server};
+
 use super::*;
 
 use crate::store;
 use crate::test_support::{filled, get, mint, post, Household, ACCOUNT, MACHINE};
-use crate::wire::{Refusal, ServerRef};
 
 const PIN: &str = include_str!("../../fixtures/account/pin.xml");
 const NOW: i64 = 1_700_000_000;
@@ -32,12 +33,16 @@ fn started(home: &Household) -> (String, String) {
 fn asked_again(home: &Household, pending: &str, now: i64) -> Connected {
     let ask = ConnectAsk {
         pending: Some(pending.to_string()),
+        ..ConnectAsk::default()
     };
     home.plex.connect(&ask, now).unwrap()
 }
 
-fn refused(reason: Refusal) -> Connected {
-    Connected::Refused { reason }
+fn refused(reason: RefusalReason) -> Connected {
+    Connected::Refused {
+        reason,
+        message: None,
+    }
 }
 
 #[test]
@@ -61,7 +66,7 @@ fn starting_a_sign_in_answers_the_plex_page_to_open_and_when_to_stop_asking() {
         url,
         format!("https://app.plex.tv/auth#?clientID={client}&code={code}&context%5Bdevice%5D%5Bproduct%5D=KROMA")
     );
-    assert_eq!(expires_at, NOW + 15 * 60);
+    assert_eq!(expires_at, Some(NOW + 15 * 60));
     assert!(store::pending(&home.pool, &pending).unwrap().is_some());
 }
 
@@ -100,7 +105,7 @@ fn asking_again_before_the_owner_approves_answers_the_same_wait() {
         panic!("an unapproved sign-in is still pending");
     };
     assert_eq!(again, pending);
-    assert_eq!(expires_at, NOW + 15 * 60);
+    assert_eq!(expires_at, Some(NOW + 15 * 60));
     assert_eq!(
         home.web.asked(THE_PIN)[0].value("code"),
         Some(code.as_str())
@@ -122,7 +127,7 @@ fn an_approved_sign_in_is_kept_and_names_the_servers_the_account_owns() {
     let kept = store::sign_in(&home.pool, &sign_in).unwrap().unwrap();
     assert_eq!(
         servers,
-        vec![ServerRef {
+        vec![Server {
             id: MACHINE.to_string(),
             name: "NAS".to_string(),
             address: Some("https://192.168.1.20:32400".to_string()),
@@ -173,7 +178,7 @@ fn an_account_that_owns_no_server_is_refused_and_its_token_is_not_kept() {
         .unwrap()
         .query_row("SELECT count(*) FROM sign_ins", (), |row| row.get(0))
         .unwrap();
-    assert_eq!(answer, refused(Refusal::NotAdministrator));
+    assert_eq!(answer, refused(RefusalReason::NotAdministrator));
     assert_eq!(kept, 0);
     assert!(store::pending(&home.pool, &pending).unwrap().is_none());
 }
@@ -186,7 +191,7 @@ fn a_pin_plex_no_longer_knows_is_refused_as_expired() {
 
     let answer = asked_again(&home, &pending, NOW + 30);
 
-    assert_eq!(answer, refused(Refusal::Expired));
+    assert_eq!(answer, refused(RefusalReason::Expired));
     assert!(store::pending(&home.pool, &pending).unwrap().is_none());
 }
 
@@ -196,7 +201,7 @@ fn a_pending_id_the_importer_does_not_know_is_refused_as_expired() {
 
     let answer = asked_again(&home, "p-7", NOW);
 
-    assert_eq!(answer, refused(Refusal::Expired));
+    assert_eq!(answer, refused(RefusalReason::Expired));
     assert!(home.web.seen().is_empty());
 }
 
@@ -207,7 +212,7 @@ fn a_sign_in_nobody_finished_in_time_is_refused_as_expired_without_asking_plex()
 
     let answer = asked_again(&home, &pending, NOW + 15 * 60);
 
-    assert_eq!(answer, refused(Refusal::Expired));
+    assert_eq!(answer, refused(RefusalReason::Expired));
     assert!(home.web.asked(THE_PIN).is_empty());
 }
 
@@ -218,7 +223,7 @@ fn plex_not_answering_at_the_start_is_refused_as_unreachable() {
 
     let answer = home.plex.connect(&ConnectAsk::default(), NOW).unwrap();
 
-    assert_eq!(answer, refused(Refusal::Unreachable));
+    assert_eq!(answer, refused(RefusalReason::Unreachable));
 }
 
 #[test]
@@ -228,7 +233,7 @@ fn plex_turning_the_pin_request_down_is_refused_as_other() {
 
     let answer = home.plex.connect(&ConnectAsk::default(), NOW).unwrap();
 
-    assert_eq!(answer, refused(Refusal::Other));
+    assert_eq!(answer, refused(RefusalReason::Other));
 }
 
 #[test]
@@ -262,7 +267,7 @@ fn plex_refusing_the_question_while_the_owner_signs_in_ends_the_sign_in() {
 
     let answer = asked_again(&home, &pending, NOW + 30);
 
-    assert_eq!(answer, refused(Refusal::Other));
+    assert_eq!(answer, refused(RefusalReason::Other));
 }
 
 #[test]

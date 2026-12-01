@@ -35,8 +35,11 @@ fn dan_switches_with_his_pin(home: &Household) {
     );
 }
 
-fn refused(reason: UnlockRefusal) -> Unlocked {
-    Unlocked::Refused { reason }
+fn refused(reason: UnlockRefusal) -> Unlock {
+    Unlock::Refused {
+        reason,
+        message: None,
+    }
 }
 
 fn dan_reader(home: &Household, sign_in: &str) -> Option<String> {
@@ -52,7 +55,7 @@ fn a_home_user_protected_by_a_pin_is_unlocked_with_it_and_reported_as_readable()
     let survey = home.plex.users(home.key(&sign_in)).unwrap();
 
     let dan = survey.iter().find(|user| user.id == DAN).unwrap();
-    assert_eq!(answer, Unlocked::Unlocked);
+    assert_eq!(answer, Unlock::Unlocked);
     assert!(!dan.state_locked);
     assert_eq!(dan.state_needs, None);
     assert_eq!(

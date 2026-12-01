@@ -34,9 +34,9 @@ fn the_owners_watch_state_of_a_film_library_is_this_json() {
         json!({
             "states": [
                 { "title": "101", "watched": true, "playCount": 2,
-                  "durationMs": 10_200_000, "lastPlayedAt": 1_700_000_000 },
+                  "durationMs": 10_200_000, "lastPlayedAt": 1_700_000_000, "favourite": false },
                 { "title": "102", "watched": false, "positionMs": 1_234_000,
-                  "durationMs": 7_020_000, "lastPlayedAt": 1_700_086_400 },
+                  "durationMs": 7_020_000, "lastPlayedAt": 1_700_086_400, "favourite": false },
             ],
         })
     );
@@ -46,7 +46,7 @@ fn the_owners_watch_state_of_a_film_library_is_this_json() {
 fn a_shared_users_watch_state_is_read_with_that_users_own_token() {
     let (home, sign_in) = Household::signed_in();
     home.plex
-        .survey(&crate::wire::SurveyAsk {
+        .survey(&kroma::points::SurveyAsk {
             sign_in: sign_in.clone(),
             server: MACHINE.to_string(),
         })
