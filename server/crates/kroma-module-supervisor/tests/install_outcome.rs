@@ -42,6 +42,7 @@ fn a_module_remembers_whether_the_official_catalog_served_it() {
             url: Some("https://github.com/owner/repo/releases/download/x/demo.kmod"),
             official: true,
             accept: Accept::Anything,
+            dev: false,
         },
     )
     .unwrap();

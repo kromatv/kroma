@@ -42,6 +42,11 @@ pub struct Origin {
     /// start.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub component_sha256: Option<String>,
+    /// Uploaded by `kroma dev`: its component is compiled for a short wait
+    /// after a save rather than to run fast. Any other install compiles it
+    /// again.
+    #[serde(default)]
+    pub dev: bool,
 }
 
 /// Where a module being installed came from, as the caller knows it.
@@ -55,6 +60,33 @@ pub struct Source<'a> {
     pub official: bool,
     /// What the bundle may declare, for this install to go through.
     pub accept: Accept<'a>,
+    /// Uploaded by `kroma dev`, recorded as [`Origin::dev`].
+    pub dev: bool,
+}
+
+impl<'a> Source<'a> {
+    /// A bundle a catalog listed at `url`, held to what `accept` lets through.
+    pub fn registry(url: &'a str, official: bool, accept: Accept<'a>) -> Self {
+        Self {
+            kind: "registry",
+            url: Some(url),
+            official,
+            accept,
+            dev: false,
+        }
+    }
+
+    /// A bundle an operator handed over themselves, from `url` or as an upload
+    /// when there is none, accepted as it declares itself.
+    pub fn by_hand(url: Option<&'a str>) -> Self {
+        Self {
+            kind: if url.is_some() { "url" } else { "upload" },
+            url,
+            official: false,
+            accept: Accept::Anything,
+            dev: false,
+        }
+    }
 }
 
 /// What an operator accepted, which a bundle's declaration is held to.
@@ -113,6 +145,7 @@ impl Origin {
             local_build: false,
             official: false,
             component_sha256: None,
+            dev: false,
         }
     }
 }
@@ -164,6 +197,7 @@ impl Supervisor {
             local_build: false,
             official: source.official,
             component_sha256: std::fs::read(&component).ok().map(|wasm| sha256_hex(&wasm)),
+            dev: source.dev,
         };
         write_origin_to(&dir, &origin)
     }
