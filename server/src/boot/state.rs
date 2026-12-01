@@ -142,6 +142,12 @@ pub(crate) fn declared_types(supervisor: &Arc<Supervisor>) -> DeclaredTypes {
     DeclaredTypes::new(move || supervisor.notification_types())
 }
 
+/// Whether `settings` leave a module turned on, asked afresh on every call.
+pub(crate) fn enabled_in(settings: &Settings) -> kroma_module_supervisor::Enabled {
+    let settings = settings.clone();
+    Arc::new(move |id: &str| kroma_engine::modules::module_enabled(&settings, id))
+}
+
 /// A resolver for one point name. It re-asks on every call, so a module installed
 /// or restarted later is picked up with nothing re-wired.
 fn point(resolve: &state::Contributions, name: &'static str) -> kroma_module_host::Resolver {
@@ -192,6 +198,24 @@ mod tests {
 
         assert_eq!(supervisor.core_schema, *crate::core_schema());
         assert!(supervisor.core_schema.tables.contains_key("downloads"));
+    }
+
+    #[tokio::test]
+    async fn a_module_is_turned_on_until_its_setting_turns_it_off() {
+        let t = crate::api::test_support::test_app();
+        let enabled = enabled_in(&t.state.settings);
+        let before = enabled("tv.kroma.state-off");
+
+        kroma_engine::modules::set_module_enabled(
+            &t.state.settings,
+            &t.state.db,
+            "tv.kroma.state-off",
+            false,
+        );
+
+        assert!(before);
+        assert!(!enabled("tv.kroma.state-off"));
+        assert!(enabled("tv.kroma.state-on"));
     }
 
     #[test]
