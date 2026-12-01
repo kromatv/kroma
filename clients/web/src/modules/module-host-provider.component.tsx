@@ -10,8 +10,17 @@ import {
 } from '@kromatv/module-sdk';
 import { useScopedT, useT } from '@kromatv/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { useModuleHost } from '#web/modules/host.hook';
+import { watchHotModules } from '#web/modules/hot-swap';
 import { hiddenModuleIds, type ModuleRouteMatch, moduleRouteAt } from '#web/modules/module-gating';
 import { createModuleRuntime } from '#web/modules/registry';
 import { modulesQuery } from '#web/modules/remotes';
@@ -55,6 +64,10 @@ export function ModuleHostProvider({ children }: Readonly<{ children: ReactNode 
   const { registry: moduleRegistry, remotes, listModules } = runtime;
   const [revision, setRevision] = useState(0);
   const host = useModuleHost(revision, runtime);
+  useEffect(
+    () => watchHotModules(moduleRegistry, remotes.isDevRemote, () => setRevision((r) => r + 1)),
+    [moduleRegistry, remotes],
+  );
 
   // A module is visible only when the backend lists it AND it is enabled: a
   // compile-time-bundled UI may have no installed backend at all. The same
