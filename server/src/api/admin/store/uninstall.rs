@@ -18,7 +18,7 @@ pub(super) struct UninstallQuery {
 
 pub(super) async fn uninstall(
     State(state): State<SharedState>,
-    ModuleCall { id, supervisor: sup, .. }: ModuleCall,
+    ModuleCall { id, held: sup, .. }: ModuleCall,
     Query(q): Query<UninstallQuery>,
 ) -> Result<Response, Response> {
     if !q.force {

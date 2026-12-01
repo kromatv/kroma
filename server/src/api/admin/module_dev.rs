@@ -3,20 +3,18 @@
 //! the installed bundle.
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use axum::extract::{DefaultBodyLimit, FromRequestParts, Path, State};
-use axum::http::request::Parts;
+use axum::extract::{DefaultBodyLimit, State};
 use axum::http::{StatusCode, Uri};
-use axum::response::{IntoResponse, Response};
+use axum::response::Response;
 use axum::routing::put;
-use axum::{Extension, Json, Router};
+use axum::{Json, Router};
 use serde::Deserialize;
 
+use super::module_call::ManagedModule;
 use crate::api::error::json_error;
-use crate::api::extract::AuthUser;
-use crate::model::Permission;
 use crate::state::SharedState;
 
 const LEASE: Duration = Duration::from_secs(30);
@@ -68,34 +66,7 @@ pub(super) fn routes() -> Router<SharedState> {
         .layer(DefaultBodyLimit::max(MAX_BODY_BYTES))
 }
 
-struct DevCaller {
-    user: String,
-    module: String,
-    entries: Arc<DevEntries>,
-}
-
-impl FromRequestParts<SharedState> for DevCaller {
-    type Rejection = Response;
-
-    async fn from_request_parts(
-        parts: &mut Parts,
-        state: &SharedState,
-    ) -> Result<Self, Self::Rejection> {
-        let AuthUser(user) = AuthUser::from_request_parts(parts, state).await?;
-        super::require(&user, Permission::SettingsManage)?;
-        let Path(module) = Path::<String>::from_request_parts(parts, state)
-            .await
-            .map_err(IntoResponse::into_response)?;
-        let Extension(entries) = Extension::<Arc<DevEntries>>::from_request_parts(parts, state)
-            .await
-            .map_err(IntoResponse::into_response)?;
-        Ok(Self {
-            user: user.id,
-            module,
-            entries,
-        })
-    }
-}
+type DevCaller = ManagedModule<DevEntries>;
 
 #[derive(Deserialize)]
 struct DevEntryBody {
@@ -109,7 +80,7 @@ async fn register(
 ) -> Result<StatusCode, Response> {
     let known = kroma_module_kernel::manifests(&state)
         .iter()
-        .any(|m| m.id == caller.module);
+        .any(|m| m.id == caller.id);
     if !known {
         return Err(json_error(StatusCode::NOT_FOUND, "no such module"));
     }
@@ -119,15 +90,15 @@ async fn register(
             "entry must be an absolute http or https URL",
         ));
     }
-    let key = (caller.user.as_str(), caller.module.as_str());
-    caller.entries.register(key, body.entry, Instant::now());
+    let key = (caller.user.id.as_str(), caller.id.as_str());
+    caller.held.register(key, body.entry, Instant::now());
     Ok(StatusCode::NO_CONTENT)
 }
 
 async fn remove(caller: DevCaller) -> StatusCode {
     caller
-        .entries
-        .remove((caller.user.as_str(), caller.module.as_str()));
+        .held
+        .remove((caller.user.id.as_str(), caller.id.as_str()));
     StatusCode::NO_CONTENT
 }
 

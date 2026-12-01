@@ -38,19 +38,15 @@ enum Kind {
     Select,
 }
 
-const KINDS: [(&str, Kind); 4] = [
-    ("string", Kind::String),
-    ("number", Kind::Number),
-    ("bool", Kind::Bool),
-    ("select", Kind::Select),
-];
-
 impl Kind {
     fn of(name: &str) -> Option<Self> {
-        KINDS
-            .iter()
-            .find(|(named, _)| *named == name)
-            .map(|(_, kind)| *kind)
+        match name {
+            "string" => Some(Self::String),
+            "number" => Some(Self::Number),
+            "bool" => Some(Self::Bool),
+            "select" => Some(Self::Select),
+            _ => None,
+        }
     }
 
     fn read(self, raw: &str) -> Option<Value> {

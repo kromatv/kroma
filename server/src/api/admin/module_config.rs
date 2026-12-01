@@ -106,7 +106,7 @@ async fn read_config(
     State(state): State<SharedState>,
     call: ModuleCall,
 ) -> Result<Response, Response> {
-    let declared = declared(&state, &call.supervisor, call.id).await?;
+    let declared = declared(&state, &call.held, call.id).await?;
     Ok(Json(declared.form(&state, super::user_locale(&call.user))).into_response())
 }
 
@@ -116,7 +116,7 @@ async fn save_config(
     Json(patch): Json<Map<String, Value>>,
 ) -> Result<Response, Response> {
     let locale = super::user_locale(&call.user);
-    let declared = declared(&state, &call.supervisor, call.id).await?;
+    let declared = declared(&state, &call.held, call.id).await?;
     let saving = state.clone();
     let (saved, declared) = blocking(move || {
         let saved = declared.config().save(&saving.settings, &saving.db, patch);
