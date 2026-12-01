@@ -11,21 +11,34 @@ pub(super) struct RouteArgs {
 
 impl Parse for RouteArgs {
     fn parse(input: ParseStream) -> syn::Result<Self> {
-        let path: LitStr = input.parse()?;
-        let mut requires = None;
-        while input.parse::<Option<Token![,]>>()?.is_some() && !input.is_empty() {
-            let key: Ident = input.parse()?;
-            input.parse::<Token![=]>()?;
-            if key != "requires" || requires.is_some() {
-                return Err(syn::Error::new(
-                    key.span(),
-                    "a route attribute takes its path and, once, `requires = \"<permission>\"`",
-                ));
-            }
-            requires = Some(input.parse()?);
+        let mut args = Self {
+            path: input.parse()?,
+            requires: None,
+        };
+        while another(input)? {
+            args.read_setting(input)?;
         }
-        Ok(Self { path, requires })
+        Ok(args)
     }
+}
+
+impl RouteArgs {
+    fn read_setting(&mut self, input: ParseStream) -> syn::Result<()> {
+        let key: Ident = input.parse()?;
+        input.parse::<Token![=]>()?;
+        if key != "requires" || self.requires.is_some() {
+            return Err(syn::Error::new(
+                key.span(),
+                "a route attribute takes its path and, once, `requires = \"<permission>\"`",
+            ));
+        }
+        self.requires = Some(input.parse()?);
+        Ok(())
+    }
+}
+
+fn another(input: ParseStream) -> syn::Result<bool> {
+    Ok(input.parse::<Option<Token![,]>>()?.is_some() && !input.is_empty())
 }
 
 pub(super) fn permission_variant(requires: &LitStr) -> syn::Result<Ident> {
@@ -88,6 +101,46 @@ mod tests {
             args.requires.map(|r| r.value()),
             Some("settings.manage".to_string())
         );
+    }
+
+    #[test]
+    fn a_trailing_comma_is_read() {
+        let args: RouteArgs = syn::parse_str(r#""/roku","#).unwrap();
+
+        assert!(args.requires.is_none());
+    }
+
+    #[test]
+    fn each_malformed_attribute_is_refused_with_what_is_wrong() {
+        let cases = [
+            (
+                r#""/roku", requires = "a", requires = "b""#,
+                "once, `requires",
+            ),
+            (r#""/roku", requires "a""#, "expected `=`"),
+            (r#""/roku" requires = "a""#, "unexpected token"),
+            (r#""/roku", requires = 3"#, "expected string literal"),
+            (r#"3"#, "expected string literal"),
+            (r#""/roku", = "a""#, "expected identifier"),
+        ];
+
+        for (attr, problem) in cases {
+            let refused = syn::parse_str::<RouteArgs>(attr)
+                .err()
+                .map(|e| e.to_string());
+
+            assert!(
+                refused.as_deref().is_some_and(|e| e.contains(problem)),
+                "{attr}: {refused:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_hidden_route_is_named_after_its_handler() {
+        let name = hidden("list", Span::call_site());
+
+        assert_eq!(name, "__kroma_route_list");
     }
 
     #[test]

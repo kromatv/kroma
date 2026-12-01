@@ -10,19 +10,23 @@ pub(super) enum Rename {
     ScreamingKebab,
 }
 
+const RULES: [(&str, Rename); 8] = [
+    ("lowercase", Rename::Lower),
+    ("UPPERCASE", Rename::Upper),
+    ("PascalCase", Rename::Pascal),
+    ("camelCase", Rename::Camel),
+    ("snake_case", Rename::Snake),
+    ("SCREAMING_SNAKE_CASE", Rename::ScreamingSnake),
+    ("kebab-case", Rename::Kebab),
+    ("SCREAMING-KEBAB-CASE", Rename::ScreamingKebab),
+];
+
 impl Rename {
     pub(super) fn parse(rule: &str) -> Option<Self> {
-        Some(match rule {
-            "lowercase" => Self::Lower,
-            "UPPERCASE" => Self::Upper,
-            "PascalCase" => Self::Pascal,
-            "camelCase" => Self::Camel,
-            "snake_case" => Self::Snake,
-            "SCREAMING_SNAKE_CASE" => Self::ScreamingSnake,
-            "kebab-case" => Self::Kebab,
-            "SCREAMING-KEBAB-CASE" => Self::ScreamingKebab,
-            _ => return None,
-        })
+        RULES
+            .iter()
+            .find(|(name, _)| *name == rule)
+            .map(|(_, rename)| *rename)
     }
 
     pub(super) fn field(self, field: &str) -> String {
@@ -107,6 +111,50 @@ mod tests {
         let renamed = Rename::Lower.variant("InProgress");
 
         assert_eq!(renamed, "inprogress");
+    }
+
+    #[test]
+    fn every_rule_serde_knows_is_read() {
+        let read: Vec<Option<Rename>> = RULES.iter().map(|(name, _)| Rename::parse(name)).collect();
+
+        assert_eq!(
+            read,
+            RULES
+                .iter()
+                .map(|(_, rule)| Some(*rule))
+                .collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn every_rule_renames_a_field_and_a_variant_as_serde_does() {
+        let expected = [
+            ("item_id", "inprogress"),
+            ("ITEM_ID", "INPROGRESS"),
+            ("ItemId", "InProgress"),
+            ("itemId", "inProgress"),
+            ("item_id", "in_progress"),
+            ("ITEM_ID", "IN_PROGRESS"),
+            ("item-id", "in-progress"),
+            ("ITEM-ID", "IN-PROGRESS"),
+        ];
+
+        let renamed: Vec<(String, String)> = RULES
+            .iter()
+            .map(|(_, rule)| (rule.field("item_id"), rule.variant("InProgress")))
+            .collect();
+
+        assert_eq!(
+            renamed,
+            expected.map(|(f, v)| (f.to_string(), v.to_string()))
+        );
+    }
+
+    #[test]
+    fn an_empty_word_stays_empty_in_pascal_case() {
+        let renamed = Rename::Pascal.field("item__id");
+
+        assert_eq!(renamed, "ItemId");
     }
 
     #[test]
