@@ -1,13 +1,44 @@
+use kroma::host::HostStorage as _;
 use kroma::prelude::*;
-use kroma::testing::{StubHost, TestApp};
+use kroma::testing::{Fake, StubHost, TestApp};
 use serde_json::json;
 
-use crate::db::EMBEDDED_CLIENT_ID;
+use crate::db::test_support::client;
+use crate::db::{self, EMBEDDED_CLIENT_ID};
+use crate::points::torrents::client::{method, Point as ClientPoint};
 use crate::DownloadsModule;
 
-fn app(permission: Permission) -> TestApp {
-    let host = StubHost::with_core(kroma::db::testing::temp_pool("torrents-routes"));
+mod retry;
+
+fn host() -> StubHost {
+    StubHost::with_core(kroma::db::testing::temp_pool("torrents-routes"))
+}
+
+fn signed_in(host: StubHost, permission: Permission) -> TestApp {
     TestApp::with_host(DownloadsModule, host).signed_in(User::fixture().with(permission))
+}
+
+fn app(permission: Permission) -> TestApp {
+    signed_in(host(), permission)
+}
+
+async fn deluge(engine: Fake<ClientPoint>) -> TestApp {
+    signed_in(
+        engine.named("deluge").serve(host()).await,
+        Permission::SettingsManage,
+    )
+}
+
+async fn added_deluge(app: &TestApp) -> String {
+    let body = json!({
+        "kind": "deluge",
+        "name": " NAS ",
+        "url": " http://nas:8112 ",
+        "password": "secret",
+        "settings": { "label": "kroma", "unset": "" },
+    });
+    let view: serde_json::Value = app.post("/download-clients", body).await.expect(200).json();
+    view["id"].as_str().unwrap().to_owned()
 }
 
 fn templates() -> serde_json::Value {
@@ -170,4 +201,107 @@ async fn the_rename_tool_needs_the_library_permission() {
     assert_eq!(previewed.status(), StatusCode::OK);
     assert_eq!(applied.status(), StatusCode::OK);
     assert_eq!(refused.status(), StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn a_client_an_engine_module_answers_for_is_added_with_its_secrets_hidden() {
+    let app = deluge(Fake::new()).await;
+
+    let id = added_deluge(&app).await;
+
+    let listed: serde_json::Value = app.get("/download-clients").await.expect(200).json();
+    let view = &listed["clients"][0];
+    assert_eq!(view["id"], json!(id));
+    assert_eq!(
+        (&view["name"], &view["url"]),
+        (&json!("NAS"), &json!("http://nas:8112"))
+    );
+    assert_eq!(
+        (&view["hasPassword"], &view["configuredSettings"]),
+        (&json!(true), &json!(["label"]))
+    );
+    assert!(view.get("password").is_none());
+}
+
+#[tokio::test]
+async fn a_client_without_an_address_is_refused() {
+    let app = deluge(Fake::new()).await;
+
+    let created = app
+        .post("/download-clients", json!({ "kind": "deluge", "url": " " }))
+        .await;
+
+    assert_eq!(created.status(), StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn an_edited_client_reads_back_its_new_name_and_keeps_its_password() {
+    let app = deluge(Fake::new()).await;
+    let id = added_deluge(&app).await;
+
+    let updated = app
+        .put(
+            &format!("/download-clients/{id}"),
+            json!({ "name": "Seedbox", "password": "" }),
+        )
+        .await;
+
+    let view: serde_json::Value = updated.expect(200).json();
+    assert_eq!(
+        (&view["name"], &view["hasPassword"]),
+        (&json!("Seedbox"), &json!(true))
+    );
+}
+
+#[tokio::test]
+async fn a_client_test_reports_the_version_its_engine_answered() {
+    let app = deluge(Fake::new().answers::<method::Test>(|_| Ok("2.1.1".into()))).await;
+    let id = added_deluge(&app).await;
+
+    let tested = app
+        .post(&format!("/download-clients/{id}/test"), json!({}))
+        .await;
+
+    let result: serde_json::Value = tested.expect(200).json();
+    assert_eq!(
+        (&result["ok"], &result["version"]),
+        (&json!(true), &json!("2.1.1"))
+    );
+}
+
+#[tokio::test]
+async fn a_client_test_says_why_its_engine_did_not_answer() {
+    let app = deluge(Fake::new()).await;
+    let id = added_deluge(&app).await;
+
+    let tested = app
+        .post(&format!("/download-clients/{id}/test"), json!({}))
+        .await;
+
+    let result: serde_json::Value = tested.expect(200).json();
+    assert_eq!(result["ok"], false);
+    assert!(result["error"].is_string());
+}
+
+#[tokio::test]
+async fn the_embedded_engine_is_switched_off_and_on_from_its_row() {
+    let held = host().with_setting("vpnKillSwitch", json!(true));
+    let app = signed_in(held, Permission::SettingsManage);
+    db::insert_download_client(app.host().store(), &client(EMBEDDED_CLIENT_ID, 0, true, 1))
+        .unwrap();
+    let embedded = format!("/download-clients/{EMBEDDED_CLIENT_ID}");
+
+    let off = app.put(&embedded, json!({ "enabled": false })).await;
+    let on = app.put(&embedded, json!({ "enabled": true })).await;
+    let renamed = app.put(&embedded, json!({ "name": "Built in" })).await;
+
+    assert_eq!(
+        off.expect(200).json::<serde_json::Value>()["enabled"],
+        false
+    );
+    assert_eq!(on.expect(200).json::<serde_json::Value>()["enabled"], true);
+    assert_eq!(
+        renamed.expect(200).json::<serde_json::Value>()["name"],
+        "Built in"
+    );
 }

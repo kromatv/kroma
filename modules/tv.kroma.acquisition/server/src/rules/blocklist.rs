@@ -129,7 +129,12 @@ pub fn remove(pool: &Pool, id: &str) -> Result<bool> {
 
 #[cfg(test)]
 mod tests {
+    use kroma::host::HostStorage as _;
+    use kroma::prelude::StatusCode;
+    use serde_json::{Value, json};
+
     use super::*;
+    use crate::http::test_support::moderator;
 
     fn pool() -> kroma::db::testing::TempPool {
         let pool = kroma::db::testing::temp_pool("acq-blocklist");
@@ -197,5 +202,37 @@ mod tests {
 
         assert!(removed);
         assert!(list(&p).unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn an_entry_cleared_over_the_api_leaves_the_list() {
+        let app = moderator();
+        add(app.host().store(), &entry("b1", 603)).unwrap();
+
+        let cleared = app.delete("/acquisition/blocklist/b1").await;
+
+        assert_eq!(cleared.expect(200).json::<Value>(), json!({ "ok": true }));
+        let listed = app.get("/acquisition/blocklist").await;
+        assert_eq!(listed.expect(200).json::<Value>(), json!([]));
+    }
+
+    #[tokio::test]
+    async fn clearing_an_entry_nobody_blocked_removes_nothing() {
+        let app = moderator();
+
+        let cleared = app.delete("/acquisition/blocklist/gone").await;
+
+        assert_eq!(cleared.expect(200).json::<Value>(), json!({ "ok": false }));
+    }
+
+    #[tokio::test]
+    async fn a_viewer_can_neither_read_nor_clear_the_blocklist() {
+        let app = moderator().signed_in(User::fixture());
+
+        let listed = app.get("/acquisition/blocklist").await;
+        let cleared = app.delete("/acquisition/blocklist/b1").await;
+
+        assert_eq!(listed.status(), StatusCode::FORBIDDEN);
+        assert_eq!(cleared.status(), StatusCode::FORBIDDEN);
     }
 }

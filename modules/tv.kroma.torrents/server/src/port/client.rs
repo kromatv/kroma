@@ -7,7 +7,7 @@ use kroma::{blocking, Ctx, Result};
 use super::manager;
 use crate::engine::{AddTorrentReq, DownloadClient, TorrentStatus, TORRENT};
 use crate::points::torrents::client::Provider;
-use crate::points::torrents::{AddCall, Caps, ClientCall, RefCall, RemoveCall};
+use crate::points::torrents::{AddArgs, AddCall, Caps, ClientCall, RefCall, RemoveCall};
 
 /// The embedded rqbit engine, answering the `client` point.
 pub struct Embedded;
@@ -24,19 +24,7 @@ impl Provider for Embedded {
     }
 
     async fn add(&self, ctx: Ctx, ask: AddCall) -> Result<String> {
-        on_engine(ctx, move |engine| {
-            let args = &ask.args;
-            engine.add(&AddTorrentReq {
-                magnet_or_url: &args.magnet_or_url,
-                protocol: &args.protocol,
-                name: &args.name,
-                download_dir: args.download_dir.as_deref(),
-                label: &args.label,
-                only_files: None,
-                torrent_bytes: None,
-            })
-        })
-        .await
+        on_engine(ctx, move |engine| engine.add(&request_of(&ask.args))).await
     }
 
     async fn status(&self, ctx: Ctx, ask: RefCall) -> Result<Option<TorrentStatus>> {
@@ -77,4 +65,55 @@ fn embedded(ctx: &Ctx) -> anyhow::Result<Box<dyn DownloadClient>> {
         .rqbit()
         .ok_or_else(|| anyhow::anyhow!("the embedded engine is not started"))?;
     Ok(engine.client())
+}
+
+fn request_of(args: &AddArgs) -> AddTorrentReq<'_> {
+    AddTorrentReq {
+        magnet_or_url: &args.magnet_or_url,
+        protocol: &args.protocol,
+        name: &args.name,
+        download_dir: args.download_dir.as_deref(),
+        label: &args.label,
+        only_files: None,
+        torrent_bytes: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use kroma::host::testing::StubHost;
+
+    use super::*;
+
+    #[test]
+    fn an_add_through_the_point_hands_the_engine_every_field_but_a_file() {
+        let args = AddArgs {
+            magnet_or_url: "magnet:?xt=urn:btih:AB".into(),
+            protocol: TORRENT.into(),
+            name: "The.Matrix.1999.1080p".into(),
+            download_dir: Some("/downloads".into()),
+            label: "kroma".into(),
+            torrent_b64: Some("ZA==".into()),
+            info_hash: None,
+        };
+
+        let req = request_of(&args);
+
+        assert_eq!(
+            (req.magnet_or_url, req.protocol, req.name),
+            ("magnet:?xt=urn:btih:AB", TORRENT, "The.Matrix.1999.1080p")
+        );
+        assert_eq!((req.download_dir, req.label), (Some("/downloads"), "kroma"));
+        assert!(req.only_files.is_none() && req.torrent_bytes.is_none());
+    }
+
+    #[test]
+    fn the_point_says_so_while_the_embedded_engine_has_not_started() {
+        let host = StubHost::with_core(kroma::db::testing::temp_pool("torrents-embedded"));
+        let ctx = kroma::testing::ctx(kroma::testing::with_state(&crate::DownloadsModule, host));
+
+        let refused = embedded(&ctx).err().unwrap();
+
+        assert_eq!(refused.to_string(), "the embedded engine is not started");
+    }
 }

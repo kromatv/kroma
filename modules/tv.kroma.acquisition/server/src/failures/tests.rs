@@ -3,6 +3,8 @@ use kroma::host::testing::StubHost;
 
 use super::*;
 
+mod stalls;
+
 fn host() -> StubHost {
     let host = StubHost::with_core(db::testing::temp_pool("acq-failures"))
         .with_setting("acqStallHours", serde_json::json!(0));
@@ -127,69 +129,6 @@ fn a_season_pack_covers_every_episode_of_its_season() {
 
     assert_eq!(status_of(&host, "w1"), "grabbed");
     assert_eq!(status_of(&host, "w2"), "grabbed");
-}
-
-#[test]
-fn a_download_that_has_not_moved_for_the_limit_has_stalled() {
-    let d = Download {
-        id: "d".into(),
-        kind: "movie".into(),
-        tmdb_id: 1,
-        season: None,
-        episodes: None,
-        release_title: "M".into(),
-        info_hash: None,
-        indexer_id: None,
-        client_ref: String::new(),
-        status: "downloading".into(),
-        error: None,
-        progress: 0.4,
-        grabbed_at: 0,
-    };
-
-    assert!(stalled(&d, Some(0), 72 * HOUR_MS, 72));
-    assert!(!stalled(&d, Some(0), 71 * HOUR_MS, 72));
-    assert!(!stalled(&d, Some(0), 1000 * HOUR_MS, 0));
-    assert!(!stalled(
-        &Download {
-            status: "completed".into(),
-            ..d
-        },
-        Some(0),
-        1000 * HOUR_MS,
-        72
-    ));
-}
-
-#[test]
-fn a_download_still_moving_is_not_given_up_on_however_long_ago_it_was_grabbed() {
-    let d = Download {
-        id: "d".into(),
-        kind: "movie".into(),
-        tmdb_id: 1,
-        season: None,
-        episodes: None,
-        release_title: "M".into(),
-        info_hash: None,
-        indexer_id: None,
-        client_ref: String::new(),
-        status: "downloading".into(),
-        error: None,
-        progress: 0.9,
-        grabbed_at: 0,
-    };
-
-    assert!(!stalled(&d, Some(1000 * HOUR_MS), 1001 * HOUR_MS, 72));
-}
-
-#[test]
-fn a_download_grabbed_long_ago_but_still_moving_survives_the_pass() {
-    let host = host().with_setting("acqStallHours", serde_json::json!(72));
-    download(&host, "d1", "[1]", "downloading");
-
-    let summary = failure_pass(&host, &|_| {}).unwrap();
-
-    assert_eq!(summary.stalled, 0);
 }
 
 fn handed_to(host: &StubHost, id: &str, client_ref: &str) {

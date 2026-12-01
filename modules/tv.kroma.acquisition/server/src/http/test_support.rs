@@ -4,7 +4,7 @@ use axum::http::{Request, StatusCode};
 use kroma::domain::{LibraryScope, Permission, User};
 use kroma::host::testing::StubHost;
 use kroma::host::HostStorage;
-use kroma::testing::ctx;
+use kroma::testing::{ctx, TestApp};
 use kroma::{Host, Routes};
 use serde_json::Value;
 use tower::ServiceExt as _;
@@ -39,6 +39,12 @@ pub(crate) fn host() -> StubHost {
     ));
     crate::rules::schema::install(host.store());
     host
+}
+
+pub(crate) fn moderator() -> TestApp {
+    let host = StubHost::with_core(kroma::db::testing::temp_pool("acq-app"));
+    TestApp::with_host(crate::AcquisitionModule, host)
+        .signed_in(kroma::User::fixture().with(Permission::RequestsManage))
 }
 
 pub(crate) fn seed_movie_file(host: &StubHost, tmdb_id: u64, path: &str) {

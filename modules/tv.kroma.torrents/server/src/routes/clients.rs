@@ -121,16 +121,26 @@ fn new_client(kind: String, body: SaveDownloadClientBody) -> Result<DownloadClie
 #[kroma::put("/download-clients/{id}", requires = "settings.manage")]
 pub async fn update_client(ctx: Ctx, id: String, body: SaveDownloadClientBody) -> Result<DownloadClientView> {
     let enabled = body.enabled;
-    let store = (**ctx).store().clone();
-    let target = id.clone();
-    let updated = kroma::blocking(move || Ok(db::update_download_client(&store, &target, &changes_of(&body))?)).await?;
-    if !updated {
+    if !save_changes(&ctx, id.clone(), body).await? {
         return Err(not_found());
     }
     let manager = ctx.state::<DownloadManager>()?;
     if id == EMBEDDED_CLIENT_ID {
         follow_the_switch(&ctx, &manager, enabled).await?;
     }
+    read_back(&ctx, manager, id).await
+}
+
+async fn save_changes(ctx: &Ctx, id: String, body: SaveDownloadClientBody) -> Result<bool> {
+    let store = (**ctx).store().clone();
+    kroma::blocking(move || Ok(db::update_download_client(&store, &id, &changes_of(&body))?)).await
+}
+
+async fn read_back(
+    ctx: &Ctx,
+    manager: Arc<DownloadManager>,
+    id: String,
+) -> Result<DownloadClientView> {
     let store = (**ctx).store().clone();
     let view = kroma::blocking(move || {
         let conn = store.get()?;

@@ -18,6 +18,11 @@ const VIEW: VpnAdminView = {
 
 const inputHost = createInputTestHost();
 
+function renderCard(status: unknown) {
+  const host = moduleHost({ 'GET /vpn': status });
+  inputHost.render(<VpnCard />, { wrapper: host.wrapper });
+}
+
 async function runTest(answer: unknown) {
   const host = moduleHost({ 'GET /vpn': VIEW, 'POST /vpn/test': answer });
   inputHost.render(<VpnCard />, { wrapper: host.wrapper });
@@ -49,5 +54,27 @@ describe('VpnCard', () => {
     await runTest(new Error('the bridge is down'));
 
     expect(await screen.findByText('the bridge is down')).toBeTruthy();
+  });
+
+  it('offers a retry when the status cannot be read', async () => {
+    renderCard(new Error('the module is down'));
+
+    expect(await screen.findByRole('button', { name: 'error.retry' })).toBeTruthy();
+  });
+
+  it('offers to configure a VPN when none is set, with nothing to test', async () => {
+    renderCard({ ...VIEW, wgConfigured: false });
+
+    expect(await screen.findByRole('button', { name: 'vpn.configure' })).toBeTruthy();
+    expect(screen.getByText('vpn.modeOff')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'vpn.test' })).toBeNull();
+  });
+
+  it('opens the provider dialog from the reconfigure button', async () => {
+    renderCard(VIEW);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'vpn.reconfigure' }));
+
+    expect(await screen.findByText('vpn.modalTitle')).toBeTruthy();
   });
 });

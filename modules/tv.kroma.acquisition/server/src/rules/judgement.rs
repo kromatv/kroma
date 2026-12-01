@@ -110,7 +110,10 @@ fn target_of(parsed: &ParsedRelease) -> Target {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::{Value, json};
+
     use super::*;
+    use crate::http::test_support::moderator;
     use crate::search::test_support::legacy;
     use kroma_scene::{FormatSet, QualityProfile, default_formats, default_sizes};
 
@@ -193,5 +196,46 @@ mod tests {
         let view = verdicts(&book(standard()), "Show.S01.1080p.WEB-DL.x265-GRP", None);
 
         assert!(only(&view).refusal.is_none(), "{:?}", only(&view).refusal);
+    }
+
+    #[tokio::test]
+    async fn the_test_box_judges_a_name_by_every_profile() {
+        let app = moderator();
+        let asked = json!({ "name": " Film.2020.1080p.WEB-DL.x265-GRP ", "original": "fr" });
+
+        let view = app.post("/acquisition/rules/test", asked).await;
+
+        let view: Value = view.expect(200).json();
+        assert!(!view["profiles"].as_array().unwrap().is_empty());
+        assert!(view["profiles"][0]["refusal"].is_null());
+    }
+
+    #[tokio::test]
+    async fn the_test_box_refuses_a_blank_or_overlong_name() {
+        let app = moderator();
+
+        let blank = app
+            .post("/acquisition/rules/test", json!({ "name": "  " }))
+            .await;
+        let long = app
+            .post(
+                "/acquisition/rules/test",
+                json!({ "name": "x".repeat(513) }),
+            )
+            .await;
+
+        assert_eq!(blank.status(), StatusCode::BAD_REQUEST);
+        assert_eq!(long.status(), StatusCode::BAD_REQUEST);
+    }
+
+    #[tokio::test]
+    async fn a_viewer_cannot_use_the_test_box() {
+        let app = moderator().signed_in(User::fixture());
+
+        let view = app
+            .post("/acquisition/rules/test", json!({ "name": "Film.2020" }))
+            .await;
+
+        assert_eq!(view.status(), StatusCode::FORBIDDEN);
     }
 }

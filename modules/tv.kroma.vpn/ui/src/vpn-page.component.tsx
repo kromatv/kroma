@@ -58,101 +58,136 @@ export default function VpnPage() {
 }
 
 export function VpnCard() {
-  const t = useT();
   const vpn = useVpnApi();
-  const [modal, setModal] = useState(false);
-  const seal = useTest();
-  const [sealed, setSealed] = useState<VpnTestResult | undefined>();
-  const [testShown, setTestShown] = useState(false);
   const { data, failed, reload } = usePoll(['admin', 'vpn'], () => vpn.status(), 30000);
-
-  const runTest = async () => {
-    setSealed(undefined);
-    setTestShown(true);
-    setSealed(await seal.run());
-  };
 
   // Before the first answer, `wgConfigured: false` would paint the whole
   // not-configured card - a claim about the server we cannot make yet.
   if (!data) {
     return failed ? <ModuleFailed retry={reload} /> : <ModuleLoading panels={1} />;
   }
-  const state = data;
-  const configured = state.wgConfigured;
-  const connected = state.status?.connected ?? false;
+  return <VpnCardBody state={data} reload={reload} />;
+}
+
+function VpnCardBody({
+  state,
+  reload,
+}: Readonly<{ state: VpnAdminView; reload: () => Promise<void> }>) {
+  const [modal, setModal] = useState(false);
+  const seal = useTest();
+  const [sealed, setSealed] = useState<VpnTestResult | undefined>();
+  const [testShown, setTestShown] = useState(false);
+
+  const runTest = async () => {
+    setSealed(undefined);
+    setTestShown(true);
+    setSealed(await seal.run());
+  };
+  const refreshed = () => {
+    void reload();
+    setTestShown(false);
+  };
 
   return (
     <Surface elevated border="border" pad="none" p={18} mb={20}>
       <Row wrap between gap={12}>
-        <Row shrink={1} minW={0} gap={12}>
-          <Row center w={40} h={40} shrink={0} radius="lg" border="borderStrong" bg="surface2">
-            <StatusIcon configured={configured} connected={connected} />
-          </Row>
-          <Box shrink={1} minW={0}>
-            <Row gap={8}>
-              <Text variant="cardTitle" lines={1} shrink={1} minW={0}>
-                {t('vpn.title')}
-              </Text>
-              {configured ? <BridgePill running={state?.bridgeRunning ?? false} /> : null}
-            </Row>
-            <Text variant="meta" color="textDim" mt={2}>
-              <ModeLine state={state} />
-            </Text>
-          </Box>
-        </Row>
-        <Row gap={8}>
-          {configured ? (
-            <Button
-              variant="glass"
-              size="sm"
-              label={t('vpn.test')}
-              onPress={() => void runTest()}
-              loading={seal.busy}
-            />
-          ) : null}
-          <Button
-            variant="primary"
-            size="sm"
-            label={t(state?.wgConfigured ? 'vpn.reconfigure' : 'vpn.configure')}
-            onPress={() => setModal(true)}
-          />
-        </Row>
+        <CardTitle state={state} />
+        <CardActions
+          configured={state.wgConfigured}
+          testing={seal.busy}
+          onTest={() => void runTest()}
+          onConfigure={() => setModal(true)}
+        />
       </Row>
-
-      <SavedSwitcher
-        saved={state.saved}
-        onSwitched={() => {
-          void reload();
-          setTestShown(false);
-        }}
-      />
+      <SavedSwitcher saved={state.saved} onSwitched={refreshed} />
       <RouterTunnels
         saved={state.saved}
         slots={state.routerSlots}
         onChanged={() => void reload()}
       />
-
-      {testShown && (seal.error || sealed) ? (
-        <Box mt={12}>
-          <Divider color="tint/6" />
-          <Box pt={12}>
-            <TestResultLine result={sealed} error={seal.error} />
-          </Box>
-        </Box>
-      ) : null}
-
+      {testShown ? <SealOutcome result={sealed} error={seal.error} /> : null}
       {modal ? (
         <VpnConfigDialog
           provider={state.provider}
-          configured={configured}
+          configured={state.wgConfigured}
           onClose={() => setModal(false)}
-          onSaved={() => {
-            void reload();
-            setTestShown(false);
-          }}
+          onSaved={refreshed}
         />
       ) : null}
     </Surface>
+  );
+}
+
+function CardTitle({ state }: Readonly<{ state: VpnAdminView }>) {
+  const t = useT();
+  const configured = state.wgConfigured;
+  return (
+    <Row shrink={1} minW={0} gap={12}>
+      <Row center w={40} h={40} shrink={0} radius="lg" border="borderStrong" bg="surface2">
+        <StatusIcon configured={configured} connected={state.status?.connected ?? false} />
+      </Row>
+      <Box shrink={1} minW={0}>
+        <Row gap={8}>
+          <Text variant="cardTitle" lines={1} shrink={1} minW={0}>
+            {t('vpn.title')}
+          </Text>
+          {configured ? <BridgePill running={state.bridgeRunning} /> : null}
+        </Row>
+        <Text variant="meta" color="textDim" mt={2}>
+          <ModeLine state={state} />
+        </Text>
+      </Box>
+    </Row>
+  );
+}
+
+function CardActions({
+  configured,
+  testing,
+  onTest,
+  onConfigure,
+}: Readonly<{
+  configured: boolean;
+  testing: boolean;
+  onTest: () => void;
+  onConfigure: () => void;
+}>) {
+  const t = useT();
+  return (
+    <Row gap={8}>
+      {configured ? (
+        <Button
+          variant="glass"
+          size="sm"
+          label={t('vpn.test')}
+          onPress={onTest}
+          loading={testing}
+        />
+      ) : null}
+      <Button
+        variant="primary"
+        size="sm"
+        label={t(configured ? 'vpn.reconfigure' : 'vpn.configure')}
+        onPress={onConfigure}
+      />
+    </Row>
+  );
+}
+
+function SealOutcome({
+  result,
+  error,
+}: Readonly<{ result: VpnTestResult | undefined; error: string | null }>) {
+  if (!error && !result) {
+    return null;
+  }
+  return (
+    <Box mt={12}>
+      <Divider color="tint/6" />
+      <Box pt={12}>
+        <TestResultLine result={result} error={error} />
+      </Box>
+    </Box>
   );
 }
 

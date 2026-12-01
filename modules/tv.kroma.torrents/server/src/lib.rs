@@ -151,4 +151,26 @@ mod tests {
         DownloadsModule.on_enable(ctx.clone()).await;
         DownloadsModule.on_disable(ctx).await;
     }
+
+    #[tokio::test]
+    async fn disabling_the_module_pauses_what_the_embedded_engine_was_downloading() {
+        let host =
+            kroma::testing::StubHost::with_core(kroma::db::testing::temp_pool("torrents-disable"));
+        db::insert_download(
+            host.db(),
+            &db::test_support::download("d1", "downloading", 1),
+        )
+        .unwrap();
+        let host = kroma::testing::with_state(&DownloadsModule, host);
+
+        DownloadsModule
+            .on_disable(kroma::testing::ctx(host.clone()))
+            .await;
+
+        let ledger = host.db().get().unwrap();
+        assert_eq!(
+            db::get_download(&ledger, "d1").unwrap().unwrap().status,
+            "paused"
+        );
+    }
 }

@@ -38,6 +38,17 @@ mod tests {
     use super::*;
 
     use kroma::host::testing::StubHost;
+    use kroma::testing::{Fake, blocking};
+    use serde_json::json;
+
+    async fn with_indexers(fetch: Fake<torrent_fetch::Point>) -> StubHost {
+        let listed =
+            json!([{ "id": "a", "name": "A", "kind": "torznab", "priority": 30, "enabled": true }]);
+        let indexers: Vec<IndexerRef> = serde_json::from_value(listed).unwrap();
+        let db =
+            Fake::<db::Point>::new().answers::<db::method::List>(move |_| Ok(indexers.clone()));
+        db.serve(fetch.serve(StubHost::new()).await).await
+    }
 
     #[test]
     fn an_absent_indexer_module_degrades_rather_than_failing() {
@@ -48,5 +59,41 @@ mod tests {
             None
         );
         assert!(names(&host).is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_torrent_comes_through_the_indexer_session_and_its_name_labels_the_queue() {
+        let fetch = Fake::new()
+            .answers::<torrent_fetch::method::Fetch>(|ask| Ok(Some(ask.url.into_bytes())));
+        let host = with_indexers(fetch).await;
+
+        let (fetched, listed) = blocking(move || {
+            (
+                fetch_torrent(&host, "a", "http://t/f.torrent"),
+                names(&host),
+            )
+        })
+        .await;
+
+        assert_eq!(fetched.unwrap(), Some(b"http://t/f.torrent".to_vec()));
+        assert_eq!(
+            listed
+                .iter()
+                .map(|indexer| indexer.name.as_str())
+                .collect::<Vec<_>>(),
+            ["A"]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_fetch_the_indexer_refused_is_not_mistaken_for_one_it_does_not_need() {
+        let fetch = Fake::new().answers::<torrent_fetch::method::Fetch>(|_| {
+            Err(kroma::Error::bad_request("the session expired"))
+        });
+        let host = with_indexers(fetch).await;
+
+        let fetched = blocking(move || fetch_torrent(&host, "a", "http://t/f.torrent")).await;
+
+        assert!(fetched.is_err());
     }
 }

@@ -103,6 +103,13 @@ mod tests {
         super::super::post(routes(), StubHost::new(), path, serde_json::json!({})).await
     }
 
+    fn running_behind_the_kill_switch() -> StubHost {
+        let host = StubHost::with_core(kroma::db::testing::temp_pool("torrents-vpn"))
+            .with_setting("vpnKillSwitch", serde_json::json!(true));
+        crate::db::test_support::own_schema(&kroma::host::HostStorage::store(&host).get().unwrap());
+        kroma::testing::with_state(&crate::DownloadsModule, host)
+    }
+
     #[tokio::test]
     async fn every_method_answers_with_no_manager_running() {
         for path in [
@@ -116,6 +123,22 @@ mod tests {
             assert_eq!(status, kroma::axum::http::StatusCode::OK, "{path}");
             assert!(answer.is_null(), "{path} answered {answer}");
         }
+    }
+
+    #[tokio::test]
+    async fn a_running_manager_reports_its_traffic_and_takes_a_restart_with_no_network_to_check() {
+        let host = running_behind_the_kill_switch();
+        let post = |path: &'static str| {
+            super::super::post(routes(), host.clone(), path, serde_json::json!({}))
+        };
+
+        let (_, traffic) = post("/_port/tv.kroma.torrents/vpn/bandwidth").await;
+        let (_, restarted) = post("/_port/tv.kroma.torrents/vpn/restart").await;
+        let (_, sealed) = post("/_port/tv.kroma.torrents/vpn/seal-check").await;
+
+        assert!(traffic.is_object(), "{traffic}");
+        assert_eq!(restarted, serde_json::json!(true));
+        assert!(sealed.is_null());
     }
 
     #[test]
