@@ -19,6 +19,7 @@ use crate::services::progress::ProgressWriter;
 use crate::services::search::SearchEngine;
 use crate::services::sections::{HomeMemo, VectorCache};
 use crate::services::settings::Settings;
+use crate::services::show_list::ShowList;
 use crate::services::subtitles::GenRegistry;
 use crate::services::trending_lists::TrendingLists;
 use crate::services::watched::Watched;
@@ -77,6 +78,7 @@ pub struct AppState {
     pub direct: crate::services::direct::Direct,
     pub search: Arc<SearchEngine>,
     pub people: Watched<crate::db::Credits>,
+    pub show_list: ShowList,
     pub vectors: Arc<VectorCache>,
     pub home: HomeMemo,
     pub trending_lists: TrendingLists,
@@ -159,16 +161,16 @@ impl AppState {
         .with_listeners(network_listeners)
         .with_core_ports(config.port, config.https_port_override)
         .with_declared(permissions));
-        let direct = crate::services::direct::Direct::new(config.public_ip_url.clone());
-        let account_cache = AccountCache::new(&db);
         Arc::new_cyclic(|weak| AppState {
+            direct: crate::services::direct::Direct::new(config.public_ip_url.clone()),
             config,
             ffprobe_available,
             progress: Arc::new(ProgressWriter::new(db.clone())),
             search: Arc::new(SearchEngine::watching(&db).expect("init search index")),
             people: Watched::new(&db, crate::db::Credits::TABLES),
+            show_list: ShowList::new(&db),
+            account_cache: AccountCache::new(&db),
             db,
-            account_cache,
             settings,
             metadata_cache: Arc::new(metadata::Cache::new()),
             art_refills: Default::default(),
@@ -187,7 +189,6 @@ impl AppState {
             metrics,
             embedder,
             network,
-            direct,
             vectors: Arc::new(VectorCache::new()),
             home: HomeMemo::default(),
             trending_lists: TrendingLists::default(),

@@ -19,6 +19,9 @@ pub(crate) use present_show;
 
 pub(crate) const PRESENT_SHOW: &str = present_show!();
 
+/// Every table [`list_shows`] reads: a write to one can change the listing.
+pub const LISTED_SHOWS_FROM: &[&str] = &["shows", "items", "files"];
+
 // Callers append their own `AND`/`ORDER BY` and map rows with `row_to_show_counted`.
 pub(crate) const SHOWS_COUNTED_SELECT: &str = concat!(
     "SELECT s.id,s.title,s.year,s.library,s.added_at,\

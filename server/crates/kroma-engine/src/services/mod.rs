@@ -44,6 +44,7 @@ pub mod search;
 pub mod sections;
 pub mod settings;
 pub mod setup;
+pub mod show_list;
 pub mod sso;
 pub mod stats;
 pub mod subtitles;
