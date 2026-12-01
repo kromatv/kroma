@@ -18,11 +18,12 @@ mod plan;
 mod refusal;
 mod registries;
 mod signature;
+mod uninstall;
 
 use std::sync::Arc;
 
 use axum::body::Bytes;
-use axum::extract::{DefaultBodyLimit, Path, Query, State};
+use axum::extract::{DefaultBodyLimit, Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
@@ -59,7 +60,7 @@ pub fn routes() -> Router<SharedState> {
         .route("/store/update", post(update))
         .route("/store/registry-preview", post(registry_preview))
         .route("/store/catalog", get(catalog_view))
-        .route("/store/{id}", delete(uninstall))
+        .route("/store/{id}", delete(uninstall::uninstall))
 }
 
 #[derive(serde::Deserialize)]
@@ -283,62 +284,6 @@ async fn inspect_upload(
         "widensPermissions": widens,
     }))
     .into_response())
-}
-
-#[derive(serde::Deserialize, Default)]
-struct UninstallQuery {
-    // Skips the dependents guard; the UI asks for explicit confirmation first.
-    #[serde(default)]
-    force: bool,
-}
-
-async fn uninstall(
-    State(state): State<SharedState>,
-    Extension(sup): Extension<Arc<Supervisor>>,
-    AuthUser(user): AuthUser,
-    Path(id): Path<String>,
-    Query(q): Query<UninstallQuery>,
-) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
-    // Dependents guard: removing a module other enabled modules hard-depend on
-    // would break them at their next port call. Surface who needs it
-    // (structured, so the UI can offer an informed force) instead of removing.
-    if !q.force {
-        let dependents: Vec<String> = kroma_module_kernel::manifests(&state)
-            .into_iter()
-            .filter(|m| m.id != id && m.dependencies.iter().any(|d| d.id == id))
-            .filter(|m| kroma_engine::modules::module_enabled(&state.settings, &m.id))
-            .map(|m| m.id)
-            .collect();
-        if !dependents.is_empty() {
-            return Err((
-                StatusCode::CONFLICT,
-                Json(json!({
-                    "error": format!("'{id}' is required by: {}", dependents.join(", ")),
-                    "dependents": dependents,
-                })),
-            )
-                .into_response());
-        }
-    }
-    let op = events::Op::begin(&state, "uninstall", &id, json!([{ "id": id }]));
-    let result = {
-        let id = id.clone();
-        tokio::task::spawn_blocking(move || sup.uninstall(&id))
-            .await
-            .map_err(|_| bad("uninstall task panicked"))?
-    };
-    match result {
-        Ok(()) => {
-            op.finish(None);
-            Ok(Json(json!({ "ok": true })).into_response())
-        }
-        Err(e) => {
-            let msg = format!("uninstall failed: {e:#}");
-            op.finish(Some(&msg));
-            Err(bad(&msg))
-        }
-    }
 }
 
 fn installed_json(manifest: &kroma_module_manifest::ModuleManifest) -> Json<Value> {

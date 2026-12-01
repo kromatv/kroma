@@ -6,10 +6,10 @@
 // root owns the queue drawn by its AddEngineHost.
 
 import { apiErrorText } from '@kromatv/client';
-import type { EngineContribution, EngineField, ModuleInfo } from '@kromatv/client/modules';
+import type { EngineContribution, ModuleInfo } from '@kromatv/client/modules';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { Box, Dialog, Field, SegmentGroup, Select, Text } from '@kromatv/ui/kit';
+import { Box, Dialog, Field, SegmentGroup, Text } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import {
   createContext,
@@ -22,7 +22,7 @@ import {
   useState,
 } from 'react';
 import { useAdminHost } from './context';
-import { fieldIcon } from './field-icon';
+import { FieldForm } from './field-form.component';
 import { useAsyncAction } from './hooks';
 
 /** A contribution the add-picker can offer: it names the instance an added row
@@ -79,78 +79,6 @@ export function useModuleEnabled(id: string): boolean {
     const mod = modules.find((m) => m.id === id);
     return mod ? mod.enabled !== false : true;
   }, [modules, id]);
-}
-
-/** A controlled form over an engine's declared fields. Every label resolves
- * through `t()`, so a field key like `field.url` localizes while a proper-noun
- * engine label (`Transmission`) passes through unchanged. */
-export function FieldForm({
-  fields,
-  values,
-  onChange,
-}: Readonly<{
-  fields: EngineField[];
-  values: Record<string, string>;
-  onChange: (key: string, value: string) => void;
-}>) {
-  const t = useT();
-  return (
-    <>
-      {fields.map((f) => {
-        const label = t(f.label as MessageKey);
-        return f.type === 'select' ? (
-          <Field.Root key={f.key} label={label}>
-            <EngineSelect
-              label={label}
-              value={values[f.key] ?? ''}
-              options={f.options ?? []}
-              onChange={(v) => onChange(f.key, v)}
-            />
-          </Field.Root>
-        ) : (
-          <Field.Root
-            key={f.key}
-            label={label}
-            value={values[f.key] ?? ''}
-            onValueChange={(v) => onChange(f.key, v)}
-          >
-            <Field.Input
-              type={f.secret ? 'password' : 'text'}
-              icon={fieldIcon(f)}
-              placeholder={f.placeholder}
-            />
-          </Field.Root>
-        );
-      })}
-    </>
-  );
-}
-
-/** The console's value-chip select (label === value). Keeps the current value
- * selectable even if it isn't in the list, so a stored setting the schema no
- * longer names still shows instead of falling to the placeholder. */
-function EngineSelect({
-  label,
-  value,
-  options,
-  onChange,
-}: Readonly<{
-  label: string;
-  value: string;
-  options: string[];
-  onChange: (v: string) => void;
-}>) {
-  const all = value && !options.includes(value) ? [value, ...options] : options;
-  return (
-    <Select.Root label={label} value={value} onValueChange={onChange}>
-      <Select.Trigger block />
-      {all.map((o) => (
-        <Select.Item key={o} value={o}>
-          {o}
-        </Select.Item>
-      ))}
-    </Select.Root>
-  );
 }
 
 export interface AddEngineOptions {

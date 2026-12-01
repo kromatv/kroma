@@ -22,7 +22,6 @@ import type { ModuleManifest } from '@kromatv/module-sdk';
  *  runtime admin state. */
 export interface AdminModule extends ModuleManifest {
   enabled: boolean;
-  configValues: Record<string, unknown>;
   removable: boolean;
   /** Where the module came from. Absent for a compile-time module. */
   origin?: ModuleOrigin;

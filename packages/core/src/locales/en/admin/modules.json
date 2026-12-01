@@ -90,6 +90,8 @@
   "admin.modulesRestarting": "Restarting…",
   "admin.modulesReview": "Review",
   "admin.modulesSearch": "Search modules...",
+  "admin.modulesSettingRefused": "The setting {setting} does not take this value",
+  "admin.modulesSettingUnknown": "This module has no setting called {setting}",
   "admin.modulesSettings": "Settings",
   "admin.modulesSource": "Source",
   "admin.modulesSourceBuiltIn": "Built in",

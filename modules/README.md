@@ -1159,6 +1159,68 @@ A bundle built against an SDK from before this runs its whole startup itself, in
 every instance. The host runs one instance of it until it is rebuilt, and says
 so in the module's log.
 
+## Settings
+
+A module that needs something from the admin (an API key, a limit) declares it
+under `config` in `module.json`. The host draws the form on the module's page in
+Admin → Modules, keeps the values, and hands them to the module. The module
+writes no page for it.
+
+```jsonc
+"config": [
+  { "key": "limit", "label": "settings.limit", "help": "settings.limitHelp",
+    "type": "number", "default": "10", "min": 1, "max": 50 },
+  { "key": "mode", "label": "settings.mode", "type": "select",
+    "options": ["fast", "slow"], "default": "fast" },
+  { "key": "apiKey", "label": "settings.apiKey", "type": "string", "secret": true }
+]
+```
+
+- `key` is a lowercase letter, then letters and digits, and appears once. The
+  server keeps the value in its settings under `<module id>/<key>`.
+- `label` and `help` are keys in the module's `locales/`. The server words them
+  in the admin's language, so a module with no frontend still gets a translated
+  form.
+- `type` is `string`, `number`, `bool` or `select`. A select lists its
+  `options`. Only a number takes `min` and `max`.
+- `default` is a string whatever the type (`"10"`, `"true"`), and must read as
+  its type and fall within its bounds or options. A server that predates
+  settings still parses the manifest because of it.
+- `secret` is for a string. The form masks it, the admin API never sends it
+  back, and saving the form with the field left empty keeps the saved value. A
+  secret has no default, since the manifest is public.
+
+`kroma check` and the server's install both refuse a `config` that breaks one of
+these rules, and name the setting.
+
+The module reads its own values, defaults applied and secrets included, into
+its own struct:
+
+```rust
+use kroma_module_sdk::host::config;
+use serde::Deserialize;
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct Settings {
+    limit: Option<u32>,
+    mode: Option<String>,
+    api_key: Option<String>,
+}
+
+let settings: Settings = config::read()?;
+```
+
+`config::read` asks the core on every call, so the next call after a save sees
+the new value. It blocks, so read once per request rather than in a loop. A
+setting with neither a saved value nor a default is absent, which is why every
+field above is an `Option` under `#[serde(default)]`. A server older than this
+answers no settings at all, and the struct then holds its serde defaults.
+
+A module reaches its own values and no other module's: `/_host/config` names the
+module by the token the host puts on the call, and `/_host/setting` refuses a
+`<module id>/<key>` to every module. Uninstalling a module deletes its values.
+
 ## Storage
 
 **A module has no database unless it declares one.** `storage` in `module.json`

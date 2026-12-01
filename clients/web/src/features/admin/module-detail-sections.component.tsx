@@ -3,7 +3,7 @@
 // the module's declared settings. The page itself lives in module-detail.component.tsx,
 // its controls in module-detail-actions.component.tsx.
 
-import type { StoreCatalog, StoreModule } from '@kromatv/client/modules';
+import { ModuleId, type StoreCatalog, type StoreModule } from '@kromatv/client/modules';
 import { depEntries, ModuleScope, moduleIconUrl } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { Badge, Box, Button, Callout, DataField, Grid, Progress, Row, Text } from '@kromatv/ui/kit';
@@ -167,10 +167,7 @@ export function Addons({
   );
 }
 
-export function ModuleSettings({
-  module,
-  onSaved,
-}: Readonly<{ module: AdminModule; onSaved: () => void }>) {
+export function ModuleSettings({ module }: Readonly<{ module: AdminModule }>) {
   const t = useT();
   const { host, panels } = useModuleSettingsPanels(module.id);
   const fields = module.config ?? [];
@@ -193,14 +190,7 @@ export function ModuleSettings({
             </Box>
           );
         })}
-      {fields.length > 0 && (
-        <ModuleConfigForm
-          moduleId={module.id}
-          fields={fields}
-          values={module.configValues}
-          onSaved={onSaved}
-        />
-      )}
+      {fields.length > 0 && <ModuleConfigForm moduleId={ModuleId.parse(module.id)} />}
     </Box>
   );
 }

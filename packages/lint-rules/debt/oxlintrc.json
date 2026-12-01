@@ -96,7 +96,6 @@
         "clients/web/src/features/admin/jobs-detail.component.tsx",
         "clients/web/src/features/admin/library-hub.component.tsx",
         "clients/web/src/features/admin/logs.component.tsx",
-        "clients/web/src/features/admin/module-config-form.component.tsx",
         "clients/web/src/features/admin/module-detail-actions.component.tsx",
         "clients/web/src/features/admin/module-detail.component.tsx",
         "clients/web/src/features/admin/module-identity.tsx",

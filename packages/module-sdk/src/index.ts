@@ -18,12 +18,12 @@ export { Denied } from './admin/denied.component';
 export type { AddEngineOptions, EngineChoice } from './admin/engines';
 export {
   AddEngineHost,
-  FieldForm,
   useAddEngine,
   useEnabledEngines,
   useModuleEnabled,
   useModuleEnabledCheck,
 } from './admin/engines';
+export { FieldForm } from './admin/field-form.component';
 export { isAnyAdmin, useAsyncAction, useCap, useFetch, usePoll } from './admin/hooks';
 export { ModuleFailed, ModuleLoading, ModuleUnavailable } from './admin/page-states.component';
 export { SettingsView } from './admin/settings.component';

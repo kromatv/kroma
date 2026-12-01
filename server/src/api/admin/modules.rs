@@ -1,17 +1,16 @@
 //! Module management for the admin console. State persists in the settings store
 //! under the `moduleStates` blob (see `kroma_engine::modules`).
 
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post, put};
+use axum::routing::{get, post};
 use axum::{Extension, Json, Router};
 use kroma_module_supervisor::Supervisor;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::json;
 
 use crate::api::extract::AuthUser;
 use crate::model::Permission;
@@ -22,7 +21,6 @@ pub fn routes() -> Router<SharedState> {
     Router::new()
         .route("/modules", get(list_modules))
         .route("/modules/{id}/enabled", post(set_enabled))
-        .route("/modules/{id}/config", put(set_config))
         .route("/modules/{id}/restart", post(restart_module))
         .route("/modules/{id}/reinstall", post(reinstall_module))
 }
@@ -33,7 +31,6 @@ struct AdminModule {
     #[serde(flatten)]
     manifest: kroma_module_manifest::ModuleManifest,
     enabled: bool,
-    config_values: BTreeMap<String, Value>,
     removable: bool,
     /// Where this module came from, and whether a local build has replaced its
     /// component since. `None` for a compile-time module (it came from the server).
@@ -72,17 +69,6 @@ async fn list_modules(
             let enabled = kroma_engine::modules::module_enabled(&state.settings, &m.id);
             let unmet = crate::api::modules::unmet_of(&m, &answered);
             let removable = removable_ids.contains(&m.id);
-            let stored = kroma_engine::modules::module_config(&state.settings, &m.id);
-            let config_values = m
-                .config
-                .iter()
-                .map(|f| {
-                    let value = stored.get(&f.key).cloned().unwrap_or_else(|| {
-                        f.default.clone().map(Value::from).unwrap_or(Value::Null)
-                    });
-                    (f.key.clone(), value)
-                })
-                .collect();
             let origin = removable.then(|| supervisor.origin(&m.id));
             let running = supervisor.is_running(&m.id);
             let has_sidecar =
@@ -90,7 +76,6 @@ async fn list_modules(
             AdminModule {
                 manifest: m,
                 enabled,
-                config_values,
                 removable,
                 origin,
                 running,
@@ -152,28 +137,6 @@ async fn set_enabled(
         .events
         .publish_value(json!({ "type": "module.changed", "id": id, "enabled": body.enabled }));
     Ok(Json(json!({ "id": id, "enabled": body.enabled, "warning": warning })).into_response())
-}
-
-async fn set_config(
-    State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
-    Path(id): Path<String>,
-    Json(values): Json<BTreeMap<String, Value>>,
-) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
-    // Allow-list against the manifest, so a client can only write fields the module
-    // actually declares.
-    let allowed: std::collections::HashSet<String> = kroma_module_kernel::manifests(&state)
-        .into_iter()
-        .find(|m| m.id == id)
-        .map(|m| m.config.into_iter().map(|f| f.key).collect())
-        .unwrap_or_default();
-    let map: serde_json::Map<String, Value> = values
-        .into_iter()
-        .filter(|(k, _)| allowed.contains(k))
-        .collect();
-    kroma_engine::modules::set_module_config(&state.settings, &state.db, &id, map);
-    Ok(Json(json!({ "id": id, "ok": true })).into_response())
 }
 
 fn bad(msg: &str) -> Response {

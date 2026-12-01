@@ -90,6 +90,8 @@
   "admin.modulesRestarting": "Redémarrage en cours…",
   "admin.modulesReview": "Examiner",
   "admin.modulesSearch": "Rechercher un module…",
+  "admin.modulesSettingRefused": "Le réglage {setting} n'accepte pas cette valeur",
+  "admin.modulesSettingUnknown": "Ce module n'a pas de réglage {setting}",
   "admin.modulesSettings": "Réglages",
   "admin.modulesSource": "Source",
   "admin.modulesSourceBuiltIn": "Intégré",

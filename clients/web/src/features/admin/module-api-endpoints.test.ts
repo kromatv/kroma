@@ -29,7 +29,7 @@ const bodyOf = (init: RequestInit | undefined): unknown =>
 describe('the module endpoints', () => {
   it('lists the installed modules', async () => {
     const rows: AdminModule[] = [
-      { id: 'tv.kroma.vpn', enabled: true, configValues: {}, removable: true } as AdminModule,
+      { id: 'tv.kroma.vpn', enabled: true, removable: true } as AdminModule,
     ];
     stubFetch(new Response(JSON.stringify(rows), { status: 200 }));
     await expect(fetchAdminModules()).resolves.toEqual(rows);

@@ -67,6 +67,13 @@ impl Live {
             .unwrap_or(Value::Null)
     }
 
+    fn forget(&mut self, prefix: &str) {
+        self.values.retain(|key, _| !key.starts_with(prefix));
+        if let Unread::Rows(unread) = &mut self.unread {
+            unread.retain(|key| !key.starts_with(prefix));
+        }
+    }
+
     fn stored(&self, key: &str) -> Option<Value> {
         let unread = match &self.unread {
             Unread::Rows(unread) => unread.contains(key),
@@ -150,6 +157,15 @@ impl Settings {
         let written = crate::db::settings_set(pool, key, &value);
         self.inner.write().unwrap().put(key, value, written.is_ok());
         written
+    }
+
+    /// Remove every persisted value whose key starts with `prefix`, past the
+    /// [`defaults`] allow-list like [`Self::set_internal`].
+    pub fn remove_prefixed(&self, pool: &Pool, prefix: &str) -> anyhow::Result<()> {
+        let mut live = self.inner.write().unwrap();
+        crate::db::settings_delete_prefixed(pool, prefix)?;
+        live.forget(prefix);
+        Ok(())
     }
 
     /// Apply a patch in-memory and persist it. Keys absent from [`defaults`] are

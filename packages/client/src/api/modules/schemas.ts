@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { ModuleId } from './ids';
 
-/** One field in an engine's add-form (mirrors the Rust `ConfigField`, whose
- * `type` is a free string: a kind this build does not know renders as text). */
+/** One field in an engine's add-form or a module's settings (mirrors the Rust
+ * `ConfigField`, whose `type` is a free string: a kind this build does not know
+ * renders as text). `min`, `max` and `help` come with a module's settings. */
 export const EngineField = z.object({
   key: z.string(),
   label: z.string(),
@@ -12,8 +13,25 @@ export const EngineField = z.object({
   placeholder: z.string().optional(),
   secret: z.boolean().optional(),
   required: z.boolean().optional(),
+  min: z.number().optional(),
+  max: z.number().optional(),
+  help: z.string().optional(),
 });
 export type EngineField = z.infer<typeof EngineField>;
+
+/** What one of a module's settings holds. */
+export const ModuleConfigValue = z.union([z.string(), z.number(), z.boolean()]);
+export type ModuleConfigValue = z.infer<typeof ModuleConfigValue>;
+
+/** `GET /api/admin/modules/<id>/config`: the settings a module declares, worded in
+ * the admin's language, what each one holds, and whether each secret is set. A
+ * secret's value is never sent. */
+export const ModuleConfigForm = z.object({
+  fields: z.array(EngineField),
+  values: z.record(z.string(), ModuleConfigValue),
+  secrets: z.record(z.string(), z.boolean()),
+});
+export type ModuleConfigForm = z.infer<typeof ModuleConfigForm>;
 
 /** One thing a module contributes: it answers `point`, under `id` when several
  * contributions to that point can be live at once. A contribution with an

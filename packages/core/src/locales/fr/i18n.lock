@@ -617,6 +617,8 @@
     "admin.modulesRestarting": "4fb0cab7 908b6c4f",
     "admin.modulesReview": "2a40449f d735b371",
     "admin.modulesSearch": "f33e922c 496d28a0",
+    "admin.modulesSettingRefused": "a51a7daa 3d83baa1",
+    "admin.modulesSettingUnknown": "bdb454c6 13121f88",
     "admin.modulesSettings": "555e8bf3 28d73404",
     "admin.modulesSource": "531e58eb 531e58eb",
     "admin.modulesSourceBuiltIn": "179cc246 7dfa5f33",

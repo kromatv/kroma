@@ -34,6 +34,8 @@ export {
 export {
   ArtifactRef,
   ConfigField,
+  ConfigSetting,
+  ConfigSettings,
   CoreScope,
   DescribedModule,
   dependenciesOf,

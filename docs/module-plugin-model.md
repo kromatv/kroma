@@ -357,10 +357,12 @@ under `ports/` and should not have been.
 ## What the host offers a module
 
 Shipped and generic: settings read/write (the core's own credentials excepted,
-see below), its own SQLite file plus a declared and authorizer-enforced slice of
-the core database, event publish, notifications, session lookup and permission
-checks, i18n with the module's own catalogue first, admin routes reverse-proxied
-under `/api/module/<id>/*`, a frontend remote.
+see below), the settings it declares under `config`, drawn as a form on its
+admin page and read back through `/_host/config`, its own SQLite file plus a
+declared and authorizer-enforced slice of the core database, event publish,
+notifications, session lookup and permission checks, i18n with the module's own
+catalogue first, admin routes reverse-proxied under `/api/module/<id>/*`, a
+frontend remote.
 
 **The settings callback is not a way into the operator's credentials.** A key is
 reachable on `/_host/setting{,s}` only when the core declared that a module may

@@ -4,6 +4,7 @@
 // so the two cannot drift where they agree.
 
 import { z } from 'zod';
+import { ConfigSettings } from './config.ts';
 import { Helpers } from './helpers.ts';
 import { ArtifactRef, Manifest as V2 } from './v2.ts';
 import { ModuleTranslations } from './words.ts';
@@ -29,6 +30,9 @@ export const Manifest = V2.omit({ seam: true }).extend({
     ),
   helpers: Helpers.nullish().describe(
     'Upstream programs the host fetches, verifies and starts for this module, by the name permissions.run declares them under. Each has one pinned build per platform, keyed <os>-<arch> as Rust names them, such as linux-x86_64.',
+  ),
+  config: ConfigSettings.nullish().describe(
+    "Settings the admin adjusts on the module's page, drawn by the host from these fields. The server keeps each value under <module id>/<key>, and the module reads its own with the defaults applied.",
   ),
   component: z
     .strictObject({

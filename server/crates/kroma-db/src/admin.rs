@@ -62,6 +62,16 @@ pub fn settings_set(pool: &Pool, key: &str, value: &serde_json::Value) -> Result
     Ok(())
 }
 
+/// Delete every setting whose key starts with `prefix`, and answer how many went.
+pub fn settings_delete_prefixed(pool: &Pool, prefix: &str) -> Result<usize> {
+    let conn = pool.get()?;
+    let length = i64::try_from(prefix.chars().count())?;
+    Ok(conn.execute(
+        "DELETE FROM settings WHERE substr(key, 1, ?2) = ?1",
+        params![prefix, length],
+    )?)
+}
+
 fn row_to_admin_user(r: &Row) -> rusqlite::Result<User> {
     // Reuse the User shape: cols 0..=5 match row_to_user, col 6 carries last_seen
     // (read as `language`, ignored by the caller, which re-reads col 6 itself),
