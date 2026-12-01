@@ -46,6 +46,7 @@ pub fn card_base_png(data_dir: &Path, webp_name: &str, scale: u32) -> Option<Pat
 
 /// JPEG rendition of a cached WebP, scaled to 360px tall: Samsung TV Smart Hub
 /// preview tiles accept only PNG/JPG, max 360 KB, height ≤360px.
+#[tracing::instrument(level = "trace", skip_all)]
 pub fn jpeg_rendition(data_dir: &Path, webp_name: &str) -> Option<PathBuf> {
     let dir = images_dir(data_dir);
     ffmpeg_rendition(
@@ -59,6 +60,7 @@ pub fn jpeg_rendition(data_dir: &Path, webp_name: &str) -> Option<PathBuf> {
 /// Downscaled rendition of a cached image, for the `?w=` query on
 /// `GET /api/images/:name`. Encoded by `cwebp -resize` when available, else
 /// ffmpeg → JPEG (many ffmpeg builds lack a WebP encoder but all have mjpeg).
+#[tracing::instrument(level = "trace", skip_all)]
 pub fn sized_rendition(data_dir: &Path, name: &str, width: u32) -> Option<(PathBuf, &'static str)> {
     let dir = images_dir(data_dir);
     let src = dir.join(name);
