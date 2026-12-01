@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Animated, Pressable, type ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
+import { AmbientGlow } from '#ui/lib/ambient-glow/ambient-glow.component';
 import { resolveStyles, type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { radius as cornerRadius } from '#ui/core/tokens';
@@ -13,6 +14,7 @@ import {
   zoomStyle,
 } from '#ui/lib/player/stage-zoom';
 import { useT } from '#ui/services/i18n';
+import type { AmbientMode } from '../../lib/ambient-light';
 import { CARD_MS } from '../../lib/panel-slide.hook';
 import { type StageCard, stageCard } from '../../lib/stage-card';
 import { useStageRatio } from '#ui/lib/player/stage-ratio.hook';
@@ -74,6 +76,9 @@ interface StageProps {
   /** The picture is on the settings card. WHICH hold that takes is read off the
    *  surface here (../../lib/surface-shrink), not decided by the caller. */
   settingsShrink: boolean;
+  /** The glow cast into the stage the picture leaves empty. Default off; hidden while
+   *  the picture is on the settings card. */
+  ambient?: AmbientMode;
   appearance: SubtitleAppearance;
   clearance: number;
   locked: boolean;
@@ -136,6 +141,7 @@ function Stage({
   controller: c,
   stageSize,
   settingsShrink,
+  ambient,
   appearance,
   clearance,
   locked,
@@ -201,6 +207,7 @@ function Stage({
           <SurfaceRadiusProvider radius={cardCorner(radius)}>{children}</SurfaceRadiusProvider>
           <StageCornerMask zoom={zoom} />
         </Animated.View>
+        <AmbientGlow stage={stageSize} aspect={c.aspect} mode={ambient} hidden={settingsShrink} />
         {/* Carries the spinner + subtitles onto the card. The stage itself does
           not move on a plane shrink, so there this box takes the scale. */}
         <Animated.View style={[contentShrink, s.inert]}>

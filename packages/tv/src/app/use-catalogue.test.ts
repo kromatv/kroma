@@ -75,7 +75,8 @@ vi.mock('@kromatv/client', () => ({
   },
 }));
 
-vi.mock('@kromatv/core', () => ({
+vi.mock('@kromatv/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@kromatv/core')>()),
   deviceLocale: () => 'fr',
   discoverServer: H.discoverServer,
   checkCompat: H.checkCompat,

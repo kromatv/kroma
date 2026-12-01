@@ -3,6 +3,7 @@ import { type ReactNode, useMemo, useRef, useState } from 'react';
 import { Dimensions, type LayoutChangeEvent } from 'react-native';
 
 import { usePlayerKeys } from '#ui/lib/player/use-player-keys.hook';
+import { usePlayerAmbient } from '../lib/ambient-light';
 import { volumeStep } from '../lib/fmt';
 import { chromeMetrics, panelGeometry, scaler, TRANSPORT_HEIGHT } from '../lib/metrics';
 import { type ControlId, controlOrder, type PanelHandle } from '../lib/nav';
@@ -91,6 +92,7 @@ function usePlayerRoot({
     );
   };
   const [statsOn, setStatsOn] = useState(false);
+  const ambient = usePlayerAmbient(flags, c);
   const panelRef = useRef<PanelHandle>(null);
   const locked = slots.panel != null;
   const close = (reason: PlayerCloseReason) => onClose({ reason });
@@ -227,6 +229,7 @@ function usePlayerRoot({
     onStageLayout,
     statsOn,
     setStatsOn,
+    ambient,
     panelRef,
     locked,
     closeFromChrome,
