@@ -38,7 +38,7 @@ interface Folder {
   locked: Map<string, string>;
 }
 
-function folderOf(project: Project): Folder | null {
+function folderOf(project: Pick<Project, 'dir'>): Folder | null {
   const dir = join(project.dir, 'migrations');
   if (!existsSync(dir)) {
     return null;
@@ -84,7 +84,7 @@ export function migrationProblems(project: Project): string[] {
 
 /** Locks every migration the lock does not name yet, and never one it already
  *  names: a locked file that changed stays a problem. Returns what it locked. */
-export function lockMigrations(project: Project): string[] {
+export function lockMigrations(project: Pick<Project, 'dir'>): string[] {
   const folder = folderOf(project);
   const added = folder?.files.filter((name) => !folder.locked.has(name)) ?? [];
   if (!folder || added.length === 0) {

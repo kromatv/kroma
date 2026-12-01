@@ -7,7 +7,7 @@ use kroma_module_supervisor::{Accept, Source, verify_sha256};
 
 mod install_support;
 
-use install_support::{current, supervisor, tar_with_manifest, temp_modules_dir, uploaded};
+use install_support::{current, supervisor, tar_with_manifest, temp_modules_dir, uploaded, uploaded_by_dev};
 
 #[test]
 fn install_rejects_a_module_needing_a_newer_server() {
@@ -125,6 +125,7 @@ fn install_reports_an_id_mismatch_before_the_contract_it_was_built_against() {
                 official: true,
                 signer: None,
                 accept: Accept::Anything,
+                dev: false,
             },
         )
         .unwrap_err()
@@ -161,4 +162,31 @@ fn install_refuses_a_helper_named_like_a_file_the_host_keeps() {
 
     assert!(refused.contains(r#"helpers: "module.cwasm" is not a helper name"#), "{refused}");
     assert!(sup.installed_ids().is_empty());
+}
+
+fn library_bundle() -> Vec<u8> {
+    tar_with_manifest(&current(
+        r#""id": "com.example.demo", "name": "Demo", "version": "1.0.0", "library": true"#,
+    ))
+}
+
+#[test]
+fn a_dev_upload_is_recorded_as_one_beside_the_module() {
+    let scratch = temp_modules_dir("origin-dev");
+    let sup = supervisor(scratch.path(), "0.1.4");
+
+    sup.install(&library_bundle(), None, uploaded_by_dev()).unwrap();
+
+    assert!(sup.origin("com.example.demo").dev);
+}
+
+#[test]
+fn an_upload_after_a_dev_upload_is_no_longer_recorded_as_one() {
+    let scratch = temp_modules_dir("origin-dev-then-upload");
+    let sup = supervisor(scratch.path(), "0.1.4");
+    sup.install(&library_bundle(), None, uploaded_by_dev()).unwrap();
+
+    sup.install(&library_bundle(), None, uploaded()).unwrap();
+
+    assert!(!sup.origin("com.example.demo").dev);
 }

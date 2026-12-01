@@ -18,6 +18,7 @@ fn offered(accept: Accept<'_>) -> Source<'_> {
         official: true,
         signer: None,
         accept,
+        dev: false,
     }
 }
 

@@ -65,6 +65,14 @@ pub fn uploaded() -> Source<'static> {
         official: false,
         signer: None,
         accept: Accept::Anything,
+        dev: false,
+    }
+}
+
+pub fn uploaded_by_dev() -> Source<'static> {
+    Source {
+        dev: true,
+        ..uploaded()
     }
 }
 

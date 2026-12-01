@@ -337,6 +337,12 @@
       }
     },
     {
+      "files": ["packages/cli/src/commands/points-check.ts"],
+      "rules": {
+        "sonarjs/no-os-command-from-path": "off"
+      }
+    },
+    {
       "files": ["packages/core/src/direct/direct.fixture.ts"],
       "rules": {
         "sonarjs/no-clear-text-protocols": "off"

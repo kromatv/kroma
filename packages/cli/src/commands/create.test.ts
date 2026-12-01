@@ -148,6 +148,21 @@ describe('createCommand outside a checkout', () => {
     );
   });
 
+  it('starts a module that keeps a database from its first migration, already locked', async () => {
+    const cwd = plain();
+
+    await create(cwd, { kind: 'server', storage: true });
+
+    const at = join(cwd, 'tv.acme.notes');
+    const sql = readFileSync(join(at, 'migrations', '0001_notes.sql'), 'utf8');
+    const lock = readFileSync(join(at, 'migrations', 'migrations.lock'), 'utf8');
+    const crate = readFileSync(join(at, 'server', 'src', 'lib.rs'), 'utf8');
+    expect(sql).toContain('CREATE TABLE IF NOT EXISTS notes');
+    expect(lock).toMatch(/^[0-9a-f]{64} {2}0001_notes\.sql\n$/);
+    expect(crate).toContain('const SCHEMA: Migrations = kroma::migrations!();');
+    expect(crate).toContain('SCHEMA.steps');
+  });
+
   it('depends on the published SDK and extends its tsconfig', async () => {
     const cwd = plain();
 

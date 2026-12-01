@@ -104,11 +104,12 @@ async fn install_verified(
             &verified.bytes,
             Some(&verified.id),
             kroma_module_supervisor::Source {
-                kind: "registry",
-                url: Some(&verified.url),
-                official: verified.official,
                 signer: verified.signer.as_deref(),
-                accept: accepting(verified.declaration.as_declared(), unattended),
+                ..kroma_module_supervisor::Source::registry(
+                    &verified.url,
+                    verified.official,
+                    accepting(verified.declaration.as_declared(), unattended),
+                )
             },
         )?;
         Ok(installed_row(&manifest, verified.signer.as_deref()))

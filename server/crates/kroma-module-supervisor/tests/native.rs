@@ -69,6 +69,7 @@ fn uploaded() -> Source<'static> {
         official: false,
         signer: None,
         accept: Accept::Anything,
+        dev: false,
     }
 }
 

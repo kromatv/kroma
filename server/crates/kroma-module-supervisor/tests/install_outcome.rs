@@ -43,6 +43,7 @@ fn a_module_remembers_whether_the_official_catalog_served_it() {
             official: true,
             signer: None,
             accept: Accept::Anything,
+            dev: false,
         },
     )
     .unwrap();
@@ -69,11 +70,8 @@ fn a_module_remembers_the_key_that_signed_it_until_an_upload_replaces_it() {
         &bundle,
         Some("com.example.demo"),
         Source {
-            kind: "registry",
-            url: Some("https://r.example/demo.kmod"),
-            official: false,
             signer: Some("ed25519-key"),
-            accept: Accept::Anything,
+            ..Source::registry("https://r.example/demo.kmod", false, Accept::Anything)
         },
     )
     .unwrap();
