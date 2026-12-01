@@ -1,11 +1,12 @@
 //! Optional movie/show metadata enrichment via TMDB, enabled by a key in
-//! `KROMA_TMDB_API_KEY`; inert without one. Shells out to `curl` rather than
-//! pulling an HTTP/TLS dependency, as [`crate::infra::probe`] does `ffprobe`.
+//! `KROMA_TMDB_API_KEY`; inert without one. Lookups go over the connections
+//! [`kept`] holds once it is installed, and through `curl` otherwise.
 
 mod cache;
 mod client;
 pub mod company_search;
 mod find;
+pub mod kept;
 pub mod person;
 pub mod person_search;
 mod search;

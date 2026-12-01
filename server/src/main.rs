@@ -53,7 +53,7 @@ static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    kroma_http::egress::require_gate();
+    boot::startup::outbound();
     #[cfg(target_os = "linux")]
     boot::allocator::spawn_collector();
     let config = Config::from_env();

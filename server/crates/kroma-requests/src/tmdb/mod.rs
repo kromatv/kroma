@@ -1,16 +1,19 @@
-//! TMDB, as the request flow reads it, through [`kroma_http::Fetch`]: the one
-//! request every lookup makes, and the detail and season shapes built on it.
+//! TMDB, as the request flow reads it: the one request every lookup makes, over
+//! a kept connection when the process installed one and through
+//! [`kroma_http::Fetch`] otherwise, and the detail and season shapes built on it.
 
 pub mod certifications;
 pub mod common;
 pub mod discover;
 mod seasons;
+mod transport;
 
 pub use seasons::{season_episodes, season_episodes_multi, EpisodeArt, SeasonData};
+pub use transport::{keep_connections, Ask, Kept};
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use kroma_http::{Fetch, Response};
+use kroma_http::Response;
 use serde::de::DeserializeOwned;
 use tracing::{debug, warn};
 
@@ -104,23 +107,33 @@ pub fn tmdb_json<T: DeserializeOwned>(
     api_key: &str,
     params: &[(&str, String)],
 ) -> Result<T, ()> {
-    let mut request = Fetch::new()
-        .purpose(purpose)
-        .max_time(REQUEST_MAX_TIME_SECS);
-    request = if is_bearer_token(api_key) {
-        request.header("Authorization", format!("Bearer {api_key}"))
-    } else {
-        request.query("api_key", api_key)
+    let (headers, query) = credentials(api_key, params);
+    let ask = Ask {
+        purpose,
+        url,
+        headers: &headers,
+        query: &query,
+        max_time_secs: REQUEST_MAX_TIME_SECS,
     };
-    for (name, value) in params {
-        request = request.query(name, value.as_str());
-    }
-    let response = request
-        .get(url)
+    let response = transport::get(&ask)
         .map_err(|e| note_failure(&FAILURE_WARNED, "transport", &format!("{e:#}")))?;
     check_status(response, &FAILURE_WARNED)?
         .json()
         .map_err(|e| note_failure(&FAILURE_WARNED, "parse", &e.to_string()))
+}
+
+type Pairs<'a> = (Vec<(&'static str, String)>, Vec<(&'a str, String)>);
+
+fn credentials<'a>(api_key: &str, params: &[(&'a str, String)]) -> Pairs<'a> {
+    if is_bearer_token(api_key) {
+        return (
+            vec![("Authorization", format!("Bearer {api_key}"))],
+            params.to_vec(),
+        );
+    }
+    let mut query = vec![("api_key", api_key.to_string())];
+    query.extend_from_slice(params);
+    (Vec::new(), query)
 }
 
 fn check_status(response: Response, warned: &AtomicBool) -> Result<Response, ()> {
@@ -145,7 +158,7 @@ mod tests {
 
     use kroma_http::Response;
 
-    use super::check_status;
+    use super::{check_status, credentials};
 
     fn answer(status: u16, body: &str) -> Response {
         Response {
@@ -173,6 +186,33 @@ mod tests {
 
         assert!(checked.is_err());
         assert!(warned.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn a_v3_key_leads_the_query() {
+        let params = [("language", "fr-FR".to_string())];
+
+        let (headers, query) = credentials("0123abcd", &params);
+
+        assert!(headers.is_empty());
+        assert_eq!(
+            query,
+            [
+                ("api_key", "0123abcd".to_string()),
+                ("language", "fr-FR".to_string())
+            ]
+        );
+    }
+
+    #[test]
+    fn a_read_token_rides_the_authorization_header() {
+        let token = ["head", "payload", "sig"].join(".");
+        let params = [("language", "fr-FR".to_string())];
+
+        let (headers, query) = credentials(&token, &params);
+
+        assert_eq!(headers, [("Authorization", format!("Bearer {token}"))]);
+        assert_eq!(query, params);
     }
 
     #[test]
