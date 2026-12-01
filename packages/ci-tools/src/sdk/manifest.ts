@@ -147,6 +147,7 @@ export function sdkManifest(
       'templates',
       'tsconfig.module.json',
       'table_versions.json',
+      'points',
       'README.md',
     ],
     engines: { bun: '>=1.4.0' },

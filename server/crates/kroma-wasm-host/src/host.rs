@@ -8,11 +8,11 @@ use std::thread;
 use std::time::Duration;
 
 use wasmtime::component::{Component, HasSelf, Linker};
-use wasmtime::{Config, Engine};
+use wasmtime::Engine;
 
 use crate::bindings::{Module, ModulePre};
 use crate::state::State;
-use crate::HostError;
+use crate::{Compilation, HostError};
 
 pub(crate) const EPOCH_TICK: Duration = Duration::from_millis(10);
 
@@ -22,6 +22,7 @@ pub struct WasmHost {
     pub(crate) engine: Engine,
     pub(crate) linker: Linker<State>,
     pub(crate) ticker: Arc<EpochTicker>,
+    compilation: Compilation,
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
@@ -58,9 +59,14 @@ fn keep(copy: &Path, stamp: &Path, expected: &str, machine_code: &[u8]) -> std::
 
 impl WasmHost {
     pub fn new() -> Result<Self, HostError> {
-        let mut config = Config::new();
-        config.epoch_interruption(true);
-        let engine = Engine::new(&config).map_err(HostError::Link)?;
+        Self::compiling(Compilation::Optimized)
+    }
+
+    /// A host whose components are compiled the way `compilation` says. A
+    /// compiled copy one host kept is never loaded by a host that compiles
+    /// another way.
+    pub fn compiling(compilation: Compilation) -> Result<Self, HostError> {
+        let engine = Engine::new(&compilation.config()).map_err(HostError::Link)?;
         let mut linker = Linker::new(&engine);
         wasmtime_wasi::p2::add_to_linker_sync(&mut linker).map_err(HostError::Link)?;
         crate::sockets::link(&mut linker).map_err(HostError::Link)?;
@@ -71,6 +77,7 @@ impl WasmHost {
             engine,
             linker,
             ticker,
+            compilation,
         })
     }
 
@@ -143,7 +150,7 @@ impl WasmHost {
     fn stamp_for(&self, key: &str) -> String {
         let mut hasher = DefaultHasher::new();
         self.engine.precompile_compatibility_hash().hash(&mut hasher);
-        format!("{key}-{:x}", hasher.finish())
+        format!("{key}-{:?}-{:x}", self.compilation, hasher.finish())
     }
 
     fn linked(&self, component: &Component) -> Result<ModuleComponent, HostError> {

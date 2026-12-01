@@ -52,6 +52,34 @@ export {
   Storage,
   speaksCurrentSchema,
 } from './manifest/index.ts';
+export {
+  Answers,
+  type Change,
+  CORE_DEFINER,
+  changesOf,
+  compat,
+  definerFindings,
+  Envelope,
+  type Expr,
+  exprText,
+  Field,
+  type Finding,
+  fileProblems,
+  MethodDef,
+  parseExpr,
+  PointContract,
+  pinAgainstSource,
+  pinFindings,
+  pointName,
+  POINTS_SCHEMA_VERSION,
+  PointsFile,
+  PRIMITIVES,
+  type Primitive,
+  refsOf,
+  releaseFindings,
+  splitPoint,
+  TypeDef,
+} from './points/index.ts';
 export { foldHistory, HISTORY_SCHEMA, type HistoryVersions, VersionHistory } from './history.ts';
 export { channelOf, compareRaw, floorOf, parse, satisfies, type Version } from './semver.ts';
 export {

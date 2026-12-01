@@ -87,12 +87,7 @@ async fn install_url(
             sup.install(
                 &bytes,
                 None,
-                kroma_module_supervisor::Source {
-                    kind: "url",
-                    url: Some(&url),
-                    official: false,
-                    accept: kroma_module_supervisor::Accept::Anything,
-                },
+                kroma_module_supervisor::Source::by_hand(Some(&url)),
             )
         })
         .await
@@ -212,11 +207,17 @@ async fn catalog_view(
     Ok(Json(catalog::enriched(&state, &fetched)).into_response())
 }
 
+#[derive(serde::Deserialize)]
+struct Upload {
+    #[serde(default)]
+    dev: bool,
+}
+
 // The manual escape hatch: no registry, no checksum to verify against - the
 // upload IS the source.
 async fn install_upload(
     Extension(sup): Extension<Arc<Supervisor>>,
-    AuthUser(user): AuthUser,
+    (AuthUser(user), Query(upload)): (AuthUser, Query<Upload>),
     body: Bytes,
 ) -> Result<Response, Response> {
     super::require(&user, Permission::SettingsManage)?;
@@ -229,10 +230,8 @@ async fn install_upload(
             &body,
             None,
             kroma_module_supervisor::Source {
-                kind: "upload",
-                url: None,
-                official: false,
-                accept: kroma_module_supervisor::Accept::Anything,
+                dev: upload.dev,
+                ..kroma_module_supervisor::Source::by_hand(None)
             },
         )
     })

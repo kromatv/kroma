@@ -92,6 +92,30 @@ describe('uploadBundle', () => {
     expect(sent).toBe('kmod bytes');
   });
 
+  it('marks a dev upload, which the server compiles quickly', async () => {
+    let to = '';
+    vi.stubGlobal('fetch', async (url: string) => {
+      to = url;
+      return new Response('installed tv.kroma.notes@1.2.0');
+    });
+
+    await uploadBundle(SERVER, bundle(), 'dev');
+
+    expect(to).toBe('http://localhost:4040/api/admin/store/install?dev=true');
+  });
+
+  it('leaves an install unmarked, which the server compiles for speed', async () => {
+    let to = '';
+    vi.stubGlobal('fetch', async (url: string) => {
+      to = url;
+      return new Response('installed tv.kroma.notes@1.2.0');
+    });
+
+    await uploadBundle(SERVER, bundle());
+
+    expect(to).toBe('http://localhost:4040/api/admin/store/install');
+  });
+
   it('throws with the status and the body when the install is refused', async () => {
     vi.stubGlobal('fetch', async () => new Response('not a manifest', { status: 400 }));
 

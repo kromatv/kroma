@@ -119,13 +119,18 @@ describe('sdkSpec', () => {
   });
 });
 
-const names = (kind: Answers['kind']) => treesFor(kind).map((t) => basename(t));
+const names = (kind: Answers['kind'], storage: Answers['storage']) =>
+  treesFor({ kind, storage }).map((t) => basename(t));
 
 describe('treesFor', () => {
   it('renders a kind from the trees that kind has', () => {
-    expect(names('full')).toEqual(['base', 'ui', 'server']);
-    expect(names('server')).toEqual(['base', 'server']);
-    expect(names('ui')).toEqual(['base', 'ui']);
+    expect(names('full', false)).toEqual(['base', 'ui', 'server']);
+    expect(names('server', false)).toEqual(['base', 'server']);
+    expect(names('ui', false)).toEqual(['base', 'ui']);
+  });
+
+  it('adds the first migration for a module that keeps a database', () => {
+    expect(names('server', true)).toEqual(['base', 'server', 'storage']);
   });
 });
 
@@ -178,14 +183,20 @@ describe('templateVars', () => {
     expect(templateVars(answers(), V)).toMatchObject({ KROMA: 'bunx kroma', HERE: '' });
   });
 
-  it('carries a first step and the storage feature only for a module that asked for one', () => {
+  it('reads the schema from migrations/ and asks for storage only for a module that keeps a database', () => {
     const withDb = templateVars(answers({ storage: true }), V);
 
-    expect(withDb.STEPS).toContain('fn steps(&self)');
-    expect(withDb.STEPS).toContain('CREATE TABLE notes');
-    expect(withDb.DB_USE).toContain('kroma::db::{Run, Step}');
+    expect(withDb.STEPS).toContain('SCHEMA.baseline');
+    expect(withDb.STEPS).toContain('SCHEMA.steps');
+    expect(withDb.SCHEMA).toContain('kroma::migrations!()');
+    expect(withDb.DB_USE).toContain('kroma::db::{Migrations, Step}');
     expect(withDb.SDK_FEATURES).toBe(', features = ["storage"]');
-    expect(templateVars(answers(), V)).toMatchObject({ STEPS: '', DB_USE: '', SDK_FEATURES: '' });
+    expect(templateVars(answers(), V)).toMatchObject({
+      STEPS: '',
+      DB_USE: '',
+      SCHEMA: '',
+      SDK_FEATURES: '',
+    });
   });
 });
 
