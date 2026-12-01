@@ -14,6 +14,7 @@ pub struct RunHandle {
     pub run_id: String,
     pub key: String,
     pub(super) cancel: AtomicBool,
+    pub(super) interrupted: AtomicBool,
     pub(super) done: AtomicI64,
     pub(super) total: AtomicI64,
     pub(super) last_flush_ms: AtomicI64,
@@ -26,6 +27,7 @@ impl RunHandle {
             run_id,
             key,
             cancel: AtomicBool::new(false),
+            interrupted: AtomicBool::new(false),
             done: AtomicI64::new(0),
             total: AtomicI64::new(0),
             last_flush_ms: AtomicI64::new(0),
@@ -41,6 +43,15 @@ impl RunHandle {
 
     pub fn is_cancelled(&self) -> bool {
         self.cancel.load(Ordering::Relaxed)
+    }
+
+    pub(super) fn interrupt(&self) {
+        self.interrupted.store(true, Ordering::Relaxed);
+        self.request_cancel();
+    }
+
+    pub(super) fn is_interrupted(&self) -> bool {
+        self.interrupted.load(Ordering::Relaxed)
     }
 
     /// `total == 0` means "indeterminate".

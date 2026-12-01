@@ -107,7 +107,7 @@ pub async fn run(
     https_handle.graceful_shutdown(Some(std::time::Duration::from_secs(3)));
 
     info!("shutting down: cancelling running jobs + stopping modules");
-    state.jobs.cancel_all();
+    state.jobs.interrupt_all();
     await_jobs_drained(&state).await;
     // Blocking: each module runs its own shutdown hooks.
     let _ = tokio::task::spawn_blocking(move || supervisor.stop_all()).await;

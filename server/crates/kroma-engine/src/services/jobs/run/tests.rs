@@ -53,6 +53,13 @@ fn classify_result_maps_every_outcome() {
     handle.request_cancel();
     let ok2: std::thread::Result<anyhow::Result<()>> = Ok(Ok(()));
     assert_eq!(classify_result(ok2, &handle), ("cancelled", None));
+
+    handle.interrupt();
+    let ok3: std::thread::Result<anyhow::Result<()>> = Ok(Ok(()));
+    assert_eq!(
+        classify_result(ok3, &handle),
+        ("cancelled", Some(db::INTERRUPTED.to_string()))
+    );
 }
 
 fn start(id: &str) -> db::RunStart<'_> {

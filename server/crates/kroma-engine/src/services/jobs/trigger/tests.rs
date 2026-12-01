@@ -8,9 +8,9 @@ use crate::services::jobs::{JobContext, RemoteRun};
 use crate::test_support;
 
 #[test]
-fn cancel_all_on_idle_manager_is_a_noop() {
+fn interrupt_all_on_idle_manager_is_a_noop() {
     let m = JobManager::new();
-    m.cancel_all();
+    m.interrupt_all();
     assert_eq!(m.running_count(), 0);
 }
 
@@ -108,10 +108,11 @@ async fn cancelling_by_key_answers_whether_there_was_a_run_to_cancel() {
 
     let runs = db::list_job_runs(&state.db, "test.remote.cancel", 10).unwrap();
     assert_eq!(runs[0].status, "cancelled");
+    assert_eq!(runs[0].error, None);
 }
 
 #[tokio::test]
-async fn cancel_all_reaches_every_run_at_once() {
+async fn interrupt_all_ends_every_run_as_one_a_restart_cut_short() {
     let state = test_support::test_state();
     for key in ["test.remote.all.a", "test.remote.all.b"] {
         state
@@ -124,13 +125,13 @@ async fn cancel_all_reaches_every_run_at_once() {
     }
     assert_eq!(state.jobs.running_count(), 2);
 
-    state.jobs.cancel_all();
+    state.jobs.interrupt_all();
     wait_idle(&state.jobs).await;
+
     for key in ["test.remote.all.a", "test.remote.all.b"] {
-        assert_eq!(
-            db::list_job_runs(&state.db, key, 10).unwrap()[0].status,
-            "cancelled"
-        );
+        let run = db::list_job_runs(&state.db, key, 10).unwrap().remove(0);
+        assert_eq!(run.status, "cancelled");
+        assert_eq!(run.error.as_deref(), Some(db::INTERRUPTED));
     }
 }
 

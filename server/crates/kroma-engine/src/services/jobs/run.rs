@@ -169,6 +169,7 @@ fn classify_result(
     handle: &RunHandle,
 ) -> (&'static str, Option<String>) {
     match result {
+        Ok(Ok(())) if handle.is_interrupted() => ("cancelled", Some(db::INTERRUPTED.to_string())),
         Ok(Ok(())) if handle.is_cancelled() => ("cancelled", None),
         Ok(Ok(())) => ("success", None),
         Ok(Err(e)) => ("failed", Some(format!("{e:#}"))),
