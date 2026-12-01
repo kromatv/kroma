@@ -18,6 +18,13 @@ pub(super) enum Scalar {
 }
 
 const NUMBERS: [&str; 8] = ["u8", "u16", "u32", "u64", "i32", "i64", "f32", "f64"];
+const WORDS: [(&str, Scalar); 5] = [
+    ("string", Scalar::String),
+    ("bool", Scalar::Bool),
+    ("json", Scalar::Json),
+    ("unit", Scalar::Unit),
+    ("bytes", Scalar::Bytes),
+];
 
 impl Expr {
     pub(super) fn parse(text: &str) -> Result<Self, String> {
@@ -38,18 +45,20 @@ impl Expr {
     }
 
     fn word(text: &str) -> Result<Self, String> {
-        let scalar = match text {
-            "string" => Scalar::String,
-            "bool" => Scalar::Bool,
-            "json" => Scalar::Json,
-            "unit" => Scalar::Unit,
-            "bytes" => Scalar::Bytes,
-            number => match NUMBERS.iter().find(|known| **known == number) {
-                Some(known) => Scalar::Number(known),
-                None => return Self::named(text),
-            },
+        let known = WORDS
+            .into_iter()
+            .find(|(word, _)| *word == text)
+            .map(|(_, scalar)| scalar);
+        let number = || {
+            NUMBERS
+                .into_iter()
+                .find(|number| *number == text)
+                .map(Scalar::Number)
         };
-        Ok(Self::Scalar(scalar))
+        match known.or_else(number) {
+            Some(scalar) => Ok(Self::Scalar(scalar)),
+            None => Self::named(text),
+        }
     }
 
     fn named(text: &str) -> Result<Self, String> {
