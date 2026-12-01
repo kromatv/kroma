@@ -1,8 +1,21 @@
+use serde_json::json;
+
 use super::super::engine::engine_for;
 use super::super::episodes::{enrich_episodes, still_gone};
 use super::support::*;
 use crate::db;
 use crate::db::art_beside::SEASON;
+
+fn asked_on_a_second_pass(tmdb: &crate::test_support::FakeTmdb, langs: &[&str]) -> Vec<String> {
+    let state = state_with_show();
+    with_a_still(&state);
+    enrich_show(&state, langs);
+    let first = tmdb.requests().len();
+
+    enrich_show(&state, langs);
+
+    tmdb.requests()[first..].to_vec()
+}
 
 #[test]
 fn enrich_episodes_stores_text_in_every_language_and_the_guide() {
@@ -100,4 +113,71 @@ fn an_episode_without_a_still_counts_as_gone() {
     let episode = &detail.seasons[0].episodes[0];
 
     assert!(still_gone(&state.config.data_dir, episode));
+}
+
+#[test]
+fn a_season_tmdb_lists_no_cast_for_is_not_asked_about_again() {
+    let tmdb = tmdb_answering_season(json!({
+        "episodes": [{ "episode_number": 1, "name": "Pilot", "air_date": "2008-01-20" }],
+    }));
+
+    let asked = asked_on_a_second_pass(&tmdb, &["en", "fr"]);
+
+    assert_eq!(asked, Vec::<String>::new());
+}
+
+#[test]
+fn a_file_tmdb_does_not_list_is_not_asked_about_again() {
+    let tmdb = tmdb_answering_season(json!({
+        "episodes": [{ "episode_number": 2, "name": "Cat in the Bag", "air_date": "2008-01-27" }],
+        "credits": { "cast": [{ "id": 7, "name": "Bryan", "character": "Walter", "order": 0 }] },
+    }));
+
+    let asked = asked_on_a_second_pass(&tmdb, &["en", "fr"]);
+
+    assert_eq!(asked, Vec::<String>::new());
+}
+
+#[test]
+fn an_episode_tmdb_has_no_still_for_is_not_asked_about_again() {
+    let tmdb = tmdb();
+    let state = state_with_show();
+    enrich_show(&state, &["en", "fr"]);
+    let first = tmdb.requests().len();
+
+    enrich_show(&state, &["en", "fr"]);
+
+    assert_eq!(tmdb.requests()[first..], [] as [String; 0]);
+}
+
+#[test]
+fn a_language_added_since_is_the_only_one_asked_for() {
+    let tmdb = tmdb();
+    let state = state_with_show();
+    with_a_still(&state);
+    enrich_show(&state, &["en"]);
+    let first = tmdb.requests().len();
+
+    enrich_show(&state, &["en", "fr"]);
+
+    let asked = &tmdb.requests()[first..];
+    assert_eq!(asked.len(), 1, "{asked:?}");
+    assert!(asked[0].contains("language=fr"), "{asked:?}");
+}
+
+#[test]
+fn a_language_added_since_gets_its_text_its_gaps_and_the_season_s_characters() {
+    let _tmdb = tmdb();
+    let state = state_with_show();
+    with_a_still(&state);
+    enrich_show(&state, &["en"]);
+
+    enrich_show(&state, &["en", "fr"]);
+
+    let cast = db::translations::resolve_one(&state.db, "season_cast", "s1:1", "fr").unwrap();
+    let stale = db::translations::any_stale(&state.db, "episode", &[EPISODE_ID], &["en", "fr"]);
+    let gap = db::translations::languages_for(&state.db, "episode_guide", "s1:1:2").unwrap();
+    assert_eq!(cast.unwrap().characters, [Some("Walter".to_string())]);
+    assert!(!stale.unwrap());
+    assert!(gap.contains(&"fr".to_string()), "{gap:?}");
 }

@@ -2,16 +2,13 @@ use std::path::Path;
 
 use tracing::warn;
 
-use kroma_domain::metadata::characters_aligned;
-
 use crate::db::{self, Pool};
 use crate::infra::events::{Bus, ServerEvent};
 use crate::infra::image;
 use crate::infra::metadata;
 use crate::model::{ListedEpisode, MediaItem, Metadata};
 
-use super::lang::{primary_lang, season_by_locale};
-use super::seasons::Known;
+use super::seasons::{Known, Source};
 
 // The per-episode still travels in `backdrop_url`, where `backdropFor` finds it.
 pub(super) fn episode_metadata(art: &metadata::EpisodeArt) -> Metadata {
@@ -47,31 +44,14 @@ pub(super) fn enrich_episodes(
         casts: db::season_casts(pool, show_id).unwrap_or_default(),
         gaps: db::season_gaps(pool, show_id).unwrap_or_default(),
     };
+    let source = Source {
+        api_key,
+        language,
+        tv_id,
+        bus,
+    };
     for season in &detail.seasons {
-        let needs = known.needs(season);
-        if !needs.any {
-            continue;
-        }
-        let per_lang = season_by_locale(api_key, langs, tv_id, season.number);
-        if per_lang.is_empty() {
-            continue;
-        }
-        let primary_key = primary_lang(&per_lang, language);
-        let data = &per_lang[&primary_key];
-
-        store_episode_stills(pool, data_dir, bus, &needs.missing, data);
-        store_episode_translations(pool, &per_lang, &season.episodes);
-        store_episode_guide(pool, data_dir, show_id, season.number, &per_lang, data);
-        store_season_cast(
-            pool,
-            data_dir,
-            show_id,
-            season.number,
-            needs.cast,
-            &per_lang,
-            data,
-        );
-        known.store_posters(season.number, &per_lang);
+        known.refresh(&source, season);
     }
 }
 
@@ -94,10 +74,8 @@ pub(super) fn store_episode_guide(
     data_dir: &Path,
     show_id: &str,
     season: u32,
-    per_lang: &std::collections::HashMap<String, metadata::SeasonData>,
     data: &metadata::SeasonData,
 ) {
-    use db::translations::{self, TransData};
     let listed: Vec<ListedEpisode> = data
         .episodes
         .iter()
@@ -114,22 +92,6 @@ pub(super) fn store_episode_guide(
         .collect();
     if let Err(e) = db::replace_episode_guide(pool, show_id, season, &listed) {
         warn!(show = %show_id, season, error = %e, "failed to store the episode guide");
-        return;
-    }
-    for (lang, sdata) in per_lang {
-        for a in &sdata.episodes {
-            let td = TransData {
-                title: a.name.clone(),
-                overview: a.overview.clone(),
-                rev: translations::REV,
-                ..Default::default()
-            };
-            if td.is_empty() {
-                continue;
-            }
-            let id = format!("{show_id}:{season}:{}", a.episode);
-            let _ = translations::put(pool, "episode_guide", &id, lang, translations::TMDB, &td);
-        }
     }
 }
 
@@ -171,68 +133,14 @@ pub(super) fn store_episode_translations(
         let by_num: std::collections::HashMap<u32, &metadata::EpisodeArt> =
             sdata.episodes.iter().map(|a| (a.episode, a)).collect();
         for ep in episodes {
-            let Some(num) = ep.episode else { continue };
-            let Some(art) = by_num.get(&num) else {
-                continue;
-            };
+            let art = ep.episode.and_then(|num| by_num.get(&num));
             let td = TransData {
-                title: art.name.clone(),
-                overview: art.overview.clone(),
+                title: art.and_then(|a| a.name.clone()),
+                overview: art.and_then(|a| a.overview.clone()),
                 rev: translations::REV,
                 ..Default::default()
             };
-            if !td.is_empty() {
-                let _ = translations::put(pool, "episode", &ep.id, lang, translations::TMDB, &td);
-            }
+            let _ = translations::put(pool, "episode", &ep.id, lang, translations::TMDB, &td);
         }
-    }
-}
-
-// Per-language character names are aligned by index to the stored cast, which
-// works because TMDB keeps cast order across languages.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn store_season_cast(
-    pool: &Pool,
-    data_dir: &Path,
-    show_id: &str,
-    season_number: u32,
-    needs_cast: bool,
-    per_lang: &std::collections::HashMap<String, metadata::SeasonData>,
-    data: &metadata::SeasonData,
-) {
-    use db::translations::{self, TransData};
-    if data.cast.is_empty() {
-        return;
-    }
-    if needs_cast {
-        let carrier = image::localize(
-            data_dir,
-            Metadata {
-                cast: data.cast.clone(),
-                ..Metadata::blank()
-            },
-        );
-        if let Err(e) = db::set_season_cast(pool, show_id, season_number, &carrier.cast) {
-            warn!(show = %show_id, season = season_number, error = %e, "failed to store season cast");
-        }
-    }
-    let sc_id = format!("{show_id}:{season_number}");
-    for (lang, sdata) in per_lang {
-        if sdata.cast.is_empty() {
-            continue;
-        }
-        // Aligned to the stored cast rows by person, not by position: the two
-        // responses are the same cast in two languages, and TMDB does not
-        // promise them the same order.
-        let characters = characters_aligned(&data.cast, &sdata.cast);
-        if characters.is_empty() {
-            continue;
-        }
-        let td = TransData {
-            characters,
-            rev: translations::REV,
-            ..Default::default()
-        };
-        let _ = translations::put(pool, "season_cast", &sc_id, lang, translations::TMDB, &td);
     }
 }

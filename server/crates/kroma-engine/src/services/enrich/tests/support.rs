@@ -83,6 +83,13 @@ pub(super) fn tmdb_with_nothing_found() -> FakeTmdb {
     FakeTmdb::start(nothing_found)
 }
 
+pub(super) fn tmdb_answering_season(season: Value) -> FakeTmdb {
+    FakeTmdb::start(move |path| match path {
+        "/tv/1396/season/1" => (200, season.clone()),
+        _ => (404, json!({})),
+    })
+}
+
 pub(super) fn state() -> SharedState {
     crate::test_support::test_state_with_tmdb("key")
 }
@@ -97,6 +104,28 @@ pub(super) fn state_with_show() -> SharedState {
     let state = state();
     seed_show_episode(&state, SHOW_ID, EPISODE_ID);
     state
+}
+
+pub(super) fn with_a_still(state: &SharedState) {
+    let still = crate::model::Metadata {
+        backdrop_url: Some("https://img.example/still.jpg".into()),
+        ..crate::model::Metadata::blank()
+    };
+    db::set_item_metadata(&state.db, EPISODE_ID, &still).unwrap();
+}
+
+pub(super) fn enrich_show(state: &SharedState, langs: &[&str]) {
+    let eng = super::super::engine::engine_for(state, "key".into());
+    super::super::episodes::enrich_episodes(
+        &eng.pool,
+        "key",
+        "en-US",
+        langs,
+        &eng.data_dir,
+        &eng.bus,
+        SHOW_ID,
+        SHOW_TMDB,
+    );
 }
 
 pub(super) fn tmdb_id_of_movie(state: &SharedState) -> Option<u64> {
