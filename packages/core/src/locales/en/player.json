@@ -1,6 +1,13 @@
 {
   "player.activityArtwork": "Artwork {done}/{total}",
   "player.activityScanning": "Scanning the library…",
+  "player.ambient": "Ambient light",
+  "player.ambientHigh": "High",
+  "player.ambientHint": "Lights the space the picture leaves empty with the colours at its edges, the way lights behind a television do. The higher the setting, the faster the light follows the film.",
+  "player.ambientIntense": "Intense",
+  "player.ambientModerate": "Moderate",
+  "player.ambientOff": "Off",
+  "player.ambientSubtle": "Subtle",
   "player.audioAdjusted": "{codec} audio converted to stereo AAC",
   "player.audioFilterBoost": "Boost",
   "player.audioFilterHint": "Standard evens out the volume swings; night mode clamps loud peaks hard, for late viewing or headphones; boost lifts the level past maximum, for a track that is simply too quiet.",

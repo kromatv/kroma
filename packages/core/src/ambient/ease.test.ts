@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { easeColors } from './ease';
+
+const RED = [1, 0, 0] as const;
+const BLUE = [0, 0, 1] as const;
+
+const blueAfterOneStep = (intensity: 'subtle' | 'intense') =>
+  easeColors([RED], [BLUE], { elapsedMs: 40, intensity })[0]?.[2] ?? 0;
+
+describe('easeColors', () => {
+  it('takes the new colours as they are when there is nothing to ease from', () => {
+    expect(easeColors(null, [RED], { elapsedMs: 40, intensity: 'subtle' })).toEqual([RED]);
+  });
+
+  it('moves part of the way in one step', () => {
+    const [eased] = easeColors([RED], [BLUE], { elapsedMs: 40, intensity: 'moderate' });
+
+    expect(eased?.[2]).toBeGreaterThan(0);
+    expect(eased?.[2]).toBeLessThan(0.2);
+  });
+
+  it('follows faster the more intense it is', () => {
+    expect(blueAfterOneStep('intense')).toBeGreaterThan(blueAfterOneStep('subtle'));
+  });
+
+  it('lands in the same place in one long step as in many short ones', () => {
+    let many = easeColors([RED], [BLUE], { elapsedMs: 0, intensity: 'high' });
+    for (let i = 0; i < 10; i += 1) {
+      many = easeColors(many, [BLUE], { elapsedMs: 20, intensity: 'high' });
+    }
+
+    const once = easeColors([RED], [BLUE], { elapsedMs: 200, intensity: 'high' });
+
+    expect(many[0]?.[2]).toBeCloseTo(once[0]?.[2] ?? 0, 6);
+  });
+
+  it('starts over when the zones change', () => {
+    expect(easeColors([RED], [BLUE, BLUE], { elapsedMs: 10, intensity: 'subtle' })).toEqual([
+      BLUE,
+      BLUE,
+    ]);
+  });
+});

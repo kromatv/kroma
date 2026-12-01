@@ -89,6 +89,7 @@ function Root({
     onStageLayout,
     statsOn,
     setStatsOn,
+    ambient,
     panelRef,
     locked,
     closeFromChrome,
@@ -139,6 +140,7 @@ function Root({
             controller={c}
             stageSize={stageSize}
             settingsShrink={settingsShrink}
+            ambient={ambient.mode}
             appearance={appearance}
             clearance={cueClearance}
             locked={locked}
@@ -263,6 +265,7 @@ function Root({
               onToggleStats={() => setStatsOn((shown) => !shown)}
               subtitleGen={subtitleGen}
               onReport={onReport}
+              ambient={ambient.light}
               overflow={metrics.overflow}
               onControl={runOverflow}
               onClose={() => nav.closeOverlay()}

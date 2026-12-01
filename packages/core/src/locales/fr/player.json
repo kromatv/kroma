@@ -1,6 +1,13 @@
 {
   "player.activityArtwork": "Affiches : {done} sur {total}",
   "player.activityScanning": "Analyse de la bibliothèque…",
+  "player.ambient": "Lumière d'ambiance",
+  "player.ambientHigh": "Élevée",
+  "player.ambientHint": "Éclaire l'espace que l'image laisse vide avec les couleurs de ses bords, comme des lampes placées derrière un téléviseur. Plus le réglage est élevé, plus la lumière suit vite le film.",
+  "player.ambientIntense": "Intense",
+  "player.ambientModerate": "Modérée",
+  "player.ambientOff": "Désactivée",
+  "player.ambientSubtle": "Douce",
   "player.audioAdjusted": "Son {codec} converti en AAC stéréo",
   "player.audioFilterBoost": "Amplification",
   "player.audioFilterHint": "Standard égalise les écarts de volume. Le mode nuit atténue fortement les sons forts, pour regarder tard ou au casque. L'amplification pousse le niveau au-delà du maximum, pour une piste vraiment trop faible.",

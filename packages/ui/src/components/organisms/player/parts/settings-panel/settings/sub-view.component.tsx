@@ -8,11 +8,13 @@
 // PanelHandle); `onBack` returns to the menu.
 
 import type { Ref } from 'react';
+import type { AmbientLight } from '#ui/components/organisms/player/lib/ambient-light';
 import type { PanelHandle } from '#ui/components/organisms/player/lib/nav';
 import type { SubtitleAppearance } from '#ui/components/organisms/player/lib/subtitle-appearance';
 import type { Chapter, PlayerController } from '#ui/components/organisms/player/types';
 import type { StoryboardTile } from '#ui/services/storyboard.hook';
 import type { PlayerReportCategory } from '../../../media-types';
+import { AmbientPanel } from './ambient-panel.component';
 import { AudioFilterPanel } from './audio-filter-panel.component';
 import { AudioPanel } from './audio-panel.component';
 import { ChaptersPanel } from './chapters-panel.component';
@@ -33,6 +35,7 @@ export interface SubViewProps {
   onAppearanceChange: (p: Partial<SubtitleAppearance>) => void;
   subtitleGen: SubtitleGenBundle;
   onReport?: (category: PlayerReportCategory) => Promise<void>;
+  ambient?: AmbientLight;
   onBack: () => void;
   onClose: () => void;
   ref?: Ref<PanelHandle>;
@@ -40,6 +43,23 @@ export interface SubViewProps {
 
 function reportPanel(onReport: SubViewProps['onReport']) {
   return onReport ? <ReportPanel onReport={onReport} /> : null;
+}
+
+function enginePanel(c: PlayerController, onBack: () => void) {
+  return c.engines ? (
+    <QualityPanel
+      qualities={c.engines}
+      current={c.engineId ?? ''}
+      onSelect={(id) => c.setEngine?.(id)}
+      onBack={onBack}
+    />
+  ) : null;
+}
+
+function ambientPanel(ambient: SubViewProps['ambient'], onBack: () => void) {
+  return ambient ? (
+    <AmbientPanel value={ambient.mode} onSelect={ambient.choose} onBack={onBack} />
+  ) : null;
 }
 
 export function SubView({
@@ -51,6 +71,7 @@ export function SubView({
   onAppearanceChange,
   subtitleGen,
   onReport,
+  ambient,
   onBack,
   onClose,
   ref,
@@ -79,14 +100,7 @@ export function SubView({
       );
     // The engine picker is a quality picker: both pick one id from a labelled list.
     case 'engine':
-      return c.engines ? (
-        <QualityPanel
-          qualities={c.engines}
-          current={c.engineId ?? ''}
-          onSelect={(id) => c.setEngine?.(id)}
-          onBack={onBack}
-        />
-      ) : null;
+      return enginePanel(c, onBack);
     case 'audio':
       return (
         <AudioPanel
@@ -121,6 +135,8 @@ export function SubView({
       );
     case 'report':
       return reportPanel(onReport);
+    case 'ambient':
+      return ambientPanel(ambient, onBack);
     case 'speed':
       return <SpeedPanel rate={c.rate} onSelect={(r) => c.setRate(r)} onBack={onBack} />;
     default:

@@ -40,6 +40,7 @@ export const IconDelete = glyph('trash', 16, 1.8);
 export const IconStats = glyph('chart-bar', 22, 1.8);
 export const IconQuality = glyph('badge-4k', 22, 1.8);
 export const IconAudioFilter = glyph('adjustments-horizontal', 22, 1.8);
+export const IconAmbient = glyph('bulb', 22, 1.8);
 export const IconAppearance = glyph('typography', 22, 1.8);
 export const IconSpeed = glyph('gauge', 22, 1.8);
 export const IconChapters = glyph('list-details', 22, 1.8);

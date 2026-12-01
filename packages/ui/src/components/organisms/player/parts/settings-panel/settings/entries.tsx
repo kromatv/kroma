@@ -10,11 +10,13 @@
 import { langName } from '@kromatv/core';
 import type { MessageKey } from '@kromatv/i18n';
 import type { ReactNode } from 'react';
+import { type AmbientLight, ambientLabel } from '#ui/components/organisms/player/lib/ambient-light';
 import { audioFilterLabels } from '#ui/components/organisms/player/lib/audio-filter';
 import { currentChapter } from '#ui/components/organisms/player/lib/chapters';
 import type { ControlId } from '#ui/components/organisms/player/lib/nav';
 import { subtitleName } from '#ui/components/organisms/player/lib/subtitle-name';
 import {
+  IconAmbient,
   IconAppearance,
   IconAudioFilter,
   IconAudioTrack,
@@ -46,6 +48,7 @@ export type View =
   | 'engine'
   | 'audio'
   | 'audioFilter'
+  | 'ambient'
   | 'subtitles'
   | 'appearance'
   | 'speed'
@@ -118,6 +121,25 @@ function chapterEntries(
   });
 }
 
+function ambientEntries(
+  t: T,
+  at: Readonly<{ ambient?: AmbientLight; go: (view: View) => void }>,
+): Entry[] {
+  const mode = at.ambient?.mode;
+  if (!mode) {
+    return [];
+  }
+  return [
+    {
+      id: 'ambient',
+      icon: <IconAmbient />,
+      label: t('player.ambient'),
+      value: ambientLabel(t, mode),
+      activate: () => at.go('ambient'),
+    },
+  ];
+}
+
 /** Every setting the panel offers, in the order it is read. */
 export function menuEntries(
   t: T,
@@ -127,6 +149,7 @@ export function menuEntries(
     onToggleStats: () => void;
     canReport: boolean;
     chapters: readonly Chapter[];
+    ambient?: AmbientLight;
     go: (view: View) => void;
   }>,
 ): Entry[] {
@@ -177,6 +200,7 @@ export function menuEntries(
       label: t('player.subAppearance'),
       activate: () => at.go('appearance'),
     },
+    ...ambientEntries(t, at),
     {
       id: 'speed',
       icon: <IconSpeed />,

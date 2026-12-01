@@ -36,6 +36,9 @@ export interface PlayerFlags {
   /** The subtitle and audio-track pickers. Default on; off for a clip with one
    *  sound and no subtitles, such as a trailer. */
   tracks?: boolean;
+  /** The glow the picture casts into the stage it leaves empty, and its setting.
+   *  Drawn only over an in-page `<video>`, the one surface the page can read. */
+  ambient?: boolean;
 }
 
 export const WEB_FLAGS: PlayerFlags = {
@@ -44,6 +47,7 @@ export const WEB_FLAGS: PlayerFlags = {
   fullscreen: true,
   pointer: true,
   arrowSeek: true,
+  ambient: true,
 };
 export const TV_FLAGS: PlayerFlags = {
   volume: false,

@@ -3,6 +3,7 @@
 // is here is what neither of those owns - the rules built on top of them.
 export * from './age-rating';
 export * from './airdate';
+export * from './ambient';
 export * from './auth';
 export * from './browse';
 export * from './browse-languages';

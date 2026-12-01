@@ -16,6 +16,7 @@ import { Animated, Pressable } from 'react-native';
 import { PANEL_MAX, scaler } from '#ui/components/organisms/player/lib/metrics';
 import type { ControlId, PanelHandle } from '#ui/components/organisms/player/lib/nav';
 import { playerStyle } from '#ui/components/organisms/player/lib/style';
+import type { AmbientLight } from '#ui/components/organisms/player/lib/ambient-light';
 import type { SubtitleAppearance } from '#ui/components/organisms/player/lib/subtitle-appearance';
 import { VIRTUAL_FOCUS } from '#ui/lib/player/virtual-focus';
 import type { Chapter, PlayerController } from '#ui/components/organisms/player/types';
@@ -55,6 +56,8 @@ interface SettingsPanelProps {
    *  host provides this, so a surface with its own reporting flow (or none) is
    *  unaffected. */
   onReport?: (category: PlayerReportCategory) => Promise<void>;
+  /** The glow around the picture. The menu grows its row only when the stage can draw one. */
+  ambient?: AmbientLight;
   /** The panel's width in px, from `panelGeometry` - the whole stage once a 44%
    *  panel would be too narrow to read. */
   width?: number;
@@ -100,6 +103,7 @@ export function SettingsPanel({
   onToggleStats,
   subtitleGen,
   onReport,
+  ambient,
   overflow,
   onControl,
   width,
@@ -137,6 +141,7 @@ export function SettingsPanel({
       onToggleStats,
       canReport: Boolean(onReport),
       chapters,
+      ambient,
       go: setView,
     }),
   ];
@@ -204,6 +209,7 @@ export function SettingsPanel({
                 onAppearanceChange={onAppearanceChange}
                 subtitleGen={subtitleGen}
                 onReport={onReport}
+                ambient={ambient}
                 onBack={backToMenu}
                 onClose={onClose}
               />
