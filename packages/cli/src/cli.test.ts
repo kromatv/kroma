@@ -29,6 +29,7 @@ describe('cli', () => {
       'serve',
       'stamp',
       'release',
+      'publish',
     ]);
   });
 });

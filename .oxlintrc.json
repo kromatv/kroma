@@ -401,6 +401,7 @@
         "**/*.config.mjs",
         "**/vite/**",
         "apps/lingua/src/server/log.ts",
+        "apps/modules/src/lib/log.ts",
         "packages/ui/src/lib/dev-warning.ts"
       ],
       "rules": {

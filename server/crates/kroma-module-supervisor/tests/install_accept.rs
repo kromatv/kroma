@@ -16,6 +16,7 @@ fn offered(accept: Accept<'_>) -> Source<'_> {
         kind: "registry",
         url: None,
         official: true,
+        signer: None,
         accept,
         dev: false,
     }

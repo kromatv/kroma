@@ -10,13 +10,14 @@ const HOST_TOKEN: &str = "test-host-token";
 
 const BRIDGE: &str = "tv.kroma.bridge";
 
-const CORE_ONLY: [&str; 6] = [
+const CORE_ONLY: [&str; 7] = [
     "smtpPassword",
     "llmApiKey",
     "notifications.vapid.privateKey",
     "notifications.apns.keyP8",
     "notifications.fcm.serviceAccount",
     "moduleRegistryUrl",
+    "moduleCommunityRegistry",
 ];
 
 fn bridge_declaring(t: &TestApp, settings: &str) -> String {

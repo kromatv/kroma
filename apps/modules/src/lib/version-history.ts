@@ -5,12 +5,14 @@ import {
   RegistryVersion,
 } from '@kromatv/registry';
 import { z } from 'zod';
-import { DEFAULT_REPO, type Env, edgeCache, githubHeaders, jsonResponse } from '#site/lib/source';
+import { report } from '#site/lib/log';
+import { DEFAULT_REPO, type Env, githubHeaders, throughEdge } from '#site/lib/source';
 
-const CACHE_FRESH = 'https://kroma-modules.cache/history-fresh';
-const CACHE_STALE = 'https://kroma-modules.cache/history-stale';
-const FRESH_TTL = 300;
-const STALE_TTL = 604_800;
+const HISTORY_COPIES = {
+  fresh: 'https://kroma-modules.cache/history-fresh',
+  stale: 'https://kroma-modules.cache/history-stale',
+  maxAge: 300,
+};
 
 const Envelope = z.object({
   schema: z.literal(HISTORY_SCHEMA),
@@ -31,24 +33,10 @@ async function fetchUpstream(env: Env | undefined): Promise<string> {
 }
 
 async function load(env: Env | undefined, waitUntil: (p: Promise<unknown>) => void) {
-  const cache = edgeCache();
-  const hit = await cache?.match(CACHE_FRESH);
-  if (hit) {
-    return hit.text();
-  }
   try {
-    const body = await fetchUpstream(env);
-    if (cache) {
-      waitUntil(cache.put(CACHE_FRESH, jsonResponse(body, FRESH_TTL)));
-      waitUntil(cache.put(CACHE_STALE, jsonResponse(body, STALE_TTL)));
-    }
-    return body;
+    return await throughEdge(HISTORY_COPIES, () => fetchUpstream(env), waitUntil);
   } catch (err) {
-    const stale = await cache?.match(CACHE_STALE);
-    if (stale) {
-      return stale.text();
-    }
-    console.error('version history unavailable', err);
+    report('version history unavailable', err);
     return null;
   }
 }

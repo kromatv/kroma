@@ -125,8 +125,7 @@ requirements.
 ```bash
 bunx @kromatv/sdk create            # a few questions, then a project ready to run
 cd tv.acme.notes
-bunx kroma login http://localhost:4040   # once; an account with settings.manage
-bunx kroma dev                      # build, install on your server, rebuild on every save
+bunx kroma dev                      # build, install on a server, rebuild on every save
 bunx kroma check                    # manifest, types, clippy
 bunx kroma build                    # dist/modules/tv.acme.notes.kmod
 ```
@@ -136,7 +135,9 @@ renders with its own design system, `server/` the component the server runs.
 The page's runtime is the app's, injected when the module loads, so the
 package holds types only; `kroma build` refuses an import the app does not
 provide. `kroma dev` uploads a debug build to whichever server you signed in
-to, this machine or the NAS, and again on every save. The authoring guide is
+to with `kroma login`, this machine or the NAS, and again on every save. With
+no server running here, it starts a throwaway one from the published Docker
+image and signs in to it. The authoring guide is
 [modules/README.md](modules/README.md); how the package is built and released
 is [docs/module-sdk-publishing.md](docs/module-sdk-publishing.md).
 

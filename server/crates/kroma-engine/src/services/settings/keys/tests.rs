@@ -90,6 +90,7 @@ fn the_mail_llm_push_and_registry_keys_are_the_cores_alone() {
         "notifications.fcm.serviceAccount",
         "moduleRegistries",
         "moduleRegistryUrl",
+        "moduleCommunityRegistry",
     ] {
         assert_eq!(
             reach_of_setting(key),

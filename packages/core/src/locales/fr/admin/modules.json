@@ -123,6 +123,8 @@
   "admin.modulesVersion": "Version",
   "admin.registriesAdd": "Ajouter un registre",
   "admin.registriesCheck": "Vérifier",
+  "admin.registriesCommunity": "Communauté",
+  "admin.registriesCommunityDesc": "Des modules d'auteurs indépendants, référencés sur modules.kroma.tv après relecture. Ce n'est pas KROMA qui les développe, mais ils s'installent avec les mêmes vérifications que les autres.",
   "admin.registriesHttps": "L'URL d'un registre doit commencer par https://",
   "admin.registriesModuleCount": "Modules : {count}",
   "admin.registriesName": "Nom",
