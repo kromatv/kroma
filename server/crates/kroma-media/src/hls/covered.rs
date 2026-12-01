@@ -40,8 +40,10 @@ impl Serving {
         self.0.lock().await.get(asked).cloned()
     }
 
-    pub(super) async fn note(&self, asked: &str, answer: Answer) {
-        self.0.lock().await.insert(asked.to_string(), answer);
+    pub(super) async fn note(&self, asked: &str, answer: Answer) -> bool {
+        let serving = answer.key.clone();
+        let was = self.0.lock().await.insert(asked.to_string(), answer);
+        was.is_none_or(|was| was.key != serving)
     }
 
     pub(super) async fn forget(&self, asked: &str) {
@@ -264,6 +266,23 @@ mod tests {
 
         assert_eq!(again.answer.key, "itA:copy:0:a0");
         assert_eq!(again.start, 12.0);
+    }
+
+    #[tokio::test]
+    async fn a_key_is_new_only_the_first_time_a_session_answers_it() {
+        let serving = Serving::default();
+
+        let first = serving
+            .note("itA:copy:300:a0", answered_by("itA:copy:0:a0", 300))
+            .await;
+        let reload = serving
+            .note("itA:copy:300:a0", answered_by("itA:copy:0:a0", 300))
+            .await;
+        let moved = serving
+            .note("itA:copy:300:a0", answered_by("itA:copy:250:a0", 50))
+            .await;
+
+        assert_eq!((first, reload, moved), (true, false, true));
     }
 
     #[tokio::test]

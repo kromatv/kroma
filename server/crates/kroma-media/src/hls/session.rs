@@ -21,7 +21,7 @@ use tracing::{info, warn};
 use super::admission::{max_live_transcodes, Refusal};
 use super::Asked;
 use super::carried::Carried;
-use super::covered::{Answer, Serving};
+use super::covered::{Answer, Covered, Serving};
 use super::ffmpeg::{detect_burst, spawn_stream};
 use super::hwaccel::Pipeline;
 use super::live::Plan;
@@ -123,10 +123,7 @@ impl Sessions {
     ) -> Result<(Vec<u8>, f64), Refusal> {
         let start_secs = asked.anchor as f64;
         if let Some(reused) = self.reuse(key, start_secs).await {
-            reused.session.touch().await;
-            self.serving.note(key, reused.answer.clone()).await;
-            info!(session = %key, serving = %reused.answer.key, "answered a re-anchor out of a running session");
-            return Ok((ended(&reused.session, reused.playlist).await, reused.start));
+            return Ok(self.answered(key, reused).await);
         }
         self.serving.forget(key).await;
         let session = self.ensure(key, asked).await?;
@@ -147,6 +144,14 @@ impl Sessions {
             }
             sleep(Duration::from_millis(80)).await;
         }
+    }
+
+    async fn answered(&self, key: &str, reused: Covered) -> (Vec<u8>, f64) {
+        reused.session.touch().await;
+        if self.serving.note(key, reused.answer.clone()).await {
+            info!(session = %key, serving = %reused.answer.key, "answered a re-anchor out of a running session");
+        }
+        (ended(&reused.session, reused.playlist).await, reused.start)
     }
 
     /// A finished playlist gains `#EXT-X-ENDLIST` so it becomes seekable VOD; a
