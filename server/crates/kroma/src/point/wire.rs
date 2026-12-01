@@ -11,7 +11,7 @@ where
     D: Deserializer<'de>,
     T: Deserialize<'de> + Default,
 {
-    Ok(Option::<T>::deserialize(deserializer)?.unwrap_or_default())
+    Option::<T>::deserialize(deserializer).map(Option::unwrap_or_default)
 }
 
 /// Whether `value` is its type's default, for a field left out when empty.

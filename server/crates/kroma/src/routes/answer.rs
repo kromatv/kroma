@@ -62,3 +62,46 @@ impl<T: Answer> Answer for Result<T, Error> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn a_json_answer_is_described_as_its_inner_type() {
+        let mut types = Types::default();
+
+        let described = <Json<u32>>::describe(&mut types);
+
+        assert_eq!(described, Some(json!({ "type": "integer" })));
+    }
+
+    #[test]
+    fn a_json_answer_answers_ok() {
+        let response = Json(7_u32).answer();
+
+        assert_eq!(response.status(), StatusCode::OK);
+    }
+
+    #[test]
+    fn unit_answers_no_content_and_describes_no_body() {
+        let mut types = Types::default();
+
+        let described = <()>::describe(&mut types);
+        let response = ().answer();
+
+        assert_eq!(described, None);
+        assert_eq!(response.status(), StatusCode::NO_CONTENT);
+    }
+
+    #[test]
+    fn a_failed_result_answers_its_error() {
+        let failed: Result<u32, Error> = Err(Error::not_found("note.missing"));
+
+        let response = failed.answer();
+
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    }
+}

@@ -74,21 +74,28 @@ pub fn object(fields: Vec<(&'static str, Value, bool)>) -> Value {
     json!({ "type": "object", "properties": properties, "required": required })
 }
 
-/// One field of a struct, required unless its type is optional.
-pub fn field<T: Wire + ?Sized>(
-    types: &mut Types,
-    name: &'static str,
-) -> (&'static str, Value, bool) {
-    (name, T::schema(types), !T::OPTIONAL)
+macro_rules! field_of {
+    ($(#[$doc:meta])* $name:ident, $required:expr) => {
+        $(#[$doc])*
+        pub fn $name<T: Wire + ?Sized>(
+            types: &mut Types,
+            name: &'static str,
+        ) -> (&'static str, Value, bool) {
+            (name, T::schema(types), $required)
+        }
+    };
 }
 
-/// One field of a struct that serde may leave out.
-pub fn skippable<T: Wire + ?Sized>(
-    types: &mut Types,
-    name: &'static str,
-) -> (&'static str, Value, bool) {
-    (name, T::schema(types), false)
-}
+field_of!(
+    /// One field of a struct, required unless its type is optional.
+    field,
+    !T::OPTIONAL
+);
+field_of!(
+    /// One field of a struct that serde may leave out.
+    skippable,
+    false
+);
 
 /// The schema of an enum whose variants are all units, by their wire names.
 pub fn one_of(names: &[&str]) -> Value {
@@ -183,41 +190,4 @@ impl Wire for Cow<'_, str> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_named_type_is_described_once_and_referred_to() {
-        let mut types = Types::default();
-
-        let first = types.named("Note", "a::Note", |_| json!({ "type": "object" }));
-        let second = types.named("Note", "a::Note", |_| json!({ "type": "never" }));
-
-        assert_eq!(first, json!({ "$ref": "#/types/Note" }));
-        assert_eq!(second, first);
-        assert_eq!(types.into_map()["Note"], json!({ "type": "object" }));
-    }
-
-    #[test]
-    fn a_second_type_with_the_same_name_is_kept_under_its_full_path() {
-        let mut types = Types::default();
-        types.named("Status", "a::Status", |_| json!({ "enum": ["on"] }));
-
-        let other = types.named("Status", "b::Status", |_| json!({ "enum": ["off"] }));
-
-        assert_eq!(other, json!({ "$ref": "#/types/b__Status" }));
-        assert_eq!(types.into_map().len(), 2);
-    }
-
-    #[test]
-    fn an_optional_field_is_not_required() {
-        let mut types = Types::default();
-
-        let described = object(vec![
-            field::<String>(&mut types, "body"),
-            field::<Option<String>>(&mut types, "note"),
-        ]);
-
-        assert_eq!(described["required"], json!(["body"]));
-    }
-}
+mod tests;

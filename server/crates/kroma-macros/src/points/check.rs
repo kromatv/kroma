@@ -72,24 +72,29 @@ fn answer(method: &MethodDef, at: &str, types: &Types) -> Result<(), String> {
 
 fn type_def(def: &TypeDef, types: &Types) -> Result<(), String> {
     let at = format!("type `{}`", def.name);
-    if !is_type_name(&def.name)
-        || TAKEN_TYPE_NAMES.contains(&def.name.as_str())
-        || def.name == "POINT"
-    {
-        return Err(format!(
-            "{at}: a type name is PascalCase and not Point, Peer or Provider"
-        ));
-    }
+    type_name(&def.name, &at)?;
     match &def.shape {
         Shape::Struct(fields) => struct_fields(fields, &at, types),
-        Shape::Enum { values, other } => {
-            unique(values.iter().map(|v| pascal(v)), &at)?;
-            match values.contains(other) {
-                true => Ok(()),
-                false => Err(format!("{at}: `other` is not one of its values")),
-            }
-        }
+        Shape::Enum { values, other } => string_enum(values, other, &at),
         Shape::Union { .. } => union(def, &at, types),
+    }
+}
+
+fn type_name(name: &str, at: &str) -> Result<(), String> {
+    let taken = TAKEN_TYPE_NAMES.contains(&name) || name == "POINT";
+    match is_type_name(name) && !taken {
+        true => Ok(()),
+        false => Err(format!(
+            "{at}: a type name is PascalCase and not Point, Peer or Provider"
+        )),
+    }
+}
+
+fn string_enum(values: &[String], other: &str, at: &str) -> Result<(), String> {
+    unique(values.iter().map(|v| pascal(v)), at)?;
+    match values.iter().any(|value| value == other) {
+        true => Ok(()),
+        false => Err(format!("{at}: `other` is not one of its values")),
     }
 }
 
@@ -128,25 +133,31 @@ fn variant(
 ) -> Result<(), String> {
     match &variant.body {
         VariantBody::Unit => Ok(()),
-        VariantBody::Newtype(expr) => {
-            value(expr, at, types)?;
-            match tag.is_none() || names_a_struct(expr, types) {
-                true => Ok(()),
-                false => Err(format!("{at}: a tagged union wraps only a struct type")),
-            }
-        }
-        VariantBody::Struct(fields) => {
-            if fields
-                .iter()
-                .any(|f| f.secret || Some(f.wire.as_str()) == tag)
-            {
-                return Err(format!(
-                    "{at}: a variant field is neither `secret` nor the tag"
-                ));
-            }
-            struct_fields(fields, at, types)
-        }
+        VariantBody::Newtype(expr) => newtype((expr, tag), at, types),
+        VariantBody::Struct(fields) => variant_fields((fields, tag), at, types),
     }
+}
+
+fn newtype((expr, tag): (&Expr, Option<&str>), at: &str, types: &Types) -> Result<(), String> {
+    value(expr, at, types)?;
+    match tag.is_none() || names_a_struct(expr, types) {
+        true => Ok(()),
+        false => Err(format!("{at}: a tagged union wraps only a struct type")),
+    }
+}
+
+fn variant_fields(
+    (fields, tag): (&[Field], Option<&str>),
+    at: &str,
+    types: &Types,
+) -> Result<(), String> {
+    let reserved = |field: &Field| field.secret || Some(field.wire.as_str()) == tag;
+    if fields.iter().any(reserved) {
+        return Err(format!(
+            "{at}: a variant field is neither `secret` nor the tag"
+        ));
+    }
+    struct_fields(fields, at, types)
 }
 
 fn names_a_struct(expr: &Expr, types: &Types) -> bool {

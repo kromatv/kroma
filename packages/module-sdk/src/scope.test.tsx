@@ -4,7 +4,7 @@ import { I18nProvider } from '@kromatv/ui';
 import { act, render, screen } from '@testing-library/react';
 import { type ReactNode, Suspense } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ModuleScope, ModuleSharedProvider, useT } from './scope';
+import { ModuleScope, ModuleSharedProvider, useScopedModuleId, useT } from './scope';
 
 const MODULE_ID = 'tv.kroma.probe';
 
@@ -72,6 +72,24 @@ describe('useT inside a module', () => {
     mount(<Message messageKey="probe.own" />, 'tv.kroma.other');
 
     expect(screen.getByText('probe.own')).toBeTruthy();
+  });
+});
+
+function ScopedId() {
+  return <span>{useScopedModuleId()}</span>;
+}
+
+describe('useScopedModuleId', () => {
+  it('names the module the host is rendering', () => {
+    mount(<ScopedId />);
+
+    expect(screen.getByText(MODULE_ID)).toBeTruthy();
+  });
+
+  it('refuses a page the host did not mount as a module', () => {
+    expect(() => mount(<ScopedId />, null)).toThrow(
+      'a module hook must be used inside a module page',
+    );
   });
 });
 

@@ -1,37 +1,62 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 use syn::ext::IdentExt;
-use syn::{Data, DataEnum, DeriveInput, Fields, FieldsNamed, Ident};
+use syn::{
+    Data, DataEnum, DeriveInput, Field, Fields, FieldsNamed, Generics, Ident, Type, Variant,
+};
 
+use super::case::Rename;
 use super::serde_attrs::{SerdeAttrs, serde_attrs};
 
 pub(super) fn expand(input: TokenStream) -> syn::Result<TokenStream> {
     let input: DeriveInput = syn::parse2(input)?;
-    if !input.generics.params.is_empty() {
-        return Err(syn::Error::new_spanned(
-            &input.generics,
-            "`Wire` is derived for a type without generic parameters",
-        ));
-    }
+    refuse_generics(&input.generics)?;
     let container = serde_attrs(&input.attrs)?;
+    let body = body_of(&input, &container)?;
     let name = &input.ident;
-    let body = match &input.data {
-        Data::Struct(data) => match &data.fields {
-            Fields::Named(fields) if container.transparent && fields.named.len() == 1 => {
-                newtype(&fields.named[0].ty)
-            }
-            Fields::Named(fields) => named(name, described_fields(fields, &container)?),
-            Fields::Unnamed(fields) if fields.unnamed.len() == 1 => newtype(&fields.unnamed[0].ty),
-            _ => return Err(refusal(name)),
-        },
-        Data::Enum(data) => named(name, described_variants(name, data, &container)?),
-        Data::Union(_) => return Err(refusal(name)),
-    };
     Ok(quote! {
         impl ::kroma::Wire for #name {
             #body
         }
     })
+}
+
+fn refuse_generics(generics: &Generics) -> syn::Result<()> {
+    if generics.params.is_empty() {
+        return Ok(());
+    }
+    Err(syn::Error::new_spanned(
+        generics,
+        "`Wire` is derived for a type without generic parameters",
+    ))
+}
+
+fn body_of(input: &DeriveInput, container: &SerdeAttrs) -> syn::Result<TokenStream> {
+    let name = &input.ident;
+    match &input.data {
+        Data::Struct(data) => struct_body(name, &data.fields, container),
+        Data::Enum(data) => Ok(named(name, described_variants(name, data, container)?)),
+        Data::Union(_) => Err(refusal(name)),
+    }
+}
+
+fn struct_body(name: &Ident, fields: &Fields, container: &SerdeAttrs) -> syn::Result<TokenStream> {
+    if let Some(inner) = newtype_of(fields, container) {
+        return Ok(newtype(inner));
+    }
+    match fields {
+        Fields::Named(fields) => Ok(named(name, described_fields(fields, container)?)),
+        _ => Err(refusal(name)),
+    }
+}
+
+fn newtype_of<'a>(fields: &'a Fields, container: &SerdeAttrs) -> Option<&'a Type> {
+    let sole = match fields {
+        Fields::Named(fields) if container.transparent => &fields.named,
+        Fields::Unnamed(fields) => &fields.unnamed,
+        _ => return None,
+    };
+    (sole.len() == 1).then(|| &sole[0].ty)
 }
 
 fn refusal(name: &Ident) -> syn::Error {
@@ -50,7 +75,7 @@ fn named(name: &Ident, describe: TokenStream) -> TokenStream {
     }
 }
 
-fn newtype(inner: &syn::Type) -> TokenStream {
+fn newtype(inner: &Type) -> TokenStream {
     quote! {
         const OPTIONAL: bool = <#inner as ::kroma::Wire>::OPTIONAL;
 
@@ -61,42 +86,45 @@ fn newtype(inner: &syn::Type) -> TokenStream {
 }
 
 fn described_fields(fields: &FieldsNamed, container: &SerdeAttrs) -> syn::Result<TokenStream> {
-    let mut described = Vec::new();
-    for field in &fields.named {
-        let attrs = serde_attrs(&field.attrs)?;
-        if attrs.flattened {
-            return Err(syn::Error::new_spanned(
-                field,
-                "`Wire` does not describe a flattened field",
-            ));
-        }
-        if attrs.skipped {
-            continue;
-        }
-        let ident = field
-            .ident
-            .as_ref()
-            .map(|i| i.unraw().to_string())
-            .unwrap_or_default();
-        let wire_name = attrs
-            .rename
-            .clone()
-            .unwrap_or_else(|| match container.rename_all {
-                Some(rule) => rule.field(&ident),
-                None => ident.clone(),
-            });
-        let ty = &field.ty;
-        let helper = if attrs.skippable {
-            quote!(skippable)
-        } else {
-            quote!(field)
-        };
-        described.push(quote! { ::kroma::__private::#helper::<#ty>(types, #wire_name) });
-    }
+    let described: Vec<TokenStream> = fields
+        .named
+        .iter()
+        .filter_map(|field| described_field(field, container).transpose())
+        .collect::<syn::Result<_>>()?;
     if described.is_empty() {
         return Ok(quote! { |_| ::kroma::__private::object(::std::vec::Vec::new()) });
     }
     Ok(quote! { |types| ::kroma::__private::object(::std::vec![#(#described),*]) })
+}
+
+fn described_field(field: &Field, container: &SerdeAttrs) -> syn::Result<Option<TokenStream>> {
+    let attrs = serde_attrs(&field.attrs)?;
+    if attrs.flattened {
+        return Err(syn::Error::new_spanned(
+            field,
+            "`Wire` does not describe a flattened field",
+        ));
+    }
+    if attrs.skipped {
+        return Ok(None);
+    }
+    let rust = field
+        .ident
+        .as_ref()
+        .map(|i| i.unraw().to_string())
+        .unwrap_or_default();
+    let wire_name = attrs
+        .rename
+        .unwrap_or_else(|| container.renamed(&rust, Rename::field));
+    let ty = &field.ty;
+    let helper = if attrs.skippable {
+        quote!(skippable)
+    } else {
+        quote!(field)
+    };
+    Ok(Some(
+        quote! { ::kroma::__private::#helper::<#ty>(types, #wire_name) },
+    ))
 }
 
 fn described_variants(
@@ -104,24 +132,28 @@ fn described_variants(
     data: &DataEnum,
     container: &SerdeAttrs,
 ) -> syn::Result<TokenStream> {
-    let mut names = Vec::new();
-    for variant in &data.variants {
-        if !matches!(variant.fields, Fields::Unit) {
-            return Err(refusal(name));
-        }
-        let attrs = serde_attrs(&variant.attrs)?;
-        if !attrs.skipped {
-            let rust = variant.ident.to_string();
-            names.push(
-                attrs
-                    .rename
-                    .clone()
-                    .unwrap_or_else(|| match container.rename_all {
-                        Some(rule) => rule.variant(&rust),
-                        None => rust.clone(),
-                    }),
-            );
-        }
-    }
+    let names: Vec<String> = data
+        .variants
+        .iter()
+        .filter_map(|variant| variant_name(name, variant, container).transpose())
+        .collect::<syn::Result<_>>()?;
     Ok(quote! { |_| ::kroma::__private::one_of(&[#(#names),*]) })
+}
+
+fn variant_name(
+    name: &Ident,
+    variant: &Variant,
+    container: &SerdeAttrs,
+) -> syn::Result<Option<String>> {
+    if !matches!(variant.fields, Fields::Unit) {
+        return Err(refusal(name));
+    }
+    let attrs = serde_attrs(&variant.attrs)?;
+    if attrs.skipped {
+        return Ok(None);
+    }
+    let rust = variant.ident.to_string();
+    Ok(Some(attrs.rename.unwrap_or_else(|| {
+        container.renamed(&rust, Rename::variant)
+    })))
 }

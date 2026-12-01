@@ -124,6 +124,20 @@ describe('clientSource', () => {
     expect(() => clientSource(twice, '@kromatv/sdk')).toThrow('two routes are named list');
   });
 
+  it('declares a type before the types that refer to it', () => {
+    const albums = {
+      routes: [],
+      types: {
+        Album: { type: 'array' as const, items: { $ref: '#/types/Track' } },
+        Track: { type: 'string' as const },
+      },
+    };
+
+    const source = clientSource(albums, '@kromatv/sdk');
+
+    expect(source.match(/export const \w+/g)).toEqual(['export const Track', 'export const Album']);
+  });
+
   it('refuses a type that refers to itself', () => {
     const looped = {
       routes: [],
