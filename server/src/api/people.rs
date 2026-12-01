@@ -44,23 +44,11 @@ pub async fn person(
 
     let shared = state.clone();
     let resp = query(&state.db, move |pool| {
-        let Some(found) = shared
-            .people
-            .get(&pool, db::Credits::read)?
-            .resolve(&lookup)
-        else {
-            return Ok(PersonResponse {
-                name: lookup,
-                results: Vec::new(),
-            });
+        let credits = shared.people.get(&pool, db::Credits::read)?;
+        let Some(found) = credits.resolve(&lookup) else {
+            return Ok(nobody(lookup));
         };
-        if !found.namesakes.is_empty() {
-            tracing::warn!(
-                answered_with = %found.name,
-                namesakes = ?found.namesakes,
-                "several credited names fold to one person slug"
-            );
-        }
+        warn_namesakes(&found.name, &found.namesakes);
         let mut movies = db::get_items_by_ids(&pool, &found.movie_ids)?;
         let mut shows = db::get_shows_by_ids(&pool, &found.show_ids)?;
         db::localize::overlay_items(&pool, &mut movies, locale)?;
@@ -72,6 +60,23 @@ pub async fn person(
     })
     .await?;
     Ok(Json(resp).into_response())
+}
+
+fn nobody(name: String) -> PersonResponse {
+    PersonResponse {
+        name,
+        results: Vec::new(),
+    }
+}
+
+fn warn_namesakes(name: &str, namesakes: &[String]) {
+    if !namesakes.is_empty() {
+        tracing::warn!(
+            answered_with = %name,
+            ?namesakes,
+            "several credited names fold to one person slug"
+        );
+    }
 }
 
 #[derive(Debug, Deserialize)]
