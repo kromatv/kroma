@@ -156,6 +156,7 @@ Everything since 0.1.38 (14 August 2026). Each line links the pull requests behi
 - Posters and TMDB lookups reuse one kept connection instead of opening a new one each, which on a small NAS took most of a poster's time ([#1175](https://github.com/kromatv/kroma/pull/1175), [#1180](https://github.com/kromatv/kroma/pull/1180))
 - Person pages and the series list answer from memory, and a write clears only the caches of the tables it touched, so the search index is no longer thrown away every minute ([#1176](https://github.com/kromatv/kroma/pull/1176), [#1177](https://github.com/kromatv/kroma/pull/1177), [#1179](https://github.com/kromatv/kroma/pull/1179))
 - A season's texts are asked of TMDB once, and only in the languages still missing ([#1173](https://github.com/kromatv/kroma/pull/1173))
+- The home opens at once from the one held for that viewer while a fresh one builds behind it for the next visit. What the viewer just watched, marked or saved still shows straight away ([#1183](https://github.com/kromatv/kroma/pull/1183))
 - A scan only enriches what changed ([#442](https://github.com/kromatv/kroma/pull/442), [#458](https://github.com/kromatv/kroma/pull/458), [#543](https://github.com/kromatv/kroma/pull/543))
 - One re-encode per viewer, and a ceiling per server ([#440](https://github.com/kromatv/kroma/pull/440))
 - A 4K file is scaled down for a television that stops at 1080p, on an Intel NAS's GPU when it has one, and a Raspberry Pi 4 re-encodes on its H.264 chip ([#178](https://github.com/kromatv/kroma/pull/178), [#181](https://github.com/kromatv/kroma/pull/181), [#342](https://github.com/kromatv/kroma/pull/342), [#348](https://github.com/kromatv/kroma/pull/348), [#829](https://github.com/kromatv/kroma/pull/829), [#831](https://github.com/kromatv/kroma/pull/831))
@@ -181,3 +182,4 @@ Everything since 0.1.38 (14 August 2026). Each line links the pull requests behi
 - Tapping Play several times on an iPhone opens one player ([#407](https://github.com/kromatv/kroma/pull/407))
 - A cleared image cache fills itself again ([#265](https://github.com/kromatv/kroma/pull/265))
 - A module that fails inside a page no longer takes the page down ([#1170](https://github.com/kromatv/kroma/pull/1170))
+- A module turned off stays off after an update or a reinstall ([#1182](https://github.com/kromatv/kroma/pull/1182))
