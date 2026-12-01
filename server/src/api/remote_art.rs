@@ -10,7 +10,6 @@ use axum::routing::get;
 use axum::Router;
 
 use crate::api::error::json_error;
-use crate::api::util::blocking;
 use crate::services::remote_art::{self, Art};
 use crate::state::SharedState;
 
@@ -32,20 +31,14 @@ pub async fn image(
     if !art.signed_by(&state.media_ticket_key, &signature) {
         return json_error(StatusCode::FORBIDDEN, "not an image this server named");
     }
-    let content_type = art.content_type();
-    let data_dir = state.config.data_dir.clone();
-    let fetched = blocking(move || {
-        Ok(Art::parse(&size, &file)
-            .and_then(|art| remote_art::fetch(&data_dir, remote_art::PROVIDER, art)))
-    })
-    .await;
-    let Ok(Some(path)) = fetched else {
+    let fetched = remote_art::fetch(&state.config.data_dir, remote_art::PROVIDER, art).await;
+    let Some(path) = fetched else {
         return json_error(StatusCode::NOT_FOUND, "image not found");
     };
     match tokio::fs::read(&path).await {
         Ok(bytes) => (
             [
-                (header::CONTENT_TYPE, content_type),
+                (header::CONTENT_TYPE, art.content_type()),
                 (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
                 (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
                 (

@@ -94,15 +94,15 @@ fn a_provider_address_that_is_not_an_image_stays_as_it_was() {
     assert_eq!(rewrite(KEY, document).as_deref(), Some(document));
 }
 
-#[test]
-fn an_image_is_downloaded_once_and_then_read_from_disk() {
+#[tokio::test]
+async fn an_image_is_downloaded_once_and_then_read_from_disk() {
     let dir = kroma_testing::temp_dir("remote-art-fetch");
     let provider = RecordingServer::replying(200, "the poster");
     let base = format!("{}/t/p/", provider.base());
     let art = Art::parse("w342", "aBc123.jpg").unwrap();
 
-    let first = fetch(dir.path(), &base, art).unwrap();
-    let second = fetch(dir.path(), &base, art).unwrap();
+    let first = fetch(dir.path(), &base, art).await.unwrap();
+    let second = fetch(dir.path(), &base, art).await.unwrap();
 
     assert_eq!(std::fs::read_to_string(&first).unwrap(), "the poster");
     assert_eq!(first, second);
@@ -110,14 +110,14 @@ fn an_image_is_downloaded_once_and_then_read_from_disk() {
     assert_eq!(provider.requests()[0].target, "/t/p/w342/aBc123.jpg");
 }
 
-#[test]
-fn an_image_the_provider_does_not_have_leaves_nothing_on_disk() {
+#[tokio::test]
+async fn an_image_the_provider_does_not_have_leaves_nothing_on_disk() {
     let dir = kroma_testing::temp_dir("remote-art-missing");
     let provider = RecordingServer::replying(404, "not found");
     let base = format!("{}/t/p/", provider.base());
     let art = Art::parse("w342", "gone.jpg").unwrap();
 
-    let fetched = fetch(dir.path(), &base, art);
+    let fetched = fetch(dir.path(), &base, art).await;
 
     assert_eq!(fetched, None);
     let left = std::fs::read_dir(images_dir(dir.path()).join(FOLDER))

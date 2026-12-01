@@ -45,6 +45,9 @@ kroma-perf = { workspace = true }
 
 axum = { workspace = true }
 tokio = { workspace = true }
+# Provider artwork over connections kept open between images. Already in the
+# binary for the module registry; http2 adds hyper's client half of h2.
+reqwest = { workspace = true, features = ["rustls-tls", "http2"] }
 # Account email (credential reset, address verification) via the operator's SMTP.
 lettre = { workspace = true }
 # The server's identity at the mail relay: a P-256 key that signs every call.
