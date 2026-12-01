@@ -3,7 +3,7 @@
 
 use std::net::IpAddr;
 
-use kroma_module_sdk::host::lan;
+use kroma::host::lan;
 
 pub fn server_url() -> Option<String> {
     let port = core_port(&std::env::var("KROMA_CORE_PORT").ok()?)?;

@@ -3,7 +3,7 @@
 
 use serde_json::{json, Value};
 
-use kroma_module_sdk::domain::{LibraryScope, User};
+use kroma::domain::{LibraryScope, User};
 
 pub fn movie() -> Value {
     json!({

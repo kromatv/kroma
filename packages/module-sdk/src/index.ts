@@ -25,6 +25,8 @@ export {
 } from './admin/engines';
 export { FieldForm } from './admin/field-form.component';
 export { isAnyAdmin, useAsyncAction, useCap, useFetch, usePoll } from './admin/hooks';
+export type { ModuleMutation, MutationRoute, QueryRoute, RouteParams } from './admin/module-route';
+export { routePath, useModuleMutation, useModuleQuery } from './admin/module-route';
 export { ModuleFailed, ModuleLoading, ModuleUnavailable } from './admin/page-states.component';
 export { SettingsView } from './admin/settings.component';
 export type { EventBus, EventKey } from './bus';

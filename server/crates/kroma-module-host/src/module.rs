@@ -59,6 +59,12 @@ where
         None
     }
 
+    /// The routes this module declares with route attributes, for its
+    /// generated client.
+    fn api(&self) -> Option<kroma_module_wire::Api> {
+        None
+    }
+
     fn jobs(&self) -> Vec<ModuleJob<S>> {
         Vec::new()
     }

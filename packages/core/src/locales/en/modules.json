@@ -1,5 +1,6 @@
 {
   "modules.accessDenied": "Access denied",
+  "modules.actionFailed": "The action did not go through",
   "modules.errorDetails": "Details",
   "modules.errorNotRunning": "The module is installed but its process is not running.",
   "modules.errorNotRunningHint": "It may have failed to start. Restarting it usually fixes this.",

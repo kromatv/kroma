@@ -8,6 +8,7 @@ import {
   optionalDependenciesOf,
   satisfies,
 } from '@kromatv/registry';
+import { writeApiClient } from '../api/api-client';
 import { coreGrantProblem } from '../bundle/core-engine';
 import { COMPONENT_TARGET, cargo, targetDir } from '../cargo';
 import { exec } from '../exec';
@@ -191,6 +192,27 @@ export function notificationProblems(
   return problems;
 }
 
+async function apiClientProblems(project: Project, dir: string): Promise<string[]> {
+  try {
+    await writeApiClient(project, dir);
+    return [];
+  } catch (e) {
+    return [e instanceof Error ? e.message : String(e)];
+  }
+}
+
+async function moduleProblems(
+  project: Project,
+  dir: string,
+  options: CheckOptions,
+): Promise<string[]> {
+  const rust = options.rust !== false;
+  const client = rust ? await apiClientProblems(project, dir) : [];
+  const ts = options.ts === false ? [] : await checkTs(project);
+  const crate = rust ? await checkRust(project, dir) : [];
+  return [...client, ...ts, ...crate];
+}
+
 function releaseProblems(projects: readonly Project[], release: string): string[] {
   const problems: string[] = [];
   for (const p of projects) {
@@ -218,25 +240,20 @@ async function projectProblems(
     }
   }
   const messages = catalogsOf(project);
-  const problems = [
+  return [
     ...notificationProblems(project.manifest, readCatalogs(messages), messages.layout),
     ...migrationProblems(project),
     ...pointProblems(project),
+    ...(await moduleProblems(project, dir, options)),
   ];
-  if (options.ts !== false) {
-    problems.push(...(await checkTs(project)));
-  }
-  if (options.rust !== false) {
-    problems.push(...(await checkRust(project, dir)));
-  }
-  return problems;
 }
 
 /** `kroma check`: every manifest valid and unique, its notification types
  *  worded in every catalog, every migration in its lock and unchanged since,
  *  its point contracts valid and in step with the manifest and their definers,
- *  the frontend typed and its imports in bounds, the crate clean under clippy
- *  here and for the component target. `fix` locks the new migrations first. */
+ *  the generated client current, the frontend typed and its imports in bounds,
+ *  the crate clean under clippy here and for the component target. `fix` locks
+ *  the new migrations first. */
 export async function checkCommand(options: CheckOptions): Promise<number> {
   const cwd = options.cwd ?? process.cwd();
   const projects = findProjects(options.dirs, cwd);

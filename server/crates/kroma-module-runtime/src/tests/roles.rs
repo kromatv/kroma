@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use kroma_module_host::{ServerModule, async_trait};
-use kroma_module_wire::{JobSpec, Role};
+use kroma_module_wire::{Api, JobSpec, Role};
 
 use crate::RemoteHost;
 use crate::env::Startup;
@@ -18,6 +18,23 @@ impl ServerModule<RemoteHost> for Counted {
 
     async fn on_enable(&self, _host: RemoteHost) {
         self.0.fetch_add(1, Ordering::SeqCst);
+    }
+}
+
+struct Described;
+
+#[async_trait]
+impl ServerModule<RemoteHost> for Described {
+    fn id(&self) -> &'static str {
+        "tv.kroma.described"
+    }
+
+    fn api(&self) -> Option<Api> {
+        let types = [("Note".to_string(), serde_json::json!({ "type": "object" }))];
+        Some(Api {
+            routes: Vec::new(),
+            types: types.into_iter().collect(),
+        })
     }
 }
 
@@ -186,4 +203,22 @@ fn a_module_whose_schema_starts_with_a_step_still_declares_it() {
 
     assert_eq!(migrations.baseline, "");
     assert_eq!(migrations.steps.len(), 1);
+}
+
+#[test]
+fn the_lifecycle_carries_the_routes_a_module_describes() {
+    let modules: Vec<Box<dyn ServerModule<RemoteHost>>> = vec![Box::new(super::Demo), Box::new(Described)];
+
+    let lifecycle = declared(&modules).unwrap();
+
+    assert_eq!(lifecycle.api, Described.api());
+}
+
+#[test]
+fn a_module_that_describes_no_routes_declares_no_api() {
+    let modules: Vec<Box<dyn ServerModule<RemoteHost>>> = vec![Box::new(super::Demo)];
+
+    let lifecycle = declared(&modules).unwrap();
+
+    assert_eq!(lifecycle.api, None);
 }

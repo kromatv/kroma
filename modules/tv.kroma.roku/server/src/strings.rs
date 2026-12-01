@@ -3,10 +3,10 @@
 
 use std::sync::OnceLock;
 
-use kroma_module_sdk::domain::User;
-use kroma_module_sdk::i18n::{self, I18n, Translator};
+use kroma::domain::User;
+use kroma::i18n::{self, I18n, Translator};
 
-const CATALOGS: &[(&str, &str)] = kroma_module_sdk::embedded_locales!();
+const CATALOGS: &[(&str, &str)] = kroma::embedded_locales!();
 
 pub fn for_user(user: &User) -> Translator<'static> {
     for_locale(user.language.as_deref().unwrap_or(i18n::FALLBACK_LOCALE))

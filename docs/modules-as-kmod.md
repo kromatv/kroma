@@ -39,8 +39,11 @@ processes, declared in the manifest. See
   `on_enable` on the primary instance, and answers the module's `admin_routes`
   and a `/_health` probe through `route.handle`. Before any of that it answers
   the host's `/_lifecycle`: the schema, jobs and event topics its modules
-  declare. Built for any other target the module still compiles, so its tests
-  run natively, but it refuses to start.
+  declare, and the table of their attribute routes, which the host ignores and
+  the CLI writes the generated client from. Built for any other target the
+  module still compiles, so its tests run natively, but it refuses to start; a
+  module on the `kroma` crate built that way prints the same route table when
+  run with `--api`.
 - **Storage is a capability, not part of the runtime.** A module that declares no
   `storage` in its manifest reaches no row. One that does gets two databases:
   its own, which the host keeps in `<data>/databases/<id>/`, and the shared

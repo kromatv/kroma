@@ -8,6 +8,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::Api;
+
 pub const LIFECYCLE_PATH: &str = "/_lifecycle";
 
 pub const LIFECYCLE_HEADER: &str = "kroma-lifecycle";
@@ -49,6 +51,8 @@ pub struct Lifecycle {
     pub jobs: Vec<JobSpec>,
     #[serde(default)]
     pub events: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api: Option<Api>,
 }
 
 /// A module's own schema: the baseline a new file is created from, and every
@@ -96,5 +100,14 @@ mod tests {
         let lifecycle: Lifecycle = serde_json::from_str("{}").unwrap();
 
         assert_eq!(lifecycle, Lifecycle::default());
+    }
+
+    #[test]
+    fn a_lifecycle_without_routes_sends_no_api_entry() {
+        let lifecycle = Lifecycle::default();
+
+        let sent = serde_json::to_value(&lifecycle).unwrap();
+
+        assert_eq!(sent.get("api"), None);
     }
 }

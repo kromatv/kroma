@@ -9,7 +9,7 @@ use serde::Serialize;
 /// link-local, and the IPv6 equivalents. The only kind this module speaks to,
 /// because the developer installer is handed the operator's Roku password, and
 /// the only way to name a device at all.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, kroma::Wire)]
 #[serde(transparent)]
 pub struct DeviceAddress(IpAddr);
 

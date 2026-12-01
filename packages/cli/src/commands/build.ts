@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { packBundle } from '../bundle/pack';
+import { writeApiClient } from '../api/api-client';
 import { buildComponent, type Profile, targetDir } from '../cargo';
 import { buildFrontend } from '../fe/build';
 import { findProjects, type Project } from '../project';
@@ -26,8 +27,18 @@ function describe(project: Project): string {
   return `bin ${server.bin}${extras}`;
 }
 
-/** `kroma build`: every module's component (one at a time, they share cargo's
- *  lock), then every frontend and bundle at once. */
+async function buildServer(
+  project: Project,
+  dir: string,
+  profile: Profile,
+): Promise<string | null> {
+  const binPath = await buildComponent(project, dir, profile);
+  await writeApiClient(project, dir);
+  return binPath;
+}
+
+/** `kroma build`: every module's component and generated client (one at a
+ *  time, they share cargo's lock), then every frontend and bundle at once. */
 export async function buildCommand(options: BuildOptions): Promise<number> {
   const cwd = options.cwd ?? process.cwd();
   const projects = findProjects(options.dirs, cwd);
@@ -38,7 +49,7 @@ export async function buildCommand(options: BuildOptions): Promise<number> {
   const built: { project: Project; binPath: string | null }[] = [];
   for (const project of projects) {
     console.log(`\n${style.bold(project.manifest.id)} (${describe(project)})`);
-    built.push({ project, binPath: await buildComponent(project, dir, profile) });
+    built.push({ project, binPath: await buildServer(project, dir, profile) });
   }
 
   const packed = await Promise.all(

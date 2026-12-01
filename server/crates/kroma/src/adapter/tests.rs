@@ -20,11 +20,12 @@ struct ItemUpdated {
 }
 
 impl Module for Demo {
-    fn routes(&self) -> Router {
+    fn routes(&self) -> Routes {
         Router::new()
             .route("/language", get(language))
             .route("/greeting", get(greeting))
             .route("/misread", get(misread))
+            .into()
     }
 
     fn state(&self, ctx: &Ctx) -> impl Any + Send + Sync {

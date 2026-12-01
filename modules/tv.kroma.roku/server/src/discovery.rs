@@ -6,7 +6,7 @@ use std::net::IpAddr;
 use std::time::Duration;
 
 use anyhow::Result;
-use kroma_module_sdk::host::{lan, run_blocking};
+use kroma::host::{lan, run_blocking};
 
 use crate::address::DeviceAddress;
 

@@ -106,16 +106,23 @@ export function useT(): ModuleTranslate {
   return useScopedT()(id ?? '') as ModuleTranslate;
 }
 
+/** The id of the module the host is rendering, for keys the module never
+ *  spells out itself. */
+export function useScopedModuleId(): ModuleId {
+  return useContext(ModuleIdContext) ?? outsideAModulePage('a module hook');
+}
+
+function outsideAModulePage(caller: string): never {
+  throw new Error(`${caller} must be used inside a module page (the host mounts ModuleScope)`);
+}
+
 /** This module's own admin API, bound to `/api/admin/m/<its id>`. Paths are
  *  relative to that mount, so `get('/vpn')` reads the module's own `/vpn`. */
 export function useModuleApi(): ModuleApi {
   const id = useContext(ModuleIdContext);
   const { client } = useAdminHost();
   const api = useMemo(() => (id === null ? null : client.modules.api(id)), [client, id]);
-  if (api === null) {
-    throw new Error('useModuleApi must be used inside a module page (the host mounts ModuleScope)');
-  }
-  return api;
+  return api ?? outsideAModulePage('useModuleApi');
 }
 
 /** Build a module's typed API hook from a factory over its `ModuleApi`.

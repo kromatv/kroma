@@ -4,7 +4,7 @@
 use anyhow::{bail, Result};
 use serde::Serialize;
 
-use kroma_module_sdk::http::Fetch;
+use kroma::http::Fetch;
 
 use crate::address::DeviceAddress;
 

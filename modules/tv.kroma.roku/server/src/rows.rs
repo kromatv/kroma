@@ -3,7 +3,7 @@
 
 use serde_json::Value;
 
-use kroma_module_sdk::i18n::Translator;
+use kroma::i18n::Translator;
 
 use crate::channel::{item_tile, num, show_tile, str, Row, Tile};
 

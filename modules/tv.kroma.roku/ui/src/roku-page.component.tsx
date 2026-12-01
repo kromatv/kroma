@@ -1,4 +1,4 @@
-import { Denied, ModuleFailed, ModuleLoading, useCap, useT } from '@kromatv/module-sdk';
+import { useT } from '@kromatv/module-sdk';
 import {
   Badge,
   Box,
@@ -11,74 +11,40 @@ import {
   Surface,
   Text,
 } from '@kromatv/ui/kit';
-import { useEffect, useState } from 'react';
-import { useRokuApi } from './api.hook';
-import type { RokuDevice, RokuView } from './schemas';
+import { useState } from 'react';
+import {
+  type Device,
+  useAdd,
+  useInstall,
+  useLaunch,
+  useSavePassword,
+  useScan,
+  useStatus,
+} from './api.gen';
 
 export default function RokuPage() {
   const t = useT();
-  const roku = useRokuApi();
-  const canManage = useCap('settings.manage');
-  const [view, setView] = useState<RokuView | null>(null);
-  const [failed, setFailed] = useState(false);
+  const view = useStatus();
+  const scan = useScan();
+  const add = useAdd();
+  const savePassword = useSavePassword();
   const [password, setPassword] = useState('');
   const [saved, setSaved] = useState(false);
-  const [scanning, setScanning] = useState(false);
   const [address, setAddress] = useState('');
-  const [addFailed, setAddFailed] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
 
-  useEffect(() => {
-    roku
-      .status()
-      .then((v) => {
-        setView(v);
-        setFailed(false);
-      })
-      .catch(() => setFailed(true));
-  }, [roku]);
-
-  if (!canManage) {
-    return <Denied />;
-  }
-  if (!view) {
-    return failed ? <ModuleFailed /> : <ModuleLoading panels={2} />;
-  }
-
-  const savePassword = async () => {
+  const save = async () => {
     setSaved(false);
-    setView(await roku.savePassword(password));
-    setPassword('');
-    setSaved(true);
-  };
-  const scan = async () => {
-    setScanning(true);
-    try {
-      setView(await roku.scan());
-    } finally {
-      setScanning(false);
+    if (await savePassword.run({ password })) {
+      setPassword('');
+      setSaved(true);
     }
   };
-  const add = async () => {
-    setAddFailed(false);
-    setScanning(true);
-    try {
-      setView(await roku.add(address));
+  const addByHand = async () => {
+    if (await add.run({ ip: address })) {
       setAddress('');
-    } catch {
-      setAddFailed(true);
-    } finally {
-      setScanning(false);
     }
   };
-  const run = async (serial: string, action: (serial: string) => Promise<RokuView>) => {
-    setBusy(serial);
-    try {
-      setView(await action(serial));
-    } finally {
-      setBusy(null);
-    }
-  };
+  const busy = scan.busy || add.busy;
 
   return (
     <>
@@ -87,12 +53,12 @@ export default function RokuPage() {
         <PageHeader.Subtitle>{t('roku.subtitle')}</PageHeader.Subtitle>
         <PageHeader.Actions>
           <Button
-            label={scanning ? t('roku.scanning') : t('roku.scan')}
+            label={busy ? t('roku.scanning') : t('roku.scan')}
             icon="refresh"
             variant="primary"
             size="sm"
-            onPress={() => void scan()}
-            disabled={scanning}
+            onPress={() => void scan.run()}
+            disabled={busy}
           />
         </PageHeader.Actions>
       </PageHeader.Root>
@@ -114,7 +80,7 @@ export default function RokuPage() {
             icon="device-floppy"
             variant="glass"
             size="sm"
-            onPress={() => void savePassword()}
+            onPress={() => void save()}
             disabled={password.trim() === ''}
           />
           {saved ? (
@@ -143,10 +109,10 @@ export default function RokuPage() {
               icon="plus"
               variant="glass"
               size="sm"
-              onPress={() => void add()}
-              disabled={scanning || address.trim() === ''}
+              onPress={() => void addByHand()}
+              disabled={busy || address.trim() === ''}
             />
-            {addFailed ? (
+            {add.error ? (
               <Text variant="meta" color="danger">
                 {t('roku.addFailed')}
               </Text>
@@ -161,14 +127,7 @@ export default function RokuPage() {
           </Surface>
         ) : (
           view.devices.map((device) => (
-            <DeviceCard
-              key={device.serial}
-              device={device}
-              hasPassword={view.hasPassword}
-              busy={busy === device.serial}
-              onInstall={() => void run(device.serial, roku.install)}
-              onLaunch={() => void run(device.serial, roku.launch)}
-            />
+            <DeviceCard key={device.serial} device={device} hasPassword={view.hasPassword} />
           ))
         )}
         <Text variant="meta" color="textDim" mt={16}>
@@ -180,15 +139,15 @@ export default function RokuPage() {
 }
 
 interface DeviceCardProps {
-  device: RokuDevice;
+  device: Device;
   hasPassword: boolean;
-  busy: boolean;
-  onInstall: () => void;
-  onLaunch: () => void;
 }
 
-function DeviceCard({ device, hasPassword, busy, onInstall, onLaunch }: Readonly<DeviceCardProps>) {
+function DeviceCard({ device, hasPassword }: Readonly<DeviceCardProps>) {
   const t = useT();
+  const install = useInstall();
+  const launch = useLaunch();
+  const busy = install.busy || launch.busy;
   const installed = device.install.status === 'installed';
   return (
     <Surface elevated border="border" pad="none" px={22} py={20} mb={12}>
@@ -224,7 +183,7 @@ function DeviceCard({ device, hasPassword, busy, onInstall, onLaunch }: Readonly
           icon="download"
           variant="primary"
           size="sm"
-          onPress={onInstall}
+          onPress={() => void install.run({ serial: device.serial })}
           disabled={busy || !hasPassword || !device.developerEnabled}
         />
         {installed ? (
@@ -233,7 +192,7 @@ function DeviceCard({ device, hasPassword, busy, onInstall, onLaunch }: Readonly
             icon="player-play"
             variant="glass"
             size="sm"
-            onPress={onLaunch}
+            onPress={() => void launch.run({ serial: device.serial })}
             disabled={busy}
           />
         ) : null}
@@ -242,7 +201,7 @@ function DeviceCard({ device, hasPassword, busy, onInstall, onLaunch }: Readonly
   );
 }
 
-function InstallChip({ device }: Readonly<{ device: RokuDevice }>) {
+function InstallChip({ device }: Readonly<{ device: Device }>) {
   const t = useT();
   if (!device.developerEnabled) {
     return <Badge tone="warning">{t('roku.devModeOff')}</Badge>;

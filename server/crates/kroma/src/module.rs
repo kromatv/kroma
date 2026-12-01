@@ -4,16 +4,18 @@ use std::future::Future;
 #[cfg(feature = "storage")]
 use kroma_module_sdk::db::Step;
 
-use crate::{Ctx, Events, Jobs, Router};
+use crate::{Ctx, Events, Jobs, Router, Routes};
 
 /// A KROMA module's server side. Every method has a default, so a module
 /// writes only what it has. Its id and version are the ones its `module.json`
 /// names, never written here.
 pub trait Module: Send + Sync + 'static {
-    /// The routes clients reach under `/api/module/<id>/`. A handler takes
-    /// [`User`](crate::User) to know who calls.
-    fn routes(&self) -> Router {
-        Router::new()
+    /// The routes clients reach under `/api/module/<id>/`: `routes![..]` over
+    /// route attributes, which the module's generated client calls, or a plain
+    /// axum [`Router`] with `.into()`. A handler takes [`User`](crate::User) to
+    /// know who calls.
+    fn routes(&self) -> Routes {
+        Routes::new()
     }
 
     /// The `/_port/<point>/<method>` routes answering the points `module.json`

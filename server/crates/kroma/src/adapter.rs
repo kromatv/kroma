@@ -3,6 +3,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use kroma_module_host::{BlockingFailed, ModuleJob, ServerModule};
 use kroma_module_runtime::RemoteHost;
+use kroma_module_wire::Api;
 #[cfg(feature = "storage")]
 use kroma_module_sdk::db::Step;
 
@@ -64,6 +65,10 @@ impl<M: Module, S: ModuleHost + Clone> ServerModule<S> for Adapter<M> {
                 .routes()
                 .with_state(Host::from(Ctx::new(host.clone()))),
         )
+    }
+
+    fn api(&self) -> Option<Api> {
+        self.module.routes().api()
     }
 
     fn jobs(&self) -> Vec<ModuleJob<S>> {

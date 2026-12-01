@@ -12,8 +12,7 @@
     "directory": "modules/tv.kroma.roku"
   },
   "exports": {
-    ".": "./ui/src/module.ts",
-    "./schemas": "./ui/src/schemas.ts"
+    ".": "./ui/src/module.ts"
   },
   "scripts": {
     "typecheck": "bun check"
