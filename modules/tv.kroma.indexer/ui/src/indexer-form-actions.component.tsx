@@ -16,7 +16,11 @@ export function IndexerFormActions({ indexer, actions, submit, ready }: ActionsP
   const t = useT();
   return (
     <>
-      <ActionError error={actions.error} />
+      {actions.error ? (
+        <Text variant="meta" color="dangerHover">
+          {actions.error}
+        </Text>
+      ) : null}
       <Dialog.Actions
         onCancel={actions.cancel}
         cancelLabel={t('common.cancel')}
@@ -28,17 +32,6 @@ export function IndexerFormActions({ indexer, actions, submit, ready }: ActionsP
         {indexer ? <DeleteButton indexer={indexer} actions={actions} /> : null}
       </Dialog.Actions>
     </>
-  );
-}
-
-function ActionError({ error }: Readonly<{ error: string | null }>) {
-  if (!error) {
-    return null;
-  }
-  return (
-    <Text variant="meta" color="dangerHover">
-      {error}
-    </Text>
   );
 }
 
