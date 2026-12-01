@@ -65,7 +65,7 @@ pub async fn person(
 fn nobody(name: String) -> PersonResponse {
     PersonResponse {
         name,
-        results: Vec::new(),
+        ..PersonResponse::default()
     }
 }
 

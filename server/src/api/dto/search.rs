@@ -131,7 +131,7 @@ pub struct SearchResponse {
 /// results with their existing card UI. `name` comes back as the library's own
 /// spelling of whoever the lookup resolved to; on a miss it is the lookup,
 /// echoed.
-#[derive(Serialize)]
+#[derive(Serialize, Default)]
 pub struct PersonResponse {
     pub name: String,
     pub results: Vec<SearchHit>,
