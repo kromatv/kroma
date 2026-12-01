@@ -22,49 +22,62 @@ pub(super) fn serde_attrs(attrs: &[Attribute]) -> syn::Result<SerdeAttrs> {
 }
 
 impl SerdeAttrs {
+    pub(super) fn renamed(&self, rust: &str, rule: fn(Rename, &str) -> String) -> String {
+        self.rename_all
+            .map_or_else(|| rust.to_string(), |rename| rule(rename, rust))
+    }
+
     fn note(&mut self, meta: &ParseNestedMeta) -> syn::Result<()> {
-        let key = meta
-            .path
-            .get_ident()
-            .map(ToString::to_string)
-            .unwrap_or_default();
-        match key.as_str() {
+        match key_of(meta).as_str() {
             "rename_all" => self.rename_all = rule_of(meta)?,
             "rename" => self.rename = string_of(meta)?,
-            "transparent" => self.transparent = true,
-            "skip" | "skip_serializing" => self.skipped = true,
+            key => return self.flag(key, meta),
+        }
+        Ok(())
+    }
+
+    fn flag(&mut self, key: &str, meta: &ParseNestedMeta) -> syn::Result<()> {
+        let flag = match key {
+            "transparent" => &mut self.transparent,
+            "skip" | "skip_serializing" => &mut self.skipped,
+            "flatten" => &mut self.flattened,
             "skip_serializing_if" => {
                 self.skippable = true;
-                skip_value(meta)?;
+                return skip_value(meta);
             }
-            "flatten" => self.flattened = true,
-            _ => skip_value(meta)?,
-        }
+            _ => return skip_value(meta),
+        };
+        *flag = true;
         Ok(())
     }
 }
 
-fn string_of(meta: &ParseNestedMeta) -> syn::Result<Option<String>> {
+fn key_of(meta: &ParseNestedMeta) -> String {
+    meta.path
+        .get_ident()
+        .map(ToString::to_string)
+        .unwrap_or_default()
+}
+
+fn literal_of(meta: &ParseNestedMeta) -> syn::Result<Option<LitStr>> {
     if !meta.input.peek(Token![=]) {
         skip_value(meta)?;
         return Ok(None);
     }
-    Ok(Some(meta.value()?.parse::<LitStr>()?.value()))
+    meta.value()?.parse().map(Some)
+}
+
+fn string_of(meta: &ParseNestedMeta) -> syn::Result<Option<String>> {
+    Ok(literal_of(meta)?.map(|literal| literal.value()))
 }
 
 fn rule_of(meta: &ParseNestedMeta) -> syn::Result<Option<Rename>> {
-    if !meta.input.peek(Token![=]) {
-        skip_value(meta)?;
-        return Ok(None);
-    }
-    let rule: LitStr = meta.value()?.parse()?;
-    match Rename::parse(&rule.value()) {
-        Some(rename) => Ok(Some(rename)),
-        None => Err(syn::Error::new(
-            rule.span(),
-            "serde knows no such `rename_all` rule",
-        )),
-    }
+    literal_of(meta)?.as_ref().map(known_rule).transpose()
+}
+
+fn known_rule(rule: &LitStr) -> syn::Result<Rename> {
+    Rename::parse(&rule.value())
+        .ok_or_else(|| syn::Error::new(rule.span(), "serde knows no such `rename_all` rule"))
 }
 
 fn skip_value(meta: &ParseNestedMeta) -> syn::Result<()> {

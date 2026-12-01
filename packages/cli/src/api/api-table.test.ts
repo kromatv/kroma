@@ -1,11 +1,16 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Project } from '../project';
-import { ApiTable, describesRoutes } from './api-table';
+import { ApiTable, describesRoutes, readApiTable } from './api-table';
+import { fakeCargo } from './fake-cargo.fixture';
 
 let dir: string;
+
+const KROMA = '[package]\nname = "kroma-notes"\n\n[dependencies]\nkroma = "0.1"\n';
+
+const SCAN = { name: 'scan', method: 'POST', path: '/scan' };
 
 function project(cargo: string, bin: string | null = 'kroma-notes'): Project {
   const server = join(dir, 'server');
@@ -66,5 +71,54 @@ describe('ApiTable', () => {
     const parsed = ApiTable.safeParse({ routes: [{ name: 'scan', method: 'POST', path: 'scan' }] });
 
     expect(parsed.success).toBe(false);
+  });
+});
+
+describe('readApiTable', () => {
+  it('runs the binary with --api in its crate, building into the target dir given', async () => {
+    const notes = project(KROMA);
+    const ran = fakeCargo(dir, { stdout: JSON.stringify({ routes: [SCAN] }) });
+
+    const table = await readApiTable(notes, '/build/kmod');
+
+    expect(table).toEqual({ routes: [{ ...SCAN, params: [] }], types: {} });
+    expect(ran()).toEqual([
+      realpathSync(join(dir, 'server')),
+      '/build/kmod',
+      'run',
+      '--quiet',
+      '--bin',
+      'kroma-notes',
+      '--',
+      '--api',
+    ]);
+  });
+
+  it('says what cargo printed when the binary does not build', async () => {
+    const notes = project(KROMA);
+    fakeCargo(dir, { stderr: 'error[E0425]: cannot find value `x`\n', exitCode: 101 });
+
+    const read = readApiTable(notes, '/build/kmod');
+
+    await expect(read).rejects.toThrow(
+      'tv.acme.notes: could not read its routes\nerror[E0425]: cannot find value `x`',
+    );
+  });
+
+  it('refuses a route table larger than it will parse', async () => {
+    const notes = project(KROMA);
+    fakeCargo(dir, { stdout: ' '.repeat(4 * 1024 * 1024 + 1) });
+
+    const read = readApiTable(notes, '/build/kmod');
+
+    await expect(read).rejects.toThrow('its route table is larger than 4194304 bytes');
+  });
+
+  it('refuses a library module, which has no binary to ask', async () => {
+    const notes = project(KROMA, null);
+
+    const read = readApiTable(notes, '/build/kmod');
+
+    await expect(read).rejects.toThrow('tv.acme.notes: no binary to ask for its routes');
   });
 });

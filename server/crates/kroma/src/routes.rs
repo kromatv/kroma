@@ -78,3 +78,26 @@ impl From<Router> for Routes {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use axum::routing::get;
+
+    use super::*;
+
+    #[test]
+    fn routes_with_no_attribute_route_have_no_table() {
+        let routes = Routes::new();
+
+        assert!(routes.api().is_none());
+    }
+
+    #[test]
+    fn a_plain_router_comes_back_out_with_its_routes() {
+        let routes = Routes::from(Router::new().route("/health", get(|| async { "ok" })));
+
+        let router = routes.into_router();
+
+        assert!(router.has_routes());
+    }
+}

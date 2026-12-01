@@ -4,6 +4,22 @@ use super::types::doc_attr;
 
 const UNANSWERED: &str = "::kroma::point::Unanswered";
 const HOST: &str = "host: &(impl ::kroma::point::Hosted + ?::core::marker::Sized)";
+const MARKERS: [&str; 2] = [
+    "#[doc = \"One type per method, naming it to `Peer::call` and the conformance suite.\"]\npub mod method {\n",
+    "}\n\n",
+];
+const PROVIDER: [&str; 2] = [
+    "#[doc = \"What a module answering this point implements: one method per contract method.\"]\n\
+     pub trait Provider: ::core::marker::Send + ::core::marker::Sync + 'static {\n",
+    "}\n\n",
+];
+const PROVIDE: [&str; 2] = [
+    "#[doc = \"The `/_port` routes answering this point with `provider`.\"]\n\
+     pub fn provide(provider: impl Provider) -> ::kroma::Router {\n    \
+     let provider = ::std::sync::Arc::new(provider);\n    \
+     ::kroma::point::Routes::<Point>::new()\n",
+    "        .into_router()\n}\n\n",
+];
 
 pub(super) fn emit(point: &Point, definer: &str) -> String {
     let wire = match definer {
@@ -12,9 +28,9 @@ pub(super) fn emit(point: &Point, definer: &str) -> String {
     };
     let body = [
         contract(point, &wire),
-        markers(point),
-        provider(point),
-        provide(point),
+        section(point, marker, MARKERS),
+        section(point, provider_method, PROVIDER),
+        section(point, answer, PROVIDE),
         peer(point),
     ]
     .concat();
@@ -47,13 +63,6 @@ fn contract(point: &Point, wire: &str) -> String {
          METHODS\n    }}\n}}\n\n",
         version = point.version,
         revision = point.revision,
-    )
-}
-
-fn markers(point: &Point) -> String {
-    let markers: String = point.methods.iter().map(marker).collect();
-    format!(
-        "#[doc = \"One type per method, naming it to `Peer::call` and the conformance suite.\"]\npub mod method {{\n{markers}}}\n\n"
     )
 }
 
@@ -114,19 +123,16 @@ fn examples(examples: &[Example]) -> String {
     format!("    const EXAMPLES: &'static [::kroma::point::Example] = &[\n{list}    ];\n")
 }
 
+fn section(point: &Point, item: fn(&MethodDef) -> String, [open, close]: [&str; 2]) -> String {
+    let items: String = point.methods.iter().map(item).collect();
+    format!("{open}{items}{close}")
+}
+
 fn ask_type(method: &MethodDef, scope: &str) -> String {
     method
         .ask
         .as_ref()
         .map_or_else(|| "::kroma::point::Empty".to_owned(), |ask| ask.rust(scope))
-}
-
-fn provider(point: &Point) -> String {
-    let methods: String = point.methods.iter().map(provider_method).collect();
-    format!(
-        "#[doc = \"What a module answering this point implements: one method per contract method.\"]\n\
-         pub trait Provider: ::core::marker::Send + ::core::marker::Sync + 'static {{\n{methods}}}\n\n"
-    )
 }
 
 fn provider_method(method: &MethodDef) -> String {
@@ -149,16 +155,6 @@ fn provider_method(method: &MethodDef) -> String {
     format!(
         "{}    {signature}{body}",
         doc_attr(method.doc.as_deref(), "    ")
-    )
-}
-
-fn provide(point: &Point) -> String {
-    let answers: String = point.methods.iter().map(answer).collect();
-    format!(
-        "#[doc = \"The `/_port` routes answering this point with `provider`.\"]\n\
-         pub fn provide(provider: impl Provider) -> ::kroma::Router {{\n    \
-         let provider = ::std::sync::Arc::new(provider);\n    \
-         ::kroma::point::Routes::<Point>::new()\n{answers}        .into_router()\n}}\n\n"
     )
 }
 

@@ -2,6 +2,7 @@ mod args;
 mod case;
 mod collect;
 mod dto;
+mod input;
 mod path;
 mod route;
 mod serde_attrs;
@@ -24,3 +25,6 @@ pub(crate) fn dto(attr: TokenStream, item: TokenStream) -> TokenStream {
 pub(crate) fn wire(input: TokenStream) -> TokenStream {
     wire::expand(input).unwrap_or_else(syn::Error::into_compile_error)
 }
+
+#[cfg(test)]
+mod tests;

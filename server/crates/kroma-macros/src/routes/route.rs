@@ -1,23 +1,10 @@
-use proc_macro2::{Ident, TokenStream};
+use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
-use syn::{FnArg, ItemFn, Pat, PathArguments, ReturnType, Type};
+use syn::{FnArg, ItemFn, LitStr, ReturnType, Type};
 
 use super::args::{RouteArgs, hidden, permission_variant};
+use super::input::{Input, Role, classify};
 use super::path::params_of;
-
-#[derive(PartialEq)]
-enum Role {
-    Extractor,
-    User,
-    Param,
-    Body,
-}
-
-struct Input {
-    ident: Ident,
-    ty: Type,
-    role: Role,
-}
 
 struct Attributed {
     method: &'static str,
@@ -32,19 +19,7 @@ pub(super) fn expand(
     attr: TokenStream,
     item: TokenStream,
 ) -> syn::Result<TokenStream> {
-    let args: RouteArgs = syn::parse2(attr)?;
-    let handler: ItemFn = syn::parse2(item)?;
-    check_signature(&handler)?;
-    let params = params_of(&args.path.value()).map_err(|e| syn::Error::new(args.path.span(), e))?;
-    let inputs = classify(method, &handler, &params)?;
-    let attributed = Attributed {
-        method,
-        args,
-        handler,
-        inputs,
-        params,
-    };
-    attributed.check_params()?;
+    let attributed = Attributed::read(method, attr, item)?;
     let route = attributed.route_fn()?;
     let handler = &attributed.handler;
     Ok(quote! { #handler #route })
@@ -52,91 +27,27 @@ pub(super) fn expand(
 
 fn check_signature(handler: &ItemFn) -> syn::Result<()> {
     let sig = &handler.sig;
-    let refusal = if sig.asyncness.is_none() {
-        Some("a route handler is an `async fn`")
-    } else if !sig.generics.params.is_empty() {
-        Some("a route handler takes no generic parameters")
-    } else if sig
-        .inputs
-        .iter()
-        .any(|input| matches!(input, FnArg::Receiver(_)))
-    {
-        Some("a route handler is a free function, not a method")
-    } else {
-        None
-    };
-    match refusal {
-        Some(message) => Err(syn::Error::new_spanned(&sig.ident, message)),
+    let refusals = [
+        (sig.asyncness.is_none(), "a route handler is an `async fn`"),
+        (
+            !sig.generics.params.is_empty(),
+            "a route handler takes no generic parameters",
+        ),
+        (
+            sig.inputs
+                .iter()
+                .any(|input| matches!(input, FnArg::Receiver(_))),
+            "a route handler is a free function, not a method",
+        ),
+    ];
+    match refusals.into_iter().find(|(refused, _)| *refused) {
+        Some((_, message)) => Err(syn::Error::new_spanned(&sig.ident, message)),
         None => Ok(()),
     }
 }
 
-fn classify(method: &str, handler: &ItemFn, params: &[String]) -> syn::Result<Vec<Input>> {
-    let mut inputs: Vec<Input> = Vec::new();
-    for (index, input) in handler.sig.inputs.iter().enumerate() {
-        let FnArg::Typed(typed) = input else {
-            continue;
-        };
-        let role = role_of(&typed.pat, &typed.ty, params);
-        let ident = match (&role, typed.pat.as_ref()) {
-            (Role::Param, Pat::Ident(named)) => named.ident.clone(),
-            _ => format_ident!("__kroma_arg{index}"),
-        };
-        if role == Role::Body
-            && (matches!(method, "GET" | "DELETE") || inputs.iter().any(|i| i.role == Role::Body))
-        {
-            return Err(syn::Error::new_spanned(
-                typed,
-                "an attribute route takes `Ctx`, `User`, its path parameters and, on a POST or a PUT, one JSON body; anything else is a plain axum route",
-            ));
-        }
-        inputs.push(Input {
-            ident,
-            ty: (*typed.ty).clone(),
-            role,
-        });
-    }
-    Ok(inputs)
-}
-
-fn role_of(pat: &Pat, ty: &Type, params: &[String]) -> Role {
-    let named = match pat {
-        Pat::Ident(named) => Some(named.ident.to_string()),
-        _ => None,
-    };
-    if named.is_some_and(|name| params.contains(&name)) {
-        return Role::Param;
-    }
-    match last_segment(ty) {
-        Some(("User", None)) => Role::User,
-        Some(("Ctx", None)) => Role::Extractor,
-        Some(("Option", Some(inner))) if matches!(last_segment(inner), Some(("User", None))) => {
-            Role::Extractor
-        }
-        _ => Role::Body,
-    }
-}
-
-fn last_segment(ty: &Type) -> Option<(&str, Option<&Type>)> {
-    let Type::Path(path) = ty else {
-        return None;
-    };
-    let segment = path.path.segments.last()?;
-    let name = match segment.ident.to_string().as_str() {
-        "User" => "User",
-        "Ctx" => "Ctx",
-        "Option" => "Option",
-        _ => return None,
-    };
-    let inner = match &segment.arguments {
-        PathArguments::AngleBracketed(args) => match args.args.first() {
-            Some(syn::GenericArgument::Type(inner)) => Some(inner),
-            _ => return None,
-        },
-        PathArguments::None => None,
-        PathArguments::Parenthesized(_) => return None,
-    };
-    Some((name, inner))
+fn path_params(path: &LitStr) -> syn::Result<Vec<String>> {
+    params_of(&path.value()).map_err(|e| syn::Error::new(path.span(), e))
 }
 
 fn answer_type(output: &ReturnType) -> syn::Result<Type> {
@@ -153,6 +64,27 @@ fn answer_type(output: &ReturnType) -> syn::Result<Type> {
 }
 
 impl Attributed {
+    fn read(method: &'static str, attr: TokenStream, item: TokenStream) -> syn::Result<Self> {
+        let args: RouteArgs = syn::parse2(attr)?;
+        let handler: ItemFn = syn::parse2(item)?;
+        check_signature(&handler)?;
+        Self::new(method, args, handler)
+    }
+
+    fn new(method: &'static str, args: RouteArgs, handler: ItemFn) -> syn::Result<Self> {
+        let params = path_params(&args.path)?;
+        let inputs = classify(method, &handler, &params)?;
+        let attributed = Self {
+            method,
+            args,
+            handler,
+            inputs,
+            params,
+        };
+        attributed.check_params()?;
+        Ok(attributed)
+    }
+
     fn check_params(&self) -> syn::Result<()> {
         match self.params.iter().find(|param| self.param(param).is_none()) {
             Some(param) => Err(syn::Error::new(
