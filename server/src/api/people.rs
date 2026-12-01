@@ -42,8 +42,13 @@ pub async fn person(
     let lookup = p.name.unwrap_or_default().trim().to_string();
     let library = p.library;
 
+    let shared = state.clone();
     let resp = query(&state.db, move |pool| {
-        let Some(found) = db::resolve_person(&pool, &lookup)? else {
+        let Some(found) = shared
+            .people
+            .get(&pool, db::Credits::read)?
+            .resolve(&lookup)
+        else {
             return Ok(PersonResponse {
                 name: lookup,
                 results: Vec::new(),
@@ -174,8 +179,14 @@ async fn credited_person(
     state: &SharedState,
     lookup: String,
 ) -> Result<(String, Option<u64>), Response> {
-    let wanted = lookup.clone();
-    let found = query(&state.db, move |pool| db::resolve_person(&pool, &wanted)).await?;
+    let (wanted, shared) = (lookup.clone(), state.clone());
+    let found = query(&state.db, move |pool| {
+        Ok(shared
+            .people
+            .get(&pool, db::Credits::read)?
+            .resolve(&wanted))
+    })
+    .await?;
     // A person credited in no LOCAL title still has a page, reached from a
     // discover title's cast: there is no credit to fold, so a numeric segment is
     // the provider's own id and the only thing that can answer.
