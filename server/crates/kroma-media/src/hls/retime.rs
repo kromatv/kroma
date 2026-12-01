@@ -2,7 +2,8 @@ use std::path::Path;
 
 use tokio::io::AsyncReadExt;
 
-use super::boxes::{children, first, read_time, read_u32, reduce, top, Child};
+use super::boxes::{Child, children, first, read_time, read_u32, reduce, top};
+use super::delay::Delays;
 
 const HEAD_BYTES: u64 = 256 * 1024;
 
@@ -44,9 +45,11 @@ pub(super) async fn shift_of(dir: &Path, first_segment: &str) -> Option<Shift> {
 
 pub(super) fn shift(init: &[u8], first_segment: &[u8]) -> Option<Shift> {
     let tracks = timescales(init);
+    let delays = Delays::read(init);
     let mut earliest: Option<(u64, u32)> = None;
     for (track, ticks) in decode_times(first_segment)? {
         let (_, timescale) = *tracks.iter().find(|(id, _)| *id == track)?;
+        let ticks = ticks.saturating_add(delays.on(track));
         if earliest.is_none_or(|held| before((ticks, timescale), held)) {
             earliest = Some((ticks, timescale));
         }
@@ -67,12 +70,15 @@ pub(super) fn retimed(mut segment: Vec<u8>, shift: Option<&Shift>) -> Vec<u8> {
 }
 
 fn retime(segment: &mut [u8], shift: &Shift) {
-    let tops: Vec<Child> = children(segment, 0..segment.len()).collect();
-    for child in tops {
-        match &child.kind {
-            b"sidx" => retime_index(segment, &child, shift),
-            b"moof" => retime_fragment(segment, &child, shift),
-            _ => {}
+    let indexes: Vec<Child> = children(segment, 0..segment.len())
+        .filter(|child| &child.kind == b"sidx")
+        .collect();
+    for sidx in indexes {
+        retime_index(segment, &sidx, shift);
+    }
+    for (track, field) in clocks(segment) {
+        if let Some(by) = shift.ticks_on(track) {
+            reduce(segment, field, by);
         }
     }
 }
@@ -88,18 +94,15 @@ fn retime_index(segment: &mut [u8], sidx: &Child, shift: &Shift) {
     );
 }
 
-fn retime_fragment(segment: &mut [u8], moof: &Child, shift: &Shift) {
-    let trafs: Vec<Child> = children(segment, moof.inner())
-        .filter(|child| &child.kind == b"traf")
-        .collect();
-    for traf in trafs {
-        let Some((track, tfdt)) = track_clock(segment, &traf) else {
-            continue;
-        };
-        if let Some(by) = shift.ticks_on(track) {
-            reduce(segment, (tfdt.body + 4, tfdt.version(segment)), by);
-        }
-    }
+pub(super) fn clocks(segment: &[u8]) -> Vec<(u32, (usize, u8))> {
+    children(segment, 0..segment.len())
+        .filter(|child| &child.kind == b"moof")
+        .flat_map(|moof| children(segment, moof.inner()).filter(|child| &child.kind == b"traf"))
+        .filter_map(|traf| {
+            let (track, tfdt) = track_clock(segment, &traf)?;
+            Some((track, (tfdt.body + 4, tfdt.version(segment))))
+        })
+        .collect()
 }
 
 fn decode_times(segment: &[u8]) -> Option<Vec<(u32, u64)>> {
@@ -131,7 +134,7 @@ fn timescales(init: &[u8]) -> Vec<(u32, u32)> {
         .collect()
 }
 
-fn track_timescale(init: &[u8], trak: &Child) -> Option<(u32, u32)> {
+pub(super) fn track_timescale(init: &[u8], trak: &Child) -> Option<(u32, u32)> {
     let tkhd = first(init, trak, b"tkhd")?;
     let mdhd = first(init, &first(init, trak, b"mdia")?, b"mdhd")?;
     let track = read_u32(init, tkhd.body + header_field(init, &tkhd))?;

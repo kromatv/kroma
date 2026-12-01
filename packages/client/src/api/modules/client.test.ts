@@ -111,6 +111,25 @@ describe('the module list', () => {
     expect(modules[0]?.frontend).toBeUndefined();
   });
 
+  it('reads the entry kroma dev serves the module from', async () => {
+    const devEntry = 'http://127.0.0.1:5199/src/module.tsx';
+    const { client } = recordingClient(() => ({ json: [{ ...TORRENTS, devEntry }] }));
+
+    const modules = await client.modules.list();
+
+    expect(modules[0]?.devEntry).toBe(devEntry);
+  });
+
+  it('keeps a module whose dev entry is not a web address, without the entry', async () => {
+    const devEntry = 'javascript:alert(1)';
+    const { client } = recordingClient(() => ({ json: [{ ...TORRENTS, devEntry }] }));
+
+    const modules = await client.modules.list();
+
+    expect(modules).toHaveLength(1);
+    expect(modules[0]?.devEntry).toBeUndefined();
+  });
+
   it('rejects a body that is not a list at all', async () => {
     const { client } = recordingClient(() => ({ json: { modules: [] } }));
 
