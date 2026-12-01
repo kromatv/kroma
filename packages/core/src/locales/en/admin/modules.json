@@ -125,6 +125,8 @@
   "admin.modulesVersion": "Version",
   "admin.registriesAdd": "Add a registry",
   "admin.registriesCheck": "Verify",
+  "admin.registriesCommunity": "Community",
+  "admin.registriesCommunityDesc": "Modules from independent authors, listed on modules.kroma.tv after a review. KROMA doesn't make them, but they install with the same checks as any other module.",
   "admin.registriesHttps": "A registry URL must start with https://",
   "admin.registriesModuleCount": "{count} module(s)",
   "admin.registriesName": "Name",

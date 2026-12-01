@@ -1068,7 +1068,6 @@
         "packages/cli/src/bundle/read.ts",
         "packages/cli/src/commands/check.ts",
         "packages/cli/src/commands/create.ts",
-        "packages/cli/src/commands/registry.ts",
         "packages/cli/src/commands/release.ts",
         "packages/cli/src/commands/serve.ts",
         "packages/cli/src/fe/build.ts",
@@ -1906,8 +1905,6 @@
       "files": [
         "apps/modules/src/lib/history.ts",
         "apps/modules/src/lib/releases.ts",
-        "apps/modules/src/lib/source.ts",
-        "apps/modules/src/lib/version-history.ts",
         "apps/packages/src/lib/api.ts",
         "apps/packages/src/lib/get-catalog.ts",
         "apps/www/worker.ts",

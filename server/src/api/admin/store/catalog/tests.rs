@@ -12,6 +12,7 @@ fn artifact(target: Option<&str>) -> Artifact {
         url: format!("https://x/{}.kmod", target.unwrap_or("universal")),
         size: Some(1),
         sha256: Some("00".into()),
+        signature: None,
     }
 }
 
@@ -98,6 +99,41 @@ fn parse_reads_an_rfc_110_record() {
         m.artifacts[0].sha256.as_deref(),
         Some("cd".repeat(32).as_str())
     );
+}
+
+fn signed(signature: &str) -> CatalogModule {
+    let rfc: Value = serde_json::from_str(&format!(
+        r#"{{ "id": "a.b", "version": "0.2.0",
+              "artifacts": [{{ "url": "https://x/a.b.kmod", "sha256": "00", "signature": {signature} }}] }}"#,
+    ))
+    .unwrap();
+    parse_module(&rfc).unwrap()
+}
+
+#[test]
+fn an_artifact_signature_is_read_with_its_key() {
+    let m = signed(r#"{ "publicKey": "ed25519-key", "value": "c2ln" }"#);
+
+    let signature = m.artifacts[0].signature.as_ref().unwrap();
+
+    assert_eq!(signature.public_key, "ed25519-key");
+    assert_eq!(signature.value, "c2ln");
+}
+
+#[test]
+fn a_null_signature_reads_as_unsigned() {
+    let m = signed("null");
+
+    assert!(m.artifacts[0].signature.is_none());
+}
+
+#[test]
+fn a_signature_that_is_not_one_is_kept_so_the_install_refuses_it() {
+    let m = signed(r#""signed""#);
+
+    let signature = m.artifacts[0].signature.as_ref().unwrap();
+
+    assert!(signature.public_key.is_empty() && signature.value.is_empty());
 }
 
 #[test]

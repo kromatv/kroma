@@ -7,6 +7,7 @@ export {
   withSetup,
 } from './build.ts';
 export {
+  checkApiVersion,
   createRegistryClient,
   type FetchJson,
   matches,
@@ -91,4 +92,12 @@ export {
   schemaPath,
   schemaVersionOf,
 } from './spec.ts';
+export {
+  ArtifactSignature,
+  hexFromSri,
+  PublicKey,
+  publicKeyText,
+  signedMessage,
+  verifySignature,
+} from './signature.ts';
 export { base64, trimTrailingSlashes } from './text.ts';

@@ -23,11 +23,20 @@ export const registry = defineCommand({
       valueHint: 'url',
       description: 'The URL the registry will be served at',
     },
+    sign: {
+      type: 'boolean',
+      description: 'Sign every bundle with your key (created at ~/.config/kroma/signing-key.pem)',
+    },
   },
   run: ({ args }) =>
     exitAfter(
       import('../commands/registry').then((m) =>
-        m.registryCommand({ from: text(args.from), out: text(args.out), base: text(args.base) }),
+        m.registryCommand({
+          from: text(args.from),
+          out: text(args.out),
+          base: text(args.base),
+          sign: args.sign === true,
+        }),
       ),
     ),
 });

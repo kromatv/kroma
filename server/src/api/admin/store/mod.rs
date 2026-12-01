@@ -9,6 +9,7 @@
 //! [`registries`]): one pinned official catalog, whose URL the
 //! `moduleRegistryUrl` setting overrides, plus any the operator added.
 
+mod artifact;
 mod catalog;
 mod events;
 pub mod install;
@@ -16,6 +17,7 @@ pub mod offers;
 mod plan;
 mod refusal;
 mod registries;
+mod signature;
 mod uninstall;
 
 use std::sync::Arc;
@@ -79,22 +81,26 @@ async fn install_url(
         .download_artifact(&body.url, body.sha256.as_deref(), &|_, _| {})
         .await
         .map_err(|e| bad(&format!("install failed: {e:#}")))?;
-    // Unpack + spawn is blocking; keep it off the async runtime.
-    let url = body.url.clone();
-    let manifest = {
-        let sup = sup.clone();
-        tokio::task::spawn_blocking(move || {
-            sup.install(
-                &bytes,
-                None,
-                kroma_module_supervisor::Source::by_hand(Some(&url)),
-            )
-        })
-        .await
-        .map_err(|_| bad("install task panicked"))?
-        .map_err(|e| bad(&format!("install failed: {e:#}")))?
-    };
+    let manifest = install_from_url(sup, bytes, body.url).await?;
     Ok(installed_json(&manifest).into_response())
+}
+
+// Unpack + spawn is blocking; keep it off the async runtime.
+async fn install_from_url(
+    sup: Arc<Supervisor>,
+    bytes: Vec<u8>,
+    url: String,
+) -> Result<kroma_module_manifest::ModuleManifest, Response> {
+    tokio::task::spawn_blocking(move || {
+        sup.install(
+            &bytes,
+            None,
+            kroma_module_supervisor::Source::by_hand(Some(&url)),
+        )
+    })
+    .await
+    .map_err(|_| bad("install task panicked"))?
+    .map_err(|e| bad(&format!("install failed: {e:#}")))
 }
 
 #[derive(serde::Deserialize)]
@@ -281,7 +287,7 @@ async fn inspect_upload(
 }
 
 fn installed_json(manifest: &kroma_module_manifest::ModuleManifest) -> Json<Value> {
-    Json(super::store::install::installed_row(manifest))
+    Json(super::store::install::installed_row(manifest, None))
 }
 
 fn bad(msg: &str) -> Response {

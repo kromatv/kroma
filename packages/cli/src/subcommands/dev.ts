@@ -14,6 +14,16 @@ export const dev = defineCommand({
       description: 'The module directory (default: here)',
     },
     ...serverArgs,
+    'server-bin': {
+      type: 'string',
+      valueHint: 'path',
+      description: 'With no server running: the kroma-server binary to start (KROMA_SERVER_BIN)',
+    },
+    'server-image': {
+      type: 'string',
+      valueHint: 'image',
+      description: 'With no server running: the Docker image to start instead',
+    },
   },
   run: ({ args }) =>
     exitAfter(
@@ -22,6 +32,8 @@ export const dev = defineCommand({
           dir: text(args.dir),
           server: text(args.server),
           token: text(args.token),
+          serverBin: text(args['server-bin']),
+          serverImage: text(args['server-image']),
         }),
       ),
     ),

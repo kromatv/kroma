@@ -1,3 +1,5 @@
+import { report } from '#site/lib/log';
+
 export type Env = {
   GITHUB_REPO?: string;
   GITHUB_TOKEN?: string;
@@ -5,8 +7,12 @@ export type Env = {
 
 export const DEFAULT_REPO = 'kromatv/kroma';
 
-const CACHE_FRESH = 'https://kroma-modules.cache/catalog-fresh';
-const CACHE_STALE = 'https://kroma-modules.cache/catalog-stale';
+const CATALOG_COPIES = {
+  fresh: 'https://kroma-modules.cache/catalog-fresh',
+  stale: 'https://kroma-modules.cache/catalog-stale',
+  maxAge: 300,
+};
+const STALE_TTL = 604_800;
 
 export const UNAVAILABLE = JSON.stringify({
   schema: 2,
@@ -56,30 +62,51 @@ async function fetchUpstream(env: Env | undefined): Promise<string> {
   return res.text();
 }
 
+interface EdgeCopies {
+  fresh: string;
+  stale: string;
+  maxAge: number;
+}
+
+/** What `upstream` answers, read through the edge cache: the fresh copy while it
+ *  lasts, else upstream (both copies refilled in the background), else the stale
+ *  copy. Throws upstream's error when there is no copy to fall back on. */
+export async function throughEdge(
+  copies: EdgeCopies,
+  upstream: () => Promise<string>,
+  waitUntil: (p: Promise<unknown>) => void,
+): Promise<string> {
+  const cache = edgeCache();
+  const hit = await cache?.match(copies.fresh);
+  if (hit) {
+    return hit.text();
+  }
+  try {
+    const body = await upstream();
+    if (cache) {
+      waitUntil(cache.put(copies.fresh, jsonResponse(body, copies.maxAge)));
+      waitUntil(cache.put(copies.stale, jsonResponse(body, STALE_TTL)));
+    }
+    return body;
+  } catch (err) {
+    const stale = await cache?.match(copies.stale);
+    if (stale) {
+      return stale.text();
+    }
+    throw err;
+  }
+}
+
 /** The catalog body, or `null` when neither upstream nor the stale edge copy can
  *  produce one. The failure detail goes to the log, never to the caller. */
 export async function loadCatalog(
   env: Env | undefined,
   waitUntil: (p: Promise<unknown>) => void,
 ): Promise<string | null> {
-  const cache = edgeCache();
-  const hit = await cache?.match(CACHE_FRESH);
-  if (hit) {
-    return hit.text();
-  }
   try {
-    const body = await fetchUpstream(env);
-    if (cache) {
-      waitUntil(cache.put(CACHE_FRESH, jsonResponse(body, 300)));
-      waitUntil(cache.put(CACHE_STALE, jsonResponse(body, 604800)));
-    }
-    return body;
+    return await throughEdge(CATALOG_COPIES, () => fetchUpstream(env), waitUntil);
   } catch (err) {
-    const stale = await cache?.match(CACHE_STALE);
-    if (stale) {
-      return stale.text();
-    }
-    console.error('catalog load failed', err);
+    report('catalog load failed', err);
     return null;
   }
 }
