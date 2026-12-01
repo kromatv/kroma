@@ -40,10 +40,10 @@ struct Client {
     settings: HashMap<String, Value>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
 struct Call {
     client: Client,
-    #[serde(default)]
     args: Args,
 }
 
@@ -166,5 +166,7 @@ async fn remove(Json(call): Json<Call>) -> Json<Result<(), String>> {
         .await
 }
 
+#[cfg(test)]
+mod conformance;
 #[cfg(test)]
 mod tests;

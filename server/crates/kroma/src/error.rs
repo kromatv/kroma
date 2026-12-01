@@ -50,6 +50,10 @@ impl Error {
         self.0.status
     }
 
+    pub(crate) fn key(&self) -> &str {
+        &self.0.key
+    }
+
     pub(crate) fn into_anyhow(self) -> anyhow::Error {
         match self.0.cause {
             Some(cause) => cause,

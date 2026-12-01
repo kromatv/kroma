@@ -9,10 +9,12 @@ use std::sync::Arc;
 
 pub use kroma_module_host::testing::*;
 pub use kroma_module_sdk::testing::*;
+pub use points::{conformance, Conformance, Fake, Report};
 
 use crate::{Ctx, Module};
 
 mod app;
+mod points;
 mod response;
 mod user;
 
