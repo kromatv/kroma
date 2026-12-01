@@ -8,12 +8,14 @@ import { useWebRuntime } from '#web/shared/lib/web-runtime';
 // Resolves `true` when anything was saved, so the caller knows whether to
 // refresh.
 
+import type { StoreRegistry } from '@kromatv/client/modules';
 import { useT } from '@kromatv/ui';
 import { Box, Button, Drawer, Row, Text } from '@kromatv/ui/kit';
 import { useRef, useState } from 'react';
 import { createCallable } from 'react-call';
 import { useAsyncAction, usePoll } from '#web/features/admin/hooks';
 import { message } from '#web/features/admin/module-api';
+import { CommunityRow } from '#web/features/admin/module-registry-community.component';
 import {
   AddRegistry,
   type ExtraRegistry,
@@ -34,6 +36,20 @@ function saveRegistries(extras: ExtraRegistry[], webRuntime: WebRuntime): Promis
   });
 }
 
+function PinnedRows({
+  registries,
+  onSaved,
+}: Readonly<{ registries: StoreRegistry[]; onSaved: () => void }>) {
+  const official = registries.find((r) => r.official);
+  const community = registries.find((r) => r.community);
+  return (
+    <>
+      {official && <OfficialRow status={official} onSaved={onSaved} />}
+      {community && <CommunityRow status={community} onSaved={onSaved} />}
+    </>
+  );
+}
+
 export const RegistriesDrawer = createCallable<Record<string, never>, boolean>(({ call }) => {
   const webRuntime = useWebRuntime();
 
@@ -48,8 +64,7 @@ export const RegistriesDrawer = createCallable<Record<string, never>, boolean>((
   const [draft, setDraft] = useState<DraftRegistry[] | null>(null);
   const nextKey = useRef(0);
   const { busy: saving, error, run } = useAsyncAction();
-  const official = registries.find((r) => r.official);
-  const extras = registries.filter((r) => !r.official);
+  const extras = registries.filter((r) => !r.official && !r.community);
   const list: DraftRegistry[] =
     draft ?? extras.map(({ name, url, enabled }) => ({ name, url, enabled, key: url }));
   const byUrl = new Map(extras.map((r) => [r.url, r]));
@@ -110,7 +125,7 @@ export const RegistriesDrawer = createCallable<Record<string, never>, boolean>((
             </Text>
           ) : (
             <>
-              {official && <OfficialRow status={official} onSaved={markSaved} />}
+              <PinnedRows registries={registries} onSaved={markSaved} />
               {list.map(({ key, ...registry }) => (
                 <ExtraRow
                   key={key}
@@ -119,6 +134,7 @@ export const RegistriesDrawer = createCallable<Record<string, never>, boolean>((
                     byUrl.get(registry.url) ?? {
                       ...registry,
                       official: false,
+                      community: false,
                       moduleCount: 0,
                       shadowed: [],
                     }

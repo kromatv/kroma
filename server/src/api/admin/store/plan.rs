@@ -360,6 +360,7 @@ mod tests {
                 url: format!("https://x/{id}.kmod"),
                 size: Some(10),
                 sha256: Some("00".into()),
+                signature: None,
             }],
             ..catalog::test_module(id, version)
         }
@@ -575,6 +576,7 @@ mod tests {
             url: "https://x/tv.x.app-x86_64-unknown-linux-musl.kmod".into(),
             size: Some(1),
             sha256: Some("00".into()),
+            signature: None,
         };
         let modules = vec![CatalogModule {
             artifacts: vec![native],

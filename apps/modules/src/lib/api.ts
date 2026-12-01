@@ -6,6 +6,12 @@
 import { trimTrailingSlashes } from '@kromatv/registry';
 import { workerContext } from '@kromatv/site-kit/worker-env';
 import { type Context, Hono } from 'hono';
+import {
+  COMMUNITY_PATH,
+  communityDescriptorResponse,
+  communityIndexResponse,
+  communityModuleResponse,
+} from '#site/lib/community-registry';
 import { iconResponse } from '#site/lib/icon';
 import {
   descriptorResponse,
@@ -29,6 +35,8 @@ const app = new Hono<Ctx>();
 // The background hook and the origin, in the shape the loaders take.
 const later = (c: Context<Ctx>) => (p: Promise<unknown>) => c.env.ctx.waitUntil(p);
 const origin = (c: Context<Ctx>) => new URL(c.req.url).origin;
+const wantsHtml = (c: Context<Ctx>) => (c.req.header('accept') ?? '').includes('text/html');
+const moduleId = (param: string) => decodeURIComponent(param.replace(/\.json$/, ''));
 
 app.get('/ping', (c) => c.text('pong'));
 
@@ -49,9 +57,26 @@ app.get('/registry.json', (c) => descriptorResponse(c.env.env, later(c), origin(
 
 app.get('/index.json', (c) => indexResponse(c.env.env, later(c)));
 
-app.get('/m/:id{[^/]+[.]json}', (c) => {
-  const id = c.req.param('id').replace(/\.json$/, '');
-  return moduleResponse(decodeURIComponent(id), c.env.env, later(c));
+app.get('/m/:id{[^/]+[.]json}', (c) =>
+  moduleResponse(moduleId(c.req.param('id')), c.env.env, later(c)),
+);
+
+const communityDescriptor = (c: Context<Ctx>) =>
+  communityDescriptorResponse(c.env.env, later(c), origin(c));
+
+app.get(`${COMMUNITY_PATH}/registry.json`, communityDescriptor);
+
+app.get(`${COMMUNITY_PATH}/index.json`, (c) => communityIndexResponse(c.env.env, later(c)));
+
+app.get(`${COMMUNITY_PATH}/m/:id{[^/]+[.]json}`, (c) =>
+  communityModuleResponse(moduleId(c.req.param('id')), c.env.env, later(c)),
+);
+
+app.get(COMMUNITY_PATH, async (c): Promise<Response> => {
+  if (wantsHtml(c)) {
+    return c.redirect('/#community', 302);
+  }
+  return communityDescriptor(c);
 });
 
 // `/schemas/<version>/<name>.json` is what a `$id` pins; `/schemas/<name>.json`
@@ -75,10 +100,7 @@ const catalog = async (c: Context<Ctx>) => {
 };
 app.get('/modules.json', catalog);
 app.get('/all.json', catalog);
-app.get('/', (c) => {
-  const wantsHtml = (c.req.header('accept') ?? '').includes('text/html');
-  return wantsHtml ? c.notFound() : catalog(c);
-});
+app.get('/', (c) => (wantsHtml(c) ? c.notFound() : catalog(c)));
 
 app.notFound(() => new Response(null, { status: 404, headers: { [FALL_THROUGH]: '1' } }));
 

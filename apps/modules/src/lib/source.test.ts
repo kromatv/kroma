@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { jsonResponse, loadCatalog, UNAVAILABLE } from './source';
+import { jsonResponse, loadCatalog, throughEdge, UNAVAILABLE } from './source';
 import { requestUrl } from './request-url.fixture';
 
 const FRESH = 'https://kroma-modules.cache/catalog-fresh';
@@ -107,6 +107,46 @@ describe('loadCatalog', () => {
     expect(calls).toEqual([
       'https://github.com/someone/fork/releases/download/modules/modules.json',
     ]);
+  });
+});
+
+describe('throughEdge', () => {
+  const COPIES = { fresh: 'https://c.test/fresh', stale: 'https://c.test/stale', maxAge: 3600 };
+
+  it('keeps the fresh copy for the time it was given and the stale one for a week', async () => {
+    const store = edgeCache();
+    const { waitUntil, settled } = background();
+
+    await throughEdge(COPIES, async () => BODY, waitUntil);
+    await settled();
+
+    expect(
+      [COPIES.fresh, COPIES.stale].map((key) => store.get(key)?.headers.get('cache-control')),
+    ).toEqual(['public, max-age=3600', 'public, max-age=604800']);
+  });
+
+  it('answers the stale copy when upstream fails', async () => {
+    edgeCache().set(COPIES.stale, jsonResponse(BODY, 604800));
+
+    const body = await throughEdge(
+      COPIES,
+      () => Promise.reject(new Error('down')),
+      () => {},
+    );
+
+    expect(body).toBe(BODY);
+  });
+
+  it('throws what upstream threw when there is no copy to fall back on', async () => {
+    edgeCache();
+
+    const read = throughEdge(
+      COPIES,
+      () => Promise.reject(new Error('down')),
+      () => {},
+    );
+
+    await expect(read).rejects.toThrow('down');
   });
 });
 

@@ -1047,7 +1047,6 @@
     "packages/cli/src/bundle/read.ts": 1,
     "packages/cli/src/commands/check.ts": 1,
     "packages/cli/src/commands/create.ts": 1,
-    "packages/cli/src/commands/registry.ts": 1,
     "packages/cli/src/commands/release.ts": 2,
     "packages/cli/src/commands/serve.ts": 1,
     "packages/cli/src/fe/build.ts": 1,
@@ -1870,8 +1869,6 @@
   "eslint/no-console": {
     "apps/modules/src/lib/history.ts": 1,
     "apps/modules/src/lib/releases.ts": 1,
-    "apps/modules/src/lib/source.ts": 1,
-    "apps/modules/src/lib/version-history.ts": 1,
     "apps/packages/src/lib/api.ts": 1,
     "apps/packages/src/lib/get-catalog.ts": 1,
     "apps/www/worker.ts": 2,

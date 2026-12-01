@@ -8,9 +8,9 @@ export interface CargoReply {
   exitCode?: number;
 }
 
-const SCRIPT = `#!/bin/sh
+const SCRIPT = String.raw`#!/bin/sh
 here=$(dirname "$0")
-printf '%s\\n' "$(pwd -P)" "$CARGO_TARGET_DIR" "$@" > "$here/ran"
+printf '%s\n' "$(pwd -P)" "$CARGO_TARGET_DIR" "$@" > "$here/ran"
 cat "$here/stdout"
 cat "$here/stderr" >&2
 exit "$(cat "$here/exit")"
