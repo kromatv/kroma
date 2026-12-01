@@ -1,7 +1,7 @@
 use anyhow::Result;
 use kroma_http::Response;
 
-use super::{send, Ask};
+use super::{get, keep_connections, send, Ask};
 use crate::testing::serve_json;
 
 fn answered_on_the_kept_connection(ask: &Ask<'_>) -> Option<Result<Response>> {
@@ -68,4 +68,16 @@ fn with_no_kept_transport_every_lookup_goes_through_fetch() {
 
     assert_eq!(response.status, 404);
     assert_eq!(seen.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn an_installed_transport_that_declines_leaves_every_lookup_to_fetch() {
+    let (base, seen) = serve_json(|_| (200, serde_json::json!({ "id": 1 })));
+    let url = format!("{base}/person/1");
+    keep_connections(left_to_fetch);
+
+    let response = get(&ask(&url, &[])).unwrap();
+
+    assert_eq!(response.status, 200);
+    assert_eq!(seen.lock().unwrap().as_slice(), ["/person/1"]);
 }

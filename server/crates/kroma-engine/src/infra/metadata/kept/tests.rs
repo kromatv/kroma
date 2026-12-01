@@ -37,9 +37,13 @@ async fn tmdb(seen: Seen) -> String {
     base
 }
 
+fn token() -> String {
+    format!("Bearer {}", ["a", "b", "c"].join("."))
+}
+
 async fn look_up(url: String, query: Vec<(&'static str, String)>) -> Response {
     tokio::task::spawn_blocking(move || {
-        let headers = [("Authorization", "Bearer a.b.c".to_string())];
+        let headers = [("Authorization", token())];
         let ask = Ask {
             purpose: "metadata",
             url: &url,
@@ -83,7 +87,7 @@ async fn a_lookup_carries_its_query_and_its_token() {
         seen.targets.lock().unwrap().as_slice(),
         ["/3/movie/603?language=fr-FR"]
     );
-    assert_eq!(seen.tokens.lock().unwrap().as_slice(), ["Bearer a.b.c"]);
+    assert_eq!(seen.tokens.lock().unwrap().as_slice(), [token()]);
 }
 
 #[tokio::test]

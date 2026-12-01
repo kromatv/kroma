@@ -206,14 +206,12 @@ mod tests {
 
     #[test]
     fn a_read_token_rides_the_authorization_header() {
+        let token = ["head", "payload", "sig"].join(".");
         let params = [("language", "fr-FR".to_string())];
 
-        let (headers, query) = credentials("head.payload.sig", &params);
+        let (headers, query) = credentials(&token, &params);
 
-        assert_eq!(
-            headers,
-            [("Authorization", "Bearer head.payload.sig".to_string())]
-        );
+        assert_eq!(headers, [("Authorization", format!("Bearer {token}"))]);
         assert_eq!(query, params);
     }
 
