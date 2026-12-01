@@ -2,7 +2,7 @@
 //! configuration: a `_kroma._tcp` service plus the `kroma.local` hostname.
 //! Best-effort — if mDNS can't start the server runs fine without it.
 
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 use kroma::host::lan::{self, LanService};
 use kroma::prelude::*;
@@ -40,11 +40,11 @@ struct Announcement(Mutex<Option<u64>>);
 
 impl Announcement {
     fn hold(&self, announcement: u64) {
-        *self.0.lock().unwrap_or_else(|p| p.into_inner()) = Some(announcement);
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(announcement);
     }
 
     fn take(&self) -> Option<u64> {
-        self.0.lock().unwrap_or_else(|p| p.into_inner()).take()
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).take()
     }
 }
 
