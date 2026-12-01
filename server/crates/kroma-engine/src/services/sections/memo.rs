@@ -1,8 +1,12 @@
 //! Each viewer's generated home and hero, remembered between requests. An entry
-//! is served only while everything it was built from reads the same, and for
-//! ten minutes at most, which bounds what no stamp sees (trending decaying with
-//! the clock, an embedder coming up). The titles a hero is picked from depend on
-//! the catalogue alone, so they are read once for every viewer.
+//! is served as it is while everything it was built from reads the same, for
+//! ten minutes, which bounds what no stamp sees (trending decaying with the
+//! clock, an embedder coming up). Past that, or once only what may lag a visit
+//! moved (the household's plays, the title vectors, the time of day), it is
+//! still served while a fresh one builds behind it. What the viewer did, the
+//! catalogue and the settings always build afresh before answering. The titles
+//! a hero is picked from depend on the catalogue alone, so they are read once
+//! for every viewer.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -19,14 +23,18 @@ use crate::state::SharedState;
 use super::context::PartOfDay;
 use super::{featured, BandAsk};
 
+mod behind;
+mod candidates;
 mod phrases;
 
+use behind::Recipe;
+use candidates::Slot;
 use phrases::Phrases;
 
+pub(super) use candidates::hero_candidates;
+
 const FRESH_FOR_MS: i64 = 10 * 60_000;
-// Every write that changes a candidate is announced on the bus; the hour only
-// bounds one that is not.
-const CANDIDATES_FRESH_FOR_MS: i64 = 60 * 60_000;
+const KEPT_FOR_MS: i64 = 2 * DAY_MS;
 const DAY_MS: i64 = 86_400_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -53,6 +61,20 @@ impl Inputs {
             thresholds: settings::watch_thresholds(&state.settings),
         })
     }
+
+    fn alike_but_for_what_may_lag(&self, other: &Self) -> bool {
+        let mut lagged = other.clone();
+        lagged.activity.plays.clone_from(&self.activity.plays);
+        lagged.activity.vectors.clone_from(&self.activity.vectors);
+        (lagged.day, lagged.part_of_day) = (self.day, self.part_of_day);
+        lagged == *self
+    }
+}
+
+#[derive(Debug, Clone)]
+struct Stamp {
+    inputs: Inputs,
+    at_ms: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -73,9 +95,15 @@ impl Key {
 }
 
 struct Held<V> {
-    inputs: Inputs,
-    built_at_ms: i64,
+    stamp: Stamp,
     value: V,
+    refreshing_since: Option<i64>,
+}
+
+enum Recalled<V> {
+    Fresh(V),
+    Stale(V),
+    Missing,
 }
 
 struct Shelf<V> {
@@ -91,51 +119,32 @@ impl<V> Default for Shelf<V> {
 }
 
 impl<V: Clone> Shelf<V> {
-    fn recall(&self, key: &Key, inputs: &Inputs, now_ms: i64) -> Option<V> {
+    fn recall(&self, key: &Key, stamp: &Stamp) -> Recalled<V> {
         let held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
-        held.get(key)
-            .filter(|h| &h.inputs == inputs && now_ms - h.built_at_ms < FRESH_FOR_MS)
-            .map(|h| h.value.clone())
+        let Some(h) = held.get(key).filter(|h| {
+            h.stamp.inputs.alike_but_for_what_may_lag(&stamp.inputs)
+                && stamp.at_ms - h.stamp.at_ms < KEPT_FOR_MS
+        }) else {
+            return Recalled::Missing;
+        };
+        if h.stamp.inputs == stamp.inputs && stamp.at_ms - h.stamp.at_ms < FRESH_FOR_MS {
+            Recalled::Fresh(h.value.clone())
+        } else {
+            Recalled::Stale(h.value.clone())
+        }
     }
 
-    fn keep(&self, key: Key, inputs: Inputs, now_ms: i64, value: V) {
+    fn keep(&self, key: Key, stamp: Stamp, value: V) {
         let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
-        held.retain(|_, h| now_ms - h.built_at_ms < FRESH_FOR_MS);
+        held.retain(|_, h| stamp.at_ms - h.stamp.at_ms < KEPT_FOR_MS);
         held.insert(
             key,
             Held {
-                inputs,
-                built_at_ms: now_ms,
+                stamp,
                 value,
+                refreshing_since: None,
             },
         );
-    }
-}
-
-struct Slot<V> {
-    held: Mutex<Option<(u64, i64, V)>>,
-}
-
-impl<V> Default for Slot<V> {
-    fn default() -> Self {
-        Self {
-            held: Mutex::default(),
-        }
-    }
-}
-
-impl<V: Clone> Slot<V> {
-    fn recall(&self, catalog: u64, now_ms: i64) -> Option<V> {
-        let held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
-        held.as_ref()
-            .filter(|(at, built_at_ms, _)| {
-                *at == catalog && now_ms - built_at_ms < CANDIDATES_FRESH_FOR_MS
-            })
-            .map(|(_, _, value)| value.clone())
-    }
-
-    fn keep(&self, catalog: u64, now_ms: i64, value: V) {
-        *self.held.lock().unwrap_or_else(PoisonError::into_inner) = Some((catalog, now_ms, value));
     }
 }
 
@@ -175,50 +184,32 @@ impl Moves {
     }
 }
 
-// An empty catalogue is read again every time, so the first scan is seen at once.
-pub(super) fn hero_candidates(
-    state: &SharedState,
-    read: impl FnOnce() -> Vec<HeroCandidate>,
-) -> Arc<Vec<HeroCandidate>> {
-    let catalog = state.events.catalog_version();
-    let now = now_ms();
-    if let Some(candidates) = state.home.candidates.recall(catalog, now) {
-        return candidates;
-    }
-    let candidates = Arc::new(read());
-    if !candidates.is_empty() {
-        state
-            .home
-            .candidates
-            .keep(catalog, now, Arc::clone(&candidates));
-    }
-    candidates
-}
-
 /// [`super::build_home`] for `user_id`, reused while nothing it reads has moved.
 #[tracing::instrument(level = "trace", skip_all, name = "home_memo")]
 pub fn home(state: &SharedState, pool: &Pool, locale: &str, user_id: &str) -> Arc<Vec<Section>> {
-    remember(
-        &state.home.sections,
+    let recipe = Recipe::new(|memo| &memo.sections, Key::new(user_id, locale), built_home);
+    remember(state, pool, recipe).unwrap_or_default()
+}
+
+fn built_home(state: &SharedState, pool: &Pool, key: &Key) -> Option<Arc<Vec<Section>>> {
+    Some(Arc::new(super::build_home(
         state,
         pool,
-        Key::new(user_id, locale),
-        || Some(Arc::new(super::build_home(state, pool, locale, user_id))),
-    )
-    .unwrap_or_default()
+        &key.locale,
+        &key.user_id,
+    )))
 }
 
 /// [`featured::pick`] for `user_id`, reused like [`home`]. An empty answer is
 /// never remembered, so a catalogue that comes up is seen at once.
 #[tracing::instrument(level = "trace", skip_all, name = "hero_memo")]
 pub fn hero(state: &SharedState, pool: &Pool, locale: &str, user_id: &str) -> Option<SectionItem> {
-    remember(
-        &state.home.hero,
-        state,
-        pool,
+    let recipe = Recipe::new(
+        |memo| &memo.hero,
         Key::new(user_id, locale),
-        || featured::pick(state, pool, locale, user_id),
-    )
+        |state, pool, key| featured::pick(state, pool, &key.locale, &key.user_id),
+    );
+    remember(state, pool, recipe)
 }
 
 /// [`super::build_bands`] for one viewer, page, order and day, reused like
@@ -226,36 +217,52 @@ pub fn hero(state: &SharedState, pool: &Pool, locale: &str, user_id: &str) -> Op
 /// not ranked on every visit.
 #[tracing::instrument(level = "trace", skip_all, name = "bands_memo")]
 pub fn bands(state: &SharedState, pool: &Pool, ask: BandAsk) -> Arc<Vec<Section>> {
-    let scope = format!("{:?}:{:?}:{}", ask.browse, ask.sort, ask.day);
-    let key = Key { scope, ..Key::new(ask.user_id, ask.locale) };
-    remember(&state.home.bands, state, pool, key, || {
-        Some(Arc::new(super::build_bands(state, pool, ask)))
-    })
-    .unwrap_or_default()
+    let (browse, sort, day) = (ask.browse, ask.sort, ask.day);
+    let scope = format!("{browse:?}:{sort:?}:{day}");
+    let key = Key {
+        scope,
+        ..Key::new(ask.user_id, ask.locale)
+    };
+    let recipe = Recipe::new(
+        |memo| &memo.bands,
+        key,
+        move |state, pool, key| {
+            let ask = BandAsk {
+                user_id: &key.user_id,
+                locale: &key.locale,
+                browse,
+                sort,
+                day,
+            };
+            Some(Arc::new(super::build_bands(state, pool, ask)))
+        },
+    );
+    remember(state, pool, recipe).unwrap_or_default()
 }
 
 // A stamp that cannot be read builds afresh rather than trusting an old entry.
-fn remember<V: Clone>(
-    shelf: &Shelf<V>,
-    state: &SharedState,
-    pool: &Pool,
-    key: Key,
-    build: impl FnOnce() -> Option<V>,
-) -> Option<V> {
+fn remember<V, B>(state: &SharedState, pool: &Pool, recipe: Recipe<V, B>) -> Option<V>
+where
+    V: Clone + Send + 'static,
+    B: FnOnce(&SharedState, &Pool, &Key) -> Option<V> + Send + 'static,
+{
     let now = now_ms();
-    let inputs = match Inputs::read(state, pool, &key.user_id, now) {
+    let inputs = match Inputs::read(state, pool, &recipe.key.user_id, now) {
         Ok(inputs) => inputs,
         Err(e) => {
             tracing::warn!(target: "sections", "reading the home's stamp failed: {e:#}");
-            return build();
+            return (recipe.build)(state, pool, &recipe.key);
         }
     };
-    if let Some(value) = shelf.recall(&key, &inputs, now) {
-        return Some(value);
+    let stamp = Stamp { inputs, at_ms: now };
+    match recipe.shelf(state).recall(&recipe.key, &stamp) {
+        Recalled::Fresh(value) => Some(value),
+        Recalled::Stale(value) => {
+            recipe.build_behind(state, pool, stamp);
+            Some(value)
+        }
+        Recalled::Missing => recipe.build_and_keep(state, pool, stamp),
     }
-    let value = build()?;
-    shelf.keep(key, inputs, now, value.clone());
-    Some(value)
 }
 
 #[cfg(test)]
