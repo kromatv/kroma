@@ -69,35 +69,35 @@ export function VpnCard() {
   return <VpnCardBody state={data} reload={reload} />;
 }
 
+type SealCheck = ReturnType<typeof useSealCheck>;
+
+function useSealCheck() {
+  const seal = useTest();
+  const [sealed, setSealed] = useState<VpnTestResult | undefined>();
+  const [shown, setShown] = useState(false);
+  const run = async () => {
+    setSealed(undefined);
+    setShown(true);
+    setSealed(await seal.run());
+  };
+  return { seal, sealed, shown, run, hide: () => setShown(false) };
+}
+
 function VpnCardBody({
   state,
   reload,
 }: Readonly<{ state: VpnAdminView; reload: () => Promise<void> }>) {
-  const [modal, setModal] = useState(false);
-  const seal = useTest();
-  const [sealed, setSealed] = useState<VpnTestResult | undefined>();
-  const [testShown, setTestShown] = useState(false);
-
-  const runTest = async () => {
-    setSealed(undefined);
-    setTestShown(true);
-    setSealed(await seal.run());
-  };
+  const check = useSealCheck();
   const refreshed = () => {
     void reload();
-    setTestShown(false);
+    check.hide();
   };
 
   return (
     <Surface elevated border="border" pad="none" p={18} mb={20}>
       <Row wrap between gap={12}>
         <CardTitle state={state} />
-        <CardActions
-          configured={state.wgConfigured}
-          testing={seal.busy}
-          onTest={() => void runTest()}
-          onConfigure={() => setModal(true)}
-        />
+        <CardActions state={state} check={check} onSaved={refreshed} />
       </Row>
       <SavedSwitcher saved={state.saved} onSwitched={refreshed} />
       <RouterTunnels
@@ -105,15 +105,7 @@ function VpnCardBody({
         slots={state.routerSlots}
         onChanged={() => void reload()}
       />
-      {testShown ? <SealOutcome result={sealed} error={seal.error} /> : null}
-      {modal ? (
-        <VpnConfigDialog
-          provider={state.provider}
-          configured={state.wgConfigured}
-          onClose={() => setModal(false)}
-          onSaved={refreshed}
-        />
-      ) : null}
+      {check.shown ? <SealOutcome result={check.sealed} error={check.seal.error} /> : null}
     </Surface>
   );
 }
@@ -142,35 +134,44 @@ function CardTitle({ state }: Readonly<{ state: VpnAdminView }>) {
 }
 
 function CardActions({
-  configured,
-  testing,
-  onTest,
-  onConfigure,
-}: Readonly<{
-  configured: boolean;
-  testing: boolean;
-  onTest: () => void;
-  onConfigure: () => void;
-}>) {
+  state,
+  check,
+  onSaved,
+}: Readonly<{ state: VpnAdminView; check: SealCheck; onSaved: () => void }>) {
   const t = useT();
+  const [configuring, setConfiguring] = useState(false);
+  const configured = state.wgConfigured;
   return (
     <Row gap={8}>
-      {configured ? (
-        <Button
-          variant="glass"
-          size="sm"
-          label={t('vpn.test')}
-          onPress={onTest}
-          loading={testing}
-        />
-      ) : null}
+      {configured ? <SealTestButton check={check} /> : null}
       <Button
         variant="primary"
         size="sm"
         label={t(configured ? 'vpn.reconfigure' : 'vpn.configure')}
-        onPress={onConfigure}
+        onPress={() => setConfiguring(true)}
       />
+      {configuring ? (
+        <VpnConfigDialog
+          provider={state.provider}
+          configured={configured}
+          onClose={() => setConfiguring(false)}
+          onSaved={onSaved}
+        />
+      ) : null}
     </Row>
+  );
+}
+
+function SealTestButton({ check }: Readonly<{ check: SealCheck }>) {
+  const t = useT();
+  return (
+    <Button
+      variant="glass"
+      size="sm"
+      label={t('vpn.test')}
+      onPress={() => void check.run()}
+      loading={check.seal.busy}
+    />
   );
 }
 
@@ -195,7 +196,7 @@ function StatusIcon({
   configured,
   connected,
 }: Readonly<{ configured: boolean; connected: boolean }>) {
-  const paint = statusColor(configured, connected);
+  const paint = statusColor({ configured, connected });
   if (!configured) {
     return <Icon name="shield" size={18} thickness={1.8} color={paint} />;
   }
@@ -205,7 +206,10 @@ function StatusIcon({
   return <Icon name="shield-x" size={18} thickness={1.8} color={paint} />;
 }
 
-function statusColor(configured: boolean, connected: boolean): ColorValue {
+function statusColor({
+  configured,
+  connected,
+}: Readonly<{ configured: boolean; connected: boolean }>): ColorValue {
   if (!configured) {
     return 'text/50';
   }
