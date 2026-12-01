@@ -79,7 +79,7 @@ struct CreditRow {
 
 impl Credits {
     /// Every table [`Credits::read`] reads: a write to one can change a credit.
-    pub const TABLES: &'static [&'static str] = &["items", "shows", "title_shown", "people_found"];
+    pub const TABLES: &[&str] = &["items", "shows", "title_shown", "people_found"];
 
     pub fn read(pool: &Pool) -> Result<Self> {
         let conn = pool.get()?;
