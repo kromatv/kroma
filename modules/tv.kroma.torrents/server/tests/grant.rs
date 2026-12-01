@@ -9,6 +9,9 @@
 
 use kroma::db::{self, testing::TempPool, Pool};
 
+#[used]
+static HELD_TO_THE_MODULE: fn() = kroma::testing::hook::hold_this_test_binary_to_its_module;
+
 fn scoped() -> (TempPool, Pool) {
     let core = db::testing::temp_pool("torrents-grant");
     let grant = db::testing::grant_from_manifest(include_str!("../../module.json"));

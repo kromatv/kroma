@@ -91,13 +91,13 @@ mod tests {
     async fn the_engine_s_answers_reach_the_page_as_it_sent_them() {
         let host = engine_answering().await;
 
-        let (status, seal, bandwidth) = kroma::tokio::task::spawn_blocking(move || {
+        let (status, seal, bandwidth) = kroma::blocking(move || {
             restart_engine(&host);
-            (
+            Ok((
                 engine_status(&host),
                 engine_seal_check(&host),
                 engine_bandwidth(&host, Range::default()),
-            )
+            ))
         })
         .await
         .unwrap();
