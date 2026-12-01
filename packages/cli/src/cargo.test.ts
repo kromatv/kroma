@@ -83,6 +83,27 @@ describe('cargoBuild', () => {
     expect(built.binPath).toBe(join('/target', COMPONENT_TARGET, 'release-kmod', 'module.wasm'));
   });
 
+  it('builds a dev-kmod component at opt-level 1 without debug info, a profile no module declares', () => {
+    const built = cargoBuild('module', [], 'dev-kmod', '/target');
+
+    expect(built.args).toEqual([
+      'build',
+      '--bin',
+      'module',
+      '--config',
+      'profile.dev-kmod.inherits="dev"',
+      '--config',
+      'profile.dev-kmod.opt-level=1',
+      '--config',
+      'profile.dev-kmod.debug=false',
+      '--profile',
+      'dev-kmod',
+      '--target',
+      'wasm32-wasip2',
+    ]);
+    expect(built.binPath).toBe(join('/target', COMPONENT_TARGET, 'dev-kmod', 'module.wasm'));
+  });
+
   it('builds a dev component with nothing but the binary and the target, into debug', () => {
     const built = cargoBuild('module', [], 'dev', '/target');
 

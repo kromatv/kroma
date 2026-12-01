@@ -78,7 +78,7 @@ class Loop {
     const started = Date.now();
     try {
       if (parts.has('server')) {
-        this.binPath = await buildComponent(this.project, this.dir, 'dev');
+        this.binPath = await buildComponent(this.project, this.dir, 'dev-kmod');
         await writeApiClient(this.project, this.dir);
       }
       if (parts.has('ui')) {
@@ -91,7 +91,7 @@ class Loop {
         feDir: this.hasFe ? feOutDir(this.project) : null,
         outDir: join(this.project.dir, 'dist', 'dev'),
       });
-      await uploadBundle(this.server, packed.path);
+      await uploadBundle(this.server, packed.path, 'dev');
       console.log(`  ${style.green('installed')} ${packed.file} in ${Date.now() - started}ms`);
     } catch (e) {
       console.error(`  ${style.red('failed')}: ${e instanceof Error ? e.message : String(e)}`);

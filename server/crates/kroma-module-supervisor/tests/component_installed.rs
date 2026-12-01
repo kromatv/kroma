@@ -3,12 +3,12 @@
 use std::path::Path;
 
 use kroma_module_host::NetworkAction;
-use kroma_module_supervisor::MODULE_COMPONENT;
+use kroma_module_supervisor::{MODULE_COMPONENT, Source};
 
 mod component_support;
 mod install_support;
 
-use component_support::wasm::{guest_component, lifecycle_component};
+use component_support::wasm::{guest_component, lifecycle_component, relaxed_component};
 use component_support::{DECLARES, FIRST_PARTY, GUEST, STORES, Server, place_component, seed_core};
 
 const HOST_FILES: [&str; 5] = ["module.json", "origin.json", MODULE_COMPONENT, "module.cwasm", "module.stamp"];
@@ -111,15 +111,20 @@ fn a_compiled_copy_changed_after_it_was_kept_is_compiled_again() {
     assert!(!said.iter().any(|line| line.contains("from its compiled copy")), "{said:?}");
 }
 
-fn install_guest(server: &Server, component: &[u8]) {
+fn install_guest_from(server: &Server, component: &[u8], source: Source<'_>) {
     let manifest = install_support::current(&format!(
         r#""id": "{GUEST}", "name": "Stub", "version": "1.0.0" {DECLARES}"#
     ));
     let bundle = install_support::tar_with_component(&manifest, component);
-    server
-        .supervisor
-        .install(&bundle, None, install_support::uploaded())
-        .unwrap();
+    server.supervisor.install(&bundle, None, source).unwrap();
+}
+
+fn install_guest(server: &Server, component: &[u8]) {
+    install_guest_from(server, component, install_support::uploaded());
+}
+
+fn install_guest_from_dev(server: &Server, component: &[u8]) {
+    install_guest_from(server, component, install_support::uploaded_by_dev());
 }
 
 fn starts(server: &Server) -> Vec<String> {
@@ -154,6 +159,80 @@ fn a_bundle_installed_with_another_component_compiles_it() {
     let started = starts(&server);
     assert_eq!(started.len(), 2, "{started:?}");
     assert!(!started[1].contains("from its compiled copy"), "{started:?}");
+}
+
+#[test]
+fn a_dev_install_compiles_its_component_quickly_and_serves_it() {
+    let server = Server::new("component-installed-dev", NetworkAction::Direct);
+
+    install_guest_from_dev(&server, guest_component());
+    let endpoint = server.supervisor.endpoint_of(GUEST).unwrap();
+
+    assert_eq!(server.get(&endpoint, "/echo").text(), "still here");
+    let started = starts(&server);
+    assert!(started[0].contains("compiled quickly for kroma dev"), "{started:?}");
+}
+
+#[test]
+fn an_install_after_a_dev_install_of_the_same_component_compiles_it_again() {
+    let server = Server::new("component-installed-after-dev", NetworkAction::Direct);
+    install_guest_from_dev(&server, guest_component());
+
+    install_guest(&server, guest_component());
+
+    let started = starts(&server);
+    assert_eq!(started.len(), 2, "{started:?}");
+    assert!(started[1].contains("a WebAssembly component, compiled in"), "{started:?}");
+}
+
+#[test]
+fn a_dev_install_after_an_install_of_the_same_component_compiles_it_again() {
+    let server = Server::new("component-installed-dev-after", NetworkAction::Direct);
+    install_guest(&server, guest_component());
+
+    install_guest_from_dev(&server, guest_component());
+
+    let started = starts(&server);
+    assert_eq!(started.len(), 2, "{started:?}");
+    assert!(started[1].contains("compiled quickly for kroma dev"), "{started:?}");
+}
+
+#[test]
+fn a_dev_install_of_the_same_component_again_starts_from_its_compiled_copy() {
+    let server = Server::new("component-installed-dev-again", NetworkAction::Direct);
+    install_guest_from_dev(&server, guest_component());
+
+    install_guest_from_dev(&server, guest_component());
+
+    let started = starts(&server);
+    assert_eq!(started.len(), 2, "{started:?}");
+    assert!(started[1].contains("from its compiled copy"), "{started:?}");
+}
+
+#[test]
+fn a_dev_install_started_again_runs_from_its_compiled_copy() {
+    let server = Server::new("component-installed-dev-restart", NetworkAction::Direct);
+    install_guest_from_dev(&server, guest_component());
+    server.supervisor.stop(GUEST);
+
+    server.supervisor.spawn(GUEST).unwrap();
+
+    let started = starts(&server);
+    assert_eq!(started.len(), 2, "{started:?}");
+    assert!(started[1].contains("from its compiled copy"), "{started:?}");
+}
+
+#[test]
+fn a_dev_install_the_quick_compiler_refuses_is_compiled_optimised_and_served() {
+    let server = Server::new("component-installed-dev-refused", NetworkAction::Direct);
+
+    install_guest_from_dev(&server, relaxed_component());
+    let endpoint = server.supervisor.endpoint_of(GUEST).unwrap();
+
+    assert_eq!(server.get(&endpoint, "/echo").text(), "still here 2");
+    let said = server.said.lock().unwrap();
+    assert!(said.iter().any(|line| line.contains("WARN not compiled quickly")), "{said:?}");
+    assert!(said.iter().any(|line| line.contains("a WebAssembly component, compiled in")), "{said:?}");
 }
 
 #[test]

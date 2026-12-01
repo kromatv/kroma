@@ -7,8 +7,8 @@ use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use kroma_wasm_host::{
-    FetchRequest, Grant, Limits, Media, ModuleComponent, ModuleInstance, NetPolicy, Request,
-    Response, Settings, SocketGrant, Verdict, WasmHost,
+    Compilation, FetchRequest, Grant, Limits, Media, ModuleComponent, ModuleInstance, NetPolicy,
+    Request, Response, Settings, SocketGrant, Verdict, WasmHost,
 };
 
 pub const MEMORY_CEILING_BYTES: usize = 32 * 1024 * 1024;
@@ -44,6 +44,14 @@ pub fn component() -> &'static ModuleComponent {
     COMPONENT.get_or_init(|| {
         let host = WasmHost::new().expect("build the wasm host");
         host.compile(guest_wasm()).expect("compile the test guest")
+    })
+}
+
+pub fn quick_component() -> &'static ModuleComponent {
+    static COMPONENT: OnceLock<ModuleComponent> = OnceLock::new();
+    COMPONENT.get_or_init(|| {
+        let host = WasmHost::compiling(Compilation::Quick).expect("build the quick wasm host");
+        host.compile(guest_wasm()).expect("compile the test guest quickly")
     })
 }
 
