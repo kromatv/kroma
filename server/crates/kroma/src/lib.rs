@@ -69,6 +69,8 @@ pub use anyhow;
 pub use axum;
 #[cfg(feature = "storage")]
 pub use kroma_module_sdk::db;
+#[cfg(feature = "storage")]
+pub use kroma_module_sdk::migrations;
 #[cfg(feature = "transcode")]
 pub use kroma_module_sdk::media;
 pub use kroma_macros::{delete, dto, get, post, put, routes, Wire};

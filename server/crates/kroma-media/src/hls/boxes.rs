@@ -104,9 +104,17 @@ pub(super) fn write_time(buf: &mut [u8], at: usize, version: u8, value: u64) {
     }
 }
 
-pub(super) fn reduce<N: TryInto<u64>>(buf: &mut [u8], (at, version): (usize, u8), by: N) {
+pub(super) fn reduce<N: TryInto<u64>>(buf: &mut [u8], field: (usize, u8), by: N) {
+    let by = by.try_into().unwrap_or(u64::MAX);
+    adjust(buf, field, |value| value.saturating_sub(by));
+}
+
+pub(super) fn raise(buf: &mut [u8], field: (usize, u8), by: u64) {
+    adjust(buf, field, |value| value.saturating_add(by));
+}
+
+fn adjust(buf: &mut [u8], (at, version): (usize, u8), change: impl FnOnce(u64) -> u64) {
     if let Some(value) = read_time(buf, at, version) {
-        let by = by.try_into().unwrap_or(u64::MAX);
-        write_time(buf, at, version, value.saturating_sub(by));
+        write_time(buf, at, version, change(value));
     }
 }

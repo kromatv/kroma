@@ -5,14 +5,18 @@
 //! The icon route is PUBLIC: an `<img>` can't attach a bearer, so it is merged
 //! outside the content auth layer (like the theme / image endpoints).
 
+use std::sync::Arc;
+use std::time::Instant;
+
 use axum::extract::{Path, State};
 use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use axum::{Json, Router};
+use axum::{Extension, Json, Router};
 use serde::Serialize;
 
 use crate::api::accounts;
+use crate::api::admin::module_dev::DevEntries;
 use crate::api::extract::AuthUser;
 use crate::state::SharedState;
 
@@ -30,6 +34,7 @@ pub fn public_routes() -> Router<SharedState> {
 /// settings blob, default true) and whatever it needs that nothing provides. The
 /// frontend hides modules with `enabled: false`.
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct ListedModule {
     #[serde(flatten)]
     manifest: kroma_module_manifest::ModuleManifest,
@@ -42,19 +47,24 @@ struct ListedModule {
     unmet: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     frontend: Option<kroma_module_supervisor::Frontend>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    dev_entry: Option<String>,
 }
 
 async fn list(
     State(state): State<SharedState>,
+    Extension(dev): Extension<Arc<DevEntries>>,
     AuthUser(user): AuthUser,
 ) -> Result<Json<Vec<ListedModule>>, Response> {
     if accounts::wears_kids(&state, &user).await? {
         return Ok(Json(Vec::new()));
     }
-    Ok(Json(listed(&state)))
+    let now = Instant::now();
+    let dev_entry = |id: &str| dev.live((user.id.as_str(), id), now);
+    Ok(Json(listed(&state, dev_entry)))
 }
 
-fn listed(state: &SharedState) -> Vec<ListedModule> {
+fn listed(state: &SharedState, dev_entry: impl Fn(&str) -> Option<String>) -> Vec<ListedModule> {
     let all = kroma_module_kernel::manifests(state);
     let enabled_of = |id: &str| kroma_engine::modules::module_enabled(&state.settings, id);
     let answered = answered_by(&all, state);
@@ -74,6 +84,7 @@ fn listed(state: &SharedState) -> Vec<ListedModule> {
                 enabled: enabled_of(&m.id),
                 unmet: unmet_of(m, &answered),
                 frontend,
+                dev_entry: dev_entry(&m.id),
             }
         })
         .collect()
@@ -205,6 +216,7 @@ mod tests {
             enabled: true,
             unmet: Vec::new(),
             frontend: None,
+            dev_entry: None,
         };
 
         let json = serde_json::to_value(&listed).unwrap();
@@ -220,6 +232,7 @@ mod tests {
             enabled: true,
             unmet: vec!["tv.kroma.indexer/search".to_string()],
             frontend: None,
+            dev_entry: None,
         };
 
         let json = serde_json::to_value(&listed).unwrap();

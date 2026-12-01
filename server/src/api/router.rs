@@ -13,6 +13,7 @@ use tower_http::compression::{CompressionLayer, DefaultPredicate};
 use tower_http::services::{ServeDir, ServeFile};
 use tower_http::trace::TraceLayer;
 
+use super::admin::module_dev::DevEntries;
 use super::spa::{accepts_html, spa_cache_headers};
 use super::{
     accounts, admin, cast, chapters, chosen_art, diagnostics, direct, discover, handoff, home,
@@ -81,6 +82,7 @@ pub fn router(state: SharedState, supervisor: Arc<Supervisor>) -> Router {
         .nest("/admin", admin::routes(state.clone()))
         .layer(from_fn_with_state(state.clone(), remote_art::serve_art))
         .layer(Extension(supervisor.clone()))
+        .layer(Extension(Arc::new(DevEntries::default())))
         .route_layer(from_fn_with_state(supervisor, profiling::profile));
 
     // Installed modules' frontend (Module Federation) assets, served from

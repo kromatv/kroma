@@ -392,7 +392,7 @@ describe('the RFC-110 documents', () => {
 
   it('serves the JSON Schema for each document without reading the catalog', async () => {
     const calls = upstreamServing(CATALOG);
-    for (const name of ['manifest', 'registry', 'index', 'module']) {
+    for (const name of ['manifest', 'registry', 'index', 'module', 'points']) {
       const res = await machine(`/schemas/${name}.json`);
       const schema: unknown = await res.json();
       expect(schema, name).toMatchObject({

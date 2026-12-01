@@ -85,7 +85,7 @@ describe('registryCommand', () => {
 
     registryCommand({ cwd: dir, base: 'https://modules.kroma.tv' });
 
-    for (const name of ['manifest', 'registry', 'index', 'module'] as const) {
+    for (const name of ['manifest', 'registry', 'index', 'module', 'points'] as const) {
       const versioned = schemaPath(name).replace(/^\//, '');
       expect(written<{ $id: string }>(versioned).$id).toBe(
         `https://modules.kroma.tv${schemaPath(name)}`,

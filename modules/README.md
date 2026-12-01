@@ -81,15 +81,34 @@ release-name parser, is one).
 ### Iterating against a server
 
 ```bash
-bun run kroma login http://localhost:4040      # once; an account with settings.manage
+bun run kroma login http://localhost:4040      # once; approve the code in a browser
 bun run kroma dev modules/tv.kroma.remote      # build, install, rebuild on every save
 ```
+
+`kroma login` prints a four-digit code and the page that approves it, and
+opens that page when it can (`--no-browser` skips it). Approve the code there,
+signed in as an account with `settings.manage`, and the CLI keeps the session
+token in `~/.config/kroma/cli.json`. A script or CI signs in with a password
+instead: `--email` and `--password`, or `KROMA_EMAIL` and `KROMA_PASSWORD`.
 
 `kroma dev` uploads a debug build to the server and re-uploads whichever half
 changed on every save: the server replaces the running module and keeps its
 database. The server can be this machine or the NAS
 (`--server http://kroma.local:4040`), and the bundle is the same for both.
 `kroma install` uploads a `kroma build` bundle the same way.
+
+The frontend does not wait for an install. `kroma dev` also serves `ui/` with
+Vite on `127.0.0.1`, and tells the server to hand your account, and only yours,
+the module's entry from there instead of from the installed bundle. Reload the
+page once after `kroma dev` prints `ui served live`; from then on a save under
+`ui/src` swaps the module in the open page in about a third of a second, and nothing
+is sent to the server. The swap remounts the module's pages, so their local
+state starts over. A save in `locales/` or `module.json` still reinstalls, so
+the server's copy keeps up, and the page gets it live too. When `kroma dev`
+stops, the server forgets the entry, and the last UI is installed if the
+installed copy lacks it. The browser has to run on the machine that runs
+`kroma dev`; a server older than 0.1.39 does not load the entry, and there
+every UI save rebuilds and installs.
 
 ## Write one
 
@@ -98,7 +117,10 @@ bun run kroma create tv.kroma.notes          # a few questions; lands in modules
 ```
 
 The scaffold is the layout above: a manifest, a page, a server crate with one
-admin route, both locales, and the `package.json` that links the SDK. Outside
+admin route, both locales, and the `package.json` that links the SDK. A module
+that keeps a database also gets `migrations/0001_notes.sql`, already locked, read
+by `kroma::migrations!()` (see
+[Changing the module's own schema](#changing-the-modules-own-schema)). Outside
 this repository `bunx @kromatv/sdk create` produces the same project against the one
 public package, `@kromatv/sdk`, declarations only (`docs/module-sdk-publishing.md`).
 `modules/tv.kroma.import.emby/` is a real one written this way.
@@ -279,9 +301,9 @@ Three manifest verbs, and any module may use all three:
 
 - **`definesPoints: [{ name, version?, methods? }]`** invents a point. `name` is
   local: the full name is `<this module's id>/<name>`, so ownership reads off the
-  name and two authors cannot collide. The handful the CORE calls (`acquisition`,
-  `transcriber`, `embedder`, `network`, `trailer`, `importer`) are bare, and nothing but the
-  core may define one. What the core sends an importer is written out
+  name and two authors cannot collide. The seven the CORE calls (`acquisition`,
+  `transcriber`, `embedder`, `network`, `network-policy`, `trailer`, `importer`)
+  are bare, and nothing but the core may define one. What the core sends an importer is written out
   [below](#answering-the-importer-point).
 - **`contributes: [{ point, version?, id?, label?, fields?, flow? }]`** answers a
   point, its own included. `id` is the instance name for a point several modules
@@ -294,16 +316,75 @@ Three manifest verbs, and any module may use all three:
   can resolve. An unmet non-optional entry makes the admin call a running module
   INERT.
 
-Two rules make this hold together across independently released modules:
+#### The contract
 
-- **Each side owns its structs.** Declare the fields YOU read or write, not a
-  shared type. The two ends ship on separate tags and the operator installs
-  whichever pair they installed, so a shared type would prove they agreed at
-  build time in this repo and nothing about the pair that is running.
-- **Be tolerant, and pin the JSON.** `#[serde(default)]` on anything crossing,
-  unknown fields ignored, and a test on each side asserting the exact JSON it
-  sends or expects. That test is the contract. Without it a rename fails in
-  someone's install rather than in CI.
+What crosses a point is written down once, by the module that defines it, in
+`points/<definer>.json`: each point's major (`version`) and `revision`, who
+answers it (`one`, `named` or `every`), and each method's ask, answer and
+envelope, with examples. Every other module that speaks the point keeps a copy of
+that file in its own `points/`. **Each side owns its pinned copy of the
+contract**: the two ends ship on separate tags, so what a module was built
+against is the copy in its tree, and the copy changes only when its author
+refreshes it.
+
+An excerpt of `modules/tv.kroma.indexer/points/tv.kroma.indexer.json`:
+
+```json
+{
+  "$schema": "https://modules.kroma.tv/schemas/1/points.json",
+  "definer": "tv.kroma.indexer",
+  "points": {
+    "engine": {
+      "version": 1,
+      "revision": 1,
+      "answers": "named",
+      "methods": {
+        "caps": { "ask": "Endpoint", "answer": "Caps" },
+        "search": { "ask": "EngineSearchAsk", "answer": "[Release]" }
+      }
+    }
+  },
+  "types": {
+    "Caps": { "fields": { "search_tmdb": "bool", "search_imdb": "bool", "server_title": "string?" } }
+  }
+}
+```
+
+Keys are the names on the wire. A type is a struct (`fields`), a string enum
+(`enum` with the `other` an unknown value reads as) or a union (`union`, with a
+`tag` key or externally tagged). A type expression is a primitive (`string`,
+`bool`, `u8` to `u64`, `i32`, `i64`, `f32`, `f64`, `json`, `unit`, `bytes`), a
+type name, `T?` (may be null), `[T]` or `{T}` (a map with string keys). A method
+without an `ask` is sent `{}`.
+
+```sh
+bunx kroma point add tv.kroma.indexer   # pin the definer's file, print the manifest entries
+bunx kroma point sync                   # refresh every pin; a breaking refresh needs --major
+```
+
+`point add` copies the file from the definer in this repository, or from the
+copy `@kromatv/sdk` ships under `points/` (`--from <path|url>` takes one from
+anywhere else). The core's seven points are in `server/crates/kroma/points/core.json`
+and need no pin.
+
+`kroma check` holds it all together:
+
+- every file in `points/` parses, names only types it defines, and has no
+  recursive type;
+- `definesPoints` lists the definer's points, their majors and their required
+  methods;
+- each `contributes` and `consumes` entry names a point its pin has, at the
+  pin's major, with an `id` exactly when the point is `named`;
+- a pin is never ahead of its definer, never differs from it at the same
+  revision, and is noted when it is behind;
+- the definer's file, against the one at its latest `<id>@<version>` tag, takes
+  a new `revision` for an additive change and a new `version` for a breaking one.
+
+Additive means a reader of the old file still reads the new one: a field, an
+optional method, an enum value or a variant of a tagged union added, an ask limit
+raised. Everything else on the wire is breaking. Documentation and examples are
+neither. The wire rules every reader relies on are in
+[`docs/module-plugin-model.md`](../docs/module-plugin-model.md#the-wire).
 
 ### Answering the `importer` point
 
@@ -1189,14 +1270,14 @@ migrations/
   migrations.lock      the sha256 of every file above
 ```
 
-`kroma_module_sdk::migrations!()` reads the folder when the crate compiles, so
+`kroma::migrations!()` reads the folder when the crate compiles, so
 nothing is read at run time and the bundle runs on any server that runs modules
 with storage:
 
 ```rust
-use kroma_module_sdk::db::{Migrations, Step};
+use kroma::db::{Migrations, Step};
 
-const SCHEMA: Migrations = kroma_module_sdk::migrations!();
+const SCHEMA: Migrations = kroma::migrations!();
 
 fn migrations(&self) -> &'static str {
     SCHEMA.baseline
