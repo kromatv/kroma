@@ -44,7 +44,7 @@ export function easeColors(
   to: readonly LinearRgb[],
   step: Readonly<{ elapsedMs: number; intensity: AmbientIntensity }>,
 ): LinearRgb[] {
-  if (!from || from.length !== to.length) {
+  if (from?.length !== to.length) {
     return [...to];
   }
   const elapsed = Math.max(step.elapsedMs, 0);
