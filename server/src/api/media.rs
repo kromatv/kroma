@@ -2,6 +2,7 @@
 //! the sign-in screen's splash sample.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
@@ -173,14 +174,17 @@ pub async fn list_shows(
     let library = q.library;
     let cards = matches!(q.view, Some(ListView::Card));
     let thresholds = settings::watch_thresholds(&state.settings);
+    let shared = state.clone();
     let (mut shows, languages) = query(&state.db, move |pool| {
-        let mut shows = db::list_shows(&pool, library.as_deref())?;
+        let mut shows = shared.show_list.shows(&pool, library.as_deref())?;
         let prog = db::show_progress(&pool, &uid, thresholds).unwrap_or_default();
         for s in &mut shows {
             s.progress = prog.get(&s.id).copied();
         }
         db::localize::overlay_shows(&pool, &mut shows, locale)?;
-        let languages = cards.then(|| db::show_languages(&pool)).transpose()?;
+        let languages = cards
+            .then(|| shared.show_list.languages(&pool))
+            .transpose()?;
         Ok((shows, languages))
     })
     .await?;
@@ -188,14 +192,17 @@ pub async fn list_shows(
     Ok(shows_in_view(shows, languages))
 }
 
-fn shows_in_view(shows: Vec<Show>, languages: Option<HashMap<String, ShowLanguages>>) -> Response {
-    let Some(mut languages) = languages else {
+fn shows_in_view(
+    shows: Vec<Show>,
+    languages: Option<Arc<HashMap<String, ShowLanguages>>>,
+) -> Response {
+    let Some(languages) = languages else {
         return Json(shows).into_response();
     };
     let cards: Vec<ShowCard> = shows
         .into_iter()
         .map(|show| {
-            let spoken = languages.remove(&show.id).unwrap_or_default();
+            let spoken = languages.get(&show.id).cloned().unwrap_or_default();
             ShowCard::new(show, spoken)
         })
         .collect();

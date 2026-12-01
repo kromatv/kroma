@@ -35,6 +35,10 @@ struct LanguageRow {
     language: Option<String>,
 }
 
+/// Every table [`show_languages`] reads: a write to one can change a show's
+/// languages.
+pub const SHOW_LANGUAGES_FROM: &[&str] = &["items", "files", "downloaded_subtitles"];
+
 /// Each show's [`ShowLanguages`], over the files of the episodes it still
 /// has. A show with no file is absent.
 pub fn show_languages(pool: &Pool) -> Result<HashMap<String, ShowLanguages>> {
