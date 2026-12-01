@@ -7,7 +7,7 @@ use super::{Encoding, Envelope};
 /// One point: its name, its major `VERSION`, the `REVISION` within it, and
 /// its methods.
 pub trait Contract: Sized + Send + Sync + 'static {
-    const POINT: &'static str;
+    const POINT: &str;
     const VERSION: u32;
     const REVISION: u32;
 
@@ -23,11 +23,11 @@ pub trait Method: 'static {
     type Answer: Serialize + DeserializeOwned + Send + 'static;
     type Envelope: Encoding<Self::Answer>;
 
-    const NAME: &'static str;
+    const NAME: &str;
     const OPTIONAL: bool = false;
     const ASK_BYTES: usize = 2 * 1024 * 1024;
     const SECONDS: u32 = 60;
-    const EXAMPLES: &'static [Example] = &[];
+    const EXAMPLES: &[Example] = &[];
 }
 
 /// One exchange the contract file gives as an example, each side as JSON text.
