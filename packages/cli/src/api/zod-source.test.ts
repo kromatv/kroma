@@ -46,6 +46,20 @@ describe('zodSource', () => {
     expect(source).toBe("z.object({ 'x-id': z.string() })");
   });
 
+  it('parses a nullable value outside an object as nullable, whichever side the null is on', () => {
+    const source = zodSource({ anyOf: [{ type: 'null' }, { type: 'string' }] });
+
+    expect(source).toBe('z.string().nullable()');
+  });
+
+  it('parses any other union as a union of its members', () => {
+    const source = zodSource({
+      anyOf: [{ type: 'string' }, { type: 'integer' }, { type: 'null' }],
+    });
+
+    expect(source).toBe('z.union([z.string(), z.number().int(), z.null()])');
+  });
+
   it('takes anything a schema does not describe', () => {
     const source = zodSource({});
 

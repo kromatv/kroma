@@ -19,7 +19,7 @@ export function refName(schema: JsonSchema): string | null {
 
 /** `text` as a single-quoted TypeScript string. */
 export function quoted(text: string): string {
-  const escaped = text.replaceAll('\\', '\\\\').replaceAll("'", "\\'");
+  const escaped = text.replaceAll('\\', String.raw`\\`).replaceAll("'", String.raw`\'`);
   return `'${escaped}'`;
 }
 

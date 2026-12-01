@@ -53,8 +53,11 @@ pub(super) type Object<'a> = &'a Map;
 
 pub(super) fn parse(json: &str) -> Result<Contract, String> {
     let file: Value = serde_json::from_str(json).map_err(|e| format!("not JSON: {e}"))?;
-    let root = object(&file, "the file")?;
-    known(root, "the file", &["$schema", "definer", "points", "types"])?;
+    let root = keyed(
+        &file,
+        "the file",
+        &["$schema", "definer", "points", "types"],
+    )?;
     let points = entries(root, "points")?
         .into_iter()
         .map(|(name, body)| point(name, body))
@@ -70,31 +73,35 @@ pub(super) fn parse(json: &str) -> Result<Contract, String> {
     })
 }
 
+const POINT_KEYS: [&str; 5] = ["version", "revision", "answers", "doc", "methods"];
+const METHOD_KEYS: [&str; 7] = [
+    "ask", "answer", "envelope", "optional", "limits", "doc", "examples",
+];
+
 fn point(name: &str, body: &Value) -> Result<Point, String> {
     let at = format!("point `{name}`");
-    let body = object(body, &at)?;
-    known(
-        body,
-        &at,
-        &["version", "revision", "answers", "doc", "methods"],
-    )?;
-    let methods = entries(body, "methods")
-        .map_err(|e| format!("{at}: {e}"))?
-        .into_iter()
-        .map(|(method_name, method_body)| method(&at, method_name, method_body))
-        .collect::<Result<Vec<_>, _>>()?;
+    let body = keyed(body, &at, &POINT_KEYS)?;
+    let methods = methods(body, &at)?;
     Ok(Point {
         name: name.to_owned(),
         version: number(body, "version", &at)?,
         revision: number(body, "revision", &at)?,
-        answers: answers(&string(body, "answers", &at)?, &at)?,
+        answers: answers(body, &at)?,
         doc: optional_string(body, "doc", &at)?,
         methods,
     })
 }
 
-fn answers(word: &str, at: &str) -> Result<Answers, String> {
-    match word {
+fn methods(body: Object, at: &str) -> Result<Vec<MethodDef>, String> {
+    entries(body, "methods")
+        .map_err(|e| format!("{at}: {e}"))?
+        .into_iter()
+        .map(|(name, body)| method(at, name, body))
+        .collect()
+}
+
+fn answers(body: Object, at: &str) -> Result<Answers, String> {
+    match string(body, "answers", at)?.as_str() {
         "one" => Ok(Answers::One),
         "named" => Ok(Answers::Named),
         "every" => Ok(Answers::Every),
@@ -106,33 +113,42 @@ fn answers(word: &str, at: &str) -> Result<Answers, String> {
 
 fn method(point: &str, name: &str, body: &Value) -> Result<MethodDef, String> {
     let at = format!("{point}, method `{name}`");
-    let body = object(body, &at)?;
-    let keys = [
-        "ask", "answer", "envelope", "optional", "limits", "doc", "examples",
-    ];
-    known(body, &at, &keys)?;
-    let limits = body.get("limits").map(|l| object(l, &at)).transpose()?;
-    if let Some(limits) = limits {
-        known(limits, &format!("{at}, limits"), &["askBytes", "seconds"])?;
-    }
-    let limit = |key| limits.map_or(Ok(None), |l| optional_number(l, key, &at));
+    let body = keyed(body, &at, &METHOD_KEYS)?;
+    let (ask_bytes, seconds) = limits(body, &at)?;
+    let (ask, answer) = exchange(body, &at)?;
     Ok(MethodDef {
         name: name.to_owned(),
-        ask: optional_string(body, "ask", &at)?
-            .map(|e| expr(&e, &at))
-            .transpose()?,
-        answer: expr(&string(body, "answer", &at)?, &at)?,
-        envelope: envelope(optional_string(body, "envelope", &at)?.as_deref(), &at)?,
+        ask,
+        answer,
+        envelope: envelope(body, &at)?,
         optional: flag(body, "optional", &at)?,
-        ask_bytes: limit("askBytes")?,
-        seconds: limit("seconds")?,
+        ask_bytes,
+        seconds,
         doc: optional_string(body, "doc", &at)?,
         examples: examples(body, &at)?,
     })
 }
 
-fn envelope(word: Option<&str>, at: &str) -> Result<Envelope, String> {
-    match word {
+fn exchange(body: Object, at: &str) -> Result<(Option<Expr>, Expr), String> {
+    let ask = optional_string(body, "ask", at)?
+        .map(|text| expr(&text, at))
+        .transpose()?;
+    Ok((ask, typed(body, "answer", at)?))
+}
+
+fn limits(body: Object, at: &str) -> Result<(Option<u64>, Option<u64>), String> {
+    let Some(limits) = body.get("limits") else {
+        return Ok((None, None));
+    };
+    let limits = keyed(limits, &format!("{at}, limits"), &["askBytes", "seconds"])?;
+    Ok((
+        optional_number(limits, "askBytes", at)?,
+        optional_number(limits, "seconds", at)?,
+    ))
+}
+
+fn envelope(body: Object, at: &str) -> Result<Envelope, String> {
+    match optional_string(body, "envelope", at)?.as_deref() {
         None | Some("result") => Ok(Envelope::Result),
         Some("bare") => Ok(Envelope::Bare),
         Some("bytes") => Ok(Envelope::Bytes),
@@ -151,8 +167,7 @@ fn examples(body: Object, at: &str) -> Result<Vec<Example>, String> {
         .ok_or_else(|| format!("{at}: `examples` is a list"))?;
     list.iter()
         .map(|example| {
-            let example = object(example, at)?;
-            known(example, &format!("{at}, an example"), &["ask", "answer"])?;
+            let example = keyed(example, &format!("{at}, an example"), &["ask", "answer"])?;
             let text = |key| example.get(key).map(Value::to_string);
             Ok(Example {
                 ask: text("ask"),
@@ -166,10 +181,19 @@ pub(super) fn expr(text: &str, at: &str) -> Result<Expr, String> {
     Expr::parse(text).map_err(|e| format!("{at}: {e}"))
 }
 
+pub(super) fn typed(body: Object, key: &str, at: &str) -> Result<Expr, String> {
+    expr(&string(body, key, at)?, at)
+}
+
 pub(super) fn object<'a>(value: &'a Value, at: &str) -> Result<Object<'a>, String> {
     value
         .as_object()
         .ok_or_else(|| format!("{at} is not an object"))
+}
+
+pub(super) fn keyed<'a>(value: &'a Value, at: &str, keys: &[&str]) -> Result<Object<'a>, String> {
+    let body = object(value, at)?;
+    known(body, at, keys).map(|()| body)
 }
 
 pub(super) fn known(body: Object, at: &str, keys: &[&str]) -> Result<(), String> {

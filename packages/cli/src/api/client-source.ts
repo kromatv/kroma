@@ -1,3 +1,4 @@
+import { byCodeUnit } from '../sort';
 import type { ApiRoute, ApiTable, JsonSchema } from './api-table';
 import { quoted, refName, refsOf, zodSource } from './zod-source';
 
@@ -37,7 +38,7 @@ function ordered(types: ApiTable['types']): string[] {
     visiting.delete(name);
     done.push(name);
   };
-  for (const name of Object.keys(types).sort()) {
+  for (const name of Object.keys(types).sort(byCodeUnit)) {
     visit(name);
   }
   return done;
@@ -46,7 +47,7 @@ function ordered(types: ApiTable['types']): string[] {
 function declaration(name: string, schema: JsonSchema): string {
   const body = zodSource(schema);
   const multiline = body.startsWith('z.object({ ')
-    ? `z.object({\n  ${body.slice('z.object({ '.length, -' })'.length).split(', ').join(',\n  ')},\n})`
+    ? `z.object({\n  ${body.slice('z.object({ '.length, -' })'.length).replaceAll(', ', ',\n  ')},\n})`
     : body;
   return `export const ${name} = ${multiline};\nexport type ${name} = z.infer<typeof ${name}>;`;
 }
