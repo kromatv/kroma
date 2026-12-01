@@ -19,10 +19,20 @@ describe('dependencyGraph', () => {
     expect(hit.filter((id) => !id.startsWith('server'))).toEqual([]);
   });
 
-  it('reaches every module from the crates the module SDK is built on', () => {
+  it('reaches every module that links the SDK from the crates the SDK is built on', () => {
     const hit = affected(['server/crates/kroma-module-wire/src/lib.rs'], graph);
-    const modules = Object.keys(graph).filter((id) => !id.startsWith('server'));
+    const linked = Object.keys(graph).filter((id) =>
+      graph[id]?.some((dep) => dep === 'server:kroma' || dep === 'server:kroma-module-sdk'),
+    );
 
-    expect(hit).toEqual(expect.arrayContaining(modules));
+    expect(linked.length).toBeGreaterThan(10);
+    expect(hit).toEqual(expect.arrayContaining(linked));
+  });
+
+  it('leaves the pure libraries alone when the SDK changes', () => {
+    const hit = affected(['server/crates/kroma-module-wire/src/lib.rs'], graph);
+
+    expect(hit).not.toContain('tv.kroma.scene');
+    expect(hit).not.toContain('lib');
   });
 });
