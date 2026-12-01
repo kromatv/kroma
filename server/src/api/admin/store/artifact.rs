@@ -34,28 +34,47 @@ pub(super) async fn verified_artifact(
     entry: &CatalogModule,
     on_progress: kroma_module_supervisor::FetchProgress<'_>,
 ) -> Result<Verified> {
-    let artifact = catalog::pick_artifact(entry).ok_or_else(|| {
-        anyhow!(
-            "'{}' is {}",
-            entry.id,
-            super::refusal::Refusal::Native.reason()
-        )
-    })?;
-    let sha = published_checksum(entry, artifact)?;
+    let fetch = Fetch::of(entry)?;
     let bytes = sup
-        .download_artifact(&artifact.url, Some(sha), on_progress)
+        .download_artifact(fetch.url, Some(fetch.sha256), on_progress)
         .await
         .map_err(|e| anyhow!("downloading '{}' failed: {e:#}", entry.id))?;
-    let pinned = sup.origin(&entry.id).signer;
-    let signer = signature::accepted_signer(entry, sha, pinned.as_deref())?;
-    Ok(Verified {
-        id: entry.id.clone(),
-        official: entry.official,
-        declaration: entry.declaration.clone(),
-        url: artifact.url.clone(),
-        bytes,
-        signer,
-    })
+    fetch.verified(bytes, sup.origin(&entry.id).signer.as_deref())
+}
+
+struct Fetch<'a> {
+    entry: &'a CatalogModule,
+    url: &'a str,
+    sha256: &'a str,
+}
+
+impl<'a> Fetch<'a> {
+    fn of(entry: &'a CatalogModule) -> Result<Self> {
+        let artifact = catalog::pick_artifact(entry).ok_or_else(|| {
+            anyhow!(
+                "'{}' is {}",
+                entry.id,
+                super::refusal::Refusal::Native.reason()
+            )
+        })?;
+        Ok(Self {
+            entry,
+            url: &artifact.url,
+            sha256: published_checksum(entry, artifact)?,
+        })
+    }
+
+    fn verified(self, bytes: Vec<u8>, pinned: Option<&str>) -> Result<Verified> {
+        let signer = signature::accepted_signer(self.entry, self.sha256, pinned)?;
+        Ok(Verified {
+            id: self.entry.id.clone(),
+            official: self.entry.official,
+            declaration: self.entry.declaration.clone(),
+            url: self.url.to_string(),
+            bytes,
+            signer,
+        })
+    }
 }
 
 fn published_checksum<'a>(entry: &CatalogModule, artifact: &'a Artifact) -> Result<&'a str> {
@@ -77,4 +96,87 @@ fn published_checksum<'a>(entry: &CatalogModule, artifact: &'a Artifact) -> Resu
                 entry.id
             )
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{verified_artifact, Fetch};
+    use crate::api::admin::store::catalog::{self, Artifact, CatalogModule};
+    use crate::api::test_support::test_app;
+
+    fn offered(url: &str, sha256: Option<&str>) -> CatalogModule {
+        CatalogModule {
+            artifacts: vec![Artifact {
+                target: None,
+                url: url.into(),
+                size: None,
+                sha256: sha256.map(str::to_string),
+                signature: None,
+            }],
+            ..catalog::test_module("com.example.demo", "1.0.0")
+        }
+    }
+
+    async fn refusal(entry: &CatalogModule) -> String {
+        let t = test_app();
+        let refused = verified_artifact(&t.supervisor, entry, &|_, _| {}).await;
+        format!("{:#}", refused.err().unwrap())
+    }
+
+    #[tokio::test]
+    async fn an_artifact_served_over_http_is_never_downloaded() {
+        let entry = offered("http://x/demo.kmod", Some("ab"));
+
+        let error = refusal(&entry).await;
+
+        assert!(error.contains("must be https"), "{error}");
+    }
+
+    #[tokio::test]
+    async fn an_artifact_with_no_published_checksum_is_never_downloaded() {
+        let entry = offered("https://x/demo.kmod", Some(" "));
+
+        let error = refusal(&entry).await;
+
+        assert!(error.contains("no published checksum"), "{error}");
+    }
+
+    #[tokio::test]
+    async fn a_module_with_no_artifact_this_server_runs_is_refused() {
+        let entry = catalog::test_module("com.example.demo", "1.0.0");
+
+        let error = refusal(&entry).await;
+
+        assert!(error.contains("'com.example.demo' is "), "{error}");
+    }
+
+    #[tokio::test]
+    async fn a_download_that_fails_names_the_module() {
+        let entry = offered("https://127.0.0.1:1/demo.kmod", Some("ab"));
+
+        let error = refusal(&entry).await;
+
+        assert!(error.starts_with("downloading 'com.example.demo' failed"), "{error}");
+    }
+
+    #[test]
+    fn an_unsigned_artifact_of_a_module_pinned_to_no_key_verifies_with_no_signer() {
+        let entry = offered("https://x/demo.kmod", Some("ab"));
+
+        let verified = Fetch::of(&entry).unwrap().verified(vec![1, 2], None).unwrap();
+
+        assert_eq!(
+            (verified.url.as_str(), verified.bytes, verified.signer),
+            ("https://x/demo.kmod", vec![1, 2], None)
+        );
+    }
+
+    #[test]
+    fn an_unsigned_artifact_of_a_pinned_module_is_refused() {
+        let entry = offered("https://x/demo.kmod", Some("ab"));
+
+        let refused = Fetch::of(&entry).unwrap().verified(vec![1], Some("ed25519-key"));
+
+        assert!(refused.is_err());
+    }
 }

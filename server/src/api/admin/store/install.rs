@@ -317,9 +317,11 @@ pub async fn auto_update(state: &SharedState, sup: &Arc<Supervisor>) -> Vec<Upda
 #[cfg(test)]
 mod tests {
     use super::{
-        accepting, reinstall, run_unattended, stranded_dependents, takes_update, Unattended,
+        accepting, install_verified, reinstall, run_unattended, stranded_dependents, takes_update,
+        Unattended,
     };
-    use crate::api::admin::store::catalog::{self, Artifact, CatalogModule};
+    use crate::api::admin::store::artifact::Verified;
+    use crate::api::admin::store::catalog::{self, Artifact, CatalogModule, Declaration};
     use crate::api::admin::store::events::Op;
     use crate::api::admin::store::plan::Planner;
     use crate::api::test_support::test_app;
@@ -406,6 +408,23 @@ mod tests {
         let stranded = stranded_dependents(&installed, &|_| true, "tv.kroma.torrents", "9.9.9");
 
         assert!(stranded.is_empty());
+    }
+
+    #[tokio::test]
+    async fn verified_bytes_that_are_not_a_bundle_install_nothing() {
+        let t = test_app();
+        let verified = Verified {
+            id: "com.example.demo".into(),
+            official: false,
+            declaration: Declaration::default(),
+            url: "https://x/demo.kmod".into(),
+            bytes: b"not a bundle".to_vec(),
+            signer: None,
+        };
+
+        let installed = install_verified(&t.supervisor, verified, Unattended::Yes).await;
+
+        assert!(installed.is_err());
     }
 
     #[tokio::test]
