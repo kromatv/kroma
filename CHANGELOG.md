@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.39 (2026-12-01)
+## 0.1.39 (2026-12-02)
 
 Everything since 0.1.38 (14 August 2026). Each line links the pull requests behind it.
 
@@ -134,8 +134,11 @@ Everything since 0.1.38 (14 August 2026). Each line links the pull requests behi
 - Downloads come from Usenet too ([#723](https://github.com/kromatv/kroma/pull/723))
 - The VPN connects to Mullvad by country and to Proton from its file, and keeps torrents and indexers behind it ([#501](https://github.com/kromatv/kroma/pull/501), [#562](https://github.com/kromatv/kroma/pull/562), [#616](https://github.com/kromatv/kroma/pull/616), [#623](https://github.com/kromatv/kroma/pull/623))
 - The tracker catalog keeps itself current ([#611](https://github.com/kromatv/kroma/pull/611))
-- A module can be written outside this repository, against @kromatv/sdk ([#196](https://github.com/kromatv/kroma/pull/196))
-- For module authors, `kroma dev` reinstalls in about a second when the component did not change, and `kroma create` starts the schema in a migration step ([#1144](https://github.com/kromatv/kroma/pull/1144), [#1145](https://github.com/kromatv/kroma/pull/1145))
+- A module can be written outside this repository, against @kromatv/sdk, with a guide for each task under docs/modules ([#196](https://github.com/kromatv/kroma/pull/196), [#1171](https://github.com/kromatv/kroma/pull/1171))
+- Admin > Modules > Registries can turn on Community: modules from independent authors, published with `kroma publish`. Every bundle is signed, and a module updates only from the key it was installed with ([#1154](https://github.com/kromatv/kroma/pull/1154))
+- For module authors, one `kroma` crate: a route is typed and gives the frontend a generated client, a setting is declared in module.json and drawn by the host, and a point is a typed contract both sides pin in a file ([#1150](https://github.com/kromatv/kroma/pull/1150), [#1151](https://github.com/kromatv/kroma/pull/1151), [#1159](https://github.com/kromatv/kroma/pull/1159), [#1160](https://github.com/kromatv/kroma/pull/1160), [#1161](https://github.com/kromatv/kroma/pull/1161), [#1164](https://github.com/kromatv/kroma/pull/1164), [#1166](https://github.com/kromatv/kroma/pull/1166), [#1167](https://github.com/kromatv/kroma/pull/1167), [#1168](https://github.com/kromatv/kroma/pull/1168))
+- For module authors, a schema is a folder of locked SQL files that `kroma check` holds, and a test runs with no socket and no mock on TestApp, FakeUpstream and moduleHost ([#1145](https://github.com/kromatv/kroma/pull/1145), [#1148](https://github.com/kromatv/kroma/pull/1148), [#1149](https://github.com/kromatv/kroma/pull/1149), [#1163](https://github.com/kromatv/kroma/pull/1163), [#1165](https://github.com/kromatv/kroma/pull/1165), [#1169](https://github.com/kromatv/kroma/pull/1169))
+- For module authors, `kroma dev` reinstalls in about a second, shows a frontend save in the open page and starts a throwaway server when none answers, and `kroma login` signs in with a code approved in the browser ([#1144](https://github.com/kromatv/kroma/pull/1144), [#1155](https://github.com/kromatv/kroma/pull/1155), [#1156](https://github.com/kromatv/kroma/pull/1156), [#1157](https://github.com/kromatv/kroma/pull/1157), [#1158](https://github.com/kromatv/kroma/pull/1158))
 
 ### Security
 
@@ -161,6 +164,7 @@ Everything since 0.1.38 (14 August 2026). Each line links the pull requests behi
 - A remux no longer freezes for half a second at a time ([#124](https://github.com/kromatv/kroma/pull/124), [#249](https://github.com/kromatv/kroma/pull/249))
 - A Blu-ray remux plays through instead of looping on the same seconds, and one that stopped with an error in Chrome on a Mac now plays ([#1108](https://github.com/kromatv/kroma/pull/1108), [#1110](https://github.com/kromatv/kroma/pull/1110), [#1111](https://github.com/kromatv/kroma/pull/1111), [#1142](https://github.com/kromatv/kroma/pull/1142))
 - A seek into a running remux starts where it lands, and subtitles stay in step after buffering ([#715](https://github.com/kromatv/kroma/pull/715), [#823](https://github.com/kromatv/kroma/pull/823), [#824](https://github.com/kromatv/kroma/pull/824))
+- A sound track that starts after the picture stays in sync in Chrome ([#1162](https://github.com/kromatv/kroma/pull/1162))
 - The next episode keeps the chosen subtitles and stays in fullscreen ([#261](https://github.com/kromatv/kroma/pull/261), [#262](https://github.com/kromatv/kroma/pull/262))
 - A TV app plays the audio track the viewer chose ([#582](https://github.com/kromatv/kroma/pull/582), [#804](https://github.com/kromatv/kroma/pull/804))
 - Play on TV from a show's page starts the episode ([#285](https://github.com/kromatv/kroma/pull/285))
@@ -173,3 +177,4 @@ Everything since 0.1.38 (14 August 2026). Each line links the pull requests behi
 - A media pass cut short by a restart starts again five minutes after the server is back, not a day later ([#1137](https://github.com/kromatv/kroma/pull/1137))
 - Tapping Play several times on an iPhone opens one player ([#407](https://github.com/kromatv/kroma/pull/407))
 - A cleared image cache fills itself again ([#265](https://github.com/kromatv/kroma/pull/265))
+- A module that fails inside a page no longer takes the page down ([#1170](https://github.com/kromatv/kroma/pull/1170))
