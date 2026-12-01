@@ -25,6 +25,7 @@ Everything since 0.1.38 (14 August 2026). Each line links the pull requests behi
 
 - A film's chapters cut the seek bar and are named while you scrub. On the web and TVs, Chapters in the player settings lists them to jump to ([#1083](https://github.com/kromatv/kroma/pull/1083), [#1126](https://github.com/kromatv/kroma/pull/1126))
 - Intros are found after a cold open, and end credits are read from the picture ([#1094](https://github.com/kromatv/kroma/pull/1094), [#1126](https://github.com/kromatv/kroma/pull/1126))
+- On the web, a soft light in the film's colours fills the black space around a picture that does not fill the window. Ambient light in the player settings sets how strong it is, or turns it off ([#1185](https://github.com/kromatv/kroma/pull/1185))
 - When a film ends, the player suggests the closest title with Play and Home, and starts nothing on its own ([#179](https://github.com/kromatv/kroma/pull/179))
 - Trailer plays a title's trailer in the KROMA player: dubbed in your language, else subtitled, else in the original. It needs the Trailers module ([#602](https://github.com/kromatv/kroma/pull/602))
 - Arrow keys seek ten seconds with a flash, the volume goes up to 200%, and buffering spins a ring ([#266](https://github.com/kromatv/kroma/pull/266))
