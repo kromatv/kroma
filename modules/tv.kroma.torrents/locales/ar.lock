@@ -1,6 +1,15 @@
 {
   "version": 1,
   "messages": {
+    "admin.downloadsSub": "664bc835 9e34dcf6",
+    "admin.downloadsTitle": "751deb4a 01ffe23a",
+    "admin.namingSub": "35ea1997 4772bf0a",
+    "admin.namingTitle": "3c8acaa6 9ebe0846",
+    "common.cancel": "62cdcd2c ae619a07",
+    "common.close": "c87b331e 8e1a754e",
+    "common.save": "6e3b9b01 4848a3a4",
+    "common.saved": "ed5aa4ef 87a3152c",
+    "common.saving": "e68582f4 191abbe2",
     "contents.extras": "4d300241 592d236b mt",
     "contents.failed": "767f22ee fb05570b mt",
     "contents.film": "3169c42b bdbc86ed mt",
@@ -222,6 +231,8 @@
     "notifications.completed.label": "1320f7ac e46cc9c1 mt",
     "notifications.completed.title": "0dd620cf bbf41cb0 mt",
     "protocol.torrent": "19d75f68 722094a7 mt",
-    "protocol.usenet": "db918956 db918956 mt"
+    "protocol.usenet": "db918956 db918956 mt",
+    "requests.actionFailed": "bf9511f3 8b407ebb",
+    "requests.seedersN": "124cb1dc 7e6a3cd5"
   }
 }

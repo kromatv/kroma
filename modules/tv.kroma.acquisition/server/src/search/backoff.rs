@@ -47,7 +47,7 @@ pub fn base_delay_ms(air_date: Option<&str>, today: &str) -> i64 {
         Some(d) if d <= 7 => HOUR,
         Some(d) if d <= 30 => 6 * HOUR,
         Some(d) if d <= 365 => DAY,
-        _ => kroma_module_sdk::db::MAX_SEARCH_DELAY_MS,
+        _ => kroma::db::MAX_SEARCH_DELAY_MS,
     }
 }
 
@@ -56,7 +56,7 @@ mod tests {
     use super::*;
 
     const TODAY: &str = "2026-07-16";
-    const MAX: i64 = kroma_module_sdk::db::MAX_SEARCH_DELAY_MS;
+    const MAX: i64 = kroma::db::MAX_SEARCH_DELAY_MS;
 
     #[test]
     fn a_just_aired_episode_is_retried_in_minutes() {

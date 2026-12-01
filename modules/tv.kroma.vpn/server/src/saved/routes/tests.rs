@@ -1,6 +1,6 @@
-use axum::http::StatusCode;
-use kroma_module_sdk::host::testing::StubHost;
-use kroma_module_sdk::host::HostCtx;
+use kroma::axum::http::StatusCode;
+use kroma::testing::StubHost;
+use kroma::host::HostCtx;
 use serde_json::{json, Value};
 
 use crate::test_support::{call, signed_in};

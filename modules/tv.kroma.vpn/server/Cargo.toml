@@ -1,6 +1,3 @@
-# This module is its own cargo workspace: it builds standalone, outside the
-# server tree, and is packed into a `.kmod` on its own. Package metadata and
-# dependency versions are explicit here rather than inherited.
 [workspace]
 
 [package]
@@ -11,15 +8,8 @@ rust-version = "1.100"
 description = "KROMA VPN module (backend): the managed WireGuard-to-SOCKS5 bridge (wireproxy) over the HostCtx seam (no dependency on the app)."
 license = "AGPL-3.0-or-later"
 
-[[bin]]
-name = "kroma-module-vpn"
-path = "src/bin/module.rs"
-
 [dependencies]
-kroma-module-sdk = { path = "../../../server/crates/kroma-module-sdk" }
-kroma-module-runtime = { path = "../../../server/crates/kroma-module-runtime" }
-# The module owns its admin routes now (over the HostCtx seam): it needs the wire
-# DTOs, the download manager (for the kill-switch status + engine restart), axum.
+kroma = { path = "../../../server/crates/kroma" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tracing = "0.1"
@@ -27,44 +17,10 @@ anyhow = "1"
 x25519-dalek = { version = "2", features = ["static_secrets"] }
 base64 = "0.22"
 
-[target.'cfg(not(target_family = "wasm"))'.dependencies]
-axum = { version = "0.8", features = ["macros"] }
-tokio = { version = "1", features = ["full"] }
-
-[target.'cfg(target_family = "wasm")'.dependencies]
-axum = { version = "0.8", default-features = false, features = ["json", "macros", "query", "form", "matched-path"] }
-tokio = { version = "1", default-features = false, features = ["sync", "macros", "rt", "time", "io-util"] }
-
-# The profile `kroma build` builds this component with: release + `panic =
-# "abort"`, which drops the unwinding tables at no speed cost (opt-level stays
-# 3). Safe for a component: a panic traps its instance, and the host starts a
-# fresh one. Defined per module because a profile is only honoured at a
-# workspace root, and each module is its own workspace.
-# Mirrors server/Cargo.toml's [profile.release]. A profile is only honoured at a
-# workspace root, and this module is its own workspace, so `inherits = "release"`
-# below would otherwise pick up cargo's DEFAULT release: no LTO, 16 codegen
-# units, unstripped.
 [dev-dependencies]
-# `testing::StubHost`, for the point tests: a host that answers nothing, which is
-# what a server with no download engine installed looks like.
-kroma-module-sdk = { path = "../../../server/crates/kroma-module-sdk", features = ["testing"] }
+kroma = { path = "../../../server/crates/kroma", features = ["testing"] }
+tokio = { version = "1", features = ["macros", "rt", "time"] }
 tower = { version = "0.5", features = ["util"] }
 
-[profile.release]
-opt-level = 3
-# ThinLTO, not fat: measured at 1116 vs 1117 ns/pair on the parse+score hot path
-# (i.e. no difference) for 3.4x faster links, because fat LTO + one codegen unit
-# is whole-program and single-threaded. It costs ~100 KB per compressed .kmod.
-lto = "thin"
-codegen-units = 16
-strip = true
-
-[profile.release-kmod]
-inherits = "release"
-panic = "abort"
-
 [profile.dev]
-# No debug info. On macOS any level keeps every codegen unit's object file in
-# debug/deps, and they piled up past 20 GB a day. A panic still names its
-# file:line; backtrace frames name the function only.
 debug = false

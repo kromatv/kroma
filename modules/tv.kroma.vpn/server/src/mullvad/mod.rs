@@ -76,7 +76,7 @@ pub(crate) fn connect(
         (None, None) => return Err(ConnectError::AccountNeeded),
     };
     let list = api::relays()?;
-    let roll = kroma_module_sdk::primitives::random_u32();
+    let roll = kroma::primitives::random_u32();
     let relay = list
         .pick(country, city, owned_only, roll)
         .ok_or(ConnectError::NoRelay)?;
@@ -101,7 +101,7 @@ pub(crate) fn router_place(
     let in_use = relays_in_use(dir, &account, default_config);
     let avoid: Vec<&str> = in_use.iter().map(String::as_str).collect();
     let list = api::relays()?;
-    let roll = kroma_module_sdk::primitives::random_u32();
+    let roll = kroma::primitives::random_u32();
     let relay = list
         .pick_avoiding(country, city, owned_only, roll, &avoid)
         .ok_or(ConnectError::NoRelay)?;

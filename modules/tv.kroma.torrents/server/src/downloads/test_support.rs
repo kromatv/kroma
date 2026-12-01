@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use kroma_module_sdk::host::testing::StubHost;
-use kroma_module_sdk::host::{HostCtx as _, HostStorage as _};
+use kroma::host::testing::StubHost;
+use kroma::host::{HostCtx as _, HostStorage as _};
 
 use crate::db::{self, DownloadRow};
 
@@ -15,7 +15,7 @@ pub(crate) fn manager_over(tag: &str, rows: &[DownloadRow]) -> (StubHost, Arc<Do
 }
 
 pub(crate) fn host_over(tag: &str, rows: &[DownloadRow]) -> StubHost {
-    let host = StubHost::with_core(kroma_module_sdk::db::testing::temp_pool(tag));
+    let host = StubHost::with_core(kroma::db::testing::temp_pool(tag));
     let store = host.store();
     db::test_support::own_schema(&store.get().unwrap());
     db::insert_download_client(
@@ -30,22 +30,22 @@ pub(crate) fn host_over(tag: &str, rows: &[DownloadRow]) -> StubHost {
 }
 
 pub(crate) fn manager_with_helper(_tag: &str, host: &StubHost, helper: PathBuf) -> Arc<DownloadManager> {
-    DownloadManager::build(
+    Arc::new(DownloadManager::build(
         Arc::new(host.clone()),
         host.data_dir(),
         host.db().clone(),
         host.store().clone(),
         helper.to_string_lossy().into_owned(),
-    )
+    ))
 }
 
 pub(crate) fn restarted(host: &StubHost) -> Arc<DownloadManager> {
-    DownloadManager::new(
+    Arc::new(DownloadManager::new(
         Arc::new(host.clone()),
         host.data_dir(),
         host.db().clone(),
         host.store().clone(),
-    )
+    ))
 }
 
 pub(crate) fn added(id: &str) -> DownloadRow {

@@ -6,8 +6,15 @@ import {
   useCap,
   useT,
 } from '@kromatv/module-sdk';
-import { Box, PageHeader, SegmentGroup, Select, useBreakpoint } from '@kromatv/ui/kit';
-import { useState } from 'react';
+import {
+  Box,
+  PageHeader,
+  SegmentGroup,
+  Select,
+  TableSkeleton,
+  useBreakpoint,
+} from '@kromatv/ui/kit';
+import { Suspense, useState } from 'react';
 import { BlocklistView } from './blocklist-view.component';
 import { FormatsView } from './formats-view.component';
 import { ProfilesView } from './profiles-view.component';
@@ -89,7 +96,11 @@ function TabPanel({ tab }: Readonly<{ tab: Tab }>) {
     case 'trial':
       return <RulesTestBox />;
     case 'blocklist':
-      return <BlocklistView />;
+      return (
+        <Suspense fallback={<TableSkeleton rows={5} />}>
+          <BlocklistView />
+        </Suspense>
+      );
     default:
       return <RulesPanel tab={tab} />;
   }

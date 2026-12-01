@@ -1,24 +1,10 @@
 //! The two indexer points this module calls: the authenticated `.torrent` fetch,
 //! and the indexer names the download queue labels its rows with.
 
-use serde::Deserialize;
-use serde_json::json;
+use kroma::host::HostCtx;
 
-use kroma_module_sdk::host::{call, pinned_resolver, HostCtx, Resolver};
-
-/// Fetching a `.torrent` through an indexer's authenticated session.
-pub const TORRENT_FETCH: &str = "tv.kroma.indexer/torrent-fetch";
-
-/// The configured indexers.
-pub const INDEXER_DB: &str = "tv.kroma.indexer/db";
-
-/// Only the two fields the queue draws: an id to join on and a name to show.
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(default)]
-pub struct IndexerName {
-    pub id: String,
-    pub name: String,
-}
+use super::answered;
+use crate::points::indexer::{db, torrent_fetch, FetchAsk, IndexerRef};
 
 /// The `.torrent` bytes for `url` through the indexer's authenticated session, or
 /// `None` when this indexer needs no authenticated fetch and the caller should do
@@ -29,38 +15,41 @@ pub fn fetch_torrent(
     indexer_id: &str,
     url: &str,
 ) -> anyhow::Result<Option<Vec<u8>>> {
-    let Some(resolve) = resolve(host, TORRENT_FETCH) else {
+    let Ok(peer) = torrent_fetch::Peer::one(host) else {
         return Ok(None);
     };
-    call(
-        &resolve,
-        &format!("{TORRENT_FETCH}/fetch"),
-        &json!({ "indexer_id": indexer_id, "url": url }),
-    )
-}
-
-/// Every configured indexer's id and name, for labelling the queue. An absent
-/// indexer module leaves the rows unlabelled rather than failing the page.
-pub fn names(host: &dyn HostCtx) -> Vec<IndexerName> {
-    let Some(resolve) = resolve(host, INDEXER_DB) else {
-        return Vec::new();
+    let ask = FetchAsk {
+        indexer_id: indexer_id.to_owned(),
+        url: url.to_owned(),
     };
-    call::<_, Vec<IndexerName>>(&resolve, &format!("{INDEXER_DB}/list"), &json!({}))
-        .unwrap_or_default()
+    answered(peer.fetch(&ask))
 }
 
-fn resolve(host: &dyn HostCtx, point: &str) -> Option<Resolver> {
-    pinned_resolver(host, point, None)
+/// Every configured indexer, for labelling the queue with its name. An absent
+/// indexer module leaves the rows unlabelled rather than failing the page.
+pub fn names(host: &dyn HostCtx) -> Vec<IndexerRef> {
+    db::Peer::one(host)
+        .and_then(|peer| peer.list())
+        .unwrap_or_default()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    use kroma_module_sdk::host::testing::StubHost;
+    use kroma::host::testing::StubHost;
+    use kroma::testing::{Fake, blocking};
+    use serde_json::json;
 
-    // No indexer module: a grab falls back to a plain fetch, and the queue draws
-    // its rows with no indexer name. Neither is an error.
+    async fn with_indexers(fetch: Fake<torrent_fetch::Point>) -> StubHost {
+        let listed =
+            json!([{ "id": "a", "name": "A", "kind": "torznab", "priority": 30, "enabled": true }]);
+        let indexers: Vec<IndexerRef> = serde_json::from_value(listed).unwrap();
+        let db =
+            Fake::<db::Point>::new().answers::<db::method::List>(move |_| Ok(indexers.clone()));
+        db.serve(fetch.serve(StubHost::new()).await).await
+    }
+
     #[test]
     fn an_absent_indexer_module_degrades_rather_than_failing() {
         let host = StubHost::new();
@@ -72,15 +61,39 @@ mod tests {
         assert!(names(&host).is_empty());
     }
 
-    // The provider sends the whole indexer reference; this module reads two fields
-    // of it and ignores the rest.
-    #[test]
-    fn a_name_reads_two_fields_out_of_whatever_the_provider_sends() {
-        let json = json!({ "id": "idx-1", "name": "Jackett", "kind": "torznab", "priority": 30 });
+    #[tokio::test]
+    async fn a_torrent_comes_through_the_indexer_session_and_its_name_labels_the_queue() {
+        let fetch = Fake::new()
+            .answers::<torrent_fetch::method::Fetch>(|ask| Ok(Some(ask.url.into_bytes())));
+        let host = with_indexers(fetch).await;
 
-        let indexer: IndexerName = serde_json::from_value(json).unwrap();
+        let (fetched, listed) = blocking(move || {
+            (
+                fetch_torrent(&host, "a", "http://t/f.torrent"),
+                names(&host),
+            )
+        })
+        .await;
 
-        assert_eq!(indexer.id, "idx-1");
-        assert_eq!(indexer.name, "Jackett");
+        assert_eq!(fetched.unwrap(), Some(b"http://t/f.torrent".to_vec()));
+        assert_eq!(
+            listed
+                .iter()
+                .map(|indexer| indexer.name.as_str())
+                .collect::<Vec<_>>(),
+            ["A"]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_fetch_the_indexer_refused_is_not_mistaken_for_one_it_does_not_need() {
+        let fetch = Fake::new().answers::<torrent_fetch::method::Fetch>(|_| {
+            Err(kroma::Error::bad_request("the session expired"))
+        });
+        let host = with_indexers(fetch).await;
+
+        let fetched = blocking(move || fetch_torrent(&host, "a", "http://t/f.torrent")).await;
+
+        assert!(fetched.is_err());
     }
 }

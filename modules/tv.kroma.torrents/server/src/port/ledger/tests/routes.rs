@@ -174,19 +174,6 @@ async fn a_failed_cleanup_write_keeps_the_import_retryable() {
 }
 
 #[tokio::test]
-async fn a_malformed_body_is_rejected_by_the_extractor() {
-    let (status, _) = call(
-        "/_port/tv.kroma.torrents/db/mark-imported",
-        json!({ "id": "d1" }),
-    )
-    .await;
-    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
-
-    let (status, _) = call("/_port/tv.kroma.torrents/grab/list-files", json!({})).await;
-    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
-}
-
-#[tokio::test]
 async fn a_completed_row_names_the_files_the_torrent_itself_holds() {
     let host = migrated_host();
     seed_row(&host, "d1");

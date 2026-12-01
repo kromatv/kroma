@@ -10,7 +10,7 @@ describe('dependencyGraph', () => {
   });
 
   it('links a module to the server crates its manifest names by path', () => {
-    expect(graph['tv.kroma.vpn']).toContain('server:kroma-module-sdk');
+    expect(graph['tv.kroma.vpn']).toContain('server:kroma');
   });
 
   it('reaches no module from the engine, which only the server links', () => {

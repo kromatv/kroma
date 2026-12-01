@@ -1,6 +1,6 @@
 //! Working out which title a download is for.
 
-use kroma_module_sdk::host::HostCtx;
+use kroma::host::HostCtx;
 
 use crate::db::{self, DownloadLink};
 use crate::MatchSource;

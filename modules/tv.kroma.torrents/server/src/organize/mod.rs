@@ -20,11 +20,11 @@ use std::path::PathBuf;
 
 use anyhow::Result;
 
-use kroma_module_sdk::db;
-use kroma_module_sdk::domain::{Kind, MediaItem};
+use kroma::db;
+use kroma::domain::{Kind, MediaItem};
 
 use crate::dtos::{OrganizeMove, OrganizePlan, OrganizeResult};
-use kroma_module_sdk::host::HostStorage;
+use kroma::host::HostStorage;
 
 use expected::{expected_rel, show_info};
 use files::{current_abs, library_root, move_file, prune_empty_dirs};

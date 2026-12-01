@@ -4,7 +4,7 @@ use std::net::SocketAddr;
 
 use anyhow::{Result, anyhow};
 use base64::Engine as _;
-use kroma_module_sdk::http::{Fetch, Response};
+use kroma::http::{Fetch, Response};
 use serde::Serialize;
 
 use super::wire::{Added, Details, Listed, PeersAdded, Refusal, Root, Rows};

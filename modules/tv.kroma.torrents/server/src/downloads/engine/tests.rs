@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use kroma_module_sdk::host::NetworkSeal;
-use kroma_module_sdk::host::testing::StubHost;
+use kroma::host::NetworkSeal;
+use kroma::host::testing::StubHost;
 
 use super::*;
 use crate::downloads::test_support::{added, host_over, manager_with_helper, restarted};

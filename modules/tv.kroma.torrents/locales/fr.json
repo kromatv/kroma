@@ -224,5 +224,16 @@
   "protocol.usenet": "Usenet",
   "manual.protocol": "Protocole",
   "manual.link": "Lien de téléchargement",
-  "manual.linkHint": "Collez le lien que l'indexeur donne pour cette version."
+  "manual.linkHint": "Collez le lien que l'indexeur donne pour cette version.",
+  "admin.downloadsSub": "La file des téléchargements en direct, l'historique et les clients de téléchargement.",
+  "admin.downloadsTitle": "Téléchargements",
+  "admin.namingSub": "Modèles de nommage des fichiers, au format de Sonarr et de Radarr, et renommage de la bibliothèque.",
+  "admin.namingTitle": "Nommage et organisation",
+  "requests.actionFailed": "Impossible d'effectuer l'action",
+  "requests.seedersN": "{n} seeders",
+  "common.cancel": "Annuler",
+  "common.close": "Fermer",
+  "common.save": "Enregistrer",
+  "common.saved": "Enregistré",
+  "common.saving": "Enregistrement…"
 }

@@ -12,7 +12,7 @@ pub(crate) const PROGRAM: &str = "wireproxy";
 /// Have the host fetch the pinned build, and answer what to start.
 #[cfg(not(test))]
 pub async fn ensure(_data_dir: &Path) -> Result<String, String> {
-    use kroma_module_sdk::host::{process, run_blocking};
+    use kroma::host::{process, run_blocking};
 
     run_blocking(|| process::ensure(PROGRAM))
         .await

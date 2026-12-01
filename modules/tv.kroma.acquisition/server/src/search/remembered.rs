@@ -3,7 +3,7 @@
 //! restart, which only spares a grab the sweep it would otherwise have to repeat.
 
 use anyhow::Result;
-use kroma_module_sdk::db::Pool;
+use kroma::db::Pool;
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 

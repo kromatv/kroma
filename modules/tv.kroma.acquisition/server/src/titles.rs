@@ -2,43 +2,27 @@
 //! grab for any title, and the titles whose files their profile would still
 //! upgrade.
 
-use axum::extract::{Path, State};
-use axum::http::StatusCode;
-use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
-use axum::{Json, Router};
-use serde::{Deserialize, Serialize};
-use serde_json::json;
+use kroma::db;
+use kroma::domain::RequestKind;
+use kroma::host::HostStorage;
+use kroma::prelude::*;
+use kroma::Host;
 
-use kroma_module_sdk::db;
-use kroma_module_sdk::domain::{Permission, User};
-use kroma_module_sdk::domain::RequestKind;
-use kroma_module_sdk::host::{AuthUser, HostStorage, json_error};
-
-use crate::http::run;
+use crate::dtos::InteractiveSearchView;
+use crate::http::{bad, require_any, run, READERS};
 use crate::rules::files::{held_units, judge_title_files, unit_below_target};
 use crate::search::{SearchScope, Subject};
+use crate::wire::{Kind, Queued};
 
-pub fn routes<S: HostStorage + Clone + Send + Sync + 'static>() -> Router<S> {
-    Router::new()
-        .route(
-            "/acquisition/titles/{kind}/{tmdb_id}/search",
-            post(search::<S>),
-        )
-        .route("/acquisition/titles/{kind}/{tmdb_id}/grab", post(grab::<S>))
-        .route("/acquisition/cutoff", get(cutoff::<S>))
+pub fn routes() -> Routes {
+    let title = Router::new()
+        .route("/acquisition/titles/{kind}/{tmdb_id}/search", post(search))
+        .route("/acquisition/titles/{kind}/{tmdb_id}/grab", post(grab));
+    routes![cutoff].merge(title)
 }
 
-fn require<S: HostStorage>(state: &S, user: &User) -> Result<(), Response> {
-    if user.can(Permission::LibraryManage) || user.can(Permission::RequestsManage) {
-        return Ok(());
-    }
-    state.require(user, Permission::SettingsManage)
-}
-
-fn subject_of(kind: &str, tmdb_id: u64) -> Result<Subject, Response> {
-    let kind = RequestKind::parse(kind)
-        .ok_or_else(|| json_error(StatusCode::BAD_REQUEST, "unknown kind"))?;
+fn subject_of(kind: &str, tmdb_id: u64) -> Result<Subject> {
+    let kind = RequestKind::parse(kind).ok_or_else(|| bad("unknown kind"))?;
     Ok(Subject::Title { kind, tmdb_id })
 }
 
@@ -50,16 +34,17 @@ struct SearchBody {
 
 /// `POST /acquisition/titles/:kind/:tmdbId/search`: every indexer, judged by
 /// the title's profile and against what it holds.
-async fn search<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
+async fn search(
+    ctx: Ctx,
+    user: User,
     Path((kind, tmdb_id)): Path<(String, u64)>,
     Json(body): Json<SearchBody>,
-) -> Result<Response, Response> {
-    require(&state, &user)?;
+) -> Result<Json<InteractiveSearchView>> {
+    require_any(&user, READERS)?;
     let subject = subject_of(&kind, tmdb_id)?;
-    let view = run(move || crate::search::interactive_search(&state, &subject, body.scope)).await?;
-    Ok(Json(view).into_response())
+    let host = Host::from(ctx);
+    let view = run(move || crate::search::interactive_search(&host, &subject, body.scope)).await?;
+    Ok(Json(view))
 }
 
 #[derive(Deserialize)]
@@ -73,29 +58,30 @@ struct GrabBody {
 
 /// `POST /acquisition/titles/:kind/:tmdbId/grab`: one release of the last
 /// search of this title.
-async fn grab<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
+async fn grab(
+    ctx: Ctx,
+    user: User,
     Path((kind, tmdb_id)): Path<(String, u64)>,
     Json(body): Json<GrabBody>,
-) -> Result<Response, Response> {
-    require(&state, &user)?;
+) -> Result<Json<Queued>> {
+    require_any(&user, READERS)?;
     let subject = subject_of(&kind, tmdb_id)?;
-    let host = state.clone();
+    let host = Host::from(ctx);
+    let grabbing = host.clone();
     let row = run(move || {
-        crate::search::grab_cached(&host, &subject, body.scope, &body.guid, &body.indexer_id)
+        crate::search::grab_cached(&grabbing, &subject, body.scope, &body.guid, &body.indexer_id)
     })
     .await?;
     let id = row.id.clone();
-    crate::peers::downloads::activate_later(state, row.id);
-    Ok(Json(json!({ "id": id })).into_response())
+    crate::peers::downloads::activate_later(host, row.id);
+    Ok(Json(Queued { id }))
 }
 
 /// One monitored title its profile would still upgrade.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct CutoffEntry {
-    pub kind: RequestKind,
+    pub kind: Kind,
     pub tmdb_id: u64,
     pub title: String,
     pub year: Option<u32>,
@@ -107,13 +93,11 @@ pub struct CutoffEntry {
 }
 
 /// `GET /acquisition/cutoff`: monitored titles with a file below its profile.
-async fn cutoff<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-) -> Result<Response, Response> {
-    require(&state, &user)?;
-    let entries = run(move || cutoff_list(&state)).await?;
-    Ok(Json(entries).into_response())
+#[kroma::get("/acquisition/cutoff")]
+async fn cutoff(ctx: Ctx, user: User) -> Result<Vec<CutoffEntry>> {
+    require_any(&user, READERS)?;
+    let host = Host::from(ctx);
+    run(move || cutoff_list(&host)).await
 }
 
 pub fn cutoff_list<S: HostStorage>(state: &S) -> anyhow::Result<Vec<CutoffEntry>> {
@@ -144,7 +128,7 @@ pub fn cutoff_list<S: HostStorage>(state: &S) -> anyhow::Result<Vec<CutoffEntry>
             continue;
         }
         out.push(CutoffEntry {
-            kind: title.kind,
+            kind: Kind(title.kind),
             tmdb_id: title.tmdb_id,
             title: title.title,
             year: title.year,

@@ -13,15 +13,6 @@ export const VpnStatusView = z.object({
 });
 export type VpnStatusView = z.infer<typeof VpnStatusView>;
 
-/** `POST /test`: a live probe through (and around) the proxy. */
-export const VpnTestResult = z.object({
-  sealed: z.boolean(),
-  proxiedIp: z.string().nullable(),
-  directIp: z.string().nullable(),
-  error: z.string().nullable(),
-});
-export type VpnTestResult = z.infer<typeof VpnTestResult>;
-
 /** Which provider the stored tunnel belongs to: the Mullvad place this server
  * connected itself to, or a Proton VPN file recognised by its comments. Never
  * carries a key or an account number. */
@@ -69,18 +60,6 @@ export const VpnAdminView = z.object({
   status: VpnStatusView.nullable(),
 });
 export type VpnAdminView = z.infer<typeof VpnAdminView>;
-
-/** `PUT /vpn` body. `wgConfig` is write-only. */
-export const SaveVpnBody = z.object({
-  wgConfig: z.string().nullable(),
-  localPort: z.number().nullable(),
-});
-export type SaveVpnBody = z.infer<typeof SaveVpnBody>;
-
-export const SaveVpnResult = z.object({
-  wgConfigured: z.boolean(),
-});
-export type SaveVpnResult = z.infer<typeof SaveVpnResult>;
 
 export const VpnBandwidthRange = z.enum(['12h', '24h', '7d', '30d', '90d', '1y', 'all']);
 export type VpnBandwidthRange = z.infer<typeof VpnBandwidthRange>;

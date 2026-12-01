@@ -4,36 +4,12 @@
 
 use std::sync::Arc;
 
-use axum::extract::{Path as AxPath, State};
-use axum::http::StatusCode;
-use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
-use axum::{Json, Router};
-use serde_json::json;
+use kroma::prelude::*;
+use kroma::primitives::{now_ms, random_token, short_hash};
 
 use crate::db::{self, DownloadClientRow, EMBEDDED_CLIENT_ID};
-use kroma_module_sdk::domain::Permission;
-
-use crate::{ClientTestResult, DownloadClientView, DownloadClientsView, SaveDownloadClientBody};
-use kroma_module_sdk::host::{blocking, json_error, query, service, AuthUser, HostStorage};
-use kroma_module_sdk::primitives::{now_ms, random_token, short_hash};
-
-use crate::DownloadManager;
-
-// Resolve the module's download manager from the host service registry.
-fn dm<S: HostStorage>(state: &S) -> Arc<DownloadManager> {
-    service::<DownloadManager>(state).expect("download manager registered")
-}
-
-pub fn routes<S: HostStorage + Clone + Send + Sync + 'static>() -> Router<S> {
-    Router::new()
-        .route("/download-clients", get(list::<S>).post(create::<S>))
-        .route(
-            "/download-clients/{id}",
-            axum::routing::put(update::<S>).delete(remove::<S>),
-        )
-        .route("/download-clients/{id}/test", post(test::<S>))
-}
+use crate::points::torrents::client::Peer;
+use crate::{ClientTestResult, DownloadClientView, DownloadClientsView, DownloadManager, EngineState, SaveDownloadClientBody};
 
 fn view_of(
     row: &DownloadClientRow,
@@ -64,79 +40,66 @@ fn view_of(
     }
 }
 
+fn listed(manager: &DownloadManager, row: &DownloadClientRow) -> DownloadClientView {
+    let state = (row.id == EMBEDDED_CLIENT_ID)
+        .then(|| manager.embedded_state(row.enabled))
+        .flatten()
+        .unwrap_or(EngineState::Unknown);
+    let starting = (state == EngineState::Starting)
+        .then(|| manager.starting_for())
+        .flatten();
+    view_of(row, state, starting, manager.protocols_of(row))
+}
+
+fn not_found() -> Error {
+    Error::not_found("error.clientNotFound")
+}
+
 /// `GET /download-clients`
-pub async fn list<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-) -> Result<Response, Response> {
-    state.require(&user, Permission::SettingsManage)?;
-    let manager = super::dm(&state);
-    let view = query(state.store(), move |pool| {
-        let conn = pool.get()?;
-        let clients = db::list_download_clients(&conn)?
-            .iter()
-            .map(|row| {
-                let state = (row.id == EMBEDDED_CLIENT_ID)
-                    .then(|| manager.embedded_state(row.enabled))
-                    .flatten()
-                    .unwrap_or(crate::EngineState::Unknown);
-                let starting = (state == crate::EngineState::Starting)
-                    .then(|| manager.starting_for())
-                    .flatten();
-                view_of(row, state, starting, manager.protocols_of(row))
-            })
-            .collect();
-        Ok(DownloadClientsView {
-            clients,
-        })
+#[kroma::get("/download-clients", requires = "settings.manage")]
+pub async fn clients(ctx: Ctx) -> Result<DownloadClientsView> {
+    let manager = ctx.state::<DownloadManager>()?;
+    let store = (**ctx).store().clone();
+    kroma::blocking(move || {
+        let conn = store.get()?;
+        let rows = db::list_download_clients(&conn)?;
+        let clients = rows.iter().map(|row| listed(&manager, row)).collect();
+        Ok(DownloadClientsView { clients })
     })
-    .await?;
-    Ok(Json(view).into_response())
+    .await
 }
 
 /// `POST /download-clients` add an external engine.
-pub async fn create<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-    Json(body): Json<SaveDownloadClientBody>,
-) -> Result<Response, Response> {
-    state.require(&user, Permission::SettingsManage)?;
+#[kroma::post("/download-clients", requires = "settings.manage")]
+pub async fn create_client(ctx: Ctx, body: SaveDownloadClientBody) -> Result<DownloadClientView> {
     let kind = body.kind.as_deref().unwrap_or_default().trim().to_string();
-    let probe = (state.clone(), kind.clone());
-    let answered = blocking(move || {
-        let (host, kind) = probe;
-        Ok(kroma_module_sdk::host::pinned_resolver(
-            &host,
-            crate::engine::remote::DOWNLOAD_CLIENT,
-            Some(&kind),
-        )
-        .is_some())
-    })
-    .await?;
+    let probe = (ctx.clone(), kind.clone());
+    let answered = kroma::blocking(move || Ok(Peer::named(&probe.0, &probe.1).is_ok())).await?;
     if kind == crate::engine::EMBEDDED_KIND || !answered {
-        return Err(json_error(
-            StatusCode::BAD_REQUEST,
-            &format!("no installed engine module answers for the {kind:?} client"),
-        ));
+        return Err(Error::bad_request(format!(
+            "no installed engine module answers for the {kind:?} client"
+        )));
     }
-    let url = body
-        .url
-        .as_deref()
-        .map(str::trim)
-        .unwrap_or_default()
-        .to_string();
+    let row = new_client(kind, body)?;
+    let manager = ctx.state::<DownloadManager>()?;
+    let store = (**ctx).store().clone();
+    kroma::blocking(move || {
+        db::insert_download_client(&store, &row)?;
+        let protocols = manager.protocols_of(&row);
+        Ok(view_of(&row, EngineState::Unknown, None, protocols))
+    })
+    .await
+}
+
+fn new_client(kind: String, body: SaveDownloadClientBody) -> Result<DownloadClientRow> {
+    let url = body.url.as_deref().map(str::trim).unwrap_or_default().to_string();
     if url.is_empty() {
-        return Err(json_error(StatusCode::BAD_REQUEST, "url is required"));
+        return Err(Error::bad_request("url is required"));
     }
-    let row = DownloadClientRow {
+    let name = body.name.as_deref().map(str::trim).filter(|s| !s.is_empty());
+    Ok(DownloadClientRow {
         id: short_hash(&format!("dlclient|{url}|{}", random_token())),
-        name: body
-            .name
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .unwrap_or(kind.as_str())
-            .to_string(),
+        name: name.unwrap_or(kind.as_str()).to_string(),
         kind,
         url,
         username: body.username.unwrap_or_default().trim().to_string(),
@@ -150,138 +113,120 @@ pub async fn create<S: HostStorage + Clone + Send + Sync + 'static>(
         enabled: body.enabled.unwrap_or(true),
         priority: body.priority.unwrap_or(0),
         created_at: now_ms(),
-    };
-    let manager = dm(&state);
-    let view = query(state.store(), move |pool| {
-        db::insert_download_client(&pool, &row)?;
-        let protocols = manager.protocols_of(&row);
-        Ok(view_of(&row, crate::EngineState::Unknown, None, protocols))
     })
-    .await?;
-    Ok(Json(view).into_response())
 }
 
 /// `PUT /download-clients/:id` partial update (kind is immutable;
 /// empty password keeps the stored secret).
-pub async fn update<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-    AxPath(id): AxPath<String>,
-    Json(body): Json<SaveDownloadClientBody>,
-) -> Result<Response, Response> {
-    state.require(&user, Permission::SettingsManage)?;
-    let id2 = id.clone();
-    let updated = query(state.store(), move |pool| {
-        let changes = db::ClientChanges {
-            name: body
-                .name
-                .as_deref()
-                .map(str::trim)
-                .filter(|s| !s.is_empty()),
-            url: body.url.as_deref().map(str::trim).filter(|s| !s.is_empty()),
-            username: body.username.as_deref().map(str::trim),
-            password: body.password.as_deref().filter(|s| !s.is_empty()),
-            settings: body.settings.as_ref(),
-            enabled: body.enabled,
-            priority: body.priority,
-        };
-        db::update_download_client(&pool, &id2, &changes)
+#[kroma::put("/download-clients/{id}", requires = "settings.manage")]
+pub async fn update_client(ctx: Ctx, id: String, body: SaveDownloadClientBody) -> Result<DownloadClientView> {
+    let enabled = body.enabled;
+    if !save_changes(&ctx, id.clone(), body).await? {
+        return Err(not_found());
+    }
+    let manager = ctx.state::<DownloadManager>()?;
+    if id == EMBEDDED_CLIENT_ID {
+        follow_the_switch(&ctx, &manager, enabled).await?;
+    }
+    read_back(&ctx, manager, id).await
+}
+
+async fn save_changes(ctx: &Ctx, id: String, body: SaveDownloadClientBody) -> Result<bool> {
+    let store = (**ctx).store().clone();
+    kroma::blocking(move || Ok(db::update_download_client(&store, &id, &changes_of(&body))?)).await
+}
+
+async fn read_back(
+    ctx: &Ctx,
+    manager: Arc<DownloadManager>,
+    id: String,
+) -> Result<DownloadClientView> {
+    let store = (**ctx).store().clone();
+    let view = kroma::blocking(move || {
+        let conn = store.get()?;
+        let row = db::get_download_client(&conn, &id)?;
+        Ok(row.map(|row| view_of(&row, EngineState::Unknown, None, manager.protocols_of(&row))))
     })
     .await?;
-    if !updated {
-        return Err(state.lerr(&user, StatusCode::NOT_FOUND, "error.clientNotFound"));
+    view.ok_or_else(not_found)
+}
+
+fn changes_of(body: &SaveDownloadClientBody) -> db::ClientChanges<'_> {
+    db::ClientChanges {
+        name: body.name.as_deref().map(str::trim).filter(|s| !s.is_empty()),
+        url: body.url.as_deref().map(str::trim).filter(|s| !s.is_empty()),
+        username: body.username.as_deref().map(str::trim),
+        password: body.password.as_deref().filter(|s| !s.is_empty()),
+        settings: body.settings.as_ref(),
+        enabled: body.enabled,
+        priority: body.priority,
     }
-    if let Some(enabled) = body.enabled {
-        if id == EMBEDDED_CLIENT_ID {
-            if enabled {
-                let downloads = dm(&state);
-                let host = state.clone();
-                tokio::spawn(async move {
-                    downloads.ensure_rqbit(&host).await;
-                    downloads.resume_after_enable();
-                });
-            } else {
-                let downloads = dm(&state);
-                blocking(move || {
-                    downloads.disable_embedded();
-                    Ok(())
-                })
-                .await?;
-            }
+}
+
+async fn follow_the_switch(ctx: &Ctx, manager: &Arc<DownloadManager>, enabled: Option<bool>) -> Result {
+    let downloads = Arc::clone(manager);
+    match enabled {
+        Some(true) => {
+            let host = ctx.clone();
+            kroma::tokio::spawn(async move {
+                downloads.ensure_rqbit(&*host).await;
+                downloads.resume_after_enable();
+            });
+            Ok(())
         }
-    }
-    let id3 = id.clone();
-    let manager = dm(&state);
-    let view = query(state.store(), move |pool| {
-        let conn = pool.get()?;
-        Ok(db::get_download_client(&conn, &id3)?.map(|row| {
-            let protocols = manager.protocols_of(&row);
-            view_of(&row, crate::EngineState::Unknown, None, protocols)
-        }))
-    })
-    .await?;
-    match view {
-        Some(view) => Ok(Json(view).into_response()),
-        None => Err(state.lerr(&user, StatusCode::NOT_FOUND, "error.clientNotFound")),
+        Some(false) => {
+            kroma::blocking(move || {
+                downloads.disable_embedded();
+                Ok(())
+            })
+            .await
+        }
+        None => Ok(()),
     }
 }
 
 /// `DELETE /download-clients/:id` (the embedded row is permanent).
-pub async fn remove<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-    AxPath(id): AxPath<String>,
-) -> Result<Response, Response> {
-    state.require(&user, Permission::SettingsManage)?;
+#[kroma::delete("/download-clients/{id}", requires = "settings.manage")]
+pub async fn delete_client(ctx: Ctx, id: String) -> Result {
     if id == EMBEDDED_CLIENT_ID {
-        return Err(json_error(
-            StatusCode::BAD_REQUEST,
-            "the embedded engine cannot be deleted",
-        ));
+        return Err(Error::bad_request("the embedded engine cannot be deleted"));
     }
-    let deleted = query(state.store(), move |pool| {
-        db::delete_download_client(&pool, &id)
-    })
-    .await?;
-    if !deleted {
-        return Err(state.lerr(&user, StatusCode::NOT_FOUND, "error.clientNotFound"));
+    let store = (**ctx).store().clone();
+    let deleted = kroma::blocking(move || Ok(db::delete_download_client(&store, &id)?)).await?;
+    match deleted {
+        true => Ok(()),
+        false => Err(not_found()),
     }
-    Ok(Json(json!({ "ok": true })).into_response())
 }
 
 /// `POST /download-clients/:id/test` live reachability probe.
-pub async fn test<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-    AxPath(id): AxPath<String>,
-) -> Result<Response, Response> {
-    state.require(&user, Permission::SettingsManage)?;
-    // The blocking probe consumes a state clone; the original stays for the
-    // localized not-found response.
-    let st = state.clone();
-    let result = blocking(move || {
-        let conn = st.store().get()?;
+#[kroma::post("/download-clients/{id}/test", requires = "settings.manage")]
+pub async fn test_client(ctx: Ctx, id: String) -> Result<ClientTestResult> {
+    let manager = ctx.state::<DownloadManager>()?;
+    let store = (**ctx).store().clone();
+    let result = kroma::blocking(move || {
+        let conn = store.get()?;
         let Some(row) = db::get_download_client(&conn, &id)? else {
             return Ok(None);
         };
         drop(conn);
-        let outcome = dm(&st).engine_for(&row).and_then(|engine| engine.test());
-        Ok(Some(match outcome {
-            Ok(version) => ClientTestResult {
-                ok: true,
-                version: Some(version),
-                error: None,
-            },
-            Err(e) => ClientTestResult {
-                ok: false,
-                version: None,
-                error: Some(format!("{e:#}")),
-            },
-        }))
+        Ok(Some(tested(manager.engine_for(&row).and_then(|engine| engine.test()))))
     })
     .await?;
-    match result {
-        Some(r) => Ok(Json(r).into_response()),
-        None => Err(state.lerr(&user, StatusCode::NOT_FOUND, "error.clientNotFound")),
+    result.ok_or_else(not_found)
+}
+
+fn tested(outcome: anyhow::Result<String>) -> ClientTestResult {
+    match outcome {
+        Ok(version) => ClientTestResult {
+            ok: true,
+            version: Some(version),
+            error: None,
+        },
+        Err(e) => ClientTestResult {
+            ok: false,
+            version: None,
+            error: Some(format!("{e:#}")),
+        },
     }
 }

@@ -2,6 +2,12 @@ use std::time::Duration;
 
 use anyhow::Result;
 
+use kroma::host::HostStorage;
+use kroma::primitives::now_ms;
+
+use super::content::{FilesGone, NoVideo};
+use crate::points::torrents::{Imported, StatusChange};
+
 pub(super) const BUSY_BACKOFF: [Duration; 7] = [
     Duration::from_millis(250),
     Duration::from_millis(500),
@@ -29,6 +35,38 @@ pub(super) fn until_it_lands<T>(
                 None => return Err(e),
             },
         }
+    }
+}
+
+pub(super) fn fail<S: HostStorage>(state: &S, id: &str, error: &anyhow::Error) -> Result<()> {
+    let change = StatusChange {
+        id: id.to_owned(),
+        status: status_after(error).to_owned(),
+        error: Some(format!("import: {error:#}")),
+    };
+    crate::peers::downloads::set_status(state, &change)?;
+    Ok(())
+}
+
+pub(super) fn mark_imported<S: HostStorage>(state: &S, id: &str, paths: &[String]) -> Result<()> {
+    until_it_lands(&BUSY_BACKOFF, "mark imported", || {
+        let imported = Imported {
+            id: id.to_owned(),
+            paths: paths.to_vec(),
+            now_ms: now_ms(),
+        };
+        crate::peers::downloads::mark_imported(state, &imported)?;
+        Ok(())
+    })
+}
+
+fn status_after(error: &anyhow::Error) -> &'static str {
+    if error.is::<FilesGone>() {
+        "removed"
+    } else if error.is::<NoVideo>() {
+        "failed"
+    } else {
+        "completed"
     }
 }
 

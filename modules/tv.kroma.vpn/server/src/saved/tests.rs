@@ -18,7 +18,7 @@ fn a_complete_config_is_wireguard_and_a_partial_one_is_not() {
 
 #[test]
 fn every_dropped_file_is_kept_once_and_named_by_its_server() {
-    let dir = kroma_module_sdk::testing::temp_dir("saved-add");
+    let dir = kroma::testing::temp_dir("saved-add");
 
     let first = add(dir.path(), &[proton("CH#3"), proton("NL#12")]).unwrap();
     let again = add(dir.path(), &[proton("CH#3")]).unwrap();
@@ -30,7 +30,7 @@ fn every_dropped_file_is_kept_once_and_named_by_its_server() {
 
 #[test]
 fn the_config_in_use_is_marked_active() {
-    let dir = kroma_module_sdk::testing::temp_dir("saved-active");
+    let dir = kroma::testing::temp_dir("saved-active");
     add(dir.path(), &[proton("CH#3"), PLAIN.to_string()]).unwrap();
 
     let views = views(dir.path(), PLAIN);
@@ -42,7 +42,7 @@ fn the_config_in_use_is_marked_active() {
 
 #[test]
 fn a_removed_config_is_gone_and_removing_it_again_moves_nothing() {
-    let dir = kroma_module_sdk::testing::temp_dir("saved-remove");
+    let dir = kroma::testing::temp_dir("saved-remove");
     let ids = add(dir.path(), &[proton("CH#3")]).unwrap();
 
     let removed = remove(dir.path(), &ids[0]).unwrap();
@@ -55,7 +55,7 @@ fn a_removed_config_is_gone_and_removing_it_again_moves_nothing() {
 
 #[test]
 fn what_is_kept_is_readable_by_the_server_alone() {
-    let dir = kroma_module_sdk::testing::temp_dir("saved-private");
+    let dir = kroma::testing::temp_dir("saved-private");
 
     add(dir.path(), &[PLAIN.to_string()]).unwrap();
 
@@ -72,7 +72,7 @@ fn what_is_kept_is_readable_by_the_server_alone() {
 
 #[test]
 fn a_config_put_in_the_router_takes_the_lowest_free_slot() {
-    let dir = kroma_module_sdk::testing::temp_dir("saved-slot");
+    let dir = kroma::testing::temp_dir("saved-slot");
     let ids = add(
         dir.path(),
         &[proton("CH#3"), proton("NL#12"), proton("SE#4")],
@@ -90,7 +90,7 @@ fn a_config_put_in_the_router_takes_the_lowest_free_slot() {
 
 #[test]
 fn putting_a_config_in_the_router_again_keeps_its_slot() {
-    let dir = kroma_module_sdk::testing::temp_dir("saved-slot-again");
+    let dir = kroma::testing::temp_dir("saved-slot-again");
     let ids = add(dir.path(), &[proton("CH#3"), proton("NL#12")]).unwrap();
     set_routable(dir.path(), &ids[1], true).unwrap();
 
@@ -101,7 +101,7 @@ fn putting_a_config_in_the_router_again_keeps_its_slot() {
 
 #[test]
 fn the_router_takes_no_more_configs_than_it_has_slots() {
-    let dir = kroma_module_sdk::testing::temp_dir("saved-slot-full");
+    let dir = kroma::testing::temp_dir("saved-slot-full");
     let servers = ["CH#1", "CH#2", "CH#3", "CH#4", "CH#5"].map(proton);
     let ids = add(dir.path(), &servers).unwrap();
     for id in &ids[..4] {
@@ -116,7 +116,7 @@ fn the_router_takes_no_more_configs_than_it_has_slots() {
 
 #[test]
 fn a_config_that_is_not_kept_cannot_go_in_the_router() {
-    let dir = kroma_module_sdk::testing::temp_dir("saved-slot-missing");
+    let dir = kroma::testing::temp_dir("saved-slot-missing");
 
     let refused = set_routable(dir.path(), "0123456789abcdef", true);
 
@@ -125,7 +125,7 @@ fn a_config_that_is_not_kept_cannot_go_in_the_router() {
 
 #[test]
 fn the_page_sees_which_configs_are_in_the_router() {
-    let dir = kroma_module_sdk::testing::temp_dir("saved-slot-view");
+    let dir = kroma::testing::temp_dir("saved-slot-view");
     let ids = add(dir.path(), &[proton("CH#3"), proton("NL#12")]).unwrap();
 
     set_routable(dir.path(), &ids[1], true).unwrap();
@@ -156,7 +156,7 @@ fn the_manifest_declares_a_port_for_the_default_tunnel_and_each_slot() {
 
 #[test]
 fn forgetting_a_key_drops_every_config_built_on_it_and_keeps_the_rest() {
-    let dir = kroma_module_sdk::testing::temp_dir("saved-forget-key");
+    let dir = kroma::testing::temp_dir("saved-forget-key");
     let mullvad = "[Interface]\nPrivateKey = device\n[Peer]\n# Mullvad ch-zrh-wg-001 · Switzerland · Zurich\nPublicKey = relay\nEndpoint = 192.0.2.5:51820\n";
     add(dir.path(), &[mullvad.to_string(), proton("CH#3")]).unwrap();
 

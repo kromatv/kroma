@@ -4,10 +4,10 @@
 //! missing episode.
 
 use anyhow::Result;
-use kroma_module_sdk::db::{self, WantedRow};
-use kroma_module_sdk::domain::MonitoredTitle;
-use kroma_module_sdk::primitives::now_ms;
-use kroma_module_sdk::host::HostStorage;
+use kroma::db::{self, WantedRow};
+use kroma::domain::MonitoredTitle;
+use kroma::primitives::now_ms;
+use kroma::host::HostStorage;
 use kroma_scene::Verdict;
 
 use crate::auto::{AutoSummary, Grab, MAX_TARGETS, Pass, grab_candidate, target_label};
@@ -158,9 +158,9 @@ fn upgrade_title<S: HostStorage>(
 
 #[cfg(test)]
 mod tests {
-    use kroma_module_sdk::domain::RequestKind;
-    use kroma_module_sdk::host::testing::StubHost;
-    use kroma_module_sdk::testing::blocking;
+    use kroma::domain::RequestKind;
+    use kroma::host::testing::StubHost;
+    use kroma::testing::blocking;
 
     use super::*;
     use crate::search::best::test_world::{

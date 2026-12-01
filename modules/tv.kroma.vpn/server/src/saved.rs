@@ -75,7 +75,7 @@ pub(crate) fn add(dir: &Path, configs: &[String]) -> std::io::Result<Vec<String>
     let mut ids = Vec::with_capacity(configs.len());
     for config in configs {
         let config = config.trim().to_string();
-        let id = kroma_module_sdk::primitives::short_hash(&config);
+        let id = kroma::primitives::short_hash(&config);
         if !saved.iter().any(|one| one.id == id) {
             saved.push(Saved {
                 id: id.clone(),

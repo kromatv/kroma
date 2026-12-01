@@ -2,8 +2,6 @@
 
 pub mod remote;
 
-use std::collections::BTreeMap;
-
 pub const EMBEDDED_KIND: &str = "rqbit";
 
 /// The protocol of a download a magnet or a `.torrent` starts, and of any grab
@@ -21,6 +19,8 @@ pub fn protocol_or_torrent(protocol: &str) -> &str {
 
 use serde::{Deserialize, Serialize};
 
+pub use crate::points::torrents::{Client as ClientDef, State as TorrentState, Status as TorrentStatus};
+
 #[derive(Debug, Clone)]
 pub struct AddTorrentReq<'a> {
     pub magnet_or_url: &'a str,
@@ -30,47 +30,6 @@ pub struct AddTorrentReq<'a> {
     pub label: &'a str,
     pub only_files: Option<&'a [usize]>,
     pub torrent_bytes: Option<&'a [u8]>,
-}
-
-/// What a download is doing. `Processing` is a transfer that is over while the
-/// client still verifies, repairs, unpacks or moves it: nothing is imported yet.
-/// `Failed` is a client that gave up and will not retry; `Error` may recover, and
-/// is also what a state this module has not heard of reads as.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum TorrentState {
-    Queued,
-    Downloading,
-    Seeding,
-    Paused,
-    Processing,
-    Completed,
-    Failed,
-    #[serde(other)]
-    Error,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct TorrentStatus {
-    pub client_ref: String,
-    pub name: String,
-    pub info_hash: Option<String>,
-    pub progress: f64,
-    pub state: TorrentState,
-    pub down_bps: u64,
-    pub up_bps: u64,
-    pub peers: u32,
-    pub peers_seen: u32,
-    pub size_bytes: u64,
-    pub save_path: Option<String>,
-    pub files: Vec<String>,
-    pub error: Option<String>,
-    // An engine module ships on its own tag, so a peer still on the pre-rename
-    // keys, or on one older than the fields, reaches this module every day.
-    #[serde(default, alias = "downloaded_bytes")]
-    pub lifetime_downloaded_bytes: u64,
-    #[serde(default, alias = "uploaded_bytes")]
-    pub lifetime_uploaded_bytes: u64,
 }
 
 impl TorrentStatus {
@@ -128,19 +87,6 @@ pub trait DownloadClient: Send + Sync {
         Ok(())
     }
     fn remove(&self, client_ref: &str, delete_data: bool) -> anyhow::Result<()>;
-}
-
-/// One configured client, as an engine is sent it with every call. `settings`
-/// holds the add-form fields its engine declares beyond the URL and the
-/// credentials, by key.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct ClientDef {
-    pub kind: String,
-    pub url: String,
-    pub username: String,
-    pub password: String,
-    pub settings: BTreeMap<String, String>,
 }
 
 pub fn magnet_info_hash(uri: &str) -> Option<String> {

@@ -1,7 +1,7 @@
 //! When each download last moved, so a slow one is told apart from a dead one.
 
 use anyhow::Result;
-use kroma_module_sdk::db::Pool;
+use kroma::db::Pool;
 use rusqlite::{OptionalExtension, params};
 
 pub(super) fn note(pool: &Pool, id: &str, progress: f64, now_ms: i64) -> Result<i64> {
@@ -41,8 +41,8 @@ pub(super) fn forget_all_but(pool: &Pool, live: &[String]) -> Result<()> {
 mod tests {
     use super::*;
 
-    fn pool() -> kroma_module_sdk::db::testing::TempPool {
-        let pool = kroma_module_sdk::db::testing::temp_pool("acq-progress");
+    fn pool() -> kroma::db::testing::TempPool {
+        let pool = kroma::db::testing::temp_pool("acq-progress");
         crate::rules::schema::install(&pool);
         pool
     }

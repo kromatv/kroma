@@ -7,33 +7,24 @@
 
 use std::collections::BTreeMap;
 
-use axum::extract::{Query, State};
-use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
-use axum::{Json, Router};
+use kroma::axum::extract::{Query, State};
+use kroma::axum::response::{IntoResponse, Response};
+use kroma::host::{blocking, run_blocking, service, AuthUser, HostCtx};
+use kroma::prelude::*;
+use kroma::Host;
 use serde_json::{json, Value};
 
-use kroma_module_sdk::domain::Permission;
+use crate::port::{engine_bandwidth, Range};
+use crate::{wg_configured, SaveVpnBody, SaveVpnResult, Vpn, VpnAdminView, VpnTestResult};
 
-use crate::bandwidth::{engine_bandwidth, range_or_default};
-use crate::{SaveVpnBody, VpnAdminView, VpnTestResult};
-use axum::http::StatusCode;
-use kroma_module_sdk::host::{blocking, json_error, run_blocking, service, AuthUser, HostCtx};
-
-use crate::wg_configured;
-
-use crate::Vpn;
-
-pub fn routes<S>() -> Router<S>
-where
-    S: HostCtx + Clone + Send + Sync + 'static,
-{
-    Router::new()
-        .route("/vpn", get(status::<S>).put(save::<S>))
-        .route("/vpn/test", post(test::<S>))
-        .route("/vpn/bandwidth", get(bandwidth::<S>))
-        .merge(crate::mullvad::routes::routes::<S>())
-        .merge(crate::saved::routes::routes::<S>())
+pub fn routes() -> Routes {
+    routes![save, test, crate::mullvad::routes::disconnect].merge(
+        Router::new()
+            .route("/vpn", get(status::<Host>))
+            .route("/vpn/bandwidth", get(bandwidth::<Host>))
+            .merge(crate::mullvad::routes::routes::<Host>())
+            .merge(crate::saved::routes::routes::<Host>()),
+    )
 }
 
 #[derive(Debug, Default, serde::Deserialize)]
@@ -42,14 +33,18 @@ struct RangeParams {
     range: Option<String>,
 }
 
+fn range_of(raw: &str) -> Range {
+    serde_json::from_value(json!(raw)).unwrap_or_default()
+}
+
 async fn bandwidth<S: HostCtx + Clone + Send + Sync + 'static>(
     State(state): State<S>,
     AuthUser(user): AuthUser,
     Query(params): Query<RangeParams>,
 ) -> Result<Response, Response> {
     state.require(&user, Permission::SettingsManage)?;
-    let range = range_or_default(params.range.as_deref().unwrap_or_default()).to_string();
-    let view = blocking(move || Ok(engine_bandwidth(&state, &range))).await?;
+    let range = range_of(params.range.as_deref().unwrap_or_default());
+    let view = blocking(move || Ok(engine_bandwidth(&state, range))).await?;
     Ok(Json(view).into_response())
 }
 
@@ -88,65 +83,39 @@ async fn status<S: HostCtx + Clone + Send + Sync + 'static>(
     Ok(Json(view).into_response())
 }
 
-// `PUT /vpn` store the WireGuard config ("" removes it) and/or the
-// local bridge port, then restart the bridge + the embedded engine so the new
-// tunnel applies immediately.
-async fn save<S: HostCtx + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-    Json(body): Json<SaveVpnBody>,
-) -> Result<Response, Response> {
-    state.require(&user, Permission::SettingsManage)?;
+pub(crate) fn unfinished() -> Error {
+    Error::new(
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "the request did not finish",
+    )
+}
+
+#[kroma::put("/vpn", requires = "settings.manage")]
+async fn save(ctx: Ctx, body: SaveVpnBody) -> Result<SaveVpnResult> {
     let mut patch: BTreeMap<String, Value> = BTreeMap::new();
     if let Some(wg) = body.wg_config {
-        let held = state.data_dir().join("vpn");
+        let held = ctx.data_dir().join("vpn");
         run_blocking(move || crate::mullvad::forget(&held))
             .await
-            .map_err(|_| {
-                json_error(
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "the request did not finish",
-                )
-            })?;
+            .map_err(|_| unfinished())?;
         patch.insert("vpnWgConfig".into(), json!(wg.trim()));
     }
     if let Some(port) = body.local_port {
         patch.insert("vpnLocalPort".into(), json!(port));
     }
     if !patch.is_empty() {
-        state.set_settings(patch);
-        if let Some(vpn) = service::<Vpn>(&state) {
-            vpn.apply(&state).await;
+        ctx.set_settings(patch);
+        if let Ok(vpn) = ctx.state::<Vpn>() {
+            vpn.apply(&**ctx).await;
         }
-        crate::port::restart_engine(&state);
+        crate::port::restart_engine(&**ctx);
     }
-    Ok(Json(json!({ "ok": true, "wgConfigured": wg_configured(&state) })).into_response())
+    Ok(SaveVpnResult::of(&**ctx))
 }
 
-// `POST /vpn/test` run the seal probe now (also drives the gate).
-async fn test<S: HostCtx + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-) -> Result<Response, Response> {
-    state.require(&user, Permission::SettingsManage)?;
-    let result = blocking(move || {
-        Ok(match crate::port::engine_seal_check(&state) {
-            Some(check) => VpnTestResult {
-                sealed: check.sealed,
-                proxied_ip: check.proxied_ip,
-                direct_ip: check.direct_ip,
-                error: check.error,
-            },
-            None => VpnTestResult {
-                sealed: false,
-                proxied_ip: None,
-                direct_ip: None,
-                error: Some("no VPN proxy configured".into()),
-            },
-        })
-    })
-    .await?;
-    Ok(Json(result).into_response())
+#[kroma::post("/vpn/test", requires = "settings.manage")]
+async fn test(ctx: Ctx) -> Result<VpnTestResult> {
+    kroma::blocking(move || Ok(crate::port::engine_seal_check(&**ctx).into())).await
 }
 
 /// Make `config` the tunnel's ("" stops it), then restart the bridge and the
@@ -163,3 +132,6 @@ pub(crate) async fn bring_up<S: HostCtx + Clone + Send + Sync + 'static>(
     }
     crate::port::restart_engine(state);
 }
+
+#[cfg(test)]
+mod tests;

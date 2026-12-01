@@ -1,13 +1,14 @@
+use kroma::axum;
 use axum::routing::post;
 use axum::Json;
-use kroma_module_sdk::db;
-use kroma_module_sdk::host::testing::StubHost;
-use kroma_module_sdk::host::HostStorage;
-use kroma_module_sdk::testing::serve;
+use kroma::db;
+use kroma::host::testing::StubHost;
+use kroma::host::HostStorage;
+use kroma::testing::serve;
 use serde_json::{json, Value};
 
-use crate::peers::downloads::DOWNLOAD_GRAB;
-use crate::peers::indexers::{INDEXER_DB, INDEXER_SEARCH};
+use crate::points::{indexer, torrents};
+
 use crate::search::best::test_world::release_json;
 
 fn download_row(spec: &Value) -> Value {
@@ -74,9 +75,9 @@ pub(super) async fn host(releases: &[&str]) -> StubHost {
     let resolve = serve(router, ()).await;
     let (base, token) = resolve().expect("the fakes are up");
     let host = StubHost::with_core(db::testing::temp_pool("acq-grab"))
-        .with_point(DOWNLOAD_GRAB, None, &base, &token)
-        .with_point(INDEXER_DB, None, &base, &token)
-        .with_point(INDEXER_SEARCH, None, &base, &token);
+        .with_point(torrents::grab::POINT, None, &base, &token)
+        .with_point(indexer::db::POINT, None, &base, &token)
+        .with_point(indexer::search::POINT, None, &base, &token);
     crate::rules::schema::install(host.store());
     host
 }

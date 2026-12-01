@@ -20,7 +20,7 @@ import {
 } from '@kromatv/ui/kit';
 import { type CSSProperties, useRef, useState } from 'react';
 import { createCallable } from 'react-call';
-import type { NamingTemplatesView } from './schemas';
+import type { NamingTemplatesView } from './api.gen';
 
 type FieldKey = keyof Omit<NamingTemplatesView, 'case'>;
 

@@ -5,14 +5,16 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use kroma_module_sdk::db::WantedRow;
-use kroma_module_sdk::domain::RequestKind;
-use kroma_module_sdk::primitives::now_ms;
-use kroma_module_sdk::host::HostStorage;
+use kroma::db::WantedRow;
+use kroma::domain::RequestKind;
+use kroma::primitives::now_ms;
+use kroma::host::HostStorage;
 use rusqlite::params;
 
 use crate::auto::title_kind;
+use crate::points::torrents::StatusChange;
 use crate::rules::blocklist::{self, Blocked};
+use crate::wire::Kind;
 
 mod progress;
 
@@ -79,20 +81,41 @@ impl Download {
 
 pub fn failure_pass<S: HostStorage>(state: &S, log: &dyn Fn(String)) -> Result<FailureSummary> {
     let now = now_ms();
-    let mut summary = FailureSummary::default();
     let mut downloads = read_downloads(state)?;
+    let mut summary = FailureSummary {
+        stalled: give_up_stalled(state, &mut downloads, log)?,
+        ..FailureSummary::default()
+    };
+    for d in downloads.iter().filter(|d| d.failed()) {
+        if blocklist_once(state, d, now)? {
+            summary.blocklisted += 1;
+        }
+    }
+    let conn = state.db().get()?;
+    let grabbed = kroma::db::wanted_in_status(&conn, "grabbed")?;
+    drop(conn);
+    let lost = Lost::among(&grabbed, &downloads);
+    lost.back_to_wanted(state, now, log)?;
+    summary.missing_again = lost.orphaned.len() + lost.held.len();
+    summary.held_back = lost.held.len();
+    Ok(summary)
+}
+
+fn give_up_stalled<S: HostStorage>(
+    state: &S,
+    downloads: &mut [Download],
+    log: &dyn Fn(String),
+) -> Result<usize> {
+    let now = now_ms();
     let stall_hours = state.setting_i64("acqStallHours", 72).max(0);
-    let moved_at = last_progress(state, &downloads, now)?;
+    let moved_at = last_progress(state, downloads, now)?;
+    let mut given_up = 0;
     for d in downloads
         .iter_mut()
         .filter(|d| stalled(d, moved_at.get(&d.id).copied(), now, stall_hours))
     {
-        if let Err(e) = crate::peers::downloads::set_status(state, &d.id, "failed", Some("stalled"))
-        {
-            log(format!(
-                "could not give up on \"{}\": {e:#}",
-                d.release_title
-            ));
+        if let Err(e) = crate::peers::downloads::set_status(state, &stalled_change(&d.id)) {
+            log(format!("could not give up on \"{}\": {e:#}", d.release_title));
             continue;
         }
         log(format!(
@@ -101,21 +124,17 @@ pub fn failure_pass<S: HostStorage>(state: &S, log: &dyn Fn(String)) -> Result<F
         ));
         d.status = "failed".into();
         d.error = Some("stalled".into());
-        summary.stalled += 1;
+        given_up += 1;
     }
-    for d in downloads.iter().filter(|d| d.failed()) {
-        if blocklist_once(state, d, now)? {
-            summary.blocklisted += 1;
-        }
+    Ok(given_up)
+}
+
+fn stalled_change(id: &str) -> StatusChange {
+    StatusChange {
+        id: id.to_owned(),
+        status: "failed".to_owned(),
+        error: Some("stalled".to_owned()),
     }
-    let conn = state.db().get()?;
-    let grabbed = kroma_module_sdk::db::wanted_in_status(&conn, "grabbed")?;
-    drop(conn);
-    let lost = Lost::among(&grabbed, &downloads);
-    lost.back_to_wanted(state, now, log)?;
-    summary.missing_again = lost.orphaned.len() + lost.held.len();
-    summary.held_back = lost.held.len();
-    Ok(summary)
 }
 
 struct Lost {
@@ -142,7 +161,7 @@ impl Lost {
         log: &dyn Fn(String),
     ) -> Result<()> {
         let all: Vec<String> = self.orphaned.iter().chain(&self.held).cloned().collect();
-        kroma_module_sdk::db::set_wanted_status(state.db(), &all, "wanted", now)?;
+        kroma::db::set_wanted_status(state.db(), &all, "wanted", now)?;
         if !self.held.is_empty() {
             log(format!(
                 "{} episode(s) or film(s) lost two downloads in a row before a client took either; searching again after the usual wait",
@@ -152,7 +171,7 @@ impl Lost {
         if self.orphaned.is_empty() {
             return Ok(());
         }
-        kroma_module_sdk::db::reset_wanted_search(state.db(), &self.orphaned, now)?;
+        kroma::db::reset_wanted_search(state.db(), &self.orphaned, now)?;
         log(format!(
             "{} episode(s) or film(s) lost their download; searching again",
             self.orphaned.len()
@@ -208,7 +227,7 @@ fn blocklist_once<S: HostStorage>(state: &S, d: &Download, now: i64) -> Result<b
         state.store(),
         &Blocked {
             id: d.id.clone(),
-            kind,
+            kind: Kind(kind),
             tmdb_id: d.tmdb_id,
             release_title: d.release_title.clone(),
             info_hash: d.info_hash.clone(),

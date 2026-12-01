@@ -14,7 +14,7 @@ pub struct VpnStatusView {
 }
 
 /// One configured download client, as listed to admins (password write-only).
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct DownloadClientView {
     pub id: String,
@@ -33,7 +33,7 @@ pub struct DownloadClientView {
     pub starting_for_ms: Option<i64>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub enum EngineState {
     Ready,
@@ -74,13 +74,13 @@ impl MatchSource {
 }
 
 /// `GET /download-clients`.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct DownloadClientsView {
     pub clients: Vec<DownloadClientView>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct SaveDownloadClientBody {
     pub kind: Option<String>,
@@ -94,7 +94,7 @@ pub struct SaveDownloadClientBody {
 }
 
 /// `POST /download-clients/:id/test` result.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct ClientTestResult {
     pub ok: bool,
@@ -185,7 +185,7 @@ pub struct DownloadsView {
 
 /// The engine-wide throughput and parallelism ceilings. `0` is unlimited in
 /// every field, which is also the default.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct LimitsView {
     pub down_kbps: i64,
@@ -220,7 +220,7 @@ pub struct InspectedTorrent {
     pub episodes: Option<Vec<u32>>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct TorrentFileView {
     pub index: usize,
@@ -232,7 +232,7 @@ pub struct TorrentFileView {
 }
 
 /// `GET /downloads/{id}/contents`: what a torrent actually holds.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct TorrentContentsView {
     pub kind: String,
@@ -241,7 +241,7 @@ pub struct TorrentContentsView {
 }
 
 /// `PUT /downloads/{id}/link`: the title an operator pinned the row to.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct LinkBody {
     pub kind: String,
@@ -254,7 +254,7 @@ pub struct LinkBody {
 
 /// The five naming templates (Sonarr/Radarr-style token strings) plus the
 /// global case transform applied to every rendered filename.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct NamingTemplatesView {
     pub movie_folder: String,
@@ -266,24 +266,21 @@ pub struct NamingTemplatesView {
 }
 
 /// `GET /organize/naming` current templates + a rendered sample.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct NamingView {
     pub templates: NamingTemplatesView,
     pub sample: SampleNames,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct SampleNames {
     pub movie: String,
     pub episode: String,
 }
 
-/// `POST /organize/sample` body.
-pub type SampleBody = NamingTemplatesView;
-
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct OrganizeMove {
     pub title: String,
@@ -293,7 +290,7 @@ pub struct OrganizeMove {
 }
 
 /// `GET /organize/preview`.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct OrganizePlan {
     pub moves: Vec<OrganizeMove>,
@@ -302,7 +299,7 @@ pub struct OrganizePlan {
 }
 
 /// `POST /organize/apply` result.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct OrganizeResult {
     pub moved: u32,

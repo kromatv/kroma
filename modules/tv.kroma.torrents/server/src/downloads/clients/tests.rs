@@ -1,5 +1,5 @@
-use kroma_module_sdk::host::testing::StubHost;
-use kroma_module_sdk::host::HostStorage as _;
+use kroma::host::testing::StubHost;
+use kroma::host::HostStorage as _;
 
 use crate::db::{self, DownloadClientRow};
 use crate::downloads::test_support::{host_over, restarted};
@@ -7,14 +7,14 @@ use crate::engine::remote::DOWNLOAD_CLIENT;
 use crate::GrabSpec;
 
 async fn usenet_engine() -> (String, String) {
-    use axum::routing::post;
-    use axum::Json;
+    use kroma::axum::routing::post;
+    use kroma::axum::Json;
 
     async fn caps() -> Json<Result<serde_json::Value, String>> {
         Json(Ok(serde_json::json!({ "protocols": ["usenet"] })))
     }
-    let router = axum::Router::new().route("/_port/tv.kroma.torrents/client/caps", post(caps));
-    let resolve = kroma_module_sdk::testing::serve(router, ()).await;
+    let router = kroma::axum::Router::new().route("/_port/tv.kroma.torrents/client/caps", post(caps));
+    let resolve = kroma::testing::serve(router, ()).await;
     resolve().expect("the fake engine is up")
 }
 
@@ -44,7 +44,7 @@ async fn a_grab_goes_to_the_client_that_takes_its_protocol() {
     with_sabnzbd(&host);
     let manager = restarted(&host);
 
-    let row = kroma_module_sdk::testing::blocking(move || manager.grab(&host, nzb_grab()))
+    let row = kroma::testing::blocking(move || manager.grab(&host, nzb_grab()))
         .await
         .unwrap();
 
@@ -66,7 +66,7 @@ async fn a_grab_that_names_no_protocol_still_goes_to_a_torrent_client() {
         ..nzb_grab()
     };
 
-    let row = kroma_module_sdk::testing::blocking(move || manager.grab(&host, magnet))
+    let row = kroma::testing::blocking(move || manager.grab(&host, magnet))
         .await
         .unwrap();
 
@@ -109,7 +109,7 @@ async fn the_kill_switch_holds_a_torrent_grab_and_lets_a_usenet_one_through() {
         ..nzb_grab()
     };
 
-    let (held, usenet, takes) = kroma_module_sdk::testing::blocking(move || {
+    let (held, usenet, takes) = kroma::testing::blocking(move || {
         let held = manager.grab(&host, magnet).unwrap_err().to_string();
         let usenet = manager.grab(&host, nzb_grab()).map(|row| row.protocol);
         (held, usenet, manager.takes_grabs())

@@ -4,11 +4,11 @@
 
 use std::collections::HashMap;
 
-use kroma_module_sdk::host::HostStorage;
+use kroma::host::HostStorage;
 use kroma_scene::Judged;
 
 use crate::dtos::{IndexerReport, ScoredReleaseView};
-use crate::peers::indexers::{IndexerRef, Query, Release};
+use crate::points::indexer::{IndexerRef, Query, Release};
 use crate::search::judge::Judge;
 use crate::search::sweep::sweep_queries;
 use crate::search::targets::SearchTarget;
@@ -100,8 +100,8 @@ mod tests {
     use super::*;
     use crate::search::best::test_world::{host, Fakes};
     use crate::search::test_support::{episode_target, indexer, release, TestRules};
-    use kroma_module_sdk::host::testing::StubHost;
-    use kroma_module_sdk::testing::blocking;
+    use kroma::host::testing::StubHost;
+    use kroma::testing::blocking;
 
     fn score_release(
         release: &Release,

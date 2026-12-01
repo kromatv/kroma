@@ -138,10 +138,10 @@ mod external {
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::{Arc, Mutex};
 
-    use axum::Json;
-    use axum::routing::post;
-    use kroma_module_sdk::host::testing::StubHost;
-    use kroma_module_sdk::testing::{blocking, serve};
+    use kroma::axum::Json;
+    use kroma::axum::routing::post;
+    use kroma::host::testing::StubHost;
+    use kroma::testing::{blocking, serve};
     use serde_json::{Value, json};
 
     use super::status_of;
@@ -249,7 +249,7 @@ mod external {
                 Err("connection refused".to_string())
             })
         };
-        let router = axum::Router::new()
+        let router = kroma::axum::Router::new()
             .route("/_port/tv.kroma.torrents/client/test", post(test))
             .route("/_port/tv.kroma.torrents/client/caps", post(caps))
             .route("/_port/tv.kroma.torrents/client/add", post(add));
@@ -258,8 +258,8 @@ mod external {
         host.with_point(DOWNLOAD_CLIENT, Some("qbittorrent"), &base, &token)
     }
 
-    fn host_store(host: &StubHost) -> &kroma_module_sdk::db::Pool {
-        use kroma_module_sdk::host::HostStorage as _;
+    fn host_store(host: &StubHost) -> &kroma::db::Pool {
+        use kroma::host::HostStorage as _;
         host.store()
     }
 

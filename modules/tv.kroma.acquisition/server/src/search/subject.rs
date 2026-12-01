@@ -2,9 +2,9 @@
 //! ledger rows each one is searched against.
 
 use anyhow::{Result, anyhow};
-use kroma_module_sdk::db::{self, WantedRow};
-use kroma_module_sdk::domain::{MediaRequest, RequestKind};
-use kroma_module_sdk::host::HostStorage;
+use kroma::db::{self, WantedRow};
+use kroma::domain::{MediaRequest, RequestKind};
+use kroma::host::HostStorage;
 use serde::Deserialize;
 
 use super::targets::SearchScope;
@@ -166,9 +166,9 @@ fn rows_outside_request<S: HostStorage>(
 
 #[cfg(test)]
 mod tests {
-    use kroma_module_sdk::db::testing::temp_pool;
-    use kroma_module_sdk::domain::RequestStatus;
-    use kroma_module_sdk::host::testing::StubHost;
+    use kroma::db::testing::temp_pool;
+    use kroma::domain::RequestStatus;
+    use kroma::host::testing::StubHost;
 
     use super::*;
     use crate::search::best::test_world::{monitor, monitored, want, wanted_row};

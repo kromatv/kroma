@@ -1,4 +1,4 @@
-use kroma_module_sdk::testing::blocking;
+use kroma::testing::blocking;
 
 use crate::db;
 use crate::downloads::fake_engine::{Fake, holding, on_client, row};

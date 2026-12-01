@@ -4,10 +4,11 @@
 
 use std::time::{Duration, Instant};
 
-use kroma_module_sdk::host::HostStorage;
+use kroma::host::HostStorage;
 
 use crate::dtos::IndexerReport;
-use crate::peers::indexers::{search_all, IndexerRef, Query, Release};
+use crate::peers::indexers::search_all;
+use crate::points::indexer::{IndexerRef, Query, Release};
 
 const MAX_PARALLEL: usize = 8;
 

@@ -104,7 +104,7 @@ pub fn files_without_video(bytes: &[u8]) -> Option<Vec<String>> {
         .collect();
     let holds_video = names
         .iter()
-        .any(|name| kroma_module_sdk::primitives::video::has_video_extension(Path::new(name)));
+        .any(|name| kroma::primitives::video::has_video_extension(Path::new(name)));
     (!holds_video).then_some(names)
 }
 

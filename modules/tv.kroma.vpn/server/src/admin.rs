@@ -1,4 +1,4 @@
-use kroma_module_sdk::host::HostCtx;
+use kroma::host::HostCtx;
 
 use crate::port;
 
@@ -35,21 +35,37 @@ pub struct VpnAdminView {
     // The bridge child is currently alive.
     pub bridge_running: bool,
     pub local_port: u16,
-    pub status: Option<port::EngineVpnStatus>,
+    pub status: Option<port::VpnStatus>,
 }
 
 /// `PUT /vpn` body. `wgConfig` is write-only: pass the full WireGuard
 /// config text from any provider (Mullvad, Proton, AirVPN, a self-hosted peer),
 /// or an empty string to remove it.
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[kroma::dto]
 pub struct SaveVpnBody {
     pub wg_config: Option<String>,
     pub local_port: Option<u16>,
 }
 
+/// `PUT /vpn` answer.
+#[derive(Debug, Clone, serde::Serialize, kroma::Wire)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveVpnResult {
+    pub ok: bool,
+    pub wg_configured: bool,
+}
+
+impl SaveVpnResult {
+    pub(crate) fn of(host: &dyn HostCtx) -> Self {
+        Self {
+            ok: true,
+            wg_configured: wg_configured(host),
+        }
+    }
+}
+
 /// `POST /vpn/test` a live probe through (and around) the proxy.
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone, serde::Serialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
 pub struct VpnTestResult {
     pub sealed: bool,
@@ -58,10 +74,29 @@ pub struct VpnTestResult {
     pub error: Option<String>,
 }
 
+impl From<Option<port::Seal>> for VpnTestResult {
+    fn from(check: Option<port::Seal>) -> Self {
+        match check {
+            Some(check) => Self {
+                sealed: check.sealed,
+                proxied_ip: check.proxied_ip,
+                direct_ip: check.direct_ip,
+                error: check.error,
+            },
+            None => Self {
+                sealed: false,
+                proxied_ip: None,
+                direct_ip: None,
+                error: Some("no VPN proxy configured".into()),
+            },
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kroma_module_sdk::host::testing::StubHost;
+    use kroma::testing::StubHost;
 
     #[test]
     fn a_blank_config_is_not_configured() {

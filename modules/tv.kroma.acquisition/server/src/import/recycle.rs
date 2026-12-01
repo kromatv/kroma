@@ -5,8 +5,8 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use kroma_module_sdk::host::{files, HostCtx};
-use kroma_module_sdk::primitives::external_subtitles::beside;
+use kroma::host::{files, HostCtx};
+use kroma::primitives::external_subtitles::beside;
 
 /// What became of a replaced file.
 #[derive(Debug, PartialEq, Eq)]
@@ -125,10 +125,10 @@ pub fn empty_recycle_bin(host: &dyn HostCtx) -> usize {
 mod tests {
     use super::*;
     use kroma_module_sdk::requests::lifecycle::today_ymd;
-    use kroma_module_sdk::host::testing::StubHost;
+    use kroma::host::testing::StubHost;
 
-    fn dir(tag: &str) -> kroma_module_sdk::testing::TempDir {
-        kroma_module_sdk::testing::temp_dir(tag)
+    fn dir(tag: &str) -> kroma::testing::TempDir {
+        kroma::testing::temp_dir(tag)
     }
 
     #[test]

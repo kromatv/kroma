@@ -2,9 +2,9 @@
 //! indexer for, and the coverage rule that says which wanted rows a grab of it
 //! would satisfy.
 
-use crate::peers::indexers::Query;
-use kroma_module_sdk::db::WantedRow;
-use kroma_module_sdk::domain::RequestKind;
+use crate::points::indexer::Query;
+use kroma::db::WantedRow;
+use kroma::domain::RequestKind;
 use kroma_scene::Target;
 
 pub struct SearchTarget {

@@ -224,5 +224,16 @@
   "protocol.usenet": "Usenet",
   "manual.protocol": "Protocolo",
   "manual.link": "Enlace de descarga",
-  "manual.linkHint": "Pega el enlace que da el indexador para esta versión."
+  "manual.linkHint": "Pega el enlace que da el indexador para esta versión.",
+  "admin.downloadsSub": "Cola de descargas en directo, historial y clientes de descarga.",
+  "admin.downloadsTitle": "Descargas",
+  "admin.namingSub": "Plantillas de nombres de archivo (formato de Sonarr y Radarr) y cambio de nombre de la biblioteca.",
+  "admin.namingTitle": "Nombres y organización",
+  "requests.actionFailed": "No se ha podido realizar la acción",
+  "requests.seedersN": "{n} semillas",
+  "common.cancel": "Cancelar",
+  "common.close": "Cerrar",
+  "common.save": "Guardar",
+  "common.saved": "Guardado",
+  "common.saving": "Guardando…"
 }

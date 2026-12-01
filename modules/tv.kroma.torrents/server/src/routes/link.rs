@@ -1,28 +1,26 @@
 //! `/downloads/{id}/candidates` and `/downloads/{id}/link` correcting which
 //! title a download is for.
 
-use axum::extract::{Path as AxPath, Query as AxQuery, State};
-use axum::http::StatusCode;
-use axum::response::{IntoResponse, Response};
-use axum::routing::{get, put};
-use axum::{Json, Router};
+use kroma::axum::extract::{Path as AxPath, Query as AxQuery, State};
+use kroma::axum::http::StatusCode;
+use kroma::axum::response::{IntoResponse, Response};
+use kroma::axum::routing::get;
+use kroma::axum::{Json, Router};
+use kroma::{Ctx, Error, Host};
 use serde::Deserialize;
 use serde_json::json;
 
-use kroma_module_sdk::host::{blocking, json_error, AuthUser, HostStorage};
+use kroma::host::{blocking, AuthUser, HostStorage};
 
 use super::require_downloads;
 use crate::db::{self, DownloadLink};
 use crate::downloads::matching;
 use crate::{LinkBody, MatchCandidateView, MatchSource};
 
-pub fn routes<S: HostStorage + Clone + Send + Sync + 'static>() -> Router<S> {
+pub fn plain() -> Router<Host> {
     Router::new()
-        // Ordered before the `{id}` route: `candidates` would otherwise be read
-        // as a download id.
-        .route("/downloads/candidates", get(search_titles::<S>))
-        .route("/downloads/{id}/candidates", get(candidates::<S>))
-        .route("/downloads/{id}/link", put(link::<S>).post(link::<S>))
+        .route("/downloads/candidates", get(search_titles::<Host>))
+        .route("/downloads/{id}/candidates", get(candidates::<Host>))
 }
 
 #[derive(Debug, Deserialize)]
@@ -42,7 +40,7 @@ pub async fn search_titles<S: HostStorage + Clone + Send + Sync + 'static>(
     AuthUser(user): AuthUser,
     AxQuery(params): AxQuery<TitleSearchParams>,
 ) -> Result<Response, Response> {
-    require_downloads(&state, &user)?;
+    require_downloads(&user).map_err(IntoResponse::into_response)?;
     let kind = params.kind.unwrap_or_else(|| "movie".to_string());
     let results = ranked_view(&state, &params.q, &kind, params.year);
     Ok(Json(json!({
@@ -93,7 +91,7 @@ pub async fn candidates<S: HostStorage + Clone + Send + Sync + 'static>(
     AxPath(id): AxPath<String>,
     AxQuery(params): AxQuery<CandidateParams>,
 ) -> Result<Response, Response> {
-    require_downloads(&state, &user)?;
+    require_downloads(&user).map_err(IntoResponse::into_response)?;
     let ledger = state.db().clone();
     let row = blocking(move || {
         let conn = ledger.get()?;
@@ -129,27 +127,26 @@ fn valid_kind(kind: &str) -> bool {
 }
 
 /// `PUT /downloads/{id}/link` pin the title, at any stage of the download.
-pub async fn link<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(state): State<S>,
-    AuthUser(user): AuthUser,
-    AxPath(id): AxPath<String>,
-    Json(body): Json<LinkBody>,
-) -> Result<Response, Response> {
-    require_downloads(&state, &user)?;
+#[kroma::put("/downloads/{id}/link")]
+pub async fn link(ctx: Ctx, user: kroma::User, id: String, body: LinkBody) -> kroma::Result {
+    require_downloads(&user)?;
+    let link = pinned(body)?;
+    let ledger = (**ctx).db().clone();
+    let found = kroma::blocking(move || Ok(db::link_download(&ledger, &id, &link)?)).await?;
+    match found {
+        true => Ok(()),
+        false => Err(Error::not_found("error.downloadNotFound")),
+    }
+}
+
+fn pinned(body: LinkBody) -> kroma::Result<DownloadLink> {
     if !valid_kind(&body.kind) {
-        return Err(json_error(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "kind must be movie, season or episode",
-        ));
+        return Err(unprocessable("kind must be movie, season or episode"));
     }
     if body.kind != "movie" && body.season.is_none() {
-        return Err(json_error(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "a season or episode download needs a season number",
-        ));
+        return Err(unprocessable("a season or episode download needs a season number"));
     }
-    let ledger = state.db().clone();
-    let link = DownloadLink {
+    Ok(DownloadLink {
         kind: body.kind,
         tmdb_id: body.tmdb_id,
         title: body.title,
@@ -157,12 +154,11 @@ pub async fn link<S: HostStorage + Clone + Send + Sync + 'static>(
         season: body.season,
         episodes: body.episodes,
         source: MatchSource::Pinned,
-    };
-    let found = blocking(move || db::link_download(&ledger, &id, &link)).await?;
-    if !found {
-        return Err(state.lerr(&user, StatusCode::NOT_FOUND, "error.downloadNotFound"));
-    }
-    Ok(Json(json!({ "ok": true })).into_response())
+    })
+}
+
+fn unprocessable(why: &'static str) -> Error {
+    Error::new(StatusCode::UNPROCESSABLE_ENTITY, why)
 }
 
 #[cfg(test)]

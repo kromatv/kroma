@@ -140,7 +140,7 @@ fn files_under(root: &Path) -> Vec<PathBuf> {
 }
 
 fn is_video(path: &Path) -> bool {
-    kroma_module_sdk::primitives::video::has_video_extension(path) && !is_a_sample(path)
+    kroma::primitives::video::has_video_extension(path) && !is_a_sample(path)
 }
 
 fn is_a_sample(path: &Path) -> bool {
@@ -160,8 +160,8 @@ mod tests {
         std::fs::write(path, body).unwrap();
     }
 
-    fn shared_folder(tag: &str) -> kroma_module_sdk::testing::TempDir {
-        let scratch = kroma_module_sdk::testing::temp_dir(&format!("content-{tag}"));
+    fn shared_folder(tag: &str) -> kroma::testing::TempDir {
+        let scratch = kroma::testing::temp_dir(&format!("content-{tag}"));
         write(
             &scratch.path().join("Other.Film.2160p/Other.Film.2160p.mkv"),
             "xxxxxxxxxxxxxxxxxxxx",
@@ -252,7 +252,7 @@ mod tests {
 
     #[test]
     fn a_readme_arriving_before_the_video_does_not_fail_the_release() {
-        let scratch = kroma_module_sdk::testing::temp_dir("content-late-video");
+        let scratch = kroma::testing::temp_dir("content-late-video");
         write(&scratch.path().join("readme.txt"), "notes");
         let named = ["readme.txt".to_string(), "feature.mkv".to_string()];
 
@@ -264,7 +264,7 @@ mod tests {
 
     #[test]
     fn a_download_of_no_video_says_which_files_it_holds() {
-        let scratch = kroma_module_sdk::testing::temp_dir("content-exe");
+        let scratch = kroma::testing::temp_dir("content-exe");
         write(&scratch.path().join("Film.2024/Film.2024.exe"), "MZ");
         write(&scratch.path().join("Film.2024/readme.txt"), "run me");
 
@@ -278,7 +278,7 @@ mod tests {
 
     #[test]
     fn an_empty_download_folder_is_not_called_a_release_without_video() {
-        let scratch = kroma_module_sdk::testing::temp_dir("content-empty");
+        let scratch = kroma::testing::temp_dir("content-empty");
 
         let content = Content::under(scratch.path(), &[]).unwrap();
 
@@ -289,7 +289,7 @@ mod tests {
 
     #[test]
     fn a_sample_is_never_the_video_a_release_is_imported_from() {
-        let scratch = kroma_module_sdk::testing::temp_dir("content-sample");
+        let scratch = kroma::testing::temp_dir("content-sample");
         write(&scratch.path().join("sample.mkv"), "xxxxxxxxxxxx");
         write(&scratch.path().join("feature.mkv"), "xx");
 
@@ -303,7 +303,7 @@ mod tests {
 
     #[test]
     fn a_save_path_that_is_the_file_itself_is_that_one_file() {
-        let scratch = kroma_module_sdk::testing::temp_dir("content-one-file");
+        let scratch = kroma::testing::temp_dir("content-one-file");
         let file = scratch.path().join("Kroma.Test.2026.1080p.WEB-DL.x264-GRP.mkv");
         write(&file, "xx");
 
@@ -314,7 +314,7 @@ mod tests {
 
     #[test]
     fn a_download_folder_removed_from_a_folder_still_there_is_gone() {
-        let downloads = kroma_module_sdk::testing::temp_dir("content-gone");
+        let downloads = kroma::testing::temp_dir("content-gone");
 
         let gone = is_gone(&downloads.path().join("68165ad60353d090"));
 
@@ -323,7 +323,7 @@ mod tests {
 
     #[test]
     fn a_download_folder_whose_whole_drive_is_missing_is_not_called_gone() {
-        let downloads = kroma_module_sdk::testing::temp_dir("content-offline");
+        let downloads = kroma::testing::temp_dir("content-offline");
 
         let gone = is_gone(&downloads.path().join("unmounted/68165ad60353d090"));
 
@@ -332,7 +332,7 @@ mod tests {
 
     #[test]
     fn an_empty_download_folder_is_not_gone() {
-        let downloads = kroma_module_sdk::testing::temp_dir("content-empty");
+        let downloads = kroma::testing::temp_dir("content-empty");
 
         let gone = is_gone(downloads.path());
 

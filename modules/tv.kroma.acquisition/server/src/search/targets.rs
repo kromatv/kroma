@@ -2,8 +2,8 @@
 //! it selects out of the request (see the `build` submodule for the targets
 //! themselves).
 
-use kroma_module_sdk::db::WantedRow;
-use kroma_module_sdk::domain::RequestKind;
+use kroma::db::WantedRow;
+use kroma::domain::RequestKind;
 use serde::{Deserialize, Serialize};
 
 mod build;

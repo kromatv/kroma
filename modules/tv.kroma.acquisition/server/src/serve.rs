@@ -1,233 +1,92 @@
-//! The `acquisition` point: the routes this `.kmod` serves behind the core's
-//! `/api/requests/:id/search` and `/grab`.
+//! The `acquisition` point: what this module answers behind the core's
+//! `/api/requests/:id/search` and `/grab`, and the core's search-now.
 
-use axum::extract::State;
-use axum::routing::post;
-use axum::{Json, Router};
-use kroma_module_sdk::host::{port_reply, HostStorage};
-use serde::Deserialize;
+use kroma::domain::RequestKind;
+use kroma::points::acquisition::{provide, Provider};
+use kroma::points::{
+    GrabAsk, NotStarted as Refusal, SearchAsk, SearchNow, SearchNowAsk, SearchScope as Scope,
+    SearchUnit,
+};
+use kroma::{blocking, Ctx, Host, Result, Router};
 
-pub fn acqsearch_routes<S: HostStorage + Clone + Send + Sync + 'static>() -> Router<S> {
-    Router::new()
-        .route("/_port/acquisition/search", post(search_h::<S>))
-        .route("/_port/acquisition/search-now", post(search_now_h::<S>))
-        .route("/_port/acquisition/grab", post(grab_h::<S>))
-}
+use crate::on_demand::{NotStarted, Started, Unit};
+use crate::search::{SearchScope, Subject};
 
-#[derive(Deserialize)]
-struct SearchReq {
-    request_id: String,
-    #[serde(default)]
-    scope: crate::search::SearchScope,
-}
+struct Acquisition;
 
-async fn search_h<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(host): State<S>,
-    Json(req): Json<SearchReq>,
-) -> Json<Result<serde_json::Value, String>> {
-    port_reply(move || {
-        Ok(serde_json::to_value(crate::search::interactive_search(
-            &host,
-            &crate::search::Subject::request(&req.request_id),
-            req.scope,
-        )?)?)
-    })
-    .await
-}
+impl Provider for Acquisition {
+    async fn search(&self, ctx: Ctx, ask: SearchAsk) -> Result<serde_json::Value> {
+        let host = Host::from(ctx);
+        blocking(move || {
+            let subject = Subject::request(&ask.request_id);
+            let view = crate::search::interactive_search(&host, &subject, scope(ask.scope))?;
+            Ok(serde_json::to_value(view)?)
+        })
+        .await
+    }
 
-#[derive(Deserialize)]
-struct SearchNowReq {
-    kind: String,
-    tmdb_id: u64,
-    #[serde(default)]
-    units: Vec<crate::on_demand::Unit>,
-}
+    async fn search_now(&self, ctx: Ctx, ask: SearchNowAsk) -> Result<SearchNow> {
+        let host = Host::from(ctx);
+        blocking(move || {
+            let kind = RequestKind::parse(&ask.kind)
+                .ok_or_else(|| anyhow::anyhow!("unknown kind {}", ask.kind))?;
+            let units: Vec<Unit> = ask.units.iter().map(unit).collect();
+            let started = crate::on_demand::start_title_search(&host, kind, ask.tmdb_id, &units)?;
+            Ok(answer(started))
+        })
+        .await
+    }
 
-async fn search_now_h<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(host): State<S>,
-    Json(req): Json<SearchNowReq>,
-) -> Json<Result<crate::on_demand::Started, String>> {
-    port_reply(move || {
-        let kind = kroma_module_sdk::domain::RequestKind::parse(&req.kind)
-            .ok_or_else(|| anyhow::anyhow!("unknown kind {}", req.kind))?;
-        crate::on_demand::start_title_search(&host, kind, req.tmdb_id, &req.units)
-    })
-    .await
-}
-
-#[derive(Deserialize)]
-struct GrabReq {
-    request_id: String,
-    #[serde(default)]
-    scope: crate::search::SearchScope,
-    guid: String,
-    indexer_id: String,
-}
-
-async fn grab_h<S: HostStorage + Clone + Send + Sync + 'static>(
-    State(host): State<S>,
-    Json(req): Json<GrabReq>,
-) -> Json<Result<String, String>> {
-    port_reply(move || {
-        let row = crate::search::grab_cached(
-            &host,
-            &crate::search::Subject::request(&req.request_id),
-            req.scope,
-            &req.guid,
-            &req.indexer_id,
-        )?;
+    async fn grab(&self, ctx: Ctx, ask: GrabAsk) -> Result<String> {
+        let host = Host::from(ctx);
+        let grabbing = host.clone();
+        let row = blocking(move || {
+            let subject = Subject::request(&ask.request_id);
+            let scope = scope(ask.scope);
+            let row = crate::search::grab_cached(&grabbing, &subject, scope, &ask.guid, &ask.indexer_id)?;
+            Ok(row)
+        })
+        .await?;
         let id = row.id.clone();
         crate::peers::downloads::activate_later(host, row.id);
         Ok(id)
-    })
-    .await
+    }
+}
+
+/// The routes answering the `acquisition` point.
+pub fn points() -> Router {
+    provide(Acquisition)
+}
+
+fn scope(scope: Scope) -> SearchScope {
+    match scope {
+        Scope::All => SearchScope::All,
+        Scope::Movie => SearchScope::Movie,
+        Scope::Season { season } => SearchScope::Season { season },
+        Scope::Episode { season, episode } => SearchScope::Episode { season, episode },
+    }
+}
+
+fn unit(unit: &SearchUnit) -> Unit {
+    Unit {
+        season: unit.season,
+        episode: unit.episode,
+    }
+}
+
+fn answer(started: Started) -> SearchNow {
+    let reason = match started.reason {
+        Some(NotStarted::Busy) => Some(Refusal::Busy),
+        Some(NotStarted::NoIndexer) => Some(Refusal::NoIndexer),
+        Some(NotStarted::VpnClosed) => Some(Refusal::VpnClosed),
+        None => None,
+    };
+    SearchNow {
+        started: started.started,
+        reason,
+        units: started.units.and_then(|units| u32::try_from(units).ok()),
+    }
 }
 
 #[cfg(test)]
-mod tests {
-    use axum::body::Body;
-    use axum::http::{Request, StatusCode};
-    use tower::ServiceExt as _;
-
-    use super::*;
-
-    type DbHost = kroma_module_sdk::host::testing::StubHost;
-
-    fn db_host() -> DbHost {
-        let host = DbHost::with_core(kroma_module_sdk::db::testing::temp_pool("acqserve"));
-        crate::rules::schema::install(host.store());
-        host
-    }
-
-    async fn post(path: &str, body: serde_json::Value) -> (StatusCode, serde_json::Value) {
-        let host = db_host();
-        let app = acqsearch_routes::<DbHost>().with_state(host);
-        let req = Request::builder()
-            .method("POST")
-            .uri(path)
-            .header("content-type", "application/json")
-            .body(Body::from(body.to_string()))
-            .unwrap();
-        let resp = app.oneshot(req).await.unwrap();
-        let status = resp.status();
-        let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
-            .await
-            .unwrap();
-        (
-            status,
-            serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null),
-        )
-    }
-
-    #[tokio::test]
-    async fn every_route_is_mounted_where_the_core_calls_them() {
-        let (status, _) = post(
-            "/_port/acquisition/search",
-            serde_json::json!({ "request_id": "r1" }),
-        )
-        .await;
-        assert_eq!(status, StatusCode::OK);
-
-        let (status, _) = post(
-            "/_port/acquisition/grab",
-            serde_json::json!({ "request_id": "r1", "guid": "g", "indexer_id": "i" }),
-        )
-        .await;
-        assert_eq!(status, StatusCode::OK);
-
-        let (status, _) = post(
-            "/_port/acquisition/search-now",
-            serde_json::json!({ "kind": "show", "tmdb_id": 1396 }),
-        )
-        .await;
-        assert_eq!(status, StatusCode::OK);
-    }
-
-    #[tokio::test]
-    async fn the_core_can_ask_this_module_to_search_a_title_now() {
-        let (status, body) = post(
-            "/_port/acquisition/search-now",
-            serde_json::json!({ "kind": "show", "tmdb_id": 1396 }),
-        )
-        .await;
-
-        assert_eq!(status, StatusCode::OK);
-        assert_eq!(body["Ok"]["started"], false, "{body}");
-        assert_eq!(body["Ok"]["reason"], "vpnClosed", "{body}");
-    }
-
-    #[tokio::test]
-    async fn a_search_now_for_a_kind_nobody_has_answers_err_not_a_500() {
-        let (status, body) = post(
-            "/_port/acquisition/search-now",
-            serde_json::json!({ "kind": "sideways", "tmdb_id": 1 }),
-        )
-        .await;
-
-        assert_eq!(status, StatusCode::OK);
-        assert!(body["Err"].as_str().is_some(), "{body}");
-    }
-
-    #[tokio::test]
-    async fn a_scoped_search_is_accepted_and_an_absent_scope_defaults_to_the_whole_request() {
-        for scope in [
-            serde_json::json!({ "kind": "movie" }),
-            serde_json::json!({ "kind": "season", "season": 2 }),
-            serde_json::json!({ "kind": "episode", "season": 2, "episode": 5 }),
-        ] {
-            let (status, body) = post(
-                "/_port/acquisition/search",
-                serde_json::json!({ "request_id": "r1", "scope": scope }),
-            )
-            .await;
-            assert_eq!(status, StatusCode::OK, "{scope}");
-            assert!(body["Err"].as_str().is_some(), "{body}");
-        }
-    }
-
-    #[tokio::test]
-    async fn an_unknown_scope_shape_is_rejected_by_the_extractor() {
-        let (status, _) = post(
-            "/_port/acquisition/search",
-            serde_json::json!({ "request_id": "r1", "scope": { "kind": "sideways" } }),
-        )
-        .await;
-        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
-    }
-
-    #[tokio::test]
-    async fn a_search_for_a_request_that_is_not_there_answers_err_not_a_500() {
-        let (status, body) = post(
-            "/_port/acquisition/search",
-            serde_json::json!({ "request_id": "nope" }),
-        )
-        .await;
-        assert_eq!(status, StatusCode::OK);
-        let err = body["Err"].as_str().expect("an Err envelope");
-        assert!(err.contains("request not found"), "{err}");
-    }
-
-    #[tokio::test]
-    async fn a_grab_for_a_request_that_is_not_there_answers_err_too() {
-        let (status, body) = post(
-            "/_port/acquisition/grab",
-            serde_json::json!({ "request_id": "nope", "guid": "g", "indexer_id": "i" }),
-        )
-        .await;
-        assert_eq!(status, StatusCode::OK);
-        assert!(body["Err"].as_str().is_some(), "{body}");
-    }
-
-    #[tokio::test]
-    async fn a_malformed_body_is_rejected_by_the_extractor() {
-        let (status, _) = post("/_port/acquisition/search", serde_json::json!({})).await;
-        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
-
-        let (status, _) = post(
-            "/_port/acquisition/grab",
-            serde_json::json!({ "request_id": "r1", "guid": "g" }),
-        )
-        .await;
-        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
-    }
-}
+mod tests;

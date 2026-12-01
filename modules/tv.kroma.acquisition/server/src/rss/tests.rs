@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 
-use kroma_module_sdk::host::testing::StubHost;
-use kroma_module_sdk::testing::blocking;
+use kroma::host::testing::StubHost;
+use kroma::testing::blocking;
 use serde_json::json;
 
 use super::*;
@@ -340,7 +340,7 @@ async fn a_blocked_release_is_not_grabbed() {
         host.store(),
         &Blocked {
             id: "b1".into(),
-            kind: RequestKind::Movie,
+            kind: crate::wire::Kind(RequestKind::Movie),
             tmdb_id: 2,
             release_title: DUNE_1080.into(),
             info_hash: None,

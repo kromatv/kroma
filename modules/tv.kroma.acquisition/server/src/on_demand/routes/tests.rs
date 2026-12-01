@@ -1,5 +1,6 @@
+use kroma::axum;
 use axum::http::StatusCode;
-use kroma_module_sdk::host::testing::StubHost;
+use kroma::host::testing::StubHost;
 use serde_json::{json, Value};
 
 use super::routes;
@@ -7,7 +8,7 @@ use crate::http::test_support::{admin, call, signed_in, LIBRARIAN};
 use crate::search::best::test_world::{host, Fakes};
 
 async fn post(host: &StubHost, path: &str, body: Value) -> (StatusCode, Value) {
-    admin(routes::<StubHost>(), host, "POST", path, Some(body)).await
+    admin(routes(), host, "POST", path, Some(body)).await
 }
 
 async fn ready_host(fakes: &Fakes) -> StubHost {
@@ -19,7 +20,7 @@ async fn a_search_now_without_a_session_is_refused() {
     let host = ready_host(&Fakes::new()).await;
 
     let (status, _) = call(
-        routes::<StubHost>(),
+        routes(),
         &host,
         "POST",
         "/acquisition/cutoff/search-now",
@@ -119,7 +120,7 @@ async fn a_librarian_can_start_a_cutoff_search() {
     let host = ready_host(&Fakes::new()).await;
 
     let (status, body) = call(
-        routes::<StubHost>(),
+        routes(),
         &host,
         "POST",
         "/acquisition/cutoff/search-now",

@@ -489,12 +489,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "kroma"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "axum",
+ "kroma-macros",
+ "kroma-module-host",
+ "kroma-module-runtime",
+ "kroma-module-sdk",
+ "kroma-module-wire",
+ "kroma-sqlite-guest",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tower",
+ "tracing",
+]
+
+[[package]]
 name = "kroma-acquisition"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "axum",
- "kroma-module-runtime",
+ "kroma",
  "kroma-module-sdk",
  "kroma-naming",
  "kroma-scene",
@@ -556,6 +576,17 @@ name = "kroma-i18n"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+]
+
+[[package]]
+name = "kroma-macros"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "serde",
+ "serde_json",
+ "syn 2.0.119",
 ]
 
 [[package]]
