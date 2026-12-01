@@ -213,14 +213,21 @@ The caller never builds the address. `/_host/contributions` hands it a base URL
 and a token: the core's `/api/module/<id>` reverse proxy on `host.sock`, which a
 component reaches through its `host-api` import.
 
-Each side declares its own structs for the JSON it reads or writes. There is no
-shared type, and that is deliberate: the two ends ship on separate tags at
-separate versions and the operator installs them independently, so a shared Rust
-type proves the ends agreed *at build time in this repo* and says nothing about
-the pair actually running. The old contract crates admitted it in their own doc
-comments while carrying 4000 lines of hand-written client, trait and route
-boilerplate over `call()` and `contributions()`, which are ten lines and already
-generic.
+There is no shared type. The two ends ship on separate tags at separate versions
+and the operator installs them independently, so a shared Rust type proves the
+ends agreed *at build time in this repo* and says nothing about the pair actually
+running. The old contract crates admitted it in their own doc comments while
+carrying 4000 lines of hand-written client, trait and route boilerplate over
+`call()` and `contributions()`, which are ten lines and already generic.
+
+What is shared is a FILE. The definer writes each point's contract in
+`points/<definer>.json`, and every module that speaks the point keeps a pinned
+copy of it: each side owns its pinned copy of the contract, frozen at the tag it
+was built on. `kroma check` holds the copies to the manifests, to the definer's
+file and to its last release, and `kroma point sync` refreshes a copy; see
+[`modules/README.md`](../modules/README.md#the-contract). The core's seven points
+are in `server/crates/kroma/points/core.json`. The contract is never put in the
+`.kmod` or read by the server: it changes nothing an installed module does.
 
 The path carries the point's FULL name, which is the same string the caller
 resolved with (`call_point` builds it), so nothing has to hold a point name and
@@ -231,13 +238,42 @@ peer, so a token that also NAMED its holder would hand one module another's
 identity. Identity belongs on the hop where it changes the answer, which is the
 module-to-core callback, and that hop has `KROMA_MODULE_TOKEN` instead.
 
-What holds the wire together instead:
+The rules every reader and writer keeps, for every point at every version:
 
-- Unknown fields are ignored, missing fields default. Tolerance is the contract.
-- Each side pins the JSON it sends or expects in a test, so a rename fails
-  locally rather than in someone's install.
-- A point's method list lives in the definer's manifest, so the store can warn
-  when a consumer wants a method the installed provider does not serve.
+- **W1 Path.** `POST /_port/<point>/<method>`, with the bearer port token.
+- **W2 Envelope.** A method's envelope is fixed for the life of a major:
+  - `result` (the default): HTTP 200 with `{"Ok": T}`, or `{"Err": "<text>"}`
+    for a refusal.
+  - `bare`: HTTP 200 with `T`, or HTTP 502 with the text.
+  - `bytes`: HTTP 200 octet-stream, HTTP 502 with the text, or 404 when there
+    is nothing.
+
+  Bare today: `tv.kroma.torrents/client` `status`, `tv.kroma.torrents/grab`
+  `gate-open` and `held`, all of `tv.kroma.torrents/vpn`, and the `embedder`,
+  `transcriber`, `network` and `network-policy` points. Bytes:
+  `trailer` `read`. Every other method uses `result`.
+- **W3 Unknown fields** are ignored by every reader, at every depth.
+- **W4 Missing fields** read as `0`, `""`, `false`, empty or none, and `null`
+  reads the same as missing.
+- **W5 Writers emit every field.** None is written as `null`, unless the field
+  is marked `omit` in the contract (left out when none, or when empty).
+- **W6 Asks are read leniently.** A provider ignores `content-type`, reads an
+  empty body as the default ask, and answers an unreadable one with 422 and
+  text. A consumer sends `{}` with `content-type: application/json` to a method
+  that takes no ask.
+- **W7 Unknown enum values** read as the enum's `other`, and an unknown tag of
+  a tagged union as its `other` variant.
+- **W8 An unserved method** answers 404: the route is not mounted, or an
+  optional method is not implemented. The consumer reads it as "not served",
+  not as an error from the provider.
+- **W9 Bounds.** An ask is bounded by the method's `askBytes` (2 MiB unless
+  stated), and the consumer waits the method's `seconds` (60 unless stated).
+- **W10 Majors never meet.** The supervisor resolves a consumer only to
+  providers of the same major, and within a major W3 to W7 make every old and
+  new pair work.
+
+A point's method list lives in the definer's manifest too, so the store can
+warn when a consumer wants a method the installed provider does not serve.
 
 One consequence worth stating: with JSON on the wire and no crate to link, a
 module does not have to be Rust. It has to read the runtime env, speak
@@ -246,7 +282,7 @@ practically false.
 
 ## The `importer` point
 
-The sixth bare point, from [RFC 719](rfcs/719-guided-setup-and-import.md). An
+One of the seven bare points, from [RFC 719](rfcs/719-guided-setup-and-import.md). An
 importer reads another media server and describes its household. The core pulls
 from it page by page, decides what each thing becomes and does every write. An
 importer holds no slice of the core database.
@@ -538,7 +574,7 @@ under a new id is picked up by the download module at runtime, and neither the
 core nor the download module is edited to accept it.
 
 Mechanically, today: `server/Cargo.toml` deps no crate under `modules/`; no crate
-under `server/` names a module's domain in a type, trait or function; the six
+under `server/` names a module's domain in a type, trait or function; the seven
 point names the core holds, `acquisition`, `transcriber`, `embedder`, `network`,
-`trailer` and `importer`, are bare capability names in its own route table and composition root. The remaining
+`network-policy`, `trailer` and `importer`, are bare capability names in its own route table and composition root. The remaining
 `tv.kroma.*` and point-name hits under `server/` are test fixtures and prose.
