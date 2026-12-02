@@ -1,6 +1,6 @@
 import { posterColors } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, canHover, classes, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, classes, styles, useHover, useStyles } from '@kromatv/ui/kit';
 import { useEffect, useEffectEvent, useState } from 'react';
 import {
   entryBackdrop,
@@ -119,28 +119,19 @@ function useArrowKeys(node: HTMLElement | null, carousel: Carousel) {
 
 function useResting(node: HTMLElement | null) {
   const still = useReducedMotion();
-  const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  useListener(node, 'pointerenter', (event) => {
-    if (canHover(event)) {
-      setHovered(true);
-    }
-  });
-  useListener(node, 'pointerleave', (event) => {
-    if (canHover(event)) {
-      setHovered(false);
-    }
-  });
   useListener(node, 'focusin', () => setFocused(true));
   useListener(node, 'focusout', () => setFocused(false));
-  return hovered || focused || still;
+  return focused || still;
 }
 
 function useHeroCarousel(count: number) {
   const [node, setNode] = useState<HTMLElement | null>(null);
-  const carousel = useCarousel(count, { resting: useResting(node) });
+  const { hovered, hoverProps } = useHover();
+  const resting = useResting(node);
+  const carousel = useCarousel(count, { resting: resting || hovered });
   useArrowKeys(node, carousel);
-  return { setNode, carousel };
+  return { setNode, carousel, hoverProps };
 }
 
 interface CurrentSlideProps {
@@ -168,7 +159,7 @@ function CurrentSlide({ section, entry, carousel }: Readonly<CurrentSlideProps>)
 export function HeroCarousel({ section }: Readonly<{ section: HomeSection }>) {
   const s = useStyles(sDefinition);
   const entries = section.items;
-  const { setNode, carousel } = useHeroCarousel(entries.length);
+  const { setNode, carousel, hoverProps } = useHeroCarousel(entries.length);
   const entry = entries[carousel.index];
   const { backdrop, previous } = useHeroBackdrop(entry);
 
@@ -179,6 +170,7 @@ export function HeroCarousel({ section }: Readonly<{ section: HomeSection }>) {
   return (
     <section
       ref={setNode}
+      {...hoverProps}
       className={classes(s.hero)}
       aria-roledescription="carousel"
       aria-label={section.title}
