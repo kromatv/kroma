@@ -97,17 +97,10 @@ function ItemDetail({ id }: Readonly<{ id: ItemId }>) {
 
   const item = useQuery(client.query.media.item(id));
   const progress = useQuery({ ...client.query.playback.itemProgress(id), staleTime: 15_000 });
-  const myListQuery = client.query.playback.myList();
   const watchedQuery = client.query.playback.watched();
-  const myList = useQuery(myListQuery);
   const watchedIds = useQuery(watchedQuery);
   const similar = useQuery({ ...client.query.media.similar(id), staleTime: 10 * 60_000 });
 
-  const inList = (myList.data ?? []).includes(id);
-  const toggleList = useMutation({
-    mutationFn: () => (inList ? client.playback.removeFromList(id) : client.playback.addToList(id)),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: myListQuery.queryKey }),
-  });
   const isWatched = (watchedIds.data ?? []).includes(id);
   const toggleWatched = useMutation({
     mutationFn: () =>
@@ -161,8 +154,6 @@ function ItemDetail({ id }: Readonly<{ id: ItemId }>) {
           <DetailActions
             playLabel={playLabel(t, device?.name, resumeSec)}
             onPlay={() => void play(media.id, resumeSec * 1000)}
-            inList={inList}
-            onToggleList={() => toggleList.mutate()}
             watched={isWatched}
             onToggleWatched={() => toggleWatched.mutate()}
             onReport={() => router.push(reportPath(media, title))}

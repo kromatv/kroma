@@ -1,14 +1,18 @@
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import type { MediaItem } from '@kromatv/client/media';
 import { useCast } from '@kromatv/ui';
-import { Box, Button, Icon, type IconName, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, type IconName, styles, useStyles } from '@kromatv/ui/kit';
 import { useRef } from 'react';
-import { Alert, Pressable } from 'react-native';
+import { Alert } from 'react-native';
 import { CastSheet } from '#mobile/components/cast/cast-sheet.component';
+import {
+  MyListToggle,
+  NotInterestedToggle,
+  SecondaryAction,
+} from '#mobile/components/secondary-actions.component';
 import { type DownloadState, useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
-import { useNotInterested } from '#mobile/lib/not-interested.hook';
-import { radius, spacing, type } from '#mobile/lib/theme';
+import { radius, spacing } from '#mobile/lib/theme';
 import { useTrailerLink } from '#mobile/lib/use-trailer-link.hook';
 
 function downloadBarLabel(state: DownloadState, t: ReturnType<typeof useT>): string {
@@ -77,56 +81,9 @@ function DetailActionButton({
   );
 }
 
-function SecondaryToggle({
-  on,
-  icon,
-  onIcon,
-  label,
-  onPress,
-}: Readonly<{ on: boolean; icon: IconName; onIcon: IconName; label: string; onPress(): void }>) {
-  const s = useStyles(sDefinition);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      onPress={onPress}
-      style={({ pressed }) => [s.secondary, pressed && s.secondaryPressed]}
-    >
-      <Icon
-        name={on ? onIcon : icon}
-        size={24}
-        thickness={1.8}
-        color={on ? 'accentText' : undefined}
-      />
-      <Text lines={1} style={[s.secondaryLabel, on && s.secondaryActive]}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-function NotInterestedToggle({ item }: Readonly<{ item: MediaItem }>) {
-  const t = useT();
-  const { refused, toggle } = useNotInterested(item.id);
-  if (item.kind === 'episode') {
-    return null;
-  }
-  return (
-    <SecondaryToggle
-      on={refused}
-      icon="thumb-down"
-      onIcon="thumb-down-filled"
-      label={t('content.notInterested')}
-      onPress={toggle}
-    />
-  );
-}
-
 export function DetailActions({
   playLabel,
   onPlay,
-  inList,
-  onToggleList,
   watched,
   onToggleWatched,
   onReport,
@@ -134,8 +91,6 @@ export function DetailActions({
 }: Readonly<{
   playLabel: string;
   onPlay(): void;
-  inList: boolean;
-  onToggleList(): void;
   watched?: boolean;
   onToggleWatched?(): void;
   onReport?(): void;
@@ -197,23 +152,9 @@ export function DetailActions({
         <DetailActionButton icon="movie" label={trailer.label} onPress={trailer.open} />
       ) : null}
       <Box style={s.secondaryRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ selected: inList }}
-          onPress={onToggleList}
-          style={({ pressed }) => [s.secondary, pressed && s.secondaryPressed]}
-        >
-          {inList ? (
-            <Icon name="bookmark-filled" size={24} color="accentText" />
-          ) : (
-            <Icon name="bookmark" size={24} thickness={2.2} />
-          )}
-          <Text lines={1} style={[s.secondaryLabel, inList && s.secondaryActive]}>
-            {t('nav.myList')}
-          </Text>
-        </Pressable>
+        <MyListToggle id={item.id} />
         {onToggleWatched ? (
-          <SecondaryToggle
+          <SecondaryAction
             on={watched === true}
             icon="eye"
             onIcon="eye-check"
@@ -221,28 +162,14 @@ export function DetailActions({
             onPress={onToggleWatched}
           />
         ) : null}
-        <NotInterestedToggle item={item} />
-        <Pressable
-          accessibilityRole="button"
+        {item.kind === 'episode' ? null : <NotInterestedToggle id={item.id} />}
+        <SecondaryAction
+          icon="cast"
+          label={t('cast.title')}
           onPress={() => devices.current?.present()}
-          style={({ pressed }) => [s.secondary, pressed && s.secondaryPressed]}
-        >
-          <Icon name="cast" size={24} thickness={1.8} />
-          <Text lines={1} style={s.secondaryLabel}>
-            {t('cast.title')}
-          </Text>
-        </Pressable>
+        />
         {onReport ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={onReport}
-            style={({ pressed }) => [s.secondary, pressed && s.secondaryPressed]}
-          >
-            <Icon name="flag" size={24} thickness={1.8} />
-            <Text lines={1} style={s.secondaryLabel}>
-              {t('report.actionShort')}
-            </Text>
-          </Pressable>
+          <SecondaryAction icon="flag" label={t('report.actionShort')} onPress={onReport} />
         ) : null}
       </Box>
       {/* Picking a TV starts the title on it, from the account's own resume
@@ -274,15 +201,4 @@ const sDefinition = styles({
     bg: 'accentSoft',
   },
   secondaryRow: { row: true, gap: spacing.xs, mt: spacing.xs },
-  secondary: {
-    flex: true,
-    minW: 0,
-    align: 'center',
-    gap: spacing.sm,
-    py: spacing.sm,
-    radius: radius.md,
-  },
-  secondaryPressed: { bg: 'surface2' },
-  secondaryLabel: { ...type.small, color: 'textMuted' },
-  secondaryActive: { color: 'accentText' },
 });

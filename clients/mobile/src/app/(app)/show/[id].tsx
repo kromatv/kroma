@@ -20,6 +20,7 @@ import { StyleSheet, useWindowDimensions, type View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { CastRail, DetailHero, GenreChips, MetaBadge } from '#mobile/components/detail.component';
 import { type PopoverAnchor, PopoverMenu } from '#mobile/components/popover-menu.component';
+import { MyListToggle, NotInterestedToggle } from '#mobile/components/secondary-actions.component';
 import { EpisodeRow, SeasonDownload, UpNextCard } from '#mobile/components/show-episodes.component';
 import { TrailerButton } from '#mobile/components/trailer-button.component';
 import { ErrorView, ExpandableText, Loading, SectionTitle } from '#mobile/components/ui';
@@ -129,6 +130,10 @@ function ShowDetail({ id }: Readonly<{ id: ShowId }>) {
               />
             ) : null}
             <TrailerButton kind="tv" tmdbId={show.metadata?.tmdbId} title={title} />
+            <Box style={s.marks}>
+              <MyListToggle id={show.id} />
+              <NotInterestedToggle id={show.id} />
+            </Box>
 
             {next ? <UpNextCard next={next} frac={nextFrac} /> : null}
 
@@ -231,6 +236,7 @@ const sDefinition = styles({
   metaText: { ...type.caption, color: 'text', fontWeight: '600' },
   rating: { ...type.caption, color: 'accentText', fontWeight: '700' },
   reportRow: { self: 'flex-start' },
+  marks: { row: true, gap: spacing.xs },
   tabsRow: {
     row: true,
     mt: spacing.lg,
