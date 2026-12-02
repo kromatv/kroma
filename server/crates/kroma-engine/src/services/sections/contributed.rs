@@ -1,7 +1,7 @@
 //! The rows installed modules add to a viewer's home, laid after the admin's
 //! curated rows and held to the same page as every other row.
 
-use crate::services::home_rows::{HomeRows, ModuleRow};
+use crate::services::home_rows::{HomeRows, ModuleRow, POINT};
 
 use super::board::{Board, CLAIM_THEME, Draft};
 
@@ -11,7 +11,10 @@ impl Board<'_> {
     pub(super) fn contributed(&self) -> Vec<Draft> {
         kroma_module_host::service::<HomeRows>(self.state.as_ref())
             .filter(|_| self.asks_modules())
-            .map(|home_rows| home_rows.rows(&self.viewer.user_id, self.locale))
+            .map(|home_rows| {
+                let arrangement = crate::modules::arrangement(&self.state.settings, POINT);
+                home_rows.rows(&self.viewer.user_id, self.locale, &arrangement)
+            })
             .unwrap_or_default()
             .into_iter()
             .map(|row| self.drafted(row))

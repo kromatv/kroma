@@ -32,7 +32,7 @@ function OwnId() {
   return <span>{api.id}</span>;
 }
 
-type Listed = { id: string; enabled?: boolean }[];
+type Listed = { id: string; enabled?: boolean; places?: Record<string, unknown> }[];
 
 function hostOf(registry: ModuleRegistry, enabled: Listed) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -125,6 +125,22 @@ describe('ModuleSlot', () => {
     const registry = new ModuleRegistry().register(mod('tv.kroma.acq', 'acq'));
     mount(registry, [{ id: 'tv.kroma.acq', enabled: true }]);
     expect(screen.getByText('acq:Alien')).toBeTruthy();
+  });
+
+  it('draws the modules the admin ordered first, less one they hid there', () => {
+    const registry = new ModuleRegistry()
+      .register(mod('tv.kroma.a', 'a'))
+      .register(mod('tv.kroma.b', 'b'))
+      .register(mod('tv.kroma.c', 'c'));
+    mount(registry, [
+      { id: 'tv.kroma.a', places: { 'requests.detail': { hidden: true } } },
+      { id: 'tv.kroma.c', places: { 'requests.detail': { rank: 0 } } },
+    ]);
+
+    expect(screen.getAllByText(/:Alien$/).map((node) => node.textContent)).toEqual([
+      'c:Alien',
+      'b:Alien',
+    ]);
   });
 
   it('mounts each contribution inside its own module scope', () => {

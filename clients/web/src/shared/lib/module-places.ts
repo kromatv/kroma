@@ -76,17 +76,21 @@ export function placeKeys(source: PlaceSource): string[] {
 
 /** Places named and in the order an admin meets them: the home page, the More
  *  menus, the core's pages, the pages of other modules, then the places this
- *  client does not know. Two places named alike are said once. */
+ *  client does not know. */
+export const orderedPlaces = (keys: Iterable<string>, words: PlaceWords): ModulePlace[] =>
+  [...new Set(keys)]
+    .sort((a, b) => rank(a) - rank(b))
+    .map((key) => ({ key, label: placeLabel(key, words) }));
+
+/** {@link orderedPlaces}, with two places named alike said once. */
 export function namedPlaces(keys: Iterable<string>, words: PlaceWords): ModulePlace[] {
-  const sorted = [...new Set(keys)].sort((a, b) => rank(a) - rank(b));
   const labels = new Set<string>();
-  return sorted.flatMap((key) => {
-    const label = placeLabel(key, words);
+  return orderedPlaces(keys, words).filter(({ label }) => {
     if (labels.has(label)) {
-      return [];
+      return false;
     }
     labels.add(label);
-    return [{ key, label }];
+    return true;
   });
 }
 

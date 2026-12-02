@@ -96,6 +96,8 @@ The module answers `HomeRows`, a list of `rows`. Each row is:
 - It asks each module answering the point in turn, and waits one second for
   each. Once a second has gone on the modules it asks no more of them, so a
   slow module can cost the home at most about two seconds.
+- It asks first the modules an admin moved up under Admin → Modules → Places,
+  and never asks one the admin hid from the home.
 - It reads at most 64 KiB of an answer. A module that fails, answers an `Err`,
   is late or answers more adds no row.
 - It keeps the first two rows that have a valid `id` and a `title`, and the

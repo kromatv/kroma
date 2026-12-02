@@ -29,13 +29,14 @@ import { InstallModal } from '#web/features/admin/module-install.component';
 import { UploadConsentModal } from '#web/features/admin/module-upload-consent.component';
 import { InstalledList } from '#web/features/admin/module-installed.component';
 import { useStoreOps } from '#web/features/admin/module-ops';
+import { PlacesList } from '#web/features/admin/module-places-list.component';
 import { PointsList } from '#web/features/admin/module-points-list.component';
 import { RegistriesDrawer } from '#web/features/admin/module-registries.component';
 import { StoreGrid } from '#web/features/admin/module-store.component';
 import { UpdatesList } from '#web/features/admin/module-updates.component';
 import { Denied, PageHeader, useAsyncAction, useCap } from '#web/features/admin/shell';
 
-type Tab = 'discover' | 'installed' | 'points' | 'updates';
+type Tab = 'discover' | 'installed' | 'places' | 'points' | 'updates';
 
 export function ModulesAdminPage() {
   if (!useCap('settings.manage')) {
@@ -109,6 +110,7 @@ function ModulesInner() {
   const tabs: { value: Tab; label: string }[] = [
     { value: 'discover', label: t('admin.modulesTabDiscover') },
     { value: 'installed', label: `${t('admin.modulesTabInstalled')} · ${installed.length}` },
+    { value: 'places', label: t('admin.modulePlaces.tab') },
     { value: 'points', label: t('admin.modulesTabPoints') },
     {
       value: 'updates',
@@ -170,7 +172,7 @@ function ModulesInner() {
             </SegmentGroup.Item>
           ))}
         </SegmentGroup.Root>
-        {tab !== 'updates' && (
+        {tab !== 'updates' && tab !== 'places' && (
           <Field.Root w={256} label={t('admin.modulesSearch')} hideLabel>
             <Field.Input
               type="search"
@@ -203,6 +205,7 @@ function ModulesInner() {
             onChanged={() => void refreshAll()}
           />
         )}
+        {tab === 'places' && <PlacesList modules={modules} />}
         {tab === 'points' && <PointsList modules={modules} query={query} />}
         {tab === 'updates' && (
           <UpdatesList

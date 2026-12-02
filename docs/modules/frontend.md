@@ -168,6 +168,8 @@ module's component. [Open a slot](points.md#open-a-slot) has the rules.
 that module's contract, or when its copy does not open the slot. A module may
 fill a slot its own contract opens. Each module's part renders as it does in a
 slot of the app: in its own scope and error boundary, in dependency order.
+An admin can change that order, or hide a module from a slot, under Admin →
+Modules → Places, and the change reaches every account on every device.
 
 ## Draw the page
 

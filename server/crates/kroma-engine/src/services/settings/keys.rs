@@ -84,6 +84,7 @@ fn declared() -> Declared {
     m.minted("instanceId");
     // One key for the whole blob: `{ "<id>": { "enabled": bool, "config": {..} } }`.
     m.core_only("moduleStates", json!({}));
+    m.core_only(crate::modules::PLACES_KEY, json!({}));
     registry_keys(&mut m);
     m.module_declared("uiLanguage", json!("Français"));
     metadata_keys(&mut m);

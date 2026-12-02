@@ -101,7 +101,9 @@ in the viewer's language; the app picks the ones for the menu and the title it
 draws. Choosing one posts the title to `POST /api/ui/actions/<module>/<id>`,
 and the server calls the module's route. On a title's page, the actions come
 in the More menu after the app's own entries, in the order the server lists
-them: before Manage on the web, last on the TV and the phone. The phone also
+them: before Manage on the web, last on the TV and the phone. The server lists
+first the modules an admin moved up under Admin → Modules → Places, then the
+others, and leaves out a module the admin hid from that menu. The phone also
 offers an episode's actions on that episode's page.
 
 ## Next steps

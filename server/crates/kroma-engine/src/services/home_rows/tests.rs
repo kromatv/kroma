@@ -53,9 +53,33 @@ fn every_module_answering_adds_its_rows_in_the_order_the_host_gives() {
         (FRIENDS, answering(ok(vec![row("watching", &["m2"])]))),
     ]);
 
-    let found = rows.rows("u-1", "en");
+    let found = rows.rows("u-1", "en", &Arrangement::default());
 
     assert_eq!(named(&found), [(PICKS, "tonight"), (FRIENDS, "watching")]);
+}
+
+#[test]
+fn the_module_the_admin_put_first_fills_the_rows_and_a_hidden_one_is_not_asked() {
+    let asked: Asked = Arc::default();
+    let two = || ok(vec![row("a", &["m1"]), row("b", &["m2"])]);
+    let rows = home_rows(vec![
+        ("tv.x.hidden", recording(&asked, two())),
+        (PICKS, answering(two())),
+        ("tv.x.late", answering(two())),
+        (FRIENDS, answering(two())),
+    ]);
+    let arrangement = Arrangement {
+        order: vec![FRIENDS.to_string()],
+        hidden: vec!["tv.x.hidden".to_string()],
+    };
+
+    let found = rows.rows("u-1", "en", &arrangement);
+
+    assert_eq!(
+        named(&found),
+        [(FRIENDS, "a"), (FRIENDS, "b"), (PICKS, "a"), (PICKS, "b")]
+    );
+    assert!(asked.lock().unwrap().is_empty());
 }
 
 #[test]
@@ -67,7 +91,7 @@ fn a_module_adds_at_most_two_rows_of_at_most_forty_titles() {
         answering(ok(vec![row("a", &many), row("b", &many), row("c", &many)])),
     )]);
 
-    let found = rows.rows("u-1", "en");
+    let found = rows.rows("u-1", "en", &Arrangement::default());
 
     assert_eq!(named(&found), [(PICKS, "a"), (PICKS, "b")]);
     assert!(found.iter().all(|row| row.ids.len() == MAX_IDS));
@@ -83,7 +107,7 @@ fn the_modules_add_four_rows_in_all_and_the_next_module_is_not_asked() {
         ("tv.x.late", recording(&asked, two())),
     ]);
 
-    let found = rows.rows("u-1", "en");
+    let found = rows.rows("u-1", "en", &Arrangement::default());
 
     assert_eq!(found.len(), MAX_ALL_ROWS);
     assert!(asked.lock().unwrap().is_empty());
@@ -104,7 +128,7 @@ fn a_row_named_out_of_kebab_case_or_twice_or_with_no_title_is_left_out() {
         ])),
     )]);
 
-    let found = rows.rows("u-1", "en");
+    let found = rows.rows("u-1", "en", &Arrangement::default());
 
     assert_eq!(named(&found), [(PICKS, "tonight"), (PICKS, "later-on")]);
     assert_eq!(found[0].ids, ["m1"]);
@@ -125,7 +149,7 @@ fn a_module_that_fails_refuses_or_answers_too_much_adds_no_row() {
         (PICKS, answering(ok(vec![row("tonight", &["m1"])]))),
     ]);
 
-    let found = rows.rows("u-1", "en");
+    let found = rows.rows("u-1", "en", &Arrangement::default());
 
     assert_eq!(named(&found), [(PICKS, "tonight")]);
 }
@@ -144,7 +168,7 @@ fn no_module_is_asked_once_the_time_for_the_home_is_spent() {
         limit: MAX_ROWS,
     };
 
-    let found = rows.rows_within(&ask, Duration::ZERO);
+    let found = rows.rows_within(&ask, &Arrangement::default(), Duration::ZERO);
 
     assert!(found.is_empty());
     assert!(asked.lock().unwrap().is_empty());
@@ -175,7 +199,7 @@ fn a_rows_words_are_the_modules_own_in_the_viewers_language() {
         catalogs,
     );
 
-    let found = rows.rows("u-1", "fr");
+    let found = rows.rows("u-1", "fr", &Arrangement::default());
 
     assert_eq!(found[0].title, "12 pour ce soir");
     assert_eq!(found[0].reason.as_deref(), Some("From Trakt"));
@@ -193,6 +217,7 @@ fn asked_by_the_core(example: &Value) -> (Value, Read) {
     let found = rows.rows(
         ask["userId"].as_str().unwrap(),
         ask["locale"].as_str().unwrap(),
+        &Arrangement::default(),
     );
     let read = found.into_iter().map(|row| (row.id, row.ids)).collect();
     let sent = asked.lock().unwrap()[0].clone();

@@ -11,7 +11,7 @@
 // neither side can drift from the other.
 
 import { createContext, type ReactNode, useContext, useSyncExternalStore } from 'react';
-import { useModuleEnabledCheck } from './admin/engines';
+import { useModuleEnabledCheck, usePlaceArrangement } from './admin/engines';
 import { SlotFailed } from './admin/page-states.component';
 import { type ModuleFailure, ModuleFrame } from './module-frame.component';
 import type { SlotName, SlotProps } from './module';
@@ -40,6 +40,12 @@ export function useSlotEntries(slot: SlotName): ModuleSlotEntry[] {
   return useSyncExternalStore(registry?.subscribe ?? subscribeNever, read, read);
 }
 
+function useShownEntries(slot: SlotName): ModuleSlotEntry[] {
+  const registered = useSlotEntries(slot);
+  const isEnabled = useModuleEnabledCheck();
+  return usePlaceArrangement(slot)(registered.filter((entry) => isEnabled(entry.moduleId)));
+}
+
 type ModuleSlotProps<Name extends SlotName> = {
   name: Name;
   /** Shown when no enabled module fills the slot: the module is absent, or off.
@@ -51,7 +57,8 @@ type ModuleSlotProps<Name extends SlotName> = {
 } & SlotProps[Name];
 
 /**
- * Render whatever enabled modules contribute to `name`, in their declared order.
+ * Render whatever enabled modules contribute to `name`, in their declared order
+ * unless the admin arranged the place, less what a module they hid there adds.
  *
  * ```tsx
  * <ModuleSlot
@@ -70,9 +77,7 @@ export function ModuleSlot<Name extends SlotName>({
   placeholder = null,
   ...props
 }: Readonly<ModuleSlotProps<Name>>) {
-  const registered = useSlotEntries(name);
-  const isEnabled = useModuleEnabledCheck();
-  const entries = registered.filter((entry) => isEnabled(entry.moduleId));
+  const entries = useShownEntries(name);
   // Disabled counts as absent: the fallback is what "this needs a module you do
   // not have" looks like, and turning one off has to reach the same state as
   // never installing it.

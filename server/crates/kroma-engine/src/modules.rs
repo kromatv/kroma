@@ -9,9 +9,14 @@ use crate::db::Pool;
 use crate::services::settings::Settings;
 
 mod config;
+mod places;
 mod words;
 
 pub use config::{forget_config, ConfigRefusal, ModuleConfig};
+pub use places::{
+    arrange_places, arrangement, arrangements, placings, set_arrangements, Arrangement,
+    Arrangements, Placing, PLACES_KEY,
+};
 pub use words::ModuleWords;
 
 fn states(settings: &Settings) -> Map<String, Value> {

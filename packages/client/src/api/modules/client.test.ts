@@ -44,6 +44,19 @@ describe('the module endpoints', () => {
       path: '/admin/modules/com.example.notes/config',
       body: { limit: 25 },
     },
+    {
+      name: 'places',
+      call: (c) => c.modules.places(),
+      method: 'GET',
+      path: '/admin/modules/places',
+    },
+    {
+      name: 'arrangePlaces',
+      call: (c) => c.modules.arrangePlaces({ 'home-row': { order: ['b'], hidden: [] } }),
+      method: 'PUT',
+      path: '/admin/modules/places',
+      body: { places: { 'home-row': { order: ['b'], hidden: [] } } },
+    },
   ])('$name', checkEndpoint);
 });
 
@@ -65,6 +78,18 @@ describe("a module's settings form", () => {
     }));
 
     await expect(client.modules.config(NOTES)).rejects.toThrow();
+  });
+});
+
+describe('the arrangement of each place', () => {
+  it('reads a place that lists no order or nothing hidden as keeping every module', async () => {
+    const { client } = recordingClient(() => ({
+      json: { places: { 'home-row': { hidden: ['tv.kroma.picks'] } } },
+    }));
+
+    const { places } = await client.modules.places();
+
+    expect(places['home-row']).toEqual({ order: [], hidden: ['tv.kroma.picks'] });
   });
 });
 
@@ -173,6 +198,26 @@ describe('the module list', () => {
 
     expect(modules).toHaveLength(1);
     expect(modules[0]?.devEntry).toBeUndefined();
+  });
+
+  it('reads where the admin moved or hid a module, and drops what it cannot read', async () => {
+    const places = { 'home-row': { rank: 1 }, 'title.actions': { hidden: true, rank: -2 } };
+    const { client } = recordingClient(() => ({ json: [{ ...TORRENTS, places }] }));
+
+    const modules = await client.modules.list();
+
+    expect(modules[0]?.places).toEqual({
+      'home-row': { rank: 1 },
+      'title.actions': { hidden: true, rank: undefined },
+    });
+  });
+
+  it('keeps a module whose places it cannot read, as one the admin did not move', async () => {
+    const { client } = recordingClient(() => ({ json: [{ ...TORRENTS, places: ['home-row'] }] }));
+
+    const modules = await client.modules.list();
+
+    expect(modules[0]?.places).toBeUndefined();
   });
 
   it('rejects a body that is not a list at all', async () => {

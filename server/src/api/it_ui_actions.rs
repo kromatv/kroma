@@ -139,6 +139,18 @@ async fn an_action_the_viewer_lacks_the_permission_for_is_left_out_of_the_list()
 }
 
 #[tokio::test]
+async fn an_action_of_a_module_the_admin_hid_from_the_menu_is_left_out() {
+    let t = test_app();
+    module_answering(&t, StatusCode::OK, json!({ "refresh": true }));
+    let hidden = json!({ "places": { "title.actions": { "order": [], "hidden": [SUBS] } } });
+    send(&t.app, "PUT", "/api/admin/modules/places", Some(&t.token), Some(hidden)).await;
+
+    let (_, body) = get(&t.app, "/api/ui/actions", Some(&t.token)).await;
+
+    assert_eq!(body, json!({ "actions": [] }));
+}
+
+#[tokio::test]
 async fn a_module_that_is_not_running_lists_no_action() {
     let t = test_app();
     installed_module(&t, SUBS, UI);

@@ -65,11 +65,37 @@ export type ModuleFrontend = z.infer<typeof ModuleFrontend>;
  * on it. The server names one only to the account that registered it. */
 export const DevEntry = z.url({ protocol: /^https?$/ }).max(2048);
 
+/** Where the admin put one module in one place: its rank among the modules
+ * they ordered there, and whether they hid it there. */
+export const ModulePlacing = z.object({
+  rank: z.number().int().nonnegative().optional().catch(undefined),
+  hidden: z.boolean().optional().catch(undefined),
+});
+export type ModulePlacing = z.infer<typeof ModulePlacing>;
+
+/** How the admin arranged one place: the modules in `order` come first, in
+ * that order, and a module in `hidden` adds nothing there. */
+export const PlaceArrangement = z.object({
+  order: z.array(z.string()).default([]),
+  hidden: z.array(z.string()).default([]),
+});
+export type PlaceArrangement = z.infer<typeof PlaceArrangement>;
+
+/** `GET /api/admin/modules/places`: every place the admin arranged, by place
+ * key, a slot's name or `home-row`. A place absent here keeps every module, in
+ * the default order. */
+export const ModulePlaces = z.object({
+  places: z.record(z.string(), PlaceArrangement),
+});
+export type ModulePlaces = z.infer<typeof ModulePlaces>;
+
 /** One module from `GET /api/modules`: its manifest identity, admin `enabled`
  * flag (default true), the points it answers, and its frontend when the
  * installed bundle carries one. A server that predates `frontend` names only
  * `feRemote`, the manifest's claim that there is one. `devEntry` replaces the
- * installed frontend for the account running `kroma dev` on the module. */
+ * installed frontend for the account running `kroma dev` on the module.
+ * `places` says where the admin moved or hid it, by place key; a server that
+ * predates it names none. */
 export const ModuleInfo = z.object({
   id: ModuleId,
   name: z.string(),
@@ -78,5 +104,6 @@ export const ModuleInfo = z.object({
   feRemote: z.object({ module: z.string() }).optional().catch(undefined),
   frontend: ModuleFrontend.optional().catch(undefined),
   devEntry: DevEntry.optional().catch(undefined),
+  places: z.record(z.string(), ModulePlacing).optional().catch(undefined),
 });
 export type ModuleInfo = z.infer<typeof ModuleInfo>;

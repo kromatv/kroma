@@ -21,6 +21,8 @@ import {
   useRef,
   useState,
 } from 'react';
+import { arrangedIn } from '../places';
+import type { ModuleSlotEntry } from '../registry';
 import { useAdminHost } from './context';
 import { FieldForm } from './field-form.component';
 import { useAsyncAction } from './hooks';
@@ -69,6 +71,18 @@ export function useModuleEnabledCheck(): (id: string) => boolean {
     const off = new Set<string>(modules.filter((m) => m.enabled === false).map((m) => m.id));
     return (id: string) => !off.has(id);
   }, [modules]);
+}
+
+/** What the admin set for `place`, as a function that arranges its entries:
+ * see {@link arrangedIn}. Nothing changes while the module list loads. */
+export function usePlaceArrangement(
+  place: string,
+): (entries: readonly ModuleSlotEntry[]) => ModuleSlotEntry[] {
+  const modules = useModules();
+  return useCallback(
+    (entries: readonly ModuleSlotEntry[]) => arrangedIn(place, entries, modules),
+    [modules, place],
+  );
 }
 
 /** Whether module `id` is enabled. Defaults to true while loading / when unknown,

@@ -134,6 +134,8 @@ mod it_library_visibility;
 #[cfg(test)]
 mod it_chosen_art;
 #[cfg(test)]
+mod it_module_places;
+#[cfg(test)]
 mod it_title_edits;
 #[cfg(test)]
 mod it_title_edit_suggestions;

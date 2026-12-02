@@ -5,6 +5,7 @@
 //! The icon route is PUBLIC: an `<img>` can't attach a bearer, so it is merged
 //! outside the content auth layer (like the theme / image endpoints).
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -49,6 +50,8 @@ struct ListedModule {
     frontend: Option<kroma_module_supervisor::Frontend>,
     #[serde(skip_serializing_if = "Option::is_none")]
     dev_entry: Option<String>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    places: BTreeMap<String, kroma_engine::modules::Placing>,
 }
 
 async fn list(
@@ -68,6 +71,7 @@ fn listed(state: &SharedState, dev_entry: impl Fn(&str) -> Option<String>) -> Ve
     let all = kroma_module_kernel::manifests(state);
     let enabled_of = |id: &str| kroma_engine::modules::module_enabled(&state.settings, id);
     let answered = answered_by(&all, state);
+    let places = kroma_engine::modules::arrangements(&state.settings);
 
     all.iter()
         .map(|m| {
@@ -85,6 +89,7 @@ fn listed(state: &SharedState, dev_entry: impl Fn(&str) -> Option<String>) -> Ve
                 unmet: unmet_of(m, &answered),
                 frontend,
                 dev_entry: dev_entry(&m.id),
+                places: kroma_engine::modules::placings(&places, &m.id),
             }
         })
         .collect()
@@ -217,6 +222,7 @@ mod tests {
             unmet: Vec::new(),
             frontend: None,
             dev_entry: None,
+            places: BTreeMap::new(),
         };
 
         let json = serde_json::to_value(&listed).unwrap();
@@ -233,6 +239,7 @@ mod tests {
             unmet: vec!["tv.kroma.indexer/search".to_string()],
             frontend: None,
             dev_entry: None,
+            places: BTreeMap::new(),
         };
 
         let json = serde_json::to_value(&listed).unwrap();
