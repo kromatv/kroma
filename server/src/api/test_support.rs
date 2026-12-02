@@ -246,7 +246,7 @@ fn build_app_answering(
     }
     let settings = Settings::load(&db);
     let supervisor = test_supervisor(&data_dir);
-    let services: HashMap<std::any::TypeId, Arc<dyn std::any::Any + Send + Sync>> =
+    let mut services: HashMap<std::any::TypeId, Arc<dyn std::any::Any + Send + Sync>> =
         HashMap::from([
             (
                 std::any::TypeId::of::<kroma_module_supervisor::Supervisor>(),
@@ -260,15 +260,12 @@ fn build_app_answering(
                 std::any::TypeId::of::<kroma_engine::services::trailers::Trailers>(),
                 Arc::new(kroma_engine::services::trailers::Trailers::in_data_dir(&data_dir)) as Arc<_>,
             ),
-            (
-                std::any::TypeId::of::<kroma_engine::services::importers::Importers>(),
-                Arc::new(kroma_engine::services::importers::Importers::new(answering.importers)) as Arc<_>,
-            ),
-            (
-                std::any::TypeId::of::<kroma_engine::services::home_rows::HomeRows>(),
-                Arc::new(crate::boot::state::home_rows(answering.home_rows, &supervisor)) as Arc<_>,
-            ),
         ]);
+    services.extend(crate::boot::state::services_answering(
+        &supervisor,
+        answering.importers,
+        answering.home_rows,
+    ));
     let state = AppState::new(
         config,
         false,
