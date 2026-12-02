@@ -2133,7 +2133,7 @@
     "packages/tv/src/features/accounts/settings-rows.test.tsx": 1,
     "packages/tv/src/features/accounts/settings/settings-popups.ts": 1,
     "packages/tv/src/features/accounts/tv-add-profile.component.tsx": 1,
-    "packages/tv/src/features/catalog/detail/trailer-button.test.tsx": 2,
+    "packages/tv/src/features/catalog/detail/trailer-button.test.tsx": 1,
     "packages/tv/src/features/catalog/title-menu.test.tsx": 1,
     "packages/tv/src/features/catalog/tv-grid.component.tsx": 2,
     "packages/tv/src/features/catalog/use-title-actions.hook.ts": 2,

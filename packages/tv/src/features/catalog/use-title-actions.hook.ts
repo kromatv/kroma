@@ -5,7 +5,7 @@ import { useT } from '@kromatv/ui';
 import type { IconName } from '@kromatv/ui/kit';
 import { useContinue } from '#tv/app/providers/continue';
 import { useMyList } from '#tv/app/providers/mylist.component';
-import { useNotInterested } from '#tv/app/providers/not-interested.component';
+import { useReactions } from '#tv/app/providers/reactions';
 import { useWatched } from '#tv/app/providers/watched.component';
 import { useClient, useNav } from '#tv/app/router';
 import { usePlayTitle } from '#tv/features/catalog/full-item';
@@ -40,13 +40,13 @@ function reportKind(title: HeldTitle): ReportSubjectKind {
 
 function useRefusal(id: SubjectId): TitleAction {
   const t = useT();
-  const notInterested = useNotInterested();
-  const refused = notInterested.has(id);
+  const reactions = useReactions();
+  const refused = reactions.of(id) === 'not-for-me';
   return {
     id: 'not-interested',
     icon: refused ? 'thumb-up' : 'thumb-down',
     label: t(refused ? 'content.interestedAgain' : 'content.notInterested'),
-    run: () => notInterested.toggle(id),
+    run: () => reactions.set(id, refused ? null : 'not-for-me'),
   };
 }
 

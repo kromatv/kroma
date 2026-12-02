@@ -1,13 +1,11 @@
-import type { CastMember, CrewMember, SubjectId } from '@kromatv/client/media';
+import type { CastMember, CrewMember } from '@kromatv/client/media';
 import { directorsOf, jobLabel } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import { endsAtClock, useLocale, useT } from '@kromatv/ui';
 import {
   AVATAR_GRADIENTS,
   Box,
-  Button,
   Icon,
-  IconButton,
   PersonCard,
   Rail,
   styles,
@@ -16,7 +14,6 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
-import { useNotInterested } from '#tv/app/providers/not-interested.component';
 import { useClient, useNav } from '#tv/app/router';
 
 /** "Se termine à 21h32 si vous lancez maintenant", only when a runtime is known. */
@@ -94,91 +91,6 @@ export function CastRow({
         ))}
       </Rail.Root>
     </Box>
-  );
-}
-
-/** My-list toggle. */
-export function ListButton({
-  inList,
-  onToggle,
-}: Readonly<{ inList: boolean; onToggle: () => void }>) {
-  const t = useT();
-  return (
-    <Button
-      variant="outline"
-      size="lg"
-      active={inList}
-      pressed={inList}
-      icon={inList ? 'bookmark-filled' : 'bookmark'}
-      label={inList ? t('content.inList') : t('content.addToList')}
-      onPress={onToggle}
-    />
-  );
-}
-
-/** Watched toggle: marks a title seen / unseen (persisted via the watched API). */
-export function WatchedButton({
-  watched,
-  onToggle,
-}: Readonly<{ watched: boolean; onToggle: () => void }>) {
-  const t = useT();
-  return (
-    <Button
-      variant="outline"
-      size="lg"
-      active={watched}
-      pressed={watched}
-      icon="check"
-      label={watched ? t('content.watched') : t('content.markWatched')}
-      onPress={onToggle}
-    />
-  );
-}
-
-/** Turns the title down, or takes that back: icon-only and quiet, like the
- * report button beside it. */
-export function NotInterestedButton({ id }: Readonly<{ id: SubjectId }>) {
-  const t = useT();
-  const notInterested = useNotInterested();
-  const refused = notInterested.has(id);
-  return (
-    <IconButton
-      icon={refused ? 'thumb-down-filled' : 'thumb-down'}
-      glyph={24}
-      diameter={60}
-      active={refused}
-      pressed={refused}
-      label={t(refused ? 'content.interestedAgain' : 'content.notInterested')}
-      onPress={() => notInterested.toggle(id)}
-    />
-  );
-}
-
-/** Opens the report screen for this title. Deliberately the quiet, icon-only
- * control of the action row: reachable, but never what the remote lands on
- * next to Play. */
-export function ReportButton({ onPress }: Readonly<{ onPress: () => void }>) {
-  const t = useT();
-  return (
-    <IconButton icon="flag" glyph={24} diameter={60} label={t('report.action')} onPress={onPress} />
-  );
-}
-
-/** Round mute toggle for the show's theme song (remote-focusable). */
-export function ThemeButton({
-  muted,
-  onToggle,
-}: Readonly<{ muted: boolean; onToggle: () => void }>) {
-  const t = useT();
-  const label = muted ? t('content.unmuteTheme') : t('content.muteTheme');
-  return (
-    <IconButton
-      icon={muted ? 'volume-off' : 'volume'}
-      glyph={24}
-      diameter={60}
-      label={label}
-      onPress={onToggle}
-    />
   );
 }
 

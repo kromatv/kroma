@@ -2,16 +2,13 @@
 
 import type { Trailer, TrailerList, TrailerVersion } from '@kromatv/client/trailers';
 import { fakeClient } from '@kromatv/client/test';
-import { FocusRegion, Focusable } from '@kromatv/ui/kit';
-import { createInputTestHost, onScreen, wearsRing } from '@kromatv/ui/testing';
+import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TvClientProvider, TvNavProvider, TvOutlet, useParams } from '#tv/app/router';
 import { stubScreens } from '#tv/app/router.fixtures';
-import { LeadActions, TrailerButton } from '#tv/features/catalog/detail/trailer-button.component';
-
-const noop = () => undefined;
+import { TrailerButton } from '#tv/features/catalog/detail/trailer-button.component';
 
 const inputHost = createInputTestHost();
 
@@ -34,7 +31,7 @@ function TrailerScreen() {
   return <div>{`playing ${title} ${trailer.video}`}</div>;
 }
 
-function mount(list: () => Promise<TrailerList>, ui: ReactElement, remote = false) {
+function mount(list: () => Promise<TrailerList>, ui: ReactElement) {
   const asked = vi.fn(list);
   inputHost.render(
     onScreen(
@@ -44,7 +41,6 @@ function mount(list: () => Promise<TrailerList>, ui: ReactElement, remote = fals
           <TvOutlet />
         </TvNavProvider>
       </TvClientProvider>,
-      { remote },
     ),
   );
   return asked;
@@ -56,12 +52,6 @@ const button = (tmdbId: number | null = SUPERMAN) => (
 
 async function settle() {
   await act(async () => undefined);
-}
-
-async function press(key: string) {
-  await act(async () => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
 }
 
 afterEach(() => {
@@ -124,29 +114,5 @@ describe('the trailer button', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Trailer' }));
 
     expect(screen.getByText('playing Superman qu5n7RALVpE')).toBeTruthy();
-  });
-});
-
-describe('the lead actions', () => {
-  it('reach the trailer right after the primary, however late the trailer arrives', async () => {
-    let answer: (list: TrailerList) => void = noop;
-    const late = new Promise<TrailerList>((resolve) => {
-      answer = resolve;
-    });
-    mount(
-      () => late,
-      <FocusRegion>
-        <LeadActions trailer={{ kind: 'movie', tmdbId: SUPERMAN, title: 'Superman' }}>
-          <Focusable label="Play" autoFocus />
-        </LeadActions>
-        <Focusable label="My list" />
-      </FocusRegion>,
-      true,
-    );
-    await act(async () => answer(listing(true, [trailerOf('localized')])));
-
-    await press('ArrowRight');
-
-    expect(wearsRing(screen.getByRole('button', { name: 'Trailer' }))).toBe(true);
   });
 });

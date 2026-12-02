@@ -1,26 +1,30 @@
 import type { KromaClient } from '@kromatv/client';
-import type { SubjectId } from '@kromatv/client/media';
 import { type Dispatch, type SetStateAction, useCallback, useEffect, useState } from 'react';
 import { useAuth } from '#tv/app/providers/auth';
 import { useConnection } from '#tv/app/providers/connection';
 
-/** A server-backed set of title ids for the signed-in user, emptied on sign-out. */
-export function useSignedInIds(load: (client: KromaClient) => Promise<readonly SubjectId[]>): {
-  ids: ReadonlySet<SubjectId>;
-  setIds: Dispatch<SetStateAction<ReadonlySet<SubjectId>>>;
+interface SignedInState<T> {
+  state: T;
+  setState: Dispatch<SetStateAction<T>>;
   client: KromaClient | null;
   refresh: () => void;
-} {
+}
+
+/** A server-backed value for the signed-in user, back to `empty` on sign-out. */
+export function useSignedInState<T>(
+  load: (client: KromaClient) => Promise<T>,
+  empty: T,
+): SignedInState<T> {
   const { user, ready } = useAuth();
   const { client } = useConnection();
-  const [ids, setIds] = useState<ReadonlySet<SubjectId>>(() => new Set());
+  const [state, setState] = useState<T>(empty);
 
   const active = ready && !!user && !!client;
   const [wasActive, setWasActive] = useState(active);
   if (wasActive !== active) {
     setWasActive(active);
     if (!active) {
-      setIds(new Set());
+      setState(empty);
     }
   }
 
@@ -29,11 +33,11 @@ export function useSignedInIds(load: (client: KromaClient) => Promise<readonly S
       return;
     }
     load(client)
-      .then((list) => setIds(new Set(list)))
+      .then((next) => setState(next))
       .catch(() => undefined);
   }, [client, user, ready, load]);
 
   useEffect(() => refresh(), [refresh]);
 
-  return { ids, setIds, client, refresh };
+  return { state, setState, client, refresh };
 }
