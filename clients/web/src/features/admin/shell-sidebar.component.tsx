@@ -17,7 +17,6 @@ import { AdminSidebarNav } from '#web/features/admin/sidebar-nav.component';
 import { ADMIN_BAR_TOP } from '#web/features/admin/web-style';
 import { useSidebarOpen } from '#web/shared/lib/sidebar-open.hook';
 import { useNavActions } from '#web/shared/ui/nav-actions';
-import { NavFold } from '#web/shared/ui/nav-fold.component';
 import { NavHeader } from '#web/shared/ui/nav-header.component';
 import { RouteLink } from '#web/shared/ui/route-link.component';
 
@@ -39,18 +38,28 @@ function AdminBrand() {
 
 function AdminServerLink() {
   const { serverInfo } = useAdmin();
-  return (
+  const row = (
     <Sidebar.Item asChild>
       <RouteLink to="/">
         <Sidebar.Leading>
-          <Logo markOnly size={20} />
+          <Logo markOnly size={17} />
         </Sidebar.Leading>
-        <Sidebar.Label>{serverInfo?.name ?? 'KROMA'}</Sidebar.Label>
+        <Text variant="label" color="accentText" lines={1}>
+          {serverInfo?.name ?? 'KROMA'}
+        </Text>
         <Sidebar.Trailing>
-          <Icon name="chevron-right" size={16} color="textDim" />
+          <Icon name="chevron-right" size={17} color="success" />
         </Sidebar.Trailing>
       </RouteLink>
     </Sidebar.Item>
+  );
+  if (useSidebar().folded) {
+    return row;
+  }
+  return (
+    <Box radius="control" bg="surface2" border="borderStrong" overflow="hidden">
+      {row}
+    </Box>
   );
 }
 
@@ -95,7 +104,6 @@ export function AdminSidebar({ children }: Readonly<{ children: ReactNode }>) {
         </Sidebar.Panel>
         <Sidebar.Footer>
           <ServerStatusCard />
-          <NavFold />
         </Sidebar.Footer>
         <Sidebar.Handle />
       </Sidebar.Aside>

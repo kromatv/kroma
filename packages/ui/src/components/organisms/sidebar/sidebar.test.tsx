@@ -214,6 +214,35 @@ describe('the strip along the sidebar edge', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'handle' }));
   });
 
+  it('folds the sidebar from the tab level with its header, a stop for the keyboard', () => {
+    const onOpenChange = vi.fn();
+    inRoom(
+      <I18nProvider locale="en">
+        <Workspace collapsible="icon" onOpenChange={onOpenChange} />
+      </I18nProvider>,
+    );
+
+    const [, tab] = screen.getAllByRole('button', { name: 'Toggle Sidebar' });
+    click(tab ?? document.body);
+
+    expect(tab?.getAttribute('tabindex')).toBe('0');
+    expect(onOpenChange).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'handle' }));
+  });
+
+  it('keeps its tab while folded, to open the sidebar again', () => {
+    const onOpenChange = vi.fn();
+    inRoom(
+      <I18nProvider locale="en">
+        <Workspace collapsible="icon" defaultOpen={false} onOpenChange={onOpenChange} />
+      </I18nProvider>,
+    );
+
+    const [, tab] = screen.getAllByRole('button', { name: 'Toggle Sidebar' });
+    click(tab ?? document.body);
+
+    expect(onOpenChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: 'handle' }));
+  });
+
   it('is not drawn where a navigator drives the screen', () => {
     inRoom(onScreen(<Workspace />));
 

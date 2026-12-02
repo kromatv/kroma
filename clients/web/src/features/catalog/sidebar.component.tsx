@@ -27,7 +27,6 @@ import { useAuth } from '#web/shared/lib/auth';
 import { useSidebarOpen } from '#web/shared/lib/sidebar-open.hook';
 import { useKidsSession } from '#web/shared/lib/use-kids-session.hook';
 import { useNavActions } from '#web/shared/ui/nav-actions';
-import { NavFold } from '#web/shared/ui/nav-fold.component';
 import { NavHeader } from '#web/shared/ui/nav-header.component';
 import { NavItem } from '#web/shared/ui/nav-item.component';
 
@@ -81,15 +80,17 @@ export function AppSidebar({ children }: Readonly<{ children: ReactNode }>) {
         <Sidebar.Footer>
           <ServerUpdateNotice />
           <UserChip />
-          <NavFold>
-            <SidebarVersion />
-          </NavFold>
+          <FooterVersion />
         </Sidebar.Footer>
         <Sidebar.Handle />
       </Sidebar.Aside>
       {children}
     </Sidebar.Root>
   );
+}
+
+function FooterVersion() {
+  return useSidebar().folded ? null : <SidebarVersion />;
 }
 
 function SidebarNav() {
