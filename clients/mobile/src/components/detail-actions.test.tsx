@@ -8,11 +8,13 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vite
 interface Held {
   rating: { reaction: string | null; choose: Mock };
   trailer: { label: string; open: Mock } | null;
+  modules: Mock;
 }
 
 const held = vi.hoisted((): Held => ({
   rating: { reaction: null, choose: vi.fn() },
   trailer: null,
+  modules: vi.fn(() => []),
 }));
 const list = vi.hoisted(() => ({ inList: false, toggle: vi.fn() }));
 
@@ -40,6 +42,7 @@ vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/reaction.hook', () => ({ useReaction: () => held.rating }));
 vi.mock('#mobile/lib/my-list.hook', () => ({ useMyList: () => list }));
 vi.mock('#mobile/lib/use-trailer-link.hook', () => ({ useTrailerLink: () => held.trailer }));
+vi.mock('#mobile/lib/module-entries.hook', () => ({ useModuleEntries: held.modules }));
 vi.mock('#mobile/lib/downloads', () => ({
   useDownloads: () => ({ stateFor: () => ({ status: 'none', progress: 0 }) }),
 }));
@@ -108,6 +111,7 @@ function rate(name: string) {
 beforeEach(() => {
   held.rating = { reaction: null, choose: vi.fn() };
   held.trailer = null;
+  held.modules.mockReset().mockReturnValue([]);
   list.inList = false;
   list.toggle.mockClear();
 });
@@ -210,6 +214,19 @@ describe('the More sheet under a title', () => {
 
     expect(toggle).toHaveBeenCalledOnce();
     expect(screen.queryByText('cast.title')).toBeNull();
+  });
+
+  it('adds what the modules offer on an episode after Report', () => {
+    held.modules.mockReturnValue([
+      { key: 'module:tv.kroma.notes:scene', icon: 'pin', label: 'Scene', onSelect: vi.fn() },
+    ]);
+    actions(title('episode'), { on: false, toggle: vi.fn() });
+
+    fireEvent.click(button('content.more'));
+
+    expect(held.modules).toHaveBeenCalledWith('episode', 'itm_1');
+    const rows = screen.getAllByRole('button').map((row) => row.textContent);
+    expect(rows.slice(-2)).toEqual(['report.action', 'Scene']);
   });
 
   it('offers to mark a watched film unwatched', () => {

@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 
 import { ItemId } from '@kromatv/client/media';
+import { ModuleId } from '@kromatv/client/modules';
 import { fakeClient } from '@kromatv/client/test';
 import type { Trailer, TrailerList } from '@kromatv/client/trailers';
+import type { ActionOutcome, ContributedAction } from '@kromatv/client/ui';
 import { Focusable } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen, wearsRing } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
@@ -13,13 +15,25 @@ import { TitleActionRow } from '#tv/features/catalog/detail/title-action-row.com
 import type { MoreEntry } from '#tv/features/catalog/detail/title-more.component';
 
 const state = vi.hoisted(
-  (): { reaction: string | null; react: Mock; toggleList: Mock; toggleSeen: Mock } => ({
+  (): {
+    reaction: string | null;
+    react: Mock;
+    toggleList: Mock;
+    toggleSeen: Mock;
+    toast: Mock;
+  } => ({
     reaction: null,
     react: vi.fn(),
     toggleList: vi.fn(),
     toggleSeen: vi.fn(),
+    toast: vi.fn(),
   }),
 );
+
+vi.mock('@kromatv/ui/kit', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@kromatv/ui/kit')>()),
+  toast: state.toast,
+}));
 
 vi.mock('#tv/app/providers/mylist.component', () => ({
   useMyList: () => ({ has: () => false, toggle: state.toggleList }),
@@ -50,8 +64,33 @@ const TRAILER: Trailer = {
   publishedAt: null,
 };
 
-function mount({ remote = false, onReport = vi.fn(), trailers = NO_TRAILER } = {}) {
-  const client = fakeClient({ trailers: { list: async () => trailers } });
+const PIN: ContributedAction = {
+  module: ModuleId.parse('tv.kroma.notes'),
+  id: 'pin',
+  slot: 'title.actions',
+  label: 'Pin',
+  icon: 'pin',
+};
+
+interface Mount {
+  remote?: boolean;
+  onReport?: () => void;
+  trailers?: TrailerList;
+  actions?: ContributedAction[];
+  run?: Mock<(...args: unknown[]) => Promise<ActionOutcome>>;
+}
+
+function mount({
+  remote = false,
+  onReport = vi.fn(),
+  trailers = NO_TRAILER,
+  actions = [],
+  run = vi.fn(),
+}: Mount = {}) {
+  const client = fakeClient({
+    trailers: { list: async () => trailers },
+    ui: { actions: async () => ({ actions }), run },
+  });
   inputHost.render(
     onScreen(
       <TvClientProvider client={client}>
@@ -69,7 +108,7 @@ function mount({ remote = false, onReport = vi.fn(), trailers = NO_TRAILER } = {
       { remote },
     ),
   );
-  return { onReport };
+  return { onReport, run };
 }
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
@@ -188,6 +227,40 @@ describe('the More round', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Mark as watched' }));
 
     expect(state.toggleSeen).toHaveBeenCalledWith(DUNE);
+  });
+
+  it('offers what the modules add after Report', async () => {
+    mount({ actions: [PIN] });
+    await act(async () => undefined);
+
+    open('More');
+
+    expect(screen.getAllByRole('menuitem').at(-1)?.textContent).toBe('Pin');
+  });
+
+  it('runs a module action on the title and shows what the module said', async () => {
+    const run = vi.fn(async (): Promise<ActionOutcome> => ({ kind: 'notice', text: 'Pinned' }));
+    mount({ actions: [PIN], run });
+    await act(async () => undefined);
+    open('More');
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Pin' }));
+    await act(async () => undefined);
+
+    expect(run).toHaveBeenCalledWith(PIN, { kind: 'movie', id: DUNE });
+    expect(state.toast).toHaveBeenCalledWith({ message: 'Pinned' });
+  });
+
+  it('says a module action is done when it asks for what a television cannot show', async () => {
+    const run = vi.fn(async (): Promise<ActionOutcome> => ({ kind: 'refresh' }));
+    mount({ actions: [PIN], run });
+    await act(async () => undefined);
+    open('More');
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Pin' }));
+    await act(async () => undefined);
+
+    expect(state.toast).toHaveBeenCalledWith({ message: 'Pin: done' });
   });
 
   it('reports the title', () => {

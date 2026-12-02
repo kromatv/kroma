@@ -27,6 +27,7 @@ import { EpisodeRow, SeasonDownload, UpNextCard } from '#mobile/components/show-
 import { ErrorView, ExpandableText, Loading, SectionTitle } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters, useIsWide } from '#mobile/lib/layout';
+import { useModuleEntries } from '#mobile/lib/module-entries.hook';
 import { routeParam } from '#mobile/lib/nav';
 import { usePlay } from '#mobile/lib/play.hook';
 import { useClient } from '#mobile/lib/session';
@@ -60,6 +61,7 @@ function ShowDetail({ id }: Readonly<{ id: ShowId }>) {
   const upNext = useQuery({ ...client.query.playback.upNext(id), staleTime: 30_000 });
   const progress = useQuery({ ...client.query.playback.progress(), staleTime: 30_000 });
   const watched = useQuery({ ...client.query.playback.watched(), staleTime: 60_000 });
+  const modules = useModuleEntries('show', id);
 
   if (detail.isPending) {
     return <Loading label={t('common.loading')} />;
@@ -146,6 +148,7 @@ function ShowDetail({ id }: Readonly<{ id: ShowId }>) {
                         `/report/${show.id}?kind=show&title=${encodeURIComponent(title)}`,
                       ),
                   },
+                  ...modules,
                 ]}
               />
             </RoundRow>
