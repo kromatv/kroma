@@ -1,4 +1,5 @@
 use std::cmp::Ordering;
+use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
@@ -38,6 +39,15 @@ pub struct Latest {
     pub build: Option<u64>,
     pub url: String,
     pub published_at: Option<String>,
+}
+
+impl fmt::Display for Latest {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.build {
+            Some(build) => write!(f, "{} build {build}", self.version),
+            None => f.write_str(&self.version),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

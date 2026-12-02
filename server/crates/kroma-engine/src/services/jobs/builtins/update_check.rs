@@ -18,13 +18,14 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
     let status = updates::check(&ctx.state)?;
     match (&status.latest, &status.error) {
         (_, Some(error)) => ctx.info(format!("the release feed did not answer: {error}")),
-        (Some(latest), None) if status.available => {
-            ctx.info(format!("{} is available", latest.version))
-        }
-        _ => ctx.info(format!("{} is current", status.version)),
+        (Some(latest), None) if status.available => ctx.info(format!("{latest} is available")),
+        _ => ctx.info(format!(
+            "{} build {} is current",
+            status.version, status.build
+        )),
     }
-    if updates::install_automatically(&ctx.state)?.is_some() {
-        ctx.info("automatic update prepared; progress is available in Server updates");
+    if let Some(op) = updates::install_automatically(&ctx.state)?.and_then(|s| s.operation) {
+        ctx.info(super::update_install::prepared(&op));
     }
     Ok(())
 }
@@ -35,7 +36,9 @@ mod tests {
 
     use super::*;
     use crate::state::SharedState;
-    use crate::test_support::{serve_json, test_state, test_state_with_releases};
+    use crate::test_support::{
+        serve_json, test_state, test_state_with_releases, test_state_with_updater,
+    };
 
     fn logged(state: &SharedState) -> String {
         let conn = state.db.get().unwrap();
@@ -46,15 +49,40 @@ mod tests {
         rows.map(|r| r.unwrap()).collect::<Vec<_>>().join("\n")
     }
 
-    fn feed(tag: &str) -> SharedState {
+    fn release_feed(tag: &str, assets: serde_json::Value) -> String {
         let tag = tag.to_string();
         let (base, _) = serve_json(move |_| {
             (
                 200,
-                json!({ "tag_name": tag, "html_url": "https://x", "assets": [] }),
+                json!({ "tag_name": tag, "html_url": "https://x", "assets": assets }),
             )
         });
-        test_state_with_releases(&base)
+        base
+    }
+
+    fn feed(tag: &str) -> SharedState {
+        test_state_with_releases(&release_feed(tag, json!([])))
+    }
+
+    fn built() -> serde_json::Value {
+        json!([{ "name": "kroma-999.0.0.3600000-x86_64.spk" }])
+    }
+
+    fn ready_updater() -> SharedState {
+        let state = test_state_with_updater(&release_feed("v999.0.0", built()));
+        let dir = state.config.update_dir.clone().unwrap();
+        std::fs::create_dir_all(&dir).unwrap();
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        let beat = json!({ "protocol": 1, "platform": "docker", "timestamp": now });
+        std::fs::write(dir.join("heartbeat.json"), beat.to_string()).unwrap();
+        state.settings.set_patch(
+            &state.db,
+            [(updates::AUTO_INSTALL_KEY.to_string(), json!(true))].into(),
+        );
+        state
     }
 
     #[test]
@@ -87,6 +115,24 @@ mod tests {
         run(&JobContext::for_test(state.clone())).unwrap();
 
         assert!(logged(&state).contains("999.0.0 is available"));
+    }
+
+    #[test]
+    fn a_newer_build_is_logged_with_its_number() {
+        let state = test_state_with_releases(&release_feed("v999.0.0", built()));
+
+        run(&JobContext::for_test(state.clone())).unwrap();
+
+        assert!(logged(&state).contains("999.0.0 build 3600000 is available"));
+    }
+
+    #[test]
+    fn an_automatic_update_names_the_build_it_installs() {
+        let state = ready_updater();
+
+        run(&JobContext::for_test(state.clone())).unwrap();
+
+        assert!(logged(&state).contains("automatic update to 999.0.0 build 3600000 is queued"));
     }
 
     #[test]

@@ -10,11 +10,18 @@ pub(super) const SPEC: Builtin = Builtin {
 };
 
 pub(super) fn run(ctx: &JobContext) -> Result<()> {
-    match updates::install_automatically(&ctx.state)? {
-        Some(_) => ctx.info("automatic update prepared; progress is available in Server updates"),
+    match updates::install_automatically(&ctx.state)?.and_then(|status| status.operation) {
+        Some(op) => ctx.info(prepared(&op)),
         None => ctx.info("no automatic update is ready, or the server is in use"),
     }
     Ok(())
+}
+
+pub(super) fn prepared(op: &updates::Operation) -> String {
+    format!(
+        "automatic update to {} is {}; progress is available in Server updates",
+        op.target, op.phase
+    )
 }
 
 #[cfg(test)]
