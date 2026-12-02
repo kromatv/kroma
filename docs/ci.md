@@ -441,9 +441,12 @@ public repository refuses to serve anonymously. With the channel on a release
 tag that path is redundant: the tag's `browser_download_url`s need no token,
 no zip wrapper and no thirty-day expiry.
 
-`site.yml` deploys it: on a change to the site's own sources, and on a
-`workflow_run` after Build & Release, Synology or Deploy, because each of
-those changes what a visitor sees. Until it existed nothing did, and the live
+`site.yml` deploys it: on a change to the site's own sources, on a
+`workflow_run` after Build & Release or Synology, and from Deploy's `site` job
+as soon as the Release is published, because each of those changes what a
+visitor sees. Deploy dispatches it rather than waiting for its own run to end:
+a `workflow_run` deploys only after a green run, and v0.1.39's red TestFlight
+job, after the Release was out, left the page on 0.1.38 for 75 minutes. Until it existed nothing did, and the live
 page sat on 0.1.30 while main shipped 0.1.39.
 
 One thing still stands between a push and a visitor seeing it on /download:
