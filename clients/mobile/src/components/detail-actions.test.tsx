@@ -2,15 +2,44 @@
 
 import { MediaItem } from '@kromatv/client/media';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ReactNode, Ref } from 'react';
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
-const marks = vi.hoisted(() => ({ refused: false, toggle: vi.fn() }));
+interface Held {
+  rating: { reaction: string | null; choose: Mock };
+  trailer: { label: string; open: Mock } | null;
+}
+
+const held = vi.hoisted((): Held => ({
+  rating: { reaction: null, choose: vi.fn() },
+  trailer: null,
+}));
 const list = vi.hoisted(() => ({ inList: false, toggle: vi.fn() }));
 
+vi.mock('@gorhom/bottom-sheet', async () => {
+  const { useImperativeHandle, useState } = await import('react');
+  function BottomSheetModal({
+    ref,
+    children,
+  }: Readonly<{ ref: Ref<{ present(): void; dismiss(): void }>; children: ReactNode }>) {
+    const [open, setOpen] = useState(false);
+    useImperativeHandle(ref, () => ({
+      present: () => setOpen(true),
+      dismiss: () => setOpen(false),
+    }));
+    return open ? children : null;
+  }
+  return { BottomSheetModal };
+});
+vi.mock('#mobile/components/ui', () => ({
+  SheetBody: ({ children }: Readonly<{ children: ReactNode }>) => children,
+  SheetTitle: ({ children }: Readonly<{ children: ReactNode }>) => children,
+  sheetChrome: () => ({}),
+}));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
-vi.mock('#mobile/lib/not-interested.hook', () => ({ useNotInterested: () => marks }));
+vi.mock('#mobile/lib/reaction.hook', () => ({ useReaction: () => held.rating }));
 vi.mock('#mobile/lib/my-list.hook', () => ({ useMyList: () => list }));
-vi.mock('#mobile/lib/use-trailer-link.hook', () => ({ useTrailerLink: () => null }));
+vi.mock('#mobile/lib/use-trailer-link.hook', () => ({ useTrailerLink: () => held.trailer }));
 vi.mock('#mobile/lib/downloads', () => ({
   useDownloads: () => ({ stateFor: () => ({ status: 'none', progress: 0 }) }),
 }));
@@ -45,80 +74,159 @@ function title(kind: 'movie' | 'episode'): MediaItem {
   });
 }
 
-function actions(item: MediaItem, watched: Readonly<{ on: boolean; toggle(): void }>) {
+function actions(
+  item: MediaItem,
+  watched: Readonly<{ on: boolean; toggle(): void }>,
+  onReport: () => void = vi.fn(),
+) {
   render(
     <DetailActions
       playLabel="Play"
       onPlay={vi.fn()}
       watched={watched.on}
       onToggleWatched={watched.toggle}
+      onReport={onReport}
       item={item}
     />,
   );
 }
 
-function toggleNamed(label: string): HTMLElement {
-  const button = screen.getByText(label).closest('[role="button"]');
-  if (!(button instanceof HTMLElement)) {
-    throw new Error(`no button holds ${label}`);
-  }
-  return button;
+function button(name: string | RegExp): HTMLElement {
+  return screen.getByRole('button', { name });
 }
 
-function drawn(button: HTMLElement): string | undefined {
-  const icon = button.querySelector('svg')?.getAttribute('class') ?? '';
+function drawn(control: HTMLElement): string | undefined {
+  const icon = control.querySelector('svg')?.getAttribute('class') ?? '';
   return /tabler-icon-([\w-]+)/.exec(icon)?.[1];
 }
 
+function rate(name: string) {
+  fireEvent.click(button(/^content\.rate/));
+  fireEvent.click(button(name));
+}
+
 beforeEach(() => {
-  marks.refused = false;
-  marks.toggle.mockClear();
+  held.rating = { reaction: null, choose: vi.fn() };
+  held.trailer = null;
   list.inList = false;
   list.toggle.mockClear();
 });
 
 afterEach(cleanup);
 
-describe('the small toggles under a title', () => {
-  it('turn a film down when pressed', () => {
+describe('the rounds under a title', () => {
+  it('rate a film with the reaction chosen', () => {
     actions(title('movie'), { on: false, toggle: vi.fn() });
 
-    fireEvent.click(toggleNamed('content.notInterested'));
+    rate('content.love');
 
-    expect(marks.toggle).toHaveBeenCalledOnce();
+    expect(held.rating.choose).toHaveBeenCalledWith('love');
   });
 
-  it('fill the thumb of a film turned down', () => {
-    marks.refused = true;
+  it('take the reaction back when the one held is chosen again', () => {
+    held.rating.reaction = 'love';
+    actions(title('movie'), { on: false, toggle: vi.fn() });
+
+    rate('content.love');
+
+    expect(held.rating.choose).toHaveBeenCalledWith(null);
+  });
+
+  it('wear the reaction held on the Rate round', () => {
+    held.rating.reaction = 'not-for-me';
 
     actions(title('movie'), { on: false, toggle: vi.fn() });
 
-    expect(drawn(toggleNamed('content.notInterested'))).toBe('thumb-down-filled');
+    expect(drawn(button('content.rate: content.notInterested'))).toBe('thumb-down-filled');
   });
 
-  it('offer nothing to turn down on an episode', () => {
+  it('offer nothing to rate on an episode', () => {
     actions(title('episode'), { on: false, toggle: vi.fn() });
 
-    expect(screen.queryByText('content.notInterested')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^content\.rate/ })).toBeNull();
   });
 
   it('put a film on My List when pressed, and fill the bookmark once it is', () => {
     list.inList = true;
     actions(title('movie'), { on: false, toggle: vi.fn() });
 
-    fireEvent.click(toggleNamed('nav.myList'));
+    fireEvent.click(button('nav.myList'));
 
     expect(list.toggle).toHaveBeenCalledOnce();
-    expect(drawn(toggleNamed('nav.myList'))).toBe('bookmark-filled');
+    expect(drawn(button('nav.myList'))).toBe('bookmark-filled');
   });
 
-  it('mark a film watched when pressed, and fill the eye once it is', () => {
-    const toggle = vi.fn();
-    actions(title('movie'), { on: true, toggle });
+  it('open the trailer from its round when the title has one', () => {
+    held.trailer = { label: 'trailer.watch', open: vi.fn() };
+    actions(title('movie'), { on: false, toggle: vi.fn() });
 
-    fireEvent.click(toggleNamed('content.watched'));
+    fireEvent.click(button('trailer.watch'));
+
+    expect(held.trailer.open).toHaveBeenCalledOnce();
+  });
+
+  it('name each round under its icon, in order', () => {
+    held.trailer = { label: 'trailer.watch', open: vi.fn() };
+
+    actions(title('movie'), { on: false, toggle: vi.fn() });
+
+    const names = screen.getAllByText(/^(nav\.myList|content\.rate|trailer\.watch|content\.more)$/);
+    expect(names.map((name) => name.textContent)).toEqual([
+      'nav.myList',
+      'content.rate',
+      'trailer.watch',
+      'content.more',
+    ]);
+  });
+});
+
+describe('the More sheet under a title', () => {
+  it('holds Mark watched, Play on TV and Report', () => {
+    actions(title('movie'), { on: false, toggle: vi.fn() });
+
+    fireEvent.click(button('content.more'));
+
+    expect(screen.getByText('content.markWatched')).toBeTruthy();
+    expect(screen.getByText('cast.title')).toBeTruthy();
+    expect(screen.getByText('report.action')).toBeTruthy();
+  });
+
+  it('skips the entries the page does not offer', () => {
+    render(<DetailActions playLabel="Play" onPlay={vi.fn()} item={title('movie')} />);
+
+    fireEvent.click(button('content.more'));
+
+    expect(screen.getByText('cast.title')).toBeTruthy();
+    expect(screen.queryByText('content.markWatched')).toBeNull();
+    expect(screen.queryByText('report.action')).toBeNull();
+  });
+
+  it('marks a film watched, then closes', () => {
+    const toggle = vi.fn();
+    actions(title('movie'), { on: false, toggle });
+    fireEvent.click(button('content.more'));
+
+    fireEvent.click(screen.getByText('content.markWatched'));
 
     expect(toggle).toHaveBeenCalledOnce();
-    expect(drawn(toggleNamed('content.watched'))).toBe('eye-check');
+    expect(screen.queryByText('cast.title')).toBeNull();
+  });
+
+  it('offers to mark a watched film unwatched', () => {
+    actions(title('movie'), { on: true, toggle: vi.fn() });
+
+    fireEvent.click(button('content.more'));
+
+    expect(screen.getByText('content.markUnwatched')).toBeTruthy();
+  });
+
+  it('sends the viewer to report the film', () => {
+    const report = vi.fn();
+    actions(title('movie'), { on: false, toggle: vi.fn() }, report);
+    fireEvent.click(button('content.more'));
+
+    fireEvent.click(screen.getByText('report.action'));
+
+    expect(report).toHaveBeenCalledOnce();
   });
 });

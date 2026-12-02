@@ -1,13 +1,48 @@
+import type { TmdbKind } from '@kromatv/client/discovery';
 import type { SubjectId } from '@kromatv/client/media';
-import { Icon, type IconName, styles, Text, useStyles } from '@kromatv/ui/kit';
-import { Pressable } from 'react-native';
+import { Reaction } from '@kromatv/client/playback';
+import type { MessageKey } from '@kromatv/i18n';
+import {
+  Box,
+  IconButton,
+  type IconName,
+  ReactionPicker,
+  styles,
+  Text,
+  useStyles,
+} from '@kromatv/ui/kit';
+import type { ReactNode } from 'react';
 import { useT } from '#mobile/lib/i18n';
 import { useMyList } from '#mobile/lib/my-list.hook';
-import { useNotInterested } from '#mobile/lib/not-interested.hook';
-import { radius, spacing, type } from '#mobile/lib/theme';
+import { useReaction } from '#mobile/lib/reaction.hook';
+import { spacing } from '#mobile/lib/theme';
+import { useTrailerLink } from '#mobile/lib/use-trailer-link.hook';
 
-/** One small labelled action. A toggle passes `on` and the icon it wears once on. */
-export function SecondaryAction({
+const ROUND = 48;
+
+/** The row of labelled rounds under a title's wide actions, each the same width. */
+export function RoundRow({ children }: Readonly<{ children: ReactNode }>) {
+  const s = useStyles(sDefinition);
+  return <Box style={s.row}>{children}</Box>;
+}
+
+function RoundLabel({ label, on }: Readonly<{ label: string; on: boolean }>) {
+  const s = useStyles(sDefinition);
+  return (
+    <Text
+      variant="meta"
+      color={on ? 'accentText' : 'textMuted'}
+      lines={2}
+      style={s.label}
+      aria-hidden
+    >
+      {label}
+    </Text>
+  );
+}
+
+/** One round with its name under it. A toggle passes `on` and the icon it wears once on. */
+export function RoundAction({
   icon,
   label,
   onPress,
@@ -16,31 +51,26 @@ export function SecondaryAction({
 }: Readonly<{ icon: IconName; label: string; onPress(): void; on?: boolean; onIcon?: IconName }>) {
   const s = useStyles(sDefinition);
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      onPress={onPress}
-      style={({ pressed }) => [s.action, pressed && s.pressed]}
-    >
-      <Icon
-        name={on ? onIcon : icon}
-        size={24}
-        thickness={1.8}
-        color={on ? 'accentText' : undefined}
+    <Box style={s.round}>
+      <IconButton
+        diameter={ROUND}
+        icon={on ? onIcon : icon}
+        active={on}
+        pressed={on}
+        label={label}
+        onPress={onPress}
       />
-      <Text lines={1} style={[s.label, on && s.active]}>
-        {label}
-      </Text>
-    </Pressable>
+      <RoundLabel label={label} on={on} />
+    </Box>
   );
 }
 
 /** Puts the title on My List or takes it off. */
-export function MyListToggle({ id }: Readonly<{ id: SubjectId }>) {
+export function MyListRound({ id }: Readonly<{ id: SubjectId }>) {
   const t = useT();
   const { inList, toggle } = useMyList(id);
   return (
-    <SecondaryAction
+    <RoundAction
       on={inList}
       icon="bookmark"
       onIcon="bookmark-filled"
@@ -50,31 +80,69 @@ export function MyListToggle({ id }: Readonly<{ id: SubjectId }>) {
   );
 }
 
-/** Turns the title down, or takes that back. */
-export function NotInterestedToggle({ id }: Readonly<{ id: SubjectId }>) {
+/** Opens the title's trailer, and draws nothing while the server has none it can play. */
+export function TrailerRound({
+  kind,
+  tmdbId,
+  title,
+}: Readonly<{ kind: TmdbKind; tmdbId: number | null | undefined; title: string }>) {
+  const trailer = useTrailerLink(kind, tmdbId, title);
+  if (!trailer) {
+    return null;
+  }
+  return <RoundAction icon="movie" label={trailer.label} onPress={trailer.open} />;
+}
+
+const REACTIONS: readonly Readonly<{
+  value: Reaction;
+  icon: IconName;
+  activeIcon: IconName;
+  label: MessageKey;
+}>[] = [
+  {
+    value: 'not-for-me',
+    icon: 'thumb-down',
+    activeIcon: 'thumb-down-filled',
+    label: 'content.notInterested',
+  },
+  { value: 'like', icon: 'thumb-up', activeIcon: 'thumb-up-filled', label: 'content.like' },
+  { value: 'love', icon: 'heart', activeIcon: 'heart-filled', label: 'content.love' },
+];
+
+function reactionOf(value: string | null): Reaction | null {
+  return Reaction.options.find((reaction) => reaction === value) ?? null;
+}
+
+/** Says the title is not for the viewer, liked or loved, or takes that back. */
+export function RateRound({ id }: Readonly<{ id: SubjectId }>) {
+  const s = useStyles(sDefinition);
   const t = useT();
-  const { refused, toggle } = useNotInterested(id);
+  const { reaction, choose } = useReaction(id);
   return (
-    <SecondaryAction
-      on={refused}
-      icon="thumb-down"
-      onIcon="thumb-down-filled"
-      label={t('content.notInterested')}
-      onPress={toggle}
-    />
+    <Box style={s.round}>
+      <ReactionPicker.Root
+        label={t('content.rate')}
+        value={reaction}
+        onValueChange={(next) => choose(reactionOf(next))}
+      >
+        <ReactionPicker.Trigger icon="thumb-up" diameter={ROUND} />
+        {REACTIONS.map((item) => (
+          <ReactionPicker.Item
+            key={item.value}
+            value={item.value}
+            icon={item.icon}
+            activeIcon={item.activeIcon}
+            label={t(item.label)}
+          />
+        ))}
+      </ReactionPicker.Root>
+      <RoundLabel label={t('content.rate')} on={reaction !== null} />
+    </Box>
   );
 }
 
 const sDefinition = styles({
-  action: {
-    flex: true,
-    minW: 0,
-    align: 'center',
-    gap: spacing.sm,
-    py: spacing.sm,
-    radius: radius.md,
-  },
-  pressed: { bg: 'surface2' },
-  label: { ...type.small, color: 'textMuted' },
-  active: { color: 'accentText' },
+  row: { row: true, align: 'flex-start', mt: spacing.xs },
+  round: { flex: true, minW: 0, align: 'center', gap: spacing.sm },
+  label: { textAlign: 'center' },
 });
