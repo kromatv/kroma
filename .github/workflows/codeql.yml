@@ -101,7 +101,6 @@ jobs:
             RUSTSEC-2023-0071 # rsa 0.9 under kroma-push (Marvin): no patched 0.9 exists
             RUSTSEC-2026-0387 # crypto-bigint 0.5 under p256 0.13: patched from 0.7.6, which 0.13 cannot take
             RUSTSEC-2026-0385 # ctutils 0.4.3 under chacha20poly1305: `cargo update -p ctutils` in server/
-            RUSTSEC-2026-0620 # curve25519-dalek 4.1 in the vpn module, an AVX-512 bug on x86_64 only (the module is wasm): x25519-dalek 3 on curve25519-dalek 5.1, past the cooldown on 2026-12-02
           )
           ignore=()
           for id in "${known[@]}"; do ignore+=(--ignore "$id"); done
