@@ -1,10 +1,18 @@
 // @vitest-environment jsdom
+import type { Reaction } from '@kromatv/client/playback';
 import { I18nProvider } from '@kromatv/ui';
+import { KitProvider } from '@kromatv/ui/kit';
+import { createInputTestHost } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Poster } from './poster.component';
 
-afterEach(cleanup);
+const inputHost = createInputTestHost();
+
+afterEach(() => {
+  cleanup();
+  inputHost.clearPressGuard();
+});
 
 // Unscoped, like the web client: see poster-tile.test.tsx.
 function poster(props: { poster?: string | null; caption?: boolean }) {
@@ -51,34 +59,87 @@ describe('Poster', () => {
   });
 });
 
-function refusable(props: Readonly<{ notInterested: boolean }>) {
-  const toggle = vi.fn();
+function marked(props: Readonly<{ inList: boolean; watched: boolean }>) {
+  const onToggleList = vi.fn();
+  const onToggleWatched = vi.fn();
   render(
     <I18nProvider locale="en">
-      <Poster title="Dune" {...props} onToggleNotInterested={toggle} />
+      <Poster
+        title="Dune"
+        {...props}
+        onToggleList={onToggleList}
+        onToggleWatched={onToggleWatched}
+      />
     </I18nProvider>,
   );
-  return toggle;
+  return { onToggleList, onToggleWatched };
 }
 
-describe('the not for me disc', () => {
-  it('offers to turn the title down, and does when pressed', () => {
-    const toggle = refusable({ notInterested: false });
+describe('the list and watched discs', () => {
+  it('adds a title to the list and marks it watched', () => {
+    const toggles = marked({ inList: false, watched: false });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Not for me' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add to my list' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as watched' }));
 
-    expect(toggle).toHaveBeenCalledOnce();
+    expect(toggles.onToggleList).toHaveBeenCalledOnce();
+    expect(toggles.onToggleWatched).toHaveBeenCalledOnce();
   });
 
-  it('offers to recommend a title turned down again', () => {
-    refusable({ notInterested: true });
+  it('offers to take back what the title already holds', () => {
+    marked({ inList: true, watched: true });
 
-    expect(screen.getByRole('button', { name: 'Recommend it again' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Remove from my list' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Mark as unwatched' })).toBeTruthy();
+  });
+});
+
+function rateable(reaction: Reaction | null) {
+  const onReact = vi.fn();
+  inputHost.render(
+    <I18nProvider locale="en">
+      <KitProvider>
+        <Poster title="Dune" reaction={reaction} onReact={onReact} />
+      </KitProvider>
+    </I18nProvider>,
+  );
+  return onReact;
+}
+
+async function choose(trigger: string, reaction: string) {
+  fireEvent.click(await screen.findByRole('button', { name: trigger }));
+  inputHost.clearPressGuard();
+  fireEvent.click(screen.getByRole('button', { name: reaction }));
+}
+
+describe('the rate disc', () => {
+  it('says a title is not for the viewer', async () => {
+    const onReact = rateable(null);
+
+    await choose('Rate', 'Not for me');
+
+    expect(onReact).toHaveBeenCalledWith('not-for-me');
   });
 
-  it('is left out of a tile that cannot turn its title down', () => {
+  it('wears the reaction held and replaces it with another', async () => {
+    const onReact = rateable('like');
+
+    await choose('Rate: Like', 'Love');
+
+    expect(onReact).toHaveBeenCalledWith('love');
+  });
+
+  it('takes a reaction back when it is chosen again', async () => {
+    const onReact = rateable('not-for-me');
+
+    await choose('Rate: Not for me', 'Not for me');
+
+    expect(onReact).toHaveBeenCalledWith(null);
+  });
+
+  it('is left out of a tile that cannot rate its title', () => {
     poster({});
 
-    expect(screen.queryByRole('button', { name: 'Not for me' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Rate/ })).toBeNull();
   });
 });

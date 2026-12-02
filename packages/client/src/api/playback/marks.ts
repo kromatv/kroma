@@ -30,15 +30,6 @@ export function marksApi(ctx: RequestContext) {
     /** Remove a title from the user's list. */
     removeFromList: (id: SubjectId) => ctx.delete('/my-list/:id', { params: { id } }),
 
-    /** Item AND show ids the user said they are not interested in, newest first. */
-    notInterested: () => ctx.get('/not-interested', TitleIds),
-
-    /** Say the user is not interested in a title: no recommendation offers it again. */
-    markNotInterested: (id: SubjectId) => ctx.put('/not-interested/:id', { params: { id } }),
-
-    /** Take back that the user is not interested in a title. */
-    unmarkNotInterested: (id: SubjectId) => ctx.delete('/not-interested/:id', { params: { id } }),
-
     /** What the user said of each title, newest first. */
     reactions: () => ctx.get('/reactions', Reactions),
 

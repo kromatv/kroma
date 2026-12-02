@@ -4274,8 +4274,8 @@
     "domain": "BROWSE",
     "space": "browse",
     "number": 75,
-    "status": "AGREED",
-    "text": "A viewer can rate a title from its page on every surface with one",
+    "status": "SHIPPED",
+    "text": "A viewer can rate a title from its page on every surface, and from its",
     "file": "docs/spec/browse/README.md",
     "line": 104
   },
@@ -4284,7 +4284,7 @@
     "domain": "BROWSE",
     "space": "browse",
     "number": 76,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "A title the viewer likes counts for what it is as much as one they",
     "file": "docs/spec/browse/README.md",
     "line": 109

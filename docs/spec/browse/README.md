@@ -101,12 +101,12 @@ Taking it back makes it a candidate again.
 **BROWSE-74** (SHIPPED) - Saying so counts against what the title is twice as much as dropping a
 film in its first minutes, and fades with time the same way.
 
-**BROWSE-75** (AGREED) - A viewer can rate a title from its page on every surface with one
-control that offers three answers: not for me, I like it, I love it. A new answer replaces the
-last, and choosing the same one again takes it back. Not for me is the same answer as not
-interested.
+**BROWSE-75** (SHIPPED) - A viewer can rate a title from its page on every surface, and from its
+poster on the web, with one control that offers three answers: not for me, I like it, I love it.
+A new answer replaces the last, and choosing the same one again takes it back. Not for me is the
+same answer as not interested.
 
-**BROWSE-76** (AGREED) - A title the viewer likes counts for what it is as much as one they
+**BROWSE-76** (SHIPPED) - A title the viewer likes counts for what it is as much as one they
 finished, and one they love as much as one they went back to, whatever they did with it.
 Either way it is not recommended to them again, like a title they watched.
 

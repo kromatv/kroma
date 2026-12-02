@@ -1,5 +1,13 @@
+import type { Reaction } from '@kromatv/client/playback';
 import { useT } from '@kromatv/ui';
-import { Box, IconButton, type IconName, Menu } from '@kromatv/ui/kit';
+import { Box, IconButton, type IconName, Menu, ReactionPicker } from '@kromatv/ui/kit';
+import { lazy, Suspense } from 'react';
+
+const RatePicker = lazy(() =>
+  import('#web/shared/ui/rate-picker.component').then((module) => ({
+    default: module.RatePicker,
+  })),
+);
 
 export interface PosterAction {
   key: string;
@@ -9,6 +17,11 @@ export interface PosterAction {
   active?: boolean;
   pressed?: boolean;
   disabled?: boolean;
+}
+
+export interface PosterRating {
+  reaction?: Reaction | null;
+  onReact?: (next: Reaction | null) => void;
 }
 
 const INLINE = 2;
@@ -31,8 +44,24 @@ function ActionDisc({ action }: Readonly<{ action: PosterAction }>) {
   );
 }
 
+function RateDisc({ reaction, onReact }: Readonly<PosterRating>) {
+  if (!onReact) {
+    return null;
+  }
+  return (
+    <Suspense fallback={null}>
+      <RatePicker value={reaction ?? null} onChange={onReact}>
+        <ReactionPicker.Trigger variant="scrim" icon="thumb-up" diameter={DISC} glyph={GLYPH} />
+      </RatePicker>
+    </Suspense>
+  );
+}
+
 function Overflow({ actions }: Readonly<{ actions: readonly PosterAction[] }>) {
   const t = useT();
+  if (actions.length === 0) {
+    return null;
+  }
   return (
     <Menu.Root label={t('content.moreActions')} align="end">
       <Menu.Trigger variant="scrim" diameter={DISC} glyph={GLYPH} />
@@ -49,20 +78,22 @@ function Overflow({ actions }: Readonly<{ actions: readonly PosterAction[] }>) {
   );
 }
 
-export interface PosterActionBarProps {
+export interface PosterActionBarProps extends PosterRating {
   actions: readonly PosterAction[];
   shown: boolean;
 }
 
 /**
- * Nothing at all when `actions` is empty. Hidden with opacity rather than by
- * unmounting, so the discs stay in the tab order. The opacity steps between 0 and
- * 1 rather than fading: a box under 1 is a backdrop root, so a fade would leave
- * the discs' frost blind for its whole duration (@kromatv/ui lib/css.web).
+ * Nothing at all when `actions` is empty and no `onReact` is given. With
+ * `onReact`, a Rate disc after the actions opens not for me, like and love.
+ * Hidden with opacity rather than by unmounting, so the discs stay in the tab
+ * order. The opacity steps between 0 and 1 rather than fading: a box under 1
+ * is a backdrop root, so a fade would leave the discs' frost blind for its
+ * whole duration (@kromatv/ui lib/css.web).
  */
-export function PosterActionBar({ actions, shown }: Readonly<PosterActionBarProps>) {
+export function PosterActionBar({ actions, shown, ...rating }: Readonly<PosterActionBarProps>) {
   const t = useT();
-  if (actions.length === 0) {
+  if (actions.length === 0 && !rating.onReact) {
     return null;
   }
   const overflow = actions.length > INLINE + 1 ? actions.slice(INLINE) : [];
@@ -82,7 +113,8 @@ export function PosterActionBar({ actions, shown }: Readonly<PosterActionBarProp
       {discs.map((action) => (
         <ActionDisc key={action.key} action={action} />
       ))}
-      {overflow.length > 0 ? <Overflow actions={overflow} /> : null}
+      <RateDisc {...rating} />
+      <Overflow actions={overflow} />
     </Box>
   );
 }
