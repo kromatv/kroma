@@ -419,15 +419,18 @@ job list like an in-core one. And **events are two-way now**, see below.
 
 ## Extending a module's frontend
 
-The backend recursion above has no frontend half yet. A module ships a Module
-Federation remote and can add routes and admin pages, but it cannot declare a
-slot another module fills, so qBittorrent's settings panel cannot appear inside
-the download manager's page without the download manager importing it.
+The backend recursion above has only half a frontend yet. A module ships a
+Module Federation remote, adds routes and admin pages, and fills the slots the
+core's pages open: `module.json` lists them under `ui`, so the server knows them
+without loading the remote, and `defineModule` gives a component for each, held
+to that list by the types `kroma check` writes. Each module's part of a slot
+renders in its own error boundary and Suspense.
 
-The shape that matches the backend: a frontend point is a named slot, declared by
-the module that renders it, filled by `contributes` entries whose remote exports
-a component. The registry already resolves remotes by module id; what is missing
-is the slot name and the lookup. Not built.
+What is missing is a slot a MODULE opens, so qBittorrent's settings panel cannot
+appear inside the download manager's page without the download manager
+importing it. The shape that matches the backend: the slot is named
+`<definer>/<name>` and described in the definer's contract file beside its
+points, and a filler lists it under `ui` like a core one. Not built.
 
 ## Trust, stated honestly
 

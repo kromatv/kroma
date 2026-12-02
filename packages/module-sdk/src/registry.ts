@@ -7,6 +7,7 @@ import type {
   NavItem,
   RouteDef,
   SettingsPanel,
+  SlotComponents,
   SlotName,
 } from './module';
 import type { Dependencies, ModuleManifest } from './types';
@@ -28,7 +29,31 @@ export type ModuleNav = NavItem & { moduleId: string };
 
 export type ModulePanel = SettingsPanel & { moduleId: string };
 
-export type ModuleSlotEntry = AnySlotContribution & { moduleId: string };
+/** One module's component for one slot. */
+export interface ModuleSlotEntry {
+  moduleId: string;
+  slot: SlotName;
+  component: NonNullable<SlotComponents[SlotName]>;
+}
+
+type ModuleSlots = NonNullable<KromaModule['slots']>;
+
+function isList(slots: ModuleSlots): slots is readonly AnySlotContribution[] {
+  return Array.isArray(slots);
+}
+
+function componentFor(
+  slots: KromaModule['slots'],
+  slot: SlotName,
+): ModuleSlotEntry['component'] | undefined {
+  if (!slots) {
+    return undefined;
+  }
+  if (isList(slots)) {
+    return slots.find((one) => one.slot === slot)?.component;
+  }
+  return slots[slot];
+}
 
 export interface ModuleStatus {
   id: string;
@@ -206,18 +231,18 @@ export class ModuleRegistry {
     return out;
   }
 
-  /** Everything registered for one slot, in `order` then dependency order. The
-   *  caller decides whether a module is ENABLED: this registry only knows what
-   *  was registered. */
+  /** Everything registered for one slot, in dependency order. The caller
+   *  decides whether a module is ENABLED: this registry only knows what was
+   *  registered. */
   slotsFor(slot: SlotName): ModuleSlotEntry[] {
     const cached = this.slotCache.get(slot);
     if (cached) {
       return cached;
     }
-    const entries = this.order()
-      .flatMap((m) => (m.slots ?? []).map((s) => ({ ...s, moduleId: m.id })))
-      .filter((s) => s.slot === slot)
-      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    const entries = this.order().flatMap((m) => {
+      const component = componentFor(m.slots, slot);
+      return component ? [{ moduleId: m.id, slot, component }] : [];
+    });
     this.slotCache.set(slot, entries);
     return entries;
   }

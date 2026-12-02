@@ -101,7 +101,7 @@ another through a point name and the contract its definer publishes; see
 | `create [dir]` | Scaffold a module. `--yes` takes every default; `--kind full`, `server` or `ui`; `--storage`. |
 | `login [server]` | Sign in once with a code approved in a browser. `--email` and `--password` sign in with a password; `--no-browser`. |
 | `dev [dir]` | Build, install, and install again on every save; see [Iterate on a server](dev-loop.md). `--server`, `--token`. |
-| `check [dirs]` | Validate the manifest and the migration lock, write the page's client, typecheck the page, and run clippy for the computer and for `wasm32-wasip2`. `--fix` locks new migrations; `--no-rust`, `--no-ts`. |
+| `check [dirs]` | Validate the manifest, its `ui` and the migration lock, write the page's client and slot types, typecheck the page, and run clippy for the computer and for `wasm32-wasip2`. `--fix` locks new migrations; `--no-rust`, `--no-ts`. |
 | `build [dirs]` | Pack the `.kmod` into `dist/modules`. `--out`, `--debug`. |
 | `audit [dirs]` | Start the module alone and list what it attempted; see [Audit a module](audit.md). `--json`. |
 | `i18n` | The module's translations; see [Translate a module](strings.md). |
@@ -132,6 +132,7 @@ current folder, or over every `modules/*` below it.
 | `component` | `instances`, `memoryMib` and `cpuSeconds` | [How a module runs](runtime.md#limits) |
 | `helpers` | the pinned builds of the programs it runs | [How a module runs](runtime.md#helpers) |
 | `feRemote` | the page's entry, `{ "module": "./remoteEntry.js" }` | [Build the page](frontend.md) |
+| `ui` | the places in the app it fills, by slot name | [Fill a place in the app](frontend.md#fill-a-place-in-the-app) |
 
 `kroma check` refuses an `id` or a `version` that breaks these rules, and
 `kroma release` one it cannot order against what is published.

@@ -52,6 +52,14 @@ export {
   ModuleWords,
   Storage,
   speaksCurrentSchema,
+  CORE_SLOTS,
+  type CoreSlot,
+  coreSlotKind,
+  panelSlotsOf,
+  SlotKind,
+  Ui,
+  UiEntry,
+  uiProblems,
 } from './manifest/index.ts';
 export {
   Answers,
