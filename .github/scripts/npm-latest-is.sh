@@ -8,13 +8,13 @@ package=$1
 want=$2
 have=''
 
-for attempt in $(seq 1 10); do
+for attempt in $(seq 1 40); do
   have=$(npm view "$package@latest" version 2>/dev/null || true)
   if [[ $have == "$want" ]]; then
     echo "$package@latest is $want"
     exit 0
   fi
-  echo "$package@latest is ${have:-nothing yet}, waiting for $want ($attempt/10)"
+  echo "$package@latest is ${have:-nothing yet}, waiting for $want ($attempt/40)"
   sleep 15
 done
 

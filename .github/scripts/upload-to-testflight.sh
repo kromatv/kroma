@@ -22,7 +22,8 @@
 #
 # A build App Store Connect already holds is a success too: every push to main
 # uploads its candidate for the internal testers, so the promote step usually
-# sends a build number Apple has seen (ITMS-4238, Redundant Binary Upload).
+# sends a build number Apple has seen (ITMS-4238, Redundant Binary Upload, or
+# ENTITY_ERROR.ATTRIBUTE.INVALID.DUPLICATE from the newer API).
 set -euo pipefail
 
 MODE="${MODE:-upload}"
@@ -48,7 +49,7 @@ else
 fi
 log="$(mktemp)"
 if ! xcrun altool "$action" -f "$IPA" -t "$PLATFORM" "${auth[@]}" 2>&1 | tee "$log"; then
-  if [[ "$MODE" == upload ]] && grep -qE 'ITMS-4238|Redundant Binary Upload' "$log"; then
+  if [[ "$MODE" == upload ]] && grep -qE 'ITMS-4238|Redundant Binary Upload|ENTITY_ERROR\.ATTRIBUTE\.INVALID\.DUPLICATE' "$log"; then
     echo "App Store Connect already has $(basename "$IPA") ($PLATFORM); nothing to upload."
     exit 0
   fi
