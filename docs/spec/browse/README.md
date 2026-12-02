@@ -90,6 +90,17 @@ an episode. Saving a title counts for it.
 what it is, as does a show sampled for one episode and abandoned. One that was only just
 started counts neither way.
 
+**BROWSE-52** (AGREED) - A viewer can say they are not interested in a title from its menu on
+every surface, and see the titles they said it of on their account, each one with a way to take
+it back.
+
+**BROWSE-73** (SHIPPED) - A title the viewer said they are not interested in is not recommended
+to them again, whatever else they did with it. It still appears in the rows that list facts.
+Taking it back makes it a candidate again.
+
+**BROWSE-74** (SHIPPED) - Saying so counts against what the title is twice as much as dropping a
+film in its first minutes, and fades with time the same way.
+
 **BROWSE-18** (SHIPPED) - A taste fades with time without vanishing: last week says more than
 last year, and last year still says something.
 
@@ -307,11 +318,6 @@ library holds. The server knows no rating for the rest, so they count as unrated
 ## Deliberately not done
 
 Status: **DESIGN, NOT IMPLEMENTED**
-
-**BROWSE-52** (DESIGN, NOT IMPLEMENTED) - Explicit feedback: "not for me" on a title, or a
-thumb up or down. What shipped reads taste from behaviour alone, because that needs nothing
-from the viewer and three clients to change nothing. A dropped title already counts against
-its kind; a button would let somebody say so without having to start the film.
 
 **BROWSE-53** (DESIGN, NOT IMPLEMENTED) - Counting what was shown and never chosen, to retire a
 title a viewer has scrolled past twenty times. What shipped is the daily sway of BROWSE-4,
