@@ -23,6 +23,7 @@ import {
   pickedBytes,
 } from '#web/features/setup/module-offers';
 import { useSetupPicks } from '#web/features/setup/setup-picks.component';
+import { modulePlaces, nameAmong } from '#web/shared/lib/module-places';
 import { listOf } from '#web/shared/lib/module-permissions-words';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';
 import { Image, ListSkeleton } from '#web/shared/ui';
@@ -109,6 +110,31 @@ function OfferReach({ offer }: Readonly<{ offer: Offer }>) {
   );
 }
 
+function OfferPlaces({ offer }: Readonly<{ offer: Offer }>) {
+  const t = useT();
+  const locale = useLocale();
+  const { data } = useOffers();
+  const nameOf = nameAmong(data?.modules ?? [], locale);
+  const labels = modulePlaces(offer.module, { t, nameOf }).map(({ label }) => label);
+  if (labels.length === 0) {
+    return null;
+  }
+  return (
+    <Text variant="meta" color="textDim" lines={2}>
+      {t('admin.modulePlaces.appearsIn', { list: listOf(labels, t) })}
+    </Text>
+  );
+}
+
+function OfferNotes({ offer }: Readonly<{ offer: Offer }>) {
+  return (
+    <>
+      <OfferReach offer={offer} />
+      <OfferPlaces offer={offer} />
+    </>
+  );
+}
+
 function OfferRow({ offer, state, onToggle }: Readonly<OfferRowProps>) {
   const s = useStyles(sDefinition);
   const words = offerWords(offer, useLocale());
@@ -132,7 +158,7 @@ function OfferRow({ offer, state, onToggle }: Readonly<OfferRowProps>) {
       <Text variant="meta" color="textDim" lines={1}>
         {facts}
       </Text>
-      <OfferReach offer={offer} />
+      <OfferNotes offer={offer} />
       <ListRow.Trailing>
         <PickMark state={state} />
       </ListRow.Trailing>

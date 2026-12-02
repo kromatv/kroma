@@ -164,3 +164,10 @@ it('calls a row that declares nothing isolated, since it gets no network', () =>
   expect(screen.getByText('Isolé')).toBeTruthy();
   expect(screen.getByText("Ne déclare rien : il n'a ni réseau ni programme.")).toBeTruthy();
 });
+
+it('names where the module will appear, beside what it can do', () => {
+  showOne({ ...TORRENTS, ui: { 'requests.detail': [{ id: 'search' }] } });
+
+  expect(screen.getByRole('heading', { name: 'Où il apparaît' })).toBeTruthy();
+  expect(screen.getByText("Détail d'une demande, dans Demandes")).toBeTruthy();
+});

@@ -2,8 +2,8 @@ use kroma_module_manifest::ModuleManifest;
 use serde_json::{json, Value};
 
 use super::{
-    compat_verdict, declared_fields, dep_map, pick_artifact, point_rows, widens_access,
-    CatalogModule,
+    compat_verdict, declared_fields, dep_map, pick_artifact, places_fields, point_rows,
+    widens_access, CatalogModule,
 };
 use crate::api::admin::store::refusal::Refusal;
 
@@ -19,6 +19,7 @@ pub(super) fn store_row(
         fields.extend(download(m));
         fields.extend(verdict(m, source, installed));
         fields.extend(declared_fields(m));
+        fields.extend(places_fields(m));
     }
     row
 }
@@ -37,7 +38,6 @@ fn described(m: &CatalogModule) -> Value {
         "engines": m.engines,
         "dependencies": dep_map(&m.dependencies),
         "optionalDependencies": dep_map(&m.optional_dependencies),
-        "contributes": point_rows(&m.contributes),
         "consumes": point_rows(&m.consumes),
     })
 }

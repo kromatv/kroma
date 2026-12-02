@@ -76,13 +76,20 @@ impl ModuleManifest {
 }
 
 pub(crate) fn readable<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Ui, D::Error> {
-    let Value::Object(slots) = Value::deserialize(deserializer)? else {
-        return Ok(Ui::new());
+    Ok(read_ui(Value::deserialize(deserializer)?))
+}
+
+/// What this build reads of a `ui` value: each slot with the entries it can
+/// read. A slot left with none, or a value that is not an object, reads as
+/// absent rather than as an error.
+pub fn read_ui(ui: Value) -> Ui {
+    let Value::Object(slots) = ui else {
+        return Ui::new();
     };
-    Ok(slots
+    slots
         .into_iter()
         .filter_map(|(slot, entries)| Some((slot, read_entries(entries)?)))
-        .collect())
+        .collect()
 }
 
 fn read_entries(entries: Value) -> Option<Vec<UiEntry>> {

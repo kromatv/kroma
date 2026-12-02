@@ -1,0 +1,16 @@
+{
+  "admin.modulePlaces.appearsIn": "Aparece em: {list}",
+  "admin.modulePlaces.episodeActions": "Menu Mais de um episódio",
+  "admin.modulePlaces.homeRows": "Fileiras da tela inicial",
+  "admin.modulePlaces.moduleSlot": "Página de {name}",
+  "admin.modulePlaces.other": "Outro lugar: {slot}",
+  "admin.modulePlaces.requestDetails": "Detalhes de um pedido, em Pedidos",
+  "admin.modulePlaces.requestEpisodes": "Episódios de um pedido, em Pedidos",
+  "admin.modulePlaces.searchButtons": "Botões de busca, em Biblioteca",
+  "admin.modulePlaces.title": "Onde estes módulos aparecem",
+  "admin.modulePlaces.titleActions": "Menu Mais de um filme ou série",
+  "admin.modulePlaces.titleAdded": "Onde ele também vai aparecer",
+  "admin.modulePlaces.titlePage": "Página de um título, em Biblioteca",
+  "admin.modulePlaces.title_one": "Onde ele aparece",
+  "admin.modulePlaces.upgradesTab": "Aba “A melhorar”, em Biblioteca"
+}

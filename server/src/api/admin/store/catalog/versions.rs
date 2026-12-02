@@ -21,6 +21,7 @@ const PER_VERSION: &[&str] = &[
     "storage",
     "settings",
     "helpers",
+    "ui",
     "artifacts",
 ];
 
@@ -123,6 +124,7 @@ mod tests {
             "schemaVersion": 3,
             "engines": { "server": ">=999.0.0" },
             "permissions": { "net": { "connect": ["*"] } },
+            "ui": { "library.upgrades": [{ "id": "upgrades" }] },
             "artifacts": [{ "target": null, "url": "https://x/2.kmod", "size": 1, "sha256": "aa" }],
         })
     }
@@ -178,6 +180,7 @@ mod tests {
             Some(">=0.0.1")
         );
         assert!(picked.declaration.permissions.is_none());
+        assert!(picked.ui.is_empty());
         assert_eq!(picked.artifacts[0].url, "https://x/older.kmod");
     }
 

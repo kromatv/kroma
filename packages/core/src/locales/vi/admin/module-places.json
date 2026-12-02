@@ -1,0 +1,15 @@
+{
+  "admin.modulePlaces.appearsIn": "Xuất hiện ở: {list}",
+  "admin.modulePlaces.episodeActions": "Menu Khác của một tập",
+  "admin.modulePlaces.homeRows": "Các hàng trên trang chủ",
+  "admin.modulePlaces.moduleSlot": "Trang của {name}",
+  "admin.modulePlaces.other": "Vị trí khác: {slot}",
+  "admin.modulePlaces.requestDetails": "Chi tiết một yêu cầu, trong Yêu cầu",
+  "admin.modulePlaces.requestEpisodes": "Các tập của một yêu cầu, trong Yêu cầu",
+  "admin.modulePlaces.searchButtons": "Nút tìm kiếm, trong Thư viện",
+  "admin.modulePlaces.title": "Nơi mô-đun xuất hiện",
+  "admin.modulePlaces.titleActions": "Menu Khác của một phim lẻ hoặc phim bộ",
+  "admin.modulePlaces.titleAdded": "Nơi mô-đun sẽ xuất hiện thêm",
+  "admin.modulePlaces.titlePage": "Trang của một tựa phim, trong Thư viện",
+  "admin.modulePlaces.upgradesTab": "Thẻ “Cần nâng cấp”, trong Thư viện"
+}

@@ -281,6 +281,7 @@ fn row_base(entry: &CatalogModule) -> Map<String, Value> {
     row.insert("version".into(), json!(entry.version));
     row.insert("size".into(), json!(entry_size(entry)));
     row.extend(catalog::declared_fields(entry));
+    row.extend(catalog::places_fields(entry));
     row.insert("official".into(), json!(entry.official));
     row
 }

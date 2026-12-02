@@ -58,7 +58,8 @@ Some pages of the app leave a named place, a slot, for modules: the admin page
 of a request leaves `requests.detail` for the release search. A module fills
 one in two places that must agree: `module.json` lists it under `ui`, and
 `defineModule` gives the component. The server and the Store read `ui`, so
-they know where a module shows without loading its page.
+they know where a module shows without loading its page, and the install
+screen lists those places for the operator to accept.
 
 1. In `module.json`, list the slot under `ui`, with an id for what the module
    puts there, and raise the server floor to the first server that draws

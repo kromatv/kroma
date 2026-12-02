@@ -1,0 +1,15 @@
+{
+  "admin.modulePlaces.appearsIn": "显示位置：{list}",
+  "admin.modulePlaces.episodeActions": "单集的“更多”菜单",
+  "admin.modulePlaces.homeRows": "首页的栏目",
+  "admin.modulePlaces.moduleSlot": "{name}的页面",
+  "admin.modulePlaces.other": "其他位置：{slot}",
+  "admin.modulePlaces.requestDetails": "请求详情（请求）",
+  "admin.modulePlaces.requestEpisodes": "请求中的单集（请求）",
+  "admin.modulePlaces.searchButtons": "搜索按钮（媒体库）",
+  "admin.modulePlaces.title": "显示在哪里",
+  "admin.modulePlaces.titleActions": "影片或剧集的“更多”菜单",
+  "admin.modulePlaces.titleAdded": "新增的显示位置",
+  "admin.modulePlaces.titlePage": "作品页面（媒体库）",
+  "admin.modulePlaces.upgradesTab": "“待升级”标签页（媒体库）"
+}

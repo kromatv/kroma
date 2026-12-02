@@ -31,7 +31,10 @@ reaches past its isolation (a program it starts or the host's own network),
 tiles, and "Détails" opens the rest. The install screen says it once for every module the install
 brings: one line per module with extended access, then the kinds of access they
 share and which modules have each. It reads the catalog row or, for an upload,
-the bundle itself. The row carries the module's `storage` and `settings` beside
+the bundle itself. Beside it, "Where it appears" lists the places in the app the
+modules will show up in: the More menu of a title, a page of the app or of
+another module, and the home page for a module that adds rows to it. An update
+lists only the places it adds. The row carries the module's `storage` and `settings` beside
 its `permissions`, so the account data, server tables and settings show before
 install too. An update that asks for more waits: a new permission, core table or
 account column, a key in `settings.write` the installed version did not declare,

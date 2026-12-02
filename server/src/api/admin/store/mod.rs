@@ -280,6 +280,8 @@ async fn inspect_upload(
         "storage": manifest.storage,
         "settings": manifest.settings,
         "helpers": manifest.helpers,
+        "ui": manifest.ui,
+        "contributes": manifest.contributes,
         "installedVersion": installed.map(|m| m.version),
         "widensPermissions": widens,
     }))

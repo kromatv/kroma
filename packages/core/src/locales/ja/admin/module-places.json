@@ -1,0 +1,15 @@
+{
+  "admin.modulePlaces.appearsIn": "表示場所：{list}",
+  "admin.modulePlaces.episodeActions": "エピソードの「その他」メニュー",
+  "admin.modulePlaces.homeRows": "ホーム画面の列",
+  "admin.modulePlaces.moduleSlot": "{name}のページ",
+  "admin.modulePlaces.other": "その他の場所：{slot}",
+  "admin.modulePlaces.requestDetails": "リクエストの詳細（リクエスト）",
+  "admin.modulePlaces.requestEpisodes": "リクエストのエピソード（リクエスト）",
+  "admin.modulePlaces.searchButtons": "検索ボタン（ライブラリ）",
+  "admin.modulePlaces.title": "表示される場所",
+  "admin.modulePlaces.titleActions": "映画・番組の「その他」メニュー",
+  "admin.modulePlaces.titleAdded": "新たに表示される場所",
+  "admin.modulePlaces.titlePage": "作品のページ（ライブラリ）",
+  "admin.modulePlaces.upgradesTab": "「アップグレード候補」タブ（ライブラリ）"
+}
