@@ -15,17 +15,13 @@ const MANIFEST = { id: 'tv.kroma.acq', version: '1.0.0' };
 
 const REQUEST = RequestId.parse('r1');
 
-function mod(id: string, label: string, order?: number) {
+function mod(id: string, label: string, dependencies?: Record<string, string>) {
   return defineModule(
-    { ...MANIFEST, id },
+    { ...MANIFEST, id, dependencies },
     {
-      slots: [
-        {
-          slot: 'requests.detail' as const,
-          order,
-          component: ({ title }: { title: string }) => <span>{`${label}:${title}`}</span>,
-        },
-      ],
+      slots: {
+        'requests.detail': ({ title }: { title: string }) => <span>{`${label}:${title}`}</span>,
+      },
     },
   );
 }
@@ -77,18 +73,12 @@ function throwing(id: string, answer: { error: Error | null }) {
     }
     return <span>{`${id} drawn`}</span>;
   }
-  return defineModule(
-    { ...MANIFEST, id },
-    { slots: [{ slot: 'requests.detail' as const, order: 2, component: Part }] },
-  );
+  return defineModule({ ...MANIFEST, id }, { slots: { 'requests.detail': Part } });
 }
 
 function loading(id: string) {
   const Part = lazy(() => new Promise<{ default: () => ReactNode }>(() => undefined));
-  return defineModule(
-    { ...MANIFEST, id },
-    { slots: [{ slot: 'requests.detail' as const, order: 2, component: Part }] },
-  );
+  return defineModule({ ...MANIFEST, id }, { slots: { 'requests.detail': Part } });
 }
 
 function mount(registry: ModuleRegistry, enabled: Listed) {
@@ -138,7 +128,7 @@ describe('ModuleSlot', () => {
 
   it('mounts each contribution inside its own module scope', () => {
     const registry = new ModuleRegistry().register(
-      defineModule(MANIFEST, { slots: [{ slot: 'requests.detail' as const, component: OwnId }] }),
+      defineModule(MANIFEST, { slots: { 'requests.detail': OwnId } }),
     );
 
     mount(registry, [{ id: 'tv.kroma.acq', enabled: true }]);
@@ -158,15 +148,29 @@ describe('ModuleSlot', () => {
     expect(screen.queryByText('acq:Alien')).toBeNull();
   });
 
-  it('renders several contributors in their declared order', () => {
+  it('renders several contributors in dependency order', () => {
     const registry = new ModuleRegistry()
-      .register(mod('tv.kroma.b', 'b', 2))
-      .register(mod('tv.kroma.a', 'a', 1));
+      .register(mod('tv.kroma.b', 'b', { 'tv.kroma.a': '*' }))
+      .register(mod('tv.kroma.a', 'a'));
     const { container } = mount(registry, [
       { id: 'tv.kroma.a', enabled: true },
       { id: 'tv.kroma.b', enabled: true },
     ]);
     expect(container.textContent).toBe('a:Alienb:Alien');
+  });
+
+  it('fills the slot from a module built before the map, which lists its slots', () => {
+    const listed = defineModule(MANIFEST, {
+      slots: [
+        { slot: 'library.upgrades' as const, component: () => <span>upgrades</span> },
+        { slot: 'requests.detail' as const, component: () => <span>listed</span> },
+      ],
+    });
+
+    mount(new ModuleRegistry().register(listed), [{ id: 'tv.kroma.acq', enabled: true }]);
+
+    expect(screen.getByText('listed')).toBeTruthy();
+    expect(screen.queryByText('upgrades')).toBeNull();
   });
 
   it('renders the fallback with no provider at all, rather than throwing', () => {
@@ -193,7 +197,7 @@ describe('ModuleSlot', () => {
   it('keeps the other modules of the slot drawn when one of them throws', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const registry = new ModuleRegistry()
-      .register(mod('tv.kroma.a', 'a', 1))
+      .register(mod('tv.kroma.a', 'a'))
       .register(throwing('tv.kroma.b', { error: new Error('boom') }));
 
     show(registry, [{ id: 'tv.kroma.a' }, { id: 'tv.kroma.b' }]);
@@ -215,7 +219,7 @@ describe('ModuleSlot', () => {
 
   it('draws the modules that are ready while the code of another is on its way', () => {
     const registry = new ModuleRegistry()
-      .register(mod('tv.kroma.a', 'a', 1))
+      .register(mod('tv.kroma.a', 'a'))
       .register(loading('tv.kroma.slow'));
 
     show(registry, [{ id: 'tv.kroma.a' }, { id: 'tv.kroma.slow' }]);

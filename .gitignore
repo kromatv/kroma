@@ -8,6 +8,8 @@ bun.lockb
 # Written by the i18n Vite plugin from the catalog folder (bun run i18n:types).
 packages/core/src/locales/messages.d.ts
 modules/*/ui/src/messages.d.ts
+# Written by the kroma CLI from each module's module.json (kroma check, kroma dev).
+modules/*/ui/src/slots.d.ts
 
 # Builds
 dist/

@@ -32,7 +32,8 @@ export interface SettingsPanel {
 }
 
 /**
- * A place a CORE page opens for modules to fill.
+ * A place a CORE page opens for modules to fill, in the list form a bundle
+ * built before {@link SlotComponents} still hands the host.
  *
  * The core cannot import a module -- it does not know which are installed, and
  * a page that named one would break the moment it was disabled. So the page
@@ -42,8 +43,6 @@ export interface SettingsPanel {
 export interface SlotContribution<Name extends SlotName = SlotName> {
   slot: Name;
   component: ComponentType<SlotProps[Name]>;
-  /** Lower renders first when several modules fill one slot. Defaults to 0. */
-  order?: number;
 }
 
 /**
@@ -51,7 +50,8 @@ export interface SlotContribution<Name extends SlotName = SlotName> {
  *
  * Declared here so both sides typecheck against one definition: a core page
  * cannot pass props no module expects, and a module cannot claim a slot that
- * does not exist. Adding a slot is a change to this map first.
+ * does not exist. Adding a slot is a change to this map and to `CORE_SLOTS` in
+ * `@kromatv/registry`, which a type test keeps in step with it.
  */
 export interface SlotProps {
   /** The acquisition half of the admin request page: search for releases of
@@ -75,14 +75,14 @@ export interface SlotProps {
     title: string;
     monitored: boolean;
   };
-  /** The search actions for one title, one season or one episode, wherever a
-   *  core page lists them: an automatic search and a hand-picked one. `season`
-   *  and `episode` narrow the search; both null searches the whole title.
-   *  `compact` asks for icon buttons that fit a table row. */
   /** The library page's « À améliorer » tab: titles that hold a copy the
    *  server would still replace. The tab shows only when a module registers
    *  for it. */
   'library.upgrades': Record<never, never>;
+  /** The search actions for one title, one season or one episode, wherever a
+   *  core page lists them: an automatic search and a hand-picked one. `season`
+   *  and `episode` narrow the search; both null searches the whole title.
+   *  `compact` asks for icon buttons that fit a table row. */
   'monitoring.search': {
     kind: 'movie' | 'show';
     tmdbId: number;
@@ -100,6 +100,16 @@ export type SlotName = keyof SlotProps;
  *  demand a component that accepts all of them at once. */
 export type AnySlotContribution = { [Name in SlotName]: SlotContribution<Name> }[SlotName];
 
+/** The component a module fills each slot with, by slot name, each typed by
+ *  that slot's props. */
+export type SlotComponents = { [Name in SlotName]?: ComponentType<SlotProps[Name]> };
+
+/** The components for exactly the slots `Declared` names, which is what
+ *  `defineModule` takes once the kroma CLI has declared a module's `ui`. */
+export type SlotsFilling<Declared extends PropertyKey> = {
+  [Name in Extract<Declared, SlotName>]: ComponentType<SlotProps[Name]>;
+};
+
 export interface KromaModule<Exports = unknown> {
   id: string;
   version: string;
@@ -110,8 +120,9 @@ export interface KromaModule<Exports = unknown> {
   routes?: RouteDef[];
   navItems?: NavItem[];
   settingsPanels?: SettingsPanel[];
-  // What this module contributes to the core pages that opened a slot for it.
-  slots?: AnySlotContribution[];
+  // What this module contributes to the core pages that opened a slot for it. A
+  // bundle built before the map hands a list, which the registry reads the same.
+  slots?: SlotComponents | readonly AnySlotContribution[];
   // Keyed by locale code then message key. Resolved before the core catalogs,
   // so a module ships translations without touching the app's typed key union.
   locales?: Record<string, Record<string, string>>;

@@ -52,6 +52,50 @@ export default defineModule({
 the page never repeats them. Besides `pages`, it takes `settingsPanels` and
 `slots`, which add to pages of the app that leave room for a module.
 
+## Fill a place in the app
+
+Some pages of the app leave a named place, a slot, for modules: the admin page
+of a request leaves `requests.detail` for the release search. A module fills
+one in two places that must agree: `module.json` lists it under `ui`, and
+`defineModule` gives the component. The server and the Store read `ui`, so
+they know where a module shows without loading its page.
+
+1. In `module.json`, list the slot under `ui`, with an id for what the module
+   puts there, and raise the server floor to the first server that draws
+   slots this way:
+
+   ```json
+   "engines": { "server": ">=0.1.40" },
+   "ui": {
+     "requests.detail": [{ "id": "search" }]
+   }
+   ```
+
+2. In `ui/src/module.tsx`, give `slots` the component, under the same name:
+
+   ```tsx
+   export default defineModule({
+     slots: {
+       'requests.detail': lazy(() => import('./SearchPanel')),
+     },
+   });
+   ```
+
+   The component takes the props the page hands that slot, typed by the
+   slot's name.
+
+3. Run `kroma check`. It refuses a slot the app does not open, a panel slot
+   listed twice, an id used twice, and a server floor below `0.1.40`.
+
+`kroma check` and `kroma dev` write `ui/src/slots.d.ts` from `ui`, which keep
+your editor and the check honest: `slots` must fill exactly the slots `ui`
+lists. Keep the file out of git, as `ui/src/messages.d.ts` is.
+
+The slots the app opens, and the props each hands its component, are
+`SlotProps` in the SDK. Each module's part of a slot renders on its own: one
+that throws shows a short failure with a retry, one still loading holds the
+place the page chose, and the rest of the page draws either way.
+
 ## Draw the page
 
 Import components from `@kromatv/ui/kit`, and the module's hooks from

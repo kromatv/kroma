@@ -1,6 +1,15 @@
+import { defineModule, ModuleRegistry, type SlotName } from '@kromatv/module-sdk';
 import { describe, expect, it } from 'vitest';
 import { useAcquisitionApi } from './api.hook';
 import acquisitionModule from './module';
+
+const CORE_SLOTS: SlotName[] = [
+  'library.upgrades',
+  'requests.detail',
+  'monitoring.detail',
+  'monitoring.search',
+  'requests.episode.progress',
+];
 
 describe('acquisitionModule', () => {
   it('takes its identity and its dependency from the shared manifest', () => {
@@ -9,7 +18,14 @@ describe('acquisitionModule', () => {
   });
 
   it('fills every core slot only this module can answer', () => {
-    expect(acquisitionModule.slots?.map((entry) => entry.slot)).toEqual([
+    const torrents = defineModule({ id: 'tv.kroma.torrents', version: '0.7.20' }, {});
+    const registry = new ModuleRegistry().register(torrents).register(acquisitionModule);
+
+    const filled = CORE_SLOTS.filter((slot) =>
+      registry.slotsFor(slot).some((entry) => entry.moduleId === acquisitionModule.id),
+    );
+
+    expect(filled).toEqual([
       'library.upgrades',
       'requests.detail',
       'monitoring.detail',

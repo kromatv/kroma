@@ -6,6 +6,7 @@ import { buildComponent, targetDir } from '../cargo';
 import { buildFrontend } from '../fe/build';
 import { openProject, type Project } from '../project';
 import { type Server, uploadBundle } from '../server';
+import { writeSlotTypes } from '../slot-types';
 import { style } from '../style';
 import { type DevServer, type DevServerOptions, serverForDev } from '../throwaway/server-for-dev';
 import { untilSignal } from '../until-signal';
@@ -84,6 +85,7 @@ class Loop {
       }
       if (parts.has('ui')) {
         writeMessageTypes([this.project]);
+        writeSlotTypes(this.project);
         this.hasFe = await buildFrontend(this.project, feOutDir(this.project), 'development');
       }
       const packed = packForDev({

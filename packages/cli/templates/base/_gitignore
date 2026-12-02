@@ -3,3 +3,4 @@ dist/
 .bundle/
 server/target/
 ui/src/messages.d.ts
+ui/src/slots.d.ts

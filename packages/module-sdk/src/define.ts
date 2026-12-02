@@ -8,7 +8,10 @@ import type {
   ModuleComponentProps,
   NavItem,
   SettingsPanel,
+  SlotComponents,
+  SlotsFilling,
 } from './module';
+import type { ModuleRegister } from './scope';
 import type { Dependencies } from './types';
 
 const ADMIN_SECTIONS = new Set([
@@ -43,12 +46,18 @@ export interface ModuleManifestInput {
   optionalDependencies?: Dependencies;
 }
 
+/** The slots a module fills: exactly the panel slots its `ui` lists once the
+ *  kroma CLI has declared them, and any before that. */
+export type DefinedSlots = ModuleRegister extends { slots: infer Declared extends object }
+  ? SlotsFilling<keyof Declared>
+  : SlotComponents | readonly AnySlotContribution[];
+
 export interface DefineModuleOptions<Exports = unknown> {
   manifest?: ModuleManifestInput;
   locales?: Record<string, Record<string, string>>;
   pages?: ModulePage[];
   settingsPanels?: SettingsPanel[];
-  slots?: AnySlotContribution[];
+  slots?: DefinedSlots;
   exports?: (host: KromaHost) => Exports;
   setup?: (host: KromaHost) => void | Promise<void>;
   dependencies?: Dependencies;

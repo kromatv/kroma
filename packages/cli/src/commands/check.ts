@@ -18,7 +18,9 @@ import { lockMigrations, migrationProblems } from './migrations';
 import { pointProblems } from './points-check';
 import { versions } from '../scaffold/plan';
 import { floorBeyondRelease } from '../server-floor';
+import { writeSlotTypes } from '../slot-types';
 import { style } from '../style';
+import { uiCheckProblems } from '../ui-check';
 
 export interface CheckOptions {
   dirs: readonly string[];
@@ -95,6 +97,7 @@ async function checkTs(project: Project): Promise<string[]> {
     return [...problems, `${project.manifest.id}: no tsconfig.json beside the frontend`];
   }
   writeMessageTypes([project]);
+  writeSlotTypes(project);
   const tsc = await exec('bun', ['x', 'tsc', '--noEmit', '-p', tsconfigDir], { cwd: tsconfigDir });
   if (tsc.exitCode !== 0) {
     problems.push(`${project.manifest.id}: tsc failed`);
@@ -242,6 +245,7 @@ async function projectProblems(
   const messages = catalogsOf(project);
   return [
     ...notificationProblems(project.manifest, readCatalogs(messages), messages.layout),
+    ...uiCheckProblems(project.manifest),
     ...migrationProblems(project),
     ...pointProblems(project),
     ...(await moduleProblems(project, dir, options)),
@@ -249,7 +253,7 @@ async function projectProblems(
 }
 
 /** `kroma check`: every manifest valid and unique, its notification types
- *  worded in every catalog, every migration in its lock and unchanged since,
+ *  worded in every catalog, its `ui` naming slots the core opens, every migration in its lock and unchanged since,
  *  its point contracts valid and in step with the manifest and their definers,
  *  the generated client current, the frontend typed and its imports in bounds,
  *  the crate clean under clippy here and for the component target. `fix` locks

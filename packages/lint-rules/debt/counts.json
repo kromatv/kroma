@@ -2318,7 +2318,7 @@
     "packages/i18n-tools/src/report.ts": 1,
     "packages/installer/src/platforms/appletv/install.test.ts": 1,
     "packages/installer/src/tui/choose.ts": 1,
-    "packages/module-sdk/src/registry.ts": 3,
+    "packages/module-sdk/src/registry.ts": 2,
     "packages/stats-relay/worker/integrity.test.ts": 1,
     "packages/tv/src/features/playback/use-tv-controller.hook.ts": 1,
     "packages/ui/audit/a11y.ts": 1,

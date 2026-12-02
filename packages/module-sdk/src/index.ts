@@ -32,7 +32,7 @@ export { SettingsView } from './admin/settings.component';
 export type { EventBus, EventKey } from './bus';
 export { createEventBus } from './bus';
 export type { KromaEvents, ModuleApiRegistry } from './contracts';
-export type { DefineModuleOptions, ModuleManifestInput, ModulePage } from './define';
+export type { DefinedSlots, DefineModuleOptions, ModuleManifestInput, ModulePage } from './define';
 export { defineModule, pageHref } from './define';
 export type { ModuleFailure } from './module-frame.component';
 export { ModuleFrame } from './module-frame.component';
@@ -45,9 +45,11 @@ export type {
   NavItem,
   RouteDef,
   SettingsPanel,
+  SlotComponents,
   SlotContribution,
   SlotName,
   SlotProps,
+  SlotsFilling,
 } from './module';
 export type {
   ModuleNav,
