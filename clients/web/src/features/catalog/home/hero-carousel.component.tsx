@@ -1,6 +1,6 @@
 import { posterColors } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, classes, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, canHover, classes, styles, useStyles } from '@kromatv/ui/kit';
 import { useEffect, useEffectEvent, useState } from 'react';
 import {
   entryBackdrop,
@@ -121,8 +121,16 @@ function useResting(node: HTMLElement | null) {
   const still = useReducedMotion();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  useListener(node, 'pointerenter', () => setHovered(true));
-  useListener(node, 'pointerleave', () => setHovered(false));
+  useListener(node, 'pointerenter', (event) => {
+    if (canHover(event)) {
+      setHovered(true);
+    }
+  });
+  useListener(node, 'pointerleave', (event) => {
+    if (canHover(event)) {
+      setHovered(false);
+    }
+  });
   useListener(node, 'focusin', () => setFocused(true));
   useListener(node, 'focusout', () => setFocused(false));
   return hovered || focused || still;

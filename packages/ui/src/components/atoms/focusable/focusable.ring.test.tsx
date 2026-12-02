@@ -115,6 +115,14 @@ describe('the ring a part wears', () => {
     expect(wearsRing(art())).toBe(false);
   });
 
+  it('leaves the part unringed under a finger, so a tap reveals nothing', () => {
+    screenWith(<Tile />);
+
+    fireEvent.pointerEnter(painted('Tuile'), { pointerType: 'touch' });
+
+    expect(wearsRing(art())).toBe(false);
+  });
+
   it('leaves the part of an inert control unringed under the pointer', () => {
     render(<Tile inert />);
 

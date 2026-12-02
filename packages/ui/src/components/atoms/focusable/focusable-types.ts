@@ -10,6 +10,7 @@ import type {
 } from 'react-native';
 import type { AnySv, StyleDecl, SvStateName } from '#ui/core';
 import type { RingToken } from '#ui/core/theme';
+import type { HoverEvent } from '#ui/lib/use-hover.hook';
 import type { A11yProps, AdjustableValue } from '#ui/lib/a11y';
 import type { KeyProps } from '#ui/lib/key-press.hook';
 import type { RingPlacement } from '#ui/lib/ring-scope';
@@ -178,8 +179,8 @@ interface HostAt {
   pressed: boolean;
   onFocus: () => void;
   onBlur: () => void;
-  onHoverIn: () => void;
-  onHoverOut: () => void;
+  onHoverIn: (event?: HoverEvent) => void;
+  onHoverOut: (event?: HoverEvent) => void;
   onPointerDown: () => void;
   onPointerUp: () => void;
   resolve: Resolve;

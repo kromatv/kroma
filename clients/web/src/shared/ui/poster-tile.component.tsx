@@ -8,6 +8,7 @@ import {
   sharedStyle,
   styles,
   useFocusVisible,
+  useHover,
   useStyleScope,
   useStyles,
   useThemeVersion,
@@ -79,7 +80,7 @@ export function PosterTile({
   const s = useStyles(sDefinition);
 
   const delegate = delegateOf(asChild, children);
-  const [hovered, setHovered] = useState(false);
+  const { hovered, hoverProps } = useHover();
   const [focusWithin, setFocusWithin] = useState(false);
   // Focus counts only when the viewer asked for it. A click focuses the disc it
   // pressed and nothing blurs it until the next click, so raw focus left the bar
@@ -102,8 +103,7 @@ export function PosterTile({
     <Box
       w={width ?? '100%'}
       shrink={0}
-      onPointerEnter={() => setHovered(true)}
-      onPointerLeave={() => setHovered(false)}
+      {...hoverProps}
       onFocus={() => setFocusWithin(true)}
       onBlur={() => setFocusWithin(false)}
     >

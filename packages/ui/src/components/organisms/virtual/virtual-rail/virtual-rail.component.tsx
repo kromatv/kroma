@@ -33,6 +33,7 @@ import { keyedEdges, pointerControls } from '#ui/lib/input-kind';
 import { useKeyGrace } from '#ui/lib/key-grace.hook';
 import { lineScrollX } from '#ui/lib/line-scroll';
 import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { useHover } from '#ui/lib/use-hover.hook';
 import { edgeScrollOffset, fitPitch, horizontalInset, maxOffset } from './edge-scroll';
 import { type RailMotion, moveRail } from './move-rail';
 import { edgeWidth, RailEdge } from './rail-edge.component';
@@ -82,7 +83,7 @@ function VirtualRail<T>({
   const scroller = useRef<ScrollView | null>(null);
   const [offset, setOffset] = useState(0);
   const [reach, setReach] = useState(OVERSCAN);
-  const [hovered, setHovered] = useState(false);
+  const { hovered, hoverProps } = useHover();
 
   // The offset is state (the fades render from it) and a ref (a scroll event
   // delivers faster than React commits).
@@ -237,12 +238,7 @@ function VirtualRail<T>({
   const fadeEnd = fadeOn && offset < furthest - 1;
 
   return (
-    <View
-      style={style}
-      onLayout={onLayout}
-      onPointerEnter={() => setHovered(true)}
-      onPointerLeave={() => setHovered(false)}
-    >
+    <View style={style} onLayout={onLayout} {...hoverProps}>
       {scoped ? (
         <View style={clipStylesScoped.clip}>
           <MovingStrip axis="x" offset={offset} style={contentStyle}>

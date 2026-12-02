@@ -8,10 +8,11 @@ import {
   Progress,
   styles,
   Text,
+  useHover,
   useStyles,
   VirtualRail,
 } from '@kromatv/ui/kit';
-import { memo, useState } from 'react';
+import { memo } from 'react';
 import {
   entryBackdrop,
   entryId,
@@ -95,16 +96,10 @@ const WideCard = memo(function WideCard({
   note,
 }: Readonly<{ entry: HomeEntry; note?: string }>) {
   const s = useStyles(sDefinition);
-  const [hovered, setHovered] = useState(false);
+  const { hovered, hoverProps } = useHover();
 
   return (
-    <Box
-      w="100%"
-      maxW={CARD_W}
-      self="center"
-      onPointerEnter={() => setHovered(true)}
-      onPointerLeave={() => setHovered(false)}
-    >
+    <Box w="100%" maxW={CARD_W} self="center" {...hoverProps}>
       <Box style={hovered ? [s.lift, s.lifted] : s.lift}>
         <Focusable label={entryTitle(entry)} style={s.hit} asChild>
           {entryLink(entry, <WideFace entry={entry} note={note} hovered={hovered} />)}

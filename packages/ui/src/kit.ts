@@ -92,6 +92,8 @@ export { ARROW, HAND } from './lib/cursor';
 // The one sanctioned way to ask for the DOM from shared code (null on a TV).
 export { webDocument, webWindow } from './lib/dom';
 export { armEscapeGuard } from './lib/escape-guard';
+export type { HoverEvent } from './lib/use-hover.hook';
+export { canHover, useHover } from './lib/use-hover.hook';
 export type { ControlMetrics, ControlSize } from './lib/field-shell';
 export {
   CONTROL,

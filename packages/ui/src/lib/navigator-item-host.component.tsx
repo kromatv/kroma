@@ -9,6 +9,7 @@ import type { splitBoxLayers } from './box-layers';
 import { TV_HAS_POINTER } from './control-platform';
 import { GROUNDED, LIFTED } from './focus-lift';
 import { radiusOf, useFocusTarget } from './focus-target';
+import type { HoverEvent } from './use-hover.hook';
 
 /** What a navigator node needs to render a control, identical on every target. */
 export interface NavigatorItemHostProps {
@@ -23,8 +24,8 @@ export interface NavigatorItemHostProps {
   layers: ReturnType<typeof splitBoxLayers> | null;
   viewProps: object;
   pointer: {
-    onHoverIn: () => void;
-    onHoverOut: () => void;
+    onHoverIn: (event?: HoverEvent) => void;
+    onHoverOut: (event?: HoverEvent) => void;
     onPointerDown: () => void;
     onPointerUp: () => void;
   };
