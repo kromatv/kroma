@@ -2,5 +2,6 @@
   "content.rate": "Rate",
   "content.like": "Like",
   "content.love": "Love",
-  "content.more": "More"
+  "content.more": "More",
+  "content.moduleActionDone": "{action}: done"
 }

@@ -87,8 +87,8 @@ The route answers one of three results:
 | Result | What the viewer gets |
 | --- | --- |
 | `ActionResult::notice(key)` | the message `key` names, in their language; `.with(name, value)` fills `{name}` in it |
-| `ActionResult::open(path)` | the app opens `path` |
-| `ActionResult::refresh()` | the title's page reloads |
+| `ActionResult::open(path)` | the web app opens `path`, a page of the web app; the TV and phone apps, which have no such page, say the action is done |
+| `ActionResult::refresh()` | the title's page reloads on the web and the phone; the TV app says the action is done |
 
 A route that fails, takes longer than 10 seconds or answers anything else
 reaches the viewer as an error.
@@ -100,8 +100,9 @@ action the viewer may run, from every running module, with its label already
 in the viewer's language; the app picks the ones for the menu and the title it
 draws. Choosing one posts the title to `POST /api/ui/actions/<module>/<id>`,
 and the server calls the module's route. On a title's page, the actions come
-in the More menu after the app's own entries and before Manage, in the order
-the server lists them.
+in the More menu after the app's own entries, in the order the server lists
+them: before Manage on the web, last on the TV and the phone. The phone also
+offers an episode's actions on that episode's page.
 
 ## Next steps
 

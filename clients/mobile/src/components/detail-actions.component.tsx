@@ -10,6 +10,7 @@ import { MyListRound, RateRound, RoundRow } from '#mobile/components/secondary-a
 import { TrailerButton } from '#mobile/components/trailer-button.component';
 import { type DownloadState, useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
+import { useModuleEntries } from '#mobile/lib/module-entries.hook';
 import { radius, spacing } from '#mobile/lib/theme';
 
 function downloadBarLabel(state: DownloadState, t: ReturnType<typeof useT>): string {
@@ -105,9 +106,14 @@ function moreEntries(
   ];
 }
 
-function DetailMore({ title, ...marks }: Readonly<TitleMarks & { title: string }>) {
+function DetailMore({
+  title,
+  item,
+  ...marks
+}: Readonly<TitleMarks & { title: string; item: MediaItem }>) {
   const t = useT();
-  return <MoreActions title={title} entries={moreEntries(marks, t)} />;
+  const modules = useModuleEntries(item.kind === 'episode' ? 'episode' : 'movie', item.id);
+  return <MoreActions title={title} entries={[...moreEntries(marks, t), ...modules]} />;
 }
 
 export function DetailActions({
@@ -183,6 +189,7 @@ export function DetailActions({
         />
         <DetailMore
           title={title}
+          item={item}
           watched={watched}
           onToggleWatched={onToggleWatched}
           onReport={onReport}

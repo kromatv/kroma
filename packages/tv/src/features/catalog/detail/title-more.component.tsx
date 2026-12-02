@@ -7,6 +7,7 @@ import type { MarkedIds } from '#tv/app/providers/marked-ids';
 import { useWatched } from '#tv/app/providers/watched.component';
 import { useNav } from '#tv/app/router';
 import type { TrailerTarget } from '#tv/features/catalog/detail/trailer-button.component';
+import { useModuleEntries } from '#tv/features/catalog/detail/use-module-entries.hook';
 import { usePlayableTrailer } from '#tv/features/catalog/detail/use-playable-trailer.hook';
 
 /** One entry of a title page's More menu. */
@@ -63,19 +64,21 @@ function useMoreEntries({ id, trailer, extras = [], onReport }: Readonly<MoreTit
   const t = useT();
   const watched = useWatched();
   const trailerEntry = useTrailerEntry(trailer);
+  const modules = useModuleEntries(trailer.kind === 'tv' ? 'show' : 'movie', id);
   const report: MoreEntry = {
     key: 'report',
     icon: 'flag',
     label: t('report.action'),
     onSelect: onReport,
   };
-  return [trailerEntry, watchedEntry(t, watched, id), ...extras, report].filter(
+  return [trailerEntry, watchedEntry(t, watched, id), ...extras, report, ...modules].filter(
     (entry) => entry !== null,
   );
 }
 
 /** A title page's More round: a menu of the title's trailer once the server
- * can play one, Mark watched, the `extras` and Report, one item per entry. */
+ * can play one, Mark watched, the `extras`, Report and what the server's
+ * modules add, one item per entry. */
 export function TitleMore({
   diameter,
   glyph,

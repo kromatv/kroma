@@ -1,6 +1,6 @@
 import { apiErrorText } from '@kromatv/client';
-import { ItemId, ShowId } from '@kromatv/client/media';
-import type { ActionOutcome, ActionTitle, ContributedAction } from '@kromatv/client/ui';
+import type { ActionOutcome, ActionTitle } from '@kromatv/client/ui';
+import { actionEntries, actionTitleOf } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { hasGlyph, type IconName, toast } from '@kromatv/ui/kit';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -16,21 +16,6 @@ export interface ModuleEntry {
   label: string;
   onSelect: () => void;
 }
-
-const SLOT = 'title.actions';
-
-const titleOf = (kind: TitleView['kind'], localId: string): ActionTitle =>
-  kind === 'show'
-    ? { kind: 'show', id: ShowId.parse(localId) }
-    : { kind: 'movie', id: ItemId.parse(localId) };
-
-const offered = (title: ActionTitle) => (action: ContributedAction) => {
-  const kinds = action.when?.kind;
-  return action.slot === SLOT && (!kinds || kinds.includes(title.kind));
-};
-
-const iconOf = (action: ContributedAction): IconName =>
-  action.icon && hasGlyph(action.icon) ? action.icon : 'puzzle';
 
 const keyOf = ({ catalogQueries }: WebRuntime['queries'], title: ActionTitle) =>
   title.kind === 'show'
@@ -66,18 +51,13 @@ export function useModuleEntries(
   if (!localId || !data) {
     return [];
   }
-  const title = titleOf(kind, localId);
-  const run = (action: ContributedAction) =>
-    client.ui
-      .run(action, title)
-      .then(shown(title))
-      .catch((error: unknown) => {
-        toast({ message: apiErrorText(error, t('error.serverBody')), icon: 'alert-triangle' });
-      });
-  return data.actions.filter(offered(title)).map((action) => ({
-    key: `module:${action.module}:${action.id}`,
-    icon: iconOf(action),
-    label: action.label,
-    onSelect: () => void run(action),
-  }));
+  const title = actionTitleOf(kind, localId);
+  return actionEntries(data.actions, title, {
+    client,
+    known: hasGlyph,
+    fallback: 'puzzle',
+    shown: shown(title),
+    failed: (error) =>
+      toast({ message: apiErrorText(error, t('error.serverBody')), icon: 'alert-triangle' }),
+  });
 }

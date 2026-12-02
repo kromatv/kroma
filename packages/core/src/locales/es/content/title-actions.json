@@ -2,5 +2,6 @@
   "content.rate": "Valorar",
   "content.like": "Me gusta",
   "content.love": "Me encanta",
-  "content.more": "Más"
+  "content.more": "Más",
+  "content.moduleActionDone": "{action}: hecho"
 }
