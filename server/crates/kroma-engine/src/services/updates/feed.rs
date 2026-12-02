@@ -43,10 +43,11 @@ pub struct Latest {
 
 impl fmt::Display for Latest {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self.build {
-            Some(build) => write!(f, "{} build {build}", self.version),
-            None => f.write_str(&self.version),
+        f.write_str(&self.version)?;
+        if let Some(build) = self.build {
+            write!(f, " build {build}")?;
         }
+        Ok(())
     }
 }
 
