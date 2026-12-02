@@ -36,7 +36,8 @@ pub async fn for_you(
     let uid = viewer.user.id.clone();
     let engine = state.clone();
     match query(&state.db, move |pool| {
-        let mut items = recommend::for_you(&engine, &pool, &uid, ROW_LEN)?;
+        let row = recommend::Row { viewer: &uid, len: ROW_LEN };
+        let mut items = recommend::for_you(&engine, row)?;
         db::localize::overlay_items(&pool, &mut items, locale)?;
         Ok(items)
     })
@@ -67,9 +68,11 @@ pub async fn similar(
     if let Err(resp) = visibility::gate(&state, &viewer, Title::Item(&id)).await {
         return resp;
     }
+    let uid = viewer.user.id.clone();
     let engine = state.clone();
     match query(&state.db, move |pool| {
-        let mut items = recommend::similar(&engine, &pool, &id, ROW_LEN)?;
+        let row = recommend::Row { viewer: &uid, len: ROW_LEN };
+        let mut items = recommend::similar(&engine, &id, row)?;
         db::localize::overlay_items(&pool, &mut items, locale)?;
         Ok(items)
     })
