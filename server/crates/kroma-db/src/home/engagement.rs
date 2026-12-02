@@ -110,19 +110,23 @@ pub fn engagements(
     Ok(out)
 }
 
+fn chosen(r: &rusqlite::Row<'_>) -> rusqlite::Result<(String, i64, i64)> {
+    Ok((r.get(0)?, r.get::<_, Option<i64>>(1)?.unwrap_or(0), r.get(2)?))
+}
+
+fn fold_choice(entry: &mut Engagement, at: i64, score: i64) {
+    match Reaction::from_score(score) {
+        Some(reaction) => entry.reaction = Some(reaction),
+        None => entry.listed = true,
+    }
+    entry.last_at = entry.last_at.max(at);
+}
+
 fn fold_choices(conn: &Connection, user_id: &str, out: &mut HashMap<String, Engagement>) -> Result<()> {
     let mut stmt = conn.prepare(CHOSEN)?;
-    let rows = stmt.query_map(params![user_id], |r| {
-        Ok((r.get::<_, String>(0)?, r.get::<_, Option<i64>>(1)?.unwrap_or(0), r.get::<_, i64>(2)?))
-    })?;
-    for row in rows {
+    for row in stmt.query_map(params![user_id], chosen)? {
         let (id, at, score) = row?;
-        let entry = out.entry(id).or_default();
-        match Reaction::from_score(score) {
-            Some(reaction) => entry.reaction = Some(reaction),
-            None => entry.listed = true,
-        }
-        entry.last_at = entry.last_at.max(at);
+        fold_choice(out.entry(id).or_default(), at, score);
     }
     Ok(())
 }
@@ -191,6 +195,19 @@ mod tests {
         assert_eq!(seen["c2"].started, 0);
         assert_eq!(seen["c1"].plays, 2);
         assert_eq!(seen["c1"].last_at, 500);
+    }
+
+    #[test]
+    fn a_loved_title_reads_as_loved_and_not_as_listed() {
+        let pool = seeded();
+        let user = seeded_user(&pool);
+        crate::react(&pool, &user, ("c1", Reaction::Love)).unwrap();
+
+        let seen = engagements(&pool, &user, 90).unwrap();
+
+        assert_eq!(seen["c1"].reaction, Some(Reaction::Love));
+        assert!(!seen["c1"].listed);
+        assert!(seen["c1"].last_at > 0);
     }
 
     #[test]
