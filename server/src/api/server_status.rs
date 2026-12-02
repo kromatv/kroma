@@ -11,6 +11,7 @@ use axum::{Json, Router};
 use serde::Deserialize;
 
 use crate::api::error::json_error;
+use crate::api::etag;
 use crate::api::extract::AuthUser;
 use crate::api::util::blocking;
 use crate::state::SharedState;
@@ -28,7 +29,10 @@ pub fn routes() -> Router<SharedState> {
     Router::new()
         .route("/logs", get(logs))
         .route("/scan", post(rescan))
-        .route("/licenses", get(licenses))
+        .route(
+            "/licenses",
+            get(licenses).route_layer(axum::middleware::from_fn(etag::revalidate)),
+        )
 }
 
 /// `GET /api/health`. Public, so the human-readable server name is attached for
@@ -97,10 +101,7 @@ pub async fn rescan(
 /// and its notice texts, collected by `build.rs` with `kroma-notices`.
 pub async fn licenses() -> impl IntoResponse {
     (
-        [
-            (header::CONTENT_TYPE, "application/json"),
-            (header::CACHE_CONTROL, "private, max-age=86400"),
-        ],
+        [(header::CONTENT_TYPE, "application/json")],
         include_str!(concat!(env!("OUT_DIR"), "/third-party-licenses.json")),
     )
 }

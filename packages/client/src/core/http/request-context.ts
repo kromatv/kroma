@@ -37,6 +37,9 @@ export interface RequestOptions {
    * request belongs to every caller waiting on it, and one walking away must not
    * cancel it for the others. */
   signal?: AbortSignal;
+  /** `fetch`'s own `cache` mode. `no-cache` asks the server again even when the
+   * browser holds a copy it still thinks fresh. */
+  cache?: RequestCache;
   /** What to do when the same request is already in flight. Omitted, requests are
    * independent. `share` hands the in-flight promise to an identical call, which
    * is what a catalogue read wants. `latest` aborts the previous call under the
@@ -272,7 +275,12 @@ export function createRequestContext(config: TransportConfig): RequestContext {
       const { response, options } = split(rest);
       const target = resolve(path, options);
       return underPolicy(`GET ${target}`, options, (signal) =>
-        decode(target, response, { headers: headersOf(options), signal }, options),
+        decode(
+          target,
+          response,
+          { headers: headersOf(options), cache: options?.cache, signal },
+          options,
+        ),
       );
     }) as RequestContext['get'],
     post: verb('POST'),
