@@ -493,6 +493,37 @@
           ]
         }
       }
+    },
+    "home-row": {
+      "version": 1,
+      "revision": 1,
+      "answers": "every",
+      "doc": "Rows a module adds to a viewer's home. The core asks every provider while it builds a viewer's home, which it then serves for a while, and lays their rows after the admin's curated rows, four at most from all providers together, hydrated and filtered like its own. A Kids profile asks no provider.",
+      "methods": {
+        "rows": {
+          "ask": "HomeRowAsk",
+          "answer": "HomeRows",
+          "limits": { "askBytes": 4096, "seconds": 1 },
+          "doc": "The rows for one viewer. The core reads at most 64 KiB, the first limit rows with a valid id and a title, and 40 ids of each. It drops an id the catalog does not hold or the viewer may not see, and a row left with fewer than five titles. An Err, or no answer within the second, adds no row.",
+          "examples": [
+            {
+              "ask": { "userId": "u-1", "locale": "fr", "page": "home", "limit": 2 },
+              "answer": {
+                "rows": [
+                  {
+                    "id": "tonight",
+                    "title": { "key": "rows.tonight" },
+                    "reason": { "key": "rows.tonightReason", "params": { "count": 12, "service": "Trakt" } },
+                    "ids": ["a1b2c3", "d4e5f6"]
+                  },
+                  { "id": "friends", "title": { "key": "rows.friends" }, "ids": ["a1b2c3"] }
+                ]
+              }
+            },
+            { "ask": { "userId": "u-2", "locale": "en", "page": "home", "limit": 2 }, "answer": { "rows": [] } }
+          ]
+        }
+      }
     }
   },
   "types": {
@@ -932,6 +963,37 @@
     "UnlockRefusal": {
       "enum": ["pin", "notLocked", "credentials", "unreachable", "other"],
       "other": "other"
+    },
+    "HomeRowAsk": {
+      "fields": {
+        "userId": "string",
+        "locale": { "type": "string", "doc": "The viewer's language, such as fr or en." },
+        "page": "HomePage",
+        "limit": { "type": "u32", "doc": "The most rows the core takes from one module." }
+      }
+    },
+    "HomePage": {
+      "doc": "The page the core is building. Only home today: a page a provider does not know reads as other, and deserves no rows.",
+      "enum": ["home", "other"],
+      "other": "other"
+    },
+    "HomeRows": {
+      "fields": { "rows": "[HomeRow]" }
+    },
+    "HomeRow": {
+      "fields": {
+        "id": { "type": "string", "doc": "Kebab-case, at most 64 characters, unique within the module. The core names the row module:<module id>:<id>." },
+        "title": "Words",
+        "reason": { "type": "Words?", "omit": "none", "doc": "One line on why the row is there. The core draws a row that has one as a collection." },
+        "ids": { "type": "[string]", "doc": "Catalog ids, best first: a movie's item id or a show's id, the ids the core's own rows hold. The core reads the first 40." }
+      }
+    },
+    "Words": {
+      "doc": "A key of the module's own locales/<code>.json, which the core renders in the viewer's language, then in English, then from its own catalogs.",
+      "fields": {
+        "key": "string",
+        "params": { "type": "{json}", "omit": "empty", "doc": "The values the message interpolates by name, each a string or a number." }
+      }
     }
   }
 }

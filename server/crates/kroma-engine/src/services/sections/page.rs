@@ -34,8 +34,7 @@ fn plan(board: &Board, show_recent: bool) -> Vec<Draft> {
         genres.next(),
         board.saved(),
     ];
-    rows.extend(board.authored().into_iter().map(Some));
-    rows.extend(board.curated().into_iter().map(Some));
+    rows.extend(named(board));
     rows.extend([
         because.next(),
         themes.next(),
@@ -47,6 +46,13 @@ fn plan(board: &Board, show_recent: bool) -> Vec<Draft> {
         board.again(),
     ]);
     rows.into_iter().flatten().collect()
+}
+
+fn named(board: &Board) -> impl Iterator<Item = Option<Draft>> {
+    [board.authored(), board.curated(), board.contributed()]
+        .into_iter()
+        .flatten()
+        .map(Some)
 }
 
 struct Page<'a, 'b> {

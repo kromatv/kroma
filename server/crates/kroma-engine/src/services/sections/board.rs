@@ -85,6 +85,13 @@ impl Draft {
         self.reason = Some(reason);
         self.drawn(Layout::Collection)
     }
+
+    pub(super) fn explained(self, reason: Option<String>) -> Self {
+        match reason {
+            Some(reason) => self.collection(reason),
+            None => self,
+        }
+    }
 }
 
 pub(super) struct Board<'a> {

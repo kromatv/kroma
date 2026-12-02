@@ -56,6 +56,8 @@ server built from source when none is running.
   may import, and a light entry.
 - [Add an action to a title](../docs/modules/actions.md): a menu entry on a
   movie, a show or an episode, run by one of the module's routes.
+- [Add a row to the home page](../docs/modules/home-rows.md): rows of titles
+  on every viewer's home, answered through the core's `home-row` point.
 - [Store data](../docs/modules/storage.md): the module's own database, its
   migration files, and a slice of the core database.
 - [Define, answer and call a point](../docs/modules/points.md): contracts,

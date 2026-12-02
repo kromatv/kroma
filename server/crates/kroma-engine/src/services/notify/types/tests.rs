@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use kroma_domain::{NotificationCategory, NotificationEvent, NotificationSpec};
 use kroma_module_host::ModuleNotifications;
+use serde_json::json;
 
 use super::test_support::{completed, declaring_torrents, torrents, COMPLETED, MODULE};
 use super::*;
@@ -234,4 +235,13 @@ fn a_module_settles_its_declared_rows_by_their_subject() {
     let conn = state.db.get().unwrap();
     let rows = kroma_db::notifications::list_notifications(&conn, &ana, 10, false).unwrap();
     assert!(rows[0].resolved_at.is_some());
+}
+
+#[test]
+fn every_kind_of_value_reads_as_plain_text() {
+    let values = [json!("Dune"), json!(3), json!(true), json!(null)];
+
+    let read: Vec<String> = values.iter().map(plain).collect();
+
+    assert_eq!(read, ["Dune", "3", "true", ""]);
 }

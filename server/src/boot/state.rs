@@ -5,6 +5,8 @@ use std::sync::Arc;
 
 use kroma_config::Config;
 use kroma_db as db;
+use kroma_engine::point::Point;
+use kroma_engine::services::home_rows::{self, HomeRows};
 use kroma_engine::services::importers::{self, Importers};
 use kroma_engine::services::notify::types::DeclaredTypes;
 use kroma_engine::services::settings::Settings;
@@ -104,13 +106,7 @@ pub fn build(
         std::any::TypeId::of::<kroma_engine::services::trailers::Trailers>(),
         Arc::new(kroma_engine::services::trailers::Trailers::in_data_dir(&config.data_dir)),
     );
-    services.insert(
-        std::any::TypeId::of::<Importers>(),
-        Arc::new(Importers::new(kroma_engine::point::Point::new(
-            importers::POINT,
-            contributions.clone(),
-        ))),
-    );
+    services.extend(point_services(&supervisor, &contributions));
 
     // Empty job roster: modules register their own jobs over `/_host/register-job`.
     let state = state::AppState::new(
@@ -140,6 +136,29 @@ pub fn build(
 pub(crate) fn declared_types(supervisor: &Arc<Supervisor>) -> DeclaredTypes {
     let supervisor = supervisor.clone();
     DeclaredTypes::new(move || supervisor.notification_types())
+}
+
+type Service = (std::any::TypeId, Arc<dyn std::any::Any + Send + Sync>);
+
+fn point_services(supervisor: &Arc<Supervisor>, contributions: &state::Contributions) -> [Service; 2] {
+    let answering = |name| Point::new(name, contributions.clone());
+    [
+        (
+            std::any::TypeId::of::<Importers>(),
+            Arc::new(Importers::new(answering(importers::POINT))),
+        ),
+        (
+            std::any::TypeId::of::<HomeRows>(),
+            Arc::new(home_rows(answering(home_rows::POINT), supervisor)),
+        ),
+    ]
+}
+
+/// The rows modules add to a viewer's home, asked through `point`, in the
+/// words of the catalogs each module's bundle ships.
+pub(crate) fn home_rows(point: Point, supervisor: &Arc<Supervisor>) -> HomeRows {
+    let supervisor = supervisor.clone();
+    HomeRows::new(point, Arc::new(move |id: &str| supervisor.catalogs_of(id)))
 }
 
 /// Whether `settings` leave a module turned on, asked afresh on every call.

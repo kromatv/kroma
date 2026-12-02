@@ -20,9 +20,8 @@ use axum::{Extension, Json, Router};
 use kroma_engine::services::notify::types::{Wording, module_catalogs};
 use kroma_module_manifest::{UiAction, UiWhen};
 use kroma_module_supervisor::{Endpoint, JsonPost, ModuleActions, Supervisor, post_json};
-use kroma_module_wire::{ActionCall, ActionNotice, ActionResult, TitleKind};
+use kroma_module_wire::{ActionCall, ActionResult, TitleKind};
 use serde::Serialize;
-use serde_json::Value;
 
 use crate::api::accounts::{kept_from_kids, wears_kids};
 use crate::api::error::{json_error, lerr};
@@ -212,31 +211,10 @@ fn title_kind(kind: Kind) -> Option<TitleKind> {
 fn outcome(answer: ActionResult, wording: &Wording<'_>, locale: &str) -> Option<ActionOutcome> {
     match answer {
         ActionResult::Notice(notice) => Some(ActionOutcome::Notice {
-            text: notice_text(&notice, wording, locale),
+            text: wording.filled(locale, &notice.key, &notice.params),
         }),
         ActionResult::Open(to) => is_app_path(&to).then_some(ActionOutcome::Open { to }),
         ActionResult::Refresh => Some(ActionOutcome::Refresh),
-    }
-}
-
-fn notice_text(notice: &ActionNotice, wording: &Wording<'_>, locale: &str) -> String {
-    let values: Vec<(&str, String)> = notice
-        .params
-        .iter()
-        .map(|(name, value)| (name.as_str(), plain(value)))
-        .collect();
-    let vars: Vec<(&str, &str)> = values
-        .iter()
-        .map(|(name, value)| (*name, value.as_str()))
-        .collect();
-    wording.t(locale, &notice.key, &vars)
-}
-
-fn plain(value: &Value) -> String {
-    match value {
-        Value::String(text) => text.clone(),
-        Value::Null => String::new(),
-        other => other.to_string(),
     }
 }
 

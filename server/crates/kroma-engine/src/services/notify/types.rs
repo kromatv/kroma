@@ -2,12 +2,14 @@
 //! and the types installed modules declare with the catalogs their words are in.
 
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use kroma_db::notifications::TypeDefault;
 use kroma_domain::{NotificationCategory, NotificationEvent, NotificationSpec, NotificationType};
 use kroma_i18n::I18n;
 use kroma_module_host::{HostCtx, ModuleNotifications};
+use serde_json::Value;
 
 use crate::i18n;
 
@@ -54,6 +56,28 @@ impl<'a> Wording<'a> {
     /// Whether either catalog holds `key`.
     pub fn knows(&self, key: &str) -> bool {
         self.0.is_some_and(|module| declares(module, key)) || i18n::is_message_key(key)
+    }
+
+    /// [`Self::t`] with `params` as its variables: a string as it is, null as
+    /// nothing, and any other value as its JSON.
+    pub fn filled(&self, locale: &str, key: &str, params: &BTreeMap<String, Value>) -> String {
+        let values: Vec<(&str, String)> = params
+            .iter()
+            .map(|(name, value)| (name.as_str(), plain(value)))
+            .collect();
+        let vars: Vec<(&str, &str)> = values
+            .iter()
+            .map(|(name, value)| (*name, value.as_str()))
+            .collect();
+        self.t(locale, key, &vars)
+    }
+}
+
+fn plain(value: &Value) -> String {
+    match value {
+        Value::String(text) => text.clone(),
+        Value::Null => String::new(),
+        other => other.to_string(),
     }
 }
 

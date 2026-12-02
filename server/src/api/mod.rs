@@ -166,6 +166,8 @@ mod it_media_ticket;
 #[cfg(test)]
 mod it_home;
 #[cfg(test)]
+mod it_home_rows;
+#[cfg(test)]
 mod it_movie_cards;
 #[cfg(test)]
 mod it_member_reach;
