@@ -1,3 +1,4 @@
+import type { Reaction } from '@kromatv/client/playback';
 import { sizedImageUrl } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
@@ -30,8 +31,8 @@ export interface PosterProps {
   onToggleWatched?: () => void;
   inList?: boolean | null;
   onToggleList?: () => void;
-  notInterested?: boolean | null;
-  onToggleNotInterested?: () => void;
+  reaction?: Reaction | null;
+  onReact?: (next: Reaction | null) => void;
   width?: number;
   caption?: boolean;
   children?: ReactNode;
@@ -82,36 +83,12 @@ export function PosterRail<T>({
   );
 }
 
-type TileToggles = Pick<
-  PosterProps,
-  | 'inList'
-  | 'onToggleList'
-  | 'watched'
-  | 'onToggleWatched'
-  | 'notInterested'
-  | 'onToggleNotInterested'
->;
+type TileToggles = Pick<PosterProps, 'inList' | 'onToggleList' | 'watched' | 'onToggleWatched'>;
 
-function refusal(
+function tileActions(
   t: Translate,
-  { notInterested, onToggleNotInterested }: Readonly<TileToggles>,
+  { inList, onToggleList, watched, onToggleWatched }: Readonly<TileToggles>,
 ): PosterAction[] {
-  if (notInterested == null || !onToggleNotInterested) {
-    return [];
-  }
-  return [
-    {
-      key: 'not-interested',
-      icon: notInterested ? 'thumb-down-filled' : 'thumb-down',
-      label: t(notInterested ? 'content.interestedAgain' : 'content.notInterested'),
-      active: notInterested,
-      onSelect: onToggleNotInterested,
-    },
-  ];
-}
-
-function tileActions(t: Translate, toggles: Readonly<TileToggles>): PosterAction[] {
-  const { inList, onToggleList, watched, onToggleWatched } = toggles;
   const actions: PosterAction[] = [];
   if (inList != null && onToggleList) {
     actions.push({
@@ -131,7 +108,7 @@ function tileActions(t: Translate, toggles: Readonly<TileToggles>): PosterAction
       onSelect: onToggleWatched,
     });
   }
-  return [...actions, ...refusal(t, toggles)];
+  return actions;
 }
 
 export function Poster({
@@ -144,6 +121,8 @@ export function Poster({
   caption = true,
   asChild,
   children,
+  reaction,
+  onReact,
   ...toggles
 }: Readonly<PosterProps>) {
   const t = useT();
@@ -158,6 +137,8 @@ export function Poster({
       background={`linear-gradient(158deg, ${colors[0]} 0%, ${colors[1]} 70%)`}
       watched={toggles.watched === true}
       actions={tileActions(t, toggles)}
+      reaction={reaction}
+      onReact={onReact}
       art={(engaged) => {
         const revealed = !showImg || engaged;
         return (

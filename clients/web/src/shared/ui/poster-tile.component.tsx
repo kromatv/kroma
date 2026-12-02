@@ -14,7 +14,11 @@ import {
   WatchedBadge,
 } from '@kromatv/ui/kit';
 import { type ReactNode, useState } from 'react';
-import { type PosterAction, PosterActionBar } from '#web/shared/ui/poster-action-bar.component';
+import {
+  type PosterAction,
+  PosterActionBar,
+  type PosterRating,
+} from '#web/shared/ui/poster-action-bar.component';
 
 const NO_HOVER =
   typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true;
@@ -44,7 +48,7 @@ const sDefinition = styles({
   art: { aspect: 2 / 3, radius: 'xl', overflow: 'hidden' },
 });
 
-export interface PosterTileProps {
+export interface PosterTileProps extends PosterRating {
   label: string;
   width?: number;
   background: string;
@@ -66,6 +70,7 @@ export function PosterTile({
   asChild,
   children,
   footer,
+  ...rating
 }: Readonly<PosterTileProps>) {
   const scope = useStyleScope();
   useThemeVersion();
@@ -115,7 +120,7 @@ export function PosterTile({
             </FocusRing>,
           )}
         </Focusable>
-        <PosterActionBar actions={actions} shown={engaged} />
+        <PosterActionBar actions={actions} shown={engaged} {...rating} />
       </Box>
       {footer}
     </Box>

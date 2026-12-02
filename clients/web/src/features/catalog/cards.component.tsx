@@ -1,4 +1,5 @@
 import type { CardSection, MediaCard, SubjectId } from '@kromatv/client/media';
+import type { Reaction } from '@kromatv/client/playback';
 import { genreLabels, posterColors } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { memo } from 'react';
@@ -7,7 +8,7 @@ import { VirtualTileGrid } from '#web/features/catalog/virtual-tile-grid.compone
 import type { MovieCardView, ShowView } from '#web/shared/lib/api';
 import { useAuth } from '#web/shared/lib/auth';
 import { useMyList } from '#web/shared/lib/mylist';
-import { useNotInterested } from '#web/shared/lib/reactions';
+import { useReactions } from '#web/shared/lib/reactions';
 import { useWatched } from '#web/shared/lib/watched';
 import { Poster } from '#web/shared/ui';
 import { RouteLink } from '#web/shared/ui/route-link.component';
@@ -15,14 +16,14 @@ import { RouteLink } from '#web/shared/ui/route-link.component';
 function useMarks() {
   const { isWatched, toggleWatched } = useWatched();
   const { inList, toggle: toggleList } = useMyList();
-  const { isNotInterested, toggle: toggleNotInterested } = useNotInterested();
+  const { reactionOf, react } = useReactions();
   return (id: SubjectId, title: SubjectId = id) => ({
     watched: isWatched(id),
     onToggleWatched: () => toggleWatched(id),
     inList: inList(id),
     onToggleList: () => toggleList(id),
-    notInterested: isNotInterested(title),
-    onToggleNotInterested: () => toggleNotInterested(title),
+    reaction: reactionOf(title),
+    onReact: (next: Reaction | null) => react(title, next),
   });
 }
 
