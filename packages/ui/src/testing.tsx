@@ -77,7 +77,7 @@ export function windowWidth(px: number): void {
     configurable: true,
     value: px,
   });
-  win.dispatchEvent(new win.Event('resize'));
+  win.dispatchEvent(new Event('resize'));
 }
 
 /** Wrap a tree in the same navigator and locale a real screen runs inside.
