@@ -164,6 +164,10 @@ function headersOf(options?: AnyOptions): Record<string, string> {
 const isSchema = (value: unknown): value is ResponseSchema =>
   typeof value === 'object' && value !== null && '_zod' in value;
 
+function readInit(options?: AnyOptions): RequestInit {
+  return { headers: headersOf(options), cache: options?.cache };
+}
+
 function split(rest: readonly unknown[]) {
   const [first, second] = rest;
   return isSchema(first)
@@ -275,12 +279,7 @@ export function createRequestContext(config: TransportConfig): RequestContext {
       const { response, options } = split(rest);
       const target = resolve(path, options);
       return underPolicy(`GET ${target}`, options, (signal) =>
-        decode(
-          target,
-          response,
-          { headers: headersOf(options), cache: options?.cache, signal },
-          options,
-        ),
+        decode(target, response, { ...readInit(options), signal }, options),
       );
     }) as RequestContext['get'],
     post: verb('POST'),
