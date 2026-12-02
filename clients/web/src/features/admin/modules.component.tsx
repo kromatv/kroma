@@ -38,6 +38,30 @@ import { Denied, PageHeader, useAsyncAction, useCap } from '#web/features/admin/
 
 type Tab = 'discover' | 'installed' | 'places' | 'points' | 'updates';
 
+const SEARCHABLE: ReadonlySet<Tab> = new Set<Tab>(['discover', 'installed', 'points']);
+
+function TabSearch({
+  tab,
+  query,
+  onQuery,
+}: Readonly<{ tab: Tab; query: string; onQuery: (query: string) => void }>) {
+  const t = useT();
+  if (!SEARCHABLE.has(tab)) {
+    return null;
+  }
+  return (
+    <Field.Root w={256} label={t('admin.modulesSearch')} hideLabel>
+      <Field.Input
+        type="search"
+        icon="search"
+        placeholder={t('admin.modulesSearch')}
+        value={query}
+        onValueChange={onQuery}
+      />
+    </Field.Root>
+  );
+}
+
 export function ModulesAdminPage() {
   if (!useCap('settings.manage')) {
     return <Denied />;
@@ -172,17 +196,7 @@ function ModulesInner() {
             </SegmentGroup.Item>
           ))}
         </SegmentGroup.Root>
-        {tab !== 'updates' && tab !== 'places' && (
-          <Field.Root w={256} label={t('admin.modulesSearch')} hideLabel>
-            <Field.Input
-              type="search"
-              icon="search"
-              placeholder={t('admin.modulesSearch')}
-              value={query}
-              onValueChange={setQuery}
-            />
-          </Field.Root>
-        )}
+        <TabSearch tab={tab} query={query} onQuery={setQuery} />
       </Row>
 
       <Box mt={20}>

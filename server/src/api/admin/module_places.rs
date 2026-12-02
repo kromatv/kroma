@@ -22,12 +22,9 @@ const MAX_BODY_BYTES: usize = 32 * 1024;
 
 /// Paths are relative to the `/api/admin` nest.
 pub fn routes() -> Router<SharedState> {
-    Router::new().route(
-        "/modules/places",
-        get(read)
-            .put(replace)
-            .layer(DefaultBodyLimit::max(MAX_BODY_BYTES)),
-    )
+    Router::new()
+        .route("/modules/places", get(read).put(replace))
+        .layer(DefaultBodyLimit::max(MAX_BODY_BYTES))
 }
 
 #[derive(Serialize, Deserialize)]
@@ -40,9 +37,7 @@ async fn read(
     AuthUser(user): AuthUser,
 ) -> Result<Json<Places>, Response> {
     super::require(&user, Permission::SettingsManage)?;
-    Ok(Json(Places {
-        places: arrangements(&state.settings),
-    }))
+    Ok(stored(&state))
 }
 
 async fn replace(
@@ -52,7 +47,11 @@ async fn replace(
 ) -> Result<Json<Places>, Response> {
     super::require(&user, Permission::SettingsManage)?;
     set_arrangements(&state.settings, &state.db, &body.places);
-    Ok(Json(Places {
+    Ok(stored(&state))
+}
+
+fn stored(state: &SharedState) -> Json<Places> {
+    Json(Places {
         places: arrangements(&state.settings),
-    }))
+    })
 }
