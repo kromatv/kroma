@@ -1,10 +1,14 @@
 import { z } from 'zod';
 import type { RequestContext } from '../../core/client';
 import { ItemId, ShowId, type SubjectId } from '../media';
+import { Reaction } from './schemas';
 
-const TitleIds = z.array(z.union([ItemId, ShowId]));
+const TitleId = z.union([ItemId, ShowId]);
+const TitleIds = z.array(TitleId);
+const Reactions = z.array(z.object({ id: TitleId, reaction: Reaction }));
 
-/** What a user says of a title by hand: watched, on their list, or not for them. */
+/** What a user says of a title by hand: watched, on their list, not for them,
+ *  liked or loved. */
 export function marksApi(ctx: RequestContext) {
   return {
     /** Item ids the user has marked (or finished) as watched. Clients hydrate
@@ -34,5 +38,16 @@ export function marksApi(ctx: RequestContext) {
 
     /** Take back that the user is not interested in a title. */
     unmarkNotInterested: (id: SubjectId) => ctx.delete('/not-interested/:id', { params: { id } }),
+
+    /** What the user said of each title, newest first. */
+    reactions: () => ctx.get('/reactions', Reactions),
+
+    /** Say the user finds a title not for them, likes it or loves it, in place of
+     *  anything they said of it before. */
+    react: (id: SubjectId, reaction: Reaction) =>
+      ctx.put('/reactions/:id/:reaction', { params: { id, reaction } }),
+
+    /** Forget what the user said of a title. */
+    unreact: (id: SubjectId) => ctx.delete('/reactions/:id', { params: { id } }),
   };
 }

@@ -106,6 +106,19 @@ describe('the playback endpoints', () => {
       method: 'DELETE',
       path: '/not-interested/i%201',
     },
+    { name: 'reactions', call: (c) => c.playback.reactions(), method: 'GET', path: '/reactions' },
+    {
+      name: 'react',
+      call: (c) => c.playback.react(show, 'love'),
+      method: 'PUT',
+      path: '/reactions/s1/love',
+    },
+    {
+      name: 'unreact',
+      call: (c) => c.playback.unreact(item),
+      method: 'DELETE',
+      path: '/reactions/i%201',
+    },
     {
       name: 'ping',
       call: (c) => c.playback.ping(PING),

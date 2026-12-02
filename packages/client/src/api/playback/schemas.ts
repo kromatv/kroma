@@ -33,3 +33,7 @@ export const ProgressReceipt = z.object({
   watched: z.boolean(),
 });
 export type ProgressReceipt = z.infer<typeof ProgressReceipt>;
+
+/** What a viewer says of a movie or a show by hand. One replaces another. */
+export const Reaction = z.enum(['not-for-me', 'like', 'love']);
+export type Reaction = z.infer<typeof Reaction>;

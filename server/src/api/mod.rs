@@ -203,6 +203,8 @@ mod it_playback_faults;
 #[cfg(test)]
 mod it_licenses;
 #[cfg(test)]
+mod it_reactions;
+#[cfg(test)]
 mod it_releases;
 #[cfg(test)]
 mod it_rematch;

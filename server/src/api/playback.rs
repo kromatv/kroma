@@ -3,7 +3,7 @@
 //! item the caller's library grant does not cover (ACCT-21).
 
 use axum::extract::DefaultBodyLimit;
-use axum::routing::{get, post, put};
+use axum::routing::{delete, get, post, put};
 use axum::Router;
 
 use crate::state::SharedState;
@@ -11,12 +11,13 @@ use crate::state::SharedState;
 mod heartbeat;
 mod not_interested;
 mod progress;
+mod reactions;
 mod up_next;
 mod watch_state;
 
-/// Playback progress / resume, watched markers, "Ma liste", the titles a person
-/// is not interested in, up-next and the live-session heartbeats that feed the
-/// admin dashboard.
+/// Playback progress / resume, watched markers, "Ma liste", what a person said
+/// of a title (not for them, liked, loved), up-next and the live-session
+/// heartbeats that feed the admin dashboard.
 pub fn routes() -> Router<SharedState> {
     Router::new()
         .route("/shows/{id}/up-next", get(up_next::up_next))
@@ -58,4 +59,7 @@ fn marks() -> Router<SharedState> {
             "/not-interested/{id}",
             put(not_interested::mark).delete(not_interested::unmark),
         )
+        .route("/reactions", get(reactions::list))
+        .route("/reactions/{id}", delete(reactions::unreact))
+        .route("/reactions/{id}/{reaction}", put(reactions::react))
 }

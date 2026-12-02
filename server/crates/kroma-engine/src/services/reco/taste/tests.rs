@@ -76,7 +76,7 @@ fn a_saved_title_counts_for_the_taste_and_stays_recommendable() {
 #[test]
 fn not_being_interested_counts_against_a_title_twice_as_much_as_dropping_it() {
     let dropped = weight(&sampled(0.05, 3), false, NOW);
-    let refused = weight(&Engagement { not_interested: true, last_at: NOW - 3 * DAY, ..Engagement::default() }, false, NOW);
+    let refused = weight(&Engagement { reaction: Some(Reaction::NotForMe), last_at: NOW - 3 * DAY, ..Engagement::default() }, false, NOW);
 
     assert!(dropped < 0.0);
     assert!((refused - 2.0 * dropped).abs() < 1e-6);
@@ -85,13 +85,47 @@ fn not_being_interested_counts_against_a_title_twice_as_much_as_dropping_it() {
 #[test]
 fn a_title_the_viewer_is_not_interested_in_is_never_offered_and_never_liked_even_once_finished() {
     let catalog = Catalog::build(vec![film("a", &[HORROR], &[], "")]);
-    let history = HashMap::from([("a".to_string(), Engagement { not_interested: true, ..finished(0) })]);
+    let history = HashMap::from([("a".to_string(), Engagement { reaction: Some(Reaction::NotForMe), ..finished(0) })]);
 
     let taste = Taste::read(&catalog, &history, NOW);
 
     assert!(taste.seen.contains("a"));
     assert!(taste.liked.is_empty());
     assert!(taste.affinity(catalog.get("a").unwrap()) < 0.0);
+}
+
+fn reacted(reaction: Reaction) -> Engagement {
+    Engagement { reaction: Some(reaction), last_at: NOW, ..Engagement::default() }
+}
+
+#[test]
+fn liking_a_title_counts_as_finishing_it_and_loving_it_as_watching_it_again() {
+    let liked = weight(&reacted(Reaction::Like), false, NOW);
+    let loved = weight(&reacted(Reaction::Love), false, NOW);
+
+    assert_eq!(liked, weight(&finished(0), false, NOW));
+    assert_eq!(loved, weight(&Engagement { plays: 2, ..finished(0) }, false, NOW));
+}
+
+#[test]
+fn a_like_outweighs_a_drop_and_a_love_outweighs_a_binged_show() {
+    let dropped_then_liked = Engagement { reaction: Some(Reaction::Like), ..sampled(0.05, 0) };
+    let binged = Engagement { started: 10, finished: 10, plays: 10, last_at: NOW, ..Engagement::default() };
+
+    assert_eq!(weight(&dropped_then_liked, false, NOW), 1.0);
+    assert!(weight(&reacted(Reaction::Love), true, NOW) > weight(&binged, true, NOW));
+}
+
+#[test]
+fn a_title_loved_without_being_played_here_shapes_the_taste_and_is_never_offered() {
+    let catalog = Catalog::build(vec![film("a", &[HORROR], &[], "")]);
+    let history = HashMap::from([("a".to_string(), reacted(Reaction::Love))]);
+
+    let taste = Taste::read(&catalog, &history, NOW);
+
+    assert!(taste.seen.contains("a"));
+    assert_eq!(taste.liked, [("a".to_string(), 1.5)]);
+    assert!(taste.affinity(catalog.get("a").unwrap()) > 0.0);
 }
 
 #[test]

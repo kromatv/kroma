@@ -1,10 +1,12 @@
 //! One viewer's taste, read off what they did: a finished film counts for it,
 //! a rewatched one for more, one dropped in the first minutes against it, and
-//! one they said they are not interested in against it twice as much.
+//! one they said is not for them against it twice as much. One they said they
+//! like counts as finished, one they love as rewatched, whatever they did.
 
 use std::collections::{HashMap, HashSet};
 
 use crate::db::Engagement;
+use crate::model::Reaction;
 
 use super::catalog::{Catalog, Feature, Title};
 use super::similar;
@@ -23,6 +25,8 @@ const SAVED: f32 = 0.5;
 const HALFWAY: f32 = 0.5;
 const DROPPED: f32 = -0.4;
 const NOT_INTERESTED: f32 = -0.8;
+const LIKED: f32 = FINISHED;
+const LOVED: f32 = FINISHED + REWATCHED;
 const DROPPED_BEFORE: f32 = 0.25;
 const SETTLED_AFTER_DAYS: i64 = 2;
 const SHOW_CEILING: f32 = 1.4;
@@ -32,20 +36,28 @@ const SHOW_SETTLED_AFTER_DAYS: i64 = 7;
 const RECENT_DAYS: i64 = 14;
 
 /// How much one title counts for (above zero) or against (below) a viewer's
-/// taste. Zero for one they only just started; twice a drop against it for one
-/// they are not interested in, whatever else they did with it.
+/// taste. Zero for one they only just started. What they said of it by hand
+/// wins over what they did with it: twice a drop against it when it is not for
+/// them, a finished title's worth when they like it, a rewatched one's when
+/// they love it.
 pub fn weight(engagement: &Engagement, show: bool, now: i64) -> f32 {
     let idle_days = (now - engagement.last_at).max(0) / DAY;
-    let raw = if engagement.not_interested {
-        NOT_INTERESTED
-    } else if show {
-        show_weight(engagement, idle_days)
-    } else {
-        movie_weight(engagement, idle_days)
+    let raw = match engagement.reaction {
+        Some(reaction) => reaction_weight(reaction),
+        None if show => show_weight(engagement, idle_days),
+        None => movie_weight(engagement, idle_days),
     };
     let saved = if engagement.listed { SAVED } else { 0.0 };
     let raw = if raw < 0.0 { raw } else { raw.max(saved) };
     raw * fade(idle_days)
+}
+
+fn reaction_weight(reaction: Reaction) -> f32 {
+    match reaction {
+        Reaction::NotForMe => NOT_INTERESTED,
+        Reaction::Like => LIKED,
+        Reaction::Love => LOVED,
+    }
 }
 
 fn movie_weight(e: &Engagement, idle_days: i64) -> f32 {
@@ -87,7 +99,7 @@ pub struct Taste {
     /// Titles that counted for the taste, the strongest first.
     pub liked: Vec<(String, f32)>,
     /// Titles a recommendation must not offer again: watched, in flight,
-    /// dropped or not of interest. A title only saved is not among them.
+    /// dropped, or one the viewer reacted to. A title only saved is not among them.
     pub seen: HashSet<String>,
     pub saved: HashSet<String>,
     /// What TMDB recommends beside the liked titles, on 0..1.
@@ -128,7 +140,7 @@ impl Taste {
         if engagement.listed {
             self.saved.insert(id.to_string());
         }
-        if engagement.started > 0 || engagement.plays > 0 || engagement.not_interested {
+        if engagement.started > 0 || engagement.plays > 0 || engagement.reaction.is_some() {
             self.seen.insert(id.to_string());
         }
     }

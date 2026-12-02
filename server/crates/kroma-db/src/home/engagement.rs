@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
+use kroma_domain::playback::Reaction;
 use rusqlite::{Connection, params};
 
 use crate::Pool;
@@ -15,7 +16,7 @@ pub(super) const PLAYS: &str =
 
 const CHOSEN: &str = "SELECT item_id, CAST(strftime('%s', added_at) AS INTEGER), 0 \
     FROM my_list WHERE user_id = ?1 \
-    UNION ALL SELECT title_id, at, 1 FROM not_interested WHERE user_id = ?1";
+    UNION ALL SELECT title_id, at, score FROM reactions WHERE user_id = ?1";
 
 pub(super) const HOUSEHOLD_PLAYS: &str =
     "SELECT DISTINCT ph.user_id, COALESCE(i.show_id, ph.item_id) \
@@ -38,8 +39,8 @@ pub struct Engagement {
     pub last_at: i64,
     /// Saved to their list.
     pub listed: bool,
-    /// Said they are not interested in it.
-    pub not_interested: bool,
+    /// What they said of it by hand, if anything.
+    pub reaction: Option<Reaction>,
 }
 
 /// Every title `user_id` has touched, keyed by movie or show id.
@@ -109,17 +110,23 @@ pub fn engagements(
     Ok(out)
 }
 
+fn chosen(r: &rusqlite::Row<'_>) -> rusqlite::Result<(String, i64, i64)> {
+    Ok((r.get(0)?, r.get::<_, Option<i64>>(1)?.unwrap_or(0), r.get(2)?))
+}
+
+fn fold_choice(entry: &mut Engagement, at: i64, score: i64) {
+    match Reaction::from_score(score) {
+        Some(reaction) => entry.reaction = Some(reaction),
+        None => entry.listed = true,
+    }
+    entry.last_at = entry.last_at.max(at);
+}
+
 fn fold_choices(conn: &Connection, user_id: &str, out: &mut HashMap<String, Engagement>) -> Result<()> {
     let mut stmt = conn.prepare(CHOSEN)?;
-    let rows = stmt.query_map(params![user_id], |r| {
-        Ok((r.get::<_, String>(0)?, r.get::<_, Option<i64>>(1)?.unwrap_or(0), r.get::<_, bool>(2)?))
-    })?;
-    for row in rows {
-        let (id, at, refused) = row?;
-        let entry = out.entry(id).or_default();
-        entry.listed |= !refused;
-        entry.not_interested |= refused;
-        entry.last_at = entry.last_at.max(at);
+    for row in stmt.query_map(params![user_id], chosen)? {
+        let (id, at, score) = row?;
+        fold_choice(out.entry(id).or_default(), at, score);
     }
     Ok(())
 }
@@ -188,6 +195,19 @@ mod tests {
         assert_eq!(seen["c2"].started, 0);
         assert_eq!(seen["c1"].plays, 2);
         assert_eq!(seen["c1"].last_at, 500);
+    }
+
+    #[test]
+    fn a_loved_title_reads_as_loved_and_not_as_listed() {
+        let pool = seeded();
+        let user = seeded_user(&pool);
+        crate::react(&pool, &user, ("c1", Reaction::Love)).unwrap();
+
+        let seen = engagements(&pool, &user, 90).unwrap();
+
+        assert_eq!(seen["c1"].reaction, Some(Reaction::Love));
+        assert!(!seen["c1"].listed);
+        assert!(seen["c1"].last_at > 0);
     }
 
     #[test]

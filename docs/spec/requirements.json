@@ -3707,7 +3707,7 @@
     "status": "SHIPPED",
     "text": "A taste fades with time without vanishing: last week says more than",
     "file": "docs/spec/browse/README.md",
-    "line": 104
+    "line": 113
   },
   {
     "id": "BROWSE-19",
@@ -3717,7 +3717,7 @@
     "status": "SHIPPED",
     "text": "A title is described by its genres, the people in it and behind it,",
     "file": "docs/spec/browse/README.md",
-    "line": 107
+    "line": 116
   },
   {
     "id": "BROWSE-20",
@@ -3727,7 +3727,7 @@
     "status": "SHIPPED",
     "text": "One title is not a leaning. A genre or a person earns a row of its",
     "file": "docs/spec/browse/README.md",
-    "line": 111
+    "line": 120
   },
   {
     "id": "BROWSE-21",
@@ -3737,7 +3737,7 @@
     "status": "SHIPPED",
     "text": "Recommendations need no module. A module that embeds titles sharpens",
     "file": "docs/spec/browse/README.md",
-    "line": 114
+    "line": 123
   },
   {
     "id": "BROWSE-22",
@@ -3747,7 +3747,7 @@
     "status": "SHIPPED",
     "text": "\"Because you watched X\" holds only titles that share a genre with X",
     "file": "docs/spec/browse/README.md",
-    "line": 121
+    "line": 130
   },
   {
     "id": "BROWSE-23",
@@ -3757,7 +3757,7 @@
     "status": "SHIPPED",
     "text": "A genre row holds only titles of that genre, and a person's row only",
     "file": "docs/spec/browse/README.md",
-    "line": 124
+    "line": 133
   },
   {
     "id": "BROWSE-24",
@@ -3767,7 +3767,7 @@
     "status": "SHIPPED",
     "text": "A themed row is a rule before it is a ranking. A title is a member",
     "file": "docs/spec/browse/README.md",
-    "line": 127
+    "line": 136
   },
   {
     "id": "BROWSE-25",
@@ -3777,7 +3777,7 @@
     "status": "SHIPPED",
     "text": "A slasher set at Christmas is therefore not in the Christmas row, and",
     "file": "docs/spec/browse/README.md",
-    "line": 132
+    "line": 141
   },
   {
     "id": "BROWSE-26",
@@ -3787,7 +3787,7 @@
     "status": "SHIPPED",
     "text": "An embedding may order the members of a theme. It never admits one.",
     "file": "docs/spec/browse/README.md",
-    "line": 135
+    "line": 144
   },
   {
     "id": "BROWSE-27",
@@ -3797,7 +3797,7 @@
     "status": "SHIPPED",
     "text": "A theme that is only a mood, which no rule can check, is shown only",
     "file": "docs/spec/browse/README.md",
-    "line": 137
+    "line": 146
   },
   {
     "id": "BROWSE-28",
@@ -3807,7 +3807,7 @@
     "status": "SHIPPED",
     "text": "Themes follow the calendar and the clock: a season's themes in its",
     "file": "docs/spec/browse/README.md",
-    "line": 141
+    "line": 150
   },
   {
     "id": "BROWSE-29",
@@ -3817,7 +3817,7 @@
     "status": "SHIPPED",
     "text": "New films and new shows are two rows. A show is new by when its",
     "file": "docs/spec/browse/README.md",
-    "line": 149
+    "line": 158
   },
   {
     "id": "BROWSE-30",
@@ -3827,7 +3827,7 @@
     "status": "SHIPPED",
     "text": "\"New episodes\" lists the shows that were already in the library and",
     "file": "docs/spec/browse/README.md",
-    "line": 152
+    "line": 161
   },
   {
     "id": "BROWSE-31",
@@ -3837,7 +3837,7 @@
     "status": "SHIPPED",
     "text": "\"Trending\" is a ranked row of at most ten. A household of several",
     "file": "docs/spec/browse/README.md",
-    "line": 156
+    "line": 165
   },
   {
     "id": "BROWSE-32",
@@ -3847,7 +3847,7 @@
     "status": "SHIPPED",
     "text": "What the viewer saved and has not finished is a row of the home, the",
     "file": "docs/spec/browse/README.md",
-    "line": 167
+    "line": 176
   },
   {
     "id": "BROWSE-33",
@@ -3857,7 +3857,7 @@
     "status": "SHIPPED",
     "text": "An admin can turn the recently added rows off ([`admin/`](../admin/)).",
     "file": "docs/spec/browse/README.md",
-    "line": 170
+    "line": 179
   },
   {
     "id": "BROWSE-34",
@@ -3867,7 +3867,7 @@
     "status": "SHIPPED",
     "text": "Every word of a query has to land somewhere in a result: its title in",
     "file": "docs/spec/browse/README.md",
-    "line": 179
+    "line": 188
   },
   {
     "id": "BROWSE-35",
@@ -3877,7 +3877,7 @@
     "status": "SHIPPED",
     "text": "The last word may be unfinished, and a typo is forgiven in a title or",
     "file": "docs/spec/browse/README.md",
-    "line": 183
+    "line": 192
   },
   {
     "id": "BROWSE-36",
@@ -3887,7 +3887,7 @@
     "status": "SHIPPED",
     "text": "A query that is the whole title comes before the titles that only",
     "file": "docs/spec/browse/README.md",
-    "line": 187
+    "line": 196
   },
   {
     "id": "BROWSE-37",
@@ -3897,7 +3897,7 @@
     "status": "SHIPPED",
     "text": "A year beside a title is read as the release year and picks the film",
     "file": "docs/spec/browse/README.md",
-    "line": 190
+    "line": 199
   },
   {
     "id": "BROWSE-38",
@@ -3907,7 +3907,7 @@
     "status": "SHIPPED",
     "text": "An episode can be named by its number, however it is written",
     "file": "docs/spec/browse/README.md",
-    "line": 193
+    "line": 202
   },
   {
     "id": "BROWSE-39",
@@ -3917,7 +3917,7 @@
     "status": "SHIPPED",
     "text": "A sequel is found however its number is written: \"2\", \"II\" and \"two\"",
     "file": "docs/spec/browse/README.md",
-    "line": 196
+    "line": 205
   },
   {
     "id": "BROWSE-40",
@@ -3927,7 +3927,7 @@
     "status": "SHIPPED",
     "text": "A title written with a hyphen is found typed as one word, and the",
     "file": "docs/spec/browse/README.md",
-    "line": 199
+    "line": 208
   },
   {
     "id": "BROWSE-41",
@@ -3937,7 +3937,7 @@
     "status": "SHIPPED",
     "text": "A word naming a kind (\"film\", \"series\") beside a title favours that",
     "file": "docs/spec/browse/README.md",
-    "line": 202
+    "line": 211
   },
   {
     "id": "BROWSE-42",
@@ -3947,7 +3947,7 @@
     "status": "SHIPPED",
     "text": "A full name ranks the titles of that person above a title that merely",
     "file": "docs/spec/browse/README.md",
-    "line": 205
+    "line": 214
   },
   {
     "id": "BROWSE-43",
@@ -3957,7 +3957,7 @@
     "status": "SHIPPED",
     "text": "A query nothing answers in full is read again more loosely, in this",
     "file": "docs/spec/browse/README.md",
-    "line": 208
+    "line": 217
   },
   {
     "id": "BROWSE-44",
@@ -3967,7 +3967,7 @@
     "status": "SHIPPED",
     "text": "A query that matches a credited person's name answers with the",
     "file": "docs/spec/browse/README.md",
-    "line": 212
+    "line": 221
   },
   {
     "id": "BROWSE-45",
@@ -3977,7 +3977,7 @@
     "status": "SHIPPED",
     "text": "Search obeys visibility ([`accounts/`](../accounts/)): a title in a",
     "file": "docs/spec/browse/README.md",
-    "line": 215
+    "line": 224
   },
   {
     "id": "BROWSE-46",
@@ -3987,7 +3987,7 @@
     "status": "SHIPPED",
     "text": "A title the asker is in the middle of, or saved, comes before its",
     "file": "docs/spec/browse/README.md",
-    "line": 224
+    "line": 233
   },
   {
     "id": "BROWSE-47",
@@ -3997,7 +3997,7 @@
     "status": "SHIPPED",
     "text": "A show that matches is listed once, without its episodes. A show",
     "file": "docs/spec/browse/README.md",
-    "line": 227
+    "line": 236
   },
   {
     "id": "BROWSE-48",
@@ -4007,7 +4007,7 @@
     "status": "SHIPPED",
     "text": "A title the library holds under two entries is listed once, in",
     "file": "docs/spec/browse/README.md",
-    "line": 230
+    "line": 239
   },
   {
     "id": "BROWSE-49",
@@ -4017,7 +4017,7 @@
     "status": "SHIPPED",
     "text": "A person's page lists the titles of the library that credit them,",
     "file": "docs/spec/browse/README.md",
-    "line": 306
+    "line": 315
   },
   {
     "id": "BROWSE-50",
@@ -4027,7 +4027,7 @@
     "status": "AGREED",
     "text": "Under them it lists the rest of the person's filmography, the titles",
     "file": "docs/spec/browse/README.md",
-    "line": 309
+    "line": 318
   },
   {
     "id": "BROWSE-51",
@@ -4037,7 +4037,7 @@
     "status": "SHIPPED",
     "text": "A guest spot as oneself on a talk show is not part of a filmography.",
     "file": "docs/spec/browse/README.md",
-    "line": 316
+    "line": 325
   },
   {
     "id": "BROWSE-52",
@@ -4057,7 +4057,7 @@
     "status": "DESIGN, NOT IMPLEMENTED",
     "text": "Counting what was shown and never chosen, to retire a",
     "file": "docs/spec/browse/README.md",
-    "line": 322
+    "line": 331
   },
   {
     "id": "BROWSE-54",
@@ -4067,7 +4067,7 @@
     "status": "DESIGN, NOT IMPLEMENTED",
     "text": "Themes read from the provider's keywords. The",
     "file": "docs/spec/browse/README.md",
-    "line": 326
+    "line": 335
   },
   {
     "id": "BROWSE-55",
@@ -4077,7 +4077,7 @@
     "status": "SHIPPED",
     "text": "What the world is watching this week, as the metadata provider ranks",
     "file": "docs/spec/browse/README.md",
-    "line": 159
+    "line": 168
   },
   {
     "id": "BROWSE-56",
@@ -4087,7 +4087,7 @@
     "status": "SHIPPED",
     "text": "The provider's ranking never delays the home. It is read in the",
     "file": "docs/spec/browse/README.md",
-    "line": 163
+    "line": 172
   },
   {
     "id": "BROWSE-57",
@@ -4097,7 +4097,7 @@
     "status": "SHIPPED",
     "text": "Nothing the home or the search recognises in text depends on one",
     "file": "docs/spec/browse/README.md",
-    "line": 285
+    "line": 294
   },
   {
     "id": "BROWSE-58",
@@ -4107,7 +4107,7 @@
     "status": "SHIPPED",
     "text": "Adding a language is adding its copy. Its words join the vocabulary",
     "file": "docs/spec/browse/README.md",
-    "line": 291
+    "line": 300
   },
   {
     "id": "BROWSE-59",
@@ -4117,7 +4117,7 @@
     "status": "SHIPPED",
     "text": "A synopsis shown on the home is cut by sentence, never by the box:",
     "file": "docs/spec/browse/README.md",
-    "line": 294
+    "line": 303
   },
   {
     "id": "BROWSE-60",
@@ -4127,7 +4127,7 @@
     "status": "SHIPPED",
     "text": "A rank is drawn as a shape in the display face, the same on a",
     "file": "docs/spec/browse/README.md",
-    "line": 298
+    "line": 307
   },
   {
     "id": "BROWSE-61",
@@ -4137,7 +4137,7 @@
     "status": "SHIPPED",
     "text": "While a scan runs, the home gains each title as the scan matches it,",
     "file": "docs/spec/browse/README.md",
-    "line": 172
+    "line": 181
   },
   {
     "id": "BROWSE-62",
@@ -4147,7 +4147,7 @@
     "status": "SHIPPED",
     "text": "The home, search and a person's page obey the viewer's maturity",
     "file": "docs/spec/browse/README.md",
-    "line": 219
+    "line": 228
   },
   {
     "id": "BROWSE-63",
@@ -4157,7 +4157,7 @@
     "status": "SHIPPED",
     "text": "Under a maturity ceiling, a person's page lists only the titles the",
     "file": "docs/spec/browse/README.md",
-    "line": 313
+    "line": 322
   },
   {
     "id": "BROWSE-64",
@@ -4167,7 +4167,7 @@
     "status": "SHIPPED",
     "text": "The Films and Series pages filter by audio language and by subtitle",
     "file": "docs/spec/browse/README.md",
-    "line": 242
+    "line": 251
   },
   {
     "id": "BROWSE-65",
@@ -4177,7 +4177,7 @@
     "status": "SHIPPED",
     "text": "A subtitle file beside a video, and a subtitle downloaded for it,",
     "file": "docs/spec/browse/README.md",
-    "line": 249
+    "line": 258
   },
   {
     "id": "BROWSE-66",
@@ -4187,7 +4187,7 @@
     "status": "SHIPPED",
     "text": "With both filters set, a series passes only when one of its episodes",
     "file": "docs/spec/browse/README.md",
-    "line": 253
+    "line": 262
   },
   {
     "id": "BROWSE-67",
@@ -4197,7 +4197,7 @@
     "status": "SHIPPED",
     "text": "A viewer who may request titles searches TMDB as well as the",
     "file": "docs/spec/browse/README.md",
-    "line": 233
+    "line": 242
   },
   {
     "id": "BROWSE-68",
@@ -4217,7 +4217,7 @@
     "status": "SHIPPED",
     "text": "The Films page and the Series page lay sections across their grid,",
     "file": "docs/spec/browse/README.md",
-    "line": 260
+    "line": 269
   },
   {
     "id": "BROWSE-70",
@@ -4227,7 +4227,7 @@
     "status": "SHIPPED",
     "text": "A section is a title of that kind picked for the viewer, a collection",
     "file": "docs/spec/browse/README.md",
-    "line": 266
+    "line": 275
   },
   {
     "id": "BROWSE-71",
@@ -4237,7 +4237,7 @@
     "status": "SHIPPED",
     "text": "A section shows only titles the grid holds as filtered, none another",
     "file": "docs/spec/browse/README.md",
-    "line": 273
+    "line": 282
   },
   {
     "id": "BROWSE-72",
@@ -4247,7 +4247,7 @@
     "status": "SHIPPED",
     "text": "What the sections pick turns once a day, at the viewer's midnight, and",
     "file": "docs/spec/browse/README.md",
-    "line": 277
+    "line": 286
   },
   {
     "id": "BROWSE-73",
@@ -4268,6 +4268,26 @@
     "text": "Saying so counts against what the title is twice as much as dropping a",
     "file": "docs/spec/browse/README.md",
     "line": 101
+  },
+  {
+    "id": "BROWSE-75",
+    "domain": "BROWSE",
+    "space": "browse",
+    "number": 75,
+    "status": "AGREED",
+    "text": "A viewer can rate a title from its page on every surface with one",
+    "file": "docs/spec/browse/README.md",
+    "line": 104
+  },
+  {
+    "id": "BROWSE-76",
+    "domain": "BROWSE",
+    "space": "browse",
+    "number": 76,
+    "status": "AGREED",
+    "text": "A title the viewer likes counts for what it is as much as one they",
+    "file": "docs/spec/browse/README.md",
+    "line": 109
   },
   {
     "id": "DISC-1",

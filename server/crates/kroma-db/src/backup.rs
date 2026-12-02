@@ -53,7 +53,7 @@ const TABLES: &[&str] = &[
     "progress",
     "watched",
     "my_list",
-    "not_interested",
+    "reactions",
     "passkeys",
     "identities",
     "join_requests",
