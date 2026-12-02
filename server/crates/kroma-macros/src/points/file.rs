@@ -56,7 +56,7 @@ pub(super) fn parse(json: &str) -> Result<Contract, String> {
     let root = keyed(
         &file,
         "the file",
-        &["$schema", "definer", "points", "types"],
+        &["$schema", "definer", "points", "slots", "types"],
     )?;
     let points = entries(root, "points")?
         .into_iter()

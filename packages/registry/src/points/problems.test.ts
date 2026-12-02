@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Manifest } from '../manifest/v3.ts';
-import { contract, method, point } from './contract.fixture.ts';
+import { contract, method, point, slot } from './contract.fixture.ts';
 import type { PointsFile } from './file.ts';
 import { definerFindings, pinAgainstSource, pinFindings, releaseFindings } from './problems.ts';
 
@@ -159,6 +159,20 @@ describe('pinAgainstSource', () => {
       'error points/tv.acme.engines.json files: differs from the definer at the same revision (files/read ask.note field removed)',
     ]);
   });
+
+  it('holds each slot of a pin to its definer as it holds a point', () => {
+    const pin = contract();
+    pin.slots = { ...pin.slots, gone: { ...slot(pin, 'client.settings') } };
+    const source = contract();
+    slot(source, 'client.settings').revision = 2;
+    source.types.ClientSettings = { fields: { clientId: 'string', readOnly: 'bool' } };
+
+    expect(texts(pinAgainstSource(pin, source))).toEqual([
+      'error points/tv.acme.engines.json slot client.settings: the definer broke major 1 (slot client.settings props.state field removed; slot client.settings props.labels field removed)',
+      'note points/tv.acme.engines.json slot client.settings: 1 revision(s) behind; `kroma point sync` takes them',
+      'error points/tv.acme.engines.json slot gone: the definer no longer defines it',
+    ]);
+  });
 });
 
 describe('releaseFindings', () => {
@@ -199,5 +213,28 @@ describe('releaseFindings', () => {
     expect(texts(releaseFindings(released, current, tag))).toEqual([
       "error tv.acme.engines/files: major 1 is below tv.acme.engines@1.0.0's 2",
     ]);
+  });
+
+  it('asks a slot for a major when its props break, and takes a new revision when they grow', () => {
+    const current = contract();
+    current.types.ClientSettings = {
+      fields: { clientId: 'u64', readOnly: 'bool', note: 'string?' },
+    };
+    const grown = contract();
+    grown.types.ClientSettings = {
+      fields: {
+        clientId: 'string',
+        readOnly: 'bool',
+        state: 'State?',
+        labels: '{[u32]}',
+        note: 'string?',
+      },
+    };
+    slot(grown, 'client.settings').revision = 2;
+
+    expect(texts(releaseFindings(contract(), current, tag))).toEqual([
+      'error slot tv.acme.engines/client.settings: breaks major 1 since tv.acme.engines@1.0.0 (slot client.settings props.state field removed; slot client.settings props.labels field removed; slot client.settings props.clientId string became u64); bump version',
+    ]);
+    expect(releaseFindings(contract(), grown, tag)).toEqual([]);
   });
 });

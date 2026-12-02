@@ -30,6 +30,20 @@ function moduleAt(name: string, id: string, entry?: string): void {
   writeFileSync(join(at, 'ui', 'src', 'module.tsx'), entry);
 }
 
+const SETTINGS = 'tv.acme.torrents/client.settings';
+
+function fillerAt(name: string, id: string): string {
+  moduleAt(name, id);
+  const at = join(dir, 'modules', name);
+  const manifest = {
+    ...manifestOf(id),
+    engines: { server: '>=0.1.40' },
+    ui: { [SETTINGS]: [{ id: 'advanced' }] },
+  };
+  writeFileSync(join(at, 'module.json'), JSON.stringify(manifest));
+  return at;
+}
+
 function crateAt(name: string, cargoToml: string): void {
   mkdirSync(join(dir, 'modules', name, 'server'), { recursive: true });
   writeFileSync(join(dir, 'modules', name, 'server', 'Cargo.toml'), cargoToml);
@@ -66,6 +80,36 @@ describe('checkCommand', () => {
     modules();
     moduleAt('notes', 'tv.acme.notes');
     moduleAt('lists', 'tv.acme.lists');
+
+    const code = await checkCommand({ dirs: [], rust: false, ts: false, cwd: dir });
+
+    expect(code).toBe(0);
+  });
+
+  it('refuses a slot of another module the module holds no contract for', async () => {
+    modules();
+    fillerAt('qbit', 'tv.acme.qbit');
+
+    const code = await checkCommand({ dirs: [], rust: false, ts: false, cwd: dir });
+
+    expect(code).toBe(1);
+    expect(said()).toContain(
+      `tv.acme.qbit: ui: "${SETTINGS}": no points/tv.acme.torrents.json, the contract that opens it; run \`kroma point add tv.acme.torrents\``,
+    );
+  });
+
+  it('accepts a slot of another module that its pinned contract opens as a panel', async () => {
+    modules();
+    const at = fillerAt('qbit', 'tv.acme.qbit');
+    mkdirSync(join(at, 'points'));
+    const slot = { kind: 'panel', version: 1, revision: 1, props: 'Settings' };
+    const contract = {
+      definer: 'tv.acme.torrents',
+      points: {},
+      slots: { 'client.settings': slot },
+      types: { Settings: { fields: { clientId: 'string' } } },
+    };
+    writeFileSync(join(at, 'points', 'tv.acme.torrents.json'), JSON.stringify(contract));
 
     const code = await checkCommand({ dirs: [], rust: false, ts: false, cwd: dir });
 

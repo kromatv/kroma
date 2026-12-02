@@ -8,8 +8,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { AdminHostProvider } from './admin/context';
 import { defineModule } from './define';
 import { ModuleRegistry } from './registry';
-import { useModuleApi } from './scope';
+import { useModuleApi, useScopedModuleId } from './scope';
 import { ModuleSlot, ModuleSlotProvider } from './slot';
+import { moduleHost } from './testing';
 
 const MANIFEST = { id: 'tv.kroma.acq', version: '1.0.0' };
 
@@ -226,5 +227,50 @@ describe('ModuleSlot', () => {
 
     expect(screen.getByText('a:Alien')).toBeTruthy();
     expect(screen.getByText('on its way')).toBeTruthy();
+  });
+});
+
+function ClientSettings({ clientId }: Readonly<{ clientId: string }>) {
+  return <span>{`${useScopedModuleId()}:${clientId}`}</span>;
+}
+
+function filler(id: string, dependencies?: Record<string, string>) {
+  return defineModule(
+    { ...MANIFEST, id, dependencies },
+    { slots: { 'tv.kroma.test/client.settings': ClientSettings } },
+  );
+}
+
+function openSettings(registry: ModuleRegistry) {
+  return render(
+    <ModuleSlotProvider registry={registry}>
+      <ModuleSlot
+        name="tv.kroma.test/client.settings"
+        clientId="c1"
+        readOnly={false}
+        fallback={<span>no module fills it</span>}
+      />
+    </ModuleSlotProvider>,
+    { wrapper: moduleHost().wrapper },
+  );
+}
+
+describe('ModuleSlot, for a slot a module opens in its own page', () => {
+  it('draws each module that fills it in its own scope, in dependency order, with the page props', () => {
+    const registry = new ModuleRegistry()
+      .register(filler('tv.acme.extra', { 'tv.acme.qbit': '*' }))
+      .register(filler('tv.acme.qbit'));
+
+    const { container } = openSettings(registry);
+
+    expect(container.textContent).toBe('tv.acme.qbit:c1tv.acme.extra:c1');
+  });
+
+  it('falls back when the modules registered fill only core slots', () => {
+    const registry = new ModuleRegistry().register(mod('tv.acme.qbit', 'qbit'));
+
+    openSettings(registry);
+
+    expect(screen.getByText('no module fills it')).toBeTruthy();
   });
 });

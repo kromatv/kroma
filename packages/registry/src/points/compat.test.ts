@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { changesOf, compat } from './compat.ts';
-import { contract, method, point } from './contract.fixture.ts';
+import { changesOf, compat, slotChangesOf } from './compat.ts';
+import { contract, method, point, slot } from './contract.fixture.ts';
 
 const levels = (changes: { level: string; at: string; what: string }[]) =>
   changes.map((c) => `${c.level} ${c.at}: ${c.what}`);
@@ -175,5 +175,38 @@ describe('compat', () => {
     expect(levels(compat(contract(), next))).toEqual([
       'breaking client/ping ask: the ask changed shape',
     ]);
+  });
+
+  it('reads a slot added as additive and one removed as breaking', () => {
+    const next = contract();
+    next.slots = { 'client.status': { ...slot(next, 'client.settings'), props: 'Status' } };
+
+    expect(levels(compat(contract(), next))).toEqual([
+      'breaking slot client.settings: removed',
+      'additive slot client.status: added',
+    ]);
+  });
+
+  it('reads the props of a slot as fields, apart from the changes of every point', () => {
+    const next = contract();
+    slot(next, 'client.settings').props = 'Settings';
+    next.types.Settings = {
+      fields: {
+        clientId: 'u64',
+        readOnly: 'bool',
+        state: 'State?',
+        labels: '{[u32]}',
+        note: 'string?',
+      },
+    };
+    method(next, 'client', 'ping').optional = true;
+
+    const changes = compat(contract(), next);
+
+    expect(levels(slotChangesOf(changes, 'client.settings'))).toEqual([
+      'breaking slot client.settings props.clientId: string became u64',
+      'additive slot client.settings props.note: field added',
+    ]);
+    expect(levels(changesOf(changes, 'client'))).toEqual(['breaking client/ping: became optional']);
   });
 });

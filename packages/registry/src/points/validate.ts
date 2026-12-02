@@ -1,4 +1,5 @@
-import type { PointsFile } from './file.ts';
+import { slotAt } from './compat.ts';
+import type { PointsFile, TypeDef } from './file.ts';
 import { type Expr, type Primitive, parseExpr, refsOf } from './expr.ts';
 import { envelopeOf, fieldSpec, type Fields, methodsOf, type Shape, shapeOf } from './model.ts';
 import { exampleProblems } from './values.ts';
@@ -140,38 +141,59 @@ function edgesOf(file: PointsFile): Map<string, string[]> {
   return edges;
 }
 
-function containsItself(edges: Map<string, string[]>, name: string): boolean {
+function reachedFrom(edges: Map<string, string[]>, name: string): Set<string> {
   const seen = new Set<string>();
   const queue = [...(edges.get(name) ?? [])];
   for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
-    if (next === name) {
-      return true;
-    }
     if (!seen.has(next)) {
       seen.add(next);
       queue.push(...(edges.get(next) ?? []));
     }
   }
-  return false;
+  return seen;
 }
 
 function recursionProblems(file: PointsFile): string[] {
   const edges = edgesOf(file);
   return Object.keys(file.types)
-    .filter((name) => containsItself(edges, name))
+    .filter((name) => reachedFrom(edges, name).has(name))
     .map((name) => `${name}: a type may not contain itself`);
+}
+
+const isUnion = (def: TypeDef | undefined): boolean =>
+  def !== undefined && shapeOf(def).shape === 'union';
+
+function propsProblems(at: string, props: string, file: PointsFile): string[] {
+  const def = file.types[props];
+  if (!def) {
+    return [`${at}: no type is named "${props}"`];
+  }
+  if (shapeOf(def).shape !== 'struct') {
+    return [`${at}: its props "${props}" are not a struct`];
+  }
+  return [...reachedFrom(edgesOf(file), props)]
+    .filter((name) => isUnion(file.types[name]))
+    .map((name) => `${at}: its props reach "${name}", a union, which a slot does not hand`);
+}
+
+function openedSlotProblems(file: PointsFile): string[] {
+  return Object.entries(file.slots ?? {}).flatMap(([local, slot]) =>
+    propsProblems(slotAt(local), slot.props, file),
+  );
 }
 
 /** What is wrong with a contract file that zod has already parsed: an
  *  expression that does not parse or names no type, `bytes` or `unit` out of
  *  place, a recursive or reserved type, an enum or tagged union without a
- *  valid `other`, and an example that does not fit its method. */
+ *  valid `other`, a slot whose props are not a struct or reach a union, and
+ *  an example that does not fit its method. */
 export function fileProblems(file: PointsFile): string[] {
   const slots = [...methodSlots(file), ...typeSlots(file)];
   const problems = [
     ...slots.flatMap((slot) => slotProblems(slot, file)),
     ...shapeProblems(file),
     ...recursionProblems(file),
+    ...openedSlotProblems(file),
   ];
   return problems.length > 0 ? problems : exampleProblems(file);
 }

@@ -1,5 +1,5 @@
 import type { Manifest } from '../manifest/manifest.ts';
-import { type Change, changesOf, compat } from './compat.ts';
+import { type Change, changesOf, compat, slotAt, slotChangesOf } from './compat.ts';
 import { CORE_DEFINER, type PointContract, type PointsFile, splitPoint } from './file.ts';
 
 /** One thing `kroma check` reports about a module's contracts. An error fails
@@ -162,14 +162,58 @@ export function pinFindings(manifest: Manifest, pins: ReadonlyMap<string, Points
   return [...unpinned(missing), ...found];
 }
 
+interface Versions {
+  version: number;
+  revision: number;
+}
+
 interface Against {
   at: string;
-  old: PointContract;
-  now: PointContract | undefined;
+  old: Versions;
+  now: Versions | undefined;
   changes: Change[];
 }
 
-type Pair = Against & { now: PointContract };
+type Pair = Against & { now: Versions };
+
+interface Where {
+  point: (local: string) => string;
+  slot: (local: string) => string;
+}
+
+interface Section {
+  old: Readonly<Record<string, Versions>>;
+  next: Readonly<Record<string, Versions>>;
+  at: (local: string) => string;
+  changes: (local: string) => Change[];
+}
+
+function sectionPairs({ old, next, at, changes }: Section): Against[] {
+  return Object.entries(old).map(([local, contract]) => ({
+    at: at(local),
+    old: contract,
+    now: next[local],
+    changes: changes(local),
+  }));
+}
+
+function against(old: PointsFile, next: PointsFile, where: Where): Against[] {
+  const changes = compat(old, next);
+  return [
+    ...sectionPairs({
+      old: old.points,
+      next: next.points,
+      at: where.point,
+      changes: (local) => changesOf(changes, local),
+    }),
+    ...sectionPairs({
+      old: old.slots ?? {},
+      next: next.slots ?? {},
+      at: where.slot,
+      changes: (local) => slotChangesOf(changes, local),
+    }),
+  ];
+}
 
 function samePinFindings({ at, old, now, changes }: Pair): Finding[] {
   if (old.revision > now.revision) {
@@ -202,15 +246,11 @@ function pinnedFindings(pair: Against): Finding[] {
 /** How a pinned copy stands against the definer's file: behind it (a note), or
  *  broken by it within one major, or edited by hand (errors). */
 export function pinAgainstSource(pin: PointsFile, source: PointsFile): Finding[] {
-  const changes = compat(pin, source);
-  return Object.entries(pin.points).flatMap(([name, old]) =>
-    pinnedFindings({
-      at: `points/${pin.definer}.json ${name}`,
-      old,
-      now: source.points[name],
-      changes: changesOf(changes, name),
-    }),
-  );
+  const file = `points/${pin.definer}.json`;
+  return against(pin, source, {
+    point: (local) => `${file} ${local}`,
+    slot: (local) => `${file} ${slotAt(local)}`,
+  }).flatMap(pinnedFindings);
 }
 
 function releasedFindings(pair: Against, tag: string): Finding[] {
@@ -235,16 +275,8 @@ function releasedFindings(pair: Against, tag: string): Finding[] {
 /** How a definer's file stands against the one it released at `tag`: a
  *  breaking change needs a new major, and any other change a new revision. */
 export function releaseFindings(released: PointsFile, current: PointsFile, tag: string): Finding[] {
-  const changes = compat(released, current);
-  return Object.entries(released.points).flatMap(([name, old]) =>
-    releasedFindings(
-      {
-        at: `${current.definer}/${name}`,
-        old,
-        now: current.points[name],
-        changes: changesOf(changes, name),
-      },
-      tag,
-    ),
-  );
+  return against(released, current, {
+    point: (local) => `${current.definer}/${local}`,
+    slot: (local) => slotAt(`${current.definer}/${local}`),
+  }).flatMap((pair) => releasedFindings(pair, tag));
 }

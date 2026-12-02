@@ -38,6 +38,16 @@ describe('uiCheckProblems', () => {
       'tv.acme.notes: ui: "title.panel" is not a slot the core opens',
     ]);
   });
+
+  it('names a slot of another module the lookup refuses, under the module id', () => {
+    const ui = { 'tv.acme.torrents/client.settings': [{ id: 'advanced' }] };
+
+    const problems = uiCheckProblems(notes({ ui, engines: { server: '>=0.1.40' } }), (name) => ({
+      problem: `ui: "${name}": unopened`,
+    }));
+
+    expect(problems).toEqual(['tv.acme.notes: ui: "tv.acme.torrents/client.settings": unopened']);
+  });
 });
 
 describe('actionLabelProblems', () => {

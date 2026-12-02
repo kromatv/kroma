@@ -55,6 +55,17 @@ export function contractsOf(moduleDir: string): Map<string, ReadContract> {
   );
 }
 
+/** The files of `contracts` that read and checked clean, by definer. */
+export function filesOf(contracts: ReadonlyMap<string, ReadContract>): Map<string, PointsFile> {
+  const files = new Map<string, PointsFile>();
+  for (const [definer, read] of contracts) {
+    if (read.file) {
+      files.set(definer, read.file);
+    }
+  }
+  return files;
+}
+
 /** Where the definer's own contract file is: in this repository when the
  *  module is in it, else the copy the SDK shipped. `null` when neither has it. */
 export function sourcePath(definer: string, cwd: string): string | null {

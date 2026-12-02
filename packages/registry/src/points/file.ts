@@ -86,12 +86,29 @@ export const PointContract = z.strictObject({
 });
 export type PointContract = z.infer<typeof PointContract>;
 
+const SlotLocal = z
+  .string()
+  .regex(/^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)*$/, 'not kebab-case words joined by dots');
+
+/** A place the definer's own pages open for other modules to fill, named
+ *  `<definer>/<local name>` in a filler's `ui`. Only a panel for now: a
+ *  component drawn with the props `props` names, a struct type of the file. */
+export const SlotContract = z.strictObject({
+  kind: z.enum(['panel']).describe('What the slot takes: panel, a component.'),
+  version: z.number().int().positive().describe('The major: +1 for each breaking change.'),
+  revision: z.number().int().positive().describe('+1 for each additive change within the major.'),
+  props: TypeName.describe('The struct type of this file the slot hands each component.'),
+  doc: Doc.optional(),
+});
+export type SlotContract = z.infer<typeof SlotContract>;
+
 /** One definer's contract file: `points/<definer>.json`, the source in the
  *  definer's module and a pinned copy in every module that speaks it. */
 export const PointsFile = z.strictObject({
   $schema: z.string().optional(),
   definer: z.union([z.literal(CORE_DEFINER), z.string().regex(REVERSE_DNS_ID)]),
   points: z.record(Kebab, PointContract),
+  slots: z.record(SlotLocal, SlotContract).optional(),
   types: z.record(TypeName, TypeDef).default({}),
 });
 export type PointsFile = z.infer<typeof PointsFile>;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contract, method, point } from './contract.fixture.ts';
+import { contract, method, point, slot } from './contract.fixture.ts';
 import { PointsFile } from './file.ts';
 import { fileProblems } from './validate.ts';
 
@@ -28,6 +28,17 @@ describe('PointsFile', () => {
     ).toThrow();
     expect(() => PointsFile.parse({ ...base, types: { status: { fields: {} } } })).toThrow();
     expect(() => PointsFile.parse({ ...base, definer: 'Torrents' })).toThrow();
+  });
+
+  it('refuses a slot name that is not dotted kebab-case, and a slot that is not a panel', () => {
+    const base = contract();
+    const settings = slot(base, 'client.settings');
+
+    expect(() => PointsFile.parse({ ...base, slots: { 'Client.settings': settings } })).toThrow();
+    expect(() => PointsFile.parse({ ...base, slots: { 'client.': settings } })).toThrow();
+    expect(() =>
+      PointsFile.parse({ ...base, slots: { 'client.settings': { ...settings, kind: 'action' } } }),
+    ).toThrow();
   });
 });
 
@@ -84,6 +95,23 @@ describe('fileProblems', () => {
       'Target: only a union with a tag has an other',
       'Outcome: a union with a tag needs an other, the unit variant an unknown tag reads as',
       'Kind: other "a" is not a unit variant',
+    ]);
+  });
+
+  it('holds the props of a slot to a struct of the file that reaches no union', () => {
+    const file = contract();
+    file.slots = {
+      missing: { kind: 'panel', version: 1, revision: 1, props: 'Settings' },
+      'by-state': { kind: 'panel', version: 1, revision: 1, props: 'State' },
+      'with-target': { kind: 'panel', version: 1, revision: 1, props: 'Pick' },
+    };
+    file.types.Pick = { fields: { targets: '[Picked]' } };
+    file.types.Picked = { fields: { target: 'Target?' } };
+
+    expect(fileProblems(file)).toEqual([
+      'slot missing: no type is named "Settings"',
+      'slot by-state: its props "State" are not a struct',
+      'slot with-target: its props reach "Target", a union, which a slot does not hand',
     ]);
   });
 });

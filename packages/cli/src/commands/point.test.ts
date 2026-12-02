@@ -37,6 +37,15 @@ describe('manifestEntries', () => {
       'consumes:    { "point": "tv.acme.engines/client", "version": "^1" }',
     ]);
   });
+
+  it('gives each slot the contract opens a ui entry to fill it', () => {
+    const slot = { kind: 'panel', version: 1, revision: 1, props: 'Ref' };
+    const file = PointsFile.parse({ ...contractOf(ENGINES), slots: { 'client.settings': slot } });
+
+    expect(manifestEntries(file).at(-1)).toBe(
+      'ui:          { "tv.acme.engines/client.settings": [{ "id": "<your id>" }] }',
+    );
+  });
 });
 
 describe('pointAdd', () => {

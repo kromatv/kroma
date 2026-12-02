@@ -7,6 +7,7 @@ import {
   notificationsProblem,
   optionalDependenciesOf,
   satisfies,
+  slotLookup,
 } from '@kromatv/registry';
 import { writeApiClient } from '../api/api-client';
 import { coreGrantProblem } from '../bundle/core-engine';
@@ -16,6 +17,7 @@ import { exec } from '../exec';
 import { findProjects, type Project } from '../project';
 import { catalogsOf, writeMessageTypes } from './i18n';
 import { lockMigrations, migrationProblems } from './migrations';
+import { contractsOf, filesOf } from '../point-files';
 import { pointProblems } from './points-check';
 import { versions } from '../scaffold/plan';
 import { floorBeyondRelease } from '../server-floor';
@@ -227,9 +229,10 @@ async function projectProblems(
   }
   const messages = catalogsOf(project);
   const catalogs = readCatalogs(messages);
+  const slots = slotLookup(filesOf(contractsOf(project.dir)), project.manifest.id);
   return [
     ...notificationProblems(project.manifest, catalogs, messages.layout),
-    ...uiCheckProblems(project.manifest),
+    ...uiCheckProblems(project.manifest, slots),
     ...actionLabelProblems(project.manifest, catalogs, messages.layout),
     ...migrationProblems(project),
     ...pointProblems(project),
@@ -238,8 +241,8 @@ async function projectProblems(
 }
 
 /** `kroma check`: every manifest valid and unique, its notification types
- *  worded in every catalog, its `ui` naming slots the core opens and its action
- *  labels worded, every migration in its lock and unchanged since,
+ *  worded in every catalog, its `ui` naming slots the core or a pinned contract
+ *  opens and its action labels worded, every migration in its lock and unchanged since,
  *  its point contracts valid and in step with the manifest and their definers,
  *  the generated client current, the frontend typed and its imports in bounds,
  *  the crate clean under clippy here and for the component target. `fix` locks

@@ -1,4 +1,4 @@
-import { type MethodDef, type PointContract, PointsFile } from './file.ts';
+import { type MethodDef, type PointContract, PointsFile, type SlotContract } from './file.ts';
 
 /** A small contract with one point of each kind of method, read fresh each call
  *  so a test can change it freely. */
@@ -47,6 +47,9 @@ function types(): unknown {
         lifetime_downloaded_bytes: { type: 'u64', aliases: ['downloaded_bytes'] },
       },
     },
+    ClientSettings: {
+      fields: { clientId: 'string', readOnly: 'bool', state: 'State?', labels: '{[u32]}' },
+    },
     Target: { union: { Magnet: 'string', Torrent: { fields: { url: 'string' } } } },
     Outcome: {
       union: { done: 'Ref', pending: 'unit', other: 'unit' },
@@ -62,6 +65,15 @@ export function contract(): PointsFile {
   return PointsFile.parse({
     definer: 'tv.acme.engines',
     points: { client: client(), files },
+    slots: {
+      'client.settings': {
+        kind: 'panel',
+        version: 1,
+        revision: 1,
+        props: 'ClientSettings',
+        doc: "A client's own settings.",
+      },
+    },
     types: types(),
   });
 }
@@ -71,6 +83,15 @@ export function point(file: PointsFile, name: string): PointContract {
   const found = file.points[name];
   if (!found) {
     throw new Error(`the fixture has no point ${name}`);
+  }
+  return found;
+}
+
+/** The slot `name` of `file`, which a test knows is there. */
+export function slot(file: PointsFile, name: string): SlotContract {
+  const found = file.slots?.[name];
+  if (!found) {
+    throw new Error(`the fixture has no slot ${name}`);
   }
   return found;
 }

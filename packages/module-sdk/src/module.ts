@@ -46,12 +46,15 @@ export interface SlotContribution<Name extends SlotName = SlotName> {
 }
 
 /**
- * Every slot a core page opens, and what it hands whoever fills it.
+ * Every slot a page opens, and what it hands whoever fills it.
  *
  * Declared here so both sides typecheck against one definition: a core page
  * cannot pass props no module expects, and a module cannot claim a slot that
- * does not exist. Adding a slot is a change to this map and to `CORE_SLOTS` in
- * `@kromatv/registry`, which a type test keeps in step with it.
+ * does not exist. Adding a core slot is a change to this map and to
+ * `CORE_SLOTS` in `@kromatv/registry`, which a type test keeps in step with it.
+ * A slot a module opens, `<its id>/<name>`, is added to it by the `slots.d.ts`
+ * kroma writes into each module that opens or fills it, from the definer's
+ * contract.
  */
 export interface SlotProps {
   /** The acquisition half of the admin request page: search for releases of

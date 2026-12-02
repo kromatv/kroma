@@ -11,6 +11,7 @@ import {
 } from '@kromatv/registry';
 import {
   contractsOf,
+  filesOf,
   parseContract,
   POINTS_DIR,
   type ReadContract,
@@ -41,12 +42,7 @@ function usable(
   contracts: ReadonlyMap<string, ReadContract>,
   dir: string,
 ): Map<string, PointsFile> {
-  const files = new Map<string, PointsFile>();
-  for (const [definer, read] of contracts) {
-    if (read.file) {
-      files.set(definer, read.file);
-    }
-  }
+  const files = filesOf(contracts);
   const core = files.has(CORE_DEFINER) ? null : sourcePath(CORE_DEFINER, dir);
   const shipped = core ? readContract(core).file : null;
   if (shipped) {
