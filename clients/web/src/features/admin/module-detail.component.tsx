@@ -38,7 +38,7 @@ import {
   Problems,
 } from '#web/features/admin/module-identity';
 import { InstallModal } from '#web/features/admin/module-install.component';
-import { ModulePlacesSection } from '#web/features/admin/module-places-section.component';
+import { DetailPlaces } from '#web/features/admin/module-places-section.component';
 import { ModuleLogs } from '#web/features/admin/module-logs.component';
 import { ModuleNetwork } from '#web/features/admin/module-network.component';
 import { useModuleRestart, useStoreOps } from '#web/features/admin/module-ops';
@@ -145,10 +145,7 @@ function ModuleDetailInner({ id }: Readonly<{ id: string }>) {
             <Meta rows={metaRows} />
             {restartable ? <RestartCallout module={restartable} restart={restart} /> : null}
             <DepsSection installed={installed} entry={entry} all={all} />
-            <ModulePlacesSection
-              source={installed ?? entry}
-              known={[...all, ...(catalog?.modules ?? [])]}
-            />
+            <DetailPlaces installed={installed} entry={entry} all={all} catalog={catalog} />
             <Addons id={id} catalog={catalog} />
             <InstalledSections installed={installed} id={id} />
           </Surface>

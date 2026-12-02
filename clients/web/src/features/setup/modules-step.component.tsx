@@ -97,42 +97,23 @@ function OfferIcon({ icon }: Readonly<{ icon: Offer['module']['icon'] }>) {
   );
 }
 
-function OfferReach({ offer }: Readonly<{ offer: Offer }>) {
+function useOfferNotes(offer: Offer): string[] {
   const t = useT();
+  const nameOf = nameAmong(useOffers().data?.modules ?? [], useLocale());
   const reach = offerReach(offer, t);
-  if (reach.length === 0) {
-    return null;
-  }
-  return (
-    <Text variant="meta" color="textDim" lines={2}>
-      {t('setup.modulesReaches', { list: listOf(reach, t) })}
-    </Text>
-  );
-}
-
-function OfferPlaces({ offer }: Readonly<{ offer: Offer }>) {
-  const t = useT();
-  const locale = useLocale();
-  const { data } = useOffers();
-  const nameOf = nameAmong(data?.modules ?? [], locale);
-  const labels = modulePlaces(offer.module, { t, nameOf }).map(({ label }) => label);
-  if (labels.length === 0) {
-    return null;
-  }
-  return (
-    <Text variant="meta" color="textDim" lines={2}>
-      {t('admin.modulePlaces.appearsIn', { list: listOf(labels, t) })}
-    </Text>
-  );
+  const places = modulePlaces(offer.module, { t, nameOf }).map(({ label }) => label);
+  return [
+    ...(reach.length > 0 ? [t('setup.modulesReaches', { list: listOf(reach, t) })] : []),
+    ...(places.length > 0 ? [t('admin.modulePlaces.appearsIn', { list: listOf(places, t) })] : []),
+  ];
 }
 
 function OfferNotes({ offer }: Readonly<{ offer: Offer }>) {
-  return (
-    <>
-      <OfferReach offer={offer} />
-      <OfferPlaces offer={offer} />
-    </>
-  );
+  return useOfferNotes(offer).map((note) => (
+    <Text key={note} variant="meta" color="textDim" lines={2}>
+      {note}
+    </Text>
+  ));
 }
 
 function OfferRow({ offer, state, onToggle }: Readonly<OfferRowProps>) {

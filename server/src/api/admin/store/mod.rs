@@ -269,10 +269,14 @@ async fn inspect_upload(
         .installed_manifests()
         .into_iter()
         .find(|m| m.id == manifest.id);
-    let widens = installed
-        .as_ref()
-        .is_some_and(|installed| manifest.asks_more_than(installed));
-    Ok(Json(json!({
+    Ok(Json(inspection(&manifest, installed.as_ref())).into_response())
+}
+
+fn inspection(
+    manifest: &kroma_module_manifest::ModuleManifest,
+    installed: Option<&kroma_module_manifest::ModuleManifest>,
+) -> Value {
+    json!({
         "id": manifest.id,
         "name": manifest.name,
         "version": manifest.version,
@@ -282,10 +286,9 @@ async fn inspect_upload(
         "helpers": manifest.helpers,
         "ui": manifest.ui,
         "contributes": manifest.contributes,
-        "installedVersion": installed.map(|m| m.version),
-        "widensPermissions": widens,
-    }))
-    .into_response())
+        "installedVersion": installed.map(|m| &m.version),
+        "widensPermissions": installed.is_some_and(|installed| manifest.asks_more_than(installed)),
+    })
 }
 
 fn installed_json(manifest: &kroma_module_manifest::ModuleManifest) -> Json<Value> {

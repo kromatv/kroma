@@ -1,3 +1,4 @@
+import type { StoreModule } from '@kromatv/client/modules';
 import { useLocale, useT } from '@kromatv/ui';
 import { Box, Icon, type IconName, Row, Text } from '@kromatv/ui/kit';
 import type { AdminModule } from '#web/features/admin/module-api';
@@ -99,5 +100,27 @@ export function ModulePlacesSection({
       <Label>{words.t('admin.modulePlaces.title', { count: 1 })}</Label>
       <PlaceRows places={places} />
     </Box>
+  );
+}
+
+/** Where a module shows up, on its page in Admin → Modules: as installed when
+ *  it is, else as its catalog row says. Other modules' pages are named after
+ *  the installed modules and the catalog's. */
+export function DetailPlaces({
+  installed,
+  entry,
+  all,
+  catalog,
+}: Readonly<{
+  installed: AdminModule | undefined;
+  entry: StoreModule | undefined;
+  all: readonly AdminModule[];
+  catalog: { modules: StoreModule[] } | null | undefined;
+}>) {
+  return (
+    <ModulePlacesSection
+      source={installed ?? entry}
+      known={[...all, ...(catalog?.modules ?? [])]}
+    />
   );
 }
