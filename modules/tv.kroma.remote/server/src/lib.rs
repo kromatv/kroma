@@ -25,6 +25,7 @@ mod access;
 mod module;
 mod process;
 mod provision;
+mod registration;
 mod routes;
 mod supervise;
 #[cfg(test)]

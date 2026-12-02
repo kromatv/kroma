@@ -14,6 +14,8 @@
   "admin.remoteManaged": "Connecteur géré (Cloudflare Tunnel)",
   "admin.remoteManagedHint": "Facultatif. Si votre serveur n'a pas encore de tunnel, KROMA peut lancer et surveiller cloudflared pour le rendre joignable à une adresse HTTPS publique, sans redirection de port. Si vous avez déjà un tunnel (un conteneur partagé, un service système), laissez cette option désactivée et indiquez seulement l'adresse publique.",
   "admin.remoteNoLogs": "Aucun journal pour l'instant.",
+  "admin.remoteRefused": "Refusé par Cloudflare",
+  "admin.remoteRefusedHint": "Cloudflare refuse ce connecteur : {reason}. Copiez à nouveau le jeton de votre tunnel dans le tableau de bord Cloudflare.",
   "admin.remoteSaved": "Enregistré",
   "admin.remoteSince": "Depuis",
   "admin.remoteToken": "Jeton du tunnel",

@@ -8,8 +8,10 @@ export const RemoteStatus = z.object({
   binaryFound: z.boolean(),
   binaryVersion: z.string().nullish(),
   connecting: z.boolean(),
+  connections: z.number().int(),
   lastError: z.string().nullish(),
   logs: z.array(z.string()),
+  refusal: z.string().nullish(),
   running: z.boolean(),
   since: z.string().nullish(),
 });
