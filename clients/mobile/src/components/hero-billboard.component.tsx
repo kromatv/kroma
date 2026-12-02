@@ -11,13 +11,13 @@ import {
   typeSpec as textRoles,
   useStyles,
 } from '@kromatv/ui/kit';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { featuredAgeRating, featuredMetaLine } from '#mobile/lib/featured';
 import type { HomeEntry } from '#mobile/lib/home-sections';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters, useIsWide } from '#mobile/lib/layout';
+import { useMyList } from '#mobile/lib/my-list.hook';
 import { usePlay } from '#mobile/lib/play.hook';
 import { useClient } from '#mobile/lib/session';
 import { radius, spacing, type } from '#mobile/lib/theme';
@@ -43,7 +43,6 @@ export function HeroBillboard({
   const { width, height } = useWindowDimensions();
   const wideWindow = useIsWide();
   const gutters = useGutters();
-  const queryClient = useQueryClient();
 
   const media = entry.type === 'movie' ? entry.item : entry.show;
   const id = media.id;
@@ -59,13 +58,7 @@ export function HeroBillboard({
     ? (sizedImageUrl(backdrop, 1600) ?? sizedImageUrl(poster, 1600))
     : sizedImageUrl(poster, 780);
 
-  const myListQuery = client.query.playback.myList();
-  const myList = useQuery(myListQuery);
-  const inList = (myList.data ?? []).includes(id);
-  const toggleList = useMutation({
-    mutationFn: () => (inList ? client.playback.removeFromList(id) : client.playback.addToList(id)),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: myListQuery.queryKey }),
-  });
+  const { inList, toggle: toggleList } = useMyList(id);
 
   const play = () => {
     // A movie plays (here or on the TV being driven); a show has no single file,
@@ -116,7 +109,7 @@ export function HeroBillboard({
             onPress={play}
           />
           <Pressable
-            onPress={() => toggleList.mutate()}
+            onPress={toggleList}
             style={({ pressed }) => [s.listAction, pressed && s.listActionPressed]}
             accessibilityRole="button"
             accessibilityState={{ selected: inList }}

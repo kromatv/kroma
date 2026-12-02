@@ -5,9 +5,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const marks = vi.hoisted(() => ({ refused: false, toggle: vi.fn() }));
+const list = vi.hoisted(() => ({ inList: false, toggle: vi.fn() }));
 
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/not-interested.hook', () => ({ useNotInterested: () => marks }));
+vi.mock('#mobile/lib/my-list.hook', () => ({ useMyList: () => list }));
 vi.mock('#mobile/lib/use-trailer-link.hook', () => ({ useTrailerLink: () => null }));
 vi.mock('#mobile/lib/downloads', () => ({
   useDownloads: () => ({ stateFor: () => ({ status: 'none', progress: 0 }) }),
@@ -48,8 +50,6 @@ function actions(item: MediaItem, watched: Readonly<{ on: boolean; toggle(): voi
     <DetailActions
       playLabel="Play"
       onPlay={vi.fn()}
-      inList={false}
-      onToggleList={vi.fn()}
       watched={watched.on}
       onToggleWatched={watched.toggle}
       item={item}
@@ -73,6 +73,8 @@ function drawn(button: HTMLElement): string | undefined {
 beforeEach(() => {
   marks.refused = false;
   marks.toggle.mockClear();
+  list.inList = false;
+  list.toggle.mockClear();
 });
 
 afterEach(cleanup);
@@ -98,6 +100,16 @@ describe('the small toggles under a title', () => {
     actions(title('episode'), { on: false, toggle: vi.fn() });
 
     expect(screen.queryByText('content.notInterested')).toBeNull();
+  });
+
+  it('put a film on My List when pressed, and fill the bookmark once it is', () => {
+    list.inList = true;
+    actions(title('movie'), { on: false, toggle: vi.fn() });
+
+    fireEvent.click(toggleNamed('nav.myList'));
+
+    expect(list.toggle).toHaveBeenCalledOnce();
+    expect(drawn(toggleNamed('nav.myList'))).toBe('bookmark-filled');
   });
 
   it('mark a film watched when pressed, and fill the eye once it is', () => {
