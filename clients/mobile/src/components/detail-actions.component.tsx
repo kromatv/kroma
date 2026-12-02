@@ -7,6 +7,7 @@ import { Alert, Pressable } from 'react-native';
 import { CastSheet } from '#mobile/components/cast/cast-sheet.component';
 import { type DownloadState, useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
+import { useNotInterested } from '#mobile/lib/not-interested.hook';
 import { radius, spacing, type } from '#mobile/lib/theme';
 import { useTrailerLink } from '#mobile/lib/use-trailer-link.hook';
 
@@ -73,6 +74,51 @@ function DetailActionButton({
         onPress={onPress}
       />
     </Box>
+  );
+}
+
+function SecondaryToggle({
+  on,
+  icon,
+  onIcon,
+  label,
+  onPress,
+}: Readonly<{ on: boolean; icon: IconName; onIcon: IconName; label: string; onPress(): void }>) {
+  const s = useStyles(sDefinition);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      onPress={onPress}
+      style={({ pressed }) => [s.secondary, pressed && s.secondaryPressed]}
+    >
+      <Icon
+        name={on ? onIcon : icon}
+        size={24}
+        thickness={1.8}
+        color={on ? 'accentText' : undefined}
+      />
+      <Text lines={1} style={[s.secondaryLabel, on && s.secondaryActive]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function NotInterestedToggle({ item }: Readonly<{ item: MediaItem }>) {
+  const t = useT();
+  const { refused, toggle } = useNotInterested(item.id);
+  if (item.kind === 'episode') {
+    return null;
+  }
+  return (
+    <SecondaryToggle
+      on={refused}
+      icon="thumb-down"
+      onIcon="thumb-down-filled"
+      label={t('content.notInterested')}
+      onPress={toggle}
+    />
   );
 }
 
@@ -167,22 +213,15 @@ export function DetailActions({
           </Text>
         </Pressable>
         {onToggleWatched ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ selected: watched }}
+          <SecondaryToggle
+            on={watched === true}
+            icon="eye"
+            onIcon="eye-check"
+            label={t('content.watched')}
             onPress={onToggleWatched}
-            style={({ pressed }) => [s.secondary, pressed && s.secondaryPressed]}
-          >
-            {watched ? (
-              <Icon name="eye-check" size={24} thickness={1.8} color="accentText" />
-            ) : (
-              <Icon name="eye" size={24} thickness={1.8} />
-            )}
-            <Text lines={1} style={[s.secondaryLabel, watched && s.secondaryActive]}>
-              {t('content.watched')}
-            </Text>
-          </Pressable>
+          />
         ) : null}
+        <NotInterestedToggle item={item} />
         <Pressable
           accessibilityRole="button"
           onPress={() => devices.current?.present()}
