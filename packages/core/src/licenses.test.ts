@@ -4,6 +4,7 @@ import {
   matchingPackages,
   ofKind,
   packageKinds,
+  packageLinks,
   type ShippedPackage,
   shippedPackages,
 } from './licenses';
@@ -19,6 +20,18 @@ const entry = (name: string, more: Partial<LicenseEntry> = {}): LicenseEntry => 
 });
 
 const manifest = (entries: LicenseEntry[], texts: string[] = []): Licenses => ({ texts, entries });
+
+const shipped = (more: Partial<ShippedPackage>): ShippedPackage => ({
+  key: 'pkg',
+  kind: 'npm',
+  name: 'pkg',
+  version: '1.0.0',
+  license: 'MIT',
+  source: null,
+  texts: [],
+  surfaces: ['web'],
+  ...more,
+});
 
 describe('shippedPackages', () => {
   it('lists a package two builds ship once, under both', () => {
@@ -163,5 +176,61 @@ describe('ofKind', () => {
 
   it('keeps every package when no kind is chosen', () => {
     expect(ofKind(packages, null)).toBe(packages);
+  });
+});
+
+describe('packageLinks', () => {
+  it('links an npm package to its version on npm, then to its GitHub repository', () => {
+    const pkg = shipped({
+      name: '@babel/runtime',
+      version: '7.29.10',
+      source: 'https://github.com/babel/babel',
+    });
+
+    const links = packageLinks(pkg);
+
+    expect(links).toEqual([
+      { kind: 'npm', href: 'https://www.npmjs.com/package/@babel/runtime/v/7.29.10' },
+      { kind: 'github', href: 'https://github.com/babel/babel' },
+    ]);
+  });
+
+  it('links a crate to its version on crates.io and names a GitLab source', () => {
+    const pkg = shipped({
+      kind: 'crate',
+      name: 'serde',
+      version: '1.0.229',
+      source: 'https://gitlab.com/a/b',
+    });
+
+    const links = packageLinks(pkg);
+
+    expect(links).toEqual([
+      { kind: 'crates', href: 'https://crates.io/crates/serde/1.0.229' },
+      { kind: 'gitlab', href: 'https://gitlab.com/a/b' },
+    ]);
+  });
+
+  it('links a package with no version to its registry page, and any other source as a source', () => {
+    const pkg = shipped({
+      name: 'lezer',
+      version: null,
+      source: 'https://code.haverbeke.berlin/lezer',
+    });
+
+    const links = packageLinks(pkg);
+
+    expect(links).toEqual([
+      { kind: 'npm', href: 'https://www.npmjs.com/package/lezer' },
+      { kind: 'source', href: 'https://code.haverbeke.berlin/lezer' },
+    ]);
+  });
+
+  it('gives a vendored file no registry page, and nothing without a source', () => {
+    const pkg = shipped({ kind: 'asset', source: null });
+
+    const links = packageLinks(pkg);
+
+    expect(links).toEqual([]);
   });
 });

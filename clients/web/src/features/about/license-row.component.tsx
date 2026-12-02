@@ -1,7 +1,12 @@
-import type { LicenseSurface, ShippedPackage } from '@kromatv/core';
+import {
+  type LicenseSurface,
+  type PackageLinkKind,
+  packageLinks,
+  type ShippedPackage,
+} from '@kromatv/core';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { Box, Button, Icon, ListRow, Text } from '@kromatv/ui/kit';
+import { Box, Button, Icon, type IconName, ListRow, Text } from '@kromatv/ui/kit';
 import type { CSSProperties } from 'react';
 import { OutsideLink } from '#web/shared/ui/outside-link.component';
 
@@ -12,13 +17,34 @@ const SURFACE: Record<LicenseSurface, MessageKey> = {
 
 const SCROLLS: CSSProperties = { maxHeight: 360, overflowY: 'auto' };
 
-function SourceLink({ href }: Readonly<{ href: string }>) {
+const LINK: Record<PackageLinkKind, { icon: IconName; name: string | null }> = {
+  npm: { icon: 'brand-npm', name: 'npm' },
+  crates: { icon: 'brand-rust', name: 'crates.io' },
+  github: { icon: 'brand-github', name: 'GitHub' },
+  gitlab: { icon: 'brand-gitlab', name: 'GitLab' },
+  source: { icon: 'external-link', name: null },
+};
+
+function PackageLinks({ pkg }: Readonly<{ pkg: ShippedPackage }>) {
   const t = useT();
+  const links = packageLinks(pkg);
+  if (links.length === 0) {
+    return null;
+  }
   return (
-    <Box row>
-      <Button variant="ghost" size="sm" icon="external-link" label={t('licenses.source')} asChild>
-        <OutsideLink to={href} />
-      </Button>
+    <Box row wrap gap={8}>
+      {links.map(({ kind, href }) => (
+        <Button
+          key={kind}
+          variant="ghost"
+          size="sm"
+          icon={LINK[kind].icon}
+          label={LINK[kind].name ?? t('licenses.source')}
+          asChild
+        >
+          <OutsideLink to={href} />
+        </Button>
+      ))}
     </Box>
   );
 }
@@ -39,7 +65,7 @@ function LicenseNotice({ pkg }: Readonly<{ pkg: ShippedPackage }>) {
   const t = useT();
   return (
     <Box px={16} pb={16} gap={12}>
-      {pkg.source ? <SourceLink href={pkg.source} /> : null}
+      <PackageLinks pkg={pkg} />
       {pkg.texts.length === 0 ? (
         <Text variant="meta" color="textMuted">
           {t('licenses.noText')}

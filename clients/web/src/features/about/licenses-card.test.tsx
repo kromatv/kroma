@@ -82,16 +82,26 @@ describe('LicensesCard', () => {
     expect(screen.getByText('Apache License text')).toBeTruthy();
   });
 
-  it('links a package to its source, in a new tab', async () => {
+  it('links a crate to crates.io and to its GitHub repository, in a new tab', async () => {
     await mount(answer(json(SERVER), json(WEB)));
 
     fireEvent.click(screen.getByLabelText('serde'));
 
-    const link = screen.getByLabelText('Source');
-    expect([link.getAttribute('href'), link.getAttribute('target')]).toEqual([
-      'https://github.com/serde-rs/serde',
-      '_blank',
+    const links = [screen.getByLabelText('crates.io'), screen.getByLabelText('GitHub')];
+    expect(links.map((link) => [link.getAttribute('href'), link.getAttribute('target')])).toEqual([
+      ['https://crates.io/crates/serde/1.0.228', '_blank'],
+      ['https://github.com/serde-rs/serde', '_blank'],
     ]);
+  });
+
+  it('links an npm package to its page on npm', async () => {
+    await mount(answer(json(SERVER), json(WEB)));
+
+    fireEvent.click(screen.getByLabelText('react'));
+
+    expect(screen.getByRole('link', { name: 'npm' }).getAttribute('href')).toBe(
+      'https://www.npmjs.com/package/react/v/19.2.0',
+    );
   });
 
   it('keeps one package open at a time', async () => {

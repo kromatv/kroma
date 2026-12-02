@@ -13,6 +13,28 @@ export interface KindCount {
 
 const KIND_ORDER: readonly PackageKind[] = ['crate', 'npm', 'asset'];
 
+/** Where a link from a package leads: its page on the registry it comes from,
+ * its repository on a forge KROMA can name, or any other source. */
+export type PackageLinkKind = 'npm' | 'crates' | 'github' | 'gitlab' | 'source';
+
+/** A page outside KROMA about a package. */
+export interface PackageLink {
+  kind: PackageLinkKind;
+  href: string;
+}
+
+const REGISTRY: Partial<Record<PackageKind, { kind: PackageLinkKind; page: string }>> = {
+  npm: { kind: 'npm', page: 'https://www.npmjs.com/package/' },
+  crate: { kind: 'crates', page: 'https://crates.io/crates/' },
+};
+
+const VERSION_PATH: Record<string, string> = { npm: '/v/', crates: '/' };
+
+const FORGES: readonly [PackageLinkKind, RegExp][] = [
+  ['github', /^https:\/\/(www\.)?github\.com\//i],
+  ['gitlab', /^https:\/\/(www\.)?gitlab\.com\//i],
+];
+
 /** The part of KROMA a licenses manifest was built for. */
 export type LicenseSurface = 'server' | 'web';
 
@@ -107,4 +129,28 @@ export function ofKind(
   kind: PackageKind | null,
 ): readonly ShippedPackage[] {
   return kind === null ? packages : packages.filter((one) => one.kind === kind);
+}
+
+function registryLink(pkg: ShippedPackage): PackageLink[] {
+  const registry = REGISTRY[pkg.kind];
+  if (registry === undefined) {
+    return [];
+  }
+  const version = pkg.version === null ? '' : `${VERSION_PATH[registry.kind]}${pkg.version}`;
+  return [{ kind: registry.kind, href: encodeURI(`${registry.page}${pkg.name}${version}`) }];
+}
+
+function sourceLink(source: string | null): PackageLink[] {
+  if (source === null) {
+    return [];
+  }
+  const forge = FORGES.find(([, address]) => address.test(source));
+  return [{ kind: forge?.[0] ?? 'source', href: source }];
+}
+
+/** The pages a package can be read about on: its version on the npm or
+ * crates.io registry, then its source, named after its forge when that is
+ * GitHub or GitLab. */
+export function packageLinks(pkg: ShippedPackage): PackageLink[] {
+  return [...registryLink(pkg), ...sourceLink(pkg.source)];
 }
