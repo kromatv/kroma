@@ -5,7 +5,7 @@ import { sharedStyle, styles, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { FocusColumn } from '#ui/lib/focus-scope.component';
 import { FocusScrollView } from '#ui/lib/focus-scroll-view.component';
-import { sortParts } from '#ui/lib/parts';
+import { directChildren, sortParts } from '#ui/lib/parts';
 import { safeArea } from '#ui/lib/safe-area';
 import { viewportPin } from '#ui/lib/viewport-pin';
 import { RingScope } from '#ui/lib/ring-scope.component';
@@ -100,15 +100,13 @@ interface BandsInput {
   children: ReactNode;
 }
 
-function SheetTop({ sidebar, children }: Readonly<{ sidebar: SidebarState; children: ReactNode }>) {
+function SheetTop({ sidebar, headers }: Readonly<{ sidebar: SidebarState; headers: ReactNode[] }>) {
+  if (headers.length > 0) {
+    return <Carry sidebar={sidebar}>{headers}</Carry>;
+  }
   return (
-    <Box row align="flex-start">
-      <Box flex minW={0}>
-        <Carry sidebar={sidebar}>{children}</Carry>
-      </Box>
-      <Box p={GUTTER[sidebar.size]}>
-        <Drawer.Close control={sidebar.size} />
-      </Box>
+    <Box row justify="flex-end" p={GUTTER[sidebar.size]}>
+      <Drawer.Close control={sidebar.size} />
     </Box>
   );
 }
@@ -125,7 +123,7 @@ function useBands({ label, sidebar, children }: BandsInput): ReactNode[] {
   );
   return [
     <Drawer.Header key="header" style={[s.flush, safe.top]}>
-      <SheetTop sidebar={sidebar}>{headers}</SheetTop>
+      <SheetTop sidebar={sidebar} headers={headers} />
     </Drawer.Header>,
     <Drawer.Panel key="panel">
       <Carry sidebar={sidebar}>
@@ -197,9 +195,28 @@ function Pinned({ part, children }: Readonly<{ part: 'Header' | 'Footer'; childr
   );
 }
 
-/** The pinned top of the sidebar: a workspace, a team switcher. */
+function SheetLines({ children }: Readonly<{ children: ReactNode }>) {
+  const { size } = useSidebarRoot('Header');
+  const [first, ...rest] = directChildren(children);
+  return (
+    <>
+      <Box row align="center" gap={2}>
+        <Box flex minW={0}>
+          {first}
+        </Box>
+        <Drawer.Close control={size} />
+      </Box>
+      {rest}
+    </>
+  );
+}
+
+/** The pinned top of the sidebar: a workspace, a team switcher. In the sheet
+ *  a narrow room opens, its first line makes room for the sheet's close
+ *  button and the lines under it keep the whole width. */
 function Header({ children }: Readonly<{ children: ReactNode }>) {
-  return <Pinned part="Header">{children}</Pinned>;
+  const { sheet } = useSidebarAside('Header');
+  return <Pinned part="Header">{sheet ? <SheetLines>{children}</SheetLines> : children}</Pinned>;
 }
 
 /** The pinned bottom of the sidebar: the account, its menu. */

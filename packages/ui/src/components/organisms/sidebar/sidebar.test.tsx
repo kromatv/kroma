@@ -291,6 +291,24 @@ describe('<Sidebar> in a narrow room', () => {
     );
   });
 
+  it('sets its close button beside the header first line, the lines under it keeping the whole width', () => {
+    inRoom(
+      onScreen(
+        <OverlayHost>
+          <Framed defaultSheetOpen />
+        </OverlayHost>,
+      ),
+      360,
+    );
+
+    const line = lineHolding(
+      screen.getByRole('button', { name: 'Close' }),
+      screen.getByText('Acme Inc'),
+    );
+
+    expect(line?.contains(screen.getByText('Enterprise plan'))).toBe(false);
+  });
+
   it('carries the header and the footer into the sheet', () => {
     inRoom(
       onScreen(
@@ -331,6 +349,7 @@ function Framed(props: Readonly<Omit<SidebarRootProps, 'children'>>) {
       <Sidebar.Aside>
         <Sidebar.Header>
           <Text>Acme Inc</Text>
+          <Text>Enterprise plan</Text>
         </Sidebar.Header>
         <Sidebar.Panel>
           <Sidebar.Item icon="home">Home</Sidebar.Item>
@@ -342,6 +361,14 @@ function Framed(props: Readonly<Omit<SidebarRootProps, 'children'>>) {
       <Sidebar.Trigger />
     </Sidebar.Root>
   );
+}
+
+function lineHolding(control: HTMLElement, text: HTMLElement): HTMLElement | null {
+  let node = control.parentElement;
+  while (node && !node.contains(text)) {
+    node = node.parentElement;
+  }
+  return node;
 }
 
 function Reading() {
