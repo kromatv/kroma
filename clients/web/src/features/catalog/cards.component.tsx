@@ -12,6 +12,20 @@ import { useWatched } from '#web/shared/lib/watched';
 import { Poster } from '#web/shared/ui';
 import { RouteLink } from '#web/shared/ui/route-link.component';
 
+function useMarks() {
+  const { isWatched, toggleWatched } = useWatched();
+  const { inList, toggle: toggleList } = useMyList();
+  const { isNotInterested, toggle: toggleNotInterested } = useNotInterested();
+  return (id: SubjectId, title: SubjectId = id) => ({
+    watched: isWatched(id),
+    onToggleWatched: () => toggleWatched(id),
+    inList: inList(id),
+    onToggleList: () => toggleList(id),
+    notInterested: isNotInterested(title),
+    onToggleNotInterested: () => toggleNotInterested(title),
+  });
+}
+
 // Cards are memo()d: a home page renders hundreds of them, and without memo any
 // parent state change (hover, a poll refetch, router transitions) re-renders every card.
 export const MoviePoster = memo(function MoviePoster({
@@ -20,9 +34,7 @@ export const MoviePoster = memo(function MoviePoster({
   caption,
 }: Readonly<{ item: MovieCardView; width?: number; caption?: boolean }>) {
   const t = useT();
-  const { isWatched, toggleWatched } = useWatched();
-  const { inList, toggle: toggleList } = useMyList();
-  const { isNotInterested, toggle: toggleNotInterested } = useNotInterested();
+  const marks = useMarks();
   return (
     <Poster
       title={item.title}
@@ -31,12 +43,7 @@ export const MoviePoster = memo(function MoviePoster({
       poster={item.poster}
       width={width}
       caption={caption}
-      watched={isWatched(item.id)}
-      onToggleWatched={() => toggleWatched(item.id)}
-      inList={inList(item.id)}
-      onToggleList={() => toggleList(item.id)}
-      notInterested={isNotInterested(item.id)}
-      onToggleNotInterested={() => toggleNotInterested(item.id)}
+      {...marks(item.id)}
       asChild
     >
       <RouteLink to="/movies/$id" params={{ id: item.id }} />
@@ -50,9 +57,7 @@ export const ShowPoster = memo(function ShowPoster({
   caption,
 }: Readonly<{ show: ShowView; width?: number; caption?: boolean }>) {
   const t = useT();
-  const { isWatched, toggleWatched } = useWatched();
-  const { inList, toggle: toggleList } = useMyList();
-  const { isNotInterested, toggle: toggleNotInterested } = useNotInterested();
+  const marks = useMarks();
   return (
     <Poster
       title={show.title}
@@ -62,12 +67,7 @@ export const ShowPoster = memo(function ShowPoster({
       width={width}
       caption={caption}
       progress={show.progress ?? null}
-      watched={isWatched(show.id)}
-      onToggleWatched={() => toggleWatched(show.id)}
-      inList={inList(show.id)}
-      onToggleList={() => toggleList(show.id)}
-      notInterested={isNotInterested(show.id)}
-      onToggleNotInterested={() => toggleNotInterested(show.id)}
+      {...marks(show.id)}
       asChild
     >
       <RouteLink to="/shows/$id" params={{ id: show.id }} />
@@ -87,9 +87,7 @@ export const SectionPoster = memo(function SectionPoster({
 }: Readonly<{ entry: SectionEntry; width?: number }>) {
   const t = useT();
   const { client } = useAuth();
-  const { isWatched, toggleWatched } = useWatched();
-  const { inList, toggle: toggleList } = useMyList();
-  const { isNotInterested, toggle: toggleNotInterested } = useNotInterested();
+  const marks = useMarks();
   if (entry.type === 'show') {
     const { show } = entry;
     return (
@@ -100,12 +98,7 @@ export const SectionPoster = memo(function SectionPoster({
         poster={client.media.artwork.showPosterFor(show)}
         width={width}
         progress={show.progress ?? null}
-        watched={isWatched(show.id)}
-        onToggleWatched={() => toggleWatched(show.id)}
-        inList={inList(show.id)}
-        onToggleList={() => toggleList(show.id)}
-        notInterested={isNotInterested(show.id)}
-        onToggleNotInterested={() => toggleNotInterested(show.id)}
+        {...marks(show.id)}
         asChild
       >
         <RouteLink to="/shows/$id" params={{ id: show.id }} />
@@ -121,12 +114,7 @@ export const SectionPoster = memo(function SectionPoster({
       colors={posterColors(item.id)}
       poster={client.media.artwork.posterFor(item)}
       width={width}
-      watched={isWatched(item.id)}
-      onToggleWatched={() => toggleWatched(item.id)}
-      inList={inList(item.id)}
-      onToggleList={() => toggleList(item.id)}
-      notInterested={isNotInterested(titleOf(item))}
-      onToggleNotInterested={() => toggleNotInterested(titleOf(item))}
+      {...marks(item.id, titleOf(item))}
       asChild
     >
       {isEpisode ? (
