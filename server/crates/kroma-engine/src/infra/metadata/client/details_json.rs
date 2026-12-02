@@ -31,7 +31,7 @@ pub(super) struct Details {
     #[serde(default)]
     pub(super) vote_count: Option<u32>,
     #[serde(default)]
-    pub(super) belongs_to_collection: Option<Reference>, // movies
+    pub(super) belongs_to_collection: Option<CollectionReference>, // movies
     #[serde(default)]
     pub(super) recommendations: Option<References>,
     #[serde(default)]
@@ -84,6 +84,12 @@ pub(super) fn collect_keywords(k: Keywords) -> Vec<String> {
         .filter(|n| !n.is_empty())
         .take(MAX_KEYWORDS)
         .collect()
+}
+
+#[derive(Debug, Deserialize)]
+pub(super) struct CollectionReference {
+    pub(super) id: u64,
+    pub(super) name: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]

@@ -2,7 +2,7 @@
 //! studios and the taste facts for a film or a show enriched before they were
 //! kept (ACCT-157, ACCT-183), one TMDB request per title.
 
-use anyhow::Result;
+use anyhow::{Result, ensure};
 
 use crate::db;
 use crate::domain::metadata::TasteFacts;
@@ -40,7 +40,12 @@ fn enumerate(state: &SharedState) -> Result<Vec<(String, String)>> {
 
 fn unrated(id: String, meta: Option<&Metadata>) -> Option<(String, String)> {
     let meta = meta.filter(|meta| meta.tmdb_id != 0 && lacks_facts(meta))?;
-    Some((id, format!("tmdb:{}", meta.tmdb_id)))
+    let suffix = if lacks_collection(meta) {
+        ":collection"
+    } else {
+        ""
+    };
+    Some((id, format!("tmdb:{}{suffix}", meta.tmdb_id)))
 }
 
 fn lacks_facts(meta: &Metadata) -> bool {
@@ -48,6 +53,11 @@ fn lacks_facts(meta: &Metadata) -> bool {
         || meta.tmdb_genre_ids.is_empty()
         || meta.studios.is_empty()
         || meta.taste.is_unasked()
+        || lacks_collection(meta)
+}
+
+fn lacks_collection(meta: &Metadata) -> bool {
+    meta.collection.is_none() && meta.taste.collection.is_some()
 }
 
 struct Asked<'a> {
@@ -67,25 +77,43 @@ fn process(ctx: &JobContext, id: &str) -> Result<()> {
         language: settings::metadata_language(&state.settings, &state.config),
     };
     if let Some(item) = db::get_item(&state.db, id)? {
-        let rated = asked.rate(Target::Movie, item.metadata)?;
-        return rated.map_or(Ok(()), |meta| db::set_item_metadata(&state.db, id, &meta));
+        return asked.rate(Target::Movie, item.metadata, |meta| {
+            db::set_item_metadata(&state.db, id, meta)
+        });
     }
-    let rated = asked.rate(Target::Tv, db::show_metadata(&state.db, id)?)?;
-    rated.map_or(Ok(()), |meta| db::set_show_metadata(&state.db, id, &meta))
+    asked.rate(Target::Tv, db::show_metadata(&state.db, id)?, |meta| {
+        db::set_show_metadata(&state.db, id, meta)
+    })
 }
 
 impl Asked<'_> {
-    fn rate(&self, target: Target, stored: Option<Metadata>) -> Result<Option<Metadata>> {
+    fn rate(
+        &self,
+        target: Target,
+        stored: Option<Metadata>,
+        save: impl FnOnce(&Metadata) -> Result<()>,
+    ) -> Result<()> {
         let Some(mut meta) = stored.filter(|meta| meta.tmdb_id != 0) else {
-            return Ok(None);
+            return Ok(());
         };
         let facts = facts_by_id(self.api_key, target, (meta.tmdb_id, &self.language))
             .ok_or_else(|| anyhow::anyhow!("TMDB did not answer for {}", meta.tmdb_id))?;
+        let provider_collection_id = facts.taste.collection.filter(|id| *id > 0);
         let rated = self.fill_ratings(&mut meta, facts.ratings);
         let sorted = fill_genres(&mut meta, (facts.genres, facts.genre_ids));
         let tasted = fill_taste(&mut meta, facts.taste);
         let made = fill_studios(&mut meta, facts.studios);
-        Ok((rated || sorted || tasted || made).then_some(meta))
+        let collected = meta.collection.is_none() && facts.collection.is_some();
+        meta.collection = meta.collection.or(facts.collection);
+        if rated || sorted || tasted || made || collected {
+            save(&meta)?;
+        }
+        ensure!(
+            meta.collection.is_some() || provider_collection_id.is_none(),
+            "TMDB did not name the collection for {}",
+            meta.tmdb_id
+        );
+        Ok(())
     }
 
     fn fill_ratings(&self, meta: &mut Metadata, ratings: CountryRatings) -> bool {

@@ -10,6 +10,12 @@ mod taste;
 
 pub use taste::TasteFacts;
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MovieCollection {
+    pub id: u64,
+    pub name: String,
+}
+
 /// Provider metadata for one movie or show. Serialized to clients and
 /// round-tripped through the DB's `metadata` JSON column (hence `Deserialize`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -19,6 +25,8 @@ pub struct Metadata {
     pub provider: &'static str,
     #[serde(rename = "tmdbId")]
     pub tmdb_id: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub collection: Option<MovieCollection>,
     #[serde(rename = "imdbId", skip_serializing_if = "Option::is_none")]
     pub imdb_id: Option<String>,
     pub title: Option<String>,
@@ -180,6 +188,7 @@ impl Metadata {
         Self {
             provider: default_provider(),
             tmdb_id: 0,
+            collection: None,
             imdb_id: None,
             title: None,
             original_title: None,
@@ -309,6 +318,7 @@ mod tests {
         Metadata {
             provider: default_provider(),
             tmdb_id: 603,
+            collection: None,
             imdb_id: None,
             title: Some("The Matrix".into()),
             original_title: None,

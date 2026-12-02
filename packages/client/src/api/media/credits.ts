@@ -26,6 +26,7 @@ export type AgeRating = z.infer<typeof AgeRating>;
 export const Metadata = z.object({
   provider: z.string(),
   tmdbId: z.number(),
+  collection: z.object({ id: z.number().int().positive(), name: z.string().nonempty() }).optional(),
   imdbId: z.string().nullish(),
   title: z.string().nullable(),
   originalTitle: z.string().nullish(),
