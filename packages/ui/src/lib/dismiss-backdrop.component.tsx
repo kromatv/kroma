@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { Pressable, StyleSheet, type View } from 'react-native';
 import { ARROW } from '#ui/lib/cursor';
+import { useInsideFocusScope } from '#ui/lib/focus-presence';
 import { WEB } from '#ui/lib/platform';
 import { useTDefault } from '#ui/services/i18n';
 
@@ -8,13 +9,16 @@ import { useTDefault } from '#ui/services/i18n';
  * The press-anywhere-out-there way out of an overlay, for the surface to place
  * behind its panel.
  *
- * Web only: on a TV, Back/Menu is the platform's way out and an extra Pressable
- * is one more thing for the D-pad to land on. Draws nothing without `onPress`.
+ * Drawn wherever a finger or a pointer can press beside the panel: a browser,
+ * and a phone, where iOS has no Back. Not on a native television, where
+ * Back/Menu is the way out and an extra Pressable is one more thing for the
+ * D-pad to land on. Draws nothing without `onPress`.
  */
 function DismissBackdrop({ onPress }: Readonly<{ onPress?: () => void }>) {
   const t = useTDefault();
+  const remote = useInsideFocusScope();
   const backdrop = useRef<View>(null);
-  if (!onPress || !WEB) {
+  if (!onPress || (remote && !WEB)) {
     return null;
   }
   return (

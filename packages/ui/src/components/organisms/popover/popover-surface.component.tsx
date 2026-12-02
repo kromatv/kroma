@@ -1,5 +1,5 @@
 import { type ReactNode, useId, useRef } from 'react';
-import type { View } from 'react-native';
+import { useWindowDimensions, type View } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { useDialogEntryFocus } from '#ui/components/organisms/dialog/dialog-entry-focus.hook';
 import { Dialog } from '#ui/components/organisms/dialog';
@@ -8,7 +8,7 @@ import { useEscapeKey } from '#ui/lib/escape-key.hook';
 import { usePointerDriving } from '#ui/lib/input-source';
 import { namingProps } from '#ui/lib/naming-props';
 import type { AnchorAlign, AnchorSide } from '#ui/lib/place-beside';
-import { DIALOG_PAD, SURFACE_WIDTH, type SurfaceWidth } from '#ui/lib/surface-shell';
+import { dialogPad, SURFACE_WIDTH, type SurfaceWidth } from '#ui/lib/surface-shell';
 import { PopoverContext, type PopoverState } from './popover-context';
 
 interface PopoverSurfaceProps {
@@ -71,13 +71,14 @@ export function PopoverDialog({
   children,
 }: Readonly<Omit<PopoverSurfaceProps, 'side' | 'align'>>) {
   const pointerDriving = usePointerDriving();
+  const pad = dialogPad(useWindowDimensions().width);
   return (
     <Dialog.Root
       open={popover.open}
       onClose={() => popover.setOpen(false, pointerDriving() ? 'outside' : 'back')}
       title={popover.label}
       titleHidden
-      width={width === undefined ? 'sm' : stepOf(width, DIALOG_PAD)}
+      width={width === undefined ? 'sm' : stepOf(width, pad)}
     >
       <PopoverContext value={popover}>
         <Box gap={GAP}>{children}</Box>
