@@ -1,7 +1,14 @@
-import { matchingPackages, type ShippedPackage } from '@kromatv/core';
+import {
+  matchingPackages,
+  ofKind,
+  type PackageKind,
+  packageKinds,
+  type ShippedPackage,
+} from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { ListRow, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
+import { LicenseKindFilter } from '#web/features/about/license-kind-filter.component';
 import { LicenseRow } from '#web/features/about/license-row.component';
 import { SearchField } from '#web/shared/ui/search-field.component';
 import { SettingCard } from '#web/shared/ui/setting-card.component';
@@ -47,35 +54,53 @@ function PackageList({ matches, pending }: Readonly<PackageListProps>) {
   );
 }
 
-function Tally({ query, shown, total }: Readonly<{ query: string; shown: number; total: number }>) {
+interface TallyProps {
+  query: string;
+  kind: PackageKind | null;
+  shown: number;
+  total: number;
+}
+
+function Tally({ query, kind, shown, total }: Readonly<TallyProps>) {
   const t = useT();
   return (
     <Text variant="meta" color="textMuted">
-      {query.trim() === ''
+      {query.trim() === '' && kind === null
         ? t('licenses.count', { count: total })
         : t('licenses.matches', { shown, count: total })}
     </Text>
   );
 }
 
-/** Every third-party package the server and this app ship, searchable, each
- * opening onto its license texts. */
+function useFilters(packages: readonly ShippedPackage[]) {
+  const [query, setQuery] = useState('');
+  const [kind, setKind] = useState<PackageKind | null>(null);
+  const found = matchingPackages(packages, query);
+  return { query, setQuery, kind, setKind, found, matches: ofKind(found, kind) };
+}
+
+/** Every third-party package the server and this app ship, searchable and
+ * narrowed by kind, each opening onto its license texts. */
 export function LicensesCard() {
   const t = useT();
   const { packages, pending, serverFailed } = useShippedPackages();
-  const [query, setQuery] = useState('');
-  const matches = matchingPackages(packages, query);
+  const { query, setQuery, kind, setKind, found, matches } = useFilters(packages);
+  const tally = { query, kind, shown: matches.length, total: packages.length };
 
   return (
     <SettingCard
       icon="license"
       title={t('licenses.title')}
       description={t('licenses.body')}
-      aside={
-        pending ? null : <Tally query={query} shown={matches.length} total={packages.length} />
-      }
+      aside={pending ? null : <Tally {...tally} />}
     >
       <SearchField label={t('licenses.search')} value={query} onValueChange={setQuery} />
+      <LicenseKindFilter
+        kinds={packageKinds(packages, found)}
+        total={found.length}
+        kind={kind}
+        onKindChange={setKind}
+      />
       {serverFailed ? (
         <Text variant="meta" color="danger">
           {t('licenses.failed')}

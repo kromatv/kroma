@@ -1,6 +1,12 @@
 import type { LicenseEntry, Licenses } from '@kromatv/client/licenses';
 import { describe, expect, it } from 'vitest';
-import { matchingPackages, type ShippedPackage, shippedPackages } from './licenses';
+import {
+  matchingPackages,
+  ofKind,
+  packageKinds,
+  type ShippedPackage,
+  shippedPackages,
+} from './licenses';
 
 const entry = (name: string, more: Partial<LicenseEntry> = {}): LicenseEntry => ({
   kind: 'npm',
@@ -99,5 +105,63 @@ describe('matchingPackages', () => {
 
   it('matches every package for a blank query', () => {
     expect(matchingPackages(packages, '  ')).toBe(packages);
+  });
+});
+
+describe('packageKinds', () => {
+  const packages: ShippedPackage[] = shippedPackages([
+    {
+      surface: 'web',
+      licenses: manifest([entry('react'), entry('Hanken Grotesk', { kind: 'asset' })]),
+    },
+    {
+      surface: 'server',
+      licenses: manifest([entry('serde', { kind: 'crate' }), entry('tokio', { kind: 'crate' })]),
+    },
+  ]);
+
+  it('offers Rust crates first, then npm packages, then vendored files', () => {
+    const kinds = packageKinds(packages, packages);
+
+    expect(kinds).toEqual([
+      { kind: 'crate', count: 2 },
+      { kind: 'npm', count: 1 },
+      { kind: 'asset', count: 1 },
+    ]);
+  });
+
+  it('counts what a search matches and keeps a kind it matched none of', () => {
+    const kinds = packageKinds(packages, matchingPackages(packages, 'serde'));
+
+    expect(kinds).toEqual([
+      { kind: 'crate', count: 1 },
+      { kind: 'npm', count: 0 },
+      { kind: 'asset', count: 0 },
+    ]);
+  });
+
+  it('leaves out a kind no build ships', () => {
+    const web = packages.filter((one) => one.kind === 'npm');
+
+    const kinds = packageKinds(web, web);
+
+    expect(kinds).toEqual([{ kind: 'npm', count: 1 }]);
+  });
+});
+
+describe('ofKind', () => {
+  const packages: ShippedPackage[] = shippedPackages([
+    {
+      surface: 'server',
+      licenses: manifest([entry('serde', { kind: 'crate' }), entry('react')]),
+    },
+  ]);
+
+  it('keeps the packages of one kind', () => {
+    expect(ofKind(packages, 'crate').map((one) => one.name)).toEqual(['serde']);
+  });
+
+  it('keeps every package when no kind is chosen', () => {
+    expect(ofKind(packages, null)).toBe(packages);
   });
 });

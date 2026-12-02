@@ -1,5 +1,18 @@
 import type { LicenseEntry, Licenses } from '@kromatv/client/licenses';
 
+/** Where a package comes from: a Rust crate, an npm package, or a file the
+ * repository vendors, like a font. */
+export type PackageKind = LicenseEntry['kind'];
+
+/** A kind of package the licenses page offers, and how many packages of it a
+ * search matches. */
+export interface KindCount {
+  kind: PackageKind;
+  count: number;
+}
+
+const KIND_ORDER: readonly PackageKind[] = ['crate', 'npm', 'asset'];
+
 /** The part of KROMA a licenses manifest was built for. */
 export type LicenseSurface = 'server' | 'web';
 
@@ -13,7 +26,7 @@ export interface SurfaceLicenses {
  * build that ships it and the texts of its notice. */
 export interface ShippedPackage {
   key: string;
-  kind: LicenseEntry['kind'];
+  kind: PackageKind;
   name: string;
   version: string | null;
   license: string | null;
@@ -74,4 +87,24 @@ export function matchingPackages(
       field.toLowerCase().includes(needle),
     ),
   );
+}
+
+/** Each kind `packages` holds, Rust crates first, with how many of `matches`
+ * are of it. A kind `packages` has none of is left out. */
+export function packageKinds(
+  packages: readonly ShippedPackage[],
+  matches: readonly ShippedPackage[],
+): KindCount[] {
+  return KIND_ORDER.filter((kind) => packages.some((one) => one.kind === kind)).map((kind) => ({
+    kind,
+    count: matches.filter((one) => one.kind === kind).length,
+  }));
+}
+
+/** The packages of `kind`, or every one of them when `kind` is null. */
+export function ofKind(
+  packages: readonly ShippedPackage[],
+  kind: PackageKind | null,
+): readonly ShippedPackage[] {
+  return kind === null ? packages : packages.filter((one) => one.kind === kind);
 }

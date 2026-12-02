@@ -121,6 +121,26 @@ describe('LicensesCard', () => {
     expect(screen.queryByLabelText('react')).toBeNull();
   });
 
+  it('narrows the list to one kind of package, each choice counting what it shows', async () => {
+    await mount(answer(json(SERVER), json(WEB)));
+
+    fireEvent.click(screen.getByLabelText('Rust'));
+
+    expect(screen.getByText('2 of 3')).toBeTruthy();
+    expect(screen.getByLabelText('serde')).toBeTruthy();
+    expect(screen.queryByLabelText('react')).toBeNull();
+  });
+
+  it('counts each kind among what the search matches', async () => {
+    await mount(answer(json(SERVER), json(WEB)));
+
+    fireEvent.change(screen.getByLabelText('Search packages'), { target: { value: 'react' } });
+    fireEvent.click(screen.getByLabelText('Rust'));
+
+    expect(screen.getByText('0 of 3')).toBeTruthy();
+    expect(screen.getByText('No package matches this search.')).toBeTruthy();
+  });
+
   it("lists this app's packages when the server's cannot be read", async () => {
     await mount(answer(new Response('', { status: 500 }), json(WEB)));
 
@@ -132,5 +152,6 @@ describe('LicensesCard', () => {
     await mount(answer(json(SERVER), new Response('<!doctype html>', { status: 200 })));
 
     expect(screen.getByText('2 packages')).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Package type' })).toBeNull();
   });
 });
