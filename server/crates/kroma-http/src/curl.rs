@@ -1,6 +1,7 @@
 //! Running the `curl` process and reading its header dump back.
 
-use std::process::Command;
+use std::path::Path;
+use std::process::{Command, Output, Stdio};
 
 use anyhow::{bail, Context, Result};
 
@@ -25,24 +26,39 @@ fn curl_command() -> Command {
     cmd
 }
 
-// Writing the config on this thread is safe because curl reads it whole before
-// making the request, so it never deadlocks on a full stdout pipe.
 pub(crate) fn run(mut config: String) -> Result<Response> {
-    use std::io::Write;
-
     // A guard, not a path: every `?` below returns before the read, and a dump
     // left behind on a failed spawn is one file per attempt forever.
     let hdr = tempfile::Builder::new()
         .prefix("kroma-http-hdr-")
         .tempfile()
         .context("create the curl header dump")?;
-    let hdr_path = hdr.path().to_path_buf();
-    config.push_str(&option_line("dump-header", &hdr_path.to_string_lossy()));
+    config.push_str(&option_line("dump-header", &hdr.path().to_string_lossy()));
+    let out = run_curl(&config)?;
+    if !out.status.success() {
+        bail!(
+            "curl exit {}: {}",
+            out.status.code().unwrap_or(-1),
+            String::from_utf8_lossy(&out.stderr).trim()
+        );
+    }
+    let (status, headers) = parse_last_block(&header_dump(hdr.path()))?;
+    Ok(Response {
+        status,
+        headers,
+        body: out.stdout,
+    })
+}
+
+// Writing the config on this thread is safe because curl reads it whole before
+// making the request, so it never deadlocks on a full stdout pipe.
+fn run_curl(config: &str) -> Result<Output> {
+    use std::io::Write;
 
     let mut child = curl_command()
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
         .spawn()
         .context("spawn curl")?;
     let mut stdin = child.stdin.take().context("curl stdin was not piped")?;
@@ -54,20 +70,11 @@ pub(crate) fn run(mut config: String) -> Result<Response> {
     if out.status.success() {
         written.context("write the curl config")?;
     }
-    let raw_headers = std::fs::read_to_string(&hdr_path).unwrap_or_default();
-    if !out.status.success() {
-        bail!(
-            "curl exit {}: {}",
-            out.status.code().unwrap_or(-1),
-            String::from_utf8_lossy(&out.stderr).trim()
-        );
-    }
-    let (status, headers) = parse_last_block(&raw_headers)?;
-    Ok(Response {
-        status,
-        headers,
-        body: out.stdout,
-    })
+    Ok(out)
+}
+
+fn header_dump(path: &Path) -> String {
+    String::from_utf8_lossy(&std::fs::read(path).unwrap_or_default()).into_owned()
 }
 
 // With `-L`, curl appends one header block per hop to the dump; only the

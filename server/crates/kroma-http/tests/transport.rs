@@ -320,3 +320,31 @@ fn a_bracketed_ipv6_host_is_still_reached() {
     assert!(request.starts_with("GET / HTTP/"), "{request}");
     assert_eq!(outcome.unwrap().text(), "six");
 }
+
+#[test]
+fn a_header_that_is_not_utf8_still_leaves_the_status_and_the_body() {
+    use std::io::Write;
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/", listener.local_addr().unwrap());
+    let server = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        read_request(&mut stream);
+        stream
+            .write_all(
+                b"HTTP/1.1 200 OK\r\n\
+                  content-disposition: attachment; filename=\"S\xe9rie.torrent\"\r\n\
+                  content-length: 2\r\n\r\nd8",
+            )
+            .unwrap();
+    });
+
+    let resp = Fetch::new().get(&url).unwrap();
+
+    server.join().unwrap();
+    assert_eq!(resp.status, 200);
+    assert_eq!(resp.body, b"d8");
+    assert_eq!(
+        resp.header("content-disposition"),
+        Some("attachment; filename=\"S\u{fffd}rie.torrent\"")
+    );
+}
