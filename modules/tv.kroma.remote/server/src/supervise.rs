@@ -7,7 +7,7 @@ use kroma::host::{run_blocking, HostCtx};
 use kroma::tokio;
 use tracing::{info, warn};
 
-use crate::access::RemoteAccess;
+use crate::access::{Inner, RemoteAccess};
 use crate::process::{drain, spawn_tunnel};
 
 const RECONCILE_SECS: u64 = 3;
@@ -65,18 +65,8 @@ impl RemoteAccess {
                 let mut g = self.inner.lock().await;
                 g.starting = false;
                 match result {
-                    Ok(child) => {
-                        g.child = Some(child);
-                        g.token = Some(token);
-                        g.running = true;
-                        g.since = Some(kroma::primitives::now_iso8601());
-                        info!("remote access: cloudflared connector started");
-                    }
-                    Err(e) => {
-                        g.running = false;
-                        g.last_error = Some(e.clone());
-                        warn!("remote access: {e}");
-                    }
+                    Ok(child) => g.started(child, token),
+                    Err(e) => g.failed(e),
                 }
             }
             // A shutdown that landed mid-launch found no child to kill (this one
@@ -100,33 +90,40 @@ impl RemoteAccess {
 
     /// One reconcile step: make the running connector match the persisted setting.
     /// Enabled + token → launch (if down and not already starting), and restart a
-    /// connector that runs with another token; otherwise → kill. Called both by the loop and immediately after a settings change so
-    /// the panel reflects the action without waiting a full tick.
+    /// connector that runs with another token; otherwise → kill. Called both by
+    /// the loop and immediately after a settings change so the panel reflects the
+    /// action without waiting a full tick.
     ///
     /// A latched [`Self::shutdown`] outranks the setting: the module is going
     /// away, so the only correct state is "connector down".
     pub async fn reconcile(self: &Arc<Self>, host: &dyn HostCtx) {
-        let token = host.setting_str("remoteAccessToken", "").trim().to_string();
-        let desired = host.setting_bool("remoteAccess", false)
-            && !token.is_empty()
-            && !self.stopping.load(Ordering::SeqCst);
-        let alive = self.alive().await;
-        if alive && (!desired || self.runs_another_token(&token).await) {
+        let wanted = self.wanted_token(host);
+        if self.alive().await && !self.runs(wanted.as_deref()).await {
             self.kill_child().await;
         }
+        let Some(token) = wanted else {
+            return;
+        };
         let starting = self.inner.lock().await.starting;
-        if desired && !self.alive().await && !starting {
+        if !starting && !self.alive().await {
             self.clone().launch(token);
         }
     }
 
-    async fn runs_another_token(&self, token: &str) -> bool {
-        self.inner
-            .lock()
-            .await
-            .token
-            .as_deref()
-            .is_some_and(|running| running != token)
+    fn wanted_token(&self, host: &dyn HostCtx) -> Option<String> {
+        let token = host.setting_str("remoteAccessToken", "").trim().to_string();
+        let wanted = host.setting_bool("remoteAccess", false)
+            && !token.is_empty()
+            && !self.stopping.load(Ordering::SeqCst);
+        wanted.then_some(token)
+    }
+
+    async fn runs(&self, wanted: Option<&str>) -> bool {
+        let Some(wanted) = wanted else {
+            return false;
+        };
+        let inner = self.inner.lock().await;
+        inner.token.as_deref().is_none_or(|running| running == wanted)
     }
 
     /// Take the connector down for good: latch the reconcile loop off, then kill
@@ -155,6 +152,22 @@ impl RemoteAccess {
                 tokio::time::sleep(Duration::from_secs(RECONCILE_SECS)).await;
             }
         });
+    }
+}
+
+impl Inner {
+    fn started(&mut self, child: Child, token: String) {
+        self.child = Some(child);
+        self.token = Some(token);
+        self.running = true;
+        self.since = Some(kroma::primitives::now_iso8601());
+        info!("remote access: cloudflared connector started");
+    }
+
+    fn failed(&mut self, error: String) {
+        self.running = false;
+        warn!("remote access: {error}");
+        self.last_error = Some(error);
     }
 }
 

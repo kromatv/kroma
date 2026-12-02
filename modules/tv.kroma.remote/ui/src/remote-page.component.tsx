@@ -180,21 +180,30 @@ export default function RemotePage() {
               </Text>
             )}
           </Row>
-          {st.refusal ? (
-            <Text variant="meta" color="danger" mt={8}>
-              {t('admin.remoteRefusedHint', { reason: st.refusal })}
-            </Text>
-          ) : null}
-          {st.lastError ? (
-            <Text variant="meta" color="danger" mt={8}>
-              {st.lastError}
-            </Text>
-          ) : null}
+          <ConnectorProblems status={st} />
           <pre style={LOG_PANE}>
             {st.logs.length ? st.logs.join('\n') : t('admin.remoteNoLogs')}
           </pre>
         </Surface>
       </Section.Root>
+    </>
+  );
+}
+
+function ConnectorProblems({ status }: Readonly<{ status: RemoteStatus }>) {
+  const t = useT();
+  return (
+    <>
+      {status.refusal ? (
+        <Text variant="meta" color="danger" mt={8}>
+          {t('admin.remoteRefusedHint', { reason: status.refusal })}
+        </Text>
+      ) : null}
+      {status.lastError ? (
+        <Text variant="meta" color="danger" mt={8}>
+          {status.lastError}
+        </Text>
+      ) : null}
     </>
   );
 }
