@@ -213,6 +213,11 @@ export function createQueries(client: QueryClient) {
     pushKey: () => client.query.notifications.push.key(),
 
     releases: () => client.query.releases.list(),
+
+    /** What the running modules add to the app's menus for this viewer. The
+     * list moves only when a module is installed or switched, so it is kept for
+     * the visit and a failed read leaves the menus as the core draws them. */
+    moduleActions: () => ({ ...client.query.ui.actions(), staleTime: 10 * 60_000, retry: false }),
   } as const;
 
   const serverQueries = {

@@ -38,7 +38,7 @@ it. `module.json` declares the entry, and a route answers it.
    | --- | --- |
    | `id` | the action's name, in kebab-case, unique across the module's `ui` |
    | `label` | the menu text, as a key in the module's `locales/<code>.json` |
-   | `icon` | a kit icon name; optional |
+   | `icon` | a kit icon name; optional. A name the app does not know draws the puzzle icon |
    | `when.kind` | the titles it is offered on: `movie`, `show`, `episode`. Absent, every kind |
    | `requires` | the permission a viewer needs to see and run it, such as `settings.manage`. Absent, everyone may |
    | `call` | the route the server calls, as a path from the module's root, starting with `/`, with no query and no `..` |
@@ -99,7 +99,9 @@ An app asks `GET /api/ui/actions` once per session. The server answers every
 action the viewer may run, from every running module, with its label already
 in the viewer's language; the app picks the ones for the menu and the title it
 draws. Choosing one posts the title to `POST /api/ui/actions/<module>/<id>`,
-and the server calls the module's route.
+and the server calls the module's route. On a title's page, the actions come
+in the More menu after the app's own entries and before Manage, in the order
+the server lists them.
 
 ## Next steps
 
