@@ -14,6 +14,7 @@ const VIEW: RemoteAccessView = {
   status: {
     running: true,
     connecting: false,
+    connections: 2,
     binaryFound: true,
     binaryVersion: 'cloudflared version 2026.10.7',
     logs: ['connected to edge'],
@@ -58,7 +59,13 @@ describe('RemotePage', () => {
   });
 
   it('says the binary is missing and that the connector has no logs yet', async () => {
-    const status = { ...VIEW.status, running: false, binaryFound: false, logs: [] };
+    const status = {
+      ...VIEW.status,
+      running: false,
+      connections: 0,
+      binaryFound: false,
+      logs: [],
+    };
 
     await renderPage(answering({ ...VIEW, status }));
 
@@ -68,11 +75,35 @@ describe('RemotePage', () => {
   });
 
   it('shows a connector on its way up', async () => {
-    const status = { ...VIEW.status, running: false, connecting: true };
+    const status = { ...VIEW.status, running: false, connecting: true, connections: 0 };
 
     await renderPage(answering({ ...VIEW, status }));
 
     expect(screen.getAllByText('admin.remoteConnecting')).toHaveLength(2);
+  });
+
+  it('shows a running connector as connecting until Cloudflare registers it', async () => {
+    const status = { ...VIEW.status, connections: 0 };
+
+    await renderPage(answering({ ...VIEW, status }));
+
+    expect(screen.getAllByText('admin.remoteConnecting')).toHaveLength(2);
+    expect(screen.queryByText('admin.remoteConnected')).toBeNull();
+  });
+
+  it('shows a connector Cloudflare refuses, with the reason it gave', async () => {
+    const status = {
+      ...VIEW.status,
+      connections: 0,
+      refusal: 'Unauthorized: Invalid tunnel secret',
+    };
+
+    await renderPage(answering({ ...VIEW, status }));
+
+    expect(screen.getAllByText('admin.remoteRefused')).toHaveLength(2);
+    expect(
+      screen.getByText('admin.remoteRefusedHint {"reason":"Unauthorized: Invalid tunnel secret"}'),
+    ).toBeTruthy();
   });
 
   it('saves the address with a blank token, which keeps the stored one', async () => {
