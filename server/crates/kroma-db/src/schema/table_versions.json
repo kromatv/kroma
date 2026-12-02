@@ -176,6 +176,10 @@
       "broke": 11,
       "changed": 11
     },
+    "not_interested": {
+      "broke": 56,
+      "changed": 56
+    },
     "notification_deliveries": {
       "broke": 8,
       "changed": 8
@@ -305,5 +309,5 @@
       "changed": 1
     }
   },
-  "version": 55
+  "version": 56
 }

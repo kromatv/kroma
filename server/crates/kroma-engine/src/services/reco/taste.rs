@@ -1,5 +1,6 @@
 //! One viewer's taste, read off what they did: a finished film counts for it,
-//! a rewatched one for more, one dropped in the first minutes against it.
+//! a rewatched one for more, one dropped in the first minutes against it, and
+//! one they said they are not interested in against it twice as much.
 
 use std::collections::{HashMap, HashSet};
 
@@ -21,6 +22,7 @@ const REWATCHED: f32 = 0.5;
 const SAVED: f32 = 0.5;
 const HALFWAY: f32 = 0.5;
 const DROPPED: f32 = -0.4;
+const NOT_INTERESTED: f32 = -0.8;
 const DROPPED_BEFORE: f32 = 0.25;
 const SETTLED_AFTER_DAYS: i64 = 2;
 const SHOW_CEILING: f32 = 1.4;
@@ -30,10 +32,13 @@ const SHOW_SETTLED_AFTER_DAYS: i64 = 7;
 const RECENT_DAYS: i64 = 14;
 
 /// How much one title counts for (above zero) or against (below) a viewer's
-/// taste. Zero for one they only just started.
+/// taste. Zero for one they only just started; twice a drop against it for one
+/// they are not interested in, whatever else they did with it.
 pub fn weight(engagement: &Engagement, show: bool, now: i64) -> f32 {
     let idle_days = (now - engagement.last_at).max(0) / DAY;
-    let raw = if show {
+    let raw = if engagement.not_interested {
+        NOT_INTERESTED
+    } else if show {
         show_weight(engagement, idle_days)
     } else {
         movie_weight(engagement, idle_days)
@@ -81,8 +86,8 @@ pub struct Taste {
     interests: Vec<Interest>,
     /// Titles that counted for the taste, the strongest first.
     pub liked: Vec<(String, f32)>,
-    /// Titles a recommendation must not offer again: watched, in flight or
-    /// dropped. A title only saved is not among them.
+    /// Titles a recommendation must not offer again: watched, in flight,
+    /// dropped or not of interest. A title only saved is not among them.
     pub seen: HashSet<String>,
     pub saved: HashSet<String>,
     /// What TMDB recommends beside the liked titles, on 0..1.
@@ -123,7 +128,7 @@ impl Taste {
         if engagement.listed {
             self.saved.insert(id.to_string());
         }
-        if engagement.started > 0 || engagement.plays > 0 {
+        if engagement.started > 0 || engagement.plays > 0 || engagement.not_interested {
             self.seen.insert(id.to_string());
         }
     }

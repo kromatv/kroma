@@ -27,7 +27,7 @@ fn entry_ids(home: &Value) -> Vec<String> {
         .collect()
 }
 
-fn recommended_ids(home: &Value) -> Vec<String> {
+pub(super) fn recommended_ids(home: &Value) -> Vec<String> {
     let recommending: Vec<Value> = home
         .as_array()
         .expect("sections")

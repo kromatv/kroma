@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use rusqlite::params;
+use rusqlite::{Connection, params};
 
 use crate::Pool;
 
@@ -12,6 +12,10 @@ pub(super) const PLAYS: &str =
     "SELECT COALESCE(i.show_id, ph.item_id), COUNT(*), MAX(ph.ended_at) \
     FROM play_history ph LEFT JOIN items i ON i.id = ph.item_id \
     WHERE ph.user_id = ?1 AND ph.item_id IS NOT NULL GROUP BY 1";
+
+const CHOSEN: &str = "SELECT item_id, CAST(strftime('%s', added_at) AS INTEGER), 0 \
+    FROM my_list WHERE user_id = ?1 \
+    UNION ALL SELECT title_id, at, 1 FROM not_interested WHERE user_id = ?1";
 
 pub(super) const HOUSEHOLD_PLAYS: &str =
     "SELECT DISTINCT ph.user_id, COALESCE(i.show_id, ph.item_id) \
@@ -34,6 +38,8 @@ pub struct Engagement {
     pub last_at: i64,
     /// Saved to their list.
     pub listed: bool,
+    /// Said they are not interested in it.
+    pub not_interested: bool,
 }
 
 /// Every title `user_id` has touched, keyed by movie or show id.
@@ -73,7 +79,7 @@ pub fn engagements(
                 furthest: r.get::<_, Option<f64>>(3)?.unwrap_or(0.0) as f32,
                 plays: 0,
                 last_at: r.get::<_, Option<i64>>(4)?.unwrap_or(0),
-                listed: false,
+                ..Engagement::default()
             },
         ))
     })?;
@@ -99,19 +105,23 @@ pub fn engagements(
     }
     drop(stmt);
 
-    let mut stmt = conn.prepare(
-        "SELECT item_id, CAST(strftime('%s', added_at) AS INTEGER) FROM my_list WHERE user_id = ?1",
-    )?;
+    fold_choices(&conn, user_id, &mut out)?;
+    Ok(out)
+}
+
+fn fold_choices(conn: &Connection, user_id: &str, out: &mut HashMap<String, Engagement>) -> Result<()> {
+    let mut stmt = conn.prepare(CHOSEN)?;
     let rows = stmt.query_map(params![user_id], |r| {
-        Ok((r.get::<_, String>(0)?, r.get::<_, Option<i64>>(1)?.unwrap_or(0)))
+        Ok((r.get::<_, String>(0)?, r.get::<_, Option<i64>>(1)?.unwrap_or(0), r.get::<_, bool>(2)?))
     })?;
     for row in rows {
-        let (id, at) = row?;
+        let (id, at, refused) = row?;
         let entry = out.entry(id).or_default();
-        entry.listed = true;
+        entry.listed |= !refused;
+        entry.not_interested |= refused;
         entry.last_at = entry.last_at.max(at);
     }
-    Ok(out)
+    Ok(())
 }
 
 /// Which titles each viewer of the household played, as `(user, movie or show)`

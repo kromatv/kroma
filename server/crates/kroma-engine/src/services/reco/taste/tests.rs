@@ -74,6 +74,27 @@ fn a_saved_title_counts_for_the_taste_and_stays_recommendable() {
 }
 
 #[test]
+fn not_being_interested_counts_against_a_title_twice_as_much_as_dropping_it() {
+    let dropped = weight(&sampled(0.05, 3), false, NOW);
+    let refused = weight(&Engagement { not_interested: true, last_at: NOW - 3 * DAY, ..Engagement::default() }, false, NOW);
+
+    assert!(dropped < 0.0);
+    assert!((refused - 2.0 * dropped).abs() < 1e-6);
+}
+
+#[test]
+fn a_title_the_viewer_is_not_interested_in_is_never_offered_and_never_liked_even_once_finished() {
+    let catalog = Catalog::build(vec![film("a", &[HORROR], &[], "")]);
+    let history = HashMap::from([("a".to_string(), Engagement { not_interested: true, ..finished(0) })]);
+
+    let taste = Taste::read(&catalog, &history, NOW);
+
+    assert!(taste.seen.contains("a"));
+    assert!(taste.liked.is_empty());
+    assert!(taste.affinity(catalog.get("a").unwrap()) < 0.0);
+}
+
+#[test]
 fn the_taste_fits_what_resembles_what_was_finished() {
     let catalog = Catalog::build(vec![
         film("watched", &[SCIENCE_FICTION], &["Amy Adams"], "Denis Villeneuve"),

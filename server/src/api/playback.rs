@@ -9,12 +9,14 @@ use axum::Router;
 use crate::state::SharedState;
 
 mod heartbeat;
+mod not_interested;
 mod progress;
 mod up_next;
 mod watch_state;
 
-/// Playback progress / resume, watched markers, "Ma liste", up-next and the
-/// live-session heartbeats that feed the admin dashboard.
+/// Playback progress / resume, watched markers, "Ma liste", the titles a person
+/// is not interested in, up-next and the live-session heartbeats that feed the
+/// admin dashboard.
 pub fn routes() -> Router<SharedState> {
     Router::new()
         .route("/shows/{id}/up-next", get(up_next::up_next))
@@ -28,6 +30,19 @@ pub fn routes() -> Router<SharedState> {
                 .put(progress::save_progress)
                 .delete(progress::delete_progress),
         )
+        .merge(marks())
+        .route(
+            "/playback/ping",
+            post(heartbeat::ping).layer(DefaultBodyLimit::max(heartbeat::MAX_BEAT_BYTES)),
+        )
+        .route(
+            "/playback/stop",
+            post(heartbeat::stop).layer(DefaultBodyLimit::max(heartbeat::MAX_BEAT_BYTES)),
+        )
+}
+
+fn marks() -> Router<SharedState> {
+    Router::new()
         .route("/watched", get(watch_state::list_watched))
         .route(
             "/watched/{id}",
@@ -38,12 +53,9 @@ pub fn routes() -> Router<SharedState> {
             "/my-list/{id}",
             put(watch_state::add_to_list).delete(watch_state::remove_from_list),
         )
+        .route("/not-interested", get(not_interested::list))
         .route(
-            "/playback/ping",
-            post(heartbeat::ping).layer(DefaultBodyLimit::max(heartbeat::MAX_BEAT_BYTES)),
-        )
-        .route(
-            "/playback/stop",
-            post(heartbeat::stop).layer(DefaultBodyLimit::max(heartbeat::MAX_BEAT_BYTES)),
+            "/not-interested/{id}",
+            put(not_interested::mark).delete(not_interested::unmark),
         )
 }

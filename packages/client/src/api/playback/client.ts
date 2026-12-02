@@ -1,18 +1,8 @@
-import { z } from 'zod';
 import type { RequestContext } from '../../core/client';
-import {
-  ContinueItem,
-  ItemId,
-  MediaItem,
-  ProgressEntry,
-  ShowId,
-  type SubjectId,
-  UpNext,
-} from '../media';
+import { ContinueItem, type ItemId, MediaItem, ProgressEntry, type ShowId, UpNext } from '../media';
 import type { PlaybackSessionId } from './ids';
+import { marksApi } from './marks';
 import { type PlaybackPing, ProgressReceipt } from './schemas';
-
-const TitleIds = z.array(z.union([ItemId, ShowId]));
 
 /** Playback progress, resume rails and live-session heartbeats. */
 export default function playbackApi(ctx: RequestContext) {
@@ -59,24 +49,7 @@ export default function playbackApi(ctx: RequestContext) {
      * the account has watched something embeddable. */
     forYou: () => ctx.get('/for-you', MediaItem.array()),
 
-    /** Item ids the user has marked (or finished) as watched. Clients hydrate
-     * this into a set once and badge cards from it. */
-    watched: () => ctx.get('/watched', ItemId.array()),
-
-    /** Mark an item as watched by hand (also clears its resume position). */
-    markWatched: (itemId: ItemId) => ctx.put('/watched/:itemId', { params: { itemId } }),
-
-    /** Clear an item's watched flag. */
-    unmarkWatched: (itemId: ItemId) => ctx.delete('/watched/:itemId', { params: { itemId } }),
-
-    /** Item AND show ids in the user's "Ma liste", newest first. */
-    myList: () => ctx.get('/my-list', TitleIds),
-
-    /** Add a title to the user's list. */
-    addToList: (id: SubjectId) => ctx.put('/my-list/:id', { params: { id } }),
-
-    /** Remove a title from the user's list. */
-    removeFromList: (id: SubjectId) => ctx.delete('/my-list/:id', { params: { id } }),
+    ...marksApi(ctx),
 
     /** Report playback state so the admin dashboard can show a live session. */
     ping: (ping: PlaybackPing) => ctx.post('/playback/ping', { body: ping }),

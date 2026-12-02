@@ -42,6 +42,23 @@ fn what_was_finished_is_not_recommended_again_and_still_shows_as_recently_added(
 }
 
 #[test]
+fn a_title_the_viewer_is_not_interested_in_leaves_every_recommendation_and_still_shows_as_recently_added() {
+    let state = test_support::test_state();
+    seed_many(&state, "m", 14, &[COMEDY]);
+    let user = viewer(&state, "nope");
+    crate::db::mark_not_interested(&state.db, &user, "m0").unwrap();
+
+    let sections = build_home(&state, &state.db, "en", &user);
+
+    let recommended = sections
+        .iter()
+        .filter(|s| !matches!(s.id.as_str(), "recent" | "trending"))
+        .flat_map(ids_of);
+    assert!(recommended.into_iter().all(|id| id != "m0"));
+    assert!(ids_of(row(&sections, "recent").unwrap()).contains(&"m0"));
+}
+
+#[test]
 fn a_film_left_half_watched_is_not_offered_again_under_the_continue_rail() {
     let state = test_support::test_state();
     seed_many(&state, "m", 10, &[COMEDY]);

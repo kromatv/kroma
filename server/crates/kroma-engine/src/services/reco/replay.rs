@@ -48,6 +48,7 @@ impl<'a> Fold<'a> {
             plays: self.plays,
             last_at: self.last_at,
             listed: self.listed,
+            ..Engagement::default()
         }
     }
 }

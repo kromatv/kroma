@@ -89,6 +89,24 @@ describe('the playback endpoints', () => {
       path: '/my-list/i%201',
     },
     {
+      name: 'notInterested',
+      call: (c) => c.playback.notInterested(),
+      method: 'GET',
+      path: '/not-interested',
+    },
+    {
+      name: 'markNotInterested',
+      call: (c) => c.playback.markNotInterested(show),
+      method: 'PUT',
+      path: '/not-interested/s1',
+    },
+    {
+      name: 'unmarkNotInterested',
+      call: (c) => c.playback.unmarkNotInterested(item),
+      method: 'DELETE',
+      path: '/not-interested/i%201',
+    },
+    {
       name: 'ping',
       call: (c) => c.playback.ping(PING),
       method: 'POST',

@@ -3,7 +3,7 @@
 
 # Requirement index
 
-861 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
+863 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
 
 ## ACCT - [accounts](accounts/)
 
@@ -417,7 +417,7 @@
 - **BROWSE-49** (SHIPPED) - A person's page lists the titles of the library that credit them,
 - **BROWSE-50** (AGREED) - Under them it lists the rest of the person's filmography, the titles
 - **BROWSE-51** (SHIPPED) - A guest spot as oneself on a talk show is not part of a filmography.
-- **BROWSE-52** (DESIGN, NOT IMPLEMENTED) - Explicit feedback: "not for me" on a title, or a
+- **BROWSE-52** (AGREED) - A viewer can say they are not interested in a title from its menu on
 - **BROWSE-53** (DESIGN, NOT IMPLEMENTED) - Counting what was shown and never chosen, to retire a
 - **BROWSE-54** (DESIGN, NOT IMPLEMENTED) - Themes read from the provider's keywords. The
 - **BROWSE-55** (SHIPPED) - What the world is watching this week, as the metadata provider ranks
@@ -438,6 +438,8 @@
 - **BROWSE-70** (SHIPPED) - A section is a title of that kind picked for the viewer, a collection
 - **BROWSE-71** (SHIPPED) - A section shows only titles the grid holds as filtered, none another
 - **BROWSE-72** (SHIPPED) - What the sections pick turns once a day, at the viewer's midnight, and
+- **BROWSE-73** (SHIPPED) - A title the viewer said they are not interested in is not recommended
+- **BROWSE-74** (SHIPPED) - Saying so counts against what the title is twice as much as dropping a
 
 ## DISC - [discovery](discovery/)
 
