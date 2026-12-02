@@ -4,7 +4,7 @@ import { Licenses } from './schemas';
 /** The third-party licenses of the server's build. */
 export default function licensesApi(ctx: RequestContext) {
   return {
-    list: () => ctx.get('/licenses', Licenses),
+    list: () => ctx.get('/licenses', Licenses, { cache: 'no-cache' }),
   };
 }
 

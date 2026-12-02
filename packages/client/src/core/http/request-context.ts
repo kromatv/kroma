@@ -37,6 +37,9 @@ export interface RequestOptions {
    * request belongs to every caller waiting on it, and one walking away must not
    * cancel it for the others. */
   signal?: AbortSignal;
+  /** `fetch`'s own `cache` mode. `no-cache` asks the server again even when the
+   * browser holds a copy it still thinks fresh. */
+  cache?: RequestCache;
   /** What to do when the same request is already in flight. Omitted, requests are
    * independent. `share` hands the in-flight promise to an identical call, which
    * is what a catalogue read wants. `latest` aborts the previous call under the
@@ -161,6 +164,10 @@ function headersOf(options?: AnyOptions): Record<string, string> {
 const isSchema = (value: unknown): value is ResponseSchema =>
   typeof value === 'object' && value !== null && '_zod' in value;
 
+function readInit(options?: AnyOptions): RequestInit {
+  return { headers: headersOf(options), cache: options?.cache };
+}
+
 function split(rest: readonly unknown[]) {
   const [first, second] = rest;
   return isSchema(first)
@@ -272,7 +279,7 @@ export function createRequestContext(config: TransportConfig): RequestContext {
       const { response, options } = split(rest);
       const target = resolve(path, options);
       return underPolicy(`GET ${target}`, options, (signal) =>
-        decode(target, response, { headers: headersOf(options), signal }, options),
+        decode(target, response, { ...readInit(options), signal }, options),
       );
     }) as RequestContext['get'],
     post: verb('POST'),
