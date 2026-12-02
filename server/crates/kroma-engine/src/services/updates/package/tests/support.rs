@@ -6,7 +6,7 @@ use serde_json::json;
 use sha2::{Digest, Sha256};
 
 use super::super::Operation;
-use crate::services::updates::{status, Channel, Target};
+use crate::services::updates::{status, wait_for_restart, Channel, Target};
 use crate::state::SharedState;
 use crate::test_support::serve_bytes;
 
@@ -98,6 +98,15 @@ pub(super) fn settled(state: &SharedState) -> Operation {
         }
         std::thread::sleep(Duration::from_millis(20));
     }
+}
+
+pub(super) fn restarted() -> bool {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .build()
+        .unwrap()
+        .block_on(async { tokio::time::timeout(Duration::from_secs(5), wait_for_restart()).await })
+        .is_ok()
 }
 
 pub(super) fn releases(state: &SharedState) -> &Path {

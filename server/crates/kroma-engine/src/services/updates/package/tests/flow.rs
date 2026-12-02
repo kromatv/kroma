@@ -3,8 +3,8 @@ use serde_json::json;
 use super::super::*;
 use super::support::*;
 use crate::services::updates::{
-    auto_install, install, package_of, recover, restart_requested, status, wait_for_restart,
-    Channel, Target, AUTO_INSTALL_KEY, OPERATION_KEY,
+    auto_install, install, package_of, recover, restart_requested, status, Channel, Target,
+    AUTO_INSTALL_KEY, OPERATION_KEY,
 };
 use crate::test_support::{test_state, test_state_as_package};
 
@@ -36,17 +36,15 @@ fn an_update_unpacks_the_reviewed_build_beside_the_package_and_restarts() {
 
     install(&state, target()).unwrap();
     let op = settled(&state);
+    let restarted = restarted();
 
     assert_eq!(op.phase, "restarting", "{:?}", op.message);
     assert!(is_payload(&releases(&state).join(BUILD.to_string())));
     assert!(!releases(&state)
         .join(format!("{BUILD}.spk.partial"))
         .exists());
+    assert!(restarted);
     assert!(restart_requested());
-    tokio::runtime::Builder::new_current_thread()
-        .build()
-        .unwrap()
-        .block_on(wait_for_restart());
 }
 
 #[test]
