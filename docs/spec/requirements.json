@@ -4044,7 +4044,7 @@
     "domain": "BROWSE",
     "space": "browse",
     "number": 52,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "A viewer can say they are not interested in a title from its menu on",
     "file": "docs/spec/browse/README.md",
     "line": 93

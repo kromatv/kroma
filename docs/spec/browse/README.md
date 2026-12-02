@@ -90,7 +90,7 @@ an episode. Saving a title counts for it.
 what it is, as does a show sampled for one episode and abandoned. One that was only just
 started counts neither way.
 
-**BROWSE-52** (AGREED) - A viewer can say they are not interested in a title from its menu on
+**BROWSE-52** (SHIPPED) - A viewer can say they are not interested in a title from its menu on
 every surface, and see the titles they said it of on their account, each one with a way to take
 it back.
 

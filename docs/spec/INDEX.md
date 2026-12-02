@@ -417,7 +417,7 @@
 - **BROWSE-49** (SHIPPED) - A person's page lists the titles of the library that credit them,
 - **BROWSE-50** (AGREED) - Under them it lists the rest of the person's filmography, the titles
 - **BROWSE-51** (SHIPPED) - A guest spot as oneself on a talk show is not part of a filmography.
-- **BROWSE-52** (AGREED) - A viewer can say they are not interested in a title from its menu on
+- **BROWSE-52** (SHIPPED) - A viewer can say they are not interested in a title from its menu on
 - **BROWSE-53** (DESIGN, NOT IMPLEMENTED) - Counting what was shown and never chosen, to retire a
 - **BROWSE-54** (DESIGN, NOT IMPLEMENTED) - Themes read from the provider's keywords. The
 - **BROWSE-55** (SHIPPED) - What the world is watching this week, as the metadata provider ranks
