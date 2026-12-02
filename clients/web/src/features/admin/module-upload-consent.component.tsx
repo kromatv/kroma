@@ -5,6 +5,7 @@ import { createCallable } from 'react-call';
 import { useModuleData } from '#web/features/admin/module-data.hook';
 import { ConsentSummary } from '#web/features/admin/module-permissions-consent.component';
 import { consentOf } from '#web/features/admin/module-permissions-sources';
+import { ConsentPlaces } from '#web/features/admin/module-places-section.component';
 
 /** What an uploaded `.kmod` declares, for the operator to accept before it is
  *  installed. An upload names no registry, so it never counts as official. */
@@ -22,6 +23,7 @@ export const UploadConsentModal = createCallable<{ bundle: StoreBundleInspection
       >
         <Dialog.Panel>
           <ConsentSummary {...consent} />
+          <ConsentPlaces rows={[bundle]} installed={modules ?? []} updating={consent.updating} />
         </Dialog.Panel>
         <Dialog.Footer>
           <Dialog.Actions

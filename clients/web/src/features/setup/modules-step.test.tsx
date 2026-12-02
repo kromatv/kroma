@@ -58,6 +58,8 @@ const CATALOG = StoreCatalog.parse({
       tagline: 'Watch away from home.',
       translations: { fr: { name: 'Accès à distance', tagline: 'Regardez loin de chez vous.' } },
       permissions: { run: ['cloudflared'] },
+      contributes: [{ point: 'home-row' }],
+      ui: { 'tv.kroma.mdns/devices': [{ id: 'devices' }] },
     }),
     row('tv.kroma.roku', { name: 'Roku', description: 'Not offered' }),
   ],
@@ -102,4 +104,13 @@ it('reads a module in English where it speaks no other language', async () => {
 
   expect(await screen.findByText('Watch away from home.')).toBeTruthy();
   expect(screen.getByText('Access to: Local network')).toBeTruthy();
+});
+
+it('names where an offer will appear, and nothing for one that fills no place', async () => {
+  show('en');
+
+  expect(
+    await screen.findByText('Appears in: Rows on the home page and mDNS discovery page'),
+  ).toBeTruthy();
+  expect(screen.getAllByText(/^Appears in/)).toHaveLength(1);
 });

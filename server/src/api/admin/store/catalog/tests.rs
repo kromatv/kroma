@@ -309,6 +309,44 @@ fn every_store_row_names_what_the_module_reaches() {
     assert_eq!(brief["permissions"]["run"][1], "curl");
 }
 
+fn filling_row() -> Value {
+    let mut row = torrents_row();
+    row["ui"] = json!({
+        "title.actions": [{ "id": "find", "label": "actions.find", "call": "/find" }],
+        "requests.detail": "search",
+    });
+    row["contributes"] = json!([{ "point": "home-row", "id": "airing" }]);
+    row
+}
+
+#[test]
+fn a_store_row_names_the_places_it_fills_less_a_slot_this_server_cannot_read() {
+    let m = parse_module(&filling_row()).unwrap();
+
+    let row = row::store_row(&m, "Official", None);
+
+    assert_eq!(row["ui"]["title.actions"][0]["call"], "/find");
+    assert!(row["ui"].get("requests.detail").is_none());
+    assert_eq!(row["contributes"][0]["point"], "home-row");
+}
+
+#[test]
+fn a_plan_row_names_the_places_the_module_fills_and_the_points_it_answers() {
+    let m = parse_module(&filling_row()).unwrap();
+
+    let brief = crate::api::admin::store::plan::entry_brief(&m);
+
+    assert_eq!(brief["ui"]["title.actions"][0]["id"], "find");
+    assert_eq!(brief["contributes"][0]["id"], "airing");
+}
+
+#[test]
+fn a_row_from_a_catalog_that_predates_places_fills_none() {
+    let m = parse_module(&torrents_row()).unwrap();
+
+    assert!(m.ui.is_empty());
+}
+
 #[test]
 fn an_update_that_reads_more_account_data_widens_what_was_granted() {
     let installed: ModuleManifest = serde_json::from_value(json!({

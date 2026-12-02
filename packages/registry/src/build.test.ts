@@ -247,6 +247,35 @@ describe('what a version reaches', () => {
   });
 });
 
+describe('places', () => {
+  const ui = { 'title.actions': [{ id: 'find', label: 'actions.find', call: '/find' }] };
+
+  it('the index and the module record carry the places a version fills', () => {
+    const filling = entry({ ui });
+
+    const [row] = RegistryIndex.parse(buildIndex([filling]));
+    const record = ModuleRecord.parse(buildModuleRecord(filling));
+
+    expect(row?.ui).toEqual(ui);
+    expect(record.versions['0.1.7']?.ui).toEqual(ui);
+  });
+
+  it('a module that fills no place carries no ui', () => {
+    const [row] = buildIndex([entry({ ui: {} })]);
+
+    expect(row?.ui).toBeUndefined();
+  });
+
+  it('an entry whose places this build cannot read still parses, without them', () => {
+    const [row] = buildIndex([entry({ ui })]);
+
+    const [parsed] = RegistryIndex.parse([{ ...row, ui: { 'title.actions': 'find' } }]);
+
+    expect(parsed?.id).toBe('tv.kroma.torrents');
+    expect(parsed?.ui).toBeUndefined();
+  });
+});
+
 describe('words', () => {
   const translations = { fr: { name: 'Torrents', tagline: 'Téléchargez ce qui manque.' } };
 

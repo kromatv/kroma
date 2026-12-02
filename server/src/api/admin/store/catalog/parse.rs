@@ -90,6 +90,11 @@ pub(super) fn parse_module(m: &Value) -> Option<CatalogModule> {
         consumes: parse_points(m, "consumes"),
         artifacts: each(m, "artifacts", parse_artifact),
         declaration: declaration(m),
+        ui: m
+            .get("ui")
+            .cloned()
+            .map(kroma_module_manifest::read_ui)
+            .unwrap_or_default(),
         newest: None,
     })
 }

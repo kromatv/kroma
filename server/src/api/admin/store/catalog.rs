@@ -82,6 +82,8 @@ pub struct CatalogModule {
     pub consumes: Vec<(String, Option<String>)>,
     pub artifacts: Vec<Artifact>,
     pub declaration: Declaration,
+    /// The places in the app this version fills, by slot name.
+    pub ui: kroma_module_manifest::Ui,
     /// Whether the registry this row came from is the official one. Set when
     /// the fetched registries are merged, and recorded at install time so a
     /// module's provenance is a fact rather than something re-derived later
@@ -199,6 +201,7 @@ pub(super) fn test_module(id: &str, version: &str) -> CatalogModule {
         consumes: Vec::new(),
         artifacts: Vec::new(),
         declaration: Declaration::default(),
+        ui: kroma_module_manifest::Ui::new(),
         newest: None,
     }
 }
@@ -232,6 +235,15 @@ pub fn declared_fields(m: &CatalogModule) -> [(String, Value); 4] {
         ("storage".into(), json!(m.declaration.storage)),
         ("settings".into(), json!(m.declaration.settings)),
         ("helpers".into(), json!(m.declaration.helpers)),
+    ]
+}
+
+/// Where a row says the module shows up, under the keys every store response
+/// that names a module carries, so a consent can name the places before install.
+pub fn places_fields(m: &CatalogModule) -> [(String, Value); 2] {
+    [
+        ("ui".into(), json!(m.ui)),
+        ("contributes".into(), json!(point_rows(&m.contributes))),
     ]
 }
 

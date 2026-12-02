@@ -4,7 +4,8 @@ A module can add rows to a viewer's home page. The server asks the module for
 them while it builds that viewer's home, fills them with the titles itself and
 lays them after the admin's curated rows. The web, TV and phone apps draw them
 like the server's own rows, so the module writes no page and the apps need no
-update.
+update. The install screen tells the operator that the module adds rows to the
+home page.
 
 ## Before you begin
 

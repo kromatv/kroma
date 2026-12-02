@@ -23,6 +23,7 @@ import {
   pickedBytes,
 } from '#web/features/setup/module-offers';
 import { useSetupPicks } from '#web/features/setup/setup-picks.component';
+import { modulePlaces, nameAmong } from '#web/shared/lib/module-places';
 import { listOf } from '#web/shared/lib/module-permissions-words';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';
 import { Image, ListSkeleton } from '#web/shared/ui';
@@ -96,17 +97,23 @@ function OfferIcon({ icon }: Readonly<{ icon: Offer['module']['icon'] }>) {
   );
 }
 
-function OfferReach({ offer }: Readonly<{ offer: Offer }>) {
+function useOfferNotes(offer: Offer): string[] {
   const t = useT();
+  const nameOf = nameAmong(useOffers().data?.modules ?? [], useLocale());
   const reach = offerReach(offer, t);
-  if (reach.length === 0) {
-    return null;
-  }
-  return (
-    <Text variant="meta" color="textDim" lines={2}>
-      {t('setup.modulesReaches', { list: listOf(reach, t) })}
+  const places = modulePlaces(offer.module, { t, nameOf }).map(({ label }) => label);
+  return [
+    ...(reach.length > 0 ? [t('setup.modulesReaches', { list: listOf(reach, t) })] : []),
+    ...(places.length > 0 ? [t('admin.modulePlaces.appearsIn', { list: listOf(places, t) })] : []),
+  ];
+}
+
+function OfferNotes({ offer }: Readonly<{ offer: Offer }>) {
+  return useOfferNotes(offer).map((note) => (
+    <Text key={note} variant="meta" color="textDim" lines={2}>
+      {note}
     </Text>
-  );
+  ));
 }
 
 function OfferRow({ offer, state, onToggle }: Readonly<OfferRowProps>) {
@@ -132,7 +139,7 @@ function OfferRow({ offer, state, onToggle }: Readonly<OfferRowProps>) {
       <Text variant="meta" color="textDim" lines={1}>
         {facts}
       </Text>
-      <OfferReach offer={offer} />
+      <OfferNotes offer={offer} />
       <ListRow.Trailing>
         <PickMark state={state} />
       </ListRow.Trailing>

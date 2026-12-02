@@ -1,0 +1,16 @@
+{
+  "admin.modulePlaces.appearsIn": "Appears in: {list}",
+  "admin.modulePlaces.episodeActions": "More menu of an episode",
+  "admin.modulePlaces.homeRows": "Rows on the home page",
+  "admin.modulePlaces.moduleSlot": "{name} page",
+  "admin.modulePlaces.other": "Another place: {slot}",
+  "admin.modulePlaces.requestDetails": "Request details, in Requests",
+  "admin.modulePlaces.requestEpisodes": "Episodes of a request, in Requests",
+  "admin.modulePlaces.searchButtons": "Search buttons, in Library",
+  "admin.modulePlaces.title": "Where these modules appear",
+  "admin.modulePlaces.titleActions": "More menu of a film or show",
+  "admin.modulePlaces.titleAdded": "Where it will also appear",
+  "admin.modulePlaces.titlePage": "Title page, in Library",
+  "admin.modulePlaces.title_one": "Where it appears",
+  "admin.modulePlaces.upgradesTab": "“To improve” tab, in Library"
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  StoreBundleInspection,
   StoreCatalog,
   StoreInstallReport,
   StoreModule,
@@ -84,6 +85,33 @@ describe('what a catalog row says a module reaches', () => {
     expect(parsed.storage).toBeNull();
     expect(parsed.settings).toBeNull();
     expect(parsed.permissions?.run).toEqual(['rqbit', 'curl']);
+  });
+});
+
+describe('where a module says it shows up', () => {
+  const ui = { 'title.actions': [{ id: 'find', label: 'actions.find', call: '/find' }] };
+  const contributes = [{ point: 'home-row' }];
+  const BUNDLE = { id: 'tv.kroma.subs', name: 'Subtitles', version: '1.0.0' };
+
+  it('reads the places a bundle fills and the points it answers', () => {
+    const parsed = StoreBundleInspection.parse({ ...BUNDLE, ui, contributes });
+
+    expect(parsed.ui).toEqual(ui);
+    expect(parsed.contributes).toEqual(contributes);
+  });
+
+  it('reads a bundle from a server that predates them as not saying', () => {
+    const parsed = StoreBundleInspection.parse(BUNDLE);
+
+    expect(parsed.ui).toBeUndefined();
+    expect(parsed.contributes).toBeUndefined();
+  });
+
+  it('drops places it cannot read and keeps the catalog row', () => {
+    const parsed = StoreModule.parse({ ...ENTRY, ui: { 'title.actions': 'find' } });
+
+    expect(parsed.ui).toBeNull();
+    expect(parsed.id).toBe('tv.kroma.acquisition');
   });
 });
 

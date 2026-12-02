@@ -1,0 +1,20 @@
+{
+  "admin.modulePlaces.appearsIn": "يظهر في: {list}",
+  "admin.modulePlaces.episodeActions": "قائمة «المزيد» لحلقة",
+  "admin.modulePlaces.homeRows": "صفوف الشاشة الرئيسية",
+  "admin.modulePlaces.moduleSlot": "صفحة {name}",
+  "admin.modulePlaces.other": "مكان آخر: {slot}",
+  "admin.modulePlaces.requestDetails": "تفاصيل طلب، في الطلبات",
+  "admin.modulePlaces.requestEpisodes": "حلقات طلب، في الطلبات",
+  "admin.modulePlaces.searchButtons": "أزرار البحث، في المكتبة",
+  "admin.modulePlaces.title": "أين تظهر هذه الوحدات",
+  "admin.modulePlaces.title_few": "أين تظهر هذه الوحدات",
+  "admin.modulePlaces.title_many": "أين تظهر هذه الوحدات",
+  "admin.modulePlaces.title_two": "أين تظهر هاتان الوحدتان",
+  "admin.modulePlaces.title_zero": "أين تظهر هذه الوحدات",
+  "admin.modulePlaces.titleActions": "قائمة «المزيد» لفيلم أو مسلسل",
+  "admin.modulePlaces.titleAdded": "أين ستظهر أيضًا",
+  "admin.modulePlaces.titlePage": "صفحة عنوان، في المكتبة",
+  "admin.modulePlaces.title_one": "أين تظهر",
+  "admin.modulePlaces.upgradesTab": "تبويب «للتحسين»، في المكتبة"
+}

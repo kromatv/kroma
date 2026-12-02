@@ -6,6 +6,7 @@ import {
   PointReq,
   SettingsScope,
   Storage,
+  Ui,
 } from '@kromatv/registry';
 import { z } from 'zod';
 import { ModuleId } from './ids';
@@ -22,6 +23,16 @@ export const DeclaredAccess = z.object({
   helpers: Helpers.nullish().catch(null),
 });
 export type DeclaredAccess = z.infer<typeof DeclaredAccess>;
+
+/** Where a module says it shows up, as its catalog row or its bundle says: the
+ *  places in the app it fills, by slot name, and the points it answers. Each is
+ *  null when the source does not say, or says something this client cannot
+ *  read. */
+export const DeclaredPlaces = z.object({
+  ui: Ui.nullish().catch(null),
+  contributes: z.array(Contribution).nullish().catch(null),
+});
+export type DeclaredPlaces = z.infer<typeof DeclaredPlaces>;
 
 /** Why this server cannot take a catalog entry, for the client to word. */
 export const StoreRefusal = z.discriminatedUnion('kind', [
@@ -63,6 +74,7 @@ export const StoreModule = DeclaredAccess.extend({
   dependencies: DependencyMap,
   optionalDependencies: DependencyMap,
   contributes: z.array(Contribution),
+  ui: DeclaredPlaces.shape.ui,
   consumes: z.array(PointReq),
   url: z.string().nullish(),
   size: z.number().nullish(),
@@ -129,7 +141,7 @@ export type StoreCatalog = z.infer<typeof StoreCatalog>;
 
 /** One resolved row of an install plan, dependencies first. `requested` is
  * false for a module that rides along as a dependency. */
-export const StorePlanModule = DeclaredAccess.extend({
+export const StorePlanModule = DeclaredAccess.extend(DeclaredPlaces.shape).extend({
   id: ModuleId,
   name: z.string(),
   version: z.string(),
@@ -206,7 +218,7 @@ export type StoreUpdateResult = z.infer<typeof StoreUpdateResult>;
 
 /** `POST /api/admin/store/inspect`: what a `.kmod` declares, read before it is
  * installed so an operator can accept it. */
-export const StoreBundleInspection = DeclaredAccess.extend({
+export const StoreBundleInspection = DeclaredAccess.extend(DeclaredPlaces.shape).extend({
   id: z.string(),
   name: z.string(),
   version: z.string(),

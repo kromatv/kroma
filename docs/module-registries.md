@@ -334,3 +334,11 @@ row from a catalog that predates the other three still parses, and the screen
 shows less. A bundle whose `permissions`, core tables, `settings` or `helpers`
 differ from its row is refused at install, so a bundle from such a row may
 declare none of the three it left out.
+
+## Places
+
+A row and a module record also carry `ui`, the places in the app each version
+fills, by slot name, as its manifest declares them. The install screen names
+those places before anything is downloaded, with the rows a module that answers
+`home-row` adds to the home page. A row that leaves `ui` out, or carries one
+this server cannot read, still installs, and the screen names fewer places.

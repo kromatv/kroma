@@ -6,6 +6,7 @@ import type { AdminModule } from '#web/features/admin/module-api';
 import { InstallList } from '#web/features/admin/module-install-list.component';
 import { ConsentSummary } from '#web/features/admin/module-permissions-consent.component';
 import { consentOf } from '#web/features/admin/module-permissions-sources';
+import { ConsentPlaces } from '#web/features/admin/module-places-section.component';
 
 /** The dialog title already says the install failed, so the server's
  * `install failed:` prefix is dropped and the detail (which module, which
@@ -95,6 +96,7 @@ export function PlanBody({
       </Row>
     );
   }
+  const consent = consentOf(plan.modules, plan.requested, installed);
   return (
     <>
       <InstallList
@@ -105,7 +107,8 @@ export function PlanBody({
         icons={icons}
       />
       <MissingWarnings missing={plan.missing} />
-      <ConsentSummary {...consentOf(plan.modules, plan.requested, installed)} />
+      <ConsentSummary {...consent} />
+      <ConsentPlaces rows={plan.modules} installed={installed} updating={consent.updating} />
     </>
   );
 }

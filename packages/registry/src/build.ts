@@ -28,7 +28,8 @@ export function sriFromHex(hexSha256: string | null | undefined): string | null 
 }
 
 const some = <T>(list: T[] | null | undefined) => (list && list.length > 0 ? list : undefined);
-const someMap = (map: Record<string, string>) => (Object.keys(map).length > 0 ? map : undefined);
+const someMap = <T>(map: Record<string, T> | null | undefined) =>
+  map && Object.keys(map).length > 0 ? map : undefined;
 
 // Explicit manifest tags, else the points it answers, so a store can filter by
 // "download-client" without hand-authored tags. The local half of the point name
@@ -84,6 +85,7 @@ export function buildVersion(entry: DescribedModule): RegistryVersion {
     storage: entry.storage,
     settings: entry.settings,
     helpers: helpersOf(entry),
+    ui: someMap(entry.ui),
     artifacts: entry.artifacts.flatMap((a) => {
       const integrity = sriFromHex(a.sha256);
       if (!integrity) {
