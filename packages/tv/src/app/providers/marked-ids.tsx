@@ -1,7 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import type { SubjectId } from '@kromatv/client/media';
 import { createContext, type ReactNode, useCallback, useContext, useMemo } from 'react';
-import { useSignedInIds } from '#tv/app/providers/signed-in-ids.hook';
+import { useSignedInState } from '#tv/app/providers/signed-in-state.hook';
 
 /** What the viewer said of titles by hand, one id at a time. */
 export interface MarkedIds {
@@ -20,6 +20,11 @@ export interface Marks {
 type Ids = ReadonlySet<SubjectId>;
 
 const NOTHING = () => undefined;
+const NO_IDS: Ids = new Set();
+
+function idSet(list: readonly SubjectId[]): Ids {
+  return new Set(list);
+}
 
 function withId(ids: Ids, id: SubjectId): Ids {
   return ids.has(id) ? ids : new Set(ids).add(id);
@@ -39,7 +44,8 @@ function outsideProvider(name: string): never {
 }
 
 function useMarkedIds(marks: Marks, onChange: () => void): MarkedIds {
-  const { ids, setIds, client, refresh } = useSignedInIds(marks.load);
+  const load = useCallback((client: KromaClient) => marks.load(client).then(idSet), [marks]);
+  const { state: ids, setState: setIds, client, refresh } = useSignedInState(load, NO_IDS);
 
   const toggle = useCallback(
     (id: SubjectId) => {

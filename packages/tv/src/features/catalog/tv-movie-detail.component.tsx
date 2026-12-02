@@ -1,20 +1,12 @@
 import { ageRatingOf, formatRuntime, genreLabels, qualityBadge, tmdbIdOf } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Button, FocusRegion, FocusSlot, styles, useFocusNav, useStyles } from '@kromatv/ui/kit';
-import { useMyList } from '#tv/app/providers/mylist.component';
-import { useWatched } from '#tv/app/providers/watched.component';
+import { Button, FocusSlot, useFocusNav } from '@kromatv/ui/kit';
 import { useClient, useNav, useParams } from '#tv/app/router';
 import { TvDetailScaffold } from '#tv/features/catalog/detail/detail-scaffold.component';
-import {
-  CastRow,
-  EndsAtHint,
-  ListButton,
-  NotInterestedButton,
-  ReportButton,
-  WatchedButton,
-} from '#tv/features/catalog/detail/parts.component';
-import { LeadActions } from '#tv/features/catalog/detail/trailer-button.component';
+import { CastRow, EndsAtHint } from '#tv/features/catalog/detail/parts.component';
+import { TitleActionRow } from '#tv/features/catalog/detail/title-action-row.component';
 import { TvAiSuggestRow } from '#tv/features/catalog/detail/tv-ai-suggest-row.component';
+import { usePopupBack } from '#tv/features/catalog/detail/use-popup-back.hook';
 import { useFullItem, usePlayTitle } from '#tv/features/catalog/full-item';
 
 /** Film detail backdrop, synopsis, metadata, a Lecture button, my-list, an
@@ -25,17 +17,14 @@ import { useFullItem, usePlayTitle } from '#tv/features/catalog/full-item';
 const STAGE_W = 1920;
 
 export function TvMovieDetail() {
-  const s = useStyles(sDefinition);
-
   const nav = useNav();
   const { item } = useParams('movie');
   const full = useFullItem(item);
   const play = usePlayTitle();
   const client = useClient();
   const t = useT();
-  const myList = useMyList();
-  const watched = useWatched();
-  useFocusNav({ onBack: nav.back });
+  const back = usePopupBack(nav.back);
+  useFocusNav({ onBack: back.onBack });
 
   const meta = item.metadata;
   const metaLong = [
@@ -64,25 +53,20 @@ export function TvMovieDetail() {
       // the header rather than to the rows below it, which is why the scaffold
       // takes it as a prop (see TvDetailScaffold).
       actions={
-        <FocusRegion style={s.actionRow}>
-          <LeadActions
-            trailer={{ kind: 'movie', tmdbId: tmdbIdOf(meta?.tmdbId), title: item.title }}
-          >
-            <Button
-              size="lg"
-              autoFocus
-              icon="player-play-filled"
-              label={t('player.play')}
-              onPress={() => play(full ?? item)}
-            />
-          </LeadActions>
-          <ListButton inList={myList.has(item.id)} onToggle={() => myList.toggle(item.id)} />
-          <WatchedButton watched={watched.has(item.id)} onToggle={() => watched.toggle(item.id)} />
-          <NotInterestedButton id={item.id} />
-          <ReportButton
-            onPress={() => nav.go('report', { kind: 'movie', id: item.id, title: item.title })}
+        <TitleActionRow
+          onPopupChange={back.onPopupChange}
+          id={item.id}
+          trailer={{ kind: 'movie', tmdbId: tmdbIdOf(meta?.tmdbId), title: item.title }}
+          onReport={() => nav.go('report', { kind: 'movie', id: item.id, title: item.title })}
+        >
+          <Button
+            size="lg"
+            autoFocus
+            icon="player-play-filled"
+            label={t('player.play')}
+            onPress={() => play(full ?? item)}
           />
-        </FocusRegion>
+        </TitleActionRow>
       }
     >
       <EndsAtHint runtimeMs={item.durationMs} />
@@ -95,7 +79,3 @@ export function TvMovieDetail() {
     </TvDetailScaffold>
   );
 }
-
-const sDefinition = styles({
-  actionRow: { row: true, align: 'center', gap: 16 },
-});

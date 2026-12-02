@@ -1,12 +1,12 @@
 import type { TmdbKind } from '@kromatv/client/discovery';
 import { TRAILER_LABEL } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Button, FocusRegion, styles, useStyles } from '@kromatv/ui/kit';
-import type { ReactNode } from 'react';
+import { Button } from '@kromatv/ui/kit';
 import { useNav } from '#tv/app/router';
 import { usePlayableTrailer } from '#tv/features/catalog/detail/use-playable-trailer.hook';
 
-interface TrailerTarget {
+/** The title whose trailer to find, under the kind and id TMDB knows it by. */
+export interface TrailerTarget {
   kind: TmdbKind;
   tmdbId: number | null | undefined;
   title: string;
@@ -37,24 +37,3 @@ export function TrailerButton({
     />
   );
 }
-
-/** The head of a detail screen's action row: its primary button, then the
- * title's trailer. A group of their own, so a trailer button that arrives after
- * the row has mounted still sits next to the primary on the remote rather than
- * at the row's far end. */
-export function LeadActions({
-  trailer,
-  children,
-}: Readonly<{ trailer: TrailerTarget; children: ReactNode }>) {
-  const s = useStyles(sDefinition);
-  return (
-    <FocusRegion style={s.lead}>
-      {children}
-      <TrailerButton kind={trailer.kind} tmdbId={trailer.tmdbId} title={trailer.title} />
-    </FocusRegion>
-  );
-}
-
-const sDefinition = styles({
-  lead: { row: true, align: 'center', gap: 16 },
-});

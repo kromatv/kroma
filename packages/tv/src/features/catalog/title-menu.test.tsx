@@ -17,7 +17,7 @@ const state = vi.hoisted(() => ({
   toggleList: vi.fn(),
   toggleSeen: vi.fn(),
   refused: new Set<string>(),
-  toggleRefused: vi.fn(),
+  react: vi.fn(),
   refresh: vi.fn(),
 }));
 
@@ -29,10 +29,10 @@ vi.mock('#tv/app/providers/watched.component', () => ({
   useWatched: () => ({ has: (id: string) => state.seen.has(id), toggle: state.toggleSeen }),
 }));
 
-vi.mock('#tv/app/providers/not-interested.component', () => ({
-  useNotInterested: () => ({
-    has: (id: string) => state.refused.has(id),
-    toggle: state.toggleRefused,
+vi.mock('#tv/app/providers/reactions', () => ({
+  useReactions: () => ({
+    of: (id: string) => (state.refused.has(id) ? 'not-for-me' : null),
+    set: state.react,
   }),
 }));
 
@@ -203,7 +203,17 @@ describe('the title menu', () => {
 
     fireEvent.click(screen.getByText('Not for me'));
 
-    expect(state.toggleRefused).toHaveBeenCalledWith('m1');
+    expect(state.react).toHaveBeenCalledWith('m1', 'not-for-me');
+  });
+
+  it('recommends a title turned down again', () => {
+    state.refused.add('m1');
+    const { hold } = mount({ kind: 'movie', item: DUNE });
+    hold();
+
+    fireEvent.click(screen.getByText('Recommend it again'));
+
+    expect(state.react).toHaveBeenCalledWith('m1', null);
   });
 
   it('takes a Continue watching episode off the rail, and refreshes the rail after', async () => {

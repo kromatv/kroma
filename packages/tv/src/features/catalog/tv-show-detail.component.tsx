@@ -4,7 +4,6 @@ import { useT, useThemeAudio } from '@kromatv/ui';
 import {
   Box,
   Button,
-  FocusRegion,
   FocusSlot,
   Row,
   styles,
@@ -13,22 +12,15 @@ import {
   useFocusNav,
   useStyles,
 } from '@kromatv/ui/kit';
-import { useMyList } from '#tv/app/providers/mylist.component';
 import { useWatched } from '#tv/app/providers/watched.component';
 import { useClient, useNav, useParams } from '#tv/app/router';
 import { TvDetailScaffold } from '#tv/features/catalog/detail/detail-scaffold.component';
 import { EpisodeGrid } from '#tv/features/catalog/detail/episode-grid.component';
-import {
-  CastRow,
-  EndsAtHint,
-  ListButton,
-  NotInterestedButton,
-  ReportButton,
-  ThemeButton,
-  WatchedButton,
-} from '#tv/features/catalog/detail/parts.component';
+import { CastRow, EndsAtHint } from '#tv/features/catalog/detail/parts.component';
 import { SeasonRow } from '#tv/features/catalog/detail/season-row.component';
-import { LeadActions } from '#tv/features/catalog/detail/trailer-button.component';
+import { themeEntry } from '#tv/features/catalog/detail/theme-entry';
+import { TitleActionRow } from '#tv/features/catalog/detail/title-action-row.component';
+import { usePopupBack } from '#tv/features/catalog/detail/use-popup-back.hook';
 import { useShowDetail } from '#tv/features/catalog/detail/use-show-detail.hook';
 
 // The backdrop fills the stage and no more: the original is several times
@@ -42,12 +34,12 @@ export function TvShowDetail() {
   const { show } = useParams('show');
   const client = useClient();
   const t = useT();
-  const myList = useMyList();
   const watched = useWatched();
   const { detail, error, setSeason, activeSeason, epProgress, toggleEpisodeWatched, upNext } =
     useShowDetail(show.id);
 
-  useFocusNav({ onBack: nav.back });
+  const back = usePopupBack(nav.back);
+  useFocusNav({ onBack: back.onBack });
 
   const meta = show.metadata;
   const credits = fetchedMetadata(detail);
@@ -83,48 +75,45 @@ export function TvShowDetail() {
       // the header rather than to the rows below it, which is why the scaffold
       // takes it as a prop (see TvDetailScaffold).
       actions={
-        <FocusRegion style={s.actionRow}>
-          <LeadActions trailer={{ kind: 'tv', tmdbId: tmdbIdOf(meta?.tmdbId), title: show.title }}>
-            <Button
-              size="lg"
-              autoFocus
-              icon="player-play-filled"
-              // NOT disabled while the episodes load: the navigator registers a
-              // node when it mounts and never re-registers it, so a button that
-              // becomes focusable later joins the row at its END - the remote
-              // walked past the leftmost button on the screen. It simply does
-              // nothing until there is something to play.
-              label={
-                playTarget
-                  ? t(playLabelKey, {
-                      season: playTarget.season ?? 0,
-                      episode: playTarget.episode ?? 0,
-                    })
-                  : t('player.play')
-              }
-              onPress={() => playTarget && nav.go('player', { item: playTarget })}
-            />
-          </LeadActions>
-          <ListButton inList={myList.has(show.id)} onToggle={() => myList.toggle(show.id)} />
-          <WatchedButton watched={watched.has(show.id)} onToggle={() => watched.toggle(show.id)} />
-          {theme.active ? <ThemeButton muted={theme.muted} onToggle={theme.toggle} /> : null}
-          <NotInterestedButton id={show.id} />
-          <ReportButton
-            onPress={() =>
-              nav.go('report', {
-                kind: 'show',
-                id: show.id,
-                title: show.title,
-                // The loaded season travels with the route, so the report screen
-                // can offer "one episode" without fetching the series again.
-                episodes: (activeSeason?.episodes ?? []).map((ep) => ({
-                  id: ep.id,
-                  label: episodeTag(ep) || `${ep.episode}`,
-                })),
-              })
+        <TitleActionRow
+          onPopupChange={back.onPopupChange}
+          id={show.id}
+          trailer={{ kind: 'tv', tmdbId: tmdbIdOf(meta?.tmdbId), title: show.title }}
+          extras={[themeEntry(t, theme)]}
+          onReport={() =>
+            nav.go('report', {
+              kind: 'show',
+              id: show.id,
+              title: show.title,
+              // The loaded season travels with the route, so the report screen
+              // can offer "one episode" without fetching the series again.
+              episodes: (activeSeason?.episodes ?? []).map((ep) => ({
+                id: ep.id,
+                label: episodeTag(ep) || `${ep.episode}`,
+              })),
+            })
+          }
+        >
+          <Button
+            size="lg"
+            autoFocus
+            icon="player-play-filled"
+            // NOT disabled while the episodes load: the navigator registers a
+            // node when it mounts and never re-registers it, so a button that
+            // becomes focusable later joins the row at its END - the remote
+            // walked past the leftmost button on the screen. It simply does
+            // nothing until there is something to play.
+            label={
+              playTarget
+                ? t(playLabelKey, {
+                    season: playTarget.season ?? 0,
+                    episode: playTarget.episode ?? 0,
+                  })
+                : t('player.play')
             }
+            onPress={() => playTarget && nav.go('player', { item: playTarget })}
           />
-        </FocusRegion>
+        </TitleActionRow>
       }
     >
       {/* Match the Play button's target (resume/next episode), not always ep 1. */}
@@ -221,5 +210,4 @@ const sDefinition = styles({
     textTransform: 'uppercase',
   },
   episodesProgress: { fontSize: textRoles.label.size, fontWeight: '500' },
-  actionRow: { row: true, align: 'center', gap: 16 },
 });
