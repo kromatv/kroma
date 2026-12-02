@@ -49,16 +49,38 @@ function TreatmentCell({ treatment }: Readonly<{ treatment: Treatment }>) {
   );
 }
 
-/** The one glyph a button wears while the pipeline still works on a title, or
- * failed one of its treatments. Nothing once every treatment is settled. */
-export function TreatmentsCue({ treatments }: Treatments) {
+const CUE_SIZE = 22;
+
+const CUE_GLYPH = 14;
+
+function cueStatus(treatments: readonly Treatment[]): 'failed' | 'running' | null {
   if (treatments.some((one) => one.status === 'failed')) {
-    return <StatusGlyph status="failed" size={16} />;
+    return 'failed';
   }
-  if (treatments.some(isBusy)) {
-    return <StatusGlyph status="running" size={16} />;
+  return treatments.some(isBusy) ? 'running' : null;
+}
+
+/** The small pill a button wears while the pipeline still works on a title, or
+ * failed one of its treatments: a spinner or a warning on a raised surface, so
+ * it reads over artwork. Nothing once every treatment is settled. */
+export function TreatmentsCue({ treatments }: Treatments) {
+  const status = cueStatus(treatments);
+  if (!status) {
+    return null;
   }
-  return null;
+  return (
+    <Box
+      w={CUE_SIZE}
+      h={CUE_SIZE}
+      center
+      radius="pill"
+      bg="surface2"
+      border="borderStrong"
+      shadow="card"
+    >
+      <StatusGlyph status={status} size={CUE_GLYPH} />
+    </Box>
+  );
 }
 
 /** Every treatment of a title with its status, under a heading, two to a row.
