@@ -10,12 +10,14 @@ import { afterEach, beforeEach, expect, it, type Mock, vi } from 'vitest';
 import { mediaItem } from '#web/shared/lib/cast.fixture';
 import { build } from '#web/shared/lib/title-view.fixture';
 import { TitleMore } from './title-more.component';
+import type { ModuleEntry } from './use-module-entries.hook';
 
 interface Seen {
   trailer: null | { label: string; open: () => void };
   follow: null | { icon: 'radar'; label: string; open: () => void };
   playOnTv: null | (() => Promise<void>);
   manage: Mock<(title: unknown) => null | { treatments: null; submenu: ReactNode }>;
+  modules: Mock<(kind: string, localId: unknown) => ModuleEntry[]>;
 }
 
 const seen = vi.hoisted((): Seen => ({
@@ -23,12 +25,16 @@ const seen = vi.hoisted((): Seen => ({
   follow: null,
   playOnTv: null,
   manage: vi.fn(() => null),
+  modules: vi.fn(() => []),
 }));
 
 vi.mock('#web/features/catalog/use-trailer.hook', () => ({ useTrailer: () => seen.trailer }));
 vi.mock('#web/features/catalog/use-follow.hook', () => ({ useFollow: () => seen.follow }));
 vi.mock('#web/shared/ui/play-on-tv.hook', () => ({ usePlayOnTv: () => seen.playOnTv }));
 vi.mock('#web/features/catalog/use-title-manage.hook', () => ({ useTitleManage: seen.manage }));
+vi.mock('#web/features/catalog/use-module-entries.hook', () => ({
+  useModuleEntries: seen.modules,
+}));
 
 const inputHost = createInputTestHost();
 
@@ -72,6 +78,7 @@ beforeEach(() => {
   seen.follow = null;
   seen.playOnTv = null;
   seen.manage.mockReset().mockReturnValue(null);
+  seen.modules.mockReset().mockReturnValue([]);
   inputHost.clearPressGuard();
 });
 
@@ -105,6 +112,21 @@ it('holds the trailer, the television, watched, follow and report, in that order
     'Follow',
     'Report a problem',
   ]);
+});
+
+it('lays what the modules add after the report, before Manage', () => {
+  const pin = vi.fn();
+  seen.modules.mockReturnValue([
+    { key: 'module:tv.kroma.notes:pin', icon: 'pin', label: 'Pin', onSelect: pin },
+  ]);
+
+  more({ onReport: vi.fn() });
+  const listed = entries();
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Pin' }));
+
+  expect(listed).toEqual(['Report a problem', 'Pin']);
+  expect(seen.modules).toHaveBeenCalledWith('show', 'sh1');
+  expect(pin).toHaveBeenCalled();
 });
 
 it('leaves out what cannot do anything for this title', () => {

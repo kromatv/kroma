@@ -14,6 +14,7 @@ import {
 } from '@kromatv/ui/kit';
 import { TreatmentsCue } from '#web/features/catalog/treatments-status.component';
 import { useFollow } from '#web/features/catalog/use-follow.hook';
+import { useModuleEntries } from '#web/features/catalog/use-module-entries.hook';
 import { useTitleManage } from '#web/features/catalog/use-title-manage.hook';
 import { useTrailer } from '#web/features/catalog/use-trailer.hook';
 import type { TitleView } from '#web/shared/lib/title-view';
@@ -71,7 +72,8 @@ function useEntries({ view, localId }: Props) {
         }
       : null,
   );
-  return { trailer, follow, manage };
+  const modules = useModuleEntries(view.kind, localId);
+  return { trailer, follow, manage, modules };
 }
 
 type Entries = ReturnType<typeof useEntries> & { playOnTv: (() => Promise<void>) | null };
@@ -125,13 +127,15 @@ function moreEntries(entries: Entries, props: Props, t: Translate): MoreEntry[] 
   return [
     ...watchEntries(entries, props.watched, t),
     ...careEntries(entries, props.onReport, t),
+    ...entries.modules,
   ].filter((entry) => entry !== null);
 }
 
 /** The hero's More menu: what a title's page offers besides Play, My list and
  * Rate. Its trailer, playing it on a television, marking it watched, following
- * it, reporting a problem, and at the end the Manage submenu for the people who
- * look after the library. Each entry is there only when it can do something. */
+ * it, reporting a problem, what the server's modules add, and at the end the
+ * Manage submenu for the people who look after the library. Each entry is there
+ * only when it can do something. */
 export function TitleMore(props: Props) {
   const t = useT();
   const entryDefaults = useEntryDefaults();
