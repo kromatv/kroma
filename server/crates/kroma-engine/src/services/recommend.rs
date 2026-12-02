@@ -10,25 +10,43 @@ use crate::model::MediaItem;
 use crate::services::embeddings;
 use crate::state::SharedState;
 
-/// "More like this" for `id`: its nearest neighbours, the genre guard, and the
-/// recently added titles that top the rail up.
-#[tracing::instrument(level = "trace", skip_all)]
-pub fn similar(state: &SharedState, pool: &Pool, id: &str, n: usize) -> Result<Vec<MediaItem>> {
-    state.vectors.refresh_if_stale(pool)?;
-    let raw = state.vectors.similar(id, db::similar_depth(n));
-    db::similar_items_from(pool, id, raw, n)
+/// The row one viewer is shown: who it is for, and how many titles it holds.
+#[derive(Debug, Clone, Copy)]
+pub struct Row<'a> {
+    pub viewer: &'a str,
+    pub len: usize,
 }
 
-/// "For You": the unwatched titles nearest to what `user_id` watched recently.
-/// Empty until they have watched something embeddable.
-pub fn for_you(state: &SharedState, pool: &Pool, user_id: &str, n: usize) -> Result<Vec<MediaItem>> {
-    let watched = db::recent_watched_ids(pool, user_id)?;
+/// "More like this" for `id`: its nearest neighbours, the genre guard, and the
+/// recently added titles that top the rail up, never one the viewer turned down.
+#[tracing::instrument(level = "trace", skip_all)]
+pub fn similar(state: &SharedState, id: &str, row: Row<'_>) -> Result<Vec<MediaItem>> {
+    let refused = turned_down(&state.db, row.viewer)?;
+    state.vectors.refresh_if_stale(&state.db)?;
+    let mut raw = state.vectors.similar(id, db::similar_depth(row.len + refused.len()));
+    raw.retain(|(title, _)| !refused.contains(title));
+    let mut items = db::similar_items_from(&state.db, id, raw, row.len)?;
+    items.retain(|item| !refused.contains(&item.id));
+    Ok(items)
+}
+
+/// "For You": the unwatched titles nearest to what the viewer watched
+/// recently, never one they turned down. Empty until they have watched
+/// something embeddable.
+pub fn for_you(state: &SharedState, row: Row<'_>) -> Result<Vec<MediaItem>> {
+    let watched = db::recent_watched_ids(&state.db, row.viewer)?;
     if watched.is_empty() {
         return Ok(Vec::new());
     }
-    state.vectors.refresh_if_stale(pool)?;
-    let ranked = state.vectors.for_you(&watched, db::ranking_depth(n));
-    db::recommended_from(pool, &ranked, n)
+    let refused = turned_down(&state.db, row.viewer)?;
+    state.vectors.refresh_if_stale(&state.db)?;
+    let mut ranked = state.vectors.for_you(&watched, db::ranking_depth(row.len) + refused.len());
+    ranked.retain(|(title, _)| !refused.contains(title));
+    db::recommended_from(&state.db, &ranked, row.len)
+}
+
+fn turned_down(pool: &Pool, viewer: &str) -> Result<HashSet<String>> {
+    Ok(db::not_interested(pool, viewer)?.into_iter().map(|(id, _)| id).collect())
 }
 
 /// The titles nearest to a free-text `phrase`, keeping only the matches above
@@ -88,14 +106,49 @@ mod tests {
         })
     }
 
+    fn row(len: usize) -> Row<'static> {
+        Row { viewer: "u1", len }
+    }
+
+    fn turned_down_by(state: &SharedState, name: &str, title: &str) -> String {
+        let user = db::create_user(&state.db, &format!("{name}@t.dev"), name, "h", &[])
+            .unwrap()
+            .id;
+        db::mark_not_interested(&state.db, &user, title).unwrap();
+        user
+    }
+
     #[test]
     fn similar_ranks_the_same_rail_as_the_database_does() {
         let state = test_state();
         seed_catalog(&state);
 
-        let rail = similar(&state, &state.db, "a", 3).unwrap();
+        let rail = similar(&state, "a", row(3)).unwrap();
 
         assert_eq!(ids(rail), ids(db::similar_items(&state.db, "a", 3).unwrap()));
+    }
+
+    #[test]
+    fn similar_never_offers_a_title_the_viewer_turned_down() {
+        let state = test_state();
+        seed_catalog(&state);
+        let user = turned_down_by(&state, "nope", "b");
+
+        let mut rail = ids(similar(&state, "a", Row { viewer: &user, len: 4 }).unwrap());
+
+        rail.sort();
+        assert_eq!(rail, ["c", "d", "e"]);
+    }
+
+    #[test]
+    fn similar_still_offers_a_title_somebody_else_turned_down() {
+        let state = test_state();
+        seed_catalog(&state);
+        turned_down_by(&state, "other", "b");
+
+        let rail = similar(&state, "a", row(4)).unwrap();
+
+        assert!(ids(rail).contains(&"b".to_string()));
     }
 
     #[test]
@@ -104,9 +157,21 @@ mod tests {
         seed_catalog(&state);
         seed_play(&state, "u1", "a", now_secs());
 
-        let shelf = for_you(&state, &state.db, "u1", 3).unwrap();
+        let shelf = for_you(&state, row(3)).unwrap();
 
         assert_eq!(ids(shelf), ids(db::recommended_for(&state.db, "u1", 3).unwrap()));
+    }
+
+    #[test]
+    fn for_you_never_offers_a_title_the_viewer_turned_down() {
+        let state = test_state();
+        seed_catalog(&state);
+        let user = turned_down_by(&state, "nope", "b");
+        seed_play(&state, &user, "a", now_secs());
+
+        let shelf = for_you(&state, Row { viewer: &user, len: 3 }).unwrap();
+
+        assert_eq!(ids(shelf), ["e", "c", "d"]);
     }
 
     #[test]
@@ -114,7 +179,7 @@ mod tests {
         let state = test_state();
         seed_catalog(&state);
 
-        let shelf = for_you(&state, &state.db, "u1", 3).unwrap();
+        let shelf = for_you(&state, row(3)).unwrap();
 
         assert!(shelf.is_empty());
     }

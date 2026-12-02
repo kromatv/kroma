@@ -40,3 +40,26 @@ async fn a_title_outside_the_callers_libraries_is_not_marked() {
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(listed, json!([]));
 }
+
+#[tokio::test]
+async fn a_title_marked_not_interested_leaves_every_more_like_this_rail() {
+    let t = test_app();
+    let seed = demo_item_id("Spirited Away");
+    let rail = format!("/api/items/{seed}/similar");
+    let (_, before) = get(&t.app, &rail, Some(&t.token)).await;
+    let title = ids(&before).into_iter().next().expect("a similar title");
+
+    send(&t.app, "PUT", &format!("/api/not-interested/{title}"), Some(&t.token), None).await;
+    let (_, after) = get(&t.app, &rail, Some(&t.token)).await;
+
+    assert!(!ids(&after).contains(&title));
+}
+
+fn ids(items: &serde_json::Value) -> Vec<String> {
+    items
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|item| item["id"].as_str().map(str::to_string))
+        .collect()
+}
