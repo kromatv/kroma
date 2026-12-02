@@ -16,7 +16,7 @@ import { CommandMenuProvider } from '#web/shared/lib/command-menu';
 import { DirectConnectionProvider } from '#web/shared/lib/direct-connection';
 import { LocaleProvider } from '#web/shared/lib/locale.component';
 import { MyListProvider } from '#web/shared/lib/mylist';
-import { NotInterestedProvider } from '#web/shared/lib/not-interested';
+import { ReactionsProvider } from '#web/shared/lib/reactions';
 import { WatchedProvider } from '#web/shared/lib/watched';
 import { WebRuntimeProvider } from '#web/shared/lib/web-runtime';
 import { BOOT_SCREEN_CSS, BootScreen } from '#web/shared/ui/boot-screen.component';
@@ -116,7 +116,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
                     <DirectConnectionProvider>
                       <WatchedProvider>
                         <MyListProvider>
-                          <NotInterestedProvider>
+                          <ReactionsProvider>
                             <LocaleProvider>
                               <ModuleHostProvider>
                                 <CommandMenuProvider load={loadCommandMenu}>
@@ -128,7 +128,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
                                 </CommandMenuProvider>
                               </ModuleHostProvider>
                             </LocaleProvider>
-                          </NotInterestedProvider>
+                          </ReactionsProvider>
                         </MyListProvider>
                       </WatchedProvider>
                     </DirectConnectionProvider>

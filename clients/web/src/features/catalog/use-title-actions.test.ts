@@ -20,7 +20,7 @@ vi.mock('#web/shared/lib/mylist', () => ({
 vi.mock('#web/shared/lib/watched', () => ({
   useWatched: () => ({ isWatched: () => mocks.watched, toggleWatched: mocks.toggleWatched }),
 }));
-vi.mock('#web/shared/lib/not-interested', () => ({
+vi.mock('#web/shared/lib/reactions', () => ({
   useNotInterested: () => ({ isNotInterested: () => mocks.refused, toggle: mocks.toggleRefused }),
 }));
 

@@ -61,11 +61,11 @@ function refusable(props: Readonly<{ notInterested: boolean }>) {
   return toggle;
 }
 
-describe('the not interested disc', () => {
+describe('the not for me disc', () => {
   it('offers to turn the title down, and does when pressed', () => {
     const toggle = refusable({ notInterested: false });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Not interested' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Not for me' }));
 
     expect(toggle).toHaveBeenCalledOnce();
   });
@@ -79,6 +79,6 @@ describe('the not interested disc', () => {
   it('is left out of a tile that cannot turn its title down', () => {
     poster({});
 
-    expect(screen.queryByRole('button', { name: 'Not interested' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Not for me' })).toBeNull();
   });
 });

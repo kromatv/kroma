@@ -1,9 +1,7 @@
-import { tmdbKindOf } from '@kromatv/client/discovery';
 import type { ItemId, SubjectId } from '@kromatv/client/media';
 import { formatRuntime } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Button } from '@kromatv/ui/kit';
-import { NotInterestedButton } from '#web/features/catalog/detail-hero-parts.component';
 import {
   audioFlagLabel,
   audioString,
@@ -13,8 +11,8 @@ import {
   subString,
 } from '#web/features/catalog/detail.component';
 import { ReportDialog } from '#web/features/catalog/report-dialog.component';
-import { TitleAdmin } from '#web/features/catalog/title-admin.component';
-import { TrailerButton } from '#web/features/catalog/trailer-button.component';
+import { TitleMore } from '#web/features/catalog/title-more.component';
+import { RateButton } from '#web/features/catalog/title-rate.component';
 import { savedTitleId } from '#web/shared/lib/saved-title-id';
 import { type TitleView, tmdbMetaLine } from '#web/shared/lib/title-view';
 import { RequestStatusChip } from '#web/shared/ui/request-status-chip.component';
@@ -51,14 +49,12 @@ export function TitleHero({
   const listId = savedTitleId(view.kind, localId, view.tmdbId);
   const held = owned ? localId : null;
   const listState: {
-    watched?: boolean;
-    onToggleWatched?: () => void;
+    watched?: { on: boolean; toggle: () => void };
     inList?: boolean;
     onToggleList?: () => void;
   } = {};
   if (listId) {
-    listState.watched = isWatched(listId);
-    listState.onToggleWatched = () => toggleWatched(listId);
+    listState.watched = { on: isWatched(listId), toggle: () => toggleWatched(listId) };
     listState.inList = inList(listId);
     listState.onToggleList = () => toggleList(listId);
   }
@@ -89,35 +85,37 @@ export function TitleHero({
       playable={playable}
       playLabel={view.playLabel ?? undefined}
       themeUrl={view.themeUrl}
-      watched={listState.watched}
-      castItemId={playable?.id}
-      onToggleWatched={listState.onToggleWatched}
       inList={listState.inList}
       onToggleList={listState.onToggleList}
       primaryAction={
         owned ? undefined : <RequestCta view={view} busy={busy} onRequest={onRequest} />
       }
-      trailerAction={
-        view.tmdbId == null ? null : (
-          <TrailerButton kind={tmdbKindOf(view.kind)} tmdbId={view.tmdbId} title={view.title} />
-        )
+      rateAction={<RateButton kind={view.kind} localId={held} />}
+      moreAction={
+        <TitleMore
+          view={view}
+          localId={held}
+          watched={listState.watched}
+          castItemId={playable?.id}
+          onReport={reportOf(view, held)}
+        />
       }
-      refuseAction={<NotInterestedButton kind={view.kind} localId={held} />}
-      adminAction={<TitleAdmin view={view} localId={held} />}
       onBack={onBack}
       onPlay={playable ? () => onPlay(playable.id) : undefined}
-      onReport={
-        owned && localId
-          ? () =>
-              void ReportDialog.call({
-                subjectKind: view.kind,
-                subjectId: localId,
-                subjectTitle: view.title,
-              })
-          : undefined
-      }
     />
   );
+}
+
+function reportOf(view: TitleView, localId: string | null | undefined) {
+  if (!localId) {
+    return undefined;
+  }
+  return () =>
+    void ReportDialog.call({
+      subjectKind: view.kind,
+      subjectId: localId,
+      subjectTitle: view.title,
+    });
 }
 
 function RequestCta({

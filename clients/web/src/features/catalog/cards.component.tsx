@@ -7,7 +7,7 @@ import { VirtualTileGrid } from '#web/features/catalog/virtual-tile-grid.compone
 import type { MovieCardView, ShowView } from '#web/shared/lib/api';
 import { useAuth } from '#web/shared/lib/auth';
 import { useMyList } from '#web/shared/lib/mylist';
-import { useNotInterested } from '#web/shared/lib/not-interested';
+import { useNotInterested } from '#web/shared/lib/reactions';
 import { useWatched } from '#web/shared/lib/watched';
 import { Poster } from '#web/shared/ui';
 import { RouteLink } from '#web/shared/ui/route-link.component';

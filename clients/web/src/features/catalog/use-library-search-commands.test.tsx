@@ -42,7 +42,7 @@ vi.mock('#web/shared/lib/mylist', () => ({
     toggle: mocks.toggleList,
   }),
 }));
-vi.mock('#web/shared/lib/not-interested', () => ({
+vi.mock('#web/shared/lib/reactions', () => ({
   useNotInterested: () => ({
     isNotInterested: (id: string) => mocks.refused.includes(id),
     toggle: mocks.toggleRefused,

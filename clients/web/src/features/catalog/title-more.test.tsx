@@ -1,0 +1,143 @@
+// @vitest-environment jsdom
+
+import { ShowDetail } from '@kromatv/client/media';
+import { I18nProvider } from '@kromatv/ui';
+import { KitProvider } from '@kromatv/ui/kit';
+import { createInputTestHost } from '@kromatv/ui/testing';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { afterEach, beforeEach, expect, it, type Mock, vi } from 'vitest';
+import { mediaItem } from '#web/shared/lib/cast.fixture';
+import { build } from '#web/shared/lib/title-view.fixture';
+import { TitleMore } from './title-more.component';
+
+interface Seen {
+  trailer: null | { label: string; open: () => void };
+  follow: null | { icon: 'radar'; label: string; open: () => void };
+  playOnTv: null | (() => Promise<void>);
+  manage: Mock<(title: unknown) => null | { treatments: null; submenu: ReactNode }>;
+}
+
+const seen = vi.hoisted((): Seen => ({
+  trailer: null,
+  follow: null,
+  playOnTv: null,
+  manage: vi.fn(() => null),
+}));
+
+vi.mock('#web/features/catalog/use-trailer.hook', () => ({ useTrailer: () => seen.trailer }));
+vi.mock('#web/features/catalog/use-follow.hook', () => ({ useFollow: () => seen.follow }));
+vi.mock('#web/shared/ui/play-on-tv.hook', () => ({ usePlayOnTv: () => seen.playOnTv }));
+vi.mock('#web/features/catalog/use-title-manage.hook', () => ({ useTitleManage: seen.manage }));
+
+const inputHost = createInputTestHost();
+
+const episode = (season: number) =>
+  mediaItem({ id: `e${season}`, kind: 'episode', season, episode: 1 });
+
+const series = build({
+  source: 'show',
+  detail: ShowDetail.parse({
+    show: {
+      id: 'sh1',
+      title: 'Severance',
+      year: 2022,
+      library: 'lib',
+      video: null,
+      addedAt: '2026-01-01T00:00:00Z',
+      metadata: {
+        provider: 'tmdb',
+        tmdbId: 95396,
+        title: 'Severance',
+        overview: null,
+        genres: [],
+        tmdbUrl: 'https://www.themoviedb.org/tv/95396',
+      },
+      seasonCount: 3,
+      episodeCount: 2,
+    },
+    seasons: [
+      { number: 1, episodes: [episode(1)] },
+      { number: 2, episodes: [] },
+      { number: 3, episodes: [episode(3)] },
+    ],
+  }),
+  similarShows: [],
+  upNext: null,
+  discover: null,
+});
+
+beforeEach(() => {
+  seen.trailer = null;
+  seen.follow = null;
+  seen.playOnTv = null;
+  seen.manage.mockReset().mockReturnValue(null);
+  inputHost.clearPressGuard();
+});
+
+afterEach(cleanup);
+
+function more(props: Partial<Parameters<typeof TitleMore>[0]> = {}) {
+  inputHost.render(
+    <I18nProvider locale="en">
+      <KitProvider>
+        <TitleMore view={series} localId="sh1" {...props} />
+      </KitProvider>
+    </I18nProvider>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+  inputHost.clearPressGuard();
+}
+
+const entries = () => screen.queryAllByRole('menuitem').map((row) => row.textContent);
+
+it('holds the trailer, the television, watched, follow and report, in that order', () => {
+  seen.trailer = { label: 'Trailer', open: vi.fn() };
+  seen.playOnTv = vi.fn(async () => undefined);
+  seen.follow = { icon: 'radar', label: 'Follow', open: vi.fn() };
+
+  more({ watched: { on: false, toggle: vi.fn() }, onReport: vi.fn() });
+
+  expect(entries()).toEqual([
+    'Trailer',
+    'Play on TV',
+    'Mark as watched',
+    'Follow',
+    'Report a problem',
+  ]);
+});
+
+it('leaves out what cannot do anything for this title', () => {
+  more({ watched: { on: true, toggle: vi.fn() } });
+
+  expect(entries()).toEqual(['Mark as unwatched']);
+});
+
+it('runs the entry picked', () => {
+  const toggle = vi.fn();
+  const onReport = vi.fn();
+  more({ watched: { on: false, toggle }, onReport });
+
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Report a problem' }));
+
+  expect(onReport).toHaveBeenCalled();
+  expect(toggle).not.toHaveBeenCalled();
+});
+
+it('asks Manage about a series on disk with the seasons that have episodes', () => {
+  more();
+
+  expect(seen.manage).toHaveBeenCalledWith({
+    kind: 'show',
+    id: 'sh1',
+    title: 'Severance',
+    shown: series,
+    seasons: [1, 3],
+  });
+});
+
+it('asks Manage about nothing for a title not on disk', () => {
+  more({ localId: null });
+
+  expect(seen.manage).toHaveBeenCalledWith(null);
+});

@@ -26,7 +26,7 @@ import { useSavedTitles } from '#web/features/catalog/use-saved-titles.hook';
 import { DiscoverCard } from '#web/features/requests/discover-card.component';
 import { isAuthed } from '#web/shared/lib/api';
 import { useMyList } from '#web/shared/lib/mylist';
-import { useNotInterested } from '#web/shared/lib/not-interested';
+import { useNotInterested } from '#web/shared/lib/reactions';
 import { useWatched } from '#web/shared/lib/watched';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';
 import { PageFrame, SkeletonRow } from '#web/shared/ui';

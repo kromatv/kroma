@@ -866,7 +866,6 @@
         "clients/web/src/features/catalog/episode-list.component.tsx",
         "clients/web/src/features/catalog/episode-row.component.tsx",
         "clients/web/src/features/catalog/featured-hero.component.tsx",
-        "clients/web/src/features/catalog/follow-state.component.tsx",
         "clients/web/src/features/catalog/genre-tile.component.tsx",
         "clients/web/src/features/catalog/person-profile.component.tsx",
         "clients/web/src/features/catalog/rematch-card.component.tsx",

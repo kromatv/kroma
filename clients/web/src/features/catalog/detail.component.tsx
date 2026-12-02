@@ -1,4 +1,4 @@
-import type { CrewMember, ItemId, MediaItem } from '@kromatv/client/media';
+import type { CrewMember, MediaItem } from '@kromatv/client/media';
 import { canDirectPlay, posterColors } from '@kromatv/core';
 import { useT, useThemeAudio } from '@kromatv/ui';
 import {
@@ -25,14 +25,11 @@ import {
   HeroFields,
   HeroTitle,
   ListButton,
-  ReportButton,
-  WatchedButton,
 } from '#web/features/catalog/detail-hero-parts.component';
 import { HeroBackdrop } from '#web/features/catalog/hero-backdrop.component';
 import { wash } from '#web/shared/lib/art-styles';
 import type { QualityTone } from '#web/shared/lib/quality-badges';
 import { Image } from '#web/shared/ui';
-import { CastButton } from '#web/shared/ui/cast-button.component';
 
 export type { SimilarItem } from '#web/features/catalog/detail-rails';
 export { CastRail, initials, SimilarRail } from '#web/features/catalog/detail-rails';
@@ -92,17 +89,12 @@ export interface DetailHeroProps {
   primaryAction?: ReactNode;
   onBack: () => void;
   onPlay?: () => void;
-  castItemId?: ItemId;
-  watched?: boolean;
-  onToggleWatched?: () => void;
   inList?: boolean;
   onToggleList?: () => void;
-  refuseAction?: ReactNode;
+  rateAction?: ReactNode;
+  moreAction?: ReactNode;
   playable?: MediaItem | null;
   themeUrl?: string | null;
-  adminAction?: ReactNode;
-  trailerAction?: ReactNode;
-  onReport?: () => void;
 }
 
 /** Full-bleed cinematic detail hero shared by the movie and series fiches
@@ -127,17 +119,12 @@ export function DetailHero({
   primaryAction,
   onBack,
   onPlay,
-  castItemId,
-  watched,
-  onToggleWatched,
   inList,
   onToggleList,
-  refuseAction,
+  rateAction,
+  moreAction,
   playable,
   themeUrl,
-  adminAction,
-  trailerAction,
-  onReport,
 }: Readonly<DetailHeroProps>) {
   const scope = useStyleScope();
   useThemeVersion();
@@ -242,13 +229,9 @@ export function DetailHero({
                     onPress={onPlay}
                   />
                 ) : null)}
-              {trailerAction}
-              {castItemId ? <CastButton itemId={castItemId} /> : null}
-              <WatchedButton watched={watched} onToggle={onToggleWatched} />
               <ListButton inList={inList} onToggle={onToggleList} />
-              {refuseAction}
-              <ReportButton onReport={onReport} />
-              {adminAction}
+              {rateAction}
+              {moreAction}
             </Box>
 
             <HeroFields audio={audio} subtitles={subtitles} studios={studios} />

@@ -4,7 +4,7 @@ import { useT } from '@kromatv/ui';
 import type { IconName } from '@kromatv/ui/kit';
 import type { CommandActionDef } from '#web/shared/lib/command-menu';
 import { useMyList } from '#web/shared/lib/mylist';
-import { useNotInterested } from '#web/shared/lib/not-interested';
+import { useNotInterested } from '#web/shared/lib/reactions';
 import { useWatched } from '#web/shared/lib/watched';
 
 interface Copy {
