@@ -1,6 +1,7 @@
 //! A file bridge keeps host privileges outside the media server. Only the
 //! operator can configure it; API callers supply a release identity, never a
 //! command, URL, filesystem path, or container name.
+use std::fmt;
 use std::path::Path;
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -20,6 +21,12 @@ pub struct Target {
     pub channel: Channel,
     pub version: String,
     pub build: u64,
+}
+
+impl fmt::Display for Target {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} build {}", self.version, self.build)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
