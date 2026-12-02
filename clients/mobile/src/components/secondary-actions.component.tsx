@@ -1,4 +1,3 @@
-import type { TmdbKind } from '@kromatv/client/discovery';
 import type { SubjectId } from '@kromatv/client/media';
 import { Reaction } from '@kromatv/client/playback';
 import type { MessageKey } from '@kromatv/i18n';
@@ -16,14 +15,12 @@ import { useT } from '#mobile/lib/i18n';
 import { useMyList } from '#mobile/lib/my-list.hook';
 import { useReaction } from '#mobile/lib/reaction.hook';
 import { spacing } from '#mobile/lib/theme';
-import { useTrailerLink } from '#mobile/lib/use-trailer-link.hook';
 
 const ROUND = 48;
 
 /** The row of labelled rounds under a title's wide actions, each the same width. */
 export function RoundRow({ children }: Readonly<{ children: ReactNode }>) {
-  const s = useStyles(sDefinition);
-  return <Box style={s.row}>{children}</Box>;
+  return <Box style={useStyles(sDefinition).row}>{children}</Box>;
 }
 
 function RoundLabel({ label, on }: Readonly<{ label: string; on: boolean }>) {
@@ -78,19 +75,6 @@ export function MyListRound({ id }: Readonly<{ id: SubjectId }>) {
       onPress={toggle}
     />
   );
-}
-
-/** Opens the title's trailer, and draws nothing while the server has none it can play. */
-export function TrailerRound({
-  kind,
-  tmdbId,
-  title,
-}: Readonly<{ kind: TmdbKind; tmdbId: number | null | undefined; title: string }>) {
-  const trailer = useTrailerLink(kind, tmdbId, title);
-  if (!trailer) {
-    return null;
-  }
-  return <RoundAction icon="movie" label={trailer.label} onPress={trailer.open} />;
 }
 
 const REACTIONS: readonly Readonly<{

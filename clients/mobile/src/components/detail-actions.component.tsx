@@ -6,12 +6,8 @@ import { useRef } from 'react';
 import { Alert } from 'react-native';
 import { CastSheet } from '#mobile/components/cast/cast-sheet.component';
 import { MoreActions, type MoreEntry } from '#mobile/components/more-actions.component';
-import {
-  MyListRound,
-  RateRound,
-  RoundRow,
-  TrailerRound,
-} from '#mobile/components/secondary-actions.component';
+import { MyListRound, RateRound, RoundRow } from '#mobile/components/secondary-actions.component';
+import { TrailerButton } from '#mobile/components/trailer-button.component';
 import { type DownloadState, useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
 import { radius, spacing } from '#mobile/lib/theme';
@@ -179,7 +175,8 @@ export function DetailActions({
       <RoundRow>
         <MyListRound id={item.id} />
         {item.kind === 'episode' ? null : <RateRound id={item.id} />}
-        <TrailerRound
+        <TrailerButton
+          shape="round"
           kind="movie"
           tmdbId={item.kind === 'movie' ? item.metadata?.tmdbId : null}
           title={title}

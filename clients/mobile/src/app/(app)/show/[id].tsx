@@ -21,12 +21,8 @@ import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native
 import { CastRail, DetailHero, GenreChips, MetaBadge } from '#mobile/components/detail.component';
 import { type PopoverAnchor, PopoverMenu } from '#mobile/components/popover-menu.component';
 import { MoreActions } from '#mobile/components/more-actions.component';
-import {
-  MyListRound,
-  RateRound,
-  RoundRow,
-  TrailerRound,
-} from '#mobile/components/secondary-actions.component';
+import { MyListRound, RateRound, RoundRow } from '#mobile/components/secondary-actions.component';
+import { TrailerButton } from '#mobile/components/trailer-button.component';
 import { EpisodeRow, SeasonDownload, UpNextCard } from '#mobile/components/show-episodes.component';
 import { ErrorView, ExpandableText, Loading, SectionTitle } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
@@ -137,7 +133,7 @@ function ShowDetail({ id }: Readonly<{ id: ShowId }>) {
             <RoundRow>
               <MyListRound id={show.id} />
               <RateRound id={show.id} />
-              <TrailerRound kind="tv" tmdbId={show.metadata?.tmdbId} title={title} />
+              <TrailerButton shape="round" kind="tv" tmdbId={show.metadata?.tmdbId} title={title} />
               <MoreActions
                 title={title}
                 entries={[
