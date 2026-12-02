@@ -147,7 +147,7 @@ describe('the title menu', () => {
       'Play',
       'Add to my list',
       'Mark as watched',
-      'Not interested',
+      'Not for me',
       'Report a problem',
     ]);
   });
@@ -201,7 +201,7 @@ describe('the title menu', () => {
     const { hold } = mount({ kind: 'movie', item: DUNE });
     hold();
 
-    fireEvent.click(screen.getByText('Not interested'));
+    fireEvent.click(screen.getByText('Not for me'));
 
     expect(state.toggleRefused).toHaveBeenCalledWith('m1');
   });

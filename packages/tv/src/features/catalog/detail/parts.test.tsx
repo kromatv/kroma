@@ -32,7 +32,7 @@ describe('NotInterestedButton', () => {
   it('turns the title down when pressed', () => {
     inputHost.render(onScreen(<NotInterestedButton id={DUNE} />));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Not interested' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Not for me' }));
 
     expect(refusals.toggle).toHaveBeenCalledWith(DUNE);
   });
