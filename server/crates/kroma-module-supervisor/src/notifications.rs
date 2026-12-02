@@ -28,7 +28,8 @@ impl Supervisor {
         })
     }
 
-    pub(crate) fn catalogs_of(&self, id: &str) -> Vec<(String, String)> {
+    /// The catalogs installed module `id` ships, as `(language, JSON)`.
+    pub fn catalogs_of(&self, id: &str) -> Vec<(String, String)> {
         catalogs_in(&self.installed_dir(id).join(LOCALES_DIR))
     }
 

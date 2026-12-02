@@ -16,6 +16,7 @@ pub mod email;
 pub mod embeddings;
 pub mod enrich;
 pub mod folders;
+pub mod home_rows;
 pub mod importers;
 pub mod imports;
 pub mod jobs;

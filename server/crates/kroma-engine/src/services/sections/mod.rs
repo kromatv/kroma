@@ -8,6 +8,7 @@ mod board;
 mod browse;
 mod cache;
 mod context;
+mod contributed;
 pub mod curate;
 pub mod featured;
 pub mod generate;
@@ -134,6 +135,8 @@ fn curated_rows(
 mod browse_tests;
 #[cfg(test)]
 mod collection_tests;
+#[cfg(test)]
+mod contributed_tests;
 #[cfg(test)]
 mod fixtures;
 #[cfg(test)]

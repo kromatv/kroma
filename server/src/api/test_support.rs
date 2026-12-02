@@ -174,7 +174,35 @@ fn build_app(tmdb_api_key: Option<&str>, web: &[(&str, &str)], relay_url: Option
 /// Like [`test_app`] but with `importers` answering the `importer` point, each
 /// under the module id it was stubbed with.
 pub fn test_app_with_importers(importers: Point) -> TestApp {
-    build_app_answering(None, &[], |_| {}, importers)
+    let answering = Answering {
+        importers,
+        ..Answering::nobody()
+    };
+    build_app_answering(None, &[], |_| {}, answering)
+}
+
+/// Like [`test_app`] but with `home_rows` answering the `home-row` point, each
+/// module under the id it was stubbed with.
+pub fn test_app_with_home_rows(home_rows: Point) -> TestApp {
+    let answering = Answering {
+        home_rows,
+        ..Answering::nobody()
+    };
+    build_app_answering(None, &[], |_| {}, answering)
+}
+
+struct Answering {
+    importers: Point,
+    home_rows: Point,
+}
+
+impl Answering {
+    fn nobody() -> Self {
+        Self {
+            importers: Point::absent(kroma_engine::services::importers::POINT),
+            home_rows: Point::absent(kroma_engine::services::home_rows::POINT),
+        }
+    }
 }
 
 fn build_app_with(
@@ -182,15 +210,14 @@ fn build_app_with(
     web: &[(&str, &str)],
     configure: impl FnOnce(&mut Config),
 ) -> TestApp {
-    let nobody = Point::absent(kroma_engine::services::importers::POINT);
-    build_app_answering(tmdb_api_key, web, configure, nobody)
+    build_app_answering(tmdb_api_key, web, configure, Answering::nobody())
 }
 
 fn build_app_answering(
     tmdb_api_key: Option<&str>,
     web: &[(&str, &str)],
     configure: impl FnOnce(&mut Config),
-    importers: Point,
+    answering: Answering,
 ) -> TestApp {
     let tmp = unique_data_dir();
     let data_dir = tmp.path().to_path_buf();
@@ -219,7 +246,7 @@ fn build_app_answering(
     }
     let settings = Settings::load(&db);
     let supervisor = test_supervisor(&data_dir);
-    let services: HashMap<std::any::TypeId, Arc<dyn std::any::Any + Send + Sync>> =
+    let mut services: HashMap<std::any::TypeId, Arc<dyn std::any::Any + Send + Sync>> =
         HashMap::from([
             (
                 std::any::TypeId::of::<kroma_module_supervisor::Supervisor>(),
@@ -233,11 +260,12 @@ fn build_app_answering(
                 std::any::TypeId::of::<kroma_engine::services::trailers::Trailers>(),
                 Arc::new(kroma_engine::services::trailers::Trailers::in_data_dir(&data_dir)) as Arc<_>,
             ),
-            (
-                std::any::TypeId::of::<kroma_engine::services::importers::Importers>(),
-                Arc::new(kroma_engine::services::importers::Importers::new(importers)) as Arc<_>,
-            ),
         ]);
+    services.extend(crate::boot::state::services_answering(
+        &supervisor,
+        answering.importers,
+        answering.home_rows,
+    ));
     let state = AppState::new(
         config,
         false,

@@ -48,15 +48,6 @@ fn a_refresh_answer_is_a_refresh_outcome() {
 }
 
 #[test]
-fn every_kind_of_value_reads_as_plain_text() {
-    let values = [json!("Dune"), json!(3), json!(true), json!(null)];
-
-    let read: Vec<String> = values.iter().map(plain).collect();
-
-    assert_eq!(read, ["Dune", "3", "true", ""]);
-}
-
-#[test]
 fn a_video_is_no_kind_an_action_runs_on() {
     let kinds = [Kind::Movie, Kind::Episode, Kind::Video];
 

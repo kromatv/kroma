@@ -75,10 +75,7 @@ impl Board<'_> {
     }
 
     fn said(&self, theme: &Theme, draft: Draft) -> Draft {
-        match theme.blurb {
-            Some(blurb) => draft.collection(self.t(blurb, &[])),
-            None => draft,
-        }
+        draft.explained(theme.blurb.map(|blurb| self.t(blurb, &[])))
     }
 
     fn near(&self, theme: &Theme, embedder: Option<Meta>) -> HashMap<String, f32> {
@@ -137,11 +134,9 @@ impl Board<'_> {
         super::curated_rows(self.pool, self.locale, max)
             .into_iter()
             .map(|(key, title, reason, ids)| {
-                let draft = Draft::rail(format!("curated:{key}"), title, ids).claiming(CLAIM_THEME);
-                match reason {
-                    Some(reason) => draft.collection(reason),
-                    None => draft,
-                }
+                Draft::rail(format!("curated:{key}"), title, ids)
+                    .claiming(CLAIM_THEME)
+                    .explained(reason)
             })
             .collect()
     }

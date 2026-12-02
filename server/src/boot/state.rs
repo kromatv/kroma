@@ -5,6 +5,8 @@ use std::sync::Arc;
 
 use kroma_config::Config;
 use kroma_db as db;
+use kroma_engine::point::Point;
+use kroma_engine::services::home_rows::{self, HomeRows};
 use kroma_engine::services::importers::{self, Importers};
 use kroma_engine::services::notify::types::DeclaredTypes;
 use kroma_engine::services::settings::Settings;
@@ -104,13 +106,7 @@ pub fn build(
         std::any::TypeId::of::<kroma_engine::services::trailers::Trailers>(),
         Arc::new(kroma_engine::services::trailers::Trailers::in_data_dir(&config.data_dir)),
     );
-    services.insert(
-        std::any::TypeId::of::<Importers>(),
-        Arc::new(Importers::new(kroma_engine::point::Point::new(
-            importers::POINT,
-            contributions.clone(),
-        ))),
-    );
+    services.extend(point_services(&supervisor, &contributions));
 
     // Empty job roster: modules register their own jobs over `/_host/register-job`.
     let state = state::AppState::new(
@@ -140,6 +136,29 @@ pub fn build(
 pub(crate) fn declared_types(supervisor: &Arc<Supervisor>) -> DeclaredTypes {
     let supervisor = supervisor.clone();
     DeclaredTypes::new(move || supervisor.notification_types())
+}
+
+type Service = (std::any::TypeId, Arc<dyn std::any::Any + Send + Sync>);
+
+fn point_services(supervisor: &Arc<Supervisor>, contributions: &state::Contributions) -> [Service; 2] {
+    let answering = |name| Point::new(name, contributions.clone());
+    services_answering(supervisor, answering(importers::POINT), answering(home_rows::POINT))
+}
+
+/// The services the core asks a point through: an import from another server,
+/// answered by `importers`, and a viewer's home rows, answered by `rows` in the
+/// words of the catalogs each module's bundle ships.
+pub(crate) fn services_answering(
+    supervisor: &Arc<Supervisor>,
+    importers: Point,
+    rows: Point,
+) -> [Service; 2] {
+    let supervisor = supervisor.clone();
+    let catalogs = Arc::new(move |id: &str| supervisor.catalogs_of(id));
+    [
+        (std::any::TypeId::of::<Importers>(), Arc::new(Importers::new(importers))),
+        (std::any::TypeId::of::<HomeRows>(), Arc::new(HomeRows::new(rows, catalogs))),
+    ]
 }
 
 /// Whether `settings` leave a module turned on, asked afresh on every call.
@@ -216,6 +235,17 @@ mod tests {
         assert!(before);
         assert!(!enabled("tv.kroma.state-off"));
         assert!(enabled("tv.kroma.state-on"));
+    }
+
+    #[test]
+    fn the_importers_and_the_home_rows_are_asked_through_their_points() {
+        let supervisor = Supervisor::new(supervisor_config(&Config::default(), "token".into()));
+        let nobody: state::Contributions = Arc::new(|_| Vec::new());
+
+        let services = point_services(&supervisor, &nobody);
+
+        let ids: Vec<_> = services.iter().map(|(id, _)| *id).collect();
+        assert_eq!(ids, [std::any::TypeId::of::<Importers>(), std::any::TypeId::of::<HomeRows>()]);
     }
 
     #[test]

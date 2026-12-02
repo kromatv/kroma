@@ -209,9 +209,9 @@ fails a copy that drifted or a breaking change with no new major.
 
 A point is named by whoever defines it: a module writes `definesPoints` for what
 it invents (`<its id>/<local name>`), `contributes` for what it answers, and
-`consumes` for what it calls. The seven the CORE calls, `acquisition`,
-`transcriber`, `embedder`, `network`, `network-policy`, `trailer` and `importer`,
-are bare because the core has no manifest to define one in and nothing else may;
+`consumes` for what it calls. The eight the CORE calls, `acquisition`,
+`transcriber`, `embedder`, `network`, `network-policy`, `trailer`, `importer`
+and `home-row`, are bare because the core has no manifest to define one in and nothing else may;
 their contract is `server/crates/kroma/points/core.json`. See [`docs/module-plugin-model.md`](docs/module-plugin-model.md)
 for the model and what is still missing from it, and
 [`modules/README.md`](modules/README.md#calling-another-module) for how to write

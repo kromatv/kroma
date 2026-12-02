@@ -11,7 +11,7 @@ the wanted list. It rides on the Downloads engine and the indexers, consuming
 contracts pinned under `points/`, and `dependencies` the Downloads module
 (`tv.kroma.torrents`) because the grab has to land somewhere.
 
-`acquisition` is one of the seven points the CORE calls, so it is bare rather
+`acquisition` is one of the eight points the CORE calls, so it is bare rather
 than namespaced, and nothing but the core may define one. Its contract is
 `server/crates/kroma/points/core.json`.
 
