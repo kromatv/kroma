@@ -2,7 +2,7 @@ import { createContext } from 'react';
 import { type ChangeDetails, type ControlOf, defineControl, type ReasonOf } from '#ui/lib/control';
 import type { ControlSize } from '#ui/lib/field-shell';
 import { partContext } from '#ui/lib/part-context';
-import type { SidebarRowSlots } from './sidebar-variants';
+import { ASIDE_WIDTH, iconsWidth, type SidebarRowSlots } from './sidebar-variants';
 
 const sidebarControl = defineControl('sidebar', {
   state: { open: true, sheetOpen: false },
@@ -43,13 +43,50 @@ interface SidebarAsideState {
   sheet: boolean;
 }
 
-const [RootContext, useSidebar] = partContext<SidebarState>('Sidebar.Root');
+const [RootContext, useSidebarRoot] = partContext<SidebarState>('Sidebar.Root');
 
 const [AsideContext, useSidebarAside] = partContext<SidebarAsideState>('Sidebar.Aside');
 
 const [ItemContext, useSidebarItem] = partContext<SidebarRowSlots>('Sidebar.Item');
 
 const FoldContext = createContext(false);
+
+/** What the surrounding `<Sidebar.Root>` is showing, for a page beside it or a
+ *  face inside it: `narrow` below a tablet, where the sidebar is a sheet and
+ *  the page carries the trigger; `folded` to its icons; `width` the room its
+ *  column takes beside the page, edge line included, 0 while it is a sheet or
+ *  slid away; `toggle` does what the trigger does. */
+interface SidebarView {
+  open: boolean;
+  narrow: boolean;
+  folded: boolean;
+  width: number;
+  toggle: () => void;
+}
+
+function widthOf({ narrow, open, collapsible, size }: SidebarState): number {
+  if (narrow) {
+    return 0;
+  }
+  if (open || collapsible === 'none') {
+    return ASIDE_WIDTH[size] + 1;
+  }
+  return collapsible === 'icon' ? iconsWidth(size) + 1 : 0;
+}
+
+/** The sidebar as the page sees it: whether it is a sheet, folded or open, and
+ *  how much of the room its column takes. */
+function useSidebar(): SidebarView {
+  const sidebar = useSidebarRoot('useSidebar');
+  const { narrow, open, collapsible, toggle, toggleSheet } = sidebar;
+  return {
+    open,
+    narrow,
+    folded: !narrow && !open && collapsible === 'icon',
+    width: widthOf(sidebar),
+    toggle: narrow ? toggleSheet : toggle,
+  };
+}
 
 export type {
   SidebarAsideState,
@@ -58,6 +95,7 @@ export type {
   SidebarReason,
   SidebarSide,
   SidebarState,
+  SidebarView,
 };
 export {
   AsideContext,
@@ -66,6 +104,7 @@ export {
   RootContext,
   sidebarControl,
   useSidebar,
+  useSidebarRoot,
   useSidebarAside,
   useSidebarItem,
 };

@@ -16,7 +16,7 @@ const RouteLink = createLink(function RouteAnchor({ style, ...props }: Readonly<
 });
 
 /** A path this app's router knows, for a nav table that names its destinations
- *  as strings. A module's page path is not one, so `SideNav.Item` still takes a
+ *  as strings. A module's page path is not one, so `NavItem` still takes a
  *  plain string: that path arrives at runtime from the module's manifest. */
 type RoutePath = NonNullable<LinkProps['to']>;
 

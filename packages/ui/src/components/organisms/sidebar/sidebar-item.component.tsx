@@ -10,7 +10,7 @@ import { useStyles } from '#ui/core/styles';
 import { FocusRegion } from '#ui/lib/focus-scope.component';
 import { nameOf } from '#ui/lib/name-of';
 import { sortParts } from '#ui/lib/parts';
-import { FoldContext, ItemContext, useSidebar, useSidebarAside } from './sidebar-context';
+import { FoldContext, ItemContext, useSidebarAside, useSidebarRoot } from './sidebar-context';
 import { Actions, Leading, Trailing } from './sidebar-faces.component';
 import { type SidebarRowSlots, sidebarRowVariants } from './sidebar-variants';
 
@@ -97,7 +97,7 @@ function Faces({ icon, faces, slots }: Readonly<FacesProps>) {
 }
 
 function usePress({ onPress, closesSheet }: Pick<RowProps, 'onPress' | 'closesSheet'>) {
-  const { setSheetOpen } = useSidebar('Item');
+  const { setSheetOpen } = useSidebarRoot('Item');
   const { sheet } = useSidebarAside('Item');
   return function press() {
     onPress?.();
@@ -108,7 +108,7 @@ function usePress({ onPress, closesSheet }: Pick<RowProps, 'onPress' | 'closesSh
 }
 
 function Tipped({ name, children }: Readonly<{ name: string | undefined; children: ReactNode }>) {
-  const { side } = useSidebar('Item');
+  const { side } = useSidebarRoot('Item');
   if (name === undefined) {
     return children;
   }
@@ -127,7 +127,7 @@ interface ControlProps extends Omit<RowProps, 'children'> {
 }
 
 function Control({ delegate, faces, name, ...row }: Readonly<ControlProps>) {
-  const { size } = useSidebar('Item');
+  const { size } = useSidebarRoot('Item');
   const { icons } = useSidebarAside('Item');
   const { icon, current = false, expanded, open, chevron, closesSheet, onPress, ...host } = row;
   const press = usePress({ onPress, closesSheet });

@@ -1,61 +1,27 @@
-import { hasPermission } from '@kromatv/client/accounts';
-import type { ModuleNav } from '@kromatv/module-sdk';
 import { useFormat, useT } from '@kromatv/ui';
 import {
-  activeTheme,
-  Badge,
   Box,
-  color,
-  Drawer,
-  Focusable,
+  Icon,
   Logo,
   Row,
+  Sidebar,
   styles,
-  sv,
   Text,
-  useStyleScope,
+  useSidebar,
   useStyles,
-  useThemeVersion,
 } from '@kromatv/ui/kit';
-import { IconChevronRight } from '@tabler/icons-react';
-import { useRouterState } from '@tanstack/react-router';
-import { useState } from 'react';
-import { ScrollView } from 'react-native';
-import { adminNavSections } from '#web/features/admin/admin-nav';
-import { usePoll } from '#web/features/admin/hooks';
+import type { ReactNode } from 'react';
 import { PillDot } from '#web/features/admin/pill.component';
 import { useAdmin } from '#web/features/admin/shell-context';
-import { ADMIN_BAR_TOP, ADMIN_RAIL_WIDTH } from '#web/features/admin/web-style';
-import { useModuleNavAll } from '#web/modules/module-host-provider.component';
-import { resolveModuleIcon } from '#web/modules/module-icons';
-import { useAuth } from '#web/shared/lib/auth';
-import { safeAreaTop } from '#web/shared/lib/safe-area';
+import { AdminSidebarNav } from '#web/features/admin/sidebar-nav.component';
+import { ADMIN_BAR_TOP } from '#web/features/admin/web-style';
+import { useSidebarOpen } from '#web/shared/lib/sidebar-open.hook';
 import { useNavActions } from '#web/shared/ui/nav-actions';
-import { NavMenuButton } from '#web/shared/ui/nav-menu-button.component';
+import { NavFold } from '#web/shared/ui/nav-fold.component';
+import { NavHeader } from '#web/shared/ui/nav-header.component';
 import { RouteLink } from '#web/shared/ui/route-link.component';
-import { SideNav } from '#web/shared/ui/side-nav.component';
-import { SIDE_NAV_FRAME, SIDE_NAV_GUTTER } from '#web/shared/ui/side-nav-style';
 
-const sDefinition = styles({
-  navFill: { bg: 'bg' },
-  railEdge: { borderEndWidth: 1, borderEndColor: 'border' },
-  drawerHead: { ps: 24, pe: 16, pb: 16, ...safeAreaTop(24) },
-});
-
-const serverCard = sv({
-  base: {
-    row: true,
-    align: 'center',
-    between: true,
-    px: 14,
-    py: 10,
-    radius: 'md',
-    bg: 'surface2',
-    border: 'borderStrong',
-    borderWidth: 1,
-    _hover: { bg: 'surface3' },
-  },
-});
+const sDefinition = styles({ room: { height: '100%' } });
 
 function AdminBrand() {
   const t = useT();
@@ -72,77 +38,19 @@ function AdminBrand() {
 }
 
 function AdminServerLink() {
-  const scope = useStyleScope();
-  useThemeVersion();
-
   const { serverInfo } = useAdmin();
   return (
-    <Box shrink={0} px={SIDE_NAV_GUTTER} pb={8}>
-      <Focusable sv={serverCard} asChild>
-        <RouteLink to="/">
-          <Row gap={10}>
-            <Logo markOnly size={17} />
-            <Text variant="label" color="accentText">
-              {serverInfo?.name ?? 'KROMA'}
-            </Text>
-          </Row>
-          <IconChevronRight
-            size={17}
-            stroke={1.8}
-            color={color('success', activeTheme(scope.theme))}
-          />
-        </RouteLink>
-      </Focusable>
-    </Box>
-  );
-}
-
-function ModuleNavLink({ item }: Readonly<{ item: ModuleNav }>) {
-  return (
-    <SideNav.Item to={item.to} icon={resolveModuleIcon(item.icon)}>
-      <SideNav.Label>{item.label}</SideNav.Label>
-    </SideNav.Item>
-  );
-}
-
-function AdminNav() {
-  const t = useT();
-  const { user, client } = useAuth();
-  const { data: updates } = usePoll(['admin', 'updates'], () => client.admin.updates(), 60_000);
-  const { sections, orphans } = adminNavSections(
-    useModuleNavAll(),
-    (cap) => !cap || (!!user && hasPermission(user, cap)),
-  );
-  return (
-    <SideNav.Root>
-      {sections.map((section) => (
-        <SideNav.Group key={section.labelKey} label={t(section.labelKey)}>
-          {section.items.map((item) => (
-            <SideNav.Item key={item.to} to={item.to} exact={item.exact} icon={item.icon}>
-              <SideNav.Label>{t(item.labelKey)}</SideNav.Label>
-              {item.to === '/admin/updates' && updates?.available ? (
-                <SideNav.Trailing>
-                  <Badge tone="4K">{t('admin.updatesNew')}</Badge>
-                </SideNav.Trailing>
-              ) : null}
-            </SideNav.Item>
-          ))}
-          {section.modules.map((item) => (
-            <ModuleNavLink key={`${item.moduleId}:${item.to}`} item={item} />
-          ))}
-        </SideNav.Group>
-      ))}
-      {orphans.length > 0 && (
-        <SideNav.Group label={t('admin.groupModulePages')}>
-          {orphans.map((item) => (
-            <ModuleNavLink key={`${item.moduleId}:${item.to}`} item={item} />
-          ))}
-        </SideNav.Group>
-      )}
-      <SideNav.Footer>
-        <ServerStatusCard />
-      </SideNav.Footer>
-    </SideNav.Root>
+    <Sidebar.Item asChild>
+      <RouteLink to="/">
+        <Sidebar.Leading>
+          <Logo markOnly size={20} />
+        </Sidebar.Leading>
+        <Sidebar.Label>{serverInfo?.name ?? 'KROMA'}</Sidebar.Label>
+        <Sidebar.Trailing>
+          <Icon name="chevron-right" size={16} color="textDim" />
+        </Sidebar.Trailing>
+      </RouteLink>
+    </Sidebar.Item>
   );
 }
 
@@ -150,15 +58,18 @@ function ServerStatusCard() {
   const t = useT();
   const fmt = useFormat();
   const { serverInfo } = useAdmin();
+  if (useSidebar().folded) {
+    return null;
+  }
   return (
-    <Box p={14} radius="xl" bg="surface1" border="border">
-      <Row gap={10} mb={8}>
+    <Box p={12} radius="lg" bg="surface2" border="border">
+      <Row gap={10} mb={6}>
         <PillDot tone="success" size={8} pulse />
         <Text variant="meta" color="success">
           {t('admin.online')}
         </Text>
       </Row>
-      <Text variant="meta">
+      <Text variant="meta" lines={1}>
         {serverInfo ? `${serverInfo.hostname} · v${serverInfo.version}` : '…'}
       </Text>
       <Text variant="meta" color="textDim" mt={3}>
@@ -168,35 +79,39 @@ function ServerStatusCard() {
   );
 }
 
-/** The permanent left navigation, rendered only from `lg` up. */
-export function AdminSidebar() {
+/** The console's navigation, and the page beside it: a column on a desktop,
+ *  folded to its icons on a tablet, a sheet the top bar opens on a phone. */
+export function AdminSidebar({ children }: Readonly<{ children: ReactNode }>) {
   const s = useStyles(sDefinition);
-
   return (
-    <Box role="complementary" w={ADMIN_RAIL_WIDTH} shrink={0} h="100%" bg="bg" style={s.railEdge}>
-      <SideNav.Header>
-        <AdminBrand />
-      </SideNav.Header>
-      <AdminServerLink />
-      <ScrollView style={SIDE_NAV_FRAME}>
-        <AdminNav />
-      </ScrollView>
-    </Box>
+    <Sidebar.Root collapsible="icon" {...useSidebarOpen()} style={s.room}>
+      <Sidebar.Aside>
+        <Sidebar.Header>
+          <NavHeader brand={<AdminBrand />} />
+          <AdminServerLink />
+        </Sidebar.Header>
+        <Sidebar.Panel>
+          <AdminSidebarNav />
+        </Sidebar.Panel>
+        <Sidebar.Footer>
+          <ServerStatusCard />
+          <NavFold />
+        </Sidebar.Footer>
+        <Sidebar.Handle />
+      </Sidebar.Aside>
+      {children}
+    </Sidebar.Root>
   );
 }
 
-/** The phone's pinned bar, and the sheet its menu opens. Rendered only below
- *  `lg`. */
+/** The phone's pinned bar: the trigger that opens the navigation sheet, the
+ *  console's brand, and the controls every navigation band carries. */
 export function AdminMobileTopbar() {
-  const s = useStyles(sDefinition);
-
+  const t = useT();
   const actions = useNavActions();
-  const [open, setOpen] = useState(false);
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const [openedAt, setOpenedAt] = useState(pathname);
-  if (openedAt !== pathname) {
-    setOpenedAt(pathname);
-    setOpen(false);
+  const { narrow } = useSidebar();
+  if (!narrow) {
+    return null;
   }
   return (
     <Box
@@ -211,31 +126,10 @@ export function AdminMobileTopbar() {
       style={ADMIN_BAR_TOP}
     >
       <Row gap={8}>
-        <NavMenuButton open={open} onPress={() => setOpen(true)} />
+        <Sidebar.Trigger label={t('nav.menu')} />
         <AdminBrand />
       </Row>
       <Row gap={2}>{actions}</Row>
-      <Drawer.Root
-        open={open}
-        onClose={() => setOpen(false)}
-        title="KROMA"
-        side="start"
-        width="xs"
-        fullBelow={640}
-        pad={0}
-        panelStyle={s.navFill}
-      >
-        <Drawer.Header style={s.drawerHead}>
-          <Row between>
-            <AdminBrand />
-            <Drawer.Close glyph={20} />
-          </Row>
-        </Drawer.Header>
-        <Drawer.Panel>
-          <AdminServerLink />
-          <AdminNav />
-        </Drawer.Panel>
-      </Drawer.Root>
     </Box>
   );
 }

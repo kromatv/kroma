@@ -1,13 +1,5 @@
 import appCss from '@kromatv/ui/css?url';
-import {
-  ConfirmHost,
-  classes,
-  KitProvider,
-  Row,
-  styles,
-  Toaster,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { ConfirmHost, classes, KitProvider, styles, Toaster, useStyles } from '@kromatv/ui/kit';
 import bricolageLatin from '@kromatv/ui/src/assets/fonts/bricolage-grotesque-latin.woff2?url';
 import hankenLatin from '@kromatv/ui/src/assets/fonts/hanken-grotesk-latin.woff2?url';
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -41,10 +33,10 @@ const ReactQueryDevtools = import.meta.env.DEV
   : () => null;
 
 const NAV_ACTIONS = (
-  <Row gap={2}>
+  <>
     <CommandMenuButton />
     <NotificationBell />
-  </Row>
+  </>
 );
 
 const loadCommandMenu = () =>

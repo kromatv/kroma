@@ -5,7 +5,7 @@ import { sv } from '#ui/core';
 import { useDirection } from '#ui/lib/direction';
 import { useInsideFocusScope } from '#ui/lib/focus-presence';
 import { useTDefault } from '#ui/services/i18n';
-import { useSidebar, useSidebarAside } from './sidebar-context';
+import { useSidebarAside, useSidebarRoot } from './sidebar-context';
 
 interface SidebarTriggerProps {
   /** Names the button; defaults to "Toggle Sidebar" in the reader's language. */
@@ -17,7 +17,7 @@ interface SidebarTriggerProps {
 function Trigger({ label }: Readonly<SidebarTriggerProps>) {
   const t = useTDefault();
   const direction = useDirection();
-  const sidebar = useSidebar('Trigger');
+  const sidebar = useSidebarRoot('Trigger');
   const { narrow, side } = sidebar;
   const shown = narrow ? sidebar.sheetOpen : sidebar.open;
   const toggle = narrow ? sidebar.toggleSheet : sidebar.toggle;
@@ -50,7 +50,7 @@ const handleVariants = sv({
  *  under one, nor in the sheet. */
 function Handle() {
   const t = useTDefault();
-  const sidebar = useSidebar('Handle');
+  const sidebar = useSidebarRoot('Handle');
   const { sheet } = useSidebarAside('Handle');
   const scoped = useInsideFocusScope();
   if (scoped || sheet || sidebar.collapsible === 'none') {

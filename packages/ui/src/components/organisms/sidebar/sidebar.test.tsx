@@ -4,12 +4,14 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
+import { Text } from '#ui/components/atoms/text';
 import type { ControlSize } from '#ui/lib/field-shell';
 import { OverlayHost } from '#ui/lib/overlay-host.component';
 import { I18nProvider } from '#ui/services/i18n';
 import { layout, onScreen } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
-import { Sidebar, type SidebarRootProps } from './sidebar.component';
+import { Sidebar, type SidebarRootProps, useSidebar } from './sidebar.component';
+import { ASIDE_WIDTH, iconsWidth } from './sidebar-variants';
 
 const { clearPressGuard, render } = createInputTestHost();
 
@@ -241,6 +243,39 @@ describe('<Sidebar> in a narrow room', () => {
     expect(screen.getByRole('link', { name: 'Inbox' })).toBeDefined();
   });
 
+  it('closes the sheet from the way out in its header', () => {
+    const onSheetOpenChange = vi.fn();
+    inRoom(
+      onScreen(
+        <OverlayHost>
+          <Workspace defaultSheetOpen onSheetOpenChange={onSheetOpenChange} />
+        </OverlayHost>,
+      ),
+      360,
+    );
+
+    click(screen.getByRole('button', { name: 'Close' }));
+
+    expect(onSheetOpenChange).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ reason: 'dismiss' }),
+    );
+  });
+
+  it('carries the header and the footer into the sheet', () => {
+    inRoom(
+      onScreen(
+        <OverlayHost>
+          <Framed defaultSheetOpen />
+        </OverlayHost>,
+      ),
+      360,
+    );
+
+    expect(screen.getByText('Acme Inc')).toBeDefined();
+    expect(screen.getByText('Signed in as Ada')).toBeDefined();
+  });
+
   it('closes the sheet on a press of a row', () => {
     const onSheetOpenChange = vi.fn();
     inRoom(
@@ -258,5 +293,116 @@ describe('<Sidebar> in a narrow room', () => {
       false,
       expect.objectContaining({ reason: 'item' }),
     );
+  });
+});
+
+function Framed(props: Readonly<Omit<SidebarRootProps, 'children'>>) {
+  return (
+    <Sidebar.Root {...props}>
+      <Sidebar.Aside>
+        <Sidebar.Header>
+          <Text>Acme Inc</Text>
+        </Sidebar.Header>
+        <Sidebar.Panel>
+          <Sidebar.Item icon="home">Home</Sidebar.Item>
+        </Sidebar.Panel>
+        <Sidebar.Footer>
+          <Text>Signed in as Ada</Text>
+        </Sidebar.Footer>
+      </Sidebar.Aside>
+      <Sidebar.Trigger />
+    </Sidebar.Root>
+  );
+}
+
+function Reading() {
+  const { narrow, folded, width } = useSidebar();
+  return <Text>{`narrow ${narrow}, folded ${folded}, width ${width}`}</Text>;
+}
+
+function Beside(props: Readonly<Omit<SidebarRootProps, 'children'>>) {
+  return (
+    <Sidebar.Root size="md" {...props}>
+      <Sidebar.Aside>
+        <Sidebar.Item icon="home">Home</Sidebar.Item>
+      </Sidebar.Aside>
+      <Reading />
+    </Sidebar.Root>
+  );
+}
+
+describe('useSidebar() beside the column', () => {
+  it('reads the column standing open, its edge line included', () => {
+    inRoom(onScreen(<Beside />));
+
+    expect(
+      screen.getByText(`narrow false, folded false, width ${ASIDE_WIDTH.md + 1}`),
+    ).toBeDefined();
+  });
+
+  it('reads the column folded to its icons', () => {
+    inRoom(onScreen(<Beside collapsible="icon" defaultOpen={false} />));
+
+    expect(
+      screen.getByText(`narrow false, folded true, width ${iconsWidth('md') + 1}`),
+    ).toBeDefined();
+  });
+
+  it('reads no width once the column slid away', () => {
+    inRoom(onScreen(<Beside defaultOpen={false} />));
+
+    expect(screen.getByText('narrow false, folded false, width 0')).toBeDefined();
+  });
+
+  it('reads a narrow room, where the sidebar is a sheet', () => {
+    inRoom(onScreen(<Beside />), 360);
+
+    expect(screen.getByText('narrow true, folded false, width 0')).toBeDefined();
+  });
+});
+
+function RouteRow({ children }: Readonly<{ children: string }>) {
+  return <Sidebar.Item>{children}</Sidebar.Item>;
+}
+
+function Settings(props: Readonly<{ current?: boolean; defaultExpanded?: boolean }>) {
+  return (
+    <Sidebar.Root>
+      <Sidebar.Aside>
+        <Sidebar.Submenu icon="settings" {...props}>
+          <Sidebar.Label>Settings</Sidebar.Label>
+          <RouteRow>Billing</RouteRow>
+        </Sidebar.Submenu>
+      </Sidebar.Aside>
+    </Sidebar.Root>
+  );
+}
+
+const settings = () => screen.getByRole('button', { name: 'Settings' });
+
+describe('<Sidebar.Submenu>', () => {
+  it('lists a row drawn by a component of yours', () => {
+    inRoom(onScreen(<Settings defaultExpanded />));
+
+    expect(screen.getByRole('link', { name: 'Billing' })).toBeDefined();
+  });
+
+  it('keeps that component out of the row name', () => {
+    inRoom(onScreen(<Settings />));
+
+    expect(settings()).toBeDefined();
+    expect(screen.queryByRole('link', { name: 'Billing' })).toBeNull();
+  });
+
+  it('is announced as current while its list is closed', () => {
+    inRoom(onScreen(<Settings current />));
+
+    expect(settings().getAttribute('aria-current')).toBe('page');
+  });
+
+  it('leaves current to the rows of its list once it is open', () => {
+    inRoom(onScreen(<Settings current defaultExpanded />));
+
+    expect(settings().getAttribute('aria-current')).toBeNull();
   });
 });

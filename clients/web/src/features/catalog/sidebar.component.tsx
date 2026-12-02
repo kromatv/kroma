@@ -1,41 +1,45 @@
-import { hasPermission } from '@kromatv/client/accounts';
+import { hasPermission, type Permission } from '@kromatv/client/accounts';
+import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { Box, classes, Drawer, Logo, Row, styles, useBreakpoint, useStyles } from '@kromatv/ui/kit';
-import { Link, useRouterState } from '@tanstack/react-router';
-import { useState } from 'react';
-import { ScrollView } from 'react-native';
+import {
+  Box,
+  classes,
+  type IconName,
+  Logo,
+  Sidebar,
+  styles,
+  useSidebar,
+  useStyles,
+} from '@kromatv/ui/kit';
+import { Link } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
 import { CATALOG_NAV } from '#web/features/catalog/catalog-nav';
-import { UserChip } from '#web/features/catalog/sidebar-account.component';
-import { SidebarVersion } from '#web/features/catalog/sidebar-version.component';
 import {
   ServerUpdateIndicator,
   ServerUpdateNotice,
 } from '#web/features/catalog/server-update-notice.component';
+import { UserChip } from '#web/features/catalog/sidebar-account.component';
+import { SidebarVersion } from '#web/features/catalog/sidebar-version.component';
 import { WhatsNewLink } from '#web/features/catalog/whats-new-link.component';
 import { useModuleNav } from '#web/modules/module-host-provider.component';
 import { resolveModuleIcon } from '#web/modules/module-icons';
 import { useAuth } from '#web/shared/lib/auth';
+import { useSidebarOpen } from '#web/shared/lib/sidebar-open.hook';
 import { useKidsSession } from '#web/shared/lib/use-kids-session.hook';
 import { useNavActions } from '#web/shared/ui/nav-actions';
-import { NavMenuButton } from '#web/shared/ui/nav-menu-button.component';
-import { SideNav } from '#web/shared/ui/side-nav.component';
-import { SIDE_NAV_FRAME, SIDE_NAV_GUTTER } from '#web/shared/ui/side-nav-style';
+import { NavFold } from '#web/shared/ui/nav-fold.component';
+import { NavHeader } from '#web/shared/ui/nav-header.component';
+import { NavItem } from '#web/shared/ui/nav-item.component';
 
-// `position: sticky`, `100vh`, `overflow-y` and `env()` have no React Native
-// spelling, so the shell's own frames stay CSS around kit content.
+const ADMIN_CAPS: readonly Permission[] = [
+  'users.manage',
+  'library.manage',
+  'settings.manage',
+  'requests.manage',
+];
+
 const sDefinition = styles({
-  sidebar: {
-    position: 'sticky',
-    top: 0,
-    height: '100vh',
-    display: 'flex',
-    flexDirection: 'column',
-    borderWidth: 0,
-    borderEndWidth: 1,
-    borderStyle: 'solid',
-    borderEndColor: 'var(--kroma-border)',
-    backgroundColor: 'var(--kroma-surface-1)',
-  },
+  room: { minHeight: '100%' },
   topbar: {
     position: 'sticky',
     top: 0,
@@ -54,126 +58,83 @@ const sDefinition = styles({
     backdropFilter: 'blur(16px) saturate(1.4)',
     WebkitBackdropFilter: 'blur(16px) saturate(1.4)',
   },
-  drawerHead: {
-    px: SIDE_NAV_GUTTER,
-    paddingTop: 'max(1.75rem, env(safe-area-inset-top))',
-    pb: 8,
-  },
   logoLink: { display: 'block', color: 'inherit', textDecorationLine: 'none' },
-  navFill: { bg: 'surface1' },
-  scrollContent: { flexGrow: 1 },
-  accountArea: { pt: 12, mt: 12, borderTopWidth: 1, borderTopColor: 'border' },
 });
 
-// `env()` has no React Native spelling, so the sheet's own insets stay CSS.
-
-export function Sidebar() {
+/** The catalogue's navigation, and the page beside it: a column on a desktop,
+ *  folded to its icons on a tablet, a sheet the top bar opens on a phone. */
+export function AppSidebar({ children }: Readonly<{ children: ReactNode }>) {
   const s = useStyles(sDefinition);
   const kids = useKidsSession();
-
-  const step = useBreakpoint();
-  if (step !== 'lg' && step !== 'tv') {
-    return null;
-  }
   return (
-    <aside className={classes(s.sidebar)}>
-      <SideNav.Header>
-        <Logo size={24} kids={kids} />
-      </SideNav.Header>
-      <SidebarBody />
-    </aside>
-  );
-}
-
-// The desktop aside's own scroll frame. In the phone sheet the frame is the
-// drawer's <Drawer.Panel>, which is why the two are separate.
-function SidebarBody() {
-  const s = useStyles(sDefinition);
-  return (
-    <ScrollView style={SIDE_NAV_FRAME} contentContainerStyle={s.scrollContent}>
-      <SidebarNav />
-    </ScrollView>
+    <Sidebar.Root collapsible="icon" {...useSidebarOpen()} style={s.room}>
+      <Sidebar.Aside>
+        <Sidebar.Header>
+          <NavHeader
+            brand={<Logo size={24} kids={kids} />}
+            mark={<Logo markOnly size={24} kids={kids} />}
+          />
+        </Sidebar.Header>
+        <Sidebar.Panel>
+          <SidebarNav />
+        </Sidebar.Panel>
+        <Sidebar.Footer>
+          <ServerUpdateNotice />
+          <UserChip />
+          <NavFold>
+            <SidebarVersion />
+          </NavFold>
+        </Sidebar.Footer>
+        <Sidebar.Handle />
+      </Sidebar.Aside>
+      {children}
+    </Sidebar.Root>
   );
 }
 
 function SidebarNav() {
   const t = useT();
-  const s = useStyles(sDefinition);
   return (
-    <SideNav.Root>
-      <SideNav.Group label={t('nav.discover')}>
+    <>
+      <Sidebar.Group>
+        <Sidebar.GroupLabel>{t('nav.discover')}</Sidebar.GroupLabel>
         {CATALOG_NAV.map((item) => (
-          <SideNav.Item key={item.to} to={item.to} exact={item.exact} icon={item.icon}>
-            <SideNav.Label>{t(item.labelKey)}</SideNav.Label>
-          </SideNav.Item>
+          <NavItem key={item.to} to={item.to} exact={item.exact} icon={item.icon}>
+            {t(item.labelKey)}
+          </NavItem>
         ))}
-      </SideNav.Group>
-      <SideNav.Group label={t('nav.yourSpace')}>
-        <SideNav.Item to="/my-list" icon="bookmark">
-          <SideNav.Label>{t('nav.myList')}</SideNav.Label>
-        </SideNav.Item>
-        <RequestsLink />
+      </Sidebar.Group>
+      <Sidebar.Group>
+        <Sidebar.GroupLabel>{t('nav.yourSpace')}</Sidebar.GroupLabel>
+        <NavItem to="/my-list" icon="bookmark">
+          {t('nav.myList')}
+        </NavItem>
+        <GatedLink caps={['requests.create']} to="/requests" icon="inbox" labelKey="nav.requests" />
         <ModuleNavLinks />
-      </SideNav.Group>
-      <SideNav.Footer>
-        <ServerUpdateNotice />
-        <MoreLinks />
-        <Box style={s.accountArea}>
-          <UserChip />
-          <Box px={4} pt={6}>
-            <SidebarVersion />
-          </Box>
-        </Box>
-      </SideNav.Footer>
-    </SideNav.Root>
+      </Sidebar.Group>
+      <MoreLinks />
+    </>
   );
 }
 
+/** The phone's pinned bar: the trigger that opens the navigation sheet, the
+ *  logo home, and the controls every navigation band carries. */
 export function MobileTopbar() {
   const s = useStyles(sDefinition);
-
+  const t = useT();
   const actions = useNavActions();
   const kids = useKidsSession();
-  const [open, setOpen] = useState(false);
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const step = useBreakpoint();
-  const [openedAt, setOpenedAt] = useState(pathname);
-  if (openedAt !== pathname) {
-    setOpenedAt(pathname);
-    setOpen(false);
-  }
-  if (step === 'lg' || step === 'tv') {
+  const { narrow } = useSidebar();
+  if (!narrow) {
     return null;
   }
   return (
     <header className={classes(s.topbar)}>
       <Box row align="center" gap={8}>
-        <NavMenuButton open={open} onPress={() => setOpen(true)} />
+        <Sidebar.Trigger label={t('nav.menu')} />
         <Link to="/" aria-label="KROMA" className={classes(s.logoLink)}>
           <Logo size={20} kids={kids} />
         </Link>
-        <Drawer.Root
-          open={open}
-          onClose={() => setOpen(false)}
-          title="KROMA"
-          side="start"
-          width="xs"
-          fullBelow={640}
-          pad={0}
-          panelStyle={s.navFill}
-        >
-          <Drawer.Header style={s.drawerHead}>
-            <Row between>
-              <Box px={8} pb={8}>
-                <Logo size={24} kids={kids} />
-              </Box>
-              <Drawer.Close variant="glass" diameter={40} glyph={20} radius="md" />
-            </Row>
-          </Drawer.Header>
-          <Drawer.Panel>
-            <SidebarNav />
-          </Drawer.Panel>
-        </Drawer.Root>
       </Box>
       <Box row align="center" gap={2}>
         <ServerUpdateIndicator />
@@ -189,62 +150,38 @@ function MoreLinks() {
     return null;
   }
   return (
-    <SideNav.Group label={t('nav.more')}>
-      <InviteLink />
-      <SideNav.Item to="/connect" icon="device-desktop">
-        <SideNav.Label>{t('nav.connectDevice')}</SideNav.Label>
-      </SideNav.Item>
-      <AdminLink />
+    <Sidebar.Group>
+      <Sidebar.GroupLabel>{t('nav.more')}</Sidebar.GroupLabel>
+      <GatedLink caps={['users.manage']} to="/invite" icon="user-plus" labelKey="nav.inviteUser" />
+      <NavItem to="/connect" icon="device-desktop">
+        {t('nav.connectDevice')}
+      </NavItem>
+      <GatedLink caps={ADMIN_CAPS} to="/admin" icon="settings" labelKey="nav.server" />
       <WhatsNewLink />
-      <SideNav.Item to="/about" icon="info-circle">
-        <SideNav.Label>{t('about.title')}</SideNav.Label>
-      </SideNav.Item>
-    </SideNav.Group>
+      <NavItem to="/about" icon="info-circle">
+        {t('about.title')}
+      </NavItem>
+    </Sidebar.Group>
   );
 }
 
-function RequestsLink() {
-  const t = useT();
-  const { user } = useAuth();
-  if (!user || !hasPermission(user, 'requests.create')) {
-    return null;
-  }
-  return (
-    <SideNav.Item to="/requests" icon="inbox">
-      <SideNav.Label>{t('nav.requests')}</SideNav.Label>
-    </SideNav.Item>
-  );
+interface GatedLinkProps {
+  caps: readonly Permission[];
+  to: string;
+  icon: IconName;
+  labelKey: MessageKey;
 }
 
-function InviteLink() {
+function GatedLink({ caps, to, icon, labelKey }: Readonly<GatedLinkProps>) {
   const t = useT();
   const { user } = useAuth();
-  if (!user || !hasPermission(user, 'users.manage')) {
+  if (!user || !caps.some((cap) => hasPermission(user, cap))) {
     return null;
   }
   return (
-    <SideNav.Item to="/invite" icon="user-plus">
-      <SideNav.Label>{t('nav.inviteUser')}</SideNav.Label>
-    </SideNav.Item>
-  );
-}
-
-function AdminLink() {
-  const t = useT();
-  const { user } = useAuth();
-  const isAdmin =
-    !!user &&
-    (hasPermission(user, 'users.manage') ||
-      hasPermission(user, 'library.manage') ||
-      hasPermission(user, 'settings.manage') ||
-      hasPermission(user, 'requests.manage'));
-  if (!isAdmin) {
-    return null;
-  }
-  return (
-    <SideNav.Item to="/admin" icon="settings">
-      <SideNav.Label>{t('nav.server')}</SideNav.Label>
-    </SideNav.Item>
+    <NavItem to={to} icon={icon}>
+      {t(labelKey)}
+    </NavItem>
   );
 }
 
@@ -253,9 +190,9 @@ function ModuleNavLinks() {
   return (
     <>
       {items.map((n) => (
-        <SideNav.Item key={`${n.moduleId}:${n.to}`} to={n.to} icon={resolveModuleIcon(n.icon)}>
-          <SideNav.Label>{n.label}</SideNav.Label>
-        </SideNav.Item>
+        <NavItem key={`${n.moduleId}:${n.to}`} to={n.to} icon={resolveModuleIcon(n.icon)}>
+          {n.label}
+        </NavItem>
       ))}
     </>
   );

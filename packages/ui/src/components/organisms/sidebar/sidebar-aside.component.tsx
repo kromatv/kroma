@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Drawer } from '#ui/components/organisms/drawer';
 import { sharedStyle, styles, useStyleScope } from '#ui/core';
@@ -7,6 +6,8 @@ import { useStyles } from '#ui/core/styles';
 import { FocusColumn } from '#ui/lib/focus-scope.component';
 import { FocusScrollView } from '#ui/lib/focus-scroll-view.component';
 import { sortParts } from '#ui/lib/parts';
+import { safeArea } from '#ui/lib/safe-area';
+import { viewportPin } from '#ui/lib/viewport-pin';
 import { RingScope } from '#ui/lib/ring-scope.component';
 import { useTDefault } from '#ui/services/i18n';
 import {
@@ -14,7 +15,7 @@ import {
   RootContext,
   type SidebarAsideState,
   type SidebarState,
-  useSidebar,
+  useSidebarRoot,
   useSidebarAside,
 } from './sidebar-context';
 import { ASIDE_WIDTH, GUTTER, iconsWidth } from './sidebar-variants';
@@ -24,7 +25,7 @@ const ICONS: SidebarAsideState = { icons: true, sheet: false };
 const SHEET: SidebarAsideState = { icons: false, sheet: true };
 
 const sDefinition = styles({
-  outer: { shrink: 0, minH: 0 },
+  outer: { shrink: 0, minH: 0, zIndex: 1 },
   column: { flex: 1, minH: 0 },
   scroll: { flex: 1, minH: 0 },
   flush: { py: 0 },
@@ -39,7 +40,10 @@ interface SidebarAsideProps {
   children: ReactNode;
 }
 
-function lookOf({ open, collapsible }: ReturnType<typeof useSidebar>): SidebarAsideState | null {
+function lookOf({
+  open,
+  collapsible,
+}: ReturnType<typeof useSidebarRoot>): SidebarAsideState | null {
   if (open || collapsible === 'none') {
     return FULL;
   }
@@ -52,7 +56,7 @@ function Column({
   children,
 }: Readonly<{ label: string; look: SidebarAsideState; children: ReactNode }>) {
   const s = useStyles(sDefinition);
-  const { size, side } = useSidebar('Aside');
+  const { size, side } = useSidebarRoot('Aside');
   const line = <Box w={1} bg="border" />;
   return (
     <AsideContext value={look}>
@@ -64,6 +68,7 @@ function Column({
             accessibilityLabel={label}
             flex
             minH={0}
+            z={1}
             w={look.icons ? iconsWidth(size) : ASIDE_WIDTH[size]}
             bg="surface1"
           >
@@ -92,24 +97,36 @@ function Carry({ sidebar, children }: Readonly<CarryProps>) {
 interface BandsInput {
   label: string;
   sidebar: SidebarState;
-  flush: StyleProp<ViewStyle>;
   children: ReactNode;
 }
 
-function bandsOf({ label, sidebar, flush, children }: BandsInput): ReactNode[] {
+function SheetTop({ sidebar, children }: Readonly<{ sidebar: SidebarState; children: ReactNode }>) {
+  return (
+    <Box row align="flex-start">
+      <Box flex minW={0}>
+        <Carry sidebar={sidebar}>{children}</Carry>
+      </Box>
+      <Box p={GUTTER[sidebar.size]}>
+        <Drawer.Close control={sidebar.size} />
+      </Box>
+    </Box>
+  );
+}
+
+function useBands({ label, sidebar, children }: BandsInput): ReactNode[] {
+  const s = useStyles(sDefinition);
+  const safe = useStyles(safeArea);
   const [headers, rest] = sortParts(children, Header);
   const [footers, panels] = sortParts(rest, Footer);
-  const header = (
-    <Drawer.Header key="header" style={flush}>
-      <Carry sidebar={sidebar}>{headers}</Carry>
-    </Drawer.Header>
-  );
   const footer = (
-    <Drawer.Footer key="footer" style={flush}>
+    <Drawer.Footer key="footer" style={[s.flush, safe.bottom]}>
       <Carry sidebar={sidebar}>{footers}</Carry>
     </Drawer.Footer>
   );
-  const panel = (
+  return [
+    <Drawer.Header key="header" style={[s.flush, safe.top]}>
+      <SheetTop sidebar={sidebar}>{headers}</SheetTop>
+    </Drawer.Header>,
     <Drawer.Panel key="panel">
       <Carry sidebar={sidebar}>
         <FocusColumn>
@@ -118,15 +135,15 @@ function bandsOf({ label, sidebar, flush, children }: BandsInput): ReactNode[] {
           </Box>
         </FocusColumn>
       </Carry>
-    </Drawer.Panel>
-  );
-  return [headers.length > 0 ? header : null, panel, footers.length > 0 ? footer : null];
+    </Drawer.Panel>,
+    footers.length > 0 ? footer : null,
+  ];
 }
 
 function Sheet({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
-  const s = useStyles(sDefinition);
-  const sidebar = useSidebar('Aside');
+  const sidebar = useSidebarRoot('Aside');
   const { sheetOpen, setSheetOpen, side } = sidebar;
+  const bands = useBands({ label, sidebar, children });
   return (
     <Drawer.Root
       open={sheetOpen}
@@ -136,13 +153,13 @@ function Sheet({ label, children }: Readonly<{ label: string; children: ReactNod
       width="xs"
       pad={0}
     >
-      {bandsOf({ label, sidebar, flush: s.flush, children })}
+      {bands}
     </Drawer.Root>
   );
 }
 
 function Body({ label, children }: Readonly<SidebarAsideProps & { label: string }>) {
-  const sidebar = useSidebar('Aside');
+  const sidebar = useSidebarRoot('Aside');
   if (sidebar.narrow) {
     return <Sheet label={label}>{children}</Sheet>;
   }
@@ -161,16 +178,17 @@ function Body({ label, children }: Readonly<SidebarAsideProps & { label: string 
  *  folded or slid away by `open`, and a sheet from the same edge where it is not. */
 function Aside({ label, children }: Readonly<SidebarAsideProps>) {
   const s = useStyles(sDefinition);
+  const { pin } = useStyles(viewportPin);
   const t = useTDefault();
   return (
-    <FocusColumn style={s.outer}>
+    <FocusColumn style={[s.outer, pin]}>
       <Body label={label ?? t('sidebar.label')}>{children}</Body>
     </FocusColumn>
   );
 }
 
 function Pinned({ part, children }: Readonly<{ part: 'Header' | 'Footer'; children: ReactNode }>) {
-  const { size } = useSidebar(part);
+  const { size } = useSidebarRoot(part);
   useSidebarAside(part);
   return (
     <Box shrink={0} p={GUTTER[size]} gap={2}>
@@ -196,7 +214,7 @@ const panelOf = (gutter: number, scope: ReturnType<typeof useStyleScope>) =>
 function Panel({ children }: Readonly<{ children: ReactNode }>) {
   const s = useStyles(sDefinition);
   const scope = useStyleScope();
-  const { size } = useSidebar('Panel');
+  const { size } = useSidebarRoot('Panel');
   const { sheet } = useSidebarAside('Panel');
   const gutter = GUTTER[size];
   if (sheet) {

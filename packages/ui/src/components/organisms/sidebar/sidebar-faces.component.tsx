@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
-import { useSidebar, useSidebarAside, useSidebarItem } from './sidebar-context';
+import { useSidebarAside, useSidebarItem, useSidebarRoot } from './sidebar-context';
 
 /** The row's name; its plain text is the row's accessible name. Not drawn while
  *  the sidebar is folded to its icons, where the name moves into a tooltip. */
@@ -21,7 +21,7 @@ function Label({ children }: Readonly<{ children: ReactNode }>) {
 /** A quieter line under the name: a team's plan, an account's address. */
 function Hint({ children }: Readonly<{ children: ReactNode }>) {
   useSidebarItem('Hint');
-  const { size } = useSidebar('Hint');
+  const { size } = useSidebarRoot('Hint');
   const { icons } = useSidebarAside('Hint');
   if (icons) {
     return null;

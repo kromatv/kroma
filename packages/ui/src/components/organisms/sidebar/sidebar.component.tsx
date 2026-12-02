@@ -166,7 +166,9 @@ export type {
   SidebarOpenDetails,
   SidebarReason,
   SidebarSide,
+  SidebarView,
 } from './sidebar-context';
+export { useSidebar } from './sidebar-context';
 export type { SidebarGroupProps } from './sidebar-group.component';
 export type { SidebarItemProps } from './sidebar-item.component';
 export type { SidebarSubmenuProps } from './sidebar-submenu.component';

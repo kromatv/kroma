@@ -1,7 +1,7 @@
 import type { Permission } from '@kromatv/client/accounts';
 import type { ModuleNav } from '@kromatv/module-sdk';
 import { describe, expect, it } from 'vitest';
-import { adminNavSections, NAV_GROUPS } from './admin-nav';
+import { ADMIN_HOME, adminNavSections, NAV_GROUPS } from './admin-nav';
 
 const modulePage = (to: string, section?: string): ModuleNav => ({
   moduleId: 'tv.kroma.torrents',
@@ -28,12 +28,16 @@ describe('the console navigation', () => {
 
   it('drops a page this viewer has no capability for', () => {
     const { sections } = adminNavSections([], readOnly);
-    const management = sections.find((section) => section.labelKey === 'admin.groupManagement');
-    expect(management?.items.map((item) => item.to)).toEqual(['/admin']);
+    const maintenance = sections.find((section) => section.labelKey === 'admin.groupMaintenance');
+    expect(maintenance?.items.map((item) => item.to)).toEqual([
+      '/admin/storage',
+      '/admin/performance',
+      '/admin/logs',
+    ]);
   });
 
   it('drops a group left with nothing at all', () => {
-    expect(labels([], readOnly)).toEqual(['admin.groupManagement', 'admin.groupMaintenance']);
+    expect(labels([], readOnly)).toEqual(['admin.groupMaintenance']);
   });
 
   it('renders a module page inside the group its section names', () => {
@@ -79,8 +83,10 @@ describe('the console pages', () => {
     expect(items.map((item) => item.to)).toEqual(['/admin/monitoring']);
   });
 
-  it('keeps the watch history beside the dashboard, behind the users permission', () => {
-    const beside = NAV_GROUPS.find((group) => group.items.some((item) => item.to === '/admin'));
+  it('keeps the watch history beside the accounts, behind the users permission', () => {
+    const beside = NAV_GROUPS.find((group) =>
+      group.items.some((item) => item.to === '/admin/users'),
+    );
 
     expect(beside?.items.find((item) => item.to === '/admin/history')).toMatchObject({
       labelKey: 'admin.historyScreen',
@@ -89,9 +95,12 @@ describe('the console pages', () => {
   });
 
   it('reads the dashboard as current only on its own path', () => {
-    const dashboard = NAV_GROUPS.flatMap((group) => group.items).find(
-      (item) => item.to === '/admin',
-    );
-    expect(dashboard?.exact).toBe(true);
+    expect(ADMIN_HOME).toMatchObject({ to: '/admin', exact: true, cap: null });
+  });
+
+  it('keeps the dashboard out of every group, above them all', () => {
+    const paths = NAV_GROUPS.flatMap((group) => group.items.map((item) => item.to));
+
+    expect(paths).not.toContain('/admin');
   });
 });
