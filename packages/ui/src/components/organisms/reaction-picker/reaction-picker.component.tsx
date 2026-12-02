@@ -42,8 +42,12 @@ type ReactionPickerState = Pick<ControlOf<typeof reactionPickerControl>, 'value'
 
 const [Context, useReactionPicker] = partContext<ReactionPickerState>('ReactionPicker.Root');
 
+const ITEM_WIDTH = 80;
+const ITEM_GAP = 8;
+
 const sDefinition = styles({
-  row: { row: true, align: 'flex-start', justify: 'center', gap: 20 },
+  row: { row: true, align: 'flex-start', gap: ITEM_GAP },
+  item: { flex: true, minW: 0, align: 'center', gap: 12 },
 });
 
 interface ReactionPickerRootProps {
@@ -85,7 +89,7 @@ function Root({
     <Context value={state}>
       <Popover.Root label={label} open={open} onOpenChange={setOpen} presentation={presentation}>
         {rest}
-        <Popover.Popup width="xs">
+        <Popover.Popup width={items.length * (ITEM_WIDTH + ITEM_GAP) - ITEM_GAP}>
           <Context value={state}>
             <FocusRegion style={s.row}>{items}</FocusRegion>
           </Context>
@@ -123,10 +127,11 @@ function Trigger({ icon, ...button }: Readonly<ReactionPickerTriggerProps>) {
  *  it in place of another and closes the popup; pressing the one chosen takes
  *  it back. */
 function Item({ value, icon, activeIcon, label }: Readonly<ReactionPickerItemProps>) {
+  const s = useStyles(sDefinition);
   const picker = useReactionPicker('Item');
   const chosen = picker.value === value;
   return (
-    <Box align="center" gap={12}>
+    <Box style={s.item}>
       <IconButton
         icon={chosen ? (activeIcon ?? icon) : icon}
         active={chosen}
@@ -135,7 +140,12 @@ function Item({ value, icon, activeIcon, label }: Readonly<ReactionPickerItemPro
         label={label}
         onPress={() => picker.choose(value)}
       />
-      <Text variant="meta" color={chosen ? 'accentText' : 'textMuted'} aria-hidden>
+      <Text
+        variant="meta"
+        textAlign="center"
+        color={chosen ? 'accentText' : 'textMuted'}
+        aria-hidden
+      >
         {label}
       </Text>
     </Box>

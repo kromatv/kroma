@@ -16,7 +16,7 @@ import { KitProvider } from './configure';
 
 import { act, type ReactElement } from 'react';
 import type { LayoutChangeEvent, LayoutRectangle } from 'react-native';
-import { webDocument } from './lib/dom';
+import { webDocument, webWindow } from './lib/dom';
 import { FocusScope } from './lib/focus-scope.component';
 import { I18nProvider } from './services/i18n';
 
@@ -63,6 +63,21 @@ export function declared(el: Element, property: string): string | null {
  * the control that has the focus (see tokens/effects). */
 export function wearsRing(el: Element | null | undefined): boolean {
   return el instanceof HTMLElement && declared(el, 'outline-style') === 'solid';
+}
+
+/** Makes the window `px` wide for whatever reads it through React Native:
+ * react-native-web measures it off the document element, which jsdom lays out
+ * at zero. */
+export function windowWidth(px: number): void {
+  const win = webWindow();
+  if (!win) {
+    return;
+  }
+  Object.defineProperty(win.document.documentElement, 'clientWidth', {
+    configurable: true,
+    value: px,
+  });
+  win.dispatchEvent(new Event('resize'));
 }
 
 /** Wrap a tree in the same navigator and locale a real screen runs inside.

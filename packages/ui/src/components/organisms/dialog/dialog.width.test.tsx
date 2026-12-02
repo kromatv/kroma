@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { Drawer } from '#ui/components/organisms/drawer';
 import { DIALOG_PAD, dialogPad, SURFACE_WIDTH } from '#ui/lib/surface-shell';
+import { windowWidth } from '#ui/testing';
 import { Dialog } from './dialog.component';
 
 afterEach(cleanup);
@@ -63,16 +64,6 @@ describe("a panel's height", () => {
     expect([height('Court'), height('Liste')]).toEqual(['auto', '100%']);
   });
 });
-
-// react-native-web measures the window off the document element, which jsdom
-// lays out at zero.
-function windowWidth(px: number): void {
-  Object.defineProperty(document.documentElement, 'clientWidth', {
-    configurable: true,
-    value: px,
-  });
-  window.dispatchEvent(new Event('resize'));
-}
 
 describe("a panel's gutter", () => {
   it('frames a panel on a desk with the step the kit draws it at', () => {

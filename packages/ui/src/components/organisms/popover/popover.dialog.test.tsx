@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { FocusScope } from '#ui/lib/focus-scope.component';
-import { declared, wearsRing } from '#ui/testing';
+import { declared, wearsRing, windowWidth } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
 import { Popover, type PopoverRootProps } from './popover.component';
 
@@ -15,6 +15,7 @@ const { clearPressGuard, render } = createInputTestHost();
 afterEach(() => {
   cleanup();
   clearPressGuard();
+  windowWidth(1024);
 });
 
 function press(key: string) {
@@ -97,6 +98,26 @@ describe('<Popover> under a D-pad', () => {
     );
 
     expect(declared(screen.getByRole('dialog'), 'width')).toBe('960px');
+  });
+
+  it.each([
+    [390, '320px'],
+    [1440, '440px'],
+  ])('steps by the pad a %ipx window gives the dialog', (width, step) => {
+    windowWidth(width);
+
+    render(
+      <FocusScope>
+        <Popover.Root defaultOpen>
+          <Popover.Trigger label="Open popover" />
+          <Popover.Popup width={256}>
+            <Popover.Title>Rate</Popover.Title>
+          </Popover.Popup>
+        </Popover.Root>
+      </FocusScope>,
+    );
+
+    expect(declared(screen.getByRole('dialog'), 'width')).toBe(step);
   });
 
   it('gives the ring back to the trigger once Back has closed it', () => {
