@@ -172,6 +172,9 @@ export function createQueries(client: QueryClient) {
 
     continueWatching: () => client.query.playback.continueWatching(),
 
+    /** The titles the account said it is not interested in, newest first. */
+    notInterested: () => client.query.playback.notInterested(),
+
     /** Resume progress for every item, keyed for cheap lookup. */
     progress: () => client.query.playback.progress(),
 

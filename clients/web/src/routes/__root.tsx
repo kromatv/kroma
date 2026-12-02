@@ -24,6 +24,7 @@ import { CommandMenuProvider } from '#web/shared/lib/command-menu';
 import { DirectConnectionProvider } from '#web/shared/lib/direct-connection';
 import { LocaleProvider } from '#web/shared/lib/locale.component';
 import { MyListProvider } from '#web/shared/lib/mylist';
+import { NotInterestedProvider } from '#web/shared/lib/not-interested';
 import { WatchedProvider } from '#web/shared/lib/watched';
 import { WebRuntimeProvider } from '#web/shared/lib/web-runtime';
 import { BOOT_SCREEN_CSS, BootScreen } from '#web/shared/ui/boot-screen.component';
@@ -123,17 +124,19 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
                     <DirectConnectionProvider>
                       <WatchedProvider>
                         <MyListProvider>
-                          <LocaleProvider>
-                            <ModuleHostProvider>
-                              <CommandMenuProvider load={loadCommandMenu}>
-                                <NavActionsProvider actions={NAV_ACTIONS}>
-                                  <BootScreen>
-                                    <CompatGate>{children}</CompatGate>
-                                  </BootScreen>
-                                </NavActionsProvider>
-                              </CommandMenuProvider>
-                            </ModuleHostProvider>
-                          </LocaleProvider>
+                          <NotInterestedProvider>
+                            <LocaleProvider>
+                              <ModuleHostProvider>
+                                <CommandMenuProvider load={loadCommandMenu}>
+                                  <NavActionsProvider actions={NAV_ACTIONS}>
+                                    <BootScreen>
+                                      <CompatGate>{children}</CompatGate>
+                                    </BootScreen>
+                                  </NavActionsProvider>
+                                </CommandMenuProvider>
+                              </ModuleHostProvider>
+                            </LocaleProvider>
+                          </NotInterestedProvider>
                         </MyListProvider>
                       </WatchedProvider>
                     </DirectConnectionProvider>

@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   watched: false,
   toggle: vi.fn(),
   toggleWatched: vi.fn(),
+  refused: false,
+  toggleRefused: vi.fn(),
 }));
 vi.mock('@kromatv/ui', () => ({ useT: () => (key: string) => key }));
 vi.mock('#web/shared/lib/mylist', () => ({
@@ -18,12 +20,16 @@ vi.mock('#web/shared/lib/mylist', () => ({
 vi.mock('#web/shared/lib/watched', () => ({
   useWatched: () => ({ isWatched: () => mocks.watched, toggleWatched: mocks.toggleWatched }),
 }));
+vi.mock('#web/shared/lib/not-interested', () => ({
+  useNotInterested: () => ({ isNotInterested: () => mocks.refused, toggle: mocks.toggleRefused }),
+}));
 
 const actions = () => renderHook(() => useTitleActions()).result.current;
 
 beforeEach(() => {
   mocks.listed = false;
   mocks.watched = false;
+  mocks.refused = false;
   vi.clearAllMocks();
 });
 
@@ -76,5 +82,29 @@ describe('useTitleActions', () => {
     void actions().watched(TITLE).run?.();
 
     expect(mocks.toggleWatched).toHaveBeenCalledWith(TITLE);
+  });
+
+  it('offers to stop recommending a title, and says when it has', () => {
+    expect(actions().notInterested(TITLE)).toMatchObject({
+      label: 'content.notInterested',
+      icon: 'thumb-down',
+      done: 'content.markedNotInterested',
+    });
+  });
+
+  it('offers to recommend a turned-down title again, and says when it has', () => {
+    mocks.refused = true;
+
+    expect(actions().notInterested(TITLE)).toMatchObject({
+      label: 'content.interestedAgain',
+      icon: 'thumb-up',
+      done: 'content.markedInterestedAgain',
+    });
+  });
+
+  it('toggles whether the viewer is interested in the title', () => {
+    void actions().notInterested(TITLE).run?.();
+
+    expect(mocks.toggleRefused).toHaveBeenCalledWith(TITLE);
   });
 });

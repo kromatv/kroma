@@ -12,6 +12,9 @@ vi.mock('#web/shared/lib/mylist', () => ({
 vi.mock('#web/shared/lib/watched', () => ({
   useWatched: () => ({ isWatched: () => false, toggleWatched: vi.fn() }),
 }));
+vi.mock('#web/shared/lib/not-interested', () => ({
+  useNotInterested: () => ({ isNotInterested: () => false, toggle: vi.fn() }),
+}));
 vi.mock('#web/shared/lib/command-menu', async () => ({
   useCommands: (await import('#web/shared/lib/command-menu.fixture')).useFakeCommands,
 }));
@@ -59,6 +62,12 @@ describe('useTitleCommands', () => {
     expect(labels()).toEqual(['content.addToList', 'content.markWatched']);
   });
 
+  it('offers to turn down a title this server holds', () => {
+    mount();
+
+    expect(labels()).toContain('content.notInterested');
+  });
+
   it('offers nothing for a title with nothing to file it under', () => {
     mount({ ...VIEW, localId: null, tmdbId: null, playable: null });
 
@@ -69,6 +78,7 @@ describe('useTitleCommands', () => {
     mount();
 
     expect(listedCommands().map(({ meta, group }) => [meta, group])).toEqual([
+      ['Dune', undefined],
       ['Dune', undefined],
       ['Dune', undefined],
       ['Dune', undefined],

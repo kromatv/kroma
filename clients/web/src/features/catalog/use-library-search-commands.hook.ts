@@ -54,7 +54,7 @@ function titleCommand(hit: SearchHit, context: TitleContext): CommandDef {
       image: artwork.showPosterFor(show, POSTER_WIDTH),
       to: '/shows/$id',
       params: { id: show.id },
-      actions: [actions.list(show.id), actions.watched(show.id)],
+      actions: [actions.list(show.id), actions.watched(show.id), actions.notInterested(show.id)],
     };
   }
 
@@ -99,7 +99,12 @@ function titleCommand(hit: SearchHit, context: TitleContext): CommandDef {
     icon: 'movie',
     to: '/movies/$id',
     params: { id: item.id },
-    actions: [play, actions.list(item.id), actions.watched(item.id)],
+    actions: [
+      play,
+      actions.list(item.id),
+      actions.watched(item.id),
+      actions.notInterested(item.id),
+    ],
   };
 }
 

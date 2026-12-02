@@ -3,6 +3,7 @@ import type { ItemId, SubjectId } from '@kromatv/client/media';
 import { formatRuntime } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Button } from '@kromatv/ui/kit';
+import { NotInterestedButton } from '#web/features/catalog/detail-hero-parts.component';
 import {
   audioFlagLabel,
   audioString,
@@ -48,6 +49,7 @@ export function TitleHero({
   const t = useT();
   const playable = owned ? view.playable : null;
   const listId = savedTitleId(view.kind, localId, view.tmdbId);
+  const held = owned ? localId : null;
   const listState: {
     watched?: boolean;
     onToggleWatched?: () => void;
@@ -100,7 +102,8 @@ export function TitleHero({
           <TrailerButton kind={tmdbKindOf(view.kind)} tmdbId={view.tmdbId} title={view.title} />
         )
       }
-      adminAction={<TitleAdmin view={view} localId={owned ? localId : null} />}
+      refuseAction={<NotInterestedButton kind={view.kind} localId={held} />}
+      adminAction={<TitleAdmin view={view} localId={held} />}
       onBack={onBack}
       onPlay={playable ? () => onPlay(playable.id) : undefined}
       onReport={

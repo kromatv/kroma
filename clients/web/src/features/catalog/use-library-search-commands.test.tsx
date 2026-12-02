@@ -6,14 +6,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { forgetCommands, listedCommands } from '#web/shared/lib/command-menu.fixture';
 import { useLibrarySearchCommands } from './use-library-search-commands.hook';
 
-const mocks = vi.hoisted(() => ({
-  query: '',
-  watched: [] as string[],
-  listed: [] as string[],
-  search: vi.fn(),
-  toggleWatched: vi.fn(),
-  toggleList: vi.fn(),
-}));
+const mocks = vi.hoisted(() => {
+  const none: string[] = [];
+  return {
+    query: '',
+    watched: none,
+    listed: none,
+    search: vi.fn(),
+    toggleWatched: vi.fn(),
+    toggleList: vi.fn(),
+    refused: none,
+    toggleRefused: vi.fn(),
+  };
+});
 vi.mock('@kromatv/ui', () => ({ useT: () => (key: string) => key }));
 vi.mock('#web/shared/lib/auth', () => ({
   useAuth: () => ({
@@ -35,6 +40,12 @@ vi.mock('#web/shared/lib/mylist', () => ({
   useMyList: () => ({
     inList: (id: string) => mocks.listed.includes(id),
     toggle: mocks.toggleList,
+  }),
+}));
+vi.mock('#web/shared/lib/not-interested', () => ({
+  useNotInterested: () => ({
+    isNotInterested: (id: string) => mocks.refused.includes(id),
+    toggle: mocks.toggleRefused,
   }),
 }));
 vi.mock('#web/shared/lib/command-menu', async () => ({
@@ -81,6 +92,7 @@ beforeEach(() => {
   forgetCommands();
   mocks.watched = [];
   mocks.listed = [];
+  mocks.refused = [];
   vi.clearAllMocks();
 });
 
@@ -235,16 +247,25 @@ describe('useLibrarySearchCommands', () => {
     expect(titles()[1]?.always).toBe(false);
   });
 
-  it('lets a movie be played, listed and marked as watched', async () => {
+  it('lets a movie be played, listed, marked as watched and turned down', async () => {
     await typing('dune', MOVIE);
 
-    expect(actionLabels()).toEqual(['content.play', 'content.addToList', 'content.markWatched']);
+    expect(actionLabels()).toEqual([
+      'content.play',
+      'content.addToList',
+      'content.markWatched',
+      'content.notInterested',
+    ]);
   });
 
-  it('lets a show be listed and marked as watched, having nothing to play yet', async () => {
+  it('lets a show be listed, marked as watched and turned down, having nothing to play yet', async () => {
     await typing('dark', SHOW);
 
-    expect(actionLabels()).toEqual(['content.addToList', 'content.markWatched']);
+    expect(actionLabels()).toEqual([
+      'content.addToList',
+      'content.markWatched',
+      'content.notInterested',
+    ]);
   });
 
   it('lets an episode be played and marked as watched', async () => {
@@ -297,6 +318,14 @@ describe('useLibrarySearchCommands', () => {
     await typing('dune', MOVIE);
 
     expect(actionLabels()).toContain('content.removeFromList');
+  });
+
+  it('offers to recommend a title the viewer turned down again', async () => {
+    mocks.refused = ['m1'];
+
+    await typing('dune', MOVIE);
+
+    expect(actionLabels()).toContain('content.interestedAgain');
   });
 
   it('offers to unmark a title already watched', async () => {

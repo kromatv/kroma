@@ -97,6 +97,7 @@ export interface DetailHeroProps {
   onToggleWatched?: () => void;
   inList?: boolean;
   onToggleList?: () => void;
+  refuseAction?: ReactNode;
   playable?: MediaItem | null;
   themeUrl?: string | null;
   adminAction?: ReactNode;
@@ -131,6 +132,7 @@ export function DetailHero({
   onToggleWatched,
   inList,
   onToggleList,
+  refuseAction,
   playable,
   themeUrl,
   adminAction,
@@ -244,6 +246,7 @@ export function DetailHero({
               {castItemId ? <CastButton itemId={castItemId} /> : null}
               <WatchedButton watched={watched} onToggle={onToggleWatched} />
               <ListButton inList={inList} onToggle={onToggleList} />
+              {refuseAction}
               <ReportButton onReport={onReport} />
               {adminAction}
             </Box>

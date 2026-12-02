@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { I18nProvider } from '@kromatv/ui';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Poster } from './poster.component';
 
 afterEach(cleanup);
@@ -48,5 +48,37 @@ describe('Poster', () => {
     poster({ poster: '/dune.jpg', caption: false });
 
     expect(screen.queryByText('Sci-fi')).toBeNull();
+  });
+});
+
+function refusable(props: Readonly<{ notInterested: boolean }>) {
+  const toggle = vi.fn();
+  render(
+    <I18nProvider locale="en">
+      <Poster title="Dune" {...props} onToggleNotInterested={toggle} />
+    </I18nProvider>,
+  );
+  return toggle;
+}
+
+describe('the not interested disc', () => {
+  it('offers to turn the title down, and does when pressed', () => {
+    const toggle = refusable({ notInterested: false });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Not interested' }));
+
+    expect(toggle).toHaveBeenCalledOnce();
+  });
+
+  it('offers to recommend a title turned down again', () => {
+    refusable({ notInterested: true });
+
+    expect(screen.getByRole('button', { name: 'Recommend it again' })).toBeTruthy();
+  });
+
+  it('is left out of a tile that cannot turn its title down', () => {
+    poster({});
+
+    expect(screen.queryByRole('button', { name: 'Not interested' })).toBeNull();
   });
 });

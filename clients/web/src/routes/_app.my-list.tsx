@@ -26,6 +26,7 @@ import { useSavedTitles } from '#web/features/catalog/use-saved-titles.hook';
 import { DiscoverCard } from '#web/features/requests/discover-card.component';
 import { isAuthed } from '#web/shared/lib/api';
 import { useMyList } from '#web/shared/lib/mylist';
+import { useNotInterested } from '#web/shared/lib/not-interested';
 import { useWatched } from '#web/shared/lib/watched';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';
 import { PageFrame, SkeletonRow } from '#web/shared/ui';
@@ -209,27 +210,32 @@ function isEmpty(list: SavedTitles): boolean {
   return list.settled && list.titles.length === 0;
 }
 
-function MyListPage() {
+function useSavedLists(): Record<SavedTab, SavedTitles> {
   const webRuntime = useWebRuntime();
-
-  const { tab = 'toWatch' } = Route.useSearch();
-  const navigate = Route.useNavigate();
-  const setTab = (next: SavedTab) =>
-    navigate({ search: (p) => ({ ...p, tab: next === 'toWatch' ? undefined : next }) });
   const { data: movies } = useSuspenseQuery(webRuntime.queries.catalogQueries.moviesView());
   const { data: shows } = useSuspenseQuery(webRuntime.queries.catalogQueries.showsView());
-  const { ids: myListIds, ready: myListReady } = useMyList();
-  const { ids: watchedIds, ready: watchedReady } = useWatched();
+  const myList = useMyList();
+  const watched = useWatched();
+  const refused = useNotInterested();
 
   const movieById = useMemo(() => new Map(movies.map((movie) => [movie.id, movie])), [movies]);
   const showById = useMemo(() => new Map(shows.map((show) => [show.id, show])), [shows]);
 
-  const toWatch = useSavedTitles(myListIds, myListReady, movieById, showById);
-  const watched = useSavedTitles(watchedIds, watchedReady, movieById, showById);
+  return {
+    toWatch: useSavedTitles(myList.ids, myList.ready, movieById, showById),
+    watched: useSavedTitles(watched.ids, watched.ready, movieById, showById),
+    notInterested: useSavedTitles(refused.ids, refused.ready, movieById, showById),
+  };
+}
 
-  const lists: Record<SavedTab, SavedTitles> = { toWatch, watched };
+function MyListPage() {
+  const { tab = 'toWatch' } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const setTab = (next: SavedTab) =>
+    navigate({ search: (p) => ({ ...p, tab: next === 'toWatch' ? undefined : next }) });
+  const lists = useSavedLists();
   const active = lists[tab];
-  const nothingSaved = isEmpty(toWatch) && isEmpty(watched);
+  const nothingSaved = Object.values(lists).every(isEmpty);
 
   return (
     <PageFrame>

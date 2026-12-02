@@ -7,7 +7,7 @@ export const SAVED_SORTS = ['recent', 'title', 'year', 'rating'] as const;
 
 export type SavedSort = (typeof SAVED_SORTS)[number];
 
-export const SAVED_TABS = ['toWatch', 'watched'] as const;
+export const SAVED_TABS = ['toWatch', 'watched', 'notInterested'] as const;
 
 export type SavedTab = (typeof SAVED_TABS)[number];
 
@@ -75,6 +75,12 @@ export const SAVED_TAB_COPY: Record<SavedTab, SavedTabCopy> = {
     label: 'content.watched',
     emptyTitle: 'content.watchedEmpty',
     emptyHint: 'content.watchedEmptyHint',
+  },
+  notInterested: {
+    icon: 'thumb-down',
+    label: 'content.notInterestedTab',
+    emptyTitle: 'content.notInterestedEmpty',
+    emptyHint: 'content.notInterestedEmptyHint',
   },
 };
 

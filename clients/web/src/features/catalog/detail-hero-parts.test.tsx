@@ -1,10 +1,26 @@
 // @vitest-environment jsdom
 
 import { I18nProvider } from '@kromatv/ui';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
-import { afterEach, expect, it } from 'vitest';
-import { HeroFields, HeroTitle } from './detail-hero-parts.component';
+import { afterEach, beforeEach, expect, it, type Mock, vi } from 'vitest';
+import { HeroFields, HeroTitle, NotInterestedButton } from './detail-hero-parts.component';
+
+const refusals = vi.hoisted((): { held: string[]; toggle: Mock } => ({
+  held: [],
+  toggle: vi.fn(),
+}));
+vi.mock('#web/shared/lib/not-interested', () => ({
+  useNotInterested: () => ({
+    isNotInterested: (id: string) => refusals.held.includes(id),
+    toggle: refusals.toggle,
+  }),
+}));
+
+beforeEach(() => {
+  refusals.held = [];
+  refusals.toggle.mockReset();
+});
 
 afterEach(cleanup);
 
@@ -60,4 +76,37 @@ it('shows nothing when no field is known', () => {
   const { container } = fields({ studios: [] });
 
   expect(container.textContent).toBe('');
+});
+
+function refuse(localId: string | null) {
+  return render(
+    <I18nProvider locale="en">
+      <NotInterestedButton kind="movie" localId={localId} />
+    </I18nProvider>,
+  );
+}
+
+it('turns down a title of the library when pressed', () => {
+  refuse('m1');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Not interested' }));
+
+  expect(refusals.toggle).toHaveBeenCalledWith('m1');
+});
+
+it('offers to recommend a title turned down again, shown pressed', () => {
+  refusals.held = ['m1'];
+
+  refuse('m1');
+
+  expect(
+    screen.getByRole('button', { name: 'Recommend it again' }).getAttribute('aria-pressed'),
+  ).toBe('true');
+});
+
+it('offers nothing for a title the library does not hold', () => {
+  const { container } = refuse(null);
+
+  expect(container.textContent).toBe('');
+  expect(screen.queryByRole('button')).toBeNull();
 });
