@@ -4,7 +4,7 @@ import type { Licenses } from '@kromatv/client/licenses';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WebRuntimeProvider } from '#web/shared/lib/web-runtime';
 import { createWebTestRuntime } from '#web/shared/lib/web-runtime.fixture';
@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 const SERVER: Licenses = {
-  texts: ['MIT License text', 'Apache License text'],
+  texts: ['Permission is hereby granted', 'Apache License\nVersion 2.0, January 2004'],
   entries: [
     {
       kind: 'crate',
@@ -78,30 +78,49 @@ describe('LicensesCard', () => {
 
     fireEvent.click(screen.getByLabelText('serde'));
 
-    expect(screen.getByText('MIT License text')).toBeTruthy();
-    expect(screen.getByText('Apache License text')).toBeTruthy();
+    expect(screen.getByText('Permission is hereby granted')).toBeTruthy();
+    expect(screen.getByText('Version 2.0, January 2004')).toBeTruthy();
   });
 
-  it('links a package to its source, in a new tab', async () => {
+  it('titles a text after the heading it opens with, or as the license text', async () => {
     await mount(answer(json(SERVER), json(WEB)));
 
     fireEvent.click(screen.getByLabelText('serde'));
 
-    const link = screen.getByLabelText('Source');
-    expect([link.getAttribute('href'), link.getAttribute('target')]).toEqual([
-      'https://github.com/serde-rs/serde',
-      '_blank',
+    expect(screen.getByText('License text')).toBeTruthy();
+    expect(screen.getAllByText('Apache License')).toHaveLength(2);
+  });
+
+  it('links a crate to crates.io and to its GitHub repository, in a new tab', async () => {
+    await mount(answer(json(SERVER), json(WEB)));
+
+    fireEvent.click(screen.getByLabelText('serde'));
+
+    const links = [screen.getByLabelText('crates.io'), screen.getByLabelText('GitHub')];
+    expect(links.map((link) => [link.getAttribute('href'), link.getAttribute('target')])).toEqual([
+      ['https://crates.io/crates/serde/1.0.228', '_blank'],
+      ['https://github.com/serde-rs/serde', '_blank'],
     ]);
   });
 
-  it('keeps one package open at a time', async () => {
+  it('links an npm package to its page on npm', async () => {
     await mount(answer(json(SERVER), json(WEB)));
 
-    fireEvent.click(screen.getByLabelText('serde'));
+    fireEvent.click(screen.getByLabelText('react'));
+
+    expect(screen.getByRole('link', { name: 'npm' }).getAttribute('href')).toBe(
+      'https://www.npmjs.com/package/react/v/19.2.0',
+    );
+  });
+
+  it('opens a package in a sheet named after it, with its version and license', async () => {
+    await mount(answer(json(SERVER), json(WEB)));
+
     fireEvent.click(screen.getByLabelText('tokio'));
 
-    expect(screen.queryByText('Apache License text')).toBeNull();
-    expect(screen.getByLabelText('tokio').getAttribute('aria-expanded')).toBe('true');
+    const sheet = screen.getByRole('dialog', { name: 'tokio' });
+    expect(within(sheet).getByText('1.48.0 · MIT')).toBeTruthy();
+    expect(within(sheet).getByText('Rust · Server')).toBeTruthy();
   });
 
   it('says so when a package ships no text of its own', async () => {
@@ -121,6 +140,26 @@ describe('LicensesCard', () => {
     expect(screen.queryByLabelText('react')).toBeNull();
   });
 
+  it('narrows the list to one kind of package, each choice counting what it shows', async () => {
+    await mount(answer(json(SERVER), json(WEB)));
+
+    fireEvent.click(screen.getByLabelText('Rust'));
+
+    expect(screen.getByText('2 of 3')).toBeTruthy();
+    expect(screen.getByLabelText('serde')).toBeTruthy();
+    expect(screen.queryByLabelText('react')).toBeNull();
+  });
+
+  it('counts each kind among what the search matches', async () => {
+    await mount(answer(json(SERVER), json(WEB)));
+
+    fireEvent.change(screen.getByLabelText('Search packages'), { target: { value: 'react' } });
+    fireEvent.click(screen.getByLabelText('Rust'));
+
+    expect(screen.getByText('0 of 3')).toBeTruthy();
+    expect(screen.getByText('No package matches this search.')).toBeTruthy();
+  });
+
   it("lists this app's packages when the server's cannot be read", async () => {
     await mount(answer(new Response('', { status: 500 }), json(WEB)));
 
@@ -132,5 +171,6 @@ describe('LicensesCard', () => {
     await mount(answer(json(SERVER), new Response('<!doctype html>', { status: 200 })));
 
     expect(screen.getByText('2 packages')).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Package type' })).toBeNull();
   });
 });

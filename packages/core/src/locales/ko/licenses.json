@@ -1,0 +1,21 @@
+{
+  "licenses.all": "전체",
+  "licenses.asset": "글꼴 및 미디어",
+  "licenses.body": "KROMA는 오픈 소스 소프트웨어를 바탕으로 만들어졌습니다. 서버와 이 앱에 포함된 모든 패키지와 그 라이선스를 확인할 수 있습니다.",
+  "licenses.count": "패키지 {count}개",
+  "licenses.crate": "Rust",
+  "licenses.failed": "서버의 라이선스를 불러올 수 없어 이 앱의 라이선스만 표시합니다.",
+  "licenses.kinds": "패키지 유형",
+  "licenses.matches": "{count}개 중 {shown}개",
+  "licenses.noText": "이 패키지에는 라이선스 전문이 포함되어 있지 않습니다. 이용 조건은 소스에서 확인하세요.",
+  "licenses.none": "검색과 일치하는 패키지가 없습니다.",
+  "licenses.npm": "npm",
+  "licenses.search": "패키지 검색",
+  "licenses.server": "서버",
+  "licenses.showAll": "{count}개 모두 보기",
+  "licenses.source": "소스",
+  "licenses.text": "라이선스 전문",
+  "licenses.title": "오픈 소스 라이선스",
+  "licenses.unknown": "라이선스 미기재",
+  "licenses.web": "웹"
+}

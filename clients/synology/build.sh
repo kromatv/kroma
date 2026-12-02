@@ -107,7 +107,8 @@ if [[ "${SKIP_RUST:-}" != "1" ]]; then
     -e KROMA_GIT_HASH="$GIT_HASH" \
     -e KROMA_VERSION="$VERSION" \
     -e KROMA_BUILD="$BUILD" \
-    "$RUST_IMAGE" cargo build --release --target "$TARGET"
+    -e CI \
+    "$RUST_IMAGE" sh -c 'cargo fetch --locked --target "$1" && cargo build --release --target "$1"' sh "$TARGET"
 fi
 [[ -f "$BIN" ]] || { echo "musl binary missing: $BIN"; exit 1; }
 file "$BIN" | grep -q "$ELF_ARCH" || { echo "$BIN is not an $ARCH binary"; exit 1; }

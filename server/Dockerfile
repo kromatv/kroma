@@ -77,6 +77,7 @@ COPY packages/core/src/locales ./packages/core/src/locales
 COPY packages/core/assets ./packages/core/assets
 WORKDIR /src/server
 RUN mkdir -p src && echo 'fn main() {}' > src/main.rs \
+    && cargo fetch --locked \
     && cargo build --locked --release \
     && rm -rf src
 # Real sources: the server crate + the shared locale catalogs it include_str!s at
