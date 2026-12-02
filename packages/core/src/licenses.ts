@@ -154,3 +154,19 @@ function sourceLink(source: string | null): PackageLink[] {
 export function packageLinks(pkg: ShippedPackage): PackageLink[] {
   return [...registryLink(pkg), ...sourceLink(pkg.source)];
 }
+
+const HEADING = /\blicen[cs]e\b/i;
+const HEADING_MAX = 60;
+
+/** The heading a license text opens with, such as `MIT License`, or null when
+ * the text opens straight into its terms. */
+export function noticeHeading(text: string): string | null {
+  const first = text
+    .split('\n')
+    .map((line) => line.trim())
+    .find((line) => line.length > 0);
+  if (first === undefined || first.length > HEADING_MAX) {
+    return null;
+  }
+  return HEADING.test(first) ? first : null;
+}

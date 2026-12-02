@@ -2,12 +2,10 @@ import type { KindCount, PackageKind } from '@kromatv/core';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { Box, Chip, type IconName } from '@kromatv/ui/kit';
+import { PACKAGE_KIND } from '#web/features/about/package-kind';
 
-const KIND: Record<PackageKind, { label: MessageKey; icon: IconName }> = {
-  crate: { label: 'licenses.crate', icon: 'brand-rust' },
-  npm: { label: 'licenses.npm', icon: 'brand-npm' },
-  asset: { label: 'licenses.asset', icon: 'typography' },
-};
+const faceOf = (kind: PackageKind | null): { label: MessageKey; icon?: IconName } =>
+  kind === null ? { label: 'licenses.all' } : PACKAGE_KIND[kind];
 
 interface LicenseKindFilterProps {
   kinds: readonly KindCount[];
@@ -28,9 +26,9 @@ export function LicenseKindFilter({
   if (kinds.length < 2) {
     return null;
   }
-  const choices = [
-    { kind: null, label: t('licenses.all'), icon: undefined, count: total },
-    ...kinds.map((one) => ({ ...one, label: t(KIND[one.kind].label), icon: KIND[one.kind].icon })),
+  const choices: { kind: PackageKind | null; count: number }[] = [
+    { kind: null, count: total },
+    ...kinds,
   ];
   return (
     <Box row wrap gap={8} role="group" aria-label={t('licenses.kinds')}>
@@ -39,8 +37,8 @@ export function LicenseKindFilter({
           key={choice.kind ?? 'all'}
           variant="subtle"
           active={choice.kind === kind}
-          icon={choice.icon}
-          label={choice.label}
+          icon={faceOf(choice.kind).icon}
+          label={t(faceOf(choice.kind).label)}
           count={choice.count}
           onPress={() => onKindChange(choice.kind)}
         />

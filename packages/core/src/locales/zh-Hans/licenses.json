@@ -14,6 +14,7 @@
   "licenses.server": "服务器",
   "licenses.showAll": "显示全部 {count} 个",
   "licenses.source": "源代码",
+  "licenses.text": "许可证全文",
   "licenses.title": "开源许可证",
   "licenses.unknown": "未注明许可证",
   "licenses.web": "网页"

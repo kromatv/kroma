@@ -2,6 +2,7 @@ import type { LicenseEntry, Licenses } from '@kromatv/client/licenses';
 import { describe, expect, it } from 'vitest';
 import {
   matchingPackages,
+  noticeHeading,
   ofKind,
   packageKinds,
   packageLinks,
@@ -232,5 +233,39 @@ describe('packageLinks', () => {
     const links = packageLinks(pkg);
 
     expect(links).toEqual([]);
+  });
+});
+
+describe('noticeHeading', () => {
+  it('reads the heading a text opens with', () => {
+    const text =
+      '\n                              Apache License\n                        Version 2.0, January 2004\n';
+
+    const heading = noticeHeading(text);
+
+    expect(heading).toBe('Apache License');
+  });
+
+  it('gives null for a text that opens with its copyright line', () => {
+    const text = 'Copyright (c) 2015 Andrew Gallant\n\nPermission is hereby granted';
+
+    const heading = noticeHeading(text);
+
+    expect(heading).toBeNull();
+  });
+
+  it('gives null for a first sentence too long to be a heading', () => {
+    const text =
+      'Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file';
+
+    const heading = noticeHeading(text);
+
+    expect(heading).toBeNull();
+  });
+
+  it('gives null for an empty text', () => {
+    const heading = noticeHeading('  \n ');
+
+    expect(heading).toBeNull();
   });
 });

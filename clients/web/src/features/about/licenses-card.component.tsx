@@ -8,6 +8,7 @@ import {
 import { useT } from '@kromatv/ui';
 import { ListRow, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
+import { LicenseDrawer } from '#web/features/about/license-drawer.component';
 import { LicenseKindFilter } from '#web/features/about/license-kind-filter.component';
 import { LicenseRow } from '#web/features/about/license-row.component';
 import { SearchField } from '#web/shared/ui/search-field.component';
@@ -21,10 +22,23 @@ interface PackageListProps {
   pending: boolean;
 }
 
+function usePackageDrawer() {
+  const [chosen, setChosen] = useState<ShippedPackage | null>(null);
+  const [shown, setShown] = useState(false);
+  const open = (pkg: ShippedPackage) => {
+    setChosen(pkg);
+    setShown(true);
+  };
+  const drawer = chosen ? (
+    <LicenseDrawer pkg={chosen} open={shown} onClose={() => setShown(false)} />
+  ) : null;
+  return { open, drawer };
+}
+
 function PackageList({ matches, pending }: Readonly<PackageListProps>) {
   const t = useT();
   const [all, setAll] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
+  const { open, drawer } = usePackageDrawer();
 
   if (pending || matches.length === 0) {
     return (
@@ -36,21 +50,19 @@ function PackageList({ matches, pending }: Readonly<PackageListProps>) {
 
   const shown = all ? matches : matches.slice(0, SHOWN_AT_FIRST);
   return (
-    <ListRow.Group size="sm">
-      {shown.map((pkg) => (
-        <LicenseRow
-          key={pkg.key}
-          pkg={pkg}
-          open={open === pkg.key}
-          onToggle={() => setOpen(open === pkg.key ? null : pkg.key)}
-        />
-      ))}
-      {matches.length > shown.length ? (
-        <ListRow.Root onPress={() => setAll(true)} chevron={false}>
-          <ListRow.Label>{t('licenses.showAll', { count: matches.length })}</ListRow.Label>
-        </ListRow.Root>
-      ) : null}
-    </ListRow.Group>
+    <>
+      <ListRow.Group size="sm">
+        {shown.map((pkg) => (
+          <LicenseRow key={pkg.key} pkg={pkg} onOpen={() => open(pkg)} />
+        ))}
+        {matches.length > shown.length ? (
+          <ListRow.Root onPress={() => setAll(true)} chevron={false}>
+            <ListRow.Label>{t('licenses.showAll', { count: matches.length })}</ListRow.Label>
+          </ListRow.Root>
+        ) : null}
+      </ListRow.Group>
+      {drawer}
+    </>
   );
 }
 

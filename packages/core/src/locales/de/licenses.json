@@ -15,6 +15,7 @@
   "licenses.server": "Server",
   "licenses.showAll": "Alle {count} anzeigen",
   "licenses.source": "Quelle",
+  "licenses.text": "Lizenztext",
   "licenses.title": "Open-Source-Lizenzen",
   "licenses.unknown": "Lizenz nicht angegeben",
   "licenses.web": "Web"
