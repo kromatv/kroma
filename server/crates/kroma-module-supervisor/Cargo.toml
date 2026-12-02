@@ -53,6 +53,7 @@ default = ["core"]
 # Knows the core database: a module's tables are moved out of it before the
 # module starts. Off for a host with no core beside it, such as `kroma audit`.
 core = ["dep:kroma-db"]
+testing = []
 
 [dev-dependencies]
 # The install/stop tests scratch in a directory that removes itself.

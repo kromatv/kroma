@@ -15,22 +15,21 @@ impl Supervisor {
     /// catalogs its bundle ships. Cached with the manifests and dropped with
     /// them, so the core can ask once per render.
     pub fn notification_types(&self) -> Arc<Vec<ModuleNotifications>> {
-        if let Some(cached) = self.notifications_cache.read().unwrap().clone() {
-            return cached;
-        }
-        let declared: Arc<Vec<ModuleNotifications>> = Arc::new(
+        super::manifests::cached(&self.notifications_cache, || {
             self.installed_manifests()
                 .into_iter()
                 .filter(|m| !m.notifications.is_empty())
                 .map(|m| ModuleNotifications {
-                    catalogs: catalogs_in(&self.installed_dir(&m.id).join(LOCALES_DIR)),
+                    catalogs: self.catalogs_of(&m.id),
                     module_id: m.id,
                     types: m.notifications,
                 })
-                .collect(),
-        );
-        *self.notifications_cache.write().unwrap() = Some(declared.clone());
-        declared
+                .collect()
+        })
+    }
+
+    pub(crate) fn catalogs_of(&self, id: &str) -> Vec<(String, String)> {
+        catalogs_in(&self.installed_dir(id).join(LOCALES_DIR))
     }
 
     /// Whether `module`'s manifest declares the notification type `name`.
@@ -69,57 +68,25 @@ fn catalog(path: &Path) -> Option<(String, String)> {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
+    use crate::test_support::{install, ship_catalogs, supervisor};
 
-    use super::super::{Supervisor, SupervisorConfig, INSTALLED_DIR};
-
-    fn supervisor(dir: &std::path::Path) -> Arc<Supervisor> {
-        Supervisor::new(SupervisorConfig {
-            modules_dir: dir.to_path_buf(),
-            core_port: 0,
-            host_token: "fabric".into(),
-            db_path: dir.join("db.sqlite"),
-            data_dir: dir.to_path_buf(),
-            reserved_ids: Vec::new(),
-            server_version: "0.1.4".into(),
-            core_schema: Default::default(),
-            log_line: None,
-        })
-    }
-
-    fn install(dir: &std::path::Path, id: &str, notifications: &str, catalogs: &[(&str, &str)]) {
-        let module = dir.join(INSTALLED_DIR).join(id);
-        std::fs::create_dir_all(module.join("locales")).unwrap();
-        std::fs::write(
-            module.join("module.json"),
-            format!(
-                r#"{{ "schemaVersion": {}, "id": "{id}", "name": "M", "version": "1.0.0",
-                      "notifications": {notifications} }}"#,
-                kroma_module_manifest::MODULE_SCHEMA_VERSION
-            ),
-        )
-        .unwrap();
-        for (code, json) in catalogs {
-            std::fs::write(module.join("locales").join(format!("{code}.json")), json).unwrap();
-        }
-    }
-
-    const COMPLETED: &str = r#"[{ "type": "com.example.dl/done", "category": "downloads",
+    const COMPLETED: &str = r#""notifications": [{ "type": "com.example.dl/done", "category": "downloads",
         "titleKey": "done.title", "bodyKey": "done.body" }]"#;
+    const QUIET: &str = r#""notifications": []"#;
 
     #[test]
     fn a_module_declaring_types_hands_over_its_types_and_every_catalog_it_ships() {
         let dir = kroma_testing::temp_dir("notification-types");
-        install(
+        install(dir.path(), "com.example.dl", COMPLETED);
+        ship_catalogs(
             dir.path(),
             "com.example.dl",
-            COMPLETED,
             &[
                 ("fr", r#"{ "done.title": "Fini" }"#),
                 ("en", r#"{ "done.title": "Done" }"#),
             ],
         );
-        install(dir.path(), "com.example.quiet", "[]", &[]);
+        install(dir.path(), "com.example.quiet", QUIET);
         let sup = supervisor(dir.path());
 
         let declared = sup.notification_types();
@@ -141,7 +108,7 @@ mod tests {
         let sup = supervisor(dir.path());
         assert!(sup.notification_types().is_empty());
 
-        install(dir.path(), "com.example.dl", COMPLETED, &[]);
+        install(dir.path(), "com.example.dl", COMPLETED);
         assert!(sup.notification_types().is_empty(), "still cached");
         sup.invalidate_manifests();
 
@@ -151,8 +118,8 @@ mod tests {
     #[test]
     fn a_module_declares_only_the_types_its_own_manifest_lists() {
         let dir = kroma_testing::temp_dir("notification-declares");
-        install(dir.path(), "com.example.dl", COMPLETED, &[]);
-        install(dir.path(), "com.example.other", "[]", &[]);
+        install(dir.path(), "com.example.dl", COMPLETED);
+        install(dir.path(), "com.example.other", QUIET);
         let sup = supervisor(dir.path());
 
         assert!(sup.declares_notification("com.example.dl", "com.example.dl/done"));

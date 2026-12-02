@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use axum::body::Body;
 use axum::extract::Request;
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, Method, StatusCode};
 use axum::response::{IntoResponse, Response};
 use futures_util::TryStreamExt as _;
 
@@ -72,22 +72,31 @@ fn is_hop_by_hop(name: &axum::http::HeaderName) -> bool {
         || name == "keep-alive"
 }
 
-/// Reverse-proxy `req` (its path already rewritten to the module-local path) to
-/// the module answering at `endpoint`.
-pub async fn proxy_to(endpoint: &Endpoint, path_and_query: &str, req: Request) -> Response {
-    let Some((client, url)) = target(endpoint, path_and_query) else {
-        tracing::warn!(?endpoint, "no client reaches this module");
-        return (StatusCode::BAD_GATEWAY, "module unavailable").into_response();
-    };
-    let (parts, body) = req.into_parts();
-    let body = reqwest::Body::wrap_stream(body.into_data_stream());
-    let mut out = client.request(parts.method, &url).body(body);
-    for (name, value) in &parts.headers {
+pub(crate) fn forwarded(
+    endpoint: &Endpoint,
+    (method, path_and_query): (Method, &str),
+    headers: &HeaderMap,
+) -> Option<reqwest::RequestBuilder> {
+    let (client, url) = target(endpoint, path_and_query)?;
+    let mut out = client.request(method, &url);
+    for (name, value) in headers {
         if !is_hop_by_hop(name) {
             out = out.header(name.as_str(), value.as_bytes());
         }
     }
-    let resp = match out.send().await {
+    Some(out)
+}
+
+/// Reverse-proxy `req` (its path already rewritten to the module-local path) to
+/// the module answering at `endpoint`.
+pub async fn proxy_to(endpoint: &Endpoint, path_and_query: &str, req: Request) -> Response {
+    let (parts, body) = req.into_parts();
+    let Some(out) = forwarded(endpoint, (parts.method, path_and_query), &parts.headers) else {
+        tracing::warn!(?endpoint, "no client reaches this module");
+        return (StatusCode::BAD_GATEWAY, "module unavailable").into_response();
+    };
+    let body = reqwest::Body::wrap_stream(body.into_data_stream());
+    let resp = match out.body(body).send().await {
         Ok(resp) => resp,
         Err(e) => {
             tracing::warn!(?endpoint, error = %e, "module proxy failed");
@@ -139,22 +148,12 @@ mod tests {
     }
 
     #[cfg(unix)]
-    fn on_a_socket(app: Router, socket: &std::path::Path) -> Endpoint {
-        let listener = tokio::net::UnixListener::bind(socket).unwrap();
-        tokio::spawn(async move {
-            axum::serve(listener, app).await.unwrap();
-        });
-        Endpoint {
-            socket: socket.to_path_buf(),
-        }
-    }
-
-    #[cfg(unix)]
     #[tokio::test]
     async fn a_body_far_larger_than_the_old_buffer_cap_is_streamed_through() {
         let dir = kroma_testing::temp_dir("proxy-stream");
         let seen = Arc::new(AtomicUsize::new(0));
-        let endpoint = on_a_socket(counting_body(seen.clone()), &dir.path().join("m.sock"));
+        let endpoint =
+            crate::testing::serve_on(counting_body(seen.clone()), &dir.path().join("m.sock"));
         let chunks = 257 * 16;
         let chunk = axum::body::Bytes::from(vec![b'x'; 64 * 1024]);
         let stream = futures_util::stream::iter(
@@ -187,7 +186,7 @@ mod tests {
                 },
             ),
         );
-        let endpoint = on_a_socket(app, &dir.path().join("m.sock"));
+        let endpoint = crate::testing::serve_on(app, &dir.path().join("m.sock"));
         let req = Request::builder()
             .header("authorization", "Bearer port-token")
             .body(Body::empty())

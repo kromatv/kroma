@@ -132,7 +132,7 @@ current folder, or over every `modules/*` below it.
 | `component` | `instances`, `memoryMib` and `cpuSeconds` | [How a module runs](runtime.md#limits) |
 | `helpers` | the pinned builds of the programs it runs | [How a module runs](runtime.md#helpers) |
 | `feRemote` | the page's entry, `{ "module": "./remoteEntry.js" }` | [Build the page](frontend.md) |
-| `ui` | the places in the app it fills, by slot name | [Fill a place in the app](frontend.md#fill-a-place-in-the-app) |
+| `ui` | the places in the app it fills, by slot name: a panel its page draws, or the actions it adds to a title's menu | [Fill a place in the app](frontend.md#fill-a-place-in-the-app), [Add an action to a title](actions.md) |
 
 `kroma check` refuses an `id` or a `version` that breaks these rules, and
 `kroma release` one it cannot order against what is published.

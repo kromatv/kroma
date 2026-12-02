@@ -46,7 +46,7 @@ export const Manifest = V2.omit({ seam: true }).extend({
       'What this module needs from the host beyond the default: instances answering at once (each has its own memory, so more than one fits only a module whose state lives in its database), the memory one may grow to, and the seconds of its own time one call may spend.',
     ),
   ui: Ui.nullish().describe(
-    "The places in the app this module fills, by slot name, so the server and the Store know them without loading the module's page. A panel slot takes the component defineModule gives it under the same name. Needs a server floor of 0.1.40.",
+    "The places in the app this module fills, by slot name, so the server and the Store know them without loading the module's page. A panel slot takes the component defineModule gives it under the same name; an action slot takes menu entries the core draws and runs by calling the module's own route. Needs a server floor of 0.1.40.",
   ),
 });
 export type Manifest = z.infer<typeof Manifest>;

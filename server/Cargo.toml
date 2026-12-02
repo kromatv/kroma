@@ -237,6 +237,7 @@ kroma-http = { workspace = true }
 kroma-module-manifest = { workspace = true }
 # Out-of-process module supervisor: spawn/proxy installed .kmod module processes.
 kroma-module-supervisor = { workspace = true }
+kroma-module-wire = { workspace = true }
 rand = "0.10"
 # The hot-patch client (feature `hotpatch`). `serve` is the feature carrying
 # serve_subsecond_with_args, the re-entrant loop boot/hot.rs runs its router in.
@@ -290,6 +291,7 @@ kroma-db = { workspace = true, features = ["testing"] }
 kroma-engine = { workspace = true, features = ["testing"] }
 # `testing::FakeTmdb`: the provider the discover tests read from.
 kroma-requests = { workspace = true, features = ["testing"] }
+kroma-module-supervisor = { workspace = true, features = ["testing"] }
 
 # musl's malloc serializes under our thread mix (tokio + rayon + candle + tantivy);
 # mimalloc removes that contention. Linux-only; macOS dev keeps the system

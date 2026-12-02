@@ -11,6 +11,7 @@ import {
 import { writeApiClient } from '../api/api-client';
 import { coreGrantProblem } from '../bundle/core-engine';
 import { COMPONENT_TARGET, cargo, targetDir } from '../cargo';
+import { type Catalogs, catalogsLacking } from '../catalogs-lacking';
 import { exec } from '../exec';
 import { findProjects, type Project } from '../project';
 import { catalogsOf, writeMessageTypes } from './i18n';
@@ -20,7 +21,7 @@ import { versions } from '../scaffold/plan';
 import { floorBeyondRelease } from '../server-floor';
 import { writeSlotTypes } from '../slot-types';
 import { style } from '../style';
-import { uiCheckProblems } from '../ui-check';
+import { actionLabelProblems, uiCheckProblems } from '../ui-check';
 
 export interface CheckOptions {
   dirs: readonly string[];
@@ -147,22 +148,6 @@ export function unsatisfiableRanges(projects: readonly Project[]): string[] {
   return problems;
 }
 
-type Catalogs = Readonly<Record<string, Readonly<Record<string, unknown>>>>;
-
-const SOURCE_LOCALE = 'en';
-
-// The catalogs a notification has to be worded in. A module is written in
-// English and any other language may lack a message, which then reads in
-// English, so English alone is owed where the module has it.
-function owed(catalogs: Catalogs): [string, Readonly<Record<string, unknown>>][] {
-  const source = catalogs[SOURCE_LOCALE];
-  return source ? [[SOURCE_LOCALE, source]] : Object.entries(catalogs);
-}
-
-function worded(catalog: Readonly<Record<string, unknown>>, key: string): boolean {
-  return key in catalog || `${key}_other` in catalog;
-}
-
 /** What a module's declared notification types get wrong: a type outside its
  *  namespace or declared twice, and a key its English catalog has no words
  *  for. `catalogs` maps a locale to its messages, and `layout` is how the
@@ -182,13 +167,11 @@ export function notificationProblems(
   if (Object.keys(catalogs).length === 0) {
     problems.push(`${id}: declares notifications but ships no locales`);
   }
-  const where = (locale: string) =>
-    layout === 'flat' ? `locales/${locale}.json` : `locales/${locale}/`;
   for (const type of declared) {
     const keys = new Set([type.titleKey, type.bodyKey, type.labelKey ?? type.titleKey]);
     for (const key of keys) {
-      for (const [locale] of owed(catalogs).filter(([, catalog]) => !worded(catalog, key))) {
-        problems.push(`${id}: ${type.type} names "${key}", which ${where(locale)} lacks`);
+      for (const where of catalogsLacking(catalogs, key, layout)) {
+        problems.push(`${id}: ${type.type} names "${key}", which ${where} lacks`);
       }
     }
   }
@@ -243,9 +226,11 @@ async function projectProblems(
     }
   }
   const messages = catalogsOf(project);
+  const catalogs = readCatalogs(messages);
   return [
-    ...notificationProblems(project.manifest, readCatalogs(messages), messages.layout),
+    ...notificationProblems(project.manifest, catalogs, messages.layout),
     ...uiCheckProblems(project.manifest),
+    ...actionLabelProblems(project.manifest, catalogs, messages.layout),
     ...migrationProblems(project),
     ...pointProblems(project),
     ...(await moduleProblems(project, dir, options)),
@@ -253,7 +238,8 @@ async function projectProblems(
 }
 
 /** `kroma check`: every manifest valid and unique, its notification types
- *  worded in every catalog, its `ui` naming slots the core opens, every migration in its lock and unchanged since,
+ *  worded in every catalog, its `ui` naming slots the core opens and its action
+ *  labels worded, every migration in its lock and unchanged since,
  *  its point contracts valid and in step with the manifest and their definers,
  *  the generated client current, the frontend typed and its imports in bounds,
  *  the crate clean under clippy here and for the component target. `fix` locks

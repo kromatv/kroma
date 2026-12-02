@@ -20,7 +20,7 @@ use super::{
     images, inbound, invites, mail, media, metadata, modules, monitoring, notifications,
     online_subs, origin, passkeys, people, pin, playback, plugin, profiling, recommend, releases,
     rematch, remote_art, reports, requests, search, server_status, sso, stream, suggest, themes,
-    title_edits, trailers, ws,
+    title_edits, trailers, ui_actions, ws,
 };
 use crate::api::error::json_error;
 use crate::api::extract::{Authenticated, bearer_from_headers, session_user};
@@ -172,7 +172,7 @@ fn content_routes(state: &SharedState) -> Router<SharedState> {
         .merge(reports::routes())
         .merge(notifications::routes())
         .merge(releases::routes())
-        .merge(modules::routes())
+        .merge(modules::routes().merge(ui_actions::routes(state)))
         .route_layer(from_fn_with_state(state.clone(), require_session))
 }
 

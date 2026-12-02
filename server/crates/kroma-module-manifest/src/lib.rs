@@ -16,6 +16,7 @@ mod notifications;
 mod permissions;
 mod registry;
 mod settings_scope;
+mod ui;
 mod widening;
 
 pub use compat::{
@@ -44,6 +45,7 @@ pub use permissions::{
 };
 pub use registry::{ModuleRegistration, Registry, ResolveError};
 pub use settings_scope::SettingsScope;
+pub use ui::{Ui, UiAction, UiEntry, UiWhen, ACTION_SLOTS};
 pub use widening::Declared;
 
 /// A module's packaged icon: an `icon.svg` / `icon.png` sitting next to the

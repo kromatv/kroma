@@ -2522,6 +2522,7 @@ dependencies = [
  "kroma-module-kernel",
  "kroma-module-manifest",
  "kroma-module-supervisor",
+ "kroma-module-wire",
  "kroma-notices",
  "kroma-perf",
  "kroma-requests",
