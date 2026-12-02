@@ -65,11 +65,11 @@ export function ReactionsProvider({ children }: Readonly<{ children: ReactNode }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
+function outsideProvider(): never {
+  throw new Error('useReactions() must be used inside <ReactionsProvider>');
+}
+
 /** Throws outside `<ReactionsProvider>`. */
 export function useReactions(): Reactions {
-  const value = useContext(Ctx);
-  if (!value) {
-    throw new Error('useReactions() must be used inside <ReactionsProvider>');
-  }
-  return value;
+  return useContext(Ctx) ?? outsideProvider();
 }

@@ -1,7 +1,6 @@
 import type { ShowDetail } from '@kromatv/client/media';
 import { ageRatingOf, episodeTag, qualityBadgeForVideo, tmdbIdOf } from '@kromatv/core';
-import type { Translate } from '@kromatv/i18n';
-import { type ThemeAudio, useT, useThemeAudio } from '@kromatv/ui';
+import { useT, useThemeAudio } from '@kromatv/ui';
 import {
   Box,
   Button,
@@ -19,8 +18,8 @@ import { TvDetailScaffold } from '#tv/features/catalog/detail/detail-scaffold.co
 import { EpisodeGrid } from '#tv/features/catalog/detail/episode-grid.component';
 import { CastRow, EndsAtHint } from '#tv/features/catalog/detail/parts.component';
 import { SeasonRow } from '#tv/features/catalog/detail/season-row.component';
+import { themeEntry } from '#tv/features/catalog/detail/theme-entry';
 import { TitleActionRow } from '#tv/features/catalog/detail/title-action-row.component';
-import type { MoreEntry } from '#tv/features/catalog/detail/title-more.component';
 import { usePopupBack } from '#tv/features/catalog/detail/use-popup-back.hook';
 import { useShowDetail } from '#tv/features/catalog/detail/use-show-detail.hook';
 
@@ -196,18 +195,6 @@ export function TvShowDetail() {
       </FocusSlot>
     </TvDetailScaffold>
   );
-}
-
-function themeEntry(t: Translate, theme: ThemeAudio): MoreEntry | null {
-  if (!theme.active) {
-    return null;
-  }
-  return {
-    key: 'theme',
-    icon: theme.muted ? 'volume' : 'volume-off',
-    label: t(theme.muted ? 'content.unmuteTheme' : 'content.muteTheme'),
-    onSelect: theme.toggle,
-  };
 }
 
 function fetchedMetadata(detail: ShowDetail | null) {
