@@ -2648,7 +2648,6 @@
     "clients/web/src/features/catalog/saved-titles.ts": 3,
     "clients/web/src/features/catalog/sidebar-account.component.tsx": 2,
     "clients/web/src/features/catalog/use-catalog-commands.test.ts": 1,
-    "clients/web/src/features/catalog/use-library-search-commands.test.tsx": 2,
     "clients/web/src/features/catalog/use-saved-titles.test.tsx": 8,
     "clients/web/src/features/catalog/use-title-actions.test.ts": 1,
     "clients/web/src/features/catalog/use-title-commands.test.ts": 2,

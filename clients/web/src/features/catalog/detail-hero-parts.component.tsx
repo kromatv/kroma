@@ -15,6 +15,8 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { Link } from '@tanstack/react-router';
+import { useNotInterested } from '#web/shared/lib/not-interested';
+import { savedTitleId } from '#web/shared/lib/saved-title-id';
 import { useFocusRing } from '#web/shared/lib/use-focus-ring.hook';
 
 const FIELD_GAP_X = { base: 24, md: 44 } as const;
@@ -109,6 +111,32 @@ export function ListButton({
       icon={inList ? 'bookmark-filled' : 'bookmark'}
       label={inList ? t('content.removeFromList') : t('content.addToList')}
       onPress={onToggle}
+    />
+  );
+}
+
+export function NotInterestedButton({
+  kind,
+  localId,
+}: Readonly<{ kind: 'movie' | 'show'; localId: string | null | undefined }>) {
+  const entryDefaults = useEntryDefaults();
+  const t = useT();
+  const { isNotInterested, toggle } = useNotInterested();
+  const id = savedTitleId(kind, localId, null);
+  if (!id) {
+    return null;
+  }
+  const refused = isNotInterested(id);
+  return (
+    <IconButton
+      diameter={CONTROL[entryDefaults.size].height}
+      glyph={19}
+      radius="md"
+      active={refused}
+      pressed={refused}
+      icon={refused ? 'thumb-down-filled' : 'thumb-down'}
+      label={t(refused ? 'content.interestedAgain' : 'content.notInterested')}
+      onPress={() => toggle(id)}
     />
   );
 }

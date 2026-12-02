@@ -2811,7 +2811,6 @@
         "clients/web/src/features/catalog/saved-titles.ts",
         "clients/web/src/features/catalog/sidebar-account.component.tsx",
         "clients/web/src/features/catalog/use-catalog-commands.test.ts",
-        "clients/web/src/features/catalog/use-library-search-commands.test.tsx",
         "clients/web/src/features/catalog/use-saved-titles.test.tsx",
         "clients/web/src/features/catalog/use-title-actions.test.ts",
         "clients/web/src/features/catalog/use-title-commands.test.ts",
