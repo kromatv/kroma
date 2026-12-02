@@ -11,8 +11,8 @@ fn store() -> (TempPool, Settings) {
 
 fn arranged_as(order: &[&str], hidden: &[&str]) -> Arrangement {
     Arrangement {
-        order: order.iter().map(|id| id.to_string()).collect(),
-        hidden: hidden.iter().map(|id| id.to_string()).collect(),
+        order: order.iter().map(ToString::to_string).collect(),
+        hidden: hidden.iter().map(ToString::to_string).collect(),
     }
 }
 
