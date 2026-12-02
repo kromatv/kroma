@@ -37,8 +37,11 @@ interface Watcher {
   on(event: string, listener: (file: string) => void): void;
 }
 
+type CacheKey = (module: { id: string; sourceCode: string }) => string | undefined;
+
 interface Hooks {
   configResolved: (this: unknown) => void;
+  configureVitest: (context: { defineCacheKeyGenerator: (key: CacheKey) => void }) => void;
   configureServer: (this: unknown, server: { watcher: Watcher }) => void;
   resolveId: (this: unknown, id: string) => string | undefined;
   load: (this: unknown, id: string) => string | undefined;
@@ -153,6 +156,25 @@ describe('the plugin', () => {
     ).toBeUndefined();
     expect(hooks.transform.call(null, source, '/app/node_modules/x/index.js')).toBeUndefined();
     expect(hooks.transform.call(null, source, join(dir, 'x.ts'))).toBeUndefined();
+  });
+
+  it('keys the test runner cache on the catalog files a source module gets', () => {
+    const dir = folder(TWO);
+    const hooks = plugin(dir);
+    const keys: CacheKey[] = [];
+    const page = { id: '/app/src/page.tsx?v=1', sourceCode: "t('admin.title')" };
+    hooks.configResolved.call(null);
+    hooks.configureVitest({ defineCacheKeyGenerator: (key) => keys.push(key) });
+    const before = keys[0]?.(page);
+
+    writeFileSync(join(dir, 'fr/admin.json'), '{}');
+    mkdirSync(join(dir, 'fr/admin'));
+    writeFileSync(join(dir, 'fr/admin/users.json'), JSON.stringify({ 'admin.title': 'Console' }));
+    hooks.configResolved.call(null);
+
+    expect(before).toBe('kroma:catalogs:admin');
+    expect(keys[0]?.(page)).toBe('kroma:catalogs:admin/users');
+    expect(keys[0]?.({ id: join(dir, 'fr/admin.json'), sourceCode: '{}' })).toBeUndefined();
   });
 
   it('announces nothing from the sources of the engine itself', () => {

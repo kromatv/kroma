@@ -16,7 +16,7 @@ import {
   writeCatalogTypes,
 } from './folder.ts';
 import { PROJECT_FILE, readProject } from './project.ts';
-import { keysNamedIn, type Usage } from './scan.ts';
+import { catalogsNamedIn, keysNamedIn, type Usage } from './scan.ts';
 import { type BuildUsage, overBoot, renderUsage, usageByChunk } from './usage.ts';
 
 const ANNOUNCE = fileURLToPath(new URL('../src/announce.ts', import.meta.url));
@@ -49,6 +49,24 @@ export interface CatalogsOptions {
 
 function within(root: string, file: string): boolean {
   return file.startsWith(root + sep);
+}
+
+function isSource(root: string, id: string): boolean {
+  const [file = ''] = id.split('?');
+  if (id.startsWith('\0') || !SOURCE.test(file) || file.endsWith('.d.ts')) {
+    return false;
+  }
+  if (file.includes(`${sep}node_modules${sep}`)) {
+    return false;
+  }
+  return !within(root, file) && !within(ENGINE, file);
+}
+
+type CacheKey = (module: { id: string; sourceCode: string }) => string | undefined;
+
+/** The plugin, with the hook Vitest calls to key its module cache. */
+export interface CatalogsPlugin extends Plugin {
+  configureVitest(context: { defineCacheKeyGenerator: (key: CacheKey) => void }): void;
 }
 
 const UNQUOTABLE = /["'`\\\r\n\u2028\u2029]/;
@@ -126,9 +144,17 @@ function savedListener(file: string): string[] {
  * per locale; the engine fetches the rendered locale's the moment the chunk
  * evaluates, and `useT` waits for it. Nothing is fetched for a language nobody
  * is reading, and nothing at runtime for a key the source names. A locale that
- * has not translated the whole file is fetched with its fallback.
+ * has not translated the whole file is fetched with its fallback. Vitest's
+ * module cache is keyed on the catalog files each module gets, so a key moved
+ * to another file reaches a module whose own source did not change.
  */
-export function catalogs({ dir, eager = false, onSave, report, boot }: CatalogsOptions): Plugin {
+export function catalogs({
+  dir,
+  eager = false,
+  onSave,
+  report,
+  boot,
+}: CatalogsOptions): CatalogsPlugin {
   const root = resolve(dir);
   let source = '';
   let files: CatalogPath[] = [];
@@ -151,16 +177,6 @@ export function catalogs({ dir, eager = false, onSave, report, boot }: CatalogsO
     );
   const isCatalog = (file: string) => within(root, file) && file.endsWith('.json');
   const isProject = (file: string) => file === join(root, PROJECT_FILE);
-  const isSource = (id: string) => {
-    const [file = ''] = id.split('?');
-    if (id.startsWith('\0') || !SOURCE.test(file) || file.endsWith('.d.ts')) {
-      return false;
-    }
-    if (file.includes(`${sep}node_modules${sep}`)) {
-      return false;
-    }
-    return !within(root, file) && !within(ENGINE, file);
-  };
 
   return {
     name: 'kroma:catalogs',
@@ -171,6 +187,13 @@ export function catalogs({ dir, eager = false, onSave, report, boot }: CatalogsO
     enforce: 'post',
     configResolved() {
       rescan();
+    },
+    configureVitest({ defineCacheKeyGenerator }) {
+      defineCacheKeyGenerator(({ id, sourceCode }) =>
+        isSource(root, id)
+          ? `kroma:catalogs:${catalogsNamedIn(sourceCode, keys).join()}`
+          : undefined,
+      );
     },
     configureServer(server) {
       server.watcher.add(root);
@@ -283,7 +306,7 @@ export function catalogs({ dir, eager = false, onSave, report, boot }: CatalogsO
       );
     },
     transform(code, id) {
-      if (!isSource(id)) {
+      if (!isSource(root, id)) {
         return undefined;
       }
       const named = keysNamedIn(code, keys);
