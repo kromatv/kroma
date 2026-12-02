@@ -5,15 +5,12 @@ import { Box, Button, type IconName, styles, useStyles } from '@kromatv/ui/kit';
 import { useRef } from 'react';
 import { Alert } from 'react-native';
 import { CastSheet } from '#mobile/components/cast/cast-sheet.component';
-import {
-  MyListToggle,
-  NotInterestedToggle,
-  SecondaryAction,
-} from '#mobile/components/secondary-actions.component';
+import { MoreActions, type MoreEntry } from '#mobile/components/more-actions.component';
+import { MyListRound, RateRound, RoundRow } from '#mobile/components/secondary-actions.component';
+import { TrailerButton } from '#mobile/components/trailer-button.component';
 import { type DownloadState, useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
 import { radius, spacing } from '#mobile/lib/theme';
-import { useTrailerLink } from '#mobile/lib/use-trailer-link.hook';
 
 function downloadBarLabel(state: DownloadState, t: ReturnType<typeof useT>): string {
   if (state.status === 'done') {
@@ -81,6 +78,38 @@ function DetailActionButton({
   );
 }
 
+type TitleMarks = Readonly<{
+  watched: boolean | undefined;
+  onToggleWatched: (() => void) | undefined;
+  onReport: (() => void) | undefined;
+  onCast: () => void;
+}>;
+
+function moreEntries(
+  { watched, onToggleWatched, onReport, onCast }: TitleMarks,
+  t: ReturnType<typeof useT>,
+): (MoreEntry | null)[] {
+  return [
+    onToggleWatched
+      ? {
+          key: 'watched',
+          icon: watched ? 'eye-off' : 'eye',
+          label: t(watched ? 'content.markUnwatched' : 'content.markWatched'),
+          onSelect: onToggleWatched,
+        }
+      : null,
+    { key: 'cast', icon: 'cast', label: t('cast.title'), onSelect: onCast },
+    onReport
+      ? { key: 'report', icon: 'flag', label: t('report.action'), onSelect: onReport }
+      : null,
+  ];
+}
+
+function DetailMore({ title, ...marks }: Readonly<TitleMarks & { title: string }>) {
+  const t = useT();
+  return <MoreActions title={title} entries={moreEntries(marks, t)} />;
+}
+
 export function DetailActions({
   playLabel,
   onPlay,
@@ -102,11 +131,6 @@ export function DetailActions({
   const downloads = useDownloads();
   const state = downloads.stateFor(item.id);
   const title = item.metadata?.title ?? item.title;
-  const trailer = useTrailerLink(
-    'movie',
-    item.kind === 'movie' ? item.metadata?.tmdbId : null,
-    title,
-  );
   // Always offered: a cast button that appears only when a receiver happens to be
   // awake is one nobody learns exists. With no TV the picker says so.
   const { playOn } = useCast();
@@ -148,30 +172,23 @@ export function DetailActions({
           }
         }}
       />
-      {trailer ? (
-        <DetailActionButton icon="movie" label={trailer.label} onPress={trailer.open} />
-      ) : null}
-      <Box style={s.secondaryRow}>
-        <MyListToggle id={item.id} />
-        {onToggleWatched ? (
-          <SecondaryAction
-            on={watched === true}
-            icon="eye"
-            onIcon="eye-check"
-            label={t('content.watched')}
-            onPress={onToggleWatched}
-          />
-        ) : null}
-        {item.kind === 'episode' ? null : <NotInterestedToggle id={item.id} />}
-        <SecondaryAction
-          icon="cast"
-          label={t('cast.title')}
-          onPress={() => devices.current?.present()}
+      <RoundRow>
+        <MyListRound id={item.id} />
+        {item.kind === 'episode' ? null : <RateRound id={item.id} />}
+        <TrailerButton
+          shape="round"
+          kind="movie"
+          tmdbId={item.kind === 'movie' ? item.metadata?.tmdbId : null}
+          title={title}
         />
-        {onReport ? (
-          <SecondaryAction icon="flag" label={t('report.actionShort')} onPress={onReport} />
-        ) : null}
-      </Box>
+        <DetailMore
+          title={title}
+          watched={watched}
+          onToggleWatched={onToggleWatched}
+          onReport={onReport}
+          onCast={() => devices.current?.present()}
+        />
+      </RoundRow>
       {/* Picking a TV starts the title on it, from the account's own resume
           point, which the receiver already knows. */}
       <CastSheet
@@ -200,5 +217,4 @@ const sDefinition = styles({
     start: 0,
     bg: 'accentSoft',
   },
-  secondaryRow: { row: true, gap: spacing.xs, mt: spacing.xs },
 });

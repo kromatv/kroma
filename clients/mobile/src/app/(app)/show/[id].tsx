@@ -20,9 +20,10 @@ import { StyleSheet, useWindowDimensions, type View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { CastRail, DetailHero, GenreChips, MetaBadge } from '#mobile/components/detail.component';
 import { type PopoverAnchor, PopoverMenu } from '#mobile/components/popover-menu.component';
-import { MyListToggle, NotInterestedToggle } from '#mobile/components/secondary-actions.component';
-import { EpisodeRow, SeasonDownload, UpNextCard } from '#mobile/components/show-episodes.component';
+import { MoreActions } from '#mobile/components/more-actions.component';
+import { MyListRound, RateRound, RoundRow } from '#mobile/components/secondary-actions.component';
 import { TrailerButton } from '#mobile/components/trailer-button.component';
+import { EpisodeRow, SeasonDownload, UpNextCard } from '#mobile/components/show-episodes.component';
 import { ErrorView, ExpandableText, Loading, SectionTitle } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters, useIsWide } from '#mobile/lib/layout';
@@ -129,11 +130,25 @@ function ShowDetail({ id }: Readonly<{ id: ShowId }>) {
                 onPress={() => void play(next.id)}
               />
             ) : null}
-            <TrailerButton kind="tv" tmdbId={show.metadata?.tmdbId} title={title} />
-            <Box style={s.marks}>
-              <MyListToggle id={show.id} />
-              <NotInterestedToggle id={show.id} />
-            </Box>
+            <RoundRow>
+              <MyListRound id={show.id} />
+              <RateRound id={show.id} />
+              <TrailerButton shape="round" kind="tv" tmdbId={show.metadata?.tmdbId} title={title} />
+              <MoreActions
+                title={title}
+                entries={[
+                  {
+                    key: 'report',
+                    icon: 'flag',
+                    label: t('report.action'),
+                    onSelect: () =>
+                      router.push(
+                        `/report/${show.id}?kind=show&title=${encodeURIComponent(title)}`,
+                      ),
+                  },
+                ]}
+              />
+            </RoundRow>
 
             {next ? <UpNextCard next={next} frac={nextFrac} /> : null}
 
@@ -141,18 +156,6 @@ function ShowDetail({ id }: Readonly<{ id: ShowId }>) {
               <ExpandableText>{show.metadata.overview}</ExpandableText>
             ) : null}
             <GenreChips meta={show.metadata} />
-            <Button
-              variant="ghost"
-              size="sm"
-              icon="flag"
-              label={t('report.action')}
-              style={s.reportRow}
-              onPress={() =>
-                router.push(
-                  `/report/${show.id}?kind=show&title=${encodeURIComponent(title)}` as never,
-                )
-              }
-            />
           </>
         );
 
@@ -235,8 +238,6 @@ const sDefinition = styles({
   body: { gap: spacing.md, pt: spacing.md },
   metaText: { ...type.caption, color: 'text', fontWeight: '600' },
   rating: { ...type.caption, color: 'accentText', fontWeight: '700' },
-  reportRow: { self: 'flex-start' },
-  marks: { row: true, gap: spacing.xs },
   tabsRow: {
     row: true,
     mt: spacing.lg,
