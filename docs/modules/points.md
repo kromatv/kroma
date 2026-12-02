@@ -87,6 +87,36 @@ primitive (`string`, `bool`, `u8` to `u64`, `i32`, `i64`, `f32`, `f64`,
 map with string keys). A field is a type expression, or an object with `type`
 and any of `doc`, `aliases`, `omit`, `deprecated` and `secret`.
 
+## Open a slot
+
+The same file lists the slots the definer's pages open for other modules to
+fill, under `slots`, by local name:
+
+```json
+"slots": {
+  "client.settings": {
+    "kind": "panel",
+    "version": 1,
+    "revision": 1,
+    "props": "ClientSettingsProps",
+    "doc": "A download client's own settings, under the common ones."
+  }
+}
+```
+
+- A local name is kebab-case words joined by dots. A module that fills the
+  slot names it `<definer>/<local name>`, here
+  `tv.kroma.torrents/client.settings`.
+- `kind` is `panel`, a component of the filling module's page, and the only
+  kind for now.
+- `props` names a struct type of the file: the props the page hands each
+  component. Its fields may reach other structs and enums, never a union.
+- `version` and `revision` count changes as they do for a point.
+
+The server never draws a module's slot, so `kroma::contract!` accepts the
+section and ignores it. [Open a place for other modules](frontend.md#open-a-place-for-other-modules)
+draws one and fills it.
+
 ## Generate the code
 
 `kroma::contract!` reads `points/<definer>.json` when the crate compiles, from
@@ -247,8 +277,8 @@ copy changes only when its author refreshes it.
    It copies the file from the definer in the KROMA repository, or from the
    copy `@kromatv/sdk` ships under `points/` outside it. `--from <path|url>`
    takes one from anywhere else. It then prints the `contributes` and
-   `consumes` entries that speak each of its points, to paste into
-   `module.json`.
+   `consumes` entries that speak each of its points, and the `ui` entry that
+   fills each of its slots, to paste into `module.json`.
 
 2. Later, refresh every pin:
 
@@ -269,7 +299,7 @@ it, so a copy changes nothing an installed module does.
 `kroma check` holds the files together:
 
 - Every file in `points/` parses, names only types it defines, and has no type
-  that contains itself.
+  that contains itself. A slot's `props` is a struct that reaches no union.
 - `definesPoints` lists the definer's points, their majors and their required
   methods.
 - Each `contributes` and `consumes` entry names a point its pin has, at the
@@ -279,7 +309,9 @@ it, so a copy changes nothing an installed module does.
   with no pin gets one warning.
 - The definer's file, against the one at its latest `<id>@<version>` tag, takes
   a new `revision` for an additive change and a new `version` for a breaking
-  one.
+  one, point by point and slot by slot.
+- Each slot of another module in `ui` is one the pinned copy of its
+  definer's contract opens.
 
 ## Change a contract you define
 
@@ -288,10 +320,13 @@ against. So change it in a way their copies still read:
 
 - An additive change takes a new `revision`: a field, an optional method, an
   enum value or a variant of a tagged union added, or an ask limit raised. A
-  reader of the old file still reads the new one.
+  reader of the old file still reads the new one. A slot added is additive
+  too.
 - Everything else on the wire is breaking, and takes a new `version`. The host
   does not resolve a call to a module that answers at another major than the
-  definer's `definesPoints` names, and says so in that module's log.
+  definer's `definesPoints` names, and says so in that module's log. A slot
+  removed, or its props changed the way a point's answer would break, is
+  breaking too.
 - `doc` and `examples` are neither.
 
 The wire rules every reader relies on are in

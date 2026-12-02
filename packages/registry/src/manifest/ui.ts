@@ -82,10 +82,24 @@ export function coreSlotKind(name: string): SlotKind | null {
   return KINDS.get(name) ?? null;
 }
 
+/** Whether a slot name is one a module opens, `<its id>/<name>`, rather than
+ *  one of the core's. */
+export const isModuleSlot = (name: string): boolean => name.includes('/');
+
+/** What a module's contracts say of a slot a module opens: the kind it takes,
+ *  or, worded for the author, why the module cannot fill it. */
+export type OpenedSlot = { kind: SlotKind } | { problem: string };
+
+/** Looks a slot a module opens up by its full name, `<definer>/<name>`. */
+export type SlotLookup = (name: string) => OpenedSlot;
+
 /** The slots in `ui` that take a component, which the module's `defineModule`
- *  has to fill, in the order `ui` lists them. */
+ *  has to fill, in the order `ui` lists them. A slot a module opens is a
+ *  panel. */
 export function panelSlotsOf(ui: Ui | null | undefined): string[] {
-  return Object.keys(ui ?? {}).filter((name) => coreSlotKind(name) === 'panel');
+  return Object.keys(ui ?? {}).filter(
+    (name) => coreSlotKind(name) === 'panel' || isModuleSlot(name),
+  );
 }
 
 const ACTION_FIELDS = ['label', 'icon', 'when', 'requires', 'call'] as const;
@@ -122,11 +136,23 @@ const ENTRY_PROBLEMS: Record<SlotKind, (slot: string, entry: UiEntry) => string[
   action: actionEntryProblems,
 };
 
-function slotProblems(name: string, entries: readonly UiEntry[]): string[] {
+function openedSlot(name: string, lookup: SlotLookup | undefined): OpenedSlot {
   const kind = coreSlotKind(name);
-  if (kind === null) {
-    return [`ui: "${name}" is not a slot the core opens`];
+  if (kind !== null) {
+    return { kind };
   }
+  if (!isModuleSlot(name)) {
+    return { problem: `ui: "${name}" is not a slot the core opens` };
+  }
+  return lookup ? lookup(name) : { kind: 'panel' };
+}
+
+function slotProblems(name: string, entries: readonly UiEntry[], lookup?: SlotLookup): string[] {
+  const opened = openedSlot(name, lookup);
+  if ('problem' in opened) {
+    return [opened.problem];
+  }
+  const { kind } = opened;
   const count =
     kind === 'panel' && entries.length > 1
       ? [`ui: "${name}" takes one panel from a module, and lists ${entries.length}`]
@@ -137,12 +163,13 @@ function slotProblems(name: string, entries: readonly UiEntry[]): string[] {
 /** What a module's `ui` gets wrong, worded for its author: a slot nothing
  *  opens, a panel slot filled twice, an action's field on a panel entry, an
  *  action with no label or call or calling outside its module, and an id
- *  written twice. */
-export function uiProblems(ui: Ui): string[] {
+ *  written twice. A slot a module opens is judged by `lookup`, and taken for a
+ *  panel without one. */
+export function uiProblems(ui: Ui, lookup?: SlotLookup): string[] {
   const problems: string[] = [];
   const seen = new Set<string>();
   for (const [name, entries] of Object.entries(ui)) {
-    problems.push(...slotProblems(name, entries));
+    problems.push(...slotProblems(name, entries, lookup));
     for (const { id } of entries) {
       if (seen.has(id)) {
         problems.push(`ui: the id "${id}" is used twice`);

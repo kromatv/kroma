@@ -1,17 +1,42 @@
 import type { CORE_SLOTS, CoreSlot } from '@kromatv/registry';
-import type { ComponentType } from 'react';
+import type { ComponentProps, ComponentType } from 'react';
 import { describe, expectTypeOf, it } from 'vitest';
 import type { SlotName, SlotProps, SlotsFilling } from './module';
+import type { ModuleSlot } from './slot';
+
+declare module './module' {
+  interface SlotProps {
+    'tv.kroma.test/client.settings': { clientId: string; readOnly: boolean };
+  }
+}
 
 type PanelSlot = {
   [Name in CoreSlot]: (typeof CORE_SLOTS)[Name] extends 'panel' ? Name : never;
 }[CoreSlot];
 
+type ClientSettings = 'tv.kroma.test/client.settings';
+
 const Panel = () => null;
 
 describe('the slots a core page opens', () => {
-  it('are the panel slots the manifest contract lists', () => {
-    expectTypeOf<SlotName>().toEqualTypeOf<PanelSlot>();
+  it('are the panel slots the manifest contract lists, by their bare names', () => {
+    expectTypeOf<Exclude<SlotName, `${string}/${string}`>>().toEqualTypeOf<PanelSlot>();
+  });
+});
+
+describe('a slot a module opens, once slots.d.ts adds its props', () => {
+  it('is a slot name the page that opens it draws, its props typed', () => {
+    type Drawn = ComponentProps<typeof ModuleSlot<ClientSettings>>;
+
+    expectTypeOf<Drawn['clientId']>().toEqualTypeOf<string>();
+    expectTypeOf<Drawn['readOnly']>().toEqualTypeOf<boolean>();
+  });
+
+  it('takes a component typed by those props from the module that fills it', () => {
+    expectTypeOf<SlotsFilling<ClientSettings | 'requests.detail'>>().toEqualTypeOf<{
+      'tv.kroma.test/client.settings': ComponentType<{ clientId: string; readOnly: boolean }>;
+      'requests.detail': ComponentType<SlotProps['requests.detail']>;
+    }>();
   });
 });
 

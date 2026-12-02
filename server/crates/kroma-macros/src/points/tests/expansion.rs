@@ -266,3 +266,19 @@ fn a_deprecated_field_says_so_in_its_doc() {
     );
     assert!(out.contains(r#"#[doc = "Deprecated."]"#), "{out}");
 }
+
+#[test]
+fn a_file_that_opens_slots_expands_its_points_and_types() {
+    let slot = json!({ "kind": "panel", "version": 1, "revision": 1, "props": "ClientSettingsProps", "doc": "A client's own settings." });
+    let file = json!({
+        "definer": DEFINER,
+        "points": one_method(json!({ "answer": "unit" })),
+        "slots": { "client.settings": slot },
+        "types": { "ClientSettingsProps": { "fields": { "clientId": "string", "readOnly": "bool" } } },
+    });
+
+    let out = compact(&expansion(&file.to_string(), DEFINER));
+
+    assert!(out.contains("pubmodjob"), "{out}");
+    assert!(out.contains("pubstructClientSettingsProps"), "{out}");
+}

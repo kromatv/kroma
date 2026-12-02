@@ -32,17 +32,46 @@ function moduleAt(manifest: object): string {
 
 const declared = (dir: string) => join(dir, 'ui/src/slots.d.ts');
 
+const SETTINGS = 'tv.acme.torrents/client.settings';
+
+function contractAt(dir: string, definer: string, slots: object): void {
+  mkdirSync(join(dir, 'points'), { recursive: true });
+  const types = { ClientSettings: { fields: { clientId: 'string', readOnly: 'bool' } } };
+  const file = { definer, points: {}, slots, types };
+  writeFileSync(join(dir, 'points', `${definer}.json`), JSON.stringify(file));
+}
+
+const settingsSlot = { kind: 'panel', version: 1, revision: 1, props: 'ClientSettings' };
+
 describe('renderSlotTypes', () => {
   it('declares each panel slot on the SDK the module imports', () => {
-    const text = renderSlotTypes(['requests.detail', 'library.upgrades'], '@kromatv/sdk');
+    const text = renderSlotTypes(
+      { panels: ['requests.detail', 'library.upgrades'], props: {} },
+      '@kromatv/sdk',
+    );
 
     expect(text).toContain("declare module '@kromatv/sdk' {");
     expect(text).toContain("      'requests.detail': true;\n      'library.upgrades': true;\n");
+    expect(text).not.toContain('SlotProps');
     expect(text.endsWith('export {};\n')).toBe(true);
   });
 
   it('declares no slot at all for a ui that holds no panel', () => {
-    expect(renderSlotTypes([], '@kromatv/sdk')).toContain('    slots: {};\n');
+    expect(renderSlotTypes({ panels: [], props: {} }, '@kromatv/sdk')).toContain(
+      '    slots: {};\n',
+    );
+  });
+
+  it('adds the props of each slot a module opens, and leaves defineModule alone without ui', () => {
+    const text = renderSlotTypes(
+      { panels: null, props: { [SETTINGS]: '{ clientId: string }' } },
+      '@kromatv/sdk',
+    );
+
+    expect(text).toContain(
+      `  interface SlotProps {\n    '${SETTINGS}': { clientId: string };\n  }\n`,
+    );
+    expect(text).not.toContain('ModuleRegister');
   });
 });
 
@@ -65,7 +94,10 @@ describe('writeSlotTypes', () => {
 
   it('removes its declaration once the manifest drops ui, and leaves a file it did not write', () => {
     const dir = moduleAt({});
-    writeFileSync(declared(dir), renderSlotTypes(['requests.detail'], '@kromatv/sdk'));
+    writeFileSync(
+      declared(dir),
+      renderSlotTypes({ panels: ['requests.detail'], props: {} }, '@kromatv/sdk'),
+    );
     const own = moduleAt({});
     writeFileSync(declared(own), 'export {};\n');
 
@@ -79,5 +111,36 @@ describe('writeSlotTypes', () => {
     const dir = serverOnlyAt({ ui: { 'requests.detail': [{ id: 'search' }] } });
 
     expect(writeSlotTypes(openProject(dir))).toBeNull();
+  });
+
+  it('types the props of a slot another module opens from the pinned contract', () => {
+    const dir = moduleAt({ ui: { [SETTINGS]: [{ id: 'advanced' }] } });
+    contractAt(dir, 'tv.acme.torrents', { 'client.settings': settingsSlot });
+
+    writeSlotTypes(openProject(dir));
+
+    const text = readFileSync(declared(dir), 'utf8');
+    expect(text).toContain(`'${SETTINGS}': { clientId: string; readOnly: boolean };`);
+    expect(text).toContain(`'${SETTINGS}': true;`);
+  });
+
+  it('types the slots a module opens itself, though its ui fills none', () => {
+    const dir = moduleAt({});
+    contractAt(dir, 'tv.kroma.notes', { 'note.extra': settingsSlot });
+
+    writeSlotTypes(openProject(dir));
+
+    const text = readFileSync(declared(dir), 'utf8');
+    expect(text).toContain("'tv.kroma.notes/note.extra': { clientId: string; readOnly: boolean };");
+    expect(text).not.toContain('ModuleRegister');
+  });
+
+  it('leaves out the props of a slot no pinned contract opens', () => {
+    const dir = moduleAt({ ui: { [SETTINGS]: [{ id: 'advanced' }] } });
+    contractAt(dir, 'tv.acme.torrents', {});
+
+    writeSlotTypes(openProject(dir));
+
+    expect(readFileSync(declared(dir), 'utf8')).not.toContain('SlotProps');
   });
 });

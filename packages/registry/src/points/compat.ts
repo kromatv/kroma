@@ -1,4 +1,4 @@
-import type { MethodDef, PointContract, PointsFile } from './file.ts';
+import type { MethodDef, PointContract, PointsFile, SlotContract } from './file.ts';
 import { type Expr, exprText, parseExpr } from './expr.ts';
 import {
   askBytesOf,
@@ -255,19 +255,46 @@ function pointChanges(a: PointContract, b: PointContract, ctx: Ctx): Change[] {
   ];
 }
 
-/** How `next` differs from `old`, by the rules every reader of a point relies
- *  on: what a reader built on `old` can still read is additive, anything else
- *  breaking. Type names are not on the wire, so renaming one is no change. */
+const kindChanges = (a: string, b: string, ctx: Ctx): Change[] =>
+  a === b ? [] : breaking(ctx, `kind ${a} became ${b}`);
+
+function slotChanges(a: SlotContract, b: SlotContract, ctx: Ctx): Change[] {
+  return [
+    ...kindChanges(a.kind, b.kind, ctx),
+    ...refChanges(a.props, b.props, within(ctx, ' props')),
+  ];
+}
+
+/** Where a change to the slot `local` is reported: apart from every point's. */
+export const slotAt = (local: string): string => `slot ${local}`;
+
+/** How `next` differs from `old`, by the rules every reader of a point or a
+ *  slot relies on: what a reader built on `old` can still read is additive,
+ *  anything else breaking. Type names are not on the wire, so renaming one is
+ *  no change. */
 export function compat(old: PointsFile, next: PointsFile): Change[] {
-  return keyed(old.points, next.points, {
-    gone: (point) => [{ level: 'breaking', at: point, what: 'point removed' }],
-    added: (point) => [{ level: 'additive', at: point, what: 'point added' }],
-    both: (point, a, b) =>
-      pointChanges(a, b, { old: old.types, next: next.types, at: point, seen: new Set() }),
-  });
+  const ctxOf = (at: string): Ctx => ({ old: old.types, next: next.types, at, seen: new Set() });
+  return [
+    ...keyed(old.points, next.points, {
+      gone: (point) => breaking(ctxOf(point), 'point removed'),
+      added: (point) => additive(ctxOf(point), 'point added'),
+      both: (point, a, b) => pointChanges(a, b, ctxOf(point)),
+    }),
+    ...keyed(old.slots ?? {}, next.slots ?? {}, {
+      gone: (local) => breaking(ctxOf(slotAt(local)), 'removed'),
+      added: (local) => additive(ctxOf(slotAt(local)), 'added'),
+      both: (local, a, b) => slotChanges(a, b, ctxOf(slotAt(local))),
+    }),
+  ];
 }
 
 /** The changes that belong to one point. */
 export function changesOf(changes: readonly Change[], point: string): Change[] {
   return changes.filter((c) => c.at === point || c.at.startsWith(`${point}/`));
+}
+
+/** The changes that belong to one slot. */
+export function slotChangesOf(changes: readonly Change[], local: string): Change[] {
+  const at = slotAt(local);
+  return changes.filter((c) => c.at === at || c.at.startsWith(`${at} `));
 }

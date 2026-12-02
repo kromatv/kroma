@@ -43,9 +43,9 @@ async function sourceText(options: PointAddOptions, cwd: string): Promise<[strin
 }
 
 /** The `contributes` and `consumes` entries a module pastes into its manifest
- *  to speak each point of `file`. */
+ *  to speak each point of `file`, and the `ui` entry that fills each slot. */
 export function manifestEntries(file: PointsFile): string[] {
-  return Object.entries(file.points).flatMap(([local, point]) => {
+  const points = Object.entries(file.points).flatMap(([local, point]) => {
     const name = pointName(file.definer, local);
     const id = point.answers === 'named' ? ', "id": "<your id>"' : '';
     return [
@@ -53,6 +53,10 @@ export function manifestEntries(file: PointsFile): string[] {
       `consumes:    { "point": "${name}", "version": "^${point.version}" }`,
     ];
   });
+  const slots = Object.keys(file.slots ?? {}).map(
+    (local) => `ui:          { "${file.definer}/${local}": [{ "id": "<your id>" }] }`,
+  );
+  return [...points, ...slots];
 }
 
 function checked(read: ReadContract, definer: string): PointsFile {

@@ -419,18 +419,19 @@ job list like an in-core one. And **events are two-way now**, see below.
 
 ## Extending a module's frontend
 
-The backend recursion above has only half a frontend yet. A module ships a
+The backend recursion above holds on the frontend too. A module ships a
 Module Federation remote, adds routes and admin pages, and fills the slots the
 core's pages open: `module.json` lists them under `ui`, so the server knows them
 without loading the remote, and `defineModule` gives a component for each, held
 to that list by the types `kroma check` writes. Each module's part of a slot
 renders in its own error boundary and Suspense.
 
-What is missing is a slot a MODULE opens, so qBittorrent's settings panel cannot
-appear inside the download manager's page without the download manager
-importing it. The shape that matches the backend: the slot is named
-`<definer>/<name>` and described in the definer's contract file beside its
-points, and a filler lists it under `ui` like a core one. Not built.
+A module opens slots too, so qBittorrent's settings panel can appear inside
+the download manager's page without the download manager importing it. The
+shape matches the backend: the slot is named `<definer>/<name>` and described
+in the definer's contract file beside its points, with the props its page
+hands each component. A filler pins that file and lists the slot under `ui`
+like a core one, and `kroma check` holds the two together.
 
 ## Trust, stated honestly
 
@@ -569,9 +570,9 @@ because no external client exposes a list-only add.
 
 What has NOT landed:
 
-8. **Module-declared permissions** (see above — it needs a decision about stored
-   auth data, not a refactor) and **frontend slots** are untouched. The point graph
-   in Admin has since landed.
+8. **Module-declared permissions** are untouched: they need a decision about
+   stored auth data, not a refactor (see above). Frontend slots, the core's and
+   a module's own, and the point graph in Admin have since landed.
 
 ## How we know it worked
 

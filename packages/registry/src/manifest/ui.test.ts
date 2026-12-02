@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coreSlotKind, panelSlotsOf, Ui, type UiEntry, uiProblems } from './ui.ts';
+import { coreSlotKind, panelSlotsOf, type SlotLookup, Ui, type UiEntry, uiProblems } from './ui.ts';
 import { Manifest } from './v3.ts';
 
 const base = { schemaVersion: 3, id: 'tv.kroma.x', name: 'X', version: '1.0.0' };
@@ -12,6 +12,9 @@ const findSubtitles = {
   requires: 'settings.manage',
   call: '/actions/find-subtitles',
 } satisfies UiEntry;
+
+const settingsOnly: SlotLookup = (name) =>
+  name.endsWith('settings') ? { kind: 'panel' } : { problem: `ui: "${name}": unopened` };
 
 const offeredWhen = (when: unknown) => ({ 'title.actions': [{ ...findSubtitles, when }] });
 
@@ -78,6 +81,15 @@ describe('panelSlotsOf', () => {
     };
 
     expect(panelSlotsOf(ui)).toEqual(['requests.detail', 'library.upgrades']);
+  });
+
+  it('counts a slot a module opens among the panels', () => {
+    const ui = {
+      'tv.acme.torrents/client.settings': [{ id: 'advanced' }],
+      'requests.detail': [{ id: 'search' }],
+    };
+
+    expect(panelSlotsOf(ui)).toEqual(['tv.acme.torrents/client.settings', 'requests.detail']);
   });
 
   it('is empty for a module with no ui', () => {
@@ -161,6 +173,27 @@ describe('uiProblems', () => {
 
     expect(uiProblems(ui)).toEqual([
       `ui: the action "find-subtitles" calls "${call}", which is not a path of its own module: start it with one /, with no query, no # and no ..`,
+    ]);
+  });
+
+  it('takes a slot a module opens for a panel when nothing looks it up', () => {
+    const ui = { 'tv.acme.torrents/client.settings': [{ id: 'advanced' }, { id: 'more' }] };
+
+    expect(uiProblems(ui)).toEqual([
+      'ui: "tv.acme.torrents/client.settings" takes one panel from a module, and lists 2',
+    ]);
+  });
+
+  it('judges a slot a module opens by the lookup, and a core slot without it', () => {
+    const ui = {
+      'tv.acme.torrents/client.settings': [{ id: 'advanced', call: '/advanced' }],
+      'tv.acme.torrents/client.stats': [{ id: 'stats' }],
+      'requests.detail': [{ id: 'search' }],
+    };
+
+    expect(uiProblems(ui, settingsOnly)).toEqual([
+      'ui: "advanced" in "tv.acme.torrents/client.settings" sets call, which only an action takes: a panel entry is its id alone',
+      'ui: "tv.acme.torrents/client.stats": unopened',
     ]);
   });
 });

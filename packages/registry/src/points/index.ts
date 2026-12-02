@@ -20,4 +20,5 @@ export {
   pinFindings,
   releaseFindings,
 } from './problems.ts';
+export { slotLookup, slotPropsType } from './module-slots.ts';
 export { fileProblems } from './validate.ts';

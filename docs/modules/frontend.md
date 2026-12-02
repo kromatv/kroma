@@ -100,6 +100,74 @@ place the page chose, and the rest of the page draws either way.
 a menu entry the app draws and runs with no page.
 [Add an action to a title](actions.md) covers them.
 
+## Open a place for other modules
+
+A module's own page can leave a slot for other modules to fill, as the
+downloads module could leave one under a download client's settings for that
+client's own fields. The slot is named `<its id>/<name>`, and the module
+describes it in its contract, `points/<its id>.json`, beside its points:
+
+```json
+"slots": {
+  "client.settings": {
+    "kind": "panel",
+    "version": 1,
+    "revision": 1,
+    "props": "ClientSettingsProps",
+    "doc": "A download client's own settings, under the common ones."
+  }
+},
+"types": {
+  "ClientSettingsProps": { "fields": { "clientId": "string", "readOnly": "bool" } }
+}
+```
+
+`props` names a struct of the same file, the props the page hands each
+module's component. [Open a slot](points.md#open-a-slot) has the rules.
+
+1. In the module that opens the slot, draw it with `<ModuleSlot>` and the
+   props:
+
+   ```tsx
+   <ModuleSlot
+     name="tv.kroma.torrents/client.settings"
+     clientId={client.id}
+     readOnly={!canManage}
+   />
+   ```
+
+   `kroma check` and `kroma dev` add the slot's props to `ui/src/slots.d.ts`,
+   so a wrong name or a missing prop fails the typecheck.
+
+2. In a module that fills it, pin the contract, which also prints the `ui`
+   entry:
+
+   ```bash
+   bunx kroma point add tv.kroma.torrents
+   ```
+
+3. List the slot under `ui`, as a slot of the app:
+
+   ```json
+   "ui": {
+     "tv.kroma.torrents/client.settings": [{ "id": "advanced" }]
+   }
+   ```
+
+4. Give `defineModule` the component. Its props are the ones the contract
+   names:
+
+   ```tsx
+   slots: {
+     'tv.kroma.torrents/client.settings': lazy(() => import('./AdvancedSettings')),
+   },
+   ```
+
+`kroma check` refuses a slot of another module when the module has no copy of
+that module's contract, or when its copy does not open the slot. A module may
+fill a slot its own contract opens. Each module's part renders as it does in a
+slot of the app: in its own scope and error boundary, in dependency order.
+
 ## Draw the page
 
 Import components from `@kromatv/ui/kit`, and the module's hooks from

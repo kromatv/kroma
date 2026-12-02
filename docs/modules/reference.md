@@ -12,7 +12,7 @@ references instead of copying them.
 | The page's API: `defineModule`, the hooks, the kit | the declarations in `node_modules/@kromatv/sdk/types/`, which your editor reads when you hover a name |
 | The page's client for the module's routes | `ui/src/api.gen.ts`, written from the component; `cargo run -- --api` in `server/` prints the route table it comes from |
 | `module.json` | its JSON Schema, named in its `$schema`, which an editor uses to complete and check the fields |
-| A point contract | `points/<definer>.json`, with its own `$schema` |
+| A point contract, and the slots its definer opens | `points/<definer>.json`, with its own `$schema` |
 | The core's points | [`server/crates/kroma/points/core.json`](../../server/crates/kroma/points/core.json), and `kroma::points` in the crate's documentation |
 | The CLI | `bunx kroma --help`, and `bunx kroma <command> --help` for each command |
 
@@ -132,7 +132,7 @@ current folder, or over every `modules/*` below it.
 | `component` | `instances`, `memoryMib` and `cpuSeconds` | [How a module runs](runtime.md#limits) |
 | `helpers` | the pinned builds of the programs it runs | [How a module runs](runtime.md#helpers) |
 | `feRemote` | the page's entry, `{ "module": "./remoteEntry.js" }` | [Build the page](frontend.md) |
-| `ui` | the places in the app it fills, by slot name: a panel its page draws, or the actions it adds to a title's menu | [Fill a place in the app](frontend.md#fill-a-place-in-the-app), [Add an action to a title](actions.md) |
+| `ui` | the places it fills, by slot name: a panel its page draws in a page of the app or of another module, or the actions it adds to a title's menu | [Fill a place in the app](frontend.md#fill-a-place-in-the-app), [Open a place for other modules](frontend.md#open-a-place-for-other-modules), [Add an action to a title](actions.md) |
 
 `kroma check` refuses an `id` or a `version` that breaks these rules, and
 `kroma release` one it cannot order against what is published.

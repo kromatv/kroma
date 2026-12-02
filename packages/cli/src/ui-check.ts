@@ -4,6 +4,7 @@ import {
   coreSlotKind,
   floorOf,
   type Manifest,
+  type SlotLookup,
   type Ui,
   uiProblems,
 } from '@kromatv/registry';
@@ -22,13 +23,13 @@ function floorProblem(manifest: Manifest): string | null {
   return `${manifest.id}: declares ui, whose slots a server before ${UI_SERVER_FLOOR} cannot draw: set engines.server to ">=${UI_SERVER_FLOOR}"`;
 }
 
-/** What a module's `ui` gets wrong, as `uiProblems` words it, and a server
- *  floor too low to draw it. */
-export function uiCheckProblems(manifest: Manifest): string[] {
+/** What a module's `ui` gets wrong, as `uiProblems` words it with `lookup`
+ *  judging the slots modules open, and a server floor too low to draw it. */
+export function uiCheckProblems(manifest: Manifest, lookup?: SlotLookup): string[] {
   if (!manifest.ui) {
     return [];
   }
-  const problems = uiProblems(manifest.ui).map((problem) => `${manifest.id}: ${problem}`);
+  const problems = uiProblems(manifest.ui, lookup).map((problem) => `${manifest.id}: ${problem}`);
   const floor = floorProblem(manifest);
   return floor === null ? problems : [...problems, floor];
 }
