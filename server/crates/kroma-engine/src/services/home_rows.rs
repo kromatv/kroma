@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::modules::Arrangement;
 use crate::point::{Allowance, Point};
 use crate::services::notify::types::{Wording, module_catalogs};
 
@@ -91,23 +92,24 @@ impl HomeRows {
 
     /// Every answering module's rows for `user_id`, in `locale`: at most
     /// [`MAX_ROWS`] from each and [`MAX_ALL_ROWS`] in all, of at most
-    /// [`MAX_IDS`] titles. A module that fails, refuses, is late or answers
-    /// past its allowance adds none, and no module is asked once a second has
-    /// gone on the others or the rows are full.
-    pub fn rows(&self, user_id: &str, locale: &str) -> Vec<ModuleRow> {
+    /// [`MAX_IDS`] titles. The modules are asked in the order `arrangement`
+    /// puts them, and a module it hides is not asked. A module that fails,
+    /// refuses, is late or answers past its allowance adds none, and no module
+    /// is asked once a second has gone on the others or the rows are full.
+    pub fn rows(&self, user_id: &str, locale: &str, arrangement: &Arrangement) -> Vec<ModuleRow> {
         let ask = Ask {
             user_id,
             locale,
             page: PAGE,
             limit: MAX_ROWS,
         };
-        self.rows_within(&ask, BUDGET)
+        self.rows_within(&ask, arrangement, BUDGET)
     }
 
-    fn rows_within(&self, ask: &Ask, budget: Duration) -> Vec<ModuleRow> {
+    fn rows_within(&self, ask: &Ask, arrangement: &Arrangement, budget: Duration) -> Vec<ModuleRow> {
         let started = Instant::now();
-        self.point
-            .answering()
+        arrangement
+            .arrange(self.point.answering(), String::as_str)
             .into_iter()
             .take_while(|_| started.elapsed() < budget)
             .flat_map(|module| self.rows_of(&module, ask))

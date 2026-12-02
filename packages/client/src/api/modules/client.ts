@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { RequestContext } from '../../core/client';
 import type { ModuleId } from './ids';
 import { moduleApi } from './module-api';
-import { ModuleConfigForm, type ModuleConfigValue, ModuleInfo } from './schemas';
+import { ModuleConfigForm, type ModuleConfigValue, ModuleInfo, ModulePlaces } from './schemas';
 
 const Relayed = z.array(z.unknown()).transform((entries) =>
   entries.flatMap((entry) => {
@@ -12,6 +12,7 @@ const Relayed = z.array(z.unknown()).transform((entries) =>
 );
 
 const configPath = (id: ModuleId) => `/admin/modules/${encodeURIComponent(id)}/config`;
+const PLACES_PATH = '/admin/modules/places';
 
 /** The module registry, and the door to one module's own admin API. */
 export default function modulesApi(ctx: RequestContext) {
@@ -27,6 +28,13 @@ export default function modulesApi(ctx: RequestContext) {
      * empty secret keeps the one already saved. Answers the form as it now stands. */
     saveConfig: (id: ModuleId, patch: Readonly<Record<string, ModuleConfigValue>>) =>
       ctx.put(configPath(id), ModuleConfigForm, { body: patch }),
+
+    /** How the admin arranged what modules add to each place in the app. */
+    places: () => ctx.get(PLACES_PATH, ModulePlaces),
+
+    /** Replace every place's arrangement. Answers what the server now holds. */
+    arrangePlaces: (places: ModulePlaces['places']) =>
+      ctx.put(PLACES_PATH, ModulePlaces, { body: { places } }),
 
     /** The admin API of one module, addressed by its id. A module's routes are
      * its own: they live under `/api/admin/m/<id>`, so they are not part of this

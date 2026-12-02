@@ -146,3 +146,24 @@ fn a_kids_profile_asks_no_module() {
 
     assert!(asked.lock().unwrap().is_empty());
 }
+
+#[test]
+fn a_module_the_admin_hid_from_the_home_is_not_asked() {
+    let asked = Asked::default();
+    let state = with_picks(Vec::new(), &asked);
+    let user = viewer(&state, "hiding");
+    let hidden = crate::modules::Arrangement {
+        order: Vec::new(),
+        hidden: vec![PICKS.to_string()],
+    };
+    crate::modules::set_arrangements(
+        &state.settings,
+        &state.db,
+        &crate::modules::Arrangements::from([(POINT.to_string(), hidden)]),
+    );
+
+    let rows = contributed_to(&state, &user);
+
+    assert!(rows.is_empty());
+    assert!(asked.lock().unwrap().is_empty());
+}

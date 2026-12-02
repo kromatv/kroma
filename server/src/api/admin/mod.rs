@@ -20,6 +20,7 @@ mod logs;
 mod module_call;
 mod module_config;
 pub(crate) mod module_dev;
+mod module_places;
 mod modules;
 mod network;
 mod notifications;
@@ -106,6 +107,7 @@ fn noun_routes() -> Router<SharedState> {
         .merge(importers::routes())
         .merge(imports::routes())
         .merge(modules::routes())
+        .merge(module_places::routes())
         .merge(module_config::routes())
         .merge(module_dev::routes())
         .merge(notifications::routes())

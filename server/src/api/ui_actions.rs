@@ -2,7 +2,8 @@
 //! on every device and runs by calling the module's own route.
 //!
 //! - `GET /api/ui/actions` → `{ actions }`, every action the viewer may run,
-//!   its label in the viewer's language. A kids profile has none.
+//!   its label in the viewer's language, in the order the admin arranged each
+//!   menu, less the modules they hid there. A kids profile has none.
 //! - `POST /api/ui/actions/{module}/{id}` with `{ slot, kind, id }` → what the
 //!   client does next: `{ kind: "notice", text }`, `{ kind: "open", to }` or
 //!   `{ kind: "refresh" }`. 404 for an action no running module declares in
@@ -88,12 +89,16 @@ async fn list(
             actions: Vec::new(),
         }));
     }
-    let actions = sup
+    let actions: Vec<ContributedAction> = sup
         .ui_actions()
         .iter()
         .filter(|module| sup.endpoint_of(&module.module_id).is_some())
         .flat_map(|module| contributed(module, &user))
         .collect();
+    let places = kroma_engine::modules::arrangements(&state.settings);
+    let actions = kroma_engine::modules::arrange_places(actions, &places, |action: &ContributedAction| {
+        (action.slot.as_str(), action.module.as_str())
+    });
     Ok(Json(Listed { actions }))
 }
 
