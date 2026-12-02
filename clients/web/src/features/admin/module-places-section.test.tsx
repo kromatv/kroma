@@ -7,6 +7,7 @@ import { afterEach, expect, it } from 'vitest';
 import type { AdminModule } from '#web/features/admin/module-api';
 import {
   ConsentPlaces,
+  DetailPlaces,
   ModulePlacesSection,
 } from '#web/features/admin/module-places-section.component';
 
@@ -89,8 +90,24 @@ it('lists on a module page where it shows up, naming another module in the reade
   expect(screen.getByText(/^Autre endroit\s: x\.acme\.later$/)).toBeTruthy();
 });
 
+it('lists on an installed module’s page the places it fills as installed', () => {
+  const subtitles = installedSubtitles();
+
+  show(
+    'en',
+    <DetailPlaces
+      installed={subtitles}
+      entry={undefined}
+      all={[subtitles]}
+      catalog={{ modules: [] }}
+    />,
+  );
+
+  expect(placeTexts()).toEqual(['Rows on the home page', 'More menu of a film or show']);
+});
+
 it('leaves the section out for a module the page knows nothing of yet', () => {
-  show('en', <ModulePlacesSection source={undefined} known={[]} />);
+  show('en', <DetailPlaces installed={undefined} entry={undefined} all={[]} catalog={null} />);
 
   expect(screen.queryByText('Where it appears')).toBeNull();
 });
