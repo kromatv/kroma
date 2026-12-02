@@ -177,6 +177,12 @@ export { Questionnaire, useQuestionnaire } from './questionnaire';
 export type { RailListProps, RailRootProps, RailTitleProps } from './rail';
 export { RAIL_GAP, Rail } from './rail';
 export type {
+  ReactionPickerItemProps,
+  ReactionPickerRootProps,
+  ReactionPickerTriggerProps,
+} from './reaction-picker';
+export { ReactionPicker } from './reaction-picker';
+export type {
   ResizableHandleProps,
   ResizableLayoutDetails,
   ResizablePanelDetails,

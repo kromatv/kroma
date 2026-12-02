@@ -1,0 +1,48 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Chosen, Opened, Rate } from './reaction-picker.fixtures';
+
+export const story = defineStory({
+  group: 'Actions',
+  pad: 120,
+  args: { presentation: 'panel' },
+  controls: { presentation: ['panel', 'dialog', 'auto'] },
+  render: ({ presentation }) => <Rate presentation={presentation} />,
+});
+
+One round button that holds one reaction out of a few, and opens them to change it: not for me, like, love. Choosing one replaces the last and closes the popup, and choosing the one held again takes it back, so a title is never liked and turned down at once. Composed, in Radix's shape: **Root** owns the reaction held and the open state, **Trigger** is the round button, and each **Item** is one reaction, a round button with its label under it.
+
+The trigger wears the held reaction's glyph in the accent, so the row says what was said without opening anything, and a reader hears the Root's label with the reaction's: "Rate: Love". An item's `activeIcon` is the glyph it wears while held, here and on the trigger: a filled heart for an outlined one.
+
+The popup is a `<Popover>`'s, so it appears where every anchored surface of the kit does: beside the trigger under a pointer, in a dialog under a D-pad, where the held reaction takes the ring first. The workbench is a D-pad screen itself, so the scenes name `presentation="panel"`.
+
+```tsx
+<ReactionPicker.Root label="Rate" value={reaction} onValueChange={setReaction}>
+  <ReactionPicker.Trigger icon="thumb-up" />
+  <ReactionPicker.Item value="not-for-me" icon="thumb-down" label="Not for me" />
+  <ReactionPicker.Item value="like" icon="thumb-up" label="Like" />
+  <ReactionPicker.Item value="love" icon="heart" activeIcon="heart-filled" label="Love" />
+</ReactionPicker.Root>
+```
+
+<Scene name="Held">
+  Nothing held, then each of the three: the trigger takes the held item's glyph and the accent.
+
+  <Chosen />
+</Scene>
+
+<Scene name="Open">
+  The items under the trigger, the held one in the accent.
+
+  <Opened />
+</Scene>
+
+<Do>
+- Give the Root a `label` that says what the reactions are about. The trigger reads it.
+- Give the Trigger the glyph that invites a first reaction.
+- Keep it to a few reactions that answer one question.
+</Do>
+
+<Dont>
+- Use it for several things that can be on together. That is a `<ToggleGroup>`.
+- Wrap an Item in a layout `<Box>`: only a direct child is collected.
+</Dont>
