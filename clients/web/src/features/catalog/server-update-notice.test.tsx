@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { I18nProvider } from '@kromatv/ui';
-import { createInputTestHost } from '@kromatv/ui/testing';
+import { Sidebar } from '@kromatv/ui/kit';
+import { createInputTestHost, layout, measuring } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   createMemoryHistory,
@@ -48,16 +49,18 @@ afterEach(() => {
   queryClient.clear();
 });
 
-function show() {
+async function show() {
   const root = createRootRoute({ component: Outlet });
   const home = createRoute({
     getParentRoute: () => root,
     path: '/',
     component: () => (
-      <nav aria-label="Library navigation">
-        <ServerUpdateNotice />
+      <Sidebar.Root>
+        <Sidebar.Aside label="Library navigation">
+          <ServerUpdateNotice />
+        </Sidebar.Aside>
         <ServerUpdateIndicator />
-      </nav>
+      </Sidebar.Root>
     ),
   });
   const updates = createRoute({
@@ -76,18 +79,20 @@ function show() {
       </QueryClientProvider>
     </I18nProvider>,
   );
+  const room = await waitFor(() => measuring(document.body));
+  layout(room, { width: 1024, height: 720 });
 }
 
 it('shows the release outside Admin and both controls link to its update page', async () => {
-  show();
+  await show();
   const links = [
-    await screen.findByRole('link', { name: 'Update available Review' }),
+    await screen.findByRole('link', { name: 'Update available' }),
     screen.getByRole('link', { name: 'KROMA 0.1.42 is available' }),
   ];
   for (const link of links) {
     expect(link.getAttribute('href')).toBe('/admin/updates');
   }
-  expect(screen.getAllByTitle('KROMA 0.1.42 is available')).toHaveLength(2);
+  expect(screen.getByTitle('KROMA 0.1.42 is available')).toBeTruthy();
   expect(mocks.updates).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByText('Review'));
   await screen.findByText('Updates page');
@@ -99,7 +104,7 @@ it.each([{ permissions: [] }, { permissions: ['users.manage'] }])(
     mocks.permissions = permissions;
     // A prior admin's cache must never create a notice for a different viewer.
     queryClient.setQueryData(['admin', 'updates'], status());
-    show();
+    await show();
     await screen.findByRole('navigation', { name: 'Library navigation' });
     expect(screen.queryByText('Update available')).toBeNull();
     expect(mocks.updates).not.toHaveBeenCalled();
@@ -108,7 +113,7 @@ it.each([{ permissions: [] }, { permissions: ['users.manage'] }])(
 
 it('stays quiet when the server is already up to date', async () => {
   mocks.updates.mockResolvedValue(status(false));
-  show();
+  await show();
   await waitFor(() =>
     expect(queryClient.getQueryState(['admin', 'updates'])?.status).toBe('success'),
   );
@@ -117,7 +122,7 @@ it('stays quiet when the server is already up to date', async () => {
 
 it('keeps the library usable when the status request fails', async () => {
   mocks.updates.mockRejectedValue(new TypeError('offline'));
-  show();
+  await show();
   await waitFor(() =>
     expect(queryClient.getQueryState(['admin', 'updates'])?.status).toBe('error'),
   );
@@ -134,8 +139,8 @@ it('shows an update already in progress instead of offering a new update', async
       requestedAt: '2026-10-29T22:00:00Z',
     },
   });
-  show();
-  expect(await screen.findByRole('link', { name: 'Updating… View' })).toBeTruthy();
+  await show();
+  expect(await screen.findByRole('link', { name: 'Updating…' })).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Updating server' })).toBeTruthy();
   expect(screen.queryByText('Update available')).toBeNull();
 });

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { I18nProvider } from '@kromatv/ui';
-import { createInputTestHost } from '@kromatv/ui/testing';
+import { Sidebar } from '@kromatv/ui/kit';
+import { createInputTestHost, layout, measuring } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import {
   createMemoryHistory,
@@ -47,13 +48,15 @@ function ReadReleases() {
   useMarkReleaseSeen(data?.unseen ?? null);
   return <div>Release notes</div>;
 }
-function show() {
+async function show() {
   const root = createRootRoute({
     component: () => (
-      <>
-        <WhatsNewLink />
+      <Sidebar.Root>
+        <Sidebar.Aside>
+          <WhatsNewLink />
+        </Sidebar.Aside>
         <Outlet />
-      </>
+      </Sidebar.Root>
     ),
   });
   const home = createRoute({
@@ -77,10 +80,12 @@ function show() {
       </QueryClientProvider>
     </I18nProvider>,
   );
+  const room = await waitFor(() => measuring(document.body));
+  layout(room, { width: 1024, height: 720 });
 }
 
 it('hides the sidebar entry after the release notes have been opened and marked seen', async () => {
-  show();
+  await show();
   fireEvent.click(await screen.findByRole('link', { name: /what.s new/i }));
   await screen.findByText('Release notes');
   await waitFor(() => expect(api.markSeen).toHaveBeenCalledWith('0.1.42'));
@@ -89,7 +94,7 @@ it('hides the sidebar entry after the release notes have been opened and marked 
 
 it('stays hidden when there are no unread notes and reappears for a new release', async () => {
   api.list.mockResolvedValue(view(null));
-  show();
+  await show();
   await screen.findByText('Library');
   await waitFor(() =>
     expect(queryClient.getQueryState(['sidebar-releases'])?.status).toBe('success'),

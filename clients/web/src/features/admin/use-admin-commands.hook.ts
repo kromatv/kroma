@@ -3,7 +3,7 @@ import { type ModuleNav, moduleIconUrl } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { toast } from '@kromatv/ui/kit';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { adminNavSections } from '#web/features/admin/admin-nav';
+import { ADMIN_HOME, adminNavSections } from '#web/features/admin/admin-nav';
 import { isAnyAdmin } from '#web/features/admin/hooks';
 import type { AdminModule } from '#web/features/admin/module-api';
 import { useModuleActions } from '#web/features/admin/use-module-actions.hook';
@@ -106,6 +106,12 @@ export function useAdminCommands(): void {
   useCommands(
     isAnyAdmin(user)
       ? [
+          {
+            label: t(ADMIN_HOME.labelKey),
+            group: t('admin.groupManagement'),
+            icon: ADMIN_HOME.icon,
+            to: ADMIN_HOME.to,
+          },
           ...sections.flatMap(({ labelKey, items, modules: pages }) => {
             const group = t(labelKey);
             return [

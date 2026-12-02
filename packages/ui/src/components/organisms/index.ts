@@ -224,8 +224,9 @@ export type {
   SidebarSide,
   SidebarSubmenuProps,
   SidebarTriggerProps,
+  SidebarView,
 } from './sidebar';
-export { Sidebar } from './sidebar';
+export { Sidebar, useSidebar } from './sidebar';
 export type { SplashBackdropProps, SplashCover } from './splash-backdrop';
 export { SplashBackdrop } from './splash-backdrop';
 export type {

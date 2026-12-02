@@ -8,7 +8,7 @@ vi.mock('#web/shared/lib/api', async (importOriginal) => ({
 }));
 
 vi.mock('#web/features/catalog/sidebar.component', () => ({
-  Sidebar: () => null,
+  AppSidebar: () => null,
   MobileTopbar: () => null,
 }));
 

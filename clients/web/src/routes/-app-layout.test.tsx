@@ -4,7 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const hold = vi.hoisted(() => ({ ready: true, authed: true, step: 'lg' }));
+const hold = vi.hoisted(() => ({ ready: true, authed: true, width: 257 }));
 
 vi.mock('@kromatv/ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kromatv/ui')>()),
@@ -12,14 +12,16 @@ vi.mock('@kromatv/ui', async (importOriginal) => ({
 }));
 vi.mock('@kromatv/ui/kit', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kromatv/ui/kit')>()),
-  useBreakpoint: () => hold.step,
+  useSidebar: () => ({ width: hold.width }),
 }));
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   Outlet: () => <div>page</div>,
 }));
 vi.mock('#web/features/catalog/sidebar.component', () => ({
-  Sidebar: () => <div>rail</div>,
+  AppSidebar: ({ children }: { children: ReactNode }) => (
+    <div data-testid="sidebar">{children}</div>
+  ),
   MobileTopbar: () => <div>topbar</div>,
 }));
 vi.mock('#web/features/catalog/modal-hosts.component', () => ({ CatalogModalHosts: () => null }));
@@ -51,7 +53,7 @@ function layout() {
 beforeEach(() => {
   hold.ready = true;
   hold.authed = true;
-  hold.step = 'lg';
+  hold.width = 257;
 });
 afterEach(cleanup);
 
@@ -72,21 +74,26 @@ describe('the app layout', () => {
     expect(container.innerHTML).toBe('');
   });
 
-  it('puts the rail beside the page on a wide screen and keeps the bar clear of it', () => {
+  it('lays the page, its top bar and the cast bar out beside the sidebar', () => {
     layout();
 
-    expect(screen.getByText('rail')).toBeTruthy();
-    expect(screen.queryByText('topbar')).toBeNull();
-    expect(screen.getByTestId('bar').getAttribute('data-inset')).toBe('248');
+    const room = screen.getByTestId('sidebar');
+    expect(room.textContent).toContain('topbar');
+    expect(room.textContent).toContain('page');
+    expect(room.contains(screen.getByTestId('bar'))).toBe(true);
   });
 
-  it('puts a top bar above the page on a narrow screen', () => {
-    hold.step = 'base';
+  it('keeps the cast bar clear of the column standing beside the page', () => {
+    layout();
+
+    expect(screen.getByTestId('bar').getAttribute('data-inset')).toBe('257');
+  });
+
+  it('lays the cast bar across the whole width where no column stands', () => {
+    hold.width = 0;
 
     layout();
 
-    expect(screen.getByText('topbar')).toBeTruthy();
-    expect(screen.queryByText('rail')).toBeNull();
     expect(screen.getByTestId('bar').getAttribute('data-inset')).toBe('0');
   });
 });

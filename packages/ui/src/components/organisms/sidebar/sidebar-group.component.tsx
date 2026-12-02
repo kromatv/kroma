@@ -12,7 +12,7 @@ import { FocusRegion } from '#ui/lib/focus-scope.component';
 import { nameOf } from '#ui/lib/name-of';
 import { partContext } from '#ui/lib/part-context';
 import { sortParts } from '#ui/lib/parts';
-import { FoldContext, useSidebar, useSidebarAside } from './sidebar-context';
+import { FoldContext, useSidebarAside, useSidebarRoot } from './sidebar-context';
 import { Actions } from './sidebar-faces.component';
 import { insetOf, sidebarGroupLabelVariants } from './sidebar-variants';
 
@@ -120,7 +120,7 @@ function Folding({
 function GroupToggle({ children }: Readonly<{ children: ReactNode }>) {
   const s = useStyles(sDefinition);
   const group = useSidebarGroup('GroupLabel');
-  const { size } = useSidebar('GroupLabel');
+  const { size } = useSidebarRoot('GroupLabel');
   return (
     <Focusable
       label={nameOf(children)}
@@ -146,7 +146,7 @@ function GroupToggle({ children }: Readonly<{ children: ReactNode }>) {
  *  and closes it: one stop, with the chevron a face. */
 function GroupLabel({ children }: Readonly<{ children: ReactNode }>) {
   const group = useSidebarGroup('GroupLabel');
-  const { size } = useSidebar('GroupLabel');
+  const { size } = useSidebarRoot('GroupLabel');
   const m = CONTROL[size];
   if (group.collapsible) {
     return <GroupToggle>{children}</GroupToggle>;

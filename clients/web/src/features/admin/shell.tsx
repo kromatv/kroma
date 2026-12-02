@@ -1,5 +1,4 @@
 import { AddEngineHost, AdminHostProvider, ModuleSlotProvider } from '@kromatv/module-sdk';
-import { Box, useBreakpoint } from '@kromatv/ui/kit';
 import { type ReactNode, useMemo } from 'react';
 import { ScrollView } from 'react-native';
 import { usePoll } from '#web/features/admin/hooks';
@@ -53,17 +52,15 @@ export function AdminProvider({ children }: Readonly<{ children: ReactNode }>) {
 }
 
 export function AdminLayout({ children }: Readonly<{ children: ReactNode }>) {
-  const step = useBreakpoint();
-  const wide = step === 'lg' || step === 'tv';
   return (
     <AdminProvider>
       <AdminModalHosts />
-      <Box row={wide} h="100%" bg="bg">
-        {wide ? <AdminSidebar /> : <AdminMobileTopbar />}
+      <AdminSidebar>
+        <AdminMobileTopbar />
         <ScrollView style={ADMIN_SCROLLER} contentContainerStyle={ADMIN_SCROLLER_CONTENT}>
           <PageFrame>{children}</PageFrame>
         </ScrollView>
-      </Box>
+      </AdminSidebar>
     </AdminProvider>
   );
 }
