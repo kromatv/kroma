@@ -50,6 +50,7 @@ mod reply;
 mod routes;
 #[cfg(feature = "testing")]
 pub mod testing;
+pub mod ui;
 mod user;
 
 pub use blocking::blocking;

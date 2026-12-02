@@ -3,7 +3,9 @@ use serde_json::json;
 
 use super::creating::kids_profile;
 use super::opening::{member_device, open};
-use crate::api::test_support::{TestApp, demo_item_id, get, hold_at, rate_item, send, test_app};
+use crate::api::test_support::{
+    TestApp, demo_item_id, get, hold_at, installed_module, rate_item, send, test_app,
+};
 use crate::model::MaturityLevel;
 
 async fn kids_session(t: &TestApp) -> (String, String) {
@@ -103,6 +105,26 @@ async fn a_kids_session_sees_no_module_and_reaches_no_module_route() {
 
     assert_eq!(modules, json!([]));
     assert_eq!(routed, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn a_kids_session_lists_no_module_action_and_runs_none() {
+    let t = test_app();
+    let (_, session) = kids_session(&t).await;
+    let ui = r#", "ui": { "title.actions": [{ "id": "report", "label": "report", "call": "/report" }] }"#;
+    installed_module(&t, "tv.kroma.subs", ui);
+    t.supervisor.stand_in("tv.kroma.subs", axum::Router::new());
+
+    let (_, listed) = get(&t.app, "/api/ui/actions", Some(&session)).await;
+    let ran = status(
+        &t,
+        ("POST", "/api/ui/actions/tv.kroma.subs/report"),
+        &session,
+    )
+    .await;
+
+    assert_eq!(listed, json!({ "actions": [] }));
+    assert_eq!(ran, StatusCode::FORBIDDEN);
 }
 
 #[tokio::test]

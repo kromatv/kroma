@@ -1,5 +1,7 @@
 //! What is installed on disk: the manifests, their icons and the cached listing.
 
+use std::sync::{Arc, RwLock};
+
 use kroma_module_manifest::{ModuleManifest, Provides};
 
 use super::{Supervisor, MODULE_COMPONENT, STAGING_PREFIX};
@@ -88,6 +90,7 @@ impl Supervisor {
     pub(crate) fn invalidate_manifests(&self) {
         *self.manifests_cache.write().unwrap() = None;
         *self.notifications_cache.write().unwrap() = None;
+        *self.actions_cache.write().unwrap() = None;
         self.frontends.write().unwrap().forget();
     }
 
@@ -148,6 +151,15 @@ pub(crate) fn check_interface(id: &str, wasm: &[u8]) -> anyhow::Result<()> {
             .map_err(|reason| anyhow::anyhow!("'{id}' {reason}"))?;
     }
     Ok(())
+}
+
+pub(crate) fn cached<T>(cache: &RwLock<Option<Arc<T>>>, build: impl FnOnce() -> T) -> Arc<T> {
+    if let Some(kept) = cache.read().unwrap().clone() {
+        return kept;
+    }
+    let built = Arc::new(build());
+    *cache.write().unwrap() = Some(built.clone());
+    built
 }
 
 #[cfg(test)]

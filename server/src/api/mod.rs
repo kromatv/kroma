@@ -63,6 +63,7 @@ mod themes;
 mod title_edit_suggestions;
 mod title_edits;
 mod trailers;
+mod ui_actions;
 mod util;
 mod visibility;
 
@@ -248,6 +249,8 @@ mod it_stream_hls;
 mod it_suggest;
 #[cfg(test)]
 mod it_trailers;
+#[cfg(test)]
+mod it_ui_actions;
 #[cfg(test)]
 mod it_updates;
 #[cfg(test)]

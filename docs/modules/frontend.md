@@ -96,6 +96,10 @@ The slots the app opens, and the props each hands its component, are
 that throws shows a short failure with a retry, one still loading holds the
 place the page chose, and the rest of the page draws either way.
 
+`title.actions` and `episode.actions` take an action instead of a component,
+a menu entry the app draws and runs with no page.
+[Add an action to a title](actions.md) covers them.
+
 ## Draw the page
 
 Import components from `@kromatv/ui/kit`, and the module's hooks from

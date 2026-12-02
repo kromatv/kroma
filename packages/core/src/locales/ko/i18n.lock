@@ -1678,6 +1678,7 @@
     "error.libraryListUnreadableKeep": "65ff0f34 4d430a4a mt",
     "error.libraryNotFound": "a0cb0dc9 f82e727a mt",
     "error.moduleDisabled": "eefb952b a011ffbd mt",
+    "error.moduleFailed": "cae4d4d1 1caf05b1",
     "error.notFoundBody": "712d266b ca93e2b2 mt",
     "error.notFoundTitle": "21f97c4f 4e8ccd77 mt",
     "error.permissionDenied": "605902ab 877a0779 mt",

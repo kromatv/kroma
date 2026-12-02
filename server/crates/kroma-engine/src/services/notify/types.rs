@@ -37,7 +37,13 @@ pub struct Listed<'a> {
 /// module raised it, then the core's.
 pub struct Wording<'a>(Option<&'a I18n>);
 
-impl Wording<'_> {
+impl<'a> Wording<'a> {
+    /// The words of a module whose catalogs are `module`, read before the
+    /// core's, or the core's alone.
+    pub fn of(module: Option<&'a I18n>) -> Self {
+        Self(module)
+    }
+
     pub fn t(&self, locale: &str, key: &str, vars: &[(&str, &str)]) -> String {
         match self.0 {
             Some(module) if declares(module, key) => module.t(locale, key, vars),
@@ -63,7 +69,7 @@ impl NotificationTypes {
                 .map(|module| DeclaringModule {
                     id: module.module_id.clone(),
                     types: module.types.clone(),
-                    catalogs: catalogs_of(module),
+                    catalogs: module_catalogs(&module.module_id, &module.catalogs),
                 })
                 .collect(),
         }
@@ -167,19 +173,21 @@ fn is_listed(event: NotificationEvent) -> bool {
 
 const MODULE_FALLBACK_LOCALE: &str = "en";
 
-fn catalogs_of(module: &ModuleNotifications) -> Option<I18n> {
-    if module.catalogs.is_empty() {
+/// The catalogs `module_id` ships, as `(language, JSON)`, built into one
+/// [`I18n`] that falls back to English. `None` when it ships none or they do
+/// not load, so its keys render from the core's catalogs or as themselves.
+pub fn module_catalogs(module_id: &str, catalogs: &[(String, String)]) -> Option<I18n> {
+    if catalogs.is_empty() {
         return None;
     }
-    let catalogs: Vec<(&str, &str)> = module
-        .catalogs
+    let catalogs: Vec<(&str, &str)> = catalogs
         .iter()
         .map(|(code, json)| (code.as_str(), json.as_str()))
         .collect();
     match kroma_i18n::from_catalogs(MODULE_FALLBACK_LOCALE, &catalogs) {
         Ok(built) => Some(built),
         Err(error) => {
-            tracing::warn!(module = %module.module_id, %error, "a module's catalogs do not load; its notifications render from their keys");
+            tracing::warn!(module = %module_id, %error, "a module's catalogs do not load; its keys render as they are");
             None
         }
     }

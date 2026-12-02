@@ -21,7 +21,6 @@
   "error.libraryListUnreadable": "KROMA kann die Bibliotheksliste dieses Servers nicht lesen. Speichere die Einstellung „libraries“ erneut, um fortzufahren.",
   "error.libraryListUnreadableKeep": "KROMA kann die Bibliotheksliste dieses Servers nicht lesen. Deine Bibliotheken bleiben unverändert. Speichere die Einstellung „libraries“ erneut und lass jede Bibliothek mit der ID in Klammern in der Liste: {libraries}.",
   "error.libraryNotFound": "Bibliothek nicht gefunden",
-  "error.moduleDisabled": "Diese Funktion ist deaktiviert",
   "error.notFoundBody": "Diese Seite wurde verschoben oder existiert nicht. Kehre zu deiner Bibliothek zurück.",
   "error.notFoundTitle": "Seite nicht gefunden",
   "error.permissionDenied": "Keine Berechtigung",

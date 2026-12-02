@@ -54,6 +54,8 @@ server built from source when none is running.
   attributes, permissions, errors, state, and the generated client.
 - [Build the page](../docs/modules/frontend.md): the navigation, what a page
   may import, and a light entry.
+- [Add an action to a title](../docs/modules/actions.md): a menu entry on a
+  movie, a show or an episode, run by one of the module's routes.
 - [Store data](../docs/modules/storage.md): the module's own database, its
   migration files, and a slice of the core database.
 - [Define, answer and call a point](../docs/modules/points.md): contracts,

@@ -10,6 +10,7 @@ use kroma_module_host::Contribution;
 use kroma_module_manifest::{CoreSchema, ModuleManifest};
 use serde_json::Value;
 
+mod actions;
 #[cfg(feature = "core")]
 mod adopt;
 mod asked;
@@ -30,6 +31,7 @@ mod manifests;
 mod notifications;
 mod origin;
 mod permissions;
+mod post_json;
 #[cfg(unix)]
 mod private_folder;
 mod program_env;
@@ -37,9 +39,14 @@ mod proxy;
 mod registry;
 mod run_dir;
 mod sockets;
+#[cfg(test)]
+mod test_support;
+#[cfg(all(unix, any(test, feature = "testing")))]
+pub mod testing;
 mod tokens;
 mod watch;
 
+pub use actions::ModuleActions;
 #[cfg(unix)]
 pub use asked::{Asked, AskedSink};
 pub use component::{FolderRoots, Folders};
@@ -47,6 +54,7 @@ pub use endpoint::Endpoint;
 pub use frontend::Frontend;
 pub use host_api::host_router;
 pub use origin::{Accept, AsksForMore, BinStamp, Origin, Source};
+pub use post_json::{post_json, JsonPost};
 pub use proxy::proxy_to;
 pub use sockets::{OwnPorts, SocketAsk, SocketRefused, SocketRules};
 pub use registry::{sibling_url, verify_sha256, FetchProgress, DESCRIPTOR_PATH, MAX_BUNDLE_BYTES};
@@ -95,6 +103,9 @@ pub struct Supervisor {
     port_tokens: RwLock<HashMap<String, String>>,
     manifests_cache: RwLock<Option<Vec<ModuleManifest>>>,
     notifications_cache: RwLock<Option<Arc<Vec<kroma_module_host::ModuleNotifications>>>>,
+    actions_cache: RwLock<Option<Arc<Vec<ModuleActions>>>>,
+    #[cfg(any(test, feature = "testing"))]
+    stand_ins: RwLock<HashMap<String, Endpoint>>,
     frontends: RwLock<frontend::FrontendCache>,
     // Short-TTL catalog cache: the admin flow sweeps EVERY registry from the
     // catalog view, the plan dialog (once per opt-in toggle) and the install
@@ -125,6 +136,9 @@ impl Supervisor {
             port_tokens: RwLock::new(HashMap::new()),
             manifests_cache: RwLock::new(None),
             notifications_cache: RwLock::new(None),
+            actions_cache: RwLock::new(None),
+            #[cfg(any(test, feature = "testing"))]
+            stand_ins: RwLock::new(HashMap::new()),
             frontends: frontend::FrontendCache::new(),
             catalog_cache: RwLock::new(HashMap::new()),
             registry_clients: registry::Clients::default(),
@@ -218,11 +232,18 @@ impl Supervisor {
 
     /// Where `id` answers, while it runs.
     pub fn endpoint_of(&self, id: &str) -> Option<Endpoint> {
-        self.procs
-            .read()
-            .unwrap()
-            .get(id)
-            .map(|p| p.endpoint.clone())
+        let running = self.procs.read().unwrap().get(id).map(|p| p.endpoint.clone());
+        running.or_else(|| self.stand_in_of(id))
+    }
+
+    #[cfg(any(test, feature = "testing"))]
+    fn stand_in_of(&self, id: &str) -> Option<Endpoint> {
+        self.stand_ins.read().unwrap().get(id).cloned()
+    }
+
+    #[cfg(not(any(test, feature = "testing")))]
+    fn stand_in_of(&self, _id: &str) -> Option<Endpoint> {
+        None
     }
 
     pub fn is_running(&self, id: &str) -> bool {
