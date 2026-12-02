@@ -54,7 +54,8 @@ pub(crate) fn run(mut config: String) -> Result<Response> {
     if out.status.success() {
         written.context("write the curl config")?;
     }
-    let raw_headers = std::fs::read_to_string(&hdr_path).unwrap_or_default();
+    let raw_headers =
+        String::from_utf8_lossy(&std::fs::read(&hdr_path).unwrap_or_default()).into_owned();
     if !out.status.success() {
         bail!(
             "curl exit {}: {}",
