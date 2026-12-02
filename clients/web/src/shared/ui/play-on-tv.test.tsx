@@ -3,11 +3,12 @@
 import { DeviceId } from '@kromatv/client';
 import { ItemId } from '@kromatv/client/media';
 import { type Cast, I18nProvider } from '@kromatv/ui';
+import { Button } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { castSession, receiver } from '#web/shared/lib/cast.fixture';
-import { CastButton } from './cast-button.component';
+import { usePlayOnTv } from './play-on-tv.hook';
 
 const hold = vi.hoisted((): { cast: Cast | null } => ({ cast: null }));
 const picker = vi.hoisted(() => vi.fn());
@@ -41,10 +42,15 @@ function setCast(over: Partial<Cast>) {
   return hold.cast;
 }
 
+function PlayOnTv() {
+  const play = usePlayOnTv(ITEM);
+  return play ? <Button label="Play on TV" onPress={() => void play()} /> : null;
+}
+
 function show() {
   return inputHost.render(
     <I18nProvider locale="en">
-      <CastButton itemId={ITEM} />
+      <PlayOnTv />
     </I18nProvider>,
   );
 }
@@ -60,8 +66,8 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe('the Play on TV button', () => {
-  it('is absent while no television is available', () => {
+describe('playing a title on a television', () => {
+  it('is not offered while no television is available', () => {
     setCast({ available: false });
 
     const { container } = show();

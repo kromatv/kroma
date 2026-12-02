@@ -2,16 +2,14 @@ import { hasPermission, type Permission } from '@kromatv/client/accounts';
 import { ShowId } from '@kromatv/client/media';
 import type { Treatment } from '@kromatv/client/pipeline';
 import { useT } from '@kromatv/ui';
-import { Button, Menu, type MenuTriggerBind } from '@kromatv/ui/kit';
+import { Menu } from '@kromatv/ui/kit';
+import type { ReactNode } from 'react';
 
 import { ArtworkDialog } from '#web/features/catalog/artwork-dialog.component';
 import { RematchDialog } from '#web/features/catalog/rematch-dialog.component';
 import { TitleInfoDialog } from '#web/features/catalog/title-info-dialog.component';
 import type { TitleShown } from '#web/features/catalog/title-shown';
-import {
-  TreatmentsCue,
-  TreatmentsSummary,
-} from '#web/features/catalog/treatments-status.component';
+import { TreatmentsSummary } from '#web/features/catalog/treatments-status.component';
 import { useReloadShow } from '#web/features/catalog/use-reload-show.hook';
 import { useTreatments } from '#web/features/catalog/use-treatments.hook';
 import { useAuth } from '#web/shared/lib/auth';
@@ -19,7 +17,7 @@ import { MediaInfoModal } from '#web/shared/ui/media-info-modal.component';
 
 type Translate = ReturnType<typeof useT>;
 
-type Props = Readonly<{
+export type ManagedTitle = Readonly<{
   kind: 'item' | 'show';
   id: string;
   title: string;
@@ -37,7 +35,7 @@ function usePermits() {
   return { admin: can('settings.manage'), library: can('library.manage') };
 }
 
-async function rematch({ kind, id, title }: Props, onChanged: () => void) {
+async function rematch({ kind, id, title }: ManagedTitle, onChanged: () => void) {
   const outcome = await RematchDialog.call({
     kind: kind === 'show' ? 'show' : 'movie',
     id,
@@ -51,7 +49,7 @@ async function rematch({ kind, id, title }: Props, onChanged: () => void) {
   }
 }
 
-function useSeasonPoster({ kind, id, title }: Props) {
+function useSeasonPoster({ kind, id, title }: ManagedTitle) {
   const t = useT();
   const reloadAfter = useReloadShow(kind === 'show' ? ShowId.parse(id) : null);
   return (season: number) => {
@@ -65,21 +63,6 @@ function useSeasonPoster({ kind, id, title }: Props) {
     void reloadAfter(edit);
   };
 }
-
-const manageTrigger =
-  (label: string, treatments: readonly Treatment[] | null) => (bind: MenuTriggerBind) => (
-    <Button
-      ref={bind.ref}
-      variant="glass"
-      icon="adjustments-horizontal"
-      iconRight="chevron-down"
-      label={label}
-      expanded={bind.expanded}
-      onPress={bind.onPress}
-    >
-      {treatments ? <TreatmentsCue treatments={treatments} /> : null}
-    </Button>
-  );
 
 function seasonEntries(seasons: readonly number[], edit: (season: number) => void, t: Translate) {
   if (seasons.length === 0) {
@@ -98,7 +81,7 @@ function seasonEntries(seasons: readonly number[], edit: (season: number) => voi
 
 type Follow = Readonly<{ refresh: () => void; editSeason: (season: number) => void }>;
 
-function libraryEntries(props: Props, follow: Follow, t: Translate) {
+function libraryEntries(props: ManagedTitle, follow: Follow, t: Translate) {
   const { kind, id, title, shown, seasons } = props;
   return (
     <>
@@ -119,7 +102,7 @@ function libraryEntries(props: Props, follow: Follow, t: Translate) {
   );
 }
 
-function pipelineEntries({ kind, id, title }: Props, pipeline: Pipeline, t: Translate) {
+function pipelineEntries({ kind, id, title }: ManagedTitle, pipeline: Pipeline, t: Translate) {
   return (
     <>
       {pipeline.treatments ? (
@@ -139,25 +122,75 @@ function pipelineEntries({ kind, id, title }: Props, pipeline: Pipeline, t: Tran
   );
 }
 
-/** The menu in a title's hero for the people who look after the library: its
- * text, its artwork, each season's poster on a show and its match
- * (`library.manage`), then how far the pipeline has come with it, a reprocess
- * and a film's media details (`settings.manage`). Its button wears a glyph while
- * a treatment is under way or has failed. Nothing for anyone else. */
-export function TitleActions(props: Props) {
-  const t = useT();
-  const { admin, library } = usePermits();
-  const pipeline = useTreatments({ kind: props.kind, id: props.id, enabled: admin });
-  const editSeason = useSeasonPoster(props);
-  if (!admin && !library) {
-    return null;
-  }
+const NOTHING_SHOWN: TitleShown = {
+  title: '',
+  originalTitle: null,
+  tagline: null,
+  year: null,
+  overview: null,
+  genres: [],
+  directors: [],
+  cast: [],
+  studios: [],
+  ageRating: null,
+  poster: null,
+  backdrop: null,
+};
+
+const NO_TITLE: ManagedTitle = {
+  kind: 'item',
+  id: '',
+  title: '',
+  shown: NOTHING_SHOWN,
+  seasons: [],
+};
+
+type Manage = Readonly<{
+  permits: Readonly<{ admin: boolean; library: boolean }>;
+  pipeline: ReturnType<typeof useTreatments>;
+  editSeason: (season: number) => void;
+}>;
+
+function manageSubmenu(
+  props: ManagedTitle,
+  { permits, pipeline, editSeason }: Manage,
+  t: Translate,
+) {
+  const { admin, library } = permits;
   return (
-    <Menu.Root label={t('common.manage')} align="start">
-      <Menu.Trigger render={manageTrigger(t('common.manage'), pipeline.treatments)} />
+    <Menu.Submenu icon="adjustments-horizontal" label={t('common.manage')}>
       {library ? libraryEntries(props, { refresh: pipeline.refresh, editSeason }, t) : null}
       {admin && library ? <Menu.Separator /> : null}
       {admin ? pipelineEntries(props, pipeline, t) : null}
-    </Menu.Root>
+    </Menu.Submenu>
   );
+}
+
+interface TitleManage {
+  treatments: readonly Treatment[] | null;
+  submenu: ReactNode;
+}
+
+/** The Manage submenu of a title's More menu, for the people who look after the
+ * library: its text, its artwork, each season's poster on a show and its match
+ * (`library.manage`), then how far the pipeline has come with it, a reprocess
+ * and a film's media details (`settings.manage`), with the treatments the menu's
+ * button reads its cue from. Null for anyone else, and for a title not on disk. */
+export function useTitleManage(title: ManagedTitle | null): TitleManage | null {
+  const t = useT();
+  const { admin, library } = usePermits();
+  const props = title ?? NO_TITLE;
+  const pipeline = useTreatments({
+    kind: props.kind,
+    id: props.id,
+    enabled: admin && title !== null,
+  });
+  const editSeason = useSeasonPoster(props);
+  if (!title || (!admin && !library)) {
+    return null;
+  }
+  return {
+    treatments: pipeline.treatments,
+    submenu: manageSubmenu(title, { permits: { admin, library }, pipeline, editSeason }, t),
+  };
 }

@@ -2,14 +2,14 @@
 
 import { ShowId } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
-import { KitProvider } from '@kromatv/ui/kit';
+import { KitProvider, Menu } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { WebRuntimeProvider } from '#web/shared/lib/web-runtime';
 import { createWebTestRuntime } from '#web/shared/lib/web-runtime.fixture';
-import { TitleActions } from './title-actions.component';
+import { type ManagedTitle, useTitleManage } from './use-title-manage.hook';
 
 const seen = vi.hoisted(() => ({
   permissions: Array.of<string>(),
@@ -64,6 +64,17 @@ afterEach(() => {
 
 type Setup = { kind: 'item' | 'show'; permissions: string[]; seasons?: number[] };
 
+function More(title: ManagedTitle) {
+  const manage = useTitleManage(title);
+  return (
+    <Menu.Root label="More">
+      <Menu.Trigger label="More" />
+      <Menu.Item onSelect={() => undefined}>Report</Menu.Item>
+      {manage?.submenu}
+    </Menu.Root>
+  );
+}
+
 function show({ kind, permissions, seasons = [] }: Setup) {
   seen.permissions = permissions;
   seen.pipeline.item.mockResolvedValue({ treatments: TREATMENTS });
@@ -76,7 +87,7 @@ function show({ kind, permissions, seasons = [] }: Setup) {
       <WebRuntimeProvider value={runtime}>
         <I18nProvider locale="en">
           <KitProvider>
-            <TitleActions kind={kind} id="m1" title="Heat" shown={SHOWN} seasons={seasons} />
+            <More kind={kind} id="m1" title="Heat" shown={SHOWN} seasons={seasons} />
           </KitProvider>
         </I18nProvider>
       </WebRuntimeProvider>
@@ -87,7 +98,9 @@ function show({ kind, permissions, seasons = [] }: Setup) {
 
 async function pick(entry?: string, inside?: string) {
   inputHost.clearPressGuard();
-  fireEvent.click(screen.getByRole('button', { name: 'Manage' }));
+  fireEvent.click(screen.getByRole('button', { name: 'More' }));
+  inputHost.clearPressGuard();
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Manage' }));
   if (entry) {
     inputHost.clearPressGuard();
     fireEvent.click(await screen.findByRole('menuitem', { name: entry }));
@@ -98,7 +111,13 @@ async function pick(entry?: string, inside?: string) {
   }
 }
 
-const entries = () => screen.queryAllByRole('menuitem').map((row) => row.textContent);
+const OUTER = new Set(['Report', 'Manage']);
+
+const entries = () =>
+  screen
+    .queryAllByRole('menuitem')
+    .map((row) => row.textContent)
+    .filter((name) => !OUTER.has(name ?? ''));
 
 it('offers the text, the artwork and the match to someone who manages the library alone', async () => {
   show({ kind: 'item', permissions: ['library.manage'] });
@@ -135,10 +154,14 @@ it('offers only a reprocess to an admin on a show they cannot edit', async () =>
   await waitFor(() => expect(seen.pipeline.show).toHaveBeenCalledWith('m1'));
 });
 
-it('shows no menu to someone who cannot manage the title', () => {
+it('adds no Manage entry for someone who cannot manage the title', async () => {
   show({ kind: 'item', permissions: [] });
 
-  expect(screen.queryByRole('button', { name: 'Manage' })).toBeNull();
+  inputHost.clearPressGuard();
+  fireEvent.click(screen.getByRole('button', { name: 'More' }));
+
+  expect(await screen.findByRole('menuitem', { name: 'Report' })).toBeTruthy();
+  expect(screen.queryByRole('menuitem', { name: 'Manage' })).toBeNull();
 });
 
 it.each(['item', 'show'] as const)('sends a %s through the pipeline again', async (kind) => {
