@@ -34,13 +34,13 @@ vi.mock('#tv/app/providers/connection', () => ({
 vi.mock('#tv/app/providers/continue', () => ({
   useContinue: () => ({ items: home.resuming, refresh: home.refresh }),
 }));
-vi.mock('#tv/app/providers/mylist', () => ({
+vi.mock('#tv/app/providers/mylist.component', () => ({
   useMyList: () => ({ refresh: home.refresh }),
 }));
 vi.mock('#tv/app/providers/recommend', () => ({
   useRecommend: () => ({ sections: home.sections, featured: home.featured, refresh: home.refresh }),
 }));
-vi.mock('#tv/app/providers/watched', () => ({
+vi.mock('#tv/app/providers/watched.component', () => ({
   useWatched: () => ({ has: () => false, refresh: home.refresh }),
 }));
 vi.mock('#tv/app/use-root-back.hook', () => ({ useRootBack: () => undefined }));

@@ -13,8 +13,8 @@ import {
   useFocusNav,
   useStyles,
 } from '@kromatv/ui/kit';
-import { useMyList } from '#tv/app/providers/mylist';
-import { useWatched } from '#tv/app/providers/watched';
+import { useMyList } from '#tv/app/providers/mylist.component';
+import { useWatched } from '#tv/app/providers/watched.component';
 import { useClient, useNav, useParams } from '#tv/app/router';
 import { TvDetailScaffold } from '#tv/features/catalog/detail/detail-scaffold.component';
 import { EpisodeGrid } from '#tv/features/catalog/detail/episode-grid.component';
@@ -22,6 +22,7 @@ import {
   CastRow,
   EndsAtHint,
   ListButton,
+  NotInterestedButton,
   ReportButton,
   ThemeButton,
   WatchedButton,
@@ -107,6 +108,7 @@ export function TvShowDetail() {
           <ListButton inList={myList.has(show.id)} onToggle={() => myList.toggle(show.id)} />
           <WatchedButton watched={watched.has(show.id)} onToggle={() => watched.toggle(show.id)} />
           {theme.active ? <ThemeButton muted={theme.muted} onToggle={theme.toggle} /> : null}
+          <NotInterestedButton id={show.id} />
           <ReportButton
             onPress={() =>
               nav.go('report', {

@@ -12,9 +12,9 @@ import {
 import { type ReactNode, useCallback, useEffect, useMemo } from 'react';
 import { useConnection } from '#tv/app/providers/connection';
 import { useContinue } from '#tv/app/providers/continue';
-import { useMyList } from '#tv/app/providers/mylist';
+import { useMyList } from '#tv/app/providers/mylist.component';
 import { useRecommend } from '#tv/app/providers/recommend';
-import { useWatched } from '#tv/app/providers/watched';
+import { useWatched } from '#tv/app/providers/watched.component';
 import { useClient, useNav } from '#tv/app/router';
 import { useRootBack } from '#tv/app/use-root-back.hook';
 import { usePlayTitle } from '#tv/features/catalog/full-item';

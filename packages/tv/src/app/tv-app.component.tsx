@@ -24,11 +24,10 @@ import { ConnectionProvider, useConnection } from '#tv/app/providers/connection'
 import { ContinueProvider } from '#tv/app/providers/continue';
 import { computeEnv, EnvProvider, type TvEnvOverrides } from '#tv/app/providers/env';
 import { LocaleProvider } from '#tv/app/providers/locale.component';
-import { MyListProvider } from '#tv/app/providers/mylist';
 import { PlaybackCapabilitiesProvider } from '#tv/app/providers/playback-capabilities';
 import { RecommendProvider } from '#tv/app/providers/recommend';
 import { ServerOwnerProvider } from '#tv/app/providers/server-owner';
-import { WatchedProvider } from '#tv/app/providers/watched';
+import { TitleMarksProvider } from '#tv/app/providers/title-marks.component';
 import { RouteCrashBoundary } from '#tv/app/route-crash-boundary.component';
 import { TvClientProvider, TvNavProvider, TvOutlet } from '#tv/app/router';
 import { SCREENS } from '#tv/app/screens';
@@ -175,43 +174,41 @@ export function TvApp({
                                       <CompatGate>
                                         <ContinueProvider>
                                           <RecommendProvider>
-                                            <MyListProvider>
-                                              <WatchedProvider>
-                                                {/* Above the router: a TV must be castable from its home
+                                            <TitleMarksProvider>
+                                              {/* Above the router: a TV must be castable from its home
                             screen, not only from the player. */}
-                                                <CastReceiverProvider
+                                              <CastReceiverProvider
+                                                client={client}
+                                                lan={lan}
+                                                wake={wake}
+                                                name={name}
+                                                identity={identity}
+                                              >
+                                                {/* Also above the router: the beacon has to be up on
+                              whichever gate screen the TV is showing. */}
+                                                <HandoffBeaconProvider
                                                   client={client}
                                                   lan={lan}
-                                                  wake={wake}
                                                   name={name}
                                                   identity={identity}
                                                 >
-                                                  {/* Also above the router: the beacon has to be up on
-                              whichever gate screen the TV is showing. */}
-                                                  <HandoffBeaconProvider
-                                                    client={client}
-                                                    lan={lan}
-                                                    name={name}
-                                                    identity={identity}
-                                                  >
-                                                    {/* A television cannot use React Native's <Modal>: its
+                                                  {/* A television cannot use React Native's <Modal>: its
                               view controller never receives a press from a remote
                               (see @kromatv/ui lib/overlay-host). */}
-                                                    <OverlayHost>
-                                                      <ServerOwnerProvider client={client}>
-                                                        <TvRouterGuard />
-                                                      </ServerOwnerProvider>
-                                                      {/* Above the router so notices survive a screen
+                                                  <OverlayHost>
+                                                    <ServerOwnerProvider client={client}>
+                                                      <TvRouterGuard />
+                                                    </ServerOwnerProvider>
+                                                    {/* Above the router so notices survive a screen
                                 change; they never take focus. */}
-                                                      <Toaster
-                                                        position="top-end"
-                                                        inset={TOAST_INSET}
-                                                      />
-                                                    </OverlayHost>
-                                                  </HandoffBeaconProvider>
-                                                </CastReceiverProvider>
-                                              </WatchedProvider>
-                                            </MyListProvider>
+                                                    <Toaster
+                                                      position="top-end"
+                                                      inset={TOAST_INSET}
+                                                    />
+                                                  </OverlayHost>
+                                                </HandoffBeaconProvider>
+                                              </CastReceiverProvider>
+                                            </TitleMarksProvider>
                                           </RecommendProvider>
                                         </ContinueProvider>
                                       </CompatGate>

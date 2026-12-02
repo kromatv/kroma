@@ -27,7 +27,7 @@ const api = vi.hoisted(() => {
 vi.mock('#tv/app/router', () => ({
   useClient: () => api.client,
 }));
-vi.mock('#tv/app/providers/watched', () => ({
+vi.mock('#tv/app/providers/watched.component', () => ({
   useWatched: () => ({ has: (id: string) => api.watched.has(id), toggle: api.toggle }),
 }));
 

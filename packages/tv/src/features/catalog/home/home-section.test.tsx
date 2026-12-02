@@ -11,7 +11,7 @@ import { mediaCard, metadata, show } from '#tv/features/catalog/media.fixtures';
 
 const host = createInputTestHost();
 
-vi.mock('#tv/app/providers/watched', () => ({
+vi.mock('#tv/app/providers/watched.component', () => ({
   useWatched: () => ({ has: (id: string) => id === 'seen' }),
 }));
 
