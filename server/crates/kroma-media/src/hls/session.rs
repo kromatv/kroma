@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 use tokio::process::Child;
 use tokio::sync::Mutex;
 use tokio::time::sleep;
-use tracing::{info, warn};
+use tracing::{debug, info, warn};
 
 use super::admission::{max_live_transcodes, Refusal};
 use super::Asked;
@@ -125,7 +125,7 @@ impl Sessions {
         if let Some(reused) = self.reuse(key, start_secs).await {
             reused.session.touch().await;
             self.serving.note(key, reused.answer.clone()).await;
-            info!(session = %key, serving = %reused.answer.key, "answered a re-anchor out of a running session");
+            debug!(session = %key, serving = %reused.answer.key, "answered a re-anchor out of a running session");
             return Ok((ended(&reused.session, reused.playlist).await, reused.start));
         }
         self.serving.forget(key).await;
