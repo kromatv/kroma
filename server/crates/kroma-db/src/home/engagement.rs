@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
+use kroma_domain::playback::Reaction;
 use rusqlite::{Connection, params};
 
 use crate::Pool;
@@ -15,7 +16,7 @@ pub(super) const PLAYS: &str =
 
 const CHOSEN: &str = "SELECT item_id, CAST(strftime('%s', added_at) AS INTEGER), 0 \
     FROM my_list WHERE user_id = ?1 \
-    UNION ALL SELECT title_id, at, 1 FROM not_interested WHERE user_id = ?1";
+    UNION ALL SELECT title_id, at, score FROM reactions WHERE user_id = ?1";
 
 pub(super) const HOUSEHOLD_PLAYS: &str =
     "SELECT DISTINCT ph.user_id, COALESCE(i.show_id, ph.item_id) \
@@ -38,8 +39,8 @@ pub struct Engagement {
     pub last_at: i64,
     /// Saved to their list.
     pub listed: bool,
-    /// Said they are not interested in it.
-    pub not_interested: bool,
+    /// What they said of it by hand, if anything.
+    pub reaction: Option<Reaction>,
 }
 
 /// Every title `user_id` has touched, keyed by movie or show id.
@@ -112,13 +113,15 @@ pub fn engagements(
 fn fold_choices(conn: &Connection, user_id: &str, out: &mut HashMap<String, Engagement>) -> Result<()> {
     let mut stmt = conn.prepare(CHOSEN)?;
     let rows = stmt.query_map(params![user_id], |r| {
-        Ok((r.get::<_, String>(0)?, r.get::<_, Option<i64>>(1)?.unwrap_or(0), r.get::<_, bool>(2)?))
+        Ok((r.get::<_, String>(0)?, r.get::<_, Option<i64>>(1)?.unwrap_or(0), r.get::<_, i64>(2)?))
     })?;
     for row in rows {
-        let (id, at, refused) = row?;
+        let (id, at, score) = row?;
         let entry = out.entry(id).or_default();
-        entry.listed |= !refused;
-        entry.not_interested |= refused;
+        match Reaction::from_score(score) {
+            Some(reaction) => entry.reaction = Some(reaction),
+            None => entry.listed = true,
+        }
         entry.last_at = entry.last_at.max(at);
     }
     Ok(())

@@ -401,3 +401,5 @@ pub const CORE_TABLE_VERSIONS: &str = include_str!("schema/table_versions.json")
 mod shape;
 #[cfg(test)]
 mod table_versions;
+#[cfg(test)]
+mod reactions_step;

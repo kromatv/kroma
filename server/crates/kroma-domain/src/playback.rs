@@ -86,11 +86,56 @@ pub struct UpNext {
     pub resume: bool,
 }
 
+/// What a viewer said of a movie or a show by hand. On the wire it reads
+/// `"not-for-me"`, `"like"` or `"love"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Reaction {
+    NotForMe,
+    Like,
+    Love,
+}
+
+impl Reaction {
+    /// The number the database keeps: `-1`, `1` or `2`.
+    pub fn score(self) -> i64 {
+        match self {
+            Reaction::NotForMe => -1,
+            Reaction::Like => 1,
+            Reaction::Love => 2,
+        }
+    }
+
+    /// The reaction a stored score stands for, `None` for any other number.
+    pub fn from_score(score: i64) -> Option<Self> {
+        match score {
+            -1 => Some(Reaction::NotForMe),
+            1 => Some(Reaction::Like),
+            2 => Some(Reaction::Love),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     const TWO_HOURS: i64 = 7_200_000;
+
+    #[test]
+    fn a_reaction_reads_back_from_the_score_it_is_stored_as() {
+        for reaction in [Reaction::NotForMe, Reaction::Like, Reaction::Love] {
+            assert_eq!(Reaction::from_score(reaction.score()), Some(reaction));
+        }
+        assert_eq!(Reaction::from_score(0), None);
+    }
+
+    #[test]
+    fn a_reaction_is_spelled_in_kebab_case_on_the_wire() {
+        assert_eq!(serde_json::to_string(&Reaction::NotForMe).unwrap(), "\"not-for-me\"");
+        assert_eq!(serde_json::from_str::<Reaction>("\"love\"").unwrap(), Reaction::Love);
+    }
 
     #[test]
     fn crossing_the_played_threshold_finishes_a_title_without_a_marker() {

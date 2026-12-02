@@ -31,14 +31,15 @@ pub fn similar(state: &SharedState, id: &str, row: Row<'_>) -> Result<Vec<MediaI
 }
 
 /// "For You": the unwatched titles nearest to what the viewer watched
-/// recently, never one they turned down. Empty until they have watched
-/// something embeddable.
+/// recently, never one they reacted to: a title they said is not for them, or
+/// one they already like or love. Empty until they have watched something
+/// embeddable.
 pub fn for_you(state: &SharedState, row: Row<'_>) -> Result<Vec<MediaItem>> {
     let watched = db::recent_watched_ids(&state.db, row.viewer)?;
     if watched.is_empty() {
         return Ok(Vec::new());
     }
-    let refused = turned_down(&state.db, row.viewer)?;
+    let refused = reacted(&state.db, row.viewer)?;
     state.vectors.refresh_if_stale(&state.db)?;
     let mut ranked = state.vectors.for_you(&watched, db::ranking_depth(row.len) + refused.len());
     ranked.retain(|(title, _)| !refused.contains(title));
@@ -47,6 +48,10 @@ pub fn for_you(state: &SharedState, row: Row<'_>) -> Result<Vec<MediaItem>> {
 
 fn turned_down(pool: &Pool, viewer: &str) -> Result<HashSet<String>> {
     Ok(db::not_interested(pool, viewer)?.into_iter().map(|(id, _)| id).collect())
+}
+
+fn reacted(pool: &Pool, viewer: &str) -> Result<HashSet<String>> {
+    Ok(db::reactions(pool, viewer)?.into_iter().map(|(id, _, _)| id).collect())
 }
 
 /// The titles nearest to a free-text `phrase`, keeping only the matches above
@@ -172,6 +177,19 @@ mod tests {
         let shelf = for_you(&state, Row { viewer: &user, len: 3 }).unwrap();
 
         assert_eq!(ids(shelf), ["e", "c", "d"]);
+    }
+
+    #[test]
+    fn for_you_never_offers_a_title_the_viewer_already_loves() {
+        let state = test_state();
+        seed_catalog(&state);
+        let user = db::create_user(&state.db, "fan@t.dev", "fan", "h", &[]).unwrap().id;
+        db::react(&state.db, &user, ("c", crate::model::Reaction::Love)).unwrap();
+        seed_play(&state, &user, "a", now_secs());
+
+        let shelf = for_you(&state, Row { viewer: &user, len: 3 }).unwrap();
+
+        assert_eq!(ids(shelf), ["b", "e", "d"]);
     }
 
     #[test]

@@ -3,7 +3,7 @@
 
 # Requirement index
 
-863 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
+865 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
 
 ## ACCT - [accounts](accounts/)
 
@@ -440,6 +440,8 @@
 - **BROWSE-72** (SHIPPED) - What the sections pick turns once a day, at the viewer's midnight, and
 - **BROWSE-73** (SHIPPED) - A title the viewer said they are not interested in is not recommended
 - **BROWSE-74** (SHIPPED) - Saying so counts against what the title is twice as much as dropping a
+- **BROWSE-75** (AGREED) - A viewer can rate a title from its page on every surface with one
+- **BROWSE-76** (AGREED) - A title the viewer likes counts for what it is as much as one they
 
 ## DISC - [discovery](discovery/)
 
