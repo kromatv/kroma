@@ -8,9 +8,9 @@ import { AuthProvider, useAuth } from '#tv/app/providers/auth';
 import { ConnectionProvider } from '#tv/app/providers/connection';
 import { ContinueProvider } from '#tv/app/providers/continue';
 import { EnvProvider } from '#tv/app/providers/env';
-import { MyListProvider } from '#tv/app/providers/mylist';
+import { MyListProvider } from '#tv/app/providers/mylist.component';
 import { RecommendProvider } from '#tv/app/providers/recommend';
-import { WatchedProvider } from '#tv/app/providers/watched';
+import { WatchedProvider } from '#tv/app/providers/watched.component';
 import { useCatalogue } from '#tv/app/use-catalogue.hook';
 import { HandoffBeaconProvider } from '#tv/features/accounts/handoff-beacon-provider.component';
 

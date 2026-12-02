@@ -1,4 +1,4 @@
-import type { CastMember, CrewMember } from '@kromatv/client/media';
+import type { CastMember, CrewMember, SubjectId } from '@kromatv/client/media';
 import { directorsOf, jobLabel } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import { endsAtClock, useLocale, useT } from '@kromatv/ui';
@@ -16,6 +16,7 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
+import { useNotInterested } from '#tv/app/providers/not-interested.component';
 import { useClient, useNav } from '#tv/app/router';
 
 /** "Se termine à 21h32 si vous lancez maintenant", only when a runtime is known. */
@@ -130,6 +131,25 @@ export function WatchedButton({
       icon="check"
       label={watched ? t('content.watched') : t('content.markWatched')}
       onPress={onToggle}
+    />
+  );
+}
+
+/** Turns the title down, or takes that back: icon-only and quiet, like the
+ * report button beside it. */
+export function NotInterestedButton({ id }: Readonly<{ id: SubjectId }>) {
+  const t = useT();
+  const notInterested = useNotInterested();
+  const refused = notInterested.has(id);
+  return (
+    <IconButton
+      icon={refused ? 'thumb-down-filled' : 'thumb-down'}
+      glyph={24}
+      diameter={60}
+      active={refused}
+      pressed={refused}
+      label={t(refused ? 'content.interestedAgain' : 'content.notInterested')}
+      onPress={() => notInterested.toggle(id)}
     />
   );
 }

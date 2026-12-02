@@ -1201,8 +1201,6 @@
         "packages/tv/src/app/player-dock.tsx",
         "packages/tv/src/app/providers/auth.tsx",
         "packages/tv/src/app/providers/continue.tsx",
-        "packages/tv/src/app/providers/mylist.tsx",
-        "packages/tv/src/app/providers/watched.tsx",
         "packages/tv/src/app/router.tsx",
         "packages/tv/src/app/search-request.ts",
         "packages/tv/src/app/tv-app.component.tsx",
@@ -2444,8 +2442,6 @@
         "clients/web/src/features/releases/use-mark-release-seen.hook.ts",
         "clients/web/src/modules/module-host-provider.component.tsx",
         "packages/spatial-nav/src/react/navigator-root.component.tsx",
-        "packages/tv/src/app/providers/mylist.tsx",
-        "packages/tv/src/app/providers/watched.tsx",
         "packages/tv/src/app/use-catalogue.hook.ts",
         "packages/tv/src/features/playback/player/use-engine-lifecycle.hook.ts",
         "packages/tv/src/features/playback/player/use-now-playing.hook.ts",
@@ -2551,8 +2547,6 @@
         "clients/web/src/features/notifications/use-notifications.ts",
         "clients/web/src/features/playback/use-web-subtitles.hook.ts",
         "packages/core/src/react/handoff-picker.ts",
-        "packages/tv/src/app/providers/mylist.tsx",
-        "packages/tv/src/app/providers/watched.tsx",
         "packages/tv/src/app/use-catalogue.hook.ts"
       ],
       "rules": {

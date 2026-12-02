@@ -1,11 +1,12 @@
-import type { MediaItem, UpNext } from '@kromatv/client/media';
+import type { MediaItem, SubjectId, UpNext } from '@kromatv/client/media';
 import type { ReportSubjectKind } from '@kromatv/client/reports';
 import type { Translate } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import type { IconName } from '@kromatv/ui/kit';
 import { useContinue } from '#tv/app/providers/continue';
-import { useMyList } from '#tv/app/providers/mylist';
-import { useWatched } from '#tv/app/providers/watched';
+import { useMyList } from '#tv/app/providers/mylist.component';
+import { useNotInterested } from '#tv/app/providers/not-interested.component';
+import { useWatched } from '#tv/app/providers/watched.component';
 import { useClient, useNav } from '#tv/app/router';
 import { usePlayTitle } from '#tv/features/catalog/full-item';
 import type { HeldTitle } from '#tv/features/catalog/title-menu.hook';
@@ -37,6 +38,18 @@ function reportKind(title: HeldTitle): ReportSubjectKind {
   return title.item.kind === 'episode' ? 'episode' : 'movie';
 }
 
+function useRefusal(id: SubjectId): TitleAction {
+  const t = useT();
+  const notInterested = useNotInterested();
+  const refused = notInterested.has(id);
+  return {
+    id: 'not-interested',
+    icon: refused ? 'thumb-up' : 'thumb-down',
+    label: t(refused ? 'content.interestedAgain' : 'content.notInterested'),
+    run: () => notInterested.toggle(id),
+  };
+}
+
 /** What the title menu offers for a title: play first and report last, on
  * every title. A series plays the episode the server says it continues with,
  * named once the answer lands; an episode also opens its series. */
@@ -51,6 +64,7 @@ export function useTitleActions(title: HeldTitle): TitleAction[] {
   const playTitle = usePlayTitle();
   const upNext = useUpNext(title.kind === 'show' ? title.item.id : null);
   const subject = title.item;
+  const refuse = useRefusal(subject.id);
 
   const playItem = (item: MediaItem, resume: boolean): TitleAction => ({
     id: 'play',
@@ -87,7 +101,7 @@ export function useTitleActions(title: HeldTitle): TitleAction[] {
       label: t('player.play'),
       run: () => playTitle(film),
     };
-    return [play, list, markWatched, report];
+    return [play, list, markWatched, refuse, report];
   }
   if (title.kind === 'show') {
     const showId = title.item.id;
@@ -108,7 +122,7 @@ export function useTitleActions(title: HeldTitle): TitleAction[] {
         }
       },
     };
-    return [play, list, markWatched, report];
+    return [play, list, markWatched, refuse, report];
   }
 
   const item = title.item;

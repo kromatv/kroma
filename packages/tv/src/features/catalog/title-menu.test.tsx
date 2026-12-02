@@ -16,15 +16,24 @@ const state = vi.hoisted(() => ({
   seen: new Set<string>(),
   toggleList: vi.fn(),
   toggleSeen: vi.fn(),
+  refused: new Set<string>(),
+  toggleRefused: vi.fn(),
   refresh: vi.fn(),
 }));
 
-vi.mock('#tv/app/providers/mylist', () => ({
+vi.mock('#tv/app/providers/mylist.component', () => ({
   useMyList: () => ({ has: (id: string) => state.listed.has(id), toggle: state.toggleList }),
 }));
 
-vi.mock('#tv/app/providers/watched', () => ({
+vi.mock('#tv/app/providers/watched.component', () => ({
   useWatched: () => ({ has: (id: string) => state.seen.has(id), toggle: state.toggleSeen }),
+}));
+
+vi.mock('#tv/app/providers/not-interested.component', () => ({
+  useNotInterested: () => ({
+    has: (id: string) => state.refused.has(id),
+    toggle: state.toggleRefused,
+  }),
 }));
 
 vi.mock('#tv/app/providers/continue', () => ({
@@ -65,6 +74,7 @@ afterEach(() => {
   inputHost.clearPressGuard();
   state.listed.clear();
   state.seen.clear();
+  state.refused.clear();
   vi.clearAllMocks();
 });
 
@@ -127,18 +137,25 @@ const rows = (name: string) =>
     .map((row) => row.textContent);
 
 describe('the title menu', () => {
-  it('offers a film its play, list, watched and report rows, named for the film', () => {
+  it('offers a film its play, list, watched, refusal and report rows, named for the film', () => {
     const { hold } = mount({ kind: 'movie', item: DUNE });
 
     hold();
 
     expect(screen.getByRole('dialog', { name: 'Dune' })).toBeTruthy();
-    expect(rows('Dune')).toEqual(['Play', 'Add to my list', 'Mark as watched', 'Report a problem']);
+    expect(rows('Dune')).toEqual([
+      'Play',
+      'Add to my list',
+      'Mark as watched',
+      'Not interested',
+      'Report a problem',
+    ]);
   });
 
   it('offers a series the opposite of what it already is', () => {
     state.listed.add('s1');
     state.seen.add('s1');
+    state.refused.add('s1');
     const { hold } = mount({ kind: 'show', item: SILO });
 
     hold();
@@ -147,6 +164,7 @@ describe('the title menu', () => {
       'Play',
       'Remove from my list',
       'Mark as unwatched',
+      'Recommend it again',
       'Report a problem',
     ]);
   });
@@ -177,6 +195,15 @@ describe('the title menu', () => {
     fireEvent.click(screen.getByText('Add to my list'));
 
     expect(state.toggleList).toHaveBeenCalledWith('s1');
+  });
+
+  it('turns down the title it was opened on', () => {
+    const { hold } = mount({ kind: 'movie', item: DUNE });
+    hold();
+
+    fireEvent.click(screen.getByText('Not interested'));
+
+    expect(state.toggleRefused).toHaveBeenCalledWith('m1');
   });
 
   it('takes a Continue watching episode off the rail, and refreshes the rail after', async () => {

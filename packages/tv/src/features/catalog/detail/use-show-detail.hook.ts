@@ -1,6 +1,6 @@
 import type { ItemId, ShowDetail, ShowId, UpNext } from '@kromatv/client/media';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useWatched } from '#tv/app/providers/watched';
+import { useWatched } from '#tv/app/providers/watched.component';
 import { useClient } from '#tv/app/router';
 
 export interface ShowDetailState {

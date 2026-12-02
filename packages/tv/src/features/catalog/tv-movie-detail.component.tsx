@@ -1,14 +1,15 @@
 import { ageRatingOf, formatRuntime, genreLabels, qualityBadge, tmdbIdOf } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Button, FocusRegion, FocusSlot, styles, useFocusNav, useStyles } from '@kromatv/ui/kit';
-import { useMyList } from '#tv/app/providers/mylist';
-import { useWatched } from '#tv/app/providers/watched';
+import { useMyList } from '#tv/app/providers/mylist.component';
+import { useWatched } from '#tv/app/providers/watched.component';
 import { useClient, useNav, useParams } from '#tv/app/router';
 import { TvDetailScaffold } from '#tv/features/catalog/detail/detail-scaffold.component';
 import {
   CastRow,
   EndsAtHint,
   ListButton,
+  NotInterestedButton,
   ReportButton,
   WatchedButton,
 } from '#tv/features/catalog/detail/parts.component';
@@ -77,6 +78,7 @@ export function TvMovieDetail() {
           </LeadActions>
           <ListButton inList={myList.has(item.id)} onToggle={() => myList.toggle(item.id)} />
           <WatchedButton watched={watched.has(item.id)} onToggle={() => watched.toggle(item.id)} />
+          <NotInterestedButton id={item.id} />
           <ReportButton
             onPress={() => nav.go('report', { kind: 'movie', id: item.id, title: item.title })}
           />
