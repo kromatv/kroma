@@ -21,8 +21,6 @@
   "error.libraryListUnreadable": "Impossible de lire la liste des bibliothèques de ce serveur. Enregistrez de nouveau le réglage « libraries » pour continuer.",
   "error.libraryListUnreadableKeep": "Impossible de lire la liste des bibliothèques de ce serveur. Vos bibliothèques sont intactes. Enregistrez de nouveau le réglage « libraries » en y gardant chacune d'elles, avec son identifiant entre parenthèses : {libraries}.",
   "error.libraryNotFound": "Bibliothèque introuvable",
-  "error.moduleDisabled": "Cette fonctionnalité est désactivée",
-  "error.moduleFailed": "Cette fonctionnalité n'a pas répondu. Réessayez dans un instant.",
   "error.notFoundBody": "Cette page a été déplacée ou n'existe pas. Revenez à votre bibliothèque.",
   "error.notFoundTitle": "Page introuvable",
   "error.permissionDenied": "Action non autorisée",

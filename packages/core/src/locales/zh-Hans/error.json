@@ -21,8 +21,6 @@
   "error.libraryListUnreadable": "KROMA 无法读取此服务器的媒体库列表。请重新保存“libraries”设置以继续。",
   "error.libraryListUnreadableKeep": "KROMA 无法读取此服务器的媒体库列表。你的媒体库未受影响。请重新保存“libraries”设置，并保留每个媒体库及其括号中的 ID：{libraries}。",
   "error.libraryNotFound": "找不到媒体库",
-  "error.moduleDisabled": "此功能已停用",
-  "error.moduleFailed": "此功能没有响应。请稍后重试。",
   "error.notFoundBody": "此页面已移动或不存在。请返回媒体库。",
   "error.notFoundTitle": "找不到页面",
   "error.permissionDenied": "权限不足",

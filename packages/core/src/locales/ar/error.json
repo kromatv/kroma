@@ -21,8 +21,6 @@
   "error.libraryListUnreadable": "تعذّر على KROMA قراءة قائمة المكتبات على هذا الخادم. احفظ الإعداد «libraries» مجددًا للمتابعة.",
   "error.libraryListUnreadableKeep": "تعذّر على KROMA قراءة قائمة المكتبات على هذا الخادم. لم تتأثر مكتباتك. احفظ الإعداد «libraries» مجددًا واحتفظ بكل مكتبة بالمعرّف الظاهر بين قوسين: {libraries}.",
   "error.libraryNotFound": "تعذّر العثور على المكتبة",
-  "error.moduleDisabled": "هذه الميزة مُعطَّلة",
-  "error.moduleFailed": "لم تستجب هذه الميزة. أعد المحاولة بعد قليل.",
   "error.notFoundBody": "تم نقل هذه الصفحة أو أنها غير موجودة أصلًا. ارجع إلى مكتبتك.",
   "error.notFoundTitle": "الصفحة غير موجودة",
   "error.permissionDenied": "الإذن مرفوض",

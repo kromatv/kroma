@@ -21,8 +21,6 @@
   "error.libraryListUnreadable": "KROMA không đọc được danh sách thư viện của máy chủ này. Lưu lại cài đặt “libraries” để tiếp tục.",
   "error.libraryListUnreadableKeep": "KROMA không đọc được danh sách thư viện của máy chủ này. Các thư viện vẫn còn nguyên. Lưu lại cài đặt “libraries” và giữ từng thư viện với ID ghi trong ngoặc: {libraries}.",
   "error.libraryNotFound": "Không tìm thấy thư viện",
-  "error.moduleDisabled": "Tính năng này đang tắt",
-  "error.moduleFailed": "Tính năng này không phản hồi. Thử lại sau giây lát.",
   "error.notFoundBody": "Trang này đã được chuyển đi hoặc chưa từng tồn tại. Hãy quay về thư viện.",
   "error.notFoundTitle": "Không tìm thấy trang",
   "error.permissionDenied": "Không có quyền",

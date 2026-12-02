@@ -21,8 +21,6 @@
   "error.libraryListUnreadable": "このサーバーのライブラリ一覧を読み込めません。続けるには、「libraries」設定をもう一度保存してください。",
   "error.libraryListUnreadableKeep": "このサーバーのライブラリ一覧を読み込めません。ライブラリ自体は変更されていません。「libraries」設定をもう一度保存し、各ライブラリをかっこ内のIDのまま残してください：{libraries}。",
   "error.libraryNotFound": "ライブラリが見つかりません",
-  "error.moduleDisabled": "この機能は無効になっています",
-  "error.moduleFailed": "この機能から応答がありませんでした。しばらくしてからもう一度お試しください。",
   "error.notFoundBody": "このページは移動したか、存在しません。ライブラリに戻って作品を探してください。",
   "error.notFoundTitle": "ページが見つかりません",
   "error.permissionDenied": "権限がありません",

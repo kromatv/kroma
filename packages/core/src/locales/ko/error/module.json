@@ -1,0 +1,4 @@
+{
+  "error.moduleDisabled": "이 기능은 사용 안 함 상태입니다",
+  "error.moduleFailed": "이 기능이 응답하지 않았습니다. 잠시 후 다시 시도하세요."
+}

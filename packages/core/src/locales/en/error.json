@@ -21,8 +21,6 @@
   "error.libraryListUnreadable": "KROMA cannot read this server's list of libraries. Save the \"libraries\" setting again to go on.",
   "error.libraryListUnreadableKeep": "KROMA cannot read this server's list of libraries. Your libraries are untouched. Save the \"libraries\" setting again and keep each one, under the ID shown in parentheses: {libraries}.",
   "error.libraryNotFound": "Library not found",
-  "error.moduleDisabled": "This feature is disabled",
-  "error.moduleFailed": "This feature did not answer. Try again in a moment.",
   "error.notFoundBody": "This page has moved or never existed. Let's get you back to your library.",
   "error.notFoundTitle": "Page not found",
   "error.permissionDenied": "Permission denied",
