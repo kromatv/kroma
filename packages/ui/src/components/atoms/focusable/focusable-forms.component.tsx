@@ -10,6 +10,7 @@ import type { FocusServices } from '#ui/lib/focus-services';
 import { useControlledMirror } from '#ui/lib/controlled-focus-mirror.component';
 import { faceLift, NavigatorItemHost } from '#ui/lib/navigator-item-host.component';
 import { GROUNDED, LIFTED } from '#ui/lib/focus-lift';
+import type { HoverEvent } from '#ui/lib/use-hover.hook';
 import { useCoatStack, useFocusRing } from './focusable-paint';
 import type {
   A11yState,
@@ -159,8 +160,8 @@ function NavigatorForm({
     pressed: boolean;
     pressedStyle: StyleProp<ViewStyle>;
     hoveredStyle: ViewStyle | undefined;
-    onHoverIn: () => void;
-    onHoverOut: () => void;
+    onHoverIn: (event?: HoverEvent) => void;
+    onHoverOut: (event?: HoverEvent) => void;
     onPointerDown: () => void;
     onPointerUp: () => void;
     onLongPress: FocusableProps['onLongPress'];

@@ -131,6 +131,29 @@ describe('a rail a pointer scrolls', () => {
   });
 });
 
+const arrows = (container: HTMLElement) =>
+  [...container.querySelectorAll('[role="button"]')].map((arrow) =>
+    declared(element(arrow), 'opacity'),
+  );
+
+describe('the paging arrows of a rail', () => {
+  it('come up under a mouse', () => {
+    const container = mount();
+
+    fireEvent.pointerEnter(element(container.firstElementChild), { pointerType: 'mouse' });
+
+    expect(arrows(container)).toEqual(['1', '1']);
+  });
+
+  it('stay down under a finger, so a tap on a tile reveals nothing', () => {
+    const container = mount();
+
+    fireEvent.pointerEnter(element(container.firstElementChild), { pointerType: 'touch' });
+
+    expect(arrows(container)).toEqual(['0', '0']);
+  });
+});
+
 describe('a rail a finger or a pointer pans', () => {
   it('comes to rest on the start of a tile', () => {
     const scroller = scrollerOf(mount());

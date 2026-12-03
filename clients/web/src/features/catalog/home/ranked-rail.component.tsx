@@ -9,10 +9,11 @@ import {
   numeralColumn,
   rhythm,
   styles,
+  useHover,
   useStyles,
   VirtualRail,
 } from '@kromatv/ui/kit';
-import { memo, useState } from 'react';
+import { memo } from 'react';
 import {
   entryId,
   entryPoster,
@@ -92,14 +93,10 @@ const RankedCard = memo(function RankedCard({
 }: Readonly<{ entry: HomeEntry; rank: number }>) {
   const s = useStyles(sDefinition);
   const t = useT();
-  const [hovered, setHovered] = useState(false);
+  const { hovered, hoverProps } = useHover();
 
   return (
-    <Box
-      style={s.cell}
-      onPointerEnter={() => setHovered(true)}
-      onPointerLeave={() => setHovered(false)}
-    >
+    <Box style={s.cell} {...hoverProps}>
       <Focusable
         label={`${t('content.rankOf', { rank })}, ${entryTitle(entry)}`}
         style={s.hit}
