@@ -451,7 +451,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
         with:
           components: clippy, rustfmt, llvm-tools-preview
-      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2
         if: matrix.shard.part != 'clippy'
         with:
           tool: cargo-llvm-cov
@@ -696,7 +696,7 @@ jobs:
       # one: a manual run from a feature branch would otherwise overwrite main's
       # and measure its own diff against main's baseline, which counts most of
       # the repository as new code.
-      - uses: SonarSource/sonarqube-scan-action@59202af334b4ba7b5db01b701b8e79f8b3bef0f4 # v8.5.0
+      - uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         with:
           args: >-
             ${{ github.event_name != 'pull_request' &&
