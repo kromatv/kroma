@@ -20,28 +20,16 @@ function hovering() {
 }
 
 describe('useHover', () => {
-  it('hovers under a mouse', () => {
+  it.each([
+    ['hovers under a mouse', 'mouse', true],
+    ['hovers under a pen', 'pen', true],
+    ['never hovers under a finger', 'touch', false],
+  ])('%s', (_case, pointerType, hovers) => {
     const frame = hovering();
 
-    frame.enter('mouse');
+    frame.enter(pointerType);
 
-    expect(frame.hovered()).toBe(true);
-  });
-
-  it('hovers under a pen', () => {
-    const frame = hovering();
-
-    frame.enter('pen');
-
-    expect(frame.hovered()).toBe(true);
-  });
-
-  it('never hovers under a finger', () => {
-    const frame = hovering();
-
-    frame.enter('touch');
-
-    expect(frame.hovered()).toBe(false);
+    expect(frame.hovered()).toBe(hovers);
   });
 
   it('keeps a mouse hover when a finger lifts off the same element', () => {
