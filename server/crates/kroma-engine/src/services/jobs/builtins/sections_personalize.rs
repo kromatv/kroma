@@ -4,6 +4,8 @@
 //! the home screen by [`crate::services::sections::build_home`]. Heavy + nightly.
 
 use super::prelude::*;
+use crate::infra::llm::LlmClient;
+use crate::services::sections::{generate, taste};
 
 // Nightly: name per-account taste clusters into personalized rows.
 pub(super) const SPEC: Builtin = Builtin {
@@ -18,8 +20,6 @@ pub(super) const SPEC: Builtin = Builtin {
 const PERSONALIZE_CLUSTERS: usize = 4;
 
 pub(super) fn run(ctx: &JobContext) -> Result<()> {
-    use crate::services::sections::{generate, taste};
-
     let state = &ctx.state;
     let llm = crate::infra::llm::from_settings(&state.settings);
     if !llm.available() {
@@ -27,85 +27,145 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
         return Ok(());
     }
     ctx.info(format!("personalizing with {}", llm.describe()));
-    let max_tokens = crate::services::llm::localized_reply_budget(&state.settings, 64);
     state.vectors.refresh_if_stale(&state.db)?;
-    let vocabulary = crate::db::catalogue_genres(&state.db).unwrap_or_default();
-
+    let pass = Pass {
+        ctx,
+        llm: llm.as_ref(),
+        max_tokens: crate::services::llm::localized_reply_budget(&state.settings, 64),
+        vocabulary: crate::db::catalogue_genres(&state.db).unwrap_or_default(),
+    };
     let users = crate::db::all_users_with_lang(&state.db)?;
-    let total = users.len();
-    let mut generated = 0usize;
-    for (i, (uid, lang)) in users.iter().enumerate() {
-        if ctx.cancelled() {
-            ctx.warn("cancellation requested stopping");
-            break;
-        }
-        ctx.progress(i + 1, total);
+    let tally = pass.every(&users)?;
+    finish(ctx, &tally, users.len())
+}
 
+struct Pass<'a> {
+    ctx: &'a JobContext,
+    llm: &'a dyn LlmClient,
+    max_tokens: u32,
+    vocabulary: Vec<String>,
+}
+
+#[derive(Default)]
+struct Tally {
+    asked: usize,
+    named: usize,
+}
+
+enum Outcome {
+    Skipped,
+    Named,
+    Unanswered,
+}
+
+impl Pass<'_> {
+    fn every(&self, users: &[(String, Option<String>)]) -> Result<Tally> {
+        let mut tally = Tally::default();
+        for (i, (uid, lang)) in users.iter().enumerate() {
+            if self.ctx.cancelled() {
+                self.ctx.warn("cancellation requested stopping");
+                break;
+            }
+            self.ctx.progress(i + 1, users.len());
+            match self.user(uid, lang.as_deref())? {
+                Outcome::Skipped => {}
+                Outcome::Named => {
+                    tally.asked += 1;
+                    tally.named += 1;
+                }
+                Outcome::Unanswered => tally.asked += 1,
+            }
+        }
+        Ok(tally)
+    }
+
+    fn user(&self, uid: &str, lang: Option<&str>) -> Result<Outcome> {
+        let state = &self.ctx.state;
         let watched = crate::db::recent_watched_ids(&state.db, uid).unwrap_or_default();
         let clusters = taste::cluster(&state.db, &state.vectors, &watched, PERSONALIZE_CLUSTERS);
         if clusters.is_empty() {
-            let embedded = state.vectors.vectors_for(&watched).len();
-            ctx.debug(format!(
-                "{}: {} watched / {} with embeddings (< {} required) skipping",
-                short_id(uid),
-                watched.len(),
-                embedded,
-                taste::MIN_WATCHED
-            ));
-            continue;
+            self.skip(uid, &watched);
+            return Ok(Outcome::Skipped);
         }
-        let locale = lang
-            .as_deref()
-            .and_then(crate::i18n::normalize)
-            .unwrap_or(crate::i18n::DEFAULT_LOCALE);
-        let prev = crate::db::get_user_taste(&state.db, uid)
-            .ok()
-            .flatten()
-            .and_then(|(p, _)| p);
-        let (system, user) =
-            generate::build_prompt(locale, prev.as_deref(), &clusters, &vocabulary);
-        ctx.debug(format!(
+        let (system, user) = self.prompt(uid, lang, &clusters);
+        self.ctx.debug(format!(
             "{}: {} taste clusters → {} ({} prompt chars)",
             short_id(uid),
             clusters.len(),
-            llm.describe(),
+            self.llm.describe(),
             system.len() + user.len()
         ));
-
-        match llm.complete(&system, &user, max_tokens) {
-            Ok(reply) => match generate::parse_response(&reply, &vocabulary) {
-                Ok((profile, sections)) if !sections.is_empty() => {
-                    let json = serde_json::to_string(&sections).unwrap_or_else(|_| "[]".into());
-                    crate::db::set_user_taste(&state.db, uid, Some(&profile), &json)?;
-                    generated += 1;
-                    ctx.info(format!("{}: {} sections", short_id(uid), sections.len()));
-                }
-                Ok(_) => ctx.error(format!(
-                    "{}: model returned no usable sections reply: {}",
-                    short_id(uid),
-                    snippet(&reply)
-                )),
-                Err(e) => ctx.error(format!(
-                    "{}: could not parse model reply: {e} reply: {}",
-                    short_id(uid),
-                    snippet(&reply)
-                )),
-            },
-            Err(e) => ctx.error(format!("{}: LLM request failed: {e:#}", short_id(uid))),
+        match self.llm.complete(&system, &user, self.max_tokens) {
+            Ok(reply) => self.keep(uid, &reply),
+            Err(e) => {
+                self.ctx
+                    .error(format!("{}: LLM request failed: {e:#}", short_id(uid)));
+                Ok(Outcome::Unanswered)
+            }
         }
     }
 
-    finish(ctx, generated, total);
-    Ok(())
+    fn prompt(
+        &self,
+        uid: &str,
+        lang: Option<&str>,
+        clusters: &[taste::Cluster],
+    ) -> (String, String) {
+        let locale = lang
+            .and_then(crate::i18n::normalize)
+            .unwrap_or(crate::i18n::DEFAULT_LOCALE);
+        let prev = crate::db::get_user_taste(&self.ctx.state.db, uid)
+            .ok()
+            .flatten()
+            .and_then(|(p, _)| p);
+        generate::build_prompt(locale, prev.as_deref(), clusters, &self.vocabulary)
+    }
+
+    fn skip(&self, uid: &str, watched: &[String]) {
+        let embedded = self.ctx.state.vectors.vectors_for(watched).len();
+        self.ctx.debug(format!(
+            "{}: {} watched / {} with embeddings (< {} required) skipping",
+            short_id(uid),
+            watched.len(),
+            embedded,
+            taste::MIN_WATCHED
+        ));
+    }
+
+    fn keep(&self, uid: &str, reply: &str) -> Result<Outcome> {
+        let problem = match generate::parse_response(reply, &self.vocabulary) {
+            Ok((profile, sections)) if !sections.is_empty() => {
+                let json = serde_json::to_string(&sections).unwrap_or_else(|_| "[]".into());
+                crate::db::set_user_taste(&self.ctx.state.db, uid, Some(&profile), &json)?;
+                self.ctx
+                    .info(format!("{}: {} sections", short_id(uid), sections.len()));
+                return Ok(Outcome::Named);
+            }
+            Ok(_) => "model returned no usable sections".to_owned(),
+            Err(e) => format!("could not parse model reply: {e}"),
+        };
+        self.ctx.error(format!(
+            "{}: {problem} reply: {}",
+            short_id(uid),
+            snippet(reply)
+        ));
+        Ok(Outcome::Unanswered)
+    }
 }
 
-fn finish(ctx: &JobContext, generated: usize, total: usize) {
-    ctx.info(format!("personalized {generated}/{total} users"));
+fn finish(ctx: &JobContext, tally: &Tally, total: usize) -> Result<()> {
+    ctx.info(format!("personalized {}/{total} users", tally.named));
     crate::services::sections::embed_phrases(&ctx.state);
-    // Tell live clients to refetch the home screen with their new rows.
     ctx.state
         .events
         .publish(crate::infra::events::ServerEvent::LibraryUpdated);
+    if tally.asked > 0 && tally.named == 0 {
+        anyhow::bail!(
+            "the model gave no usable answer for any account ({} asked)",
+            tally.asked
+        );
+    }
+    Ok(())
 }
 
 fn short_id(id: &str) -> &str {
@@ -258,12 +318,72 @@ mod tests {
             FakeLlm::failing(500),                               // provider down
         ] {
             bad.configure(&state);
-            run(&JobContext::for_test(state.clone())).unwrap();
+            let failed = run(&JobContext::for_test(state.clone()));
+            assert!(failed.is_err());
             let (profile, _) = crate::db::get_user_taste(&state.db, &user)
                 .unwrap()
                 .unwrap();
             assert_eq!(profile.as_deref(), Some("Previously known"));
         }
+    }
+
+    #[test]
+    fn a_pass_no_account_got_an_answer_for_fails_and_says_how_many_were_asked() {
+        let state = test_state();
+        let user = user_of(&state);
+        seed_history(&state, &user);
+        let llm = FakeLlm::failing(503);
+        llm.configure(&state);
+
+        let error = run(&JobContext::for_test(state.clone())).unwrap_err();
+
+        assert_eq!(
+            error.to_string(),
+            "the model gave no usable answer for any account (1 asked)"
+        );
+        assert_eq!(llm.requests().len(), 1);
+    }
+
+    #[test]
+    fn one_answered_account_is_enough_for_the_pass_to_succeed() {
+        let state = test_state();
+        let ana = user_of(&state);
+        let bo = kroma_db::create_user(&state.db, "bo@t.dev", "Bo", "h", &[])
+            .unwrap()
+            .id;
+        seed_history(&state, &ana);
+        for n in 0..8 {
+            seed_play(
+                &state,
+                &bo,
+                &format!("itm-{n}"),
+                crate::test_support::now_secs() - n,
+            );
+        }
+        let calls = std::sync::atomic::AtomicUsize::new(0);
+        let llm = FakeLlm::routed(move |_| {
+            match calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst) {
+                0 => (503, serde_json::json!({ "error": "busy" })),
+                _ => (
+                    200,
+                    serde_json::json!({ "choices": [{ "message": { "content": GOOD_REPLY } }] }),
+                ),
+            }
+        });
+        llm.configure(&state);
+
+        run(&JobContext::for_test(state.clone())).unwrap();
+
+        let named = [&ana, &bo]
+            .into_iter()
+            .filter(|user| {
+                crate::db::get_user_taste(&state.db, user)
+                    .unwrap()
+                    .is_some()
+            })
+            .count();
+        assert_eq!(named, 1);
+        assert_eq!(llm.requests().len(), 2);
     }
 
     #[test]
