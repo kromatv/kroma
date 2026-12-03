@@ -40,7 +40,7 @@ describe('CommandMenuButton', () => {
     show(<CommandMenuButton />);
     const button = await screen.findByRole('button', { name: 'Quick access' });
 
-    fireEvent.mouseEnter(button.parentElement as HTMLElement);
+    fireEvent.pointerMove(button, { pointerType: 'mouse' });
 
     expect((await screen.findByRole('tooltip')).textContent).toMatch(/Quick access .*K$/);
   });
