@@ -2,17 +2,25 @@ import { useStyles } from '#ui/core/styles';
 import { fontSizes as textSizes } from '#ui/core/tokens';
 
 import type { TextDirection } from '@kromatv/i18n';
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  type RefObject,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { styles } from '#ui/core';
 import { classes } from '#ui/lib/classed';
 import { useDirection } from '#ui/lib/direction';
-import { webWindow } from '#ui/lib/dom';
+import { followWindow } from '#ui/lib/anchored-panel';
 import { OVERLAY_Z } from '#ui/lib/overlay-z';
 import { Portal } from '#ui/lib/portal.component';
 import type { AnchorSide } from '#ui/lib/place-beside';
 import type { TooltipProps } from './tooltip-props';
+import { useTooltipTrigger } from './tooltip-trigger.hook';
 
-const SHOW_DELAY_MS = 300;
 const GAP = 8;
 const ROOM_ABOVE = 48;
 
@@ -83,65 +91,30 @@ const sDefinition = styles({
     gap: 8,
   },
 });
+function spotOf(
+  box: RefObject<HTMLSpanElement | null>,
+  side: AnchorSide,
+  direction: TextDirection,
+): Spot | null {
+  const rect = box.current?.getBoundingClientRect();
+  return rect ? spotBeside(rect, side, direction) : null;
+}
+
+function useFollowedSpot(place: (() => Spot | null) | null): Spot | null {
+  const [spot, setSpot] = useState<Spot | null>(null);
+  const settle = useEffectEvent(() => setSpot(place?.() ?? null));
+  const open = place !== null;
+  useLayoutEffect(() => (open ? followWindow(() => settle()) : undefined), [open]);
+  return open ? spot : null;
+}
+
 function TooltipBubble({ label, side = 'top', shortcut, children }: Readonly<TooltipProps>) {
   const s = useStyles(sDefinition);
   const direction = useDirection();
-
   const id = useId();
   const box = useRef<HTMLSpanElement>(null);
-  const [spot, setSpot] = useState<Spot | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const show = () => {
-    if (timer.current) {
-      clearTimeout(timer.current);
-    }
-    timer.current = setTimeout(() => {
-      const rect = box.current?.getBoundingClientRect();
-      if (rect) {
-        setSpot(spotBeside(rect, side, direction));
-      }
-    }, SHOW_DELAY_MS);
-  };
-  const hide = () => {
-    if (timer.current) {
-      clearTimeout(timer.current);
-    }
-    timer.current = null;
-    setSpot(null);
-  };
-
-  useEffect(
-    () => () => {
-      if (timer.current) {
-        clearTimeout(timer.current);
-      }
-    },
-    [],
-  );
-
-  const shown = spot !== null;
-  useEffect(() => {
-    if (!shown) {
-      return undefined;
-    }
-    const settle = () => {
-      const rect = box.current?.getBoundingClientRect();
-      if (rect) {
-        setSpot(spotBeside(rect, side, direction));
-      }
-    };
-    const view = webWindow();
-    if (!view) {
-      return undefined;
-    }
-    view.addEventListener('resize', settle);
-    view.addEventListener('scroll', settle, true);
-    return () => {
-      view.removeEventListener('resize', settle);
-      view.removeEventListener('scroll', settle, true);
-    };
-  }, [shown, side, direction]);
+  const { open, triggerProps } = useTooltipTrigger();
+  const spot = useFollowedSpot(open ? () => spotOf(box, side, direction) : null);
 
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the wrapper only watches hover/focus travelling through it; the child stays the interactive element.
@@ -150,10 +123,7 @@ function TooltipBubble({ label, side = 'top', shortcut, children }: Readonly<Too
       className={classes(s.wrap)}
       data-hoverable="true"
       aria-describedby={spot ? id : undefined}
-      onMouseEnter={show}
-      onMouseLeave={hide}
-      onFocusCapture={show}
-      onBlurCapture={hide}
+      {...triggerProps}
     >
       {children}
       {spot ? <Bubble id={id} label={label} shortcut={shortcut} spot={spot} /> : null}

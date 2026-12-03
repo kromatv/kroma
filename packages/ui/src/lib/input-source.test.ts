@@ -19,6 +19,25 @@ describe('input source ownership', () => {
     }
   });
 
+  it('remembers whether the last key walked the focus', () => {
+    const source = createInputSource();
+    const stop = source.retain();
+    const after = (event: Event) => {
+      window.dispatchEvent(event);
+      return source.focusWalked();
+    };
+    try {
+      expect(source.focusWalked()).toBe(false);
+      expect(after(new KeyboardEvent('keydown', { key: 'Tab' }))).toBe(true);
+      expect(after(new KeyboardEvent('keydown', { key: 'Escape' }))).toBe(false);
+      expect(after(new KeyboardEvent('keydown', { key: 'ArrowLeft' }))).toBe(true);
+      expect(after(new Event('pointerdown'))).toBe(false);
+      expect(after(new KeyboardEvent('keydown', { key: 'Tab', metaKey: true }))).toBe(false);
+    } finally {
+      stop();
+    }
+  });
+
   it('keeps nested hosts listening until their last lease ends', () => {
     const source = createInputSource();
     const first = source.retain();

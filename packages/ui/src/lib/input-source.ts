@@ -20,49 +20,73 @@ export interface InputSourceOptions {
 }
 
 const NO_STOP = () => {};
+const POINTER_KINDS = ['mousemove', 'wheel', 'pointerdown'];
+const WALKING_KEYS = new Set(['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+
+function walksFocus(event: KeyboardEvent): boolean {
+  return WALKING_KEYS.has(event.key) && !event.altKey && !event.ctrlKey && !event.metaKey;
+}
+
+interface Modality {
+  pointerDrove: boolean;
+  walked: boolean;
+}
+
+function listen(modality: Modality): () => void {
+  const win = webWindow();
+  const pointer = () => {
+    modality.pointerDrove = true;
+    modality.walked = false;
+  };
+  const keys = (event: KeyboardEvent) => {
+    modality.pointerDrove = false;
+    modality.walked = walksFocus(event);
+  };
+  const pointerOptions = { capture: true, passive: true };
+  for (const kind of POINTER_KINDS) {
+    win?.addEventListener(kind, pointer, pointerOptions);
+  }
+  win?.addEventListener('keydown', keys, true);
+  return () => {
+    for (const kind of POINTER_KINDS) {
+      win?.removeEventListener(kind, pointer, true);
+    }
+    win?.removeEventListener('keydown', keys, true);
+  };
+}
+
+function once(release: () => void): () => void {
+  let released = false;
+  return () => {
+    if (!released) {
+      released = true;
+      release();
+    }
+  };
+}
 
 /** Pointer modality and its listeners have the same lifetime as their host. */
 export function createInputSource({ pointerShowsFocus = false }: InputSourceOptions = {}) {
-  let pointerDrove = false;
+  const modality: Modality = { pointerDrove: false, walked: false };
   let holds = 0;
   let stop = NO_STOP;
   return {
-    pointerDriving: () => pointerDrove,
-    focusHidden: () => pointerDrove && !pointerShowsFocus,
+    pointerDriving: () => modality.pointerDrove,
+    focusHidden: () => modality.pointerDrove && !pointerShowsFocus,
+    focusWalked: () => modality.walked,
     retain() {
       holds += 1;
       if (holds === 1) {
-        const win = webWindow();
-        const pointer = () => {
-          pointerDrove = true;
-        };
-        const keys = () => {
-          pointerDrove = false;
-        };
-        const pointerOptions = { capture: true, passive: true };
-        for (const kind of ['mousemove', 'wheel', 'pointerdown']) {
-          win?.addEventListener(kind, pointer, pointerOptions);
-        }
-        win?.addEventListener('keydown', keys, true);
-        stop = () => {
-          for (const kind of ['mousemove', 'wheel', 'pointerdown']) {
-            win?.removeEventListener(kind, pointer, true);
-          }
-          win?.removeEventListener('keydown', keys, true);
-        };
+        stop = listen(modality);
       }
-      let released = false;
-      return () => {
-        if (released) {
-          return;
-        }
-        released = true;
+      return once(() => {
         holds -= 1;
         if (holds === 0) {
           stop();
-          pointerDrove = false;
+          modality.pointerDrove = false;
+          modality.walked = false;
         }
-      };
+      });
     },
   };
 }
@@ -84,4 +108,10 @@ export function usePointerDriving(): () => boolean {
 }
 export function useFocusHidden(): () => boolean {
   return useInputSource().focusHidden;
+}
+/** Whether the last input was a key that walks the focus (Tab or an arrow), so
+ *  a focus landing now is one the viewer moved there, not one a closing menu or
+ *  dialog handed back. */
+export function useFocusWalked(): () => boolean {
+  return useInputSource().focusWalked;
 }

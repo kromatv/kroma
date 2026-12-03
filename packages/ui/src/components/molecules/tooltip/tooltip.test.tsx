@@ -14,7 +14,18 @@ function hoverOn(element: Element | null) {
   if (!element) {
     throw new Error('nothing to hover');
   }
-  fireEvent.mouseEnter(element);
+  fireEvent.pointerMove(element, { pointerType: 'mouse' });
+}
+
+function wait() {
+  act(() => {
+    vi.advanceTimersByTime(SHOW_DELAY_MS);
+  });
+}
+
+function showOver(child: ReactNode = <button type="button">open</button>) {
+  render(<Tooltip label="Quick access">{child}</Tooltip>);
+  return screen.getByRole('button');
 }
 
 function hoverAt(top: number) {
@@ -133,5 +144,81 @@ describe('Tooltip', () => {
     });
 
     expect(screen.getByRole('tooltip').textContent).toBe('This feature is currently unavailable');
+  });
+
+  it('never shows for a tap, which a phone also reports as a mouse', () => {
+    const button = showOver();
+
+    fireEvent.pointerDown(button, { pointerType: 'touch' });
+    fireEvent.pointerUp(button, { pointerType: 'touch' });
+    fireEvent.mouseEnter(button);
+    fireEvent.mouseMove(button);
+    fireEvent.click(button);
+    wait();
+
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('waits for a pointer at rest to move, when the page slides under it', () => {
+    const button = showOver();
+
+    fireEvent.pointerEnter(button, { pointerType: 'mouse' });
+    wait();
+    const atRest = screen.queryByRole('tooltip');
+    hoverOn(button);
+    wait();
+
+    expect(atRest).toBeNull();
+    expect(screen.getByRole('tooltip')).toBeTruthy();
+  });
+
+  it('goes away on a press and stays away until the pointer leaves', () => {
+    const button = showOver();
+    hoverOn(button);
+    wait();
+
+    fireEvent.pointerDown(button, { pointerType: 'mouse' });
+    hoverOn(button);
+    wait();
+    const pressed = screen.queryByRole('tooltip');
+    fireEvent.pointerLeave(button, { pointerType: 'mouse' });
+    hoverOn(button);
+    wait();
+
+    expect(pressed).toBeNull();
+    expect(screen.getByRole('tooltip')).toBeTruthy();
+  });
+
+  it.each([
+    ['shows when Tab walks the focus onto its child', { key: 'Tab' }, true],
+    ['shows when an arrow walks the focus onto its child', { key: 'ArrowDown' }, true],
+    ['stays down when Escape closes a dialog that hands the focus back', { key: 'Escape' }, false],
+    [
+      'stays down when a browser shortcut brings the focus back',
+      { key: 'Tab', ctrlKey: true },
+      false,
+    ],
+  ])('%s', (_case, key, shows) => {
+    const button = showOver();
+
+    fireEvent.keyDown(document.body, key);
+    act(() => {
+      button.focus();
+    });
+    wait();
+
+    expect(screen.queryByRole('tooltip') !== null).toBe(shows);
+  });
+
+  it('stays down when a press elsewhere hands the focus back', () => {
+    const button = showOver();
+
+    fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+    act(() => {
+      button.focus();
+    });
+    wait();
+
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 });
