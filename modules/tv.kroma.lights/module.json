@@ -4,12 +4,12 @@
   "id": "tv.kroma.lights",
   "name": "Lights",
   "version": "0.1.0",
-  "description": "Tells your home automation what plays on each television, room by room: Home Assistant and any webhook hear when a title starts, pauses, reaches its credits and ends.",
+  "description": "Dims the Hue lights of a television's room and tells your home automation what plays on it: Home Assistant and any webhook hear when a title starts, pauses, reaches its credits and ends.",
   "tagline": "Dim the lights when the film starts.",
   "translations": {
     "fr": {
       "name": "Lumières",
-      "description": "Dit à votre domotique ce qui passe sur chaque télévision, pièce par pièce : Home Assistant et tout webhook savent quand un titre démarre, se met en pause, arrive au générique et se termine.",
+      "description": "Baisse les lumières Hue de la pièce d'une télévision et dit à votre domotique ce qui y passe : Home Assistant et tout webhook savent quand un titre démarre, se met en pause, arrive au générique et se termine.",
       "tagline": "Les lumières baissent quand le film commence."
     }
   },
@@ -57,8 +57,14 @@
         {
           "purpose": "webhook",
           "to": ["setting:webhookUrl"]
+        },
+        {
+          "purpose": "hue",
+          "to": ["lan"],
+          "ports": [443]
         }
-      ]
+      ],
+      "discovery": ["ssdp"]
     }
   }
 }

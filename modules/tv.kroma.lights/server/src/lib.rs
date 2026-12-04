@@ -4,8 +4,11 @@
 use kroma::db::{Migrations, Step};
 use kroma::prelude::*;
 
+mod bridge;
 mod devices;
+mod hue;
 mod relay;
+mod rules;
 mod viewing;
 
 const SCHEMA: Migrations = kroma::migrations!();
@@ -14,7 +17,20 @@ pub struct LightsModule;
 
 impl Module for LightsModule {
     fn routes(&self) -> Routes {
-        routes![devices::list, devices::place, relay::rehearse]
+        routes![
+            devices::list,
+            devices::place,
+            relay::rehearse,
+            bridge::search,
+            bridge::pair,
+            bridge::bridge,
+            bridge::unpair,
+            bridge::groups,
+            rules::rules,
+            rules::add_rule,
+            rules::remove_rule,
+            rules::cinema,
+        ]
     }
 
     fn events(&self) -> Events {
