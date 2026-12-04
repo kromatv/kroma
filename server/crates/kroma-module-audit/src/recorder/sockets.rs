@@ -1,8 +1,9 @@
 use kroma_egress::lan::{place_of, spreads, Place};
+use kroma_http::address::named_hosts;
 use kroma_module_manifest::{host_matches, Connect};
 use kroma_module_supervisor::{SocketAsk, SocketRefused, SocketRules};
 
-use super::{hosts_named, Connection, Recorder, REFUSAL};
+use super::{Connection, Recorder, REFUSAL};
 
 fn refused() -> SocketRefused {
     SocketRefused {
@@ -15,7 +16,7 @@ impl Recorder {
     fn names(&self, to: &str, hosts: &[String]) -> bool {
         match to.strip_prefix("setting:") {
             Some(key) => {
-                let named = self.settings.get(key).map(hosts_named).unwrap_or_default();
+                let named = self.settings.get(key).map(named_hosts).unwrap_or_default();
                 hosts.iter().any(|host| named.iter().any(|n| n.eq_ignore_ascii_case(host)))
             }
             None => hosts.iter().any(|host| host_matches(to, host)),

@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Mutex, PoisonError};
 
-use kroma_http::address::web_target;
+use kroma_http::address::{named_hosts, web_target};
 use kroma_module_host::{NetworkAction, NetworkAnswer, NetworkAsk, NetworkFlow, NetworkPolicy};
 use kroma_module_manifest::{Attempt, Permissions, Proto};
 use kroma_module_supervisor::Asked;
@@ -69,7 +69,7 @@ impl Recorder {
         let scheme = if ask.https { "https" } else { "http" };
         let local = web_target(&format!("{scheme}://{}:{}", ask.host, ask.port))
             .is_some_and(|target| target.is_local());
-        let named = |key: &str| self.settings.get(key).map(hosts_named).unwrap_or_default();
+        let named = |key: &str| self.settings.get(key).map(named_hosts).unwrap_or_default();
         permissions.allows_connect(
             &Attempt {
                 purpose: &ask.purpose,
@@ -80,14 +80,6 @@ impl Recorder {
             },
             &named,
         )
-    }
-}
-
-fn hosts_named(value: &Value) -> Vec<String> {
-    match value {
-        Value::String(url) => web_target(url).map(|target| target.host).into_iter().collect(),
-        Value::Array(urls) => urls.iter().flat_map(hosts_named).collect(),
-        _ => Vec::new(),
     }
 }
 

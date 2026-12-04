@@ -2,9 +2,8 @@
 
 use std::sync::Arc;
 
-use kroma_http::address::{web_target, WebTarget};
+use kroma_http::address::{named_hosts, WebTarget};
 use kroma_module_manifest::{Attempt, Listen, Permissions, Proto, Reach};
-use serde_json::Value;
 
 use super::Network;
 
@@ -48,20 +47,9 @@ impl Network {
     }
 
     pub(super) fn named_by(&self, caller: &str, key: &str) -> Vec<String> {
-        let mut hosts = hosts_named(&self.settings.get(key));
-        hosts.extend(hosts_named(&self.settings.get(&format!("{caller}/{key}"))));
+        let mut hosts = named_hosts(&self.settings.get(key));
+        hosts.extend(named_hosts(&self.settings.get(&format!("{caller}/{key}"))));
         hosts
-    }
-}
-
-pub(super) fn hosts_named(value: &Value) -> Vec<String> {
-    match value {
-        Value::String(url) => web_target(url)
-            .map(|target| target.host)
-            .into_iter()
-            .collect(),
-        Value::Array(urls) => urls.iter().flat_map(hosts_named).collect(),
-        _ => Vec::new(),
     }
 }
 
