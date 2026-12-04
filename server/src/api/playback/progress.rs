@@ -54,7 +54,7 @@ pub async fn save_progress(
     Json(json!({ "watched": watched })).into_response()
 }
 
-async fn item_marks(state: &SharedState, item_id: &str) -> Result<ItemMarks, Response> {
+pub(super) async fn item_marks(state: &SharedState, item_id: &str) -> Result<ItemMarks, Response> {
     if let Some(marks) = state.progress.cached_marks(item_id) {
         return Ok(marks);
     }

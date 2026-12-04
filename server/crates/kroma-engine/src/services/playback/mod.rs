@@ -5,6 +5,8 @@
 mod network;
 mod registry;
 mod snapshot;
+mod viewings;
 
 pub use network::*;
 pub use registry::*;
+pub use viewings::{Device, Ending, Playhead, Viewing, Viewings};

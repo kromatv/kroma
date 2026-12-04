@@ -111,7 +111,9 @@ pub fn deliver(state: SharedState, supervisor: Arc<Supervisor>, subs: Arc<Subscr
             }
             // Addressed events are one user's business (a notification), and a
             // module is not a user. Only broadcasts are delivered.
-            let payload = envelope.payload_unrouted();
+            let Some(payload) = envelope.payload_for_modules() else {
+                continue;
+            };
             for (module_id, topic) in deliveries(payload, &subs) {
                 post_event(&supervisor, &module_id, &topic, payload);
             }

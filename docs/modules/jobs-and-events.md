@@ -77,6 +77,20 @@ fires. These are the topics worth taking:
 | `job.finished` | `key`, `runId`, `status` | that run ended |
 | `request.updated` | `id`, `status` | a request moved |
 | `report.updated` | `id`, `status` | a report moved |
+| `viewing.started` | a viewing, below | a player began a title |
+| `viewing.paused` | a viewing | its pause has lasted three seconds |
+| `viewing.resumed` | a viewing | it plays again after such a pause |
+| `viewing.credits` | a viewing | it reached the title's credits |
+| `viewing.ended` | a viewing | it stopped past the credits or the played threshold |
+| `viewing.stopped` | a viewing | it stopped short of them, or its player went silent |
+
+A viewing is one player playing one title: `sessionId`, `device` (its `id`
+in the account's device list when the server knows it, and the `name` its
+player gave), `itemId`, `kind` (`movie`, `episode` or `video`), `positionMs`,
+`durationMs`, and `home`, whether the device is in the server's house, as
+[TV pairing](../tv-pairing.md#the-house-the-server-sits-in) places a television. It names no account. Only
+modules hear the `viewing.*` topics; no client does. A brief pause tells
+nothing, so a module that dims the lights does not flicker with every one.
 
 The full set is `ServerEvent` in
 [`server_event.rs`](../../server/crates/kroma-engine/src/infra/events/server_event.rs).

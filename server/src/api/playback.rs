@@ -13,6 +13,7 @@ mod not_interested;
 mod progress;
 mod reactions;
 mod up_next;
+mod viewing;
 mod watch_state;
 
 /// Playback progress / resume, watched markers, "Ma liste", what a person said

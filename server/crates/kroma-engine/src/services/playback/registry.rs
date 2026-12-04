@@ -19,9 +19,9 @@ pub use history::record;
 use history::unix_now;
 
 // Clients heartbeat every ~10s, so this tolerates a couple of missed beats.
-const SESSION_TTL: Duration = Duration::from_secs(30);
+pub(super) const SESSION_TTL: Duration = Duration::from_secs(30);
 const PLAYING: &str = "playing";
-const REAP_INTERVAL: Duration = Duration::from_secs(10);
+pub(super) const REAP_INTERVAL: Duration = Duration::from_secs(10);
 
 pub struct Ping {
     pub session_id: String,

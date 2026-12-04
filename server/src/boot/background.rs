@@ -27,6 +27,7 @@ pub async fn spawn(state: &state::SharedState) {
         .playback
         .spawn_reaper(state.db.clone(), state.events.clone());
     state.cast.spawn_reaper(state.events.clone());
+    state.viewings.spawn_reaper();
     state.metrics.spawn_sampler();
     state.network.clone().spawn_flusher();
     state.progress.clone().spawn_writer();
