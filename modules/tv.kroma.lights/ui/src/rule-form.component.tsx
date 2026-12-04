@@ -62,17 +62,19 @@ function Moment({ draft, change }: Readonly<{ draft: Draft; change: Change }>) {
   const t = useT();
 
   return (
-    <Select.Root
-      label={t('lights.when')}
-      placeholder={t('lights.pickEvent')}
-      value={draft.event}
-      onValueChange={(event) => change({ event })}
-    >
-      <Select.Trigger size="sm" block />
-      {EVENTS.map((one) => (
-        <Select.Item key={one} value={one} label={eventName(t, one)} />
-      ))}
-    </Select.Root>
+    <Field.Root label={t('lights.when')} size="sm">
+      <Select.Root
+        label={t('lights.when')}
+        placeholder={t('lights.pickEvent')}
+        value={draft.event}
+        onValueChange={(event) => change({ event })}
+      >
+        <Select.Trigger size="sm" block />
+        {EVENTS.map((one) => (
+          <Select.Item key={one} value={one} label={eventName(t, one)} />
+        ))}
+      </Select.Root>
+    </Field.Root>
   );
 }
 
@@ -110,21 +112,23 @@ function EffectPicker({
   const t = useT();
 
   return (
-    <Select.Root
-      label={t('lights.then')}
-      value={action}
-      onValueChange={(next) => change({ action: next })}
-    >
-      <Select.Trigger size="sm" block />
-      <Select.Item value={BRIGHTNESS} label={t('lights.setBrightness')} />
-      {group.scenes.map((one) => (
-        <Select.Item
-          key={one.id}
-          value={one.id}
-          label={t('lights.sceneNamed', { scene: one.name })}
-        />
-      ))}
-    </Select.Root>
+    <Field.Root label={t('lights.then')} size="sm">
+      <Select.Root
+        label={t('lights.then')}
+        value={action}
+        onValueChange={(next) => change({ action: next })}
+      >
+        <Select.Trigger size="sm" block />
+        <Select.Item value={BRIGHTNESS} label={t('lights.setBrightness')} />
+        {group.scenes.map((one) => (
+          <Select.Item
+            key={one.id}
+            value={one.id}
+            label={t('lights.sceneNamed', { scene: one.name })}
+          />
+        ))}
+      </Select.Root>
+    </Field.Root>
   );
 }
 

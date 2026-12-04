@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/module-sdk';
-import { Box, Button, Row, Select, Surface, Text } from '@kromatv/ui/kit';
+import { Box, Button, Field, Row, Select, Surface, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import {
   type HueGroup,
@@ -77,17 +77,19 @@ function LightPicker({
   const t = useT();
 
   return (
-    <Select.Root
-      label={t('lights.light')}
-      placeholder={t('lights.pickLight')}
-      value={light}
-      onValueChange={onPick}
-    >
-      <Select.Trigger size="sm" block />
-      {groups.map((one) => (
-        <Select.Item key={one.id} value={one.id} label={one.name} />
-      ))}
-    </Select.Root>
+    <Field.Root label={t('lights.light')} size="sm">
+      <Select.Root
+        label={t('lights.light')}
+        placeholder={t('lights.pickLight')}
+        value={light}
+        onValueChange={onPick}
+      >
+        <Select.Trigger size="sm" block />
+        {groups.map((one) => (
+          <Select.Item key={one.id} value={one.id} label={one.name} />
+        ))}
+      </Select.Root>
+    </Field.Root>
   );
 }
 
