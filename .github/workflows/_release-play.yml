@@ -62,22 +62,48 @@ jobs:
           echo 'ready=true' >> "$GITHUB_OUTPUT"
           echo "mobile: $PLAY_MOBILE_TRACK; TV: $PLAY_TV_TRACK"
 
-      - name: Download mobile bundle
+      - name: Space releases on main
+        id: spacing
         if: steps.configuration.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ON_MAIN_PUSH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        run: |
+          if [[ "$ON_MAIN_PUSH" != true ]]; then
+            echo 'due=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          since=$(date -u -d '-2 hours' +%FT%TZ)
+          runs=$(gh api "repos/$GH_REPO/actions/workflows/release.yml/runs?branch=main&event=push&created=%3E%3D$since&per_page=30" \
+            --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | .id")
+          for run in $runs; do
+            released=$(gh api "repos/$GH_REPO/actions/runs/$run/jobs?per_page=100" \
+              --jq '.jobs[] | select(.name | endswith("Mobile + Android TV releases")) | .steps[] | select(.name == "Release Android TV" and .conclusion == "success") | .name')
+            if [[ -n "$released" ]]; then
+              echo "::notice::Run $run released to Google Play less than two hours ago. Play caps the edits an app may save each day, so this bundle stays a build artifact."
+              echo 'due=false' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo 'due=true' >> "$GITHUB_OUTPUT"
+
+      - name: Download mobile bundle
+        if: steps.configuration.outputs.ready == 'true' && steps.spacing.outputs.due == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: kroma-mobile-aab
           path: play/mobile
 
       - name: Download Android TV bundle
-        if: steps.configuration.outputs.ready == 'true'
+        if: steps.configuration.outputs.ready == 'true' && steps.spacing.outputs.due == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: kroma-androidtv-aab
           path: play/tv
 
       - name: Release mobile
-        if: steps.configuration.outputs.ready == 'true'
+        if: steps.configuration.outputs.ready == 'true' && steps.spacing.outputs.due == 'true'
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -88,7 +114,7 @@ jobs:
           status: completed
 
       - name: Release Android TV
-        if: steps.configuration.outputs.ready == 'true'
+        if: steps.configuration.outputs.ready == 'true' && steps.spacing.outputs.due == 'true'
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
