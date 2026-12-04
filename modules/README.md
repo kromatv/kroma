@@ -66,6 +66,8 @@ server built from source when none is running.
   and the core settings a module reaches.
 - [Run jobs and react to events](../docs/modules/jobs-and-events.md)
 - [Notify people](../docs/modules/notifications.md)
+- [Reach a device in a television's home](../docs/modules/television-network.md):
+  an HTTPS request a signed-in television makes on its own network.
 - [Translate a module](../docs/modules/strings.md)
 - [Test a module](../docs/modules/testing.md): `TestApp`, `FakeUpstream`,
   conformance, and the page's tests.

@@ -5,7 +5,7 @@ use std::sync::Arc;
 use axum::http::StatusCode;
 use axum::response::Response;
 use kroma_module_host::{json_error, Event, HostCtx};
-use kroma_module_wire::{Permission, User};
+use kroma_module_wire::{LanFailure, Permission, PinnedAnswer, PinnedRequest, User};
 
 use crate::remote_host::RemoteHost;
 
@@ -162,6 +162,36 @@ impl HostCtx for RemoteHost {
             .and_then(|response| response.ensure_ok())
             .and_then(|response| response.json())
             .unwrap_or(kroma_module_host::NetworkSeal::Down)
+    }
+
+    fn lan_televisions(&self) -> Vec<String> {
+        self.callback()
+            .get_json::<serde_json::Value>(&self.host_url("lan"))
+            .ok()
+            .and_then(|listening| {
+                serde_json::from_value(listening.get("televisions")?.clone()).ok()
+            })
+            .unwrap_or_default()
+    }
+
+    fn lan_request(
+        &self,
+        device: &str,
+        request: &PinnedRequest,
+    ) -> Result<PinnedAnswer, LanFailure> {
+        let ask = serde_json::json!({ "television": device, "request": request });
+        let answer = self
+            .callback()
+            .post_json(&self.host_url("lan"), &ask)
+            .map_err(|_| LanFailure::Unreachable)?;
+        if answer.status == 200 {
+            return answer.json().map_err(|_| LanFailure::Unreachable);
+        }
+        Err(answer
+            .json::<serde_json::Value>()
+            .ok()
+            .and_then(|failed| serde_json::from_value(failed.get("failure")?.clone()).ok())
+            .unwrap_or(LanFailure::Unreachable))
     }
 
     fn library_folders(&self) -> Vec<kroma_module_host::LibraryFolders> {

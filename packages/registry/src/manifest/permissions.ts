@@ -93,6 +93,12 @@ export const Permissions = z
           .describe(
             "The programs this module starts use this machine's network directly: a network provider's own tunnel, a download engine's peers. Marked as extended access at install.",
           ),
+        throughTelevision: z
+          .boolean()
+          .optional()
+          .describe(
+            'A signed-in television makes HTTPS requests on its own network for this module, to a private address of that home, such as the lights bridge of a house the server is not in.',
+          ),
       })
       .strict()
       .optional(),

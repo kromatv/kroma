@@ -9,8 +9,8 @@ use axum::http::StatusCode;
 use axum::response::Response;
 
 use kroma_module_wire::{
-    Audience, EpisodeInfo, MatchCandidate, NotificationEvent, NotificationSpec,
-    NotificationSubject, Permission, User,
+    Audience, EpisodeInfo, LanFailure, MatchCandidate, NotificationEvent, NotificationSpec,
+    NotificationSubject, Permission, PinnedAnswer, PinnedRequest, User,
 };
 
 use super::{Contribution, Event, LibraryFolders};
@@ -73,6 +73,22 @@ pub trait HostCtx: Send + Sync + 'static {
     /// Whether a module that must never go direct can leave right now.
     fn network_seal(&self) -> kroma_module_wire::NetworkSeal {
         kroma_module_wire::NetworkSeal::None
+    }
+
+    /// The device ids of the signed-in televisions that make a request on
+    /// their own network for a module that declares `net.throughTelevision`.
+    fn lan_televisions(&self) -> Vec<String> {
+        Vec::new()
+    }
+
+    /// Has the television `device` make `request` on its own network, and
+    /// waits for what the device answered.
+    fn lan_request(
+        &self,
+        _device: &str,
+        _request: &PinnedRequest,
+    ) -> Result<PinnedAnswer, LanFailure> {
+        Err(LanFailure::Absent)
     }
 
     // A credential the operator configured, by name (`"tmdb"`). `None` when that
@@ -172,6 +188,16 @@ impl<T: HostCtx + ?Sized> HostCtx for std::sync::Arc<T> {
     }
     fn network_seal(&self) -> kroma_module_wire::NetworkSeal {
         (**self).network_seal()
+    }
+    fn lan_televisions(&self) -> Vec<String> {
+        (**self).lan_televisions()
+    }
+    fn lan_request(
+        &self,
+        device: &str,
+        request: &PinnedRequest,
+    ) -> Result<PinnedAnswer, LanFailure> {
+        (**self).lan_request(device, request)
     }
     fn secret(&self, name: &str) -> Option<String> {
         (**self).secret(name)

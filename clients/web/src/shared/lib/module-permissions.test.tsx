@@ -42,6 +42,15 @@ describe('permissionGroups', () => {
     ]);
   });
 
+  it("marks reaching the devices of a television's home as extended", () => {
+    const television = group({ permissions: { net: { throughTelevision: true } } }, 'television');
+
+    expect(television).toMatchObject({
+      summary: "Reaches devices in a television's home, through that television",
+      extended: true,
+    });
+  });
+
   it('says the server decodes audio for a module that asks it, inside its isolation', () => {
     const media = group({ permissions: { media: ['decode'] } }, 'media');
 

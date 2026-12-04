@@ -8,14 +8,13 @@ mod screen;
 #[cfg(test)]
 mod tests;
 
-use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use kroma_primitives::clean_label;
 use serde::Serialize;
-use tokio::sync::oneshot;
+
+use crate::infra::awaited::{Awaited, Awaiting};
 
 pub use screen::{PropValue, Screen, ScreenBox, ScreenClip, ScreenRow, MAX_ROWS};
 
@@ -63,25 +62,25 @@ struct Entry {
     connection: u64,
 }
 
-struct Pending {
+/// The screen a request went to, of one account.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Addressee {
     owner: String,
     screen_id: String,
-    answer: oneshot::Sender<Screen>,
 }
 
 #[derive(Default)]
 struct Inner {
     roster: Vec<Entry>,
-    pending: HashMap<String, Pending>,
 }
 
 impl Inner {
-    fn speaks_for(&self, from: Origin<'_>, pending: &Pending) -> bool {
-        pending.owner == from.user_id
+    fn speaks_for(&self, from: Origin<'_>, to: &Addressee) -> bool {
+        to.owner == from.user_id
             && self.roster.iter().any(|e| {
                 e.connection == from.connection
-                    && e.owner == pending.owner
-                    && e.device.id == pending.screen_id
+                    && e.owner == to.owner
+                    && e.device.id == to.screen_id
             })
     }
 
@@ -90,29 +89,24 @@ impl Inner {
         own < MAX_SCREENS_PER_USER && self.roster.len() < MAX_SCREENS
     }
 
-    fn refusal(&self, user_id: &str, screen_id: &str) -> Option<Refused> {
-        let listed = |e: &Entry| e.owner == user_id && e.device.id == screen_id;
-        if !self.roster.iter().any(listed) {
-            return Some(Refused::Unknown);
-        }
-        let open = self.pending.values().filter(|p| p.owner == user_id);
-        (open.count() >= MAX_PENDING_PER_USER).then_some(Refused::Busy)
+    fn lists(&self, to: &Addressee) -> bool {
+        self.roster
+            .iter()
+            .any(|e| e.owner == to.owner && e.device.id == to.screen_id)
     }
 }
+
+/// One open request, closed when dropped, whichever way the wait ended.
+pub type Asked<'a> = Awaiting<'a, Addressee, Screen>;
 
 /// The roster of live screens and the requests waiting on them.
 #[derive(Default)]
 pub struct Screens {
     inner: Mutex<Inner>,
-    connections: AtomicU64,
+    pending: Awaited<Addressee, Screen>,
 }
 
 impl Screens {
-    /// A number naming one event socket for the life of the process.
-    pub fn connection(&self) -> u64 {
-        self.connections.fetch_add(1, Ordering::Relaxed) + 1
-    }
-
     /// Lists `device` as the screen on `from`'s socket, in place of whatever
     /// that socket, or an older socket of the same account, listed before.
     /// False when the id is malformed or the roster is full.
@@ -144,18 +138,18 @@ impl Screens {
     /// were waiting on it.
     pub fn forget(&self, connection: u64) {
         let mut inner = self.lock();
-        let gone: Vec<(String, String)> = inner
+        let gone: Vec<Addressee> = inner
             .roster
             .iter()
             .filter(|e| e.connection == connection)
-            .map(|e| (e.owner.clone(), e.device.id.clone()))
+            .map(|e| Addressee {
+                owner: e.owner.clone(),
+                screen_id: e.device.id.clone(),
+            })
             .collect();
         inner.roster.retain(|e| e.connection != connection);
-        inner.pending.retain(|_, p| {
-            !gone
-                .iter()
-                .any(|(owner, id)| *owner == p.owner && *id == p.screen_id)
-        });
+        drop(inner);
+        self.pending.close(|to| gone.contains(to));
     }
 
     /// The live screens signed in as `user_id`.
@@ -172,23 +166,16 @@ impl Screens {
     /// Opens a request to `user_id`'s screen `screen_id`. The request stays
     /// open until the returned [`Asked`] is answered or dropped.
     pub fn ask(&self, user_id: &str, screen_id: &str) -> Result<Asked<'_>, Refused> {
-        let mut inner = self.lock();
-        if let Some(refused) = inner.refusal(user_id, screen_id) {
-            return Err(refused);
-        }
-        let request_id = kroma_primitives::random_token();
-        let (answer, reply) = oneshot::channel();
-        let pending = Pending {
+        let to = Addressee {
             owner: user_id.to_string(),
             screen_id: screen_id.to_string(),
-            answer,
         };
-        inner.pending.insert(request_id.clone(), pending);
-        Ok(Asked {
-            screens: self,
-            request_id,
-            reply,
-        })
+        if !self.lock().lists(&to) {
+            return Err(Refused::Unknown);
+        }
+        self.pending
+            .open_within(to, MAX_PENDING_PER_USER, |open| open.owner == user_id)
+            .ok_or(Refused::Busy)
     }
 
     /// Hands `reply` to the request waiting on it, when it comes from the
@@ -197,51 +184,14 @@ impl Screens {
         if !reply.screen.within_bounds() {
             return false;
         }
-        let mut inner = self.lock();
-        let accepted = inner
+        let accepted = self
             .pending
-            .get(&reply.request_id)
-            .is_some_and(|p| inner.speaks_for(from, p));
-        if !accepted {
-            return false;
-        }
-        inner
-            .pending
-            .remove(&reply.request_id)
-            .is_some_and(|p| p.answer.send(reply.screen).is_ok())
+            .addressee(&reply.request_id)
+            .is_some_and(|to| self.lock().speaks_for(from, &to));
+        accepted && self.pending.settle(&reply.request_id, reply.screen)
     }
 
     fn lock(&self) -> MutexGuard<'_, Inner> {
         self.inner.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-}
-
-/// One open request. Dropping it closes the request, whichever way the wait
-/// ended.
-pub struct Asked<'a> {
-    screens: &'a Screens,
-    request_id: String,
-    reply: oneshot::Receiver<Screen>,
-}
-
-impl Asked<'_> {
-    /// The id the device has to quote in its answer.
-    pub fn request_id(&self) -> &str {
-        &self.request_id
-    }
-
-    /// The device's screen, or `None` when it did not answer `within` or went
-    /// away first.
-    pub async fn answer(&mut self, within: Duration) -> Option<Screen> {
-        tokio::time::timeout(within, &mut self.reply)
-            .await
-            .ok()?
-            .ok()
-    }
-}
-
-impl Drop for Asked<'_> {
-    fn drop(&mut self) {
-        self.screens.lock().pending.remove(&self.request_id);
     }
 }

@@ -52,10 +52,10 @@ use axum::Json;
 
 pub use async_trait::async_trait;
 pub use kroma_module_wire::{
-    ActionKind, ActionSpec, ActionStyle, Audience, NetworkAction, NetworkAnswer, NetworkAsk,
-    NetworkCarries, NetworkEndpoint, NetworkFlow, NetworkHealth, NetworkOffer, NetworkRoute,
-    NetworkSeal, NotificationCategory, NotificationEvent, NotificationSpec,
-    NotificationSubject, NotificationType, PushCategory,
+    ActionKind, ActionSpec, ActionStyle, Audience, LanFailure, NetworkAction, NetworkAnswer,
+    NetworkAsk, NetworkCarries, NetworkEndpoint, NetworkFlow, NetworkHealth, NetworkOffer,
+    NetworkRoute, NetworkSeal, NotificationCategory, NotificationEvent, NotificationSpec,
+    NotificationSubject, NotificationType, PinnedAnswer, PinnedRequest, PushCategory,
 };
 
 /// Build a JSON error response `{ "error": "<message>" }` with the given status.

@@ -18,22 +18,19 @@ const HOST: readonly [first: MessageKey, then: MessageKey] = [
 ];
 
 /** What reaches past a module's isolation, as the clauses of one sentence:
- *  the programs it starts, the server's own connection and a change to the
- *  accounts. Empty for a module that stays inside it. */
+ *  the programs it starts, the server's own connection, the devices in a
+ *  television's home and a change to the accounts. Empty for a module that
+ *  stays inside it. */
 export function extendedReasons(source: PermissionSource, t: Translate): string[] {
-  const programs = source.permissions.run ?? [];
+  const said: Partial<Record<PermissionCategory, string>> = {
+    run: t('modulePermissions.verdictRun', { programs: listOf(source.permissions.run ?? [], t) }),
+    accounts: t('modulePermissions.verdictAccounts'),
+    television: t('modulePermissions.verdictTelevision'),
+  };
+  const [first, then] = HOST;
   return permissionGroups(source, t)
     .filter((group) => group.extended)
-    .map((group, at) => {
-      if (group.category === 'run') {
-        return t('modulePermissions.verdictRun', { programs: listOf(programs, t) });
-      }
-      if (group.category === 'accounts') {
-        return t('modulePermissions.verdictAccounts');
-      }
-      const [first, then] = HOST;
-      return t(at === 0 ? first : then);
-    });
+    .map((group, at) => said[group.category] ?? t(at === 0 ? first : then));
 }
 
 /** The one sentence a module's security card opens with when it reaches past

@@ -14,12 +14,14 @@ pub use server_event::ServerEvent;
 
 /// Who an event is for. Most of the bus is server-wide activity every
 /// signed-in client may see; a notification names its recipient instead, so it
-/// is addressed and the socket pump drops it for everyone else. What only
-/// modules may hear reaches no socket at all.
+/// is addressed and the socket pump drops it for everyone else. A request the
+/// server sends one socket names that socket. What only modules may hear
+/// reaches no socket at all.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Audience {
     Everyone,
     User(std::sync::Arc<str>),
+    Socket(u64),
     Modules,
 }
 
@@ -39,19 +41,26 @@ impl Envelope {
         self.visible_to(viewer).then(|| &*self.json)
     }
 
+    /// [`Self::payload_for`], for the socket numbered `connection`, which also
+    /// receives what is addressed to it alone.
+    pub fn payload_for_socket(&self, viewer: &str, connection: u64) -> Option<&str> {
+        (self.audience == Audience::Socket(connection) || self.visible_to(viewer))
+            .then(|| &*self.json)
+    }
+
     /// Whether a socket authenticated as `viewer` may receive this event.
     pub fn visible_to(&self, viewer: &str) -> bool {
         match &self.audience {
             Audience::Everyone => true,
             Audience::User(id) => &**id == viewer,
-            Audience::Modules => false,
+            Audience::Socket(_) | Audience::Modules => false,
         }
     }
 
     /// The JSON to deliver to the modules that take its topic, or `None` when
-    /// the event is addressed to one person.
+    /// the event is addressed to one person or one socket.
     pub fn payload_for_modules(&self) -> Option<&str> {
-        (!matches!(self.audience, Audience::User(_))).then(|| &*self.json)
+        matches!(self.audience, Audience::Everyone | Audience::Modules).then(|| &*self.json)
     }
 
     /// The raw payload, for subscribers that are not sockets (the pipeline
@@ -102,6 +111,12 @@ impl Bus {
     /// content is personal; every other connected client drops it in `ws.rs`.
     pub fn publish_to(&self, user_id: &str, event: ServerEvent) {
         self.send(Audience::User(user_id.into()), &event);
+    }
+
+    /// Send an event down the one socket numbered `connection`, and to no one
+    /// else: a request that carries what only that client may read.
+    pub fn publish_to_socket(&self, connection: u64, event: ServerEvent) {
+        self.send(Audience::Socket(connection), &event);
     }
 
     /// Fan a pre-shaped module event out (already a `{ "type": ..., ... }` object).
@@ -238,6 +253,20 @@ mod tests {
             env.payload_for_modules(),
             Some(r#"{"type":"viewing.started"}"#)
         );
+    }
+
+    #[test]
+    fn an_event_for_one_socket_reaches_that_socket_and_no_module() {
+        let bus = Bus::new();
+        let mut rx = bus.subscribe();
+
+        bus.publish_to_socket(7, item("x"));
+
+        let env = rx.try_recv().expect("published");
+        assert!(env.payload_for_socket("alice", 7).is_some());
+        assert!(env.payload_for_socket("alice", 8).is_none());
+        assert!(env.payload_for("alice").is_none());
+        assert!(env.payload_for_modules().is_none());
     }
 
     #[test]

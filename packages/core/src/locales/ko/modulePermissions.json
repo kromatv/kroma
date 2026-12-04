@@ -126,6 +126,9 @@
   "modulePermissions.tableRequests": "요청",
   "modulePermissions.tagRead": "읽기",
   "modulePermissions.tagWrite": "변경",
+  "modulePermissions.televisionNote": "로그인한 TV가 이 모듈을 위해 자기 네트워크에서 조명 브리지 같은 그 집의 기기로 HTTPS 요청을 보냅니다. 서버와 얼마나 떨어져 있든 상관없습니다.",
+  "modulePermissions.televisionSummary": "TV를 거쳐 그 TV가 있는 집의 기기에 접근합니다",
+  "modulePermissions.televisionTitle": "TV가 있는 집의 기기",
   "modulePermissions.thirdParty": "이 모듈 중 {count}개는 공식 레지스트리에서 제공되지 않습니다. 게시자를 신뢰할 때만 설치하세요.",
   "modulePermissions.title": "보안",
   "modulePermissions.titleOf": "{name} 보안",
@@ -137,5 +140,6 @@
   "modulePermissions.verdictHost": "직접 연결 사용",
   "modulePermissions.verdictHostFirst": "서버의 직접 연결 사용",
   "modulePermissions.verdictRun": "서버에서 {programs} 실행",
+  "modulePermissions.verdictTelevision": "TV가 있는 집의 기기에 접근합니다",
   "modulePermissions.writeOnly": "변경 전용"
 }

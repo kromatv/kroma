@@ -314,6 +314,15 @@ fn the_host_network_a_listener_a_root_a_program_a_media_tool_and_a_variable_each
     }
 }
 
+#[test]
+fn requests_through_a_television_widen_a_block_that_had_none() {
+    let through = block(json!({ "net": { "throughTelevision": true } }));
+
+    assert!(through.net.through_television);
+    assert!(through.widens(&Permissions::default()));
+    assert!(!through.widens(&through.clone()));
+}
+
 fn listen(value: serde_json::Value) -> Listen {
     serde_json::from_value(value).unwrap()
 }

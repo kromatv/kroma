@@ -1,4 +1,5 @@
 mod boot;
+mod lan;
 mod metadata;
 mod roles;
 mod served;

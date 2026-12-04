@@ -126,6 +126,9 @@
   "modulePermissions.tableRequests": "リクエスト",
   "modulePermissions.tagRead": "読み取り",
   "modulePermissions.tagWrite": "変更",
+  "modulePermissions.televisionNote": "サインイン中のテレビが、このモジュールのために自宅のネットワーク上で HTTPS リクエストを送ります。宛先は照明ブリッジなど、その家にあるデバイスで、サーバーからどれだけ離れていてもかまいません。",
+  "modulePermissions.televisionSummary": "テレビを経由して、そのテレビがある家のデバイスにアクセスします",
+  "modulePermissions.televisionTitle": "テレビがある家のデバイス",
   "modulePermissions.thirdParty": "{count}個のモジュールは公式レジストリ以外から提供されています。公開元を信頼できる場合にのみインストールしてください。",
   "modulePermissions.title": "セキュリティ",
   "modulePermissions.titleOf": "{name}のセキュリティ",
@@ -137,5 +140,6 @@
   "modulePermissions.verdictHost": "直接接続の使用",
   "modulePermissions.verdictHostFirst": "サーバーの直接接続の使用",
   "modulePermissions.verdictRun": "サーバーでの{programs}の起動",
+  "modulePermissions.verdictTelevision": "テレビがある家のデバイスにアクセスします",
   "modulePermissions.writeOnly": "変更のみ"
 }

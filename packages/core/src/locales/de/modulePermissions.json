@@ -137,6 +137,9 @@
   "modulePermissions.tableRequests": "Anfragen",
   "modulePermissions.tagRead": "Liest",
   "modulePermissions.tagWrite": "Ändert",
+  "modulePermissions.televisionNote": "Ein angemeldeter Fernseher stellt für dieses Modul HTTPS-Anfragen in seinem eigenen Netzwerk, an die Geräte dieses Zuhauses wie eine Lichtbridge, ganz gleich, wie weit es von deinem Server entfernt ist.",
+  "modulePermissions.televisionSummary": "Erreicht Geräte im Zuhause eines Fernsehers, über diesen Fernseher",
+  "modulePermissions.televisionTitle": "Geräte im Zuhause eines Fernsehers",
   "modulePermissions.thirdParty": "{count} dieser Module stammen nicht aus der offiziellen Registry. Installiere sie nur, wenn du ihrem Herausgeber vertraust.",
   "modulePermissions.thirdParty_one": "Dieses Modul stammt nicht aus der offiziellen Registry. Installiere es nur, wenn du seinem Herausgeber vertraust.",
   "modulePermissions.title": "Sicherheit",
@@ -149,5 +152,6 @@
   "modulePermissions.verdictHost": "nutzt dessen direkte Verbindung",
   "modulePermissions.verdictHostFirst": "nutzt die direkte Verbindung deines Servers",
   "modulePermissions.verdictRun": "startet {programs} auf deinem Server",
+  "modulePermissions.verdictTelevision": "erreicht Geräte im Zuhause deiner Fernseher",
   "modulePermissions.writeOnly": "Nur ändern"
 }
