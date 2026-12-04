@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "messages": {
+    "lights.delivered": "08e6a766 27506dc1 mt",
+    "lights.devices": "f18ca5e7 8dcf078b mt",
+    "lights.devicesHint": "4519218f 1554f9e3 mt",
+    "lights.homeAssistant": "2b6871dd 2b6871dd mt",
+    "lights.noDestination": "138f9896 bd898f91 mt",
+    "lights.noDevices": "6c81ef88 26fe37ea mt",
+    "lights.rehearse": "53206972 2f56392b mt",
+    "lights.rehearsing": "0a407567 b9145038 mt",
+    "lights.room": "76edc721 670a3745 mt",
+    "lights.roomPlaceholder": "e11bbcf9 c533f7e7 mt",
+    "lights.save": "6e3b9b01 c50abca4 mt",
+    "lights.subtitle": "349ead3a 978eb82d mt",
+    "lights.title": "e728ebf4 c9d0fe29 mt",
+    "lights.undelivered": "5efdd334 53dea9f1 mt",
+    "lights.unknownDevice": "82ac3e54 986d9282 mt",
+    "lights.webhook": "6325f1a1 2a0fdfd9 mt",
+    "lights.where": "237c6477 e707db60 mt",
+    "nav.lights": "e728ebf4 c9d0fe29 mt",
+    "settings.homeAssistantUrl": "50e4fc87 a42d946d mt",
+    "settings.homeAssistantUrlHelp": "de7e0c55 38636cda mt",
+    "settings.sendTitle": "578ab332 e38fa5d0 mt",
+    "settings.sendTitleHelp": "b82ad55f d9647b17 mt",
+    "settings.webhookUrl": "77db748f 7f170236 mt",
+    "settings.webhookUrlHelp": "9d805074 5c13a48f mt"
+  }
+}

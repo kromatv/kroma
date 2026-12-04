@@ -5,7 +5,7 @@ module's own database, writes its schema as numbered SQL files, reads and
 writes it from a route, and reaches a slice of the core database when the
 module needs one.
 
-Most modules need none: 12 of the 19 first-party modules never open a
+Most modules need none: 12 of the 20 first-party modules never open a
 database.
 
 ## Declare the database

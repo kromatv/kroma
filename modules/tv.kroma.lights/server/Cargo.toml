@@ -1,0 +1,21 @@
+[workspace]
+
+[package]
+name = "kroma-lights"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.100"
+description = "KROMA lights module (backend): tells a house's automation what plays on each television, and in which room."
+license = "AGPL-3.0-or-later"
+
+[dependencies]
+kroma = { path = "../../../server/crates/kroma", features = ["storage"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+
+[dev-dependencies]
+kroma = { path = "../../../server/crates/kroma", features = ["storage", "testing"] }
+
+[profile.dev]
+debug = false

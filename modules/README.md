@@ -10,7 +10,7 @@ No module is compiled into the server. A module reaches a server as a `.kmod`
 bundle, installed from **Admin** > **Modules**, from a registry or by upload.
 It is written the same way inside this repository, as one folder here, and
 outside it, with `bunx @kromatv/sdk create` and the public `@kromatv/sdk`
-package. This folder holds the 19 first-party modules, and `lib/` the Rust
+package. This folder holds the 20 first-party modules, and `lib/` the Rust
 libraries several of them link.
 
 A module reaches the network, the files and the core only through what its
