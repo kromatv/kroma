@@ -65,10 +65,8 @@ impl Broker {
 }
 
 fn given(field: Option<&str>) -> Option<String> {
-    field
-        .map(str::trim)
-        .filter(|field| !field.is_empty())
-        .map(str::to_string)
+    let field = field?.trim();
+    (!field.is_empty()).then(|| field.to_string())
 }
 
 fn with_port(authority: &str) -> String {
