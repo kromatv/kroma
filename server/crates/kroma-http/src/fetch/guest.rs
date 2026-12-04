@@ -155,8 +155,10 @@ impl Fetch {
         if let Some(shown) = self.faked_key(url) {
             return shown;
         }
-        let keys = KEYS.get().ok_or_else(|| anyhow!(NO_KEYS))?;
-        (keys.read)(&self.call_for("GET", url, None, Vec::new()))?.parse()
+        KEYS.get()
+            .ok_or_else(|| anyhow!(NO_KEYS))
+            .and_then(|keys| (keys.read)(&self.call_for("GET", url, None, Vec::new())))
+            .and_then(|shown| shown.parse())
     }
 
     pub fn get(&self, url: &str) -> Result<Response> {
@@ -171,13 +173,18 @@ impl Fetch {
         if let Some(answered) = self.faked("GET", &url, Payload::Empty) {
             return super::faked::written_to(answered, dest);
         }
+        self.downloader()
+            .and_then(|downloader| downloader(&self.call_for("GET", &url, None, Vec::new()), dest))
+    }
+
+    fn downloader(&self) -> Result<GuestDownloader> {
         if self.pinned_key.is_some() {
             bail!("a download cannot pin a key");
         }
         DOWNLOADER
             .get()
+            .copied()
             .ok_or_else(|| anyhow!("this component has no way out yet"))
-            .and_then(|downloader| downloader(&self.call_for("GET", &url, None, Vec::new()), dest))
     }
 
     pub fn post_json(&self, url: &str, body: &serde_json::Value) -> Result<Response> {
