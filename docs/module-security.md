@@ -104,7 +104,9 @@ other blocked call, so a module author sees what to declare and an operator sees
 what was attempted. A destination `setting:<key>` names is read each time from
 the core setting `key` and from the module's own setting `key`, the one its
 `config` declares and only the operator's form writes: a URL, or a list of
-them.
+them. Each names its host whatever its scheme, so a broker's
+`mqtt://broker.lan:1883` names `broker.lan` for a raw socket as `https://`
+names a host for a fetch; a URL with credentials (`user@host`) names none.
 
 A purpose covers itself and its dotted children, and nothing else: an entry for
 `metadata` covers a call made for `metadata` or `metadata.discover`, never one for

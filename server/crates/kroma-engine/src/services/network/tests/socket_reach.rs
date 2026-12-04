@@ -99,6 +99,32 @@ fn a_setting_destination_reaches_the_host_the_operator_set_in_the_module_own_set
 }
 
 #[test]
+fn a_setting_names_a_broker_by_a_url_of_its_own_scheme() {
+    let (network, _pool) = raw(
+        "reach-broker-setting",
+        json!([{ "purpose": "mqtt", "to": ["setting:mqttBroker"], "proto": ["tcp"] }]),
+    );
+    let set_to = |url: &str| {
+        network
+            .settings
+            .set_internal(&network.db, &format!("{DISCOVERY}/mqttBroker"), json!(url))
+            .unwrap();
+    };
+    let broker = ["broker.lan".to_string()];
+
+    set_to("mqtt://broker.lan:1883");
+    let by_name = rule(&network, &named(&broker, tcp_to("192.168.1.40:1883")));
+    set_to("mqtt://192.168.1.41:1883");
+    let by_address = rule(&network, &tcp_to("192.168.1.41:1883"));
+    set_to("mqtt://user:secret@broker.lan:1883");
+    let with_credentials = rule(&network, &named(&broker, tcp_to("192.168.1.40:1883")));
+
+    assert_eq!(by_name, Ok("mqtt".to_string()));
+    assert_eq!(by_address, Ok("mqtt".to_string()));
+    assert!(with_credentials.is_err());
+}
+
+#[test]
 fn the_cloud_metadata_addresses_are_never_reachable() {
     let (network, _pool) = raw(
         "reach-metadata",
