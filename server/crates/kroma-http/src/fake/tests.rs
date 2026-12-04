@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use super::*;
-use crate::{FormPart, Fetch};
+use crate::{FormPart, Fetch, PeerKey};
 
 fn recorded(origin: &str, body: &'static str) -> Arc<Mutex<Vec<Received>>> {
     let seen = Arc::new(Mutex::new(Vec::new()));
@@ -144,4 +144,48 @@ fn a_multipart_post_carries_each_part_with_its_boundary() {
     assert!(body.contains("name=\"mysubmit\"\r\n\r\nInstall\r\n"), "{body}");
     assert!(body.contains("filename=\"channel.zip\"\r\nContent-Type: application/octet-stream\r\n\r\nzip\r\n"), "{body}");
     assert!(missing.unwrap_err().to_string().contains("gone.zip"));
+}
+
+fn shown_key() -> PeerKey {
+    "sha256//v9+tjcU0ZK9Vo8ZREisaGP9SwbxljqP6PDDJ8Ss5ZtM=".parse().unwrap()
+}
+
+#[test]
+fn a_stand_in_shows_the_key_it_was_given_and_answers_only_calls_pinned_to_it() {
+    let seen = recorded("https://bridge.test", "{}");
+    show_key("https://bridge.test", shown_key());
+    let other: PeerKey = "sha256//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=".parse().unwrap();
+
+    let read = Fetch::new().peer_key("https://bridge.test/api").unwrap();
+    let trusted = Fetch::new().pin_key(read.clone()).get("https://bridge.test/api");
+    let refused = Fetch::new().pin_key(other).get("https://bridge.test/api");
+
+    assert_eq!(read, shown_key());
+    assert_eq!(trusted.unwrap().status, 200);
+    assert!(refused.unwrap_err().to_string().contains("does not show the pinned key"));
+    assert_eq!(seen.lock().unwrap().len(), 1);
+    stop("https://bridge.test");
+}
+
+#[test]
+fn a_stand_in_with_no_key_shows_none_and_answers_no_pinned_call() {
+    let seen = recorded("http://plain.test", "{}");
+
+    let read = Fetch::new().peer_key("http://plain.test/");
+    let pinned = Fetch::new().pin_key(shown_key()).get("http://plain.test/");
+
+    assert!(read.unwrap_err().to_string().contains("showed no certificate key"));
+    assert!(pinned.is_err());
+    assert!(seen.lock().unwrap().is_empty());
+    stop("http://plain.test");
+}
+
+#[test]
+fn stopping_a_stand_in_forgets_its_key() {
+    let _ = recorded("https://gone.test", "{}");
+    show_key("https://gone.test", shown_key());
+
+    stop("https://gone.test");
+
+    assert!(key_shown("https://gone.test/api").is_none());
 }

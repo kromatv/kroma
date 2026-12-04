@@ -77,7 +77,7 @@ impl State {
         }
     }
 
-    fn record(&mut self, request: &net::FetchRequest, answer: &Result<Response, String>) {
+    fn record<T>(&mut self, request: &net::FetchRequest, answer: &Result<T, String>) {
         let outcome = match answer {
             Ok(_) => Outcome::Allowed,
             Err(reason) => Outcome::Blocked(reason.clone()),
@@ -172,6 +172,20 @@ impl net::Host for State {
     fn download(&mut self, request: net::FetchRequest, destination: String) -> Result<Response, String> {
         let policy = Arc::clone(&self.policy);
         let answer = verdict_answer(policy.download(&request, &destination));
+        self.record(&request, &answer);
+        answer
+    }
+
+    fn fetch_pinned(&mut self, request: net::FetchRequest, key: String) -> Result<Response, String> {
+        let policy = Arc::clone(&self.policy);
+        let answer = verdict_answer(policy.fetch_pinned(&request, &key));
+        self.record(&request, &answer);
+        answer
+    }
+
+    fn peer_key(&mut self, request: net::FetchRequest) -> Result<String, String> {
+        let policy = Arc::clone(&self.policy);
+        let answer = policy.peer_key(&request);
         self.record(&request, &answer);
         answer
     }

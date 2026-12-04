@@ -15,7 +15,7 @@ name = "relaxed"
 path = "src/bin/relaxed.rs"
 
 [dependencies]
-kroma-module-runtime = { path = "../../../kroma-module-runtime", features = ["storage"] }
+kroma-module-runtime = { path = "../../../kroma-module-runtime", features = ["storage", "peer-keys"] }
 kroma-module-sdk = { path = "../../../kroma-module-sdk", features = ["storage"] }
 anyhow = "1"
 axum = { version = "0.8", default-features = false, features = ["json", "macros", "query", "form", "matched-path"] }

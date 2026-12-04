@@ -126,7 +126,7 @@ what enforces it. See
 
 | | How the host holds it |
 |---|---|
-| `net` | `net.fetch`, `fetch-all` and `download` go through the policy and the module's own gateway, and are journaled; `lan` answers only what `net.discovery` names; `wasi:sockets` only for a transport an entry names in `proto`, each bind, connection, datagram and name lookup ruled before it happens |
+| `net` | `net.fetch`, `fetch-all`, `download`, `fetch-pinned` and `peer-key` go through the policy and the module's own gateway, and are journaled; `lan` answers only what `net.discovery` names; `wasi:sockets` only for a transport an entry names in `proto`, each bind, connection, datagram and name lookup ruled before it happens |
 | `fs` | WASI preopens: only the declared roots, read-only where declared |
 | `run` | `process` starts only what `run` names, for a first-party module |
 | `env` | only the declared variables exist |

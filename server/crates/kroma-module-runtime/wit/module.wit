@@ -43,6 +43,8 @@ interface net {
   fetch: func(request: fetch-request) -> result<response, string>;
   fetch-all: func(requests: list<fetch-request>) -> list<result<response, string>>;
   download: func(request: fetch-request, destination: string) -> result<response, string>;
+  fetch-pinned: func(request: fetch-request, key: string) -> result<response, string>;
+  peer-key: func(request: fetch-request) -> result<string, string>;
 }
 
 interface host-api {

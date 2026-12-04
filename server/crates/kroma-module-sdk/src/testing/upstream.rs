@@ -2,7 +2,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use kroma_http::fake::{self, Received};
-use kroma_http::Response;
+use kroma_http::{PeerKey, Response};
 
 type Handler = Arc<dyn Fn(&Received) -> Response + Send + Sync>;
 
@@ -74,7 +74,21 @@ impl Default for FakeUpstream {
 impl FakeUpstream {
     /// A server of its own at `http://upstream-<n>.test`, with no route yet.
     pub fn new() -> Self {
-        let origin = format!("http://upstream-{}.test", NEXT.fetch_add(1, Ordering::Relaxed));
+        Self::at("http")
+    }
+
+    /// A server of its own at `https://upstream-<n>.test` whose certificate
+    /// carries `key`, for a module that reads it with
+    /// [`Fetch::peer_key`](kroma_http::Fetch::peer_key) and pins it. A call
+    /// pinned to another key fails as it would against the device.
+    pub fn showing(key: &PeerKey) -> Self {
+        let upstream = Self::at("https");
+        fake::show_key(&upstream.origin, key.clone());
+        upstream
+    }
+
+    fn at(scheme: &str) -> Self {
+        let origin = format!("{scheme}://upstream-{}.test", NEXT.fetch_add(1, Ordering::Relaxed));
         let table = Arc::new(Table::default());
         let answering = Arc::clone(&table);
         fake::serve(&origin, Arc::new(move |call: &Received| answering.answer(call)));

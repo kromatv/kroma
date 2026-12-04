@@ -3,6 +3,7 @@
 use std::sync::atomic::Ordering;
 
 use kroma_module_host::{NetworkAction, NetworkRoute};
+use kroma_testing::TlsDevice;
 
 mod component_support;
 
@@ -24,6 +25,47 @@ fn a_call_a_component_makes_goes_through_its_gateway_and_is_journaled() {
     let flows = server.network.flows.lock().unwrap();
     assert_eq!(flows[0].purpose, "probe");
     assert_eq!(flows[0].route, NetworkRoute::Direct);
+}
+
+#[test]
+fn a_component_reads_a_devices_key_then_reaches_it_pinned_to_that_key() {
+    let server = Server::new("component-peer-key", NetworkAction::Direct);
+    let endpoint = server.started(GUEST, guest_component(), DECLARES);
+    let device = TlsDevice::serving(2);
+
+    let read = server.get(&endpoint, &format!("/peer-key?{}", device.url));
+    let pinned = format!("/pinned?key={}&url={}", read.text().replace('+', "%2B"), device.url);
+    let reached = server.get(&endpoint, &pinned);
+
+    assert_eq!(read.text(), device.key);
+    assert_eq!(reached.text(), "200 ok");
+    assert!(server.network.flows.lock().unwrap().iter().all(|flow| flow.purpose == "probe"));
+    assert!(device.requests()[1].starts_with(b"GET /api HTTP/1.1"));
+}
+
+#[test]
+fn a_component_pinned_to_another_key_never_sends_its_request() {
+    let server = Server::new("component-pinned-other", NetworkAction::Direct);
+    let endpoint = server.started(GUEST, guest_component(), DECLARES);
+    let device = TlsDevice::serving(1);
+    let other = "sha256//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+
+    let answered = server.get(&endpoint, &format!("/pinned?key={other}&url={}", device.url));
+
+    assert!(answered.text().starts_with("refused"), "{}", answered.text());
+    assert_eq!(device.requests(), vec![Vec::<u8>::new()]);
+}
+
+#[test]
+fn a_key_the_policy_refuses_to_read_is_never_asked_for() {
+    let server = Server::new("component-peer-key-refused", NetworkAction::Block);
+    let endpoint = server.started(GUEST, guest_component(), DECLARES);
+    let (port, hits) = http_server("from the target");
+
+    let answered = server.get(&endpoint, &format!("/peer-key?https://127.0.0.1:{port}/"));
+
+    assert!(answered.text().contains("not for you"), "{}", answered.text());
+    assert_eq!(hits.load(Ordering::SeqCst), 0);
 }
 
 #[test]

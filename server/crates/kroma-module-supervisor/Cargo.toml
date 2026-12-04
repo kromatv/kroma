@@ -57,7 +57,7 @@ testing = []
 
 [dev-dependencies]
 # The install/stop tests scratch in a directory that removes itself.
-kroma-testing = { workspace = true }
+kroma-testing = { workspace = true, features = ["tls"] }
 # The `StubHost` double the session-callback test answers from.
 kroma-module-host = { workspace = true, features = ["testing"] }
 kroma-domain = { workspace = true }

@@ -102,6 +102,45 @@ downloads it and before every start. Only a first-party module starts a
 program; see
 [module security](../module-security.md#what-the-component-does-not-contain).
 
+## A device with its own certificate
+
+A device on the house's network, such as a Hue bridge or a NAS, answers HTTPS
+with a certificate that no public authority signed, so a plain `Fetch` refuses
+it. Trust it by its key instead, the way a browser asks you to trust a
+fingerprint once. Build the module with the `peer-keys` feature:
+
+```toml
+kroma = { path = "../node_modules/@kromatv/sdk/rust/kroma", features = ["peer-keys"] }
+```
+
+When the operator pairs the device, read the key it shows and keep it:
+
+```rust
+use kroma::http::Fetch;
+
+let key = Fetch::new().purpose("bridge").peer_key("https://192.168.1.20/api")?;
+```
+
+The host connects, reads the certificate and closes the connection before
+anything is sent. Every later call pins that key:
+
+```rust
+Fetch::new().purpose("bridge").pin_key(key).get("https://192.168.1.20/api/config")?;
+```
+
+A pinned call goes over HTTPS only, and the host checks that the server shows
+that key before it sends the request, whoever signed the certificate and
+whatever name it carries. A device that shows another key, because it was
+replaced or because something sits between, is refused, and the module should
+ask the operator to pair it again. `PeerKey` is the key as text, `sha256//`
+and the base64 SHA-256 of the certificate's public key, the form curl pins.
+Store it as a string and parse it back.
+
+The destination is still ruled like any fetch: declare it in `net.connect`.
+Both calls are journaled under their purpose. A module built with `peer-keys`
+starts only on a server from 0.1.40, so set its `engines.server` floor there.
+Built without it, the module's `peer_key` and `pin_key` calls fail.
+
 ## Raw sockets
 
 `kroma::http::Fetch` is the way out for HTTP. A protocol that is not HTTP,

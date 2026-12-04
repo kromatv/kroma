@@ -80,11 +80,13 @@ kroma = { path = "../node_modules/@kromatv/sdk/rust/kroma", features = ["testing
 ```
 
 `serde` is named because its derive writes code that names that crate.
-`kroma` has three features:
+`kroma` has four features:
 
 - `storage`, for a module that declares a database;
 - `testing`, for the tests, which brings `storage` with it;
-- `transcode`, for `kroma::media`, which reads and encodes one media input.
+- `transcode`, for `kroma::media`, which reads and encodes one media input;
+- `peer-keys`, for a module that trusts a device by the key its certificate
+  carries; see [How a module runs](runtime.md#a-device-with-its-own-certificate).
 
 Built for any target but `wasm32-wasip2`, the crate still compiles, so its
 tests run on your computer, but the module refuses to start. Run with

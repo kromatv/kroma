@@ -8,11 +8,15 @@
 mod cargo;
 mod media;
 mod sources;
+#[cfg(feature = "tls")]
+mod tls;
 
 pub use cargo::cargo;
 pub use media::clip;
 pub use sources::{findings, rust_sources, Finding};
 pub use tempfile::TempDir;
+#[cfg(feature = "tls")]
+pub use tls::TlsDevice;
 
 /// A fresh, empty directory under `$TMPDIR`, named `kroma-<tag>-<random>` so a
 /// stray one is still identifiable. WASI has no temp dir of its own, so a

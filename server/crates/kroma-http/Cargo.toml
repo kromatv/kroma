@@ -29,4 +29,4 @@ tokio = { workspace = true }
 
 [dev-dependencies]
 kroma-http = { path = ".", features = ["testing"] }
-kroma-testing = { workspace = true }
+kroma-testing = { workspace = true, features = ["tls"] }
