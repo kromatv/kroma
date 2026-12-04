@@ -7,7 +7,7 @@ use std::sync::Arc;
 use anyhow::Context;
 use kroma_http::address::WebTarget;
 use kroma_http::egress::{Gateway, BLOCKED};
-use kroma_http::{loopback, Fetch, Loopback};
+use kroma_http::{loopback, Fetch, Loopback, PeerKey};
 use kroma_module_host::{NetworkAction, NetworkAsk, NetworkFlow, NetworkPolicy, NetworkRoute};
 use kroma_wasm_host::{FetchRequest, Header, NetPolicy, Preopen, Request, Response, Verdict};
 
@@ -53,6 +53,22 @@ fn response_of(response: kroma_http::Response) -> Response {
     }
 }
 
+trait Answered {
+    fn status(&self) -> Option<u16>;
+}
+
+impl Answered for kroma_http::Response {
+    fn status(&self) -> Option<u16> {
+        Some(self.status)
+    }
+}
+
+impl Answered for PeerKey {
+    fn status(&self) -> Option<u16> {
+        None
+    }
+}
+
 impl Outside {
     fn journal_refusal(&self, request: &FetchRequest, host: &str, port: u16, rule: Option<String>, reason: &str) {
         self.network.record_flows(
@@ -74,16 +90,16 @@ impl Outside {
         );
     }
 
-    fn annotate(&self, request: &FetchRequest, host: &str, port: u16, outcome: &anyhow::Result<kroma_http::Response>) {
+    fn annotate<T: Answered>(&self, request: &FetchRequest, target: &WebTarget, outcome: &anyhow::Result<T>) {
         self.network.record_flows(
             &self.module,
             vec![NetworkFlow {
                 purpose: request.purpose.clone(),
                 method: request.method.clone(),
-                host: host.to_string(),
-                port,
+                host: target.host.clone(),
+                port: target.port,
                 route: NetworkRoute::Direct,
-                status: outcome.as_ref().ok().map(|response| response.status),
+                status: outcome.as_ref().ok().and_then(Answered::status),
                 bytes_in: 0,
                 bytes_out: 0,
                 duration_ms: 0,
@@ -154,6 +170,30 @@ impl Outside {
         self.bad_header(request, target).or_else(|| self.refusal(request, target))
     }
 
+    fn allowed(&self, request: &FetchRequest) -> Result<WebTarget, String> {
+        let Some(target) = kroma_http::address::web_target(&request.url) else {
+            return Err(format!("{BLOCKED}: not a plain http or https URL"));
+        };
+        match self.refused(request, &target) {
+            Some(reason) => Err(reason),
+            None => Ok(target),
+        }
+    }
+
+    fn fetch_with(&self, request: &FetchRequest, fetch: Fetch) -> Verdict {
+        let target = match self.allowed(request) {
+            Ok(target) => target,
+            Err(reason) => return Verdict::Block(reason),
+        };
+        let username = Gateway::username(&request.purpose, request.public_only, request.sealed);
+        let outcome = fetch.carry(&self.gateway, &username, &request.method, &request.url, &request.body);
+        self.annotate(request, &target, &outcome);
+        match outcome {
+            Ok(response) => Verdict::Allow(response_of(response)),
+            Err(error) => Verdict::Block(format!("{error:#}")),
+        }
+    }
+
     fn holds_for_writing(&self, path: &Path) -> bool {
         let held = super::files::is_within(path, &self.roots, true);
         self.watch.file(&path.to_string_lossy(), true, held);
@@ -189,25 +229,24 @@ impl Outside {
 
 impl NetPolicy for Outside {
     fn fetch(&self, request: &FetchRequest) -> Verdict {
-        let Some(target) = kroma_http::address::web_target(&request.url) else {
-            return Verdict::Block(format!("{BLOCKED}: not a plain http or https URL"));
-        };
-        if let Some(reason) = self.refused(request, &target) {
-            return Verdict::Block(reason);
+        self.fetch_with(request, Self::carried(request))
+    }
+
+    fn fetch_pinned(&self, request: &FetchRequest, key: &str) -> Verdict {
+        match key.parse::<PeerKey>() {
+            Ok(key) => self.fetch_with(request, Self::carried(request).pin_key(key)),
+            Err(error) => Verdict::Block(format!("{BLOCKED}: {error:#}")),
         }
+    }
+
+    fn peer_key(&self, request: &FetchRequest) -> Result<String, String> {
+        let target = self.allowed(request)?;
         let username = Gateway::username(&request.purpose, request.public_only, request.sealed);
-        let outcome = Self::carried(request).carry(
-            &self.gateway,
-            &username,
-            &request.method,
-            &request.url,
-            &request.body,
-        );
-        self.annotate(request, &target.host, target.port, &outcome);
-        match outcome {
-            Ok(response) => Verdict::Allow(response_of(response)),
-            Err(error) => Verdict::Block(format!("{error:#}")),
-        }
+        let outcome = Self::carried(request).carry_peer_key(&self.gateway, &username, &request.url);
+        self.annotate(request, &target, &outcome);
+        outcome
+            .map(|key| key.to_string())
+            .map_err(|error| format!("{error:#}"))
     }
 
     fn download(&self, request: &FetchRequest, destination: &str) -> Verdict {
@@ -222,7 +261,7 @@ impl NetPolicy for Outside {
             return Verdict::Block(reason);
         }
         let outcome = self.download_into(request, path);
-        self.annotate(request, &target.host, target.port, &outcome);
+        self.annotate(request, &target, &outcome);
         match outcome {
             Ok(response) => Verdict::Allow(response_of(response)),
             Err(error) => Verdict::Block(format!("{error:#}")),

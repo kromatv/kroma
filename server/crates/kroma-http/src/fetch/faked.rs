@@ -1,10 +1,11 @@
 use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::{bail, Context, Result};
 
 use super::payload::Payload;
 use super::Fetch;
 use crate::fake::{self, Received};
+use crate::peer_key::PeerKey;
 use crate::response::Response;
 
 impl Fetch {
@@ -19,8 +20,30 @@ impl Fetch {
         }
         let answer = fake::serving(url)?;
         Some(self.received(method, url, payload).and_then(|received| {
-            fake::answer(self.purpose, &answer, &received)
+            fake::ruled(self.purpose, method, url)?;
+            self.trusts(url)?;
+            Ok(answer(&received))
         }))
+    }
+
+    pub(super) fn faked_key(&self, url: &str) -> Option<Result<PeerKey>> {
+        if self.socks5.is_some() {
+            return None;
+        }
+        fake::serving(url)?;
+        Some(fake::ruled(self.purpose, "GET", url).and_then(|()| {
+            fake::key_shown(url).with_context(|| format!("{url} showed no certificate key"))
+        }))
+    }
+
+    fn trusts(&self, url: &str) -> Result<()> {
+        let Some(pinned) = &self.pinned_key else {
+            return Ok(());
+        };
+        if fake::key_shown(url).as_ref() != Some(pinned) {
+            bail!("{url} does not show the pinned key");
+        }
+        Ok(())
     }
 
     #[cfg(not(target_family = "wasm"))]

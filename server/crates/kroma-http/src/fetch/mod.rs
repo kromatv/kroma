@@ -2,6 +2,8 @@
 
 use std::path::PathBuf;
 
+use crate::peer_key::PeerKey;
+
 #[cfg(feature = "testing")]
 mod faked;
 #[cfg(target_family = "wasm")]
@@ -32,6 +34,7 @@ pub struct Fetch {
     follow_redirects: bool,
     public_only: bool,
     https_only: bool,
+    pinned_key: Option<PeerKey>,
 }
 
 impl Default for Fetch {
@@ -50,6 +53,7 @@ impl Default for Fetch {
             follow_redirects: true,
             public_only: false,
             https_only: false,
+            pinned_key: None,
         }
     }
 }
@@ -101,6 +105,18 @@ impl Fetch {
     pub fn https_only(mut self) -> Self {
         self.https_only = true;
         self
+    }
+
+    /// Trust the server only when its certificate carries `key`, whoever signed
+    /// it, and refuse plain HTTP. For a device on the house's network, whose
+    /// certificate no public authority signs: read its key with
+    /// [`Fetch::peer_key`] when the operator pairs it, and keep it.
+    pub fn pin_key(self, key: PeerKey) -> Self {
+        Self {
+            pinned_key: Some(key),
+            https_only: true,
+            ..self
+        }
     }
 
     /// Refuse a response body larger than `bytes`, so a third-party answer is

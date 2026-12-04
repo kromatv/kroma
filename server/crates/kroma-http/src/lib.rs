@@ -28,6 +28,7 @@ pub mod fake;
 mod fetch;
 pub mod loopback;
 mod multipart;
+mod peer_key;
 #[cfg(not(target_family = "wasm"))]
 mod pin;
 mod response;
@@ -40,10 +41,13 @@ pub fn curl_available() -> bool {
     true
 }
 #[cfg(target_family = "wasm")]
-pub use fetch::guest::{set_guest_fetcher, GuestCall, GuestDownloader, GuestFetcher};
+pub use fetch::guest::{
+    set_guest_fetcher, set_guest_keys, GuestCall, GuestDownloader, GuestFetcher, GuestKeys,
+};
 pub use fetch::Fetch;
 pub use loopback::{Loopback, Method, Request, Transport, MAX_BODY_BYTES};
 pub use multipart::FormPart;
+pub use peer_key::PeerKey;
 pub use response::Response;
 #[cfg(not(target_family = "wasm"))]
 pub use config::is_field_name;

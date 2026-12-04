@@ -7,6 +7,7 @@ use serde::de::DeserializeOwned;
 
 use crate::config::{header_line, option_line};
 use crate::multipart::FormPart;
+use crate::peer_key::PeerKey;
 use crate::response::Response;
 
 use super::payload::Payload;
@@ -55,6 +56,38 @@ impl Fetch {
         config.push_str(&option_line("output", &dest.to_string_lossy()));
         config.push_str(&option_line("url", url));
         crate::curl::run(config)
+    }
+
+    /// [`Self::peer_key`] on a component's behalf through its gateway, as
+    /// `username`.
+    pub fn carry_peer_key(
+        &self,
+        gateway: &crate::egress::Gateway,
+        username: &str,
+        url: &str,
+    ) -> Result<PeerKey> {
+        let mut config = self.probe_config(url);
+        config.push_str(&super::render::gateway_lines(gateway, username));
+        key_of(&crate::curl::shown_key(config)?)
+    }
+
+    /// The key the server at `url` shows, read before anything is sent to it:
+    /// the connection ends once its certificate has been read. Keep it and
+    /// trust it with [`Self::pin_key`].
+    pub fn peer_key(&self, url: &str) -> Result<PeerKey> {
+        #[cfg(feature = "testing")]
+        if let Some(shown) = self.faked_key(url) {
+            return shown;
+        }
+        let shown = self.send(Call::probe(), url, self.probe_config(url))?;
+        key_of(&shown)
+    }
+
+    fn probe_config(&self, url: &str) -> String {
+        let mut config = self.clone().pin_key(PeerKey::placeholder()).base_config();
+        config.push_str("verbose\n");
+        config.push_str(&option_line("url", url));
+        config
     }
 
     pub fn get(&self, url: &str) -> Result<Response> {
@@ -129,6 +162,10 @@ impl Fetch {
     pub fn get_json<T: DeserializeOwned>(&self, url: &str) -> Result<T> {
         self.get(url)?.ensure_ok()?.json()
     }
+}
+
+fn key_of(shown: &Response) -> Result<PeerKey> {
+    String::from_utf8_lossy(&shown.body).parse()
 }
 
 fn body_file(body: &[u8]) -> Result<tempfile::NamedTempFile> {

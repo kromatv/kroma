@@ -11,6 +11,8 @@ license.workspace = true
 storage = ["kroma-module-sdk/storage", "kroma-module-runtime/storage", "kroma-module-host/storage", "dep:rusqlite", "dep:kroma-sqlite-guest"]
 # Reading and re-encoding one media input, as `kroma::media`.
 transcode = ["kroma-module-sdk/transcode"]
+# Trusting a device on the house's network by its key: `Fetch::pin_key`, `Fetch::peer_key`.
+peer-keys = ["kroma-module-runtime/peer-keys"]
 # What a module's tests reach: `kroma::testing`, over the `StubHost` double.
 testing = ["storage", "kroma-module-sdk/testing", "kroma-module-host/testing", "dep:tower"]
 

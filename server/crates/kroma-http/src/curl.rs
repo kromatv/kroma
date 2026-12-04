@@ -50,6 +50,25 @@ pub(crate) fn run(mut config: String) -> Result<Response> {
     })
 }
 
+pub(crate) fn shown_key(config: String) -> Result<Response> {
+    let out = run_curl(&config)?;
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    let Some(key) = stderr.lines().find_map(key_in) else {
+        let failure = stderr.lines().find(|line| line.starts_with("curl: (")).unwrap_or_default();
+        bail!("the server showed no certificate key. {failure}");
+    };
+    Ok(Response {
+        status: 0,
+        headers: Vec::new(),
+        body: key.into_bytes(),
+    })
+}
+
+fn key_in(line: &str) -> Option<String> {
+    line.split_once("public key hash: ")
+        .map(|(_, key)| key.trim().to_string())
+}
+
 // Writing the config on this thread is safe because curl reads it whole before
 // making the request, so it never deadlocks on a full stdout pipe.
 fn run_curl(config: &str) -> Result<Output> {
@@ -103,6 +122,19 @@ fn parse_last_block(raw: &str) -> Result<(u16, Vec<(String, String)>)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_key_is_read_from_the_line_curl_prints_while_it_checks_a_pin() {
+        let stderr = concat!(
+            "*   Trying 192.168.1.20:443...\n",
+            "*  public key hash: sha256//v9+tjcU0ZK9Vo8ZREisaGP9SwbxljqP6PDDJ8Ss5ZtM=\n",
+            "* SSL: public key does not match pinned public key\n",
+        );
+
+        let key = stderr.lines().find_map(key_in);
+
+        assert_eq!(key.as_deref(), Some("sha256//v9+tjcU0ZK9Vo8ZREisaGP9SwbxljqP6PDDJ8Ss5ZtM="));
+    }
 
     #[test]
     fn parses_single_block() {

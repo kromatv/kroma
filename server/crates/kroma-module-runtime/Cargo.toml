@@ -10,6 +10,10 @@ license.workspace = true
 # The `storage` capability: the module's own database plus the scoped core one.
 # Off by default -- a module that declares no storage must not link SQLite.
 storage = ["dep:kroma-sqlite", "kroma-module-host/storage"]
+# Trusting a device by the key its certificate carries: `net.fetch-pinned` and
+# `net.peer-key`. Off by default, so a module that pins nothing imports neither
+# and keeps starting on a server that predates them.
+peer-keys = []
 
 [dependencies]
 # The host contract the module code is written against (HostCtx / ServerModule /

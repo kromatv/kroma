@@ -132,6 +132,23 @@ fn an_https_only_request_refuses_plain_http_on_every_hop() {
 }
 
 #[test]
+fn a_pinned_key_trusts_that_key_alone_and_only_over_https() {
+    let key: PeerKey = "sha256//v9+tjcU0ZK9Vo8ZREisaGP9SwbxljqP6PDDJ8Ss5ZtM=".parse().unwrap();
+
+    let pinned = Fetch::new().pin_key(key).base_config();
+    let plain = Fetch::new().base_config();
+
+    assert!(pinned.contains("insecure\n"), "{pinned}");
+    assert!(
+        pinned.contains("pinnedpubkey = \"sha256//v9+tjcU0ZK9Vo8ZREisaGP9SwbxljqP6PDDJ8Ss5ZtM=\"\n"),
+        "{pinned}"
+    );
+    assert!(pinned.contains("proto = \"=https\"\n"), "{pinned}");
+    assert!(pinned.contains("proto-redir = \"=https\"\n"), "{pinned}");
+    assert!(!plain.contains("insecure") && !plain.contains("pinnedpubkey"), "{plain}");
+}
+
+#[test]
 fn a_public_only_request_to_a_private_address_never_reaches_curl() {
     let err = Fetch::new()
         .public_only()

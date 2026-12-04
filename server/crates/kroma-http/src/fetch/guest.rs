@@ -6,12 +6,13 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock, PoisonError};
 
-use anyhow::{anyhow, Context, Result};
+use anyhow::{anyhow, bail, Context, Result};
 use serde::de::DeserializeOwned;
 
 use super::payload::Payload;
 use super::Fetch;
 use crate::multipart::FormPart;
+use crate::peer_key::PeerKey;
 use crate::response::Response;
 
 /// One call a component asks its host to make.
@@ -31,6 +32,7 @@ pub struct GuestCall {
     pub sealed: bool,
     pub http2: bool,
     pub digest: Option<(String, String)>,
+    pub pinned_key: Option<String>,
 }
 
 /// How this component reaches its host.
@@ -39,8 +41,20 @@ pub type GuestFetcher = fn(&GuestCall) -> Result<Response>;
 /// How this component has its host write a body straight to a file.
 pub type GuestDownloader = fn(&GuestCall, &Path) -> Result<Response>;
 
+/// How this component makes a call that trusts a pinned key, and reads the key
+/// a server shows. Only a component built with the SDK's `peer-keys` feature
+/// has them.
+#[derive(Debug, Clone, Copy)]
+pub struct GuestKeys {
+    pub fetch: GuestFetcher,
+    pub read: fn(&GuestCall) -> Result<String>,
+}
+
+const NO_KEYS: &str = "this component was built without the peer-keys feature";
+
 static FETCHER: OnceLock<GuestFetcher> = OnceLock::new();
 static DOWNLOADER: OnceLock<GuestDownloader> = OnceLock::new();
+static KEYS: OnceLock<GuestKeys> = OnceLock::new();
 static JARS: Mutex<Option<HashMap<PathBuf, HashMap<String, String>>>> = Mutex::new(None);
 
 /// Give this component's [`Fetch`] calls a way out. Its runtime does this once at
@@ -48,6 +62,12 @@ static JARS: Mutex<Option<HashMap<PathBuf, HashMap<String, String>>>> = Mutex::n
 pub fn set_guest_fetcher(fetcher: GuestFetcher, downloader: GuestDownloader) {
     let _ = FETCHER.set(fetcher);
     let _ = DOWNLOADER.set(downloader);
+}
+
+/// Give this component's pinned calls a way out. Its runtime does this once at
+/// start, when the module asked for the `peer-keys` feature.
+pub fn set_guest_keys(keys: GuestKeys) {
+    let _ = KEYS.set(keys);
 }
 
 fn cookie_header(jar: &Path) -> Option<String> {
@@ -99,6 +119,7 @@ impl Fetch {
             sealed: self.socks5.is_some(),
             http2: self.http2,
             digest: self.digest.clone(),
+            pinned_key: self.pinned_key.as_ref().map(|key| key.as_str().to_string()),
         }
     }
 
@@ -107,9 +128,7 @@ impl Fetch {
         if let Some(answered) = self.faked(method, url, payload) {
             return answered;
         }
-        let fetcher = FETCHER
-            .get()
-            .ok_or_else(|| anyhow!("this component has no way out yet"))?;
+        let fetcher = self.fetcher()?;
         let response = payload.encode().and_then(|(content_type, body)| {
             fetcher(&self.call_for(method, url, content_type.as_deref(), body))
         })?;
@@ -117,6 +136,29 @@ impl Fetch {
             .iter()
             .for_each(|jar| keep_cookies(jar, &response));
         Ok(response)
+    }
+
+    fn fetcher(&self) -> Result<GuestFetcher> {
+        if self.pinned_key.is_some() {
+            return KEYS.get().map(|keys| keys.fetch).ok_or_else(|| anyhow!(NO_KEYS));
+        }
+        FETCHER
+            .get()
+            .copied()
+            .ok_or_else(|| anyhow!("this component has no way out yet"))
+    }
+
+    /// The key the server at `url` shows, read by the host before anything is
+    /// sent to it. Keep it and trust it with [`Self::pin_key`].
+    pub fn peer_key(&self, url: &str) -> Result<PeerKey> {
+        #[cfg(feature = "testing")]
+        if let Some(shown) = self.faked_key(url) {
+            return shown;
+        }
+        KEYS.get()
+            .ok_or_else(|| anyhow!(NO_KEYS))
+            .and_then(|keys| (keys.read)(&self.call_for("GET", url, None, Vec::new())))
+            .and_then(|shown| shown.parse())
     }
 
     pub fn get(&self, url: &str) -> Result<Response> {
@@ -131,10 +173,18 @@ impl Fetch {
         if let Some(answered) = self.faked("GET", &url, Payload::Empty) {
             return super::faked::written_to(answered, dest);
         }
+        self.downloader()
+            .and_then(|downloader| downloader(&self.call_for("GET", &url, None, Vec::new()), dest))
+    }
+
+    fn downloader(&self) -> Result<GuestDownloader> {
+        if self.pinned_key.is_some() {
+            bail!("a download cannot pin a key");
+        }
         DOWNLOADER
             .get()
+            .copied()
             .ok_or_else(|| anyhow!("this component has no way out yet"))
-            .and_then(|downloader| downloader(&self.call_for("GET", &url, None, Vec::new()), dest))
     }
 
     pub fn post_json(&self, url: &str, body: &serde_json::Value) -> Result<Response> {

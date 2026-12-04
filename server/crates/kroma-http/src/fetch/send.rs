@@ -7,7 +7,7 @@ use std::time::Instant;
 use anyhow::{anyhow, Result};
 
 use crate::address::WebTarget;
-use crate::curl::run;
+use crate::curl::{run, shown_key};
 use crate::egress::{self, scrubbed, Decision, Exchange, Gateway, Route, Ruling, BLOCKED};
 use crate::pin::public_resolve_line;
 use crate::response::Response;
@@ -21,6 +21,7 @@ pub(super) struct Call<'a> {
     pub(super) method: &'static str,
     pub(super) payload: Payload<'a>,
     pub(super) output: Option<&'a Path>,
+    runner: fn(String) -> Result<Response>,
 }
 
 impl<'a> Call<'a> {
@@ -29,6 +30,14 @@ impl<'a> Call<'a> {
             method: "GET",
             payload: Payload::Empty,
             output: None,
+            runner: run,
+        }
+    }
+
+    pub(super) fn probe() -> Self {
+        Self {
+            runner: shown_key,
+            ..Self::get()
         }
     }
 
@@ -44,6 +53,7 @@ impl<'a> Call<'a> {
             method: "POST",
             payload,
             output: None,
+            runner: run,
         }
     }
 
@@ -106,7 +116,7 @@ impl Fetch {
         if let Some(proxy) = &proxy {
             config.push_str(&proxy_lines(proxy));
         }
-        let outcome = self.pinned(url, config).and_then(run);
+        let outcome = self.pinned(url, config).and_then(sent.call.runner);
         let route = proxy.map_or(Route::Direct, |_| Route::Proxy);
         self.report(sent, route, url, &outcome, false);
         outcome
@@ -115,7 +125,7 @@ impl Fetch {
     fn carried(&self, gateway: &Gateway, sent: Sent<'_>, mut config: String) -> Result<Response> {
         let username = Gateway::username(self.purpose, self.public_only, self.socks5.is_some());
         config.push_str(&gateway_lines(gateway, &username));
-        let outcome = run(config);
+        let outcome = (sent.call.runner)(config);
         let url = sent.url;
         self.report(sent, Route::Proxy, url, &outcome, true);
         outcome

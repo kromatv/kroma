@@ -10,6 +10,7 @@ use anyhow::{bail, Result};
 use serde::de::DeserializeOwned;
 
 use crate::egress::{self, Decision, BLOCKED};
+use crate::peer_key::PeerKey;
 use crate::response::{header_in, Response};
 
 /// One call a stand-in received, as the code under test made it: the URL
@@ -97,38 +98,64 @@ impl<B: Into<Vec<u8>>> From<(u16, B)> for Response {
 /// How a stand-in answers one call.
 pub type Answer = Arc<dyn Fn(&Received) -> Response + Send + Sync>;
 
-static SERVED: Mutex<Vec<(String, Answer)>> = Mutex::new(Vec::new());
+static SERVED: Held<Answer> = Mutex::new(Vec::new());
+static KEYS: Held<PeerKey> = Mutex::new(Vec::new());
 
 /// Answer every call to `origin` (`http://name.test`, no trailing slash) with
 /// `answer`, until [`stop`] is called with the same origin.
 pub fn serve(origin: &str, answer: Answer) {
-    let mut served = SERVED.lock().unwrap_or_else(PoisonError::into_inner);
-    served.retain(|(held, _)| held != origin);
-    served.push((origin.to_string(), answer));
+    hold(&SERVED, origin, answer);
+}
+
+/// Show `key` as the certificate key of the stand-in at `origin`, until
+/// [`stop`] is called with the same origin.
+pub fn show_key(origin: &str, key: PeerKey) {
+    hold(&KEYS, origin, key);
 }
 
 /// Stop answering `origin`: a call to it goes out as any other again.
 pub fn stop(origin: &str) {
-    SERVED
-        .lock()
+    forget(&SERVED, origin);
+    forget(&KEYS, origin);
+}
+
+type Held<T> = Mutex<Vec<(String, T)>>;
+
+fn hold<T>(list: &Held<T>, origin: &str, value: T) {
+    forget(list, origin);
+    list.lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .push((origin.to_string(), value));
+}
+
+fn forget<T>(list: &Held<T>, origin: &str) {
+    list.lock()
         .unwrap_or_else(PoisonError::into_inner)
         .retain(|(held, _)| held != origin);
 }
 
-pub(crate) fn serving(url: &str) -> Option<Answer> {
-    let served = SERVED.lock().unwrap_or_else(PoisonError::into_inner);
-    served
+fn held_for<T: Clone>(list: &Held<T>, url: &str) -> Option<T> {
+    list.lock()
+        .unwrap_or_else(PoisonError::into_inner)
         .iter()
         .find(|(origin, _)| within(origin, url))
-        .map(|(_, answer)| Arc::clone(answer))
+        .map(|(_, value)| value.clone())
 }
 
-pub(crate) fn answer(purpose: &'static str, answer: &Answer, received: &Received) -> Result<Response> {
-    let (_, ruling) = egress::rule_url(purpose, received.method, &received.url);
+pub(crate) fn key_shown(url: &str) -> Option<PeerKey> {
+    held_for(&KEYS, url)
+}
+
+pub(crate) fn serving(url: &str) -> Option<Answer> {
+    held_for(&SERVED, url)
+}
+
+pub(crate) fn ruled(purpose: &'static str, method: &'static str, url: &str) -> Result<()> {
+    let (_, ruling) = egress::rule_url(purpose, method, url);
     if let Decision::Block(reason) = ruling.decision {
         bail!("{BLOCKED}: {reason}");
     }
-    Ok(answer(received))
+    Ok(())
 }
 
 fn within(origin: &str, url: &str) -> bool {

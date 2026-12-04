@@ -74,6 +74,14 @@ impl Fetch {
         config
     }
 
+    fn trust_lines(&self) -> String {
+        self.pinned_key.as_ref().map_or_else(String::new, |key| {
+            let mut lines = String::from("insecure\n");
+            lines.push_str(&option_line("pinnedpubkey", key.as_str()));
+            lines
+        })
+    }
+
     pub(super) fn base_config(&self) -> String {
         // location: indexer download links commonly redirect. No fail: we surface
         // the status ourselves so error bodies (and 409 handshakes) stay readable.
@@ -86,31 +94,44 @@ impl Fetch {
         let mut config = String::from("silent\nshow-error\ngloboff\n");
         config.push_str(&option_line("proto", protocols));
         config.push_str(&option_line("proto-redir", protocols));
+        config.push_str(&self.limit_lines());
+        config.push_str(&self.identity_lines());
+        config
+    }
+
+    fn limit_lines(&self) -> String {
+        let mut lines = String::new();
         if self.follow_redirects {
-            config.push_str("location\n");
+            lines.push_str("location\n");
         }
         if let Some(hops) = self.max_redirects {
-            config.push_str(&option_line("max-redirs", &hops.to_string()));
+            lines.push_str(&option_line("max-redirs", &hops.to_string()));
         }
-        config.push_str(&option_line("max-time", &self.max_time_secs.to_string()));
+        lines.push_str(&self.trust_lines());
+        lines.push_str(&option_line("max-time", &self.max_time_secs.to_string()));
         if let Some(bytes) = self.max_bytes {
-            config.push_str(&option_line("max-filesize", &bytes.to_string()));
+            lines.push_str(&option_line("max-filesize", &bytes.to_string()));
         }
         if self.http2 {
-            config.push_str("http2\n");
+            lines.push_str("http2\n");
         }
+        lines
+    }
+
+    fn identity_lines(&self) -> String {
+        let mut lines = String::new();
         if let Some((user, password)) = &self.digest {
-            config.push_str("digest\n");
-            config.push_str(&option_line("user", &format!("{user}:{password}")));
+            lines.push_str("digest\n");
+            lines.push_str(&option_line("user", &format!("{user}:{password}")));
         }
         if let Some(jar) = &self.cookie_jar {
             let jar = jar.to_string_lossy();
-            config.push_str(&option_line("cookie-jar", &jar));
-            config.push_str(&option_line("cookie", &jar));
+            lines.push_str(&option_line("cookie-jar", &jar));
+            lines.push_str(&option_line("cookie", &jar));
         }
         for (k, v) in &self.headers {
-            config.push_str(&header_line(k, v));
+            lines.push_str(&header_line(k, v));
         }
-        config
+        lines
     }
 }

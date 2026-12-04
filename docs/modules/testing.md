@@ -86,6 +86,10 @@ pair, or a `Response` with headers. A call made through a SOCKS5 proxy is not
 answered, since it would reach the server only through that proxy. Nothing
 binds a socket, so these tests also run as a component.
 
+A device whose certificate the module pins is `FakeUpstream::showing(&key)`,
+at `https://upstream-<n>.test`. `Fetch::peer_key` reads `key` from it, and a
+call pinned to any other key fails, as it would against the device.
+
 The test is held to `module.json`: a `Fetch` for a purpose that no
 `permissions.net.connect` entry declares panics, and names the purpose,
 because the host would refuse it. Only the purpose is compared, since a fake

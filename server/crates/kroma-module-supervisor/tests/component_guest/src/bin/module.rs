@@ -23,6 +23,8 @@ fn routes() -> Router<RemoteHost> {
         .route("/fetch", get(fetch))
         .route("/udp", get(datagram))
         .route("/fetch-header", get(fetch_with_a_file_for_a_header))
+        .route("/peer-key", get(peer_key))
+        .route("/pinned", get(pinned))
         .route("/download/{name}", get(download_into))
         .route(
             "/setting",
@@ -65,6 +67,29 @@ async fn write_at(RawQuery(path): RawQuery) -> String {
 async fn fetch(RawQuery(url): RawQuery) -> String {
     let url = url.unwrap_or_default();
     match kroma_module_sdk::http::Fetch::new().purpose("probe").get(&url) {
+        Ok(response) => format!("{} {}", response.status, response.text()),
+        Err(error) => format!("refused: {error:#}"),
+    }
+}
+
+async fn peer_key(RawQuery(url): RawQuery) -> String {
+    let fetch = kroma_module_sdk::http::Fetch::new().purpose("probe");
+    match fetch.peer_key(&url.unwrap_or_default()) {
+        Ok(key) => key.to_string(),
+        Err(error) => format!("refused: {error:#}"),
+    }
+}
+
+async fn pinned(Query(asked): Query<HashMap<String, String>>) -> String {
+    let pinned = asked
+        .get("key")
+        .map_or("", String::as_str)
+        .parse()
+        .and_then(|key| {
+            let fetch = kroma_module_sdk::http::Fetch::new().purpose("probe").pin_key(key);
+            fetch.get(asked.get("url").map_or("", String::as_str))
+        });
+    match pinned {
         Ok(response) => format!("{} {}", response.status, response.text()),
         Err(error) => format!("refused: {error:#}"),
     }

@@ -29,6 +29,18 @@ pub trait NetPolicy: Send + Sync {
         Verdict::Block("this component may not download to a file".to_string())
     }
 
+    /// Rule on one `net.fetch-pinned` and, when it is allowed, make it trusting
+    /// only a server whose certificate carries `key`.
+    fn fetch_pinned(&self, _request: &FetchRequest, _key: &str) -> Verdict {
+        Verdict::Block("this component may not pin a key".to_string())
+    }
+
+    /// Rule on one `net.peer-key` and, when it is allowed, read the key the
+    /// server at its URL shows, sending it nothing.
+    fn peer_key(&self, _request: &FetchRequest) -> Result<String, String> {
+        Err("this component may not read a server's key".to_string())
+    }
+
     /// Answer one call to the host API. A module's token is not its own to choose,
     /// so the policy adds it.
     fn host_api(&self, _request: &Request) -> Result<Response, String> {
