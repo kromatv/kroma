@@ -1,7 +1,7 @@
 // Cold start: restore the saved servers and remembered accounts, then decide
 // whether this launch may silently re-enter the last active profile.
 
-import { KromaApiError, type KromaClient } from '@kromatv/client';
+import { apiErrorBody, KromaApiError, type KromaClient } from '@kromatv/client';
 import { normalizeServerUrl } from '@kromatv/client/accounts';
 import { useEffect } from 'react';
 import { z } from 'zod';
@@ -16,7 +16,7 @@ interface BootDeps {
   enterSession(
     url: string,
     accessToken: string,
-    token: string,
+    token: string | undefined,
     user: MobileAccount['user'],
     mediaTicket?: string,
   ): void;
@@ -33,6 +33,17 @@ const PinGate = z.object({ pinRequired: z.literal(true) });
 // NOT be treated as a dead credential.
 function isPinGated(err: unknown): boolean {
   return err instanceof KromaApiError && PinGate.safeParse(err.body).success;
+}
+
+function isRevoked(err: unknown): boolean {
+  if (!(err instanceof KromaApiError) || isPinGated(err)) {
+    return false;
+  }
+  return err.status === 401 || apiErrorBody(err).tokenInvalid === true;
+}
+
+function isUnreachable(err: unknown): boolean {
+  return !(err instanceof KromaApiError) || err.status >= 500;
 }
 
 // __DEV__-gated so release builds never bake in the .env.local rig.
@@ -61,7 +72,7 @@ async function devAutoLogin(deps: BootDeps, cancelled: Cancelled): Promise<boole
   }
 }
 
-// A revoked credential is dropped; a network failure keeps the account so the
+// A revoked credential is dropped; any other failure keeps the account so the
 // next launch can retry. A PIN-gated 401 is not a revocation.
 function onResumeFailed(deps: BootDeps, account: MobileAccount, err: unknown): void {
   if (isPinGated(err)) {
@@ -74,7 +85,7 @@ function onResumeFailed(deps: BootDeps, account: MobileAccount, err: unknown): v
           : a,
       ),
     );
-  } else if (err instanceof KromaApiError) {
+  } else if (isRevoked(err)) {
     deps.accounts.forget(account.serverUrl, account.user.id);
   }
 }
@@ -98,6 +109,10 @@ async function resumeAccount(
     deps.enterSession(account.serverUrl, account.accessToken, token, fresh, mediaTicket);
   } catch (err) {
     if (cancelled()) {
+      return;
+    }
+    if (isUnreachable(err)) {
+      deps.enterSession(account.serverUrl, account.accessToken, undefined, account.user);
       return;
     }
     deps.setServerUrl(fallbackUrl);

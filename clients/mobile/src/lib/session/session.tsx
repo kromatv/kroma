@@ -90,7 +90,13 @@ export function SessionProvider({ children }: Readonly<{ children: ReactNode }>)
   const servers = useServerStore();
 
   const enterSession = useCallback(
-    (url: string, accessToken: string, token: string, freshUser: User, mediaTicket?: string) => {
+    (
+      url: string,
+      accessToken: string,
+      token: string | undefined,
+      freshUser: User,
+      mediaTicket?: string,
+    ) => {
       const next = requestClient(url);
       next.setAuthToken(token);
       next.session.setSessionMediaTicket(mediaTicket);

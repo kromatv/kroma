@@ -2,8 +2,9 @@
 //
 // Cold start: restore what was saved, then decide whether this launch may
 // silently re-enter the last profile. A PIN-gated 401 must not be treated as a
-// revoked credential, nor must a plain network failure; the standalone
-// biometric lock must be able to refuse the resume outright.
+// revoked credential; an unreachable server re-enters the cached profile so
+// downloads stay playable; the standalone biometric lock must be able to
+// refuse the resume outright.
 
 import { KromaApiError } from '@kromatv/client';
 import { renderHook, waitFor } from '@testing-library/react';
@@ -288,9 +289,10 @@ describe('exchanging the stored device token', () => {
     expect(written?.find((a) => a.user.id === 'u9')?.user.hasPin).toBeFalsy();
   });
 
-  it('KEEPS the account when the network is simply unreachable', async () => {
+  it('stays signed in with the cached profile when the network is unreachable', async () => {
     loadAccounts.mockResolvedValue([account()]);
     loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
+
     const { state } = await boot({
       makeClient: withAccounts({
         exchangeToken: async () => {
@@ -298,21 +300,78 @@ describe('exchanging the stored device token', () => {
         },
       }),
     });
+
+    expect(state.entered).toEqual({
+      url: 'https://attic',
+      accessToken: 'device-token',
+      token: undefined,
+      user: account().user,
+    });
+    expect(state.signedOut).toBe(0);
     expect(state.forgotten).toEqual([]);
-    expect(state.persisted).toEqual([]);
-    expect(state.signedOut).toBe(1);
   });
 
-  it('falls back to the account’s own server after a failed resume', async () => {
+  it('stays signed in when the server answers with an outage', async () => {
     loadAccounts.mockResolvedValue([account()]);
     loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
+
     const { state } = await boot({
       makeClient: withAccounts({
         exchangeToken: async () => {
-          throw new TypeError('offline');
+          throw new KromaApiError(502, 'bad gateway');
         },
       }),
     });
+
+    expect(state.entered?.token).toBeUndefined();
+    expect(state.signedOut).toBe(0);
+    expect(state.forgotten).toEqual([]);
+  });
+
+  it('keeps the account when the server refuses for another reason', async () => {
+    loadAccounts.mockResolvedValue([account()]);
+    loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
+
+    const { state } = await boot({
+      makeClient: withAccounts({
+        exchangeToken: async () => {
+          throw new KromaApiError(429, 'slow down', { retryAfter: 30 });
+        },
+      }),
+    });
+
+    expect(state.forgotten).toEqual([]);
+    expect(state.signedOut).toBe(1);
+  });
+
+  it('forgets an account the server tagged as a dead token', async () => {
+    loadAccounts.mockResolvedValue([account()]);
+    loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
+
+    const { state } = await boot({
+      makeClient: withAccounts({
+        exchangeToken: async () => {
+          throw new KromaApiError(403, 'refused', { tokenInvalid: true });
+        },
+      }),
+    });
+
+    expect(state.forgotten).toEqual([['https://attic', 'u1']]);
+    expect(state.entered).toBeNull();
+  });
+
+  it('falls back to the account’s own server after a refused resume', async () => {
+    loadAccounts.mockResolvedValue([account()]);
+    loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
+
+    const { state } = await boot({
+      makeClient: withAccounts({
+        exchangeToken: async () => {
+          throw new KromaApiError(401, 'unauthorized', { tokenInvalid: true });
+        },
+      }),
+    });
+
     expect(state.serverUrl).toBe('https://attic');
   });
 });
