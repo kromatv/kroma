@@ -11,7 +11,6 @@ use kroma_module_manifest::{host_matches, Connect, Permissions, Proto};
 
 pub use kroma_egress::lan::{LocalNetwork, LocalNetworks};
 
-use super::permissions::hosts_named;
 use super::{Network, GUARD_LOOPBACK, GUARD_METADATA, PERMISSION_NET_CONNECT};
 
 /// One use of a raw socket a module's component makes: the transport, the
@@ -169,7 +168,7 @@ impl Network {
     pub fn rule_socket(&self, caller: &str, socket: &RawSocket<'_>) -> Result<String, SocketRefusal> {
         let declared = self.declared_for(caller)?;
         let networks = (self.local_networks)();
-        let named = |key: &str| hosts_named(&self.settings.get(key));
+        let named = |key: &str| self.named_by(caller, key);
         let seen = Seen::of(socket, &networks, &named);
         let entries = covering(&declared, socket, &seen);
         let first = entries.first().ok_or_else(|| not_declared(socket))?;
@@ -189,7 +188,7 @@ impl Network {
     /// name is not a local one; `lan` grants no lookup.
     pub fn rule_lookup(&self, caller: &str, name: &str) -> Result<String, SocketRefusal> {
         let declared = self.declared_for(caller)?;
-        let named = |key: &str| hosts_named(&self.settings.get(key));
+        let named = |key: &str| self.named_by(caller, key);
         let entry = declared
             .net
             .connect

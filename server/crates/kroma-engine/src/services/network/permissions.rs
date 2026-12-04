@@ -38,13 +38,19 @@ impl Network {
             port: target.port,
             proto: Proto::Tcp,
         };
-        let named = |key: &str| hosts_named(&self.settings.get(key));
+        let named = |key: &str| self.named_by(caller, key);
         declared.connect_reach(&attempt, &named).ok_or_else(|| {
             format!(
                 "net.connect: {}:{} for purpose \"{purpose}\" is not declared",
                 target.host, target.port
             )
         })
+    }
+
+    pub(super) fn named_by(&self, caller: &str, key: &str) -> Vec<String> {
+        let mut hosts = hosts_named(&self.settings.get(key));
+        hosts.extend(hosts_named(&self.settings.get(&format!("{caller}/{key}"))));
+        hosts
     }
 }
 

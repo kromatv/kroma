@@ -72,6 +72,26 @@ module by the token the host puts on the call, and refuses a
 `<module id>/<key>` to every module that asks for a core setting by that name.
 Uninstalling a module deletes its values.
 
+## Let the operator name where the module connects
+
+A module that calls an address only the operator knows, such as a webhook or
+a device on the house's network, takes it from one of its settings and names
+that setting in `net.connect`:
+
+```json
+"config": [
+  { "key": "webhookUrl", "label": "settings.webhookUrl", "type": "string", "secret": true }
+],
+"permissions": {
+  "net": { "connect": [{ "purpose": "webhook", "to": ["setting:webhookUrl"] }] }
+}
+```
+
+`setting:webhookUrl` covers the host of the URL the admin saved, and no other.
+The module cannot widen it: it reads its settings and never writes them. The
+same destination also reads a core setting by that name, as
+[module security](../module-security.md) describes.
+
 ## Reach a core setting
 
 A module may also read and write the server's own settings, and only the ones

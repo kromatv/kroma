@@ -141,6 +141,34 @@ fn a_setting_destination_allows_the_hosts_its_urls_name_and_no_other() {
 }
 
 #[test]
+fn a_setting_destination_also_allows_the_host_the_operator_set_in_the_module_own_settings() {
+    let block =
+        json!({ "net": { "connect": [{ "purpose": "webhook", "to": ["setting:webhookUrl"] }] } });
+    let (network, pool) = network("permissions-own-setting", Some(block));
+    let own = format!("{MODULE}/webhookUrl");
+    network
+        .settings
+        .set_internal(&pool, &own, json!("https://hooks.example.org/kroma"))
+        .unwrap();
+    network
+        .settings
+        .set_internal(
+            &pool,
+            "tv.kroma.other/webhookUrl",
+            json!("https://other.example.org"),
+        )
+        .unwrap();
+
+    let set = NetworkPolicy::decide(&network, MODULE, &ask("webhook", "hooks.example.org", 443));
+    let another =
+        NetworkPolicy::decide(&network, MODULE, &ask("webhook", "other.example.org", 443));
+
+    assert_eq!(set.action, NetworkAction::Direct);
+    assert_eq!(another.action, NetworkAction::Block);
+    assert_eq!(another.rule.as_deref(), Some(PERMISSION_NET_CONNECT));
+}
+
+#[test]
 fn the_refusal_the_module_reports_is_journaled_with_the_permission() {
     let (network, _pool) = network("permissions-journal", indexer_on_the_internet());
     let answer = NetworkPolicy::decide(&network, MODULE, &ask("peers", "tracker.example", 443));
