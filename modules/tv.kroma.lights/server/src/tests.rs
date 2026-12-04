@@ -6,6 +6,10 @@ use crate::relay::{self, Destinations, Message};
 use crate::viewing::{self, Viewing};
 use crate::{LightsModule, devices};
 
+mod fake_bridge;
+mod hue_bridge;
+mod hue_rules;
+
 fn admin() -> User {
     User::fixture().with(Permission::SettingsManage)
 }
@@ -207,5 +211,5 @@ fn every_route_requires_the_settings_permission() {
 
     let requires: Vec<Option<&str>> = table.routes.iter().map(|r| r.requires.as_deref()).collect();
 
-    assert_eq!(requires, [Some("settings.manage"); 3]);
+    assert_eq!(requires, [Some("settings.manage"); 12]);
 }

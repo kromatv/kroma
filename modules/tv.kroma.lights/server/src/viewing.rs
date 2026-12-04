@@ -2,7 +2,7 @@
 
 use kroma::prelude::*;
 
-use crate::{devices, relay};
+use crate::{devices, relay, rules};
 
 pub const TOPICS: [&str; 6] = [
     "viewing.started",
@@ -38,6 +38,9 @@ impl Viewing {
 
 pub async fn heard(ctx: Ctx, viewing: Viewing) -> Result {
     let room = devices::remember(&ctx, &viewing.device).await?;
+    if let Some(room) = &room {
+        rules::play(&ctx, room, viewing.event()).await?;
+    }
     let to = relay::Destinations::read().await;
     let title = relay::title(&ctx, &to, &viewing.item_id).await;
     relay::post(&to, &relay::Message::of(&viewing, room, title)).await;

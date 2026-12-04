@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "KROMA lights module (frontend half): the page that gives each television a room and sends a test event to the webhooks.",
+  "description": "KROMA lights module (frontend half): the page that gives each television a room, pairs the Hue bridge, writes the rules of each room and sends a test event to the webhooks.",
   "author": "KROMA",
   "license": "AGPL-3.0-or-later",
   "repository": {

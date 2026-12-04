@@ -1,8 +1,9 @@
 # Lights
 
-Tells a house's automation what plays on each television, and in which room.
-The module hears the core's `viewing.*` topics and posts each one, as JSON, to
-the Home Assistant webhook and the other webhook the admin set in its settings.
+Tells a house's automation what plays on each television, and in which room,
+and dims the Hue lights of that room. The module hears the core's `viewing.*`
+topics, plays the room's Hue rules, and posts each event, as JSON, to the Home
+Assistant webhook and the other webhook the admin set in its settings.
 
 ```json
 {
@@ -31,10 +32,29 @@ In Home Assistant, an automation with a **Webhook** trigger takes the events;
 **Home Assistant webhook** setting. The id is the secret, so the setting is
 masked.
 
-The module reaches the two hosts the admin typed and no other
-(`setting:homeAssistantUrl`, `setting:webhookUrl`), reads the title from the
-core's `items` only when asked to, and keeps the rooms in its own database.
-Hue scenes and MQTT come next.
+## Hue
+
+The page pairs the Hue bridge of the server's house: found by an SSDP search,
+or typed by its address, then paired once its button is pressed. The module
+keeps the key the bridge's certificate showed and trusts that key alone from
+then on, since no public authority signs a bridge's certificate. It needs a
+server from 0.1.40, which lets a module pin a key.
+
+A rule says what a room's lights do at one moment of a title: recall one of
+the bridge's scenes, or set a brightness, 0 for off, over some seconds. The
+cinema rules are a set ready to use: 10% when the title starts, 40% on pause,
+back to 10% when it resumes, a 30-second rise to 60% through the credits, and
+full at the end. A television plays its room's rules, so it needs a room. The
+bridge is reached on the server's network only: a house elsewhere goes through
+its own Home Assistant.
+
+## What it reaches
+
+The module reaches the two hosts the admin typed (`setting:homeAssistantUrl`,
+`setting:webhookUrl`), the bridge on the house's network on port 443 (`lan`),
+and no other. It reads the title from the core's `items` only when asked to,
+and keeps the rooms, the bridge and the rules in its own database. MQTT comes
+next.
 
 Layout: `server/` (the component, `kroma-lights`), `ui/` (the page),
 `locales/` (its strings), `migrations/` (its database), `module.json`. See

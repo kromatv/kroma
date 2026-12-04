@@ -2,10 +2,10 @@ import { useT } from '@kromatv/module-sdk';
 import { Button, Field, Icon, PageHeader, Row, Section, Surface, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { type Delivery, type Placed, useList, usePlace, useRehearse } from './api.gen';
+import { HueSection } from './hue-section.component';
 
 export default function LightsPage() {
   const t = useT();
-  const devices = useList();
 
   return (
     <>
@@ -14,24 +14,34 @@ export default function LightsPage() {
         <PageHeader.Subtitle>{t('lights.subtitle')}</PageHeader.Subtitle>
       </PageHeader.Root>
       <Rehearsal />
-      <Section.Root mt={28}>
-        <Section.Header>
-          <Section.Title>{t('lights.devices')}</Section.Title>
-        </Section.Header>
-        <Text variant="meta" color="textDim" mt={-8} mb={16}>
-          {t('lights.devicesHint')}
-        </Text>
-        {devices.length === 0 ? (
-          <Surface elevated border="border" pad="none" px={22} py={20}>
-            <Text variant="meta" color="textDim">
-              {t('lights.noDevices')}
-            </Text>
-          </Surface>
-        ) : (
-          devices.map((device) => <DeviceCard key={device.id} device={device} />)
-        )}
-      </Section.Root>
+      <Televisions />
+      <HueSection />
     </>
+  );
+}
+
+function Televisions() {
+  const t = useT();
+  const devices = useList();
+
+  return (
+    <Section.Root mt={28}>
+      <Section.Header>
+        <Section.Title>{t('lights.devices')}</Section.Title>
+      </Section.Header>
+      <Text variant="meta" color="textDim" mt={-8} mb={16}>
+        {t('lights.devicesHint')}
+      </Text>
+      {devices.length === 0 ? (
+        <Surface elevated border="border" pad="none" px={22} py={20}>
+          <Text variant="meta" color="textDim">
+            {t('lights.noDevices')}
+          </Text>
+        </Surface>
+      ) : (
+        devices.map((device) => <DeviceCard key={device.id} device={device} />)
+      )}
+    </Section.Root>
   );
 }
 

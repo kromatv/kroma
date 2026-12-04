@@ -400,9 +400,9 @@ a curated library has no need to carry any of it.
   UI written in BrightScript, sideloaded through the box's developer installer. A shell that
   only some homes own, with a sideload flow the console has no other reason to carry.
 - **Lights** (`tv.kroma.lights`). Telling a house's automation what plays on each television,
-  room by room: Home Assistant and webhooks first, Hue scenes and MQTT next. Most homes have no
-  automation to tell, and the module reaches addresses on the house's network that only the
-  operator names.
+  room by room: Home Assistant, webhooks and the lights of a Hue bridge, MQTT next. Most homes
+  have no automation to tell, and the module reaches addresses on the house's network that only
+  the operator names or pairs.
 - **Scene parsing** (`tv.kroma.scene`). A shared library the acquisition and downloads
   modules link, rather than a module of its own, because it sits on a hot path that must
   not become a network hop.

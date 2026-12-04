@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { type ModuleHost, moduleHost } from '@kromatv/module-sdk/testing';
+import { type Answers, type ModuleHost, moduleHost } from '@kromatv/module-sdk/testing';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
@@ -12,6 +12,8 @@ import LightsPage from './lights-page.component';
 const SALON: Placed = { id: 'd1', name: 'Salon TV', room: null, seenAt: 1 };
 
 const inputHost = createInputTestHost();
+
+const unpaired = (answers: Answers) => moduleHost({ 'GET /hue/bridge': null, ...answers });
 
 async function renderPage(host: ModuleHost) {
   const Host = host.wrapper;
@@ -40,14 +42,14 @@ afterEach(cleanup);
 
 describe('LightsPage', () => {
   it('says no television has played anything yet', async () => {
-    await renderPage(moduleHost({ 'GET /devices': [] }));
+    await renderPage(unpaired({ 'GET /devices': [] }));
 
     expect(screen.getByText('lights.noDevices')).toBeTruthy();
   });
 
   it('gives a television the room typed for it', async () => {
     const host = await renderPage(
-      moduleHost({ 'GET /devices': [SALON], 'PUT /devices/d1/room': null }),
+      unpaired({ 'GET /devices': [SALON], 'PUT /devices/d1/room': null }),
     );
 
     fireEvent.change(screen.getByLabelText('lights.room'), { target: { value: 'Salon' } });
@@ -63,7 +65,7 @@ describe('LightsPage', () => {
 
   it('says which webhook took the test event and which did not', async () => {
     await renderPage(
-      moduleHost({
+      unpaired({
         'GET /devices': [SALON],
         'POST /rehearse': [
           { to: 'home-assistant', delivered: true },
@@ -79,7 +81,7 @@ describe('LightsPage', () => {
   });
 
   it('asks for a webhook when none is set', async () => {
-    await renderPage(moduleHost({ 'GET /devices': [], 'POST /rehearse': [] }));
+    await renderPage(unpaired({ 'GET /devices': [], 'POST /rehearse': [] }));
 
     fireEvent.click(screen.getByRole('button', { name: 'lights.rehearse' }));
 
