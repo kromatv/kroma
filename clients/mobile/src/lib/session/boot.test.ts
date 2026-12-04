@@ -328,6 +328,25 @@ describe('exchanging the stored device token', () => {
     expect(state.forgotten).toEqual([]);
   });
 
+  it('does not open a PIN-locked profile while the server is unreachable', async () => {
+    loadAccounts.mockResolvedValue([
+      account({ user: { id: 'u1', username: 'max', hasPin: true } }),
+    ]);
+    loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
+
+    const { state } = await boot({
+      makeClient: withAccounts({
+        exchangeToken: async () => {
+          throw new TypeError('Network request failed');
+        },
+      }),
+    });
+
+    expect(state.entered).toBeNull();
+    expect(state.signedOut).toBe(1);
+    expect(state.forgotten).toEqual([]);
+  });
+
   it('keeps the account when the server refuses for another reason', async () => {
     loadAccounts.mockResolvedValue([account()]);
     loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });

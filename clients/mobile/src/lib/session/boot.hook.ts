@@ -111,7 +111,7 @@ async function resumeAccount(
     if (cancelled()) {
       return;
     }
-    if (isUnreachable(err)) {
+    if (isUnreachable(err) && !account.user.hasPin) {
       deps.enterSession(account.serverUrl, account.accessToken, undefined, account.user);
       return;
     }
