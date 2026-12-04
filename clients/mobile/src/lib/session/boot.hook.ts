@@ -46,6 +46,20 @@ function isUnreachable(err: unknown): boolean {
   return !(err instanceof KromaApiError) || err.status >= 500;
 }
 
+const RESUME_DEADLINE_MS = 5000;
+
+async function withinDeadline<T>(work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new TypeError('resume timed out')), RESUME_DEADLINE_MS);
+  });
+  try {
+    return await Promise.race([work, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // __DEV__-gated so release builds never bake in the .env.local rig.
 function devServer(): string | undefined {
   return __DEV__ ? process.env.EXPO_PUBLIC_KROMA_SERVER : undefined;
@@ -90,6 +104,21 @@ function onResumeFailed(deps: BootDeps, account: MobileAccount, err: unknown): v
   }
 }
 
+function onResumeError(
+  deps: BootDeps,
+  account: MobileAccount,
+  fallbackUrl: string | null,
+  err: unknown,
+): void {
+  if (isUnreachable(err) && !account.user.hasPin) {
+    deps.enterSession(account.serverUrl, account.accessToken, undefined, account.user);
+    return;
+  }
+  deps.setServerUrl(fallbackUrl);
+  deps.setSignedOut();
+  onResumeFailed(deps, account, err);
+}
+
 async function resumeAccount(
   deps: BootDeps,
   account: MobileAccount,
@@ -102,22 +131,15 @@ async function resumeAccount(
       token,
       user: fresh,
       mediaTicket,
-    } = await probe.accounts.exchangeToken(account.accessToken);
+    } = await withinDeadline(probe.accounts.exchangeToken(account.accessToken));
     if (cancelled()) {
       return;
     }
     deps.enterSession(account.serverUrl, account.accessToken, token, fresh, mediaTicket);
   } catch (err) {
-    if (cancelled()) {
-      return;
+    if (!cancelled()) {
+      onResumeError(deps, account, fallbackUrl, err);
     }
-    if (isUnreachable(err) && !account.user.hasPin) {
-      deps.enterSession(account.serverUrl, account.accessToken, undefined, account.user);
-      return;
-    }
-    deps.setServerUrl(fallbackUrl);
-    deps.setSignedOut();
-    onResumeFailed(deps, account, err);
   }
 }
 

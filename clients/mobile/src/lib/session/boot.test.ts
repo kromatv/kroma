@@ -141,6 +141,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
@@ -345,6 +346,25 @@ describe('exchanging the stored device token', () => {
     expect(state.entered).toBeNull();
     expect(state.signedOut).toBe(1);
     expect(state.forgotten).toEqual([]);
+  });
+
+  it('stays signed in when the server never answers', async () => {
+    vi.useFakeTimers();
+    loadAccounts.mockResolvedValue([account()]);
+    loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
+    const { d, state } = deps({
+      makeClient: withAccounts({ exchangeToken: () => new Promise(() => undefined) }),
+    });
+
+    renderHook(() => useBootRestore(d));
+    await vi.advanceTimersByTimeAsync(4_999);
+    const before = state.entered;
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(before).toBeNull();
+    expect(state.entered?.token).toBeUndefined();
+    expect(state.entered?.user).toEqual(account().user);
+    expect(state.signedOut).toBe(0);
   });
 
   it('keeps the account when the server refuses for another reason', async () => {
