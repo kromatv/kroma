@@ -18,6 +18,8 @@ use crate::services::playback::{self, Beat, Ping};
 use crate::services::settings;
 use crate::state::SharedState;
 
+use super::viewing;
+
 /// A heartbeat is a few hundred bytes; this bounds one before it is parsed.
 pub const MAX_BEAT_BYTES: usize = 16 * 1024;
 
@@ -71,33 +73,10 @@ pub async fn ping(
 
     let ip = client_ip(&headers, &addr, &state.config.trusted_proxies);
     let network = playback::classify_network(&ip, &settings::local_networks(&state.settings));
-
-    let item = if state.playback.contains(&body.session_id) {
-        None
-    } else {
-        let id = body.item_id.clone();
-        (query(&state.db, move |pool| db::get_item(&pool, &id)).await).unwrap_or_default()
-    };
-
-    // First beat of a session: pre-warm the text-subtitle cache so a mid-film
-    // toggle is a disk read, not a whole-file demux. `extract_pending_locked`
-    // dedupes against the pipeline stage and the on-demand endpoint.
-    if let Some(item) = item.as_ref() {
-        prewarm_subtitles(&state, item);
-    }
-
-    let ping = Ping {
-        session_id: body.session_id,
-        item_id: body.item_id,
-        position_ms: body.position_ms.max(0),
-        duration_ms: body.duration_ms,
-        state: body.state,
-        mode: body.mode,
-        player: body.player.unwrap_or_else(|| "KROMA".into()),
-        device: body.device.unwrap_or_else(|| "Appareil".into()),
-        audio: body.audio,
-        subtitle: body.subtitle,
-    };
+    let item = first_sight(&state, &body).await;
+    let opening = item.as_ref().map(|item| viewing::opening(&body, item, &ip));
+    let (session_id, playhead) = (body.session_id.clone(), viewing::playhead(&body));
+    let ping = ping_of(body);
     ping.hold_back_background_work();
     let beat = state.playback.upsert(
         ping,
@@ -114,14 +93,49 @@ pub async fn ping(
     }
 
     mark_seen(&state, &viewer.user.id).await;
+    viewing::follow(&state, &headers, opening).await;
+    state.viewings.beat(&session_id, playhead);
+    announce(&state, beat);
+    StatusCode::NO_CONTENT.into_response()
+}
 
+async fn first_sight(state: &SharedState, body: &PingBody) -> Option<MediaItem> {
+    if state.playback.contains(&body.session_id) {
+        return None;
+    }
+    let id = body.item_id.clone();
+    let item = (query(&state.db, move |pool| db::get_item(&pool, &id)).await).unwrap_or_default();
+    // First beat of a session: pre-warm the text-subtitle cache so a mid-film
+    // toggle is a disk read, not a whole-file demux. `extract_pending_locked`
+    // dedupes against the pipeline stage and the on-demand endpoint.
+    if let Some(item) = item.as_ref() {
+        prewarm_subtitles(state, item);
+    }
+    item
+}
+
+fn ping_of(body: PingBody) -> Ping {
+    Ping {
+        session_id: body.session_id,
+        item_id: body.item_id,
+        position_ms: body.position_ms.max(0),
+        duration_ms: body.duration_ms,
+        state: body.state,
+        mode: body.mode,
+        player: body.player.unwrap_or_else(|| "KROMA".into()),
+        device: body.device.unwrap_or_else(|| "Appareil".into()),
+        audio: body.audio,
+        subtitle: body.subtitle,
+    }
+}
+
+fn announce(state: &SharedState, beat: Beat) {
     let count = state.playback.list().len();
     state.events.publish(if beat == Beat::Opened {
         ServerEvent::PlaybackStarted { count }
     } else {
         ServerEvent::PlaybackUpdated { count }
     });
-    StatusCode::NO_CONTENT.into_response()
 }
 
 fn prewarm_subtitles(state: &SharedState, item: &MediaItem) {
@@ -163,6 +177,7 @@ pub async fn stop(
     // Owner-scoped: naming somebody else's session is a no-op rather than an
     // error, so this cannot be used to probe for session ids.
     if let Some(session) = state.playback.remove_owned(&body.session_id, &user.id) {
+        state.viewings.close(&session.id);
         let _ = query(&state.db, move |pool| {
             playback::record(&pool, &session);
             Ok(())

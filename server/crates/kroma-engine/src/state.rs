@@ -14,7 +14,7 @@ use crate::services::account_cache::AccountCache;
 use crate::services::activity;
 use crate::services::jobs::JobManager;
 use crate::services::pairing::{handoff, quickconnect, Handoff, QuickConnect};
-use crate::services::playback::Registry;
+use crate::services::playback::{Registry, Viewings};
 use crate::services::progress::ProgressWriter;
 use crate::services::search::SearchEngine;
 use crate::services::sections::{HomeMemo, VectorCache};
@@ -68,6 +68,7 @@ pub struct AppState {
     pub sso: crate::services::sso::Sso,
     pub handoff: Handoff,
     pub playback: Registry,
+    pub viewings: Viewings,
     pub last_seen: crate::services::last_seen::LastSeen,
     pub progress: Arc<ProgressWriter>,
     pub cast: crate::services::cast::Registry,
@@ -141,9 +142,7 @@ impl AppState {
             network_listeners,
         } = wiring;
         let hls = hls_engine(&config, &settings);
-        let storyboard = Storyboard::new(&config.data_dir);
         let (instance_id, media_ticket_key) = mint_identities(&settings, &db);
-        let downloads = download_gate(&settings);
         apply_media_settings(&settings);
         let jobs = job_manager(module_jobs, &db, &settings);
         recover_interrupted_work(&db);
@@ -161,8 +160,12 @@ impl AppState {
         .with_listeners(network_listeners)
         .with_core_ports(config.port, config.https_port_override)
         .with_declared(permissions));
+        let events = Bus::new();
         Arc::new_cyclic(|weak| AppState {
             direct: crate::services::direct::Direct::new(config.public_ip_url.clone()),
+            storyboard: Storyboard::new(&config.data_dir),
+            downloads: download_gate(&settings),
+            viewings: Viewings::new(events.clone()),
             config,
             ffprobe_available,
             progress: Arc::new(ProgressWriter::new(db.clone())),
@@ -174,10 +177,9 @@ impl AppState {
             settings,
             metadata_cache: Arc::new(metadata::Cache::new()),
             art_refills: Default::default(),
-            events: Bus::new(),
+            events,
             activity: activity::new(),
             hls,
-            storyboard,
             external_subtitles: ExternalSubtitles::default(),
             quickconnect: quickconnect::new(),
             sso: Default::default(),
@@ -197,7 +199,6 @@ impl AppState {
             instance_id,
             library_counts: Default::default(),
             media_ticket_key,
-            downloads,
             me: weak.clone(),
             contributions,
             official_modules,

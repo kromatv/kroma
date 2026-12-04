@@ -238,6 +238,7 @@ pub async fn terminate_session(
     require_any_admin(&user)?;
     // Drop it from the registry (grace window blocks re-registration) + log it.
     if let Some(session) = state.playback.terminate(&id) {
+        state.viewings.close(&session.id);
         let _ = query(&state.db, move |pool| {
             crate::services::playback::record(&pool, &session);
             Ok(())

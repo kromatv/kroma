@@ -14,11 +14,13 @@ pub use server_event::ServerEvent;
 
 /// Who an event is for. Most of the bus is server-wide activity every
 /// signed-in client may see; a notification names its recipient instead, so it
-/// is addressed and the socket pump drops it for everyone else.
+/// is addressed and the socket pump drops it for everyone else. What only
+/// modules may hear reaches no socket at all.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Audience {
     Everyone,
     User(std::sync::Arc<str>),
+    Modules,
 }
 
 /// One bus message: the pre-serialized event plus who may see it. The payload
@@ -42,7 +44,14 @@ impl Envelope {
         match &self.audience {
             Audience::Everyone => true,
             Audience::User(id) => &**id == viewer,
+            Audience::Modules => false,
         }
+    }
+
+    /// The JSON to deliver to the modules that take its topic, or `None` when
+    /// the event is addressed to one person.
+    pub fn payload_for_modules(&self) -> Option<&str> {
+        (!matches!(self.audience, Audience::User(_))).then(|| &*self.json)
     }
 
     /// The raw payload, for subscribers that are not sockets (the pipeline
@@ -106,6 +115,11 @@ impl Bus {
     /// reaches this through `HostCtx::publish_to`.
     pub fn publish_value_to(&self, user_id: &str, value: serde_json::Value) {
         self.send(Audience::User(user_id.into()), &value);
+    }
+
+    /// Fan an event out to the modules that take its topic, and to no client.
+    pub fn publish_to_modules<T: Serialize>(&self, event: &T) {
+        self.send(Audience::Modules, event);
     }
 
     fn send<T: Serialize>(&self, audience: Audience, payload: &T) {
@@ -208,6 +222,36 @@ mod tests {
         handle.publish(item("x"));
 
         assert_eq!(bus.catalog_version(), 1);
+    }
+
+    #[test]
+    fn what_only_modules_hear_reaches_no_client() {
+        let bus = Bus::new();
+        let mut rx = bus.subscribe();
+
+        bus.publish_to_modules(&serde_json::json!({ "type": "viewing.started" }));
+
+        let env = rx.try_recv().expect("published");
+        assert!(!env.visible_to("alice"));
+        assert!(env.payload_for("alice").is_none());
+        assert_eq!(
+            env.payload_for_modules(),
+            Some(r#"{"type":"viewing.started"}"#)
+        );
+    }
+
+    #[test]
+    fn modules_hear_broadcasts_but_not_what_is_addressed_to_one_person() {
+        let bus = Bus::new();
+        let mut rx = bus.subscribe();
+
+        bus.publish(item("x"));
+        bus.publish_to("alice", item("y"));
+
+        let broadcast = rx.try_recv().expect("broadcast");
+        let addressed = rx.try_recv().expect("addressed");
+        assert!(broadcast.payload_for_modules().is_some());
+        assert!(addressed.payload_for_modules().is_none());
     }
 
     #[test]

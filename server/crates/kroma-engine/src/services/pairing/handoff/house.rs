@@ -41,6 +41,14 @@ impl Household {
         }
     }
 
+    /// Whether one device is in this server's house: on the server's own
+    /// machine, on a subnet it holds an address on, or back in through the
+    /// house's public address. A server that knows none of it places nobody
+    /// but its own machine.
+    pub fn holds(&self, ip: &str) -> bool {
+        host(ip).is_some_and(|ip| ip.is_loopback() || self.beside(ip) || self.faces(ip))
+    }
+
     fn through_loopback(&self, a: IpAddr, b: IpAddr) -> Option<bool> {
         match (a.is_loopback(), b.is_loopback()) {
             (true, true) => Some(false),
@@ -163,6 +171,34 @@ mod tests {
         assert!(home.joins("192.168.1.20", "2001:db8:1:2::99"));
         assert!(home.joins("203.0.113.7", "2001:db8:1:2::99"));
         assert!(!home.joins("192.168.1.20", "2001:db8:1:3::99"));
+    }
+
+    #[test]
+    fn a_device_on_the_servers_subnet_or_back_in_through_its_public_address_is_home() {
+        let home = home_on_the_network();
+
+        assert!(home.holds("192.168.1.20"));
+        assert!(home.holds("203.0.113.7"));
+        assert!(home.holds("::ffff:192.168.1.20"));
+        assert!(home.holds("127.0.0.1"));
+    }
+
+    #[test]
+    fn another_subnet_another_public_address_or_no_address_is_away() {
+        let home = home_on_the_network();
+
+        assert!(!home.holds("192.168.2.20"));
+        assert!(!home.holds("203.0.113.9"));
+        assert!(!home.holds("not-an-ip"));
+        assert!(!Household::default().holds("192.168.1.20"));
+    }
+
+    #[test]
+    fn a_device_on_the_houses_ipv6_prefix_is_home() {
+        let home = dual_stack_home();
+
+        assert!(home.holds("2001:db8:1:2::99"));
+        assert!(!home.holds("2001:db8:1:3::99"));
     }
 
     #[test]
