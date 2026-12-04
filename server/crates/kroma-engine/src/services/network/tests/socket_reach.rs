@@ -1,4 +1,4 @@
-use super::raw_sockets::{raw, rule, tcp_to, udp_to};
+use super::raw_sockets::{DISCOVERY, raw, rule, tcp_to, udp_to};
 use super::*;
 
 fn named<'a>(names: &'a [String], socket: RawSocket<'a>) -> RawSocket<'a> {
@@ -72,6 +72,30 @@ fn a_local_name_or_a_setting_keeps_its_private_reach() {
 
     assert_eq!(local, Ok("nas".to_string()));
     assert_eq!(set, Ok("plex".to_string()));
+}
+
+#[test]
+fn a_setting_destination_reaches_the_host_the_operator_set_in_the_module_own_settings() {
+    let (network, _pool) = raw(
+        "reach-own-setting",
+        json!([{ "purpose": "bridge", "to": ["setting:bridgeUrl"], "proto": ["udp"] }]),
+    );
+    network
+        .settings
+        .set_internal(
+            &network.db,
+            &format!("{DISCOVERY}/bridgeUrl"),
+            json!("http://bridge.lan"),
+        )
+        .unwrap();
+    let bridge = ["bridge.lan".to_string()];
+    let other = ["printer.lan".to_string()];
+
+    let set = rule(&network, &named(&bridge, udp_to("192.168.1.30:2100")));
+    let unset = rule(&network, &named(&other, udp_to("192.168.1.31:2100")));
+
+    assert_eq!(set, Ok("bridge".to_string()));
+    assert!(unset.is_err());
 }
 
 #[test]

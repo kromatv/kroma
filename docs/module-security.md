@@ -101,8 +101,10 @@ names the missing permission
 (`net.connect: tracker.example.org:443 for purpose "indexer" is not declared`)
 and the rule `permission:net.connect`. The refusal goes in the journal like any
 other blocked call, so a module author sees what to declare and an operator sees
-what was attempted. A destination `setting:<key>` names is read from that setting
-each time: a URL, or a list of them.
+what was attempted. A destination `setting:<key>` names is read each time from
+the core setting `key` and from the module's own setting `key`, the one its
+`config` declares and only the operator's form writes: a URL, or a list of
+them.
 
 A purpose covers itself and its dotted children, and nothing else: an entry for
 `metadata` covers a call made for `metadata` or `metadata.discover`, never one for
