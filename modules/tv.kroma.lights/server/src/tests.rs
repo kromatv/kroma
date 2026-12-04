@@ -3,7 +3,7 @@ use kroma::testing::{FakeUpstream, Received, TestApp};
 use serde_json::{Value, json};
 
 use crate::relay::{self, Destinations, Message};
-use crate::viewing::Viewing;
+use crate::viewing::{self, Viewing};
 use crate::{LightsModule, devices};
 
 fn admin() -> User {
@@ -164,6 +164,41 @@ async fn the_title_is_read_only_when_the_admin_asked_for_it() {
     assert_eq!(movie.as_deref(), Some("Dune"));
     assert_eq!(episode.as_deref(), Some("Andor"));
     assert_eq!(unasked, None);
+}
+
+#[kroma::test]
+async fn a_title_the_core_cannot_give_is_left_out() {
+    let app = TestApp::new(LightsModule);
+    let asked = Destinations {
+        send_title: true,
+        ..Destinations::default()
+    };
+
+    let title = relay::title(&app.ctx(), &asked, "m1").await;
+
+    assert_eq!(title, None);
+}
+
+#[kroma::test]
+async fn a_viewing_heard_names_its_television_on_the_page() {
+    let app = TestApp::new(LightsModule).signed_in(admin());
+
+    viewing::heard(app.ctx(), viewing("viewing.started", Some("d1")))
+        .await
+        .unwrap();
+    let listed: Value = app.get("/devices").await.json();
+
+    assert_eq!(listed[0]["id"], "d1");
+    assert_eq!(listed[0]["name"], "Salon TV");
+}
+
+#[kroma::test]
+async fn a_rehearsal_with_no_webhook_set_reaches_none() {
+    let app = TestApp::new(LightsModule).signed_in(admin());
+
+    let deliveries: Value = app.post("/rehearse", json!({})).await.json();
+
+    assert_eq!(deliveries, json!([]));
 }
 
 #[test]
