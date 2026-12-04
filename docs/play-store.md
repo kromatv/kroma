@@ -94,15 +94,21 @@ A custom closed track keeps the name it was created with. The workflow refuses
 uploads, and a name Play does not know fails the job with the list of the
 app's tracks.
 
-| Variable | Value today | Who gets each push to `main` |
+| Variable | Value today | Who gets a release from `main` |
 | --- | --- | --- |
 | `PLAY_MOBILE_TRACK` | `internal,alpha` | internal testers at once; the beta group (closed track "Alpha") after Google's review |
 | `PLAY_TV_TRACK` | `tv:internal,tv:Android TV beta` | internal testers at once; the beta group (closed track "Android TV beta") after Google's review |
 
 `_release-play.yml` waits for both Android artifacts and serializes uploads. A
-push candidate, a stable release or a manual build run with `distribute` uploads
-each bundle once and gives it to every track its variable names, as a finished
-release, with no step in Play Console.
+stable release or a manual build run with `distribute` uploads each bundle once
+and gives it to every track its variable names, as a finished release, with no
+step in Play Console.
+
+A push to `main` does the same at most once every two hours. Play caps the edits
+an app may save in a day (Pacific time), each upload saves two, and from 29
+November to 3 December the cap refused the upload after about twenty pushes a
+day ("Daily save quota exceeded"). A push inside the two hours keeps its bundles
+as build artifacts, and its run's notice names the run that released last.
 
 The workflow does not set `changesNotSentForReview`. This app sends its changes
 for review automatically, and Play refuses a commit that sets it ("Changes are
