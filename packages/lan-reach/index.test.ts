@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const env = vi.hoisted(() => ({ hasNative: true }));
+const env = vi.hoisted(() => ({ hasNative: true, canRequest: true }));
 
 const native = vi.hoisted(() => ({
   open: vi.fn(async () => 7),
@@ -8,10 +8,16 @@ const native = vi.hoisted(() => ({
   receive: vi.fn(async () => 'frame'),
   close: vi.fn(async () => undefined),
   magic: vi.fn(async () => undefined),
+  request: vi.fn(async () => ({ status: 200, body: '{}', key: 'sha256//key' })),
 }));
 
 vi.mock('expo', () => ({
-  requireOptionalNativeModule: () => (env.hasNative ? native : null),
+  requireOptionalNativeModule: () => {
+    if (!env.hasNative) {
+      return null;
+    }
+    return env.canRequest ? native : { ...native, request: undefined };
+  },
 }));
 
 async function load() {
@@ -23,6 +29,7 @@ const SERVICE = 'wss://192.168.1.20:8002/remote';
 
 beforeEach(() => {
   env.hasNative = true;
+  env.canRequest = true;
   vi.clearAllMocks();
   native.close.mockResolvedValue(undefined);
 });
@@ -75,5 +82,60 @@ describe('the packet', () => {
     await lanReach()?.magic('a0:b1:c2:d3:e4:f5');
 
     expect(native.magic).toHaveBeenCalledExactlyOnceWith('a0:b1:c2:d3:e4:f5');
+  });
+});
+
+describe('a request to a device on the network', () => {
+  const KEY = 'sha256//bptqSjgtTL0C5TvykrBiTr1t9/tLbhkTbcKOO5qGXwc=';
+
+  it('is made by the native half', async () => {
+    const { pinnedRequest } = await load();
+
+    const answer = await pinnedRequest()?.({
+      url: 'https://192.168.1.20/api/config',
+      method: 'GET',
+      withinMs: 3000,
+    });
+
+    expect(native.request).toHaveBeenCalledExactlyOnceWith({
+      url: 'https://192.168.1.20/api/config',
+      method: 'GET',
+      withinMs: 3000,
+    });
+    expect(answer).toEqual({ status: 200, body: '{}', key: 'sha256//key' });
+  });
+
+  it('carries its body and the key the device must show', async () => {
+    const { pinnedRequest } = await load();
+
+    await pinnedRequest()?.({
+      url: 'https://192.168.1.20/api/app/groups/1/action',
+      method: 'PUT',
+      body: '{"bri":25}',
+      key: KEY,
+      withinMs: 3000,
+    });
+
+    expect(native.request).toHaveBeenCalledExactlyOnceWith({
+      url: 'https://192.168.1.20/api/app/groups/1/action',
+      method: 'PUT',
+      body: '{"bri":25}',
+      key: KEY,
+      withinMs: 3000,
+    });
+  });
+
+  it('cannot be made where the native half has no way to make one', async () => {
+    env.canRequest = false;
+    const { pinnedRequest } = await load();
+
+    expect(pinnedRequest()).toBeNull();
+  });
+
+  it('cannot be made by a build without the native half', async () => {
+    env.hasNative = false;
+    const { pinnedRequest } = await load();
+
+    expect(pinnedRequest()).toBeNull();
   });
 });

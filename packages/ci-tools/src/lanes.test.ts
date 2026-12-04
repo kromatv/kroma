@@ -35,6 +35,12 @@ describe('matchLanes', () => {
     );
   });
 
+  it('compiles the native TV app when a native module it links changes', () => {
+    expect(matchLanes(['packages/lan-reach/android/src/PinnedRequest.kt']).android).toBe(true);
+    expect(matchLanes(['packages/lan-beacon/android/src/Beacon.kt']).android).toBe(true);
+    expect(matchLanes(['packages/lan-reach/README.md']).android).toBe(false);
+  });
+
   it('runs the wasm host on every system only when the host or what it is built with changes', () => {
     expect(matchLanes(['server/crates/kroma-wasm-host/src/lib.rs'])).toEqual(
       only('code', 'rust', 'synology', 'wasmhost'),

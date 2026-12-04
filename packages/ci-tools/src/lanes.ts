@@ -40,7 +40,10 @@ export const LANES = {
     ],
     except: PROSE,
   },
-  android: { paths: ['clients/tv-native/**', ...INSTALL], except: PROSE },
+  android: {
+    paths: ['clients/tv-native/**', 'packages/{lan-beacon,lan-reach,media3-ffmpeg}/**', ...INSTALL],
+    except: PROSE,
+  },
   desktop: {
     paths: [
       'clients/desktop/**',
