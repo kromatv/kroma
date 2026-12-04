@@ -35,6 +35,30 @@
       "secret": true
     },
     {
+      "key": "mqttBroker",
+      "label": "settings.mqttBroker",
+      "help": "settings.mqttBrokerHelp",
+      "type": "string"
+    },
+    {
+      "key": "mqttUser",
+      "label": "settings.mqttUser",
+      "type": "string"
+    },
+    {
+      "key": "mqttPassword",
+      "label": "settings.mqttPassword",
+      "type": "string",
+      "secret": true
+    },
+    {
+      "key": "mqttTopic",
+      "label": "settings.mqttTopic",
+      "help": "settings.mqttTopicHelp",
+      "type": "string",
+      "default": "kroma"
+    },
+    {
       "key": "sendTitle",
       "label": "settings.sendTitle",
       "help": "settings.sendTitleHelp",
@@ -62,6 +86,11 @@
           "purpose": "hue",
           "to": ["lan"],
           "ports": [443]
+        },
+        {
+          "purpose": "mqtt",
+          "to": ["setting:mqttBroker"],
+          "proto": ["tcp"]
         }
       ],
       "discovery": ["ssdp"]

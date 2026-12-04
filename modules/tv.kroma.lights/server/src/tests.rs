@@ -9,6 +9,7 @@ use crate::{LightsModule, devices};
 mod fake_bridge;
 mod hue_bridge;
 mod hue_rules;
+mod mqtt;
 
 fn admin() -> User {
     User::fixture().with(Permission::SettingsManage)
@@ -37,6 +38,7 @@ fn both(home_assistant: &FakeUpstream, other: &FakeUpstream) -> Destinations {
         home_assistant_url: Some(format!("{}/hook", home_assistant.url())),
         webhook_url: Some(format!("{}/hook", other.url())),
         send_title: false,
+        ..Destinations::default()
     }
 }
 
@@ -126,6 +128,7 @@ async fn a_blank_webhook_is_skipped_and_one_that_fails_is_reported() {
         home_assistant_url: Some("  ".into()),
         webhook_url: Some(format!("{}/hook", down.url())),
         send_title: false,
+        ..Destinations::default()
     };
 
     let deliveries = relay::post(
