@@ -7237,7 +7237,7 @@
     "status": "AGREED",
     "text": "Each importer is a module, one per kind of server, and a server that",
     "file": "docs/spec/modules/README.md",
-    "line": 414
+    "line": 418
   },
   {
     "id": "MOD-104",
@@ -7247,7 +7247,7 @@
     "status": "AGREED",
     "text": "The servers KROMA can import from are the importers the official",
     "file": "docs/spec/modules/README.md",
-    "line": 422
+    "line": 426
   },
   {
     "id": "MOD-105",
@@ -7257,7 +7257,7 @@
     "status": "AGREED",
     "text": "An importer reads the other server and describes what it found. The",
     "file": "docs/spec/modules/README.md",
-    "line": 425
+    "line": 429
   },
   {
     "id": "MOD-106",
@@ -7267,7 +7267,7 @@
     "status": "AGREED",
     "text": "The sign-in to the other server is the importer's to keep, among its",
     "file": "docs/spec/modules/README.md",
-    "line": 429
+    "line": 433
   },
   {
     "id": "MOD-107",
@@ -7297,7 +7297,7 @@
     "status": "AGREED",
     "text": "Before an importer installs, the owner sees what it will be able to do,",
     "file": "docs/spec/modules/README.md",
-    "line": 418
+    "line": 422
   },
   {
     "id": "MOD-110",

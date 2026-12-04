@@ -1,0 +1,32 @@
+{
+  "name": "@kromatv/module-lights",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "KROMA lights module (frontend half): the page that gives each television a room and sends a test event to the webhooks.",
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kromatv/kroma.git",
+    "directory": "modules/tv.kroma.lights"
+  },
+  "exports": {
+    ".": "./ui/src/module.ts"
+  },
+  "scripts": {
+    "typecheck": "bun check"
+  },
+  "dependencies": {
+    "@kromatv/module-sdk": "workspace:*",
+    "@kromatv/ui": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "typescript": "^7.0.2"
+  }
+}

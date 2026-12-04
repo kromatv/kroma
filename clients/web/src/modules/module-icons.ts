@@ -24,6 +24,7 @@ const ICONS: Record<string, IconName> = {
   server: 'server',
   subtitles: 'language',
   task: 'subtask',
+  lights: 'bulb',
 };
 
 /** Resolve a module `icon` name to a kit glyph name (fallback: apps). */

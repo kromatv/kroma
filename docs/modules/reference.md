@@ -36,7 +36,7 @@ tv.acme.notes/
 ```
 
 `ui/`, `locales/` and `package.json` travel together. A module with no page has
-none of them: 6 of the 19 first-party modules have a page. A module with no
+none of them: 7 of the 20 first-party modules have a page. A module with no
 `src/main.rs` and no `[[bin]]` is a library module: a manifest and Rust code
 that other modules link, with no component. `tv.kroma.scene`, the
 release-name parser, is one.
