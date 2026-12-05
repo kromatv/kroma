@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "What a KROMA app can do to a television on its own network beyond HTTP: press a Samsung remote key and send a Wake-on-LAN packet, behind the WakeReach shape @kromatv/core defines.",
+  "description": "What a KROMA app can do to a device on its own network beyond what a page can: press a Samsung remote key, send a Wake-on-LAN packet, and make an HTTPS request that trusts the key a device's certificate carries.",
   "author": "KROMA",
   "license": "AGPL-3.0-or-later",
   "repository": {

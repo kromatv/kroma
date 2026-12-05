@@ -19,6 +19,7 @@ declare class LanReachNativeModule extends NativeModule {
   receive(socket: number, withinMs: number): Promise<string>;
   close(socket: number): Promise<void>;
   magic(mac: string): Promise<void>;
+  request?(request: PinnedRequest): Promise<PinnedAnswer>;
 }
 
 const native = requireOptionalNativeModule<LanReachNativeModule>('LanReach');
@@ -50,4 +51,31 @@ export function lanReach(): NativeReach | null {
     open: (url) => open(module, url),
     magic: (mac) => module.magic(mac),
   };
+}
+
+/** An HTTPS request to a device on this device's network. */
+export interface PinnedRequest {
+  url: string;
+  method: 'GET' | 'PUT' | 'POST' | 'DELETE';
+  body?: string;
+  key?: string;
+  withinMs: number;
+}
+
+/** What the device answered, and the key its certificate carries. */
+export interface PinnedAnswer {
+  status: number;
+  body: string;
+  key: string;
+}
+
+/**
+ * A way to make an HTTPS request to a private address on this device's network
+ * that trusts the key the device's certificate carries, not an authority: the
+ * `key` given (`sha256//` and the base64 SHA-256 of its public key), or, left
+ * out, whichever key the device shows, which the answer reports. Null on a
+ * target whose native half cannot make one.
+ */
+export function pinnedRequest(): ((request: PinnedRequest) => Promise<PinnedAnswer>) | null {
+  return native?.request?.bind(native) ?? null;
 }

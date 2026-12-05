@@ -28,6 +28,7 @@
     "@kromatv/client": "workspace:*",
     "@kromatv/core": "workspace:*",
     "@kromatv/lan-beacon": "workspace:*",
+    "@kromatv/lan-reach": "workspace:*",
     "@kromatv/media3-ffmpeg": "workspace:*",
     "@kromatv/react-native-tv": "canary",
     "@kromatv/tv": "workspace:*",
