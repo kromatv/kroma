@@ -104,19 +104,12 @@ function onResumeFailed(deps: BootDeps, account: MobileAccount, err: unknown): v
   }
 }
 
-function onResumeError(
-  deps: BootDeps,
-  account: MobileAccount,
-  fallbackUrl: string | null,
-  err: unknown,
-): void {
-  if (isUnreachable(err)) {
-    deps.enterSession(account.serverUrl, account.accessToken, undefined, account.user);
-    return;
+function enterOffline(deps: BootDeps, account: MobileAccount, err: unknown): boolean {
+  if (!isUnreachable(err)) {
+    return false;
   }
-  deps.setServerUrl(fallbackUrl);
-  deps.setSignedOut();
-  onResumeFailed(deps, account, err);
+  deps.enterSession(account.serverUrl, account.accessToken, undefined, account.user);
+  return true;
 }
 
 async function resumeAccount(
@@ -137,9 +130,12 @@ async function resumeAccount(
     }
     deps.enterSession(account.serverUrl, account.accessToken, token, fresh, mediaTicket);
   } catch (err) {
-    if (!cancelled()) {
-      onResumeError(deps, account, fallbackUrl, err);
+    if (cancelled() || enterOffline(deps, account, err)) {
+      return;
     }
+    deps.setServerUrl(fallbackUrl);
+    deps.setSignedOut();
+    onResumeFailed(deps, account, err);
   }
 }
 
