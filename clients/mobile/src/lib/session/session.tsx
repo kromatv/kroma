@@ -20,40 +20,14 @@ import { makeClient } from '#mobile/lib/device';
 import {
   deletePinBehindBiometrics,
   type MobileAccount,
-  type ServerEntry,
   saveActive,
   setBiometricLockEnabled,
 } from '#mobile/lib/storage';
 import { useBootRestore } from './boot.hook';
 import { findServer } from './find-server';
+import { armRefresh } from './refresh';
+import type { AuthSession } from './auth-session';
 import { sameAccount, useAccountStore, useServerStore } from './stores';
-
-export interface AuthSession {
-  status: 'booting' | 'signedOut' | 'signedIn';
-  serverUrl: string | null;
-  client: QueryClient | null;
-  user: User | null;
-  servers: ServerEntry[];
-  accounts: MobileAccount[];
-  connect: (url: string) => Promise<void>;
-  selectServer: (url: string) => void;
-  renameServer: (url: string, name: string) => void;
-  login: (identifier: string, password: string) => Promise<void>;
-  /** Opens the session a sign-in made another way returned. */
-  adopt: (serverUrl: string, result: AuthResult) => void;
-  // PIN-locked profiles need `pin` (401 body `pinRequired: true` otherwise).
-  switchAccount: (account: MobileAccount, pin?: string) => Promise<void>;
-  /** Clear the PIN-verified flag the server keeps on a stored credential, so
-   *  the next exchange re-prompts. */
-  relockAccount: (account: MobileAccount) => Promise<void>;
-  switchProfile: () => void;
-  signOut: () => void;
-  forgetAccount: (account: MobileAccount) => void;
-  forgetServer: (url: string) => void;
-  setUser: (user: User) => void;
-  setRequestLocale: (locale: string) => void;
-  requestLocale: () => string;
-}
 
 const Ctx = createContext<AuthSession | null>(null);
 
@@ -88,23 +62,33 @@ export function SessionProvider({ children }: Readonly<{ children: ReactNode }>)
   const [client, setClient] = useState<QueryClient | null>(null);
   const accounts = useAccountStore();
   const servers = useServerStore();
+  const live = useRef<QueryClient | null>(null);
+
+  const returnToGate = useCallback((from: QueryClient) => {
+    if (live.current !== from) {
+      return;
+    }
+    live.current = null;
+    from.setAuthToken(undefined);
+    setClient(null);
+    setUser(null);
+    setStatus('signedOut');
+    void saveActive(null);
+  }, []);
 
   const enterSession = useCallback(
-    (url: string, accessToken: string, token: string, freshUser: User, mediaTicket?: string) => {
+    (
+      url: string,
+      accessToken: string,
+      token: string | undefined,
+      freshUser: User,
+      mediaTicket?: string,
+    ) => {
       const next = requestClient(url);
       next.setAuthToken(token);
       next.session.setSessionMediaTicket(mediaTicket);
-      next.setRefreshHandler(async () => {
-        try {
-          const { token: newToken, user: refreshed } =
-            await next.accounts.exchangeToken(accessToken);
-          next.setAuthToken(newToken);
-          setUser(refreshed);
-          return newToken;
-        } catch {
-          return undefined;
-        }
-      });
+      armRefresh(next, accessToken, { onUser: setUser, onRefused: () => returnToGate(next) });
+      live.current = next;
       setClient(next);
       setServerUrl(url);
       setUser(freshUser);
@@ -117,7 +101,7 @@ export function SessionProvider({ children }: Readonly<{ children: ReactNode }>)
       void saveActive({ serverUrl: url, userId: freshUser.id });
       servers.touch(url);
     },
-    [accounts, servers, requestClient],
+    [accounts, servers, requestClient, returnToGate],
   );
 
   const setSignedOut = useCallback(() => setStatus('signedOut'), []);
@@ -187,6 +171,7 @@ export function SessionProvider({ children }: Readonly<{ children: ReactNode }>)
     (forgetActive: boolean) => {
       const current = client;
       const activeUser = user;
+      live.current = null;
       const active =
         activeUser && serverUrl
           ? accounts.ref.current.find((a) => sameAccount(a, serverUrl, activeUser.id))
