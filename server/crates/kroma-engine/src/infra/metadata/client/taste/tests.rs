@@ -18,6 +18,13 @@ fn a_film_keeps_its_saga_its_vote_count_and_what_tmdb_recommends_beside_it() {
     assert_eq!(taste.keywords, ["desert"]);
     assert_eq!((taste.collection, taste.votes), (Some(726871), Some(12418)));
     assert_eq!(taste.also_liked, [693134, 335984]);
+    assert_eq!(
+        take_collection(&mut film),
+        Some(MovieCollection {
+            id: 726871,
+            name: "Dune Collection".into(),
+        })
+    );
 }
 
 #[test]

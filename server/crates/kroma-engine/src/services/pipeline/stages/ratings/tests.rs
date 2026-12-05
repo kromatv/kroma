@@ -210,6 +210,64 @@ fn a_rated_title_gains_its_keywords_saga_votes_and_what_tmdb_recommends_beside_i
 }
 
 #[test]
+fn a_collection_name_missing_from_tmdb_is_retried() {
+    let state = test_state_with_tmdb("test-key");
+    seed_movie(&state, "dune");
+    let mut rated = legacy(438631, "12");
+    rated.ratings.insert("FR".into(), "12".into());
+    rated.tmdb_genre_ids = vec![878];
+    rated.taste.collection = Some(726871);
+    rated.taste.votes = Some(12_418);
+    db::set_item_metadata(&state.db, "dune", &rated).unwrap();
+    assert_eq!(
+        enumerate(&state).unwrap(),
+        vec![("dune".into(), "tmdb:438631:collection".into())]
+    );
+
+    {
+        let _tmdb = FakeTmdb::start(|_| {
+            (
+                200,
+                json!({
+                    "id": 438631,
+                    "belongs_to_collection": { "id": 726871 },
+                    "production_companies": [{ "name": "Legendary Pictures" }]
+                }),
+            )
+        });
+        assert!(process(&context(&state), "dune").is_err());
+    }
+
+    let stored = db::get_item(&state.db, "dune")
+        .unwrap()
+        .unwrap()
+        .metadata
+        .unwrap();
+    assert!(stored.collection.is_none());
+    assert_eq!(stored.studios, ["Legendary Pictures"]);
+
+    let _tmdb = FakeTmdb::start(|_| {
+        (
+            200,
+            json!({
+                "id": 438631,
+                "belongs_to_collection": { "id": 726871, "name": "Dune Collection" }
+            }),
+        )
+    });
+    process(&context(&state), "dune").unwrap();
+
+    let stored = db::get_item(&state.db, "dune")
+        .unwrap()
+        .unwrap()
+        .metadata
+        .unwrap();
+    assert_eq!(stored.collection.unwrap().name, "Dune Collection");
+    assert_eq!(stored.taste, rated.taste);
+    assert!(enumerate(&state).unwrap().is_empty());
+}
+
+#[test]
 fn a_film_and_a_show_enriched_before_studios_were_kept_gain_their_studios_and_networks() {
     let state = test_state_with_tmdb("test-key");
     seed_movie(&state, "dune");
