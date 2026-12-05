@@ -110,7 +110,7 @@ function onResumeError(
   fallbackUrl: string | null,
   err: unknown,
 ): void {
-  if (isUnreachable(err) && !account.user.hasPin) {
+  if (isUnreachable(err)) {
     deps.enterSession(account.serverUrl, account.accessToken, undefined, account.user);
     return;
   }

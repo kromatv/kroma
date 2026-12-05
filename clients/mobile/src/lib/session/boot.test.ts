@@ -329,7 +329,7 @@ describe('exchanging the stored device token', () => {
     expect(state.forgotten).toEqual([]);
   });
 
-  it('does not open a PIN-locked profile while the server is unreachable', async () => {
+  it('reopens a PIN-locked profile that was left open when the server is unreachable', async () => {
     loadAccounts.mockResolvedValue([
       account({ user: { id: 'u1', username: 'max', hasPin: true } }),
     ]);
@@ -343,9 +343,9 @@ describe('exchanging the stored device token', () => {
       }),
     });
 
-    expect(state.entered).toBeNull();
-    expect(state.signedOut).toBe(1);
-    expect(state.forgotten).toEqual([]);
+    expect(state.entered?.token).toBeUndefined();
+    expect(state.entered?.user).toEqual({ id: 'u1', username: 'max', hasPin: true });
+    expect(state.signedOut).toBe(0);
   });
 
   it('stays signed in when the server never answers', async () => {
