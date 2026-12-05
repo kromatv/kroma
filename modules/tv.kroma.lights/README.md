@@ -2,8 +2,9 @@
 
 Tells a house's automation what plays on each television, and in which room,
 and dims the Hue lights of that room. The module hears the core's `viewing.*`
-topics, plays the room's Hue rules, and posts each event, as JSON, to the Home
-Assistant webhook and the other webhook the admin set in its settings.
+topics, plays the room's Hue rules, and sends each event, as JSON, to what the
+admin set in its settings: a Home Assistant webhook, another webhook, and an
+MQTT broker.
 
 ```json
 {
@@ -48,13 +49,27 @@ full at the end. A television plays its room's rules, so it needs a room. The
 bridge is reached on the server's network only: a house elsewhere goes through
 its own Home Assistant.
 
+## MQTT
+
+With **MQTT broker** set, such as `mqtt://homeassistant.local:1883`, each event
+is also published to the broker, at most once and not retained, on a
+connection opened for it. The topic is the **MQTT topic** setting followed by
+the event (`kroma/started`, `kroma/paused`, and so on) and the payload is the
+JSON above. A user name and a password are sent when they are set. The module
+speaks MQTT 3.1.1 without TLS, so the broker belongs on the house's network.
+
+In Home Assistant, the Mosquitto add-on is such a broker, and an automation
+with an **MQTT** trigger on `kroma/+` takes the events, with
+`trigger.payload_json.room` to choose the room.
+
 ## What it reaches
 
-The module reaches the two hosts the admin typed (`setting:homeAssistantUrl`,
-`setting:webhookUrl`), the bridge on the house's network on port 443 (`lan`),
-and no other. It reads the title from the core's `items` only when asked to,
-and keeps the rooms, the bridge and the rules in its own database. MQTT comes
-next.
+The module reaches the three hosts the admin typed (`setting:homeAssistantUrl`,
+`setting:webhookUrl`, and `setting:mqttBroker` over TCP), the bridge on the
+house's network on port 443 (`lan`), and no other. It reads the title from the
+core's `items` only when asked to, and keeps the rooms, the bridge and the
+rules in its own database. A broker named in a setting needs a server from
+0.1.40 too.
 
 Layout: `server/` (the component, `kroma-lights`), `ui/` (the page),
 `locales/` (its strings), `migrations/` (its database), `module.json`. See

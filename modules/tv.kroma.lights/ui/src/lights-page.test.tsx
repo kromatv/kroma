@@ -70,6 +70,7 @@ describe('LightsPage', () => {
         'POST /rehearse': [
           { to: 'home-assistant', delivered: true },
           { to: 'webhook', delivered: false },
+          { to: 'mqtt', delivered: true },
         ],
       }),
     );
@@ -78,6 +79,7 @@ describe('LightsPage', () => {
 
     expect(await screen.findByText('lights.delivered {"to":"lights.homeAssistant"}')).toBeTruthy();
     expect(screen.getByText('lights.undelivered {"to":"lights.webhook"}')).toBeTruthy();
+    expect(screen.getByText('lights.delivered {"to":"lights.mqtt"}')).toBeTruthy();
   });
 
   it('asks for a webhook when none is set', async () => {
