@@ -14,6 +14,7 @@ import {
   post,
   registered,
   SECRET,
+  SERVER_IP,
   type Server,
   signed,
   testEnv,
@@ -43,6 +44,22 @@ const MESSAGE = {
 
 const send = async (payload: Record<string, unknown>, by = server) =>
   worker.fetch(post('/v1/send', await signed(by, payload)), env);
+
+async function askFrom(by: Server, to: string, ip = SERVER_IP) {
+  const link = activationUrl(PUBLIC_URL, await pendingFor(to, by.origin));
+  const question = { to, subject: 'x', text: `Open ${link}`, html: '<p>x</p>' };
+  return worker.fetch(
+    post('/v1/send', await signed(by, question), { 'cf-connecting-ip': ip }),
+    env,
+  );
+}
+
+function inTurn(count: number, step: (i: number) => Promise<Response>): Promise<number[]> {
+  return Array.from({ length: count }, (_, i) => i).reduce<Promise<number[]>>(
+    (done, i) => done.then(async (statuses) => [...statuses, (await step(i)).status]),
+    Promise.resolve([]),
+  );
+}
 
 const failing = (code: string) => ({
   send: vi.fn().mockRejectedValue(Object.assign(new Error(code), { code })),
@@ -196,6 +213,28 @@ describe('sending from a server nobody activated', () => {
     expect((await send(question)).status).toBe(429);
     await activated(env);
     expect((await send(MESSAGE)).status).toBe(200);
+  });
+
+  it('gives one caller a small daily budget of questions, whatever origin it names', async () => {
+    const origins = await Promise.all(
+      [ORIGIN, 'https://other.example', 'http://kroma.local'].map((origin) => registered(origin)),
+    );
+    const day = Math.floor(Date.now() / 1000 / 86400);
+
+    const statuses = await inTurn(11, (i) =>
+      askFrom(origins[i % 3] ?? server, `r${i}@example.test`),
+    );
+
+    expect(statuses).toEqual([...Array<number>(10).fill(200), 429]);
+    expect(env.sent).toHaveLength(10);
+    expect(env.COUNTERS.store.get(`ask:${day}`)).toBe('10');
+  });
+
+  it('asks one mailbox only a few times a day, however often its link is sent again', async () => {
+    const statuses = await inTurn(4, (i) => askFrom(server, OWNER, `198.51.100.${i}`));
+
+    expect(statuses).toEqual([200, 200, 200, 429]);
+    expect(env.sent).toHaveLength(3);
   });
 
   it('refuses the question when it carries any other link, or a link for another mailbox or origin', async () => {

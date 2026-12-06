@@ -25,7 +25,7 @@ import { provesOrigin } from './challenge';
 import { type Allowed, exactly, onOrigin, refuseContent } from './content';
 import { deliver, type EmailSender, type FailureStatus, failure, printable } from './deliver';
 import { INSTANCE_TTL_SECS, importPublicKey, openSigned, sealInstance } from './identity';
-import { banned, budgetKey, type Counters, takeDaily } from './limits';
+import { banned, budgetKey, type Counters, networkOf, takeDaily } from './limits';
 import {
   ActivatePayload,
   firstIssue,
@@ -64,6 +64,7 @@ const SEND_PER_ORIGIN_DAY = 200;
 // a server a person activated. Questions must never starve deliveries.
 const SEND_PER_DAY = 2000;
 const ASK_PER_DAY = 500;
+const ASK_PER_CALLER_DAY = 10;
 
 const nowSecs = () => Math.floor(Date.now() / 1000);
 
@@ -112,7 +113,7 @@ const validate = <T extends typeof RegisterRequest | typeof SignedRequest>(schem
     return undefined;
   });
 
-const callerKey = (header: string | undefined) => header ?? 'unknown';
+const callerKey = (header: string | undefined) => networkOf(header ?? 'unknown');
 const marksOf = (env: Env) => new Marks(env.COUNTERS, env.LIMIT_SECRET);
 
 app.get('/health', (c) => c.json({ ok: true, email: Boolean(c.env.EMAIL) }));
@@ -257,6 +258,31 @@ async function overBudget(
   return null;
 }
 
+async function overQuestionBudget(
+  env: Env,
+  question: { to: string; caller: string },
+  now: number,
+): Promise<string | null> {
+  const caller = await budgetKey(env.LIMIT_SECRET, question.caller);
+  if (!(await takeDaily(env.COUNTERS, `ask-from:${caller}`, ASK_PER_CALLER_DAY, now))) {
+    return 'this caller asked enough for today';
+  }
+  const mailbox = await budgetKey(env.LIMIT_SECRET, question.to);
+  if (!(await takeDaily(env.COUNTERS, `ask-to:${mailbox}`, ACTIVATE_PER_ADDRESS_DAY, now))) {
+    return 'this address was asked recently';
+  }
+  return null;
+}
+
+async function spentBudget(
+  env: Env,
+  send: { to: string; caller: string; originKey: string; active: boolean },
+  now: number,
+): Promise<string | null> {
+  const asked = send.active ? null : await overQuestionBudget(env, send, now);
+  return asked ?? overBudget(env, send.to, send.originKey, send.active, now);
+}
+
 // `POST /v1/send` - an instance sends one message it wrote, to one mailbox.
 // An active server's links may lead back to its origin, and the mailbox must
 // not have opted out; a server nobody activated may only send the question,
@@ -299,7 +325,12 @@ app.post('/v1/send', validate(SignedRequest), async (c) => {
     return c.json({ error: 'address opted out' }, 410);
   }
 
-  const spent = await overBudget(c.env, message.to, auth.originKey, active, now);
+  const caller = callerKey(c.req.header('cf-connecting-ip'));
+  const spent = await spentBudget(
+    c.env,
+    { to: message.to, caller, originKey: auth.originKey, active },
+    now,
+  );
   if (spent) {
     return c.json({ error: spent }, 429);
   }
