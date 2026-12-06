@@ -1,18 +1,18 @@
 //! What the gates and the recommender weigh a title by, asked for by itself:
 //! every country's age rating, the title's genres (ACCT-157, ACCT-183), its
-//! studios and its taste facts.
+//! studios, its taste facts and the collection it belongs to.
 
-use crate::domain::metadata::TasteFacts;
 use crate::domain::CountryRatings;
+use crate::domain::metadata::{MovieCollection, TasteFacts};
 
 use super::super::common::studios_of;
 use super::details_json::Details;
-use super::taste::{taste_of, APPEND};
+use super::taste::{APPEND, take_collection, taste_of};
 use super::{Target, api, tmdb_json};
 
 /// Every country's label for a title, its genres in the language they were
-/// asked in, names and TMDB ids aligned by index, its studios and its taste
-/// facts.
+/// asked in, names and TMDB ids aligned by index, its studios, its taste
+/// facts and its collection when TMDB names it.
 #[derive(Debug, Default)]
 pub struct TitleFacts {
     pub ratings: CountryRatings,
@@ -20,6 +20,7 @@ pub struct TitleFacts {
     pub genre_ids: Vec<u32>,
     pub studios: Vec<String>,
     pub taste: TasteFacts,
+    pub collection: Option<MovieCollection>,
 }
 
 /// [`TitleFacts`] for the film or show `id`, genres named in `language`, in
@@ -39,6 +40,7 @@ pub fn facts_by_id(
     ];
     let mut details: Details = tmdb_json("metadata.ratings", &url, api_key, &params).ok()?;
     let taste = taste_of(&mut details);
+    let collection = take_collection(&mut details);
     let ratings = details
         .release_dates
         .or(details.content_ratings)
@@ -50,5 +52,6 @@ pub fn facts_by_id(
         genres: details.genres.into_iter().map(|genre| genre.name).collect(),
         studios: studios_of(details.production_companies, details.networks),
         taste,
+        collection,
     })
 }

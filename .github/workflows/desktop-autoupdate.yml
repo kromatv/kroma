@@ -33,11 +33,6 @@ on:
       - 'packages/bundler/**'
       - '.github/workflows/desktop-autoupdate.yml'
   workflow_dispatch:
-    inputs:
-      ref:
-        description: 'Commit to build. Defaults to the dispatched ref.'
-        type: string
-        default: ''
 
 # One publish at a time; a newer push supersedes an in-flight build.
 concurrency:
@@ -59,7 +54,6 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
-          ref: ${{ inputs.ref || github.sha }}
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: .bun-version
@@ -102,18 +96,22 @@ jobs:
       - name: Create staging draft
         id: mk
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+          VERSION: ${{ needs.version.outputs.version }}
+          SHA: ${{ needs.version.outputs.sha }}
         with:
           result-encoding: string
           script: |
             const { data } = await github.rest.repos.createRelease({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              tag_name: '${{ needs.version.outputs.tag }}-staging',
+              tag_name: `${process.env.TAG}-staging`,
               name: 'KROMA desktop (auto-update)',
-              body: `Rolling self-update build \`${{ needs.version.outputs.version }}\`.`,
+              body: `Rolling self-update build \`${process.env.VERSION}\`.`,
               draft: true,
               prerelease: true,
-              target_commitish: '${{ needs.version.outputs.sha }}',
+              target_commitish: process.env.SHA,
             });
             return data.id;
 
@@ -158,8 +156,6 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.version.outputs.sha }}
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: .bun-version
@@ -344,13 +340,16 @@ jobs:
       # tag and makes latest.json resolvable at the endpoint apps poll.
       - name: Publish the pre-release (serve latest.json)
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
+          TAG: ${{ needs.version.outputs.tag }}
         with:
           script: |
             await github.rest.repos.updateRelease({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              release_id: ${{ needs.create-release.outputs.release_id }},
-              tag_name: '${{ needs.version.outputs.tag }}',
+              release_id: Number(process.env.RELEASE_ID),
+              tag_name: process.env.TAG,
               draft: false,
               make_latest: 'false',
             });

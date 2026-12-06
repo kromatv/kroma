@@ -57,6 +57,7 @@ export function lanReach(): NativeReach | null {
 export interface PinnedRequest {
   url: string;
   method: 'GET' | 'PUT' | 'POST' | 'DELETE';
+  headers?: Readonly<Record<string, string>>;
   body?: string;
   key?: string;
   withinMs: number;

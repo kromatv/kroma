@@ -15,8 +15,9 @@ const BRIDGE: ServerEvent = {
   type: 'lan.request',
   requestId: REQUEST_ID,
   module: LIGHTS,
-  url: 'https://192.168.1.20/api/u/groups/1/action',
+  url: 'https://192.168.1.20/clip/v2/resource/grouped_light/1',
   method: 'PUT',
+  headers: { 'hue-application-key': 'app-key-1' },
   body: '{"on":true}',
   key: KEY,
 };
@@ -68,8 +69,9 @@ describe('the television answering for its home', () => {
       host: '192.168.1.20',
     });
     expect(request).toHaveBeenCalledExactlyOnceWith({
-      url: 'https://192.168.1.20/api/u/groups/1/action',
+      url: 'https://192.168.1.20/clip/v2/resource/grouped_light/1',
       method: 'PUT',
+      headers: { 'hue-application-key': 'app-key-1' },
       body: '{"on":true}',
       key: KEY,
       withinMs: 8000,

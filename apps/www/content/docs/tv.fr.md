@@ -72,7 +72,8 @@ deux méthodes :
 
 - **Depuis votre téléphone, sur le même réseau.** Ouvrez KROMA sur votre
   téléphone, connecté à votre compte. L'application liste les téléviseurs en
-  attente à proximité. Touchez le vôtre et approuvez.
+  attente à proximité. Touchez le vôtre, puis saisissez le code affiché en bas
+  de l'écran du téléviseur.
 - **Avec un code, depuis n'importe où.** Le téléviseur affiche un code à quatre
   chiffres et un QR code. Sur un téléphone ou un ordinateur connecté à KROMA,
   sélectionnez **Connecter un appareil** dans le menu, saisissez le code, puis

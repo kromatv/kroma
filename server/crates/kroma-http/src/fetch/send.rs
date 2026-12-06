@@ -21,7 +21,7 @@ pub(super) struct Call<'a> {
     pub(super) method: &'static str,
     pub(super) payload: Payload<'a>,
     pub(super) output: Option<&'a Path>,
-    runner: fn(String) -> Result<Response>,
+    runner: fn(String, u64) -> Result<Response>,
 }
 
 impl<'a> Call<'a> {
@@ -88,7 +88,7 @@ struct Sent<'a> {
 }
 
 impl Fetch {
-    pub(super) fn send(&self, call: Call<'_>, url: &str, mut config: String) -> Result<Response> {
+    pub(super) fn send(&self, call: Call<'_>, url: &str, config: String) -> Result<Response> {
         #[cfg(feature = "testing")]
         if let Some(answered) = self.faked_call(&call, url) {
             return answered;
@@ -110,13 +110,25 @@ impl Fetch {
                 return refused;
             }
         };
-        if let Some(gateway) = egress::gateway() {
-            return self.carried(gateway, sent, config);
+        match egress::gateway() {
+            Some(gateway) => self.carried(gateway, sent, config),
+            None => self.direct(sent, proxy, config),
         }
+    }
+
+    fn direct(
+        &self,
+        sent: Sent<'_>,
+        proxy: Option<String>,
+        mut config: String,
+    ) -> Result<Response> {
         if let Some(proxy) = &proxy {
             config.push_str(&proxy_lines(proxy));
         }
-        let outcome = self.pinned(url, config).and_then(sent.call.runner);
+        let url = sent.url;
+        let outcome = self
+            .pinned(url, config)
+            .and_then(|c| self.ran(&sent.call, c));
         let route = proxy.map_or(Route::Direct, |_| Route::Proxy);
         self.report(sent, route, url, &outcome, false);
         outcome
@@ -125,10 +137,14 @@ impl Fetch {
     fn carried(&self, gateway: &Gateway, sent: Sent<'_>, mut config: String) -> Result<Response> {
         let username = Gateway::username(self.purpose, self.public_only, self.socks5.is_some());
         config.push_str(&gateway_lines(gateway, &username));
-        let outcome = (sent.call.runner)(config);
+        let outcome = self.ran(&sent.call, config);
         let url = sent.url;
         self.report(sent, Route::Proxy, url, &outcome, true);
         outcome
+    }
+
+    fn ran(&self, call: &Call<'_>, config: String) -> Result<Response> {
+        (call.runner)(config, self.held_limit())
     }
 
     fn pinned(&self, url: &str, mut config: String) -> Result<String> {

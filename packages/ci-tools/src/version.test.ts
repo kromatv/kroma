@@ -71,6 +71,29 @@ describe('resolveVersion', () => {
       channel: 'none',
     });
   });
+
+  it('refuses a dispatch input that is not a version', () => {
+    expect(() =>
+      resolveVersion(context({ event: 'workflow_dispatch', input: '0.1.0$(id)' })),
+    ).toThrow(/not X\.Y\.Z/);
+  });
+
+  it('refuses a tag that carries more than a version', () => {
+    expect(() =>
+      resolveVersion(
+        context({
+          event: 'workflow_dispatch',
+          refType: 'tag',
+          refName: 'v1.0.0;x',
+          targets: 'packages',
+        }),
+      ),
+    ).toThrow(/not X\.Y\.Z/);
+  });
+
+  it('refuses a heading that carries build metadata', () => {
+    expect(() => resolveVersion(context({ heading: '0.1.40+local' }))).toThrow(/not X\.Y\.Z/);
+  });
 });
 
 describe('buildNumber', () => {

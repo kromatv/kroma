@@ -24,7 +24,6 @@ export default defineConfig(({ command }): UserConfig => ({
   ],
   base: './',
   server: {
-    host: true,
     port: 5178,
   },
   build: {

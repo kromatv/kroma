@@ -15,6 +15,7 @@ use crate::api::error::lerr;
 use crate::api::extract::AuthUser;
 use crate::api::permission::require;
 use crate::api::util::{client_ip, query};
+use crate::api::visibility::AuthViewer;
 use crate::db;
 use crate::i18n;
 use crate::infra::events::ServerEvent;
@@ -28,8 +29,11 @@ use crate::services::settings;
 use crate::state::SharedState;
 
 mod command;
+mod playing;
 mod receiver;
 mod wake;
+
+pub(crate) use playing::{playing, Playing};
 
 pub fn routes() -> Router<SharedState> {
     Router::new()
@@ -148,29 +152,24 @@ pub struct AnnounceReply {
 /// and collect in one call, for a receiver whose event socket is down.
 pub async fn announce(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    AuthViewer(viewer): AuthViewer,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
-    Json(body): Json<AnnounceBody>,
+    Json(mut body): Json<AnnounceBody>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::Playback)?;
+    let user = &viewer.user;
+    require(user, Permission::Playback)?;
     if !valid_receiver_id(&body.receiver_id) {
-        return Err(bad_id(&user));
+        return Err(bad_id(user));
     }
 
     let ip = client_ip(&headers, &addr, &state.config.trusted_proxies);
     let network = classify_network(&ip, &settings::local_networks(&state.settings));
 
     // Resolved server-side: senders must render a title the receiver cannot spoof.
-    let item = match body.playback.as_ref() {
-        Some(pb) if state.cast.wants_item(&body.receiver_id, &pb.item_id) => {
-            let id = pb.item_id.clone();
-            query(&state.db, move |pool| db::get_item(&pool, &id))
-                .await
-                .unwrap_or_default()
-        }
-        _ => None,
-    };
+    let reported = (body.receiver_id.as_str(), body.playback.take());
+    let Playing { playback, item } = playing(&state, &viewer, reported).await;
+    body.playback = playback;
 
     let position = position_beat(&body);
     let outcome = state.cast.announce(
@@ -212,14 +211,14 @@ pub async fn announce(
         // impersonating another's TV to collect the commands meant for it.
         Announced::Taken => {
             return Err(refuse(
-                &user,
+                user,
                 StatusCode::CONFLICT,
                 "error.castReceiverTaken",
             ))
         }
         Announced::Full => {
             return Err(refuse(
-                &user,
+                user,
                 StatusCode::SERVICE_UNAVAILABLE,
                 "error.castRosterFull",
             ))

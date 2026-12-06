@@ -59,9 +59,14 @@ the origin as the sender's display name.
 | Sends per origin | 200 a day | KV counter |
 | Sends per caller | 60 a minute | `SEND_IP` |
 | Sends by allowed servers, all callers | 2000 a day | KV counter |
+| Questions per mailbox | 3 a day | KV counter |
+| Questions per caller | 10 a day, whatever origin it names | KV counter |
 | Questions, all callers | 500 a day, a budget of their own so questions can never starve deliveries | KV counter |
 | Signed payloads | within 5 minutes of their timestamp | |
 | Bodies | 8 KB register and activate, 256 KB send | refused off the declared length; a body with no declared length is refused outright |
+
+A caller is the address Cloudflare saw it call from (`cf-connecting-ip`), and
+an IPv6 caller is its whole /64.
 
 Counters and marks are keyed on HMACs under `LIMIT_SECRET`, so the relay keeps
 no address and no mail, only how often a mailbox or an origin was written to,

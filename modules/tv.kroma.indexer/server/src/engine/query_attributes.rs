@@ -269,6 +269,13 @@ search:
         .expect("definition fixture must parse")
     }
 
+    fn tracker() -> IndexerConfig {
+        IndexerConfig {
+            base_url: "https://tracker.example/".into(),
+            ..IndexerConfig::default()
+        }
+    }
+
     fn episode() -> Query {
         Query::Episode {
             tmdb_id: None,
@@ -284,7 +291,7 @@ search:
             "    q: \"{{ .Keywords }}\"\n    season: \"{{ .Query.Season }}\"\n    ep: \"{{ .Query.Ep }}\"",
         );
         assert!(sends_episode_inputs(&def));
-        let reqs = build_requests(&def, &IndexerConfig::default(), &episode(), &[5000]);
+        let reqs = build_requests(&def, &tracker(), &episode(), &[5000]);
         let q = reqs
             .first()
             .and_then(|r| r.inputs.iter().find(|(k, _)| k == "q"))
@@ -296,7 +303,7 @@ search:
     fn a_definition_with_only_q_keeps_the_episode_tag_in_it() {
         let def = def_with_inputs("    q: \"{{ .Keywords }}\"");
         assert!(!sends_episode_inputs(&def));
-        let reqs = build_requests(&def, &IndexerConfig::default(), &episode(), &[5000]);
+        let reqs = build_requests(&def, &tracker(), &episode(), &[5000]);
         let q = reqs
             .first()
             .and_then(|r| r.inputs.iter().find(|(k, _)| k == "q"))

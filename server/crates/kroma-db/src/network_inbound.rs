@@ -1,8 +1,23 @@
 //! The daily tally of requests clients make of this server: one row per day,
 //! address, road in and User-Agent.
 
+use std::collections::HashMap;
+
+use rusqlite::{Connection, Statement};
+
 use super::network_flows::{day_of, RETENTION_DAYS};
 use super::{params, Pool, Result};
+
+const AGENTS_PER_ADDRESS: i64 = 32;
+const ROWS_PER_DAY: i64 = 20_000;
+const UPSERT: &str = "INSERT INTO network_inbound_daily \
+         (day, address, via, user_agent, count, bytes_in, bytes_out, last_at) \
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) \
+     ON CONFLICT (day, address, via, user_agent) DO UPDATE SET \
+         count = count + excluded.count, \
+         bytes_in = bytes_in + excluded.bytes_in, \
+         bytes_out = bytes_out + excluded.bytes_out, \
+         last_at = MAX(last_at, excluded.last_at)";
 
 /// One tally row, or a delta to fold into one. `day` counts days since the Unix
 /// epoch, in UTC.
@@ -18,7 +33,10 @@ pub struct InboundTally {
     pub last_at: i64,
 }
 
-/// Fold each delta into its day's row, in one transaction.
+/// Fold each delta into its day's row, in one transaction. An address keeps 32
+/// User-Agents a day and a day keeps 20 000 rows: past that, a new User-Agent
+/// counts under the empty one, and past the day's rows a new client counts
+/// under the empty address.
 pub fn add(pool: &Pool, deltas: &[InboundTally]) -> Result<()> {
     if deltas.is_empty() {
         return Ok(());
@@ -26,22 +44,15 @@ pub fn add(pool: &Pool, deltas: &[InboundTally]) -> Result<()> {
     let mut conn = pool.get()?;
     let tx = conn.transaction()?;
     {
-        let mut upsert = tx.prepare(
-            "INSERT INTO network_inbound_daily \
-                 (day, address, via, user_agent, count, bytes_in, bytes_out, last_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) \
-             ON CONFLICT (day, address, via, user_agent) DO UPDATE SET \
-                 count = count + excluded.count, \
-                 bytes_in = bytes_in + excluded.bytes_in, \
-                 bytes_out = bytes_out + excluded.bytes_out, \
-                 last_at = MAX(last_at, excluded.last_at)",
-        )?;
+        let mut room = Room::new(&tx)?;
+        let mut upsert = tx.prepare(UPSERT)?;
         for d in deltas {
+            let (address, user_agent) = room.key_for(d)?;
             upsert.execute(params![
                 d.day,
-                d.address,
+                address,
                 d.via,
-                d.user_agent,
+                user_agent,
                 d.count,
                 d.bytes_in,
                 d.bytes_out,
@@ -51,6 +62,70 @@ pub fn add(pool: &Pool, deltas: &[InboundTally]) -> Result<()> {
     }
     tx.commit()?;
     Ok(())
+}
+
+struct Room<'c> {
+    kept: Statement<'c>,
+    agents: Statement<'c>,
+    rows: Statement<'c>,
+    rows_by_day: HashMap<i64, i64>,
+}
+
+impl<'c> Room<'c> {
+    fn new(conn: &'c Connection) -> Result<Self> {
+        Ok(Self {
+            kept: conn.prepare(
+                "SELECT COUNT(*) FROM network_inbound_daily \
+                 WHERE day = ?1 AND address = ?2 AND via = ?3 AND user_agent = ?4",
+            )?,
+            agents: conn.prepare(
+                "SELECT COUNT(*) FROM network_inbound_daily \
+                 WHERE day = ?1 AND address = ?2 AND via = ?3",
+            )?,
+            rows: conn.prepare("SELECT COUNT(*) FROM network_inbound_daily WHERE day = ?1")?,
+            rows_by_day: HashMap::new(),
+        })
+    }
+
+    fn key_for<'d>(&mut self, d: &'d InboundTally) -> Result<(&'d str, &'d str)> {
+        let asked = (d.address.as_str(), d.user_agent.as_str());
+        if self.kept(d, asked)? {
+            return Ok(asked);
+        }
+        let key = if self.rows_on(d.day)? >= ROWS_PER_DAY {
+            ("", "")
+        } else if self.agents_of(d)? >= AGENTS_PER_ADDRESS {
+            (asked.0, "")
+        } else {
+            asked
+        };
+        if !self.kept(d, key)? {
+            *self.rows_by_day.entry(d.day).or_default() += 1;
+        }
+        Ok(key)
+    }
+
+    fn kept(&mut self, d: &InboundTally, (address, user_agent): (&str, &str)) -> Result<bool> {
+        let found: i64 = self
+            .kept
+            .query_row(params![d.day, address, d.via, user_agent], |r| r.get(0))?;
+        Ok(found > 0)
+    }
+
+    fn agents_of(&mut self, d: &InboundTally) -> Result<i64> {
+        Ok(self
+            .agents
+            .query_row(params![d.day, d.address, d.via], |r| r.get(0))?)
+    }
+
+    fn rows_on(&mut self, day: i64) -> Result<i64> {
+        if let Some(rows) = self.rows_by_day.get(&day) {
+            return Ok(*rows);
+        }
+        let rows: i64 = self.rows.query_row(params![day], |r| r.get(0))?;
+        self.rows_by_day.insert(day, rows);
+        Ok(rows)
+    }
 }
 
 /// Every tally from `since_day` on, summed across days, the most recently seen

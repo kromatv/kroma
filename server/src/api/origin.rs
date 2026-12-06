@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::extract::{Request, State};
-use axum::http::{header, StatusCode, Uri};
+use axum::http::{header, HeaderMap, HeaderValue, StatusCode, Uri};
 use axum::middleware::Next;
 use axum::response::Response;
 use tower_http::cors::{AllowHeaders, AllowMethods, AllowOrigin, Any, CorsLayer};
@@ -33,8 +33,7 @@ const PREFLIGHT_MAX_AGE: Duration = Duration::from_secs(7200);
 /// `Access-Control-Allow-Origin`, so a page on the web can make the request (it
 /// always could) but never read what came back.
 pub fn cors(config: &Config, served_at: Arc<PublicOrigins>) -> CorsLayer {
-    let mut named = config.allowed_origins.clone();
-    named.extend(config.web_url.as_deref().and_then(origin_of));
+    let named = named_origins(config);
     CorsLayer::new()
         .allow_methods(AllowMethods::mirror_request())
         .allow_headers(AllowHeaders::mirror_request())
@@ -56,43 +55,96 @@ enum Placement {
 }
 
 /// Carried on every beacon request [`require_beacon_origin`] lets through, and
-/// true when the origin named nobody. Such a beacon is granted only against the
-/// check string printed on the television's own screen, which is the one thing
-/// a page wearing the same origin has nowhere to print.
+/// true unless the operator named its origin. Such a beacon is granted only
+/// against the check string printed on the television's own screen, which is
+/// the one thing a program or a page raising a phantom has nowhere to print.
 #[derive(Clone, Copy)]
 pub struct ConfirmRequired(pub bool);
 
 /// Keeps the beacon routes to callers this install can either place or hold to
 /// a screen. Announcing hands back a secret that redeems an account the moment
-/// somebody taps the row, so a page on the web is refused outright and an
-/// origin that names nobody announces flagged.
-///
-/// A caller sending no `Origin` at all is a native client, not a page, and is
-/// left alone.
+/// somebody taps the row, so a page on the web is refused outright, and every
+/// other beacon is flagged: a program on the network can send any `Origin`, or
+/// none, and the row it raises carries whatever name it chose. Only an origin
+/// the operator named in `KROMA_ALLOWED_ORIGINS` announces unflagged.
 pub async fn require_beacon_origin(
     State(state): State<SharedState>,
     mut req: Request,
     next: Next,
 ) -> Response {
-    let placement = match req.headers().get(header::ORIGIN) {
-        Some(origin) => origin.to_str().map_or(Placement::Refused, |o| {
-            may_announce(o, &state.config.allowed_origins)
-        }),
-        None => Placement::Placed,
+    let named = &state.config.allowed_origins;
+    let confirm = match req.headers().get(header::ORIGIN).map(HeaderValue::to_str) {
+        None => true,
+        Some(Ok(origin)) if !refused(origin, named) => !named_by_operator(origin, named),
+        Some(_) => {
+            return json_error(
+                StatusCode::FORBIDDEN,
+                "this origin may not announce a device",
+            );
+        }
     };
-    if matches!(placement, Placement::Refused) {
-        return json_error(
-            StatusCode::FORBIDDEN,
-            "this origin may not announce a device",
-        );
-    }
-    req.extensions_mut()
-        .insert(ConfirmRequired(matches!(placement, Placement::Unplaceable)));
+    req.extensions_mut().insert(ConfirmRequired(confirm));
     next.run(req).await
 }
 
+/// Whether the `Host` and `Origin` of a request let it create the owner of a
+/// server with no account; its address is checked apart. A page open in a
+/// browser on this network arrives from that address too, so the page, when
+/// there is one, must be one this install places or this server's own web
+/// client, and the name the request was sent to must be one no page on the web
+/// can point at this server: an address, a local name, or a named origin's.
+pub(crate) fn may_claim(headers: &HeaderMap, config: &Config) -> bool {
+    let named = named_origins(config);
+    let Ok(host) = headers.get(header::HOST).map(HeaderValue::to_str).transpose() else {
+        return false;
+    };
+    let Ok(origin) = headers.get(header::ORIGIN).map(HeaderValue::to_str).transpose() else {
+        return false;
+    };
+    host.is_none_or(|host| local_host(host, &named))
+        && origin.is_none_or(|origin| page_may_claim(origin, host, &named))
+}
+
+fn page_may_claim(origin: &str, host: Option<&str>, named: &[String]) -> bool {
+    let served_here = origin
+        .parse::<Uri>()
+        .ok()
+        .and_then(|uri| uri.authority().cloned())
+        .zip(host)
+        .is_some_and(|(authority, host)| authority.as_str().eq_ignore_ascii_case(host));
+    served_here || matches!(may_announce(origin, named), Placement::Placed)
+}
+
+const LOCAL_SUFFIXES: &[&str] = &[".local", ".localhost", ".lan", ".home.arpa", ".internal"];
+
+fn local_host(host: &str, named: &[String]) -> bool {
+    let Some(name) = host_of(&format!("http://{host}")) else {
+        return false;
+    };
+    name.parse::<IpAddr>().is_ok()
+        || !name.contains('.')
+        || LOCAL_SUFFIXES.iter().any(|suffix| name.ends_with(suffix))
+        || named
+            .iter()
+            .any(|origin| host_of(origin).is_some_and(|named| named == name))
+}
+
+fn named_origins(config: &Config) -> Vec<String> {
+    let mut named = config.allowed_origins.clone();
+    named.extend(config.web_url.as_deref().and_then(origin_of));
+    named
+}
+
+fn named_by_operator(origin: &str, named: &[String]) -> bool {
+    named.iter().any(|entry| entry.eq_ignore_ascii_case(origin))
+}
+
+fn refused(origin: &str, named: &[String]) -> bool {
+    matches!(may_announce(origin, named), Placement::Refused)
+}
+
 fn may_read(origin: &str, named: &[String]) -> bool {
-    !matches!(may_announce(origin, named), Placement::Refused)
+    !refused(origin, named)
 }
 
 // `null` is what a current engine reports for a document loaded off the device,
@@ -102,7 +154,7 @@ fn may_read(origin: &str, named: &[String]) -> bool {
 // in `KROMA_ALLOWED_ORIGINS` has taken that risk back and it is placed like any
 // other name.
 fn may_announce(origin: &str, named: &[String]) -> Placement {
-    let placed = named.iter().any(|entry| entry.eq_ignore_ascii_case(origin))
+    let placed = named_by_operator(origin, named)
         || OFFICIAL_CLIENTS
             .iter()
             .any(|client| client.eq_ignore_ascii_case(origin))

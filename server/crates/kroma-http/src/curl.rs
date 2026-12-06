@@ -1,7 +1,8 @@
 //! Running the `curl` process and reading its header dump back.
 
+use std::io::Read;
 use std::path::Path;
-use std::process::{Command, Output, Stdio};
+use std::process::{Child, Command, Output, Stdio};
 
 use anyhow::{bail, Context, Result};
 
@@ -26,7 +27,7 @@ fn curl_command() -> Command {
     cmd
 }
 
-pub(crate) fn run(mut config: String) -> Result<Response> {
+pub(crate) fn run(mut config: String, limit: u64) -> Result<Response> {
     // A guard, not a path: every `?` below returns before the read, and a dump
     // left behind on a failed spawn is one file per attempt forever.
     let hdr = tempfile::Builder::new()
@@ -34,7 +35,7 @@ pub(crate) fn run(mut config: String) -> Result<Response> {
         .tempfile()
         .context("create the curl header dump")?;
     config.push_str(&option_line("dump-header", &hdr.path().to_string_lossy()));
-    let out = run_curl(&config)?;
+    let out = run_curl(&config, limit)?;
     if !out.status.success() {
         bail!(
             "curl exit {}: {}",
@@ -50,8 +51,8 @@ pub(crate) fn run(mut config: String) -> Result<Response> {
     })
 }
 
-pub(crate) fn shown_key(config: String) -> Result<Response> {
-    let out = run_curl(&config)?;
+pub(crate) fn shown_key(config: String, limit: u64) -> Result<Response> {
+    let out = run_curl(&config, limit)?;
     let stderr = String::from_utf8_lossy(&out.stderr);
     let Some(key) = stderr.lines().find_map(key_in) else {
         let failure = stderr.lines().find(|line| line.starts_with("curl: (")).unwrap_or_default();
@@ -71,7 +72,7 @@ fn key_in(line: &str) -> Option<String> {
 
 // Writing the config on this thread is safe because curl reads it whole before
 // making the request, so it never deadlocks on a full stdout pipe.
-fn run_curl(config: &str) -> Result<Output> {
+fn run_curl(config: &str, limit: u64) -> Result<Output> {
     use std::io::Write;
 
     let mut child = curl_command()
@@ -85,11 +86,42 @@ fn run_curl(config: &str) -> Result<Output> {
     // Closes the pipe so curl sees EOF. A curl that already gave up breaks it,
     // so reap the child before reporting that write.
     drop(stdin);
-    let out = child.wait_with_output().context("wait for curl")?;
-    if out.status.success() {
+    let stderr = child.stderr.take().context("curl stderr was not piped")?;
+    let errors = std::thread::spawn(move || read_all(stderr));
+    let stdout = held_answer(&mut child, limit);
+    if stdout.is_err() {
+        let _ = child.kill();
+    }
+    let status = child.wait().context("wait for curl")?;
+    let stderr = errors.join().unwrap_or_default();
+    let stdout = stdout?;
+    if status.success() {
         written.context("write the curl config")?;
     }
-    Ok(out)
+    Ok(Output {
+        status,
+        stdout,
+        stderr,
+    })
+}
+
+fn held_answer(child: &mut Child, limit: u64) -> Result<Vec<u8>> {
+    let stdout = child.stdout.take().context("curl stdout was not piped")?;
+    let mut held = Vec::new();
+    stdout
+        .take(limit.saturating_add(1))
+        .read_to_end(&mut held)
+        .context("read the answer")?;
+    if u64::try_from(held.len()).unwrap_or(u64::MAX) > limit {
+        bail!("the answer is larger than {limit} bytes");
+    }
+    Ok(held)
+}
+
+fn read_all(mut from: impl Read) -> Vec<u8> {
+    let mut all = Vec::new();
+    let _ = from.read_to_end(&mut all);
+    all
 }
 
 fn header_dump(path: &Path) -> String {
@@ -121,7 +153,48 @@ fn parse_last_block(raw: &str) -> Result<(u16, Vec<(String, String)>)> {
 
 #[cfg(test)]
 mod tests {
+    use std::io::Write;
+    use std::net::TcpListener;
+
     use super::*;
+
+    fn answering(head: &'static str, body: String, times: usize) -> String {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/", listener.local_addr().unwrap());
+        std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let _ = stream.read(&mut [0_u8; 4096]);
+            let _ = stream.write_all(head.as_bytes());
+            for _ in 0..times {
+                if stream.write_all(body.as_bytes()).is_err() {
+                    return;
+                }
+            }
+        });
+        url
+    }
+
+    #[test]
+    fn an_answer_with_no_length_is_cut_off_past_the_limit() {
+        let head = "HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\n\r\n";
+        let chunk = format!("400\r\n{}\r\n", "A".repeat(0x400));
+        let url = answering(head, chunk, usize::MAX);
+
+        let answered = run(option_line("url", &url), 1024);
+
+        let refused = answered.unwrap_err().to_string();
+        assert!(refused.contains("larger than 1024 bytes"), "{refused}");
+    }
+
+    #[test]
+    fn an_answer_within_the_limit_is_held_whole() {
+        let head = "HTTP/1.1 200 OK\r\ncontent-length: 5\r\n\r\n";
+        let url = answering(head, "hello".to_string(), 1);
+
+        let answered = run(option_line("url", &url), 5);
+
+        assert_eq!(answered.unwrap().body, b"hello");
+    }
 
     #[test]
     fn the_key_is_read_from_the_line_curl_prints_while_it_checks_a_pin() {

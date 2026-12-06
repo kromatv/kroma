@@ -1,5 +1,7 @@
 use super::*;
 
+mod site;
+
 #[test]
 fn jar_path_is_sanitized_and_stable() {
     let dir = Path::new("/data");
@@ -70,8 +72,9 @@ fn flaresolverr_answering(page: &'static str) -> String {
 }
 
 fn json_tracker_behind(solver: String, tag: &str) -> (Session, kroma::testing::TempDir) {
-    let def = crate::definition::parse(include_bytes!("../../tests/fixtures/synthetic-json.yml"))
-        .unwrap();
+    let def =
+        crate::definition::parse(include_bytes!("../../../tests/fixtures/synthetic-json.yml"))
+            .unwrap();
     let dir = kroma::testing::temp_dir(tag);
     let cfg = IndexerConfig {
         base_url: "https://json.example/".into(),

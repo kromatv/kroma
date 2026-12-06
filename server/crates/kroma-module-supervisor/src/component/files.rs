@@ -9,7 +9,7 @@ use crate::asked::Watch;
 
 mod open;
 
-pub(super) use open::{open_to_read, open_to_write};
+pub(super) use open::{open_to_read, open_to_write, write_whole};
 
 fn is_plain(path: &Path) -> bool {
     path.is_absolute() && !path.components().any(|part| part == Component::ParentDir)

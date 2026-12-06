@@ -68,7 +68,8 @@ Typing a password with a remote is slow, so the TV asks another device to sign
 it in. The TV shows two ways:
 
 - **From your phone, on the same network.** Open KROMA on your phone, signed
-  in. It lists the TVs that are waiting nearby. Tap yours and approve.
+  in. It lists the TVs that are waiting nearby. Tap yours, then type the code
+  shown at the bottom of the TV screen.
 - **With a code, from anywhere.** The TV shows a four-digit code and a QR code.
   On a phone or computer that is signed in to KROMA, select
   **Connect a device** in the menu, enter the code, and select **Authorize**.

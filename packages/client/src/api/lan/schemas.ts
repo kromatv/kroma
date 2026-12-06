@@ -10,6 +10,16 @@ export type LanRequestId = z.infer<typeof LanRequestId>;
  * a television sees it. */
 export const LAN_MAX_BODY = 64 * 1024;
 
+/** The most headers a request carries; the server refuses more before a
+ * television sees them. */
+export const LAN_MAX_HEADERS = 16;
+
+/** The headers a device asks for, such as its key, by name. */
+export const LanHeaders = z
+  .record(z.string().nonempty().max(64), z.string().max(1024))
+  .refine((headers) => Object.keys(headers).length <= LAN_MAX_HEADERS);
+export type LanHeaders = z.infer<typeof LanHeaders>;
+
 /** The methods a request through a television may use. */
 export const LanMethod = z.enum(['GET', 'PUT', 'POST', 'DELETE']);
 export type LanMethod = z.infer<typeof LanMethod>;
@@ -36,6 +46,7 @@ export const LanRequest = z.object({
   module: ModuleId,
   url: z.string().max(2048),
   method: LanMethod,
+  headers: LanHeaders.optional(),
   body: z.string().max(LAN_MAX_BODY).optional(),
   key: z.string().max(128).optional(),
 });

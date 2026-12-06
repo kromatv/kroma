@@ -2,6 +2,7 @@
 //! outcome nobody has collected yet. Held in memory, gone in ten minutes.
 
 use std::collections::HashMap;
+use std::net::{IpAddr, Ipv6Addr};
 use std::sync::Mutex;
 
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -98,6 +99,38 @@ struct Entry {
     stage: Stage,
 }
 
+fn network_of(address: &str) -> String {
+    match address.parse::<IpAddr>().map(|ip| ip.to_canonical()) {
+        Ok(IpAddr::V6(v6)) => {
+            let mut prefix = v6.segments();
+            prefix[4..].fill(0);
+            format!("{}/64", Ipv6Addr::from(prefix))
+        }
+        Ok(ip) => ip.to_string(),
+        Err(_) => address.to_string(),
+    }
+}
+
+fn make_room(open: &mut HashMap<String, Entry>, address: &str) -> Option<()> {
+    let mut share: HashMap<&str, usize> = HashMap::new();
+    for entry in open.values() {
+        *share.entry(entry.address.as_str()).or_default() += 1;
+    }
+    if share.get(address).copied().unwrap_or_default() >= MAX_OPEN_PER_ADDRESS {
+        return None;
+    }
+    if open.len() < MAX_OPEN {
+        return Some(());
+    }
+    let crowded = open
+        .iter()
+        .filter(|(_, e)| e.address != address && matches!(e.stage, Stage::AtProvider))
+        .max_by_key(|(_, e)| (share[e.address.as_str()], std::cmp::Reverse(e.expires)))
+        .map(|(id, _)| id.clone())?;
+    open.remove(&crowded);
+    Some(())
+}
+
 fn digest(value: &str) -> [u8; 32] {
     Sha256::digest(value.as_bytes()).into()
 }
@@ -113,14 +146,16 @@ pub struct Flows {
 }
 
 impl Flows {
-    /// Opens a flow, or `None` while the store or this address is at its limit.
+    /// Opens a flow, or `None` while this address is at its limit. One IPv6
+    /// prefix (`/64`) is one address. A full store makes room by dropping the
+    /// oldest flow still at the provider from whichever other address holds
+    /// the most, so the limit of one address is the most a caller can hold
+    /// against another.
     pub fn start(&self, new: NewFlow, address: &str, now: i64) -> Option<Started> {
         let mut open = self.open.lock().ok()?;
         open.retain(|_, entry| entry.expires > now);
-        let from_here = open.values().filter(|e| e.address == address).count();
-        if open.len() >= MAX_OPEN || from_here >= MAX_OPEN_PER_ADDRESS {
-            return None;
-        }
+        let address = network_of(address);
+        make_room(&mut open, &address)?;
         let verifier = random_token();
         let started = Started {
             id: random_token(),
@@ -145,7 +180,7 @@ impl Flows {
                 },
                 secret: digest(&started.secret),
                 state: started.state.clone(),
-                address: address.to_string(),
+                address,
                 expires: now + FLOW_TTL_SECS,
                 stage: Stage::AtProvider,
             },

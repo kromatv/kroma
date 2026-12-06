@@ -204,6 +204,17 @@ fn a_url_is_never_globbed() {
 }
 
 #[test]
+fn an_answer_held_in_memory_is_bounded_whatever_the_caller_asks() {
+    let unbounded = Fetch::new();
+    let lower = Fetch::new().max_bytes(1024);
+    let higher = Fetch::new().max_bytes(u64::MAX);
+
+    let limits = [&unbounded, &lower, &higher].map(Fetch::held_limit);
+
+    assert_eq!(limits, [MAX_HELD_BYTES, 1024, MAX_HELD_BYTES]);
+}
+
+#[test]
 fn a_body_cap_reaches_curl_only_when_asked_for() {
     assert!(Fetch::new()
         .max_bytes(1024)

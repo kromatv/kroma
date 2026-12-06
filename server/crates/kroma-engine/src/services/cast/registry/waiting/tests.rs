@@ -54,6 +54,19 @@ fn a_set_that_arrives_under_another_account_gets_nothing() {
 }
 
 #[test]
+fn a_set_announced_under_another_account_leaves_the_play_held_for_its_owner() {
+    let reg = Registry::new();
+    reg.hold("tv-salon-01", "u1", play("film-1"));
+    announce_ok(&reg, beat("tv-salon-01", 0, None), "u2", None);
+    reg.remove_owned("tv-salon-01", "u2");
+
+    let commands = announce_ok(&reg, beat("tv-salon-01", 0, None), "u1", None);
+
+    assert_eq!(commands.len(), 1);
+    assert_eq!(commands[0].command, play("film-1"));
+}
+
+#[test]
 fn a_television_that_was_already_there_keeps_its_own_inbox() {
     let reg = Registry::new();
     announce_ok(&reg, beat("tv-salon-01", 0, None), "u1", None);

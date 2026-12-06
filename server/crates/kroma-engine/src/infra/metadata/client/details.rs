@@ -5,7 +5,7 @@ use super::super::certifications::Certifications;
 use super::super::common::{build_cast, build_crew, studios_of};
 use super::certification::country_of;
 use super::details_json::{pick_logo, Details};
-use super::taste::{taste_of, APPEND};
+use super::taste::{APPEND, take_collection, taste_of};
 use super::{api, tmdb_json, Target, IMG, MAX_CAST, MAX_CREW};
 
 pub(super) fn fetch_details(
@@ -63,6 +63,7 @@ fn metadata_from(mut d: Details, target: Target, id: u64, lang2: &str, country: 
         age_rating,
         keywords: taste.keywords.clone(),
         taste,
+        collection: take_collection(&mut d),
         ..texts_of(d)
     }
 }

@@ -65,9 +65,9 @@ divide by capability rather than by preference. The per-shell table is in
   string. This is a platform limit, not a gap we mean to close.
 
 **DISC-10** (SHIPPED) - Browsing and announcing settle *reach*, whether two devices are near
-enough to pair, and nothing more. Being near is necessary, never sufficient: a listed device a
-server could not physically place still has to prove itself with a check string before it may
-be granted.
+enough to pair, and nothing more. Being near is necessary, never sufficient: anything on the
+network can announce under any name, so every listed device still has to prove itself with a
+check string before it may be granted.
 
 ## Manual connection
 
@@ -110,13 +110,15 @@ instead of asking a person to type it. Scanning is an input method for Quick Con
 fourth road, so a shell without a camera loses nothing but the typing.
 
 **DISC-16** (SHIPPED) - **Nearby handoff** is the shortcut for televisions the platform lets us
-find. The person opens their phone, sees the television in a list, and taps its row; the tap is
-the approval. This is the fast path, and the one most people use.
+find. The person opens their phone, sees the television in a list, and taps its row. This is the
+fast path, and the one most people use. The tap picks the television, and the check string of
+DISC-17 approves it.
 
-**DISC-17** (SHIPPED) - **Confirmed handoff** covers the listed television a server cannot
-physically place. It is listed, but tapping it is not enough: the person is asked for a short
-check string the television is already printing on its own screen. Why a raw tap is unsafe
-there is [`../tv-pairing.md`](../../tv-pairing.md#who-may-raise-a-beacon).
+**DISC-17** (SHIPPED) - **Confirmed handoff** covers every listed television. Tapping its row is
+not enough: the person is asked for a short check string the television is already printing on
+its own screen. A row is only a name the announcer chose, so a raw tap would hand the account to
+whatever raised it; why is in [`../tv-pairing.md`](../../tv-pairing.md#who-may-raise-a-beacon).
+An operator may waive the check for an origin they name.
 
 ### When discovery finds nothing
 
@@ -179,16 +181,16 @@ television falls back to unpaired ([`accounts/`](../accounts/)).
 Status: **DESIGN, NOT IMPLEMENTED**
 
 **DISC-31** (DESIGN, NOT IMPLEMENTED) - Samsung and LG televisions do not reach the deeper
-integration a native set could, meaning being *heard on the link* to settle reach without a
-check string, through each vendor's own multiscreen stack.
+integration a native set could, meaning being *heard on the link* to settle reach, through
+each vendor's own multiscreen stack.
 
-Both pair today, through the server, with a check string where needed. The deeper integration is
+Both pair today, through the server, with a check string. The deeper integration is
 deferred, not overlooked, because it costs more than it buys. Each vendor's stack is a separate
 protocol with no shared discovery, needing a phone-side integration built and tested per vendor,
 against television hardware, some of it documented only for models years old. Against that cost
 the gain is narrow: the beacon already reaches the server and the grant already travels through
-it, so vendor integration would only remove a check string in the minority of homes where the
-two devices' addresses disagree. The product would rather ship the check string everywhere than
-a fragile fast path on two vendors' terms. The full argument, and the seam left open should it
+it, so vendor integration would only settle reach in the minority of homes where the two
+devices' addresses disagree, and the check string would still be typed. The product would rather
+rely on the server everywhere than on a fragile path on two vendors' terms. The full argument, and the seam left open should it
 ever pay off, is
 [`../tv-pairing.md`](../../tv-pairing.md#why-tizen-and-webos-stop-at-the-server).

@@ -108,7 +108,8 @@ Node 24 and fail early if `npm --version` is older.
 For each of `@kromatv/sdk` and `@kromatv/ui`, on npmjs.com open the package,
 then Settings, Trusted publisher, GitHub Actions, and enter organization
 `kromatv`, repository `kroma`, workflow filename `release.yml`, environment
-left empty.
+`npm`. The jobs run in that environment on `main` and on a `v*` tag alone, so
+npm refuses a run of a branch's copy of the workflow (`docs/ci.md`, Secrets).
 
 `@kromatv/ui` does not exist on npm yet, and a trusted publisher can only be
 attached to an existing package. Its first version is published by hand: stage

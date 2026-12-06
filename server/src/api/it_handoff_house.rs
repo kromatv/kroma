@@ -28,8 +28,8 @@ async fn listed_from(t: &TestApp, ip: &str) -> Vec<Value> {
     list.as_array().cloned().unwrap_or_default()
 }
 
-async fn grant_from(t: &TestApp, handle: &Value, ip: &str) -> StatusCode {
-    let body = json!({ "handle": handle });
+async fn grant_from(t: &TestApp, beacon: &Value, ip: &str) -> StatusCode {
+    let body = json!({ "handle": beacon["handle"], "check": beacon["check"] });
     from(t, "POST", "/api/handoff/grant", Some(&t.token), Some(body), ip)
         .await
         .0
@@ -41,7 +41,7 @@ async fn a_tv_on_the_servers_network_is_listed_to_a_browser_that_came_through_th
     let beacon = announce(&t, "tv-salon-01", "Salon", TV_ON_THE_NETWORK).await;
 
     let rows = listed_from(&t, THE_HOUSE).await;
-    let granted = grant_from(&t, &beacon["handle"], THE_HOUSE).await;
+    let granted = grant_from(&t, &beacon, THE_HOUSE).await;
 
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0]["name"], json!("Salon"));
@@ -65,7 +65,7 @@ async fn a_browser_in_another_house_is_shown_nothing_and_may_not_grant() {
     let beacon = announce(&t, "tv-salon-01", "Salon", TV_ON_THE_NETWORK).await;
 
     let rows = listed_from(&t, ANOTHER_HOUSE).await;
-    let granted = grant_from(&t, &beacon["handle"], ANOTHER_HOUSE).await;
+    let granted = grant_from(&t, &beacon, ANOTHER_HOUSE).await;
 
     assert!(rows.is_empty());
     assert_eq!(granted, StatusCode::NOT_FOUND);

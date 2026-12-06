@@ -1,7 +1,7 @@
 use super::*;
 use crate::model::CastState;
 use crate::services::cast::registry::test_support::{announce_ok, beat, item, playing};
-use crate::services::cast::registry::MAX_RECEIVERS;
+use crate::services::cast::registry::{MAX_RECEIVERS, MAX_RECEIVERS_PER_ACCOUNT};
 
 #[test]
 fn a_receiver_appears_with_what_it_is_playing() {
@@ -78,22 +78,41 @@ fn another_account_cannot_claim_a_registered_receiver() {
 }
 
 #[test]
+fn one_account_holds_a_bounded_share_of_the_roster() {
+    let reg = Registry::new();
+    for n in 0..MAX_RECEIVERS_PER_ACCOUNT {
+        announce_ok(&reg, beat(&format!("tv-{n:04}-xxxx"), 0, None), "u1", None);
+    }
+
+    let refused = reg.announce(beat("tv-9999-xxxx", 0, None), "u1", "Alice", "LAN".into(), None);
+
+    assert!(matches!(refused, Announced::Full));
+    assert_eq!(reg.list("u1").len(), MAX_RECEIVERS_PER_ACCOUNT);
+}
+
+#[test]
+fn one_account_at_its_share_leaves_room_for_another() {
+    let reg = Registry::new();
+    for n in 0..MAX_RECEIVERS_PER_ACCOUNT {
+        announce_ok(&reg, beat(&format!("tv-{n:04}-xxxx"), 0, None), "u1", None);
+    }
+
+    announce_ok(&reg, beat("tv-other-0001", 0, None), "u2", None);
+
+    assert_eq!(reg.list("u2").len(), 1);
+}
+
+#[test]
 fn the_roster_is_bounded() {
     let reg = Registry::new();
     for n in 0..MAX_RECEIVERS {
-        announce_ok(&reg, beat(&format!("tv-{n:04}-xxxx"), 0, None), "u1", None);
+        let account = format!("u{}", n / MAX_RECEIVERS_PER_ACCOUNT);
+        announce_ok(&reg, beat(&format!("tv-{n:04}-xxxx"), 0, None), &account, None);
     }
-    assert!(matches!(
-        reg.announce(
-            beat("tv-9999-xxxx", 0, None),
-            "u1",
-            "Alice",
-            "LAN".into(),
-            None
-        ),
-        Announced::Full
-    ));
-    assert_eq!(reg.list("u1").len(), MAX_RECEIVERS);
+
+    let refused = reg.announce(beat("tv-9999-xxxx", 0, None), "late", "Lea", "LAN".into(), None);
+
+    assert!(matches!(refused, Announced::Full));
 }
 
 #[test]

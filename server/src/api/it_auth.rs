@@ -174,3 +174,42 @@ async fn a_login_with_a_32_kib_password_is_refused_before_it_is_hashed() {
 
     assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_burst_of_wrong_logins_from_one_address_checks_no_more_than_the_allowance() {
+    let t = test_app();
+    let body = json!({ "email": "nobody-at-all", "password": "wrong-password" });
+
+    let burst: Vec<_> = (0..20)
+        .map(|_| {
+            let (app, body) = (t.app.clone(), body.clone());
+            let forwarded = [("x-forwarded-for", "198.51.100.77")];
+            tokio::spawn(async move {
+                raw(
+                    &app,
+                    "POST",
+                    "/api/auth/login",
+                    None,
+                    Some(body),
+                    &forwarded,
+                )
+                .await
+                .0
+            })
+        })
+        .collect();
+    let mut statuses = Vec::new();
+    for request in burst {
+        statuses.push(request.await.expect("a login finished"));
+    }
+
+    let checked = statuses
+        .iter()
+        .filter(|s| **s == StatusCode::UNAUTHORIZED)
+        .count();
+    let refused = statuses
+        .iter()
+        .filter(|s| **s == StatusCode::TOO_MANY_REQUESTS)
+        .count();
+    assert_eq!((checked, refused), (4, 16), "{statuses:?}");
+}

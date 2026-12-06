@@ -68,7 +68,7 @@ fn resetting_a_show_tells_every_client_to_load_it_again() {
             .get(POSTER),
         None
     );
-    assert!(sent.payload_for("anyone").unwrap().contains("\"sh1\""));
+    assert!(sent.payload_unrouted().contains("\"sh1\""));
 }
 
 #[test]
@@ -96,8 +96,8 @@ fn resetting_a_season_tells_every_client_to_load_its_show_again() {
     let sent = events.try_recv().expect("an event");
     assert!(reset);
     assert_eq!(
-        sent.payload_for("anyone"),
-        Some(r#"{"type":"show.updated","id":"sh1"}"#)
+        sent.payload_unrouted(),
+        r#"{"type":"show.updated","id":"sh1"}"#
     );
 }
 

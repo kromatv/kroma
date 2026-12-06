@@ -4,6 +4,7 @@ import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
+import type { AdminModule } from '#web/features/admin/module-api';
 import { PlanBody, planSubtitle } from '#web/features/admin/module-install-plan';
 import { englishT } from '#web/shared/lib/module-permissions.fixture';
 
@@ -106,7 +107,7 @@ const TORRENTS = {
   helpers: {},
 };
 
-function showOne(module: Record<string, unknown>) {
+function showOne(module: Record<string, unknown>, installed: readonly AdminModule[] = []) {
   const plan = StorePlan.parse({
     requested: TORRENTS.id,
     modules: [module],
@@ -123,7 +124,7 @@ function showOne(module: Record<string, unknown>) {
         include={[]}
         onIncludeChange={() => {}}
         icons={{}}
-        installed={[]}
+        installed={installed}
       />
     </I18nProvider>,
   );
@@ -170,4 +171,66 @@ it('names where the module will appear, beside what it can do', () => {
 
   expect(screen.getByRole('heading', { name: 'Où il apparaît' })).toBeTruthy();
   expect(screen.getByText("Détail d'une demande, dans Demandes")).toBeTruthy();
+});
+
+const installedTorrents = (): AdminModule => ({
+  id: TORRENTS.id,
+  name: TORRENTS.name,
+  version: '0.6.32',
+  schemaVersion: 3,
+  enabled: true,
+  removable: true,
+  running: true,
+  hasSidecar: true,
+  permissions: TORRENTS.permissions,
+  storage: TORRENTS.storage,
+  settings: TORRENTS.settings,
+  helpers: TORRENTS.helpers,
+});
+
+const updating = (change: Record<string, unknown>) => ({
+  ...TORRENTS,
+  installedVersion: '0.6.32',
+  ...change,
+});
+
+it('names a setting an update reads that the installed version did not', () => {
+  showOne(updating({ settings: { read: ['rqbitPort', 'namingCase'] } }), [installedTorrents()]);
+
+  expect(screen.getByText('Lire les réglages du serveur')).toBeTruthy();
+  expect(screen.queryByText('Cette version ne demande aucun nouvel accès.')).toBeNull();
+});
+
+it('names a point an update answers that the installed version did not', () => {
+  showOne(updating({ contributes: [{ point: 'network-policy' }] }), [installedTorrents()]);
+
+  expect(screen.getByText('Torrents répond désormais à network-policy.')).toBeTruthy();
+  expect(screen.queryByText('Cette version ne demande aucun nouvel accès.')).toBeNull();
+});
+
+it('names a table an update takes out of the server database', () => {
+  showOne(updating({ storage: { ...TORRENTS.storage, adopt: ['download_clients'] } }), [
+    installedTorrents(),
+  ]);
+
+  expect(
+    screen.getByText(
+      'Torrents déplace download_clients de la base de données du serveur vers la sienne.',
+    ),
+  ).toBeTruthy();
+});
+
+it('says when an update comes from another registry than the installed version', () => {
+  showOne(updating({ installedElsewhere: true }), [installedTorrents()]);
+
+  expect(
+    screen.getByText("Torrents n'a pas été installé depuis le registre qui propose cette version."),
+  ).toBeTruthy();
+  expect(screen.queryByText('Cette version ne demande aucun nouvel accès.')).toBeNull();
+});
+
+it('says an update that changes nothing asks for no new access', () => {
+  showOne(updating({}), [installedTorrents()]);
+
+  expect(screen.getByText('Cette version ne demande aucun nouvel accès.')).toBeTruthy();
 });

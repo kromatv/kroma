@@ -85,23 +85,39 @@ impl Session {
         self.render(&self.cfg.base_url)
     }
 
-    fn url_for(&self, path: &str) -> String {
-        engine::join_url(&self.rendered_base(), &self.render(path))
+    fn url_for(&self, path: &str) -> Result<String> {
+        let base = self.rendered_base();
+        let url = engine::join_url(&base, &self.render(path));
+        if !engine::on_site(&url, &base) {
+            bail!("the definition sends this request off the indexer's own site");
+        }
+        Ok(url)
+    }
+
+    fn cookieless_fetch(&self) -> kroma::http::Fetch {
+        let f = kroma::http::Fetch::new()
+            .purpose("indexer")
+            .max_time(MAX_TIME_SECS)
+            .header("User-Agent", USER_AGENT);
+        match &self.socks5 {
+            Some(proxy) => f.socks5(proxy.clone()),
+            None => f,
+        }
     }
 
     fn base_fetch(&self) -> kroma::http::Fetch {
-        let mut f = kroma::http::Fetch::new()
-            .purpose("indexer")
-            .max_time(MAX_TIME_SECS)
-            .cookie_jar(&self.cookie_jar)
-            .header("User-Agent", USER_AGENT);
-        if let Some(proxy) = &self.socks5 {
-            f = f.socks5(proxy.clone());
+        let f = self.cookieless_fetch().cookie_jar(&self.cookie_jar);
+        match self.state.lock().unwrap().cookie_header.clone() {
+            Some(cookie) => f.header("Cookie", cookie),
+            None => f,
         }
-        if let Some(cookie) = self.state.lock().unwrap().cookie_header.clone() {
-            f = f.header("Cookie", cookie);
+    }
+
+    fn fetch_for(&self, url: &str) -> kroma::http::Fetch {
+        if engine::on_site(url, &self.rendered_base()) {
+            return self.base_fetch();
         }
-        f
+        self.cookieless_fetch()
     }
 
     fn throttle(&self) -> Result<()> {
@@ -122,7 +138,7 @@ impl Session {
             return self.flaresolverr_fetch("request.get", &append_query(url, query), None);
         }
         self.throttle()?;
-        let mut f = self.base_fetch();
+        let mut f = self.fetch_for(url);
         for (k, v) in query {
             f = f.query(k, v.clone());
         }
@@ -142,18 +158,19 @@ impl Session {
             .map(|(k, v)| (k.as_str(), v.as_str()))
             .collect();
         let resp = self
-            .base_fetch()
+            .fetch_for(url)
             .post_form(url, &refs)
             .with_context(|| format!("POST {url}"))?;
         Ok(resp.text())
     }
 
-    /// Fetch a `.torrent` file's bytes through the session (cookies applied), so
-    /// private-tracker links resolve. Fails on a non-2xx or a clearly-HTML body.
+    /// Fetch a `.torrent` file's bytes through the session, its cookies applied
+    /// only when the link is on the indexer's own site, so private-tracker links
+    /// resolve. Fails on a non-2xx or a clearly-HTML body.
     pub fn fetch_torrent(&self, url: &str) -> Result<Vec<u8>> {
         self.throttle()?;
         let resp = self
-            .base_fetch()
+            .fetch_for(url)
             .purpose("torrent-file")
             .get(url)?
             .ensure_ok()?;

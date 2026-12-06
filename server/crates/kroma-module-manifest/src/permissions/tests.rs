@@ -239,6 +239,54 @@ fn a_connection_to_a_host_a_setting_names_reaches_private_addresses() {
     assert_eq!(reach, Some(Reach::Named));
 }
 
+fn vendor() -> Permissions {
+    parse(json!({
+        "net": {
+            "connect": [
+                { "purpose": "api", "to": ["api.vendor.example", "nas.local"] },
+                { "purpose": "server", "to": ["lan", "*.vendor.example"] }
+            ]
+        }
+    }))
+    .unwrap()
+}
+
+#[test]
+fn a_host_pattern_for_a_name_that_is_not_local_reaches_public_addresses_only() {
+    let reach = vendor().connect_reach(
+        &attempt("api", "api.vendor.example", false, 443, Proto::Tcp),
+        &|_| Vec::new(),
+    );
+
+    assert_eq!(reach, Some(Reach::PublicOnly));
+}
+
+#[test]
+fn a_host_pattern_for_a_local_name_reaches_private_addresses() {
+    let reach = vendor()
+        .connect_reach(&attempt("api", "nas.local", true, 443, Proto::Tcp), &|_| {
+            Vec::new()
+        });
+
+    assert_eq!(reach, Some(Reach::Named));
+}
+
+#[test]
+fn a_host_pattern_for_a_purpose_that_declares_the_lan_reaches_private_addresses() {
+    let reach = vendor().connect_reach(
+        &attempt(
+            "server",
+            "192-168-1-20.box.vendor.example",
+            false,
+            32400,
+            Proto::Tcp,
+        ),
+        &|_| Vec::new(),
+    );
+
+    assert_eq!(reach, Some(Reach::Named));
+}
+
 #[test]
 fn a_connection_nothing_covers_has_no_reach() {
     let reach = torrents().connect_reach(

@@ -138,35 +138,40 @@ pub async fn login(
     Json(body): Json<LoginBody>,
 ) -> Response {
     let ip = client_ip(&headers, &addr, &state.config.trusted_proxies);
-    // Reject while locked out before touching the database or hashing.
-    if let Some(secs) = loginguard::lock_remaining(&ip) {
-        return login_locked(loc, secs);
-    }
+    let armed = match loginguard::reserve(&ip) {
+        Ok(armed) => armed,
+        Err(secs) => return login_locked(loc, secs),
+    };
 
-    let identifier = body.email.trim().to_string();
-    let found = match query(&state.db, move |pool| {
-        db::find_user_by_login(&pool, &identifier)
-    })
-    .await
-    {
-        Ok(v) => v,
+    let user = match account_for(&state, &body).await {
+        Ok(Some(user)) => user,
+        Ok(None) => return login_failed(armed, loc),
         Err(resp) => return resp,
     };
-    // Same response, and the same cost, whether the account is unknown or the
-    // password is wrong: verify against a fixed hash on the miss path so the
-    // reply time does not say which accounts exist.
-    let Some((user, hash)) = found else {
-        let _ = auth::verify_password(&body.password, dummy_hash());
-        return login_failed(&ip, loc);
-    };
-    if !auth::verify_password(&body.password, &hash) {
-        return login_failed(&ip, loc);
-    }
     loginguard::reset(&ip);
     if !password_admits(&state, &user) {
         return lerr(loc, StatusCode::FORBIDDEN, "sso.passwordOff");
     }
     issue_tokens(state, user, device.clone()).await
+}
+
+// Same response, and the same cost, whether the account is unknown or the
+// password is wrong: verify against a fixed hash on the miss path so the
+// reply time does not say which accounts exist.
+async fn account_for(
+    state: &SharedState,
+    body: &LoginBody,
+) -> Result<Option<crate::model::User>, Response> {
+    let identifier = body.email.trim().to_string();
+    let found = query(&state.db, move |pool| {
+        db::find_user_by_login(&pool, &identifier)
+    })
+    .await?;
+    let stored = found
+        .as_ref()
+        .map_or(dummy_hash(), |(_, hash)| hash.as_str());
+    let right = auth::verify_password(&body.password, stored);
+    Ok(found.filter(|_| right).map(|(user, _)| user))
 }
 
 // Whoever can change the sign-in settings keeps their password whatever those
@@ -178,10 +183,9 @@ fn password_admits(state: &SharedState, user: &crate::model::User) -> bool {
             .contains(&crate::model::Permission::SettingsManage)
 }
 
-fn login_failed(ip: &str, loc: &str) -> Response {
-    let locked = loginguard::record_fail(ip);
-    if locked > 0 {
-        login_locked(loc, locked)
+fn login_failed(armed: i64, loc: &str) -> Response {
+    if armed > 0 {
+        login_locked(loc, armed)
     } else {
         lerr(loc, StatusCode::UNAUTHORIZED, "auth.invalidCredentials")
     }

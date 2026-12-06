@@ -113,6 +113,15 @@ fn forwarded_client<'a>(xff: &'a str, list: &[String]) -> Option<&'a str> {
     )
 }
 
+fn forwarded_chain(headers: &HeaderMap) -> String {
+    headers
+        .get_all("x-forwarded-for")
+        .iter()
+        .filter_map(|line| line.to_str().ok())
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
 /// Best client IP for playback accounting, the login brute-force guard, and the
 /// network rule nearby pairing is built on.
 ///
@@ -129,11 +138,8 @@ fn forwarded_client<'a>(xff: &'a str, list: &[String]) -> Option<&'a str> {
 /// address, and the server can no longer tell two clients apart at all.
 pub(crate) fn client_ip(headers: &HeaderMap, addr: &SocketAddr, list: &[String]) -> String {
     if trusted(addr.ip(), list) {
-        if let Some(client) = headers
-            .get("x-forwarded-for")
-            .and_then(|v| v.to_str().ok())
-            .and_then(|xff| forwarded_client(xff, list))
-        {
+        let chain = forwarded_chain(headers);
+        if let Some(client) = forwarded_client(&chain, list) {
             return client.to_string();
         }
         if let Some(cf) = headers
@@ -147,6 +153,26 @@ pub(crate) fn client_ip(headers: &HeaderMap, addr: &SocketAddr, list: &[String])
         }
     }
     addr.ip().to_string()
+}
+
+const FORWARDING_HEADERS: &[&str] = &[
+    "forwarded",
+    "via",
+    "x-forwarded-for",
+    "x-forwarded-host",
+    "x-real-ip",
+    "cf-connecting-ip",
+    "cf-ray",
+];
+
+/// Whether this request came through a proxy the server was not told to trust:
+/// a peer nobody named that carries what a hop between a client and this
+/// server writes. Such a request wears the proxy's address, not its sender's.
+pub(crate) fn unseen_proxy(headers: &HeaderMap, addr: &SocketAddr, list: &[String]) -> bool {
+    !trusted(addr.ip(), list)
+        && FORWARDING_HEADERS
+            .iter()
+            .any(|name| headers.contains_key(*name))
 }
 
 /// Whether a Cloudflare tunnel carried this request: its edge stamps `CF-Ray`, and
@@ -388,6 +414,50 @@ mod tests {
             ip_for(LOOPBACK, &[("x-forwarded-for", "203.0.113.7")]),
             "203.0.113.7"
         );
+    }
+
+    #[test]
+    fn a_proxy_that_adds_its_own_header_line_is_the_one_believed() {
+        let mut headers = HeaderMap::new();
+        headers.append("x-forwarded-for", HeaderValue::from_static("192.168.1.50"));
+        headers.append("x-forwarded-for", HeaderValue::from_static("203.0.113.7"));
+
+        let seen = client_ip(
+            &headers,
+            &SocketAddr::new(IpAddr::from(LOOPBACK), 40000),
+            &[],
+        );
+
+        assert_eq!(seen, "203.0.113.7");
+    }
+
+    #[test]
+    fn a_forwarding_header_from_a_peer_nobody_named_is_an_unseen_proxy() {
+        let bridge = SocketAddr::new(IpAddr::from([172, 18, 0, 2]), 40000);
+        let mut headers = HeaderMap::new();
+        headers.insert("via", HeaderValue::from_static("1.1 caddy"));
+
+        assert!(unseen_proxy(&headers, &bridge, &[]));
+        assert!(!unseen_proxy(
+            &headers,
+            &bridge,
+            &["172.18.0.0/16".to_string()]
+        ));
+        assert!(!unseen_proxy(&HeaderMap::new(), &bridge, &[]));
+    }
+
+    #[test]
+    fn a_loopback_peer_with_a_forwarding_header_is_a_proxy_already_believed() {
+        let mut headers = HeaderMap::new();
+        headers.insert("x-forwarded-for", HeaderValue::from_static("203.0.113.7"));
+
+        let seen = unseen_proxy(
+            &headers,
+            &SocketAddr::new(IpAddr::from(LOOPBACK), 40000),
+            &[],
+        );
+
+        assert!(!seen);
     }
 
     #[test]

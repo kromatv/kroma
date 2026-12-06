@@ -39,7 +39,7 @@ impl Session {
         let Some(test) = &login.test else {
             return Ok(false);
         };
-        let url = self.url_for(test.path.as_deref().unwrap_or(""));
+        let url = self.url_for(test.path.as_deref().unwrap_or(""))?;
         let html = self.get_text(&url, &[])?;
         match &test.selector {
             Some(sel) => {
@@ -66,7 +66,7 @@ impl Session {
                 Ok(())
             }
             "get" => {
-                let url = self.url_for(login.path.as_deref().unwrap_or(""));
+                let url = self.url_for(login.path.as_deref().unwrap_or(""))?;
                 let query: Vec<(String, String)> = login
                     .inputs
                     .iter()
@@ -81,7 +81,7 @@ impl Session {
                     .clone()
                     .or_else(|| login.path.clone())
                     .unwrap_or_default();
-                let url = self.url_for(&path);
+                let url = self.url_for(&path)?;
                 let fields: Vec<(String, String)> = login
                     .inputs
                     .iter()
@@ -96,7 +96,7 @@ impl Session {
     }
 
     fn perform_form_login(&self, login: &Login, ctx: &Context) -> Result<()> {
-        let page_url = self.url_for(login.path.as_deref().unwrap_or(""));
+        let page_url = self.url_for(login.path.as_deref().unwrap_or(""))?;
         let page = self.get_text(&page_url, &[])?;
         let form_sel = login.form.as_deref().unwrap_or("form");
         let ScrapedForm { action, mut fields } =

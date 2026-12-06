@@ -12,22 +12,9 @@ use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
 
 use crate::api::error::json_error;
-use crate::api::util::{client_ip, trusted};
+use crate::api::util::{client_ip, trusted, unseen_proxy};
 use crate::services::direct::{Asker, is_private_client};
 use crate::state::SharedState;
-
-// What a hop between the client and this server writes. A request on a direct
-// route has none, so one carrying any of them from a peer nobody named came
-// through a proxy the server cannot see through.
-const FORWARDING_HEADERS: &[&str] = &[
-    "forwarded",
-    "via",
-    "x-forwarded-for",
-    "x-forwarded-host",
-    "x-real-ip",
-    "cf-connecting-ip",
-    "cf-ray",
-];
 
 /// The proof a candidate route answers. Public: the client asks it before it
 /// trusts the route with a bearer.
@@ -102,11 +89,7 @@ async fn proof(
     if !state.direct.admit_proof(&client.to_string()) {
         return StatusCode::TOO_MANY_REQUESTS.into_response();
     }
-    let unseen_proxy = !trusted(addr.ip(), proxies)
-        && FORWARDING_HEADERS
-            .iter()
-            .any(|name| headers.contains_key(*name));
-    let answer = (is_private_client(client) && !unseen_proxy)
+    let answer = (is_private_client(client) && !unseen_proxy(&headers, &addr, proxies))
         .then(|| state.direct.redeem(&query.nonce))
         .flatten();
     match answer {

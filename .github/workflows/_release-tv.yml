@@ -58,8 +58,10 @@ jobs:
 
       # webOS requires a plain x.y.z in appinfo.json.
       - name: Stamp version ${{ inputs.triplet }}
+        env:
+          TRIPLET: ${{ inputs.triplet }}
         run: |
-          node -e "const f='clients/webos/dist/appinfo.json';const fs=require('fs');const j=JSON.parse(fs.readFileSync(f,'utf8'));j.version='${{ inputs.triplet }}';fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n')"
+          node -e "const f='clients/webos/dist/appinfo.json';const fs=require('fs');const j=JSON.parse(fs.readFileSync(f,'utf8'));j.version=process.env.TRIPLET;fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n')"
 
       # ares-package needs no signing; TVs install the .ipk via the Dev Mode app.
       # --no-minify: the bundles are already minified by Vite, and ares' own
@@ -114,8 +116,10 @@ jobs:
 
       # Tizen requires a plain x.y.z in config.xml (the <widget> tag, line 2).
       - name: Stamp version ${{ inputs.triplet }}
+        env:
+          TRIPLET: ${{ inputs.triplet }}
         run: |
-          sed -i -E 's/(<widget[^>]*version=")[^"]*/\1${{ inputs.triplet }}/' clients/tizen/dist/config.xml
+          sed -i -E "s/(<widget[^>]*version=\")[^\"]*/\1$TRIPLET/" clients/tizen/dist/config.xml
           grep -o 'version="[^"]*"' clients/tizen/dist/config.xml | head -1
 
       # Downloaded every run rather than cached: the 259 MB installer restored
@@ -235,6 +239,8 @@ jobs:
       # package again (the installer does it on its own).
       - name: Package .tpk
         working-directory: clients/tv-native
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
           bun run rn-tv tizen certificate create-author kroma-ci
           certificate="${XDG_STATE_HOME:-$HOME/.local/state}/react-native-tizen/certificates/kroma-ci"
@@ -244,7 +250,7 @@ jobs:
           bun run rn-tv tizen package --arch armv7l --platform 6.0 \
             --author "$certificate/author.p12" --distributor "$certificate/author.p12"
           mkdir -p "$GITHUB_WORKSPACE/out"
-          cp tizen/bin/Release/*/tv.kroma.app-*.tpk "$GITHUB_WORKSPACE/out/KROMA-tizen-${{ inputs.version }}.tpk"
+          cp tizen/bin/Release/*/tv.kroma.app-*.tpk "$GITHUB_WORKSPACE/out/KROMA-tizen-$VERSION.tpk"
           ls -l "$GITHUB_WORKSPACE/out"
 
       - name: Save the compiler cache
@@ -314,10 +320,12 @@ jobs:
 
       - name: Package .ipk
         working-directory: clients/tv-native
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
           bun run rn-tv webos package
           mkdir -p "$GITHUB_WORKSPACE/out"
-          cp webos/tv.kroma.app_*_arm.ipk "$GITHUB_WORKSPACE/out/KROMA-webos-${{ inputs.version }}.ipk"
+          cp webos/tv.kroma.app_*_arm.ipk "$GITHUB_WORKSPACE/out/KROMA-webos-$VERSION.ipk"
           ls -l "$GITHUB_WORKSPACE/out"
 
       - name: Save the compiler cache

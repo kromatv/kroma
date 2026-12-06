@@ -1,6 +1,6 @@
 import type { Translate } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { Box, Button, Callout, Icon, Row, Text } from '@kromatv/ui/kit';
+import { Box, Button, Callout, Icon, type IconName, Row, Text } from '@kromatv/ui/kit';
 import type { ModuleAccess } from '#web/shared/lib/module-permissions';
 import {
   consentOverview,
@@ -8,6 +8,7 @@ import {
   type SharedAccess,
 } from '#web/features/admin/module-permissions-overview';
 import { PermissionsSheet } from '#web/features/admin/module-permissions-sheet.component';
+import { changeText, type UpdateChange } from '#web/features/admin/module-update-changes';
 import { ModuleVerdict, Verdict } from '#web/features/admin/module-permissions-verdict.component';
 import { CATEGORY_VIEW, GLYPH_SIZE, lineKey } from '#web/shared/lib/module-permissions-view';
 import { listOf } from '#web/shared/lib/module-permissions-words';
@@ -39,6 +40,33 @@ function SharedLine({ line, declared }: Readonly<{ line: SharedAccess; declared:
         </Text>
       </Box>
     </Row>
+  );
+}
+
+const CHANGE_ICON: Record<UpdateChange['kind'], IconName> = {
+  answers: 'puzzle',
+  adopts: 'database',
+  elsewhere: 'arrows-exchange',
+};
+
+function ChangeLines({ changes }: Readonly<{ changes: readonly UpdateChange[] }>) {
+  const t = useT();
+  if (changes.length === 0) {
+    return null;
+  }
+  return (
+    <Box>
+      {changes.map((change) => (
+        <Row key={`${change.kind}:${change.id}`} gap={14} align="flex-start" py={7}>
+          <Box pt={1}>
+            <Icon name={CHANGE_ICON[change.kind]} size={GLYPH_SIZE} color="glyph" />
+          </Box>
+          <Box flex minW={0}>
+            <Text variant="meta">{changeText(change, t)}</Text>
+          </Box>
+        </Row>
+      ))}
+    </Box>
   );
 }
 
@@ -88,16 +116,19 @@ function Reach({
 
 /** What an install lets its modules do, said once for all of them, with the
  *  sheet one press away. An update says only what it adds: `entries` then
- *  carries what is new, and `sheet` everything each module declares.
- *  `unofficial` counts the modules the official registry does not ship. */
+ *  carries what is new, `changes` what else it changes, and `sheet` everything
+ *  each module declares. `unofficial` counts the modules the official registry
+ *  does not ship. */
 export function ConsentSummary({
   entries,
   sheet,
+  changes,
   updating,
   unofficial,
 }: Readonly<{
   entries: readonly ModuleAccess[];
   sheet: readonly ModuleAccess[];
+  changes: readonly UpdateChange[];
   updating: boolean;
   unofficial: number;
 }>) {
@@ -107,7 +138,7 @@ export function ConsentSummary({
   const heading = updating
     ? t('modulePermissions.canDoAdded')
     : t('modulePermissions.canDo', { count: entries.length });
-  const nothingNew = updating && extended.length === 0 && shared.length === 0;
+  const nothingNew = updating && [extended, shared, changes].every((list) => list.length === 0);
   return (
     <Box gap={12}>
       <Text variant="label" accessibilityRole="header">
@@ -131,6 +162,7 @@ export function ConsentSummary({
           ))}
         </Box>
       ) : null}
+      <ChangeLines changes={changes} />
       <Row ms={-14}>
         <Button
           variant="ghost"

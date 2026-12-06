@@ -66,17 +66,58 @@ pub(crate) async fn lock_remaining(
     Ok((rem > 0).then_some(rem))
 }
 
-/// Counts one wrong guess and answers with the cooldown window it earned, in
-/// seconds (`0` = none yet). A fixed window once the count reaches
-/// `PIN_MAX_FAILS`, with no escalating backoff.
-pub(crate) async fn record_fail(state: &SharedState, uid: &str) -> Result<i64, Response> {
+/// How one guess at a PIN or a password under the cooldown came out.
+pub(crate) enum Verdict {
+    Right,
+    Wrong,
+    Locked(i64),
+}
+
+impl Verdict {
+    /// `Ok` for a right guess, else the answer a caller sends: `wrong` as a
+    /// 401, or the cooldown as a 429 with its `retryAfter`.
+    pub(crate) fn refusing(self, loc: &str, wrong: &str) -> Result<(), Response> {
+        match self {
+            Verdict::Right => Ok(()),
+            Verdict::Wrong => Err(lerr(loc, StatusCode::UNAUTHORIZED, wrong)),
+            Verdict::Locked(secs) => Err(locked_response(loc, secs)),
+        }
+    }
+}
+
+/// Checks one guess for `uid` with `right`, spending its place in the
+/// allowance first, so guesses sent together cannot all be checked before the
+/// first wrong one is counted. A right guess clears the count; a guess made
+/// while a cooldown runs is never checked. A fixed window once the count
+/// reaches `PIN_MAX_FAILS`, with no escalating backoff.
+pub(crate) async fn guess(
+    state: &SharedState,
+    uid: &str,
+    right: impl FnOnce() -> bool,
+) -> Result<Verdict, Response> {
     let now = now_secs();
-    let uid = uid.to_string();
-    let recorded = query(&state.db, move |pool| {
-        db::record_pin_fail(&pool, &uid, PIN_MAX_FAILS, now + PIN_COOLDOWN_SECS)
+    let rule = db::PinRule {
+        max_fails: PIN_MAX_FAILS,
+        now,
+        locked_until: now + PIN_COOLDOWN_SECS,
+    };
+    let owner = uid.to_string();
+    let reserved = query(&state.db, move |pool| {
+        db::reserve_pin_attempt(&pool, &owner, rule)
     })
     .await?;
-    Ok((recorded.locked_until - now).max(0))
+    let Some(reserved) = reserved else {
+        let secs = lock_remaining(state, uid).await?.unwrap_or(1);
+        return Ok(Verdict::Locked(secs));
+    };
+    if right() {
+        reset(state, uid).await;
+        return Ok(Verdict::Right);
+    }
+    match reserved.locked_until - rule.now {
+        secs if secs > 0 => Ok(Verdict::Locked(secs)),
+        _ => Ok(Verdict::Wrong),
+    }
 }
 
 pub(crate) async fn reset(state: &SharedState, uid: &str) {
@@ -100,17 +141,18 @@ pub(crate) async fn fetch_hash(state: &SharedState, uid: &str) -> Result<Option<
     }
 }
 
-fn check_current_pin(
-    existing: &Option<String>,
-    current: Option<&str>,
-    loc: &str,
-) -> Result<(), Response> {
-    if let Some(hash) = existing {
-        if !current.is_some_and(|c| auth::verify_password(c, hash)) {
-            return Err(lerr(loc, StatusCode::UNAUTHORIZED, "auth.pinCurrentWrong"));
-        }
-    }
-    Ok(())
+async fn check_current_pin(
+    state: &SharedState,
+    uid: &str,
+    typed: Option<&str>,
+) -> Result<Verdict, Response> {
+    let Some(hash) = fetch_hash(state, uid).await? else {
+        return Ok(Verdict::Right);
+    };
+    guess(state, uid, || {
+        typed.is_some_and(|c| auth::verify_password(c, &hash))
+    })
+    .await
 }
 
 #[derive(Debug, Deserialize)]
@@ -142,13 +184,9 @@ pub async fn verify_pin(
         reset(&state, &user.id).await;
         return StatusCode::NO_CONTENT.into_response();
     };
-    if auth::verify_password(&body.pin, &hash) {
-        reset(&state, &user.id).await;
-        return StatusCode::NO_CONTENT.into_response();
-    }
-    match record_fail(&state, &user.id).await {
-        Ok(0) => lerr(loc, StatusCode::UNAUTHORIZED, "auth.pinIncorrect"),
-        Ok(secs) => locked_response(loc, secs),
+    let checked = guess(&state, &user.id, || auth::verify_password(&body.pin, &hash)).await;
+    match checked.and_then(|verdict| verdict.refusing(loc, "auth.pinIncorrect")) {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
         Err(resp) => resp,
     }
 }
@@ -171,11 +209,8 @@ pub async fn set_pin(
     if !is_valid_pin(&body.pin) {
         return lerr(loc, StatusCode::BAD_REQUEST, "auth.pinInvalid");
     }
-    let existing = match fetch_hash(&state, &user.id).await {
-        Ok(h) => h,
-        Err(resp) => return resp,
-    };
-    if let Err(resp) = check_current_pin(&existing, body.current.as_deref(), loc) {
+    let proven = check_current_pin(&state, &user.id, body.current.as_deref()).await;
+    if let Err(resp) = proven.and_then(|verdict| verdict.refusing(loc, "auth.pinCurrentWrong")) {
         return resp;
     }
     let hash = auth::hash_password(&body.pin);
@@ -220,13 +255,10 @@ pub(crate) async fn check_password(
     }
     let owner = uid.to_string();
     let stored = query(&state.db, move |pool| db::user_password_hash(&pool, &owner)).await?;
-    if stored.is_some_and(|hash| auth::verify_password(password, &hash)) {
-        return Ok(());
-    }
-    match record_fail(state, uid).await? {
-        0 => Err(lerr(loc, StatusCode::UNAUTHORIZED, "auth.passwordCurrentWrong")),
-        secs => Err(locked_response(loc, secs)),
-    }
+    let right = || stored.is_some_and(|hash| auth::verify_password(password, &hash));
+    guess(state, uid, right)
+        .await?
+        .refusing(loc, "auth.passwordCurrentWrong")
 }
 
 /// `DELETE /api/auth/me/pin` (Bearer) `{ current }` or `{ password }` →
@@ -246,7 +278,9 @@ pub async fn delete_pin(
         Some(password) if existing.is_some() => {
             check_password(&state, &user.id, password, loc).await
         }
-        _ => check_current_pin(&existing, body.current.as_deref(), loc),
+        _ => check_current_pin(&state, &user.id, body.current.as_deref())
+            .await
+            .and_then(|verdict| verdict.refusing(loc, "auth.pinCurrentWrong")),
     };
     if let Err(resp) = proven {
         return resp;
@@ -256,7 +290,6 @@ pub async fn delete_pin(
         if let Err(resp) = query(&state.db, move |pool| db::set_user_pin(&pool, &uid, None)).await {
             return resp;
         }
-        reset(&state, &user.id).await;
     }
     user.has_pin = false;
     Json(json!({ "user": user })).into_response()

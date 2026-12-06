@@ -7,7 +7,7 @@ export function browserCommand(url: string, platform: NodeJS.Platform): [string,
     return ['open', [url]];
   }
   if (platform === 'win32') {
-    return ['cmd', ['/c', 'start', '', url]];
+    return ['rundll32', ['url.dll,FileProtocolHandler', url]];
   }
   return ['xdg-open', [url]];
 }
