@@ -69,11 +69,14 @@ interface RevealRefs {
 function useRevealIn({ inner, extent, scroller }: RevealRefs, axis: ScrollAxis) {
   const reduced = useReducedMotion();
   const showing = useRef<Anchor | null>(null);
+  const waiting = useRef(false);
   const reveal = useCallback(
     (anchor: Anchor) => {
       showing.current = anchor;
       const content = inner.current;
-      if (!anchor.current || !content || extent.current.viewport === 0) {
+      const { viewport, content: length } = extent.current;
+      waiting.current = viewport === 0 || length === 0;
+      if (!anchor.current || !content || waiting.current) {
         return;
       }
       const scroll = (to: number) => {
@@ -87,7 +90,7 @@ function useRevealIn({ inner, extent, scroller }: RevealRefs, axis: ScrollAxis) 
     },
     [axis, extent, inner, scroller, reduced],
   );
-  return { showing, reveal };
+  return { showing, waiting, reveal };
 }
 
 function useReveal(
@@ -99,9 +102,9 @@ function useReveal(
   const extent = useRef<ScrollExtent>({ offset: 0, viewport: 0, content: 0 });
   const own = useRef<ScrollView>(null);
   const scroller = scrollRef ?? own;
-  const { showing, reveal } = useRevealIn({ inner, extent, scroller }, axis);
+  const { showing, waiting, reveal } = useRevealIn({ inner, extent, scroller }, axis);
   const again = () => {
-    if (showing.current && !pointerDriving()) {
+    if (showing.current && (waiting.current || !pointerDriving())) {
       reveal(showing.current);
     }
     onExtent?.(extent.current);
@@ -134,7 +137,8 @@ function Reveals({
 /**
  * A surface's scrolling band. Touch, a wheel and a pointer scroll it as they
  * scroll any `ScrollView`; the focus scrolls it too, by just as far as showing
- * the focused control whole takes. Whatever it holds asks it alone to be shown,
+ * the focused control whole takes. What asks to be shown before the band is
+ * measured is shown once it is, whatever drives the screen. Whatever it holds asks it alone to be shown,
  * never a page or a rail behind the surface. A `horizontal` band is a rail to
  * what it holds, so the page around it still brings its row into view.
  */
