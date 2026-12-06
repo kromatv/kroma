@@ -17,6 +17,8 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DownloadEntry } from '#mobile/lib/downloads';
 
+const MAX_VTT_BYTES = 8 * 1024 * 1024;
+
 export interface SubView {
   index: number;
   language: string | null;
@@ -156,7 +158,7 @@ export function useSubtitles(
         if (cancelled) {
           return;
         }
-        const parsed = parseVtt(raw);
+        const parsed = cuesOf(raw);
         if (parsed.length === 0) {
           broke();
           return;
@@ -188,4 +190,8 @@ export function useSubtitles(
   );
 
   return { tracks, active, pick, cueAt, loading, failed };
+}
+
+function cuesOf(raw: string): Cue[] {
+  return raw.length > MAX_VTT_BYTES ? [] : parseVtt(raw);
 }
