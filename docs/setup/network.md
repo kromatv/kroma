@@ -77,7 +77,8 @@ several with commas.
 > Without this setting, KROMA sees every visitor as the proxy. Two things then
 > break: TV sign-in from a phone treats everyone as one network, and the
 > protection against password guessing counts everyone as one visitor. Name
-> only the proxy: any address in the list can claim to be anyone.
+> only the proxy: any address in the list can claim to be anyone. Named or not,
+> create the owner account at the server's own address, not through the proxy.
 
 The proxy must add the visitor's address to the end of `X-Forwarded-For`, not
 replace the header. Caddy and Traefik do this by default. In nginx:

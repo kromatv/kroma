@@ -42,10 +42,11 @@ KROMA signs you in and opens the home screen. Until you add your own folders,
 it shows a few demo titles, so you can check that playback works.
 
 > [!IMPORTANT]
-> Create the owner account from your home network. KROMA refuses it from
-> outside, with the message **Create the owner account from the server's local
-> network**, so that nobody on the internet can claim a new server before you
-> do.
+> Create the owner account from your home network, at the server's own address.
+> KROMA refuses it from outside, through a reverse proxy or a tunnel, and from a
+> page on another site, with the message **Create the owner account from the
+> server's local network**. That way nobody on the internet can claim a new
+> server before you do.
 
 Every account after this one needs an invitation from you. Nobody can sign up
 on their own.

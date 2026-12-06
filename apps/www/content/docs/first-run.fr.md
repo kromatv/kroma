@@ -46,10 +46,11 @@ vos propres dossiers, il affiche quelques titres de démonstration. Vous pouvez
 ainsi vérifier que la lecture fonctionne.
 
 > [!IMPORTANT]
-> Créez le compte propriétaire depuis votre réseau domestique. Depuis
-> l'extérieur, KROMA le refuse avec le message **Créez le compte du propriétaire
-> depuis le réseau local du serveur**. Ainsi, personne sur Internet ne peut
-> s'approprier un nouveau serveur avant vous.
+> Créez le compte propriétaire depuis votre réseau domestique, à l'adresse du
+> serveur lui-même. Depuis l'extérieur, à travers un proxy inverse ou un
+> tunnel, ou depuis la page d'un autre site, KROMA le refuse avec le message
+> **Créez le compte du propriétaire depuis le réseau local du serveur**. Ainsi,
+> personne sur Internet ne peut s'approprier un nouveau serveur avant vous.
 
 Chaque compte suivant a besoin d'une invitation de votre part. Personne ne peut
 s'inscrire seul.

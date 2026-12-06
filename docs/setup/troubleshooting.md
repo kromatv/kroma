@@ -45,9 +45,10 @@ KROMA is at that address on port `4040`: `http://192.168.1.50:4040`.
 ## `Create the owner account from the server's local network`
 
 You opened KROMA through an address from outside your network, such as a
-tunnel or a domain name. The first account can only be created from home. Open
-KROMA with its local address, such as `http://192.168.1.50:4040`, from a device
-on the same network.
+tunnel or a domain name, or through a reverse proxy. The first account can only
+be created at the server's own address, from home. Open KROMA with its local
+address, such as `http://192.168.1.50:4040`, from a device on the same network.
+On the computer that runs KROMA, `http://localhost:4040` works too.
 
 ## A library stays empty after a scan
 

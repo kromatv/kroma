@@ -52,9 +52,11 @@ KROMA se trouve à cette adresse, sur le port `4040` :
 ## `Créez le compte du propriétaire depuis le réseau local du serveur`
 
 Vous avez ouvert KROMA par une adresse extérieure à votre réseau, par exemple
-un tunnel ou un nom de domaine. Le premier compte ne peut être créé que depuis
-chez vous. Ouvrez KROMA avec son adresse locale, par exemple
-`http://192.168.1.50:4040`, depuis un appareil connecté au même réseau.
+un tunnel ou un nom de domaine, ou à travers un proxy inverse. Le premier
+compte ne peut être créé qu'à l'adresse du serveur lui-même, depuis chez vous.
+Ouvrez KROMA avec son adresse locale, par exemple `http://192.168.1.50:4040`,
+depuis un appareil connecté au même réseau. Sur l'ordinateur où tourne KROMA,
+`http://localhost:4040` fonctionne aussi.
 
 ## Une bibliothèque reste vide après une analyse
 

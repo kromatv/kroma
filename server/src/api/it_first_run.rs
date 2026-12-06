@@ -9,7 +9,7 @@ use axum::Router;
 use serde_json::json;
 use tokio::sync::Barrier;
 
-use crate::api::test_support::{raw, send, test_app, TestApp, PASSWORD};
+use crate::api::test_support::{raw, raw_from, send, test_app, TestApp, PASSWORD};
 use crate::model::Permission;
 
 // A fresh server: no accounts at all. `test_app` seeds an owner, so the very
@@ -179,4 +179,143 @@ async fn a_public_ipv6_address_cannot_claim_a_fresh_server() {
 
     assert_eq!(status, StatusCode::FORBIDDEN);
     assert!(crate::db::list_users(&t.state.db).expect("the roster").is_empty());
+}
+
+async fn claim_with(t: &TestApp, peer: [u8; 4], headers: &[(&str, &str)]) -> StatusCode {
+    let peer = std::net::SocketAddr::new(std::net::IpAddr::from(peer), 50000);
+    let owner = json!({ "email": "first@test.dev", "username": "first", "password": PASSWORD });
+    raw_from(
+        &t.app,
+        peer,
+        ("POST", "/api/auth/register"),
+        Some(owner),
+        headers,
+    )
+    .await
+    .0
+}
+
+const ON_THE_NETWORK: [u8; 4] = [192, 168, 1, 20];
+const ON_THIS_MACHINE: [u8; 4] = [127, 0, 0, 1];
+
+#[tokio::test]
+async fn a_caller_behind_a_proxy_nobody_named_cannot_claim_a_fresh_server() {
+    let t = test_app();
+    empty_of_accounts(&t);
+
+    let status = claim_with(&t, [172, 18, 0, 2], &[("x-forwarded-for", "203.0.113.7")]).await;
+
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert!(
+        crate::db::list_users(&t.state.db)
+            .expect("the roster")
+            .is_empty()
+    );
+}
+
+#[tokio::test]
+async fn a_page_that_names_nobody_cannot_claim_a_fresh_server() {
+    let t = test_app();
+    empty_of_accounts(&t);
+
+    let status = claim_with(&t, ON_THE_NETWORK, &[("origin", "null")]).await;
+
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert!(
+        crate::db::list_users(&t.state.db)
+            .expect("the roster")
+            .is_empty()
+    );
+}
+
+#[tokio::test]
+async fn a_page_on_the_web_cannot_claim_a_fresh_server() {
+    let t = test_app();
+    empty_of_accounts(&t);
+
+    let status = claim_with(&t, ON_THE_NETWORK, &[("origin", "https://evil.example")]).await;
+
+    assert_eq!(status, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn a_page_that_pointed_its_own_name_at_the_server_cannot_claim_it() {
+    let t = test_app();
+    empty_of_accounts(&t);
+
+    let status = claim_with(
+        &t,
+        ON_THE_NETWORK,
+        &[
+            ("host", "evil.example:4040"),
+            ("origin", "http://evil.example:4040"),
+        ],
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn a_caller_sent_through_a_public_name_cannot_claim_a_fresh_server() {
+    let t = test_app();
+    empty_of_accounts(&t);
+
+    let status = claim_with(&t, ON_THIS_MACHINE, &[("host", "kroma.example.com")]).await;
+
+    assert_eq!(status, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn the_servers_own_page_at_its_address_claims_a_fresh_server() {
+    let t = test_app();
+    empty_of_accounts(&t);
+
+    let status = claim_with(
+        &t,
+        ON_THE_NETWORK,
+        &[
+            ("host", "192.168.1.50:4040"),
+            ("origin", "http://192.168.1.50:4040"),
+        ],
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn the_servers_own_page_at_a_local_name_claims_a_fresh_server() {
+    let t = test_app();
+    empty_of_accounts(&t);
+
+    let status = claim_with(
+        &t,
+        ON_THE_NETWORK,
+        &[
+            ("host", "NAS.local:4040"),
+            ("origin", "http://nas.local:4040"),
+        ],
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn a_browser_on_the_servers_own_machine_claims_a_fresh_server() {
+    let t = test_app();
+    empty_of_accounts(&t);
+
+    let status = claim_with(
+        &t,
+        ON_THIS_MACHINE,
+        &[
+            ("host", "localhost:4040"),
+            ("origin", "http://localhost:4040"),
+        ],
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
 }

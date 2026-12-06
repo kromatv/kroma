@@ -73,7 +73,8 @@ Séparez-en plusieurs par des virgules.
 > considère tout le monde comme un seul réseau, et la protection contre les
 > tentatives de mot de passe compte tout le monde comme un seul visiteur. Ne
 > déclarez que le proxy : toute adresse de la liste peut se faire passer pour
-> n'importe qui.
+> n'importe qui. Déclaré ou non, créez le compte propriétaire à l'adresse du
+> serveur lui-même, pas à travers le proxy.
 
 Le proxy doit ajouter l'adresse du visiteur à la fin de `X-Forwarded-For`, sans
 remplacer l'en-tête. Caddy et Traefik le font par défaut. Dans nginx :

@@ -461,7 +461,7 @@
 - **DISC-14** (SHIPPED) - All three roads end in the same place. The server holds a pending
 - **DISC-15** (SHIPPED) - **Quick Connect is the floor.** The television prints a short code; the
 - **DISC-16** (SHIPPED) - **Nearby handoff** is the shortcut for televisions the platform lets us
-- **DISC-17** (SHIPPED) - **Confirmed handoff** covers the listed television a server cannot
+- **DISC-17** (SHIPPED) - **Confirmed handoff** covers every listed television. Tapping its row is
 - **DISC-18** (SHIPPED) - Discovery finding nothing is a normal state, not an error, and every
 - **DISC-19** (SHIPPED) - A TV shell that can announce but not browse is *already* showing its
 - **DISC-20** (SHIPPED) - A TV shell that cannot announce shows Quick Connect and, when it is

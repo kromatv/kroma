@@ -83,6 +83,20 @@ pub async fn send_from(
     (status, value)
 }
 
+/// A request like [`raw`]'s, but arriving from `peer` rather than from loopback.
+pub async fn raw_from(
+    app: &Router,
+    peer: std::net::SocketAddr,
+    request: (&str, &str),
+    json: Option<Value>,
+    headers: &[(&str, &str)],
+) -> (StatusCode, Value) {
+    let (method, uri) = request;
+    let req = build_request_from(peer, method, uri, None, json.map(|v| v.to_string()));
+    let (status, _headers, value) = drive(app, req, headers).await;
+    (status, value)
+}
+
 async fn drive(
     app: &Router,
     mut req: Request<Body>,
