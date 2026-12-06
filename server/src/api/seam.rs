@@ -28,7 +28,7 @@ pub fn router(
         .route("/module/{id}/{*rest}", axum::routing::any(peer_proxy))
         .layer(Extension(supervisor.clone()))
         .route_layer(axum::middleware::from_fn_with_state(
-            supervisor,
+            (state.clone(), supervisor),
             super::profiling::profile,
         ));
     Router::new()

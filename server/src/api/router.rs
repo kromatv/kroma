@@ -83,7 +83,10 @@ pub fn router(state: SharedState, supervisor: Arc<Supervisor>) -> Router {
         .layer(from_fn_with_state(state.clone(), remote_art::serve_art))
         .layer(Extension(supervisor.clone()))
         .layer(Extension(Arc::new(DevEntries::default())))
-        .route_layer(from_fn_with_state(supervisor, profiling::profile));
+        .route_layer(from_fn_with_state(
+            (state.clone(), supervisor),
+            profiling::profile,
+        ));
 
     // Installed modules' frontend (Module Federation) assets, served from
     // `<data>/modules/<id>/fe/` at `/modules/<id>/*`, same origin as the API and

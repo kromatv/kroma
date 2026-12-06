@@ -1,9 +1,10 @@
 use axum::http::StatusCode;
+use serde_json::json;
 
 use crate::api::it_performance::SERIAL;
-use crate::api::test_support::{TestApp, demo_item_id, demo_show_id, raw, test_app};
+use crate::api::test_support::{TestApp, demo_item_id, demo_show_id, raw, seed_session, test_app};
 use crate::db;
-use crate::model::{Kind, MediaItem};
+use crate::model::{Kind, MediaItem, Permission};
 
 const MORE: usize = 40;
 
@@ -151,6 +152,35 @@ async fn no_route_runs_a_statement_per_title() {
         small.iter().any(|(_, n)| *n > 0),
         "the hook counted nothing: {small:?}"
     );
+}
+
+async fn reset_request_statements(t: &TestApp, identifier: &str, source: &str) -> u32 {
+    let body = json!({ "identifier": identifier });
+    let uri = "/api/auth/reset-request";
+    let from = [("cf-connecting-ip", source)];
+    let (status, headers, _) = raw(&t.app, "POST", uri, None, Some(body), &from).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{identifier}");
+    statements_in(
+        headers
+            .get("server-timing")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or_default(),
+    )
+}
+
+#[tokio::test]
+async fn a_reset_request_runs_the_same_statements_for_a_known_and_an_unknown_name() {
+    let _serial = SERIAL.lock().await;
+    kroma_perf::install();
+    kroma_perf::profiler().set_enabled(true);
+    let t = test_app();
+    seed_session(&t.state, "iris@test.dev", "iris", &[Permission::Playback]);
+
+    let known = reset_request_statements(&t, "iris", "10.1.9.1").await;
+    let unknown = reset_request_statements(&t, "nobody-here", "10.1.9.2").await;
+
+    assert_eq!(known, unknown);
+    assert!(known > 0);
 }
 
 #[test]
