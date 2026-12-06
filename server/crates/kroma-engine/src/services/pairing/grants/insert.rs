@@ -18,6 +18,7 @@ impl<M> Grants<M> {
     /// honest device out of every list. A caller that must not be refused files
     /// through [`Self::replace_scoped`], which takes room from whichever scope
     /// holds the most rather than from whoever happens to be oldest.
+    #[cfg(test)]
     pub fn insert(&self, meta: M, mut mint: impl FnMut() -> String) -> Option<Filed> {
         let mut map = self.map.lock().unwrap();
         self.reap(&mut map);

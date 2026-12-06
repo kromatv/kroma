@@ -30,13 +30,13 @@ pub fn same_network(a: &str, b: &str) -> bool {
 // address that places its device nowhere: it is nobody's neighbour, and the
 // store holds the lot of them on one share.
 #[derive(PartialEq, Eq, Hash)]
-pub(super) enum Network {
+pub(in crate::services::pairing) enum Network {
     Subnet([u8; 3]),
     Address(std::net::Ipv4Addr),
     Delegation([u8; 8]),
 }
 
-pub(super) fn network_of(ip: &str) -> Option<Network> {
+pub(in crate::services::pairing) fn network_of(ip: &str) -> Option<Network> {
     match host(ip)? {
         IpAddr::V4(v4) if behind_one_router(&v4) => {
             let [a, b, c, _] = v4.octets();

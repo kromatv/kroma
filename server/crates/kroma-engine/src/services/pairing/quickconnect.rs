@@ -10,7 +10,8 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use super::grants::{Filed, Granted, Grants, Orphaned, PollState};
+use super::grants::{Filed, Granted, Grants, Orphaned, PollState, ScopedInsert};
+use super::handoff::network_of;
 use crate::model::User;
 use crate::services::auth::random_u32;
 use time::OffsetDateTime;
@@ -21,6 +22,7 @@ const CODE_DIGITS: u32 = 4;
 // flood. It also keeps it sparse against the 10^CODE_DIGITS keyspace, so the
 // code-minting loop stays collision-free.
 const MAX_PENDING: usize = 256;
+const MAX_PER_NETWORK: usize = 16;
 // A signed-in user reads the four digits off one screen and types them into
 // another: a handful of tries covers a fat-finger, and anything past that is a
 // sweep of the 10^4 keyspace. Keyed by the approver, so it only ever throttles
@@ -29,7 +31,7 @@ const MAX_WRONG_PER_USER: u32 = 10;
 const WRONG_WINDOW_SECS: i64 = 300;
 
 pub struct QuickConnectInner {
-    grants: Grants<()>,
+    grants: Grants<String>,
     wrong: Mutex<HashMap<String, WrongStreak>>,
 }
 
@@ -54,25 +56,34 @@ pub fn new() -> QuickConnect {
 }
 
 impl QuickConnectInner {
-    /// Create a pending request → a free code + a private secret, or None while
-    /// the store is full.
+    /// Create a pending request for a device at `ip` → a free code + a private
+    /// secret, or None while the network `ip` is on already holds its share.
     ///
-    /// Refusing beats evicting on an endpoint nobody has to authenticate to:
-    /// evicting would let whoever asks most often decide whose code survives.
-    /// A device that is refused shows its error and the human tries again,
-    /// which is a far better failure than a code that silently stops working.
-    pub fn initiate(&self) -> Option<Initiated> {
+    /// The store is shared out by network, the way nearby handoff shares its
+    /// beacons: a network past its share is refused, so whoever asks most often
+    /// cannot hold every place, and a full store makes room by taking the
+    /// oldest code of whichever other network holds the most. A device that is
+    /// refused shows its error and the human tries again.
+    pub fn initiate(&self, ip: &str) -> Option<Initiated> {
         let modulo = 10u32.pow(CODE_DIGITS);
-        let Filed {
-            handle: code,
-            secret,
-        } = self.grants.insert((), || {
+        let mint = || {
             format!(
                 "{:0>width$}",
                 random_u32() % modulo,
                 width = CODE_DIGITS as usize
             )
-        })?;
+        };
+        let ScopedInsert { filed, .. } = self.grants.replace_scoped(
+            |_| false,
+            |asked_from: &String| network_of(asked_from),
+            MAX_PER_NETWORK,
+            ip.to_string(),
+            mint,
+        );
+        let Filed {
+            handle: code,
+            secret,
+        } = filed?;
         Some(Initiated {
             code,
             secret,
@@ -117,7 +128,7 @@ impl QuickConnectInner {
     pub fn authorize(&self, code: &str, user: User, token: String, access_token: String) -> bool {
         self.grants.authorize(
             code,
-            |()| true,
+            |_| true,
             Granted {
                 token,
                 access_token,
@@ -145,6 +156,8 @@ mod tests {
     use super::*;
     use crate::services::pairing::approved;
 
+    const TV: &str = "192.168.1.20";
+
     fn user() -> User {
         crate::test_support::test_user("u1", vec![])
     }
@@ -165,7 +178,7 @@ mod tests {
     #[test]
     fn a_code_is_four_digits_and_its_secret_is_not() {
         let qc = new();
-        let init = qc.initiate().expect("room in the store");
+        let init = qc.initiate(TV).expect("room in the store");
         assert_eq!(init.code.len(), CODE_DIGITS as usize);
         assert!(init.code.chars().all(|c| c.is_ascii_digit()));
         assert_ne!(init.code, init.secret);
@@ -175,7 +188,7 @@ mod tests {
     #[test]
     fn approving_a_code_hands_the_device_its_session() {
         let qc = new();
-        let init = qc.initiate().expect("room in the store");
+        let init = qc.initiate(TV).expect("room in the store");
         assert!(matches!(qc.poll(&init.secret), PollState::Pending));
         assert!(qc.authorize(&init.code, user(), "tok".into(), "acc".into()));
 
@@ -194,7 +207,7 @@ mod tests {
     #[test]
     fn revoke_forgets_a_pending_code() {
         let qc = new();
-        let init = qc.initiate().expect("room in the store");
+        let init = qc.initiate(TV).expect("room in the store");
         assert!(qc.revoke(&init.secret).is_none());
         assert!(matches!(qc.poll(&init.secret), PollState::Unknown));
         assert!(qc.revoke("nope").is_none());
@@ -203,7 +216,7 @@ mod tests {
     #[test]
     fn revoke_surrenders_the_tokens_of_a_code_approved_too_late() {
         let qc = new();
-        let init = qc.initiate().expect("room in the store");
+        let init = qc.initiate(TV).expect("room in the store");
         assert!(qc.authorize(&init.code, user(), "tok".into(), "acc".into()));
         let orphan = qc
             .revoke(&init.secret)
@@ -215,17 +228,43 @@ mod tests {
     }
 
     #[test]
-    fn a_flood_is_refused_rather_than_allowed_to_evict() {
-        // Evicting would let whoever asks most often decide whose code stops
-        // working, on an endpoint nobody has to authenticate to.
+    fn a_network_past_its_share_is_refused_and_keeps_the_codes_it_holds() {
         let qc = new();
-        let first = qc.initiate().expect("the first always fits");
-        for _ in 0..MAX_PENDING {
-            qc.initiate();
+        let first = qc.initiate(TV).expect("the first always fits");
+        for _ in 1..MAX_PER_NETWORK {
+            qc.initiate(TV);
         }
-        assert_eq!(qc.grants.len(), MAX_PENDING);
-        assert!(qc.initiate().is_none(), "full refuses");
-        // And the code that was already there still works.
+
+        let refused = qc.initiate("192.168.1.77");
+
+        assert!(refused.is_none());
         assert!(matches!(qc.poll(&first.secret), PollState::Pending));
+    }
+
+    #[test]
+    fn a_flood_from_one_network_leaves_room_for_another() {
+        let qc = new();
+        for _ in 0..MAX_PENDING {
+            qc.initiate("10.0.0.5");
+        }
+
+        let elsewhere = qc.initiate(TV);
+
+        assert!(elsewhere.is_some());
+    }
+
+    #[test]
+    fn a_full_store_makes_room_from_the_network_that_holds_the_most() {
+        let qc = new();
+        let mine = qc.initiate(TV).expect("the first always fits");
+        for n in 0..MAX_PENDING - 1 {
+            qc.initiate(&format!("203.0.113.{}", n / MAX_PER_NETWORK));
+        }
+
+        let newcomer = qc.initiate("198.51.100.4");
+
+        assert!(newcomer.is_some());
+        assert_eq!(qc.grants.len(), MAX_PENDING);
+        assert!(matches!(qc.poll(&mine.secret), PollState::Pending));
     }
 }

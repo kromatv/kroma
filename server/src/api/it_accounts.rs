@@ -8,7 +8,7 @@ use axum::http::StatusCode;
 use serde_json::json;
 
 use crate::api::test_support::{
-    get, raw, seed_access_token, seed_session, seed_session_pw, send, test_app,
+    TestApp, get, raw, seed_access_token, seed_session, seed_session_pw, send, test_app,
 };
 use crate::model::Permission;
 
@@ -1112,4 +1112,31 @@ async fn a_frozen_database_does_not_stop_an_account_reading_itself() {
     let (status, me) = get(&t.app, "/api/auth/me", Some(&token)).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(me["user"]["email"], "ana@test.dev");
+}
+
+async fn initiate_from(t: &TestApp, ip: &str) -> StatusCode {
+    raw(
+        &t.app,
+        "POST",
+        "/api/auth/quickconnect/initiate",
+        None,
+        None,
+        &[("x-forwarded-for", ip)],
+    )
+    .await
+    .0
+}
+
+#[tokio::test]
+async fn one_network_cannot_keep_every_other_device_from_a_code() {
+    let t = test_app();
+    for _ in 0..16 {
+        initiate_from(&t, "203.0.113.50").await;
+    }
+
+    let flooded = initiate_from(&t, "203.0.113.50").await;
+    let elsewhere = initiate_from(&t, "198.51.100.9").await;
+
+    assert_eq!(flooded, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(elsewhere, StatusCode::OK);
 }
