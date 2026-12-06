@@ -9,7 +9,7 @@ use crate::db;
 use crate::model::Permission;
 use crate::services::subtitles::{Admission, GenRequest};
 
-fn track_on(app: &TestApp, item_id: &str, id: &str) -> String {
+pub(super) fn track_on(app: &TestApp, item_id: &str, id: &str) -> String {
     let path = app.state.config.data_dir.join(format!("{id}.vtt"));
     std::fs::write(&path, "WEBVTT\n\n00:00.000 --> 00:01.000\nhidden line\n").unwrap();
     db::insert_downloaded_sub(
@@ -91,7 +91,7 @@ async fn a_visible_items_track_is_still_served() {
     assert_eq!(status, StatusCode::OK);
 }
 
-fn member(t: &TestApp, tag: &str) -> (String, String) {
+pub(super) fn member(t: &TestApp, tag: &str) -> (String, String) {
     seed_session(
         &t.state,
         &format!("{tag}@test.dev"),
@@ -100,7 +100,7 @@ fn member(t: &TestApp, tag: &str) -> (String, String) {
     )
 }
 
-fn generation_by(t: &TestApp, item_id: &str, starter: &str) -> crate::services::subtitles::Handle {
+pub(super) fn generation_by(t: &TestApp, item_id: &str, starter: &str) -> crate::services::subtitles::Handle {
     let asked = GenRequest {
         item_id,
         mode: "translate",

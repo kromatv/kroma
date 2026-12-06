@@ -337,6 +337,16 @@ mod tests {
     }
 
     #[test]
+    fn a_generation_is_listed_by_its_mode_and_writes_its_providers_track() {
+        assert_eq!(GenMode::Transcribe.name(), "transcribe");
+        assert_eq!(GenMode::Translate.name(), "translate");
+        assert_eq!(
+            GenMode::Transcribe.track_id("a", "French"),
+            stable_id("a", "whisper", "French")
+        );
+    }
+
+    #[test]
     fn stable_id_distinguishes_item_and_provider() {
         assert_ne!(
             stable_id("a", "whisper", "French"),
