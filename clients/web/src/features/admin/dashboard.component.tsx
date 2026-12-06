@@ -1,4 +1,3 @@
-import { hasPermission } from '@kromatv/client/accounts';
 import type { PlaybackSession } from '@kromatv/client/admin';
 import { useT } from '@kromatv/ui';
 import { Box, EmptyState, Section } from '@kromatv/ui/kit';
@@ -21,7 +20,7 @@ import { TranscodingSection } from '#web/features/admin/dashboard-transcoding.co
 import { UpdateCallout } from '#web/features/admin/dashboard-update.component';
 import { RealtimeBadge } from '#web/features/admin/realtime-badge.component';
 import { SetupChecklist } from '#web/features/admin/setup-checklist.component';
-import { PageHeader, useAdmin, usePoll } from '#web/features/admin/shell';
+import { PageHeader, useAdmin, useCap, usePoll } from '#web/features/admin/shell';
 import { useAuth } from '#web/shared/lib/auth';
 
 const SESSIONS_POLL_MS = 3000;
@@ -29,10 +28,11 @@ const TRANSCODES_POLL_MS = 3000;
 
 export function DashboardScreen() {
   const t = useT();
-  const { user, client } = useAuth();
+  const { client } = useAuth();
   const { serverInfo } = useAdmin();
-  const canManageLibrary = !!user && hasPermission(user, 'library.manage');
-  const canManageSettings = !!user && hasPermission(user, 'settings.manage');
+  const canManageLibrary = useCap('library.manage');
+  const canManageSettings = useCap('settings.manage');
+  const canStopStreams = useCap('users.manage');
 
   const { data: sessionsData, reload: reloadSessions } = usePoll(
     ['admin', 'sessions'],
@@ -94,7 +94,7 @@ export function DashboardScreen() {
                 key={session.id}
                 s={session}
                 avatarUrl={session.userId ? avatarByUser.get(session.userId) : null}
-                onStop={() => void askStop(session)}
+                onStop={canStopStreams ? () => void askStop(session) : null}
               />
             ))}
           </Box>

@@ -98,11 +98,23 @@ function subtitleOf(s: PlaybackSession, t: Translate): string {
   return s.year == null ? '' : String(s.year);
 }
 
+function StopButton({ onStop }: Readonly<{ onStop: (() => void) | null }>) {
+  const t = useT();
+  if (!onStop) {
+    return null;
+  }
+  return (
+    <IconButton control="sm" label={t('admin.stopStream')} onPress={onStop}>
+      <Icon name="player-stop-filled" size={15} color="danger" />
+    </IconButton>
+  );
+}
+
 export function NowPlayingCard({
   s,
   avatarUrl,
   onStop,
-}: Readonly<{ s: PlaybackSession; avatarUrl?: string | null; onStop: () => void }>) {
+}: Readonly<{ s: PlaybackSession; avatarUrl?: string | null; onStop: (() => void) | null }>) {
   const t = useT();
   const fmt = useFormat();
   const playing = s.state === 'playing';
@@ -169,9 +181,7 @@ export function NowPlayingCard({
               size={38}
               roundness={10 / 38}
             />
-            <IconButton control="sm" label={t('admin.stopStream')} onPress={onStop}>
-              <Icon name="player-stop-filled" size={15} color="danger" />
-            </IconButton>
+            <StopButton onStop={onStop} />
           </Row>
         </Box>
 

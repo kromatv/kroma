@@ -54,6 +54,14 @@ fn require_history_of(user: &User, subject: Option<&str>) -> Result<(), Response
     super::require(user, Permission::UsersManage)
 }
 
+fn require_panel_of(user: &User, subject: Option<&str>) -> Result<(), Response> {
+    super::require_any_admin(user)?;
+    match subject {
+        Some(_) => require_history_of(user, subject),
+        None => Ok(()),
+    }
+}
+
 #[derive(Debug, Deserialize)]
 pub struct WindowQuery {
     #[serde(default)]

@@ -79,6 +79,10 @@ KROMA downloads a file named `kroma-backup-DATE.kroma`. Keep it somewhere safe.
 The backup does not include the catalogue of films and series: a scan rebuilds
 it on the machine you restore to.
 
+Only an account with both the **Settings** and **Users** rights sees **Export a
+backup** and **Import a backup**, because a backup holds every account. The
+account that set up the server has both.
+
 ## Back up every night
 
 KROMA can save a backup by itself each night and keep the last seven. It is
