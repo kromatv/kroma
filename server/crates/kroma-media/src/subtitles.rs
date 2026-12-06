@@ -1,5 +1,6 @@
 //! Text subtitle streams of one input, written out as WebVTT.
 
+use std::ffi::OsString;
 use std::path::PathBuf;
 use std::process::Command;
 use std::time::Duration;
@@ -40,6 +41,28 @@ pub fn extract_vtt(
     timeout: Duration,
     cancel: &dyn Fn() -> bool,
 ) -> Result<usize, String> {
+    extract(input, None, tracks, timeout, cancel)
+}
+
+/// [`extract_vtt`] for a subtitle file read as `format` (`srt`, `ass`,
+/// `webvtt`), so its text cannot make ffmpeg read it as anything else.
+pub fn extract_vtt_as(
+    format: &str,
+    input: &str,
+    tracks: &[(usize, PathBuf)],
+    timeout: Duration,
+    cancel: &dyn Fn() -> bool,
+) -> Result<usize, String> {
+    extract(input, Some(format), tracks, timeout, cancel)
+}
+
+fn extract(
+    input: &str,
+    format: Option<&str>,
+    tracks: &[(usize, PathBuf)],
+    timeout: Duration,
+    cancel: &dyn Fn() -> bool,
+) -> Result<usize, String> {
     if tracks.is_empty() {
         return Ok(0);
     }
@@ -50,7 +73,7 @@ pub fn extract_vtt(
     let tmps: Vec<PathBuf> = tracks.iter().map(|(_, out)| unique_tmp(out)).collect();
     let _released = crate::page_cache::release_while_reading(std::path::Path::new(input));
     let outcome = crate::ffmpeg_run::run_capturing_cancellable(
-        pass(input, tracks, &tmps),
+        pass(input::file_as(format, input), tracks, &tmps),
         timeout,
         crate::ffmpeg_gate::Footprint::LIGHT,
         cancel,
@@ -67,10 +90,10 @@ pub fn extract_vtt(
 
 // Text-subtitle decode is trivial; the cost is the demux read, so one thread
 // keeps this from competing with a live remux for cores.
-fn pass(input: &str, tracks: &[(usize, PathBuf)], tmps: &[PathBuf]) -> Command {
+fn pass(source: Vec<OsString>, tracks: &[(usize, PathBuf)], tmps: &[PathBuf]) -> Command {
     let mut cmd = Command::new("ffmpeg");
     cmd.args(["-v", "error", "-nostdin", "-threads", "1", "-y"]);
-    cmd.args(input::file(input));
+    cmd.args(source);
     for ((track, _), tmp) in tracks.iter().zip(tmps) {
         cmd.arg("-map").arg(format!("0:s:{track}"));
         cmd.args(["-f", "webvtt"]).arg(tmp);
@@ -106,7 +129,11 @@ mod tests {
     fn a_pass_over_a_whole_input_neither_seeks_nor_bounds_what_it_reads() {
         let tracks = [(2usize, PathBuf::from("/subs/a.vtt"))];
 
-        let args = worded(&pass("/films/one.mkv", &tracks, &[PathBuf::from("/t")]));
+        let args = worded(&pass(
+            input::file("/films/one.mkv").to_vec(),
+            &tracks,
+            &[PathBuf::from("/t")],
+        ));
 
         assert!(!args.contains(&"-ss".to_string()));
         assert!(!args.contains(&"-to".to_string()));
@@ -121,10 +148,30 @@ mod tests {
         ];
         let tmps = [PathBuf::from("/a.part"), PathBuf::from("/b.part")];
 
-        let args = worded(&pass("/films/one.mkv", &tracks, &tmps));
+        let args = worded(&pass(
+            input::file("/films/one.mkv").to_vec(),
+            &tracks,
+            &tmps,
+        ));
 
         assert_eq!(args.iter().filter(|a| *a == "-map").count(), 2, "{args:?}");
         assert!(args.contains(&"0:s:4".to_string()));
+    }
+
+    #[test]
+    fn a_subtitle_file_read_as_its_format_names_the_demuxer_before_the_input() {
+        let tracks = [(0usize, PathBuf::from("/subs/a.vtt"))];
+
+        let args = worded(&pass(
+            input::file_as(Some("srt"), "/s/a.srt"),
+            &tracks,
+            &[PathBuf::from("/t")],
+        ));
+
+        let format = args.iter().position(|a| a == "srt").unwrap();
+        let input = args.iter().position(|a| a == "/s/a.srt").unwrap();
+        assert_eq!(args[format - 1], "-f");
+        assert!(format < input);
     }
 
     #[test]
