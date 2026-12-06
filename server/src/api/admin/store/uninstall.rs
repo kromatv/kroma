@@ -69,5 +69,6 @@ fn refuse_when_depended_on(state: &SharedState, id: &str) -> Result<(), Response
 
 fn remove_module(sup: &Supervisor, state: &SharedState, id: &str) -> anyhow::Result<()> {
     sup.uninstall(id)?;
+    state.jobs.forget_owner(id);
     kroma_engine::modules::forget_config(&state.settings, &state.db, id)
 }

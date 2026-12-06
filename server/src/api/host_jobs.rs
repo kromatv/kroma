@@ -244,6 +244,21 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn an_uninstalled_module_leaves_its_job_key_to_another() {
+        let t = test_app();
+        let one = installed_module(&t, "tv.kroma.one", "");
+        let two = installed_module(&t, "tv.kroma.two", "");
+        registers_one_sweep(&t, &one, "tv.kroma.one").await;
+        let uri = "/api/admin/store/tv.kroma.one";
+
+        let (removed, _) = send(&t.app, "DELETE", uri, Some(&t.token), None).await;
+
+        let taken = registers_one_sweep(&t, &two, "tv.kroma.two").await;
+        assert_eq!(removed, StatusCode::OK);
+        assert_eq!(taken, StatusCode::NO_CONTENT);
+    }
+
+    #[tokio::test]
     async fn a_schedule_no_scheduler_could_read_leaves_the_job_manual_only() {
         let t = test_app();
         let body = serde_json::json!({
