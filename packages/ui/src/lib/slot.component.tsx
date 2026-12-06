@@ -43,6 +43,15 @@ function composeHandlers(child: unknown, slot: unknown): unknown {
   };
 }
 
+/** Hands `node` to `ref`, a callback or an object, as React would. */
+function setRef<T>(ref: Ref<T> | undefined, node: T | null): void {
+  if (typeof ref === 'function') {
+    ref(node);
+  } else if (ref) {
+    ref.current = node;
+  }
+}
+
 function composeRefs<T>(child: Ref<T> | undefined, slot: Ref<T> | undefined): Ref<T> | undefined {
   if (!child) {
     return slot;
@@ -51,13 +60,8 @@ function composeRefs<T>(child: Ref<T> | undefined, slot: Ref<T> | undefined): Re
     return child;
   }
   return (node: T | null) => {
-    for (const ref of [child, slot]) {
-      if (typeof ref === 'function') {
-        ref(node);
-      } else if (ref) {
-        ref.current = node;
-      }
-    }
+    setRef(child, node);
+    setRef(slot, node);
   };
 }
 
@@ -142,4 +146,4 @@ function cloneHost(host: ReactElement, props: AnyProps): ReactElement {
 }
 
 export type { SlotProps };
-export { cloneHost, mergeSlotProps, Slot };
+export { cloneHost, mergeSlotProps, setRef, Slot };

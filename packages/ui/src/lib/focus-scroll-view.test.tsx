@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, render, screen } from '@testing-library/react';
+import { useContext, useEffect, useRef } from 'react';
+import type { View } from 'react-native';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
@@ -210,6 +212,53 @@ describe('FocusScrollView', () => {
 
     expect(page).not.toHaveBeenCalled();
     expect(rail).not.toHaveBeenCalled();
+  });
+});
+
+function AskingRow({ at }: Readonly<{ at: number }>) {
+  const reveal = useContext(PageScrollContext);
+  const self = useRef<View>(null);
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!asked.current) {
+      asked.current = true;
+      reveal?.(self);
+    }
+  }, [reveal]);
+  return <Focusable ref={self} label={`Row ${at}`} />;
+}
+
+function AskingList({ asking }: Readonly<{ asking: number }>) {
+  return (
+    <FocusScope>
+      <FocusScrollView>
+        <Box testID="list">
+          <FocusColumn>
+            {Array.from({ length: ROWS }, (_, at) =>
+              at === asking ? (
+                <AskingRow key={at} at={at} />
+              ) : (
+                <Focusable key={at} label={`Row ${at}`} />
+              ),
+            )}
+          </FocusColumn>
+        </Box>
+      </FocusScrollView>
+    </FocusScope>
+  );
+}
+
+describe('a row asking to be shown before the band is measured', () => {
+  it('is shown once the band is, though a pointer drives the screen', async () => {
+    render(<AskingList asking={8} />);
+    act(() => {
+      globalThis.dispatchEvent(new MouseEvent('mousemove'));
+    });
+
+    const scroll = await laidOut();
+    await settle();
+
+    expect(lastTop(scroll)).toBe(ROW * ROWS - VIEWPORT);
   });
 });
 

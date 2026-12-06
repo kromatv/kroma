@@ -22,7 +22,6 @@ export interface AdminNavItem {
 export interface AdminNavGroup {
   labelKey: MessageKey;
   section: string;
-  icon: IconName;
   items: AdminNavItem[];
 }
 
@@ -39,7 +38,6 @@ export const NAV_GROUPS: AdminNavGroup[] = [
   {
     labelKey: 'admin.groupManagement',
     section: 'management',
-    icon: 'users-group',
     items: [
       {
         to: '/admin/users',
@@ -65,7 +63,6 @@ export const NAV_GROUPS: AdminNavGroup[] = [
   {
     labelKey: 'admin.groupMedia',
     section: 'media',
-    icon: 'movie',
     items: [
       {
         to: '/admin/monitoring',
@@ -100,13 +97,11 @@ export const NAV_GROUPS: AdminNavGroup[] = [
     // target `section: "acquisition"` and render here; no built-in items of its own.
     labelKey: 'admin.groupAcquisition',
     section: 'acquisition',
-    icon: 'cloud-download',
     items: [],
   },
   {
     labelKey: 'admin.groupSystem',
     section: 'system',
-    icon: 'server-cog',
     items: [
       {
         to: '/admin/modules',
@@ -146,13 +141,12 @@ export const NAV_GROUPS: AdminNavGroup[] = [
   {
     labelKey: 'admin.groupMaintenance',
     section: 'maintenance',
-    icon: 'tool',
     items: [
       {
         to: '/admin/updates',
         labelKey: 'admin.updatesTitle',
         cap: 'settings.manage',
-        icon: 'download',
+        icon: 'circle-arrow-up',
       },
       { to: '/admin/jobs', labelKey: 'admin.navJobs', cap: 'settings.manage', icon: 'clock-bolt' },
       {
@@ -185,7 +179,6 @@ export const NAV_GROUPS: AdminNavGroup[] = [
  *  module pages that target it. */
 export interface AdminNavSection {
   labelKey: MessageKey;
-  icon: IconName;
   items: AdminNavItem[];
   modules: ModuleNav[];
 }
@@ -214,7 +207,6 @@ export function adminNavSections(
   const known = new Set(NAV_GROUPS.map((group) => group.section));
   const sections = NAV_GROUPS.map((group) => ({
     labelKey: group.labelKey,
-    icon: group.icon,
     items: group.items.filter((item) => permitted(item.cap, allowed)),
     modules: moduleNav.filter((module) => sectionOf(module) === group.section),
   })).filter((group) => group.items.length > 0 || group.modules.length > 0);
