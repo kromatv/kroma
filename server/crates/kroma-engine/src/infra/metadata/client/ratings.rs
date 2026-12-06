@@ -1,6 +1,6 @@
 //! What the gates and the recommender weigh a title by, asked for by itself:
 //! every country's age rating, the title's genres (ACCT-157, ACCT-183), its
-//! studios and its taste facts.
+//! studios, its taste facts and the collection it belongs to.
 
 use crate::domain::CountryRatings;
 use crate::domain::metadata::{MovieCollection, TasteFacts};
@@ -11,8 +11,8 @@ use super::taste::{APPEND, take_collection, taste_of};
 use super::{Target, api, tmdb_json};
 
 /// Every country's label for a title, its genres in the language they were
-/// asked in, names and TMDB ids aligned by index, its studios and its taste
-/// facts.
+/// asked in, names and TMDB ids aligned by index, its studios, its taste
+/// facts and its collection when TMDB names it.
 #[derive(Debug, Default)]
 pub struct TitleFacts {
     pub ratings: CountryRatings,

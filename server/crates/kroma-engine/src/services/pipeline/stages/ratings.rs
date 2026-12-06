@@ -1,6 +1,7 @@
 //! Pipeline stage `ratings`: every country's age rating, the genre ids, the
-//! studios and the taste facts for a film or a show enriched before they were
-//! kept (ACCT-157, ACCT-183), one TMDB request per title.
+//! studios, the taste facts and the collection's name for a film or a show
+//! enriched before they were kept (ACCT-157, ACCT-183), one TMDB request per
+//! title.
 
 use anyhow::{Result, ensure};
 
@@ -98,7 +99,7 @@ impl Asked<'_> {
         };
         let facts = facts_by_id(self.api_key, target, (meta.tmdb_id, &self.language))
             .ok_or_else(|| anyhow::anyhow!("TMDB did not answer for {}", meta.tmdb_id))?;
-        let provider_collection_id = facts.taste.collection.filter(|id| *id > 0);
+        let listed = facts.taste.collection.is_some();
         let rated = self.fill_ratings(&mut meta, facts.ratings);
         let sorted = fill_genres(&mut meta, (facts.genres, facts.genre_ids));
         let tasted = fill_taste(&mut meta, facts.taste);
@@ -109,7 +110,7 @@ impl Asked<'_> {
             save(&meta)?;
         }
         ensure!(
-            meta.collection.is_some() || provider_collection_id.is_none(),
+            meta.collection.is_some() || !listed,
             "TMDB did not name the collection for {}",
             meta.tmdb_id
         );
