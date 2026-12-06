@@ -104,6 +104,9 @@ impl HostCtx for StubHost {
     fn module_enabled(&self, _id: &str) -> bool {
         self.module_enabled
     }
+    fn reserves_topic(&self, topic: &str) -> bool {
+        self.core_topics.iter().any(|reserved| reserved == topic)
+    }
     fn library_folders(&self) -> Vec<LibraryFolders> {
         self.libraries.clone()
     }

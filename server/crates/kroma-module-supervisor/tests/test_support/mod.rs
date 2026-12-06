@@ -116,13 +116,23 @@ impl Modules {
     }
 
     pub async fn post(&self, uri: &str, token: Option<&str>, body: String) -> (StatusCode, String) {
+        self.post_to(StubHost::new(), uri, token, body).await
+    }
+
+    pub async fn post_to(
+        &self,
+        host: StubHost,
+        uri: &str,
+        token: Option<&str>,
+        body: String,
+    ) -> (StatusCode, String) {
         let mut req = Request::builder().method("POST").uri(uri);
         if let Some(t) = token {
             req = req.header("authorization", format!("Bearer {t}"));
         }
         let res = self
             .router::<StubHost>(NOTHING_WITHHELD)
-            .with_state(StubHost::new())
+            .with_state(host)
             .oneshot(
                 req.header("content-type", "application/json")
                     .body(Body::from(body))

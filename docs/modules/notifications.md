@@ -69,6 +69,9 @@ ctx.notify(
   request review (`/api/requests/<id>/approve` or `/deny`) or to a route under
   the module's own `/api/module/<its id>/`. The host answers `403` to any
   other, and the phone opens the app instead of running one.
+- `image` is a picture this server serves, under `/api/images/`, or a poster
+  from the metadata provider. The host drops any other address before the
+  notification is stored, because every reader's device would fetch it.
 
 ## Settle it
 

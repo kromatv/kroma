@@ -31,6 +31,14 @@ pub fn sized_for_push(mut n: Notification, art_key: &str) -> Notification {
     n
 }
 
+/// Whether a reader's device may be sent to `url` for a notification's art: an
+/// image this server serves under its own path, or a provider poster.
+pub fn is_servable(url: &str) -> bool {
+    let own =
+        url.starts_with(PUBLIC_PREFIX) && !["..", "//", "\\"].iter().any(|step| url.contains(step));
+    own || remote_art::is_provider_image(url)
+}
+
 /// The URL a NATIVE push should name for this notification's art, if any.
 ///
 /// Apple, Google and the relay fetch the picture from the DEVICE, off this
@@ -79,6 +87,29 @@ mod tests {
             created_at: 0,
             updated_at: 0,
         }
+    }
+
+    #[test]
+    fn an_image_on_any_other_host_is_not_servable() {
+        let servable = [
+            "/api/images/notif-abc-w1280.webp",
+            "/api/images/abc.webp?w=96",
+            "https://image.tmdb.org/t/p/w342/abc.jpg",
+        ];
+        let foreign = [
+            "https://collector.invalid/p.png?probe=1",
+            "//collector.invalid/p.png",
+            "data:image/png;base64,AAAA",
+            "/api/images/../admin/users",
+            "/api/images//collector.invalid/p.png",
+            "https://image.tmdb.org.collector.invalid/t/p/w342/abc.jpg",
+        ];
+
+        let kept: Vec<bool> = servable.iter().map(|url| is_servable(url)).collect();
+        let dropped: Vec<bool> = foreign.iter().map(|url| is_servable(url)).collect();
+
+        assert_eq!(kept, [true; 3]);
+        assert_eq!(dropped, [false; 6]);
     }
 
     #[test]

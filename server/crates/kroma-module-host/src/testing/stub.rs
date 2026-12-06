@@ -58,6 +58,7 @@ pub struct StubHost {
     string_settings: Option<StringSettings>,
     services: Arc<Mutex<Vec<Service>>>,
     points: Arc<Mutex<Vec<crate::Contribution>>>,
+    core_topics: Vec<String>,
     televisions: Arc<Mutex<Vec<(String, Television)>>>,
     log: Arc<Log>,
 }
@@ -110,6 +111,7 @@ impl StubHost {
             string_settings: None,
             services: Arc::new(Mutex::new(Vec::new())),
             points: Arc::new(Mutex::new(Vec::new())),
+            core_topics: Vec::new(),
             televisions: Arc::new(Mutex::new(Vec::new())),
             log: Arc::new(Log::default()),
         }
@@ -182,6 +184,12 @@ impl StubHost {
     /// Answer `module_enabled()` with `on` for every id (default `true`).
     pub fn with_module_enabled(mut self, on: bool) -> Self {
         self.module_enabled = on;
+        self
+    }
+
+    /// Answer `reserves_topic()` with `true` for `topics` only (default none).
+    pub fn with_core_topics(mut self, topics: &[&str]) -> Self {
+        self.core_topics = topics.iter().map(|topic| (*topic).to_string()).collect();
         self
     }
 

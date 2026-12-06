@@ -117,6 +117,7 @@ pub struct JobManager {
     // start) long after startup, unlike the `'static` built-in `jobs` map.
     remote: RwLock<HashMap<&'static str, RemoteJob>>,
     remote_order: RwLock<Vec<JobKey>>,
+    remote_owners: RwLock<HashMap<JobKey, String>>,
     schedules: RwLock<HashMap<JobKey, ScheduleState>>,
     running: RwLock<HashMap<JobKey, Arc<RunHandle>>>,
     again: Mutex<HashMap<JobKey, &'static str>>,
@@ -134,6 +135,7 @@ impl JobManager {
             jobs: HashMap::new(),
             remote: RwLock::new(HashMap::new()),
             remote_order: RwLock::new(Vec::new()),
+            remote_owners: RwLock::new(HashMap::new()),
             schedules: RwLock::new(HashMap::new()),
             running: RwLock::new(HashMap::new()),
             again: Mutex::new(HashMap::new()),

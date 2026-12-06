@@ -44,9 +44,9 @@ async fn register_job(
     if !supervisor.request_speaks_for(&body.module_id, &headers) {
         return (StatusCode::UNAUTHORIZED, "bad host token").into_response();
     }
-    let Some(key) = leak_key(&body.key) else {
-        tracing::warn!(module = %body.module_id, key = %body.key, "refusing job key");
-        return (StatusCode::BAD_REQUEST, "unusable job key").into_response();
+    let key = match claimed_key(&state, &body) {
+        Ok(key) => key,
+        Err(refused) => return refused,
     };
     let run = remote_run(supervisor.clone(), body.module_id.clone(), key.to_string());
     let (category, schedule) = (category_of(&body, key), schedule_of(&body, key));
@@ -60,6 +60,18 @@ async fn register_job(
     }
     tracing::info!(module = %body.module_id, key, "registered remote job");
     StatusCode::NO_CONTENT.into_response()
+}
+
+fn claimed_key(state: &SharedState, body: &RegisterJobBody) -> Result<&'static str, Response> {
+    let Some(key) = leak_key(&body.key) else {
+        tracing::warn!(module = %body.module_id, key = %body.key, "refusing job key");
+        return Err((StatusCode::BAD_REQUEST, "unusable job key").into_response());
+    };
+    if !state.jobs.claim_remote(key, &body.module_id) {
+        tracing::warn!(module = %body.module_id, key, "refusing a job key another module holds");
+        return Err((StatusCode::CONFLICT, "another module holds this job key").into_response());
+    }
+    Ok(key)
 }
 
 fn schedule_of(body: &RegisterJobBody, key: &str) -> Option<String> {
@@ -143,7 +155,7 @@ fn leak_key(key: &str) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::api::test_support::{send, test_app};
+    use crate::api::test_support::{TestApp, installed_module, send, test_app};
 
     fn pool() -> KeyPool {
         Mutex::new(HashMap::new())
@@ -204,6 +216,31 @@ mod tests {
 
         assert_eq!(status, StatusCode::BAD_REQUEST);
         assert_eq!(t.state.jobs.resolve("not a job key"), None);
+    }
+
+    async fn registers_one_sweep(t: &TestApp, token: &str, module: &str) -> StatusCode {
+        let body = serde_json::json!({
+            "moduleId": module,
+            "key": "one.sweep",
+            "category": "maintenance",
+        });
+        let uri = "/api/_host/register-job";
+        send(&t.seam, "POST", uri, Some(token), Some(body)).await.0
+    }
+
+    #[tokio::test]
+    async fn a_module_cannot_register_a_job_key_another_module_holds() {
+        let t = test_app();
+        let one = installed_module(&t, "tv.kroma.one", "");
+        let two = installed_module(&t, "tv.kroma.two", "");
+
+        let first = registers_one_sweep(&t, &one, "tv.kroma.one").await;
+        let taken = registers_one_sweep(&t, &two, "tv.kroma.two").await;
+        let again = registers_one_sweep(&t, &one, "tv.kroma.one").await;
+
+        assert_eq!(first, StatusCode::NO_CONTENT);
+        assert_eq!(taken, StatusCode::CONFLICT);
+        assert_eq!(again, StatusCode::NO_CONTENT);
     }
 
     #[tokio::test]

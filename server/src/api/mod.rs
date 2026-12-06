@@ -137,6 +137,8 @@ mod it_library_visibility;
 #[cfg(test)]
 mod it_chosen_art;
 #[cfg(test)]
+mod it_module_notification_art;
+#[cfg(test)]
 mod it_module_places;
 #[cfg(test)]
 mod it_title_edits;
@@ -162,6 +164,8 @@ mod it_media;
 mod it_module_config;
 #[cfg(test)]
 mod it_module_dev_entry;
+#[cfg(test)]
+mod it_module_events;
 #[cfg(test)]
 mod it_module_frontend;
 #[cfg(test)]
