@@ -31,6 +31,8 @@ export interface Context {
 
 const EPOCH_2020 = Date.UTC(2020, 0, 1);
 
+const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$/;
+
 /** The build number a moment maps to; strictly increasing, one per minute. */
 export const buildNumber = (now: Date) => Math.floor((now.getTime() - EPOCH_2020) / 60_000);
 
@@ -67,6 +69,9 @@ export function resolveVersion(ctx: Context): Resolved {
   } else {
     version = ctx.input || ctx.heading;
     channel = 'none';
+  }
+  if (!SEMVER.test(version)) {
+    throw new Error(`version '${version}' is not X.Y.Z or X.Y.Z-prerelease`);
   }
   const triplet = version.split('-')[0] ?? version;
   const build = buildNumber(ctx.now);

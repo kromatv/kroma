@@ -195,12 +195,15 @@ jobs:
       # the app's and KromaTopShelf-Info.plist, whose pair must match the app's.
       - name: Re-stamp the restored project
         if: steps.signing.outputs.ready == 'true' && steps.ios-cache.outputs.cache-hit == 'true'
+        env:
+          TRIPLET: ${{ inputs.triplet }}
+          BUILD: ${{ inputs.build }}
         run: |
           set -euo pipefail
           stamped=0
           while IFS= read -r plist; do
-            /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${{ inputs.triplet }}" "$plist"
-            /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${{ inputs.build }}" "$plist"
+            /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $TRIPLET" "$plist"
+            /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD" "$plist"
             echo "re-stamped $plist"
             stamped=$((stamped + 1))
           done < <(find clients/tv-native/ios -maxdepth 2 -name '*Info.plist' -not -path '*/Pods/*')
@@ -211,10 +214,10 @@ jobs:
         if: steps.signing.outputs.ready == 'true' && steps.ios-cache.outputs.cache-hit != 'true'
         env:
           KROMA_VERSION: ${{ inputs.triplet }}
+          KROMA_VERSION_CODE: ${{ inputs.build }}
           USE_CCACHE: '1'
         run: |
           set -euo pipefail
-          export KROMA_VERSION_CODE=${{ inputs.build }}
           bun run --filter '@kromatv/tv-native' prebuild -- --platform ios --no-install
           # REACT_NATIVE_NODE_MODULES_DIR: the Podfile resolves react-native from
           # wherever node does, and in this bun workspace the tvOS fork

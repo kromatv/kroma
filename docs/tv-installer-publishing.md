@@ -65,7 +65,7 @@ publishes nothing while `npm view @kromatv/installer` finds no package. Once:
 
 3. On npmjs.com, open `@kromatv/installer`, then **Settings**, **Trusted publisher**,
    **GitHub Actions**, and enter organization `kromatv`, repository `kroma`,
-   workflow filename `release.yml`, environment left empty.
+   workflow filename `release.yml`, environment `npm`.
 
 From the next push the job publishes on its own. There is no `NPM_TOKEN`, as
 for the other two packages.

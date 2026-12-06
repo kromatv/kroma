@@ -153,7 +153,9 @@ jobs:
       # deploy.yml promotes the version this run stamped, read back from here
       # rather than worked out again once other tags may exist.
       - name: Record the stamped version
-        run: echo "${{ steps.v.outputs.version }}" > candidate-version.txt
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: echo "$VERSION" > candidate-version.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: candidate-version
@@ -318,9 +320,11 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Every platform built
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
-          echo "::notice::Candidate ${{ needs.version.outputs.version }} is complete and promotable."
-          echo "Promote it with: gh workflow run deploy.yml -f build_run_id=${{ github.run_id }}"
+          echo "::notice::Candidate $VERSION is complete and promotable."
+          echo "Promote it with: gh workflow run deploy.yml -f build_run_id=$GITHUB_RUN_ID"
 
   # ------------------------------------------------------------------- SDK ---
 
@@ -336,6 +340,9 @@ jobs:
     name: Module SDK
     needs: version
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.targets != 'android'
+    environment:
+      name: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && 'npm' || '' }}
+      deployment: false
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -353,9 +360,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
       - run: bun install --frozen-lockfile
       - name: Stage the package
+        env:
+          PACKAGE_VERSION: ${{ needs.version.outputs.channel == 'candidate' && needs.version.outputs.canary || needs.version.outputs.version }}
         run: >-
           bun run ci sdk stage
-          --version "${{ needs.version.outputs.channel == 'candidate' && needs.version.outputs.canary || needs.version.outputs.version }}"
+          --version "$PACKAGE_VERSION"
       - name: A module built from the staged package alone
         run: bun run ci sdk smoke
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -369,12 +378,16 @@ jobs:
           node -e "const [a, b, c] = process.argv[1].split('.').map(Number); process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1)" "$(npm --version)"
       - name: Publish
         if: needs.version.outputs.channel != 'none'
+        env:
+          DIST_TAG: ${{ needs.version.outputs.channel == 'candidate' && 'canary' || 'latest' }}
         run: >-
           bun run ci npm publish dist/sdk/kromatv-sdk-*.tgz --provenance
-          --tag "${{ needs.version.outputs.channel == 'candidate' && 'canary' || 'latest' }}"
+          --tag "$DIST_TAG"
       - name: latest is this version
         if: needs.version.outputs.channel == 'stable'
-        run: .github/scripts/npm-latest-is.sh @kromatv/sdk "${{ needs.version.outputs.version }}"
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: .github/scripts/npm-latest-is.sh @kromatv/sdk "$VERSION"
 
   # ------------------------------------------------------------------- Kit ---
 
@@ -394,6 +407,9 @@ jobs:
     name: Design system
     needs: version
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.targets != 'android'
+    environment:
+      name: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && 'npm' || '' }}
+      deployment: false
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -410,9 +426,11 @@ jobs:
           node-version: 24
       - run: bun install --frozen-lockfile
       - name: Stage the package
+        env:
+          PACKAGE_VERSION: ${{ needs.version.outputs.channel == 'candidate' && needs.version.outputs.canary || needs.version.outputs.version }}
         run: >-
           bun run kit:stage
-          --version "${{ needs.version.outputs.channel == 'candidate' && needs.version.outputs.canary || needs.version.outputs.version }}"
+          --version "$PACKAGE_VERSION"
       - name: A project outside this repo builds against it
         run: bun run kit:smoke
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -426,12 +444,16 @@ jobs:
           node -e "const [a, b, c] = process.argv[1].split('.').map(Number); process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1)" "$(npm --version)"
       - name: Publish
         if: needs.version.outputs.channel != 'none'
+        env:
+          DIST_TAG: ${{ needs.version.outputs.channel == 'candidate' && 'canary' || 'latest' }}
         run: >-
           bun run ci npm publish packages/ui/dist/*.tgz --provenance
-          --tag "${{ needs.version.outputs.channel == 'candidate' && 'canary' || 'latest' }}"
+          --tag "$DIST_TAG"
       - name: latest is this version
         if: needs.version.outputs.channel == 'stable'
-        run: .github/scripts/npm-latest-is.sh @kromatv/ui "${{ needs.version.outputs.version }}"
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: .github/scripts/npm-latest-is.sh @kromatv/ui "$VERSION"
 
   # ---------------------------------------------------------- TV installer ---
 
@@ -451,6 +473,9 @@ jobs:
     name: TV installer package
     needs: version
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.targets != 'android'
+    environment:
+      name: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && 'npm' || '' }}
+      deployment: false
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -467,9 +492,11 @@ jobs:
           node-version: 24
       - run: bun install --frozen-lockfile
       - name: Stage the package
+        env:
+          PACKAGE_VERSION: ${{ needs.version.outputs.channel == 'candidate' && needs.version.outputs.canary || needs.version.outputs.version }}
         run: >-
           bun run tv:stage
-          --version "${{ needs.version.outputs.channel == 'candidate' && needs.version.outputs.canary || needs.version.outputs.version }}"
+          --version "$PACKAGE_VERSION"
       - name: The tarball installs and runs under Node
         run: bun run tv:smoke
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -491,12 +518,16 @@ jobs:
           fi
       - name: Publish
         if: needs.version.outputs.channel != 'none' && steps.registry.outputs.published == 'true'
+        env:
+          DIST_TAG: ${{ needs.version.outputs.channel == 'candidate' && 'canary' || 'latest' }}
         run: >-
           bun run ci npm publish packages/installer/dist/npm/kromatv-installer-*.tgz --provenance
-          --tag "${{ needs.version.outputs.channel == 'candidate' && 'canary' || 'latest' }}"
+          --tag "$DIST_TAG"
       - name: latest is this version
         if: needs.version.outputs.channel == 'stable' && steps.registry.outputs.published == 'true'
-        run: .github/scripts/npm-latest-is.sh @kromatv/installer "${{ needs.version.outputs.version }}"
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: .github/scripts/npm-latest-is.sh @kromatv/installer "$VERSION"
 
   # ---------------------------------------------------------------- Canary ---
 
@@ -539,6 +570,9 @@ jobs:
           path: canary
           merge-multiple: true
       - id: publish
+        env:
+          TRIPLET: ${{ needs.version.outputs.triplet }}
+          CANARY: ${{ needs.version.outputs.canary }}
         run: |
           files=()
           if [[ -d canary ]]; then
@@ -549,8 +583,8 @@ jobs:
             exit 0
           fi
           bun run ci canary publish --rename \
-            --triplet "${{ needs.version.outputs.triplet }}" \
-            --version "${{ needs.version.outputs.canary }}" \
+            --triplet "$TRIPLET" \
+            --version "$CANARY" \
             "${files[@]}"
           echo "published=true" >> "$GITHUB_OUTPUT"
       - name: Canary notes
