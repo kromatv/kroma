@@ -105,6 +105,16 @@ impl<H: HostCtx> HostCtx for Recording<H> {
     fn secret(&self, name: &str) -> Option<String> {
         self.inner.secret(name)
     }
+    fn lan_televisions(&self) -> Vec<String> {
+        self.inner.lan_televisions()
+    }
+    fn lan_request(
+        &self,
+        device: &str,
+        request: &kroma_module_wire::PinnedRequest,
+    ) -> Result<kroma_module_wire::PinnedAnswer, kroma_module_wire::LanFailure> {
+        self.inner.lan_request(device, request)
+    }
     fn metadata_language(&self) -> String {
         self.inner.metadata_language()
     }

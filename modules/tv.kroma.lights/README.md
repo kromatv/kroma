@@ -41,13 +41,22 @@ keeps the key the bridge's certificate showed and trusts that key alone from
 then on, since no public authority signs a bridge's certificate. It needs a
 server from 0.1.40, which lets a module pin a key.
 
+A bridge in another home is reached through a television there. While KROMA
+is open on a television that can make the request, **Reach the bridge from**
+lists it: the admin chooses it, types the bridge's private address and pairs.
+The television asks whoever is in front of the screen to allow the module
+first, so a pairing that waits on that answer is tried again once allowed. The
+module keeps the television with the bridge and reads the rooms through it. A
+rule plays through the television that plays the title when it is open, and
+through the one the bridge was paired through otherwise. The key pinned at
+pairing refuses a bridge of another home either way. See
+[`docs/modules/television-network.md`](../../docs/modules/television-network.md).
+
 A rule says what a room's lights do at one moment of a title: recall one of
 the bridge's scenes, or set a brightness, 0 for off, over some seconds. The
 cinema rules are a set ready to use: 10% when the title starts, 40% on pause,
 back to 10% when it resumes, a 30-second rise to 60% through the credits, and
-full at the end. A television plays its room's rules, so it needs a room. The
-bridge is reached on the server's network only: a house elsewhere goes through
-its own Home Assistant.
+full at the end. A television plays its room's rules, so it needs a room.
 
 ## MQTT
 
@@ -66,7 +75,8 @@ with an **MQTT** trigger on `kroma/+` takes the events, with
 
 The module reaches the three hosts the admin typed (`setting:homeAssistantUrl`,
 `setting:webhookUrl`, and `setting:mqttBroker` over TCP), the bridge on the
-house's network on port 443 (`lan`), and no other. It reads the title from the
+house's network on port 443 (`lan`), a bridge in a television's home through
+that television (`throughTelevision`), and no other. It reads the title from the
 core's `items` only when asked to, and keeps the rooms, the bridge and the
 rules in its own database. A broker named in a setting needs a server from
 0.1.40 too.
