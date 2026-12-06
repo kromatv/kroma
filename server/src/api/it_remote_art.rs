@@ -79,3 +79,35 @@ async fn a_path_this_server_did_not_sign_is_refused_before_anything_is_fetched()
     assert_eq!(forged, StatusCode::FORBIDDEN);
     assert_eq!(misnamed, StatusCode::BAD_REQUEST);
 }
+
+#[tokio::test]
+async fn a_provider_address_asked_for_in_a_search_comes_back_as_text() {
+    let t = test_app();
+    let asked = "https://image.tmdb.org/t/p/original/aBc123.jpg";
+
+    let (status, body) = get(
+        &t.app,
+        "/api/search?q=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FaBc123.jpg",
+        Some(&t.token),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["query"], asked);
+    assert!(!body.to_string().contains("/api/images/tmdb/"));
+}
+
+#[tokio::test]
+async fn a_provider_address_asked_for_as_a_name_comes_back_as_text() {
+    let t = test_app();
+
+    let (status, body) = get(
+        &t.app,
+        "/api/people/details?name=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw342%2FaBc123.jpg",
+        Some(&t.token),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["name"], POSTER);
+}
