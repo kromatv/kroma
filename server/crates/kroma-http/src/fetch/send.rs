@@ -21,7 +21,7 @@ pub(super) struct Call<'a> {
     pub(super) method: &'static str,
     pub(super) payload: Payload<'a>,
     pub(super) output: Option<&'a Path>,
-    runner: fn(String) -> Result<Response>,
+    runner: fn(String, u64) -> Result<Response>,
 }
 
 impl<'a> Call<'a> {
@@ -116,7 +116,9 @@ impl Fetch {
         if let Some(proxy) = &proxy {
             config.push_str(&proxy_lines(proxy));
         }
-        let outcome = self.pinned(url, config).and_then(sent.call.runner);
+        let outcome = self
+            .pinned(url, config)
+            .and_then(|c| self.ran(&sent.call, c));
         let route = proxy.map_or(Route::Direct, |_| Route::Proxy);
         self.report(sent, route, url, &outcome, false);
         outcome
@@ -125,10 +127,14 @@ impl Fetch {
     fn carried(&self, gateway: &Gateway, sent: Sent<'_>, mut config: String) -> Result<Response> {
         let username = Gateway::username(self.purpose, self.public_only, self.socks5.is_some());
         config.push_str(&gateway_lines(gateway, &username));
-        let outcome = (sent.call.runner)(config);
+        let outcome = self.ran(&sent.call, config);
         let url = sent.url;
         self.report(sent, Route::Proxy, url, &outcome, true);
         outcome
+    }
+
+    fn ran(&self, call: &Call<'_>, config: String) -> Result<Response> {
+        (call.runner)(config, self.held_limit())
     }
 
     fn pinned(&self, url: &str, mut config: String) -> Result<String> {

@@ -44,7 +44,7 @@ pub fn curl_available() -> bool {
 pub use fetch::guest::{
     set_guest_fetcher, set_guest_keys, GuestCall, GuestDownloader, GuestFetcher, GuestKeys,
 };
-pub use fetch::Fetch;
+pub use fetch::{Fetch, MAX_HELD_BYTES};
 pub use loopback::{Loopback, Method, Request, Transport, MAX_BODY_BYTES};
 pub use multipart::FormPart;
 pub use peer_key::PeerKey;

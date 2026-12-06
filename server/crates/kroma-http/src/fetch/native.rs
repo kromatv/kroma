@@ -38,7 +38,7 @@ impl Fetch {
             Some(held)
         };
         config.push_str(&option_line("url", url));
-        let outcome = crate::curl::run(config);
+        let outcome = crate::curl::run(config, self.held_limit());
         drop(file);
         outcome
     }
@@ -55,7 +55,7 @@ impl Fetch {
         config.push_str(&super::render::gateway_lines(gateway, username));
         config.push_str(&option_line("output", &dest.to_string_lossy()));
         config.push_str(&option_line("url", url));
-        crate::curl::run(config)
+        crate::curl::run(config, self.held_limit())
     }
 
     /// [`Self::peer_key`] on a component's behalf through its gateway, as
@@ -68,7 +68,7 @@ impl Fetch {
     ) -> Result<PeerKey> {
         let mut config = self.probe_config(url);
         config.push_str(&super::render::gateway_lines(gateway, username));
-        key_of(&crate::curl::shown_key(config)?)
+        key_of(&crate::curl::shown_key(config, self.held_limit())?)
     }
 
     /// The key the server at `url` shows, read before anything is sent to it:

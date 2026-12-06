@@ -4,6 +4,11 @@ use std::path::PathBuf;
 
 use crate::peer_key::PeerKey;
 
+/// The most an answer read into memory may carry, for a call that names no
+/// [`Fetch::max_bytes`] or a larger one. A provider's JSON, an indexer page, a
+/// torrent file and a piece of artwork are all far below it.
+pub const MAX_HELD_BYTES: u64 = 64 * 1024 * 1024;
+
 #[cfg(feature = "testing")]
 mod faked;
 #[cfg(target_family = "wasm")]
@@ -120,10 +125,17 @@ impl Fetch {
     }
 
     /// Refuse a response body larger than `bytes`, so a third-party answer is
-    /// bounded before anything parses it.
+    /// bounded before anything parses it. An answer held in memory is refused
+    /// past [`MAX_HELD_BYTES`] whatever this says; a download to a file is not.
     pub fn max_bytes(mut self, bytes: u64) -> Self {
         self.max_bytes = Some(bytes);
         self
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    fn held_limit(&self) -> u64 {
+        self.max_bytes
+            .map_or(MAX_HELD_BYTES, |bytes| bytes.min(MAX_HELD_BYTES))
     }
 
     /// Read + write cookies at `jar` across calls (qBittorrent's SID auth).
