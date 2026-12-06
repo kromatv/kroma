@@ -131,20 +131,22 @@ describe('a request to a device on the network', () => {
     expect(outcome).toEqual({ failure: 'unreachable' });
   });
 
-  it('carries its body and the key the device must show', async () => {
+  it('carries its headers, its body and the key the device must show', async () => {
     const { pinnedRequest } = await load();
 
     await pinnedRequest()?.({
-      url: 'https://192.168.1.20/api/app/groups/1/action',
+      url: 'https://192.168.1.20/clip/v2/resource/grouped_light/1',
       method: 'PUT',
+      headers: { 'hue-application-key': 'app' },
       body: '{"bri":25}',
       key: KEY,
       withinMs: 3000,
     });
 
     expect(native.request).toHaveBeenCalledExactlyOnceWith({
-      url: 'https://192.168.1.20/api/app/groups/1/action',
+      url: 'https://192.168.1.20/clip/v2/resource/grouped_light/1',
       method: 'PUT',
+      headers: { 'hue-application-key': 'app' },
       body: '{"bri":25}',
       key: KEY,
       withinMs: 3000,

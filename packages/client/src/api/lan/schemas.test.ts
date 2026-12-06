@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ServerEvent } from '../events';
-import { LAN_MAX_BODY, LanClientMessage, LanRequest } from './schemas';
+import { LAN_MAX_BODY, LAN_MAX_HEADERS, LanClientMessage, LanRequest } from './schemas';
 
 const REQUEST = {
   type: 'lan.request',
@@ -8,12 +8,13 @@ const REQUEST = {
   module: 'tv.kroma.lights',
   url: 'https://192.168.1.20/api/u/groups/1/action',
   method: 'PUT',
+  headers: { 'hue-application-key': 'app-key-1' },
   body: '{"on":true}',
   key: 'sha256//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
 };
 
 describe('a request through a television on the wire', () => {
-  it('reads the frame the server sends, with and without a body and a key', () => {
+  it('reads the frame the server sends, with and without headers, a body and a key', () => {
     const bare = {
       type: REQUEST.type,
       requestId: REQUEST.requestId,
@@ -24,6 +25,15 @@ describe('a request through a television on the wire', () => {
 
     expect(ServerEvent.parse(REQUEST)).toEqual(REQUEST);
     expect(LanRequest.parse(bare)).toEqual(bare);
+  });
+
+  it('refuses more headers than a request carries, and a nameless one', () => {
+    const many = Object.fromEntries(
+      Array.from({ length: LAN_MAX_HEADERS + 1 }, (_, at) => [`x-${at}`, '1']),
+    );
+
+    expect(LanRequest.safeParse({ ...REQUEST, headers: many }).success).toBe(false);
+    expect(LanRequest.safeParse({ ...REQUEST, headers: { '': '1' } }).success).toBe(false);
   });
 
   it('refuses another method and a body past the limit', () => {

@@ -42,6 +42,7 @@ internal fun keyOf(certificate: X509Certificate): String {
 class PinnedRequest(
   url: String,
   private val method: String,
+  private val headers: Map<String, String>,
   private val body: String?,
   private val key: String?,
 ) {
@@ -77,6 +78,7 @@ class PinnedRequest(
     connection.readTimeout = withinMs
     connection.instanceFollowRedirects = false
     connection.useCaches = false
+    headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
     connection.setRequestProperty("Connection", "close")
     connection.requestMethod = method
     return connection
@@ -85,7 +87,9 @@ class PinnedRequest(
   private fun write(connection: HttpsURLConnection) {
     val bytes = body?.toByteArray() ?: return
     connection.doOutput = true
-    connection.setRequestProperty("Content-Type", "application/json")
+    if (connection.getRequestProperty("Content-Type") == null) {
+      connection.setRequestProperty("Content-Type", "application/json")
+    }
     connection.setFixedLengthStreamingMode(bytes.size)
     connection.outputStream.use { it.write(bytes) }
   }

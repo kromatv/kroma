@@ -14,6 +14,8 @@ class Asked : Record {
 
   @Field var method: String = "GET"
 
+  @Field var headers: Map<String, String> = emptyMap()
+
   @Field var body: String? = null
 
   @Field var key: String? = null
@@ -51,7 +53,9 @@ class LanReachModule : Module() {
     AsyncFunction("magic") { mac: String -> MagicPacket(mac).broadcast() }
 
     AsyncFunction("request") { asked: Asked ->
-      val answer = PinnedRequest(asked.url, asked.method, asked.body, asked.key).send(asked.withinMs)
+      val answer =
+        PinnedRequest(asked.url, asked.method, asked.headers, asked.body, asked.key)
+          .send(asked.withinMs)
       mapOf("status" to answer.status, "body" to answer.body, "key" to answer.key)
     }
   }

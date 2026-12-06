@@ -1,7 +1,8 @@
 //! The `/_host/lan` callbacks: a module that declares `net.throughTelevision`
 //! lists the televisions listening, and has one make an HTTPS request on its
 //! own network. Each request is logged with the module, the television, the
-//! method and the address, never the path, where a device's credentials travel.
+//! method and the address, never the path or the headers, where a device's
+//! credentials travel.
 
 use std::sync::Arc;
 

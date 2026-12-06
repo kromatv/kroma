@@ -17,8 +17,7 @@ fn bridge(path: &str) -> PinnedRequest {
     PinnedRequest {
         url: format!("https://192.168.1.20{path}"),
         method: "GET".into(),
-        body: None,
-        key: None,
+        ..PinnedRequest::default()
     }
 }
 

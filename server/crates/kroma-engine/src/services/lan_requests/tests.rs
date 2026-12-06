@@ -10,9 +10,16 @@ fn request(url: &str) -> PinnedRequest {
     PinnedRequest {
         url: url.to_string(),
         method: "PUT".to_string(),
+        headers: BTreeMap::from([("hue-application-key".to_string(), "app-key-1".to_string())]),
         body: Some(r#"{"on":true}"#.to_string()),
         key: Some(KEY.to_string()),
     }
+}
+
+fn with_header(name: &str, value: &str) -> PinnedRequest {
+    let mut request = bridge();
+    request.headers.insert(name.to_string(), value.to_string());
+    request
 }
 
 fn bridge() -> PinnedRequest {
@@ -154,4 +161,31 @@ fn a_request_with_another_method_a_long_body_or_a_bad_key_is_refused() {
         LanRequests::default().ask(SALON, &patch).err(),
         Some(LanFailure::Refused)
     );
+}
+
+#[test]
+fn a_request_with_a_header_that_belongs_to_the_connection_or_is_malformed_is_refused() {
+    let refused = [
+        with_header("Host", "192.168.1.30"),
+        with_header("transfer-encoding", "chunked"),
+        with_header("x key", "1"),
+        with_header("", "1"),
+        with_header(&"x".repeat(65), "1"),
+        with_header("x-key", "a\r\nhost: elsewhere"),
+        with_header("x-key", &"v".repeat(1025)),
+    ];
+    let many = PinnedRequest {
+        headers: (0..17).map(|at| (format!("x-{at}"), "1".to_string())).collect(),
+        ..bridge()
+    };
+
+    for request in &refused {
+        assert!(!sendable(request), "{:?}", request.headers);
+    }
+    assert!(!sendable(&many));
+    assert!(sendable(&with_header("Authorization", "Bearer a.b-c\td")));
+    assert!(sendable(&PinnedRequest {
+        headers: BTreeMap::new(),
+        ..bridge()
+    }));
 }
