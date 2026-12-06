@@ -89,9 +89,9 @@ jobs:
       # @react-native-tvos/config-tv); without it this silently produces a phone
       # APK that no television will show.
       - name: Prebuild the Android project
-        run: |
-          export KROMA_VERSION_CODE=${{ inputs.build }}
-          bun run --filter '@kromatv/tv-native' prebuild -- --platform android
+        env:
+          KROMA_VERSION_CODE: ${{ inputs.build }}
+        run: bun run --filter '@kromatv/tv-native' prebuild -- --platform android
 
       - name: Restore Android upload signing
         id: android-signing
@@ -127,6 +127,7 @@ jobs:
           KROMA_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KROMA_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           SIGNING_READY: ${{ steps.android-signing.outputs.ready }}
+          VERSION: ${{ inputs.version }}
         run: |
           tasks=(assembleRelease)
           if [[ "$SIGNING_READY" = true ]]; then tasks+=(bundleRelease); fi
@@ -136,10 +137,10 @@ jobs:
           ccache --show-stats
           mkdir -p out
           cp clients/tv-native/android/app/build/outputs/apk/release/app-release.apk \
-            "out/KROMA-androidtv-${{ inputs.version }}.apk"
+            "out/KROMA-androidtv-$VERSION.apk"
           if [[ "$SIGNING_READY" = true ]]; then
             cp clients/tv-native/android/app/build/outputs/bundle/release/app-release.aab \
-              "out/KROMA-androidtv-${{ inputs.version }}.aab"
+              "out/KROMA-androidtv-$VERSION.aab"
           fi
 
       - name: Save the compiler cache

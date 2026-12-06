@@ -136,7 +136,10 @@ jobs:
           fi
 
       - name: Stamp version + build number into app.json
-        run: bun .github/scripts/stamp-mobile-version.ts "${{ inputs.triplet }}" "${{ inputs.build }}"
+        env:
+          TRIPLET: ${{ inputs.triplet }}
+          BUILD: ${{ inputs.build }}
+        run: bun .github/scripts/stamp-mobile-version.ts "$TRIPLET" "$BUILD"
 
       - name: Prebuild the Android project
         working-directory: clients/mobile
@@ -154,6 +157,7 @@ jobs:
           KROMA_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KROMA_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           SIGNING_READY: ${{ steps.android-signing.outputs.ready }}
+          VERSION: ${{ inputs.version }}
         run: |
           tasks=(assembleRelease)
           if [[ "$SIGNING_READY" = true ]]; then tasks+=(bundleRelease); fi
@@ -163,10 +167,10 @@ jobs:
           ccache --show-stats
           mkdir -p "$GITHUB_WORKSPACE/out"
           cp app/build/outputs/apk/release/app-release.apk \
-            "$GITHUB_WORKSPACE/out/KROMA-mobile-${{ inputs.version }}.apk"
+            "$GITHUB_WORKSPACE/out/KROMA-mobile-$VERSION.apk"
           if [[ "$SIGNING_READY" = true ]]; then
             cp app/build/outputs/bundle/release/app-release.aab \
-              "$GITHUB_WORKSPACE/out/KROMA-mobile-${{ inputs.version }}.aab"
+              "$GITHUB_WORKSPACE/out/KROMA-mobile-$VERSION.aab"
           fi
 
       - name: Save the compiler cache
@@ -332,7 +336,10 @@ jobs:
       # every minute and guarantee a miss forever.
       - name: Stamp version + build number into app.json
         if: steps.signing.outputs.ready == 'true'
-        run: bun .github/scripts/stamp-mobile-version.ts "${{ inputs.triplet }}" "${{ inputs.build }}"
+        env:
+          TRIPLET: ${{ inputs.triplet }}
+          BUILD: ${{ inputs.build }}
+        run: bun .github/scripts/stamp-mobile-version.ts "$TRIPLET" "$BUILD"
 
       - name: Prebuild the iOS project
         if: steps.signing.outputs.ready == 'true' && steps.ios-cache.outputs.cache-hit != 'true'

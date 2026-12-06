@@ -59,10 +59,12 @@ jobs:
       # and a downloaded tool outlives the tab it came from.
       - name: Name it after this build
         id: binary
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
           BUILT="packages/installer/dist/kroma-tv-${{ matrix.target }}"
           BUILT="${BUILT/bun-/}"
-          NAMED="packages/installer/dist/kroma-tv-${{ inputs.version }}-${{ matrix.target }}"
+          NAMED="packages/installer/dist/kroma-tv-$VERSION-${{ matrix.target }}"
           NAMED="${NAMED/bun-/}"
           mv "$BUILT" "$NAMED"
           echo "path=$NAMED" >> "$GITHUB_OUTPUT"
@@ -71,7 +73,9 @@ jobs:
       - name: Check it runs
         # A cross-compiled binary cannot be, so only the host's own is tried.
         if: matrix.target != 'bun-darwin-x64'
-        run: ${{ steps.binary.outputs.path }} --help
+        env:
+          BINARY: ${{ steps.binary.outputs.path }}
+        run: '"$BINARY" --help'
 
       - name: Upload the binary
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

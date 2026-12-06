@@ -306,20 +306,25 @@ it attaches, so `sha256sum -c SHA256SUMS` checks a whole download folder.
 --version <v> --write`.
 
 A promotion also moves the npm packages, `@kromatv/sdk`, `@kromatv/ui` and
-`@kromatv/installer`, to `latest`. npm trusts `release.yml` alone to publish
-them, and the tag `deploy.yml` makes with the workflow token starts no run, so
-`deploy.yml`'s `packages` job dispatches `release.yml` at that tag with
-`targets=packages`. `ci version` reads a `packages` dispatch at a `vX.Y.Z` tag
-as stable: the three package jobs build and smoke-test the tag, publish it
-under `latest`, and `npm-latest-is.sh` fails the job when npm still serves
-another `latest` two and a half minutes later. Every other job of the run is
+`@kromatv/installer`, to `latest`. npm trusts one workflow to publish them,
+`release.yml`, and only from a job in the `npm` environment (see
+[Secrets](#secrets-only-main-can-read-them)). The tag `deploy.yml` makes with
+the workflow token starts no run, so `deploy.yml`'s `packages` job dispatches
+`release.yml` at that tag with `targets=packages`. `ci version` reads a
+`packages` dispatch at a `vX.Y.Z` tag as stable: the three package jobs build
+and smoke-test the tag, publish it under `latest`, and `npm-latest-is.sh`
+fails the job when npm still serves another `latest` two and a half minutes
+later. Every other job of the run is
 skipped. A prerelease
 promotion moves nothing, and a `packages` dispatch on a branch builds the three
 packages and publishes none.
 
 `ci version` resolves one version, one `triplet`, and one `build` number
 (minutes since 2020) for the run; every store-bound package in the run carries
-that same number.
+that same number. It fails the run on a version that is not `X.Y.Z` or
+`X.Y.Z-<prerelease>`, whether it came from the tag, the dispatch input or the
+commits. Every job hands the version to its scripts through `env:`, never as
+`${{ }}` text inside a `run:` script.
 
 What a candidate does publish is the **canary channel**: the `canary` job
 copies the sideloadable installers (Samsung `.tpk` and `.wgt`, LG `.ipk`,
@@ -537,7 +542,7 @@ to it is linted as code in `ci.yml` and builds nothing there.
 
 A repository secret reaches a workflow on any branch, so anyone who can push
 a branch can print it. The signing and publishing secrets are therefore
-environment secrets, and both environments allow one branch, `main`:
+environment secrets, and every environment but `npm` allows one branch, `main`:
 
 | environment | holds | read by |
 |---|---|---|
@@ -545,6 +550,7 @@ environment secrets, and both environments allow one branch, `main`:
 | `sites` | `CLOUDFLARE_API_TOKEN` | `kit.yml`, `site.yml`, `tv-web.yml`, `repo-worker.yml` |
 | `production` | nothing: it is the approval before a Release | `deploy.yml`'s `publish` |
 | `snyk` | `SNYK_TOKEN` | `snyk.yml` |
+| `npm` | nothing: npm's trusted publisher names it | the `sdk`, `kit` and `tv-installer` jobs of `release.yml` |
 
 A job that needs one declares it the same way everywhere:
 
@@ -560,6 +566,15 @@ which each workflow already treats as "build unsigned" or "skip the deploy". A
 branch that writes `environment: release` itself is refused before it starts:
 `Branch "x" is not allowed to deploy to release`. `deployment: false` keeps
 those jobs from filling the repository's deployment history.
+
+`npm` holds no secret. npm accepts an OIDC token only from a job in that
+environment, so the environment's deployment rule decides who can publish
+`@kromatv/sdk`, `@kromatv/ui` and `@kromatv/installer`. It allows `main` and
+the tags `v*`, because `deploy.yml` publishes a stable release by dispatching
+`release.yml` at the new tag. The three jobs name it on `main` and on a `v*`
+tag, and nowhere else. Whoever can push a `v*` tag can therefore publish, so
+a tag ruleset limits who creates `v*` tags to the maintainers and the workflow
+token `deploy.yml` tags with.
 
 Two secrets stay at the repository level because pull requests need them:
 `SONAR_TOKEN`, and the `SCCACHE_R2_*` four if the cache below is ever turned
