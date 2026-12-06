@@ -9,6 +9,7 @@ export interface HealthMonitorOptions {
   onlineMs?: number;
   offlineMs?: number;
   initialOnline?: boolean;
+  missesBeforeOffline?: number;
 }
 
 export interface HealthMonitor {
@@ -17,25 +18,37 @@ export interface HealthMonitor {
 }
 
 /** Polls `probe()` on a self-adjusting timer: slowly while online, quickly
- * while offline. Probes immediately on start; `recheck()` cannot spawn a
- * second parallel loop while one is in flight. */
+ * while offline or while a missed probe waits to be confirmed. Goes offline
+ * only after `missesBeforeOffline` (default 1) failed probes in a row. Probes
+ * immediately on start; `recheck()` cannot spawn a second parallel loop while
+ * one is in flight. */
 export function startHealthMonitor(opts: HealthMonitorOptions): HealthMonitor {
   const onlineMs = opts.onlineMs ?? 8000;
   const offlineMs = opts.offlineMs ?? 3000;
+  const missesBeforeOffline = opts.missesBeforeOffline ?? 1;
   let online = opts.initialOnline ?? true;
+  let misses = 0;
   let stopped = false;
   let inFlight = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  const mark = (up: boolean) => {
-    if (stopped || up === online) {
+  const answered = () => {
+    misses = 0;
+    if (stopped || online) {
       return;
     }
-    online = up;
-    opts.onChange(up);
-    if (up) {
-      opts.onReconnect?.();
+    online = true;
+    opts.onChange(true);
+    opts.onReconnect?.();
+  };
+
+  const missed = () => {
+    misses += 1;
+    if (stopped || !online || misses < missesBeforeOffline) {
+      return;
     }
+    online = false;
+    opts.onChange(false);
   };
 
   const schedule = () => {
@@ -47,7 +60,7 @@ export function startHealthMonitor(opts: HealthMonitorOptions): HealthMonitor {
       () => {
         void run();
       },
-      online ? onlineMs : offlineMs,
+      online && misses === 0 ? onlineMs : offlineMs,
     );
   };
 
@@ -57,9 +70,13 @@ export function startHealthMonitor(opts: HealthMonitorOptions): HealthMonitor {
     }
     inFlight = true;
     try {
-      mark(await opts.probe());
+      if (await opts.probe()) {
+        answered();
+      } else {
+        missed();
+      }
     } catch {
-      mark(false);
+      missed();
     } finally {
       inFlight = false;
       schedule();

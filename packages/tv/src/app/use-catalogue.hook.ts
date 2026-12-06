@@ -226,13 +226,9 @@ export function useCatalogue(
 
   const direct = useDirectConnection(client, signedIn);
 
-  // Heartbeat: detect when the server drops and auto-refetch when it returns.
-  const { online, recheck, serverVersion, compat } = useServerHealth(client, signedIn, () => {
-    direct.recheck();
-    if (client) {
-      void fetchCatalogue(client, true);
-    }
-  });
+  const { online, recheck, serverVersion, compat } = useServerHealth(client, signedIn, () =>
+    direct.recheck(),
+  );
 
   const { activity, events } = useCatalogueSync(client, signedIn, fetchCatalogue, recheck);
 

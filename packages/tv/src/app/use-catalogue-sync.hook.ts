@@ -20,7 +20,9 @@ const base = (a: Activity | null): Activity => a ?? EMPTY_ACTIVITY;
 
 /** Holds the server's event stream open while signed in, mapping scan/enrich
  * events onto the reported activity and coalescing catalog changes into a
- * throttled refetch. The returned tap reaches that same stream. */
+ * throttled refetch. A stream that opens again after a drop refetches too,
+ * since a change made while it was down was never heard. The returned tap
+ * reaches that same stream. */
 export function useCatalogueSync(
   client: KromaClient | null,
   signedIn: boolean,
@@ -39,6 +41,7 @@ export function useCatalogueSync(
     }
     const MIN_MS = 2500;
     let last = 0;
+    let openedBefore = false;
     let trailing: ReturnType<typeof setTimeout> | undefined;
     const run = () => {
       last = Date.now();
@@ -63,6 +66,10 @@ export function useCatalogueSync(
       onOpen: () => {
         recheck();
         tap.opened();
+        if (openedBefore) {
+          trigger();
+        }
+        openedBefore = true;
         void client.admin
           .status()
           .then(setActivity)

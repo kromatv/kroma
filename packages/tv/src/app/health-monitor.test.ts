@@ -125,6 +125,51 @@ describe('startHealthMonitor', () => {
     m.stop();
   });
 
+  it('asks again quickly after a missed probe and stays online when that one answers', async () => {
+    const answers = [true, false, true];
+    const probe = vi.fn(() => Promise.resolve(answers.shift() ?? true));
+    const changes: boolean[] = [];
+    const reconnect = vi.fn();
+    const m = startHealthMonitor({
+      probe,
+      onChange: (o) => changes.push(o),
+      onReconnect: reconnect,
+      onlineMs: 1000,
+      offlineMs: 300,
+      missesBeforeOffline: 2,
+    });
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(probe).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(300);
+
+    expect(probe).toHaveBeenCalledTimes(3);
+    expect(changes).toEqual([]);
+    expect(reconnect).not.toHaveBeenCalled();
+    m.stop();
+  });
+
+  it('goes offline once the misses in a row reach the count it was given', async () => {
+    let up = true;
+    const changes: boolean[] = [];
+    const m = startHealthMonitor({
+      probe: () => Promise.resolve(up),
+      onChange: (o) => changes.push(o),
+      onlineMs: 1000,
+      offlineMs: 300,
+      missesBeforeOffline: 2,
+    });
+    await vi.advanceTimersByTimeAsync(0);
+
+    up = false;
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(changes).toEqual([]);
+    await vi.advanceTimersByTimeAsync(300);
+
+    expect(changes).toEqual([false]);
+    m.stop();
+  });
+
   it('schedules nothing more when stop() lands while a probe is in flight', async () => {
     let resolve: (v: boolean) => void = noop;
     const probe = vi.fn(() => new Promise<boolean>((r) => (resolve = r)));

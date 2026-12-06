@@ -6,12 +6,14 @@ import { startHealthMonitor } from '#tv/app/health-monitor';
 
 const ONLINE_MS = 8000;
 const OFFLINE_MS = 3000;
+const MISSES_BEFORE_OFFLINE = 2;
 // A dead server never refuses the TCP connection cleanly, so a bare fetch hangs.
 const TIMEOUT_MS = 4000;
 
 /** Polls the active server's `/api/health` to keep an `online` flag, calling
- * `onReconnect` on every offline→online edge. Gated on `enabled` (a live
- * session). */
+ * `onReconnect` on every offline→online edge. An unanswered probe is asked
+ * again before the flag drops: one slow answer is not an outage. Gated on
+ * `enabled` (a live session). */
 export function useServerHealth(
   client: KromaClient | null,
   enabled: boolean,
@@ -58,6 +60,7 @@ export function useServerHealth(
       onReconnect: () => reconnectRef.current?.(),
       onlineMs: ONLINE_MS,
       offlineMs: OFFLINE_MS,
+      missesBeforeOffline: MISSES_BEFORE_OFFLINE,
     });
     kickRef.current = monitor.recheck;
     return () => {

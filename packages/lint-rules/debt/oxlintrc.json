@@ -2202,7 +2202,6 @@
         "packages/stats-relay/worker/access.test.ts",
         "packages/synology-repo/src/render-landing.ts",
         "packages/tv-probe/src/reading.test.ts",
-        "packages/tv/src/app/health-monitor.ts",
         "packages/tv/src/app/settings/registry.ts",
         "packages/tv/src/app/use-catalogue-sync.hook.ts",
         "packages/tv/src/app/use-server-health.hook.ts",
