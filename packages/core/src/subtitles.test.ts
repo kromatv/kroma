@@ -16,6 +16,10 @@ describe('isTextSubtitle', () => {
   });
 });
 
+function cue(text: string): string {
+  return ['00:00:01.000 --> 00:00:02.000', text].join('\n');
+}
+
 describe('parseVtt', () => {
   it('parses cues, strips markup, and sorts by start time', () => {
     const raw = [
@@ -63,6 +67,23 @@ describe('parseVtt', () => {
   it('returns an empty list for empty / junk input', () => {
     expect(parseVtt('')).toEqual([]);
     expect(parseVtt('no cues here at all')).toEqual([]);
+  });
+
+  it('strips nested and unbalanced markup the way repeated tag removal would', () => {
+    const raw = [cue('<<i>>a<b<c>d>e'), cue('1 > 0 {x{y}z} <open'), cue('a}b>c')].join('\n\n');
+
+    const texts = parseVtt(raw).map((c) => c.text);
+
+    expect(texts).toEqual(['ae', '1 > 0  <open', 'a}b>c']);
+  });
+
+  it('cleans a cue of a million nested brackets without stalling', () => {
+    const depth = 500_000;
+    const raw = cue(`${'<'.repeat(depth)}${'>'.repeat(depth)}kept`);
+
+    const cues = parseVtt(raw);
+
+    expect(cues).toEqual([{ start: 1, end: 2, text: 'kept' }]);
   });
 
   it('counts an unreadable timestamp field as zero instead of dropping the cue', () => {

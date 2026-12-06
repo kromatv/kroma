@@ -42,7 +42,7 @@ echo "$*" > "$out"
 "#;
 
 const FFPROBE: &str = r#"for a in "$@"; do src=$a; done
-cat "$src"
+tail -n 1 "$src"
 "#;
 
 pub fn install_fake_tools() {

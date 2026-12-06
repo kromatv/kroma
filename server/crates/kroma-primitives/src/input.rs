@@ -15,6 +15,20 @@ pub fn file(path: impl AsRef<OsStr>) -> [OsString; 4] {
     ]
 }
 
+/// [`file`], with the demuxer named when `format` is: the input is then read as
+/// that format whatever its bytes look like, so a file cannot pass itself off
+/// as a playlist or a script that names other files.
+pub fn file_as(format: Option<&str>, path: impl AsRef<OsStr>) -> Vec<OsString> {
+    let named = format
+        .into_iter()
+        .flat_map(|format| [OsString::from("-f"), OsString::from(format)]);
+    [OsString::from("-protocol_whitelist"), OsString::from(LOCAL_PROTOCOLS)]
+        .into_iter()
+        .chain(named)
+        .chain([OsString::from("-i"), path.as_ref().to_os_string()])
+        .collect()
+}
+
 /// The arguments that make a lavfi graph (`testsrc=...`, `color=...`) the input,
 /// under the same whitelist as [`file`].
 pub fn generated(graph: &str) -> [OsString; 6] {
@@ -26,4 +40,24 @@ pub fn generated(graph: &str) -> [OsString; 6] {
         "-i".into(),
         graph.into(),
     ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_named_format_comes_before_the_input() {
+        let args = file_as(Some("srt"), "/s/a.srt");
+
+        assert_eq!(
+            args,
+            ["-protocol_whitelist", "file", "-f", "srt", "-i", "/s/a.srt"]
+        );
+    }
+
+    #[test]
+    fn no_format_reads_the_input_as_file_does() {
+        assert_eq!(file_as(None, "/s/a.srt"), file("/s/a.srt"));
+    }
 }

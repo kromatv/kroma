@@ -14,20 +14,27 @@ export interface Cue {
   text: string;
 }
 
-// Stripped until stable, not in one pass: removing the inner tag of `<<i>>`
-// leaves `<>` on screen. Each pass shortens the string, so this terminates.
 function clean(text: string): string {
-  return stripPairs(stripPairs(text, /<[^<>]*>/g), /\{[^{}]*\}/g).trim();
+  return stripPairs(stripPairs(text, '<', '>'), '{', '}').trim();
 }
 
-function stripPairs(text: string, pattern: RegExp): string {
-  let out = text;
-  let previous: string;
-  do {
-    previous = out;
-    out = out.replace(pattern, '');
-  } while (out !== previous);
-  return out;
+function stripPairs(text: string, open: string, close: string): string {
+  if (!text.includes(open)) {
+    return text;
+  }
+  const kept: string[] = [];
+  const opened: number[] = [];
+  for (const ch of text) {
+    if (ch === open) {
+      opened.push(kept.length);
+      kept.push(ch);
+    } else if (ch === close && opened.length > 0) {
+      kept.length = opened.pop() ?? kept.length;
+    } else {
+      kept.push(ch);
+    }
+  }
+  return kept.join('');
 }
 
 function parseTs(ts: string): number {
