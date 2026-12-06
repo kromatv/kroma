@@ -47,13 +47,10 @@ pub async fn request_reset(
     if identifier.is_empty() {
         return StatusCode::NO_CONTENT.into_response();
     }
-    let found = query(&state.db, move |pool| {
-        db::find_user_by_login(&pool, &identifier)
+    let _ = query(&state.db, move |pool| {
+        db::request_reset_for_login(&pool, &identifier)
     })
     .await;
-    if let Ok(Some((user, _))) = found {
-        let _ = query(&state.db, move |pool| db::request_reset(&pool, &user.id)).await;
-    }
     StatusCode::NO_CONTENT.into_response()
 }
 

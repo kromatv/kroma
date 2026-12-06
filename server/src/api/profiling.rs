@@ -1,6 +1,6 @@
 //! One profiling scope per API request: named by its method and route, closed
-//! with its status and body size, and reported back in `Server-Timing` by a
-//! development build.
+//! with its status and body size, and reported back in `Server-Timing` to every
+//! caller of a development build and to an administrator of a release build.
 
 use std::sync::Arc;
 
@@ -12,6 +12,9 @@ use axum::middleware::Next;
 use axum::response::Response;
 use kroma_module_supervisor::Supervisor;
 use kroma_perf::Finished;
+
+use crate::api::extract::{bearer_from_headers, session_user};
+use crate::state::SharedState;
 
 const SERVER_TIMING: HeaderName = HeaderName::from_static("server-timing");
 const TIMING_ALLOW_ORIGIN: HeaderName = HeaderName::from_static("timing-allow-origin");
@@ -34,7 +37,7 @@ enum Build {
 /// and a method outside the standard ones is named `OTHER`, so nothing made up
 /// in a request becomes an entry. Switched off, it only forwards.
 pub async fn profile(
-    State(supervisor): State<Arc<Supervisor>>,
+    State((state, supervisor)): State<(SharedState, Arc<Supervisor>)>,
     req: Request,
     next: Next,
 ) -> Response {
@@ -43,17 +46,27 @@ pub async fn profile(
     let Some(scope) = profiler.request(method_name(req.method()), &route) else {
         return next.run(req).await;
     };
+    let bearer = bearer_from_headers(req.headers());
     let mut response = scope.clone().run(next.run(req)).await;
     let bytes = response.body().size_hint().exact();
     let finished = profiler.finish(&scope, Some(response.status().as_u16()), bytes);
-    report(&mut response, &finished, BUILD);
+    if reads_the_cost(&state, bearer, BUILD).await {
+        report(&mut response, &finished);
+    }
     response
 }
 
-fn report(response: &mut Response, finished: &Finished, build: Build) {
-    if build == Build::Release {
-        return;
+async fn reads_the_cost(state: &SharedState, bearer: Option<String>, build: Build) -> bool {
+    if build == Build::Development {
+        return true;
     }
+    let Some(token) = bearer else {
+        return false;
+    };
+    matches!(session_user(state, token).await, Ok(Some(user)) if user.is_any_admin())
+}
+
+fn report(response: &mut Response, finished: &Finished) {
     let headers = response.headers_mut();
     if let Ok(value) = HeaderValue::from_str(&finished.server_timing()) {
         headers.insert(SERVER_TIMING, value);
@@ -115,7 +128,9 @@ mod tests {
     use axum::routing::any;
     use kroma_perf::Finished;
 
-    use super::{Build, method_name, module_route, report, route_of};
+    use super::{Build, method_name, module_route, reads_the_cost, report, route_of};
+    use crate::api::test_support::{seed_session, test_app};
+    use crate::model::Permission;
 
     fn finished() -> Finished {
         Finished {
@@ -178,20 +193,34 @@ mod tests {
         assert_eq!(names, ["OTHER", "GET"]);
     }
 
-    #[test]
-    fn a_release_build_tells_the_caller_nothing_of_what_a_request_cost() {
-        let mut response = Response::new(Body::empty());
+    #[tokio::test]
+    async fn a_release_build_tells_only_an_administrator_what_a_request_cost() {
+        let t = test_app();
+        let (_, member) = seed_session(&t.state, "m@test.dev", "m", &[Permission::Playback]);
 
-        report(&mut response, &finished(), Build::Release);
+        let readers = [
+            reads_the_cost(&t.state, Some(t.token.clone()), Build::Release).await,
+            reads_the_cost(&t.state, Some(member), Build::Release).await,
+            reads_the_cost(&t.state, None, Build::Release).await,
+        ];
 
-        assert!(response.headers().is_empty());
+        assert_eq!(readers, [true, false, false]);
+    }
+
+    #[tokio::test]
+    async fn a_development_build_tells_any_caller_what_a_request_cost() {
+        let t = test_app();
+
+        let anonymous = reads_the_cost(&t.state, None, Build::Development).await;
+
+        assert!(anonymous);
     }
 
     #[test]
-    fn a_development_build_answers_with_the_server_timing() {
+    fn the_report_carries_the_server_timing() {
         let mut response = Response::new(Body::empty());
 
-        report(&mut response, &finished(), Build::Development);
+        report(&mut response, &finished());
 
         assert!(response.headers().contains_key("server-timing"));
     }

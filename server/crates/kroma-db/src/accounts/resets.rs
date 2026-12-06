@@ -58,14 +58,18 @@ pub fn create_reset(
     Ok(())
 }
 
-/// Record (or refresh) that `user_id` asked for a reset from the sign-in
-/// screen. One open request per account: asking again just moves the date.
-pub fn request_reset(pool: &Pool, user_id: &str) -> Result<()> {
+/// Record (or refresh) that the account `login` names, by email or user name,
+/// asked for a reset from the sign-in screen. One statement whether or not it
+/// names one, so the work done never tells who is registered. One open request
+/// per account: asking again just moves the date.
+pub fn request_reset_for_login(pool: &Pool, login: &str) -> Result<()> {
     let conn = pool.get()?;
     conn.execute(
-        "INSERT INTO reset_requests (user_id,created_at) VALUES (?1,?2) \
+        "INSERT INTO reset_requests (user_id,created_at) \
+         SELECT id, ?2 FROM users \
+         WHERE (email = ?1 COLLATE NOCASE OR username = ?1) AND waiting = 0 AND kids = 0 LIMIT 1 \
          ON CONFLICT(user_id) DO UPDATE SET created_at = excluded.created_at",
-        params![user_id, now_or_blank()],
+        params![login, now_or_blank()],
     )?;
     Ok(())
 }
@@ -212,12 +216,22 @@ mod tests {
         let user = mk_user(&p, "u@b.c", "user");
         assert!(!requested(&p, &user.id));
 
-        request_reset(&p, &user.id).unwrap();
+        request_reset_for_login(&p, "user").unwrap();
         assert!(requested(&p, &user.id));
-        request_reset(&p, &user.id).unwrap();
+        request_reset_for_login(&p, "U@B.C").unwrap();
         assert!(requested(&p, &user.id));
 
         create_reset(&p, "tok", &user.id, "h", &owner.id, FUTURE).unwrap();
+        assert!(!requested(&p, &user.id));
+    }
+
+    #[test]
+    fn a_reset_request_for_a_login_no_account_has_marks_no_one() {
+        let p = pool();
+        let user = mk_user(&p, "u@b.c", "user");
+
+        request_reset_for_login(&p, "nobody").unwrap();
+
         assert!(!requested(&p, &user.id));
     }
 
