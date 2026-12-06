@@ -269,8 +269,10 @@ impl NetPolicy for Outside {
     }
 
     fn host_api(&self, request: &Request) -> Result<Response, String> {
-        let to_core = request.path.starts_with(HOST_API_PREFIX);
-        if !to_core && !request.path.starts_with(PEER_PREFIX) {
+        if ![HOST_API_PREFIX, PEER_PREFIX]
+            .iter()
+            .any(|prefix| request.path.starts_with(prefix))
+        {
             return Err(format!("{} is not the host's to answer", request.path));
         }
         let mut call = Loopback::new().max_time(CALL_MAX_TIME_SECS);
@@ -278,13 +280,11 @@ impl NetPolicy for Outside {
         for (name, value) in header_pairs(&request.headers) {
             if name.eq_ignore_ascii_case("content-type") {
                 content_type = value.to_string();
-            } else if !(to_core && name.eq_ignore_ascii_case(AUTHORIZATION)) {
+            } else if !name.eq_ignore_ascii_case(AUTHORIZATION) {
                 call = call.header(name, value);
             }
         }
-        if to_core {
-            call = call.header(AUTHORIZATION, format!("Bearer {}", self.token));
-        }
+        call = call.header(AUTHORIZATION, format!("Bearer {}", self.token));
         let url = format!("{}{}", loopback::unix_url(&self.host_socket), request.path);
         let answered = if request.method == "GET" {
             call.get(&url)

@@ -211,9 +211,12 @@ Authorization: Bearer <that module's port token>
 ->  { "Ok": ...json... } | { "Err": "message" }
 ```
 
-The caller never builds the address. `/_host/contributions` hands it a base URL
-and a token: the core's `/api/module/<id>` reverse proxy on `host.sock`, which a
-component reaches through its `host-api` import.
+The caller never builds the address. `/_host/contributions` hands it a base URL:
+the core's `/api/module/<id>` reverse proxy on `host.sock`, which a component
+reaches through its `host-api` import. The answer's token is empty. The host
+names the caller on that hop with its module token, the proxy forwards only a
+method of a point the caller's manifest consumes or defines, and it puts the
+peer's port token on the call itself.
 
 There is no shared type. The two ends ship on separate tags at separate versions
 and the operator installs them independently, so a shared Rust type proves the
@@ -238,10 +241,9 @@ The path carries the point's FULL name, which is the same string the caller
 resolved with (`call_point` builds it), so nothing has to hold a point name and
 an unrelated URL prefix and keep the two in step.
 
-One token, not a module's own, and deliberately: a caller holds it to reach a
-peer, so a token that also NAMED its holder would hand one module another's
-identity. Identity belongs on the hop where it changes the answer, which is the
-module-to-core callback, and that hop has `KROMA_MODULE_TOKEN` instead.
+One token per answering module, not one per point: the core checks the point on
+the hop from the caller, where it knows who is calling, so no module ever holds
+a peer's port token.
 
 The rules every reader and writer keeps, for every point at every version:
 

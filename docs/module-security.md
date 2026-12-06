@@ -468,10 +468,14 @@ run (#503):
   never holds it. Every host API answer is scoped by that name: its settings
   declaration, its points, its storage grant.
 - a **port token**, which the module's own routes accept (`KROMA_HOST_TOKEN`). The
-  core calls the module with it, and hands it to another module only when that
-  module's manifest consumes or defines a point this one answers. A port token
-  authenticates no callback, so holding another module's port token does not let
-  you act as that module.
+  core calls the module with it and gives it to no other module. A module calls a
+  peer through the core's proxy on `host.sock`, which reads the caller from its
+  module token and forwards only `/_port/<point>/<method>` of a point the caller's
+  manifest consumes or defines and the peer answers. It puts the peer's port
+  token on that call. Anything else, a peer's jobs and event routes included, is
+  refused with 403 and written on the caller's log. A port token authenticates no
+  callback, so holding another module's port token does not let you act as that
+  module.
 
 The core's own fabric token is never given to a module. A module that asks the
 core for a point it neither consumes nor defines gets nothing, and the request is
