@@ -37,6 +37,17 @@ const Artifacts = z.object({
 });
 export type Artifact = z.infer<typeof Artifacts>['artifacts'][number];
 
+const RunSource = z.object({
+  path: z.string(),
+  head_branch: z.string().nullable(),
+  event: z.string(),
+  conclusion: z.string().nullable(),
+  head_repository: z.object({ full_name: z.string() }).nullable(),
+});
+type RunSource = z.infer<typeof RunSource>;
+
+const CANARY_WORKFLOW = '.github/workflows/release.yml';
+
 export function headers(env: Env): HeadersInit {
   const head: Record<string, string> = {
     accept: 'application/vnd.github+json',
@@ -92,6 +103,29 @@ export async function artifactsOf(env: Env, runId: number): Promise<Artifact[] |
   if (!res.ok) throw new Error(`GitHub artifacts for run ${runId} answered ${res.status}`);
   const { artifacts } = Artifacts.parse(await res.json());
   return artifacts.filter((a) => !a.expired);
+}
+
+const fromCanaryWorkflow = (run: RunSource, repo: string) =>
+  run.path === CANARY_WORKFLOW &&
+  run.head_branch === 'main' &&
+  run.event === 'push' &&
+  run.conclusion === 'success' &&
+  run.head_repository?.full_name.toLowerCase() === repo.toLowerCase();
+
+/**
+ * Whether a run is one the canary channel lists: a green push of `main` to
+ * this repository's release workflow. False for a run that does not exist, so
+ * a pull request's run or a branch build never stands in for a canary.
+ */
+export async function isCanaryRun(env: Env, runId: number): Promise<boolean> {
+  const res = await get(env, `/repos/${repoOf(env)}/actions/runs/${runId}`);
+  if (res.status === 404) {
+    return false;
+  }
+  if (!res.ok) {
+    throw new Error(`GitHub run ${runId} answered ${res.status}`);
+  }
+  return fromCanaryWorkflow(RunSource.parse(await res.json()), repoOf(env));
 }
 
 /**

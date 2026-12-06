@@ -13,6 +13,36 @@ const env = { GITHUB_TOKEN: 'token' };
 const get = (path: string, method = 'GET') =>
   worker.fetch(new Request(`https://kroma.tv${path}`, { method }), env, ctx);
 
+const CANARY_RUN = {
+  path: '.github/workflows/release.yml',
+  head_branch: 'main',
+  event: 'push',
+  conclusion: 'success',
+  head_repository: { full_name: 'kromatv/kroma' },
+};
+
+const TIZEN_ARTIFACT = { id: 9, name: 'kroma-tizen-tpk', size_in_bytes: 1024, expired: false };
+
+const ok = (body: unknown) =>
+  Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) });
+
+function github(over: { run?: object; artifacts?: object[]; location?: string } = {}) {
+  const upstream = vi.fn().mockImplementation((input: unknown) => {
+    const url = String(input);
+    if (url.endsWith('/zip')) {
+      return Promise.resolve({
+        headers: new Headers(over.location ? { location: over.location } : {}),
+      });
+    }
+    if (url.includes('/artifacts')) {
+      return ok({ artifacts: over.artifacts ?? [TIZEN_ARTIFACT] });
+    }
+    return ok(over.run ?? CANARY_RUN);
+  });
+  vi.stubGlobal('fetch', upstream);
+  return upstream;
+}
+
 afterEach(() => vi.unstubAllGlobals());
 
 describe('the site worker', () => {
@@ -95,23 +125,7 @@ describe('the site worker', () => {
   });
 
   it('redirects a download to the storage URL, so the bytes never cross this worker', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockImplementation((input: unknown) =>
-        String(input).endsWith('/zip')
-          ? Promise.resolve({ headers: new Headers({ location: 'https://blob/x.zip' }) })
-          : Promise.resolve({
-              ok: true,
-              status: 200,
-              json: () =>
-                Promise.resolve({
-                  artifacts: [
-                    { id: 9, name: 'kroma-tizen-tpk', size_in_bytes: 1024, expired: false },
-                  ],
-                }),
-            }),
-      ),
-    );
+    github({ location: 'https://blob/x.zip' });
 
     const res = await get('/api/canary/dl/32406018041/tizen');
 
@@ -119,37 +133,34 @@ describe('the site worker', () => {
     expect(res.headers.get('location')).toBe('https://blob/x.zip');
   });
 
+  it('refuses a run the release workflow did not build from main', async () => {
+    const upstream = github({
+      location: 'https://blob/x.zip',
+      run: {
+        path: '.github/workflows/ci.yml',
+        head_branch: 'feature',
+        event: 'pull_request',
+        conclusion: 'success',
+        head_repository: { full_name: 'someone/kroma' },
+      },
+    });
+
+    const res = await get('/api/canary/dl/777/tizen');
+
+    expect(res.status).toBe(404);
+    expect(upstream.mock.calls.map(([url]) => String(url))).toEqual([
+      'https://api.github.com/repos/kromatv/kroma/actions/runs/777',
+    ]);
+  });
+
   it('answers 502 when GitHub declines to hand over a signed URL', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockImplementation((input: unknown) =>
-        String(input).endsWith('/zip')
-          ? Promise.resolve({ headers: new Headers() })
-          : Promise.resolve({
-              ok: true,
-              status: 200,
-              json: () =>
-                Promise.resolve({
-                  artifacts: [
-                    { id: 9, name: 'kroma-tizen-tpk', size_in_bytes: 1024, expired: false },
-                  ],
-                }),
-            }),
-      ),
-    );
+    github();
 
     expect((await get('/api/canary/dl/32406018041/tizen')).status).toBe(502);
   });
 
   it('answers 404 for a build whose artifacts this platform has none of', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: () => Promise.resolve({ artifacts: [] }),
-      }),
-    );
+    github({ artifacts: [] });
 
     expect((await get('/api/canary/dl/32406018041/tizen')).status).toBe(404);
   });

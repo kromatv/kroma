@@ -3,6 +3,7 @@ import {
   artifactsOf,
   DEFAULT_REPO,
   headers,
+  isCanaryRun,
   latestRuns,
   repoOf,
   signedUrl,
@@ -87,6 +88,47 @@ describe('artifactsOf', () => {
     answering({}, { ok: false, status: 500 });
 
     await expect(artifactsOf(env, 1)).rejects.toThrow(/500/);
+  });
+});
+
+const CANARY_RUN = {
+  path: '.github/workflows/release.yml',
+  head_branch: 'main',
+  event: 'push',
+  conclusion: 'success',
+  head_repository: { full_name: 'kromatv/kroma' },
+};
+
+describe('isCanaryRun', () => {
+  it('accepts a green push of main to the release workflow of this repository', async () => {
+    answering(CANARY_RUN);
+
+    expect(await isCanaryRun(env, 1)).toBe(true);
+  });
+
+  it.each([
+    { path: '.github/workflows/ci.yml' },
+    { head_branch: 'feature' },
+    { event: 'workflow_dispatch' },
+    { conclusion: 'failure' },
+    { head_repository: { full_name: 'someone/kroma' } },
+    { head_repository: null },
+  ])('refuses a run that differs from a canary in %o', async (difference) => {
+    answering({ ...CANARY_RUN, ...difference });
+
+    expect(await isCanaryRun(env, 1)).toBe(false);
+  });
+
+  it('refuses a run that does not exist', async () => {
+    answering({}, { ok: false, status: 404 });
+
+    expect(await isCanaryRun(env, 1)).toBe(false);
+  });
+
+  it('throws for an outage rather than refusing a real canary', async () => {
+    answering({}, { ok: false, status: 500 });
+
+    await expect(isCanaryRun(env, 1)).rejects.toThrow(/500/);
   });
 });
 
