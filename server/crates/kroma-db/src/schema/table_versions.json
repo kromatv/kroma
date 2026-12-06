@@ -195,7 +195,7 @@
     },
     "notifications": {
       "broke": 1,
-      "changed": 14
+      "changed": 58
     },
     "passkeys": {
       "broke": 1,
@@ -314,5 +314,5 @@
       "changed": 1
     }
   },
-  "version": 57
+  "version": 58
 }
