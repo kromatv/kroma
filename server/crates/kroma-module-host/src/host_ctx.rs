@@ -45,6 +45,11 @@ pub trait HostCtx: Send + Sync + 'static {
     // Publish an event addressed to ONE user. Required rather than defaulted: a
     // host that forgot it would silently swallow every addressed event.
     fn publish_to(&self, user_id: &str, event: Event);
+    /// Whether `topic` is one of the host's own event types, which a module may
+    /// not publish because clients act on it as the host's word.
+    fn reserves_topic(&self, _topic: &str) -> bool {
+        false
+    }
 
     // Raise a durable notification: it lands in the recipients' notification
     // centre and, once they've subscribed a device, is pushed to them. Returns
@@ -165,6 +170,9 @@ impl<T: HostCtx + ?Sized> HostCtx for std::sync::Arc<T> {
     }
     fn publish_to(&self, user_id: &str, event: Event) {
         (**self).publish_to(user_id, event)
+    }
+    fn reserves_topic(&self, topic: &str) -> bool {
+        (**self).reserves_topic(topic)
     }
     fn notify(&self, audience: &Audience, spec: &NotificationSpec) -> usize {
         (**self).notify(audience, spec)

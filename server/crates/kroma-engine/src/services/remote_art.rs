@@ -78,6 +78,11 @@ impl<'a> Art<'a> {
     }
 }
 
+/// Whether `url` names one of the provider's images.
+pub fn is_provider_image(url: &str) -> bool {
+    Art::of_url(url).is_some()
+}
+
 /// The path on this server that answers for the provider image at `url`, or
 /// `None` when `url` is not one of the provider's images.
 pub fn served(key: &str, url: &str) -> Option<String> {

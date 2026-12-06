@@ -114,13 +114,30 @@ struct EventBody {
 
 async fn publish_event<S: HostCtx>(
     State(host): State<S>,
+    Extension(caller): Extension<Caller>,
     Json(body): Json<EventBody>,
-) -> StatusCode {
+) -> Response {
+    if let Some(refused) = refused_topic(&host, &caller, &body.topic) {
+        return refused;
+    }
     host.publish(Event {
         topic: body.topic,
         payload: body.payload,
     });
-    StatusCode::NO_CONTENT
+    StatusCode::NO_CONTENT.into_response()
+}
+
+fn refused_topic<S: HostCtx>(host: &S, caller: &Caller, topic: &str) -> Option<Response> {
+    if caller.module().is_none() || !host.reserves_topic(topic) {
+        return None;
+    }
+    caller.say(&format!(
+        "WARN published {topic}, which is the core's own event; refused"
+    ));
+    Some(kroma_module_host::json_error(
+        StatusCode::FORBIDDEN,
+        &format!("{topic} is the core's own event, which no module may publish"),
+    ))
 }
 
 #[derive(serde::Deserialize)]
@@ -133,8 +150,12 @@ struct AddressedEventBody {
 
 async fn publish_event_to<S: HostCtx>(
     State(host): State<S>,
+    Extension(caller): Extension<Caller>,
     Json(body): Json<AddressedEventBody>,
-) -> StatusCode {
+) -> Response {
+    if let Some(refused) = refused_topic(&host, &caller, &body.topic) {
+        return refused;
+    }
     host.publish_to(
         &body.user_id,
         Event {
@@ -142,7 +163,7 @@ async fn publish_event_to<S: HostCtx>(
             payload: body.payload,
         },
     );
-    StatusCode::NO_CONTENT
+    StatusCode::NO_CONTENT.into_response()
 }
 
 #[derive(serde::Deserialize)]

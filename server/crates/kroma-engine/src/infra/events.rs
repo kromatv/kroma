@@ -10,7 +10,7 @@ use tokio::sync::broadcast;
 
 mod server_event;
 
-pub use server_event::ServerEvent;
+pub use server_event::{ServerEvent, is_core_topic};
 
 /// Who an event is for. Most of the bus is server-wide activity every
 /// signed-in client may see; a notification names its recipient instead, so it

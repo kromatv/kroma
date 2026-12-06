@@ -60,6 +60,20 @@ impl JobManager {
         );
     }
 
+    /// Holds `key` for the module `owner`, so no other module's runner replaces
+    /// its own: true when the key was free or is already `owner`'s, false when a
+    /// built-in job or another module holds it, which then keeps it.
+    pub fn claim_remote(&self, key: &'static str, owner: &str) -> bool {
+        if self.jobs.contains_key(key) {
+            return false;
+        }
+        let mut owners = self.remote_owners.write().unwrap();
+        owners
+            .entry(JobKey(key))
+            .or_insert_with(|| owner.to_string())
+            == owner
+    }
+
     /// The registered identity for a request/stored key string, or `None` if no
     /// such job exists (stale rows / bad URLs are simply ignored).
     pub fn resolve(&self, key: &str) -> Option<JobKey> {
@@ -211,6 +225,27 @@ mod tests {
             schedules[&JobKey("mod.job")].schedule.as_deref(),
             Some("0 4 * * *")
         );
+    }
+
+    #[test]
+    fn a_job_key_one_module_holds_is_claimed_by_no_other() {
+        let m = JobManager::new();
+
+        let first = m.claim_remote("mod.sweep", "tv.kroma.one");
+        let second = m.claim_remote("mod.sweep", "tv.kroma.two");
+        let again = m.claim_remote("mod.sweep", "tv.kroma.one");
+
+        assert_eq!((first, second, again), (true, false, true));
+    }
+
+    #[test]
+    fn a_built_in_job_key_is_claimed_by_no_module() {
+        let mut m = JobManager::new();
+        m.register(&TEST_BUILTIN);
+
+        let claimed = m.claim_remote("test.job", "tv.kroma.one");
+
+        assert!(!claimed);
     }
 
     #[test]

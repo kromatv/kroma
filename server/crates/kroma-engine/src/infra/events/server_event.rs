@@ -151,9 +151,50 @@ impl ServerEvent {
     }
 }
 
+const CORE_FAMILIES: [&str; 8] = [
+    "cast.",
+    "playback.",
+    "screen.",
+    "notification.",
+    "viewing.",
+    "module.",
+    "job.",
+    "settings.",
+];
+
+/// Whether `topic` names an event only the core sends: `hello`, or one of the
+/// families a client or a module acts on as the core's word (a cast order, a
+/// playback stop, a notification, a module or job state). A module may not
+/// publish one.
+pub fn is_core_topic(topic: &str) -> bool {
+    topic == "hello" || CORE_FAMILIES.iter().any(|family| topic.starts_with(family))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_cores_control_frames_are_its_own_and_a_modules_topics_are_not() {
+        let core = [
+            "hello",
+            "cast.command",
+            "playback.terminate",
+            "notification.created",
+        ];
+        let shared = [
+            "request.updated",
+            "download.progress",
+            "tv.acme.notes/added",
+            "castle",
+        ];
+
+        let reserved = core.map(is_core_topic);
+        let open = shared.map(is_core_topic);
+
+        assert_eq!(reserved, [true; 4]);
+        assert_eq!(open, [false; 4]);
+    }
 
     #[test]
     fn a_title_updated_by_enrichment_changes_the_catalogue() {

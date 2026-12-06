@@ -27,7 +27,9 @@ async fn prune(ctx: Ctx) -> Result {
   starts it.
 - An admin can also start either kind by hand, from **Admin** > **Tasks**.
 - `key` is dotted, such as `notes.prune`, and names the job everywhere: its
-  row in the admin and its address.
+  row in the admin and its address. The first module to register a key holds
+  it until the server restarts. The core answers `409` to a key another module
+  holds and to the key of a built-in job.
 - `category` files the jobs declared after it: `maintenance` (the default),
   `library`, `recommendations`, `pipeline` or `acquisition`.
 
@@ -122,6 +124,12 @@ ctx.publish(Event::new("tv.acme.notes/note.added", json!({ "item": item })));
 `Event` is `kroma::host::Event`. Name your topics under your module's id, so
 they cannot collide with another module's. A page takes them with
 `useServerEvents` from the SDK.
+
+The core answers `403` to a topic it sends itself, because clients act on
+those as its word: `hello`, and every topic under `cast.`, `playback.`,
+`screen.`, `notification.`, `viewing.`, `module.`, `job.` and `settings.`.
+`request.updated` and `report.updated` stay open to a module that runs
+requests.
 
 ## Next steps
 
