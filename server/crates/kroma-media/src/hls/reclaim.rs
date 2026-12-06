@@ -27,7 +27,7 @@ impl Sessions {
     // HLS routes are anonymous, so a session someone is reading cannot be told
     // from one they have left, and a cap that guessed wrong would end one
     // viewer's film to start another's.
-    pub(super) async fn make_room(&self, map: &mut HashMap<String, Arc<Session>>) {
+    pub(super) async fn make_room(&self, map: &mut HashMap<String, Arc<Session>>) -> bool {
         let mut freed = 0;
         while map.len() >= self.cap {
             let Some((oldest, la)) = lru(map.iter()).await else {
@@ -44,6 +44,7 @@ impl Sessions {
             let total = self.bytes().saturating_sub(freed);
             self.enforce_budget(map, total).await;
         }
+        map.len() < self.cap
     }
 
     pub(super) fn budget_bytes(&self) -> u64 {

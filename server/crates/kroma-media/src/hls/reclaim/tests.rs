@@ -14,11 +14,12 @@ async fn the_cap_takes_the_oldest_session_that_has_gone_quiet() {
     )
     .await;
 
-    {
+    let room = {
         let mut map = s.inner.lock().await;
-        s.make_room(&mut map).await;
-    }
+        s.make_room(&mut map).await
+    };
 
+    assert!(room);
     assert_eq!(keys(&s).await, ["itB:aac:0:a0"]);
     assert!(!s.root.join(session_dir("itA:copy:0:a0")).exists());
 }
@@ -35,12 +36,25 @@ async fn the_cap_never_takes_a_session_someone_is_reading() {
     )
     .await;
 
-    {
+    let room = {
         let mut map = s.inner.lock().await;
-        s.make_room(&mut map).await;
-    }
+        s.make_room(&mut map).await
+    };
 
+    assert!(!room);
     assert_eq!(keys(&s).await, ["itA:copy:0:a0", "itB:aac:0:a0"]);
+}
+
+#[tokio::test]
+async fn a_registry_under_its_cap_has_room() {
+    let (s, _dir) = registry("cap-room", 3, &[("itA:copy:0:a0", LIVE)]).await;
+
+    let room = {
+        let mut map = s.inner.lock().await;
+        s.make_room(&mut map).await
+    };
+
+    assert!(room);
 }
 
 #[tokio::test]

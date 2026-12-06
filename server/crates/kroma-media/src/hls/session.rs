@@ -216,11 +216,7 @@ impl Sessions {
             s.touch().await; // another task created it while we probed
             return Ok(s.clone());
         }
-        self.make_room(&mut map).await;
-        if !matches!(mode.video, VideoMode::Copy) && !self.admits_transcode(&mut map).await {
-            warn!(session = %key, cap = self.transcode_cap, "refused a re-encode: every slot is taken");
-            return Err(Refusal::Busy);
-        }
+        self.admit(key, mode, &mut map).await?;
         let dir = self.root.join(session_dir(key));
         super::reclaim::discard_dir(&dir);
         let child = match self
@@ -248,6 +244,23 @@ impl Sessions {
         });
         map.insert(key.to_string(), session.clone());
         Ok(session)
+    }
+
+    async fn admit(
+        &self,
+        key: &str,
+        mode: StreamMode,
+        map: &mut HashMap<String, Arc<Session>>,
+    ) -> Result<(), Refusal> {
+        if !self.make_room(map).await {
+            warn!(session = %key, cap = self.cap, "refused a session: every slot is being read");
+            return Err(Refusal::Busy);
+        }
+        if !matches!(mode.video, VideoMode::Copy) && !self.admits_transcode(map).await {
+            warn!(session = %key, cap = self.transcode_cap, "refused a re-encode: every slot is taken");
+            return Err(Refusal::Busy);
+        }
+        Ok(())
     }
 
     async fn spawn_into(
