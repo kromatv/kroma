@@ -74,7 +74,11 @@ provides (a VPN, for example), or `block`.
 The policy evaluates, in order. A module's call meets its own declaration
 first: when it declares `permissions` and its `net.connect` does not cover the
 call, the call is refused with the rule `permission:net.connect`, and no rule
-can allow it.
+can allow it. A host pattern covers only the public addresses its name resolves
+to, so the author of a name cannot point it at the house's network. It reaches a
+private address when the name is a local one (`nas.local`, a single label, an
+address) or when an entry for the same purpose also lists `lan`, which the
+operator saw as access to the local network.
 
 1. **Guards.** Fixed. A rule cannot relax them.
    - A link-local address (`169.254.0.0/16`, `fe80::/10`, IPv4-mapped forms

@@ -146,14 +146,16 @@ pub struct Attempt<'a> {
     pub proto: Proto,
 }
 
-/// How far a covered connection may reach once its name is resolved.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// How far a covered connection may reach once its name is resolved, the
+/// narrower first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Reach {
-    /// Covered by `public` alone, so every address the name resolves to must be
-    /// public.
+    /// Covered by `public`, or by a host pattern for a name that is not a local
+    /// one, so every address the name resolves to must be public.
     PublicOnly,
-    /// Covered by `lan`, a host or a setting: a destination someone named, which
-    /// may well sit on a private address.
+    /// Covered by `lan`, a setting the operator wrote, a local host, or a host
+    /// pattern for a purpose that also declares `lan`: a destination that may
+    /// well sit on a private address.
     Named,
 }
 
@@ -218,24 +220,21 @@ impl Permissions {
         attempt: &Attempt<'_>,
         setting: &dyn Fn(&str) -> Vec<String>,
     ) -> Option<Reach> {
-        let mut covered = None;
-        for entry in &self.net.connect {
-            let applies = entry.is_for(attempt.purpose)
-                && (entry.ports.is_empty() || entry.ports.contains(&attempt.port))
-                && entry.protocols().contains(&attempt.proto);
-            if !applies {
-                continue;
-            }
-            for to in &entry.to {
-                if destination_matches(to, attempt, setting) {
-                    if to != "public" {
-                        return Some(Reach::Named);
-                    }
-                    covered = Some(Reach::PublicOnly);
-                }
-            }
-        }
-        covered
+        let applying: Vec<&Connect> = self
+            .net
+            .connect
+            .iter()
+            .filter(|entry| entry.applies_to(attempt))
+            .collect();
+        let lan = applying
+            .iter()
+            .any(|entry| entry.to.iter().any(|to| to == "lan"));
+        applying
+            .iter()
+            .flat_map(|entry| &entry.to)
+            .filter(|to| destination_matches(to, attempt, setting))
+            .map(|to| reach_of(to, attempt, lan))
+            .max()
     }
 }
 
@@ -244,12 +243,28 @@ impl Connect {
         purpose_covers(&self.purpose, purpose)
     }
 
+    fn applies_to(&self, attempt: &Attempt<'_>) -> bool {
+        self.is_for(attempt.purpose)
+            && (self.ports.is_empty() || self.ports.contains(&attempt.port))
+            && self.protocols().contains(&attempt.proto)
+    }
+
     fn protocols(&self) -> &[Proto] {
         if self.proto.is_empty() {
             &[Proto::Tcp]
         } else {
             &self.proto
         }
+    }
+}
+
+fn reach_of(to: &str, attempt: &Attempt<'_>, lan_declared: bool) -> Reach {
+    let named =
+        to.starts_with("setting:") || attempt.host_is_local || (to != "public" && lan_declared);
+    if named {
+        Reach::Named
+    } else {
+        Reach::PublicOnly
     }
 }
 
