@@ -23,7 +23,7 @@ use crate::services::jobs::JobContext;
 
 /// Changes whenever detection finds something else in the same files, so the
 /// pipeline reads every season again.
-pub const DETECTION_VERSION: &str = "2";
+pub const DETECTION_VERSION: &str = "3";
 
 // Deliberately low: fingerprinting competes with live playback IO. Playback
 // always wins (the decode waits while anyone watches); this only bounds brief
