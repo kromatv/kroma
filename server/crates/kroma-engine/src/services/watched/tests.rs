@@ -70,3 +70,34 @@ fn a_write_through_another_pool_goes_unseen() {
 
     assert_eq!(*held, 0);
 }
+
+#[test]
+fn each_key_is_read_once_while_no_watched_table_moves() {
+    let pool = temp_pool("watched-by-held");
+    let watched = WatchedBy::new(&pool, &["libraries"]);
+    let reads = Cell::new(0);
+    let count = |pool: &Pool| {
+        reads.set(reads.get() + 1);
+        libraries(pool)
+    };
+
+    watched.get(&pool, "fr", count).unwrap();
+    watched.get(&pool, "en", count).unwrap();
+    watched.get(&pool, "fr", count).unwrap();
+
+    assert_eq!(reads.get(), 2);
+}
+
+#[test]
+fn a_write_to_a_watched_table_reads_every_key_again() {
+    let pool = temp_pool("watched-by-moved");
+    let watched = WatchedBy::new(&pool, &["libraries"]);
+    watched.get(&pool, "fr", libraries).unwrap();
+    watched.get(&pool, "en", libraries).unwrap();
+
+    add_library(&pool, "films");
+    let fr = watched.get(&pool, "fr", libraries).unwrap();
+    let en = watched.get(&pool, "en", libraries).unwrap();
+
+    assert_eq!((*fr, *en), (1, 1));
+}

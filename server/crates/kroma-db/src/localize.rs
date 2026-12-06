@@ -33,6 +33,18 @@ pub use items::*;
 pub use shows::*;
 pub use splash::*;
 
+/// The tables an overlay reads, whatever it is laid onto: a title's
+/// translations, the texts written for it by hand or beside its files, the
+/// people those texts name, and the pictures kept for it.
+pub const LOCALIZED_FROM: &[&str] = &[
+    "translations",
+    "text_beside",
+    "title_edits",
+    "people_found",
+    "art_beside",
+    "art_chosen",
+];
+
 /// Overlay `locale` onto one show's metadata blob, which is where the generated
 /// poster and card routes read a show's art from, with the pictures kept beside
 /// the show's files in front of the fetched ones.
