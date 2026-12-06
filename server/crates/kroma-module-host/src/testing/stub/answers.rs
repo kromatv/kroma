@@ -10,7 +10,8 @@ use axum::http::StatusCode;
 use axum::response::Response;
 use kroma_sqlite::Pool;
 use kroma_module_wire::{
-    Audience, EpisodeInfo, MatchCandidate, NotificationSpec, Permission, User,
+    Audience, EpisodeInfo, LanFailure, MatchCandidate, NotificationSpec, Permission, PinnedAnswer,
+    PinnedRequest, User,
 };
 
 use super::super::log::records_into_log;
@@ -82,6 +83,22 @@ impl HostCtx for StubHost {
     }
     fn network_seal(&self) -> kroma_module_wire::NetworkSeal {
         self.network_seal
+    }
+    fn lan_televisions(&self) -> Vec<String> {
+        self.televisions
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|(device, _)| device.clone())
+            .collect()
+    }
+    fn lan_request(
+        &self,
+        device: &str,
+        request: &PinnedRequest,
+    ) -> Result<PinnedAnswer, LanFailure> {
+        self.television(device)
+            .map_or(Err(LanFailure::Absent), |answer| answer(request))
     }
 
     fn module_enabled(&self, _id: &str) -> bool {

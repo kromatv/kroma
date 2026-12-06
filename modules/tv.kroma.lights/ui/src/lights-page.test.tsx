@@ -13,7 +13,8 @@ const SALON: Placed = { id: 'd1', name: 'Salon TV', room: null, seenAt: 1 };
 
 const inputHost = createInputTestHost();
 
-const unpaired = (answers: Answers) => moduleHost({ 'GET /hue/bridge': null, ...answers });
+const unpaired = (answers: Answers) =>
+  moduleHost({ 'GET /hue/bridge': null, 'GET /hue/televisions': [], ...answers });
 
 async function renderPage(host: ModuleHost) {
   const Host = host.wrapper;

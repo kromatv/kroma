@@ -9,6 +9,7 @@ use crate::{LightsModule, devices};
 mod fake_bridge;
 mod hue_bridge;
 mod hue_rules;
+mod hue_television;
 mod mqtt;
 
 fn admin() -> User {
@@ -214,5 +215,5 @@ fn every_route_requires_the_settings_permission() {
 
     let requires: Vec<Option<&str>> = table.routes.iter().map(|r| r.requires.as_deref()).collect();
 
-    assert_eq!(requires, [Some("settings.manage"); 12]);
+    assert_eq!(requires, [Some("settings.manage"); 13]);
 }

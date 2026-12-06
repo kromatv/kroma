@@ -8,6 +8,7 @@ mod bridge;
 mod devices;
 mod hue;
 mod mqtt;
+mod reach;
 mod relay;
 mod rules;
 mod viewing;
@@ -27,6 +28,7 @@ impl Module for LightsModule {
             bridge::bridge,
             bridge::unpair,
             bridge::groups,
+            bridge::televisions,
             rules::rules,
             rules::add_rule,
             rules::remove_rule,
