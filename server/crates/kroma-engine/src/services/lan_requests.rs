@@ -6,7 +6,7 @@
 #[cfg(test)]
 mod tests;
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::net::IpAddr;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -25,6 +25,22 @@ pub const MAX_BODY: usize = 64 * 1024;
 const MAX_TELEVISIONS: usize = 256;
 const MAX_OPEN_PER_TELEVISION: usize = 2;
 const METHODS: [&str; 4] = ["GET", "PUT", "POST", "DELETE"];
+const MAX_HEADERS: usize = 16;
+const MAX_HEADER_NAME: usize = 64;
+const MAX_HEADER_VALUE: usize = 1024;
+const TOKEN_MARKS: &[u8] = b"!#$%&'*+-.^_`|~";
+const CONNECTION_HEADERS: [&str; 10] = [
+    "connection",
+    "content-length",
+    "expect",
+    "host",
+    "keep-alive",
+    "proxy-connection",
+    "te",
+    "trailer",
+    "transfer-encoding",
+    "upgrade",
+];
 
 /// What a television answers a request with.
 pub type LanReply = Result<PinnedAnswer, LanFailure>;
@@ -106,8 +122,9 @@ impl LanRequests {
 }
 
 /// Whether a television would make `request`: HTTPS to a private or
-/// link-local IPv4 address, one of the four methods, a body of at most
-/// [`MAX_BODY`] bytes and, when given, a key of the right form.
+/// link-local IPv4 address, one of the four methods, at most 16 headers that
+/// leave the connection to the television, a body of at most [`MAX_BODY`]
+/// bytes and, when given, a key of the right form.
 pub fn sendable(request: &PinnedRequest) -> bool {
     let private = web_target(&request.url).is_some_and(|target| {
         target.https
@@ -115,6 +132,7 @@ pub fn sendable(request: &PinnedRequest) -> bool {
     });
     private
         && METHODS.contains(&request.method.as_str())
+        && headers_sendable(&request.headers)
         && request
             .body
             .as_ref()
@@ -123,4 +141,26 @@ pub fn sendable(request: &PinnedRequest) -> bool {
             .key
             .as_deref()
             .is_none_or(|key| key.parse::<PeerKey>().is_ok())
+}
+
+fn headers_sendable(headers: &BTreeMap<String, String>) -> bool {
+    headers.len() <= MAX_HEADERS
+        && headers
+            .iter()
+            .all(|(name, value)| name_sendable(name) && value_sendable(value))
+}
+
+fn name_sendable(name: &str) -> bool {
+    (1..=MAX_HEADER_NAME).contains(&name.len())
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || TOKEN_MARKS.contains(&byte))
+        && !CONNECTION_HEADERS.contains(&name.to_ascii_lowercase().as_str())
+}
+
+fn value_sendable(value: &str) -> bool {
+    value.len() <= MAX_HEADER_VALUE
+        && value
+            .bytes()
+            .all(|byte| byte == b'\t' || (b' '..=b'~').contains(&byte))
 }

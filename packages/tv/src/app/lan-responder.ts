@@ -1,5 +1,11 @@
 import type { ServerEvent } from '@kromatv/client/events';
-import { type LanAnswer, type LanFailure, type LanMethod, LanRequest } from '@kromatv/client/lan';
+import {
+  type LanAnswer,
+  type LanFailure,
+  type LanHeaders,
+  type LanMethod,
+  LanRequest,
+} from '@kromatv/client/lan';
 import type { ModuleId, ModuleInfo } from '@kromatv/client/modules';
 import type { EventTap } from '#tv/app/event-tap';
 import type { HomeConsent } from '#tv/app/home-consent';
@@ -13,6 +19,7 @@ export type HomeRequest = (
   request: Readonly<{
     url: string;
     method: LanMethod;
+    headers?: LanHeaders;
     body?: string;
     key?: string;
     withinMs: number;
@@ -39,8 +46,9 @@ async function reply(request: LanRequest, reach: HomeReach): Promise<Reply> {
   if (!(await reach.consent.ask({ module: request.module, name, host }))) {
     return { failure: 'declined' };
   }
-  const { url, method, body, key } = request;
-  const outcome = await reach.request({ url, method, body, key, withinMs: REACH_WITHIN_MS });
+  const { url, method, headers, body, key } = request;
+  const asked = { url, method, headers, body, key, withinMs: REACH_WITHIN_MS };
+  const outcome = await reach.request(asked);
   return 'answer' in outcome ? outcome.answer : { failure: outcome.failure };
 }
 

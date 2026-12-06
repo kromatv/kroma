@@ -387,8 +387,7 @@ mod tests {
         let request = PinnedRequest {
             url: "https://192.168.1.20/api/0/config".into(),
             method: "GET".into(),
-            body: None,
-            key: None,
+            ..PinnedRequest::default()
         };
 
         let listening = host.lan_televisions();

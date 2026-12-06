@@ -19,7 +19,13 @@ const DECLARED: &str = r#", "permissions": { "net": { "throughTelevision": true 
 const KEY: &str = "sha256//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 
 fn bridge() -> Value {
-    json!({ "url": "https://192.168.1.20/api/u/lights", "method": "PUT", "body": "{\"on\":true}", "key": KEY })
+    json!({
+        "url": "https://192.168.1.20/clip/v2/resource/light",
+        "method": "PUT",
+        "headers": { "hue-application-key": "app-key-1" },
+        "body": "{\"on\":true}",
+        "key": KEY
+    })
 }
 
 fn device(t: &TestApp) -> String {
@@ -80,6 +86,7 @@ async fn the_request_goes_down_the_televisions_socket_and_its_answer_comes_back(
     assert_eq!(request["module"], LIGHTS);
     assert_eq!(request["url"], bridge()["url"]);
     assert_eq!(request["method"], "PUT");
+    assert_eq!(request["headers"], bridge()["headers"]);
     assert_eq!(request["key"], KEY);
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, answer);

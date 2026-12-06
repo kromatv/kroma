@@ -33,9 +33,10 @@ hears `viewing.started` knows which television to ask.
 use kroma::host::{LanFailure, PinnedRequest};
 
 let request = PinnedRequest {
-    url: "https://192.168.1.20/api/<user>/groups/1/action".into(),
+    url: format!("https://192.168.1.20/clip/v2/resource/grouped_light/{light}"),
     method: "PUT".into(),
-    body: Some(r#"{"on":true}"#.into()),
+    headers: [("hue-application-key".into(), bridge.app_key.clone())].into(),
+    body: Some(r#"{"on":{"on":true}}"#.into()),
     key: Some(bridge.key.clone()),
 };
 match ctx.lan_request(&viewing.device_id, &request) {
@@ -48,6 +49,11 @@ match ctx.lan_request(&viewing.device_id, &request) {
 - The address is a private or link-local IPv4 address, over HTTPS, with
   `GET`, `PUT`, `POST` or `DELETE` and a body of at most 64 KiB. The host
   refuses anything else before a television sees it.
+- `headers` carries what the device asks for, such as its key: at most 16,
+  each value at most 1 KiB of printable text, and none of those the
+  connection owns (`Host`, `Content-Length`, `Transfer-Encoding`,
+  `Connection` and the like). A body goes as JSON unless `Content-Type` says
+  otherwise.
 - A device on a home network signs its own certificate, so the request trusts
   the key it carries rather than an authority. `key` is `sha256//` and the
   base64 SHA-256 of the certificate's SubjectPublicKeyInfo, the form
@@ -63,5 +69,5 @@ match ctx.lan_request(&viewing.device_id, &request) {
 The request goes down the one event socket of that television, never to
 another device of the same account. It names the module that asked, so the
 television can ask the person in front of it before it sends anything. The server logs each request with the
-module, the television, the method and the address, and never the path, where
-a device's credentials travel.
+module, the television, the method and the address, and never the path or
+the headers, where a device's credentials travel.
