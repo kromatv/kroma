@@ -93,7 +93,7 @@ in **Admin → Sign-in** need none of them.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `KROMA_MODULE_ENV` | none | Names of environment variables that programs started by modules may see. By default they see only a short safe list, never the server's own variables. |
+| `KROMA_MODULE_ENV` | none | Names of environment variables that modules, and the programs they start, may see. A module sees one only when its manifest also asks for it. By default they see only a short safe list, never the server's own variables. |
 | `KROMA_MODULE_HOT_RELOAD` | none | `1` restarts a module when its file changes in the data folder. For module development only. |
 
 ## Updates and installation

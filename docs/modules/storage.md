@@ -199,6 +199,10 @@ file, once, before it next starts:
 "storage": { "adopt": ["indexers"] }
 ```
 
+The host moves them only for a module the official registry shipped, and an
+update that adopts a table the installed version did not waits for the
+operator.
+
 ## How the host holds the files
 
 The component carries no SQLite. `kroma-sqlite-guest` is rusqlite's API for a

@@ -118,15 +118,19 @@ core key, so every one is on it.
   then answers the default you passed, and the core refuses a whole patch that
   names one undeclared key.
 - Some keys are the core's alone, and the core refuses them even when declared: the mail
-  password, the LLM API key, the push keys, the key that signs a media ticket,
+  server and its password, the LLM endpoint, providers and API key, the push
+  keys, the key that signs a media ticket,
   the registry list, the library and download folders, every module's state,
   and the identities the server makes for itself.
 - For a vendor credential the operator configured, ask `ctx.secret(name)`. A
   credential the module itself uses, such as the WireGuard configuration the
   VPN module brings up, is an ordinary declared key.
-- An update that adds a key to `settings.write` asks for more, like one that
-  widens `permissions`: no automatic update takes it, and the operator accepts
-  it in the install plan.
+- An update that adds a key to `settings.read` or `settings.write` asks for
+  more, like one that widens `permissions`: no automatic update takes it, and
+  the operator accepts it in the install plan.
+- Only a module the official registry ships, or one you upload with
+  `kroma dev`, may declare a write of `remoteUrl`, the address the server's
+  account links lead to. Any other one does not install.
 
 ## Next steps
 

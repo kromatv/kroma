@@ -1,6 +1,7 @@
 //! Reading a registry: following a descriptor to its index, and each record into
 //! a [`CatalogModule`].
 
+use kroma_module_manifest::Contribution;
 use kroma_module_supervisor::Supervisor;
 use serde_json::Value;
 
@@ -96,6 +97,7 @@ pub(super) fn parse_module(m: &Value) -> Option<CatalogModule> {
             .map(kroma_module_manifest::read_ui)
             .unwrap_or_default(),
         newest: None,
+        registry: String::new(),
     })
 }
 
@@ -134,6 +136,15 @@ fn declaration(m: &Value) -> super::Declaration {
         storage: declared(m, "storage"),
         settings: declared(m, "settings"),
         helpers: declared(m, "helpers"),
+        contributes: Some(
+            parse_points(m, "contributes")
+                .into_iter()
+                .map(|(point, id)| match id {
+                    Some(id) => Contribution::instance(point, id),
+                    None => Contribution::new(point),
+                })
+                .collect(),
+        ),
     }
 }
 

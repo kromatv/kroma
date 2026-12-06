@@ -217,14 +217,14 @@ fn declared() -> Declared {
     // anthropic = Claude.
     m.module_declared("llmEnabled", json!(true));
     m.module_declared("llmProvider", json!("openai"));
-    m.module_declared("llmBaseUrl", json!(""));
+    m.core_only("llmBaseUrl", json!(""));
     m.module_declared("llmModel", json!(""));
     m.core_only("llmApiKey", json!(""));
     m.module_declared("llmTemperature", json!(0.7));
     m.module_declared("llmMaxTokens", json!(900));
     m.module_declared("llmReasoning", json!(false));
     // Seeded from the flat `llm*` keys above on first read when empty.
-    m.module_declared("llmProviders", json!([]));
+    m.core_only("llmProviders", json!([]));
     m.module_declared("llmDefaultProvider", json!(""));
     m.core_only("signIn", json!({}));
     m.core_only("libraries", json!(null));
@@ -249,18 +249,18 @@ fn declared() -> Declared {
     m.core_only("mediaTicketKey", json!(""));
     // How account email leaves: `manual` | `smtp` | `relay`. Empty defers to the
     // older `smtpEnabled` toggle (see `email_delivery`).
-    m.module_declared("emailDelivery", json!(""));
+    m.core_only("emailDelivery", json!(""));
     // This server at the mail relay: the P-256 key that signs every call, the
     // sealed instance the relay answered with, and the origin it was minted
     // for. Minted and written by the server itself; a module never sees them.
     m.core_only("mailRelay.identityKey", json!(""));
     m.core_only("mailRelay.instance", json!(""));
     m.core_only("mailRelay.instanceOrigin", json!(""));
-    m.module_declared("smtpEnabled", json!(false));
-    m.module_declared("smtpHost", json!(""));
-    m.module_declared("smtpPort", json!(587));
-    m.module_declared("smtpUsername", json!(""));
-    m.module_declared("smtpFrom", json!(""));
+    m.core_only("smtpEnabled", json!(false));
+    m.core_only("smtpHost", json!(""));
+    m.core_only("smtpPort", json!(587));
+    m.core_only("smtpUsername", json!(""));
+    m.core_only("smtpFrom", json!(""));
     m.core_only("smtpPassword", json!(""));
     m
 }

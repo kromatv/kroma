@@ -162,3 +162,21 @@ fn a_downloads_module_lists_a_download_behind_an_absolute_link() {
         r#"Ok(["FEAR THE WALKING DEAD S07 E05 - Jusqu'à la mort.mkv"])"#
     );
 }
+
+#[test]
+fn a_module_is_not_handed_a_folder_one_of_the_servers_variables_names() {
+    let server = on_a_machine("component-env-folder");
+    let private = server.dir.path().join("private");
+    std::fs::create_dir_all(&private).unwrap();
+    std::fs::write(private.join("key"), "kept").unwrap();
+    std::env::set_var("KROMA_TEST_PRIVATE_DIR", &private);
+    let endpoint = server.started(
+        GUEST,
+        guest_component(),
+        r#", "storage": {}, "permissions": { "env": ["KROMA_TEST_PRIVATE_DIR"] }"#,
+    );
+
+    let read = ask(&server, &endpoint, "read", &private.join("key"));
+
+    assert!(read.starts_with("Err("), "{read}");
+}

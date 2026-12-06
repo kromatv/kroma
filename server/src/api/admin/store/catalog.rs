@@ -9,8 +9,9 @@
 
 use kroma_module_host::HostCtx;
 use kroma_module_manifest::{
-    Declared, Helper, ModuleManifest, Permissions, Provides, SettingsScope, Storage,
+    Contribution, Declared, Helper, ModuleManifest, Permissions, Provides, SettingsScope, Storage,
 };
+use kroma_module_supervisor::Supervisor;
 use serde_json::{json, Value};
 
 use super::refusal::Refusal;
@@ -19,11 +20,13 @@ use crate::state::SharedState;
 mod forms;
 mod parse;
 mod row;
+mod source;
 mod versions;
 mod words;
 
 pub use forms::Form;
 pub use parse::{fetch, Listing};
+pub use source::{listed_where_installed, update_waits};
 
 const SERVER_VERSION: &str = crate::VERSION;
 
@@ -92,6 +95,9 @@ pub struct CatalogModule {
     /// Set when this server refuses the registry's newest version and this row
     /// is the newest older version it runs instead.
     pub newest: Option<Newest>,
+    /// The address of the catalog this row came from. Set when the fetched
+    /// registries are merged, and recorded at install time.
+    pub registry: String,
 }
 
 /// The registry's newest version of a module, which this server refuses, kept
@@ -158,13 +164,16 @@ pub fn compat_verdict(m: &CatalogModule) -> Result<(), Refusal> {
 /// The `GET /api/admin/store/catalog` response, merged across every configured
 /// registry. `registryUrl` and the top-level `error` describe the OFFICIAL
 /// registry, which is the only one an older client knew about.
-pub fn enriched(state: &SharedState, fetched: &[super::registries::Fetched]) -> Value {
+pub fn enriched(
+    state: &SharedState,
+    sup: &Supervisor,
+    fetched: &[super::registries::Fetched],
+) -> Value {
     let manifests = kroma_module_kernel::manifests(state);
-    let installed = |id: &str| manifests.iter().find(|m| m.id == id);
     let entries: Vec<Value> = fetched
         .iter()
         .flat_map(|f| f.modules.iter().map(move |m| (m, f.registry.name.as_str())))
-        .map(|(m, source)| row::store_row(m, source, installed(&m.id)))
+        .map(|(m, source)| row::store_row(m, source, installed_as(m, &manifests, sup)))
         .collect();
     let official = fetched.iter().find(|f| f.registry.official);
     json!({
@@ -175,6 +184,18 @@ pub fn enriched(state: &SharedState, fetched: &[super::registries::Fetched]) -> 
         "registries": super::registries::status(fetched),
         "modules": entries,
         "setup": super::registries::setup_offer(fetched),
+    })
+}
+
+fn installed_as<'a>(
+    m: &CatalogModule,
+    manifests: &'a [ModuleManifest],
+    sup: &Supervisor,
+) -> Option<row::Installed<'a>> {
+    let manifest = manifests.iter().find(|installed| installed.id == m.id)?;
+    Some(row::Installed {
+        manifest,
+        update_waits: update_waits(m, manifest, &sup.origin(&m.id)),
     })
 }
 
@@ -203,6 +224,7 @@ pub(super) fn test_module(id: &str, version: &str) -> CatalogModule {
         declaration: Declaration::default(),
         ui: kroma_module_manifest::Ui::new(),
         newest: None,
+        registry: String::new(),
     }
 }
 
@@ -214,6 +236,7 @@ pub struct Declaration {
     pub storage: Option<Storage>,
     pub settings: Option<SettingsScope>,
     pub helpers: Option<std::collections::BTreeMap<String, Helper>>,
+    pub contributes: Option<Vec<Contribution>>,
 }
 
 impl Declaration {
@@ -223,6 +246,7 @@ impl Declaration {
             storage: self.storage.as_ref(),
             settings: self.settings.as_ref(),
             helpers: self.helpers.as_ref(),
+            contributes: self.contributes.as_deref(),
         }
     }
 }

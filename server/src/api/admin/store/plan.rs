@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use anyhow::{anyhow, bail, Result};
-use kroma_module_supervisor::Supervisor;
+use kroma_module_supervisor::{Origin, Supervisor};
 use serde_json::{json, Map, Value};
 
 use super::catalog::{self, CatalogModule};
@@ -300,11 +300,13 @@ pub(super) fn first_new<'a>(plan: &[Planned<'a>]) -> Option<&'a str> {
         .map(|p| p.entry.id.as_str())
 }
 
-fn plan_row(p: &Planned<'_>) -> Value {
+fn plan_row(p: &Planned<'_>, origin: &Origin) -> Value {
     let mut row = row_base(p.entry);
+    let elsewhere = p.installed.is_some() && !catalog::listed_where_installed(p.entry, origin);
     row.insert("installedVersion".into(), json!(p.installed));
     row.insert("requested".into(), json!(p.requested));
     row.insert("widensPermissions".into(), json!(p.widens));
+    row.insert("installedElsewhere".into(), json!(elsewhere));
     Value::Object(row)
 }
 
@@ -342,7 +344,11 @@ pub async fn plan_view(
     let (optional, missing) = planner.optional();
     Ok(json!({
         "requested": root_id,
-        "modules": planner.plan.iter().map(plan_row).collect::<Vec<_>>(),
+        "modules": planner
+            .plan
+            .iter()
+            .map(|p| plan_row(p, &sup.origin(&p.entry.id)))
+            .collect::<Vec<_>>(),
         "optional": optional,
         "missing": missing,
         "totalSize": total,
@@ -658,7 +664,8 @@ mod tests {
             Vec::new(),
         );
         p.roots(&["tv.x.app"]).unwrap();
-        let rows: Vec<Value> = p.plan.iter().map(plan_row).collect();
+        let uploaded = installed_from(json!({ "kind": "upload", "installedAt": 0 }));
+        let rows: Vec<Value> = p.plan.iter().map(|row| plan_row(row, &uploaded)).collect();
         assert_eq!(rows[0].get("id").and_then(Value::as_str), Some("tv.x.lib"));
         assert!(rows[0].get("installedVersion").unwrap().is_null());
         assert_eq!(
@@ -674,12 +681,41 @@ mod tests {
             Some(true)
         );
         assert_eq!(rows[1].get("size").and_then(Value::as_u64), Some(10));
+        assert_eq!(rows[0]["installedElsewhere"], false);
+        assert_eq!(rows[1]["installedElsewhere"], true);
 
         let brief = plan_brief(&p.plan);
         let first = &brief.as_array().unwrap()[0];
         assert_eq!(first.get("id").and_then(Value::as_str), Some("tv.x.lib"));
         assert!(first.get("installedVersion").is_none());
         assert_eq!(entry_brief(&modules[1]), *first);
+    }
+
+    fn installed_from(origin: Value) -> Origin {
+        serde_json::from_value(origin).unwrap()
+    }
+
+    #[test]
+    fn a_plan_row_says_when_the_installed_copy_came_from_another_catalog() {
+        let catalog = "https://theirs.example/modules.json";
+        let modules = vec![CatalogModule {
+            registry: catalog.into(),
+            ..module("tv.x.app", "1.0.0")
+        }];
+        let mut p = Planner::with_present(
+            &modules,
+            HashMap::from([("tv.x.app".to_string(), "0.9.0".to_string())]),
+            Vec::new(),
+        );
+        p.roots(&["tv.x.app"]).unwrap();
+        let same =
+            installed_from(json!({ "kind": "registry", "installedAt": 0, "registry": catalog }));
+        let uploaded = installed_from(json!({ "kind": "upload", "installedAt": 0 }));
+
+        let elsewhere = |origin| plan_row(&p.plan[0], origin)["installedElsewhere"].as_bool();
+
+        assert_eq!(elsewhere(&same), Some(false));
+        assert_eq!(elsewhere(&uploaded), Some(true));
     }
 
     #[test]

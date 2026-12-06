@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::{CoreScope, Helper, ModuleManifest, Permissions, SettingsScope, Storage};
+use crate::{Contribution, CoreScope, Helper, ModuleManifest, Permissions, SettingsScope, Storage};
 
 /// What a version declares it may do and reach, read off a catalog row or a
 /// bundle's manifest. A part left `None` is one the declaration does not state.
@@ -12,6 +12,7 @@ pub struct Declared<'a> {
     pub storage: Option<&'a Storage>,
     pub settings: Option<&'a SettingsScope>,
     pub helpers: Option<&'a BTreeMap<String, Helper>>,
+    pub contributes: Option<&'a [Contribution]>,
 }
 
 impl<'a> Declared<'a> {
@@ -21,30 +22,52 @@ impl<'a> Declared<'a> {
             storage: manifest.storage.as_ref(),
             settings: manifest.settings.as_ref(),
             helpers: Some(&manifest.helpers),
+            contributes: Some(&manifest.contributes),
         }
     }
 
     /// Whether this asks for anything `installed` was not granted: a permission,
-    /// a table or column of the core database, or a core setting to write. A
-    /// part this declaration does not state widens nothing. An installed module
-    /// with no `storage` reached none of the core database and one with no
-    /// `settings` writes none, while one with no `permissions` predates the
-    /// field and is not compared.
+    /// a table or column of the core database, a table to adopt from it, a core
+    /// setting to read or write, or a point to answer. A part this declaration
+    /// does not state widens nothing. An installed module with no
+    /// `permissions` was granted none, one with no `storage` reached none of
+    /// the core database and one with no `settings` reaches no setting.
     pub fn widens(&self, installed: &ModuleManifest) -> bool {
-        let permissions = matches!(
-            (self.permissions, installed.permissions.as_ref()),
-            (Some(offered), Some(granted)) if offered.widens(granted)
-        );
-        let no_core = CoreScope::default();
-        let granted_core = installed.storage.as_ref().map_or(&no_core, |s| &s.core);
-        let core = self
+        let no_permissions = Permissions::default();
+        let granted = installed.permissions.as_ref().unwrap_or(&no_permissions);
+        let permissions = self
+            .permissions
+            .is_some_and(|offered| offered.widens(granted));
+        let no_storage = Storage::default();
+        let held = installed.storage.as_ref().unwrap_or(&no_storage);
+        let storage = self
             .storage
-            .is_some_and(|offered| core_widens(&offered.core, granted_core));
-        let settings = self
-            .settings
-            .is_some_and(|offered| offered.writes_beyond(installed.settings.as_ref()));
-        permissions || core || settings
+            .is_some_and(|offered| storage_widens(offered, held));
+        let settings = self.settings.is_some_and(|offered| {
+            offered.writes_beyond(installed.settings.as_ref())
+                || offered.reads_beyond(installed.settings.as_ref())
+        });
+        let points = self
+            .contributes
+            .is_some_and(|offered| answers_beyond(offered, &installed.contributes));
+        permissions || storage || settings || points
     }
+}
+
+fn storage_widens(offered: &Storage, held: &Storage) -> bool {
+    core_widens(&offered.core, &held.core)
+        || offered
+            .adopt
+            .iter()
+            .any(|table| !held.adopt.contains(table))
+}
+
+fn answers_beyond(offered: &[Contribution], held: &[Contribution]) -> bool {
+    offered.iter().any(|asked| {
+        !held
+            .iter()
+            .any(|answered| answered.point == asked.point && answered.id == asked.id)
+    })
 }
 
 fn core_widens(offered: &CoreScope, granted: &CoreScope) -> bool {
@@ -137,10 +160,69 @@ mod tests {
     }
 
     #[test]
-    fn reading_a_new_setting_widens_nothing() {
-        let offered = manifest(json!({ "settings": { "read": ["namingCase", "libraries"] } }));
+    fn reading_a_new_setting_widens_the_declaration() {
+        let offered =
+            manifest(json!({ "settings": { "read": ["namingCase", "remoteAccessToken"] } }));
 
-        assert!(!Declared::of(&offered).widens(&acquisition()));
+        assert!(Declared::of(&offered).widens(&acquisition()));
+    }
+
+    #[test]
+    fn a_permissions_block_widens_a_module_that_declared_none() {
+        let installed = manifest(json!({}));
+        let offered = manifest(json!({
+            "permissions": { "net": { "connect": [{ "purpose": "a", "to": ["public", "lan"] }] } }
+        }));
+
+        assert!(Declared::of(&offered).widens(&installed));
+    }
+
+    #[test]
+    fn an_empty_permissions_block_widens_nothing_over_a_module_that_declared_none() {
+        let installed = manifest(json!({}));
+
+        assert!(!Declared::of(&manifest(json!({ "permissions": {} }))).widens(&installed));
+    }
+
+    #[test]
+    fn adopting_a_new_table_widens_the_declaration() {
+        let installed = manifest(json!({ "storage": { "adopt": ["indexers"] } }));
+        let offered = manifest(json!({ "storage": { "adopt": ["indexers", "download_clients"] } }));
+
+        assert!(Declared::of(&offered).widens(&installed));
+        assert!(!Declared::of(&installed).widens(&installed));
+    }
+
+    #[test]
+    fn answering_a_new_point_widens_the_declaration() {
+        let installed = manifest(json!({ "contributes": [{ "point": "importer" }] }));
+        let offered = manifest(json!({
+            "contributes": [{ "point": "importer", "version": 2 }, { "point": "network-policy" }]
+        }));
+
+        assert!(Declared::of(&offered).widens(&installed));
+    }
+
+    #[test]
+    fn answering_a_point_under_a_new_instance_widens_the_declaration() {
+        let installed = manifest(
+            json!({ "contributes": [{ "point": "tv.kroma.torrents/client", "id": "a" }] }),
+        );
+        let offered = manifest(
+            json!({ "contributes": [{ "point": "tv.kroma.torrents/client", "id": "b" }] }),
+        );
+
+        assert!(Declared::of(&offered).widens(&installed));
+    }
+
+    #[test]
+    fn a_new_major_or_one_point_fewer_widens_nothing() {
+        let installed = manifest(json!({
+            "contributes": [{ "point": "importer" }, { "point": "home-row", "id": "airing" }]
+        }));
+        let offered = manifest(json!({ "contributes": [{ "point": "importer", "version": 2 }] }));
+
+        assert!(!Declared::of(&offered).widens(&installed));
     }
 
     #[test]

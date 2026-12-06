@@ -1,7 +1,10 @@
 //! The environment a program a module starts inherits: what a process needs to
 //! run and reach the network, and nothing of the server's own configuration.
+//! And the variables of the server a module itself is handed.
 
 use std::ffi::OsString;
+
+use kroma_module_manifest::ModuleManifest;
 
 const PASSED: [&str; 26] = [
     "PATH",
@@ -47,13 +50,7 @@ where
         .iter()
         .find(|(name, _)| name == PASSTHROUGH_VAR)
         .and_then(|(_, value)| value.to_str())
-        .map(|list| {
-            list.split(',')
-                .map(str::trim)
-                .filter(|name| !name.is_empty())
-                .map(str::to_string)
-                .collect()
-        })
+        .map(|list| names_in(list).map(str::to_string).collect())
         .unwrap_or_default();
     parent
         .into_iter()
@@ -62,6 +59,33 @@ where
                 .is_some_and(|name| is_passed(name) || extra.iter().any(|e| e == name))
         })
         .collect()
+}
+
+pub(crate) fn handed_to_module(name: &str) -> Option<OsString> {
+    let passthrough = std::env::var(PASSTHROUGH_VAR).ok();
+    named_for_modules(name, passthrough.as_deref())
+        .then(|| std::env::var_os(name))
+        .flatten()
+}
+
+pub(crate) fn module_env(manifest: &ModuleManifest) -> Vec<(String, String)> {
+    manifest
+        .permissions
+        .iter()
+        .flat_map(|permissions| permissions.env.iter())
+        .filter_map(|name| Some((name.clone(), handed_to_module(name)?.into_string().ok()?)))
+        .collect()
+}
+
+fn named_for_modules(name: &str, passthrough: Option<&str>) -> bool {
+    MODULE_SETTINGS.contains(&name)
+        || passthrough.is_some_and(|list| names_in(list).any(|named| named == name))
+}
+
+fn names_in(list: &str) -> impl Iterator<Item = &str> {
+    list.split(',')
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
 }
 
 fn is_passed(name: &str) -> bool {
@@ -133,5 +157,23 @@ mod tests {
         ]));
 
         assert_eq!(names(&kept), ["CUDA_VISIBLE_DEVICES", "HF_HOME"]);
+    }
+
+    #[test]
+    fn a_module_is_handed_a_module_setting_or_a_variable_the_operator_named() {
+        let named = Some("CUDA_VISIBLE_DEVICES, HF_HOME");
+
+        assert!(named_for_modules("KROMA_EMBED_MODEL_DIR", None));
+        assert!(named_for_modules("HF_HOME", named));
+    }
+
+    #[test]
+    fn a_module_is_never_handed_the_servers_own_variables() {
+        let named = Some("HF_HOME");
+
+        assert!(!named_for_modules("KROMA_OIDC_CLIENT_SECRET", named));
+        assert!(!named_for_modules("KROMA_TMDB_API_KEY", None));
+        assert!(!named_for_modules("HOME", named));
+        assert!(!named_for_modules("PATH", None));
     }
 }

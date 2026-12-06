@@ -105,6 +105,7 @@ async fn install_verified(
             Some(&verified.id),
             kroma_module_supervisor::Source {
                 signer: verified.signer.as_deref(),
+                registry: Some(&verified.registry),
                 ..kroma_module_supervisor::Source::registry(
                     &verified.url,
                     verified.official,
@@ -123,7 +124,20 @@ async fn run_unattended(sup: &Arc<Supervisor>, op: &Op, plan: &[Planned<'_>]) ->
         tracing::info!(module = %id, "an update would install this module, so it waits for an operator to accept it from the install plan");
         return Err(AsksForMore { id: id.to_string() }.into());
     }
+    if let Some(entry) = first_moved(sup, plan) {
+        tracing::info!(module = %entry.id, "another catalog than the one this module came from lists the update, so it waits for an operator to accept it from the install plan");
+        return Err(AsksForMore {
+            id: entry.id.clone(),
+        }
+        .into());
+    }
     run_plan(sup, op, plan, Unattended::Yes).await.map(|_| ())
+}
+
+fn first_moved<'a>(sup: &Supervisor, plan: &[Planned<'a>]) -> Option<&'a CatalogModule> {
+    plan.iter()
+        .map(|p| p.entry)
+        .find(|entry| !catalog::listed_where_installed(entry, &sup.origin(&entry.id)))
 }
 
 /// Fetch `id` from the registry again and unpack it over the installed copy.
@@ -146,6 +160,12 @@ pub async fn reinstall(state: &SharedState, sup: &Arc<Supervisor>, id: &str) -> 
         bail!(
             "'{id}' {current} is installed, and the newest version this server runs is {}; reinstalling would downgrade it",
             entry.version
+        );
+    }
+    if !catalog::listed_where_installed(entry, &sup.origin(id)) {
+        bail!(
+            "'{id}' did not come from {}, so it is not reinstalled from there; install it from the store to accept that source",
+            entry.registry
         );
     }
     let verified = verified_artifact(sup, entry, &|_, _| {}).await?;
@@ -324,7 +344,7 @@ mod tests {
     use crate::api::admin::store::catalog::{self, Artifact, CatalogModule, Declaration};
     use crate::api::admin::store::events::Op;
     use crate::api::admin::store::plan::Planner;
-    use crate::api::test_support::test_app;
+    use crate::api::test_support::{installed_module, test_app};
     use kroma_module_manifest::{Declared, Dependency, ModuleManifest};
     use kroma_module_supervisor::{Accept, AsksForMore};
 
@@ -416,6 +436,7 @@ mod tests {
         let verified = Verified {
             id: "com.example.demo".into(),
             official: false,
+            registry: String::new(),
             declaration: Declaration::default(),
             url: "https://x/demo.kmod".into(),
             bytes: b"not a bundle".to_vec(),
@@ -440,6 +461,22 @@ mod tests {
         let held = held.unwrap_err();
         assert!(held.downcast_ref::<AsksForMore>().is_some(), "{held:#}");
         assert!(t.supervisor.installed_manifests().is_empty());
+    }
+
+    #[tokio::test]
+    async fn an_unattended_plan_does_not_replace_a_module_no_catalog_installed() {
+        let t = test_app();
+        installed_module(&t, "tv.kroma.torrents", r#", "library": true"#);
+        let modules = [offered("0.7.0")];
+        let mut planner = Planner::new(&t.state, &modules);
+        planner.roots(&["tv.kroma.torrents"]).unwrap();
+        let op = Op::begin(&t.state, "update", "", serde_json::Value::Null);
+
+        let held = run_unattended(&t.supervisor, &op, &planner.plan).await;
+
+        let held = held.unwrap_err();
+        assert!(held.downcast_ref::<AsksForMore>().is_some(), "{held:#}");
+        assert_eq!(t.supervisor.installed_manifests()[0].version, "1.0.0");
     }
 
     #[tokio::test]

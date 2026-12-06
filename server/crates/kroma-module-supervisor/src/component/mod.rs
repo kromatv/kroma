@@ -35,10 +35,11 @@ use tokio::net::UnixListener;
 use tokio::sync::Semaphore;
 
 use super::asked::Watch;
-use super::core_ceiling::within_third_party_ceiling;
+use super::core_ceiling::{leaves_the_address_alone, within_third_party_ceiling};
 use super::gateway::{serve_gateway, ModulePolicy, Running};
 use super::lifecycle::Proc;
 use super::private_folder::private_folder;
+use super::program_env::module_env;
 use super::{Endpoint, Supervisor, HELPERS_DIR};
 
 const DEFAULT_MEMORY_MIB: u32 = 512;
@@ -66,11 +67,14 @@ impl Supervisor {
         let manifest: ModuleManifest = self
             .manifest_on_disk(id)
             .ok_or_else(|| anyhow::anyhow!("'{id}' has no readable manifest"))?;
-        let first_party = self.origin(id).official;
-        if !first_party {
+        let origin = self.origin(id);
+        if !origin.official {
             within_third_party_ceiling(id, &manifest)?;
         }
-        Ok((manifest, first_party))
+        if !origin.official && !origin.dev {
+            leaves_the_address_alone(id, &manifest)?;
+        }
+        Ok((manifest, origin.official))
     }
 
     /// Serve an installed component on the module's socket.
@@ -123,7 +127,7 @@ impl Supervisor {
                 }
             })
         };
-        if let Some(kept_in) = &kept_in {
+        if let (true, Some(kept_in)) = (first_party, &kept_in) {
             self.adopt_declared_tables(id, storage.as_ref(), kept_in);
         }
         let gateway = Gateway {
@@ -197,11 +201,7 @@ impl Supervisor {
                 env.push((name.to_string(), value));
             }
         }
-        for name in manifest.permissions.iter().flat_map(|p| p.env.iter()) {
-            if let Ok(value) = std::env::var(name) {
-                env.push((name.clone(), value));
-            }
-        }
+        env.extend(module_env(&manifest));
         let needs = manifest.component;
         let instances = needs.instances.unwrap_or(1).clamp(1, MAX_INSTANCES);
         let pool = Arc::new(Pool {

@@ -38,6 +38,10 @@ pub struct Origin {
     /// existed, which reads as "not known to be official".
     #[serde(default)]
     pub official: bool,
+    /// The address of the catalog that listed it, when it came from one. Absent
+    /// in a record written before this existed, which names no catalog.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub registry: Option<String>,
     /// The sha256 of the component the host installed, which it must match to
     /// start.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -62,6 +66,8 @@ pub struct Source<'a> {
     pub url: Option<&'a str>,
     /// The catalog that listed it was the official one.
     pub official: bool,
+    /// The address of the catalog that listed it.
+    pub registry: Option<&'a str>,
     /// The `ed25519-<base64>` key whose signature over the artifact was
     /// verified, recorded as the module's pin.
     pub signer: Option<&'a str>,
@@ -78,6 +84,7 @@ impl<'a> Source<'a> {
             kind: "registry",
             url: Some(url),
             official,
+            registry: None,
             signer: None,
             accept,
             dev: false,
@@ -91,6 +98,7 @@ impl<'a> Source<'a> {
             kind: if url.is_some() { "url" } else { "upload" },
             url,
             official: false,
+            registry: None,
             signer: None,
             accept: Accept::Anything,
             dev: false,
@@ -104,15 +112,16 @@ pub enum Accept<'a> {
     /// They read the bundle's own declaration, or it comes from no catalog.
     Anything,
     /// They read this declaration on its catalog row, so the bundle must say the
-    /// same: its `permissions`, the core tables of its `storage`, its `settings`
-    /// and its `helpers`. A part the row leaves out admits only a bundle that
-    /// leaves it out or leaves it empty.
+    /// same: its `permissions`, the core tables of its `storage`, its `settings`,
+    /// its `helpers` and the points it answers. A part the row leaves out admits
+    /// only a bundle that leaves it out or leaves it empty.
     Exactly(Declared<'a>),
     /// Nobody is looking, so the bundle may ask for no more than what is
-    /// installed: no wider `permissions`, no key in `settings.write` the installed
-    /// version did not declare, and the same declaration as its catalog row when
-    /// it has one. A module that is not installed yet asks for everything it
-    /// declares. Refused with [`AsksForMore`].
+    /// installed: no wider `permissions`, no core table to reach or adopt, no
+    /// setting or point the installed version did not declare, and the same
+    /// declaration as its catalog row when it has one. A module that is not
+    /// installed yet asks for everything it declares. Refused with
+    /// [`AsksForMore`].
     NoWider(Option<Declared<'a>>),
 }
 
@@ -153,6 +162,7 @@ impl Origin {
             bin: None,
             local_build: false,
             official: false,
+            registry: None,
             component_sha256: None,
             signer: None,
             dev: false,
@@ -206,6 +216,7 @@ impl Supervisor {
             bin: stamp_of(&component),
             local_build: false,
             official: source.official,
+            registry: source.registry.map(str::to_string),
             component_sha256: std::fs::read(&component).ok().map(|wasm| sha256_hex(&wasm)),
             signer: source.signer.map(str::to_string),
             dev: source.dev,

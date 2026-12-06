@@ -10,9 +10,12 @@ const HOST_TOKEN: &str = "test-host-token";
 
 const BRIDGE: &str = "tv.kroma.bridge";
 
-const CORE_ONLY: [&str; 7] = [
+const CORE_ONLY: [&str; 10] = [
     "smtpPassword",
+    "smtpHost",
     "llmApiKey",
+    "llmBaseUrl",
+    "llmProviders",
     "notifications.vapid.privateKey",
     "notifications.apns.keyP8",
     "notifications.fcm.serviceAccount",
@@ -89,18 +92,18 @@ async fn a_module_cannot_read_a_preference_it_did_not_declare() {
     store(
         &t,
         &[
-            ("smtpHost", json!("mail.example")),
+            ("serverName", json!("Home")),
             ("vpnWgConfig", json!("[Interface]")),
         ],
     );
 
-    let (host_status, host) = read(&t, &token, "smtpHost").await;
+    let (host_status, host) = read(&t, &token, "serverName").await;
     let (wg_status, wg) = read(&t, &token, "vpnWgConfig").await;
 
     assert_eq!(host_status, StatusCode::FORBIDDEN);
     assert_eq!(
         host["error"],
-        r#"settings.read: "smtpHost" is not declared; add it to settings.read in module.json"#
+        r#"settings.read: "serverName" is not declared; add it to settings.read in module.json"#
     );
     assert_eq!(
         wg_status,
@@ -146,11 +149,14 @@ async fn a_credential_the_core_keeps_is_refused_even_to_a_module_that_declares_i
         assert!(!body.to_string().contains("stored-"), "{key} leaked");
     }
     let (write_status, _) = write(&t, &token, json!({ "smtpPassword": "mine now" })).await;
+    let (host_status, _) = write(&t, &token, json!({ "smtpHost": "mail.example.test" })).await;
     assert_eq!(write_status, StatusCode::FORBIDDEN);
     assert_eq!(
         t.state.settings.get("smtpPassword"),
         json!("stored-smtpPassword")
     );
+    assert_eq!(host_status, StatusCode::FORBIDDEN);
+    assert_eq!(t.state.settings.get("smtpHost"), json!("stored-smtpHost"));
 }
 
 #[tokio::test]

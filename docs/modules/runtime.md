@@ -42,8 +42,12 @@ The component's environment holds only what the host puts there:
 | `KROMA_MODULE_LOG`, `RUST_LOG` | the server's log filters, when it has them |
 | `KROMA_MODULE_ROLE` | `primary` or `worker`; see [Instances](#instances). A runtime that finds none runs its whole startup itself, as a server from before roles expects |
 
-It also holds each variable `permissions.env` names, when the server has it.
-The runtime reads these, and a module reads them only for a reason of its own.
+It also holds each variable `permissions.env` names that the server hands a
+module, when the server has it: a module setting it knows
+(`KROMA_EMBED_MODEL_DIR`), or a variable the operator lists in
+`KROMA_MODULE_ENV`. Any other name stays empty, and so does every variable of
+the server's own. The runtime reads these, and a module reads them only for a
+reason of its own.
 
 ## When the hooks run
 
