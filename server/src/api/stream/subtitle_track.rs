@@ -60,10 +60,7 @@ pub(super) async fn subtitles(
         abs,
         index,
     };
-    if let Some(bytes) = beside(&state, &asked).await {
-        return vtt_response(bytes);
-    }
-    match embedded(&state, &asked).await {
+    match found(&state, &asked).await {
         Ok(Some(bytes)) => vtt_response(bytes),
         Ok(None) => json_error(
             StatusCode::NOT_FOUND,
@@ -77,6 +74,13 @@ struct Asked<'a> {
     item: &'a MediaItem,
     abs: &'a str,
     index: usize,
+}
+
+async fn found(state: &SharedState, asked: &Asked<'_>) -> Result<Option<Vec<u8>>, Response> {
+    if let Some(bytes) = beside(state, asked).await {
+        return Ok(Some(bytes));
+    }
+    embedded(state, asked).await
 }
 
 async fn beside(state: &SharedState, asked: &Asked<'_>) -> Option<Vec<u8>> {
