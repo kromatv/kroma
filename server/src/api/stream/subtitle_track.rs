@@ -46,59 +46,78 @@ pub(super) async fn subtitles(
     MediaViewer(viewer): MediaViewer,
     Path((id, track)): Path<(String, String)>,
 ) -> Response {
-    let index: usize = match track.trim_end_matches(".vtt").parse() {
-        Ok(n) => n,
-        Err(_) => return json_error(StatusCode::BAD_REQUEST, "invalid subtitle index"),
+    let Ok(index) = track.trim_end_matches(".vtt").parse::<usize>() else {
+        return json_error(StatusCode::BAD_REQUEST, "invalid subtitle index");
     };
-
     let Some(item) = load_item(&state, &viewer, id).await else {
         return visibility::out_of_scope();
     };
-    let Some(abs) = item.abs_path.clone() else {
+    let Some(abs) = item.abs_path.as_deref() else {
         return json_error(StatusCode::NOT_FOUND, "no media file for item");
     };
-
-    if let Some(nth) = index.checked_sub(item.subtitles.len()) {
-        if let Some(bytes) = nth_beside(&state, &abs, nth).await {
-            return vtt_response(bytes);
-        }
-    }
-
-    // Extracting a text subtitle reads the whole file (cues are interleaved), so
-    // cache per (file, mtime, track). Computing the key stats the file, which on a
-    // slow mount would block the tokio worker.
-    let data_dir = state.config.data_dir.clone();
-    let cache = {
-        let (abs, data_dir) = (abs.clone(), data_dir.clone());
-        match tokio::task::spawn_blocking(move || subtitles::cache_path(&data_dir, &abs, index))
-            .await
-        {
-            Ok(p) => p,
-            Err(_) => return json_error(StatusCode::INTERNAL_SERVER_ERROR, "subtitle cache error"),
-        }
+    let asked = Asked {
+        item: &item,
+        abs,
+        index,
     };
-    if let Ok(bytes) = tokio::fs::read(&cache).await {
+    if let Some(bytes) = beside(&state, &asked).await {
         return vtt_response(bytes);
+    }
+    match embedded(&state, &asked).await {
+        Ok(Some(bytes)) => vtt_response(bytes),
+        Ok(None) => json_error(
+            StatusCode::NOT_FOUND,
+            "subtitle unavailable (image-based or missing)",
+        ),
+        Err(response) => response,
+    }
+}
+
+struct Asked<'a> {
+    item: &'a MediaItem,
+    abs: &'a str,
+    index: usize,
+}
+
+async fn beside(state: &SharedState, asked: &Asked<'_>) -> Option<Vec<u8>> {
+    let nth = asked.index.checked_sub(asked.item.subtitles.len())?;
+    nth_beside(state, asked.abs, nth).await
+}
+
+async fn embedded(state: &SharedState, asked: &Asked<'_>) -> Result<Option<Vec<u8>>, Response> {
+    let data_dir = state.config.data_dir.clone();
+    let cache = cache_path(&data_dir, asked).await?;
+    if let Ok(bytes) = tokio::fs::read(&cache).await {
+        return Ok(Some(bytes));
     }
     // Cache miss: demux once and warm every text track. The per-file lock joins an
     // extraction already in flight instead of demuxing in parallel.
-    warm_every_track(&item, &abs, &data_dir).await;
+    warm_every_track(asked.item, asked.abs, &data_dir).await;
     if let Ok(bytes) = tokio::fs::read(&cache).await {
-        return vtt_response(bytes);
+        return Ok(Some(bytes));
     }
     // `item.subtitles` metadata can be empty or stale, so the batch pass may not have
     // covered this index; extract it alone, codec-agnostically.
-    if let Some(bytes) = extract_webvtt(&abs, index).await {
-        if let Some(dir) = cache.parent() {
-            let _ = tokio::fs::create_dir_all(dir).await;
-        }
-        let _ = tokio::fs::write(&cache, &bytes).await;
-        return vtt_response(bytes);
+    Ok(extracted_alone(asked, &cache).await)
+}
+
+async fn cache_path(
+    data_dir: &std::path::Path,
+    asked: &Asked<'_>,
+) -> Result<std::path::PathBuf, Response> {
+    let (abs, data_dir, index) = (asked.abs.to_string(), data_dir.to_path_buf(), asked.index);
+    tokio::task::spawn_blocking(move || subtitles::cache_path(&data_dir, &abs, index))
+        .await
+        .map_err(|_| json_error(StatusCode::INTERNAL_SERVER_ERROR, "subtitle cache error"))
+}
+
+async fn extracted_alone(asked: &Asked<'_>, cache: &std::path::Path) -> Option<Vec<u8>> {
+    let bytes = extract_webvtt(asked.abs, asked.index).await?;
+    if let Some(dir) = cache.parent() {
+        let _ = tokio::fs::create_dir_all(dir).await;
     }
-    json_error(
-        StatusCode::NOT_FOUND,
-        "subtitle unavailable (image-based or missing)",
-    )
+    let _ = tokio::fs::write(cache, &bytes).await;
+    Some(bytes)
 }
 
 async fn warm_every_track(item: &MediaItem, abs: &str, data_dir: &std::path::Path) {

@@ -87,7 +87,13 @@ pub fn upsert_subscription(pool: &Pool, sub: &NewSubscription, now_ms: i64) -> R
             now_ms
         ],
     )?;
-    tx.execute(
+    keep_newest(&tx, sub)?;
+    tx.commit()?;
+    Ok(())
+}
+
+fn keep_newest(conn: &Connection, sub: &NewSubscription) -> Result<()> {
+    conn.execute(
         "DELETE FROM push_subscriptions WHERE user_id = ?1 AND id NOT IN ( \
            SELECT id FROM push_subscriptions WHERE user_id = ?1 \
            ORDER BY (transport = ?2 AND endpoint = ?3) DESC, \
@@ -100,7 +106,6 @@ pub fn upsert_subscription(pool: &Pool, sub: &NewSubscription, now_ms: i64) -> R
             KEPT_PER_USER
         ],
     )?;
-    tx.commit()?;
     Ok(())
 }
 
