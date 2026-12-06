@@ -3,6 +3,7 @@
 use kroma_domain::Chapter;
 use rusqlite::OptionalExtension;
 
+use crate::text_pairs::text_pairs;
 use crate::{Pool, Result, params};
 
 /// Replaces the chapters kept for `file_id`. An empty list is kept too: it says
@@ -33,13 +34,11 @@ pub fn file_chapters(pool: &Pool, file_id: &str) -> Result<Option<Vec<Chapter>>>
 /// Every probed file with no chapters kept, as `(file_id, abs_path)`: the files
 /// probed before chapters were kept.
 pub fn files_without_chapters(pool: &Pool) -> Result<Vec<(String, String)>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
+    text_pairs(
+        pool,
         "SELECT f.id, f.abs_path FROM files f WHERE f.probed = 1 \
          AND NOT EXISTS (SELECT 1 FROM file_chapters c WHERE c.file_id = f.id)",
-    )?;
-    let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
-    Ok(rows.collect::<rusqlite::Result<_>>()?)
+    )
 }
 
 #[cfg(test)]
