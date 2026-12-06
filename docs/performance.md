@@ -24,10 +24,16 @@ list of placeholders collapsed to `?…`. No parameter value is ever recorded. I
 time runs from its first step to its reset, so it includes the rows being read
 out.
 
-The kinds overlap (a span holds the SQL it ran), so they are never summed. A
-request's `Server-Timing` header carries one entry per kind, the route it
-matched (`scope;desc=`), and its total, so the browser's network panel shows
-them.
+The kinds overlap (a span holds the SQL it ran), so they are never summed. In
+a development build (`bun run dev`, `cargo run`), a request's `Server-Timing`
+header carries one entry per kind, the route it matched (`scope;desc=`), and
+its total, so the browser's network panel shows them. A release build sends no
+`Server-Timing`, because the work a request did tells any caller what the
+server found, such as whether a name has an account. **Admin → Performance** shows
+the same measurements.
+
+A scope is named by its method and its route. A method other than `GET`,
+`POST`, `PUT`, `PATCH`, `DELETE`, `HEAD` and `OPTIONS` is named `OTHER`.
 
 ## History
 

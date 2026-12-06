@@ -1,25 +1,38 @@
-//! One profiling scope per API request: named by its route, closed with its
-//! status and body size, and reported back in `Server-Timing`.
+//! One profiling scope per API request: named by its method and route, closed
+//! with its status and body size, and reported back in `Server-Timing` by a
+//! development build.
 
 use std::sync::Arc;
 
 use axum::body::HttpBody;
 use axum::extract::{MatchedPath, OriginalUri, Request, State};
-use axum::http::HeaderValue;
 use axum::http::header::HeaderName;
+use axum::http::{HeaderValue, Method};
 use axum::middleware::Next;
 use axum::response::Response;
 use kroma_module_supervisor::Supervisor;
+use kroma_perf::Finished;
 
 const SERVER_TIMING: HeaderName = HeaderName::from_static("server-timing");
 const TIMING_ALLOW_ORIGIN: HeaderName = HeaderName::from_static("timing-allow-origin");
 const NAMED_BY_MODULE: [&str; 2] = ["/api/module/", "/api/admin/m/"];
+const BUILD: Build = if cfg!(debug_assertions) {
+    Build::Development
+} else {
+    Build::Release
+};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Build {
+    Development,
+    Release,
+}
 
 /// Runs the request inside its own scope. Every statement, span and measured
 /// call it makes, on its task or on a thread it carried the scope to, counts
 /// toward it. A module's route is named after the module only while it runs,
-/// so an id made up in a URL never becomes an entry. Switched off, it only
-/// forwards.
+/// and a method outside the standard ones is named `OTHER`, so nothing made up
+/// in a request becomes an entry. Switched off, it only forwards.
 pub async fn profile(
     State(supervisor): State<Arc<Supervisor>>,
     req: Request,
@@ -27,18 +40,42 @@ pub async fn profile(
 ) -> Response {
     let profiler = kroma_perf::profiler();
     let route = route_of(&req, |id| supervisor.is_running(id));
-    let Some(scope) = profiler.request(req.method().as_str(), &route) else {
+    let Some(scope) = profiler.request(method_name(req.method()), &route) else {
         return next.run(req).await;
     };
     let mut response = scope.clone().run(next.run(req)).await;
     let bytes = response.body().size_hint().exact();
     let finished = profiler.finish(&scope, Some(response.status().as_u16()), bytes);
+    report(&mut response, &finished, BUILD);
+    response
+}
+
+fn report(response: &mut Response, finished: &Finished, build: Build) {
+    if build == Build::Release {
+        return;
+    }
     let headers = response.headers_mut();
     if let Ok(value) = HeaderValue::from_str(&finished.server_timing()) {
         headers.insert(SERVER_TIMING, value);
     }
     headers.insert(TIMING_ALLOW_ORIGIN, HeaderValue::from_static("*"));
-    response
+}
+
+static NAMED_METHODS: [Method; 7] = [
+    Method::GET,
+    Method::POST,
+    Method::PUT,
+    Method::PATCH,
+    Method::DELETE,
+    Method::HEAD,
+    Method::OPTIONS,
+];
+
+fn method_name(method: &Method) -> &'static str {
+    NAMED_METHODS
+        .iter()
+        .find(|named| *named == method)
+        .map_or("OTHER", Method::as_str)
 }
 
 fn route_of(req: &Request, running: impl Fn(&str) -> bool) -> String {
@@ -65,15 +102,28 @@ fn module_route<'a>(template: &str, path: &'a str) -> Option<(&'static str, &'a 
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
     use std::sync::{Arc, OnceLock};
+    use std::time::Duration;
 
     use axum::Router;
     use axum::body::Body;
     use axum::extract::Request;
+    use axum::http::Method;
     use axum::middleware::{Next, from_fn};
+    use axum::response::Response;
     use axum::routing::any;
+    use kroma_perf::Finished;
 
-    use super::{module_route, route_of};
+    use super::{Build, method_name, module_route, report, route_of};
+
+    fn finished() -> Finished {
+        Finished {
+            name: "POST /api/auth/reset-request".into(),
+            total: Duration::from_millis(3),
+            kinds: BTreeMap::new(),
+        }
+    }
 
     async fn name_under_api_nest(path: &str) -> String {
         let named = Arc::new(OnceLock::new());
@@ -117,6 +167,33 @@ mod tests {
         );
 
         assert_eq!(named, Some(("/api/module/", "tv.kroma.acquisition")));
+    }
+
+    #[test]
+    fn a_made_up_method_is_named_other() {
+        let made_up = Method::from_bytes(b"M1").unwrap();
+
+        let names = [method_name(&made_up), method_name(&Method::GET)];
+
+        assert_eq!(names, ["OTHER", "GET"]);
+    }
+
+    #[test]
+    fn a_release_build_tells_the_caller_nothing_of_what_a_request_cost() {
+        let mut response = Response::new(Body::empty());
+
+        report(&mut response, &finished(), Build::Release);
+
+        assert!(response.headers().is_empty());
+    }
+
+    #[test]
+    fn a_development_build_answers_with_the_server_timing() {
+        let mut response = Response::new(Body::empty());
+
+        report(&mut response, &finished(), Build::Development);
+
+        assert!(response.headers().contains_key("server-timing"));
     }
 
     #[test]
