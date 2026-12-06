@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import type { CastClientMessage } from '../cast';
 import type { ScreenClientMessage } from '../diagnostics';
+import type { LanClientMessage } from '../lan';
 import type { ServerEvent } from './schemas';
 
 /** Everything a client says up `/api/events`. */
-export type ClientMessage = CastClientMessage | ScreenClientMessage;
+export type ClientMessage = CastClientMessage | ScreenClientMessage | LanClientMessage;
 
 const OPEN = 1;
 

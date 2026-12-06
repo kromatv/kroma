@@ -16,6 +16,7 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { HomeConsentPrompt } from '#tv/app/home-consent-prompt.component';
 import { ARTWORK_SCALE, useArtworkPref, useStoredPref } from '#tv/app/settings/store';
 import { loadDevStack, useDevStackMirror } from './dev-stack';
 import { useDevicePreferences } from './device-preferences';
@@ -264,6 +265,7 @@ export function TvOutlet() {
               {/* Inside the scope, because that is what a dialog needs to take the
                 remote: outside one, `useLockFocusBehind` is a documented no-op and
                 the panel's own buttons never register with a navigator. */}
+              <HomeConsentPrompt />
             </ConfirmHost>
           </FocusScope>
         </Suspense>

@@ -1,0 +1,6 @@
+{
+  "homeReach.allow": "允许",
+  "homeReach.decline": "不允许",
+  "homeReach.message": "服务器上的“{module}”模块请求此电视向这个家庭网络中的 {host} 发送请求。允许后，它以后可以直接发送，不再询问。",
+  "homeReach.title": "允许“{module}”访问这个家中的设备吗？"
+}
