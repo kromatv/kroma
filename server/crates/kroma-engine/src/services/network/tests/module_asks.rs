@@ -127,10 +127,23 @@ fn a_call_only_public_covers_may_not_resolve_to_a_private_address() {
 }
 
 #[test]
-fn a_call_to_a_host_someone_named_may_resolve_to_a_private_address() {
+fn a_call_to_a_host_pattern_may_not_resolve_to_a_private_address() {
     let (network, _pool) = declaring(
-        "network-reach-named",
+        "network-reach-pattern",
         json!([{ "purpose": "download-client", "to": ["client.example"] }]),
+    );
+
+    let answer = NetworkPolicy::decide(&network, "tv.kroma.module", &ask("client.example"));
+
+    assert_eq!(answer.action, NetworkAction::Direct);
+    assert!(!answer.private_allowed);
+}
+
+#[test]
+fn a_call_to_a_host_pattern_beside_the_lan_may_resolve_to_a_private_address() {
+    let (network, _pool) = declaring(
+        "network-reach-pattern-lan",
+        json!([{ "purpose": "download-client", "to": ["lan", "client.example"] }]),
     );
 
     let answer = NetworkPolicy::decide(&network, "tv.kroma.module", &ask("client.example"));
