@@ -36,13 +36,13 @@ function CodeForm({ entry }: Readonly<{ entry: CodeEntryState }>) {
 
 function CodeField({ entry }: Readonly<{ entry: CodeEntryState }>) {
   const t = useT();
-  const { code, status, busy, edit, submit } = entry;
+  const { code, status, busy, edit, complete } = entry;
   return (
     <OtpField.Root
       maxLength={CODE_LENGTH}
       value={code}
       onValueChange={edit}
-      onComplete={(v) => void submit(v)}
+      onComplete={complete}
       physicalKeyboard
       autoFocus
       disabled={busy}
