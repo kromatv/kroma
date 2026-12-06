@@ -36,15 +36,7 @@ function Trigger({ label }: Readonly<SidebarTriggerProps>) {
 
 const handleVariants = sv({
   slots: {
-    root: {
-      absolute: true,
-      top: 0,
-      bottom: 0,
-      w: 16,
-      align: 'center',
-      zIndex: 1,
-      cursor: 'ew-resize',
-    },
+    root: { absolute: true, top: 0, bottom: 0, w: 16, align: 'center', zIndex: 1 },
     line: { w: 2, flex: 1, _hover: { bg: 'borderStrong' } },
   },
   variants: {
@@ -53,9 +45,9 @@ const handleVariants = sv({
   defaults: { side: 'start' },
 });
 
-/** The strip along the sidebar's edge toward the page: a pointer's press
- *  anywhere along it folds or opens the sidebar. A D-pad has the trigger, so it
- *  is not drawn under one, nor in the sheet. */
+/** The strip along the sidebar's edge toward the page: a pointer's press on it
+ *  opens or closes the sidebar. A D-pad has the trigger, so it is not drawn
+ *  under one, nor in the sheet. */
 function Handle() {
   const t = useTDefault();
   const sidebar = useSidebarRoot('Handle');
