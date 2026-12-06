@@ -274,6 +274,15 @@ async function overQuestionBudget(
   return null;
 }
 
+async function spentBudget(
+  env: Env,
+  send: { to: string; caller: string; originKey: string; active: boolean },
+  now: number,
+): Promise<string | null> {
+  const asked = send.active ? null : await overQuestionBudget(env, send, now);
+  return asked ?? overBudget(env, send.to, send.originKey, send.active, now);
+}
+
 // `POST /v1/send` - an instance sends one message it wrote, to one mailbox.
 // An active server's links may lead back to its origin, and the mailbox must
 // not have opted out; a server nobody activated may only send the question,
@@ -317,9 +326,11 @@ app.post('/v1/send', validate(SignedRequest), async (c) => {
   }
 
   const caller = callerKey(c.req.header('cf-connecting-ip'));
-  const spent =
-    (active ? null : await overQuestionBudget(c.env, { to: message.to, caller }, now)) ??
-    (await overBudget(c.env, message.to, auth.originKey, active, now));
+  const spent = await spentBudget(
+    c.env,
+    { to: message.to, caller, originKey: auth.originKey, active },
+    now,
+  );
   if (spent) {
     return c.json({ error: spent }, 429);
   }
