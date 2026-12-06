@@ -40,7 +40,7 @@ pub(super) async fn report(
     AuthUser(user): AuthUser,
 ) -> Result<Response, Response> {
     super::super::require_any_admin(&user)?;
-    let status = std::fs::read_to_string(PROCESS_STATUS).ok();
+    let status = tokio::fs::read_to_string(PROCESS_STATUS).await.ok();
     Ok(Json(Report {
         process: status.as_deref().and_then(process_of),
         allocator: allocator(),
