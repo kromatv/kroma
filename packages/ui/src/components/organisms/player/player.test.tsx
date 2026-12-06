@@ -18,6 +18,7 @@ afterEach(cleanup);
 
 const NO_GEN: SubtitleGenBundle = {
   canCreate: false,
+  canDelete: false,
   caps: null,
   pending: [],
   onCancel: () => {},

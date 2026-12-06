@@ -37,7 +37,7 @@ pub struct TranscribeJob<'a> {
 /// than writing an empty subtitle.
 pub type Transcribe<'a> = &'a dyn Fn(TranscribeJob<'_>) -> Option<String>;
 
-pub use progress::{GenRegistry, Handle};
+pub use progress::{Admission, GenRegistry, GenRequest, Handle};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GenMode {
@@ -53,10 +53,25 @@ impl GenMode {
         }
     }
 
+    /// `"transcribe"` or `"translate"`, as a generation is listed.
+    pub fn name(self) -> &'static str {
+        self.names().0
+    }
+
+    /// The id of the track a generation of `target_lang` for `item_id` writes,
+    /// replacing whatever track holds that id.
+    pub fn track_id(self, item_id: &str, target_lang: &str) -> String {
+        stable_id(item_id, self.provider(), target_lang)
+    }
+
     fn provider(self) -> &'static str {
+        self.names().1
+    }
+
+    fn names(self) -> (&'static str, &'static str) {
         match self {
-            GenMode::Transcribe => "whisper",
-            GenMode::Translate => "translate",
+            GenMode::Transcribe => ("transcribe", "whisper"),
+            GenMode::Translate => ("translate", "translate"),
         }
     }
 }
@@ -319,6 +334,16 @@ mod tests {
         assert_eq!(
             to_vtt(with_bom),
             "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHi\n"
+        );
+    }
+
+    #[test]
+    fn a_generation_is_listed_by_its_mode_and_writes_its_providers_track() {
+        assert_eq!(GenMode::Transcribe.name(), "transcribe");
+        assert_eq!(GenMode::Translate.name(), "translate");
+        assert_eq!(
+            GenMode::Transcribe.track_id("a", "French"),
+            stable_id("a", "whisper", "French")
         );
     }
 

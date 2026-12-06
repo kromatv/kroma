@@ -72,6 +72,11 @@ pub fn llm_providers(settings: &Settings) -> Vec<LlmProvider> {
     }]
 }
 
+/// Whether the admin switched the language model on (`llmEnabled`).
+pub fn llm_enabled(settings: &Settings) -> bool {
+    settings.get_bool("llmEnabled", false)
+}
+
 /// The provider whose id matches `llmDefaultProvider`, else the first configured.
 pub fn default_provider(settings: &Settings) -> Option<LlmProvider> {
     let providers = llm_providers(settings);

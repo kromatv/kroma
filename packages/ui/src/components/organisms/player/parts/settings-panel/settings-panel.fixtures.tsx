@@ -9,6 +9,7 @@ export /** No server behind the workbench, so nothing can be generated: `canCrea
  *  that cannot work. The `Generating` scene below turns it on. */
 const NO_GEN: SubtitleGenBundle = {
   canCreate: false,
+  canDelete: false,
   caps: null,
   pending: [],
   onCancel: () => {},

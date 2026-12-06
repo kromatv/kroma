@@ -255,6 +255,8 @@ mod it_sso_admin;
 #[cfg(test)]
 mod it_stream_hls;
 #[cfg(test)]
+mod it_subtitle_generation;
+#[cfg(test)]
 mod it_suggest;
 #[cfg(test)]
 mod it_trailers;

@@ -29,6 +29,7 @@ export const CUE_ON = { cur: 25, subtitles: TRACK, subtitleIndex: 0 };
 
 export const NO_GEN: SubtitleGenBundle = {
   canCreate: false,
+  canDelete: false,
   caps: null,
   pending: [],
   onCancel: () => {},

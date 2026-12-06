@@ -101,14 +101,11 @@ export function SubtitlesPanel({
         />
         {subs.map((s, i) => {
           const codec = s.codec.toUpperCase();
+          const deletable = Boolean(s.ai && s.subId && gen.canDelete);
           // A picture sub cannot be rendered as text, so its row is inert and
           // reads as such rather than being hidden (the track does exist).
           const row = (
-            <Box
-              flex={s.ai && s.subId ? 1 : undefined}
-              style={MIN_W}
-              opacity={s.selectable ? 1 : 0.4}
-            >
+            <Box flex={deletable ? 1 : undefined} style={MIN_W} opacity={s.selectable ? 1 : 0.4}>
               <SelectRow
                 index={i + 1}
                 label={subtitleName(t, s)}
@@ -122,7 +119,7 @@ export function SubtitlesPanel({
           // A generated track pairs its row with a delete control; everything
           // else is the row alone. The key belongs to whichever element this
           // branch returns.
-          if (s.ai && s.subId) {
+          if (deletable) {
             return (
               <Box key={s.index} row align="center" gap={8}>
                 {row}

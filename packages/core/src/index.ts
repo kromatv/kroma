@@ -47,6 +47,7 @@ export * from './route-under';
 export * from './shaka-master';
 export * from './slug';
 export * from './stream-rescue';
+export * from './subtitle-rights';
 export * from './subtitle-stage';
 export * from './subtitles';
 export * from './synopsis';

@@ -5,18 +5,21 @@
 //! into [`crate::services::subtitles::GenRegistry`]; the client polls `generations`.
 
 use axum::body::Body;
-use axum::extract::{Path, State};
+use axum::extract::{DefaultBodyLimit, Path, State};
 use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::Serialize;
 
 use crate::api::error::json_error;
+use crate::api::extract::AuthUser;
 use crate::api::media_ticket::MediaViewer;
+use crate::api::permission::require;
 use crate::api::util::query;
 use crate::api::visibility::{self, AuthViewer, Title};
 use crate::boot::transcriber::TranscriberClient;
 use crate::db;
+use crate::model::Permission;
 use crate::services::settings;
 use crate::state::SharedState;
 use axum::routing::{delete, get, post};
@@ -24,13 +27,18 @@ use axum::Router;
 
 mod generate;
 
+const MAX_GENERATE_BYTES: usize = 4 * 1024;
+
 use generate::{cancel_generation, generate, generations};
 
 /// Authenticated subtitle generation/management endpoints (gated by the session
 /// middleware).
 pub fn routes() -> Router<SharedState> {
     Router::new()
-        .route("/items/{id}/subtitles/generate", post(generate))
+        .route(
+            "/items/{id}/subtitles/generate",
+            post(generate).layer(DefaultBodyLimit::max(MAX_GENERATE_BYTES)),
+        )
         .route("/items/{id}/subtitles/capabilities", get(capabilities))
         .route("/items/{id}/subtitles/generations", get(generations))
         .route(
@@ -79,16 +87,20 @@ fn to_view(item_id: &str, s: db::DownloadedSub) -> DownloadedSubView {
 pub struct SubCapabilities {
     pub transcribe: bool,
     pub translate: bool,
+    pub delete: bool,
 }
 
 /// `GET /api/items/:id/subtitles/capabilities`. Server config, not item-specific,
-/// but kept under the item path for client convenience.
-pub async fn capabilities(State(state): State<SharedState>, Path(_id): Path<String>) -> Response {
-    let transcribe = transcriber_available(&state);
-    let translate = settings::default_provider(&state.settings).is_some();
+/// but kept under the item path for client convenience; `delete` is the caller's.
+pub async fn capabilities(
+    State(state): State<SharedState>,
+    AuthUser(user): AuthUser,
+    Path(_id): Path<String>,
+) -> Response {
     Json(SubCapabilities {
-        transcribe,
-        translate,
+        transcribe: transcriber_available(&state),
+        translate: translator_available(&state),
+        delete: user.can(Permission::LibraryManage),
     })
     .into_response()
 }
@@ -99,6 +111,10 @@ pub async fn capabilities(State(state): State<SharedState>, Path(_id): Path<Stri
 // offers a button whose endpoint refuses it.
 pub(super) fn transcriber_available(state: &SharedState) -> bool {
     kroma_module_host::service::<TranscriberClient>(state).is_some_and(|t| t.available())
+}
+
+pub(super) fn translator_available(state: &SharedState) -> bool {
+    settings::llm_enabled(&state.settings) && settings::default_provider(&state.settings).is_some()
 }
 
 /// `GET /api/items/:id/subtitles/downloaded` → this item's generated subtitles.
@@ -128,7 +144,8 @@ pub async fn list(
 }
 
 /// `DELETE /api/items/:id/subtitles/downloaded/:dl` → remove a generated track
-/// (DB row + cached WebVTT file).
+/// (DB row + cached WebVTT file). Every viewer of the title shares the track, so
+/// this takes `library.manage`.
 pub async fn delete_downloaded(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,
@@ -137,7 +154,13 @@ pub async fn delete_downloaded(
     if let Err(resp) = visibility::gate(&state, &viewer, Title::Item(&id)).await {
         return resp;
     }
-    let dl_id = dl.trim_end_matches(".vtt").to_string();
+    if let Err(resp) = require(&viewer.user, Permission::LibraryManage) {
+        return resp;
+    }
+    remove_track(&state, id, dl.trim_end_matches(".vtt").to_string()).await
+}
+
+async fn remove_track(state: &SharedState, id: String, dl_id: String) -> Response {
     let pool = state.db.clone();
     let path =
         match tokio::task::spawn_blocking(move || db::delete_downloaded_sub(&pool, &id, &dl_id))

@@ -40,6 +40,7 @@ const sub = (over: Partial<PlayerSub> & { index: number }): PlayerSub => ({
 
 const bundle = (over: Partial<SubtitleGenBundle> = {}): SubtitleGenBundle => ({
   canCreate: false,
+  canDelete: true,
   caps: null,
   pending: [],
   onCancel: vi.fn(),
@@ -160,6 +161,20 @@ describe('SubtitlesPanel', () => {
     // The last control on the row is the trash beside the track.
     fireEvent.click(lastButton(container));
     expect(onDelete).toHaveBeenCalledWith('s-42');
+  });
+
+  it('offers no delete control to an account that may not delete a generated track', () => {
+    show(
+      <SubtitlesPanel
+        subs={[sub({ index: 2, ai: true, label: 'Whisper (fr)', subId: 's-42' })]}
+        current={null}
+        onSelect={vi.fn()}
+        gen={bundle({ canDelete: false })}
+        onBack={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByLabelText('Delete')).toBeNull();
   });
 
   it('hides the create row unless generation is available', () => {

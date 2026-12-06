@@ -1380,7 +1380,7 @@
     "packages/ui/src/components/organisms/player/parts/settings-panel/settings/sub-view.component.tsx": 1,
     "packages/ui/src/components/organisms/player/parts/settings-panel/settings/subtitle-appearance-panel.component.tsx": 1,
     "packages/ui/src/components/organisms/player/parts/settings-panel/settings/subtitle-appearance-parts.component.tsx": 1,
-    "packages/ui/src/components/organisms/player/parts/settings-panel/settings/subtitles-panel.component.tsx": 3,
+    "packages/ui/src/components/organisms/player/parts/settings-panel/settings/subtitles-panel.component.tsx": 2,
     "packages/ui/src/components/organisms/player/parts/settings-panel/settings/title-bar.component.tsx": 1,
     "packages/ui/src/components/organisms/player/parts/settings-panel/settings/wizard-parts.component.tsx": 1,
     "packages/ui/src/components/organisms/player/parts/skip-intro-button/skip-intro-button.component.tsx": 1,

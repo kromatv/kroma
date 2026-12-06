@@ -5,7 +5,7 @@ import {
   type SubCapabilities,
   SubtitleId,
 } from '@kromatv/client/subtitles';
-import { LANG_OFF, langName, preferredSubIndex } from '@kromatv/core';
+import { LANG_OFF, langName, preferredSubIndex, subtitleRights } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import {
   type PlayerSub,
@@ -197,7 +197,7 @@ export function useWebSubtitles(item: MovieView, t: Translate): WebSubtitles {
   );
 
   const subtitleGen: SubtitleGenBundle = {
-    canCreate: Boolean(caps?.transcribe || caps?.translate),
+    ...subtitleRights(caps),
     caps,
     pending: generations.filter((g) => g.status !== 'done'),
     onCancel: (id) => cancel(GenerationId.parse(id)),
