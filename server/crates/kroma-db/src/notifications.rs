@@ -175,19 +175,22 @@ pub fn list_notifications(
     limit: usize,
     only_unread: bool,
 ) -> rusqlite::Result<Vec<StoredNotification>> {
+    let mut stmt = conn.prepare(&listed(only_unread))?;
+    let rows = stmt.query_map(params![user_id, limit as i64], row_to_notification)?;
+    rows.collect()
+}
+
+fn listed(only_unread: bool) -> String {
     let unread = if only_unread {
         " AND read_at IS NULL"
     } else {
         ""
     };
-    let sql = format!(
+    format!(
         "SELECT {NOTIFICATION_COLS} FROM notifications \
          WHERE user_id = ?1 AND archived_at IS NULL{unread} \
          ORDER BY COALESCE(updated_at, created_at) DESC LIMIT ?2"
-    );
-    let mut stmt = conn.prepare(&sql)?;
-    let rows = stmt.query_map(params![user_id, limit as i64], row_to_notification)?;
-    rows.collect()
+    )
 }
 
 /// Mark every row about `subject` raised by `event` as settled, whoever holds
@@ -248,6 +251,35 @@ mod tests {
     use super::*;
     use crate::notifications::test_support::*;
     use kroma_domain::{ActionKind, NotificationCategory, ParamValue};
+
+    #[test]
+    fn a_page_of_notifications_is_read_in_its_order_without_a_sort() {
+        let (p, u1, _) = pool();
+        insert(&p, "n1", &u1, 1_000);
+        insert(&p, "n2", &u1, 2_000);
+        let conn = p.get().unwrap();
+        conn.execute_batch("ANALYZE").unwrap();
+
+        let plans: Vec<String> = [false, true]
+            .into_iter()
+            .flat_map(|only_unread| {
+                let mut stmt = conn
+                    .prepare(&format!("EXPLAIN QUERY PLAN {}", listed(only_unread)))
+                    .unwrap();
+                let steps: Vec<String> = stmt
+                    .query_map(params![u1, 50], |r| r.get(3))
+                    .unwrap()
+                    .map(Result::unwrap)
+                    .collect();
+                steps
+            })
+            .collect();
+
+        assert!(
+            !plans.iter().any(|step| step.contains("TEMP B-TREE")),
+            "{plans:?}"
+        );
+    }
 
     #[test]
     fn insert_round_trips_every_rich_field() {
