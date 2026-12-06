@@ -40,33 +40,37 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const section = (name: string) => screen.getByRole('button', { name });
+const heading = (name: string) => screen.queryByText(name);
 const page = (name: string) => screen.queryByRole('link', { name });
 
 describe('the console sidebar', () => {
-  it('leads with the dashboard, then a row for each section', async () => {
+  it('leads with the dashboard, then every page under its section heading', async () => {
     await showInSidebar(<AdminSidebarNav />, { path: '/admin' });
 
     expect(page('Dashboard')?.getAttribute('aria-current')).toBe('page');
     for (const name of ['Management', 'Media', 'System', 'Maintenance']) {
-      expect(section(name).getAttribute('aria-expanded')).toBe('false');
+      expect(heading(name)).not.toBeNull();
     }
+    for (const name of ['Users', 'Sources', 'General', 'Logs', 'Backup']) {
+      expect(page(name)).not.toBeNull();
+    }
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
-  it('opens the section that holds the page shown, and only that one', async () => {
+  it('marks the page shown, and only that one', async () => {
     await showInSidebar(<AdminSidebarNav />, { path: '/admin/logs' });
 
-    expect(section('Maintenance').getAttribute('aria-expanded')).toBe('true');
     expect(page('Logs')?.getAttribute('aria-current')).toBe('page');
     expect(page('Dashboard')?.getAttribute('aria-current')).toBeNull();
-    expect(page('Users')).toBeNull();
+    expect(page('Users')?.getAttribute('aria-current')).toBeNull();
   });
 
-  it('marks the section that holds the page while folded to icons', async () => {
+  it('keeps every page as an icon of its own while folded, without the headings', async () => {
     await showInSidebar(<AdminSidebarNav />, { path: '/admin/logs', folded: true });
 
-    expect(section('Maintenance').getAttribute('aria-current')).toBe('page');
-    expect(section('Management').getAttribute('aria-current')).toBeNull();
+    expect(page('Logs')?.getAttribute('aria-current')).toBe('page');
+    expect(page('Users')).not.toBeNull();
+    expect(heading('Maintenance')).toBeNull();
   });
 
   it('shows what a read-only admin may open, and nothing else', async () => {
@@ -74,45 +78,43 @@ describe('the console sidebar', () => {
 
     await showInSidebar(<AdminSidebarNav />, { path: '/admin/logs' });
 
-    expect(screen.queryByRole('button', { name: 'Management' })).toBeNull();
+    expect(heading('Management')).toBeNull();
     expect(page('Storage')).not.toBeNull();
     expect(page('Server updates')).toBeNull();
   });
 
-  it('flags a waiting update on its page and on its closed section', async () => {
+  it('flags a waiting update on its page, whichever page is shown', async () => {
     hold.available = true;
 
-    await showInSidebar(<AdminSidebarNav />, { path: '/admin/updates' });
-    expect(screen.getAllByText('New')).toHaveLength(1);
-    cleanup();
     await showInSidebar(<AdminSidebarNav />, { path: '/admin/users' });
 
     expect(screen.getAllByText('New')).toHaveLength(1);
-    expect(section('Maintenance').getAttribute('aria-expanded')).toBe('false');
+    expect(page('Server updates')?.textContent).toContain('New');
   });
 
-  it('lists a module page under the section it names', async () => {
+  it('lists a module page with its icon under the section it names', async () => {
     hold.modules = [
       {
         moduleId: 'tv.kroma.torrents',
         to: '/admin/downloads',
         label: 'Downloads',
+        icon: 'download',
         section: 'acquisition',
       },
     ];
 
     await showInSidebar(<AdminSidebarNav />, { path: '/admin/downloads' });
 
-    expect(section('Acquisition').getAttribute('aria-expanded')).toBe('true');
+    expect(heading('Acquisition')).not.toBeNull();
     expect(page('Downloads')?.getAttribute('aria-current')).toBe('page');
   });
 
-  it('gathers module pages that name no known section under their own row', async () => {
+  it('gathers module pages that name no known section under their own heading', async () => {
     hold.modules = [{ moduleId: 'tv.kroma.notes', to: '/admin/notes', label: 'Notes' }];
 
     await showInSidebar(<AdminSidebarNav />, { path: '/admin/notes' });
 
-    expect(section('Module pages').getAttribute('aria-expanded')).toBe('true');
+    expect(heading('Module pages')).not.toBeNull();
     expect(page('Notes')).not.toBeNull();
   });
 });
