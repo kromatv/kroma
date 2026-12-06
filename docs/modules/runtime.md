@@ -93,6 +93,17 @@ is rebuilt, and says so in the module's log.
 - `cpuSeconds`: the CPU time one call may spend, 60 unless it says more. Time
   spent waiting on the host does not count.
 
+The host holds a few more that no module can raise:
+
+- A fetch whose answer is read into memory fails past 64 MiB, or past its
+  `max_bytes` when that is lower. A download to a file is bounded by its
+  `max_bytes` only.
+- `net.fetch-all` takes 16 requests at most, and refuses a longer list whole.
+- A request to the module's own routes is read whole before the module sees
+  it, up to 64 MiB. Four bodies over 1 MiB are read at once; a fifth waits up
+  to 10 seconds for one of them to finish and then gets `503`. A caller that
+  sends nothing for 30 seconds gets `408`.
+
 ## Helpers
 
 `helpers` pins the upstream build of a program that `permissions.run` names,

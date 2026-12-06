@@ -9,6 +9,7 @@ mod capabilities;
 mod command;
 mod compilation;
 mod error;
+mod fan_out;
 mod host;
 mod instance;
 mod interface;

@@ -7,6 +7,7 @@ use wasmtime_wasi::{FsPerms, WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
 
 use crate::bindings::kroma::module::{files, host_api, lan, net, process, settings, sql, types};
 use crate::capabilities::{Databases, Files, Lan, Media, Processes, SqlConnection};
+use crate::fan_out;
 use crate::limits::Ceiling;
 use crate::policy::{FetchCall, FetchRecord, NetPolicy, Outcome, Verdict};
 use crate::sockets::{tcp_check, Held, SocketsView, TcpView};
@@ -153,16 +154,7 @@ impl net::Host for State {
 
     fn fetch_all(&mut self, requests: Vec<net::FetchRequest>) -> Vec<Result<Response, String>> {
         let policy = Arc::clone(&self.policy);
-        let answers = std::thread::scope(|threads| {
-            let running: Vec<_> = requests
-                .iter()
-                .map(|request| threads.spawn(|| verdict_answer(policy.fetch(request))))
-                .collect();
-            running
-                .into_iter()
-                .map(|call| call.join().unwrap_or_else(|_| Err("the call panicked".to_string())))
-                .collect::<Vec<_>>()
-        });
+        let answers = fan_out::fetches(&requests, |request| verdict_answer(policy.fetch(request)));
         for (request, answer) in requests.iter().zip(&answers) {
             self.record(request, answer);
         }
@@ -199,16 +191,7 @@ impl host_api::Host for State {
 
     fn call_all(&mut self, requests: Vec<Request>) -> Vec<Result<Response, String>> {
         let policy = Arc::clone(&self.policy);
-        std::thread::scope(|threads| {
-            let running: Vec<_> = requests
-                .iter()
-                .map(|request| threads.spawn(|| policy.host_api(request)))
-                .collect();
-            running
-                .into_iter()
-                .map(|call| call.join().unwrap_or_else(|_| Err("the call panicked".to_string())))
-                .collect()
-        })
+        fan_out::all(&requests, |request| policy.host_api(request))
     }
 }
 
