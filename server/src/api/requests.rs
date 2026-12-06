@@ -14,6 +14,7 @@ use crate::api::error::lerr;
 use crate::api::extract::AuthUser;
 use crate::api::permission::require;
 use crate::api::util::{blocking, query, service};
+use crate::api::visibility::{self, AuthViewer, Title};
 use crate::db;
 use crate::i18n;
 use crate::i18n::ContentLocale;
@@ -24,9 +25,11 @@ use crate::model::{
 use crate::state::SharedState;
 
 mod acquisition;
+mod gaps;
 mod ledger;
 
 use acquisition::{auto_search_one, grab, interactive_search, search_all_missing};
+use gaps::visible_gaps;
 use ledger::{coverage, ledger, season_ledger, wanted};
 
 pub fn routes() -> Router<SharedState> {
@@ -146,25 +149,33 @@ pub async fn calendar(
 /// `GET /api/requests/missing` the "missing / wanted" list: aired/released wanted
 /// rows still not on disk (the inverse of the calendar), grouped client-side by
 /// title. Own requests, or everyone's for a `requests.manage` holder; a
-/// `library.manage` holder also sees what only monitoring wants.
+/// `library.manage` holder also sees what only monitoring wants. The library's
+/// own gaps follow, for the shows the caller may see.
 pub async fn missing(
     State(state): State<SharedState>,
     ContentLocale(locale): ContentLocale,
-    AuthUser(user): AuthUser,
+    AuthViewer(viewer): AuthViewer,
     Query(params): Query<ListParams>,
 ) -> Result<Response, Response> {
-    wanted_feed(&state, &user, &params, locale, |conn, scope| {
-        let mut entries = db::missing_items(conn, &scope.today, scope.owner(), 500)?;
-        if scope.adds_followed() {
-            entries.extend(db::monitored_missing(conn, &scope.today, 500)?);
-        }
-        // Library-scan gaps: shows with aired episodes not on disk that were never
-        // requested (the `library.missing` job fills these). Library-wide, not
-        // request-scoped; the query already excludes shows with a live request.
-        entries.extend(db::library_gaps_list(conn, 500)?);
-        Ok(entries)
+    require(&viewer.user, Permission::RequestsCreate)?;
+    let gaps = visible_gaps(&state, &viewer).await?;
+    wanted_feed(&state, &viewer.user, &params, locale, move |conn, scope| {
+        missing_rows(conn, scope, gaps)
     })
     .await
+}
+
+fn missing_rows(
+    conn: &rusqlite::Connection,
+    scope: &WantedScope,
+    gaps: Vec<CalendarEntry>,
+) -> anyhow::Result<Vec<CalendarEntry>> {
+    let mut entries = db::missing_items(conn, &scope.today, scope.owner(), 500)?;
+    if scope.adds_followed() {
+        entries.extend(db::monitored_missing(conn, &scope.today, 500)?);
+    }
+    entries.extend(gaps);
+    Ok(entries)
 }
 
 struct WantedScope {
@@ -218,13 +229,16 @@ where
 }
 
 /// `POST /api/requests` submit (duplicate-merging; auto-approve capability
-/// honored inside the service).
+/// honored inside the service). A title the discover detail keeps from the
+/// caller is refused the same way.
 pub async fn create(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    AuthViewer(viewer): AuthViewer,
     Json(body): Json<CreateRequestBody>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::RequestsCreate)?;
+    require(&viewer.user, Permission::RequestsCreate)?;
+    visibility::gate(&state, &viewer, Title::Tmdb(body.kind, body.tmdb_id)).await?;
+    let user = viewer.user;
     let req =
         service(move || crate::services::requests::create_request(&state, &user, &body)).await?;
     Ok(Json(req).into_response())

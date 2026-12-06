@@ -1,6 +1,7 @@
 use super::*;
 use crate::lifecycle::test_fixtures::{param, req, req_by, user};
-use crate::lifecycle::test_support::{seed_movie_item, seed_show, test_host};
+use crate::lifecycle::test_support::{seed_movie_item, seed_show, seed_user, test_host};
+use crate::model::LibraryScope;
 
 #[test]
 fn only_the_four_outcomes_worth_interrupting_someone_for_notify() {
@@ -169,6 +170,19 @@ fn a_notification_links_to_the_title_once_it_is_in_the_library() {
     );
     seed_show(&host, "show-9", 42, &[]);
     assert_eq!(request_link(&host, &show), "/shows/show-9");
+}
+
+#[test]
+fn a_notification_never_links_to_a_title_in_a_library_hidden_from_the_requester() {
+    let host = test_host();
+    seed_movie_item(&host, "item-9", 42);
+    seed_user(&host, "u2");
+    db::set_user_libraries(host.db(), "u2", &LibraryScope::Only(vec!["lib2".into()])).unwrap();
+    let asked = req_by(RequestKind::Movie, RequestStatus::Pending, "u2");
+
+    let link = request_link(&host, &asked);
+
+    assert_eq!(link, "/requests");
 }
 
 #[test]

@@ -19,7 +19,8 @@ use super::{language, tmdb_key};
 mod tests;
 
 /// Create (or duplicate-merge) a request. Auto-approves when the requester
-/// holds `requests.auto`.
+/// holds `requests.auto`. A request already reviewed is widened only by an
+/// account that could have approved the addition itself.
 pub fn create_request<S: HostStorage>(
     state: &S,
     user: &User,
@@ -47,7 +48,7 @@ pub fn create_request<S: HostStorage>(
     let conn = state.db().get()?;
     if let Some(existing) = db::find_open_request(&conn, body.kind, body.tmdb_id)? {
         drop(conn);
-        if body.kind == RequestKind::Show {
+        if body.kind == RequestKind::Show && may_widen(user, &existing) {
             merge_show_request(state, &existing, asked_seasons, asked_episodes)?;
         }
         if existing.status == RequestStatus::Pending && user.can(Permission::RequestsAuto) {
@@ -97,6 +98,12 @@ pub fn create_request<S: HostStorage>(
 
     let conn = state.db().get()?;
     db::get_request(&conn, &id)?.ok_or_else(|| anyhow!("request vanished after insert"))
+}
+
+fn may_widen(user: &User, existing: &MediaRequest) -> bool {
+    existing.status == RequestStatus::Pending
+        || user.can(Permission::RequestsAuto)
+        || user.can(Permission::RequestsManage)
 }
 
 fn merge_show_request<S: HostStorage>(

@@ -158,3 +158,34 @@ fn a_hero_pick_outside_the_grant_becomes_no_pick_at_all() {
     assert!(kept.is_some());
     assert!(dropped.is_none());
 }
+
+#[test]
+fn a_note_about_a_hidden_entry_leaves_with_the_entry() {
+    let alice = only_films();
+    let sections = Arc::new(vec![Section {
+        id: "new-episodes".into(),
+        title: "New".into(),
+        reason: None,
+        layout: Default::default(),
+        notes: [
+            (movie().id, "Nouveau".to_string()),
+            (series().id, "S2 E4".to_string()),
+        ]
+        .into(),
+        items: vec![
+            SectionItem::Movie {
+                item: Box::new(movie()),
+            },
+            SectionItem::Show {
+                show: Box::new(series()),
+            },
+        ],
+    }]);
+
+    let sections = keep_sections(&alice, sections);
+
+    assert_eq!(
+        sections[0].notes.keys().collect::<Vec<_>>(),
+        vec![&movie().id]
+    );
+}

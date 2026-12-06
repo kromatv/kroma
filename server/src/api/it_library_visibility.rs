@@ -5,6 +5,7 @@ use crate::api::test_support::{
     demo_item_id, demo_library_ids, demo_show_id, get, grant_libraries, raw, seed_session, send,
     test_app,
 };
+use crate::db;
 use crate::model::Permission;
 
 struct Household {
@@ -371,4 +372,32 @@ async fn an_account_that_runs_the_server_is_not_held_to_its_own_grant() {
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(shows.as_array().map(Vec::len), Some(2));
+}
+
+#[tokio::test]
+async fn a_gap_in_a_library_outside_the_grant_is_absent_from_the_missing_feed() {
+    let t = test_app();
+    let (narrow_id, narrow) = seed_session(
+        &t.state,
+        "narrow@test.dev",
+        "narrow",
+        &[Permission::Playback, Permission::RequestsCreate],
+    );
+    let (_wide_id, wide) = seed_session(
+        &t.state,
+        "wide@test.dev",
+        "wide",
+        &[Permission::Playback, Permission::RequestsCreate],
+    );
+    let (movies_lib, _shows_lib) = demo_library_ids();
+    grant_libraries(&t.state, &narrow_id, &[movies_lib]);
+    let show = demo_show_id("Planet Earth II");
+    let gap = [(1, 9, Some("2020-01-01".to_string()))];
+    db::replace_show_gaps(&t.state.db, &show, 7, "Planet Earth II", None, &gap, 1).unwrap();
+
+    let (_, hidden) = get(&t.app, "/api/requests/missing?mine=true", Some(&narrow)).await;
+    let (_, shown) = get(&t.app, "/api/requests/missing?mine=true", Some(&wide)).await;
+
+    assert_eq!(hidden, json!([]));
+    assert_eq!(shown[0]["tmdbId"], json!(7));
 }
