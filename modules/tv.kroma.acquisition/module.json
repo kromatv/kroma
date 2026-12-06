@@ -93,7 +93,8 @@
         "users.language",
         "users.pin_hash",
         "users.audio_language",
-        "users.subtitle_language"
+        "users.subtitle_language",
+        "users.libraries"
       ],
       "write": ["requests", "wanted", "monitored", "acq_file_tmdb"]
     }

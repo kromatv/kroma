@@ -25,6 +25,7 @@ const ACCOUNT: Record<string, MessageKey> = {
   'users.pin_hash': 'modulePermissions.fieldPin',
   'users.avatar_url': 'modulePermissions.fieldAvatar',
   'users.permissions': 'modulePermissions.fieldRights',
+  'users.libraries': 'modulePermissions.fieldRights',
   'users.language': 'modulePermissions.fieldLanguage',
   'users.audio_language': 'modulePermissions.fieldAudioLanguage',
   'users.subtitle_language': 'modulePermissions.fieldSubtitleLanguage',

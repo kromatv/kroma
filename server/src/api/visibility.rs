@@ -213,8 +213,9 @@ fn is_tmdb_title(subject_id: &str) -> bool {
         .is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit()) && n.parse::<u64>().is_ok())
 }
 
+/// The kind of title a list of ids names.
 #[derive(Debug, Clone, Copy)]
-enum Table {
+pub(crate) enum Table {
     Items,
     Shows,
     Subjects,
@@ -230,7 +231,9 @@ impl Table {
     }
 }
 
-async fn seen_among(
+/// Which of the ids the caller may see, under the same promise as
+/// [`visible_item_ids`].
+pub(crate) async fn seen_among(
     state: &SharedState,
     viewer: &Viewer,
     (table, ids): (Table, Vec<String>),
