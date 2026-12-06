@@ -87,3 +87,77 @@ fn prune_drops_only_the_days_past_retention() {
     assert_eq!(removed, 1);
     assert_eq!(totals_since(&pool, 0).unwrap().requests, 1);
 }
+
+fn agent(day: i64, address: &str, user_agent: String) -> InboundTally {
+    InboundTally {
+        user_agent,
+        ..tally(day, address, 1, NOW_MS)
+    }
+}
+
+#[test]
+fn one_address_keeps_a_bounded_number_of_user_agents() {
+    let pool = crate::testing::temp_pool("inbound-agents");
+    let today = day_of(NOW_MS);
+    let first: Vec<_> = (0..60)
+        .map(|n| agent(today, "203.0.113.7", format!("probe-{n}")))
+        .collect();
+    let second: Vec<_> = (60..100)
+        .map(|n| agent(today, "203.0.113.7", format!("probe-{n}")))
+        .collect();
+
+    add(&pool, &first).unwrap();
+    add(&pool, &second).unwrap();
+
+    let rows = since(&pool, today, 1_000).unwrap();
+    assert_eq!(rows.len(), 33);
+    assert_eq!(rows.iter().map(|row| row.count).sum::<i64>(), 100);
+    assert_eq!(
+        rows.iter().filter(|row| row.user_agent.is_empty()).count(),
+        1
+    );
+}
+
+#[test]
+fn a_user_agent_already_kept_still_takes_its_counts() {
+    let pool = crate::testing::temp_pool("inbound-kept-agent");
+    let today = day_of(NOW_MS);
+    let many: Vec<_> = (0..40)
+        .map(|n| agent(today, "203.0.113.7", format!("probe-{n}")))
+        .collect();
+    add(&pool, &many).unwrap();
+
+    add(&pool, &[agent(today, "203.0.113.7", "probe-3".into())]).unwrap();
+
+    let rows = since(&pool, today, 1_000).unwrap();
+    let probe = rows.iter().find(|row| row.user_agent == "probe-3").unwrap();
+    assert_eq!(probe.count, 2);
+}
+
+#[test]
+fn a_full_day_folds_a_new_address_into_one_row() {
+    let pool = crate::testing::temp_pool("inbound-full-day");
+    let today = day_of(NOW_MS);
+    pool.get()
+        .unwrap()
+        .execute(
+            "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000) \
+             INSERT INTO network_inbound_daily \
+             SELECT ?1, 'a' || i, 'lan', '', 1, 0, 0, 0 FROM n",
+            params![today],
+        )
+        .unwrap();
+
+    add(
+        &pool,
+        &[
+            tally(today, "198.51.100.1", 1, NOW_MS),
+            tally(today, "198.51.100.2", 1, NOW_MS),
+        ],
+    )
+    .unwrap();
+
+    let totals = totals_since(&pool, today).unwrap();
+    assert_eq!(totals.requests, 20_002);
+    assert_eq!(totals.addresses, 20_001);
+}
