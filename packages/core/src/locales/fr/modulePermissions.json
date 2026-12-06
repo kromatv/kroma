@@ -137,9 +137,9 @@
   "modulePermissions.tableRequests": "demandes",
   "modulePermissions.tagRead": "Lecture",
   "modulePermissions.tagWrite": "Modification",
-  "modulePermissions.televisionNote": "Une télévision connectée fait pour ce module des requêtes HTTPS sur son propre réseau, vers les appareils de cette maison, comme un pont d'éclairage, aussi loin soit-elle de votre serveur.",
-  "modulePermissions.televisionSummary": "Atteint les appareils de la maison d'une télévision, en passant par elle",
-  "modulePermissions.televisionTitle": "Appareils de la maison d'une télévision",
+  "modulePermissions.televisionNote": "Un téléviseur connecté fait pour ce module des requêtes HTTPS sur son propre réseau, vers les appareils de cette maison, comme un pont d'éclairage, aussi loin soit-il de votre serveur.",
+  "modulePermissions.televisionSummary": "Atteint les appareils de la maison d'un téléviseur, en passant par lui",
+  "modulePermissions.televisionTitle": "Appareils de la maison d'un téléviseur",
   "modulePermissions.thirdParty": "{count} de ces modules ne viennent pas du registre officiel. Ne les installez que si vous faites confiance à leur éditeur.",
   "modulePermissions.thirdParty_one": "Ce module ne vient pas du registre officiel. Ne l'installez que si vous faites confiance à son éditeur.",
   "modulePermissions.title": "Sécurité",
@@ -152,6 +152,6 @@
   "modulePermissions.verdictHost": "utilise sa connexion directe",
   "modulePermissions.verdictHostFirst": "utilise la connexion directe de votre serveur",
   "modulePermissions.verdictRun": "lance {programs} sur votre serveur",
-  "modulePermissions.verdictTelevision": "atteint les appareils dans la maison de vos télévisions",
+  "modulePermissions.verdictTelevision": "atteint les appareils dans la maison de vos téléviseurs",
   "modulePermissions.writeOnly": "Modification seule"
 }
