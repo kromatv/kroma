@@ -130,16 +130,6 @@ pub async fn visible_item_ids(
     seen_among(state, viewer, (Table::Items, item_ids)).await
 }
 
-/// Which of `show_ids` the caller may see, under the same promise as
-/// [`visible_item_ids`].
-pub async fn visible_show_ids(
-    state: &SharedState,
-    viewer: &Viewer,
-    show_ids: Vec<String>,
-) -> Result<HashSet<String>, Response> {
-    seen_among(state, viewer, (Table::Shows, show_ids)).await
-}
-
 /// The item behind `item_id` when the caller may see it, `None` both for an
 /// unknown id and for one kept from the caller. The media byte routes hold
 /// every request to this, so a changed grant, ceiling or written age rating
@@ -200,8 +190,9 @@ fn is_tmdb_title(subject_id: &str) -> bool {
         .is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit()) && n.parse::<u64>().is_ok())
 }
 
+/// The kind of title a list of ids names.
 #[derive(Debug, Clone, Copy)]
-enum Table {
+pub(crate) enum Table {
     Items,
     Shows,
     Subjects,
@@ -217,7 +208,9 @@ impl Table {
     }
 }
 
-async fn seen_among(
+/// Which of the ids the caller may see, under the same promise as
+/// [`visible_item_ids`].
+pub(crate) async fn seen_among(
     state: &SharedState,
     viewer: &Viewer,
     (table, ids): (Table, Vec<String>),

@@ -3,7 +3,7 @@
 use axum::response::Response;
 
 use crate::api::util::query;
-use crate::api::visibility::{self, Viewer};
+use crate::api::visibility::{self, Table, Viewer};
 use crate::db;
 use crate::model::CalendarEntry;
 use crate::state::SharedState;
@@ -21,7 +21,7 @@ pub(super) async fn visible_gaps(
     })
     .await?;
     let shows = gaps.iter().map(|(show_id, _)| show_id.clone()).collect();
-    let seen = visibility::visible_show_ids(state, viewer, shows).await?;
+    let seen = visibility::seen_among(state, viewer, (Table::Shows, shows)).await?;
     Ok(gaps
         .into_iter()
         .filter(|(show_id, _)| seen.contains(show_id))
