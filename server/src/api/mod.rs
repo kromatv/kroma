@@ -139,6 +139,8 @@ mod it_chosen_art;
 #[cfg(test)]
 mod it_module_notification_art;
 #[cfg(test)]
+mod it_module_notification_links;
+#[cfg(test)]
 mod it_module_places;
 #[cfg(test)]
 mod it_title_edits;

@@ -9,6 +9,7 @@
 //! never inline in an async handler.
 
 pub mod art;
+pub mod confine;
 pub mod digest;
 pub mod preferences;
 pub mod push;
