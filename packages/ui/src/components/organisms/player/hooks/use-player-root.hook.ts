@@ -43,6 +43,7 @@ const NO_TILE = () => null;
 const NO_APPEARANCE_CHANGE = () => undefined;
 const NO_SUBTITLE_GEN: SubtitleGenBundle = {
   canCreate: false,
+  canDelete: false,
   caps: null,
   pending: [],
   onCancel: () => undefined,

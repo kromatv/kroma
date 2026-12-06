@@ -157,3 +157,18 @@ async fn a_kids_profile_takes_no_right_beyond_watching() {
 
     assert_eq!(status, StatusCode::CONFLICT);
 }
+
+#[tokio::test]
+async fn a_kids_session_cannot_start_a_subtitle_generation() {
+    let t = test_app();
+    let (_, session) = kids_session(&t).await;
+    let item = demo_item_id("Big Buck Bunny");
+    rate_item(&t.state.db, &item, &[("US", "G")]);
+    let body = json!({ "mode": "transcribe", "lang": "Français" });
+    let uri = format!("/api/items/{item}/subtitles/generate");
+
+    let (status, _) = send(&t.app, "POST", &uri, Some(&session), Some(body)).await;
+
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert!(t.state.subtitle_gen.views_for(&item).is_empty());
+}

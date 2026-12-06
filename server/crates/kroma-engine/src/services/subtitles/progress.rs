@@ -18,6 +18,9 @@ use serde::Serialize;
 // terminal snapshot before it disappears.
 const LINGER: Duration = Duration::from_secs(45);
 
+const RUNNING_PER_ACCOUNT: usize = 1;
+const RUNNING_PER_SERVER: usize = 4;
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Status {
     Running,
@@ -44,6 +47,38 @@ struct Entry {
     started: Instant,
     finished: Option<Instant>,
     cancel: Arc<AtomicBool>,
+    starter: String,
+}
+
+impl Entry {
+    fn running(&self) -> bool {
+        self.finished.is_none()
+    }
+
+    fn fail(&mut self, msg: String) {
+        self.stage = "error".to_string();
+        self.status = Status::Error;
+        self.error = Some(msg);
+        self.finished = Some(Instant::now());
+    }
+}
+
+/// A generation an account asks for: the item, `"transcribe"` or
+/// `"translate"`, the label of the track it makes, and the account.
+pub struct GenRequest<'a> {
+    pub item_id: &'a str,
+    pub mode: &'a str,
+    pub lang: &'a str,
+    pub starter: &'a str,
+}
+
+/// What [`GenRegistry::admit`] made of a request.
+pub enum Admission {
+    /// The same generation already runs: its id.
+    Joined(String),
+    Started(Handle),
+    /// The account, or the server, already runs as many generations as it may.
+    Busy,
 }
 
 /// A generation as the client polls it. `progress` is an overall 0..1 fraction
@@ -122,17 +157,53 @@ pub struct GenRegistry {
 }
 
 impl GenRegistry {
-    /// Register a new running generation and return a [`Handle`] the worker uses to
-    /// report progress + completion.
-    pub fn start(self: &Arc<Self>, item_id: &str, mode: &str, lang: Option<String>) -> Handle {
+    /// Join the identical generation already running, or register a new one
+    /// and return the [`Handle`] its worker reports through, unless the
+    /// account or the server is at its limit. One lock decides all three, so
+    /// two requests cannot both pass a limit.
+    pub fn admit(self: &Arc<Self>, asked: GenRequest<'_>) -> Admission {
+        let mut map = self.inner.lock().unwrap();
+        if let Some(id) = running_like(&map, &asked) {
+            return Admission::Joined(id);
+        }
+        let running: Vec<&Entry> = map.values().filter(|e| e.running()).collect();
+        let mine = running
+            .iter()
+            .filter(|e| e.starter == asked.starter)
+            .count();
+        if running.len() >= RUNNING_PER_SERVER || mine >= RUNNING_PER_ACCOUNT {
+            return Admission::Busy;
+        }
+        Admission::Started(self.insert(&mut map, asked))
+    }
+
+    #[cfg(test)]
+    pub(crate) fn start(
+        self: &Arc<Self>,
+        item_id: &str,
+        mode: &str,
+        lang: Option<String>,
+    ) -> Handle {
+        let lang = lang.unwrap_or_default();
+        let asked = GenRequest {
+            item_id,
+            mode,
+            lang: &lang,
+            starter: "tester",
+        };
+        let mut map = self.inner.lock().unwrap();
+        self.insert(&mut map, asked)
+    }
+
+    fn insert(self: &Arc<Self>, map: &mut HashMap<String, Entry>, asked: GenRequest<'_>) -> Handle {
         let n = self.seq.fetch_add(1, Ordering::Relaxed);
         let id = format!("gen{n}");
         let cancel = Arc::new(AtomicBool::new(false));
         let entry = Entry {
             id: id.clone(),
-            item_id: item_id.to_string(),
-            mode: mode.to_string(),
-            lang,
+            item_id: asked.item_id.to_string(),
+            mode: asked.mode.to_string(),
+            lang: Some(asked.lang.to_string()),
             stage: "queued".to_string(),
             done: 0,
             total: 0,
@@ -142,13 +213,22 @@ impl GenRegistry {
             started: Instant::now(),
             finished: None,
             cancel: cancel.clone(),
+            starter: asked.starter.to_string(),
         };
-        self.inner.lock().unwrap().insert(id.clone(), entry);
+        map.insert(id.clone(), entry);
         Handle {
             reg: self.clone(),
             id,
             cancel,
         }
+    }
+
+    /// The account that started generation `id` of `item_id`, while it is listed.
+    pub fn starter_on(&self, item_id: &str, id: &str) -> Option<String> {
+        let map = self.inner.lock().unwrap();
+        map.get(id)
+            .filter(|e| e.item_id == item_id)
+            .map(|e| e.starter.clone())
     }
 
     /// Live + recently-finished generations for an item, pruning stale ones.
@@ -170,21 +250,6 @@ impl GenRegistry {
         entries.into_iter().map(Entry::view).collect()
     }
 
-    /// The id of an in-flight (not-yet-finished) generation matching this
-    /// `(item, mode, target language)`, if any. Lets `generate` dedup a
-    /// double-click instead of racing two workers on the same output file / DB row.
-    pub fn find_running(&self, item_id: &str, mode: &str, target_lang: &str) -> Option<String> {
-        let map = self.inner.lock().unwrap();
-        map.values()
-            .find(|e| {
-                e.finished.is_none()
-                    && e.item_id == item_id
-                    && e.mode == mode
-                    && e.lang.as_deref() == Some(target_lang)
-            })
-            .map(|e| e.id.clone())
-    }
-
     /// Request cancellation of a running generation. Returns whether it was found.
     pub fn cancel(&self, id: &str) -> bool {
         let map = self.inner.lock().unwrap();
@@ -204,9 +269,20 @@ impl GenRegistry {
     }
 }
 
+fn running_like(map: &HashMap<String, Entry>, asked: &GenRequest<'_>) -> Option<String> {
+    map.values()
+        .find(|e| {
+            e.running()
+                && e.item_id == asked.item_id
+                && e.mode == asked.mode
+                && e.lang.as_deref() == Some(asked.lang)
+        })
+        .map(|e| e.id.clone())
+}
+
 /// Worker-side handle for one generation: report progress, check cancellation, and
-/// record the terminal result. Dropping it without a terminal call leaves the entry
-/// `Running` until it lingers out (the endpoint always calls `done`/`fail`).
+/// record the terminal result. Dropping it without a terminal call marks the
+/// entry failed, so a worker that panicked holds no account's place.
 pub struct Handle {
     reg: Arc<GenRegistry>,
     id: String,
@@ -260,12 +336,18 @@ impl Handle {
     /// Mark failed (or cancelled) with a short message.
     pub fn fail(&self, msg: &str) {
         let msg = msg.to_string();
-        self.reg.mutate(&self.id, |e| {
-            e.stage = "error".to_string();
-            e.status = Status::Error;
-            e.error = Some(msg);
-            e.finished = Some(Instant::now());
-        });
+        self.reg.mutate(&self.id, |e| e.fail(msg));
+    }
+}
+
+impl Drop for Handle {
+    fn drop(&mut self) {
+        let Ok(mut map) = self.reg.inner.lock() else {
+            return;
+        };
+        if let Some(entry) = map.get_mut(&self.id).filter(|e| e.running()) {
+            entry.fail("interrupted".to_string());
+        }
     }
 }
 
@@ -368,19 +450,79 @@ mod tests {
         assert!(!r.cancel("nope"));
     }
 
+    fn asked<'a>(lang: &'a str, starter: &'a str) -> GenRequest<'a> {
+        GenRequest {
+            item_id: "item1",
+            mode: "translate",
+            lang,
+            starter,
+        }
+    }
+
+    fn started(admission: Admission) -> Handle {
+        match admission {
+            Admission::Started(handle) => handle,
+            _ => panic!("the generation was not started"),
+        }
+    }
+
     #[test]
-    fn find_running_matches_and_ignores_finished() {
+    fn an_identical_request_joins_the_generation_already_running() {
         let r = reg();
-        let h = r.start("item1", "translate", Some("French".into()));
-        assert_eq!(
-            r.find_running("item1", "translate", "French").as_deref(),
-            Some("gen0")
-        );
-        assert!(r.find_running("item1", "translate", "English").is_none());
-        assert!(r.find_running("other", "translate", "French").is_none());
-        // Once finished it is no longer "running".
-        h.done("x");
-        assert!(r.find_running("item1", "translate", "French").is_none());
+        let _first = started(r.admit(asked("French", "u1")));
+
+        let again = r.admit(asked("French", "u2"));
+
+        assert!(matches!(again, Admission::Joined(id) if id == "gen0"));
+    }
+
+    #[test]
+    fn an_account_runs_one_generation_at_a_time() {
+        let r = reg();
+        let first = started(r.admit(asked("French", "u1")));
+
+        let second = r.admit(asked("Italiano", "u1"));
+        first.done("x");
+        let third = r.admit(asked("Deutsch", "u1"));
+
+        assert!(matches!(second, Admission::Busy));
+        assert!(matches!(third, Admission::Started(_)));
+    }
+
+    #[test]
+    fn the_server_runs_no_more_than_four_generations_at_once() {
+        let r = reg();
+        let _running: Vec<Handle> = ["u1", "u2", "u3", "u4"]
+            .into_iter()
+            .map(|who| started(r.admit(asked(who, who))))
+            .collect();
+
+        let fifth = r.admit(asked("French", "u5"));
+
+        assert!(matches!(fifth, Admission::Busy));
+    }
+
+    #[test]
+    fn a_worker_that_ends_without_a_verdict_frees_its_account() {
+        let r = reg();
+        drop(started(r.admit(asked("French", "u1"))));
+
+        let next = r.admit(asked("Italiano", "u1"));
+
+        assert!(matches!(next, Admission::Started(_)));
+        assert_eq!(r.views_for("item1")[0].status, "error");
+    }
+
+    #[test]
+    fn the_starter_of_a_generation_is_known_only_on_its_item() {
+        let r = reg();
+        let _h = started(r.admit(asked("French", "u1")));
+
+        let on_item = r.starter_on("item1", "gen0");
+        let elsewhere = r.starter_on("item2", "gen0");
+
+        assert_eq!(on_item.as_deref(), Some("u1"));
+        assert_eq!(elsewhere, None);
     }
 
     #[test]

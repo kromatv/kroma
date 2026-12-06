@@ -8,15 +8,21 @@ use axum::Json;
 use serde::{Deserialize, Serialize};
 
 use crate::api::error::json_error;
+use crate::api::permission::require;
 use crate::api::util::query;
-use crate::api::visibility::{self, AuthViewer, Title};
+use crate::api::visibility::{self, AuthViewer, Title, Viewer};
 use crate::db;
-use crate::services::settings;
-use crate::services::subtitles::{self, GenMode, GenSpec, Quality};
+use crate::model::Permission;
+use crate::services::subtitles::{self, Admission, GenMode, GenRequest, GenSpec, Quality};
 use crate::state::SharedState;
 
-use super::transcriber_available;
 use crate::boot::transcriber::TranscriberClient;
+
+mod admission;
+
+use admission::{
+    busy, media_path, refuse_kids, refuse_replacing, refuse_unavailable, spoken_label, track_label,
+};
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -44,90 +50,68 @@ struct GenStarted {
 
 /// `POST /api/items/:id/subtitles/generate` → register + start a generation, return
 /// its `genId`. The work runs on a blocking thread; poll `generations` for progress.
+/// An account runs one generation at a time and the server a few; replacing a
+/// track that already exists takes `library.manage`. Refused to a Kids session.
 pub async fn generate(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,
     Path(id): Path<String>,
     Json(req): Json<GenerateReq>,
 ) -> Response {
-    if let Err(resp) = visibility::gate(&state, &viewer, Title::Item(&id)).await {
-        return resp;
+    let started = admit(&state, &viewer, (&id, req))
+        .await
+        .and_then(|admitted| start(&state, &viewer.user.id, admitted));
+    match started {
+        Ok(gen_id) => (StatusCode::ACCEPTED, Json(GenStarted { gen_id })).into_response(),
+        Err(resp) => resp,
     }
-    let item = match query(&state.db, {
-        let id = id.clone();
-        move |pool| db::get_item(&pool, &id)
-    })
-    .await
-    {
-        Ok(Some(it)) => it,
-        Ok(None) => return json_error(StatusCode::NOT_FOUND, "item not found"),
-        Err(resp) => return resp,
-    };
-    let Some(abs) = item.abs_path.clone() else {
-        return json_error(StatusCode::NOT_FOUND, "no media file for item");
-    };
+}
 
+struct Admitted {
+    item_id: String,
+    abs: String,
+    req: GenerateReq,
+    mode: GenMode,
+    target_lang: String,
+}
+
+async fn admit(
+    state: &SharedState,
+    viewer: &Viewer,
+    (id, req): (&str, GenerateReq),
+) -> Result<Admitted, Response> {
+    refuse_kids(state, &viewer.user).await?;
+    visibility::gate(state, viewer, Title::Item(id)).await?;
+    let target_lang = track_label(&req.lang)?;
+    spoken_label(req.spoken_lang.as_deref())?;
+    let abs = media_path(state, id).await?;
     let mode = GenMode::parse(req.mode.as_deref().unwrap_or("transcribe"));
-
-    // Cheap, synchronous config gates (no I/O) so the client gets a real error
-    // instead of a genId that fails the instant it starts.
-    if mode == GenMode::Transcribe && !transcriber_available(&state) {
-        return json_error(
-            StatusCode::BAD_REQUEST,
-            "the Whisper module is not installed or not running",
-        );
-    }
-    if mode == GenMode::Translate && settings::default_provider(&state.settings).is_none() {
-        return json_error(
-            StatusCode::BAD_REQUEST,
-            "no LLM provider configured for translation (admin IA page)",
-        );
-    }
-
-    let mode_label = if mode == GenMode::Translate {
-        "translate"
-    } else {
-        "transcribe"
-    };
-    let target_lang = req.lang.trim().to_string();
-
-    // Dedup: if an identical generation is already in flight (e.g. a double-click),
-    // return its id instead of racing a second worker on the same output file/DB row.
-    if let Some(existing) = state
-        .subtitle_gen
-        .find_running(&id, mode_label, &target_lang)
-    {
-        return (StatusCode::ACCEPTED, Json(GenStarted { gen_id: existing })).into_response();
-    }
-
-    let handle = state
-        .subtitle_gen
-        .start(&id, mode_label, Some(target_lang.clone()));
-    let gen_id = handle.id().to_string();
-
-    // Everything below runs OFF the request path: resolving Translate's source
-    // WebVTT (a cached track or an embedded text track via ffmpeg) alone can take
-    // up to `subtitles::TIMEOUT` (150s), and awaiting it here would break
-    // fire-and-poll (nothing to poll, and a proxy/browser could time out).
-    let item_id = id.clone();
-    let spoken_lang = req.spoken_lang.clone().filter(|s| !s.trim().is_empty());
-    let quality = Quality::parse(req.quality.as_deref().unwrap_or("balanced"));
-    let audio_track = req.audio_track.unwrap_or(0);
-    tokio::spawn(run_generation(GenTask {
-        state: state.clone(),
-        item_id,
+    refuse_unavailable(state, mode)?;
+    refuse_replacing(state, &viewer.user, (id, mode.track_id(id, &target_lang))).await?;
+    Ok(Admitted {
+        item_id: id.to_string(),
         abs,
         req,
         mode,
-        mode_label,
         target_lang,
-        spoken_lang,
-        quality,
-        audio_track,
-        handle,
-    }));
+    })
+}
 
-    (StatusCode::ACCEPTED, Json(GenStarted { gen_id })).into_response()
+fn start(state: &SharedState, starter: &str, admitted: Admitted) -> Result<String, Response> {
+    let asked = GenRequest {
+        item_id: &admitted.item_id,
+        mode: admitted.mode.name(),
+        lang: &admitted.target_lang,
+        starter,
+    };
+    let handle = match state.subtitle_gen.admit(asked) {
+        Admission::Joined(gen_id) => return Ok(gen_id),
+        Admission::Busy => return Err(busy()),
+        Admission::Started(handle) => handle,
+    };
+    let gen_id = handle.id().to_string();
+    tokio::spawn(run_generation(GenTask::new(state, admitted, handle)));
+    Ok(gen_id)
 }
 
 struct GenTask {
@@ -142,6 +126,35 @@ struct GenTask {
     quality: Quality,
     audio_track: u32,
     handle: subtitles::Handle,
+}
+
+impl GenTask {
+    // Everything the task carries runs OFF the request path: resolving Translate's
+    // source WebVTT (a cached track or an embedded text track via ffmpeg) alone can
+    // take up to `subtitles::TIMEOUT` (150s), and awaiting it in the handler would
+    // break fire-and-poll (nothing to poll, and a proxy/browser could time out).
+    fn new(state: &SharedState, admitted: Admitted, handle: subtitles::Handle) -> GenTask {
+        let Admitted {
+            item_id,
+            abs,
+            req,
+            mode,
+            target_lang,
+        } = admitted;
+        GenTask {
+            state: state.clone(),
+            item_id,
+            abs,
+            spoken_lang: req.spoken_lang.clone().filter(|s| !s.trim().is_empty()),
+            quality: Quality::parse(req.quality.as_deref().unwrap_or("balanced")),
+            audio_track: req.audio_track.unwrap_or(0),
+            req,
+            mode,
+            mode_label: mode.name(),
+            target_lang,
+            handle,
+        }
+    }
 }
 
 // Marks the registry entry done/failed with the real reason once the model
@@ -267,7 +280,8 @@ pub async fn generations(
     Json(state.subtitle_gen.views_for(&id)).into_response()
 }
 
-/// `DELETE /api/items/:id/subtitles/generations/:gen` → request cancellation.
+/// `DELETE /api/items/:id/subtitles/generations/:gen` → request cancellation, by
+/// the account that started the generation or one with `library.manage`.
 pub async fn cancel_generation(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,
@@ -276,14 +290,14 @@ pub async fn cancel_generation(
     if let Err(resp) = visibility::gate(&state, &viewer, Title::Item(&id)).await {
         return resp;
     }
-    let belongs = state
-        .subtitle_gen
-        .views_for(&id)
-        .iter()
-        .any(|view| view.id == gen);
-    if belongs && state.subtitle_gen.cancel(&gen) {
-        StatusCode::NO_CONTENT.into_response()
-    } else {
-        json_error(StatusCode::NOT_FOUND, "generation not found")
+    let Some(starter) = state.subtitle_gen.starter_on(&id, &gen) else {
+        return json_error(StatusCode::NOT_FOUND, "generation not found");
+    };
+    if starter != viewer.user.id {
+        if let Err(resp) = require(&viewer.user, Permission::LibraryManage) {
+            return resp;
+        }
     }
+    state.subtitle_gen.cancel(&gen);
+    StatusCode::NO_CONTENT.into_response()
 }

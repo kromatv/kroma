@@ -40,11 +40,12 @@ export const DownloadedSub = z.object({
 });
 export type DownloadedSub = z.infer<typeof DownloadedSub>;
 
-/** Which generation actions the server build + config enable, so a client can
- * hide UI that would do nothing. */
+/** Which generation actions the server build + config enable, and whether the
+ * caller may delete a generated track, so a client can hide UI that would do nothing. */
 export const SubCapabilities = z.object({
   transcribe: z.boolean(),
   translate: z.boolean(),
+  delete: z.boolean().default(true),
 });
 export type SubCapabilities = z.infer<typeof SubCapabilities>;
 

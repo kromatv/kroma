@@ -18,6 +18,9 @@ pub(super) struct Backend {
 }
 
 pub(super) fn build_backends(settings: &Settings) -> Vec<Backend> {
+    if !settings::llm_enabled(settings) {
+        return Vec::new();
+    }
     settings::ordered_providers(settings)
         .into_iter()
         .filter_map(|p| {
@@ -76,7 +79,9 @@ pub(super) fn translate_one(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::services::subtitles::translate::test_support::{backend, cue, test_pool};
+    use crate::services::subtitles::translate::test_support::{
+        backend, configure, cue, settings_pool, test_pool,
+    };
 
     #[test]
     fn translate_one_uses_first_backend_when_it_works() {
@@ -114,6 +119,23 @@ mod tests {
         let batch = [cue("t0", "Hello")];
         let err = translate_one(&backends, &active, &batch, "French").unwrap_err();
         assert!(err.contains("LLM request failed"), "unexpected: {err}");
+    }
+
+    #[test]
+    fn no_backend_is_built_while_the_llm_switch_is_off() {
+        let (pool, settings) = settings_pool();
+        configure(&settings, &pool, "http://127.0.0.1:9", 256);
+        settings.set_patch(
+            &pool,
+            std::collections::BTreeMap::from([(
+                "llmEnabled".to_string(),
+                serde_json::json!(false),
+            )]),
+        );
+
+        let backends = build_backends(&settings);
+
+        assert!(backends.is_empty());
     }
 
     #[test]

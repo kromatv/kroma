@@ -19,6 +19,8 @@ export interface SubtitleGenRequest {
  * `@kromatv/ui` stays engine- and client-agnostic. */
 export interface SubtitleGenBundle {
   canCreate: boolean;
+  /** Whether the account may delete a generated track, which every viewer shares. */
+  canDelete: boolean;
   caps: PlayerSubCapabilities | null;
   /** Running and recently-finished generations. */
   pending: PlayerSubtitleGeneration[];

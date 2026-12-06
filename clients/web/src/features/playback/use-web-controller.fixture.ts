@@ -72,6 +72,7 @@ function makeSubs(over: Record<string, unknown> = {}) {
     setActive: vi.fn(),
     subtitleGen: {
       canCreate: false,
+      canDelete: false,
       caps: null,
       pending: [],
       onCancel: vi.fn(),

@@ -198,6 +198,7 @@ export function useWebSubtitles(item: MovieView, t: Translate): WebSubtitles {
 
   const subtitleGen: SubtitleGenBundle = {
     canCreate: Boolean(caps?.transcribe || caps?.translate),
+    canDelete: Boolean(caps?.delete),
     caps,
     pending: generations.filter((g) => g.status !== 'done'),
     onCancel: (id) => cancel(GenerationId.parse(id)),

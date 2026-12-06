@@ -37,7 +37,7 @@ pub struct TranscribeJob<'a> {
 /// than writing an empty subtitle.
 pub type Transcribe<'a> = &'a dyn Fn(TranscribeJob<'_>) -> Option<String>;
 
-pub use progress::{GenRegistry, Handle};
+pub use progress::{Admission, GenRegistry, GenRequest, Handle};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GenMode {
@@ -51,6 +51,20 @@ impl GenMode {
             "translate" => GenMode::Translate,
             _ => GenMode::Transcribe,
         }
+    }
+
+    /// `"transcribe"` or `"translate"`, as a generation is listed.
+    pub fn name(self) -> &'static str {
+        match self {
+            GenMode::Transcribe => "transcribe",
+            GenMode::Translate => "translate",
+        }
+    }
+
+    /// The id of the track a generation of `target_lang` for `item_id` writes,
+    /// replacing whatever track holds that id.
+    pub fn track_id(self, item_id: &str, target_lang: &str) -> String {
+        stable_id(item_id, self.provider(), target_lang)
     }
 
     fn provider(self) -> &'static str {
