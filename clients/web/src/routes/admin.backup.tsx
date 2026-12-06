@@ -124,11 +124,7 @@ function ImportPicker({ onNotice }: Readonly<{ onNotice: (notice: string | null)
 
   async function onFilePicked(file: File) {
     onNotice(null);
-    const msg = await restoreFrom(file);
-    if (fileRef.current) {
-      fileRef.current.value = '';
-    }
-    onNotice(msg);
+    onNotice(await restoreFrom(file));
   }
 
   return (
@@ -146,6 +142,12 @@ function ImportPicker({ onNotice }: Readonly<{ onNotice: (notice: string | null)
   );
 }
 
+function takeFile(input: HTMLInputElement): File | undefined {
+  const file = input.files?.[0];
+  input.value = '';
+  return file;
+}
+
 function BackupFileInput({
   inputRef,
   onPicked,
@@ -161,7 +163,7 @@ function BackupFileInput({
       accept=".zip,.kroma,.json,application/zip,application/json"
       className={classes(s.hidden)}
       onChange={(e) => {
-        const file = e.target.files?.[0];
+        const file = takeFile(e.target);
         if (file) {
           onPicked(file);
         }

@@ -88,7 +88,6 @@
         "clients/web/src/features/admin/dashboard-metrics.component.tsx",
         "clients/web/src/features/admin/dashboard-now-playing.component.tsx",
         "clients/web/src/features/admin/dashboard-transcoding.component.tsx",
-        "clients/web/src/features/admin/dashboard.component.tsx",
         "clients/web/src/features/admin/history-query.ts",
         "clients/web/src/features/admin/history.component.tsx",
         "clients/web/src/features/admin/job-card.component.tsx",
