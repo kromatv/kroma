@@ -88,7 +88,7 @@ struct Sent<'a> {
 }
 
 impl Fetch {
-    pub(super) fn send(&self, call: Call<'_>, url: &str, mut config: String) -> Result<Response> {
+    pub(super) fn send(&self, call: Call<'_>, url: &str, config: String) -> Result<Response> {
         #[cfg(feature = "testing")]
         if let Some(answered) = self.faked_call(&call, url) {
             return answered;
@@ -110,12 +110,22 @@ impl Fetch {
                 return refused;
             }
         };
-        if let Some(gateway) = egress::gateway() {
-            return self.carried(gateway, sent, config);
+        match egress::gateway() {
+            Some(gateway) => self.carried(gateway, sent, config),
+            None => self.direct(sent, proxy, config),
         }
+    }
+
+    fn direct(
+        &self,
+        sent: Sent<'_>,
+        proxy: Option<String>,
+        mut config: String,
+    ) -> Result<Response> {
         if let Some(proxy) = &proxy {
             config.push_str(&proxy_lines(proxy));
         }
+        let url = sent.url;
         let outcome = self
             .pinned(url, config)
             .and_then(|c| self.ran(&sent.call, c));
