@@ -214,33 +214,18 @@ describe('the strip along the sidebar edge', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'handle' }));
   });
 
-  it('folds the sidebar from the tab level with its header, a stop for the keyboard', () => {
-    const onOpenChange = vi.fn();
+  it('leaves the keyboard to the trigger, folded or open', () => {
     inRoom(
       <I18nProvider locale="en">
-        <Workspace collapsible="icon" onOpenChange={onOpenChange} />
+        <Workspace collapsible="icon" defaultOpen={false} />
       </I18nProvider>,
     );
 
-    const [, tab] = screen.getAllByRole('button', { name: 'Toggle Sidebar' });
-    click(tab ?? document.body);
+    const [strip, trigger, ...more] = screen.getAllByRole('button', { name: 'Toggle Sidebar' });
 
-    expect(tab?.getAttribute('tabindex')).toBe('0');
-    expect(onOpenChange).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'handle' }));
-  });
-
-  it('keeps its tab while folded, to open the sidebar again', () => {
-    const onOpenChange = vi.fn();
-    inRoom(
-      <I18nProvider locale="en">
-        <Workspace collapsible="icon" defaultOpen={false} onOpenChange={onOpenChange} />
-      </I18nProvider>,
-    );
-
-    const [, tab] = screen.getAllByRole('button', { name: 'Toggle Sidebar' });
-    click(tab ?? document.body);
-
-    expect(onOpenChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: 'handle' }));
+    expect(strip?.getAttribute('tabindex')).toBe('-1');
+    expect(trigger?.getAttribute('tabindex')).toBe('0');
+    expect(more).toHaveLength(0);
   });
 
   it('is not drawn where a navigator drives the screen', () => {

@@ -1,12 +1,22 @@
 // @vitest-environment jsdom
 import { Text } from '@kromatv/ui/kit';
 import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { forgetCommands, listedCommands } from '#web/shared/lib/command-menu.fixture';
 import { NavActionsProvider } from '#web/shared/ui/nav-actions';
 import { NavHeader } from '#web/shared/ui/nav-header.component';
 import { showInSidebar } from '#web/shared/ui/sidebar-room.fixture';
 
-afterEach(cleanup);
+vi.mock('#web/shared/lib/command-menu', async () => ({
+  useCommands: (await import('#web/shared/lib/command-menu.fixture')).useFakeCommands,
+}));
+
+afterEach(() => {
+  cleanup();
+  forgetCommands();
+});
+
+const foldRows = () => listedCommands().filter((row) => row.label === 'Toggle Sidebar');
 
 function Header() {
   return (
@@ -38,5 +48,21 @@ describe('<NavHeader>', () => {
 
     expect(screen.getByText('KROMA')).toBeDefined();
     expect(screen.queryByText('Bell')).toBeNull();
+  });
+
+  it('folds and opens the column from the command menu', async () => {
+    await showInSidebar(<Header />);
+
+    const [row, ...more] = foldRows();
+    row?.run?.();
+
+    expect(more).toHaveLength(0);
+    expect(await screen.findByText('K')).toBeDefined();
+  });
+
+  it('lists nothing to fold in a phone sheet, whose top bar opens it', async () => {
+    await showInSidebar(<Header />, { width: 390, sheet: true });
+
+    expect(foldRows()).toHaveLength(0);
   });
 });

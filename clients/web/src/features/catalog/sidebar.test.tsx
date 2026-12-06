@@ -8,16 +8,18 @@ import { showRoute } from '#web/shared/ui/sidebar-room.fixture';
 interface Held {
   user: { permissions: string[]; kids: boolean };
   modules: ModuleNav[];
+  playing: boolean;
 }
 
 const hold = vi.hoisted(() => {
-  const held: Held = { user: { permissions: [], kids: false }, modules: [] };
+  const held: Held = { user: { permissions: [], kids: false }, modules: [], playing: false };
   return held;
 });
 vi.mock('#web/shared/lib/auth', () => ({ useAuth: () => ({ user: hold.user }) }));
 vi.mock('#web/modules/module-host-provider.component', () => ({
   useModuleNav: () => hold.modules,
 }));
+vi.mock('#web/shared/lib/player-shown.hook', () => ({ usePlayerShown: () => hold.playing }));
 vi.mock('#web/features/catalog/sidebar-account.component', () => ({ UserChip: () => null }));
 vi.mock('#web/features/catalog/sidebar-version.component', () => ({ SidebarVersion: () => null }));
 vi.mock('#web/features/catalog/whats-new-link.component', () => ({ WhatsNewLink: () => null }));
@@ -29,6 +31,7 @@ vi.mock('#web/features/catalog/server-update-notice.component', () => ({
 beforeEach(() => {
   hold.user = { permissions: [], kids: false };
   hold.modules = [];
+  hold.playing = false;
   localStorage.setItem('kroma:sidebar', 'open');
 });
 afterEach(() => {
@@ -101,5 +104,22 @@ describe('the catalogue sidebar', () => {
 
     expect(screen.getByRole('button', { name: 'Menu' })).toBeDefined();
     expect(page('KROMA')?.getAttribute('href')).toBe('/');
+  });
+
+  it('stands aside while the player fills the window', async () => {
+    hold.playing = true;
+
+    await showRoute(shell, { path: '/watch/1' });
+
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(page('Home')).toBeNull();
+  });
+
+  it('pins no top bar over the player on a phone', async () => {
+    hold.playing = true;
+
+    await showRoute(shell, { path: '/watch/1', width: 390 });
+
+    expect(screen.queryByRole('button', { name: 'Menu' })).toBeNull();
   });
 });

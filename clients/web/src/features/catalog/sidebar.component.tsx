@@ -25,6 +25,7 @@ import { useModuleNav } from '#web/modules/module-host-provider.component';
 import { resolveModuleIcon } from '#web/modules/module-icons';
 import { useAuth } from '#web/shared/lib/auth';
 import { useSidebarOpen } from '#web/shared/lib/sidebar-open.hook';
+import { usePlayerShown } from '#web/shared/lib/player-shown.hook';
 import { useKidsSession } from '#web/shared/lib/use-kids-session.hook';
 import { useNavActions } from '#web/shared/ui/nav-actions';
 import { NavHeader } from '#web/shared/ui/nav-header.component';
@@ -61,29 +62,33 @@ const sDefinition = styles({
 });
 
 /** The catalogue's navigation, and the page beside it: a column on a desktop,
- *  folded to its icons on a tablet, a sheet the top bar opens on a phone. */
+ *  folded to its icons on a tablet, a sheet the top bar opens on a phone, and
+ *  nothing while the player fills the window. */
 export function AppSidebar({ children }: Readonly<{ children: ReactNode }>) {
   const s = useStyles(sDefinition);
   const kids = useKidsSession();
+  const playing = usePlayerShown();
   return (
     <Sidebar.Root collapsible="icon" {...useSidebarOpen()} style={s.room}>
-      <Sidebar.Aside>
-        <Sidebar.Header>
-          <NavHeader
-            brand={<Logo size={24} kids={kids} />}
-            mark={<Logo markOnly size={24} kids={kids} />}
-          />
-        </Sidebar.Header>
-        <Sidebar.Panel>
-          <SidebarNav />
-        </Sidebar.Panel>
-        <Sidebar.Footer>
-          <ServerUpdateNotice />
-          <UserChip />
-          <FooterVersion />
-        </Sidebar.Footer>
-        <Sidebar.Handle />
-      </Sidebar.Aside>
+      {playing ? null : (
+        <Sidebar.Aside>
+          <Sidebar.Header>
+            <NavHeader
+              brand={<Logo size={24} kids={kids} />}
+              mark={<Logo markOnly size={24} kids={kids} />}
+            />
+          </Sidebar.Header>
+          <Sidebar.Panel>
+            <SidebarNav />
+          </Sidebar.Panel>
+          <Sidebar.Footer>
+            <ServerUpdateNotice />
+            <UserChip />
+            <FooterVersion />
+          </Sidebar.Footer>
+          <Sidebar.Handle />
+        </Sidebar.Aside>
+      )}
       {children}
     </Sidebar.Root>
   );
@@ -126,7 +131,8 @@ export function MobileTopbar() {
   const actions = useNavActions();
   const kids = useKidsSession();
   const { narrow } = useSidebar();
-  if (!narrow) {
+  const playing = usePlayerShown();
+  if (!narrow || playing) {
     return null;
   }
   return (
