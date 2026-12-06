@@ -93,6 +93,28 @@ describe('loginWithCode', () => {
     expect(server.deps.openBrowser).toHaveBeenCalledWith('https://kroma.tv/connect?code=4821');
   });
 
+  it('opens nothing and fails when the server names a link that is not a web address', async () => {
+    const server = scriptedServer({
+      [INITIATE]: [json({ code: '4821', secret: 's', authorizeUrl: 'file:///etc/hosts' })],
+    });
+
+    const login = loginWithCode(SERVER, server.deps);
+
+    await expect(login).rejects.toThrow('not a web address');
+    expect(server.deps.openBrowser).not.toHaveBeenCalled();
+  });
+
+  it('encodes the code it puts in the link it builds', async () => {
+    const server = scriptedServer({
+      [INITIATE]: [pairing('A&B', 'secret-1')],
+      [POLL]: [authorized()],
+    });
+
+    await loginWithCode(SERVER, server.deps);
+
+    expect(server.deps.openBrowser).toHaveBeenCalledWith(`${SERVER}/connect?code=A%26B`);
+  });
+
   it('replaces an expired code, handing back the old secret, and prints the new code', async () => {
     const server = scriptedServer({
       [INITIATE]: [pairing('1111', 'secret-1'), pairing('2222', 'secret-2')],

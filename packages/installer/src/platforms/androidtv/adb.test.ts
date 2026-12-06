@@ -1,13 +1,18 @@
 import { generateKeyPairSync } from 'node:crypto';
+import { createServer, type Socket } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type RememberedSet, rememberedSets } from '../../install/remembered';
 import { adbDevice } from './adb';
 import { answers, type FakeAdbd, fakeAdbd, type Service } from './adb/fake-adbd.fixture';
+import { listenOnLoopback } from './adb/fake-listener.fixture';
 import { type AdbKey, androidPublicKey, existingAdbKeys } from './adb/key';
 
 vi.mock('./adb/key', async (original) => ({
   ...(await original<typeof import('./adb/key')>()),
   existingAdbKeys: vi.fn(),
 }));
+
+vi.mock('../../install/remembered', () => ({ rememberedSets: vi.fn() }));
 
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, publicExponent: 65537 });
 const known: AdbKey = { privateKey, publicKey: androidPublicKey(privateKey, 'kroma@test') };
@@ -26,10 +31,20 @@ const services = (dumpsys = webview, leanback = 'true\n'): Record<string, Servic
   'shell:cmd package has-feature android.software.leanback': answers(leanback),
 });
 
+const installed: RememberedSet = {
+  host: '127.0.0.1',
+  platform: 'androidtv',
+  name: 'SHIELD',
+  model: 'SHIELD Android TV',
+  package: 'kroma.apk',
+  installedAt: '2026-11-10T12:00:00.000Z',
+};
+
 let fake: FakeAdbd | null = null;
 
 beforeEach(() => {
   vi.mocked(existingAdbKeys).mockResolvedValue([known]);
+  vi.mocked(rememberedSets).mockResolvedValue([installed]);
 });
 
 afterEach(async () => {
@@ -100,6 +115,25 @@ describe('adbDevice', () => {
 
     expect(await adbDevice('127.0.0.1', fake.port)).toBeNull();
     expect(fake.opened).toEqual([]);
+  });
+
+  it('connects to no set this computer never installed KROMA on, so it signs nothing for it', async () => {
+    const sockets = new Set<Socket>();
+    const listening = await listenOnLoopback(
+      createServer((socket) => sockets.add(socket)),
+      sockets,
+    );
+
+    vi.mocked(rememberedSets).mockResolvedValue([
+      { ...installed, host: '192.168.1.20' },
+      { ...installed, platform: 'tizen' },
+    ]);
+
+    const device = await adbDevice('127.0.0.1', listening.port);
+    await listening.close();
+
+    expect(device).toBeNull();
+    expect(sockets.size).toBe(0);
   });
 
   it('answers nothing, and shows no prompt on the TV, when the TV trusts none of the keys', async () => {
