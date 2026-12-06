@@ -69,7 +69,7 @@ describe('a now playing card', () => {
   it('offers a stop control to an account that may end the stream', () => {
     stage(session());
 
-    expect(screen.queryByLabelText('Stop playback')).not.toBeNull();
+    expect(screen.getByLabelText('Stop playback')).toBeTruthy();
   });
 
   it('offers no stop control to an account that may not end the stream', () => {
