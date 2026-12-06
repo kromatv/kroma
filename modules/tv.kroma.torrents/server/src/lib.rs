@@ -120,6 +120,11 @@ mod tests {
     }
 
     #[test]
+    fn the_module_hears_every_turn_of_a_viewing_its_end_included() {
+        assert_eq!(DownloadsModule.events().topics(), downloads::VIEWING_TOPICS);
+    }
+
+    #[test]
     fn the_module_migrates_its_own_database() {
         assert_eq!(DownloadsModule.migrations(), db::MIGRATIONS);
         assert!(!db::MIGRATIONS.trim().is_empty());

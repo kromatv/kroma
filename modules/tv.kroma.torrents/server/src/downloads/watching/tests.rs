@@ -35,11 +35,17 @@ fn heard(turns: &[(&str, &str)], at: Instant) -> Watching {
     watching
 }
 
-fn engine_answering(host: &StubHost) -> (std::sync::Arc<DownloadManager>, StubApi) {
-    let manager = restarted(host);
+fn engine_answering(host: StubHost) -> (StubHost, std::sync::Arc<DownloadManager>, StubApi) {
+    let manager = restarted(&host);
     let stub = StubApi::serving(&[(LIMITS, 200, "{}")]);
     *manager.rqbit.write().unwrap() = Some(engine_over(&stub, RqbitConfig::default()));
-    (manager, stub)
+    (host.with_service(manager.clone()), manager, stub)
+}
+
+async fn hear(host: &StubHost, topic: &str) {
+    crate::viewing::heard(kroma::testing::ctx(host.clone()), viewing(topic, "s1"))
+        .await
+        .unwrap();
 }
 
 fn pushed_down_ceilings(stub: &StubApi) -> Vec<Value> {
@@ -119,29 +125,25 @@ fn the_lower_ceiling_holds_and_none_is_unlimited() {
     assert_eq!(lowest(None, None), None);
 }
 
-#[test]
+#[tokio::test]
 #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
-fn a_title_playing_slows_the_engine_down_and_its_end_gives_the_speed_back() {
-    let host = host_over("watching-slows", &[]);
-    let (manager, stub) = engine_answering(&host);
+async fn a_title_playing_slows_the_engine_down_and_its_end_gives_the_speed_back() {
+    let (host, manager, stub) = engine_answering(host_over("watching-slows", &[]));
 
-    manager.hear_viewing(&viewing("viewing.started", "s1"));
-    manager.apply_rate_limits(&host);
-    manager.hear_viewing(&viewing("viewing.ended", "s1"));
-    manager.apply_rate_limits(&host);
+    hear(&host, "viewing.started").await;
+    hear(&host, "viewing.ended").await;
 
     assert_eq!(pushed_down_ceilings(&stub), [json!(WATCHING_BPS), Value::Null]);
     manager.stop_rqbit();
 }
 
-#[test]
+#[tokio::test]
 #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
-fn an_admin_ceiling_already_below_the_one_for_watching_is_kept() {
-    let host = host_over("watching-keeps-lower", &[]).with_setting(DOWN_KBPS_KEY, json!(1024));
-    let (manager, stub) = engine_answering(&host);
+async fn an_admin_ceiling_already_below_the_one_for_watching_is_kept() {
+    let lower = host_over("watching-keeps-lower", &[]).with_setting(DOWN_KBPS_KEY, json!(1024));
+    let (host, manager, stub) = engine_answering(lower);
 
-    manager.hear_viewing(&viewing("viewing.started", "s1"));
-    manager.apply_rate_limits(&host);
+    hear(&host, "viewing.started").await;
 
     assert_eq!(pushed_down_ceilings(&stub), [json!(1024 * 1024)]);
     manager.stop_rqbit();

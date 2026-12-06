@@ -40,7 +40,9 @@ impl Events {
         self
     }
 
-    pub(crate) fn topics(&self) -> Vec<&'static str> {
+    /// The topics this module is woken by, each once, in the order they were
+    /// added.
+    pub fn topics(&self) -> Vec<&'static str> {
         let mut topics: Vec<&'static str> = Vec::new();
         for (topic, _) in &self.0 {
             if !topics.contains(topic) {

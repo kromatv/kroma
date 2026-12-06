@@ -12,7 +12,7 @@ pub fn events() -> Events {
         .fold(Events::new(), |events, topic| events.on(topic, heard))
 }
 
-async fn heard(ctx: Ctx, viewing: Viewing) -> Result {
+pub async fn heard(ctx: Ctx, viewing: Viewing) -> Result {
     let downloads = ctx.state::<DownloadManager>()?;
     downloads.hear_viewing(&viewing);
     kroma::blocking(move || {
