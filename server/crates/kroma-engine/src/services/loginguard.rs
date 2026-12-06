@@ -42,11 +42,15 @@ pub fn lock_remaining(ip: &str) -> Option<i64> {
     (rem > 0).then_some(rem)
 }
 
-/// Record a failed login from `ip`. Returns the lockout window in seconds when
-/// this failure trips (or re-arms) a lockout, else 0.
-pub fn record_fail(ip: &str) -> i64 {
+/// Counts a login attempt from `ip` before its password is checked, so
+/// attempts sent together each spend their own place in the allowance. `Err`
+/// carries the seconds left while a lockout runs, and the attempt must not be
+/// checked at all. `Ok` carries the lockout this attempt armed (`0` for none),
+/// which is the answer when its password turns out wrong; a right one calls
+/// [`reset`].
+pub fn reserve(ip: &str) -> Result<i64, i64> {
     let Ok(mut map) = ATTEMPTS.lock() else {
-        return 0;
+        return Ok(0);
     };
     let now = now_secs();
     if map.len() >= MAX_ENTRIES {
@@ -57,19 +61,20 @@ pub fn record_fail(ip: &str) -> i64 {
         locked_until: 0,
         seen: now,
     });
+    if a.locked_until > now {
+        return Err(a.locked_until - now);
+    }
     a.fails += 1;
     a.seen = now;
-    if a.fails >= MAX_FAILS {
-        // Doubling backoff: 60s, 120s, 240s, … capped at MAX_COOLDOWN_SECS. The
-        // shift exponent is clamped so it can never overflow the `i64` shift.
-        let over = (a.fails - MAX_FAILS).min(16);
-        let secs = BASE_COOLDOWN_SECS
-            .saturating_mul(1_i64 << over)
-            .min(MAX_COOLDOWN_SECS);
-        a.locked_until = now + secs;
-        return secs;
+    if a.fails < MAX_FAILS {
+        return Ok(0);
     }
-    0
+    let over = (a.fails - MAX_FAILS).min(16);
+    let secs = BASE_COOLDOWN_SECS
+        .saturating_mul(1_i64 << over)
+        .min(MAX_COOLDOWN_SECS);
+    a.locked_until = now + secs;
+    Ok(secs)
 }
 
 /// Clear an IP's failure record (called on a successful login).
@@ -85,33 +90,60 @@ mod tests {
 
     #[test]
     fn escalating_cooldown_then_reset() {
-        // Unique key so the process-global map can't collide with peers.
         let ip = "203.0.113.7-test-escalating";
         reset(ip);
-        // Below the threshold: recorded but no lockout yet.
         for _ in 0..MAX_FAILS - 1 {
-            assert_eq!(record_fail(ip), 0);
+            assert_eq!(reserve(ip), Ok(0));
         }
-        // The MAX_FAILS-th consecutive fail locks for the base window.
-        assert_eq!(record_fail(ip), BASE_COOLDOWN_SECS);
+        assert_eq!(reserve(ip), Ok(BASE_COOLDOWN_SECS));
         let rem = lock_remaining(ip).expect("should be locked");
         assert!(rem > 0 && rem <= BASE_COOLDOWN_SECS);
-        // The next fail doubles the window.
-        assert_eq!(record_fail(ip), BASE_COOLDOWN_SECS * 2);
-        // A correct login clears everything.
+
         reset(ip);
+
         assert!(lock_remaining(ip).is_none());
+    }
+
+    #[test]
+    fn an_attempt_made_while_locked_out_is_refused_and_not_counted() {
+        let ip = "203.0.113.9-test-refused";
+        reset(ip);
+        for _ in 0..MAX_FAILS {
+            let _ = reserve(ip);
+        }
+
+        let refused = reserve(ip);
+
+        assert!(refused.is_err_and(|secs| secs > 0 && secs <= BASE_COOLDOWN_SECS));
+        assert_eq!(ATTEMPTS.lock().unwrap()[ip].fails, MAX_FAILS);
+        reset(ip);
+    }
+
+    #[test]
+    fn an_attempt_after_the_lockout_ran_out_doubles_the_next_one() {
+        let ip = "203.0.113.10-test-doubling";
+        reset(ip);
+        for _ in 0..MAX_FAILS {
+            let _ = reserve(ip);
+        }
+        ATTEMPTS.lock().unwrap().get_mut(ip).unwrap().locked_until = 0;
+
+        let next = reserve(ip);
+
+        assert_eq!(next, Ok(BASE_COOLDOWN_SECS * 2));
+        reset(ip);
     }
 
     #[test]
     fn cooldown_is_capped() {
         let ip = "203.0.113.8-test-cap";
         reset(ip);
-        let mut last = 0;
+        let mut last = Ok(0);
         for _ in 0..40 {
-            last = record_fail(ip);
+            last = reserve(ip);
+            ATTEMPTS.lock().unwrap().get_mut(ip).unwrap().locked_until = 0;
         }
-        assert_eq!(last, MAX_COOLDOWN_SECS);
+        assert_eq!(last, Ok(MAX_COOLDOWN_SECS));
         reset(ip);
     }
 }

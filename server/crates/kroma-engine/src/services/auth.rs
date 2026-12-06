@@ -4,6 +4,8 @@
 //! dependency tree, keeping the build lean. Randomness comes from
 //! `/dev/urandom` (the server only ever runs on Unix: Linux NAS / macOS dev).
 
+use std::sync::{Condvar, LazyLock, Mutex, PoisonError};
+
 use sha2::{Digest, Sha256};
 
 // OWASP's current recommendation for PBKDF2-HMAC-SHA256 in release builds;
@@ -128,12 +130,64 @@ fn without_blocking_the_runtime<T>(work: impl FnOnce() -> T) -> T {
     }
 }
 
+struct Derivations {
+    running: Mutex<usize>,
+    freed: Condvar,
+    limit: usize,
+}
+
+static DERIVATIONS: LazyLock<Derivations> = LazyLock::new(|| {
+    let cores = std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
+    Derivations::new(cores.div_ceil(2))
+});
+
+impl Derivations {
+    fn new(limit: usize) -> Self {
+        Self {
+            running: Mutex::new(0),
+            freed: Condvar::new(),
+            limit: limit.max(1),
+        }
+    }
+
+    fn run<T>(&self, work: impl FnOnce() -> T) -> T {
+        let mut running = self.running.lock().unwrap_or_else(PoisonError::into_inner);
+        while *running >= self.limit {
+            running = self
+                .freed
+                .wait(running)
+                .unwrap_or_else(PoisonError::into_inner);
+        }
+        *running += 1;
+        drop(running);
+        let _slot = Slot(self);
+        work()
+    }
+}
+
+struct Slot<'a>(&'a Derivations);
+
+impl Drop for Slot<'_> {
+    fn drop(&mut self) {
+        let mut running = self
+            .0
+            .running
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        *running -= 1;
+        self.0.freed.notify_one();
+    }
+}
+
+fn derive(password: &[u8], salt: &[u8], iters: u32) -> [u8; 32] {
+    without_blocking_the_runtime(|| DERIVATIONS.run(|| pbkdf2_sha256(password, salt, iters)))
+}
+
 /// Hash a plaintext password to the storable form `pbkdf2$<iters>$<salt_hex>$<dk_hex>`.
 /// Safe to call from an async task: the derivation runs off the runtime's worker.
 pub fn hash_password(password: &str) -> String {
     let salt = random_bytes(SALT_LEN);
-    let dk =
-        without_blocking_the_runtime(|| pbkdf2_sha256(password.as_bytes(), &salt, PBKDF2_ITERS));
+    let dk = derive(password.as_bytes(), &salt, PBKDF2_ITERS);
     format!(
         "pbkdf2${PBKDF2_ITERS}${}${}",
         hex::encode(&salt),
@@ -158,7 +212,7 @@ pub fn verify_password(password: &str, stored: &str) -> bool {
     let Some(expected) = parts.next().and_then(|s| hex::decode(s).ok()) else {
         return false;
     };
-    let dk = without_blocking_the_runtime(|| pbkdf2_sha256(password.as_bytes(), &salt, iters));
+    let dk = derive(password.as_bytes(), &salt, iters);
     ct_eq(&dk, &expected)
 }
 
@@ -320,6 +374,37 @@ mod tests {
                 .await
                 .unwrap()
         );
+    }
+
+    #[test]
+    fn no_more_derivations_run_at_once_than_the_limit() {
+        use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+        let gate = Derivations::new(2);
+        let (running, peak) = (AtomicUsize::new(0), AtomicUsize::new(0));
+        let hold = || {
+            peak.fetch_max(running.fetch_add(1, SeqCst) + 1, SeqCst);
+            std::thread::sleep(Duration::from_millis(20));
+            running.fetch_sub(1, SeqCst);
+        };
+
+        std::thread::scope(|scope| {
+            for _ in 0..6 {
+                scope.spawn(|| gate.run(hold));
+            }
+        });
+
+        assert!(peak.load(SeqCst) <= 2);
+    }
+
+    #[test]
+    fn a_derivation_that_panics_gives_its_place_back() {
+        let gate = Derivations::new(1);
+
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            gate.run(|| panic!("the work failed"))
+        }));
+
+        assert_eq!(gate.run(|| 7), 7);
     }
 
     #[test]
