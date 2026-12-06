@@ -98,7 +98,7 @@ pub async fn hls_master(
         },
         Err(Refusal::Busy) => json_error(
             StatusCode::SERVICE_UNAVAILABLE,
-            "the server is already re-encoding as many titles as it can",
+            "the server is already playing as many streams as it can",
         ),
         Err(Refusal::Unavailable) => json_error(
             StatusCode::INTERNAL_SERVER_ERROR,

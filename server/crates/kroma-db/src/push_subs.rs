@@ -19,6 +19,7 @@ use kroma_domain::PushTransport;
 pub const MAX_FAILURES: i64 = 8;
 
 const SUB_COLS: &str = "id, user_id, transport, endpoint, p256dh, auth, device";
+const KEPT_PER_USER: i64 = 20;
 
 /// One device's push endpoint.
 #[derive(Debug, Clone)]
@@ -63,10 +64,13 @@ pub struct NewSubscription {
 /// Register (or re-register) an endpoint.
 ///
 /// Conflicts on `(transport, endpoint)` reassign it to the calling user and
-/// reset the failure count: the browser just proved the endpoint is alive.
+/// reset the failure count: the browser just proved the endpoint is alive. A
+/// user keeps 20 endpoints: a new one past that replaces the one heard from
+/// least recently.
 pub fn upsert_subscription(pool: &Pool, sub: &NewSubscription, now_ms: i64) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
+    let mut conn = pool.get()?;
+    let tx = conn.transaction()?;
+    tx.execute(
         "INSERT INTO push_subscriptions \
          (id, user_id, transport, endpoint, p256dh, auth, device, failures, created_at, last_ok_at) \
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, ?8, NULL) \
@@ -83,6 +87,20 @@ pub fn upsert_subscription(pool: &Pool, sub: &NewSubscription, now_ms: i64) -> R
             now_ms
         ],
     )?;
+    tx.execute(
+        "DELETE FROM push_subscriptions WHERE user_id = ?1 AND id NOT IN ( \
+           SELECT id FROM push_subscriptions WHERE user_id = ?1 \
+           ORDER BY (transport = ?2 AND endpoint = ?3) DESC, \
+                    COALESCE(last_ok_at, created_at) DESC \
+           LIMIT ?4)",
+        params![
+            sub.user_id,
+            sub.transport.as_str(),
+            sub.endpoint,
+            KEPT_PER_USER
+        ],
+    )?;
+    tx.commit()?;
     Ok(())
 }
 
@@ -191,6 +209,49 @@ mod tests {
             auth: Some("BTBZMqHH".into()),
             device: Some("Firefox on Mac".into()),
         }
+    }
+
+    fn endpoints_of(p: &Pool, user: &str) -> Vec<String> {
+        let conn = p.get().unwrap();
+        subscriptions_for_user(&conn, user)
+            .unwrap()
+            .into_iter()
+            .map(|s| s.endpoint)
+            .collect()
+    }
+
+    #[test]
+    fn a_new_endpoint_past_the_limit_replaces_the_one_heard_from_least_recently() {
+        let (p, a, b) = pool();
+        for n in 0..KEPT_PER_USER {
+            let endpoint = format!("https://push.example/{n}");
+            upsert_subscription(&p, &sub(&format!("s{n}"), &a, &endpoint), 1_000 + n).unwrap();
+        }
+        upsert_subscription(&p, &sub("other", &b, "https://push.example/b"), 1_000).unwrap();
+
+        upsert_subscription(&p, &sub("new", &a, "https://push.example/new"), 9_000).unwrap();
+
+        let kept = endpoints_of(&p, &a);
+        assert_eq!(kept.len(), 20);
+        assert!(kept.contains(&"https://push.example/new".to_string()));
+        assert!(!kept.contains(&"https://push.example/0".to_string()));
+        assert_eq!(endpoints_of(&p, &b).len(), 1);
+    }
+
+    #[test]
+    fn an_endpoint_moved_to_a_full_account_is_kept() {
+        let (p, a, b) = pool();
+        upsert_subscription(&p, &sub("moved", &b, "https://push.example/moved"), 1).unwrap();
+        for n in 0..KEPT_PER_USER {
+            let endpoint = format!("https://push.example/{n}");
+            upsert_subscription(&p, &sub(&format!("s{n}"), &a, &endpoint), 1_000 + n).unwrap();
+        }
+
+        upsert_subscription(&p, &sub("again", &a, "https://push.example/moved"), 9_000).unwrap();
+
+        let kept = endpoints_of(&p, &a);
+        assert_eq!(kept.len(), 20);
+        assert!(kept.contains(&"https://push.example/moved".to_string()));
     }
 
     #[test]

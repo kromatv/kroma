@@ -6,9 +6,9 @@ use tokio::time::sleep;
 
 use super::session::{Session, Sessions};
 
-/// Why a program could not be served: `Busy` is this host at its re-encode
-/// ceiling, which is worth asking about again, and `Unavailable` is a playlist
-/// ffmpeg never produced, which is not.
+/// Why a program could not be served: `Busy` is this host at its session cap or
+/// its re-encode ceiling, which is worth asking about again, and `Unavailable`
+/// is a playlist ffmpeg never produced, which is not.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Refusal {
     Busy,
