@@ -143,30 +143,35 @@ pub async fn login(
         Err(secs) => return login_locked(loc, secs),
     };
 
-    let identifier = body.email.trim().to_string();
-    let found = match query(&state.db, move |pool| {
-        db::find_user_by_login(&pool, &identifier)
-    })
-    .await
-    {
-        Ok(v) => v,
+    let user = match account_for(&state, &body).await {
+        Ok(Some(user)) => user,
+        Ok(None) => return login_failed(armed, loc),
         Err(resp) => return resp,
-    };
-    // Same response, and the same cost, whether the account is unknown or the
-    // password is wrong: verify against a fixed hash on the miss path so the
-    // reply time does not say which accounts exist.
-    let stored = found
-        .as_ref()
-        .map_or(dummy_hash(), |(_, hash)| hash.as_str());
-    let right = auth::verify_password(&body.password, stored);
-    let Some((user, _)) = found.filter(|_| right) else {
-        return login_failed(armed, loc);
     };
     loginguard::reset(&ip);
     if !password_admits(&state, &user) {
         return lerr(loc, StatusCode::FORBIDDEN, "sso.passwordOff");
     }
     issue_tokens(state, user, device.clone()).await
+}
+
+// Same response, and the same cost, whether the account is unknown or the
+// password is wrong: verify against a fixed hash on the miss path so the
+// reply time does not say which accounts exist.
+async fn account_for(
+    state: &SharedState,
+    body: &LoginBody,
+) -> Result<Option<crate::model::User>, Response> {
+    let identifier = body.email.trim().to_string();
+    let found = query(&state.db, move |pool| {
+        db::find_user_by_login(&pool, &identifier)
+    })
+    .await?;
+    let stored = found
+        .as_ref()
+        .map_or(dummy_hash(), |(_, hash)| hash.as_str());
+    let right = auth::verify_password(&body.password, stored);
+    Ok(found.filter(|_| right).map(|(user, _)| user))
 }
 
 // Whoever can change the sign-in settings keeps their password whatever those
