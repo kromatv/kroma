@@ -235,5 +235,7 @@
   "common.close": "Close",
   "common.save": "Save",
   "common.saved": "Saved",
-  "common.saving": "Saving…"
+  "common.saving": "Saving…",
+  "settings.downKbpsWhileWatching": "Download limit while a title plays (KiB/s)",
+  "settings.downKbpsWhileWatchingHelp": "While someone is watching, downloads slow to this speed so playback stays smooth. 0 keeps their usual speed."
 }

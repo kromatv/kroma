@@ -231,5 +231,7 @@
   "common.close": "閉じる",
   "common.save": "保存",
   "common.saved": "保存しました",
-  "common.saving": "保存中…"
+  "common.saving": "保存中…",
+  "settings.downKbpsWhileWatching": "再生中のダウンロード速度の上限（KiB/s）",
+  "settings.downKbpsWhileWatchingHelp": "誰かが視聴している間はダウンロードをこの速度に抑え、再生が途切れないようにします。0にすると通常の速度のままです。"
 }

@@ -28,7 +28,7 @@ impl DownloadManager {
         ));
         // External engines use their own directory and report it via status().
         let save_path = (client.kind == "rqbit")
-            .then(|| self.downloads_dir.join(&id).to_string_lossy().into_owned());
+            .then(|| self.downloads_dir().join(&id).to_string_lossy().into_owned());
 
         let row = DownloadRow {
             id,

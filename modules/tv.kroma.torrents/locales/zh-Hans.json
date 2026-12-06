@@ -231,5 +231,7 @@
   "common.close": "关闭",
   "common.save": "保存",
   "common.saved": "已保存",
-  "common.saving": "正在保存…"
+  "common.saving": "正在保存…",
+  "settings.downKbpsWhileWatching": "播放时的下载限速（KiB/s）",
+  "settings.downKbpsWhileWatchingHelp": "有人观看时，下载速度会降到此值，以保证播放流畅。设为 0 则保持正常速度。"
 }

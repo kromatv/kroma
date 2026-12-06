@@ -27,6 +27,7 @@ mod rqbit_session;
 #[cfg(test)]
 pub(crate) mod test_support;
 pub mod torrent_file;
+mod viewing;
 pub(crate) mod zero_as_none;
 
 pub use dtos::*;
@@ -42,6 +43,10 @@ pub struct DownloadsModule;
 impl Module for DownloadsModule {
     fn routes(&self) -> Routes {
         routes::routes()
+    }
+
+    fn events(&self) -> Events {
+        viewing::events()
     }
 
     fn points(&self) -> Router {
@@ -112,6 +117,11 @@ mod tests {
     fn this_module_answers_only_for_the_embedded_engine() {
         assert_eq!(engine::EMBEDDED_KIND, "rqbit");
         assert_eq!(engine::remote::DOWNLOAD_CLIENT, "tv.kroma.torrents/client");
+    }
+
+    #[test]
+    fn the_module_hears_every_turn_of_a_viewing_its_end_included() {
+        assert_eq!(DownloadsModule.events().topics(), downloads::VIEWING_TOPICS);
     }
 
     #[test]
