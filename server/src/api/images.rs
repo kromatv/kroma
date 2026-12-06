@@ -123,7 +123,10 @@ async fn sized_rendition_response(
     let Ok(Some((path, content_type))) = made else {
         return None;
     };
-    let bytes = tokio::fs::read(&path).await.ok()?;
+    let Ok(bytes) = tokio::fs::read(&path).await else {
+        crate::infra::image::forget_sized_rendition(&state.config.data_dir, name, width);
+        return None;
+    };
     Some(image_response(bytes, content_type))
 }
 
