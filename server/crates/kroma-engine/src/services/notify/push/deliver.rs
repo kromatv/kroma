@@ -57,13 +57,7 @@ fn deliver_until<S: HostStorage>(state: &S, sender: &Sender, delivery: &Delivery
         return 0;
     }
     let payload = payload_of(notification);
-    let out = transports::Outgoing {
-        notification,
-        web_payload: &payload,
-        urgency: urgency_of(notification),
-        actions: transports::native_actions(notification),
-        native_image: art::native_image_url(notification, public_url_of(state).as_deref()),
-    };
+    let out = outgoing(state, notification, &payload);
 
     let mut sent = 0;
     for sub in subs {
@@ -81,6 +75,20 @@ fn deliver_until<S: HostStorage>(state: &S, sender: &Sender, delivery: &Delivery
         record::attempt(state, &notification.id, &sub, attempt.status, attempt.error);
     }
     sent
+}
+
+fn outgoing<'a, S: HostStorage>(
+    state: &S,
+    notification: &'a Notification,
+    payload: &'a [u8],
+) -> transports::Outgoing<'a> {
+    transports::Outgoing {
+        notification,
+        web_payload: payload,
+        urgency: urgency_of(notification),
+        actions: transports::native_actions(notification),
+        native_image: art::native_image_url(notification, public_url_of(state).as_deref()),
+    }
 }
 
 fn subscriptions_of<S: HostStorage>(state: &S, user_id: &str) -> Vec<PushSubscription> {
