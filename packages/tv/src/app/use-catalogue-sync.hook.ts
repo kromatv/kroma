@@ -1,6 +1,6 @@
 import type { KromaClient } from '@kromatv/client';
 import type { Activity } from '@kromatv/client/admin';
-import { KromaEvents } from '@kromatv/client/events';
+import { KromaEvents, type ServerEvent } from '@kromatv/client/events';
 import { useEffect, useState } from 'react';
 import { createEventTap, type EventTap } from '#tv/app/event-tap';
 
@@ -17,10 +17,69 @@ const EMPTY_ACTIVITY: Activity = {
   lastScanAt: null,
 };
 const base = (a: Activity | null): Activity => a ?? EMPTY_ACTIVITY;
+const REFETCH_ON = new Set<ServerEvent['type']>([
+  'scan.completed',
+  'enrich.completed',
+  'library.updated',
+  'item.updated',
+  'show.updated',
+]);
+
+type ActivityStep = (a: Activity | null) => Activity;
+
+function activityStep(e: ServerEvent): ActivityStep | null {
+  switch (e.type) {
+    case 'scan.started':
+      return (a) => ({ ...base(a), phase: 'scanning', scanning: true });
+    case 'scan.completed':
+      return (a) => ({
+        ...base(a),
+        phase: 'ready',
+        scanning: false,
+        libraries: e.libraries,
+        shows: e.shows,
+        items: e.items,
+      });
+    case 'enrich.progress':
+      return (a) => ({ ...base(a), phase: 'enriching', enrichDone: e.done, enrichTotal: e.total });
+    case 'enrich.completed':
+      return (a) => ({ ...base(a), phase: 'ready', enrichDone: e.resolved, enrichTotal: e.total });
+    default:
+      return null;
+  }
+}
+
+interface Throttle {
+  trigger: () => void;
+  cancel: () => void;
+}
+
+function throttle(run: () => void, minMs: number): Throttle {
+  let last = 0;
+  let trailing: ReturnType<typeof setTimeout> | undefined;
+  const fire = () => {
+    last = Date.now();
+    run();
+  };
+  return {
+    trigger: () => {
+      const since = Date.now() - last;
+      if (since >= minMs) {
+        fire();
+      } else {
+        clearTimeout(trailing);
+        trailing = setTimeout(fire, minMs - since);
+      }
+    },
+    cancel: () => clearTimeout(trailing),
+  };
+}
 
 /** Holds the server's event stream open while signed in, mapping scan/enrich
  * events onto the reported activity and coalescing catalog changes into a
- * throttled refetch. The returned tap reaches that same stream. */
+ * throttled refetch. A stream that opens again after a drop refetches too,
+ * since a change made while it was down was never heard. The returned tap
+ * reaches that same stream. */
 export function useCatalogueSync(
   client: KromaClient | null,
   signedIn: boolean,
@@ -37,22 +96,10 @@ export function useCatalogueSync(
     if (!client || !signedIn) {
       return undefined;
     }
-    const MIN_MS = 2500;
-    let last = 0;
-    let trailing: ReturnType<typeof setTimeout> | undefined;
-    const run = () => {
-      last = Date.now();
+    let openedBefore = false;
+    const refetch = throttle(() => {
       void fetchCatalogue(client, true);
-    };
-    const trigger = () => {
-      const since = Date.now() - last;
-      if (since >= MIN_MS) {
-        run();
-      } else {
-        clearTimeout(trailing);
-        trailing = setTimeout(run, MIN_MS - since);
-      }
-    };
+    }, 2500);
     const events = new KromaEvents(client.baseUrl, {
       token: () => client.sessionToken,
       refresh: () => client.refreshSession(),
@@ -63,6 +110,10 @@ export function useCatalogueSync(
       onOpen: () => {
         recheck();
         tap.opened();
+        if (openedBefore) {
+          refetch.trigger();
+        }
+        openedBefore = true;
         void client.admin
           .status()
           .then(setActivity)
@@ -70,52 +121,19 @@ export function useCatalogueSync(
       },
       onEvent: (e) => {
         tap.heard(e);
-        switch (e.type) {
-          case 'scan.started':
-            setActivity((a) => ({ ...base(a), phase: 'scanning', scanning: true }));
-            break;
-          case 'scan.completed':
-            setActivity((a) => ({
-              ...base(a),
-              phase: 'ready',
-              scanning: false,
-              libraries: e.libraries,
-              shows: e.shows,
-              items: e.items,
-            }));
-            trigger();
-            break;
-          case 'enrich.progress':
-            setActivity((a) => ({
-              ...base(a),
-              phase: 'enriching',
-              enrichDone: e.done,
-              enrichTotal: e.total,
-            }));
-            break;
-          case 'enrich.completed':
-            setActivity((a) => ({
-              ...base(a),
-              phase: 'ready',
-              enrichDone: e.resolved,
-              enrichTotal: e.total,
-            }));
-            trigger();
-            break;
-          case 'library.updated':
-          case 'item.updated':
-          case 'show.updated':
-            trigger();
-            break;
-          default:
-            break;
+        const step = activityStep(e);
+        if (step) {
+          setActivity(step);
+        }
+        if (REFETCH_ON.has(e.type)) {
+          refetch.trigger();
         }
       },
     });
     tap.attach(events);
     events.connect();
     return () => {
-      clearTimeout(trailing);
+      refetch.cancel();
       tap.attach(null);
       events.close();
     };

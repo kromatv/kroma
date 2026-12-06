@@ -9,6 +9,7 @@ export interface HealthMonitorOptions {
   onlineMs?: number;
   offlineMs?: number;
   initialOnline?: boolean;
+  missesBeforeOffline?: number;
 }
 
 export interface HealthMonitor {
@@ -16,63 +17,86 @@ export interface HealthMonitor {
   stop: () => void;
 }
 
+interface Reachability {
+  answered: () => void;
+  missed: () => void;
+  settled: () => boolean;
+}
+
+function reachability(opts: HealthMonitorOptions): Reachability {
+  const missesBeforeOffline = opts.missesBeforeOffline ?? 1;
+  let online = opts.initialOnline ?? true;
+  let misses = 0;
+  return {
+    answered: () => {
+      misses = 0;
+      if (online) {
+        return;
+      }
+      online = true;
+      opts.onChange(true);
+      opts.onReconnect?.();
+    },
+    missed: () => {
+      misses += 1;
+      if (!online || misses < missesBeforeOffline) {
+        return;
+      }
+      online = false;
+      opts.onChange(false);
+    },
+    settled: () => online && misses === 0,
+  };
+}
+
+async function ask(probe: () => Promise<boolean>): Promise<boolean> {
+  try {
+    return await probe();
+  } catch {
+    return false;
+  }
+}
+
 /** Polls `probe()` on a self-adjusting timer: slowly while online, quickly
- * while offline. Probes immediately on start; `recheck()` cannot spawn a
- * second parallel loop while one is in flight. */
+ * while offline or while a missed probe waits to be confirmed. Goes offline
+ * only after `missesBeforeOffline` (default 1) failed probes in a row. Probes
+ * immediately on start; `recheck()` cannot spawn a second parallel loop while
+ * one is in flight. */
 export function startHealthMonitor(opts: HealthMonitorOptions): HealthMonitor {
   const onlineMs = opts.onlineMs ?? 8000;
   const offlineMs = opts.offlineMs ?? 3000;
-  let online = opts.initialOnline ?? true;
+  const reach = reachability(opts);
   let stopped = false;
   let inFlight = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
-
-  const mark = (up: boolean) => {
-    if (stopped || up === online) {
-      return;
-    }
-    online = up;
-    opts.onChange(up);
-    if (up) {
-      opts.onReconnect?.();
-    }
-  };
-
-  const schedule = () => {
-    if (stopped) {
-      return;
-    }
-    clearTimeout(timer);
-    timer = setTimeout(
-      () => {
-        void run();
-      },
-      online ? onlineMs : offlineMs,
-    );
-  };
 
   async function run(): Promise<void> {
     if (stopped || inFlight) {
       return;
     }
     inFlight = true;
-    try {
-      mark(await opts.probe());
-    } catch {
-      mark(false);
-    } finally {
-      inFlight = false;
-      schedule();
+    const up = await ask(opts.probe);
+    inFlight = false;
+    if (stopped) {
+      return;
     }
+    if (up) {
+      reach.answered();
+    } else {
+      reach.missed();
+    }
+    timer = setTimeout(
+      () => {
+        void run();
+      },
+      reach.settled() ? onlineMs : offlineMs,
+    );
   }
 
   void run();
 
   return {
     recheck: () => {
-      if (stopped || inFlight) {
-        return;
-      }
       clearTimeout(timer);
       void run();
     },

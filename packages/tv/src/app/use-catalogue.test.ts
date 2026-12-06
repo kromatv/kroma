@@ -536,10 +536,10 @@ describe('useCatalogue live event stream', () => {
     expect(H.health.mock.calls.length).toBeGreaterThan(before);
   });
 
-  it('refetches the catalogue when the server comes back', async () => {
+  it('marks the server back without reloading a catalogue its stream kept current', async () => {
     H.health.mockRejectedValue(new Error('down'));
     const { result } = signedIn();
-    await tick();
+    await tick(3000);
     expect(result.current.connection.online).toBe(false);
 
     const before = H.movieCards.mock.calls.length;
@@ -548,6 +548,37 @@ describe('useCatalogue live event stream', () => {
 
     expect(result.current.connection.online).toBe(true);
     expect(result.current.connection.serverVersion).toBe('0.9.0');
+    expect(H.movieCards).toHaveBeenCalledTimes(before);
+  });
+
+  it('stays online and reloads nothing when one heartbeat goes unanswered', async () => {
+    H.health.mockResolvedValue({ version: '0.9.0' });
+    const { result } = signedIn();
+    await tick();
+    const movies = H.movieCards.mock.calls.length;
+    const shows = H.showCards.mock.calls.length;
+
+    H.health.mockRejectedValueOnce(new Error('slow'));
+    await tick(8000);
+    expect(result.current.connection.online).toBe(true);
+    await tick(3000);
+
+    expect(result.current.connection.online).toBe(true);
+    expect(H.movieCards).toHaveBeenCalledTimes(movies);
+    expect(H.showCards).toHaveBeenCalledTimes(shows);
+  });
+
+  it('reloads the catalogue when the event stream comes back after a drop', async () => {
+    signedIn();
+    await tick();
+    act(() => stream().opts.onOpen());
+    await tick();
+    const before = H.movieCards.mock.calls.length;
+
+    act(() => stream().opts.onClose());
+    act(() => stream().opts.onOpen());
+    await tick();
+
     expect(H.movieCards).toHaveBeenCalledTimes(before + 1);
   });
 
