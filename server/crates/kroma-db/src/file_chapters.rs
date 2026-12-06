@@ -3,6 +3,7 @@
 use kroma_domain::Chapter;
 use rusqlite::OptionalExtension;
 
+use crate::text_pairs::text_pairs;
 use crate::{Pool, Result, params};
 
 /// Replaces the chapters kept for `file_id`. An empty list is kept too: it says
@@ -28,6 +29,16 @@ pub fn file_chapters(pool: &Pool, file_id: &str) -> Result<Option<Vec<Chapter>>>
         )
         .optional()?;
     Ok(json.and_then(|json| serde_json::from_str(&json).ok()))
+}
+
+/// Every probed file with no chapters kept, as `(file_id, abs_path)`: the files
+/// probed before chapters were kept.
+pub fn files_without_chapters(pool: &Pool) -> Result<Vec<(String, String)>> {
+    text_pairs(
+        pool,
+        "SELECT f.id, f.abs_path FROM files f WHERE f.probed = 1 \
+         AND NOT EXISTS (SELECT 1 FROM file_chapters c WHERE c.file_id = f.id)",
+    )
 }
 
 #[cfg(test)]
@@ -87,6 +98,24 @@ mod tests {
         set_file_chapters(&pool, "f", &probed).unwrap();
 
         assert_eq!(file_chapters(&pool, "f").unwrap(), Some(probed.to_vec()));
+    }
+
+    #[test]
+    fn lists_a_probed_file_until_its_chapters_are_kept() {
+        let pool = pool_with_file();
+        pool.get()
+            .unwrap()
+            .execute_batch(
+                "UPDATE files SET probed = 1 WHERE id = 'f';
+                 INSERT INTO files (id,item_id,abs_path) VALUES ('waiting','m','/x/w.mkv');",
+            )
+            .unwrap();
+        let before = files_without_chapters(&pool).unwrap();
+
+        set_file_chapters(&pool, "f", &[]).unwrap();
+
+        assert_eq!(before, vec![("f".to_string(), "/x/m.mkv".to_string())]);
+        assert!(files_without_chapters(&pool).unwrap().is_empty());
     }
 
     #[test]

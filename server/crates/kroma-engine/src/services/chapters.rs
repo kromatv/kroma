@@ -3,36 +3,42 @@
 
 use std::path::Path;
 
+use kroma_media::ffmpeg_gate::{self, Footprint};
+
 use crate::db::{self, Pool};
 use crate::infra::probe::{self, probe_file};
 use crate::model::Chapter;
 
-struct DefaultFile {
-    id: String,
-    path: Option<String>,
-}
-
 /// The chapters of the file `item_id` streams by default, sorted by start, or
-/// `None` for an unknown item. Empty when the item has no file on disk. A file
-/// probed before chapters were kept is probed again here, blocking the caller,
-/// and what it names is kept.
-pub fn for_item(pool: &Pool, ffprobe: bool, item_id: &str) -> anyhow::Result<Option<Vec<Chapter>>> {
+/// `None` for an unknown item. Empty when the item has no file on disk, and for
+/// a file probed before chapters were kept until [`read_the_files_probed_before`]
+/// reaches it.
+pub fn for_item(pool: &Pool, item_id: &str) -> anyhow::Result<Option<Vec<Chapter>>> {
     let Some(item) = db::get_item(pool, item_id)? else {
         return Ok(None);
     };
-    let Some(id) = item.default_file_id else {
+    let Some(file_id) = item.default_file_id else {
         return Ok(Some(Vec::new()));
     };
-    let file = DefaultFile {
-        id,
-        path: item.abs_path,
-    };
-    let mut chapters = match db::file_chapters(pool, &file.id)? {
-        Some(kept) => kept,
-        None => probe_again(pool, &file, ffprobe)?,
-    };
+    let mut chapters = db::file_chapters(pool, &file_id)?.unwrap_or_default();
     chapters.sort_by_key(|chapter| chapter.start_ms);
     Ok(Some(chapters))
+}
+
+/// Probes again, one at a time through the media gate, every file probed before
+/// chapters were kept, and keeps what each names. A file ffprobe was stopped on
+/// is left for the next run.
+pub fn read_the_files_probed_before(pool: &Pool, ffprobe: bool) -> anyhow::Result<()> {
+    for (file_id, path) in db::files_without_chapters(pool)? {
+        let probed = {
+            let _permit = ffmpeg_gate::acquire(Footprint::LIGHT);
+            probe_file(Path::new(&path), ffprobe)
+        };
+        if let Some(result) = probed {
+            store(pool, &file_id, &result.chapters)?;
+        }
+    }
+    Ok(())
 }
 
 /// Keeps `probed` as the chapters of `file_id`, a blank title left out, and
@@ -45,17 +51,6 @@ pub fn store(
     let chapters: Vec<Chapter> = probed.iter().map(kept).collect();
     db::set_file_chapters(pool, file_id, &chapters)?;
     Ok(chapters)
-}
-
-fn probe_again(pool: &Pool, file: &DefaultFile, ffprobe: bool) -> anyhow::Result<Vec<Chapter>> {
-    let probed = file
-        .path
-        .as_deref()
-        .and_then(|path| probe_file(Path::new(path), ffprobe));
-    match probed {
-        Some(result) => store(pool, &file.id, &result.chapters),
-        None => Ok(Vec::new()),
-    }
 }
 
 fn kept(chapter: &probe::Chapter) -> Chapter {
@@ -98,7 +93,7 @@ mod tests {
         )
         .unwrap();
 
-        let chapters = for_item(&state.db, false, "m").unwrap().unwrap();
+        let chapters = for_item(&state.db, "m").unwrap().unwrap();
 
         assert_eq!(
             chapters.iter().map(|c| c.start_ms).collect::<Vec<_>>(),
@@ -107,24 +102,41 @@ mod tests {
     }
 
     #[test]
-    fn probes_again_a_file_probed_before_chapters_were_kept() {
+    fn answers_none_for_a_file_probed_before_chapters_were_kept_without_probing_it() {
         let state = test_state();
         seed_movie(&state, "m");
 
-        let chapters = for_item(&state.db, false, "m").unwrap();
+        let chapters = for_item(&state.db, "m").unwrap();
 
         assert_eq!(chapters, Some(Vec::new()));
+        assert_eq!(db::file_chapters(&state.db, "m-f").unwrap(), None);
+    }
+
+    #[test]
+    fn keeps_the_chapters_of_every_file_probed_before_they_were_kept() {
+        let state = test_state();
+        seed_movie(&state, "m");
+        state
+            .db
+            .get()
+            .unwrap()
+            .execute("UPDATE files SET probed = 1 WHERE id = 'm-f'", [])
+            .unwrap();
+
+        read_the_files_probed_before(&state.db, false).unwrap();
+
         assert_eq!(
             db::file_chapters(&state.db, "m-f").unwrap(),
             Some(Vec::new())
         );
+        assert!(db::files_without_chapters(&state.db).unwrap().is_empty());
     }
 
     #[test]
     fn answers_nothing_for_an_unknown_item() {
         let state = test_state();
 
-        let chapters = for_item(&state.db, false, "ghost").unwrap();
+        let chapters = for_item(&state.db, "ghost").unwrap();
 
         assert_eq!(chapters, None);
     }
