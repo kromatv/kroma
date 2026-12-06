@@ -55,10 +55,7 @@ impl GenMode {
 
     /// `"transcribe"` or `"translate"`, as a generation is listed.
     pub fn name(self) -> &'static str {
-        match self {
-            GenMode::Transcribe => "transcribe",
-            GenMode::Translate => "translate",
-        }
+        self.names().0
     }
 
     /// The id of the track a generation of `target_lang` for `item_id` writes,
@@ -68,9 +65,13 @@ impl GenMode {
     }
 
     fn provider(self) -> &'static str {
+        self.names().1
+    }
+
+    fn names(self) -> (&'static str, &'static str) {
         match self {
-            GenMode::Transcribe => "whisper",
-            GenMode::Translate => "translate",
+            GenMode::Transcribe => ("transcribe", "whisper"),
+            GenMode::Translate => ("translate", "translate"),
         }
     }
 }

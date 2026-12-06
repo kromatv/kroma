@@ -6,7 +6,7 @@ import {
   type SubCapabilities,
   SubtitleId,
 } from '@kromatv/client/subtitles';
-import { LANG_OFF } from '@kromatv/core';
+import { LANG_OFF, subtitleRights } from '@kromatv/core';
 import {
   type PlayerSub,
   type SubtitleGenBundle,
@@ -140,8 +140,7 @@ export function useTvSubtitles(
   );
 
   const subtitleGen: SubtitleGenBundle = {
-    canCreate: Boolean(caps?.transcribe || caps?.translate),
-    canDelete: Boolean(caps?.delete),
+    ...subtitleRights(caps),
     caps,
     pending: generations.filter((g) => g.status !== 'done'),
     onCancel: (id) => cancel(GenerationId.parse(id)),
