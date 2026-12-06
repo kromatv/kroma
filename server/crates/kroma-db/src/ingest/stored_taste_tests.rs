@@ -1,10 +1,14 @@
-use kroma_domain::{Metadata, TasteFacts};
+use kroma_domain::{Metadata, MovieCollection, TasteFacts};
 
 use super::set_item_metadata;
 use super::test_support::{meta, pool};
 
 fn tasted() -> Metadata {
     Metadata {
+        collection: Some(MovieCollection {
+            id: 726_871,
+            name: "Dune Collection".into(),
+        }),
         taste: TasteFacts {
             keywords: vec!["desert".into(), "prophecy".into()],
             collection: Some(726_871),
@@ -35,7 +39,12 @@ fn a_films_taste_facts_are_stored_and_never_sent_to_a_client() {
 
     let stored = crate::get_item(&p, "m1").unwrap().unwrap().metadata.unwrap();
     assert_eq!(stored.taste, tasted().taste);
-    assert!(serde_json::to_value(&stored).unwrap().get("taste").is_none());
+    let json = serde_json::to_value(&stored).unwrap();
+    assert!(json.get("taste").is_none());
+    assert_eq!(
+        json["collection"],
+        serde_json::json!({ "id": 726871, "name": "Dune Collection" })
+    );
 }
 
 #[test]

@@ -5,6 +5,8 @@ use crate::db;
 use crate::services::jobs::{JobManager, register_all};
 use crate::test_support::{FakeTmdb, seed_movie, seed_show_episode, test_state_with_tmdb};
 
+mod collection;
+
 fn legacy(tmdb_id: u64, certification: &str) -> Metadata {
     let mut meta: Metadata = serde_json::from_value(json!({
         "tmdbId": tmdb_id,

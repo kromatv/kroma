@@ -10,15 +10,25 @@ mod taste;
 
 pub use taste::TasteFacts;
 
+/// The saga TMDB files a film under, named in the metadata language. The id is
+/// never 0 and the name never blank.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MovieCollection {
+    pub id: u64,
+    pub name: String,
+}
+
 /// Provider metadata for one movie or show. Serialized to clients and
 /// round-tripped through the DB's `metadata` JSON column (hence `Deserialize`).
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Metadata {
     // Always "tmdb"; a `&'static str` cannot be deserialized into.
     #[serde(skip_deserializing, default = "default_provider")]
     pub provider: &'static str,
     #[serde(rename = "tmdbId")]
     pub tmdb_id: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub collection: Option<MovieCollection>,
     #[serde(rename = "imdbId", skip_serializing_if = "Option::is_none")]
     pub imdb_id: Option<String>,
     pub title: Option<String>,
@@ -179,31 +189,7 @@ impl Metadata {
     pub fn blank() -> Self {
         Self {
             provider: default_provider(),
-            tmdb_id: 0,
-            imdb_id: None,
-            title: None,
-            original_title: None,
-            sort_title: None,
-            tagline: None,
-            overview: None,
-            release_date: None,
-            genres: Vec::new(),
-            tmdb_genre_ids: Vec::new(),
-            rating: None,
-            certification: None,
-            poster_url: None,
-            backdrop_url: None,
-            logo_url: None,
-            theme_url: None,
-            cast: Vec::new(),
-            crew: Vec::new(),
-            studios: Vec::new(),
-            keywords: Vec::new(),
-            tvdb_id: None,
-            tmdb_url: String::new(),
-            ratings: Default::default(),
-            age_rating: None,
-            taste: TasteFacts::default(),
+            ..Self::default()
         }
     }
 }
@@ -309,6 +295,7 @@ mod tests {
         Metadata {
             provider: default_provider(),
             tmdb_id: 603,
+            collection: None,
             imdb_id: None,
             title: Some("The Matrix".into()),
             original_title: None,
