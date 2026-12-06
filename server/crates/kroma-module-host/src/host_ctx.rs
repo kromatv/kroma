@@ -382,6 +382,24 @@ mod tests {
     }
 
     #[test]
+    fn a_host_without_televisions_lists_none_and_finds_the_one_asked_absent() {
+        let host: Arc<Recorder> = Arc::new(Recorder::default());
+        let request = PinnedRequest {
+            url: "https://192.168.1.20/api/0/config".into(),
+            method: "GET".into(),
+            body: None,
+            key: None,
+        };
+
+        let listening = host.lan_televisions();
+        let answered = host.lan_request("d1", &request);
+
+        assert!(listening.is_empty());
+        assert_eq!(answered, Err(LanFailure::Absent));
+        assert!(host.calls().is_empty());
+    }
+
+    #[test]
     fn every_call_through_an_arc_reaches_the_host_inside_it() {
         let inner = Arc::new(Recorder::default());
         let host: Arc<Recorder> = inner.clone();
