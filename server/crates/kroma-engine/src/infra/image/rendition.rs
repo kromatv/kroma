@@ -1,5 +1,7 @@
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 
 use kroma_media::input;
 use kroma_media::tmp_file::unique_tmp;
@@ -60,51 +62,108 @@ pub fn jpeg_rendition(data_dir: &Path, webp_name: &str) -> Option<PathBuf> {
 /// Downscaled rendition of a cached image, for the `?w=` query on
 /// `GET /api/images/:name`. Encoded by `cwebp -resize` when available, else
 /// ffmpeg → JPEG (many ffmpeg builds lack a WebP encoder but all have mjpeg).
+/// What it answered for a name and a width is held in memory, so the next ask
+/// looks at no file.
 #[tracing::instrument(level = "trace", skip_all)]
 pub fn sized_rendition(data_dir: &Path, name: &str, width: u32) -> Option<(PathBuf, &'static str)> {
-    let dir = images_dir(data_dir);
-    let src = dir.join(name);
+    let key = (images_dir(data_dir).join(name), width);
+    let held = sized_held().get(&key).cloned();
+    let sized = match held {
+        Some(sized) => sized,
+        None => {
+            let sized = size(&key.0, width)?;
+            hold(key, sized.clone());
+            sized
+        }
+    };
+    match sized {
+        Sized::Made(path, content_type) => Some((path, content_type)),
+        Sized::Master => None,
+    }
+}
+
+/// Drop what [`sized_rendition`] holds for `name` at `width`, once the file it
+/// answered with is gone, so the next ask makes it again.
+pub fn forget_sized_rendition(data_dir: &Path, name: &str, width: u32) {
+    sized_held().remove(&(images_dir(data_dir).join(name), width));
+}
+
+const HELD_MAX: usize = 20_000;
+
+#[derive(Clone)]
+enum Sized {
+    Made(PathBuf, &'static str),
+    Master,
+}
+
+type SizedHeld = HashMap<(PathBuf, u32), Sized>;
+
+static SIZED: LazyLock<Mutex<SizedHeld>> = LazyLock::new(Mutex::default);
+
+fn sized_held() -> MutexGuard<'static, SizedHeld> {
+    SIZED.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn hold(key: (PathBuf, u32), sized: Sized) {
+    let mut held = sized_held();
+    if held.len() >= HELD_MAX {
+        held.clear();
+    }
+    held.insert(key, sized);
+}
+
+fn size(src: &Path, width: u32) -> Option<Sized> {
     if !src.exists() {
         return None;
     }
-    let webp_out = dir.join(format!("{name}.w{width}.webp"));
+    let webp_out = sized_path(src, width, "webp");
     if webp_out.exists() {
-        return Some((webp_out, "image/webp"));
+        return Some(Sized::Made(webp_out, "image/webp"));
     }
-    let jpg_out = dir.join(format!("{name}.w{width}.jpg"));
+    let jpg_out = sized_path(src, width, "jpg");
     if jpg_out.exists() {
-        return Some((jpg_out, "image/jpeg"));
+        return Some(Sized::Made(jpg_out, "image/jpeg"));
     }
 
     // `cwebp -resize` has no shrink-only mode, so a master already narrower than
     // the ask would come back UPSCALED: more bytes than the original, for fewer
     // pixels of detail. Posters arrive from TMDB at w500 and the widest bucket is
     // wider than that. A failed probe falls through and resizes as before.
-    if probe_width(&src).is_some_and(|w| w <= width) {
-        return None;
+    if probe_width(src).is_some_and(|w| w <= width) {
+        return Some(Sized::Master);
     }
+    encode(src, width)
+}
 
+fn sized_path(src: &Path, width: u32, extension: &str) -> PathBuf {
+    let mut path = src.as_os_str().to_owned();
+    path.push(format!(".w{width}.{extension}"));
+    PathBuf::from(path)
+}
+
+fn encode(src: &Path, width: u32) -> Option<Sized> {
+    let webp_out = sized_path(src, width, "webp");
     let tmp = unique_tmp(&webp_out);
     let cwebp = Command::new("cwebp")
         .args(["-quiet", "-q", "82", "-resize", &width.to_string(), "0"])
-        .arg(&src)
+        .arg(src)
         .arg("-o")
         .arg(&tmp)
         .status();
     if matches!(cwebp, Ok(s) if s.success()) && tmp.exists() {
         if let Some(p) = finalize(&tmp, &webp_out) {
-            return Some((p, "image/webp"));
+            return Some(Sized::Made(p, "image/webp"));
         }
     }
     let _ = std::fs::remove_file(&tmp);
 
     ffmpeg_rendition(
-        &src,
-        &jpg_out,
+        src,
+        &sized_path(src, width, "jpg"),
         &format!("scale='min(iw,{width})':-2:flags=lanczos"),
         &["-q:v", "4"],
     )
-    .map(|p| (p, "image/jpeg"))
+    .map(|p| Sized::Made(p, "image/jpeg"))
 }
 
 // Written to a unique temp then renamed atomically, so a concurrent reader
