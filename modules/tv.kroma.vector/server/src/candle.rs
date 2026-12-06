@@ -24,9 +24,20 @@ use candle_nn::{embedding, Embedding};
 use candle_transformers::models::bert::{BertEncoder, Config, DTYPE};
 use candle_transformers::models::with_tracing::{layer_norm, LayerNorm};
 use kroma_weights::Rows;
-use tokenizers::Tokenizer;
+use tokenizers::{
+    DecoderWrapper, NormalizerWrapper, PostProcessorWrapper, PreTokenizerWrapper, TokenizerImpl,
+};
 
 use super::Embedder;
+use crate::unigram::Unigram;
+
+type Tokenizer = TokenizerImpl<
+    Unigram,
+    NormalizerWrapper,
+    PreTokenizerWrapper,
+    PostProcessorWrapper,
+    DecoderWrapper,
+>;
 
 const WORDS: &str = "embeddings.word_embeddings.weight";
 
