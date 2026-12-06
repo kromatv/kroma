@@ -34,8 +34,10 @@ with, never on a direct route:
   private, is this server's own public IPv4, or shares a `/64` with one of this
   machine's global IPv6 addresses. The public IPv4 comes from an echo
   (`KROMA_PUBLIC_IP_URL`, `https://api.ipify.org` by default, empty to never
-  ask), asked through the core's `Fetch` under the `address` purpose, kept ten
-  minutes, and unknown when it does not answer.
+  ask), asked through the core's `Fetch` under the `address` purpose, and
+  unknown until it first answers. Only that first offer waits for the echo: the
+  next ones read the last answer at once and ask again in the background once
+  it is ten minutes old.
 
 Admin → Réseau → Réglages → *Connexion directe à la maison* (`directConnections`, on by
 default) turns it off: `routes` is then empty and the echo is never asked.
