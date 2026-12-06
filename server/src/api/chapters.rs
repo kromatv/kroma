@@ -32,8 +32,8 @@ pub async fn list_chapters(
     Path(id): Path<String>,
 ) -> Result<Response, Response> {
     visibility::gate(&state, &viewer, Title::Item(&id)).await?;
-    let (pool, ffprobe) = (state.db.clone(), state.ffprobe_available);
-    let chapters = blocking(move || chapters::for_item(&pool, ffprobe, &id))
+    let pool = state.db.clone();
+    let chapters = blocking(move || chapters::for_item(&pool, &id))
         .await?
         .ok_or_else(|| json_error(StatusCode::NOT_FOUND, "item not found"))?;
     Ok(Json(Chapters { chapters }).into_response())
