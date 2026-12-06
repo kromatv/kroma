@@ -245,13 +245,14 @@ dioxus-devtools = { version = "0.7", optional = true, features = ["serve"] }
 
 # Optional HTTPS listener with an auto-generated self-signed certificate (src/tls.rs).
 # `axum-server` terminates TLS with rustls while keeping axum's make-service +
-# SocketAddr connect-info; `rcgen` mints the self-signed cert (LAN SANs). Both
-# pin the `ring` rustls provider (no aws-lc C build, matches the musl policy):
-# axum-server's own `tls-rustls` would switch on rustls/aws-lc-rs, hence
-# `-no-provider`. We install ring explicitly at boot.
+# SocketAddr connect-info; `rcgen` mints the self-signed cert (LAN SANs). The
+# process-wide rustls provider is aws-lc-rs, installed at boot, because it is
+# the one that offers the hybrid post-quantum X25519MLKEM768 key exchange;
+# `prefer-post-quantum` puts it first. It serves the HTTPS listener and every
+# reqwest client (registries, artwork, metadata).
 axum-server = { version = "0.8", default-features = false, features = ["tls-rustls-no-provider"] }
 rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }
-rustls = { version = "0.23", default-features = false, features = ["ring"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum"] }
 # Cross-platform hostname for the certificate's DNS SANs (<host>, <host>.local).
 hostname = "0.4"
 

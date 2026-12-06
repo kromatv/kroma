@@ -23,13 +23,13 @@ pub struct CertPaths {
     pub key_pem: PathBuf,
 }
 
-/// Ensure the rustls process-default crypto provider is installed (ring). More
-/// than one provider is compiled into the dependency graph (ring + aws-lc-rs via
-/// transitive deps), so rustls has no implicit default and would panic on first
-/// use; pin ring explicitly (C-free, matches the musl build policy). Idempotent:
-/// a second call is a no-op once one is installed.
+/// Install aws-lc-rs as the process-wide rustls provider, with the hybrid
+/// post-quantum X25519MLKEM768 key exchange preferred and the classical groups
+/// kept for clients that lack it. Both ring and aws-lc-rs are compiled in, so
+/// rustls has no implicit default: this runs before the first TLS config is
+/// built, inbound or outbound. Idempotent.
 pub fn install_crypto_provider() {
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
 }
 
 /// Return the persisted self-signed cert, generating (and writing) it the first
@@ -163,6 +163,18 @@ pub fn https_addr(host: &str, port: u16) -> SocketAddr {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
+    use axum_server::tls_rustls::RustlsConfig;
+    use rustls::crypto::aws_lc_rs::{self, kx_group};
+    use rustls::crypto::{CryptoProvider, SupportedKxGroup};
+    use rustls::pki_types::pem::PemObject;
+    use rustls::pki_types::{CertificateDer, ServerName};
+    use rustls::{
+        ClientConfig, ClientConnection, Connection, NamedGroup, RootCertStore, ServerConfig,
+        ServerConnection,
+    };
+
     use super::*;
 
     #[test]
@@ -218,10 +230,87 @@ mod tests {
     }
 
     #[test]
-    fn installing_the_crypto_provider_twice_is_a_no_op() {
+    fn the_installed_provider_offers_the_hybrid_post_quantum_group_first() {
         install_crypto_provider();
         install_crypto_provider();
-        assert!(rustls::crypto::CryptoProvider::get_default().is_some());
+
+        let provider = CryptoProvider::get_default().expect("a provider is installed");
+
+        assert_eq!(provider.kx_groups[0].name(), NamedGroup::X25519MLKEM768);
+    }
+
+    #[tokio::test]
+    async fn a_client_that_prefers_the_hybrid_group_gets_a_post_quantum_key_exchange() {
+        let scratch = kroma_testing::temp_dir("tls-pq");
+        let (server, roots) = served(scratch.path()).await;
+
+        let client = offering(&[kx_group::X25519MLKEM768, kx_group::X25519], roots);
+
+        assert_eq!(handshake(server, client), NamedGroup::X25519MLKEM768);
+    }
+
+    #[tokio::test]
+    async fn a_client_without_post_quantum_groups_still_connects() {
+        let scratch = kroma_testing::temp_dir("tls-classical");
+        let (server, roots) = served(scratch.path()).await;
+
+        let client = offering(&[kx_group::X25519, kx_group::SECP256R1], roots);
+
+        assert_eq!(handshake(server, client), NamedGroup::X25519);
+    }
+
+    async fn served(dir: &Path) -> (Arc<ServerConfig>, RootCertStore) {
+        install_crypto_provider();
+        let paths = ensure_self_signed(dir, &[]).expect("certificate");
+        let config = RustlsConfig::from_pem_file(&paths.cert_pem, &paths.key_pem)
+            .await
+            .expect("server config");
+        let pem = std::fs::read(&paths.cert_pem).expect("certificate pem");
+        let mut roots = RootCertStore::empty();
+        roots
+            .add(CertificateDer::from_pem_slice(&pem).expect("certificate der"))
+            .expect("trusted");
+        (config.get_inner(), roots)
+    }
+
+    fn offering(groups: &[&'static dyn SupportedKxGroup], roots: RootCertStore) -> ClientConfig {
+        let provider = CryptoProvider {
+            kx_groups: groups.to_vec(),
+            ..aws_lc_rs::default_provider()
+        };
+        ClientConfig::builder_with_provider(Arc::new(provider))
+            .with_safe_default_protocol_versions()
+            .expect("protocol versions")
+            .with_root_certificates(roots)
+            .with_no_client_auth()
+    }
+
+    fn handshake(server: Arc<ServerConfig>, client: ClientConfig) -> NamedGroup {
+        let name = ServerName::try_from("localhost").expect("server name");
+        let mut client =
+            Connection::from(ClientConnection::new(Arc::new(client), name).expect("client"));
+        let mut server = Connection::from(ServerConnection::new(server).expect("server"));
+        for _ in 0..8 {
+            relay(&mut client, &mut server);
+            relay(&mut server, &mut client);
+        }
+        assert!(!client.is_handshaking() && !server.is_handshaking());
+        client
+            .negotiated_key_exchange_group()
+            .expect("negotiated")
+            .name()
+    }
+
+    fn relay(from: &mut Connection, to: &mut Connection) {
+        let mut wire = Vec::new();
+        while from.wants_write() {
+            from.write_tls(&mut wire).expect("write");
+        }
+        let mut unread = wire.as_slice();
+        while !unread.is_empty() {
+            to.read_tls(&mut unread).expect("read");
+            to.process_new_packets().expect("handshake");
+        }
     }
 
     #[test]

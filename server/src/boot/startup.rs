@@ -7,9 +7,11 @@ use kroma_db as db;
 use kroma_engine::infra;
 use tracing::{info, warn};
 
-/// Refuse every outbound call the egress gate has not ruled on, before anything
-/// can make one, and have TMDB lookups keep their connections.
+/// Settle the TLS provider, refuse every outbound call the egress gate has not
+/// ruled on, before anything can make one, and have TMDB lookups keep their
+/// connections.
 pub fn outbound() {
+    crate::tls::install_crypto_provider();
     kroma_http::egress::require_gate();
     infra::metadata::kept::install();
 }
