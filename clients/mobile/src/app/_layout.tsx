@@ -24,7 +24,7 @@ import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BrandIntro } from '#mobile/components/brand-intro.component';
 import { createDeviceStore } from '#mobile/lib/device-store';
-import { DownloadsProvider } from '#mobile/lib/downloads';
+import { DownloadsProvider, useDownloadAccount } from '#mobile/lib/downloads';
 import { I18nProvider, useI18n } from '#mobile/lib/i18n';
 import { useNotificationStream } from '#mobile/lib/notifications';
 import {
@@ -93,6 +93,7 @@ function makeQueryClient(): QueryClient {
 
 function Shell() {
   const { status, user, client } = useSession();
+  const downloadAccount = useDownloadAccount();
   // The gate and the player sit over artwork and keep the dark ground. Decided here
   // because one theme store means a subtree driving it from an effect remounts itself.
   const segments: string[] = useSegments();
@@ -126,7 +127,7 @@ function Shell() {
       <I18nProvider>
         <KitI18nBridge>
           <ProgressQueueProvider client={client} userId={user?.id ?? null}>
-            <DownloadsProvider client={client}>
+            <DownloadsProvider client={client} account={downloadAccount}>
               {/* Which TV this phone is driving is app-wide: the button on a
                 detail page, the bar above the tabs and the remote screen are
                 three views of one session. */}

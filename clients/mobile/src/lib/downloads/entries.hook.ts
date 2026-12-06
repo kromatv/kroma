@@ -1,60 +1,104 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { afterRemoval, claimUnowned, type DownloadAccount, isOwnedBy, withOwner } from './owners';
 import { type DownloadEntry, deleteEntryFiles, readIndex, writeIndex } from './store';
 
 export interface EntryIndex {
   entries: DownloadEntry[];
   hasEntry: (itemId: string) => boolean;
   upsertEntry: (itemId: string, entry: DownloadEntry) => void;
+  share: (itemId: string) => void;
   remove: (itemId: string) => Promise<void>;
 }
 
-export function useEntries(): EntryIndex {
-  const [entries, setEntries] = useState<DownloadEntry[]>([]);
-  // Mirrors `entries` for the handlers, keeping persistence out of the state
-  // updater: a reducer that also writes files runs twice under StrictMode.
-  const entriesRef = useRef<DownloadEntry[]>([]);
+type Commit = (next: DownloadEntry[]) => void;
 
+function useStoredIndex(allRef: RefObject<DownloadEntry[]>, show: (all: DownloadEntry[]) => void) {
   // The index is readable without a session, so downloaded titles show up even
   // when the app launches offline; reconciliation waits for the client.
   useEffect(() => {
     void (async () => {
       const stored = await readIndex();
       // A fast adoption may have committed an entry already; never clobber it.
-      if (entriesRef.current.length === 0) {
-        entriesRef.current = stored;
-        setEntries(stored);
+      if (allRef.current.length === 0) {
+        allRef.current = stored;
+        show(stored);
       }
     })();
-  }, []);
+  }, [allRef, show]);
+}
 
-  const commitEntries = useCallback((next: DownloadEntry[]) => {
-    entriesRef.current = next;
-    setEntries(next);
+function useClaimUnowned(all: DownloadEntry[], account: DownloadAccount | null, commit: Commit) {
+  useEffect(() => {
+    const claimed = claimUnowned(all, account);
+    if (claimed) {
+      commit(claimed);
+    }
+  }, [all, account, commit]);
+}
+
+function useOwnership(
+  allRef: RefObject<DownloadEntry[]>,
+  account: DownloadAccount | null,
+  commit: Commit,
+) {
+  const share = useCallback(
+    (itemId: string) => {
+      if (account) {
+        commit(allRef.current.map((e) => (e.itemId === itemId ? withOwner(e, account) : e)));
+      }
+    },
+    [account, allRef, commit],
+  );
+
+  const remove = useCallback(
+    async (itemId: string) => {
+      const { next, orphan } = afterRemoval(allRef.current, itemId, account);
+      commit(next);
+      if (orphan) {
+        await deleteEntryFiles(orphan);
+      }
+    },
+    [account, allRef, commit],
+  );
+
+  return { share, remove };
+}
+
+/** The downloads on the phone, of which `entries` are the signed-in account's.
+ *  `hasEntry` answers for every account: one file serves each owner. */
+export function useEntries(account: DownloadAccount | null): EntryIndex {
+  const [all, setAll] = useState<DownloadEntry[]>([]);
+  // Mirrors `all` for the handlers, keeping persistence out of the state
+  // updater: a reducer that also writes files runs twice under StrictMode.
+  const allRef = useRef<DownloadEntry[]>([]);
+
+  const commit = useCallback((next: DownloadEntry[]) => {
+    allRef.current = next;
+    setAll(next);
     void writeIndex(next);
   }, []);
 
+  useStoredIndex(allRef, setAll);
+  useClaimUnowned(all, account, commit);
+  const { share, remove } = useOwnership(allRef, account, commit);
+
+  const entries = useMemo(
+    () => (account ? all.filter((e) => isOwnedBy(e, account)) : []),
+    [all, account],
+  );
+
   const hasEntry = useCallback(
-    (itemId: string) => entriesRef.current.some((e) => e.itemId === itemId),
+    (itemId: string) => allRef.current.some((e) => e.itemId === itemId),
     [],
   );
 
   const upsertEntry = useCallback(
     (itemId: string, entry: DownloadEntry) => {
-      commitEntries([...entriesRef.current.filter((e) => e.itemId !== itemId), entry]);
+      const owned = account ? withOwner(entry, account) : entry;
+      commit([...allRef.current.filter((e) => e.itemId !== itemId), owned]);
     },
-    [commitEntries],
+    [account, commit],
   );
 
-  const remove = useCallback(
-    async (itemId: string) => {
-      const entry = entriesRef.current.find((e) => e.itemId === itemId);
-      commitEntries(entriesRef.current.filter((e) => e.itemId !== itemId));
-      if (entry) {
-        await deleteEntryFiles(entry);
-      }
-    },
-    [commitEntries],
-  );
-
-  return { entries, hasEntry, upsertEntry, remove };
+  return { entries, hasEntry, upsertEntry, share, remove };
 }

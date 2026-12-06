@@ -78,7 +78,7 @@ vi.mock('./transfer', async (importOriginal) => ({
   ...transfer,
 }));
 
-import { DownloadsProvider, useDownloads } from './index';
+import { type DownloadAccount, DownloadsProvider, useDownloads } from './index';
 import type { DownloadEntry } from './store';
 import { CANCELLED, type TransferHooks, TransferInterrupted } from './transfer';
 
@@ -129,10 +129,17 @@ const handleSpy = () => ({
   resume: vi.fn<() => void>(),
 });
 
-const session = { client: {} as KromaClient | null };
+const ADULT: DownloadAccount = { serverUrl: 'https://attic', userId: 'u1', kids: false };
+
+const session: { client: KromaClient | null; account: DownloadAccount | null } = {
+  client: {} as KromaClient,
+  account: ADULT,
+};
 
 const wrapper = ({ children }: { children: ReactNode }) => (
-  <DownloadsProvider client={session.client}>{children}</DownloadsProvider>
+  <DownloadsProvider client={session.client} account={session.account}>
+    {children}
+  </DownloadsProvider>
 );
 
 const flush = () => act(async () => void (await vi.advanceTimersByTimeAsync(0)));
@@ -151,6 +158,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   pending.clear();
   session.client = {} as KromaClient;
+  session.account = ADULT;
   network.listener = null;
   store.readIndex.mockResolvedValue([]);
   store.readWanted.mockResolvedValue([]);
@@ -599,5 +607,68 @@ describe('the texts the notification is given', () => {
         }),
       }),
     );
+  });
+});
+
+function owned(id: string, ...userIds: string[]): DownloadEntry {
+  return {
+    ...entryFor(id),
+    owners: userIds.map((userId) => ({ serverUrl: 'https://attic', userId })),
+  };
+}
+
+describe('downloads belong to an account', () => {
+  it('hides a download another account made on the phone', async () => {
+    store.readIndex.mockResolvedValue([owned('a', 'u2')]);
+
+    const view = await mounted();
+
+    expect(view.result.current.entries).toEqual([]);
+    expect(view.result.current.stateFor('a')).toEqual({ status: 'none' });
+  });
+
+  it('hides a download the same account id made on another server', async () => {
+    store.readIndex.mockResolvedValue([owned('a', 'u1')]);
+    session.account = { ...ADULT, serverUrl: 'https://cellar' };
+
+    const view = await mounted();
+
+    expect(view.result.current.entries).toEqual([]);
+  });
+
+  it('leaves a download from before owners to the first account that is not a Kids one', async () => {
+    store.readIndex.mockResolvedValue([entryFor('a')]);
+    session.account = { ...ADULT, userId: 'k1', kids: true };
+
+    const kids = await mounted();
+    const seenByKids = kids.result.current.entries.length;
+    kids.unmount();
+    session.account = ADULT;
+    const adult = await mounted();
+
+    expect(seenByKids).toBe(0);
+    expect(adult.result.current.entries.map((e) => e.owners)).toEqual([
+      [{ serverUrl: 'https://attic', userId: 'u1' }],
+    ]);
+  });
+
+  it('keeps the file of a removed download that another account still owns', async () => {
+    store.readIndex.mockResolvedValue([owned('a', 'u1', 'u2')]);
+    const view = await mounted();
+
+    await act(() => view.result.current.remove('a'));
+
+    expect(store.deleteEntryFiles).not.toHaveBeenCalled();
+    expect(store.writeIndex).toHaveBeenLastCalledWith([owned('a', 'u2')]);
+  });
+
+  it('gives a title already on the phone to the account that asks, with no transfer', async () => {
+    store.readIndex.mockResolvedValue([owned('a', 'u2')]);
+    const view = await mounted();
+
+    act(() => view.result.current.start(media('a')));
+
+    expect(transfer.runTransfer).not.toHaveBeenCalled();
+    expect(view.result.current.stateFor('a').status).toBe('done');
   });
 });
