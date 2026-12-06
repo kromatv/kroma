@@ -42,7 +42,7 @@ mod tests;
 pub use house::Household;
 pub use reach::same_network;
 
-use reach::network_of;
+pub(super) use reach::network_of;
 
 /// The shape a TV's self-declared device id must have. Checked at the HTTP
 /// boundary, like the cast roster's receiver ids: same rule, same reason.

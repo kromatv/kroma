@@ -190,14 +190,49 @@ fn one_address_cannot_hold_more_than_its_share_of_open_flows() {
         .is_some());
 }
 
-#[test]
-fn a_full_store_refuses_the_next_start() {
-    let flows = Flows::default();
+fn fill_from_many_addresses(flows: &Flows) {
     for n in 0..MAX_OPEN {
+        let address = format!("198.51.100.{}", n / MAX_OPEN_PER_ADDRESS);
+        flows.start(new_flow(), &address, NOW).expect("room");
+    }
+}
+
+#[test]
+fn a_full_store_makes_room_from_the_address_that_holds_the_most() {
+    let flows = Flows::default();
+    fill_from_many_addresses(&flows);
+
+    let newcomer = flows.start(new_flow(), "203.0.113.9", NOW);
+
+    assert!(newcomer.is_some());
+    assert_eq!(flows.open.lock().unwrap().len(), MAX_OPEN);
+}
+
+#[test]
+fn a_flow_that_is_back_from_the_provider_is_never_displaced() {
+    let flows = Flows::default();
+    fill_from_many_addresses(&flows);
+    for entry in flows.open.lock().unwrap().values_mut() {
+        entry.stage = Stage::Exchanging;
+    }
+
+    let newcomer = flows.start(new_flow(), "203.0.113.9", NOW);
+
+    assert!(newcomer.is_none());
+}
+
+#[test]
+fn addresses_of_one_ipv6_prefix_share_one_allowance() {
+    let flows = Flows::default();
+    for n in 0..MAX_OPEN_PER_ADDRESS {
         flows
-            .start(new_flow(), &format!("address-{n}"), NOW)
+            .start(new_flow(), &format!("2001:db8:1:1::{n:x}"), NOW)
             .expect("room");
     }
 
-    assert!(flows.start(new_flow(), "one-more", NOW).is_none());
+    let same_prefix = flows.start(new_flow(), "2001:db8:1:1::ffff", NOW);
+    let next_prefix = flows.start(new_flow(), "2001:db8:1:2::1", NOW);
+
+    assert!(same_prefix.is_none());
+    assert!(next_prefix.is_some());
 }

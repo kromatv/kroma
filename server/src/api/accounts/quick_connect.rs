@@ -15,7 +15,7 @@ use crate::i18n::ReqLocale;
 use crate::services::pairing::Orphaned;
 use crate::state::SharedState;
 
-use super::mint_device_tokens;
+use super::{mint_device_tokens, ThisDevice};
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -26,9 +26,10 @@ pub struct QuickInitiateBody {
 /// `POST /api/auth/quickconnect/initiate` → `{ code, secret, expiresInSec,
 /// authorizeUrl? }`. The device shows `code` and polls with `secret`; rotating an
 /// expiring code sends the old secret as `prevSecret` so the server drops it.
+/// The pending codes are shared out by the network a device asks from.
 pub async fn quick_initiate(
     State(state): State<SharedState>,
-    ReqLocale(loc): ReqLocale,
+    (ReqLocale(loc), ThisDevice(device)): (ReqLocale, ThisDevice),
     body: Option<Json<QuickInitiateBody>>,
 ) -> Response {
     // Drop the rotated-away code so it stops being approvable, along with any
@@ -39,23 +40,27 @@ pub async fn quick_initiate(
     {
         drop_orphans(&state, state.quickconnect.revoke(&secret)).await;
     }
-    let initiated = state.quickconnect.initiate();
+    let asked_from = device.address.unwrap_or_default();
+    let initiated = state.quickconnect.initiate(&asked_from);
     drop_orphans(&state, state.quickconnect.take_orphans()).await;
     let Some(init) = initiated else {
         return lerr(loc, StatusCode::TOO_MANY_REQUESTS, "connect.tooManyPending");
     };
+    Json(crate::api::dto::QuickConnectInit {
+        authorize_url: authorize_url(&state, &init.code),
+        code: init.code,
+        secret: init.secret,
+        expires_in_sec: init.expires_in,
+    })
+    .into_response()
+}
+
+fn authorize_url(state: &SharedState, code: &str) -> Option<String> {
     let web_base = state.config.web_url.clone().or_else(|| {
         let url = crate::services::settings::public_url(&state.settings);
         (!url.is_empty()).then_some(url)
     });
-    let authorize_url = web_base.map(|w| format!("{w}/connect?code={}", init.code));
-    Json(crate::api::dto::QuickConnectInit {
-        code: init.code,
-        secret: init.secret,
-        expires_in_sec: init.expires_in,
-        authorize_url,
-    })
-    .into_response()
+    web_base.map(|w| format!("{w}/connect?code={code}"))
 }
 
 #[derive(Debug, Deserialize)]
