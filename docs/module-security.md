@@ -36,13 +36,17 @@ modules will show up in: the More menu of a title, a page of the app or of
 another module, and the home page for a module that adds rows to it. An update
 lists only the places it adds. The row carries the module's `storage` and `settings` beside
 its `permissions`, so the account data, server tables and settings show before
-install too. An update that asks for more waits: a new permission, core table or
-account column, a key in `settings.write` the installed version did not declare,
-or a dependency this server does not have yet. No automatic or batch update
-takes it, and the operator accepts it from the install plan, which shows only
-what the update adds. A bundle must declare what its catalog row showed: the
-same `permissions`, the same core tables and columns in `storage`, the same
-`settings` and the same `helpers`. An install fails when it does not, and a
+install too. An update that asks for more waits: a new permission (a module
+installed with no `permissions` block was granted none), core table or account
+column, table to adopt, key in `settings.read` or `settings.write` the installed
+version did not declare, point to answer, or a dependency this server does not
+have yet. So does an update that another catalog lists than the one the module
+was installed from, or one for a module that came from an upload or a URL. No
+automatic or batch update takes it, and the operator accepts it from the
+install plan, which shows only what the update adds. A bundle must declare what
+its catalog row showed: the same `permissions`, the same core tables and
+columns in `storage`, the same `settings`, the same `helpers` and the same
+points in `contributes`. An install fails when it does not, and a
 part the row leaves out admits only a bundle that leaves it out or leaves it
 empty. A declaration with no `permissions` block still shows the storage and
 the settings it declares, and a module that changes the accounts reaches past
@@ -76,7 +80,7 @@ its isolation.
 | `net.throughTelevision` | HTTPS requests a signed-in television makes on its own network for the module | to a private or link-local IPv4 address only, over HTTPS, trusting the key the device's certificate carries. The request goes down that television's event socket alone, and the host logs each one without its path. Marked as extended access. See [the guide](modules/television-network.md) |
 | `fs.read`, `fs.write` | named roots, never raw paths | `module` (its own data), `media` (library roots, read-only unless `fs.write` names it, as an importer's does, and always read-only when one holds a folder of the server's own), `downloads` (the [download folders](#the-download-folders), first-party only), `temp` (every module gets a private `/tmp`) |
 | `run` | programs it may start, by name | first-party modules only. What starts is a process of the host, see [below](#what-the-component-does-not-contain). Marked as extended access |
-| `env` | environment variables beyond the allowlist | the server's own variables, secrets included, are never passed |
+| `env` | environment variables beyond the allowlist | only a module setting the server knows (`KROMA_EMBED_MODEL_DIR`) or a variable the operator names in `KROMA_MODULE_ENV` is passed. The server's own variables, secrets included, are never passed |
 | `media` | the core's media tools, by name: `decode` turns an audio track into raw PCM | the core's ffmpeg runs it under its budget, on a file the module holds and cannot write |
 
 These sit beside the declarations that already exist and keep working:
@@ -133,7 +137,7 @@ what enforces it. See
 | `net` | `net.fetch`, `fetch-all`, `download`, `fetch-pinned` and `peer-key` go through the policy and the module's own gateway, and are journaled; `lan` answers only what `net.discovery` names; `wasi:sockets` only for a transport an entry names in `proto`, each bind, connection, datagram and name lookup ruled before it happens |
 | `fs` | WASI preopens: only the declared roots, read-only where declared |
 | `run` | `process` starts only what `run` names, for a first-party module |
-| `env` | only the declared variables exist |
+| `env` | only the declared variables the server hands a module exist |
 | `media` | `media.decode-audio` checks both paths against the module's folders, then runs the core's ffmpeg |
 | `storage` | the host holds both databases, the module's own in a folder no module holds; the component has no SQLite |
 | `settings` | the host API answers only a declared key, and never one the core keeps |
@@ -273,8 +277,9 @@ out, so the component never holds it.
 (`GET /_host/setting`, `POST /_host/settings`), and one check answers both: the
 key must be in the module's `settings.read` to be read and in its
 `settings.write` to be written. A module that declares no `settings` reaches no
-setting. A key the core keeps to itself is refused even when declared: the mail,
-LLM and push credentials, the key that signs a media ticket, the registry list,
+setting. A key the core keeps to itself is refused even when declared: the mail
+server and its credentials, the LLM endpoint and credentials, the push
+credentials, the key that signs a media ticket, the registry list,
 the library and download folders, every module's state and the identities the
 server mints. A refusal is a `403` whose error names the key and what to declare
 (`settings.write: "namingMovieFolder" is not declared; add it to settings.write in
@@ -282,7 +287,11 @@ module.json`), and it goes on the module's log. A write naming one refused key
 writes none of the batch. Settings shape what other modules and the core do (the
 naming templates, the download limits, the VPN config, the recycle bin), so a
 module that changes one does it in the open: the key is on its manifest, and an
-update that adds one to `settings.write` waits for the operator. The component's
+update that adds one to `settings.read` or `settings.write` waits for the
+operator. A module may declare a write of `remoteUrl`, the address the server's
+invitation, reset and Quick Connect links lead to, only when the official
+registry shipped it or its operator uploaded it with `kroma dev`. Any other
+one fails to install, and an installed one does not start. The component's
 `settings` import answers nothing; it is not a second way in.
 
 **A module's own settings.** What a module declares under `config` is not a core
@@ -306,7 +315,9 @@ may not name the tables that hold a credential (`sessions`, `access_tokens`,
 `email_verifications`, `reset_requests`) or `settings`, nor `users` whole or
 `users.password_hash`, nor write anything on `users`. Its install fails before
 it replaces anything, and an installed one does not start and says why in its
-log. It may still read the other account columns it declares.
+log. It may still read the other account columns it declares. A table
+`storage.adopt` names moves out of the core database only for a module the
+official registry shipped.
 
 A module names its own database and never says where it is. `sql.open` takes a
 file name, `module.sqlite` or that name under the module's own folder as the
@@ -322,7 +333,8 @@ A backup exports and restores a module's database from there, the same way.
 module's own folder, its `dataDirs` (first-party only), the media roots when it
 declares `media`, the [download folders](#the-download-folders) when a
 first-party module declares `downloads`, and a private `/tmp`. A directory an
-absolute path in a `permissions.env` variable names is preopened read-only. Each
+absolute path in a `permissions.env` variable the module is handed names is
+preopened read-only. Each
 folder is opened where it really is and shown at the path it was named by, because
 WASI refuses a symlink whose target is absolute, and Synology's
 `/var/packages/kroma/var` is one. `files.canonical` and `files.copy` (a reflink
@@ -566,7 +578,9 @@ the backup's tests export and restore through no link.
 `host_settings.rs` there and the server's `it_host_settings.rs` refuse a read or
 a write of a key the module did not declare, and of a key the core keeps even
 when declared, and `install_accept.rs` holds back an unattended update that
-writes a new key, and an unattended install of a module that is not installed.
+reads or writes a new key, adds a `permissions` block to a module that had
+none, answers a new point or adopts a new table, and an unattended install of a
+module that is not installed.
 
 ## Status
 

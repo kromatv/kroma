@@ -193,6 +193,7 @@ fn merge_one(
     let mut shadowed = Vec::new();
     modules.retain_mut(|m| {
         m.official = official;
+        m.registry.clone_from(&registry.url);
         if claimed.insert(m.id.clone()) {
             return true;
         }

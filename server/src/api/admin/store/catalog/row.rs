@@ -3,16 +3,21 @@ use serde_json::{json, Value};
 
 use super::{
     compat_verdict, declared_fields, dep_map, pick_artifact, places_fields, point_rows,
-    widens_access, CatalogModule,
+    CatalogModule,
 };
 use crate::api::admin::store::refusal::Refusal;
+
+pub(super) struct Installed<'a> {
+    pub manifest: &'a ModuleManifest,
+    pub update_waits: bool,
+}
 
 /// One row of the store catalog: what the module says it is, what this server
 /// makes of it, and what it declares it may do and reach.
 pub(super) fn store_row(
     m: &CatalogModule,
     source: &str,
-    installed: Option<&ModuleManifest>,
+    installed: Option<Installed<'_>>,
 ) -> Value {
     let mut row = described(m);
     if let Value::Object(fields) = &mut row {
@@ -55,8 +60,10 @@ fn download(m: &CatalogModule) -> [(String, Value); 3] {
 fn verdict(
     m: &CatalogModule,
     source: &str,
-    installed: Option<&ModuleManifest>,
+    installed: Option<Installed<'_>>,
 ) -> [(String, Value); 10] {
+    let waits = installed.as_ref().is_some_and(|i| i.update_waits);
+    let installed = installed.map(|i| i.manifest);
     let refusal = compat_verdict(m).err();
     let newer = installed.is_some_and(|i| kroma_module_manifest::is_newer(&m.version, &i.version));
     let reason = refusal.as_ref().map(Refusal::reason);
@@ -70,10 +77,7 @@ fn verdict(
         ("compatible".into(), json!(refusal.is_none())),
         ("reason".into(), json!(reason)),
         ("source".into(), json!(source)),
-        (
-            "widensPermissions".into(),
-            json!(widens_access(m, installed)),
-        ),
+        ("widensPermissions".into(), json!(waits)),
         ("official".into(), json!(m.official)),
         ("newest".into(), newest(m)),
         ("refusal".into(), json!(refusal)),

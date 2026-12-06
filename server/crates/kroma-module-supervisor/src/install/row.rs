@@ -19,6 +19,7 @@ pub(super) fn says_what_its_row_showed(
         ("core tables", core(bundle) != core(shown)),
         ("settings", settings(bundle) != settings(shown)),
         ("helpers", helpers(bundle) != helpers(shown)),
+        ("points to answer", points(bundle) != points(shown)),
     ];
     match differs.iter().find(|(_, differs)| *differs) {
         Some((part, _)) => {
@@ -52,13 +53,22 @@ fn keys(list: &[String]) -> BTreeSet<&str> {
     list.iter().map(String::as_str).collect()
 }
 
+fn points<'a>(declared: Declared<'a>) -> BTreeSet<(&'a str, Option<&'a str>)> {
+    declared
+        .contributes
+        .unwrap_or_default()
+        .iter()
+        .map(|answer| (answer.point.as_str(), answer.id.as_deref()))
+        .collect()
+}
+
 fn helpers<'a>(declared: Declared<'a>) -> Option<&'a BTreeMap<String, Helper>> {
     declared.helpers.filter(|helpers| !helpers.is_empty())
 }
 
 #[cfg(test)]
 mod tests {
-    use kroma_module_manifest::SettingsScope;
+    use kroma_module_manifest::{Contribution, SettingsScope};
 
     use super::*;
 
@@ -127,5 +137,21 @@ mod tests {
         );
 
         assert!(refused.contains("other core tables"), "{refused}");
+    }
+
+    #[test]
+    fn a_point_the_row_did_not_show_is_refused() {
+        let shown = [Contribution::new("importer")];
+        let row = Declared {
+            contributes: Some(&shown),
+            ..Declared::default()
+        };
+
+        let refused = refusal(
+            r#", "contributes": [{ "point": "importer" }, { "point": "network-policy" }]"#,
+            row,
+        );
+
+        assert!(refused.contains("other points to answer"), "{refused}");
     }
 }

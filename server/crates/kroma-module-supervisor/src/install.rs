@@ -5,7 +5,7 @@ use std::path::Path;
 
 use kroma_module_manifest::{Declared, ModuleManifest};
 
-use super::core_ceiling::within_third_party_ceiling;
+use super::core_ceiling::{leaves_the_address_alone, within_third_party_ceiling};
 use super::lifecycle::native_build;
 use super::manifests::check_interface;
 use super::{
@@ -137,6 +137,9 @@ impl Supervisor {
     ) -> anyhow::Result<()> {
         if !origin.official {
             within_third_party_ceiling(id, manifest)?;
+        }
+        if !origin.official && !origin.dev {
+            leaves_the_address_alone(id, manifest)?;
         }
         match origin.accept {
             Accept::Anything => Ok(()),

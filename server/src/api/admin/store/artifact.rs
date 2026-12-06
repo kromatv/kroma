@@ -14,6 +14,7 @@ use super::signature;
 pub(super) struct Verified {
     pub id: String,
     pub official: bool,
+    pub registry: String,
     pub declaration: Declaration,
     pub url: String,
     pub bytes: Vec<u8>,
@@ -69,6 +70,7 @@ impl<'a> Fetch<'a> {
         Ok(Verified {
             id: self.entry.id.clone(),
             official: self.entry.official,
+            registry: self.entry.registry.clone(),
             declaration: self.entry.declaration.clone(),
             url: self.url.to_string(),
             bytes,

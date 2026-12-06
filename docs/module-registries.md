@@ -27,6 +27,16 @@ configured order.
 A third-party registry therefore cannot take over an official module id, not
 even by publishing a higher version.
 
+**A module updates on its own only from the catalog it came from.** Its
+`origin.json` records the address of the catalog that listed it (`registry`).
+The boot auto-update and **Update all** take a version only from that catalog,
+or from the official one for a module the official registry shipped, whatever
+its address. A newer version that another registry lists, and any update to a
+module that came from an upload or a URL, waits for the operator: the Store
+offers it for review, the install plan says the installed copy came from
+elsewhere, and accepting it records the new source. A module installed before the record held the catalog waits once.
+**Reinstall** refuses a catalog the module did not come from.
+
 ## What adding a registry does and does not grant
 
 Adding a registry only makes its modules **appear in the list**. It is not a

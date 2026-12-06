@@ -101,6 +101,22 @@ fn the_mail_llm_push_and_registry_keys_are_the_cores_alone() {
 }
 
 #[test]
+fn where_the_core_sends_a_credential_is_the_cores_alone_like_the_credential() {
+    for key in [
+        "emailDelivery",
+        "smtpEnabled",
+        "smtpHost",
+        "smtpPort",
+        "smtpUsername",
+        "smtpFrom",
+        "llmBaseUrl",
+        "llmProviders",
+    ] {
+        assert_eq!(reach_of_setting(key), SettingReach::CoreOnly, "{key}");
+    }
+}
+
+#[test]
 fn the_blob_holding_every_modules_config_is_the_cores_alone() {
     assert_eq!(reach_of_setting("moduleStates"), SettingReach::CoreOnly);
     assert!(defaults().contains_key("moduleStates"));
@@ -148,7 +164,6 @@ fn a_credential_and_a_preference_alike_reach_only_a_module_that_declares_them() 
         "acqEnabled",
         "namingEpisodeFile",
         "notifications.vapid.publicKey",
-        "smtpHost",
         "vpnLocalPort",
         "localDiscovery",
     ]) {

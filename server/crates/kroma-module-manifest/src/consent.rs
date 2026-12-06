@@ -6,8 +6,9 @@ use crate::{Declared, ModuleManifest};
 impl ModuleManifest {
     /// Whether installing this over `installed` asks for more than it was
     /// granted: a wider `permissions` block, a table or column of the core
-    /// database, or a key in `settings.write` it did not declare. An installed
-    /// module that declared no `permissions` has none to widen.
+    /// database or a table to adopt from it, a core setting it did not read or
+    /// write, or a point it did not answer. An installed module that declared no
+    /// `permissions` was granted none.
     pub fn asks_more_than(&self, installed: &ModuleManifest) -> bool {
         Declared::of(self).widens(installed)
     }
@@ -51,11 +52,16 @@ mod tests {
     }
 
     #[test]
-    fn reading_one_more_setting_does_not_ask_for_more() {
+    fn reading_one_more_setting_asks_for_more() {
         let installed = manifest(r#", "settings": { "read": ["acqEnabled"] }"#);
-        let offered = manifest(r#", "settings": { "read": ["acqEnabled", "smtpHost"] }"#);
+        let offered = manifest(r#", "settings": { "read": ["acqEnabled", "remoteAccessToken"] }"#);
 
-        assert!(!offered.asks_more_than(&installed));
+        assert!(offered.asks_more_than(&installed));
+    }
+
+    #[test]
+    fn a_permissions_block_asks_for_more_than_a_module_that_declared_none() {
+        assert!(manifest(NARROW).asks_more_than(&manifest("")));
     }
 
     #[test]

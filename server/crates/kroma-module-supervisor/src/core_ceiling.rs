@@ -1,7 +1,8 @@
-//! The slice of the core database a module the official registry did not ship
-//! may never reach, whatever its operator accepted.
+//! What a module the official registry did not ship may never reach, whatever
+//! its operator accepted: the core tables that hold credentials, and the
+//! server's own address unless the operator built the module with `kroma dev`.
 
-use kroma_module_manifest::ModuleManifest;
+use kroma_module_manifest::{CoreScope, ModuleManifest};
 
 const ACCOUNTS: &str = "users";
 const PASSWORD: &str = "password_hash";
@@ -16,6 +17,7 @@ const CREDENTIALS: [&str; 9] = [
     "reset_requests",
     "settings",
 ];
+const ADDRESS_SETTINGS: [&str; 1] = ["remoteUrl"];
 
 /// Refuses a module that names, in `storage.core`, a table that holds a
 /// credential, the accounts whole or their password hash, or any write on the
@@ -27,17 +29,7 @@ pub(crate) fn within_third_party_ceiling(
     let Some(storage) = &manifest.storage else {
         return Ok(());
     };
-    let core = &storage.core;
-    let refused = core
-        .read
-        .iter()
-        .find(|entry| keeps_credentials(entry))
-        .or_else(|| {
-            core.write
-                .iter()
-                .find(|entry| keeps_credentials(entry) || on_accounts(entry))
-        });
-    match refused {
+    match refused_core_entry(&storage.core) {
         Some(entry) => anyhow::bail!(
             "'{id}' does not come from the official registry, so it may not reach '{}' of the core database",
             entry.trim()
@@ -59,6 +51,33 @@ pub(crate) fn core_entry(entry: &str) -> Option<(String, Option<String>)> {
         Some((table, column)) => (lower(table), Some(lower(column))),
         None => (lower(entry), None),
     })
+}
+
+fn refused_core_entry(core: &CoreScope) -> Option<&String> {
+    core.read
+        .iter()
+        .find(|entry| keeps_credentials(entry))
+        .or_else(|| {
+            core.write
+                .iter()
+                .find(|entry| keeps_credentials(entry) || on_accounts(entry))
+        })
+}
+
+/// Refuses a module that writes a setting the core takes for its own address.
+/// Asked only of a module the official registry did not ship and the operator
+/// did not build with `kroma dev`.
+pub(crate) fn leaves_the_address_alone(id: &str, manifest: &ModuleManifest) -> anyhow::Result<()> {
+    let written = manifest
+        .settings
+        .as_ref()
+        .and_then(|scope| ADDRESS_SETTINGS.into_iter().find(|key| scope.writes(key)));
+    match written {
+        Some(key) => anyhow::bail!(
+            "'{id}' does not come from the official registry, so it may not change the setting '{key}'"
+        ),
+        None => Ok(()),
+    }
 }
 
 fn keeps_credentials(entry: &str) -> bool {
@@ -110,6 +129,23 @@ mod tests {
         assert!(!refuses(
             r#"{ "read": ["users.id", "users.email", "users.permissions", "users.pin_hash"], "write": ["requests"] }"#
         ));
+    }
+
+    fn declaring(extra: &str) -> ModuleManifest {
+        serde_json::from_str(&format!(
+            r#"{{ "id": "com.example.x", "name": "X", "version": "1.0.0", {extra} }}"#
+        ))
+        .unwrap()
+    }
+
+    #[test]
+    fn a_write_of_the_servers_address_is_refused() {
+        let writing = declaring(r#""settings": { "write": ["remoteUrl"] }"#);
+        let reading =
+            declaring(r#""settings": { "read": ["remoteUrl"], "write": ["namingCase"] }"#);
+
+        assert!(leaves_the_address_alone("com.example.x", &writing).is_err());
+        assert!(leaves_the_address_alone("com.example.x", &reading).is_ok());
     }
 
     #[test]

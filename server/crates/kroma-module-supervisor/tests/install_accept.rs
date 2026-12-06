@@ -1,6 +1,8 @@
 mod install_support;
 
-use install_support::{current, supervisor, tar_with_manifest, temp_modules_dir, uploaded};
+use install_support::{
+    current, supervisor, tar_with_manifest, temp_modules_dir, uploaded, uploaded_by_dev,
+};
 use kroma_module_manifest::{Declared, Permissions};
 use kroma_module_supervisor::{Accept, AsksForMore, Source, INSTALLED_DIR};
 
@@ -16,6 +18,7 @@ fn offered(accept: Accept<'_>) -> Source<'_> {
         kind: "registry",
         url: None,
         official: true,
+        registry: None,
         signer: None,
         accept,
         dev: false,
@@ -28,6 +31,17 @@ fn writing(version: &str, keys: &str) -> Vec<u8> {
              "library": true, "permissions": {NARROW},
              "settings": {{ "read": ["acqEnabled"], "write": {keys} }}"#
     )))
+}
+
+fn declaring_only(version: &str, declares: &str) -> Vec<u8> {
+    tar_with_manifest(&current(&format!(
+        r#""id": "com.example.demo", "name": "Demo", "version": "{version}", "library": true{declares}"#
+    )))
+}
+
+fn held_back(sup: &kroma_module_supervisor::Supervisor, bundle: &[u8]) -> bool {
+    sup.install(bundle, None, offered(Accept::NoWider(None)))
+        .is_err_and(|refused| refused.downcast_ref::<AsksForMore>().is_some())
 }
 
 fn storing(core: &str) -> Vec<u8> {
@@ -60,6 +74,63 @@ fn an_unattended_update_may_not_ask_for_more_than_is_installed() {
     let updated = sup.install(&declaring("2.0.0", WIDE), None, offered(Accept::NoWider(None)));
 
     assert!(updated.unwrap_err().to_string().contains("asks for more"));
+    assert_eq!(sup.installed_manifests()[0].version, "1.0.0");
+}
+
+#[test]
+fn an_unattended_update_may_not_add_permissions_to_a_module_that_declared_none() {
+    let scratch = temp_modules_dir("accept-first-permissions");
+    let sup = supervisor(scratch.path(), "9.9.9");
+    sup.install(&declaring_only("1.0.0", ""), None, uploaded()).unwrap();
+
+    let held = held_back(&sup, &declaring("2.0.0", WIDE));
+
+    assert!(held);
+    assert_eq!(sup.installed_manifests()[0].version, "1.0.0");
+}
+
+#[test]
+fn an_unattended_update_that_reads_a_new_setting_waits_for_the_install_plan() {
+    let scratch = temp_modules_dir("accept-settings-read");
+    let sup = supervisor(scratch.path(), "9.9.9");
+    sup.install(&declaring_only("1.0.0", ""), None, uploaded()).unwrap();
+
+    let held = held_back(
+        &sup,
+        &declaring_only("2.0.0", r#", "settings": { "read": ["remoteAccessToken"] }"#),
+    );
+
+    assert!(held);
+    assert_eq!(sup.installed_manifests()[0].version, "1.0.0");
+}
+
+#[test]
+fn an_unattended_update_that_answers_a_new_point_waits_for_the_install_plan() {
+    let scratch = temp_modules_dir("accept-new-point");
+    let sup = supervisor(scratch.path(), "9.9.9");
+    sup.install(&declaring_only("1.0.0", ""), None, uploaded()).unwrap();
+
+    let held = held_back(
+        &sup,
+        &declaring_only("2.0.0", r#", "contributes": [{ "point": "network-policy" }]"#),
+    );
+
+    assert!(held);
+    assert_eq!(sup.installed_manifests()[0].version, "1.0.0");
+}
+
+#[test]
+fn an_unattended_update_that_adopts_a_new_table_waits_for_the_install_plan() {
+    let scratch = temp_modules_dir("accept-adopt");
+    let sup = supervisor(scratch.path(), "9.9.9");
+    sup.install(&declaring_only("1.0.0", ""), None, uploaded()).unwrap();
+
+    let held = held_back(
+        &sup,
+        &declaring_only("2.0.0", r#", "storage": { "adopt": ["indexers"] }"#),
+    );
+
+    assert!(held);
     assert_eq!(sup.installed_manifests()[0].version, "1.0.0");
 }
 
@@ -248,6 +319,29 @@ fn a_module_the_official_registry_did_not_ship_may_read_account_columns() {
         uploaded(),
     )
     .unwrap();
+
+    assert_eq!(sup.installed_manifests().len(), 1);
+}
+
+#[test]
+fn an_uploaded_module_may_not_change_the_servers_address() {
+    let scratch = temp_modules_dir("ceiling-address-upload");
+    let sup = supervisor(scratch.path(), "9.9.9");
+    let bundle = declaring_only("1.0.0", r#", "settings": { "write": ["remoteUrl"] }"#);
+
+    let installed = sup.install(&bundle, None, uploaded());
+
+    assert!(installed.unwrap_err().to_string().contains("remoteUrl"));
+    assert!(sup.installed_manifests().is_empty());
+}
+
+#[test]
+fn a_module_the_operator_builds_with_kroma_dev_may_change_the_servers_address() {
+    let scratch = temp_modules_dir("ceiling-address-dev");
+    let sup = supervisor(scratch.path(), "9.9.9");
+    let bundle = declaring_only("1.0.0", r#", "settings": { "write": ["remoteUrl"] }"#);
+
+    sup.install(&bundle, None, uploaded_by_dev()).unwrap();
 
     assert_eq!(sup.installed_manifests().len(), 1);
 }
