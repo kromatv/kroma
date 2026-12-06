@@ -30,8 +30,9 @@ point, and their contract is
   has no answer, the admin shows the running module as inactive.
 
 A call leaves through the component's `host-api` import and reaches the
-answering module through the core's `/api/module/<id>` proxy, with the token
-the core handed the caller for that point.
+answering module through the core's `/api/module/<id>` proxy. The proxy
+forwards it only when the caller's manifest consumes or defines the point, and
+refuses every other route of the peer.
 
 ## Define a point
 
@@ -193,8 +194,9 @@ The core's points need no file: `kroma::points` is the same code for
    "contributes": [{ "point": "trailer" }]
    ```
 
-`provide` serves `POST /_port/<point>/<method>`. Only the host, and a module
-it handed this module's token to, reach those routes.
+`provide` serves `POST /_port/<point>/<method>`. Only the host reaches those
+routes, and it forwards a module's call to one of them only when that module
+consumes or defines the point.
 
 ## Call a point
 
