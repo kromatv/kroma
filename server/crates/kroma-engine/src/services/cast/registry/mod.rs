@@ -29,7 +29,8 @@ use controllers::ControllerEntry;
 
 pub const RECEIVER_TTL: Duration = Duration::from_secs(45);
 const REAP_INTERVAL: Duration = Duration::from_secs(15);
-const MAX_RECEIVERS: usize = 32;
+const MAX_RECEIVERS: usize = 256;
+const MAX_RECEIVERS_PER_ACCOUNT: usize = 16;
 const MAX_INBOX: usize = 16;
 const MAX_NAME: usize = 48;
 const MAX_PLATFORM: usize = 32;

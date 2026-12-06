@@ -6,7 +6,7 @@ use crate::model::{CastPlayback, MediaItem};
 
 use super::{
     Announce, Announced, Hello, Receiver, Registry, StateChange, MAX_NAME,
-    MAX_PLATFORM, MAX_RECEIVERS,
+    MAX_PLATFORM, MAX_RECEIVERS, MAX_RECEIVERS_PER_ACCOUNT,
 };
 
 #[cfg(test)]
@@ -104,7 +104,12 @@ fn admission(
     match map.get(&ann.receiver_id) {
         Some(r) if r.user_id != user_id => Err(Announced::Taken),
         Some(r) => Ok(r.differs(ann.playback.as_ref()) || r.name != clean(&ann.name, MAX_NAME)),
+        None if held_by(map, user_id) >= MAX_RECEIVERS_PER_ACCOUNT => Err(Announced::Full),
         None if map.len() >= MAX_RECEIVERS => Err(Announced::Full),
         None => Ok(true),
     }
+}
+
+fn held_by(map: &HashMap<String, Receiver>, user_id: &str) -> usize {
+    map.values().filter(|r| r.user_id == user_id).count()
 }

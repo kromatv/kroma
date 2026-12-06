@@ -413,9 +413,9 @@ async fn a_paused_beat_still_reports_where_the_playhead_stopped() {
 }
 
 #[tokio::test]
-async fn a_full_roster_refuses_the_next_television_instead_of_evicting_one() {
+async fn an_account_holding_its_share_of_the_roster_is_refused_its_next_television() {
     let t = test_app();
-    for n in 0..32 {
+    for n in 0..16 {
         let (status, _) = send(
             &t.app,
             "POST",
@@ -438,7 +438,7 @@ async fn a_full_roster_refuses_the_next_television_instead_of_evicting_one() {
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
 
     let (_, list) = get(&t.app, "/api/cast/receivers", Some(&t.token)).await;
-    assert_eq!(list.as_array().map(Vec::len), Some(32));
+    assert_eq!(list.as_array().map(Vec::len), Some(16));
 }
 
 #[tokio::test]
