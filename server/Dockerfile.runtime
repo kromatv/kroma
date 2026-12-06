@@ -38,7 +38,7 @@
 #       -e KROMA_MEDIA_DIRS=/media -e KROMA_HTTPS=1 \
 #       -e KROMA_TLS_SANS=192.168.1.50 ghcr.io/kromatv/kroma:latest
 
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 # Which payload to COPY below; set automatically by BuildKit per platform.
 ARG TARGETARCH
 # Layers run from the one that changes least to the one that changes every
