@@ -51,21 +51,22 @@ pub fn store_upload(
     Some(format!("{PUBLIC_PREFIX}{name}"))
 }
 
+const SIGNATURES: [(&[u8], &str); 5] = [
+    (b"\x89PNG\r\n\x1a\n", "png_pipe"),
+    (b"\xFF\xD8\xFF", "jpeg_pipe"),
+    (b"GIF87a", "gif"),
+    (b"GIF89a", "gif"),
+    (b"BM", "bmp_pipe"),
+];
+
 fn still_format(bytes: &[u8]) -> Option<&'static str> {
-    let riff_webp = bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP".as_slice());
-    if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
-        Some("png_pipe")
-    } else if bytes.starts_with(b"\xFF\xD8\xFF") {
-        Some("jpeg_pipe")
-    } else if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
-        Some("gif")
-    } else if riff_webp {
-        Some("webp_pipe")
-    } else if bytes.starts_with(b"BM") {
-        Some("bmp_pipe")
-    } else {
-        None
+    if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP".as_slice()) {
+        return Some("webp_pipe");
     }
+    SIGNATURES
+        .iter()
+        .find(|(magic, _)| bytes.starts_with(magic))
+        .map(|(_, format)| *format)
 }
 
 fn content_hash(bytes: &[u8]) -> String {

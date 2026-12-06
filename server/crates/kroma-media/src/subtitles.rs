@@ -41,51 +41,60 @@ pub fn extract_vtt(
     timeout: Duration,
     cancel: &dyn Fn() -> bool,
 ) -> Result<usize, String> {
-    extract(input, None, tracks, timeout, cancel)
+    let demux = Demux {
+        input,
+        format: None,
+        tracks,
+    };
+    extract_vtt_as(&demux, timeout, cancel)
 }
 
-/// [`extract_vtt`] for a subtitle file read as `format` (`srt`, `ass`,
-/// `webvtt`), so its text cannot make ffmpeg read it as anything else.
+/// What one subtitle pass reads: the input, the format it is read as (`srt`,
+/// `ass`, `webvtt`, so a file's text cannot make ffmpeg read it as anything
+/// else; `None` lets ffmpeg probe it), and each track with where its WebVTT
+/// goes.
+pub struct Demux<'a> {
+    pub input: &'a str,
+    pub format: Option<&'a str>,
+    pub tracks: &'a [(usize, PathBuf)],
+}
+
+/// [`extract_vtt`] for a [`Demux`] that may name the format its input is read as.
 pub fn extract_vtt_as(
-    format: &str,
-    input: &str,
-    tracks: &[(usize, PathBuf)],
+    demux: &Demux<'_>,
     timeout: Duration,
     cancel: &dyn Fn() -> bool,
 ) -> Result<usize, String> {
-    extract(input, Some(format), tracks, timeout, cancel)
-}
-
-fn extract(
-    input: &str,
-    format: Option<&str>,
-    tracks: &[(usize, PathBuf)],
-    timeout: Duration,
-    cancel: &dyn Fn() -> bool,
-) -> Result<usize, String> {
-    if tracks.is_empty() {
+    let Some((_, first)) = demux.tracks.first() else {
         return Ok(0);
-    }
-    if let Some(dir) = tracks[0].1.parent() {
+    };
+    if let Some(dir) = first.parent() {
         std::fs::create_dir_all(dir)
             .map_err(|e| format!("could not create the subtitle output dir: {e}"))?;
     }
-    let tmps: Vec<PathBuf> = tracks.iter().map(|(_, out)| unique_tmp(out)).collect();
-    let _released = crate::page_cache::release_while_reading(std::path::Path::new(input));
+    let tmps: Vec<PathBuf> = demux.tracks.iter().map(|(_, out)| unique_tmp(out)).collect();
+    let _released = crate::page_cache::release_while_reading(std::path::Path::new(demux.input));
     let outcome = crate::ffmpeg_run::run_capturing_cancellable(
-        pass(input::file_as(format, input), tracks, &tmps),
+        pass(input::file_as(demux.format, demux.input), demux.tracks, &tmps),
         timeout,
         crate::ffmpeg_gate::Footprint::LIGHT,
         cancel,
     );
+    if outcome.is_err() {
+        tmps.iter().for_each(|tmp| drop(std::fs::remove_file(tmp)));
+    }
+    outcome.map(|()| landed(demux.tracks, &tmps))
+}
+
+fn landed(tracks: &[(usize, PathBuf)], tmps: &[PathBuf]) -> usize {
     let mut landed = 0;
-    for ((_, out), tmp) in tracks.iter().zip(&tmps) {
-        match outcome.is_ok() && wrote_anything(tmp) && finalize(tmp, out) {
+    for ((_, out), tmp) in tracks.iter().zip(tmps) {
+        match wrote_anything(tmp) && finalize(tmp, out) {
             true => landed += 1,
             false => drop(std::fs::remove_file(tmp)),
         }
     }
-    outcome.map(|()| landed)
+    landed
 }
 
 // Text-subtitle decode is trivial; the cost is the demux read, so one thread

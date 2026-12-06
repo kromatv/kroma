@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use crate::subtitles::{extract_vtt_as, timeout_for};
+use crate::subtitles::{extract_vtt_as, timeout_for, Demux};
 use crate::tmp_file::unique_tmp;
 
 use super::decode::text_of;
@@ -19,6 +19,23 @@ pub fn to_vtt(file: &Path, out: &Path, cancel: &dyn Fn() -> bool) -> Result<(), 
     let Some(format) = format_of(file) else {
         return Err(format!("{} is not a text subtitle", file.display()));
     };
+    let staged = staged_copy(file, out)?;
+    let input = staged.to_string_lossy();
+    let demux = Demux {
+        input: &input,
+        format: Some(format),
+        tracks: &[(0, out.to_path_buf())],
+    };
+    let landed = extract_vtt_as(&demux, timeout_for(&input), cancel);
+    let _ = std::fs::remove_file(&staged);
+    match landed {
+        Ok(0) => Err(format!("{} held no cues", file.display())),
+        Ok(_) => Ok(()),
+        Err(reason) => Err(reason),
+    }
+}
+
+fn staged_copy(file: &Path, out: &Path) -> Result<PathBuf, String> {
     let weight = std::fs::metadata(file)
         .map_err(|e| format!("could not read {}: {e}", file.display()))?
         .len();
@@ -34,19 +51,7 @@ pub fn to_vtt(file: &Path, out: &Path, cancel: &dyn Fn() -> bool) -> Result<(), 
     }
     std::fs::write(&staged, text_of(&bytes))
         .map_err(|e| format!("could not stage {}: {e}", file.display()))?;
-    let landed = extract_vtt_as(
-        format,
-        &staged.to_string_lossy(),
-        &[(0, out.to_path_buf())],
-        timeout_for(&staged.to_string_lossy()),
-        cancel,
-    );
-    let _ = std::fs::remove_file(&staged);
-    match landed {
-        Ok(0) => Err(format!("{} held no cues", file.display())),
-        Ok(_) => Ok(()),
-        Err(reason) => Err(reason),
-    }
+    Ok(staged)
 }
 
 fn format_of(file: &Path) -> Option<&'static str> {
