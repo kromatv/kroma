@@ -3,7 +3,7 @@ package expo.modules.lanreach
 import android.util.Base64
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
-import java.net.URL
+import java.net.URI
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.security.cert.CertificateException
@@ -11,7 +11,6 @@ import java.security.cert.X509Certificate
 import javax.net.ssl.HostnameVerifier
 import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLContext
-import javax.net.ssl.SSLSession
 import javax.net.ssl.X509TrustManager
 
 private const val ANSWER_MAX = 1 shl 20
@@ -45,7 +44,7 @@ class PinnedRequest(
   private val body: String?,
   private val key: String?,
 ) {
-  private val address = URL(url)
+  private val address = URI(url).toURL()
   private val pin = Pin(key)
 
   fun send(withinMs: Int): Answer {
@@ -71,8 +70,8 @@ class PinnedRequest(
   private fun open(withinMs: Int): HttpsURLConnection {
     val connection = address.openConnection() as HttpsURLConnection
     connection.sslSocketFactory =
-      SSLContext.getInstance("TLS").apply { init(null, arrayOf(pin), SecureRandom()) }.socketFactory
-    connection.hostnameVerifier = AnyName
+      SSLContext.getInstance("TLSv1.2").apply { init(null, arrayOf(pin), SecureRandom()) }.socketFactory
+    connection.hostnameVerifier = HostnameVerifier { _, _ -> true }
     connection.connectTimeout = withinMs
     connection.readTimeout = withinMs
     connection.instanceFollowRedirects = false
@@ -109,15 +108,13 @@ class PinnedRequest(
   }
 }
 
-private object AnyName : HostnameVerifier {
-  override fun verify(hostname: String?, session: SSLSession?) = true
-}
-
 private class Pin(private val expected: String?) : X509TrustManager {
   @Volatile var seen: String? = null
   @Volatile var refused = false
 
-  override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) = Unit
+  override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) {
+    throw CertificateException("Not a server")
+  }
 
   override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {
     val shown = keyOf(chain.firstOrNull() ?: throw CertificateException("No certificate"))
