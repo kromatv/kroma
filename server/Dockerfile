@@ -52,7 +52,7 @@ RUN NODE_OPTIONS=--dns-result-order=ipv4first bun run build:web
 # → /app/clients/web/dist/client
 
 # ---- 2) Rust server --------------------------------------------------------
-FROM rust:1.100-bookworm AS builder
+FROM rust:1.100-trixie AS builder
 WORKDIR /src
 # Warm the dependency cache before copying sources so a code-only change reuses it.
 # The repo-root cargo config, BEFORE the warm-up build: it carries the
@@ -91,7 +91,7 @@ RUN touch src/main.rs && cargo build --locked --release
 # → /src/server/target/release/kroma-server
 
 # ---- 3) Runtime ------------------------------------------------------------
-FROM debian:bookworm-slim AS runtime
+FROM debian:trixie-slim AS runtime
 # ffmpeg = ffprobe (metadata) + remux/HLS; curl = TMDB lookups + artwork + the
 # managed-cloudflared download; ca-certificates for outbound TLS. (openssl is
 # vendored + statically linked into the binary, so no libssl runtime dep.)
