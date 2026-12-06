@@ -31,7 +31,7 @@ export interface Context {
 
 const EPOCH_2020 = Date.UTC(2020, 0, 1);
 
-const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$/;
+const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
 /** The build number a moment maps to; strictly increasing, one per minute. */
 export const buildNumber = (now: Date) => Math.floor((now.getTime() - EPOCH_2020) / 60_000);
