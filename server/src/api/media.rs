@@ -115,34 +115,36 @@ pub async fn list_movies(
 ) -> Result<Response, Response> {
     let library = q.library;
     let cards = matches!(q.view, Some(ListView::Card));
+    let shared = state.clone();
     let (mut items, subtitle_files) = query(&state.db, move |pool| {
+        if cards {
+            let movies = shared
+                .listings
+                .movie_cards(&pool, library.as_deref(), locale)?;
+            return Ok((movies, Some(shared.listings.subtitle_files(&pool)?)));
+        }
         let mut items = db::list_movies(&pool, library.as_deref())?;
         db::localize::overlay_items(&pool, &mut items, locale)?;
-        let subtitle_files = cards
-            .then(|| db::subtitle_file_languages(&pool))
-            .transpose()?;
-        Ok((items, subtitle_files))
+        Ok((items, None))
     })
     .await?;
     visibility::keep_items(&state, &viewer, &mut items).await?;
     let Some(subtitle_files) = subtitle_files else {
         return Ok(items_in_view(items, q.view));
     };
-    Ok(Json(movie_cards(items, subtitle_files)).into_response())
+    Ok(Json(movie_cards(items, &subtitle_files)).into_response())
 }
 
 fn movie_cards(
     items: Vec<MediaItem>,
-    mut subtitle_files: HashMap<String, Vec<String>>,
+    subtitle_files: &HashMap<String, Vec<String>>,
 ) -> Vec<MediaCard> {
     items
         .into_iter()
         .map(|item| {
-            let outside = subtitle_files.remove(&item.id).unwrap_or_default();
             let mut card = MediaCard::from(item);
-            outside
-                .iter()
-                .for_each(|code| card.languages.read(Some(code)));
+            let outside = subtitle_files.get(&card.id).into_iter().flatten();
+            outside.for_each(|code| card.languages.read(Some(code)));
             card
         })
         .collect()
@@ -176,14 +178,13 @@ pub async fn list_shows(
     let thresholds = settings::watch_thresholds(&state.settings);
     let shared = state.clone();
     let (mut shows, languages) = query(&state.db, move |pool| {
-        let mut shows = shared.show_list.shows(&pool, library.as_deref())?;
+        let mut shows = shared.listings.shows(&pool, library.as_deref(), locale)?;
         let prog = db::show_progress(&pool, &uid, thresholds).unwrap_or_default();
         for s in &mut shows {
             s.progress = prog.get(&s.id).copied();
         }
-        db::localize::overlay_shows(&pool, &mut shows, locale)?;
         let languages = cards
-            .then(|| shared.show_list.languages(&pool))
+            .then(|| shared.listings.show_languages(&pool))
             .transpose()?;
         Ok((shows, languages))
     })

@@ -3,6 +3,8 @@
 mod editions;
 mod representative;
 
+use std::collections::HashMap;
+
 use rusqlite::{params, Connection};
 
 use kroma_domain::{MediaFile, MediaItem};
@@ -50,9 +52,28 @@ pub(crate) fn attach_files_batch(
     if items.is_empty() {
         return Ok(());
     }
-    use std::collections::HashMap;
+    attach_files_only(conn, items)?;
+    attach_markers_and_loudness(conn, items)
+}
 
+/// [`attach_files_batch`] without the markers and the loudness: each item's
+/// files, and its representative mirrored into the top-level fields.
+pub(crate) fn attach_files_only(
+    conn: &Connection,
+    items: &mut [MediaItem],
+) -> rusqlite::Result<()> {
     let ids: Vec<&str> = items.iter().map(|i| i.id.as_str()).collect();
+    let mut files_by_item = files_by_item(conn, &ids)?;
+    for item in items.iter_mut() {
+        apply_files(item, files_by_item.remove(&item.id).unwrap_or_default());
+    }
+    Ok(())
+}
+
+fn files_by_item(
+    conn: &Connection,
+    ids: &[&str],
+) -> rusqlite::Result<HashMap<String, Vec<MediaFile>>> {
     let mut files_by_item: HashMap<String, Vec<MediaFile>> = HashMap::new();
     for chunk in ids.chunks(IN_CHUNK) {
         let ph = vec!["?"; chunk.len()].join(",");
@@ -69,12 +90,13 @@ pub(crate) fn attach_files_batch(
             files_by_item.entry(item_id).or_default().push(file);
         }
     }
+    Ok(files_by_item)
+}
 
+fn attach_markers_and_loudness(conn: &Connection, items: &mut [MediaItem]) -> rusqlite::Result<()> {
+    let ids: Vec<&str> = items.iter().map(|i| i.id.as_str()).collect();
     let mut markers_by_item = markers::markers_for_items(conn, &ids)?;
-
     for item in items.iter_mut() {
-        let files = files_by_item.remove(&item.id).unwrap_or_default();
-        apply_files(item, files);
         item.markers = markers_by_item.remove(&item.id).unwrap_or_default();
     }
 
@@ -98,7 +120,6 @@ pub(crate) fn items_by_ids_ordered(
     conn: &Connection,
     ids: &[&str],
 ) -> rusqlite::Result<Vec<MediaItem>> {
-    use std::collections::HashMap;
     if ids.is_empty() {
         return Ok(Vec::new());
     }

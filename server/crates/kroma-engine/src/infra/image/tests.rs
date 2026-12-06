@@ -134,6 +134,32 @@ fn a_sized_rendition_is_a_webp_for_a_wider_master() {
 }
 
 #[test]
+fn a_sized_rendition_once_made_is_answered_without_looking_at_the_disk() {
+    let dir = scoped_dir();
+    let master = put_image(dir.path(), "held.webp", "900");
+    let (path, _) = sized_rendition(dir.path(), "held.webp", 400).unwrap();
+
+    std::fs::remove_file(&master).unwrap();
+    let held = sized_rendition(dir.path(), "held.webp", 400);
+
+    assert_eq!(held, Some((path, "image/webp")));
+}
+
+#[test]
+fn a_forgotten_sized_rendition_is_made_again() {
+    let dir = scoped_dir();
+    put_image(dir.path(), "forgotten.webp", "900");
+    let (path, _) = sized_rendition(dir.path(), "forgotten.webp", 400).unwrap();
+
+    std::fs::remove_file(&path).unwrap();
+    forget_sized_rendition(dir.path(), "forgotten.webp", 400);
+    let again = sized_rendition(dir.path(), "forgotten.webp", 400);
+
+    assert_eq!(again, Some((path.clone(), "image/webp")));
+    assert!(path.exists());
+}
+
+#[test]
 fn a_sized_rendition_is_none_for_a_missing_or_narrower_master() {
     let dir = scoped_dir();
     put_image(dir.path(), "narrow.webp", "300");

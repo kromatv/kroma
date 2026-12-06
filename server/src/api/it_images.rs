@@ -1,12 +1,12 @@
 //! Integration tests for the artwork endpoints (`images.rs`): the poster
 //! redirect, the composited preview card's art selection and the cache miss.
-//! No network, ffmpeg, or disk assets are reached — the card 404s before
-//! compositing, and a miss has no provider to refill from.
+//! No network or ffmpeg is reached: the card 404s before compositing, a miss
+//! has no provider to refill from, and a sized image is one already on disk.
 
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{get, test_app};
+use crate::api::test_support::{get, test_app, TestApp};
 use crate::model::{MediaItem, Metadata};
 
 fn demo_episode() -> MediaItem {
@@ -15,6 +15,13 @@ fn demo_episode() -> MediaItem {
         .into_iter()
         .find(|i| i.episode_title.as_deref() == Some("Islands"))
         .expect("demo episode")
+}
+
+fn kept_image(t: &TestApp, name: &str, body: &str) -> std::path::PathBuf {
+    let dir = crate::infra::image::images_dir(&t.state.config.data_dir);
+    std::fs::create_dir_all(&dir).expect("images folder");
+    std::fs::write(dir.join(name), body).expect("kept image");
+    dir.join(name)
 }
 
 fn art_metadata() -> Metadata {
@@ -93,4 +100,23 @@ async fn a_cleared_image_a_show_names_is_asked_of_its_enrichment() {
 
     assert_eq!(status, StatusCode::NOT_FOUND, "no provider key, so nothing to refill from");
     assert_eq!(body["error"], json!("image not found"));
+}
+
+#[tokio::test]
+async fn a_sized_image_whose_file_went_away_is_served_whole_then_looked_up_again() {
+    let t = test_app();
+    kept_image(&t, "abcdef.webp", "\"master\"");
+    let sized = kept_image(&t, "abcdef.webp.w480.webp", "\"first\"");
+    let uri = "/api/images/abcdef.webp?w=480";
+
+    let (_, first) = get(&t.app, uri, Some(&t.token)).await;
+    std::fs::remove_file(&sized).expect("rendition removed");
+    let (_, whole) = get(&t.app, uri, Some(&t.token)).await;
+    kept_image(&t, "abcdef.webp.w480.webp", "\"again\"");
+    let (_, again) = get(&t.app, uri, Some(&t.token)).await;
+
+    assert_eq!(
+        (first, whole, again),
+        (json!("first"), json!("master"), json!("again"))
+    );
 }

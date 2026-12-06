@@ -13,13 +13,13 @@ use crate::infra::storyboard::Storyboard;
 use crate::services::account_cache::AccountCache;
 use crate::services::activity;
 use crate::services::jobs::JobManager;
+use crate::services::listings::Listings;
 use crate::services::pairing::{handoff, quickconnect, Handoff, QuickConnect};
 use crate::services::playback::{Registry, Viewings};
 use crate::services::progress::ProgressWriter;
 use crate::services::search::SearchEngine;
 use crate::services::sections::{HomeMemo, VectorCache};
 use crate::services::settings::Settings;
-use crate::services::show_list::ShowList;
 use crate::services::subtitles::GenRegistry;
 use crate::services::trending_lists::TrendingLists;
 use crate::services::watched::Watched;
@@ -79,7 +79,7 @@ pub struct AppState {
     pub direct: crate::services::direct::Direct,
     pub search: Arc<SearchEngine>,
     pub people: Watched<crate::db::Credits>,
-    pub show_list: ShowList,
+    pub listings: Listings,
     pub vectors: Arc<VectorCache>,
     pub home: HomeMemo,
     pub trending_lists: TrendingLists,
@@ -171,7 +171,7 @@ impl AppState {
             progress: Arc::new(ProgressWriter::new(db.clone())),
             search: Arc::new(SearchEngine::watching(&db).expect("init search index")),
             people: Watched::new(&db, crate::db::Credits::TABLES),
-            show_list: ShowList::new(&db),
+            listings: Listings::new(&db),
             account_cache: AccountCache::new(&db),
             db,
             settings,

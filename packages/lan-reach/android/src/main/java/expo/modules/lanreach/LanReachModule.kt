@@ -2,15 +2,30 @@ package expo.modules.lanreach
 
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.kotlin.records.Field
+import expo.modules.kotlin.records.Record
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
 class Closed : Exception("The conversation is closed")
 
+class Asked : Record {
+  @Field var url: String = ""
+
+  @Field var method: String = "GET"
+
+  @Field var body: String? = null
+
+  @Field var key: String? = null
+
+  @Field var withinMs: Int = 4_000
+}
+
 /**
- * What a KROMA app can do to a television on its own network that a page
- * cannot: hold a WebSocket to a service that sits behind a certificate the
- * television signed for itself, and send a Wake-on-LAN packet.
+ * What a KROMA app can do to a device on its own network that a page cannot:
+ * hold a WebSocket to a service that sits behind a certificate the television
+ * signed for itself, send a Wake-on-LAN packet, and make an HTTPS request that
+ * trusts the key a device's certificate carries.
  *
  * It knows no television. How each make is spoken to is written once, in
  * TypeScript, on top of these.
@@ -34,6 +49,11 @@ class LanReachModule : Module() {
     AsyncFunction("close") { socket: Int -> sockets.remove(socket)?.close() }
 
     AsyncFunction("magic") { mac: String -> MagicPacket(mac).broadcast() }
+
+    AsyncFunction("request") { asked: Asked ->
+      val answer = PinnedRequest(asked.url, asked.method, asked.body, asked.key).send(asked.withinMs)
+      mapOf("status" to answer.status, "body" to answer.body, "key" to answer.key)
+    }
   }
 
   private fun find(socket: Int): TrustingSocket = sockets[socket] ?: throw Closed()

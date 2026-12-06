@@ -27,11 +27,24 @@ pub struct CuratedSpec {
 /// Parse a model reply (tolerant of fences/prose) into curated specs.
 pub fn parse_curate(text: &str) -> anyhow::Result<Vec<CuratedSpec>> {
     let json = extract_json_array(text).ok_or_else(|| anyhow::anyhow!("no JSON array in reply"))?;
-    let specs = crate::services::llm::from_model_json::<Vec<CuratedSpec>>(json)?
-        .into_iter()
-        .take(MAX_LLM)
-        .collect();
-    Ok(specs)
+    let specs = match crate::services::llm::from_model_json::<Vec<CuratedSpec>>(json) {
+        Ok(specs) => specs,
+        Err(e) if e.is_eof() => whole_collections(text).ok_or(e)?,
+        Err(e) => return Err(e.into()),
+    };
+    Ok(specs.into_iter().take(MAX_LLM).collect())
+}
+
+fn whole_collections(text: &str) -> Option<Vec<CuratedSpec>> {
+    let start = text.find('[')?;
+    let array = &text[start..];
+    let specs = array.rmatch_indices('}').find_map(|(end, _)| {
+        let json = format!("{}]", &array[..=end]);
+        crate::services::llm::from_model_json::<Vec<CuratedSpec>>(&json).ok()
+    })?;
+    let kept = specs.len();
+    tracing::warn!(target: "sections", kept, "a cut reply kept its finished collections");
+    Some(specs)
 }
 
 /// Resolve each spec's member **titles** to real catalog ids (normalized match)

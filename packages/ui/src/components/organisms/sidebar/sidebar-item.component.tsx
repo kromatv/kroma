@@ -1,4 +1,4 @@
-import { type ReactNode, type Ref, useContext } from 'react';
+import { type ReactNode, type Ref, useCallback, useContext, useEffect, useRef } from 'react';
 import type { StyleProp, View, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { type Delegate, delegateOf, Focusable } from '#ui/components/atoms/focusable';
@@ -10,6 +10,8 @@ import { useStyles } from '#ui/core/styles';
 import { FocusRegion } from '#ui/lib/focus-scope.component';
 import { nameOf } from '#ui/lib/name-of';
 import { sortParts } from '#ui/lib/parts';
+import { PageScrollContext } from '#ui/lib/reveal-contexts';
+import { setRef } from '#ui/lib/slot.component';
 import { FoldContext, ItemContext, useSidebarAside, useSidebarRoot } from './sidebar-context';
 import { Actions, Leading, Trailing } from './sidebar-faces.component';
 import { type SidebarRowSlots, sidebarRowVariants } from './sidebar-variants';
@@ -22,7 +24,8 @@ interface SidebarItemProps {
    *  icons, it is the tooltip as well. */
   label?: string;
   /** The row for the page being shown: announced as the current page, painted
-   *  in the accent, and where a D-pad entering the sidebar lands. */
+   *  in the accent, scrolled into view, and where a D-pad entering the sidebar
+   *  lands. */
   current?: boolean;
   /** What a press does. In the sheet a narrow room opens, it closes the sheet
    *  as well. */
@@ -126,6 +129,23 @@ interface ControlProps extends Omit<RowProps, 'children'> {
   style: StyleProp<ViewStyle>;
 }
 
+function useShownWhileCurrent({ current, ref }: Pick<SidebarItemProps, 'current' | 'ref'>) {
+  const reveal = useContext(PageScrollContext);
+  const self = useRef<View>(null);
+  useEffect(() => {
+    if (current) {
+      reveal?.(self);
+    }
+  }, [current, reveal]);
+  return useCallback(
+    (view: View | null) => {
+      self.current = view;
+      setRef(ref, view);
+    },
+    [ref],
+  );
+}
+
 function Control({ delegate, faces, name, ...row }: Readonly<ControlProps>) {
   const { size } = useSidebarRoot('Item');
   const { icons } = useSidebarAside('Item');
@@ -164,7 +184,10 @@ function Row({ children, label, ...row }: Readonly<RowProps>) {
   const name = label ?? nameOf(faces);
   const beside = actions.length > 0 && !icons;
   const style = beside ? s.grow : undefined;
-  const control = <Control {...row} delegate={delegate} faces={faces} name={name} style={style} />;
+  const ref = useShownWhileCurrent(row);
+  const control = (
+    <Control {...row} ref={ref} delegate={delegate} faces={faces} name={name} style={style} />
+  );
   if (icons) {
     return <Tipped name={name}>{control}</Tipped>;
   }

@@ -110,7 +110,7 @@ impl Direct {
             .collect();
         let public_v4 = match asker.client.to_canonical() {
             IpAddr::V4(v4) if kroma_http::address::is_public(IpAddr::V4(v4)) => {
-                self.public_ip.get(now).await
+                self.public_ip.known(now).await
             }
             _ => None,
         };

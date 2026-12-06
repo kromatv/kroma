@@ -8,6 +8,9 @@ const LANGUAGES: &str = "\
 SELECT item_id, language FROM downloaded_subtitles WHERE language IS NOT NULL \
 UNION SELECT f.item_id, l.value FROM files f, json_each(f.external_subtitle_languages) l";
 
+/// The tables [`subtitle_file_languages`] reads.
+pub const SUBTITLE_FILES_FROM: &[&str] = &["downloaded_subtitles", "files"];
+
 /// The languages of every subtitle file a title has outside its videos, by
 /// item: the ones downloaded for it and the ones a scan found beside its files.
 /// A subtitle that names no language is left out.

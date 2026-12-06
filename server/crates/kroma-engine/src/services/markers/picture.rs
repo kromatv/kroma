@@ -13,6 +13,7 @@ use crate::model::MediaItem;
 
 const MIN_TEXT_S: usize = 20;
 const RUNS_TO_END_S: usize = 10;
+const MAX_AFTER_ROLL_S: usize = 180;
 
 /// For each episode of `eps` whose entry in `wanted` holds its length in ms,
 /// where its credits roll in the picture, in ms of the file, on `pool`. `None`
@@ -44,7 +45,11 @@ fn scan(pool: &Pool, e: &MediaItem, duration_ms: u64) -> Option<(u64, u64)> {
 
 fn roll_ms(frames: &[FrameStats], start_s: f64, duration_ms: u64) -> Option<(u64, u64)> {
     let (first, past) = video::last_credits_run(frames, MIN_TEXT_S)?;
-    let end = if frames.len() - past <= RUNS_TO_END_S {
+    let after = frames.len() - past;
+    if after > MAX_AFTER_ROLL_S {
+        return None;
+    }
+    let end = if after <= RUNS_TO_END_S {
         duration_ms
     } else {
         abs_ms(start_s, past as f32)
@@ -92,6 +97,23 @@ mod tests {
         assert_eq!(
             roll_ms(&tail, 1_000.0, 1_540_000),
             Some((1_400_000, 1_430_000))
+        );
+    }
+
+    #[test]
+    fn a_dark_stretch_minutes_before_the_end_is_a_scene_and_not_the_credits() {
+        let tail = frames(&[(150, SCENE), (40, TEXT), (350, SCENE)]);
+
+        assert_eq!(roll_ms(&tail, 2_460.0, 3_000_000), None);
+    }
+
+    #[test]
+    fn a_roll_a_short_scene_follows_is_still_the_credits() {
+        let tail = frames(&[(320, SCENE), (40, TEXT), (180, SCENE)]);
+
+        assert_eq!(
+            roll_ms(&tail, 2_460.0, 3_000_000),
+            Some((2_780_000, 2_820_000))
         );
     }
 

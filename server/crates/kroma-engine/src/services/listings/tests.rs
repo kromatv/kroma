@@ -1,0 +1,166 @@
+use super::*;
+use crate::db::testing::temp_pool;
+
+fn seed_show(pool: &Pool, id: &str, library: &str) {
+    let conn = pool.get().unwrap();
+    conn.execute(
+        "INSERT OR IGNORE INTO libraries (id,name,kind,path,added_at) VALUES (?1,?1,'shows','/x','t')",
+        [library],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO shows (id,library,title,added_at) VALUES (?1,?2,?1,'t')",
+        [id, library],
+    )
+    .unwrap();
+}
+
+fn seed_movie(pool: &Pool, id: &str) {
+    let conn = pool.get().unwrap();
+    conn.execute(
+        "INSERT OR IGNORE INTO libraries (id,name,kind,path,added_at) VALUES ('m','m','movies','/x','t')",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO items (id,kind,title,container,library,added_at,metadata) \
+         VALUES (?1,'movie',?1,'mkv','m','t',json_object('tmdbId',1,'tmdbUrl','x','genres',json_array(),'title',?1))",
+        [id],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO files (id,item_id,abs_path) VALUES (?1 || '-f',?1,'/m/' || ?1 || '.mkv')",
+        [id],
+    )
+    .unwrap();
+}
+
+fn translate(pool: &Pool, id: &str, title: &str) {
+    pool.get()
+        .unwrap()
+        .execute(
+            "INSERT INTO translations (subject_kind,subject_id,lang,source,data,updated_at) \
+             VALUES ('item',?1,'fr','tmdb',json_object('title',?2),0)",
+            [id, title],
+        )
+        .unwrap();
+}
+
+fn ids(shows: &[Show]) -> Vec<&str> {
+    shows.iter().map(|show| show.id.as_str()).collect()
+}
+
+fn titles(movies: &[MediaItem]) -> Vec<&str> {
+    movies
+        .iter()
+        .filter_map(|movie| movie.metadata.as_ref()?.title.as_deref())
+        .collect()
+}
+
+#[test]
+fn a_library_keeps_only_its_own_shows_in_title_order() {
+    let pool = temp_pool("show-list-library");
+    seed_show(&pool, "Dark", "a");
+    seed_show(&pool, "Andor", "a");
+    seed_show(&pool, "Severance", "b");
+    let list = Listings::new(&pool);
+
+    let in_a = list.shows(&pool, Some("a"), "en").unwrap();
+    let every = list.shows(&pool, None, "en").unwrap();
+
+    assert_eq!(ids(&in_a), ["Andor", "Dark"]);
+    assert_eq!(ids(&every), ["Andor", "Dark", "Severance"]);
+}
+
+#[test]
+fn a_show_written_through_the_pool_is_listed_on_the_next_ask() {
+    let pool = temp_pool("show-list-written");
+    seed_show(&pool, "Dark", "a");
+    let list = Listings::new(&pool);
+
+    let before = list.shows(&pool, None, "en").unwrap();
+    seed_show(&pool, "Andor", "a");
+    let after = list.shows(&pool, None, "en").unwrap();
+
+    assert_eq!(ids(&before), ["Dark"]);
+    assert_eq!(ids(&after), ["Andor", "Dark"]);
+}
+
+#[test]
+fn a_subtitle_downloaded_after_the_first_ask_is_read_on_the_next() {
+    let pool = temp_pool("show-list-languages");
+    seed_show(&pool, "Dark", "a");
+    let conn = pool.get().unwrap();
+    conn.execute(
+        "INSERT INTO items (id,kind,title,container,library,show_id,season,episode,added_at) \
+         VALUES ('e1','episode','Ep','mkv','a','Dark',1,1,'t')",
+        [],
+    )
+    .unwrap();
+    drop(conn);
+    let list = Listings::new(&pool);
+
+    let before = list.show_languages(&pool).unwrap();
+    pool.get()
+        .unwrap()
+        .execute(
+            "INSERT INTO downloaded_subtitles (id,item_id,language,label,provider,path,created_at) \
+             VALUES ('d1','e1','fre','French','os','/s.srt','t')",
+            [],
+        )
+        .unwrap();
+    let after = list.show_languages(&pool).unwrap();
+
+    assert!(before.is_empty());
+    assert_eq!(after["Dark"].all.subtitles, ["fre"]);
+}
+
+#[test]
+fn each_language_is_listed_with_its_own_titles() {
+    let pool = temp_pool("listings-movie-languages");
+    seed_movie(&pool, "Arrival");
+    translate(&pool, "Arrival", "Premier contact");
+    let list = Listings::new(&pool);
+
+    let french = list.movie_cards(&pool, None, "fr").unwrap();
+    let english = list.movie_cards(&pool, None, "en").unwrap();
+
+    assert_eq!(titles(&french), ["Premier contact"]);
+    assert_eq!(titles(&english), ["Arrival"]);
+    assert_eq!(french[0].files.len(), 1);
+}
+
+#[test]
+fn a_translation_written_after_the_first_ask_is_read_on_the_next() {
+    let pool = temp_pool("listings-movie-translated");
+    seed_movie(&pool, "Arrival");
+    let list = Listings::new(&pool);
+
+    let before = list.movie_cards(&pool, Some("m"), "fr").unwrap();
+    translate(&pool, "Arrival", "Premier contact");
+    let after = list.movie_cards(&pool, Some("m"), "fr").unwrap();
+
+    assert_eq!(titles(&before), ["Arrival"]);
+    assert_eq!(titles(&after), ["Premier contact"]);
+}
+
+#[test]
+fn a_subtitle_file_downloaded_after_the_first_ask_is_read_on_the_next() {
+    let pool = temp_pool("listings-subtitle-files");
+    seed_movie(&pool, "Arrival");
+    let list = Listings::new(&pool);
+
+    let before = list.subtitle_files(&pool).unwrap();
+    pool.get()
+        .unwrap()
+        .execute(
+            "INSERT INTO downloaded_subtitles (id,item_id,language,label,provider,path,created_at) \
+             VALUES ('d1','Arrival','fre','French','os','/s.srt','t')",
+            [],
+        )
+        .unwrap();
+    let after = list.subtitle_files(&pool).unwrap();
+
+    assert!(before.is_empty());
+    assert_eq!(after["Arrival"], ["fre"]);
+}
