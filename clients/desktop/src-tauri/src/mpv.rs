@@ -4,6 +4,7 @@
 
 mod ipc;
 mod launch;
+mod runtime_dir;
 
 use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
@@ -17,6 +18,7 @@ pub use ipc::{binary_command, binary_load, binary_status};
 
 use ipc::pump_events;
 use launch::{kill_tree, mpv_binary, start_mpv};
+use runtime_dir::runtime_dir;
 
 #[derive(Default)]
 pub struct MpvState {
@@ -24,8 +26,8 @@ pub struct MpvState {
     child: Mutex<Option<Child>>,
 }
 
-fn socket_path() -> PathBuf {
-    std::env::temp_dir().join("kroma-mpv.sock")
+fn socket_path() -> Option<PathBuf> {
+    Some(runtime_dir()?.join("mpv.sock"))
 }
 
 fn emit_error(app: &AppHandle, reason: &str) {
@@ -45,7 +47,10 @@ pub fn spawn(app: AppHandle) {
 }
 
 fn connect(app: &AppHandle) -> Option<UnixStream> {
-    let sock = socket_path();
+    let Some(sock) = socket_path() else {
+        emit_error(app, "socket-error");
+        return None;
+    };
     let binary = mpv_binary();
     let wid = app
         .try_state::<crate::plane::PlaneState>()
@@ -94,5 +99,7 @@ pub fn shutdown(state: &MpvState) {
     if let Some(mut child) = state.child.lock().unwrap().take() {
         kill_tree(&mut child);
     }
-    let _ = std::fs::remove_file(socket_path());
+    if let Some(sock) = socket_path() {
+        let _ = std::fs::remove_file(sock);
+    }
 }

@@ -6,6 +6,8 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
+use super::runtime_dir::{private_dir, runtime_dir};
+
 // A rung gets this long to configure its video output once IPC answers.
 const VO_PROBE_WINDOW: Duration = Duration::from_secs(6);
 // Ours, so a reply is told apart from mpv's events and its own startup chatter.
@@ -38,8 +40,7 @@ const BASE_ARGS: &[&str] = &[
 // socket never appears. The hook only probes with `command -v`, so a stub does.
 fn ytdlp_shim_dir() -> Option<PathBuf> {
     use std::os::unix::fs::PermissionsExt;
-    let dir = std::env::temp_dir().join("kroma-mpv-shim");
-    std::fs::create_dir_all(&dir).ok()?;
+    let dir = private_dir(&runtime_dir()?.join("shim"))?;
     let stub = dir.join("yt-dlp");
     if !stub.exists() {
         std::fs::write(&stub, "#!/bin/sh\nexit 0\n").ok()?;
