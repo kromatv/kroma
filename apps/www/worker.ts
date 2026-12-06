@@ -13,6 +13,7 @@ import {
 import {
   artifactsOf,
   type Env as CanaryEnv,
+  isCanaryRun,
   latestRuns,
   signedUrl,
   versionAt,
@@ -118,6 +119,9 @@ async function currentDownloads(request: Request, env: Env, ctx: ExecCtx): Promi
 async function download(env: Env, runId: number, target: string): Promise<Response> {
   if (!isTargetId(target)) {
     return json({ error: 'unknown platform' }, 404);
+  }
+  if (!(await isCanaryRun(env, runId))) {
+    return json({ error: 'unknown build' }, 404);
   }
 
   const artifacts = await artifactsOf(env, runId);
