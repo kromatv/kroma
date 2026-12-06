@@ -8,8 +8,11 @@ describe('browserCommand', () => {
     expect(browserCommand(LINK, 'darwin')).toEqual(['open', [LINK]]);
   });
 
-  it('uses start with an empty window title on Windows', () => {
-    expect(browserCommand(LINK, 'win32')).toEqual(['cmd', ['/c', 'start', '', LINK]]);
+  it('hands the link to the URL handler on Windows, never to a command interpreter', () => {
+    expect(browserCommand(LINK, 'win32')).toEqual([
+      'rundll32',
+      ['url.dll,FileProtocolHandler', LINK],
+    ]);
   });
 
   it('uses xdg-open everywhere else', () => {

@@ -4,6 +4,7 @@ import { Session } from './login-session';
 
 const POLL_INTERVAL_MS = 2000;
 const CODE_ROUNDS = 3;
+const WEB_PROTOCOLS = new Set(['http:', 'https:']);
 const NO_QUICK_CONNECT = 'this server has no Quick Connect; use --email and --password';
 const REFUSALS = new Map([
   [404, NO_QUICK_CONNECT],
@@ -71,8 +72,18 @@ async function approval(flow: Flow, secret: string): Promise<Session | undefined
   return answer.status === 'authorized' ? answer : undefined;
 }
 
+function webLink(flow: Flow, pairing: Pairing): string {
+  const named =
+    pairing.authorizeUrl ?? `${flow.server}/connect?code=${encodeURIComponent(pairing.code)}`;
+  const url = URL.parse(named);
+  if (!url || !WEB_PROTOCOLS.has(url.protocol)) {
+    throw new Error('the server answered a sign-in link that is not a web address');
+  }
+  return url.href;
+}
+
 function show(flow: Flow, pairing: Pairing): string {
-  const link = pairing.authorizeUrl ?? `${flow.server}/connect?code=${pairing.code}`;
+  const link = webLink(flow, pairing);
   flow.print(`open ${style.cyan(link)} and approve the code ${style.bold(pairing.code)}`);
   return link;
 }

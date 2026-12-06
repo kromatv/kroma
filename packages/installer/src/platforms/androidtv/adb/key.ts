@@ -13,6 +13,7 @@ const MODULUS_BYTES = 256;
 const WORD = 2n ** 32n;
 const SHA1_DIGEST_INFO = Buffer.from('3021300906052b0e03021a05000414', 'hex');
 const LARGEST_KEY_FILE = 16_384;
+const TOKEN_BYTES = 20;
 
 /** Where this tool keeps the key a TV is asked to trust. */
 export const KROMA_ADB_KEY = join(homedir(), '.kroma', 'adb', 'adbkey');
@@ -76,6 +77,9 @@ export function androidPublicKey(privateKey: KeyObject, label = `kroma@${hostnam
 
 /** Signs the token a TV sends the way adb does: the token stands in for a SHA-1 digest. */
 export function signToken(privateKey: KeyObject, token: Buffer): Buffer {
+  if (token.length !== TOKEN_BYTES) {
+    throw new Error(`the TV sent an adb token that is not ${TOKEN_BYTES} bytes`);
+  }
   return privateEncrypt(
     { key: privateKey, padding: constants.RSA_PKCS1_PADDING },
     Buffer.concat([SHA1_DIGEST_INFO, token]),

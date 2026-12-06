@@ -64,6 +64,10 @@ describe('signToken', () => {
 
     expect(plain.toString('hex')).toBe(`3021300906052b0e03021a05000414${token.toString('hex')}`);
   });
+
+  it('refuses to sign a token that is not the twenty bytes a TV sends', () => {
+    expect(() => signToken(key, Buffer.alloc(21, 7))).toThrow('not 20 bytes');
+  });
 });
 
 describe('kromaKey', () => {

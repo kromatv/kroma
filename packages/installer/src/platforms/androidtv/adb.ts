@@ -1,3 +1,4 @@
+import { rememberedSets } from '../../install/remembered';
 import type { Runtime } from '../../shared/television';
 import { AdbConnection } from './adb/connection';
 import { shell } from './adb/install-apk';
@@ -15,12 +16,21 @@ export interface AdbDevice {
   tv: boolean;
 }
 
+async function installedOn(host: string): Promise<boolean> {
+  const sets = await rememberedSets();
+  return sets.some((set) => set.host === host && set.platform === 'androidtv');
+}
+
 /**
- * What a set answers over adb, or null when it refused the connection or
- * trusts none of this computer's keys. A scan never asks the TV to trust a
- * key, so it shows no prompt, and never fails over a set that will not talk.
+ * What a set answers over adb, or null when this computer never installed
+ * KROMA on it, it refused the connection or it trusts none of this computer's
+ * keys. A scan offers a key to no other set and never asks a TV to trust one,
+ * so it shows no prompt, and never fails over a set that will not talk.
  */
 export async function adbDevice(host: string, port: number): Promise<AdbDevice | null> {
+  if (!(await installedOn(host))) {
+    return null;
+  }
   const keys = await existingAdbKeys();
   if (keys.length === 0) {
     return null;

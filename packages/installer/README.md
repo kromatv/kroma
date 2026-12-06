@@ -80,7 +80,7 @@ for the webOS app, 1926 for JointSpace over TLS) and identified:
 | 9922 is open, or UPnP says LG Electronics or webOS | webOS. Dev Mode is running only when 9922 is open |
 | JointSpace answers `/6/system` or `/1/system` on 1925, or `/6/system` on 1926 over TLS | Philips. Its `os_type` decides whether the set takes an app at all |
 | 5555 is open and nothing above matched | Android TV, with whatever name UPnP gave it |
-| It advertises `_adb-tls-connect._tcp`, and it casts, answered UPnP, or says over adb that it has the TV interface | Android TV in Wireless debugging. A phone advertises the same service and does none of the three |
+| It advertises `_adb-tls-connect._tcp`, and it casts, answered UPnP, or, once KROMA was installed on it from this computer, says over adb that it has the TV interface | Android TV in Wireless debugging. A phone advertises the same service and does none of the three |
 
 Nothing else counts as a television.
 
@@ -90,9 +90,11 @@ Every set listed says which platform version and browser engine it runs, and
 where that came from. The `scan` line carries it under the set, `--json` as
 `runtime`.
 
-- **Read off the set.** An Android TV that already trusts one of this
-  computer's adb keys answers `ro.build.version.release`, and the engine comes from
-  `dumpsys package com.google.android.webview`. An Apple TV reports its tvOS
+- **Read off the set.** An Android TV this computer installed KROMA on, and
+  that still trusts one of its adb keys, answers `ro.build.version.release`, and
+  the engine comes from `dumpsys package com.google.android.webview`. A scan
+  offers an adb key to no other set: one that never had KROMA from this computer
+  shows its version once it does. An Apple TV reports its tvOS
   version to CoreDevice and names React Native where the others name a browser,
   because the app is compiled and no browser runs it.
 - **Worked out from the model**, printed with a trailing `by model` and marked
