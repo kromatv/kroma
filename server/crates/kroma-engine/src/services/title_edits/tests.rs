@@ -64,7 +64,7 @@ fn a_name_is_kept_trimmed_and_search_finds_the_title_under_it() {
     let hits = state.search.search("Home movies", 5);
     assert_eq!(edit, Edit::Kept(Box::new(named("Home movies"))));
     assert_eq!(hits.first().map(|h| h.id.as_str()), Some("m1"));
-    assert!(sent.payload_for("anyone").unwrap().contains("\"m1\""));
+    assert!(sent.payload_unrouted().contains("\"m1\""));
 }
 
 #[test]

@@ -32,7 +32,7 @@ pub(super) fn read(seat: &Seat, who: &Viewer, text: &str) -> Option<ClientMessag
         return None;
     }
     match serde_json::from_str::<ScreenMessage>(text) {
-        Ok(message) if who.is_admin => {
+        Ok(message) if who.is_admin() => {
             handle(seat, who, message);
             None
         }
@@ -43,7 +43,7 @@ pub(super) fn read(seat: &Seat, who: &Viewer, text: &str) -> Option<ClientMessag
 
 fn handle(seat: &Seat, who: &Viewer, message: ScreenMessage) {
     let from = Origin {
-        user_id: &who.id,
+        user_id: who.id(),
         connection: seat.connection,
     };
     let screens = &seat.state.sockets.screens;
@@ -69,42 +69,46 @@ fn handle(seat: &Seat, who: &Viewer, message: ScreenMessage) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::api::test_support::test_app;
+    use crate::api::test_support::{test_app, TestApp};
+    use crate::api::ws::viewer::Credential;
+    use crate::db;
+    use crate::model::Permission;
+    use crate::services::viewer::Viewer as Account;
 
     const HELLO: &str = r#"{"type":"screen.hello","screenId":"tv-salon-01","name":"Salon"}"#;
 
-    fn viewer(is_admin: bool) -> Viewer {
+    fn viewer(t: &TestApp, perms: &[Permission]) -> Viewer {
+        let user = db::create_user(&t.state.db, "alice@test.dev", "alice", "h", perms)
+            .expect("create the account");
         Viewer {
-            id: "alice".to_string(),
-            username: "alice".to_string(),
-            avatar_url: None,
+            account: Account::of(&t.state, user, Default::default()),
+            credential: Credential::Session("session".to_string()),
             network: "LAN".to_string(),
             ip: "127.0.0.1".to_string(),
-            can_cast: true,
-            is_admin,
-            device: None,
         }
     }
 
     #[tokio::test]
     async fn an_admin_account_lists_the_screen_that_says_hello() {
         let t = test_app();
+        let who = viewer(&t, &[Permission::SettingsManage]);
         let seat = Seat::open(&t.state, None);
 
-        let passed_on = seat.read(&viewer(true), HELLO);
+        let passed_on = seat.read(&who, HELLO);
 
         assert!(passed_on.is_none());
-        assert_eq!(t.state.sockets.screens.roster("alice").len(), 1);
+        assert_eq!(t.state.sockets.screens.roster(who.id()).len(), 1);
     }
 
     #[tokio::test]
     async fn an_account_with_no_admin_capability_lists_no_screen() {
         let t = test_app();
+        let who = viewer(&t, &[Permission::Playback]);
         let seat = Seat::open(&t.state, None);
 
-        let passed_on = seat.read(&viewer(false), HELLO);
+        let passed_on = seat.read(&who, HELLO);
 
         assert!(passed_on.is_none());
-        assert!(t.state.sockets.screens.roster("alice").is_empty());
+        assert!(t.state.sockets.screens.roster(who.id()).is_empty());
     }
 }

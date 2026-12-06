@@ -69,14 +69,14 @@ pub(super) async fn handle_client(
         }
         ClientMessage::State { playback } => {
             let Some(id) = receiver.clone() else { return };
-            cast_state(state, &who.id, id, playback).await;
+            cast_state(state, who, id, playback).await;
         }
         ClientMessage::Ack { seq } => {
             if let Some(id) = receiver.as_deref() {
                 state.cast.ack(id, seq);
             }
         }
-        ClientMessage::Control { receiver_id, name } if who.can_cast => {
+        ClientMessage::Control { receiver_id, name } if who.can_cast() => {
             *controlling = true;
             let controller_id = controller_id.to_string();
             cast_control(
