@@ -145,7 +145,7 @@ async fn the_public_roster_refuses_when_the_accounts_are_gone() {
 async fn an_avatar_the_store_already_holds_is_adopted_without_an_encoder() {
     let t = test_app();
     let (_uid, token) = seed_session(&t.state, "ana@test.dev", "ana", &[Permission::Playback]);
-    let bytes = "a portrait this store has seen before";
+    let bytes = "GIF89a a portrait this store has seen before";
     let name = seed_rendition(&t, bytes);
 
     let (status, body) = upload(&t.app, &token, bytes.as_bytes().to_vec()).await;
@@ -163,7 +163,7 @@ async fn an_avatar_the_store_already_holds_is_adopted_without_an_encoder() {
 async fn an_avatar_that_cannot_be_recorded_refuses_rather_than_reporting_a_url() {
     let t = test_app();
     let (_uid, token) = seed_session(&t.state, "ana@test.dev", "ana", &[Permission::Playback]);
-    let bytes = "a portrait nothing will admit to";
+    let bytes = "GIF89a a portrait nothing will admit to";
     seed_rendition(&t, bytes);
     sql(
         &t,

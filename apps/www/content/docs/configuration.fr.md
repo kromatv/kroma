@@ -82,7 +82,7 @@ Ensuite, les bibliothèques se gèrent là, et les variables sont ignorées.
 
 | Variable | Valeur par défaut | Rôle |
 | --- | --- | --- |
-| `KROMA_MODULE_ENV` | aucune | Noms des variables d'environnement que les programmes lancés par les modules peuvent voir. Par défaut, ils ne voient qu'une courte liste sûre, jamais les variables du serveur lui-même. |
+| `KROMA_MODULE_ENV` | aucune | Noms des variables d'environnement que les modules et les programmes qu'ils lancent peuvent voir. Un module n'en voit une que si son manifeste la demande aussi. Par défaut, ils ne voient qu'une courte liste sûre, jamais les variables du serveur lui-même. |
 | `KROMA_MODULE_HOT_RELOAD` | aucune | `1` redémarre un module quand son fichier change dans le dossier de données. Réservé au développement de modules. |
 
 ## Mises à jour et installation

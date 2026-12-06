@@ -310,11 +310,18 @@ impl Supervisor {
                     module_id: m.id.clone(),
                     instance: answer.id.clone(),
                     base_url: base.clone(),
-                    token: self.port_token(&m.id),
+                    token: self.token_for_answer(&m.id, via_core),
                 });
             }
         }
         out
+    }
+
+    fn token_for_answer(&self, id: &str, via_core: bool) -> String {
+        if via_core {
+            return String::new();
+        }
+        self.port_token(id)
     }
 
     pub fn host_token(&self) -> &str {

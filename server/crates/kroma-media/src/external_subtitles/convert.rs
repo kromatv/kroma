@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use crate::subtitles::{extract_vtt, timeout_for};
+use crate::subtitles::{extract_vtt_as, timeout_for, Demux};
 use crate::tmp_file::unique_tmp;
 
 use super::decode::text_of;
@@ -13,9 +13,29 @@ const MOST_BYTES: u64 = 32 * 1024 * 1024;
 ///
 /// The bytes are decoded before ffmpeg sees them, so a Windows-1252 `.srt`
 /// keeps its accents instead of arriving as replacement characters. ASS and SSA
-/// keep their text and lose their styling. Blocking; run it on a blocking
-/// thread.
+/// keep their text and lose their styling. The file is read as the format its
+/// extension names and nothing else. Blocking; run it on a blocking thread.
 pub fn to_vtt(file: &Path, out: &Path, cancel: &dyn Fn() -> bool) -> Result<(), String> {
+    let Some(format) = format_of(file) else {
+        return Err(format!("{} is not a text subtitle", file.display()));
+    };
+    let staged = staged_copy(file, out)?;
+    let input = staged.to_string_lossy();
+    let demux = Demux {
+        input: &input,
+        format: Some(format),
+        tracks: &[(0, out.to_path_buf())],
+    };
+    let landed = extract_vtt_as(&demux, timeout_for(&input), cancel);
+    let _ = std::fs::remove_file(&staged);
+    match landed {
+        Ok(0) => Err(format!("{} held no cues", file.display())),
+        Ok(_) => Ok(()),
+        Err(reason) => Err(reason),
+    }
+}
+
+fn staged_copy(file: &Path, out: &Path) -> Result<PathBuf, String> {
     let weight = std::fs::metadata(file)
         .map_err(|e| format!("could not read {}: {e}", file.display()))?
         .len();
@@ -31,17 +51,16 @@ pub fn to_vtt(file: &Path, out: &Path, cancel: &dyn Fn() -> bool) -> Result<(), 
     }
     std::fs::write(&staged, text_of(&bytes))
         .map_err(|e| format!("could not stage {}: {e}", file.display()))?;
-    let landed = extract_vtt(
-        &staged.to_string_lossy(),
-        &[(0, out.to_path_buf())],
-        timeout_for(&staged.to_string_lossy()),
-        cancel,
-    );
-    let _ = std::fs::remove_file(&staged);
-    match landed {
-        Ok(0) => Err(format!("{} held no cues", file.display())),
-        Ok(_) => Ok(()),
-        Err(reason) => Err(reason),
+    Ok(staged)
+}
+
+fn format_of(file: &Path) -> Option<&'static str> {
+    let extension = file.extension()?.to_str()?.to_ascii_lowercase();
+    match extension.as_str() {
+        "srt" => Some("srt"),
+        "ass" | "ssa" => Some("ass"),
+        "vtt" | "webvtt" => Some("webvtt"),
+        _ => None,
     }
 }
 
@@ -69,6 +88,61 @@ mod tests {
 
         assert_eq!(staged.extension().unwrap(), "ASS");
         assert_eq!(staged.parent().unwrap(), Path::new("/subs"));
+    }
+
+    #[test]
+    fn each_text_subtitle_extension_names_its_demuxer() {
+        let formats = [
+            "Film.en.srt",
+            "Film.en.ASS",
+            "Film.ssa",
+            "Film.vtt",
+            "Film.webvtt",
+            "Film.sub",
+        ]
+        .map(|name| format_of(Path::new(name)));
+
+        assert_eq!(
+            formats,
+            [
+                Some("srt"),
+                Some("ass"),
+                Some("ass"),
+                Some("webvtt"),
+                Some("webvtt"),
+                None
+            ]
+        );
+    }
+
+    #[test]
+    fn a_subtitle_file_that_is_a_script_is_read_as_its_own_format() {
+        let dir = scratch("script");
+        std::fs::write(
+            dir.path().join("other.vtt"),
+            "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nhidden\n",
+        )
+        .unwrap();
+        let file = dir.path().join("Film.en.srt");
+        std::fs::write(&file, "ffconcat version 1.0\nfile other.vtt\n").unwrap();
+        let out = dir.path().join("out.vtt");
+
+        let _ = to_vtt(&file, &out, &|| false);
+
+        let read = std::fs::read_to_string(&out).unwrap_or_default();
+        assert!(!read.contains("hidden"), "{read}");
+    }
+
+    #[test]
+    fn a_subtitle_file_converts_to_webvtt() {
+        let dir = scratch("srt");
+        let file = dir.path().join("Film.en.srt");
+        std::fs::write(&file, "1\n00:00:01,000 --> 00:00:02,000\nHello\n").unwrap();
+        let out = dir.path().join("out.vtt");
+
+        to_vtt(&file, &out, &|| false).unwrap();
+
+        assert!(std::fs::read_to_string(&out).unwrap().contains("Hello"));
     }
 
     #[test]

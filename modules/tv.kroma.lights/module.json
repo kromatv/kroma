@@ -93,7 +93,8 @@
           "proto": ["tcp"]
         }
       ],
-      "discovery": ["ssdp"]
+      "discovery": ["ssdp"],
+      "throughTelevision": true
     }
   }
 }

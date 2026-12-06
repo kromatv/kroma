@@ -12,6 +12,10 @@ use crate::lifecycle::test_support::{
 };
 use crate::testing::FakeTmdb;
 
+fn self_approving(id: &str) -> User {
+    user(id, vec![Permission::Playback, Permission::RequestsAuto])
+}
+
 #[test]
 fn merge_show_request_widens_pending_seasons_without_materializing() {
     let host = test_host();
@@ -229,7 +233,7 @@ fn a_season_list_is_sorted_and_deduped_before_it_is_stored() {
 }
 
 #[test]
-fn asking_for_another_season_widens_the_request_already_open_and_its_ledger() {
+fn an_account_that_approves_its_own_asks_widens_an_approved_request_and_its_ledger() {
     let host = test_host();
     let _tmdb = breaking_bad();
     seed_user(&host, "owner");
@@ -237,10 +241,7 @@ fn asking_for_another_season_widens_the_request_already_open_and_its_ledger() {
 
     let first = create_request(
         &host,
-        &user(
-            "owner",
-            vec![Permission::Playback, Permission::RequestsAuto],
-        ),
+        &self_approving("owner"),
         &show_body(Some(vec![1]), None),
     )
     .unwrap();
@@ -249,7 +250,7 @@ fn asking_for_another_season_widens_the_request_already_open_and_its_ledger() {
 
     let widened = create_request(
         &host,
-        &user("u2", vec![Permission::Playback]),
+        &self_approving("u2"),
         &show_body(Some(vec![2]), Some(vec![ep(1, 1)])),
     )
     .unwrap();
@@ -262,6 +263,52 @@ fn asking_for_another_season_widens_the_request_already_open_and_its_ledger() {
         [(1, 1), (1, 2), (1, 3), (2, 1), (2, 2)],
         "an approved request rebuilds its ledger on the spot"
     );
+}
+
+#[test]
+fn a_second_ask_without_self_approval_leaves_an_approved_request_as_it_was() {
+    let host = test_host();
+    let _tmdb = breaking_bad();
+    seed_user(&host, "owner");
+    seed_user(&host, "u2");
+    let owner = self_approving("owner");
+    let first = create_request(&host, &owner, &show_body(Some(vec![1]), None)).unwrap();
+
+    let asked = create_request(
+        &host,
+        &user("u2", vec![Permission::Playback, Permission::RequestsCreate]),
+        &show_body(None, None),
+    )
+    .unwrap();
+
+    assert_eq!(asked.id, first.id);
+    assert_eq!(asked.seasons, Some(vec![1]));
+    assert_eq!(wanted_pairs(&host, &first.id), [(1, 1), (1, 2), (1, 3)]);
+}
+
+#[test]
+fn a_second_ask_widens_a_request_still_waiting_for_review() {
+    let host = test_host();
+    let _tmdb = breaking_bad();
+    seed_user(&host, "owner");
+    seed_user(&host, "u2");
+    let first = create_request(
+        &host,
+        &user("owner", vec![Permission::Playback]),
+        &show_body(Some(vec![1]), None),
+    )
+    .unwrap();
+
+    let asked = create_request(
+        &host,
+        &user("u2", vec![Permission::Playback, Permission::RequestsCreate]),
+        &show_body(Some(vec![2]), None),
+    )
+    .unwrap();
+
+    assert_eq!(asked.id, first.id);
+    assert_eq!(asked.status, RequestStatus::Pending);
+    assert_eq!(asked.seasons, Some(vec![1, 2]));
 }
 
 #[test]

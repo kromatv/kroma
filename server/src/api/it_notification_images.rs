@@ -168,7 +168,7 @@ async fn the_listing_is_closed_without_settings_manage() {
 #[tokio::test]
 async fn an_upload_the_store_already_holds_is_adopted_without_an_encoder() {
     let t = test_app();
-    let bytes = "a poster this store has seen before";
+    let bytes = "GIF89a a poster this store has seen before";
     let name = format!(
         "notif-{}-w1280.webp",
         crate::services::scan::short_hash(bytes)

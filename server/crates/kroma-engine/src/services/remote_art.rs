@@ -96,8 +96,9 @@ pub fn served(key: &str, url: &str) -> Option<String> {
 }
 
 /// `document` with every provider image URL in it replaced by its [`served`]
-/// path, or `None` when it names none. Works on the text of a JSON document,
-/// where a URL ends at the quote that closes its string.
+/// path, or `None` when it names none. Works on the text of a JSON document:
+/// only a URL that is the whole value of a member whose name ends in `Url`
+/// (or is `url`) is signed, so text an answer echoes back is never signed.
 pub fn rewrite(key: &str, document: &str) -> Option<String> {
     let mut at = document.find(PROVIDER)?;
     let mut out = String::with_capacity(document.len());
@@ -107,7 +108,8 @@ pub fn rewrite(key: &str, document: &str) -> Option<String> {
         out.push_str(before);
         let end = from.find(['"', '\\', ' ']).unwrap_or(from.len());
         let url = &from[..end];
-        match served(key, url) {
+        let whole_value = from[end..].starts_with('"') && names_art(before);
+        match whole_value.then(|| served(key, url)).flatten() {
             Some(path) => out.push_str(&path),
             None => out.push_str(url),
         }
@@ -119,6 +121,18 @@ pub fn rewrite(key: &str, document: &str) -> Option<String> {
     }
     out.push_str(rest);
     Some(out)
+}
+
+fn names_art(before: &str) -> bool {
+    let member = before
+        .strip_suffix('"')
+        .and_then(|text| text.trim_end().strip_suffix(':'))
+        .and_then(|text| text.trim_end().strip_suffix('"'))
+        .and_then(|text| text.rsplit_once('"'));
+    member.is_some_and(|(opening, name)| {
+        opening.trim_end().ends_with(['{', ','])
+            && (name == "url" || name.ends_with("Url") || name.ends_with("_url"))
+    })
 }
 
 /// The image on disk, downloaded from `provider` the first time it is asked

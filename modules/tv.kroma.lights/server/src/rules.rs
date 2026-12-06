@@ -5,7 +5,8 @@ use kroma::db::PooledConn;
 use kroma::prelude::*;
 
 use crate::bridge;
-use crate::hue::Link;
+use crate::hue::Lights;
+use crate::viewing::Viewing;
 
 const EVENTS: [&str; 6] = [
     "started", "paused", "resumed", "credits", "ended", "stopped",
@@ -86,11 +87,11 @@ impl NewRule {
 }
 
 impl Rule {
-    fn play(&self, link: &Link) -> Result {
+    fn play(&self, lights: &Lights) -> Result {
         let duration_ms = self.seconds.saturating_mul(1000);
         match &self.scene {
-            Some(scene) => link.recall(scene, duration_ms),
-            None => link.dim(&self.light, self.brightness.unwrap_or(0), duration_ms),
+            Some(scene) => lights.recall(scene, duration_ms),
+            None => lights.dim(&self.light, self.brightness.unwrap_or(0), duration_ms),
         }
     }
 }
@@ -177,16 +178,20 @@ async fn due(ctx: &Ctx, room: &str, event: &str) -> Result<Vec<Rule>> {
         .await
 }
 
-/// Play the rules of `room` for `event` on the paired bridge. A rule the bridge
-/// refuses is logged and the others still play.
-pub async fn play(ctx: &Ctx, room: &str, event: &str) -> Result {
-    let due = due(ctx, room, event).await?;
+/// Play the rules of `room` for the moment `viewing` reached, on the paired
+/// bridge. A rule the bridge refuses is logged and the others still play.
+pub async fn play(ctx: &Ctx, room: &str, viewing: &Viewing) -> Result {
+    let due = due(ctx, room, viewing.event()).await?;
     let Some(link) = bridge::link(ctx).await?.filter(|_| !due.is_empty()) else {
         return Ok(());
     };
+    let ctx = ctx.clone();
+    let playing = viewing.device.id.clone();
     kroma::blocking(move || {
+        let reach = bridge::reach_while(&ctx, &link, playing.as_deref());
+        let lights = link.through(&reach);
         for rule in &due {
-            if let Err(refused) = rule.play(&link) {
+            if let Err(refused) = rule.play(&lights) {
                 tracing::warn!(rule = rule.id, error = %refused, "the Hue bridge did not play a rule");
             }
         }

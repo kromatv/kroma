@@ -1,3 +1,5 @@
+use std::time::{Duration, Instant};
+
 use kroma_db::push_subs::{self, PushSubscription};
 use kroma_module_host::HostStorage;
 
@@ -18,39 +20,52 @@ use super::{payload_of, public_url_of, urgency_of, Sender};
 mod tests;
 
 const MAX_ANSWER_BYTES: u64 = 64 * 1024;
+const DELIVERY_BUDGET: Duration = Duration::from_secs(30);
+const PAST_DEADLINE: &str = "the delivery to this account ran past its 30 seconds";
 
 /// Sends to every endpoint `user_id` has registered and returns how many
 /// accepted it. Any failure here costs a push, never the in-app notification.
+/// An endpoint still waiting after 30 seconds is not contacted this time.
 pub fn deliver<S: HostStorage>(
     state: &S,
     sender: &Sender,
     user_id: &str,
     notification: &Notification,
 ) -> usize {
-    // Scoped deliberately: everything below is blocking network I/O and takes
-    // connections of its own, so holding one across the sends pins a pool slot
-    // and contends with the very pool it is about to ask again.
-    let subs = {
-        let Ok(conn) = state.db().get() else {
-            return 0;
-        };
-        push_subs::subscriptions_for_user(&conn, user_id).unwrap_or_default()
+    let delivery = Delivery {
+        user_id,
+        notification,
+        deadline: Instant::now() + DELIVERY_BUDGET,
     };
+    deliver_until(state, sender, &delivery)
+}
+
+struct Delivery<'a> {
+    user_id: &'a str,
+    notification: &'a Notification,
+    deadline: Instant,
+}
+
+fn deliver_until<S: HostStorage>(state: &S, sender: &Sender, delivery: &Delivery<'_>) -> usize {
+    let Delivery {
+        user_id,
+        notification,
+        deadline,
+    } = *delivery;
+    let subs = subscriptions_of(state, user_id);
     if subs.is_empty() {
         return 0;
     }
     let payload = payload_of(notification);
-    let out = transports::Outgoing {
-        notification,
-        web_payload: &payload,
-        urgency: urgency_of(notification),
-        actions: transports::native_actions(notification),
-        native_image: art::native_image_url(notification, public_url_of(state).as_deref()),
-    };
+    let out = outgoing(state, notification, &payload);
 
     let mut sent = 0;
     for sub in subs {
-        let attempt = send_one(state, sender, &sub, &out);
+        let attempt = if Instant::now() < deadline {
+            send_one(state, sender, &sub, &out)
+        } else {
+            Attempt::failed(PAST_DEADLINE)
+        };
         if attempt.status == DeliveryStatus::Sent {
             sent += 1;
         }
@@ -60,6 +75,27 @@ pub fn deliver<S: HostStorage>(
         record::attempt(state, &notification.id, &sub, attempt.status, attempt.error);
     }
     sent
+}
+
+fn outgoing<'a, S: HostStorage>(
+    state: &S,
+    notification: &'a Notification,
+    payload: &'a [u8],
+) -> transports::Outgoing<'a> {
+    transports::Outgoing {
+        notification,
+        web_payload: payload,
+        urgency: urgency_of(notification),
+        actions: transports::native_actions(notification),
+        native_image: art::native_image_url(notification, public_url_of(state).as_deref()),
+    }
+}
+
+fn subscriptions_of<S: HostStorage>(state: &S, user_id: &str) -> Vec<PushSubscription> {
+    let Ok(conn) = state.db().get() else {
+        return Vec::new();
+    };
+    push_subs::subscriptions_for_user(&conn, user_id).unwrap_or_default()
 }
 
 /// Sends one "push is working" message to a user's own devices, deliberately
@@ -134,14 +170,14 @@ fn send_one<S: HostStorage>(
     };
     let mut response = match send_to(sub, &request) {
         Ok(response) => response,
-        Err(e) => return Attempt::failed(format!("{e:#}")),
+        Err(e) => return unanswered(state, sub, &e),
     };
 
     if transports::retry(sub, &mut request, response.status, &response.text()) {
         tracing::debug!(endpoint = %sub.endpoint, "retrying push after an adjustable rejection");
         response = match send_to(sub, &request) {
             Ok(response) => response,
-            Err(e) => return Attempt::failed(format!("{e:#}")),
+            Err(e) => return unanswered(state, sub, &e),
         };
     }
 
@@ -165,11 +201,22 @@ fn send_one<S: HostStorage>(
             response.status
         ));
     }
+    strike(state, sub);
+    Attempt::failed(format!("push service returned {} {body}", response.status))
+}
+
+fn unanswered<S: HostStorage>(state: &S, sub: &PushSubscription, error: &anyhow::Error) -> Attempt {
+    if sub.transport == PushTransport::WebPush {
+        strike(state, sub);
+    }
+    Attempt::failed(format!("{error:#}"))
+}
+
+fn strike<S: HostStorage>(state: &S, sub: &PushSubscription) {
     if push_subs::record_failure(state.db(), &sub.id).unwrap_or(false) {
         tracing::info!(endpoint = %sub.endpoint, "dropping push endpoint after repeated failures");
         let _ = push_subs::drop_subscription(state.db(), &sub.id);
     }
-    Attempt::failed(format!("push service returned {} {body}", response.status))
 }
 
 // Whether a rejection is the SERVICE's problem rather than this endpoint's. A

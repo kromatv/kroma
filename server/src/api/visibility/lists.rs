@@ -63,14 +63,20 @@ pub fn keep_sections(viewer: &Viewer, sections: Arc<Vec<Section>>) -> Arc<Vec<Se
     }
     let mut kept = Vec::clone(&sections);
     for section in kept.iter_mut() {
-        section.items.retain(|entry| viewer.sees_entry(entry));
-        section
-            .items
-            .iter_mut()
-            .for_each(|entry| viewer.relabel_entry(entry));
+        keep_section_entries(viewer, section);
     }
     kept.retain(|section| !section.items.is_empty());
     Arc::new(kept)
+}
+
+fn keep_section_entries(viewer: &Viewer, section: &mut Section) {
+    section.items.retain(|entry| viewer.sees_entry(entry));
+    section
+        .items
+        .iter_mut()
+        .for_each(|entry| viewer.relabel_entry(entry));
+    let shown: HashSet<&str> = section.items.iter().map(SectionItem::id).collect();
+    section.notes.retain(|id, _| shown.contains(id.as_str()));
 }
 
 pub fn keep_section_item(viewer: &Viewer, entry: Option<SectionItem>) -> Option<SectionItem> {

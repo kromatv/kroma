@@ -1,8 +1,8 @@
 use super::*;
-use crate::model::RequestKind;
+use crate::model::{LibraryScope, RequestKind};
 use crate::lifecycle::test_fixtures::{wanted, wr};
 use crate::lifecycle::test_support::{
-    insert_req, seed_movie_item, seed_show, status_of_req, test_host,
+    insert_req, insert_req_by, seed_movie_item, seed_show, status_of_req, test_host,
 };
 
 #[test]
@@ -60,6 +60,65 @@ fn match_one_movie_flips_wanted_and_request_to_available() {
         db::wanted_for_request(&conn, "r1").unwrap()[0].status,
         "available"
     );
+}
+
+#[test]
+fn a_film_held_only_in_a_library_hidden_from_the_requester_leaves_the_request_pending() {
+    let host = test_host();
+    seed_movie_item(&host, "m1", 603);
+    insert_req_by(
+        &host,
+        "r1",
+        RequestKind::Movie,
+        603,
+        RequestStatus::Pending,
+        Some("u2"),
+    );
+    db::set_user_libraries(host.db(), "u2", &LibraryScope::Only(vec!["lib2".into()])).unwrap();
+
+    let status = match_one(&host, "r1").unwrap();
+
+    assert_eq!(status, None);
+    assert_eq!(status_of_req(&host, "r1"), RequestStatus::Pending);
+}
+
+#[test]
+fn a_film_in_a_library_the_requester_sees_satisfies_the_request() {
+    let host = test_host();
+    seed_movie_item(&host, "m1", 603);
+    insert_req_by(
+        &host,
+        "r1",
+        RequestKind::Movie,
+        603,
+        RequestStatus::Pending,
+        Some("u2"),
+    );
+    db::set_user_libraries(host.db(), "u2", &LibraryScope::Only(vec!["lib1".into()])).unwrap();
+
+    let status = match_one(&host, "r1").unwrap();
+
+    assert_eq!(status, Some(RequestStatus::Available));
+}
+
+#[test]
+fn a_show_held_only_in_a_library_hidden_from_the_requester_is_no_judgement() {
+    let host = test_host();
+    seed_show(&host, "s1", 1396, &[(1, 1)]);
+    insert_req_by(
+        &host,
+        "r1",
+        RequestKind::Show,
+        1396,
+        RequestStatus::Approved,
+        Some("u2"),
+    );
+    db::set_user_libraries(host.db(), "u2", &LibraryScope::Only(vec!["lib2".into()])).unwrap();
+
+    let status = match_one(&host, "r1").unwrap();
+
+    assert_eq!(status, None);
+    assert_eq!(status_of_req(&host, "r1"), RequestStatus::Approved);
 }
 
 #[test]

@@ -123,6 +123,7 @@ fn install_reports_an_id_mismatch_before_the_contract_it_was_built_against() {
                 kind: "registry",
                 url: None,
                 official: true,
+                registry: None,
                 signer: None,
                 accept: Accept::Anything,
                 dev: false,

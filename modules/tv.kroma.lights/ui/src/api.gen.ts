@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 export const Address = z.object({
   address: z.string(),
+  television: z.string().nullish(),
 });
 export type Address = z.infer<typeof Address>;
 
@@ -13,6 +14,8 @@ export const Bridge = z.object({
   address: z.string(),
   id: z.string(),
   name: z.string(),
+  television: z.string().nullish(),
+  televisionName: z.string().nullish(),
 });
 export type Bridge = z.infer<typeof Bridge>;
 
@@ -92,6 +95,12 @@ export const Target = z.object({
 });
 export type Target = z.infer<typeof Target>;
 
+export const Television = z.object({
+  id: z.string(),
+  name: z.string(),
+});
+export type Television = z.infer<typeof Television>;
+
 export function useList() {
   return useModuleQuery({ path: '/devices', answer: z.array(Placed) });
 }
@@ -161,6 +170,10 @@ export function useUnpair() {
 
 export function useGroups() {
   return useModuleQuery({ path: '/hue/groups', answer: Groups });
+}
+
+export function useTelevisions() {
+  return useModuleQuery({ path: '/hue/televisions', answer: z.array(Television) });
 }
 
 export function useRules() {

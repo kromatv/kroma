@@ -4,9 +4,10 @@
 
 mod ipc;
 mod launch;
+mod runtime_dir;
 
 use std::os::unix::net::UnixStream;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Child;
 use std::sync::Mutex;
 
@@ -17,6 +18,7 @@ pub use ipc::{binary_command, binary_load, binary_status};
 
 use ipc::pump_events;
 use launch::{kill_tree, mpv_binary, start_mpv};
+use runtime_dir::runtime_dir;
 
 #[derive(Default)]
 pub struct MpvState {
@@ -24,8 +26,8 @@ pub struct MpvState {
     child: Mutex<Option<Child>>,
 }
 
-fn socket_path() -> PathBuf {
-    std::env::temp_dir().join("kroma-mpv.sock")
+fn socket_path() -> Option<PathBuf> {
+    Some(runtime_dir()?.join("mpv.sock"))
 }
 
 fn emit_error(app: &AppHandle, reason: &str) {
@@ -45,29 +47,11 @@ pub fn spawn(app: AppHandle) {
 }
 
 fn connect(app: &AppHandle) -> Option<UnixStream> {
-    let sock = socket_path();
-    let binary = mpv_binary();
-    let wid = app
-        .try_state::<crate::plane::PlaneState>()
-        .and_then(|plane| plane.xid());
-    if wid.is_none() {
-        eprintln!("KROMA: no X11 plane to embed mpv into; it opens its own window");
-    }
-
-    let (child, stream) = match start_mpv(&binary, &sock, wid) {
-        Ok(v) => v,
-        Err(reason) => {
-            if reason == "socket-timeout" {
-                eprintln!("KROMA: mpv IPC socket never appeared at {}", sock.display());
-            }
-            emit_error(app, reason);
-            return None;
-        }
+    let Some(sock) = socket_path() else {
+        emit_error(app, "socket-error");
+        return None;
     };
-    if let Some(state) = app.try_state::<MpvState>() {
-        *state.child.lock().unwrap() = Some(child);
-    }
-
+    let stream = launched(app, &sock)?;
     let read_half = match stream.try_clone() {
         Ok(s) => s,
         Err(e) => {
@@ -82,6 +66,33 @@ fn connect(app: &AppHandle) -> Option<UnixStream> {
     Some(read_half)
 }
 
+fn plane_window(app: &AppHandle) -> Option<u64> {
+    let wid = app
+        .try_state::<crate::plane::PlaneState>()
+        .and_then(|plane| plane.xid());
+    if wid.is_none() {
+        eprintln!("KROMA: no X11 plane to embed mpv into; it opens its own window");
+    }
+    wid
+}
+
+fn launched(app: &AppHandle, sock: &Path) -> Option<UnixStream> {
+    let (child, stream) = match start_mpv(&mpv_binary(), sock, plane_window(app)) {
+        Ok(v) => v,
+        Err(reason) => {
+            if reason == "socket-timeout" {
+                eprintln!("KROMA: mpv IPC socket never appeared at {}", sock.display());
+            }
+            emit_error(app, reason);
+            return None;
+        }
+    };
+    if let Some(state) = app.try_state::<MpvState>() {
+        *state.child.lock().unwrap() = Some(child);
+    }
+    Some(stream)
+}
+
 fn finish(app: &AppHandle) {
     if let Some(state) = app.try_state::<MpvState>() {
         *state.conn.lock().unwrap() = None;
@@ -94,5 +105,7 @@ pub fn shutdown(state: &MpvState) {
     if let Some(mut child) = state.child.lock().unwrap().take() {
         kill_tree(&mut child);
     }
-    let _ = std::fs::remove_file(socket_path());
+    if let Some(sock) = socket_path() {
+        let _ = std::fs::remove_file(sock);
+    }
 }

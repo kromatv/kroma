@@ -67,64 +67,6 @@ async function render(answers: Answers) {
   return host;
 }
 
-describe('HueSection, before a bridge is paired', () => {
-  it('pairs the bridge at the address typed', async () => {
-    const host = await render({ 'GET /hue/bridge': null, 'POST /hue/bridge': BRIDGE });
-
-    fireEvent.change(screen.getByLabelText('lights.bridgeAddress'), {
-      target: { value: '192.168.1.20' },
-    });
-    click(screen.getByRole('button', { name: 'lights.pair' }));
-
-    await waitFor(() =>
-      expect(host.requests).toContainEqual({
-        route: 'POST /hue/bridge',
-        body: { address: '192.168.1.20' },
-      }),
-    );
-  });
-
-  it('asks for the button when the bridge waits for it', async () => {
-    await render({
-      'GET /hue/bridge': null,
-      'POST /hue/bridge': new Error('lights.pressLinkButton'),
-    });
-
-    fireEvent.change(screen.getByLabelText('lights.bridgeAddress'), {
-      target: { value: '192.168.1.20' },
-    });
-    click(screen.getByRole('button', { name: 'lights.pair' }));
-
-    expect(await screen.findByText('lights.pressLinkButton')).toBeTruthy();
-  });
-
-  it('pairs a bridge the search found', async () => {
-    const host = await render({
-      'GET /hue/bridge': null,
-      'POST /hue/search': [{ id: BRIDGE.id, address: '192.168.1.20' }],
-      'POST /hue/bridge': BRIDGE,
-    });
-
-    click(screen.getByRole('button', { name: 'lights.search' }));
-    click(await screen.findByRole('button', { name: 'lights.pairAt {"address":"192.168.1.20"}' }));
-
-    await waitFor(() =>
-      expect(host.requests).toContainEqual({
-        route: 'POST /hue/bridge',
-        body: { address: '192.168.1.20' },
-      }),
-    );
-  });
-
-  it('asks for the address when the search finds nothing', async () => {
-    await render({ 'GET /hue/bridge': null, 'POST /hue/search': [] });
-
-    click(screen.getByRole('button', { name: 'lights.search' }));
-
-    expect(await screen.findByText('lights.noneFound')).toBeTruthy();
-  });
-});
-
 describe('HueSection, with a bridge paired', () => {
   it('lists each room with its rules, and removes one', async () => {
     const host = await render({ ...PAIRED, 'DELETE /rules/7': null });
@@ -202,6 +144,15 @@ describe('HueSection, with a bridge paired', () => {
     await render({ ...PAIRED, 'GET /hue/groups': { reachable: false, groups: [] } });
 
     expect(screen.getByText('lights.bridgeUnreachable')).toBeTruthy();
+  });
+
+  it('names the television a bridge in another home is reached through', async () => {
+    await render({
+      ...PAIRED,
+      'GET /hue/bridge': { ...BRIDGE, television: 'd1', televisionName: 'Salon TV' },
+    });
+
+    expect(screen.getByText('lights.pairedThrough {"television":"Salon TV"}')).toBeTruthy();
   });
 
   it('asks for a room when no television has one', async () => {

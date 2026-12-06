@@ -37,7 +37,13 @@ async fn a_bridge_whose_button_was_pressed_is_kept_with_the_key_it_showed() {
 
     assert_eq!(
         paired,
-        json!({ "id": "001788fffe123456", "name": "Hue Bridge", "address": address(&hue) })
+        json!({
+            "id": "001788fffe123456",
+            "name": "Hue Bridge",
+            "address": address(&hue),
+            "television": null,
+            "televisionName": null
+        })
     );
     assert_eq!(kept, paired);
     assert_eq!(link.peer_key, key());

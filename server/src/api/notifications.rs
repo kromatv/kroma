@@ -10,6 +10,9 @@
 //! Rows are stored as i18n keys and rendered here in the caller's language (see
 //! `services::notify::render`), which is why reading is not a plain SELECT.
 
+use std::collections::HashMap;
+use std::sync::{Arc, LazyLock, Mutex, PoisonError};
+
 use axum::extract::{Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
@@ -38,6 +41,10 @@ mod titles;
 // The store keeps 200 rows per user (`db::notifications::RETENTION_PER_USER`);
 // the bell only ever shows a page.
 const PAGE: usize = 50;
+
+type TestLocks = Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>;
+
+static PUSH_TESTS: LazyLock<TestLocks> = LazyLock::new(TestLocks::default);
 
 pub fn routes() -> Router<SharedState> {
     Router::new()
@@ -215,13 +222,39 @@ pub struct UnsubscribeBody {
 
 /// `POST /api/push/test` send the caller one push, so "is this actually
 /// working?" is answerable from the settings screen instead of by waiting for a
-/// real event. Reports how many of the caller's devices accepted it.
+/// real event. Reports how many of the caller's devices accepted it. One
+/// account runs one test at a time; the next waits for it to end.
 pub async fn push_test(
     State(state): State<SharedState>,
     AuthUser(user): AuthUser,
 ) -> Result<Response, Response> {
+    let one_at_a_time = push_test_lock(&user.id).lock_owned().await;
     let bg = state.clone();
-    let delivered =
-        blocking(move || kroma_engine::services::notify::push::send_test(&bg, &user)).await?;
+    let delivered = blocking(move || {
+        let _held = one_at_a_time;
+        kroma_engine::services::notify::push::send_test(&bg, &user)
+    })
+    .await?;
     Ok(Json(serde_json::json!({ "delivered": delivered })).into_response())
+}
+
+fn push_test_lock(user_id: &str) -> Arc<tokio::sync::Mutex<()>> {
+    let mut locks = PUSH_TESTS.lock().unwrap_or_else(PoisonError::into_inner);
+    locks.entry(user_id.to_string()).or_default().clone()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::push_test_lock;
+
+    #[test]
+    fn a_second_push_test_of_one_account_waits_for_the_first() {
+        let _first = push_test_lock("push-test-a").try_lock_owned().unwrap();
+
+        let second = push_test_lock("push-test-a").try_lock_owned();
+        let other = push_test_lock("push-test-b").try_lock_owned();
+
+        assert!(second.is_err());
+        assert!(other.is_ok());
+    }
 }

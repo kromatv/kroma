@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use super::super::session::testing::{keys, registry, seed, LIVE};
 use super::super::{AudioMode, Asked, Rung, StreamMode, VideoMode};
 use super::*;
@@ -187,4 +189,41 @@ fn the_ceiling_leaves_a_box_at_least_one_re_encode_and_never_more_than_four() {
     let ceiling = max_live_transcodes();
 
     assert!((1..=4).contains(&ceiling), "{ceiling}");
+}
+
+fn copy_of<'a>(item_id: &'a str, input: &'a Path, anchor: u64) -> Asked<'a> {
+    Asked {
+        item_id,
+        input: input.to_str().expect("a path"),
+        opener: Some(VIEWER),
+        audio: 0,
+        mode: StreamMode::new(VideoMode::Copy, AudioMode::Copy),
+        anchor,
+        source: Some((320, 180)),
+    }
+}
+
+#[tokio::test]
+async fn a_new_title_at_a_full_session_cap_is_refused_before_it_spawns_anything() {
+    let (s, dir) = registry("cap-refused", 1, &[("itA:copy:0:a0", LIVE)]).await;
+    let s = Arc::new(s);
+    let input = dir.path().join("never-opened.mkv");
+
+    let answer = s.master("itB:copy:0:a0", &copy_of("itB", &input, 0)).await;
+
+    assert_eq!(answer.err(), Some(Refusal::Busy));
+    assert_eq!(keys(&s).await, ["itA:copy:0:a0"]);
+}
+
+#[tokio::test]
+async fn a_seek_at_a_full_session_cap_takes_the_place_of_the_viewers_own_anchor() {
+    let (s, dir) = registry("cap-seek", 1, &[]).await;
+    seed(&s, "itA:copy:0:a0", LIVE, Some(VIEWER)).await;
+    let s = Arc::new(s);
+    let input = kroma_testing::clip(dir.path());
+
+    let answer = s.master("itA:copy:3:a0", &copy_of("itA", &input, 3)).await;
+
+    assert!(answer.is_ok());
+    assert_eq!(keys(&s).await, ["itA:copy:3:a0"]);
 }

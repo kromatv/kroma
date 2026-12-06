@@ -1,7 +1,7 @@
 //! Library-scan gaps: aired episodes a show on disk is missing.
 
 use anyhow::Result;
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, Row, params};
 
 use crate::Pool;
 use kroma_domain::{CalendarEntry, RequestKind};
@@ -46,11 +46,14 @@ pub fn replace_show_gaps(
 }
 
 /// Library-scan gaps as [`CalendarEntry`] with `request_id = None` — they are not
-/// requests yet. Shows that are monitored, or have an open request, are left
-/// out, since their own ledger already tracks them.
-pub fn library_gaps_list(conn: &Connection, limit: usize) -> rusqlite::Result<Vec<CalendarEntry>> {
+/// requests yet. Each comes with the id of its show. Shows that are monitored, or
+/// have an open request, are left out, since their own ledger already tracks them.
+pub fn library_gaps_list(
+    conn: &Connection,
+    limit: usize,
+) -> rusqlite::Result<Vec<(String, CalendarEntry)>> {
     let mut stmt = conn.prepare(
-        "SELECT g.tmdb_id, g.title, g.poster_url, g.season, g.episode, g.air_date \
+        "SELECT g.show_id, g.tmdb_id, g.title, g.poster_url, g.season, g.episode, g.air_date \
          FROM library_gaps g \
          WHERE NOT EXISTS ( \
              SELECT 1 FROM requests r \
@@ -62,22 +65,25 @@ pub fn library_gaps_list(conn: &Connection, limit: usize) -> rusqlite::Result<Ve
          ) \
          ORDER BY g.title ASC, g.season ASC, g.episode ASC LIMIT ?1",
     )?;
-    let rows = stmt.query_map(params![limit as i64], |r| {
-        Ok(CalendarEntry {
-            request_id: None,
-            tmdb_id: r.get::<_, i64>(0)? as u64,
-            kind: RequestKind::Show,
-            title: r.get(1)?,
-            year: None,
-            poster_url: r.get(2)?,
-            season: r.get(3)?,
-            episode: r.get(4)?,
-            episode_title: None,
-            air_date: r.get(5)?,
-            status: "missing".into(),
-        })
-    })?;
+    let rows = stmt.query_map(params![limit as i64], gap_row)?;
     rows.collect()
+}
+
+fn gap_row(r: &Row<'_>) -> rusqlite::Result<(String, CalendarEntry)> {
+    let entry = CalendarEntry {
+        request_id: None,
+        tmdb_id: r.get::<_, i64>(1)? as u64,
+        kind: RequestKind::Show,
+        title: r.get(2)?,
+        year: None,
+        poster_url: r.get(3)?,
+        season: r.get(4)?,
+        episode: r.get(5)?,
+        episode_title: None,
+        air_date: r.get(6)?,
+        status: "missing".into(),
+    };
+    Ok((r.get(0)?, entry))
 }
 
 #[cfg(test)]
@@ -86,6 +92,10 @@ mod tests {
     use crate::requests::tests::*;
     use crate::requests::{episodes_present, insert_request, set_request_status};
     use kroma_domain::RequestStatus;
+
+    fn entries(rows: Vec<(String, CalendarEntry)>) -> Vec<CalendarEntry> {
+        rows.into_iter().map(|(_, entry)| entry).collect()
+    }
 
     #[test]
     fn replace_show_gaps_rewrites_only_that_show() {
@@ -97,7 +107,7 @@ mod tests {
 
         replace_show_gaps(&p, "s1", 1, "Alpha", None, &[gap(2, 5, "2021-02-02")], 2).unwrap();
         let conn = p.get().unwrap();
-        let rows = library_gaps_list(&conn, 50).unwrap();
+        let rows = entries(library_gaps_list(&conn, 50).unwrap());
         assert_eq!(rows.len(), 2);
         let alpha = rows.iter().find(|r| r.title == "Alpha").unwrap();
         assert_eq!((alpha.season, alpha.episode), (Some(2), Some(5)));
@@ -130,7 +140,8 @@ mod tests {
 
         let rows = library_gaps_list(&p.get().unwrap(), 50).unwrap();
         assert_eq!(rows.len(), 1);
-        let r = &rows[0];
+        let (show_id, r) = &rows[0];
+        assert_eq!(show_id, "s1");
         assert!(r.request_id.is_none());
         assert_eq!(r.status, "missing");
         assert_eq!(r.tmdb_id, 42);
@@ -188,7 +199,7 @@ mod tests {
         .unwrap();
 
         let conn = p.get().unwrap();
-        let rows = library_gaps_list(&conn, 50).unwrap();
+        let rows = entries(library_gaps_list(&conn, 50).unwrap());
         let seen: Vec<(String, Option<u32>, Option<u32>)> = rows
             .iter()
             .map(|r| (r.title.clone(), r.season, r.episode))

@@ -9,9 +9,12 @@ import type { MediaItem } from '@kromatv/client/media';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo } from 'react';
 import { useT } from '#mobile/lib/i18n';
 import { useDownloadPrompt } from '#mobile/lib/notifications/use-download-prompt.hook';
+import type { DownloadAccount } from './owners';
 import { useTransferQueue } from './queue.hook';
 import type { DownloadEntry, DownloadState } from './store';
 
+export { useDownloadAccount } from './account.hook';
+export type { DownloadAccount } from './owners';
 export type { DownloadEntry, DownloadState, OfflineSub } from './store';
 
 interface DownloadsApi {
@@ -41,9 +44,11 @@ export function useDownloads(): DownloadsApi {
 
 export function DownloadsProvider({
   client,
+  account,
   children,
 }: Readonly<{
   client: KromaClient | null;
+  account: DownloadAccount | null;
   children: ReactNode;
 }>) {
   const t = useT();
@@ -80,7 +85,7 @@ export function DownloadsProvider({
     resume,
     cancel,
     remove,
-  } = useTransferQueue(client);
+  } = useTransferQueue(client, account);
 
   const promptFirst = useDownloadPrompt();
   const start = useCallback(

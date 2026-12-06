@@ -9,6 +9,8 @@ use crate::model::{
     RequestKind, RequestStatus, User,
 };
 
+use super::availability::title_for_requester;
+
 #[cfg(test)]
 mod tests;
 
@@ -139,17 +141,12 @@ pub(super) fn settle_review<S: HostStorage>(state: &S, req_id: &str, reviewer: O
 }
 
 pub(super) fn request_link<S: HostStorage>(state: &S, req: &MediaRequest) -> String {
-    let local = state.db().get().ok().and_then(|conn| match req.kind {
-        RequestKind::Movie => db::movie_item_by_tmdb(&conn, req.tmdb_id)
-            .ok()
-            .flatten()
-            .map(|id| format!("/movies/{id}")),
-        RequestKind::Show => db::show_by_tmdb(&conn, req.tmdb_id)
-            .ok()
-            .flatten()
-            .map(|id| format!("/shows/{id}")),
-    });
-    local.unwrap_or_else(|| "/requests".to_string())
+    let local = title_for_requester(state, req).ok().flatten();
+    match (req.kind, local) {
+        (RequestKind::Movie, Some(id)) => format!("/movies/{id}"),
+        (RequestKind::Show, Some(id)) => format!("/shows/{id}"),
+        (_, None) => "/requests".to_string(),
+    }
 }
 
 pub(super) fn notify_transition<S: HostStorage>(state: &S, id: &str, status: RequestStatus) {

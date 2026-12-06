@@ -34,6 +34,8 @@ const IMAGE_WIDTHS: [u32; 7] = [160, 240, 320, 480, 780, 960, 1280];
 
 const WIDEST_IMAGE: u32 = IMAGE_WIDTHS[IMAGE_WIDTHS.len() - 1];
 
+const LONGEST_IMAGE_NAME: usize = 128;
+
 // Past the widest bucket there is nothing sharper to serve, so the ask is
 // capped instead of falling through to the master: one rendition, one URL.
 fn bucket_for(width: u32) -> u32 {
@@ -58,25 +60,13 @@ pub async fn image(
     Path(name): Path<String>,
     Query(q): Query<ImageQuery>,
 ) -> Response {
-    // Reject anything but a simple cache filename (no path traversal).
-    let safe = !name.is_empty()
-        && !name.contains("..")
-        && name
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'));
-    if !safe {
+    if !is_cache_name(&name) {
         return json_error(StatusCode::BAD_REQUEST, "invalid image name");
     }
 
     // Every rendition is cut from the master it is named after, so a cleared
     // master is what gets put back before any of them is tried.
-    let master = master_name(&name);
-    if !crate::infra::image::images_dir(&state.config.data_dir)
-        .join(master)
-        .exists()
-    {
-        crate::services::art_refill::refill(&state, master).await;
-    }
+    put_master_back(&state, master_name(&name)).await;
 
     // Sized rendition: produced once (cwebp/ffmpeg, on the blocking pool), then
     // served from disk forever. Falls through to the original on any failure.
@@ -94,6 +84,24 @@ pub async fn image(
     match tokio::fs::read(&path).await {
         Ok(bytes) => image_response(bytes, content_type_for(&name)),
         Err(_) => json_error(StatusCode::NOT_FOUND, "image not found"),
+    }
+}
+
+fn is_cache_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= LONGEST_IMAGE_NAME
+        && !name.contains("..")
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+}
+
+async fn put_master_back(state: &SharedState, master: &str) {
+    if !crate::infra::image::images_dir(&state.config.data_dir)
+        .join(master)
+        .exists()
+    {
+        crate::services::art_refill::refill(state, master).await;
     }
 }
 

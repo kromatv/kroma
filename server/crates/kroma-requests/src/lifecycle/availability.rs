@@ -41,27 +41,47 @@ pub fn availability_pass<S: HostStorage>(state: &S) -> Result<MatchSummary> {
     Ok(summary)
 }
 
-/// Match one request against the local catalog. `None` when no judgement is
-/// possible; never downgrades a request that already reached `available`.
+/// Match one request against the local catalog, as far as its requester may
+/// see it. `None` when no judgement is possible; never downgrades a request
+/// that already reached `available`.
 pub fn match_one<S: HostStorage>(state: &S, id: &str) -> Result<Option<RequestStatus>> {
     let conn = state.db().get()?;
     let Some(req) = db::get_request(&conn, id)? else {
         return Ok(None);
     };
+    drop(conn);
+    let Some(title_id) = title_for_requester(state, &req)? else {
+        return Ok(None);
+    };
     match req.kind {
-        RequestKind::Movie => match_movie(state, conn, &req),
-        RequestKind::Show => match_show(state, conn, &req),
+        RequestKind::Movie => match_movie(state, &req),
+        RequestKind::Show => match_show(state, &req, &title_id),
     }
 }
 
-fn match_movie<S: HostStorage>(
+/// The catalogue title `req` names in a library its requester may see. A
+/// request nobody is recorded for, or whose account is gone, takes the first.
+pub(super) fn title_for_requester<S: HostStorage>(
     state: &S,
-    conn: db::PooledConn,
     req: &MediaRequest,
-) -> Result<Option<RequestStatus>> {
-    let Some(_item) = db::movie_item_by_tmdb(&conn, req.tmdb_id)? else {
-        return Ok(None);
+) -> Result<Option<String>> {
+    let requester = match req.requested_by.as_deref() {
+        Some(user_id) => db::user_by_id(state.db(), user_id)?,
+        None => None,
     };
+    let titles = db::titles_by_tmdb(&*state.db().get()?, req.kind, req.tmdb_id)?;
+    Ok(titles
+        .into_iter()
+        .find(|(_, library)| {
+            requester
+                .as_ref()
+                .is_none_or(|user| user.sees_library(library))
+        })
+        .map(|(title_id, _)| title_id))
+}
+
+fn match_movie<S: HostStorage>(state: &S, req: &MediaRequest) -> Result<Option<RequestStatus>> {
+    let conn = state.db().get()?;
     let wanted_ids: Vec<String> = db::wanted_for_request(&conn, &req.id)?
         .into_iter()
         .map(|w| w.id)
@@ -85,14 +105,12 @@ fn match_movie<S: HostStorage>(
 
 fn match_show<S: HostStorage>(
     state: &S,
-    conn: db::PooledConn,
     req: &MediaRequest,
+    show_id: &str,
 ) -> Result<Option<RequestStatus>> {
-    let Some(show_id) = db::show_by_tmdb(&conn, req.tmdb_id)? else {
-        return Ok(None);
-    };
+    let conn = state.db().get()?;
     let present: std::collections::HashSet<(u32, u32)> =
-        db::episodes_present(&conn, &show_id)?.into_iter().collect();
+        db::episodes_present(&conn, show_id)?.into_iter().collect();
     let wanted = db::wanted_for_request(&conn, &req.id)?;
     drop(conn);
     if wanted.is_empty() {

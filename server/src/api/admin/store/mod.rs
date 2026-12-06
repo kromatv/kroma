@@ -210,7 +210,7 @@ async fn catalog_view(
 ) -> Result<Response, Response> {
     super::require(&user, Permission::SettingsManage)?;
     let fetched = registries::fetch_all(&state, &sup).await;
-    Ok(Json(catalog::enriched(&state, &fetched)).into_response())
+    Ok(Json(catalog::enriched(&state, &sup, &fetched)).into_response())
 }
 
 #[derive(serde::Deserialize)]

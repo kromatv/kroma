@@ -245,6 +245,9 @@ its address and what it browsed. No answer from the API names one any more:
   replaced by a path on this server, `/api/images/tmdb/<signature>/<size>/<file>`.
   That covers discover, search, requests, monitoring, season stills,
   filmographies and the inbox, and what a module answers through the proxy.
+  Only a URL that is the whole value of a member named `url`, or one whose
+  name ends in `Url` or `_url`, is replaced. A module names its art the same
+  way. Text an answer echoes back, such as a search query, stays as it was.
 - The route downloads the image once, under the purpose `artwork`, and serves
   it from `<data>/images/tmdb/` after that. The `cache.cleanup` job trims that
   folder with the rest of the image cache.

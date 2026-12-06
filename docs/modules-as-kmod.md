@@ -74,9 +74,9 @@ processes, declared in the manifest. See
   background tasks advance. An instance holds its slot until its call ends, even
   when the caller has given up, so a module never runs more instances than it
   declares, and one lost to a trap takes the programs it started with it. Stopping runs `on_disable` through `stop`, then stops the
-  programs the module started. Before starting a module the supervisor moves any
-  table it declared under `storage.adopt` out of the core database and into the
-  module's own file.
+  programs the module started. Before starting a module the official registry
+  shipped, the supervisor moves any table it declared under `storage.adopt` out
+  of the core database and into the module's own file.
   `host_router::<HostCtx>(supervisor, reach)` serves `/api/_host/*` (setting /
   settings / events / job / enabled / session / ...), resolved against the core's
   real state behind a token the supervisor minted **per module**, so a callback

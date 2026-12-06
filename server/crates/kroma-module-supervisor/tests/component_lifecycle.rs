@@ -120,7 +120,8 @@ fn a_peer_is_reached_through_the_core_by_a_module_and_directly_by_the_core() {
         )
     );
     assert_eq!(by_the_core[0].base_url, engine.url(""));
-    assert_eq!(by_a_module[0].token, by_the_core[0].token);
+    assert_eq!(by_a_module[0].token, "");
+    assert_eq!(by_the_core[0].token, server.supervisor.port_token(GUEST));
 }
 
 #[test]

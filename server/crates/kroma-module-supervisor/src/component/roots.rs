@@ -10,6 +10,7 @@ use kroma_module_manifest::{FsRoot, ModuleManifest};
 use kroma_wasm_host::Preopen;
 
 use crate::private_folder::private_folder;
+use crate::program_env::handed_to_module;
 use crate::Supervisor;
 
 /// A list of folders, asked again each time a module starts.
@@ -132,7 +133,7 @@ impl Supervisor {
             );
         }
         for name in permissions.map_or(&[][..], |p| p.env.as_slice()) {
-            if let Some(path) = std::env::var_os(name).map(PathBuf::from) {
+            if let Some(path) = handed_to_module(name).map(PathBuf::from) {
                 if path.is_absolute()
                     && path.is_dir()
                     && !files.above(&path)

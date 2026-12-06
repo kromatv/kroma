@@ -5,8 +5,11 @@ use std::collections::HashMap;
 use std::sync::RwLock;
 
 use kroma_module_host::host_token::ct_eq;
+use kroma_module_manifest::ModuleManifest;
 
 use super::Supervisor;
+
+const PORT_PREFIX: &str = "_port/";
 
 fn minted(tokens: &RwLock<HashMap<String, String>>, id: &str) -> String {
     if let Some(token) = tokens.read().unwrap().get(id) {
@@ -46,7 +49,9 @@ impl Supervisor {
             .map(|(id, _)| id.clone())
     }
 
-    /// The token `id`'s own routes accept, handed to it as `KROMA_HOST_TOKEN`. A peer gets it only through [`Self::contributions_for`].
+    /// The token `id`'s own routes accept, handed to it as `KROMA_HOST_TOKEN`.
+    /// No other module holds it: [`Self::peer_bearer`] puts it on a call to a
+    /// point the caller declared.
     pub fn port_token(&self, id: &str) -> String {
         minted(&self.port_tokens, id)
     }
@@ -74,14 +79,7 @@ impl Supervisor {
         caller: &str,
         point: &str,
     ) -> Vec<kroma_module_host::Contribution> {
-        let declared = self.installed_manifests().into_iter().any(|m| {
-            m.id == caller
-                && (m.consumes.iter().any(|need| need.point == point)
-                    || m.defines_points
-                        .iter()
-                        .any(|def| format!("{caller}/{}", def.name) == point))
-        });
-        if !declared {
+        if !declares(&self.installed_manifests(), caller, point) {
             self.say(
                 caller,
                 &format!("WARN asked for {point}, which its manifest neither consumes nor defines; not resolved"),
@@ -90,6 +88,58 @@ impl Supervisor {
         }
         self.answers(point, true)
     }
+
+    /// The bearer a call from the holder of `bearer` to `peer` at `tail` goes on
+    /// with: `peer`'s port token, when `bearer` names a module whose manifest
+    /// consumes or defines a point `peer` answers and `tail` is
+    /// `_port/<that point>/<method>`. `None` for any other call, which is said on
+    /// the caller's log.
+    pub fn peer_bearer(&self, bearer: &str, peer: &str, tail: &str) -> Option<String> {
+        let caller = self.module_of_token(bearer)?;
+        let installed = self.installed_manifests();
+        let reached = is_plain_tail(tail)
+            && installed
+                .iter()
+                .filter(|m| m.id == peer)
+                .flat_map(|m| &m.contributes)
+                .any(|answer| {
+                    is_method_of(tail, &answer.point)
+                        && declares(&installed, &caller, &answer.point)
+                });
+        if !reached {
+            self.say(
+                &caller,
+                &format!("WARN called {peer} at /{tail}, which is no point its manifest consumes or defines; refused"),
+            );
+            return None;
+        }
+        Some(self.port_token(peer))
+    }
+}
+
+fn declares(installed: &[ModuleManifest], caller: &str, point: &str) -> bool {
+    installed.iter().any(|m| {
+        m.id == caller
+            && (m.consumes.iter().any(|need| need.point == point)
+                || m.defines_points
+                    .iter()
+                    .any(|def| format!("{caller}/{}", def.name) == point))
+    })
+}
+
+fn is_method_of(tail: &str, point: &str) -> bool {
+    tail.strip_prefix(PORT_PREFIX)
+        .and_then(|rest| rest.strip_prefix(point))
+        .and_then(|rest| rest.strip_prefix('/'))
+        .is_some_and(|method| !method.is_empty())
+}
+
+fn is_plain_tail(tail: &str) -> bool {
+    tail.bytes()
+        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~' | b'/'))
+        && tail
+            .split('/')
+            .all(|segment| !matches!(segment, "" | "." | ".."))
 }
 
 #[cfg(test)]

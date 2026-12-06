@@ -18,8 +18,15 @@ export interface OfflineSub {
   path: string;
 }
 
+/** The server and account a download was made for. */
+export interface DownloadOwner {
+  serverUrl: string;
+  userId: string;
+}
+
 export interface DownloadEntry {
   itemId: string;
+  owners?: DownloadOwner[];
   item: MediaItem;
   fileUri: string;
   posterUrl: string | null;

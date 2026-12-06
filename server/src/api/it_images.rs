@@ -91,6 +91,17 @@ async fn a_cleared_image_nothing_names_stays_missing() {
 }
 
 #[tokio::test]
+async fn a_name_longer_than_any_cached_image_is_refused() {
+    let t = test_app();
+    let name = format!("beside-{}.webp", "a".repeat(200));
+
+    let (status, body) = get(&t.app, &format!("/api/images/{name}"), None).await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(body["error"], json!("invalid image name"));
+}
+
+#[tokio::test]
 async fn a_cleared_image_a_show_names_is_asked_of_its_enrichment() {
     let t = test_app();
     let show_id = demo_episode().show_id.expect("episode show id");

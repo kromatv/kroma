@@ -35,6 +35,14 @@ impl SettingsScope {
             .iter()
             .any(|key| !installed.is_some_and(|granted| granted.writes(key)))
     }
+
+    /// Whether this reads a key `installed` does not, where no declaration
+    /// reads nothing.
+    pub fn reads_beyond(&self, installed: Option<&SettingsScope>) -> bool {
+        self.read
+            .iter()
+            .any(|key| !installed.is_some_and(|granted| granted.reads(key)))
+    }
 }
 
 #[cfg(test)]
@@ -72,5 +80,21 @@ mod tests {
         };
 
         assert!(!reading_more.writes_beyond(Some(&before)));
+    }
+
+    #[test]
+    fn a_new_key_to_read_goes_beyond_what_was_read() {
+        let before = SettingsScope {
+            read: vec!["acqEnabled".to_string()],
+            write: Vec::new(),
+        };
+        let reading_more = SettingsScope {
+            read: vec!["acqEnabled".to_string(), "remoteAccessToken".to_string()],
+            write: Vec::new(),
+        };
+
+        assert!(reading_more.reads_beyond(Some(&before)));
+        assert!(!before.reads_beyond(Some(&before)));
+        assert!(before.reads_beyond(None));
     }
 }

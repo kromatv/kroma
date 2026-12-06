@@ -3,6 +3,10 @@ const PROBLEMS = [
   'lights.bridgeUnreachable',
   'lights.notABridge',
   'lights.badAddress',
+  'lights.privateAddress',
+  'lights.televisionAbsent',
+  'lights.televisionSilent',
+  'lights.televisionDeclined',
 ] as const;
 
 type Problem = (typeof PROBLEMS)[number] | 'lights.pairFailed';

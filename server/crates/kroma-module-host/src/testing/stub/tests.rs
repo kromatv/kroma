@@ -204,3 +204,30 @@ fn the_stub_defaults_to_something_usable() {
     );
     assert!(StubHost::default().published().is_empty());
 }
+
+#[test]
+fn a_listed_television_answers_and_any_other_is_absent() {
+    let host = StubHost::new().with_television("tv-salon-01", |request| {
+        Ok(kroma_module_wire::PinnedAnswer {
+            status: 200,
+            body: request.url.clone(),
+            key: "sha256//k".into(),
+        })
+    });
+    let request = kroma_module_wire::PinnedRequest {
+        url: "https://192.168.1.20/api".into(),
+        method: "GET".into(),
+        ..Default::default()
+    };
+
+    let answered = host.lan_request("tv-salon-01", &request);
+    let elsewhere = host.lan_request("tv-chambre-02", &request);
+
+    assert_eq!(host.lan_televisions(), ["tv-salon-01"]);
+    assert_eq!(
+        answered.map(|answer| answer.body).as_deref(),
+        Ok("https://192.168.1.20/api")
+    );
+    assert_eq!(elsewhere, Err(kroma_module_wire::LanFailure::Absent));
+    assert!(StubHost::new().lan_televisions().is_empty());
+}

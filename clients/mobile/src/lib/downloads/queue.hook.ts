@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { useT } from '#mobile/lib/i18n';
 import { useEntries } from './entries.hook';
+import type { DownloadAccount } from './owners';
 import { reconcileTransfers } from './reconcile';
 import { type DownloadEntry, writeWanted } from './store';
 import {
@@ -33,9 +34,12 @@ export interface TransferQueue {
   remove: (itemId: string) => Promise<void>;
 }
 
-export function useTransferQueue(client: KromaClient | null): TransferQueue {
+export function useTransferQueue(
+  client: KromaClient | null,
+  account: DownloadAccount | null,
+): TransferQueue {
   const t = useT();
-  const { entries, hasEntry, upsertEntry, remove } = useEntries();
+  const { entries, hasEntry, upsertEntry, share, remove } = useEntries(account);
   const [active, setActive] = useState<Record<string, number>>({});
   const [pausedIds, setPausedIds] = useState<string[]>([]);
   const [queuedIds, setQueuedIds] = useState<string[]>([]);
@@ -243,12 +247,11 @@ export function useTransferQueue(client: KromaClient | null): TransferQueue {
 
   const start = useCallback(
     (item: MediaItem) => {
-      if (
-        !client ||
-        runningRef.current.has(item.id) ||
-        queueRef.current.includes(item.id) ||
-        hasEntry(item.id)
-      ) {
+      if (!client || runningRef.current.has(item.id) || queueRef.current.includes(item.id)) {
+        return;
+      }
+      if (hasEntry(item.id)) {
+        share(item.id);
         return;
       }
       rememberItem(item);
@@ -256,7 +259,7 @@ export function useTransferQueue(client: KromaClient | null): TransferQueue {
       persistWanted();
       pump();
     },
-    [client, hasEntry, persistWanted, pump, rememberItem, syncQueue],
+    [client, hasEntry, persistWanted, pump, rememberItem, share, syncQueue],
   );
 
   const reconciledRef = useRef(false);

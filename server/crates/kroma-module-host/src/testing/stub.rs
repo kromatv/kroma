@@ -7,7 +7,10 @@ use std::sync::{Arc, Mutex};
 
 use kroma_sqlite::testing::TempPool;
 use kroma_sqlite::Pool;
-use kroma_module_wire::{Audience, EpisodeInfo, MatchCandidate, NotificationSpec, User};
+use kroma_module_wire::{
+    Audience, EpisodeInfo, LanFailure, MatchCandidate, NotificationSpec, PinnedAnswer,
+    PinnedRequest, User,
+};
 use kroma_testing::TempDir;
 
 use super::log::{Log, Published};
@@ -20,6 +23,9 @@ type Service = (TypeId, Arc<dyn Any + Send + Sync>);
 // A stand-in for the app's real settings store: `(key, caller's default) ->
 // value`, the exact shape of [`HostCtx::setting_str`].
 type StringSettings = Arc<dyn Fn(&str, &str) -> String + Send + Sync>;
+
+type Television =
+    Arc<dyn Fn(&PinnedRequest) -> Result<PinnedAnswer, LanFailure> + Send + Sync>;
 
 /// A [`HostCtx`] with no app behind it.
 ///
@@ -53,6 +59,7 @@ pub struct StubHost {
     services: Arc<Mutex<Vec<Service>>>,
     points: Arc<Mutex<Vec<crate::Contribution>>>,
     core_topics: Vec<String>,
+    televisions: Arc<Mutex<Vec<(String, Television)>>>,
     log: Arc<Log>,
 }
 
@@ -105,6 +112,7 @@ impl StubHost {
             services: Arc::new(Mutex::new(Vec::new())),
             points: Arc::new(Mutex::new(Vec::new())),
             core_topics: Vec::new(),
+            televisions: Arc::new(Mutex::new(Vec::new())),
             log: Arc::new(Log::default()),
         }
     }
@@ -278,6 +286,7 @@ impl StubHost {
 }
 
 mod answers;
+mod televisions;
 
 #[cfg(test)]
 mod tests;

@@ -2,9 +2,10 @@ use axum::http::StatusCode;
 use serde_json::{Value, json};
 
 use crate::api::test_support::{
-    FILM, HeldHousehold, byte_routes, get, household_where_the_viewer_is_held_at_ten, rate_item,
-    raw, seed_playable_item, send, ticketed,
+    FILM, HeldHousehold, byte_routes, get, hold_at, household_where_the_viewer_is_held_at_ten,
+    rate_item, raw, seed_playable_item, seed_session, send, ticketed,
 };
+use crate::model::{MaturityLevel, Permission};
 
 const UNKNOWN: &str = "no-such-title";
 
@@ -200,4 +201,31 @@ fn credit(h: &HeldHousehold, (item_id, tmdb_id): (&str, u64), ratings: &[(&str, 
     }))
     .expect("a credited metadata blob");
     crate::db::set_item_metadata(&h.app.state.db, item_id, &meta).expect("credit the title");
+}
+
+#[tokio::test]
+async fn a_request_for_a_film_above_the_ceiling_is_refused_as_one_for_an_unknown_film() {
+    let h = household_where_the_viewer_is_held_at_ten();
+    let (asker_id, asker) = seed_session(
+        &h.app.state,
+        "asker@test.dev",
+        "asker",
+        &[Permission::Playback, Permission::RequestsCreate],
+    );
+    hold_at(&h.app.state.db, &asker_id, MaturityLevel::Ten);
+    credit(&h, (&h.old_film, 78), &[("US", "R")]);
+    let ask = |tmdb_id: u64| Some(json!({ "kind": "movie", "tmdbId": tmdb_id }));
+
+    let kept = send(&h.app.app, "POST", "/api/requests", Some(&asker), ask(78)).await;
+    let unknown = send(
+        &h.app.app,
+        "POST",
+        "/api/requests",
+        Some(&asker),
+        ask(999_999),
+    )
+    .await;
+
+    assert_eq!(kept.0, StatusCode::NOT_FOUND);
+    assert_eq!(kept, unknown);
 }

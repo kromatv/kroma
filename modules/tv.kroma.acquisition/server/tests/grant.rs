@@ -114,6 +114,20 @@ fn the_grant_covers_what_the_request_and_monitoring_passes_write() {
 
 #[test]
 #[cfg_attr(target_family = "wasm", ignore = "the host enforces the grant, not a component's own pool")]
+fn the_grant_lets_availability_read_which_libraries_the_requester_sees() {
+    let (core, scoped) = scoped();
+    seed(&core);
+    let conn = scoped.get().unwrap();
+
+    let titles = db::titles_by_tmdb(&conn, RequestKind::Movie, 603);
+    let requester = db::user_by_id(&scoped, "u1");
+
+    assert!(titles.is_ok());
+    assert!(requester.unwrap().is_some());
+}
+
+#[test]
+#[cfg_attr(target_family = "wasm", ignore = "the host enforces the grant, not a component's own pool")]
 fn the_grant_stops_at_the_tables_this_module_has_no_business_in() {
     // The point of declaring one. A module used to be handed the whole database
     // ambiently, session token hashes included.
