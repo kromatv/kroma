@@ -42,11 +42,8 @@ fn whole_collections(text: &str) -> Option<Vec<CuratedSpec>> {
         let json = format!("{}]", &array[..=end]);
         crate::services::llm::from_model_json::<Vec<CuratedSpec>>(&json).ok()
     })?;
-    tracing::warn!(
-        target: "sections",
-        kept = specs.len(),
-        "the curated collections reply was cut short; kept the collections it finished"
-    );
+    let kept = specs.len();
+    tracing::warn!(target: "sections", kept, "a cut reply kept its finished collections");
     Some(specs)
 }
 
