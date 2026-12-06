@@ -176,6 +176,9 @@
   "modulePermissions.tableRequests": "الطلبات",
   "modulePermissions.tagRead": "قراءة",
   "modulePermissions.tagWrite": "تعديل",
+  "modulePermissions.televisionNote": "يرسل تلفزيون مسجَّل الدخول طلبات HTTPS لهذه الوحدة على شبكته الخاصة، إلى أجهزة ذلك المنزل مثل جسر الإضاءة، مهما كان بعيدًا عن خادمك.",
+  "modulePermissions.televisionSummary": "يصل إلى الأجهزة في منزل التلفزيون عبر هذا التلفزيون",
+  "modulePermissions.televisionTitle": "الأجهزة في منزل التلفزيون",
   "modulePermissions.thirdParty": "لا تأتي {count} من هذه الوحدات من السجل الرسمي. لا تثبّتها إلا إذا كنت تثق بناشريها.",
   "modulePermissions.thirdParty_few": "لا تأتي {count} من هذه الوحدات من السجل الرسمي. لا تثبّتها إلا إذا كنت تثق بناشريها.",
   "modulePermissions.thirdParty_two": "لا تأتي اثنتان من هذه الوحدات من السجل الرسمي. لا تثبّتهما إلا إذا كنت تثق بناشريهما.",
@@ -191,5 +194,6 @@
   "modulePermissions.verdictHost": "تستخدم اتصاله المباشر",
   "modulePermissions.verdictHostFirst": "تستخدم الاتصال المباشر لخادمك",
   "modulePermissions.verdictRun": "تشغّل {programs} على خادمك",
+  "modulePermissions.verdictTelevision": "يصل إلى الأجهزة في منازل أجهزة التلفزيون لديك",
   "modulePermissions.writeOnly": "تعديل فقط"
 }

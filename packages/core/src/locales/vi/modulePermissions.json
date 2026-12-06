@@ -126,6 +126,9 @@
   "modulePermissions.tableRequests": "yêu cầu",
   "modulePermissions.tagRead": "Đọc",
   "modulePermissions.tagWrite": "Thay đổi",
+  "modulePermissions.televisionNote": "Một TV đã đăng nhập sẽ thay mô-đun này gửi yêu cầu HTTPS trong mạng của chính nó, tới các thiết bị trong nhà đó như bộ cầu nối đèn, dù nơi đó cách máy chủ của bạn bao xa.",
+  "modulePermissions.televisionSummary": "Truy cập các thiết bị trong nhà của một TV, thông qua chính TV đó",
+  "modulePermissions.televisionTitle": "Thiết bị trong nhà của một TV",
   "modulePermissions.thirdParty": "{count} mô-đun không đến từ kho chính thức. Chỉ cài đặt nếu bạn tin tưởng bên phát hành.",
   "modulePermissions.title": "Bảo mật",
   "modulePermissions.titleOf": "Bảo mật của {name}",
@@ -137,5 +140,6 @@
   "modulePermissions.verdictHost": "dùng kết nối trực tiếp của máy chủ",
   "modulePermissions.verdictHostFirst": "dùng kết nối trực tiếp từ máy chủ của bạn",
   "modulePermissions.verdictRun": "chạy {programs} trên máy chủ của bạn",
+  "modulePermissions.verdictTelevision": "truy cập các thiết bị trong nhà nơi đặt TV của bạn",
   "modulePermissions.writeOnly": "Chỉ thay đổi"
 }

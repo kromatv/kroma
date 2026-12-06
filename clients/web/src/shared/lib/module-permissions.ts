@@ -7,6 +7,7 @@ import { accessWord, listOf, opening } from '#web/shared/lib/module-permissions-
 export type PermissionCategory =
   | 'run'
   | 'host'
+  | 'television'
   | 'accounts'
   | 'files'
   | 'media'
@@ -25,8 +26,9 @@ export interface PermissionDetail {
 
 /** One kind of access a module has: a sentence for the sheet, a few words for a
  *  tile, and its particulars. `extended` marks what reaches past the module's
- *  isolation: a program the host runs and the host's own network. `access` is
- *  null where reading and changing do not apply. */
+ *  isolation: a program the host runs, the host's own network and the network
+ *  of a television's home. `access` is null where reading and changing do not
+ *  apply. */
 export interface PermissionGroup {
   category: PermissionCategory;
   summary: string;
@@ -160,6 +162,15 @@ function mediaGroup(media: ModulePermissions['media'], t: Translate): Permission
   };
 }
 
+function networkReach(net: ModulePermissions['net'], t: Translate): (PermissionGroup | null)[] {
+  return [
+    net?.host ? extendedGroup('host', t('modulePermissions.hostSummary')) : null,
+    net?.throughTelevision
+      ? extendedGroup('television', t('modulePermissions.televisionSummary'))
+      : null,
+  ];
+}
+
 /** Every kind of access `source` declares, most consequential first: what
  *  reaches past the module's isolation, then the data about people, the files,
  *  the audio the server decodes for it, the internet, what may reach in, the local network, the server's data and
@@ -170,7 +181,7 @@ export function permissionGroups(source: PermissionSource, t: Translate): Permis
   const core = source.storage?.core;
   return [
     runGroup(source, t),
-    net?.host ? extendedGroup('host', t('modulePermissions.hostSummary')) : null,
+    ...networkReach(net, t),
     accountsGroup(core, t),
     filesGroup(permissions.fs, t),
     mediaGroup(permissions.media, t),

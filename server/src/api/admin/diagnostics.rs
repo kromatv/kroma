@@ -48,7 +48,7 @@ async fn list_screens(
     AuthUser(user): AuthUser,
 ) -> Result<Response, Response> {
     super::require_any_admin(&user)?;
-    let screens = state.screens.roster(&user.id);
+    let screens = state.sockets.screens.roster(&user.id);
     Ok(Json(json!({ "screens": screens })).into_response())
 }
 
@@ -58,7 +58,7 @@ async fn read_screen(
     Path(id): Path<String>,
 ) -> Result<Response, Response> {
     super::require_any_admin(&user)?;
-    let mut asked = state.screens.ask(&user.id, &id).map_err(refusal)?;
+    let mut asked = state.sockets.screens.ask(&user.id, &id).map_err(refusal)?;
     let request = ServerEvent::ScreenRequest {
         screen_id: id,
         request_id: asked.request_id().to_string(),

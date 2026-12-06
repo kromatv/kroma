@@ -126,6 +126,9 @@
   "modulePermissions.tableRequests": "请求",
   "modulePermissions.tagRead": "读取",
   "modulePermissions.tagWrite": "修改",
+  "modulePermissions.televisionNote": "已登录的电视会为此模块在自己的网络中发出 HTTPS 请求，访问那户人家的设备，例如灯光网桥，无论它离你的服务器有多远。",
+  "modulePermissions.televisionSummary": "通过电视访问电视所在家中的设备",
+  "modulePermissions.televisionTitle": "电视所在家中的设备",
   "modulePermissions.thirdParty": "{count} 个模块并非来自官方模块源。请仅在信任其发布者时安装。",
   "modulePermissions.title": "安全",
   "modulePermissions.titleOf": "“{name}”的安全信息",
@@ -137,5 +140,6 @@
   "modulePermissions.verdictHost": "使用其直连",
   "modulePermissions.verdictHostFirst": "使用你服务器的直连",
   "modulePermissions.verdictRun": "在你的服务器上运行 {programs}",
+  "modulePermissions.verdictTelevision": "访问你的电视所在家中的设备",
   "modulePermissions.writeOnly": "仅修改"
 }

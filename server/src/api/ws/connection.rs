@@ -3,7 +3,7 @@ use tokio::sync::broadcast::error::RecvError;
 
 use super::cast::release_controller;
 use super::message::handle_client;
-use super::screen::ScreenSeat;
+use super::seat::Seat;
 use super::Viewer;
 use crate::infra::events::ServerEvent;
 use crate::state::SharedState;
@@ -17,7 +17,7 @@ pub(super) async fn pump(mut socket: WebSocket, state: SharedState, who: Viewer)
     if socket.send(hello).await.is_err() {
         return;
     }
-    let screen = ScreenSeat::open(&state);
+    let seat = Seat::open(&state, who.device.clone());
 
     // Periodic ping so a half-open socket (client vanished without a Close
     // frame) is detected as a failed send rather than lingering forever.
@@ -41,7 +41,7 @@ pub(super) async fn pump(mut socket: WebSocket, state: SharedState, who: Viewer)
                     // Addressed events (notifications) reach every subscriber of
                     // the single broadcast channel; `payload_for` is the audience
                     // check, dropping anything addressed to another account.
-                    let Some(payload) = env.payload_for(&who.id) else {
+                    let Some(payload) = env.payload_for_socket(&who.id, seat.connection) else {
                         continue;
                     };
                     if socket.send(Message::Text(payload.to_string().into())).await.is_err() {
@@ -56,7 +56,7 @@ pub(super) async fn pump(mut socket: WebSocket, state: SharedState, who: Viewer)
                 Some(Ok(Message::Text(text))) => {
                     // Unrecognized frames are ignored, not fatal: an older server
                     // must not drop the socket of a newer client.
-                    if let Some(message) = screen.read(&who, &text) {
+                    if let Some(message) = seat.read(&who, &text) {
                         handle_client(
                             &state,
                             &who,

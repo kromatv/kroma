@@ -137,6 +137,9 @@
   "modulePermissions.tableRequests": "solicitudes",
   "modulePermissions.tagRead": "Lectura",
   "modulePermissions.tagWrite": "Modificación",
+  "modulePermissions.televisionNote": "Un televisor con sesión iniciada hace para este módulo solicitudes HTTPS en su propia red, a los dispositivos de esa casa, como un puente de iluminación, por lejos que esté de tu servidor.",
+  "modulePermissions.televisionSummary": "Llega a los dispositivos de la casa de un televisor, a través de ese televisor",
+  "modulePermissions.televisionTitle": "Dispositivos en la casa de un televisor",
   "modulePermissions.thirdParty": "{count} de estos módulos no proceden del registro oficial. Instálalos solo si confías en quien los publica.",
   "modulePermissions.thirdParty_one": "Este módulo no procede del registro oficial. Instálalo solo si confías en quien lo publica.",
   "modulePermissions.title": "Seguridad",
@@ -149,5 +152,6 @@
   "modulePermissions.verdictHost": "usa su conexión directa",
   "modulePermissions.verdictHostFirst": "usa la conexión directa de tu servidor",
   "modulePermissions.verdictRun": "ejecuta {programs} en tu servidor",
+  "modulePermissions.verdictTelevision": "llega a los dispositivos de las casas de tus televisores",
   "modulePermissions.writeOnly": "Solo modificación"
 }

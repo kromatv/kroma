@@ -82,6 +82,14 @@ pub enum ServerEvent {
         #[serde(rename = "requestId")]
         request_id: String,
     },
+    #[serde(rename = "lan.request")]
+    LanRequest {
+        #[serde(rename = "requestId")]
+        request_id: String,
+        module: String,
+        #[serde(flatten)]
+        request: kroma_module_wire::PinnedRequest,
+    },
     #[serde(rename = "settings.updated")]
     SettingsUpdated,
     #[serde(rename = "job.started")]

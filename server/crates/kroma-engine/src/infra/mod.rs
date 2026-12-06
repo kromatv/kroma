@@ -1,5 +1,6 @@
 //! Outbound adapters: OS/process/network/filesystem integrations.
 
+pub mod awaited;
 pub mod crashbuf;
 pub mod direct_call;
 pub mod events;

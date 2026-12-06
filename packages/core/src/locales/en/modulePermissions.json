@@ -137,6 +137,9 @@
   "modulePermissions.tableRequests": "requests",
   "modulePermissions.tagRead": "Read",
   "modulePermissions.tagWrite": "Changes",
+  "modulePermissions.televisionNote": "A signed-in television makes HTTPS requests for this module on its own network, to the devices of that home, such as a lights bridge, however far it is from your server.",
+  "modulePermissions.televisionSummary": "Reaches devices in a television's home, through that television",
+  "modulePermissions.televisionTitle": "Devices in a television's home",
   "modulePermissions.thirdParty": "{count} of these modules do not come from the official registry. Install them only if you trust whoever publishes them.",
   "modulePermissions.thirdParty_one": "This module does not come from the official registry. Install it only if you trust whoever publishes it.",
   "modulePermissions.title": "Security",
@@ -149,5 +152,6 @@
   "modulePermissions.verdictHost": "uses its direct connection",
   "modulePermissions.verdictHostFirst": "uses your server's direct connection",
   "modulePermissions.verdictRun": "starts {programs} on your server",
+  "modulePermissions.verdictTelevision": "reaches devices in your televisions' homes",
   "modulePermissions.writeOnly": "Change only"
 }

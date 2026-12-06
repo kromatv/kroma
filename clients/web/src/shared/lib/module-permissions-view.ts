@@ -25,6 +25,12 @@ export const CATEGORY_VIEW: Record<PermissionCategory, CategoryView> = {
     line: 'modulePermissions.hostTitle',
     note: 'modulePermissions.hostNote',
   },
+  television: {
+    icon: 'device-tv',
+    title: 'modulePermissions.televisionTitle',
+    line: 'modulePermissions.televisionTitle',
+    note: 'modulePermissions.televisionNote',
+  },
   accounts: {
     icon: 'user-circle',
     title: 'modulePermissions.accountsTitle',

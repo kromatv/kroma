@@ -24,6 +24,7 @@ mod home;
 pub mod host_events;
 mod host_config;
 mod host_jobs;
+mod host_lan;
 mod images;
 mod inbound;
 mod invites;
@@ -129,6 +130,8 @@ mod it_imports_people;
 mod it_invitation_mail;
 #[cfg(test)]
 mod it_invites;
+#[cfg(test)]
+mod it_lan;
 #[cfg(test)]
 mod it_library_visibility;
 #[cfg(test)]

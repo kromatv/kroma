@@ -57,7 +57,8 @@ its isolation.
       { "purpose": "download-client", "to": ["lan"] }
     ],
     "discovery": ["ssdp"],
-    "host": false
+    "host": false,
+    "throughTelevision": false
   },
   "fs": { "read": ["media", "downloads"], "write": ["module", "downloads"] },
   "run": ["rqbit"],
@@ -72,6 +73,7 @@ its isolation.
 | `net.discovery` | `mdns` to publish a service, `ssdp` to search for devices | the host sends and listens for the module, which holds no socket |
 | `net.listen` | a port a program the module starts listens on, a number or `setting:<key>`, and with `count` (1 to 16) that port and the ones after it | a component cannot listen. Shown at consent, and an update that adds one or widens its run asks again. No other module may dial these ports on this machine |
 | `net.host` | the host's network, for the programs the module starts | a tunnel (`wireproxy`, `cloudflared`) and the torrent engine reach the internet from the host. Marked as extended access |
+| `net.throughTelevision` | HTTPS requests a signed-in television makes on its own network for the module | to a private or link-local IPv4 address only, over HTTPS, trusting the key the device's certificate carries. The request goes down that television's event socket alone, and the host logs each one without its path. Marked as extended access. See [the guide](modules/television-network.md) |
 | `fs.read`, `fs.write` | named roots, never raw paths | `module` (its own data), `media` (library roots, read-only unless `fs.write` names it, as an importer's does, and always read-only when one holds a folder of the server's own), `downloads` (the [download folders](#the-download-folders), first-party only), `temp` (every module gets a private `/tmp`) |
 | `run` | programs it may start, by name | first-party modules only. What starts is a process of the host, see [below](#what-the-component-does-not-contain). Marked as extended access |
 | `env` | environment variables beyond the allowlist | the server's own variables, secrets included, are never passed |
@@ -136,6 +138,7 @@ what enforces it. See
 | `storage` | the host holds both databases, the module's own in a folder no module holds; the component has no SQLite |
 | `settings` | the host API answers only a declared key, and never one the core keeps |
 | `config` | `/_host/config` answers the caller its own values, and no other module's |
+| `net.throughTelevision` | `/_host/lan` answers only a module that declares it, checks the address, the method and the size before a television sees the request, and sends it to the one socket of the television named |
 | CPU, memory | a ceiling per instance |
 
 **Network.** A component that declares no `permissions` has no network. The

@@ -36,6 +36,10 @@ pub struct NetPermissions {
     pub host: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub discovery: Vec<Discovery>,
+    /// HTTPS requests a signed-in television makes on its own network for the
+    /// module, to a private address of that home.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub through_television: bool,
 }
 
 /// What a module may ask of the local network through the host, without a socket
@@ -175,15 +179,20 @@ impl Permissions {
     pub fn widens(&self, before: &Permissions) -> bool {
         let beyond = |asked: &[String], granted: &[String]| asked.iter().any(|a| !granted.contains(a));
         let roots_beyond = |asked: &[FsRoot], granted: &[FsRoot]| asked.iter().any(|a| !granted.contains(a));
-        (self.net.host && !before.net.host)
-            || self.net.connect.iter().any(|connect| !before.covers(connect))
-            || self.net.discovery.iter().any(|kind| !before.net.discovery.contains(kind))
-            || self.net.listen.iter().any(|listen| !before.net.listen.contains(listen))
+        self.net_widens(before)
             || roots_beyond(&self.fs.read, &before.fs.read)
             || roots_beyond(&self.fs.write, &before.fs.write)
             || beyond(&self.run, &before.run)
             || self.media.iter().any(|tool| !before.media.contains(tool))
             || beyond(&self.env, &before.env)
+    }
+
+    fn net_widens(&self, before: &Permissions) -> bool {
+        (self.net.host && !before.net.host)
+            || (self.net.through_television && !before.net.through_television)
+            || self.net.connect.iter().any(|connect| !before.covers(connect))
+            || self.net.discovery.iter().any(|kind| !before.net.discovery.contains(kind))
+            || self.net.listen.iter().any(|listen| !before.net.listen.contains(listen))
     }
 
     fn covers(&self, asked: &Connect) -> bool {

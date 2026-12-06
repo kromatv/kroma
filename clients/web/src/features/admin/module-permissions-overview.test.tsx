@@ -68,6 +68,17 @@ describe('extendedSentence', () => {
     );
   });
 
+  it("counts reaching the devices of a television's home as reaching past the isolation", () => {
+    const lights: PermissionSource = {
+      permissions: { net: { throughTelevision: true } },
+      official: true,
+    };
+
+    expect(extendedSentence(lights, t)).toBe(
+      "Reaches devices in your televisions' homes, outside the module's isolation.",
+    );
+  });
+
   it('says nothing for a module that stays inside its isolation, downloads included', () => {
     expect([extendedSentence(INDEXERS, t), extendedSentence(ACQUISITION, t)]).toEqual([null, null]);
   });
