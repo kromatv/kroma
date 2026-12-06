@@ -39,12 +39,7 @@ pub(super) async fn pump(mut socket: WebSocket, state: SharedState, mut who: Vie
         tokio::select! {
             event = rx.recv() => match event {
                 Ok(env) => {
-                    let reading = Reading {
-                        state: &state,
-                        who: &who,
-                        connection: seat.connection,
-                    };
-                    if !forward(&mut socket, reading, &env).await {
+                    if !forward(&mut socket, seat.reading(&who), &env).await {
                         break;
                     }
                 }
@@ -91,14 +86,18 @@ pub(super) async fn pump(mut socket: WebSocket, state: SharedState, mut who: Vie
     // The socket is the presence: dropping it takes the TV out of every picker
     // immediately, rather than leaving a dead set offerable until its TTL expires.
     if let Some(id) = receiver {
-        if state.cast.remove_owned(&id, who.id()) {
-            state
-                .events
-                .publish_to(who.id(), ServerEvent::CastReceiverGone { receiver_id: id });
-        }
+        withdraw_receiver(&state, &who, id);
     }
     if controlling {
         release_controller(&state, &controller_id);
+    }
+}
+
+fn withdraw_receiver(state: &SharedState, who: &Viewer, id: String) {
+    if state.cast.remove_owned(&id, who.id()) {
+        state
+            .events
+            .publish_to(who.id(), ServerEvent::CastReceiverGone { receiver_id: id });
     }
 }
 
