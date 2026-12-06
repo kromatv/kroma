@@ -7,7 +7,7 @@ mod launch;
 mod runtime_dir;
 
 use std::os::unix::net::UnixStream;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Child;
 use std::sync::Mutex;
 
@@ -51,28 +51,7 @@ fn connect(app: &AppHandle) -> Option<UnixStream> {
         emit_error(app, "socket-error");
         return None;
     };
-    let binary = mpv_binary();
-    let wid = app
-        .try_state::<crate::plane::PlaneState>()
-        .and_then(|plane| plane.xid());
-    if wid.is_none() {
-        eprintln!("KROMA: no X11 plane to embed mpv into; it opens its own window");
-    }
-
-    let (child, stream) = match start_mpv(&binary, &sock, wid) {
-        Ok(v) => v,
-        Err(reason) => {
-            if reason == "socket-timeout" {
-                eprintln!("KROMA: mpv IPC socket never appeared at {}", sock.display());
-            }
-            emit_error(app, reason);
-            return None;
-        }
-    };
-    if let Some(state) = app.try_state::<MpvState>() {
-        *state.child.lock().unwrap() = Some(child);
-    }
-
+    let stream = launched(app, &sock)?;
     let read_half = match stream.try_clone() {
         Ok(s) => s,
         Err(e) => {
@@ -85,6 +64,33 @@ fn connect(app: &AppHandle) -> Option<UnixStream> {
         *state.conn.lock().unwrap() = Some(stream);
     }
     Some(read_half)
+}
+
+fn plane_window(app: &AppHandle) -> Option<u64> {
+    let wid = app
+        .try_state::<crate::plane::PlaneState>()
+        .and_then(|plane| plane.xid());
+    if wid.is_none() {
+        eprintln!("KROMA: no X11 plane to embed mpv into; it opens its own window");
+    }
+    wid
+}
+
+fn launched(app: &AppHandle, sock: &Path) -> Option<UnixStream> {
+    let (child, stream) = match start_mpv(&mpv_binary(), sock, plane_window(app)) {
+        Ok(v) => v,
+        Err(reason) => {
+            if reason == "socket-timeout" {
+                eprintln!("KROMA: mpv IPC socket never appeared at {}", sock.display());
+            }
+            emit_error(app, reason);
+            return None;
+        }
+    };
+    if let Some(state) = app.try_state::<MpvState>() {
+        *state.child.lock().unwrap() = Some(child);
+    }
+    Some(stream)
 }
 
 fn finish(app: &AppHandle) {
