@@ -1,9 +1,9 @@
 //! Opening a file in a folder a module holds, one name at a time from the
 //! folder itself, so a link the module planted on the way is never followed.
 
-use std::ffi::{CString, OsStr};
+use std::ffi::{CStr, CString, OsStr};
 use std::fs::{File, OpenOptions};
-use std::io::{Error, ErrorKind, Result};
+use std::io::{Error, ErrorKind, Read, Result};
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
@@ -37,6 +37,43 @@ pub(in crate::component) fn open_to_write(path: &Path, roots: &[Preopen]) -> Res
     Ok(file)
 }
 
+/// Writes all of `from` to `path` in one of the writable `roots`: into a new
+/// file beside it, which then takes its name, so `path` changes only once every
+/// byte is there and a link already at `path` is replaced, never followed.
+/// Answers the bytes written.
+pub(in crate::component) fn write_whole(
+    path: &Path,
+    roots: &[Preopen],
+    from: &mut impl Read,
+) -> Result<u64> {
+    let writable = roots.iter().filter(|root| root.writable);
+    let (root, rest) = located(path, writable)?;
+    let (folder, name) = folder_below(&root, &rest)?;
+    let name = CString::new(name.as_bytes())?;
+    let landing = CString::new(format!(".kroma-{}.part", kroma_primitives::random_token()))?;
+    let mut file = opened_at(
+        &folder,
+        &landing,
+        libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,
+    )?;
+    let written = std::io::copy(from, &mut file)
+        .and_then(|bytes| renamed_at(&folder, &landing, &name).map(|()| bytes));
+    if written.is_err() {
+        // SAFETY: `folder` stays open for the call and `landing` is NUL-terminated and outlives it.
+        unsafe { libc::unlinkat(folder.as_raw_fd(), landing.as_ptr(), 0) };
+    }
+    written
+}
+
+fn renamed_at(folder: &File, from: &CStr, to: &CStr) -> Result<()> {
+    let at = folder.as_raw_fd();
+    // SAFETY: `folder` stays open for the call and both names are NUL-terminated and outlive it.
+    if unsafe { libc::renameat(at, from.as_ptr(), at, to.as_ptr()) } < 0 {
+        return Err(Error::last_os_error());
+    }
+    Ok(())
+}
+
 fn not_held() -> Error {
     Error::new(
         ErrorKind::PermissionDenied,
@@ -62,6 +99,11 @@ fn located<'a>(
 }
 
 fn opened_below(root: &Path, rest: &Path, access: libc::c_int) -> Result<File> {
+    let (folder, last) = folder_below(root, rest)?;
+    opened_at(&folder, &CString::new(last.as_bytes())?, access)
+}
+
+fn folder_below<'a>(root: &Path, rest: &'a Path) -> Result<(File, &'a OsStr)> {
     let names: Vec<&OsStr> = rest.iter().collect();
     let Some((last, folders)) = names.split_last() else {
         return Err(Error::new(
@@ -74,13 +116,13 @@ fn opened_below(root: &Path, rest: &Path, access: libc::c_int) -> Result<File> {
         .custom_flags(libc::O_DIRECTORY)
         .open(root)?;
     for name in folders {
-        folder = opened_at(&folder, name, libc::O_RDONLY | libc::O_DIRECTORY)?;
+        let name = CString::new(name.as_bytes())?;
+        folder = opened_at(&folder, &name, libc::O_RDONLY | libc::O_DIRECTORY)?;
     }
-    opened_at(&folder, last, access)
+    Ok((folder, *last))
 }
 
-fn opened_at(folder: &File, name: &OsStr, flags: libc::c_int) -> Result<File> {
-    let name = CString::new(name.as_bytes())?;
+fn opened_at(folder: &File, name: &CStr, flags: libc::c_int) -> Result<File> {
     let flags = flags | libc::O_NOFOLLOW | libc::O_CLOEXEC;
     // SAFETY: `folder` stays open for the call and `name` is NUL-terminated and outlives it.
     let fd = unsafe { libc::openat(folder.as_raw_fd(), name.as_ptr(), flags, NEW_FILE_MODE) };
@@ -147,6 +189,47 @@ mod tests {
 
         assert_eq!(inside.unwrap_err().kind(), ErrorKind::InvalidInput);
         assert_eq!(itself.unwrap_err().kind(), ErrorKind::InvalidInput);
+    }
+
+    #[test]
+    fn a_whole_write_lands_under_its_name_and_leaves_nothing_beside_it() {
+        let dir = kroma_testing::temp_dir("open-whole");
+        let roots = [root(dir.path(), true)];
+
+        let written = write_whole(&dir.path().join("out"), &roots, &mut &b"pcm"[..]);
+
+        assert_eq!(written.unwrap(), 3);
+        assert_eq!(std::fs::read(dir.path().join("out")).unwrap(), b"pcm");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn a_whole_write_over_a_folder_fails_and_leaves_nothing_beside_it() {
+        let dir = kroma_testing::temp_dir("open-whole-folder");
+        std::fs::create_dir(dir.path().join("out")).unwrap();
+        let roots = [root(dir.path(), true)];
+
+        let written = write_whole(&dir.path().join("out"), &roots, &mut &b"pcm"[..]);
+
+        assert!(written.is_err());
+        assert!(dir.path().join("out").is_dir());
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn a_whole_write_replaces_a_second_name_rather_than_writing_through_it() {
+        let dir = kroma_testing::temp_dir("open-whole-hard-link");
+        let (held, other) = (dir.path().join("held"), dir.path().join("other"));
+        std::fs::create_dir(&held).unwrap();
+        std::fs::create_dir(&other).unwrap();
+        std::fs::write(other.join("victim"), "kept").unwrap();
+        std::fs::hard_link(other.join("victim"), held.join("out")).unwrap();
+
+        let written = write_whole(&held.join("out"), &[root(&held, true)], &mut &b"pcm"[..]);
+
+        assert_eq!(written.unwrap(), 3);
+        assert_eq!(std::fs::read(other.join("victim")).unwrap(), b"kept");
+        assert_eq!(std::fs::read(held.join("out")).unwrap(), b"pcm");
     }
 
     #[test]
