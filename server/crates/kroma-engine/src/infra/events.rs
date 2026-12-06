@@ -2,31 +2,49 @@
 //!
 //! Fans server events out to every WebSocket client (`GET /api/events`); a no-op with no subscribers.
 
+use std::future::Future;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 use serde::Serialize;
 use tokio::sync::broadcast;
 
+mod named_title;
 mod server_event;
 
+pub use named_title::{NamedTitle, TitleKind};
 pub use server_event::ServerEvent;
 
 /// Who an event is for. Most of the bus is server-wide activity every
-/// signed-in client may see; a notification names its recipient instead, so it
-/// is addressed and the socket pump drops it for everyone else. A request the
-/// server sends one socket names that socket. What only modules may hear
-/// reaches no socket at all.
+/// signed-in client may see; a notification names its recipient instead, job
+/// activity is for the accounts that run the server, and an event naming one
+/// title is for the accounts that may see it. A request the server sends one
+/// socket names that socket. What only modules may hear reaches no socket at
+/// all.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Audience {
     Everyone,
-    User(std::sync::Arc<str>),
+    User(Arc<str>),
+    Admins,
+    Title(Arc<NamedTitle>),
     Socket(u64),
     Modules,
 }
 
+/// The account behind a socket, as the bus asks about it before handing it
+/// an event.
+pub trait Reader {
+    fn id(&self) -> &str;
+
+    fn connection(&self) -> u64;
+
+    fn is_admin(&self) -> bool;
+
+    fn sees(&self, title: &NamedTitle) -> impl Future<Output = bool> + Send;
+}
+
 /// One bus message: the pre-serialized event plus who may see it. The payload
-/// is deliberately unreachable without naming a viewer via [`Self::payload_for`],
+/// is deliberately unreachable without naming a reader via [`Self::payload_for_reader`],
 /// so the routing decision can't be skipped by accident.
 #[derive(Clone, Debug)]
 pub struct Envelope {
@@ -35,32 +53,38 @@ pub struct Envelope {
 }
 
 impl Envelope {
-    /// The JSON to forward to a socket authenticated as `viewer`, or `None` when
-    /// this event is addressed to somebody else.
+    /// The JSON to forward to `reader`'s socket, or `None` when this event is
+    /// not for its account.
+    pub async fn payload_for_reader(&self, reader: &impl Reader) -> Option<&str> {
+        let open = match &self.audience {
+            Audience::Admins => reader.is_admin(),
+            Audience::Title(title) => reader.sees(title).await,
+            Audience::Socket(connection) => *connection == reader.connection(),
+            _ => self.visible_to(reader.id()),
+        };
+        open.then(|| &*self.json)
+    }
+
+    /// The JSON an account known only by its id `viewer` may receive, or `None`
+    /// when this event is addressed to somebody else or needs more than an id.
     pub fn payload_for(&self, viewer: &str) -> Option<&str> {
         self.visible_to(viewer).then(|| &*self.json)
     }
 
-    /// [`Self::payload_for`], for the socket numbered `connection`, which also
-    /// receives what is addressed to it alone.
-    pub fn payload_for_socket(&self, viewer: &str, connection: u64) -> Option<&str> {
-        (self.audience == Audience::Socket(connection) || self.visible_to(viewer))
-            .then(|| &*self.json)
-    }
-
-    /// Whether a socket authenticated as `viewer` may receive this event.
+    /// Whether an account known only by its id may receive this event: what
+    /// everyone hears and what is addressed to it.
     pub fn visible_to(&self, viewer: &str) -> bool {
         match &self.audience {
             Audience::Everyone => true,
             Audience::User(id) => &**id == viewer,
-            Audience::Socket(_) | Audience::Modules => false,
+            Audience::Admins | Audience::Title(_) | Audience::Socket(_) | Audience::Modules => false,
         }
     }
 
     /// The JSON to deliver to the modules that take its topic, or `None` when
     /// the event is addressed to one person or one socket.
     pub fn payload_for_modules(&self) -> Option<&str> {
-        matches!(self.audience, Audience::Everyone | Audience::Modules).then(|| &*self.json)
+        (!matches!(self.audience, Audience::User(_) | Audience::Socket(_))).then(|| &*self.json)
     }
 
     /// The raw payload, for subscribers that are not sockets (the pipeline
@@ -91,13 +115,14 @@ impl Bus {
         }
     }
 
-    /// Fan an event out to all subscribers. No-op when there are none, except
-    /// that a catalogue change is always counted in [`Self::catalog_version`].
+    /// Fan an event out to the subscribers its [`ServerEvent::audience`] admits.
+    /// No-op when there are none, except that a catalogue change is always
+    /// counted in [`Self::catalog_version`].
     pub fn publish(&self, event: ServerEvent) {
         if event.changes_catalog() {
             self.catalog.fetch_add(1, Ordering::Release);
         }
-        self.send(Audience::Everyone, &event);
+        self.send(event.audience(), &event);
     }
 
     /// How many catalogue changes ([`ServerEvent::changes_catalog`]) have been
@@ -161,135 +186,4 @@ impl Default for Bus {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn item(id: &str) -> ServerEvent {
-        ServerEvent::ItemUpdated { id: id.to_string() }
-    }
-
-    #[test]
-    fn broadcast_events_reach_every_subscriber() {
-        let bus = Bus::new();
-        let mut a = bus.subscribe();
-        let mut b = bus.subscribe();
-        bus.publish(item("x"));
-        for rx in [&mut a, &mut b] {
-            let env = rx.try_recv().expect("published to all subscribers");
-            assert!(env.visible_to("alice"));
-            assert!(env.visible_to("bob"));
-        }
-    }
-
-    #[test]
-    fn addressed_events_are_visible_only_to_their_user() {
-        let bus = Bus::new();
-        let mut rx = bus.subscribe();
-        bus.publish_to("alice", item("x"));
-        let env = rx.try_recv().expect("published");
-        // Every socket still RECEIVES it (one broadcast channel), but only
-        // alice's pump is allowed to forward it.
-        assert!(env.visible_to("alice"));
-        assert!(!env.visible_to("bob"));
-        assert_eq!(env.audience, Audience::User("alice".into()));
-    }
-
-    #[test]
-    fn the_payload_is_reachable_for_its_viewer_only() {
-        let bus = Bus::new();
-        let mut rx = bus.subscribe();
-        bus.publish(item("abc"));
-        let env = rx.try_recv().expect("published");
-        assert!(
-            env.payload_unrouted().contains("item.updated"),
-            "{}",
-            env.payload_unrouted()
-        );
-        assert!(env.payload_unrouted().contains("abc"));
-    }
-
-    #[test]
-    fn a_catalogue_change_is_counted_with_nobody_listening() {
-        let bus = Bus::new();
-        let before = bus.catalog_version();
-
-        bus.publish(ServerEvent::LibraryUpdated);
-
-        assert_eq!(bus.catalog_version(), before + 1);
-    }
-
-    #[test]
-    fn playback_activity_is_not_a_catalogue_change() {
-        let bus = Bus::new();
-        let before = bus.catalog_version();
-
-        bus.publish(ServerEvent::PlaybackUpdated { count: 1 });
-        bus.publish(ServerEvent::EnrichProgress { done: 1, total: 2 });
-
-        assert_eq!(bus.catalog_version(), before);
-    }
-
-    #[test]
-    fn a_clone_of_the_bus_counts_into_the_same_version() {
-        let bus = Bus::new();
-        let handle = bus.clone();
-
-        handle.publish(item("x"));
-
-        assert_eq!(bus.catalog_version(), 1);
-    }
-
-    #[test]
-    fn what_only_modules_hear_reaches_no_client() {
-        let bus = Bus::new();
-        let mut rx = bus.subscribe();
-
-        bus.publish_to_modules(&serde_json::json!({ "type": "viewing.started" }));
-
-        let env = rx.try_recv().expect("published");
-        assert!(!env.visible_to("alice"));
-        assert!(env.payload_for("alice").is_none());
-        assert_eq!(
-            env.payload_for_modules(),
-            Some(r#"{"type":"viewing.started"}"#)
-        );
-    }
-
-    #[test]
-    fn an_event_for_one_socket_reaches_that_socket_and_no_module() {
-        let bus = Bus::new();
-        let mut rx = bus.subscribe();
-
-        bus.publish_to_socket(7, item("x"));
-
-        let env = rx.try_recv().expect("published");
-        assert!(env.payload_for_socket("alice", 7).is_some());
-        assert!(env.payload_for_socket("alice", 8).is_none());
-        assert!(env.payload_for("alice").is_none());
-        assert!(env.payload_for_modules().is_none());
-    }
-
-    #[test]
-    fn modules_hear_broadcasts_but_not_what_is_addressed_to_one_person() {
-        let bus = Bus::new();
-        let mut rx = bus.subscribe();
-
-        bus.publish(item("x"));
-        bus.publish_to("alice", item("y"));
-
-        let broadcast = rx.try_recv().expect("broadcast");
-        let addressed = rx.try_recv().expect("addressed");
-        assert!(broadcast.payload_for_modules().is_some());
-        assert!(addressed.payload_for_modules().is_none());
-    }
-
-    #[test]
-    fn publishing_without_subscribers_is_a_noop() {
-        let bus = Bus::new();
-        bus.publish(item("x"));
-        bus.publish_to("alice", item("x"));
-        // Subscribing afterwards sees nothing: nothing was ever serialized.
-        let mut rx = bus.subscribe();
-        assert!(rx.try_recv().is_err());
-    }
-}
+mod tests;

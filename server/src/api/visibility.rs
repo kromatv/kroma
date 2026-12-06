@@ -15,6 +15,7 @@ use crate::api::error::json_error;
 use crate::api::extract::{AuthUser, profile_of};
 use crate::api::util::query;
 use crate::db::{self, TitleAccess};
+use crate::infra::events::{NamedTitle, TitleKind};
 use crate::model::{MediaItem, RequestKind, User};
 use crate::state::SharedState;
 
@@ -147,6 +148,28 @@ pub async fn item_in_scope(
         .await
         .ok()?;
     seen.contains(&item.id).then_some(item)
+}
+
+/// Whether the caller may see the title an event names. An unrestricted
+/// caller reads nothing; for the others the title is read once per event.
+pub async fn sees_named_title(state: &SharedState, viewer: &Viewer, title: &NamedTitle) -> bool {
+    if viewer.sees_everything() {
+        return true;
+    }
+    let table = match title.kind {
+        TitleKind::Item => Table::Items,
+        TitleKind::Show => Table::Shows,
+    };
+    let id = title.id.clone();
+    let read = || {
+        query(&state.db, move |pool| {
+            Ok(table.read(&pool, std::slice::from_ref(&id))?.remove(&id))
+        })
+    };
+    title
+        .access(read)
+        .await
+        .is_some_and(|access| viewer.sees(access))
 }
 
 /// The film and show ids the caller may see, when anything beyond its

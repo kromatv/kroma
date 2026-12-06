@@ -1,4 +1,5 @@
 use super::message::ClientMessage;
+use super::viewer::Reading;
 use super::{Viewer, lan, screen};
 use crate::state::SharedState;
 
@@ -14,6 +15,14 @@ impl Seat {
             state: state.clone(),
             connection: state.sockets.connection(),
             device,
+        }
+    }
+
+    pub(super) fn reading<'a>(&'a self, who: &'a Viewer) -> Reading<'a> {
+        Reading {
+            state: &self.state,
+            who,
+            connection: self.connection,
         }
     }
 

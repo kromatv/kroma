@@ -10,6 +10,9 @@ mod lan;
 mod message;
 mod screen;
 mod seat;
+#[cfg(test)]
+mod tests;
+mod viewer;
 
 use std::net::SocketAddr;
 
@@ -20,12 +23,9 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::Router;
 
-use crate::api::extract::session_user;
-use crate::api::util::{client_ip, query};
-use crate::db;
-use crate::model::Permission;
-use crate::services::playback::classify_network;
-use crate::services::settings;
+use viewer::Viewer;
+
+use crate::api::util::client_ip;
 use crate::state::SharedState;
 
 const SESSION_PROTO_PREFIX: &str = "kroma.session.";
@@ -51,28 +51,14 @@ pub async fn events(
     };
     let token = offered[SESSION_PROTO_PREFIX.len()..].to_string();
     let ip = client_ip(&headers, &addr, &state.config.trusted_proxies);
-    let Some(who) = viewer(&state, token, ip).await else {
-        return (StatusCode::UNAUTHORIZED, "invalid or expired session").into_response();
+    let who = match Viewer::signed_in(&state, (token, ip)).await {
+        Ok(who) => who,
+        Err(refused) => return refused,
     };
     ws.protocols([offered])
         .max_message_size(MAX_SOCKET_MESSAGE)
         .max_frame_size(MAX_SOCKET_MESSAGE)
         .on_upgrade(move |socket| connection::pump(socket, state, who))
-}
-
-async fn viewer(state: &SharedState, token: String, ip: String) -> Option<Viewer> {
-    let user = session_user(state, token.clone()).await.ok()??;
-    let device = query(&state.db, move |pool| db::session_device_id(&pool, &token)).await;
-    Some(Viewer {
-        network: classify_network(&ip, &settings::local_networks(&state.settings)),
-        can_cast: user.can(Permission::Playback),
-        is_admin: user.is_any_admin(),
-        id: user.id,
-        username: user.username,
-        avatar_url: user.avatar_url,
-        device: device.ok().flatten(),
-        ip,
-    })
 }
 
 fn offered_protocol(headers: &HeaderMap) -> Option<String> {
@@ -85,15 +71,4 @@ fn offered_protocol(headers: &HeaderMap) -> Option<String> {
                 .find(|p| p.starts_with(SESSION_PROTO_PREFIX))
         })
         .map(str::to_string)
-}
-
-struct Viewer {
-    id: String,
-    username: String,
-    avatar_url: Option<String>,
-    network: String,
-    ip: String,
-    can_cast: bool,
-    is_admin: bool,
-    device: Option<String>,
 }

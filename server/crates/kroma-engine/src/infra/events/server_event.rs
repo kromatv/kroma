@@ -1,6 +1,10 @@
 //! What the server pushes to its clients, and which of it changes the catalogue.
 
+use std::sync::Arc;
+
 use serde::Serialize;
+
+use super::{Audience, NamedTitle, TitleKind};
 
 /// A server-pushed event. Serialized as `{ "type": "...", ...fields }`.
 #[derive(Clone, Debug, Serialize)]
@@ -134,6 +138,22 @@ pub enum ServerEvent {
 }
 
 impl ServerEvent {
+    /// Who hears this event once published: job activity reaches the accounts
+    /// that run the server, a title's change the accounts that may see the
+    /// title, anything else every signed-in client.
+    pub fn audience(&self) -> Audience {
+        match self {
+            Self::ItemUpdated { id } => titled(TitleKind::Item, id),
+            Self::ShowUpdated { id } => titled(TitleKind::Show, id),
+            Self::JobStarted { .. }
+            | Self::JobProgress { .. }
+            | Self::JobLog { .. }
+            | Self::JobFinished { .. }
+            | Self::PipelineStats { .. } => Audience::Admins,
+            _ => Audience::Everyone,
+        }
+    }
+
     /// Whether this event announces a change to what the catalogue holds or how
     /// it is presented: titles, their metadata and art, the probed streams, the
     /// generated rows, or the settings that shape them.
@@ -149,6 +169,10 @@ impl ServerEvent {
                 | Self::SettingsUpdated
         )
     }
+}
+
+fn titled(kind: TitleKind, id: &str) -> Audience {
+    Audience::Title(Arc::new(NamedTitle::new(kind, id)))
 }
 
 #[cfg(test)]
@@ -171,6 +195,29 @@ mod tests {
 
         assert!(!ServerEvent::ScanStarted.changes_catalog());
         assert!(completed.changes_catalog());
+    }
+
+    #[test]
+    fn a_job_log_line_is_for_the_accounts_that_run_the_server() {
+        let line = ServerEvent::JobLog {
+            run_id: "r1".into(),
+            level: "info",
+            message: "loudness /media/film.mkv".into(),
+        };
+
+        assert_eq!(line.audience(), Audience::Admins);
+    }
+
+    #[test]
+    fn a_title_update_is_for_who_may_see_that_title() {
+        let updated = ServerEvent::ShowUpdated { id: "s1".into() };
+
+        assert_eq!(updated.audience(), titled(TitleKind::Show, "s1"));
+    }
+
+    #[test]
+    fn a_scan_is_for_everyone() {
+        assert_eq!(ServerEvent::ScanStarted.audience(), Audience::Everyone);
     }
 
     #[test]

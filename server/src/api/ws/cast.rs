@@ -1,8 +1,7 @@
 use super::Viewer;
-use crate::api::cast::{arrived, publish_all_issued, Heard, Issued};
-use crate::db;
+use crate::api::cast::{arrived, playing, publish_all_issued, Heard, Issued, Playing};
 use crate::infra::events::ServerEvent;
-use crate::model::{CastPlayback, CastReceiver, CastWakeHint, MediaItem};
+use crate::model::{CastPlayback, CastReceiver, CastWakeHint};
 use crate::services::cast::{Announced, Hello, StateChange};
 use crate::state::SharedState;
 
@@ -24,20 +23,20 @@ pub(super) fn cast_hello(
     hello: Hello,
     wake: Option<CastWakeHint>,
 ) {
-    if !who.can_cast || !crate::services::cast::valid_receiver_id(&hello.receiver_id) {
+    if !who.can_cast() || !crate::services::cast::valid_receiver_id(&hello.receiver_id) {
         return;
     }
     let receiver_id = hello.receiver_id.clone();
     let outcome = state
         .cast
-        .attach(hello, &who.id, &who.username, who.network.clone());
+        .attach(hello, who.id(), &who.user().username, who.network.clone());
     let Announced::Ok { commands, .. } = outcome else {
         return;
     };
     *receiver = Some(receiver_id.clone());
     if let Some(row) = state.cast.row(&receiver_id) {
         let heard = Heard {
-            user_id: &who.id,
+            user_id: who.id(),
             peer: &who.ip,
             row,
             hint: wake,
@@ -45,36 +44,21 @@ pub(super) fn cast_hello(
         arrived(state, heard);
     }
     let to = Issued {
-        user_id: &who.id,
+        user_id: who.id(),
         receiver_id: &receiver_id,
     };
     publish_all_issued(state, to, commands);
 }
 
-async fn resolved_item(
-    state: &SharedState,
-    id: &str,
-    playback: Option<&CastPlayback>,
-) -> Option<MediaItem> {
-    let pb = playback.filter(|pb| state.cast.wants_item(id, &pb.item_id))?;
-    let pool = state.db.clone();
-    let wanted = pb.item_id.clone();
-    tokio::task::spawn_blocking(move || db::get_item(&pool, &wanted))
-        .await
-        .ok()
-        .and_then(|r| r.ok())
-        .flatten()
-}
-
 pub(super) async fn cast_state(
     state: &SharedState,
-    owner: &str,
+    who: &Viewer,
     id: String,
     playback: Option<CastPlayback>,
 ) {
-    let item = resolved_item(state, &id, playback.as_ref()).await;
+    let Playing { playback, item } = playing(state, &who.account, (id.as_str(), playback)).await;
     match state.cast.set_state(&id, playback, item) {
-        Some(StateChange::Row(row)) => publish_row(state, owner, row),
+        Some(StateChange::Row(row)) => publish_row(state, who.id(), row),
         Some(StateChange::Position {
             position_ms,
             duration_ms,
@@ -88,7 +72,7 @@ pub(super) async fn cast_state(
                 buffered_ms,
                 state: transport,
             };
-            state.events.publish_to(owner, beat);
+            state.events.publish_to(who.id(), beat);
         }
         Some(StateChange::Nothing) | None => {}
     }
@@ -102,16 +86,17 @@ fn publish_row(state: &SharedState, owner: &str, row: Box<CastReceiver>) {
 
 pub(super) fn cast_control(state: &SharedState, who: &Viewer, seat: Seat) {
     release_controller(state, &seat.controller_id);
+    let user = who.user();
     let row = state.cast.attach_controller(
         &seat.receiver_id,
         &seat.controller_id,
         &seat.name,
-        &who.id,
-        &who.username,
-        who.avatar_url.as_deref(),
+        &user.id,
+        &user.username,
+        user.avatar_url.as_deref(),
     );
     if let Some(row) = row {
-        publish_row(state, &who.id, Box::new(row));
+        publish_row(state, &user.id, Box::new(row));
     }
 }
 
@@ -122,7 +107,7 @@ pub(super) fn cast_kick(state: &SharedState, who: &Viewer, order: KickOrder) {
     let Some((row, user_id)) = kicked else {
         return;
     };
-    publish_row(state, &who.id, Box::new(row));
+    publish_row(state, who.id(), Box::new(row));
     let gone = ServerEvent::CastKicked {
         receiver_id: order.receiver_id,
     };

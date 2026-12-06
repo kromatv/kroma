@@ -4,11 +4,12 @@ use tokio::sync::broadcast::error::RecvError;
 use super::cast::release_controller;
 use super::message::handle_client;
 use super::seat::Seat;
+use super::viewer::Reading;
 use super::Viewer;
-use crate::infra::events::ServerEvent;
+use crate::infra::events::{Envelope, ServerEvent};
 use crate::state::SharedState;
 
-pub(super) async fn pump(mut socket: WebSocket, state: SharedState, who: Viewer) {
+pub(super) async fn pump(mut socket: WebSocket, state: SharedState, mut who: Viewer) {
     let mut rx = state.events.subscribe();
 
     let Some(hello) = hello_frame() else {
@@ -17,7 +18,7 @@ pub(super) async fn pump(mut socket: WebSocket, state: SharedState, who: Viewer)
     if socket.send(hello).await.is_err() {
         return;
     }
-    let seat = Seat::open(&state, who.device.clone());
+    let seat = Seat::open(&state, who.device());
 
     // Periodic ping so a half-open socket (client vanished without a Close
     // frame) is detected as a failed send rather than lingering forever.
@@ -38,13 +39,7 @@ pub(super) async fn pump(mut socket: WebSocket, state: SharedState, who: Viewer)
         tokio::select! {
             event = rx.recv() => match event {
                 Ok(env) => {
-                    // Addressed events (notifications) reach every subscriber of
-                    // the single broadcast channel; `payload_for` is the audience
-                    // check, dropping anything addressed to another account.
-                    let Some(payload) = env.payload_for_socket(&who.id, seat.connection) else {
-                        continue;
-                    };
-                    if socket.send(Message::Text(payload.to_string().into())).await.is_err() {
+                    if !forward(&mut socket, seat.reading(&who), &env).await {
                         break;
                     }
                 }
@@ -72,7 +67,7 @@ pub(super) async fn pump(mut socket: WebSocket, state: SharedState, who: Viewer)
                 _ => {}
             },
             _ = keepalive.tick() => {
-                if !answered {
+                if !answered || !who.still_signed_in(&state).await {
                     break;
                 }
                 // Doubles as the receiver's liveness: a paused film sends nothing
@@ -91,15 +86,29 @@ pub(super) async fn pump(mut socket: WebSocket, state: SharedState, who: Viewer)
     // The socket is the presence: dropping it takes the TV out of every picker
     // immediately, rather than leaving a dead set offerable until its TTL expires.
     if let Some(id) = receiver {
-        if state.cast.remove_owned(&id, &who.id) {
-            state
-                .events
-                .publish_to(&who.id, ServerEvent::CastReceiverGone { receiver_id: id });
-        }
+        withdraw_receiver(&state, &who, id);
     }
     if controlling {
         release_controller(&state, &controller_id);
     }
+}
+
+fn withdraw_receiver(state: &SharedState, who: &Viewer, id: String) {
+    if state.cast.remove_owned(&id, who.id()) {
+        state
+            .events
+            .publish_to(who.id(), ServerEvent::CastReceiverGone { receiver_id: id });
+    }
+}
+
+async fn forward(socket: &mut WebSocket, reading: Reading<'_>, env: &Envelope) -> bool {
+    let Some(payload) = env.payload_for_reader(&reading).await else {
+        return true;
+    };
+    socket
+        .send(Message::Text(payload.to_string().into()))
+        .await
+        .is_ok()
 }
 
 fn hello_frame() -> Option<Message> {
