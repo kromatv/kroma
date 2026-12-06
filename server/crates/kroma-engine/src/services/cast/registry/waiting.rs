@@ -46,7 +46,11 @@ impl Registry {
 
     pub(super) fn claim(&self, receiver_id: &str, user_id: &str) -> Option<CastCommand> {
         let mut waiting = self.waiting.lock().unwrap();
+        let held = waiting.get(receiver_id)?;
+        if held.fresh() && held.user_id != user_id {
+            return None;
+        }
         let held = waiting.remove(receiver_id)?;
-        (held.fresh() && held.user_id == user_id).then_some(held.command)
+        held.fresh().then_some(held.command)
     }
 }
