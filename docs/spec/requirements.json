@@ -4455,9 +4455,9 @@
     "space": "discovery",
     "number": 17,
     "status": "SHIPPED",
-    "text": "**Confirmed handoff** covers the listed television a server cannot",
+    "text": "**Confirmed handoff** covers every listed television. Tapping its row is",
     "file": "docs/spec/discovery/README.md",
-    "line": 116
+    "line": 117
   },
   {
     "id": "DISC-18",
@@ -4467,7 +4467,7 @@
     "status": "SHIPPED",
     "text": "Discovery finding nothing is a normal state, not an error, and every",
     "file": "docs/spec/discovery/README.md",
-    "line": 125
+    "line": 127
   },
   {
     "id": "DISC-19",
@@ -4477,7 +4477,7 @@
     "status": "SHIPPED",
     "text": "A TV shell that can announce but not browse is *already* showing its",
     "file": "docs/spec/discovery/README.md",
-    "line": 128
+    "line": 130
   },
   {
     "id": "DISC-20",
@@ -4487,7 +4487,7 @@
     "status": "SHIPPED",
     "text": "A TV shell that cannot announce shows Quick Connect and, when it is",
     "file": "docs/spec/discovery/README.md",
-    "line": 130
+    "line": 132
   },
   {
     "id": "DISC-21",
@@ -4497,7 +4497,7 @@
     "status": "SHIPPED",
     "text": "A mobile shell that browses and sees an empty list offers, in that",
     "file": "docs/spec/discovery/README.md",
-    "line": 133
+    "line": 135
   },
   {
     "id": "DISC-22",
@@ -4507,7 +4507,7 @@
     "status": "SHIPPED",
     "text": "Web and desktop, which never browse, present the manual address field",
     "file": "docs/spec/discovery/README.md",
-    "line": 136
+    "line": 138
   },
   {
     "id": "DISC-23",
@@ -4517,7 +4517,7 @@
     "status": "SHIPPED",
     "text": "No shell ever traps a person on a road that failed. There is always a",
     "file": "docs/spec/discovery/README.md",
-    "line": 139
+    "line": 141
   },
   {
     "id": "DISC-24",
@@ -4527,7 +4527,7 @@
     "status": "SHIPPED",
     "text": "A Quick Connect or handoff code is valid for **five minutes**, because",
     "file": "docs/spec/discovery/README.md",
-    "line": 146
+    "line": 148
   },
   {
     "id": "DISC-25",
@@ -4537,7 +4537,7 @@
     "status": "SHIPPED",
     "text": "A code that expires mid-flow is replaced on the television by a clear",
     "file": "docs/spec/discovery/README.md",
-    "line": 150
+    "line": 152
   },
   {
     "id": "DISC-26",
@@ -4547,7 +4547,7 @@
     "status": "SHIPPED",
     "text": "A code already consumed by a successful sign-in vanishes rather than",
     "file": "docs/spec/discovery/README.md",
-    "line": 154
+    "line": 156
   },
   {
     "id": "DISC-27",
@@ -4557,7 +4557,7 @@
     "status": "SHIPPED",
     "text": "An expired code is visibly dead and one tap from being alive again,",
     "file": "docs/spec/discovery/README.md",
-    "line": 157
+    "line": 159
   },
   {
     "id": "DISC-28",
@@ -4567,7 +4567,7 @@
     "status": "SHIPPED",
     "text": "Approval is one-time. The moment an account approves a pairing, the",
     "file": "docs/spec/discovery/README.md",
-    "line": 164
+    "line": 166
   },
   {
     "id": "DISC-29",
@@ -4577,7 +4577,7 @@
     "status": "SHIPPED",
     "text": "A paired television is a *device*, not a second key to the account. It",
     "file": "docs/spec/discovery/README.md",
-    "line": 169
+    "line": 171
   },
   {
     "id": "DISC-30",
@@ -4587,7 +4587,7 @@
     "status": "SHIPPED",
     "text": "Revocation is symmetrical with every other device. The account sees the",
     "file": "docs/spec/discovery/README.md",
-    "line": 173
+    "line": 175
   },
   {
     "id": "DISC-31",
@@ -4597,7 +4597,7 @@
     "status": "DESIGN, NOT IMPLEMENTED",
     "text": "Samsung and LG televisions do not reach the deeper",
     "file": "docs/spec/discovery/README.md",
-    "line": 181
+    "line": 183
   },
   {
     "id": "DISC-32",

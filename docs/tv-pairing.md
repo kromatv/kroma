@@ -8,8 +8,8 @@ shows up in the device list and revokes like any other.
 | road | how the human points at the television | works from |
 | --- | --- | --- |
 | Quick Connect | reads four digits off the screen, types them | anywhere |
-| nearby handoff, server-brokered | taps a row in a list | the same network, as the server perceives it |
-| nearby handoff, heard on the link | taps a row in a list | the same link, provably |
+| nearby handoff, server-brokered | taps a row in a list, types the five characters the television shows | the same network, as the server perceives it |
+| nearby handoff, heard on the link | taps a row in a list, types the five characters the television shows | the same link, provably |
 
 Quick Connect is the floor. It asks a human to carry four digits between two
 screens, which is slow and is exactly why it works everywhere: across subnets,
@@ -76,7 +76,8 @@ announces, and kept: a list is never held up for it.
 
 It is exactly as wide as the public-address rule already was. Under
 carrier-grade NAT, a stranger sharing the house's public address can be shown
-the televisions waiting in it, and can only push their own account onto one.
+the televisions waiting in it, and cannot grant one without the check string on
+its screen.
 
 Three cases this cannot settle, all of which fall back to Quick Connect:
 
@@ -100,14 +101,14 @@ A link-local multicast does not cross a router, so hearing one is being in the
 room. A television that can publish `_kroma-tv._tcp` puts a `proof` in the text
 record, and `grant` accepts that **or** the address agreement above. All three
 cases fall away for the shells that can publish and browse. Either settles
-reach, and reach is all either settles: a beacon nobody could place wants its
-check string on top of one of them, never instead
-([below](#who-may-raise-a-beacon)).
+reach, and reach is all either settles: every beacon wants its check string on
+top of one of them, never instead ([below](#who-may-raise-a-beacon)).
 
 The proof is readable by anyone on the link. That is the trust boundary on
 purpose: "anyone in the room" is what the feature means. Nothing about the
-granting account travels in the record, and a stranger who somehow obtained a
-proof can only push *their own* account onto a television, never take one.
+granting account travels in the record. A stranger who obtained a proof still
+needs the check string to grant, and a stranger who raised the beacon gets
+nothing from a tap: the person granting types what the real television shows.
 
 ## What each shell can do
 
@@ -117,7 +118,7 @@ proof can only push *their own* account onto a television, never take one.
 | webos | yes | no | `@kromatv/mdns-beacon`, hosted by the JS Service beside the app |
 | mobile (iOS, Android) | no | yes | `@kromatv/lan-beacon` |
 | web, tv-web, desktop | no | no | server source only |
-| tizen | cannot | no | server source only, and confirmed by the check string, see [below](#who-may-raise-a-beacon) |
+| tizen | cannot | no | server source only |
 | roku (`tv.kroma.roku`) | no | no | Quick Connect only: the module that sideloads the channel hands it the server's address at launch |
 
 A browser has no DNS-SD API, so neither television shell can raise the record
@@ -134,8 +135,7 @@ Device API - Alarm, Application, Archive, Content, DataControl, Download, Exif,
 Filesystem, Iotcon, KeyManager, MessagePort, Package, Push, SystemInfo and the
 TV* modules - contains nothing that registers a DNS-SD service. The JS service
 that ships the Smart Hub preview is not Node either (no `fs`, so no `dgram`).
-A Samsung set is therefore found through the server, which is exactly what the
-check string is for.
+A Samsung set is therefore found through the server.
 
 Discovery is a port, not a platform check: `TvDiscoverySource` in
 `packages/core/src/handoff/sources.ts`. Anything that produces rows implements
@@ -149,47 +149,47 @@ writing it twice.
 
 An address places a device and says nothing about what wrote the request. A page
 open in a browser on that network arrives from the very same address as the
-television beside it, and announcing hands back a secret that redeems an account
-the moment somebody taps the row. The whole approval is a tap. So the beacon
-routes ask for one more thing than the address: an origin this install can
-place.
+television beside it, and so does any program running there. Announcing hands
+back a secret that redeems an account the moment somebody grants the row, and
+the row carries whatever name the announcer chose. So reach lists a beacon, and
+never grants one on its own.
 
-Placeable is no `Origin` at all, which is what a native app sends and therefore
-what every Apple TV, Android TV, iPhone and Android phone sends; a shell loaded
-off the device it runs on, which carries its own scheme (`file://`,
+The beacon routes still turn away what they can: a page on the open web is
+refused outright, at the preflight before the announce is ever sent. Admitted
+are no `Origin` at all, which is what every native app sends; a shell loaded off
+the device it runs on, which carries its own scheme (`file://`,
 `tauri://localhost`); this machine or this network; KROMA's hosted television
-client; and whatever the operator named in `KROMA_ALLOWED_ORIGINS` (see
-[server/README.md](../server/README.md#which-browsers-are-answered)). A page on
-the open web is none of those and is refused outright, at the preflight before
-the announce is ever sent.
+client; `null`, which a current engine reports for a document loaded off the
+device (a packaged Samsung or LG app) and which any page on the web also gets by
+sandboxing an iframe; and whatever the operator named in
+`KROMA_ALLOWED_ORIGINS` (see
+[server/README.md](../server/README.md#which-browsers-are-answered)).
 
-Between the two sits `null`. It is what a current engine reports for a document
-loaded off the device, which is exactly what a packaged Samsung or LG app is,
-and it is also what any page on the web gets by sandboxing an iframe. They are
-the same string, and nothing else in the request tells them apart.
+None of those says what wrote the request: a program sends whichever `Origin` it
+likes, or none. The room does. A television has a screen and a phantom has none,
+so every beacon is announced and listed with `confirmRequired`, and granting it
+asks for the `check` string the television is already printing on its own
+screen. That is Quick Connect's guarantee, kept inside the list instead of
+replacing it.
 
-So the request does not settle it. The room does. A television has a screen and
-a phantom raised by a page has none, so a beacon nobody could place is announced
-and listed with `confirmRequired`, and granting it asks for the `check` string
-the television is already printing on its own screen. That is Quick Connect's
-guarantee, kept inside the list instead of replacing it.
+What it costs the person is five characters typed once. What it costs a program
+or a page raising a phantom is the whole attempt. The person types what their
+own television shows, which the phantom never sees, and a guess at another
+television's check is one of 32^5, 33,554,432 strings. Three wrong answers burn the
+beacon (its handle stops existing, and the television starts over), and the
+announce route is capped per address, so nobody can keep raising fresh beacons
+in the hope that one of them is confirmed by mistake.
 
-What it costs the person is five characters typed once, on the two platforms
-that have no other road into the list. What it costs a page wearing that origin
-is the whole attempt: 32^5 is 33,554,432 strings to guess, three wrong answers
-burn the beacon (its handle stops existing, and the television starts over), and
-the announce route is capped per address, so a page cannot keep raising fresh
-beacons in the hope that one of them is confirmed by mistake.
-
-An operator who would rather trade the confirmation away names the origin that
-names nobody, and takes on every page that can wear it:
+An operator who would rather trade the confirmation away for one origin names
+it, and takes on everything that can wear it:
 
 ```bash
 KROMA_ALLOWED_ORIGINS=null
 ```
 
-Named, `null` is placed like any other name: its beacons carry no
-`confirmRequired`, and a tap alone grants them.
+Named, an origin is placed like any other name: its beacons carry no
+`confirmRequired`, and a tap alone grants them. A request with no `Origin` at
+all cannot be named.
 
 ## Why Tizen and webOS stop at the server
 

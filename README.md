@@ -56,7 +56,7 @@ Everything past playback and catalog is a module you install from inside the app
 <td valign="top"><b>Multi-user</b><br/>Profiles, PIN locks, passkeys, invite links, per-user permissions, resume anywhere.</td>
 </tr>
 <tr>
-<td valign="top"><b>Phone to TV</b><br/>A television on the same network shows up in the phone app and signs in with one tap. Start a title from the phone, then drive it.</td>
+<td valign="top"><b>Phone to TV</b><br/>A television on the same network shows up in the phone app: tap it and type the code on its screen to sign it in. Start a title from the phone, then drive it.</td>
 <td valign="top"><b>Private</b><br/>Your library and your activity never leave your network.</td>
 </tr>
 </table>

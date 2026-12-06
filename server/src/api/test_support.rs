@@ -44,7 +44,7 @@ pub use modules::{
     installed_module, point_store_at, read_setting, registry_offering, registry_serving,
     store_settings, write_settings,
 };
-pub use requests::{get, get_from, raw, send, send_from, text, upload};
+pub use requests::{get, get_from, raw, raw_from, send, send_from, text, upload};
 pub use socket::{serve, EventSocket};
 pub use sso::{at_provider, ProviderRound, ORIGIN};
 pub use waiting::{join, mint_invitation, put_to_wait, seed_waiting};
@@ -129,6 +129,13 @@ pub fn test_app_served_at(web_url: Option<&str>, public_ip_url: Option<&str>) ->
     build_app_with(None, &[], |config| {
         config.web_url = web_url.map(str::to_string);
         config.public_ip_url = public_ip_url.map(str::to_string);
+    })
+}
+
+/// Like [`test_app`] but answering the origins the operator named.
+pub fn test_app_allowing(origins: &[&str]) -> TestApp {
+    build_app_with(None, &[], |config| {
+        config.allowed_origins = origins.iter().map(|o| o.to_string()).collect();
     })
 }
 

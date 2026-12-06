@@ -153,14 +153,14 @@ Anything named here can act as a client of this server, so name only origins you
 publish yourself.
 
 The one place the list means more than reading is `/api/handoff/*`, the beacon a
-television raises to be signed in by tapping a row on a phone. The route refuses
-a page on the open web outright, and flags a `null` announce: because it names
-nobody, the phone must enter the check string printed on the television's own
-screen before the grant goes through, and three wrong answers take the beacon
-down. Naming `null` yourself places it and drops that confirmation, a trade
-rather than a fix. The route is also capped at 30 announces a minute per address,
-far above any cadence a television keeps. See
-[tv-pairing](../docs/tv-pairing.md#who-may-raise-a-beacon).
+television raises to be signed in from a row on a phone. The route refuses a
+page on the open web outright, and flags every other announce: the phone must
+enter the check string printed on the television's own screen before the grant
+goes through, and three wrong answers take the beacon down. An origin you name
+here announces unflagged, so naming one (`null` included) drops that
+confirmation for whatever can send it, a trade rather than a fix. The route is
+also capped at 30 announces a minute per address, far above any cadence a
+television keeps. See [tv-pairing](../docs/tv-pairing.md#who-may-raise-a-beacon).
 
 ## Data model
 

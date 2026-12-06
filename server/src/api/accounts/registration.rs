@@ -8,7 +8,8 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 
 use crate::api::error::lerr;
-use crate::api::util::{client_ip, query};
+use crate::api::origin::may_claim;
+use crate::api::util::{client_ip, query, unseen_proxy};
 use crate::db;
 use crate::model::User;
 use crate::services::auth;
@@ -88,7 +89,11 @@ pub(super) async fn names_free(
 }
 
 pub(super) fn from_lan(state: &SharedState, headers: &HeaderMap, addr: &SocketAddr) -> bool {
-    let ip = client_ip(headers, addr, &state.config.trusted_proxies);
+    let proxies = &state.config.trusted_proxies;
+    if unseen_proxy(headers, addr, proxies) || !may_claim(headers, &state.config) {
+        return false;
+    }
+    let ip = client_ip(headers, addr, proxies);
     crate::services::playback::is_lan(
         &ip,
         &crate::services::settings::local_networks(&state.settings),

@@ -1,7 +1,7 @@
 //! Integration tests for the nearby-handoff surface (`src/api/handoff.rs`): a
 //! signed-out TV announcing itself, a signed-in phone listing it and granting
-//! its account, and the refusals that keep the feature to one network. The
-//! whole point is that reach, not a code, is what authorizes the handoff.
+//! its account, and the refusals that keep the feature to one network. Reach
+//! lists a television; the check string off its screen is what grants it.
 //!
 //! The harness peers from loopback, so `x-forwarded-for` is how a test says
 //! "this call came from somewhere else" (`client_ip` trusts the header only
@@ -11,7 +11,7 @@
 use axum::http::{HeaderMap, StatusCode};
 use serde_json::{json, Value};
 
-use crate::api::test_support::{get, raw, send, test_app, TestApp};
+use crate::api::test_support::{get, raw, send, test_app, test_app_allowing, TestApp};
 use crate::services::pairing::handoff::{Announce, Announcement, MAX_ANNOUNCES_PER_MINUTE};
 
 const TV_IP: &str = "192.168.1.20";
@@ -112,13 +112,13 @@ async fn session_count(t: &TestApp) -> usize {
 }
 
 #[tokio::test]
-async fn a_phone_signs_a_waiting_tv_in_by_picking_it_from_the_list() {
+async fn a_phone_signs_a_waiting_tv_in_by_picking_it_and_typing_its_check() {
     let t = test_app();
     let beacon = announce(&t, "tv-salon-01", "Salon", TV_IP).await;
     assert_eq!(beacon["check"].as_str().map(str::len), Some(5));
     assert_eq!(
-        beacon["confirmRequired"], false,
-        "a television sends no origin at all"
+        beacon["confirmRequired"], true,
+        "a program sends no origin either"
     );
     assert!(beacon["pollSecs"].as_i64().unwrap_or(0) < beacon["ttlSecs"].as_i64().unwrap_or(0));
     assert_eq!(poll_status(&t, &beacon).await, "pending");
@@ -136,14 +136,18 @@ async fn a_phone_signs_a_waiting_tv_in_by_picking_it_from_the_list() {
     assert_eq!(list.as_array().map(Vec::len), Some(1));
     assert_eq!(list[0]["name"], "Salon");
     assert_eq!(list[0]["platform"], "tvOS");
-    // The two screens show the same check string, and the row carries nothing
-    // about where the TV sits.
-    assert_eq!(list[0]["check"], beacon["check"]);
-    assert_eq!(list[0]["confirmRequired"], false);
+    assert_eq!(list[0]["check"], "");
+    assert_eq!(list[0]["confirmRequired"], true);
     assert!(list[0].get("ip").is_none());
 
-    // Placed, so the tap alone signs it in: no check string travels back.
     let status = grant(&t, json!({ "handle": list[0]["handle"] }), PHONE_IP).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let status = grant(
+        &t,
+        json!({ "handle": list[0]["handle"], "check": beacon["check"] }),
+        PHONE_IP,
+    )
+    .await;
     assert_eq!(status, StatusCode::NO_CONTENT);
 
     let granted = poll(&t, &beacon).await;
@@ -196,7 +200,7 @@ async fn a_server_on_another_network_still_pairs_a_tv_and_a_phone_in_one_room() 
         "POST",
         "/api/handoff/grant",
         Some(&t.token),
-        Some(json!({ "handle": list[0]["handle"] })),
+        Some(json!({ "handle": list[0]["handle"], "check": beacon["check"] })),
         HOUSEHOLD,
     )
     .await;
@@ -215,7 +219,7 @@ async fn a_phone_that_heard_the_tv_grants_where_the_addresses_alone_would_not() 
     let proof = beacon["proof"].as_str().expect("a link proof").to_string();
     assert_eq!(proof.len(), 32, "hex of 16 bytes");
 
-    let refused = json!({ "handle": beacon["handle"] });
+    let refused = json!({ "handle": beacon["handle"], "check": beacon["check"] });
     let (status, _) = from(
         &t,
         "POST",
@@ -227,7 +231,7 @@ async fn a_phone_that_heard_the_tv_grants_where_the_addresses_alone_would_not() 
     .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 
-    let heard = json!({ "handle": beacon["handle"], "proof": proof });
+    let heard = json!({ "handle": beacon["handle"], "proof": proof, "check": beacon["check"] });
     let (status, _) = from(
         &t,
         "POST",
@@ -326,7 +330,7 @@ async fn a_handle_learned_elsewhere_is_useless_from_another_subnet() {
         "POST",
         "/api/handoff/grant",
         Some(&t.token),
-        Some(json!({ "handle": beacon["handle"] })),
+        Some(json!({ "handle": beacon["handle"], "check": beacon["check"] })),
         OTHER_SUBNET,
     )
     .await;
@@ -365,7 +369,7 @@ async fn a_caller_cannot_claim_a_subnet_by_writing_it_into_the_forwarded_header(
 async fn a_beacon_already_granted_is_neither_listed_nor_grantable_again() {
     let t = test_app();
     let beacon = announce(&t, "tv-salon-01", "Salon", TV_IP).await;
-    let grant = json!({ "handle": beacon["handle"] });
+    let grant = json!({ "handle": beacon["handle"], "check": beacon["check"] });
 
     let (status, _) = from(
         &t,
@@ -482,7 +486,7 @@ async fn the_rows_of_a_beacon_that_left_uncollected_go_with_the_next_listing() {
         "POST",
         "/api/handoff/grant",
         Some(&t.token),
-        Some(json!({ "handle": beacon["handle"] })),
+        Some(json!({ "handle": beacon["handle"], "check": beacon["check"] })),
         PHONE_IP,
     )
     .await;
@@ -640,7 +644,7 @@ async fn listing_and_granting_need_a_session() {
         "POST",
         "/api/handoff/grant",
         None,
-        Some(json!({ "handle": beacon["handle"] })),
+        Some(json!({ "handle": beacon["handle"], "check": beacon["check"] })),
         PHONE_IP,
     )
     .await;
@@ -796,7 +800,7 @@ async fn a_page_on_the_web_cannot_collect_a_grant_left_for_a_television() {
         "POST",
         "/api/handoff/grant",
         Some(&t.token),
-        Some(json!({ "handle": beacon["handle"] })),
+        Some(json!({ "handle": beacon["handle"], "check": beacon["check"] })),
         PHONE_IP,
     )
     .await;
@@ -1035,9 +1039,25 @@ async fn a_grant_that_cannot_mint_a_session_refuses_and_leaves_the_beacon_waitin
         .execute_batch("DROP TABLE access_tokens")
         .expect("drop the table the mint writes into");
 
-    let status = grant(&t, json!({ "handle": beacon["handle"] }), PHONE_IP).await;
+    let status = grant(
+        &t,
+        json!({ "handle": beacon["handle"], "check": beacon["check"] }),
+        PHONE_IP,
+    )
+    .await;
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
 
     // Still waiting, and still its own beacon: nothing was spent on the attempt.
     assert_eq!(poll_status(&t, &beacon).await, "pending");
+}
+
+#[tokio::test]
+async fn a_shell_at_an_origin_the_operator_named_is_granted_on_a_tap() {
+    let t = test_app_allowing(&["null"]);
+    let beacon = announce_unplaceable(&t, "tv-salon-01", TV_IP).await;
+
+    let status = grant(&t, json!({ "handle": beacon["handle"] }), PHONE_IP).await;
+
+    assert_eq!(beacon["confirmRequired"], false);
+    assert_eq!(status, StatusCode::NO_CONTENT);
 }
