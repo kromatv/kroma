@@ -72,6 +72,16 @@ function Rehearsal() {
   );
 }
 
+function destinationName(t: ReturnType<typeof useT>, to: string): string {
+  if (to === 'home-assistant') {
+    return t('lights.homeAssistant');
+  }
+  if (to === 'mqtt') {
+    return t('lights.mqtt');
+  }
+  return t('lights.webhook');
+}
+
 function Deliveries({ deliveries }: Readonly<{ deliveries: readonly Delivery[] }>) {
   const t = useT();
   if (deliveries.length === 0) {
@@ -82,7 +92,7 @@ function Deliveries({ deliveries }: Readonly<{ deliveries: readonly Delivery[] }
     );
   }
   return deliveries.map((delivery) => {
-    const to = delivery.to === 'home-assistant' ? t('lights.homeAssistant') : t('lights.webhook');
+    const to = destinationName(t, delivery.to);
     return (
       <Text
         key={delivery.to}

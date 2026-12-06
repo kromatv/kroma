@@ -7,6 +7,7 @@ use kroma::prelude::*;
 mod bridge;
 mod devices;
 mod hue;
+mod mqtt;
 mod relay;
 mod rules;
 mod viewing;

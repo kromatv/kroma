@@ -1,10 +1,12 @@
-//! Where the module tells what plays: the Home Assistant webhook and the other
-//! webhook the admin set in its settings, each sent the same JSON.
+//! Where the module tells what plays: the Home Assistant webhook, the other
+//! webhook and the MQTT broker the admin set in its settings, each sent the
+//! same JSON.
 
 use kroma::host::config;
 use kroma::http::Fetch;
 use kroma::prelude::*;
 
+use crate::mqtt::{self, Broker, MQTT};
 use crate::viewing::{Device, Viewing};
 
 const HOME_ASSISTANT: &str = "home-assistant";
@@ -15,6 +17,10 @@ const WEBHOOK: &str = "webhook";
 pub struct Destinations {
     pub home_assistant_url: Option<String>,
     pub webhook_url: Option<String>,
+    pub mqtt_broker: Option<String>,
+    pub mqtt_user: Option<String>,
+    pub mqtt_password: Option<String>,
+    pub mqtt_topic: Option<String>,
     pub send_title: bool,
 }
 
@@ -54,6 +60,14 @@ impl Destinations {
         .filter_map(|(purpose, url)| Some((purpose, url.as_deref()?.trim().to_string())))
         .filter(|(_, url)| !url.is_empty())
         .collect()
+    }
+
+    pub fn broker(&self) -> Option<Broker> {
+        Some(
+            Broker::at(self.mqtt_broker.as_deref()?)?
+                .signed_in(self.mqtt_user.as_deref(), self.mqtt_password.as_deref())
+                .under(self.mqtt_topic.as_deref()),
+        )
     }
 }
 
@@ -100,6 +114,25 @@ pub async fn title(ctx: &Ctx, to: &Destinations, item: &str) -> Option<String> {
 
 pub async fn post(to: &Destinations, message: &Message) -> Vec<Delivery> {
     let body = serde_json::to_value(message).unwrap_or_default();
+    let mut deliveries = webhooks(to, &body).await;
+    if let Some(broker) = to.broker() {
+        deliveries.push(publish(broker, message.event.clone(), body.to_string()).await);
+    }
+    deliveries
+}
+
+async fn publish(broker: Broker, event: String, payload: String) -> Delivery {
+    let sent = kroma::blocking(move || Ok(mqtt::publish(&broker, &event, payload.as_bytes())?)).await;
+    if let Err(refused) = &sent {
+        tracing::warn!(error = %refused, "the MQTT broker did not take the viewing");
+    }
+    Delivery {
+        to: MQTT.to_string(),
+        delivered: sent.is_ok(),
+    }
+}
+
+async fn webhooks(to: &Destinations, body: &serde_json::Value) -> Vec<Delivery> {
     let mut deliveries = Vec::new();
     for (purpose, url) in to.each() {
         let body = body.clone();
