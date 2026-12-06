@@ -9,6 +9,8 @@ use crate::selector;
 use crate::{filters, IndexerConfig, Release};
 
 mod json_value;
+mod off_site_search;
+mod on_site;
 mod parse_html;
 mod parse_json;
 mod parse_xml;
@@ -18,6 +20,7 @@ mod request;
 #[cfg(test)]
 mod test_support;
 
+pub use on_site::on_site;
 pub use parse_html::parse_html;
 pub use parse_json::parse_json;
 pub use parse_xml::parse_xml;

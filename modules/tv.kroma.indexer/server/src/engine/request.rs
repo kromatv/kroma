@@ -1,9 +1,11 @@
 use crate::category;
 use crate::context::Context;
-use crate::definition::Definition;
+use crate::definition::{Definition, SearchPath};
 use crate::template;
 use crate::{filters, IndexerConfig, Query};
 
+use super::off_site_search::off_site_search_allowed;
+use super::on_site::on_site;
 use super::query_attributes::query_attributes;
 use super::query_attributes::sends_episode_inputs;
 
@@ -49,32 +51,61 @@ pub fn build_requests(
         crate::context::Value::Str(base.clone()),
     );
 
-    let mut requests = Vec::new();
-    for path in &def.search.paths {
-        let rendered = template::render(&path.path, &ctx);
-        let url = join_url(&base, &rendered);
-        let mut inputs: Vec<(String, String)> = Vec::new();
-        for (k, v) in def.search.inputs.iter().chain(path.inputs.iter()) {
-            inputs.push((k.clone(), template::render(v, &ctx)));
-        }
-        let response_kind = path
-            .response
-            .as_ref()
-            .map(|r| r.kind.clone())
-            .filter(|k| !k.is_empty())
-            .unwrap_or_else(|| "html".to_string());
-        requests.push(SearchRequest {
-            url,
-            method: path
-                .method
-                .clone()
-                .unwrap_or_else(|| "get".to_string())
-                .to_lowercase(),
-            inputs,
-            response_kind,
-        });
+    let requests: Vec<SearchRequest> = def
+        .search
+        .paths
+        .iter()
+        .map(|path| {
+            let url = join_url(&base, &template::render(&path.path, &ctx));
+            request_at(url, path, inputs_for(def, path, &ctx))
+        })
+        .collect();
+    if off_site_search_allowed(def, cfg) {
+        return requests;
     }
-    requests
+    on_site_only(requests, &base, &def.name)
+}
+
+fn inputs_for(def: &Definition, path: &SearchPath, ctx: &Context) -> Vec<(String, String)> {
+    def.search
+        .inputs
+        .iter()
+        .chain(path.inputs.iter())
+        .map(|(k, v)| (k.clone(), template::render(v, ctx)))
+        .collect()
+}
+
+fn request_at(url: String, path: &SearchPath, inputs: Vec<(String, String)>) -> SearchRequest {
+    let response_kind = path
+        .response
+        .as_ref()
+        .map(|r| r.kind.clone())
+        .filter(|k| !k.is_empty())
+        .unwrap_or_else(|| "html".to_string());
+    SearchRequest {
+        url,
+        method: path
+            .method
+            .clone()
+            .unwrap_or_else(|| "get".to_string())
+            .to_lowercase(),
+        inputs,
+        response_kind,
+    }
+}
+
+fn on_site_only(requests: Vec<SearchRequest>, base: &str, indexer: &str) -> Vec<SearchRequest> {
+    let (kept, left): (Vec<_>, Vec<_>) = requests
+        .into_iter()
+        .partition(|request| on_site(&request.url, base));
+    if !left.is_empty() {
+        tracing::warn!(
+            indexer,
+            skipped = left.len(),
+            "a search path leaves the indexer's own site; skipped"
+        );
+    }
+    kept
 }
 
 /// Join a base URL with a rendered path, percent-encoding URL-illegal
