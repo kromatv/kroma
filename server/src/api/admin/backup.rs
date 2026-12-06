@@ -16,7 +16,7 @@ use crate::api::error::{json_error, lerr, lerr_with};
 use crate::api::extract::AuthUser;
 use crate::api::util::query;
 use crate::infra::events::ServerEvent;
-use crate::model::Permission;
+use crate::model::{Permission, User};
 use crate::services::backup::ImportError;
 use crate::state::SharedState;
 use axum::extract::DefaultBodyLimit;
@@ -55,6 +55,11 @@ fn header_password(headers: &HeaderMap) -> Option<String> {
     (!s.is_empty()).then_some(s)
 }
 
+fn require_whole_server(user: &User) -> Result<(), Response> {
+    super::require(user, Permission::SettingsManage)?;
+    super::require(user, Permission::UsersManage)
+}
+
 fn header_flag(headers: &HeaderMap, name: &str) -> bool {
     headers
         .get(name)
@@ -66,13 +71,13 @@ fn header_flag(headers: &HeaderMap, name: &str) -> bool {
 /// `GET /api/admin/backup/export` → download a `.kroma` backup (encrypted when a
 /// `X-Backup-Password` header is sent, otherwise a compressed archive both
 /// share the extension and the import auto-detects). Contains credentials
-/// (password hashes, API keys) → gated by `SettingsManage`.
+/// (password hashes, API keys) → gated by `SettingsManage` and `UsersManage`.
 pub async fn export_backup(
     State(state): State<SharedState>,
     AuthUser(user): AuthUser,
     headers: HeaderMap,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
+    require_whole_server(&user)?;
     let data_dir = state.config.data_dir.clone();
     let password = header_password(&headers);
     let bytes = query(&state.db, move |pool| {
@@ -150,13 +155,13 @@ pub async fn preview_backup(
 /// file; `X-Backup-Reset: 1` wipes the portable tables first (clean A→B clone)
 /// and restores the backup's library list in place of this server's. Without
 /// it, the backup's libraries join this server's and none is removed.
-/// `SettingsManage`.
+/// `SettingsManage` and `UsersManage`: a restore rewrites every account.
 pub async fn import_backup(
     State(state): State<SharedState>,
     AuthUser(user): AuthUser,
     restore: Restore,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
+    require_whole_server(&user)?;
     let locale = super::user_locale(&user);
     let pool = state.db.clone();
     let data_dir = state.config.data_dir.clone();

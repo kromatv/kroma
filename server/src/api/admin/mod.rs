@@ -229,13 +229,14 @@ pub struct TerminateBody {
 /// `POST /api/admin/sessions/:id/stop` → terminate a live playback session. The
 /// owning client (web/TV) receives a `playback.terminate` event over the WS bus,
 /// stops the video, and shows `message` (empty → a localized default). Idempotent.
+/// `UsersManage`.
 pub async fn terminate_session(
     State(state): State<SharedState>,
     AuthUser(user): AuthUser,
     AxPath(id): AxPath<String>,
     Json(body): Json<TerminateBody>,
 ) -> Result<Response, Response> {
-    require_any_admin(&user)?;
+    require(&user, crate::model::Permission::UsersManage)?;
     // Drop it from the registry (grace window blocks re-registration) + log it.
     if let Some(session) = state.playback.terminate(&id) {
         state.viewings.close(&session.id);

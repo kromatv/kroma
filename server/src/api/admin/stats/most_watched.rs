@@ -21,8 +21,8 @@ pub async fn most_watched(
     AuthUser(user): AuthUser,
     Query(q): Query<WindowQuery>,
 ) -> Result<Response, Response> {
-    super::super::require_any_admin(&user)?;
     let who = super::present(q.user);
+    super::require_panel_of(&user, who.as_deref())?;
     let since = super::since(q.days, 30).unwrap_or(0);
     let columns = query(&state.db, move |pool| {
         db::most_watched(&pool, since, who.as_deref(), ENTRIES_PER_COLUMN)

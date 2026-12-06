@@ -24,7 +24,8 @@ pub async fn history(
     AuthUser(user): AuthUser,
     Query(q): Query<WindowQuery>,
 ) -> Result<Response, Response> {
-    super::super::require_any_admin(&user)?;
+    let who = super::present(q.user);
+    super::require_panel_of(&user, who.as_deref())?;
     let kind = match super::present(q.kind) {
         Some(raw) => Some(
             WatchKind::parse(&raw)
@@ -32,7 +33,6 @@ pub async fn history(
         ),
         None => None,
     };
-    let who = super::present(q.user);
     let floor = super::since(q.days, 28);
     let rows = query(&state.db, move |pool| {
         db::history_since(&pool, floor.unwrap_or(0), who.as_deref(), kind)

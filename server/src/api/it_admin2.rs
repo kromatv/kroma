@@ -979,3 +979,71 @@ async fn transcodes_is_admin_only() {
     let (status, _) = get(&t.app, "/api/admin/transcodes", Some(&m)).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 }
+
+fn moderator(
+    t: &crate::api::test_support::TestApp,
+    tag: &str,
+    right: Permission,
+) -> (String, String) {
+    seed_session(
+        &t.state,
+        &format!("{tag}@test.dev"),
+        tag,
+        &[Permission::Playback, right],
+    )
+}
+
+async fn panels_for(
+    t: &crate::api::test_support::TestApp,
+    token: &str,
+    user: &str,
+) -> Vec<StatusCode> {
+    let mut answers = Vec::new();
+    for panel in ["most-watched", "history"] {
+        let uri = format!("/api/admin/stats/{panel}?days=0&user={user}");
+        answers.push(get(&t.app, &uri, Some(token)).await.0);
+    }
+    answers
+}
+
+#[tokio::test]
+async fn a_moderator_cannot_narrow_the_dashboard_panels_to_another_account() {
+    let t = test_app();
+    let (own_id, own) = moderator(&t, "panel-mod", Permission::RequestsManage);
+
+    let of_another = panels_for(&t, &own, &t.user_id).await;
+    let of_nobody = panels_for(&t, &own, "").await;
+    let of_itself = panels_for(&t, &own, &own_id).await;
+    let by_the_owner = panels_for(&t, &t.token, &own_id).await;
+
+    assert_eq!(of_another, [StatusCode::FORBIDDEN; 2]);
+    assert_eq!(of_nobody, [StatusCode::OK; 2]);
+    assert_eq!(of_itself, [StatusCode::OK; 2]);
+    assert_eq!(by_the_owner, [StatusCode::OK; 2]);
+}
+
+#[tokio::test]
+async fn a_moderator_without_users_manage_cannot_end_a_session() {
+    let t = test_app();
+    let item = crate::api::test_support::demo_item_id("The Matrix");
+    let ping = json!({ "sessionId": "sess-mod", "itemId": item, "positionMs": 5000 });
+    send(
+        &t.app,
+        "POST",
+        "/api/playback/ping",
+        Some(&t.token),
+        Some(ping),
+    )
+    .await;
+    let (_, reports) = moderator(&t, "stop-reports", Permission::ReportsManage);
+    let (_, requests) = moderator(&t, "stop-requests", Permission::RequestsManage);
+    let stop = "/api/admin/sessions/sess-mod/stop";
+
+    let by_reports = send(&t.app, "POST", stop, Some(&reports), Some(json!({}))).await;
+    let by_requests = send(&t.app, "POST", stop, Some(&requests), Some(json!({}))).await;
+
+    let (_, sessions) = get(&t.app, "/api/admin/sessions", Some(&t.token)).await;
+    assert_eq!(by_reports.0, StatusCode::FORBIDDEN);
+    assert_eq!(by_requests.0, StatusCode::FORBIDDEN);
+    assert_eq!(sessions["sessions"].as_array().map(Vec::len), Some(1));
+}

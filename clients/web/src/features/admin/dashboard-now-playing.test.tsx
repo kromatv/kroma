@@ -43,11 +43,11 @@ const session = (fields: Partial<PlaybackSession> = {}): PlaybackSession => ({
   ...fields,
 });
 
-function stage(s: PlaybackSession) {
+function stage(s: PlaybackSession, onStop: (() => void) | null = () => {}) {
   render(
     <WebRuntimeProvider value={createWebTestRuntime({})}>
       <I18nProvider locale="en">
-        <NowPlayingCard s={s} onStop={() => {}} />
+        <NowPlayingCard s={s} onStop={onStop} />
       </I18nProvider>
     </WebRuntimeProvider>,
   );
@@ -64,5 +64,17 @@ describe('a now playing card', () => {
     stage(session({ kind: 'movie', title: 'Heat', showTitle: null, season: null, episode: null }));
 
     expect(screen.getByTitle('Heat').textContent).toBe('Heat');
+  });
+
+  it('offers a stop control to an account that may end the stream', () => {
+    stage(session());
+
+    expect(screen.queryByLabelText('Stop playback')).not.toBeNull();
+  });
+
+  it('offers no stop control to an account that may not end the stream', () => {
+    stage(session(), null);
+
+    expect(screen.queryByLabelText('Stop playback')).toBeNull();
   });
 });

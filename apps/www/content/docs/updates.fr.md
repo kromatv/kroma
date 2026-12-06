@@ -84,6 +84,11 @@ lieu sûr.
 La sauvegarde ne contient pas le catalogue des films et séries : un scan le
 reconstruit sur la machine où vous restaurez.
 
+Seul un compte qui a à la fois le droit **Réglages** et le droit **Utilisateurs**
+voit **Exporter une sauvegarde** et **Importer une sauvegarde**, car une
+sauvegarde contient tous les comptes. Le compte qui a installé le serveur a les
+deux.
+
 ## Restaurer ou changer de machine
 
 1. Installez KROMA sur la nouvelle machine et créez un premier compte.

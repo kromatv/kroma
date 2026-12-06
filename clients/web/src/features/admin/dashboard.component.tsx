@@ -33,6 +33,7 @@ export function DashboardScreen() {
   const { serverInfo } = useAdmin();
   const canManageLibrary = !!user && hasPermission(user, 'library.manage');
   const canManageSettings = !!user && hasPermission(user, 'settings.manage');
+  const canStopStreams = !!user && hasPermission(user, 'users.manage');
 
   const { data: sessionsData, reload: reloadSessions } = usePoll(
     ['admin', 'sessions'],
@@ -94,7 +95,7 @@ export function DashboardScreen() {
                 key={session.id}
                 s={session}
                 avatarUrl={session.userId ? avatarByUser.get(session.userId) : null}
-                onStop={() => void askStop(session)}
+                onStop={canStopStreams ? () => void askStop(session) : null}
               />
             ))}
           </Box>

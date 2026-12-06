@@ -924,7 +924,6 @@
         "clients/web/src/routes/_app.genres.index.tsx",
         "clients/web/src/routes/_app.my-list.tsx",
         "clients/web/src/routes/_app.people.$person.tsx",
-        "clients/web/src/routes/admin.backup.tsx",
         "clients/web/src/routes/admin.storage.tsx",
         "clients/web/src/routes/join.tsx",
         "clients/web/src/routes/reset.tsx",
