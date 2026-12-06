@@ -638,7 +638,6 @@
         "clients/mobile/src/components/sign-in-flow.ts",
         "clients/mobile/src/components/sign-in-providers.hook.ts",
         "clients/mobile/src/lib/downloads/downloads.tsx",
-        "clients/mobile/src/lib/downloads/entries.hook.ts",
         "clients/mobile/src/lib/downloads/queue.hook.ts",
         "clients/mobile/src/lib/downloads/reconcile.ts",
         "clients/mobile/src/lib/downloads/transfer.ts",
