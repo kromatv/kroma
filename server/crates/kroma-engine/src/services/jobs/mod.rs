@@ -6,6 +6,7 @@ mod builtins;
 mod context;
 mod cron;
 mod journal;
+mod owners;
 mod registry;
 mod resume;
 mod run;

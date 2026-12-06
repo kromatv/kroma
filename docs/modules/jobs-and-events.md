@@ -28,8 +28,9 @@ async fn prune(ctx: Ctx) -> Result {
 - An admin can also start either kind by hand, from **Admin** > **Tasks**.
 - `key` is dotted, such as `notes.prune`, and names the job everywhere: its
   row in the admin and its address. The first module to register a key holds
-  it until the server restarts. The core answers `409` to a key another module
-  holds and to the key of a built-in job.
+  it until the server restarts or the module is uninstalled, which also takes
+  its jobs off **Admin** > **Tasks**. The core answers `409` to a key another
+  module holds and to the key of a built-in job.
 - `category` files the jobs declared after it: `maintenance` (the default),
   `library`, `recommendations`, `pipeline` or `acquisition`.
 
