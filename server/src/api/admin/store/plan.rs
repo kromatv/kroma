@@ -342,13 +342,10 @@ pub async fn plan_view(
         .filter_map(|p| entry_size(p.entry))
         .sum();
     let (optional, missing) = planner.optional();
+    let row = |p: &Planned<'_>| plan_row(p, &sup.origin(&p.entry.id));
     Ok(json!({
         "requested": root_id,
-        "modules": planner
-            .plan
-            .iter()
-            .map(|p| plan_row(p, &sup.origin(&p.entry.id)))
-            .collect::<Vec<_>>(),
+        "modules": planner.plan.iter().map(row).collect::<Vec<_>>(),
         "optional": optional,
         "missing": missing,
         "totalSize": total,

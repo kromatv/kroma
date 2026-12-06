@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use anyhow::{anyhow, bail, Result};
 use kroma_module_manifest::Declared;
-use kroma_module_supervisor::{Accept, AsksForMore, Supervisor};
+use kroma_module_supervisor::{Accept, AsksForMore, Origin, Supervisor};
 use serde::Serialize;
 use serde_json::{json, Value};
 
@@ -156,22 +156,28 @@ pub async fn reinstall(state: &SharedState, sup: &Arc<Supervisor>, id: &str) -> 
     let entry = modules.iter().find(|m| m.id == id).ok_or_else(|| {
         anyhow!("'{id}' is not in any configured registry, so it cannot be verified")
     })?;
-    if kroma_module_manifest::is_newer(&current, &entry.version) {
+    may_reinstall(entry, &current, &sup.origin(id))?;
+    let verified = verified_artifact(sup, entry, &|_, _| {}).await?;
+    install_verified(sup, verified, Unattended::Yes)
+        .await
+        .map_err(|e| anyhow!("reinstalling '{id}' failed: {e:#}"))
+}
+
+fn may_reinstall(entry: &CatalogModule, current: &str, origin: &Origin) -> Result<()> {
+    let id = &entry.id;
+    if kroma_module_manifest::is_newer(current, &entry.version) {
         bail!(
             "'{id}' {current} is installed, and the newest version this server runs is {}; reinstalling would downgrade it",
             entry.version
         );
     }
-    if !catalog::listed_where_installed(entry, &sup.origin(id)) {
+    if !catalog::listed_where_installed(entry, origin) {
         bail!(
             "'{id}' did not come from {}, so it is not reinstalled from there; install it from the store to accept that source",
             entry.registry
         );
     }
-    let verified = verified_artifact(sup, entry, &|_, _| {}).await?;
-    install_verified(sup, verified, Unattended::Yes)
-        .await
-        .map_err(|e| anyhow!("reinstalling '{id}' failed: {e:#}"))
+    Ok(())
 }
 
 pub(super) fn installed_row(
@@ -337,8 +343,8 @@ pub async fn auto_update(state: &SharedState, sup: &Arc<Supervisor>) -> Vec<Upda
 #[cfg(test)]
 mod tests {
     use super::{
-        accepting, install_verified, reinstall, run_unattended, stranded_dependents, takes_update,
-        Unattended,
+        accepting, install_verified, may_reinstall, reinstall, run_unattended, stranded_dependents,
+        takes_update, Unattended,
     };
     use crate::api::admin::store::artifact::Verified;
     use crate::api::admin::store::catalog::{self, Artifact, CatalogModule, Declaration};
@@ -346,7 +352,7 @@ mod tests {
     use crate::api::admin::store::plan::Planner;
     use crate::api::test_support::{installed_module, test_app};
     use kroma_module_manifest::{Declared, Dependency, ModuleManifest};
-    use kroma_module_supervisor::{Accept, AsksForMore};
+    use kroma_module_supervisor::{Accept, AsksForMore, Origin};
 
     fn offered(version: &str) -> CatalogModule {
         CatalogModule {
@@ -489,6 +495,50 @@ mod tests {
             refused.unwrap_err().to_string(),
             "'tv.kroma.absent' is not installed or its manifest is unreadable"
         );
+    }
+
+    fn origin(record: serde_json::Value) -> Origin {
+        serde_json::from_value(record).unwrap()
+    }
+
+    fn official(version: &str) -> (CatalogModule, Origin) {
+        let entry = CatalogModule {
+            official: true,
+            ..offered(version)
+        };
+        let record = serde_json::json!({ "kind": "registry", "installedAt": 0, "official": true });
+        (entry, origin(record))
+    }
+
+    #[test]
+    fn a_reinstall_that_would_downgrade_the_module_is_refused() {
+        let (entry, came_from) = official("1.0.0");
+
+        let refused = may_reinstall(&entry, "1.2.0", &came_from).unwrap_err();
+
+        assert!(
+            refused.to_string().contains("would downgrade it"),
+            "{refused:#}"
+        );
+    }
+
+    #[test]
+    fn a_reinstall_from_another_catalog_than_the_one_it_came_from_is_refused() {
+        let uploaded = origin(serde_json::json!({ "kind": "upload", "installedAt": 0 }));
+
+        let refused = may_reinstall(&offered("1.0.0"), "1.0.0", &uploaded).unwrap_err();
+
+        assert!(
+            refused.to_string().contains("did not come from"),
+            "{refused:#}"
+        );
+    }
+
+    #[test]
+    fn a_reinstall_of_the_same_version_from_its_own_catalog_goes_ahead() {
+        let (entry, came_from) = official("1.0.0");
+
+        assert!(may_reinstall(&entry, "1.0.0", &came_from).is_ok());
     }
 
     #[test]
