@@ -10,6 +10,7 @@ use crate::services::notify::push::{is_subscribed, public_key, VAPID_PRIVATE_KEY
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use kroma_db::push_subs::{self, NewSubscription};
 use kroma_domain::{DeliveryStatus, NotificationDelivery, PushTransport};
@@ -106,6 +107,27 @@ impl FakeService {
         });
 
         Self { endpoint, hits }
+    }
+
+    fn hanging_up() -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+        let port = listener.local_addr().unwrap().port();
+        let hits = Arc::new(Mutex::new(0usize));
+        let counter = Arc::clone(&hits);
+
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(stream) = stream else { break };
+                if drain_request(&stream) {
+                    *counter.lock().unwrap() += 1;
+                }
+            }
+        });
+
+        Self {
+            endpoint: format!("http://127.0.0.1:{port}/push/abc"),
+            hits,
+        }
     }
 
     fn hits(&self) -> usize {
@@ -559,4 +581,36 @@ fn a_push_service_answer_longer_than_any_service_sends_is_refused_unread() {
     let said = written[0].error.as_deref().unwrap_or_default();
     assert_eq!(written[0].status, DeliveryStatus::Failed);
     assert!(said.starts_with("curl exit 63"), "{said}");
+}
+
+#[test]
+fn a_web_push_endpoint_that_never_answers_is_dropped_after_repeated_failures() {
+    let service = FakeService::hanging_up();
+    let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::WebPush, true);
+    let note = notification(NotificationCategory::Requests);
+
+    for _ in 0..push_subs::MAX_FAILURES {
+        deliver(&state, &sender(&state), &user, &note);
+    }
+
+    assert_eq!(subscription_count(&state, &user), 0);
+}
+
+#[test]
+fn a_delivery_past_its_deadline_contacts_no_more_endpoints() {
+    let service = FakeService::answering(201);
+    let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::WebPush, true);
+    let note = notification(NotificationCategory::Requests);
+
+    let delivery = Delivery {
+        user_id: &user,
+        notification: &note,
+        deadline: Instant::now(),
+    };
+
+    let sent = deliver_until(&state, &sender(&state), &delivery);
+
+    assert_eq!((sent, service.hits()), (0, 0));
+    assert_eq!(records(&state, &user)[0].status, DeliveryStatus::Failed);
+    assert_eq!(subscription_count(&state, &user), 1);
 }
