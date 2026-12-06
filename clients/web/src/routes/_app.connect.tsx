@@ -2,19 +2,25 @@ import { useT } from '@kromatv/ui';
 import { Box, classes, SegmentGroup, Text, useStyles } from '@kromatv/ui/kit';
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
+import { z } from 'zod';
 import { CodeEntry } from '#web/features/accounts/code-entry.component';
 import { NearbyTvs } from '#web/features/accounts/nearby-tvs.component';
 import { useAuth } from '#web/shared/lib/auth';
 import { page } from '#web/shared/ui';
+
+const Search = z.object({
+  code: z
+    .union([z.string(), z.number().int().nonnegative().transform(String)])
+    .optional()
+    .catch(undefined),
+});
 
 // The approver side of pairing, as the phone draws it: two roads to the same
 // place, one on screen at a time. The televisions waiting on this network lead,
 // because they ask nothing of the reader; the code a TV shows is the road that
 // works from anywhere. AuthGate guarantees the sign-in.
 export const Route = createFileRoute('/_app/connect')({
-  validateSearch: (s: Record<string, unknown>): { code?: string } => ({
-    code: typeof s.code === 'string' ? s.code : undefined,
-  }),
+  validateSearch: (raw: Record<string, unknown>) => Search.parse(raw),
   component: ConnectPage,
 });
 

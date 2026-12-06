@@ -38,6 +38,22 @@ describe('entering a television code', () => {
     expect(authorize).toHaveBeenCalledExactlyOnceWith('ZZ99');
   });
 
+  it('leaves the code from the link for the person to send', () => {
+    const { result } = renderHook(() => useCodeEntry('1234'));
+
+    act(() => result.current.complete('1234'));
+
+    expect(authorize).not.toHaveBeenCalled();
+  });
+
+  it('sends a full code that is not the one from the link', async () => {
+    const { result } = renderHook(() => useCodeEntry('1234'));
+
+    await act(async () => result.current.complete('5678'));
+
+    expect(authorize).toHaveBeenCalledExactlyOnceWith('5678');
+  });
+
   it('sends nothing for a blank code', async () => {
     const { result } = renderHook(() => useCodeEntry('  '));
 
