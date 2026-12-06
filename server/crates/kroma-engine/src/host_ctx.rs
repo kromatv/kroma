@@ -115,19 +115,8 @@ impl HostCtx for AppState {
     ) -> usize {
         // One code path for in-core and out-of-process modules alike, so
         // preferences and audience rules are enforced in exactly one place.
-        if spec
-            .image_url
-            .as_deref()
-            .is_some_and(|url| !crate::services::notify::art::is_servable(url))
-        {
-            tracing::warn!(event = ?spec.event, "dropped a notification image on another host");
-            let kept = kroma_module_host::NotificationSpec {
-                image_url: None,
-                ..spec.clone()
-            };
-            return crate::services::notify::emit(self, audience, &kept);
-        }
-        crate::services::notify::emit(self, audience, spec)
+        let spec = crate::services::notify::confine::confine(spec);
+        crate::services::notify::emit(self, audience, &spec)
     }
 
     fn resolve_notifications(

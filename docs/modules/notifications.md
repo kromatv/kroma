@@ -72,6 +72,10 @@ ctx.notify(
 - `image` is a picture this server serves, under `/api/images/`, or a poster
   from the metadata provider. The host drops any other address before the
   notification is stored, because every reader's device would fetch it.
+- `link`, and the `href` of a `link` action, is a path in the app, such as
+  `/requests/<id>`: one leading `/`, no host and no scheme. The host drops any
+  other link, and any `link` action that has one, before the notification is
+  stored.
 
 ## Settle it
 
