@@ -1,15 +1,11 @@
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
-import { Icon } from '#ui/components/atoms/icon';
 import { IconButton } from '#ui/components/atoms/icon-button';
-import { Tooltip } from '#ui/components/molecules/tooltip';
 import { sv } from '#ui/core';
 import { useDirection } from '#ui/lib/direction';
-import { CONTROL } from '#ui/lib/field-shell';
 import { useInsideFocusScope } from '#ui/lib/focus-presence';
 import { useTDefault } from '#ui/services/i18n';
 import { useSidebarAside, useSidebarRoot } from './sidebar-context';
-import { GUTTER } from './sidebar-variants';
 
 interface SidebarTriggerProps {
   /** Names the button; defaults to "Toggle Sidebar" in the reader's language. */
@@ -49,73 +45,9 @@ const handleVariants = sv({
   defaults: { side: 'start' },
 });
 
-const TAB = 20;
-
-const tabVariants = sv({
-  slots: {
-    root: {
-      absolute: true,
-      w: TAB + 1,
-      center: true,
-      zIndex: 2,
-      bg: 'surface1',
-      radius: 'sm',
-      borderColor: 'border',
-      borderWidth: 1,
-      _hover: { bg: 'surface2' },
-    },
-  },
-  variants: {
-    side: {
-      start: {
-        root: {
-          end: -(TAB + 1),
-          borderStartWidth: 0,
-          borderTopStartRadius: 0,
-          borderBottomStartRadius: 0,
-        },
-      },
-      end: {
-        root: {
-          start: -(TAB + 1),
-          borderEndWidth: 0,
-          borderTopEndRadius: 0,
-          borderBottomEndRadius: 0,
-        },
-      },
-    },
-    size: {
-      sm: { root: { top: GUTTER.sm, h: CONTROL.sm.height } },
-      md: { root: { top: GUTTER.md, h: CONTROL.md.height } },
-      tv: { root: { top: GUTTER.tv, h: CONTROL.tv.height } },
-    },
-  },
-  defaults: { side: 'start', size: 'sm' },
-});
-
-function Tab({ label }: Readonly<{ label: string }>) {
-  const { open, setOpen, side, size } = useSidebarRoot('Handle');
-  const glyph = open === (side === 'start') ? 'chevron-left' : 'chevron-right';
-  return (
-    <Tooltip label={label} side={side === 'start' ? 'end' : 'start'}>
-      <Focusable
-        label={label}
-        expanded={open}
-        ring="outside"
-        onPress={() => setOpen(!open, 'handle')}
-        sv={tabVariants}
-        vars={{ side, size }}
-      >
-        {({ hovered }) => <Icon name={glyph} size={14} color={hovered ? 'text' : 'textMuted'} />}
-      </Focusable>
-    </Tooltip>
-  );
-}
-
-/** The sidebar's edge toward the page: a strip a pointer presses anywhere
- *  along it, and a tab on the page side, level with the header's first row,
- *  that a keyboard reaches too. Each folds or opens the sidebar. A D-pad has
- *  the trigger, so neither is drawn under one, nor in the sheet. */
+/** The strip along the sidebar's edge toward the page: a pointer's press on it
+ *  opens or closes the sidebar. A D-pad has the trigger, so it is not drawn
+ *  under one, nor in the sheet. */
 function Handle() {
   const t = useTDefault();
   const sidebar = useSidebarRoot('Handle');
@@ -124,22 +56,18 @@ function Handle() {
   if (scoped || sheet || sidebar.collapsible === 'none') {
     return null;
   }
-  const label = t('sidebar.toggle');
   return (
-    <>
-      <Focusable
-        label={label}
-        tabbable={false}
-        ring={false}
-        expanded={sidebar.open}
-        onPress={() => sidebar.setOpen(!sidebar.open, 'handle')}
-        sv={handleVariants}
-        vars={{ side: sidebar.side }}
-      >
-        {(state) => <Box style={state.slots.line} />}
-      </Focusable>
-      <Tab label={label} />
-    </>
+    <Focusable
+      label={t('sidebar.toggle')}
+      tabbable={false}
+      ring={false}
+      expanded={sidebar.open}
+      onPress={() => sidebar.setOpen(!sidebar.open, 'handle')}
+      sv={handleVariants}
+      vars={{ side: sidebar.side }}
+    >
+      {(state) => <Box style={state.slots.line} />}
+    </Focusable>
   );
 }
 
