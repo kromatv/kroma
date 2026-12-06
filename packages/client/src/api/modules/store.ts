@@ -149,6 +149,9 @@ export const StorePlanModule = DeclaredAccess.extend(DeclaredPlaces.shape).exten
   installedVersion: z.string().nullish(),
   requested: z.boolean(),
   widensPermissions: z.boolean().default(false),
+  /** The installed copy did not come from the catalog that offers this
+   *  version: it was uploaded, or another catalog listed it. */
+  installedElsewhere: z.boolean().default(false),
   official: z.boolean().default(false),
 });
 export type StorePlanModule = z.infer<typeof StorePlanModule>;

@@ -1,5 +1,6 @@
 import type { DeclaredAccess, StoreCatalog, StoreModule } from '@kromatv/client/modules';
 import type { AdminModule } from '#web/features/admin/module-api';
+import { type ChangeRow, updateChanges } from '#web/features/admin/module-update-changes';
 import type { Access, ModuleAccess, PermissionSource } from '#web/shared/lib/module-permissions';
 import { declaredSource, declaresAccess } from '#web/shared/lib/module-permissions-declared';
 
@@ -107,17 +108,13 @@ export function addedAccess(next: PermissionSource, before: PermissionSource): P
   };
 }
 
-interface ConsentRow extends DeclaredAccess {
-  id: string;
-  name: string;
-  official?: boolean;
-  installedVersion?: string | null;
-}
+type ConsentRow = DeclaredAccess & ChangeRow & { official?: boolean };
 
 /** The modules an install asks the operator to accept, the one asked for
  *  first. `sheet` is everything each declares; `entries` is what each brings,
  *  which for a module already installed is only what this version adds.
- *  `updating` says the module asked for is one of those. */
+ *  `changes` is what an update changes besides access. `updating` says the
+ *  module asked for is one of those. */
 export function consentOf(
   rows: readonly ConsentRow[],
   requested: string,
@@ -145,6 +142,7 @@ export function consentOf(
   return {
     sheet,
     entries,
+    changes: updateChanges(ordered, installed),
     updating: Boolean(rows.find((row) => row.id === requested)?.installedVersion),
     unofficial: rows.filter((row) => !row.official).length,
   };
