@@ -10,6 +10,14 @@ use super::{params, Pool, Result};
 
 const AGENTS_PER_ADDRESS: i64 = 32;
 const ROWS_PER_DAY: i64 = 20_000;
+const UPSERT: &str = "INSERT INTO network_inbound_daily \
+         (day, address, via, user_agent, count, bytes_in, bytes_out, last_at) \
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) \
+     ON CONFLICT (day, address, via, user_agent) DO UPDATE SET \
+         count = count + excluded.count, \
+         bytes_in = bytes_in + excluded.bytes_in, \
+         bytes_out = bytes_out + excluded.bytes_out, \
+         last_at = MAX(last_at, excluded.last_at)";
 
 /// One tally row, or a delta to fold into one. `day` counts days since the Unix
 /// epoch, in UTC.
@@ -37,16 +45,7 @@ pub fn add(pool: &Pool, deltas: &[InboundTally]) -> Result<()> {
     let tx = conn.transaction()?;
     {
         let mut room = Room::new(&tx)?;
-        let mut upsert = tx.prepare(
-            "INSERT INTO network_inbound_daily \
-                 (day, address, via, user_agent, count, bytes_in, bytes_out, last_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) \
-             ON CONFLICT (day, address, via, user_agent) DO UPDATE SET \
-                 count = count + excluded.count, \
-                 bytes_in = bytes_in + excluded.bytes_in, \
-                 bytes_out = bytes_out + excluded.bytes_out, \
-                 last_at = MAX(last_at, excluded.last_at)",
-        )?;
+        let mut upsert = tx.prepare(UPSERT)?;
         for d in deltas {
             let (address, user_agent) = room.key_for(d)?;
             upsert.execute(params![

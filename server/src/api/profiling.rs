@@ -61,17 +61,21 @@ fn report(response: &mut Response, finished: &Finished, build: Build) {
     headers.insert(TIMING_ALLOW_ORIGIN, HeaderValue::from_static("*"));
 }
 
+static NAMED_METHODS: [Method; 7] = [
+    Method::GET,
+    Method::POST,
+    Method::PUT,
+    Method::PATCH,
+    Method::DELETE,
+    Method::HEAD,
+    Method::OPTIONS,
+];
+
 fn method_name(method: &Method) -> &'static str {
-    match *method {
-        Method::GET => "GET",
-        Method::POST => "POST",
-        Method::PUT => "PUT",
-        Method::PATCH => "PATCH",
-        Method::DELETE => "DELETE",
-        Method::HEAD => "HEAD",
-        Method::OPTIONS => "OPTIONS",
-        _ => "OTHER",
-    }
+    NAMED_METHODS
+        .iter()
+        .find(|named| *named == method)
+        .map_or("OTHER", Method::as_str)
 }
 
 fn route_of(req: &Request, running: impl Fn(&str) -> bool) -> String {
