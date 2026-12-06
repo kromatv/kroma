@@ -1,7 +1,7 @@
 //! Performance admin API (`/api/admin/performance`): what the profiler
 //! measured, the slow requests and their waterfalls, the query plan of a core
-//! statement, the export, and the switch. Reading needs any admin capability;
-//! switching needs `settings.manage`.
+//! statement, the export, what holds the server's memory, and the switch.
+//! Reading needs any admin capability; switching needs `settings.manage`.
 
 use std::path::Path;
 
@@ -22,6 +22,8 @@ use crate::boot::profiling::{PROFILING_KEY, allowed_by_env};
 use crate::model::Permission;
 use crate::state::SharedState;
 
+mod memory;
+
 pub fn routes() -> Router<SharedState> {
     Router::new()
         .route("/performance", get(overview))
@@ -29,6 +31,7 @@ pub fn routes() -> Router<SharedState> {
         .route("/performance/slow/{id}", get(slow_one))
         .route("/performance/segments/{key}/plan", get(plan))
         .route("/performance/export", get(export))
+        .route("/performance/memory", get(memory::report))
         .route("/performance/enabled", put(switch))
 }
 

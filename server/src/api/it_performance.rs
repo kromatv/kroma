@@ -225,3 +225,34 @@ async fn a_core_statement_has_a_query_plan() {
     assert!(plan["plan"].as_array().is_some_and(|steps| !steps.is_empty()), "{plan}");
     assert_eq!(unknown, StatusCode::NOT_FOUND);
 }
+
+#[tokio::test]
+async fn an_admin_reads_what_holds_the_server_s_memory() {
+    let t = test_app();
+
+    let (status, memory) = get(&t.app, "/api/admin/performance/memory", Some(&t.token)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert!(memory["sqlite"]["bytes"].as_u64().unwrap() > 0, "{memory}");
+    assert!(memory["modules"].is_array(), "{memory}");
+    #[cfg(target_os = "linux")]
+    assert!(
+        memory["allocator"]["bytes"].as_u64().unwrap() > 0,
+        "{memory}"
+    );
+}
+
+#[tokio::test]
+async fn reading_the_memory_needs_an_admin() {
+    let t = test_app();
+    let (_, member) = seed_session(
+        &t.state,
+        "memory-viewer@test.dev",
+        "memory-viewer",
+        &[Permission::Playback],
+    );
+
+    let (status, _) = get(&t.app, "/api/admin/performance/memory", Some(&member)).await;
+
+    assert_eq!(status, StatusCode::FORBIDDEN);
+}

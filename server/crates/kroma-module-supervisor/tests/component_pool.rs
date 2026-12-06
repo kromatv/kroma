@@ -124,3 +124,20 @@ fn a_worker_used_within_its_lifetime_is_kept() {
 
     assert_eq!(after, before);
 }
+
+#[test]
+fn a_running_module_reports_the_memory_its_waiting_instances_hold() {
+    let server = Server::new("component-memory", NetworkAction::Direct);
+    let endpoint = server.started(GUEST, guest_component(), DECLARES);
+    server.get(&endpoint, "/echo");
+
+    let reported = wait_until(|| {
+        server
+            .supervisor
+            .memory()
+            .iter()
+            .any(|module| module.id == GUEST && module.instances == 1 && module.bytes > 0)
+    });
+
+    assert!(reported, "{:?}", server.supervisor.memory());
+}

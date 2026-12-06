@@ -8,6 +8,7 @@ mod files;
 mod hosts;
 mod lan;
 mod media;
+mod memory;
 mod outside;
 mod pool;
 mod programs;
@@ -17,6 +18,7 @@ mod startup;
 
 use answer::answer;
 pub(crate) use hosts::WasmHosts;
+pub use memory::ModuleMemory;
 pub(crate) use pool::{Pool, WORKER_LIFETIME};
 use pool::tick_forever;
 pub use roots::{FolderRoots, Folders};
