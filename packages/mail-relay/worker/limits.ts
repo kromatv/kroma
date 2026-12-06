@@ -71,7 +71,9 @@ export function networkOf(address: string): string {
   const trailing = groupsOf(tail);
   const gap = Math.max(0, IPV6_GROUPS - leading.length - trailing.length);
   const groups =
-    tail === undefined ? leading : [...leading, ...Array<string>(gap).fill('0'), ...trailing];
+    tail === undefined
+      ? leading
+      : [...leading, ...Array.from({ length: gap }, () => '0'), ...trailing];
   const prefix = groups.slice(0, SUBSCRIBER_GROUPS).map((group) => group.replace(/^0+(?=.)/, ''));
   return `${prefix.join(':')}::/64`;
 }
