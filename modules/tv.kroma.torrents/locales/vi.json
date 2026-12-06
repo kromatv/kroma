@@ -231,5 +231,7 @@
   "common.close": "Đóng",
   "common.save": "Lưu",
   "common.saved": "Đã lưu",
-  "common.saving": "Đang lưu…"
+  "common.saving": "Đang lưu…",
+  "settings.downKbpsWhileWatching": "Giới hạn tải xuống khi đang phát (KiB/s)",
+  "settings.downKbpsWhileWatchingHelp": "Khi có người đang xem, tốc độ tải xuống được giảm về mức này để video phát mượt. Đặt 0 để giữ tốc độ bình thường."
 }

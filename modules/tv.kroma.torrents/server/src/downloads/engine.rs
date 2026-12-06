@@ -88,7 +88,7 @@ impl DownloadManager {
         let cfg = RqbitConfig {
             program: self.helper.clone(),
             session_dir: self.state_dir.join("session"),
-            download_dir: self.downloads_dir.clone(),
+            download_dir: self.downloads_dir(),
             work_dir: self.state_dir.join("adding"),
             socks_proxy_url: Some(crate::port::vpn::gateway_placeholder(sealed)),
             sealed,

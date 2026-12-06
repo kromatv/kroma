@@ -25,7 +25,10 @@ pub(super) struct Observed {
 
 /// A kbps setting as bytes per second, with `<= 0` meaning unlimited.
 pub fn bps_setting(host: &dyn HostCtx, key: &str) -> Option<u32> {
-    let kbps = host.setting_i64(key, 0);
+    kbps_as_bps(host.setting_i64(key, 0))
+}
+
+pub(super) fn kbps_as_bps(kbps: i64) -> Option<u32> {
     (kbps > 0).then(|| u32::try_from(kbps.saturating_mul(1024)).unwrap_or(u32::MAX))
 }
 
@@ -53,7 +56,7 @@ impl DownloadManager {
 
     pub fn apply_rate_limits(&self, host: &dyn HostCtx) {
         let Some(engine) = self.rqbit() else { return };
-        engine.set_rate_limits(bps_setting(host, DOWN_KBPS_KEY), bps_setting(host, UP_KBPS_KEY));
+        engine.set_rate_limits(self.download_ceiling(host), bps_setting(host, UP_KBPS_KEY));
     }
 
     /// How many downloads may hold an engine slot at once. `0` (the default) is

@@ -38,10 +38,12 @@ mod supervise;
 #[cfg(test)]
 pub(crate) mod test_support;
 mod throughput;
+mod watching;
 
 pub use engine::LiveStat;
 pub use gate::active_proxy_url;
 pub use throughput::{bps_setting, DOWN_KBPS_KEY, MAX_ACTIVE_KEY, UP_KBPS_KEY};
+pub use watching::{Viewing, VIEWING_TOPICS};
 
 use fetch::fetch_torrent_file;
 
@@ -57,6 +59,7 @@ pub struct DownloadManager {
     paused_by_killswitch: Mutex<Vec<String>>,
     paused_by_disable: Mutex<Vec<String>>,
     observed: Mutex<throughput::Observed>,
+    watching: Mutex<watching::Watching>,
     bandwidth: Mutex<crate::bandwidth::meter::Meter>,
     starting_since: Mutex<Option<i64>>,
     engine_gate: kroma::tokio::sync::Mutex<()>,
@@ -67,7 +70,6 @@ pub struct DownloadManager {
     adding: Mutex<HashSet<String>>,
     helper: String,
     state_dir: PathBuf,
-    downloads_dir: PathBuf,
     host: Arc<dyn HostCtx>,
     monitor_started: AtomicBool,
     core: Pool,
@@ -91,7 +93,6 @@ impl DownloadManager {
         store: Pool,
         helper: String,
     ) -> Self {
-        let state_dir = state_dir_under(data_dir);
         Self {
             rqbit: RwLock::new(None),
             gate_open: AtomicBool::new(true),
@@ -100,6 +101,7 @@ impl DownloadManager {
             paused_by_killswitch: Mutex::new(Vec::new()),
             paused_by_disable: Mutex::new(Vec::new()),
             observed: Mutex::default(),
+            watching: Mutex::default(),
             bandwidth: Mutex::new(crate::bandwidth::meter::Meter::default()),
             starting_since: Mutex::new(None),
             engine_gate: kroma::tokio::sync::Mutex::new(()),
@@ -109,8 +111,7 @@ impl DownloadManager {
             announced: Mutex::new(HashMap::new()),
             adding: Mutex::new(HashSet::new()),
             helper,
-            downloads_dir: state_dir.join("downloads"),
-            state_dir,
+            state_dir: state_dir_under(data_dir),
             host,
             monitor_started: AtomicBool::new(false),
             core,
@@ -183,6 +184,10 @@ impl DownloadManager {
                 .ok()
                 .filter(|bytes| !bytes.is_empty())
         })
+    }
+
+    fn downloads_dir(&self) -> PathBuf {
+        self.state_dir.join("downloads")
     }
 }
 

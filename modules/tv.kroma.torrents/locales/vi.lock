@@ -233,6 +233,8 @@
     "protocol.torrent": "19d75f68 19d75f68 mt",
     "protocol.usenet": "db918956 db918956 mt",
     "requests.actionFailed": "bf9511f3 e64db516",
-    "requests.seedersN": "124cb1dc 8a80de5c"
+    "requests.seedersN": "124cb1dc 8a80de5c",
+    "settings.downKbpsWhileWatching": "452f0711 d2703f47",
+    "settings.downKbpsWhileWatchingHelp": "61bab7aa 516429d8"
   }
 }

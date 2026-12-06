@@ -235,5 +235,7 @@
   "common.close": "Fermer",
   "common.save": "Enregistrer",
   "common.saved": "Enregistré",
-  "common.saving": "Enregistrement…"
+  "common.saving": "Enregistrement…",
+  "settings.downKbpsWhileWatching": "Limite de réception pendant une lecture (Kio/s)",
+  "settings.downKbpsWhileWatchingHelp": "Tant que quelqu'un regarde un titre, les téléchargements ralentissent à cette vitesse pour que la lecture reste fluide. 0 pour garder leur vitesse habituelle."
 }

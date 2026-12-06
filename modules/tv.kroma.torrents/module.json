@@ -35,6 +35,17 @@
       "torrentMaxActive"
     ]
   },
+  "config": [
+    {
+      "key": "downKbpsWhileWatching",
+      "label": "settings.downKbpsWhileWatching",
+      "help": "settings.downKbpsWhileWatchingHelp",
+      "type": "number",
+      "default": "5120",
+      "min": 0,
+      "max": 10000000
+    }
+  ],
   "feRemote": {
     "module": "./remoteEntry.js"
   },

@@ -27,6 +27,7 @@ mod rqbit_session;
 #[cfg(test)]
 pub(crate) mod test_support;
 pub mod torrent_file;
+mod viewing;
 pub(crate) mod zero_as_none;
 
 pub use dtos::*;
@@ -42,6 +43,10 @@ pub struct DownloadsModule;
 impl Module for DownloadsModule {
     fn routes(&self) -> Routes {
         routes::routes()
+    }
+
+    fn events(&self) -> Events {
+        viewing::events()
     }
 
     fn points(&self) -> Router {

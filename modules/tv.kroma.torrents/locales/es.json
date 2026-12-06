@@ -235,5 +235,7 @@
   "common.close": "Cerrar",
   "common.save": "Guardar",
   "common.saved": "Guardado",
-  "common.saving": "Guardando…"
+  "common.saving": "Guardando…",
+  "settings.downKbpsWhileWatching": "Límite de descarga durante la reproducción (KiB/s)",
+  "settings.downKbpsWhileWatchingHelp": "Mientras alguien ve algo, las descargas bajan a esta velocidad para que la reproducción sea fluida. Con 0 mantienen su velocidad habitual."
 }

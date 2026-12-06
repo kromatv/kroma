@@ -247,5 +247,7 @@
   "common.close": "إغلاق",
   "common.save": "حفظ",
   "common.saved": "تم الحفظ",
-  "common.saving": "جارٍ الحفظ…"
+  "common.saving": "جارٍ الحفظ…",
+  "settings.downKbpsWhileWatching": "حد التنزيل أثناء التشغيل (ك.ب/ث)",
+  "settings.downKbpsWhileWatchingHelp": "ما دام أحد يشاهد عنوانًا، تنخفض سرعة التنزيل إلى هذا الحد ليبقى التشغيل سلسًا. القيمة 0 تُبقي السرعة المعتادة."
 }
