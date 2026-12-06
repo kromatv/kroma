@@ -62,6 +62,21 @@ describe('subtitle selection on mobile', () => {
     expect(result.current.loading).toBe(false);
   });
 
+  it('marks a track over 8 MiB unavailable instead of parsing it', async () => {
+    const oversized = vtt + ' '.repeat(8 * 1024 * 1024);
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, text: async () => oversized })),
+    );
+
+    const { result } = renderHook(() => useSubtitles(client, item));
+    act(() => result.current.pick(1));
+
+    await waitFor(() => expect(result.current.failed.has(1)).toBe(true));
+    expect(result.current.active).toBeNull();
+  });
+
   it('retains offline track titles and forced flags without fetching the server', async () => {
     const offline = {
       subs: [
