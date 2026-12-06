@@ -13,6 +13,7 @@ use super::{
 use kroma_domain::{Season, Show, ShowDetail, SplashEntry};
 
 mod art_owner;
+mod movie_cards;
 mod person;
 mod show_detail;
 mod show_languages;
@@ -24,6 +25,7 @@ mod subtitle_files;
 mod test_support;
 
 pub use art_owner::*;
+pub use movie_cards::*;
 pub use person::*;
 pub use show_detail::*;
 pub use show_languages::*;
