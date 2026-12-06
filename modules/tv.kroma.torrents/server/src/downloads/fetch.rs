@@ -19,8 +19,8 @@ pub(crate) struct NotATorrent(String);
 impl NotATorrent {
     fn from_body(body: &[u8]) -> Self {
         Self(format!(
-            "indexer did not return a .torrent file (got: {})",
-            snippet(body)
+            "indexer did not return a .torrent file (got {} bytes of something else)",
+            body.len()
         ))
     }
 }
@@ -107,19 +107,14 @@ fn route(host: &dyn HostCtx, url: &str) -> Result<Fetch> {
     }
 }
 
-fn snippet(body: &[u8]) -> String {
-    String::from_utf8_lossy(body)
-        .chars()
-        .take(120)
-        .collect::<String>()
-        .replace('\n', " ")
-}
-
 #[cfg(test)]
 mod tests {
+    use std::sync::atomic::Ordering;
+
     use kroma::host::testing::StubHost;
 
     use super::*;
+    use crate::test_support::counting_http_echo;
 
     const PRIVATE_LINK: &str = "https://tracker.example.org/download.php?id=1&passkey=SECRET";
 
@@ -151,13 +146,28 @@ mod tests {
     }
 
     #[test]
-    fn a_page_in_place_of_a_torrent_is_told_apart_from_a_failed_fetch() {
+    fn a_page_in_place_of_a_torrent_is_told_apart_without_repeating_its_text() {
         let page = b"<!DOCTYPE html><html><body>Please log in</body></html>".to_vec();
 
         let err = checked(page).unwrap_err();
 
         assert!(err.is::<NotATorrent>());
-        assert!(err.to_string().contains("Please log in"), "{err}");
+        assert!(!err.to_string().contains("Please log in"), "{err}");
+    }
+
+    #[test]
+    #[cfg_attr(
+        target_family = "wasm",
+        ignore = "binds a test server, and a component holds no socket"
+    )]
+    fn a_pasted_link_to_this_machine_is_fetched_but_its_answer_is_never_repeated() {
+        let (link, asked) = counting_http_echo("MARKER-PAGE");
+
+        let err = fetch_torrent_file(&StubHost::new(), &link).unwrap_err();
+
+        assert_eq!(asked.load(Ordering::SeqCst), 1);
+        assert!(err.is::<NotATorrent>());
+        assert!(!format!("{err:#}").contains("MARKER-PAGE"), "{err:#}");
     }
 
     #[test]

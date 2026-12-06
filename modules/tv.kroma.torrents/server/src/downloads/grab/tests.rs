@@ -340,7 +340,7 @@ mod external {
         assert_eq!(row.status, "failed");
         let error = row.error.unwrap_or_default();
         assert!(error.contains("not a .torrent"), "{error}");
-        assert!(error.contains("Please log in"), "{error}");
+        assert!(!error.contains("Please log in"), "{error}");
         assert!(adds.lock().unwrap().is_empty());
     }
 
