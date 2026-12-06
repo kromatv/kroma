@@ -6,26 +6,66 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
+
+use tokio::sync::Semaphore;
 
 use crate::db;
 use crate::infra::image;
 use crate::services::art_beside;
 use crate::state::SharedState;
 
+const SEARCHES_AT_ONCE: usize = 2;
+const MISS_REMEMBERED_FOR: Duration = Duration::from_secs(60);
+const MISSES_KEPT: usize = 1024;
+
 /// One lock per subject, so a page of stills from one show enriches it once
-/// and the other requests find their file when the first is done.
-#[derive(Default)]
-pub struct Inflight(Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>);
+/// and the other requests find their file when the first is done. Names that
+/// no row claimed are not searched for again for a minute, and only a few
+/// searches run at once.
+pub struct Inflight {
+    locks: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
+    searches: Arc<Semaphore>,
+    misses: Mutex<HashMap<String, Instant>>,
+}
+
+impl Default for Inflight {
+    fn default() -> Self {
+        Self {
+            locks: Mutex::default(),
+            searches: Arc::new(Semaphore::new(SEARCHES_AT_ONCE)),
+            misses: Mutex::default(),
+        }
+    }
+}
 
 impl Inflight {
     fn lock_for(&self, key: &str) -> Arc<tokio::sync::Mutex<()>> {
-        let mut map = self
-            .0
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut map = held(&self.locks);
         map.entry(key.to_string()).or_default().clone()
     }
+
+    fn missed_lately(&self, name: &str, now: Instant) -> bool {
+        held(&self.misses)
+            .get(name)
+            .is_some_and(|at| now.duration_since(*at) < MISS_REMEMBERED_FOR)
+    }
+
+    fn remember_miss(&self, name: &str, now: Instant) {
+        let mut misses = held(&self.misses);
+        if misses.len() >= MISSES_KEPT {
+            misses.retain(|_, at| now.duration_since(*at) < MISS_REMEMBERED_FOR);
+        }
+        if misses.len() >= MISSES_KEPT {
+            misses.clear();
+        }
+        misses.insert(name.to_string(), now);
+    }
+}
+
+fn held<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// Whether `name` is on disk once the title it belongs to has been enriched
@@ -40,14 +80,18 @@ pub async fn refill(state: &SharedState, name: &str) -> bool {
     if name.starts_with(image::BESIDE_PREFIX) {
         return refill_beside(state, path, url).await;
     }
-    let pool = state.db.clone();
-    let asked = url.clone();
-    let found =
-        tokio::task::spawn_blocking(kroma_perf::carry(move || db::art_owner(&pool, &asked))).await;
-    let Ok(Ok(Some(owner))) = found else {
-        return refill_portrait(state, url).await;
+    let refills = &state.art_refills;
+    if refills.missed_lately(name, Instant::now()) {
+        return false;
+    }
+    let Some(owner) = owner_of(state, &url).await else {
+        let found = refill_portrait(state, url).await;
+        if !found {
+            refills.remember_miss(name, Instant::now());
+        }
+        return found;
     };
-    let lock = state.art_refills.lock_for(&format!("{}:{}", owner.kind, owner.id));
+    let lock = refills.lock_for(&format!("{}:{}", owner.kind, owner.id));
     let _held = lock.lock().await;
     if path.exists() {
         return true;
@@ -61,14 +105,37 @@ pub async fn refill(state: &SharedState, name: &str) -> bool {
     path.exists()
 }
 
+async fn owner_of(state: &SharedState, url: &str) -> Option<db::ArtOwner> {
+    let permit = Arc::clone(&state.art_refills.searches)
+        .acquire_owned()
+        .await
+        .ok()?;
+    let pool = state.db.clone();
+    let asked = url.to_string();
+    let found = tokio::task::spawn_blocking(kroma_perf::carry(move || {
+        let _permit = permit;
+        db::art_owner(&pool, &asked)
+    }));
+    found.await.ok()?.ok().flatten()
+}
+
 async fn refill_beside(state: &SharedState, path: PathBuf, url: String) -> bool {
+    let pool = state.db.clone();
+    let asked = url.clone();
+    let found = tokio::task::spawn_blocking(kroma_perf::carry(move || {
+        db::art_beside::source_of(&pool, &asked)
+    }))
+    .await;
+    let Ok(Ok(Some(source))) = found else {
+        return path.exists();
+    };
     let lock = state.art_refills.lock_for(&url);
     let _held = lock.lock().await;
+    if path.exists() {
+        return true;
+    }
     let pool = state.db.clone();
     let cached = tokio::task::spawn_blocking(kroma_perf::carry(move || {
-        let Ok(Some(source)) = db::art_beside::source_of(&pool, &url) else {
-            return path.exists();
-        };
         let width = art_beside::max_width(&source.role);
         let cached = image::cache_picture_beside(Path::new(&source.path), &path, width);
         if !cached {
@@ -90,3 +157,6 @@ async fn refill_portrait(state: &SharedState, url: String) -> bool {
     }));
     cached.await.unwrap_or(false)
 }
+
+#[cfg(test)]
+mod tests;

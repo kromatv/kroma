@@ -94,6 +94,36 @@ fn a_provider_address_that_is_not_an_image_stays_as_it_was() {
     assert_eq!(rewrite(KEY, document).as_deref(), Some(document));
 }
 
+#[test]
+fn a_provider_image_echoed_in_a_text_member_is_not_signed() {
+    let document = r#"{"query":"https://image.tmdb.org/t/p/original/aBc123.jpg","name":"https://image.tmdb.org/t/p/w342/aBc123.jpg"}"#;
+
+    assert_eq!(rewrite(KEY, document).as_deref(), Some(document));
+}
+
+#[test]
+fn an_art_member_spelled_inside_an_echoed_text_is_not_signed() {
+    let document = r#"{"query":"x\",\"posterUrl\":\"https://image.tmdb.org/t/p/w342/a1.jpg"}"#;
+
+    assert_eq!(rewrite(KEY, document).as_deref(), Some(document));
+}
+
+#[test]
+fn a_provider_image_followed_by_more_text_is_not_signed() {
+    let document = r#"{"posterUrl":"https://image.tmdb.org/t/p/w342/a1.jpg and more"}"#;
+
+    assert_eq!(rewrite(KEY, document).as_deref(), Some(document));
+}
+
+#[test]
+fn an_art_member_in_an_array_or_spaced_out_is_signed() {
+    let document = r#"[{"url": "https://image.tmdb.org/t/p/w342/a1.jpg"}, {"still_url" : "https://image.tmdb.org/t/p/w300/b2.jpg"}]"#;
+
+    let rewritten = rewrite(KEY, document).unwrap();
+
+    assert!(!rewritten.contains("image.tmdb.org"));
+}
+
 #[tokio::test]
 async fn an_image_is_downloaded_once_and_then_read_from_disk() {
     let dir = kroma_testing::temp_dir("remote-art-fetch");

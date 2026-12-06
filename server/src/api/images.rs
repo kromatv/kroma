@@ -34,6 +34,8 @@ const IMAGE_WIDTHS: [u32; 7] = [160, 240, 320, 480, 780, 960, 1280];
 
 const WIDEST_IMAGE: u32 = IMAGE_WIDTHS[IMAGE_WIDTHS.len() - 1];
 
+const LONGEST_IMAGE_NAME: usize = 128;
+
 // Past the widest bucket there is nothing sharper to serve, so the ask is
 // capped instead of falling through to the master: one rendition, one URL.
 fn bucket_for(width: u32) -> u32 {
@@ -60,6 +62,7 @@ pub async fn image(
 ) -> Response {
     // Reject anything but a simple cache filename (no path traversal).
     let safe = !name.is_empty()
+        && name.len() <= LONGEST_IMAGE_NAME
         && !name.contains("..")
         && name
             .bytes()
