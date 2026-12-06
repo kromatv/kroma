@@ -131,6 +131,15 @@ impl Pool {
         self.idle.lock().unwrap_or_else(PoisonError::into_inner).push(parked);
     }
 
+    pub(super) fn held(&self) -> (usize, usize) {
+        let idle = self.idle.lock().unwrap_or_else(PoisonError::into_inner);
+        let bytes = idle
+            .iter()
+            .map(|parked| parked.instance.memory_bytes())
+            .sum();
+        (idle.len(), bytes)
+    }
+
     fn lost(&self, role: Role, error: &kroma_wasm_host::HostError) -> String {
         if role == Role::Primary {
             self.primary_up.store(false, Ordering::Release);

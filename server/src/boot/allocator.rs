@@ -21,3 +21,16 @@ pub fn spawn_collector() {
         tracing::warn!(%error, "the allocator's collector did not start");
     }
 }
+
+/// What mimalloc holds committed from the system, now and at its peak, in bytes.
+pub fn committed() -> (usize, usize) {
+    let mut info = [0_usize; 8];
+    let [elapsed, user, system, rss, peak_rss, commit, peak, faults] = &mut info;
+    // SAFETY: mi_process_info writes only into the eight integers, which outlive the call.
+    unsafe {
+        libmimalloc_sys::mi_process_info(
+            elapsed, user, system, rss, peak_rss, commit, peak, faults,
+        );
+    }
+    (*commit, *peak)
+}

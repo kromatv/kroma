@@ -49,7 +49,7 @@ mod watch;
 pub use actions::ModuleActions;
 #[cfg(unix)]
 pub use asked::{Asked, AskedSink};
-pub use component::{FolderRoots, Folders};
+pub use component::{FolderRoots, Folders, ModuleMemory};
 pub use endpoint::Endpoint;
 pub use frontend::Frontend;
 pub use host_api::host_router;

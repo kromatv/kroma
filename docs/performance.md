@@ -80,6 +80,24 @@ jq -c 'select(.type == "segment" and (.flags | index("full_scan")))' perf.jsonl
 A span's origin is the `file:line` of the function. A statement has none: search
 the repository for a distinctive fragment of its label.
 
+## Memory
+
+`GET /api/admin/performance/memory` says what holds the server's memory: the
+process as the kernel counts it (resident, swapped, its resident peak, its
+threads; Linux only), what the allocator has committed from the system, what
+SQLite holds, and each running module's WebAssembly memory, the largest first.
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" \
+  "https://kroma.example/api/admin/performance/memory"
+```
+
+A module counts its instances waiting for a call. An instance keeps all the
+linear memory it grew to until it is dropped: a worker after a minute idle, the
+primary when the module stops. Memory the server swapped out costs a request
+that touches it a read from the swap device, which is how a route that runs no
+slow statement still takes a second on a NAS short of memory.
+
 ## Putting your code in the reports
 
 A function in a `kroma*` crate:
