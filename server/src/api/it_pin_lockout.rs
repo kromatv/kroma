@@ -228,3 +228,70 @@ async fn a_gate_that_cannot_reach_the_record_refuses_rather_than_guessing() {
     assert_eq!(uncounted, StatusCode::INTERNAL_SERVER_ERROR);
     assert_eq!(unread, StatusCode::INTERNAL_SERVER_ERROR);
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_burst_of_wrong_guesses_at_the_profile_switch_checks_no_more_than_the_allowance() {
+    let t = test_app();
+    let (uid, _token) = member(&t, "pinburst").await;
+    let access = seed_access_token(&t.state, &uid, false);
+
+    let burst: Vec<_> = (0..20)
+        .map(|n| {
+            let guess = json!({ "accessToken": access, "pin": format!("{}", 5000 + n) });
+            let app = t.app.clone();
+            tokio::spawn(async move {
+                send(&app, "POST", "/api/auth/token", None, Some(guess))
+                    .await
+                    .0
+            })
+        })
+        .collect();
+    let mut statuses = Vec::new();
+    for request in burst {
+        statuses.push(request.await.expect("a guess finished"));
+    }
+
+    let checked = statuses
+        .iter()
+        .filter(|s| **s == StatusCode::UNAUTHORIZED)
+        .count();
+    assert_eq!(checked, 4, "{statuses:?}");
+    assert!(
+        statuses
+            .iter()
+            .all(|s| [StatusCode::UNAUTHORIZED, StatusCode::TOO_MANY_REQUESTS].contains(s))
+    );
+    assert_eq!(crate::db::pin_attempts(&t.state.db, &uid).unwrap().fails, 5);
+}
+
+#[tokio::test]
+async fn wrong_current_pins_when_changing_the_pin_count_towards_the_cooldown() {
+    let t = test_app();
+    let (_uid, token) = member(&t, "pinrotate").await;
+    let change = json!({ "pin": "4321", "current": WRONG });
+
+    for _ in 0..4 {
+        send(
+            &t.app,
+            "PATCH",
+            "/api/auth/me/pin",
+            Some(&token),
+            Some(change.clone()),
+        )
+        .await;
+    }
+    let (fifth, _) = send(
+        &t.app,
+        "PATCH",
+        "/api/auth/me/pin",
+        Some(&token),
+        Some(change),
+    )
+    .await;
+
+    assert_eq!(fifth, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(
+        verify(&t, &token, PIN).await.0,
+        StatusCode::TOO_MANY_REQUESTS
+    );
+}

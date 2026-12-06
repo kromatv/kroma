@@ -179,13 +179,9 @@ async fn enforce_pin_gate(
                 .into_response());
         }
         (Some(pin), Some(hash)) => {
-            if !auth::verify_password(pin, hash) {
-                let locked = pin::record_fail(state, &user.id).await?;
-                if locked > 0 {
-                    return Err(pin::locked_response(loc, locked));
-                }
-                return Err(lerr(loc, StatusCode::UNAUTHORIZED, "auth.pinIncorrect"));
-            }
+            pin::guess(state, &user.id, || auth::verify_password(pin, hash))
+                .await?
+                .refusing(loc, "auth.pinIncorrect")?;
         }
     }
     pin::reset(state, &user.id).await;

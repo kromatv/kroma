@@ -27,30 +27,43 @@ pub fn pin_attempts(pool: &Pool, user_id: &str) -> Result<PinAttempts> {
     Ok(recorded.unwrap_or_default())
 }
 
-/// Counts one wrong guess, arming the cooldown until `locked_until` once the
-/// count reaches `max_fails`, and answers with the account's standing after it.
+/// The gate's rule for one guess: how many wrong ones it allows, the unix
+/// second it is now, and the second a cooldown armed now runs out.
+#[derive(Debug, Clone, Copy)]
+pub struct PinRule {
+    pub max_fails: i64,
+    pub now: i64,
+    pub locked_until: i64,
+}
+
+/// Spends one guess before it is checked and answers with the account's
+/// standing after it, or `None` while a cooldown runs, when the guess must not
+/// be checked at all. A right guess is expected to clear the record.
 ///
-/// One statement, so two guesses in flight cannot both read the same count and
-/// write it back. A guess that arrives after a cooldown has run out counts on
-/// top of the old ones and re-arms immediately.
-pub fn record_pin_fail(
+/// One statement, so guesses in flight together each take their own place in
+/// the allowance. The one that reaches `max_fails` arms the cooldown and is
+/// still checked; one that arrives after a cooldown ran out counts on top of
+/// the old ones and re-arms it.
+pub fn reserve_pin_attempt(
     pool: &Pool,
     user_id: &str,
-    max_fails: i64,
-    locked_until: i64,
-) -> Result<PinAttempts> {
+    rule: PinRule,
+) -> Result<Option<PinAttempts>> {
     let conn = pool.get()?;
-    let recorded = conn.query_row(
-        "INSERT INTO pin_attempts (user_id, fails, locked_until) \
-         VALUES (?1, 1, CASE WHEN 1 >= ?3 THEN ?2 ELSE 0 END) \
-         ON CONFLICT(user_id) DO UPDATE SET \
-            fails = fails + 1, \
-            locked_until = CASE WHEN fails + 1 >= ?3 THEN ?2 ELSE locked_until END \
-         RETURNING fails, locked_until",
-        params![user_id, locked_until, max_fails],
-        read_attempts,
-    )?;
-    Ok(recorded)
+    let reserved = conn
+        .query_row(
+            "INSERT INTO pin_attempts (user_id, fails, locked_until) \
+             VALUES (?1, 1, CASE WHEN 1 >= ?2 THEN ?4 ELSE 0 END) \
+             ON CONFLICT(user_id) DO UPDATE SET \
+                fails = fails + 1, \
+                locked_until = CASE WHEN fails + 1 >= ?2 THEN ?4 ELSE locked_until END \
+             WHERE locked_until <= ?3 \
+             RETURNING fails, locked_until",
+            params![user_id, rule.max_fails, rule.now, rule.locked_until],
+            read_attempts,
+        )
+        .optional()?;
+    Ok(reserved)
 }
 
 pub fn clear_pin_attempts(pool: &Pool, user_id: &str) -> Result<()> {
@@ -74,8 +87,17 @@ mod tests {
     use super::*;
     use crate::accounts::test_support::*;
 
-    const MAX_FAILS: i64 = 5;
+    const NOW: i64 = 1_000;
     const UNTIL: i64 = 9_999_999_999;
+    const RULE: PinRule = PinRule {
+        max_fails: 5,
+        now: NOW,
+        locked_until: UNTIL,
+    };
+
+    fn reserve(p: &Pool, uid: &str) -> Option<PinAttempts> {
+        reserve_pin_attempt(p, uid, RULE).unwrap()
+    }
 
     #[test]
     fn an_account_nobody_has_guessed_at_has_nothing_on_record() {
@@ -90,62 +112,92 @@ mod tests {
     fn the_cooldown_arms_on_the_guess_that_reaches_the_limit() {
         let p = pool();
         let u = mk_user(&p, "a@b.c", "alice");
-
-        for expected in 1..MAX_FAILS {
-            let recorded = record_pin_fail(&p, &u.id, MAX_FAILS, UNTIL).unwrap();
-            assert_eq!(recorded.fails, expected);
-            assert_eq!(recorded.locked_until, 0);
+        for _ in 1..RULE.max_fails {
+            reserve(&p, &u.id);
         }
-        let tripped = record_pin_fail(&p, &u.id, MAX_FAILS, UNTIL).unwrap();
 
-        assert_eq!(tripped.fails, MAX_FAILS);
-        assert_eq!(tripped.locked_until, UNTIL);
-        assert_eq!(pin_attempts(&p, &u.id).unwrap(), tripped);
+        let tripped = reserve(&p, &u.id);
+
+        assert_eq!(
+            tripped,
+            Some(PinAttempts {
+                fails: RULE.max_fails,
+                locked_until: UNTIL
+            })
+        );
+        assert_eq!(pin_attempts(&p, &u.id).unwrap(), tripped.unwrap());
+    }
+
+    #[test]
+    fn no_guess_is_spent_while_a_cooldown_runs() {
+        let p = pool();
+        let u = mk_user(&p, "a@b.c", "alice");
+        for _ in 0..RULE.max_fails {
+            reserve(&p, &u.id);
+        }
+
+        let refused = reserve(&p, &u.id);
+
+        assert_eq!(refused, None);
+        assert_eq!(pin_attempts(&p, &u.id).unwrap().fails, RULE.max_fails);
     }
 
     #[test]
     fn a_guess_after_the_cooldown_ran_out_re_arms_it() {
         let p = pool();
         let u = mk_user(&p, "a@b.c", "alice");
-        for _ in 0..MAX_FAILS {
-            record_pin_fail(&p, &u.id, MAX_FAILS, 1).unwrap();
+        let ran_out = PinRule {
+            locked_until: NOW,
+            ..RULE
+        };
+        for _ in 0..RULE.max_fails {
+            reserve_pin_attempt(&p, &u.id, ran_out).unwrap();
         }
 
-        let again = record_pin_fail(&p, &u.id, MAX_FAILS, UNTIL).unwrap();
+        let again = reserve(&p, &u.id);
 
-        assert_eq!(again.fails, MAX_FAILS + 1);
-        assert_eq!(again.locked_until, UNTIL);
+        assert_eq!(
+            again,
+            Some(PinAttempts {
+                fails: RULE.max_fails + 1,
+                locked_until: UNTIL
+            })
+        );
     }
 
     #[test]
     fn clearing_the_record_gives_the_next_guess_the_whole_allowance_back() {
         let p = pool();
         let u = mk_user(&p, "a@b.c", "alice");
-        for _ in 0..MAX_FAILS {
-            record_pin_fail(&p, &u.id, MAX_FAILS, UNTIL).unwrap();
+        for _ in 0..RULE.max_fails {
+            reserve(&p, &u.id);
         }
 
         clear_pin_attempts(&p, &u.id).unwrap();
 
         assert_eq!(pin_attempts(&p, &u.id).unwrap(), PinAttempts::default());
-        let next = record_pin_fail(&p, &u.id, MAX_FAILS, UNTIL).unwrap();
-        assert_eq!(next.fails, 1);
-        assert_eq!(next.locked_until, 0);
+        assert_eq!(
+            reserve(&p, &u.id),
+            Some(PinAttempts {
+                fails: 1,
+                locked_until: 0
+            })
+        );
     }
 
     #[test]
     fn a_cooldown_is_still_standing_when_the_database_is_opened_again() {
         let (first, dir) = pool().into_parts();
         let u = mk_user(&first, "a@b.c", "alice");
-        for _ in 0..MAX_FAILS {
-            record_pin_fail(&first, &u.id, MAX_FAILS, UNTIL).unwrap();
+        for _ in 0..RULE.max_fails {
+            reserve(&first, &u.id);
         }
         drop(first);
 
         let reopened = crate::init(&dir.path().join("kroma.db")).unwrap();
 
         let recorded = pin_attempts(&reopened, &u.id).unwrap();
-        assert_eq!(recorded.fails, MAX_FAILS);
+        assert_eq!(recorded.fails, RULE.max_fails);
         assert_eq!(recorded.locked_until, UNTIL);
     }
 
@@ -153,7 +205,7 @@ mod tests {
     fn a_deleted_account_takes_its_guesses_with_it() {
         let p = pool();
         let u = mk_user(&p, "a@b.c", "alice");
-        record_pin_fail(&p, &u.id, MAX_FAILS, UNTIL).unwrap();
+        reserve(&p, &u.id);
 
         p.get()
             .unwrap()
