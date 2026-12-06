@@ -105,11 +105,13 @@ impl JobManager {
         self.again.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Requests cancellation of every running job; each observes its flag at the
-    /// next poll tick, so poll [`running_count`](Self::running_count) for the drain.
-    pub fn cancel_all(&self) {
+    /// Cancels every running job because the server is stopping: each run ends
+    /// `cancelled` with the restart as its error, so the next boot takes up the
+    /// pipeline stages among them. Each job observes its flag at the next poll
+    /// tick, so poll [`running_count`](Self::running_count) for the drain.
+    pub fn interrupt_all(&self) {
         for handle in self.running.read().unwrap().values() {
-            handle.request_cancel();
+            handle.interrupt();
         }
     }
 
