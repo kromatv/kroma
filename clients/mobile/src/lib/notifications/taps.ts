@@ -3,10 +3,10 @@
 // A body tap opens the app at the linked screen; an action-button tap may not
 // (`opensAppToForeground: false`). Approving a request from the lock screen
 // must not launch the app. APNs only shows pre-registered button labels, so
-// what each button does rides in the payload instead.
+// the payload names the action each button stands for.
 
 import type { KromaClient } from '@kromatv/client';
-import { NotificationId } from '@kromatv/client/notifications';
+import type { NotificationAction, NotificationId } from '@kromatv/client/notifications';
 import type * as Notifications from 'expo-notifications';
 import { z } from 'zod';
 
@@ -57,8 +57,9 @@ const REVIEW_HREF = /^\/api\/requests\/[\w-]+\/(?:approve|deny)$/;
 const MODULE_HREF = /^\/api\/module\/[\w.~-]+(?:\/[\w.~-]+)+$/;
 const DOT_SEGMENT = /\/\.+(?:\/|$)/;
 
-function isOneTap(action: PushAction): boolean {
-  if (action.method.toUpperCase() !== 'POST' || DOT_SEGMENT.test(action.href)) {
+function isOneTap(action: NotificationAction): boolean {
+  const method = action.method ?? 'POST';
+  if (action.kind !== 'api' || method.toUpperCase() !== 'POST' || DOT_SEGMENT.test(action.href)) {
     return false;
   }
   return REVIEW_HREF.test(action.href) || MODULE_HREF.test(action.href);
@@ -72,31 +73,58 @@ function jsonOrNull(raw: string): unknown {
   }
 }
 
+interface ListedAction {
+  id: NotificationId;
+  action: NotificationAction;
+}
+
+async function listedAction(
+  client: KromaClient,
+  data: PushData,
+  tapped: string,
+): Promise<ListedAction | null> {
+  if (!data.id || !data.actions.some((a) => a.id === tapped)) {
+    return null;
+  }
+  const { notifications } = await client.notifications.list();
+  const row = notifications.find((n) => n.id === data.id);
+  const action = row?.actions.find((a) => a.id === tapped);
+  return row && action ? { id: row.id, action } : null;
+}
+
+async function ranInBackground(
+  client: KromaClient,
+  data: PushData,
+  tapped: string,
+): Promise<boolean> {
+  try {
+    const listed = await listedAction(client, data, tapped);
+    if (!listed || !isOneTap(listed.action)) {
+      return false;
+    }
+    await client.notifications.runAction(listed.action);
+    await client.notifications.interacted(listed.id).catch(() => undefined);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Act on a tap. Returns the route to navigate to, or `null` when the tap needs
  * no navigation: an action that ran in the background, or a link with no phone
- * screen. A button runs only when it POSTs to a request review or to a route
- * under `/api/module/`; any other button opens the app instead.
+ * screen. A button runs the action the signed-in server lists under the same
+ * id on the same notification, never the one the push carries, and only when
+ * it POSTs to a request review or to a route under `/api/module/`; any other
+ * button opens the app instead.
  */
 export async function handleTap(
   response: Notifications.NotificationResponse,
   client: KromaClient,
 ): Promise<string | null> {
   const data = pushData(response.notification);
-  const action = data.actions.find((a) => a.id === response.actionIdentifier);
-
-  if (action && isOneTap(action)) {
-    try {
-      await client.notifications.runAction(action);
-      if (data.id) {
-        await client.notifications.interacted(NotificationId.parse(data.id)).catch(() => undefined);
-      }
-      return null;
-    } catch {
-      // Offline, or already reviewed by someone else: open the app so it can
-      // be finished by hand rather than silently swallowing the tap.
-    }
+  if (await ranInBackground(client, data, response.actionIdentifier)) {
+    return null;
   }
-
   return subjectRoute(data.subject) ?? mobileRoute(data.link);
 }

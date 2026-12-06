@@ -3,7 +3,7 @@
 // button into a dead tap that looks like a server problem.
 
 import { BEARER, recordingClient } from '@kromatv/client/test';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { handleTap, pushData } from './taps';
 
 type Notification = Parameters<typeof pushData>[0];
@@ -76,107 +76,172 @@ describe('pushData', () => {
   });
 });
 
+const REVIEW = {
+  id: 'approve',
+  label: 'Approve',
+  kind: 'api',
+  method: 'POST',
+  href: '/api/requests/r1/approve',
+};
+
+const PAUSE_ALL = { ...APPROVE, href: '/api/module/tv.kroma.torrents/downloads/pause-all' };
+
+function row(actions: unknown[]) {
+  return {
+    id: 'n1',
+    category: 'requests',
+    event: 'request.submitted',
+    title: 'New request',
+    body: 'Dune',
+    actions,
+    read: false,
+    createdAt: 0,
+  };
+}
+
+function serverListing(rows: unknown[], failing: { path?: string } = {}) {
+  return recordingClient(
+    (url, init) => {
+      if (failing.path && url.endsWith(failing.path)) {
+        return { ok: false, status: 500, json: { error: 'boom' } };
+      }
+      return (init?.method ?? 'GET') === 'GET' ? { json: { notifications: rows, unread: 1 } } : {};
+    },
+    { authToken: BEARER },
+  );
+}
+
+function sent(calls: { method: string; path: string }[]): string[] {
+  return calls.filter((c) => c.method !== 'GET').map((c) => `${c.method} ${c.path}`);
+}
+
 describe('handleTap', () => {
-  it('runs the matching action and does not navigate', async () => {
-    const client = { notifications: { runAction: vi.fn().mockResolvedValue(undefined) } };
+  it('runs the action the server lists for the tapped button and does not navigate', async () => {
+    const { client, calls } = serverListing([row([REVIEW])]);
+
     const route = await handleTap(
-      response({ link: '/admin/requests', actions: [APPROVE] }, 'approve'),
-      client as never,
+      response({ id: 'n1', link: '/admin/requests', actions: [APPROVE] }, 'approve'),
+      client,
     );
-    expect(client.notifications.runAction).toHaveBeenCalledWith(APPROVE);
-    // Approving from the lock screen must not drag the app to the foreground.
+
+    expect(sent(calls)).toEqual(['POST /requests/r1/approve', 'POST /notifications/n1/interacted']);
     expect(route).toBeNull();
   });
 
-  it('records that the action was pressed on the row it came from', async () => {
-    const client = {
-      notifications: {
-        runAction: vi.fn().mockResolvedValue(undefined),
-        interacted: vi.fn().mockResolvedValue(undefined),
-      },
-    };
+  it('runs what the signed-in server lists, never the href the push carries', async () => {
+    const { client, calls } = serverListing([row([REVIEW])]);
 
-    await handleTap(response({ id: 'n1', actions: [APPROVE] }, 'approve'), client as never);
+    await handleTap(response({ id: 'n1', actions: [PAUSE_ALL] }, 'approve'), client);
 
-    expect(client.notifications.interacted).toHaveBeenCalledWith('n1');
+    expect(sent(calls)).toEqual(['POST /requests/r1/approve', 'POST /notifications/n1/interacted']);
+  });
+
+  it('opens the app and sends nothing when the server lists no such button on that notification', async () => {
+    const { client, calls } = serverListing([row([])]);
+
+    const route = await handleTap(
+      response({ id: 'n1', link: '/movie/ab12', actions: [PAUSE_ALL] }, 'approve'),
+      client,
+    );
+
+    expect(sent(calls)).toEqual([]);
+    expect(route).toBe('/item/ab12');
+  });
+
+  it('opens the app and sends nothing when the signed-in server has no such notification', async () => {
+    const { client, calls } = serverListing([]);
+
+    const route = await handleTap(
+      response({ id: 'n1', link: '/movie/ab12', actions: [APPROVE] }, 'approve'),
+      client,
+    );
+
+    expect(sent(calls)).toEqual([]);
+    expect(route).toBe('/item/ab12');
+  });
+
+  it('asks nothing of the server for a push that names no notification', async () => {
+    const { client, calls } = serverListing([row([REVIEW])]);
+
+    const route = await handleTap(
+      response({ link: '/movie/ab12', actions: [APPROVE] }, 'approve'),
+      client,
+    );
+
+    expect(calls).toEqual([]);
+    expect(route).toBe('/item/ab12');
   });
 
   it('still settles the tap when the server cannot record the press', async () => {
-    const client = {
-      notifications: {
-        runAction: vi.fn().mockResolvedValue(undefined),
-        interacted: vi.fn().mockRejectedValue(new Error('404')),
-      },
-    };
+    const { client } = serverListing([row([REVIEW])], { path: '/interacted' });
 
-    const route = await handleTap(
-      response({ id: 'n1', actions: [APPROVE] }, 'approve'),
-      client as never,
-    );
+    const route = await handleTap(response({ id: 'n1', actions: [APPROVE] }, 'approve'), client);
 
     expect(route).toBeNull();
   });
 
   it('falls back to opening the app when the action fails', async () => {
-    const client = {
-      notifications: { runAction: vi.fn().mockRejectedValue(new Error('offline')) },
-    };
+    const { client } = serverListing([row([REVIEW])], { path: '/approve' });
+
     const route = await handleTap(
-      response({ link: '/movie/ab12', actions: [APPROVE] }, 'approve'),
-      client as never,
+      response({ id: 'n1', link: '/movie/ab12', actions: [APPROVE] }, 'approve'),
+      client,
     );
-    // Better to let the user finish by hand than to swallow the tap.
+
+    expect(route).toBe('/item/ab12');
+  });
+
+  it('falls back to opening the app when the server cannot be asked', async () => {
+    const { client, calls } = serverListing([], { path: '/notifications' });
+
+    const route = await handleTap(
+      response({ id: 'n1', link: '/movie/ab12', actions: [APPROVE] }, 'approve'),
+      client,
+    );
+
+    expect(sent(calls)).toEqual([]);
     expect(route).toBe('/item/ab12');
   });
 
   it('navigates on a body tap, translating the web link', async () => {
-    const client = { notifications: { runAction: vi.fn() } };
-    // expo uses this identifier for "the notification itself was tapped".
+    const { client, calls } = serverListing([row([REVIEW])]);
+
     const route = await handleTap(
       response(
-        { link: '/watch/ef56', actions: [APPROVE] },
+        { id: 'n1', link: '/watch/ef56', actions: [APPROVE] },
         'expo.modules.notifications.actions.DEFAULT',
       ),
-      client as never,
+      client,
     );
-    expect(client.notifications.runAction).not.toHaveBeenCalled();
+
+    expect(calls).toEqual([]);
     expect(route).toBe('/player/ef56');
   });
 
   it('does not navigate when the link has no phone screen', async () => {
-    const client = { notifications: { runAction: vi.fn() } };
-    const route = await handleTap(response({ link: '/admin/reports' }, 'default'), client as never);
+    const { client } = serverListing([]);
+
+    const route = await handleTap(response({ link: '/admin/reports' }, 'default'), client);
+
     expect(route).toBeNull();
   });
 
   it('opens what the push is about rather than where it says it points', async () => {
-    const client = { notifications: { runAction: vi.fn() } };
+    const { client } = serverListing([]);
 
     const route = await handleTap(
       response({ subject: { kind: 'show', id: 'shw' }, link: '/requests' }, 'default'),
-      client as never,
+      client,
     );
 
     expect(route).toBe('/show/shw');
   });
 
   it('ignores an action id the payload does not describe', async () => {
-    const client = { notifications: { runAction: vi.fn() } };
-    const route = await handleTap(
-      response({ link: '/movie/ab12', actions: [APPROVE] }, 'deny'),
-      client as never,
-    );
-    // No href for `deny` in this payload: open the app rather than guess one.
-    expect(client.notifications.runAction).not.toHaveBeenCalled();
-    expect(route).toBe('/item/ab12');
-  });
-
-  it('opens the app instead of sending a button that is not a one-tap route', async () => {
-    const { client, calls } = recordingClient(undefined, { authToken: BEARER });
-    const admin = { id: 'approve', method: 'DELETE', href: '/api/admin/users/u2' };
+    const { client, calls } = serverListing([row([REVIEW])]);
 
     const route = await handleTap(
-      response({ link: '/movie/ab12', actions: [admin] }, 'approve'),
+      response({ id: 'n1', link: '/movie/ab12', actions: [APPROVE] }, 'deny'),
       client,
     );
 
@@ -185,41 +250,70 @@ describe('handleTap', () => {
   });
 
   it.each([
-    ['a POST to an admin route', 'POST', '/api/admin/server/restart'],
-    ['a review button that deletes', 'DELETE', '/api/requests/r1/approve'],
-    ['a review id that climbs', 'POST', '/api/requests/../approve'],
-    ['a module route that climbs out', 'POST', '/api/module/tv.kroma.vpn/../../admin/users'],
-    ['a module route with a query', 'POST', '/api/module/tv.kroma.vpn/connect?then=x'],
-  ])('sends nothing for %s', async (_, method, href) => {
-    const { client, calls } = recordingClient();
+    { name: 'a button that only links', kind: 'link', method: 'POST', href: REVIEW.href },
+    {
+      name: 'an admin route that deletes',
+      kind: 'api',
+      method: 'DELETE',
+      href: '/api/admin/users/u2',
+    },
+    {
+      name: 'a POST to an admin route',
+      kind: 'api',
+      method: 'POST',
+      href: '/api/admin/server/restart',
+    },
+    { name: 'a review button that deletes', kind: 'api', method: 'DELETE', href: REVIEW.href },
+    {
+      name: 'a review id that climbs',
+      kind: 'api',
+      method: 'POST',
+      href: '/api/requests/../approve',
+    },
+    {
+      name: 'a module route that climbs out',
+      kind: 'api',
+      method: 'POST',
+      href: '/api/module/tv.kroma.vpn/../../admin/users',
+    },
+    {
+      name: 'a module route with a query',
+      kind: 'api',
+      method: 'POST',
+      href: '/api/module/tv.kroma.vpn/connect?then=x',
+    },
+  ])('opens the app and sends nothing for $name', async ({ kind, method, href }) => {
+    const { client, calls } = serverListing([row([{ ...REVIEW, kind, method, href }])]);
 
-    await handleTap(response({ actions: [{ id: 'approve', method, href }] }, 'approve'), client);
+    const route = await handleTap(
+      response({ id: 'n1', link: '/movie/ab12', actions: [APPROVE] }, 'approve'),
+      client,
+    );
 
-    expect(calls).toEqual([]);
+    expect(sent(calls)).toEqual([]);
+    expect(route).toBe('/item/ab12');
   });
 
-  it('still sends the approve button as one POST with the session', async () => {
-    const { client, calls } = recordingClient(undefined, { authToken: BEARER });
+  it('sends the approve button as one POST with the session', async () => {
+    const { client, calls } = serverListing([row([REVIEW])]);
 
-    const route = await handleTap(response({ actions: [APPROVE] }, 'approve'), client);
+    await handleTap(response({ id: 'n1', actions: [APPROVE] }, 'approve'), client);
 
-    expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual(['POST /requests/r1/approve']);
-    expect(calls[0]?.headers.get('authorization')).toBe(`Bearer ${BEARER}`);
-    expect(route).toBeNull();
+    expect(calls[1]?.headers.get('authorization')).toBe(`Bearer ${BEARER}`);
   });
 
   it('sends a POST to a route under a module', async () => {
-    const { client, calls } = recordingClient();
-    const retry = {
-      id: 'retry',
-      method: 'POST',
-      href: '/api/module/tv.kroma.torrents/jobs/7/retry',
-    };
+    const retry = { ...REVIEW, id: 'retry', href: '/api/module/tv.kroma.torrents/jobs/7/retry' };
+    const { client, calls } = serverListing([row([retry])]);
 
-    await handleTap(response({ actions: [retry] }, 'retry'), client);
+    await handleTap(
+      response({ id: 'n1', actions: [{ ...retry, label: undefined }] }, 'retry'),
+      client,
+    );
 
-    expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual([
+    expect(sent(calls)).toEqual([
       'POST /module/tv.kroma.torrents/jobs/7/retry',
+      'POST /notifications/n1/interacted',
     ]);
   });
 });
