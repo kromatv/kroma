@@ -1,0 +1,6 @@
+{
+  "homeReach.allow": "허용",
+  "homeReach.decline": "허용 안 함",
+  "homeReach.message": "서버의 {module} 모듈이 이 TV를 통해 이 집 네트워크의 {host}에 요청을 보내려고 합니다. 허용하면 다음부터는 묻지 않고 보냅니다.",
+  "homeReach.title": "{module}이(가) 이 집의 기기에 접근하도록 허용할까요?"
+}

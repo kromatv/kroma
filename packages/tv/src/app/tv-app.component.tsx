@@ -43,6 +43,8 @@ import { useCatalogue } from '#tv/app/use-catalogue.hook';
 import { useOwnerRoad } from '#tv/app/use-owner-road.hook';
 import { useRouteGuards } from '#tv/app/use-route-guards.hook';
 import { useScreenResponder } from '#tv/app/use-screen-responder.hook';
+import type { HomeRequest } from '#tv/app/lan-responder';
+import { HomeConsentProvider, useHomeReach } from '#tv/app/use-home-reach.hook';
 import { type VoiceSearchBackend, VoiceSearchProvider } from '#tv/app/voice-search';
 import { HandoffBeaconProvider } from '#tv/features/accounts/handoff-beacon-provider.component';
 import { CastReceiverProvider } from '#tv/features/cast/cast-receiver-provider.component';
@@ -80,6 +82,9 @@ export interface TvAppProps {
    * address, its address on the network, its own app id), so it can be brought
    * back once it is off. A shell that cannot read any of it leaves this out. */
   wake?: WakeHintSource;
+  /** How this set makes a request to a device of its home for a module, when
+   * its shell can. Without it no module lists this television. */
+  homeRequest?: HomeRequest | null;
 }
 
 // Module scope, so the remote is wired before the first screen renders.
@@ -115,6 +120,7 @@ export function TvApp({
   lan,
   deviceName,
   wake,
+  homeRequest,
   playback,
 }: Readonly<TvAppProps>) {
   const storage = useDeviceStore();
@@ -138,6 +144,7 @@ export function TvApp({
   const searchRequests = suppliedSearchRequests ?? ownedSearchRequests;
   const name = useDeviceName(deviceName, platform);
   useScreenResponder(events, { screenId: identity(), name, platform });
+  const homeConsent = useHomeReach(events, homeRequest, client);
   const screens = useMemo(
     () => ({ ...SCREENS, player: playback.Player, trailer: playback.Trailer }),
     [playback.Player, playback.Trailer],
@@ -197,7 +204,9 @@ export function TvApp({
                               (see @kromatv/ui lib/overlay-host). */}
                                                   <OverlayHost>
                                                     <ServerOwnerProvider client={client}>
-                                                      <TvRouterGuard />
+                                                      <HomeConsentProvider value={homeConsent}>
+                                                        <TvRouterGuard />
+                                                      </HomeConsentProvider>
                                                     </ServerOwnerProvider>
                                                     {/* Above the router so notices survive a screen
                                 change; they never take focus. */}

@@ -1,0 +1,6 @@
+{
+  "homeReach.allow": "Cho phép",
+  "homeReach.decline": "Không cho phép",
+  "homeReach.message": "Mô-đun {module} trên máy chủ của bạn muốn TV này gửi yêu cầu đến {host} trong mạng của ngôi nhà này. Nếu bạn cho phép, mô-đun có thể làm lại mà không hỏi nữa.",
+  "homeReach.title": "Cho phép {module} kết nối với một thiết bị trong nhà này?"
+}

@@ -1,0 +1,6 @@
+{
+  "homeReach.allow": "Erlauben",
+  "homeReach.decline": "Nicht erlauben",
+  "homeReach.message": "Das Modul {module} auf deinem Server bittet diesen Fernseher, Anfragen an {host} im Netzwerk dieses Zuhauses zu senden. Wenn du es erlaubst, kann es das künftig ohne Rückfrage tun.",
+  "homeReach.title": "Darf {module} ein Gerät in diesem Zuhause erreichen?"
+}

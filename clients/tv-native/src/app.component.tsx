@@ -29,6 +29,7 @@ import { LogBox, Platform } from 'react-native';
 LogBox.ignoreAllLogs(true);
 
 import { lanBeacon } from '@kromatv/lan-beacon';
+import { pinnedRequest } from '@kromatv/lan-reach';
 import { useEffect, useState } from 'react';
 import { decoderFrameLimits, localAddress } from '../modules/device-hardware';
 import { browseForServers } from '../modules/server-discovery';
@@ -50,6 +51,7 @@ import { nativeWakeHint } from './wake-hint';
 const DEVICE_NAME: DeviceNameSource = { get: () => Device.deviceName };
 const WAKE_HINT: WakeHintSource = () =>
   Promise.resolve(nativeWakeHint({ expoConfig: Constants.expoConfig, address: localAddress() }));
+const HOME_REQUEST = pinnedRequest();
 // How large a picture this set's decoders take, which decides whether a title
 // direct-plays at all. Every other client guesses from the codec alone, and a
 // television that stops at 1080p answers a 4K file with a slideshow.
@@ -140,6 +142,7 @@ export function App() {
           lan={lanBeacon ?? undefined}
           deviceName={DEVICE_NAME}
           wake={WAKE_HINT}
+          homeRequest={HOME_REQUEST}
           playback={NATIVE_PLAYBACK}
         />
       </TvStage>

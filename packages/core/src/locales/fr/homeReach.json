@@ -1,0 +1,6 @@
+{
+  "homeReach.allow": "Autoriser",
+  "homeReach.decline": "Refuser",
+  "homeReach.message": "Le module {module} de votre serveur demande à ce téléviseur d'envoyer des requêtes à {host}, sur le réseau de cette maison. Si vous acceptez, il pourra le refaire sans redemander.",
+  "homeReach.title": "Laisser {module} joindre un appareil de cette maison ?"
+}

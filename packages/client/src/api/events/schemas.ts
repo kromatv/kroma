@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { CastCommand, CastReceiver, CastState } from '../cast';
 import { ScreenRequest } from '../diagnostics';
 import { JobKey, JobRunId } from '../jobs';
+import { LanRequest } from '../lan';
 import { ItemId, ShowId } from '../media';
 import { ModuleId } from '../modules';
 import { NotificationId } from '../notifications';
@@ -50,6 +51,7 @@ export const ServerEvent = z.discriminatedUnion('type', [
   }),
   frame('cast.command', { receiverId: z.string(), seq: z.number(), command: CastCommand }),
   ScreenRequest,
+  LanRequest,
   frame('settings.updated', {}),
   frame('job.started', { key: JobKey, runId: JobRunId }),
   frame('job.progress', { key: JobKey, runId: JobRunId, ...progress }),

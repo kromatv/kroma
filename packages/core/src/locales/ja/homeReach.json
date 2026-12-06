@@ -1,0 +1,6 @@
+{
+  "homeReach.allow": "許可",
+  "homeReach.decline": "許可しない",
+  "homeReach.message": "サーバーのモジュール「{module}」が、このテレビからこの家のネットワーク上の {host} にリクエストを送るよう求めています。許可すると、次回からは確認なしで送信します。",
+  "homeReach.title": "「{module}」にこの家の機器へのアクセスを許可しますか？"
+}

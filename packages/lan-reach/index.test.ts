@@ -87,6 +87,7 @@ describe('the packet', () => {
 
 describe('a request to a device on the network', () => {
   const KEY = 'sha256//bptqSjgtTL0C5TvykrBiTr1t9/tLbhkTbcKOO5qGXwc=';
+  const CONFIG = 'https://192.168.1.20/api/config';
 
   it('is made by the native half', async () => {
     const { pinnedRequest } = await load();
@@ -102,7 +103,32 @@ describe('a request to a device on the network', () => {
       method: 'GET',
       withinMs: 3000,
     });
-    expect(answer).toEqual({ status: 200, body: '{}', key: 'sha256//key' });
+    expect(answer).toEqual({ answer: { status: 200, body: '{}', key: 'sha256//key' } });
+  });
+
+  it('ends on another key when the device shows one', async () => {
+    native.request.mockRejectedValueOnce(
+      Object.assign(new Error('The device showed another key'), { code: 'ERR_OTHER_KEY' }),
+    );
+    const { pinnedRequest } = await load();
+
+    const outcome = await pinnedRequest()?.({
+      url: CONFIG,
+      method: 'GET',
+      key: KEY,
+      withinMs: 3000,
+    });
+
+    expect(outcome).toEqual({ failure: 'otherKey' });
+  });
+
+  it('ends unreachable on any other refusal', async () => {
+    native.request.mockRejectedValueOnce(new Error('Connection refused'));
+    const { pinnedRequest } = await load();
+
+    const outcome = await pinnedRequest()?.({ url: CONFIG, method: 'GET', withinMs: 3000 });
+
+    expect(outcome).toEqual({ failure: 'unreachable' });
   });
 
   it('carries its body and the key the device must show', async () => {

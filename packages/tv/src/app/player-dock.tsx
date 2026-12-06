@@ -11,6 +11,7 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { HomeConsentPrompt } from '#tv/app/home-consent-prompt.component';
 
 export interface PlayerDock {
   docked: MediaItem | null;
@@ -68,6 +69,10 @@ export function usePlayerSlot(): PlayerSlotState {
   return slot;
 }
 
+function SlotPrompt({ docked }: Readonly<{ docked: boolean }>) {
+  return docked ? null : <HomeConsentPrompt />;
+}
+
 /** Where the player screen renders, on screen or docked: one tree position for
  * both, so expanding the window finds the same instance. A player route on top
  * wins over the dock and clears it. */
@@ -99,6 +104,7 @@ export function PlayerSlot({
           <FocusScope entryKey={key} active={!slot.docked} bridge={!slot.docked}>
             <ConfirmHost>
               <Screen />
+              <SlotPrompt docked={slot.docked} />
             </ConfirmHost>
           </FocusScope>
         </Suspense>

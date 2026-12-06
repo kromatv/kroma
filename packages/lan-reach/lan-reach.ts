@@ -69,6 +69,19 @@ export interface PinnedAnswer {
   key: string;
 }
 
+/** Why a request came back with no answer: the device showed another key than
+ * the one given, or it could not be reached or read. */
+export type PinnedFailure = 'otherKey' | 'unreachable';
+
+/** How a request ended: what the device answered, or why it did not. */
+export type PinnedOutcome = { answer: PinnedAnswer } | { failure: PinnedFailure };
+
+function failureOf(error: unknown): PinnedFailure {
+  return error instanceof Error && 'code' in error && error.code === 'ERR_OTHER_KEY'
+    ? 'otherKey'
+    : 'unreachable';
+}
+
 /**
  * A way to make an HTTPS request to a private address on this device's network
  * that trusts the key the device's certificate carries, not an authority: the
@@ -76,6 +89,14 @@ export interface PinnedAnswer {
  * out, whichever key the device shows, which the answer reports. Null on a
  * target whose native half cannot make one.
  */
-export function pinnedRequest(): ((request: PinnedRequest) => Promise<PinnedAnswer>) | null {
-  return native?.request?.bind(native) ?? null;
+export function pinnedRequest(): ((request: PinnedRequest) => Promise<PinnedOutcome>) | null {
+  const request = native?.request?.bind(native);
+  if (!request) {
+    return null;
+  }
+  return (asked) =>
+    request(asked).then(
+      (answer) => ({ answer }),
+      (error: unknown) => ({ failure: failureOf(error) }),
+    );
 }

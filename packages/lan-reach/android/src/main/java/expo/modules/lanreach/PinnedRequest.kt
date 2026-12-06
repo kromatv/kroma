@@ -1,6 +1,7 @@
 package expo.modules.lanreach
 
 import android.util.Base64
+import expo.modules.kotlin.exception.CodedException
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.net.URI
@@ -17,7 +18,7 @@ private const val ANSWER_MAX = 1 shl 20
 private const val KEY_PREFIX = "sha256//"
 private val METHODS = setOf("GET", "PUT", "POST", "DELETE")
 
-class OtherKey : Exception("The device showed another key")
+class OtherKey : CodedException("The device showed another key")
 
 class NotAMethod : Exception("Not a method a request may use")
 
