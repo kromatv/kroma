@@ -117,6 +117,32 @@ fn parse_curate_rejects_non_array() {
 }
 
 #[test]
+fn a_reply_cut_short_keeps_the_collections_it_finished() {
+    let reply = r#"[{"title":{"en":"Slow Burn"},"members":["a","b"]},
+        {"title":{"en":"Night {Shift}"},"members":["c","d"]},
+        {"title":{"en":"Heist"},"members":["e","f"#;
+
+    let specs = parse_curate(reply).unwrap();
+
+    let titles: Vec<_> = specs.iter().map(|s| s.title["en"].as_str()).collect();
+    assert_eq!(titles, ["Slow Burn", "Night {Shift}"]);
+}
+
+#[test]
+fn a_reply_cut_inside_its_first_collection_is_still_refused() {
+    let reply = r#"[{"title":{"en":"Slow Burn"},"members":["a","b"],"reason":{"en":"x"#;
+
+    assert!(parse_curate(reply).is_err());
+}
+
+#[test]
+fn a_reply_with_a_broken_collection_before_its_end_is_still_refused() {
+    let reply = r#"[{"title":{"en":"Slow Burn"},"members":["a" "b"]}]"#;
+
+    assert!(parse_curate(reply).is_err());
+}
+
+#[test]
 fn resolve_members_dedups_within_a_collection() {
     // Same id twice in members -> counted once.
     let specs = parse_curate(r#"[{"title":{"en":"Dup"},"members":["a","a","b","c","d","e"]}]"#)
