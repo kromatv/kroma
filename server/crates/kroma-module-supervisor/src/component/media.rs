@@ -1,16 +1,28 @@
 //! The core's media tools, run on a module's behalf on the files it holds.
 
+use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use kroma_media::audio::{self, Pcm, SampleFormat};
 use kroma_wasm_host::{AudioDecode, Media, Preopen, SampleFormat as Asked};
 
-use super::files::is_within;
+use super::files::{is_within, write_whole};
+
+const PRIVATE_TMP: &str = "/tmp";
 
 pub(super) struct ModuleMedia {
     roots: Vec<Preopen>,
+    scratch: PathBuf,
     stopping: AtomicBool,
+}
+
+fn scratch_beside_tmp(roots: &[Preopen]) -> PathBuf {
+    roots
+        .iter()
+        .find(|root| root.guest == PRIVATE_TMP)
+        .and_then(|root| root.host.parent())
+        .map_or_else(std::env::temp_dir, Path::to_path_buf)
 }
 
 fn on_host(path: &str, roots: &[Preopen]) -> PathBuf {
@@ -36,6 +48,7 @@ fn pcm_of(request: &AudioDecode) -> Pcm {
 impl ModuleMedia {
     pub(super) fn new(roots: Vec<Preopen>) -> Self {
         Self {
+            scratch: scratch_beside_tmp(&roots),
             roots,
             stopping: AtomicBool::new(false),
         }
@@ -50,12 +63,16 @@ impl ModuleMedia {
         if !is_within(&path, &self.roots, false) {
             return Err(format!("{asked} is not in a folder this module holds"));
         }
-        if is_within(&path, &self.roots, true) {
+        let real = std::fs::canonicalize(&path).map_err(|error| format!("{asked}: {error}"))?;
+        if !is_within(&real, &self.roots, false) {
+            return Err(format!("{asked} is not in a folder this module holds"));
+        }
+        if is_within(&real, &self.roots, true) {
             return Err(format!(
                 "{asked} is in a folder this module may write, and the host decodes only files it cannot change"
             ));
         }
-        std::fs::canonicalize(&path).map_err(|error| format!("{asked}: {error}"))
+        Ok(real)
     }
 
     fn destination(&self, asked: &str) -> Result<PathBuf, String> {
@@ -71,13 +88,18 @@ impl Media for ModuleMedia {
     fn decode_audio(&self, request: AudioDecode) -> Result<u64, String> {
         let source = self.source(&request.source)?;
         let destination = self.destination(&request.destination)?;
-        audio::decode(
-            &source,
-            request.track,
-            pcm_of(&request),
-            &destination,
-            &|| self.stopping.load(Ordering::Relaxed),
-        )
+        let landing = tempfile::Builder::new()
+            .prefix("kroma-decode-")
+            .tempdir_in(&self.scratch)
+            .map_err(|error| format!("make room for the decoded track: {error}"))?;
+        let decoded = landing.path().join("track.pcm");
+        audio::decode(&source, request.track, pcm_of(&request), &decoded, &|| {
+            self.stopping.load(Ordering::Relaxed)
+        })?;
+        let mut track =
+            File::open(&decoded).map_err(|error| format!("the decoded track: {error}"))?;
+        write_whole(&destination, &self.roots, &mut track)
+            .map_err(|error| format!("{}: {error}", request.destination))
     }
 }
 
@@ -105,7 +127,7 @@ mod tests {
     }
 
     struct Folders {
-        _dir: kroma_testing::TempDir,
+        dir: kroma_testing::TempDir,
         library: PathBuf,
         own: PathBuf,
         tmp: PathBuf,
@@ -128,12 +150,58 @@ mod tests {
             held(&library, &library.to_string_lossy(), false),
         ]);
         Folders {
-            _dir: dir,
+            dir,
             library,
             own,
             tmp,
             media,
         }
+    }
+
+    fn tone_in(folder: &Path) -> PathBuf {
+        let clip = folder.join("tone.wav");
+        let made = std::process::Command::new("ffmpeg")
+            .args(["-v", "error", "-nostdin", "-y"])
+            .args(kroma_primitives::input::generated(
+                "sine=frequency=440:duration=1:sample_rate=44100",
+            ))
+            .arg(&clip)
+            .status()
+            .expect("run ffmpeg");
+        assert!(made.success());
+        clip
+    }
+
+    #[test]
+    fn a_decoded_track_lands_whole_at_the_destination() {
+        let at = folders("media-lands");
+        let tone = tone_in(&at.library);
+
+        let written = at.media.decode_audio(asked(&tone, "/tmp/out.pcm"));
+
+        assert_eq!(written, Ok(64_000));
+        assert_eq!(
+            std::fs::metadata(at.tmp.join("out.pcm")).unwrap().len(),
+            64_000
+        );
+        assert_eq!(std::fs::read_dir(&at.tmp).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn a_link_planted_where_ffmpeg_could_write_is_not_written_through() {
+        let at = folders("media-planted");
+        let tone = tone_in(&at.library);
+        let victim = at.dir.path().join("victim");
+        std::fs::write(&victim, "kept").unwrap();
+        for seq in 0..256 {
+            let name = format!("out.pcm.{}.{seq}.tmp.pcm", std::process::id());
+            std::os::unix::fs::symlink("../victim", at.tmp.join(name)).unwrap();
+        }
+
+        let written = at.media.decode_audio(asked(&tone, "/tmp/out.pcm"));
+
+        assert_eq!(written, Ok(64_000));
+        assert_eq!(std::fs::read(&victim).unwrap(), b"kept");
     }
 
     #[test]
