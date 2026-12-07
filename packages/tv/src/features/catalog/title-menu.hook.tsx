@@ -10,6 +10,7 @@ import {
 import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { TitleMenuHeader } from '#tv/features/catalog/title-menu-header.component';
 import { useTitleActions } from '#tv/features/catalog/use-title-actions.hook';
+import { useSheetBack } from '#tv/shared/sheet-back.hook';
 
 /** The title a held OK opened the menu on. `resume` is a Continue watching
  * tile: a film or an episode the viewer is part way through, `progress` of
@@ -66,10 +67,11 @@ const sDefinition = styles({
 /** The sheet a held OK slides in over a title tile, YouTube's long press on a
  * TV. The screen renders `menu`, hands `open` to each tile's `onLongPress`, and
  * binds the `onBack` it gets back: the screen's own, answering "not handled"
- * while the sheet is up so Back closes the sheet rather than the screen. */
+ * while the sheet is up so Back closes the sheet rather than the screen, and
+ * none where the screen binds none. */
 export function useTitleMenu(onBack: FocusNavHandlers['onBack']): {
   open: (title: HeldTitle) => void;
-  onBack: NonNullable<FocusNavHandlers['onBack']>;
+  onBack: FocusNavHandlers['onBack'];
   menu: ReactNode;
 } {
   const [title, setTitle] = useState<HeldTitle | null>(null);
@@ -83,7 +85,7 @@ export function useTitleMenu(onBack: FocusNavHandlers['onBack']): {
     setOpened(true);
   }, []);
   const close = useCallback(() => setOpened(false), []);
-  const back = useCallback(() => (shown.current ? false : onBack?.()), [onBack]);
+  const back = useSheetBack(shown, onBack);
   const menu = title ? <TitleMenu title={title} open={opened} onClose={close} /> : null;
   return { open, onBack: back, menu };
 }

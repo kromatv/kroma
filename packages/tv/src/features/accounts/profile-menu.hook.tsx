@@ -13,6 +13,7 @@ import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from '
 import { makeClient } from '#tv/app/api-client';
 import { useAuth } from '#tv/app/providers/auth';
 import { useConnectionMaybe } from '#tv/app/providers/connection';
+import { useSheetBack } from '#tv/shared/sheet-back.hook';
 import { artUrl } from '#tv/shared/ui';
 
 function ProfileMenu({
@@ -78,7 +79,7 @@ function ProfileMenu({
  * `onLongPress`, and the returned `onBack` closes the sheet before the screen. */
 export function useProfileMenu(onBack: FocusNavHandlers['onBack']): {
   open: (account: StoredSession) => void;
-  onBack: NonNullable<FocusNavHandlers['onBack']>;
+  onBack: FocusNavHandlers['onBack'];
   menu: ReactNode;
 } {
   const [held, setHeld] = useState<{ account: StoredSession; open: boolean } | null>(null);
@@ -88,7 +89,7 @@ export function useProfileMenu(onBack: FocusNavHandlers['onBack']): {
   });
   const open = useCallback((account: StoredSession) => setHeld({ account, open: true }), []);
   const close = useCallback(() => setHeld((cur) => (cur ? { ...cur, open: false } : cur)), []);
-  const back = useCallback(() => (shown.current ? false : onBack?.()), [onBack]);
+  const back = useSheetBack(shown, onBack);
   const menu = held ? (
     <ProfileMenu account={held.account} open={held.open} onClose={close} />
   ) : null;
