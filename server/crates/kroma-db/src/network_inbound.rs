@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use rusqlite::{Connection, Statement};
+use rusqlite::{Connection, Statement, TransactionBehavior};
 
 use super::network_flows::{day_of, RETENTION_DAYS};
 use super::{params, Pool, Result};
@@ -42,7 +42,7 @@ pub fn add(pool: &Pool, deltas: &[InboundTally]) -> Result<()> {
         return Ok(());
     }
     let mut conn = pool.get()?;
-    let tx = conn.transaction()?;
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     {
         let mut room = Room::new(&tx)?;
         let mut upsert = tx.prepare(UPSERT)?;
