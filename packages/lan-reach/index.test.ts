@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const env = vi.hoisted(() => ({ hasNative: true, canRequest: true }));
 
 const native = vi.hoisted(() => ({
-  open: vi.fn(async () => 7),
+  open: vi.fn(async () => ({ socket: 7, key: 'sha256//tv' })),
   send: vi.fn(async () => undefined),
   receive: vi.fn(async () => 'frame'),
   close: vi.fn(async () => undefined),
@@ -52,7 +52,8 @@ describe('a conversation with a television', () => {
     const frame = await socket?.next(8000);
     socket?.close();
 
-    expect(native.open).toHaveBeenCalledExactlyOnceWith(SERVICE);
+    expect(native.open).toHaveBeenCalledExactlyOnceWith(SERVICE, null);
+    expect(socket?.key).toBe('sha256//tv');
     expect(native.send).toHaveBeenCalledExactlyOnceWith(7, 'hello');
     expect(native.receive).toHaveBeenCalledExactlyOnceWith(7, 8000);
     expect(frame).toBe('frame');
@@ -64,6 +65,34 @@ describe('a conversation with a television', () => {
     const { lanReach } = await load();
 
     await expect(lanReach()?.open(SERVICE)).rejects.toThrow('no answer');
+  });
+
+  it('is held to the key it is given', async () => {
+    const { lanReach } = await load();
+
+    await lanReach()?.open(SERVICE, 'sha256//tv');
+
+    expect(native.open).toHaveBeenCalledExactlyOnceWith(SERVICE, 'sha256//tv');
+  });
+
+  it('is refused as another key when the television shows one', async () => {
+    native.open.mockRejectedValueOnce(
+      Object.assign(new Error('The device showed another key'), { code: 'ERR_OTHER_KEY' }),
+    );
+    const { lanReach } = await load();
+
+    await expect(lanReach()?.open(SERVICE, 'sha256//tv')).rejects.toMatchObject({
+      name: 'OtherKey',
+    });
+  });
+
+  it('carries no key over a plain socket', async () => {
+    native.open.mockResolvedValueOnce({ socket: 7, key: '' });
+    const { lanReach } = await load();
+
+    const socket = await lanReach()?.open('ws://192.168.1.40:3000');
+
+    expect(socket?.key).toBeUndefined();
   });
 
   it('closes without a complaint when the socket is already gone', async () => {

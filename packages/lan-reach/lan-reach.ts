@@ -1,6 +1,6 @@
 // The JS face of what a native app can do to a television on its own network
-// beyond what a page can: a WebSocket that accepts the certificate a television
-// signed for itself, and a Wake-on-LAN packet. They are two of the means the
+// beyond what a page can: a WebSocket that trusts the key a television's own
+// certificate carries, and a Wake-on-LAN packet. They are two of the means the
 // `WakeReach` in `@kromatv/core` asks a platform for; how each make of
 // television is spoken to over them is written there, once.
 //
@@ -8,12 +8,18 @@
 // native half gets null rather than a throw, and null IS the capability check.
 // A shell with no module has the platform's own WebSocket, as a browser does.
 
-import type { LanSocket, WakeReach } from '@kromatv/core';
+import { type LanSocket, OtherKey, type WakeReach } from '@kromatv/core';
 import { type NativeModule, requireOptionalNativeModule } from 'expo';
 
+interface Opened {
+  socket: number;
+  key: string;
+}
+
 declare class LanReachNativeModule extends NativeModule {
-  // Resolves with a handle once the device accepted the connection.
-  open(url: string): Promise<number>;
+  // Resolves with a handle once the device accepted the connection, and the key
+  // its certificate carried, empty over plain `ws`.
+  open(url: string, key: string | null): Promise<Opened>;
   send(socket: number, text: string): Promise<void>;
   // Rejects, and ends the conversation, when no text frame came in time.
   receive(socket: number, withinMs: number): Promise<string>;
@@ -24,9 +30,13 @@ declare class LanReachNativeModule extends NativeModule {
 
 const native = requireOptionalNativeModule<LanReachNativeModule>('LanReach');
 
-async function open(module: LanReachNativeModule, url: string): Promise<LanSocket> {
-  const socket = await module.open(url);
+async function open(module: LanReachNativeModule, url: string, key?: string): Promise<LanSocket> {
+  const opened = await module.open(url, key ?? null).catch((error: unknown) => {
+    throw failureOf(error) === 'otherKey' ? new OtherKey() : error;
+  });
+  const socket = opened.socket;
   return {
+    key: opened.key || undefined,
     send: (text) => module.send(socket, text),
     next: (withinMs) => module.receive(socket, withinMs),
     close: () => {
@@ -48,7 +58,7 @@ export function lanReach(): NativeReach | null {
   }
   const module = native;
   return {
-    open: (url) => open(module, url),
+    open: (url, key) => open(module, url, key),
     magic: (mac) => module.magic(mac),
   };
 }

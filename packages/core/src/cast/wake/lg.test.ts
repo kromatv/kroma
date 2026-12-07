@@ -1,5 +1,6 @@
 import type { CastWakeStep } from '@kromatv/client/cast';
 import { describe, expect, it, vi } from 'vitest';
+import { OtherKey } from './reach';
 import { runWakeStep } from './steps';
 import { reaching, remembering, scripted } from './testing';
 
@@ -10,6 +11,8 @@ const SET: CastWakeStep = {
   appId: 'tv.kroma.webos',
 };
 const REGISTERED = { type: 'registered', id: 'register', payload: { 'client-key': 'k-1' } };
+const SHOWN = 'sha256//bptqSjgtTL0C5TvykrBiTr1t9/tLbhkTbcKOO5qGXwc=';
+const ANOTHER = 'sha256//47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=';
 const PROMPTING = { type: 'response', id: 'register', payload: { pairingType: 'PROMPT' } };
 const LAUNCHED = { type: 'response', id: 'launch', payload: { returnValue: true } };
 const LAUNCH = {
@@ -44,7 +47,7 @@ describe('an LG set that is on', () => {
     const result = await runWakeStep(SET, reaching(null, { open, keys }));
 
     expect(result).toBe('asked');
-    expect(open).toHaveBeenCalledExactlyOnceWith('wss://192.168.1.40:3001');
+    expect(open).toHaveBeenCalledExactlyOnceWith('wss://192.168.1.40:3001', undefined);
     expect(sent).toEqual([JSON.parse(JSON.stringify(register())), LAUNCH]);
     expect(socket.next).toHaveBeenCalledWith(60_000);
     expect(kept.get('192.168.1.40')).toBe('k-1');
@@ -105,6 +108,45 @@ describe('an LG set that is on', () => {
     const { open } = answering(['not json', REGISTERED, noise, LAUNCHED]);
 
     await expect(runWakeStep(SET, reaching(null, { open }))).resolves.toBe('asked');
+  });
+});
+
+describe('an LG set held to the key its certificate carries', () => {
+  it('is held to the key it showed once it registered this device', async () => {
+    const { socket } = scripted([REGISTERED, LAUNCHED], SHOWN);
+    const { keys: pins, kept } = remembering();
+
+    await runWakeStep(SET, reaching(null, { open: vi.fn(async () => socket), pins }));
+
+    expect(kept.get('192.168.1.40')).toBe(SHOWN);
+  });
+
+  it('is never reached on its plain port once held to a key', async () => {
+    const { keys: pins } = remembering({ '192.168.1.40': SHOWN });
+    const magic = vi.fn(async () => undefined);
+    const reach = reaching(null, { magic, pins });
+
+    const result = await runWakeStep(SET, reach);
+
+    expect(result).toBe('asked');
+    expect(reach.open).toHaveBeenCalledExactlyOnceWith('wss://192.168.1.40:3001', SHOWN);
+    expect(magic).toHaveBeenCalledOnce();
+  });
+
+  it('is sent no key it gave when it shows another, and is paired with again', async () => {
+    const { socket, sent } = scripted([PROMPTING, REGISTERED, LAUNCHED], ANOTHER);
+    const open = vi.fn().mockRejectedValueOnce(new OtherKey()).mockResolvedValueOnce(socket);
+    const { keys, kept } = remembering({ '192.168.1.40': 'k-0' });
+    const { keys: pins, kept: pinned } = remembering({ '192.168.1.40': SHOWN });
+
+    const result = await runWakeStep(SET, reaching(null, { open, keys, pins }));
+
+    expect(result).toBe('asked');
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(open).toHaveBeenLastCalledWith('wss://192.168.1.40:3001');
+    expect(sent[0]).toEqual(JSON.parse(JSON.stringify(register())));
+    expect(kept.get('192.168.1.40')).toBe('k-1');
+    expect(pinned.get('192.168.1.40')).toBe(ANOTHER);
   });
 });
 

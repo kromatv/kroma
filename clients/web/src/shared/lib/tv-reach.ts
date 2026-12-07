@@ -20,6 +20,13 @@ const keys: WakeKeys = {
       /* nothing kept */
     }
   },
+  forget: async (address) => {
+    try {
+      localStorage.removeItem(keyFor(address));
+    } catch {
+      /* nothing kept */
+    }
+  },
 };
 
 /** What a page can do to a television on its network: HTTP and its own

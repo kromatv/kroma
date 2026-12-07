@@ -1,7 +1,7 @@
 import type { CastWakeStep } from '@kromatv/client/cast';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { OtherKey, type WakeAnswer, type WakeReach } from './reach';
 import { runWakeStep } from './steps';
-import type { WakeAnswer, WakeReach } from './reach';
 import { reaching, remembering, scripted } from './testing';
 
 const SET: CastWakeStep = {
@@ -14,6 +14,8 @@ const INFO = 'http://192.168.1.20:8001/api/v2/';
 const LAUNCH = 'http://192.168.1.20:8001/api/v2/applications/KromaTV002.KROMA';
 const REMOTE = 'wss://192.168.1.20:8002/api/v2/channels/samsung.remote.control?name=S1JPTUE%3D';
 const WELCOME = { event: 'ms.channel.connect', data: { token: 12_345 } };
+const SHOWN = 'sha256//bptqSjgtTL0C5TvykrBiTr1t9/tLbhkTbcKOO5qGXwc=';
+const ANOTHER = 'sha256//47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=';
 const POWER = {
   method: 'ms.remote.control',
   params: { Cmd: 'Click', DataOfCmd: 'KEY_POWER', Option: 'false', TypeOfRemote: 'SendRemoteKey' },
@@ -73,7 +75,7 @@ describe('a Samsung set in standby', () => {
     const result = await pass(reach);
 
     expect(result).toBe('asked');
-    expect(reach.open).toHaveBeenCalledExactlyOnceWith(REMOTE);
+    expect(reach.open).toHaveBeenCalledExactlyOnceWith(REMOTE, undefined);
     expect(sent).toEqual([POWER]);
     expect(kept.get('192.168.1.20')).toBe('12345');
     expect(socket.close).toHaveBeenCalledOnce();
@@ -87,7 +89,7 @@ describe('a Samsung set in standby', () => {
 
     await pass(reach);
 
-    expect(reach.open).toHaveBeenCalledExactlyOnceWith(`${REMOTE}&token=abc%2F1`);
+    expect(reach.open).toHaveBeenCalledExactlyOnceWith(`${REMOTE}&token=abc%2F1`, undefined);
     expect(socket.next).toHaveBeenCalledWith(8000);
   });
 
@@ -118,6 +120,58 @@ describe('a Samsung set in standby', () => {
 
   it('needs a person on a platform that cannot open its remote service', async () => {
     await expect(pass(reaching(power('standby')))).resolves.toBe('needsPower');
+  });
+});
+
+describe('a Samsung set held to the key its certificate carries', () => {
+  it('is held to the key it showed once it welcomed this device', async () => {
+    const { socket } = scripted([WELCOME], SHOWN);
+    const { keys: pins, kept } = remembering();
+    const reach = reaching(power('standby'), { open: vi.fn(async () => socket), pins });
+
+    await pass(reach);
+
+    expect(kept.get('192.168.1.20')).toBe(SHOWN);
+  });
+
+  it('is opened held to the key it showed before, with the token it gave', async () => {
+    const { socket } = scripted([WELCOME], SHOWN);
+    const { keys } = remembering({ '192.168.1.20': 'abc/1' });
+    const { keys: pins } = remembering({ '192.168.1.20': SHOWN });
+    const reach = reaching(power('standby'), { open: vi.fn(async () => socket), keys, pins });
+
+    await expect(pass(reach)).resolves.toBe('asked');
+    expect(reach.open).toHaveBeenCalledExactlyOnceWith(`${REMOTE}&token=abc%2F1`, SHOWN);
+  });
+
+  it('is sent nothing it gave when it shows another key, and is paired with again', async () => {
+    const { socket, sent } = scripted([WELCOME], ANOTHER);
+    const open = vi.fn().mockRejectedValueOnce(new OtherKey()).mockResolvedValueOnce(socket);
+    const { keys, kept } = remembering({ '192.168.1.20': 'abc/1' });
+    const { keys: pins, kept: pinned } = remembering({ '192.168.1.20': SHOWN });
+
+    const result = await pass(reaching(power('standby'), { open, keys, pins }));
+
+    expect(result).toBe('asked');
+    expect(open).toHaveBeenNthCalledWith(1, `${REMOTE}&token=abc%2F1`, SHOWN);
+    expect(open).toHaveBeenNthCalledWith(2, REMOTE);
+    expect(socket.next).toHaveBeenCalledWith(60_000);
+    expect(sent).toEqual([POWER]);
+    expect(kept.get('192.168.1.20')).toBe('12345');
+    expect(pinned.get('192.168.1.20')).toBe(ANOTHER);
+  });
+
+  it('forgets the token a set that shows another key gave, even when nobody accepts it', async () => {
+    const { socket } = scripted([], ANOTHER);
+    const open = vi.fn().mockRejectedValueOnce(new OtherKey()).mockResolvedValueOnce(socket);
+    const { keys, kept } = remembering({ '192.168.1.20': 'abc/1' });
+    const { keys: pins, kept: pinned } = remembering({ '192.168.1.20': SHOWN });
+
+    const result = await pass(reaching(power('standby'), { open, keys, pins }));
+
+    expect(result).toBe('needsPower');
+    expect(kept.has('192.168.1.20')).toBe(false);
+    expect(pinned.get('192.168.1.20')).toBe(SHOWN);
   });
 });
 

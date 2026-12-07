@@ -13,6 +13,18 @@ export interface LanSocket {
    * `withinMs`, or when the device closed the conversation. */
   next: (withinMs: number) => Promise<string>;
   close: () => void;
+  /** The key the device's certificate carried, `sha256//` and the base64
+   * SHA-256 of its public key, where the platform can read it. */
+  key?: string;
+}
+
+/** Why a socket did not open: the device's certificate carried another key
+ * than the one it was held to. */
+export class OtherKey extends Error {
+  constructor() {
+    super('the device showed another key');
+    this.name = 'OtherKey';
+  }
 }
 
 /** Where what a television gave when a person accepted this device on its
@@ -21,6 +33,7 @@ export interface LanSocket {
 export interface WakeKeys {
   get: (address: string) => Promise<string | null>;
   set: (address: string, key: string) => Promise<void>;
+  forget: (address: string) => Promise<void>;
 }
 
 /**
@@ -33,14 +46,18 @@ export interface WakeReach {
   http: (method: 'GET' | 'POST', url: string) => Promise<WakeAnswer | null>;
   /** Open a WebSocket to a device on the network. Rejects when it does not
    * answer. A television's own services sit behind a certificate the set
-   * signed for itself: a native app's socket accepts it, a page's does not,
+   * signed for itself: a native app's socket trusts the key it carries, `key`
+   * when given and rejecting with `OtherKey` on another, a page's refuses it,
    * so there a `wss` address is refused. */
-  open: (url: string) => Promise<LanSocket>;
+  open: (url: string, key?: string) => Promise<LanSocket>;
   /** Broadcast a Wake-on-LAN packet for this hardware address. A page has no
    * datagram, so it has none. */
   magic?: (mac: string) => Promise<void>;
   /** Without it a television asks a person again on every connection. */
   keys?: WakeKeys;
+  /** The key each television's certificate carried once a person accepted
+   * this device on it, by address. Without it no television is held to a key. */
+  pins?: WakeKeys;
 }
 
 /**

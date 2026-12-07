@@ -6,10 +6,7 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.URI
 import java.security.SecureRandom
-import java.security.cert.X509Certificate
-import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
-import javax.net.ssl.X509TrustManager
 
 private const val OPEN_WITHIN_MS = 4_000
 
@@ -32,20 +29,27 @@ internal fun onLocalNetwork(host: String?): Boolean {
 }
 
 /**
- * One WebSocket to a device on the local network.
+ * One WebSocket to a device on the local network, and to no other address.
  *
- * A television signs its own certificate, for a name nobody can check, so
- * there is nothing to verify it against. So the socket opens to an address on
- * the local network and to no other: what travels is what the television
- * itself issued and a request to it. The few frames a conversation in text needs are written here by hand
- * (RFC 6455), so the module brings no library.
+ * A television signs its own certificate, for a name nobody can check, so the
+ * socket trusts the key the certificate carries rather than any authority. With
+ * a key given, a television that shows another is refused during the handshake,
+ * before anything is sent. With none, the key it shows is accepted and `key`
+ * reports it, so the caller can pin it from then on. The few frames a
+ * conversation in text needs are written here by hand (RFC 6455), so the module
+ * brings no library.
  */
-class TrustingSocket(url: String) {
+class PinnedSocket(url: String, key: String?) {
   private val address = URI(url)
+  private val pin = Pin(key)
   private val socket: Socket =
-    if (address.scheme == "wss") trusting.socketFactory.createSocket() else Socket()
+    if (address.scheme == "wss") pin.context().socketFactory.createSocket() else Socket()
   private lateinit var input: DataInputStream
   private lateinit var output: OutputStream
+
+  /** The key the device's certificate carried, once open over TLS. */
+  val key: String?
+    get() = pin.seen
 
   fun open() {
     if (!onLocalNetwork(address.host)) {
@@ -54,13 +58,13 @@ class TrustingSocket(url: String) {
     try {
       socket.connect(InetSocketAddress(address.host, address.port), OPEN_WITHIN_MS)
       socket.soTimeout = OPEN_WITHIN_MS
-      (socket as? SSLSocket)?.startHandshake()
+      (socket as? SSLSocket)?.let(::handshake)
       input = DataInputStream(socket.getInputStream())
       output = socket.getOutputStream()
       upgrade()
     } catch (e: Exception) {
       close()
-      throw NoAnswer()
+      throw if (pin.refused) OtherKey() else NoAnswer()
     }
   }
 
@@ -89,6 +93,13 @@ class TrustingSocket(url: String) {
   fun close() {
     runCatching { write(CLOSE, ByteArray(0)) }
     runCatching { socket.close() }
+  }
+
+  private fun handshake(tls: SSLSocket) {
+    tls.startHandshake()
+    if (!pin.holds(tls.session)) {
+      throw NoAnswer()
+    }
   }
 
   private fun upgrade() {
@@ -141,18 +152,6 @@ class TrustingSocket(url: String) {
     output.flush()
   }
 
-  private companion object {
-    val trusting: SSLContext =
-      SSLContext.getInstance("TLSv1.2").apply { init(null, arrayOf(AnyCertificate), SecureRandom()) }
-  }
-}
-
-private object AnyCertificate : X509TrustManager {
-  override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) = Unit
-
-  override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) = Unit
-
-  override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
 }
 
 private const val TEXT = 0x1

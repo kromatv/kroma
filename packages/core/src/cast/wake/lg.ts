@@ -1,6 +1,7 @@
 import type { CastWakeStep } from '@kromatv/client/cast';
 import { z } from 'zod';
 import { awaited } from './frames';
+import { type Held, knownAt, openHeld, remember } from './held';
 import { type LanSocket, sendPacket, type WakeReach, type WakeResult } from './reach';
 
 type LgStep = Extract<CastWakeStep, { type: 'lg' }>;
@@ -28,11 +29,18 @@ const Frame = z.object({
     .optional(),
 });
 
-function firstOpen(address: string, reach: WakeReach): Promise<LanSocket | null> {
-  return reach
-    .open(`wss://${address}:${ENCRYPTED_PORT}`)
-    .catch(() => reach.open(`ws://${address}:${PLAIN_PORT}`))
-    .catch(() => null);
+async function firstOpen(address: string, reach: WakeReach): Promise<Held | null> {
+  const known = await knownAt(address, reach);
+  const encrypted = await openHeld(
+    reach,
+    { address, known },
+    () => `wss://${address}:${ENCRYPTED_PORT}`,
+  ).catch(() => null);
+  if (encrypted || known.pin) {
+    return encrypted;
+  }
+  const plain = await reach.open(`ws://${address}:${PLAIN_PORT}`).catch(() => null);
+  return plain && { socket: plain, known };
 }
 
 function registering(key: string | null): string {
@@ -62,13 +70,11 @@ function registered(frame: unknown): { key: string | undefined } | undefined {
 
 // The set answers a known key at once. An unknown one makes it show a prompt
 // and wait for somebody to accept.
-async function register(socket: LanSocket, address: string, reach: WakeReach): Promise<void> {
-  const known = (await reach.keys?.get(address)) ?? null;
-  await socket.send(registering(known));
-  const { key } = await awaited(socket, known ? ANSWER_WITHIN_MS : PAIR_WITHIN_MS, registered);
-  if (key) {
-    await reach.keys?.set(address, key);
-  }
+async function register(held: Held, address: string, reach: WakeReach): Promise<void> {
+  const { given } = held.known;
+  await held.socket.send(registering(given));
+  const { key } = await awaited(held.socket, given ? ANSWER_WITHIN_MS : PAIR_WITHIN_MS, registered);
+  await remember(reach, { address, held, given: key });
 }
 
 function launched(frame: unknown): WakeResult | undefined {
@@ -87,13 +93,13 @@ async function launch(socket: LanSocket, appId: string): Promise<WakeResult> {
   return awaited(socket, ANSWER_WITHIN_MS, launched);
 }
 
-async function open(socket: LanSocket, step: LgStep, reach: WakeReach): Promise<WakeResult> {
+async function open(held: Held, step: LgStep, reach: WakeReach): Promise<WakeResult> {
   try {
-    await register(socket, step.address, reach);
+    await register(held, step.address, reach);
   } catch {
     return 'needsPower';
   }
-  return launch(socket, step.appId).catch((): WakeResult => 'asked');
+  return launch(held.socket, step.appId).catch((): WakeResult => 'asked');
 }
 
 /** One pass over an LG set. A set that is off answers nothing and gets the
@@ -101,13 +107,13 @@ async function open(socket: LanSocket, step: LgStep, reach: WakeReach): Promise<
  * A set that is on is asked, over its own control service, to open the app;
  * the first time, it asks a person to accept this device. */
 export async function lg(step: LgStep, reach: WakeReach): Promise<WakeResult> {
-  const socket = await firstOpen(step.address, reach);
-  if (!socket) {
+  const held = await firstOpen(step.address, reach);
+  if (!held) {
     return sendPacket(step.mac, reach);
   }
   try {
-    return await open(socket, step, reach);
+    return await open(held, step, reach);
   } finally {
-    socket.close();
+    held.socket.close();
   }
 }
