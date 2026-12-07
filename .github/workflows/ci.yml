@@ -120,6 +120,7 @@ jobs:
           if-no-files-found: error
       - run: bun run typecheck
       - run: bun run check
+      - run: bun run sonar:lint
       - run: bun run ci embeds
       - run: bun run ci test --audit
 
