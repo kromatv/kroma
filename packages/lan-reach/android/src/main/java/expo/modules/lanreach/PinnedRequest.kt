@@ -12,6 +12,7 @@ import java.security.cert.X509Certificate
 import javax.net.ssl.HostnameVerifier
 import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLSession
 import javax.net.ssl.X509TrustManager
 
 private const val ANSWER_MAX = 1 shl 20
@@ -73,7 +74,8 @@ class PinnedRequest(
     val connection = address.openConnection() as HttpsURLConnection
     connection.sslSocketFactory =
       SSLContext.getInstance("TLSv1.2").apply { init(null, arrayOf(pin), SecureRandom()) }.socketFactory
-    connection.hostnameVerifier = HostnameVerifier { _, _ -> true }
+    connection.hostnameVerifier =
+      HostnameVerifier { name, session -> name == address.host && pin.holds(session) }
     connection.connectTimeout = withinMs
     connection.readTimeout = withinMs
     connection.instanceFollowRedirects = false
@@ -131,4 +133,10 @@ private class Pin(private val expected: String?) : X509TrustManager {
   }
 
   override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+
+  fun holds(session: SSLSession): Boolean {
+    val certificate = runCatching { session.peerCertificates.firstOrNull() }.getOrNull()
+    val shown = (certificate as? X509Certificate)?.let(::keyOf) ?: return false
+    return shown == (expected ?: seen)
+  }
 }
