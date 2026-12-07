@@ -161,3 +161,22 @@ fn a_full_day_folds_a_new_address_into_one_row() {
     assert_eq!(totals.requests, 20_002);
     assert_eq!(totals.addresses, 20_001);
 }
+
+#[test]
+fn a_flush_waits_for_another_write_to_commit_instead_of_failing() {
+    let pool = crate::testing::temp_pool("inbound-busy");
+    let today = day_of(NOW_MS);
+    add(&pool, &[tally(today, "192.168.1.2", 1, NOW_MS)]).unwrap();
+    let writer = pool.get().unwrap();
+    writer.execute_batch("BEGIN IMMEDIATE").unwrap();
+
+    let holder = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        writer.execute_batch("COMMIT").unwrap();
+    });
+    let written = add(&pool, &[tally(today, "192.168.1.2", 2, NOW_MS + 1)]);
+    holder.join().unwrap();
+
+    assert!(written.is_ok(), "{written:?}");
+    assert_eq!(since(&pool, today, 10).unwrap()[0].count, 3);
+}
