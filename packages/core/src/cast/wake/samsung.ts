@@ -1,6 +1,7 @@
 import type { CastWakeStep } from '@kromatv/client/cast';
 import { z } from 'zod';
 import { awaited, parsed } from './frames';
+import { knownAt, openHeld, remember } from './held';
 import {
   type LanSocket,
   sendPacket,
@@ -88,21 +89,21 @@ async function press(socket: LanSocket, withinMs: number): Promise<string | null
 // open it, and a set that does not welcome the connection, both leave the key
 // to a person.
 async function powerOn(address: string, reach: WakeReach): Promise<WakeResult> {
-  const known = (await reach.keys?.get(address)) ?? null;
-  const socket = await reach.open(remoteUrl(address, known)).catch(() => null);
-  if (!socket) {
+  const known = await knownAt(address, reach);
+  const held = await openHeld(reach, { address, known }, (token) =>
+    remoteUrl(address, token),
+  ).catch(() => null);
+  if (!held) {
     return 'needsPower';
   }
   try {
-    const given = await press(socket, known ? ANSWER_WITHIN_MS : PAIR_WITHIN_MS);
-    if (given) {
-      await reach.keys?.set(address, given);
-    }
+    const given = await press(held.socket, held.known.given ? ANSWER_WITHIN_MS : PAIR_WITHIN_MS);
+    await remember(reach, { address, held, given });
     return 'asked';
   } catch {
     return 'needsPower';
   } finally {
-    socket.close();
+    held.socket.close();
   }
 }
 

@@ -1,10 +1,12 @@
+import CryptoKit
 import ExpoModulesCore
 import Foundation
 
 /**
  * What a KROMA app can do to a television on its own network that a page
  * cannot: hold a WebSocket to a service that sits behind a certificate the
- * television signed for itself, and send a Wake-on-LAN packet.
+ * television signed for itself, held to the key that certificate carries, and
+ * send a Wake-on-LAN packet.
  *
  * It knows no television. How each make is spoken to is written once, in
  * TypeScript, on top of these.
@@ -19,13 +21,13 @@ public class LanReachModule: Module {
   public func definition() -> ModuleDefinition {
     Name("LanReach")
 
-    AsyncFunction("open") { (url: String) async throws -> Int in
+    AsyncFunction("open") { (url: String, key: String?) async throws -> [String: Any] in
       guard let address = URL(string: url), LocalAddress.names(address.host) else {
         throw ReachError.badAddress
       }
-      let socket = TrustingSocket(address)
+      let socket = PinnedSocket(address, key: key)
       try await socket.open()
-      return self.sockets.keep(socket)
+      return ["socket": self.sockets.keep(socket), "key": socket.key ?? ""]
     }
 
     AsyncFunction("send") { (socket: Int, text: String) async throws in
@@ -75,10 +77,10 @@ enum LocalAddress {
 /// The conversations that are open, by the handle JavaScript holds.
 final class Sockets {
   private let lock = NSLock()
-  private var open: [Int: TrustingSocket] = [:]
+  private var open: [Int: PinnedSocket] = [:]
   private var last = 0
 
-  func keep(_ socket: TrustingSocket) -> Int {
+  func keep(_ socket: PinnedSocket) -> Int {
     lock.lock()
     defer { lock.unlock() }
     last += 1
@@ -86,7 +88,7 @@ final class Sockets {
     return last
   }
 
-  func find(_ handle: Int) throws -> TrustingSocket {
+  func find(_ handle: Int) throws -> PinnedSocket {
     lock.lock()
     defer { lock.unlock() }
     guard let socket = open[handle] else {
@@ -95,30 +97,42 @@ final class Sockets {
     return socket
   }
 
-  func drop(_ handle: Int) -> TrustingSocket? {
+  func drop(_ handle: Int) -> PinnedSocket? {
     lock.lock()
     defer { lock.unlock() }
     return open.removeValue(forKey: handle)
   }
 }
 
-/// One WebSocket to a device on the local network.
+/// One WebSocket to a device on the local network, and to no other address.
 ///
-/// A television signs its own certificate, for a name nobody can check, so
-/// there is nothing to verify it against. So the module opens one to an
-/// address on the local network and to no other: what travels is what the
-/// television itself issued and a request to it.
-final class TrustingSocket: NSObject, URLSessionWebSocketDelegate {
+/// A television signs its own certificate, for a name nobody can check, so the
+/// socket trusts the key the certificate carries rather than any authority.
+/// With a key given, a television that shows another is refused during the
+/// handshake, before anything is sent. With none, the key it shows is accepted
+/// and `key` reports it, so the caller can pin it from then on.
+final class PinnedSocket: NSObject, URLSessionWebSocketDelegate {
   private static let openWithin: TimeInterval = 4
 
   private let url: URL
+  private let expected: String?
   private var session: URLSession?
   private var task: URLSessionWebSocketTask?
   private var opening: CheckedContinuation<Void, Error>?
+  private var seen: String?
+  private var refused = false
   private let lock = NSLock()
 
-  init(_ url: URL) {
+  init(_ url: URL, key: String?) {
     self.url = url
+    expected = key
+  }
+
+  /// The key the device's certificate carried, once open over TLS.
+  var key: String? {
+    lock.lock()
+    defer { lock.unlock() }
+    return seen
   }
 
   func open() async throws {
@@ -174,7 +188,18 @@ final class TrustingSocket: NSObject, URLSessionWebSocketDelegate {
     guard let trust = challenge.protectionSpace.serverTrust else {
       return (.performDefaultHandling, nil)
     }
+    guard let shown = KeyPin.of(trust), held(shown) else {
+      return (.cancelAuthenticationChallenge, nil)
+    }
     return (.useCredential, URLCredential(trust: trust))
+  }
+
+  private func held(_ shown: String) -> Bool {
+    lock.lock()
+    defer { lock.unlock() }
+    seen = shown
+    refused = expected.map { $0 != shown } ?? false
+    return !refused
   }
 
   func urlSession(
@@ -194,8 +219,70 @@ final class TrustingSocket: NSObject, URLSessionWebSocketDelegate {
     lock.lock()
     let waiting = opening
     opening = nil
+    let failed: Result<Void, Error> = refused ? .failure(otherKey) : result
     lock.unlock()
-    waiting?.resume(with: result)
+    waiting?.resume(with: failed)
+  }
+
+  private var otherKey: Error {
+    Exception(name: "OtherKey", description: "The device showed another key", code: "ERR_OTHER_KEY")
+  }
+}
+
+/// `sha256//` and the base64 SHA-256 of the public key a certificate carries,
+/// written as the SubjectPublicKeyInfo Android hashes, so a key reads the same
+/// on both.
+enum KeyPin {
+  private static let ecPublicKey: [UInt8] = [0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01]
+  private static let rsaEncryption: [UInt8] = [
+    0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00,
+  ]
+  private static let curves: [Int: [UInt8]] = [
+    256: [0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07],
+    384: [0x06, 0x05, 0x2b, 0x81, 0x04, 0x00, 0x22],
+    521: [0x06, 0x05, 0x2b, 0x81, 0x04, 0x00, 0x23],
+  ]
+
+  static func of(_ trust: SecTrust) -> String? {
+    guard let chain = SecTrustCopyCertificateChain(trust) as? [SecCertificate],
+      let leaf = chain.first,
+      let key = SecCertificateCopyKey(leaf),
+      let raw = SecKeyCopyExternalRepresentation(key, nil) as Data?,
+      let algorithm = algorithm(of: key)
+    else {
+      return nil
+    }
+    let info = der(0x30, der(0x30, algorithm) + der(0x03, [0x00] + [UInt8](raw)))
+    return "sha256//" + Data(SHA256.hash(data: Data(info))).base64EncodedString()
+  }
+
+  private static func algorithm(of key: SecKey) -> [UInt8]? {
+    guard let attributes = SecKeyCopyAttributes(key) as? [String: Any],
+      let type = attributes[kSecAttrKeyType as String] as? String
+    else {
+      return nil
+    }
+    if type == (kSecAttrKeyTypeRSA as String) {
+      return rsaEncryption
+    }
+    let bits = attributes[kSecAttrKeySizeInBits as String] as? Int ?? 0
+    guard type == (kSecAttrKeyTypeECSECPrimeRandom as String), let curve = curves[bits] else {
+      return nil
+    }
+    return ecPublicKey + curve
+  }
+
+  private static func der(_ tag: UInt8, _ content: [UInt8]) -> [UInt8] {
+    if content.count < 0x80 {
+      return [tag, UInt8(content.count)] + content
+    }
+    var length: [UInt8] = []
+    var rest = content.count
+    while rest > 0 {
+      length.insert(UInt8(rest & 0xff), at: 0)
+      rest >>= 8
+    }
+    return [tag, 0x80 | UInt8(length.count)] + length + content
   }
 }
 

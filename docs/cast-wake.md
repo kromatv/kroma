@@ -35,20 +35,27 @@ What a platform can do is one port, `WakeReach`, with three means:
 | platform | `http` | `open` (a WebSocket) | `magic` |
 | --- | --- | --- | --- |
 | browser | yes | its own: it refuses a certificate the set signed for itself | no: a page has no datagram |
-| iPhone, iPad | yes | accepts the set's own certificate (`@kromatv/lan-reach`) | yes, with Apple's multicast entitlement on a real device |
-| Android | yes | accepts the set's own certificate (`@kromatv/lan-reach`) | yes |
+| iPhone, iPad | yes | trusts the key the set's own certificate carries (`@kromatv/lan-reach`) | yes, with Apple's multicast entitlement on a real device |
+| Android | yes | trusts the key the set's own certificate carries (`@kromatv/lan-reach`) | yes |
 | desktop | yes | its own | not written yet |
 
 A platform gives the means and never the protocol. How each make of television
 is spoken to is written once, in `packages/core/src/cast/wake`, on top of the
 port: `samsung.ts`, `lg.ts`, and the two steps that need no conversation in
 `steps.ts`. The native socket opens only to a private or link-local IPv4
-address written in digits, so the certificate it accepts is always a
-television's on this network.
+address written in digits. A set signs its own certificate for a name nothing
+can check, so the socket trusts the key the certificate carries rather than an
+authority, as SSH does with a host it has met.
 
 `keys` on the port is where what a television gave when a person accepted this
 device on its screen is kept, by the television's address: the keychain on a
-phone, `localStorage` in a browser.
+phone, `localStorage` in a browser. `pins` is where the key its certificate
+carried then is kept, in the keychain; a browser keeps none. A set is held to
+its pin from then on: one that shows another key is refused during the
+handshake, before anything is sent, what it gave is forgotten, and it is paired
+with again as a stranger, so a person accepts this device on its screen. An LG
+set held to a key is never spoken to on its plain port, where what it gave
+would travel in clear.
 
 A step that needs what the platform lacks, or a television that waits for a
 person, ends as `needsPower`: the row says that the television has to be

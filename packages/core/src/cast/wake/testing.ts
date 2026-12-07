@@ -3,8 +3,8 @@ import type { LanSocket, WakeAnswer, WakeKeys, WakeReach } from './reach';
 
 /** A television's side of a conversation: it says `frames` in order, a string
  * as it is and anything else as JSON, then nothing, and remembers what it was
- * sent. */
-export function scripted(frames: unknown[]) {
+ * sent. Its certificate carries `key`, where one is given. */
+export function scripted(frames: unknown[], key?: string) {
   const said = frames.map((frame) => (typeof frame === 'string' ? frame : JSON.stringify(frame)));
   const sent: unknown[] = [];
   const socket: LanSocket = {
@@ -17,6 +17,7 @@ export function scripted(frames: unknown[]) {
       return frame === undefined ? Promise.reject(new Error('no answer')) : Promise.resolve(frame);
     }),
     close: vi.fn(),
+    key,
   };
   return { socket, sent };
 }
@@ -28,6 +29,10 @@ export function remembering(known: Record<string, string> = {}) {
     get: (address) => Promise.resolve(kept.get(address) ?? null),
     set: (address, key) => {
       kept.set(address, key);
+      return Promise.resolve();
+    },
+    forget: (address) => {
+      kept.delete(address);
       return Promise.resolve();
     },
   };
