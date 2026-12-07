@@ -281,11 +281,13 @@ describe('the title menu', () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
-  it('lets Back through to the menu on a screen that binds no Back of its own', () => {
+  it('binds no Back on a screen that binds none, so the first screen lets the television leave', () => {
     const { hold, menu } = mount({ kind: 'movie', item: DUNE }, true);
 
+    const before = menu().onBack;
     hold();
 
-    expect(menu().onBack()).toBe(false);
+    expect(before).toBeUndefined();
+    expect(menu().onBack).toBeUndefined();
   });
 });
