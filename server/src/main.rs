@@ -72,7 +72,7 @@ async fn main() -> anyhow::Result<()> {
     let addr = config.socket_addr();
 
     let (state, supervisor) = boot::state::build(config, ffprobe_available, db, settings);
-    boot::profiling::start(&state);
+    boot::profiling::start(&state, &supervisor);
     services::updates::recover(&state)?;
     plan.applied(&state);
 

@@ -11,7 +11,8 @@ const GUIDE: &str = r#"{
         "request": "one HTTP route over the window; parts are the segments one call of it runs, per call",
         "job": "one background job over the window, the same fields as a request",
         "segment": "one SQL statement (kind sql, origin = database), instrumented function (kind span, origin = file:line) or measured call, with the routes and jobs that ran it",
-        "slowRequest": "one request slower than 250 ms or repeating a segment 20 times or more, with its waterfall"
+        "slowRequest": "one request slower than 250 ms or repeating a segment 20 times or more, with its waterfall",
+        "memory": "one minute of the process's memory as the kernel counts it, with the major faults it took and the pages the whole machine swapped in since the minute before, what the machine had left, and what the application says holds part of it (held, by name); the last day since the process started"
     },
     "flags": {
         "n_plus_one": "one call runs the same segment 20 times or more: batch it",
@@ -26,7 +27,8 @@ const GUIDE: &str = r#"{
     "hints": [
         "Sort request and segment records by totalMs to find where the time goes, by p95Ms for what users feel, by maxMs for cold starts",
         "A span's origin is the file:line of the function. A statement has no Rust location: search the repository for a distinctive fragment of its label",
-        "Statement labels have lists of placeholders collapsed to ?…; no parameter value is ever recorded"
+        "Statement labels have lists of placeholders collapsed to ?…; no parameter value is ever recorded",
+        "A slow request that ran no slow segment, in a minute whose memory record shows major faults, waited on the swap: look at what grew resident before it"
     ]
 }"#;
 
@@ -46,6 +48,8 @@ impl Profiler {
         lines.extend(overview.jobs.iter().map(|row| tagged("job", row)));
         lines.extend(overview.segments.iter().map(|row| tagged("segment", row)));
         lines.extend(slow.iter().map(|row| tagged("slowRequest", row)));
+        let memory = self.memory_since(overview.generated_at_ms - window.millis());
+        lines.extend(memory.iter().map(|row| tagged("memory", row)));
         lines.iter().map(|line| format!("{line}\n")).collect()
     }
 }
@@ -103,5 +107,33 @@ mod tests {
         let types: Vec<&str> = records.iter().map(|r| r["type"].as_str().unwrap()).collect();
         assert_eq!(types, vec!["meta", "request", "segment"]);
         assert!(records[0]["flags"]["n_plus_one"].is_string());
+    }
+
+    #[test]
+    fn the_export_carries_the_memory_timeline_of_its_window() {
+        let profiler = Profiler::new_for_tests();
+        let counted = crate::memory::Counted::default();
+        profiler.note_memory(&counted, vec![("modules".into(), 42)]);
+
+        let file = profiler.export(Window::Hour, json!({ "product": "test" }));
+
+        let memory: Vec<Value> = file
+            .lines()
+            .map(|line| serde_json::from_str::<Value>(line).unwrap())
+            .filter(|record| record["type"] == "memory")
+            .collect();
+        assert_eq!(memory.len(), 1);
+        assert_eq!(memory[0]["held"]["modules"], 42);
+        assert!(memory[0]["atMs"].as_i64().unwrap() > 0);
+    }
+
+    #[test]
+    fn a_switched_off_profiler_keeps_no_memory_timeline() {
+        let profiler = Profiler::new_for_tests();
+        profiler.set_enabled(false);
+
+        profiler.note_memory(&crate::memory::Counted::default(), Vec::new());
+
+        assert!(profiler.memory_since(0).is_empty());
     }
 }

@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+use crate::memory::{Counted, MemoryReading, Timeline};
 use crate::recent::{Bucket, Recent, ScopeKey, HOUR_MS};
 use crate::scope::{now_ms, Scope, ScopeKind};
 use crate::segment::{Catalog, Counters, Descriptor, Measured, Segment};
@@ -77,6 +78,7 @@ pub struct Profiler {
     pub(crate) catalog: Catalog,
     recent: Mutex<Recent>,
     slow: Mutex<SlowRing>,
+    memory: Mutex<Timeline>,
     store: OnceLock<Store>,
 }
 
@@ -92,6 +94,7 @@ impl Profiler {
             catalog: Catalog::default(),
             recent: Mutex::new(Recent::new(now_ms())),
             slow: Mutex::new(SlowRing::default()),
+            memory: Mutex::new(Timeline::default()),
             store: OnceLock::new(),
         }
     }
@@ -237,6 +240,19 @@ impl Profiler {
 
     pub fn describe(&self, key: u64) -> Option<Descriptor> {
         self.catalog.describe(key)
+    }
+
+    /// Adds one minute to the memory timeline while measuring is on: what the
+    /// kernel counts, and what the application says holds part of it, by name
+    /// in bytes. The last day is kept, in memory only.
+    pub fn note_memory(&self, counted: &Counted, held: Vec<(String, u64)>) {
+        if self.enabled() {
+            self.memory.lock().unwrap().push(now_ms(), counted, held);
+        }
+    }
+
+    pub(crate) fn memory_since(&self, since_ms: i64) -> Vec<MemoryReading> {
+        self.memory.lock().unwrap().since(since_ms)
     }
 }
 
