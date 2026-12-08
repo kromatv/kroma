@@ -177,7 +177,7 @@ fn point(resolve: &state::Contributions, name: &'static str) -> kroma_module_hos
     })
 }
 
-fn supervisor_config(config: &Config, host_token: String) -> SupervisorConfig {
+pub(crate) fn supervisor_config(config: &Config, host_token: String) -> SupervisorConfig {
     SupervisorConfig {
         modules_dir: config.data_dir.join("modules"),
         core_port: config.port,

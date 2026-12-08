@@ -203,7 +203,7 @@ mod it_passkeys;
 #[cfg(test)]
 mod it_people;
 #[cfg(test)]
-mod it_performance;
+pub(crate) mod it_performance;
 #[cfg(test)]
 mod it_statement_budget;
 #[cfg(test)]

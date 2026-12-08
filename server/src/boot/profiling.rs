@@ -3,10 +3,12 @@
 
 use std::ffi::OsStr;
 use std::path::Path;
+use std::sync::Arc;
 use std::time::Duration;
 
 use kroma_engine::services::settings::Settings;
 use kroma_engine::state::SharedState;
+use kroma_module_supervisor::Supervisor;
 
 /// Whether the server measures its requests, jobs and statements. On unless
 /// the owner switched it off; `KROMA_PROFILING=off` overrides it.
@@ -38,15 +40,16 @@ fn database_name(path: &Path) -> Option<String> {
     }
 }
 
-/// Applies the owner's choice, opens `<data>/perf.db` and rolls the buckets over
-/// on a timer.
-pub fn start(state: &SharedState) {
+/// Applies the owner's choice, opens `<data>/perf.db`, rolls the buckets over
+/// on a timer and reads the memory once a minute.
+pub fn start(state: &SharedState, supervisor: &Arc<Supervisor>) {
     let profiler = kroma_perf::profiler();
     profiler.set_enabled(wanted(&state.settings));
     if let Some(store) = open_store(&state.config.data_dir.join("perf.db")) {
         profiler.attach(store);
     }
     tokio::spawn(roll_over());
+    super::memory_timeline::spawn(Arc::clone(supervisor));
 }
 
 fn open_store(path: &Path) -> Option<kroma_perf::Store> {

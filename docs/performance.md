@@ -76,8 +76,8 @@ curl -H "Authorization: Bearer $TOKEN" \
 
 The JSON Lines file opens with a `meta` record that names its source, units,
 record types, flags and hints. Every other line is one self-contained record:
-`request`, `job`, `segment` or `slowRequest`. A request carries the segments one
-call of it runs, per call, so it reads without a join.
+`request`, `job`, `segment`, `slowRequest` or `memory`. A request carries the
+segments one call of it runs, per call, so it reads without a join.
 
 ```bash
 jq -s 'map(select(.type == "request")) | sort_by(-.p95Ms) | .[:10] | map({name, p95Ms, flags})' perf.jsonl
@@ -104,6 +104,18 @@ linear memory it grew to until it is dropped: a worker after a minute idle, the
 primary when the module stops. Memory the server swapped out costs a request
 that touches it a read from the swap device, which is how a route that runs no
 slow statement still takes a second on a NAS short of memory.
+
+The export carries the same over time: one `memory` record a minute, for the
+last day since the server started, kept in memory only. Each holds the
+process's resident and swapped bytes, the major faults it took since the minute
+before, what the machine had available and the pages it swapped in over that
+minute, and `held`: what SQLite holds, what all the modules hold, and each
+module holding 16 MiB or more by its id. A slow request in a minute with major
+faults waited on the swap; the minutes before it say what grew.
+
+```bash
+jq -c 'select(.type == "memory" and .majorFaults > 0) | {atMs, residentBytes, swappedBytes, majorFaults, held}' perf.jsonl
+```
 
 ## Putting your code in the reports
 
