@@ -28,13 +28,16 @@ use recipe::{downloadable, recipe_of};
 /// `?copy=` and `?video=` name codecs the client decodes natively. Absent means
 /// the default (`copy` → `aac,ac3,eac3`; `video` → stream-copy the source);
 /// present but empty (`?copy=`) means none, so transcode every track.
+/// `?audio=` names the audio tracks to keep by their `index`; absent, or naming
+/// none the title has, keeps every one.
 #[derive(Debug, Deserialize)]
 pub struct DownloadQuery {
     pub copy: Option<String>,
     pub video: Option<String>,
+    pub audio: Option<String>,
 }
 
-/// `GET /api/items/:id/download` (optional `?copy=aac,ac3`, `?video=hevc,h264`)
+/// `GET /api/items/:id/download` (optional `?copy=aac,ac3`, `?video=hevc,h264`, `?audio=0,2`)
 /// → the whole title as one fragmented MP4 that phones play locally. Once
 /// [`prepare_download`] has made it, the file is served with a length, an
 /// `ETag` and ranges, so an interrupted transfer resumes. Until then it is

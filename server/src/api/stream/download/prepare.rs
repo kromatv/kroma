@@ -4,6 +4,7 @@ use axum::Json;
 use kroma_media::offline::Readiness;
 use serde::Serialize;
 
+use super::audio_args::kept_indices;
 use super::recipe::{downloadable, recipe_of};
 use super::DownloadQuery;
 use crate::api::visibility::AuthViewer;
@@ -22,6 +23,16 @@ pub enum PreparedDownload {
     Stream,
 }
 
+/// A [`PreparedDownload`] with the audio tracks the download keeps by index,
+/// absent when it keeps every one, so a client lists what the file holds.
+#[derive(Debug, PartialEq, Serialize)]
+pub struct PreparedAnswer {
+    #[serde(flatten)]
+    pub standing: PreparedDownload,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub audio: Option<Vec<u32>>,
+}
+
 impl From<Readiness> for PreparedDownload {
     fn from(readiness: Readiness) -> Self {
         match readiness {
@@ -32,8 +43,9 @@ impl From<Readiness> for PreparedDownload {
     }
 }
 
-/// `POST /api/items/:id/download/prepare` (the download's own `?copy=` and
-/// `?video=`) → where the file this download is made into stands, starting it
+/// `POST /api/items/:id/download/prepare` (the download's own `?copy=`,
+/// `?video=` and `?audio=`) → where the file this download is made into stands,
+/// and which audio tracks it keeps, starting it
 /// when nothing is making it. It is made once, one title at a time, behind
 /// playback. Once `ready`, `GET /download` with the same query serves that file
 /// with a length, an `ETag` and ranges, so a transfer resumes where it broke;
@@ -42,12 +54,16 @@ pub async fn prepare_download(
     (State(state), AuthViewer(viewer)): (State<SharedState>, AuthViewer),
     Path(id): Path<String>,
     Query(q): Query<DownloadQuery>,
-) -> Result<Json<PreparedDownload>, Response> {
+) -> Result<Json<PreparedAnswer>, Response> {
     let (item, input) = downloadable(&state, &viewer, id).await?;
+    let audio = kept_indices(&item.audio_tracks, q.audio.as_deref());
     let recipe = recipe_of(&item, input, &q).await;
     let budget = transcode_cache_limit_bytes(&state.settings);
     let readiness = state.downloads.prepared.prepare(recipe, budget).await;
-    Ok(Json(readiness.into()))
+    Ok(Json(PreparedAnswer {
+        standing: readiness.into(),
+        audio,
+    }))
 }
 
 #[cfg(test)]
@@ -71,6 +87,28 @@ mod tests {
                 serde_json::json!({ "status": "preparing", "progress": 0.5 }),
                 serde_json::json!({ "status": "ready", "bytes": 42 }),
                 serde_json::json!({ "status": "stream" }),
+            ]
+        );
+    }
+
+    #[test]
+    fn an_answer_names_the_audio_it_keeps_only_when_it_drops_some() {
+        let narrowed = PreparedAnswer {
+            standing: PreparedDownload::Stream,
+            audio: Some(vec![1]),
+        };
+        let whole = PreparedAnswer {
+            standing: PreparedDownload::Ready { bytes: 42 },
+            audio: None,
+        };
+
+        let answers = [narrowed, whole].map(|answer| serde_json::to_value(answer).unwrap());
+
+        assert_eq!(
+            answers,
+            [
+                serde_json::json!({ "status": "stream", "audio": [1] }),
+                serde_json::json!({ "status": "ready", "bytes": 42 }),
             ]
         );
     }
