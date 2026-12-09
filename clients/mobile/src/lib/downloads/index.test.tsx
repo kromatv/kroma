@@ -80,7 +80,7 @@ vi.mock('./transfer', async (importOriginal) => ({
 
 import { type DownloadAccount, DownloadsProvider, useDownloads } from './index';
 import type { DownloadEntry } from './store';
-import { CANCELLED, type TransferHooks, TransferInterrupted } from './transfer';
+import { CANCELLED, type TransferHooks, TransferInterrupted } from './transfer-hooks';
 
 interface Pending {
   hooks: TransferHooks;
@@ -280,6 +280,49 @@ describe('the download queue', () => {
     act(() => view.result.current.start(media('a')));
 
     expect(transfer.runTransfer).not.toHaveBeenCalled();
+  });
+});
+
+describe('a title the server prepares first', () => {
+  it('shows as preparing, with the server progress, until its bytes flow', async () => {
+    const view = await mounted();
+    act(() => view.result.current.start(media('a')));
+
+    act(() => pending.get('a')?.hooks.onPreparing?.(0.4));
+    const whilePreparing = view.result.current.downloading;
+    act(() => pending.get('a')?.hooks.onProgress(0.1));
+
+    expect(whilePreparing).toEqual([{ item: media('a'), progress: 0.4, mode: 'preparing' }]);
+    expect(view.result.current.downloading).toEqual([
+      { item: media('a'), progress: 0.1, mode: 'downloading' },
+    ]);
+  });
+
+  it('shows no progress while the server cannot tell how far it is', async () => {
+    const view = await mounted();
+    act(() => view.result.current.start(media('a')));
+
+    act(() => pending.get('a')?.hooks.onPreparing?.(null));
+
+    expect(view.result.current.downloading).toEqual([
+      { item: media('a'), progress: -1, mode: 'preparing' },
+    ]);
+  });
+
+  it('is no longer preparing once the transfer fails', async () => {
+    const view = await mounted();
+    act(() => view.result.current.start(media('a')));
+    act(() => pending.get('a')?.hooks.onPreparing?.(0.2));
+
+    await act(async () => {
+      pending.get('a')?.fail(new Error('refused'));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    act(() => view.result.current.start(media('a')));
+
+    expect(view.result.current.downloading).toEqual([
+      { item: media('a'), progress: 0, mode: 'downloading' },
+    ]);
   });
 });
 

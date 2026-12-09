@@ -17,9 +17,15 @@ export { useDownloadAccount } from './account.hook';
 export type { DownloadAccount } from './owners';
 export type { DownloadEntry, DownloadState, OfflineSub } from './store';
 
+/** Whether the server is still making an active title, or its bytes flow. */
+export type DownloadingMode = 'downloading' | 'preparing';
+
+const modeOf = (preparingIds: string[], id: string): DownloadingMode =>
+  preparingIds.includes(id) ? 'preparing' : 'downloading';
+
 interface DownloadsApi {
   entries: DownloadEntry[];
-  downloading: { item: MediaItem; progress: number }[];
+  downloading: { item: MediaItem; progress: number; mode: DownloadingMode }[];
   paused: { item: MediaItem; progress: number }[];
   queuedItems: MediaItem[];
   stateFor: (itemId: string) => DownloadState;
@@ -77,6 +83,7 @@ export function DownloadsProvider({
     entries,
     active,
     pausedIds,
+    preparingIds,
     queuedIds,
     activeItems,
     canDownload,
@@ -120,9 +127,9 @@ export function DownloadsProvider({
           return [];
         }
         const item = activeItems.get(id);
-        return item ? [{ item, progress }] : [];
+        return item ? [{ item, progress, mode: modeOf(preparingIds, id) }] : [];
       }),
-    [active, activeItems, pausedIds],
+    [active, activeItems, pausedIds, preparingIds],
   );
 
   const paused = useMemo(

@@ -209,8 +209,10 @@ reconciliation cost is not worth paying five times.
 
 - **SURF-30** (SHIPPED) - A downloaded title plays with no server connection.
 - **SURF-48** (SHIPPED) - A download is a single progressive file: the raw original when the
-  device direct-plays it, and otherwise one the server produces without re-encoding the picture
-  ([`playback/`](../playback/)).
+  device direct-plays it, and otherwise one the server produces, re-encoding the picture only
+  when the device cannot decode it ([`playback/`](../playback/)).
+- **SURF-63** (SHIPPED) - An interrupted download resumes where it stopped, a converted one
+  included: the server makes the file ahead, then the device downloads it like an original.
 - **SURF-31** (SHIPPED) - Downloads survive backgrounding and app kills, and are re-adopted
   on the next launch.
 - **SURF-32** (SHIPPED) - Progress reports that could not be sent queue on the device and
