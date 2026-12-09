@@ -3,7 +3,7 @@
 
 # Requirement index
 
-866 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
+867 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
 
 ## ACCT - [accounts](accounts/)
 
@@ -897,3 +897,4 @@
 - **SURF-61** (SHIPPED) - A television or the desktop app that reaches a server nobody owns yet
 - **SURF-62** (AGREED) - Setting a server up is the web surface's job
 - **SURF-63** (SHIPPED) - An interrupted download resumes where it stopped, a converted one
+- **SURF-64** (SHIPPED) - A download keeps every audio track unless the viewer asks, on that

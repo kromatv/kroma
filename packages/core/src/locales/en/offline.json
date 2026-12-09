@@ -8,6 +8,8 @@
   "offline.empty": "No downloads yet. Use the download button on a movie or episode to watch it offline.",
   "offline.failed": "Download failed. Your server may need an update.",
   "offline.inProgressCount": "{count} in progress",
+  "offline.onlyMyAudio": "Only my audio language",
+  "offline.onlyMyAudioHint": "Downloads keep only your preferred audio language when a title has it, and leave the other dubs out to take less space.",
   "offline.pause": "Pause",
   "offline.paused": "Paused",
   "offline.preparing": "Preparing on the server",

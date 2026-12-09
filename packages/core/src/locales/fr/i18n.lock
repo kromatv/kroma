@@ -2843,6 +2843,8 @@
     "offline.empty": "2bf74c0e d2201d4d",
     "offline.failed": "11d78a4e a92d751d",
     "offline.inProgressCount": "b1ba11de c3be7ad5",
+    "offline.onlyMyAudio": "e560a9ab c6e75284",
+    "offline.onlyMyAudioHint": "ad1c9fad d6257517",
     "offline.pause": "0864e170 186d3ef8",
     "offline.paused": "25763c73 65d30313",
     "offline.preparing": "5df68f62 268acd3e",

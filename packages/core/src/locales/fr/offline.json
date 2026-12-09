@@ -8,6 +8,8 @@
   "offline.empty": "Aucun téléchargement. Utilisez le bouton de téléchargement d'un film ou d'un épisode pour le regarder hors ligne.",
   "offline.failed": "Impossible de télécharger. Votre serveur a peut-être besoin d'une mise à jour.",
   "offline.inProgressCount": "{count} en cours",
+  "offline.onlyMyAudio": "Uniquement ma langue audio",
+  "offline.onlyMyAudioHint": "Les téléchargements ne gardent que votre langue audio préférée quand le titre la propose, sans les autres doublages, pour prendre moins de place.",
   "offline.pause": "Mettre en pause",
   "offline.paused": "En pause",
   "offline.preparing": "Préparation sur le serveur",

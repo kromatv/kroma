@@ -4,6 +4,7 @@ import * as Network from 'expo-network';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { useT } from '#mobile/lib/i18n';
+import { useDownloadOrder } from './download-order.hook';
 import { useEntries } from './entries.hook';
 import type { DownloadAccount } from './owners';
 import { usePreparingIds } from './preparing.hook';
@@ -48,6 +49,7 @@ export function useTransferQueue(
   const [active, setActive] = useState<Record<string, number>>({});
   const [pausedIds, setPausedIds] = useState<string[]>([]);
   const { preparingIds, preparing, prepared } = usePreparingIds();
+  const orderFor = useDownloadOrder();
   const [queuedIds, setQueuedIds] = useState<string[]>([]);
   const runningRef = useRef<Set<string>>(new Set());
   const activeItemsRef = useRef<Map<string, MediaItem>>(new Map());
@@ -229,9 +231,9 @@ export function useTransferQueue(
       if (!client) {
         return;
       }
-      execute(item, (hooks) => runTransfer(client, item, hooks), 0);
+      execute(item, (hooks) => runTransfer(client, orderFor(item), hooks), 0);
     },
-    [client, execute],
+    [client, execute, orderFor],
   );
 
   const pump = useCallback(() => {

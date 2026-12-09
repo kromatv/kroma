@@ -1,7 +1,7 @@
 import { KromaApiError } from '@kromatv/client';
 import type { PreparedDownload } from '@kromatv/client/media';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { preparedSize } from './prepared';
+import { preparedDownload } from './prepared';
 import {
   CANCELLED,
   type TransferHandle,
@@ -55,7 +55,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('preparedSize', () => {
+describe('preparedDownload', () => {
   it('asks until the file is made and resolves with its exact size', async () => {
     const ask = answers(
       { status: 'preparing', progress: null },
@@ -64,10 +64,10 @@ describe('preparedSize', () => {
     );
     const w = watched();
 
-    const size = preparedSize(ask, w.hooks);
+    const size = preparedDownload(ask, w.hooks);
     await vi.advanceTimersByTimeAsync(6000);
 
-    await expect(size).resolves.toBe(1234);
+    await expect(size).resolves.toEqual({ status: 'ready', bytes: 1234 });
     expect(w.progress).toEqual([null, 0.5]);
     expect(ask).toHaveBeenCalledTimes(3);
   });
@@ -75,16 +75,18 @@ describe('preparedSize', () => {
   it.each<[string, PreparedDownload | Error]>([
     ['the server streams it', { status: 'stream' }],
     ['the server predates preparing', new KromaApiError(404, 'not found')],
-  ])('resolves with no size when %s', async (_, answer) => {
+  ])('resolves as streamed when %s', async (_, answer) => {
     const w = watched();
 
-    await expect(preparedSize(answers(answer), w.hooks)).resolves.toBeNull();
+    await expect(preparedDownload(answers(answer), w.hooks)).resolves.toEqual({
+      status: 'stream',
+    });
   });
 
   it('turns a lost connection into an interruption the queue retries', async () => {
     const w = watched();
 
-    const size = preparedSize(answers(new TypeError('Network request failed')), w.hooks);
+    const size = preparedDownload(answers(new TypeError('Network request failed')), w.hooks);
 
     await expect(size).rejects.toBeInstanceOf(TransferInterrupted);
   });
@@ -92,7 +94,7 @@ describe('preparedSize', () => {
   it('fails outright when the server refuses', async () => {
     const w = watched();
 
-    const size = preparedSize(answers(new KromaApiError(401, 'unauthorized')), w.hooks);
+    const size = preparedDownload(answers(new KromaApiError(401, 'unauthorized')), w.hooks);
 
     await expect(size).rejects.not.toBeInstanceOf(TransferInterrupted);
   });
@@ -101,7 +103,7 @@ describe('preparedSize', () => {
     const ask = answers({ status: 'preparing', progress: 0.1 }, { status: 'ready', bytes: 1 });
     const w = watched();
 
-    const size = preparedSize(ask, w.hooks);
+    const size = preparedDownload(ask, w.hooks);
     const settled = expect(size).rejects.toThrow(CANCELLED);
     await vi.advanceTimersByTimeAsync(0);
     w.handle().cancel();
@@ -115,7 +117,7 @@ describe('preparedSize', () => {
     const ask = answers({ status: 'preparing', progress: 0.1 }, { status: 'ready', bytes: 7 });
     const w = watched();
 
-    const size = preparedSize(ask, w.hooks);
+    const size = preparedDownload(ask, w.hooks);
     await vi.advanceTimersByTimeAsync(0);
     w.handle().pause();
     await vi.advanceTimersByTimeAsync(30_000);
@@ -124,14 +126,14 @@ describe('preparedSize', () => {
     await vi.advanceTimersByTimeAsync(0);
 
     expect(askedWhilePaused).toBe(1);
-    await expect(size).resolves.toBe(7);
+    await expect(size).resolves.toEqual({ status: 'ready', bytes: 7 });
   });
 
   it('never asks when the download was cancelled before it began', async () => {
     const ask = answers({ status: 'ready', bytes: 1 });
     const w = watched('cancelled');
 
-    await expect(preparedSize(ask, w.hooks)).rejects.toThrow(CANCELLED);
+    await expect(preparedDownload(ask, w.hooks)).rejects.toThrow(CANCELLED);
     expect(ask).not.toHaveBeenCalled();
   });
 });

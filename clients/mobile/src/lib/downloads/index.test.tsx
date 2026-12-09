@@ -42,6 +42,7 @@ vi.mock('expo-network', () => ({
 
 const translate = vi.hoisted(() => (key: string) => key);
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => translate }));
+vi.mock('#mobile/lib/session', () => ({ useSession: () => ({ user: null }) }));
 
 const prompt = vi.hoisted(() => vi.fn((then: () => void) => then()));
 vi.mock('#mobile/lib/notifications/use-download-prompt.hook', () => ({
@@ -80,6 +81,7 @@ vi.mock('./transfer', async (importOriginal) => ({
 
 import { type DownloadAccount, DownloadsProvider, useDownloads } from './index';
 import type { DownloadEntry } from './store';
+import type { TransferOrder } from './transfer';
 import { CANCELLED, type TransferHooks, TransferInterrupted } from './transfer-hooks';
 
 interface Pending {
@@ -164,8 +166,8 @@ beforeEach(() => {
   store.readWanted.mockResolvedValue([]);
   downloader.getExistingDownloadTasks.mockResolvedValue([]);
   transfer.transferMetaOf.mockReturnValue(null);
-  transfer.runTransfer.mockImplementation((_client, item, hooks) =>
-    park((item as MediaItem).id, hooks as TransferHooks),
+  transfer.runTransfer.mockImplementation((_client, order, hooks) =>
+    park((order as TransferOrder).item.id, hooks as TransferHooks),
   );
   transfer.adoptTransfer.mockImplementation((_client, _task, meta, hooks) =>
     park((meta as { item: MediaItem }).item.id, hooks as TransferHooks),
@@ -594,10 +596,9 @@ describe('signing out', () => {
     act(() => view.rerender());
     await flush();
 
-    expect(transfer.runTransfer.mock.calls.map((call) => (call[1] as MediaItem).id)).toEqual([
-      'a',
-      'b',
-    ]);
+    expect(
+      transfer.runTransfer.mock.calls.map((call) => (call[1] as TransferOrder).item.id),
+    ).toEqual(['a', 'b']);
   });
 });
 
@@ -631,7 +632,9 @@ describe('a title adopted while it is still queued', () => {
     });
 
     expect(transfer.adoptTransfer).toHaveBeenCalledTimes(1);
-    expect(transfer.runTransfer.mock.calls.map((call) => (call[1] as MediaItem).id)).toEqual(['a']);
+    expect(
+      transfer.runTransfer.mock.calls.map((call) => (call[1] as TransferOrder).item.id),
+    ).toEqual(['a']);
     expect(view.result.current.queuedItems).toEqual([]);
   });
 });

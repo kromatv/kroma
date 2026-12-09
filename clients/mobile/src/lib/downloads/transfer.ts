@@ -13,7 +13,8 @@ import { MediaItem } from '@kromatv/client/media';
 import * as FileSystem from 'expo-file-system/legacy';
 import { z } from 'zod';
 import { canRawDownload, downloadCopyCodecs, mobileVideoCodecs } from '#mobile/player/caps';
-import { preparedSize } from './prepared';
+import { withKeptAudio } from './audio-choice';
+import { preparedDownload, type SettledDownload } from './prepared';
 import { fetchSidecars } from './sidecars';
 import { type DownloadEntry, ensureDir, mediaPath } from './store';
 import {
@@ -56,10 +57,20 @@ const TransferMeta = z.object({
  * can be re-adopted from its own snapshot on the next launch. */
 export type TransferMeta = z.infer<typeof TransferMeta>;
 
-function buildMeta(item: MediaItem): TransferMeta {
-  // Raw original only when everything in it plays offline on this device;
-  // otherwise the server remuxes, narrowing codecs to what this device decodes.
-  const raw = canRawDownload(item);
+/** A title to download, and the audio tracks to keep by `index` (null: every one). */
+export interface TransferOrder {
+  item: MediaItem;
+  audio: number[] | null;
+}
+
+// Raw original only when everything in it plays offline on this device and
+// every track is kept; otherwise the server remuxes, narrowing codecs to what
+// this device decodes and tracks to the ones asked for.
+const takesRaw = ({ item, audio }: TransferOrder) => audio === null && canRawDownload(item);
+
+function buildMeta(order: TransferOrder): TransferMeta {
+  const raw = takesRaw(order);
+  const { item } = order;
   // The remux stream is chunked (no Content-Length); the source file size is a
   // solid estimate since video bytes are copied verbatim.
   const estimatedTotal =
@@ -201,37 +212,47 @@ async function finalizeTransfer(client: KromaClient, meta: TransferMeta): Promis
   };
 }
 
+// The file the server makes holds only the audio tracks it says it kept, and
+// once made ahead its size is exact.
+function settledMeta(meta: TransferMeta, settled: SettledDownload): TransferMeta {
+  const item = withKeptAudio(meta.item, settled.audio ?? null);
+  return settled.status === 'ready'
+    ? { ...meta, item, estimatedTotal: settled.bytes, exact: true }
+    : { ...meta, item };
+}
+
 async function plannedTransfer(
   client: KromaClient,
-  item: MediaItem,
+  order: TransferOrder,
   hooks: TransferHooks,
 ): Promise<{ meta: TransferMeta; url: string }> {
-  const meta = buildMeta(item);
+  const meta = buildMeta(order);
+  const { id } = meta.item;
   if (meta.raw) {
-    return { meta, url: client.media.streamUrl(item.id) };
+    return { meta, url: client.media.streamUrl(id) };
   }
-  const [copy, video] = [downloadCopyCodecs(), mobileVideoCodecs()];
-  const bytes = await preparedSize(
-    () => client.media.download.prepare(item.id, copy, video),
-    hooks,
-  );
-  const url = client.media.downloadUrl(item.id, copy, video);
-  return { meta: bytes === null ? meta : { ...meta, estimatedTotal: bytes, exact: true }, url };
+  const choice = {
+    copy: downloadCopyCodecs(),
+    video: mobileVideoCodecs(),
+    audio: order.audio ?? undefined,
+  };
+  const settled = await preparedDownload(() => client.media.download.prepare(id, choice), hooks);
+  return { meta: settledMeta(meta, settled), url: client.media.downloadUrl(id, choice) };
 }
 
 export async function runTransfer(
   client: KromaClient,
-  item: MediaItem,
+  order: TransferOrder,
   hooks: TransferHooks,
 ): Promise<DownloadEntry> {
-  const { meta, url } = await plannedTransfer(client, item, hooks);
+  const { meta, url } = await plannedTransfer(client, order, hooks);
   try {
     await ensureDir();
     // `/download` is session-gated (it costs a server-side ffmpeg for the length
     // of a film), and this transfer is owned by the platform downloader, so the
     // bearer has to be attached by hand.
     const task = createDownloadTask({
-      id: item.id,
+      id: meta.item.id,
       url,
       destination: meta.fileUri,
       headers: client.authHeaders(),

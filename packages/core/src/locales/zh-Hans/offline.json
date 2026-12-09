@@ -8,6 +8,8 @@
   "offline.empty": "还没有下载内容。在电影或剧集上使用下载按钮，即可离线观看。",
   "offline.failed": "下载失败。服务器可能需要更新。",
   "offline.inProgressCount": "{count} 个正在下载",
+  "offline.onlyMyAudio": "仅保留我的音频语言",
+  "offline.onlyMyAudioHint": "如果作品有你的首选音频语言，下载时只保留该语言，不含其他配音，占用空间更少。",
   "offline.pause": "暂停",
   "offline.paused": "已暂停",
   "offline.preparing": "正在服务器上准备",

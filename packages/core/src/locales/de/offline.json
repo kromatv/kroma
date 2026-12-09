@@ -8,6 +8,8 @@
   "offline.empty": "Noch keine Downloads. Lade Filme und Folgen über das Download-Symbol herunter, dann kannst du sie offline ansehen.",
   "offline.failed": "Download fehlgeschlagen. Möglicherweise braucht dein Server ein Update.",
   "offline.inProgressCount": "Laufend: {count}",
+  "offline.onlyMyAudio": "Nur meine Audiosprache",
+  "offline.onlyMyAudioHint": "Downloads behalten nur deine bevorzugte Audiosprache, wenn der Titel sie hat, und lassen die anderen Synchronfassungen weg. So brauchen sie weniger Platz.",
   "offline.pause": "Pausieren",
   "offline.paused": "Pausiert",
   "offline.preparing": "Wird auf dem Server vorbereitet",

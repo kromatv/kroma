@@ -75,11 +75,14 @@ async function standing(ask: () => Promise<PreparedDownload>): Promise<PreparedD
   }
 }
 
+/** The server's last word on a download it is not still making. */
+export type SettledDownload = Exclude<PreparedDownload, { status: 'preparing' }>;
+
 async function poll(
   ask: () => Promise<PreparedDownload>,
   hooks: TransferHooks,
   parked: Parked,
-): Promise<number | null> {
+): Promise<SettledDownload> {
   const answer = await standing(ask);
   parked.throwIfCancelled();
   if (answer.status === 'preparing') {
@@ -87,18 +90,19 @@ async function poll(
     await parked.wait(POLL_MS);
     return poll(ask, hooks, parked);
   }
-  return answer.status === 'ready' ? answer.bytes : null;
+  return answer;
 }
 
 /** Has the server make the download ahead, asking every few seconds until it
- * is made. Resolves with the file's exact size, or null when the server
- * streams it instead (too large, failed, or a server older than this). A
- * cancel rejects with {@link CANCELLED}, a pause holds the asking, and a
- * network failure is a {@link TransferInterrupted} the queue retries. */
-export async function preparedSize(
+ * is made. Resolves `ready` with the file's exact size, or `stream` when the
+ * server streams it instead (too large, failed, or a server older than this),
+ * either with the audio tracks it keeps. A cancel rejects with
+ * {@link CANCELLED}, a pause holds the asking, and a network failure is a
+ * {@link TransferInterrupted} the queue retries. */
+export async function preparedDownload(
   ask: () => Promise<PreparedDownload>,
   hooks: TransferHooks,
-): Promise<number | null> {
+): Promise<SettledDownload> {
   const parked = new Parked();
   if (!hooks.onTask(parked.handle)) {
     throw new Error(CANCELLED);

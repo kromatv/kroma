@@ -123,6 +123,23 @@ function clientAnswering(answer: PreparedDownload) {
 
 const hooks = { onTask: () => true, onProgress: () => undefined };
 
+const whole = { item, audio: null };
+
+const dub = (index: number, language: string) => ({
+  index,
+  codec: 'aac',
+  channels: 2,
+  language,
+  title: null,
+  default: index === 1,
+  region: null,
+});
+
+const dubbed = MediaItem.parse({
+  ...item,
+  audioTracks: [dub(0, 'fre'), dub(1, 'eng'), dub(2, 'fre')],
+});
+
 beforeEach(() => {
   caps.raw = false;
   downloader.ending = { kind: 'done' };
@@ -135,9 +152,9 @@ describe('runTransfer', () => {
     const { client, prepare } = clientAnswering({ status: 'ready', bytes: 2_000_000 });
     fs.getInfoAsync.mockResolvedValue({ exists: true, size: 2_000_000 });
 
-    const entry = await runTransfer(client, item, hooks);
+    const entry = await runTransfer(client, whole, hooks);
 
-    expect(prepare).toHaveBeenCalledWith('i1', ['aac'], ['h264']);
+    expect(prepare).toHaveBeenCalledWith('i1', { copy: ['aac'], video: ['h264'] });
     expect(downloader.created[0]?.url).toBe('download/i1');
     expect(downloader.created[0]?.metadata.estimatedTotal).toBe(2_000_000);
     expect(entry.sizeBytes).toBe(2_000_000);
@@ -147,14 +164,14 @@ describe('runTransfer', () => {
     const { client } = clientAnswering({ status: 'ready', bytes: 2_000_000 });
     fs.getInfoAsync.mockResolvedValue({ exists: true, size: 1_500_000 });
 
-    await expect(runTransfer(client, item, hooks)).rejects.toThrow('truncated');
+    await expect(runTransfer(client, whole, hooks)).rejects.toThrow('truncated');
   });
 
   it('takes the streamed remux when the server does not make it ahead', async () => {
     const { client } = clientAnswering({ status: 'stream' });
     fs.getInfoAsync.mockResolvedValue({ exists: true, size: 1_500_000 });
 
-    const entry = await runTransfer(client, item, hooks);
+    const entry = await runTransfer(client, whole, hooks);
 
     expect(downloader.created[0]?.metadata.estimatedTotal).toBe(4_000_000);
     expect(entry.sizeBytes).toBe(1_500_000);
@@ -165,10 +182,38 @@ describe('runTransfer', () => {
     const { client, prepare } = clientAnswering({ status: 'ready', bytes: 1 });
     fs.getInfoAsync.mockResolvedValue({ exists: true, size: 4_000_000 });
 
-    await runTransfer(client, item, hooks);
+    await runTransfer(client, whole, hooks);
 
     expect(prepare).not.toHaveBeenCalled();
     expect(downloader.created[0]?.url).toBe('stream/i1');
+  });
+
+  it('keeps only the chosen audio tracks, even of a title the phone plays as it is', async () => {
+    caps.raw = true;
+    const { client, prepare } = clientAnswering({
+      status: 'ready',
+      bytes: 2_000_000,
+      audio: [0, 2],
+    });
+    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 2_000_000 });
+
+    const entry = await runTransfer(client, { item: dubbed, audio: [2, 0] }, hooks);
+
+    expect(prepare).toHaveBeenCalledWith('i1', { copy: ['aac'], video: ['h264'], audio: [2, 0] });
+    expect(downloader.created[0]?.url).toBe('download/i1');
+    expect(entry.item.audioTracks.map((track) => [track.index, track.language])).toEqual([
+      [0, 'fre'],
+      [1, 'fre'],
+    ]);
+  });
+
+  it('lists every track when the server kept them all whatever was asked', async () => {
+    const { client } = clientAnswering({ status: 'stream' });
+    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 1_500_000 });
+
+    const entry = await runTransfer(client, { item: dubbed, audio: [2, 0] }, hooks);
+
+    expect(entry.item.audioTracks.map((track) => track.index)).toEqual([0, 1, 2]);
   });
 
   it.each([
@@ -178,13 +223,13 @@ describe('runTransfer', () => {
     const { client } = clientAnswering({ status: 'stream' });
     downloader.ending = { kind: 'error', error, errorCode };
 
-    await expect(runTransfer(client, item, hooks)).rejects.toBeInstanceOf(TransferInterrupted);
+    await expect(runTransfer(client, whole, hooks)).rejects.toBeInstanceOf(TransferInterrupted);
   });
 
   it('fails outright on an answer that is no busy server', async () => {
     const { client } = clientAnswering({ status: 'stream' });
     downloader.ending = { kind: 'error', error: 'not found', errorCode: 404 };
 
-    await expect(runTransfer(client, item, hooks)).rejects.not.toBeInstanceOf(TransferInterrupted);
+    await expect(runTransfer(client, whole, hooks)).rejects.not.toBeInstanceOf(TransferInterrupted);
   });
 });

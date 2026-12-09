@@ -73,6 +73,12 @@ commands the chrome issues (transport, track, filter, rate, shutdown):
     the platform downloader resumes it like a raw copy. A server that predates
     the endpoint, or a title over the server's cache budget, falls back to the
     on-the-fly remux, which cannot resume.
+  - Settings, Downloads, "Only my audio language" (off by default, kept on the
+    device) narrows a download to the tracks in the profile's preferred audio
+    language with `?audio=`, when the title has one. The stored title lists only
+    the tracks the prepare answer says the file kept (`audio`), renumbered in
+    file order, which is how the offline player picks them; a server that
+    ignores the choice keeps, and lists, every track.
   - That endpoint is session-gated, so the transfer attaches the bearer itself
     via `client.authHeaders()` (media-element URLs like `streamUrl` stay public
     precisely because a `<video>` cannot send a header).

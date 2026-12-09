@@ -2806,6 +2806,8 @@
     "offline.empty": "2bf74c0e ac39595f mt",
     "offline.failed": "11d78a4e 4c0e89ae mt",
     "offline.inProgressCount": "b1ba11de 2d59d937 mt",
+    "offline.onlyMyAudio": "e560a9ab 32ba32d9 mt",
+    "offline.onlyMyAudioHint": "ad1c9fad a04f86e9 mt",
     "offline.pause": "0864e170 3fd08d61 mt",
     "offline.paused": "25763c73 3fc71afa mt",
     "offline.preparing": "5df68f62 9a4769c6 mt",

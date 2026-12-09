@@ -213,6 +213,8 @@ reconciliation cost is not worth paying five times.
   when the device cannot decode it ([`playback/`](../playback/)).
 - **SURF-63** (SHIPPED) - An interrupted download resumes where it stopped, a converted one
   included: the server makes the file ahead, then the device downloads it like an original.
+- **SURF-64** (SHIPPED) - A download keeps every audio track unless the viewer asks, on that
+  device, to keep only their preferred audio language; a title without it keeps them all.
 - **SURF-31** (SHIPPED) - Downloads survive backgrounding and app kills, and are re-adopted
   on the next launch.
 - **SURF-32** (SHIPPED) - Progress reports that could not be sent queue on the device and
