@@ -7,7 +7,7 @@ use std::sync::{Mutex, PoisonError};
 
 use anyhow::{Context, Result};
 use rsa::pkcs8::DecodePrivateKey;
-use rsa::RsaPrivateKey;
+use rsa::PrivateKey;
 use serde::Deserialize;
 use serde_json::json;
 
@@ -38,7 +38,7 @@ pub struct FcmKey {
     project_id: String,
     client_email: String,
     token_uri: String,
-    private_key: RsaPrivateKey,
+    private_key: PrivateKey,
     cached: Mutex<Option<(String, i64)>>,
 }
 
@@ -58,7 +58,7 @@ impl FcmKey {
             .context("FCM credentials are not a service-account JSON")?;
         // A hand-pasted service account may still carry literal `\n` in the PEM.
         let pem = account.private_key.replace("\\n", "\n");
-        let private_key = RsaPrivateKey::from_pkcs8_pem(pem.trim())
+        let private_key = PrivateKey::from_pkcs8_pem(pem.trim())
             .context("service-account private_key is not a PKCS#8 PEM RSA key")?;
         Ok(Self {
             project_id: account.project_id,
@@ -257,7 +257,7 @@ mod tests {
     use rsa::pkcs8::EncodePrivateKey;
 
     fn service_account_json() -> String {
-        let key = RsaPrivateKey::new(&mut rand_core::OsRng, 2048).unwrap();
+        let key = PrivateKey::new(&mut getrandom::SysRng, 2048).unwrap();
         let pem = key.to_pkcs8_pem(Default::default()).unwrap().to_string();
         json!({
             "type": "service_account",

@@ -4,12 +4,13 @@
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use p256::ecdsa::signature::Verifier;
+use rsa::sha2::Sha256;
 use rsa::traits::PublicKeyParts;
-use rsa::{BigUint, RsaPublicKey};
+use rsa::{BoxedUint, PublicKey};
 use serde::Deserialize;
-use sha2::Sha256;
 
 const MIN_RSA_BITS: usize = 2048;
+const MAX_RSA_BITS: usize = 4096;
 
 /// The algorithms an ID token may be signed with. The list is closed: `none`
 /// and the HMAC family never parse, whatever a provider advertises.
@@ -92,19 +93,14 @@ impl Jwk {
         let (Some(n), Some(e)) = (decoded(&self.n), decoded(&self.e)) else {
             return false;
         };
-        let Ok(key) = RsaPublicKey::new(BigUint::from_bytes_be(&n), BigUint::from_bytes_be(&e))
-        else {
+        let Ok(key) = PublicKey::new_with_size_limits(
+            BoxedUint::from_be_slice_vartime(&n),
+            BoxedUint::from_be_slice_vartime(&e),
+            PublicKey::MIN_SIZE..=MAX_RSA_BITS,
+        ) else {
             return false;
         };
-        if key.size() * 8 < MIN_RSA_BITS {
-            return false;
-        }
-        let Ok(signature) = rsa::pkcs1v15::Signature::try_from(signature) else {
-            return false;
-        };
-        rsa::pkcs1v15::VerifyingKey::<Sha256>::new(key)
-            .verify(signed, &signature)
-            .is_ok()
+        key.size() * 8 >= MIN_RSA_BITS && key.pkcs1v15_verify::<Sha256>(signed, signature).is_ok()
     }
 
     fn accepts_es256(&self, signed: &[u8], signature: &[u8]) -> bool {

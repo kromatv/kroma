@@ -6,34 +6,32 @@ use std::sync::LazyLock;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use p256::ecdsa::signature::Signer;
-use rsa::pkcs1v15::SigningKey;
-use rsa::signature::SignatureEncoding;
+use rsa::sha2::Sha256;
 use rsa::traits::PublicKeyParts;
-use rsa::RsaPrivateKey;
+use rsa::PrivateKey;
 use serde_json::{json, Value};
-use sha2::Sha256;
 
 pub const KEY_ID: &str = "test-key";
 
-fn generated(bits: usize) -> RsaPrivateKey {
-    RsaPrivateKey::new(&mut rand_core::OsRng, bits).expect("generate an RSA key")
+fn generated(bits: usize) -> PrivateKey {
+    PrivateKey::new(&mut getrandom::SysRng, bits).expect("generate an RSA key")
 }
 
 /// The provider's signing key, generated once per test binary.
-pub fn rsa_key() -> &'static RsaPrivateKey {
-    static KEY: LazyLock<RsaPrivateKey> = LazyLock::new(|| generated(2048));
+pub fn rsa_key() -> &'static PrivateKey {
+    static KEY: LazyLock<PrivateKey> = LazyLock::new(|| generated(2048));
     &KEY
 }
 
 /// A key the provider never published.
-pub fn stranger_rsa_key() -> &'static RsaPrivateKey {
-    static KEY: LazyLock<RsaPrivateKey> = LazyLock::new(|| generated(2048));
+pub fn stranger_rsa_key() -> &'static PrivateKey {
+    static KEY: LazyLock<PrivateKey> = LazyLock::new(|| generated(2048));
     &KEY
 }
 
 /// A key too short to be trusted.
-pub fn weak_rsa_key() -> &'static RsaPrivateKey {
-    static KEY: LazyLock<RsaPrivateKey> = LazyLock::new(|| generated(1024));
+pub fn weak_rsa_key() -> &'static PrivateKey {
+    static KEY: LazyLock<PrivateKey> = LazyLock::new(|| generated(1024));
     &KEY
 }
 
@@ -69,14 +67,14 @@ fn b64(bytes: &[u8]) -> String {
     URL_SAFE_NO_PAD.encode(bytes)
 }
 
-pub fn rsa_jwk(key: &RsaPrivateKey, kid: &str) -> Value {
+pub fn rsa_jwk(key: &PrivateKey, kid: &str) -> Value {
     json!({
         "kty": "RSA",
         "use": "sig",
         "alg": "RS256",
         "kid": kid,
-        "n": b64(&key.n().to_bytes_be()),
-        "e": b64(&key.e().to_bytes_be()),
+        "n": b64(&key.n_bytes()),
+        "e": b64(&key.e_bytes()),
     })
 }
 
@@ -125,13 +123,12 @@ fn signing_input(header: &Value, claims: &Value) -> String {
     )
 }
 
-pub fn sign_rs256(key: &RsaPrivateKey, header: &Value, claims: &Value) -> String {
+pub fn sign_rs256(key: &PrivateKey, header: &Value, claims: &Value) -> String {
     let input = signing_input(header, claims);
-    let signature = rsa::signature::Signer::sign(
-        &SigningKey::<Sha256>::new(key.clone()),
-        input.as_bytes(),
-    );
-    format!("{input}.{}", b64(&signature.to_bytes()))
+    let signature = key
+        .pkcs1v15_sign::<Sha256>(input.as_bytes())
+        .expect("sign with the RSA key");
+    format!("{input}.{}", b64(&signature))
 }
 
 pub fn sign_es256(key: &p256::ecdsa::SigningKey, header: &Value, claims: &Value) -> String {
