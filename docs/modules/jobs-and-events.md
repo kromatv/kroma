@@ -87,12 +87,13 @@ fires. These are the topics worth taking:
 | `viewing.ended` | a viewing | it stopped past the credits or the played threshold |
 | `viewing.stopped` | a viewing | it stopped short of them, or its player went silent |
 
-A viewing is one player playing one title: `sessionId`, `device` (its `id`
-in the account's device list when the server knows it, and the `name` its
-player gave), `itemId`, `kind` (`movie`, `episode` or `video`), `positionMs`,
+A viewing is one player playing one title: `sessionId`, `userId` (the
+account playing it, from a server at 0.1.40), `device` (its `id` in the
+account's device list when the server knows it, and the `name` its player
+gave), `itemId`, `kind` (`movie`, `episode` or `video`), `positionMs`,
 `durationMs`, and `home`, whether the device is in the server's house, as
-[TV pairing](../tv-pairing.md#the-house-the-server-sits-in) places a television. It names no account. Only
-modules hear the `viewing.*` topics; no client does. A brief pause tells
+[TV pairing](../tv-pairing.md#the-house-the-server-sits-in) places a
+television. Only modules hear the `viewing.*` topics; no client does. A brief pause tells
 nothing, so a module that dims the lights does not flicker with every one.
 
 The full set is `ServerEvent` in

@@ -108,6 +108,9 @@ impl<H: HostCtx> HostCtx for Recording<H> {
     fn lan_televisions(&self) -> Vec<String> {
         self.inner.lan_televisions()
     }
+    fn lan_televisions_of(&self, account: &str) -> Vec<String> {
+        self.inner.lan_televisions_of(account)
+    }
     fn lan_request(
         &self,
         device: &str,

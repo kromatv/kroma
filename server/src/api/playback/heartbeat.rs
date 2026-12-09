@@ -74,7 +74,9 @@ pub async fn ping(
     let ip = client_ip(&headers, &addr, &state.config.trusted_proxies);
     let network = playback::classify_network(&ip, &settings::local_networks(&state.settings));
     let item = first_sight(&state, &body).await;
-    let opening = item.as_ref().map(|item| viewing::opening(&body, item, &ip));
+    let opening = item
+        .as_ref()
+        .map(|item| viewing::opening(&body, item, &viewer.user.id, &ip));
     let (session_id, playhead) = (body.session_id.clone(), viewing::playhead(&body));
     let ping = ping_of(body);
     ping.hold_back_background_work();

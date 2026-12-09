@@ -48,7 +48,7 @@ async fn stop(t: &TestApp, session_id: &str) {
 }
 
 #[tokio::test]
-async fn a_viewing_is_told_with_its_device_and_its_house_and_stops_when_left_early() {
+async fn a_viewing_is_told_with_its_account_its_device_and_its_house_and_stops_when_left_early() {
     let t = test_app();
     let item = demo_item_id("The Matrix");
     let mut rx = t.state.events.subscribe();
@@ -67,6 +67,7 @@ async fn a_viewing_is_told_with_its_device_and_its_house_and_stops_when_left_ear
     assert_eq!(heard[0]["type"], "viewing.started");
     assert_eq!(heard[0]["itemId"], json!(item));
     assert_eq!(heard[0]["kind"], "movie");
+    assert_eq!(heard[0]["userId"], json!(t.user_id));
     assert_eq!(heard[0]["device"], json!({ "id": device, "name": "Salon" }));
     assert_eq!(heard[0]["home"], true);
     assert_eq!(heard[1]["type"], "viewing.stopped");

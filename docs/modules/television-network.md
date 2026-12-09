@@ -27,6 +27,12 @@ A television listens while its app is open and signed in, on a device that can
 make the request. The id is the one a viewing event names, so a module that
 hears `viewing.started` knows which television to ask.
 
+`ctx.lan_televisions_of(&user.id)` lists only the ones that account signs in.
+A module that keeps something per account, such as the lights of each
+person's home, offers those and no other, so one account never reaches the
+network of another's home. A server from 0.1.40 answers it; on an older one
+it lists none.
+
 ## Make the request
 
 ```rust

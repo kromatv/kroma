@@ -27,6 +27,12 @@ type StringSettings = Arc<dyn Fn(&str, &str) -> String + Send + Sync>;
 type Television =
     Arc<dyn Fn(&PinnedRequest) -> Result<PinnedAnswer, LanFailure> + Send + Sync>;
 
+struct Listed {
+    device: String,
+    account: String,
+    answer: Television,
+}
+
 /// A [`HostCtx`] with no app behind it.
 ///
 /// Every answer is the neutral one until configured: settings hand back the
@@ -59,7 +65,7 @@ pub struct StubHost {
     services: Arc<Mutex<Vec<Service>>>,
     points: Arc<Mutex<Vec<crate::Contribution>>>,
     core_topics: Vec<String>,
-    televisions: Arc<Mutex<Vec<(String, Television)>>>,
+    televisions: Arc<Mutex<Vec<Listed>>>,
     log: Arc<Log>,
 }
 

@@ -165,13 +165,17 @@ impl HostCtx for RemoteHost {
     }
 
     fn lan_televisions(&self) -> Vec<String> {
-        self.callback()
-            .get_json::<serde_json::Value>(&self.host_url("lan"))
-            .ok()
-            .and_then(|listening| {
-                serde_json::from_value(listening.get("televisions")?.clone()).ok()
+        listening(self.callback(), &self.host_url("lan"))
+            .map_or_else(Vec::new, |listening| televisions_in(&listening))
+    }
+
+    fn lan_televisions_of(&self, account: &str) -> Vec<String> {
+        let asked = self.callback().query("account", account);
+        listening(asked, &self.host_url("lan"))
+            .filter(|listening| {
+                listening.get("account").and_then(serde_json::Value::as_str) == Some(account)
             })
-            .unwrap_or_default()
+            .map_or_else(Vec::new, |listening| televisions_in(&listening))
     }
 
     fn lan_request(
@@ -264,4 +268,15 @@ impl HostCtx for RemoteHost {
     fn get_service(&self, type_id: TypeId) -> Option<Arc<dyn Any + Send + Sync>> {
         self.inner.services.read().unwrap().get(&type_id).cloned()
     }
+}
+
+fn listening(call: kroma_http::Loopback, url: &str) -> Option<serde_json::Value> {
+    call.get_json::<serde_json::Value>(url).ok()
+}
+
+fn televisions_in(listening: &serde_json::Value) -> Vec<String> {
+    listening
+        .get("televisions")
+        .and_then(|televisions| serde_json::from_value(televisions.clone()).ok())
+        .unwrap_or_default()
 }

@@ -67,6 +67,21 @@ async fn a_declaring_module_lists_the_television_that_said_hello() {
 }
 
 #[tokio::test]
+async fn a_declaring_module_lists_one_accounts_televisions_and_no_other() {
+    let t = test_app();
+    let token = installed_module(&t, LIGHTS, DECLARED);
+    let _socket = listening(&t).await;
+    let own = format!("/api/_host/lan?account={}", t.user_id);
+
+    let (status, body) = get(&t.seam, &own, Some(&token)).await;
+    let (_, other) = get(&t.seam, "/api/_host/lan?account=someone-else", Some(&token)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, json!({ "account": t.user_id, "televisions": [device(&t)] }));
+    assert_eq!(other, json!({ "account": "someone-else", "televisions": [] }));
+}
+
+#[tokio::test]
 async fn the_request_goes_down_the_televisions_socket_and_its_answer_comes_back() {
     let t = test_app();
     let token = installed_module(&t, LIGHTS, DECLARED);

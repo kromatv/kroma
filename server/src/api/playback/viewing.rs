@@ -19,10 +19,11 @@ pub struct Opening {
     ip: String,
 }
 
-/// What a first beat tells of its viewing.
-pub fn opening(body: &PingBody, item: &MediaItem, ip: &str) -> Opening {
+/// What a first beat of `user_id`'s player tells of its viewing.
+pub fn opening(body: &PingBody, item: &MediaItem, user_id: &str, ip: &str) -> Opening {
     let viewing = Viewing {
         session_id: body.session_id.clone(),
+        user_id: user_id.to_string(),
         device: Device {
             id: None,
             name: body.device.clone().unwrap_or_else(|| "Appareil".into()),

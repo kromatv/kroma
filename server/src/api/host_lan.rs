@@ -1,12 +1,12 @@
 //! The `/_host/lan` callbacks: a module that declares `net.throughTelevision`
-//! lists the televisions listening, and has one make an HTTPS request on its
-//! own network. Each request is logged with the module, the television, the
-//! method and the address, never the path or the headers, where a device's
-//! credentials travel.
+//! lists the televisions listening, all of them or one account's, and has one
+//! make an HTTPS request on its own network. Each request is logged with the
+//! module, the television, the method and the address, never the path or the
+//! headers, where a device's credentials travel.
 
 use std::sync::Arc;
 
-use axum::extract::{DefaultBodyLimit, FromRequestParts, State};
+use axum::extract::{DefaultBodyLimit, FromRequestParts, Query, State};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -23,6 +23,11 @@ use crate::services::lan_requests::{ANSWER_WITHIN, MAX_BODY};
 use crate::state::SharedState;
 
 const MAX_ASK: usize = MAX_BODY + 8 * 1024;
+
+#[derive(Deserialize)]
+struct Whose {
+    account: Option<String>,
+}
 
 #[derive(Deserialize)]
 struct Ask {
@@ -72,8 +77,16 @@ fn bearer(headers: &HeaderMap) -> Option<&str> {
         .strip_prefix("Bearer ")
 }
 
-async fn televisions(State(state): State<SharedState>, _: Declaring) -> Json<serde_json::Value> {
-    Json(json!({ "televisions": state.sockets.lan.televisions() }))
+async fn televisions(
+    State(state): State<SharedState>,
+    _: Declaring,
+    Query(whose): Query<Whose>,
+) -> Json<serde_json::Value> {
+    let lan = &state.sockets.lan;
+    Json(match whose.account {
+        Some(account) => json!({ "account": account, "televisions": lan.televisions_of(&account) }),
+        None => json!({ "televisions": lan.televisions() }),
+    })
 }
 
 async fn request(

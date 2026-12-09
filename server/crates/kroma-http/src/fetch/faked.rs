@@ -4,6 +4,7 @@ use anyhow::{bail, Context, Result};
 
 use super::payload::Payload;
 use super::Fetch;
+use crate::address::web_target;
 use crate::fake::{self, Received};
 use crate::peer_key::PeerKey;
 use crate::response::Response;
@@ -21,6 +22,7 @@ impl Fetch {
         let answer = fake::serving(url)?;
         Some(self.received(method, url, payload).and_then(|received| {
             fake::ruled(self.purpose, method, url)?;
+            self.reachable(url)?;
             self.trusts(url)?;
             Ok(answer(&received))
         }))
@@ -34,6 +36,14 @@ impl Fetch {
         Some(fake::ruled(self.purpose, "GET", url).and_then(|()| {
             fake::key_shown(url).with_context(|| format!("{url} showed no certificate key"))
         }))
+    }
+
+    fn reachable(&self, url: &str) -> Result<()> {
+        let local = web_target(url).is_none_or(|target| target.is_local());
+        if self.public_only && local {
+            bail!("{url} is not a public internet address");
+        }
+        Ok(())
     }
 
     fn trusts(&self, url: &str) -> Result<()> {

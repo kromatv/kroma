@@ -18,7 +18,7 @@ pub(super) async fn pump(mut socket: WebSocket, state: SharedState, mut who: Vie
     if socket.send(hello).await.is_err() {
         return;
     }
-    let seat = Seat::open(&state, who.device());
+    let seat = Seat::open(&state, who.television());
 
     // Periodic ping so a half-open socket (client vanished without a Close
     // frame) is detected as a failed send rather than lingering forever.
