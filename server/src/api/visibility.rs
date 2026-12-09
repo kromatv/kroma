@@ -81,7 +81,7 @@ pub async fn gate(state: &SharedState, viewer: &Viewer, title: Title<'_>) -> Res
     if viewer.sees_everything() {
         return Ok(());
     }
-    let seen = seen_among(state, viewer, (row.0, vec![row.1.to_string()])).await?;
+    let seen = read_seen(state, viewer, (row.0, vec![row.1.to_string()])).await?;
     if seen.is_empty() {
         Err(out_of_scope())
     } else {
@@ -153,7 +153,7 @@ pub async fn item_in_scope(
 /// Whether the caller may see the title an event names. An unrestricted
 /// caller reads nothing; for the others the title is read once per event.
 pub async fn sees_named_title(state: &SharedState, viewer: &Viewer, title: &NamedTitle) -> bool {
-    if viewer.sees_everything() {
+    if viewer.keeps_nothing() {
         return true;
     }
     let table = match title.kind {
@@ -238,9 +238,17 @@ pub(crate) async fn seen_among(
     viewer: &Viewer,
     (table, ids): (Table, Vec<String>),
 ) -> Result<HashSet<String>, Response> {
-    if viewer.sees_everything() {
+    if viewer.keeps_nothing() {
         return Ok(ids.into_iter().collect());
     }
+    read_seen(state, viewer, (table, ids)).await
+}
+
+async fn read_seen(
+    state: &SharedState,
+    viewer: &Viewer,
+    (table, ids): (Table, Vec<String>),
+) -> Result<HashSet<String>, Response> {
     if ids.is_empty() {
         return Ok(HashSet::new());
     }
