@@ -26,7 +26,10 @@ async fn served(range: Option<&'static str>) -> (StatusCode, HeaderMap, Vec<u8>)
         headers.insert(header::RANGE, HeaderValue::from_static(range));
     }
     let reader = Cursor::new(b"0123456789".to_vec());
-    let response = stream_reader(reader, 10, "video/mp4", &headers, Unmetered).await;
+    answered(stream_reader(reader, 10, "video/mp4", &headers, Unmetered).await).await
+}
+
+async fn answered(response: Response) -> (StatusCode, HeaderMap, Vec<u8>) {
     let (parts, body) = response.into_parts();
     let body = axum::body::to_bytes(body, usize::MAX).await.unwrap();
     (parts.status, parts.headers, body.to_vec())
@@ -102,4 +105,90 @@ async fn a_range_starting_past_the_end_is_not_satisfiable() {
 
     assert_eq!(status, StatusCode::RANGE_NOT_SATISFIABLE);
     assert_eq!(headers[header::CONTENT_RANGE], "bytes */10");
+}
+
+fn scratch_file() -> tempfile::NamedTempFile {
+    let file = tempfile::Builder::new().suffix(".mkv").tempfile().unwrap();
+    std::fs::write(file.path(), b"0123456789").unwrap();
+    file
+}
+
+async fn served_file(
+    path: &Path,
+    asked: &[(header::HeaderName, &str)],
+) -> (StatusCode, HeaderMap, Vec<u8>) {
+    let mut headers = HeaderMap::new();
+    for (name, value) in asked {
+        headers.insert(name, HeaderValue::from_str(value).unwrap());
+    }
+    answered(stream_file(path, &headers, Unmetered).await).await
+}
+
+#[tokio::test]
+async fn a_file_is_answered_with_a_strong_etag_and_its_modification_date() {
+    let file = scratch_file();
+
+    let (status, headers, _) = served_file(file.path(), &[]).await;
+
+    assert_eq!(status, StatusCode::OK);
+    let etag = headers[header::ETAG].to_str().unwrap();
+    assert!(etag.starts_with("\"a-") && etag.ends_with('"'), "{etag}");
+    let date = headers[header::LAST_MODIFIED].to_str().unwrap();
+    assert!(date.ends_with(" GMT") && date.len() == 29, "{date}");
+}
+
+#[tokio::test]
+async fn a_range_resumes_when_if_range_still_names_the_file() {
+    let file = scratch_file();
+    let (_, first, _) = served_file(file.path(), &[]).await;
+    let etag = first[header::ETAG].to_str().unwrap().to_owned();
+    let date = first[header::LAST_MODIFIED].to_str().unwrap().to_owned();
+
+    let by_tag = served_file(
+        file.path(),
+        &[(header::RANGE, "bytes=4-"), (header::IF_RANGE, &etag)],
+    )
+    .await;
+    let by_date = served_file(
+        file.path(),
+        &[(header::RANGE, "bytes=4-"), (header::IF_RANGE, &date)],
+    )
+    .await;
+
+    for (status, headers, body) in [by_tag, by_date] {
+        assert_eq!(status, StatusCode::PARTIAL_CONTENT);
+        assert_eq!(headers[header::CONTENT_RANGE], "bytes 4-9/10");
+        assert_eq!(body, b"456789");
+    }
+}
+
+#[tokio::test]
+async fn a_range_whose_if_range_names_another_version_gets_the_whole_file() {
+    let file = scratch_file();
+
+    let (status, headers, body) = served_file(
+        file.path(),
+        &[(header::RANGE, "bytes=4-"), (header::IF_RANGE, "\"stale\"")],
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers[header::CONTENT_LENGTH], "10");
+    assert!(headers.contains_key(header::ETAG));
+    assert_eq!(body, b"0123456789");
+}
+
+#[tokio::test]
+async fn a_missing_file_carries_no_validators() {
+    let headers = HeaderMap::new();
+
+    let response = stream_file(
+        Path::new("/nonexistent/kroma/file.mkv"),
+        &headers,
+        Unmetered,
+    )
+    .await;
+
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    assert!(!response.headers().contains_key(header::ETAG));
 }

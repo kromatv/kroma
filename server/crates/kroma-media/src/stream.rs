@@ -17,6 +17,10 @@ use crate::json_error::json_error;
 
 use crate::ByteMeter;
 
+mod validators;
+
+use validators::{honoured, Validators};
+
 const CHUNK_BYTES: usize = 64 * 1024;
 
 /// Meters every byte handed to the response body into a [`ByteMeter`]. Socket
@@ -66,6 +70,9 @@ where
 /// Honours `Range: bytes=start-end`: `206 Partial Content` with a
 /// `Content-Range` when satisfiable, else a full `200 OK`. Never buffers the
 /// whole file. Pass [`crate::Unmetered`] to opt out of bandwidth metering.
+/// Answers carry a strong `ETag` and a `Last-Modified` drawn from the file's
+/// size and modification time, so a download can resume; a `Range` whose
+/// `If-Range` names neither is answered with the whole file.
 pub async fn stream_file<M: ByteMeter>(path: &Path, req_headers: &HeaderMap, meter: M) -> Response {
     let Ok(file) = File::open(path).await else {
         return json_error(StatusCode::NOT_FOUND, "media file not found on disk");
@@ -76,14 +83,14 @@ pub async fn stream_file<M: ByteMeter>(path: &Path, req_headers: &HeaderMap, met
             "could not stat media file",
         );
     };
-    stream_reader(
-        file,
-        metadata.len(),
-        content_type_for(path),
-        req_headers,
-        meter,
-    )
-    .await
+    let validators = Validators::of(&metadata);
+    let asked = honoured(req_headers, validators.as_ref());
+    let len = metadata.len();
+    let mut resp = stream_reader(file, len, content_type_for(path), &asked, meter).await;
+    if let Some(validators) = validators.filter(|_| resp.status().is_success()) {
+        validators.stamp(resp.headers_mut());
+    }
+    resp
 }
 
 /// [`stream_file`] over any seekable reader of `len` bytes.
