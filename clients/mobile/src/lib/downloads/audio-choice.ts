@@ -30,7 +30,7 @@ export function withKeptAudio(item: MediaItem, kept: number[] | null): MediaItem
   const audioTracks = [...item.audioTracks]
     .filter((track) => kept.includes(track.index))
     .sort((a, b) => a.index - b.index)
-    .map(renumbered);
+    .map((track, index) => renumbered(track, index));
   const audio = audioTracks.find((track) => track.default) ?? audioTracks[0] ?? null;
   return { ...item, audioTracks, audio };
 }
