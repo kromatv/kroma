@@ -59,6 +59,29 @@ async fn an_account_with_no_grant_on_record_still_sees_the_whole_catalogue() {
 }
 
 #[tokio::test]
+async fn an_account_held_to_nothing_gets_its_watch_list_back_without_a_title_read() {
+    let t = test_app();
+    let (id, plain) = seed_session(&t.state, "open@test.dev", "open", &[Permission::Playback]);
+    let film = demo_item_id("Islands");
+    db::mark_watched(&t.state.db, &id, &film).unwrap();
+    db::mark_watched(&t.state.db, &id, "removed-since").unwrap();
+
+    let (status, watched) = get(&t.app, "/api/watched", Some(&plain)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    let mut ids: Vec<&str> = watched
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|id| id.as_str())
+        .collect();
+    ids.sort_unstable();
+    let mut stored = vec![film.as_str(), "removed-since"];
+    stored.sort_unstable();
+    assert_eq!(ids, stored);
+}
+
+#[tokio::test]
 async fn a_granted_account_browses_only_the_libraries_it_was_given() {
     let h = household_where_the_viewer_only_sees_films();
 
