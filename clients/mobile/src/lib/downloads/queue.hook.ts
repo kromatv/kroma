@@ -6,15 +6,16 @@ import { Alert } from 'react-native';
 import { useT } from '#mobile/lib/i18n';
 import { useEntries } from './entries.hook';
 import type { DownloadAccount } from './owners';
+import { usePreparingIds } from './preparing.hook';
 import { reconcileTransfers } from './reconcile';
 import { type DownloadEntry, writeWanted } from './store';
+import { runTransfer } from './transfer';
 import {
   CANCELLED,
-  runTransfer,
   type TransferHandle,
   type TransferHooks,
   TransferInterrupted,
-} from './transfer';
+} from './transfer-hooks';
 
 // One transfer at a time: a season enqueued in bulk must not spawn a remux
 // ffmpeg per episode on the server.
@@ -24,6 +25,7 @@ export interface TransferQueue {
   entries: DownloadEntry[];
   active: Record<string, number>;
   pausedIds: string[];
+  preparingIds: string[];
   queuedIds: string[];
   activeItems: Map<string, MediaItem>;
   canDownload: (item: MediaItem) => boolean;
@@ -34,6 +36,9 @@ export interface TransferQueue {
   remove: (itemId: string) => Promise<void>;
 }
 
+const UNKNOWN_PROGRESS = -1;
+const shownProgress = (progress: number | null) => progress ?? UNKNOWN_PROGRESS;
+
 export function useTransferQueue(
   client: KromaClient | null,
   account: DownloadAccount | null,
@@ -42,6 +47,7 @@ export function useTransferQueue(
   const { entries, hasEntry, upsertEntry, share, remove } = useEntries(account);
   const [active, setActive] = useState<Record<string, number>>({});
   const [pausedIds, setPausedIds] = useState<string[]>([]);
+  const { preparingIds, preparing, prepared } = usePreparingIds();
   const [queuedIds, setQueuedIds] = useState<string[]>([]);
   const runningRef = useRef<Set<string>>(new Set());
   const activeItemsRef = useRef<Map<string, MediaItem>>(new Map());
@@ -152,7 +158,12 @@ export function useTransferQueue(
               if (frac > 0) {
                 attemptsRef.current.delete(item.id);
               }
+              prepared(item.id);
               trackProgress(item.id, frac);
+            },
+            onPreparing: (progress) => {
+              preparing(item.id);
+              trackProgress(item.id, shownProgress(progress));
             },
           });
           upsertEntry(item.id, entry);
@@ -178,6 +189,7 @@ export function useTransferQueue(
           cancelledRef.current.delete(item.id);
           handlesRef.current.delete(item.id);
           markPaused(item.id, false);
+          prepared(item.id);
           if (requeue) {
             syncQueue([item.id, ...queueRef.current.filter((id) => id !== item.id)]);
           } else {
@@ -200,6 +212,8 @@ export function useTransferQueue(
     [
       forgetItem,
       markPaused,
+      prepared,
+      preparing,
       persistWanted,
       rememberItem,
       scheduleRetry,
@@ -329,6 +343,7 @@ export function useTransferQueue(
     entries,
     active,
     pausedIds,
+    preparingIds,
     queuedIds,
     activeItems,
     canDownload,

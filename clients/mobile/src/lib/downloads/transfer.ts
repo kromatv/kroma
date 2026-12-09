@@ -13,46 +13,36 @@ import { MediaItem } from '@kromatv/client/media';
 import * as FileSystem from 'expo-file-system/legacy';
 import { z } from 'zod';
 import { canRawDownload, downloadCopyCodecs, mobileVideoCodecs } from '#mobile/player/caps';
+import { preparedSize } from './prepared';
 import { fetchSidecars } from './sidecars';
 import { type DownloadEntry, ensureDir, mediaPath } from './store';
+import {
+  CANCELLED,
+  type TransferHandle,
+  type TransferHooks,
+  TransferInterrupted,
+} from './transfer-hooks';
 
 // Below this, it's a failure response that happened to answer with media headers.
 const MIN_PLAUSIBLE_BYTES = 512 * 1024;
-
-// A user-initiated cancel, which must stay silent.
-export const CANCELLED = 'cancelled';
-
-/** A network-shaped failure: the connection died, not the content. The caller
- * requeues and retries instead of surfacing an error the user can't act on. */
-export class TransferInterrupted extends Error {}
 
 // iOS NSURLError codes for "the network went away mid-transfer"; background
 // sessions absorb most of these on their own, this catches the rest.
 const RETRYABLE_IOS = new Set([-1001, -1003, -1004, -1005, -1009, -1020]);
 // Android DownloadManager codes: unknown, HTTP data error, cannot resume.
 const RETRYABLE_ANDROID = new Set([1000, 1004, 1008]);
+const BUSY = 503;
 
 function isNetworkFailure(error: string, code: number): boolean {
   return (
     RETRYABLE_IOS.has(code) ||
     RETRYABLE_ANDROID.has(code) ||
+    code === BUSY ||
+    /\b503\b|service unavailable/i.test(error) ||
     /network|connection|internet|timed? ?out|unreachable|ECONNRESET|ETIMEDOUT|ENETDOWN|socket/i.test(
       error,
     )
   );
-}
-
-/** The caller's grip on a running platform transfer. Pause parks the task with
- * native resume data (kept across app restarts); resume picks it back up. */
-export interface TransferHandle {
-  cancel(): void;
-  pause(): void;
-  resume(): void;
-}
-
-export interface TransferHooks {
-  onTask(handle: TransferHandle): boolean;
-  onProgress(frac: number): void;
 }
 
 const TransferMeta = z.object({
@@ -60,6 +50,7 @@ const TransferMeta = z.object({
   fileUri: z.string().nonempty(),
   raw: z.boolean(),
   estimatedTotal: z.number().nullable(),
+  exact: z.boolean().optional(),
 });
 /** Stored as the native task's metadata, so a transfer that outlives the app
  * can be re-adopted from its own snapshot on the next launch. */
@@ -87,8 +78,8 @@ export function transferMetaOf(task: DownloadTask): TransferMeta | null {
   return meta.success ? meta.data : null;
 }
 
-// A remux is a live ffmpeg stream that can never resume mid-byte; iOS quietly
-// parks the task instead of failing it, which looks like a frozen download
+// A streamed remux is a live ffmpeg stream that can never resume mid-byte; iOS
+// quietly parks the task instead of failing it, which looks like a frozen download
 // without this watchdog. A resume that moves no bytes within this window is
 // declared dead and the title restarts.
 const RESUME_STALL_MS = 20_000;
@@ -179,18 +170,22 @@ function driveTask(
 
 // A resolved transfer is not proof the file is whole: a chunked remux that dies
 // mid-stream closes the connection cleanly, with no Content-Length to contradict
-// it. A raw download's size is known exactly; a remux only gets a floor, since
-// AAC-transcoding a lossless track can legitimately shrink the file a lot.
-async function finalizeTransfer(client: KromaClient, meta: TransferMeta): Promise<DownloadEntry> {
-  const { item, fileUri, raw, estimatedTotal } = meta;
-  const info = await FileSystem.getInfoAsync(fileUri);
-  const size = info.exists && 'size' in info ? (info.size ?? 0) : 0;
-  if (raw && estimatedTotal && size !== estimatedTotal) {
+// it. A raw or prepared download's size is known exactly; a streamed remux only
+// gets a floor, since AAC-transcoding a lossless track can shrink the file a lot.
+function assertWhole({ raw, exact, estimatedTotal }: TransferMeta, size: number): void {
+  if ((raw || exact) && estimatedTotal && size !== estimatedTotal) {
     throw new Error(`truncated: ${size} of ${estimatedTotal} bytes`);
   }
   if (size < MIN_PLAUSIBLE_BYTES) {
     throw new Error(`truncated: ${size} bytes`);
   }
+}
+
+async function finalizeTransfer(client: KromaClient, meta: TransferMeta): Promise<DownloadEntry> {
+  const { item, fileUri } = meta;
+  const info = await FileSystem.getInfoAsync(fileUri);
+  const size = info.exists && 'size' in info ? (info.size ?? 0) : 0;
+  assertWhole(meta, size);
 
   const { subs, storyboard } = await fetchSidecars(client, item);
   return {
@@ -206,17 +201,32 @@ async function finalizeTransfer(client: KromaClient, meta: TransferMeta): Promis
   };
 }
 
+async function plannedTransfer(
+  client: KromaClient,
+  item: MediaItem,
+  hooks: TransferHooks,
+): Promise<{ meta: TransferMeta; url: string }> {
+  const meta = buildMeta(item);
+  if (meta.raw) {
+    return { meta, url: client.media.streamUrl(item.id) };
+  }
+  const [copy, video] = [downloadCopyCodecs(), mobileVideoCodecs()];
+  const bytes = await preparedSize(
+    () => client.media.download.prepare(item.id, copy, video),
+    hooks,
+  );
+  const url = client.media.downloadUrl(item.id, copy, video);
+  return { meta: bytes === null ? meta : { ...meta, estimatedTotal: bytes, exact: true }, url };
+}
+
 export async function runTransfer(
   client: KromaClient,
   item: MediaItem,
   hooks: TransferHooks,
 ): Promise<DownloadEntry> {
-  const meta = buildMeta(item);
+  const { meta, url } = await plannedTransfer(client, item, hooks);
   try {
     await ensureDir();
-    const url = meta.raw
-      ? client.media.streamUrl(item.id)
-      : client.media.downloadUrl(item.id, downloadCopyCodecs(), mobileVideoCodecs());
     // `/download` is session-gated (it costs a server-side ffmpeg for the length
     // of a film), and this transfer is owned by the platform downloader, so the
     // bearer has to be attached by hand.

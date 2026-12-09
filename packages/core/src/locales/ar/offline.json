@@ -10,6 +10,7 @@
   "offline.inProgressCount": "قيد التنزيل: {count}",
   "offline.pause": "إيقاف مؤقت",
   "offline.paused": "متوقف مؤقتًا",
+  "offline.preparing": "جارٍ التجهيز على الخادم",
   "offline.queued": "في الانتظار",
   "offline.remove": "إزالة التنزيل",
   "offline.resume": "استئناف",

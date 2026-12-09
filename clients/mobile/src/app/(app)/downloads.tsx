@@ -25,7 +25,7 @@ import { FadeImage } from '#mobile/components/fade-image.component';
 import { PageHeader } from '#mobile/components/page-header.component';
 import { ProgressRing } from '#mobile/components/progress-ring.component';
 import { EmptyState, Screen } from '#mobile/components/ui';
-import { type DownloadEntry, useDownloads } from '#mobile/lib/downloads';
+import { type DownloadEntry, type DownloadingMode, useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
 import { useClient } from '#mobile/lib/session';
@@ -96,23 +96,23 @@ function DownloadRow({ entry }: Readonly<{ entry: DownloadEntry }>) {
   );
 }
 
-function activeLabel(
-  t: ReturnType<typeof useT>,
-  progress: number,
-  mode: 'downloading' | 'paused' | 'queued',
-): string {
+type ActiveMode = DownloadingMode | 'paused' | 'queued';
+
+function downloadingLabel(t: ReturnType<typeof useT>, progress: number): string {
+  return progress >= 0
+    ? t('offline.downloading', { percent: Math.round(progress * 100) })
+    : t('offline.downloading', { percent: '' }).replace('%', '').trim();
+}
+
+function activeLabel(t: ReturnType<typeof useT>, progress: number, mode: ActiveMode): string {
   if (mode === 'queued') {
     return t('offline.queued');
   }
-  if (mode === 'paused') {
-    return progress >= 0
-      ? `${t('offline.paused')} · ${Math.round(progress * 100)}%`
-      : t('offline.paused');
+  if (mode === 'downloading') {
+    return downloadingLabel(t, progress);
   }
-  if (progress >= 0) {
-    return t('offline.downloading', { percent: Math.round(progress * 100) });
-  }
-  return t('offline.downloading', { percent: '' }).replace('%', '').trim();
+  const label = t(mode === 'paused' ? 'offline.paused' : 'offline.preparing');
+  return progress >= 0 ? `${label} · ${Math.round(progress * 100)}%` : label;
 }
 
 function ActiveRow({
@@ -122,7 +122,7 @@ function ActiveRow({
 }: Readonly<{
   item: MediaItem;
   progress: number;
-  mode: 'downloading' | 'paused' | 'queued';
+  mode: ActiveMode;
 }>) {
   const s = useStyles(sDefinition);
 
@@ -269,8 +269,8 @@ export default function Downloads() {
             downloads.paused.length > 0 ||
             downloads.queuedItems.length > 0 ? (
               <Box style={s.activeBlock}>
-                {downloads.downloading.map(({ item, progress }) => (
-                  <ActiveRow key={item.id} item={item} progress={progress} mode="downloading" />
+                {downloads.downloading.map(({ item, progress, mode }) => (
+                  <ActiveRow key={item.id} item={item} progress={progress} mode={mode} />
                 ))}
                 {downloads.paused.map(({ item, progress }) => (
                   <ActiveRow key={item.id} item={item} progress={progress} mode="paused" />

@@ -10,6 +10,7 @@
   "offline.inProgressCount": "Laufend: {count}",
   "offline.pause": "Pausieren",
   "offline.paused": "Pausiert",
+  "offline.preparing": "Wird auf dem Server vorbereitet",
   "offline.queued": "Wartet",
   "offline.remove": "Download entfernen",
   "offline.resume": "Fortsetzen",

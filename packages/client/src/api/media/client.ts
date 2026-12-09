@@ -3,6 +3,7 @@ import { JobStarted } from '../jobs';
 import { artworkApi } from './artwork';
 import type { ItemId, LibraryId, ShowId } from './ids';
 import { chosenArtApi } from './chosen-art';
+import { preparedDownloadApi } from './prepared-download';
 import { rematchApi } from './rematch';
 import { titleEditsApi } from './title-edits';
 import {
@@ -86,6 +87,7 @@ export default function mediaApi(ctx: RequestContext) {
   return {
     artwork,
     rematch: rematchApi(ctx),
+    download: preparedDownloadApi(ctx),
     chosenArt: chosenArtApi(ctx),
     titleEdits: titleEditsApi(ctx),
 

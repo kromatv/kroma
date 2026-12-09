@@ -10,6 +10,7 @@
   "offline.inProgressCount": "{count}件をダウンロード中",
   "offline.pause": "一時停止",
   "offline.paused": "一時停止中",
+  "offline.preparing": "サーバーで準備中",
   "offline.queued": "待機中",
   "offline.remove": "ダウンロードを削除",
   "offline.resume": "再開",

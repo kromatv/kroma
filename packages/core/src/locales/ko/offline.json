@@ -10,6 +10,7 @@
   "offline.inProgressCount": "{count}개 진행 중",
   "offline.pause": "일시정지",
   "offline.paused": "일시정지됨",
+  "offline.preparing": "서버에서 준비 중",
   "offline.queued": "대기 중",
   "offline.remove": "다운로드 삭제",
   "offline.resume": "재개",

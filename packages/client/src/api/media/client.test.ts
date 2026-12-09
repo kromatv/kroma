@@ -125,6 +125,12 @@ describe('the media endpoints', () => {
       body: { tmdbId: 603 },
     },
     {
+      name: 'download.prepare',
+      call: (c) => c.media.download.prepare(spaced, ['aac'], []),
+      method: 'POST',
+      path: '/items/i%201/download/prepare?copy=aac&video=',
+    },
+    {
       name: 'chosenArt.get',
       call: (c) => c.media.chosenArt.get('show', show),
       method: 'GET',

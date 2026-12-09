@@ -62,18 +62,25 @@ commands the chrome issues (transport, track, filter, rate, shutdown):
 - Offline downloads (`src/lib/downloads/` + `/downloads`): EVERY title is
   downloadable. When the device can play the original end to end (container,
   video and every audio track, per `canRawDownload`) it is fetched RAW, byte for
-  byte, at zero server cost; otherwise `GET /api/items/:id/download` remuxes it
-  on the fly to a fragmented MP4 that keeps every audio track (each stream-copied
-  or AAC-transcoded to match what this device decodes, sent as `?copy=`), so an
-  MKV library is still downloadable on iOS with its languages intact. One
-  transfer at a time; a season queues.
+  byte, at zero server cost; otherwise the server converts it to an MP4 that
+  keeps every audio track (each stream-copied or AAC-transcoded to match what
+  this device decodes, sent as `?copy=`), so an MKV library is still
+  downloadable on iOS with its languages intact. One transfer at a time; a
+  season queues.
+  - The app first asks `POST /api/items/:id/download/prepare` and polls it every
+    3 s while the server makes the file ("Preparing on the server"). Once it is
+    ready, `GET /api/items/:id/download` serves it with a size and an ETag, so
+    the platform downloader resumes it like a raw copy. A server that predates
+    the endpoint, or a title over the server's cache budget, falls back to the
+    on-the-fly remux, which cannot resume.
   - That endpoint is session-gated, so the transfer attaches the bearer itself
     via `client.authHeaders()` (media-element URLs like `streamUrl` stay public
     precisely because a `<video>` cannot send a header).
   - A finished transfer is only registered once it is proven whole: HTTP status,
-    media content type, exact size for a raw copy, plausibility floor for a
-    remux. The remux is chunked with no `Content-Length`, so a stream that dies
-    mid-file otherwise looks like a clean finish.
+    media content type, exact size for a raw copy or a prepared file,
+    plausibility floor for an on-the-fly remux. That remux is chunked with no
+    `Content-Length`, so a stream that dies mid-file otherwise looks like a
+    clean finish.
   - `store.ts` reconciles the download directory against the index at startup and
     deletes orphans, so a transfer killed with the app can't strand gigabytes
     that no screen can see.
