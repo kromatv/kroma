@@ -116,12 +116,16 @@ function outsideAModulePage(caller: string): never {
   throw new Error(`${caller} must be used inside a module page (the host mounts ModuleScope)`);
 }
 
-/** This module's own admin API, bound to `/api/admin/m/<its id>`. Paths are
+/** This module's own API, bound to `/api/admin/m/<its id>`, or to
+ *  `/api/module/<its id>` where the shell renders it to any account. Paths are
  *  relative to that mount, so `get('/vpn')` reads the module's own `/vpn`. */
 export function useModuleApi(): ModuleApi {
   const id = useContext(ModuleIdContext);
-  const { client } = useAdminHost();
-  const api = useMemo(() => (id === null ? null : client.modules.api(id)), [client, id]);
+  const { client, moduleMount } = useAdminHost();
+  const api = useMemo(
+    () => (id === null ? null : client.modules.api(id, moduleMount)),
+    [client, id, moduleMount],
+  );
   return api ?? outsideAModulePage('useModuleApi');
 }
 

@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
+import { ModuleId } from '@kromatv/client/modules';
+import { recordingClient } from '@kromatv/client/test';
 import { addCatalogs } from '@kromatv/core';
 import { I18nProvider } from '@kromatv/ui';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import { type ReactNode, Suspense } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ModuleScope, ModuleSharedProvider, useScopedModuleId, useT } from './scope';
+import { AdminHostProvider, type AdminHostValue } from './admin/context';
+import { ModuleScope, ModuleSharedProvider, useModuleApi, useScopedModuleId, useT } from './scope';
 
 const MODULE_ID = 'tv.kroma.probe';
 
@@ -90,6 +93,30 @@ describe('useScopedModuleId', () => {
     expect(() => mount(<ScopedId />, null)).toThrow(
       'a module hook must be used inside a module page',
     );
+  });
+});
+
+async function pathAsked(given: Partial<AdminHostValue>): Promise<string | undefined> {
+  const { client, calls } = recordingClient(() => ({ json: MODULE_ID }));
+  const host: AdminHostValue = { client, user: null, apiBase: 'http://kroma.test', ...given };
+  const { result } = renderHook(() => useModuleApi(), {
+    wrapper: ({ children }) => (
+      <AdminHostProvider value={host}>
+        <ModuleScope id={MODULE_ID}>{children}</ModuleScope>
+      </AdminHostProvider>
+    ),
+  });
+  await result.current.get('/owner', ModuleId);
+  return calls[0]?.path;
+}
+
+describe('useModuleApi', () => {
+  it("reaches the module's routes at its admin mount in the admin shell", async () => {
+    expect(await pathAsked({})).toBe(`/admin/m/${MODULE_ID}/owner`);
+  });
+
+  it('reaches them at the account mount where the shell renders the page to any account', async () => {
+    expect(await pathAsked({ moduleMount: 'account' })).toBe(`/module/${MODULE_ID}/owner`);
   });
 });
 

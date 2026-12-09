@@ -122,6 +122,19 @@ describe("a module's own admin API", () => {
     ]);
   });
 
+  it('reaches the same routes at the mount any signed-in account reaches', async () => {
+    const { client, calls } = recordingClient(() => ({ json: [] }));
+    const api = client.modules.api(torrents, 'account');
+
+    await api.get('/clients', Clients);
+    await api.delete('/clients/1');
+
+    expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual([
+      'GET /module/tv.kroma.torrents/clients',
+      'DELETE /module/tv.kroma.torrents/clients/1',
+    ]);
+  });
+
   it('parses what a module answers with the schema the module passed in', async () => {
     const { client } = recordingClient(() => ({ json: [{ id: 'qb' }] }));
     const api = client.modules.api(torrents);
