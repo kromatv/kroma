@@ -4,12 +4,12 @@
   "id": "tv.kroma.lights",
   "name": "Lights",
   "version": "0.1.0",
-  "description": "Dims the Hue lights of a television's room and tells your home automation what plays on it: Home Assistant and any webhook hear when a title starts, pauses, reaches its credits and ends.",
+  "description": "Lets each account dim the Hue lights of its own home's rooms and tell its own home automation what plays on its televisions: Home Assistant and any webhook hear when a title starts, pauses, reaches its credits and ends.",
   "tagline": "Dim the lights when the film starts.",
   "translations": {
     "fr": {
       "name": "Lumières",
-      "description": "Baisse les lumières Hue de la pièce d'une télévision et dit à votre domotique ce qui y passe : Home Assistant et tout webhook savent quand un titre démarre, se met en pause, arrive au générique et se termine.",
+      "description": "Chaque compte baisse les lumières Hue des pièces de sa maison et dit à sa propre domotique ce qui passe sur ses téléviseurs : Home Assistant et tout webhook savent quand un titre démarre, se met en pause, arrive au générique et se termine.",
       "tagline": "Les lumières baissent quand le film commence."
     }
   },
@@ -19,53 +19,6 @@
   "feRemote": {
     "module": "./remoteEntry.js"
   },
-  "config": [
-    {
-      "key": "homeAssistantUrl",
-      "label": "settings.homeAssistantUrl",
-      "help": "settings.homeAssistantUrlHelp",
-      "type": "string",
-      "secret": true
-    },
-    {
-      "key": "webhookUrl",
-      "label": "settings.webhookUrl",
-      "help": "settings.webhookUrlHelp",
-      "type": "string",
-      "secret": true
-    },
-    {
-      "key": "mqttBroker",
-      "label": "settings.mqttBroker",
-      "help": "settings.mqttBrokerHelp",
-      "type": "string"
-    },
-    {
-      "key": "mqttUser",
-      "label": "settings.mqttUser",
-      "type": "string"
-    },
-    {
-      "key": "mqttPassword",
-      "label": "settings.mqttPassword",
-      "type": "string",
-      "secret": true
-    },
-    {
-      "key": "mqttTopic",
-      "label": "settings.mqttTopic",
-      "help": "settings.mqttTopicHelp",
-      "type": "string",
-      "default": "kroma"
-    },
-    {
-      "key": "sendTitle",
-      "label": "settings.sendTitle",
-      "help": "settings.sendTitleHelp",
-      "type": "bool",
-      "default": "false"
-    }
-  ],
   "storage": {
     "core": {
       "read": ["items.id", "items.title", "items.show_title"]
@@ -76,11 +29,11 @@
       "connect": [
         {
           "purpose": "home-assistant",
-          "to": ["setting:homeAssistantUrl"]
+          "to": ["public", "lan"]
         },
         {
           "purpose": "webhook",
-          "to": ["setting:webhookUrl"]
+          "to": ["public", "lan"]
         },
         {
           "purpose": "hue",
@@ -89,7 +42,7 @@
         },
         {
           "purpose": "mqtt",
-          "to": ["setting:mqttBroker"],
+          "to": ["lan"],
           "proto": ["tcp"]
         }
       ],

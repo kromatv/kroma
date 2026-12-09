@@ -56,7 +56,7 @@ async function render(answers: Answers) {
         <I18nProvider locale="en">
           <Host>
             <Suspense fallback="waiting">
-              <HueSection />
+              <HueSection serverNetwork />
             </Suspense>
           </Host>
         </I18nProvider>

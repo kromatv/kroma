@@ -6,7 +6,7 @@ const lightsModule = defineModule({
     {
       path: 'lights',
       component: lazy(() => import('./lights-page.component')),
-      nav: { label: 'nav.lights', icon: 'lights', section: 'system', requires: 'settings.manage' },
+      nav: { label: 'nav.lights', icon: 'lights', section: 'library' },
     },
   ],
 });

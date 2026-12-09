@@ -1,5 +1,5 @@
-//! The televisions this module has heard play, and the room the admin gave
-//! each one.
+//! The televisions of each account this module has heard play, and the room
+//! the account gave each one.
 
 use kroma::prelude::*;
 use kroma::primitives::now_ms;
@@ -19,29 +19,35 @@ pub struct Room {
     room: String,
 }
 
-pub async fn remember(ctx: &Ctx, device: &Device) -> Result<Option<String>> {
+pub async fn remember(ctx: &Ctx, account: &str, device: &Device) -> Result<Option<String>> {
     let Some(id) = device.id.clone() else {
         return Ok(None);
     };
-    let sql = "INSERT INTO devices (id, name, seen_at) VALUES (?1, ?2, ?3) \
-               ON CONFLICT(id) DO UPDATE SET name = excluded.name, seen_at = excluded.seen_at \
+    let sql = "INSERT INTO devices (id, name, account, seen_at) VALUES (?1, ?2, ?3, ?4) \
+               ON CONFLICT(id) DO UPDATE SET name = excluded.name, account = excluded.account, \
+               seen_at = excluded.seen_at \
                RETURNING room";
     ctx.store()
-        .one(sql, (id, device.name.clone(), now_ms()))
+        .one(sql, (id, device.name.clone(), account.to_string(), now_ms()))
         .await
 }
 
-#[kroma::get("/devices", requires = "settings.manage")]
-pub async fn list(ctx: Ctx) -> Result<Vec<Placed>> {
-    let sql = "SELECT id, name, room, seen_at FROM devices ORDER BY seen_at DESC";
-    ctx.store().all(sql, ()).await
+#[kroma::get("/devices")]
+pub async fn list(ctx: Ctx, user: User) -> Result<Vec<Placed>> {
+    let sql = "SELECT id, name, room, seen_at FROM devices WHERE account = ?1 \
+               ORDER BY seen_at DESC";
+    ctx.store().all(sql, (user.id.clone(),)).await
 }
 
-#[kroma::put("/devices/{id}/room", requires = "settings.manage")]
-pub async fn place(ctx: Ctx, id: String, room: Room) -> Result {
+#[kroma::put("/devices/{id}/room")]
+pub async fn place(ctx: Ctx, user: User, id: String, room: Room) -> Result {
     let named = Some(room.room.trim().to_string()).filter(|room| !room.is_empty());
-    let sql = "UPDATE devices SET room = ?2 WHERE id = ?1";
-    match ctx.store().execute(sql, (id, named)).await? {
+    let sql = "UPDATE devices SET room = ?2 WHERE id = ?1 AND account = ?3";
+    match ctx
+        .store()
+        .execute(sql, (id, named, user.id.clone()))
+        .await?
+    {
         0 => Err(Error::not_found("lights.unknownDevice")),
         _ => Ok(()),
     }

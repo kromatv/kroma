@@ -18,6 +18,8 @@ pub const TOPICS: [&str; 6] = [
 pub struct Viewing {
     #[serde(rename = "type")]
     pub topic: String,
+    #[serde(default)]
+    pub user_id: Option<String>,
     pub device: Device,
     pub item_id: String,
     pub kind: String,
@@ -36,12 +38,20 @@ impl Viewing {
     }
 }
 
+/// Play the rules of the room the viewing's television is in, and tell the
+/// account's home automation, all of it the account's own. A viewing that
+/// names no account is nobody's, and does nothing.
 pub async fn heard(ctx: Ctx, viewing: Viewing) -> Result {
-    let room = devices::remember(&ctx, &viewing.device).await?;
+    let Some(account) = viewing.user_id.clone() else {
+        return Ok(());
+    };
+    let room = devices::remember(&ctx, &account, &viewing.device).await?;
     if let Some(room) = &room {
-        rules::play(&ctx, room, &viewing).await?;
+        rules::play(&ctx, &account, room, &viewing).await?;
     }
-    let to = relay::Destinations::read().await;
+    let Some(to) = relay::Destinations::of(&ctx, &account).await? else {
+        return Ok(());
+    };
     let title = relay::title(&ctx, &to, &viewing.item_id).await;
     relay::post(&to, &relay::Message::of(&viewing, room, title)).await;
     Ok(())

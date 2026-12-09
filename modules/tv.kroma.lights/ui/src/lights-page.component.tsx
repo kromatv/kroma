@@ -1,11 +1,13 @@
 import { useT } from '@kromatv/module-sdk';
 import { Button, Field, Icon, PageHeader, Row, Section, Surface, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { type Delivery, type Placed, useList, usePlace, useRehearse } from './api.gen';
+import { type Placed, useAccount, useList, usePlace } from './api.gen';
+import { AutomationSection } from './automation-section.component';
 import { HueSection } from './hue-section.component';
 
 export default function LightsPage() {
   const t = useT();
+  const { serverNetwork } = useAccount();
 
   return (
     <>
@@ -13,9 +15,9 @@ export default function LightsPage() {
         <PageHeader.Title>{t('lights.title')}</PageHeader.Title>
         <PageHeader.Subtitle>{t('lights.subtitle')}</PageHeader.Subtitle>
       </PageHeader.Root>
-      <Rehearsal />
       <Televisions />
-      <HueSection />
+      <HueSection serverNetwork={serverNetwork} />
+      <AutomationSection serverNetwork={serverNetwork} />
     </>
   );
 }
@@ -43,67 +45,6 @@ function Televisions() {
       )}
     </Section.Root>
   );
-}
-
-function Rehearsal() {
-  const t = useT();
-  const rehearse = useRehearse();
-  const [deliveries, setDeliveries] = useState<readonly Delivery[]>();
-
-  const send = async () => {
-    setDeliveries(await rehearse.run());
-  };
-
-  return (
-    <Surface elevated border="border" pad="none" px={22} py={20} mt={24}>
-      <Text variant="meta" color="textDim" mb={16}>
-        {t('lights.where')}
-      </Text>
-      <Button
-        label={rehearse.busy ? t('lights.rehearsing') : t('lights.rehearse')}
-        icon="send"
-        variant="glass"
-        size="sm"
-        onPress={() => void send()}
-        disabled={rehearse.busy}
-      />
-      {deliveries ? <Deliveries deliveries={deliveries} /> : null}
-    </Surface>
-  );
-}
-
-function destinationName(t: ReturnType<typeof useT>, to: string): string {
-  if (to === 'home-assistant') {
-    return t('lights.homeAssistant');
-  }
-  if (to === 'mqtt') {
-    return t('lights.mqtt');
-  }
-  return t('lights.webhook');
-}
-
-function Deliveries({ deliveries }: Readonly<{ deliveries: readonly Delivery[] }>) {
-  const t = useT();
-  if (deliveries.length === 0) {
-    return (
-      <Text variant="meta" color="warning" mt={12}>
-        {t('lights.noDestination')}
-      </Text>
-    );
-  }
-  return deliveries.map((delivery) => {
-    const to = destinationName(t, delivery.to);
-    return (
-      <Text
-        key={delivery.to}
-        variant="meta"
-        color={delivery.delivered ? 'success' : 'danger'}
-        mt={12}
-      >
-        {delivery.delivered ? t('lights.delivered', { to }) : t('lights.undelivered', { to })}
-      </Text>
-    );
-  });
 }
 
 function DeviceCard({ device }: Readonly<{ device: Placed }>) {

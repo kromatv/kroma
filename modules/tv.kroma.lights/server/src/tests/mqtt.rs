@@ -129,7 +129,7 @@ fn a_broker_is_an_mqtt_address_with_the_usual_port_unless_one_is_given() {
 }
 
 #[test]
-fn the_topic_and_the_sign_in_keep_what_the_admin_typed_and_drop_what_is_blank() {
+fn the_topic_and_the_sign_in_keep_what_was_typed_and_drop_what_is_blank() {
     let at = || Broker::at("mqtt://broker.lan").unwrap();
 
     let typed = at()
@@ -159,10 +159,12 @@ fn a_long_message_says_its_length_in_more_than_one_byte() {
 async fn a_broker_that_cannot_be_reached_is_reported_with_the_webhooks() {
     let to = Destinations {
         mqtt_broker: Some("mqtt://127.0.0.1:1".into()),
+        server_network: true,
         ..Destinations::default()
     };
     let unset = Destinations {
         mqtt_broker: Some("http://broker.lan".into()),
+        server_network: true,
         ..Destinations::default()
     };
     let ended = Message::of(&viewing("viewing.ended", Some("d1")), None, None);

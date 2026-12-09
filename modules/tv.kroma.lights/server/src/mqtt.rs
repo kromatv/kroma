@@ -1,4 +1,4 @@
-//! The MQTT broker the admin set: each event goes out as one message, at most
+//! The MQTT broker an account set: each event goes out as one message, at most
 //! once, on a connection opened for it.
 
 use std::io::{Read, Write};

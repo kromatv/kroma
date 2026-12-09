@@ -4,7 +4,7 @@ import { type Bridge, useBridge, useUnpair } from './api.gen';
 import { HuePairing } from './hue-pairing.component';
 import { HueRules } from './hue-rules.component';
 
-export function HueSection() {
+export function HueSection({ serverNetwork }: Readonly<{ serverNetwork: boolean }>) {
   const t = useT();
   const bridge = useBridge();
 
@@ -16,7 +16,7 @@ export function HueSection() {
       <Text variant="meta" color="textDim" mt={-8} mb={16}>
         {t('lights.hueHint')}
       </Text>
-      {bridge ? <Paired bridge={bridge} /> : <HuePairing />}
+      {bridge ? <Paired bridge={bridge} /> : <HuePairing serverNetwork={serverNetwork} />}
     </Section.Root>
   );
 }

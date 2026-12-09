@@ -1,9 +1,10 @@
-//! The lights module: tells a house's automation what plays on each of its
-//! televisions, and in which room.
+//! The lights module: each account tells its home's automation what plays on
+//! each of its televisions, and in which room, and dims the lights there.
 
 use kroma::db::{Migrations, Step};
 use kroma::prelude::*;
 
+mod automation;
 mod bridge;
 mod devices;
 mod hue;
@@ -11,6 +12,8 @@ mod mqtt;
 mod reach;
 mod relay;
 mod rules;
+mod search;
+mod televisions;
 mod viewing;
 
 const SCHEMA: Migrations = kroma::migrations!();
@@ -20,15 +23,18 @@ pub struct LightsModule;
 impl Module for LightsModule {
     fn routes(&self) -> Routes {
         routes![
+            automation::account,
+            automation::automation,
+            automation::set_automation,
             devices::list,
             devices::place,
             relay::rehearse,
-            bridge::search,
+            search::search,
             bridge::pair,
             bridge::bridge,
             bridge::unpair,
             bridge::groups,
-            bridge::televisions,
+            televisions::televisions,
             rules::rules,
             rules::add_rule,
             rules::remove_rule,
