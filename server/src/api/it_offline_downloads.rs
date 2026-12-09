@@ -96,7 +96,7 @@ fn audio_streams(path: &std::path::Path) -> usize {
     let out = std::process::Command::new("ffprobe")
         .args(["-v", "error", "-select_streams", "a"])
         .args(["-show_entries", "stream=index", "-of", "csv=p=0"])
-        .arg(path)
+        .args(kroma_media::input::file(path))
         .output()
         .expect("run ffprobe");
     String::from_utf8_lossy(&out.stdout).lines().count()
