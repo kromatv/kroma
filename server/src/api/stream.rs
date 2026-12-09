@@ -17,7 +17,7 @@ use crate::model::MediaItem;
 use crate::services::playback;
 use crate::services::settings;
 use crate::state::SharedState;
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::Router;
 use kroma_media::stream::stream_file;
 
@@ -28,7 +28,7 @@ mod hls_query;
 mod native_subtitles;
 mod subtitle_track;
 
-use download::download_item;
+use download::{download_item, prepare_download};
 use hls::{hls_file, hls_master};
 pub(crate) use subtitle_track::extract_webvtt;
 use subtitle_track::{subtitles, vtt_response};
@@ -71,7 +71,9 @@ pub fn routes() -> Router<SharedState> {
 /// Session-gated media routes: the download is a plain fetch, so it can carry a
 /// bearer - and must, because each call holds an ffmpeg for a whole film.
 pub fn protected_routes() -> Router<SharedState> {
-    Router::new().route("/items/{id}/download", get(download_item))
+    Router::new()
+        .route("/items/{id}/download", get(download_item))
+        .route("/items/{id}/download/prepare", post(prepare_download))
 }
 
 #[derive(Debug, Deserialize)]

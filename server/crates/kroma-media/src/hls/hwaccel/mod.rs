@@ -49,6 +49,15 @@ impl Pipeline {
     pub fn on_the_cpu(self) -> bool {
         !self.accel.decodes_on_the_device()
     }
+
+    /// The same job with the device taken out, or None where there was none:
+    /// what a source the device cannot decode falls back to.
+    pub fn in_software(self) -> Option<Self> {
+        self.accel.is_device().then_some(Self {
+            accel: devices::SOFTWARE,
+            ..self
+        })
+    }
 }
 
 /// The encoder the picture takes when it has to be re-encoded.

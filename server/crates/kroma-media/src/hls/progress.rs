@@ -14,13 +14,13 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 
 /// Where `spawn_stream` points `-progress`, relative to the session directory.
-pub(super) const FILE: &str = "progress";
+pub(crate) const FILE: &str = "progress";
 
 // Comfortably more than one block, which runs to about 150 bytes.
 const TAIL: u64 = 4096;
 
 #[derive(Clone, Copy, Default, Debug, PartialEq)]
-pub(super) struct Progress {
+pub(crate) struct Progress {
     pub frames: u64,
     pub fps: f32,
     // Multiple of realtime. `-readrate` caps it, so a session that is keeping up
@@ -32,7 +32,7 @@ pub(super) struct Progress {
 }
 
 /// The newest block in `dir`'s progress file, or None before ffmpeg has written one.
-pub(super) fn read(dir: &Path) -> Option<Progress> {
+pub(crate) fn read(dir: &Path) -> Option<Progress> {
     parse(&tail(&dir.join(FILE))?)
 }
 

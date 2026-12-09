@@ -1,0 +1,186 @@
+use std::time::{Duration, Instant};
+
+use axum::http::StatusCode;
+use serde_json::Value;
+
+use crate::api::test_support::{
+    demo_item_id, demo_library_ids, get, grant_libraries, raw, seed_playable_item, seed_session,
+    send, test_app, TestApp,
+};
+use crate::model::Permission;
+
+fn clip(audio_tracks: usize) -> Vec<u8> {
+    let dir = kroma_testing::temp_dir("offline-download-clip");
+    let path = dir.path().join("clip.mkv");
+    let mut cmd = std::process::Command::new("ffmpeg");
+    cmd.args(["-v", "error", "-nostdin", "-y"])
+        .args(kroma_media::input::generated(
+            "testsrc=size=64x48:rate=25:duration=2",
+        ));
+    for _ in 0..audio_tracks.max(1) {
+        cmd.args(kroma_media::input::generated(
+            "sine=frequency=440:duration=2",
+        ));
+    }
+    for input in 0..=audio_tracks.max(1) {
+        cmd.arg("-map").arg(input.to_string());
+    }
+    let status = cmd
+        .args(["-c:v", "libx264", "-c:a", "aac", "-shortest"])
+        .arg(&path)
+        .status()
+        .expect("run ffmpeg");
+    assert!(status.success(), "ffmpeg could not write the fixture clip");
+    std::fs::read(path).expect("read the clip")
+}
+
+async fn playable(t: &TestApp) -> String {
+    let stand_in = seed_playable_item(&t.state, "Heat", b"");
+    let (_, item) = get(&t.app, &format!("/api/items/{stand_in}"), Some(&t.token)).await;
+    let tracks = item["audioTracks"].as_array().map_or(0, Vec::len);
+    seed_playable_item(&t.state, "Heat", &clip(tracks))
+}
+
+async fn prepared(t: &TestApp, item: &str) -> Value {
+    let uri = format!("/api/items/{item}/download/prepare?video=h264");
+    let deadline = Instant::now() + Duration::from_secs(60);
+    loop {
+        let (status, body) = send(&t.app, "POST", &uri, Some(&t.token), None).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        if body["status"] != "preparing" || Instant::now() > deadline {
+            return body;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+}
+
+#[tokio::test]
+async fn a_prepared_download_is_served_with_a_length_and_resumes_from_its_etag() {
+    let t = test_app();
+    let item = playable(&t).await;
+
+    let made = prepared(&t, &item).await;
+    let uri = format!("/api/items/{item}/download?video=h264");
+    let (status, whole, _) = raw(&t.app, "GET", &uri, Some(&t.token), None, &[]).await;
+    let etag = whole[axum::http::header::ETAG].to_str().unwrap().to_owned();
+    let (resumed, part, _) = raw(
+        &t.app,
+        "GET",
+        &uri,
+        Some(&t.token),
+        None,
+        &[("range", "bytes=10-"), ("if-range", &etag)],
+    )
+    .await;
+
+    assert_eq!(made["status"], "ready", "{made}");
+    let bytes = made["bytes"].as_u64().expect("a length");
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(whole["content-length"], bytes.to_string().as_str());
+    assert!(whole["content-disposition"]
+        .to_str()
+        .unwrap()
+        .contains("Heat.mp4"));
+    assert_eq!(resumed, StatusCode::PARTIAL_CONTENT);
+    assert_eq!(
+        part["content-range"],
+        format!("bytes 10-{}/{bytes}", bytes - 1).as_str()
+    );
+}
+
+#[tokio::test]
+async fn a_download_nothing_made_ahead_streams_as_it_is_remuxed() {
+    let t = test_app();
+    let item = playable(&t).await;
+
+    let (status, headers, _) = raw(
+        &t.app,
+        "GET",
+        &format!("/api/items/{item}/download?video=h264"),
+        Some(&t.token),
+        None,
+        &[],
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers["content-type"], "video/mp4");
+    assert!(headers.get("content-length").is_none());
+    assert!(headers.get("etag").is_none());
+}
+
+#[tokio::test]
+async fn a_title_that_cannot_be_made_ahead_is_left_to_the_streamed_download() {
+    let t = test_app();
+    let item = seed_playable_item(&t.state, "Heat", b"not a film");
+
+    let made = prepared(&t, &item).await;
+    let (status, _) = get(
+        &t.app,
+        &format!("/api/items/{item}/download?video=h264"),
+        Some(&t.token),
+    )
+    .await;
+
+    assert_eq!(made, serde_json::json!({ "status": "stream" }));
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+#[tokio::test]
+async fn a_streamed_download_waits_its_turn_while_every_slot_is_taken() {
+    let t = test_app();
+    let item = playable(&t).await;
+    let streamed = t.state.downloads.streamed.clone();
+    let slots = u32::try_from(streamed.available_permits()).unwrap();
+    let _held = streamed.acquire_many_owned(slots).await.unwrap();
+
+    let (status, body) = get(
+        &t.app,
+        &format!("/api/items/{item}/download?video=h264"),
+        Some(&t.token),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{body}");
+}
+
+#[tokio::test]
+async fn a_title_whose_file_went_away_cannot_be_prepared() {
+    let t = test_app();
+    let item = seed_playable_item(&t.state, "Heat", b"bytes");
+    std::fs::remove_file(t.state.config.data_dir.join("Heat.mp4")).unwrap();
+
+    let (status, body) = send(
+        &t.app,
+        "POST",
+        &format!("/api/items/{item}/download/prepare"),
+        Some(&t.token),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
+}
+
+#[tokio::test]
+async fn a_title_outside_the_grant_cannot_be_prepared() {
+    let t = test_app();
+    let (viewer_id, viewer) = seed_session(
+        &t.state,
+        "viewer@test.dev",
+        "viewer",
+        &[Permission::Playback],
+    );
+    grant_libraries(&t.state, &viewer_id, &[demo_library_ids().0]);
+
+    let (status, _) = send(
+        &t.app,
+        "POST",
+        &format!("/api/items/{}/download/prepare", demo_item_id("Islands")),
+        Some(&viewer),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}

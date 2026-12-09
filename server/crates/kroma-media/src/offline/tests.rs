@@ -1,0 +1,255 @@
+use std::collections::HashMap;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+use super::shelf::{self, Kept};
+use super::*;
+use crate::ffmpeg_gate::Footprint;
+use crate::hls::Pipeline;
+use crate::input;
+
+const HOUR: Duration = Duration::from_secs(3600);
+
+fn recipe(input: &Path, video: Video) -> Recipe {
+    Recipe {
+        input: input.to_path_buf(),
+        video,
+        audio: vec!["-map".into(), "0:a:0".into(), "-c:a".into(), "aac".into()],
+        duration_ms: Some(2_000),
+        footprint: Footprint::LIGHT,
+    }
+}
+
+fn on_the_cpu() -> Video {
+    let chosen = Pipeline::choose(Some((64, 48)), None);
+    Video::Reencode(chosen.in_software().unwrap_or(chosen))
+}
+
+fn has(args: &[OsString], words: &[&str]) -> bool {
+    let words: Vec<OsString> = words.iter().map(OsString::from).collect();
+    args.windows(words.len()).any(|w| w == words.as_slice())
+}
+
+fn clip(dir: &Path) -> PathBuf {
+    let path = dir.join("clip.mkv");
+    let status = std::process::Command::new("ffmpeg")
+        .args(["-v", "error", "-nostdin", "-y"])
+        .args(input::generated("testsrc=size=64x48:rate=25:duration=2"))
+        .args(input::generated("sine=frequency=440:duration=2"))
+        .args(["-c:v", "libx264", "-c:a", "aac", "-shortest"])
+        .arg(&path)
+        .status()
+        .expect("run ffmpeg");
+    assert!(status.success(), "ffmpeg could not write the fixture clip");
+    path
+}
+
+fn kept(name: &str, bytes: u64, idle: Duration) -> Kept {
+    Kept {
+        path: PathBuf::from(name),
+        bytes,
+        idle,
+    }
+}
+
+async fn settled(prepared: &Prepared, recipe: &Recipe) -> Readiness {
+    let deadline = Instant::now() + Duration::from_secs(60);
+    loop {
+        let now = prepared.prepare(recipe.clone(), 0).await;
+        if !matches!(now, Readiness::Preparing { .. }) || Instant::now() > deadline {
+            return now;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+}
+
+#[test]
+fn a_copied_hevc_picture_is_tagged_for_apple_decoders() {
+    let args = recipe(Path::new("in.mkv"), Video::Copy { hevc: true }).args();
+
+    assert!(has(&args, &["-c:v", "copy", "-tag:v", "hvc1"]));
+    assert!(!has(&args, &["-hwaccel"]));
+}
+
+#[test]
+fn a_picture_re_encoded_on_the_cpu_lands_on_8_bit_h264() {
+    let args = recipe(Path::new("in.mkv"), on_the_cpu()).args();
+
+    assert!(has(&args, &["-c:v", "libx264"]));
+    assert!(has(&args, &["-pix_fmt", "yuv420p"]));
+    assert!(has(
+        &args,
+        &["-movflags", "frag_keyframe+default_base_moof"]
+    ));
+}
+
+#[test]
+fn only_a_re_encode_on_a_device_has_a_software_fallback() {
+    let copied = recipe(Path::new("in.mkv"), Video::Copy { hevc: false });
+    let software = recipe(Path::new("in.mkv"), on_the_cpu());
+
+    assert!(copied.in_software().is_none());
+    assert!(software.in_software().is_none());
+}
+
+#[test]
+fn the_key_moves_when_the_source_changes() {
+    let dir = kroma_testing::temp_dir("offline-key-source");
+    let source = dir.path().join("in.mkv");
+    std::fs::write(&source, b"first").unwrap();
+    let before = shelf::key(&recipe(&source, Video::Copy { hevc: false }));
+
+    std::fs::write(&source, b"second take").unwrap();
+    let after = shelf::key(&recipe(&source, Video::Copy { hevc: false }));
+
+    assert!(before.is_some());
+    assert_ne!(before, after);
+}
+
+#[test]
+fn the_key_keeps_a_copy_apart_from_a_re_encode_and_from_other_audio() {
+    let dir = kroma_testing::temp_dir("offline-key-recipe");
+    let source = dir.path().join("in.mkv");
+    std::fs::write(&source, b"bytes").unwrap();
+    let copied = recipe(&source, Video::Copy { hevc: false });
+    let other_audio = Recipe {
+        audio: vec!["-map".into(), "0:a:1".into()],
+        ..copied.clone()
+    };
+    let tagged = recipe(&source, Video::Copy { hevc: true });
+    let re_encoded = recipe(&source, on_the_cpu());
+
+    let keys = [&copied, &re_encoded, &other_audio, &tagged].map(shelf::key);
+
+    assert_ne!(keys[0], keys[1]);
+    assert_ne!(keys[0], keys[2]);
+    assert_ne!(keys[0], keys[3]);
+}
+
+#[test]
+fn a_file_nobody_asked_for_in_three_days_goes_whatever_the_budget() {
+    let shelf = vec![kept("old", 1, 80 * HOUR), kept("recent", 1, HOUR)];
+
+    let doomed = shelf::doomed(shelf, 0, 0);
+
+    assert_eq!(doomed, vec![PathBuf::from("old")]);
+}
+
+#[test]
+fn a_crowded_shelf_lets_the_longest_idle_go_first_and_keeps_one_in_use() {
+    let shelf = vec![
+        kept("in-use", 40, HOUR),
+        kept("older", 40, 30 * HOUR),
+        kept("oldest", 40, 50 * HOUR),
+    ];
+
+    let doomed = shelf::doomed(shelf, 40, 100);
+
+    assert_eq!(
+        doomed,
+        vec![PathBuf::from("oldest"), PathBuf::from("older")]
+    );
+}
+
+#[test]
+fn a_shelf_with_room_keeps_everything_recent() {
+    let shelf = vec![kept("a", 10, 30 * HOUR), kept("b", 10, 40 * HOUR)];
+
+    assert!(shelf::doomed(shelf, 10, 100).is_empty());
+}
+
+#[test]
+fn the_last_hour_asked_for_counts_rather_than_the_age_of_the_file() {
+    let dir = kroma_testing::temp_dir("offline-kept");
+    std::fs::write(dir.path().join("abc.mp4"), b"12345").unwrap();
+    std::fs::write(dir.path().join("notes.txt"), b"x").unwrap();
+    let used = HashMap::from([("abc".to_owned(), Instant::now())]);
+
+    let kept = shelf::kept(dir.path(), &used);
+
+    assert_eq!(kept.len(), 1);
+    assert_eq!(kept[0].bytes, 5);
+    assert!(kept[0].idle < HOUR);
+}
+
+#[test]
+fn a_file_nobody_asked_for_since_the_start_counts_from_when_it_was_made() {
+    let dir = kroma_testing::temp_dir("offline-kept-unasked");
+    std::fs::write(dir.path().join("abc.mp4"), b"12345").unwrap();
+
+    let kept = shelf::kept(dir.path(), &HashMap::new());
+
+    assert_eq!(kept.len(), 1);
+    assert!(kept[0].idle < HOUR);
+}
+
+#[test]
+fn a_shelf_that_does_not_exist_yet_keeps_nothing() {
+    let dir = kroma_testing::temp_dir("offline-kept-missing");
+
+    let kept = shelf::kept(&dir.path().join("offline"), &HashMap::new());
+
+    assert!(kept.is_empty());
+}
+
+#[test]
+fn what_a_run_left_half_made_is_cleared_when_the_store_opens() {
+    let dir = kroma_testing::temp_dir("offline-open");
+    let root = dir.path().join("offline");
+    std::fs::create_dir_all(root.join("abc.work")).unwrap();
+    std::fs::write(root.join("def.mp4"), b"kept").unwrap();
+
+    let _prepared = Prepared::open(root.clone());
+
+    assert!(!root.join("abc.work").exists());
+    assert!(root.join("def.mp4").exists());
+}
+
+#[tokio::test]
+async fn a_source_larger_than_the_budget_is_streamed() {
+    let dir = kroma_testing::temp_dir("offline-budget");
+    let source = dir.path().join("in.mkv");
+    std::fs::write(&source, vec![0u8; 64]).unwrap();
+    let prepared = Prepared::open(dir.path().join("offline"));
+
+    let readiness = prepared
+        .prepare(recipe(&source, Video::Copy { hevc: false }), 32)
+        .await;
+
+    assert_eq!(readiness, Readiness::StreamOnly);
+}
+
+#[tokio::test]
+async fn a_download_is_made_once_then_served_from_its_file() {
+    let dir = kroma_testing::temp_dir("offline-made");
+    let source = clip(dir.path());
+    let prepared = Prepared::open(dir.path().join("offline"));
+    let wanted = recipe(&source, Video::Copy { hevc: false });
+
+    let first = prepared.prepare(wanted.clone(), 0).await;
+    let settled = settled(&prepared, &wanted).await;
+
+    assert_eq!(first, Readiness::Preparing { progress: None });
+    let Readiness::Ready { path, bytes } = settled else {
+        panic!("not made: {settled:?}");
+    };
+    assert_eq!(std::fs::metadata(&path).unwrap().len(), bytes);
+    assert_eq!(&std::fs::read(&path).unwrap()[4..8], b"ftyp");
+    assert_eq!(prepared.ready(wanted).await, Some(path));
+}
+
+#[tokio::test]
+async fn a_download_that_cannot_be_made_is_streamed_instead() {
+    let dir = kroma_testing::temp_dir("offline-failed");
+    let source = dir.path().join("in.mkv");
+    std::fs::write(&source, b"not a film").unwrap();
+    let prepared = Prepared::open(dir.path().join("offline"));
+    let wanted = recipe(&source, Video::Copy { hevc: false });
+
+    let _ = prepared.prepare(wanted.clone(), 0).await;
+    let settled = settled(&prepared, &wanted).await;
+
+    assert_eq!(settled, Readiness::StreamOnly);
+    assert_eq!(prepared.ready(wanted).await, None);
+}
