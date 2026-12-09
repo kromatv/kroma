@@ -44,6 +44,10 @@ pub use pool::{Generation, Pool, PoolInner, PooledConn};
 
 pub const MODULE_DATABASES_DIR: &str = "databases";
 
+/// How much of a database file each pooled connection maps, as [`PRAGMAS`]
+/// sets it.
+pub const MAPPED_BYTES: u64 = 268_435_456;
+
 /// The pragmas every pooled connection applies on open.
 pub const PRAGMAS: &str = "
     PRAGMA journal_mode = WAL;
@@ -57,3 +61,13 @@ pub const PRAGMAS: &str = "
     -- stays at its high-water mark.
     PRAGMA journal_size_limit = 67108864;
 ";
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_mapped_window_is_the_one_the_pragmas_set() {
+        let pragma = format!("PRAGMA mmap_size = {};", super::MAPPED_BYTES);
+
+        assert!(super::PRAGMAS.contains(&pragma));
+    }
+}

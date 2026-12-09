@@ -20,3 +20,4 @@ pub mod startup;
 pub mod state;
 pub mod tracing;
 pub mod transcriber;
+pub mod warm_database;
