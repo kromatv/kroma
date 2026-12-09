@@ -19,11 +19,25 @@ pub struct Opening {
     ip: String,
 }
 
-/// What a first beat of `user_id`'s player tells of its viewing.
-pub fn opening(body: &PingBody, item: &MediaItem, user_id: &str, ip: &str) -> Opening {
+/// Who a viewing is for: the account watching and the address its player
+/// beats from.
+pub struct Watcher<'a> {
+    user_id: &'a str,
+    ip: &'a str,
+}
+
+impl<'a> Watcher<'a> {
+    /// `user_id`'s player, beating from `ip`.
+    pub fn new(user_id: &'a str, ip: &'a str) -> Self {
+        Self { user_id, ip }
+    }
+}
+
+/// What a first beat of `watcher`'s player tells of its viewing.
+pub fn opening(body: &PingBody, item: &MediaItem, watcher: &Watcher<'_>) -> Opening {
     let viewing = Viewing {
         session_id: body.session_id.clone(),
-        user_id: user_id.to_string(),
+        user_id: watcher.user_id.to_string(),
         device: Device {
             id: None,
             name: body.device.clone().unwrap_or_else(|| "Appareil".into()),
@@ -36,7 +50,7 @@ pub fn opening(body: &PingBody, item: &MediaItem, user_id: &str, ip: &str) -> Op
     };
     Opening {
         viewing,
-        ip: ip.to_string(),
+        ip: watcher.ip.to_string(),
     }
 }
 
