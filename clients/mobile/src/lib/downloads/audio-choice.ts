@@ -1,4 +1,4 @@
-import type { MediaItem } from '@kromatv/client/media';
+import type { AudioTrack, MediaItem } from '@kromatv/client/media';
 import { matchesLang } from '@kromatv/core';
 import type { DeviceStore } from '@kromatv/ui/device-store';
 
@@ -19,6 +19,8 @@ export function keptAudio(item: MediaItem, language: string | null): number[] | 
   return kept.length > 0 && kept.length < item.audioTracks.length ? kept : null;
 }
 
+const renumbered = (track: AudioTrack, index: number): AudioTrack => ({ ...track, index });
+
 /** The title as its downloaded file holds it: only the kept tracks, numbered in
  * file order, which is the order the offline player picks them by. */
 export function withKeptAudio(item: MediaItem, kept: number[] | null): MediaItem {
@@ -28,7 +30,7 @@ export function withKeptAudio(item: MediaItem, kept: number[] | null): MediaItem
   const audioTracks = [...item.audioTracks]
     .filter((track) => kept.includes(track.index))
     .sort((a, b) => a.index - b.index)
-    .map((track, index) => Object.assign({}, track, { index }));
+    .map(renumbered);
   const audio = audioTracks.find((track) => track.default) ?? audioTracks[0] ?? null;
   return { ...item, audioTracks, audio };
 }
