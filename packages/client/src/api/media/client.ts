@@ -3,7 +3,7 @@ import { JobStarted } from '../jobs';
 import { artworkApi } from './artwork';
 import type { ItemId, LibraryId, ShowId } from './ids';
 import { chosenArtApi } from './chosen-art';
-import { preparedDownloadApi } from './prepared-download';
+import { type DownloadChoice, downloadQuery, preparedDownloadApi } from './prepared-download';
 import { rematchApi } from './rematch';
 import { titleEditsApi } from './title-edits';
 import {
@@ -211,16 +211,13 @@ export default function mediaApi(ctx: RequestContext) {
      * send a header. */
     streamUrl: (id: ItemId) => ctx.url('/items/:id/stream', { params: { id }, query: ticket(ctx) }),
 
-    /** One-file offline download: video stream-copied, every audio track copied
-     * or AAC-transcoded server-side. `copyCodecs`/`videoCodecs` must distinguish
+    /** One-file offline download: video stream-copied, the chosen audio tracks
+     * copied or AAC-transcoded server-side. The codec lists must distinguish
      * omitted (no preference, full copy set) from an empty array (decode none,
      * transcode everything) - collapsing the two would hand a device Dolby/AV1
      * tracks it can't decode with no fallback once offline. */
-    downloadUrl: (id: ItemId, copyCodecs?: string[], videoCodecs?: string[]) =>
-      ctx.url('/items/:id/download', {
-        params: { id },
-        query: streamQuery({ copyCodecs, videoCodecs }),
-      }),
+    downloadUrl: (id: ItemId, choice: DownloadChoice = {}) =>
+      ctx.url('/items/:id/download', { params: { id }, query: downloadQuery(choice) }),
 
     /** HLS master playlist for one continuous remux, with the `audio` track muxed
      * in. `aac=true` transcodes it to stereo AAC for runtimes that can't decode the

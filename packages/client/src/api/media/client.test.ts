@@ -126,9 +126,9 @@ describe('the media endpoints', () => {
     },
     {
       name: 'download.prepare',
-      call: (c) => c.media.download.prepare(spaced, ['aac'], []),
+      call: (c) => c.media.download.prepare(spaced, { copy: ['aac'], video: [], audio: [0, 2] }),
       method: 'POST',
-      path: '/items/i%201/download/prepare?copy=aac&video=',
+      path: '/items/i%201/download/prepare?copy=aac&video=&audio=0%2C2',
     },
     {
       name: 'chosenArt.get',
@@ -208,13 +208,18 @@ describe('the URL builders, which make no request', () => {
     ['downloadUrl', client.media.downloadUrl(spaced), '/items/i%201/download'],
     [
       'downloadUrl keeps "copy nothing" distinct from "no preference"',
-      client.media.downloadUrl(spaced, [], []),
+      client.media.downloadUrl(spaced, { copy: [], video: [] }),
       '/items/i%201/download?copy=&video=',
     ],
     [
       'downloadUrl with a codec set',
-      client.media.downloadUrl(spaced, ['aac', 'ac3']),
+      client.media.downloadUrl(spaced, { copy: ['aac', 'ac3'] }),
       '/items/i%201/download?copy=aac%2Cac3',
+    ],
+    [
+      'downloadUrl with the audio tracks to keep',
+      client.media.downloadUrl(spaced, { audio: [1] }),
+      '/items/i%201/download?audio=1',
     ],
   ])('%s', (_name, url, path) => {
     expect(url).toBe(`http://kroma.test/api${path}`);

@@ -8,6 +8,8 @@
   "offline.empty": "Todavía no hay descargas. Usa el botón de descarga de una película o un episodio para verlo sin conexión.",
   "offline.failed": "No se ha podido descargar. Puede que tu servidor necesite una actualización.",
   "offline.inProgressCount": "{count} en curso",
+  "offline.onlyMyAudio": "Solo mi idioma de audio",
+  "offline.onlyMyAudioHint": "Las descargas conservan solo tu idioma de audio preferido cuando el título lo tiene y dejan fuera los demás doblajes para ocupar menos espacio.",
   "offline.pause": "Pausar",
   "offline.paused": "En pausa",
   "offline.preparing": "Preparando en el servidor",

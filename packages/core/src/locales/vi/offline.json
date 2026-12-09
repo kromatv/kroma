@@ -8,6 +8,8 @@
   "offline.empty": "Chưa có nội dung tải xuống nào. Nhấn nút tải xuống trên một phim hoặc một tập để xem khi không có mạng.",
   "offline.failed": "Không thể tải xuống. Có thể máy chủ cần được cập nhật.",
   "offline.inProgressCount": "{count} đang tải",
+  "offline.onlyMyAudio": "Chỉ ngôn ngữ âm thanh của tôi",
+  "offline.onlyMyAudioHint": "Khi phim có ngôn ngữ âm thanh ưu tiên của bạn, bản tải xuống chỉ giữ ngôn ngữ đó và bỏ các bản lồng tiếng khác để tốn ít dung lượng hơn.",
   "offline.pause": "Tạm dừng",
   "offline.paused": "Đã tạm dừng",
   "offline.preparing": "Đang chuẩn bị trên máy chủ",

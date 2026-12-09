@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { KitProvider } from '@kromatv/ui/kit';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -55,5 +55,17 @@ describe('the settings screen', () => {
 
     expect(screen.queryByText('notifications.settings')).toBeNull();
     expect(screen.getByText('account.uiLanguage')).toBeTruthy();
+  });
+
+  it('lets downloads keep only the profile audio language, off until asked', () => {
+    render(page());
+    const onlyMine = screen.getByRole('switch', { name: 'offline.onlyMyAudio' });
+    const before = onlyMine.getAttribute('aria-checked');
+
+    fireEvent.click(onlyMine);
+
+    expect(before).toBe('false');
+    expect(onlyMine.getAttribute('aria-checked')).toBe('true');
+    expect(localStorage.getItem('kroma.downloads.onlyMyAudio')).toBe('1');
   });
 });

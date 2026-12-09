@@ -1,8 +1,17 @@
-// App settings: appearance, interface language (dedicated page), server
-// identity, and what build of the app this actually is.
+// App settings: appearance, interface language (dedicated page), the audio
+// downloads keep, server identity, and what build of the app this actually is.
 
 import { formatBuildDate, LOCALES, localeLabel } from '@kromatv/core';
-import { Box, Icon, type IconName, styles, Text, ThemeSwitch, useStyles } from '@kromatv/ui/kit';
+import {
+  Box,
+  Icon,
+  type IconName,
+  styles,
+  Switch,
+  Text,
+  ThemeSwitch,
+  useStyles,
+} from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -10,6 +19,7 @@ import { Linking, Platform, Pressable, ScrollView } from 'react-native';
 import { PageHeader } from '#mobile/components/page-header.component';
 import { Screen } from '#mobile/components/ui';
 import { buildInfo, commitLabel, repoLabel } from '#mobile/lib/build-info';
+import { useOnlyMyAudio } from '#mobile/lib/downloads/only-my-audio.hook';
 import { useI18n, useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
 import { useClient, useSession } from '#mobile/lib/session';
@@ -32,6 +42,11 @@ export default function Settings() {
       <PageHeader title={t('nav.settings')} />
       <ScrollView contentContainerStyle={s.body}>
         <PreferencesCard />
+
+        <Text style={s.group}>{t('offline.downloads')}</Text>
+        <Box style={s.card}>
+          <OnlyMyAudioRow />
+        </Box>
 
         <Text style={s.group}>{t('nav.server')}</Text>
         <Box style={s.card}>
@@ -119,6 +134,21 @@ function AppearanceRow() {
   );
 }
 
+function OnlyMyAudioRow() {
+  const s = useStyles(sDefinition);
+  const t = useT();
+  const { onlyMine, change } = useOnlyMyAudio();
+  return (
+    <Box style={s.row}>
+      <Box style={s.rowText}>
+        <Text style={s.rowLabel}>{t('offline.onlyMyAudio')}</Text>
+        <Text style={s.rowHint}>{t('offline.onlyMyAudioHint')}</Text>
+      </Box>
+      <Switch label={t('offline.onlyMyAudio')} checked={onlyMine} onCheckedChange={change} />
+    </Box>
+  );
+}
+
 function PreferencesCard() {
   const s = useStyles(sDefinition);
   const t = useT();
@@ -169,6 +199,8 @@ const sDefinition = styles({
   },
   rowPressed: { bg: 'surface2' },
   rowLabel: { ...type.body, fontWeight: '500' },
+  rowText: { shrink: 1, gap: 2, py: spacing.sm },
+  rowHint: { ...type.caption },
   rowRight: { row: true, align: 'center', shrink: 1, gap: 8 },
   rowValue: { ...type.caption, shrink: 1 },
   rowValueMono: { ...type.caption, shrink: 1, fontFamily: MONO },

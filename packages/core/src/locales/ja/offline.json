@@ -8,6 +8,8 @@
   "offline.empty": "ダウンロードした作品はまだありません。映画やエピソードのダウンロードボタンを使うと、オフラインで視聴できます。",
   "offline.failed": "ダウンロードできませんでした。サーバーのアップデートが必要な可能性があります。",
   "offline.inProgressCount": "{count}件をダウンロード中",
+  "offline.onlyMyAudio": "優先する音声の言語のみ",
+  "offline.onlyMyAudioHint": "作品に優先する音声の言語がある場合、ダウンロードにはその音声だけを残し、ほかの吹き替えは含めません。そのぶん容量を節約できます。",
   "offline.pause": "一時停止",
   "offline.paused": "一時停止中",
   "offline.preparing": "サーバーで準備中",
