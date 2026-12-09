@@ -181,10 +181,7 @@ mod external {
     }
 
     fn unreachable_link() -> String {
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let port = listener.local_addr().unwrap().port();
-        drop(listener);
-        format!("http://127.0.0.1:{port}/download/1")
+        "http://127.0.0.1:1/download/1".to_string()
     }
 
     struct FakeEngine {
