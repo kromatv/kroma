@@ -48,6 +48,38 @@ pub(super) fn download_audio_args(
     args
 }
 
+pub(super) fn kept_tracks(
+    tracks: &[crate::model::AudioStream],
+    keep: Option<&str>,
+) -> Vec<crate::model::AudioStream> {
+    let wanted: Vec<u32> = keep
+        .into_iter()
+        .flat_map(|set| set.split(','))
+        .filter_map(|index| index.trim().parse().ok())
+        .collect();
+    let kept: Vec<_> = tracks
+        .iter()
+        .filter(|t| wanted.contains(&t.index))
+        .cloned()
+        .collect();
+    if kept.is_empty() {
+        return tracks.to_vec();
+    }
+    kept
+}
+
+pub(super) fn kept_indices(
+    tracks: &[crate::model::AudioStream],
+    keep: Option<&str>,
+) -> Option<Vec<u32>> {
+    let kept = kept_tracks(tracks, keep);
+    (kept.len() < tracks.len()).then(|| indices(&kept))
+}
+
+fn indices(tracks: &[crate::model::AudioStream]) -> Vec<u32> {
+    tracks.iter().map(|t| t.index).collect()
+}
+
 fn audio_codec_args(spec: &str, copy: bool) -> Vec<String> {
     if copy {
         return vec![format!("-c{spec}"), "copy".into()];
@@ -89,6 +121,37 @@ mod tests {
         // `?copy=` (present, empty) means the device decodes none of them.
         assert!(!download_copies_audio(Some("aac"), Some("")));
         assert!(!download_copies_audio(Some("eac3"), Some("")));
+    }
+
+    #[test]
+    fn a_download_that_names_no_tracks_keeps_every_one() {
+        let tracks = [track(0, "eac3"), track(1, "aac")];
+
+        assert_eq!(indices(&kept_tracks(&tracks, None)), [0, 1]);
+        assert_eq!(indices(&kept_tracks(&tracks, Some(""))), [0, 1]);
+    }
+
+    #[test]
+    fn a_download_keeps_only_the_tracks_it_names() {
+        let tracks = [track(0, "eac3"), track(1, "aac"), track(2, "ac3")];
+
+        assert_eq!(indices(&kept_tracks(&tracks, Some("2, 0"))), [0, 2]);
+    }
+
+    #[test]
+    fn only_a_download_that_drops_a_track_names_the_ones_it_keeps() {
+        let tracks = [track(0, "eac3"), track(1, "aac")];
+
+        assert_eq!(kept_indices(&tracks, Some("1")), Some(vec![1]));
+        assert_eq!(kept_indices(&tracks, Some("0,1")), None);
+        assert_eq!(kept_indices(&tracks, None), None);
+    }
+
+    #[test]
+    fn a_download_that_names_only_tracks_the_title_lacks_keeps_every_one() {
+        let tracks = [track(0, "eac3"), track(1, "aac")];
+
+        assert_eq!(indices(&kept_tracks(&tracks, Some("7,x"))), [0, 1]);
     }
 
     #[test]

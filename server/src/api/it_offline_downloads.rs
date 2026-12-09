@@ -42,7 +42,11 @@ async fn playable(t: &TestApp) -> String {
 }
 
 async fn prepared(t: &TestApp, item: &str) -> Value {
-    let uri = format!("/api/items/{item}/download/prepare?video=h264");
+    prepared_with(t, item, "video=h264").await
+}
+
+async fn prepared_with(t: &TestApp, item: &str, query: &str) -> Value {
+    let uri = format!("/api/items/{item}/download/prepare?{query}");
     let deadline = Instant::now() + Duration::from_secs(60);
     loop {
         let (status, body) = send(&t.app, "POST", &uri, Some(&t.token), None).await;
@@ -86,6 +90,47 @@ async fn a_prepared_download_is_served_with_a_length_and_resumes_from_its_etag()
         part["content-range"],
         format!("bytes 10-{}/{bytes}", bytes - 1).as_str()
     );
+}
+
+fn audio_streams(path: &std::path::Path) -> usize {
+    let out = std::process::Command::new("ffprobe")
+        .args(["-v", "error", "-select_streams", "a"])
+        .args(["-show_entries", "stream=index", "-of", "csv=p=0"])
+        .args(kroma_media::input::file(path))
+        .output()
+        .expect("run ffprobe");
+    String::from_utf8_lossy(&out.stdout).lines().count()
+}
+
+fn made_ahead(t: &TestApp) -> Vec<usize> {
+    let shelf = std::fs::read_dir(t.state.config.data_dir.join("offline")).expect("the shelf");
+    let mut counts: Vec<usize> = shelf
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "mp4"))
+        .map(|path| audio_streams(&path))
+        .collect();
+    counts.sort_unstable();
+    counts
+}
+
+#[tokio::test]
+async fn a_download_keeps_only_the_audio_tracks_it_names() {
+    let t = test_app();
+    let item = playable(&t).await;
+    let (_, title) = get(&t.app, &format!("/api/items/{item}"), Some(&t.token)).await;
+    let tracks = title["audioTracks"].as_array().map_or(0, Vec::len);
+    let first = title["audioTracks"][0]["index"].as_u64().unwrap_or(0);
+
+    let every = prepared_with(&t, &item, "video=h264").await;
+    let one = prepared_with(&t, &item, &format!("video=h264&audio={first}")).await;
+
+    assert!(tracks > 1, "the stand-in title has one audio track");
+    assert_eq!(every["status"], "ready", "{every}");
+    assert_eq!(one["status"], "ready", "{one}");
+    assert_eq!(one["audio"], serde_json::json!([first]));
+    assert!(every.get("audio").is_none(), "{every}");
+    assert_eq!(made_ahead(&t), [1, tracks]);
 }
 
 #[tokio::test]

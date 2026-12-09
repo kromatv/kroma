@@ -4,7 +4,7 @@ use kroma_media::ffmpeg_gate::Footprint;
 use kroma_media::hls::Pipeline;
 use kroma_media::offline::{Recipe, Video};
 
-use super::audio_args::download_audio_args;
+use super::audio_args::{download_audio_args, kept_tracks};
 use super::DownloadQuery;
 use crate::api::error::json_error;
 use crate::api::util::query;
@@ -45,7 +45,7 @@ pub(super) async fn recipe_of(item: &MediaItem, input: String, q: &DownloadQuery
         input: input.into(),
         video,
         audio: download_audio_args(
-            &item.audio_tracks,
+            &kept_tracks(&item.audio_tracks, q.audio.as_deref()),
             item.audio.as_ref().map(|a| a.codec.as_str()),
             q.copy.as_deref(),
         ),
