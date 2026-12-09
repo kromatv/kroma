@@ -127,6 +127,42 @@ async fn a_title_that_cannot_be_made_ahead_is_left_to_the_streamed_download() {
 }
 
 #[tokio::test]
+async fn a_streamed_download_waits_its_turn_while_every_slot_is_taken() {
+    let t = test_app();
+    let item = playable(&t).await;
+    let streamed = t.state.downloads.streamed.clone();
+    let slots = u32::try_from(streamed.available_permits()).unwrap();
+    let _held = streamed.acquire_many_owned(slots).await.unwrap();
+
+    let (status, body) = get(
+        &t.app,
+        &format!("/api/items/{item}/download?video=h264"),
+        Some(&t.token),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{body}");
+}
+
+#[tokio::test]
+async fn a_title_whose_file_went_away_cannot_be_prepared() {
+    let t = test_app();
+    let item = seed_playable_item(&t.state, "Heat", b"bytes");
+    std::fs::remove_file(t.state.config.data_dir.join("Heat.mp4")).unwrap();
+
+    let (status, body) = send(
+        &t.app,
+        "POST",
+        &format!("/api/items/{item}/download/prepare"),
+        Some(&t.token),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
+}
+
+#[tokio::test]
 async fn a_title_outside_the_grant_cannot_be_prepared() {
     let t = test_app();
     let (viewer_id, viewer) = seed_session(

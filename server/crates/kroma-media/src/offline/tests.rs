@@ -117,11 +117,14 @@ fn the_key_keeps_a_copy_apart_from_a_re_encode_and_from_other_audio() {
         audio: vec!["-map".into(), "0:a:1".into()],
         ..copied.clone()
     };
+    let tagged = recipe(&source, Video::Copy { hevc: true });
+    let re_encoded = recipe(&source, on_the_cpu());
 
-    let keys = [&copied, &recipe(&source, on_the_cpu()), &other_audio].map(shelf::key);
+    let keys = [&copied, &re_encoded, &other_audio, &tagged].map(shelf::key);
 
     assert_ne!(keys[0], keys[1]);
     assert_ne!(keys[0], keys[2]);
+    assert_ne!(keys[0], keys[3]);
 }
 
 #[test]
@@ -168,6 +171,26 @@ fn the_last_hour_asked_for_counts_rather_than_the_age_of_the_file() {
     assert_eq!(kept.len(), 1);
     assert_eq!(kept[0].bytes, 5);
     assert!(kept[0].idle < HOUR);
+}
+
+#[test]
+fn a_file_nobody_asked_for_since_the_start_counts_from_when_it_was_made() {
+    let dir = kroma_testing::temp_dir("offline-kept-unasked");
+    std::fs::write(dir.path().join("abc.mp4"), b"12345").unwrap();
+
+    let kept = shelf::kept(dir.path(), &HashMap::new());
+
+    assert_eq!(kept.len(), 1);
+    assert!(kept[0].idle < HOUR);
+}
+
+#[test]
+fn a_shelf_that_does_not_exist_yet_keeps_nothing() {
+    let dir = kroma_testing::temp_dir("offline-kept-missing");
+
+    let kept = shelf::kept(&dir.path().join("offline"), &HashMap::new());
+
+    assert!(kept.is_empty());
 }
 
 #[test]

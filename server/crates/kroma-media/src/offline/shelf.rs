@@ -90,7 +90,7 @@ pub(super) fn clear_work(root: &Path) {
 fn idle(path: &Path, meta: &fs::Metadata, used: &HashMap<String, Instant>) -> Duration {
     let stem = path
         .file_stem()
-        .and_then(|s| s.to_str())
+        .and_then(std::ffi::OsStr::to_str)
         .unwrap_or_default();
     match used.get(stem) {
         Some(at) => at.elapsed(),
