@@ -26,7 +26,7 @@ mod live;
 mod mode;
 mod naming;
 mod params;
-mod progress;
+pub(crate) mod progress;
 mod reclaim;
 mod restate;
 mod retime;
@@ -38,7 +38,7 @@ mod window;
 pub use admission::Refusal;
 pub use hwaccel::{
     choose as choose_encoder, pinned_by_env as encoder_pinned_by_env, prime as prime_hwaccel,
-    usable_labels as usable_encoders, Detection,
+    usable_labels as usable_encoders, Detection, Pipeline,
 };
 pub use live::Transcode;
 pub use mode::{AudioMode, Rung, StreamMode, VideoMode};

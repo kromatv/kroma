@@ -236,6 +236,8 @@ Only `/api/health`, `/api/status`, `/api/splash`, the two `/poster` routes and
 | GET    | `/api/shows/:id/metadata`  | TMDB details + IDs for the show.              |
 | GET    | `/api/items/:id`           | One item, movie or episode (404 if missing). |
 | GET    | `/api/items/:id/stream`    | Range-streamed original file, with a strong `ETag` and `Last-Modified` so a download resumes (`If-Range`). |
+| GET    | `/api/items/:id/download`  | The title as one fragmented MP4 for a phone (`?copy=` audio codecs it decodes, `?video=` picture codecs). Served from the prepared file with a length, `ETag` and ranges once there is one; otherwise remuxed as it streams, chunked. |
+| POST   | `/api/items/:id/download/prepare` | Makes that file ahead, one title at a time and behind playback, on the hardware encoder when the picture is re-encoded: `{ status: "preparing", progress }`, `{ status: "ready", bytes }`, or `{ status: "stream" }` when it is not made ahead (larger than the transcode cache limit, or it failed). Kept in `<data>/offline` for three days after it was last asked for. |
 | GET    | `/api/items/:id/chapters`  | `{ chapters[] }` of the file `/stream` serves, each `{ startMs, endMs, title? }`. |
 | GET    | `/api/items/:id/poster`    | Deterministic SVG placeholder poster.         |
 | GET    | `/api/images/tmdb/:signature/:size/:file` | TMDB artwork, downloaded once by the server and answered only for a path it signed. |
@@ -317,6 +319,10 @@ curl -s -D - -H "Range: bytes=0-1048575" \
 
 # Resume a download: the rest of the file, if it is still the version the ETag names
 curl -s -C - -H 'If-Range: "<etag>"' http://localhost:4040/api/items/<id>/stream -o out.mkv
+
+# A phone's download, made ahead, then fetched so an interrupted transfer resumes
+curl -s -X POST "${AUTH[@]}" "http://localhost:4040/api/items/<id>/download/prepare?copy=aac"
+curl -s -C - "${AUTH[@]}" "http://localhost:4040/api/items/<id>/download?copy=aac" -o out.mp4
 
 # Rescan
 curl -s -X POST "${AUTH[@]}" http://localhost:4040/api/scan

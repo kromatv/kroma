@@ -89,9 +89,7 @@ pub struct AppState {
     pub library_counts: Arc<crate::services::library_counts::LibraryCounts>,
     // Signs the media tickets the byte routes accept in a URL. Never served.
     pub media_ticket_key: String,
-    // Semaphore for offline-download remuxes; a full gate returns `503`
-    // rather than queueing, since a permit is held for the whole transfer.
-    pub downloads: Arc<tokio::sync::Semaphore>,
+    pub downloads: crate::services::offline::Downloads,
     me: std::sync::Weak<AppState>,
     pub(crate) contributions: Contributions,
     pub(crate) official_modules: OfficialModules,
@@ -164,7 +162,7 @@ impl AppState {
         Arc::new_cyclic(|weak| AppState {
             direct: crate::services::direct::Direct::new(config.public_ip_url.clone()),
             storyboard: Storyboard::new(&config.data_dir),
-            downloads: download_gate(&settings),
+            downloads: crate::services::offline::Downloads::new(&config.data_dir, &settings),
             viewings: Viewings::new(events.clone()),
             config,
             ffprobe_available,
@@ -241,12 +239,6 @@ fn mint_identities(settings: &Settings, db: &Pool) -> (String, String) {
         crate::services::stats::ensure_identity(settings, db);
     }
     (instance_id, media_ticket_key)
-}
-
-fn download_gate(settings: &Settings) -> Arc<tokio::sync::Semaphore> {
-    Arc::new(tokio::sync::Semaphore::new(
-        crate::services::settings::max_transcodes(settings),
-    ))
 }
 
 fn hls_engine(config: &Config, settings: &Settings) -> hls::HlsEngine {

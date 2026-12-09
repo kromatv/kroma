@@ -56,6 +56,26 @@ fn lower() -> Option<Priority> {
     set(LOWEST_BEST_EFFORT).then_some(before)
 }
 
+#[cfg(target_os = "linux")]
+const NICE: libc::c_int = 10;
+
+#[cfg(target_os = "linux")]
+pub(super) fn behind(cmd: &mut std::process::Command) {
+    use std::os::unix::process::CommandExt;
+    // SAFETY: the hook runs in the child between fork and exec, and makes two
+    // async-signal-safe system calls that read no memory of ours.
+    unsafe {
+        cmd.pre_exec(|| {
+            set(LOWEST_BEST_EFFORT);
+            libc::setpriority(libc::PRIO_PROCESS, 0, NICE);
+            Ok(())
+        });
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+pub(super) fn behind(_cmd: &mut std::process::Command) {}
+
 #[cfg(not(target_os = "linux"))]
 fn set(_priority: Priority) -> bool {
     false
@@ -101,6 +121,24 @@ mod tests {
         .unwrap();
 
         assert_eq!(after.1, after.0);
+    }
+
+    #[test]
+    fn a_program_started_behind_playback_reads_last_and_yields_the_cpu() {
+        let mut cmd = std::process::Command::new("sleep");
+        cmd.arg("5");
+        behind(&mut cmd);
+
+        let mut child = cmd.spawn().unwrap();
+        let pid = child.id();
+        let who = libc::pid_t::try_from(pid).unwrap();
+        let io = unsafe { libc::syscall(libc::SYS_ioprio_get, WHO_THREAD, who) };
+        let nice = unsafe { libc::getpriority(libc::PRIO_PROCESS, pid) };
+        let _ = child.kill();
+        let _ = child.wait();
+
+        assert_eq!(io, LOWEST_BEST_EFFORT);
+        assert_eq!(nice, NICE);
     }
 
     #[test]

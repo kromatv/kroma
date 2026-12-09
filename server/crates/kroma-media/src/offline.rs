@@ -1,0 +1,178 @@
+//! Downloads a phone keeps: a title remuxed, or re-encoded where the phone
+//! cannot decode its picture, made once into a file that is then served like
+//! any other, with a length, validators and ranges, so a transfer that breaks
+//! picks up where it stopped instead of starting over.
+//!
+//! One file is made at a time, as a background pass: it waits for the media
+//! budget, gives way while someone watches, and reads the disk last.
+
+mod job;
+mod recipe;
+mod shelf;
+
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
+
+use tracing::{info, warn};
+
+pub use recipe::{Recipe, Video};
+
+const RETRY_AFTER: Duration = Duration::from_secs(10 * 60);
+
+/// Where one download stands.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Readiness {
+    /// The file is whole and can be served.
+    Ready { path: PathBuf, bytes: u64 },
+    /// It is being made or waits its turn. `progress` runs from 0 to 1 once the
+    /// encoder has said how far it got.
+    Preparing { progress: Option<f64> },
+    /// It is not made here: the source outgrows the budget or the last attempt
+    /// failed, so the caller streams it instead.
+    StreamOnly,
+}
+
+/// The downloads made ahead, kept under one directory.
+#[derive(Clone)]
+pub struct Prepared(Arc<Store>);
+
+struct Store {
+    root: PathBuf,
+    jobs: Mutex<HashMap<String, Job>>,
+    used: Mutex<HashMap<String, Instant>>,
+    turn: Mutex<()>,
+}
+
+enum Job {
+    Running { duration_ms: Option<u64> },
+    Failed(Instant),
+}
+
+impl Prepared {
+    /// The store under `root`, created where missing, with whatever an
+    /// interrupted run left half-made cleared away.
+    pub fn open(root: PathBuf) -> Self {
+        let _ = std::fs::create_dir_all(&root);
+        shelf::clear_work(&root);
+        Self(Arc::new(Store {
+            root,
+            jobs: Mutex::default(),
+            used: Mutex::default(),
+            turn: Mutex::new(()),
+        }))
+    }
+
+    /// The finished file for `recipe`, or None while it is not made.
+    pub async fn ready(&self, recipe: Recipe) -> Option<PathBuf> {
+        self.off_the_reactor(move |store| store.ready(&recipe))
+            .await
+            .flatten()
+    }
+
+    /// Where `recipe` stands, starting its file when nothing is making it.
+    /// `budget` caps the bytes kept here, 0 for no cap: files nobody asked for
+    /// lately make room first, and a source larger than the whole budget is
+    /// streamed instead.
+    pub async fn prepare(&self, recipe: Recipe, budget: u64) -> Readiness {
+        self.off_the_reactor(move |store| Arc::clone(store).prepare(recipe, budget))
+            .await
+            .unwrap_or(Readiness::StreamOnly)
+    }
+
+    async fn off_the_reactor<T, F>(&self, work: F) -> Option<T>
+    where
+        T: Send + 'static,
+        F: FnOnce(&Arc<Store>) -> T + Send + 'static,
+    {
+        let store = self.0.clone();
+        tokio::task::spawn_blocking(move || work(&store)).await.ok()
+    }
+}
+
+impl Store {
+    fn ready(&self, recipe: &Recipe) -> Option<PathBuf> {
+        let key = shelf::key(recipe)?;
+        let path = shelf::finished(&self.root, &key);
+        path.is_file().then(|| {
+            self.mark_used(&key);
+            path
+        })
+    }
+
+    fn prepare(self: Arc<Self>, recipe: Recipe, budget: u64) -> Readiness {
+        let Some(key) = shelf::key(&recipe) else {
+            return Readiness::StreamOnly;
+        };
+        let mut jobs = lock(&self.jobs);
+        if let Some(standing) = self.standing(&jobs, &key) {
+            return standing;
+        }
+        let room = std::fs::metadata(&recipe.input).map_or(0, |meta| meta.len());
+        if budget > 0 && room > budget {
+            return Readiness::StreamOnly;
+        }
+        self.make_room(room, budget);
+        let duration_ms = recipe.duration_ms;
+        jobs.insert(key.clone(), Job::Running { duration_ms });
+        drop(jobs);
+        job::start(self, key, recipe);
+        Readiness::Preparing { progress: None }
+    }
+
+    fn standing(&self, jobs: &HashMap<String, Job>, key: &str) -> Option<Readiness> {
+        let path = shelf::finished(&self.root, key);
+        if let Ok(meta) = std::fs::metadata(&path) {
+            self.mark_used(key);
+            let bytes = meta.len();
+            return Some(Readiness::Ready { path, bytes });
+        }
+        match jobs.get(key)? {
+            Job::Running { duration_ms } => Some(Readiness::Preparing {
+                progress: self.progress(key, *duration_ms),
+            }),
+            Job::Failed(at) if at.elapsed() < RETRY_AFTER => Some(Readiness::StreamOnly),
+            Job::Failed(_) => None,
+        }
+    }
+
+    fn progress(&self, key: &str, duration_ms: Option<u64>) -> Option<f64> {
+        let written = crate::hls::progress::read(&shelf::work(&self.root, key))?;
+        let total = duration_ms.filter(|ms| *ms > 0)?;
+        Some((written.out_time_ms as f64 / total as f64).clamp(0.0, 1.0))
+    }
+
+    fn make_room(&self, room: u64, budget: u64) {
+        let kept = shelf::kept(&self.root, &lock(&self.used));
+        for path in shelf::doomed(kept, room, budget) {
+            let _ = std::fs::remove_file(&path);
+        }
+    }
+
+    fn mark_used(&self, key: &str) {
+        lock(&self.used).insert(key.to_owned(), Instant::now());
+    }
+
+    fn finish(&self, key: &str, outcome: Result<(), String>) {
+        let mut jobs = lock(&self.jobs);
+        match outcome {
+            Ok(()) => {
+                info!(key, "a download is ready to be fetched");
+                jobs.remove(key);
+                self.mark_used(key);
+            }
+            Err(error) => {
+                warn!(key, %error, "a download could not be made ahead; it streams instead");
+                jobs.insert(key.to_owned(), Job::Failed(Instant::now()));
+            }
+        }
+    }
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+#[cfg(test)]
+mod tests;
