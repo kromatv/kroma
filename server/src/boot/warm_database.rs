@@ -92,8 +92,7 @@ mod tests {
             if passes() > 0 {
                 return true;
             }
-            tokio::task::yield_now().await;
-            std::thread::sleep(Duration::from_millis(10));
+            tokio::time::sleep(Duration::from_millis(10)).await;
         }
         false
     }
