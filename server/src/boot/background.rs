@@ -1,7 +1,8 @@
 //! The long-running work started once the state exists: metadata probing, the
 //! search index, the reapers that reclaim sessions and transcodes, the job
 //! scheduler and the pipeline stages a restart cut short, the one-off upgrade
-//! tasks, and bringing the installed modules up.
+//! tasks, the database kept in the kernel's cache, and bringing the installed
+//! modules up.
 
 use kroma_engine::{infra, services, state};
 
@@ -34,6 +35,7 @@ pub async fn spawn(state: &state::SharedState) {
     state.jobs.clone().spawn_scheduler(state.clone());
     state.jobs.clone().resume_interrupted(state.clone());
     spawn_upgrade_tasks(state.clone());
+    super::warm_database::spawn(state.config.db_path());
 
     kroma_module_kernel::apply_enabled_states(state).await;
 }

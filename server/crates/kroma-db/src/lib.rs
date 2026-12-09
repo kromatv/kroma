@@ -103,6 +103,7 @@ pub use passkeys::*;
 pub use playback::*;
 pub use kroma_sqlite::{
     apply_migrations, init_scoped, open, Generation, Grant, Pool, PoolInner, PooledConn,
+    MAPPED_BYTES,
 };
 pub use reports::*;
 pub use requests::*;
