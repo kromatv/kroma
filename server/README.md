@@ -235,7 +235,7 @@ Only `/api/health`, `/api/status`, `/api/splash`, the two `/poster` routes and
 | GET    | `/api/shows/:id/poster`    | Deterministic SVG show poster.                |
 | GET    | `/api/shows/:id/metadata`  | TMDB details + IDs for the show.              |
 | GET    | `/api/items/:id`           | One item, movie or episode (404 if missing). |
-| GET    | `/api/items/:id/stream`    | Range-streamed original file.                 |
+| GET    | `/api/items/:id/stream`    | Range-streamed original file, with a strong `ETag` and `Last-Modified` so a download resumes (`If-Range`). |
 | GET    | `/api/items/:id/chapters`  | `{ chapters[] }` of the file `/stream` serves, each `{ startMs, endMs, title? }`. |
 | GET    | `/api/items/:id/poster`    | Deterministic SVG placeholder poster.         |
 | GET    | `/api/images/tmdb/:signature/:size/:file` | TMDB artwork, downloaded once by the server and answered only for a path it signed. |
@@ -314,6 +314,9 @@ curl -s http://localhost:4040/api/items/<id>/stream -o out.mkv
 # Stream byte range (note the 206 + Content-Range)
 curl -s -D - -H "Range: bytes=0-1048575" \
   http://localhost:4040/api/items/<id>/stream -o /dev/null
+
+# Resume a download: the rest of the file, if it is still the version the ETag names
+curl -s -C - -H 'If-Range: "<etag>"' http://localhost:4040/api/items/<id>/stream -o out.mkv
 
 # Rescan
 curl -s -X POST "${AUTH[@]}" http://localhost:4040/api/scan
