@@ -10,7 +10,7 @@ use serde::Deserialize;
 
 use crate::api::extract::AuthUser;
 use crate::api::util::{client_ip, query};
-use crate::api::visibility::{self, AuthViewer, Title};
+use crate::api::visibility::{self, AuthViewer, Title, Viewer};
 use crate::db;
 use crate::infra::events::ServerEvent;
 use crate::model::MediaItem;
@@ -62,19 +62,14 @@ pub async fn ping(
     headers: HeaderMap,
     Json(body): Json<PingBody>,
 ) -> Response {
-    // An admin just terminated this session: refuse rather than recreate it. The
-    // client treats 410 as "stop now".
-    if state.playback.is_recently_terminated(&body.session_id) {
-        return StatusCode::GONE.into_response();
-    }
-    if let Err(resp) = visibility::gate(&state, &viewer, Title::Item(&body.item_id)).await {
+    if let Err(resp) = admitted(&state, &viewer, &body).await {
         return resp;
     }
 
     let ip = client_ip(&headers, &addr, &state.config.trusted_proxies);
     let network = playback::classify_network(&ip, &settings::local_networks(&state.settings));
-    let item = first_sight(&state, &body).await;
-    let opening = item.as_ref().map(|item| viewing::opening(&body, item, &ip));
+    let watcher = viewing::Watcher::new(&viewer.user.id, &ip);
+    let (item, opening) = first_sight(&state, &body, &watcher).await;
     let (session_id, playhead) = (body.session_id.clone(), viewing::playhead(&body));
     let ping = ping_of(body);
     ping.hold_back_background_work();
@@ -99,9 +94,22 @@ pub async fn ping(
     StatusCode::NO_CONTENT.into_response()
 }
 
-async fn first_sight(state: &SharedState, body: &PingBody) -> Option<MediaItem> {
+async fn admitted(state: &SharedState, viewer: &Viewer, body: &PingBody) -> Result<(), Response> {
+    // An admin just terminated this session: refuse rather than recreate it. The
+    // client treats 410 as "stop now".
+    if state.playback.is_recently_terminated(&body.session_id) {
+        return Err(StatusCode::GONE.into_response());
+    }
+    visibility::gate(state, viewer, Title::Item(&body.item_id)).await
+}
+
+async fn first_sight(
+    state: &SharedState,
+    body: &PingBody,
+    watcher: &viewing::Watcher<'_>,
+) -> (Option<MediaItem>, Option<viewing::Opening>) {
     if state.playback.contains(&body.session_id) {
-        return None;
+        return (None, None);
     }
     let id = body.item_id.clone();
     let item = (query(&state.db, move |pool| db::get_item(&pool, &id)).await).unwrap_or_default();
@@ -111,7 +119,10 @@ async fn first_sight(state: &SharedState, body: &PingBody) -> Option<MediaItem> 
     if let Some(item) = item.as_ref() {
         prewarm_subtitles(state, item);
     }
-    item
+    let opening = item
+        .as_ref()
+        .map(|item| viewing::opening(body, item, watcher));
+    (item, opening)
 }
 
 fn ping_of(body: PingBody) -> Ping {

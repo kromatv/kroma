@@ -9,6 +9,7 @@ use crate::infra::events::Envelope;
 fn viewing(session_id: &str) -> Viewing {
     Viewing {
         session_id: session_id.to_string(),
+        user_id: "ana".into(),
         device: Device {
             id: Some("d1".into()),
             name: "Salon".into(),
@@ -82,6 +83,7 @@ async fn a_viewing_that_starts_is_told_to_modules_and_to_no_client() {
         serde_json::json!({
             "type": "viewing.started",
             "sessionId": "s1",
+            "userId": "ana",
             "device": { "id": "d1", "name": "Salon" },
             "itemId": "m1",
             "kind": "movie",

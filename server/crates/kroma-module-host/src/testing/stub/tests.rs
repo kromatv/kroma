@@ -231,3 +231,18 @@ fn a_listed_television_answers_and_any_other_is_absent() {
     assert_eq!(elsewhere, Err(kroma_module_wire::LanFailure::Absent));
     assert!(StubHost::new().lan_televisions().is_empty());
 }
+
+#[test]
+fn a_television_is_listed_for_the_account_it_was_given_and_no_other() {
+    let silent = |_: &kroma_module_wire::PinnedRequest| Err(kroma_module_wire::LanFailure::Silent);
+    let host = StubHost::new()
+        .with_television_of("ana", "tv-salon-01", silent)
+        .with_television("tv-chambre-02", silent);
+
+    let ana = host.lan_televisions_of("ana");
+    let ben = host.lan_televisions_of("ben");
+
+    assert_eq!(ana, ["tv-salon-01"]);
+    assert!(ben.is_empty());
+    assert_eq!(host.lan_televisions(), ["tv-salon-01", "tv-chambre-02"]);
+}

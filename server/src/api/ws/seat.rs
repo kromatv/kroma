@@ -1,20 +1,21 @@
 use super::message::ClientMessage;
 use super::viewer::Reading;
 use super::{Viewer, lan, screen};
+use crate::services::lan_requests::Listener;
 use crate::state::SharedState;
 
 pub(super) struct Seat {
     pub(super) state: SharedState,
     pub(super) connection: u64,
-    pub(super) device: Option<String>,
+    pub(super) television: Option<Listener>,
 }
 
 impl Seat {
-    pub(super) fn open(state: &SharedState, device: Option<String>) -> Self {
+    pub(super) fn open(state: &SharedState, television: Option<Listener>) -> Self {
         Self {
             state: state.clone(),
             connection: state.sockets.connection(),
-            device,
+            television,
         }
     }
 

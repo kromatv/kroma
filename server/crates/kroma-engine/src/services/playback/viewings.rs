@@ -16,13 +16,14 @@ use crate::model::Kind;
 
 const PAUSE_GRACE: Duration = Duration::from_secs(3);
 
-/// A viewing as a module reads it on every turn: the session, the device
-/// playing it, the title, where the player is, and whether the device is in
-/// the server's house.
+/// A viewing as a module reads it on every turn: the session, the account
+/// playing it and its device, the title, where the player is, and whether the
+/// device is in the server's house.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Viewing {
     pub session_id: String,
+    pub user_id: String,
     pub device: Device,
     pub item_id: String,
     pub kind: Kind,

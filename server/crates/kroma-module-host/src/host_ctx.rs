@@ -86,6 +86,12 @@ pub trait HostCtx: Send + Sync + 'static {
         Vec::new()
     }
 
+    /// The device ids of the televisions listening that `account` signs in:
+    /// the ones a module may ask on that account's behalf.
+    fn lan_televisions_of(&self, _account: &str) -> Vec<String> {
+        Vec::new()
+    }
+
     /// Has the television `device` make `request` on its own network, and
     /// waits for what the device answered.
     fn lan_request(
@@ -199,6 +205,9 @@ impl<T: HostCtx + ?Sized> HostCtx for std::sync::Arc<T> {
     }
     fn lan_televisions(&self) -> Vec<String> {
         (**self).lan_televisions()
+    }
+    fn lan_televisions_of(&self, account: &str) -> Vec<String> {
+        (**self).lan_televisions_of(account)
     }
     fn lan_request(
         &self,
@@ -399,9 +408,11 @@ mod tests {
         };
 
         let listening = host.lan_televisions();
+        let own = host.lan_televisions_of("ana");
         let answered = host.lan_request("d1", &request);
 
         assert!(listening.is_empty());
+        assert!(own.is_empty());
         assert_eq!(answered, Err(LanFailure::Absent));
         assert!(host.calls().is_empty());
     }

@@ -74,7 +74,15 @@ impl Default for FakeUpstream {
 impl FakeUpstream {
     /// A server of its own at `http://upstream-<n>.test`, with no route yet.
     pub fn new() -> Self {
-        Self::at("http")
+        Self::at("http", "test")
+    }
+
+    /// A server of its own at `http://upstream-<n>.local`, a name only a home
+    /// network answers: a call made with
+    /// [`Fetch::public_only`](kroma_http::Fetch::public_only) never reaches
+    /// it, as it would never reach a device at home.
+    pub fn local() -> Self {
+        Self::at("http", "local")
     }
 
     /// A server of its own at `https://upstream-<n>.test` whose certificate
@@ -82,13 +90,14 @@ impl FakeUpstream {
     /// [`Fetch::peer_key`](kroma_http::Fetch::peer_key) and pins it. A call
     /// pinned to another key fails as it would against the device.
     pub fn showing(key: &PeerKey) -> Self {
-        let upstream = Self::at("https");
+        let upstream = Self::at("https", "test");
         fake::show_key(&upstream.origin, key.clone());
         upstream
     }
 
-    fn at(scheme: &str) -> Self {
-        let origin = format!("{scheme}://upstream-{}.test", NEXT.fetch_add(1, Ordering::Relaxed));
+    fn at(scheme: &str, domain: &str) -> Self {
+        let n = NEXT.fetch_add(1, Ordering::Relaxed);
+        let origin = format!("{scheme}://upstream-{n}.{domain}");
         let table = Arc::new(Table::default());
         let answering = Arc::clone(&table);
         fake::serve(&origin, Arc::new(move |call: &Received| answering.answer(call)));

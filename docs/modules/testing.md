@@ -90,6 +90,11 @@ A device whose certificate the module pins is `FakeUpstream::showing(&key)`,
 at `https://upstream-<n>.test`. `Fetch::peer_key` reads `key` from it, and a
 call pinned to any other key fails, as it would against the device.
 
+A device at home is `FakeUpstream::local()`, at `http://upstream-<n>.local`.
+A call made with `Fetch::public_only` never reaches it, as it would never
+reach a private address, so a test can show that a URL any account chose
+stays off the server's network.
+
 The test is held to `module.json`: a `Fetch` for a purpose that no
 `permissions.net.connect` entry declares panics, and names the purpose,
 because the host would refuse it. Only the purpose is compared, since a fake

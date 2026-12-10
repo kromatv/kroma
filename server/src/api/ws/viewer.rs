@@ -7,6 +7,7 @@ use crate::api::visibility::{self, sees_named_title};
 use crate::db;
 use crate::infra::events::{NamedTitle, Reader};
 use crate::model::{Permission, User};
+use crate::services::lan_requests::Listener;
 use crate::services::playback::classify_network;
 use crate::services::settings;
 use crate::state::SharedState;
@@ -70,9 +71,12 @@ impl Viewer {
         &self.account.user
     }
 
-    pub(super) fn device(&self) -> Option<String> {
+    pub(super) fn television(&self) -> Option<Listener> {
         match &self.credential {
-            Credential::Device(device) => Some(device.clone()),
+            Credential::Device(device) => Some(Listener {
+                device: device.clone(),
+                account: self.id().to_string(),
+            }),
             Credential::Session(_) => None,
         }
     }

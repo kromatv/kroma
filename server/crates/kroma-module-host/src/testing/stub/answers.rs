@@ -85,12 +85,10 @@ impl HostCtx for StubHost {
         self.network_seal
     }
     fn lan_televisions(&self) -> Vec<String> {
-        self.televisions
-            .lock()
-            .unwrap()
-            .iter()
-            .map(|(device, _)| device.clone())
-            .collect()
+        self.listed(|_| true)
+    }
+    fn lan_televisions_of(&self, account: &str) -> Vec<String> {
+        self.listed(|owner| owner == account)
     }
     fn lan_request(
         &self,

@@ -52,3 +52,16 @@ fn two_servers_have_two_origins() {
 
     assert_ne!(first.url(), second.url());
 }
+
+#[test]
+fn a_server_at_home_answers_a_call_from_home_and_no_public_only_call() {
+    let home = FakeUpstream::local().post("/hook", |_: &Received| json!({}));
+    let hook = format!("{}/hook", home.url());
+
+    let from_home = Fetch::new().post_json(&hook, &json!({}));
+    let public_only = Fetch::new().public_only().post_json(&hook, &json!({}));
+
+    assert_eq!(from_home.unwrap().status, 200);
+    assert!(public_only.is_err());
+    assert_eq!(home.requests().len(), 1);
+}

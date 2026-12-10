@@ -181,6 +181,23 @@ fn a_stand_in_with_no_key_shows_none_and_answers_no_pinned_call() {
 }
 
 #[test]
+fn a_public_only_call_never_reaches_a_stand_in_on_a_local_name() {
+    let home = recorded("http://hass.local", "{}");
+    let public = recorded("http://hooks.test", "{}");
+
+    let refused = Fetch::new().public_only().post_json("http://hass.local/hook", &serde_json::json!({}));
+    let answered = Fetch::new().public_only().post_json("http://hooks.test/hook", &serde_json::json!({}));
+    let at_home = Fetch::new().post_json("http://hass.local/hook", &serde_json::json!({}));
+
+    assert!(refused.unwrap_err().to_string().contains("not a public internet address"));
+    assert_eq!(answered.unwrap().status, 200);
+    assert_eq!(at_home.unwrap().status, 200);
+    assert_eq!((home.lock().unwrap().len(), public.lock().unwrap().len()), (1, 1));
+    stop("http://hass.local");
+    stop("http://hooks.test");
+}
+
+#[test]
 fn stopping_a_stand_in_forgets_its_key() {
     let _ = recorded("https://gone.test", "{}");
     show_key("https://gone.test", shown_key());

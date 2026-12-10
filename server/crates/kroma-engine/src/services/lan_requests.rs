@@ -48,27 +48,35 @@ pub type LanReply = Result<PinnedAnswer, LanFailure>;
 /// One open request, closed when dropped, whichever way the wait ended.
 pub type LanAsked<'a> = Awaiting<'a, u64, LanReply>;
 
+/// A television that listens: its device id, and the account its session
+/// signs in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Listener {
+    pub device: String,
+    pub account: String,
+}
+
 /// The televisions listening and the requests waiting on them.
 #[derive(Default)]
 pub struct LanRequests {
-    listening: Mutex<HashMap<u64, String>>,
+    listening: Mutex<HashMap<u64, Listener>>,
     open: Awaited<u64, LanReply>,
 }
 
 impl LanRequests {
-    /// Lists `device` as listening on socket `connection`, in place of an
-    /// older socket of the same television. False when the id is malformed or
+    /// Lists `television` as listening on socket `connection`, in place of an
+    /// older socket of the same television. False when its id is malformed or
     /// the list is full.
-    pub fn listen(&self, connection: u64, device: &str) -> bool {
-        if !kroma_primitives::valid_device_id(device) {
+    pub fn listen(&self, connection: u64, television: Listener) -> bool {
+        if !kroma_primitives::valid_device_id(&television.device) {
             return false;
         }
         let mut listening = self.lock();
-        listening.retain(|_, listed| listed != device);
+        listening.retain(|_, listed| listed.device != television.device);
         if listening.len() >= MAX_TELEVISIONS && !listening.contains_key(&connection) {
             return false;
         }
-        listening.insert(connection, device.to_string());
+        listening.insert(connection, television);
         true
     }
 
@@ -81,7 +89,21 @@ impl LanRequests {
 
     /// The device ids of the televisions listening.
     pub fn televisions(&self) -> Vec<String> {
-        let mut devices: Vec<String> = self.lock().values().cloned().collect();
+        self.listed(|_| true)
+    }
+
+    /// The device ids of the televisions listening that `account` signs in.
+    pub fn televisions_of(&self, account: &str) -> Vec<String> {
+        self.listed(|listed| listed.account == account)
+    }
+
+    fn listed(&self, kept: impl Fn(&Listener) -> bool) -> Vec<String> {
+        let mut devices: Vec<String> = self
+            .lock()
+            .values()
+            .filter(|listed| kept(listed))
+            .map(|listed| listed.device.clone())
+            .collect();
         devices.sort();
         devices
     }
@@ -99,7 +121,7 @@ impl LanRequests {
         let connection = self
             .lock()
             .iter()
-            .find_map(|(connection, listed)| (listed == device).then_some(*connection))
+            .find_map(|(connection, listed)| (listed.device == device).then_some(*connection))
             .ok_or(LanFailure::Absent)?;
         let asked = self
             .open
@@ -114,7 +136,7 @@ impl LanRequests {
         self.open.addressee(request_id) == Some(connection) && self.open.settle(request_id, reply)
     }
 
-    fn lock(&self) -> MutexGuard<'_, HashMap<u64, String>> {
+    fn lock(&self) -> MutexGuard<'_, HashMap<u64, Listener>> {
         self.listening
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
