@@ -11,6 +11,7 @@
     "url": "git+https://github.com/kromatv/kroma.git",
     "directory": "packages/admin"
   },
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts"
   },
