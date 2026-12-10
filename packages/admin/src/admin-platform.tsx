@@ -54,7 +54,17 @@ export interface AdminTarget {
   search?: Readonly<Record<string, AdminSearchValue>>;
 }
 
-/** What only the shell mounting the console knows: how it reaches a target. */
+/** How a shell hands a link to the person reading the console. */
+export interface LinkHandOver {
+  /** What the control says it does: put the link on the clipboard, or open the
+   *  system's share sheet with it. */
+  kind: 'copy' | 'share';
+  /** Hands `text` over. Resolves to whether it went. */
+  run: (text: string) => Promise<boolean>;
+}
+
+/** What only the shell mounting the console knows: how it reaches a target,
+ *  how it hands a link over, and the address its server is reached at. */
 export interface AdminPlatform {
   /** The element a control hands its host to where links are followed by the
    *  browser: a real anchor the user can open in a tab or copy. */
@@ -62,6 +72,10 @@ export interface AdminPlatform {
   /** Opens a target from a press, where a control draws its own pressable and
    *  has no anchor to follow. */
   open: (target: AdminTarget) => void;
+  handOver: LinkHandOver;
+  /** Where a link the console builds for someone else starts: the address
+   *  people reach this server at. */
+  origin: string;
 }
 
 function unmounted(): never {
@@ -69,10 +83,12 @@ function unmounted(): never {
 }
 
 /** The shell's services, given by `ConsoleProvider`. Outside it, following a
- *  link throws. */
+ *  link or handing one over throws. */
 export const AdminPlatformContext = createContext<AdminPlatform>({
   Link: unmounted,
   open: unmounted,
+  handOver: { kind: 'copy', run: unmounted },
+  origin: '',
 });
 
 /** The shell's services. */

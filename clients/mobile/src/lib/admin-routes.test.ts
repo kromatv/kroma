@@ -1,7 +1,9 @@
+import type { AdminPath } from '@kromatv/admin';
 import { describe, expect, it } from 'vitest';
 import { adminDestination } from '#mobile/lib/admin-routes';
 
 const SERVER = 'https://media.example';
+const OWN_SCREENS: AdminPath[] = ['/admin/reports', '/admin/users'];
 
 describe('adminDestination', () => {
   it('opens a title on its own detail screen', () => {
@@ -28,11 +30,14 @@ describe('adminDestination', () => {
     expect(history).toEqual({ kind: 'screen', href: '/admin/history?user=u-7' });
   });
 
-  it('opens the reports queue on its own screen', () => {
-    expect(adminDestination({ to: '/admin/reports' }, SERVER)).toEqual({
-      kind: 'screen',
-      href: '/admin/reports',
-    });
+  it.each(OWN_SCREENS)('opens %s on its own screen', (path) => {
+    expect(adminDestination({ to: path }, SERVER)).toEqual({ kind: 'screen', href: path });
+  });
+
+  it('sends the step that sets a PIN to the profile lock screen', () => {
+    const pin = adminDestination({ to: '/account', search: { pin: 'set' } }, SERVER);
+
+    expect(pin).toEqual({ kind: 'screen', href: '/profile-pin?pin=set' });
   });
 
   it('opens a console page the app does not draw on the server web page', () => {

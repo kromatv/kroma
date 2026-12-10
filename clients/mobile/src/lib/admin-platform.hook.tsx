@@ -1,16 +1,26 @@
-import type { AdminPlatform, AdminTarget } from '@kromatv/admin';
+import type { AdminPlatform, AdminTarget, LinkHandOver } from '@kromatv/admin';
 import { useRouter } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useMemo } from 'react';
-import { View, type ViewProps } from 'react-native';
+import { Share, View, type ViewProps } from 'react-native';
 import { adminDestination } from '#mobile/lib/admin-routes';
 
 function LinkHost(props: AdminTarget & ViewProps) {
   return <View {...props} />;
 }
 
+const SHARE: LinkHandOver = {
+  kind: 'share',
+  run: (text) =>
+    Share.share({ message: text }).then(
+      (result) => result.action === Share.sharedAction,
+      () => false,
+    ),
+};
+
 /** The console's links in the app: a press opens the screen, or the server's
- *  web page in the in-app browser. */
+ *  web page in the in-app browser, and a link handed over goes through the
+ *  share sheet. */
 export function useMobileAdminPlatform(serverUrl: string): AdminPlatform {
   const router = useRouter();
   return useMemo(
@@ -24,6 +34,8 @@ export function useMobileAdminPlatform(serverUrl: string): AdminPlatform {
           void openBrowserAsync(destination.url);
         }
       },
+      handOver: SHARE,
+      origin: serverUrl,
     }),
     [router, serverUrl],
   );
