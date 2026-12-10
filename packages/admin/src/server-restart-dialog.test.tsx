@@ -4,7 +4,7 @@ import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ServerRestartDialog } from './server-restart-dialog.component';
+import { ServerRestartDialog } from '#admin/server-restart-dialog.component';
 
 const mocks = vi.hoisted(() => ({
   health: vi.fn(),
@@ -12,8 +12,9 @@ const mocks = vi.hoisted(() => ({
   onClose: vi.fn(),
   onRestarted: vi.fn(),
 }));
-vi.mock('#web/shared/lib/auth', () => ({
-  useAuth: () => ({
+vi.mock('@kromatv/module-sdk', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useAdminHost: () => ({
     client: {
       media: { health: mocks.health },
       admin: { restartServer: mocks.restartServer },

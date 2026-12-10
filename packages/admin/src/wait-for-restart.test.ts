@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { waitForRestart } from './wait-for-restart';
+import { waitForRestart } from '#admin/wait-for-restart';
 
 function answers(...replies: (string | Error)[]) {
   const read = vi.fn<() => Promise<string | undefined>>();

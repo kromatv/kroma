@@ -1,6 +1,7 @@
+import { UpdatesScreen } from '@kromatv/admin';
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
-import { ServerUpdatesPage } from '#web/features/admin/server-updates.component';
+import { reloadConsole } from '#web/features/admin/reload-console';
 
 const Search = z.object({
   restart: z.boolean().optional().catch(undefined),
@@ -15,9 +16,10 @@ function UpdatesRoute() {
   const { restart } = Route.useSearch();
   const navigate = Route.useNavigate();
   return (
-    <ServerUpdatesPage
+    <UpdatesScreen
       restartAsked={restart}
       onRestartClosed={() => void navigate({ search: {}, replace: true })}
+      onRestarted={reloadConsole}
     />
   );
 }

@@ -27,6 +27,7 @@ export { ReportsScreen } from './reports.component';
 export type { AdminCtx } from './shell-context';
 export { AdminContext, useAdmin } from './shell-context';
 export { PermPicker, usePermissionSet } from './users-permissions';
+export { UpdatesScreen } from './updates.component';
 export { UsersScreen } from './users.component';
 export { Chip, ConsoleSearch, ConsoleSummary, flash, useThrottledReload } from './table-console';
 export type { EpisodeMonitoring, EpisodeUnit, TitleFollow } from './use-monitoring';

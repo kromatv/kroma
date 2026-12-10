@@ -1,13 +1,26 @@
 // @vitest-environment jsdom
+import { KromaApiError } from '@kromatv/client';
 import type { UpdateStatus } from '@kromatv/client/admin';
 import { I18nProvider } from '@kromatv/ui';
-import { createInputTestHost } from '@kromatv/ui/testing';
+import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ServerUpdatesPage } from './server-updates.component';
+import { afterEach, beforeEach, expect, it, type Mock, vi } from 'vitest';
+import { AdminPlatformContext } from '#admin/admin-platform';
+import { stagePlatform } from '#admin/console.fixture';
+import { UpdatesScreen } from '#admin/updates.component';
 
-const mocks = vi.hoisted(() => ({
-  data: null as UpdateStatus | null,
+interface Mocks {
+  data: UpdateStatus | null;
+  allowed: boolean;
+  failed: boolean;
+  reload: Mock;
+  install: Mock;
+  check: Mock;
+  settings: Mock;
+}
+
+const mocks = vi.hoisted((): Mocks => ({
+  data: null,
   allowed: true,
   failed: false,
   reload: vi.fn().mockResolvedValue(undefined),
@@ -15,8 +28,12 @@ const mocks = vi.hoisted(() => ({
   check: vi.fn().mockResolvedValue(undefined),
   settings: vi.fn().mockResolvedValue(undefined),
 }));
-vi.mock('#web/shared/lib/auth', () => ({
-  useAuth: () => ({
+vi.mock('@kromatv/module-sdk', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  Denied: () => <span>Denied</span>,
+  useCap: () => mocks.allowed,
+  usePoll: () => ({ data: mocks.data, failed: mocks.failed, reload: mocks.reload }),
+  useAdminHost: () => ({
     client: {
       admin: {
         updates: vi.fn(),
@@ -27,16 +44,7 @@ vi.mock('#web/shared/lib/auth', () => ({
     },
   }),
 }));
-vi.mock('#web/features/admin/shell', async () => {
-  const { PageHeader } = await import('@kromatv/ui/kit');
-  return {
-    PageHeader,
-    Denied: () => <span>Denied</span>,
-    useCap: () => mocks.allowed,
-    usePoll: () => ({ data: mocks.data, failed: mocks.failed, reload: mocks.reload }),
-  };
-});
-vi.mock('#web/features/admin/server-restart-dialog.component', () => ({
+vi.mock('#admin/server-restart-dialog.component', () => ({
   ServerRestartDialog: ({
     onClose,
     onRestarted,
@@ -54,14 +62,9 @@ vi.mock('#web/features/admin/server-restart-dialog.component', () => ({
     </>
   ),
 }));
-vi.mock('#web/shared/ui/route-link.component', () => ({
-  RouteLink: () => <a href="/admin/backup">Backup</a>,
-}));
 const inputHost = createInputTestHost();
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+const PLATFORM = stagePlatform({});
+afterEach(cleanup);
 beforeEach(() => {
   vi.clearAllMocks();
   inputHost.clearPressGuard();
@@ -92,10 +95,12 @@ function patchData(patch: Partial<UpdateStatus>) {
   }
 }
 
-function show(props: Parameters<typeof ServerUpdatesPage>[0] = {}) {
+function show(props: Parameters<typeof UpdatesScreen>[0] = {}) {
   inputHost.render(
     <I18nProvider locale="en">
-      <ServerUpdatesPage {...props} />
+      <AdminPlatformContext value={PLATFORM}>
+        <UpdatesScreen {...props} />
+      </AdminPlatformContext>
     </I18nProvider>,
   );
 }
@@ -222,17 +227,86 @@ it('opens the restart the command menu asked for, and forgets the request once c
   expect(closed).toHaveBeenCalledTimes(1);
 });
 
-it('reloads this server once it restarted, even on a path that starts with two slashes', () => {
-  const assign = vi.fn();
-  vi.stubGlobal('location', {
-    origin: 'https://kroma.example',
-    pathname: '//elsewhere.example/admin/server',
-    assign,
-  });
+it('hands the restarted server to the shell', () => {
+  const restarted = vi.fn();
   patchData({ restartable: true });
 
-  show({ restartAsked: true });
+  show({ restartAsked: true, onRestarted: restarted });
   fireEvent.click(screen.getByText('Restarted'));
 
-  expect(assign).toHaveBeenCalledWith('https://kroma.example//elsewhere.example/admin/server');
+  expect(restarted).toHaveBeenCalledTimes(1);
+});
+
+it('closes the restart once the server is back when the shell has nothing else to do', () => {
+  patchData({ restartable: true });
+  show();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Restart server' }));
+  fireEvent.click(screen.getByText('Restarted'));
+
+  expect(screen.queryByText('Restart dialog')).toBeNull();
+});
+
+it('lays both builds out on a phone', () => {
+  windowWidth(390);
+  show();
+
+  expect(screen.getByText('v0.1.41')).toBeTruthy();
+  expect(screen.getByText('v0.1.42')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Switch to Canary' })).toBeTruthy();
+});
+
+it.each([
+  [
+    'the feed could not be read',
+    { error: 'feed down', available: false },
+    'Couldn’t verify the latest release.',
+  ],
+  [
+    'nobody looked yet',
+    { checkedAt: null, latest: null, available: false },
+    'Let’s see what’s new.',
+  ],
+] as const)('says so when %s', (_, patch, title) => {
+  patchData(patch);
+
+  show();
+
+  expect(screen.getByText(title)).toBeTruthy();
+});
+
+it.each([
+  ['its reason', 'Disk full', 'Disk full'],
+  [
+    'a general hint without one',
+    null,
+    'The request could not be completed. Refresh the release information and check that the host updater is online.',
+  ],
+] as const)('shows a failed update with %s', (_, message, detail) => {
+  patchData({
+    available: false,
+    operation: {
+      id: 'request',
+      target: { channel: 'Stable', version: '0.1.42', build: 3600000 },
+      phase: 'failed',
+      message,
+      requestedAt: '2026-10-29T10:01:00Z',
+    },
+  });
+
+  show();
+
+  expect(screen.getByText('Update failed')).toBeTruthy();
+  expect(screen.getByText(detail)).toBeTruthy();
+});
+
+it('shows why the server refused a check', async () => {
+  mocks.check.mockRejectedValueOnce(
+    new KromaApiError(503, 'POST /admin/updates/check failed (503)', { error: 'Feed offline' }),
+  );
+  show();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
+
+  expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Feed offline');
 });
