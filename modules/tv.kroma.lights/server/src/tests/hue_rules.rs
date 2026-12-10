@@ -2,7 +2,7 @@ use kroma::testing::{FakeUpstream, Received, TestApp};
 use serde_json::{Value, json};
 
 use super::fake_bridge::{self, CINEMA, RELAX, SALON, pair, sent_to};
-use super::{admin, viewing};
+use super::{admin, ben, viewing};
 use crate::{LightsModule, viewing as heard};
 
 fn rule(event: &str, action: Value) -> Value {
@@ -23,7 +23,7 @@ async fn placed_in_the_salon(app: &TestApp) {
     heard::heard(app.ctx(), viewing("viewing.started", Some("d1")))
         .await
         .unwrap();
-    app.put("/devices/d1/room", json!({ "room": "Salon" }))
+    app.put("/devices/room", json!({ "id": "d1", "room": "Salon" }))
         .await
         .expect(204);
 }
@@ -246,4 +246,28 @@ async fn a_television_with_no_room_or_no_bridge_paired_lights_nothing() {
         .unwrap();
 
     assert!(hue.requests().is_empty());
+}
+
+#[kroma::test]
+async fn another_accounts_rules_are_neither_listed_nor_removed_nor_played() {
+    let app = TestApp::new(LightsModule).signed_in(admin());
+    let hue = fake_bridge::bridge();
+    pair(&app, &hue).await;
+    placed_in_the_salon(&app).await;
+    let app = app.signed_in(ben());
+    let theirs: Value = app
+        .post("/rules", rule("paused", json!({ "brightness": 70 })))
+        .await
+        .json();
+    let app = app.signed_in(admin());
+
+    let listed: Value = app.get("/rules").await.json();
+    let removed = app.delete(&format!("/rules/{}", theirs["id"])).await;
+    heard::heard(app.ctx(), viewing("viewing.paused", Some("d1")))
+        .await
+        .unwrap();
+
+    assert_eq!(listed, json!([]));
+    removed.expect(404);
+    assert!(played(&hue, &format!("grouped_light/{SALON}")).is_empty());
 }

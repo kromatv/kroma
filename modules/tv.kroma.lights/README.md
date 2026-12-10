@@ -1,10 +1,12 @@
 # Lights
 
-Tells a house's automation what plays on each television, and in which room,
-and dims the Hue lights of that room. The module hears the core's `viewing.*`
-topics, plays the room's Hue rules, and sends each event, as JSON, to what the
-admin set in its settings: a Home Assistant webhook, another webhook, and an
-MQTT broker.
+Tells each account's home automation what plays on its televisions, and in
+which room, and dims the Hue lights of that room. Everything is the
+account's own: its televisions and their rooms, its Hue bridge and rules, its
+webhooks. The module hears the core's `viewing.*` topics, finds whose viewing
+it is, plays that account's rules for the room, and sends the event, as JSON,
+to what that account set on the **Lights** page under **Your space**: a Home
+Assistant webhook, another webhook, and an MQTT broker.
 
 ```json
 {
@@ -20,30 +22,48 @@ MQTT broker.
   `resumed`, `credits`, `ended` (past the credits or the played threshold) or
   `stopped`. The page's test button sends `test`.
 - `device` is the television: its id in the account's device list, and the
-  name its player gave. `room` is the room the admin gave it on the module's
-  page, or `null`.
+  name its player gave. `room` is the room the account gave it on the page,
+  or `null`.
 - `kind` is `movie`, `episode` or `video`, and `home` whether the television is
   in the server's house.
-- `title` is sent only when the admin turns on **Name the title**: the film,
-  or the show of an episode.
+- `title` is sent only when the account turns on **Name the title**: the
+  film, or the show of an episode.
 
 In Home Assistant, an automation with a **Webhook** trigger takes the events;
-`trigger.json.event` and `trigger.json.room` choose what to do. Its address,
-`http://homeassistant.local:8123/api/webhook/<id>`, goes in the module's
-**Home Assistant webhook** setting. The id is the secret, so the setting is
-masked.
+`trigger.json.event` and `trigger.json.room` choose what to do. Its address
+goes in **Home Assistant webhook**; the id in it is the secret.
+
+## The server's network
+
+The server may not be in the home of every account it serves. So the
+server's own network (the SSDP search, a bridge paired from the server, a
+webhook on a private address, the MQTT broker) is offered only to an account
+that manages the server's settings, the one that knows where it stands. Any
+other account reaches its bridge through one of its own televisions, and its
+webhooks must have a public address, such as the one Home Assistant Cloud
+gives (`https://hooks.nabu.casa/...`): the module sends them through a fetch
+that refuses any address that is not public.
+
+A server that ran an earlier version kept one bridge and one set of rules for
+the whole server. The first account that manages the server and opens the
+page takes them as its own. The webhooks and the broker that were set in the
+module's settings are not carried over: each account sets its own on the
+page.
 
 ## Hue
 
-The page pairs the Hue bridge of the server's house: found by an SSDP search,
-or typed by its address, then paired once its button is pressed. The module
+Each account pairs the Hue bridge of its own home: found by an SSDP search or
+typed by its address on the server's network, or through one of its
+televisions, then paired once its button is pressed. The module
 keeps the key the bridge's certificate showed and trusts that key alone from
 then on, since no public authority signs a bridge's certificate. It needs a
 server from 0.1.40, which lets a module pin a key.
 
 A bridge in another home is reached through a television there. While KROMA
-is open on a television that can make the request, **Reach the bridge from**
-lists it: the admin chooses it, types the bridge's private address and pairs.
+is open on one of the account's televisions that can make the request,
+**Reach the bridge from** lists it: the account chooses it, types the
+bridge's private address and pairs. A television another account signs in is
+never offered and never asked.
 The television asks whoever is in front of the screen to allow the module
 first, so a pairing that waits on that answer is tried again once allowed. The
 module keeps the television with the bridge and reads the rooms through it. A
@@ -60,11 +80,12 @@ full at the end. A television plays its room's rules, so it needs a room.
 
 ## MQTT
 
-With **MQTT broker** set, such as `mqtt://homeassistant.local:1883`, each event
+For an account that manages the server, with **MQTT broker** set, such as `mqtt://homeassistant.local:1883`, each event
 is also published to the broker, at most once and not retained, on a
 connection opened for it. The topic is the **MQTT topic** setting followed by
 the event (`kroma/started`, `kroma/paused`, and so on) and the payload is the
-JSON above. A user name and a password are sent when they are set. The module
+JSON above. A user name and a password are sent when they are set; the page
+never shows the password again. The module
 speaks MQTT 3.1.1 without TLS, so the broker belongs on the house's network.
 
 In Home Assistant, the Mosquitto add-on is such a broker, and an automation
@@ -73,13 +94,15 @@ with an **MQTT** trigger on `kroma/+` takes the events, with
 
 ## What it reaches
 
-The module reaches the three hosts the admin typed (`setting:homeAssistantUrl`,
-`setting:webhookUrl`, and `setting:mqttBroker` over TCP), the bridge on the
-house's network on port 443 (`lan`), a bridge in a television's home through
-that television (`throughTelevision`), and no other. It reads the title from the
-core's `items` only when asked to, and keeps the rooms, the bridge and the
-rules in its own database. A broker named in a setting needs a server from
-0.1.40 too.
+The module reaches webhooks on public addresses for any account and on the
+house's network for an account that manages the server (`public`, `lan`), the
+bridge on the house's network on port 443 (`lan`), a broker on the house's
+network over TCP, a bridge in a television's home through that television
+(`throughTelevision`), and no other. It reads the title from the core's
+`items` only when asked to, and keeps the rooms, the bridges, the rules and
+each account's destinations in its own database. It needs a server from
+0.1.40, which says whose viewing it is and which televisions an account signs
+in.
 
 Layout: `server/` (the component, `kroma-lights`), `ui/` (the page),
 `locales/` (its strings), `migrations/` (its database), `module.json`. See

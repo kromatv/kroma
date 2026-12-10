@@ -6,13 +6,15 @@ import { createInputTestHost } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Suspense } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Bridge, Television } from './api.gen';
+import type { Account, Bridge, Television } from './api.gen';
 import { HuePairing } from './hue-pairing.component';
 
 const inputHost = createInputTestHost();
 
 const BRIDGE: Bridge = { id: '001788fffe123456', name: 'Hue Bridge', address: '192.168.1.20' };
 const SALON_TV: Television = { id: 'd1', name: 'Salon TV' };
+const OPERATOR: Account = { serverNetwork: true };
+const MEMBER: Account = { serverNetwork: false };
 
 afterEach(() => {
   cleanup();
@@ -30,7 +32,7 @@ function typeAddress() {
   });
 }
 
-async function render(answers: Answers) {
+async function render(answers: Answers, account: Account = OPERATOR) {
   const host = moduleHost({ 'GET /hue/televisions': [], ...answers });
   const Host = host.wrapper;
   await act(async () => {
@@ -39,14 +41,14 @@ async function render(answers: Answers) {
         <I18nProvider locale="en">
           <Host>
             <Suspense fallback="waiting">
-              <HuePairing />
+              <HuePairing {...account} />
             </Suspense>
           </Host>
         </I18nProvider>
       </KitProvider>,
     );
   });
-  await screen.findByText('lights.bridgeAddress');
+  await waitFor(() => expect(screen.queryByText('waiting')).toBeNull());
   return host;
 }
 
@@ -138,5 +140,37 @@ describe('HuePairing, through a television', () => {
     click(screen.getByRole('button', { name: 'lights.pair' }));
 
     expect(await screen.findByText('lights.televisionDeclined')).toBeTruthy();
+  });
+});
+
+describe('HuePairing, for an account that does not manage the server', () => {
+  it('asks to open KROMA on a television at home while none listens', async () => {
+    await render({}, MEMBER);
+
+    expect(screen.getByText('lights.noTelevision')).toBeTruthy();
+    expect(screen.queryByLabelText('lights.bridgeAddress')).toBeNull();
+  });
+
+  it('pairs through its own television and never offers the server network', async () => {
+    const host = await render(
+      { 'GET /hue/televisions': [SALON_TV], 'POST /hue/bridge': BRIDGE },
+      MEMBER,
+    );
+
+    click(screen.getByRole('combobox', { name: /lights\.reachFrom/ }));
+    expect(screen.queryByRole('option', { name: 'lights.fromServer' })).toBeNull();
+    click(
+      screen.getByRole('option', { name: 'lights.throughTelevision {"television":"Salon TV"}' }),
+    );
+    typeAddress();
+    click(screen.getByRole('button', { name: 'lights.pair' }));
+
+    expect(screen.queryByRole('button', { name: 'lights.search' })).toBeNull();
+    await waitFor(() =>
+      expect(host.requests).toContainEqual({
+        route: 'POST /hue/bridge',
+        body: { address: '192.168.1.20', television: 'd1' },
+      }),
+    );
   });
 });

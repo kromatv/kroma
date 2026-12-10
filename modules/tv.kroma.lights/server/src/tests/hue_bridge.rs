@@ -1,13 +1,15 @@
 use kroma::host::lan::LanReply;
+use kroma::prelude::*;
 use kroma::testing::{Received, TestApp};
 use serde_json::{Value, json};
 
-use super::admin;
+use super::{admin, ben};
 use super::fake_bridge::{
     self, APP_KEY, CINEMA, RELAX, SALON, address, answering, key, other_key, pair, sent_to,
 };
 use crate::LightsModule;
-use crate::bridge::{self, found_in, origin_of};
+use crate::bridge::{self, origin_of};
+use crate::search::found_in;
 
 fn reply(source: &str, headers: &[(&str, &str)]) -> LanReply {
     LanReply {
@@ -32,7 +34,7 @@ async fn a_bridge_whose_button_was_pressed_is_kept_with_the_key_it_showed() {
         .await
         .json();
     let kept: Value = app.get("/hue/bridge").await.json();
-    let link = bridge::link(&app.ctx()).await.unwrap().unwrap();
+    let link = bridge::link(&app.ctx(), "ana").await.unwrap().unwrap();
     let asked: Value = sent_to(&hue, "/api")[0].json();
 
     assert_eq!(
@@ -49,6 +51,67 @@ async fn a_bridge_whose_button_was_pressed_is_kept_with_the_key_it_showed() {
     assert_eq!(link.peer_key, key());
     assert_eq!(link.app_key, APP_KEY);
     assert_eq!(asked, json!({ "devicetype": "kroma#server" }));
+}
+
+#[kroma::test]
+async fn an_account_that_does_not_manage_the_server_cannot_reach_a_bridge_on_its_network() {
+    let app = TestApp::new(LightsModule).signed_in(User::fixture());
+    let hue = fake_bridge::bridge();
+
+    let refused = app
+        .post("/hue/bridge", json!({ "address": address(&hue) }))
+        .await;
+
+    refused.expect(403);
+    assert!(hue.requests().is_empty());
+}
+
+#[kroma::test]
+async fn each_account_keeps_its_own_bridge() {
+    let app = TestApp::new(LightsModule).signed_in(admin());
+    let hue = fake_bridge::bridge();
+    pair(&app, &hue).await;
+
+    let theirs: Value = app
+        .signed_in(ben().with(Permission::SettingsManage))
+        .get("/hue/bridge")
+        .await
+        .json();
+
+    assert_eq!(theirs, Value::Null);
+}
+
+#[kroma::test]
+async fn the_bridge_kept_before_accounts_goes_with_its_rules_to_the_first_admin_who_looks() {
+    let app = TestApp::new(LightsModule).signed_in(User::fixture());
+    let store = app.ctx().store();
+    store
+        .execute(
+            "INSERT INTO bridges VALUES ('', 'b1', 'Hue Bridge', '192.168.1.20', \
+             'https://192.168.1.20', ?1, 'k', NULL, 1)",
+            (key().to_string(),),
+        )
+        .await
+        .unwrap();
+    store
+        .execute(
+            "INSERT INTO rules (room, event, light, light_name, brightness, seconds) \
+             VALUES ('Salon', 'started', ?1, 'Salon', 10, 3)",
+            (SALON,),
+        )
+        .await
+        .unwrap();
+
+    let unmanaged: Value = app.get("/hue/bridge").await.json();
+    let app = app.signed_in(ben().with(Permission::SettingsManage));
+    let adopted: Value = app.get("/hue/bridge").await.json();
+    let rules: Value = app.get("/rules").await.json();
+    let left: Value = app.signed_in(admin()).get("/hue/bridge").await.json();
+
+    assert_eq!(unmanaged, Value::Null);
+    assert_eq!(adopted["id"], "b1");
+    assert_eq!(rules[0]["room"], "Salon");
+    assert_eq!(left, Value::Null);
 }
 
 #[kroma::test]

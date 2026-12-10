@@ -2,11 +2,12 @@ use std::sync::{Arc, Mutex};
 
 use kroma::host::{LanFailure, PinnedAnswer, PinnedRequest};
 use kroma::http::{Fetch, PeerKey};
+use kroma::prelude::*;
 use kroma::testing::{FakeUpstream, StubHost, TestApp};
 use serde_json::{Value, json};
 
 use super::fake_bridge::{self, APP_KEY, SALON, address, key, sent_to};
-use super::{admin, viewing};
+use super::{viewing, viewing_of};
 use crate::{LightsModule, bridge, viewing as heard};
 
 type Asked = Arc<Mutex<Vec<PinnedRequest>>>;
@@ -48,11 +49,11 @@ fn television(
 }
 
 fn watched(host: StubHost) -> TestApp {
-    TestApp::with_host(LightsModule, host).signed_in(admin())
+    TestApp::with_host(LightsModule, host).signed_in(User::fixture())
 }
 
 async fn paired_through_the_salon(hue: &FakeUpstream, salon: &Asked) -> TestApp {
-    let app = watched(StubHost::with_db("lights-tv").with_television("d1", television(salon)));
+    let app = watched(StubHost::with_db("lights-tv").with_television_of("ana", "d1", television(salon)));
     heard::heard(app.ctx(), viewing("viewing.started", Some("d1")))
         .await
         .unwrap();
@@ -72,7 +73,7 @@ async fn a_bridge_in_a_televisions_home_is_paired_through_it_with_the_key_it_sho
 
     let app = paired_through_the_salon(&hue, &salon).await;
     let kept: Value = app.get("/hue/bridge").await.json();
-    let link = bridge::link(&app.ctx()).await.unwrap().unwrap();
+    let link = bridge::link(&app.ctx(), "ana").await.unwrap().unwrap();
     let asked = salon.lock().unwrap().clone();
 
     assert_eq!(kept["television"], "d1");
@@ -115,17 +116,14 @@ async fn a_rule_plays_through_the_television_that_plays_and_else_through_the_pai
     let hue = fake_bridge::bridge();
     let (salon, bedroom) = (Asked::default(), Asked::default());
     let host = StubHost::with_db("lights-tv")
-        .with_television("d1", television(&salon))
-        .with_television("d2", television(&bedroom));
+        .with_television_of("ana", "d1", television(&salon))
+        .with_television_of("ana", "d2", television(&bedroom));
     let app = watched(host);
     for device in ["d1", "d2", "d3"] {
         heard::heard(app.ctx(), viewing("viewing.started", Some(device)))
             .await
             .unwrap();
-        app.put(
-            &format!("/devices/{device}/room"),
-            json!({ "room": "Salon" }),
-        )
+        app.put("/devices/room", json!({ "id": device, "room": "Salon" }))
         .await
         .expect(204);
     }
@@ -175,7 +173,7 @@ async fn a_television_that_cannot_make_the_request_says_why() {
 
     for (failure, status, problem) in failures {
         let app =
-            watched(StubHost::with_db("lights-tv").with_television("d1", move |_| Err(failure)));
+            watched(StubHost::with_db("lights-tv").with_television_of("ana", "d1", move |_| Err(failure)));
         let answered = app
             .post(
                 "/hue/bridge",
@@ -199,8 +197,9 @@ async fn a_television_that_cannot_make_the_request_says_why() {
 #[kroma::test]
 async fn the_televisions_listening_are_named_once_one_has_played() {
     let host = StubHost::with_db("lights-tv")
-        .with_television("d1", |_| Err(LanFailure::Silent))
-        .with_television("d2", |_| Err(LanFailure::Silent));
+        .with_television_of("ana", "d1", |_| Err(LanFailure::Silent))
+        .with_television_of("ana", "d2", |_| Err(LanFailure::Silent))
+        .with_television_of("ben", "d3", |_| Err(LanFailure::Silent));
     let app = watched(host);
     heard::heard(app.ctx(), viewing("viewing.started", Some("d1")))
         .await
@@ -212,4 +211,31 @@ async fn the_televisions_listening_are_named_once_one_has_played() {
         listed,
         json!([{ "id": "d1", "name": "Salon TV" }, { "id": "d2", "name": "d2" }])
     );
+}
+
+#[kroma::test]
+async fn another_accounts_television_is_neither_offered_nor_reached_through() {
+    let hue = fake_bridge::bridge();
+    let theirs = Asked::default();
+    let app = watched(
+        StubHost::with_db("lights-tv").with_television_of("ben", "d2", television(&theirs)),
+    );
+    heard::heard(app.ctx(), viewing_of("ben", "viewing.started", Some("d2")))
+        .await
+        .unwrap();
+
+    let offered: Value = app.get("/hue/televisions").await.json();
+    let refused = app
+        .post(
+            "/hue/bridge",
+            json!({ "address": address(&hue), "television": "d2" }),
+        )
+        .await;
+
+    assert_eq!(offered, json!([]));
+    assert_eq!(
+        refused.expect(409).json::<Value>()["error"],
+        "lights.televisionAbsent"
+    );
+    assert!(theirs.lock().unwrap().is_empty());
 }

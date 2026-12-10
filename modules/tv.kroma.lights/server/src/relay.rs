@@ -1,8 +1,9 @@
-//! Where the module tells what plays: the Home Assistant webhook, the other
-//! webhook and the MQTT broker the admin set in its settings, each sent the
-//! same JSON.
+//! Where the module tells what plays on an account's televisions: the Home
+//! Assistant webhook, the other webhook and the MQTT broker that account set,
+//! each sent the same JSON. Only an account that manages the server reaches
+//! the server's network: any other account's webhooks go to public addresses
+//! alone, and it has no broker.
 
-use kroma::host::config;
 use kroma::http::Fetch;
 use kroma::prelude::*;
 
@@ -22,6 +23,7 @@ pub struct Destinations {
     pub mqtt_password: Option<String>,
     pub mqtt_topic: Option<String>,
     pub send_title: bool,
+    pub server_network: bool,
 }
 
 #[kroma::dto]
@@ -42,13 +44,10 @@ pub struct Message {
 }
 
 impl Destinations {
-    pub async fn read() -> Self {
-        kroma::blocking(|| Ok(config::read::<Self>()?))
-            .await
-            .unwrap_or_else(|unread| {
-                tracing::warn!(error = %unread, "the lights settings could not be read");
-                Self::default()
-            })
+    pub async fn of(ctx: &Ctx, account: &str) -> Result<Option<Self>> {
+        let sql = "SELECT home_assistant_url, webhook_url, mqtt_broker, mqtt_user, mqtt_password, \
+                   mqtt_topic, send_title, server_network FROM destinations WHERE account = ?1";
+        ctx.store().optional(sql, (account.to_string(),)).await
     }
 
     fn each(&self) -> Vec<(&'static str, String)> {
@@ -63,6 +62,9 @@ impl Destinations {
     }
 
     pub fn broker(&self) -> Option<Broker> {
+        if !self.server_network {
+            return None;
+        }
         Some(
             Broker::at(self.mqtt_broker.as_deref()?)?
                 .signed_in(self.mqtt_user.as_deref(), self.mqtt_password.as_deref())
@@ -132,15 +134,22 @@ async fn publish(broker: Broker, event: String, payload: String) -> Delivery {
     }
 }
 
+fn fetch(purpose: &'static str, server_network: bool) -> Fetch {
+    let fetch = Fetch::new().purpose(purpose).max_time(5).no_redirects();
+    if server_network {
+        fetch
+    } else {
+        fetch.public_only()
+    }
+}
+
 async fn webhooks(to: &Destinations, body: &serde_json::Value) -> Vec<Delivery> {
     let mut deliveries = Vec::new();
     for (purpose, url) in to.each() {
         let body = body.clone();
+        let server_network = to.server_network;
         let sent = kroma::blocking(move || {
-            Fetch::new()
-                .purpose(purpose)
-                .max_time(5)
-                .no_redirects()
+            fetch(purpose, server_network)
                 .post_json(&url, &body)?
                 .ensure_ok()?;
             Ok(())
@@ -157,7 +166,8 @@ async fn webhooks(to: &Destinations, body: &serde_json::Value) -> Vec<Delivery> 
     deliveries
 }
 
-#[kroma::post("/rehearse", requires = "settings.manage")]
-pub async fn rehearse() -> Vec<Delivery> {
-    post(&Destinations::read().await, &Message::rehearsal()).await
+#[kroma::post("/rehearse")]
+pub async fn rehearse(ctx: Ctx, user: User) -> Result<Vec<Delivery>> {
+    let to = Destinations::of(&ctx, &user.id).await?.unwrap_or_default();
+    Ok(post(&to, &Message::rehearsal()).await)
 }

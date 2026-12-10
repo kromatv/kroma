@@ -1,5 +1,6 @@
-//! What the lights of a room do when a television in it starts, pauses or ends
-//! a title: recall a Hue scene, or dim a Hue room or zone, over some seconds.
+//! What the lights of an account's room do when one of its televisions there
+//! starts, pauses or ends a title: recall a Hue scene, or dim a Hue room or
+//! zone, over some seconds.
 
 use kroma::db::PooledConn;
 use kroma::prelude::*;
@@ -96,20 +97,22 @@ impl Rule {
     }
 }
 
-#[kroma::get("/rules", requires = "settings.manage")]
-pub async fn rules(ctx: Ctx) -> Result<Vec<Rule>> {
-    let sql = format!("SELECT {COLUMNS} FROM rules ORDER BY room, id");
-    ctx.store().all(&sql, ()).await
+#[kroma::get("/rules")]
+pub async fn rules(ctx: Ctx, user: User) -> Result<Vec<Rule>> {
+    let sql = format!("SELECT {COLUMNS} FROM rules WHERE account = ?1 ORDER BY room, id");
+    ctx.store().all(&sql, (user.id.clone(),)).await
 }
 
-#[kroma::post("/rules", requires = "settings.manage")]
-pub async fn add_rule(ctx: Ctx, rule: NewRule) -> Result<Rule> {
+#[kroma::post("/rules")]
+pub async fn add_rule(ctx: Ctx, user: User, rule: NewRule) -> Result<Rule> {
     let rule = rule.checked()?;
     let sql = format!(
-        "INSERT INTO rules (room, event, light, light_name, scene, scene_name, brightness, seconds) \
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) RETURNING {COLUMNS}"
+        "INSERT INTO rules \
+         (account, room, event, light, light_name, scene, scene_name, brightness, seconds) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) RETURNING {COLUMNS}"
     );
     let row = (
+        user.id.clone(),
         rule.room.trim().to_string(),
         rule.event,
         rule.light,
@@ -122,11 +125,14 @@ pub async fn add_rule(ctx: Ctx, rule: NewRule) -> Result<Rule> {
     ctx.store().one(&sql, row).await
 }
 
-#[kroma::delete("/rules/{id}", requires = "settings.manage")]
-pub async fn remove_rule(ctx: Ctx, id: i64) -> Result {
+#[kroma::delete("/rules/{id}")]
+pub async fn remove_rule(ctx: Ctx, user: User, id: i64) -> Result {
     match ctx
         .store()
-        .execute("DELETE FROM rules WHERE id = ?1", (id,))
+        .execute(
+            "DELETE FROM rules WHERE id = ?1 AND account = ?2",
+            (id, user.id.clone()),
+        )
         .await?
     {
         0 => Err(Error::not_found("lights.unknownRule")),
@@ -136,29 +142,42 @@ pub async fn remove_rule(ctx: Ctx, id: i64) -> Result {
 
 /// Replace a room's rules with the cinema ones: low when the title starts,
 /// half when it pauses, a slow rise through the credits, full at the end.
-#[kroma::post("/rules/cinema", requires = "settings.manage")]
-pub async fn cinema(ctx: Ctx, target: Target) -> Result<Vec<Rule>> {
+#[kroma::post("/rules/cinema")]
+pub async fn cinema(ctx: Ctx, user: User, target: Target) -> Result<Vec<Rule>> {
     let room = target.room.trim().to_string();
     if room.is_empty() || !is_resource(&target.light) {
         return Err(Error::bad_request("lights.badRule"));
     }
-    let replaced = room.clone();
+    let owned = Owned {
+        account: user.id.clone(),
+        room: room.clone(),
+    };
     ctx.store()
-        .run(move |conn| replace(conn, &replaced, &target))
+        .run(move |conn| replace(conn, &owned, &target))
         .await?;
-    let sql = format!("SELECT {COLUMNS} FROM rules WHERE room = ?1 ORDER BY id");
-    ctx.store().all(&sql, (room,)).await
+    let sql = format!("SELECT {COLUMNS} FROM rules WHERE account = ?1 AND room = ?2 ORDER BY id");
+    ctx.store().all(&sql, (user.id.clone(), room)).await
 }
 
-fn replace(conn: &mut PooledConn, room: &str, target: &Target) -> Result {
+/// A room of one account's home.
+pub struct Owned {
+    pub account: String,
+    pub room: String,
+}
+
+fn replace(conn: &mut PooledConn, owned: &Owned, target: &Target) -> Result {
     let held = conn.transaction()?;
-    held.execute("DELETE FROM rules WHERE room = ?1", (room,))?;
+    held.execute(
+        "DELETE FROM rules WHERE account = ?1 AND room = ?2",
+        (&owned.account, &owned.room),
+    )?;
     for (event, brightness, seconds) in CINEMA {
         held.execute(
-            "INSERT INTO rules (room, event, light, light_name, brightness, seconds) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            "INSERT INTO rules (account, room, event, light, light_name, brightness, seconds) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
             (
-                room,
+                &owned.account,
+                &owned.room,
                 event,
                 &target.light,
                 &target.light_name,
@@ -171,24 +190,32 @@ fn replace(conn: &mut PooledConn, room: &str, target: &Target) -> Result {
     Ok(())
 }
 
-async fn due(ctx: &Ctx, room: &str, event: &str) -> Result<Vec<Rule>> {
-    let sql = format!("SELECT {COLUMNS} FROM rules WHERE room = ?1 AND event = ?2 ORDER BY id");
+async fn due(ctx: &Ctx, owned: Owned, event: &str) -> Result<Vec<Rule>> {
+    let sql = format!(
+        "SELECT {COLUMNS} FROM rules WHERE account = ?1 AND room = ?2 AND event = ?3 ORDER BY id"
+    );
     ctx.store()
-        .all(&sql, (room.to_string(), event.to_string()))
+        .all(&sql, (owned.account, owned.room, event.to_string()))
         .await
 }
 
-/// Play the rules of `room` for the moment `viewing` reached, on the paired
-/// bridge. A rule the bridge refuses is logged and the others still play.
-pub async fn play(ctx: &Ctx, room: &str, viewing: &Viewing) -> Result {
-    let due = due(ctx, room, viewing.event()).await?;
-    let Some(link) = bridge::link(ctx).await?.filter(|_| !due.is_empty()) else {
+/// Play the rules of the `owned` room for the moment `viewing` reached, on
+/// its account's bridge. A rule the bridge refuses is logged and the others
+/// still play.
+pub async fn play(ctx: &Ctx, owned: Owned, viewing: &Viewing) -> Result {
+    let account = owned.account.clone();
+    let due = due(ctx, owned, viewing.event()).await?;
+    let Some(link) = bridge::link(ctx, &account).await?.filter(|_| !due.is_empty()) else {
         return Ok(());
     };
     let ctx = ctx.clone();
     let playing = viewing.device.id.clone();
     kroma::blocking(move || {
-        let reach = bridge::reach_while(&ctx, &link, playing.as_deref());
+        let watching = bridge::Watching {
+            account: &account,
+            device: playing.as_deref(),
+        };
+        let reach = bridge::reach_while(&ctx, &link, &watching);
         let lights = link.through(&reach);
         for rule in &due {
             if let Err(refused) = rule.play(&lights) {

@@ -4,11 +4,27 @@
 import { useModuleMutation, useModuleQuery } from '@kromatv/module-sdk';
 import { z } from 'zod';
 
+export const Account = z.object({
+  serverNetwork: z.boolean(),
+});
+export type Account = z.infer<typeof Account>;
+
 export const Address = z.object({
   address: z.string(),
   television: z.string().nullish(),
 });
 export type Address = z.infer<typeof Address>;
+
+export const Automation = z.object({
+  homeAssistantUrl: z.string().nullish(),
+  mqttBroker: z.string().nullish(),
+  mqttPasswordSet: z.boolean(),
+  mqttTopic: z.string().nullish(),
+  mqttUser: z.string().nullish(),
+  sendTitle: z.boolean(),
+  webhookUrl: z.string().nullish(),
+});
+export type Automation = z.infer<typeof Automation>;
 
 export const Bridge = z.object({
   address: z.string(),
@@ -50,6 +66,17 @@ export const Groups = z.object({
 });
 export type Groups = z.infer<typeof Groups>;
 
+export const NewAutomation = z.object({
+  homeAssistantUrl: z.string().nullish(),
+  mqttBroker: z.string().nullish(),
+  mqttPassword: z.string().nullish(),
+  mqttTopic: z.string().nullish(),
+  mqttUser: z.string().nullish(),
+  sendTitle: z.boolean(),
+  webhookUrl: z.string().nullish(),
+});
+export type NewAutomation = z.infer<typeof NewAutomation>;
+
 export const NewRule = z.object({
   brightness: z.number().int().nullish(),
   event: z.string(),
@@ -70,10 +97,11 @@ export const Placed = z.object({
 });
 export type Placed = z.infer<typeof Placed>;
 
-export const Room = z.object({
+export const Placement = z.object({
+  id: z.string(),
   room: z.string(),
 });
-export type Room = z.infer<typeof Room>;
+export type Placement = z.infer<typeof Placement>;
 
 export const Rule = z.object({
   brightness: z.number().int().nullish(),
@@ -101,15 +129,34 @@ export const Television = z.object({
 });
 export type Television = z.infer<typeof Television>;
 
+export function useAccount() {
+  return useModuleQuery({ path: '/account', answer: Account });
+}
+
+export function useAutomation() {
+  return useModuleQuery({ path: '/automation', answer: Automation });
+}
+
+export function useSetAutomation() {
+  return useModuleMutation<NewAutomation, Automation>({
+    method: 'PUT',
+    path: '/automation',
+    params: [],
+    body: 'fields',
+    answer: Automation,
+    touches: ['/automation'],
+  });
+}
+
 export function useList() {
   return useModuleQuery({ path: '/devices', answer: z.array(Placed) });
 }
 
 export function usePlace() {
-  return useModuleMutation<{ id: string } & Room, void>({
+  return useModuleMutation<Placement, void>({
     method: 'PUT',
-    path: '/devices/{id}/room',
-    params: ['id'],
+    path: '/devices/room',
+    params: [],
     body: 'fields',
     answer: null,
     touches: ['/devices'],

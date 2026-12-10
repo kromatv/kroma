@@ -16,15 +16,25 @@ type Pair = ModuleMutation<Address, Bridge>;
 
 const SERVER = 'server';
 
-/** Pairs a Hue bridge, on this server's network or through a television on the
- * network of its home. */
-export function HuePairing() {
+function useReach({ serverNetwork }: Readonly<{ serverNetwork: boolean }>) {
+  const televisions = useTelevisions();
+  const [picked, setPicked] = useState<string>();
+  const through = picked ?? (serverNetwork ? SERVER : televisions[0]?.id);
+  const television = televisions.find((one) => one.id === through);
+  return { televisions, through: through ?? SERVER, television, pick: setPicked };
+}
+
+/** Pairs the account's Hue bridge through one of its televisions, on the
+ * network of its home, or on this server's network for an account that
+ * manages the server. */
+export function HuePairing({ serverNetwork }: Readonly<{ serverNetwork: boolean }>) {
   const t = useT();
   const pair = usePair();
-  const televisions = useTelevisions();
-  const [through, setThrough] = useState(SERVER);
-  const television = televisions.find((one) => one.id === through);
+  const { televisions, through, television, pick } = useReach({ serverNetwork });
 
+  if (!serverNetwork && !television) {
+    return <NoTelevision />;
+  }
   return (
     <Surface elevated border="border" pad="none" px={22} py={20}>
       <Text variant="meta" color="textDim" mb={16}>
@@ -32,17 +42,38 @@ export function HuePairing() {
           ? t('lights.throughHint', { television: television.name })
           : t('lights.pairHint')}
       </Text>
-      <ReachPicker televisions={televisions} through={through} onPick={setThrough} />
+      <ReachPicker
+        televisions={televisions}
+        through={through}
+        onPick={pick}
+        serverNetwork={serverNetwork}
+      />
       {television ? null : <BridgeSearch pair={pair} />}
       <AddressForm pair={pair} television={television?.id} />
-      {pair.error ? (
-        <Box mt={12}>
-          <Callout.Root tone="danger">
-            <Callout.Title>{t(pairingProblem(pair.error))}</Callout.Title>
-          </Callout.Root>
-        </Box>
-      ) : null}
+      {pair.error ? <PairingError error={pair.error} /> : null}
     </Surface>
+  );
+}
+
+function NoTelevision() {
+  const t = useT();
+  return (
+    <Surface elevated border="border" pad="none" px={22} py={20}>
+      <Text variant="meta" color="textDim">
+        {t('lights.noTelevision')}
+      </Text>
+    </Surface>
+  );
+}
+
+function PairingError({ error }: Readonly<{ error: string }>) {
+  const t = useT();
+  return (
+    <Box mt={12}>
+      <Callout.Root tone="danger">
+        <Callout.Title>{t(pairingProblem(error))}</Callout.Title>
+      </Callout.Root>
+    </Box>
   );
 }
 
@@ -50,6 +81,7 @@ type Reach = Readonly<{
   televisions: readonly Television[];
   through: string;
   onPick: (through: string) => void;
+  serverNetwork: boolean;
 }>;
 
 function ReachPicker(reach: Reach) {
@@ -64,13 +96,13 @@ function ReachPicker(reach: Reach) {
   return <ReachSelect {...reach} />;
 }
 
-function ReachSelect({ televisions, through, onPick }: Reach) {
+function ReachSelect({ televisions, through, onPick, serverNetwork }: Reach) {
   const t = useT();
   return (
     <Field.Root label={t('lights.reachFrom')} size="sm" mb={16}>
       <Select.Root label={t('lights.reachFrom')} value={through} onValueChange={onPick}>
         <Select.Trigger size="sm" block />
-        <Select.Item value={SERVER} label={t('lights.fromServer')} />
+        {serverNetwork ? <Select.Item value={SERVER} label={t('lights.fromServer')} /> : null}
         {televisions.map((one) => (
           <Select.Item
             key={one.id}
