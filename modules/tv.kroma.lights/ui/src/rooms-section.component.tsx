@@ -33,12 +33,7 @@ function Rooms({
   const rooms = roomsOf(devices);
 
   if (!lights.reachable) {
-    return (
-      <Callout.Root tone="accent" icon="plug-connected-x">
-        <Callout.Title>{t('lights.unreachableTitle')}</Callout.Title>
-        <Callout.Detail>{t('lights.bridgeUnreachable')}</Callout.Detail>
-      </Callout.Root>
-    );
+    return <Unreachable />;
   }
   if (rooms.length === 0) {
     return <Placeholder icon="sofa" title={t('lights.noRooms')} hint={t('lights.noRoomsHint')} />;
@@ -54,5 +49,15 @@ function Rooms({
         />
       ))}
     </Box>
+  );
+}
+
+function Unreachable() {
+  const t = useT();
+  return (
+    <Callout.Root tone="accent" icon="plug-connected-x">
+      <Callout.Title>{t('lights.unreachableTitle')}</Callout.Title>
+      <Callout.Detail>{t('lights.bridgeUnreachable')}</Callout.Detail>
+    </Callout.Root>
   );
 }
