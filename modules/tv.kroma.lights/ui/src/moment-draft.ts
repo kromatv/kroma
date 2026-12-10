@@ -50,10 +50,8 @@ function brightnessIn(rule: Rule, fallback: number): number {
 }
 
 function effectOfRule(rule: Rule): Effect {
-  if (rule.scene) {
-    return 'scene';
-  }
-  return rule.brightness === 0 ? 'off' : 'dim';
+  const unlit: Effect = rule.brightness === 0 ? 'off' : 'dim';
+  return rule.scene ? 'scene' : unlit;
 }
 
 /** The effect a picked value names, if it names one. */

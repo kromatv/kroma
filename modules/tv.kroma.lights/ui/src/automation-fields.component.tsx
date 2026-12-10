@@ -12,6 +12,31 @@ export interface DraftProps {
   change: Change;
 }
 
+type TextName = Exclude<keyof AutomationDraft, 'sendTitle'>;
+
+function textChange(name: TextName, value: string): Partial<AutomationDraft> {
+  const fields: Partial<AutomationDraft> = {};
+  fields[name] = value;
+  return fields;
+}
+
+function DraftField({
+  name,
+  label,
+  form,
+  children,
+}: Readonly<{ name: TextName; label: string; form: DraftProps; children?: ReactNode }>) {
+  return (
+    <Field.Root
+      label={label}
+      value={form.draft[name]}
+      onValueChange={(value) => form.change(textChange(name, value))}
+    >
+      {children}
+    </Field.Root>
+  );
+}
+
 function Group({
   icon,
   title,
@@ -35,112 +60,55 @@ export function Webhooks({
   change,
   serverNetwork,
 }: Readonly<DraftProps & { serverNetwork: boolean }>) {
+  const t = useT();
+  const form = { draft, change };
+  const help = serverNetwork ? 'settings.homeAssistantUrlHelp' : 'lights.homeAssistantPublicHelp';
+
   return (
     <>
-      <HomeAssistant draft={draft} change={change} serverNetwork={serverNetwork} />
-      <OtherWebhook draft={draft} change={change} />
+      <Group icon="smart-home" title={t('lights.homeAssistant')}>
+        <DraftField name="homeAssistantUrl" label={t('settings.homeAssistantUrl')} form={form}>
+          <Field.Input type="url" />
+          <Field.Hint>{t(help)}</Field.Hint>
+        </DraftField>
+      </Group>
+      <Group icon="webhook" title={t('lights.otherWebhook')}>
+        <DraftField name="webhookUrl" label={t('settings.webhookUrl')} form={form}>
+          <Field.Input type="url" />
+          <Field.Hint>{t('settings.webhookUrlHelp')}</Field.Hint>
+        </DraftField>
+      </Group>
     </>
-  );
-}
-
-function HomeAssistant({
-  draft,
-  change,
-  serverNetwork,
-}: Readonly<DraftProps & { serverNetwork: boolean }>) {
-  const t = useT();
-
-  return (
-    <Group icon="smart-home" title={t('lights.homeAssistant')}>
-      <Field.Root
-        label={t('settings.homeAssistantUrl')}
-        value={draft.homeAssistantUrl}
-        onValueChange={(homeAssistantUrl) => change({ homeAssistantUrl })}
-      >
-        <Field.Input type="url" />
-        <Field.Hint>
-          {serverNetwork ? t('settings.homeAssistantUrlHelp') : t('lights.homeAssistantPublicHelp')}
-        </Field.Hint>
-      </Field.Root>
-    </Group>
-  );
-}
-
-function OtherWebhook({ draft, change }: Readonly<DraftProps>) {
-  const t = useT();
-
-  return (
-    <Group icon="webhook" title={t('lights.otherWebhook')}>
-      <Field.Root
-        label={t('settings.webhookUrl')}
-        value={draft.webhookUrl}
-        onValueChange={(webhookUrl) => change({ webhookUrl })}
-      >
-        <Field.Input type="url" />
-        <Field.Hint>{t('settings.webhookUrlHelp')}</Field.Hint>
-      </Field.Root>
-    </Group>
   );
 }
 
 /** A broker on the server's network, its account and the start of its topics. */
 export function Broker({ draft, change, kept }: Readonly<DraftProps & { kept: Automation }>) {
   const t = useT();
+  const form = { draft, change };
 
   return (
     <Group icon="broadcast" title={t('lights.mqttTitle')}>
-      <Field.Root
-        label={t('settings.mqttBroker')}
-        value={draft.mqttBroker}
-        onValueChange={(mqttBroker) => change({ mqttBroker })}
-      >
+      <DraftField name="mqttBroker" label={t('settings.mqttBroker')} form={form}>
         <Field.Input type="url" />
         <Field.Hint>{t('settings.mqttBrokerHelp')}</Field.Hint>
-      </Field.Root>
-      <BrokerAccount draft={draft} change={change} kept={kept} />
-      <Field.Root
-        label={t('settings.mqttTopic')}
-        value={draft.mqttTopic}
-        onValueChange={(mqttTopic) => change({ mqttTopic })}
-      >
+      </DraftField>
+      <Row gap={12} wrap>
+        <Box flex={1} minW={200}>
+          <DraftField name="mqttUser" label={t('settings.mqttUser')} form={form} />
+        </Box>
+        <Box flex={1} minW={200}>
+          <DraftField name="mqttPassword" label={t('settings.mqttPassword')} form={form}>
+            <Field.Input type="password" />
+            {kept.mqttPasswordSet ? <Field.Hint>{t('lights.passwordKept')}</Field.Hint> : null}
+          </DraftField>
+        </Box>
+      </Row>
+      <DraftField name="mqttTopic" label={t('settings.mqttTopic')} form={form}>
         <Field.Input placeholder="kroma" />
         <Field.Hint>{t('settings.mqttTopicHelp')}</Field.Hint>
-      </Field.Root>
+      </DraftField>
     </Group>
-  );
-}
-
-function BrokerAccount({ draft, change, kept }: Readonly<DraftProps & { kept: Automation }>) {
-  const t = useT();
-
-  return (
-    <Row gap={12} wrap>
-      <Box flex={1} minW={200}>
-        <Field.Root
-          label={t('settings.mqttUser')}
-          value={draft.mqttUser}
-          onValueChange={(mqttUser) => change({ mqttUser })}
-        />
-      </Box>
-      <Box flex={1} minW={200}>
-        <BrokerPassword draft={draft} change={change} kept={kept} />
-      </Box>
-    </Row>
-  );
-}
-
-function BrokerPassword({ draft, change, kept }: Readonly<DraftProps & { kept: Automation }>) {
-  const t = useT();
-
-  return (
-    <Field.Root
-      label={t('settings.mqttPassword')}
-      value={draft.mqttPassword}
-      onValueChange={(mqttPassword) => change({ mqttPassword })}
-    >
-      <Field.Input type="password" />
-      {kept.mqttPasswordSet ? <Field.Hint>{t('lights.passwordKept')}</Field.Hint> : null}
-    </Field.Root>
   );
 }
 

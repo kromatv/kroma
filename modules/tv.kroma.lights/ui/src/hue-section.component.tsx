@@ -8,7 +8,10 @@ export function HueSection({
   bridge,
   serverNetwork,
 }: Readonly<{ bridge: Bridge | null; serverNetwork: boolean }>) {
-  return bridge ? <Paired bridge={bridge} /> : <HuePairing serverNetwork={serverNetwork} />;
+  if (bridge === null) {
+    return <HuePairing serverNetwork={serverNetwork} />;
+  }
+  return <Paired bridge={bridge} />;
 }
 
 function Paired({ bridge }: Readonly<{ bridge: Bridge }>) {
