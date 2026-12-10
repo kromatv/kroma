@@ -9,10 +9,8 @@ use anyhow::Result;
 use p256::ecdsa::signature::Signer;
 use p256::ecdsa::{Signature, SigningKey};
 use p256::SecretKey;
-use rsa::pkcs1v15::SigningKey as RsaSigningKey;
-use rsa::signature::SignatureEncoding;
-use rsa::RsaPrivateKey;
-use sha2::Sha256;
+use rsa::sha2::Sha256;
+use rsa::PrivateKey;
 
 use crate::b64;
 
@@ -36,7 +34,7 @@ pub fn sign_es256(
 
 /// Sign `header` + `claims` as an RS256 JWT (Google service accounts).
 pub fn sign_rs256(
-    key: &RsaPrivateKey,
+    key: &PrivateKey,
     header: &serde_json::Value,
     claims: &serde_json::Value,
 ) -> Result<String> {
@@ -45,12 +43,8 @@ pub fn sign_rs256(
         b64::encode(header.to_string()),
         b64::encode(claims.to_string())
     );
-    let signing_key = RsaSigningKey::<Sha256>::new(key.clone());
-    let signature = rsa::signature::Signer::sign(&signing_key, signing_input.as_bytes());
-    Ok(format!(
-        "{signing_input}.{}",
-        b64::encode(signature.to_bytes())
-    ))
+    let signature = key.pkcs1v15_sign::<Sha256>(signing_input.as_bytes())?;
+    Ok(format!("{signing_input}.{}", b64::encode(signature)))
 }
 
 #[cfg(test)]
@@ -104,11 +98,8 @@ mod tests {
 
     #[test]
     fn rs256_verifies_against_the_matching_public_key() {
-        use rsa::pkcs1v15::VerifyingKey as RsaVerifyingKey;
-        use rsa::signature::Verifier as RsaVerifier;
-
         // 2048 is what Google issues; smaller would not exercise the real path.
-        let key = RsaPrivateKey::new(&mut rand_core::OsRng, 2048).unwrap();
+        let key = PrivateKey::new(&mut getrandom::SysRng, 2048).unwrap();
         let jwt = sign_rs256(
             &key,
             &json!({ "alg": "RS256", "typ": "JWT" }),
@@ -118,10 +109,11 @@ mod tests {
         let parts: Vec<&str> = jwt.split('.').collect();
         assert_eq!(parts.len(), 3);
 
-        let verifying = RsaVerifyingKey::<Sha256>::new(key.to_public_key());
-        let sig =
-            rsa::pkcs1v15::Signature::try_from(b64::decode(parts[2]).unwrap().as_slice()).unwrap();
+        let sig = b64::decode(parts[2]).unwrap();
         let signed = format!("{}.{}", parts[0], parts[1]);
-        assert!(RsaVerifier::verify(&verifying, signed.as_bytes(), &sig).is_ok());
+        assert!(key
+            .to_public_key()
+            .pkcs1v15_verify::<Sha256>(signed.as_bytes(), &sig)
+            .is_ok());
     }
 }

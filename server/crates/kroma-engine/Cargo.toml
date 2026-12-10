@@ -9,7 +9,7 @@ license.workspace = true
 [features]
 # `services::sso::testing`: a provider to sign in against and the keys it signs
 # with. Off by default so nothing of it reaches a release build.
-testing = []
+testing = ["dep:getrandom"]
 
 [[example]]
 name = "sso_provider"
@@ -56,10 +56,11 @@ p256 = { version = "0.13", features = ["ecdsa"] }
 # crate: the RustCrypto p384 and ed25519 stacks would add two.
 ring = "0.17"
 # RS256, the algorithm every OpenID Connect provider signs ID tokens with.
-rsa = { version = "0.9", features = ["sha2"] }
+rsa = { version = "0.10", features = ["pkcs1v15"] }
 # The authorize URL's query and the token endpoint's client credentials.
 form_urlencoded = "1"
 rand_core = { version = "0.6", features = ["getrandom"] }
+getrandom = { version = "0.4", features = ["sys_rng"], optional = true }
 base64 = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -94,6 +95,7 @@ kroma-db = { workspace = true, features = ["testing"] }
 # `testing::FakeTmdb`, and the base override it needs.
 kroma-requests = { workspace = true, features = ["testing"] }
 kroma-testing = { workspace = true }
+getrandom = { version = "0.4", features = ["sys_rng"] }
 # `test-util` gives the runtime a clock a test can advance, so the loops that
 # sleep between sweeps are reachable without waiting out their interval.
 tokio = { workspace = true, features = ["test-util"] }

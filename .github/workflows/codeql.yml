@@ -98,9 +98,7 @@ jobs:
         run: |
           known=(
             RUSTSEC-2026-0459 # libsqlite3-sys 0.38, the bundled SQLite: needs a rusqlite built on 0.39
-            RUSTSEC-2023-0071 # rsa 0.9 under kroma-push (Marvin): no patched 0.9 exists
             RUSTSEC-2026-0387 # crypto-bigint 0.5 under p256 0.13: patched from 0.7.6, which 0.13 cannot take
-            RUSTSEC-2026-0385 # ctutils 0.4.3 under chacha20poly1305: `cargo update -p ctutils` in server/
           )
           ignore=()
           for id in "${known[@]}"; do ignore+=(--ignore "$id"); done

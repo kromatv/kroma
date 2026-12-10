@@ -209,6 +209,22 @@ fn a_key_shorter_than_2048_bits_verifies_nothing() {
 }
 
 #[test]
+fn an_rsa_key_with_an_empty_modulus_or_exponent_verifies_nothing() {
+    let token = signed(&claims());
+
+    for field in ["n", "e"] {
+        let mut key = rsa_jwk(rsa_key(), KEY_ID);
+        key[field] = json!("");
+        let keys = KeySet::parse(&jwks(&[key])).unwrap();
+        assert_eq!(
+            verify(&token, &keys, &expected()),
+            Err(TokenError::Signature),
+            "{field}"
+        );
+    }
+}
+
+#[test]
 fn an_encryption_key_in_the_set_signs_nothing() {
     let mut key = rsa_jwk(rsa_key(), KEY_ID);
     key["use"] = json!("enc");
