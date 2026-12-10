@@ -1,7 +1,7 @@
+import { invitationLink } from '@kromatv/admin';
 import type { Invite, InviteCreated, InviteToken, Permission } from '@kromatv/client/accounts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { invitationLink } from '#web/shared/lib/invitation-link';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';
 
 const INVITES = ['setup', 'invites'] as const;
@@ -16,7 +16,7 @@ function useCreatedLinks() {
   const keep = (created: InviteCreated) =>
     setUrls((before) => ({ ...before, [created.token]: created.url }));
   const linkOf = (invite: Invite) =>
-    invitationLink({ url: urls[invite.token] ?? null, token: invite.token });
+    invitationLink({ url: urls[invite.token] ?? null, token: invite.token }, location.origin);
   return { keep, linkOf };
 }
 

@@ -5,7 +5,12 @@ import { I18nProvider } from '@kromatv/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode, useMemo, useState } from 'react';
 import { View, type ViewProps } from 'react-native';
-import { AdminPlatformContext, type AdminTarget } from '#admin/admin-platform';
+import {
+  type AdminPlatform,
+  AdminPlatformContext,
+  type AdminTarget,
+  type LinkHandOver,
+} from '#admin/admin-platform';
 import { targetHref } from '#admin/admin-target';
 
 const BASE = 'http://kroma.test';
@@ -26,15 +31,17 @@ function asked(input: RequestInfo | URL, init?: RequestInit): { method: string; 
   };
 }
 
-/** A signed-in client whose server answers each path from `answers`, and
- *  anything else with a 404. Each request lands in `heard` as `METHOD /path`. */
+/** A signed-in client whose server answers each request from `answers`, keyed
+ *  `METHOD /path` or, for any method, `/path`, and anything else with a 404.
+ *  Each request lands in `heard` as `METHOD /path`. */
 export function answeringClient(answers: Readonly<Record<string, unknown>>, heard: string[] = []) {
   return createQueryClient({
     baseUrl: BASE,
     fetch: (input: RequestInfo | URL, init?: RequestInit) => {
       const { method, path } = asked(input, init);
-      heard.push(`${method} ${path}`);
-      const body = answers[path];
+      const said = `${method} ${path}`;
+      heard.push(said);
+      const body = answers[said] ?? answers[path];
       return Promise.resolve(
         body === undefined ? Response.json({}, { status: 404 }) : Response.json(body),
       );
@@ -51,25 +58,42 @@ interface StageOptions {
   client?: ReturnType<typeof offlineClient>;
   user?: User | null;
   opened?: AdminTarget[];
+  handed?: string[];
+  handOver?: LinkHandOver['kind'];
 }
 
-/** A console page under test: an offline client, English words, and links that
- *  render as anchors and record what a press opens. */
+/** The shell's services under test: links that record what a press opens, and a
+ *  hand-over that records what it was given. */
+export function stagePlatform({ opened, handed, handOver = 'copy' }: StageOptions): AdminPlatform {
+  return {
+    Link: AnchorLink,
+    open: (target) => {
+      opened?.push(target);
+    },
+    handOver: {
+      kind: handOver,
+      run: (text) => {
+        handed?.push(text);
+        return Promise.resolve(true);
+      },
+    },
+    origin: BASE,
+  };
+}
+
+/** A console page under test: an offline client, English words, links that
+ *  render as anchors and record what a press opens, and a hand-over that
+ *  records what it was given. */
 export function ConsoleStage({
   children,
   client,
   user = null,
-  opened,
+  ...platform
 }: Readonly<StageOptions & { children: ReactNode }>) {
   const [stage] = useState(() => ({
     client: client ?? offlineClient(),
     queries: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-    platform: {
-      Link: AnchorLink,
-      open: (target: AdminTarget) => {
-        opened?.push(target);
-      },
-    },
+    platform: stagePlatform(platform),
   }));
   const host = useMemo(() => ({ client: stage.client, user, apiBase: BASE }), [stage.client, user]);
   return (

@@ -1,10 +1,9 @@
+import { LibraryVisibility, PermPicker } from '@kromatv/admin';
 import type { Permission } from '@kromatv/client/accounts';
 import { NewPeople } from '@kromatv/client/sso';
 import { useT } from '@kromatv/ui';
 import { Box, Field, SegmentGroup, Text } from '@kromatv/ui/kit';
-import { LibraryVisibility } from '#web/features/admin/library-visibility.component';
 import type { ProviderForm } from '#web/features/admin/sign-in-form';
-import { PermPicker } from '#web/features/admin/users-permissions';
 import { TagsInput } from '#web/shared/ui/tags-input.component';
 
 const NEW_PEOPLE_HINT = {

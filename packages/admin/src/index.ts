@@ -1,6 +1,12 @@
 export type { AdminNavGroup, AdminNavItem, AdminNavSection } from './admin-nav';
 export { ADMIN_HOME, adminNavSections, NAV_GROUPS } from './admin-nav';
-export type { AdminPath, AdminPlatform, AdminSearchValue, AdminTarget } from './admin-platform';
+export type {
+  AdminPath,
+  AdminPlatform,
+  AdminSearchValue,
+  AdminTarget,
+  LinkHandOver,
+} from './admin-platform';
 export { AdminLink, useAdminPlatform } from './admin-platform';
 export { targetHref } from './admin-target';
 export type { ConsoleProviderProps } from './console-provider.component';
@@ -8,6 +14,9 @@ export { ConsoleMenu } from './console-menu.component';
 export { ConsoleModalHosts, ConsoleProvider } from './console-provider.component';
 export { DashboardScreen } from './dashboard.component';
 export { HistoryScreen } from './history.component';
+export { InvitationMailDialog } from './invitation-mail.component';
+export { invitationLink } from './invitation-link';
+export { accessLabel, LibraryVisibility } from './library-visibility.component';
 export type { HistorySearch } from './history-query';
 export { validateHistorySearch } from './history-query';
 export type { LibraryFilter, LibraryKind, LibrarySort } from './monitoring-index-model';
@@ -17,6 +26,8 @@ export { RealtimeBadge } from './realtime-badge.component';
 export { ReportsScreen } from './reports.component';
 export type { AdminCtx } from './shell-context';
 export { AdminContext, useAdmin } from './shell-context';
+export { PermPicker, usePermissionSet } from './users-permissions';
+export { UsersScreen } from './users.component';
 export { Chip, ConsoleSearch, ConsoleSummary, flash, useThrottledReload } from './table-console';
 export type { EpisodeMonitoring, EpisodeUnit, TitleFollow } from './use-monitoring';
 export {

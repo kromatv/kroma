@@ -1,3 +1,4 @@
+import { InvitationMailDialog } from '@kromatv/admin';
 import type { Invite, Permission } from '@kromatv/client/accounts';
 import { PERMISSIONS } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
@@ -5,7 +6,7 @@ import { Button, Callout, GuidedFlow, IconButton, ListRow, Menu } from '@kromatv
 import { useState } from 'react';
 import { InvitationRights } from '#web/features/setup/invitation-rights.component';
 import { useInvitations } from '#web/features/setup/use-invitations.hook';
-import { InvitationMailDialog } from '#web/shared/ui/invitation-mail.component';
+import { AccountModuleHost } from '#web/modules/account-module-host.component';
 
 interface RowProps {
   invite: Invite;
@@ -142,7 +143,11 @@ function MailDialog({ invite, onClose }: Readonly<{ invite: Invite | null; onClo
   if (!invite) {
     return null;
   }
-  return <InvitationMailDialog token={invite.token} onClose={onClose} />;
+  return (
+    <AccountModuleHost>
+      <InvitationMailDialog token={invite.token} onClose={onClose} />
+    </AccountModuleHost>
+  );
 }
 
 function usePeople() {

@@ -3,6 +3,10 @@ import { type ReactNode, useMemo } from 'react';
 import { type AdminPlatform, AdminPlatformContext } from '#admin/admin-platform';
 import { StopStreamModal } from '#admin/dashboard-now-playing.component';
 import { ReportDrawer } from '#admin/report-drawer.component';
+import { ApproveJoinModal } from '#admin/users-approve-modal.component';
+import { EditUserModal } from '#admin/users-edit-modal.component';
+import { InviteModal } from '#admin/users-invite-modal.component';
+import { KidsModal } from '#admin/users-kids-modal.component';
 import { AdminContext } from '#admin/shell-context';
 import { useAdminLiveRefresh } from '#admin/use-admin-live-refresh.hook';
 
@@ -44,6 +48,10 @@ export function ConsoleModalHosts() {
     <>
       <StopStreamModal />
       <ReportDrawer />
+      <EditUserModal />
+      <ApproveJoinModal />
+      <InviteModal />
+      <KidsModal />
     </>
   );
 }

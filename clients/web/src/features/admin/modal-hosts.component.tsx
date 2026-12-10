@@ -9,20 +9,12 @@ import { PermissionsSheet } from '#web/features/admin/module-permissions-sheet.c
 import { UploadConsentModal } from '#web/features/admin/module-upload-consent.component';
 import { RegistriesDrawer } from '#web/features/admin/module-registries.component';
 import { PipelineDrawer } from '#web/features/admin/pipeline-drawer.component';
-import { ApproveJoinModal } from '#web/features/admin/users-approve-modal.component';
-import { EditUserModal } from '#web/features/admin/users-edit-modal.component';
-import { InviteModal } from '#web/features/admin/users-invite-modal.component';
-import { KidsModal } from '#web/features/admin/users-kids-modal.component';
 import { MediaInfoModal } from '#web/shared/ui/media-info-modal.component';
 
 export function AdminModalHosts() {
   return (
     <>
       <ConsoleModalHosts />
-      <EditUserModal />
-      <ApproveJoinModal />
-      <InviteModal />
-      <KidsModal />
       <ExportModal />
       <ImportModal />
       <AddLibraryModal />
