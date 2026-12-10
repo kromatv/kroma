@@ -22,8 +22,10 @@ export const HISTORY_SORTS = [
 
 export type HistorySort = (typeof HISTORY_SORTS)[number];
 
+const SORT_NAMES: ReadonlySet<unknown> = new Set(HISTORY_SORTS);
+
 export function isHistorySort(value: unknown): value is HistorySort {
-  return HISTORY_SORTS.some((sort) => sort === value);
+  return SORT_NAMES.has(value);
 }
 
 export const HISTORY_RANGES = [
