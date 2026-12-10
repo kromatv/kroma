@@ -9,6 +9,7 @@ mod link;
 mod localize;
 mod rendition;
 mod scratch;
+mod sized;
 mod upload;
 mod webp_header;
 
@@ -17,8 +18,9 @@ pub use cache::{cache_remote, local_art_missing};
 pub(crate) use encode::encode_webp_quality;
 pub use link::fetch_link;
 pub use localize::{localize, localize_title_art};
-pub use rendition::{
-    card_base_png, card_logo_png, forget_sized_rendition, jpeg_rendition, sized_rendition,
+pub use rendition::{card_base_png, card_logo_png, jpeg_rendition};
+pub use sized::{
+    forget_sized_rendition, make_sized_rendition_behind, sized_rendition, SizedRendition,
 };
 pub use upload::store_upload;
 
