@@ -1,0 +1,19 @@
+import { type AdminPath, type AdminTarget, targetHref } from '@kromatv/admin';
+
+const SCREENS: Partial<Record<AdminPath, string>> = {
+  '/admin': '/admin',
+  '/movies/$id': '/item/$id',
+  '/shows/$id': '/show/$id',
+};
+
+/** Where the app takes a console link: one of its screens, or the server's web
+ *  page for a console page the app does not draw yet. */
+export type AdminDestination = { kind: 'screen'; href: string } | { kind: 'web'; url: string };
+
+/** The destination of a console link on the server at `serverUrl`. */
+export function adminDestination(target: AdminTarget, serverUrl: string): AdminDestination {
+  const screen = SCREENS[target.to];
+  return screen
+    ? { kind: 'screen', href: targetHref({ ...target, to: screen }) }
+    : { kind: 'web', url: `${serverUrl}${targetHref(target)}` };
+}

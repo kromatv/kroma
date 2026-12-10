@@ -4,7 +4,7 @@ import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { Avatar, Box, type ColorValue, Text } from '@kromatv/ui/kit';
 import { MemberMarks } from '#web/features/admin/member-marks.component';
-import { Pill } from '#web/features/admin/pill.component';
+import { Pill } from '@kromatv/admin';
 import { apiBase } from '#web/shared/lib/api';
 
 const INVITATION: Record<InvitationState, { label: MessageKey; ink: ColorValue; bg: ColorValue }> =

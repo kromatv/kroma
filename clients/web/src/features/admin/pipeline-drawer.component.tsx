@@ -15,7 +15,7 @@ import {
   useThemeVersion,
 } from '@kromatv/ui/kit';
 import { createCallable } from 'react-call';
-import { Pill, PillDot } from '#web/features/admin/pill.component';
+import { Pill, PillDot } from '@kromatv/admin';
 import { kindMeta, statusMeta } from '#web/features/admin/pipeline-meta';
 import { posterScrim } from '#web/shared/lib/art-styles';
 import { useAuth } from '#web/shared/lib/auth';

@@ -9,7 +9,7 @@ import { useT } from '@kromatv/ui';
 import { Avatar, EmptyState, Row, Text } from '@kromatv/ui/kit';
 
 import { useState } from 'react';
-import { Pill, PillDot } from '#web/features/admin/pill.component';
+import { Pill, PillDot } from '@kromatv/admin';
 import { ReportDrawer } from '#web/features/admin/report-drawer.component';
 import { categoryMeta, kindLabelKey, soft, statusMeta } from '#web/features/admin/report-meta';
 import { PageHeader, useCap, usePoll } from '#web/features/admin/shell';

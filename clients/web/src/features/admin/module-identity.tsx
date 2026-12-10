@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import type { AdminModule } from '#web/features/admin/module-api';
 import { HeaderIcon } from '#web/features/admin/module-detail-sections.component';
 import { readableRange, useNewestText, useRefusalText } from '#web/features/admin/module-refusal';
-import { Pill } from '#web/features/admin/pill.component';
+import { Pill } from '@kromatv/admin';
 
 export function IdentityCard({
   id,

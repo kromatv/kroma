@@ -1,12 +1,11 @@
-import { AddEngineHost, AdminHostProvider, ModuleSlotProvider } from '@kromatv/module-sdk';
+import { ConsoleProvider } from '@kromatv/admin';
+import { AddEngineHost, ModuleSlotProvider } from '@kromatv/module-sdk';
 import { type ReactNode, useMemo } from 'react';
 import { ScrollView } from 'react-native';
-import { usePoll } from '#web/features/admin/hooks';
 import { AdminModalHosts } from '#web/features/admin/modal-hosts.component';
 import { StoreOpsProvider } from '#web/features/admin/module-ops';
-import { AdminContext } from '#web/features/admin/shell-context';
 import { AdminMobileTopbar, AdminSidebar } from '#web/features/admin/shell-sidebar.component';
-import { useAdminLiveRefresh } from '#web/features/admin/use-admin-live-refresh.hook';
+import { useWebAdminPlatform } from '#web/features/admin/use-web-admin-platform.hook';
 import { ADMIN_SCROLLER, ADMIN_SCROLLER_CONTENT } from '#web/features/admin/web-style';
 import { useModuleRegistry } from '#web/modules/module-host-provider.component';
 import { apiBase } from '#web/shared/lib/api';
@@ -14,14 +13,15 @@ import { useAuth } from '#web/shared/lib/auth';
 import { PageFrame } from '#web/shared/ui';
 import { MediaInfoModal } from '#web/shared/ui/media-info-modal.component';
 
+export { useAdmin } from '@kromatv/admin';
 export { PageHeader } from '@kromatv/ui/kit';
 export { Denied, isAnyAdmin, useAsyncAction, useCap, usePoll } from '#web/features/admin/hooks';
-export { useAdmin } from '#web/features/admin/shell-context';
 
 export function AdminProvider({ children }: Readonly<{ children: ReactNode }>) {
   const moduleRegistry = useModuleRegistry();
+  const platform = useWebAdminPlatform();
   const { client, user } = useAuth();
-  const kit = useMemo(
+  const host = useMemo(
     () => ({
       client,
       user,
@@ -32,22 +32,15 @@ export function AdminProvider({ children }: Readonly<{ children: ReactNode }>) {
     }),
     [client, user],
   );
-  const { data: serverInfo } = usePoll(['admin', 'server'], () => client.admin.server(), 15000);
-
-  useAdminLiveRefresh();
-
-  const adminValue = useMemo(() => ({ serverInfo }), [serverInfo]);
 
   return (
-    <AdminHostProvider value={kit}>
+    <ConsoleProvider host={host} platform={platform}>
       <ModuleSlotProvider registry={moduleRegistry}>
         <AddEngineHost>
-          <StoreOpsProvider>
-            <AdminContext.Provider value={adminValue}>{children}</AdminContext.Provider>
-          </StoreOpsProvider>
+          <StoreOpsProvider>{children}</StoreOpsProvider>
         </AddEngineHost>
       </ModuleSlotProvider>
-    </AdminHostProvider>
+    </ConsoleProvider>
   );
 }
 

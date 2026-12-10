@@ -36,6 +36,7 @@ const plugins = () => [
 // Shared by both projects below: they differ only in which half of a platform
 // split wins.
 const alias = [
+  { find: /^#admin\//, replacement: dir('./packages/admin/src/') },
   { find: /^#tv\//, replacement: dir('./packages/tv/src/') },
   { find: /^#ui\//, replacement: dir('./packages/ui/src/') },
   { find: /^#web\//, replacement: dir('./clients/web/src/') },

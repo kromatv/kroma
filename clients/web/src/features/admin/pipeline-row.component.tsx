@@ -19,7 +19,7 @@ import type { Translate } from '@kromatv/i18n';
 import { Table } from '@kromatv/module-sdk';
 import { type Format, useFormat, useT } from '@kromatv/ui';
 
-import { Pill, PillDot } from '#web/features/admin/pill.component';
+import { Pill, PillDot } from '@kromatv/admin';
 import { kindMeta, overallMeta, statusMeta } from '#web/features/admin/pipeline-meta';
 import { posterScrim } from '#web/shared/lib/art-styles';
 import { useAuth } from '#web/shared/lib/auth';

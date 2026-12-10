@@ -1,0 +1,43 @@
+{
+  "name": "@kromatv/admin",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "KROMA admin console: the server's administration pages, drawn with the kit. Mounted by the web client and the mobile app.",
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kromatv/kroma.git",
+    "directory": "packages/admin"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "imports": {
+    "#admin/*": "./src/*"
+  },
+  "scripts": {
+    "typecheck": "bun check",
+    "build": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kromatv/client": "workspace:*",
+    "@kromatv/core": "workspace:*",
+    "@kromatv/i18n": "workspace:*",
+    "@kromatv/module-sdk": "workspace:*",
+    "@kromatv/ui": "workspace:*",
+    "@tanstack/react-query": "^5.104.5",
+    "react-call": "^2.0.2",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0",
+    "react-native": "*"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "react-native": "npm:react-native-tvos@0.88.0-0",
+    "typescript": "^7.0.2"
+  }
+}

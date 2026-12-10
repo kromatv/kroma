@@ -28,7 +28,7 @@ import {
   matchesQuery,
 } from '#web/features/admin/module-api';
 import { useModuleToggle } from '#web/features/admin/module-data.hook';
-import { Pill } from '#web/features/admin/pill.component';
+import { Pill } from '@kromatv/admin';
 import { apiBase } from '#web/shared/lib/api';
 import { Image } from '#web/shared/ui';
 

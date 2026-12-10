@@ -14,7 +14,7 @@ import {
   Text,
 } from '@kromatv/ui/kit';
 import { accessLabel } from '#web/features/admin/library-visibility.component';
-import { Pill, PillDot } from '#web/features/admin/pill.component';
+import { Pill, PillDot } from '@kromatv/admin';
 import { Denied, PageHeader, useCap, usePoll } from '#web/features/admin/shell';
 import { EditUserModal } from '#web/features/admin/users-edit-modal.component';
 import { KidsModal } from '#web/features/admin/users-kids-modal.component';

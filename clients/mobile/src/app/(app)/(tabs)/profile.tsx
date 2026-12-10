@@ -1,6 +1,7 @@
 // Account tab: identity, one card of destination rows, sign-out. Everything
 // else lives in dedicated pages.
 
+import { isAnyAdmin } from '@kromatv/module-sdk';
 import { useFormat } from '@kromatv/ui';
 import {
   Box,
@@ -140,7 +141,24 @@ function ProfileRows({ kids }: Readonly<{ kids: boolean }>) {
         label={t('nav.settings')}
         onPress={() => router.push('/settings')}
       />
+      <ConsoleRow />
     </Box>
+  );
+}
+
+function ConsoleRow() {
+  const t = useT();
+  const router = useRouter();
+  const { user } = useSession();
+  if (!isAnyAdmin(user)) {
+    return null;
+  }
+  return (
+    <Row
+      icon={<Icon name="server" size={19} thickness={1.8} color="accentText" />}
+      label={t('nav.server')}
+      onPress={() => router.push('/admin')}
+    />
   );
 }
 

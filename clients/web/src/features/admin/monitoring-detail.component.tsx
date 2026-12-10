@@ -29,7 +29,7 @@ import {
   useMonitoredTitles,
   useMonitoringRefresh,
   useTitleLedger,
-} from '#web/features/admin/use-monitoring';
+} from '@kromatv/admin';
 import { useAuth } from '#web/shared/lib/auth';
 import { RouteLink } from '#web/shared/ui/route-link.component';
 

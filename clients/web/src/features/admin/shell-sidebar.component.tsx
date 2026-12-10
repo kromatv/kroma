@@ -11,8 +11,7 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
-import { PillDot } from '#web/features/admin/pill.component';
-import { useAdmin } from '#web/features/admin/shell-context';
+import { PillDot, useAdmin } from '@kromatv/admin';
 import { AdminSidebarNav } from '#web/features/admin/sidebar-nav.component';
 import { ADMIN_BAR_TOP } from '#web/features/admin/web-style';
 import { useSidebarOpen } from '#web/shared/lib/sidebar-open.hook';

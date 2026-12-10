@@ -12,12 +12,7 @@ import {
   useBreakpoint,
   useStyles,
 } from '@kromatv/ui/kit';
-import type {
-  LibraryFilter,
-  LibraryKind,
-  LibrarySort,
-  LibraryState,
-} from '#web/features/admin/monitoring-index-model';
+import type { LibraryFilter, LibraryKind, LibrarySort, LibraryState } from '@kromatv/admin';
 import {
   COLUMN,
   COLUMN_GAP,

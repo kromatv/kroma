@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 import { LibraryHubPage, type LibraryTab } from '#web/features/admin/library-hub.component';
-import { LibraryState } from '#web/features/admin/monitoring-index-model';
+import { LibraryState } from '@kromatv/admin';
 
 const Search = z.object({
   tab: z.enum(['titles', 'upgrades', 'upcoming', 'requests']).optional().catch(undefined),

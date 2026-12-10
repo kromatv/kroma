@@ -19,7 +19,7 @@ import {
 import { useState } from 'react';
 import { useAsyncAction } from '#web/features/admin/hooks';
 import { message } from '#web/features/admin/module-api';
-import { Pill } from '#web/features/admin/pill.component';
+import { Pill } from '@kromatv/admin';
 
 /** One operator-added registry, as stored in the `moduleRegistries` setting. */
 export interface ExtraRegistry {
