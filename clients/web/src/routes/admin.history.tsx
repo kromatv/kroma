@@ -1,6 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { HistoryScreen } from '#web/features/admin/history.component';
-import { validateHistorySearch } from '#web/features/admin/history-query';
+import { HistoryScreen, validateHistorySearch } from '@kromatv/admin';
 
 export const Route = createFileRoute('/admin/history')({
   validateSearch: validateHistorySearch,

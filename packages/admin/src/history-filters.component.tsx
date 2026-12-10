@@ -1,6 +1,7 @@
 import type { AdminUser, HistoryLibrary } from '@kromatv/client/admin';
 import { resolveImageUrl } from '@kromatv/core';
 import type { MessageKey } from '@kromatv/i18n';
+import { useAdminHost } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { Avatar, Chip, Row, Select } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
@@ -10,8 +11,7 @@ import {
   type HistoryRange,
   type HistorySearch,
   isHistoryRange,
-} from '#web/features/admin/history-query';
-import { apiBase } from '#web/shared/lib/api';
+} from '#admin/history-query';
 
 const ANY_ID = 'all';
 
@@ -72,6 +72,67 @@ interface HistoryFiltersProps {
   onSearchChange: (next: HistorySearch) => void;
 }
 
+type Narrow = (patch: Partial<HistorySearch>) => void;
+
+function MemberFilter({
+  users,
+  value,
+  narrow,
+}: Readonly<{ users: readonly AdminUser[]; value: HistorySearch['user']; narrow: Narrow }>) {
+  const t = useT();
+  const { apiBase } = useAdminHost();
+  const options = users.map((user) => ({
+    id: user.id,
+    name: user.username,
+    media: (
+      <Avatar
+        name={user.username}
+        src={resolveImageUrl(apiBase, user.avatarUrl)}
+        size={MARK}
+        circle
+      />
+    ),
+  }));
+  return (
+    <IdFilter
+      label={t('admin.colUser')}
+      anyLabel={t('admin.everyMember')}
+      value={value}
+      options={options}
+      onPick={(user) => narrow({ user })}
+    />
+  );
+}
+
+function RangeFilter({
+  value,
+  narrow,
+}: Readonly<{ value: HistoryRange | undefined; narrow: Narrow }>) {
+  const t = useT();
+  const pick = (next: string) =>
+    narrow({ range: next !== EVERY_WINDOW && isHistoryRange(next) ? next : undefined });
+  return (
+    <Select.Root label={t('admin.colWhen')} value={value ?? EVERY_WINDOW} onValueChange={pick}>
+      <Select.Trigger />
+      {HISTORY_RANGES.map((option) => (
+        <Select.Item key={option.value} value={option.value} label={t(RANGE_LABEL[option.value])} />
+      ))}
+    </Select.Root>
+  );
+}
+
+function PinnedTitle({ title, narrow }: Readonly<{ title: string | null; narrow: Narrow }>) {
+  const t = useT();
+  return (
+    <Chip
+      active
+      icon="x"
+      label={title ?? t('admin.colTitle')}
+      onPress={() => narrow({ item: undefined })}
+    />
+  );
+}
+
 export function HistoryFilters({
   search,
   libraries,
@@ -80,22 +141,10 @@ export function HistoryFilters({
   onSearchChange,
 }: Readonly<HistoryFiltersProps>) {
   const t = useT();
-  const narrow = (patch: Partial<HistorySearch>) =>
-    onSearchChange({ ...search, ...patch, page: 1 });
-  const pickRange = (value: string) =>
-    narrow({ range: value !== EVERY_WINDOW && isHistoryRange(value) ? value : undefined });
-
+  const narrow: Narrow = (patch) => onSearchChange({ ...search, ...patch, page: 1 });
   return (
     <Row gap={10} wrap maxW="100%">
-      {search.item ? (
-        <Chip
-          active
-          icon="x"
-          label={pinnedTitle ?? t('admin.colTitle')}
-          onPress={() => narrow({ item: undefined })}
-        />
-      ) : null}
-
+      {search.item ? <PinnedTitle title={pinnedTitle} narrow={narrow} /> : null}
       <IdFilter
         label={t('admin.allLibrariesFilter')}
         anyLabel={t('admin.allLibrariesFilter')}
@@ -103,40 +152,8 @@ export function HistoryFilters({
         options={libraries}
         onPick={(library) => narrow({ library })}
       />
-
-      <IdFilter
-        label={t('admin.colUser')}
-        anyLabel={t('admin.everyMember')}
-        value={search.user}
-        options={users.map((user) => ({
-          id: user.id,
-          name: user.username,
-          media: (
-            <Avatar
-              name={user.username}
-              src={resolveImageUrl(apiBase(), user.avatarUrl)}
-              size={MARK}
-              circle
-            />
-          ),
-        }))}
-        onPick={(user) => narrow({ user })}
-      />
-
-      <Select.Root
-        label={t('admin.colWhen')}
-        value={search.range ?? EVERY_WINDOW}
-        onValueChange={pickRange}
-      >
-        <Select.Trigger />
-        {HISTORY_RANGES.map((option) => (
-          <Select.Item
-            key={option.value}
-            value={option.value}
-            label={t(RANGE_LABEL[option.value])}
-          />
-        ))}
-      </Select.Root>
+      <MemberFilter users={users} value={search.user} narrow={narrow} />
+      <RangeFilter value={search.range} narrow={narrow} />
     </Row>
   );
 }

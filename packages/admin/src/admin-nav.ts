@@ -2,13 +2,13 @@ import type { Permission } from '@kromatv/client/accounts';
 import type { MessageKey } from '@kromatv/i18n';
 import type { ModuleNav } from '@kromatv/module-sdk';
 import type { IconName } from '@kromatv/ui/kit';
-import type { RoutePath } from '#web/shared/ui/route-link.component';
+import type { AdminPath } from '#admin/admin-platform';
 
 /** One console page. `cap: null` is visible to any admin (the read-only
  *  dashboard panels); otherwise the page needs that capability, or any one of
  *  a list of them, mirroring the server-side guards in `api/admin.rs`. */
 export interface AdminNavItem {
-  to: RoutePath;
+  to: AdminPath;
   labelKey: MessageKey;
   cap: Permission | readonly Permission[] | null;
   icon: IconName;

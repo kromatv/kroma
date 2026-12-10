@@ -4,7 +4,7 @@ import {
   historyRequest,
   historySort,
   validateHistorySearch,
-} from './history-query';
+} from '#admin/history-query';
 
 describe("the watch history's address", () => {
   it('asks for everything the log holds when no window is named', () => {

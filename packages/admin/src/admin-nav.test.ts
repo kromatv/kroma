@@ -1,7 +1,7 @@
 import type { Permission } from '@kromatv/client/accounts';
 import type { ModuleNav } from '@kromatv/module-sdk';
 import { describe, expect, it } from 'vitest';
-import { ADMIN_HOME, adminNavSections, NAV_GROUPS } from './admin-nav';
+import { ADMIN_HOME, adminNavSections, NAV_GROUPS } from '#admin/admin-nav';
 
 const modulePage = (to: string, section?: string): ModuleNav => ({
   moduleId: 'tv.kroma.torrents',

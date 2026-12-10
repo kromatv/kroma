@@ -22,8 +22,10 @@ export const HISTORY_SORTS = [
 
 export type HistorySort = (typeof HISTORY_SORTS)[number];
 
+const SORT_NAMES: ReadonlySet<unknown> = new Set(HISTORY_SORTS);
+
 export function isHistorySort(value: unknown): value is HistorySort {
-  return (HISTORY_SORTS as readonly unknown[]).includes(value);
+  return SORT_NAMES.has(value);
 }
 
 export const HISTORY_RANGES = [
@@ -81,9 +83,9 @@ function daysIn(range: HistoryRange | undefined): number {
   return HISTORY_RANGES.find((option) => option.value === range)?.days ?? NO_WINDOW;
 }
 
-/** Page one is absent rather than `1`, so it does not round-trip into the url. */
-export function validateHistorySearch(params: Record<string, unknown>): HistorySearch {
-  const { library, user, item, range, sort, dir, page } = HistoryParams.parse(params);
+type HistoryParams = z.infer<typeof HistoryParams>;
+
+function namedIn({ library, user, item }: HistoryParams): HistorySearch {
   const search: HistorySearch = {};
   if (library) {
     search.library = LibraryId.parse(library);
@@ -94,6 +96,11 @@ export function validateHistorySearch(params: Record<string, unknown>): HistoryS
   if (item) {
     search.item = item;
   }
+  return search;
+}
+
+function shapedBy({ range, sort, dir, page }: HistoryParams): HistorySearch {
+  const search: HistorySearch = {};
   if (isHistoryRange(range)) {
     search.range = range;
   }
@@ -107,6 +114,12 @@ export function validateHistorySearch(params: Record<string, unknown>): HistoryS
     search.page = page;
   }
   return search;
+}
+
+/** Page one is absent rather than `1`, so it does not round-trip into the url. */
+export function validateHistorySearch(params: Record<string, unknown>): HistorySearch {
+  const parsed = HistoryParams.parse(params);
+  return { ...namedIn(parsed), ...shapedBy(parsed) };
 }
 
 /** The order the table draws: the one in the address, or the newest first. */

@@ -91,11 +91,17 @@ You can also pick it in the phone's own settings:
 
 ## Watch over your server
 
-If your account can manage the server, open **Account** > **Server**. You see
-who is watching and on which device, what the server is transcoding, its
-processor, memory and network use, and what was watched lately. Pull down to
-refresh it. A dashboard link to a page the app does not have yet, such as the
-playback history, opens that page of the server in the browser.
+If your account can manage the server, open **Account** > **Server**. It lists
+every page of the server console your account may open, grouped as on the web.
+
+- **Dashboard** shows who is watching and on which device, what the server is
+  transcoding, its processor, memory and network use, and what was watched
+  lately.
+- **Watch history** lists every play, filtered by library, member or period.
+  Tap a row to open the title.
+
+Pull down on either page to refresh it. A page the app does not have yet opens
+that page of the server in the browser.
 
 ## Next steps
 

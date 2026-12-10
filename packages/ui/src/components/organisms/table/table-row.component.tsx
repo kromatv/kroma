@@ -22,6 +22,9 @@ interface TableRowProps {
   asChild?: boolean;
   /** Paints the row as picked; the checkbox in it is what assistive tech hears. */
   selected?: boolean;
+  /** Under `asChild`, what a press does where the platform draws its own
+   *  pressable instead of the element: a phone, a television. */
+  onPress?: () => void;
   /** A DIRECT <Table.Cell> child per column. Under `asChild` it is instead the
    *  one element the row renders as, whose own children are the cells. */
   children?: ReactNode;
@@ -37,7 +40,7 @@ function hostOf(children: ReactNode): RowHost {
   return host;
 }
 
-function Row({ asChild = false, selected, children }: Readonly<TableRowProps>) {
+function Row({ asChild = false, selected, onPress, children }: Readonly<TableRowProps>) {
   const s = useStyles(sDefinition);
 
   const scope = useStyleScope();
@@ -61,7 +64,7 @@ function Row({ asChild = false, selected, children }: Readonly<TableRowProps>) {
     );
   }
   return (
-    <Focusable asChild states={ROW_STATES} style={paint}>
+    <Focusable asChild states={ROW_STATES} style={paint} onPress={onPress}>
       {cloneElement(host, { role: 'row', children: face })}
     </Focusable>
   );

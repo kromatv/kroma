@@ -11,10 +11,10 @@ import {
   titleLines,
   titlePage,
   watchedTime,
-} from '#web/features/admin/history-columns';
-import type { HistorySort } from '#web/features/admin/history-query';
-import { Pill } from '@kromatv/admin';
-import { RouteLink } from '#web/shared/ui/route-link.component';
+} from '#admin/history-columns';
+import type { HistorySort } from '#admin/history-query';
+import { AdminLink } from '#admin/admin-platform';
+import { Pill } from '#admin/pill.component';
 
 const ABSENT = '-';
 
@@ -149,17 +149,9 @@ function HistoryRow({ play, columns }: Readonly<HistoryRowProps>) {
     return <Table.Row>{cells}</Table.Row>;
   }
   return (
-    <Table.Row asChild>
-      {goes.page === 'show' ? (
-        <RouteLink to="/shows/$id" params={{ id: goes.id }}>
-          {cells}
-        </RouteLink>
-      ) : (
-        <RouteLink to="/movies/$id" params={{ id: goes.id }}>
-          {cells}
-        </RouteLink>
-      )}
-    </Table.Row>
+    <AdminLink to={goes.page === 'show' ? '/shows/$id' : '/movies/$id'} params={{ id: goes.id }}>
+      <Table.Row>{cells}</Table.Row>
+    </AdminLink>
   );
 }
 
@@ -172,22 +164,26 @@ interface HistoryTableProps {
   loaded: boolean;
 }
 
-export function HistoryTable({
+function HistoryHead({ columns }: Readonly<{ columns: readonly HistoryColumn[] }>) {
+  const t = useT();
+  return (
+    <Table.Header>
+      <Table.Row>
+        {columns.map((column) => (
+          <Table.Cell key={column.column}>{t(column.labelKey)}</Table.Cell>
+        ))}
+      </Table.Row>
+    </Table.Header>
+  );
+}
+
+function HistoryGrid({
   columns,
   plays,
   sort,
   onSortChange,
-  emptyKey,
-  loaded,
-}: Readonly<HistoryTableProps>) {
+}: Readonly<Omit<HistoryTableProps, 'emptyKey' | 'loaded'>>) {
   const t = useT();
-  if (loaded && plays.length === 0) {
-    return (
-      <EmptyState.Root icon="history">
-        <EmptyState.Title>{t(emptyKey)}</EmptyState.Title>
-      </EmptyState.Root>
-    );
-  }
   return (
     <Table.Root
       label={t('admin.historyScreen')}
@@ -198,13 +194,7 @@ export function HistoryTable({
       resizable
       autoSaveId={`kroma:admin-history:${columns.map((column) => column.column).join(',')}`}
     >
-      <Table.Header>
-        <Table.Row>
-          {columns.map((column) => (
-            <Table.Cell key={column.column}>{t(column.labelKey)}</Table.Cell>
-          ))}
-        </Table.Row>
-      </Table.Header>
+      <HistoryHead columns={columns} />
       <Table.Body>
         {plays.map((play) => (
           <HistoryRow key={play.id} play={play} columns={columns} />
@@ -212,4 +202,16 @@ export function HistoryTable({
       </Table.Body>
     </Table.Root>
   );
+}
+
+export function HistoryTable({ emptyKey, loaded, ...grid }: Readonly<HistoryTableProps>) {
+  const t = useT();
+  if (loaded && grid.plays.length === 0) {
+    return (
+      <EmptyState.Root icon="history">
+        <EmptyState.Title>{t(emptyKey)}</EmptyState.Title>
+      </EmptyState.Root>
+    );
+  }
+  return <HistoryGrid {...grid} />;
 }
