@@ -14,9 +14,7 @@ const BASE = 'http://kroma.test';
 export function offlineClient() {
   return createQueryClient({
     baseUrl: BASE,
-    fetch: async () => {
-      throw new Error('offline');
-    },
+    fetch: () => Promise.reject(new Error('offline')),
   });
 }
 
