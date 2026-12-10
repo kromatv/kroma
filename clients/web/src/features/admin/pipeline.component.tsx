@@ -9,13 +9,7 @@ import { PipelineFilters } from '#web/features/admin/pipeline-filters.component'
 import { PipelineFooter } from '#web/features/admin/pipeline-footer.component';
 import { ElementRowView } from '#web/features/admin/pipeline-row.component';
 import { PageHeader, useCap, usePoll } from '#web/features/admin/shell';
-import {
-  ConsoleSearch,
-  ConsoleSummary,
-  ConsoleToast,
-  useConsoleToast,
-  useThrottledReload,
-} from '#web/features/admin/table-console';
+import { ConsoleSearch, ConsoleSummary, flash, useThrottledReload } from '@kromatv/admin';
 import { useAuth } from '#web/shared/lib/auth';
 
 const PER_PAGE = 30;
@@ -39,7 +33,6 @@ export function PipelinePage() {
   const openEl = useRef<ElementRow | null>(null);
   const [busy, setBusy] = useState(false);
   const [paused, setPaused] = useState(false);
-  const { toast, flash } = useConsoleToast();
 
   useEffect(() => {
     const h = setTimeout(() => {
@@ -202,8 +195,6 @@ export function PipelinePage() {
           />
         ) : null}
       </Table.Root>
-
-      <ConsoleToast toast={toast} />
     </>
   );
 }

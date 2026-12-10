@@ -13,13 +13,7 @@ import { useState } from 'react';
 import { NewRequestDialog } from '#web/features/admin/request-new-dialog.component';
 import { RequestRowView } from '#web/features/admin/request-row.component';
 import { useCap, usePoll } from '#web/features/admin/shell';
-import {
-  Chip,
-  ConsoleSearch,
-  ConsoleToast,
-  useConsoleToast,
-  useThrottledReload,
-} from '#web/features/admin/table-console';
+import { Chip, ConsoleSearch, flash, useThrottledReload } from '@kromatv/admin';
 import { useAuth } from '#web/shared/lib/auth';
 import { TableSkeleton } from '#web/shared/ui';
 
@@ -46,7 +40,6 @@ export function RequestsQueue() {
   const [bucket, setBucket] = useState('pending');
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
-  const { toast, flash } = useConsoleToast();
 
   const { data, reload } = usePoll(
     ['admin', 'requests', 'all'],
@@ -184,7 +177,6 @@ export function RequestsQueue() {
           void navigate({ to: '/admin/requests/$id', params: { id } });
         }}
       />
-      <ConsoleToast toast={toast} />
     </>
   );
 }

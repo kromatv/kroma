@@ -18,16 +18,22 @@ export function offlineClient() {
   });
 }
 
+function asked(input: RequestInfo | URL, init?: RequestInit): { method: string; path: string } {
+  const request = input instanceof Request ? input : new Request(input, init);
+  return {
+    method: request.method,
+    path: new URL(request.url).pathname.replace(/^\/api/, ''),
+  };
+}
+
 /** A signed-in client whose server answers each path from `answers`, and
- *  anything else with a 404. */
-export function answeringClient(answers: Readonly<Record<string, unknown>>) {
+ *  anything else with a 404. Each request lands in `heard` as `METHOD /path`. */
+export function answeringClient(answers: Readonly<Record<string, unknown>>, heard: string[] = []) {
   return createQueryClient({
     baseUrl: BASE,
-    fetch: (input: RequestInfo | URL) => {
-      const path = new URL(input instanceof Request ? input.url : input).pathname.replace(
-        /^\/api/,
-        '',
-      );
+    fetch: (input: RequestInfo | URL, init?: RequestInit) => {
+      const { method, path } = asked(input, init);
+      heard.push(`${method} ${path}`);
       const body = answers[path];
       return Promise.resolve(
         body === undefined ? Response.json({}, { status: 404 }) : Response.json(body),
