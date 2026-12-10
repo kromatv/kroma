@@ -106,6 +106,13 @@ pub fn frontend(state: &SharedState, id: &str) -> Option<kroma_module_supervisor
     supervisor(state).and_then(|s| s.frontend(id))
 }
 
+/// Hash every installed module's frontend ahead of the first module list.
+pub fn hash_frontends(state: &SharedState) {
+    if let Some(supervisor) = supervisor(state) {
+        supervisor.hash_frontends();
+    }
+}
+
 /// The backend behavior for a module id, if it has any (for the enable/disable
 /// lifecycle driven by the admin toggle).
 pub fn find_server(id: &str) -> Option<&'static dyn ServerModule<SharedState>> {
@@ -435,6 +442,8 @@ mod gate_tests {
         assert!(installed_ids(&state).is_empty());
         assert!(icon(&state, "tv.kroma.indexer").is_none());
         assert!(find_server("tv.kroma.indexer").is_none());
+        hash_frontends(&state);
+        assert!(frontend(&state, "tv.kroma.indexer").is_none());
         apply_enabled_states(&state).await;
     }
 
@@ -502,6 +511,23 @@ mod gate_tests {
     fn a_module_json_that_is_not_a_manifest_is_skipped_rather_than_blanking_the_list() {
         let (state, _dir) = state_with_installed_modules();
         assert!(!manifests(&state).iter().any(|m| m.id == "tv.kroma.broken"));
+    }
+
+    #[test]
+    fn an_installed_frontend_is_hashed_ahead_and_answered_from_memory() {
+        let (state, dir) = state_with_installed_modules();
+        let frontend_dir = dir
+            .path()
+            .join(kroma_module_supervisor::INSTALLED_DIR)
+            .join("tv.kroma.notes")
+            .join("fe");
+        std::fs::create_dir_all(&frontend_dir).unwrap();
+        std::fs::write(frontend_dir.join("remoteEntry.js"), "export default 1;").unwrap();
+
+        hash_frontends(&state);
+        std::fs::remove_dir_all(&frontend_dir).unwrap();
+
+        assert!(frontend(&state, "tv.kroma.notes").is_some());
     }
 
     #[test]

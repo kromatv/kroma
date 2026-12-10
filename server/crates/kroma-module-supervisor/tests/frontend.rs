@@ -8,6 +8,13 @@ fn manifest() -> String {
     current(r#""id": "com.example.demo", "name": "Demo", "version": "1.0.0", "library": true"#)
 }
 
+fn frontend_dir(data_dir: &std::path::Path) -> std::path::PathBuf {
+    data_dir
+        .join(kroma_module_supervisor::INSTALLED_DIR)
+        .join(ID)
+        .join("fe")
+}
+
 fn bundle(files: &[(&str, &str)]) -> Vec<u8> {
     let manifest = manifest();
     let mut all = vec![("module.json", manifest.as_str())];
@@ -112,4 +119,32 @@ fn an_uninstalled_module_has_no_frontend_left() {
     sup.uninstall(ID).unwrap();
 
     assert_eq!(sup.frontend(ID), None);
+}
+
+#[test]
+fn a_frontend_once_hashed_is_answered_without_looking_at_its_files() {
+    let scratch = temp_modules_dir("fe-held");
+    let sup = supervisor(scratch.path(), "0.1.4");
+    sup.install(&bundle(&[("fe/remoteEntry.js", "1")]), None, uploaded())
+        .unwrap();
+    let hashed = sup.frontend(ID).unwrap();
+
+    std::fs::remove_dir_all(frontend_dir(scratch.path())).unwrap();
+    let held = sup.frontend(ID);
+
+    assert_eq!(held, Some(hashed));
+}
+
+#[test]
+fn every_installed_frontend_can_be_hashed_ahead_of_the_first_ask() {
+    let scratch = temp_modules_dir("fe-ahead");
+    let sup = supervisor(scratch.path(), "0.1.4");
+    sup.install(&bundle(&[("fe/remoteEntry.js", "1")]), None, uploaded())
+        .unwrap();
+
+    sup.hash_frontends();
+    std::fs::remove_dir_all(frontend_dir(scratch.path())).unwrap();
+    let held = sup.frontend(ID);
+
+    assert!(held.is_some_and(|frontend| frontend.revision.len() == 16));
 }
