@@ -14,7 +14,9 @@ const BASE = 'http://kroma.test';
 export function offlineClient() {
   return createQueryClient({
     baseUrl: BASE,
-    fetch: async () => Promise.reject(new Error('offline')),
+    fetch: async () => {
+      throw new Error('offline');
+    },
   });
 }
 
@@ -23,13 +25,15 @@ export function offlineClient() {
 export function answeringClient(answers: Readonly<Record<string, unknown>>) {
   return createQueryClient({
     baseUrl: BASE,
-    fetch: async (input: RequestInfo | URL) => {
+    fetch: (input: RequestInfo | URL) => {
       const path = new URL(input instanceof Request ? input.url : input).pathname.replace(
         /^\/api/,
         '',
       );
       const body = answers[path];
-      return body === undefined ? Response.json({}, { status: 404 }) : Response.json(body);
+      return Promise.resolve(
+        body === undefined ? Response.json({}, { status: 404 }) : Response.json(body),
+      );
     },
   });
 }
