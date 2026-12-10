@@ -915,7 +915,6 @@
         "clients/web/src/features/requests/use-missing-actions.hook.ts",
         "clients/web/src/modules/host.hook.ts",
         "clients/web/src/modules/module-host-provider.component.tsx",
-        "clients/web/src/modules/module-route-outlet.component.tsx",
         "clients/web/src/modules/remotes.ts",
         "clients/web/src/routes/__root.tsx",
         "clients/web/src/routes/_app.genres.$id.tsx",

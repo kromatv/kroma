@@ -39,7 +39,14 @@ export default defineModule({
   `section` and `path`, so the page and its link cannot disagree.
 - `section` picks where the link goes. An admin group is `management`,
   `media`, `acquisition`, `system` or `maintenance`, or `admin` for the
-  general one. `library` puts it in the main sidebar.
+  general one. `library` puts it in the main sidebar, under Your space, for
+  every account.
+- A page in an admin group reaches the module's routes at
+  `/api/admin/m/<id>`, which only an admin reaches. A `library` page reaches
+  them at `/api/module/<id>`, which any signed-in account reaches, so each
+  route checks who calls it: take the `User` and keep what it reads and
+  writes to that account. A server from 0.1.40 renders a `library` page this
+  way.
 - `label` is a key of the module's `locales/`.
 - `icon` is a name from
   [`module-icons.ts`](../../clients/web/src/modules/module-icons.ts).

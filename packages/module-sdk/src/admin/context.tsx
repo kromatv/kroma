@@ -7,6 +7,7 @@
 
 import type { KromaClient } from '@kromatv/client';
 import type { User } from '@kromatv/client/accounts';
+import type { ModuleMount } from '@kromatv/client/modules';
 import { createContext, type ReactNode, useContext } from 'react';
 
 export interface AdminHostValue {
@@ -18,6 +19,10 @@ export interface AdminHostValue {
    *  is not a module's to know, but a module page listing files has every
    *  reason to offer it. Absent on a shell that has no such dialog. */
   openMediaInfo?: (itemId: string, title: string) => void;
+  /** Where a module page reaches its own routes: the admin mount unless the
+   *  shell renders module pages to any signed-in account, which passes
+   *  `account`. */
+  moduleMount?: ModuleMount;
 }
 
 const AdminHostContext = createContext<AdminHostValue | null>(null);

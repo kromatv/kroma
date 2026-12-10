@@ -26,9 +26,16 @@ export interface ModuleApi {
   ): Promise<z.output<S>>;
 }
 
-/** Bind `ctx` to the admin mount of module `id`. */
-export function moduleApi(ctx: RequestContext, id: ModuleId): ModuleApi {
-  const at = (path: string) => `/admin/m/${encodeURIComponent(id)}${path}`;
+/** Where a module's routes are reached. `admin` is `/api/admin/m/<id>`, which
+ *  only an admin reaches. `account` is `/api/module/<id>`, which any signed-in
+ *  account reaches, and where the module checks who may call each route. */
+export type ModuleMount = 'admin' | 'account';
+
+const MOUNTS: Readonly<Record<ModuleMount, string>> = { admin: '/admin/m', account: '/module' };
+
+/** Bind `ctx` to the routes of module `id` at `mount`. */
+export function moduleApi(ctx: RequestContext, id: ModuleId, mount: ModuleMount): ModuleApi {
+  const at = (path: string) => `${MOUNTS[mount]}/${encodeURIComponent(id)}${path}`;
   const send = (verb: 'post' | 'put') => (path: string, body?: unknown, response?: z.ZodType) =>
     response ? ctx[verb](at(path), response, { body }) : ctx[verb](at(path), { body });
   return {
