@@ -1,9 +1,15 @@
+export type { AdminNavGroup, AdminNavItem, AdminNavSection } from './admin-nav';
+export { ADMIN_HOME, adminNavSections, NAV_GROUPS } from './admin-nav';
 export type { AdminPath, AdminPlatform, AdminSearchValue, AdminTarget } from './admin-platform';
 export { AdminLink, useAdminPlatform } from './admin-platform';
 export { targetHref } from './admin-target';
 export type { ConsoleProviderProps } from './console-provider.component';
+export { ConsoleMenu } from './console-menu.component';
 export { ConsoleModalHosts, ConsoleProvider } from './console-provider.component';
 export { DashboardScreen } from './dashboard.component';
+export { HistoryScreen } from './history.component';
+export type { HistorySearch } from './history-query';
+export { validateHistorySearch } from './history-query';
 export type { LibraryFilter, LibraryKind, LibrarySort } from './monitoring-index-model';
 export { filterLibrary, heldRatio, LibraryState, titleKey } from './monitoring-index-model';
 export { Pill, PillDot } from './pill.component';

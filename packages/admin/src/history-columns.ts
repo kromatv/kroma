@@ -1,7 +1,7 @@
 import type { PlayEntry } from '@kromatv/client/admin';
 import type { MessageKey } from '@kromatv/i18n';
 import type { TableColumn } from '@kromatv/ui/kit';
-import type { HistorySort } from '#web/features/admin/history-query';
+import type { HistorySort } from '#admin/history-query';
 
 export interface HistoryColumn extends TableColumn {
   column: HistorySort;

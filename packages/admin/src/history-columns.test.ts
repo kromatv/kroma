@@ -7,8 +7,8 @@ import {
   kindKey,
   titleLines,
   titlePage,
-} from './history-columns';
-import { HISTORY_SORTS } from './history-query';
+} from '#admin/history-columns';
+import { HISTORY_SORTS } from '#admin/history-query';
 
 const play = (fields: Partial<PlayEntry>): PlayEntry => ({
   id: 'p1',

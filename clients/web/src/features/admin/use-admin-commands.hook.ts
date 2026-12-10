@@ -3,7 +3,7 @@ import { type ModuleNav, moduleIconUrl } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { toast } from '@kromatv/ui/kit';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ADMIN_HOME, adminNavSections } from '#web/features/admin/admin-nav';
+import { ADMIN_HOME, adminNavSections } from '@kromatv/admin';
 import { isAnyAdmin } from '#web/features/admin/hooks';
 import type { AdminModule } from '#web/features/admin/module-api';
 import { useModuleActions } from '#web/features/admin/use-module-actions.hook';

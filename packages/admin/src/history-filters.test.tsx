@@ -3,11 +3,11 @@
 import { UserId } from '@kromatv/client/accounts';
 import type { AdminUser } from '@kromatv/client/admin';
 import { LibraryId } from '@kromatv/client/media';
-import { I18nProvider } from '@kromatv/ui';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { HistoryFilters } from '#web/features/admin/history-filters.component';
-import type { HistorySearch } from '#web/features/admin/history-query';
+import { ConsoleStage } from '#admin/console.fixture';
+import { HistoryFilters } from '#admin/history-filters.component';
+import type { HistorySearch } from '#admin/history-query';
 
 const LIBRARIES = [
   { id: LibraryId.parse('nas-films'), name: 'Films' },
@@ -34,7 +34,7 @@ const USERS: AdminUser[] = [
 function mount(search: HistorySearch, pinnedTitle: string | null = null) {
   const onSearchChange = vi.fn();
   render(
-    <I18nProvider locale="en">
+    <ConsoleStage>
       <HistoryFilters
         search={search}
         libraries={LIBRARIES}
@@ -42,7 +42,7 @@ function mount(search: HistorySearch, pinnedTitle: string | null = null) {
         pinnedTitle={pinnedTitle}
         onSearchChange={onSearchChange}
       />
-    </I18nProvider>,
+    </ConsoleStage>,
   );
   return onSearchChange;
 }

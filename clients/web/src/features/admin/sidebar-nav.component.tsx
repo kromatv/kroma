@@ -2,7 +2,7 @@ import { hasPermission } from '@kromatv/client/accounts';
 import type { ModuleNav } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { Badge, Sidebar } from '@kromatv/ui/kit';
-import { ADMIN_HOME, type AdminNavSection, adminNavSections } from '#web/features/admin/admin-nav';
+import { ADMIN_HOME, type AdminNavSection, adminNavSections } from '@kromatv/admin';
 import { usePoll } from '#web/features/admin/hooks';
 import { useModuleNavAll } from '#web/modules/module-host-provider.component';
 import { resolveModuleIcon } from '#web/modules/module-icons';

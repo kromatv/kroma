@@ -4,7 +4,7 @@ import type { ModuleNav } from '@kromatv/module-sdk';
 import { cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CommandDef } from '#web/shared/lib/command-menu';
-import { NAV_GROUPS } from './admin-nav';
+import { NAV_GROUPS } from '@kromatv/admin';
 import { useAdminCommands } from './use-admin-commands.hook';
 
 const mocks = vi.hoisted(() => ({
