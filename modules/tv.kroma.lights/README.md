@@ -78,6 +78,12 @@ cinema rules are a set ready to use: 10% when the title starts, 40% on pause,
 back to 10% when it resumes, a 30-second rise to 60% through the credits, and
 full at the end. A television plays its room's rules, so it needs a room.
 
+The page takes an account through three steps: pair the bridge, give each
+television a room, then choose what the lights of each room do. Each room
+lists the six moments of a title with what its lights do at each; setting a
+moment on the page replaces what it did, and a room with no rule yet is
+offered the cinema rules.
+
 ## MQTT
 
 For an account that manages the server, with **MQTT broker** set, such as `mqtt://homeassistant.local:1883`, each event

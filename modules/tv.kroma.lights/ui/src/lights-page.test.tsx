@@ -28,6 +28,7 @@ const unpaired = (answers: Answers) =>
     'GET /automation': NOTHING_SET,
     'GET /hue/bridge': null,
     'GET /hue/televisions': [],
+    'GET /rules': [],
     ...answers,
   });
 
@@ -50,14 +51,14 @@ async function renderPage(host: ModuleHost) {
   return host;
 }
 
-function save(which: 'room' | 'automation'): HTMLElement {
-  const button = screen
-    .getAllByRole('button', { name: 'lights.save' })
-    .at(which === 'room' ? 0 : -1);
-  if (!button) {
-    throw new Error(`no ${which} save button`);
-  }
-  return button;
+function openAutomation() {
+  inputHost.clearPressGuard();
+  fireEvent.click(screen.getByRole('button', { name: 'lights.automationOpen' }));
+}
+
+function saveAutomation() {
+  inputHost.clearPressGuard();
+  fireEvent.click(screen.getByRole('button', { name: 'lights.save' }));
 }
 
 beforeEach(() => {
@@ -73,11 +74,44 @@ describe('LightsPage', () => {
     expect(screen.getByText('lights.noDevices')).toBeTruthy();
   });
 
+  it('points a new account at the first of the three steps', async () => {
+    await renderPage(unpaired({ 'GET /devices': [] }));
+
+    expect(screen.getByText('lights.intro.todo')).toBeTruthy();
+    expect(screen.getByText('lights.progress {"step":1}')).toBeTruthy();
+    expect(screen.getByText('lights.roomsLocked')).toBeTruthy();
+  });
+
+  it('says all is ready once a room has a rule', async () => {
+    await renderPage(
+      unpaired({
+        'GET /hue/bridge': { id: 'b1', name: 'Hue Bridge', address: '192.168.1.20' },
+        'GET /hue/groups': { reachable: true, groups: [] },
+        'GET /devices': [{ ...SALON, room: 'Salon' }],
+        'GET /rules': [
+          {
+            id: 1,
+            room: 'Salon',
+            event: 'started',
+            light: 'g1',
+            lightName: 'Salon',
+            brightness: 10,
+            seconds: 3,
+          },
+        ],
+      }),
+    );
+
+    expect(screen.getByText('lights.intro.ready')).toBeTruthy();
+    expect(screen.getByText('lights.ready')).toBeTruthy();
+  });
+
   it('gives a television the room typed for it', async () => {
     const host = await renderPage(unpaired({ 'GET /devices': [SALON], 'PUT /devices/room': null }));
 
+    expect(screen.queryByRole('button', { name: 'lights.save' })).toBeNull();
     fireEvent.change(screen.getByLabelText('lights.room'), { target: { value: 'Salon' } });
-    fireEvent.click(save('room'));
+    fireEvent.click(screen.getByRole('button', { name: 'lights.save' }));
 
     await waitFor(() =>
       expect(host.requests).toContainEqual({
@@ -99,6 +133,7 @@ describe('LightsPage', () => {
       }),
     );
 
+    openAutomation();
     fireEvent.click(screen.getByRole('button', { name: 'lights.rehearse' }));
 
     expect(await screen.findByText('lights.delivered {"to":"lights.homeAssistant"}')).toBeTruthy();
@@ -109,6 +144,7 @@ describe('LightsPage', () => {
   it('asks for a webhook when none is set', async () => {
     await renderPage(unpaired({ 'GET /devices': [], 'POST /rehearse': [] }));
 
+    openAutomation();
     fireEvent.click(screen.getByRole('button', { name: 'lights.rehearse' }));
 
     expect(await screen.findByText('lights.noDestination')).toBeTruthy();
@@ -125,10 +161,12 @@ describe('LightsPage, home automation', () => {
       }),
     );
 
+    expect(screen.getByText('lights.automationSet {"names":"lights.mqttTitle"}')).toBeTruthy();
+    openAutomation();
     fireEvent.change(screen.getByLabelText('settings.homeAssistantUrl'), {
       target: { value: 'http://homeassistant.local:8123/api/webhook/kroma' },
     });
-    fireEvent.click(save('automation'));
+    saveAutomation();
 
     expect(screen.getByText('lights.passwordKept')).toBeTruthy();
     await waitFor(() =>
@@ -151,6 +189,7 @@ describe('LightsPage, home automation', () => {
     await renderPage(unpaired({ 'GET /devices': [], 'GET /account': { serverNetwork: false } }));
 
     expect(screen.getByText('lights.publicOnly')).toBeTruthy();
+    openAutomation();
     expect(screen.getByText('lights.homeAssistantPublicHelp')).toBeTruthy();
     expect(screen.queryByLabelText('settings.mqttBroker')).toBeNull();
   });
@@ -164,10 +203,11 @@ describe('LightsPage, home automation', () => {
       }),
     );
 
+    openAutomation();
     fireEvent.change(screen.getByLabelText('settings.webhookUrl'), {
       target: { value: 'http://192.168.1.4/hook' },
     });
-    fireEvent.click(save('automation'));
+    saveAutomation();
 
     expect(await screen.findByText('lights.localAddress')).toBeTruthy();
   });

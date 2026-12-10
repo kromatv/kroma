@@ -27,6 +27,10 @@ function click(element: HTMLElement) {
 }
 
 function typeAddress() {
+  const byAddress = screen.queryByRole('button', { name: 'lights.byAddress' });
+  if (byAddress) {
+    click(byAddress);
+  }
   fireEvent.change(screen.getByLabelText('lights.bridgeAddress'), {
     target: { value: '192.168.1.20' },
   });
@@ -64,7 +68,7 @@ describe('HuePairing, on this server network', () => {
     const host = await render({ 'POST /hue/bridge': BRIDGE });
 
     typeAddress();
-    click(screen.getByRole('button', { name: 'lights.pair' }));
+    click(screen.getByRole('button', { name: 'lights.connect' }));
 
     await waitFor(() =>
       expect(host.requests).toContainEqual({
@@ -78,7 +82,7 @@ describe('HuePairing, on this server network', () => {
     await render({ 'POST /hue/bridge': new Error('lights.pressLinkButton') });
 
     typeAddress();
-    click(screen.getByRole('button', { name: 'lights.pair' }));
+    click(screen.getByRole('button', { name: 'lights.connect' }));
 
     expect(await screen.findByText('lights.pressLinkButton')).toBeTruthy();
   });
@@ -90,7 +94,8 @@ describe('HuePairing, on this server network', () => {
     });
 
     click(screen.getByRole('button', { name: 'lights.search' }));
-    click(await screen.findByRole('button', { name: 'lights.pairAt {"address":"192.168.1.20"}' }));
+    expect(await screen.findByText('lights.foundBridge')).toBeTruthy();
+    click(screen.getByRole('button', { name: 'lights.connect' }));
 
     await waitFor(() =>
       expect(host.requests).toContainEqual({
@@ -108,6 +113,16 @@ describe('HuePairing, on this server network', () => {
     expect(await screen.findByText('lights.noneFound')).toBeTruthy();
   });
 
+  it('keeps the address field folded until asked for', async () => {
+    await render({});
+
+    expect(screen.queryByLabelText('lights.bridgeAddress')).toBeNull();
+    click(screen.getByRole('button', { name: 'lights.byAddress' }));
+
+    expect(screen.getByLabelText('lights.bridgeAddress')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'lights.byAddress' })).toBeNull();
+  });
+
   it('says how to reach another home while no television listens', async () => {
     await render({});
 
@@ -121,7 +136,7 @@ describe('HuePairing, through a television', () => {
     const host = await throughTheSalon({ 'POST /hue/bridge': BRIDGE });
 
     typeAddress();
-    click(screen.getByRole('button', { name: 'lights.pair' }));
+    click(screen.getByRole('button', { name: 'lights.connect' }));
 
     expect(screen.getByText('lights.throughHint {"television":"Salon TV"}')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'lights.search' })).toBeNull();
@@ -137,7 +152,7 @@ describe('HuePairing, through a television', () => {
     await throughTheSalon({ 'POST /hue/bridge': new Error('lights.televisionDeclined') });
 
     typeAddress();
-    click(screen.getByRole('button', { name: 'lights.pair' }));
+    click(screen.getByRole('button', { name: 'lights.connect' }));
 
     expect(await screen.findByText('lights.televisionDeclined')).toBeTruthy();
   });
@@ -163,7 +178,7 @@ describe('HuePairing, for an account that does not manage the server', () => {
       screen.getByRole('option', { name: 'lights.throughTelevision {"television":"Salon TV"}' }),
     );
     typeAddress();
-    click(screen.getByRole('button', { name: 'lights.pair' }));
+    click(screen.getByRole('button', { name: 'lights.connect' }));
 
     expect(screen.queryByRole('button', { name: 'lights.search' })).toBeNull();
     await waitFor(() =>

@@ -1,6 +1,17 @@
 import { type ModuleMutation, useT } from '@kromatv/module-sdk';
-import { Box, Button, Callout, Field, Select, Surface, Text } from '@kromatv/ui/kit';
-import { useState } from 'react';
+import {
+  Box,
+  Button,
+  Callout,
+  Field,
+  Icon,
+  IconWell,
+  Row,
+  Select,
+  Surface,
+  Text,
+} from '@kromatv/ui/kit';
+import { type ReactNode, useState } from 'react';
 import {
   type Address,
   type Bridge,
@@ -11,6 +22,7 @@ import {
   useTelevisions,
 } from './api.gen';
 import { pairingProblem } from './pairing-problem';
+import { Placeholder } from './placeholder.component';
 
 type Pair = ModuleMutation<Address, Bridge>;
 
@@ -28,7 +40,6 @@ function useReach({ serverNetwork }: Readonly<{ serverNetwork: boolean }>) {
  * network of its home, or on this server's network for an account that
  * manages the server. */
 export function HuePairing({ serverNetwork }: Readonly<{ serverNetwork: boolean }>) {
-  const t = useT();
   const pair = usePair();
   const { televisions, through, television, pick } = useReach({ serverNetwork });
 
@@ -36,44 +47,79 @@ export function HuePairing({ serverNetwork }: Readonly<{ serverNetwork: boolean 
     return <NoTelevision />;
   }
   return (
-    <Surface elevated border="border" pad="none" px={22} py={20}>
-      <Text variant="meta" color="textDim" mb={16}>
-        {television
-          ? t('lights.throughHint', { television: television.name })
-          : t('lights.pairHint')}
-      </Text>
-      <ReachPicker
-        televisions={televisions}
-        through={through}
-        onPick={pick}
-        serverNetwork={serverNetwork}
-      />
-      {television ? null : <BridgeSearch pair={pair} />}
-      <AddressForm pair={pair} television={television?.id} />
-      {pair.error ? <PairingError error={pair.error} /> : null}
+    <Surface elevated pad="none" px={24} py={22}>
+      <Box gap={20}>
+        <PressTheButton television={television?.name} />
+        {television ? (
+          <AddressForm pair={pair} television={television.id} />
+        ) : (
+          <FromServer pair={pair} />
+        )}
+        {pair.error ? <PairingError error={pair.error} /> : null}
+        <ReachPicker
+          televisions={televisions}
+          through={through}
+          onPick={pick}
+          serverNetwork={serverNetwork}
+        />
+      </Box>
     </Surface>
+  );
+}
+
+function PressTheButton({ television }: Readonly<{ television?: string }>) {
+  const t = useT();
+  return (
+    <Row gap={16} align="flex-start">
+      <IconWell name="hand-click" tone="accent" />
+      <Box flex={1} gap={4}>
+        <Text variant="cardTitle">{t('lights.pressTitle')}</Text>
+        <Text variant="meta" color="textMuted">
+          {television ? t('lights.throughHint', { television }) : t('lights.pairHint')}
+        </Text>
+      </Box>
+    </Row>
+  );
+}
+
+function FromServer({ pair }: Readonly<{ pair: Pair }>) {
+  const t = useT();
+  const [typing, setTyping] = useState(false);
+
+  return (
+    <>
+      <BridgeSearch pair={pair}>
+        {typing ? null : (
+          <Button
+            label={t('lights.byAddress')}
+            icon="keyboard"
+            variant="ghost"
+            onPress={() => setTyping(true)}
+          />
+        )}
+      </BridgeSearch>
+      {typing ? <AddressForm pair={pair} /> : null}
+    </>
   );
 }
 
 function NoTelevision() {
   const t = useT();
   return (
-    <Surface elevated border="border" pad="none" px={22} py={20}>
-      <Text variant="meta" color="textDim">
-        {t('lights.noTelevision')}
-      </Text>
-    </Surface>
+    <Placeholder
+      icon="device-tv"
+      title={t('lights.noTelevisionTitle')}
+      hint={t('lights.noTelevision')}
+    />
   );
 }
 
 function PairingError({ error }: Readonly<{ error: string }>) {
   const t = useT();
   return (
-    <Box mt={12}>
-      <Callout.Root tone="danger">
-        <Callout.Title>{t(pairingProblem(error))}</Callout.Title>
-      </Callout.Root>
-    </Box>
+    <Callout.Root tone="danger">
+      <Callout.Title>{t(pairingProblem(error))}</Callout.Title>
+    </Callout.Root>
   );
 }
 
@@ -88,9 +134,14 @@ function ReachPicker(reach: Reach) {
   const t = useT();
   if (reach.televisions.length === 0) {
     return (
-      <Text variant="meta" color="textDim" mb={16}>
-        {t('lights.farHint')}
-      </Text>
+      <Row gap={10} align="flex-start">
+        <Icon name="info-circle" size={16} color="textDim" />
+        <Box flex={1}>
+          <Text variant="meta" color="textDim">
+            {t('lights.farHint')}
+          </Text>
+        </Box>
+      </Row>
     );
   }
   return <ReachSelect {...reach} />;
@@ -99,7 +150,7 @@ function ReachPicker(reach: Reach) {
 function ReachSelect({ televisions, through, onPick, serverNetwork }: Reach) {
   const t = useT();
   return (
-    <Field.Root label={t('lights.reachFrom')} size="sm" mb={16}>
+    <Field.Root label={t('lights.reachFrom')} size="sm">
       <Select.Root label={t('lights.reachFrom')} value={through} onValueChange={onPick}>
         <Select.Trigger size="sm" block />
         {serverNetwork ? <Select.Item value={SERVER} label={t('lights.fromServer')} /> : null}
@@ -115,7 +166,7 @@ function ReachSelect({ televisions, through, onPick, serverNetwork }: Reach) {
   );
 }
 
-function BridgeSearch({ pair }: Readonly<{ pair: Pair }>) {
+function BridgeSearch({ pair, children }: Readonly<{ pair: Pair; children: ReactNode }>) {
   const t = useT();
   const search = useSearch();
   const [found, setFound] = useState<readonly Found[]>();
@@ -126,14 +177,15 @@ function BridgeSearch({ pair }: Readonly<{ pair: Pair }>) {
 
   return (
     <>
-      <Button
-        label={search.busy ? t('lights.searching') : t('lights.search')}
-        icon="search"
-        variant="glass"
-        size="sm"
-        onPress={() => void look()}
-        disabled={search.busy}
-      />
+      <Row gap={8} align="center" wrap>
+        <Button
+          label={search.busy ? t('lights.searching') : t('lights.search')}
+          icon="search"
+          onPress={() => void look()}
+          disabled={search.busy}
+        />
+        {children}
+      </Row>
       {found ? <FoundBridges found={found} pair={pair} /> : null}
     </>
   );
@@ -143,22 +195,30 @@ function FoundBridges({ found, pair }: Readonly<{ found: readonly Found[]; pair:
   const t = useT();
   if (found.length === 0) {
     return (
-      <Text variant="meta" color="warning" mt={12}>
+      <Text variant="meta" color="warning">
         {t('lights.noneFound')}
       </Text>
     );
   }
   return found.map((bridge) => (
-    <Box key={bridge.id} mt={12}>
-      <Button
-        label={t('lights.pairAt', { address: bridge.address })}
-        icon="link"
-        variant="glass"
-        size="sm"
-        onPress={() => void pair.run({ address: bridge.address })}
-        disabled={pair.busy}
-      />
-    </Box>
+    <Surface key={bridge.id} tone="raised" pad="sm">
+      <Row gap={14} align="center">
+        <IconWell name="router" size="sm" />
+        <Box flex={1} gap={2}>
+          <Text variant="label">{t('lights.foundBridge')}</Text>
+          <Text variant="meta" color="textDim">
+            {bridge.address}
+          </Text>
+        </Box>
+        <Button
+          label={t('lights.connect')}
+          icon="link"
+          size="sm"
+          onPress={() => void pair.run({ address: bridge.address })}
+          disabled={pair.busy}
+        />
+      </Row>
+    </Surface>
   ));
 }
 
@@ -168,24 +228,23 @@ function AddressForm({ pair, television }: Readonly<{ pair: Pair; television?: s
   const asked: Address = television ? { address, television } : { address };
 
   return (
-    <>
-      <Field.Root
-        label={t('lights.bridgeAddress')}
-        value={address}
-        onValueChange={setAddress}
-        mt={16}
-        mb={12}
-      >
-        <Field.Input />
-      </Field.Root>
-      <Button
-        label={pair.busy ? t('lights.pairing') : t('lights.pair')}
-        icon="link"
-        variant="glass"
-        size="sm"
-        onPress={() => void pair.run(asked)}
-        disabled={pair.busy || address.trim() === ''}
-      />
-    </>
+    <Box gap={8}>
+      <Row gap={12} align="flex-end" wrap>
+        <Box flex={1} minW={220}>
+          <Field.Root label={t('lights.bridgeAddress')} value={address} onValueChange={setAddress}>
+            <Field.Input />
+          </Field.Root>
+        </Box>
+        <Button
+          label={pair.busy ? t('lights.pairing') : t('lights.connect')}
+          icon="link"
+          onPress={() => void pair.run(asked)}
+          disabled={pair.busy || address.trim() === ''}
+        />
+      </Row>
+      <Text variant="meta" color="textDim">
+        {t('lights.bridgeAddressHint')}
+      </Text>
+    </Box>
   );
 }
