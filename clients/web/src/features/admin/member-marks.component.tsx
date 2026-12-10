@@ -1,7 +1,7 @@
 import type { AdminUser } from '@kromatv/client/admin';
 import { useT } from '@kromatv/ui';
 import { KidsMark } from '@kromatv/ui/kit';
-import { Pill } from '#web/features/admin/pill.component';
+import { Pill } from '@kromatv/admin';
 
 /** What a member row says beside the name: a Kids profile's mark, and a reset
  * the person asked for from the sign-in screen. */

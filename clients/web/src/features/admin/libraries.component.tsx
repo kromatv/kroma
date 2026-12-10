@@ -19,7 +19,7 @@ import {
   ManageLibraryModal,
   normalizeLibKind,
 } from '#web/features/admin/libraries-modals';
-import { Pill } from '#web/features/admin/pill.component';
+import { Pill } from '@kromatv/admin';
 import { Denied, PageHeader, useCap, usePoll } from '#web/features/admin/shell';
 import { useAuth } from '#web/shared/lib/auth';
 import { useLater } from '#web/shared/lib/use-later.hook';

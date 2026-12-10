@@ -18,7 +18,7 @@ import {
 } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
 import { LogLines } from '#web/features/admin/log-lines.component';
-import { RealtimeBadge } from '#web/features/admin/realtime-badge.component';
+import { RealtimeBadge } from '@kromatv/admin';
 import { PageHeader, usePoll } from '#web/features/admin/shell';
 import { useAuth } from '#web/shared/lib/auth';
 import { TableSkeleton } from '#web/shared/ui';

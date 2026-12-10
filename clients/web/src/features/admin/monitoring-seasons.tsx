@@ -24,7 +24,7 @@ import { useState } from 'react';
 import { EpisodeTable } from '#web/features/admin/monitoring-episodes.component';
 import { FollowToggle } from '#web/features/admin/monitoring-follow-toggle.component';
 import { isSpecials, seasonFollow, seasonToOpen } from '#web/features/admin/monitoring-model';
-import { type EpisodeUnit, useSeasonLedger } from '#web/features/admin/use-monitoring';
+import { type EpisodeUnit, useSeasonLedger } from '@kromatv/admin';
 import { Image } from '#web/shared/ui';
 
 const POSTER_W = 36;

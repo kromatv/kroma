@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const ADULT = { id: 'u1', username: 'Ana', email: 'ana@kroma.tv', kids: false };
 const KID = { id: 'kid', username: 'Léo', email: 'kids-kid@kroma.invalid', kids: true };
+const ADMIN = { ...ADULT, permissions: ['library.manage'] };
 
 const app = vi.hoisted(() => ({
   user: { id: 'u1', username: 'Ana', email: 'ana@kroma.tv', kids: false },
@@ -53,6 +54,20 @@ describe('the account tab', () => {
     render(<Profile />);
 
     expect(screen.getByText('ana@kroma.tv')).toBeTruthy();
+  });
+
+  it('offers an account with an admin right the server console', () => {
+    app.user = ADMIN;
+
+    render(<Profile />);
+
+    expect(screen.getByText('nav.server')).toBeTruthy();
+  });
+
+  it('offers an account with no admin right no server console', () => {
+    render(<Profile />);
+
+    expect(screen.queryByText('nav.server')).toBeNull();
   });
 
   it('shows a Kids session no address, since its own is only a placeholder', () => {

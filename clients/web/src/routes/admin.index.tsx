@@ -1,6 +1,11 @@
+import { DashboardScreen } from '@kromatv/admin';
 import { createFileRoute } from '@tanstack/react-router';
-import { DashboardScreen } from '#web/features/admin/dashboard.component';
+import { SetupChecklist } from '#web/features/admin/setup-checklist.component';
 
 export const Route = createFileRoute('/admin/')({
-  component: DashboardScreen,
+  component: AdminDashboard,
 });
+
+function AdminDashboard() {
+  return <DashboardScreen notice={<SetupChecklist />} />;
+}

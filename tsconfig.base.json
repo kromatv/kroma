@@ -7,6 +7,7 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
     "paths": {
+      "#admin/*": ["./packages/admin/src/*"],
       "#tv/*": ["./packages/tv/src/*"],
       "#ui/*": ["./packages/ui/src/*"],
       "@kromatv/ui/bundler": ["./packages/ui/bundler/index.ts"],

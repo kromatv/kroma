@@ -21,7 +21,7 @@ import { useT } from '@kromatv/ui';
 
 import { useState } from 'react';
 import { createCallable } from 'react-call';
-import { Pill } from '#web/features/admin/pill.component';
+import { Pill } from '@kromatv/admin';
 import { categoryMeta, kindLabelKey, soft, statusMeta } from '#web/features/admin/report-meta';
 import { RouteLink } from '#web/shared/ui/route-link.component';
 

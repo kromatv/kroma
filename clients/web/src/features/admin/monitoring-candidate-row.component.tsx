@@ -1,7 +1,7 @@
 import { useT } from '@kromatv/ui';
 import { Box, CheckboxFace, ListRow, Row, Skeleton, Text } from '@kromatv/ui/kit';
 import type { MonitorCandidate } from '#web/features/admin/monitoring-model';
-import { Pill } from '#web/features/admin/pill.component';
+import { Pill } from '@kromatv/admin';
 import { kindMeta } from '#web/features/admin/pipeline-meta';
 import { posterScrim } from '#web/shared/lib/art-styles';
 import { Image } from '#web/shared/ui';

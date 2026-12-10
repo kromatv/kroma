@@ -14,9 +14,8 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { FollowToggle } from '#web/features/admin/monitoring-follow-toggle.component';
-import { heldRatio } from '#web/features/admin/monitoring-index-model';
+import { heldRatio, Pill } from '@kromatv/admin';
 import { airStatusKey } from '#web/features/admin/monitoring-model';
-import { Pill } from '#web/features/admin/pill.component';
 import { kindMeta } from '#web/features/admin/pipeline-meta';
 import { posterScrim } from '#web/shared/lib/art-styles';
 import { Image } from '#web/shared/ui';

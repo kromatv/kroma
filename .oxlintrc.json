@@ -174,6 +174,7 @@
       "error",
       {
         "aliases": {
+          "#admin/": "packages/admin/src/",
           "#web/": "clients/web/src/",
           "#tv/": "packages/tv/src/",
           "#ui/": "packages/ui/src/"
@@ -226,7 +227,9 @@
         "packages/ui/src/components/**/*.ts",
         "packages/ui/src/components/**/*.tsx",
         "packages/tv/src/**/*.ts",
-        "packages/tv/src/**/*.tsx"
+        "packages/tv/src/**/*.tsx",
+        "packages/admin/src/**/*.ts",
+        "packages/admin/src/**/*.tsx"
       ],
       "excludeFiles": ["**/*.test.*", "**/*.d.ts"],
       "rules": {
@@ -239,6 +242,8 @@
         "packages/ui/src/components/**/*.tsx",
         "packages/tv/src/**/*.ts",
         "packages/tv/src/**/*.tsx",
+        "packages/admin/src/**/*.ts",
+        "packages/admin/src/**/*.tsx",
         "packages/workbench/src/**/*.ts",
         "packages/workbench/src/**/*.tsx",
         "packages/module-sdk/src/**/*.ts",
@@ -261,12 +266,14 @@
         "packages/client/src/**/*.ts",
         "packages/ui/src/**/*.ts",
         "packages/tv/src/**/*.ts",
+        "packages/admin/src/**/*.ts",
         "packages/spatial-nav/src/**/*.ts",
         "packages/module-sdk/src/**/*.ts",
         "packages/core/src/**/*.tsx",
         "packages/client/src/**/*.tsx",
         "packages/ui/src/**/*.tsx",
         "packages/tv/src/**/*.tsx",
+        "packages/admin/src/**/*.tsx",
         "packages/spatial-nav/src/**/*.tsx",
         "packages/module-sdk/src/**/*.tsx",
         "clients/*/src/**/*.ts",
@@ -283,6 +290,8 @@
         "packages/ui/src/components/**/*.tsx",
         "packages/tv/src/**/*.ts",
         "packages/tv/src/**/*.tsx",
+        "packages/admin/src/**/*.ts",
+        "packages/admin/src/**/*.tsx",
         "clients/*/src/**/*.ts",
         "clients/*/src/**/*.tsx",
         "apps/kit/src/**/*.ts",
@@ -305,7 +314,9 @@
         "packages/ui/src/**/*.ts",
         "packages/ui/src/**/*.tsx",
         "packages/tv/src/**/*.ts",
-        "packages/tv/src/**/*.tsx"
+        "packages/tv/src/**/*.tsx",
+        "packages/admin/src/**/*.ts",
+        "packages/admin/src/**/*.tsx"
       ],
       "excludeFiles": [
         "packages/**/*.web.ts",

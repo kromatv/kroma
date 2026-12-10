@@ -2,7 +2,7 @@ import type { MessageKey } from '@kromatv/i18n';
 import { ModuleSlot, useSlotEntries } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { Box, EmptyState, SegmentGroup } from '@kromatv/ui/kit';
-import type { LibraryState } from '#web/features/admin/monitoring-index-model';
+import type { LibraryState } from '@kromatv/admin';
 import { LibraryTitles } from '#web/features/admin/monitoring-list.component';
 import { RequestsQueue } from '#web/features/admin/requests-queue.component';
 import { Denied, PageHeader, useCap } from '#web/features/admin/shell';

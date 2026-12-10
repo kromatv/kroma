@@ -9,7 +9,7 @@ import { useT } from '@kromatv/ui';
 import { Box, EmptyState, Section } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
 import { JobCard } from '#web/features/admin/job-card.component';
-import { RealtimeBadge } from '#web/features/admin/realtime-badge.component';
+import { RealtimeBadge } from '@kromatv/admin';
 import { PageHeader, usePoll } from '#web/features/admin/shell';
 import { apiBase } from '#web/shared/lib/api';
 import { useAuth } from '#web/shared/lib/auth';

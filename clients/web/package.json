@@ -19,6 +19,7 @@
     "typecheck": "tsr generate && bun check && bun check -p tsconfig.sw.json"
   },
   "dependencies": {
+    "@kromatv/admin": "workspace:*",
     "@kromatv/client": "workspace:*",
     "@kromatv/core": "workspace:*",
     "@kromatv/i18n": "workspace:*",

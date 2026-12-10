@@ -26,6 +26,7 @@
   "dependencies": {
     "@gorhom/bottom-sheet": "^5.2.14",
     "@kesha-antonov/react-native-background-downloader": "^4.6.4",
+    "@kromatv/admin": "workspace:*",
     "@kromatv/android-build": "workspace:*",
     "@kromatv/build-info": "workspace:*",
     "@kromatv/client": "workspace:*",
@@ -34,6 +35,7 @@
     "@kromatv/lan-beacon": "workspace:*",
     "@kromatv/lan-reach": "workspace:*",
     "@kromatv/media3-ffmpeg": "workspace:*",
+    "@kromatv/module-sdk": "workspace:*",
     "@kromatv/ui": "workspace:*",
     "@kromatv/workbench": "workspace:*",
     "@react-native-masked-view/masked-view": "0.3.2",

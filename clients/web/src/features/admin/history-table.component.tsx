@@ -13,7 +13,7 @@ import {
   watchedTime,
 } from '#web/features/admin/history-columns';
 import type { HistorySort } from '#web/features/admin/history-query';
-import { Pill } from '#web/features/admin/pill.component';
+import { Pill } from '@kromatv/admin';
 import { RouteLink } from '#web/shared/ui/route-link.component';
 
 const ABSENT = '-';

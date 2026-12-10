@@ -89,6 +89,14 @@ You can also pick it in the phone's own settings:
 - **Android 13 or later:** open **Settings** > **Apps** > **KROMA** >
   **Language**. A language picked in KROMA shows there too.
 
+## Watch over your server
+
+If your account can manage the server, open **Account** > **Server**. You see
+who is watching and on which device, what the server is transcoding, its
+processor, memory and network use, and what was watched lately. Pull down to
+refresh it. A dashboard link to a page the app does not have yet, such as the
+playback history, opens that page of the server in the browser.
+
 ## Next steps
 
 - Sign in a TV from your phone: [TVs](tv.md#sign-in-on-the-tv).

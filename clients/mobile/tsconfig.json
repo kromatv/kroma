@@ -8,6 +8,7 @@
     "paths": {
       "#mobile/*": ["./src/*"],
       "#mobile-assets/*": ["./assets/*"],
+      "#admin/*": ["../../packages/admin/src/*"],
       "#ui/*": ["../../packages/ui/src/*"],
       "#tv/*": ["../../packages/tv/src/*"],
       "#web/*": ["../web/src/*"],

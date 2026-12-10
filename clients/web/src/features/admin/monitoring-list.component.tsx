@@ -19,7 +19,9 @@ import {
   type LibraryFilter,
   type LibraryState,
   titleKey,
-} from '#web/features/admin/monitoring-index-model';
+  useLibraryIndex,
+  useTitleFollow,
+} from '@kromatv/admin';
 import {
   MonitoringNotice,
   useMonitoringNotice,
@@ -27,7 +29,6 @@ import {
 import { LibraryRow, type RowColumns } from '#web/features/admin/monitoring-title-row.component';
 import { LibraryFilters, LibraryHead } from '#web/features/admin/monitoring-toolbar.component';
 import { ConsoleSearch } from '#web/features/admin/table-console';
-import { useLibraryIndex, useTitleFollow } from '#web/features/admin/use-monitoring';
 import { useAuth } from '#web/shared/lib/auth';
 import { TableSkeleton } from '#web/shared/ui';
 

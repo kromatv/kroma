@@ -1,0 +1,119 @@
+import type { AdminUser, PlaybackSession } from '@kromatv/client/admin';
+import { useAdminHost, useCap, usePoll } from '@kromatv/module-sdk';
+import { useT } from '@kromatv/ui';
+import { Box, EmptyState, PageHeader, Section } from '@kromatv/ui/kit';
+import { type ReactNode, useMemo } from 'react';
+import { useAccountRoster } from '#admin/dashboard-accounts.hook';
+import { MissingCallout } from '#admin/dashboard-library.component';
+import { BandwidthSection, CpuSection, RamSection } from '#admin/dashboard-metrics.component';
+import { MostWatchedSection } from '#admin/dashboard-most-watched.component';
+import { NowPlayingCard, StopStreamModal } from '#admin/dashboard-now-playing.component';
+import { PlaybackSection } from '#admin/dashboard-playback.component';
+import { TopViewersSection } from '#admin/dashboard-top-viewers.component';
+import { TranscodingSection } from '#admin/dashboard-transcoding.component';
+import { UpdateCallout } from '#admin/dashboard-update.component';
+import { RealtimeBadge } from '#admin/realtime-badge.component';
+import { useAdmin } from '#admin/shell-context';
+
+const SESSIONS_POLL_MS = 3000;
+const TRANSCODES_POLL_MS = 3000;
+
+/** The console's first page: who is watching, what the server is spending, and
+ *  what was watched. `notice` is what the shell shows above the panels. */
+export function DashboardScreen({ notice }: Readonly<{ notice?: ReactNode }>) {
+  const { client } = useAdminHost();
+  const canManageLibrary = useCap('library.manage');
+  const canManageSettings = useCap('settings.manage');
+  const { data: transcodes } = usePoll(
+    ['admin', 'transcodes'],
+    () => client.admin.transcodes(),
+    TRANSCODES_POLL_MS,
+  );
+
+  return (
+    <>
+      <DashboardHeader />
+      {notice}
+      {canManageSettings ? <UpdateCallout /> : null}
+      {canManageLibrary ? (
+        <Box mt={24}>
+          <MissingCallout />
+        </Box>
+      ) : null}
+      <NowPlayingSection />
+      <TranscodingSection data={transcodes} />
+      <BandwidthSection />
+      <CpuSection />
+      <RamSection />
+      <TopViewersSection />
+      <PlaybackSection />
+      <MostWatchedSection />
+    </>
+  );
+}
+
+function DashboardHeader() {
+  const t = useT();
+  const { serverInfo } = useAdmin();
+  return (
+    <PageHeader.Root>
+      <PageHeader.Title suffix={t('admin.dashboardSuffix')}>
+        {serverInfo?.name ?? 'KROMA'}
+      </PageHeader.Title>
+      <PageHeader.Actions>
+        <RealtimeBadge />
+      </PageHeader.Actions>
+    </PageHeader.Root>
+  );
+}
+
+function avatarsOf(roster: readonly AdminUser[]): Map<string, string | null> {
+  return new Map(roster.map((member) => [member.id, member.avatarUrl ?? null]));
+}
+
+function useStopStream(reload: () => Promise<unknown>) {
+  return async (session: PlaybackSession) => {
+    if (await StopStreamModal.call({ session })) {
+      await reload();
+    }
+  };
+}
+
+function NowPlayingSection() {
+  const t = useT();
+  const { client } = useAdminHost();
+  const canStopStreams = useCap('users.manage');
+  const { data, reload } = usePoll(
+    ['admin', 'sessions'],
+    () => client.admin.sessions(),
+    SESSIONS_POLL_MS,
+  );
+  const roster = useAccountRoster();
+  const avatars = useMemo(() => avatarsOf(roster), [roster]);
+  const sessions = data?.sessions ?? [];
+  const askStop = useStopStream(reload);
+
+  return (
+    <Section.Root mt={28}>
+      <Section.Header>
+        <Section.Title>{t('admin.nowPlaying')}</Section.Title>
+      </Section.Header>
+      {sessions.length === 0 ? (
+        <EmptyState.Root icon="player-play">
+          <EmptyState.Title>{t('admin.noPlayback')}</EmptyState.Title>
+        </EmptyState.Root>
+      ) : (
+        <Box gap={14}>
+          {sessions.map((session) => (
+            <NowPlayingCard
+              key={session.id}
+              s={session}
+              avatarUrl={avatars.get(session.userId ?? '')}
+              onStop={canStopStreams ? () => void askStop(session) : null}
+            />
+          ))}
+        </Box>
+      )}
+    </Section.Root>
+  );
+}
