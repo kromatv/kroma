@@ -1,4 +1,5 @@
 import type { useT } from '@kromatv/module-sdk';
+import type { IconName } from '@kromatv/ui/kit';
 import type { Rule } from './api.gen';
 
 type Translate = ReturnType<typeof useT>;
@@ -7,29 +8,34 @@ export const EVENTS = ['started', 'paused', 'resumed', 'credits', 'ended', 'stop
 
 export type ViewingEvent = (typeof EVENTS)[number];
 
-const EVENT_LABEL = {
-  started: 'lights.event.started',
-  paused: 'lights.event.paused',
-  resumed: 'lights.event.resumed',
-  credits: 'lights.event.credits',
-  ended: 'lights.event.ended',
-  stopped: 'lights.event.stopped',
-} as const satisfies Record<ViewingEvent, string>;
+const MOMENTS = {
+  started: { label: 'lights.moment.started', icon: 'player-play' },
+  paused: { label: 'lights.moment.paused', icon: 'player-pause' },
+  resumed: { label: 'lights.moment.resumed', icon: 'player-skip-forward' },
+  credits: { label: 'lights.moment.credits', icon: 'list-details' },
+  ended: { label: 'lights.moment.ended', icon: 'flag' },
+  stopped: { label: 'lights.moment.stopped', icon: 'player-stop' },
+} as const satisfies Record<ViewingEvent, { label: string; icon: IconName }>;
 
-/** The name of an event a rule waits for, as the page shows it. */
-export function eventName(t: Translate, event: string): string {
-  const known = EVENTS.find((one) => one === event);
-  return known ? t(EVENT_LABEL[known]) : event;
+/** The moment of a viewing a rule waits for, as the page names it. */
+export function momentName(t: Translate, event: ViewingEvent): string {
+  return t(MOMENTS[event].label);
 }
 
-/** A rule in one line: when, which lights, what they do and how slowly. */
-export function ruleText(t: Translate, rule: Rule): string {
-  const said = { event: eventName(t, rule.event), light: rule.lightName, seconds: rule.seconds };
+/** The glyph of a moment of a viewing. */
+export function momentIcon(event: ViewingEvent): IconName {
+  return MOMENTS[event].icon;
+}
+
+/** What a rule does to its lights in a few words: a scene, a brightness or
+ *  off, and how slowly. */
+export function effectText(t: Translate, rule: Rule): string {
+  const said = { light: rule.lightName, seconds: rule.seconds };
   if (rule.scene) {
-    return t('lights.ruleScene', { ...said, scene: rule.sceneName ?? rule.scene });
+    return t('lights.effect.scene', { ...said, scene: rule.sceneName ?? rule.scene });
   }
   if (!rule.brightness) {
-    return t('lights.ruleOff', said);
+    return t('lights.effect.off', said);
   }
-  return t('lights.ruleDim', { ...said, brightness: rule.brightness });
+  return t('lights.effect.dim', { ...said, brightness: rule.brightness });
 }
