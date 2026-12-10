@@ -47,12 +47,12 @@ beforeEach(() => {
   api.copyText.mockResolvedValue(true);
 });
 
-function show() {
+function show(inv = INVITE) {
   inputHost.render(
     <I18nProvider locale="en">
       <AdminPlatformContext value={PLATFORM}>
         <KitProvider config={{ entry: { physicalKeyboard: true } }}>
-          {onScreen(<PendingInvite inv={INVITE} onChange={api.onChange} />)}
+          {onScreen(<PendingInvite inv={inv} onChange={api.onChange} />)}
         </KitProvider>
       </AdminPlatformContext>
     </I18nProvider>,
@@ -65,6 +65,12 @@ function press(name: string) {
 }
 
 describe('an invitation nobody has redeemed', () => {
+  it('names the rights it grants in the reader language', () => {
+    show({ ...INVITE, permissions: ['library.manage', 'playback'] });
+
+    expect(screen.getByText('Playback, Library')).toBeTruthy();
+  });
+
   it('opens the form that has the server send it by e-mail', async () => {
     show();
 
