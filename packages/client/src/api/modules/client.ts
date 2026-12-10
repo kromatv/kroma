@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { RequestContext } from '../../core/client';
 import type { ModuleId } from './ids';
-import { moduleApi } from './module-api';
+import { type ModuleMount, moduleApi } from './module-api';
 import { ModuleConfigForm, type ModuleConfigValue, ModuleInfo, ModulePlaces } from './schemas';
 
 const Relayed = z.array(z.unknown()).transform((entries) =>
@@ -36,10 +36,11 @@ export default function modulesApi(ctx: RequestContext) {
     arrangePlaces: (places: ModulePlaces['places']) =>
       ctx.put(PLACES_PATH, ModulePlaces, { body: { places } }),
 
-    /** The admin API of one module, addressed by its id. A module's routes are
-     * its own: they live under `/api/admin/m/<id>`, so they are not part of this
-     * facade and cannot collide with a core route. */
-    api: (id: ModuleId) => moduleApi(ctx, id),
+    /** The API of one module, addressed by its id, at its admin mount
+     * `/api/admin/m/<id>` unless `mount` says `account`. A module's routes are
+     * its own, so they are not part of this facade and cannot collide with a
+     * core route. */
+    api: (id: ModuleId, mount: ModuleMount = 'admin') => moduleApi(ctx, id, mount),
   };
 }
 
