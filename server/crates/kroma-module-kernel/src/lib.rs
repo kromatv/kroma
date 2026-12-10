@@ -442,6 +442,8 @@ mod gate_tests {
         assert!(installed_ids(&state).is_empty());
         assert!(icon(&state, "tv.kroma.indexer").is_none());
         assert!(find_server("tv.kroma.indexer").is_none());
+        hash_frontends(&state);
+        assert!(frontend(&state, "tv.kroma.indexer").is_none());
         apply_enabled_states(&state).await;
     }
 
@@ -509,6 +511,23 @@ mod gate_tests {
     fn a_module_json_that_is_not_a_manifest_is_skipped_rather_than_blanking_the_list() {
         let (state, _dir) = state_with_installed_modules();
         assert!(!manifests(&state).iter().any(|m| m.id == "tv.kroma.broken"));
+    }
+
+    #[test]
+    fn an_installed_frontend_is_hashed_ahead_and_answered_from_memory() {
+        let (state, dir) = state_with_installed_modules();
+        let frontend_dir = dir
+            .path()
+            .join(kroma_module_supervisor::INSTALLED_DIR)
+            .join("tv.kroma.notes")
+            .join("fe");
+        std::fs::create_dir_all(&frontend_dir).unwrap();
+        std::fs::write(frontend_dir.join("remoteEntry.js"), "export default 1;").unwrap();
+
+        hash_frontends(&state);
+        std::fs::remove_dir_all(&frontend_dir).unwrap();
+
+        assert!(frontend(&state, "tv.kroma.notes").is_some());
     }
 
     #[test]
