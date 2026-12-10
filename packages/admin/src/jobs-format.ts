@@ -1,5 +1,3 @@
-// Small time formatters shared by the jobs page + its detail panel.
-
 import { intlLocale, type Locale } from '@kromatv/i18n';
 
 /** Relative time in the READER's language, e.g. "dans 3 heures". The locale is
@@ -30,8 +28,6 @@ export function dur(ms: number): string {
   if (ms < 60_000) {
     return `${(ms / 1000).toFixed(1)} s`;
   }
-  // Round to whole seconds FIRST, then split rounding the remainder separately
-  // can yield a stray "X min 60 s" for sub-second tails ≥ 59.5 s.
   const total = Math.round(ms / 1000);
   const m = Math.floor(total / 60);
   const s = total % 60;

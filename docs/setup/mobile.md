@@ -108,6 +108,9 @@ every page of the server console your account may open, grouped as on the web.
 - **Updates** shows the version the server runs and the newest one on its
   channel. Install it, follow each step while it installs, switch between
   Stable and Canary, or restart a server that can start itself again.
+- **Tasks** lists the server's background jobs with their schedule and how far
+  a running one has come. Start or stop a job, turn its schedule on or off,
+  change when it runs, or open its last runs and their log.
 
 Pull down on any of these pages to refresh it. A page the app does not have yet
 opens that page of the server in the browser.

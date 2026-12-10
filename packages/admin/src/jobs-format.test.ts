@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { clock, dur, rel } from './jobs-format';
+import { clock, dur, rel } from '#admin/jobs-format';
 
 afterEach(() => vi.useRealTimers());
 
