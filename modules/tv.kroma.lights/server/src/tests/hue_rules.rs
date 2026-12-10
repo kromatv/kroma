@@ -23,7 +23,7 @@ async fn placed_in_the_salon(app: &TestApp) {
     heard::heard(app.ctx(), viewing("viewing.started", Some("d1")))
         .await
         .unwrap();
-    app.put("/devices/d1/room", json!({ "room": "Salon" }))
+    app.put("/devices/room", json!({ "id": "d1", "room": "Salon" }))
         .await
         .expect(204);
 }

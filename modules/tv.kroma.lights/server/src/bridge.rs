@@ -62,7 +62,7 @@ pub async fn pair(ctx: Ctx, user: User, at: Address) -> Result<Bridge> {
     let reach = reach_of(&ctx, television.clone());
     let mut pairing = kroma::blocking(move || hue::pair(&reach, &origin)).await?;
     pairing.link.television = television;
-    keep(&ctx, &user.id, address, pairing).await?;
+    keep(&ctx, &user.id, Paired { address, pairing }).await?;
     bridge(ctx, user)
         .await?
         .ok_or_else(|| Error::not_found("lights.pairFailed"))
@@ -80,10 +80,16 @@ async fn allowed(ctx: &Ctx, user: &User, television: Option<&str>) -> Result {
     }
 }
 
-pub async fn keep(ctx: &Ctx, account: &str, address: String, pairing: Pairing) -> Result {
+struct Paired {
+    address: String,
+    pairing: Pairing,
+}
+
+async fn keep(ctx: &Ctx, account: &str, paired: Paired) -> Result {
     let sql = "INSERT OR REPLACE INTO bridges \
                (account, id, name, address, origin, peer_key, app_key, television, paired_at) \
                VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)";
+    let Paired { address, pairing } = paired;
     let Pairing { id, name, link } = pairing;
     let row = (
         account.to_string(),
@@ -163,19 +169,26 @@ pub fn reach_of(ctx: &Ctx, television: Option<String>) -> Reach {
     })
 }
 
-/// How a rule for a title `account` plays on `playing` reaches the bridge:
-/// through that television when the bridge is in a television's home and it
+/// A title an account plays, on its television `device` when one is named.
+pub struct Watching<'a> {
+    pub account: &'a str,
+    pub device: Option<&'a str>,
+}
+
+/// How a rule for what `watching` plays reaches the bridge: through the
+/// television playing when the bridge is in a television's home and that one
 /// listens, else through the one the bridge was paired through.
-pub fn reach_while(ctx: &Ctx, link: &Link, account: &str, playing: Option<&str>) -> Reach {
+pub fn reach_while(ctx: &Ctx, link: &Link, watching: &Watching<'_>) -> Reach {
     let listening = |device: &&str| {
-        ctx.lan_televisions_of(account)
+        ctx.lan_televisions_of(watching.account)
             .iter()
             .any(|listed| listed == device)
     };
+    let playing = watching.device.filter(listening);
     let television = link
         .television
         .as_deref()
-        .map(|paired| playing.filter(listening).unwrap_or(paired).to_string());
+        .map(|paired| playing.unwrap_or(paired).to_string());
     reach_of(ctx, television)
 }
 

@@ -97,10 +97,11 @@ export const Placed = z.object({
 });
 export type Placed = z.infer<typeof Placed>;
 
-export const Room = z.object({
+export const Placement = z.object({
+  id: z.string(),
   room: z.string(),
 });
-export type Room = z.infer<typeof Room>;
+export type Placement = z.infer<typeof Placement>;
 
 export const Rule = z.object({
   brightness: z.number().int().nullish(),
@@ -152,10 +153,10 @@ export function useList() {
 }
 
 export function usePlace() {
-  return useModuleMutation<{ id: string } & Room, void>({
+  return useModuleMutation<Placement, void>({
     method: 'PUT',
-    path: '/devices/{id}/room',
-    params: ['id'],
+    path: '/devices/room',
+    params: [],
     body: 'fields',
     answer: null,
     touches: ['/devices'],

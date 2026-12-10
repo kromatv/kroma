@@ -123,10 +123,7 @@ async fn a_rule_plays_through_the_television_that_plays_and_else_through_the_pai
         heard::heard(app.ctx(), viewing("viewing.started", Some(device)))
             .await
             .unwrap();
-        app.put(
-            &format!("/devices/{device}/room"),
-            json!({ "room": "Salon" }),
-        )
+        app.put("/devices/room", json!({ "id": device, "room": "Salon" }))
         .await
         .expect(204);
     }

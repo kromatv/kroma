@@ -37,9 +37,8 @@ pub struct NewAutomation {
 }
 
 fn given(field: Option<String>) -> Option<String> {
-    field
-        .map(|field| field.trim().to_string())
-        .filter(|field| !field.is_empty())
+    let field = field?.trim().to_string();
+    (!field.is_empty()).then_some(field)
 }
 
 fn webhook(url: Option<String>, server_network: bool) -> Result<Option<String>> {

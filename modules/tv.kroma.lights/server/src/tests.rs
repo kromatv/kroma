@@ -60,7 +60,7 @@ async fn a_device_heard_playing_is_listed_for_its_account_and_keeps_the_room_it_
     let salon = viewing("viewing.started", Some("d1")).device;
     devices::remember(&app.ctx(), "ana", &salon).await.unwrap();
 
-    app.put("/devices/d1/room", json!({ "room": " Salon " }))
+    app.put("/devices/room", json!({ "id": "d1", "room": " Salon " }))
         .await
         .expect(204);
     let listed: Value = app.get("/devices").await.json();
@@ -80,7 +80,7 @@ async fn another_accounts_television_is_neither_listed_nor_given_a_room() {
 
     let listed: Value = app.get("/devices").await.json();
     let placed = app
-        .put("/devices/d2/room", json!({ "room": "Salon" }))
+        .put("/devices/room", json!({ "id": "d2", "room": "Salon" }))
         .await;
     let theirs: Value = app.signed_in(ben()).get("/devices").await.json();
 
@@ -94,15 +94,15 @@ async fn a_room_left_blank_is_cleared_and_an_unknown_device_is_not_found() {
     let app = TestApp::new(LightsModule).signed_in(User::fixture());
     let salon = viewing("viewing.started", Some("d1")).device;
     devices::remember(&app.ctx(), "ana", &salon).await.unwrap();
-    app.put("/devices/d1/room", json!({ "room": "Salon" }))
+    app.put("/devices/room", json!({ "id": "d1", "room": "Salon" }))
         .await
         .expect(204);
 
-    app.put("/devices/d1/room", json!({ "room": "  " }))
+    app.put("/devices/room", json!({ "id": "d1", "room": "  " }))
         .await
         .expect(204);
     let unknown = app
-        .put("/devices/d9/room", json!({ "room": "Salon" }))
+        .put("/devices/room", json!({ "id": "d9", "room": "Salon" }))
         .await;
     let listed: Value = app.get("/devices").await.json();
 

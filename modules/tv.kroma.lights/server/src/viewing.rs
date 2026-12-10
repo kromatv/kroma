@@ -46,8 +46,12 @@ pub async fn heard(ctx: Ctx, viewing: Viewing) -> Result {
         return Ok(());
     };
     let room = devices::remember(&ctx, &account, &viewing.device).await?;
-    if let Some(room) = &room {
-        rules::play(&ctx, &account, room, &viewing).await?;
+    if let Some(room) = room.clone() {
+        let owned = rules::Owned {
+            account: account.clone(),
+            room,
+        };
+        rules::play(&ctx, owned, &viewing).await?;
     }
     let Some(to) = relay::Destinations::of(&ctx, &account).await? else {
         return Ok(());

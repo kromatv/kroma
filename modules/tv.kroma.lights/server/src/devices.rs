@@ -15,7 +15,8 @@ pub struct Placed {
 }
 
 #[kroma::dto]
-pub struct Room {
+pub struct Placement {
+    id: String,
     room: String,
 }
 
@@ -39,13 +40,13 @@ pub async fn list(ctx: Ctx, user: User) -> Result<Vec<Placed>> {
     ctx.store().all(sql, (user.id.clone(),)).await
 }
 
-#[kroma::put("/devices/{id}/room")]
-pub async fn place(ctx: Ctx, user: User, id: String, room: Room) -> Result {
-    let named = Some(room.room.trim().to_string()).filter(|room| !room.is_empty());
+#[kroma::put("/devices/room")]
+pub async fn place(ctx: Ctx, user: User, placement: Placement) -> Result {
+    let named = Some(placement.room.trim().to_string()).filter(|room| !room.is_empty());
     let sql = "UPDATE devices SET room = ?2 WHERE id = ?1 AND account = ?3";
     match ctx
         .store()
-        .execute(sql, (id, named, user.id.clone()))
+        .execute(sql, (placement.id, named, user.id.clone()))
         .await?
     {
         0 => Err(Error::not_found("lights.unknownDevice")),

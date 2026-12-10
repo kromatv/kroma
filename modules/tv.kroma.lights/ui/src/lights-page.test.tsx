@@ -74,17 +74,15 @@ describe('LightsPage', () => {
   });
 
   it('gives a television the room typed for it', async () => {
-    const host = await renderPage(
-      unpaired({ 'GET /devices': [SALON], 'PUT /devices/d1/room': null }),
-    );
+    const host = await renderPage(unpaired({ 'GET /devices': [SALON], 'PUT /devices/room': null }));
 
     fireEvent.change(screen.getByLabelText('lights.room'), { target: { value: 'Salon' } });
     fireEvent.click(save('room'));
 
     await waitFor(() =>
       expect(host.requests).toContainEqual({
-        route: 'PUT /devices/d1/room',
-        body: { room: 'Salon' },
+        route: 'PUT /devices/room',
+        body: { id: 'd1', room: 'Salon' },
       }),
     );
   });

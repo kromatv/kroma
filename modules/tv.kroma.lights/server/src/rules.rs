@@ -159,9 +159,10 @@ pub async fn cinema(ctx: Ctx, user: User, target: Target) -> Result<Vec<Rule>> {
     ctx.store().all(&sql, (user.id.clone(), room)).await
 }
 
-struct Owned {
-    account: String,
-    room: String,
+/// A room of one account's home.
+pub struct Owned {
+    pub account: String,
+    pub room: String,
 }
 
 fn replace(conn: &mut PooledConn, owned: &Owned, target: &Target) -> Result {
@@ -198,23 +199,23 @@ async fn due(ctx: &Ctx, owned: Owned, event: &str) -> Result<Vec<Rule>> {
         .await
 }
 
-/// Play the rules of `account`'s `room` for the moment `viewing` reached, on
-/// the account's bridge. A rule the bridge refuses is logged and the others
+/// Play the rules of the `owned` room for the moment `viewing` reached, on
+/// its account's bridge. A rule the bridge refuses is logged and the others
 /// still play.
-pub async fn play(ctx: &Ctx, account: &str, room: &str, viewing: &Viewing) -> Result {
-    let owned = Owned {
-        account: account.to_string(),
-        room: room.to_string(),
-    };
+pub async fn play(ctx: &Ctx, owned: Owned, viewing: &Viewing) -> Result {
+    let account = owned.account.clone();
     let due = due(ctx, owned, viewing.event()).await?;
-    let Some(link) = bridge::link(ctx, account).await?.filter(|_| !due.is_empty()) else {
+    let Some(link) = bridge::link(ctx, &account).await?.filter(|_| !due.is_empty()) else {
         return Ok(());
     };
     let ctx = ctx.clone();
-    let account = account.to_string();
     let playing = viewing.device.id.clone();
     kroma::blocking(move || {
-        let reach = bridge::reach_while(&ctx, &link, &account, playing.as_deref());
+        let watching = bridge::Watching {
+            account: &account,
+            device: playing.as_deref(),
+        };
+        let reach = bridge::reach_while(&ctx, &link, &watching);
         let lights = link.through(&reach);
         for rule in &due {
             if let Err(refused) = rule.play(&lights) {
