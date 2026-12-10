@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
+import { declared } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
 
 import { Dialog } from './dialog.component';
@@ -111,6 +112,25 @@ describe('Dialog.Actions', () => {
     expect(row.children).toHaveLength(2);
     expect(row.children[0]?.textContent).toBe('Supprimer le compte');
     expect(row.children[1]?.textContent).toBe('AnnulerEnregistrer');
+  });
+
+  it('drops the pair under the extra action, still at the end, when the row runs out of room', () => {
+    const { container } = render(
+      <Dialog.Actions
+        cancelLabel="Annuler"
+        onCancel={vi.fn()}
+        confirmLabel="Enregistrer"
+        onConfirm={vi.fn()}
+      >
+        <Button variant="dangerGhost" label="Supprimer le compte" onPress={vi.fn()} />
+      </Dialog.Actions>,
+    );
+    const row = container.firstElementChild;
+    const pair = row?.lastElementChild;
+    expect(row && getComputedStyle(row).flexWrap).toBe('wrap');
+    expect(pair && (declared(pair, 'marginInlineStart') ?? declared(pair, 'marginLeft'))).toBe(
+      'auto',
+    );
   });
 
   it('right-aligns the pair when nothing sits beside it', () => {

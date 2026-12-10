@@ -11,8 +11,9 @@ import { FocusRegion } from '#ui/lib/focus-scope.component';
 
 const sDefinition = styles({
   row: { row: true, align: 'center', justify: 'flex-end', gap: 12, mt: 8 },
-  split: { row: true, align: 'center', justify: 'space-between', gap: 12, mt: 8 },
+  split: { row: true, wrap: true, align: 'center', justify: 'space-between', gap: 12, mt: 8 },
   end: { row: true, align: 'center', gap: 10 },
+  pair: { row: true, align: 'center', gap: 10, ms: 'auto' },
 });
 
 interface DialogActionsProps {
@@ -85,7 +86,7 @@ function Actions({
   return (
     <FocusRegion style={s.split}>
       <Box style={s.end}>{extra}</Box>
-      <Box style={s.end}>{pair}</Box>
+      <Box style={s.pair}>{pair}</Box>
     </FocusRegion>
   );
 }
