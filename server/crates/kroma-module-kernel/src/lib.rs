@@ -106,6 +106,13 @@ pub fn frontend(state: &SharedState, id: &str) -> Option<kroma_module_supervisor
     supervisor(state).and_then(|s| s.frontend(id))
 }
 
+/// Hash every installed module's frontend ahead of the first module list.
+pub fn hash_frontends(state: &SharedState) {
+    if let Some(supervisor) = supervisor(state) {
+        supervisor.hash_frontends();
+    }
+}
+
 /// The backend behavior for a module id, if it has any (for the enable/disable
 /// lifecycle driven by the admin toggle).
 pub fn find_server(id: &str) -> Option<&'static dyn ServerModule<SharedState>> {

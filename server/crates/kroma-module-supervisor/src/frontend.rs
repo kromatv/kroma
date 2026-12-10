@@ -51,10 +51,6 @@ impl Supervisor {
     /// uninstall.
     pub fn frontend(&self, id: &str) -> Option<Frontend> {
         validate_id(id).ok()?;
-        let dir = self.installed_dir(id).join(FRONTEND_DIR);
-        if !dir.join(ENTRY).is_file() {
-            return None;
-        }
         let generation = {
             let cache = self.frontends.read().unwrap();
             if let Some(known) = cache.known.get(id) {
@@ -62,12 +58,24 @@ impl Supervisor {
             }
             cache.generation
         };
+        let dir = self.installed_dir(id).join(FRONTEND_DIR);
+        if !dir.join(ENTRY).is_file() {
+            return None;
+        }
         let frontend = read_frontend(&dir)?;
         let mut cache = self.frontends.write().unwrap();
         if cache.generation == generation {
             cache.known.insert(id.to_string(), frontend.clone());
         }
         Some(frontend)
+    }
+
+    /// Hash every installed module's frontend into memory, so the first module
+    /// list after a start reads none of their files.
+    pub fn hash_frontends(&self) {
+        for id in self.installed_ids() {
+            self.frontend(&id);
+        }
     }
 }
 
