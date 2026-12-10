@@ -3,7 +3,7 @@
 
 use axum::body::Body;
 use axum::extract::{Path, Query, State};
-use axum::http::{header, StatusCode};
+use axum::http::{header, HeaderValue, StatusCode};
 use axum::response::Response;
 use serde::Deserialize;
 
@@ -11,6 +11,7 @@ use crate::api::error::json_error;
 use crate::api::util::{blocking, query};
 use crate::db;
 use crate::i18n::ContentLocale;
+use crate::infra::image::SizedRendition;
 use crate::model::Kind;
 use crate::state::SharedState;
 use axum::routing::get;
@@ -54,7 +55,8 @@ pub struct ImageQuery {
 /// `GET /api/images/:name?w=` → locally-cached WebP artwork (poster/backdrop).
 /// `?w=` snaps up to the next [`IMAGE_WIDTHS`] bucket and is capped at the
 /// widest one; omit it for the stored master. Immutable, content-addressed
-/// filenames → cache forever.
+/// filenames → cache forever, except the master standing in for a width not
+/// cut yet, which no cache keeps.
 pub async fn image(
     State(state): State<SharedState>,
     Path(name): Path<String>,
@@ -68,8 +70,8 @@ pub async fn image(
     // master is what gets put back before any of them is tried.
     put_master_back(&state, master_name(&name)).await;
 
-    // Sized rendition: produced once (cwebp/ffmpeg, on the blocking pool), then
-    // served from disk forever. Falls through to the original on any failure.
+    // Sized rendition: cut once behind the request (cwebp/ffmpeg, two at a
+    // time) while the master stands in, then served from disk forever.
     if let Some(resp) = sized_rendition_response(&state, &name, &q).await {
         return resp;
     }
@@ -120,7 +122,7 @@ async fn sized_rendition_response(
     let width = bucket_for(w);
     let data_dir = state.config.data_dir.clone();
     let sized_name = name.to_string();
-    let made = blocking(move || {
+    let on_hand = blocking(move || {
         Ok(crate::infra::image::sized_rendition(
             &data_dir,
             &sized_name,
@@ -128,14 +130,28 @@ async fn sized_rendition_response(
         ))
     })
     .await;
-    let Ok(Some((path, content_type))) = made else {
-        return None;
-    };
-    let Ok(bytes) = tokio::fs::read(&path).await else {
-        crate::infra::image::forget_sized_rendition(&state.config.data_dir, name, width);
-        return None;
-    };
-    Some(image_response(bytes, content_type))
+    match on_hand {
+        Ok(Some(SizedRendition::Made(path, content_type))) => {
+            let Ok(bytes) = tokio::fs::read(&path).await else {
+                crate::infra::image::forget_sized_rendition(&state.config.data_dir, name, width);
+                return None;
+            };
+            Some(image_response(bytes, content_type))
+        }
+        Ok(Some(SizedRendition::Unmade)) => standing_in_response(state, name, width).await,
+        _ => None,
+    }
+}
+
+async fn standing_in_response(state: &SharedState, name: &str, width: u32) -> Option<Response> {
+    crate::infra::image::make_sized_rendition_behind(&state.config.data_dir, name, width);
+    let master = crate::infra::image::images_dir(&state.config.data_dir).join(name);
+    let bytes = tokio::fs::read(&master).await.ok()?;
+    let mut response = image_response(bytes, content_type_for(name));
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    Some(response)
 }
 
 async fn jpeg_rendition_response(state: &SharedState, name: &str) -> Option<Response> {

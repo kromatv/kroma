@@ -3,10 +3,10 @@
 //! No network or ffmpeg is reached: the card 404s before compositing, a miss
 //! has no provider to refill from, and a sized image is one already on disk.
 
-use axum::http::StatusCode;
+use axum::http::{header, StatusCode};
 use serde_json::json;
 
-use crate::api::test_support::{get, test_app, TestApp};
+use crate::api::test_support::{get, raw, test_app, TestApp};
 use crate::model::{MediaItem, Metadata};
 
 fn demo_episode() -> MediaItem {
@@ -129,5 +129,37 @@ async fn a_sized_image_whose_file_went_away_is_served_whole_then_looked_up_again
     assert_eq!(
         (first, whole, again),
         (json!("first"), json!("master"), json!("again"))
+    );
+}
+
+const W500_WEBP: &[u8] = b"RIFF\xfa\x02\0\0WEBPVP8 \xee\x02\0\0PT\0\x9d\x01\x2a\xf4\x01\xee\x02";
+
+async fn kept_for(t: &TestApp, uri: &str) -> (StatusCode, String, serde_json::Value) {
+    let (status, headers, body) = raw(&t.app, "GET", uri, None, None, &[]).await;
+    let kept = headers[header::CACHE_CONTROL].to_str().expect("ascii");
+    (status, kept.to_string(), body)
+}
+
+#[tokio::test]
+async fn a_width_not_cut_yet_is_answered_by_the_master_that_no_cache_keeps() {
+    let t = test_app();
+    let master = kept_image(&t, "fedcba.webp", "");
+    std::fs::write(master, W500_WEBP).expect("a master 500 wide");
+    kept_image(&t, "fedcba.webp.w480.webp", "\"cut\"");
+
+    let unmade = kept_for(&t, "/api/images/fedcba.webp?w=240").await;
+    let made = kept_for(&t, "/api/images/fedcba.webp?w=480").await;
+
+    assert_eq!(
+        unmade,
+        (StatusCode::OK, "no-store".to_string(), serde_json::Value::Null)
+    );
+    assert_eq!(
+        made,
+        (
+            StatusCode::OK,
+            "public, max-age=31536000, immutable".to_string(),
+            json!("cut")
+        )
     );
 }
