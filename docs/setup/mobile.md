@@ -99,9 +99,11 @@ every page of the server console your account may open, grouped as on the web.
   lately.
 - **Watch history** lists every play, filtered by library, member or period.
   Tap a row to open the title.
+- **Reports** lists the problems members reported on a title. Tap one to read
+  it, open the title, or mark it resolved or dismissed.
 
-Pull down on either page to refresh it. A page the app does not have yet opens
-that page of the server in the browser.
+Pull down on any of these pages to refresh it. A page the app does not have yet
+opens that page of the server in the browser.
 
 ## Next steps
 

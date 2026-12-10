@@ -18,7 +18,7 @@ import {
   RequesterCard,
 } from '#web/features/admin/request-cards.component';
 import { PageHeader, useAsyncAction, useCap, usePoll } from '#web/features/admin/shell';
-import { ConsoleToast, useConsoleToast } from '#web/features/admin/table-console';
+import { flash } from '@kromatv/admin';
 import { useRequestLedger } from '#web/features/admin/use-request-ledger.hook';
 import { useAuth } from '#web/shared/lib/auth';
 import { seasonsSummary } from '#web/shared/lib/request-status';
@@ -29,7 +29,6 @@ export function RequestDetailPage({ id }: Readonly<{ id: RequestId }>) {
   const navigate = useNavigate();
   const { client, user } = useAuth();
   const canReview = useCap('requests.manage');
-  const { toast, flash } = useConsoleToast();
 
   // Shares the queue's key + fetcher, so a WS-driven reload there refreshes
   // this page and vice versa.
@@ -175,8 +174,6 @@ export function RequestDetailPage({ id }: Readonly<{ id: RequestId }>) {
           )}
         </Box>
       </Box>
-
-      <ConsoleToast toast={toast} />
     </>
   );
 }

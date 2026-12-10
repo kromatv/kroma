@@ -70,7 +70,7 @@ function Row({ onPress, children }: Readonly<TableRowProps>) {
     return <Kit.Row>{children}</Kit.Row>;
   }
   return (
-    <Kit.Row asChild>
+    <Kit.Row asChild onPress={onPress}>
       <Pressable onPress={onPress}>{children}</Pressable>
     </Kit.Row>
   );

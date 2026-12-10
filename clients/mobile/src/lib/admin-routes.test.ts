@@ -28,6 +28,13 @@ describe('adminDestination', () => {
     expect(history).toEqual({ kind: 'screen', href: '/admin/history?user=u-7' });
   });
 
+  it('opens the reports queue on its own screen', () => {
+    expect(adminDestination({ to: '/admin/reports' }, SERVER)).toEqual({
+      kind: 'screen',
+      href: '/admin/reports',
+    });
+  });
+
   it('opens a console page the app does not draw on the server web page', () => {
     const logs = adminDestination({ to: '/admin/logs' }, SERVER);
 

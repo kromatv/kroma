@@ -1,7 +1,7 @@
 import type { ElementCounts } from '@kromatv/client/pipeline';
 import { useT } from '@kromatv/ui';
 import { Box, Row } from '@kromatv/ui/kit';
-import { Chip } from '#web/features/admin/table-console';
+import { Chip } from '@kromatv/admin';
 
 export function PipelineFilters({
   status,

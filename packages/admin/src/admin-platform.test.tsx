@@ -80,6 +80,28 @@ describe('what a console link hands its control', () => {
 
     expect(opened).toEqual([{ to: '/admin/updates', search: { from: 'dashboard' } }]);
   });
+
+  it('lets the dialog holding it close before a press opens the target', () => {
+    const opened: AdminTarget[] = [];
+    const seen: number[] = [];
+    const { handed, Control } = recorder();
+    render(
+      <ConsoleStage opened={opened}>
+        <AdminLink
+          to="/movies/$id"
+          params={{ id: 'm-1' }}
+          onFollow={() => seen.push(opened.length)}
+        >
+          <Control />
+        </AdminLink>
+      </ConsoleStage>,
+    );
+
+    handed.onPress?.();
+
+    expect(seen).toEqual([0]);
+    expect(opened).toEqual([{ to: '/movies/$id', params: { id: 'm-1' } }]);
+  });
 });
 
 describe('a console link outside the console', () => {

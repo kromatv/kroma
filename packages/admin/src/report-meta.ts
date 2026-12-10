@@ -1,7 +1,3 @@
-// Shared display metadata for problem reports: per-category and per-status label
-// keys + accent colours, used by the admin queue and its drawer (kept here so
-// neither file imports the other).
-
 import type { ReportCategory, ReportStatus, ReportSubjectKind } from '@kromatv/client/reports';
 import type { MessageKey } from '@kromatv/i18n';
 import type { ColorToken, ColorValue } from '@kromatv/ui/kit';

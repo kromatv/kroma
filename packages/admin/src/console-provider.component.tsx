@@ -2,6 +2,7 @@ import { AdminHostProvider, type AdminHostValue, useAdminHost, usePoll } from '@
 import { type ReactNode, useMemo } from 'react';
 import { type AdminPlatform, AdminPlatformContext } from '#admin/admin-platform';
 import { StopStreamModal } from '#admin/dashboard-now-playing.component';
+import { ReportDrawer } from '#admin/report-drawer.component';
 import { AdminContext } from '#admin/shell-context';
 import { useAdminLiveRefresh } from '#admin/use-admin-live-refresh.hook';
 
@@ -39,5 +40,10 @@ function ServerInfo({ children }: Readonly<{ children: ReactNode }>) {
 
 /** The hosts of the console's own dialogs, rendered once beside its pages. */
 export function ConsoleModalHosts() {
-  return <StopStreamModal />;
+  return (
+    <>
+      <StopStreamModal />
+      <ReportDrawer />
+    </>
+  );
 }

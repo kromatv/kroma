@@ -9,7 +9,6 @@ import { PermissionsSheet } from '#web/features/admin/module-permissions-sheet.c
 import { UploadConsentModal } from '#web/features/admin/module-upload-consent.component';
 import { RegistriesDrawer } from '#web/features/admin/module-registries.component';
 import { PipelineDrawer } from '#web/features/admin/pipeline-drawer.component';
-import { ReportDrawer } from '#web/features/admin/report-drawer.component';
 import { ApproveJoinModal } from '#web/features/admin/users-approve-modal.component';
 import { EditUserModal } from '#web/features/admin/users-edit-modal.component';
 import { InviteModal } from '#web/features/admin/users-invite-modal.component';
@@ -30,7 +29,6 @@ export function AdminModalHosts() {
       <ManageLibraryModal />
       <ScheduleModal />
       <PipelineDrawer />
-      <ReportDrawer />
       <InstallModal />
       <UploadConsentModal />
       <PermissionsSheet />

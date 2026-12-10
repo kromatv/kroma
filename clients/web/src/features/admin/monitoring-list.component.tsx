@@ -21,6 +21,7 @@ import {
   titleKey,
   useLibraryIndex,
   useTitleFollow,
+  ConsoleSearch,
 } from '@kromatv/admin';
 import {
   MonitoringNotice,
@@ -28,7 +29,6 @@ import {
 } from '#web/features/admin/monitoring-notice.component';
 import { LibraryRow, type RowColumns } from '#web/features/admin/monitoring-title-row.component';
 import { LibraryFilters, LibraryHead } from '#web/features/admin/monitoring-toolbar.component';
-import { ConsoleSearch } from '#web/features/admin/table-console';
 import { useAuth } from '#web/shared/lib/auth';
 import { TableSkeleton } from '#web/shared/ui';
 

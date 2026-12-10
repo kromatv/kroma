@@ -89,12 +89,19 @@ interface ControlProps {
 }
 
 /** Makes its one child control go to a target on every shell: a link the
- *  browser follows on the web, a press that opens the screen in an app. */
+ *  browser follows on the web, a press that opens the screen in an app.
+ *  `onFollow` runs before a press opens it, so a dialog holding the link can
+ *  close behind it. */
 export function AdminLink({
   children,
+  onFollow,
   ...target
-}: Readonly<AdminTarget & { children: ReactElement<ControlProps> }>) {
+}: Readonly<AdminTarget & { children: ReactElement<ControlProps>; onFollow?: () => void }>) {
   const { Link, open } = useAdminPlatform();
+  const follow = () => {
+    onFollow?.();
+    open(target);
+  };
   const control = Children.only(children);
   const content = control.props.children;
   const host =
@@ -103,5 +110,5 @@ export function AdminLink({
     ) : (
       <Link {...target}>{content}</Link>
     );
-  return cloneElement(control, { asChild: true, onPress: () => open(target), children: host });
+  return cloneElement(control, { asChild: true, onPress: follow, children: host });
 }
