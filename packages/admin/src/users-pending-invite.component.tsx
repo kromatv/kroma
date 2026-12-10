@@ -1,3 +1,4 @@
+import { PERMISSIONS } from '@kromatv/core';
 import { intlLocale } from '@kromatv/i18n';
 import type { Invite } from '@kromatv/client/accounts';
 import { useLocale, useT } from '@kromatv/ui';
@@ -60,9 +61,12 @@ export function PendingInvite({ inv, onChange }: Readonly<{ inv: Invite; onChang
   const s = useStyles(sDefinition);
   const t = useT();
   const locale = useLocale();
+  const rights = PERMISSIONS.filter((p) => inv.permissions.includes(p.key)).map((p) =>
+    t(p.labelKey),
+  );
   return (
     <ListRow.Root size="md">
-      <ListRow.Label>{inv.permissions.join(', ') || t('permissions.playback')}</ListRow.Label>
+      <ListRow.Label>{rights.join(', ') || t('permissions.playback')}</ListRow.Label>
       <ListRow.Hint>
         {t('admin.expiresOn', {
           date: new Date(inv.expiresAt * 1000).toLocaleDateString(intlLocale(locale)),
