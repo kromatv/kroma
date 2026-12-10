@@ -105,6 +105,9 @@ every page of the server console your account may open, grouped as on the web.
   nobody has used yet. Tap a member to change their name, rights and libraries
   or delete the account. **Invite a user** makes a link and opens your phone's
   share sheet to send it.
+- **Updates** shows the version the server runs and the newest one on its
+  channel. Install it, follow each step while it installs, switch between
+  Stable and Canary, or restart a server that can start itself again.
 
 Pull down on any of these pages to refresh it. A page the app does not have yet
 opens that page of the server in the browser.

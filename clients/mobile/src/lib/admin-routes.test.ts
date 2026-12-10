@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { adminDestination } from '#mobile/lib/admin-routes';
 
 const SERVER = 'https://media.example';
-const OWN_SCREENS: AdminPath[] = ['/admin/reports', '/admin/users'];
+const OWN_SCREENS: AdminPath[] = ['/admin/reports', '/admin/updates', '/admin/users'];
 
 describe('adminDestination', () => {
   it('opens a title on its own detail screen', () => {

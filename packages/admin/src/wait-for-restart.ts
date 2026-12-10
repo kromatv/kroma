@@ -22,13 +22,12 @@ export async function waitForRestart(
   previous: string | undefined,
   { intervalMs = POLL_MS, signal }: { intervalMs?: number; signal?: AbortSignal } = {},
 ): Promise<void> {
-  for (;;) {
-    signal?.throwIfAborted();
-    const current = await readBootId().catch(() => previous);
-    if (current !== previous) {
-      return;
-    }
-    signal?.throwIfAborted();
-    await pause(intervalMs, signal);
+  signal?.throwIfAborted();
+  const current = await readBootId().catch(() => previous);
+  if (current !== previous) {
+    return;
   }
+  signal?.throwIfAborted();
+  await pause(intervalMs, signal);
+  return waitForRestart(readBootId, previous, { intervalMs, signal });
 }
