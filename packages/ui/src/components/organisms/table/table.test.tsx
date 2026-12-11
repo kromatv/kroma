@@ -459,14 +459,22 @@ describe('a table wider than the room it is given', () => {
 
     expect(grid().firstElementChild?.getAttribute('role')).toBe('rowgroup');
     expect(getComputedStyle(scroller).overflowX).toBe('auto');
-    expect(getComputedStyle(grid()).minWidth).toBe('436px');
+    expect(getComputedStyle(grid()).minWidth).toBe('444px');
+  });
+
+  it('is exactly that floor wide before it fills the room, so a long cell cannot widen it', () => {
+    pinDesignWidth(1200);
+    render(<Declared />);
+
+    expect(getComputedStyle(grid()).width).toBe('444px');
+    expect(getComputedStyle(grid()).flexGrow).toBe('1');
   });
 
   it('leaves a column it does not draw out of that floor', () => {
     pinDesignWidth(390);
     render(<Declared />);
 
-    expect(getComputedStyle(grid()).minWidth).toBe('308px');
+    expect(getComputedStyle(grid()).minWidth).toBe('316px');
   });
 });
 
