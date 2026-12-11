@@ -119,6 +119,9 @@ every page of the server console your account may open, grouped as on the web.
 - **Storage** shows how full each of the server's disks is and what its caches
   hold. Change how big the image and transcoding caches may grow, empty the
   cache, or reset the metadata of every title.
+- **Libraries** shows each library with its folders, size and last scan. Scan
+  one now, add another, or change a library's name, kind, folders and automatic
+  scan, choosing each folder from the server's own disks.
 
 Pull down on any of these pages to refresh it, except General and Transcoding,
 which read the server's settings when you open them, and Logs, which refreshes

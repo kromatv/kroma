@@ -4,7 +4,7 @@ import { Box, ListRow, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { answered } from '#web/features/admin/import/import-folders';
 import { useImportSession } from '#web/features/admin/import/import-session.component';
-import { FolderPicker } from '#web/shared/ui/folder-picker.component';
+import { FolderPicker } from '@kromatv/admin';
 
 interface PlaceProps {
   place: ImportFolder;

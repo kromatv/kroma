@@ -1,8 +1,5 @@
-// A server-side folder browser: `value` is the committed path and `onChange`
-// fires on "use this folder"; browsing state is internal, seeded from `value`.
-// `onCancel` adds a cancel button for callers that show the browser on demand.
-
 import type { AdminFsList } from '@kromatv/client/admin';
+import { useAdminHost } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import {
   Button,
@@ -18,7 +15,6 @@ import {
 } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
 import { ScrollView } from 'react-native';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
 
 interface PickerProps {
   value: string;
@@ -33,7 +29,7 @@ interface Browsed {
 }
 
 function useFolder(path: string): Browsed {
-  const { library } = useWebRuntime().client;
+  const { library } = useAdminHost().client;
   const [loaded, setLoaded] = useState<{ path: string; list: AdminFsList | null } | null>(null);
   useEffect(() => {
     let active = true;
@@ -125,8 +121,10 @@ function Choose({ path, value, onChange, onCancel }: Readonly<PickerProps & { pa
   );
 }
 
-/** The browser itself, as the caller's own band: a crumb, the folders under it
- * and the two actions, sharing one card. */
+/** A browser of the server's folders, as the caller's own band: a crumb, the
+ *  folders under it and the two actions, sharing one card. `value` is the
+ *  committed path, where browsing starts; `onChange` fires on "use this
+ *  folder", and `onCancel` adds a button that closes it. */
 export function FolderPicker({ value, onChange, onCancel }: Readonly<PickerProps>) {
   const s = useStyles(sDefinition);
   const [path, setPath] = useState(value || '');
@@ -134,7 +132,7 @@ export function FolderPicker({ value, onChange, onCancel }: Readonly<PickerProps
   return (
     <ListRow.Group divider={0}>
       <Crumb at={at} onOpen={setPath} />
-      <ScrollView style={s.pane}>
+      <ScrollView style={s.pane} nestedScrollEnabled>
         <Entries at={at} onOpen={setPath} />
       </ScrollView>
       <Choose path={path} value={value} onChange={onChange} onCancel={onCancel} />

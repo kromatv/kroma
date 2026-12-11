@@ -1,9 +1,11 @@
+import { AdminHostProvider } from '@kromatv/module-sdk';
 import { I18nProvider } from '@kromatv/ui';
 import { GuidedFlow, KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, screen } from '@testing-library/react';
-import { type ReactNode, useLayoutEffect } from 'react';
+import { type ReactNode, useLayoutEffect, useMemo } from 'react';
+import { useWebRuntime } from '#web/shared/lib/web-runtime';
 import { type ImportChoices, ImportSession, useImportSession } from './import-session.component';
 
 const inputHost = createInputTestHost();
@@ -20,25 +22,34 @@ function Seeded({
   return children;
 }
 
+function RuntimeHost({ children }: Readonly<{ children: ReactNode }>) {
+  const { client } = useWebRuntime();
+  const host = useMemo(() => ({ client, user: null, apiBase: 'http://kroma.test' }), [client]);
+  return <AdminHostProvider value={host}>{children}</AdminHostProvider>;
+}
+
 function SessionProbe() {
   const { session } = useImportSession();
   return <span data-testid="session">{JSON.stringify(session)}</span>;
 }
 
 /** Draws an import screen the way the setup and the console do: inside a
- * session seeded with `seed`, a guided frame, a query cache and English. */
+ * session seeded with `seed`, a guided frame, a query cache, English and the
+ * host the shared admin parts reach the server through. */
 export function showImport(ui: ReactNode, seed: Partial<ImportChoices> = NOTHING) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   inputHost.render(
     <QueryClientProvider client={client}>
       <KitProvider config={TYPED}>
         <I18nProvider locale="en">
-          <ImportSession>
-            <Seeded seed={seed}>
-              <GuidedFlow.Root label="Import">{ui}</GuidedFlow.Root>
-              <SessionProbe />
-            </Seeded>
-          </ImportSession>
+          <RuntimeHost>
+            <ImportSession>
+              <Seeded seed={seed}>
+                <GuidedFlow.Root label="Import">{ui}</GuidedFlow.Root>
+                <SessionProbe />
+              </Seeded>
+            </ImportSession>
+          </RuntimeHost>
         </I18nProvider>
       </KitProvider>
     </QueryClientProvider>,

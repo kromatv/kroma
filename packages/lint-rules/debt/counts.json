@@ -704,8 +704,6 @@
     "clients/web/src/features/admin/ai-providers.component.tsx": 2,
     "clients/web/src/features/admin/ai.component.tsx": 2,
     "clients/web/src/features/admin/backup-modals.tsx": 2,
-    "clients/web/src/features/admin/libraries-modals.tsx": 2,
-    "clients/web/src/features/admin/libraries.component.tsx": 2,
     "clients/web/src/features/admin/library-hub.component.tsx": 1,
     "clients/web/src/features/admin/module-api.ts": 1,
     "clients/web/src/features/admin/module-config-form.component.tsx": 1,
@@ -1897,9 +1895,6 @@
     "vitest.setup.ts": 1
   },
   "import/no-cycle": {
-    "clients/web/src/features/admin/libraries-modals.tsx": 1,
-    "clients/web/src/features/admin/modal-hosts.component.tsx": 1,
-    "clients/web/src/features/admin/shell.tsx": 1,
     "clients/web/src/shared/lib/api.ts": 1,
     "clients/web/src/shared/lib/queries.ts": 1,
     "packages/ui/src/lib/focus-remote.ts": 1,

@@ -3,6 +3,7 @@ import { type ReactNode, useMemo } from 'react';
 import { type AdminPlatform, AdminPlatformContext } from '#admin/admin-platform';
 import { StopStreamModal } from '#admin/dashboard-now-playing.component';
 import { ScheduleModal } from '#admin/jobs-schedule.component';
+import { AddLibraryModal, ManageLibraryModal } from '#admin/libraries-modals.component';
 import { ReportDrawer } from '#admin/report-drawer.component';
 import { ApproveJoinModal } from '#admin/users-approve-modal.component';
 import { EditUserModal } from '#admin/users-edit-modal.component';
@@ -54,6 +55,8 @@ export function ConsoleModalHosts() {
       <InviteModal />
       <KidsModal />
       <ScheduleModal />
+      <AddLibraryModal />
+      <ManageLibraryModal />
     </>
   );
 }
