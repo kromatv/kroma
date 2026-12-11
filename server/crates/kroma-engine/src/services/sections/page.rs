@@ -3,12 +3,15 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::db;
-use crate::i18n;
-use crate::model::{Layout, Section, SectionItem};
-use crate::services::settings;
+use crate::model::{Layout, Section};
 
 use super::board::{Board, Draft};
+
+mod hydrated;
+#[cfg(test)]
+mod statement_tests;
+
+use hydrated::{hydrated, on_disk, Row};
 
 const MAX_SECTIONS: usize = 18;
 
@@ -112,9 +115,9 @@ impl<'a, 'b> Page<'a, 'b> {
         }
     }
 
-    fn place(&mut self, slot: usize, draft: &Draft) -> Option<Section> {
+    fn open<'d>(&self, slot: usize, draft: &'d Draft) -> Vec<(&'d str, bool)> {
         let mut in_row: HashSet<String> = HashSet::new();
-        let open: Vec<(&str, bool)> = draft
+        draft
             .ids
             .iter()
             .filter_map(|id| {
@@ -124,14 +127,22 @@ impl<'a, 'b> Page<'a, 'b> {
                     || (!self.offered.contains(&key) && self.promised.get(&key).is_none_or(|_| mine));
                 (free && in_row.insert(key)).then_some((id.as_str(), mine))
             })
-            .collect();
-        let unpromised = open.iter().filter(|(_, mine)| !mine).count();
+            .collect()
+    }
+
+    fn cap(&self, draft: &Draft) -> usize {
         let rail = matches!(draft.layout, Layout::Rail | Layout::Wide | Layout::Collection) && !draft.factual;
-        let cap = if rail {
+        if rail {
             draft.cap.min(self.row_cap.max(draft.min))
         } else {
             draft.cap
-        };
+        }
+    }
+
+    fn place<'d>(&mut self, slot: usize, draft: &'d Draft) -> Option<Row<'d>> {
+        let open = self.open(slot, draft);
+        let unpromised = open.iter().filter(|(_, mine)| !mine).count();
+        let cap = self.cap(draft);
         let share = match draft.claim {
             Some(_) if !draft.factual => draft.min.max(unpromised.div_ceil(2)),
             _ => cap,
@@ -150,26 +161,11 @@ impl<'a, 'b> Page<'a, 'b> {
         if kept.len() < draft.min {
             return None;
         }
-        let items = db::entities_by_ids(self.board.pool, &kept).ok()?;
-        if items.len() < draft.min {
-            return None;
-        }
         if !draft.factual {
             let keys: Vec<String> = kept.iter().map(|id| self.title_key(id)).collect();
             self.offered.extend(keys);
         }
-        let notes: HashMap<String, String> = items
-            .iter()
-            .filter_map(|item| Some((item.id().to_string(), draft.notes.get(item.id())?.clone())))
-            .collect();
-        Some(Section {
-            id: draft.id.clone(),
-            title: draft.title.clone(),
-            reason: draft.reason.clone(),
-            layout: draft.layout,
-            notes,
-            items,
-        })
+        Some(Row { draft, kept })
     }
 }
 
@@ -177,10 +173,10 @@ impl<'a, 'b> Page<'a, 'b> {
 /// fails or comes up thin is simply not there.
 #[tracing::instrument(level = "trace", skip_all)]
 pub(super) fn compose(board: &Board, show_recent: bool) -> Vec<Section> {
-    let drafts = plan(board, show_recent);
+    let drafts = on_disk(board, plan(board, show_recent));
     let mut page = Page::new(board);
     let leads = |draft: &Draft| matches!(draft.layout, Layout::Hero | Layout::Spotlight);
-    let mut placed: Vec<Option<Section>> = drafts.iter().map(|_| None).collect();
+    let mut placed: Vec<Option<Row>> = drafts.iter().map(|_| None).collect();
     for first in [true, false] {
         if !first {
             page.promise(&drafts);
@@ -191,23 +187,23 @@ pub(super) fn compose(board: &Board, show_recent: bool) -> Vec<Section> {
             }
         }
     }
-    let mut sections: Vec<Section> = placed.into_iter().flatten().take(MAX_SECTIONS).collect();
+    let rows = placed.into_iter().flatten().take(MAX_SECTIONS).collect();
+    let mut sections = hydrated(board, rows);
     feature_one(&mut sections);
-    dress(board, &mut sections);
     sections
 }
 
 /// `drafts` laid across one page in their order, no title in two of them, each
 /// dressed like a row of the home.
-pub(super) fn laid(board: &Board, drafts: &[Draft]) -> Vec<Section> {
+pub(super) fn laid(board: &Board, drafts: Vec<Draft>) -> Vec<Section> {
+    let drafts = on_disk(board, drafts);
     let mut page = Page::new(board);
-    let mut sections: Vec<Section> = drafts
+    let rows = drafts
         .iter()
         .enumerate()
         .filter_map(|(slot, draft)| page.place(slot, draft))
         .collect();
-    dress(board, &mut sections);
-    sections
+    hydrated(board, rows)
 }
 
 fn feature_one(sections: &mut [Section]) {
@@ -215,21 +211,6 @@ fn feature_one(sections: &mut [Section]) {
     collections.next();
     for section in collections {
         section.layout = Layout::Rail;
-    }
-}
-
-fn dress(board: &Board, sections: &mut [Section]) {
-    let thresholds = settings::watch_thresholds(&board.state.settings);
-    let progress =
-        db::show_progress(board.pool, &board.viewer.user_id, thresholds).unwrap_or_default();
-    let content_locale = i18n::content_locale(board.locale);
-    for section in sections {
-        for item in &mut section.items {
-            if let SectionItem::Show { show } = item {
-                show.progress = progress.get(&show.id).copied();
-            }
-        }
-        let _ = db::localize::overlay_section_items(board.pool, &mut section.items, content_locale);
     }
 }
 

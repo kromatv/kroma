@@ -95,7 +95,7 @@ pub fn build_home(state: &SharedState, pool: &Pool, locale: &str, user_id: &str)
 pub fn build_bands(state: &SharedState, pool: &Pool, ask: BandAsk) -> Vec<Section> {
     let grounds = Grounds::read(state, pool, ask.user_id);
     let board = grounds.board(state, pool, ask.locale);
-    page::laid(&board, &board.bands(ask.browse, ask.sort, ask.day))
+    page::laid(&board, board.bands(ask.browse, ask.sort, ask.day))
 }
 
 // Logs before falling back to empty: swallowing the error made a broken query
