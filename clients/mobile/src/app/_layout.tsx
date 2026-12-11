@@ -23,6 +23,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BrandIntro } from '#mobile/components/brand-intro.component';
+import { KitSafeInsets } from '#mobile/components/kit-safe-insets.component';
 import { createDeviceStore } from '#mobile/lib/device-store';
 import { DownloadsProvider, useDownloadAccount } from '#mobile/lib/downloads';
 import { I18nProvider, useI18n } from '#mobile/lib/i18n';
@@ -184,10 +185,12 @@ function RootShell() {
   const paper = onPaper(useTheme());
   return (
     <GestureHandlerRootView style={s.root}>
-      <SessionProvider>
-        <StatusBar style={paper ? 'dark' : 'light'} />
-        <Shell />
-      </SessionProvider>
+      <KitSafeInsets>
+        <SessionProvider>
+          <StatusBar style={paper ? 'dark' : 'light'} />
+          <Shell />
+        </SessionProvider>
+      </KitSafeInsets>
     </GestureHandlerRootView>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DIALOG_PAD, dialogPad, surfaceGutter } from './surface-shell';
+import { DIALOG_PAD, dialogPad, surfaceFrame, surfaceGutter } from './surface-shell';
 
 describe('the frame a floating surface keeps', () => {
   it('spends a desk gutter on a window that has the width for one', () => {
@@ -19,5 +19,19 @@ describe('the frame a floating surface keeps', () => {
     expect(surfaceGutter(599)).toBe(surfaceGutter(390));
     expect(dialogPad(600)).toBe(DIALOG_PAD);
     expect(surfaceGutter(600)).toBe(64);
+  });
+});
+
+describe('the frame of a surface on a phone with system bars', () => {
+  it('adds the insets the device reports to the gutter on each edge', () => {
+    expect(surfaceFrame(390, { top: 54, right: 0, bottom: 34, left: 0 })).toEqual({
+      pt: 70,
+      pb: 50,
+      px: 16,
+    });
+  });
+
+  it('frames both sides by the wider side inset, so a turned phone stays centred', () => {
+    expect(surfaceFrame(844, { top: 0, right: 47, bottom: 21, left: 47 }).px).toBe(111);
   });
 });

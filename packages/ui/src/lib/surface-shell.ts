@@ -1,3 +1,5 @@
+import type { SafeInsets } from './safe-insets';
+
 type SurfaceWidth = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 
 /**
@@ -42,6 +44,20 @@ export function dialogPad(windowWidth: number): number {
  *  say anything in, so a narrow window keeps 16. */
 export function surfaceGutter(windowWidth: number): number {
   return windowWidth < NARROW ? 16 : 64;
+}
+
+/** The padding that holds a floating surface `surfaceGutter` off the screen's
+ *  edges, measured from inside the device's own `insets`. */
+export function surfaceFrame(
+  windowWidth: number,
+  insets: SafeInsets,
+): { pt: number; pb: number; px: number } {
+  const gutter = surfaceGutter(windowWidth);
+  return {
+    pt: gutter + insets.top,
+    pb: gutter + insets.bottom,
+    px: gutter + Math.max(insets.left, insets.right),
+  };
 }
 
 export type { SurfaceWidth };

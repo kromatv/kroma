@@ -4,6 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { Drawer } from '#ui/components/organisms/drawer';
+import { SafeInsetsProvider } from '#ui/lib/safe-insets';
 import { DIALOG_PAD, dialogPad, SURFACE_WIDTH } from '#ui/lib/surface-shell';
 import { windowWidth } from '#ui/testing';
 import { Dialog } from './dialog.component';
@@ -89,5 +90,68 @@ describe("a panel's gutter", () => {
 
     expect(pad('Modifier')).toBe(`${dialogPad(390)}px`);
     windowWidth(1024);
+  });
+});
+
+const PHONE = { top: 54, right: 0, bottom: 34, left: 0 };
+
+const frame = (name: string) => {
+  const overlay = screen.getByRole('dialog', { name }).parentElement;
+  return getComputedStyle(overlay ?? document.body);
+};
+
+describe("a panel on a phone's full screen", () => {
+  it('stays clear of the status bar and the home indicator the shell reports', () => {
+    windowWidth(390);
+
+    render(
+      <SafeInsetsProvider insets={PHONE}>
+        <Dialog.Root open title="Pays">
+          <Text>Corps</Text>
+        </Dialog.Root>
+      </SafeInsetsProvider>,
+    );
+
+    expect([frame('Pays').paddingTop, frame('Pays').paddingBottom]).toEqual(['70px', '50px']);
+    windowWidth(1024);
+  });
+
+  it('keeps the plain gutter where no shell reports any inset', () => {
+    windowWidth(390);
+
+    render(
+      <Dialog.Root open title="Pays">
+        <Text>Corps</Text>
+      </Dialog.Root>,
+    );
+
+    expect([frame('Pays').paddingTop, frame('Pays').paddingBottom]).toEqual(['16px', '16px']);
+    windowWidth(1024);
+  });
+
+  it('lifts the bands of a sheet that runs the full height of the window', () => {
+    render(
+      <SafeInsetsProvider insets={PHONE}>
+        <Drawer.Root open title="Registres" width="xs">
+          <Text>Corps</Text>
+        </Drawer.Root>
+      </SafeInsetsProvider>,
+    );
+
+    const sheet = getComputedStyle(screen.getByRole('dialog', { name: 'Registres' }));
+    expect([sheet.paddingTop, sheet.paddingBottom]).toEqual(['54px', '34px']);
+  });
+
+  it('lifts a bottom sheet over the home indicator and leaves its top alone', () => {
+    render(
+      <SafeInsetsProvider insets={PHONE}>
+        <Drawer.Root open side="bottom" title="Filtres">
+          <Text>Corps</Text>
+        </Drawer.Root>
+      </SafeInsetsProvider>,
+    );
+
+    const sheet = getComputedStyle(screen.getByRole('dialog', { name: 'Filtres' }));
+    expect([sheet.paddingTop, sheet.paddingBottom]).toEqual(['0px', '34px']);
   });
 });

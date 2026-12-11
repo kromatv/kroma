@@ -20,7 +20,8 @@ import { PlacedBands } from '#ui/lib/surface-band.component';
 import { useScrollLock } from '#ui/lib/scroll-lock';
 import { sortParts } from '#ui/lib/parts';
 import { surfaceBands } from '#ui/lib/surface-bands';
-import { dialogPad, SURFACE_WIDTH, type SurfaceWidth, surfaceGutter } from '#ui/lib/surface-shell';
+import { useSafeInsets } from '#ui/lib/safe-insets';
+import { dialogPad, SURFACE_WIDTH, type SurfaceWidth, surfaceFrame } from '#ui/lib/surface-shell';
 import { Actions } from './dialog-actions.component';
 import { useDialogEntryFocus } from './dialog-entry-focus.hook';
 import { Footer, Header, Media, Panel, type Shell, ShellContext } from './dialog-parts.component';
@@ -126,7 +127,7 @@ function DialogSurface({
 
   useFocusNav({ onBack: onClose });
   const windowWidth = useWindowDimensions().width;
-  const gutter = surfaceGutter(windowWidth);
+  const frame = surfaceFrame(windowWidth, useSafeInsets());
   const padding = pad ?? dialogPad(windowWidth);
   const box = useRef<View>(null);
   useDialogEntryFocus(box);
@@ -158,7 +159,7 @@ function DialogSurface({
     descriptionId: !headerPart && description ? descriptionId : undefined,
   });
   const panel = (
-    <Box flex center bg="overlay" p={gutter}>
+    <Box flex center bg="overlay" {...frame}>
       <DismissBackdrop onPress={onClose} />
       <Box
         ref={box}
