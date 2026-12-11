@@ -24,6 +24,7 @@ export type { LibraryFilter, LibraryKind, LibrarySort } from './monitoring-index
 export { filterLibrary, heldRatio, LibraryState, titleKey } from './monitoring-index-model';
 export { Pill, PillDot } from './pill.component';
 export { RealtimeBadge } from './realtime-badge.component';
+export { GeneralSettingsScreen, TranscoderSettingsScreen } from './settings-screens.component';
 export { ReportsScreen } from './reports.component';
 export type { AdminCtx } from './shell-context';
 export { AdminContext, useAdmin } from './shell-context';
