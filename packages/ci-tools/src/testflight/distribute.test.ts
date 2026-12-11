@@ -14,6 +14,7 @@ interface World {
   inGroup: boolean;
   states: string[];
   review?: Error;
+  groupRefusals?: Error[];
 }
 
 const fakeAsc = (world: World) => {
@@ -33,6 +34,10 @@ const fakeAsc = (world: World) => {
       if (path === 'betaAppReviewSubmissions' && world.review) {
         throw world.review;
       }
+      const refusal = path.startsWith('betaGroups/') ? world.groupRefusals?.shift() : undefined;
+      if (refusal) {
+        throw refusal;
+      }
       posts.push(path);
     },
     create: vi.fn(),
@@ -41,6 +46,9 @@ const fakeAsc = (world: World) => {
 };
 
 const target = { app: 'app-1', group };
+
+const unseen = () =>
+  new AscError(404, "There is no resource of type 'builds' with id 'b9'", 'POST');
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -106,6 +114,46 @@ describe('feed', () => {
     expect(log).toHaveBeenCalledWith(
       '::warning::Beta App Review refused build 3500000: Another build is in review',
     );
+  });
+
+  it('adds a build once App Store Connect lets the group see it', async () => {
+    const { asc, posts } = fakeAsc({
+      newest: [build],
+      inGroup: false,
+      states: ['IN_BETA_TESTING'],
+      groupRefusals: [unseen(), unseen()],
+    });
+
+    const delivery = await feed(asc, target, 'IOS');
+
+    expect(posts).toEqual(['betaGroups/canary/relationships/builds']);
+    expect(delivery).toMatchObject({ added: true, state: 'IN_BETA_TESTING' });
+  });
+
+  it('fails when the group never sees the build', async () => {
+    const refusals = Array.from({ length: 6 }, unseen);
+    const { asc, posts } = fakeAsc({
+      newest: [build],
+      inGroup: false,
+      states: [],
+      groupRefusals: refusals,
+    });
+
+    await expect(feed(asc, target, 'IOS')).rejects.toMatchObject({ status: 404 });
+    expect(posts).toEqual([]);
+  });
+
+  it('fails at once on any other refusal', async () => {
+    const refusals = [new AscError(409, 'Conflict', 'POST'), unseen()];
+    const { asc } = fakeAsc({
+      newest: [build],
+      inGroup: false,
+      states: [],
+      groupRefusals: refusals,
+    });
+
+    await expect(feed(asc, target, 'IOS')).rejects.toMatchObject({ status: 409 });
+    expect(refusals).toHaveLength(1);
   });
 
   it('reports a platform with no build to give', async () => {
