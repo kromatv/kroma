@@ -532,7 +532,11 @@ it('writes the runtime, and the language and countries by their codes', async ()
   expect(edits.put).toHaveBeenCalledWith(
     'item',
     'm1',
-    expect.objectContaining({ runtime: 250, originalLanguage: 'ja', countries: ['JP', 'Atlantis'] }),
+    expect.objectContaining({
+      runtime: 250,
+      originalLanguage: 'ja',
+      countries: ['JP', 'Atlantis'],
+    }),
   );
 });
 
