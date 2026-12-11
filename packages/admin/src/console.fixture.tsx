@@ -31,20 +31,30 @@ function asked(input: RequestInfo | URL, init?: RequestInit): { method: string; 
   };
 }
 
+function answer(body: unknown): Response {
+  if (body instanceof Response) {
+    return body.clone();
+  }
+  return body === undefined ? Response.json({}, { status: 404 }) : Response.json(body);
+}
+
 /** A signed-in client whose server answers each request from `answers`, keyed
- *  `METHOD /path` or, for any method, `/path`, and anything else with a 404.
- *  Each request lands in `heard` as `METHOD /path`. */
-export function answeringClient(answers: Readonly<Record<string, unknown>>, heard: string[] = []) {
+ *  `METHOD /path` or, for any method, `/path`, and anything else with a 404. An
+ *  answer that is a `Response` goes out as it is. Each request lands in `heard`
+ *  as `METHOD /path`; `authToken` is the session its event sockets present. */
+export function answeringClient(
+  answers: Readonly<Record<string, unknown>>,
+  heard: string[] = [],
+  authToken?: string,
+) {
   return createQueryClient({
     baseUrl: BASE,
+    authToken,
     fetch: (input: RequestInfo | URL, init?: RequestInit) => {
       const { method, path } = asked(input, init);
       const said = `${method} ${path}`;
       heard.push(said);
-      const body = answers[said] ?? answers[path];
-      return Promise.resolve(
-        body === undefined ? Response.json({}, { status: 404 }) : Response.json(body),
-      );
+      return Promise.resolve(answer(answers[said] ?? answers[path]));
     },
   });
 }

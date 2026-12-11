@@ -4,6 +4,7 @@ const SCREENS: Partial<Record<AdminPath, string>> = {
   '/account': '/profile-pin',
   '/admin': '/admin/dashboard',
   '/admin/history': '/admin/history',
+  '/admin/jobs': '/admin/jobs',
   '/admin/reports': '/admin/reports',
   '/admin/updates': '/admin/updates',
   '/admin/users': '/admin/users',

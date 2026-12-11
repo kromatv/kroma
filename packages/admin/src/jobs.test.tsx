@@ -1,0 +1,301 @@
+// @vitest-environment jsdom
+
+import { type Permission, User } from '@kromatv/client/accounts';
+import { KitProvider } from '@kromatv/ui/kit';
+import { createInputTestHost } from '@kromatv/ui/testing';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { answeringClient, ConsoleStage } from '#admin/console.fixture';
+import { ConsoleModalHosts } from '#admin/console-provider.component';
+import { JobsScreen } from '#admin/jobs.component';
+
+afterEach(cleanup);
+
+const inputHost = createInputTestHost();
+
+const signedIn = (permissions: readonly Permission[]) =>
+  User.parse({
+    id: 'u-0',
+    email: 'owner@example.test',
+    username: 'owner',
+    permissions,
+    createdAt: '2026-01-01T00:00:00Z',
+    hasPin: false,
+  });
+
+const KEYBOARD = { entry: { physicalKeyboard: true } };
+const HOUR = 3_600_000;
+
+function job(key: string, change: Readonly<Record<string, unknown>> = {}) {
+  return {
+    key,
+    name: `jobs.${key}.name`,
+    description: `jobs.${key}.desc`,
+    category: 'library',
+    schedule: '0 4 * * *',
+    defaultSchedule: '0 4 * * *',
+    customized: false,
+    enabled: true,
+    running: false,
+    runId: null,
+    progressDone: null,
+    progressTotal: null,
+    nextRunAt: Date.now() + 3 * HOUR,
+    lastRun: null,
+    ...change,
+  };
+}
+
+function run(id: string, change: Readonly<Record<string, unknown>> = {}) {
+  return {
+    id,
+    jobKey: 'library.scan',
+    trigger: 'schedule',
+    status: 'success',
+    startedAt: Date.now() - 2 * HOUR,
+    finishedAt: Date.now() - 2 * HOUR + 4300,
+    durationMs: 4300,
+    progressDone: null,
+    progressTotal: null,
+    error: null,
+    ...change,
+  };
+}
+
+const SCAN = job('library.scan', { lastRun: run('r1') });
+const CLEANUP = job('cache.cleanup', { category: 'maintenance', schedule: null });
+const PROBE = job('pipeline.probe', { category: 'pipeline' });
+const RUNNING = job('library.scan', {
+  running: true,
+  runId: 'r2',
+  progressDone: 3,
+  progressTotal: 10,
+});
+
+const sockets: FakeSocket[] = [];
+
+class FakeSocket {
+  readyState = 0;
+  onopen: (() => void) | null = null;
+  onmessage: ((event: { data: string }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+
+  constructor() {
+    sockets.push(this);
+  }
+
+  close() {
+    this.readyState = 3;
+  }
+}
+
+function announce(frame: Readonly<Record<string, unknown>>) {
+  act(() => sockets.at(-1)?.onmessage?.({ data: JSON.stringify(frame) }));
+}
+
+interface Server {
+  jobs?: readonly unknown[];
+  answers?: Readonly<Record<string, unknown>>;
+  permissions?: readonly Permission[];
+  session?: string;
+}
+
+function tasks({ jobs = [SCAN, CLEANUP, PROBE], answers = {}, permissions, session }: Server = {}) {
+  const heard: string[] = [];
+  const client = answeringClient({ 'GET /admin/jobs': { jobs }, ...answers }, heard, session);
+  inputHost.render(
+    <ConsoleStage client={client} user={signedIn(permissions ?? ['settings.manage'])}>
+      <KitProvider config={KEYBOARD}>
+        <JobsScreen />
+        <ConsoleModalHosts />
+      </KitProvider>
+    </ConsoleStage>,
+  );
+  return heard;
+}
+
+function tap(element: Element | undefined) {
+  inputHost.clearPressGuard();
+  if (element) {
+    fireEvent.click(element);
+  }
+}
+
+function press(name: string | RegExp) {
+  tap(screen.getAllByRole('button', { name }).at(-1));
+}
+
+async function editingSchedule() {
+  tap(await screen.findByText('0 4 * * *'));
+  return screen.findByText('Edit schedule');
+}
+
+describe('the background jobs of a server', () => {
+  it('groups the jobs by what they work on and leaves the pipeline to its own page', async () => {
+    tasks();
+
+    expect(await screen.findByText('Library scan')).toBeTruthy();
+    expect(screen.getByText('Cache cleanup')).toBeTruthy();
+    expect(screen.getByText('Library')).toBeTruthy();
+    expect(screen.getByText('Maintenance')).toBeTruthy();
+    expect(screen.getByText('Succeeded')).toBeTruthy();
+    expect(screen.getByText('Manual')).toBeTruthy();
+    expect(screen.queryByText('Media probing')).toBeNull();
+  });
+
+  it('says so when the server has no job to show', async () => {
+    tasks({ jobs: [PROBE] });
+
+    expect(await screen.findByText('No jobs registered.')).toBeTruthy();
+  });
+
+  it('asks nothing of the server for an account that may not manage settings', () => {
+    const heard = tasks({ permissions: ['users.manage'] });
+
+    expect(screen.getByText('Scheduled tasks')).toBeTruthy();
+    expect(screen.queryByText('Library scan')).toBeNull();
+    expect(heard).toEqual([]);
+  });
+
+  it('starts a job now', async () => {
+    const heard = tasks({
+      jobs: [SCAN],
+      answers: { 'POST /admin/jobs/library.scan/run': { runId: 'r2' } },
+    });
+    await screen.findByText('Library scan');
+
+    press('Run now');
+
+    await waitFor(() => expect(heard).toContain('POST /admin/jobs/library.scan/run'));
+  });
+
+  it('stops a running job', async () => {
+    const heard = tasks({
+      jobs: [RUNNING],
+      answers: { 'POST /admin/jobs/library.scan/cancel': { cancelled: true } },
+    });
+    await screen.findByText('3/10');
+
+    press('Cancel');
+
+    await waitFor(() => expect(heard).toContain('POST /admin/jobs/library.scan/cancel'));
+  });
+
+  it('turns a schedule off', async () => {
+    const heard = tasks({ answers: { 'PATCH /admin/jobs/library.scan': {} } });
+    await screen.findByText('Library scan');
+
+    tap(screen.getByRole('switch', { name: 'Library scan' }));
+
+    await waitFor(() => expect(heard).toContain('PATCH /admin/jobs/library.scan'));
+  });
+
+  it("moves a running job's bar as the server announces its progress", async () => {
+    vi.stubGlobal('WebSocket', FakeSocket);
+    const heard = tasks({ jobs: [RUNNING], session: 'session-1' });
+    await screen.findByText('3/10');
+
+    announce({ type: 'job.progress', key: 'library.scan', runId: 'r2', done: 7, total: 10 });
+    expect(await screen.findByText('7/10')).toBeTruthy();
+
+    const asked = heard.filter((said) => said === 'GET /admin/jobs').length;
+    announce({ type: 'job.finished', key: 'library.scan', runId: 'r2', status: 'success' });
+    await waitFor(() =>
+      expect(heard.filter((said) => said === 'GET /admin/jobs').length).toBeGreaterThan(asked),
+    );
+  });
+});
+
+describe('the schedule of a job', () => {
+  it('saves a new cron expression', async () => {
+    const heard = tasks({ answers: { 'PATCH /admin/jobs/library.scan': {} } });
+    await editingSchedule();
+
+    fireEvent.change(screen.getByDisplayValue('0 4 * * *'), { target: { value: '0 3 * * 0' } });
+    press('Save');
+
+    await waitFor(() => expect(heard).toContain('PATCH /admin/jobs/library.scan'));
+    await waitFor(() => expect(screen.queryByText('Edit schedule')).toBeNull());
+  });
+
+  it('fills the field from a preset, or leaves the job to manual runs', async () => {
+    tasks();
+    await editingSchedule();
+
+    tap(screen.getByText('@hourly'));
+    expect(screen.getByDisplayValue('0 * * * *')).toBeTruthy();
+
+    tap(screen.getAllByText('Manual').at(-1));
+    expect(screen.queryByDisplayValue('0 * * * *')).toBeNull();
+  });
+
+  it('offers the default back once the job runs on another schedule', async () => {
+    tasks({ jobs: [job('library.scan', { schedule: '0 5 * * *', customized: true })] });
+    tap(await screen.findByText('0 5 * * *'));
+    await screen.findByText('Edit schedule');
+
+    press('Reset');
+
+    expect(screen.getByDisplayValue('0 4 * * *')).toBeTruthy();
+  });
+
+  it.each([
+    [400, 'Invalid cron expression'],
+    [500, "Couldn't save"],
+  ])('says why the server refused it with a %i', async (status, reason) => {
+    tasks({
+      answers: { 'PATCH /admin/jobs/library.scan': new Response('{}', { status }) },
+    });
+    await editingSchedule();
+
+    press('Save');
+
+    expect(await screen.findByText(reason)).toBeTruthy();
+    expect(screen.getByText('Edit schedule')).toBeTruthy();
+  });
+
+  it('keeps the schedule when the owner cancels', async () => {
+    const heard = tasks();
+    await editingSchedule();
+
+    press('Cancel');
+
+    await waitFor(() => expect(screen.queryByText('Edit schedule')).toBeNull());
+    expect(heard).not.toContain('PATCH /admin/jobs/library.scan');
+  });
+});
+
+describe('the history of a job', () => {
+  it('lists its last runs and shows the log of the newest', async () => {
+    tasks({
+      jobs: [SCAN],
+      answers: {
+        'GET /admin/jobs/library.scan': { info: SCAN, runs: [run('r1'), run('r0')] },
+        'GET /admin/job-runs/r1/logs': {
+          logs: [{ ts: Date.now(), level: 'info', message: 'Scanned 12 files' }],
+        },
+        'GET /admin/job-runs/r0/logs': {
+          logs: [{ ts: Date.now(), level: 'error', message: 'Disk was not there' }],
+        },
+      },
+    });
+    await screen.findByText('Library scan');
+
+    press('History');
+    expect(await screen.findByText('Scanned 12 files')).toBeTruthy();
+
+    tap(screen.getAllByText(/Succeeded · scheduled/).at(-1));
+    expect(await screen.findByText('Disk was not there')).toBeTruthy();
+  });
+
+  it('says so when it never ran', async () => {
+    tasks({ jobs: [SCAN], answers: { 'GET /admin/jobs/library.scan': { info: SCAN, runs: [] } } });
+    await screen.findByText('Library scan');
+
+    press('History');
+
+    expect(await screen.findByText('No runs yet.')).toBeTruthy();
+    expect(screen.getByText('No logs.')).toBeTruthy();
+  });
+});

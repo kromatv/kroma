@@ -16,6 +16,7 @@ export { DashboardScreen } from './dashboard.component';
 export { HistoryScreen } from './history.component';
 export { InvitationMailDialog } from './invitation-mail.component';
 export { invitationLink } from './invitation-link';
+export { JobsScreen } from './jobs.component';
 export { accessLabel, LibraryVisibility } from './library-visibility.component';
 export type { HistorySearch } from './history-query';
 export { validateHistorySearch } from './history-query';
