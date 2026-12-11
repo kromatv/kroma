@@ -3,6 +3,7 @@ import { ScrollView } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { sharedStyle, styles, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
+import { MEMBER_INSET } from '#ui/lib/ring-scope';
 import { useTableGrid } from './table-columns';
 import type { TableVariant } from './table-context';
 
@@ -25,7 +26,8 @@ function Frame({ variant, label, children }: Readonly<FrameProps>) {
       </Box>
     );
   }
-  const floor = sharedStyle(`table:floor:${minWidth}`, { minWidth }, scope);
+  const width = minWidth + (variant === 'framed' ? MEMBER_INSET * 2 : 0);
+  const floor = sharedStyle(`table:floor:${width}`, { width, minWidth: width }, scope);
   return (
     <Box style={frame}>
       <ScrollView horizontal style={s.scroller} contentContainerStyle={s.track}>
