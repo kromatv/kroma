@@ -111,9 +111,13 @@ every page of the server console your account may open, grouped as on the web.
 - **Tasks** lists the server's background jobs with their schedule and how far
   a running one has come. Start or stop a job, turn its schedule on or off,
   change when it runs, or open its last runs and their log.
+- **General** and **Transcoding** hold the server's settings, as on the web:
+  its name, preferences and appearance, then hardware acceleration and
+  conversion quality. The server saves a setting as soon as you change it.
 
-Pull down on any of these pages to refresh it. A page the app does not have yet
-opens that page of the server in the browser.
+Pull down on any of these pages to refresh it, except General and Transcoding,
+which read the server's settings when you open them. A page the app does not
+have yet opens that page of the server in the browser.
 
 ## Next steps
 

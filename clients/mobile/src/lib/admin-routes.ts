@@ -3,9 +3,11 @@ import { type AdminPath, type AdminTarget, targetHref } from '@kromatv/admin';
 const SCREENS: Partial<Record<AdminPath, string>> = {
   '/account': '/profile-pin',
   '/admin': '/admin/dashboard',
+  '/admin/general': '/admin/general',
   '/admin/history': '/admin/history',
   '/admin/jobs': '/admin/jobs',
   '/admin/reports': '/admin/reports',
+  '/admin/transcoder': '/admin/transcoder',
   '/admin/updates': '/admin/updates',
   '/admin/users': '/admin/users',
   '/movies/$id': '/item/$id',
