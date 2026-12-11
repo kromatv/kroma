@@ -139,6 +139,10 @@ every page of the server console your account may open, grouped as on the web.
   address, key and model, test it, and pick the default. Tap **Load models** to
   choose from the models the provider offers. Nothing changes until you tap
   **Save**.
+- **Performance** shows where the server spends its time over the last hour,
+  day, week or month: per request, job, database statement and function, and
+  its slowest requests. Tap a row for its detail, export the measures to a
+  file, or turn measuring on or off.
 
 Pull down on any of these pages to refresh it, except General, Transcoding and
 AI, which read the server's settings when you open them, and Logs, which

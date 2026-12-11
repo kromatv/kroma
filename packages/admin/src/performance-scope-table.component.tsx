@@ -2,21 +2,16 @@ import type { PerfScopeRow } from '@kromatv/client/performance';
 import type { MessageKey } from '@kromatv/i18n';
 import { type SortColumn, Table, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { PerfFlags } from '#web/features/admin/performance-flags.component';
-import {
-  figuresOf,
-  SCOPE_FIGURES,
-  SCOPE_SORT,
-  sortRows,
-} from '#web/features/admin/performance-format';
+import { PerfFlags } from '#admin/performance-flags.component';
+import { figuresOf, SCOPE_FIGURES, SCOPE_SORT, sortRows } from '#admin/performance-format';
 import {
   type PerfColumn,
   PerfEmpty,
   PerfNumber,
   PerfTable,
-} from '#web/features/admin/performance-table.component';
-import { PerfLink } from '#web/features/admin/performance-link.component';
-import { scopeId } from '#web/features/admin/performance-tabs';
+} from '#admin/performance-table.component';
+import { PerfLink } from '#admin/performance-link.component';
+import { scopeId } from '#admin/performance-tabs';
 
 const COLUMNS: readonly PerfColumn[] = [
   { column: 'name', labelKey: 'perf.colName', flex: 2.4, min: 220 },
@@ -32,8 +27,8 @@ const COLUMNS: readonly PerfColumn[] = [
 
 function ScopeRow({ row }: Readonly<{ row: PerfScopeRow }>) {
   return (
-    <Table.Row asChild>
-      <PerfLink open={{ scope: scopeId(row) }}>
+    <PerfLink open={{ scope: scopeId(row) }}>
+      <Table.Row>
         <Table.Cell>
           <Text variant="label" font="mono" lines={1}>
             {row.name}
@@ -47,8 +42,8 @@ function ScopeRow({ row }: Readonly<{ row: PerfScopeRow }>) {
         <Table.Cell>
           <PerfFlags flags={row.flags} />
         </Table.Cell>
-      </PerfLink>
-    </Table.Row>
+      </Table.Row>
+    </PerfLink>
   );
 }
 

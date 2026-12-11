@@ -1,23 +1,16 @@
 import type { PerfSlowRequest, PerfWindow } from '@kromatv/client/performance';
 import { useFormat } from '@kromatv/ui';
-import { type SortColumn, Table, Text } from '@kromatv/ui/kit';
+import { useAdminHost, usePoll } from '@kromatv/module-sdk';
+import { type SortColumn, Table, TableSkeleton, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import {
-  figuresOf,
-  SLOW_FIGURES,
-  SLOW_SORT,
-  sortRows,
-} from '#web/features/admin/performance-format';
+import { figuresOf, SLOW_FIGURES, SLOW_SORT, sortRows } from '#admin/performance-format';
 import {
   type PerfColumn,
   PerfEmpty,
   PerfNumber,
   PerfTable,
-} from '#web/features/admin/performance-table.component';
-import { usePoll } from '#web/features/admin/shell';
-import { useAuth } from '#web/shared/lib/auth';
-import { TableSkeleton } from '#web/shared/ui';
-import { PerfLink } from '#web/features/admin/performance-link.component';
+} from '#admin/performance-table.component';
+import { PerfLink } from '#admin/performance-link.component';
 
 const COLUMNS: readonly PerfColumn[] = [
   { column: 'at', labelKey: 'perf.colAt', width: 130 },
@@ -31,8 +24,8 @@ const COLUMNS: readonly PerfColumn[] = [
 function SlowRow({ row }: Readonly<{ row: PerfSlowRequest }>) {
   const fmt = useFormat();
   return (
-    <Table.Row asChild>
-      <PerfLink open={{ slow: row.id }}>
+    <PerfLink open={{ slow: row.id }}>
+      <Table.Row>
         <Table.Cell>
           <Text variant="meta" color="textDim" lines={1}>
             {fmt.elapsed(row.atMs)}
@@ -48,8 +41,8 @@ function SlowRow({ row }: Readonly<{ row: PerfSlowRequest }>) {
             <PerfNumber>{value}</PerfNumber>
           </Table.Cell>
         ))}
-      </PerfLink>
-    </Table.Row>
+      </Table.Row>
+    </PerfLink>
   );
 }
 
@@ -70,7 +63,7 @@ function SlowTable({ requests }: Readonly<{ requests: readonly PerfSlowRequest[]
 /** The requests of the period that were slow or ran one segment in a loop,
  *  newest first; a row opens its waterfall. */
 export function PerfSlowList({ window }: Readonly<{ window: PerfWindow }>) {
-  const { client } = useAuth();
+  const { client } = useAdminHost();
   const { data } = usePoll(
     ['admin', 'performance', 'slow', window],
     () => client.performance.slow(window),

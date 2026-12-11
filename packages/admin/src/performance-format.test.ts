@@ -15,7 +15,7 @@ import {
   SLOW_FIGURES,
   slowName,
   sortRows,
-} from './performance-format';
+} from '#admin/performance-format';
 
 const rows = [
   { name: 'b', total: 5, calls: 1 },

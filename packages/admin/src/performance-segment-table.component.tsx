@@ -2,21 +2,21 @@ import type { PerfSegmentRow } from '@kromatv/client/performance';
 import type { MessageKey } from '@kromatv/i18n';
 import { Box, type SortColumn, Table, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { PerfFlags } from '#web/features/admin/performance-flags.component';
+import { PerfFlags } from '#admin/performance-flags.component';
 import {
   figuresOf,
   SEGMENT_FIGURES,
   SEGMENT_SORT,
   shortLabel,
   sortRows,
-} from '#web/features/admin/performance-format';
+} from '#admin/performance-format';
 import {
   type PerfColumn,
   PerfEmpty,
   PerfNumber,
   PerfTable,
-} from '#web/features/admin/performance-table.component';
-import { PerfLink } from '#web/features/admin/performance-link.component';
+} from '#admin/performance-table.component';
+import { PerfLink } from '#admin/performance-link.component';
 
 const COLUMNS: readonly PerfColumn[] = [
   { column: 'label', labelKey: 'perf.colStatement', flex: 3, min: 260 },
@@ -30,8 +30,8 @@ const COLUMNS: readonly PerfColumn[] = [
 
 function SegmentRow({ row }: Readonly<{ row: PerfSegmentRow }>) {
   return (
-    <Table.Row asChild>
-      <PerfLink open={{ segment: row.key }}>
+    <PerfLink open={{ segment: row.key }}>
+      <Table.Row>
         <Table.Cell>
           <Box minW={0}>
             <Text variant="meta" font="mono" lines={1}>
@@ -50,8 +50,8 @@ function SegmentRow({ row }: Readonly<{ row: PerfSegmentRow }>) {
         <Table.Cell>
           <PerfFlags flags={row.flags} />
         </Table.Cell>
-      </PerfLink>
-    </Table.Row>
+      </Table.Row>
+    </PerfLink>
   );
 }
 

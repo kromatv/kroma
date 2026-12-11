@@ -1,7 +1,7 @@
 import type { PerfFlag } from '@kromatv/client/performance';
 import { useT } from '@kromatv/ui';
 import { Badge, Row } from '@kromatv/ui/kit';
-import { flagLook } from '#web/features/admin/performance-format';
+import { flagLook } from '#admin/performance-format';
 
 function FlagBadge({ flag }: Readonly<{ flag: PerfFlag }>) {
   const t = useT();

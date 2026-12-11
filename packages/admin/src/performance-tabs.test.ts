@@ -8,7 +8,7 @@ import {
   scopeId,
   shownIn,
   urlId,
-} from './performance-tabs';
+} from '#admin/performance-tabs';
 
 const spread = { count: 1, totalMs: 1, meanMs: 1, p50Ms: 1, p95Ms: 1, p99Ms: 1, maxMs: 1 };
 

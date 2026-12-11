@@ -1,14 +1,15 @@
 import type { PerfOverview, PerfWindow } from '@kromatv/client/performance';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { Box, Callout, SegmentGroup } from '@kromatv/ui/kit';
-import { PerfScopeDrawer } from '#web/features/admin/performance-scope-drawer.component';
-import { PerfScopeTable } from '#web/features/admin/performance-scope-table.component';
-import { PerfSegmentDrawer } from '#web/features/admin/performance-segment-drawer.component';
-import { PerfSegmentTable } from '#web/features/admin/performance-segment-table.component';
-import { PerfSlowDrawer } from '#web/features/admin/performance-slow-drawer.component';
-import { PerfSlowList } from '#web/features/admin/performance-slow.component';
-import { offNotice, segmentsOf } from '#web/features/admin/performance-format';
+import { useAdminHost, usePoll } from '@kromatv/module-sdk';
+import { Box, Callout, PageHeader, TableSkeleton, useStableCallback } from '@kromatv/ui/kit';
+import { PerfScopeDrawer } from '#admin/performance-scope-drawer.component';
+import { PerfScopeTable } from '#admin/performance-scope-table.component';
+import { PerfSegmentDrawer } from '#admin/performance-segment-drawer.component';
+import { PerfSegmentTable } from '#admin/performance-segment-table.component';
+import { PerfSlowDrawer } from '#admin/performance-slow-drawer.component';
+import { PerfSlowList } from '#admin/performance-slow.component';
+import { offNotice, segmentsOf } from '#admin/performance-format';
 import {
   closed,
   type OpenDrawer,
@@ -17,12 +18,11 @@ import {
   type PerfSearch,
   type PerfTab,
   shownIn,
-} from '#web/features/admin/performance-tabs';
-import { PerfToolbar } from '#web/features/admin/performance-toolbar.component';
-import { PageHeader, usePoll } from '#web/features/admin/shell';
-import { useAuth } from '#web/shared/lib/auth';
-import type { ReactNode } from 'react';
-import { TableSkeleton } from '#web/shared/ui';
+} from '#admin/performance-tabs';
+import { ChoiceBar } from '#admin/choice-bar.component';
+import { PerfNavContext } from '#admin/performance-nav';
+import { PerfToolbar } from '#admin/performance-toolbar.component';
+import { type ReactNode, useMemo, useState } from 'react';
 
 const TAB_LABEL: Readonly<Record<PerfTab, MessageKey>> = {
   requests: 'perf.tabRequests',
@@ -32,14 +32,17 @@ const TAB_LABEL: Readonly<Record<PerfTab, MessageKey>> = {
   slow: 'perf.tabSlow',
 };
 
-function isTab(value: string): value is PerfTab {
-  const tabs: readonly string[] = PERF_TABS;
-  return tabs.includes(value);
-}
-
 interface PerformancePageProps {
   search: PerfSearch;
   onSearch: (next: PerfSearch) => void;
+}
+
+interface PerformanceScreenProps {
+  /** The tab, period and drawers shown, as the shell keeps them (the web's
+   *  URL). Left out, the page keeps its own, starting on the requests of the
+   *  last hour. */
+  search?: PerfSearch;
+  onSearch?: (next: PerfSearch) => void;
 }
 
 type MeasuredTab = Exclude<PerfTab, 'slow'>;
@@ -126,27 +129,21 @@ function OffNotice({ overview }: Readonly<{ overview: PerfOverview | null }>) {
 function Tabs({ tab, onTab }: Readonly<{ tab: PerfTab; onTab: (next: PerfTab) => void }>) {
   const t = useT();
   return (
-    <Box mb={20} align="flex-start">
-      <SegmentGroup.Root
-        value={tab}
-        onValueChange={(next) => isTab(next) && onTab(next)}
+    <Box mb={20} align={{ base: 'stretch', md: 'flex-start' }}>
+      <ChoiceBar
         label={t('perf.title')}
-      >
-        {PERF_TABS.map((one) => (
-          <SegmentGroup.Item key={one} value={one}>
-            <SegmentGroup.Label>{t(TAB_LABEL[one])}</SegmentGroup.Label>
-          </SegmentGroup.Item>
-        ))}
-      </SegmentGroup.Root>
+        value={tab}
+        options={PERF_TABS}
+        labels={TAB_LABEL}
+        onChange={onTab}
+      />
     </Box>
   );
 }
 
-/** Admin → Performance: where the server spends its time, per route, job,
- *  statement and function, with the slow requests. */
-export function PerformancePage({ search, onSearch }: Readonly<PerformancePageProps>) {
+function PerformanceBody({ search, onSearch }: Readonly<PerformancePageProps>) {
   const t = useT();
-  const { client } = useAuth();
+  const { client } = useAdminHost();
   const { tab, window } = shownIn(search);
   const { data: overview, reload } = usePoll(
     ['admin', 'performance', window],
@@ -170,5 +167,22 @@ export function PerformancePage({ search, onSearch }: Readonly<PerformancePagePr
       <Body tab={tab} window={window} overview={overview} />
       <Drawers search={search} overview={overview} onSearch={onSearch} />
     </>
+  );
+}
+
+/** Where the server spends its time, per route, job, statement and function,
+ *  with the slow requests, each opening a drawer with its detail. */
+export function PerformanceScreen({ search, onSearch }: Readonly<PerformanceScreenProps>) {
+  const [own, setOwn] = useState<PerfSearch>({});
+  const shown = search ?? own;
+  const go = useStableCallback((next: PerfSearch) => {
+    setOwn(next);
+    onSearch?.(next);
+  });
+  const nav = useMemo(() => ({ search: shown, go }), [shown, go]);
+  return (
+    <PerfNavContext value={nav}>
+      <PerformanceBody search={shown} onSearch={go} />
+    </PerfNavContext>
   );
 }

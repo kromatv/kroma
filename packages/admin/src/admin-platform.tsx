@@ -123,19 +123,26 @@ interface ControlProps {
   children?: Content;
 }
 
+interface AdminLinkProps extends AdminTarget {
+  children: ReactElement<ControlProps>;
+  onFollow?: () => void;
+  onOpen?: () => void;
+}
+
 /** Makes its one child control go to a target on every shell: a link the
  *  browser follows on the web, a press that opens the screen in an app.
  *  `onFollow` runs before a press opens it, so a dialog holding the link can
- *  close behind it. */
-export function AdminLink({
-  children,
-  onFollow,
-  ...target
-}: Readonly<AdminTarget & { children: ReactElement<ControlProps>; onFollow?: () => void }>) {
+ *  close behind it. `onOpen` replaces the press's opening, for a page that
+ *  shows the target in place. */
+export function AdminLink({ children, onFollow, onOpen, ...target }: Readonly<AdminLinkProps>) {
   const { Link, open } = useAdminPlatform();
   const follow = () => {
     onFollow?.();
-    open(target);
+    if (onOpen) {
+      onOpen();
+    } else {
+      open(target);
+    }
   };
   const control = Children.only(children);
   const content = control.props.children;
