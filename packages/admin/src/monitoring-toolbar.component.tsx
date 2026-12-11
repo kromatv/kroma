@@ -126,7 +126,11 @@ export function LibraryHead({ filter, columns, selecting, onChange }: Readonly<H
       {HEADINGS.filter((heading) => columns[heading.shown]).map((heading) => (
         <HeadingCell key={heading.label} heading={heading} filter={filter} onSort={onSort} />
       ))}
-      <Box w={COLUMN.search + COLUMN_GAP + COLUMN.follow} shrink={0} align="flex-end">
+      <Box
+        w={columns.search ? COLUMN.search + COLUMN_GAP + COLUMN.follow : COLUMN.follow}
+        shrink={0}
+        align="flex-end"
+      >
         <Box minW={COLUMN.follow} align="center">
           <Text variant="overline" color="textMuted" lines={1}>
             {t('monitoring.colFollowed')}

@@ -48,6 +48,7 @@ export function libraryColumns(
     counts: breakpoint !== 'base',
     extras: wide,
     airing: wide && rows.some((row) => row.nextAirDate !== null),
+    search: breakpoint !== 'base',
   };
 }
 

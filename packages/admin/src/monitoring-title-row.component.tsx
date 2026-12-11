@@ -39,6 +39,7 @@ export interface RowColumns {
   counts: boolean;
   extras: boolean;
   airing: boolean;
+  search: boolean;
 }
 
 const CHECKBOX = 'checkbox';
@@ -103,7 +104,7 @@ export function LibraryRow({ saving, onFollow, ...body }: Readonly<LibraryRowPro
   return (
     <Row align="center" gap={COLUMN_GAP} minW={0} flex self="stretch">
       <RowBody {...body} />
-      <SearchCell row={body.row} />
+      {body.columns.search ? <SearchCell row={body.row} /> : null}
       <FollowCell row={body.row} saving={saving} onFollow={onFollow} />
     </Row>
   );
@@ -177,15 +178,11 @@ function Facts({ row, columns }: Readonly<{ row: LibraryTitle; columns: RowColum
 function TitleCell({ row, columns }: Readonly<{ row: LibraryTitle; columns: RowColumns }>) {
   return (
     <Box flex minW={0} gap={4}>
-      <Row gap={10} align="center" minW={0}>
-        <Text variant="label" lines={1} minW={0}>
-          {row.title}
-        </Text>
-        <Box shrink={0}>
-          <KindPill kind={row.kind} />
-        </Box>
-      </Row>
+      <Text variant="label" lines={1} minW={0}>
+        {row.title}
+      </Text>
       <Row gap={8} align="center" wrap minW={0}>
+        <KindPill kind={row.kind} />
         {row.year ? (
           <Text variant="meta" color="textDim">
             {String(row.year)}
