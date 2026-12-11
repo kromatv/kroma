@@ -3,7 +3,7 @@ import { collectGenres } from '@kromatv/core';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useAuth } from '#web/shared/lib/auth';
-import { useDebouncedValue } from '#web/shared/lib/use-debounced-value.hook';
+import { useDebouncedValue } from '@kromatv/core/react';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';
 
 const PAUSE_MS = 250;

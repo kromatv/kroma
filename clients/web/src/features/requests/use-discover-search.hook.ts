@@ -9,7 +9,7 @@ import type { DiscoverEntry, DiscoverType, TmdbKind } from '@kromatv/client/disc
 import type { PersonHit, SearchHit } from '@kromatv/client/media';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useAuth } from '#web/shared/lib/auth';
-import { useDebouncedValue } from '#web/shared/lib/use-debounced-value.hook';
+import { useDebouncedValue } from '@kromatv/core/react';
 
 export interface DiscoverSearchState {
   loading: boolean;

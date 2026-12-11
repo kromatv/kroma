@@ -1,9 +1,10 @@
 import type { CacheInfo } from '@kromatv/client/admin';
 import { useAdminHost, useAsyncAction } from '@kromatv/module-sdk';
 import { useFormat, useT } from '@kromatv/ui';
-import { Box, Button, Divider, Section, Surface, Text, useConfirm } from '@kromatv/ui/kit';
+import { Box, Button, Divider, Section, Surface, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { CacheLimitSelect } from '#admin/cache-limit-select.component';
+import { type DangerWords, useDangerQuestion } from '#admin/use-danger-question.hook';
 
 const IMAGE_CACHE_SIZES = ['40 Go', '80 Go', '120 Go', '256 Go'];
 const TRANSCODE_CACHE_SIZES = ['10 Go', '20 Go', '50 Go', '100 Go'];
@@ -67,24 +68,18 @@ function DangerRow({ action }: Readonly<{ action: DangerAction }>) {
   );
 }
 
-function useAskReset(): () => Promise<boolean> {
-  const t = useT();
-  const confirm = useConfirm();
-  return () =>
-    confirm({
-      title: t('admin.resetMetadata'),
-      message: t('admin.resetMetadataConfirm'),
-      confirmLabel: t('admin.resetMetadataBtn'),
-      cancelLabel: t('common.cancel'),
-      destructive: true,
-    });
-}
+const RESET_WORDS: DangerWords = {
+  title: 'admin.resetMetadata',
+  message: 'admin.resetMetadataConfirm',
+  confirm: 'admin.resetMetadataBtn',
+  cancel: 'common.cancel',
+};
 
 function useDangerActions({ cache, reload }: MaintenanceProps): DangerAction[] {
   const t = useT();
   const fmt = useFormat();
   const { client } = useAdminHost();
-  const askReset = useAskReset();
+  const askReset = useDangerQuestion(RESET_WORDS);
   const clear: DangerAction = {
     title: t('admin.clearCache'),
     desc: t('admin.clearCacheDesc', { size: fmt.bytes(cache.bytes) }),

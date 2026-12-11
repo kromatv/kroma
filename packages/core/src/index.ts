@@ -10,6 +10,7 @@ export * from './browse-languages';
 export * from './cast';
 export * from './compat';
 export * from './country-name';
+export * from './device-info';
 export * from './direct';
 export * from './discover';
 export * from './format';

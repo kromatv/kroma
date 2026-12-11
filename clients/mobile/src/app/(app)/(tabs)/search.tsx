@@ -3,6 +3,7 @@
 
 import type { MediaItem } from '@kromatv/client/media';
 import { sizedImageUrl } from '@kromatv/core';
+import { useDebouncedValue } from '@kromatv/core/react';
 import {
   Box,
   radius as cornerRadius,
@@ -15,7 +16,7 @@ import {
 } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { FlatList, Pressable, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type CardModel, movieCard, PosterCard, showCard } from '#mobile/components/cards';
@@ -30,15 +31,6 @@ import { useGutters } from '#mobile/lib/layout';
 import { usePlay } from '#mobile/lib/play.hook';
 import { useClient } from '#mobile/lib/session';
 import { radius, spacing, TAB_BAR_CLEARANCE, type } from '#mobile/lib/theme';
-
-function useDebounced(value: string, ms: number): string {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), ms);
-    return () => clearTimeout(timer);
-  }, [value, ms]);
-  return debounced;
-}
 
 function SuggestedRow({ item }: Readonly<{ item: MediaItem }>) {
   const s = useStyles(sDefinition);
@@ -85,7 +77,7 @@ export default function Search() {
   const gutters = useGutters();
   const { cardW } = gridMetrics(width, gutters.left + gutters.right);
   const [query, setQuery] = useState('');
-  const q = useDebounced(query.trim(), 300);
+  const q = useDebouncedValue(query.trim(), 300);
 
   const results = useQuery({
     ...client.query.media.search(q, { limit: 60 }),

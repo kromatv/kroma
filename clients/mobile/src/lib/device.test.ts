@@ -20,7 +20,7 @@ vi.mock('expo-device', () => ({
 vi.mock('#mobile/lib/build-info', () => ({ buildInfo: { version: '0.1.3' } }));
 
 import { Platform } from 'react-native';
-import { deviceInfo } from '#web/shared/lib/device';
+import { deviceInfo } from '@kromatv/core';
 import { deviceLabel, makeClient, userAgent } from './device';
 
 beforeEach(() => {
