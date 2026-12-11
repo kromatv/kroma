@@ -125,6 +125,11 @@ every page of the server console your account may open, grouped as on the web.
 - **Notifications** writes a notification and sends it to you, to the
   administrators or to everyone, with a picture from the server or from your
   phone's photos, and lists the latest pushes with why any did not arrive.
+- **Backup** turns the server's own backups on or off, chooses the folder on
+  the server they go to and how many it keeps, and says how the last one went.
+  **Export** saves the server's settings and accounts to a folder you choose on
+  your phone, encrypted with a password if you want; **Import** restores them
+  from a backup file on your phone.
 
 Pull down on any of these pages to refresh it, except General and Transcoding,
 which read the server's settings when you open them, and Logs, which refreshes

@@ -63,8 +63,15 @@ export interface LinkHandOver {
   run: (text: string) => Promise<boolean>;
 }
 
+/** A file the person picked on their device: its name and its bytes. */
+export interface PickedFile {
+  name: string;
+  data: Blob;
+}
+
 /** What only the shell mounting the console knows: how it reaches a target,
- *  how it hands a link over, and the address its server is reached at. */
+ *  how it hands a link over, the address its server is reached at, and how it
+ *  reads and writes the person's files. */
 export interface AdminPlatform {
   /** The element a control hands its host to where links are followed by the
    *  browser: a real anchor the user can open in a tab or copy. */
@@ -79,6 +86,12 @@ export interface AdminPlatform {
   /** Asks the person for one image from their device: the file chooser on the
    *  web, the photo library in an app. Resolves null when they choose none. */
   pickImage: () => Promise<Blob | null>;
+  /** Asks the person for one file of `kinds`, written as a file input's
+   *  `accept`: extensions and MIME types. Resolves null when they choose none. */
+  pickFile: (kinds: readonly string[]) => Promise<PickedFile | null>;
+  /** Keeps `data` on the person's device as `name`: a download on the web, a
+   *  folder they choose in an app. Resolves false when they choose none. */
+  saveFile: (data: Blob, name: string) => Promise<boolean>;
 }
 
 function unmounted(): never {
@@ -93,6 +106,8 @@ export const AdminPlatformContext = createContext<AdminPlatform>({
   handOver: { kind: 'copy', run: unmounted },
   origin: '',
   pickImage: unmounted,
+  pickFile: unmounted,
+  saveFile: unmounted,
 });
 
 /** The shell's services. */

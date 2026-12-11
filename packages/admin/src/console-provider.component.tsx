@@ -1,6 +1,8 @@
 import { AdminHostProvider, type AdminHostValue, useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { type ReactNode, useMemo } from 'react';
 import { type AdminPlatform, AdminPlatformContext } from '#admin/admin-platform';
+import { ExportModal } from '#admin/backup-export.component';
+import { ImportModal } from '#admin/backup-import.component';
 import { StopStreamModal } from '#admin/dashboard-now-playing.component';
 import { ScheduleModal } from '#admin/jobs-schedule.component';
 import { AddLibraryModal, ManageLibraryModal } from '#admin/libraries-modals.component';
@@ -57,6 +59,8 @@ export function ConsoleModalHosts() {
       <ScheduleModal />
       <AddLibraryModal />
       <ManageLibraryModal />
+      <ExportModal />
+      <ImportModal />
     </>
   );
 }

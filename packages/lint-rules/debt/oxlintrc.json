@@ -720,7 +720,6 @@
         "clients/web/src/features/admin/ai-provider-fields.component.tsx",
         "clients/web/src/features/admin/ai-providers.component.tsx",
         "clients/web/src/features/admin/ai.component.tsx",
-        "clients/web/src/features/admin/backup-modals.tsx",
         "clients/web/src/features/admin/library-hub.component.tsx",
         "clients/web/src/features/admin/module-api.ts",
         "clients/web/src/features/admin/module-config-form.component.tsx",
@@ -1976,7 +1975,6 @@
     },
     {
       "files": [
-        "clients/web/src/features/admin/backup-modals.tsx",
         "clients/web/src/features/admin/module-install-list.component.tsx",
         "clients/web/src/features/admin/monitoring-candidate-row.component.tsx",
         "clients/web/src/features/admin/monitoring-title-row.component.tsx",
@@ -2698,7 +2696,6 @@
         "clients/web/src/features/accounts/account/sessions-card.test.tsx",
         "clients/web/src/features/accounts/account/ui.tsx",
         "clients/web/src/features/accounts/invite.component.tsx",
-        "clients/web/src/features/admin/backup-modals.tsx",
         "clients/web/src/features/admin/library-hub.component.tsx",
         "clients/web/src/features/admin/module-api-endpoints.test.ts",
         "clients/web/src/features/admin/module-api.fixture.ts",
@@ -3814,7 +3811,6 @@
         "clients/web/src/features/accounts/account/sessions-card.test.tsx",
         "clients/web/src/features/accounts/account/ui.tsx",
         "clients/web/src/features/accounts/invite.component.tsx",
-        "clients/web/src/features/admin/backup-modals.tsx",
         "clients/web/src/features/admin/library-hub.component.tsx",
         "clients/web/src/features/admin/module-api-endpoints.test.ts",
         "clients/web/src/features/admin/module-api.fixture.ts",

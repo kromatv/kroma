@@ -5,8 +5,8 @@ import { useBackupRestore } from './use-backup-restore.hook';
 
 const mocks = vi.hoisted(() => ({ preview: vi.fn(), restore: vi.fn() }));
 vi.mock('@kromatv/ui', () => ({ useT: () => (key: string) => key }));
-vi.mock('#web/shared/lib/auth', () => ({
-  useAuth: () => ({
+vi.mock('@kromatv/module-sdk', () => ({
+  useAdminHost: () => ({
     client: { admin: { backup: { preview: mocks.preview, import: mocks.restore } } },
   }),
 }));

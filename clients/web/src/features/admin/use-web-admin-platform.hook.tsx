@@ -1,9 +1,10 @@
-import type { AdminPlatform, AdminTarget, LinkHandOver } from '@kromatv/admin';
+import type { AdminPlatform, AdminTarget, LinkHandOver, PickedFile } from '@kromatv/admin';
 import { useRouter } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import type { ViewProps } from 'react-native';
 import { copyText } from '#web/shared/lib/copy-text';
-import { pickImage } from '#web/shared/lib/pick-image';
+import { pickFile } from '#web/shared/lib/pick-file';
+import { saveFile } from '#web/shared/lib/save-file';
 import { RouteLink } from '#web/shared/ui/route-link.component';
 
 function AdminRouteLink({ to, params, search, ...host }: Readonly<AdminTarget & ViewProps>) {
@@ -13,9 +14,21 @@ function AdminRouteLink({ to, params, search, ...host }: Readonly<AdminTarget & 
 const COPY: LinkHandOver = { kind: 'copy', run: copyText };
 const ORIGIN = globalThis.location?.origin ?? '';
 
+const FILES: Pick<AdminPlatform, 'pickImage' | 'pickFile' | 'saveFile'> = {
+  pickImage: () => pickFile('image/*'),
+  pickFile: async (kinds): Promise<PickedFile | null> => {
+    const file = await pickFile(kinds.join(','));
+    return file && { name: file.name, data: file };
+  },
+  saveFile: (data, name) => {
+    saveFile(data, name);
+    return Promise.resolve(true);
+  },
+};
+
 /** The console's services on the web: a link is a route the browser follows,
- *  a link handed over goes to the clipboard, and an image comes from the file
- *  chooser. */
+ *  a link handed over goes to the clipboard, a file comes from the file
+ *  chooser and one kept is a download. */
 export function useWebAdminPlatform(): AdminPlatform {
   const router = useRouter();
   return useMemo(
@@ -24,7 +37,7 @@ export function useWebAdminPlatform(): AdminPlatform {
       open: (target: AdminTarget) => void router.navigate(target),
       handOver: COPY,
       origin: ORIGIN,
-      pickImage,
+      ...FILES,
     }),
     [router],
   );

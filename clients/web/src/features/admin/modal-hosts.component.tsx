@@ -1,7 +1,6 @@
 // Mount points for the admin console's imperative modals: each callable needs
 // exactly one host rendered while it can be called.
 import { ConsoleModalHosts } from '@kromatv/admin';
-import { ExportModal, ImportModal } from '#web/features/admin/backup-modals';
 import { InstallModal } from '#web/features/admin/module-install.component';
 import { PermissionsSheet } from '#web/features/admin/module-permissions-sheet.component';
 import { UploadConsentModal } from '#web/features/admin/module-upload-consent.component';
@@ -13,8 +12,6 @@ export function AdminModalHosts() {
   return (
     <>
       <ConsoleModalHosts />
-      <ExportModal />
-      <ImportModal />
       <PipelineDrawer />
       <InstallModal />
       <UploadConsentModal />

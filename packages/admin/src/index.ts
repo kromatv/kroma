@@ -6,9 +6,11 @@ export type {
   AdminSearchValue,
   AdminTarget,
   LinkHandOver,
+  PickedFile,
 } from './admin-platform';
 export { AdminLink, useAdminPlatform } from './admin-platform';
 export { targetHref } from './admin-target';
+export { BackupScreen } from './backup.component';
 export type { ConsoleProviderProps } from './console-provider.component';
 export { ConsoleMenu } from './console-menu.component';
 export { ConsoleModalHosts, ConsoleProvider } from './console-provider.component';
@@ -43,6 +45,8 @@ export { AdminContext, useAdmin } from './shell-context';
 export { PermPicker, usePermissionSet } from './users-permissions';
 export { UpdatesScreen } from './updates.component';
 export { UsersScreen } from './users.component';
+export type { BackupRefusal } from './use-backup-schedule.hook';
+export { useBackupSchedule } from './use-backup-schedule.hook';
 export { Chip, ConsoleSearch, ConsoleSummary, flash, useThrottledReload } from './table-console';
 export type { EpisodeMonitoring, EpisodeUnit, TitleFollow } from './use-monitoring';
 export {

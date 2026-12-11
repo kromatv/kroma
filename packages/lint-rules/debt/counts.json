@@ -703,7 +703,6 @@
     "clients/web/src/features/admin/ai-provider-fields.component.tsx": 3,
     "clients/web/src/features/admin/ai-providers.component.tsx": 2,
     "clients/web/src/features/admin/ai.component.tsx": 2,
-    "clients/web/src/features/admin/backup-modals.tsx": 2,
     "clients/web/src/features/admin/library-hub.component.tsx": 1,
     "clients/web/src/features/admin/module-api.ts": 1,
     "clients/web/src/features/admin/module-config-form.component.tsx": 1,
@@ -1906,7 +1905,6 @@
     "packages/ci-tools/src/notes-model.ts": 1
   },
   "jsx-a11y/role-has-required-aria-props": {
-    "clients/web/src/features/admin/backup-modals.tsx": 1,
     "clients/web/src/features/admin/module-install-list.component.tsx": 1,
     "clients/web/src/features/admin/monitoring-candidate-row.component.tsx": 1,
     "clients/web/src/features/admin/monitoring-title-row.component.tsx": 1,
@@ -2535,7 +2533,6 @@
     "clients/web/src/features/accounts/account/sessions-card.test.tsx": 1,
     "clients/web/src/features/accounts/account/ui.tsx": 1,
     "clients/web/src/features/accounts/invite.component.tsx": 1,
-    "clients/web/src/features/admin/backup-modals.tsx": 1,
     "clients/web/src/features/admin/library-hub.component.tsx": 1,
     "clients/web/src/features/admin/module-api-endpoints.test.ts": 4,
     "clients/web/src/features/admin/module-api.fixture.ts": 3,
@@ -3588,7 +3585,6 @@
     "clients/web/src/features/accounts/account/sessions-card.test.tsx": 1,
     "clients/web/src/features/accounts/account/ui.tsx": 1,
     "clients/web/src/features/accounts/invite.component.tsx": 1,
-    "clients/web/src/features/admin/backup-modals.tsx": 1,
     "clients/web/src/features/admin/library-hub.component.tsx": 1,
     "clients/web/src/features/admin/module-api-endpoints.test.ts": 4,
     "clients/web/src/features/admin/module-api.fixture.ts": 2,

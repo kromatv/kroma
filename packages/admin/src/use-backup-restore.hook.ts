@@ -1,14 +1,14 @@
 import { apiErrorText, type KromaClient } from '@kromatv/client';
 import type { BackupImportOptions } from '@kromatv/client/admin';
+import { useAdminHost } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { useState } from 'react';
-import { asksFirst, type RemovedLibraries, toShow } from '#web/features/admin/backup-restore';
-import { useAuth } from '#web/shared/lib/auth';
+import { asksFirst, type RemovedLibraries, toShow } from '#admin/backup-restore';
 
 type Restored = { users: number } | { removing: RemovedLibraries };
 
 interface Restore {
-  file: File;
+  file: Blob;
   options: BackupImportOptions;
   removing: RemovedLibraries | null;
 }
@@ -26,7 +26,7 @@ async function previewThenRestore(client: KromaClient, restore: Restore): Promis
 }
 
 interface RestoreProps {
-  file: File;
+  file: Blob;
   encrypted: boolean;
   onDone: (message: string) => void;
 }
@@ -36,7 +36,7 @@ interface RestoreProps {
  * asks for that list before a reset and restores once it was shown. */
 export function useBackupRestore({ file, encrypted, onDone }: RestoreProps) {
   const t = useT();
-  const { client } = useAuth();
+  const { client } = useAdminHost();
   const [password, setPassword] = useState('');
   const [reset, setReset] = useState(false);
   const [removing, setRemoving] = useState<RemovedLibraries | null>(null);
