@@ -6,8 +6,7 @@ import type { MediaRequest } from '@kromatv/client/requests';
 import { TABULAR, Table } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 
-import { Pill } from '@kromatv/admin';
-import { kindMeta } from '#web/features/admin/pipeline-meta';
+import { kindMeta, Pill } from '@kromatv/admin';
 import { posterScrim } from '#web/shared/lib/art-styles';
 import { seasonsSummary } from '#web/shared/lib/request-status';
 import { Image } from '#web/shared/ui';

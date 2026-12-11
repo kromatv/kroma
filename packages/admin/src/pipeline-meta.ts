@@ -1,8 +1,6 @@
-// Shared visual meta for the element-centric pipeline dashboard: status / kind
-// color maps + the poster gradient fallback. Pure data (no JSX, no i18n) so the
-// row and drawer can share it; labels come from the i18n catalog in the
-// components.
-
+import type { ElementRow } from '@kromatv/client/pipeline';
+import type { Translate } from '@kromatv/i18n';
+import type { Format } from '@kromatv/ui';
 import type { ColorValue } from '@kromatv/ui/kit';
 
 export type Meta = {
@@ -63,3 +61,15 @@ const KIND_META: Record<string, KindMeta> = {
   episode: { color: 'info', bg: 'info/14', typeKey: 'episode' },
 };
 export const kindMeta = (k: string): KindMeta => KIND_META[k] ?? FILM_KIND;
+
+/** What a title is, in one line: its year, genre and length, or its seasons. */
+export function elementFacts(t: Translate, fmt: Format, el: ElementRow): string {
+  const length = el.durationMs ? fmt.duration(el.durationMs) : '';
+  const seasons = el.seasonCount ? `${el.seasonCount} ${t('pipeline.seasons')}` : '';
+  const facts: Record<string, readonly (string | null)[]> = {
+    series: [el.genre, seasons],
+    episode: [length],
+  };
+  const year = el.year ? String(el.year) : '';
+  return (facts[el.kind] ?? [year, el.genre, length]).filter(Boolean).join(' · ');
+}

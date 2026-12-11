@@ -17,8 +17,7 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { airStatusKey, showTotals } from '#web/features/admin/monitoring-model';
-import { Pill } from '@kromatv/admin';
-import { kindMeta } from '#web/features/admin/pipeline-meta';
+import { kindMeta, Pill } from '@kromatv/admin';
 import { posterScrim } from '#web/shared/lib/art-styles';
 import { Image } from '#web/shared/ui';
 import { RouteLink } from '#web/shared/ui/route-link.component';

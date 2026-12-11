@@ -13,10 +13,11 @@ import {
   TableSkeleton,
   Text,
 } from '@kromatv/ui/kit';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { LogLines } from '#admin/log-lines.component';
 import { RealtimeBadge } from '#admin/realtime-badge.component';
 import { ConsoleSearch } from '#admin/table-console';
+import { useSearchText } from '#admin/use-search-text.hook';
 
 type LevelFilter = 'all' | 'info' | 'warn' | 'error';
 
@@ -29,7 +30,6 @@ const LEVELS: readonly { value: LevelFilter; labelKey: MessageKey }[] = [
 
 const ALL = 'all';
 const POLL_MS = 3000;
-const SEARCH_MS = 350;
 const LIMIT = 1000;
 const PANE = { base: 520, md: 640 };
 
@@ -53,16 +53,6 @@ function useLogs({ level, source, q }: Query): LogsView | null {
     POLL_MS,
   );
   return data;
-}
-
-function useSearchText() {
-  const [typed, setTyped] = useState('');
-  const [q, setQ] = useState('');
-  useEffect(() => {
-    const timer = setTimeout(() => setQ(typed.trim()), SEARCH_MS);
-    return () => clearTimeout(timer);
-  }, [typed]);
-  return { typed, setTyped, q };
 }
 
 function useSourceLabel() {

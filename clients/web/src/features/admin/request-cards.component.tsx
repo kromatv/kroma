@@ -20,8 +20,7 @@ import {
 import type { MediaRequest } from '@kromatv/client/requests';
 import { useT } from '@kromatv/ui';
 
-import { Pill } from '@kromatv/admin';
-import { kindMeta } from '#web/features/admin/pipeline-meta';
+import { kindMeta, Pill } from '@kromatv/admin';
 import { posterScrim } from '#web/shared/lib/art-styles';
 import { Image } from '#web/shared/ui';
 import { RequestStatusChip } from '#web/shared/ui/request-status-chip.component';

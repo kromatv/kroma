@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { kindMeta, overallMeta, statusMeta } from './pipeline-meta';
+import { kindMeta, overallMeta, statusMeta } from '#admin/pipeline-meta';
 
 describe('statusMeta', () => {
   it('resolves the known per-treatment statuses', () => {

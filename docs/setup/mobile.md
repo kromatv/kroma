@@ -130,6 +130,10 @@ every page of the server console your account may open, grouped as on the web.
   **Export** saves the server's settings and accounts to a folder you choose on
   your phone, encrypted with a password if you want; **Import** restores them
   from a backup file on your phone.
+- **Pipeline** lists every title the server prepares and where each one is in
+  its treatments, starting with those that need attention. Narrow it by state
+  or kind, search it, tap a title to run one treatment again or reprocess it,
+  or pause every treatment at once.
 
 Pull down on any of these pages to refresh it, except General and Transcoding,
 which read the server's settings when you open them, and Logs, which refreshes

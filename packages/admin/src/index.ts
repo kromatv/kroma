@@ -34,6 +34,8 @@ export { validateHistorySearch } from './history-query';
 export type { LibraryFilter, LibraryKind, LibrarySort } from './monitoring-index-model';
 export { filterLibrary, heldRatio, LibraryState, titleKey } from './monitoring-index-model';
 export { Pill, PillDot } from './pill.component';
+export { kindMeta } from './pipeline-meta';
+export { PipelineScreen } from './pipeline.component';
 export { RealtimeBadge } from './realtime-badge.component';
 export { GeneralSettingsScreen, TranscoderSettingsScreen } from './settings-screens.component';
 export { ReportsScreen } from './reports.component';
