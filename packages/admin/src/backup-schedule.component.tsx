@@ -6,6 +6,7 @@ import {
   Box,
   Button,
   Callout,
+  Field,
   type IconName,
   ListRow,
   NumberField,
@@ -13,13 +14,13 @@ import {
   Switch,
   Text,
 } from '@kromatv/ui/kit';
+import { useAdminHost } from '@kromatv/module-sdk';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { type LastBackup, lastBackup } from '#web/features/admin/last-backup';
-import { type Refusal, useBackupSchedule } from '#web/shared/lib/use-backup-schedule.hook';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
-import { FolderField } from '@kromatv/admin';
-import { RouteLink } from '#web/shared/ui/route-link.component';
+import { AdminLink } from '#admin/admin-platform';
+import { FolderField } from '#admin/folder-field.component';
+import { type LastBackup, lastBackup } from '#admin/last-backup';
+import { type BackupRefusal, useBackupSchedule } from '#admin/use-backup-schedule.hook';
 
 const SAVE_JOB = JobKey.parse('backup.save');
 const MAX_KEEP = 365;
@@ -50,7 +51,6 @@ function SettingRow({ icon, label, hint, children }: Readonly<SettingRowProps>) 
 function ScheduleRows({ schedule, onChange }: Readonly<RowsProps>) {
   const t = useT();
   const enabled = t('admin.backupScheduleSwitch');
-  const keep = t('admin.backupScheduleKeep');
   return (
     <ListRow.Group>
       <SettingRow icon="archive" label={enabled} hint={t('admin.backupScheduleHint')}>
@@ -60,23 +60,42 @@ function ScheduleRows({ schedule, onChange }: Readonly<RowsProps>) {
           label={enabled}
         />
       </SettingRow>
-      <SettingRow icon="stack-2" label={keep}>
-        <Box w={KEEP_WIDTH}>
-          <NumberField
-            label={keep}
-            value={schedule.keep}
-            min={1}
-            max={MAX_KEEP}
-            onValueChange={(count) => onChange({ keep: count })}
-          />
-        </Box>
-      </SettingRow>
     </ListRow.Group>
   );
 }
 
+function ScheduleFolder({ schedule, onChange }: Readonly<RowsProps>) {
+  const t = useT();
+  return (
+    <FolderField
+      value={schedule.folder}
+      placeholder={t('admin.backupScheduleFolder')}
+      onChange={(folder) => onChange({ folder })}
+      onClear={schedule.chosen ? () => onChange({ folder: '' }) : undefined}
+    />
+  );
+}
+
+function KeepField({ schedule, onChange }: Readonly<RowsProps>) {
+  const t = useT();
+  const keep = t('admin.backupScheduleKeep');
+  return (
+    <Field.Root label={keep}>
+      <Box w={KEEP_WIDTH}>
+        <NumberField
+          label={keep}
+          value={schedule.keep}
+          min={1}
+          max={MAX_KEEP}
+          onValueChange={(count) => onChange({ keep: count })}
+        />
+      </Box>
+    </Field.Root>
+  );
+}
+
 function useLastBackup(): LastBackup {
-  const { client } = useWebRuntime();
+  const { client } = useAdminHost();
   const { data } = useQuery({
     queryKey: ['admin', 'jobs', SAVE_JOB],
     queryFn: () => client.jobs.detail(SAVE_JOB),
@@ -113,7 +132,7 @@ function LastBackupLine() {
   );
 }
 
-function ScheduleRefusal({ refusal }: Readonly<{ refusal: Refusal | null }>) {
+function ScheduleRefusal({ refusal }: Readonly<{ refusal: BackupRefusal | null }>) {
   const t = useT();
   if (!refusal) {
     return null;
@@ -128,9 +147,9 @@ function ScheduleRefusal({ refusal }: Readonly<{ refusal: Refusal | null }>) {
 function ScheduleWhenLink() {
   const t = useT();
   return (
-    <Button variant="ghost" size="sm" label={t('admin.backupScheduleWhen')} asChild>
-      <RouteLink to="/admin/jobs" />
-    </Button>
+    <AdminLink to="/admin/jobs">
+      <Button variant="ghost" size="sm" label={t('admin.backupScheduleWhen')} />
+    </AdminLink>
   );
 }
 
@@ -138,7 +157,8 @@ function ScheduleWhenLink() {
  * how many it keeps, and how the last one went. */
 export function BackupScheduleSection() {
   const t = useT();
-  const { schedule, refusal, change } = useBackupSchedule();
+  const { client } = useAdminHost();
+  const { schedule, refusal, change } = useBackupSchedule(client);
   if (!schedule) {
     return null;
   }
@@ -153,12 +173,8 @@ export function BackupScheduleSection() {
       </Section.Header>
       <Box gap={12}>
         <ScheduleRows schedule={schedule} onChange={save} />
-        <FolderField
-          value={schedule.folder}
-          placeholder={t('admin.backupScheduleFolder')}
-          onChange={(folder) => save({ folder })}
-          onClear={schedule.chosen ? () => save({ folder: '' }) : undefined}
-        />
+        <ScheduleFolder schedule={schedule} onChange={save} />
+        <KeepField schedule={schedule} onChange={save} />
         <ScheduleRefusal refusal={refusal} />
         <LastBackupLine />
       </Box>

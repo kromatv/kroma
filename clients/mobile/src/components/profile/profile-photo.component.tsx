@@ -12,7 +12,7 @@ import { Pressable } from 'react-native';
 import { Avatar } from '#mobile/components/avatar.component';
 import { type Note, ProfileNote } from '#mobile/components/profile/profile-note.component';
 import { useT } from '#mobile/lib/i18n';
-import { pickImage } from '#mobile/lib/pick-image';
+import { pickImage } from '#mobile/lib/device-files';
 import { useClient, useSession } from '#mobile/lib/session';
 import { spacing, type } from '#mobile/lib/theme';
 

@@ -1,9 +1,9 @@
+import type { BackupRefusal } from '@kromatv/admin';
 import { apiErrorText } from '@kromatv/client';
 import { useT } from '@kromatv/ui';
 import { GuidedFlow, ListRow, Switch } from '@kromatv/ui/kit';
 import { StepFailure } from '#web/shared/ui/step-failure.component';
 import { useBackupsAnswer } from '#web/features/setup/use-backups-answer.hook';
-import type { Refusal } from '#web/shared/lib/use-backup-schedule.hook';
 
 function BackupsSwitch({
   enabled,
@@ -25,7 +25,7 @@ function BackupsSwitch({
 function useFailure({
   failed,
   refusal,
-}: Readonly<{ failed: boolean; refusal: Refusal | null }>): string | null {
+}: Readonly<{ failed: boolean; refusal: BackupRefusal | null }>): string | null {
   const t = useT();
   if (refusal) {
     return apiErrorText(refusal.cause, t('setup.backupsFailed'));

@@ -12,6 +12,7 @@ import {
   AdminPlatformContext,
   type AdminTarget,
   type LinkHandOver,
+  type PickedFile,
 } from '#admin/admin-platform';
 import { targetHref } from '#admin/admin-target';
 
@@ -82,16 +83,34 @@ interface StageOptions {
   handed?: string[];
   handOver?: LinkHandOver['kind'];
   picked?: Blob;
+  file?: PickedFile;
+  saved?: PickedFile[];
+}
+
+function stageFiles({
+  picked,
+  file,
+  saved,
+}: StageOptions): Pick<AdminPlatform, 'pickImage' | 'pickFile' | 'saveFile'> {
+  return {
+    pickImage: () => Promise.resolve(picked ?? null),
+    pickFile: () => Promise.resolve(file ?? null),
+    saveFile: (data, name) => {
+      saved?.push({ name, data });
+      return Promise.resolve(saved !== undefined);
+    },
+  };
 }
 
 /** The shell's services under test: links that record what a press opens, a
- *  hand-over that records what it was given, and an image chooser that
- *  answers `picked`, or nothing. */
+ *  hand-over that records what it was given, choosers that answer `picked`
+ *  and `file`, or nothing, and a save that records into `saved`, or is
+ *  declined when there is none. */
 export function stagePlatform({
   opened,
   handed,
   handOver = 'copy',
-  picked,
+  ...files
 }: StageOptions): AdminPlatform {
   return {
     Link: AnchorLink,
@@ -106,7 +125,7 @@ export function stagePlatform({
       },
     },
     origin: BASE,
-    pickImage: () => Promise.resolve(picked ?? null),
+    ...stageFiles(files),
   };
 }
 

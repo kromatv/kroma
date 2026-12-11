@@ -18,20 +18,10 @@ import { useState } from 'react';
 import { createCallable } from 'react-call';
 import { FolderField, FolderListEditor } from '#admin/folder-field.component';
 import { type LibKind, normalizeLibKind } from '#admin/library-kind';
+import { DialogError } from '#admin/dialog-error.component';
 import { SaveActions } from '#admin/save-actions.component';
 
 type Action = ReturnType<typeof useAsyncAction>;
-
-function SaveFailure({ error }: Readonly<{ error: string | null }>) {
-  if (!error) {
-    return null;
-  }
-  return (
-    <Text variant="meta" color="danger">
-      {error}
-    </Text>
-  );
-}
 
 const KINDS: readonly { value: LibKind; labelKey: MessageKey }[] = [
   { value: '', labelKey: 'admin.typeAuto' },
@@ -125,7 +115,7 @@ export const AddLibraryModal = createCallable<void, boolean>(({ call }) => {
           onClear={() => setFolder('')}
         />
       </Field.Root>
-      <SaveFailure error={action.error} />
+      <DialogError error={action.error} />
       <Dialog.Footer>
         <Dialog.Actions
           onCancel={() => call.end(false)}
@@ -242,7 +232,7 @@ export const ManageLibraryModal = createCallable<{ lib: AdminLibrary }, boolean>
           <FolderListEditor folders={edit.folders} onChange={edit.setFolders} />
         </Field.Root>
         <AutoScanRow edit={edit} />
-        <SaveFailure error={action.error} />
+        <DialogError error={action.error} />
         <Dialog.Footer>
           <ConfirmHost>
             <ManageActions lib={lib} edit={edit} action={action} end={call.end} />
