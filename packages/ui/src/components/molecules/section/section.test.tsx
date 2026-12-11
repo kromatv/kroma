@@ -69,7 +69,7 @@ describe('the rule', () => {
 });
 
 describe('Section.Actions', () => {
-  it('pushes itself to the far end of the header row', () => {
+  it('sits at the far end of the title line, the title taking what the line leaves', () => {
     render(
       <Section.Root>
         <Section.Header>
@@ -81,10 +81,13 @@ describe('Section.Actions', () => {
         <Text>First line</Text>
       </Section.Root>,
     );
-    const row = screen.getByText('Playback').parentElement as HTMLElement;
-    const actions = row.lastElementChild as HTMLElement;
+
+    const title = screen.getByText('Playback');
+    const actions = title.parentElement?.lastElementChild ?? document.body;
+
     expect(actions.contains(screen.getByText('See all'))).toBe(true);
-    expect(getComputedStyle(actions).marginLeft).toBe('auto');
+    expect(getComputedStyle(title).flexGrow).toBe('1');
+    expect(getComputedStyle(actions).marginLeft).not.toBe('auto');
   });
 });
 
