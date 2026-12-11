@@ -2,7 +2,6 @@
 // exactly one host rendered while it can be called.
 import { ConsoleModalHosts } from '@kromatv/admin';
 import { ExportModal, ImportModal } from '#web/features/admin/backup-modals';
-import { AddLibraryModal, ManageLibraryModal } from '#web/features/admin/libraries-modals';
 import { InstallModal } from '#web/features/admin/module-install.component';
 import { PermissionsSheet } from '#web/features/admin/module-permissions-sheet.component';
 import { UploadConsentModal } from '#web/features/admin/module-upload-consent.component';
@@ -16,8 +15,6 @@ export function AdminModalHosts() {
       <ConsoleModalHosts />
       <ExportModal />
       <ImportModal />
-      <AddLibraryModal />
-      <ManageLibraryModal />
       <PipelineDrawer />
       <InstallModal />
       <UploadConsentModal />

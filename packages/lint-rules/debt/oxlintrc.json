@@ -721,8 +721,6 @@
         "clients/web/src/features/admin/ai-providers.component.tsx",
         "clients/web/src/features/admin/ai.component.tsx",
         "clients/web/src/features/admin/backup-modals.tsx",
-        "clients/web/src/features/admin/libraries-modals.tsx",
-        "clients/web/src/features/admin/libraries.component.tsx",
         "clients/web/src/features/admin/library-hub.component.tsx",
         "clients/web/src/features/admin/module-api.ts",
         "clients/web/src/features/admin/module-config-form.component.tsx",
@@ -1954,9 +1952,6 @@
     },
     {
       "files": [
-        "clients/web/src/features/admin/libraries-modals.tsx",
-        "clients/web/src/features/admin/modal-hosts.component.tsx",
-        "clients/web/src/features/admin/shell.tsx",
         "clients/web/src/shared/lib/api.ts",
         "clients/web/src/shared/lib/queries.ts",
         "packages/ui/src/lib/focus-remote.ts",

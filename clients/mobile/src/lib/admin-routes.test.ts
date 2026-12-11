@@ -6,6 +6,7 @@ const SERVER = 'https://media.example';
 const OWN_SCREENS: AdminPath[] = [
   '/admin/general',
   '/admin/jobs',
+  '/admin/libraries',
   '/admin/logs',
   '/admin/reports',
   '/admin/storage',

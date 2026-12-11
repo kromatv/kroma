@@ -18,7 +18,7 @@ import type { ReactNode } from 'react';
 import { type LastBackup, lastBackup } from '#web/features/admin/last-backup';
 import { type Refusal, useBackupSchedule } from '#web/shared/lib/use-backup-schedule.hook';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';
-import { FolderField } from '#web/shared/ui/folder-field.component';
+import { FolderField } from '@kromatv/admin';
 import { RouteLink } from '#web/shared/ui/route-link.component';
 
 const SAVE_JOB = JobKey.parse('backup.save');

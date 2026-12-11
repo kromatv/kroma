@@ -9,7 +9,7 @@ import type { ScanFeed } from '#web/features/setup/scan-feed';
 import { ScanLive } from '#web/features/setup/scan-live.component';
 import { StepFailure } from '#web/shared/ui/step-failure.component';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';
-import { FolderListEditor } from '#web/shared/ui/folder-field.component';
+import { FolderListEditor, folderName } from '@kromatv/admin';
 import { shortPath } from '#web/shared/lib/short-path';
 
 const LIBRARIES = ['setup', 'libraries'] as const;
@@ -18,12 +18,6 @@ interface MediaStepProps {
   feed: ScanFeed;
   onBack: () => void;
   onContinue: () => void;
-}
-
-/** What a library made from one folder is called: the folder's own name. */
-export function folderName(path: string): string {
-  const parts = path.split(/[\\/]/).filter((part) => part.length > 0);
-  return parts.at(-1) ?? path;
 }
 
 /** The libraries somebody added. The demo ones, which a server with no media

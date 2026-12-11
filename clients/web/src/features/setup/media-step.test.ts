@@ -1,6 +1,6 @@
 import { AdminLibrary } from '@kromatv/client/library';
 import { expect, it } from 'vitest';
-import { folderName, ownLibraries } from './media-step.component';
+import { ownLibraries } from './media-step.component';
 
 const library = ({ id, demo }: { id: string; demo: boolean }) =>
   AdminLibrary.parse({
@@ -14,11 +14,6 @@ const library = ({ id, demo }: { id: string; demo: boolean }) =>
     autoScan: true,
     demo,
   });
-
-it('names a library after the last folder of its path, on either kind of path', () => {
-  expect(folderName('/volume1/video/Films')).toBe('Films');
-  expect(folderName('D:\\Media\\Series\\')).toBe('Series');
-});
 
 it('does not count the demo libraries as an answer to where the media is', () => {
   const own = ownLibraries([

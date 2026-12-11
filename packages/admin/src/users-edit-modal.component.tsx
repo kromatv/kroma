@@ -2,7 +2,7 @@ import type { AdminUser } from '@kromatv/client/admin';
 import type { MessageKey } from '@kromatv/i18n';
 import { useAdminHost, useAsyncAction } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Button, ConfirmHost, Dialog, Field, Text, useConfirm } from '@kromatv/ui/kit';
+import { Box, ConfirmHost, Dialog, Field, Text, useConfirm } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { createCallable } from 'react-call';
 import { type AccountDraft, useAccountDraft } from '#admin/account-draft.hook';
@@ -10,6 +10,7 @@ import { LibraryVisibility } from '#admin/library-visibility.component';
 import { ProfileRestrictions } from '#admin/profile-restrictions.component';
 import { AccountLinks } from '#admin/users-account-links.component';
 import { WaitingInvitation } from '#admin/users-invitation.component';
+import { SaveActions } from '#admin/save-actions.component';
 import { PermPicker } from '#admin/users-permissions';
 
 function useUserChanges(user: AdminUser, draft: AccountDraft, end: (changed: boolean) => void) {
@@ -85,21 +86,14 @@ function EditActions({ user, changes, onCancel }: Readonly<ActionsProps>) {
   const { user: me } = useAdminHost();
   const remove = useRemoval(user, changes.drop);
   return (
-    <Dialog.Actions
-      onCancel={onCancel}
-      cancelLabel={t('common.cancel')}
-      onConfirm={() => void changes.save()}
-      confirmLabel={changes.busy ? t('common.saving') : t('common.save')}
+    <SaveActions
       busy={changes.busy}
-    >
-      <Button
-        variant="dangerGhost"
-        size="sm"
-        label={t('admin.deleteAccount')}
-        onPress={() => void remove()}
-        disabled={changes.busy || me?.id === user.id}
-      />
-    </Dialog.Actions>
+      onCancel={onCancel}
+      onSave={() => void changes.save()}
+      deleteLabel={t('admin.deleteAccount')}
+      onDelete={() => void remove()}
+      deleteBlocked={me?.id === user.id}
+    />
   );
 }
 

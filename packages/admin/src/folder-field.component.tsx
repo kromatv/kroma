@@ -1,10 +1,8 @@
-// The form controls a library's folders are edited through: one card of rows
-// saying what is committed, and the [`FolderPicker`] opening under it rather
-// than in place of it, so the list stays readable while a folder is chosen.
 import { useT } from '@kromatv/ui';
 import { Box, IconButton, ListRow } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { FolderPicker } from '#web/shared/ui/folder-picker.component';
+import { folderName } from '#admin/folder-name';
+import { FolderPicker } from '#admin/folder-picker.component';
 
 interface FolderRowProps {
   path: string;
@@ -34,7 +32,8 @@ function FolderRow({ path, browsing, onEdit, onRemove }: Readonly<FolderRowProps
   const t = useT();
   return (
     <ListRow.Root icon="folder" label={path} selected={browsing || undefined}>
-      <ListRow.Label>{path}</ListRow.Label>
+      <ListRow.Label>{folderName(path)}</ListRow.Label>
+      <ListRow.Hint>{path}</ListRow.Hint>
       <ListRow.Trailing>
         <RowAction icon="pencil" label={t('admin.changeFolder')} onPress={onEdit} />
         {onRemove ? (
