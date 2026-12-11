@@ -37,7 +37,6 @@
   "admin.aiRequired": "必須",
   "admin.aiSaved": "保存しました",
   "admin.aiSaving": "保存中…",
-  "admin.aiSearchModels": "モデルを検索…",
   "admin.aiSection": "AI",
   "admin.aiSectionDesc": "パーソナライズされたセクションと、ユーザーの好みの分析に使う言語モデルです。",
   "admin.aiSetDefault": "デフォルトに設定",

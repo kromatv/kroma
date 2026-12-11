@@ -1,25 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_HINT_KEY, hostOf, PROVIDER_BASE, SPEC, SPEC_OPENAI } from './ai-provider-spec';
+import { BASE_HINT_KEY, hostOf, PROVIDER_BASE, SPEC, SPEC_OPENAI } from '#admin/ai-provider-spec';
 
 describe('the host shown beside an AI provider', () => {
   it('names Anthropic reaching its own API with no base URL typed', () => {
-    expect(hostOf('', true)).toBe('api.anthropic.com');
+    expect(hostOf({ baseUrl: '', provider: 'anthropic' })).toBe('api.anthropic.com');
   });
 
   it('shows nothing for any other provider with no base URL typed', () => {
-    expect(hostOf('', false)).toBe('');
+    expect(hostOf({ baseUrl: '', provider: 'openai' })).toBe('');
   });
 
   it('keeps only the host of a URL, dropping scheme and path', () => {
-    expect(hostOf('https://openrouter.ai/api/v1', false)).toBe('openrouter.ai');
+    expect(hostOf({ baseUrl: 'https://openrouter.ai/api/v1', provider: 'openrouter' })).toBe(
+      'openrouter.ai',
+    );
   });
 
   it('keeps the port, since that is what a self-hosted runtime is reached on', () => {
-    expect(hostOf('http://localhost:11434/v1', false)).toBe('localhost:11434');
+    expect(hostOf({ baseUrl: 'http://localhost:11434/v1', provider: 'openai' })).toBe(
+      'localhost:11434',
+    );
   });
 
   it('echoes what was typed back when it does not parse as a URL', () => {
-    expect(hostOf('not a url', true)).toBe('not a url');
+    expect(hostOf({ baseUrl: 'not a url', provider: 'anthropic' })).toBe('not a url');
   });
 });
 

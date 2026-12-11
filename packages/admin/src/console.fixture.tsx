@@ -42,6 +42,11 @@ function asked(input: RequestInfo | URL, init?: RequestInit): Asked {
   };
 }
 
+function sentBody(input: RequestInfo | URL, init?: RequestInit): Promise<unknown> {
+  const request = input instanceof Request ? input : new Request(input, init);
+  return request.text().then((text): unknown => (text ? JSON.parse(text) : undefined));
+}
+
 function answer(body: unknown): Response {
   if (body instanceof Response) {
     return body.clone();
@@ -52,8 +57,9 @@ function answer(body: unknown): Response {
 /** A signed-in client whose server answers each request from `answers`, keyed
  *  `METHOD /path?query`, `METHOD /path` or, for any method and query, `/path`,
  *  and anything else with a 404. An answer that is a `Response` goes out as it
- *  is. Each request lands in `heard` as `METHOD /path`; `authToken` is the
- *  session its event sockets present. */
+ *  is, and one that is a function is called with the JSON body the request
+ *  sent and answers with what it returns. Each request lands in `heard` as
+ *  `METHOD /path`; `authToken` is the session its event sockets present. */
 export function answeringClient(
   answers: Readonly<Record<string, unknown>>,
   heard: string[] = [],
@@ -66,7 +72,11 @@ export function answeringClient(
       const { method, path, query } = asked(input, init);
       const said = `${method} ${path}`;
       heard.push(said);
-      return Promise.resolve(answer(answers[`${said}${query}`] ?? answers[said] ?? answers[path]));
+      const found = answers[`${said}${query}`] ?? answers[said] ?? answers[path];
+      if (typeof found === 'function') {
+        return sentBody(input, init).then((body) => answer(found(body)));
+      }
+      return Promise.resolve(answer(found));
     },
   });
 }

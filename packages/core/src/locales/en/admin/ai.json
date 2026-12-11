@@ -38,7 +38,6 @@
   "admin.aiRequired": "required",
   "admin.aiSaved": "Saved",
   "admin.aiSaving": "Saving…",
-  "admin.aiSearchModels": "Search models…",
   "admin.aiSection": "Intelligence (AI)",
   "admin.aiSectionDesc": "Language model for personalized sections and taste profiles.",
   "admin.aiSetDefault": "Set as default",

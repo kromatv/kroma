@@ -38,7 +38,6 @@
   "admin.aiRequired": "obligatorio",
   "admin.aiSaved": "Guardado",
   "admin.aiSaving": "Guardando…",
-  "admin.aiSearchModels": "Buscar modelos…",
   "admin.aiSection": "Inteligencia artificial",
   "admin.aiSectionDesc": "Modelo de lenguaje para las secciones personalizadas y los perfiles de gustos.",
   "admin.aiSetDefault": "Establecer como predeterminado",
