@@ -51,5 +51,6 @@ export * from './subtitle-rights';
 export * from './subtitle-stage';
 export * from './subtitles';
 export * from './synopsis';
+export * from './title-origin';
 export * from './tmdb-id';
 export * from './trailer';

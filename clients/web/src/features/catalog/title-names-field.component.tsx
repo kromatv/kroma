@@ -1,11 +1,13 @@
 import { TITLE_EDIT_LIMITS } from '@kromatv/client/media';
-import { useT } from '@kromatv/ui';
+import { originCountryName, originCountryNames } from '@kromatv/core';
+import { useLocale, useT } from '@kromatv/ui';
 import { Field, TagField } from '@kromatv/ui/kit';
 import { type ReactNode, useState } from 'react';
 import type { ReadyInfo } from '#web/features/catalog/title-info-fields.component';
 import { faceOf, personItems } from '#web/features/catalog/person-items';
 import { namesShown } from '#web/features/catalog/title-info-draft';
 import { resetAction } from '#web/features/catalog/title-info-reset';
+import type { OriginWords } from '#web/features/catalog/title-origin-draft';
 import type { TitleShown } from '#web/features/catalog/title-shown';
 import {
   useLibraryGenres,
@@ -14,26 +16,33 @@ import {
 } from '#web/features/catalog/use-name-suggestions.hook';
 import type { ListKey } from '#web/features/catalog/use-title-info.hook';
 
-const PAGE_NAMES: Readonly<Record<ListKey, (shown: TitleShown) => readonly string[]>> = {
+type PageNames = (shown: TitleShown, words: OriginWords) => readonly string[];
+
+const PAGE_NAMES: Readonly<Record<ListKey, PageNames>> = {
   genres: (shown) => shown.genres,
   studios: (shown) => shown.studios,
   directors: (shown) => shown.directors.map((person) => person.name),
+  countries: (shown, { t, locale }) =>
+    shown.countries.map((text) => originCountryName(t, text, locale)),
 };
 
 const LABEL = {
   genres: 'titleInfo.genres',
   studios: 'titleInfo.studios',
   directors: 'titleInfo.directors',
+  countries: 'titleInfo.countries',
 } as const;
 
 const HINT = {
   genres: 'titleInfo.genresHint',
   studios: 'titleInfo.studiosHint',
   directors: 'titleInfo.directorsHint',
+  countries: 'titleInfo.countriesHint',
 } as const;
 
 function useNames(info: ReadyInfo, field: ListKey) {
-  const page = info.shown ? PAGE_NAMES[field](info.shown) : [];
+  const words = { t: useT(), locale: useLocale() };
+  const page = info.shown ? PAGE_NAMES[field](info.shown, words) : [];
   const wasWritten = info.loaded[field] !== null;
   const held = info.draft[field];
   return {
@@ -137,6 +146,28 @@ export function StudiosField({ info }: Readonly<{ info: ReadyInfo }>) {
             <TagField.Media src={faceOf(studio.logoUrl)} logo />
             {studio.country ? <TagField.Hint>{studio.country}</TagField.Hint> : null}
           </TagField.Item>
+        ))}
+      </TagField.Root>
+    </NamesShell>
+  );
+}
+
+/** The countries that made the title, with every country offered as the
+ * person types, named in their language. */
+export function CountriesField({ info }: Readonly<{ info: ReadyInfo }>) {
+  const t = useT();
+  const locale = useLocale();
+  const { names, onNames } = useNames(info, 'countries');
+  return (
+    <NamesShell info={info} field="countries">
+      <TagField.Root
+        value={names}
+        onValueChange={onNames}
+        max={TITLE_EDIT_LIMITS.countries}
+        placeholder={t('titleInfo.countryPlaceholder')}
+      >
+        {originCountryNames(t, locale).map((name) => (
+          <TagField.Item key={name} value={name} />
         ))}
       </TagField.Root>
     </NamesShell>

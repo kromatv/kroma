@@ -6,6 +6,7 @@ use crate::services::jobs::{JobManager, register_all};
 use crate::test_support::{FakeTmdb, seed_movie, seed_show_episode, test_state_with_tmdb};
 
 mod collection;
+mod origin;
 
 fn legacy(tmdb_id: u64, certification: &str) -> Metadata {
     let mut meta: Metadata = serde_json::from_value(json!({
@@ -46,6 +47,7 @@ fn only_a_title_missing_its_countries_its_genre_ids_its_studios_or_its_taste_fac
     rated.ratings.insert("US".into(), "R".into());
     rated.tmdb_genre_ids = vec![878];
     rated.studios = vec!["Warner Bros. Pictures".into()];
+    rated.original_language = Some("en".into());
     rated.taste.votes = Some(26_000);
     db::set_item_metadata(&state.db, "new", &rated).unwrap();
 
@@ -193,6 +195,7 @@ fn a_rated_title_gains_its_keywords_saga_votes_and_what_tmdb_recommends_beside_i
             json!({
                 "id": 438631,
                 "vote_count": 12418,
+                "original_language": "en",
                 "production_companies": [{ "name": "Legendary Pictures" }],
                 "belongs_to_collection": { "id": 726871, "name": "Dune" },
                 "keywords": { "keywords": [{ "id": 1, "name": "desert" }] },

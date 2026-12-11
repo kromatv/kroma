@@ -1,3 +1,4 @@
+import { MediaItem } from '@kromatv/client/media';
 import { createTranslator } from '@kromatv/core';
 import { describe, expect, it } from 'vitest';
 import { tmdbMetaLine } from './title-view';
@@ -94,6 +95,65 @@ describe('buildTitleView: movie source', () => {
     expect(v.backdrop).toBeNull(); // client returns null for id "nobd"
     expect(v.requestStatus).toBeNull();
     expect(v.requestProgress).toBeNull();
+  });
+});
+
+const film = (durationMs: number, metadata: object) =>
+  MediaItem.parse({
+    id: 'mv2',
+    title: 'Le Samouraï',
+    kind: 'movie',
+    year: 1967,
+    library: 'films',
+    video: null,
+    addedAt: '2026-01-01T00:00:00Z',
+    metadata: {
+      provider: 'tmdb',
+      tmdbId: 5511,
+      title: 'Le Samouraï',
+      overview: '',
+      genres: [],
+      tmdbUrl: 'https://www.themoviedb.org/movie/5511',
+      ...metadata,
+    },
+    showId: null,
+    showTitle: null,
+    season: null,
+    episode: null,
+    episodeEnd: null,
+    episodeTitle: null,
+    container: 'mkv',
+    durationMs,
+    relPath: null,
+    audio: null,
+    audioTracks: [],
+    subtitles: [],
+    files: [],
+  });
+
+describe('buildTitleView: where and how long a title was made', () => {
+  it('takes the written runtime, the countries and the language of a movie', () => {
+    const item = film(6_300_000, { countries: ['FR', 'IT'], originalLanguage: 'fr', runtime: 105 });
+
+    const v = build({ source: 'movie', item, similar: [], discover: null });
+
+    expect(v.runtimeMin).toBe(105);
+    expect(v.countries).toEqual(['FR', 'IT']);
+    expect(v.originalLanguage).toBe('fr');
+  });
+
+  it('times a movie nobody wrote a runtime for by its file', () => {
+    const v = build({ source: 'movie', item: film(10_260_000, {}), similar: [], discover: null });
+
+    expect(v.runtimeMin).toBe(171);
+    expect(v.countries).toEqual([]);
+    expect(v.originalLanguage).toBeNull();
+  });
+
+  it('gives no runtime to a file shorter than half a minute', () => {
+    const v = build({ source: 'movie', item: film(12_000, {}), similar: [], discover: null });
+
+    expect(v.runtimeMin).toBeNull();
   });
 });
 

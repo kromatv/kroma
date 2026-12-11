@@ -1,5 +1,4 @@
 import type { ItemId, SubjectId } from '@kromatv/client/media';
-import { formatRuntime } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Button } from '@kromatv/ui/kit';
 import {
@@ -14,7 +13,7 @@ import { ReportDialog } from '#web/features/catalog/report-dialog.component';
 import { TitleMore } from '#web/features/catalog/title-more.component';
 import { RateButton } from '#web/features/catalog/title-rate.component';
 import { savedTitleId } from '#web/shared/lib/saved-title-id';
-import { type TitleView, tmdbMetaLine } from '#web/shared/lib/title-view';
+import { runtimeText, type TitleView, tmdbMetaLine } from '#web/shared/lib/title-view';
 import { RequestStatusChip } from '#web/shared/ui/request-status-chip.component';
 
 export function TitleHero({
@@ -78,6 +77,8 @@ export function TitleHero({
       audioFlag={owned ? audioFlagLabel(t, view.playable) : null}
       directors={view.directors}
       studios={view.studios}
+      countries={view.countries}
+      originalLanguage={view.originalLanguage}
       tagline={view.tagline}
       overview={view.overview}
       audio={trackInfo.audio}
@@ -149,6 +150,7 @@ function metaLine(t: ReturnType<typeof useT>, view: TitleView): string {
       view.year ? String(view.year) : null,
       t('content.seasonCount', { count: view.seasons.length }),
       t('content.episodeCount', { count: episodes }),
+      runtimeText(t, view.runtimeMin),
     ]
       .filter(Boolean)
       .join(' · ');
@@ -156,7 +158,7 @@ function metaLine(t: ReturnType<typeof useT>, view: TitleView): string {
   if (view.playable) {
     return [
       view.year ? String(view.year) : null,
-      formatRuntime(t, view.playable.durationMs),
+      runtimeText(t, view.runtimeMin),
       langName(t, view.playable.audio?.language),
     ]
       .filter(Boolean)

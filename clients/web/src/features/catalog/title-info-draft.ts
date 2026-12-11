@@ -5,8 +5,8 @@ import type { TitleEdit } from '@kromatv/client/media';
 export type Names = readonly string[] | null;
 
 /** A title's hand-written fields as a form holds them: plain text, the year or
- * the full release date in one field, and the genres, the directors and the
- * studios as names. */
+ * the full release date in one field, the runtime in minutes, and the genres,
+ * the directors, the studios and the countries as names. */
 export interface TitleDraft {
   title: string;
   originalTitle: string;
@@ -14,9 +14,12 @@ export interface TitleDraft {
   tagline: string;
   overview: string;
   released: string;
+  runtime: string;
   genres: Names;
   directors: Names;
   studios: Names;
+  countries: Names;
+  originalLanguage: string;
   contentRating: string;
 }
 
@@ -31,9 +34,12 @@ export function draftOf(edit: Omit<TitleEdit, 'cast'>): TitleDraft {
     tagline: shown(edit.tagline),
     overview: shown(edit.overview),
     released: edit.released ?? (edit.year === null ? '' : String(edit.year)),
+    runtime: edit.runtime === null ? '' : String(edit.runtime),
     genres: edit.genres,
     directors: edit.directors,
     studios: edit.studios,
+    countries: edit.countries,
+    originalLanguage: shown(edit.originalLanguage),
     contentRating: shown(edit.contentRating),
   };
 }
@@ -56,6 +62,8 @@ function dateOf(text: string): Pick<TitleEdit, 'year' | 'released'> {
   return { year: null, released: date };
 }
 
+const minutesOf = (text: string) => Number.parseInt(text, 10) || null;
+
 /** The edit a form asks for, but its cast, with each field left empty handed
  * back to the provider. A full date goes as the release date, and the server
  * takes the year from it. */
@@ -67,9 +75,12 @@ export function editOf(draft: TitleDraft): Omit<TitleEdit, 'cast'> {
     tagline: kept(draft.tagline),
     overview: kept(draft.overview),
     ...dateOf(draft.released),
+    runtime: minutesOf(draft.runtime),
     genres: listOf(draft.genres),
     directors: listOf(draft.directors),
     studios: listOf(draft.studios),
+    countries: listOf(draft.countries),
+    originalLanguage: kept(draft.originalLanguage),
     contentRating: kept(draft.contentRating),
   };
 }

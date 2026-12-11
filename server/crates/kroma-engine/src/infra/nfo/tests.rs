@@ -68,6 +68,34 @@ fn a_file_gives_the_title_in_the_language_it_was_made_in() {
 }
 
 #[test]
+fn a_file_gives_the_countries_the_language_and_the_minutes_it_was_made_in() {
+    let text = "<movie><title>Le Samouraï</title>\
+        <country>France</country><country>Italy / IT</country><country> </country>\
+        <originallanguage> fr </originallanguage><runtime>105 min</runtime></movie>";
+
+    let edit = parsed(text, MOVIE).edit;
+
+    assert_eq!(
+        edit.countries,
+        Some(vec!["France".into(), "Italy".into(), "IT".into()])
+    );
+    assert_eq!(edit.original_language.as_deref(), Some("fr"));
+    assert_eq!(edit.runtime, Some(105));
+}
+
+#[test]
+fn a_runtime_that_is_no_number_and_a_language_that_is_no_tag_are_passed_over() {
+    let text = "<tvshow><runtime>about an hour</runtime><runtime>0</runtime>\
+        <originallanguage>French</originallanguage></tvshow>";
+
+    let edit = parsed(text, TVSHOW).edit;
+
+    assert_eq!(edit.runtime, None);
+    assert_eq!(edit.original_language, None);
+    assert_eq!(edit.countries, None);
+}
+
+#[test]
 fn the_year_alone_is_read_when_the_file_has_no_premiere() {
     let text = "<tvshow><title> Our show </title><year>2004</year><genre> </genre></tvshow>";
 

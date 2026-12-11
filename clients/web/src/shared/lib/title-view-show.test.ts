@@ -27,6 +27,9 @@ describe('buildTitleView: show source', () => {
       crew: [{ job: 'Creator', name: 'Vince' }],
       cast: [{ name: 'Bryan' }],
       studios: ['AMC'],
+      countries: ['US'],
+      originalLanguage: 'en',
+      runtime: 47,
     },
   };
 
@@ -60,6 +63,9 @@ describe('buildTitleView: show source', () => {
     expect(v.themeUrl).toBe('theme:sh1');
     expect(v.directors.map((d) => d.name)).toEqual(['Vince']); // Creator counts as a director
     expect(v.studios).toEqual(['AMC']);
+    expect(v.countries).toEqual(['US']);
+    expect(v.originalLanguage).toBe('en');
+    expect(v.runtimeMin).toBe(47);
     expect(v.playable).toEqual(ep(1, 1));
     expect(v.playLabel).toBe('player.playEpisode:1,1');
     expect(v.canRequest).toBe(false); // no discover overlay

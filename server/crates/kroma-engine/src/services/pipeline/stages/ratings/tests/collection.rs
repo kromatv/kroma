@@ -7,6 +7,7 @@ fn rated_before_collections_were_named() -> Metadata {
     rated.ratings.insert("FR".into(), "12".into());
     rated.tmdb_genre_ids = vec![878];
     rated.studios = vec!["Legendary Pictures".into()];
+    rated.original_language = Some("en".into());
     rated.taste.collection = Some(726871);
     rated.taste.votes = Some(12_418);
     rated

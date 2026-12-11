@@ -51,6 +51,8 @@ export interface TitleView {
   directors: CrewMember[];
   cast: CastMember[];
   studios: string[];
+  countries: readonly string[];
+  originalLanguage: string | null;
   themeUrl: string | null;
   video: VideoTrack | null;
   playable: MediaItem | null;
@@ -78,6 +80,12 @@ export type TitleInput =
 /** The "more like this" tiles for a movie, from its neighbours' cards. */
 const originalTitleOf = (meta: Metadata | null | undefined) => meta?.originalTitle ?? null;
 const studiosOf = (meta: Metadata | null | undefined) => meta?.studios ?? [];
+const originOf = (meta: Metadata | null | undefined) => ({
+  countries: meta?.countries ?? [],
+  originalLanguage: meta?.originalLanguage ?? null,
+});
+const minutesOf = (meta: Metadata | null | undefined, durationMs: number | null | undefined) =>
+  meta?.runtime ?? (Math.round((durationMs ?? 0) / 60_000) || null);
 
 export function movieSimilarTargets(
   c: KromaClient,
@@ -120,12 +128,13 @@ export function buildTitleView(
       overview: meta?.overview ?? null,
       tagline: meta?.tagline ?? null,
       genres: genreLabels(t, meta),
-      runtimeMin: null,
+      runtimeMin: minutesOf(meta, item.durationMs),
       poster: c.media.artwork.posterFor(item),
       backdrop: c.media.artwork.backdropFor(item),
       directors: directorsOf(meta?.crew),
       cast: meta?.cast ?? [],
       studios: studiosOf(meta),
+      ...originOf(meta),
       themeUrl: null,
       video: item.video,
       playable: item,
@@ -165,12 +174,13 @@ export function buildTitleView(
       overview: meta?.overview ?? null,
       tagline: meta?.tagline ?? null,
       genres: genreLabels(t, meta),
-      runtimeMin: null,
+      runtimeMin: minutesOf(meta, null),
       poster: c.media.artwork.showPosterFor(show),
       backdrop: c.media.artwork.backdropFor(show),
       directors: directorsOf(meta?.crew),
       cast: meta?.cast ?? [],
       studios: studiosOf(meta),
+      ...originOf(meta),
       themeUrl: c.media.artwork.themeFor(show),
       video: show.video,
       playable: playTarget,
@@ -211,6 +221,8 @@ export function buildTitleView(
     directors: directorsOf(d.crew),
     cast: d.cast,
     studios: d.studios,
+    countries: [],
+    originalLanguage: null,
     themeUrl: null,
     video: null,
     playable: null,
@@ -231,13 +243,18 @@ export function buildTitleView(
   };
 }
 
+/** "2h08" for a runtime in minutes, or an empty string when none is known. */
+export function runtimeText(t: Translate, runtimeMin: number | null): string {
+  return formatRuntime(t, (runtimeMin ?? 0) * 60_000);
+}
+
 /** "2024 · 2h08" from a not-owned title's year + TMDB runtime (movies only). */
 export function tmdbMetaLine(t: Translate, year: number | null, runtimeMin: number | null): string {
   const parts: string[] = [];
   if (year) {
     parts.push(String(year));
   }
-  const rt = formatRuntime(t, (runtimeMin ?? 0) * 60000);
+  const rt = runtimeText(t, runtimeMin);
   if (rt) {
     parts.push(rt);
   }

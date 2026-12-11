@@ -166,6 +166,9 @@ fn in_file() -> TitleEdit {
         content_rating: None,
         cast: None,
         studios: Some(vec!["Home Video".into()]),
+        countries: Some(vec!["GB".into()]),
+        original_language: Some("en".into()),
+        runtime: Some(42),
     }
 }
 

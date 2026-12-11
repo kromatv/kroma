@@ -16,6 +16,8 @@ const LABEL = {
   tagline: 'titleInfo.tagline',
   overview: 'titleInfo.summary',
   released: 'titleInfo.released',
+  runtime: 'titleInfo.runtime',
+  originalLanguage: 'titleInfo.originalLanguage',
   contentRating: 'titleInfo.contentRating',
 } as const;
 
@@ -26,6 +28,8 @@ const HINT = {
   tagline: 'titleInfo.taglineHint',
   overview: null,
   released: 'titleInfo.releasedHint',
+  runtime: 'titleInfo.runtimeHint',
+  originalLanguage: 'titleInfo.originalLanguageHint',
   contentRating: 'titleInfo.contentRatingHint',
 } as const;
 
@@ -36,6 +40,8 @@ const PAGE_TEXT: Readonly<Record<TextKey, (shown: TitleShown) => string | null |
   tagline: (shown) => shown.tagline,
   overview: (shown) => shown.overview,
   released: (shown) => (shown.year === null ? undefined : String(shown.year)),
+  runtime: (shown) => (shown.runtimeMin === null ? undefined : String(shown.runtimeMin)),
+  originalLanguage: () => undefined,
   contentRating: (shown) => shown.ageRating?.label,
 };
 

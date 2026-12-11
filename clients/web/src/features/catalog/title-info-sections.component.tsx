@@ -3,7 +3,9 @@ import { Box, Section } from '@kromatv/ui/kit';
 import { Children, type ReactNode } from 'react';
 import { CastField } from '#web/features/catalog/title-cast-field.component';
 import { type ReadyInfo, TextEntry } from '#web/features/catalog/title-info-fields.component';
+import { LanguageField } from '#web/features/catalog/title-language-field.component';
 import {
+  CountriesField,
   DirectorsField,
   GenresField,
   StudiosField,
@@ -50,6 +52,11 @@ function TextBands({ info }: Readonly<{ info: ReadyInfo }>) {
           <TextEntry info={info} field="released" />
           <TextEntry info={info} field="contentRating" />
         </Pair>
+        <Pair>
+          <TextEntry info={info} field="runtime" />
+          <LanguageField info={info} />
+        </Pair>
+        <CountriesField info={info} />
       </Band>
       <Band title={t('titleInfo.sectionDescription')}>
         <TextEntry info={info} field="tagline" />
@@ -75,8 +82,9 @@ function NameBands({ info }: Readonly<{ info: ReadyInfo }>) {
   );
 }
 
-/** The fields of a film or a show, in bands: its titles, its release, how it
- * is described, its genres and studios, and the people who made it. */
+/** The fields of a film or a show, in bands: its titles, its release with how
+ * long it runs and where and in which language it was made, how it is
+ * described, its genres and studios, and the people who made it. */
 export function TitleSections({ info }: Readonly<{ info: ReadyInfo }>) {
   return (
     <Box gap={36}>

@@ -351,6 +351,16 @@ names a person adds and removes one by one, never text cut at a separator. Every
 by hand can be given back to the `.nfo` file or the provider at the next save, as Plex unlocks a
 field, and the form opens on what the page shows.
 
+**LIB-102** (SHIPPED) - A film or a show shows the countries that made it and the language it
+was made in, from the provider, each named in the reader's language. The countries and the
+language a person writes, or its `.nfo` file gives in `<country>` and `<originallanguage>`
+(LIB-84), replace the provider's, and what a person writes comes before the file. A person or
+the file's `<runtime>` can also say how long it runs, in minutes: a film shows it in place of
+its file's length, and a show as the length of one episode. The form picks the language from
+those offered and the countries from every country, former ones such as the Soviet Union
+included, and keeps a country name it does not know. A language it does not offer, or a runtime
+longer than a day, is refused when written and not read from the file.
+
 The specific providers, and whether more than one is consulted, are configuration and
 architecture rather than product rules, and are not fixed here.
 

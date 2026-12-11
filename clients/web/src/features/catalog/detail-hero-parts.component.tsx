@@ -1,6 +1,6 @@
 import type { CrewMember } from '@kromatv/client/media';
-import { personSegment } from '@kromatv/core';
-import { useT } from '@kromatv/ui';
+import { originalLanguageName, originCountryName, personSegment } from '@kromatv/core';
+import { useLocale, useT } from '@kromatv/ui';
 import {
   Box,
   CONTROL,
@@ -97,27 +97,47 @@ export function ListButton({
 
 type HeroField = Readonly<{ label: string; value: string }>;
 
-const NO_STUDIOS: readonly string[] = [];
+const NOTHING: readonly string[] = [];
 
 const isShown = (field: Readonly<{ label: string; value?: string }>): field is HeroField =>
   field.value != null;
 
-/** The audio and subtitles a title plays with, and the studios that made it,
- * under a rule. Nothing when none is known. */
+const listed = (names: readonly string[]) => (names.length > 0 ? names.join(', ') : undefined);
+
+type Made = Readonly<{
+  studios?: readonly string[];
+  countries?: readonly string[];
+  originalLanguage?: string | null;
+}>;
+
+function useMadeFields({ studios = NOTHING, countries = NOTHING, originalLanguage }: Made) {
+  const t = useT();
+  const locale = useLocale();
+  const language = originalLanguage ? originalLanguageName(t, originalLanguage) : null;
+  return [
+    { label: t('content.fieldStudios', { count: studios.length }), value: listed(studios) },
+    {
+      label: t('content.fieldCountries', { count: countries.length }),
+      value: listed(countries.map((country) => originCountryName(t, country, locale))),
+    },
+    { label: t('content.fieldOriginalLanguage'), value: language ?? undefined },
+  ];
+}
+
+/** The audio and subtitles a title plays with, the studios and the countries
+ * that made it and the language it was made in, under a rule. Nothing when
+ * none is known. */
 export function HeroFields({
   audio,
   subtitles,
-  studios = NO_STUDIOS,
-}: Readonly<{ audio?: string; subtitles?: string; studios?: readonly string[] }>) {
+  ...made
+}: Readonly<{ audio?: string; subtitles?: string } & Made>) {
   const s = useStyles(sDefinition);
   const t = useT();
   const fields = [
     { label: t('content.fieldAudio'), value: audio },
     { label: t('content.fieldSubtitles'), value: subtitles },
-    {
-      label: t('content.fieldStudios', { count: studios.length }),
-      value: studios.length > 0 ? studios.join(', ') : undefined,
-    },
+    ...useMadeFields(made),
   ].filter(isShown);
   if (fields.length === 0) {
     return null;

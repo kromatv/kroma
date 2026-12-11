@@ -270,8 +270,8 @@
       "changed": 1
     },
     "text_beside": {
-      "broke": 51,
-      "changed": 51
+      "broke": 59,
+      "changed": 59
     },
     "title_edits": {
       "broke": 36,
@@ -314,5 +314,5 @@
       "changed": 1
     }
   },
-  "version": 58
+  "version": 59
 }

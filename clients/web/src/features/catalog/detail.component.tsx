@@ -81,6 +81,8 @@ export interface DetailHeroProps {
   audioFlag?: string | null;
   directors?: CrewMember[];
   studios?: readonly string[];
+  countries?: readonly string[];
+  originalLanguage?: string | null;
   tagline?: string | null;
   overview?: string | null;
   audio?: string;
@@ -111,6 +113,8 @@ export function DetailHero({
   audioFlag,
   directors,
   studios,
+  countries,
+  originalLanguage,
   tagline,
   overview,
   audio,
@@ -234,7 +238,13 @@ export function DetailHero({
               {moreAction}
             </Box>
 
-            <HeroFields audio={audio} subtitles={subtitles} studios={studios} />
+            <HeroFields
+              audio={audio}
+              subtitles={subtitles}
+              studios={studios}
+              countries={countries}
+              originalLanguage={originalLanguage}
+            />
             {unsupported ? (
               <Text variant="meta" color="textMuted" mt={14}>
                 {unsupported}

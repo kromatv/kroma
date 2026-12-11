@@ -75,14 +75,18 @@ export const TitleEdit = z.object({
   contentRating: z.string().nullable().default(null),
   cast: z.array(Actor).nullable().default(null),
   studios: z.array(z.string()).nullable().default(null),
+  countries: z.array(z.string()).nullable().default(null),
+  originalLanguage: z.string().nullable().default(null),
+  runtime: z.number().int().nullable().default(null),
 });
 export type TitleEdit = z.infer<typeof TitleEdit>;
 
 /** What a {@link TitleEdit} can hold, as the server checks it: characters in a
  * name, a tagline, a summary, one genre, one person's name and one part, one
- * studio, how many genres, directors, actors and studios, and the years. An
- * age rating is held to the labels the server knows, and `contentRating` only
- * bounds what a field takes. */
+ * studio, one country, how many genres, directors, actors, studios and
+ * countries, the years and the minutes of a runtime. An age rating is held to
+ * the labels the server knows, and `contentRating` only bounds what a field
+ * takes. */
 export const TITLE_EDIT_LIMITS = {
   title: 300,
   tagline: 300,
@@ -95,8 +99,11 @@ export const TITLE_EDIT_LIMITS = {
   role: 100,
   studio: 100,
   studios: 10,
+  country: 60,
+  countries: 20,
   contentRating: 40,
   years: [1800, 2200],
+  runtime: [1, 1440],
 } as const;
 
 /** Route vocabulary for a rematch: the catalog's split, not TMDB's `tv`. */
