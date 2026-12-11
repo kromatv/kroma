@@ -76,6 +76,9 @@ export interface AdminPlatform {
   /** Where a link the console builds for someone else starts: the address
    *  people reach this server at. */
   origin: string;
+  /** Asks the person for one image from their device: the file chooser on the
+   *  web, the photo library in an app. Resolves null when they choose none. */
+  pickImage: () => Promise<Blob | null>;
 }
 
 function unmounted(): never {
@@ -89,6 +92,7 @@ export const AdminPlatformContext = createContext<AdminPlatform>({
   open: unmounted,
   handOver: { kind: 'copy', run: unmounted },
   origin: '',
+  pickImage: unmounted,
 });
 
 /** The shell's services. */

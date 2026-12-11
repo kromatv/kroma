@@ -122,6 +122,9 @@ every page of the server console your account may open, grouped as on the web.
 - **Libraries** shows each library with its folders, size and last scan. Scan
   one now, add another, or change a library's name, kind, folders and automatic
   scan, choosing each folder from the server's own disks.
+- **Notifications** writes a notification and sends it to you, to the
+  administrators or to everyone, with a picture from the server or from your
+  phone's photos, and lists the latest pushes with why any did not arrive.
 
 Pull down on any of these pages to refresh it, except General and Transcoding,
 which read the server's settings when you open them, and Logs, which refreshes
