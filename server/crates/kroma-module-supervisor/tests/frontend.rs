@@ -148,3 +148,22 @@ fn every_installed_frontend_can_be_hashed_ahead_of_the_first_ask() {
 
     assert!(held.is_some_and(|frontend| frontend.revision.len() == 16));
 }
+
+#[test]
+fn a_frontend_says_whether_its_bundle_carries_a_native_script() {
+    let scratch = temp_modules_dir("fe-native");
+    let sup = supervisor(scratch.path(), "0.1.4");
+    let with_native = bundle(&[
+        ("fe/remoteEntry.js", "export default 1;"),
+        ("fe/native.js", "exports.default = 1;"),
+    ]);
+    let without = bundle(&[("fe/remoteEntry.js", "export default 1;")]);
+
+    sup.install(&with_native, None, uploaded()).unwrap();
+    let carried = sup.frontend(ID).unwrap().native;
+    sup.install(&without, None, uploaded()).unwrap();
+    let dropped = sup.frontend(ID).unwrap().native;
+
+    assert!(carried);
+    assert!(!dropped);
+}

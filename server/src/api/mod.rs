@@ -171,6 +171,8 @@ mod it_module_events;
 #[cfg(test)]
 mod it_module_frontend;
 #[cfg(test)]
+mod it_module_native;
+#[cfg(test)]
 mod it_media_bearer;
 #[cfg(test)]
 mod it_media_ticket;

@@ -953,7 +953,6 @@
         "packages/cli/src/commands/create.ts",
         "packages/cli/src/commands/release.ts",
         "packages/cli/src/commands/serve.ts",
-        "packages/cli/src/fe/build.ts",
         "packages/cli/src/fe/remote-plugin.ts",
         "packages/cli/src/scaffold/plan.ts",
         "packages/client/src/api/accounts/client.ts",

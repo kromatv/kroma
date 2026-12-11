@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { remoteEntryUrl, SHARED_MODULES, sharedKey } from './shared';
+import { nativeEntryUrl, remoteEntryUrl, SHARED_MODULES, sharedKey } from './shared';
 
 describe('sharedKey', () => {
   it('hands a shared package back by its own name', () => {
@@ -42,6 +42,20 @@ describe('remoteEntryUrl', () => {
   it('pins the revision the module list named beside the id', () => {
     expect(remoteEntryUrl('http://kroma.local:4040', 'tv.acme.notes', '3f2a9c1d8e7b6a50')).toBe(
       'http://kroma.local:4040/modules/tv.acme.notes@3f2a9c1d8e7b6a50/remoteEntry.js',
+    );
+  });
+});
+
+describe('nativeEntryUrl', () => {
+  it('points at the native script beside the remote entry', () => {
+    expect(nativeEntryUrl('http://kroma.local:4040', 'tv.acme.notes')).toBe(
+      'http://kroma.local:4040/modules/tv.acme.notes/native.js',
+    );
+  });
+
+  it('pins the revision the module list named, as the remote entry does', () => {
+    expect(nativeEntryUrl('http://kroma.local:4040', 'tv.acme.notes', '3f2a9c1d8e7b6a50')).toBe(
+      'http://kroma.local:4040/modules/tv.acme.notes@3f2a9c1d8e7b6a50/native.js',
     );
   });
 });

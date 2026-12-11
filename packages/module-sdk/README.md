@@ -56,7 +56,9 @@ The list is `SHARED_MODULES` here. Before it imports `remoteEntry.js`, the host
 fills `SHARED_GLOBAL` with what the build's `shared.json` (`REMOTE_SHARED`) says
 the entry reads as it loads, and with everything else before a module page, slot
 or panel renders: `ModuleScope` waits for it. A bundle without `shared.json` gets
-everything up front. Outside this repository this package and the kit ship
+everything up front. A host that cannot import a URL loads `native.js`
+(`NATIVE_ENTRY`, at `nativeEntryUrl`) instead: the same frontend as one script
+that reads the same global, which the host fills whole before it evaluates it. Outside this repository this package and the kit ship
 as declarations only, built into the public `@kromatv/sdk` package (which a module
 imports the SDK by), so a page can import nothing from them the host does not
 provide. Everything else a module imports is bundled with it.

@@ -92,7 +92,8 @@ processes, declared in the manifest. See
   That socket is where a component's `host-api` calls go.
 - **`kroma build`** (`packages/cli`, shipped inside the public `@kromatv/sdk`
   package) builds a module's server crate for `wasm32-wasip2` with the
-  `release-kmod` profile, bundles its frontend into `fe/`, and stages
+  `release-kmod` profile, bundles its frontend into `fe/` (the web entry and
+  its chunks, and `native.js`, the same frontend as one script), and stages
   `module.json` + `module.wasm` + `icon` + `fe/` + `locales/` into a zstd
   `<id>.kmod`, with its checksum in `<id>.kmod.sha256`. The server reads
   `locales/` to render the notification types the module declares in each
@@ -120,12 +121,18 @@ processes, declared in the manifest. See
   an update or a `kroma dev` save, moves the revision and so the URL. The bare
   `/modules/<id>/*` and `shared.json` stay for clients that predate the
   listing, and revalidate. A module whose bundle has no entry lists neither
-  `frontend` nor `feRemote`, whatever its manifest says. The bundle takes
-  React, the design system, the SDK and the client from the host through one
-  global (`SHARED_MODULES` in `@kromatv/module-sdk`), so one React and one
-  theme live on the page. At boot the host hands an entry only what `shared`
-  says it reads as it loads; the rest arrives when a module page, slot or panel
-  first renders.
+  `frontend` nor `feRemote`, whatever its manifest says. `frontend.native` is
+  `true` when the bundle also carries `fe/native.js`, and absent otherwise.
+  That file is the whole frontend as one plain script, lowered to the syntax
+  Hermes compiles at run time, for a host that cannot `import()` a URL, such
+  as the mobile app. The host fills `__KROMA_SHARED__`, the global below,
+  with every shared module, evaluates the script as the body of
+  `new Function('module', 'exports', source)` and reads the module from
+  `module.exports.default`. The bundle takes React, the design system, the
+  SDK and the client from the host through one global (`SHARED_MODULES` in
+  `@kromatv/module-sdk`), so one React and one theme live on the page. At
+  boot the host hands an entry only what `shared` says it reads as it loads;
+  the rest arrives when a module page, slot or panel first renders.
 - **A dev server's entry**: `PUT /api/admin/modules/<id>/dev-entry` with
   `{ "entry": "<http or https URL>" }` (`settings.manage`, 204) makes
   `GET /api/modules` list that URL as `devEntry`, to the caller alone, until 30
