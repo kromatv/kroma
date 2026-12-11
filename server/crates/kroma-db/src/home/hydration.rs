@@ -1,9 +1,12 @@
 //! Ranked ids turned back into the rows a section renders.
 
+use std::collections::HashSet;
+
 use anyhow::Result;
 
 use kroma_domain::MediaItem;
 
+use crate::media::PRESENT_SHOW;
 use crate::{get_shows_by_ids, items_by_ids_ordered, Pool, IN_CHUNK};
 
 /// Hydrate item ids into full [`MediaItem`]s, preserving the given order and
@@ -73,6 +76,30 @@ pub fn entities_by_ids(pool: &Pool, ids: &[&str]) -> Result<Vec<kroma_domain::Se
     Ok(out)
 }
 
+/// The ids among `ids` that [`entities_by_ids`] hydrates: a title still on
+/// disk, or a show that is. One statement per [`IN_CHUNK`] ids, reading no
+/// metadata.
+pub fn hydratable_ids(pool: &Pool, ids: &[&str]) -> Result<HashSet<String>> {
+    let mut out = HashSet::new();
+    if ids.is_empty() {
+        return Ok(out);
+    }
+    let conn = pool.get()?;
+    for chunk in ids.chunks(IN_CHUNK) {
+        let ph = vec!["?"; chunk.len()].join(",");
+        let mut stmt = conn.prepare(&format!(
+            "SELECT id FROM items WHERE absent_since IS NULL AND id IN ({ph}) \
+             UNION ALL SELECT s.id FROM shows s WHERE s.id IN ({ph}) AND {PRESENT_SHOW}"
+        ))?;
+        let bound = chunk.iter().chain(chunk);
+        let rows = stmt.query_map(rusqlite::params_from_iter(bound), |r| r.get::<_, String>(0))?;
+        for row in rows {
+            out.insert(row?);
+        }
+    }
+    Ok(out)
+}
+
 /// `MAX(updated_at)` over `item_vectors` a cheap change-stamp the in-memory
 /// `crate::services::sections::VectorCache` polls to know when to reload (it
 /// changes on every re-embed, so it also catches a backend/dimension switch).
@@ -122,5 +149,47 @@ mod tests {
             vectors_max_updated_at(&p).unwrap().as_deref(),
             Some("2026-01-01")
         );
+    }
+
+    fn sorted(ids: impl IntoIterator<Item = String>) -> Vec<String> {
+        let mut ids: Vec<String> = ids.into_iter().collect();
+        ids.sort();
+        ids
+    }
+
+    #[test]
+    fn what_is_hydratable_is_what_hydrates_a_title_on_disk_or_a_show_that_is() {
+        let p = seeded();
+        p.get()
+            .unwrap()
+            .execute("UPDATE items SET absent_since = 1 WHERE id = 'c2'", [])
+            .unwrap();
+        let asked = ["c1", "c2", "sh1", "e1", "ghost"];
+
+        let hydratable = sorted(hydratable_ids(&p, &asked).unwrap());
+        let hydrated = sorted(
+            entities_by_ids(&p, &asked)
+                .unwrap()
+                .iter()
+                .map(|entity| entity.id().to_string()),
+        );
+
+        assert_eq!(hydratable, ["c1", "e1", "sh1"]);
+        assert_eq!(hydratable, hydrated);
+        assert!(hydratable_ids(&p, &[]).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_show_whose_every_episode_left_the_disk_is_not_hydratable() {
+        let p = seeded();
+        p.get()
+            .unwrap()
+            .execute("UPDATE items SET absent_since = 1 WHERE id = 'e1'", [])
+            .unwrap();
+
+        let hydratable = hydratable_ids(&p, &["sh1", "e1"]).unwrap();
+
+        assert!(hydratable.is_empty());
+        assert!(entities_by_ids(&p, &["sh1", "e1"]).unwrap().is_empty());
     }
 }
