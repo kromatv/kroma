@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { StoreModule } from '@kromatv/client/modules';
+import { i18n } from '@kromatv/core';
 import { expect, it } from 'vitest';
 import { offerReach, offerWords } from '#web/features/setup/module-offer-words';
-import { englishT } from '#web/shared/lib/module-permissions.fixture';
 
 const offer = (row: Record<string, unknown> = {}) => ({
   module: StoreModule.parse({
@@ -49,9 +49,12 @@ it('says why this server cannot take a module instead of what it does', () => {
 it('names each kind of access an offer may reach', () => {
   const reaching = offer({ permissions: { net: { discovery: ['mdns'] }, run: ['cloudflared'] } });
 
-  expect(offerReach(reaching, englishT())).toEqual(['Programs run on the server', 'Local network']);
+  expect(offerReach(reaching, i18n.translator('en'))).toEqual([
+    'Programs run on the server',
+    'Local network',
+  ]);
 });
 
 it('names nothing for a module that does not say what it reaches', () => {
-  expect(offerReach(offer(), englishT())).toEqual([]);
+  expect(offerReach(offer(), i18n.translator('en'))).toEqual([]);
 });

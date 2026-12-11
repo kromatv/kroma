@@ -1,4 +1,4 @@
-import { createAdminApi } from '#web/features/admin/module-api';
+import { createAdminApi } from '@kromatv/admin';
 import { createQueries } from './queries';
 import { makeQueryClient } from './query';
 // KROMA API origin resolution.

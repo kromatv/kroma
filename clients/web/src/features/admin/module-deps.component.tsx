@@ -5,7 +5,7 @@
 import { depEntries } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { Badge, type BadgeTone, Box, Row, Text } from '@kromatv/ui/kit';
-import type { AdminModule } from '#web/features/admin/module-api';
+import type { AdminModule } from '@kromatv/admin';
 
 export type DepState = 'ok' | 'missing' | 'disabled' | 'optional';
 

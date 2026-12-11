@@ -7,9 +7,14 @@ import { useState } from 'react';
 import {
   type AdminModule,
   canUpdate,
+  declaredSource,
+  DetailPlaces,
+  fromOfficialRegistry,
+  installedSource,
   message,
+  type PermissionSource,
   UninstallConflictError,
-} from '#web/features/admin/module-api';
+} from '@kromatv/admin';
 
 import { useModuleData, useModuleToggle } from '#web/features/admin/module-data.hook';
 import {
@@ -24,13 +29,7 @@ import {
   OpProgress,
   RestartCallout,
 } from '#web/features/admin/module-detail-sections.component';
-import type { PermissionSource } from '#web/shared/lib/module-permissions';
 import { SecurityCard } from '#web/features/admin/module-permissions-card.component';
-import {
-  fromOfficialRegistry,
-  installedSource,
-} from '#web/features/admin/module-permissions-sources';
-import { declaredSource } from '#web/shared/lib/module-permissions-declared';
 import {
   IdentityCard,
   identityOf,
@@ -38,7 +37,6 @@ import {
   Problems,
 } from '#web/features/admin/module-identity';
 import { InstallModal } from '#web/features/admin/module-install.component';
-import { DetailPlaces } from '#web/features/admin/module-places-section.component';
 import { ModuleLogs } from '#web/features/admin/module-logs.component';
 import { ModuleNetwork } from '#web/features/admin/module-network.component';
 import { useModuleRestart, useStoreOps } from '#web/features/admin/module-ops';

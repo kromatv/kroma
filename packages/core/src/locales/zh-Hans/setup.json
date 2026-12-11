@@ -71,7 +71,7 @@
   "setup.importSourceSub": "选择你目前使用的服务器。",
   "setup.importSourceTitle": "你之前用的是哪种服务器？",
   "setup.importStageApprove": "你在那里批准登录。",
-  "setup.importStageOpen": "新标签页中会打开 {name} 页面。",
+  "setup.importStageOpen": "会打开 {name} 页面。",
   "setup.importStageRead": "KROMA 读取你的服务器，不会对其做任何改动。",
   "setup.importStart": "开始导入",
   "setup.importStartFailed": "无法开始导入。请重试。",

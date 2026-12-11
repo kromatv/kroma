@@ -71,7 +71,7 @@
   "setup.importSourceSub": "Chọn máy chủ bạn đang dùng.",
   "setup.importSourceTitle": "Bạn chuyển từ máy chủ nào sang?",
   "setup.importStageApprove": "Bạn chấp thuận đăng nhập ở đó.",
-  "setup.importStageOpen": "Một trang của {name} sẽ mở trong thẻ mới.",
+  "setup.importStageOpen": "Một trang của {name} sẽ mở ra.",
   "setup.importStageRead": "KROMA đọc máy chủ của bạn. Không có gì trên đó bị thay đổi.",
   "setup.importStart": "Bắt đầu nhập",
   "setup.importStartFailed": "Không bắt đầu nhập được. Hãy thử lại.",

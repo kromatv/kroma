@@ -71,7 +71,7 @@
   "setup.importSourceSub": "اختر الخادم الذي تستخدمه حاليًا.",
   "setup.importSourceTitle": "من أي خادم تنتقل؟",
   "setup.importStageApprove": "توافق على تسجيل الدخول هناك.",
-  "setup.importStageOpen": "تنفتح صفحة {name} في علامة تبويب جديدة.",
+  "setup.importStageOpen": "تنفتح صفحة {name}.",
   "setup.importStageRead": "يقرأ KROMA خادمك دون أن يغيّر فيه شيئًا.",
   "setup.importStart": "بدء الاستيراد",
   "setup.importStartFailed": "تعذّر بدء الاستيراد. أعد المحاولة.",

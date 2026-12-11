@@ -1,17 +1,18 @@
-import { MoveButtons } from '@kromatv/admin';
+import {
+  type AdminModule,
+  message,
+  type ModulePlace,
+  MoveButtons,
+  nameAmong,
+  orderedPlaces,
+  placeKeys,
+  type PlaceWords,
+} from '@kromatv/admin';
 import type { ModulePlaces, PlaceArrangement } from '@kromatv/client/modules';
 import { useLocale, useT } from '@kromatv/ui';
 import { Box, EmptyState, Row, Surface, Switch, Text } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useAsyncAction } from '#web/features/admin/hooks';
-import { type AdminModule, message } from '#web/features/admin/module-api';
-import {
-  type ModulePlace,
-  nameAmong,
-  orderedPlaces,
-  type PlaceWords,
-  placeKeys,
-} from '#web/shared/lib/module-places';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';
 
 type Arrangements = ModulePlaces['places'];

@@ -3,7 +3,7 @@ import { useT } from '@kromatv/ui';
 import { Row, Surface, Switch, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { useAsyncAction } from '#web/features/admin/hooks';
-import { message } from '#web/features/admin/module-api';
+import { message } from '@kromatv/admin';
 import { StatusLine } from '#web/features/admin/module-registry-rows.component';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';
 

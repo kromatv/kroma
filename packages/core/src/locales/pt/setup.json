@@ -71,7 +71,7 @@
   "setup.importSourceSub": "Escolha o servidor que você usa hoje.",
   "setup.importSourceTitle": "De onde você está vindo?",
   "setup.importStageApprove": "Você aprova o login lá.",
-  "setup.importStageOpen": "Uma página do {name} abre em uma nova guia.",
+  "setup.importStageOpen": "Uma página do {name} é aberta.",
   "setup.importStageRead": "O KROMA lê o seu servidor. Nada é alterado nele.",
   "setup.importStart": "Iniciar a importação",
   "setup.importStartFailed": "Não foi possível iniciar a importação. Tente novamente.",

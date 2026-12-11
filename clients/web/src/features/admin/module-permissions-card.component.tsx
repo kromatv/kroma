@@ -1,13 +1,13 @@
 import { useT } from '@kromatv/ui';
 import { Box, Button, Row, Surface, Text } from '@kromatv/ui/kit';
 import {
+  ModuleVerdict,
   permissionGroups,
   type PermissionSource,
+  PermissionsSheet,
   tileGroups,
-} from '#web/shared/lib/module-permissions';
-import { PermissionsSheet } from '#web/features/admin/module-permissions-sheet.component';
+} from '@kromatv/admin';
 import { PermissionTiles } from '#web/features/admin/module-permissions-tiles.component';
-import { ModuleVerdict } from '#web/features/admin/module-permissions-verdict.component';
 
 /** A module's security at a glance: one verdict on its isolation, the few kinds
  *  of access that weigh most, and "Détails" for everything. A null `source` is

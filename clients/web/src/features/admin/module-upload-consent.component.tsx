@@ -3,9 +3,7 @@ import { useT } from '@kromatv/ui';
 import { Dialog } from '@kromatv/ui/kit';
 import { createCallable } from 'react-call';
 import { useModuleData } from '#web/features/admin/module-data.hook';
-import { ConsentSummary } from '#web/features/admin/module-permissions-consent.component';
-import { consentOf } from '#web/features/admin/module-permissions-sources';
-import { ConsentPlaces } from '#web/features/admin/module-places-section.component';
+import { consentOf, ConsentPlaces, ConsentSummary } from '@kromatv/admin';
 
 /** What an uploaded `.kmod` declares, for the operator to accept before it is
  *  installed. An upload names no registry, so it never counts as official. */

@@ -1,9 +1,8 @@
-import { FlowTable, NetworkDestinations } from '@kromatv/admin';
+import { FlowTable, NetworkDestinations, SectionLabel } from '@kromatv/admin';
 import { UNDECLARED_RULE } from '@kromatv/client/network';
 import { useT } from '@kromatv/ui';
 import { Box, Callout, Text } from '@kromatv/ui/kit';
 import { usePoll } from '#web/features/admin/hooks';
-import { Label } from '#web/features/admin/module-detail-sections.component';
 import { useAuth } from '#web/shared/lib/auth';
 
 const RECENT = 20;
@@ -29,7 +28,7 @@ export function ModuleNetwork({ id }: Readonly<{ id: string }>) {
 
   return (
     <Box gap={12}>
-      <Label>{t('admin.modulesNetwork')}</Label>
+      <SectionLabel>{t('admin.modulesNetwork')}</SectionLabel>
       <Text variant="meta" color="textMuted">
         {t('admin.modulesNetworkHint')}
       </Text>

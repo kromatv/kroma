@@ -10,9 +10,8 @@ import { useFormat, useT } from '@kromatv/ui';
 import { Box, Dialog, Divider, Icon, Progress, Row, Text } from '@kromatv/ui/kit';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { createCallable } from 'react-call';
-import { message } from '#web/features/admin/module-api';
+import { ErrorBox, message, PlanBody, planSubtitle } from '@kromatv/admin';
 import { useModuleData } from '#web/features/admin/module-data.hook';
-import { ErrorBox, PlanBody, planSubtitle } from '#web/features/admin/module-install-plan';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';
 import {
   type OpModule,

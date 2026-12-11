@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AdminModule } from '#web/features/admin/module-api';
+import type { AdminModule } from '@kromatv/admin';
 import { type Point, pointGraph } from '#web/features/admin/module-points';
 
 function first(points: readonly Point[]): Point {

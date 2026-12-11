@@ -71,7 +71,7 @@
   "setup.importSourceSub": "現在使っているサーバーを選択してください。",
   "setup.importSourceTitle": "どのサーバーから移行しますか？",
   "setup.importStageApprove": "そちらでログインを承認します。",
-  "setup.importStageOpen": "{name}のページが新しいタブで開きます。",
+  "setup.importStageOpen": "{name}のページが開きます。",
   "setup.importStageRead": "KROMAがサーバーの内容を読み取ります。サーバー側は何も変更されません。",
   "setup.importStart": "インポートを開始",
   "setup.importStartFailed": "インポートを開始できませんでした。もう一度お試しください。",

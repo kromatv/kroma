@@ -1,8 +1,7 @@
-import type { BackupRefusal } from '@kromatv/admin';
+import { type BackupRefusal, StepFailure } from '@kromatv/admin';
 import { apiErrorText } from '@kromatv/client';
 import { useT } from '@kromatv/ui';
 import { GuidedFlow, ListRow, Switch } from '@kromatv/ui/kit';
-import { StepFailure } from '#web/shared/ui/step-failure.component';
 import { useBackupsAnswer } from '#web/features/setup/use-backups-answer.hook';
 
 function BackupsSwitch({

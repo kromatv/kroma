@@ -23,7 +23,7 @@ import { useMemo, useRef, useState } from 'react';
 // sees; `display: none` has no React Native spelling.
 const sDefinition = styles({ hidden: { display: 'none' } });
 
-import { canUpdate, message } from '#web/features/admin/module-api';
+import { canUpdate, message } from '@kromatv/admin';
 import { useModuleData } from '#web/features/admin/module-data.hook';
 import { InstallModal } from '#web/features/admin/module-install.component';
 import { UploadConsentModal } from '#web/features/admin/module-upload-consent.component';

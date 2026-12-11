@@ -1,6 +1,6 @@
+import { AdminPlatformContext, ImportSession, ImportStep } from '@kromatv/admin';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { ImportSession } from '#web/features/admin/import/import-session.component';
-import { ImportStep } from '#web/features/admin/import/import-step.component';
+import { useWebAdminPlatform } from '#web/features/admin/use-web-admin-platform.hook';
 import { Setup } from '#web/features/setup/setup.component';
 import { AccountModuleHost } from '#web/modules/account-module-host.component';
 import {
@@ -32,26 +32,29 @@ export const Route = createFileRoute('/setup')({
 function SetupPage() {
   const { step, start, reached } = Route.useSearch();
   const navigate = useNavigate();
+  const platform = useWebAdminPlatform();
   return (
     <AccountModuleHost>
-      <ImportSession>
-        <Setup
-          step={step}
-          start={start}
-          reached={reached}
-          onStep={(next) =>
-            void navigate({
-              to: '/setup',
-              search: { step: next, start, reached: laterStep(reached, next) },
-            })
-          }
-          onStart={(next) =>
-            void navigate({ to: '/setup', search: { step, start: next, reached }, replace: true })
-          }
-          onLeave={() => void navigate({ to: '/' })}
-          importStep={ImportStep}
-        />
-      </ImportSession>
+      <AdminPlatformContext value={platform}>
+        <ImportSession>
+          <Setup
+            step={step}
+            start={start}
+            reached={reached}
+            onStep={(next) =>
+              void navigate({
+                to: '/setup',
+                search: { step: next, start, reached: laterStep(reached, next) },
+              })
+            }
+            onStart={(next) =>
+              void navigate({ to: '/setup', search: { step, start: next, reached }, replace: true })
+            }
+            onLeave={() => void navigate({ to: '/' })}
+            importStep={ImportStep}
+          />
+        </ImportSession>
+      </AdminPlatformContext>
     </AccountModuleHost>
   );
 }
