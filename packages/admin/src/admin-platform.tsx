@@ -17,6 +17,7 @@ export type AdminPath =
   | '/setup'
   | '/movies/$id'
   | '/shows/$id'
+  | '/discover/$type/$tmdbId'
   | '/admin'
   | '/admin/ai'
   | '/admin/backup'

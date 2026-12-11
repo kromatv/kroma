@@ -143,6 +143,12 @@ every page of the server console your account may open, grouped as on the web.
   day, week or month: per request, job, database statement and function, and
   its slowest requests. Tap a row for its detail, export the measures to a
   file, or turn measuring on or off.
+- **Library** lists every title on the server, whether the server follows it
+  and what it is missing. Narrow it by view, kind or name, follow or stop
+  following one title or several at once, or add titles from your libraries or
+  from TMDB. Tap a title to see its seasons and episodes and choose which ones
+  the server follows. **Upcoming** lists what airs next, and **Requests** lists
+  what members asked for. Tap a request to approve, deny or delete it.
 
 Pull down on any of these pages to refresh it, except General, Transcoding and
 AI, which read the server's settings when you open them, and Logs, which

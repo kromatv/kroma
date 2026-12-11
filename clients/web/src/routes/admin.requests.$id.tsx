@@ -1,6 +1,6 @@
+import { RequestDetailScreen } from '@kromatv/admin';
 import { RequestId } from '@kromatv/client/requests';
 import { createFileRoute } from '@tanstack/react-router';
-import { RequestDetailPage } from '#web/features/admin/request-detail.component';
 
 export const Route = createFileRoute('/admin/requests/$id')({
   component: RequestDetailRoute,
@@ -8,5 +8,5 @@ export const Route = createFileRoute('/admin/requests/$id')({
 
 function RequestDetailRoute() {
   const { id } = Route.useParams();
-  return <RequestDetailPage id={RequestId.parse(id)} />;
+  return <RequestDetailScreen id={RequestId.parse(id)} />;
 }

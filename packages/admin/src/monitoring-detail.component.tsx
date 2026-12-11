@@ -1,0 +1,194 @@
+import type { MonitoredSummary } from '@kromatv/client/monitoring';
+import type { RequestKind, RequestLedgerView } from '@kromatv/client/requests';
+import { Denied, ModuleSlot, useCap } from '@kromatv/module-sdk';
+import { useT } from '@kromatv/ui';
+import {
+  Box,
+  Button,
+  Callout,
+  CardSkeleton,
+  Disclosure,
+  EmptyState,
+  PageHeader,
+  Section,
+  Surface,
+} from '@kromatv/ui/kit';
+import { AdminLink } from '#admin/admin-platform';
+import { MonitoringDetailSkeleton } from '#admin/monitoring-detail-skeleton.component';
+import { MonitoringHero } from '#admin/monitoring-hero.component';
+import {
+  MonitoringNotice,
+  type MonitoringNoticeState,
+  useMonitoringNotice,
+} from '#admin/monitoring-notice.component';
+import { SeasonList } from '#admin/monitoring-seasons.component';
+import { useBackLink } from '#admin/use-back-link.hook';
+import { MonitoringSettings } from '#admin/monitoring-settings.component';
+import {
+  useDetailActions,
+  useDetailTitle,
+  useEpisodeSaid,
+} from '#admin/use-monitoring-detail.hook';
+
+const SECTION_GAP = 28;
+
+interface DetailProps {
+  kind: RequestKind;
+  tmdbId: number;
+}
+
+function NoAcquisition() {
+  const t = useT();
+  return (
+    <Surface radius="xl" pad="none" px={28}>
+      <EmptyState.Root layout="fill" icon="adjustments">
+        <EmptyState.Title>{t('monitoring.acquisitionUnavailable')}</EmptyState.Title>
+        <EmptyState.Hint>{t('monitoring.acquisitionUnavailableHint')}</EmptyState.Hint>
+        <EmptyState.Actions>
+          <AdminLink to="/admin/modules">
+            <Button variant="glass" size="sm" icon="apps" label={t('admin.navModules')} />
+          </AdminLink>
+        </EmptyState.Actions>
+      </EmptyState.Root>
+    </Surface>
+  );
+}
+
+function DetailHeader({ failed }: Readonly<{ failed: boolean }>) {
+  const t = useT();
+  const back = useBackLink({ to: '/admin/monitoring', label: t('monitoring.title') });
+  return (
+    <>
+      <PageHeader.Root>{back}</PageHeader.Root>
+      {failed ? (
+        <Box mb={16}>
+          <Callout.Root tone="danger">
+            <Callout.Title>{t('monitoring.ledgerFailed')}</Callout.Title>
+          </Callout.Root>
+        </Box>
+      ) : null}
+    </>
+  );
+}
+
+interface SeasonsProps {
+  tmdbId: number;
+  title: string;
+  ledger: RequestLedgerView;
+  followed: boolean;
+  say: MonitoringNoticeState['say'];
+}
+
+function DetailSeasons({ tmdbId, title, ledger, followed, say }: Readonly<SeasonsProps>) {
+  const t = useT();
+  const episodes = useEpisodeSaid({ tmdbId, say });
+  return (
+    <Section.Root>
+      <Section.Header>
+        <Section.Title>{t('monitoring.seasons')}</Section.Title>
+      </Section.Header>
+      <SeasonList
+        tmdbId={tmdbId}
+        title={title}
+        poster={ledger.posterUrl}
+        seasons={ledger.seasons}
+        today={ledger.today}
+        followed={followed}
+        isSaving={episodes.isSaving}
+        onToggle={episodes.set}
+      />
+    </Section.Root>
+  );
+}
+
+type DetailActions = ReturnType<typeof useDetailActions>;
+
+interface SettingsProps {
+  kind: RequestKind;
+  monitored: MonitoredSummary | null;
+  actions: DetailActions;
+}
+
+function DetailSettings({ kind, monitored, actions }: Readonly<SettingsProps>) {
+  const t = useT();
+  return (
+    <Disclosure.Root>
+      <Disclosure.Trigger>{t('monitoring.settingsTitle')}</Disclosure.Trigger>
+      <Disclosure.Panel>
+        <MonitoringSettings
+          kind={kind}
+          monitored={monitored}
+          busy={actions.busy}
+          onMonitor={actions.monitor}
+        />
+      </Disclosure.Panel>
+    </Disclosure.Root>
+  );
+}
+
+interface HeroProps {
+  ledger: RequestLedgerView;
+  monitored: MonitoredSummary | null;
+  actions: DetailActions;
+}
+
+function DetailHero({ ledger, monitored, actions }: Readonly<HeroProps>) {
+  return (
+    <MonitoringHero
+      ledger={ledger}
+      monitored={monitored}
+      busy={actions.busy}
+      onFollow={() => actions.monitor({})}
+      onSearch={actions.search}
+      onUnfollow={actions.unmonitor}
+    />
+  );
+}
+
+interface SlotProps extends DetailProps {
+  title: string;
+  monitored: boolean;
+}
+
+function DetailSlot(props: Readonly<SlotProps>) {
+  return (
+    <ModuleSlot
+      name="monitoring.detail"
+      {...props}
+      fallback={<NoAcquisition />}
+      placeholder={<CardSkeleton fields={3} />}
+    />
+  );
+}
+
+function MonitoringDetail({ kind, tmdbId }: Readonly<DetailProps>) {
+  const { notice, on, say } = useMonitoringNotice();
+  const { ledger, monitored, title, loading } = useDetailTitle({ kind, tmdbId });
+  const followed = monitored !== null;
+  const actions = useDetailActions({ kind, tmdbId, title, followed, say });
+  if (loading) {
+    return <MonitoringDetailSkeleton />;
+  }
+  const seasons = kind === 'show' ? ledger.data : undefined;
+  const shown = { tmdbId, title, followed, say };
+  return (
+    <>
+      <DetailHeader failed={ledger.isError} />
+      <Box gap={SECTION_GAP} mt={24}>
+        {ledger.data ? (
+          <DetailHero ledger={ledger.data} monitored={monitored} actions={actions} />
+        ) : null}
+        <DetailSettings kind={kind} monitored={monitored} actions={actions} />
+        {seasons ? <DetailSeasons {...shown} ledger={seasons} /> : null}
+        <DetailSlot kind={kind} tmdbId={tmdbId} title={title} monitored={followed} />
+      </Box>
+      <MonitoringNotice notice={notice} on={on} />
+    </>
+  );
+}
+
+/** One title as the library follows it: its state, its settings, every
+ *  season and episode of a show, and what the acquisition module offers. */
+export function MonitoringDetailScreen(props: Readonly<DetailProps>) {
+  return useCap('library.manage') ? <MonitoringDetail {...props} /> : <Denied />;
+}
