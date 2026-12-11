@@ -45,6 +45,12 @@ pub(super) struct Details {
     #[serde(default)]
     pub(super) networks: Vec<Company>, // shows
     #[serde(default)]
+    pub(super) production_countries: Vec<CountryReference>,
+    #[serde(default)]
+    pub(super) origin_country: Vec<String>,
+    #[serde(default)]
+    pub(super) original_language: Option<String>,
+    #[serde(default)]
     pub(super) imdb_id: Option<String>, // present on movie details
     #[serde(default)]
     pub(super) external_ids: Option<ExternalIds>, // appended (carries imdb_id for shows)
@@ -95,6 +101,26 @@ pub(super) struct CollectionReference {
 #[derive(Debug, Deserialize)]
 pub(super) struct Reference {
     pub(super) id: u64,
+}
+
+#[derive(Debug, Deserialize)]
+pub(super) struct CountryReference {
+    pub(super) iso_3166_1: String,
+}
+
+pub(super) fn origin_of(details: &mut Details) -> (Vec<String>, Option<String>) {
+    let made = std::mem::take(&mut details.production_countries);
+    let made: Vec<String> = made.into_iter().map(|country| country.iso_3166_1).collect();
+    let countries = if made.is_empty() {
+        std::mem::take(&mut details.origin_country)
+    } else {
+        made
+    };
+    let language = details
+        .original_language
+        .take()
+        .filter(|tag| !tag.is_empty());
+    (countries, language)
 }
 
 #[derive(Debug, Deserialize)]

@@ -1,7 +1,7 @@
 //! Pipeline stage `ratings`: every country's age rating, the genre ids, the
-//! studios, the taste facts and the collection's name for a film or a show
-//! enriched before they were kept (ACCT-157, ACCT-183), one TMDB request per
-//! title.
+//! studios, the countries and the language it was made in, the taste facts and
+//! the collection's name for a film or a show enriched before they were kept
+//! (ACCT-157, ACCT-183, LIB-102), one TMDB request per title.
 
 use anyhow::{Result, ensure};
 
@@ -53,6 +53,7 @@ fn lacks_facts(meta: &Metadata) -> bool {
     meta.ratings.is_empty()
         || meta.tmdb_genre_ids.is_empty()
         || meta.studios.is_empty()
+        || meta.original_language.is_none()
         || meta.taste.is_unasked()
         || lacks_collection(meta)
 }
@@ -103,7 +104,8 @@ impl Asked<'_> {
         let rated = self.fill_ratings(&mut meta, facts.ratings);
         let sorted = fill_genres(&mut meta, (facts.genres, facts.genre_ids));
         let tasted = fill_taste(&mut meta, facts.taste);
-        let made = fill_studios(&mut meta, facts.studios);
+        let made = fill_studios(&mut meta, facts.studios)
+            | fill_origin(&mut meta, (facts.countries, facts.original_language));
         let collected = meta.collection.is_none() && facts.collection.is_some();
         meta.collection = meta.collection.or(facts.collection);
         if rated || sorted || tasted || made || collected {
@@ -142,6 +144,15 @@ fn fill_studios(meta: &mut Metadata, studios: Vec<String>) -> bool {
         return false;
     }
     meta.studios = studios;
+    true
+}
+
+fn fill_origin(meta: &mut Metadata, (countries, language): (Vec<String>, Option<String>)) -> bool {
+    if language.is_none() || meta.original_language.is_some() {
+        return false;
+    }
+    meta.countries = countries;
+    meta.original_language = language;
     true
 }
 

@@ -6,7 +6,7 @@ import {
   type TitleEdit,
   type TitleKind,
 } from '@kromatv/client/media';
-import { useT } from '@kromatv/ui';
+import { useLocale, useT } from '@kromatv/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { type CastDraft, castDraftOf, castOf } from '#web/features/catalog/title-cast-draft';
@@ -16,6 +16,7 @@ import {
   type Names,
   type TitleDraft,
 } from '#web/features/catalog/title-info-draft';
+import { codedOrigin, namedOrigin } from '#web/features/catalog/title-origin-draft';
 import type { TitleShown } from '#web/features/catalog/title-shown';
 import { useAuth } from '#web/shared/lib/auth';
 
@@ -31,9 +32,16 @@ export type InfoSubject = Readonly<{
 export type TextKey = Exclude<keyof TitleDraft, ListKey>;
 
 /** A field of the form that holds names. */
-export type ListKey = 'genres' | 'directors' | 'studios';
+export type ListKey = 'genres' | 'directors' | 'studios' | 'countries';
 
 const upTo = (max: number) => (text: string) => text.slice(0, max);
+
+const RUNTIME_MAX = TITLE_EDIT_LIMITS.runtime[1];
+
+function minutesFit(text: string) {
+  const digits = text.replace(/\D/g, '').slice(0, 4);
+  return Number(digits) > RUNTIME_MAX ? String(RUNTIME_MAX) : digits;
+}
 
 const FIT: Readonly<Record<TextKey, (text: string) => string>> = {
   title: upTo(TITLE_EDIT_LIMITS.title),
@@ -42,6 +50,8 @@ const FIT: Readonly<Record<TextKey, (text: string) => string>> = {
   tagline: upTo(TITLE_EDIT_LIMITS.tagline),
   overview: upTo(TITLE_EDIT_LIMITS.overview),
   released: (text) => text.replace(/[^\d-]/g, '').slice(0, 10),
+  runtime: minutesFit,
+  originalLanguage: upTo(TITLE_EDIT_LIMITS.title),
   contentRating: upTo(TITLE_EDIT_LIMITS.contentRating),
 };
 
@@ -97,12 +107,14 @@ function useCast(written: TitleEdit['cast'] | undefined, shown: TitleShown | und
  * opened (`loaded`), the draft, how each field changes, the cast, and the save
  * that resolves `onDone` once the server kept the edit. */
 export function useTitleInfo(subject: InfoSubject, onDone: () => void) {
+  const words = { t: useT(), locale: useLocale() };
   const { data, error, save } = useTitleEdit(subject);
-  const loaded = data ? draftOf(data) : undefined;
+  const loaded = data ? namedOrigin(draftOf(data), words) : undefined;
   const { draft, change, setNames } = useDraft(loaded);
   const { cast, onCast, resetCast } = useCast(data?.cast, subject.shown);
   const { busy, failure, submit: send } = useSave(save, onDone);
-  const submit = (asked: TitleDraft) => send({ ...editOf(asked), cast: castOf(cast) });
+  const submit = (asked: TitleDraft) =>
+    send({ ...codedOrigin(editOf(asked), words), cast: castOf(cast) });
   const castWritten = Boolean(data?.cast);
   return {
     loaded,

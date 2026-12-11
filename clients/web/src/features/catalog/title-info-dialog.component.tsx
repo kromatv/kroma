@@ -8,6 +8,7 @@ import {
   EpisodeSections,
   TitleSections,
 } from '#web/features/catalog/title-info-sections.component';
+import { unknownLanguage } from '#web/features/catalog/title-origin-draft';
 import type { TitleShown } from '#web/features/catalog/title-shown';
 import { type InfoSubject, useTitleInfo } from '#web/features/catalog/use-title-info.hook';
 
@@ -39,6 +40,20 @@ function Loading({ error }: Readonly<{ error: unknown }>) {
   return error ? <Failure text={apiErrorText(error, t('titleInfo.loadFailed'))} /> : <Spinner />;
 }
 
+function Actions({ info, onCancel }: Readonly<{ info: ReadyInfo; onCancel: () => void }>) {
+  const t = useT();
+  return (
+    <Dialog.Actions
+      onCancel={onCancel}
+      cancelLabel={t('common.cancel')}
+      onConfirm={() => info.submit(info.draft)}
+      confirmLabel={t('common.save')}
+      busy={info.busy}
+      disabled={unknownLanguage(t, info.draft.originalLanguage)}
+    />
+  );
+}
+
 function useReadyInfo(props: Props, onDone: () => void) {
   const info = useTitleInfo(props, onDone);
   const { draft, loaded } = info;
@@ -47,13 +62,14 @@ function useReadyInfo(props: Props, onDone: () => void) {
   return { info, ready };
 }
 
-/** The name, original title, sort title, release date, age rating, tagline,
- * summary, genres, studios, directors and cast a person who manages the
- * library writes by hand for a film or a show, and the name, air date and
- * summary for an episode (`kind: 'episode'`). Each field shows what the page
- * shows until it changes, and a reset hands it back to the `.nfo` file or the
- * provider. Open with `await TitleInfoDialog.call({ kind, id, title, shown })`;
- * it resolves on dismiss and once the edit is saved. */
+/** The name, original title, sort title, release date, age rating, runtime,
+ * original language, countries, tagline, summary, genres, studios, directors
+ * and cast a person who manages the library writes by hand for a film or a
+ * show, and the name, air date and summary for an episode (`kind: 'episode'`).
+ * Each field shows what the page shows until it changes, and a reset hands it
+ * back to the `.nfo` file or the provider. Open with
+ * `await TitleInfoDialog.call({ kind, id, title, shown })`; it resolves on
+ * dismiss and once the edit is saved. */
 export const TitleInfoDialog = createCallable<Props>((props) => {
   const t = useT();
   const close = () => props.call.end();
@@ -72,13 +88,7 @@ export const TitleInfoDialog = createCallable<Props>((props) => {
       </Dialog.Panel>
       {ready ? (
         <Dialog.Footer>
-          <Dialog.Actions
-            onCancel={close}
-            cancelLabel={t('common.cancel')}
-            onConfirm={() => info.submit(ready.draft)}
-            confirmLabel={t('common.save')}
-            busy={info.busy}
-          />
+          <Actions info={ready} onCancel={close} />
         </Dialog.Footer>
       ) : null}
     </Dialog.Root>

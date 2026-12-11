@@ -35,6 +35,30 @@ fn a_film_and_a_show_keep_the_name_they_were_made_under() {
 }
 
 #[test]
+fn a_title_keeps_the_countries_that_made_it_else_the_one_it_comes_from_and_its_language() {
+    let film = r#"{"id": 1, "title": "Le Samouraï", "original_language": "fr",
+        "production_countries": [{"iso_3166_1": "FR", "name": "France"},
+                                 {"iso_3166_1": "IT", "name": "Italy"}],
+        "origin_country": ["FR"]}"#;
+    let show = r#"{"id": 2, "name": "Dark", "original_language": "de",
+        "production_countries": [], "origin_country": ["DE"]}"#;
+    let bare = r#"{"id": 3, "title": "Home movies", "original_language": ""}"#;
+    let parse = |raw| serde_json::from_str::<Details>(raw).unwrap();
+
+    let film = metadata_from(parse(film), Target::Movie, 1, "en", "US");
+    let show = metadata_from(parse(show), Target::Tv, 2, "en", "US");
+    let bare = metadata_from(parse(bare), Target::Movie, 3, "en", "US");
+
+    assert_eq!(film.countries, vec!["FR", "IT"]);
+    assert_eq!(film.original_language.as_deref(), Some("fr"));
+    assert_eq!(show.countries, vec!["DE"]);
+    assert_eq!(show.original_language.as_deref(), Some("de"));
+    assert!(bare.countries.is_empty());
+    assert_eq!(bare.original_language, None);
+    assert_eq!(film.runtime, None);
+}
+
+#[test]
 fn a_show_keeps_the_tv_only_genre_ids() {
     let raw = r#"{
         "id": 1399,

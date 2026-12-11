@@ -79,6 +79,22 @@ pub struct Metadata {
     /// The companies that made a film, or the networks that air a show.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub studios: Vec<String>,
+    /// The countries that made the title: ISO 3166 codes from the provider,
+    /// or what a person or a `.nfo` file wrote, a code or a name.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub countries: Vec<String>,
+    /// The language the title was made in, as a language tag (`ja`).
+    #[serde(
+        rename = "originalLanguage",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub original_language: Option<String>,
+    /// How long the title runs, in minutes, when a person or a `.nfo` file
+    /// says: a film whole, a show one episode. Never the provider's: a
+    /// film's page shows its file's length otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runtime: Option<u32>,
     // Internal: consumed by `build_doc` during enrichment, never persisted.
     #[serde(default, skip_serializing)]
     pub keywords: Vec<String>,
@@ -314,6 +330,9 @@ mod tests {
             cast: Vec::new(),
             crew: Vec::new(),
             studios: Vec::new(),
+            countries: Vec::new(),
+            original_language: None,
+            runtime: None,
             keywords: Vec::new(),
             tvdb_id: None,
             tmdb_url: "https://themoviedb.org/movie/603".into(),

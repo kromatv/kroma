@@ -15,6 +15,9 @@ export interface TitleShown {
     profileUrl?: string | null;
   }>[];
   studios: readonly string[];
+  countries: readonly string[];
+  originalLanguage: string | null;
+  runtimeMin: number | null;
   ageRating: Readonly<{ label: string }> | null;
   poster: string | null;
   backdrop: string | null;

@@ -49,6 +49,9 @@ const WRITTEN = {
   contentRating: null,
   cast: null,
   studios: null,
+  countries: null,
+  originalLanguage: null,
+  runtime: null,
 };
 
 afterEach(() => {
@@ -69,6 +72,9 @@ const NOTHING_WRITTEN = {
   contentRating: null,
   cast: null,
   studios: null,
+  countries: null,
+  originalLanguage: null,
+  runtime: null,
 };
 
 const SHOWN = {
@@ -85,6 +91,9 @@ const SHOWN = {
   ],
   ageRating: { label: 'TP' },
   studios: ['Kurt Weill Foundation', 'Arte'],
+  countries: ['DE', 'FR'],
+  originalLanguage: 'de',
+  runtimeMin: 52,
   poster: null,
   backdrop: null,
 };
@@ -164,6 +173,9 @@ it('shows what was written and saves what changed', async () => {
     contentRating: 'Rated R',
     cast: null,
     studios: ['Forward Pass'],
+    countries: null,
+    originalLanguage: null,
+    runtime: null,
   });
 });
 
@@ -240,6 +252,9 @@ it('asks an episode for its name, air date and summary, and saves them on the it
     contentRating: null,
     cast: null,
     studios: null,
+    countries: null,
+    originalLanguage: null,
+    runtime: null,
   });
 });
 
@@ -273,7 +288,11 @@ it('opens on what the page shows where nothing was written', async () => {
   expect(screen.getByPlaceholderText('Songs for a lost paradise.')).toBeTruthy();
   expect(screen.getByPlaceholderText('A return to nature in songs and dance.')).toBeTruthy();
   expect(screen.getByPlaceholderText('TP')).toBeTruthy();
+  expect(screen.getByPlaceholderText('52')).toBeTruthy();
+  expect(screen.getByPlaceholderText('German')).toBeTruthy();
   expect(held()).toEqual([
+    'Germany',
+    'France',
     'Drama',
     'Music',
     'Kurt Weill Foundation',
@@ -297,7 +316,7 @@ it('leaves a list the page fills to the .nfo or TMDB until it changes', async ()
   expect(edits.put).toHaveBeenCalledWith(
     'item',
     'm1',
-    expect.objectContaining({ genres: null, directors: null, studios: null }),
+    expect.objectContaining({ genres: null, directors: null, studios: null, countries: null }),
   );
 });
 
@@ -493,4 +512,64 @@ it('asks an episode for no cast', async () => {
 
   expect(screen.queryByText('Cast')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Add an actor' })).toBeNull();
+});
+
+it('writes the runtime, and the language and countries by their codes', async () => {
+  edits.get.mockResolvedValue(WRITTEN);
+  edits.put.mockImplementation((_kind, _id, edit) => Promise.resolve(edit));
+  const closed = open('item', 'm1');
+
+  await screen.findByDisplayValue('Heat');
+  type('Runtime', '2h50');
+  fireEvent.change(screen.getByRole('combobox', { name: 'Original language' }), {
+    target: { value: ' japanese ' },
+  });
+  add('Countries', 'Japan');
+  add('Countries', 'Atlantis');
+  save();
+
+  await closed;
+  expect(edits.put).toHaveBeenCalledWith(
+    'item',
+    'm1',
+    expect.objectContaining({ runtime: 250, originalLanguage: 'ja', countries: ['JP', 'Atlantis'] }),
+  );
+});
+
+it('names the countries and the language written as codes', async () => {
+  edits.get.mockResolvedValue({
+    ...WRITTEN,
+    countries: ['US', 'Atlantis'],
+    originalLanguage: 'fr',
+    runtime: 95,
+  });
+  void open('item', 'm1');
+
+  expect(await screen.findByDisplayValue('French')).toBeTruthy();
+
+  expect(screen.getByDisplayValue('95')).toBeTruthy();
+  expect(held()).toEqual(['United States', 'Atlantis', 'Crime']);
+});
+
+it('holds the runtime to a day of minutes', async () => {
+  edits.get.mockResolvedValue(WRITTEN);
+  void open('item', 'm1');
+
+  await screen.findByDisplayValue('Heat');
+  type('Runtime', '9999');
+
+  expect(screen.getByDisplayValue('1440')).toBeTruthy();
+});
+
+it('saves no language it does not know', async () => {
+  edits.get.mockResolvedValue(WRITTEN);
+  void open('item', 'm1');
+
+  await screen.findByDisplayValue('Heat');
+  fireEvent.change(screen.getByRole('combobox', { name: 'Original language' }), {
+    target: { value: 'Klingon' },
+  });
+
+  expect(screen.getByText('Pick a language from the list.')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Save' })).toHaveProperty('disabled', true);
 });

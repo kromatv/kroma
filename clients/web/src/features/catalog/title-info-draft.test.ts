@@ -12,6 +12,9 @@ const NOTHING = {
   genres: null,
   directors: null,
   studios: null,
+  countries: null,
+  originalLanguage: null,
+  runtime: null,
   contentRating: null,
 };
 
@@ -23,14 +26,17 @@ it('shows nothing in the form for a title that follows the provider', () => {
     tagline: '',
     overview: '',
     released: '',
+    runtime: '',
     genres: null,
     directors: null,
     studios: null,
+    countries: null,
+    originalLanguage: '',
     contentRating: '',
   });
 });
 
-it('holds the genres, the directors and the studios as names, and sends them back', () => {
+it('holds the genres, the directors, the studios and the countries as names, and sends them back', () => {
   const edit = {
     title: 'Heat',
     originalTitle: 'Heat',
@@ -42,6 +48,9 @@ it('holds the genres, the directors and the studios as names, and sends them bac
     genres: ['Crime', 'Drama'],
     directors: ['Michael Mann', 'Jane Doe'],
     studios: ['Forward Pass', 'Regency Enterprises'],
+    countries: ['US', 'France'],
+    originalLanguage: 'en',
+    runtime: 170,
     contentRating: 'FR-12',
   };
 
@@ -54,9 +63,12 @@ it('holds the genres, the directors and the studios as names, and sends them bac
     tagline: 'A Los Angeles crime saga',
     overview: 'Two men.',
     released: '1995',
+    runtime: '170',
     genres: ['Crime', 'Drama'],
     directors: ['Michael Mann', 'Jane Doe'],
     studios: ['Forward Pass', 'Regency Enterprises'],
+    countries: ['US', 'France'],
+    originalLanguage: 'en',
     contentRating: 'FR-12',
   });
   expect(editOf(draft)).toEqual(edit);
@@ -79,9 +91,12 @@ it('hands every field left blank back to the provider', () => {
     tagline: '  ',
     overview: '',
     released: ' ',
+    runtime: '',
     genres: [' ', ''],
     directors: [],
     studios: null,
+    countries: [' '],
+    originalLanguage: ' ',
     contentRating: ' ',
   };
 
@@ -96,9 +111,12 @@ it('keeps each field trimmed', () => {
     tagline: ' A Los Angeles crime saga ',
     overview: ' Two men. ',
     released: ' 1995 ',
+    runtime: '0',
     genres: [' Crime ', 'Drama '],
     directors: [' Michael Mann '],
     studios: [' A24 ', ' '],
+    countries: [' FR '],
+    originalLanguage: ' fr ',
     contentRating: ' 12 ',
   };
 
@@ -113,6 +131,9 @@ it('keeps each field trimmed', () => {
     genres: ['Crime', 'Drama'],
     directors: ['Michael Mann'],
     studios: ['A24'],
+    countries: ['FR'],
+    originalLanguage: 'fr',
+    runtime: null,
     contentRating: '12',
   });
 });

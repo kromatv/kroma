@@ -103,8 +103,9 @@ To avoid it, name the folder with the title and the year:
 `Blade Runner 2049 (2017)`.
 
 A home video or a film TMDB does not know has no match to fix. Open it, choose
-**Manage** > **Edit info**, and write its title, release date, summary, genres,
-directors, studios, age rating and cast. When
+**Manage** > **Edit info**, and write its title, release date, runtime,
+original language, countries, summary, genres, directors, studios, age rating
+and cast. When
 **Fix the match** finds nothing, its **Edit info** button opens the same form. For the
 release date, write the year alone, as `1995`, or the day, as `1995-12-15`. A
 sort title files the title under another name, such as
@@ -112,10 +113,12 @@ sort title files the title under another name, such as
 title, such as `Das Boot`, shows under the title when the two differ, and a
 tagline shows above the summary. Write the age rating as `12`, `PG-13` or
 `FR-12`: profiles with an age limit go by it. A series' studio is the
-network that airs it, such as `HBO`. Genres, directors, studios and cast are
+network that airs it, such as `HBO`. Write the runtime in minutes: a series'
+runtime is the length of one episode. Pick the original language from the list
+as you type. Genres, countries, directors, studios and cast are
 lists of names: type, then pick a suggestion, or choose **Add** to keep a name
-nothing suggests. Genres are suggested from your library, people and studios
-from TMDB, with their photo or logo. Under **Cast**, each row holds an actor
+nothing suggests. Genres are suggested from your library, countries from every
+country, people and studios from TMDB, with their photo or logo. Under **Cast**, each row holds an actor
 and the part they play, in credit order. An actor or a
 director TMDB did not give for the title gets the photo and the page TMDB has
 under that exact name, a few moments later. What you

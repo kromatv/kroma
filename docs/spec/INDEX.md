@@ -3,7 +3,7 @@
 
 # Requirement index
 
-867 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
+868 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
 
 ## ACCT - [accounts](accounts/)
 
@@ -583,6 +583,7 @@
 - **LIB-99** (SHIPPED) - An actor or a director written for a film or a show, by a person or in <sub>[README.md](library/README.md)</sub>
 - **LIB-100** (SHIPPED) - A film or a show shows the studios that made it, as Plex and Jellyfin <sub>[README.md](library/README.md)</sub>
 - **LIB-101** (SHIPPED) - While a person writes a title's directors, cast or studios, the form <sub>[README.md](library/README.md)</sub>
+- **LIB-102** (SHIPPED) - A film or a show shows the countries that made it and the language it <sub>[README.md](library/README.md)</sub>
 
 ## MEDIA - [media](media/)
 

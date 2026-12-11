@@ -23,6 +23,9 @@ fn heat() -> Value {
         "contentRating": " Rated R ",
         "cast": [{ "name": " Al Pacino ", "role": "Vincent Hanna" }, { "name": " " }],
         "studios": [" Forward Pass ", ""],
+        "countries": ["US", " "],
+        "originalLanguage": " en ",
+        "runtime": 170,
     })
 }
 
@@ -78,6 +81,11 @@ async fn what_an_admin_writes_about_a_film_is_what_its_page_shows_after_a_refres
     );
     assert_eq!(kept["studios"], json!(["Forward Pass"]));
     assert_eq!(shown["metadata"]["studios"], json!(["Forward Pass"]));
+    assert_eq!(kept["countries"], json!(["US"]));
+    assert_eq!(kept["originalLanguage"], json!("en"));
+    assert_eq!(shown["metadata"]["countries"], json!(["US"]));
+    assert_eq!(shown["metadata"]["originalLanguage"], json!("en"));
+    assert_eq!(shown["metadata"]["runtime"], json!(170));
 }
 
 #[tokio::test]
@@ -89,11 +97,15 @@ async fn an_edit_that_does_not_fit_a_title_is_refused() {
     let no_day = json!({ "released": "1995-02-30" });
     let unknown = json!({ "contentRating": "FSK 16" });
     let crowded = json!({ "cast": vec![json!({ "name": "Al Pacino" }); 51] });
+    let unspoken = json!({ "originalLanguage": "Japanese" });
+    let endless = json!({ "runtime": 1441 });
 
     let (status, body) = edit(&t, &uri, &t.token, long).await;
     let (undated, _) = edit(&t, &uri, &t.token, no_day).await;
     let (unrated, why) = edit(&t, &uri, &t.token, unknown).await;
     let (overcast, _) = edit(&t, &uri, &t.token, crowded).await;
+    let (wordy, _) = edit(&t, &uri, &t.token, unspoken).await;
+    let (long_run, _) = edit(&t, &uri, &t.token, endless).await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body["code"], json!("error.titleEditTooLong"));
@@ -101,6 +113,8 @@ async fn an_edit_that_does_not_fit_a_title_is_refused() {
     assert_eq!(unrated, StatusCode::BAD_REQUEST);
     assert_eq!(why["code"], json!("error.ageRatingUnknown"));
     assert_eq!(overcast, StatusCode::BAD_REQUEST);
+    assert_eq!(wordy, StatusCode::BAD_REQUEST);
+    assert_eq!(long_run, StatusCode::BAD_REQUEST);
 }
 
 #[tokio::test]

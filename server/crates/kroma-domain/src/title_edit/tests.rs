@@ -54,6 +54,9 @@ fn an_edit_left_blank_follows_the_provider_in_every_field() {
             role: None,
         }]),
         studios: Some(vec![" ".into()]),
+        countries: Some(vec![" ".into()]),
+        original_language: Some(" ".into()),
+        runtime: Some(0),
     };
 
     let tidied = edit.tidied();
@@ -76,6 +79,9 @@ fn tidying_trims_each_field_and_keeps_the_genres_that_say_something() {
         content_rating: Some(" R ".into()),
         cast: None,
         studios: Some(vec![" Forward Pass ".into(), "".into()]),
+        countries: Some(vec![" US ".into(), " ".into()]),
+        original_language: Some(" en ".into()),
+        runtime: Some(170),
     };
 
     let tidied = edit.tidied();
@@ -91,6 +97,9 @@ fn tidying_trims_each_field_and_keeps_the_genres_that_say_something() {
     assert_eq!(tidied.directors, Some(vec!["Michael Mann".into()]));
     assert_eq!(tidied.content_rating.as_deref(), Some("R"));
     assert_eq!(tidied.studios, Some(vec!["Forward Pass".into()]));
+    assert_eq!(tidied.countries, Some(vec!["US".into()]));
+    assert_eq!(tidied.original_language.as_deref(), Some("en"));
+    assert_eq!(tidied.runtime, Some(170));
 }
 
 #[test]
@@ -108,6 +117,9 @@ fn an_edit_fits_up_to_each_limit_and_no_further() {
         content_rating: Some("FR-12".into()),
         cast: None,
         studios: Some(vec!["s".repeat(STUDIO_MAX); STUDIOS_MAX]),
+        countries: Some(vec!["c".repeat(COUNTRY_MAX); COUNTRIES_MAX]),
+        original_language: Some("zh-Hant-HK".into()),
+        runtime: Some(*RUNTIMES.end()),
     };
     let long_title = TitleEdit {
         title: Some("a".repeat(TITLE_MAX + 1)),
@@ -157,6 +169,22 @@ fn an_edit_fits_up_to_each_limit_and_no_further() {
         content_rating: Some("FSK 16".into()),
         ..Default::default()
     };
+    let too_many_countries = TitleEdit {
+        countries: Some(vec!["c".into(); COUNTRIES_MAX + 1]),
+        ..Default::default()
+    };
+    let long_country = TitleEdit {
+        countries: Some(vec!["c".repeat(COUNTRY_MAX + 1)]),
+        ..Default::default()
+    };
+    let no_language = TitleEdit {
+        original_language: Some("Japanese".into()),
+        ..Default::default()
+    };
+    let long_runtime = TitleEdit {
+        runtime: Some(*RUNTIMES.end() + 1),
+        ..Default::default()
+    };
 
     assert!(at_limit.fits());
     assert!(!long_title.fits());
@@ -171,6 +199,10 @@ fn an_edit_fits_up_to_each_limit_and_no_further() {
     assert!(!long_studio.fits());
     assert!(!early.fits());
     assert!(!unknown_rating.fits());
+    assert!(!too_many_countries.fits());
+    assert!(!long_country.fits());
+    assert!(!no_language.fits());
+    assert!(!long_runtime.fits());
 }
 
 #[test]
@@ -188,6 +220,9 @@ fn clipping_cuts_what_runs_long_and_leaves_out_a_year_no_title_has() {
         content_rating: Some("Not Rated".into()),
         cast: None,
         studios: Some(vec!["s".repeat(STUDIO_MAX + 1); STUDIOS_MAX + 1]),
+        countries: Some(vec!["c".repeat(COUNTRY_MAX + 1); COUNTRIES_MAX + 1]),
+        original_language: Some("Japanese".into()),
+        runtime: Some(*RUNTIMES.end() + 1),
     };
 
     let clipped = long.clipped();
@@ -222,6 +257,12 @@ fn clipping_cuts_what_runs_long_and_leaves_out_a_year_no_title_has() {
         clipped.studios.map(|s| (s.len(), s[0].chars().count())),
         Some((STUDIOS_MAX, STUDIO_MAX))
     );
+    assert_eq!(
+        clipped.countries.map(|c| (c.len(), c[0].chars().count())),
+        Some((COUNTRIES_MAX, COUNTRY_MAX))
+    );
+    assert_eq!(clipped.original_language, None);
+    assert_eq!(clipped.runtime, None);
 }
 
 #[test]
@@ -243,6 +284,9 @@ fn an_edit_over_another_keeps_its_own_fields_and_fills_the_rest() {
         content_rating: Some("Rated R".into()),
         cast: None,
         studios: Some(vec!["Forward Pass".into()]),
+        countries: Some(vec!["United States of America".into()]),
+        original_language: Some("en".into()),
+        runtime: Some(170),
     };
 
     let shown = hand.over(file);
@@ -258,6 +302,12 @@ fn an_edit_over_another_keeps_its_own_fields_and_fills_the_rest() {
     assert_eq!(shown.directors, Some(vec!["Michael Mann".into()]));
     assert_eq!(shown.content_rating.as_deref(), Some("Rated R"));
     assert_eq!(shown.studios, Some(vec!["Forward Pass".into()]));
+    assert_eq!(
+        shown.countries,
+        Some(vec!["United States of America".into()])
+    );
+    assert_eq!(shown.original_language.as_deref(), Some("en"));
+    assert_eq!(shown.runtime, Some(170));
 }
 
 #[test]
@@ -623,3 +673,5 @@ fn an_age_rating_written_for_a_title_never_matched_gives_it_a_record() {
         Some("12".to_string())
     );
 }
+
+mod origin;

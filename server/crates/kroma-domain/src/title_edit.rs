@@ -8,11 +8,13 @@
 //! the provider's (LIB-96), an age rating written stands for every country's,
 //! the one a profile's ceiling weighs too (LIB-97), the cast written, with
 //! the part each one plays, stands for the provider's (LIB-98), and so do the
-//! studios written (LIB-100).
+//! studios written (LIB-100), the countries that made it, the language it was
+//! made in and how long it runs (LIB-102).
 
 mod cast;
 mod crew;
 mod day;
+mod language;
 mod rating;
 mod text;
 
@@ -46,8 +48,14 @@ pub const STUDIO_MAX: usize = 100;
 pub const CAST_MAX: usize = 50;
 /// The longest part a person can write for one actor, in characters.
 pub const ROLE_MAX: usize = 100;
+/// How many countries a person can give a title.
+pub const COUNTRIES_MAX: usize = 20;
+/// The longest name a person can write for one country, in characters.
+pub const COUNTRY_MAX: usize = 60;
 /// The years a title can be given.
 pub const YEARS: std::ops::RangeInclusive<u32> = 1800..=2200;
+/// The runtimes a title can be given, in minutes: up to a day.
+pub const RUNTIMES: std::ops::RangeInclusive<u32> = 1..=1440;
 
 /// The fields written for one title, by hand or in its `.nfo` file.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -84,6 +92,16 @@ pub struct TitleEdit {
     /// The companies that made the film, or the networks that air the show.
     #[serde(default)]
     pub studios: Option<Vec<String>>,
+    /// The countries that made the title, each an ISO 3166 code (`FR`) or a
+    /// name (`France`).
+    #[serde(default)]
+    pub countries: Option<Vec<String>>,
+    /// The language the title was made in, as a language tag (`ja`, `pt-BR`).
+    #[serde(default, rename = "originalLanguage")]
+    pub original_language: Option<String>,
+    /// How long the title runs, in minutes: a film whole, a show one episode.
+    #[serde(default)]
+    pub runtime: Option<u32>,
 }
 
 /// The parts of a title a [`TitleEdit`] writes onto.
@@ -134,6 +152,9 @@ impl TitleEdit {
             content_rating: kept(self.content_rating),
             cast: cast::listed(self.cast),
             studios: listed(self.studios),
+            countries: listed(self.countries),
+            original_language: kept(self.original_language),
+            runtime: self.runtime.filter(|&minutes| minutes > 0),
         }
     }
 
@@ -159,13 +180,18 @@ impl TitleEdit {
             content_rating: self.content_rating.or(below.content_rating),
             cast: self.cast.or(below.cast),
             studios: self.studios.or(below.studios),
+            countries: self.countries.or(below.countries),
+            original_language: self.original_language.or(below.original_language),
+            runtime: self.runtime.or(below.runtime),
         }
     }
 
     /// The same edit tidied and cut to what a title can hold: a name or a
     /// summary that runs long is cut short, the genres, the directors, the
-    /// cast and the studios past the limit are dropped, and a year outside [`YEARS`], a date
-    /// that is no day or an age rating no system has is left out.
+    /// cast, the studios and the countries past the limit are dropped, and a
+    /// year outside [`YEARS`], a date that is no day, an age rating no system
+    /// has, a language that is no language tag or a runtime outside
+    /// [`RUNTIMES`] is left out.
     pub fn clipped(self) -> Self {
         let tidied = self.tidied();
         Self {
@@ -181,6 +207,9 @@ impl TitleEdit {
             content_rating: tidied.content_rating.filter(|text| rating::known(text)),
             cast: cast::clipped(tidied.cast),
             studios: clip_list(tidied.studios, STUDIOS_MAX, STUDIO_MAX),
+            countries: clip_list(tidied.countries, COUNTRIES_MAX, COUNTRY_MAX),
+            original_language: tidied.original_language.filter(|tag| language::is_tag(tag)),
+            runtime: tidied.runtime.filter(|minutes| RUNTIMES.contains(minutes)),
         }
     }
 
@@ -191,17 +220,34 @@ impl TitleEdit {
 
     /// Whether each field fits what a title can hold.
     pub fn fits(&self) -> bool {
-        self.texts_fit()
-            && self.year.is_none_or(|y| YEARS.contains(&y))
+        self.texts_fit() && self.times_fit() && self.lists_fit() && self.labels_fit()
+    }
+
+    fn times_fit(&self) -> bool {
+        self.year.is_none_or(|y| YEARS.contains(&y))
             && self
                 .released
                 .as_deref()
                 .is_none_or(|d| year_of_day(d).is_some())
-            && list_fits(&self.genres, GENRES_MAX, GENRE_MAX)
+            && self
+                .runtime
+                .is_none_or(|minutes| RUNTIMES.contains(&minutes))
+    }
+
+    fn lists_fit(&self) -> bool {
+        list_fits(&self.genres, GENRES_MAX, GENRE_MAX)
             && list_fits(&self.directors, DIRECTORS_MAX, PERSON_MAX)
-            && self.content_rating.as_deref().is_none_or(rating::known)
             && cast::fits(self.cast.as_deref())
             && list_fits(&self.studios, STUDIOS_MAX, STUDIO_MAX)
+            && list_fits(&self.countries, COUNTRIES_MAX, COUNTRY_MAX)
+    }
+
+    fn labels_fit(&self) -> bool {
+        self.content_rating.as_deref().is_none_or(rating::known)
+            && self
+                .original_language
+                .as_deref()
+                .is_none_or(language::is_tag)
     }
 
     fn texts_fit(&self) -> bool {
@@ -243,7 +289,8 @@ impl TitleEdit {
     /// it in the country the provider's was shown in when it has one there.
     /// The cast written replaces the provider's, and keeps the profile of each
     /// actor it named too, with their part unless another is written. The
-    /// studios written replace the provider's.
+    /// studios, the countries and the original language written replace the
+    /// provider's.
     pub fn onto_metadata(&self, meta: &mut Metadata) {
         put(&mut meta.title, &self.title);
         put(&mut meta.original_title, &self.original_title);
@@ -266,6 +313,17 @@ impl TitleEdit {
         }
         if let Some(studios) = &self.studios {
             meta.studios.clone_from(studios);
+        }
+        self.origin_onto(meta);
+    }
+
+    fn origin_onto(&self, meta: &mut Metadata) {
+        if let Some(countries) = &self.countries {
+            meta.countries.clone_from(countries);
+        }
+        put(&mut meta.original_language, &self.original_language);
+        if self.runtime.is_some() {
+            meta.runtime = self.runtime;
         }
     }
 

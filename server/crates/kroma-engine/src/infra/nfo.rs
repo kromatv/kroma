@@ -1,8 +1,9 @@
 //! The `.nfo` file Kodi, Jellyfin and Plex keep beside a title's files, read
 //! for its name, original title, sort title, tagline, summary, release date,
-//! year, genres, directors, age rating, cast and studios, and the TMDB, IMDb
-//! and TheTVDB ids it names, and the one beside an episode's file, read for
-//! its name, summary and air date (`docs/reference/nfo-files.md`).
+//! year, genres, directors, age rating, cast, studios, countries, original
+//! language and runtime, and the TMDB, IMDb and TheTVDB ids it names, and the
+//! one beside an episode's file, read for its name, summary and air date
+//! (`docs/reference/nfo-files.md`).
 
 use std::fs::File;
 use std::io::Read;
@@ -114,6 +115,9 @@ fn title_edit(el: Node<'_, '_>) -> TitleEdit {
         content_rating: texts(el, "mpaa").next(),
         cast: Some(actors(el)),
         studios: Some(texts(el, "studio").collect()),
+        countries: Some(countries(el)),
+        original_language: texts(el, "originallanguage").next(),
+        runtime: texts(el, "runtime").find_map(minutes_in),
     }
 }
 
@@ -180,6 +184,21 @@ fn imdb_in(text: &str) -> Option<String> {
     let digits = id.strip_prefix("tt")?;
     let held = digits.len() >= 7 && digits.bytes().all(|byte| byte.is_ascii_digit());
     held.then(|| id.to_string())
+}
+
+fn countries(el: Node<'_, '_>) -> Vec<String> {
+    texts(el, "country")
+        .flat_map(|text| text.split('/').map(str::to_string).collect::<Vec<_>>())
+        .collect()
+}
+
+fn minutes_in(text: String) -> Option<u32> {
+    let digits: String = text
+        .trim()
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .collect();
+    digits.parse().ok()
 }
 
 fn year_of(el: Node<'_, '_>) -> Option<u32> {

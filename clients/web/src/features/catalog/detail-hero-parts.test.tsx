@@ -61,3 +61,20 @@ it('shows nothing when no field is known', () => {
 
   expect(container.textContent).toBe('');
 });
+
+it('names the countries and the language a title was made in for the reader', () => {
+  fields({ countries: ['FR', 'Atlantis'], originalLanguage: 'fr' });
+
+  expect(screen.getByText('Countries')).toBeTruthy();
+  expect(screen.getByText('France, Atlantis')).toBeTruthy();
+  expect(screen.getByText('Original language')).toBeTruthy();
+  expect(screen.getByText('French')).toBeTruthy();
+});
+
+it('says country for one, and leaves out the language TMDB says a title has none of', () => {
+  fields({ countries: ['JP'], originalLanguage: 'xx' });
+
+  expect(screen.getByText('Country')).toBeTruthy();
+  expect(screen.getByText('Japan')).toBeTruthy();
+  expect(screen.queryByText('Original language')).toBeNull();
+});

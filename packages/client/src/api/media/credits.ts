@@ -46,6 +46,9 @@ export const Metadata = z.object({
   cast: z.array(CastMember).nullish(),
   crew: z.array(CrewMember).nullish(),
   studios: z.array(z.string()).nullish(),
+  countries: z.array(z.string()).nullish(),
+  originalLanguage: z.string().nullish(),
+  runtime: z.number().nullish(),
   tmdbUrl: z.string(),
 });
 export type Metadata = z.infer<typeof Metadata>;
