@@ -1,7 +1,3 @@
-// What became of the pushes a server sent, one row per attempt. The account
-// settings show the reader's own devices and the admin console everyone's; the
-// two differ only in whether a record names the account it belongs to.
-
 import type { NotificationDelivery } from '@kromatv/client/notifications';
 import { DELIVERY_STATUS_LABEL, DELIVERY_STATUS_TONE, sentenceCase } from '@kromatv/core';
 import { useFormat, useLocale, useT } from '@kromatv/ui';
@@ -15,6 +11,9 @@ interface DeliveryLogProps {
 
 const SHOWN_AT_FIRST = 8;
 
+/** What became of the pushes a server sent, one row per attempt: the account
+ *  settings show the reader's own devices, the console everyone's, each
+ *  naming whose device it was. */
 export function DeliveryLog({ deliveries, pending = false }: Readonly<DeliveryLogProps>) {
   const t = useT();
   const [all, setAll] = useState(false);

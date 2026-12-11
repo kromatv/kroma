@@ -81,11 +81,18 @@ interface StageOptions {
   opened?: AdminTarget[];
   handed?: string[];
   handOver?: LinkHandOver['kind'];
+  picked?: Blob;
 }
 
-/** The shell's services under test: links that record what a press opens, and a
- *  hand-over that records what it was given. */
-export function stagePlatform({ opened, handed, handOver = 'copy' }: StageOptions): AdminPlatform {
+/** The shell's services under test: links that record what a press opens, a
+ *  hand-over that records what it was given, and an image chooser that
+ *  answers `picked`, or nothing. */
+export function stagePlatform({
+  opened,
+  handed,
+  handOver = 'copy',
+  picked,
+}: StageOptions): AdminPlatform {
   return {
     Link: AnchorLink,
     open: (target) => {
@@ -99,6 +106,7 @@ export function stagePlatform({ opened, handed, handOver = 'copy' }: StageOption
       },
     },
     origin: BASE,
+    pickImage: () => Promise.resolve(picked ?? null),
   };
 }
 

@@ -35,7 +35,7 @@ import {
 } from '#web/features/notifications/notification-time.hook';
 import { useArchive } from '#web/features/notifications/use-archive.hook';
 import { useReadState } from '#web/features/notifications/use-notifications';
-import { NotificationCard } from '#web/shared/ui/notification-card.component';
+import { NotificationCard } from '@kromatv/admin';
 
 function foldLabels(
   one: Notification,

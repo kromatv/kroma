@@ -4,6 +4,7 @@ import { openBrowserAsync } from 'expo-web-browser';
 import { useMemo } from 'react';
 import { Share, View, type ViewProps } from 'react-native';
 import { adminDestination } from '#mobile/lib/admin-routes';
+import { pickImage } from '#mobile/lib/pick-image';
 
 function LinkHost(props: AdminTarget & ViewProps) {
   return <View {...props} />;
@@ -19,8 +20,8 @@ const SHARE: LinkHandOver = {
 };
 
 /** The console's links in the app: a press opens the screen, or the server's
- *  web page in the in-app browser, and a link handed over goes through the
- *  share sheet. */
+ *  web page in the in-app browser, a link handed over goes through the share
+ *  sheet, and an image comes from the photo library. */
 export function useMobileAdminPlatform(serverUrl: string): AdminPlatform {
   const router = useRouter();
   return useMemo(
@@ -36,6 +37,7 @@ export function useMobileAdminPlatform(serverUrl: string): AdminPlatform {
       },
       handOver: SHARE,
       origin: serverUrl,
+      pickImage: () => pickImage(),
     }),
     [router, serverUrl],
   );

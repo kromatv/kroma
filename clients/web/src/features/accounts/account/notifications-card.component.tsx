@@ -5,7 +5,7 @@ import { NotificationMatrix } from '#web/features/accounts/account/notification-
 import { PushCard } from '#web/features/accounts/account/push-card.component';
 import { SettingCard } from '#web/shared/ui/setting-card.component';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';
-import { DeliveryLog } from '#web/shared/ui/delivery-log.component';
+import { DeliveryLog } from '@kromatv/admin';
 
 export function NotificationsCard() {
   return (

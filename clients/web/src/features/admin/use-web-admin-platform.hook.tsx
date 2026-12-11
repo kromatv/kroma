@@ -3,6 +3,7 @@ import { useRouter } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import type { ViewProps } from 'react-native';
 import { copyText } from '#web/shared/lib/copy-text';
+import { pickImage } from '#web/shared/lib/pick-image';
 import { RouteLink } from '#web/shared/ui/route-link.component';
 
 function AdminRouteLink({ to, params, search, ...host }: Readonly<AdminTarget & ViewProps>) {
@@ -13,7 +14,8 @@ const COPY: LinkHandOver = { kind: 'copy', run: copyText };
 const ORIGIN = globalThis.location?.origin ?? '';
 
 /** The console's services on the web: a link is a route the browser follows,
- *  and a link handed over goes to the clipboard. */
+ *  a link handed over goes to the clipboard, and an image comes from the file
+ *  chooser. */
 export function useWebAdminPlatform(): AdminPlatform {
   const router = useRouter();
   return useMemo(
@@ -22,6 +24,7 @@ export function useWebAdminPlatform(): AdminPlatform {
       open: (target: AdminTarget) => void router.navigate(target),
       handOver: COPY,
       origin: ORIGIN,
+      pickImage,
     }),
     [router],
   );

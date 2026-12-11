@@ -8,6 +8,7 @@ const SCREENS: Partial<Record<AdminPath, string>> = {
   '/admin/jobs': '/admin/jobs',
   '/admin/libraries': '/admin/libraries',
   '/admin/logs': '/admin/logs',
+  '/admin/notifications': '/admin/notifications',
   '/admin/reports': '/admin/reports',
   '/admin/storage': '/admin/storage',
   '/admin/transcoder': '/admin/transcoder',
