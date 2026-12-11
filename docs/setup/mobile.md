@@ -116,6 +116,9 @@ every page of the server console your account may open, grouped as on the web.
   conversion quality. The server saves a setting as soon as you change it.
 - **Logs** shows the server's latest lines, filtered by level, source or text.
   Leave **Follow** on to keep the newest line in view.
+- **Storage** shows how full each of the server's disks is and what its caches
+  hold. Change how big the image and transcoding caches may grow, empty the
+  cache, or reset the metadata of every title.
 
 Pull down on any of these pages to refresh it, except General and Transcoding,
 which read the server's settings when you open them, and Logs, which refreshes

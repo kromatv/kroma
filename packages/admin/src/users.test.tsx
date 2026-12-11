@@ -3,11 +3,11 @@
 import { type Permission, User } from '@kromatv/client/accounts';
 import type { AdminUser } from '@kromatv/client/admin';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, layout, windowWidth } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { LinkHandOver } from '#admin/admin-platform';
-import { answeringClient, ConsoleStage } from '#admin/console.fixture';
+import { answeringClient, ConsoleStage, measureEveryBox } from '#admin/console.fixture';
 import { ConsoleModalHosts } from '#admin/console-provider.component';
 import { UsersScreen } from '#admin/users.component';
 import { member } from '#admin/users.fixture';
@@ -83,16 +83,6 @@ function people({
   return { heard, handed };
 }
 
-function measureEveryBox() {
-  act(() => {
-    for (const node of document.querySelectorAll('*')) {
-      if (Reflect.get(node, '__reactLayoutHandler')) {
-        layout(node, { width: 1000, height: 600 });
-      }
-    }
-  });
-}
-
 function tap(element: Element | undefined) {
   inputHost.clearPressGuard();
   if (element) {
@@ -145,7 +135,7 @@ describe('the members of a server', () => {
     people();
     await screen.findByText('lea');
 
-    measureEveryBox();
+    measureEveryBox(document);
 
     expect(screen.getByText('Invitations')).toBeTruthy();
     expect(screen.getAllByText('Online')).toHaveLength(2);

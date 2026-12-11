@@ -6,7 +6,7 @@ import { usePoll } from '#web/features/admin/hooks';
 import type { SummaryWindow } from '#web/features/admin/network-host-groups';
 import { InboundTable } from '#web/features/admin/network-inbound-table.component';
 import { NetworkLoadFailed } from '#web/features/admin/network-load-failed.component';
-import { NetworkStatGrid } from '#web/features/admin/network-stat-grid.component';
+import { StatGrid } from '@kromatv/admin';
 import { WindowSelect } from '#web/features/admin/network-window-select.component';
 import { useAuth } from '#web/shared/lib/auth';
 import { TableSkeleton } from '#web/shared/ui';
@@ -17,7 +17,7 @@ function Totals({ summary }: Readonly<{ summary: InboundSummary }>) {
   const fmt = useFormat();
   const { totals } = summary;
   return (
-    <NetworkStatGrid
+    <StatGrid
       stats={[
         { labelKey: 'network.statRequests', value: totals.requests },
         { labelKey: 'network.statClients', value: totals.addresses },
