@@ -546,6 +546,7 @@
     "admin.modulePlaces.upgradesTab": "aa1b1bce f2b9db01 mt",
     "admin.modulesAddons": "980964ca 918e574e mt",
     "admin.modulesAnswers": "94b81336 21c61fe6 mt",
+    "admin.modulesAppFailed": "289a4e03 ccda1eb6",
     "admin.modulesCatalogError": "630c371b 87ff0816 mt",
     "admin.modulesCatalogErrorHint": "fc84da4d d6cd99ef mt",
     "admin.modulesDependsOn": "411ec587 47925b84 mt",

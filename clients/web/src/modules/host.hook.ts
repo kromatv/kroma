@@ -1,25 +1,12 @@
 // Adapts the web app's providers (auth, i18n, router, session) into the neutral
 // KromaHost the module SDK defines, then resolves + starts the registry.
 
-import type { KromaClient } from '@kromatv/client';
-import { hasPermission } from '@kromatv/client/accounts';
-import type { MessageKey, TVars } from '@kromatv/i18n';
-import type { HostBase, KromaHost, ModuleManifest } from '@kromatv/module-sdk';
+import { createHostBase, type KromaHost } from '@kromatv/module-sdk';
 import { useLocale, useT } from '@kromatv/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { createModuleRuntime, type ModuleRuntime } from '#web/modules/registry';
 import { useAuth } from '#web/shared/lib/auth';
-
-async function apiGet<T>(client: KromaClient, path: string): Promise<T> {
-  const res = await fetch(`${client.baseUrl}/api${path}`, {
-    headers: client.authHeaders(),
-  });
-  if (!res.ok) {
-    throw new Error(`GET /api${path} failed (${res.status})`);
-  }
-  return (await res.json()) as T;
-}
 
 /** Resolves + starts the module registry against a host adapted from the app's
  *  providers, returning the wired host once ready. The host is built ONCE and
@@ -38,7 +25,7 @@ export function useModuleHost(revision = 0, provided?: ModuleRuntime): KromaHost
   const { registry: moduleRegistry, bus: appBus, remotes, listModules } = runtime;
   useEffect(() => runtime.retain(), [runtime]);
   const navigate = useNavigate();
-  const t = useT();
+  const t = useT('');
   const locale = useLocale();
 
   // Updated outside render (the React Compiler turns in-render mutation into an
@@ -56,31 +43,18 @@ export function useModuleHost(revision = 0, provided?: ModuleRuntime): KromaHost
       return undefined;
     }
     let alive = true;
-    const base: HostBase = {
-      api: {
-        get: <T>(path: string) => apiGet<T>(latest.current.auth.client, path),
-        listModules: () => apiGet<ModuleManifest[]>(latest.current.auth.client, '/modules'),
-      },
-      auth: {
-        get userId() {
-          return latest.current.auth.user?.id ?? null;
-        },
-        can: (capability) => {
-          const u = latest.current.auth.user;
-          return !!u && hasPermission(u, capability as Parameters<typeof hasPermission>[1]);
-        },
-      },
-      i18n: {
-        t: (key, vars) => latest.current.t(key as MessageKey, vars as TVars | undefined),
-        get locale() {
-          return latest.current.locale;
-        },
-      },
-      // The module system uses plain string paths; the concrete router types its
-      // routes, so the cast lives at this single boundary.
-      nav: { navigate: (to) => void latest.current.navigate({ to } as never) },
-      bus: appBus,
-    };
+    const base = createHostBase(
+      () => ({
+        client: latest.current.auth.client,
+        user: latest.current.auth.user,
+        t: latest.current.t,
+        locale: latest.current.locale,
+        // The module system uses plain string paths; the concrete router types its
+        // routes, so the cast lives at this single boundary.
+        navigate: (to) => void latest.current.navigate({ to } as never),
+      }),
+      appBus,
+    );
     void (async () => {
       try {
         const switchedOff = listModules().then(

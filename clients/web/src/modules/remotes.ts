@@ -1,11 +1,11 @@
 import type { KromaClient } from '@kromatv/client';
 import { EntryReads, type ModuleInfo } from '@kromatv/client/modules';
 import {
-  depEntries,
   type KromaModule,
   type ModuleRegistry,
   remoteEntryUrl,
   remoteSharedUrl,
+  settleModules,
 } from '@kromatv/module-sdk';
 import { type QueryClient, queryOptions } from '@tanstack/react-query';
 import { apiBase } from '#web/shared/lib/api';
@@ -95,10 +95,6 @@ const DEFAULT_LOADERS: RemoteLoaders = {
   importRemote: (entry) => import(/* @vite-ignore */ entry),
 };
 
-function unmet(registry: ModuleRegistry, m: KromaModule): string | null {
-  return depEntries(m.dependencies).find(({ id }) => !registry.has(id))?.id ?? null;
-}
-
 function markDev(devRemotes: Set<string>, spec: RemoteSpec): void {
   if (spec.dev) {
     devRemotes.add(spec.id);
@@ -168,43 +164,11 @@ export function createRuntimeRemotes(listModules: () => Promise<readonly ModuleI
     return null;
   }
 
-  /** Registers what loaded, then drops whatever cannot resolve: a module whose
-   *  hard dependency is absent (and, in turn, anything that needed it), or the
-   *  whole batch on a cycle. Validated as a set, so the order the entries
-   *  arrived in cannot decide which modules survive. */
   function settle(registry: ModuleRegistry, fresh: KromaModule[]): string[] {
-    const added = fresh.filter((m) => !registry.has(m.id));
-    for (const m of added) {
-      registry.register(m);
-    }
-    const drop = (m: KromaModule, why: string) => {
-      registry.unregister(m.id);
-      forgetRemote(m.id);
-      console.warn(`[modules] runtime remote "${m.id}" unregistered: ${why}`);
-    };
-    const kept = new Set(added);
-    let changed = true;
-    while (changed) {
-      changed = false;
-      for (const m of kept) {
-        const missing = unmet(registry, m);
-        if (missing === null) {
-          continue;
-        }
-        drop(m, `depends on "${missing}", which is not installed`);
-        kept.delete(m);
-        changed = true;
-      }
-    }
-    try {
-      registry.order();
-    } catch (err) {
-      for (const m of kept) {
-        drop(m, `dependency cycle (${err instanceof Error ? err.message : String(err)})`);
-      }
-      return [];
-    }
-    return [...kept].map((m) => m.id);
+    return settleModules(registry, fresh, (id, why) => {
+      forgetRemote(id);
+      console.warn(`[modules] runtime remote "${id}" unregistered: ${why}`);
+    });
   }
 
   /** Load any not-yet-loaded frontend remotes into `registry` and return the ids

@@ -37,8 +37,27 @@ export type { DefinedSlots, DefineModuleOptions, ModuleManifestInput, ModulePage
 export { defineModule, pageHref } from './define';
 export type { ModuleFailure } from './module-frame.component';
 export { ModuleFrame } from './module-frame.component';
+export type { ModuleListing, ModuleRouteMatch } from './module-gating';
+export { hiddenModuleIds, moduleRouteAt } from './module-gating';
+export type { ModuleContributions, ModuleHostState, ModuleViewer } from './module-host';
+export {
+  ModuleHostStateProvider,
+  moduleContributions,
+  NO_MODULE_HOST,
+  useModuleHostState,
+  useModuleHostValue,
+  useModuleRouteMatch,
+  useModuleSettingsPanels,
+  useVisibleModuleNav,
+} from './module-host';
+export { resolveModuleIcon } from './module-icons';
+export { ModulePageFrame } from './module-page-frame.component';
+export { ModuleRouteOutlet } from './module-route-outlet.component';
+export { ModuleSettingsPanels } from './module-settings-panels.component';
 export { useServerEvents } from './events.hook';
 export type { HostApi, HostAuth, HostBase, HostI18n, HostNav, KromaHost } from './host';
+export type { HostSource } from './host-base';
+export { createHostBase } from './host-base';
 export { moduleIconUrl } from './icon';
 export type {
   KromaModule,
@@ -86,6 +105,8 @@ export {
   sharedKey,
   WHOLE_NAMESPACE,
 } from './shared';
+export type { ModuleDropped } from './settle';
+export { settleModules } from './settle';
 export { ModuleSlot, ModuleSlotProvider, useSlotEntries } from './slot';
 export type {
   ConfigField,

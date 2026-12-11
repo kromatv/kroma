@@ -1,8 +1,12 @@
 import { type AdminPath, type AdminTarget, targetHref } from '@kromatv/admin';
 
+const MODULE_PAGE = '/admin/m/$';
+
 const SCREENS: Partial<Record<AdminPath, string>> = {
+  '/$': MODULE_PAGE,
   '/account': '/profile-pin',
   '/admin': '/admin/dashboard',
+  '/admin/$': MODULE_PAGE,
   '/admin/ai': '/admin/ai',
   '/admin/backup': '/admin/backup',
   '/admin/general': '/admin/general',
@@ -27,6 +31,15 @@ const SCREENS: Partial<Record<AdminPath, string>> = {
   '/shows/$id': '/show/$id',
 };
 
+const NAMED_SEGMENT = /\$(\w+)/g;
+
+const MATCHED = Object.entries(SCREENS)
+  .filter(([path]) => !path.endsWith('/$'))
+  .map(([path, screen]) => ({
+    pattern: new RegExp(`^${path.replaceAll(NAMED_SEGMENT, '(?<$1>[^/]+)')}$`),
+    screen,
+  }));
+
 /** Where the app takes a console link: one of its screens, or the server's web
  *  page for a console page the app does not draw yet. */
 export type AdminDestination = { kind: 'screen'; href: string } | { kind: 'web'; url: string };
@@ -37,4 +50,43 @@ export function adminDestination(target: AdminTarget, serverUrl: string): AdminD
   return screen
     ? { kind: 'screen', href: targetHref({ ...target, to: screen }) }
     : { kind: 'web', url: `${serverUrl}${targetHref(target)}` };
+}
+
+function decoded(groups: Record<string, string> = {}): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(groups).map(([name, value]) => [name, decodeURIComponent(value)]),
+  );
+}
+
+function screenAt(pathname: string): string | null {
+  for (const { pattern, screen } of MATCHED) {
+    const found = pattern.exec(pathname);
+    if (found) {
+      return targetHref({ to: screen, params: decoded(found.groups) });
+    }
+  }
+  return null;
+}
+
+function modulePageAt(pathname: string, modulePaths: ReadonlySet<string>): string | null {
+  const page = pathname.replace(/^\/(admin\/)?/, '');
+  return modulePaths.has(page) ? targetHref({ to: MODULE_PAGE, params: { _splat: page } }) : null;
+}
+
+/** The destination of an address of the web app on the server at `serverUrl`,
+ *  such as one a module's page navigates to: the app's screen for it, else the
+ *  page a module registered at one of `modulePaths`, else the server's web
+ *  page. */
+export function pathDestination(
+  path: string,
+  serverUrl: string,
+  modulePaths: ReadonlySet<string>,
+): AdminDestination {
+  const queryAt = path.indexOf('?');
+  const pathname = queryAt < 0 ? path : path.slice(0, queryAt);
+  const query = queryAt < 0 ? '' : path.slice(queryAt);
+  const screen = screenAt(pathname) ?? modulePageAt(pathname, modulePaths);
+  return screen
+    ? { kind: 'screen', href: `${screen}${query}` }
+    : { kind: 'web', url: `${serverUrl}${path}` };
 }

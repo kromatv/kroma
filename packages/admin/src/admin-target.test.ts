@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { targetHref } from './admin-target';
+import { modulePageTarget, targetHref } from './admin-target';
 
 describe('the address of a console target', () => {
   it('is its path alone when it has no query', () => {
@@ -30,5 +30,31 @@ describe('the address of a console target', () => {
     });
 
     expect(href).toBe('/admin/history?range=30&user=u-7&all=false');
+  });
+
+  it('writes a splat param whole, each of its segments escaped', () => {
+    const href = targetHref({ to: '/admin/$', params: { _splat: 'downloads/a b' } });
+
+    expect(href).toBe('/admin/downloads/a%20b');
+  });
+
+  it('leaves a splat empty when no param names it', () => {
+    expect(targetHref({ to: '/admin/$' })).toBe('/admin/');
+  });
+});
+
+describe('the target of a module page', () => {
+  it('mounts a page under /admin/ in the console', () => {
+    expect(modulePageTarget({ to: '/admin/downloads' })).toEqual({
+      to: '/admin/$',
+      params: { _splat: 'downloads' },
+    });
+  });
+
+  it('mounts any other page in the app', () => {
+    expect(modulePageTarget({ to: '/lights' })).toEqual({
+      to: '/$',
+      params: { _splat: 'lights' },
+    });
   });
 });

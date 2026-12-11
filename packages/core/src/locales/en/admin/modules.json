@@ -1,6 +1,7 @@
 {
   "admin.modulesAddons": "Available add-ons",
   "admin.modulesAnswers": "Answers",
+  "admin.modulesAppFailed": "The app could not load this module's screens: {error}",
   "admin.modulesCatalogError": "No module catalog could be fetched",
   "admin.modulesCatalogErrorHint": "The default registry is modules.kroma.tv, which serves the modules.json attached to this project's GitHub Releases. Point the official slot elsewhere, or add another registry, from the Registries panel.",
   "admin.modulesDependsOn": "Depends on",

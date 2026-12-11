@@ -174,15 +174,19 @@ every page of the server console your account may open, grouped as on the web.
   modules come from, and **Upload .kmod** installs a module file from your
   phone once you accept what it may do. Tap a module to open its page: its
   state, what it may do, what it depends on and what plugs into it, its
-  settings, its connections and its latest log lines, with buttons to install,
-  update, restart or uninstall it. A settings panel a module draws itself is
-  only on the web for now.
+  settings, with the panels the module draws itself, its connections and its
+  latest log lines, with buttons to install, update, restart or uninstall it.
+  If the app could not load a module's screens, its settings say why.
 
 Pull down on any of these pages to refresh it, except General, Transcoding,
 AI and Sign-in, which read the server's settings when you open them, Import,
 which asks the server at each step, and Logs, which refreshes on its own every
-few seconds. Monitoring, and a page a module adds to the console, are not in
-the app yet: they open that page of the server in the browser.
+few seconds.
+
+A page a module adds opens in the app too: find it in the list under its
+group, or under **Module pages**. Monitoring is not in the app yet: it opens
+that page of the server in the browser, as does a link on a module's page to
+a page the app does not have.
 
 ## Next steps
 

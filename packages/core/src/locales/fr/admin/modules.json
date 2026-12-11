@@ -1,6 +1,7 @@
 {
   "admin.modulesAddons": "Extensions disponibles",
   "admin.modulesAnswers": "Répond à",
+  "admin.modulesAppFailed": "L'app n'a pas pu charger les écrans de ce module : {error}",
   "admin.modulesCatalogError": "Impossible de récupérer le catalogue des modules",
   "admin.modulesCatalogErrorHint": "Le registre par défaut, modules.kroma.tv, sert le fichier modules.json joint aux versions GitHub du projet. Dans l'onglet Registres, vous pouvez faire pointer le registre officiel ailleurs ou en ajouter un autre.",
   "admin.modulesDependsOn": "Dépend de",

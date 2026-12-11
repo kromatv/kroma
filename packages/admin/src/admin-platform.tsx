@@ -9,15 +9,19 @@ import {
 } from 'react';
 import type { ViewProps } from 'react-native';
 
-/** Every address the console links to: its own pages, and the pages of the app
- *  around it that a console page opens. A shell routes each one its own way. */
+/** Every address the console links to: its own pages, the pages of the app
+ *  around it that a console page opens, and a module's page under `/$` or
+ *  `/admin/$`, its path in the `_splat` param. A shell routes each one its own
+ *  way. */
 export type AdminPath =
   | '/'
+  | '/$'
   | '/account'
   | '/setup'
   | '/movies/$id'
   | '/shows/$id'
   | '/admin'
+  | '/admin/$'
   | '/admin/ai'
   | '/admin/backup'
   | '/admin/general'

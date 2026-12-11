@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 
 import { type Permission, User } from '@kromatv/client/accounts';
+import {
+  type ModuleHostState,
+  type ModuleNav,
+  ModuleHostStateProvider,
+  NO_MODULE_HOST,
+} from '@kromatv/module-sdk';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ConsoleStage } from '#admin/console.fixture';
@@ -18,13 +24,29 @@ const member = (permissions: readonly Permission[]) =>
     hasPin: false,
   });
 
-function menu(permissions: readonly Permission[]) {
+function hostWith(nav: ModuleNav[]): ModuleHostState {
+  return { ...NO_MODULE_HOST, nav };
+}
+
+function menu(permissions: readonly Permission[], nav: ModuleNav[] = []) {
   render(
     <ConsoleStage user={member(permissions)}>
-      <ConsoleMenu />
+      <ModuleHostStateProvider value={hostWith(nav)}>
+        <ConsoleMenu />
+      </ModuleHostStateProvider>
     </ConsoleStage>,
   );
 }
+
+const DOWNLOADS: ModuleNav = {
+  moduleId: 'tv.kroma.torrents',
+  to: '/admin/downloads',
+  label: 'Downloads',
+  icon: 'download',
+  section: 'acquisition',
+};
+
+const LIGHTS: ModuleNav = { moduleId: 'tv.kroma.lights', to: '/lights', label: 'Lights' };
 
 describe('the console menu', () => {
   it('lists every group to an account that may run the whole server', () => {
@@ -51,5 +73,23 @@ describe('the console menu', () => {
     const row = screen.getByText('Watch history').closest('a');
 
     expect(row?.getAttribute('href')).toBe('/admin/history');
+  });
+
+  it("lists a module's page in the group it names, as a link to its page", () => {
+    menu(['settings.manage'], [DOWNLOADS]);
+
+    const row = screen.getByText('Downloads').closest('a');
+
+    expect(screen.getByText('Acquisition')).toBeTruthy();
+    expect(row?.getAttribute('href')).toBe('/admin/downloads');
+  });
+
+  it('lists the module pages no group takes under a heading of their own', () => {
+    menu(['settings.manage'], [LIGHTS]);
+
+    const row = screen.getByText('Lights').closest('a');
+
+    expect(screen.getByText('Module pages')).toBeTruthy();
+    expect(row?.getAttribute('href')).toBe('/lights');
   });
 });

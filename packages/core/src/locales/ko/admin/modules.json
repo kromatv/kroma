@@ -1,6 +1,7 @@
 {
   "admin.modulesAddons": "사용 가능한 추가 기능",
   "admin.modulesAnswers": "응답",
+  "admin.modulesAppFailed": "앱에서 이 모듈의 화면을 불러오지 못했습니다: {error}",
   "admin.modulesCatalogError": "모듈 카탈로그를 가져오지 못했습니다",
   "admin.modulesCatalogErrorHint": "기본 레지스트리는 modules.kroma.tv이며, 이 프로젝트의 GitHub Releases에 첨부된 modules.json을 제공합니다. 레지스트리 패널에서 공식 슬롯의 주소를 바꾸거나 다른 레지스트리를 추가하세요.",
   "admin.modulesDependsOn": "의존 대상",

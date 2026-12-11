@@ -1,59 +1,24 @@
-import { hasPermission } from '@kromatv/client/accounts';
-import type { TVars } from '@kromatv/i18n';
 import {
-  type KromaHost,
+  type ModuleContributions,
+  type ModuleHostState,
+  ModuleHostStateProvider,
   type ModuleNav,
-  type ModulePanel,
   type ModuleRegistry,
-  type ModuleRoute,
+  moduleContributions,
+  hiddenModuleIds,
   ModuleSharedProvider,
+  useModuleHostState,
+  useVisibleModuleNav,
 } from '@kromatv/module-sdk';
-import { useScopedT, useT } from '@kromatv/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { useModuleHost } from '#web/modules/host.hook';
 import { watchHotModules } from '#web/modules/hot-swap';
-import { hiddenModuleIds, type ModuleRouteMatch, moduleRouteAt } from '#web/modules/module-gating';
 import { createModuleRuntime } from '#web/modules/registry';
 import { modulesQuery } from '#web/modules/remotes';
 import { useAuth } from '#web/shared/lib/auth';
 
-/** A translator bound to one module's own catalogs, falling back to the core
- *  ones. The module's messages were registered with the engine when the module
- *  was, so this is the scope, not a second lookup. */
-export function useModuleT(moduleId: string): (key: string, vars?: TVars) => string {
-  return useT(moduleId);
-}
-
-interface ModuleHostValue {
-  registry: ModuleRegistry | null;
-  host: KromaHost | null;
-  nav: ModuleNav[];
-  routes: ModuleRoute[];
-  panels: ModulePanel[];
-  disabledIds: ReadonlySet<string>;
-  refresh: () => Promise<void>;
-}
-
-const EMPTY: ModuleHostValue = {
-  registry: null,
-  host: null,
-  nav: [],
-  routes: [],
-  panels: [],
-  disabledIds: new Set(),
-  refresh: async () => {},
-};
-
-const ModuleHostContext = createContext<ModuleHostValue>(EMPTY);
+const NO_CONTRIBUTIONS: ModuleContributions = { nav: [], routes: [], panels: [] };
 
 export function ModuleHostProvider({ children }: Readonly<{ children: ReactNode }>) {
   const { client } = useAuth();
@@ -82,26 +47,10 @@ export function ModuleHostProvider({ children }: Readonly<{ children: ReactNode 
   // The arrays hold stable lazy component refs, so panels don't retry into a
   // Suspense loop under the compiler.
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- intentional re-run key; revision re-snapshots contributions after an install/uninstall
-  const contrib = useMemo<{
-    nav: ModuleNav[];
-    routes: ModuleRoute[];
-    panels: ModulePanel[];
-  }>(() => {
-    if (!host) {
-      return { nav: [], routes: [], panels: [] };
-    }
-    try {
-      return {
-        nav: moduleRegistry.navItems(),
-        routes: moduleRegistry.routes(),
-        panels: moduleRegistry.settingsPanels(),
-      };
-    } catch {
-      // A graph that failed to resolve has no usable contributions; stay empty
-      // rather than crash the whole app.
-      return { nav: [], routes: [], panels: [] };
-    }
-  }, [host, revision, moduleRegistry]);
+  const contrib = useMemo(
+    () => (host ? moduleContributions(moduleRegistry) : NO_CONTRIBUTIONS),
+    [host, revision, moduleRegistry],
+  );
 
   const refresh = useCallback(async () => {
     await queryClient.invalidateQueries({ queryKey: ['modules'] });
@@ -122,7 +71,7 @@ export function ModuleHostProvider({ children }: Readonly<{ children: ReactNode 
     setRevision((r) => r + 1);
   }, [host, queryClient, moduleRegistry, remotes, listModules]);
 
-  const value = useMemo<ModuleHostValue>(
+  const value = useMemo<ModuleHostState>(
     () => ({
       registry: moduleRegistry,
       host,
@@ -135,49 +84,21 @@ export function ModuleHostProvider({ children }: Readonly<{ children: ReactNode 
     [host, contrib, disabledIds, refresh, moduleRegistry],
   );
   return (
-    <ModuleHostContext.Provider value={value}>
+    <ModuleHostStateProvider value={value}>
       <ModuleSharedProvider ready={remotes.ready}>{children}</ModuleSharedProvider>
-    </ModuleHostContext.Provider>
+    </ModuleHostStateProvider>
   );
-}
-
-/** The wired module host, or null until modules finish starting. */
-export function useModuleHostValue(): KromaHost | null {
-  return useContext(ModuleHostContext).host;
 }
 
 /** Soft-reload the module set after an install/uninstall, without a page reload. */
 export function useRefreshModules(): () => Promise<void> {
-  return useContext(ModuleHostContext).refresh;
+  return useModuleHostState().refresh;
 }
 
 /** Every nav entry the current account may see (enabled module + met `requires`
  *  capability). A `label` with no matching catalog key passes through as-is. */
 export function useModuleNavAll(): ModuleNav[] {
-  const { nav, disabledIds } = useContext(ModuleHostContext);
-  const { user } = useAuth();
-  const tOf = useScopedT();
-  return useMemo(
-    () =>
-      nav
-        .filter((n) => {
-          if (disabledIds.has(n.moduleId)) {
-            return false;
-          }
-          if (n.requires) {
-            const cap = n.requires as Parameters<typeof hasPermission>[1];
-            if (!user || !hasPermission(user, cap)) {
-              return false;
-            }
-          }
-          return true;
-        })
-        .map((n) => ({
-          ...n,
-          label: tOf(n.moduleId)(n.label),
-        })),
-    [nav, disabledIds, user, tOf],
-  );
+  return useVisibleModuleNav(useAuth().user);
 }
 
 /** Nav entries for one nav-group id; an entry without a `section` counts as "library". */
@@ -186,26 +107,7 @@ export function useModuleNav(section: string): ModuleNav[] {
   return useMemo(() => all.filter((n) => (n.section ?? 'library') === section), [all, section]);
 }
 
-/** What is mounted at `path`: an enabled module's page, a page whose module is
- *  turned off, or nothing any registered module claims. */
-export function useModuleRouteMatch(path: string): ModuleRouteMatch {
-  const { routes, disabledIds } = useContext(ModuleHostContext);
-  return useMemo(() => moduleRouteAt(routes, disabledIds, path), [routes, disabledIds, path]);
-}
-
-export function useModuleSettingsPanels(moduleId: string): {
-  host: KromaHost | null;
-  panels: ModulePanel[];
-} {
-  const { host, panels } = useContext(ModuleHostContext);
-  const forModule = useMemo(
-    () => panels.filter((p) => p.moduleId === moduleId),
-    [panels, moduleId],
-  );
-  return { host, panels: forModule };
-}
-
 /** Registry owned by this host; absent in a shell that mounts no module host. */
 export function useModuleRegistry(): ModuleRegistry | null {
-  return useContext(ModuleHostContext).registry;
+  return useModuleHostState().registry;
 }

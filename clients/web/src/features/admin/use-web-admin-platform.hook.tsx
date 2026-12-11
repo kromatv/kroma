@@ -1,10 +1,10 @@
 import type { AdminPlatform, AdminTarget, LinkHandOver, PickedFile } from '@kromatv/admin';
+import { ModuleSettingsPanels } from '@kromatv/module-sdk';
 import { useRouter } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import type { ViewProps } from 'react-native';
 import { RouteLeaveGuard } from '#web/features/admin/route-leave-guard.component';
 import { useRefreshModules } from '#web/modules/module-host-provider.component';
-import { ModuleSettingsPanels } from '#web/modules/module-settings-panels.component';
 import { copyText } from '#web/shared/lib/copy-text';
 import { pickFile } from '#web/shared/lib/pick-file';
 import { saveFile } from '#web/shared/lib/save-file';

@@ -1,6 +1,7 @@
 {
   "admin.modulesAddons": "可用模块",
   "admin.modulesAnswers": "提供",
+  "admin.modulesAppFailed": "应用无法加载此模块的界面：{error}",
   "admin.modulesCatalogError": "无法获取任何模块目录",
   "admin.modulesCatalogErrorHint": "默认模块源为 modules.kroma.tv，它提供本项目 GitHub Releases 中附带的 modules.json。可以在“模块源”面板中将官方源指向其他地址，或添加其他源。",
   "admin.modulesDependsOn": "依赖",

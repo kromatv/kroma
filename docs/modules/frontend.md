@@ -49,7 +49,7 @@ export default defineModule({
   way.
 - `label` is a key of the module's `locales/`.
 - `icon` is a name from
-  [`module-icons.ts`](../../clients/web/src/modules/module-icons.ts).
+  [`module-icons.ts`](../../packages/module-sdk/src/module-icons.ts).
 - `requires` shows the link only to accounts with that permission. It hides a
   link and protects nothing: give the routes the page calls their own
   `requires`.
@@ -223,6 +223,27 @@ The same build writes `fe/native.js`, the whole frontend as one script, for a
 host that runs a module's pages natively and cannot load the web entry, such
 as the mobile app. It is built from the same source with the same imports, so
 a page needs nothing of its own for it.
+
+## In the mobile app
+
+The mobile app runs a module's pages and settings panels itself, with no web
+view. When an admin opens the server console, the app lists the modules,
+fetches the `native.js` of each enabled one, and evaluates it with the app's
+own copy of every package above, then registers what it exports. It fetches a
+script again only when the module's bundle changes. A module whose script
+fails to load is left out, and its page in the console says why.
+
+The page renders with the app's kit, so what it draws with `@kromatv/ui/kit`
+and `react-native` looks the same in the app and on the web. Three things work
+differently there:
+
+- `react-dom` is not there. A page that imports it fails to load in the app.
+- `@tanstack/react-router` offers `useNavigate` and `Link` and nothing else.
+  They take the same targets as on the web. An address the app has a screen
+  for opens that screen, a page a module registered opens in the app, and
+  anything else opens the server's web page in the in-app browser.
+- A page's links show in the console menu under their admin group, or under
+  **Module pages** for a `library` page.
 
 ## Next steps
 

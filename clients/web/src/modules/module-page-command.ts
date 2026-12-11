@@ -1,5 +1,4 @@
-import type { ModuleNav } from '@kromatv/module-sdk';
-import { resolveModuleIcon } from '#web/modules/module-icons';
+import { type ModuleNav, resolveModuleIcon } from '@kromatv/module-sdk';
 import type { CommandDef } from '#web/shared/lib/command-menu';
 import type { RoutePath } from '#web/shared/ui/route-link.component';
 

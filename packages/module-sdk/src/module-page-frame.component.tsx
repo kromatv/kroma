@@ -1,12 +1,8 @@
 import { KromaApiError } from '@kromatv/client';
-import {
-  Denied,
-  type ModuleFailure,
-  ModuleFailed,
-  ModuleFrame,
-  ModuleLoading,
-} from '@kromatv/module-sdk';
 import type { ReactNode } from 'react';
+import { Denied } from './admin/denied.component';
+import { ModuleFailed, ModuleLoading } from './admin/page-states.component';
+import { type ModuleFailure, ModuleFrame } from './module-frame.component';
 
 function pageFailure({ error, retry }: ModuleFailure): ReactNode {
   if (error instanceof KromaApiError && error.status === 403) {

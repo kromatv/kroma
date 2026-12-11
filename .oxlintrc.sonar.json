@@ -313,6 +313,12 @@
       }
     },
     {
+      "files": ["clients/mobile/src/lib/modules/evaluate-native.ts"],
+      "rules": {
+        "sonarjs/code-eval": "off"
+      }
+    },
+    {
       "files": ["clients/webos/src/device-name.ts"],
       "rules": {
         "sonarjs/no-unused-collection": "off"

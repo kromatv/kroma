@@ -1,6 +1,7 @@
 {
   "admin.modulesAddons": "Verfügbare Add-ons",
   "admin.modulesAnswers": "Stellt bereit",
+  "admin.modulesAppFailed": "Die App konnte die Ansichten dieses Moduls nicht laden: {error}",
   "admin.modulesCatalogError": "Es konnte kein Modulkatalog abgerufen werden",
   "admin.modulesCatalogErrorHint": "Die Standard-Registry ist modules.kroma.tv, die das modules.json aus den GitHub Releases dieses Projekts ausliefert. Richte den offiziellen Platz auf eine andere Adresse oder füge im Bereich „Registries“ eine weitere Registry hinzu.",
   "admin.modulesDependsOn": "Hängt ab von",
