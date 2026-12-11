@@ -159,6 +159,7 @@ export function FocusScrollView({
         horizontal={horizontal}
         style={style}
         contentContainerStyle={GROW}
+        nestedScrollEnabled
         scrollEventThrottle={16}
         {...handlers}
       >

@@ -2,7 +2,7 @@
   "logs.allSources": "전체 소스",
   "logs.empty": "로그가 없습니다.",
   "logs.follow": "자동 스크롤",
-  "logs.levelAll": "전체",
+  "logs.levelAll": "전체 수준",
   "logs.levelError": "오류",
   "logs.levelInfo": "정보",
   "logs.levelWarn": "경고",

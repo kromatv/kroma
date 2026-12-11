@@ -2,7 +2,7 @@
   "logs.allSources": "Toutes les sources",
   "logs.empty": "Aucune ligne dans les journaux.",
   "logs.follow": "Suivre",
-  "logs.levelAll": "Tout",
+  "logs.levelAll": "Tous les niveaux",
   "logs.levelError": "Erreurs",
   "logs.levelInfo": "Info",
   "logs.levelWarn": "Avertissements",
