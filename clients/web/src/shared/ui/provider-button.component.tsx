@@ -1,8 +1,9 @@
+import { ProviderMark } from '@kromatv/admin';
 import type { SignInButton } from '@kromatv/client/accounts';
 import { useT } from '@kromatv/ui';
 import { Button, hasGlyph, styles, Text, typeSpec as textRoles, useStyles } from '@kromatv/ui/kit';
+import { imageUrl } from '#web/shared/lib/api';
 import { useButtonLook } from '#web/shared/lib/use-button-look.hook';
-import { ProviderMark } from '#web/shared/ui/provider-mark.component';
 
 const sDefinition = styles({ label: { fontSize: textRoles.body.size, fontWeight: '700' } });
 
@@ -37,7 +38,7 @@ export function ProviderButton({
         disabled={disabled}
         onPress={onPress}
       >
-        <ProviderMark icon={provider.icon} image={branded.look.logo} size={20} plain />
+        <ProviderMark icon={provider.icon} image={imageUrl(branded.look.logo)} size={20} plain />
         <Text variant="label" style={[s.label, branded.ink]}>
           {label}
         </Text>
@@ -59,7 +60,7 @@ export function ProviderButton({
   }
   return (
     <Button block size="md" variant={variant} disabled={disabled} onPress={onPress}>
-      <ProviderMark icon={provider.icon} image={provider.image} size={24} />
+      <ProviderMark icon={provider.icon} image={imageUrl(provider.image)} size={24} />
       <Text variant="label" color={primary ? 'accentInk' : 'text'} style={s.label}>
         {label}
       </Text>

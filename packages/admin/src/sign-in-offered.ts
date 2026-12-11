@@ -1,11 +1,6 @@
 import type { SignInMethods } from '@kromatv/client/accounts';
-import {
-  type PresetCatalog,
-  type ProviderForm,
-  presetOf,
-  providersOf,
-  type SignInForm,
-} from '#web/features/admin/sign-in-form';
+import { type ProviderForm, providersOf, type SignInForm } from '#admin/sign-in-form';
+import { type PresetCatalog, presetOf } from '#admin/sign-in-presets';
 
 /** What the sign-in screen offers once `form` is saved and each of its
  * providers is live: every method that is on, in the form's order, a provider

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cutTags, withTags } from '#web/shared/lib/tags';
+import { cutTags, withTags } from '#admin/tags';
 
 describe('cutTags', () => {
   it('keeps everything as the rest until a separator is typed', () => {

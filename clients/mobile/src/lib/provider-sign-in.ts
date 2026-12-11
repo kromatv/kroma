@@ -1,4 +1,5 @@
 import type { KromaClient } from '@kromatv/client';
+import type { FlowResult, ProviderId } from '@kromatv/client/sso';
 import { type Auth, createAuth, type FlowBrowser, memoryFlowStore } from '@kromatv/core';
 import * as WebBrowser from 'expo-web-browser';
 
@@ -34,4 +35,25 @@ export function authFor(serverUrl: string, client: KromaClient): Auth {
   const made = createAuth({ client, browser: appBrowser(serverUrl), store: pending });
   known.set(serverUrl, made);
   return made;
+}
+
+/** Runs an admin's test sign-in at `provider` on the server at `serverUrl`, in
+ * the authentication session. It begins under `client`, the signed-in one,
+ * which the server's auth object may not hold after a sign-in, and keeps its
+ * flow with every other so a return link finds it. Resolves with the result,
+ * or null when the session closed with none. */
+export async function testSignIn(
+  serverUrl: string,
+  client: KromaClient,
+  provider: ProviderId,
+): Promise<FlowResult | null> {
+  const auth = createAuth({ client, browser: appBrowser(serverUrl), store: pending });
+  const end = await auth.test(provider);
+  return end?.result ?? null;
+}
+
+/** Whether `flow` is an admin's test sign-in this app began: its return link
+ * belongs to the console screen that runs it, not to the sign-in route. */
+export function isTestFlow(flow: string): boolean {
+  return pending.load(flow)?.purpose === 'test';
 }

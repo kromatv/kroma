@@ -1,10 +1,10 @@
+import { MoveButtons } from '@kromatv/admin';
 import type { ModulePlaces, PlaceArrangement } from '@kromatv/client/modules';
 import { useLocale, useT } from '@kromatv/ui';
 import { Box, EmptyState, Row, Surface, Switch, Text } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useAsyncAction } from '#web/features/admin/hooks';
 import { type AdminModule, message } from '#web/features/admin/module-api';
-import { MoveButtons } from '#web/features/admin/sign-in-methods.component';
 import {
   type ModulePlace,
   nameAmong,

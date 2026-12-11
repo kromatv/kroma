@@ -61,10 +61,10 @@ export default function ssoApi(ctx: RequestContext) {
     discover: (issuer: string) =>
       ctx.post('/admin/sign-in/discover', Discovered, { body: { issuer } }),
 
-    /** Begin a test sign-in at a saved provider. A flow that comes back
-     * verified takes the provider live. */
-    test: (provider: ProviderId) =>
-      ctx.post('/admin/sign-in/test', FlowStarted, { body: { provider } }),
+    /** Begin a test sign-in at a saved provider, live once it comes back
+     * verified. An app says where the flow comes back to with `from`. */
+    test: (provider: ProviderId, from?: FlowReturn) =>
+      ctx.post('/admin/sign-in/test', FlowStarted, { body: { provider, ...from } }),
 
     joinRequests: () => ctx.get('/admin/join-requests', JoinRequests),
 

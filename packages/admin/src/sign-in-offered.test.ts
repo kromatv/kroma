@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-  emptyProvider,
-  type ProviderForm,
-  type SignInForm,
-} from '#web/features/admin/sign-in-form';
-import { offeredBy, passwordIsNeeded, waitingProviders } from '#web/features/admin/sign-in-offered';
-import { fixturePreset, PRESETS } from '#web/features/admin/sign-in-presets.fixture';
+import { emptyProvider, type ProviderForm, type SignInForm } from '#admin/sign-in-form';
+import { offeredBy, passwordIsNeeded, waitingProviders } from '#admin/sign-in-offered';
+import { fixturePreset, PRESETS } from '#admin/sign-in-presets.fixture';
 
 const CATALOG = PRESETS;
 

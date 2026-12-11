@@ -5,6 +5,7 @@ export type {
   AdminPlatform,
   AdminSearchValue,
   AdminTarget,
+  LeaveGuardProps,
   LinkHandOver,
   PickedFile,
 } from './admin-platform';
@@ -35,6 +36,7 @@ export { validateHistorySearch } from './history-query';
 export type { LibraryFilter, LibraryKind, LibrarySort } from './monitoring-index-model';
 export { filterLibrary, heldRatio, LibraryState, titleKey } from './monitoring-index-model';
 export { Pill, PillDot } from './pill.component';
+export { ProviderMark } from './provider-mark.component';
 export { PerformanceScreen } from './performance.component';
 export type { PerfSearch, PerfTab } from './performance-tabs';
 export { PERF_TABS, PERF_WINDOWS } from './performance-tabs';
@@ -42,6 +44,11 @@ export { kindMeta } from './pipeline-meta';
 export { PipelineScreen } from './pipeline.component';
 export { RealtimeBadge } from './realtime-badge.component';
 export { GeneralSettingsScreen, TranscoderSettingsScreen } from './settings-screens.component';
+export type { TestOutcome } from './sign-in-draft.hook';
+export { MoveButtons } from './sign-in-methods.component';
+export type { SignInPreviewProps } from './sign-in-preview.component';
+export type { SignInScreenProps } from './sign-in.component';
+export { SignInScreen } from './sign-in.component';
 export { ReportsScreen } from './reports.component';
 export type { Stat } from './stat-grid.component';
 export { StatGrid } from './stat-grid.component';

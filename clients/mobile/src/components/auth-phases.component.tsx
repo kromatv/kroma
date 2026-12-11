@@ -6,16 +6,14 @@ import {
   type SignInMethods,
 } from '@kromatv/client/accounts';
 import { signInLayout } from '@kromatv/core';
-import { Box, Button, Field, OtpField, Spinner, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, OtpField, Spinner, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { useT } from '#mobile/lib/i18n';
 import { spacing, type } from '#mobile/lib/theme';
 import { Avatar } from './avatar.component';
+import { CredentialsChoices, type Identity } from './credentials-choices.component';
 import { OnboardingBox, OnboardingTitle } from './onboarding-screen.component';
-import { ProviderButton } from './provider-button.component';
 import { ErrorBanner } from './ui';
-
-export type Identity = { name: string; avatarUri: string | null };
 
 const noImage = () => null;
 
@@ -76,86 +74,6 @@ export function PinPhase({
   );
 }
 
-function PasswordFields({
-  identity,
-  identifier,
-  password,
-  busy,
-  primary,
-  focused,
-  onIdentifier,
-  onPassword,
-  onSubmit,
-}: Readonly<{
-  identity: Identity | null;
-  identifier: string;
-  password: string;
-  busy: boolean;
-  primary: boolean;
-  focused: boolean;
-  onIdentifier(next: string): void;
-  onPassword(next: string): void;
-  onSubmit(): void;
-}>) {
-  const t = useT();
-  return (
-    <>
-      {identity ? null : (
-        <Field.Root
-          w="100%"
-          label={t('auth.emailOrUsername')}
-          hideLabel
-          value={identifier}
-          onValueChange={onIdentifier}
-        >
-          <Field.Input
-            icon="user"
-            placeholder={t('auth.emailOrUsername')}
-            keyboardType="email-address"
-            autoComplete="username"
-            autoFocus={focused}
-          />
-        </Field.Root>
-      )}
-      <Field.Root
-        w="100%"
-        label={t('auth.password')}
-        hideLabel
-        value={password}
-        onValueChange={onPassword}
-      >
-        <Field.Input
-          icon="lock"
-          placeholder={t('auth.password')}
-          type="password"
-          autoComplete="current-password"
-          autoFocus={focused && identity !== null}
-          onSubmit={onSubmit}
-        />
-      </Field.Root>
-      <Button
-        variant={primary ? 'primary' : 'glass'}
-        label={busy ? t('auth.loggingIn') : t('auth.login')}
-        onPress={onSubmit}
-        loading={busy}
-        disabled={!password || (!identity && !identifier.trim())}
-      />
-    </>
-  );
-}
-
-function OrRule() {
-  const s = useStyles(sDefinition);
-  const t = useT();
-  return (
-    <Box style={s.rule}>
-      <Box style={s.line} />
-      <Text style={s.or}>{t('auth.or')}</Text>
-      <Box style={s.line} />
-    </Box>
-  );
-}
-
 /** The sign-in form. The providers' buttons form one group and the password
  * fields another, in the order the server lists them, and the group that comes
  * first carries the main action. A server with passwords off shows a link that
@@ -193,45 +111,9 @@ export function CredentialsPhase({
 }>) {
   const s = useStyles(sDefinition);
   const t = useT();
-  const layout = signInLayout(methods, { passkey: false });
-  const providers = onProvider
-    ? layout.presses.flatMap((press) => (press.kind === 'provider' ? [press.provider] : []))
-    : [];
   const [opened, setOpened] = useState(false);
-  const typing = layout.password || opened;
-  const formLeads = layout.lead === 'password' || providers.length === 0;
-  const buttons =
-    providers.length > 0 ? (
-      <Box style={s.group}>
-        {providers.map((provider, index) => (
-          <ProviderButton
-            key={provider.id}
-            provider={provider}
-            primary={!formLeads && index === 0}
-            disabled={busy || providerBusy}
-            loading={providerBusy}
-            resolve={resolveImage}
-            onPress={() => onProvider?.(provider)}
-          />
-        ))}
-      </Box>
-    ) : null;
-  const fields = typing ? (
-    <Box style={s.group}>
-      <PasswordFields
-        identity={identity}
-        identifier={identifier}
-        password={password}
-        busy={busy}
-        primary={formLeads}
-        focused={formLeads || !layout.password}
-        onIdentifier={onIdentifier}
-        onPassword={onPassword}
-        onSubmit={onSubmit}
-      />
-    </Box>
-  ) : null;
-  const [first, second] = formLeads ? [fields, buttons] : [buttons, fields];
+  const typing = signInLayout(methods, { passkey: false }).password || opened;
+  const entry = { identity, identifier, password, busy, onIdentifier, onPassword, onSubmit };
   return (
     <OnboardingBox>
       {identity ? (
@@ -241,9 +123,14 @@ export function CredentialsPhase({
       )}
       {notice ? <Text style={s.notice}>{notice}</Text> : null}
       <ErrorBanner message={error} />
-      {first}
-      {first && second ? <OrRule /> : null}
-      {second}
+      <CredentialsChoices
+        methods={methods}
+        typing={typing}
+        entry={entry}
+        providerBusy={providerBusy}
+        resolveImage={resolveImage}
+        onProvider={onProvider}
+      />
       {typing ? null : (
         <Button variant="ghost" label={t('auth.usePassword')} onPress={() => setOpened(true)} />
       )}
@@ -256,8 +143,4 @@ const sDefinition = styles({
   name: { ...type.heading, mt: 6 },
   subtitle: { ...type.caption, mt: 4, textAlign: 'center' },
   notice: { ...type.caption, textAlign: 'center' },
-  group: { gap: spacing.sm },
-  rule: { row: true, align: 'center', gap: spacing.sm },
-  line: { flex: 1, h: 1, bg: 'border' },
-  or: { ...type.caption, color: 'textDim' },
 });

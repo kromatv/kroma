@@ -92,6 +92,25 @@ describe('signing in through a provider from an app', () => {
     expect(calls.map((call) => call.path)).toEqual(['/auth/sso/start']);
   });
 
+  it('brings a test sign-in back to the app as well', async () => {
+    const { client, calls } = server({ status: 'failed', reason: 'token.nonce' });
+    const auth = createAuth({
+      client,
+      browser: appBrowser('kroma://sso?flow=f1&code=c'),
+      store: memoryFlowStore(),
+    });
+
+    const end = await auth.test(provider);
+
+    expect(calls[0]?.path).toBe('/admin/sign-in/test');
+    expect(calls[0]?.body).toEqual({
+      provider: 'p0',
+      returnTo: 'app',
+      origin: 'https://kroma.example',
+    });
+    expect(end?.purpose).toBe('test');
+  });
+
   it('carries the invitation the person arrived on', async () => {
     const { client, calls } = server(signedIn);
     const auth = createAuth({

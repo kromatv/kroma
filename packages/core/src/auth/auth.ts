@@ -194,7 +194,7 @@ export function createAuth({ client, browser, store, passkey }: AuthOptions) {
 
     /** Runs an admin's test sign-in at a saved provider. */
     test: (provider: ProviderId, options: ProviderFlowOptions = {}) =>
-      through('test', provider, () => client.sso.test(provider), options),
+      through('test', provider, () => client.sso.test(provider, browser.from), options),
 
     resume,
 

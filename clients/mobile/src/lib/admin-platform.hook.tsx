@@ -1,5 +1,5 @@
-import type { AdminPlatform, AdminTarget, LinkHandOver } from '@kromatv/admin';
-import { useRouter } from 'expo-router';
+import type { AdminPlatform, AdminTarget, LeaveGuardProps, LinkHandOver } from '@kromatv/admin';
+import { usePreventRemove, useRouter } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useMemo } from 'react';
 import { Share, View, type ViewProps } from 'react-native';
@@ -8,6 +8,17 @@ import { pickFile, pickImage, saveFile } from '#mobile/lib/device-files';
 
 function LinkHost(props: AdminTarget & ViewProps) {
   return <View {...props} />;
+}
+
+function ScreenLeaveGuard({ unsaved, ask }: Readonly<LeaveGuardProps>) {
+  usePreventRemove(unsaved, ({ repeat }) => {
+    void ask().then((leave) => {
+      if (leave) {
+        repeat();
+      }
+    });
+  });
+  return null;
 }
 
 const SHARE: LinkHandOver = {
@@ -21,8 +32,9 @@ const SHARE: LinkHandOver = {
 
 /** The console's links in the app: a press opens the screen, or the server's
  *  web page in the in-app browser, a link handed over goes through the share
- *  sheet, an image comes from the photo library, and a file from the system's
- *  document picker or into a folder it picks. */
+ *  sheet, an image comes from the photo library, a file from the system's
+ *  document picker or into a folder it picks, and a screen with changes not
+ *  saved yet is kept until the person chooses to leave it. */
 export function useMobileAdminPlatform(serverUrl: string): AdminPlatform {
   const router = useRouter();
   return useMemo(
@@ -41,6 +53,7 @@ export function useMobileAdminPlatform(serverUrl: string): AdminPlatform {
       pickImage: () => pickImage(),
       pickFile,
       saveFile,
+      LeaveGuard: ScreenLeaveGuard,
     }),
     [router, serverUrl],
   );

@@ -93,6 +93,13 @@ describe("the admin's sign-in endpoints", () => {
       body: { provider: 'p0' },
     },
     {
+      name: 'test from an app, which names its server and asks to come back on its scheme',
+      call: (c) => c.sso.test(provider, { returnTo: 'app', origin: 'https://kroma.example' }),
+      method: 'POST',
+      path: '/admin/sign-in/test',
+      body: { provider: 'p0', returnTo: 'app', origin: 'https://kroma.example' },
+    },
+    {
       name: 'joinRequests',
       call: (c) => c.sso.joinRequests(),
       method: 'GET',
