@@ -9,6 +9,8 @@ export * from './components/organisms';
 export * from './components/templates';
 export type { FormFactor, KitConfig } from './configure';
 export { configureKit, KitProvider } from './configure';
+export type { SafeInsets } from './lib/safe-insets';
+export { SafeInsetsProvider } from './lib/safe-insets';
 export type {
   AnySv,
   BoxStyleProps,

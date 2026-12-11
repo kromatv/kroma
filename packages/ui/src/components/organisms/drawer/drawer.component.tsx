@@ -19,12 +19,13 @@ import { useInsideFocusScope } from '#ui/lib/focus-presence';
 import { FocusScope, useLockFocusBehind } from '#ui/lib/focus-scope.component';
 import { useModalPortalRepair } from '#ui/lib/modal-portal.hook';
 import { useOverlay, useOverlayHost } from '#ui/lib/overlay-host.component';
+import { useSafeInsets } from '#ui/lib/safe-insets';
 import { ScopeCarrier } from '#ui/lib/scope-carrier.component';
 import { PlacedBands } from '#ui/lib/surface-band.component';
 import { useScrollLock } from '#ui/lib/scroll-lock';
 import { surfaceBands } from '#ui/lib/surface-bands';
 import { type SurfaceWidth, surfaceGutter } from '#ui/lib/surface-shell';
-import { edgeOf, sheetFrame } from './drawer-frame';
+import { edgeOf, safeEdgeOf, sheetFrame } from './drawer-frame';
 import { type SnapProps, useSnap } from './drawer-snap';
 import {
   Close,
@@ -166,6 +167,7 @@ function DrawerSurface({
   const full = fullBelow > 0 && window.width < fullBelow;
   const inset = floating && !full ? surfaceGutter(window.width) : 0;
   const frame = sheetFrame({ side, width, height, full, inset, window });
+  const safe = safeEdgeOf({ side, inset, insets: useSafeInsets() }, scope);
   const shell = useMemo<Shell>(() => ({ pad, onClose, step }), [pad, onClose, step]);
 
   const {
@@ -192,7 +194,7 @@ function DrawerSurface({
           maxW="100%"
           maxH={frame.maxHeight}
           bg={inset ? 'surface2' : 'surface1'}
-          style={[edgeOf(side, inset, scope), panelStyle]}
+          style={[edgeOf(side, inset, scope), safe, panelStyle]}
           role="dialog"
           aria-modal
           accessibilityLabel={title}

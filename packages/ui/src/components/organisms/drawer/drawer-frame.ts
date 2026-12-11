@@ -1,5 +1,6 @@
 import type { ScaledSize, ViewStyle } from 'react-native';
-import { resolveStyles, type StyleScope, styles } from '#ui/core';
+import { resolveStyles, type StyleScope, sharedStyle, styles } from '#ui/core';
+import type { SafeInsets } from '#ui/lib/safe-insets';
 import { SURFACE_WIDTH, type SurfaceWidth } from '#ui/lib/surface-shell';
 import { type DrawerSide, isVertical } from './drawer-slide';
 
@@ -55,6 +56,22 @@ function edgeOf(side: DrawerSide, inset: number, scope: StyleScope): ViewStyle {
   return edges[EDGE[side]];
 }
 
+function safeEdgeOf(
+  at: Readonly<{ side: DrawerSide; inset: number; insets: SafeInsets }>,
+  scope: StyleScope,
+): ViewStyle | null {
+  if (at.inset) {
+    return null;
+  }
+  const top = at.side === 'bottom' ? 0 : at.insets.top;
+  const bottom = at.side === 'top' ? 0 : at.insets.bottom;
+  return sharedStyle(
+    `drawer:safe:${top}:${bottom}`,
+    { paddingTop: top, paddingBottom: bottom },
+    scope,
+  );
+}
+
 const sDefinition = styles({
   panelEnd: { borderStartWidth: 1, borderColor: 'borderStrong', h: '100%' },
   panelStart: { borderEndWidth: 1, borderColor: 'borderStrong', h: '100%' },
@@ -65,4 +82,4 @@ const sDefinition = styles({
 });
 
 export type { SheetFrame };
-export { edgeOf, sheetFrame };
+export { edgeOf, safeEdgeOf, sheetFrame };
