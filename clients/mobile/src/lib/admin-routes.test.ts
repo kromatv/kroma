@@ -6,6 +6,7 @@ const SERVER = 'https://media.example';
 const OWN_SCREENS: AdminPath[] = [
   '/admin/general',
   '/admin/jobs',
+  '/admin/logs',
   '/admin/reports',
   '/admin/transcoder',
   '/admin/updates',
@@ -48,8 +49,8 @@ describe('adminDestination', () => {
   });
 
   it('opens a console page the app does not draw on the server web page', () => {
-    const logs = adminDestination({ to: '/admin/logs' }, SERVER);
+    const network = adminDestination({ to: '/admin/network' }, SERVER);
 
-    expect(logs).toEqual({ kind: 'web', url: `${SERVER}/admin/logs` });
+    expect(network).toEqual({ kind: 'web', url: `${SERVER}/admin/network` });
   });
 });

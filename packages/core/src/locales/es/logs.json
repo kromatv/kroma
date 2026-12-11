@@ -2,7 +2,7 @@
   "logs.allSources": "Todos los orígenes",
   "logs.empty": "No hay líneas de registro.",
   "logs.follow": "Seguir",
-  "logs.levelAll": "Todo",
+  "logs.levelAll": "Todos los niveles",
   "logs.levelError": "Errores",
   "logs.levelInfo": "Información",
   "logs.levelWarn": "Advertencias",

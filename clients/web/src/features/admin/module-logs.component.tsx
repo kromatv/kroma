@@ -2,9 +2,9 @@
 // process wrote, from the same in-memory ring the "Journaux" console reads,
 // with the way through to that console already filtered to this module.
 
+import { LogLines } from '@kromatv/admin';
 import { useT } from '@kromatv/ui';
 import { Box, Button, Row, Surface, Text } from '@kromatv/ui/kit';
-import { LogLines } from '#web/features/admin/log-lines.component';
 import { Label } from '#web/features/admin/module-detail-sections.component';
 import { usePoll } from '#web/features/admin/shell';
 import { useAuth } from '#web/shared/lib/auth';
@@ -47,7 +47,7 @@ export function ModuleLogs({ id }: Readonly<{ id: string }>) {
             {t('admin.modulesLogsEmpty')}
           </Text>
         ) : (
-          <LogLines entries={entries} maxHeight={320} follow />
+          <LogLines entries={entries} height={320} follow />
         )}
       </Surface>
     </Box>

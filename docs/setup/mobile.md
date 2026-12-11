@@ -114,10 +114,13 @@ every page of the server console your account may open, grouped as on the web.
 - **General** and **Transcoding** hold the server's settings, as on the web:
   its name, preferences and appearance, then hardware acceleration and
   conversion quality. The server saves a setting as soon as you change it.
+- **Logs** shows the server's latest lines, filtered by level, source or text.
+  Leave **Follow** on to keep the newest line in view.
 
 Pull down on any of these pages to refresh it, except General and Transcoding,
-which read the server's settings when you open them. A page the app does not
-have yet opens that page of the server in the browser.
+which read the server's settings when you open them, and Logs, which refreshes
+on its own every few seconds. A page the app does not have yet opens that page
+of the server in the browser.
 
 ## Next steps
 

@@ -2,7 +2,7 @@
   "logs.allSources": "Alle Quellen",
   "logs.empty": "Keine Protokollzeilen.",
   "logs.follow": "Live verfolgen",
-  "logs.levelAll": "Alle",
+  "logs.levelAll": "Alle Stufen",
   "logs.levelError": "Fehler",
   "logs.levelInfo": "Info",
   "logs.levelWarn": "Warnungen",
