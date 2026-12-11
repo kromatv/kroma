@@ -11,6 +11,7 @@ const OWN_SCREENS: AdminPath[] = [
   '/admin/jobs',
   '/admin/libraries',
   '/admin/logs',
+  '/admin/modules',
   '/admin/network',
   '/admin/notifications',
   '/admin/performance',
@@ -58,9 +59,18 @@ describe('adminDestination', () => {
     expect(pin).toEqual({ kind: 'screen', href: '/profile-pin?pin=set' });
   });
 
-  it('opens a console page the app does not draw on the server web page', () => {
-    const modules = adminDestination({ to: '/admin/modules' }, SERVER);
+  it('opens a module on its own screen', () => {
+    const module = adminDestination(
+      { to: '/admin/modules/$id', params: { id: 'tv.kroma.vpn' } },
+      SERVER,
+    );
 
-    expect(modules).toEqual({ kind: 'web', url: `${SERVER}/admin/modules` });
+    expect(module).toEqual({ kind: 'screen', href: '/admin/modules/tv.kroma.vpn' });
+  });
+
+  it('opens a console page the app does not draw on the server web page', () => {
+    const monitoring = adminDestination({ to: '/admin/monitoring' }, SERVER);
+
+    expect(monitoring).toEqual({ kind: 'web', url: `${SERVER}/admin/monitoring` });
   });
 });

@@ -69,9 +69,7 @@ function Surface({
   const { rest, asked } = useAskedStyle(box);
   const panel = (
     <Box {...rest} style={[root, members ? MEMBERS : null, asked, style]}>
-      <Members on={members} radius={box.radius}>
-        {children}
-      </Members>
+      {members ? <Members radius={box.radius}>{children}</Members> : children}
     </Box>
   );
   return <Frost on={tone === 'glass'}>{panel}</Frost>;
@@ -89,13 +87,9 @@ function useAskedStyle(box: Readonly<Omit<BoxProps, 'bg' | 'children' | 'style'>
 }
 
 function Members({
-  on,
   radius,
   children,
-}: Readonly<{ on: boolean; radius: SurfaceProps['radius']; children?: ReactNode }>) {
-  if (!on) {
-    return children;
-  }
+}: Readonly<{ radius: SurfaceProps['radius']; children?: ReactNode }>) {
   return (
     <RingScope placement="inside" corner={cornerOf(radius)}>
       {children}

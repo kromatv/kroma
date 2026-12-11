@@ -1,0 +1,247 @@
+import type { StoreCatalog, StoreModule } from '@kromatv/client/modules';
+import { moduleWords } from '@kromatv/core';
+import { Denied, useCap } from '@kromatv/module-sdk';
+import { useLocale, useT } from '@kromatv/ui';
+import { Box, Button, EmptyState, PageHeader, Skeleton, Surface } from '@kromatv/ui/kit';
+import { AdminLink, useAdminPlatform } from '#admin/admin-platform';
+import { type AdminModule, canUpdate } from '#admin/module-api';
+import { useModuleData, useModuleToggle } from '#admin/module-data.hook';
+import { ModuleActions, UninstallConfirm } from '#admin/module-detail-actions.component';
+import {
+  Addons,
+  DepsSection,
+  Meta,
+  ModuleSettings,
+  OpProgress,
+} from '#admin/module-detail-sections.component';
+import { IdentityCard, Problems } from '#admin/module-identity-card.component';
+import { identityOf, metaRowsFor } from '#admin/module-identity';
+import { InstallModal } from '#admin/module-install.component';
+import { ModuleLogs } from '#admin/module-logs.component';
+import { ModuleNetwork } from '#admin/module-network.component';
+import type { ActiveModule } from '#admin/module-ops';
+import { useModuleOps } from '#admin/module-ops-provider.component';
+import { SecurityCard } from '#admin/module-permissions-card.component';
+import { permissionSourceOf } from '#admin/module-permission-source';
+import { DetailPlaces } from '#admin/module-places-section.component';
+import { RestartCallout } from '#admin/module-restart-callout.component';
+import { useModuleRestart } from '#admin/use-module-restart.hook';
+import { useModuleUninstall } from '#admin/use-module-uninstall.hook';
+
+const LIST = { to: '/admin/modules' } as const;
+
+interface ModuleView {
+  id: string;
+  all: AdminModule[];
+  installed: AdminModule | undefined;
+  entry: StoreModule | undefined;
+  catalog: StoreCatalog | null;
+}
+
+function moduleView(
+  id: string,
+  modules: AdminModule[] | null,
+  catalog: StoreCatalog | null,
+): ModuleView {
+  const all = modules ?? [];
+  return {
+    id,
+    all,
+    installed: all.find((m) => m.id === id),
+    entry: catalog?.modules.find((m) => m.id === id),
+    catalog,
+  };
+}
+
+function useModuleLife(id: string) {
+  const data = useModuleData();
+  const { open } = useAdminPlatform();
+  const refresh = () => void data.refreshAll();
+  const removal = useModuleUninstall(id, {
+    refreshAll: data.refreshAll,
+    done: () => open(LIST),
+  });
+  const toggler = useModuleToggle(id, refresh);
+  const restart = useModuleRestart(id, refresh);
+  const install = async () => {
+    if (await InstallModal.call({ id })) {
+      refresh();
+    }
+  };
+  return { data, removal, toggler, restart, install };
+}
+
+type ModuleLife = ReturnType<typeof useModuleLife>;
+
+function Header({
+  view,
+  name,
+  life,
+  op,
+}: Readonly<{ view: ModuleView; name: string; life: ModuleLife; op: ActiveModule | undefined }>) {
+  const t = useT();
+  return (
+    <PageHeader.Root>
+      <AdminLink {...LIST}>
+        <PageHeader.Back label={t('admin.modulesTitle')} />
+      </AdminLink>
+      <PageHeader.Title>{name}</PageHeader.Title>
+      <PageHeader.Subtitle>{view.id}</PageHeader.Subtitle>
+      <PageHeader.Actions>
+        {op ? null : (
+          <ModuleActions
+            installed={view.installed}
+            entry={view.entry}
+            name={name}
+            update={canUpdate(view.entry)}
+            toggler={life.toggler}
+            onUninstall={life.removal.ask}
+            onInstall={() => void life.install()}
+          />
+        )}
+      </PageHeader.Actions>
+    </PageHeader.Root>
+  );
+}
+
+function Busy({
+  name,
+  life,
+  op,
+}: Readonly<{ name: string; life: ModuleLife; op: ActiveModule | undefined }>) {
+  const { removal } = life;
+  if (op) {
+    return <OpProgress op={op} />;
+  }
+  if (!removal.asking) {
+    return null;
+  }
+  return (
+    <UninstallConfirm
+      name={name}
+      dependents={removal.dependents}
+      busy={removal.busy}
+      onCancel={removal.cancel}
+      onConfirm={() => void removal.confirm()}
+    />
+  );
+}
+
+function Restart({ view, life }: Readonly<{ view: ModuleView; life: ModuleLife }>) {
+  const { installed } = view;
+  if (!installed?.enabled || !installed.hasSidecar) {
+    return null;
+  }
+  return <RestartCallout module={installed} restart={life.restart} />;
+}
+
+function InstalledSections({ installed }: Readonly<{ installed: AdminModule | undefined }>) {
+  if (!installed) {
+    return null;
+  }
+  return (
+    <>
+      <ModuleSettings module={installed} />
+      <ModuleNetwork id={installed.id} />
+      <ModuleLogs id={installed.id} />
+    </>
+  );
+}
+
+function Details({ view, life }: Readonly<{ view: ModuleView; life: ModuleLife }>) {
+  const t = useT();
+  const { installed, entry, all, catalog } = view;
+  const { version } = identityOf(view.id, installed, entry);
+  const update = canUpdate(entry);
+  return (
+    <Surface elevated radius="xl" pad="lg" gap={24}>
+      <Problems failure={life.removal.error ?? life.toggler.error} entry={entry} />
+      <Meta rows={metaRowsFor(t, { installed, entry, update, version })} />
+      <Restart view={view} life={life} />
+      <DepsSection installed={installed} entry={entry} all={all} />
+      <DetailPlaces installed={installed} entry={entry} all={all} catalog={catalog} />
+      <Addons id={view.id} catalog={catalog} />
+      <InstalledSections installed={installed} />
+    </Surface>
+  );
+}
+
+function ModulePage({ view, life }: Readonly<{ view: ModuleView; life: ModuleLife }>) {
+  const locale = useLocale();
+  const op = useModuleOps().activeByModule.get(view.id);
+  const identity = identityOf(view.id, view.installed, view.entry);
+  const { name, description } = moduleWords(identity, locale);
+  return (
+    <Box gap={24}>
+      <Header view={view} name={name} life={life} op={op} />
+      <Busy name={name} life={life} op={op} />
+      <Box row={{ base: false, lg: true }} gap={16} align="flex-start">
+        <Box w={{ base: '100%', lg: 320 }} shrink={0} gap={16}>
+          <IdentityCard
+            id={view.id}
+            installed={view.installed}
+            entry={view.entry}
+            update={canUpdate(view.entry)}
+            description={description}
+          />
+          <SecurityCard id={view.id} name={name} source={permissionSourceOf(view)} />
+        </Box>
+        <Box flex minW={0} w={{ base: '100%', lg: 'auto' }}>
+          <Details view={view} life={life} />
+        </Box>
+      </Box>
+    </Box>
+  );
+}
+
+function Gone() {
+  const t = useT();
+  return (
+    <>
+      <PageHeader.Root>
+        <PageHeader.Title>{t('admin.modulesTitle')}</PageHeader.Title>
+      </PageHeader.Root>
+      <EmptyState.Root icon="apps">
+        <EmptyState.Title>{t('error.notFoundTitle')}</EmptyState.Title>
+        <EmptyState.Actions>
+          <AdminLink {...LIST}>
+            <Button variant="glass" size="sm" icon="chevron-left" label={t('common.back')} />
+          </AdminLink>
+        </EmptyState.Actions>
+      </EmptyState.Root>
+    </>
+  );
+}
+
+function DetailSkeleton() {
+  return (
+    <Box gap={16} aria-busy>
+      <Skeleton w={280} h={28} radius="sm" />
+      <Box row={{ base: false, lg: true }} gap={16} align="flex-start">
+        <Box w={{ base: '100%', lg: 320 }} shrink={0}>
+          <Skeleton w="100%" h={200} radius="xl" />
+        </Box>
+        <Box flex minW={0} w={{ base: '100%', lg: 'auto' }}>
+          <Skeleton w="100%" h={320} radius="xl" />
+        </Box>
+      </Box>
+    </Box>
+  );
+}
+
+function ModuleDetailBody({ id }: Readonly<{ id: string }>) {
+  const life = useModuleLife(id);
+  const { modules, catalog } = life.data;
+  const view = moduleView(id, modules, catalog);
+  if (view.installed || view.entry) {
+    return <ModulePage view={view} life={life} />;
+  }
+  return modules && catalog ? <Gone /> : <DetailSkeleton />;
+}
+
+/** One module's page: what it is, its state and the actions that change it,
+ *  what it may do, what it depends on and adds, and, once the server holds it,
+ *  its settings, its connections and its latest log lines. */
+export function ModuleDetailScreen({ id }: Readonly<{ id: string }>) {
+  return useCap('settings.manage') ? <ModuleDetailBody id={id} /> : <Denied />;
+}

@@ -34,6 +34,13 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
 const keyOf = (baseUrl: string, path: readonly string[], args: readonly unknown[]) =>
   ['kroma', baseUrl, ...path, ...args] as const;
 
+/** The key that prefixes every query `client.query` builds for the reads at
+ *  `path` on the server at `baseUrl`, for code holding a plain client that
+ *  must invalidate them: `readsKey(base, 'ui', 'actions')`. */
+export function readsKey(baseUrl: string, ...path: string[]): readonly unknown[] {
+  return keyOf(baseUrl, path, []);
+}
+
 function walk(
   node: object,
   path: readonly string[],

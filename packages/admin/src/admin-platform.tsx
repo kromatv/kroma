@@ -76,10 +76,18 @@ export interface LeaveGuardProps {
   ask: () => Promise<boolean>;
 }
 
+/** What a module's own page hands the shell to draw the settings panels the
+ *  module brings: its id, and the heading to draw above them when there are
+ *  any. */
+export interface ModulePanelsProps {
+  moduleId: string;
+  heading: ReactNode;
+}
+
 /** What only the shell mounting the console knows: how it reaches a target,
  *  how it hands a link over, the address its server is reached at, how it
- *  reads and writes the person's files, and how it holds a page that has
- *  changes not saved yet. */
+ *  reads and writes the person's files, how it holds a page that has changes
+ *  not saved yet, and what it draws of the modules' own frontends. */
 export interface AdminPlatform {
   /** The element a control hands its host to where links are followed by the
    *  browser: a real anchor the user can open in a tab or copy. */
@@ -106,6 +114,13 @@ export interface AdminPlatform {
   /** Rendered by a page: while `unsaved`, a person leaving the page is held
    *  on it until `ask` lets them go. */
   LeaveGuard: ComponentType<LeaveGuardProps>;
+  /** Picks up what an install, an update, a switch or an uninstall changed in
+   *  the modules the shell draws: their frontends on the web. Resolves at
+   *  once in a shell that draws none. */
+  refreshModules: () => Promise<void>;
+  /** The settings panels a module brings in its own frontend, or nothing in a
+   *  shell that draws none. */
+  ModulePanels: ComponentType<ModulePanelsProps>;
 }
 
 function unmounted(): never {
@@ -124,6 +139,8 @@ export const AdminPlatformContext = createContext<AdminPlatform>({
   pickFile: unmounted,
   saveFile: unmounted,
   LeaveGuard: unmounted,
+  refreshModules: unmounted,
+  ModulePanels: unmounted,
 });
 
 /** The shell's services. */

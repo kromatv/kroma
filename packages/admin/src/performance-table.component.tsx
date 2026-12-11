@@ -1,15 +1,9 @@
 import type { MessageKey } from '@kromatv/i18n';
 import { TABULAR } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import {
-  EmptyState,
-  type IconName,
-  type SortColumn,
-  Table,
-  type TableColumn,
-  Text,
-} from '@kromatv/ui/kit';
+import { type IconName, type SortColumn, Table, type TableColumn, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
+import { EmptyNote } from '#admin/empty-note.component';
 
 /** A column of a Performance table, headed by a message. */
 export interface PerfColumn extends TableColumn {
@@ -57,12 +51,7 @@ export function PerfTable({
 
 /** What a Performance tab shows when its period measured nothing. */
 export function PerfEmpty({ icon, labelKey }: Readonly<{ icon: IconName; labelKey: MessageKey }>) {
-  const t = useT();
-  return (
-    <EmptyState.Root icon={icon}>
-      <EmptyState.Title>{t(labelKey)}</EmptyState.Title>
-    </EmptyState.Root>
-  );
+  return <EmptyNote icon={icon} title={labelKey} />;
 }
 
 /** A figure in a Performance cell, in tabular digits so columns line up. */

@@ -96,6 +96,8 @@ interface StageOptions {
   picked?: Blob;
   file?: PickedFile;
   saved?: PickedFile[];
+  onRefreshModules?: () => void;
+  modulePanels?: AdminPlatform['ModulePanels'];
 }
 
 function stageFiles({
@@ -113,17 +115,31 @@ function stageFiles({
   };
 }
 
+function stageModules({
+  onRefreshModules,
+  modulePanels = () => null,
+}: StageOptions): Pick<AdminPlatform, 'refreshModules' | 'ModulePanels'> {
+  return {
+    refreshModules: () => {
+      onRefreshModules?.();
+      return Promise.resolve();
+    },
+    ModulePanels: modulePanels,
+  };
+}
+
 /** The shell's services under test: links that record what a press opens,
  *  pages of other sites that land in `pages`, a hand-over that records what it
  *  was given, choosers that answer `picked` and `file`, or nothing, a save
- *  that records into `saved`, or is declined when there is none, and a leave
- *  guard that holds nobody. */
+ *  that records into `saved`, or is declined when there is none, a leave
+ *  guard that holds nobody, a refresh of the modules that tells
+ *  `onRefreshModules`, and module panels drawn by `modulePanels`, or none. */
 export function stagePlatform({
   opened,
   pages,
   handed,
   handOver = 'copy',
-  ...files
+  ...rest
 }: StageOptions): AdminPlatform {
   return {
     Link: AnchorLink,
@@ -141,8 +157,9 @@ export function stagePlatform({
       },
     },
     origin: BASE,
-    ...stageFiles(files),
+    ...stageFiles(rest),
     LeaveGuard: () => null,
+    ...stageModules(rest),
   };
 }
 

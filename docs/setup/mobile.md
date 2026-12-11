@@ -165,12 +165,24 @@ every page of the server console your account may open, grouped as on the web.
   out, check where each folder is on this server and tap **Start the import**;
   it goes on in the background. Under it are the sign-ins earlier imports
   keep: tap **Forget** on one you no longer use.
+- **Modules** lists what the server's registries offer under **Discover**,
+  with what this server makes of each one, and what it runs under
+  **Installed**, where a switch turns a module on or off. **Places** hides or
+  reorders the modules in each place they fill in the apps, **Extension
+  points** shows which module answers or calls which, and **Updates** updates
+  one module or all of them. **Registries** adds or removes the catalogs
+  modules come from, and **Upload .kmod** installs a module file from your
+  phone once you accept what it may do. Tap a module to open its page: its
+  state, what it may do, what it depends on and what plugs into it, its
+  settings, its connections and its latest log lines, with buttons to install,
+  update, restart or uninstall it. A settings panel a module draws itself is
+  only on the web for now.
 
 Pull down on any of these pages to refresh it, except General, Transcoding,
 AI and Sign-in, which read the server's settings when you open them, Import,
 which asks the server at each step, and Logs, which refreshes on its own every
-few seconds. A page the app does not have yet opens that page
-of the server in the browser.
+few seconds. Monitoring, and a page a module adds to the console, are not in
+the app yet: they open that page of the server in the browser.
 
 ## Next steps
 

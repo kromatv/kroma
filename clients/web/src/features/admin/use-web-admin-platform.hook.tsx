@@ -3,6 +3,8 @@ import { useRouter } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import type { ViewProps } from 'react-native';
 import { RouteLeaveGuard } from '#web/features/admin/route-leave-guard.component';
+import { useRefreshModules } from '#web/modules/module-host-provider.component';
+import { ModuleSettingsPanels } from '#web/modules/module-settings-panels.component';
 import { copyText } from '#web/shared/lib/copy-text';
 import { pickFile } from '#web/shared/lib/pick-file';
 import { saveFile } from '#web/shared/lib/save-file';
@@ -33,10 +35,12 @@ const FILES: Pick<AdminPlatform, 'pickImage' | 'pickFile' | 'saveFile'> = {
 
 /** The console's services on the web: a link is a route the browser follows,
  *  a page of another site opens in a new tab, a link handed over goes to the
- *  clipboard, a file comes from the file chooser, one kept is a download, and
- *  a page with changes not saved yet holds the router and the tab. */
+ *  clipboard, a file comes from the file chooser, one kept is a download, a
+ *  page with changes not saved yet holds the router and the tab, and the
+ *  module frontends reload after a change and draw their settings panels. */
 export function useWebAdminPlatform(): AdminPlatform {
   const router = useRouter();
+  const refreshModules = useRefreshModules();
   return useMemo(
     () => ({
       Link: AdminRouteLink,
@@ -46,7 +50,9 @@ export function useWebAdminPlatform(): AdminPlatform {
       origin: ORIGIN,
       ...FILES,
       LeaveGuard: RouteLeaveGuard,
+      refreshModules,
+      ModulePanels: ModuleSettingsPanels,
     }),
-    [router],
+    [router, refreshModules],
   );
 }

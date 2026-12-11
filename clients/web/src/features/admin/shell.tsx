@@ -3,7 +3,6 @@ import { AddEngineHost, ModuleSlotProvider } from '@kromatv/module-sdk';
 import { type ReactNode, useMemo } from 'react';
 import { ScrollView } from 'react-native';
 import { AdminModalHosts } from '#web/features/admin/modal-hosts.component';
-import { StoreOpsProvider } from '#web/features/admin/module-ops';
 import { AdminMobileTopbar, AdminSidebar } from '#web/features/admin/shell-sidebar.component';
 import { useWebAdminPlatform } from '#web/features/admin/use-web-admin-platform.hook';
 import { ADMIN_SCROLLER, ADMIN_SCROLLER_CONTENT } from '#web/features/admin/web-style';
@@ -36,9 +35,7 @@ export function AdminProvider({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <ConsoleProvider host={host} platform={platform}>
       <ModuleSlotProvider registry={moduleRegistry}>
-        <AddEngineHost>
-          <StoreOpsProvider>{children}</StoreOpsProvider>
-        </AddEngineHost>
+        <AddEngineHost>{children}</AddEngineHost>
       </ModuleSlotProvider>
     </ConsoleProvider>
   );
