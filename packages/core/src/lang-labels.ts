@@ -1,7 +1,8 @@
 import type { AudioTrack } from '@kromatv/client/media';
 import type { MessageKey, Translate } from '@kromatv/i18n';
+import { countryName } from './country-name';
 import { channelLabel } from './format';
-import { offeredLang } from './lang';
+import { langBase, langRegion, offeredLang } from './lang';
 import { type LangCode, PREF_LANGS } from './lang-table';
 
 export function langKey(code?: string | null): MessageKey | null {
@@ -44,6 +45,22 @@ export function langName(t: Translate, code: string | null | undefined): string 
   }
   const key = langKey(code);
   return key ? t(key) : code.toUpperCase();
+}
+
+/** A language tag named in full for `locale`: the catalog's name where it has
+ * one for the tag ("Français (France)" for `fr-FR`), else the language's with
+ * the region's ("Anglais (États-Unis)" for `en-US`), else the tag itself. */
+export function langTagName(t: Translate, tag: string, locale?: string): string {
+  const offered = offeredLang(tag);
+  if (!offered) {
+    return tag;
+  }
+  const language = t(`lang.${offered}`);
+  const region = langRegion(tag);
+  if (!region || offered !== langBase(tag)) {
+    return language;
+  }
+  return t('common.languageRegion', { language, region: countryName(region, locale) });
 }
 
 /** Concise label for a selected audio track, language first: "Français · 5.1 ·

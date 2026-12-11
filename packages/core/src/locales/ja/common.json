@@ -20,6 +20,7 @@
   "common.languageAll": "すべての言語",
   "common.languageBeta": "{name}（ベータ版）",
   "common.languageNone": "一致する言語はありません。英語はいつでも選択できます。",
+  "common.languageRegion": "{language}（{region}）",
   "common.languageSearch": "言語を検索",
   "common.languageSuggested": "おすすめ",
   "common.linkCopied": "リンクをコピーしました",

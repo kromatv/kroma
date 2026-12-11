@@ -20,6 +20,7 @@
   "common.languageAll": "Alle Sprachen",
   "common.languageBeta": "{name} (Beta)",
   "common.languageNone": "Keine passende Sprache. Englisch ist immer verfügbar.",
+  "common.languageRegion": "{language} ({region})",
   "common.languageSearch": "Sprache suchen",
   "common.languageSuggested": "Vorschläge",
   "common.linkCopied": "Link kopiert",

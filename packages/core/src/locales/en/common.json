@@ -21,6 +21,7 @@
   "common.languageAll": "All languages",
   "common.languageBeta": "{name} (beta)",
   "common.languageNone": "No language matches. English is always there.",
+  "common.languageRegion": "{language} ({region})",
   "common.languageSearch": "Search a language",
   "common.languageSuggested": "Suggested",
   "common.linkCopied": "Link copied",

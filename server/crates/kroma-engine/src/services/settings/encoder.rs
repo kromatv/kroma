@@ -26,6 +26,7 @@ pub(super) fn row(settings: &Settings, label: String, hint: String) -> SettingRo
         value: json!(settings.get_str(ENCODER_KEY, AUTO)),
         applied: !kroma_media::hls::encoder_pinned_by_env(),
         configured: None,
+        names: None,
     }
 }
 

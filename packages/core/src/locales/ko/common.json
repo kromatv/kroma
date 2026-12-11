@@ -19,6 +19,7 @@
   "common.languageAll": "모든 언어",
   "common.languageBeta": "{name} (베타)",
   "common.languageNone": "일치하는 언어가 없습니다. 영어는 항상 제공됩니다.",
+  "common.languageRegion": "{language} ({region})",
   "common.languageSearch": "언어 검색",
   "common.languageSuggested": "추천",
   "common.linkCopied": "링크 복사됨",

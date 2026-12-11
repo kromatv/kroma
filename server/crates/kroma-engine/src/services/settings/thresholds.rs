@@ -58,6 +58,7 @@ pub(super) fn threshold_row(locale: &str, key: &'static str, value: Value) -> Se
         value,
         applied: true,
         configured: None,
+        names: None,
     }
 }
 

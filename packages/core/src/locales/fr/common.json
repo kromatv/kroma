@@ -21,6 +21,7 @@
   "common.languageAll": "Toutes les langues",
   "common.languageBeta": "{name} (bêta)",
   "common.languageNone": "Aucune langue ne correspond à votre recherche.",
+  "common.languageRegion": "{language} ({region})",
   "common.languageSearch": "Rechercher une langue",
   "common.languageSuggested": "Suggestions",
   "common.linkCopied": "Lien copié",
