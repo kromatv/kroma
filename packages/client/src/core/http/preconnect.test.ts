@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { preconnect } from '.';
 
-afterEach(() => {
-  for (const link of document.head.querySelectorAll('link')) {
+function removeHints() {
+  for (const link of document.head.querySelectorAll('link[rel="preconnect"]')) {
     link.remove();
   }
-});
+}
+
+beforeEach(removeHints);
+afterEach(removeHints);
 
 describe('preconnect', () => {
   it('hints the server ORIGIN, anonymously, whatever path it was given', () => {

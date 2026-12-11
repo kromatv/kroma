@@ -161,26 +161,32 @@ interface ImageFieldProps {
   onChange: (url: string) => void;
 }
 
+function ImageThumb({ value, onOpen }: Readonly<{ value: string; onOpen: () => void }>) {
+  const s = useStyles(sDefinition);
+  const { client } = useAdminHost();
+  return (
+    <InputGroup.Addon onPress={onOpen}>
+      <Img
+        src={value ? client.media.artwork.resolve(value, 160) : null}
+        alt=""
+        radius="xs"
+        style={s.thumb}
+        background={WASH}
+        fallback={<Icon name="photo" size={18} color="textDim" />}
+      />
+    </InputGroup.Addon>
+  );
+}
+
 function ImageInput({
   value,
   onChange,
   onOpen,
 }: Readonly<ImageFieldProps & { onOpen: () => void }>) {
   const t = useT();
-  const s = useStyles(sDefinition);
-  const { client } = useAdminHost();
   return (
     <InputGroup.Root label={t('admin.notifFieldImage')}>
-      <InputGroup.Addon onPress={onOpen}>
-        <Img
-          src={value ? client.media.artwork.resolve(value, 160) : null}
-          alt=""
-          radius="xs"
-          style={s.thumb}
-          background={WASH}
-          fallback={<Icon name="photo" size={18} color="textDim" />}
-        />
-      </InputGroup.Addon>
+      <ImageThumb value={value} onOpen={onOpen} />
       <InputGroup.Input
         readOnly
         value={folderName(value)}
