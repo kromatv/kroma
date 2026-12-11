@@ -102,6 +102,23 @@ describe('what a console link hands its control', () => {
     expect(seen).toEqual([0]);
     expect(opened).toEqual([{ to: '/movies/$id', params: { id: 'm-1' } }]);
   });
+  it('shows the target in place, on a page that draws it itself', () => {
+    const opened: AdminTarget[] = [];
+    const shown: string[] = [];
+    const { handed, Control } = recorder();
+    render(
+      <ConsoleStage opened={opened}>
+        <AdminLink to="/admin/performance" onOpen={() => shown.push('drawer')}>
+          <Control />
+        </AdminLink>
+      </ConsoleStage>,
+    );
+
+    handed.onPress?.();
+
+    expect(shown).toEqual(['drawer']);
+    expect(opened).toEqual([]);
+  });
 });
 
 describe('a console link outside the console', () => {

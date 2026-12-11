@@ -1,5 +1,6 @@
 import type { PerfPlan, PerfSegmentRow } from '@kromatv/client/performance';
 import { useT } from '@kromatv/ui';
+import { useAdminHost } from '@kromatv/module-sdk';
 import { Box, Button, CopyButton, Drawer, Row, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import {
@@ -8,9 +9,8 @@ import {
   PerfSection,
   type PerfStat,
   PerfStats,
-} from '#web/features/admin/performance-drawer-parts.component';
-import { formatMs, hasPlan, segmentEyebrow } from '#web/features/admin/performance-format';
-import { useAuth } from '#web/shared/lib/auth';
+} from '#admin/performance-drawer-parts.component';
+import { formatMs, hasPlan, segmentEyebrow } from '#admin/performance-format';
 
 function figures(row: PerfSegmentRow): PerfStat[] {
   return [
@@ -46,7 +46,7 @@ function PlanSteps({ plan }: Readonly<{ plan: PerfPlan }>) {
 
 function QueryPlan({ segmentKey }: Readonly<{ segmentKey: string }>) {
   const t = useT();
-  const { client } = useAuth();
+  const { client } = useAdminHost();
   const [plan, setPlan] = useState<PerfPlan | null>(null);
   const [busy, setBusy] = useState(false);
   const load = () => {

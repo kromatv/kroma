@@ -1,20 +1,18 @@
 import type { PerfSlowRequest, PerfStep } from '@kromatv/client/performance';
 import type { Translate } from '@kromatv/i18n';
-import { TABULAR } from '@kromatv/module-sdk';
+import { TABULAR, useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Drawer, Row, Text } from '@kromatv/ui/kit';
+import { Box, Drawer, Focusable, Row, Text } from '@kromatv/ui/kit';
 import {
   PerfDrawerHead,
   PerfSection,
   PerfSegmentLine,
   type PerfStat,
   PerfStats,
-} from '#web/features/admin/performance-drawer-parts.component';
-import { formatMs, kindLabel, shortLabel, slowName } from '#web/features/admin/performance-format';
-import { PerfEmpty } from '#web/features/admin/performance-table.component';
-import { usePoll } from '#web/features/admin/shell';
-import { useAuth } from '#web/shared/lib/auth';
-import { PerfLink } from '#web/features/admin/performance-link.component';
+} from '#admin/performance-drawer-parts.component';
+import { formatMs, kindLabel, shortLabel, slowName } from '#admin/performance-format';
+import { PerfEmpty } from '#admin/performance-table.component';
+import { PerfLink } from '#admin/performance-link.component';
 
 const MIN_BAR = 0.004;
 
@@ -47,17 +45,19 @@ function Bar({ step, totalMs }: Readonly<{ step: PerfStep; totalMs: number }>) {
 function Step({ step, totalMs }: Readonly<{ step: PerfStep; totalMs: number }>) {
   return (
     <PerfLink open={{ segment: step.key }}>
-      <Box py={6}>
-        <Row between gap={12}>
-          <Text variant="meta" font="mono" lines={1} flex={1} minW={0}>
-            {shortLabel(step.label)}
-          </Text>
-          <Text variant="meta" color="textMuted" style={TABULAR}>
-            {formatMs(step.durationMs)}
-          </Text>
-        </Row>
-        <Bar step={step} totalMs={totalMs} />
-      </Box>
+      <Focusable label={shortLabel(step.label)}>
+        <Box py={6}>
+          <Row between gap={12}>
+            <Text variant="meta" font="mono" lines={1} flex={1} minW={0}>
+              {shortLabel(step.label)}
+            </Text>
+            <Text variant="meta" color="textMuted" style={TABULAR}>
+              {formatMs(step.durationMs)}
+            </Text>
+          </Row>
+          <Bar step={step} totalMs={totalMs} />
+        </Box>
+      </Focusable>
     </PerfLink>
   );
 }
@@ -108,7 +108,7 @@ function SlowContent({
  *  timeline. */
 export function PerfSlowDrawer({ id, onClose }: Readonly<{ id: string; onClose: () => void }>) {
   const t = useT();
-  const { client } = useAuth();
+  const { client } = useAdminHost();
   const { data, failed } = usePoll(
     ['admin', 'performance', 'slow-request', id],
     () => client.performance.slowRequest(id),

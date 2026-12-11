@@ -11,6 +11,7 @@ const OWN_SCREENS: AdminPath[] = [
   '/admin/libraries',
   '/admin/logs',
   '/admin/notifications',
+  '/admin/performance',
   '/admin/pipeline',
   '/admin/reports',
   '/admin/storage',

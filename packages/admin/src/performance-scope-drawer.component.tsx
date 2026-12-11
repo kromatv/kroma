@@ -8,8 +8,8 @@ import {
   PerfSegmentLine,
   type PerfStat,
   PerfStats,
-} from '#web/features/admin/performance-drawer-parts.component';
-import { formatMs } from '#web/features/admin/performance-format';
+} from '#admin/performance-drawer-parts.component';
+import { formatMs } from '#admin/performance-format';
 
 function figures(row: PerfScopeRow, bytes: (n: number) => string): PerfStat[] {
   return [

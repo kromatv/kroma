@@ -1,0 +1,69 @@
+import type { MessageKey } from '@kromatv/i18n';
+import { useT } from '@kromatv/ui';
+import { SegmentGroup, Select, useBreakpoint } from '@kromatv/ui/kit';
+
+interface Choice {
+  value: string;
+  label: string;
+}
+
+interface ChoiceBarProps<T extends string> {
+  label: string;
+  value: T;
+  options: readonly T[];
+  labels: Readonly<Record<T, MessageKey>>;
+  onChange: (next: T) => void;
+}
+
+interface PickerProps {
+  label: string;
+  value: string;
+  choices: readonly Choice[];
+  onPick: (next: string) => void;
+}
+
+function NarrowPicker({ label, value, choices, onPick }: Readonly<PickerProps>) {
+  return (
+    <Select.Root label={label} value={value} onValueChange={onPick}>
+      <Select.Trigger />
+      {choices.map((choice) => (
+        <Select.Item key={choice.value} value={choice.value} label={choice.label} />
+      ))}
+    </Select.Root>
+  );
+}
+
+function SegmentPicker({ label, value, choices, onPick }: Readonly<PickerProps>) {
+  return (
+    <SegmentGroup.Root label={label} value={value} onValueChange={onPick}>
+      {choices.map((choice) => (
+        <SegmentGroup.Item key={choice.value} value={choice.value}>
+          <SegmentGroup.Label>{choice.label}</SegmentGroup.Label>
+        </SegmentGroup.Item>
+      ))}
+    </SegmentGroup.Root>
+  );
+}
+
+/** One choice among a few: a segmented row where there is room for it, and a
+ *  select on a phone, where the row would run off the screen. */
+export function ChoiceBar<T extends string>({
+  options,
+  labels,
+  onChange,
+  ...shown
+}: Readonly<ChoiceBarProps<T>>) {
+  const t = useT();
+  const choices = options.map((one) => {
+    const key: MessageKey = labels[one];
+    return { value: one, label: t(key) };
+  });
+  const onPick = (next: string) => {
+    const hit = options.find((one) => one === next);
+    if (hit) {
+      onChange(hit);
+    }
+  };
+  const Picker = useBreakpoint() === 'base' ? NarrowPicker : SegmentPicker;
+  return <Picker {...shown} choices={choices} onPick={onPick} />;
+}

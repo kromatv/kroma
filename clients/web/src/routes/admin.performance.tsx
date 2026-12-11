@@ -1,7 +1,6 @@
+import { PERF_TABS, PERF_WINDOWS, PerformanceScreen } from '@kromatv/admin';
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
-import { PerformancePage } from '#web/features/admin/performance.component';
-import { PERF_TABS, PERF_WINDOWS } from '#web/features/admin/performance-tabs';
 
 const Search = z.object({
   tab: z.enum(PERF_TABS).optional().catch(undefined),
@@ -20,7 +19,7 @@ function PerformanceRoute() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   return (
-    <PerformancePage
+    <PerformanceScreen
       search={search}
       onSearch={(next) => void navigate({ search: next, replace: true })}
     />

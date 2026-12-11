@@ -9,13 +9,17 @@ import {
   kindLabel,
   offNotice,
   SCOPE_FIGURES,
+  SCOPE_SORT,
+  SEGMENT_FIGURES,
+  SEGMENT_SORT,
   segmentEyebrow,
   segmentsOf,
   shortLabel,
   SLOW_FIGURES,
+  SLOW_SORT,
   slowName,
   sortRows,
-} from './performance-format';
+} from '#admin/performance-format';
 
 const rows = [
   { name: 'b', total: 5, calls: 1 },
@@ -82,6 +86,10 @@ const slow: PerfSlowRequest = {
   waterfall: [],
 };
 
+function readEvery<T>(row: T, table: Readonly<Record<string, (row: T) => number | string>>) {
+  return Object.fromEntries(Object.entries(table).map(([column, pick]) => [column, pick(row)]));
+}
+
 const t: Translate = (key: string, _vars?: unknown) => `[${key}]`;
 
 describe('formatMs', () => {
@@ -109,10 +117,56 @@ describe('sortRows', () => {
     expect(sorted.map((row) => row.name)).toEqual(['a', 'c', 'b']);
   });
 
+  it('sorts words in reading order', () => {
+    const sorted = sortRows(rows, [{ column: 'name', direction: 'asc' }], read);
+
+    expect(sorted.map((row) => row.name)).toEqual(['a', 'b', 'c']);
+  });
+
   it('leaves the order alone for a column it cannot read', () => {
     const sorted = sortRows(rows, [{ column: 'unknown', direction: 'asc' }], read);
 
     expect(sorted.map((row) => row.name)).toEqual(['b', 'a', 'c']);
+  });
+});
+
+describe('the sorted columns', () => {
+  it('sorts a route by its figures, and one that ran no SQL as none', () => {
+    expect(readEvery(scope, SCOPE_SORT)).toEqual({
+      name: 'GET /api/home',
+      count: 3,
+      total: 30,
+      p50: 9,
+      p95: 14,
+      max: 16,
+      sql: 4,
+    });
+    expect(readEvery({ ...scope, kinds: {} }, SCOPE_SORT).sql).toBe(0);
+  });
+
+  it('sorts a statement by its figures', () => {
+    const statement = { ...segment('sql'), label: 'SELECT 1', ...spread, rowsPerCall: 2 };
+
+    expect(readEvery(statement, SEGMENT_SORT)).toEqual({
+      label: 'SELECT 1',
+      count: 3,
+      total: 30,
+      p95: 14,
+      max: 16,
+      rows: 2,
+    });
+  });
+
+  it('sorts a slow request by when it ran and what it spent in SQL', () => {
+    const request = { ...slow, atMs: 9, kinds: { sql: { count: 2, ms: 41 } } };
+
+    expect(readEvery(request, SLOW_SORT)).toEqual({
+      at: 9,
+      name: 'GET /api/home',
+      total: 1240,
+      sql: 41,
+    });
+    expect(readEvery(slow, SLOW_SORT).sql).toBe(0);
   });
 });
 
@@ -151,6 +205,18 @@ describe('figuresOf', () => {
       ['total', '1.24 s'],
       ['sql', '-'],
       ['repeat', '24×'],
+    ]);
+  });
+
+  it('shows a statement with its rows per call', () => {
+    const statement = { ...segment('sql'), ...spread, rowsPerCall: 2.25 };
+
+    expect(figuresOf(statement, SEGMENT_FIGURES)).toEqual([
+      ['count', '3'],
+      ['total', '30.0 ms'],
+      ['p95', '14.0 ms'],
+      ['max', '16.0 ms'],
+      ['rows', '2.3'],
     ]);
   });
 
