@@ -72,19 +72,19 @@ function ElementCell({ el }: Readonly<{ el: ElementRow }>) {
     <Table.Cell row gap={14}>
       <ElementPoster el={el} width={32} height={46} />
       <Box flex minW={0}>
-        <Row gap={10}>
-          <Box shrink={1} minW={0}>
-            <Text variant="label" lines={1}>
-              {el.title}
-            </Text>
-          </Box>
+        <Text variant="label" lines={1}>
+          {el.title}
+        </Text>
+        <Row gap={8} align="center" mt={3} minW={0}>
           <Pill ink={km.color} bg={km.bg} variant="overline">
             {t(`pipeline.type.${km.typeKey}`)}
           </Pill>
+          <Box shrink={1} minW={0}>
+            <Text variant="meta" color={line.color} lines={1}>
+              {line.text}
+            </Text>
+          </Box>
         </Row>
-        <Text variant="meta" color={line.color} lines={1} mt={3}>
-          {line.text}
-        </Text>
       </Box>
     </Table.Cell>
   );

@@ -6,7 +6,9 @@ import { View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
 import { Text } from '#ui/components/atoms/text';
-import { onScreen } from '#ui/testing';
+import { breakpoint } from '#ui/core/tokens';
+import { declared, onScreen } from '#ui/testing';
+import { createStyleTestHost } from '#ui/testing-style';
 import { PageHeader } from './page-header.component';
 
 const render = (ui: ReactElement) => renderRaw(onScreen(ui));
@@ -18,7 +20,12 @@ const markup = (ui: ReactElement): string => {
   return html;
 };
 
-afterEach(cleanup);
+const styleHost = createStyleTestHost();
+
+afterEach(() => {
+  cleanup();
+  styleHost.pinDesignWidth();
+});
 
 describe('a header written with nothing but a title', () => {
   it('draws the title column and no other band', () => {
@@ -123,6 +130,27 @@ describe('PageHeader.Actions', () => {
     expect(rendered.compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     fireEvent.click(rendered);
     expect(back).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('PageHeader.Actions where they wrap', () => {
+  it.each([
+    [breakpoint.md, 'auto'],
+    [390, '0px'],
+  ])('at %s px wide, keeps a start margin of %s', (width, margin) => {
+    styleHost.pinDesignWidth(width);
+
+    styleHost.render(
+      <PageHeader.Root>
+        <PageHeader.Title>Mises a jour du serveur</PageHeader.Title>
+        <PageHeader.Actions>
+          <Text>Rechercher</Text>
+        </PageHeader.Actions>
+      </PageHeader.Root>,
+    );
+
+    const actions = screen.getByText('Rechercher').parentElement ?? document.body;
+    expect(declared(actions, 'margin-left')).toBe(margin);
   });
 });
 
