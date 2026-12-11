@@ -976,7 +976,6 @@
     "packages/cli/src/commands/create.ts": 1,
     "packages/cli/src/commands/release.ts": 2,
     "packages/cli/src/commands/serve.ts": 1,
-    "packages/cli/src/fe/build.ts": 1,
     "packages/cli/src/fe/remote-plugin.ts": 2,
     "packages/cli/src/scaffold/plan.ts": 1,
     "packages/client/src/api/accounts/client.ts": 1,

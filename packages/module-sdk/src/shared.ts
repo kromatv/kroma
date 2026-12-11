@@ -72,6 +72,14 @@ export const SHARED_GLOBAL = '__KROMA_SHARED__';
 export const REMOTE_ENTRY = 'remoteEntry.js';
 export const REMOTE_STYLES = 'style.css';
 
+/** Beside the entry, written by the build: the whole frontend as one plain
+ *  script, for a host that cannot import a URL (React Native's Hermes). It holds
+ *  no `import`, `export`, `import()` or `import.meta`, no stylesheet and no
+ *  other chunk. The host fills `SHARED_GLOBAL` with every shared module, then
+ *  evaluates it as the body of `new Function('module', 'exports', source)` and
+ *  reads the `KromaModule` from `module.exports.default`. */
+export const NATIVE_ENTRY = 'native.js';
+
 /** Beside the entry, written by the build: what the entry and every chunk it
  *  imports statically read from the host as they evaluate, as
  *  `{ [specifier]: names }`. A host hands over just those before it imports the
@@ -91,8 +99,18 @@ export const WHOLE_NAMESPACE = '*';
  *  list named, every file of the bundle is immutable; without one, the entry
  *  revalidates on every load. */
 export function remoteEntryUrl(baseUrl: string, id: string, revision?: string): string {
+  return `${bundleUrl(baseUrl, id, revision)}/${REMOTE_ENTRY}`;
+}
+
+/** Where the server serves a module's `NATIVE_ENTRY`, beside the remote entry
+ *  and under the same revision rule. */
+export function nativeEntryUrl(baseUrl: string, id: string, revision?: string): string {
+  return `${bundleUrl(baseUrl, id, revision)}/${NATIVE_ENTRY}`;
+}
+
+function bundleUrl(baseUrl: string, id: string, revision?: string): string {
   const pinned = revision ? `@${encodeURIComponent(revision)}` : '';
-  return `${baseUrl}/modules/${encodeURIComponent(id)}${pinned}/${REMOTE_ENTRY}`;
+  return `${baseUrl}/modules/${encodeURIComponent(id)}${pinned}`;
 }
 
 /** Where the server serves a module's `REMOTE_SHARED`. */

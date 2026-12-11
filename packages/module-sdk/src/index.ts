@@ -72,6 +72,8 @@ export {
 export type { SharedModule } from './shared';
 export {
   HOT_EVENT,
+  NATIVE_ENTRY,
+  nativeEntryUrl,
   PUBLIC_NAME,
   REMOTE_ENTRY,
   REMOTE_SHARED,

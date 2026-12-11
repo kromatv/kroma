@@ -14,12 +14,18 @@ import { init, parse } from 'es-module-lexer';
 import MagicString from 'magic-string';
 import type { Plugin, Rolldown } from 'vite';
 import { fieldsOf, namesTaken, takeBraces, takeNamespace } from './import-clause';
+import { kromaNative } from './native-plugin';
+
+/** Who loads a build: the web client by `import()`, or a native host by
+ *  evaluating one script. */
+export type FrontendTarget = 'web' | 'native';
 
 export interface RemoteOptions {
   /** The file whose default export is the `KromaModule`. */
   entry: string;
   manifestPath: string;
   localesDir: string;
+  target?: FrontendTarget;
 }
 
 const HELPER = 'virtual:kroma-shared';
@@ -143,6 +149,10 @@ function entryReads(
   );
 }
 
+function targetPlugins(options: RemoteOptions): Plugin[] {
+  return options.target === 'native' ? [kromaNative()] : [];
+}
+
 function byCodeUnit(a: string, b: string): number {
   if (a === b) {
     return 0;
@@ -159,7 +169,9 @@ function byCodeUnit(a: string, b: string): number {
  * rewrites every import of a package the host provides into a read from the
  * host's global, so the bundle carries none of them and one React, one design
  * system and one query cache live on the page, and writes `REMOTE_SHARED`
- * beside the entry: the part of that global the entry reads as it loads.
+ * beside the entry: the part of that global the entry reads as it loads. A
+ * `native` target adds `kromaNative`, and its build writes neither that file
+ * nor the stylesheet link, which belong to the remote entry.
  */
 export function kromaRemote(options: RemoteOptions): Plugin[] {
   const reads = new Map<string, Reads>();
@@ -281,5 +293,5 @@ export function kromaRemote(options: RemoteOptions): Plugin[] {
     },
   };
 
-  return [manifest, shared];
+  return [manifest, shared, ...targetPlugins(options)];
 }

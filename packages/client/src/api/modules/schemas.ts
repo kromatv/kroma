@@ -54,10 +54,13 @@ export type EntryReads = z.infer<typeof EntryReads>;
 /** A module's frontend as its installed bundle carries it. `revision` moves with
  * every byte under the bundle's `fe/`, so a URL that carries it never goes
  * stale. `shared` is absent when the build declared nothing, and the host then
- * hands the entry every shared module. */
+ * hands the entry every shared module. `native` is true when the bundle also
+ * carries `native.js`, the one script a host that cannot import a URL
+ * evaluates; a bundle without one, or a server that predates it, names none. */
 export const ModuleFrontend = z.object({
   revision: z.string().regex(/^[0-9a-f]{8,64}$/),
   shared: EntryReads.optional(),
+  native: z.boolean().optional().catch(undefined),
 });
 export type ModuleFrontend = z.infer<typeof ModuleFrontend>;
 

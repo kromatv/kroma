@@ -40,7 +40,8 @@ tv.acme.notes/
 `kroma build` compiles the server crate to a WebAssembly component
 (`wasm32-wasip2`, the `release-kmod` profile), builds the frontend into `fe/` (a
 bundle that takes React, the design system and the SDK from the host at load
-time, so a page renders inside the host's theme with one React on the page), and
+time, so a page renders inside the host's theme with one React on the page, and
+`native.js`, the same frontend as one script for a host that runs it natively), and
 packs `module.json` + `module.wasm` + the icon + `fe/` + `locales/` into a zstd tar. The same
 `<id>.kmod` installs on every platform a server runs on.
 

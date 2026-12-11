@@ -22,6 +22,7 @@ function fixture(): PackInput {
   writeFileSync(join(dir, 'icon.svg'), '<svg/>');
   writeFileSync(join(dir, 'kroma-module-notes.wasm'), '\0asm component');
   writeFileSync(join(dir, 'fe', 'remoteEntry.js'), 'export default 1;');
+  writeFileSync(join(dir, 'fe', 'native.js'), 'exports.default = 1;');
   const project: Project = { dir, manifest, server: null, ui: null };
   return {
     project,
@@ -92,7 +93,7 @@ describe('packBundle', () => {
     expect(carried.engines).toEqual({ server: '>=0.1.40' });
   });
 
-  it('holds the manifest, the component, the icon and the frontend', () => {
+  it('holds the manifest, the component, the icon and the frontend, native script included', () => {
     const input = fixture();
 
     const packed = packBundle(input);
@@ -100,6 +101,7 @@ describe('packBundle', () => {
     expect(packed.file).toBe('tv.kroma.notes.kmod');
     expect(tarNames(toTar(bytesOf(packed.path)))).toEqual([
       'fe/',
+      'fe/native.js',
       'fe/remoteEntry.js',
       'icon.svg',
       'module.json',
@@ -252,6 +254,7 @@ describe('packForDev', () => {
     expect(existsSync(`${packed.path}.tarsha`)).toBe(false);
     expect(tarNames(toTar(bytesOf(packed.path)))).toEqual([
       'fe/',
+      'fe/native.js',
       'fe/remoteEntry.js',
       'icon.svg',
       'module.json',
