@@ -7,6 +7,7 @@ import { StopStreamModal } from '#admin/dashboard-now-playing.component';
 import { ScheduleModal } from '#admin/jobs-schedule.component';
 import { AddLibraryModal, ManageLibraryModal } from '#admin/libraries-modals.component';
 import { ReportDrawer } from '#admin/report-drawer.component';
+import { PipelineDrawer } from '#admin/pipeline-drawer.component';
 import { ApproveJoinModal } from '#admin/users-approve-modal.component';
 import { EditUserModal } from '#admin/users-edit-modal.component';
 import { InviteModal } from '#admin/users-invite-modal.component';
@@ -52,6 +53,7 @@ export function ConsoleModalHosts() {
     <>
       <StopStreamModal />
       <ReportDrawer />
+      <PipelineDrawer />
       <EditUserModal />
       <ApproveJoinModal />
       <InviteModal />

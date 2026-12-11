@@ -109,7 +109,6 @@
         "clients/web/src/features/admin/network-rule-dialog.component.tsx",
         "clients/web/src/features/admin/network-rule-editor.component.tsx",
         "clients/web/src/features/admin/network.component.tsx",
-        "clients/web/src/features/admin/pipeline.component.tsx",
         "clients/web/src/features/admin/request-detail.component.tsx",
         "clients/web/src/features/admin/request-new-dialog.component.tsx",
         "clients/web/src/features/admin/request-row.component.tsx",
@@ -778,12 +777,6 @@
         "clients/web/src/features/admin/network-rule-table.component.tsx",
         "clients/web/src/features/admin/network-rules.ts",
         "clients/web/src/features/admin/network.component.tsx",
-        "clients/web/src/features/admin/pipeline-actions.ts",
-        "clients/web/src/features/admin/pipeline-drawer.component.tsx",
-        "clients/web/src/features/admin/pipeline-filters.component.tsx",
-        "clients/web/src/features/admin/pipeline-footer.component.tsx",
-        "clients/web/src/features/admin/pipeline-row.component.tsx",
-        "clients/web/src/features/admin/pipeline.component.tsx",
         "clients/web/src/features/admin/request-cards.component.tsx",
         "clients/web/src/features/admin/request-detail.component.tsx",
         "clients/web/src/features/admin/request-new-dialog.component.tsx",
@@ -2365,7 +2358,6 @@
         "clients/mobile/src/lib/session/boot.hook.ts",
         "clients/mobile/src/player/engine/engine.hook.ts",
         "clients/mobile/src/player/heartbeat.ts",
-        "clients/web/src/features/admin/pipeline-actions.ts",
         "clients/web/src/features/notifications/use-notifications.ts",
         "clients/web/src/features/playback/use-stream-probe.hook.ts",
         "clients/web/src/features/playback/use-web-controller.hook.ts",
@@ -2417,7 +2409,6 @@
       "files": [
         "clients/mobile/src/player/player-body.component.tsx",
         "clients/web/src/features/accounts/account/account-page.component.tsx",
-        "clients/web/src/features/admin/pipeline-actions.ts",
         "clients/web/src/features/notifications/use-notifications.ts",
         "clients/web/src/features/playback/use-web-subtitles.hook.ts",
         "clients/web/src/features/releases/use-mark-release-seen.hook.ts",
@@ -2709,7 +2700,6 @@
         "clients/web/src/features/admin/monitoring-toolbar.component.tsx",
         "clients/web/src/features/admin/network-flow-table.test.tsx",
         "clients/web/src/features/admin/network.component.tsx",
-        "clients/web/src/features/admin/pipeline-actions.test.ts",
         "clients/web/src/features/admin/request-cards.component.tsx",
         "clients/web/src/features/admin/search-select.component.tsx",
         "clients/web/src/features/admin/sign-in-form.ts",
@@ -3545,12 +3535,6 @@
       }
     },
     {
-      "files": ["clients/web/src/features/admin/pipeline.component.tsx"],
-      "rules": {
-        "typescript/no-misused-promises": "off"
-      }
-    },
-    {
       "files": [
         "clients/web/src/features/admin/module-api.ts",
         "packages/i18n-devtools/src/overlay/probe.test.ts"
@@ -3589,7 +3573,6 @@
     },
     {
       "files": [
-        "clients/web/src/features/admin/pipeline-drawer.component.tsx",
         "clients/web/src/features/catalog/report-dialog.component.tsx",
         "packages/i18n/src/i18n.ts",
         "packages/i18n/src/store.ts"
@@ -3821,7 +3804,6 @@
         "clients/web/src/features/admin/module-refusal.test.ts",
         "clients/web/src/features/admin/monitoring-toolbar.component.tsx",
         "clients/web/src/features/admin/network-flow-table.test.tsx",
-        "clients/web/src/features/admin/pipeline-actions.test.ts",
         "clients/web/src/features/admin/search-select.component.tsx",
         "clients/web/src/features/admin/sign-in-form.ts",
         "clients/web/src/features/admin/sign-in.component.tsx",
@@ -4532,7 +4514,6 @@
       "files": [
         "clients/mobile/src/app/sign-in.tsx",
         "clients/mobile/src/player/heartbeat.ts",
-        "clients/web/src/features/admin/pipeline-actions.ts",
         "packages/i18n/src/define.ts",
         "packages/i18n/src/react/provider.component.tsx",
         "packages/i18n/vite/usage.ts",

@@ -5,14 +5,12 @@ import { InstallModal } from '#web/features/admin/module-install.component';
 import { PermissionsSheet } from '#web/features/admin/module-permissions-sheet.component';
 import { UploadConsentModal } from '#web/features/admin/module-upload-consent.component';
 import { RegistriesDrawer } from '#web/features/admin/module-registries.component';
-import { PipelineDrawer } from '#web/features/admin/pipeline-drawer.component';
 import { MediaInfoModal } from '#web/shared/ui/media-info-modal.component';
 
 export function AdminModalHosts() {
   return (
     <>
       <ConsoleModalHosts />
-      <PipelineDrawer />
       <InstallModal />
       <UploadConsentModal />
       <PermissionsSheet />

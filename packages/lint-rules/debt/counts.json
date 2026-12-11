@@ -107,7 +107,6 @@
     "clients/web/src/features/admin/network-rule-dialog.component.tsx": 1,
     "clients/web/src/features/admin/network-rule-editor.component.tsx": 1,
     "clients/web/src/features/admin/network.component.tsx": 1,
-    "clients/web/src/features/admin/pipeline.component.tsx": 1,
     "clients/web/src/features/admin/request-detail.component.tsx": 1,
     "clients/web/src/features/admin/request-new-dialog.component.tsx": 2,
     "clients/web/src/features/admin/request-row.component.tsx": 1,
@@ -761,12 +760,6 @@
     "clients/web/src/features/admin/network-rule-table.component.tsx": 2,
     "clients/web/src/features/admin/network-rules.ts": 1,
     "clients/web/src/features/admin/network.component.tsx": 1,
-    "clients/web/src/features/admin/pipeline-actions.ts": 1,
-    "clients/web/src/features/admin/pipeline-drawer.component.tsx": 2,
-    "clients/web/src/features/admin/pipeline-filters.component.tsx": 1,
-    "clients/web/src/features/admin/pipeline-footer.component.tsx": 1,
-    "clients/web/src/features/admin/pipeline-row.component.tsx": 3,
-    "clients/web/src/features/admin/pipeline.component.tsx": 1,
     "clients/web/src/features/admin/request-cards.component.tsx": 3,
     "clients/web/src/features/admin/request-detail.component.tsx": 1,
     "clients/web/src/features/admin/request-new-dialog.component.tsx": 3,
@@ -2270,7 +2263,6 @@
     "clients/mobile/src/lib/session/boot.hook.ts": 1,
     "clients/mobile/src/player/engine/engine.hook.ts": 1,
     "clients/mobile/src/player/heartbeat.ts": 2,
-    "clients/web/src/features/admin/pipeline-actions.ts": 1,
     "clients/web/src/features/notifications/use-notifications.ts": 3,
     "clients/web/src/features/playback/use-stream-probe.hook.ts": 1,
     "clients/web/src/features/playback/use-web-controller.hook.ts": 1,
@@ -2312,7 +2304,6 @@
   "react/exhaustive-effect-dependencies": {
     "clients/mobile/src/player/player-body.component.tsx": 1,
     "clients/web/src/features/accounts/account/account-page.component.tsx": 1,
-    "clients/web/src/features/admin/pipeline-actions.ts": 1,
     "clients/web/src/features/notifications/use-notifications.ts": 1,
     "clients/web/src/features/playback/use-web-subtitles.hook.ts": 1,
     "clients/web/src/features/releases/use-mark-release-seen.hook.ts": 1,
@@ -2546,7 +2537,6 @@
     "clients/web/src/features/admin/monitoring-toolbar.component.tsx": 1,
     "clients/web/src/features/admin/network-flow-table.test.tsx": 1,
     "clients/web/src/features/admin/network.component.tsx": 1,
-    "clients/web/src/features/admin/pipeline-actions.test.ts": 3,
     "clients/web/src/features/admin/request-cards.component.tsx": 1,
     "clients/web/src/features/admin/search-select.component.tsx": 2,
     "clients/web/src/features/admin/sign-in-form.ts": 1,
@@ -3354,9 +3344,6 @@
     "clients/web/src/sw.fixture.ts": 1,
     "packages/bundler/src/deep-tier.test.ts": 1
   },
-  "typescript/no-misused-promises": {
-    "clients/web/src/features/admin/pipeline.component.tsx": 1
-  },
   "typescript/no-misused-spread": {
     "clients/web/src/features/admin/module-api.ts": 1,
     "packages/i18n-devtools/src/overlay/probe.test.ts": 4
@@ -3383,7 +3370,6 @@
     "packages/ui/src/lib/native-focus.ts": 1
   },
   "typescript/no-unnecessary-type-arguments": {
-    "clients/web/src/features/admin/pipeline-drawer.component.tsx": 1,
     "clients/web/src/features/catalog/report-dialog.component.tsx": 1,
     "packages/i18n/src/i18n.ts": 2,
     "packages/i18n/src/store.ts": 2
@@ -3595,7 +3581,6 @@
     "clients/web/src/features/admin/module-refusal.test.ts": 1,
     "clients/web/src/features/admin/monitoring-toolbar.component.tsx": 1,
     "clients/web/src/features/admin/network-flow-table.test.tsx": 1,
-    "clients/web/src/features/admin/pipeline-actions.test.ts": 2,
     "clients/web/src/features/admin/search-select.component.tsx": 1,
     "clients/web/src/features/admin/sign-in-form.ts": 1,
     "clients/web/src/features/admin/sign-in.component.tsx": 1,
@@ -4290,7 +4275,6 @@
   "typescript/unbound-method": {
     "clients/mobile/src/app/sign-in.tsx": 1,
     "clients/mobile/src/player/heartbeat.ts": 1,
-    "clients/web/src/features/admin/pipeline-actions.ts": 1,
     "packages/i18n/src/define.ts": 3,
     "packages/i18n/src/react/provider.component.tsx": 3,
     "packages/i18n/vite/usage.ts": 1,
