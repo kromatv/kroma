@@ -2,9 +2,10 @@ import { KromaEvents } from '@kromatv/client/events';
 import type { Category, JobInfo } from '@kromatv/client/jobs';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, EmptyState, PageHeader, Section, TableSkeleton } from '@kromatv/ui/kit';
+import { Box, EmptyState, Section, TableSkeleton } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
 import { CapGate } from '#admin/cap-gate.component';
+import { ConsoleHeader } from '#admin/console-header.component';
 import { JobCard, type JobProgressCount } from '#admin/jobs-card.component';
 import { RealtimeBadge } from '#admin/realtime-badge.component';
 
@@ -91,13 +92,11 @@ export function JobsScreen() {
   const t = useT();
   return (
     <>
-      <PageHeader.Root>
-        <PageHeader.Title>{t('admin.jobsTitle')}</PageHeader.Title>
-        <PageHeader.Subtitle>{t('admin.jobsSub')}</PageHeader.Subtitle>
-        <PageHeader.Actions>
-          <RealtimeBadge />
-        </PageHeader.Actions>
-      </PageHeader.Root>
+      <ConsoleHeader
+        title={t('admin.jobsTitle')}
+        subtitle={t('admin.jobsSub')}
+        aside={<RealtimeBadge />}
+      />
       <CapGate cap="settings.manage">
         <JobList />
       </CapGate>

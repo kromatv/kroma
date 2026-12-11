@@ -5,6 +5,7 @@ import { useAdminHost } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { Avatar, Chip, Row, Select } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
+import { FilterTrigger } from '#admin/filter-trigger.component';
 import {
   EVERY_WINDOW,
   HISTORY_RANGES,
@@ -53,7 +54,7 @@ function IdFilter<Id extends string>({
   };
   return (
     <Select.Root label={label} value={value ?? ANY_ID} onValueChange={pick}>
-      <Select.Trigger />
+      <FilterTrigger />
       <Select.Item value={ANY_ID} label={anyLabel} />
       {options.map((option) => (
         <Select.Item key={option.id} value={option.id} label={option.name}>
@@ -113,7 +114,7 @@ function RangeFilter({
     narrow({ range: next !== EVERY_WINDOW && isHistoryRange(next) ? next : undefined });
   return (
     <Select.Root label={t('admin.colWhen')} value={value ?? EVERY_WINDOW} onValueChange={pick}>
-      <Select.Trigger />
+      <FilterTrigger />
       {HISTORY_RANGES.map((option) => (
         <Select.Item key={option.value} value={option.value} label={t(RANGE_LABEL[option.value])} />
       ))}

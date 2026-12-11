@@ -118,7 +118,7 @@ function SettingsViewInner({ view, titleKey, subtitleKey, embedded }: Readonly<S
         {groups.map((g) => (
           <Surface key={g.title} pad="none" overflow="hidden">
             <Box px={22} py={17} gap={3}>
-              <Text variant="title">{g.title}</Text>
+              <Text variant="h2">{g.title}</Text>
               {g.desc ? (
                 <Text variant="meta" color="textDim">
                   {g.desc}

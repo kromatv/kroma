@@ -24,7 +24,7 @@ export function DeliveryLog({ deliveries, pending = false }: Readonly<DeliveryLo
 
   if (deliveries.length === 0) {
     return (
-      <EmptyState.Root size="sm" layout="fill" icon="bell-off">
+      <EmptyState.Root size="sm" icon="bell-off">
         <EmptyState.Title>{t('notifications.deliveriesEmpty')}</EmptyState.Title>
         <EmptyState.Hint>{t('notifications.deliveriesEmptyHint')}</EmptyState.Hint>
       </EmptyState.Root>

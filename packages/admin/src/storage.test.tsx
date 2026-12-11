@@ -2,7 +2,7 @@
 
 import { User } from '@kromatv/client/accounts';
 import { ConfirmHost, KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost } from '@kromatv/ui/testing';
+import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { answeringClient, ConsoleStage, measureEveryBox } from '#admin/console.fixture';
@@ -149,5 +149,23 @@ describe('the storage page', () => {
     press(screen.getByRole('option', { name: /120/ }));
 
     await waitFor(() => expect(asked(heard, 'PUT /admin/settings')).toBe(1));
+  });
+});
+
+describe('the storage page on a phone', () => {
+  afterEach(() => {
+    windowWidth(0);
+  });
+
+  it('lays the figures two to a line, each unit under its number', async () => {
+    windowWidth(390);
+    storage();
+    await screen.findByText('Media');
+
+    measureEveryBox(document, 358);
+    const cell = screen.getByText('Total capacity').parentElement?.parentElement;
+
+    expect(cell ? getComputedStyle(cell).width : '').toBe('173px');
+    expect(screen.getByText('84%').parentElement).toBe(screen.getByText('Used').parentElement);
   });
 });

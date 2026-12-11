@@ -8,6 +8,15 @@ const sDefinition = styles({ minW: { minWidth: 0 }, desc: { mt: 3 }, saved: { mt
 
 const WIDE: ReadonlySet<string> = new Set(['text', 'secret', 'password']);
 
+type Align = 'stretch' | 'flex-start' | 'center';
+
+function alignOf(kind: string): Align | { base: Align; md: Align } {
+  if (kind === 'toggle') {
+    return 'center';
+  }
+  return { base: WIDE.has(kind) ? 'stretch' : 'flex-start', md: 'center' };
+}
+
 function RowLabel({ row }: Readonly<{ row: SettingRow }>) {
   const s = useStyles(sDefinition);
   const t = useT();
@@ -36,11 +45,10 @@ export const Row = memo(function Row({
   onChange,
 }: Readonly<{ row: SettingRow; onChange: (key: string, v: unknown) => void }>) {
   const change = (v: unknown) => onChange(row.key, v);
-  const wide = WIDE.has(row.kind);
   return (
     <Box
-      row={wide ? { base: false, md: true } : true}
-      align={wide ? { base: 'stretch', md: 'center' } : 'center'}
+      row={row.kind === 'toggle' ? true : { base: false, md: true }}
+      align={alignOf(row.kind)}
       justify="space-between"
       gap={{ base: 12, md: 20 }}
       px={22}

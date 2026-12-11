@@ -3,8 +3,9 @@
 import { UserId } from '@kromatv/client/accounts';
 import type { AdminUser } from '@kromatv/client/admin';
 import { LibraryId } from '@kromatv/client/media';
+import { windowWidth } from '@kromatv/ui/testing';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ConsoleStage } from '#admin/console.fixture';
 import { HistoryFilters } from '#admin/history-filters.component';
 import type { HistorySearch } from '#admin/history-query';
@@ -111,5 +112,29 @@ describe("the watch history's filters", () => {
       range: '7d',
       page: 1,
     });
+  });
+});
+
+describe("the watch history's filters on a phone", () => {
+  afterEach(() => {
+    windowWidth(0);
+  });
+
+  it('widen to fill their line, so the row wraps into even lines', () => {
+    windowWidth(390);
+
+    mount({});
+
+    const grows = screen.getAllByRole('combobox').map((one) => getComputedStyle(one).flexGrow);
+    expect(grows).toEqual(['1', '1', '1']);
+  });
+
+  it('keep their own width at desk width', () => {
+    windowWidth(1200);
+
+    mount({});
+
+    const grows = screen.getAllByRole('combobox').map((one) => getComputedStyle(one).flexGrow);
+    expect(grows).not.toContain('1');
   });
 });

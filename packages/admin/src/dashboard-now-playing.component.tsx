@@ -129,7 +129,7 @@ export function NowPlayingCard({
         >
           <Box flex minW={0}>
             <Box row={{ base: false, md: true }} gap={10}>
-              <Text variant="title" accessibilityRole="header" lines={1} shrink={1} minW={0}>
+              <Text variant="h2" accessibilityRole="header" lines={1} shrink={1} minW={0}>
                 {s.showTitle ?? s.title}
               </Text>
               <Row gap={6} shrink={0}>

@@ -3,9 +3,10 @@ import type { Invite } from '@kromatv/client/accounts';
 import { takeKidsProfileAsk } from '@kromatv/core';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Button, Grid, PageHeader, Section, StatCard } from '@kromatv/ui/kit';
+import { Box, Button, PageHeader, Section } from '@kromatv/ui/kit';
 import { useEffect } from 'react';
 import { CapGate } from '#admin/cap-gate.component';
+import { StatGrid } from '#admin/stat-grid.component';
 import { EditUserModal } from '#admin/users-edit-modal.component';
 import { InviteModal } from '#admin/users-invite-modal.component';
 import { JoinRequests } from '#admin/users-join-requests.component';
@@ -53,24 +54,23 @@ function UsersStats({
   const online = users.filter((u) => u.online).length;
   return (
     <Box mt={24}>
-      <Grid min={200} gap={16}>
-        <StatCard.Root>
-          <StatCard.Label>{t('admin.statUsers')}</StatCard.Label>
-          <StatCard.Value unit={t('admin.statAccounts')}>{users.length}</StatCard.Value>
-        </StatCard.Root>
-        <StatCard.Root>
-          <StatCard.Label>{t('admin.statOnline')}</StatCard.Label>
-          <StatCard.Value unit={t('admin.statNow')} color="success">
-            {online}
-          </StatCard.Value>
-        </StatCard.Root>
-        <StatCard.Root>
-          <StatCard.Label>{t('admin.statInvites')}</StatCard.Label>
-          <StatCard.Value unit={t('admin.statPending')} color="accent">
-            {invites}
-          </StatCard.Value>
-        </StatCard.Root>
-      </Grid>
+      <StatGrid
+        stats={[
+          { labelKey: 'admin.statUsers', value: users.length, unit: t('admin.statAccounts') },
+          {
+            labelKey: 'admin.statOnline',
+            value: online,
+            unit: t('admin.statNow'),
+            color: 'success',
+          },
+          {
+            labelKey: 'admin.statInvites',
+            value: invites,
+            unit: t('admin.statPending'),
+            color: 'accent',
+          },
+        ]}
+      />
     </Box>
   );
 }
