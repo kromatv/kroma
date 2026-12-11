@@ -2,7 +2,9 @@ import type { User } from '@kromatv/client/accounts';
 import { createQueryClient } from '@kromatv/client/query';
 import { AdminHostProvider } from '@kromatv/module-sdk';
 import { I18nProvider } from '@kromatv/ui';
+import { layout } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act } from '@testing-library/react';
 import { type ReactNode, useMemo, useState } from 'react';
 import { View, type ViewProps } from 'react-native';
 import {
@@ -124,4 +126,16 @@ export function ConsoleStage({
       </AdminHostProvider>
     </QueryClientProvider>
   );
+}
+
+/** Gives every box under `page` a 1000 x 600 size, as a first layout pass
+ *  would, so what waits on its own measure (a kit `Grid`) draws its cells. */
+export function measureEveryBox(page: ParentNode) {
+  act(() => {
+    for (const node of page.querySelectorAll('*')) {
+      if (Reflect.get(node, '__reactLayoutHandler')) {
+        layout(node, { width: 1000, height: 600 });
+      }
+    }
+  });
 }

@@ -7,7 +7,7 @@ import { DestinationTable } from '#web/features/admin/network-destination-table.
 import { groupByHost, type SummaryWindow } from '#web/features/admin/network-host-groups';
 import { useHostRule } from '#web/features/admin/network-host-rule.hook';
 import { NetworkLoadFailed } from '#web/features/admin/network-load-failed.component';
-import { NetworkStatGrid } from '#web/features/admin/network-stat-grid.component';
+import { StatGrid } from '@kromatv/admin';
 import { WindowSelect } from '#web/features/admin/network-window-select.component';
 import { useAuth } from '#web/shared/lib/auth';
 import { TableSkeleton } from '#web/shared/ui';
@@ -18,7 +18,7 @@ function Totals({ summary }: Readonly<{ summary: NetworkSummary }>) {
   const fmt = useFormat();
   const { totals } = summary;
   return (
-    <NetworkStatGrid
+    <StatGrid
       stats={[
         { labelKey: 'network.statFlows', value: totals.flows },
         {
