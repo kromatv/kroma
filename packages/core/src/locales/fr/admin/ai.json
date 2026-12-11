@@ -38,7 +38,6 @@
   "admin.aiRequired": "requis",
   "admin.aiSaved": "Enregistré",
   "admin.aiSaving": "Enregistrement en cours…",
-  "admin.aiSearchModels": "Rechercher un modèle…",
   "admin.aiSection": "Intelligence (IA)",
   "admin.aiSectionDesc": "Modèle de langage pour les sections personnalisées et les profils de goût.",
   "admin.aiSetDefault": "Utiliser par défaut",

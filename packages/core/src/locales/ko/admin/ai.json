@@ -37,7 +37,6 @@
   "admin.aiRequired": "필수",
   "admin.aiSaved": "저장됨",
   "admin.aiSaving": "저장하는 중…",
-  "admin.aiSearchModels": "모델 검색…",
   "admin.aiSection": "인텔리전스(AI)",
   "admin.aiSectionDesc": "맞춤 섹션과 취향 프로필에 사용할 언어 모델입니다.",
   "admin.aiSetDefault": "기본으로 설정",

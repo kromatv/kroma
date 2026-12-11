@@ -134,10 +134,15 @@ every page of the server console your account may open, grouped as on the web.
   its treatments, starting with those that need attention. Narrow it by state
   or kind, search it, tap a title to run one treatment again or reprocess it,
   or pause every treatment at once.
+- **AI** turns on the language model behind the personalized home sections and
+  taste profiles, and holds the providers it can use: add one, choose its kind,
+  address, key and model, test it, and pick the default. Tap **Load models** to
+  choose from the models the provider offers. Nothing changes until you tap
+  **Save**.
 
-Pull down on any of these pages to refresh it, except General and Transcoding,
-which read the server's settings when you open them, and Logs, which refreshes
-on its own every few seconds. A page the app does not have yet opens that page
+Pull down on any of these pages to refresh it, except General, Transcoding and
+AI, which read the server's settings when you open them, and Logs, which
+refreshes on its own every few seconds. A page the app does not have yet opens that page
 of the server in the browser.
 
 ## Next steps

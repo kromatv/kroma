@@ -37,7 +37,6 @@
   "admin.aiRequired": "必填",
   "admin.aiSaved": "已保存",
   "admin.aiSaving": "正在保存…",
-  "admin.aiSearchModels": "搜索模型…",
   "admin.aiSection": "智能（AI）",
   "admin.aiSectionDesc": "用于个性化栏目和观看偏好的语言模型。",
   "admin.aiSetDefault": "设为默认",

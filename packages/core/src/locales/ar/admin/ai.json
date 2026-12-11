@@ -42,7 +42,6 @@
   "admin.aiRequired": "مطلوب",
   "admin.aiSaved": "تم الحفظ",
   "admin.aiSaving": "جارٍ الحفظ…",
-  "admin.aiSearchModels": "البحث في النماذج…",
   "admin.aiSection": "الذكاء الاصطناعي",
   "admin.aiSectionDesc": "نموذج لغوي للأقسام المخصصة وملفات الذوق.",
   "admin.aiSetDefault": "تعيين كافتراضي",

@@ -4,6 +4,7 @@ import { adminDestination } from '#mobile/lib/admin-routes';
 
 const SERVER = 'https://media.example';
 const OWN_SCREENS: AdminPath[] = [
+  '/admin/ai',
   '/admin/backup',
   '/admin/general',
   '/admin/jobs',
