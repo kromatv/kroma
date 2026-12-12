@@ -20,7 +20,12 @@ import {
   useSidebarRoot,
 } from './sidebar-context';
 import { Actions, Leading, Trailing } from './sidebar-faces.component';
-import { RAIL_LINES, type SidebarRowSlots, sidebarRowVariants } from './sidebar-variants';
+import {
+  RAIL_LINES,
+  type SidebarFold,
+  type SidebarRowSlots,
+  sidebarRowVariants,
+} from './sidebar-variants';
 
 interface SidebarItemProps {
   /** The glyph at the head of the row, and what the row shows while the
@@ -197,29 +202,56 @@ function Control({ delegate, faces, name, ...row }: Readonly<ControlProps>) {
   );
 }
 
-function Row({ children, label, ...row }: Readonly<RowProps>) {
-  const s = useStyles(sDefinition);
-  const { icons, rail } = useSidebarAside('Item');
-  const delegate = delegateOf(row.asChild, children);
-  const [actions, faces] = sortParts(delegate.content, Actions);
-  const name = label ?? nameOf(faces);
-  const beside = actions.length > 0 && !icons;
-  const style = beside ? s.grow : undefined;
-  const ref = useShownWhileCurrent(row);
-  const control = (
-    <Control {...row} ref={ref} delegate={delegate} faces={faces} name={name} style={style} />
-  );
-  if (icons && !rail) {
-    return <Tipped name={name}>{control}</Tipped>;
+type Placement = 'alone' | 'tipped' | 'beside';
+
+function placementOf(fold: SidebarFold, actions: readonly ReactNode[]): Placement {
+  if (fold === 'none') {
+    return actions.length > 0 ? 'beside' : 'alone';
   }
-  if (!beside) {
-    return control;
+  return fold === 'icons' ? 'tipped' : 'alone';
+}
+
+interface PlacedProps {
+  placement: Placement;
+  name: string | undefined;
+  actions: readonly ReactNode[];
+  children: ReactNode;
+}
+
+function Placed({ placement, name, actions, children }: Readonly<PlacedProps>) {
+  const s = useStyles(sDefinition);
+  if (placement === 'tipped') {
+    return <Tipped name={name}>{children}</Tipped>;
+  }
+  if (placement === 'alone') {
+    return children;
   }
   return (
     <FocusRegion style={s.line}>
-      {control}
+      {children}
       {actions}
     </FocusRegion>
+  );
+}
+
+function Row({ children, label, ...row }: Readonly<RowProps>) {
+  const s = useStyles(sDefinition);
+  const delegate = delegateOf(row.asChild, children);
+  const [actions, faces] = sortParts(delegate.content, Actions);
+  const name = label ?? nameOf(faces);
+  const placement = placementOf(foldOf(useSidebarAside('Item')), actions);
+  const ref = useShownWhileCurrent(row);
+  return (
+    <Placed placement={placement} name={name} actions={actions}>
+      <Control
+        {...row}
+        ref={ref}
+        delegate={delegate}
+        faces={faces}
+        name={name}
+        style={placement === 'beside' ? s.grow : undefined}
+      />
+    </Placed>
   );
 }
 
