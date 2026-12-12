@@ -2,13 +2,13 @@ import type { KromaClient } from '@kromatv/client';
 import { ItemId, type SectionItem, ShowId } from '@kromatv/client/media';
 import { Box } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
-import { useWindowDimensions } from 'react-native';
 import { MediaRail, sectionCard } from '#mobile/components/cards';
 import { SectionTitle } from '#mobile/components/ui';
 import { filterEntries, type TitleFilter } from '#mobile/lib/home-filter';
 import { useT } from '#mobile/lib/i18n';
 import { useClient } from '#mobile/lib/session';
 import { posterWidth } from '#mobile/lib/theme';
+import { usePageWidth } from '#mobile/lib/layout';
 
 const MAX_TITLES = 24;
 
@@ -41,8 +41,7 @@ function useMyListItems() {
 export function MyListRail({ filter }: Readonly<{ filter: TitleFilter }>) {
   const t = useT();
   const client = useClient();
-  const { width } = useWindowDimensions();
-  const cardW = posterWidth(width);
+  const cardW = posterWidth(usePageWidth());
   const items = useMyListItems();
   const entries = filterEntries(items.data ?? [], filter);
   if (entries.length === 0) {

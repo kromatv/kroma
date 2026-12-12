@@ -16,7 +16,7 @@ import { Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { featuredAgeRating, featuredMetaLine } from '#mobile/lib/featured';
 import type { HomeEntry } from '#mobile/lib/home-sections';
 import { useT } from '#mobile/lib/i18n';
-import { useGutters, useIsWide } from '#mobile/lib/layout';
+import { useGutters, useIsWide, usePageWidth } from '#mobile/lib/layout';
 import { useMyList } from '#mobile/lib/my-list.hook';
 import { usePlay } from '#mobile/lib/play.hook';
 import { useClient } from '#mobile/lib/session';
@@ -26,6 +26,8 @@ import { FadeImage } from './fade-image.component';
 const HEIGHT_SHARE = 0.6;
 const BACKDROP_RATIO = 0.56;
 const POSTER_RATIO = 1.42;
+const LANDSCAPE_MAX_W = 1080;
+const POSTER_MAX_W = 480;
 
 /** The title a home opens on. `note` is the line over its title saying why it
  *  is there, left out when the server gave none. */
@@ -40,7 +42,8 @@ export function HeroBillboard({
   const client = useClient();
   const router = useRouter();
   const { play: playNow } = usePlay();
-  const { width, height } = useWindowDimensions();
+  const width = usePageWidth();
+  const { height } = useWindowDimensions();
   const wideWindow = useIsWide();
   const gutters = useGutters();
 
@@ -70,7 +73,10 @@ export function HeroBillboard({
     }
   };
 
-  const w = Math.min(width - gutters.left - gutters.right, landscape ? 820 : 480);
+  const w = Math.min(
+    width - gutters.left - gutters.right,
+    landscape ? LANDSCAPE_MAX_W : POSTER_MAX_W,
+  );
   const h = Math.min(
     Math.round(w * (landscape ? BACKDROP_RATIO : POSTER_RATIO)),
     Math.round(height * HEIGHT_SHARE),

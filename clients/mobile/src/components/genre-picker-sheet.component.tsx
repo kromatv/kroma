@@ -1,5 +1,4 @@
 import { BottomSheetFlatList, BottomSheetModal } from '@gorhom/bottom-sheet';
-import type { MediaCard, Show } from '@kromatv/client/media';
 import { collectGenres, type GenreCount, genreLabel } from '@kromatv/core';
 import {
   Box,
@@ -17,6 +16,7 @@ import { type Ref, useMemo, useState } from 'react';
 import { Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Loading, SheetTitle, sheetChrome } from '#mobile/components/ui';
+import { genreCatalogueQuery } from '#mobile/lib/genre-catalogue';
 import { useT } from '#mobile/lib/i18n';
 import { useClient } from '#mobile/lib/session';
 import { radius, spacing, type } from '#mobile/lib/theme';
@@ -38,15 +38,7 @@ export function GenrePickerSheet({
   const insets = useSafeAreaInsets();
   const [asked, setAsked] = useState(false);
 
-  const catalogue = useQuery({
-    queryKey: ['genreCatalogue'],
-    enabled: asked,
-    staleTime: 10 * 60_000,
-    queryFn: async (): Promise<(MediaCard | Show)[]> => {
-      const [movies, shows] = await Promise.all([client.media.movieCards(), client.media.shows()]);
-      return [...movies, ...shows];
-    },
-  });
+  const catalogue = useQuery({ ...genreCatalogueQuery(client), enabled: asked });
   const genres = useMemo(() => collectGenres(catalogue.data ?? []), [catalogue.data]);
 
   return (

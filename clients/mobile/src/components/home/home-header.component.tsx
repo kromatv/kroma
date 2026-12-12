@@ -9,13 +9,14 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
+import { use } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CastIconButton } from '#mobile/components/cast/cast-icon-button.component';
 import { KromaLockup } from '#mobile/components/kroma-lockup.component';
 import { NotificationBell } from '#mobile/components/notification-bell.component';
 import { ProgressRing } from '#mobile/components/progress-ring.component';
 import { useDownloads } from '#mobile/lib/downloads';
-import { useGutters } from '#mobile/lib/layout';
+import { NavBesideContext, useGutters } from '#mobile/lib/layout';
 import { useSession } from '#mobile/lib/session';
 import { spacing } from '#mobile/lib/theme';
 
@@ -52,10 +53,11 @@ export function HomeHeader() {
   const insets = useSafeAreaInsets();
   const gutters = useGutters();
   const kids = useSession().user?.kids === true;
+  const brandInSidebar = use(NavBesideContext) > 0;
   return (
     <Box style={[s.header, { paddingTop: insets.top + spacing.sm }, gutters.style]}>
       <Box style={s.brandRow}>
-        <KromaLockup height={20} kids={kids} />
+        {brandInSidebar ? null : <KromaLockup height={20} kids={kids} />}
       </Box>
       <Box style={s.headerActions}>
         <CastIconButton />

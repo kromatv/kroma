@@ -186,7 +186,7 @@ export default function NotificationSettings() {
 }
 
 const sDefinition = styles({
-  body: { gap: spacing.sm, p: spacing.md, ...boxed(contentWidth.reading) },
+  body: { gap: spacing.sm, p: spacing.md, ...boxed(contentWidth.grouped) },
   group: {
     ...type.small,
     px: 4,

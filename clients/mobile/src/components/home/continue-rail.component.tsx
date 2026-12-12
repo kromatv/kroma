@@ -1,9 +1,9 @@
 import type { ContinueItem } from '@kromatv/client/media';
 import { episodeTag, sizedImageUrl } from '@kromatv/core';
-import { useWindowDimensions } from 'react-native';
 import { usePlay } from '#mobile/lib/play.hook';
 import { useClient } from '#mobile/lib/session';
 import { LandscapeRail, landscapeWidth } from './landscape-rail.component';
+import { usePageWidth } from '#mobile/lib/layout';
 
 const fraction = ({ item, positionMs, durationMs }: ContinueItem): number => {
   const total = durationMs ?? item.durationMs ?? 0;
@@ -15,8 +15,7 @@ const fraction = ({ item, positionMs, durationMs }: ContinueItem): number => {
 export function ContinueRail({ entries }: Readonly<{ entries: readonly ContinueItem[] }>) {
   const client = useClient();
   const { play } = usePlay();
-  const { width: windowWidth } = useWindowDimensions();
-  const artWidth = landscapeWidth(windowWidth);
+  const artWidth = landscapeWidth(usePageWidth());
 
   return (
     <LandscapeRail

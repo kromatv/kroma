@@ -7,13 +7,13 @@ import {
   type NativeSyntheticEvent,
   Pressable,
   ScrollView,
-  useWindowDimensions,
 } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { HeroBillboard } from '#mobile/components/hero-billboard.component';
 import { featuredProgress } from '#mobile/lib/featured';
 import { entryId, entryTitle, type HomeRow, type RowEntry } from '#mobile/lib/home-sections';
 import { useT } from '#mobile/lib/i18n';
+import { usePageWidth } from '#mobile/lib/layout';
 import { nextPage, pageAt } from '#mobile/lib/pager';
 import { spacing } from '#mobile/lib/theme';
 
@@ -21,7 +21,7 @@ const TURN_EVERY_MS = 8000;
 const DOT = 6;
 
 function usePager(count: number) {
-  const { width } = useWindowDimensions();
+  const width = usePageWidth();
   const scroller = useRef<ScrollView>(null);
   const [page, setPage] = useState(0);
 

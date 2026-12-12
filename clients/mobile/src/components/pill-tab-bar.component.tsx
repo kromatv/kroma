@@ -4,6 +4,7 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CastMiniBar } from '#mobile/components/cast/cast-mini-bar.component';
+import { pressTab } from '#mobile/lib/tab-destinations';
 
 const GLYPH = 24;
 
@@ -38,16 +39,7 @@ export function PillTabBar({
             const { options } = descriptors[route.key];
             const focused = state.index === index;
             const label = options.title ?? route.name;
-            const onPress = () => {
-              const event = emitter.emit({
-                type: 'tabPress',
-                target: route.key,
-                canPreventDefault: true,
-              });
-              if (!focused && !event.defaultPrevented) {
-                navigateToTab(route.key);
-              }
-            };
+            const onPress = () => pressTab({ emitter, navigateToTab }, { key: route.key, focused });
             return (
               <NavPill.Item
                 key={route.key}

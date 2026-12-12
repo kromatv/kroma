@@ -1,10 +1,10 @@
 // Tablet-aware layout primitives. Multi-column layouts key off the LIVE
-// window width (useIsWide), never the device class: iPadOS windows resize
+// page width (useIsWide), never the device class: iPadOS windows resize
 // freely, so a narrow floating window must collapse back to single-column.
 
 import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import * as Device from 'expo-device';
-import { type ReactNode, useMemo } from 'react';
+import { createContext, type ReactNode, use, useMemo } from 'react';
 import { type StyleProp, useWindowDimensions, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing } from './theme';
@@ -18,11 +18,21 @@ export const isTablet = Device.deviceType === Device.DeviceType.TABLET;
 // windows never do.
 export const WIDE_BREAKPOINT = 700;
 
-/** True while the window is wide enough for multi-column layouts; re-renders
+/** How wide the navigation standing beside the page is: the sidebar's column
+ *  at a regular width, 0 where the page has the whole window. */
+export const NavBesideContext = createContext(0);
+
+/** The width a page lays out in: the window's, less the navigation beside it.
+ *  Re-renders on window resize (iPad windowing, split view, rotation). */
+export function usePageWidth(): number {
+  const { width } = useWindowDimensions();
+  return width - use(NavBesideContext);
+}
+
+/** True while the page is wide enough for multi-column layouts; re-renders
  * on window resize (iPad windowing, split view, rotation). */
 export function useIsWide(min: number = WIDE_BREAKPOINT): boolean {
-  const { width } = useWindowDimensions();
-  return width >= min;
+  return usePageWidth() >= min;
 }
 
 /** Standard page padding, grown to clear the notch / Dynamic Island when the
@@ -43,6 +53,7 @@ export function useGutters(min: number = spacing.md): {
 
 export const contentWidth = {
   form: 480,
+  grouped: 640,
   reading: 720,
 } as const;
 

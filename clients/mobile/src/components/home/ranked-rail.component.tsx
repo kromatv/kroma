@@ -1,11 +1,11 @@
 import { Box, Numeral, numeralColumn, styles, useStyles } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { posterHeight, sectionCard } from '#mobile/components/cards';
 import { FadeImage } from '#mobile/components/fade-image.component';
 import { entryId, type RowEntry } from '#mobile/lib/home-sections';
 import { useT } from '#mobile/lib/i18n';
-import { useGutters } from '#mobile/lib/layout';
+import { useGutters, usePageWidth } from '#mobile/lib/layout';
 import { useClient } from '#mobile/lib/session';
 import { posterWidth, radius, spacing } from '#mobile/lib/theme';
 
@@ -13,8 +13,7 @@ const NUMERAL_TUCK = -14;
 const NUMERAL_SHARE = 0.72;
 
 function useTileSize() {
-  const { width: windowWidth } = useWindowDimensions();
-  const width = posterWidth(windowWidth);
+  const width = posterWidth(usePageWidth());
   const art = { width, height: posterHeight(width) };
   const numeral = Math.round(art.height * NUMERAL_SHARE);
   return { width, art, numeral, column: numeralColumn(numeral) };

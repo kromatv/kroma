@@ -1,70 +1,21 @@
-// Genres: the library's own genres as artwork tiles, most common first, on the
-// same tile the web and the television draw.
-
-import type { MediaCard, Show } from '@kromatv/client/media';
-import {
-  collectGenres,
-  genreColors,
-  genreLabel,
-  genreSegment,
-  genreShowcases,
-  genreTint,
-} from '@kromatv/core';
-import {
-  CategoryTile,
-  cellWidth,
-  columnsFor,
-  Grid,
-  genreIcon,
-  Icon,
-  styles,
-  tintGradient,
-  useStyles,
-} from '@kromatv/ui/kit';
-import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
-import { ScrollView, useWindowDimensions } from 'react-native';
+import { Icon, styles, useStyles } from '@kromatv/ui/kit';
+import { ScrollView } from 'react-native';
+import { GenreTiles } from '#mobile/components/genre-tiles.component';
 import { PageHeader } from '#mobile/components/page-header.component';
 import { EmptyState, Loading, Screen } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters } from '#mobile/lib/layout';
-import { useClient } from '#mobile/lib/session';
+import { useLibraryGenres } from '#mobile/lib/library-genres.hook';
 import { spacing } from '#mobile/lib/theme';
-
-const GAP = 12;
-// The web's cell: a share of the window, held between a phone's pair of
-// columns and a desktop's cap.
-const CELL_SHARE = 0.22;
-const CELL_MIN = 160;
-const CELL_MAX = 304;
 
 export default function Genres() {
   const s = useStyles(sDefinition);
 
   const t = useT();
-  const client = useClient();
-  const router = useRouter();
-  const { width } = useWindowDimensions();
   const gutters = useGutters();
+  const { pending, genres, showcases } = useLibraryGenres();
 
-  const catalogue = useQuery({
-    queryKey: ['genreCatalogue'],
-    staleTime: 10 * 60_000,
-    queryFn: async (): Promise<(MediaCard | Show)[]> => {
-      const [movies, shows] = await Promise.all([client.media.movieCards(), client.media.shows()]);
-      return [...movies, ...shows];
-    },
-  });
-
-  const items = catalogue.data;
-  const genres = useMemo(() => collectGenres(items ?? []), [items]);
-  const showcases = useMemo(() => genreShowcases(items ?? []), [items]);
-  const room = width - gutters.left - gutters.right;
-  const min = Math.round(Math.min(Math.max(width * CELL_SHARE, CELL_MIN), CELL_MAX));
-  const cellW = cellWidth(room, columnsFor(room, min, GAP), GAP);
-
-  if (catalogue.isPending) {
+  if (pending) {
     return <Loading label={t('common.loading')} />;
   }
 
@@ -78,25 +29,7 @@ export default function Genres() {
         />
       ) : (
         <ScrollView contentContainerStyle={[s.content, gutters.style]}>
-          <Grid min={min} gap={GAP} width={room}>
-            {genres.map((g) => {
-              const pick = showcases.get(g.slug);
-              return (
-                <CategoryTile
-                  key={g.slug}
-                  size="md"
-                  aspect={3 / 2}
-                  label={genreLabel(t, g.name)}
-                  icon={genreIcon(g.slug)}
-                  meta={t('person.titleCount', { count: g.count })}
-                  art={pick ? client.media.artwork.backdropFor(pick, cellW) : null}
-                  background={tintGradient(genreColors(g.slug))}
-                  wash={genreTint(g.slug)}
-                  onPress={() => router.push(`/genre/${genreSegment(g.slug)}` as never)}
-                />
-              );
-            })}
-          </Grid>
+          <GenreTiles genres={genres} showcases={showcases} />
         </ScrollView>
       )}
     </Screen>
