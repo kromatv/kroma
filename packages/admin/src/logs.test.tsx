@@ -2,9 +2,9 @@
 
 import { User } from '@kromatv/client/accounts';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost } from '@kromatv/ui/testing';
+import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/console.fixture';
 import { LogsScreen } from '#admin/logs.component';
 
@@ -77,6 +77,14 @@ function choose(field: RegExp, name: string) {
 }
 
 describe('the server log', () => {
+  beforeEach(() => {
+    windowWidth(1200);
+  });
+
+  afterEach(() => {
+    windowWidth(0);
+  });
+
   it('shows each line with its time, level, source and message, a day at a time', async () => {
     logs();
 
@@ -152,5 +160,46 @@ describe('the server log', () => {
     choose(/^All sources/, 'Server');
 
     expect(picked).toEqual(['core']);
+  });
+});
+
+describe('the server log on a phone', () => {
+  afterEach(() => {
+    windowWidth(0);
+  });
+
+  it('keeps the search on its line and the level behind the filter button', async () => {
+    windowWidth(390);
+    logs({
+      answers: {
+        'GET /admin/logs?level=error&limit=1000': { entries: [FAILED], sources: ['core'] },
+      },
+    });
+    await screen.findByText('Scanned 12 files');
+
+    expect(screen.queryByRole('combobox', { name: /^All levels/ })).toBeNull();
+    press(screen.getByRole('button', { name: 'Filters' }));
+    press(await screen.findByRole('combobox', { name: /^All levels/ }));
+    press(screen.getByRole('option', { name: 'Errors' }));
+
+    await waitFor(() => expect(screen.queryByText('Scanned 12 files')).toBeNull());
+    expect(screen.getByRole('button', { name: 'Filters on: 1' })).toBeTruthy();
+  });
+
+  it('goes back to every line as it comes from the sheet', async () => {
+    windowWidth(390);
+    logs({
+      answers: {
+        'GET /admin/logs?level=error&limit=1000': { entries: [FAILED], sources: ['core'] },
+      },
+    });
+    await screen.findByText('Scanned 12 files');
+    press(screen.getByRole('button', { name: 'Filters' }));
+    choose(/^All levels/, 'Errors');
+    await waitFor(() => expect(screen.queryByText('Scanned 12 files')).toBeNull());
+
+    press(screen.getByRole('button', { name: 'Reset' }));
+
+    expect(await screen.findByText('Scanned 12 files')).toBeTruthy();
   });
 });

@@ -19,7 +19,7 @@ import {
   type PerfTab,
   shownIn,
 } from '#admin/performance-tabs';
-import { ChoiceBar } from '#admin/choice-bar.component';
+import { TabBar } from '#admin/choice-bar.component';
 import { PerfNavContext } from '#admin/performance-nav';
 import { PerfToolbar } from '#admin/performance-toolbar.component';
 import { type ReactNode, useMemo, useState } from 'react';
@@ -130,7 +130,7 @@ function Tabs({ tab, onTab }: Readonly<{ tab: PerfTab; onTab: (next: PerfTab) =>
   const t = useT();
   return (
     <Box mb={20} align={{ base: 'stretch', md: 'flex-start' }}>
-      <ChoiceBar
+      <TabBar
         label={t('perf.title')}
         value={tab}
         options={PERF_TABS}

@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 
 import { User } from '@kromatv/client/accounts';
+import { ServerInfo } from '@kromatv/client/media';
+import { windowWidth } from '@kromatv/ui/testing';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { answeringClient, ConsoleStage, measureEveryBox } from '#admin/console.fixture';
 import { DashboardScreen } from '#admin/dashboard.component';
 import { BUSY_SERVER } from '#admin/dashboard.fixture';
+import { AdminContext } from '#admin/shell-context';
 
 afterEach(cleanup);
 
@@ -67,5 +70,49 @@ describe('the dashboard', () => {
     expect(await screen.findByText('Nothing playing right now.')).toBeTruthy();
     expect(await screen.findByText('No account has watched anything in this window.')).toBeTruthy();
     expect(screen.queryByText(/missing/)).toBeNull();
+  });
+});
+
+const ATTIC = ServerInfo.parse({
+  name: 'Attic',
+  hostname: 'attic.local',
+  version: '1.4.0',
+  uptimeSec: 3600,
+  online: true,
+  sessions: 2,
+});
+
+const NAMED = { serverInfo: ATTIC };
+
+function stageNamed() {
+  render(
+    <AdminContext value={NAMED}>
+      <ConsoleStage client={answeringClient(BUSY_SERVER)} user={OWNER}>
+        <DashboardScreen notice="Finish the setup" />
+      </ConsoleStage>
+    </AdminContext>,
+  );
+}
+
+describe('the dashboard heading', () => {
+  afterEach(() => {
+    windowWidth(0);
+  });
+
+  it('names the server after the page where there is room', async () => {
+    windowWidth(1200);
+    stageNamed();
+
+    expect((await screen.findByRole('heading', { name: /Attic/ })).textContent).toMatch(
+      /^Attic\s+Dashboard$/,
+    );
+  });
+
+  it('names the server small over the page on a phone, so the title keeps to its line', async () => {
+    windowWidth(390);
+    stageNamed();
+
+    expect(await screen.findByText('Attic')).toBeTruthy();
+    expect(screen.getAllByRole('heading')[0]?.textContent).toBe('Dashboard');
   });
 });

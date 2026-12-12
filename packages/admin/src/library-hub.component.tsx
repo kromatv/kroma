@@ -3,7 +3,7 @@ import { Denied, ModuleSlot, useCap, useSlotEntries } from '@kromatv/module-sdk'
 import { useT } from '@kromatv/ui';
 import { Box, EmptyState, PageHeader } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { ChoiceBar } from '#admin/choice-bar.component';
+import { TabBar } from '#admin/choice-bar.component';
 import { LIBRARY_TABS, type LibrarySearch, type LibraryTab } from '#admin/library-search';
 import type { LibraryState } from '#admin/monitoring-index-model';
 import { LibraryTitles } from '#admin/monitoring-list.component';
@@ -91,7 +91,7 @@ export function LibraryHubScreen(props: Readonly<LibraryHubProps>) {
         <PageHeader.Title>{t('monitoring.title')}</PageHeader.Title>
       </PageHeader.Root>
       <Box mt={20} mb={20} align="flex-start">
-        <ChoiceBar
+        <TabBar
           label={t('monitoring.title')}
           value={shown}
           options={tabs}

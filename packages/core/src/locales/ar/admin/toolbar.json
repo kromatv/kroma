@@ -1,0 +1,6 @@
+{
+  "admin.toolbar.filters": "عوامل التصفية",
+  "admin.toolbar.filtersActive": "عوامل التصفية النشطة: {amount}",
+  "admin.toolbar.more": "إجراءات أخرى",
+  "admin.toolbar.reset": "إعادة الضبط"
+}

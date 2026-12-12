@@ -157,15 +157,17 @@ describe('the storage page on a phone', () => {
     windowWidth(0);
   });
 
-  it('lays the figures two to a line, each unit under its number', async () => {
+  it('lays three totals on one line and four figures two by two, units under numbers', async () => {
     windowWidth(390);
     storage();
     await screen.findByText('Media');
 
     measureEveryBox(document, 358);
-    const cell = screen.getByText('Total capacity').parentElement?.parentElement;
+    const total = screen.getByText('Total capacity').parentElement?.parentElement;
+    const images = screen.getByText('Cached images').parentElement?.parentElement;
 
-    expect(cell ? getComputedStyle(cell).width : '').toBe('173px');
+    expect(total ? getComputedStyle(total).width : '').toBe('112px');
+    expect(images ? getComputedStyle(images).width : '').toBe('174px');
     expect(screen.getByText('84%').parentElement).toBe(screen.getByText('Used').parentElement);
   });
 });

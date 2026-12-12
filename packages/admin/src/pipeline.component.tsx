@@ -9,10 +9,13 @@ import {
   styles,
   Surface,
   type TableColumn,
+  useBreakpoint,
   useStyles,
 } from '@kromatv/ui/kit';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ConsoleHeader } from '#admin/console-header.component';
+import { ConsoleToolbar } from '#admin/console-toolbar.component';
+import { type PageAction, PageActions } from '#admin/page-actions.component';
 import {
   useElementActions,
   usePipelinePause,
@@ -20,6 +23,7 @@ import {
 } from '#admin/pipeline-actions.hook';
 import { PipelineDrawer } from '#admin/pipeline-drawer.component';
 import {
+  FIRST_FACETS,
   type PipelineFacets,
   PipelineFilters,
   type Tally,
@@ -54,16 +58,18 @@ export function PipelineScreen() {
   const actions = useElementActions({ allowed: canManage, reload: () => void list.reload() });
   const open = useElementSheet(list.data, actions);
   const tally = tallyOf(list.data?.counts);
+  const search = <PipelineSearch typed={list.typed} onFind={list.find} />;
   return (
     <>
-      <PipelineHeader
-        pause={canManage ? pause : null}
-        typed={list.typed}
-        onFind={list.find}
-        tally={tally}
-      />
+      <PipelineHeader pause={canManage ? pause : null} search={search} tally={tally} />
       {pause.paused ? <PausedBanner /> : null}
-      <PipelineFilters facets={list.facets} tally={tally} onNarrow={list.narrow} />
+      <PipelineToolbar
+        pause={canManage ? pause : null}
+        search={search}
+        tally={tally}
+        facets={list.facets}
+        onNarrow={list.narrow}
+      />
       <ElementsTable list={list} onOpen={open} onReprocess={actions.reprocess} />
     </>
   );
@@ -77,7 +83,7 @@ function tallyOf(counts: ElementCounts | undefined): Tally {
 function usePipelineElements() {
   const { client } = useAdminHost();
   const search = useSearchText();
-  const [facets, setFacets] = useState<PipelineFacets>({ status: 'attention', kind: 'all' });
+  const [facets, setFacets] = useState<PipelineFacets>(FIRST_FACETS);
   const [page, setPage] = useState(0);
   const { data, reload } = usePoll(
     ['admin', 'pipeline', 'elements', facets.status, facets.kind, search.q, page],
@@ -120,28 +126,28 @@ function useElementSheet(data: PipelineElements | null, actions: ElementActions)
   };
 }
 
+type Pause = ReturnType<typeof usePipelinePause> | null;
+
 interface HeaderProps {
-  pause: ReturnType<typeof usePipelinePause> | null;
-  typed: string;
-  onFind: (text: string) => void;
+  pause: Pause;
+  search: ReactNode;
   tally: Tally;
 }
 
-function PipelineHeader({ pause, typed, onFind, tally }: Readonly<HeaderProps>) {
+function PipelineHeader({ pause, search, tally }: Readonly<HeaderProps>) {
   const t = useT();
+  const phone = useBreakpoint() === 'base';
   return (
     <>
       <ConsoleHeader
         title={t('admin.pipelineTitle')}
         aside={
-          <>
-            {pause ? <PauseButton paused={pause.paused} onToggle={pause.toggle} /> : null}
-            <ConsoleSearch
-              value={typed}
-              onChange={onFind}
-              placeholder={t('pipeline.searchPlaceholder')}
-            />
-          </>
+          phone ? null : (
+            <>
+              {pause ? <PauseButton paused={pause.paused} onToggle={pause.toggle} /> : null}
+              {search}
+            </>
+          )
         }
       />
       <ConsoleSummary
@@ -151,6 +157,40 @@ function PipelineHeader({ pause, typed, onFind, tally }: Readonly<HeaderProps>) 
         accentLabel={t('pipeline.needActionLabel')}
       />
     </>
+  );
+}
+
+interface ToolbarProps extends HeaderProps {
+  facets: PipelineFacets;
+  onNarrow: (change: Partial<PipelineFacets>) => void;
+}
+
+function PipelineToolbar({ pause, search, tally, facets, onNarrow }: Readonly<ToolbarProps>) {
+  const t = useT();
+  const phone = useBreakpoint() === 'base';
+  const action: PageAction | null = pause && {
+    label: t(pause.paused ? 'pipeline.resume' : 'pipeline.pause'),
+    icon: pause.paused ? 'player-play' : 'player-pause',
+    onPress: pause.toggle,
+  };
+  return (
+    <Box mb={16}>
+      <ConsoleToolbar
+        search={phone ? search : null}
+        filters={<PipelineFilters facets={facets} tally={tally} onNarrow={onNarrow} />}
+        actions={phone && action ? <PageActions more={[action]} /> : null}
+      />
+    </Box>
+  );
+}
+
+function PipelineSearch({
+  typed,
+  onFind,
+}: Readonly<{ typed: string; onFind: (text: string) => void }>) {
+  const t = useT();
+  return (
+    <ConsoleSearch value={typed} onChange={onFind} placeholder={t('pipeline.searchPlaceholder')} />
   );
 }
 

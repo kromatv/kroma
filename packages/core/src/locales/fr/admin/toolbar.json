@@ -1,0 +1,6 @@
+{
+  "admin.toolbar.filters": "Filtres",
+  "admin.toolbar.filtersActive": "Filtres actifs : {amount}",
+  "admin.toolbar.more": "Plus d'actions",
+  "admin.toolbar.reset": "Réinitialiser"
+}

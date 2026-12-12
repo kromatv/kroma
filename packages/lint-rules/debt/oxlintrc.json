@@ -912,7 +912,6 @@
         "packages/admin/src/module-registry-rows.component.tsx",
         "packages/admin/src/module-store.component.tsx",
         "packages/admin/src/module-updates.component.tsx",
-        "packages/admin/src/modules.component.tsx",
         "packages/admin/src/network-connections.component.tsx",
         "packages/admin/src/network-destination-table.component.tsx",
         "packages/admin/src/network-flow-filters.component.tsx",

@@ -3,7 +3,7 @@
 import { KromaApiError } from '@kromatv/client';
 import { FlowsView } from '@kromatv/client/network';
 import { KitProvider } from '@kromatv/ui/kit';
-import { onScreen } from '@kromatv/ui/testing';
+import { createInputTestHost, onScreen, windowWidth } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -28,6 +28,8 @@ vi.mock('@kromatv/module-sdk', async (importOriginal) => ({
   useModules: () => api.modules(),
 }));
 
+const inputHost = createInputTestHost();
+
 function Providers({ children }: Readonly<{ children?: ReactNode }>) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return (
@@ -47,6 +49,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  windowWidth(0);
 });
 
 describe('the connections tab', () => {
@@ -95,6 +98,7 @@ describe('the connections tab', () => {
   });
 
   it('says nothing matches once a filter narrows the journal', async () => {
+    windowWidth(1200);
     api.flows.mockImplementation(async () => FlowsView.parse({ flows: [], total: 0 }));
     render(<NetworkConnections />, { wrapper: Providers });
     await screen.findByText('No connections yet');
@@ -105,6 +109,21 @@ describe('the connections tab', () => {
     await waitFor(() =>
       expect(api.flows).toHaveBeenLastCalledWith({ limit: FLOW_PAGE_SIZE, verdict: 'blocked' }),
     );
+  });
+
+  it('narrows the journal from the filter sheet on a phone', async () => {
+    api.flows.mockImplementation(async () => FlowsView.parse({ flows: [], total: 0 }));
+    inputHost.render(<NetworkConnections />, { wrapper: Providers });
+    await screen.findByText('No connections yet');
+
+    expect(screen.queryByRole('radio', { name: 'Blocked' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    const blocked = await screen.findByRole('radio', { name: 'Blocked' });
+    inputHost.clearPressGuard();
+    fireEvent.click(blocked);
+
+    expect(await screen.findByText('No connection matches')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
   });
 
   it('says the journal could not load instead of loading forever', async () => {

@@ -2,11 +2,14 @@ import type { PerfOverview, PerfWindow } from '@kromatv/client/performance';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { useAdminHost, useCap } from '@kromatv/module-sdk';
-import { Button, Row, Spacer, Switch, Text } from '@kromatv/ui/kit';
+import { Box, Button, Row, Spacer, Switch, Text, useBreakpoint } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { PERF_WINDOWS } from '#admin/performance-tabs';
 import { useAdminPlatform } from '#admin/admin-platform';
 import { ChoiceBar } from '#admin/choice-bar.component';
+import { ConsoleFilters } from '#admin/console-filters.component';
+import { ConsoleToolbar } from '#admin/console-toolbar.component';
+import { type PageAction, PageActions } from '#admin/page-actions.component';
 
 const WINDOW_LABEL: Readonly<Record<PerfWindow, MessageKey>> = {
   '1h': 'perf.window1h',
@@ -15,7 +18,7 @@ const WINDOW_LABEL: Readonly<Record<PerfWindow, MessageKey>> = {
   '30d': 'perf.window30d',
 };
 
-function ExportButton({ window }: Readonly<{ window: PerfWindow }>) {
+function useExport(window: PerfWindow): PageAction {
   const t = useT();
   const { client } = useAdminHost();
   const { saveFile } = useAdminPlatform();
@@ -28,14 +31,19 @@ function ExportButton({ window }: Readonly<{ window: PerfWindow }>) {
       .catch(() => {})
       .finally(() => setBusy(false));
   };
+  return { label: t('perf.exportJsonl'), icon: 'download', onPress: save, loading: busy };
+}
+
+function ExportButton({ window }: Readonly<{ window: PerfWindow }>) {
+  const action = useExport(window);
   return (
     <Button
       variant="glass"
       size="sm"
-      icon="download"
-      label={t('perf.exportJsonl')}
-      onPress={save}
-      loading={busy}
+      icon={action.icon}
+      label={action.label}
+      onPress={action.onPress}
+      loading={action.loading}
     />
   );
 }
@@ -72,21 +80,55 @@ interface ToolbarProps {
   onSwitched: () => void;
 }
 
-/** The period, the export, and the switch that turns measuring on or off. */
-export function PerfToolbar({ overview, window, onWindow, onSwitched }: Readonly<ToolbarProps>) {
+function WindowChoice({ window, onWindow }: Readonly<Pick<ToolbarProps, 'window' | 'onWindow'>>) {
   const t = useT();
   return (
-    <Row wrap gap={12} mt={8} mb={16}>
-      <ChoiceBar
-        label={t('perf.window')}
-        value={window}
-        options={PERF_WINDOWS}
-        labels={WINDOW_LABEL}
-        onChange={onWindow}
+    <ChoiceBar
+      label={t('perf.window')}
+      value={window}
+      options={PERF_WINDOWS}
+      labels={WINDOW_LABEL}
+      onChange={onWindow}
+    />
+  );
+}
+
+function CompactPerfToolbar({ overview, window, onWindow, onSwitched }: Readonly<ToolbarProps>) {
+  const t = useT();
+  const first = PERF_WINDOWS[0];
+  const exporting = useExport(window);
+  return (
+    <Box mt={8} mb={16}>
+      <ConsoleToolbar
+        filters={
+          <ConsoleFilters.Root active={Number(window !== first)} onReset={() => onWindow(first)}>
+            <ConsoleFilters.Item label={t('perf.window')}>
+              <WindowChoice window={window} onWindow={onWindow} />
+            </ConsoleFilters.Item>
+            {overview ? <MeasuringSwitch overview={overview} onSwitched={onSwitched} /> : null}
+          </ConsoleFilters.Root>
+        }
+        actions={<PageActions more={[exporting]} />}
       />
-      <ExportButton window={window} />
+    </Box>
+  );
+}
+
+/** The period, the export, and the switch that turns measuring on or off: on
+ *  one line where there is room, and behind the filter button on a phone. */
+export function PerfToolbar(props: Readonly<ToolbarProps>) {
+  const { overview, window, onWindow, onSwitched } = props;
+  if (useBreakpoint() === 'base') {
+    return <CompactPerfToolbar {...props} />;
+  }
+  return (
+    <Row wrap gap={12} mt={8} mb={16} align="center">
+      <WindowChoice window={window} onWindow={onWindow} />
       <Spacer />
-      {overview ? <MeasuringSwitch overview={overview} onSwitched={onSwitched} /> : null}
+      <Row gap={16} align="center">
+        {overview ? <MeasuringSwitch overview={overview} onSwitched={onSwitched} /> : null}
+        <ExportButton window={window} />
+      </Row>
     </Row>
   );
 }

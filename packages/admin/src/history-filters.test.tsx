@@ -5,7 +5,7 @@ import type { AdminUser } from '@kromatv/client/admin';
 import { LibraryId } from '@kromatv/client/media';
 import { windowWidth } from '@kromatv/ui/testing';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConsoleStage } from '#admin/console.fixture';
 import { HistoryFilters } from '#admin/history-filters.component';
 import type { HistorySearch } from '#admin/history-query';
@@ -49,6 +49,14 @@ function mount(search: HistorySearch, pinnedTitle: string | null = null) {
 }
 
 describe("the watch history's filters", () => {
+  beforeEach(() => {
+    windowWidth(1200);
+  });
+
+  afterEach(() => {
+    windowWidth(0);
+  });
+
   it('says it is showing every library before one is picked', () => {
     mount({});
 
@@ -120,13 +128,39 @@ describe("the watch history's filters on a phone", () => {
     windowWidth(0);
   });
 
-  it('widen to fill their line, so the row wraps into even lines', () => {
+  it('fold into one button that counts the filters in use', () => {
     windowWidth(390);
 
+    mount({ library: LibraryId.parse('nas-series'), user: UserId.parse('u1') });
+
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Filters' }).textContent).toContain('2');
+  });
+
+  it('open in a sheet where each one fills its line', async () => {
+    windowWidth(390);
     mount({});
 
-    const grows = screen.getAllByRole('combobox').map((one) => getComputedStyle(one).flexGrow);
-    expect(grows).toEqual(['1', '1', '1']);
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+
+    const boxes = await screen.findAllByRole('combobox');
+    expect(boxes.map((one) => getComputedStyle(one).flexGrow)).toEqual(['1', '1', '1']);
+  });
+
+  it('go back to every play from the sheet in one press', async () => {
+    windowWidth(390);
+    const asked = mount({ item: 'hotd', range: '7d', page: 3 }, 'House of the Dragon');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Reset' }));
+
+    expect(asked).toHaveBeenCalledWith({
+      item: undefined,
+      library: undefined,
+      user: undefined,
+      range: undefined,
+      page: 1,
+    });
   });
 
   it('keep their own width at desk width', () => {

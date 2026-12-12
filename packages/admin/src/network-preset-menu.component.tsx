@@ -1,8 +1,13 @@
 import { useT } from '@kromatv/ui';
-import { Button, Menu } from '@kromatv/ui/kit';
+import { Button, type ButtonProps, Menu } from '@kromatv/ui/kit';
 import { RULE_PRESETS, type RulePreset } from '#admin/network-presets';
 
-export function PresetMenu({ onPick }: Readonly<{ onPick: (preset: RulePreset) => void }>) {
+interface PresetMenuProps {
+  onPick: (preset: RulePreset) => void;
+  size?: ButtonProps['size'];
+}
+
+export function PresetMenu({ onPick, size }: Readonly<PresetMenuProps>) {
   const t = useT();
   return (
     <Menu.Root label={t('network.presets')} align="end">
@@ -11,6 +16,7 @@ export function PresetMenu({ onPick }: Readonly<{ onPick: (preset: RulePreset) =
           <Button
             ref={bind.ref}
             variant="outline"
+            size={size}
             icon="wand"
             label={t('network.presets')}
             onPress={bind.onPress}

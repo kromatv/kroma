@@ -3,8 +3,9 @@ import { resolveImageUrl } from '@kromatv/core';
 import type { MessageKey } from '@kromatv/i18n';
 import { useAdminHost } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Avatar, Chip, Row, Select } from '@kromatv/ui/kit';
+import { Avatar, Chip, Select } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
+import { ConsoleFilters } from '#admin/console-filters.component';
 import { FilterTrigger } from '#admin/filter-trigger.component';
 import {
   EVERY_WINDOW,
@@ -134,6 +135,40 @@ function PinnedTitle({ title, narrow }: Readonly<{ title: string | null; narrow:
   );
 }
 
+function narrowedBy(search: HistorySearch): number {
+  return [search.item, search.library, search.user, search.range].filter(
+    (value) => value !== undefined,
+  ).length;
+}
+
+const UNFILTERED: Partial<HistorySearch> = {
+  item: undefined,
+  library: undefined,
+  user: undefined,
+  range: undefined,
+};
+
+interface LibraryItemProps {
+  value: HistorySearch['library'];
+  libraries: readonly HistoryLibrary[];
+  narrow: Narrow;
+}
+
+function LibraryItem({ value, libraries, narrow }: Readonly<LibraryItemProps>) {
+  const t = useT();
+  return (
+    <ConsoleFilters.Item label={t('admin.colLibrary')}>
+      <IdFilter
+        label={t('admin.allLibrariesFilter')}
+        anyLabel={t('admin.allLibrariesFilter')}
+        value={value}
+        options={libraries}
+        onPick={(library) => narrow({ library })}
+      />
+    </ConsoleFilters.Item>
+  );
+}
+
 export function HistoryFilters({
   search,
   libraries,
@@ -144,17 +179,19 @@ export function HistoryFilters({
   const t = useT();
   const narrow: Narrow = (patch) => onSearchChange({ ...search, ...patch, page: 1 });
   return (
-    <Row gap={10} wrap maxW="100%">
-      {search.item ? <PinnedTitle title={pinnedTitle} narrow={narrow} /> : null}
-      <IdFilter
-        label={t('admin.allLibrariesFilter')}
-        anyLabel={t('admin.allLibrariesFilter')}
-        value={search.library}
-        options={libraries}
-        onPick={(library) => narrow({ library })}
-      />
-      <MemberFilter users={users} value={search.user} narrow={narrow} />
-      <RangeFilter value={search.range} narrow={narrow} />
-    </Row>
+    <ConsoleFilters.Root active={narrowedBy(search)} onReset={() => narrow(UNFILTERED)}>
+      {search.item ? (
+        <ConsoleFilters.Item label={t('admin.colTitle')}>
+          <PinnedTitle title={pinnedTitle} narrow={narrow} />
+        </ConsoleFilters.Item>
+      ) : null}
+      <LibraryItem value={search.library} libraries={libraries} narrow={narrow} />
+      <ConsoleFilters.Item label={t('admin.colUser')}>
+        <MemberFilter users={users} value={search.user} narrow={narrow} />
+      </ConsoleFilters.Item>
+      <ConsoleFilters.Item label={t('admin.colWhen')}>
+        <RangeFilter value={search.range} narrow={narrow} />
+      </ConsoleFilters.Item>
+    </ConsoleFilters.Root>
   );
 }

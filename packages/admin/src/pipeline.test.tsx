@@ -269,6 +269,27 @@ describe('pausing the pipeline', () => {
   });
 });
 
+describe('the pipeline on a phone', () => {
+  afterEach(() => {
+    windowWidth(0);
+  });
+
+  it('keeps the search, the filter button and the pause on one line', async () => {
+    board({ width: 390 });
+    await screen.findByText('Dune');
+
+    const search = screen.getByPlaceholderText('Search a movie, episode or show…');
+    const pause = screen.getByRole('button', { name: 'Pause' });
+    let line = search.parentElement;
+    while (line && !line.contains(pause)) {
+      line = line.parentElement;
+    }
+
+    expect(line?.contains(screen.getByRole('button', { name: 'Filters' }))).toBe(true);
+    expect(screen.queryByRole('button', { name: /Failed/ })).toBeNull();
+  });
+});
+
 describe('a title in the pipeline', () => {
   it('opens on each treatment, with the error of one that failed', async () => {
     board();

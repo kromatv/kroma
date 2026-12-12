@@ -215,7 +215,7 @@ describe('the performance page on a phone', () => {
     windowWidth(390);
   });
 
-  it('picks the tab and the period from lists, since their rows do not fit', async () => {
+  it('picks the tab from a list, since its five do not fit a row', async () => {
     performance();
     await screen.findByText('GET /api/home');
 
@@ -223,7 +223,17 @@ describe('the performance page on a phone', () => {
     press(screen.getByRole('option', { name: 'Jobs' }));
 
     expect(await screen.findByText('library.scan')).toBeTruthy();
-    expect(screen.getByRole('combobox', { name: /^Period/ })).toBeTruthy();
     expect(screen.queryByRole('radio', { name: 'Jobs' })).toBeNull();
+  });
+
+  it('keeps the period behind the filter button and the export one press away', async () => {
+    performance();
+    await screen.findByText('GET /api/home');
+
+    expect(screen.queryByRole('combobox', { name: /^Period/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Export for analysis' })).toBeTruthy();
+    press(screen.getByRole('button', { name: 'Filters' }));
+
+    expect(await screen.findByRole('combobox', { name: /^Period/ })).toBeTruthy();
   });
 });

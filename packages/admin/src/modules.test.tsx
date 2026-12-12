@@ -137,6 +137,24 @@ describe('the modules page', () => {
   });
 });
 
+describe('the modules page on a phone', () => {
+  afterEach(() => {
+    windowWidth(0);
+  });
+
+  it('keeps the registries and the upload in one menu at the end of the tab row', async () => {
+    windowWidth(390);
+    show();
+    await screen.findByRole('combobox', { name: /^Modules/ });
+
+    expect(screen.queryByRole('button', { name: 'Registries' })).toBeNull();
+    press(screen.getByRole('button', { name: 'More actions' }));
+
+    expect(screen.getByRole('menuitem', { name: 'Registries' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Upload .kmod' })).toBeTruthy();
+  });
+});
+
 describe('the catalog', () => {
   it('offers every module by name, with what this server can do with each', async () => {
     show();
