@@ -21,13 +21,14 @@ import { useWindowDimensions } from 'react-native';
 import { narrowCatalogue } from '#mobile/lib/catalogue-filter';
 import { type ItemRange, lettersOnScreen } from '#mobile/lib/grid-scroll';
 import { useT } from '#mobile/lib/i18n';
-import { useGutters } from '#mobile/lib/layout';
+import { useGutters, usePageWidth } from '#mobile/lib/layout';
 import { useClient } from '#mobile/lib/session';
 import { AlphabetRail, RAIL_RESERVE } from './alphabet-rail.component';
 import { CatalogueHeader } from './catalogue-header.component';
 import { type CardModel, movieCard, showCard } from './cards';
 import { LanguageChip } from './language-chip.component';
-import { gridMetrics, PosterGrid, type PosterGridHandle } from './poster-grid.component';
+import { gridMetrics } from '#mobile/lib/poster-columns';
+import { PosterGrid, type PosterGridHandle } from './poster-grid.component';
 import { EmptyState, ErrorView, Loading } from './ui';
 
 // Under this the grid is a couple of flicks tall and the rail is noise.
@@ -71,7 +72,8 @@ export function CatalogueScreen<T extends Title>({
 
   const t = useT();
   const client = useClient();
-  const { width, height } = useWindowDimensions();
+  const width = usePageWidth();
+  const { height } = useWindowDimensions();
   const gutters = useGutters();
   const [sort, setSort] = useState<SortMode>('added');
   const [genre, setGenre] = useState<string | null>(null);

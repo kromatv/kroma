@@ -46,7 +46,7 @@ export default function LanguageSettings() {
 }
 
 const sDefinition = styles({
-  head: { gap: spacing.sm, px: spacing.md, pt: spacing.md, ...boxed(contentWidth.reading) },
-  body: { gap: spacing.sm, p: spacing.md, ...boxed(contentWidth.reading) },
+  head: { gap: spacing.sm, px: spacing.md, pt: spacing.md, ...boxed(contentWidth.grouped) },
+  body: { gap: spacing.sm, p: spacing.md, ...boxed(contentWidth.grouped) },
   hint: { ...type.caption, px: 4 },
 });

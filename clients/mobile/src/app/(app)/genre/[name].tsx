@@ -11,6 +11,7 @@ import { type CardModel, movieCard, showCard } from '#mobile/components/cards';
 import { PageHeader } from '#mobile/components/page-header.component';
 import { PosterGrid } from '#mobile/components/poster-grid.component';
 import { EmptyState, Loading, Screen } from '#mobile/components/ui';
+import { genreCatalogueQuery } from '#mobile/lib/genre-catalogue';
 import { useT } from '#mobile/lib/i18n';
 import { routeParam } from '#mobile/lib/nav';
 import { useClient } from '#mobile/lib/session';
@@ -32,14 +33,7 @@ function GenrePage({ name }: Readonly<{ name: string }>) {
   const { width } = useWindowDimensions();
   const cardW = posterWidth(width);
 
-  const catalogue = useQuery({
-    queryKey: ['genreCatalogue'],
-    staleTime: 10 * 60_000,
-    queryFn: async (): Promise<(MediaCard | Show)[]> => {
-      const [movies, shows] = await Promise.all([client.media.movieCards(), client.media.shows()]);
-      return [...movies, ...shows];
-    },
-  });
+  const catalogue = useQuery(genreCatalogueQuery(client));
 
   if (catalogue.isPending) {
     return <Loading label={t('common.loading')} />;

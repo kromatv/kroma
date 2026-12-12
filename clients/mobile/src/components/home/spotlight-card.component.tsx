@@ -1,7 +1,7 @@
 import { sizedImageUrl, synopsisLead } from '@kromatv/core';
 import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
-import { Pressable, useWindowDimensions } from 'react-native';
+import { Pressable } from 'react-native';
 import { FadeImage } from '#mobile/components/fade-image.component';
 import {
   entryBackdrop,
@@ -11,7 +11,7 @@ import {
   type RowEntry,
 } from '#mobile/lib/home-sections';
 import { useT } from '#mobile/lib/i18n';
-import { contentWidth, useGutters } from '#mobile/lib/layout';
+import { contentWidth, useGutters, usePageWidth } from '#mobile/lib/layout';
 import { useClient } from '#mobile/lib/session';
 import { radius, spacing, type } from '#mobile/lib/theme';
 
@@ -19,8 +19,7 @@ const SYNOPSIS_BUDGET = 160;
 
 function useSpotlightWidth() {
   const gutters = useGutters();
-  const { width } = useWindowDimensions();
-  return Math.min(width - gutters.left - gutters.right, contentWidth.reading);
+  return Math.min(usePageWidth() - gutters.left - gutters.right, contentWidth.reading);
 }
 
 function SpotlightText({ entry, note }: Readonly<RowEntry>) {

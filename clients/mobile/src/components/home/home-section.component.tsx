@@ -1,6 +1,5 @@
 import type { ContinueItem } from '@kromatv/client/media';
 import { Box } from '@kromatv/ui/kit';
-import { useWindowDimensions } from 'react-native';
 import { MediaRail, sectionCard } from '#mobile/components/cards';
 import { SectionTitle } from '#mobile/components/ui';
 import { entryId, type HomeRow } from '#mobile/lib/home-sections';
@@ -10,11 +9,11 @@ import { HeroCarousel } from './hero-carousel.component';
 import { RankedRail } from './ranked-rail.component';
 import { SpotlightCard } from './spotlight-card.component';
 import { WideRail } from './wide-rail.component';
+import { usePageWidth } from '#mobile/lib/layout';
 
 function PosterRail({ row }: Readonly<{ row: HomeRow }>) {
   const client = useClient();
-  const { width } = useWindowDimensions();
-  const cardW = posterWidth(width);
+  const cardW = posterWidth(usePageWidth());
   return <MediaRail cards={row.entries.map(({ entry }) => sectionCard(entry, client, cardW))} />;
 }
 
