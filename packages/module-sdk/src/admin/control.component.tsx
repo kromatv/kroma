@@ -1,5 +1,5 @@
 import type { SettingRow } from '@kromatv/client/admin';
-import { Box, Switch, Text } from '@kromatv/ui/kit';
+import { Switch, Text } from '@kromatv/ui/kit';
 import { ActionControl } from './action-control.component';
 import { EditableText } from './editable-text.component';
 import { SecretInput } from './secret-input.component';
@@ -54,10 +54,8 @@ export function Control({
   }
   // value (read-only)
   return (
-    <Box maxW={380} shrink={1} minW={0}>
-      <Text variant="meta" color="text/60" textAlign="end">
-        {asText(row.value)}
-      </Text>
-    </Box>
+    <Text variant="meta" color="text/60" textAlign="end">
+      {asText(row.value)}
+    </Text>
   );
 }

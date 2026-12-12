@@ -23,7 +23,7 @@ export function CacheLimitSelect({
   const all = offered.includes(selected) ? offered : [selected, ...offered];
   return (
     <Select.Root label={label} value={selected} onValueChange={onChange}>
-      <Select.Trigger />
+      <Select.Trigger variant="plain" />
       {all.map((limit) => (
         <Select.Item key={limit} value={limit} label={nameOf(limit)} />
       ))}

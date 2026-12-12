@@ -1,62 +1,23 @@
 import { MinAvailability, MonitorPreset } from '@kromatv/client/monitoring';
 import { useT } from '@kromatv/ui';
-import { Box, Select, Switch, Text } from '@kromatv/ui/kit';
-import type { ReactNode } from 'react';
+import { SettingLine } from '@kromatv/module-sdk';
+import { Select, type SelectTriggerVariant, Switch } from '@kromatv/ui/kit';
 
 export function usePresetLabel(): (preset: MonitorPreset) => string {
   const t = useT();
   return (preset) => t(`monitoring.preset.${preset}`);
 }
 
-function SettingLabel({ label, hint }: Readonly<{ label: string; hint?: string }>) {
-  return (
-    <Box shrink={1} minW={{ base: 0, md: 160 }} gap={2}>
-      <Text variant="label">{label}</Text>
-      {hint ? (
-        <Text variant="meta" color="textDim">
-          {hint}
-        </Text>
-      ) : null}
-    </Box>
-  );
-}
-
-export function SettingRow({
-  label,
-  hint,
-  block = false,
-  children,
-}: Readonly<{ label: string; hint?: string; block?: boolean; children: ReactNode }>) {
-  return (
-    <Box
-      row={{ base: !block, md: true }}
-      justify="space-between"
-      align={{ base: block ? 'stretch' : 'center', md: 'center' }}
-      gap={{ base: block ? 10 : 16, md: 20 }}
-      wrap
-      px={{ base: 16, md: 22 }}
-      py={16}
-    >
-      <SettingLabel label={label} hint={hint} />
-      <Box
-        shrink={0}
-        w={block ? { base: '100%', md: 340 } : undefined}
-        align={block ? { base: 'stretch', md: 'flex-end' } : 'flex-end'}
-      >
-        {children}
-      </Box>
-    </Box>
-  );
-}
-
 export function PresetSelect({
   value,
   onChange,
   disabled,
+  variant = 'field',
 }: Readonly<{
   value: MonitorPreset | null;
   onChange: (next: MonitorPreset) => void;
   disabled?: boolean;
+  variant?: SelectTriggerVariant;
 }>) {
   const t = useT();
   const label = usePresetLabel();
@@ -68,7 +29,7 @@ export function PresetSelect({
       onValueChange={(next) => onChange(MonitorPreset.parse(next))}
       disabled={disabled}
     >
-      <Select.Trigger block />
+      <Select.Trigger variant={variant} block={variant === 'field'} />
       {MonitorPreset.options.map((preset) => (
         <Select.Item key={preset} value={preset} label={label(preset)} />
       ))}
@@ -93,7 +54,7 @@ export function AvailabilitySelect({
       onValueChange={(next) => onChange(MinAvailability.parse(next))}
       disabled={disabled}
     >
-      <Select.Trigger block />
+      <Select.Trigger variant="plain" />
       {MinAvailability.options.map((option) => (
         <Select.Item key={option} value={option} label={t(`monitoring.avail.${option}`)} />
       ))}
@@ -114,13 +75,13 @@ export function SpecialsSwitch({
 }>) {
   const t = useT();
   return (
-    <SettingRow label={t('monitoring.specials')} hint={hint}>
+    <SettingLine label={t('monitoring.specials')} hint={hint}>
       <Switch
         checked={checked}
         onCheckedChange={onChange}
         label={t('monitoring.specials')}
         disabled={disabled}
       />
-    </SettingRow>
+    </SettingLine>
   );
 }

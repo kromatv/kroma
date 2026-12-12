@@ -1,5 +1,6 @@
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
+import { SettingHint } from '@kromatv/module-sdk';
 import {
   Box,
   IconButton,
@@ -9,6 +10,7 @@ import {
   Surface,
   Switch,
   Text,
+  useBreakpoint,
 } from '@kromatv/ui/kit';
 import type { BuiltInForm } from '#admin/sign-in-form';
 
@@ -68,14 +70,13 @@ type Words = (typeof BUILT_IN)[BuiltInForm['kind']];
 
 function BuiltInText({ words, held }: Readonly<{ words: Words; held: boolean }>) {
   const t = useT();
+  const compact = useBreakpoint() === 'base';
   return (
     <Row gap={12} flex minW={0}>
-      <IconWell name={words.icon} size="sm" tone="accent" />
-      <Box flex minW={0}>
+      {compact ? null : <IconWell name={words.icon} size="sm" tone="accent" />}
+      <Box flex minW={0} gap={2}>
         <Text variant="label">{t(words.label)}</Text>
-        <Text variant="meta" color="textDim" mt={2}>
-          {t(held ? 'admin.signInPasswordLocked' : words.hint)}
-        </Text>
+        <SettingHint text={t(held ? 'admin.signInPasswordLocked' : words.hint)} />
       </Box>
     </Row>
   );

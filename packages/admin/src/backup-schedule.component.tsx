@@ -2,22 +2,9 @@ import { apiErrorText } from '@kromatv/client';
 import type { BackupSchedule, BackupScheduleChange } from '@kromatv/client/admin';
 import { JobKey } from '@kromatv/client/jobs';
 import { useFormat, useT } from '@kromatv/ui';
-import {
-  Box,
-  Button,
-  Callout,
-  Field,
-  type IconName,
-  ListRow,
-  NumberField,
-  Section,
-  Switch,
-  Text,
-  useBreakpoint,
-} from '@kromatv/ui/kit';
-import { useAdminHost } from '@kromatv/module-sdk';
+import { Box, Button, Callout, ListRow, NumberField, Section, Switch, Text } from '@kromatv/ui/kit';
+import { SettingLine, useAdminHost } from '@kromatv/module-sdk';
 import { useQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
 import { AdminLink } from '#admin/admin-platform';
 import { FolderField } from '#admin/folder-field.component';
 import { type LastBackup, lastBackup } from '#admin/last-backup';
@@ -32,36 +19,30 @@ interface RowsProps {
   onChange: (patch: BackupScheduleChange) => void;
 }
 
-interface SettingRowProps {
-  icon: IconName;
-  label: string;
-  hint?: string;
-  children: ReactNode;
-}
-
-function SettingRow({ icon, label, hint, children }: Readonly<SettingRowProps>) {
-  const phone = useBreakpoint() === 'base';
-  return (
-    <ListRow.Root icon={phone ? undefined : icon} chevron={false}>
-      <ListRow.Label>{label}</ListRow.Label>
-      {hint ? <ListRow.Hint>{hint}</ListRow.Hint> : null}
-      <ListRow.Trailing>{children}</ListRow.Trailing>
-    </ListRow.Root>
-  );
-}
-
 function ScheduleRows({ schedule, onChange }: Readonly<RowsProps>) {
   const t = useT();
   const enabled = t('admin.backupScheduleSwitch');
+  const keep = t('admin.backupScheduleKeep');
   return (
     <ListRow.Group>
-      <SettingRow icon="archive" label={enabled} hint={t('admin.backupScheduleHint')}>
+      <SettingLine label={enabled} hint={t('admin.backupScheduleHint')}>
         <Switch
           checked={schedule.enabled}
           onCheckedChange={(on) => onChange({ enabled: on })}
           label={enabled}
         />
-      </SettingRow>
+      </SettingLine>
+      <SettingLine label={keep}>
+        <Box w={KEEP_WIDTH}>
+          <NumberField
+            label={keep}
+            value={schedule.keep}
+            min={1}
+            max={MAX_KEEP}
+            onValueChange={(count) => onChange({ keep: count })}
+          />
+        </Box>
+      </SettingLine>
     </ListRow.Group>
   );
 }
@@ -75,24 +56,6 @@ function ScheduleFolder({ schedule, onChange }: Readonly<RowsProps>) {
       onChange={(folder) => onChange({ folder })}
       onClear={schedule.chosen ? () => onChange({ folder: '' }) : undefined}
     />
-  );
-}
-
-function KeepField({ schedule, onChange }: Readonly<RowsProps>) {
-  const t = useT();
-  const keep = t('admin.backupScheduleKeep');
-  return (
-    <Field.Root label={keep}>
-      <Box w={KEEP_WIDTH}>
-        <NumberField
-          label={keep}
-          value={schedule.keep}
-          min={1}
-          max={MAX_KEEP}
-          onValueChange={(count) => onChange({ keep: count })}
-        />
-      </Box>
-    </Field.Root>
   );
 }
 
@@ -176,7 +139,6 @@ export function BackupScheduleSection() {
       <Box gap={12}>
         <ScheduleRows schedule={schedule} onChange={save} />
         <ScheduleFolder schedule={schedule} onChange={save} />
-        <KeepField schedule={schedule} onChange={save} />
         <ScheduleRefusal refusal={refusal} />
         <LastBackupLine />
       </Box>

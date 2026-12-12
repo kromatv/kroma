@@ -1,8 +1,7 @@
 import type { CacheInfo } from '@kromatv/client/admin';
-import { useAdminHost, useAsyncAction } from '@kromatv/module-sdk';
+import { SettingLine, useAdminHost, useAsyncAction } from '@kromatv/module-sdk';
 import { useFormat, useT } from '@kromatv/ui';
-import { Box, Button, Divider, Section, Surface, Text } from '@kromatv/ui/kit';
-import type { ReactNode } from 'react';
+import { Button, ListRow, Section, Text } from '@kromatv/ui/kit';
 import { CacheLimitSelect } from '#admin/cache-limit-select.component';
 import { type DangerWords, useDangerQuestion } from '#admin/use-danger-question.hook';
 
@@ -23,30 +22,6 @@ interface DangerAction {
   act: () => Promise<void>;
 }
 
-function MaintRow({
-  title,
-  desc,
-  children,
-}: Readonly<{ title: string; desc: string; children: ReactNode }>) {
-  return (
-    <Box
-      row={{ base: false, md: true }}
-      align={{ base: 'flex-start', md: 'center' }}
-      gap={{ base: 12, md: 20 }}
-      px={22}
-      py={16}
-    >
-      <Box grow={1} shrink={1} minW={0} gap={3}>
-        <Text variant="label">{title}</Text>
-        <Text variant="meta" color="textDim">
-          {desc}
-        </Text>
-      </Box>
-      {children}
-    </Box>
-  );
-}
-
 function DangerRow({ action }: Readonly<{ action: DangerAction }>) {
   const { busy, run } = useAsyncAction();
   const press = async () => {
@@ -56,7 +31,7 @@ function DangerRow({ action }: Readonly<{ action: DangerAction }>) {
     await run(action.act);
   };
   return (
-    <MaintRow title={action.title} desc={action.desc}>
+    <SettingLine label={action.title} hint={action.desc}>
       <Button
         variant="danger"
         size="sm"
@@ -64,7 +39,7 @@ function DangerRow({ action }: Readonly<{ action: DangerAction }>) {
         loading={busy}
         onPress={() => void press()}
       />
-    </MaintRow>
+    </SettingLine>
   );
 }
 
@@ -131,25 +106,25 @@ function LimitRow({ limit, reload }: Readonly<{ limit: Limit; reload: () => Prom
   const save = (next: string) =>
     void client.admin.updateSettings({ [limit.field]: next }).then(reload);
   return (
-    <MaintRow title={limit.title} desc={limit.desc}>
+    <SettingLine label={limit.title} hint={limit.desc}>
       <CacheLimitSelect
         label={limit.title}
         value={limit.value}
         sizes={limit.sizes}
         onChange={save}
       />
-    </MaintRow>
+    </SettingLine>
   );
 }
 
 function CacheFolder({ dir }: Readonly<{ dir: string }>) {
   const t = useT();
   return (
-    <MaintRow title={t('admin.transcodeCacheFolder')} desc={t('admin.transcodeCacheFolderDesc')}>
-      <Box radius="xs" border="borderStrong" bg="surface2" px={12} py={8}>
-        <Text variant="meta">{dir}</Text>
-      </Box>
-    </MaintRow>
+    <SettingLine label={t('admin.transcodeCacheFolder')} hint={t('admin.transcodeCacheFolderDesc')}>
+      <Text variant="meta" color="text/60" textAlign="end">
+        {dir}
+      </Text>
+    </SettingLine>
   );
 }
 
@@ -169,14 +144,7 @@ export function CacheMaintenance({ cache, reload }: Readonly<MaintenanceProps>) 
       <Section.Header>
         <Section.Title>{t('admin.cacheMaintenance')}</Section.Title>
       </Section.Header>
-      <Surface elevated pad="none" border="border" overflow="hidden">
-        {rows.map((row, i) => (
-          <Box key={row.key}>
-            {i > 0 ? <Divider spacing={0} /> : null}
-            {row}
-          </Box>
-        ))}
-      </Surface>
+      <ListRow.Group>{rows}</ListRow.Group>
     </Section.Root>
   );
 }

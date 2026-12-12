@@ -29,7 +29,7 @@ export function SettingSelect({
   const named = useNamedOptions(all, names);
   return (
     <Select.Root label={label} value={value} onValueChange={onChange}>
-      <Select.Trigger />
+      <Select.Trigger variant="plain" />
       {named.map((o) => (
         <Select.Item key={o.value} value={o.value}>
           {o.name}

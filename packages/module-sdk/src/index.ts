@@ -29,6 +29,7 @@ export { isAnyAdmin, useAsyncAction, useCap, useFetch, usePoll } from './admin/h
 export type { ModuleMutation, MutationRoute, QueryRoute, RouteParams } from './admin/module-route';
 export { routePath, useModuleMutation, useModuleQuery } from './admin/module-route';
 export { ModuleFailed, ModuleLoading, ModuleUnavailable } from './admin/page-states.component';
+export { SettingHint, SettingLine } from './admin/setting-line.component';
 export { SettingsView } from './admin/settings.component';
 export type { EventBus, EventKey } from './bus';
 export { createEventBus } from './bus';

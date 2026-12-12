@@ -1,12 +1,8 @@
 import type { MinAvailability, MonitorPreset } from '@kromatv/client/monitoring';
 import { useT } from '@kromatv/ui';
+import { SettingLine } from '@kromatv/module-sdk';
 import { Disclosure, Divider, Surface, Switch } from '@kromatv/ui/kit';
-import {
-  AvailabilitySelect,
-  PresetSelect,
-  SettingRow,
-  SpecialsSwitch,
-} from '#admin/monitoring-options';
+import { AvailabilitySelect, PresetSelect, SpecialsSwitch } from '#admin/monitoring-options';
 
 export interface AddSettings {
   preset: MonitorPreset;
@@ -39,9 +35,9 @@ function KindOptions({ shows, films, ...options }: Readonly<KindProps>) {
     <>
       {shows ? (
         <>
-          <SettingRow label={t('monitoring.preset')} block>
-            <PresetSelect value={settings.preset} onChange={set('preset')} />
-          </SettingRow>
+          <SettingLine label={t('monitoring.preset')}>
+            <PresetSelect value={settings.preset} onChange={set('preset')} variant="plain" />
+          </SettingLine>
           <Divider spacing={0} />
           <SpecialsSwitch checked={settings.monitorSpecials} onChange={set('monitorSpecials')} />
           <Divider spacing={0} />
@@ -49,12 +45,12 @@ function KindOptions({ shows, films, ...options }: Readonly<KindProps>) {
       ) : null}
       {films ? (
         <>
-          <SettingRow label={t('monitoring.minAvailability')} block>
+          <SettingLine label={t('monitoring.minAvailability')}>
             <AvailabilitySelect
               value={settings.minAvailability}
               onChange={set('minAvailability')}
             />
-          </SettingRow>
+          </SettingLine>
           <Divider spacing={0} />
         </>
       ) : null}
@@ -71,13 +67,13 @@ export function AddOptions(props: Readonly<KindProps>) {
       <Disclosure.Panel>
         <Surface pad="none" radius="xl" border="border" overflow="hidden">
           <KindOptions {...props} />
-          <SettingRow label={t('monitoring.searchNow')}>
+          <SettingLine label={t('monitoring.searchNow')}>
             <Switch
               checked={settings.searchNow}
               onCheckedChange={(searchNow) => onChange({ ...settings, searchNow })}
               label={t('monitoring.searchNow')}
             />
-          </SettingRow>
+          </SettingLine>
         </Surface>
       </Disclosure.Panel>
     </Disclosure.Root>
