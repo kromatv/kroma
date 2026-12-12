@@ -267,6 +267,24 @@ describe('ListRow', () => {
     expect(declared(picked, 'backgroundColor')).not.toBe(declared(plain, 'backgroundColor'));
   });
 
+  it('washes the row for the page being shown and announces it as current', () => {
+    const { container } = render(
+      <>
+        <ListRow.Root onPress={vi.fn()}>
+          <ListRow.Label>Users</ListRow.Label>
+        </ListRow.Root>
+        <ListRow.Root current="page" onPress={vi.fn()}>
+          <ListRow.Label>General</ListRow.Label>
+        </ListRow.Root>
+      </>,
+    );
+    const [plain, shown] = [rowOf(container, 'Users'), rowOf(container, 'General')];
+    expect(declared(shown, 'backgroundColor')).not.toBe(declared(plain, 'backgroundColor'));
+    expect(shown.getAttribute('aria-current')).toBe('page');
+    expect(shown.getAttribute('aria-selected')).toBeNull();
+    expect(plain.getAttribute('aria-current')).toBeNull();
+  });
+
   it('lets a long tail truncate only when the tail says it may', () => {
     const fixed = render(
       <ListRow.Root>

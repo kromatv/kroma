@@ -211,7 +211,10 @@ window's. `<TvStage>` scales a fixed 1920x1080 canvas to fit the panel, so on a
 television the design's width is the canvas (Android TV reports 960x540 dp for the
 same screen Tizen reports as 1920x1080). `Platform.isTV` pins that for the native TV
 shells; any other surface painting on a fixed stage states it once with
-`pinDesignWidth(CANVAS.width)`.
+`pinDesignWidth(CANVAS.width)`. A pane narrower than the window, the detail of a
+split view, wraps its content in `<BreakpointScope>`: it measures itself, and
+everything inside it resolves at the step of that width, keeping the window's
+step until the first measure.
 
 **Who re-renders.** `<Box>` and `<Text>` follow a crossing by themselves, and only
 when they hold a breakpoint object. Anywhere else, `useBreakpoint()` is the
