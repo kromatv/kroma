@@ -4,7 +4,7 @@ import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { Field } from '#ui/components/molecules/field';
 import { Select, selectTriggerVariants } from './select.component';
-import { TRACKS, Tracks, Subtitles, Composed, LongOptions, Members, Options, Statuses, Summaries, Clearable } from './select.fixtures';
+import { TRACKS, Tracks, Subtitles, Composed, LongOptions, Members, Options, RowValues, Statuses, Summaries, Clearable } from './select.fixtures';
 import { Timezones } from './timezones.fixtures';
 
 export const story = defineStory({
@@ -62,6 +62,31 @@ Pick one of a few, from a trigger that says what is picked. Composed rather than
       </Select.Group>
     </Select.Root>
   </Box>
+</Scene>
+
+## A value at the end of a row
+
+`variant="plain"` is the trigger a settings list wants: the row's label leads and
+the pick trails on the same line, in a quieter ink with its chevron, the way a
+phone's settings read. It drops the well and the edge, and keeps everything a
+control owes: the height of the shell, the hover wash, the focus ring, and the
+same options under a pointer or a D-pad. Keep `field`, the default, beside the
+entries of a form, where the select has to read as one of them.
+
+```tsx
+<Row align="center" gap={12}>
+  <Text variant="label" grow={1} shrink={1} minW={0}>Streaming quality</Text>
+  <Select.Root label="Streaming quality" value={quality} onValueChange={setQuality}>
+    <Select.Trigger variant="plain" />
+    <Select.Item value="auto">Auto</Select.Item>
+  </Select.Root>
+</Row>
+```
+
+<Scene name="In a settings row">
+  Two rows, each a label and its pick on one line.
+
+  <RowValues />
 </Scene>
 
 ## Groups

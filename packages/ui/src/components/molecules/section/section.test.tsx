@@ -108,3 +108,33 @@ describe('Section.Title', () => {
     expect(heading.getAttribute('aria-level')).toBe('2');
   });
 });
+
+describe('Section.Footer', () => {
+  it('sits under the content whatever order it was written in', () => {
+    render(
+      <Section.Root>
+        <Section.Footer>What the group is for</Section.Footer>
+        <Text>First line</Text>
+        <Text>Second line</Text>
+      </Section.Root>,
+    );
+
+    const lines = [...document.querySelectorAll('[dir="auto"]')].map((node) => node.textContent);
+
+    expect(lines).toEqual(['First line', 'Second line', 'What the group is for']);
+  });
+
+  it('is not a heading, so the band keeps one name', () => {
+    render(
+      <Section.Root>
+        <Section.Header>
+          <Section.Title>Playback</Section.Title>
+        </Section.Header>
+        <Text>First line</Text>
+        <Section.Footer>What the group is for</Section.Footer>
+      </Section.Root>,
+    );
+
+    expect(screen.getAllByRole('heading').map((node) => node.textContent)).toEqual(['Playback']);
+  });
+});

@@ -13,7 +13,7 @@ import { Text } from '#ui/components/atoms/text';
 import { Field } from '#ui/components/molecules/field';
 
 import type { ControlSize } from '#ui/lib/field-shell';
-import type { SelectPresentation } from './select.component';
+import type { SelectPresentation, SelectTriggerVariant } from './select.component';
 import { Select } from './select.component';
 
 export const TRACKS: readonly { value: string; label: string; note?: string; icon: IconName }[] = [
@@ -24,13 +24,14 @@ export const TRACKS: readonly { value: string; label: string; note?: string; ico
 ];
 
 export interface TriggerArgs {
+  variant?: SelectTriggerVariant;
   size?: ControlSize;
   invalid?: boolean;
   block?: boolean;
   filled?: boolean;
 }
 
-export function Tracks({ size, invalid, block, filled }: Readonly<TriggerArgs>) {
+export function Tracks({ variant, size, invalid, block, filled }: Readonly<TriggerArgs>) {
   const [track, setTrack] = useState('dd51');
   return (
     <Select.Root
@@ -39,7 +40,7 @@ export function Tracks({ size, invalid, block, filled }: Readonly<TriggerArgs>) 
       value={filled ? track : ''}
       onValueChange={setTrack}
     >
-      <Select.Trigger size={size} invalid={invalid} block={block} />
+      <Select.Trigger variant={variant} size={size} invalid={invalid} block={block} />
       {TRACKS.map((t) => (
         <Select.Item key={t.value} value={t.value} note={t.note} icon={t.icon}>
           {t.label}
@@ -263,5 +264,49 @@ export function Clearable() {
         onPress={() => setPicked([])}
       />
     </Row>
+  );
+}
+
+const QUALITIES = ['Auto', '4K', '1080p', '720p'] as const;
+
+/** Settings rows whose value is a pick: the label leads, and the plain trigger
+ *  trails on the same line, as a phone's settings list reads. */
+function LabelledValue({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
+  return (
+    <Row align="center" gap={12}>
+      <Text variant="label" grow={1} shrink={1} minW={0}>
+        {label}
+      </Text>
+      {children}
+    </Row>
+  );
+}
+
+export function RowValues() {
+  const [quality, setQuality] = useState<string>('Auto');
+  const [track, setTrack] = useState('dd51');
+  return (
+    <Box w={360} gap={4}>
+      <LabelledValue label="Streaming quality">
+        <Select.Root label="Streaming quality" value={quality} onValueChange={setQuality}>
+          <Select.Trigger variant="plain" />
+          {QUALITIES.map((q) => (
+            <Select.Item key={q} value={q}>
+              {q}
+            </Select.Item>
+          ))}
+        </Select.Root>
+      </LabelledValue>
+      <LabelledValue label="Audio track">
+        <Select.Root label="Audio track" value={track} onValueChange={setTrack}>
+          <Select.Trigger variant="plain" />
+          {TRACKS.map((t) => (
+            <Select.Item key={t.value} value={t.value}>
+              {t.label}
+            </Select.Item>
+          ))}
+        </Select.Root>
+      </LabelledValue>
+    </Box>
   );
 }

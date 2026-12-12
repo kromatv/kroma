@@ -8,19 +8,32 @@ interface SectionRootProps extends Omit<BoxProps, 'children'> {
   /** Space between the band's content rows, not between them and the header.
    *  Defaults to 16. */
   gap?: number;
-  /** A `<Section.Header>` must be a DIRECT child to sit above the rule; every
-   *  other child is content. */
+  /** A `<Section.Header>` must be a DIRECT child to sit above the rule, and a
+   *  `<Section.Footer>` one to sit under the content; every other child is
+   *  content. */
   children?: ReactNode;
 }
 
 function Root({ gap = 16, children, ...box }: Readonly<SectionRootProps>) {
-  const [header, body] = sortParts(children, Header);
+  const [header, footer, body] = sortParts(children, Header, Footer);
+  const content = (
+    <Box gap={gap} pt={4}>
+      {body}
+    </Box>
+  );
   return (
     <Box gap={12} {...box}>
       {header}
-      <Box gap={gap} pt={4}>
-        {body}
-      </Box>
+      {footer.length > 0 ? (
+        <Box gap={8}>
+          {content}
+          <Text variant="meta" color="textDim">
+            {footer}
+          </Text>
+        </Box>
+      ) : (
+        content
+      )}
     </Box>
   );
 }
@@ -64,8 +77,15 @@ function Actions({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
+/** A note under the band's content, in a quieter ink: what a list of settings
+ *  is for, said once under the card rather than over each of its rows. */
+function Footer({ children }: Readonly<{ children: ReactNode }>) {
+  return <>{children}</>;
+}
+
 /**
- * A titled band: an overline, a rule, and the content under both.
+ * A titled band: an overline, a rule, the content under both, and a note
+ * under the content.
  *
  * ```tsx
  * <Section.Root>
@@ -84,9 +104,17 @@ function Actions({ children }: Readonly<{ children: ReactNode }>) {
  *   </Section.Header>
  *   <PlaybackCard />
  * </Section.Root>
+ *
+ * <Section.Root>
+ *   <Section.Header>
+ *     <Section.Title>Lecture</Section.Title>
+ *   </Section.Header>
+ *   <PlaybackRows />
+ *   <Section.Footer>These apply to every profile.</Section.Footer>
+ * </Section.Root>
  * ```
  */
-const Section = { Root, Header, Title, Actions };
+const Section = { Root, Header, Title, Actions, Footer };
 
 export type { SectionRootProps };
 export { Section };
