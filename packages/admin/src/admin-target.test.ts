@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { modulePageTarget, targetHref } from './admin-target';
+import { modulePageTarget, pathShows, targetHref } from './admin-target';
 
 describe('the address of a console target', () => {
   it('is its path alone when it has no query', () => {
@@ -56,5 +56,20 @@ describe('the target of a module page', () => {
       to: '/$',
       params: { _splat: 'lights' },
     });
+  });
+});
+
+describe('whether a path shows a page', () => {
+  it('shows the page it names', () => {
+    expect(pathShows('/admin/users', { href: '/admin/users' })).toBe(true);
+  });
+
+  it('shows a page under it unless asked for that page alone', () => {
+    expect(pathShows('/admin/modules/tv.kroma.vpn', { href: '/admin/modules' })).toBe(true);
+    expect(pathShows('/admin/logs', { href: '/admin', exact: true })).toBe(false);
+  });
+
+  it('does not take a page that only starts with the same letters', () => {
+    expect(pathShows('/admin/users-old', { href: '/admin/users' })).toBe(false);
   });
 });

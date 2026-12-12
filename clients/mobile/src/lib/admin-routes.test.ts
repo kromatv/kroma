@@ -1,6 +1,6 @@
 import type { AdminPath } from '@kromatv/admin';
 import { describe, expect, it } from 'vitest';
-import { adminDestination, pathDestination } from '#mobile/lib/admin-routes';
+import { adminDestination, pathDestination, screenOf, shownScreen } from '#mobile/lib/admin-routes';
 
 const SERVER = 'https://media.example';
 const OWN_SCREENS: AdminPath[] = [
@@ -69,9 +69,9 @@ describe('adminDestination', () => {
   });
 
   it('opens a console page the app does not draw on the server web page', () => {
-    const monitoring = adminDestination({ to: '/admin/monitoring' }, SERVER);
+    const store = adminDestination({ to: '/admin/store' }, SERVER);
 
-    expect(monitoring).toEqual({ kind: 'web', url: `${SERVER}/admin/monitoring` });
+    expect(store).toEqual({ kind: 'web', url: `${SERVER}/admin/store` });
   });
 
   it("opens a module's page on the app's module page screen", () => {
@@ -109,9 +109,39 @@ describe('pathDestination', () => {
   });
 
   it('opens any other address on the server web page', () => {
-    expect(pathDestination('/admin/monitoring?tab=wanted', SERVER, PAGES)).toEqual({
+    expect(pathDestination('/admin/store?tab=themes', SERVER, PAGES)).toEqual({
       kind: 'web',
-      url: `${SERVER}/admin/monitoring?tab=wanted`,
+      url: `${SERVER}/admin/store?tab=themes`,
     });
+  });
+});
+
+describe('screenOf', () => {
+  it('is the screen a console page opens, with no query', () => {
+    expect(screenOf({ to: '/admin/users', search: { q: 'ana' } })).toBe('/admin/users');
+  });
+
+  it("is the module page screen for a module's page", () => {
+    expect(screenOf({ to: '/admin/$', params: { _splat: 'downloads' } })).toBe(
+      '/admin/m/downloads',
+    );
+  });
+
+  it('is nothing for a page the app leaves to the web', () => {
+    expect(screenOf({ to: '/admin/store' })).toBeNull();
+  });
+});
+
+describe('shownScreen', () => {
+  it("counts the console's index as its dashboard beside the menu", () => {
+    expect(shownScreen('/admin', 'split')).toBe('/admin/dashboard');
+  });
+
+  it("counts the console's index as the menu itself on a phone", () => {
+    expect(shownScreen('/admin', 'stack')).toBe('/admin');
+  });
+
+  it('counts any other screen as itself', () => {
+    expect(shownScreen('/admin/users', 'split')).toBe('/admin/users');
   });
 });

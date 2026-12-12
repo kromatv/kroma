@@ -10,11 +10,12 @@ import { View, type ViewProps } from 'react-native';
 import {
   type AdminPlatform,
   AdminPlatformContext,
+  type CurrentProps,
   type AdminTarget,
   type LinkHandOver,
   type PickedFile,
 } from '#admin/admin-platform';
-import { targetHref } from '#admin/admin-target';
+import { pathShows, targetHref } from '#admin/admin-target';
 
 const BASE = 'http://kroma.test';
 
@@ -88,6 +89,7 @@ function AnchorLink({ to, params, search, ...host }: AdminTarget & ViewProps) {
 
 interface StageOptions {
   client?: ReturnType<typeof offlineClient>;
+  shown?: string;
   user?: User | null;
   opened?: AdminTarget[];
   pages?: string[];
@@ -128,17 +130,27 @@ function stageModules({
   };
 }
 
+function stageCurrent(shown: string): AdminPlatform['Current'] {
+  return function StageCurrent({ link: { exact, ...target }, children }: Readonly<CurrentProps>) {
+    return children(
+      pathShows(shown, { href: targetHref({ ...target, search: undefined }), exact }),
+    );
+  };
+}
+
 /** The shell's services under test: links that record what a press opens,
- *  pages of other sites that land in `pages`, a hand-over that records what it
- *  was given, choosers that answer `picked` and `file`, or nothing, a save
- *  that records into `saved`, or is declined when there is none, a leave
- *  guard that holds nobody, a refresh of the modules that tells
- *  `onRefreshModules`, and module panels drawn by `modulePanels`, or none. */
+ *  the page at `shown` as the one being shown, pages of other sites that land
+ *  in `pages`, a hand-over that records what it was given, choosers that
+ *  answer `picked` and `file`, or nothing, a save that records into `saved`,
+ *  or is declined when there is none, a leave guard that holds nobody, a
+ *  refresh of the modules that tells `onRefreshModules`, and module panels
+ *  drawn by `modulePanels`, or none. */
 export function stagePlatform({
   opened,
   pages,
   handed,
   handOver = 'copy',
+  shown = '/',
   ...rest
 }: StageOptions): AdminPlatform {
   return {
@@ -149,6 +161,7 @@ export function stagePlatform({
     openPage: (url) => {
       pages?.push(url);
     },
+    Current: stageCurrent(shown),
     handOver: {
       kind: handOver,
       run: (text) => {

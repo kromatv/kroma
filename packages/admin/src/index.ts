@@ -5,13 +5,15 @@ export type {
   AdminPlatform,
   AdminSearchValue,
   AdminTarget,
+  CurrentLink,
+  CurrentProps,
   LeaveGuardProps,
   LinkHandOver,
   ModulePanelsProps,
   PickedFile,
 } from './admin-platform';
 export { AdminLink, AdminPlatformContext, useAdminPlatform } from './admin-platform';
-export { modulePageTarget, targetHref } from './admin-target';
+export { modulePageTarget, pathShows, targetHref } from './admin-target';
 export { AiScreen } from './ai.component';
 export { BackupScreen } from './backup.component';
 export type { ConsoleProviderProps } from './console-provider.component';

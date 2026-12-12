@@ -46,3 +46,12 @@ export function modulePageTarget({ to }: Pick<ModuleNav, 'to'>): AdminTarget {
   }
   return { to: '/$', params: { _splat: to.replace(/^\/+/, '') } };
 }
+
+/** Whether the page at `path` is the one `href` names or, unless `exact`, a
+ *  page under it. Both are paths with no query. */
+export function pathShows(
+  path: string,
+  { href, exact = false }: Readonly<{ href: string; exact?: boolean }>,
+): boolean {
+  return path === href || (!exact && path.startsWith(`${href}/`));
+}

@@ -8,36 +8,51 @@ import {
 import { useT } from '@kromatv/ui';
 import { Box, type IconName, ListRow, Section } from '@kromatv/ui/kit';
 import { ADMIN_HOME, type AdminNavItem, adminNavSections } from '#admin/admin-nav';
-import { AdminLink, type AdminTarget } from '#admin/admin-platform';
+import { AdminLink, type AdminTarget, useAdminPlatform } from '#admin/admin-platform';
 import { modulePageTarget } from '#admin/admin-target';
 
 interface MenuRowProps {
   target: AdminTarget;
+  exact?: boolean;
   icon: IconName;
   label: string;
+  chevron: boolean;
 }
 
-function MenuRow({ target, icon, label }: Readonly<MenuRowProps>) {
+function MenuRow({ target, exact, icon, label, chevron }: Readonly<MenuRowProps>) {
+  const { Current } = useAdminPlatform();
   return (
-    <AdminLink {...target}>
-      <ListRow.Root icon={icon}>
-        <ListRow.Label>{label}</ListRow.Label>
-      </ListRow.Root>
-    </AdminLink>
+    <Current link={{ ...target, exact }}>
+      {(current) => (
+        <AdminLink {...target}>
+          <ListRow.Root icon={icon} chevron={chevron} current={current ? 'page' : undefined}>
+            <ListRow.Label>{label}</ListRow.Label>
+          </ListRow.Root>
+        </AdminLink>
+      )}
+    </Current>
   );
 }
 
 interface MenuGroupProps {
   items: readonly AdminNavItem[];
   modules: readonly ModuleNav[];
+  chevron: boolean;
 }
 
-function MenuGroup({ items, modules }: Readonly<MenuGroupProps>) {
+function MenuGroup({ items, modules, chevron }: Readonly<MenuGroupProps>) {
   const t = useT();
   return (
     <ListRow.Group>
       {items.map((item) => (
-        <MenuRow key={item.to} target={{ to: item.to }} icon={item.icon} label={t(item.labelKey)} />
+        <MenuRow
+          key={item.to}
+          target={{ to: item.to }}
+          exact={item.exact}
+          icon={item.icon}
+          label={t(item.labelKey)}
+          chevron={chevron}
+        />
       ))}
       {modules.map((page) => (
         <MenuRow
@@ -45,6 +60,7 @@ function MenuGroup({ items, modules }: Readonly<MenuGroupProps>) {
           target={modulePageTarget(page)}
           icon={resolveModuleIcon(page.icon)}
           label={page.label}
+          chevron={chevron}
         />
       ))}
     </ListRow.Group>
@@ -62,31 +78,39 @@ function MenuSection({ title, ...group }: Readonly<MenuGroupProps & { title: str
   );
 }
 
-/** Every console page the viewer may open, the dashboard first and then each
- *  group under its heading with the module pages that join it, and last the
- *  module pages no group takes: the console's index on a shell with no
- *  sidebar. */
-export function ConsoleMenu() {
-  const t = useT();
+function useMenuSections() {
   const { user } = useAdminHost();
   const pages = useVisibleModuleNav(user);
-  const { sections, orphans } = adminNavSections(
-    pages,
-    (cap) => !cap || (!!user && hasPermission(user, cap)),
-  );
+  return adminNavSections(pages, (cap) => !cap || (!!user && hasPermission(user, cap)));
+}
+
+/** Every console page the viewer may open, the dashboard first and then each
+ *  group under its heading with the module pages that join it, and last the
+ *  module pages no group takes, the page being shown marked as current: the
+ *  console's index on a phone, its sidebar where there is room for one. A
+ *  sidebar, whose pages open beside it, draws no `chevron`. */
+export function ConsoleMenu({ chevron = true }: Readonly<{ chevron?: boolean }>) {
+  const t = useT();
+  const { sections, orphans } = useMenuSections();
   return (
     <Box gap={28}>
-      <MenuGroup items={[ADMIN_HOME]} modules={[]} />
+      <MenuGroup items={[ADMIN_HOME]} modules={[]} chevron={chevron} />
       {sections.map((section) => (
         <MenuSection
           key={section.labelKey}
           title={t(section.labelKey)}
           items={section.items}
           modules={section.modules}
+          chevron={chevron}
         />
       ))}
       {orphans.length > 0 ? (
-        <MenuSection title={t('admin.groupModulePages')} items={[]} modules={orphans} />
+        <MenuSection
+          title={t('admin.groupModulePages')}
+          items={[]}
+          modules={orphans}
+          chevron={chevron}
+        />
       ) : null}
     </Box>
   );
