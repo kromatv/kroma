@@ -1,5 +1,5 @@
-//! The first home after a start, built before anyone asks for it. Everything a
-//! home reads is cold then (the embedder's model, the title vectors, the
+//! The first homes after a start, built before anyone asks for them. Everything
+//! a home reads is cold then (the embedder's model, the title vectors, the
 //! catalogue, the pages SQLite reads), and the first viewer paid for all of it.
 //! The phrases a home ranks titles against are embedded ahead of it too.
 
@@ -7,30 +7,36 @@ use tokio::task::JoinHandle;
 
 use crate::db;
 use crate::i18n;
+use crate::services::jobs::now_ms;
 use crate::state::SharedState;
 
 use super::{generate, themes};
 
-/// Build the home of the viewer seen last, in the background, so what every
-/// home reads is warm by the time someone opens one. Call it once the installed
-/// modules are up: the embedder loads its model on the first call it answers.
-/// Returns the build it started.
+const RECENT_FOR_SECS: i64 = 2 * 86_400;
+
+/// Build the home of every viewer seen in the last two days, and of the one
+/// seen last however long ago, in the background, so what every home reads is
+/// warm by the time someone opens one. Call it once the installed modules are
+/// up: the embedder loads its model on the first call it answers. Returns the
+/// build it started.
 pub fn warm_up(state: SharedState) -> JoinHandle<()> {
     tokio::task::spawn_blocking(move || kroma_perf::job("sections.warm_up", || warm(&state)))
 }
 
 fn warm(state: &SharedState) {
-    let (user_id, language) = match db::last_viewer(&state.db) {
-        Ok(Some(viewer)) => viewer,
-        Ok(None) => return,
-        Err(e) => {
-            tracing::warn!(target: "sections", "the viewer seen last could not be read: {e:#}");
-            return;
-        }
-    };
+    let since = kroma_primitives::iso8601_of_secs(now_ms().div_euclid(1000) - RECENT_FOR_SECS);
+    let viewers = db::recent_viewers(&state.db, &since).unwrap_or_else(|e| {
+        tracing::warn!(target: "sections", "the viewers seen last could not be read: {e:#}");
+        Vec::new()
+    });
+    if viewers.is_empty() {
+        return;
+    }
     embed_phrases(state);
-    let locale = i18n::detect_locale(language.as_deref(), None);
-    super::home(state, &state.db, locale, &user_id);
+    for (user_id, language) in viewers {
+        let locale = i18n::detect_locale(language.as_deref(), None);
+        super::home(state, &state.db, locale, &user_id);
+    }
 }
 
 /// Embed now every phrase a home can rank titles against: the mood of each
