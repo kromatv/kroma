@@ -9,20 +9,21 @@ import { directChildren, sortParts } from '#ui/lib/parts';
 import { safeArea } from '#ui/lib/safe-area';
 import { viewportPin } from '#ui/lib/viewport-pin';
 import { RingScope } from '#ui/lib/ring-scope.component';
+import { useSafeInsets } from '#ui/lib/safe-insets';
 import { useTDefault } from '#ui/services/i18n';
 import {
   AsideContext,
+  columnWidth,
+  lookOf,
   RootContext,
+  SHEET,
   type SidebarAsideState,
   type SidebarState,
+  useOuterInset,
   useSidebarRoot,
   useSidebarAside,
 } from './sidebar-context';
-import { ASIDE_WIDTH, GUTTER, iconsWidth } from './sidebar-variants';
-
-const FULL: SidebarAsideState = { icons: false, sheet: false };
-const ICONS: SidebarAsideState = { icons: true, sheet: false };
-const SHEET: SidebarAsideState = { icons: false, sheet: true };
+import { GUTTER } from './sidebar-variants';
 
 const sDefinition = styles({
   outer: { shrink: 0, minH: 0, zIndex: 1 },
@@ -40,40 +41,47 @@ interface SidebarAsideProps {
   children: ReactNode;
 }
 
-function lookOf({
-  open,
-  collapsible,
-}: ReturnType<typeof useSidebarRoot>): SidebarAsideState | null {
-  if (open || collapsible === 'none') {
-    return FULL;
-  }
-  return collapsible === 'icon' ? ICONS : null;
+interface ColumnProps {
+  label: string;
+  look: SidebarAsideState;
+  children: ReactNode;
 }
 
-function Column({
-  label,
-  look,
-  children,
-}: Readonly<{ label: string; look: SidebarAsideState; children: ReactNode }>) {
-  const s = useStyles(sDefinition);
+function ColumnBody({ label, look, children }: Readonly<ColumnProps>) {
   const { size, side } = useSidebarRoot('Aside');
+  const { top, bottom } = useSafeInsets();
+  const outer = useOuterInset(side);
+  return (
+    <Box
+      role="navigation"
+      accessibilityLabel={label}
+      flex
+      minH={0}
+      z={1}
+      w={columnWidth(look, size) + outer}
+      pt={top}
+      pb={bottom}
+      ps={side === 'start' ? outer : 0}
+      pe={side === 'end' ? outer : 0}
+      bg="surface1"
+    >
+      {children}
+    </Box>
+  );
+}
+
+function Column({ label, look, children }: Readonly<ColumnProps>) {
+  const s = useStyles(sDefinition);
+  const { side } = useSidebarRoot('Aside');
   const line = <Box w={1} bg="border" />;
   return (
     <AsideContext value={look}>
       <RingScope placement="inside">
         <Box row style={s.column}>
           {side === 'end' ? line : null}
-          <Box
-            role="navigation"
-            accessibilityLabel={label}
-            flex
-            minH={0}
-            z={1}
-            w={look.icons ? iconsWidth(size) : ASIDE_WIDTH[size]}
-            bg="surface1"
-          >
+          <ColumnBody label={label} look={look}>
             {children}
-          </Box>
+          </ColumnBody>
           {side === 'start' ? line : null}
         </Box>
       </RingScope>
@@ -232,8 +240,8 @@ function Panel({ children }: Readonly<{ children: ReactNode }>) {
   const s = useStyles(sDefinition);
   const scope = useStyleScope();
   const { size } = useSidebarRoot('Panel');
-  const { sheet } = useSidebarAside('Panel');
-  const gutter = GUTTER[size];
+  const { sheet, rail } = useSidebarAside('Panel');
+  const gutter = rail ? GUTTER[size] / 2 : GUTTER[size];
   if (sheet) {
     return (
       <Box p={gutter} gap={gutter * 2}>

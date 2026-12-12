@@ -6,6 +6,10 @@ const SIZES: readonly ControlSize[] = ['sm', 'md', 'tv'];
 
 const ASIDE_WIDTH: Record<ControlSize, number> = { sm: 256, md: 304, tv: 400 };
 
+const RAIL_WIDTH: Record<ControlSize, number> = { sm: 80, md: 96, tv: 128 };
+
+const RAIL_LINES = 2;
+
 const GUTTER: Record<ControlSize, number> = { sm: 8, md: 12, tv: 16 };
 
 const glyphOf = (m: ControlMetrics) => Math.round(m.fontSize * 1.3);
@@ -13,6 +17,14 @@ const glyphOf = (m: ControlMetrics) => Math.round(m.fontSize * 1.3);
 const insetOf = (m: ControlMetrics) => Math.round((m.height - glyphOf(m)) / 2);
 
 const iconsWidth = (size: ControlSize) => CONTROL[size].height + 2 * GUTTER[size];
+
+type SidebarFold = 'none' | 'icons' | 'rail';
+
+const railRow = (m: ControlMetrics) => ({
+  root: { py: Math.round(m.py * 0.8), gap: Math.round(m.gap * 0.4), minH: m.height * 1.4 },
+  label: { fontSize: Math.round(m.fontSize * 0.8), lineHeight: Math.round(m.line * 0.75) },
+  icon: { size: Math.round(m.fontSize * 1.7) },
+});
 
 const sidebarRowVariants = svFor<{
   root: StyleDecl;
@@ -42,7 +54,14 @@ const sidebarRowVariants = svFor<{
       label: { fontSize: m.fontSize, lineHeight: m.line },
       icon: { size: glyphOf(m) },
     })),
-    icons: { true: { root: { px: 0, justify: 'center' } } },
+    fold: {
+      none: {},
+      icons: { root: { px: 0, justify: 'center' } },
+      rail: {
+        root: { flexDirection: 'column', justify: 'center', px: 2 },
+        label: { textAlign: 'center' },
+      },
+    },
     open: { true: { root: { bg: 'tint/6' }, label: { color: 'text' }, icon: { color: 'text' } } },
     current: {
       true: {
@@ -52,11 +71,11 @@ const sidebarRowVariants = svFor<{
       },
     },
   },
-  compound: SIZES.map((size) => ({
-    when: { size, icons: true },
-    style: { root: { w: CONTROL[size].height, py: 0 } },
-  })),
-  defaults: { size: 'sm', icons: false, open: false, current: false },
+  compound: SIZES.flatMap((size) => [
+    { when: { size, fold: 'icons' as const }, style: { root: { w: CONTROL[size].height, py: 0 } } },
+    { when: { size, fold: 'rail' as const }, style: railRow(CONTROL[size]) },
+  ]),
+  defaults: { size: 'sm', fold: 'none', open: false, current: false },
 });
 
 type SidebarRowSlots = ReturnType<typeof sidebarRowVariants>;
@@ -83,5 +102,14 @@ const sidebarGroupLabelVariants = svFor<{
   defaults: { size: 'sm' },
 });
 
-export type { SidebarRowSlots };
-export { ASIDE_WIDTH, GUTTER, iconsWidth, insetOf, sidebarGroupLabelVariants, sidebarRowVariants };
+export type { SidebarFold, SidebarRowSlots };
+export {
+  ASIDE_WIDTH,
+  GUTTER,
+  iconsWidth,
+  insetOf,
+  RAIL_LINES,
+  RAIL_WIDTH,
+  sidebarGroupLabelVariants,
+  sidebarRowVariants,
+};

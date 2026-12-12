@@ -8,7 +8,7 @@ export const story = defineStory({
   width: 'fill',
   args: { collapsible: 'icon', side: 'start', size: 'sm' },
   controls: {
-    collapsible: ['icon', 'offcanvas', 'none'],
+    collapsible: ['icon', 'rail', 'offcanvas', 'none'],
     side: ['start', 'end'],
     size: ['sm', 'md', 'tv'],
   },
@@ -21,9 +21,9 @@ export const story = defineStory({
 
 A column of navigation beside the page: a header, groups of rows, and a footer. Composed rather than configured: **Root** owns whether the sidebar is open and lays it beside the page, **Aside** is the sidebar itself and its navigation landmark, **Header** and **Footer** stay put while the **Panel** between them scrolls, and a **Group** is a **GroupLabel**, its **Actions** and its rows. A row is an **Item**, drawn as its `icon`, a **Leading**, a **Label**, a **Hint** and a **Trailing**, or its name in plain text; a **Submenu** is a row that opens a list of its own under it. The **Trigger** opens and closes the sidebar from the page, and the **Handle** is the strip along its edge a pointer presses to do the same.
 
-`collapsible` says what closing does in a wide room: `icon` folds the column to its icons, each row keeping its name for assistive tech and showing it in a tooltip under a pointer; `offcanvas` slides it away; `none` keeps it. In a room narrower than a tablet the sidebar is not drawn beside the page. The trigger opens it as a sheet from the same edge, with a close button of its own and clear of a phone's notch, and a press of a row closes the sheet. `onOpenChange(open, { reason })` and `onSheetOpenChange` say what happened.
+`collapsible` says what closing does in a wide room: `icon` folds the column to its icons, each row keeping its name for assistive tech and showing it in a tooltip under a pointer; `rail` folds it to a narrow rail that draws each name under its glyph, the navigation rail a tablet shows; `offcanvas` slides it away; `none` keeps it. In a room narrower than a tablet the sidebar is not drawn beside the page. The trigger opens it as a sheet from the same edge, with a close button of its own and clear of a phone's notch, and a press of a row closes the sheet. `onOpenChange(open, { reason })` and `onSheetOpenChange` say what happened.
 
-The room can be a box of its own, as in these scenes, or the whole window: where the page scrolls the window, the column stays in view beside it and its panel scrolls on its own. `useSidebar()` tells the page and the faces what the sidebar is showing: `narrow` while it is a sheet, so the page draws a top bar with the trigger, `folded` while it stands as icons, and `width`, the room its column takes, for a bar pinned beside it.
+The room can be a box of its own, as in these scenes, or the whole window: where the page scrolls the window, the column stays in view beside it and its panel scrolls on its own. On a phone or a tablet whose shell reports its safe area (`SafeInsetsProvider`), the column reaches under the status bar, the home indicator and a landscape notch on its own edge, and keeps its rows clear of them. `useSidebar()` tells the page and the faces what the sidebar is showing: `narrow` while it is a sheet, so the page draws a top bar with the trigger, `folded` while it stands as icons, and `width`, the room its column takes, for a bar pinned beside it.
 
 A row bound to a router is a component of your own around a `<Sidebar.Item asChild>`, and it is welcome inside a **Submenu**: every child of a submenu that is not one of the row's faces is an entry of its list. Mark the submenu `current` when its list holds the page being shown, so a closed or folded row still says where the reader is.
 
@@ -64,6 +64,14 @@ Every row is one focus stop. Under a D-pad, Up and Down walk the rows, Right lea
 
   <Frame>
     <AppSidebar defaultOpen={false} />
+  </Frame>
+</Scene>
+
+<Scene name="Folded to a rail">
+  The same sidebar on a rail: each row draws its glyph or its leading mark with its name under it, on up to two lines, and leaves its hint and its count for the open column.
+
+  <Frame>
+    <AppSidebar collapsible="rail" defaultOpen={false} />
   </Frame>
 </Scene>
 
@@ -115,6 +123,7 @@ Every row is one focus stop. Under a D-pad, Up and Down walk the rows, Right lea
 - Mark the row for the page being shown `current`: it is where the D-pad enters.
 - Write a menu's trigger as a row with `render={(bind) => <Sidebar.Item {...bind}>…}`, so it stays one stop.
 - Give a folded sidebar an `icon` or a `<Sidebar.Leading>` on every row.
+- Keep the names short on a rail: they are drawn under the glyph, in a column a thumb wide.
 </Do>
 
 <Dont>
