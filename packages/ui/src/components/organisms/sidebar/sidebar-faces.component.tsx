@@ -2,17 +2,19 @@ import type { ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { useSidebarAside, useSidebarItem, useSidebarRoot } from './sidebar-context';
+import { RAIL_LINES } from './sidebar-variants';
 
 /** The row's name; its plain text is the row's accessible name. Not drawn while
- *  the sidebar is folded to its icons, where the name moves into a tooltip. */
+ *  the sidebar is folded to its icons, where the name moves into a tooltip; on
+ *  a rail it is drawn under the glyph, on up to two lines. */
 function Label({ children }: Readonly<{ children: ReactNode }>) {
   const slots = useSidebarItem('Label');
-  const { icons } = useSidebarAside('Label');
-  if (icons) {
+  const { icons, rail } = useSidebarAside('Label');
+  if (icons && !rail) {
     return null;
   }
   return (
-    <Text style={slots.label} lines={1}>
+    <Text style={slots.label} lines={rail ? RAIL_LINES : 1}>
       {children}
     </Text>
   );

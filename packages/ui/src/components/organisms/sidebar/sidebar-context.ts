@@ -1,8 +1,17 @@
+import type { TextDirection } from '@kromatv/i18n';
 import { createContext } from 'react';
 import { type ChangeDetails, type ControlOf, defineControl, type ReasonOf } from '#ui/lib/control';
+import { useDirection } from '#ui/lib/direction';
 import type { ControlSize } from '#ui/lib/field-shell';
 import { partContext } from '#ui/lib/part-context';
-import { ASIDE_WIDTH, iconsWidth, type SidebarRowSlots } from './sidebar-variants';
+import { useSafeInsets } from '#ui/lib/safe-insets';
+import {
+  ASIDE_WIDTH,
+  iconsWidth,
+  RAIL_WIDTH,
+  type SidebarFold,
+  type SidebarRowSlots,
+} from './sidebar-variants';
 
 const sidebarControl = defineControl('sidebar', {
   state: { open: true, sheetOpen: false },
@@ -22,8 +31,9 @@ type SidebarReason = ReasonOf<typeof sidebarControl>;
 type SidebarOpenDetails = ChangeDetails<SidebarReason>;
 
 /** What `open={false}` does to the sidebar: slide it out of the way, fold it to
- *  its icons, or nothing at all. */
-type SidebarCollapsible = 'offcanvas' | 'icon' | 'none';
+ *  its icons, fold it to a rail of its icons with each name under its glyph, or
+ *  nothing at all. */
+type SidebarCollapsible = 'offcanvas' | 'icon' | 'rail' | 'none';
 
 /** The edge of the room the sidebar stands on. */
 type SidebarSide = 'start' | 'end';
@@ -40,7 +50,55 @@ type SidebarState = Pick<
 
 interface SidebarAsideState {
   icons: boolean;
+  rail: boolean;
   sheet: boolean;
+}
+
+const FULL: SidebarAsideState = { icons: false, rail: false, sheet: false };
+const ICONS: SidebarAsideState = { icons: true, rail: false, sheet: false };
+const RAIL: SidebarAsideState = { icons: true, rail: true, sheet: false };
+const SHEET: SidebarAsideState = { icons: false, rail: false, sheet: true };
+
+const FOLDED: Record<SidebarCollapsible, SidebarAsideState | null> = {
+  offcanvas: null,
+  icon: ICONS,
+  rail: RAIL,
+  none: FULL,
+};
+
+function lookOf({
+  narrow,
+  open,
+  collapsible,
+}: Pick<SidebarState, 'narrow' | 'open' | 'collapsible'>): SidebarAsideState | null {
+  if (narrow) {
+    return SHEET;
+  }
+  return open ? FULL : FOLDED[collapsible];
+}
+
+function foldOf({ icons, rail }: SidebarAsideState): SidebarFold {
+  if (rail) {
+    return 'rail';
+  }
+  return icons ? 'icons' : 'none';
+}
+
+const COLUMN_WIDTH: Record<SidebarFold, (size: ControlSize) => number> = {
+  none: (size) => ASIDE_WIDTH[size],
+  icons: iconsWidth,
+  rail: (size) => RAIL_WIDTH[size],
+};
+
+const columnWidth = (look: SidebarAsideState, size: ControlSize) =>
+  COLUMN_WIDTH[foldOf(look)](size);
+
+const standsLeft = (side: SidebarSide, direction: TextDirection) =>
+  (side === 'start') === (direction === 'ltr');
+
+function useOuterInset(side: SidebarSide): number {
+  const insets = useSafeInsets();
+  return standsLeft(side, useDirection()) ? insets.left : insets.right;
 }
 
 const [RootContext, useSidebarRoot] = partContext<SidebarState>('Sidebar.Root');
@@ -53,9 +111,10 @@ const FoldContext = createContext(false);
 
 /** What the surrounding `<Sidebar.Root>` is showing, for a page beside it or a
  *  face inside it: `narrow` below a tablet, where the sidebar is a sheet and
- *  the page carries the trigger; `folded` to its icons; `width` the room its
- *  column takes beside the page, edge line included, 0 while it is a sheet or
- *  slid away; `toggle` does what the trigger does. */
+ *  the page carries the trigger; `folded` to its icons or its rail; `width` the
+ *  room its column takes beside the page, edge line and the device's furniture
+ *  it clears included, 0 while it is a sheet or slid away; `toggle` does what
+ *  the trigger does. */
 interface SidebarView {
   open: boolean;
   narrow: boolean;
@@ -64,26 +123,25 @@ interface SidebarView {
   toggle: () => void;
 }
 
-function widthOf({ narrow, open, collapsible, size }: SidebarState): number {
-  if (narrow) {
+function widthOf(look: SidebarAsideState | null, size: ControlSize, inset: number): number {
+  if (look === null || look.sheet) {
     return 0;
   }
-  if (open || collapsible === 'none') {
-    return ASIDE_WIDTH[size] + 1;
-  }
-  return collapsible === 'icon' ? iconsWidth(size) + 1 : 0;
+  return columnWidth(look, size) + 1 + inset;
 }
 
 /** The sidebar as the page sees it: whether it is a sheet, folded or open, and
  *  how much of the room its column takes. */
 function useSidebar(): SidebarView {
   const sidebar = useSidebarRoot('useSidebar');
-  const { narrow, open, collapsible, toggle, toggleSheet } = sidebar;
+  const inset = useOuterInset(sidebar.side);
+  const { narrow, open, toggle, toggleSheet } = sidebar;
+  const look = lookOf(sidebar);
   return {
     open,
     narrow,
-    folded: !narrow && !open && collapsible === 'icon',
-    width: widthOf(sidebar),
+    folded: look?.icons === true,
+    width: widthOf(look, sidebar.size, inset),
     toggle: narrow ? toggleSheet : toggle,
   };
 }
@@ -99,10 +157,16 @@ export type {
 };
 export {
   AsideContext,
+  columnWidth,
   FoldContext,
+  foldOf,
   ItemContext,
+  lookOf,
   RootContext,
+  SHEET,
   sidebarControl,
+  standsLeft,
+  useOuterInset,
   useSidebar,
   useSidebarRoot,
   useSidebarAside,
