@@ -13,6 +13,7 @@ import {
   Section,
   Switch,
   Text,
+  useBreakpoint,
 } from '@kromatv/ui/kit';
 import { useAdminHost } from '@kromatv/module-sdk';
 import { useQuery } from '@tanstack/react-query';
@@ -39,8 +40,9 @@ interface SettingRowProps {
 }
 
 function SettingRow({ icon, label, hint, children }: Readonly<SettingRowProps>) {
+  const phone = useBreakpoint() === 'base';
   return (
-    <ListRow.Root icon={icon} chevron={false}>
+    <ListRow.Root icon={phone ? undefined : icon} chevron={false}>
       <ListRow.Label>{label}</ListRow.Label>
       {hint ? <ListRow.Hint>{hint}</ListRow.Hint> : null}
       <ListRow.Trailing>{children}</ListRow.Trailing>

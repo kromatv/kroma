@@ -4,7 +4,6 @@ import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import {
   EmptyState,
-  PageHeader,
   Row,
   Select,
   Spacer,
@@ -12,8 +11,11 @@ import {
   Switch,
   TableSkeleton,
   Text,
+  useBreakpoint,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
+import { ConsoleHeader } from '#admin/console-header.component';
+import { FilterTrigger } from '#admin/filter-trigger.component';
 import { LogLines } from '#admin/log-lines.component';
 import { RealtimeBadge } from '#admin/realtime-badge.component';
 import { ConsoleSearch } from '#admin/table-console';
@@ -77,7 +79,7 @@ function SourcePicker({ source, known, onChange }: Readonly<SourceProps>) {
   const missing = source !== ALL && !known.includes(source) ? [source] : [];
   return (
     <Select.Root label={t('logs.allSources')} value={source} onValueChange={onChange}>
-      <Select.Trigger />
+      <FilterTrigger />
       {[ALL, ...known, ...missing].map((option) => (
         <Select.Item key={option} value={option} label={label(option)} />
       ))}
@@ -122,13 +124,11 @@ function LogsBody({ data, follow }: Readonly<{ data: LogsView | null; follow: bo
 function LogsHeader() {
   const t = useT();
   return (
-    <PageHeader.Root>
-      <PageHeader.Title>{t('admin.logsTitle')}</PageHeader.Title>
-      <PageHeader.Subtitle>{t('admin.logsSub')}</PageHeader.Subtitle>
-      <PageHeader.Actions>
-        <RealtimeBadge />
-      </PageHeader.Actions>
-    </PageHeader.Root>
+    <ConsoleHeader
+      title={t('admin.logsTitle')}
+      subtitle={t('admin.logsSub')}
+      aside={<RealtimeBadge />}
+    />
   );
 }
 
@@ -159,6 +159,7 @@ type Filters = ReturnType<typeof useFilters>;
 
 function LogsToolbar({ filters, known }: Readonly<{ filters: Filters; known: readonly string[] }>) {
   const t = useT();
+  const phone = useBreakpoint() === 'base';
   return (
     <Row wrap gap={12} mt={8} mb={16}>
       <Select.Root
@@ -166,7 +167,7 @@ function LogsToolbar({ filters, known }: Readonly<{ filters: Filters; known: rea
         value={filters.level}
         onValueChange={filters.pickLevel}
       >
-        <Select.Trigger />
+        <FilterTrigger />
         {LEVELS.map((choice) => (
           <Select.Item key={choice.value} value={choice.value} label={t(choice.labelKey)} />
         ))}
@@ -177,7 +178,7 @@ function LogsToolbar({ filters, known }: Readonly<{ filters: Filters; known: rea
         onChange={filters.search.setTyped}
         placeholder={t('logs.searchPlaceholder')}
       />
-      <Spacer />
+      {phone ? null : <Spacer />}
       <FollowSwitch on={filters.follow} onChange={filters.setFollow} />
     </Row>
   );

@@ -1,8 +1,9 @@
 import type { AdminUser, PlaybackSession } from '@kromatv/client/admin';
 import { useAdminHost, useCap, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, EmptyState, PageHeader, Section } from '@kromatv/ui/kit';
+import { Box, EmptyState, Section } from '@kromatv/ui/kit';
 import { type ReactNode, useMemo } from 'react';
+import { ConsoleHeader } from '#admin/console-header.component';
 import { useAccountRoster } from '#admin/dashboard-accounts.hook';
 import { MissingCallout } from '#admin/dashboard-library.component';
 import { BandwidthSection, CpuSection, RamSection } from '#admin/dashboard-metrics.component';
@@ -56,14 +57,11 @@ function DashboardHeader() {
   const t = useT();
   const { serverInfo } = useAdmin();
   return (
-    <PageHeader.Root>
-      <PageHeader.Title suffix={t('admin.dashboardSuffix')}>
-        {serverInfo?.name ?? 'KROMA'}
-      </PageHeader.Title>
-      <PageHeader.Actions>
-        <RealtimeBadge />
-      </PageHeader.Actions>
-    </PageHeader.Root>
+    <ConsoleHeader
+      title={serverInfo?.name ?? 'KROMA'}
+      suffix={t('admin.dashboardSuffix')}
+      aside={<RealtimeBadge />}
+    />
   );
 }
 
@@ -99,7 +97,7 @@ function NowPlayingSection() {
         <Section.Title>{t('admin.nowPlaying')}</Section.Title>
       </Section.Header>
       {sessions.length === 0 ? (
-        <EmptyState.Root icon="player-play">
+        <EmptyState.Root size="sm" icon="player-play">
           <EmptyState.Title>{t('admin.noPlayback')}</EmptyState.Title>
         </EmptyState.Root>
       ) : (

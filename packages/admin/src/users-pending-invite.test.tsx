@@ -3,7 +3,7 @@
 import { Invite } from '@kromatv/client/accounts';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
+import { createInputTestHost, onScreen, windowWidth } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type AdminPlatform, AdminPlatformContext } from '#admin/admin-platform';
@@ -96,5 +96,39 @@ describe('an invitation nobody has redeemed', () => {
 
     await waitFor(() => expect(api.onChange).toHaveBeenCalled());
     expect(api.revokeInvite).toHaveBeenCalledWith(INVITE.token);
+  });
+});
+
+function buttonWidths(): string[] {
+  return screen.getAllByRole('button').map((one) => getComputedStyle(one).width);
+}
+
+function dashedWells(): Element[] {
+  return [...document.querySelectorAll('div')].filter(
+    (one) => getComputedStyle(one).borderTopStyle === 'dashed',
+  );
+}
+
+describe('an invitation row by the width it has', () => {
+  afterEach(() => {
+    windowWidth(0);
+  });
+
+  it('gives its words the room on a phone: small buttons and no envelope well', () => {
+    windowWidth(390);
+
+    show();
+
+    expect(buttonWidths()).toEqual(['40px', '40px', '40px']);
+    expect(dashedWells()).toHaveLength(0);
+  });
+
+  it('keeps the envelope well and full-size buttons at desk width', () => {
+    windowWidth(1200);
+
+    show();
+
+    expect(buttonWidths()).toEqual(['50px', '50px', '50px']);
+    expect(dashedWells()).toHaveLength(1);
   });
 });

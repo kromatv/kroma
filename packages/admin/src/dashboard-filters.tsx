@@ -4,6 +4,7 @@ import { useT } from '@kromatv/ui';
 import { Select } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { FilterTrigger } from '#admin/filter-trigger.component';
 
 /** The windows a panel reading the play log offers: no live ring, and nothing
  *  shorter than a day, because its buckets are days at their narrowest. */
@@ -146,7 +147,7 @@ export function FilterSelect<V extends string>({ label, choice }: Readonly<Filte
         }
       }}
     >
-      <Select.Trigger />
+      <FilterTrigger />
       {choice.options.map((one) => (
         <Select.Item key={one.value} value={one.value} label={one.label}>
           {one.media ? <Select.Media>{one.media}</Select.Media> : null}

@@ -7,6 +7,7 @@
 import type { SettingGroup } from '@kromatv/client/admin';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
+import { windowWidth } from '@kromatv/ui/testing';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -390,5 +391,42 @@ describe('failures', () => {
     });
     await waitFor(() => expect(container).toBeTruthy());
     expect(container.textContent).not.toContain('Row 0');
+  });
+});
+
+function directionAround(control: HTMLElement): string {
+  return control.parentElement ? getComputedStyle(control.parentElement).flexDirection : '';
+}
+
+describe('row layout', () => {
+  afterEach(() => {
+    windowWidth(0);
+  });
+
+  it('lays a select under its label on a phone', async () => {
+    windowWidth(390);
+
+    mount([language(['fr', 'en'])]);
+    const control = await screen.findByRole('combobox');
+
+    expect(directionAround(control)).toBe('column');
+  });
+
+  it('keeps a toggle beside its label on a phone', async () => {
+    windowWidth(390);
+
+    mount([group([{ label: 'Scan', kind: 'toggle', value: true }])]);
+    const control = await screen.findByRole('switch', { name: 'Scan' });
+
+    expect(directionAround(control)).toBe('row');
+  });
+
+  it('keeps a select beside its label at desk width', async () => {
+    windowWidth(1200);
+
+    mount([language(['fr', 'en'])]);
+    const control = await screen.findByRole('combobox');
+
+    expect(directionAround(control)).toBe('row');
   });
 });

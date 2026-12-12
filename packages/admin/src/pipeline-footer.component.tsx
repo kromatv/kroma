@@ -26,7 +26,7 @@ export function PipelineFooter({
     <>
       <Divider color="tint/6" />
       <Row between wrap gap={16} px={20} py={14} bg="bg">
-        <Row wrap gap={16}>
+        <Row wrap gap={16} shrink={1} minW={0}>
           <Text variant="meta" color="textDim" style={TABULAR}>
             {(start + 1).toLocaleString()}–{last.toLocaleString()} / {total.toLocaleString()}
           </Text>
@@ -72,7 +72,7 @@ function PageSteps({
 function DotLegend() {
   const t = useT();
   return (
-    <Legend.Root>
+    <Legend.Root shrink={1} minW={0}>
       <Legend.Item color="success">{t('pipeline.st.done')}</Legend.Item>
       <Legend.Item color="accent">{t('pipeline.st.running')}</Legend.Item>
       <Legend.Item color="tint/30">{t('pipeline.st.pending')}</Legend.Item>
