@@ -46,20 +46,16 @@ function SegmentPicker({ label, value, choices, onPick }: Readonly<PickerProps>)
   );
 }
 
+type Options<T extends string> = Pick<
+  ChoiceBarProps<T>,
+  'options' | 'labels' | 'counts' | 'onChange'
+>;
+
 function counted(label: string, count: number | undefined): string {
   return count === undefined ? label : `${label} · ${count}`;
 }
 
-/** One choice among a few: a segmented row where there is room for it, and a
- *  select on a phone, where the row would run off the screen. A choice with a
- *  number in `counts` says it after its label. */
-export function ChoiceBar<T extends string>({
-  options,
-  labels,
-  counts,
-  onChange,
-  ...shown
-}: Readonly<ChoiceBarProps<T>>) {
+function useChoices<T extends string>({ options, labels, counts, onChange }: Options<T>) {
   const t = useT();
   const choices = options.map((one) => {
     const key: MessageKey = labels[one];
@@ -71,6 +67,27 @@ export function ChoiceBar<T extends string>({
       onChange(hit);
     }
   };
+  return { choices, onPick };
+}
+
+/** One choice among a few: a segmented row where there is room for it, and a
+ *  select on a phone, where the row would run off the screen. */
+export function ChoiceBar<T extends string>({
+  label,
+  value,
+  ...options
+}: Readonly<ChoiceBarProps<T>>) {
+  const picked = useChoices(options);
   const Picker = useBreakpoint() === 'base' ? NarrowPicker : SegmentPicker;
-  return <Picker {...shown} choices={choices} onPick={onPick} />;
+  return <Picker label={label} value={value} {...picked} />;
+}
+
+/** One choice between two short labels, a segmented row at every width since
+ *  it fits a phone too. */
+export function SegmentBar<T extends string>({
+  label,
+  value,
+  ...options
+}: Readonly<ChoiceBarProps<T>>) {
+  return <SegmentPicker label={label} value={value} {...useChoices(options)} />;
 }

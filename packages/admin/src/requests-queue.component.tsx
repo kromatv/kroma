@@ -1,0 +1,229 @@
+import type { MediaRequest, RequestCounts, RequestStatus } from '@kromatv/client/requests';
+import type { MessageKey } from '@kromatv/i18n';
+import { Table, useAdminHost, useCap } from '@kromatv/module-sdk';
+import { useT } from '@kromatv/ui';
+import { Box, Button, type ColorValue, EmptyState, Row, TableSkeleton } from '@kromatv/ui/kit';
+import { useState } from 'react';
+import { useAdminPlatform } from '#admin/admin-platform';
+import { NewRequestDialog } from '#admin/request-new-dialog.component';
+import { RequestRowView } from '#admin/request-row.component';
+import { Chip, ConsoleSearch, flash } from '#admin/table-console';
+import { useRequestList } from '#admin/use-request-list.hook';
+
+type Bucket = 'pending' | 'active' | 'available' | 'closed' | 'all';
+
+const ACTIVE: ReadonlySet<RequestStatus> = new Set([
+  'approved',
+  'searching',
+  'downloading',
+  'importing',
+  'partially_available',
+]);
+
+const IN_BUCKET: Readonly<Record<Bucket, (status: RequestStatus) => boolean>> = {
+  pending: (status) => status === 'pending',
+  active: (status) => ACTIVE.has(status),
+  available: (status) => status === 'available',
+  closed: (status) => status === 'denied' || status === 'failed',
+  all: () => true,
+};
+
+interface BucketChip {
+  bucket: Bucket;
+  label: MessageKey;
+  dot?: ColorValue;
+  count: (counts: RequestCounts) => number;
+}
+
+const CHIPS: readonly BucketChip[] = [
+  { bucket: 'pending', label: 'requests.filter.pending', dot: 'text/45', count: (c) => c.pending },
+  { bucket: 'active', label: 'requests.filter.active', dot: 'accent', count: (c) => c.active },
+  {
+    bucket: 'available',
+    label: 'requests.filter.available',
+    dot: 'success',
+    count: (c) => c.available,
+  },
+  {
+    bucket: 'closed',
+    label: 'requests.filter.closed',
+    dot: 'danger',
+    count: (c) => c.denied + c.failed,
+  },
+  { bucket: 'all', label: 'requests.filter.all', count: (c) => c.total },
+];
+
+const COLUMNS = [
+  { min: 200 },
+  { width: 190, from: 'md' },
+  { width: 110, from: 'md' },
+  { width: 132 },
+  { width: 110 },
+] as const;
+
+function queueRows(all: readonly MediaRequest[], bucket: Bucket, query: string): MediaRequest[] {
+  const needle = query.trim().toLowerCase();
+  const said = (request: MediaRequest) =>
+    !needle ||
+    request.title.toLowerCase().includes(needle) ||
+    (request.requestedByName ?? '').toLowerCase().includes(needle);
+  return all.filter((request) => IN_BUCKET[bucket](request.status) && said(request));
+}
+
+function useReview(reload: () => Promise<void>) {
+  const t = useT();
+  const { client } = useAdminHost();
+  const canReview = useCap('requests.manage');
+  const act = (label: string, call: () => Promise<unknown>) => {
+    if (!canReview) {
+      return;
+    }
+    void call()
+      .then(() => {
+        flash(label);
+        return reload();
+      })
+      .catch(() => flash(t('requests.actionFailed')));
+  };
+  return {
+    canReview,
+    approve: (r: MediaRequest) =>
+      act(t('requests.toastApproved', { title: r.title }), () => client.requests.approve(r.id)),
+    deny: (r: MediaRequest) =>
+      act(t('requests.toastDenied', { title: r.title }), () => client.requests.deny(r.id)),
+  };
+}
+
+interface ChipsProps {
+  counts: RequestCounts | undefined;
+  bucket: Bucket;
+  onBucket: (bucket: Bucket) => void;
+}
+
+function BucketChips({ counts, bucket, onBucket }: Readonly<ChipsProps>) {
+  const t = useT();
+  return (
+    <Row wrap gap={10} mb={16}>
+      {CHIPS.map((chip) => (
+        <Chip
+          key={chip.bucket}
+          label={t(chip.label)}
+          count={counts ? chip.count(counts) : undefined}
+          dot={chip.dot}
+          on={bucket === chip.bucket}
+          onClick={() => onBucket(chip.bucket)}
+        />
+      ))}
+    </Row>
+  );
+}
+
+interface SearchProps {
+  query: string;
+  onQuery: (query: string) => void;
+  onAdd: (() => void) | null;
+}
+
+function QueueSearch({ query, onQuery, onAdd }: Readonly<SearchProps>) {
+  const t = useT();
+  return (
+    <Row wrap gap={10} align="center" mb={16}>
+      <Box flex minW={200}>
+        <ConsoleSearch
+          value={query}
+          onChange={onQuery}
+          placeholder={t('requests.searchPlaceholder')}
+        />
+      </Box>
+      {onAdd ? (
+        <Button size="sm" icon="plus" label={t('requests.newRequest')} onPress={onAdd} />
+      ) : null}
+    </Row>
+  );
+}
+
+interface TableProps {
+  data: { requests: MediaRequest[] } | null;
+  rows: readonly MediaRequest[];
+  review: ReturnType<typeof useReview>;
+  onOpen: (id: string) => void;
+}
+
+function QueueTable({ data, rows, review, onOpen }: Readonly<TableProps>) {
+  const t = useT();
+  return (
+    <Table.Root columns={COLUMNS}>
+      <Table.Header>
+        <Table.Column>{t('requests.colTitle')}</Table.Column>
+        <Table.Column>{t('requests.colRequester')}</Table.Column>
+        <Table.Column>{t('requests.colDate')}</Table.Column>
+        <Table.Column>{t('requests.colStatus')}</Table.Column>
+        <Table.Cell />
+      </Table.Header>
+      {rows.map((r) => (
+        <RequestRowView
+          key={r.id}
+          req={r}
+          canReview={review.canReview}
+          onOpen={() => onOpen(r.id)}
+          onApprove={() => review.approve(r)}
+          onDeny={() => review.deny(r)}
+        />
+      ))}
+      {data === null ? <TableSkeleton rows={8} /> : null}
+      <QueueEmpty data={data} rows={rows} />
+    </Table.Root>
+  );
+}
+
+function QueueEmpty({ data, rows }: Readonly<Pick<TableProps, 'data' | 'rows'>>) {
+  const t = useT();
+  if (!data || rows.length > 0) {
+    return null;
+  }
+  return (
+    <EmptyState.Root icon="inbox">
+      <EmptyState.Title>
+        {data.requests.length === 0 ? t('requests.empty') : t('requests.noMatch')}
+      </EmptyState.Title>
+    </EmptyState.Root>
+  );
+}
+
+/** The moderation queue, as the Requests tab of the library page. */
+function useQueue() {
+  const { open } = useAdminPlatform();
+  const { data, reload } = useRequestList();
+  const review = useReview(reload);
+  const [bucket, setBucket] = useState<Bucket>('pending');
+  const [query, setQuery] = useState('');
+  const rows = queueRows(data?.requests ?? [], bucket, query);
+  const openRequest = (id: string) => open({ to: '/admin/requests/$id', params: { id } });
+  return { data, reload, review, bucket, setBucket, query, setQuery, rows, openRequest };
+}
+
+export function RequestsQueue() {
+  const { data, reload, review, rows, openRequest, ...picked } = useQueue();
+  const [adding, setAdding] = useState(false);
+  return (
+    <>
+      <QueueSearch
+        query={picked.query}
+        onQuery={picked.setQuery}
+        onAdd={review.canReview ? () => setAdding(true) : null}
+      />
+      <BucketChips counts={data?.counts} bucket={picked.bucket} onBucket={picked.setBucket} />
+      <QueueTable data={data} rows={rows} review={review} onOpen={openRequest} />
+      <NewRequestDialog
+        open={adding}
+        onClose={() => setAdding(false)}
+        onCreated={() => void reload()}
+        onOpenRequest={(id) => {
+          setAdding(false);
+          void reload();
+          openRequest(id);
+        }}
+      />
+    </>
+  );
+}

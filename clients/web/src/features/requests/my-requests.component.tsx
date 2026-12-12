@@ -9,7 +9,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { ViewProps } from 'react-native';
 import { apiBase } from '#web/shared/lib/api';
 import { useAuth } from '#web/shared/lib/auth';
-import { requestStatusMeta, seasonsSummary } from '#web/shared/lib/request-status';
+import { requestStatusMeta, seasonsSummary } from '@kromatv/admin';
 import { useKromaClient, useWebRuntime } from '#web/shared/lib/web-runtime';
 import { RequestCard, RequestCardSkeleton } from '#web/shared/ui/request-card.component';
 import { RequestStatusChip } from '#web/shared/ui/request-status-chip.component';
