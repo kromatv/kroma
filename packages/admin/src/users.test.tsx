@@ -130,6 +130,18 @@ describe('the members of a server', () => {
     expect(await editing('lea')).toBeTruthy();
   });
 
+  it('keeps inviting one press away on a phone and the Kids profile in the more menu', async () => {
+    windowWidth(390);
+    people();
+    await screen.findByText('lea');
+
+    expect(screen.queryByRole('button', { name: 'Add a Kids profile' })).toBeNull();
+    tap(screen.getByRole('button', { name: 'More actions' }));
+
+    expect(screen.getByRole('menuitem', { name: 'Add a Kids profile' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Invite a user' }).length).toBeGreaterThan(0);
+  });
+
   it('counts the accounts, who is online now and the invitations still open', async () => {
     windowWidth(1200);
     people();

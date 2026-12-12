@@ -3,9 +3,11 @@ import type { Invite } from '@kromatv/client/accounts';
 import { takeKidsProfileAsk } from '@kromatv/core';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Button, PageHeader, Section } from '@kromatv/ui/kit';
+import { Box, Section } from '@kromatv/ui/kit';
 import { useEffect } from 'react';
 import { CapGate } from '#admin/cap-gate.component';
+import { ConsoleHeader } from '#admin/console-header.component';
+import { PageActions } from '#admin/page-actions.component';
 import { StatGrid } from '#admin/stat-grid.component';
 import { EditUserModal } from '#admin/users-edit-modal.component';
 import { InviteModal } from '#admin/users-invite-modal.component';
@@ -103,14 +105,16 @@ function UsersPage() {
   useAskedKidsForm(members.addKids);
   return (
     <>
-      <PageHeader.Root>
-        <PageHeader.Title>{t('admin.usersTitle')}</PageHeader.Title>
-        <PageHeader.Subtitle>{t('admin.usersSub')}</PageHeader.Subtitle>
-        <PageHeader.Actions>
-          <Button variant="glass" label={t('admin.addKids')} onPress={members.addKids} />
-          <Button icon="plus" label={t('nav.inviteUser')} onPress={members.invite} />
-        </PageHeader.Actions>
-      </PageHeader.Root>
+      <ConsoleHeader
+        title={t('admin.usersTitle')}
+        subtitle={t('admin.usersSub')}
+        aside={
+          <PageActions
+            primary={{ label: t('nav.inviteUser'), icon: 'plus', onPress: members.invite }}
+            more={[{ label: t('admin.addKids'), icon: 'mood-kid', onPress: members.addKids }]}
+          />
+        }
+      />
       <UsersStats users={members.users ?? []} invites={members.invites.length} />
       <JoinRequests onApproved={() => void members.reload()} />
       <Section.Root mt={28}>

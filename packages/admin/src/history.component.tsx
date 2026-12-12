@@ -2,9 +2,10 @@ import type { AdminUser, PlayEntry, PlaysPage } from '@kromatv/client/admin';
 import type { AdminLibrary } from '@kromatv/client/library';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, PageHeader, Pagination, Row } from '@kromatv/ui/kit';
+import { Box, Pagination, Row } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
 import { CapGate } from '#admin/cap-gate.component';
+import { ConsoleHeader } from '#admin/console-header.component';
 import { HISTORY_COLUMNS, ITEM_HISTORY_COLUMNS } from '#admin/history-columns';
 import { HistoryFilters } from '#admin/history-filters.component';
 import {
@@ -77,10 +78,11 @@ function HistoryHeader({ search, page, onSearchChange }: Readonly<HistoryHeaderP
   const named = oneTitle ? titleOf(page.plays) : null;
   const count = t(oneTitle ? 'admin.plays' : 'admin.historyMatching', { count: page.total });
   return (
-    <PageHeader.Root>
-      <PageHeader.Title suffix={count}>{named ?? t('admin.historyScreen')}</PageHeader.Title>
-      {oneTitle ? null : <PageHeader.Subtitle>{t('admin.historyScreenSub')}</PageHeader.Subtitle>}
-      <PageHeader.Actions>
+    <ConsoleHeader
+      title={named ?? t('admin.historyScreen')}
+      suffix={count}
+      subtitle={oneTitle ? undefined : t('admin.historyScreenSub')}
+      aside={
         <HistoryFilters
           search={search}
           libraries={choices.libraries}
@@ -88,8 +90,8 @@ function HistoryHeader({ search, page, onSearchChange }: Readonly<HistoryHeaderP
           pinnedTitle={named}
           onSearchChange={onSearchChange}
         />
-      </PageHeader.Actions>
-    </PageHeader.Root>
+      }
+    />
   );
 }
 

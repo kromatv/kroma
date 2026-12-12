@@ -169,6 +169,7 @@
   "monitoring.seasons": "المواسم",
   "monitoring.seasonsLocked": "فعّل مراقبة هذا العمل لاختيار حلقاته.",
   "monitoring.select": "تحديد",
+  "monitoring.selectDone": "إنهاء التحديد",
   "monitoring.settingsTitle": "إعدادات المراقبة",
   "monitoring.shownOf": "الأعمال: {shown} من {total}",
   "monitoring.specials": "مراقبة الحلقات الخاصة",

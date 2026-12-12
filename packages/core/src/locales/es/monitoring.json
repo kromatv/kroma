@@ -132,6 +132,7 @@
   "monitoring.seasons": "Temporadas",
   "monitoring.seasonsLocked": "Sigue este título para elegir sus episodios.",
   "monitoring.select": "Seleccionar",
+  "monitoring.selectDone": "Terminar selección",
   "monitoring.settingsTitle": "Ajustes del seguimiento",
   "monitoring.shownOf": "{shown} de {total} títulos",
   "monitoring.specials": "Seguir los especiales",

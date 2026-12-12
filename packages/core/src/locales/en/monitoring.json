@@ -132,6 +132,7 @@
   "monitoring.seasons": "Seasons",
   "monitoring.seasonsLocked": "Follow this title to choose its episodes.",
   "monitoring.select": "Select",
+  "monitoring.selectDone": "Done selecting",
   "monitoring.settingsTitle": "Follow settings",
   "monitoring.shownOf": "{shown} of {total} titles",
   "monitoring.specials": "Follow the specials",

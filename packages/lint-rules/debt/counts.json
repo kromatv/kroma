@@ -895,7 +895,6 @@
     "packages/admin/src/module-registry-rows.component.tsx": 2,
     "packages/admin/src/module-store.component.tsx": 1,
     "packages/admin/src/module-updates.component.tsx": 2,
-    "packages/admin/src/modules.component.tsx": 1,
     "packages/admin/src/network-connections.component.tsx": 1,
     "packages/admin/src/network-destination-table.component.tsx": 1,
     "packages/admin/src/network-flow-filters.component.tsx": 1,

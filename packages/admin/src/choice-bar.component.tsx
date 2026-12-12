@@ -91,3 +91,20 @@ export function SegmentBar<T extends string>({
 }: Readonly<ChoiceBarProps<T>>) {
   return <SegmentPicker label={label} value={value} {...useChoices(options)} />;
 }
+
+const MOST_TABS_ON_PHONE = 4;
+
+/** The tabs of a console page, on one line at every width: a segmented row,
+ *  which scrolls sideways when its labels run past the edge, and a select on a
+ *  phone once there are more than four, too many to read in a row there. */
+export function TabBar<T extends string>({
+  label,
+  value,
+  ...options
+}: Readonly<ChoiceBarProps<T>>) {
+  const picked = useChoices(options);
+  const phone = useBreakpoint() === 'base';
+  const crowded = phone && options.options.length > MOST_TABS_ON_PHONE;
+  const Picker = crowded ? NarrowPicker : SegmentPicker;
+  return <Picker label={label} value={value} {...picked} />;
+}

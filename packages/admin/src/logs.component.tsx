@@ -3,18 +3,19 @@ import type { MessageKey } from '@kromatv/i18n';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import {
+  Box,
   EmptyState,
   Row,
   Select,
-  Spacer,
   Surface,
   Switch,
   TableSkeleton,
   Text,
-  useBreakpoint,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
+import { ConsoleFilters } from '#admin/console-filters.component';
 import { ConsoleHeader } from '#admin/console-header.component';
+import { ConsoleToolbar } from '#admin/console-toolbar.component';
 import { FilterTrigger } from '#admin/filter-trigger.component';
 import { LogLines } from '#admin/log-lines.component';
 import { RealtimeBadge } from '#admin/realtime-badge.component';
@@ -157,30 +158,57 @@ function useFilters(source: string | undefined, onSourceChange?: (source: string
 
 type Filters = ReturnType<typeof useFilters>;
 
+function narrowedBy(filters: Filters): number {
+  return Number(filters.level !== ALL) + Number(filters.shown !== ALL) + Number(!filters.follow);
+}
+
+function LevelPicker({ filters }: Readonly<{ filters: Filters }>) {
+  const t = useT();
+  return (
+    <Select.Root label={t('logs.levelAll')} value={filters.level} onValueChange={filters.pickLevel}>
+      <FilterTrigger />
+      {LEVELS.map((choice) => (
+        <Select.Item key={choice.value} value={choice.value} label={t(choice.labelKey)} />
+      ))}
+    </Select.Root>
+  );
+}
+
+function LogsFilters({ filters, known }: Readonly<{ filters: Filters; known: readonly string[] }>) {
+  const t = useT();
+  const reset = () => {
+    filters.pickLevel(ALL);
+    filters.pick(ALL);
+    filters.setFollow(true);
+  };
+  return (
+    <ConsoleFilters.Root active={narrowedBy(filters)} onReset={reset}>
+      <ConsoleFilters.Item label={t('logs.level')}>
+        <LevelPicker filters={filters} />
+      </ConsoleFilters.Item>
+      <ConsoleFilters.Item label={t('logs.source')}>
+        <SourcePicker source={filters.shown} known={known} onChange={filters.pick} />
+      </ConsoleFilters.Item>
+      <FollowSwitch on={filters.follow} onChange={filters.setFollow} />
+    </ConsoleFilters.Root>
+  );
+}
+
 function LogsToolbar({ filters, known }: Readonly<{ filters: Filters; known: readonly string[] }>) {
   const t = useT();
-  const phone = useBreakpoint() === 'base';
   return (
-    <Row wrap gap={12} mt={8} mb={16}>
-      <Select.Root
-        label={t('logs.levelAll')}
-        value={filters.level}
-        onValueChange={filters.pickLevel}
-      >
-        <FilterTrigger />
-        {LEVELS.map((choice) => (
-          <Select.Item key={choice.value} value={choice.value} label={t(choice.labelKey)} />
-        ))}
-      </Select.Root>
-      <SourcePicker source={filters.shown} known={known} onChange={filters.pick} />
-      <ConsoleSearch
-        value={filters.search.typed}
-        onChange={filters.search.setTyped}
-        placeholder={t('logs.searchPlaceholder')}
+    <Box mt={8} mb={16}>
+      <ConsoleToolbar
+        search={
+          <ConsoleSearch
+            value={filters.search.typed}
+            onChange={filters.search.setTyped}
+            placeholder={t('logs.searchPlaceholder')}
+          />
+        }
+        filters={<LogsFilters filters={filters} known={known} />}
       />
-      {phone ? null : <Spacer />}
-      <FollowSwitch on={filters.follow} onChange={filters.setFollow} />
-    </Row>
+    </Box>
   );
 }
 

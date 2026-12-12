@@ -2,6 +2,7 @@ import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { Box, Focusable, Icon, Row, SegmentGroup, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { ChoiceBar } from '#admin/choice-bar.component';
+import { ConsoleFilters } from '#admin/console-filters.component';
 import type {
   LibraryFilter,
   LibraryKind,
@@ -40,33 +41,49 @@ interface FilterProps {
   onChange: (next: LibraryFilter) => void;
 }
 
-export function LibraryFilters({ filter, onChange }: Readonly<FilterProps>) {
+function activeFilters(filter: LibraryFilter): number {
+  return Number(filter.kind !== 'all') + Number(filter.state !== 'all');
+}
+
+function KindSegments({ filter, onChange }: Readonly<FilterProps>) {
   const t = useT();
   return (
-    <Row wrap gap={10} align="center">
-      <SegmentGroup.Root
-        value={filter.kind}
-        onValueChange={(kind: LibraryKind) => onChange({ ...filter, kind })}
-        label={t('monitoring.colTitle')}
-      >
-        <SegmentGroup.Item value="all">
-          <SegmentGroup.Label>{t('monitoring.filter.allKinds')}</SegmentGroup.Label>
-        </SegmentGroup.Item>
-        <SegmentGroup.Item value="movie">
-          <SegmentGroup.Label>{t('monitoring.filter.movies')}</SegmentGroup.Label>
-        </SegmentGroup.Item>
-        <SegmentGroup.Item value="show">
-          <SegmentGroup.Label>{t('monitoring.filter.shows')}</SegmentGroup.Label>
-        </SegmentGroup.Item>
-      </SegmentGroup.Root>
-      <ChoiceBar
-        label={t('monitoring.colTracked')}
-        value={filter.state}
-        options={STATES}
-        labels={STATE_LABEL}
-        onChange={(state) => onChange({ ...filter, state })}
-      />
-    </Row>
+    <SegmentGroup.Root
+      value={filter.kind}
+      onValueChange={(kind: LibraryKind) => onChange({ ...filter, kind })}
+      label={t('admin.colType')}
+    >
+      <SegmentGroup.Item value="all">
+        <SegmentGroup.Label>{t('monitoring.filter.allKinds')}</SegmentGroup.Label>
+      </SegmentGroup.Item>
+      <SegmentGroup.Item value="movie">
+        <SegmentGroup.Label>{t('monitoring.filter.movies')}</SegmentGroup.Label>
+      </SegmentGroup.Item>
+      <SegmentGroup.Item value="show">
+        <SegmentGroup.Label>{t('monitoring.filter.shows')}</SegmentGroup.Label>
+      </SegmentGroup.Item>
+    </SegmentGroup.Root>
+  );
+}
+
+export function LibraryFilters({ filter, onChange }: Readonly<FilterProps>) {
+  const t = useT();
+  const reset = () => onChange({ ...filter, kind: 'all', state: 'all' });
+  return (
+    <ConsoleFilters.Root active={activeFilters(filter)} onReset={reset}>
+      <ConsoleFilters.Item label={t('admin.colType')}>
+        <KindSegments filter={filter} onChange={onChange} />
+      </ConsoleFilters.Item>
+      <ConsoleFilters.Item label={t('monitoring.colFollowed')}>
+        <ChoiceBar
+          label={t('monitoring.colFollowed')}
+          value={filter.state}
+          options={STATES}
+          labels={STATE_LABEL}
+          onChange={(state) => onChange({ ...filter, state })}
+        />
+      </ConsoleFilters.Item>
+    </ConsoleFilters.Root>
   );
 }
 

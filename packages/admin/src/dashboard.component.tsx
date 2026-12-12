@@ -1,7 +1,7 @@
 import type { AdminUser, PlaybackSession } from '@kromatv/client/admin';
 import { useAdminHost, useCap, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, EmptyState, Section } from '@kromatv/ui/kit';
+import { Box, EmptyState, Section, useBreakpoint } from '@kromatv/ui/kit';
 import { type ReactNode, useMemo } from 'react';
 import { ConsoleHeader } from '#admin/console-header.component';
 import { useAccountRoster } from '#admin/dashboard-accounts.hook';
@@ -56,12 +56,14 @@ export function DashboardScreen({ notice }: Readonly<{ notice?: ReactNode }>) {
 function DashboardHeader() {
   const t = useT();
   const { serverInfo } = useAdmin();
+  const server = serverInfo?.name ?? 'KROMA';
+  if (useBreakpoint() === 'base') {
+    return (
+      <ConsoleHeader overline={server} title={t('admin.dashboard')} aside={<RealtimeBadge />} />
+    );
+  }
   return (
-    <ConsoleHeader
-      title={serverInfo?.name ?? 'KROMA'}
-      suffix={t('admin.dashboardSuffix')}
-      aside={<RealtimeBadge />}
-    />
+    <ConsoleHeader title={server} suffix={t('admin.dashboardSuffix')} aside={<RealtimeBadge />} />
   );
 }
 

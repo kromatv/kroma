@@ -122,6 +122,7 @@
   "monitoring.seasons": "시즌",
   "monitoring.seasonsLocked": "이 작품을 팔로우해야 에피소드를 선택할 수 있습니다.",
   "monitoring.select": "선택",
+  "monitoring.selectDone": "선택 완료",
   "monitoring.settingsTitle": "팔로우 설정",
   "monitoring.shownOf": "작품 {total}개 중 {shown}개",
   "monitoring.specials": "스페셜 팔로우",

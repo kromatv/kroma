@@ -2,15 +2,20 @@ import type { MediaRequest, RequestCounts, RequestStatus } from '@kromatv/client
 import type { MessageKey } from '@kromatv/i18n';
 import { Table, useAdminHost, useCap } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Button, type ColorValue, EmptyState, Row, TableSkeleton } from '@kromatv/ui/kit';
+import { Box, type ColorValue, EmptyState, Row, TableSkeleton } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { useAdminPlatform } from '#admin/admin-platform';
+import { ConsoleFilters } from '#admin/console-filters.component';
+import { ConsoleToolbar } from '#admin/console-toolbar.component';
+import { PageActions } from '#admin/page-actions.component';
 import { NewRequestDialog } from '#admin/request-new-dialog.component';
 import { RequestRowView } from '#admin/request-row.component';
 import { Chip, ConsoleSearch, flash } from '#admin/table-console';
 import { useRequestList } from '#admin/use-request-list.hook';
 
 type Bucket = 'pending' | 'active' | 'available' | 'closed' | 'all';
+
+const FIRST_BUCKET: Bucket = 'pending';
 
 const ACTIVE: ReadonlySet<RequestStatus> = new Set([
   'approved',
@@ -103,7 +108,7 @@ interface ChipsProps {
 function BucketChips({ counts, bucket, onBucket }: Readonly<ChipsProps>) {
   const t = useT();
   return (
-    <Row wrap gap={10} mb={16}>
+    <Row wrap gap={10}>
       {CHIPS.map((chip) => (
         <Chip
           key={chip.bucket}
@@ -118,27 +123,49 @@ function BucketChips({ counts, bucket, onBucket }: Readonly<ChipsProps>) {
   );
 }
 
-interface SearchProps {
+function QueueFilters(chips: Readonly<ChipsProps>) {
+  const t = useT();
+  return (
+    <ConsoleFilters.Root
+      active={Number(chips.bucket !== FIRST_BUCKET)}
+      onReset={() => chips.onBucket(FIRST_BUCKET)}
+      stacked
+    >
+      <ConsoleFilters.Item label={t('requests.colStatus')}>
+        <BucketChips {...chips} />
+      </ConsoleFilters.Item>
+    </ConsoleFilters.Root>
+  );
+}
+
+interface ToolbarProps extends ChipsProps {
   query: string;
   onQuery: (query: string) => void;
   onAdd: (() => void) | null;
 }
 
-function QueueSearch({ query, onQuery, onAdd }: Readonly<SearchProps>) {
+function QueueToolbar({ query, onQuery, onAdd, ...chips }: Readonly<ToolbarProps>) {
   const t = useT();
   return (
-    <Row wrap gap={10} align="center" mb={16}>
-      <Box flex minW={200}>
-        <ConsoleSearch
-          value={query}
-          onChange={onQuery}
-          placeholder={t('requests.searchPlaceholder')}
-        />
-      </Box>
-      {onAdd ? (
-        <Button size="sm" icon="plus" label={t('requests.newRequest')} onPress={onAdd} />
-      ) : null}
-    </Row>
+    <Box mb={16}>
+      <ConsoleToolbar
+        search={
+          <ConsoleSearch
+            value={query}
+            onChange={onQuery}
+            placeholder={t('requests.searchPlaceholder')}
+          />
+        }
+        filters={<QueueFilters {...chips} />}
+        actions={
+          onAdd ? (
+            <PageActions
+              primary={{ label: t('requests.newRequest'), icon: 'plus', onPress: onAdd }}
+            />
+          ) : null
+        }
+      />
+    </Box>
   );
 }
 
@@ -182,7 +209,7 @@ function QueueEmpty({ data, rows }: Readonly<Pick<TableProps, 'data' | 'rows'>>)
     return null;
   }
   return (
-    <EmptyState.Root icon="inbox">
+    <EmptyState.Root size="sm" icon="inbox">
       <EmptyState.Title>
         {data.requests.length === 0 ? t('requests.empty') : t('requests.noMatch')}
       </EmptyState.Title>
@@ -195,7 +222,7 @@ function useQueue() {
   const { open } = useAdminPlatform();
   const { data, reload } = useRequestList();
   const review = useReview(reload);
-  const [bucket, setBucket] = useState<Bucket>('pending');
+  const [bucket, setBucket] = useState<Bucket>(FIRST_BUCKET);
   const [query, setQuery] = useState('');
   const rows = queueRows(data?.requests ?? [], bucket, query);
   const openRequest = (id: string) => open({ to: '/admin/requests/$id', params: { id } });
@@ -207,12 +234,14 @@ export function RequestsQueue() {
   const [adding, setAdding] = useState(false);
   return (
     <>
-      <QueueSearch
+      <QueueToolbar
         query={picked.query}
         onQuery={picked.setQuery}
         onAdd={review.canReview ? () => setAdding(true) : null}
+        counts={data?.counts}
+        bucket={picked.bucket}
+        onBucket={picked.setBucket}
       />
-      <BucketChips counts={data?.counts} bucket={picked.bucket} onBucket={picked.setBucket} />
       <QueueTable data={data} rows={rows} review={review} onOpen={openRequest} />
       <NewRequestDialog
         open={adding}

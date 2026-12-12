@@ -2,10 +2,12 @@
   "logs.allSources": "كل المصادر",
   "logs.empty": "لا توجد أسطر في السجلات.",
   "logs.follow": "متابعة مباشرة",
+  "logs.level": "المستوى",
   "logs.levelAll": "كل المستويات",
   "logs.levelError": "الأخطاء",
   "logs.levelInfo": "المعلومات",
   "logs.levelWarn": "التحذيرات",
   "logs.searchPlaceholder": "تصفية الأسطر…",
+  "logs.source": "المصدر",
   "logs.sourceCore": "الخادم"
 }

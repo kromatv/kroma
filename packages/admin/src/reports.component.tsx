@@ -1,8 +1,10 @@
 import type { Report, ReportCounts } from '@kromatv/client/reports';
 import { useAdminHost, useCap, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
+import { Box, useBreakpoint } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { ConsoleHeader } from '#admin/console-header.component';
+import { ConsoleToolbar } from '#admin/console-toolbar.component';
 import { ReportDrawer, type ReportActions } from '#admin/report-drawer.component';
 import { matching, type ReportFilter, WAITING } from '#admin/reports-filter';
 import { ReportsFilters } from '#admin/reports-filters.component';
@@ -43,31 +45,39 @@ function useReportQueue() {
 }
 
 interface HeaderProps {
-  q: string;
+  filter: ReportFilter;
+  reports: readonly Report[];
   counts: ReportCounts | undefined;
-  onSearch: (q: string) => void;
+  onNarrow: (change: Partial<ReportFilter>) => void;
 }
 
-function ReportsHeader({ q, counts, onSearch }: Readonly<HeaderProps>) {
+function ReportsHeader({ filter, reports, counts, onNarrow }: Readonly<HeaderProps>) {
   const t = useT();
+  const phone = useBreakpoint() === 'base';
+  const search = (
+    <ConsoleSearch
+      value={filter.q}
+      onChange={(q) => onNarrow({ q })}
+      placeholder={t('reports.searchPlaceholder')}
+    />
+  );
   return (
     <>
-      <ConsoleHeader
-        title={t('admin.reportsTitle')}
-        aside={
-          <ConsoleSearch
-            value={q}
-            onChange={onSearch}
-            placeholder={t('reports.searchPlaceholder')}
-          />
-        }
-      />
+      <ConsoleHeader title={t('admin.reportsTitle')} aside={phone ? null : search} />
       <ConsoleSummary
         total={counts?.total ?? 0}
         totalLabel={t('reports.totalLabel')}
         accent={counts?.open ?? 0}
         accentLabel={t('reports.openLabel')}
       />
+      <Box mb={16}>
+        <ConsoleToolbar
+          search={phone ? search : null}
+          filters={
+            <ReportsFilters reports={reports} counts={counts} filter={filter} onNarrow={onNarrow} />
+          }
+        />
+      </Box>
     </>
   );
 }
@@ -83,8 +93,7 @@ export function ReportsScreen() {
   const reports = data?.reports ?? [];
   return (
     <>
-      <ReportsHeader q={filter.q} counts={data?.counts} onSearch={(q) => narrow({ q })} />
-      <ReportsFilters reports={reports} counts={data?.counts} filter={filter} onNarrow={narrow} />
+      <ReportsHeader filter={filter} reports={reports} counts={data?.counts} onNarrow={narrow} />
       <ReportsTable
         rows={matching(reports, filter)}
         loaded={data !== null}

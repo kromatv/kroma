@@ -1,0 +1,6 @@
+{
+  "admin.toolbar.filters": "筛选",
+  "admin.toolbar.filtersActive": "已启用筛选：{amount}",
+  "admin.toolbar.more": "更多操作",
+  "admin.toolbar.reset": "重置"
+}

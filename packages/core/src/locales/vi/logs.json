@@ -2,10 +2,12 @@
   "logs.allSources": "Mọi nguồn",
   "logs.empty": "Không có dòng nhật ký nào.",
   "logs.follow": "Theo dõi",
+  "logs.level": "Cấp độ",
   "logs.levelAll": "Mọi cấp độ",
   "logs.levelError": "Lỗi",
   "logs.levelInfo": "Thông tin",
   "logs.levelWarn": "Cảnh báo",
   "logs.searchPlaceholder": "Lọc dòng…",
+  "logs.source": "Nguồn",
   "logs.sourceCore": "Máy chủ"
 }

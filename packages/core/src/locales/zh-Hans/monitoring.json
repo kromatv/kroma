@@ -122,6 +122,7 @@
   "monitoring.seasons": "各季",
   "monitoring.seasonsLocked": "追踪此作品后即可选择分集。",
   "monitoring.select": "选择",
+  "monitoring.selectDone": "完成选择",
   "monitoring.settingsTitle": "追踪设置",
   "monitoring.shownOf": "{shown}/{total} 部作品",
   "monitoring.specials": "追踪特别篇",

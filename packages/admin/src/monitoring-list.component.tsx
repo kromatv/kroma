@@ -12,6 +12,7 @@ import {
   useBreakpoint,
 } from '@kromatv/ui/kit';
 import { useMemo, useState } from 'react';
+import { ConsoleToolbar } from '#admin/console-toolbar.component';
 import { EmptyCard } from '#admin/empty-card.component';
 import { MonitorTitlesDialog } from '#admin/monitoring-add-dialog.component';
 import { BulkBar } from '#admin/monitoring-bulk.component';
@@ -22,6 +23,7 @@ import {
   useMonitoringNotice,
 } from '#admin/monitoring-notice.component';
 import { LibraryRow, type RowColumns } from '#admin/monitoring-title-row.component';
+import { PageActions } from '#admin/page-actions.component';
 import { LibraryFilters, LibraryHead } from '#admin/monitoring-toolbar.component';
 import { ConsoleSearch } from '#admin/table-console';
 import {
@@ -69,30 +71,31 @@ interface ToolbarProps {
 function LibraryToolbar({ filter, onFilter, select, onAdd }: Readonly<ToolbarProps>) {
   const t = useT();
   return (
-    <>
-      <Row wrap gap={10} align="center">
-        <Box flex minW={200}>
+    <Box mb={16}>
+      <ConsoleToolbar
+        search={
           <ConsoleSearch
             value={filter.needle}
             onChange={(needle) => onFilter({ ...filter, needle })}
             placeholder={t('monitoring.searchPlaceholder')}
           />
-        </Box>
-        <Button
-          size="sm"
-          variant="outline"
-          icon="checkbox"
-          active={select.selecting}
-          pressed={select.selecting}
-          label={t('monitoring.select')}
-          onPress={select.flip}
-        />
-        <Button size="sm" icon="plus" label={t('monitoring.addTitle')} onPress={onAdd} />
-      </Row>
-      <Box mt={16} mb={16}>
-        <LibraryFilters filter={filter} onChange={onFilter} />
-      </Box>
-    </>
+        }
+        filters={<LibraryFilters filter={filter} onChange={onFilter} />}
+        actions={
+          <PageActions
+            primary={{ label: t('monitoring.addTitle'), icon: 'plus', onPress: onAdd }}
+            more={[
+              {
+                label: t(select.selecting ? 'monitoring.selectDone' : 'monitoring.select'),
+                icon: 'checkbox',
+                pressed: select.selecting,
+                onPress: select.flip,
+              },
+            ]}
+          />
+        }
+      />
+    </Box>
   );
 }
 

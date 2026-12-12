@@ -46,6 +46,7 @@
   "admin.colAccess": "Access",
   "admin.colDevice": "Device",
   "admin.colLastActivity": "Last activity",
+  "admin.colLibrary": "Library",
   "admin.colPlatform": "Platform",
   "admin.colPlayback": "Playback",
   "admin.colPlayer": "Player",

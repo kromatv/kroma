@@ -129,6 +129,7 @@
   "monitoring.seasons": "Staffeln",
   "monitoring.seasonsLocked": "Überwache diesen Titel, um seine Folgen auszuwählen.",
   "monitoring.select": "Auswählen",
+  "monitoring.selectDone": "Auswahl beenden",
   "monitoring.settingsTitle": "Überwachungseinstellungen",
   "monitoring.shownOf": "{shown} von {total} Titeln",
   "monitoring.specials": "Specials überwachen",

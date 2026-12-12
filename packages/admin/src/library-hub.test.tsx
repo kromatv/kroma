@@ -230,27 +230,41 @@ describe('what is due to land', () => {
 });
 
 describe('the library page on a phone', () => {
-  it('picks the tab and the view from lists, since their rows do not fit', async () => {
-    windowWidth(390);
-    hub();
-    await screen.findByText('Dune');
-
-    press(screen.getByRole('combobox', { name: /^Library/ }));
-    press(screen.getByRole('option', { name: 'Upcoming' }));
-
-    expect(await screen.findByText('Nothing on the horizon')).toBeTruthy();
-    expect(screen.queryByRole('radio', { name: 'Requests' })).toBeNull();
+  afterEach(() => {
+    windowWidth(0);
   });
 
-  it('offers the views as a list', async () => {
+  it('keeps its few tabs in one row', async () => {
     windowWidth(390);
     hub();
     await screen.findByText('Dune');
 
-    press(screen.getByRole('combobox', { name: /^Monitored/ }));
+    press(screen.getByRole('radio', { name: 'Upcoming' }));
+
+    expect(await screen.findByText('Nothing on the horizon')).toBeTruthy();
+  });
+
+  it('keeps the views behind the filter button, on one line with the search', async () => {
+    windowWidth(390);
+    hub();
+    await screen.findByText('Dune');
+
+    expect(screen.queryByRole('combobox', { name: /^Followed/ })).toBeNull();
+    press(screen.getByRole('button', { name: 'Filters' }));
+    press(await screen.findByRole('combobox', { name: /^Followed/ }));
     press(screen.getByRole('option', { name: 'With gaps' }));
 
     await waitFor(() => expect(screen.queryByText('Dune')).toBeNull());
     expect(screen.getByText('Shogun')).toBeTruthy();
+  });
+
+  it('keeps adding titles one press away and selecting in the more menu', async () => {
+    windowWidth(390);
+    hub();
+    await screen.findByText('Dune');
+
+    expect(screen.getByRole('button', { name: 'Monitor titles' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Select' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'More actions' })).toBeTruthy();
   });
 });
