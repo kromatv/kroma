@@ -252,6 +252,37 @@ describe('select rows', () => {
     press(screen.getByRole('combobox'));
     expect(screen.getAllByRole('option').map((row) => row.textContent)).toEqual(['sv', 'fr', 'en']);
   });
+
+  it.each([
+    ['region', ['Auto', 'DE', 'CA-QC', 'AR'], ['Auto', 'Argentina', 'Germany', 'Quebec']],
+    [
+      'language',
+      ['Auto', 'fr-FR', 'en-US', 'ko'],
+      ['Auto', 'English (United States)', 'French (France)', 'Korean'],
+    ],
+  ] as const)(
+    'names each %s option for the reader, sorted by name after the options that are not codes',
+    async (names, options, shown) => {
+      const { container } = mount([
+        group([{ kind: 'select', value: 'Auto', options: [...options], names }]),
+      ]);
+      await waitFor(() => expect(container.textContent).toContain('Row 0'));
+
+      press(screen.getByRole('combobox'));
+
+      expect(screen.getAllByRole('option').map((row) => row.textContent)).toEqual(shown);
+    },
+  );
+
+  it('shows the chosen region by its name', async () => {
+    const { container } = mount([
+      group([{ kind: 'select', value: 'CA-QC', options: ['Auto', 'CA-QC'], names: 'region' }]),
+    ]);
+
+    await waitFor(() => expect(container.textContent).toContain('Row 0'));
+
+    expect(screen.getByRole('combobox').textContent).toContain('Quebec');
+  });
 });
 
 const textField = (container: HTMLElement) => container.querySelector('input') as HTMLInputElement;

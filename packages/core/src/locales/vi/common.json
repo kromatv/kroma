@@ -20,6 +20,7 @@
   "common.languageAll": "Tất cả ngôn ngữ",
   "common.languageBeta": "{name} (thử nghiệm)",
   "common.languageNone": "Không có ngôn ngữ nào khớp. Luôn có sẵn tiếng Anh.",
+  "common.languageRegion": "{language} ({region})",
   "common.languageSearch": "Tìm ngôn ngữ",
   "common.languageSuggested": "Gợi ý",
   "common.linkCopied": "Đã sao chép đường liên kết",

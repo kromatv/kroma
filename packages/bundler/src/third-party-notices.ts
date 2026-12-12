@@ -48,6 +48,10 @@ function bundledModules(bundle: Rollup.OutputBundle): string[] {
   );
 }
 
+function ownModules(bundle: Rollup.OutputBundle): string[] {
+  return bundledModules(bundle).filter((id) => !/[\\/]node_modules[\\/]/.test(id));
+}
+
 function bundledFiles(bundle: Rollup.OutputBundle): string[] {
   return Object.values(bundle).flatMap((out) =>
     out.type === 'asset' ? out.originalFileNames : [],
@@ -77,11 +81,11 @@ function jsonFile({ crates, packages, assets }: Collected): string {
 /**
  * Write THIRD-PARTY-NOTICES.txt beside the client build: the hand-written
  * notices, the crates the Rust program links, every installed package the
- * bundle actually carries and every vendored file it emits that a
- * `third-party.json` names, each with its license text. The same packages go
- * to `third-party-licenses.json` for the licenses page. Without cargo the
- * Rust section is left out with a warning, except under CI, where it fails
- * the build.
+ * bundle actually carries and every vendored file it emits or carries as a
+ * module that a `third-party.json` names, each with its license text. The
+ * same packages go to `third-party-licenses.json` for the licenses page.
+ * Without cargo the Rust section is left out with a warning, except under CI,
+ * where it fails the build.
  */
 export function thirdPartyNotices(options: ThirdPartyNoticesOptions): Plugin {
   const { title, include = [], cargo, fileName = 'THIRD-PARTY-NOTICES.txt' } = options;
@@ -97,7 +101,7 @@ export function thirdPartyNotices(options: ThirdPartyNoticesOptions): Plugin {
       const collected: Collected = {
         crates: cargo ? linkedCrates(resolve(root, cargo.manifest), cargo.targets ?? []) : null,
         packages: npmNotices(bundledModules(bundle)),
-        assets: assetNotices(bundledFiles(bundle)),
+        assets: assetNotices([...bundledFiles(bundle), ...ownModules(bundle)]),
       };
       const written = include.map((file) => readFileSync(resolve(root, file), 'utf8').trim());
       this.emitFile({ type: 'asset', fileName, source: textFile(title, written, collected) });

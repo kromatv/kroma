@@ -21,6 +21,7 @@
   "common.languageAll": "كل اللغات",
   "common.languageBeta": "{name} (تجريبية)",
   "common.languageNone": "لا توجد لغة مطابقة. الإنجليزية متاحة دائمًا.",
+  "common.languageRegion": "{language} ({region})",
   "common.languageSearch": "البحث عن لغة",
   "common.languageSuggested": "مقترحة",
   "common.linkCopied": "تم نسخ الرابط",

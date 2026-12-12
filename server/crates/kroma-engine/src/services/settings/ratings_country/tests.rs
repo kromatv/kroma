@@ -90,3 +90,12 @@ fn a_server_with_no_account_takes_the_country_of_the_metadata_language() {
         metadata_country(&state.settings, &state.config)
     );
 }
+
+#[test]
+fn the_row_tells_the_console_its_options_are_region_codes() {
+    let row = ratings_country_row("en", json!("Auto"));
+
+    let wire = serde_json::to_value(&row).unwrap();
+
+    assert_eq!(wire["names"], "region");
+}
