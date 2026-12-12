@@ -28,15 +28,17 @@ function hostWith(nav: ModuleNav[]): ModuleHostState {
   return { ...NO_MODULE_HOST, nav };
 }
 
-function menu(permissions: readonly Permission[], nav: ModuleNav[] = []) {
+function menu(permissions: readonly Permission[], nav: ModuleNav[] = [], shown = '/') {
   render(
-    <ConsoleStage user={member(permissions)}>
+    <ConsoleStage user={member(permissions)} shown={shown}>
       <ModuleHostStateProvider value={hostWith(nav)}>
         <ConsoleMenu />
       </ModuleHostStateProvider>
     </ConsoleStage>,
   );
 }
+
+const rowOf = (name: string) => screen.getByText(name).closest('a');
 
 const DOWNLOADS: ModuleNav = {
   moduleId: 'tv.kroma.torrents',
@@ -91,5 +93,39 @@ describe('the console menu', () => {
 
     expect(screen.getByText('Module pages')).toBeTruthy();
     expect(row?.getAttribute('href')).toBe('/lights');
+  });
+
+  it('marks the page being shown as current, and no other', () => {
+    menu(['users.manage'], [], '/admin/users');
+
+    expect(rowOf('Users')?.getAttribute('aria-current')).toBe('page');
+    expect(rowOf('Watch history')?.getAttribute('aria-current')).toBeNull();
+    expect(rowOf('Dashboard')?.getAttribute('aria-current')).toBeNull();
+  });
+
+  it('marks the page a page under it belongs to', () => {
+    menu(['settings.manage'], [], '/admin/modules/tv.kroma.torrents');
+
+    expect(rowOf('Modules')?.getAttribute('aria-current')).toBe('page');
+  });
+
+  it('marks the dashboard on its own page only', () => {
+    menu(['settings.manage'], [], '/admin');
+
+    expect(rowOf('Dashboard')?.getAttribute('aria-current')).toBe('page');
+    expect(rowOf('General')?.getAttribute('aria-current')).toBeNull();
+  });
+
+  it("marks a module's page while it is shown", () => {
+    menu(['settings.manage'], [DOWNLOADS], '/admin/downloads');
+
+    expect(rowOf('Downloads')?.getAttribute('aria-current')).toBe('page');
+    expect(rowOf('Dashboard')?.getAttribute('aria-current')).toBeNull();
+  });
+
+  it('marks nothing on a page the menu does not list', () => {
+    menu(['settings.manage'], [], '/admin/requests/7');
+
+    expect(document.querySelector('[aria-current]')).toBeNull();
   });
 });

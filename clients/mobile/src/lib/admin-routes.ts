@@ -1,6 +1,9 @@
 import { type AdminPath, type AdminTarget, targetHref } from '@kromatv/admin';
+import type { ConsoleLayout } from '#mobile/lib/console-layout';
 
 const MODULE_PAGE = '/admin/m/$';
+/** The console's own first screen: its menu on a phone. */
+export const CONSOLE_INDEX: AdminPath = '/admin';
 
 const SCREENS: Partial<Record<AdminPath, string>> = {
   '/$': MODULE_PAGE,
@@ -54,6 +57,23 @@ export function adminDestination(target: AdminTarget, serverUrl: string): AdminD
   return screen
     ? { kind: 'screen', href: targetHref({ ...target, to: screen }) }
     : { kind: 'web', url: `${serverUrl}${targetHref(target)}` };
+}
+
+/** The screen of the app a console link opens, with no query, or null for a
+ *  page the app sends to the server's web page. */
+export function screenOf(target: AdminTarget): string | null {
+  const screen = SCREENS[target.to];
+  return screen ? targetHref({ ...target, to: screen, search: undefined }) : null;
+}
+
+/** The screen the app counts as shown at `pathname`: the console's index is
+ *  its dashboard where the menu stands beside it, and the menu itself on a
+ *  phone. */
+export function shownScreen(pathname: string, layout: ConsoleLayout): string {
+  if (layout === 'split' && pathname === CONSOLE_INDEX) {
+    return screenOf({ to: CONSOLE_INDEX }) ?? pathname;
+  }
+  return pathname;
 }
 
 function decoded(groups: Record<string, string> = {}): Record<string, string> {

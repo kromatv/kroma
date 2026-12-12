@@ -1,10 +1,24 @@
-import type { AdminPlatform, AdminTarget, LeaveGuardProps, LinkHandOver } from '@kromatv/admin';
+import {
+  type AdminPlatform,
+  type AdminTarget,
+  type CurrentProps,
+  type LeaveGuardProps,
+  type LinkHandOver,
+  pathShows,
+} from '@kromatv/admin';
 import { useModuleHostState } from '@kromatv/module-sdk';
-import { usePreventRemove, useRouter } from 'expo-router';
+import { usePathname, usePreventRemove, useRouter } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useMemo } from 'react';
 import { Share, View, type ViewProps } from 'react-native';
-import { adminDestination } from '#mobile/lib/admin-routes';
+import {
+  type AdminDestination,
+  adminDestination,
+  CONSOLE_INDEX,
+  screenOf,
+  shownScreen,
+} from '#mobile/lib/admin-routes';
+import { useConsoleLayout } from '#mobile/lib/console-layout';
 import { pickFile, pickImage, saveFile } from '#mobile/lib/device-files';
 import { AppModulePanels } from '#mobile/lib/modules/app-module-panels.component';
 import { openDestination } from '#mobile/lib/modules/use-follow-path.hook';
@@ -24,6 +38,21 @@ function ScreenLeaveGuard({ unsaved, ask }: Readonly<LeaveGuardProps>) {
   return null;
 }
 
+function ScreenCurrent({ link: { exact, ...target }, children }: Readonly<CurrentProps>) {
+  const shown = shownScreen(usePathname(), useConsoleLayout());
+  const screen = screenOf(target);
+  return children(screen !== null && pathShows(shown, { href: screen, exact }));
+}
+
+type Router = ReturnType<typeof useRouter>;
+
+function openInPlace(router: Pick<Router, 'dismissTo' | 'push'>, destination: AdminDestination) {
+  if (destination.kind === 'screen') {
+    router.dismissTo(CONSOLE_INDEX);
+  }
+  openDestination(router, destination);
+}
+
 const SHARE: LinkHandOver = {
   kind: 'share',
   run: (text) =>
@@ -35,12 +64,12 @@ const SHARE: LinkHandOver = {
 
 /** The console's links in the app: a press opens the screen, a module's page
  *  in the app's frame, or the server's web page in the in-app browser, as does
- *  a page of another site, a link handed over goes through the share sheet,
- *  an image comes from the photo library, a file from the system's document
- *  picker or into a folder it picks, and a screen with changes not saved yet
- *  is kept until the person chooses to leave it. The module frontends the
- *  `AppModuleHost` above runs reload after a change and draw their settings
- *  panels. */
+ *  a page of another site, the screen shown is the page marked current, a
+ *  link handed over goes through the share sheet, an image comes from the
+ *  photo library, a file from the system's document picker or into a folder
+ *  it picks, and a screen with changes not saved yet is kept until the person
+ *  chooses to leave it. The module frontends the `AppModuleHost` above runs
+ *  reload after a change and draw their settings panels. */
 export function useMobileAdminPlatform(serverUrl: string): AdminPlatform {
   const router = useRouter();
   const { refresh } = useModuleHostState();
@@ -49,6 +78,7 @@ export function useMobileAdminPlatform(serverUrl: string): AdminPlatform {
       Link: LinkHost,
       open: (target) => openDestination(router, adminDestination(target, serverUrl)),
       openPage: (url) => void openBrowserAsync(url),
+      Current: ScreenCurrent,
       handOver: SHARE,
       origin: serverUrl,
       pickImage: () => pickImage(),
@@ -59,5 +89,19 @@ export function useMobileAdminPlatform(serverUrl: string): AdminPlatform {
       ModulePanels: AppModulePanels,
     }),
     [router, serverUrl, refresh],
+  );
+}
+
+/** The console's services for its sidebar: a page opened from it takes the
+ *  place of the page shown, over the console's index, rather than piling on
+ *  top of it. */
+export function useSidebarAdminPlatform(platform: AdminPlatform, serverUrl: string): AdminPlatform {
+  const router = useRouter();
+  return useMemo(
+    () => ({
+      ...platform,
+      open: (target) => openInPlace(router, adminDestination(target, serverUrl)),
+    }),
+    [platform, router, serverUrl],
   );
 }

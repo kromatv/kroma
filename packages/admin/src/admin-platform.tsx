@@ -59,6 +59,19 @@ export interface AdminTarget {
   search?: Readonly<Record<string, AdminSearchValue>>;
 }
 
+/** A console link as a menu marks it: its target, and whether only the target
+ *  itself counts as being on it, rather than any page under it too. */
+export interface CurrentLink extends AdminTarget {
+  exact?: boolean;
+}
+
+/** What a shell's `Current` is handed: the link to judge, and what to draw
+ *  once it knows whether the page being shown is that link's. */
+export interface CurrentProps {
+  link: CurrentLink;
+  children: (current: boolean) => ReactNode;
+}
+
 /** How a shell hands a link to the person reading the console. */
 export interface LinkHandOver {
   /** What the control says it does: put the link on the clipboard, or open the
@@ -90,9 +103,10 @@ export interface ModulePanelsProps {
 }
 
 /** What only the shell mounting the console knows: how it reaches a target,
- *  how it hands a link over, the address its server is reached at, how it
- *  reads and writes the person's files, how it holds a page that has changes
- *  not saved yet, and what it draws of the modules' own frontends. */
+ *  which page it is showing, how it hands a link over, the address its server
+ *  is reached at, how it reads and writes the person's files, how it holds a
+ *  page that has changes not saved yet, and what it draws of the modules' own
+ *  frontends. */
 export interface AdminPlatform {
   /** The element a control hands its host to where links are followed by the
    *  browser: a real anchor the user can open in a tab or copy. */
@@ -103,6 +117,9 @@ export interface AdminPlatform {
   /** Opens a page of another site: a new tab on the web, the in-app browser
    *  in an app. */
   openPage: (url: string) => void;
+  /** Draws its children told whether the page being shown is `link`'s, or
+   *  one under it unless `exact`. */
+  Current: ComponentType<CurrentProps>;
   handOver: LinkHandOver;
   /** Where a link the console builds for someone else starts: the address
    *  people reach this server at. */
@@ -138,6 +155,7 @@ export const AdminPlatformContext = createContext<AdminPlatform>({
   Link: unmounted,
   open: unmounted,
   openPage: unmounted,
+  Current: unmounted,
   handOver: { kind: 'copy', run: unmounted },
   origin: '',
   pickImage: unmounted,
