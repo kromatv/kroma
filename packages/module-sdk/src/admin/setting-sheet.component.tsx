@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 interface SettingSheetProps {
   open: boolean;
   label: string;
-  hint?: string | null | undefined;
+  hint?: string | null;
   onClose: () => void;
   onSave: () => void;
   actions?: ReactNode;
@@ -15,7 +15,7 @@ interface SettingSheetProps {
 function SheetHeader({
   label,
   hint,
-}: Readonly<{ label: string; hint?: string | null | undefined }>) {
+}: Readonly<{ label: string; hint?: string | null }>) {
   return (
     <>
       <Box row align="center" justify="space-between" gap={12}>
