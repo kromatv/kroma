@@ -151,15 +151,28 @@ describe('the connections tab', () => {
     expect(screen.getByRole('button', { name: 'Filters' })).toBeTruthy();
   });
 
-  it('lists each connection as a row rather than a table on a phone', async () => {
-    windowWidth(390);
+  it.each([390, 860])(
+    'lists each connection as a row rather than a table %i wide',
+    async (width) => {
+      windowWidth(width);
+      const body = { flows: [flowOf({ host: 'image.tmdb.org' })], total: 1 };
+      api.flows.mockImplementation(async () => FlowsView.parse(body));
+
+      render(<NetworkConnections />, { wrapper: Providers });
+
+      expect(await screen.findByText('image.tmdb.org:443')).toBeTruthy();
+      expect(screen.queryByRole('table')).toBeNull();
+    },
+  );
+
+  it('keeps the table where its line is wide', async () => {
+    windowWidth(1200);
     const body = { flows: [flowOf({ host: 'image.tmdb.org' })], total: 1 };
     api.flows.mockImplementation(async () => FlowsView.parse(body));
 
     render(<NetworkConnections />, { wrapper: Providers });
 
-    expect(await screen.findByText('image.tmdb.org:443')).toBeTruthy();
-    expect(screen.queryByRole('table')).toBeNull();
+    expect(await screen.findByRole('table')).toBeTruthy();
   });
 
   it('says the journal could not load instead of loading forever', async () => {

@@ -3,13 +3,14 @@ import { useDebouncedValue } from '@kromatv/core/react';
 import type { MessageKey } from '@kromatv/i18n';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { EmptyState, Pagination, Row, TableSkeleton, useBreakpoint } from '@kromatv/ui/kit';
+import { EmptyState, Pagination, Row, TableSkeleton } from '@kromatv/ui/kit';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useCallerName } from '#admin/network-callers.hook';
 import { FlowFiltersBar } from '#admin/network-flow-filters.component';
 import { FlowList } from '#admin/network-flow-list.component';
 import { FlowTable } from '#admin/network-flow-table.component';
+import { useStepAtLeast } from '#admin/step-at-least.hook';
 import {
   callerChoices,
   FIRST_FLOW_PAGE,
@@ -90,11 +91,11 @@ interface FlowJournalProps {
 }
 
 function FlowJournal({ flows, rules }: Readonly<FlowJournalProps>) {
-  const phone = useBreakpoint() === 'base';
+  const table = useStepAtLeast('lg');
   if (flows.length === 0) {
     return null;
   }
-  return phone ? <FlowList flows={flows} /> : <FlowTable flows={flows} rules={rules} />;
+  return table ? <FlowTable flows={flows} rules={rules} /> : <FlowList flows={flows} />;
 }
 
 interface FlowPagerProps {
