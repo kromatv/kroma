@@ -53,13 +53,42 @@ describe("the room a sheet leaves for a phone's own bars", () => {
   const insets = { top: 54, right: 0, bottom: 34, left: 0 };
 
   it('leaves a floating card to the frame it already keeps', () => {
-    expect(safeEdgeOf({ side: 'end', inset: 16, insets }, DEFAULT_STYLE_SCOPE)).toBeNull();
+    expect(
+      safeEdgeOf({ side: 'end', inset: 16, insets, keyboard: 0 }, DEFAULT_STYLE_SCOPE),
+    ).toBeNull();
   });
 
   it('clears only the bar a top sheet touches', () => {
-    expect(safeEdgeOf({ side: 'top', inset: 0, insets }, DEFAULT_STYLE_SCOPE)).toMatchObject({
-      paddingTop: 54,
-      paddingBottom: 0,
-    });
+    expect(
+      safeEdgeOf({ side: 'top', inset: 0, insets, keyboard: 0 }, DEFAULT_STYLE_SCOPE),
+    ).toMatchObject({ paddingTop: 54, paddingBottom: 0 });
+  });
+});
+
+describe('the room a sheet leaves for the keyboard', () => {
+  const insets = { top: 54, right: 0, bottom: 34, left: 0 };
+
+  it('lifts the bands of a bottom sheet above the keyboard', () => {
+    expect(
+      safeEdgeOf({ side: 'bottom', inset: 0, insets, keyboard: 336 }, DEFAULT_STYLE_SCOPE),
+    ).toMatchObject({ paddingTop: 0, paddingBottom: 336 });
+  });
+
+  it('still clears the home indicator under a keyboard shorter than it', () => {
+    expect(
+      safeEdgeOf({ side: 'end', inset: 0, insets, keyboard: 20 }, DEFAULT_STYLE_SCOPE),
+    ).toMatchObject({ paddingTop: 54, paddingBottom: 34 });
+  });
+
+  it('lifts a floating card by what its own gap leaves of the keyboard', () => {
+    expect(
+      safeEdgeOf({ side: 'bottom', inset: 16, insets, keyboard: 336 }, DEFAULT_STYLE_SCOPE),
+    ).toMatchObject({ paddingTop: 0, paddingBottom: 320 });
+  });
+
+  it('leaves a top sheet hanging where it is', () => {
+    expect(
+      safeEdgeOf({ side: 'top', inset: 0, insets, keyboard: 336 }, DEFAULT_STYLE_SCOPE),
+    ).toMatchObject({ paddingBottom: 0 });
   });
 });

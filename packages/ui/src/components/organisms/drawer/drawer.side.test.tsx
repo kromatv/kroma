@@ -5,6 +5,7 @@ import { Text } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { FocusScope } from '#ui/lib/focus-scope.component';
+import { fireKeyboard, listenToKeyboard } from '#ui/lib/keyboard-inset.fixture';
 import { OverlayHost } from '#ui/lib/overlay-host.component';
 import { createInputTestHost } from '#ui/testing-input';
 
@@ -63,6 +64,38 @@ describe('a sheet on the bottom edge', () => {
     press('Escape');
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a sheet under the keyboard', () => {
+  it('rises until its footer clears the top of the keyboard', () => {
+    const listeners = listenToKeyboard();
+    render(
+      <Drawer.Root open side="bottom" onClose={() => {}} title="Move Goal">
+        <Text>Set your daily activity goal.</Text>
+        <Drawer.Footer>
+          <Text>Save</Text>
+        </Drawer.Footer>
+      </Drawer.Root>,
+    );
+
+    fireKeyboard(listeners, 'keyboardWillShow', 508);
+
+    expect(sheet('Move Goal').paddingBottom).toBe('336px');
+  });
+
+  it('settles back onto the bottom edge as the keyboard closes', () => {
+    const listeners = listenToKeyboard();
+    render(
+      <Drawer.Root open side="bottom" onClose={() => {}} title="Move Goal">
+        <Text>Set your daily activity goal.</Text>
+      </Drawer.Root>,
+    );
+    fireKeyboard(listeners, 'keyboardDidShow', 508);
+
+    fireKeyboard(listeners, 'keyboardDidHide', 844);
+
+    expect(sheet('Move Goal').paddingBottom).toBe('0px');
   });
 });
 

@@ -1,7 +1,8 @@
-import type { ScaledSize, ViewStyle } from 'react-native';
+import { type ScaledSize, useWindowDimensions, type ViewStyle } from 'react-native';
 import { resolveStyles, type StyleScope, sharedStyle, styles } from '#ui/core';
-import type { SafeInsets } from '#ui/lib/safe-insets';
-import { SURFACE_WIDTH, type SurfaceWidth } from '#ui/lib/surface-shell';
+import { useKeyboardInset } from '#ui/lib/keyboard-inset';
+import { type SafeInsets, useSafeInsets } from '#ui/lib/safe-insets';
+import { SURFACE_WIDTH, type SurfaceWidth, surfaceGutter } from '#ui/lib/surface-shell';
 import { type DrawerSide, isVertical } from './drawer-slide';
 
 const SHEET_ROOM = 96;
@@ -56,15 +57,27 @@ function edgeOf(side: DrawerSide, inset: number, scope: StyleScope): ViewStyle {
   return edges[EDGE[side]];
 }
 
-function safeEdgeOf(
-  at: Readonly<{ side: DrawerSide; inset: number; insets: SafeInsets }>,
-  scope: StyleScope,
-): ViewStyle | null {
-  if (at.inset) {
+interface EdgeAt {
+  side: DrawerSide;
+  inset: number;
+  insets: SafeInsets;
+  keyboard: number;
+}
+
+function bottomClearance(at: Readonly<EdgeAt>): number {
+  if (at.side === 'top') {
+    return 0;
+  }
+  const bar = at.inset ? 0 : at.insets.bottom;
+  return Math.max(bar, at.keyboard - at.inset);
+}
+
+function safeEdgeOf(at: Readonly<EdgeAt>, scope: StyleScope): ViewStyle | null {
+  const top = at.inset || at.side === 'bottom' ? 0 : at.insets.top;
+  const bottom = bottomClearance(at);
+  if (top === 0 && bottom === 0) {
     return null;
   }
-  const top = at.side === 'bottom' ? 0 : at.insets.top;
-  const bottom = at.side === 'top' ? 0 : at.insets.bottom;
   return sharedStyle(
     `drawer:safe:${top}:${bottom}`,
     { paddingTop: top, paddingBottom: bottom },
@@ -81,5 +94,30 @@ const sDefinition = styles({
   cardFit: { border: 'borderStrong', radius: 'xl', overflow: 'hidden' },
 });
 
+interface SheetAsk {
+  side: DrawerSide;
+  width: SurfaceWidth;
+  height: number | undefined;
+  fullBelow: number;
+  floating: boolean;
+}
+
+/** A sheet's frame in the live window, the gap a floating one keeps off the
+ *  screen's edges, and the padding that keeps its bands clear of the phone's
+ *  bars and of the keyboard. */
+function useSheetFrame(ask: Readonly<SheetAsk>, scope: StyleScope) {
+  const window = useWindowDimensions();
+  const insets = useSafeInsets();
+  const keyboard = useKeyboardInset();
+  const full = ask.fullBelow > 0 && window.width < ask.fullBelow;
+  const inset = ask.floating && !full ? surfaceGutter(window.width) : 0;
+  const { side, width, height } = ask;
+  return {
+    inset,
+    frame: sheetFrame({ side, width, height, full, inset, window }),
+    safe: safeEdgeOf({ side, inset, insets, keyboard }, scope),
+  };
+}
+
 export type { SheetFrame };
-export { edgeOf, safeEdgeOf, sheetFrame };
+export { edgeOf, safeEdgeOf, sheetFrame, useSheetFrame };

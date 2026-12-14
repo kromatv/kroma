@@ -319,7 +319,7 @@
     "packages/ui/src/components/organisms/command/command-list.ts": 1,
     "packages/ui/src/components/organisms/dialog/dialog-actions.component.tsx": 1,
     "packages/ui/src/components/organisms/dialog/dialog.component.tsx": 1,
-    "packages/ui/src/components/organisms/drawer/drawer.component.tsx": 2,
+    "packages/ui/src/components/organisms/drawer/drawer.component.tsx": 1,
     "packages/ui/src/components/organisms/keyboard/use-physical-typing.hook.ts": 1,
     "packages/ui/src/components/organisms/player/hooks/use-player-nav.hook.ts": 2,
     "packages/ui/src/components/organisms/player/hooks/use-player-root.hook.ts": 1,
