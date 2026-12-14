@@ -2,9 +2,11 @@ import { hasPermission } from '@kromatv/client/accounts';
 import type { MediaRequest, RequestId } from '@kromatv/client/requests';
 import { ModuleSlot, useAdminHost, useAsyncAction, useCap } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Button, CardSkeleton, EmptyState, PageHeader, Row, Surface } from '@kromatv/ui/kit';
+import { Box, CardSkeleton, PageHeader, Row, Surface } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { AdminLink, useAdminPlatform } from '#admin/admin-platform';
+import { useAdminPlatform } from '#admin/admin-platform';
+import { EmptyNote } from '#admin/empty-note.component';
+import { GonePage } from '#admin/gone-page.component';
 import {
   DenyForm,
   DetailSkeleton,
@@ -92,30 +94,6 @@ function useModeration({ req, detail }: DetailProps) {
 
 type Moderate = ReturnType<typeof useModeration>;
 
-function RequestGone() {
-  const t = useT();
-  return (
-    <>
-      <PageHeader.Root>
-        <PageHeader.Title>{t('admin.requestsTitle')}</PageHeader.Title>
-      </PageHeader.Root>
-      <EmptyState.Root layout="fill" icon="inbox">
-        <EmptyState.Title>{t('requests.gone')}</EmptyState.Title>
-        <EmptyState.Actions>
-          <AdminLink {...QUEUE}>
-            <Button
-              variant="glass"
-              size="sm"
-              icon="chevron-left"
-              label={t('requests.backToQueue')}
-            />
-          </AdminLink>
-        </EmptyState.Actions>
-      </EmptyState.Root>
-    </>
-  );
-}
-
 interface HeaderProps extends DetailProps {
   moderate: Moderate;
   onStartDeny: () => void;
@@ -169,13 +147,14 @@ function DenyPanel({ busy, moderate, onClose }: Readonly<DenyPanelProps>) {
 }
 
 function NoAcquisition() {
-  const t = useT();
   return (
     <Surface elevated radius="xl" pad="none" px={28}>
-      <EmptyState.Root layout="fill" icon="search">
-        <EmptyState.Title>{t('requests.searchUnavailable')}</EmptyState.Title>
-        <EmptyState.Hint>{t('requests.searchUnavailableHint')}</EmptyState.Hint>
-      </EmptyState.Root>
+      <EmptyNote
+        layout="fill"
+        icon="search"
+        title="requests.searchUnavailable"
+        hint="requests.searchUnavailableHint"
+      />
     </Surface>
   );
 }
@@ -237,7 +216,15 @@ function RequestDetail(props: Readonly<DetailProps>) {
 export function RequestDetailScreen({ id }: Readonly<{ id: RequestId }>) {
   const detail = useRequestDetail(id);
   if (detail.data && !detail.req) {
-    return <RequestGone />;
+    return (
+      <GonePage
+        title="admin.requestsTitle"
+        icon="inbox"
+        message="requests.gone"
+        back={QUEUE}
+        backLabel="requests.backToQueue"
+      />
+    );
   }
   if (!detail.req) {
     return <DetailSkeleton />;

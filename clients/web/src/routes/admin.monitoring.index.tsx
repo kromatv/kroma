@@ -1,4 +1,9 @@
-import { LibraryHubScreen, type LibrarySearch, LibrarySearchParams } from '@kromatv/admin';
+import {
+  LibraryHubScreen,
+  libraryParamsOf,
+  LibrarySearchParams,
+  librarySearchOf,
+} from '@kromatv/admin';
 import { createFileRoute } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/admin/monitoring/')({
@@ -7,15 +12,12 @@ export const Route = createFileRoute('/admin/monitoring/')({
 });
 
 function LibraryPage() {
-  const { tab = 'titles', view = 'all' } = Route.useSearch();
+  const search = librarySearchOf(Route.useSearch());
   const navigate = Route.useNavigate();
-  const go = (next: LibrarySearch) =>
-    navigate({
-      search: {
-        tab: next.tab === 'titles' ? undefined : next.tab,
-        view: next.view === 'all' ? undefined : next.view,
-      },
-      replace: true,
-    });
-  return <LibraryHubScreen search={{ tab, view }} onSearch={(next) => void go(next)} />;
+  return (
+    <LibraryHubScreen
+      search={search}
+      onSearch={(next) => void navigate({ search: libraryParamsOf(next), replace: true })}
+    />
+  );
 }

@@ -1,7 +1,8 @@
 import type { OptionNames } from '@kromatv/client/admin';
-import { countryName, langTagName } from '@kromatv/core';
+import { countryName } from '@kromatv/core';
 import { useLocale, useT } from '@kromatv/ui';
 import { Select } from '@kromatv/ui/kit';
+import { langTagName } from './lang-tag-name';
 
 interface Named {
   value: string;
@@ -22,7 +23,7 @@ export function SettingSelect({
   label: string;
   value: string;
   options: string[];
-  names?: OptionNames | undefined;
+  names?: OptionNames;
   onChange: (v: string) => void;
 }>) {
   const all = value && !options.includes(value) ? [value, ...options] : options;
