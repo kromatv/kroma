@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { AscError, ascClient } from './asc-client';
+import { ascToken } from './asc-token';
 
 vi.mock('node:timers/promises', () => ({ setTimeout: vi.fn(async () => {}) }));
 vi.mock('./asc-token', () => ({ ascToken: vi.fn(async () => 'signed') }));
@@ -44,6 +45,20 @@ describe('ascClient', () => {
 
     expect(fetcher).toHaveBeenCalledTimes(2);
     expect(fetcher.mock.calls[1]?.[1].body).toBe('{"data":[]}');
+  });
+
+  it('signs a new token and tries again when Apple turns one down', async () => {
+    const fetcher = replies(
+      refusal(401, 'Provide a properly configured and signed bearer token'),
+      Response.json({ data: [] }),
+    );
+    vi.mocked(ascToken).mockClear();
+
+    const body = await ascClient(key, fetcher).get('apps', z.unknown());
+
+    expect(body).toEqual({ data: [] });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(ascToken).toHaveBeenCalledTimes(2);
   });
 
   it("gives up at once on a refusal, with Apple's own words", async () => {

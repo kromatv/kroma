@@ -47,7 +47,7 @@ function explain(body: unknown): string {
   return parsed.data.errors.map((e) => e.detail ?? e.code ?? '?').join('; ');
 }
 
-const retryable = (status: number) => status === 429 || status >= 500;
+const retryable = (status: number) => status === 401 || status === 429 || status >= 500;
 
 interface Call {
   method: string;
