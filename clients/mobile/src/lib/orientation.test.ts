@@ -48,29 +48,26 @@ describe('orientation', () => {
   });
 
   it('locks an iPhone upright through the module that owns the root controller', async () => {
-    const { lockUpright, uprightOrientation, PLAYER_ORIENTATION } = await load();
+    const { lockUpright, uprightOrientation } = await load();
     lockUpright();
     expect(lockAsync).toHaveBeenCalledWith('portrait-up');
     expect(uprightOrientation(PHONE)).toBe('portrait');
-    expect(PLAYER_ORIENTATION).toBe('portrait');
   });
 
   it('leaves an iPad free and locks nothing', async () => {
     device.tablet = true;
-    const { lockUpright, uprightOrientation, PLAYER_ORIENTATION } = await load();
+    const { lockUpright, uprightOrientation } = await load();
     lockUpright();
     expect(lockAsync).not.toHaveBeenCalled();
     expect(uprightOrientation(PHONE)).toBe('default');
-    expect(PLAYER_ORIENTATION).toBe('default');
   });
 
   it('tells the stack on an Android phone, where the screens apply it themselves', async () => {
     device.os = 'android';
-    const { lockUpright, uprightOrientation, PLAYER_ORIENTATION } = await load();
+    const { lockUpright, uprightOrientation } = await load();
     lockUpright();
     expect(lockAsync).not.toHaveBeenCalled();
     expect(uprightOrientation(PHONE)).toBe('portrait');
-    expect(PLAYER_ORIENTATION).toBe('portrait');
   });
 
   it('lets an Android tablet rotate everywhere', async () => {
@@ -166,6 +163,28 @@ describe('orientation', () => {
     const tablet = await load();
     expect(tablet.playerOrientation(false)).toBe('default');
     expect(tablet.playerOrientation(true)).toBe('default');
+  });
+
+  it('plays on an unfolded phone as on a tablet', async () => {
+    device.window = UNFOLDED;
+    const { playerOrientation, lockPlayerOrientation } = await load();
+
+    await lockPlayerOrientation(true);
+
+    expect(playerOrientation(true)).toBe('default');
+    expect(lockAsync).not.toHaveBeenCalled();
+  });
+
+  it('follows whether the live window turns freely', async () => {
+    const { useTurnsFreely } = await load();
+    const { result, rerender } = renderHook(() => useTurnsFreely());
+    const folded = result.current;
+
+    device.window = UNFOLDED;
+    rerender();
+
+    expect(folded).toBe(false);
+    expect(result.current).toBe(true);
   });
 
   it('releases the temporary lock so physical device turns can rotate the player', async () => {

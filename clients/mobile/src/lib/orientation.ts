@@ -8,14 +8,23 @@ type StackOrientation = 'default' | 'portrait' | 'landscape';
 
 type WindowSize = Pick<ScaledSize, 'width' | 'height'>;
 
-export const PLAYER_ORIENTATION: StackOrientation = isTablet ? 'default' : 'portrait';
+/** Whether a window this size turns freely, as on a tablet: a tablet's always
+ *  does, and a phone's once its shorter side reaches the regular width, as on a
+ *  foldable's inner screen. */
+export function turnsFreely(window: WindowSize): boolean {
+  return isTablet || Math.min(window.width, window.height) >= breakpoint.md;
+}
 
-/** The orientation every screen but a player asks for in a window this size:
- *  free on a tablet, and on a phone once the window's shorter side reaches the
- *  regular width, as on a foldable's inner screen; upright otherwise. */
+/** `turnsFreely` of the live window, so it changes as a foldable opens and
+ *  closes. */
+export function useTurnsFreely(): boolean {
+  return turnsFreely(useWindowDimensions());
+}
+
+/** The orientation a screen asks for in a window this size: free where the
+ *  window turns freely, upright otherwise. */
 export function uprightOrientation(window: WindowSize): StackOrientation {
-  const roomy = Math.min(window.width, window.height) >= breakpoint.md;
-  return isTablet || roomy ? 'default' : 'portrait';
+  return turnsFreely(window) ? 'default' : 'portrait';
 }
 
 /** `uprightOrientation` of the live window, so it changes as a foldable opens
@@ -25,7 +34,7 @@ export function useUprightOrientation(): StackOrientation {
 }
 
 export function playerOrientation(fullscreen: boolean): StackOrientation {
-  if (isTablet) {
+  if (turnsFreely(Dimensions.get('window'))) {
     return 'default';
   }
   return fullscreen ? 'landscape' : 'portrait';
@@ -65,7 +74,7 @@ export function lockUpright(): void {
 
 /** Request phone scene rotation independently of its physical posture. */
 export async function lockPlayerOrientation(fullscreen: boolean): Promise<void> {
-  if (isTablet) {
+  if (turnsFreely(Dimensions.get('window'))) {
     return;
   }
   const lock = fullscreen

@@ -1,12 +1,12 @@
 import { useNavigation } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BackHandler, useWindowDimensions } from 'react-native';
-import { isTablet } from '#mobile/lib/layout';
 import {
   allowPlayerRotation,
   lockPlayerOrientation,
   lockUpright,
   playerOrientation,
+  useTurnsFreely,
 } from '#mobile/lib/orientation';
 import type { PhysicalOrientation } from './physical-orientation';
 import { usePhysicalOrientation } from './use-physical-orientation.hook';
@@ -14,12 +14,13 @@ import { usePhysicalOrientation } from './use-physical-orientation.hook';
 export function usePlayerPresentation() {
   const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
-  const physical = usePhysicalOrientation(!isTablet);
+  const tablet = useTurnsFreely();
+  const physical = usePhysicalOrientation(!tablet);
   const landscape = width > height;
   const [requested, setRequested] = useState<boolean | null>(null);
   const physicalLandscape =
     physical.orientation === null ? landscape : physical.orientation === 'landscape';
-  const fullscreen = requested ?? (!isTablet && physicalLandscape);
+  const fullscreen = requested ?? (!tablet && physicalLandscape);
   const manualRevision = useRef(0);
   const previousPhysical = useRef<PhysicalOrientation | null>(null);
   const choose = useCallback((value: boolean) => {
@@ -37,14 +38,14 @@ export function usePlayerPresentation() {
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      if (automaticInterface || isTablet) {
+      if (automaticInterface || tablet) {
         void allowPlayerRotation();
       } else {
         void lockPlayerOrientation(fullscreen);
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [automaticInterface, fullscreen]);
+  }, [automaticInterface, fullscreen, tablet]);
 
   useEffect(() => {
     const current = physical.orientation;

@@ -2,7 +2,7 @@ import { activeTheme, color, useStyleScope, useThemeVersion } from '@kromatv/ui/
 import { Redirect, Stack } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { CompatGate } from '#mobile/components/compat-gate.component';
-import { lockUpright, PLAYER_ORIENTATION, useUprightOrientation } from '#mobile/lib/orientation';
+import { lockUpright, useUprightOrientation } from '#mobile/lib/orientation';
 import { useSession } from '#mobile/lib/session';
 import { useKidsRoutes } from '#mobile/lib/use-kids-routes.hook';
 
@@ -20,7 +20,6 @@ const PLAYER_SCREEN = {
     animation: 'fade',
     gestureEnabled: false,
     presentation: 'fullScreenModal',
-    orientation: PLAYER_ORIENTATION,
   },
 } satisfies Omit<ComponentProps<typeof Stack.Screen>, 'name'>;
 
