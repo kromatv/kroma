@@ -151,7 +151,7 @@ function TranscodeRow({ s }: Readonly<{ s: LiveTranscode }>) {
     <Surface elevated pad="none" border="border" px={20} py={16} gap={12}>
       <Box row={{ base: false, md: true }} between gap={16}>
         <Box flex minW={0} gap={4}>
-          <Text variant="title" lines={1}>
+          <Text variant="h2" lines={1}>
             {name}
           </Text>
           <Text variant="meta" color="textDim">
@@ -210,7 +210,7 @@ export function TranscodingSection({ data }: Readonly<{ data: Transcodes | null 
         </Box>
       ) : null}
       {sessions.length === 0 ? (
-        <EmptyState.Root icon="transform">
+        <EmptyState.Root size="sm" icon="transform">
           <EmptyState.Title>{t('admin.tcNone')}</EmptyState.Title>
         </EmptyState.Root>
       ) : (
