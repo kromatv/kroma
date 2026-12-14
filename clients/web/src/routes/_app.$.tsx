@@ -3,10 +3,10 @@
 // This catch-all sits below every concrete app route, so only an unmatched
 // path reaches it.
 
+import { ModuleRouteOutlet } from '@kromatv/module-sdk';
 import { createFileRoute } from '@tanstack/react-router';
 import { NotFound } from '#web/features/errors/error-page.component';
 import { AccountModuleHost } from '#web/modules/account-module-host.component';
-import { ModuleRouteOutlet } from '#web/modules/module-route-outlet.component';
 import { PageFrame } from '#web/shared/ui';
 
 export const Route = createFileRoute('/_app/$')({

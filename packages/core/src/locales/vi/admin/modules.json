@@ -1,6 +1,7 @@
 {
   "admin.modulesAddons": "Mô-đun có sẵn",
   "admin.modulesAnswers": "Cung cấp",
+  "admin.modulesAppFailed": "Ứng dụng không tải được các màn hình của mô-đun này: {error}",
   "admin.modulesCatalogError": "Không tải được danh mục mô-đun nào",
   "admin.modulesCatalogErrorHint": "Kho mô-đun mặc định là modules.kroma.tv, nơi cung cấp tệp modules.json đính kèm trong GitHub Releases của dự án. Hãy trỏ kho chính thức sang nơi khác, hoặc thêm kho mô-đun khác, trong bảng Kho mô-đun.",
   "admin.modulesDependsOn": "Phụ thuộc vào",

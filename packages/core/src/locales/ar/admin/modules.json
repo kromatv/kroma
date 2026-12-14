@@ -1,6 +1,7 @@
 {
   "admin.modulesAddons": "الوحدات المتاحة",
   "admin.modulesAnswers": "تجيب عن",
+  "admin.modulesAppFailed": "تعذّر على التطبيق تحميل شاشات هذه الوحدة: {error}",
   "admin.modulesCatalogError": "تعذّر جلب أي كتالوج للوحدات",
   "admin.modulesCatalogErrorHint": "السجل الافتراضي هو modules.kroma.tv، الذي يقدّم ملف modules.json المرفق بإصدارات GitHub لهذا المشروع. يمكنك توجيه الخانة الرسمية إلى مكان آخر، أو إضافة سجل آخر، من لوحة «سجلات الوحدات».",
   "admin.modulesDependsOn": "تعتمد على",

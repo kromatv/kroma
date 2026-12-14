@@ -1,6 +1,6 @@
 import type { AdminPath } from '@kromatv/admin';
 import { describe, expect, it } from 'vitest';
-import { adminDestination } from '#mobile/lib/admin-routes';
+import { adminDestination, pathDestination } from '#mobile/lib/admin-routes';
 
 const SERVER = 'https://media.example';
 const OWN_SCREENS: AdminPath[] = [
@@ -102,5 +102,46 @@ describe('adminDestination', () => {
     const store = adminDestination({ to: '/admin/store' }, SERVER);
 
     expect(store).toEqual({ kind: 'web', url: `${SERVER}/admin/store` });
+  });
+
+  it("opens a module's page on the app's module page screen", () => {
+    const admin = adminDestination({ to: '/admin/$', params: { _splat: 'downloads' } }, SERVER);
+    const library = adminDestination({ to: '/$', params: { _splat: 'lights/scenes' } }, SERVER);
+
+    expect(admin).toEqual({ kind: 'screen', href: '/admin/m/downloads' });
+    expect(library).toEqual({ kind: 'screen', href: '/admin/m/lights/scenes' });
+  });
+});
+
+describe('pathDestination', () => {
+  const PAGES = new Set(['downloads', 'lights/scenes']);
+
+  it('opens an address the app draws on its own screen, with its query', () => {
+    expect(pathDestination('/admin/users?role=admin', SERVER, PAGES)).toEqual({
+      kind: 'screen',
+      href: '/admin/users?role=admin',
+    });
+    expect(pathDestination('/movies/m%201', SERVER, PAGES)).toEqual({
+      kind: 'screen',
+      href: '/item/m%201',
+    });
+  });
+
+  it('opens the page a module registered at the address on the module page screen', () => {
+    expect(pathDestination('/admin/downloads', SERVER, PAGES)).toEqual({
+      kind: 'screen',
+      href: '/admin/m/downloads',
+    });
+    expect(pathDestination('/lights/scenes?room=2', SERVER, PAGES)).toEqual({
+      kind: 'screen',
+      href: '/admin/m/lights/scenes?room=2',
+    });
+  });
+
+  it('opens any other address on the server web page', () => {
+    expect(pathDestination('/admin/store?tab=themes', SERVER, PAGES)).toEqual({
+      kind: 'web',
+      url: `${SERVER}/admin/store?tab=themes`,
+    });
   });
 });

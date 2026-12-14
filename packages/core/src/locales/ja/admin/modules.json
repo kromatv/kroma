@@ -1,6 +1,7 @@
 {
   "admin.modulesAddons": "利用できるアドオン",
   "admin.modulesAnswers": "提供するポイント",
+  "admin.modulesAppFailed": "このモジュールの画面をアプリで読み込めませんでした：{error}",
   "admin.modulesCatalogError": "モジュールのカタログを取得できませんでした",
   "admin.modulesCatalogErrorHint": "デフォルトのレジストリはmodules.kroma.tvで、このプロジェクトのGitHub Releasesに添付されたmodules.jsonを配信しています。「レジストリ」パネルで公式の参照先を別の場所に変更するか、別のレジストリを追加してください。",
   "admin.modulesDependsOn": "依存先",

@@ -8,7 +8,6 @@ import {
   base,
   createEventBus,
   fetchMock,
-  hasPermission,
   installHarness,
   listModules,
   loadRuntimeRemotes,
@@ -19,9 +18,11 @@ import {
   t,
 } from '#web/modules/host.fixture';
 
-vi.mock('@kromatv/client/accounts', () => ({ hasPermission }));
 vi.mock('@kromatv/client', () => ({ sessionToken }));
-vi.mock('@kromatv/module-sdk', () => ({ createEventBus }));
+vi.mock('@kromatv/module-sdk', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  createEventBus,
+}));
 vi.mock('@kromatv/ui', () => ({
   useT: () => t,
   useLocale: () => locale.value,
@@ -107,9 +108,9 @@ describe('what the host reads through the ref', () => {
     renderHook(() => useModuleHost());
     await waitFor(() => expect(registry.start).toHaveBeenCalled());
 
-    hasPermission.mockReturnValue(true);
+    auth.user = { id: 'u1', permissions: ['torrents:read'] };
     expect(base().auth.can('torrents:read')).toBe(true);
-    hasPermission.mockReturnValue(false);
+    auth.user = { id: 'u1', permissions: [] };
     expect(base().auth.can('torrents:read')).toBe(false);
   });
 
@@ -119,7 +120,6 @@ describe('what the host reads through the ref', () => {
 
     auth.user = null;
     rerender();
-    hasPermission.mockReturnValue(true);
     await waitFor(() => expect(base().auth.can('torrents:read')).toBe(false));
   });
 

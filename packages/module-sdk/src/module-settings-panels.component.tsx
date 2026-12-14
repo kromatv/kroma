@@ -1,12 +1,14 @@
-import type { ModulePanelsProps } from '@kromatv/admin';
-import { ModuleScope } from '@kromatv/module-sdk';
 import { Box } from '@kromatv/ui/kit';
-import { Suspense } from 'react';
-import { useModuleSettingsPanels } from '#web/modules/module-host-provider.component';
+import { type ReactNode, Suspense } from 'react';
+import { useModuleSettingsPanels } from './module-host';
+import { ModuleScope } from './scope';
 
 /** The settings panels a module's frontend registers, under `heading`, on the
  *  module's page of the console. Nothing while it registers none. */
-export function ModuleSettingsPanels({ moduleId, heading }: Readonly<ModulePanelsProps>) {
+export function ModuleSettingsPanels({
+  moduleId,
+  heading,
+}: Readonly<{ moduleId: string; heading: ReactNode }>) {
   const { host, panels } = useModuleSettingsPanels(moduleId);
   if (!host || panels.length === 0) {
     return null;

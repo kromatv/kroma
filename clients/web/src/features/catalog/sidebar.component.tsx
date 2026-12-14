@@ -1,5 +1,6 @@
 import { hasPermission, type Permission } from '@kromatv/client/accounts';
 import type { MessageKey } from '@kromatv/i18n';
+import { resolveModuleIcon } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import {
   Box,
@@ -22,7 +23,6 @@ import { UserChip } from '#web/features/catalog/sidebar-account.component';
 import { SidebarVersion } from '#web/features/catalog/sidebar-version.component';
 import { WhatsNewLink } from '#web/features/catalog/whats-new-link.component';
 import { useModuleNav } from '#web/modules/module-host-provider.component';
-import { resolveModuleIcon } from '#web/modules/module-icons';
 import { useAuth } from '#web/shared/lib/auth';
 import { useSidebarOpen } from '#web/shared/lib/sidebar-open.hook';
 import { usePlayerShown } from '#web/shared/lib/player-shown.hook';

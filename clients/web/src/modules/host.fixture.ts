@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, vi } from 'vitest';
 
 export const sessionToken = vi.fn(() => 'tok' as string | null);
-export const hasPermission = vi.fn(() => true);
 export const createEventBus = vi.fn(() => ({ on: vi.fn(), emit: vi.fn() }));
 export const t = vi.fn((key: string, vars?: unknown) => `t:${key}:${JSON.stringify(vars)}`);
 export const locale = { value: 'en' };
@@ -13,7 +12,7 @@ export const registry = {
 };
 export const loadRuntimeRemotes = vi.fn(() => Promise.resolve(undefined));
 export const auth = {
-  user: null as { id: string } | null,
+  user: null as { id: string; permissions?: string[] } | null,
   client: {
     baseUrl: 'https://kroma.test',
     authHeaders() {
@@ -59,7 +58,6 @@ export function installHarness(): void {
     auth.user = { id: 'u1' };
     locale.value = 'en';
     sessionToken.mockReturnValue('tok');
-    hasPermission.mockReturnValue(true);
     registry.start.mockImplementation((b: unknown) =>
       Promise.resolve({ ...(b as object), getModuleApi: () => undefined }),
     );

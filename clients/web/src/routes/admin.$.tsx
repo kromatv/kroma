@@ -4,10 +4,10 @@
 // sits below every concrete /admin/* route, so only an unmatched path reaches
 // it.
 
+import { ModuleRouteOutlet } from '@kromatv/module-sdk';
 import { createFileRoute } from '@tanstack/react-router';
 import { Fragment } from 'react';
 import { NotFound } from '#web/features/errors/error-page.component';
-import { ModuleRouteOutlet } from '#web/modules/module-route-outlet.component';
 
 export const Route = createFileRoute('/admin/$')({
   component: AdminModulePage,

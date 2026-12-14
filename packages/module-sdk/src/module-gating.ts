@@ -5,7 +5,7 @@
 // ...) may have no installed backend at all; it must hide exactly like a
 // disabled one.
 
-import type { ModuleRoute } from '@kromatv/module-sdk';
+import type { ModuleRoute } from './registry';
 
 export interface ModuleListing {
   id: string;

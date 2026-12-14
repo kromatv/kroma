@@ -8,7 +8,6 @@ import {
   base,
   createEventBus,
   fetchMock,
-  hasPermission,
   installHarness,
   listModules,
   loadRuntimeRemotes,
@@ -19,8 +18,11 @@ import {
   t,
 } from '#web/modules/host.fixture';
 
-vi.mock('@kromatv/core', () => ({ sessionToken, hasPermission }));
-vi.mock('@kromatv/module-sdk', () => ({ createEventBus }));
+vi.mock('@kromatv/core', () => ({ sessionToken }));
+vi.mock('@kromatv/module-sdk', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  createEventBus,
+}));
 vi.mock('@kromatv/ui', () => ({
   useT: () => t,
   useLocale: () => locale.value,

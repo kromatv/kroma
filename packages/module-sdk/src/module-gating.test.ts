@@ -1,4 +1,4 @@
-import type { ModuleRoute } from '@kromatv/module-sdk';
+import type { ModuleRoute } from './registry';
 import { describe, expect, it } from 'vitest';
 import { hiddenModuleIds, moduleRouteAt } from './module-gating';
 

@@ -1,6 +1,7 @@
 {
   "admin.modulesAddons": "Complementos disponíveis",
   "admin.modulesAnswers": "Responde a",
+  "admin.modulesAppFailed": "O app não conseguiu carregar as telas deste módulo: {error}",
   "admin.modulesCatalogError": "Não foi possível obter nenhum catálogo de módulos",
   "admin.modulesCatalogErrorHint": "O registro padrão é modules.kroma.tv, que serve o modules.json anexado às GitHub Releases deste projeto. Aponte o registro oficial para outro lugar ou adicione outro registro no painel Registros.",
   "admin.modulesDependsOn": "Depende de",
