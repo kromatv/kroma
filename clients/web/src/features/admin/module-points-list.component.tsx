@@ -6,7 +6,7 @@ import { Table } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { Badge, Box, EmptyState, Row, Text } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
-import type { AdminModule } from '#web/features/admin/module-api';
+import type { AdminModule } from '@kromatv/admin';
 import { type Point, pointGraph } from '#web/features/admin/module-points';
 
 export function PointsList({

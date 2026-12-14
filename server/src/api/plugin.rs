@@ -1,5 +1,6 @@
 //! Installed-module frontend assets: serves an installed module's Module
-//! Federation remote (`remoteEntry.js` + chunks) from `<data>/installed/:id/fe/*`,
+//! Federation remote (`remoteEntry.js` + chunks) and its one-script native
+//! build (`native.js`) from `<data>/installed/:id/fe/*`,
 //! public like the icon route. Under `/modules/<id>@<revision>/*`, the revision
 //! the module list names, every file is immutable; the bare `/modules/<id>/*`
 //! revalidates.

@@ -3,9 +3,8 @@ import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
-import type { PermissionSource } from '#web/shared/lib/module-permissions';
+import { type PermissionSource, PermissionsSheet } from '@kromatv/admin';
 import { SecurityCard } from '#web/features/admin/module-permissions-card.component';
-import { PermissionsSheet } from '#web/features/admin/module-permissions-sheet.component';
 
 const inputHost = createInputTestHost();
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type AdminModule, UninstallConflictError } from '#web/features/admin/module-api';
+import { type AdminModule, UninstallConflictError } from '@kromatv/admin';
 import type { CommandActionDef } from '#web/shared/lib/command-menu';
 import { useModuleActions } from './use-module-actions.hook';
 

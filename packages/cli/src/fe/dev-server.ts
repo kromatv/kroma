@@ -1,9 +1,10 @@
-import { join, relative } from 'node:path';
+import { relative } from 'node:path';
 import { sharedKey } from '@kromatv/module-sdk/shared';
 import { createServer, type InlineConfig, type Rolldown, searchForWorkspaceRoot } from 'vite';
 import type { Frontend, Project } from '../project';
+import { remoteOptions } from './build';
 import { hotEntry } from './hot-entry';
-import { kromaRemote, type RemoteOptions } from './remote-plugin';
+import { kromaRemote } from './remote-plugin';
 
 const HOST_PROVIDED: Rolldown.Plugin = {
   name: 'kroma-remote:host-provided',
@@ -16,14 +17,6 @@ const LOOPBACK_ORIGIN = /^https?:\/\/(?:(?:[^:]+\.)?localhost|127\.0\.0\.1|\[::1
 export interface UiServer {
   entry: string;
   close: () => Promise<void>;
-}
-
-function remoteOptions(project: Project, ui: Frontend): RemoteOptions {
-  return {
-    entry: ui.entry,
-    manifestPath: join(project.dir, 'module.json'),
-    localesDir: join(project.dir, 'locales'),
-  };
 }
 
 /** The Vite config `kroma dev` serves a module's frontend with: the same

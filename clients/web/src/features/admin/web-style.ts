@@ -1,8 +1,6 @@
 import { styles } from '@kromatv/ui/kit';
 import { safeAreaTop } from '#web/shared/lib/safe-area';
 
-export const ADMIN_RAIL_WIDTH = 280;
-
 const sDefinition = styles({
   scroller: { flex: true, minWidth: 0 },
   scrollerContent: { flexGrow: 1 },

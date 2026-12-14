@@ -23,7 +23,7 @@ import {
 } from '@kromatv/ui/kit';
 import { useId } from 'react';
 import { Pressable } from 'react-native';
-import { canUpdate, matchesQuery } from '#web/features/admin/module-api';
+import { canUpdate, matchesQuery } from '@kromatv/admin';
 import {
   refusedAsInstalled,
   useNewestText,

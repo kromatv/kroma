@@ -6,7 +6,7 @@
 import type { StoreModule } from '@kromatv/client/modules';
 import { useT } from '@kromatv/ui';
 import { Box, Button, Dialog, Row, Switch, Text } from '@kromatv/ui/kit';
-import type { AdminModule } from '#web/features/admin/module-api';
+import type { AdminModule } from '@kromatv/admin';
 import type { ModuleToggle } from '#web/features/admin/module-data.hook';
 
 function ConfirmStrip({

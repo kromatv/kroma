@@ -100,6 +100,30 @@ describe('thirdPartyNotices', () => {
     expect(file?.source).toContain('Files\n=====\n\n  Hanken Grotesk 3.013  OFL-1.1');
   });
 
+  it('lists a vendored table the bundle carries as a module', () => {
+    const { root, module } = project();
+    mkdirSync(join(root, 'src'));
+    writeFileSync(join(root, 'src', 'Unicode.txt'), 'Unicode text');
+    writeFileSync(
+      join(root, 'src', 'third-party.json'),
+      JSON.stringify([
+        {
+          name: 'Unicode CLDR',
+          version: '48.0',
+          license: 'Unicode-3.0',
+          source: 'https://github.com/unicode-org/cldr',
+          files: ['main.tsx'],
+          notice: 'Unicode.txt',
+        },
+      ]),
+    );
+
+    const [file] = build({ title: 'T' }, root, module);
+
+    expect(file?.source).toContain('  Unicode CLDR 48.0  Unicode-3.0');
+    expect(file?.source).toContain('Unicode text');
+  });
+
   it('runs for the client environment, never for the server render', () => {
     const hooks = hooksOf({ title: 'T' });
 

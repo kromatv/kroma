@@ -3,7 +3,7 @@
 // `contributes` (with an instance id, when several can answer at once), and calls
 // one through `consumes`.
 
-import type { AdminModule } from '#web/features/admin/module-api';
+import type { AdminModule } from '@kromatv/admin';
 
 /** One module answering a point. */
 export interface Answer {

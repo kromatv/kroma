@@ -2,7 +2,7 @@
 import { StoreModule } from '@kromatv/client/modules';
 import type { MessageKey } from '@kromatv/i18n';
 import { describe, expect, it } from 'vitest';
-import type { AdminModule } from '#web/features/admin/module-api';
+import type { AdminModule } from '@kromatv/admin';
 import { identityOf, metaRowsFor } from '#web/features/admin/module-identity';
 
 const key = (message: MessageKey): string => message;

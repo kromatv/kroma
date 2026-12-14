@@ -1,6 +1,6 @@
 import { createQueryClient } from '@kromatv/client/query';
 import { QueryClient } from '@tanstack/react-query';
-import { createAdminApi } from '#web/features/admin/module-api';
+import { createAdminApi } from '@kromatv/admin';
 import type { WebRuntime } from './api';
 import { createQueries } from './queries';
 
