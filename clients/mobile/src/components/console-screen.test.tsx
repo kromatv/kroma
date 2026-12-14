@@ -19,13 +19,11 @@ vi.mock('#mobile/components/ui', () => ({
 }));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 
-function shown(layout: ConsoleLayout, level?: ConsoleLevel) {
+function shown(layout: ConsoleLayout, level?: ConsoleLevel, page: ReactNode = <span>page</span>) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <ConsoleLayoutContext value={layout}>
-        <ConsoleScreen level={level}>
-          <span>page</span>
-        </ConsoleScreen>
+        <ConsoleScreen level={level}>{page}</ConsoleScreen>
       </ConsoleLayoutContext>
     </QueryClientProvider>,
   );
@@ -63,5 +61,37 @@ describe('ConsoleScreen', () => {
     fireEvent.click(screen.getByText('common.back'));
 
     expect(router.back).toHaveBeenCalledOnce();
+  });
+});
+
+const broken = { now: true };
+
+function Page() {
+  if (broken.now) {
+    throw new TypeError('Intl.RelativeTimeFormat is not a constructor');
+  }
+  return <span>page</span>;
+}
+
+describe('a console page that throws while drawing', () => {
+  it('says what went wrong in its place and keeps the way back', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    broken.now = true;
+    shown('stack', 'page', <Page />);
+
+    expect(screen.getByText('crash.title')).toBeTruthy();
+    expect(screen.getByText('Intl.RelativeTimeFormat is not a constructor')).toBeTruthy();
+    expect(screen.getByText('nav.server')).toBeTruthy();
+  });
+
+  it('draws the page again when asked to', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    broken.now = true;
+    shown('stack', 'page', <Page />);
+
+    broken.now = false;
+    fireEvent.click(screen.getByText('error.retry'));
+
+    expect(screen.getByText('page')).toBeTruthy();
   });
 });

@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clock, dur, rel } from '#admin/jobs-format';
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 // Compare against a locally-constructed formatter, pinned to the same locale the
 // call passes, so no assertion depends on the runtime's default.
@@ -34,6 +37,14 @@ describe("rel in the reader's language", () => {
     vi.setSystemTime(NOW);
     expect(rel(NOW + 480_000, 'fr')).toBe('dans 8 minutes');
     expect(rel(NOW - 360_000, 'fr')).toBe('il y a 6 minutes');
+  });
+});
+
+describe('rel on an engine with no relative-time formatter, as on a phone', () => {
+  it('writes the day and the time instead', () => {
+    vi.stubGlobal('Intl', { DateTimeFormat: Intl.DateTimeFormat, NumberFormat: Intl.NumberFormat });
+
+    expect(rel(new Date(2026, 0, 2, 4, 5).getTime(), 'fr')).toBe('2 janv., 04:05');
   });
 });
 
