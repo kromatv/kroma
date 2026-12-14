@@ -12,9 +12,20 @@ import { nameOf } from '#ui/lib/name-of';
 import { sortParts } from '#ui/lib/parts';
 import { PageScrollContext } from '#ui/lib/reveal-contexts';
 import { setRef } from '#ui/lib/slot.component';
-import { FoldContext, ItemContext, useSidebarAside, useSidebarRoot } from './sidebar-context';
+import {
+  FoldContext,
+  foldOf,
+  ItemContext,
+  useSidebarAside,
+  useSidebarRoot,
+} from './sidebar-context';
 import { Actions, Leading, Trailing } from './sidebar-faces.component';
-import { type SidebarRowSlots, sidebarRowVariants } from './sidebar-variants';
+import {
+  RAIL_LINES,
+  type SidebarFold,
+  type SidebarRowSlots,
+  sidebarRowVariants,
+} from './sidebar-variants';
 
 interface SidebarItemProps {
   /** The glyph at the head of the row, and what the row shows while the
@@ -57,11 +68,11 @@ const sDefinition = styles({
   grow: { flex: 1, minW: 0 },
 });
 
-function middleOf(middle: readonly ReactNode[], slots: SidebarRowSlots): ReactNode {
+function middleOf(middle: readonly ReactNode[], slots: SidebarRowSlots, lines: number): ReactNode {
   const [only] = middle;
   if (middle.length === 1 && typeof only === 'string') {
     return (
-      <Text style={slots.label} lines={1}>
+      <Text style={slots.label} lines={lines}>
         {only}
       </Text>
     );
@@ -75,26 +86,41 @@ interface FacesProps {
   slots: SidebarRowSlots;
 }
 
-function Faces({ icon, faces, slots }: Readonly<FacesProps>) {
-  const { icons } = useSidebarAside('Item');
-  const [leading, trailing, middle] = sortParts(faces, Leading, Trailing);
-  const glyph = icon ? <Icon name={icon} {...slots.icon} /> : null;
-  if (icons) {
+interface RestProps {
+  middle: readonly ReactNode[];
+  trailing: ReactNode;
+  slots: SidebarRowSlots;
+}
+
+function Rest({ middle, trailing, slots }: Readonly<RestProps>) {
+  const { icons, rail } = useSidebarAside('Item');
+  if (rail) {
     return (
-      <>
-        {glyph}
-        {leading}
-      </>
+      <Box w="100%" align="center">
+        {middleOf(middle, slots, RAIL_LINES)}
+      </Box>
     );
+  }
+  if (icons) {
+    return null;
   }
   return (
     <>
-      {glyph}
-      {leading}
       <Box flex minW={0}>
-        {middleOf(middle, slots)}
+        {middleOf(middle, slots, 1)}
       </Box>
       {trailing}
+    </>
+  );
+}
+
+function Faces({ icon, faces, slots }: Readonly<FacesProps>) {
+  const [leading, trailing, middle] = sortParts(faces, Leading, Trailing);
+  return (
+    <>
+      {icon ? <Icon name={icon} {...slots.icon} /> : null}
+      {leading}
+      <Rest middle={middle} trailing={trailing} slots={slots} />
     </>
   );
 }
@@ -148,7 +174,7 @@ function useShownWhileCurrent({ current, ref }: Pick<SidebarItemProps, 'current'
 
 function Control({ delegate, faces, name, ...row }: Readonly<ControlProps>) {
   const { size } = useSidebarRoot('Item');
-  const { icons } = useSidebarAside('Item');
+  const aside = useSidebarAside('Item');
   const { icon, current = false, expanded, open, chevron, closesSheet, onPress, ...host } = row;
   const press = usePress({ onPress, closesSheet });
   const folded = useContext(FoldContext);
@@ -162,13 +188,13 @@ function Control({ delegate, faces, name, ...row }: Readonly<ControlProps>) {
       expanded={expanded}
       onPress={press}
       sv={sidebarRowVariants}
-      vars={{ size, icons, open, current }}
+      vars={{ size, fold: foldOf(aside), open, current }}
     >
       {(state) =>
         delegate.wrap(
           <ItemContext value={state.slots}>
             <Faces icon={icon} faces={faces} slots={state.slots} />
-            {icons ? null : chevron}
+            {aside.icons ? null : chevron}
           </ItemContext>,
         )
       }
@@ -176,29 +202,56 @@ function Control({ delegate, faces, name, ...row }: Readonly<ControlProps>) {
   );
 }
 
-function Row({ children, label, ...row }: Readonly<RowProps>) {
-  const s = useStyles(sDefinition);
-  const { icons } = useSidebarAside('Item');
-  const delegate = delegateOf(row.asChild, children);
-  const [actions, faces] = sortParts(delegate.content, Actions);
-  const name = label ?? nameOf(faces);
-  const beside = actions.length > 0 && !icons;
-  const style = beside ? s.grow : undefined;
-  const ref = useShownWhileCurrent(row);
-  const control = (
-    <Control {...row} ref={ref} delegate={delegate} faces={faces} name={name} style={style} />
-  );
-  if (icons) {
-    return <Tipped name={name}>{control}</Tipped>;
+type Placement = 'alone' | 'tipped' | 'beside';
+
+function placementOf(fold: SidebarFold, actions: readonly ReactNode[]): Placement {
+  if (fold === 'none') {
+    return actions.length > 0 ? 'beside' : 'alone';
   }
-  if (!beside) {
-    return control;
+  return fold === 'icons' ? 'tipped' : 'alone';
+}
+
+interface PlacedProps {
+  placement: Placement;
+  name: string | undefined;
+  actions: readonly ReactNode[];
+  children: ReactNode;
+}
+
+function Placed({ placement, name, actions, children }: Readonly<PlacedProps>) {
+  const s = useStyles(sDefinition);
+  if (placement === 'tipped') {
+    return <Tipped name={name}>{children}</Tipped>;
+  }
+  if (placement === 'alone') {
+    return children;
   }
   return (
     <FocusRegion style={s.line}>
-      {control}
+      {children}
       {actions}
     </FocusRegion>
+  );
+}
+
+function Row({ children, label, ...row }: Readonly<RowProps>) {
+  const s = useStyles(sDefinition);
+  const delegate = delegateOf(row.asChild, children);
+  const [actions, faces] = sortParts(delegate.content, Actions);
+  const name = label ?? nameOf(faces);
+  const placement = placementOf(foldOf(useSidebarAside('Item')), actions);
+  const ref = useShownWhileCurrent(row);
+  return (
+    <Placed placement={placement} name={name} actions={actions}>
+      <Control
+        {...row}
+        ref={ref}
+        delegate={delegate}
+        faces={faces}
+        name={name}
+        style={placement === 'beside' ? s.grow : undefined}
+      />
+    </Placed>
   );
 }
 

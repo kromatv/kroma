@@ -26,26 +26,9 @@ import {
   rowOffset,
   visibleItems,
 } from '#mobile/lib/grid-scroll';
+import { gridMetrics, POSTER_GAP } from '#mobile/lib/poster-columns';
 import { spacing, TAB_BAR_CLEARANCE } from '#mobile/lib/theme';
 import { type CardModel, POSTER_LABEL_H, PosterCard, posterHeight } from './cards';
-
-const GAP = 12;
-
-export function gridMetrics(
-  width: number,
-  gutterSum: number = spacing.md * 2,
-): { cols: number; cardW: number } {
-  let cols = 3;
-  if (width >= 1000) {
-    cols = 6;
-  } else if (width >= 700) {
-    cols = 5;
-  } else if (width >= 500) {
-    cols = 4;
-  }
-  const cardW = Math.floor((width - gutterSum - GAP * (cols - 1)) / cols);
-  return { cols, cardW };
-}
 
 export interface PosterGridHandle {
   /** Scrolls the row holding `index` to just under the safe-area top. */
@@ -125,12 +108,11 @@ export function PosterGrid({
 
   // The cells carry the gaps, half on each side, so the content padding is
   // the gutter less that half; the header undoes it to bleed edge to edge.
-  const bleed = { marginStart: GAP / 2 - pad.left, marginEnd: GAP / 2 - pad.right };
+  const bleed = { marginStart: POSTER_GAP / 2 - pad.left, marginEnd: POSTER_GAP / 2 - pad.right };
 
   return (
     <FlashList
       ref={list}
-      key={cols}
       onLayout={(e) => {
         scroll.current.height = e.nativeEvent.layout.height;
         setListW(e.nativeEvent.layout.width);
@@ -148,8 +130,8 @@ export function PosterGrid({
         </Box>
       )}
       contentContainerStyle={{
-        paddingStart: pad.left - GAP / 2,
-        paddingEnd: pad.right - GAP / 2,
+        paddingStart: pad.left - POSTER_GAP / 2,
+        paddingEnd: pad.right - POSTER_GAP / 2,
         paddingBottom: TAB_BAR_CLEARANCE,
       }}
       ListHeaderComponent={
@@ -168,5 +150,5 @@ export function PosterGrid({
 }
 
 const sDefinition = styles({
-  cell: { px: GAP / 2, pb: spacing.md },
+  cell: { px: POSTER_GAP / 2, pb: spacing.md },
 });

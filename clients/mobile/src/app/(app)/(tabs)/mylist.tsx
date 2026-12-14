@@ -5,13 +5,13 @@ import type { MediaCard, Show } from '@kromatv/client/media';
 import { Box, Icon, styles, Text, typeSpec as textRoles, useStyles } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type CardModel, movieCard, showCard } from '#mobile/components/cards';
-import { gridMetrics, PosterGrid } from '#mobile/components/poster-grid.component';
+import { PosterGrid } from '#mobile/components/poster-grid.component';
+import { gridMetrics } from '#mobile/lib/poster-columns';
 import { EmptyState, ErrorView, Loading } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
-import { useGutters } from '#mobile/lib/layout';
+import { useGutters, usePageWidth } from '#mobile/lib/layout';
 import { useClient } from '#mobile/lib/session';
 import { spacing, type } from '#mobile/lib/theme';
 
@@ -20,7 +20,7 @@ export default function MyList() {
 
   const t = useT();
   const client = useClient();
-  const { width } = useWindowDimensions();
+  const width = usePageWidth();
   const insets = useSafeAreaInsets();
   const gutters = useGutters();
   const { cardW } = gridMetrics(width, gutters.left + gutters.right);
@@ -63,7 +63,7 @@ export default function MyList() {
   }
 
   const header = (
-    <Box style={{ paddingTop: insets.top + spacing.sm }}>
+    <Box style={[{ paddingTop: insets.top + spacing.sm }, gutters.style]}>
       <Box style={s.titleRow}>
         <Text style={s.title}>{t('nav.myList')}</Text>
         <Text style={s.count}>{cards.length}</Text>

@@ -1,7 +1,7 @@
 import { Box, radius as cornerRadius, styles, Text, useStyles, VirtualRail } from '@kromatv/ui/kit';
-import { Pressable, useWindowDimensions } from 'react-native';
+import { Pressable } from 'react-native';
 import { FadeImage } from '#mobile/components/fade-image.component';
-import { useGutters } from '#mobile/lib/layout';
+import { useGutters, usePageWidth } from '#mobile/lib/layout';
 import { radius, type } from '#mobile/lib/theme';
 
 const GAP = 12;
@@ -51,9 +51,9 @@ function LandscapeCard({ tile }: Readonly<{ tile: LandscapeTile }>) {
 /** A rail of 16:9 tiles. A tile's `progress` is 0..1 and draws the bar over its
  *  art; its `detail` is the quiet line under its title. */
 export function LandscapeRail({ tiles }: Readonly<{ tiles: readonly LandscapeTile[] }>) {
-  const { width: windowWidth } = useWindowDimensions();
+  const pageWidth = usePageWidth();
   const gutters = useGutters();
-  const width = landscapeWidth(windowWidth);
+  const width = landscapeWidth(pageWidth);
   return (
     <VirtualRail
       data={tiles}

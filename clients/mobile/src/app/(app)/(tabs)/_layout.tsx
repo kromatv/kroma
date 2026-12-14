@@ -1,20 +1,18 @@
-import { Icon, type IconName, useTheme } from '@kromatv/ui/kit';
+import { Icon, useSidebar, useTheme } from '@kromatv/ui/kit';
 import { type BottomTabBarProps, Tabs } from 'expo-router/js-tabs';
 import type { ColorValue } from 'react-native';
 import { PillTabBar } from '#mobile/components/pill-tab-bar.component';
+import { TabSidebar } from '#mobile/components/tab-sidebar.component';
+import { TabsRoom } from '#mobile/components/tabs-room.component';
 import { useT } from '#mobile/lib/i18n';
+import { TABS } from '#mobile/lib/tab-destinations';
 import { useAskedKidsForm } from '#mobile/lib/use-asked-kids-form.hook';
 
-const renderTabBar = (props: BottomTabBarProps) => <PillTabBar {...props} />;
+function TabBar(props: Readonly<BottomTabBarProps>) {
+  return useSidebar().narrow ? <PillTabBar {...props} /> : <TabSidebar {...props} />;
+}
 
-const TABS = [
-  { name: 'index', icon: 'home', title: 'nav.home' },
-  { name: 'search', icon: 'search', title: 'nav.search' },
-  { name: 'films', icon: 'movie', title: 'nav.films' },
-  { name: 'series', icon: 'device-tv', title: 'nav.series' },
-  { name: 'mylist', icon: 'bookmark', title: 'nav.myList' },
-  { name: 'profile', icon: 'user-circle', title: 'nav.account' },
-] as const satisfies readonly { name: string; icon: IconName; title: string }[];
+const renderTabBar = (props: BottomTabBarProps) => <TabBar {...props} />;
 
 // Built once at module level so React sees the same component identity on every
 // render of the layout.
@@ -25,21 +23,30 @@ const SCREENS = TABS.map((tab) => ({
   ),
 }));
 
-export default function TabsLayout() {
-  useAskedKidsForm();
+function TabsNavigator() {
   const t = useT();
   const theme = useTheme();
+  const { width } = useSidebar();
   return (
     <Tabs
       tabBar={renderTabBar}
       screenOptions={{
         headerShown: false,
-        sceneStyle: { backgroundColor: theme.colors.bg },
+        sceneStyle: { backgroundColor: theme.colors.bg, marginStart: width },
       }}
     >
       {SCREENS.map(({ name, title, tabBarIcon }) => (
         <Tabs.Screen key={name} name={name} options={{ title: t(title), tabBarIcon }} />
       ))}
     </Tabs>
+  );
+}
+
+export default function TabsLayout() {
+  useAskedKidsForm();
+  return (
+    <TabsRoom>
+      <TabsNavigator />
+    </TabsRoom>
   );
 }

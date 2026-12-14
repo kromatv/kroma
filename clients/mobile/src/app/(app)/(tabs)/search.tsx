@@ -1,5 +1,5 @@
-// Shows a suggested list while the query is empty; debounced results render
-// as a poster grid.
+// Shows a suggested list and the genres to browse while the query is empty;
+// debounced results render as a poster grid.
 
 import type { MediaItem } from '@kromatv/client/media';
 import { sizedImageUrl } from '@kromatv/core';
@@ -17,17 +17,20 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type CardModel, movieCard, PosterCard, showCard } from '#mobile/components/cards';
 import { FadeImage } from '#mobile/components/fade-image.component';
-import { gridMetrics, PosterGrid } from '#mobile/components/poster-grid.component';
+import { GenreTiles } from '#mobile/components/genre-tiles.component';
+import { PosterGrid } from '#mobile/components/poster-grid.component';
+import { gridMetrics } from '#mobile/lib/poster-columns';
 import { PeopleStrip } from '#mobile/components/people-strip.component';
 import { EmptyState, Loading, SectionTitle } from '#mobile/components/ui';
 import { discoverCard } from '#mobile/lib/discover';
 import { useT } from '#mobile/lib/i18n';
+import { useLibraryGenres } from '#mobile/lib/library-genres.hook';
 import { useBeyondLibrary } from '#mobile/lib/use-beyond-library.hook';
-import { useGutters } from '#mobile/lib/layout';
+import { useGutters, usePageWidth } from '#mobile/lib/layout';
 import { usePlay } from '#mobile/lib/play.hook';
 import { useClient } from '#mobile/lib/session';
 import { radius, spacing, TAB_BAR_CLEARANCE, type } from '#mobile/lib/theme';
@@ -67,12 +70,61 @@ function SuggestedRow({ item }: Readonly<{ item: MediaItem }>) {
   );
 }
 
+const SUGGESTED_MAX = 12;
+
+function ForYou() {
+  const t = useT();
+  const client = useClient();
+  const suggested = useQuery({ ...client.query.playback.forYou(), staleTime: 10 * 60_000 });
+  const items = (suggested.data ?? []).slice(0, SUGGESTED_MAX);
+  if (items.length === 0) {
+    return null;
+  }
+  return (
+    <Box>
+      <SectionTitle>{t('content.forYou')}</SectionTitle>
+      {items.map((item) => (
+        <SuggestedRow key={item.id} item={item} />
+      ))}
+    </Box>
+  );
+}
+
+function BrowseGenres() {
+  const t = useT();
+  const gutters = useGutters();
+  const { genres, showcases } = useLibraryGenres();
+  if (genres.length === 0) {
+    return null;
+  }
+  return (
+    <Box>
+      <SectionTitle>{t('search.browseGenres')}</SectionTitle>
+      <Box style={gutters.style}>
+        <GenreTiles genres={genres} showcases={showcases} />
+      </Box>
+    </Box>
+  );
+}
+
+function SearchIdle() {
+  return (
+    <ScrollView
+      contentContainerStyle={{ paddingBottom: TAB_BAR_CLEARANCE }}
+      keyboardShouldPersistTaps="handled"
+    >
+      <ForYou />
+      <BrowseGenres />
+    </ScrollView>
+  );
+}
+
 export default function Search() {
   const s = useStyles(sDefinition);
 
   const t = useT();
   const client = useClient();
-  const { width } = useWindowDimensions();
+  const width = usePageWidth();
   const insets = useSafeAreaInsets();
   const gutters = useGutters();
   const { cardW } = gridMetrics(width, gutters.left + gutters.right);
@@ -85,7 +137,6 @@ export default function Search() {
     placeholderData: (prev) => prev,
   });
   const beyond = useBeyondLibrary(q);
-  const suggested = useQuery({ ...client.query.playback.forYou(), staleTime: 10 * 60_000 });
 
   const cards: CardModel[] = (results.data?.results ?? []).map((hit) =>
     hit.type === 'show' ? showCard(hit.show, client, cardW) : movieCard(hit.item, client, cardW),
@@ -137,18 +188,7 @@ export default function Search() {
         />
       );
     }
-    return (
-      <FlatList
-        data={(suggested.data ?? []).slice(0, 12)}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <SuggestedRow item={item} />}
-        ListHeaderComponent={
-          <Text style={[s.suggestHeader, gutters.style]}>{t('content.forYou')}</Text>
-        }
-        contentContainerStyle={{ paddingBottom: TAB_BAR_CLEARANCE }}
-        keyboardShouldPersistTaps="handled"
-      />
-    );
+    return <SearchIdle />;
   }
 
   return (
@@ -173,7 +213,6 @@ const sDefinition = styles({
   screen: { flex: true, bg: 'bg' },
   inputBox: { gap: spacing.sm, pb: spacing.md },
   pageTitle: { ...type.display, fontSize: textRoles.heading.size },
-  suggestHeader: { ...type.section, mb: spacing.sm },
   suggestRow: { row: true, align: 'center', gap: 12, py: 6 },
   suggestRowPressed: { bg: 'surface1' },
   suggestThumb: { w: 130, h: 73 },

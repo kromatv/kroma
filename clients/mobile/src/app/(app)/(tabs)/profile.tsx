@@ -194,7 +194,7 @@ function SignOut() {
 
 const sDefinition = styles({
   screen: { flex: true, bg: 'bg' },
-  body: { gap: spacing.md, p: spacing.md, pb: TAB_BAR_CLEARANCE, ...boxed(contentWidth.reading) },
+  body: { gap: spacing.md, p: spacing.md, pb: TAB_BAR_CLEARANCE, ...boxed(contentWidth.grouped) },
   identity: { align: 'center', gap: 3, mb: spacing.md },
   identityPressed: { opacity: 0.85 },
   editBadge: {
