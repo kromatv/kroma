@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { measureEveryBox } from '#admin/console.fixture';
 import { flowOf, RULES_VIEW } from '#admin/network.fixture';
 import { NetworkConnections } from '#admin/network-connections.component';
 import { FLOW_PAGE_SIZE } from '#admin/network-flows';
@@ -124,6 +125,54 @@ describe('the connections tab', () => {
 
     expect(await screen.findByText('No connection matches')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+  });
+
+  it('folds its filters into their button beside the search where they do not fit its line', async () => {
+    windowWidth(860);
+    api.flows.mockImplementation(async () => FlowsView.parse({ flows: [], total: 0 }));
+
+    render(<NetworkConnections />, { wrapper: Providers });
+    await screen.findByText('No connections yet');
+
+    expect(screen.queryByRole('radio', { name: 'Blocked' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Filters' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+  });
+
+  it('folds its filters by the width of its own line, not the window', async () => {
+    windowWidth(1200);
+    api.flows.mockImplementation(async () => FlowsView.parse({ flows: [], total: 0 }));
+    render(<NetworkConnections />, { wrapper: Providers });
+    await screen.findByText('No connections yet');
+
+    measureEveryBox(document, 800);
+
+    expect(screen.queryByRole('radio', { name: 'Blocked' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Filters' })).toBeTruthy();
+  });
+
+  it.each([390, 860])(
+    'lists each connection as a row rather than a table %i wide',
+    async (width) => {
+      windowWidth(width);
+      const body = { flows: [flowOf({ host: 'image.tmdb.org' })], total: 1 };
+      api.flows.mockImplementation(async () => FlowsView.parse(body));
+
+      render(<NetworkConnections />, { wrapper: Providers });
+
+      expect(await screen.findByText('image.tmdb.org:443')).toBeTruthy();
+      expect(screen.queryByRole('table')).toBeNull();
+    },
+  );
+
+  it('keeps the table where its line is wide', async () => {
+    windowWidth(1200);
+    const body = { flows: [flowOf({ host: 'image.tmdb.org' })], total: 1 };
+    api.flows.mockImplementation(async () => FlowsView.parse(body));
+
+    render(<NetworkConnections />, { wrapper: Providers });
+
+    expect(await screen.findByRole('table')).toBeTruthy();
   });
 
   it('says the journal could not load instead of loading forever', async () => {

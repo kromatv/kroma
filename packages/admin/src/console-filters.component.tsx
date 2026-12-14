@@ -10,6 +10,7 @@ import {
   useEntryDefaults,
 } from '@kromatv/ui/kit';
 import { createContext, type ReactNode, use, useState } from 'react';
+import { useStepAtLeast } from '#admin/step-at-least.hook';
 import { useToolbarRoom } from '#admin/toolbar-room';
 
 type Placement = 'inline' | 'sheet';
@@ -22,6 +23,7 @@ interface ConsoleFiltersRootProps {
   active: number;
   onReset: () => void;
   stacked?: boolean;
+  inlineFrom?: 'md' | 'lg';
   children: ReactNode;
 }
 
@@ -68,13 +70,15 @@ function GlyphOpener({ active, onPress }: Readonly<OpenerProps>) {
 
 function Opener({ active, onPress }: Readonly<OpenerProps>) {
   const t = useT();
+  const { size } = useEntryDefaults();
+  const phone = useBreakpoint() === 'base';
   if (useToolbarRoom() === 'tight') {
     return <GlyphOpener active={active} onPress={onPress} />;
   }
   return (
     <Button
       variant="glass"
-      size="sm"
+      size={phone ? 'sm' : size}
       icon={GLYPH}
       label={t('admin.toolbar.filters')}
       onPress={onPress}
@@ -123,7 +127,7 @@ function FilterSheet({ open, onClose, active, onReset, children }: Readonly<Shee
 function Inline({
   stacked = false,
   children,
-}: Readonly<Omit<ConsoleFiltersRootProps, 'active' | 'onReset'>>) {
+}: Readonly<Pick<ConsoleFiltersRootProps, 'stacked' | 'children'>>) {
   if (stacked) {
     return <Box gap={12}>{children}</Box>;
   }
@@ -134,9 +138,15 @@ function Inline({
   );
 }
 
-function Root({ active, onReset, stacked, children }: Readonly<ConsoleFiltersRootProps>) {
+function Root({
+  active,
+  onReset,
+  stacked,
+  inlineFrom = 'md',
+  children,
+}: Readonly<ConsoleFiltersRootProps>) {
   const [open, setOpen] = useState(false);
-  if (useBreakpoint() !== 'base') {
+  if (useStepAtLeast(inlineFrom)) {
     return <Inline stacked={stacked}>{children}</Inline>;
   }
   return (
@@ -165,8 +175,9 @@ function Item({ label, children }: Readonly<{ label: string; children: ReactNode
   );
 }
 
-/** A console page's filters. Where there is room they sit in a row of their
- *  own, or one line each when `stacked`; on a phone one button stands for them, counting the `active` ones, and
- *  opens a sheet that holds them with a way back to `onReset`'s defaults. Each
+/** A console page's filters. From the `inlineFrom` breakpoint (`md` unless
+ *  told) they sit in a row of their own, or one line each when `stacked`;
+ *  below it one button stands for them, counting the `active` ones, and opens
+ *  a sheet that holds them with a way back to `onReset`'s defaults. Each
  *  filter is a `ConsoleFilters.Item`. */
 export const ConsoleFilters = { Root, Item };

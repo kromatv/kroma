@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { destination, flowDuration, flowVolume } from '#admin/network-format';
+import { destination, flowDuration, flowFacts, flowVolume } from '#admin/network-format';
 
 const fr = {
   decimal: (n: number, digits = 1) =>
@@ -48,5 +48,19 @@ describe('where a connection went', () => {
 
   it('brackets an IPv6 address so its port stays readable', () => {
     expect(destination('2001:db8::1', 51413)).toBe('[2001:db8::1]:51413');
+  });
+});
+
+describe('what a connection did, on one line', () => {
+  it('reads its method, status, volume and duration', () => {
+    const flow = { method: 'GET', status: 200, bytesIn: 2048, bytesOut: 12, durationMs: 1450 };
+
+    expect(flowFacts(flow, fr)).toBe('GET · 200 · 2048 o / 12 o · 1,5 s');
+  });
+
+  it('leaves out the status it never got and the volume it never carried', () => {
+    const flow = { method: 'CONNECT', status: null, bytesIn: 0, bytesOut: 0, durationMs: 30 };
+
+    expect(flowFacts(flow, fr)).toBe('CONNECT · 30 ms');
   });
 });

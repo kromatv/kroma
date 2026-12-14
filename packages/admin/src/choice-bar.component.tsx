@@ -1,6 +1,7 @@
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { SegmentGroup, Select, useBreakpoint } from '@kromatv/ui/kit';
+import { useStepAtLeast } from '#admin/step-at-least.hook';
 
 interface Choice {
   value: string;
@@ -70,16 +71,18 @@ function useChoices<T extends string>({ options, labels, counts, onChange }: Opt
   return { choices, onPick };
 }
 
-/** One choice among a few: a segmented row where there is room for it, and a
- *  select on a phone, where the row would run off the screen. A choice with a
- *  number in `counts` says it after its label. */
+/** One choice among a few: a segmented row from the `segmentsFrom` breakpoint
+ *  (`md` unless told), where there is room for it, and a select below it,
+ *  where the row would run off its line. A choice with a number in `counts`
+ *  says it after its label. */
 export function ChoiceBar<T extends string>({
   label,
   value,
+  segmentsFrom = 'md',
   ...options
-}: Readonly<ChoiceBarProps<T>>) {
+}: Readonly<ChoiceBarProps<T> & { segmentsFrom?: 'md' | 'lg' }>) {
   const picked = useChoices(options);
-  const Picker = useBreakpoint() === 'base' ? NarrowPicker : SegmentPicker;
+  const Picker = useStepAtLeast(segmentsFrom) ? SegmentPicker : NarrowPicker;
   return <Picker label={label} value={value} {...picked} />;
 }
 

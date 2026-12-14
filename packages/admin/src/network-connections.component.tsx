@@ -1,4 +1,4 @@
-import type { FlowsView } from '@kromatv/client/network';
+import type { Flow, FlowsView, Rule } from '@kromatv/client/network';
 import { useDebouncedValue } from '@kromatv/core/react';
 import type { MessageKey } from '@kromatv/i18n';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
@@ -8,7 +8,9 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useCallerName } from '#admin/network-callers.hook';
 import { FlowFiltersBar } from '#admin/network-flow-filters.component';
+import { FlowList } from '#admin/network-flow-list.component';
 import { FlowTable } from '#admin/network-flow-table.component';
+import { useStepAtLeast } from '#admin/step-at-least.hook';
 import {
   callerChoices,
   FIRST_FLOW_PAGE,
@@ -83,6 +85,19 @@ function FlowsEmpty({ filtered }: Readonly<{ filtered: boolean }>) {
   );
 }
 
+interface FlowJournalProps {
+  flows: readonly Flow[];
+  rules: readonly Rule[];
+}
+
+function FlowJournal({ flows, rules }: Readonly<FlowJournalProps>) {
+  const table = useStepAtLeast('lg');
+  if (flows.length === 0) {
+    return null;
+  }
+  return table ? <FlowTable flows={flows} rules={rules} /> : <FlowList flows={flows} />;
+}
+
 interface FlowPagerProps {
   position: FlowPosition;
   view: FlowsView;
@@ -134,7 +149,7 @@ export function NetworkConnections() {
       {journal.isError ? <NetworkLoadFailed error={journal.error} /> : null}
       {journal.isPending ? <TableSkeleton rows={8} /> : null}
       {journal.data && flows.length === 0 ? <FlowsEmpty filtered={isFiltered(filters)} /> : null}
-      {flows.length > 0 ? <FlowTable flows={flows} rules={rules} /> : null}
+      <FlowJournal flows={flows} rules={rules} />
       <FlowPager position={position} view={view} onPosition={setPosition} />
     </>
   );

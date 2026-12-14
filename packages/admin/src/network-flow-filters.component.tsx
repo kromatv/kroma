@@ -56,7 +56,7 @@ function FlowNarrowing(props: Readonly<NarrowProps>) {
   const { filters, onFiltersChange: change } = props;
   const reset = () => change({ ...filters, caller: null, purpose: null, verdict: 'all' });
   return (
-    <ConsoleFilters.Root active={narrowed(filters)} onReset={reset}>
+    <ConsoleFilters.Root active={narrowed(filters)} onReset={reset} inlineFrom="lg">
       <ConsoleFilters.Item label={t('network.colCaller')}>
         <ChoiceSelect
           label={t('network.colCaller')}
@@ -94,6 +94,7 @@ export function FlowFiltersBar({ live, onLiveChange, ...narrow }: Readonly<FlowF
   return (
     <Box mb={16}>
       <ConsoleToolbar
+        oneLine
         search={
           <ConsoleSearch
             value={filters.host}
