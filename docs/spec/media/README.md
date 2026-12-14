@@ -178,9 +178,10 @@ Status: **SHIPPED** in part; each requirement carries its own.
 **MEDIA-32** (SHIPPED) - Every title carries a **poster**, a **backdrop**, a **logo** and, per
 episode, a **thumb**. These are media too, and are treated with the same discipline.
 
-- **MEDIA-33** (AGREED) - Image sources rank by trust: embedded in the media file, then a
-  sidecar file next to it, then fetched by the [`library/`](../library/) metadata refresh. A
-  local image outranks a fetched one, and a person's explicit choice outranks both.
+- **MEDIA-33** (SHIPPED) - Image sources rank by how deliberate they are: a person's
+  explicit choice, then a sidecar file next to the media, then a picture embedded in the
+  media file, then one fetched by the [`library/`](../library/) metadata refresh. A local
+  image outranks a fetched one.
 - **MEDIA-48** (SHIPPED) - The poster kept beside a title's files comes before a fetched
   one, and stands in for it when there is none. For a film, that is a picture named after
   one of its video files, alone or followed by `-poster`, or one named `poster`, `folder`,
@@ -231,6 +232,23 @@ episode, a **thumb**. These are media too, and are treated with the same discipl
   (MEDIA-50, MEDIA-54, MEDIA-55, MEDIA-56) can instead be taken from the address of an image
   on the internet. KROMA fetches it once and keeps it as if it was uploaded, and never fetches
   an address on the server's own machine or network.
+- **MEDIA-58** (SHIPPED) - A picture embedded in a film's video file, a Matroska attachment
+  or an MP4 cover, comes after the one kept beside its files and before a fetched one
+  (MEDIA-33). Its poster stands in on a film KROMA did not recognize, and its backdrop and
+  logo show on a recognized one, as for the pictures beside the files (MEDIA-48, MEDIA-49,
+  MEDIA-51). The poster is one named `poster`, `folder`, `cover`, `default`, `movie` or
+  `show` that is not wider than tall, else another one not wider than tall whose name gives
+  it no other role. The backdrop is one named `backdrop`, `fanart`, `background` or `art`
+  that is wider than tall, and the logo one named `logo` or `clearlogo`. A name is read
+  without its extension or regard to case, and a picture under 400 pixels on its longer
+  side is passed over.
+- **MEDIA-59** (SHIPPED) - A picture embedded in an episode's video file that is wider than
+  tall and not a logo is its thumbnail, `thumb` first, under the same rank as a film's
+  (MEDIA-58), even on an episode KROMA did not recognize.
+- **MEDIA-60** (SHIPPED) - A picture embedded in a video file is read and kept when the file
+  is probed, so showing it reads the video again only once its kept copy was cleared. A
+  library probed before embedded pictures were read has them read once, in the background,
+  one file at a time.
 - **MEDIA-34** (AGREED) - KROMA derives a fixed set of sizes per image, a small grid
   thumbnail through a full-bleed backdrop, so a client requests a size and never the original.
   The original is retained as the master.

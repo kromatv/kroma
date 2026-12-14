@@ -15,15 +15,19 @@ pub const BESIDE_PREFIX: &str = "beside-";
 /// name and an unchanged one keeps its own. `None` when the picture cannot be
 /// read.
 pub fn beside_name(picture: &Path) -> Option<String> {
-    let meta = std::fs::metadata(picture).ok()?;
+    let key = file_key(picture)?;
+    Some(format!("{BESIDE_PREFIX}{}.webp", short_hash(&key)))
+}
+
+pub(super) fn file_key(file: &Path) -> Option<String> {
+    let meta = std::fs::metadata(file).ok()?;
     let changed = meta.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
-    let key = format!(
+    Some(format!(
         "{}|{}|{}",
-        picture.display(),
+        file.display(),
         meta.len(),
         changed.as_nanos()
-    );
-    Some(format!("{BESIDE_PREFIX}{}.webp", short_hash(&key)))
+    ))
 }
 
 /// Caches `picture` at `out` as a WebP no wider than `max_width`. Whether

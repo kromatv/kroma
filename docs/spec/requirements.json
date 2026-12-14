@@ -5974,8 +5974,8 @@
     "domain": "MEDIA",
     "space": "media",
     "number": 33,
-    "status": "AGREED",
-    "text": "Image sources rank by trust: embedded in the media file, then a",
+    "status": "SHIPPED",
+    "text": "Image sources rank by how deliberate they are: a person's",
     "file": "docs/spec/media/README.md",
     "line": 181
   },
@@ -5987,7 +5987,7 @@
     "status": "AGREED",
     "text": "KROMA derives a fixed set of sizes per image, a small grid",
     "file": "docs/spec/media/README.md",
-    "line": 234
+    "line": 252
   },
   {
     "id": "MEDIA-35",
@@ -5997,7 +5997,7 @@
     "status": "AGREED",
     "text": "Derived sizes are cached and served without re-deriving, and a",
     "file": "docs/spec/media/README.md",
-    "line": 237
+    "line": 255
   },
   {
     "id": "MEDIA-36",
@@ -6007,7 +6007,7 @@
     "status": "AGREED",
     "text": "Artwork is never a reason a title fails to appear. A title with no",
     "file": "docs/spec/media/README.md",
-    "line": 239
+    "line": 257
   },
   {
     "id": "MEDIA-37",
@@ -6017,7 +6017,7 @@
     "status": "SHIPPED",
     "text": "KROMA learns a file's streams by **probing** it once, when the",
     "file": "docs/spec/media/README.md",
-    "line": 246
+    "line": 264
   },
   {
     "id": "MEDIA-38",
@@ -6027,7 +6027,7 @@
     "status": "AGREED",
     "text": "A probe is the authoritative stream truth until the file's bytes",
     "file": "docs/spec/media/README.md",
-    "line": 256
+    "line": 274
   },
   {
     "id": "MEDIA-39",
@@ -6037,7 +6037,7 @@
     "status": "AGREED",
     "text": "When a direct play fails in a way that implicates the stream",
     "file": "docs/spec/media/README.md",
-    "line": 259
+    "line": 277
   },
   {
     "id": "MEDIA-40",
@@ -6047,7 +6047,7 @@
     "status": "AGREED",
     "text": "Trust is per-file and durable: a corrected probe is written back,",
     "file": "docs/spec/media/README.md",
-    "line": 264
+    "line": 282
   },
   {
     "id": "MEDIA-41",
@@ -6057,7 +6057,7 @@
     "status": "AGREED",
     "text": "A file whose container opens and whose streams enumerate, but which",
     "file": "docs/spec/media/README.md",
-    "line": 278
+    "line": 296
   },
   {
     "id": "MEDIA-42",
@@ -6067,7 +6067,7 @@
     "status": "AGREED",
     "text": "The title **appears** in the library with whatever *is* known. A",
     "file": "docs/spec/media/README.md",
-    "line": 282
+    "line": 300
   },
   {
     "id": "MEDIA-43",
@@ -6077,7 +6077,7 @@
     "status": "AGREED",
     "text": "The unknown stream is marked **undescribed** and carries its raw",
     "file": "docs/spec/media/README.md",
-    "line": 285
+    "line": 303
   },
   {
     "id": "MEDIA-44",
@@ -6087,7 +6087,7 @@
     "status": "SHIPPED",
     "text": "An undescribed stream is *not direct-playable*, because KROMA will",
     "file": "docs/spec/media/README.md",
-    "line": 287
+    "line": 305
   },
   {
     "id": "MEDIA-45",
@@ -6097,7 +6097,7 @@
     "status": "SHIPPED",
     "text": "A file that will not open at all, a truncated or corrupt container,",
     "file": "docs/spec/media/README.md",
-    "line": 290
+    "line": 308
   },
   {
     "id": "MEDIA-46",
@@ -6107,7 +6107,7 @@
     "status": "AGREED",
     "text": "Undescribed and unreadable are distinct states. The first is \"we",
     "file": "docs/spec/media/README.md",
-    "line": 293
+    "line": 311
   },
   {
     "id": "MEDIA-47",
@@ -6127,7 +6127,7 @@
     "status": "SHIPPED",
     "text": "The poster kept beside a title's files comes before a fetched",
     "file": "docs/spec/media/README.md",
-    "line": 184
+    "line": 185
   },
   {
     "id": "MEDIA-49",
@@ -6137,7 +6137,7 @@
     "status": "SHIPPED",
     "text": "The backdrop kept beside a matched title's files comes before a",
     "file": "docs/spec/media/README.md",
-    "line": 192
+    "line": 193
   },
   {
     "id": "MEDIA-50",
@@ -6147,7 +6147,7 @@
     "status": "SHIPPED",
     "text": "A person who manages the library can upload a poster for a film",
     "file": "docs/spec/media/README.md",
-    "line": 198
+    "line": 199
   },
   {
     "id": "MEDIA-51",
@@ -6157,7 +6157,7 @@
     "status": "SHIPPED",
     "text": "The logo kept beside a matched title's files, the title's name",
     "file": "docs/spec/media/README.md",
-    "line": 202
+    "line": 203
   },
   {
     "id": "MEDIA-52",
@@ -6167,7 +6167,7 @@
     "status": "SHIPPED",
     "text": "The thumbnail kept beside an episode's file comes before the",
     "file": "docs/spec/media/README.md",
-    "line": 207
+    "line": 208
   },
   {
     "id": "MEDIA-53",
@@ -6177,7 +6177,7 @@
     "status": "SHIPPED",
     "text": "A show's page draws its seasons as a row of posters, the one on",
     "file": "docs/spec/media/README.md",
-    "line": 211
+    "line": 212
   },
   {
     "id": "MEDIA-54",
@@ -6187,7 +6187,7 @@
     "status": "SHIPPED",
     "text": "A person who manages the library can upload a logo for a matched",
     "file": "docs/spec/media/README.md",
-    "line": 218
+    "line": 219
   },
   {
     "id": "MEDIA-55",
@@ -6197,7 +6197,7 @@
     "status": "SHIPPED",
     "text": "A person who manages the library can upload a thumbnail for an",
     "file": "docs/spec/media/README.md",
-    "line": 222
+    "line": 223
   },
   {
     "id": "MEDIA-56",
@@ -6207,7 +6207,7 @@
     "status": "SHIPPED",
     "text": "A person who manages the library can upload a poster for a season",
     "file": "docs/spec/media/README.md",
-    "line": 226
+    "line": 227
   },
   {
     "id": "MEDIA-57",
@@ -6217,7 +6217,37 @@
     "status": "SHIPPED",
     "text": "Each picture a person who manages the library can upload",
     "file": "docs/spec/media/README.md",
-    "line": 230
+    "line": 231
+  },
+  {
+    "id": "MEDIA-58",
+    "domain": "MEDIA",
+    "space": "media",
+    "number": 58,
+    "status": "SHIPPED",
+    "text": "A picture embedded in a film's video file, a Matroska attachment",
+    "file": "docs/spec/media/README.md",
+    "line": 235
+  },
+  {
+    "id": "MEDIA-59",
+    "domain": "MEDIA",
+    "space": "media",
+    "number": 59,
+    "status": "SHIPPED",
+    "text": "A picture embedded in an episode's video file that is wider than",
+    "file": "docs/spec/media/README.md",
+    "line": 245
+  },
+  {
+    "id": "MEDIA-60",
+    "domain": "MEDIA",
+    "space": "media",
+    "number": 60,
+    "status": "SHIPPED",
+    "text": "A picture embedded in a video file is read and kept when the file",
+    "file": "docs/spec/media/README.md",
+    "line": 248
   },
   {
     "id": "MOD-1",

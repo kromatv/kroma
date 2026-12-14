@@ -4,6 +4,7 @@
 
 mod beside;
 mod cache;
+mod embedded;
 mod encode;
 mod link;
 mod localize;
@@ -15,6 +16,7 @@ mod webp_header;
 
 pub use beside::{beside_name, cache_picture_beside, BESIDE_PREFIX};
 pub use cache::{cache_remote, local_art_missing};
+pub use embedded::{cache_picture_embedded, embedded_name, Attached, EMBEDDED_PREFIX};
 pub(crate) use encode::encode_webp_quality;
 pub use link::fetch_link;
 pub use localize::{localize, localize_title_art};
@@ -38,4 +40,12 @@ pub const PUBLIC_PREFIX: &str = "/api/images/";
 
 pub fn images_dir(data_dir: &Path) -> PathBuf {
     data_dir.join("images")
+}
+
+/// Whether `name` is the cached name of a picture kept from the media: one
+/// beside a title's files, or one inside a video.
+pub fn kept_from_the_media(name: &str) -> bool {
+    [BESIDE_PREFIX, EMBEDDED_PREFIX]
+        .iter()
+        .any(|prefix| name.starts_with(prefix))
 }

@@ -6,7 +6,7 @@
 use anyhow::Result;
 
 use crate::db;
-use crate::services::chapters;
+use crate::services::{art_embedded, chapters};
 use crate::state::SharedState;
 
 /// One task. `run` must be idempotent and able to resume: a task interrupted
@@ -18,10 +18,16 @@ pub struct UpgradeTask {
 
 /// Every task, oldest first. A task that has shipped keeps its name forever:
 /// the ledger knows it by that name.
-pub const TASKS: &[UpgradeTask] = &[UpgradeTask {
-    name: "chapters-of-files-probed-before-they-were-kept",
-    run: chapters_of_files_probed_before,
-}];
+pub const TASKS: &[UpgradeTask] = &[
+    UpgradeTask {
+        name: "chapters-of-files-probed-before-they-were-kept",
+        run: chapters_of_files_probed_before,
+    },
+    UpgradeTask {
+        name: "pictures-inside-files-probed-before-they-were-read",
+        run: art_embedded::read_the_files_probed_before,
+    },
+];
 
 fn chapters_of_files_probed_before(state: &SharedState) -> Result<()> {
     chapters::read_the_files_probed_before(&state.db, state.ffprobe_available)

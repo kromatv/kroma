@@ -10,12 +10,7 @@ use kroma_engine::{infra, services, state};
 /// it matters: the modules come up last, so the services they resolve are all
 /// already running.
 pub async fn spawn(state: &state::SharedState) {
-    infra::probe::spawn_probe_pass(
-        state.db.clone(),
-        state.ffprobe_available,
-        state.events.clone(),
-        state.activity.clone(),
-    );
+    infra::probe::spawn_probe_pass(infra::probe::Probing::of(state), state.activity.clone());
 
     services::search::spawn_reindex(state.clone());
 

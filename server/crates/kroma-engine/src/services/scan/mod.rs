@@ -270,9 +270,7 @@ fn publish_completed(
 /// feed). Shared by `POST /api/scan` and the `library.scan` job.
 pub fn spawn_follow_ups(state: &crate::state::SharedState, data: &ScanData) {
     crate::infra::probe::spawn_probe_pass(
-        state.db.clone(),
-        state.ffprobe_available,
-        state.events.clone(),
+        crate::infra::probe::Probing::of(state),
         state.activity.clone(),
     );
     crate::services::search::spawn_reindex(state.clone());

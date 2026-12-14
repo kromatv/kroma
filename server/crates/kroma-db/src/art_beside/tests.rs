@@ -69,6 +69,7 @@ fn a_served_url_leads_back_to_its_picture_and_role() {
         Some(Source {
             path: "/media/m1-backdrop.jpg".into(),
             role: BACKDROP.into(),
+            stream: None,
         })
     );
     assert_eq!(unknown, None);

@@ -130,13 +130,31 @@ Series/
   nouvelle vidéo. Une application peut mettre jusqu'à un jour à montrer le
   changement sur un écran déjà ouvert.
 
+Une image enregistrée dans le fichier vidéo lui-même, une pièce jointe MKV comme
+`cover.jpg` ou la pochette d'un MP4, passe après l'image du dossier et avant
+celle d'Internet :
+
+- Un film prend pour affiche une image nommée `poster`, `folder`, `cover`,
+  `default`, `movie` ou `show` qui n'est pas plus large que haute, sinon une
+  autre image de ce format sans nom, comme la pochette d'un MP4. Il prend pour
+  fond une image nommée `backdrop`, `fanart`, `background` ou `art` plus large
+  que haute, et pour logo une image nommée `logo` ou `clearlogo`.
+- Un épisode prend pour vignette une image plus large que haute, `thumb` en
+  premier, et jamais un logo.
+- Une image de moins de 400 pixels sur son plus grand côté, comme
+  `small_cover.jpg`, est ignorée.
+- KROMA lit ces images quand il lit le fichier vidéo. Après une mise à jour, il
+  lit en arrière-plan celles d'une bibliothèque qu'il connaissait déjà, un
+  fichier à la fois.
+
 Pour changer l'image d'un titre sans toucher à son dossier, ouvrez le titre, puis
 **Gérer** > **Modifier les visuels**. Une affiche, un fond ou un logo envoyé à cet
-endroit passe avant l'image du dossier et celle d'Internet, et **Rétablir l'image
-automatique** les fait revenir. Sur la page d'une série, le bouton **Modifier la
-vignette** d'un épisode fait de même pour la vignette de cet épisode, et
-**Gérer** > **Modifier l'affiche de la saison** pour l'affiche de chaque saison
-qui a des épisodes sur le disque. Une affiche, un fond ou une vignette s'ouvre d'abord dans
+endroit passe avant l'image du dossier, celle de la vidéo et celle d'Internet,
+et **Rétablir l'image automatique** les fait revenir. Sur la page d'une série,
+le bouton **Modifier la vignette** d'un épisode fait de même pour la vignette
+de cet épisode, et **Gérer** > **Modifier l'affiche de la saison** pour
+l'affiche de chaque saison qui a des épisodes sur le disque. Une affiche, un
+fond ou une vignette s'ouvre d'abord dans
 un cadre à sa forme, 2:3 ou 16:9 : déplacez l'image, zoomez ou tournez-la, puis
 choisissez **Utiliser cette image**. Un logo part tel quel et garde sa
 transparence. Il faut le droit de gérer la bibliothèque.
