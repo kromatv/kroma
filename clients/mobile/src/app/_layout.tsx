@@ -33,7 +33,7 @@ import {
   usePushLabels,
   usePushTaps,
 } from '#mobile/lib/notifications/use-push.hook';
-import { lockUpright, UPRIGHT } from '#mobile/lib/orientation';
+import { useUprightScene } from '#mobile/lib/orientation';
 import { ProgressQueueProvider } from '#mobile/lib/progress';
 import { PHONE_NETWORK } from '#mobile/lib/network-change';
 import { SessionProvider, useSession } from '#mobile/lib/session';
@@ -99,11 +99,7 @@ function Shell() {
   // because one theme store means a subtree driving it from an effect remounts itself.
   const segments: string[] = useSegments();
   const inPlayer = segments.includes('player');
-  useEffect(() => {
-    if (!inPlayer) {
-      lockUpright();
-    }
-  }, [inPlayer]);
+  const upright = useUprightScene({ playerShown: inPlayer });
   const overArtwork = status !== 'signedIn' || inPlayer;
   const ground = useTheme();
   const theme = overArtwork ? MOBILE : mobileTheme(ground, user);
@@ -150,7 +146,7 @@ function Shell() {
                         headerShown: false,
                         contentStyle: { backgroundColor: theme.colors.bg },
                         animation: 'fade',
-                        orientation: UPRIGHT,
+                        orientation: upright,
                       }}
                     />
                   </ThemeProvider>

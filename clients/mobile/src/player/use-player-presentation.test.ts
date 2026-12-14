@@ -26,12 +26,8 @@ vi.mock('react-native', () => ({
     },
   },
 }));
-vi.mock('#mobile/lib/layout', () => ({
-  get isTablet() {
-    return state.tablet;
-  },
-}));
 vi.mock('#mobile/lib/orientation', () => ({
+  useTurnsFreely: () => state.tablet,
   lockUpright: state.restore,
   lockPlayerOrientation: state.rotate,
   allowPlayerRotation: state.allow,

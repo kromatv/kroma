@@ -1,6 +1,16 @@
+// @vitest-environment jsdom
+
+import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const device = vi.hoisted(() => ({ os: 'ios' as 'ios' | 'android', tablet: false }));
+const PHONE = { width: 390, height: 844 };
+const UNFOLDED = { width: 1020, height: 860 };
+
+const device = vi.hoisted(() => ({
+  os: 'ios' as 'ios' | 'android',
+  tablet: false,
+  window: { width: 390, height: 844 },
+}));
 const lockAsync = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 const unlockAsync = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 vi.mock('react-native', () => ({
@@ -9,6 +19,8 @@ vi.mock('react-native', () => ({
       return device.os;
     },
   },
+  Dimensions: { get: () => device.window },
+  useWindowDimensions: () => device.window,
 }));
 vi.mock('expo-screen-orientation', () => ({
   OrientationLock: { PORTRAIT_UP: 'portrait-up', LANDSCAPE: 'landscape' },
@@ -32,39 +44,93 @@ describe('orientation', () => {
     unlockAsync.mockClear();
     device.os = 'ios';
     device.tablet = false;
+    device.window = PHONE;
   });
 
   it('locks an iPhone upright through the module that owns the root controller', async () => {
-    const { lockUpright, UPRIGHT, PLAYER_ORIENTATION } = await load();
+    const { lockUpright, uprightOrientation } = await load();
     lockUpright();
     expect(lockAsync).toHaveBeenCalledWith('portrait-up');
-    expect(UPRIGHT).toBe('portrait');
-    expect(PLAYER_ORIENTATION).toBe('portrait');
+    expect(uprightOrientation(PHONE)).toBe('portrait');
   });
 
   it('leaves an iPad free and locks nothing', async () => {
     device.tablet = true;
-    const { lockUpright, UPRIGHT, PLAYER_ORIENTATION } = await load();
+    const { lockUpright, uprightOrientation } = await load();
     lockUpright();
     expect(lockAsync).not.toHaveBeenCalled();
-    expect(UPRIGHT).toBe('default');
-    expect(PLAYER_ORIENTATION).toBe('default');
+    expect(uprightOrientation(PHONE)).toBe('default');
   });
 
   it('tells the stack on an Android phone, where the screens apply it themselves', async () => {
     device.os = 'android';
-    const { lockUpright, UPRIGHT, PLAYER_ORIENTATION } = await load();
+    const { lockUpright, uprightOrientation } = await load();
     lockUpright();
     expect(lockAsync).not.toHaveBeenCalled();
-    expect(UPRIGHT).toBe('portrait');
-    expect(PLAYER_ORIENTATION).toBe('portrait');
+    expect(uprightOrientation(PHONE)).toBe('portrait');
   });
 
   it('lets an Android tablet rotate everywhere', async () => {
     device.os = 'android';
     device.tablet = true;
-    const { UPRIGHT } = await load();
-    expect(UPRIGHT).toBe('default');
+    const { uprightOrientation } = await load();
+    expect(uprightOrientation(PHONE)).toBe('default');
+  });
+
+  it('lets a phone turn once its window is tablet-sized on the shorter side', async () => {
+    const { uprightOrientation } = await load();
+    expect(uprightOrientation(UNFOLDED)).toBe('default');
+    expect(uprightOrientation({ width: 600, height: 600 })).toBe('default');
+  });
+
+  it('keeps a phone upright while its window is short of that, whichever way it is held', async () => {
+    const { uprightOrientation } = await load();
+    expect(uprightOrientation({ width: 844, height: 390 })).toBe('portrait');
+    expect(uprightOrientation({ width: 1020, height: 599 })).toBe('portrait');
+  });
+
+  it('follows the window as a foldable opens and closes', async () => {
+    const { useUprightOrientation } = await load();
+    const { result, rerender } = renderHook(() => useUprightOrientation());
+    const folded = result.current;
+
+    device.window = UNFOLDED;
+    rerender();
+
+    expect(folded).toBe('portrait');
+    expect(result.current).toBe('default');
+  });
+
+  it('releases the portrait lock on an iPhone whose window has grown to tablet size', async () => {
+    device.window = UNFOLDED;
+    const { lockUpright } = await load();
+
+    lockUpright();
+    await Promise.resolve();
+
+    expect(lockAsync).not.toHaveBeenCalled();
+    expect(unlockAsync).toHaveBeenCalledOnce();
+  });
+
+  it('locks an iPhone scene upright as it folds and lets it go as it opens', async () => {
+    const { useUprightScene } = await load();
+    const { rerender } = renderHook(() => useUprightScene({ playerShown: false }));
+    device.window = UNFOLDED;
+
+    rerender();
+    await Promise.resolve();
+
+    expect(lockAsync).toHaveBeenCalledExactlyOnceWith('portrait-up');
+    expect(unlockAsync).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the scene to a player that is shown', async () => {
+    const { useUprightScene } = await load();
+
+    const { result } = renderHook(() => useUprightScene({ playerShown: true }));
+
+    expect(result.current).toBe('portrait');
+    expect(lockAsync).not.toHaveBeenCalled();
   });
 
   it('requests landscape and portrait for the explicit presentation buttons', async () => {
@@ -97,6 +163,28 @@ describe('orientation', () => {
     const tablet = await load();
     expect(tablet.playerOrientation(false)).toBe('default');
     expect(tablet.playerOrientation(true)).toBe('default');
+  });
+
+  it('plays on an unfolded phone as on a tablet', async () => {
+    device.window = UNFOLDED;
+    const { playerOrientation, lockPlayerOrientation } = await load();
+
+    await lockPlayerOrientation(true);
+
+    expect(playerOrientation(true)).toBe('default');
+    expect(lockAsync).not.toHaveBeenCalled();
+  });
+
+  it('follows whether the live window turns freely', async () => {
+    const { useTurnsFreely } = await load();
+    const { result, rerender } = renderHook(() => useTurnsFreely());
+    const folded = result.current;
+
+    device.window = UNFOLDED;
+    rerender();
+
+    expect(folded).toBe(false);
+    expect(result.current).toBe(true);
   });
 
   it('releases the temporary lock so physical device turns can rotate the player', async () => {
