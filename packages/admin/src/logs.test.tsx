@@ -40,12 +40,13 @@ function line(seq: number, change: Readonly<Record<string, unknown>> = {}) {
 const SCANNED = line(1, { ts: MONDAY, message: 'Scanned 12 files', target: 'library' });
 const STALLED = line(2, {
   level: 'warn',
-  message: 'Download stalled',
-  source: 'dev.kroma.torrents',
+  message: 'kroma_torrents::queue: Download stalled',
+  source: 'tv.kroma.torrents',
 });
 const FAILED = line(3, { level: 'error', message: 'Disk was not there' });
 
-const ALL = { entries: [SCANNED, STALLED, FAILED], sources: ['core', 'dev.kroma.torrents'] };
+const ALL = { entries: [SCANNED, STALLED, FAILED], sources: ['core', 'tv.kroma.torrents'] };
+const MODULES = [{ id: 'tv.kroma.torrents', name: 'Downloads', enabled: true }];
 
 interface Stage {
   answers?: Readonly<Record<string, unknown>>;
@@ -55,7 +56,10 @@ interface Stage {
 
 function logs({ answers = {}, source, onSourceChange }: Stage = {}) {
   const heard: string[] = [];
-  const client = answeringClient({ 'GET /admin/logs': ALL, ...answers }, heard);
+  const client = answeringClient(
+    { 'GET /admin/logs': ALL, 'GET /modules': MODULES, ...answers },
+    heard,
+  );
   inputHost.render(
     <ConsoleStage client={client} user={OWNER}>
       <KitProvider config={KEYBOARD}>
@@ -91,7 +95,8 @@ describe('the server log', () => {
     expect(await screen.findByText('Disk was not there')).toBeTruthy();
     expect(screen.getByText('Scanned 12 files')).toBeTruthy();
     expect(screen.getByText('library:', { exact: false })).toBeTruthy();
-    expect(screen.getByText('torrents')).toBeTruthy();
+    expect(await screen.findByText('Downloads')).toBeTruthy();
+    expect(screen.getByText('kroma_torrents::queue:', { exact: false })).toBeTruthy();
     expect(screen.getByText('warn')).toBeTruthy();
     expect(screen.getByText(/Monday/)).toBeTruthy();
     expect(screen.getByText(/Tuesday/)).toBeTruthy();
@@ -138,15 +143,16 @@ describe('the server log', () => {
   it('keeps its own source when the page is not told one', async () => {
     logs({
       answers: {
-        'GET /admin/logs?source=dev.kroma.torrents&limit=1000': {
+        'GET /admin/logs?source=tv.kroma.torrents&limit=1000': {
           entries: [STALLED],
-          sources: ['core', 'dev.kroma.torrents'],
+          sources: ['core', 'tv.kroma.torrents'],
         },
       },
     });
     await screen.findByText('Scanned 12 files');
+    await screen.findByText('Downloads');
 
-    choose(/^All sources/, 'dev.kroma.torrents');
+    choose(/^All sources/, 'Downloads');
 
     await waitFor(() => expect(screen.getByText('Download stalled')).toBeTruthy());
     expect(screen.queryByText('Scanned 12 files')).toBeNull();
@@ -166,6 +172,17 @@ describe('the server log', () => {
 describe('the server log on a phone', () => {
   afterEach(() => {
     windowWidth(0);
+  });
+
+  it('heads each line with its time, level, source and code path, the message under them', async () => {
+    windowWidth(390);
+    logs();
+
+    expect(await screen.findByText('Download stalled')).toBeTruthy();
+    expect(screen.getByText('kroma_torrents::queue')).toBeTruthy();
+    expect(await screen.findByText('Downloads')).toBeTruthy();
+    expect(screen.getByText('library')).toBeTruthy();
+    expect(screen.getByText('Scanned 12 files')).toBeTruthy();
   });
 
   it('keeps the search on its line and the level behind the filter button', async () => {
