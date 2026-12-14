@@ -96,9 +96,11 @@ commands the chrome issues (transport, track, filter, rate, shutdown):
   and subtitle selections below it. Fullscreen expands the same video view;
   physical phone rotation also switches presentation. Accelerometer posture
   detection keeps manual fullscreen independent of the interface orientation.
-  Closing playback reapplies portrait after the native modal dismisses. Tablets
-  keep their current orientation. A root playback owner stops the previous
-  engine before a new one loads. Teardown cancels pending loads, detaches the
+  Closing playback reapplies portrait after the native modal dismisses. A
+  tablet, and a phone whose window is at least 600 points on its shorter side
+  (a foldable's inner screen), turn freely on every other screen. The choice
+  follows the window as it folds and unfolds. A root playback owner stops the
+  previous engine before a new one loads. Teardown cancels pending loads, detaches the
   native source, and clears background playback and Now Playing. Background
   playback pauses unless PiP actually starts. Errors preserve the server/native
   reason, and Retry creates a fresh engine at the failed playback position.
