@@ -11,6 +11,7 @@ use super::Supervisor;
 
 const FRONTEND_DIR: &str = "fe";
 const ENTRY: &str = "remoteEntry.js";
+const NATIVE_ENTRY: &str = "native.js";
 const SHARED: &str = "shared.json";
 const MAX_SHARED_BYTES: u64 = 64 * 1024;
 const REVISION_LEN: usize = 16;
@@ -19,13 +20,17 @@ const REVISION_LEN: usize = 16;
 /// `fe/` does, so a URL that carries it may be cached for as long as it is
 /// served. `shared` is what the entry reads from the host as it loads, as the
 /// build wrote it beside the entry; absent when the bundle declares nothing,
-/// and the host then hands the entry every shared module.
+/// and the host then hands the entry every shared module. `native` says the
+/// bundle also carries `native.js`, the one script a host that cannot import a
+/// URL evaluates; it is left out of the JSON when the bundle has none.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Frontend {
     pub revision: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub shared: Option<BTreeMap<String, Vec<String>>>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub native: bool,
 }
 
 #[derive(Default)]
@@ -97,6 +102,7 @@ fn read_frontend(dir: &Path) -> Option<Frontend> {
     Some(Frontend {
         revision,
         shared: read_shared(&dir.join(SHARED)),
+        native: dir.join(NATIVE_ENTRY).is_file(),
     })
 }
 

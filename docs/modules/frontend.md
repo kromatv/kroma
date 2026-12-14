@@ -219,6 +219,11 @@ with `"feRemote": { "module": "./remoteEntry.js" }`. The build also writes
 The client loads the entry from `/modules/<id>@<revision>/`, an address that
 changes with the bundle's content and is cached for a year.
 
+The same build writes `fe/native.js`, the whole frontend as one script, for a
+host that runs a module's pages natively and cannot load the web entry, such
+as the mobile app. It is built from the same source with the same imports, so
+a page needs nothing of its own for it.
+
 ## Next steps
 
 - [Translate a module](strings.md)

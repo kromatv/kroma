@@ -214,3 +214,15 @@ describe('the stylesheet link', () => {
     expect(bundle['remoteEntry.js'].code).toBe('export default 1;');
   });
 });
+
+describe('the target', () => {
+  it('adds the native plugin to a native build and nothing to a web one', () => {
+    const options = { entry: ENTRY, manifestPath: '/m/module.json', localesDir: '/m/locales' };
+
+    const web = kromaRemote(options).map((plugin) => plugin.name);
+    const native = kromaRemote({ ...options, target: 'native' }).map((plugin) => plugin.name);
+
+    expect(web).toEqual(['kroma-remote:manifest', 'kroma-remote:shared']);
+    expect(native).toEqual([...web, 'kroma-remote:native']);
+  });
+});

@@ -184,6 +184,31 @@ describe('the module list', () => {
     expect(modules[0]?.frontend).toEqual(frontend);
   });
 
+  it('reads whether the frontend carries a native script, and its absence as none', async () => {
+    const native = { revision: '3f2a9c1d8e7b6a50', native: true };
+    const web = { revision: '0a1b2c3d4e5f6a7b' };
+    const { client } = recordingClient(() => ({
+      json: [
+        { ...TORRENTS, frontend: native },
+        { ...TORRENTS, id: 'tv.kroma.lights', frontend: web },
+      ],
+    }));
+
+    const modules = await client.modules.list();
+
+    expect(modules[0]?.frontend?.native).toBe(true);
+    expect(modules[1]?.frontend?.native).toBeUndefined();
+  });
+
+  it('keeps the frontend of a module whose native flag it cannot read, without the flag', async () => {
+    const frontend = { revision: '3f2a9c1d8e7b6a50', native: 'yes' };
+    const { client } = recordingClient(() => ({ json: [{ ...TORRENTS, frontend }] }));
+
+    const modules = await client.modules.list();
+
+    expect(modules[0]?.frontend).toEqual({ revision: '3f2a9c1d8e7b6a50' });
+  });
+
   it('keeps a module whose frontend block it cannot read, as one without a frontend', async () => {
     const frontend = { revision: '../../etc', shared: { react: 'everything' } };
     const { client } = recordingClient(() => ({ json: [{ ...TORRENTS, frontend }] }));
