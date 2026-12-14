@@ -18,6 +18,7 @@ import { act, type ReactElement } from 'react';
 import type { LayoutChangeEvent, LayoutRectangle } from 'react-native';
 import { webDocument, webWindow } from './lib/dom';
 import { FocusScope } from './lib/focus-scope.component';
+import { type Anchor, PageScrollContext } from './lib/reveal-contexts';
 import { I18nProvider } from './services/i18n';
 
 /** Whether this screen already has a focus owner, and how a test says one has
@@ -101,6 +102,12 @@ export function onScreen(ui: ReactElement, options?: { remote?: boolean }): Reac
       </I18nProvider>
     </KitProvider>
   );
+}
+
+/** `ui` inside a scrolling band that hands `reveal` every anchor asking to be
+ * shown, as a kit scroller would bring it into view. */
+export function inScrollBand(ui: ReactElement, reveal: (anchor: Anchor) => void): ReactElement {
+  return <PageScrollContext value={reveal}>{ui}</PageScrollContext>;
 }
 
 /** The node under `root` that measures itself, i.e. the one react-native-web

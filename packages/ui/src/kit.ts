@@ -169,6 +169,7 @@ export type { RingPlacement } from './lib/ring-scope';
 export { MEMBER_INSET } from './lib/ring-scope';
 export { RingScope } from './lib/ring-scope.component';
 export { useShake } from './lib/shake.hook';
+export { useShownWhileCurrent } from './lib/shown-while-current.hook';
 export type { SlotProps } from './lib/slot.component';
 export { Slot } from './lib/slot.component';
 export { SORT_ICON } from './lib/sort-icon';
