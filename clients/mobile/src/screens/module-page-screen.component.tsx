@@ -4,7 +4,7 @@ import {
   ModuleRouteOutlet,
   ModuleUnavailable,
 } from '@kromatv/module-sdk';
-import { ConfirmHost, styles, useStyles } from '@kromatv/ui/kit';
+import { ConfirmHost, styles, Toaster, useStyles } from '@kromatv/ui/kit';
 import { useLocalSearchParams } from 'expo-router';
 import { Fragment, type ReactNode, useMemo } from 'react';
 import { ScrollView } from 'react-native';
@@ -45,6 +45,10 @@ export default function ModulePage() {
             <ModuleRouteOutlet path={path} notFound={<ModuleUnavailable />} frame={Fragment} />
           </ScrollView>
         </Screen>
+        <Toaster
+          position="bottom-center"
+          inset={{ x: 16, top: insets.top + 16, bottom: insets.bottom + 16 }}
+        />
       </ConfirmHost>
     </AccountModuleHost>
   );
