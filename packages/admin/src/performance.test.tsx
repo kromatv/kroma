@@ -2,11 +2,12 @@
 
 import { User } from '@kromatv/client/accounts';
 import type { PickedFile } from '@kromatv/admin';
+import { KitProvider } from '@kromatv/ui/kit';
 import { windowWidth } from '@kromatv/ui/testing';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { answeringClient, ConsoleStage } from '#admin/console.fixture';
+import { answeringClient, ConsoleStage, measureEveryBox } from '#admin/console.fixture';
 import { PerformanceScreen } from '#admin/performance.component';
 import type { PerfSearch } from '#admin/performance-tabs';
 
@@ -99,9 +100,11 @@ function performance({ answers = {}, search, onSearch, saved }: Stage = {}) {
   const heard: string[] = [];
   const client = answeringClient({ 'GET /admin/performance': overview(), ...answers }, heard);
   inputHost.render(
-    <ConsoleStage client={client} user={OWNER} saved={saved}>
-      <PerformanceScreen search={search} onSearch={onSearch} />
-    </ConsoleStage>,
+    <KitProvider>
+      <ConsoleStage client={client} user={OWNER} saved={saved}>
+        <PerformanceScreen search={search} onSearch={onSearch} />
+      </ConsoleStage>
+    </KitProvider>,
   );
   return heard;
 }
@@ -207,6 +210,31 @@ describe('where the server spends its time', () => {
     press(screen.getByRole('switch', { name: 'Measuring' }));
 
     await waitFor(() => expect(heard).toContain('PUT /admin/performance/enabled'));
+  });
+});
+
+describe('the performance page on a tablet', () => {
+  beforeEach(() => {
+    windowWidth(800);
+  });
+
+  it('keeps the period, the switch and the export on one line, the period as a list', async () => {
+    performance();
+    await screen.findByText('GET /api/home');
+
+    expect(screen.queryByRole('radio', { name: '24 hours' })).toBeNull();
+    expect(screen.getByRole('combobox', { name: /^Period/ })).toBeTruthy();
+    expect(screen.getByRole('switch', { name: 'Measuring' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Export for analysis' })).toBeTruthy();
+  });
+
+  it('shows every period at once where its line is wide', async () => {
+    performance();
+    await screen.findByText('GET /api/home');
+
+    measureEveryBox(document, 1100);
+
+    expect(screen.getByRole('radio', { name: '24 hours' })).toBeTruthy();
   });
 });
 

@@ -2,7 +2,7 @@ import type { PerfOverview, PerfWindow } from '@kromatv/client/performance';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { useAdminHost, useCap } from '@kromatv/module-sdk';
-import { Box, Button, Row, Spacer, Switch, Text, useBreakpoint } from '@kromatv/ui/kit';
+import { Box, Row, Switch, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { PERF_WINDOWS } from '#admin/performance-tabs';
 import { useAdminPlatform } from '#admin/admin-platform';
@@ -32,20 +32,6 @@ function useExport(window: PerfWindow): PageAction {
       .finally(() => setBusy(false));
   };
   return { label: t('perf.exportJsonl'), icon: 'download', onPress: save, loading: busy };
-}
-
-function ExportButton({ window }: Readonly<{ window: PerfWindow }>) {
-  const action = useExport(window);
-  return (
-    <Button
-      variant="glass"
-      size="sm"
-      icon={action.icon}
-      label={action.label}
-      onPress={action.onPress}
-      loading={action.loading}
-    />
-  );
 }
 
 function MeasuringSwitch({
@@ -89,17 +75,22 @@ function WindowChoice({ window, onWindow }: Readonly<Pick<ToolbarProps, 'window'
       options={PERF_WINDOWS}
       labels={WINDOW_LABEL}
       onChange={onWindow}
+      segmentsFrom="lg"
     />
   );
 }
 
-function CompactPerfToolbar({ overview, window, onWindow, onSwitched }: Readonly<ToolbarProps>) {
+/** The period, the measuring switch and the export, on one line at every
+ *  width: the period as a select until the line has room for every one, and
+ *  behind the filter button with the switch on a phone. */
+export function PerfToolbar({ overview, window, onWindow, onSwitched }: Readonly<ToolbarProps>) {
   const t = useT();
   const first = PERF_WINDOWS[0];
   const exporting = useExport(window);
   return (
     <Box mt={8} mb={16}>
       <ConsoleToolbar
+        oneLine
         filters={
           <ConsoleFilters.Root active={Number(window !== first)} onReset={() => onWindow(first)}>
             <ConsoleFilters.Item label={t('perf.window')}>
@@ -111,24 +102,5 @@ function CompactPerfToolbar({ overview, window, onWindow, onSwitched }: Readonly
         actions={<PageActions more={[exporting]} />}
       />
     </Box>
-  );
-}
-
-/** The period, the export, and the switch that turns measuring on or off: on
- *  one line where there is room, and behind the filter button on a phone. */
-export function PerfToolbar(props: Readonly<ToolbarProps>) {
-  const { overview, window, onWindow, onSwitched } = props;
-  if (useBreakpoint() === 'base') {
-    return <CompactPerfToolbar {...props} />;
-  }
-  return (
-    <Row wrap gap={12} mt={8} mb={16} align="center">
-      <WindowChoice window={window} onWindow={onWindow} />
-      <Spacer />
-      <Row gap={16} align="center">
-        {overview ? <MeasuringSwitch overview={overview} onSwitched={onSwitched} /> : null}
-        <ExportButton window={window} />
-      </Row>
-    </Row>
   );
 }
