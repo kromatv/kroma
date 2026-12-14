@@ -5,7 +5,6 @@ import {
   Box,
   Button,
   Callout,
-  EmptyState,
   styles,
   Surface,
   type TableColumn,
@@ -16,6 +15,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ConsoleHeader } from '#admin/console-header.component';
 import { ConsoleToolbar } from '#admin/console-toolbar.component';
 import { type PageAction, PageActions } from '#admin/page-actions.component';
+import { EmptyNote } from '#admin/empty-note.component';
 import {
   useElementActions,
   usePipelinePause,
@@ -272,12 +272,9 @@ function TableEnd({ list }: Readonly<{ list: ElementList }>) {
 }
 
 function NoMatch() {
-  const t = useT();
   return (
     <Surface elevated pad="none" border="border" py={28}>
-      <EmptyState.Root size="sm" icon="inbox">
-        <EmptyState.Title>{t('pipeline.noMatch')}</EmptyState.Title>
-      </EmptyState.Root>
+      <EmptyNote size="sm" icon="inbox" title="pipeline.noMatch" />
     </Surface>
   );
 }

@@ -14,8 +14,8 @@ type Net = NonNullable<ModulePermissions['net']>;
 type Files = NonNullable<ModulePermissions['fs']>;
 
 interface Reach<T> {
-  read?: List<T>;
-  write?: List<T>;
+  read?: readonly T[] | null;
+  write?: readonly T[] | null;
 }
 
 const NO_NET: Net = {};

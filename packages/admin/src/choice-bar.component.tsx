@@ -71,7 +71,8 @@ function useChoices<T extends string>({ options, labels, counts, onChange }: Opt
 }
 
 /** One choice among a few: a segmented row where there is room for it, and a
- *  select on a phone, where the row would run off the screen. */
+ *  select on a phone, where the row would run off the screen. A choice with a
+ *  number in `counts` says it after its label. */
 export function ChoiceBar<T extends string>({
   label,
   value,

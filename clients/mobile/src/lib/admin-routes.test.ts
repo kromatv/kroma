@@ -12,6 +12,7 @@ const OWN_SCREENS: AdminPath[] = [
   '/admin/libraries',
   '/admin/logs',
   '/admin/modules',
+  '/admin/monitoring',
   '/admin/network',
   '/admin/notifications',
   '/admin/performance',
@@ -53,6 +54,35 @@ describe('adminDestination', () => {
     expect(adminDestination({ to: path }, SERVER)).toEqual({ kind: 'screen', href: path });
   });
 
+  it('opens a followed title and a request on their own screens', () => {
+    const title = adminDestination(
+      { to: '/admin/monitoring/$kind/$tmdbId', params: { kind: 'show', tmdbId: '1399' } },
+      SERVER,
+    );
+    const request = adminDestination({ to: '/admin/requests/$id', params: { id: 'r-4' } }, SERVER);
+
+    expect(title).toEqual({ kind: 'screen', href: '/admin/monitoring/show/1399' });
+    expect(request).toEqual({ kind: 'screen', href: '/admin/requests/r-4' });
+  });
+
+  it('carries the tab and view a link to the library names onto its screen', () => {
+    const library = adminDestination(
+      { to: '/admin/monitoring', search: { tab: 'requests', view: undefined } },
+      SERVER,
+    );
+
+    expect(library).toEqual({ kind: 'screen', href: '/admin/monitoring?tab=requests' });
+  });
+
+  it('opens an upcoming title on its discover screen', () => {
+    const upcoming = adminDestination(
+      { to: '/discover/$type/$tmdbId', params: { type: 'tv', tmdbId: '1399' } },
+      SERVER,
+    );
+
+    expect(upcoming).toEqual({ kind: 'screen', href: '/discover/tv/1399' });
+  });
+
   it('sends the step that sets a PIN to the profile lock screen', () => {
     const pin = adminDestination({ to: '/account', search: { pin: 'set' } }, SERVER);
 
@@ -69,9 +99,9 @@ describe('adminDestination', () => {
   });
 
   it('opens a console page the app does not draw on the server web page', () => {
-    const monitoring = adminDestination({ to: '/admin/monitoring' }, SERVER);
+    const store = adminDestination({ to: '/admin/store' }, SERVER);
 
-    expect(monitoring).toEqual({ kind: 'web', url: `${SERVER}/admin/monitoring` });
+    expect(store).toEqual({ kind: 'web', url: `${SERVER}/admin/store` });
   });
 
   it("opens a module's page on the app's module page screen", () => {
@@ -109,9 +139,9 @@ describe('pathDestination', () => {
   });
 
   it('opens any other address on the server web page', () => {
-    expect(pathDestination('/admin/monitoring?tab=wanted', SERVER, PAGES)).toEqual({
+    expect(pathDestination('/admin/store?tab=themes', SERVER, PAGES)).toEqual({
       kind: 'web',
-      url: `${SERVER}/admin/monitoring?tab=wanted`,
+      url: `${SERVER}/admin/store?tab=themes`,
     });
   });
 });

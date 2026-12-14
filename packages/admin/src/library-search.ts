@@ -26,3 +26,12 @@ export function librarySearchOf(params: unknown): LibrarySearch {
   const { tab = 'titles', view = 'all' } = LibrarySearchParams.parse(params);
   return { tab, view };
 }
+
+/** The address parameters of `search`, leaving out the tab and the view the
+ *  page opens on when it names none. */
+export function libraryParamsOf(search: LibrarySearch): z.infer<typeof LibrarySearchParams> {
+  return {
+    tab: search.tab === 'titles' ? undefined : search.tab,
+    view: search.view === 'all' ? undefined : search.view,
+  };
+}
