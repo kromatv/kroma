@@ -1,31 +1,85 @@
 import { ConsoleModalHosts, ConsoleProvider } from '@kromatv/admin';
 import { isAnyAdmin } from '@kromatv/module-sdk';
-import { activeTheme, ConfirmHost, color, Toaster, useStyleScope } from '@kromatv/ui/kit';
+import {
+  activeTheme,
+  BreakpointScope,
+  Box,
+  ConfirmHost,
+  color,
+  Divider,
+  styles,
+  Toaster,
+  useBreakpoint,
+  useStyleScope,
+  useStyles,
+} from '@kromatv/ui/kit';
 import { Redirect, Stack } from 'expo-router';
 import { useMemo } from 'react';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ConsoleSidebar } from '#mobile/components/console-sidebar.component';
 import { useMobileAdminPlatform } from '#mobile/lib/admin-platform.hook';
+import { ConsoleLayoutContext, useConsoleLayout } from '#mobile/lib/console-layout';
 import { AppModuleHost } from '#mobile/lib/modules/app-module-host.component';
 import { useClient, useSession } from '#mobile/lib/session';
 
-function Console() {
+export const unstable_settings = { initialRouteName: 'index' };
+
+function ConsoleStack() {
   const scope = useStyleScope();
+  const split = useConsoleLayout() === 'split';
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        animation: split ? 'none' : 'default',
+        contentStyle: { backgroundColor: color('bg', activeTheme(scope.theme)) },
+      }}
+    />
+  );
+}
+
+function useDetailInsets() {
+  const insets = useSafeAreaInsets();
+  const split = useConsoleLayout() === 'split';
+  return useMemo(() => (split ? { ...insets, left: 0 } : insets), [split, insets]);
+}
+
+function ConsoleFrame({ serverUrl }: Readonly<{ serverUrl: string }>) {
+  const s = useStyles(sDefinition);
+  const split = useConsoleLayout() === 'split';
+  const insets = useDetailInsets();
+  return (
+    <Box style={s.frame}>
+      {split ? (
+        <>
+          <ConsoleSidebar serverUrl={serverUrl} />
+          <Divider vertical />
+        </>
+      ) : null}
+      <SafeAreaInsetsContext value={insets}>
+        <BreakpointScope style={s.detail}>
+          <ConsoleStack />
+        </BreakpointScope>
+      </SafeAreaInsetsContext>
+    </Box>
+  );
+}
+
+function Console() {
   const insets = useSafeAreaInsets();
   const { user } = useSession();
   const client = useClient();
   const platform = useMobileAdminPlatform(client.baseUrl);
   const host = useMemo(() => ({ client, user, apiBase: client.baseUrl }), [client, user]);
+  const layout = useBreakpoint() === 'base' ? 'stack' : 'split';
   return (
     <ConsoleProvider host={host} platform={platform}>
-      <ConfirmHost>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: color('bg', activeTheme(scope.theme)) },
-          }}
-        />
-        <ConsoleModalHosts />
-      </ConfirmHost>
+      <ConsoleLayoutContext value={layout}>
+        <ConfirmHost>
+          <ConsoleFrame serverUrl={client.baseUrl} />
+          <ConsoleModalHosts />
+        </ConfirmHost>
+      </ConsoleLayoutContext>
       <Toaster
         position="bottom-center"
         inset={{ x: 16, top: insets.top + 16, bottom: insets.bottom + 16 }}
@@ -36,7 +90,9 @@ function Console() {
 
 /** The server console: its screens share one watch on the server's events, the
  *  console's dialogs, its questions and its notices, and the modules' own
- *  frontends, run in the app. An account with no admin right is sent back. */
+ *  frontends, run in the app. Where the window is regular its menu stands
+ *  beside the page shown, which follows the width of its own pane. An account
+ *  with no admin right is sent back. */
 export default function AdminLayout() {
   const { user } = useSession();
   if (!isAnyAdmin(user)) {
@@ -48,3 +104,8 @@ export default function AdminLayout() {
     </AppModuleHost>
   );
 }
+
+const sDefinition = styles({
+  frame: { flex: 1, row: true },
+  detail: { flex: 1, minW: 0 },
+});

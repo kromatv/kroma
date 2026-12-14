@@ -8,7 +8,12 @@ import { type StyleScope, sharedStyle, useStyleScope } from '#ui/core';
 import { Children, isValidElement, type ReactNode, useMemo } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
-import { delegateOf, Focusable, type FocusableProps } from '#ui/components/atoms/focusable';
+import {
+  delegateOf,
+  Focusable,
+  type FocusableProps,
+  type FocusCurrent,
+} from '#ui/components/atoms/focusable';
 import { useFrostCoat } from '#ui/components/atoms/frost';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { IconWell, type IconWellSize } from '#ui/components/atoms/icon-well';
@@ -88,6 +93,8 @@ interface ListRowRootProps extends Omit<FocusableProps, 'children' | 'style' | '
    *  pressable row with no <ListRow.Trailing>. Set false for a row that acts in
    *  place: a choice, a toggle, anything that goes nowhere. */
   chevron?: boolean;
+  /** The page or step being shown: announced as current, washed like `selected`, and where a D-pad lands. */
+  current?: FocusCurrent;
   /** The row's parts. Only a DIRECT <ListRow.Leading> or <ListRow.Trailing>
    *  child is sorted into its slot, so those two may be written anywhere;
    *  everything else is the middle column, in the order it was written. The
@@ -96,6 +103,17 @@ interface ListRowRootProps extends Omit<FocusableProps, 'children' | 'style' | '
    *  children are the parts. */
   children?: ReactNode;
   style?: StyleProp<ViewStyle>;
+}
+
+interface Marks {
+  selected?: boolean;
+  current?: FocusCurrent;
+  preferred?: boolean;
+}
+
+function shownMark({ selected, current, preferred }: Readonly<Marks>) {
+  const shown = current !== undefined;
+  return { lit: selected ?? shown, preferred: preferred ?? shown };
 }
 
 function Root({
@@ -110,6 +128,7 @@ function Root({
   href,
   role,
   selected,
+  current,
   style,
   ...focusProps
 }: Readonly<ListRowRootProps>) {
@@ -134,7 +153,7 @@ function Root({
   // The row only CLAIMS a selection where the caller gave it one: a plain
   // settings row that announced `selected: false` would be reported as one
   // option among several by every screen reader that walked it.
-  const lit = selected ?? false;
+  const { lit, preferred } = shownMark({ selected, current, preferred: focusProps.preferred });
   const slots = listRowVariants({ size: shell, standalone, ground, pressable, selected: lit });
   const ctx = useMemo(() => ({ size: shell, metrics, slots }), [shell, metrics, slots]);
 
@@ -152,6 +171,8 @@ function Root({
         // announce as one and then refuse to activate.
         role={role ?? (pressable || href !== undefined ? undefined : 'none')}
         selected={selected}
+        current={current}
+        preferred={preferred}
         label={label ?? nameOf(at.content)}
         // A row of its own may grow a little; a member of a group may not. The
         // group is one card and the row is flush with the edge that clips it, so

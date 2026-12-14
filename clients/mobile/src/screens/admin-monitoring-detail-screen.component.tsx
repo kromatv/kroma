@@ -9,7 +9,7 @@ export default function AdminMonitoringDetail() {
     return <Redirect href="/admin/monitoring" />;
   }
   return (
-    <ConsoleScreen>
+    <ConsoleScreen level="detail">
       <MonitoringDetailScreen {...title} />
     </ConsoleScreen>
   );

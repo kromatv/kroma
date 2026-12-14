@@ -1,1 +1,1 @@
-export { default } from '../../../screens/admin-console-screen.tsx';
+export { default } from '../../../screens/admin-console-screen.component.tsx';
