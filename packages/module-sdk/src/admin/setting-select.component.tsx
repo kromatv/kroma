@@ -1,7 +1,8 @@
 import type { OptionNames } from '@kromatv/client/admin';
-import { countryName, langTagName } from '@kromatv/core';
+import { countryName } from '@kromatv/core';
 import { useLocale, useT } from '@kromatv/ui';
 import { Select } from '@kromatv/ui/kit';
+import { langTagName } from './lang-tag-name';
 
 interface Named {
   value: string;
