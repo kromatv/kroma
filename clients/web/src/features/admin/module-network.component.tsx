@@ -1,10 +1,9 @@
+import { FlowTable, NetworkDestinations } from '@kromatv/admin';
 import { UNDECLARED_RULE } from '@kromatv/client/network';
 import { useT } from '@kromatv/ui';
 import { Box, Callout, Text } from '@kromatv/ui/kit';
 import { usePoll } from '#web/features/admin/hooks';
 import { Label } from '#web/features/admin/module-detail-sections.component';
-import { NetworkDestinations } from '#web/features/admin/network-destinations.component';
-import { FlowTable } from '#web/features/admin/network-flow-table.component';
 import { useAuth } from '#web/shared/lib/auth';
 
 const RECENT = 20;

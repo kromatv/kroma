@@ -12,7 +12,7 @@ import {
   useCommandQuery,
   useCommands,
 } from '#web/shared/lib/command-menu';
-import { useDebouncedValue } from '#web/shared/lib/use-debounced-value.hook';
+import { useDebouncedValue } from '@kromatv/core/react';
 import { useWatched } from '#web/shared/lib/watched';
 
 const DEBOUNCE_MS = 180;

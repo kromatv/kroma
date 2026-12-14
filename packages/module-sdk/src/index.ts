@@ -22,6 +22,7 @@ export {
   useEnabledEngines,
   useModuleEnabled,
   useModuleEnabledCheck,
+  useModules,
 } from './admin/engines';
 export { FieldForm } from './admin/field-form.component';
 export { isAnyAdmin, useAsyncAction, useCap, useFetch, usePoll } from './admin/hooks';

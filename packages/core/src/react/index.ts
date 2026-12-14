@@ -10,6 +10,7 @@ export type { CreateKidsHost } from './create-kids.hook';
 export { useCreateKids } from './create-kids.hook';
 export type { KidsCountry } from './kids-country.hook';
 export { useKidsCountry } from './kids-country.hook';
+export { useDebouncedValue } from './debounced-value.hook';
 export type { DeviceKids, DeviceKidsHost } from './device-kids.hook';
 export { useDeviceKids } from './device-kids.hook';
 export type {
