@@ -1,6 +1,6 @@
 import type { HistoryBucket } from '@kromatv/client/admin';
 import { useFormat, useT } from '@kromatv/ui';
-import { Chart, type ChartPoint, type ColorValue } from '@kromatv/ui/kit';
+import { Box, Chart, type ChartPoint, type ColorValue } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { KIND_SERIES } from '#admin/chart-palette';
 
@@ -8,6 +8,7 @@ const DEFAULT_STEP_SEC = 3;
 
 const METRICS_HEIGHT = 208;
 const HISTORY_HEIGHT = 256;
+const NEWEST_LABEL_HANG = 24;
 
 export interface MetricsSeries {
   field: string;
@@ -37,15 +38,7 @@ function samplesOf(
   });
 }
 
-export function MetricsChart({
-  series,
-  max,
-  formatValue,
-  label,
-  footer,
-  startedAtSec,
-  stepSec = DEFAULT_STEP_SEC,
-}: Readonly<{
+interface MetricsChartProps {
   series: MetricsSeries[];
   max: number;
   formatValue: (value: number) => string;
@@ -53,33 +46,50 @@ export function MetricsChart({
   footer?: ReactNode;
   startedAtSec?: number;
   stepSec?: number;
-}>) {
-  const fmt = useFormat();
+}
+
+type MetricsSamplesProps = Pick<MetricsChartProps, 'series' | 'startedAtSec' | 'stepSec'>;
+
+function metricsSamples(
+  { series, startedAtSec, stepSec = DEFAULT_STEP_SEC }: MetricsSamplesProps,
+  nameAt: (ms: number) => string,
+): ChartPoint[] {
   const count = Math.max(0, ...series.map((one) => one.data.length));
+  return samplesOf(series, sampleTimes(count, stepSec, startedAtSec), nameAt);
+}
+
+function marksOf(series: readonly MetricsSeries[]): ReactNode[] {
+  return series.map((one) =>
+    one.fill ? (
+      <Chart.Area key={one.field} series={one.field} label={one.label} color={one.color} />
+    ) : (
+      <Chart.Line key={one.field} series={one.field} label={one.label} color={one.color} />
+    ),
+  );
+}
+
+export function MetricsChart({ footer, ...plot }: Readonly<MetricsChartProps>) {
+  const fmt = useFormat();
   return (
-    <Chart.Root
-      data={samplesOf(series, sampleTimes(count, stepSec, startedAtSec), fmt.elapsed)}
-      x="at"
-      height={METRICS_HEIGHT}
-      min={0}
-      max={max}
-      format={formatValue}
-      label={label}
-    >
-      <Chart.Grid />
-      {series.map((one) =>
-        one.fill ? (
-          <Chart.Area key={one.field} series={one.field} label={one.label} color={one.color} />
-        ) : (
-          <Chart.Line key={one.field} series={one.field} label={one.label} color={one.color} />
-        ),
-      )}
-      <Chart.Axis edge="left" />
-      <Chart.Axis edge="bottom" />
-      <Chart.Tooltip />
-      <Chart.Legend />
-      {footer ? <Chart.Footer>{footer}</Chart.Footer> : null}
-    </Chart.Root>
+    <Box pe={{ base: NEWEST_LABEL_HANG, md: 0 }}>
+      <Chart.Root
+        data={metricsSamples(plot, fmt.elapsed)}
+        x="at"
+        height={METRICS_HEIGHT}
+        min={0}
+        max={plot.max}
+        format={plot.formatValue}
+        label={plot.label}
+      >
+        <Chart.Grid />
+        {marksOf(plot.series)}
+        <Chart.Axis edge="left" />
+        <Chart.Axis edge="bottom" />
+        <Chart.Tooltip />
+        <Chart.Legend />
+        {footer ? <Chart.Footer>{footer}</Chart.Footer> : null}
+      </Chart.Root>
+    </Box>
   );
 }
 
