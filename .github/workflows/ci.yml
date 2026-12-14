@@ -326,7 +326,7 @@ jobs:
       # and written from main.
       - name: Install ccache
         run: |
-          sudo apt-get update -q
+          sudo apt-get update -q || echo "::warning::apt-get update could not refresh every source; installing from what it fetched"
           sudo apt-get install -y -q --no-install-recommends ccache
       - name: Restore the compiler cache
         id: ccache
