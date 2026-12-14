@@ -87,7 +87,7 @@ function Button({
   const shell = size ?? group.size ?? entryDefaults.size;
   const s = buttonVariants({ variant, size: shell, block, active }, { disabled });
   const corner = cornerOf(radius, scope);
-  const frost = useFrostCoat([s.root, corner, style], {
+  const frost = useFrostCoat([s.root, corner, group.style, style], {
     on: FROSTED.has(variant) || (disabled && !UNFILLED.has(variant)),
   });
   const box = [frost.style, corner, group.style, style];

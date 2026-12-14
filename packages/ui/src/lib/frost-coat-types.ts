@@ -2,8 +2,10 @@ import type { ReactNode } from 'react';
 import type { FrostLayer } from './gl-frost/context';
 import type { ViewStyle } from 'react-native';
 
-/** The two halves of a frost. Spread `style` onto the surface's own style list
- *  and render `layer` as its first child; exactly one of them is ever set. */
+/** The two halves of a frost. Spread `style` onto the surface's own style list,
+ *  after its border, and render `layer` as its first child. A browser sets only
+ *  `style`; a native blur sets `layer`, and `style` too when the layer redraws
+ *  the surface's border above itself. */
 export interface FrostCoat {
   style: ViewStyle | null;
   layer: ReactNode;
