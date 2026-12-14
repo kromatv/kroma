@@ -23,7 +23,7 @@ export function SettingSelect({
   label: string;
   value: string;
   options: string[];
-  names?: OptionNames | undefined;
+  names?: OptionNames;
   onChange: (v: string) => void;
 }>) {
   const all = value && !options.includes(value) ? [value, ...options] : options;
