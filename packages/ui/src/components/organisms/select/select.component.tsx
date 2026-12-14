@@ -11,7 +11,7 @@ import { Box } from '#ui/components/atoms/box';
 import { Focusable, type FocusableProps } from '#ui/components/atoms/focusable';
 import { Icon } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
-import { sv } from '#ui/core';
+import { sv, type Variant } from '#ui/core';
 import { bySize, CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
 import {
   SelectContext,
@@ -40,6 +40,9 @@ import type { SelectPresentation } from './select-surface';
 
 // The trigger IS a field: same well, same metrics table, so a select and an
 // entry on one row are the same shape and height (see lib/field-shell).
+const PLAIN_INSET = 10;
+const PLAIN_GAP = 4;
+
 const triggerVariants = sv({
   slots: {
     root: {
@@ -53,6 +56,17 @@ const triggerVariants = sv({
     ink: { shrink: 1 },
   },
   variants: {
+    variant: {
+      field: {},
+      plain: {
+        root: {
+          bg: 'transparent',
+          borderColor: 'transparent',
+          _hover: { bg: 'tint/10' },
+          _press: { bg: 'tint/18' },
+        },
+      },
+    },
     size: bySize((m) => ({
       root: { gap: m.gap, px: m.px, py: m.py, radius: m.radius, minH: m.line },
       ink: { fontSize: m.fontSize, lineHeight: m.line },
@@ -61,8 +75,14 @@ const triggerVariants = sv({
     filled: { true: { ink: { color: 'text' } }, false: { ink: { color: 'textDim' } } },
     block: { true: { root: { self: 'stretch' } } },
   },
-  defaults: { size: 'md', invalid: false, filled: false, block: false },
+  compound: [
+    { when: { variant: 'plain' }, style: { root: { px: PLAIN_INSET, gap: PLAIN_GAP } } },
+    { when: { variant: 'plain', filled: true }, style: { ink: { color: 'textMuted' } } },
+  ],
+  defaults: { variant: 'field', size: 'md', invalid: false, filled: false, block: false },
 });
+
+type SelectTriggerVariant = Variant<typeof triggerVariants, 'variant'>;
 
 interface SelectRootBase {
   open?: boolean;
@@ -150,6 +170,10 @@ interface SelectTriggerProps extends Omit<
   FocusableProps,
   'children' | 'sv' | 'vars' | 'role' | 'label' | 'expanded' | 'disabled' | 'onPress' | 'style'
 > {
+  /** `field` (the default) wears the control shell's well, beside the entries
+   *  of a form; `plain` is the value at the end of a list row: no well, no
+   *  edge, the pick in a quieter ink, the same height and focus ring. */
+  variant?: SelectTriggerVariant;
   /** The control shell's size; see <TextField>. */
   size?: ControlSize;
   invalid?: boolean;
@@ -162,6 +186,7 @@ interface SelectTriggerProps extends Omit<
 }
 
 function Trigger({
+  variant = 'field',
   size,
   invalid = false,
   block = false,
@@ -182,7 +207,7 @@ function Trigger({
       disabled={disabled}
       onPress={trigger}
       sv={triggerVariants}
-      vars={{ size: shell, invalid, filled: picked.length > 0, block }}
+      vars={{ variant, size: shell, invalid, filled: picked.length > 0, block }}
       style={style}
     >
       {(state) => (
@@ -241,5 +266,6 @@ export type {
   SelectRootProps,
   SelectSingleRootProps,
   SelectTriggerProps,
+  SelectTriggerVariant,
 };
 export { Select, triggerVariants as selectTriggerVariants };

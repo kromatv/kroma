@@ -201,6 +201,7 @@ export type {
   SelectOption,
   SelectRootProps,
   SelectTriggerProps,
+  SelectTriggerVariant,
   SelectValueDetails,
 } from './select';
 export { Select, selectTriggerVariants } from './select';

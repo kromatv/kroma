@@ -1,5 +1,6 @@
 import { Field } from '@kromatv/ui/kit';
 import { useState } from 'react';
+import { INLINE_FIELD_WIDTH } from './setting-widths';
 
 export function EditableText({
   label,
@@ -13,9 +14,8 @@ export function EditableText({
     setV(value);
   }
   return (
-    <Field.Root label={label} hideLabel value={v} onValueChange={setV}>
+    <Field.Root label={label} hideLabel value={v} onValueChange={setV} w={INLINE_FIELD_WIDTH}>
       <Field.Input
-        minW={200}
         onBlur={() => {
           if (v !== value) {
             onCommit(v);

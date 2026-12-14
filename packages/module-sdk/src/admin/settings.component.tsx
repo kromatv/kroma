@@ -9,9 +9,9 @@ import { useT } from '@kromatv/ui';
 import {
   Box,
   CardSkeleton,
-  Divider,
+  ListRow,
   PageHeader,
-  Surface,
+  Section,
   Text,
   useStableCallback,
 } from '@kromatv/ui/kit';
@@ -41,6 +41,25 @@ export function SettingsView(props: Readonly<SettingsViewProps>) {
 
 const SAVED_MS = 1500;
 
+function GroupSection({
+  group,
+  onChange,
+}: Readonly<{ group: SettingGroup; onChange: (key: string, v: unknown) => void }>) {
+  return (
+    <Section.Root>
+      <Section.Header>
+        <Section.Title>{group.title}</Section.Title>
+      </Section.Header>
+      <ListRow.Group>
+        {group.rows.map((r) => (
+          <Row key={r.key} row={r} onChange={onChange} />
+        ))}
+      </ListRow.Group>
+      {group.desc ? <Section.Footer>{group.desc}</Section.Footer> : null}
+    </Section.Root>
+  );
+}
+
 function useSavedNotice() {
   const [saved, setSaved] = useState(false);
   useEffect(() => {
@@ -53,17 +72,36 @@ function useSavedNotice() {
   return { saved, markSaved: () => setSaved(true) };
 }
 
-function SettingsViewInner({ view, titleKey, subtitleKey, embedded }: Readonly<SettingsViewProps>) {
+function SettingsHeader({
+  titleKey,
+  subtitleKey,
+  saved,
+}: Readonly<{ titleKey: MessageKey; subtitleKey: MessageKey; saved: boolean }>) {
   const t = useT();
+  return (
+    <PageHeader.Root>
+      <PageHeader.Title>{t(titleKey)}</PageHeader.Title>
+      <PageHeader.Subtitle>{t(subtitleKey)}</PageHeader.Subtitle>
+      {saved ? (
+        <PageHeader.Actions>
+          <Text variant="meta" color="success">
+            {t('admin.saved')}
+          </Text>
+        </PageHeader.Actions>
+      ) : null}
+    </PageHeader.Root>
+  );
+}
+
+function useSettingGroups(view: string, onSaved: () => void) {
   const { client } = useAdminHost();
   // `null` is "not answered yet"; an empty array is a view with no groups.
   const [groups, setGroups] = useState<SettingGroup[] | null>(null);
   const [failed, setFailed] = useState<{
     error: unknown;
-    view: typeof view;
+    view: string;
     attempt: number;
   } | null>(null);
-  const { saved, markSaved } = useSavedNotice();
 
   // One fetch, reused as the retry: a view that failed offers to ask again
   // rather than stranding the page on an empty panel.
@@ -84,17 +122,23 @@ function SettingsViewInner({ view, titleKey, subtitleKey, embedded }: Readonly<S
     setGroups((gs) => (gs ? applySetting(gs, key, value) : gs));
     client.admin
       .updateSettings({ [key]: value })
-      .then(markSaved)
+      .then(onSaved)
       .catch(() => undefined);
   });
 
   const failure = failed?.view === view && failed.attempt === attempt ? failed : null;
+  return { groups, failure, set, retry: () => setAttempt((n) => n + 1) };
+}
+
+function SettingsViewInner({ view, titleKey, subtitleKey, embedded }: Readonly<SettingsViewProps>) {
+  const { saved, markSaved } = useSavedNotice();
+  const { groups, failure, set, retry } = useSettingGroups(view, markSaved);
 
   // Before the first answer there is nothing to show and nothing to claim: an
   // empty page would read as a settings view with no settings in it.
   if (!groups) {
     if (failure) {
-      return <ModuleFailed error={failure.error} retry={() => setAttempt((n) => n + 1)} />;
+      return <ModuleFailed error={failure.error} retry={retry} />;
     }
     return embedded ? <CardSkeleton fields={3} /> : <ModuleLoading panels={2} />;
   }
@@ -102,37 +146,11 @@ function SettingsViewInner({ view, titleKey, subtitleKey, embedded }: Readonly<S
   return (
     <Box gap={embedded ? 0 : 24}>
       {embedded ? null : (
-        <PageHeader.Root>
-          <PageHeader.Title>{t(titleKey)}</PageHeader.Title>
-          <PageHeader.Subtitle>{t(subtitleKey)}</PageHeader.Subtitle>
-          {saved ? (
-            <PageHeader.Actions>
-              <Text variant="meta" color="success">
-                {t('admin.saved')}
-              </Text>
-            </PageHeader.Actions>
-          ) : null}
-        </PageHeader.Root>
+        <SettingsHeader titleKey={titleKey} subtitleKey={subtitleKey} saved={saved} />
       )}
-      <Box gap={22}>
+      <Box gap={28}>
         {groups.map((g) => (
-          <Surface key={g.title} pad="none" overflow="hidden">
-            <Box px={22} py={17} gap={3}>
-              <Text variant="h2">{g.title}</Text>
-              {g.desc ? (
-                <Text variant="meta" color="textDim">
-                  {g.desc}
-                </Text>
-              ) : null}
-            </Box>
-            <Divider spacing={0} />
-            {g.rows.map((r, i) => (
-              <Box key={r.key}>
-                {i > 0 ? <Divider spacing={0} /> : null}
-                <Row row={r} onChange={set} />
-              </Box>
-            ))}
-          </Surface>
+          <GroupSection key={g.title} group={g} onChange={set} />
         ))}
       </Box>
     </Box>

@@ -7,10 +7,10 @@
 import type { SettingGroup } from '@kromatv/client/admin';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
-import { windowWidth } from '@kromatv/ui/testing';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { createInputTestHost, rowHolding, windowWidth } from '@kromatv/ui/testing';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminHostProvider } from './context';
 import { SettingsView } from './settings.component';
 
@@ -26,6 +26,8 @@ const group = (rows: Partial<SettingGroup['rows'][number]>[]): SettingGroup =>
       ...r,
     })),
   }) as SettingGroup;
+
+const inputHost = createInputTestHost();
 
 function mount(
   groups: SettingGroup[],
@@ -49,7 +51,7 @@ function mount(
       </I18nProvider>
     </KitProvider>
   );
-  const view = render(
+  const view = inputHost.render(
     <SettingsView
       view="general"
       titleKey={'admin.serverSettings' as never}
@@ -177,6 +179,14 @@ const secretField = (container: HTMLElement) =>
 // pasted key does not survive in the page, and that walking past the field
 // cannot erase a working one.
 describe('secret rows', () => {
+  beforeEach(() => {
+    windowWidth(1200);
+  });
+
+  afterEach(() => {
+    windowWidth(0);
+  });
+
   it('says whether a key is stored, without showing it', async () => {
     const { container } = mount([secret(true)]);
     await waitFor(() => expect(container.textContent).toContain('Auth key'));
@@ -289,6 +299,14 @@ describe('select rows', () => {
 const textField = (container: HTMLElement) => container.querySelector('input') as HTMLInputElement;
 
 describe('text rows', () => {
+  beforeEach(() => {
+    windowWidth(1200);
+  });
+
+  afterEach(() => {
+    windowWidth(0);
+  });
+
   const name = group([{ kind: 'text', value: 'kroma', label: 'Server name' }]);
 
   it('commits what was typed when the textField is left', async () => {
@@ -394,22 +412,18 @@ describe('failures', () => {
   });
 });
 
-function directionAround(control: HTMLElement): string {
-  return control.parentElement ? getComputedStyle(control.parentElement).flexDirection : '';
-}
-
 describe('row layout', () => {
   afterEach(() => {
     windowWidth(0);
   });
 
-  it('lays a select under its label on a phone', async () => {
-    windowWidth(390);
+  it.each([390, 1200])('keeps a select beside its label %ipx wide', async (width) => {
+    windowWidth(width);
 
     mount([language(['fr', 'en'])]);
     const control = await screen.findByRole('combobox');
 
-    expect(directionAround(control)).toBe('column');
+    expect(rowHolding(control, 'Language')).not.toBeNull();
   });
 
   it('keeps a toggle beside its label on a phone', async () => {
@@ -418,15 +432,118 @@ describe('row layout', () => {
     mount([group([{ label: 'Scan', kind: 'toggle', value: true }])]);
     const control = await screen.findByRole('switch', { name: 'Scan' });
 
-    expect(directionAround(control)).toBe('row');
+    expect(rowHolding(control, 'Scan')).not.toBeNull();
   });
 
-  it('keeps a select beside its label at desk width', async () => {
-    windowWidth(1200);
+  it('heads each group above its card and says what it is for under it', async () => {
+    mount([{ ...group([{ label: 'Scan', kind: 'toggle', value: true }]), desc: 'How scans run' }]);
+    const control = await screen.findByRole('switch', { name: 'Scan' });
 
-    mount([language(['fr', 'en'])]);
-    const control = await screen.findByRole('combobox');
+    const heading = screen.getByRole('heading', { name: 'General' });
+    const footer = screen.getByText('How scans run');
+    expect(
+      heading.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(control.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
 
-    expect(directionAround(control)).toBe('row');
+async function sheetTitled(label: string): Promise<HTMLElement> {
+  const sheet = await screen.findByRole('dialog', { name: label });
+  inputHost.clearPressGuard();
+  return sheet;
+}
+
+describe('on a compact width', () => {
+  beforeEach(() => {
+    windowWidth(390);
+  });
+
+  afterEach(() => {
+    windowWidth(0);
+    inputHost.clearInputHolds();
+    inputHost.clearPressGuard();
+  });
+
+  const name = group([
+    { kind: 'text', value: 'kroma', label: 'Server name', desc: 'Seen by guests' },
+  ]);
+
+  it('reads a text setting on its line, with no field in the way', async () => {
+    const { container } = mount([name]);
+
+    const line = await screen.findByRole('button', { name: 'Server name: kroma' });
+
+    expect(line.textContent).toContain('kroma');
+    expect(container.querySelector('input')).toBeNull();
+  });
+
+  it('says an empty text setting is not set', async () => {
+    mount([group([{ kind: 'text', value: '', label: 'Public address' }])]);
+
+    expect(await screen.findByRole('button', { name: 'Public address: Not set' })).toBeTruthy();
+  });
+
+  it('edits it in a sheet titled with its label, and saves what was typed', async () => {
+    const { admin } = mount([name]);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Server name: kroma' }));
+    const sheet = await sheetTitled('Server name');
+    expect(sheet.textContent).toContain('Seen by guests');
+    fireEvent.change(within(sheet).getByRole('textbox'), {
+      target: { value: 'salon' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(admin.updateSettings).toHaveBeenCalledWith({ k0: 'salon' }));
+  });
+
+  it('sends nothing when the sheet is cancelled', async () => {
+    const { admin } = mount([name]);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Server name: kroma' }));
+    const sheet = await sheetTitled('Server name');
+    fireEvent.change(within(sheet).getByRole('textbox'), {
+      target: { value: 'salon' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(admin.updateSettings).not.toHaveBeenCalled();
+  });
+
+  it('never shows a stored key, only that one is set', async () => {
+    mount([secret(true)]);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Auth key: Configured' }));
+    const sheet = await sheetTitled('Auth key');
+
+    expect(within(sheet).getByRole('textbox')).toHaveProperty('value', '');
+  });
+
+  it('saves a pasted key from the sheet and keeps it out of the page', async () => {
+    const { container, admin } = mount([secret(false)]);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Auth key: Not set' }));
+    const sheet = await sheetTitled('Auth key');
+    fireEvent.change(within(sheet).getByRole('textbox'), {
+      target: { value: '-----BEGIN PRIVATE KEY-----' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(admin.updateSettings).toHaveBeenCalledWith({ k0: '-----BEGIN PRIVATE KEY-----' }),
+    );
+    expect(await screen.findByRole('button', { name: 'Auth key: Configured' })).toBeTruthy();
+    expect(container.textContent).not.toContain('BEGIN PRIVATE KEY');
+  });
+
+  it('clears a stored key from its sheet', async () => {
+    const { admin } = mount([secret(true)]);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Auth key: Configured' }));
+    await sheetTitled('Auth key');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+
+    await waitFor(() => expect(admin.updateSettings).toHaveBeenCalledWith({ k0: '' }));
   });
 });

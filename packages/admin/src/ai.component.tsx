@@ -1,4 +1,4 @@
-import { Denied, useCap } from '@kromatv/module-sdk';
+import { Denied, SettingHint, useCap } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import {
   Badge,
@@ -41,11 +41,9 @@ function AiHeader({ enabled }: Readonly<{ enabled: boolean }>) {
 function EnableText() {
   const t = useT();
   return (
-    <Box grow={1} shrink={1} minW={0}>
+    <Box grow={1} shrink={1} minW={0} gap={2}>
       <Text variant="label">{t('admin.aiEnabled')}</Text>
-      <Text variant="meta" color="textDim" mt={2}>
-        {t('admin.aiEnabledHint')}
-      </Text>
+      <SettingHint text={t('admin.aiEnabledHint')} />
     </Box>
   );
 }

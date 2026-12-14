@@ -5,14 +5,24 @@ import type {
   MonitorPreset,
 } from '@kromatv/client/monitoring';
 import type { RequestKind } from '@kromatv/client/requests';
+import { SettingLine } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Button, Callout, Divider, Row, Surface, Switch, useConfirm } from '@kromatv/ui/kit';
+import {
+  Box,
+  Button,
+  Callout,
+  ListRow,
+  Row,
+  Switch,
+  Text,
+  useConfirm,
+  useControlMetrics,
+} from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { isSpecials } from '#admin/monitoring-model';
 import {
   AvailabilitySelect,
   PresetSelect,
-  SettingRow,
   SpecialsSwitch,
   usePresetLabel,
 } from '#admin/monitoring-options';
@@ -50,14 +60,10 @@ export function MonitoringSettings({ kind, monitored, ...rest }: Readonly<Settin
   if (!monitored) {
     return <NotFollowed {...rest} />;
   }
-  return (
-    <Surface pad="none" radius="xl" border="border" overflow="hidden">
-      {kind === 'show' ? (
-        <ShowSettings monitored={monitored} {...rest} />
-      ) : (
-        <MovieSettings monitored={monitored} {...rest} />
-      )}
-    </Surface>
+  return kind === 'show' ? (
+    <ShowSettings monitored={monitored} {...rest} />
+  ) : (
+    <MovieSettings monitored={monitored} {...rest} />
   );
 }
 
@@ -92,9 +98,18 @@ function usePresetApply({ specials, onMonitor }: Pick<PresetProps, 'specials' | 
 function PresetApply({ specials, busy, onMonitor }: Readonly<PresetProps>) {
   const t = useT();
   const { preset, setPreset, apply } = usePresetApply({ specials, onMonitor });
+  const metrics = useControlMetrics();
   return (
-    <SettingRow label={t('monitoring.presetApply')} block>
-      <Row gap={8} align="center" justify="flex-end" wrap>
+    <Box
+      row={{ base: false, md: true }}
+      align={{ base: 'stretch', md: 'center' }}
+      justify="space-between"
+      gap={{ base: 10, md: 20 }}
+      px={metrics.px}
+      py={metrics.py}
+    >
+      <Text variant="label">{t('monitoring.presetApply')}</Text>
+      <Row gap={8} align="center" justify="flex-end">
         <Box flex minW={160} maxW={230}>
           <PresetSelect value={preset} onChange={setPreset} disabled={busy} />
         </Box>
@@ -107,7 +122,7 @@ function PresetApply({ specials, busy, onMonitor }: Readonly<PresetProps>) {
           disabled={preset === null}
         />
       </Row>
-    </SettingRow>
+    </Box>
   );
 }
 
@@ -115,25 +130,23 @@ function ShowSettings({ monitored, busy, onMonitor }: Readonly<FollowedProps>) {
   const t = useT();
   const [specials, setSpecials] = useState(monitored.seasons.some(isSpecials));
   return (
-    <>
+    <ListRow.Group>
       <PresetApply specials={specials} busy={busy} onMonitor={onMonitor} />
-      <Divider spacing={0} />
       <SpecialsSwitch
         checked={specials}
         onChange={setSpecials}
         hint={t('monitoring.specialsHint')}
         disabled={busy}
       />
-      <Divider spacing={0} />
-      <SettingRow label={t('monitoring.newSeasons')}>
+      <SettingLine label={t('monitoring.newSeasons')}>
         <Switch
           checked={monitored.monitorNewSeasons}
           onCheckedChange={(next) => onMonitor({ monitorNewSeasons: next })}
           label={t('monitoring.newSeasons')}
           disabled={busy}
         />
-      </SettingRow>
-    </>
+      </SettingLine>
+    </ListRow.Group>
   );
 }
 
@@ -141,8 +154,10 @@ function MovieSettings({ monitored, busy, onMonitor }: Readonly<FollowedProps>) 
   const t = useT();
   const pick = (minAvailability: MinAvailability) => onMonitor({ minAvailability });
   return (
-    <SettingRow label={t('monitoring.minAvailability')} block>
-      <AvailabilitySelect value={monitored.minAvailability} onChange={pick} disabled={busy} />
-    </SettingRow>
+    <ListRow.Group>
+      <SettingLine label={t('monitoring.minAvailability')}>
+        <AvailabilitySelect value={monitored.minAvailability} onChange={pick} disabled={busy} />
+      </SettingLine>
+    </ListRow.Group>
   );
 }

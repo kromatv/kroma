@@ -80,6 +80,17 @@ export function windowWidth(px: number): void {
   win.dispatchEvent(new Event('resize'));
 }
 
+/** The nearest ancestor of `node` laid out as a row whose text holds `text`:
+ * the line a control shares with its label, or `null` when they are stacked. */
+export function rowHolding(node: Element, text: string): HTMLElement | null {
+  for (let at = node.parentElement; at; at = at.parentElement) {
+    if (declared(at, 'flex-direction') === 'row' && at.textContent?.includes(text)) {
+      return at;
+    }
+  }
+  return null;
+}
+
 /** Wrap a tree in the same navigator and locale a real screen runs inside.
  * English, because an assertion reads better against the words in the test. */
 export function onScreen(ui: ReactElement, options?: { remote?: boolean }): ReactElement {

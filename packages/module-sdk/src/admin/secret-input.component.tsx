@@ -1,13 +1,13 @@
 import { useT } from '@kromatv/ui';
-import { Box, Field, Focusable, Text } from '@kromatv/ui/kit';
+import { Box, Focusable, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
+import { SecretField } from './secret-field.component';
+import { INLINE_FIELD_WIDTH } from './setting-widths';
 
 // A write-only credential: starts empty every time, since the server never
 // sends a stored secret back, and blur commits only a non-empty value so
 // leaving the field alone can never wipe a working key by accident. Removing
-// one is the Clear button's job. `masked` picks the shape the credential
-// wants: one hidden line for a password, a wrapping box for a PEM key or a
-// service-account JSON.
+// one is the Clear button's job.
 export function SecretInput({
   configured,
   masked,
@@ -22,27 +22,17 @@ export function SecretInput({
     onCommit(v);
     setV('');
   };
-  const placeholder = configured ? t('admin.secretReplace') : undefined;
   return (
-    <Box align="flex-end" gap={6}>
-      <Field.Root
-        label={t(configured ? 'admin.secretReplace' : 'admin.secretUnset')}
-        hideLabel
-        value={v}
-        onValueChange={setV}
-      >
-        {masked ? (
-          <Field.Input
-            type="password"
-            autoComplete="off"
-            placeholder={placeholder}
-            minW={280}
-            onBlur={commit}
-          />
-        ) : (
-          <Field.Textarea rows={3} placeholder={placeholder} minW={280} onBlur={commit} />
-        )}
-      </Field.Root>
+    <Box align="flex-end" gap={6} w={INLINE_FIELD_WIDTH}>
+      <Box self="stretch">
+        <SecretField
+          configured={configured}
+          masked={masked}
+          value={v}
+          onValueChange={setV}
+          onBlur={commit}
+        />
+      </Box>
       <Box row align="center" gap={10}>
         <Text variant="overline" color={configured ? 'success' : 'text/30'}>
           {configured ? t('admin.secretSet') : t('admin.secretUnset')}

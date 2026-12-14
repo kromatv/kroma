@@ -1,10 +1,12 @@
 import type { UpdateStatus } from '@kromatv/client/admin';
 import { useT } from '@kromatv/ui';
+import { SettingLine } from '@kromatv/module-sdk';
 import {
   Badge,
   Box,
   Button,
   Icon,
+  ListRow,
   Row,
   Section,
   Surface,
@@ -12,7 +14,6 @@ import {
   Text,
   useBreakpoint,
 } from '@kromatv/ui/kit';
-import type { ReactNode } from 'react';
 import { Linking } from 'react-native';
 
 type Channel = UpdateStatus['channel'];
@@ -93,38 +94,6 @@ function Channels(choice: Readonly<ChannelChoice>) {
   );
 }
 
-interface SwitchRowProps {
-  label: string;
-  hint: string;
-  checked: boolean;
-  disabled: boolean;
-  onChange: (checked: boolean) => void;
-  border?: 'border' | 'accent/35';
-  children?: ReactNode;
-}
-
-function SettingSwitch(row: Readonly<SwitchRowProps>) {
-  return (
-    <Surface elevated border={row.border ?? 'border'} radius="lg" pad="lg" mt={12}>
-      <Row between gap={16}>
-        <Box flex gap={4}>
-          <Text variant="label">{row.label}</Text>
-          <Text variant="meta" color="textDim">
-            {row.hint}
-          </Text>
-          {row.children}
-        </Box>
-        <Switch
-          label={row.label}
-          checked={row.checked}
-          disabled={row.disabled}
-          onCheckedChange={row.onChange}
-        />
-      </Row>
-    </Surface>
-  );
-}
-
 interface ChannelSettingsProps {
   data: UpdateStatus;
   disabled: boolean;
@@ -136,21 +105,31 @@ interface ChannelSettingsProps {
 
 function AutoInstall({ data, onAutoInstall, autoInstallDisabled }: Readonly<ChannelSettingsProps>) {
   const t = useT();
+  const label = t('admin.updatesAutoInstall');
+  const setup = data.installer?.ready ? null : (
+    <Text variant="meta" color="accentText">
+      {t('admin.updatesAutoInstallSetup')}
+    </Text>
+  );
   return (
-    <SettingSwitch
-      label={t('admin.updatesAutoInstall')}
-      hint={t('admin.updatesAutoInstallHint')}
-      checked={data.autoInstall}
-      disabled={autoInstallDisabled}
-      onChange={onAutoInstall}
-      border={data.autoInstall ? 'accent/35' : 'border'}
-    >
-      {data.installer?.ready ? null : (
-        <Text variant="meta" color="accentText">
-          {t('admin.updatesAutoInstallSetup')}
-        </Text>
-      )}
-    </SettingSwitch>
+    <SettingLine label={label} hint={t('admin.updatesAutoInstallHint')} note={setup}>
+      <Switch
+        label={label}
+        checked={data.autoInstall}
+        disabled={autoInstallDisabled}
+        onCheckedChange={onAutoInstall}
+      />
+    </SettingLine>
+  );
+}
+
+function AutoCheck({ data, disabled, onAuto }: Readonly<ChannelSettingsProps>) {
+  const t = useT();
+  const label = t('admin.autoUpdate');
+  return (
+    <SettingLine label={label} hint={t('admin.updatesAutoHint')}>
+      <Switch label={label} checked={data.auto} disabled={disabled} onCheckedChange={onAuto} />
+    </SettingLine>
   );
 }
 
@@ -165,14 +144,10 @@ export function ChannelSettings(settings: Readonly<ChannelSettingsProps>) {
         <Section.Title>{t('admin.updateChannel')}</Section.Title>
       </Section.Header>
       <Channels current={data.channel} disabled={disabled} onChannel={settings.onChannel} />
-      <SettingSwitch
-        label={t('admin.autoUpdate')}
-        hint={t('admin.updatesAutoHint')}
-        checked={data.auto}
-        disabled={disabled}
-        onChange={settings.onAuto}
-      />
-      <AutoInstall {...settings} />
+      <ListRow.Group>
+        <AutoCheck {...settings} />
+        <AutoInstall {...settings} />
+      </ListRow.Group>
     </Section.Root>
   );
 }
