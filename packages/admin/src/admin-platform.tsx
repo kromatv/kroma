@@ -87,6 +87,9 @@ export interface AdminPlatform {
   /** Opens a target from a press, where a control draws its own pressable and
    *  has no anchor to follow. */
   open: (target: AdminTarget) => void;
+  /** Opens a page of another site: a new tab on the web, the in-app browser
+   *  in an app. */
+  openPage: (url: string) => void;
   handOver: LinkHandOver;
   /** Where a link the console builds for someone else starts: the address
    *  people reach this server at. */
@@ -114,6 +117,7 @@ function unmounted(): never {
 export const AdminPlatformContext = createContext<AdminPlatform>({
   Link: unmounted,
   open: unmounted,
+  openPage: unmounted,
   handOver: { kind: 'copy', run: unmounted },
   origin: '',
   pickImage: unmounted,

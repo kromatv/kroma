@@ -7,7 +7,7 @@ import { createInputTestHost } from '@kromatv/ui/testing';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import type { AdminModule } from '#web/features/admin/module-api';
+import type { AdminModule } from '@kromatv/admin';
 import { PlacesList } from '#web/features/admin/module-places-list.component';
 import { createWebRuntime } from '#web/shared/lib/api';
 import { WebRuntimeProvider } from '#web/shared/lib/web-runtime';

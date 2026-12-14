@@ -31,10 +31,11 @@ const SHARE: LinkHandOver = {
 };
 
 /** The console's links in the app: a press opens the screen, or the server's
- *  web page in the in-app browser, a link handed over goes through the share
- *  sheet, an image comes from the photo library, a file from the system's
- *  document picker or into a folder it picks, and a screen with changes not
- *  saved yet is kept until the person chooses to leave it. */
+ *  web page in the in-app browser, as does a page of another site, a link
+ *  handed over goes through the share sheet, an image comes from the photo
+ *  library, a file from the system's document picker or into a folder it
+ *  picks, and a screen with changes not saved yet is kept until the person
+ *  chooses to leave it. */
 export function useMobileAdminPlatform(serverUrl: string): AdminPlatform {
   const router = useRouter();
   return useMemo(
@@ -48,6 +49,7 @@ export function useMobileAdminPlatform(serverUrl: string): AdminPlatform {
           void openBrowserAsync(destination.url);
         }
       },
+      openPage: (url) => void openBrowserAsync(url),
       handOver: SHARE,
       origin: serverUrl,
       pickImage: () => pickImage(),

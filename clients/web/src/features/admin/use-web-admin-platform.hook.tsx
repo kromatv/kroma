@@ -13,6 +13,10 @@ function AdminRouteLink({ to, params, search, ...host }: Readonly<AdminTarget & 
 }
 
 const COPY: LinkHandOver = { kind: 'copy', run: copyText };
+
+function openPage(url: string) {
+  window.open(url, '_blank', 'noopener');
+}
 const ORIGIN = globalThis.location?.origin ?? '';
 
 const FILES: Pick<AdminPlatform, 'pickImage' | 'pickFile' | 'saveFile'> = {
@@ -28,15 +32,16 @@ const FILES: Pick<AdminPlatform, 'pickImage' | 'pickFile' | 'saveFile'> = {
 };
 
 /** The console's services on the web: a link is a route the browser follows,
- *  a link handed over goes to the clipboard, a file comes from the file
- *  chooser, one kept is a download, and a page with changes not saved yet
- *  holds the router and the tab. */
+ *  a page of another site opens in a new tab, a link handed over goes to the
+ *  clipboard, a file comes from the file chooser, one kept is a download, and
+ *  a page with changes not saved yet holds the router and the tab. */
 export function useWebAdminPlatform(): AdminPlatform {
   const router = useRouter();
   return useMemo(
     () => ({
       Link: AdminRouteLink,
       open: (target: AdminTarget) => void router.navigate(target),
+      openPage,
       handOver: COPY,
       origin: ORIGIN,
       ...FILES,

@@ -14,7 +14,7 @@ import { Box, Button, Drawer, Row, Text } from '@kromatv/ui/kit';
 import { useRef, useState } from 'react';
 import { createCallable } from 'react-call';
 import { useAsyncAction, usePoll } from '#web/features/admin/hooks';
-import { message } from '#web/features/admin/module-api';
+import { message } from '@kromatv/admin';
 import { CommunityRow } from '#web/features/admin/module-registry-community.component';
 import {
   AddRegistry,

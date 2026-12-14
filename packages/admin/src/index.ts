@@ -9,7 +9,7 @@ export type {
   LinkHandOver,
   PickedFile,
 } from './admin-platform';
-export { AdminLink, useAdminPlatform } from './admin-platform';
+export { AdminLink, AdminPlatformContext, useAdminPlatform } from './admin-platform';
 export { targetHref } from './admin-target';
 export { AiScreen } from './ai.component';
 export { BackupScreen } from './backup.component';
@@ -21,12 +21,37 @@ export { FolderField, FolderListEditor } from './folder-field.component';
 export { FolderPicker } from './folder-picker.component';
 export { folderName } from './folder-name';
 export { HistoryScreen } from './history.component';
+export { ImportScreen } from './import.component';
+export { ImportSession } from './import-session.component';
+export { ImportStep } from './import-step.component';
 export { InvitationMailDialog } from './invitation-mail.component';
 export { invitationLink } from './invitation-link';
 export { JobsScreen } from './jobs.component';
 export { LibrariesScreen } from './libraries.component';
 export { LogLines } from './log-lines.component';
 export { LogsScreen } from './logs.component';
+export type { AdminModule, ModuleOrigin } from './module-api';
+export {
+  canUpdate,
+  createAdminApi,
+  declaresNothing,
+  matchesQuery,
+  message,
+  UninstallConflictError,
+} from './module-api';
+export { ErrorBox, PlanBody, planSubtitle } from './module-install-plan';
+export type { PermissionGroup, PermissionSource } from './module-permissions';
+export { permissionGroups, tileGroups } from './module-permissions';
+export { ConsentSummary } from './module-permissions-consent.component';
+export { declaredSource } from './module-permissions-declared';
+export { PermissionsSheet } from './module-permissions-sheet.component';
+export { consentOf, fromOfficialRegistry, installedSource } from './module-permissions-sources';
+export { ModuleVerdict } from './module-permissions-verdict.component';
+export { ACCESS_TAG, CATEGORY_VIEW, GLYPH_SIZE } from './module-permissions-view';
+export { listOf } from './module-permissions-words';
+export type { ModulePlace, PlaceWords } from './module-places';
+export { modulePlaces, nameAmong, orderedPlaces, placeKeys } from './module-places';
+export { ConsentPlaces, DetailPlaces } from './module-places-section.component';
 export { DeliveryLog } from './delivery-log.component';
 export { NetworkScreen } from './network.component';
 export { NetworkDestinations } from './network-destinations.component';
@@ -55,8 +80,11 @@ export type { SignInPreviewProps } from './sign-in-preview.component';
 export type { SignInScreenProps } from './sign-in.component';
 export { SignInScreen } from './sign-in.component';
 export { ReportsScreen } from './reports.component';
+export { SectionLabel } from './section-label.component';
+export { shortPath } from './short-path';
 export type { Stat } from './stat-grid.component';
 export { StatGrid } from './stat-grid.component';
+export { StepFailure } from './step-failure.component';
 export { StorageScreen } from './storage.component';
 export type { AdminCtx } from './shell-context';
 export { AdminContext, useAdmin } from './shell-context';

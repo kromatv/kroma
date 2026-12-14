@@ -1,9 +1,7 @@
 import { moduleWords } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import type { Offer } from '#web/features/setup/module-offers';
-import { permissionGroups } from '#web/shared/lib/module-permissions';
-import { declaredSource } from '#web/shared/lib/module-permissions-declared';
-import { CATEGORY_VIEW } from '#web/shared/lib/module-permissions-view';
+import { CATEGORY_VIEW, declaredSource, permissionGroups } from '@kromatv/admin';
 
 /** How the setup names an offer in the owner's language: the module's name,
  *  and the sentence it is offered by, or why this server cannot take it. */

@@ -90,6 +90,7 @@ interface StageOptions {
   client?: ReturnType<typeof offlineClient>;
   user?: User | null;
   opened?: AdminTarget[];
+  pages?: string[];
   handed?: string[];
   handOver?: LinkHandOver['kind'];
   picked?: Blob;
@@ -112,12 +113,14 @@ function stageFiles({
   };
 }
 
-/** The shell's services under test: links that record what a press opens, a
- *  hand-over that records what it was given, choosers that answer `picked`
- *  and `file`, or nothing, a save that records into `saved`, or is declined
- *  when there is none, and a leave guard that holds nobody. */
+/** The shell's services under test: links that record what a press opens,
+ *  pages of other sites that land in `pages`, a hand-over that records what it
+ *  was given, choosers that answer `picked` and `file`, or nothing, a save
+ *  that records into `saved`, or is declined when there is none, and a leave
+ *  guard that holds nobody. */
 export function stagePlatform({
   opened,
+  pages,
   handed,
   handOver = 'copy',
   ...files
@@ -126,6 +129,9 @@ export function stagePlatform({
     Link: AnchorLink,
     open: (target) => {
       opened?.push(target);
+    },
+    openPage: (url) => {
+      pages?.push(url);
     },
     handOver: {
       kind: handOver,

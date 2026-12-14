@@ -3,10 +3,9 @@ import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { Row, Surface, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
-import type { AdminModule } from '#web/features/admin/module-api';
+import { type AdminModule, Pill } from '@kromatv/admin';
 import { HeaderIcon } from '#web/features/admin/module-detail-sections.component';
 import { readableRange, useNewestText, useRefusalText } from '#web/features/admin/module-refusal';
-import { Pill } from '@kromatv/admin';
 
 export function IdentityCard({
   id,

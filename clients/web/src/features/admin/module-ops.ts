@@ -20,7 +20,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { message } from '#web/features/admin/module-api';
+import { message } from '@kromatv/admin';
 
 export type OpPhase = 'wait' | 'download' | 'install' | 'done';
 

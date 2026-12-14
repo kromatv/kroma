@@ -6,6 +6,7 @@ import { ImportModal } from '#admin/backup-import.component';
 import { StopStreamModal } from '#admin/dashboard-now-playing.component';
 import { ScheduleModal } from '#admin/jobs-schedule.component';
 import { AddLibraryModal, ManageLibraryModal } from '#admin/libraries-modals.component';
+import { PermissionsSheet } from '#admin/module-permissions-sheet.component';
 import { ReportDrawer } from '#admin/report-drawer.component';
 import { PipelineDrawer } from '#admin/pipeline-drawer.component';
 import { ApproveJoinModal } from '#admin/users-approve-modal.component';
@@ -63,6 +64,7 @@ export function ConsoleModalHosts() {
       <ManageLibraryModal />
       <ExportModal />
       <ImportModal />
+      <PermissionsSheet />
     </>
   );
 }

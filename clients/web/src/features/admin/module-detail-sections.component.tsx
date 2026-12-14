@@ -8,7 +8,7 @@ import { depEntries, ModuleScope, moduleIconUrl } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { Badge, Box, Button, Callout, DataField, Grid, Progress, Row, Text } from '@kromatv/ui/kit';
 import { type ReactNode, Suspense } from 'react';
-import type { AdminModule } from '#web/features/admin/module-api';
+import { type AdminModule, SectionLabel } from '@kromatv/admin';
 import { ModuleConfigForm } from '#web/features/admin/module-config-form.component';
 import { DepChip, depState, ModuleDeps } from '#web/features/admin/module-deps.component';
 import {
@@ -21,14 +21,6 @@ import {
 import { useModuleSettingsPanels } from '#web/modules/module-host-provider.component';
 import { apiBase } from '#web/shared/lib/api';
 import { Image } from '#web/shared/ui';
-
-export function Label({ children }: Readonly<{ children: ReactNode }>) {
-  return (
-    <Text variant="overline" color="textDim" mb={8}>
-      {children}
-    </Text>
-  );
-}
 
 export function Meta({ rows }: Readonly<{ rows: [string, ReactNode][] }>) {
   return (
@@ -55,7 +47,7 @@ function DepChips({ entry, all }: Readonly<{ entry: StoreModule; all: AdminModul
   }
   return (
     <Box>
-      <Label>{t('admin.modulesDependsOn')}</Label>
+      <SectionLabel>{t('admin.modulesDependsOn')}</SectionLabel>
       <Row wrap gap={6}>
         {deps.map((d) => (
           <DepChip
@@ -88,7 +80,7 @@ function PointChips({ entry }: Readonly<{ entry: StoreModule }>) {
     <Box gap={12}>
       {entry.contributes.length > 0 && (
         <Box>
-          <Label>{t('admin.modulesAnswers')}</Label>
+          <SectionLabel>{t('admin.modulesAnswers')}</SectionLabel>
           <Row wrap gap={6}>
             {entry.contributes.map((c) => (
               <Badge key={`${c.point}:${c.id ?? ''}`} tone="neutral">
@@ -100,7 +92,7 @@ function PointChips({ entry }: Readonly<{ entry: StoreModule }>) {
       )}
       {entry.consumes.length > 0 && (
         <Box>
-          <Label>{t('admin.modulesNeeds')}</Label>
+          <SectionLabel>{t('admin.modulesNeeds')}</SectionLabel>
           <Row wrap gap={6}>
             {entry.consumes.map((r) => (
               <Badge key={`${r.point}:${r.id ?? ''}`} tone="neutral">
@@ -152,7 +144,7 @@ export function Addons({
   }
   return (
     <Box>
-      <Label>{t('admin.modulesAddons')}</Label>
+      <SectionLabel>{t('admin.modulesAddons')}</SectionLabel>
       <Row wrap gap={6}>
         {addons.map((m) => (
           <Badge key={m.id} tone={m.installedVersion ? 'success' : 'neutral'}>
@@ -176,7 +168,7 @@ export function ModuleSettings({ module }: Readonly<{ module: AdminModule }>) {
   }
   return (
     <Box>
-      <Label>{t('admin.modulesSettings')}</Label>
+      <SectionLabel>{t('admin.modulesSettings')}</SectionLabel>
       {host &&
         panels.map((p) => {
           const Panel = p.component;

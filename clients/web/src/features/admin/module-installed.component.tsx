@@ -22,13 +22,13 @@ import {
 } from '@kromatv/ui/kit';
 import {
   type AdminModule,
-  declaresNothing,
   canUpdate,
-  type ModuleOrigin,
+  declaresNothing,
   matchesQuery,
-} from '#web/features/admin/module-api';
+  type ModuleOrigin,
+  Pill,
+} from '@kromatv/admin';
 import { useModuleToggle } from '#web/features/admin/module-data.hook';
-import { Pill } from '@kromatv/admin';
 import { apiBase } from '#web/shared/lib/api';
 import { Image } from '#web/shared/ui';
 

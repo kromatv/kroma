@@ -7,10 +7,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { ScanFeed } from '#web/features/setup/scan-feed';
 import { ScanLive } from '#web/features/setup/scan-live.component';
-import { StepFailure } from '#web/shared/ui/step-failure.component';
+import { FolderListEditor, folderName, shortPath, StepFailure } from '@kromatv/admin';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';
-import { FolderListEditor, folderName } from '@kromatv/admin';
-import { shortPath } from '#web/shared/lib/short-path';
 
 const LIBRARIES = ['setup', 'libraries'] as const;
 

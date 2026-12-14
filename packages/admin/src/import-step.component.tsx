@@ -1,0 +1,42 @@
+import { ImportConnect } from '#admin/import-connect.component';
+import { ImportConsent } from '#admin/import-consent.component';
+import { ImportReview } from '#admin/import-review.component';
+import { ImportRun } from '#admin/import-run.component';
+import { ImportServers } from '#admin/import-servers.component';
+import { useImportSession } from '#admin/import-session.component';
+import { ImportSource } from '#admin/import-source.component';
+import { useImporter } from '#admin/use-importers.hook';
+
+interface ImportStepProps {
+  onBack?: () => void;
+  onSkip?: () => void;
+  onContinue: () => void;
+}
+
+/** Bringing another media server over, one question at a time: which server,
+ * what its importer may do when the server does not hold it yet, the sign-in,
+ * which of its servers, and what comes over. Each answer is kept, so the owner
+ * comes back to where they were. The setup draws these screens inside a
+ * `GuidedFlow.Root`, and the admin console inside a `<ConsoleFrame>`. */
+export function ImportStep({ onBack, onSkip, onContinue }: Readonly<ImportStepProps>) {
+  const { session, update, restart } = useImportSession();
+  const importer = useImporter(session.importer);
+  if (session.running) {
+    return <ImportRun id={session.running} onContinue={onContinue} />;
+  }
+  if (!session.importer || !importer) {
+    return <ImportSource onBack={onBack} onSkip={onSkip} />;
+  }
+  if (!importer.installed) {
+    return <ImportConsent importer={importer} onBack={restart} />;
+  }
+  if (!session.signIn) {
+    return <ImportConnect importer={importer} onBack={restart} />;
+  }
+  if (!session.server) {
+    return <ImportServers onBack={restart} />;
+  }
+  const target = { importer: session.importer, signIn: session.signIn, server: session.server };
+  const back = session.servers.length > 1 ? () => update({ server: null }) : restart;
+  return <ImportReview target={target} onBack={back} />;
+}

@@ -158,10 +158,18 @@ every page of the server console your account may open, grouped as on the web.
   with changes not saved asks first. **Middleware** orders the modules that
   can block or reroute a connection, and **Settings** holds the server's
   network settings.
+- **Import** brings your libraries, your people and what everyone watched over
+  from another media server. Choose the server you use today, accept what its
+  import module may do if this server does not have it yet, and sign in, with
+  its form or on its own page in the in-app browser. Uncheck what you leave
+  out, check where each folder is on this server and tap **Start the import**;
+  it goes on in the background. Under it are the sign-ins earlier imports
+  keep: tap **Forget** on one you no longer use.
 
 Pull down on any of these pages to refresh it, except General, Transcoding,
-AI and Sign-in, which read the server's settings when you open them, and Logs, which
-refreshes on its own every few seconds. A page the app does not have yet opens that page
+AI and Sign-in, which read the server's settings when you open them, Import,
+which asks the server at each step, and Logs, which refreshes on its own every
+few seconds. A page the app does not have yet opens that page
 of the server in the browser.
 
 ## Next steps
