@@ -10,6 +10,20 @@ index 8023963e8977ef3b9c9549e28bb9467e4a02ce25..b69472cad9803d3a2cd6286c20b3bffb
    longPressRecognizer.delegate = self;
  
    [self.view addGestureRecognizer:longPressRecognizer];
+diff --git a/React/Fabric/Mounting/ComponentViews/Modal/RCTModalHostViewComponentView.mm b/React/Fabric/Mounting/ComponentViews/Modal/RCTModalHostViewComponentView.mm
+index 7ea46f8d56780c682a9a5dc65ce98084decdf2aa..454fdbe6749b9edc54751ff1cde1cd84604d69ff 100644
+--- a/React/Fabric/Mounting/ComponentViews/Modal/RCTModalHostViewComponentView.mm
++++ b/React/Fabric/Mounting/ComponentViews/Modal/RCTModalHostViewComponentView.mm
+@@ -197,6 +197,9 @@ static ModalHostViewEventEmitter::OnOrientationChange onOrientationChangeStruct(
+                    completion:(void (^)(void))completion
+ {
+   UIViewController *controller = [self reactViewController];
++  while (controller.presentedViewController != nil && !controller.presentedViewController.isBeingDismissed) {
++    controller = controller.presentedViewController;
++  }
+   [controller presentViewController:modalViewController animated:animated completion:completion];
+ }
+ 
 diff --git a/React/Fabric/Mounting/ComponentViews/ScrollView/RCTEnhancedScrollView.mm b/React/Fabric/Mounting/ComponentViews/ScrollView/RCTEnhancedScrollView.mm
 index 941db3b3ea0ab96461a44dc578e7354714573323..fa92938529b8d886424138571e3ab15f57c46153 100644
 --- a/React/Fabric/Mounting/ComponentViews/ScrollView/RCTEnhancedScrollView.mm
