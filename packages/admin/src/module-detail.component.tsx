@@ -2,8 +2,9 @@ import type { StoreCatalog, StoreModule } from '@kromatv/client/modules';
 import { moduleWords } from '@kromatv/core';
 import { Denied, useCap } from '@kromatv/module-sdk';
 import { useLocale, useT } from '@kromatv/ui';
-import { Box, Button, EmptyState, PageHeader, Skeleton, Surface } from '@kromatv/ui/kit';
+import { Box, PageHeader, Skeleton, Surface } from '@kromatv/ui/kit';
 import { AdminLink, useAdminPlatform } from '#admin/admin-platform';
+import { GonePage } from '#admin/gone-page.component';
 import { type AdminModule, canUpdate } from '#admin/module-api';
 import { useModuleData, useModuleToggle } from '#admin/module-data.hook';
 import { ModuleActions, UninstallConfirm } from '#admin/module-detail-actions.component';
@@ -194,25 +195,6 @@ function ModulePage({ view, life }: Readonly<{ view: ModuleView; life: ModuleLif
   );
 }
 
-function Gone() {
-  const t = useT();
-  return (
-    <>
-      <PageHeader.Root>
-        <PageHeader.Title>{t('admin.modulesTitle')}</PageHeader.Title>
-      </PageHeader.Root>
-      <EmptyState.Root icon="apps">
-        <EmptyState.Title>{t('error.notFoundTitle')}</EmptyState.Title>
-        <EmptyState.Actions>
-          <AdminLink {...LIST}>
-            <Button variant="glass" size="sm" icon="chevron-left" label={t('common.back')} />
-          </AdminLink>
-        </EmptyState.Actions>
-      </EmptyState.Root>
-    </>
-  );
-}
-
 function DetailSkeleton() {
   return (
     <Box gap={16} aria-busy>
@@ -236,7 +218,17 @@ function ModuleDetailBody({ id }: Readonly<{ id: string }>) {
   if (view.installed || view.entry) {
     return <ModulePage view={view} life={life} />;
   }
-  return modules && catalog ? <Gone /> : <DetailSkeleton />;
+  return modules && catalog ? (
+    <GonePage
+      title="admin.modulesTitle"
+      icon="apps"
+      message="error.notFoundTitle"
+      back={LIST}
+      backLabel="common.back"
+    />
+  ) : (
+    <DetailSkeleton />
+  );
 }
 
 /** One module's page: what it is, its state and the actions that change it,

@@ -10,6 +10,8 @@ const VERDICTS: readonly { value: VerdictFilter; labelKey: MessageKey }[] = [
   { value: 'blocked', labelKey: 'network.verdictBlocked' },
 ];
 
+const SEARCH_WIDTH = { base: '100%', md: 240 } as const;
+
 interface FlowFiltersBarProps {
   filters: FlowFilters;
   onFiltersChange: (next: FlowFilters) => void;
@@ -60,7 +62,7 @@ export function FlowFiltersBar({
           </SegmentGroup.Item>
         ))}
       </SegmentGroup.Root>
-      <Field.Root w={240} label={t('network.searchHost')} hideLabel>
+      <Field.Root w={SEARCH_WIDTH} label={t('network.searchHost')} hideLabel>
         <Field.Input
           type="search"
           icon="search"
