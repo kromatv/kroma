@@ -19,8 +19,9 @@
     "./test": "./src/fake-video.fixture.ts"
   },
   "scripts": {
-    "typecheck": "bun check",
-    "build": "tsc --noEmit"
+    "typecheck": "bun check && bun check -p scripts",
+    "build": "tsc --noEmit",
+    "region-names": "node ./scripts/region-names.ts"
   },
   "dependencies": {
     "@kromatv/client": "workspace:*",

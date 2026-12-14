@@ -1,0 +1,10 @@
+[
+  {
+    "name": "Unicode CLDR",
+    "version": "48.0",
+    "license": "Unicode-3.0",
+    "source": "https://github.com/unicode-org/cldr",
+    "files": ["region-names.gen.ts"],
+    "notice": "Unicode-cldr.txt"
+  }
+]

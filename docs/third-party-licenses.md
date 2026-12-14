@@ -53,6 +53,8 @@ It runs for the `client` environment only, so a server render never writes one.
 A file this repository vendors (a font, a sound) is listed when the bundle
 emits it and a `third-party.json` sits beside it, naming the work, its version,
 license, source, the files of it the folder holds and its notice file. See
-`packages/ui/src/assets/fonts/third-party.json`. A vendored file with no
-`third-party.json` is not listed: add one in the same change that adds the
-file.
+`packages/ui/src/assets/fonts/third-party.json`. Data compiled into a module
+works the same way: the bundle carries `region-names.gen.ts`, so the
+`third-party.json` beside it in `packages/core/src/region-names/` lists Unicode
+CLDR. A vendored file with no `third-party.json` is not listed: add one in the
+same change that adds the file.

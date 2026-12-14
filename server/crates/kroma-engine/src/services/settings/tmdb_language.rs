@@ -5,6 +5,7 @@ use crate::config::Config;
 use crate::i18n;
 
 use super::TMDB_LANGUAGE_AUTO;
+use super::option_names::OptionNames;
 use super::schema::SettingRow;
 use super::store::Settings;
 
@@ -90,6 +91,7 @@ pub(super) fn metadata_language_row(locale: &str, value: serde_json::Value) -> S
         value,
         applied: true,
         configured: None,
+        names: Some(OptionNames::Language),
     }
 }
 
@@ -227,5 +229,14 @@ mod tests {
 
         assert!(options.contains(&"en-US".to_string()));
         assert!(options.contains(&"fr-FR".to_string()));
+    }
+
+    #[test]
+    fn the_row_tells_the_console_its_options_are_language_codes() {
+        let row = metadata_language_row("en", json!("Auto"));
+
+        let wire = serde_json::to_value(&row).unwrap();
+
+        assert_eq!(wire["names"], "language");
     }
 }
