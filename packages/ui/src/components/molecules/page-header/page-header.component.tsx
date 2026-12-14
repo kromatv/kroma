@@ -145,12 +145,14 @@ function Back({ label, onPress, asChild, children }: Readonly<PageHeaderBackProp
   );
 }
 
-/** The page-level controls, pinned to the far end of the header. */
+/** The page-level controls, pinned to the far end of the header. On a phone,
+ *  where they wrap under the heading, they start that line instead of being
+ *  left alone at its far end. */
 function Actions({ children }: Readonly<{ children: ReactNode }>) {
   const s = useStyles(sDefinition);
 
   return (
-    <Box row wrap shrink={1} align="center" gap={12} style={[s.minW, s.push]}>
+    <Box row wrap shrink={1} align="center" gap={12} ms={PUSH} style={s.minW}>
       {children}
     </Box>
   );
@@ -160,8 +162,8 @@ const sDefinition = styles({
   minW: { minWidth: 0 },
   quiet: { fontWeight: '400' },
   subtitle: { mt: 6 },
-  push: { marginStart: 'auto' },
 });
+const PUSH = { base: 0, md: 'auto' } as const;
 const BACK_GAP = 14;
 const GLYPH_GAP = 10;
 const GLYPH_SIZE = 26;

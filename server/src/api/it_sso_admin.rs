@@ -164,6 +164,32 @@ async fn a_test_that_fails_leaves_the_provider_offline() {
 }
 
 #[tokio::test]
+async fn an_app_runs_a_test_sign_in_and_comes_back_on_its_own_scheme() {
+    let t = test_app();
+    let idp = FakeProvider::start();
+    save(&t, &t.token, config_with(json!([provider_input(&idp)]))).await;
+    let round = ProviderRound { t, idp };
+    let (status, started) = send(
+        &round.t.app,
+        "POST",
+        "/api/admin/sign-in/test",
+        Some(&round.t.token),
+        Some(json!({ "provider": "p0", "returnTo": "app", "origin": ORIGIN })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{started}");
+    let redirect = round.idp.approve(
+        started["authorizeUrl"].as_str().unwrap(),
+        json!({ "sub": "sub-me" }),
+    );
+
+    let (status, location) = round.follow(&redirect).await;
+
+    assert_eq!(status, StatusCode::SEE_OTHER);
+    assert!(location.starts_with("kroma://sso?flow="), "{location}");
+}
+
+#[tokio::test]
 async fn saving_with_a_blank_secret_keeps_a_tested_provider_live() {
     let round = at_provider(|_| {});
     let mut input = provider_input(&round.idp);

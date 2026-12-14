@@ -17,6 +17,7 @@ const SCREENS: Partial<Record<AdminPath, string>> = {
   '/admin/pipeline': '/admin/pipeline',
   '/admin/reports': '/admin/reports',
   '/admin/requests/$id': '/admin/requests/$id',
+  '/admin/sign-in': '/admin/sign-in',
   '/admin/storage': '/admin/storage',
   '/admin/transcoder': '/admin/transcoder',
   '/admin/updates': '/admin/updates',

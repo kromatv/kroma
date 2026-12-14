@@ -2,7 +2,16 @@ import { PERMISSIONS } from '@kromatv/core';
 import { intlLocale } from '@kromatv/i18n';
 import type { Invite } from '@kromatv/client/accounts';
 import { useLocale, useT } from '@kromatv/ui';
-import { Icon, IconButton, ListRow, Row, styles, useStyles } from '@kromatv/ui/kit';
+import {
+  type ControlSize,
+  Icon,
+  IconButton,
+  ListRow,
+  Row,
+  styles,
+  useBreakpoint,
+  useStyles,
+} from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { useAdminHost } from '@kromatv/module-sdk';
 import { invitationLink } from '#admin/invitation-link';
@@ -14,13 +23,17 @@ const sDefinition = styles({
   dashed: { borderWidth: 1, borderColor: 'text/25', borderStyle: 'dashed' },
 });
 
-function MailInvite({ token }: Readonly<{ token: Invite['token'] }>) {
+function MailInvite({
+  token,
+  control,
+}: Readonly<{ token: Invite['token']; control?: ControlSize }>) {
   const t = useT();
   const [mailing, setMailing] = useState(false);
   return (
     <>
       <IconButton
         variant="ghost"
+        control={control}
         icon="mail"
         label={t('admin.invitationMail')}
         onPress={() => setMailing(true)}
@@ -30,22 +43,30 @@ function MailInvite({ token }: Readonly<{ token: Invite['token'] }>) {
   );
 }
 
-function PendingActions({ inv, onChange }: Readonly<{ inv: Invite; onChange: () => void }>) {
+interface PendingActionsProps {
+  inv: Invite;
+  onChange: () => void;
+  control?: ControlSize;
+}
+
+function PendingActions({ inv, onChange, control }: Readonly<PendingActionsProps>) {
   const t = useT();
   const { client } = useAdminHost();
   const { origin } = useAdminPlatform();
   const { copied, give, face } = useHandOver();
   return (
     <Row gap={4}>
-      <MailInvite token={inv.token} />
+      <MailInvite token={inv.token} control={control} />
       <IconButton
         variant="ghost"
+        control={control}
         icon={copied ? 'check' : face.icon}
         label={copied ? t('common.linkCopied') : t('admin.resend')}
         onPress={() => give(invitationLink({ url: null, token: inv.token }, origin))}
       />
       <IconButton
         variant="ghost"
+        control={control}
         icon="x"
         label={t('admin.revoke')}
         onPress={() => void client.accounts.revokeInvite(inv.token).then(onChange)}
@@ -61,6 +82,7 @@ export function PendingInvite({ inv, onChange }: Readonly<{ inv: Invite; onChang
   const s = useStyles(sDefinition);
   const t = useT();
   const locale = useLocale();
+  const phone = useBreakpoint() === 'base';
   const rights = PERMISSIONS.filter((p) => inv.permissions.includes(p.key)).map((p) =>
     t(p.labelKey),
   );
@@ -73,12 +95,14 @@ export function PendingInvite({ inv, onChange }: Readonly<{ inv: Invite; onChang
         })}
       </ListRow.Hint>
       <ListRow.Leading>
-        <Row center w={42} h={42} shrink={0} radius="circle" style={s.dashed}>
-          <Icon name="mail" size={18} thickness={1.8} color="textDim" />
-        </Row>
+        {phone ? null : (
+          <Row center w={42} h={42} shrink={0} radius="circle" style={s.dashed}>
+            <Icon name="mail" size={18} thickness={1.8} color="textDim" />
+          </Row>
+        )}
       </ListRow.Leading>
       <ListRow.Trailing>
-        <PendingActions inv={inv} onChange={onChange} />
+        <PendingActions inv={inv} onChange={onChange} control={phone ? 'sm' : undefined} />
       </ListRow.Trailing>
     </ListRow.Root>
   );

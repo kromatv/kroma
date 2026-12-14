@@ -114,8 +114,8 @@ function stageFiles({
 
 /** The shell's services under test: links that record what a press opens, a
  *  hand-over that records what it was given, choosers that answer `picked`
- *  and `file`, or nothing, and a save that records into `saved`, or is
- *  declined when there is none. */
+ *  and `file`, or nothing, a save that records into `saved`, or is declined
+ *  when there is none, and a leave guard that holds nobody. */
 export function stagePlatform({
   opened,
   handed,
@@ -136,6 +136,7 @@ export function stagePlatform({
     },
     origin: BASE,
     ...stageFiles(files),
+    LeaveGuard: () => null,
   };
 }
 
@@ -165,13 +166,14 @@ export function ConsoleStage({
   );
 }
 
-/** Gives every box under `page` a 1000 x 600 size, as a first layout pass
- *  would, so what waits on its own measure (a kit `Grid`) draws its cells. */
-export function measureEveryBox(page: ParentNode) {
+/** Gives every box under `page` a `width` x 600 size (1000 wide unless told),
+ *  as a first layout pass would, so what waits on its own measure (a kit
+ *  `Grid`) draws its cells. */
+export function measureEveryBox(page: ParentNode, width = 1000) {
   act(() => {
     for (const node of page.querySelectorAll('*')) {
       if (Reflect.get(node, '__reactLayoutHandler')) {
-        layout(node, { width: 1000, height: 600 });
+        layout(node, { width, height: 600 });
       }
     }
   });

@@ -5,6 +5,7 @@ export type {
   AdminPlatform,
   AdminSearchValue,
   AdminTarget,
+  LeaveGuardProps,
   LinkHandOver,
   PickedFile,
 } from './admin-platform';
@@ -40,6 +41,7 @@ export { MonitoringDetailScreen } from './monitoring-detail.component';
 export type { MonitoringTitle } from './monitoring-title-address';
 export { monitoringTitleOf } from './monitoring-title-address';
 export { Pill, PillDot } from './pill.component';
+export { ProviderMark } from './provider-mark.component';
 export { PerformanceScreen } from './performance.component';
 export type { PerfSearch, PerfTab } from './performance-tabs';
 export { PERF_TABS, PERF_WINDOWS } from './performance-tabs';
@@ -48,6 +50,11 @@ export { RealtimeBadge } from './realtime-badge.component';
 export { RequestDetailScreen } from './request-detail.component';
 export { requestStatusMeta, seasonsSummary } from './request-status';
 export { GeneralSettingsScreen, TranscoderSettingsScreen } from './settings-screens.component';
+export type { TestOutcome } from './sign-in-draft.hook';
+export { MoveButtons } from './sign-in-methods.component';
+export type { SignInPreviewProps } from './sign-in-preview.component';
+export type { SignInScreenProps } from './sign-in.component';
+export { SignInScreen } from './sign-in.component';
 export { ReportsScreen } from './reports.component';
 export type { Stat } from './stat-grid.component';
 export { StatGrid } from './stat-grid.component';

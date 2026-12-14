@@ -1,8 +1,8 @@
 import type { Report, ReportCounts } from '@kromatv/client/reports';
 import { useAdminHost, useCap, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { PageHeader } from '@kromatv/ui/kit';
 import { useState } from 'react';
+import { ConsoleHeader } from '#admin/console-header.component';
 import { ReportDrawer, type ReportActions } from '#admin/report-drawer.component';
 import { matching, type ReportFilter, WAITING } from '#admin/reports-filter';
 import { ReportsFilters } from '#admin/reports-filters.component';
@@ -52,16 +52,16 @@ function ReportsHeader({ q, counts, onSearch }: Readonly<HeaderProps>) {
   const t = useT();
   return (
     <>
-      <PageHeader.Root>
-        <PageHeader.Title>{t('admin.reportsTitle')}</PageHeader.Title>
-        <PageHeader.Actions>
+      <ConsoleHeader
+        title={t('admin.reportsTitle')}
+        aside={
           <ConsoleSearch
             value={q}
             onChange={onSearch}
             placeholder={t('reports.searchPlaceholder')}
           />
-        </PageHeader.Actions>
-      </PageHeader.Root>
+        }
+      />
       <ConsoleSummary
         total={counts?.total ?? 0}
         totalLabel={t('reports.totalLabel')}

@@ -5,6 +5,7 @@ import type { Platform } from './app-inputs';
 import type { BetaGroup } from './beta-groups';
 
 const POLL_MS = 30_000;
+const ADD_ATTEMPTS = 6;
 
 const Build = z.object({
   id: z.string(),
@@ -48,6 +49,26 @@ export async function newestBuild(asc: Asc, app: string, platform: Platform) {
 async function inGroup(asc: Asc, group: BetaGroup, build: TestFlightBuild): Promise<boolean> {
   const params = { 'filter[betaGroups]': group.id, 'filter[id]': build.id, limit: '1' };
   return (await asc.get(`builds?${query(params)}`, Builds)).data.length > 0;
+}
+
+const notVisibleYet = (error: unknown) => error instanceof AscError && error.status === 404;
+
+async function addToGroup(
+  asc: Asc,
+  pair: { group: BetaGroup; build: TestFlightBuild },
+  attemptsLeft = ADD_ATTEMPTS,
+): Promise<void> {
+  try {
+    await asc.post(`betaGroups/${pair.group.id}/relationships/builds`, {
+      data: [{ type: 'builds', id: pair.build.id }],
+    });
+  } catch (error) {
+    if (!notVisibleYet(error) || attemptsLeft <= 1) {
+      throw error;
+    }
+    await delay(POLL_MS);
+    await addToGroup(asc, pair, attemptsLeft - 1);
+  }
 }
 
 async function externalState(asc: Asc, build: TestFlightBuild): Promise<string | null> {
@@ -101,9 +122,7 @@ export async function feed(
   }
   const added = !(await inGroup(asc, target.group, build));
   if (added) {
-    await asc.post(`betaGroups/${target.group.id}/relationships/builds`, {
-      data: [{ type: 'builds', id: build.id }],
-    });
+    await addToGroup(asc, { group: target.group, build });
   }
   const before = await externalState(asc, build);
   const review = needsReview(before) ? await submitForReview(asc, build) : 'not needed';

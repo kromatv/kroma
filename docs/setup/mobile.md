@@ -149,9 +149,16 @@ every page of the server console your account may open, grouped as on the web.
   from TMDB. Tap a title to see its seasons and episodes and choose which ones
   the server follows. **Upcoming** lists what airs next, and **Requests** lists
   what members asked for. Tap a request to approve, deny or delete it.
+- **Sign-in** lists the ways people sign in to the server, in the order the
+  sign-in screen shows them. Turn the password or a provider on or off, move
+  them up or down, and add, set up or remove a provider. **Test sign-in** opens
+  the provider in your phone's sign-in window and shows what it said about you;
+  a provider appears on the sign-in screen once a test passes. **Preview**
+  shows the phone's sign-in screen as people will see it. Nothing changes
+  until you tap **Save**, and leaving with changes not saved asks first.
 
-Pull down on any of these pages to refresh it, except General, Transcoding and
-AI, which read the server's settings when you open them, and Logs, which
+Pull down on any of these pages to refresh it, except General, Transcoding,
+AI and Sign-in, which read the server's settings when you open them, and Logs, which
 refreshes on its own every few seconds. A page the app does not have yet opens that page
 of the server in the browser.
 

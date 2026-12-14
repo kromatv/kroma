@@ -107,7 +107,9 @@ function JobMeta({ job, onEdit }: Readonly<{ job: JobInfo; onEdit?: () => void }
   return (
     <Box grow={1} shrink={1} basis={280} minW={0}>
       <Row gap={10}>
-        <Text variant="title">{name}</Text>
+        <Text variant="h2" shrink={1}>
+          {name}
+        </Text>
         <StatusPill job={job} />
       </Row>
       <Text variant="meta" color="textDim" mt={3}>
