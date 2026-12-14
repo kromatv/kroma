@@ -2,11 +2,13 @@ import { type AdminPath, type AdminTarget, targetHref } from '@kromatv/admin';
 import type { ConsoleLayout } from '#mobile/lib/console-layout';
 
 const MODULE_PAGE = '/admin/m/$';
+const APP_MODULE_PAGE = '/m/$';
+const CONSOLE_PREFIX = '/admin/';
 /** The console's own first screen: its menu on a phone. */
 export const CONSOLE_INDEX: AdminPath = '/admin';
 
 const SCREENS: Partial<Record<AdminPath, string>> = {
-  '/$': MODULE_PAGE,
+  '/$': APP_MODULE_PAGE,
   '/account': '/profile-pin',
   '/admin': '/admin/dashboard',
   '/admin/$': MODULE_PAGE,
@@ -93,8 +95,10 @@ function screenAt(pathname: string): string | null {
 }
 
 function modulePageAt(pathname: string, modulePaths: ReadonlySet<string>): string | null {
-  const page = pathname.replace(/^\/(admin\/)?/, '');
-  return modulePaths.has(page) ? targetHref({ to: MODULE_PAGE, params: { _splat: page } }) : null;
+  const inConsole = pathname.startsWith(CONSOLE_PREFIX);
+  const page = pathname.slice(inConsole ? CONSOLE_PREFIX.length : 1);
+  const to = inConsole ? MODULE_PAGE : APP_MODULE_PAGE;
+  return modulePaths.has(page) ? targetHref({ to, params: { _splat: page } }) : null;
 }
 
 /** The destination of an address of the web app on the server at `serverUrl`,

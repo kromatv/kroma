@@ -50,6 +50,23 @@ exports.default = sdk.defineModule({ id: ${JSON.stringify(id)}, version: "0.1.0"
 `;
 }
 
+export function lampsNative(id = 'tv.acme.lamps'): string {
+  return `${PREAMBLE}
+var jsx = __kromaShared("react/jsx-runtime");
+var kit = __kromaShared("@kromatv/ui/kit");
+var sdk = __kromaShared("@kromatv/module-sdk");
+function LampsPage() {
+  return jsx.jsx(kit.Text, { children: "Lamps through the " + sdk.useAdminHost().moduleMount + " mount" });
+}
+exports.default = sdk.defineModule({ id: ${JSON.stringify(id)}, version: "0.1.0" }, {
+  pages: [
+    { path: "lamps", component: LampsPage, nav: { label: "nav.lamps", icon: "lights", section: "library" } }
+  ],
+  locales: { "./locales/en.json": { "nav.lamps": "Lamps" } }
+});
+`;
+}
+
 export const THROWING_NATIVE = `${PREAMBLE}
 var dom = __kromaShared("react-dom");
 exports.default = dom;

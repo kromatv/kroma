@@ -2,6 +2,7 @@ import { activeTheme, color, useStyleScope, useThemeVersion } from '@kromatv/ui/
 import { Redirect, Stack } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { CompatGate } from '#mobile/components/compat-gate.component';
+import { AppModuleHost } from '#mobile/lib/modules/app-module-host.component';
 import { lockUpright, PLAYER_ORIENTATION, UPRIGHT } from '#mobile/lib/orientation';
 import { useSession } from '#mobile/lib/session';
 import { useKidsRoutes } from '#mobile/lib/use-kids-routes.hook';
@@ -39,16 +40,18 @@ export default function AppLayout() {
   }
   return (
     <CompatGate>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: color('bg', activeTheme(scope.theme)) },
-          orientation: UPRIGHT,
-        }}
-      >
-        <Stack.Screen name="player/[id]" {...PLAYER_SCREEN} />
-        <Stack.Screen name="trailer/[kind]/[tmdbId]" {...PLAYER_SCREEN} />
-      </Stack>
+      <AppModuleHost>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: color('bg', activeTheme(scope.theme)) },
+            orientation: UPRIGHT,
+          }}
+        >
+          <Stack.Screen name="player/[id]" {...PLAYER_SCREEN} />
+          <Stack.Screen name="trailer/[kind]/[tmdbId]" {...PLAYER_SCREEN} />
+        </Stack>
+      </AppModuleHost>
     </CompatGate>
   );
 }
