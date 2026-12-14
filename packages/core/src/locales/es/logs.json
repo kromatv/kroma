@@ -2,10 +2,12 @@
   "logs.allSources": "Todos los orígenes",
   "logs.empty": "No hay líneas de registro.",
   "logs.follow": "Seguir",
+  "logs.level": "Nivel",
   "logs.levelAll": "Todos los niveles",
   "logs.levelError": "Errores",
   "logs.levelInfo": "Información",
   "logs.levelWarn": "Advertencias",
   "logs.searchPlaceholder": "Filtrar líneas…",
+  "logs.source": "Origen",
   "logs.sourceCore": "Servidor"
 }

@@ -2,10 +2,12 @@
   "logs.allSources": "すべてのソース",
   "logs.empty": "ログはありません。",
   "logs.follow": "自動スクロール",
+  "logs.level": "レベル",
   "logs.levelAll": "すべてのレベル",
   "logs.levelError": "エラー",
   "logs.levelInfo": "情報",
   "logs.levelWarn": "警告",
   "logs.searchPlaceholder": "行を絞り込み…",
+  "logs.source": "ソース",
   "logs.sourceCore": "サーバー"
 }

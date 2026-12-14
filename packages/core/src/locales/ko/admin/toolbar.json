@@ -1,0 +1,6 @@
+{
+  "admin.toolbar.filters": "필터",
+  "admin.toolbar.filtersActive": "적용된 필터 {amount}개",
+  "admin.toolbar.more": "더보기",
+  "admin.toolbar.reset": "초기화"
+}

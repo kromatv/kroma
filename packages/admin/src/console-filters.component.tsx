@@ -1,0 +1,172 @@
+import { useT } from '@kromatv/ui';
+import {
+  Box,
+  Button,
+  Drawer,
+  IconButton,
+  Row,
+  Text,
+  useBreakpoint,
+  useEntryDefaults,
+} from '@kromatv/ui/kit';
+import { createContext, type ReactNode, use, useState } from 'react';
+import { useToolbarRoom } from '#admin/toolbar-room';
+
+type Placement = 'inline' | 'sheet';
+
+const PlacementContext = createContext<Placement>('inline');
+
+const GLYPH = 'adjustments-horizontal';
+
+interface ConsoleFiltersRootProps {
+  active: number;
+  onReset: () => void;
+  stacked?: boolean;
+  children: ReactNode;
+}
+
+function CountPill({ active }: Readonly<{ active: number }>) {
+  return (
+    <Box minW={18} h={18} px={5} radius="pill" bg="accent" center pointerEvents="none">
+      <Text variant="meta" color="accentInk" lines={1}>
+        {active}
+      </Text>
+    </Box>
+  );
+}
+
+interface OpenerProps {
+  active: number;
+  onPress: () => void;
+}
+
+function GlyphOpener({ active, onPress }: Readonly<OpenerProps>) {
+  const t = useT();
+  const { size } = useEntryDefaults();
+  return (
+    <Box shrink={0}>
+      <IconButton
+        variant="glass"
+        control={size}
+        icon={GLYPH}
+        active={active > 0}
+        label={
+          active > 0
+            ? t('admin.toolbar.filtersActive', { amount: active })
+            : t('admin.toolbar.filters')
+        }
+        onPress={onPress}
+      />
+      {active > 0 ? (
+        <Box absolute top={-4} end={-4} pointerEvents="none">
+          <CountPill active={active} />
+        </Box>
+      ) : null}
+    </Box>
+  );
+}
+
+function Opener({ active, onPress }: Readonly<OpenerProps>) {
+  const t = useT();
+  if (useToolbarRoom() === 'tight') {
+    return <GlyphOpener active={active} onPress={onPress} />;
+  }
+  return (
+    <Button
+      variant="glass"
+      size="sm"
+      icon={GLYPH}
+      label={t('admin.toolbar.filters')}
+      onPress={onPress}
+    >
+      {active > 0 ? <CountPill active={active} /> : null}
+    </Button>
+  );
+}
+
+interface SheetProps extends ConsoleFiltersRootProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+function FilterSheet({ open, onClose, active, onReset, children }: Readonly<SheetProps>) {
+  const t = useT();
+  const title = t('admin.toolbar.filters');
+  return (
+    <Drawer.Root open={open} onClose={onClose} side="bottom" title={title}>
+      <Drawer.Header>
+        <Row align="center" justify="space-between" gap={12}>
+          <Text variant="h2">{title}</Text>
+          <Drawer.Close />
+        </Row>
+      </Drawer.Header>
+      <PlacementContext value="sheet">
+        <Box gap={22}>{children}</Box>
+      </PlacementContext>
+      <Drawer.Footer>
+        <Row gap={12}>
+          <Button
+            variant="glass"
+            label={t('admin.toolbar.reset')}
+            disabled={active === 0}
+            onPress={onReset}
+          />
+          <Box grow={1}>
+            <Button block label={t('common.done')} onPress={onClose} />
+          </Box>
+        </Row>
+      </Drawer.Footer>
+    </Drawer.Root>
+  );
+}
+
+function Inline({
+  stacked = false,
+  children,
+}: Readonly<Omit<ConsoleFiltersRootProps, 'active' | 'onReset'>>) {
+  if (stacked) {
+    return <Box gap={12}>{children}</Box>;
+  }
+  return (
+    <Row wrap gap={10} align="center" maxW="100%">
+      {children}
+    </Row>
+  );
+}
+
+function Root({ active, onReset, stacked, children }: Readonly<ConsoleFiltersRootProps>) {
+  const [open, setOpen] = useState(false);
+  if (useBreakpoint() !== 'base') {
+    return <Inline stacked={stacked}>{children}</Inline>;
+  }
+  return (
+    <>
+      <Opener active={active} onPress={() => setOpen(true)} />
+      <FilterSheet open={open} onClose={() => setOpen(false)} active={active} onReset={onReset}>
+        {children}
+      </FilterSheet>
+    </>
+  );
+}
+
+/** One filter: its control alone in the row where there is room, and under
+ *  its `label` in the phone's sheet. */
+function Item({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
+  if (use(PlacementContext) === 'inline') {
+    return children;
+  }
+  return (
+    <Box gap={10}>
+      <Text variant="overline" color="textDim">
+        {label}
+      </Text>
+      {children}
+    </Box>
+  );
+}
+
+/** A console page's filters. Where there is room they sit in a row of their
+ *  own, or one line each when `stacked`; on a phone one button stands for them, counting the `active` ones, and
+ *  opens a sheet that holds them with a way back to `onReset`'s defaults. Each
+ *  filter is a `ConsoleFilters.Item`. */
+export const ConsoleFilters = { Root, Item };

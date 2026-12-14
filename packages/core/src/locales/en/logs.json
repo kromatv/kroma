@@ -2,10 +2,12 @@
   "logs.allSources": "All sources",
   "logs.empty": "No log lines.",
   "logs.follow": "Follow",
+  "logs.level": "Level",
   "logs.levelAll": "All levels",
   "logs.levelError": "Errors",
   "logs.levelInfo": "Info",
   "logs.levelWarn": "Warnings",
   "logs.searchPlaceholder": "Filter lines...",
+  "logs.source": "Source",
   "logs.sourceCore": "Server"
 }

@@ -2,12 +2,20 @@ import type { ElementCounts } from '@kromatv/client/pipeline';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { type ColorValue, Row } from '@kromatv/ui/kit';
+import { ConsoleFilters } from '#admin/console-filters.component';
 import { Chip } from '#admin/table-console';
 
 /** The two facets the pipeline table is narrowed by. */
 export interface PipelineFacets {
   status: string;
   kind: string;
+}
+
+/** Where the pipeline table opens: the titles that need attention, of every kind. */
+export const FIRST_FACETS: PipelineFacets = { status: 'attention', kind: 'all' };
+
+function narrowedBy(facets: PipelineFacets): number {
+  return Number(facets.status !== FIRST_FACETS.status) + Number(facets.kind !== FIRST_FACETS.kind);
 }
 
 /** How many titles each chip stands for, with those that need attention. */
@@ -57,14 +65,19 @@ export function PipelineFilters({ facets, tally, onNarrow }: Readonly<FiltersPro
       onClick={() => onNarrow({ [facet]: choice.value })}
     />
   );
+  const reset = () => onNarrow(FIRST_FACETS);
   return (
-    <>
-      <Row wrap gap={10} mb={12}>
-        {STATUSES.map((choice) => chip('status', 'accent', choice))}
-      </Row>
-      <Row wrap gap={8} mb={16}>
-        {KINDS.map((choice) => chip('kind', 'blue', choice))}
-      </Row>
-    </>
+    <ConsoleFilters.Root active={narrowedBy(facets)} onReset={reset} stacked>
+      <ConsoleFilters.Item label={t('pipeline.colStatus')}>
+        <Row wrap gap={10}>
+          {STATUSES.map((choice) => chip('status', 'accent', choice))}
+        </Row>
+      </ConsoleFilters.Item>
+      <ConsoleFilters.Item label={t('admin.colType')}>
+        <Row wrap gap={8}>
+          {KINDS.map((choice) => chip('kind', 'blue', choice))}
+        </Row>
+      </ConsoleFilters.Item>
+    </ConsoleFilters.Root>
   );
 }

@@ -4,7 +4,7 @@ import { useT } from '@kromatv/ui';
 import { Box, PageHeader } from '@kromatv/ui/kit';
 import { type ReactElement, useState } from 'react';
 import { useAdminPlatform } from '#admin/admin-platform';
-import { ChoiceBar } from '#admin/choice-bar.component';
+import { TabBar } from '#admin/choice-bar.component';
 import { NetworkConnections } from '#admin/network-connections.component';
 import { NetworkDestinations } from '#admin/network-destinations.component';
 import { NetworkInbound } from '#admin/network-inbound.component';
@@ -78,7 +78,7 @@ function NetworkBody({ tab, onTab }: Readonly<NetworkBodyProps>) {
         <PageHeader.Subtitle>{t('network.pageSub')}</PageHeader.Subtitle>
       </PageHeader.Root>
       <Box mt={20} mb={20} align="flex-start">
-        <ChoiceBar
+        <TabBar
           label={t('admin.pageNetwork')}
           value={tab}
           options={NETWORK_TABS}

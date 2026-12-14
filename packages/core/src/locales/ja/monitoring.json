@@ -122,6 +122,7 @@
   "monitoring.seasons": "シーズン",
   "monitoring.seasonsLocked": "エピソードを選ぶには、この作品を監視してください。",
   "monitoring.select": "選択",
+  "monitoring.selectDone": "選択を終了",
   "monitoring.settingsTitle": "監視の設定",
   "monitoring.shownOf": "{total}作品中{shown}作品を表示",
   "monitoring.specials": "特別編を監視",

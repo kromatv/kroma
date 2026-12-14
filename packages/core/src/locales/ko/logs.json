@@ -2,10 +2,12 @@
   "logs.allSources": "전체 소스",
   "logs.empty": "로그가 없습니다.",
   "logs.follow": "자동 스크롤",
+  "logs.level": "수준",
   "logs.levelAll": "전체 수준",
   "logs.levelError": "오류",
   "logs.levelInfo": "정보",
   "logs.levelWarn": "경고",
   "logs.searchPlaceholder": "로그 필터링…",
+  "logs.source": "소스",
   "logs.sourceCore": "서버"
 }

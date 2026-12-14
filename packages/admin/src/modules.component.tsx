@@ -2,16 +2,18 @@ import type { StoreModule } from '@kromatv/client/modules';
 import type { MessageKey } from '@kromatv/i18n';
 import { Denied, useCap } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Button, PageHeader, Row, Text } from '@kromatv/ui/kit';
+import { Box, Row, Spacer, Text, useBreakpoint } from '@kromatv/ui/kit';
 import { type ReactElement, useMemo, useState } from 'react';
 import { useAdminPlatform } from '#admin/admin-platform';
-import { ChoiceBar } from '#admin/choice-bar.component';
+import { TabBar } from '#admin/choice-bar.component';
+import { ConsoleHeader } from '#admin/console-header.component';
 import { canUpdate } from '#admin/module-api';
 import { useModuleData } from '#admin/module-data.hook';
 import { InstalledList } from '#admin/module-installed.component';
 import type { ActiveModule } from '#admin/module-ops';
 import { useModuleOps } from '#admin/module-ops-provider.component';
 import { PlacesList } from '#admin/module-places-list.component';
+import { type PageAction, PageActions } from '#admin/page-actions.component';
 import { PointsList } from '#admin/module-points-list.component';
 import { RegistriesDrawer } from '#admin/module-registries.component';
 import { StoreGrid } from '#admin/module-store.component';
@@ -81,7 +83,7 @@ const BODY: Record<ModulesTab, (tab: TabContext) => ReactElement> = {
   ),
 };
 
-function ModulesHeader({ refreshAll }: Readonly<{ refreshAll: () => Promise<void> }>) {
+function useModuleActions(refreshAll: () => Promise<void>) {
   const t = useT();
   const upload = useBundleUpload(refreshAll);
   const registries = async () => {
@@ -89,30 +91,31 @@ function ModulesHeader({ refreshAll }: Readonly<{ refreshAll: () => Promise<void
       void refreshAll();
     }
   };
+  const actions: PageAction[] = [
+    { label: t('admin.modulesRegistries'), icon: 'world', onPress: () => void registries() },
+    {
+      label: t('admin.modulesUpload'),
+      icon: 'upload',
+      onPress: upload.upload,
+      loading: upload.busy,
+    },
+  ];
+  return { actions, error: upload.error };
+}
+
+function ModulesHeader({ actions, error }: Readonly<ReturnType<typeof useModuleActions>>) {
+  const t = useT();
+  const phone = useBreakpoint() === 'base';
   return (
     <>
-      <PageHeader.Root>
-        <PageHeader.Title>{t('admin.modulesTitle')}</PageHeader.Title>
-        <PageHeader.Subtitle>{t('admin.modulesSub')}</PageHeader.Subtitle>
-        <PageHeader.Actions>
-          <Button
-            variant="glass"
-            label={t('admin.modulesRegistries')}
-            icon="world"
-            onPress={() => void registries()}
-          />
-          <Button
-            variant="glass"
-            label={t('admin.modulesUpload')}
-            icon="upload"
-            onPress={upload.upload}
-            loading={upload.busy}
-          />
-        </PageHeader.Actions>
-      </PageHeader.Root>
-      {upload.error ? (
+      <ConsoleHeader
+        title={t('admin.modulesTitle')}
+        subtitle={t('admin.modulesSub')}
+        aside={phone ? null : <PageActions more={actions} />}
+      />
+      {error ? (
         <Text variant="meta" color="danger" mt={12}>
-          {upload.error}
+          {error}
         </Text>
       ) : null}
     </>
@@ -129,30 +132,56 @@ function useTabContext(query: string): TabContext {
   return { data, query, active: activeByModule, updates, store, openDetail };
 }
 
+interface ModulesTabsProps {
+  tab: ModulesTab;
+  onTab: (tab: ModulesTab) => void;
+  counts: Partial<Record<ModulesTab, number>>;
+  actions: readonly PageAction[];
+}
+
+function ModulesTabs({ tab, onTab, counts, actions }: Readonly<ModulesTabsProps>) {
+  const t = useT();
+  const bar = (
+    <TabBar
+      label={t('admin.modulesTitle')}
+      value={tab}
+      options={MODULES_TABS}
+      labels={LABEL}
+      counts={counts}
+      onChange={onTab}
+    />
+  );
+  if (useBreakpoint() !== 'base') {
+    return bar;
+  }
+  return (
+    <Row gap={12} align="center" grow={1}>
+      {bar}
+      <Spacer />
+      <PageActions more={actions} />
+    </Row>
+  );
+}
+
 function ModulesBody() {
   const t = useT();
   const [tab, setTab] = useState<ModulesTab>('discover');
   const [query, setQuery] = useState('');
   const context = useTabContext(query);
+  const header = useModuleActions(context.data.refreshAll);
   const counts = {
     installed: context.data.modules?.length ?? 0,
     updates: context.updates.length > 0 ? context.updates.length : undefined,
   };
+  const search = SEARCHABLE.has(tab) ? (
+    <ConsoleSearch value={query} onChange={setQuery} placeholder={t('admin.modulesSearch')} />
+  ) : null;
   return (
     <>
-      <ModulesHeader refreshAll={context.data.refreshAll} />
+      <ModulesHeader {...header} />
       <Row wrap between gap={12} mt={24}>
-        <ChoiceBar
-          label={t('admin.modulesTitle')}
-          value={tab}
-          options={MODULES_TABS}
-          labels={LABEL}
-          counts={counts}
-          onChange={setTab}
-        />
-        {SEARCHABLE.has(tab) ? (
-          <ConsoleSearch value={query} onChange={setQuery} placeholder={t('admin.modulesSearch')} />
-        ) : null}
+        <ModulesTabs tab={tab} onTab={setTab} counts={counts} actions={header.actions} />
+        {search}
       </Row>
       <Box mt={20}>{BODY[tab](context)}</Box>
     </>

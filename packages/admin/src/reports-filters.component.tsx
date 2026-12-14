@@ -2,8 +2,9 @@ import type { Report, ReportCategory, ReportCounts } from '@kromatv/client/repor
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { type ColorValue, Row } from '@kromatv/ui/kit';
+import { ConsoleFilters } from '#admin/console-filters.component';
 import { categoryMeta } from '#admin/report-meta';
-import type { ReportFilter } from '#admin/reports-filter';
+import { type ReportFilter, WAITING } from '#admin/reports-filter';
 import { Chip } from '#admin/table-console';
 
 interface Bucket {
@@ -32,7 +33,7 @@ interface FiltersProps {
 function StatusChips({ counts, filter, onNarrow }: Readonly<Omit<FiltersProps, 'reports'>>) {
   const t = useT();
   return (
-    <Row wrap gap={10} mb={12}>
+    <Row wrap gap={10}>
       {BUCKETS.map((bucket) => (
         <Chip
           key={bucket.status}
@@ -52,7 +53,7 @@ function CategoryChips({ reports, filter, onNarrow }: Readonly<Omit<FiltersProps
   const tally = (category: ReportCategory) =>
     reports.filter((report) => report.category === category).length;
   return (
-    <Row wrap gap={8} mb={16}>
+    <Row wrap gap={8}>
       <Chip
         label={t('reports.filterAll')}
         on={filter.category === 'all'}
@@ -73,12 +74,22 @@ function CategoryChips({ reports, filter, onNarrow }: Readonly<Omit<FiltersProps
   );
 }
 
+function narrowedBy(filter: ReportFilter): number {
+  return Number(filter.status !== WAITING.status) + Number(filter.category !== WAITING.category);
+}
+
 /** The queue's two rows of chips: the triage state, then the category. */
 export function ReportsFilters(props: Readonly<FiltersProps>) {
+  const t = useT();
+  const reset = () => props.onNarrow({ status: WAITING.status, category: WAITING.category });
   return (
-    <>
-      <StatusChips {...props} />
-      <CategoryChips {...props} />
-    </>
+    <ConsoleFilters.Root active={narrowedBy(props.filter)} onReset={reset} stacked>
+      <ConsoleFilters.Item label={t('reports.colStatus')}>
+        <StatusChips {...props} />
+      </ConsoleFilters.Item>
+      <ConsoleFilters.Item label={t('reports.colCategory')}>
+        <CategoryChips {...props} />
+      </ConsoleFilters.Item>
+    </ConsoleFilters.Root>
   );
 }

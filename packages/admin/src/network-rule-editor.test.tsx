@@ -87,6 +87,14 @@ describe('the rule editor', () => {
     expect(await screen.findByText('Torrent downloads')).toBeTruthy();
   });
 
+  it('keeps the presets and the add button on a line of their own under the title on a phone', async () => {
+    await mount();
+
+    const line = screen.getByRole('button', { name: 'Add a rule' }).parentElement;
+    expect(line?.contains(screen.getByRole('button', { name: 'Presets' }))).toBe(true);
+    expect(line?.textContent).toBe('PresetsAdd a rule');
+  });
+
   it('holds the save back until something changes', async () => {
     await mount();
 

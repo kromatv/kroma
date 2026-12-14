@@ -7,7 +7,7 @@ import type {
 } from '@kromatv/client/network';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Button, CardSkeleton, EmptyState, Row, Text } from '@kromatv/ui/kit';
+import { Box, Button, CardSkeleton, EmptyState, Row, Text, useBreakpoint } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
 import { useCallerName } from '#admin/network-callers.hook';
 import { DefaultActionCard } from '#admin/network-default-action-card.component';
@@ -42,6 +42,7 @@ interface RulesHeaderProps {
 
 function RulesHeader({ onPreset, onAdd }: Readonly<RulesHeaderProps>) {
   const t = useT();
+  const size = useBreakpoint() === 'base' ? 'sm' : 'md';
   return (
     <Row wrap gap={12} align="center">
       <Box flex minW={220} gap={3}>
@@ -50,8 +51,10 @@ function RulesHeader({ onPreset, onAdd }: Readonly<RulesHeaderProps>) {
           {t('network.rulesHint')}
         </Text>
       </Box>
-      <PresetMenu onPick={onPreset} />
-      <Button icon="plus" label={t('network.ruleAdd')} onPress={onAdd} />
+      <Row gap={10} align="center">
+        <PresetMenu onPick={onPreset} size={size} />
+        <Button size={size} icon="plus" label={t('network.ruleAdd')} onPress={onAdd} />
+      </Row>
     </Row>
   );
 }
