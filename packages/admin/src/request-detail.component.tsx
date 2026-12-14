@@ -5,6 +5,7 @@ import { useT } from '@kromatv/ui';
 import { Box, Button, CardSkeleton, EmptyState, PageHeader, Row, Surface } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { AdminLink, useAdminPlatform } from '#admin/admin-platform';
+import { EmptyNote } from '#admin/empty-note.component';
 import {
   DenyForm,
   DetailSkeleton,
@@ -169,13 +170,14 @@ function DenyPanel({ busy, moderate, onClose }: Readonly<DenyPanelProps>) {
 }
 
 function NoAcquisition() {
-  const t = useT();
   return (
     <Surface elevated radius="xl" pad="none" px={28}>
-      <EmptyState.Root layout="fill" icon="search">
-        <EmptyState.Title>{t('requests.searchUnavailable')}</EmptyState.Title>
-        <EmptyState.Hint>{t('requests.searchUnavailableHint')}</EmptyState.Hint>
-      </EmptyState.Root>
+      <EmptyNote
+        layout="fill"
+        icon="search"
+        title="requests.searchUnavailable"
+        hint="requests.searchUnavailableHint"
+      />
     </Surface>
   );
 }
