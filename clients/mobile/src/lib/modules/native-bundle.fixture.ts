@@ -24,7 +24,7 @@ function NotesPage(props) {
       children: jsx.jsx(kit.Text, { children: "Module settings" })
     }),
     jsx.jsx(router.Link, { to: "/admin/$", params: { _splat: "notes/archive" }, children: jsx.jsx(kit.Text, { children: "Archive" }) }),
-    jsx.jsx(router.Link, { to: "/admin/monitoring", search: { tab: "wanted" }, children: jsx.jsx(kit.Text, { children: "Monitoring" }) })
+    jsx.jsx(router.Link, { to: "/admin/downloads", search: { tab: "wanted" }, children: jsx.jsx(kit.Text, { children: "Downloads" }) })
   ] });
 }
 function ArchivePage() {
