@@ -52,7 +52,7 @@ function arrangedPlaces(
   words: PlaceWords,
 ): ArrangedPlace[] {
   const enabled = modules.filter((module) => module.enabled);
-  return orderedPlaces(enabled.flatMap(placeKeys), words).map((place) => {
+  return orderedPlaces(enabled.flatMap((module) => placeKeys(module)), words).map((place) => {
     const arrangement = arrangements[place.key];
     const filling = enabled
       .filter((module) => placeKeys(module).includes(place.key))
