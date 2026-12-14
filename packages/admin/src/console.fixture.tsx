@@ -114,8 +114,8 @@ function stageFiles({
 
 /** The shell's services under test: links that record what a press opens, a
  *  hand-over that records what it was given, choosers that answer `picked`
- *  and `file`, or nothing, and a save that records into `saved`, or is
- *  declined when there is none. */
+ *  and `file`, or nothing, a save that records into `saved`, or is declined
+ *  when there is none, and a leave guard that holds nobody. */
 export function stagePlatform({
   opened,
   handed,
@@ -136,6 +136,7 @@ export function stagePlatform({
     },
     origin: BASE,
     ...stageFiles(files),
+    LeaveGuard: () => null,
   };
 }
 

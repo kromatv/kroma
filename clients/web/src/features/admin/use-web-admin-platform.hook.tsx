@@ -2,6 +2,7 @@ import type { AdminPlatform, AdminTarget, LinkHandOver, PickedFile } from '@krom
 import { useRouter } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import type { ViewProps } from 'react-native';
+import { RouteLeaveGuard } from '#web/features/admin/route-leave-guard.component';
 import { copyText } from '#web/shared/lib/copy-text';
 import { pickFile } from '#web/shared/lib/pick-file';
 import { saveFile } from '#web/shared/lib/save-file';
@@ -28,7 +29,8 @@ const FILES: Pick<AdminPlatform, 'pickImage' | 'pickFile' | 'saveFile'> = {
 
 /** The console's services on the web: a link is a route the browser follows,
  *  a link handed over goes to the clipboard, a file comes from the file
- *  chooser and one kept is a download. */
+ *  chooser, one kept is a download, and a page with changes not saved yet
+ *  holds the router and the tab. */
 export function useWebAdminPlatform(): AdminPlatform {
   const router = useRouter();
   return useMemo(
@@ -38,6 +40,7 @@ export function useWebAdminPlatform(): AdminPlatform {
       handOver: COPY,
       origin: ORIGIN,
       ...FILES,
+      LeaveGuard: RouteLeaveGuard,
     }),
     [router],
   );

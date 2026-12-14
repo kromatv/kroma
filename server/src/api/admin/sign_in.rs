@@ -179,12 +179,15 @@ pub async fn discover_provider(
 #[derive(Deserialize)]
 pub struct TestBody {
     pub provider: String,
+    #[serde(flatten)]
+    pub client: sso::FlowClient,
 }
 
-/// `POST /api/admin/sign-in/test` `{ provider }` → a flow, as a sign-in start
-/// returns. The admin goes through the provider for real; a flow that comes
-/// back verified takes the provider live and shows what the provider said
-/// about them. Nobody is admitted by it.
+/// `POST /api/admin/sign-in/test` `{ provider, returnTo?, origin? }` → a flow,
+/// as a sign-in start returns. The admin goes through the provider for real; a
+/// flow that comes back verified takes the provider live and shows what the
+/// provider said about them. Nobody is admitted by it. An app names its server
+/// and comes back on its own scheme, as it does for a sign-in.
 pub async fn test_provider(
     State(state): State<SharedState>,
     ReqLocale(loc): ReqLocale,
@@ -195,6 +198,5 @@ pub async fn test_provider(
 ) -> Result<Response, Response> {
     super::require(&user, Permission::SettingsManage)?;
     let intent = Intent::Test { user_id: user.id };
-    let from_this_page = sso::FlowClient::default();
-    Ok(sso::begin(&state, loc, &headers, &addr, &body.provider, intent, &from_this_page).await)
+    Ok(sso::begin(&state, loc, &headers, &addr, &body.provider, intent, &body.client).await)
 }

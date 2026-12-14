@@ -69,9 +69,17 @@ export interface PickedFile {
   data: Blob;
 }
 
+/** What a page tells the shell while it holds changes not saved yet. */
+export interface LeaveGuardProps {
+  unsaved: boolean;
+  /** Asks the person whether to leave anyway. Resolves true to let them go. */
+  ask: () => Promise<boolean>;
+}
+
 /** What only the shell mounting the console knows: how it reaches a target,
- *  how it hands a link over, the address its server is reached at, and how it
- *  reads and writes the person's files. */
+ *  how it hands a link over, the address its server is reached at, how it
+ *  reads and writes the person's files, and how it holds a page that has
+ *  changes not saved yet. */
 export interface AdminPlatform {
   /** The element a control hands its host to where links are followed by the
    *  browser: a real anchor the user can open in a tab or copy. */
@@ -92,6 +100,9 @@ export interface AdminPlatform {
   /** Keeps `data` on the person's device as `name`: a download on the web, a
    *  folder they choose in an app. Resolves false when they choose none. */
   saveFile: (data: Blob, name: string) => Promise<boolean>;
+  /** Rendered by a page: while `unsaved`, a person leaving the page is held
+   *  on it until `ask` lets them go. */
+  LeaveGuard: ComponentType<LeaveGuardProps>;
 }
 
 function unmounted(): never {
@@ -108,6 +119,7 @@ export const AdminPlatformContext = createContext<AdminPlatform>({
   pickImage: unmounted,
   pickFile: unmounted,
   saveFile: unmounted,
+  LeaveGuard: unmounted,
 });
 
 /** The shell's services. */
