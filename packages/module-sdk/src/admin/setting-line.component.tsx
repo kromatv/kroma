@@ -16,7 +16,7 @@ const PRESSED_WASH = { hover: { bg: 'tint/6' }, press: { bg: 'tint/10' } } as co
 
 interface SettingLineProps {
   label: string;
-  hint?: string | null | undefined;
+  hint?: string | null;
   note?: ReactNode;
   children: ReactNode;
 }
@@ -80,7 +80,7 @@ export function SettingLine({ label, hint, note, children }: Readonly<SettingLin
 
 interface SettingLinkProps {
   label: string;
-  hint?: string | null | undefined;
+  hint?: string | null;
   value: string;
   unset: boolean;
   onPress: () => void;
