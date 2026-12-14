@@ -104,12 +104,16 @@ describe('adminDestination', () => {
     expect(store).toEqual({ kind: 'web', url: `${SERVER}/admin/store` });
   });
 
-  it("opens a module's page on the app's module page screen", () => {
+  it("opens a module's console page on the console's module page screen", () => {
     const admin = adminDestination({ to: '/admin/$', params: { _splat: 'downloads' } }, SERVER);
-    const library = adminDestination({ to: '/$', params: { _splat: 'lights/scenes' } }, SERVER);
 
     expect(admin).toEqual({ kind: 'screen', href: '/admin/m/downloads' });
-    expect(library).toEqual({ kind: 'screen', href: '/admin/m/lights/scenes' });
+  });
+
+  it("opens a module's page outside the console on the app's module page screen", () => {
+    const library = adminDestination({ to: '/$', params: { _splat: 'lights/scenes' } }, SERVER);
+
+    expect(library).toEqual({ kind: 'screen', href: '/m/lights/scenes' });
   });
 });
 
@@ -127,14 +131,17 @@ describe('pathDestination', () => {
     });
   });
 
-  it('opens the page a module registered at the address on the module page screen', () => {
+  it('opens the page a module registered under the console on its module page screen', () => {
     expect(pathDestination('/admin/downloads', SERVER, PAGES)).toEqual({
       kind: 'screen',
       href: '/admin/m/downloads',
     });
+  });
+
+  it("opens the page a module registered outside the console on the app's module page", () => {
     expect(pathDestination('/lights/scenes?room=2', SERVER, PAGES)).toEqual({
       kind: 'screen',
-      href: '/admin/m/lights/scenes?room=2',
+      href: '/m/lights/scenes?room=2',
     });
   });
 

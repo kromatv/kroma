@@ -1,6 +1,8 @@
 import { Box, Logo, Sidebar, useSidebar } from '@kromatv/ui/kit';
+import { useRouter } from 'expo-router';
 import { Avatar } from '#mobile/components/avatar.component';
 import { useT } from '#mobile/lib/i18n';
+import { useAppModulePages } from '#mobile/lib/modules/app-module-pages';
 import { profileIdentity } from '#mobile/lib/profile-identity';
 import { useClient, useSession } from '#mobile/lib/session';
 import { ACCOUNT_TAB, pressTab, type TabPress, tabIcon } from '#mobile/lib/tab-destinations';
@@ -61,6 +63,15 @@ function TabRow({ bar, route }: Readonly<TabRowProps>) {
   );
 }
 
+function ModulePageRows() {
+  const router = useRouter();
+  return useAppModulePages().map((page) => (
+    <Sidebar.Item key={page.key} icon={page.icon} onPress={() => router.push(page.href)}>
+      {page.label}
+    </Sidebar.Item>
+  ));
+}
+
 function AccountRow({ bar, route }: Readonly<TabRowProps>) {
   const t = useT();
   const identity = profileIdentity(useSession().user);
@@ -82,8 +93,9 @@ function AccountRow({ bar, route }: Readonly<TabRowProps>) {
 }
 
 /** The tabs as a sidebar over the start edge, for a regular width: the brand,
- *  the destinations, and the signed-in profile at its foot. Folded to a rail it
- *  keeps every destination, each name drawn under its glyph. */
+ *  the destinations, the pages modules add outside the console after them, and
+ *  the signed-in profile at its foot. Folded to a rail it keeps every
+ *  destination, each name drawn under its glyph. */
 export function TabSidebar(bar: Readonly<SidebarTabs>) {
   const routes = bar.state.routes.filter((route) => route.name !== ACCOUNT_TAB);
   const account = bar.state.routes.find((route) => route.name === ACCOUNT_TAB);
@@ -98,6 +110,7 @@ export function TabSidebar(bar: Readonly<SidebarTabs>) {
             {routes.map((route) => (
               <TabRow key={route.key} bar={bar} route={route} />
             ))}
+            <ModulePageRows />
           </Sidebar.Group>
         </Sidebar.Panel>
         {account ? (

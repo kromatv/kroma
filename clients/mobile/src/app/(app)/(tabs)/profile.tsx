@@ -1,5 +1,5 @@
-// Account tab: identity, one card of destination rows, sign-out. Everything
-// else lives in dedicated pages.
+// Account tab: identity, a card of destination rows and one of the pages
+// modules add, sign-out. Everything else lives in dedicated pages.
 
 import { isAnyAdmin } from '@kromatv/module-sdk';
 import { useFormat } from '@kromatv/ui';
@@ -10,6 +10,7 @@ import {
   Icon,
   styles,
   Text,
+  useSidebar,
   useStyles,
 } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
@@ -19,6 +20,7 @@ import { Avatar } from '#mobile/components/avatar.component';
 import { useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
+import { type AppModulePage, useAppModulePages } from '#mobile/lib/modules/app-module-pages';
 import { type ProfileIdentity, profileIdentity } from '#mobile/lib/profile-identity';
 import { useClient, useSession } from '#mobile/lib/session';
 import { radius, spacing, TAB_BAR_CLEARANCE, type } from '#mobile/lib/theme';
@@ -69,6 +71,7 @@ export default function Profile() {
     >
       <Identity identity={identity} />
       <ProfileRows kids={!identity.editable} />
+      <ModulePageRows />
       {identity.editable ? <SignOut /> : null}
     </ScrollView>
   );
@@ -159,6 +162,32 @@ function ConsoleRow() {
       label={t('nav.server')}
       onPress={() => router.push('/admin')}
     />
+  );
+}
+
+function ModulePageRows() {
+  const pages = useAppModulePages();
+  return pages.length > 0 ? <ModulePagesOnPhone pages={pages} /> : null;
+}
+
+function ModulePagesOnPhone({ pages }: Readonly<{ pages: readonly AppModulePage[] }>) {
+  const s = useStyles(sDefinition);
+  const router = useRouter();
+  const { narrow } = useSidebar();
+  if (!narrow) {
+    return null;
+  }
+  return (
+    <Box style={s.card}>
+      {pages.map((page) => (
+        <Row
+          key={page.key}
+          icon={<Icon name={page.icon} size={19} thickness={1.8} color="accentText" />}
+          label={page.label}
+          onPress={() => router.push(page.href)}
+        />
+      ))}
+    </Box>
   );
 }
 

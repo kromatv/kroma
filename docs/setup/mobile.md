@@ -89,6 +89,13 @@ You can also pick it in the phone's own settings:
 - **Android 13 or later:** open **Settings** > **Apps** > **KROMA** >
   **Language**. A language picked in KROMA shows there too.
 
+## Open the pages your server's modules add
+
+A module on your server can add a page for every account, such as **Lights**.
+On a phone, open **Account**: these pages are listed in their own group, under
+**Settings**. On a tablet, the sidebar lists them after **My list**. You see
+only the pages your account has the rights for. A Kids profile sees them too.
+
 ## Watch over your server
 
 If your account can manage the server, open **Account** > **Server**. It lists

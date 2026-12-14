@@ -19,7 +19,6 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area
 import { ConsoleSidebar } from '#mobile/components/console-sidebar.component';
 import { useMobileAdminPlatform } from '#mobile/lib/admin-platform.hook';
 import { ConsoleLayoutContext, useConsoleLayout } from '#mobile/lib/console-layout';
-import { AppModuleHost } from '#mobile/lib/modules/app-module-host.component';
 import { useClient, useSession } from '#mobile/lib/session';
 
 export const unstable_settings = { initialRouteName: 'index' };
@@ -89,20 +88,15 @@ function Console() {
 }
 
 /** The server console: its screens share one watch on the server's events, the
- *  console's dialogs, its questions and its notices, and the modules' own
- *  frontends, run in the app. Where the window is regular its menu stands
- *  beside the page shown, which follows the width of its own pane. An account
- *  with no admin right is sent back. */
+ *  console's dialogs, its questions and its notices. Where the window is
+ *  regular its menu stands beside the page shown, which follows the width of
+ *  its own pane. An account with no admin right is sent back. */
 export default function AdminLayout() {
   const { user } = useSession();
   if (!isAnyAdmin(user)) {
     return <Redirect href="/profile" />;
   }
-  return (
-    <AppModuleHost>
-      <Console />
-    </AppModuleHost>
-  );
+  return <Console />;
 }
 
 const sDefinition = styles({
