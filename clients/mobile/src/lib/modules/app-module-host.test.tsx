@@ -123,13 +123,13 @@ it('follows where a page navigates: an app screen, a module page, else the web p
 
   fireEvent.click(screen.getByText('Module settings'));
   fireEvent.click(screen.getByText('Archive'));
-  fireEvent.click(screen.getByText('Monitoring'));
+  fireEvent.click(screen.getByText('Downloads'));
 
   expect(app.push.mock.calls).toEqual([
     ['/admin/modules/tv.acme.notes'],
     ['/admin/m/notes/archive'],
   ]);
-  expect(app.browse).toHaveBeenCalledWith(`${SERVER}/admin/monitoring?tab=wanted`);
+  expect(app.browse).toHaveBeenCalledWith(`${SERVER}/admin/downloads?tab=wanted`);
 });
 
 it('still draws the panels when a module fails to start', async () => {

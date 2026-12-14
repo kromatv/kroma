@@ -1,4 +1,5 @@
 import { Select } from '@kromatv/ui/kit';
+import { FilterTrigger } from '#admin/filter-trigger.component';
 
 const ANY = '*';
 
@@ -31,7 +32,7 @@ export function ChoiceSelect({
       value={value ?? ANY}
       onValueChange={(next) => onValueChange(next === ANY ? null : next)}
     >
-      <Select.Trigger block={block} />
+      {block ? <Select.Trigger block /> : <FilterTrigger />}
       <Select.Item value={ANY} label={anyLabel} />
       {choices.map((choice) => (
         <Select.Item key={choice} value={choice} label={nameOf(choice)} />

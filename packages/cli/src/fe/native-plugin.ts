@@ -3,8 +3,6 @@ import blockScoping from '@babel/plugin-transform-block-scoping';
 import { NATIVE_ENTRY } from '@kromatv/module-sdk/shared';
 import type { Plugin, Rolldown } from 'vite';
 
-const STYLESHEET = /\.css$/;
-
 /** `code` with `let` and `const` lowered to `var`, each loop iteration keeping
  *  its own copy of a binding a closure captures: Hermes compiles a script it is
  *  handed at run time without ES6 block scoping. Throws on anything that does
@@ -54,7 +52,7 @@ export function nativeProblem(bundle: Readonly<Record<string, Emitted>>): string
 }
 
 function dropStylesheets(bundle: Rolldown.OutputBundle): void {
-  for (const name of Object.keys(bundle).filter((file) => STYLESHEET.test(file))) {
+  for (const name of Object.keys(bundle).filter((file) => file.endsWith('.css'))) {
     Reflect.deleteProperty(bundle, name);
   }
 }
