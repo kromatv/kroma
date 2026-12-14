@@ -7,8 +7,9 @@ import {
   ModuleHostStateProvider,
   NO_MODULE_HOST,
 } from '@kromatv/module-sdk';
+import { inScrollBand } from '@kromatv/ui/testing';
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ConsoleStage } from '#admin/console.fixture';
 import { ConsoleMenu } from '#admin/console-menu.component';
 
@@ -28,13 +29,25 @@ function hostWith(nav: ModuleNav[]): ModuleHostState {
   return { ...NO_MODULE_HOST, nav };
 }
 
-function menu(permissions: readonly Permission[], nav: ModuleNav[] = [], shown = '/') {
+interface Shown {
+  nav?: ModuleNav[];
+  shown?: string;
+  reveal?: (anchor: { current: unknown }) => void;
+}
+
+function menu(
+  permissions: readonly Permission[],
+  { nav = [], shown = '/', reveal = vi.fn() }: Shown = {},
+) {
   render(
-    <ConsoleStage user={member(permissions)} shown={shown}>
-      <ModuleHostStateProvider value={hostWith(nav)}>
-        <ConsoleMenu />
-      </ModuleHostStateProvider>
-    </ConsoleStage>,
+    inScrollBand(
+      <ConsoleStage user={member(permissions)} shown={shown}>
+        <ModuleHostStateProvider value={hostWith(nav)}>
+          <ConsoleMenu />
+        </ModuleHostStateProvider>
+      </ConsoleStage>,
+      reveal,
+    ),
   );
 }
 
@@ -78,7 +91,7 @@ describe('the console menu', () => {
   });
 
   it("lists a module's page in the group it names, as a link to its page", () => {
-    menu(['settings.manage'], [DOWNLOADS]);
+    menu(['settings.manage'], { nav: [DOWNLOADS] });
 
     const row = screen.getByText('Downloads').closest('a');
 
@@ -87,7 +100,7 @@ describe('the console menu', () => {
   });
 
   it('lists the module pages no group takes under a heading of their own', () => {
-    menu(['settings.manage'], [LIGHTS]);
+    menu(['settings.manage'], { nav: [LIGHTS] });
 
     const row = screen.getByText('Lights').closest('a');
 
@@ -96,7 +109,7 @@ describe('the console menu', () => {
   });
 
   it('marks the page being shown as current, and no other', () => {
-    menu(['users.manage'], [], '/admin/users');
+    menu(['users.manage'], { shown: '/admin/users' });
 
     expect(rowOf('Users')?.getAttribute('aria-current')).toBe('page');
     expect(rowOf('Watch history')?.getAttribute('aria-current')).toBeNull();
@@ -104,28 +117,45 @@ describe('the console menu', () => {
   });
 
   it('marks the page a page under it belongs to', () => {
-    menu(['settings.manage'], [], '/admin/modules/tv.kroma.torrents');
+    menu(['settings.manage'], { shown: '/admin/modules/tv.kroma.torrents' });
 
     expect(rowOf('Modules')?.getAttribute('aria-current')).toBe('page');
   });
 
   it('marks the dashboard on its own page only', () => {
-    menu(['settings.manage'], [], '/admin');
+    menu(['settings.manage'], { shown: '/admin' });
 
     expect(rowOf('Dashboard')?.getAttribute('aria-current')).toBe('page');
     expect(rowOf('General')?.getAttribute('aria-current')).toBeNull();
   });
 
   it("marks a module's page while it is shown", () => {
-    menu(['settings.manage'], [DOWNLOADS], '/admin/downloads');
+    menu(['settings.manage'], { nav: [DOWNLOADS], shown: '/admin/downloads' });
 
     expect(rowOf('Downloads')?.getAttribute('aria-current')).toBe('page');
     expect(rowOf('Dashboard')?.getAttribute('aria-current')).toBeNull();
   });
 
   it('marks nothing on a page the menu does not list', () => {
-    menu(['settings.manage'], [], '/admin/requests/7');
+    menu(['settings.manage'], { shown: '/admin/requests/7' });
 
     expect(document.querySelector('[aria-current]')).toBeNull();
+  });
+
+  it('asks the band it scrolls in to show the current row', () => {
+    const reveal = vi.fn();
+
+    menu(['settings.manage'], { shown: '/admin/performance', reveal });
+
+    expect(reveal).toHaveBeenCalledTimes(1);
+    expect(reveal.mock.lastCall?.[0]?.current).toBe(rowOf('Performance'));
+  });
+
+  it('asks nothing of the band when no row is current', () => {
+    const reveal = vi.fn();
+
+    menu(['settings.manage'], { shown: '/admin/requests/7', reveal });
+
+    expect(reveal).not.toHaveBeenCalled();
   });
 });

@@ -6,7 +6,7 @@ import {
   useVisibleModuleNav,
 } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, type IconName, ListRow, Section } from '@kromatv/ui/kit';
+import { Box, type IconName, ListRow, Section, useShownWhileCurrent } from '@kromatv/ui/kit';
 import { ADMIN_HOME, type AdminNavItem, adminNavSections } from '#admin/admin-nav';
 import { AdminLink, type AdminTarget, useAdminPlatform } from '#admin/admin-platform';
 import { modulePageTarget } from '#admin/admin-target';
@@ -19,17 +19,33 @@ interface MenuRowProps {
   chevron: boolean;
 }
 
-function MenuRow({ target, exact, icon, label, chevron }: Readonly<MenuRowProps>) {
+function MenuLink({
+  target,
+  icon,
+  label,
+  chevron,
+  current,
+}: Readonly<Omit<MenuRowProps, 'exact'> & { current: boolean }>) {
+  const anchor = useShownWhileCurrent({ current });
+  return (
+    <AdminLink {...target}>
+      <ListRow.Root
+        ref={anchor}
+        icon={icon}
+        chevron={chevron}
+        current={current ? 'page' : undefined}
+      >
+        <ListRow.Label>{label}</ListRow.Label>
+      </ListRow.Root>
+    </AdminLink>
+  );
+}
+
+function MenuRow({ exact, ...row }: Readonly<MenuRowProps>) {
   const { Current } = useAdminPlatform();
   return (
-    <Current link={{ ...target, exact }}>
-      {(current) => (
-        <AdminLink {...target}>
-          <ListRow.Root icon={icon} chevron={chevron} current={current ? 'page' : undefined}>
-            <ListRow.Label>{label}</ListRow.Label>
-          </ListRow.Root>
-        </AdminLink>
-      )}
+    <Current link={{ ...row.target, exact }}>
+      {(current) => <MenuLink {...row} current={current} />}
     </Current>
   );
 }

@@ -1,4 +1,4 @@
-import { type ReactNode, type Ref, useCallback, useContext, useEffect, useRef } from 'react';
+import { type ReactNode, type Ref, useContext } from 'react';
 import type { StyleProp, View, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { type Delegate, delegateOf, Focusable } from '#ui/components/atoms/focusable';
@@ -10,8 +10,7 @@ import { useStyles } from '#ui/core/styles';
 import { FocusRegion } from '#ui/lib/focus-scope.component';
 import { nameOf } from '#ui/lib/name-of';
 import { sortParts } from '#ui/lib/parts';
-import { PageScrollContext } from '#ui/lib/reveal-contexts';
-import { setRef } from '#ui/lib/slot.component';
+import { useShownWhileCurrent } from '#ui/lib/shown-while-current.hook';
 import {
   FoldContext,
   foldOf,
@@ -153,23 +152,6 @@ interface ControlProps extends Omit<RowProps, 'children'> {
   faces: ReactNode;
   name: string | undefined;
   style: StyleProp<ViewStyle>;
-}
-
-function useShownWhileCurrent({ current, ref }: Pick<SidebarItemProps, 'current' | 'ref'>) {
-  const reveal = useContext(PageScrollContext);
-  const self = useRef<View>(null);
-  useEffect(() => {
-    if (current) {
-      reveal?.(self);
-    }
-  }, [current, reveal]);
-  return useCallback(
-    (view: View | null) => {
-      self.current = view;
-      setRef(ref, view);
-    },
-    [ref],
-  );
 }
 
 function Control({ delegate, faces, name, ...row }: Readonly<ControlProps>) {

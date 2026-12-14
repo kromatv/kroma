@@ -1,7 +1,6 @@
 import { AdminPlatformContext, ConsoleMenu, useAdminPlatform } from '@kromatv/admin';
-import { BackButton, Box, styles, useStyles } from '@kromatv/ui/kit';
+import { BackButton, Box, ScrollArea, styles, useStyles } from '@kromatv/ui/kit';
 import { useNavigation, useRouter } from 'expo-router';
-import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConsoleTitle } from '#mobile/components/console-title.component';
 import { useSidebarAdminPlatform } from '#mobile/lib/admin-platform.hook';
@@ -46,11 +45,13 @@ export function ConsoleSidebar({ serverUrl }: Readonly<{ serverUrl: string }>) {
   return (
     <Box style={[s.sidebar, { paddingTop: insets.top, paddingLeft: insets.left }]}>
       <SidebarHeader />
-      <ScrollView contentContainerStyle={[s.menu, { paddingBottom: insets.bottom + spacing.xl }]}>
-        <AdminPlatformContext value={platform}>
-          <ConsoleMenu chevron={false} />
-        </AdminPlatformContext>
-      </ScrollView>
+      <ScrollArea flex>
+        <Box style={[s.menu, { paddingBottom: insets.bottom + spacing.xl }]}>
+          <AdminPlatformContext value={platform}>
+            <ConsoleMenu chevron={false} />
+          </AdminPlatformContext>
+        </Box>
+      </ScrollArea>
     </Box>
   );
 }
