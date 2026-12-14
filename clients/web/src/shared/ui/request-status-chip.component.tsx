@@ -19,7 +19,7 @@ import {
 import type { RequestStatus } from '@kromatv/client/requests';
 import { useT } from '@kromatv/ui';
 
-import { requestStatusMeta } from '#web/shared/lib/request-status';
+import { requestStatusMeta } from '@kromatv/admin';
 
 const PULSE_MS = 2000;
 const RING_MS = 500;
