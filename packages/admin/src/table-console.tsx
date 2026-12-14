@@ -46,14 +46,14 @@ function Clear({ onClear }: Readonly<{ onClear: () => void }>) {
   );
 }
 
-/** The header search box with a clear button. */
+/** The header search box with a clear button, as wide as its line on a phone. */
 export function ConsoleSearch({
   value,
   onChange,
   placeholder,
 }: Readonly<{ value: string; onChange: (v: string) => void; placeholder: string }>) {
   return (
-    <Box w={320} maxW="100%">
+    <Box w={{ base: '100%', md: 320 }} maxW="100%">
       <Field.Root label={placeholder} hideLabel>
         <Field.Input
           type="search"

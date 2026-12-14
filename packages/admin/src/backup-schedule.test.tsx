@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost } from '@kromatv/ui/testing';
+import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { backupJob } from '#admin/backup-job.fixture';
@@ -91,5 +91,29 @@ describe('the scheduled backups section', () => {
     fireEvent.click(await screen.findByRole('switch'));
 
     expect(await screen.findByText(refused.error)).toBeTruthy();
+  });
+});
+
+describe('the nightly switch', () => {
+  afterEach(() => {
+    windowWidth(0);
+  });
+
+  it('leaves its icon out on a phone, so the hint has the width', async () => {
+    windowWidth(390);
+    showSection();
+
+    const row = (await screen.findByRole('switch')).parentElement?.parentElement;
+
+    expect(row?.querySelectorAll('svg')).toHaveLength(0);
+  });
+
+  it('keeps its icon at desk width', async () => {
+    windowWidth(1200);
+    showSection();
+
+    const row = (await screen.findByRole('switch')).parentElement?.parentElement;
+
+    expect(row?.querySelectorAll('svg')).toHaveLength(1);
   });
 });
