@@ -40,7 +40,12 @@ export type { HistorySearch } from './history-query';
 export { validateHistorySearch } from './history-query';
 export { LibraryHubScreen } from './library-hub.component';
 export type { LibrarySearch, LibraryTab } from './library-search';
-export { LIBRARY_TABS, LibrarySearchParams, librarySearchOf } from './library-search';
+export {
+  LIBRARY_TABS,
+  libraryParamsOf,
+  LibrarySearchParams,
+  librarySearchOf,
+} from './library-search';
 export { LibraryState } from './monitoring-index-model';
 export { MonitoringDetailScreen } from './monitoring-detail.component';
 export type { MonitoringTitle } from './monitoring-title-address';
