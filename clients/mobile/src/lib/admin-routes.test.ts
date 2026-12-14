@@ -69,9 +69,9 @@ describe('adminDestination', () => {
   });
 
   it('opens a console page the app does not draw on the server web page', () => {
-    const monitoring = adminDestination({ to: '/admin/monitoring' }, SERVER);
+    const store = adminDestination({ to: '/admin/store' }, SERVER);
 
-    expect(monitoring).toEqual({ kind: 'web', url: `${SERVER}/admin/monitoring` });
+    expect(store).toEqual({ kind: 'web', url: `${SERVER}/admin/store` });
   });
 
   it("opens a module's page on the app's module page screen", () => {
@@ -109,9 +109,9 @@ describe('pathDestination', () => {
   });
 
   it('opens any other address on the server web page', () => {
-    expect(pathDestination('/admin/monitoring?tab=wanted', SERVER, PAGES)).toEqual({
+    expect(pathDestination('/admin/store?tab=themes', SERVER, PAGES)).toEqual({
       kind: 'web',
-      url: `${SERVER}/admin/monitoring?tab=wanted`,
+      url: `${SERVER}/admin/store?tab=themes`,
     });
   });
 });
