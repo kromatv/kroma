@@ -143,6 +143,12 @@ every page of the server console your account may open, grouped as on the web.
   day, week or month: per request, job, database statement and function, and
   its slowest requests. Tap a row for its detail, export the measures to a
   file, or turn measuring on or off.
+- **Library** lists every title on the server, whether the server follows it
+  and what it is missing. Narrow it by view, kind or name, follow or stop
+  following one title or several at once, or add titles from your libraries or
+  from TMDB. Tap a title to see its seasons and episodes and choose which ones
+  the server follows. **Upcoming** lists what airs next, and **Requests** lists
+  what members asked for. Tap a request to approve, deny or delete it.
 - **Sign-in** lists the ways people sign in to the server, in the order the
   sign-in screen shows them. Turn the password or a provider on or off, move
   them up or down, and add, set up or remove a provider. **Test sign-in** opens
@@ -181,8 +187,8 @@ every page of the server console your account may open, grouped as on the web.
 Pull down on any of these pages to refresh it, except General, Transcoding,
 AI and Sign-in, which read the server's settings when you open them, Import,
 which asks the server at each step, and Logs, which refreshes on its own every
-few seconds. Monitoring, and a page a module adds to the console, are not in
-the app yet: they open that page of the server in the browser.
+few seconds. A page a module adds to the console is not in the app yet: it
+opens that page of the server in the browser.
 
 ## Next steps
 
