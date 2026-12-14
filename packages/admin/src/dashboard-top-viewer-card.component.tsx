@@ -104,7 +104,7 @@ function ViewerTotals({ user }: Readonly<{ user: TopUser }>) {
         circle
       />
       <Box>
-        <Text variant="title">{t('admin.plays', { count: user.plays })}</Text>
+        <Text variant="h2">{t('admin.plays', { count: user.plays })}</Text>
         <Text variant="meta" color="textMuted">
           {fmt.duration(user.watchedMs)}
         </Text>

@@ -6,14 +6,13 @@ import {
   Button,
   Callout,
   EmptyState,
-  PageHeader,
-  Row,
   styles,
   Surface,
   type TableColumn,
   useStyles,
 } from '@kromatv/ui/kit';
 import { useEffect, useRef, useState } from 'react';
+import { ConsoleHeader } from '#admin/console-header.component';
 import {
   useElementActions,
   usePipelinePause,
@@ -132,19 +131,19 @@ function PipelineHeader({ pause, typed, onFind, tally }: Readonly<HeaderProps>) 
   const t = useT();
   return (
     <>
-      <PageHeader.Root>
-        <PageHeader.Title>{t('admin.pipelineTitle')}</PageHeader.Title>
-        <PageHeader.Actions>
-          <Row wrap minW={0} maxW="100%" gap={12}>
+      <ConsoleHeader
+        title={t('admin.pipelineTitle')}
+        aside={
+          <>
             {pause ? <PauseButton paused={pause.paused} onToggle={pause.toggle} /> : null}
             <ConsoleSearch
               value={typed}
               onChange={onFind}
               placeholder={t('pipeline.searchPlaceholder')}
             />
-          </Row>
-        </PageHeader.Actions>
-      </PageHeader.Root>
+          </>
+        }
+      />
       <ConsoleSummary
         total={tally.total ?? 0}
         totalLabel={t('pipeline.trackedLabel')}
@@ -236,7 +235,7 @@ function NoMatch() {
   const t = useT();
   return (
     <Surface elevated pad="none" border="border" py={28}>
-      <EmptyState.Root icon="inbox">
+      <EmptyState.Root size="sm" icon="inbox">
         <EmptyState.Title>{t('pipeline.noMatch')}</EmptyState.Title>
       </EmptyState.Root>
     </Surface>

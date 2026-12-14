@@ -189,13 +189,14 @@ export function ConsoleStage({
   );
 }
 
-/** Gives every box under `page` a 1000 x 600 size, as a first layout pass
- *  would, so what waits on its own measure (a kit `Grid`) draws its cells. */
-export function measureEveryBox(page: ParentNode) {
+/** Gives every box under `page` a `width` x 600 size (1000 wide unless told),
+ *  as a first layout pass would, so what waits on its own measure (a kit
+ *  `Grid`) draws its cells. */
+export function measureEveryBox(page: ParentNode, width = 1000) {
   act(() => {
     for (const node of page.querySelectorAll('*')) {
       if (Reflect.get(node, '__reactLayoutHandler')) {
-        layout(node, { width: 1000, height: 600 });
+        layout(node, { width, height: 600 });
       }
     }
   });

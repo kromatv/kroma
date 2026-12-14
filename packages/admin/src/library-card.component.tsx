@@ -39,7 +39,7 @@ function LibraryHead({ lib }: Readonly<{ lib: AdminLibrary }>) {
         <Icon name={ICONS[lib.kind] ?? 'movie'} size={22} thickness={1.8} color="success" />
       </Row>
       <Box flex minW={0}>
-        <Text variant="title">{lib.name}</Text>
+        <Text variant="h2">{lib.name}</Text>
         <Text variant="meta" color="textDim">
           {t(KIND_LABEL[normalizeLibKind(lib.kind)])} ·{' '}
           {t('admin.itemsCount', { count: lib.itemCount })}
