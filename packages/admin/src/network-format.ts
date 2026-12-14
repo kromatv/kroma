@@ -35,3 +35,18 @@ export function flowVolume(
 export function destination(host: string, port: number): string {
   return host.includes(':') ? `[${host}]:${port}` : `${host}:${port}`;
 }
+
+/** What a connection did, on one line: its method, its status where it got
+ * one, what it carried where it carried anything, and how long it took. */
+export function flowFacts(
+  flow: Pick<Flow, 'method' | 'status' | 'bytesIn' | 'bytesOut' | 'durationMs'>,
+  fmt: Pick<Format, 'bytes' | 'decimal'>,
+): string {
+  const facts = [
+    flow.method,
+    flow.status?.toString(),
+    flowVolume(flow, fmt),
+    flowDuration(flow.durationMs, fmt),
+  ];
+  return facts.filter((fact) => fact !== undefined && fact !== NOTHING).join(' · ');
+}

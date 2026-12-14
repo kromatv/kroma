@@ -1,10 +1,11 @@
 import { type Flow, type Rule, UNDECLARED_RULE } from '@kromatv/client/network';
-import { intlLocale, type MessageKey } from '@kromatv/i18n';
+import type { MessageKey } from '@kromatv/i18n';
 import { TABULAR } from '@kromatv/module-sdk';
-import { useFormat, useLocale, useT } from '@kromatv/ui';
+import { useFormat, useT } from '@kromatv/ui';
 import { Badge, Box, Table, type TableColumn, Text } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
 import { useCallerName } from '#admin/network-callers.hook';
+import { useFlowClock } from '#admin/network-flow-clock.hook';
 import { destination, flowDuration, flowVolume } from '#admin/network-format';
 import { RouteBadge } from '#admin/network-route-badge.component';
 
@@ -25,8 +26,6 @@ const COLUMNS: readonly FlowColumn[] = [
 ];
 
 const ABSENT = '-';
-
-const CLOCK: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', second: '2-digit' };
 
 interface RuleRef {
   position: number;
@@ -140,9 +139,8 @@ interface FlowTableProps {
  *  decided each one numbered as it stands in `rules`. */
 export function FlowTable({ flows, rules }: Readonly<FlowTableProps>) {
   const t = useT();
-  const locale = useLocale();
   const callerName = useCallerName();
-  const clock = useMemo(() => new Intl.DateTimeFormat(intlLocale(locale), CLOCK), [locale]);
+  const clock = useFlowClock();
   const byId = useMemo(
     () => new Map(rules.map((rule, index) => [rule.id, { position: index + 1, rule }])),
     [rules],

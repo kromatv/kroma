@@ -151,6 +151,17 @@ describe('the connections tab', () => {
     expect(screen.getByRole('button', { name: 'Filters' })).toBeTruthy();
   });
 
+  it('lists each connection as a row rather than a table on a phone', async () => {
+    windowWidth(390);
+    const body = { flows: [flowOf({ host: 'image.tmdb.org' })], total: 1 };
+    api.flows.mockImplementation(async () => FlowsView.parse(body));
+
+    render(<NetworkConnections />, { wrapper: Providers });
+
+    expect(await screen.findByText('image.tmdb.org:443')).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
   it('says the journal could not load instead of loading forever', async () => {
     api.flows.mockRejectedValue(new KromaApiError(403, 'GET failed (403)', { error: 'Refusé' }));
 

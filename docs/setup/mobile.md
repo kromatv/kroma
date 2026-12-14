@@ -158,7 +158,9 @@ every page of the server console your account may open, grouped as on the web.
   until you tap **Save**, and leaving with changes not saved asks first.
 - **Network** shows the connections the server and its modules make, where
   they go, the devices that connect to it and what it listens on. Narrow the
-  connections by caller, purpose, host or verdict, or pause them to read.
+  connections by caller, purpose, host or verdict, or pause them to read. On a
+  phone each connection is a row that reads where it went, who made it and
+  why, what it did and when.
   **Rules** decide, top to bottom, which connections go direct, through the
   VPN or are blocked: add, change or reorder them and tap **Save**; leaving
   with changes not saved asks first. **Middleware** orders the modules that
