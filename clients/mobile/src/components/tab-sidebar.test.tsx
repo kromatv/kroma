@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { type ModuleNav, ModuleHostStateProvider, NO_MODULE_HOST } from '@kromatv/module-sdk';
 import { Sidebar } from '@kromatv/ui/kit';
 import { layout, onScreen } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -9,7 +10,22 @@ import { TABS } from '#mobile/lib/tab-destinations';
 
 const app = vi.hoisted(() => ({
   user: { id: 'u1', username: 'Ana', email: 'ana@kroma.tv', kids: false },
+  push: vi.fn(),
 }));
+
+const LIGHTS: ModuleNav = {
+  moduleId: 'tv.kroma.lights',
+  to: '/lights',
+  label: 'Lights',
+  icon: 'lights',
+  section: 'library',
+};
+const DOWNLOADS: ModuleNav = {
+  moduleId: 'tv.kroma.torrents',
+  to: '/admin/downloads',
+  label: 'Downloads',
+  section: 'acquisition',
+};
 
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/session', () => ({
@@ -17,6 +33,7 @@ vi.mock('#mobile/lib/session', () => ({
   useClient: () => ({ media: { artwork: { resolve: () => null } } }),
 }));
 vi.mock('#mobile/components/avatar.component', () => ({ Avatar: () => null }));
+vi.mock('expo-router', () => ({ useRouter: () => ({ push: app.push }) }));
 
 const { TabSidebar } = await import('./tab-sidebar.component');
 
@@ -51,6 +68,10 @@ function inRoom(ui: ReactElement, { open }: Readonly<{ open: boolean }> = { open
     (node) => Reflect.get(node, '__reactLayoutHandler') !== undefined,
   );
   layout(room ?? view.container, { width: 1180, height: 820 });
+}
+
+function withPages(ui: ReactElement, nav: ModuleNav[] = [DOWNLOADS, LIGHTS]) {
+  return <ModuleHostStateProvider value={{ ...NO_MODULE_HOST, nav }}>{ui}</ModuleHostStateProvider>;
 }
 
 describe('<TabSidebar>', () => {
@@ -108,5 +129,21 @@ describe('<TabSidebar>', () => {
 
     expect(screen.getByRole('link', { name: 'nav.search' })).toBeDefined();
     expect(screen.queryByText('Ana')).toBeNull();
+  });
+
+  it('lists the pages modules add outside the console after the destinations', () => {
+    inRoom(withPages(<TabSidebar {...tabs('index')} />));
+
+    const names = screen.getAllByRole('link').map((link) => link.getAttribute('aria-label'));
+    expect(names.slice(-2)).toEqual(['Lights', 'Ana, nav.account']);
+    expect(screen.queryByRole('link', { name: 'Downloads' })).toBeNull();
+  });
+
+  it("opens a module's page on its own screen", () => {
+    inRoom(withPages(<TabSidebar {...tabs('index')} />));
+
+    fireEvent.click(screen.getByRole('link', { name: 'Lights' }));
+
+    expect(app.push).toHaveBeenCalledWith('/m/lights');
   });
 });

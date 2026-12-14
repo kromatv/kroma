@@ -1,17 +1,37 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
+import { type ModuleNav, ModuleHostStateProvider, NO_MODULE_HOST } from '@kromatv/module-sdk';
+import { Sidebar } from '@kromatv/ui/kit';
+import { layout, onScreen } from '@kromatv/ui/testing';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const ADULT = { id: 'u1', username: 'Ana', email: 'ana@kroma.tv', kids: false };
 const KID = { id: 'kid', username: 'Léo', email: 'kids-kid@kroma.invalid', kids: true };
 const ADMIN = { ...ADULT, permissions: ['library.manage'] };
 
+const LIGHTS: ModuleNav = {
+  moduleId: 'tv.kroma.lights',
+  to: '/lights',
+  label: 'Lights',
+  icon: 'lights',
+  section: 'library',
+};
+const DOWNLOADS: ModuleNav = {
+  moduleId: 'tv.kroma.torrents',
+  to: '/admin/downloads',
+  label: 'Downloads',
+  section: 'acquisition',
+};
+const PHONE = { width: 390, height: 844 };
+const TABLET = { width: 1180, height: 820 };
+
 const app = vi.hoisted(() => ({
   user: { id: 'u1', username: 'Ana', email: 'ana@kroma.tv', kids: false },
+  push: vi.fn(),
 }));
 
-vi.mock('expo-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('expo-router', () => ({ useRouter: () => ({ push: app.push }) }));
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
@@ -25,6 +45,22 @@ vi.mock('#mobile/components/avatar.component', () => ({ Avatar: () => null }));
 
 const { default: Profile } = await import('../app/(app)/(tabs)/profile');
 
+function showProfile(nav: ModuleNav[] = [], room = PHONE) {
+  const view = render(
+    onScreen(
+      <ModuleHostStateProvider value={{ ...NO_MODULE_HOST, nav }}>
+        <Sidebar.Root collapsible="rail">
+          <Profile />
+        </Sidebar.Root>
+      </ModuleHostStateProvider>,
+    ),
+  );
+  const measured = [...view.container.querySelectorAll('div')].find(
+    (node) => Reflect.get(node, '__reactLayoutHandler') !== undefined,
+  );
+  layout(measured ?? view.container, room);
+}
+
 afterEach(() => {
   cleanup();
   app.user = ADULT;
@@ -32,7 +68,7 @@ afterEach(() => {
 
 describe('the account tab', () => {
   it('gives a profile its lock, pairing a television and signing out', () => {
-    render(<Profile />);
+    showProfile();
 
     expect(screen.getByText('account.profileLock')).toBeTruthy();
     expect(screen.getByText('connect.title')).toBeTruthy();
@@ -42,7 +78,7 @@ describe('the account tab', () => {
   it('leaves a Kids session switching profile as its one way out', () => {
     app.user = KID;
 
-    render(<Profile />);
+    showProfile();
 
     expect(screen.getByText('nav.changeProfile')).toBeTruthy();
     expect(screen.queryByText('account.profileLock')).toBeNull();
@@ -51,7 +87,7 @@ describe('the account tab', () => {
   });
 
   it('shows a profile its address under its name', () => {
-    render(<Profile />);
+    showProfile();
 
     expect(screen.getByText('ana@kroma.tv')).toBeTruthy();
   });
@@ -59,13 +95,13 @@ describe('the account tab', () => {
   it('offers an account with an admin right the server console', () => {
     app.user = ADMIN;
 
-    render(<Profile />);
+    showProfile();
 
     expect(screen.getByText('nav.server')).toBeTruthy();
   });
 
   it('offers an account with no admin right no server console', () => {
-    render(<Profile />);
+    showProfile();
 
     expect(screen.queryByText('nav.server')).toBeNull();
   });
@@ -73,9 +109,30 @@ describe('the account tab', () => {
   it('shows a Kids session no address, since its own is only a placeholder', () => {
     app.user = KID;
 
-    render(<Profile />);
+    showProfile();
 
     expect(screen.getByText('Léo')).toBeTruthy();
     expect(screen.queryByText('kids-kid@kroma.invalid')).toBeNull();
+  });
+
+  it('lists on a phone the pages modules add outside the console', () => {
+    showProfile([DOWNLOADS, LIGHTS]);
+
+    expect(screen.getByText('Lights')).toBeTruthy();
+    expect(screen.queryByText('Downloads')).toBeNull();
+  });
+
+  it("opens a module's page on its own screen", () => {
+    showProfile([LIGHTS]);
+
+    fireEvent.click(screen.getByText('Lights'));
+
+    expect(app.push).toHaveBeenCalledWith('/m/lights');
+  });
+
+  it('leaves the pages modules add to the sidebar where one stands beside the tab', () => {
+    showProfile([LIGHTS], TABLET);
+
+    expect(screen.queryByText('Lights')).toBeNull();
   });
 });

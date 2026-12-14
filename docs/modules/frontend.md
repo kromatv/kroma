@@ -227,14 +227,15 @@ a page needs nothing of its own for it.
 ## In the mobile app
 
 The mobile app runs a module's pages and settings panels itself, with no web
-view. When an admin opens the server console, the app lists the modules,
-fetches the `native.js` of each enabled one, and evaluates it with the app's
-own copy of every package above, then registers what it exports. It fetches a
-script again only when the module's bundle changes. A module whose script
-fails to load is left out, and its page in the console says why.
+view. Once an account signs in, the app lists the modules, fetches the
+`native.js` of each enabled one, and evaluates it with the app's own copy of
+every package above, then registers what it exports. Its screens do not wait
+for this. It fetches a script again only when the module's bundle changes. A
+module whose script fails to load is left out, and its page in the console says
+why.
 
 The page renders with the app's kit, so what it draws with `@kromatv/ui/kit`
-and `react-native` looks the same in the app and on the web. Three things work
+and `react-native` looks the same in the app and on the web. Four things work
 differently there:
 
 - `react-dom` is not there. A page that imports it fails to load in the app.
@@ -244,6 +245,10 @@ differently there:
   anything else opens the server's web page in the in-app browser.
 - A page's links show in the console menu under their admin group, or under
   **Module pages** for a `library` page.
+- A page outside the admin sections, such as a `library` page, opens outside
+  the console and reaches the module's routes at `/api/module/<id>`, as on the
+  web. The app lists it in the sidebar on a tablet and on the **Account** tab
+  on a phone, for every account whose rights meet its `requires`.
 
 ## Next steps
 
