@@ -12,10 +12,7 @@ interface SettingSheetProps {
   children: ReactNode;
 }
 
-function SheetHeader({
-  label,
-  hint,
-}: Readonly<{ label: string; hint?: string | null }>) {
+function SheetHeader({ label, hint }: Readonly<{ label: string; hint?: string | null }>) {
   return (
     <>
       <Box row align="center" justify="space-between" gap={12}>
