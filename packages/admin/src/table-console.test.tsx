@@ -2,6 +2,7 @@
 
 import { I18nProvider } from '@kromatv/ui';
 import { Toaster } from '@kromatv/ui/kit';
+import { windowWidth } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -9,7 +10,10 @@ import { Chip, ConsoleSearch, flash, useThrottledReload } from '#admin/table-con
 
 const show = (ui: ReactElement) => render(<I18nProvider locale="fr">{ui}</I18nProvider>);
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  windowWidth(0);
+});
 
 describe('a console notice', () => {
   it('is drawn by the shell toaster, which reads it out', async () => {
@@ -35,6 +39,32 @@ describe('the console search', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Effacer' }));
 
     expect(onChange).toHaveBeenCalledWith('');
+  });
+});
+
+function widthOf(box: Element | null): string {
+  return box ? getComputedStyle(box).width : '';
+}
+
+describe('the console search on a phone', () => {
+  it('runs the width of its line', () => {
+    windowWidth(390);
+
+    const { container } = show(
+      <ConsoleSearch value="" onChange={vi.fn()} placeholder="Chercher" />,
+    );
+
+    expect(widthOf(container.firstElementChild)).toBe('100%');
+  });
+
+  it('keeps its own width at desk width', () => {
+    windowWidth(1200);
+
+    const { container } = show(
+      <ConsoleSearch value="" onChange={vi.fn()} placeholder="Chercher" />,
+    );
+
+    expect(widthOf(container.firstElementChild)).toBe('320px');
   });
 });
 

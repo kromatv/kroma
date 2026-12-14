@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { Divider } from '#ui/components/atoms/divider';
 import { Text, type TextProps } from '#ui/components/atoms/text';
-import { style } from '#ui/core';
 import { sortParts } from '#ui/lib/parts';
 
 interface SectionRootProps extends Omit<BoxProps, 'children'> {
@@ -45,25 +44,25 @@ function Header({ children }: Readonly<{ children: ReactNode }>) {
 // <h1>, which is the screen's.
 const BAND_HEADING = { accessibilityRole: 'header', 'aria-level': 2 } as TextProps;
 
-/** The overline naming the band, and the band's heading to assistive tech. */
+/** The overline naming the band, and the band's heading to assistive tech. It
+ *  takes what its line leaves, so actions that fit beside it sit at the far end. */
 function Title({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <Text {...BAND_HEADING} variant="overline" color="accentText">
+    <Text {...BAND_HEADING} variant="overline" color="accentText" grow={1}>
       {children}
     </Text>
   );
 }
 
-/** The band's controls, pinned to the far end of the header row. */
+/** The band's controls: at the far end of the title's line when they fit
+ *  there, else at the start of their own line, as on a phone. */
 function Actions({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <Box row wrap align="center" gap={12} style={PUSH}>
+    <Box row wrap align="center" gap={12} maxW="100%">
       {children}
     </Box>
   );
 }
-
-const PUSH = style({ marginStart: 'auto', maxW: '100%' });
 
 /**
  * A titled band: an overline, a rule, and the content under both.
