@@ -28,6 +28,7 @@ mod kept_libraries;
 mod keys;
 mod library_list;
 mod llm;
+mod option_names;
 mod ratings_country;
 mod schema;
 mod shared_files;
@@ -48,6 +49,7 @@ pub use library_list::{
     library_list, set_library_defs, stored_library_defs, UnreadableLibraryList,
 };
 pub use llm::*;
+pub use option_names::OptionNames;
 pub use ratings_country::{
     household_country, household_country_with, known as known_ratings_country, owner_region,
     RATINGS_COUNTRY_KEY,

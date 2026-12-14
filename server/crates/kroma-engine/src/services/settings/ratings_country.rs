@@ -6,6 +6,7 @@ use crate::db::Pool;
 use crate::i18n;
 use crate::model::ratings_countries;
 
+use super::option_names::OptionNames;
 use super::schema::SettingRow;
 use super::store::Settings;
 use super::tmdb_language::metadata_country;
@@ -59,6 +60,7 @@ pub(super) fn ratings_country_row(locale: &str, value: serde_json::Value) -> Set
         value,
         applied: true,
         configured: None,
+        names: Some(OptionNames::Region),
     }
 }
 

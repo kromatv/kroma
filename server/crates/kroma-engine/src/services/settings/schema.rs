@@ -11,6 +11,7 @@ use serde_json::{json, Value};
 
 use crate::i18n;
 
+use super::option_names::OptionNames;
 use super::store::Settings;
 
 // Must come from the server binary: `env!("CARGO_PKG_VERSION")` here would be the
@@ -124,6 +125,8 @@ pub struct SettingRow {
     // leaves the server.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub configured: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub names: Option<OptionNames>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -665,19 +668,15 @@ fn row(
         value,
         applied,
         configured: None,
+        names: None,
     }
 }
 
 fn secret_row(key: &str, label: String, desc: Option<String>, configured: bool) -> SettingRow {
     SettingRow {
-        key: key.to_string(),
-        label,
-        desc,
         kind: "secret",
-        options: vec![],
-        value: Value::Null,
-        applied: true,
         configured: Some(configured),
+        ..action_row(key, label, desc)
     }
 }
 
@@ -702,6 +701,7 @@ fn action_row(key: &str, label: String, desc: Option<String>) -> SettingRow {
         value: Value::Null,
         applied: true,
         configured: None,
+        names: None,
     }
 }
 
