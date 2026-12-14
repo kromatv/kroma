@@ -8,7 +8,7 @@ import { styles, useStyleScope } from '#ui/core';
 // just flip `open`.
 
 import { type ReactNode, useMemo } from 'react';
-import { Modal, StyleSheet, useWindowDimensions, type ViewStyle } from 'react-native';
+import { Modal, StyleSheet, type ViewStyle } from 'react-native';
 import { Box, Row } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 
@@ -19,13 +19,12 @@ import { useInsideFocusScope } from '#ui/lib/focus-presence';
 import { FocusScope, useLockFocusBehind } from '#ui/lib/focus-scope.component';
 import { useModalPortalRepair } from '#ui/lib/modal-portal.hook';
 import { useOverlay, useOverlayHost } from '#ui/lib/overlay-host.component';
-import { useSafeInsets } from '#ui/lib/safe-insets';
 import { ScopeCarrier } from '#ui/lib/scope-carrier.component';
 import { PlacedBands } from '#ui/lib/surface-band.component';
 import { useScrollLock } from '#ui/lib/scroll-lock';
 import { surfaceBands } from '#ui/lib/surface-bands';
-import { type SurfaceWidth, surfaceGutter } from '#ui/lib/surface-shell';
-import { edgeOf, safeEdgeOf, sheetFrame } from './drawer-frame';
+import type { SurfaceWidth } from '#ui/lib/surface-shell';
+import { edgeOf, useSheetFrame } from './drawer-frame';
 import { type SnapProps, useSnap } from './drawer-snap';
 import {
   Close,
@@ -163,11 +162,7 @@ function DrawerSurface({
   const s = useStyles(sDefinition);
 
   useFocusNav({ onBack: onClose });
-  const window = useWindowDimensions();
-  const full = fullBelow > 0 && window.width < fullBelow;
-  const inset = floating && !full ? surfaceGutter(window.width) : 0;
-  const frame = sheetFrame({ side, width, height, full, inset, window });
-  const safe = safeEdgeOf({ side, inset, insets: useSafeInsets() }, scope);
+  const { frame, inset, safe } = useSheetFrame({ side, width, height, fullBelow, floating }, scope);
   const shell = useMemo<Shell>(() => ({ pad, onClose, step }), [pad, onClose, step]);
 
   const {
