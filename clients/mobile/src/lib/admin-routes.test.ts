@@ -69,8 +69,8 @@ describe('adminDestination', () => {
   });
 
   it('opens a console page the app does not draw on the server web page', () => {
-    const monitoring = adminDestination({ to: '/admin/monitoring' }, SERVER);
+    const store = adminDestination({ to: '/admin/store' }, SERVER);
 
-    expect(monitoring).toEqual({ kind: 'web', url: `${SERVER}/admin/monitoring` });
+    expect(store).toEqual({ kind: 'web', url: `${SERVER}/admin/store` });
   });
 });
