@@ -12,6 +12,10 @@ export const NATIVE_SYNTAX = 'es2017';
 
 const STYLES_NAME = REMOTE_STYLES.replace(/\.css$/, '');
 
+function assetFileName(asset: { names: readonly string[] }): string {
+  return asset.names.includes(REMOTE_STYLES) ? REMOTE_STYLES : '[name]-[hash][extname]';
+}
+
 interface Job {
   root: string;
   remote: RemoteOptions;
@@ -51,7 +55,7 @@ function webConfig(job: Job): InlineConfig {
       rolldownOptions: {
         output: {
           chunkFileNames: '[name]-[hash].js',
-          assetFileNames: '[name]-[hash][extname]',
+          assetFileNames: assetFileName,
         },
       },
     },
