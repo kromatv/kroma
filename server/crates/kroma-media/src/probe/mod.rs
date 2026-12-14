@@ -4,10 +4,12 @@
 
 mod ffprobe_output;
 mod parse;
+mod pictures;
 mod run;
 
 use kroma_module_wire::{AudioStream, SubtitleTrack, VideoStream};
 
+pub use pictures::{probe_attached_pictures, AttachedPicture};
 pub use run::*;
 
 fn duration_of(printed: &[u8]) -> Option<u64> {
@@ -26,6 +28,7 @@ pub struct ProbeResult {
     pub audio_tracks: Vec<AudioStream>,
     pub subtitles: Vec<SubtitleTrack>,
     pub chapters: Vec<Chapter>,
+    pub pictures: Vec<AttachedPicture>,
     pub unreadable: Option<String>,
 }
 

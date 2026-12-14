@@ -37,9 +37,7 @@ fn process(ctx: &JobContext, file_id: &str) -> Result<()> {
         return Ok(()); // already probed (here or by the scan-time pass)
     }
     crate::infra::probe::probe_one(
-        &ctx.state.db,
-        ctx.state.ffprobe_available,
-        &ctx.state.events,
+        &crate::infra::probe::Probing::of(&ctx.state),
         file_id,
         &target.abs_path,
         &target.item_id,

@@ -3,7 +3,7 @@
 
 # Requirement index
 
-868 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
+871 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
 
 ## ACCT - [accounts](accounts/)
 
@@ -619,7 +619,7 @@
 - **MEDIA-30** (AGREED) - The **forced** disposition, only the foreign-language lines a
 - **MEDIA-31** (AGREED) - **Burning in**, rendering a subtitle permanently into the video, is
 - **MEDIA-32** (SHIPPED) - Every title carries a **poster**, a **backdrop**, a **logo** and, per
-- **MEDIA-33** (AGREED) - Image sources rank by trust: embedded in the media file, then a
+- **MEDIA-33** (SHIPPED) - Image sources rank by how deliberate they are: a person's
 - **MEDIA-34** (AGREED) - KROMA derives a fixed set of sizes per image, a small grid
 - **MEDIA-35** (AGREED) - Derived sizes are cached and served without re-deriving, and a
 - **MEDIA-36** (AGREED) - Artwork is never a reason a title fails to appear. A title with no
@@ -644,6 +644,9 @@
 - **MEDIA-55** (SHIPPED) - A person who manages the library can upload a thumbnail for an
 - **MEDIA-56** (SHIPPED) - A person who manages the library can upload a poster for a season
 - **MEDIA-57** (SHIPPED) - Each picture a person who manages the library can upload
+- **MEDIA-58** (SHIPPED) - A picture embedded in a film's video file, a Matroska attachment
+- **MEDIA-59** (SHIPPED) - A picture embedded in an episode's video file that is wider than
+- **MEDIA-60** (SHIPPED) - A picture embedded in a video file is read and kept when the file
 
 ## MOD - [modules](modules/)
 

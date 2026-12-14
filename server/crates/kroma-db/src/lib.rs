@@ -64,6 +64,7 @@ mod home;
 pub mod imports;
 pub mod art_beside;
 pub mod art_chosen;
+pub mod art_embedded;
 pub mod localize;
 pub mod metadata_core;
 pub mod people_found;

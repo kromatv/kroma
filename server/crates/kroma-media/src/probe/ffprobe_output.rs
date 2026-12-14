@@ -37,6 +37,7 @@ pub(super) struct FfChapterTags {
 
 #[derive(Debug, Deserialize)]
 pub(super) struct FfStream {
+    pub(super) index: Option<u32>,
     pub(super) codec_type: Option<String>,
     pub(super) codec_name: Option<String>,
     pub(super) width: Option<u32>,
@@ -66,12 +67,14 @@ pub(super) struct FfSideData {
 pub(super) struct FfTags {
     pub(super) language: Option<String>,
     pub(super) title: Option<String>,
+    pub(super) filename: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
 pub(super) struct FfDisposition {
     pub(super) default: Option<u8>,
     pub(super) forced: Option<u8>,
+    pub(super) attached_pic: Option<u8>,
 }
 
 impl FfStream {

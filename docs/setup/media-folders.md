@@ -125,11 +125,28 @@ Series/
   video file. An app can take up to a day to show the change on a screen it has
   already opened.
 
+A picture stored inside the video file, an MKV attachment such as `cover.jpg`
+or the cover of an MP4, comes after the picture in the folder and before the
+one from the internet:
+
+- A film takes as its poster a picture named `poster`, `folder`, `cover`,
+  `default`, `movie` or `show` that is not wider than tall, else another such
+  picture with no name, like an MP4 cover. It takes a picture named `backdrop`,
+  `fanart`, `background` or `art` that is wider than tall as its backdrop, and
+  one named `logo` or `clearlogo` as its logo.
+- An episode takes a picture wider than tall as its thumbnail, `thumb` first,
+  and never a logo.
+- A picture under 400 pixels on its longer side, such as `small_cover.jpg`, is
+  passed over.
+- KROMA reads these pictures when it reads the video file. After an update, it
+  reads the ones in a library it already knew in the background, one file at a
+  time.
+
 To change one title's picture without touching its folder, open the title, then
 **Manage** > **Edit artwork**. A poster, a backdrop or a logo you upload there comes
-before the picture in the folder and the one from the internet, and **Restore the
-automatic picture** brings them back. On a series page, the **Edit thumbnail**
-button of an episode does the same for that episode's thumbnail, and **Manage** >
+before the picture in the folder, the one inside the video and the one from the
+internet, and **Restore the automatic picture** brings them back. On a series
+page, the **Edit thumbnail** button of an episode does the same for that episode's thumbnail, and **Manage** >
 **Edit season poster** for the poster of each season with episodes on disk. A
 poster, a backdrop or a thumbnail opens first in a frame of its shape, 2:3 or
 16:9: drag it, zoom or turn it, then choose **Use this picture**. A logo is sent

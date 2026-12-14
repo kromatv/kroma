@@ -1,7 +1,7 @@
 //! Probing a whole library: the phase-2 background pass, its worker pool, and
 //! the single-file write both it and the `pipeline.probe` stage go through.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -10,10 +10,34 @@ use tracing::{info, warn};
 
 use crate::db::{self, FileProbe, Pool};
 use crate::infra::events::{Bus, ServerEvent};
+use crate::infra::image::images_dir;
 use crate::services::activity::{self, Shared as Activity};
+use crate::services::art_embedded::{self, Video};
 use crate::services::chapters;
+use crate::state::SharedState;
 
 use super::{probe_file, ProbeResult};
+
+/// What probing a file writes to: the catalog, the events clients hear, and
+/// the folder the pictures found inside the file are cached in.
+#[derive(Clone)]
+pub struct Probing {
+    pub pool: Pool,
+    pub ffprobe: bool,
+    pub bus: Bus,
+    pub images: PathBuf,
+}
+
+impl Probing {
+    pub fn of(state: &SharedState) -> Self {
+        Self {
+            pool: state.db.clone(),
+            ffprobe: state.ffprobe_available,
+            bus: state.events.clone(),
+            images: images_dir(&state.config.data_dir),
+        }
+    }
+}
 
 // Half the cores, clamped to 2..4: each ffprobe is a real process, and more at
 // once starves interactive work on a small NAS. `KROMA_PROBE_WORKERS` overrides.
@@ -39,8 +63,8 @@ struct ProbeJob {
 /// ffprobe every file with `probed=0`, write the result, and emit live events so
 /// clients fill in codec/HDR badges. Returns immediately; work runs on a small
 /// pool of detached threads. A no-op when there are no unprobed files.
-pub fn spawn_probe_pass(pool: Pool, ffprobe_present: bool, bus: Bus, activity: Activity) {
-    let unprobed = match db::unprobed_files(&pool) {
+pub fn spawn_probe_pass(probing: Probing, activity: Activity) {
+    let unprobed = match db::unprobed_files(&probing.pool) {
         Ok(v) => v,
         Err(e) => {
             warn!(error = %e, "failed to list unprobed files; skipping probe pass");
@@ -67,14 +91,11 @@ pub fn spawn_probe_pass(pool: Pool, ffprobe_present: bool, bus: Bus, activity: A
     let queue = Arc::new(Mutex::new(jobs));
     let done = Arc::new(AtomicUsize::new(0));
 
-    thread::spawn(move || run_probe_pass(pool, ffprobe_present, bus, activity, queue, done, total));
+    thread::spawn(move || run_probe_pass(probing, activity, queue, done, total));
 }
 
-#[allow(clippy::too_many_arguments)]
 fn run_probe_pass(
-    pool: Pool,
-    ffprobe_present: bool,
-    bus: Bus,
+    probing: Probing,
     activity: Activity,
     queue: Arc<Mutex<Vec<ProbeJob>>>,
     done: Arc<AtomicUsize>,
@@ -83,21 +104,12 @@ fn run_probe_pass(
     let worker_count = probe_workers().min(total.max(1));
     let mut handles = Vec::with_capacity(worker_count);
     for _ in 0..worker_count {
-        let pool = pool.clone();
+        let probing = probing.clone();
         let queue = queue.clone();
         let done = done.clone();
-        let bus = bus.clone();
         let activity = activity.clone();
         handles.push(thread::spawn(move || {
-            probe_worker_loop(
-                &pool,
-                ffprobe_present,
-                &queue,
-                &done,
-                &bus,
-                &activity,
-                total,
-            )
+            probe_worker_loop(&probing, &queue, &done, &activity, total)
         }));
     }
     for h in handles {
@@ -106,18 +118,16 @@ fn run_probe_pass(
     let done = done.load(Ordering::Relaxed);
     activity::probe_completed(&activity);
     info!(probed = done, total, "phase-2 probing complete");
+    let bus = &probing.bus;
     bus.publish(ServerEvent::ProbeProgress { done, total });
     bus.publish(ServerEvent::ProbeCompleted { total });
     bus.publish(ServerEvent::LibraryUpdated);
 }
 
-#[allow(clippy::too_many_arguments)]
 fn probe_worker_loop(
-    pool: &Pool,
-    ffprobe_present: bool,
+    probing: &Probing,
     queue: &Arc<Mutex<Vec<ProbeJob>>>,
     done: &Arc<AtomicUsize>,
-    bus: &Bus,
     activity: &Activity,
     total: usize,
 ) {
@@ -126,52 +136,48 @@ fn probe_worker_loop(
             Some(j) => j,
             None => break,
         };
-        if let Err(e) = probe_one(
-            pool,
-            ffprobe_present,
-            bus,
-            &job.file_id,
-            &job.abs_path,
-            &job.item_id,
-        ) {
+        if let Err(e) = probe_one(probing, &job.file_id, &job.abs_path, &job.item_id) {
             warn!(file = %job.file_id, error = %e, "failed to store probe result");
         }
         let n = done.fetch_add(1, Ordering::Relaxed) + 1;
         activity::probe_progress(activity, n);
         if n.is_multiple_of(25) {
-            bus.publish(ServerEvent::ProbeProgress { done: n, total });
+            probing
+                .bus
+                .publish(ServerEvent::ProbeProgress { done: n, total });
         }
     }
 }
 
-/// Store the stream columns (+ `probed=1`) and the chapters, derive intro/credits
-/// markers from them, and emit `ItemUpdated` when this is the item's first probed
-/// file. Shared by the background probe pass and the `pipeline.probe` stage.
+/// Store the stream columns (+ `probed=1`), the chapters and the pictures found
+/// inside the file, derive intro/credits markers from the chapters, and emit
+/// `ItemUpdated` when this is the item's first probed file. Shared by the
+/// background probe pass and the `pipeline.probe` stage.
 ///
 /// A probe a signal took writes nothing: the file keeps `probed = 0` so a later
 /// pass reads it, rather than standing as a title with no streams for good.
 pub fn probe_one(
-    pool: &Pool,
-    ffprobe: bool,
-    bus: &Bus,
+    probing: &Probing,
     file_id: &str,
     abs_path: &str,
     item_id: &str,
 ) -> anyhow::Result<()> {
+    let pool = &probing.pool;
     let first_for_item = db::item_has_probed_file(pool, item_id)
         .map(|has| !has)
         .unwrap_or(true);
-    let Some(result) = probe_file(Path::new(abs_path), ffprobe) else {
+    let Some(result) = probe_file(Path::new(abs_path), probing.ffprobe) else {
         warn!(file = %file_id, "ffprobe was killed before it answered; leaving the file unprobed");
         return Ok(());
     };
     db::set_file_probe(pool, file_id, &file_probe(&result))?;
     chapters::store(pool, file_id, &result.chapters)?;
+    art_embedded::keep(probing, Video::of(file_id, abs_path), &result.pictures)?;
     for (kind, start, end) in super::markers_from_chapters(&result.chapters, result.duration_ms) {
         let _ = db::set_marker(pool, item_id, kind, start, end, "chapters");
     }
     if first_for_item {
-        bus.publish(ServerEvent::ItemUpdated {
+        probing.bus.publish(ServerEvent::ItemUpdated {
             id: item_id.to_string(),
         });
     }

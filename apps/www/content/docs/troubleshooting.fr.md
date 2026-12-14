@@ -116,6 +116,10 @@ la fiche**, cherchez le bon titre, puis sélectionnez **Utiliser ce titre**.
 Pour l'éviter, nommez le dossier avec le titre et l'année :
 `Blade Runner 2049 (2017)`.
 
+L'affiche peut aussi venir d'une image du dossier du film ou de son fichier
+vidéo, qui passe avant celle d'Internet. Pour en montrer une autre, choisissez
+**Gérer** > **Modifier les visuels** et envoyez-la.
+
 Une vidéo de famille ou un film que TMDB ne connaît pas n'a pas de fiche à
 corriger. Ouvrez-le, choisissez **Gérer** > **Modifier les informations**, puis
 écrivez son titre, sa date de sortie, sa durée, sa langue originale, ses

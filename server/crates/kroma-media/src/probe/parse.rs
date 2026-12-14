@@ -4,6 +4,7 @@
 use kroma_module_wire::{AudioStream, ColorInfo, HdrFormat, SubtitleTrack, VideoStream};
 
 use super::ffprobe_output::{FfChapter, FfStream, FfprobeOutput};
+use super::pictures::attached_pictures;
 use super::{Chapter, ProbeResult};
 
 pub(super) fn build_result(raw: FfprobeOutput) -> ProbeResult {
@@ -37,15 +38,20 @@ pub(super) fn build_result(raw: FfprobeOutput) -> ProbeResult {
             .streams
             .iter()
             .filter(|&s| s.codec_type.as_deref() == Some("subtitle"))
-            .map(|s| SubtitleTrack {
-                language: s.language(),
-                codec: normalize_codec(s.codec_name.as_deref()),
-                title: s.title(),
-                forced: s.disposition.as_ref().is_some_and(|d| d.forced == Some(1)),
-            })
+            .map(build_subtitle)
             .collect(),
         chapters: raw.chapters.iter().filter_map(build_chapter).collect(),
+        pictures: attached_pictures(&raw.streams),
         unreadable: None,
+    }
+}
+
+fn build_subtitle(s: &FfStream) -> SubtitleTrack {
+    SubtitleTrack {
+        language: s.language(),
+        codec: normalize_codec(s.codec_name.as_deref()),
+        title: s.title(),
+        forced: s.disposition.as_ref().is_some_and(|d| d.forced == Some(1)),
     }
 }
 

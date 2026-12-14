@@ -13,6 +13,7 @@ const REBUILT_BY_A_SCAN: &[&str] = &[
 ];
 
 const REBUILT_FROM_THE_MEDIA_AND_ITS_PROVIDERS: &[&str] = &[
+    "art_embedded",
     "audio_analysis",
     "curated_sections",
     "episode_guide",
@@ -25,6 +26,7 @@ const REBUILT_FROM_THE_MEDIA_AND_ITS_PROVIDERS: &[&str] = &[
     "metadata_core",
     "people_found",
     "phrase_vectors",
+    "pictures_read",
     "pipeline_tasks",
     "season_meta",
     "translations",

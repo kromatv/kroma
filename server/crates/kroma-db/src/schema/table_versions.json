@@ -16,6 +16,10 @@
       "broke": 35,
       "changed": 35
     },
+    "art_embedded": {
+      "broke": 60,
+      "changed": 60
+    },
     "audio_analysis": {
       "broke": 1,
       "changed": 1
@@ -209,6 +213,10 @@
       "broke": 52,
       "changed": 52
     },
+    "pictures_read": {
+      "broke": 60,
+      "changed": 60
+    },
     "pin_attempts": {
       "broke": 1,
       "changed": 1
@@ -314,5 +322,5 @@
       "changed": 1
     }
   },
-  "version": 59
+  "version": 60
 }

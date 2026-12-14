@@ -102,6 +102,10 @@ then select **Use this title**.
 To avoid it, name the folder with the title and the year:
 `Blade Runner 2049 (2017)`.
 
+A poster can also come from a picture in the film's folder or inside its video
+file, which comes before the one from the internet. To show another one, choose
+**Manage** > **Edit artwork** and upload it.
+
 A home video or a film TMDB does not know has no match to fix. Open it, choose
 **Manage** > **Edit info**, and write its title, release date, runtime,
 original language, countries, summary, genres, directors, studios, age rating

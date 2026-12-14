@@ -1,8 +1,9 @@
 //! Putting back one cached image whose file is gone. The rows that name its
 //! path say which title it belongs to, and enriching that title again caches
 //! every image its payload names under the same content-addressed name. A
-//! picture kept beside a title's files is cached again from that file, and the
-//! portrait of a person found on TMDB from the address it came from.
+//! picture kept beside a title's files is cached again from that file, one
+//! found inside a video from that video, and the portrait of a person found on
+//! TMDB from the address it came from.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -13,7 +14,7 @@ use tokio::sync::Semaphore;
 
 use crate::db;
 use crate::infra::image;
-use crate::services::art_beside;
+use crate::services::{art_beside, art_embedded};
 use crate::state::SharedState;
 
 const SEARCHES_AT_ONCE: usize = 2;
@@ -77,7 +78,7 @@ fn held<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 pub async fn refill(state: &SharedState, name: &str) -> bool {
     let path = image::images_dir(&state.config.data_dir).join(name);
     let url = format!("{}{name}", image::PUBLIC_PREFIX);
-    if name.starts_with(image::BESIDE_PREFIX) {
+    if image::kept_from_the_media(name) {
         return refill_beside(state, path, url).await;
     }
     let refills = &state.art_refills;
@@ -136,14 +137,26 @@ async fn refill_beside(state: &SharedState, path: PathBuf, url: String) -> bool 
     }
     let pool = state.db.clone();
     let cached = tokio::task::spawn_blocking(kroma_perf::carry(move || {
-        let width = art_beside::max_width(&source.role);
-        let cached = image::cache_picture_beside(Path::new(&source.path), &path, width);
+        let cached = cache_kept(&source, &path);
         if !cached {
             let _ = db::art_beside::forget(&pool, &url);
         }
         cached
     }));
     cached.await.unwrap_or(false)
+}
+
+fn cache_kept(source: &db::art_beside::Source, out: &Path) -> bool {
+    let picture = Path::new(&source.path);
+    let Some(stream) = source.stream else {
+        let width = art_beside::max_width(&source.role);
+        return image::cache_picture_beside(picture, out, width);
+    };
+    let attached = image::Attached {
+        video: picture,
+        stream,
+    };
+    art_embedded::extract(attached, out, &source.role)
 }
 
 async fn refill_portrait(state: &SharedState, url: String) -> bool {

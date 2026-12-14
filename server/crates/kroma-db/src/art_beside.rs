@@ -1,6 +1,6 @@
 //! The pictures a scan found beside each title's files, and the poster, the
 //! backdrop and the logo they put in front of fetched art, behind the ones an
-//! admin chose.
+//! admin chose and before the ones found inside a video.
 
 use std::collections::{HashMap, HashSet};
 
@@ -25,7 +25,8 @@ pub const STILL: &str = "still";
 pub const SEASON: &str = "season";
 
 /// The SQL that reads the URL kept for one picture of a title, the one an
-/// admin chose before the one beside its files, or NULL:
+/// admin chose before the one beside its files and the one inside a video, or
+/// NULL:
 /// `kept_url!("show", "i.show_id", "poster")`.
 macro_rules! kept_url {
     ($kind:literal, $id:literal, $role:literal) => {
@@ -78,11 +79,13 @@ pub fn season_of(id: &str) -> Option<(&str, u32)> {
     Some((show, number.parse().ok()?))
 }
 
-/// Where on disk the picture served under a URL is, and its role.
+/// Where on disk the picture served under a URL is, and its role. A picture
+/// found inside a video (see [`crate::art_embedded`]) names its stream there.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Source {
     pub path: String,
     pub role: String,
+    pub stream: Option<u32>,
 }
 
 /// Replace what earlier scans found with `pictures`. The libraries of `kept`,
@@ -106,17 +109,23 @@ pub fn replace(pool: &Pool, pictures: &[Picture], kept: &HashSet<String>) -> Res
     scanned::rewrite(pool, table, rows)
 }
 
-/// The picture served under `url`, when a scan found one.
+/// The picture served under `url`, when a scan found one beside a title's
+/// files or a probe found one inside a video.
 pub fn source_of(pool: &Pool, url: &str) -> Result<Option<Source>> {
     let conn = pool.get()?;
     let source = conn
         .query_row(
-            "SELECT picture, role FROM art_beside WHERE url = ?1 LIMIT 1",
+            "SELECT picture, role, NULL FROM art_beside WHERE url = ?1 \
+             UNION ALL \
+             SELECT f.abs_path, e.role, e.stream FROM art_embedded e \
+             JOIN files f ON f.id = e.file_id WHERE e.url = ?1 \
+             LIMIT 1",
             [url],
             |r| {
                 Ok(Source {
                     path: r.get(0)?,
                     role: r.get(1)?,
+                    stream: r.get(2)?,
                 })
             },
         )
@@ -132,7 +141,7 @@ pub fn forget(pool: &Pool, url: &str) -> Result<usize> {
 }
 
 /// The URL of the poster kept for the `kind` title `id`: the one an admin
-/// chose, else the one beside its files.
+/// chose, else the one beside its files, else the one inside a video.
 pub fn poster_of(pool: &Pool, kind: &str, id: &str) -> Result<Option<String>> {
     let conn = pool.get()?;
     let url = conn
