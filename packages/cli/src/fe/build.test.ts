@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileFunction } from 'node:vm';
+import { REMOTE_STYLES } from '@kromatv/module-sdk/shared';
 import { MODULE_SCHEMA_VERSION } from '@kromatv/registry';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -226,6 +227,18 @@ describe('buildFrontend', () => {
     const native = readFileSync(join(out, 'native.js'), 'utf8');
     expect(sheets).toHaveLength(1);
     expect(native).not.toMatch(/stylesheet|\.css\b|color:/);
+  }, 60_000);
+
+  it('writes the stylesheet under the name the remote entry links', async () => {
+    const project = openProject(withStyledPage());
+    const out = join(dir, 'dist', 'fe');
+
+    await buildFrontend(project, out, 'production');
+
+    const entry = readFileSync(join(out, 'remoteEntry.js'), 'utf8');
+    const href = JSON.stringify(`./${REMOTE_STYLES}`);
+    expect(readFileSync(join(out, REMOTE_STYLES), 'utf8')).toContain('color');
+    expect(entry).toContain(`new URL(${href}, import.meta.url)`);
   }, 60_000);
 
   it('builds nothing for a module that has no page', async () => {
