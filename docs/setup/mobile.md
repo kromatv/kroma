@@ -150,6 +150,14 @@ every page of the server console your account may open, grouped as on the web.
   a provider appears on the sign-in screen once a test passes. **Preview**
   shows the phone's sign-in screen as people will see it. Nothing changes
   until you tap **Save**, and leaving with changes not saved asks first.
+- **Network** shows the connections the server and its modules make, where
+  they go, the devices that connect to it and what it listens on. Narrow the
+  connections by caller, purpose, host or verdict, or pause them to read.
+  **Rules** decide, top to bottom, which connections go direct, through the
+  VPN or are blocked: add, change or reorder them and tap **Save**; leaving
+  with changes not saved asks first. **Middleware** orders the modules that
+  can block or reroute a connection, and **Settings** holds the server's
+  network settings.
 
 Pull down on any of these pages to refresh it, except General, Transcoding,
 AI and Sign-in, which read the server's settings when you open them, and Logs, which

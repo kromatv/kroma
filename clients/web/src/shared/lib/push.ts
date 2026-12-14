@@ -9,7 +9,7 @@ import type {
   SubscribeBody,
 } from '@kromatv/client/notifications';
 import { base64UrlToBytes, bytesToBase64Url } from '#web/shared/lib/base64url';
-import { deviceInfo } from '#web/shared/lib/device';
+import { deviceInfo } from '@kromatv/core';
 
 async function register(): Promise<ServiceWorkerRegistration> {
   const existing = await navigator.serviceWorker.getRegistration('/');

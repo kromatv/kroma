@@ -10,6 +10,7 @@ const OWN_SCREENS: AdminPath[] = [
   '/admin/jobs',
   '/admin/libraries',
   '/admin/logs',
+  '/admin/network',
   '/admin/notifications',
   '/admin/performance',
   '/admin/pipeline',
@@ -57,8 +58,8 @@ describe('adminDestination', () => {
   });
 
   it('opens a console page the app does not draw on the server web page', () => {
-    const network = adminDestination({ to: '/admin/network' }, SERVER);
+    const modules = adminDestination({ to: '/admin/modules' }, SERVER);
 
-    expect(network).toEqual({ kind: 'web', url: `${SERVER}/admin/network` });
+    expect(modules).toEqual({ kind: 'web', url: `${SERVER}/admin/modules` });
   });
 });

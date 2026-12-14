@@ -35,10 +35,10 @@ function hasAddFlow(c: EngineContribution): c is EngineChoice {
   return c.id != null && (c.flow != null || (c.fields?.length ?? 0) > 0);
 }
 
-// Keyed on `['modules']` so this reuses the module host's existing
-// `GET /api/modules` query instead of opening a second cache entry; the
-// host's enable/disable invalidation keeps it live.
-function useModules(): ModuleInfo[] {
+/** The modules installed on the server. Keyed on `['modules']`, the module
+ * host's own `GET /api/modules` query, so it opens no second cache entry and
+ * the host's enable/disable invalidation keeps it live. */
+export function useModules(): ModuleInfo[] {
   const { client } = useAdminHost();
   const { data } = useQuery({
     queryKey: ['modules'],

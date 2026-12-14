@@ -11,7 +11,7 @@ import { Box, Button, Icon, IconWell, ListRow, Text } from '@kromatv/ui/kit';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { deviceInfo } from '#web/shared/lib/device';
+import { deviceInfo } from '@kromatv/core';
 
 import { createPasskey, passkeysSupported } from '#web/shared/lib/webauthn';
 

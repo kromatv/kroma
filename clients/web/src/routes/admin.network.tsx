@@ -1,7 +1,6 @@
+import { NETWORK_TABS, NetworkScreen } from '@kromatv/admin';
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
-import { NetworkPage } from '#web/features/admin/network.component';
-import { NETWORK_TABS } from '#web/features/admin/network-tabs';
 
 const Search = z.object({ tab: z.enum(NETWORK_TABS).optional().catch(undefined) });
 
@@ -14,7 +13,7 @@ function NetworkRoute() {
   const { tab = 'connections' } = Route.useSearch();
   const navigate = Route.useNavigate();
   return (
-    <NetworkPage
+    <NetworkScreen
       tab={tab}
       onTab={(next) =>
         void navigate({ search: { tab: next === 'connections' ? undefined : next }, replace: true })

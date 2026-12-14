@@ -15,7 +15,7 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { type DeviceKind, deviceInfo } from '#web/shared/lib/device';
+import { type DeviceKind, deviceInfo } from '@kromatv/core';
 
 const DEVICE_ICON: Record<DeviceKind, IconName> = {
   tv: 'device-tv',

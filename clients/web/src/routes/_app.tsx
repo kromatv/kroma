@@ -7,7 +7,7 @@ import { useNotificationStream } from '#web/features/notifications/use-notificat
 import { CastBar } from '#web/features/playback/cast/cast-bar.component';
 import { ResumeSetup } from '#web/features/setup/resume-setup.component';
 import { isAuthed } from '#web/shared/lib/api';
-import { deviceInfo } from '#web/shared/lib/device';
+import { deviceInfo } from '@kromatv/core';
 import { useRequireAuth } from '#web/shared/lib/require-auth.hook';
 import { useKidsRoutes } from '#web/shared/lib/use-kids-routes.hook';
 import { tvReach } from '#web/shared/lib/tv-reach';
