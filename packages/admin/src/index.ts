@@ -7,6 +7,7 @@ export type {
   AdminTarget,
   LeaveGuardProps,
   LinkHandOver,
+  ModulePanelsProps,
   PickedFile,
 } from './admin-platform';
 export { AdminLink, AdminPlatformContext, useAdminPlatform } from './admin-platform';
@@ -39,6 +40,7 @@ export {
   message,
   UninstallConflictError,
 } from './module-api';
+export { ModuleDetailScreen } from './module-detail.component';
 export { ErrorBox, PlanBody, planSubtitle } from './module-install-plan';
 export type { PermissionGroup, PermissionSource } from './module-permissions';
 export { permissionGroups, tileGroups } from './module-permissions';
@@ -53,6 +55,7 @@ export type { ModulePlace, PlaceWords } from './module-places';
 export { modulePlaces, nameAmong, orderedPlaces, placeKeys } from './module-places';
 export { ConsentPlaces, DetailPlaces } from './module-places-section.component';
 export { DeliveryLog } from './delivery-log.component';
+export { ModulesScreen } from './modules.component';
 export { NetworkScreen } from './network.component';
 export { NetworkDestinations } from './network-destinations.component';
 export { FlowTable } from './network-flow-table.component';

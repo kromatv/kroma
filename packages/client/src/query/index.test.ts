@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { ItemId, type MediaItem } from '../api/media';
-import { createQueryClient } from '.';
+import { createQueryClient, readsKey } from '.';
 
 const options = () => createQueryClient({ baseUrl: 'http://kroma.test' });
 
@@ -30,6 +30,14 @@ describe('query options', () => {
       'item',
       'i1',
     ]);
+  });
+
+  it('names the reads at a path by the key their queries start with', () => {
+    const client = options();
+
+    expect(client.query.ui.actions().queryKey).toEqual(
+      readsKey('http://kroma.test', 'ui', 'actions'),
+    );
   });
 
   it('gives two different arguments two different keys', () => {

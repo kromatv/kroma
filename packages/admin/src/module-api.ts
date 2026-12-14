@@ -113,7 +113,7 @@ async function failure(res: Response, what: string): Promise<Error> {
   return new Error((await res.text().catch(() => '')) || `${what} failed (${res.status})`);
 }
 
-async function inspectBundle(client: KromaClient, file: File): Promise<StoreBundleInspection> {
+async function inspectBundle(client: KromaClient, file: Blob): Promise<StoreBundleInspection> {
   const res = await adminFetch(client, '/store/inspect', { method: 'POST', body: file });
   if (!res.ok) {
     throw await failure(res, 'inspect');
@@ -121,7 +121,7 @@ async function inspectBundle(client: KromaClient, file: File): Promise<StoreBund
   return StoreBundleInspection.parse(await res.json());
 }
 
-async function installBundle(client: KromaClient, file: File): Promise<void> {
+async function installBundle(client: KromaClient, file: Blob): Promise<void> {
   const res = await adminFetch(client, '/store/install', { method: 'POST', body: file });
   if (!res.ok) {
     throw await failure(res, 'install');
@@ -175,8 +175,8 @@ export function createAdminApi(client: KromaClient) {
       StoreRegistryPreview.parse(await postJson(client, '/store/registry-preview', { url })),
     uninstallModule: (id: string, force = false) =>
       uninstallModule(client, id, force ? '?force=true' : ''),
-    installBundle: (file: File) => installBundle(client, file),
-    inspectBundle: (file: File) => inspectBundle(client, file),
+    installBundle: (file: Blob) => installBundle(client, file),
+    inspectBundle: (file: Blob) => inspectBundle(client, file),
     restartModule: (id: string) => restartModule(client, id),
   };
 }

@@ -12,6 +12,7 @@ interface ChoiceBarProps<T extends string> {
   value: T;
   options: readonly T[];
   labels: Readonly<Record<T, MessageKey>>;
+  counts?: Readonly<Partial<Record<T, number>>>;
   onChange: (next: T) => void;
 }
 
@@ -45,13 +46,20 @@ function SegmentPicker({ label, value, choices, onPick }: Readonly<PickerProps>)
   );
 }
 
-type Options<T extends string> = Pick<ChoiceBarProps<T>, 'options' | 'labels' | 'onChange'>;
+type Options<T extends string> = Pick<
+  ChoiceBarProps<T>,
+  'options' | 'labels' | 'counts' | 'onChange'
+>;
 
-function useChoices<T extends string>({ options, labels, onChange }: Options<T>) {
+function counted(label: string, count: number | undefined): string {
+  return count === undefined ? label : `${label} · ${count}`;
+}
+
+function useChoices<T extends string>({ options, labels, counts, onChange }: Options<T>) {
   const t = useT();
   const choices = options.map((one) => {
     const key: MessageKey = labels[one];
-    return { value: one, label: t(key) };
+    return { value: one, label: counted(t(key), counts?.[one]) };
   });
   const onPick = (next: string) => {
     const hit = options.find((one) => one === next);
@@ -63,7 +71,8 @@ function useChoices<T extends string>({ options, labels, onChange }: Options<T>)
 }
 
 /** One choice among a few: a segmented row where there is room for it, and a
- *  select on a phone, where the row would run off the screen. */
+ *  select on a phone, where the row would run off the screen. A choice with a
+ *  number in `counts` says it after its label. */
 export function ChoiceBar<T extends string>({
   label,
   value,

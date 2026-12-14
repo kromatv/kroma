@@ -6,7 +6,11 @@ import { ImportModal } from '#admin/backup-import.component';
 import { StopStreamModal } from '#admin/dashboard-now-playing.component';
 import { ScheduleModal } from '#admin/jobs-schedule.component';
 import { AddLibraryModal, ManageLibraryModal } from '#admin/libraries-modals.component';
+import { InstallModal } from '#admin/module-install.component';
+import { ModuleOpsProvider } from '#admin/module-ops-provider.component';
 import { PermissionsSheet } from '#admin/module-permissions-sheet.component';
+import { RegistriesDrawer } from '#admin/module-registries.component';
+import { UploadConsentModal } from '#admin/module-upload-consent.component';
 import { ReportDrawer } from '#admin/report-drawer.component';
 import { PipelineDrawer } from '#admin/pipeline-drawer.component';
 import { ApproveJoinModal } from '#admin/users-approve-modal.component';
@@ -25,12 +29,15 @@ export interface ConsoleProviderProps {
 }
 
 /** Everything a console page reads: the signed-in client, the shell's
- *  services, and the server it reports on, kept fresh by the server's events. */
+ *  services, the server it reports on, kept fresh by the server's events, and
+ *  the store operations its pages follow. */
 export function ConsoleProvider({ host, platform, children }: Readonly<ConsoleProviderProps>) {
   return (
     <AdminHostProvider value={host}>
       <AdminPlatformContext value={platform}>
-        <ServerInfo>{children}</ServerInfo>
+        <ServerInfo>
+          <ModuleOpsProvider>{children}</ModuleOpsProvider>
+        </ServerInfo>
       </AdminPlatformContext>
     </AdminHostProvider>
   );
@@ -65,6 +72,9 @@ export function ConsoleModalHosts() {
       <ExportModal />
       <ImportModal />
       <PermissionsSheet />
+      <InstallModal />
+      <UploadConsentModal />
+      <RegistriesDrawer />
     </>
   );
 }

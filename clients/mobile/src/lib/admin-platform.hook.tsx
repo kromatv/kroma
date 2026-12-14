@@ -21,6 +21,10 @@ function ScreenLeaveGuard({ unsaved, ask }: Readonly<LeaveGuardProps>) {
   return null;
 }
 
+function NoModulePanels() {
+  return null;
+}
+
 const SHARE: LinkHandOver = {
   kind: 'share',
   run: (text) =>
@@ -35,7 +39,8 @@ const SHARE: LinkHandOver = {
  *  handed over goes through the share sheet, an image comes from the photo
  *  library, a file from the system's document picker or into a folder it
  *  picks, and a screen with changes not saved yet is kept until the person
- *  chooses to leave it. */
+ *  chooses to leave it. The app draws no module frontend yet: a change to the
+ *  modules has none to reload, and a module's page shows no panels of its own. */
 export function useMobileAdminPlatform(serverUrl: string): AdminPlatform {
   const router = useRouter();
   return useMemo(
@@ -56,6 +61,8 @@ export function useMobileAdminPlatform(serverUrl: string): AdminPlatform {
       pickFile,
       saveFile,
       LeaveGuard: ScreenLeaveGuard,
+      refreshModules: () => Promise.resolve(),
+      ModulePanels: NoModulePanels,
     }),
     [router, serverUrl],
   );
