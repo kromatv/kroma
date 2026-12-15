@@ -82,7 +82,10 @@ finds every instance busy.
   one instance, and a module that declares more keeps everything a call must
   see in its database.
 - A worker stops once a minute has passed since its last call with nothing
-  left running in it. The primary stays.
+  left running in it. The primary of a module that declares more than one
+  instance stops the same way after ten minutes, once it has grown past 64 MiB,
+  so the memory a model or a cache took goes back to the machine. The next call
+  starts a new primary, which runs `on_enable` again. Any other primary stays.
 
 A bundle built with an SDK from before instances had roles runs its whole
 startup itself, in every instance. The host runs one instance of it until it

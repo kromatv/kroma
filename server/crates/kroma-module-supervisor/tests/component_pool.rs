@@ -15,6 +15,7 @@ use component_support::{DECLARES, GUEST, Server, wait_until};
 const TWO_INSTANCES: &str = r#", "storage": {}, "component": { "instances": 2 }"#;
 const THREE_INSTANCES: &str = r#", "storage": {}, "component": { "instances": 3 }"#;
 const WORKER_LIFETIME: Duration = Duration::from_millis(200);
+const PRIMARY_LIFETIME: Duration = Duration::from_secs(1);
 
 fn instances_answering(server: &Server, endpoint: &Endpoint) -> BTreeSet<String> {
     let names = Mutex::new(BTreeSet::new());
@@ -121,6 +122,49 @@ fn a_worker_used_within_its_lifetime_is_kept() {
     let before = instances_answering(&server, &endpoint);
 
     let after = instances_answering(&server, &endpoint);
+
+    assert_eq!(after, before);
+}
+
+fn primary_once_quiet(server: &Server, threshold: usize, declares: &str) -> (Endpoint, String) {
+    server.supervisor.keep_idle_workers_for(WORKER_LIFETIME / 2);
+    server.supervisor.keep_idle_primaries_for(PRIMARY_LIFETIME, threshold);
+    let endpoint = server.started(GUEST, guest_component(), declares);
+    server.get(&endpoint, "/who");
+    std::thread::sleep(WORKER_LIFETIME * 2);
+    let primary = server.get(&endpoint, "/who").text();
+    (endpoint, primary)
+}
+
+#[test]
+fn the_idle_primary_of_a_module_running_more_than_one_instance_is_dropped_and_the_next_call_starts_another() {
+    let server = Server::new("component-primary-dropped", NetworkAction::Direct);
+    let (endpoint, before) = primary_once_quiet(&server, 1, TWO_INSTANCES);
+    std::thread::sleep(PRIMARY_LIFETIME * 3);
+
+    let after = server.get(&endpoint, "/who").text();
+
+    assert_ne!(after, before);
+}
+
+#[test]
+fn the_primary_of_a_module_running_one_instance_stays_however_long_it_waits() {
+    let server = Server::new("component-primary-kept", NetworkAction::Direct);
+    let (endpoint, before) = primary_once_quiet(&server, 1, DECLARES);
+    std::thread::sleep(PRIMARY_LIFETIME * 3);
+
+    let after = server.get(&endpoint, "/who").text();
+
+    assert_eq!(after, before);
+}
+
+#[test]
+fn a_primary_holding_less_than_the_threshold_stays() {
+    let server = Server::new("component-primary-small", NetworkAction::Direct);
+    let (endpoint, before) = primary_once_quiet(&server, usize::MAX, TWO_INSTANCES);
+    std::thread::sleep(PRIMARY_LIFETIME * 3);
+
+    let after = server.get(&endpoint, "/who").text();
 
     assert_eq!(after, before);
 }
