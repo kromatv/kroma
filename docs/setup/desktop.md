@@ -1,8 +1,9 @@
 # Install KROMA on a computer
 
-KROMA has an app for macOS, Windows and Linux, including the Steam Deck. It
-shows the same screens as the TV app and updates itself. You can also skip the
-app: every KROMA server serves a web version at `http://SERVER_IP:4040`.
+KROMA has an app for Macs with Apple silicon, Windows and Linux, including the
+Steam Deck. It shows the same screens as the TV app and updates itself. You can
+also skip the app: every KROMA server serves a web version at
+`http://SERVER_IP:4040`.
 
 Download the installer for your system from
 [kroma.tv/download](https://kroma.tv/download). The installers are not signed
@@ -10,16 +11,16 @@ by Apple or Microsoft yet, so each system asks you to confirm the first time.
 
 ## macOS
 
-There are two files. Choose the one for your Mac's processor: in the Apple
-menu, select **About This Mac**. A **Chip** line names Apple silicon, a
-**Processor** line names Intel.
+The app needs a Mac with Apple silicon (M1 and later). To check your Mac, open
+the Apple menu and select **About This Mac**. A **Chip** line means Apple
+silicon. A **Processor** line means an Intel Mac.
 
-| Your Mac | File |
-| --- | --- |
-| Apple silicon (M1 and later) | `KROMA_VERSION_aarch64.dmg` |
-| Intel | `KROMA_VERSION_x64.dmg` |
+KROMA no longer makes an app for Intel Macs. Version 0.1.40 is the last one.
+If it is already on your Intel Mac, you can keep using it, but it does not
+update any more. On any Intel Mac, you can use KROMA in Safari or another web
+browser instead: see [Web browser](#web-browser).
 
-1. Open the `.dmg` file and drag **KROMA** into **Applications**.
+1. Open `KROMA_VERSION_aarch64.dmg` and drag **KROMA** into **Applications**.
 2. Open KROMA from **Applications**. macOS refuses to open it the first time.
 3. Open **System Settings** > **Privacy & Security**, scroll down to the
    message about KROMA, and select **Open Anyway**.

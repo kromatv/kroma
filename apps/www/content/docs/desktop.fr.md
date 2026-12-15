@@ -1,7 +1,8 @@
 # Installer KROMA sur un ordinateur
 
-KROMA a une application pour macOS, Windows et Linux, Steam Deck compris. Elle
-affiche les mêmes écrans que l'application TV et se met à jour toute seule.
+KROMA a une application pour les Mac à puce Apple, Windows et Linux, Steam Deck
+compris. Elle affiche les mêmes écrans que l'application TV et se met à jour
+toute seule.
 Vous pouvez aussi vous passer de l'application : chaque serveur KROMA sert une
 version web à l'adresse `http://SERVER_IP:4040`.
 
@@ -12,17 +13,18 @@ demande donc une confirmation la première fois.
 
 ## macOS
 
-Il existe deux fichiers. Choisissez celui qui correspond au processeur de votre
-Mac : dans le menu Pomme, sélectionnez **À propos de ce Mac**. Une ligne
-**Puce** indique une puce Apple, une ligne **Processeur** indique un processeur
-Intel.
+L'application nécessite un Mac à puce Apple (M1 et modèles plus récents). Pour
+vérifier, ouvrez le menu Pomme et sélectionnez **À propos de ce Mac**. Une ligne
+**Puce** indique une puce Apple. Une ligne **Processeur** indique un Mac Intel.
 
-| Votre Mac | Fichier |
-| --- | --- |
-| Puce Apple (M1 et modèles plus récents) | `KROMA_VERSION_aarch64.dmg` |
-| Intel | `KROMA_VERSION_x64.dmg` |
+KROMA ne propose plus d'application pour les Mac Intel. La version 0.1.40 est
+la dernière. Si elle est déjà installée sur votre Mac Intel, vous pouvez
+continuer à l'utiliser, mais elle ne se met plus à jour. Sur un Mac Intel, vous
+pouvez aussi utiliser KROMA dans Safari ou un autre navigateur web : voir
+[Navigateur web](#navigateur-web).
 
-1. Ouvrez le fichier `.dmg` et faites glisser **KROMA** dans **Applications**.
+1. Ouvrez `KROMA_VERSION_aarch64.dmg` et faites glisser **KROMA** dans
+   **Applications**.
 2. Ouvrez KROMA depuis **Applications**. La première fois, macOS refuse de
    l'ouvrir.
 3. Ouvrez **Réglages Système** > **Confidentialité et sécurité**, faites

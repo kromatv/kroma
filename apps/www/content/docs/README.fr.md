@@ -56,7 +56,7 @@ l'application.
 | Amazon Fire TV, vidéoprojecteurs sans Google Play | [Android TV](android-tv.md#installer-sans-google-play) | un fichier `.apk` |
 | Apple TV | [Apple TV](apple-tv.md) | TestFlight |
 | iPhone, iPad, téléphone ou tablette Android | [Téléphones et tablettes](mobile.md) | TestFlight, ou la bêta Google Play |
-| Mac, Windows, Linux, Steam Deck | [Ordinateurs](desktop.md) | un programme d'installation |
+| Mac à puce Apple, Windows, Linux, Steam Deck | [Ordinateurs](desktop.md) | un programme d'installation |
 | N'importe quel navigateur web | rien à installer | ouvrez `http://SERVER_IP:4040` |
 
 Au démarrage, chaque application cherche le serveur sur votre réseau. Si elle ne
