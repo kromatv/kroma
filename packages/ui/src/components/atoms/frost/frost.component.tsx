@@ -95,8 +95,11 @@ function Frost({ children, ...options }: Readonly<FrostProps>) {
   if (!coat.style && !coat.layer) {
     return el;
   }
-  const merged = mergeSlotProps(coat.style ? { style: coat.style } : {}, el.props);
+  const merged = mergeSlotProps(coat.style && !coat.layer ? { style: coat.style } : {}, el.props);
   if (coat.layer) {
+    if (coat.style) {
+      merged.style = [el.props.style, coat.style];
+    }
     const inner = el.props.children;
     if (typeof inner === 'function') {
       throw new TypeError(
