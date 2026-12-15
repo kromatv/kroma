@@ -178,6 +178,7 @@ Series/
   School Plays/
     tvshow.nfo
     Season 01/
+      season.nfo
       School Plays - S01E01.mkv
       School Plays - S01E01.nfo
 ```
@@ -186,6 +187,10 @@ Series/
   dans le dossier du film.
 - Pour une série, placez `tvshow.nfo` dans le dossier de la série, au-dessus des
   dossiers de saison.
+- Pour une saison, placez `season.nfo` dans le dossier de la saison. KROMA lit
+  son `<title>`, le nom propre de la saison, comme `Livre 1 : L'Eau`, et son
+  `<plot>`. Un nom qui ne fait que numéroter la saison, comme `Season 1`, est
+  ignoré : la saison garde son numéro dans votre langue.
 - Pour un épisode, donnez au fichier le nom de la vidéo de l'épisode. KROMA lit
   son `<title>`, son `<plot>` et son `<aired>`, le jour de sa première
   diffusion. Un fichier qui décrit plusieurs épisodes donne le premier.
@@ -214,7 +219,7 @@ Series/
   pour reconnaître le titre.
 - Le texte du fichier s'affiche à la place de celui trouvé sur Internet, même
   quand KROMA reconnaît le titre. Ce que vous écrivez avec **Modifier les
-  informations** passe avant le fichier.
+  informations** ou **Modifier les infos de la saison** passe avant le fichier.
 - KROMA lit un fichier ajouté ou modifié à la prochaine analyse de la
   bibliothèque.
 

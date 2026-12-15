@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { TitleInfoDialog } from './title-info-dialog.component';
+import type { TitleShown } from './title-shown';
 
 const edits = vi.hoisted(() => ({
   get: vi.fn(),
@@ -98,7 +99,7 @@ const SHOWN = {
   backdrop: null,
 };
 
-function open(kind: 'item' | 'show' | 'episode', id: string, shown?: typeof SHOWN) {
+function open(kind: 'item' | 'show' | 'season' | 'episode', id: string, shown?: TitleShown) {
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   inputHost.render(
     <QueryClientProvider client={queries}>
@@ -255,6 +256,27 @@ it('asks an episode for its name, air date and summary, and saves them on the it
     countries: null,
     originalLanguage: null,
     runtime: null,
+  });
+});
+
+it('asks a season for its name and summary alone, and saves them on the season', async () => {
+  edits.get.mockResolvedValue(NOTHING_WRITTEN);
+  edits.put.mockImplementation((_kind, _id, edit) => Promise.resolve(edit));
+  const closed = open('season', 'sh1:2', { ...SHOWN, title: 'Book Two: Earth', overview: null });
+
+  expect(await screen.findByPlaceholderText('Book Two: Earth')).toBeTruthy();
+  expect(screen.queryByLabelText('Air date')).toBeNull();
+  expect(screen.queryByLabelText('Tagline')).toBeNull();
+  expect(screen.queryByRole('combobox', { name: 'Genres' })).toBeNull();
+  expect(screen.queryByRole('combobox', { name: 'Actor 1' })).toBeNull();
+  type('Summary', 'Aang looks for an earthbender.');
+  save();
+
+  await closed;
+  expect(edits.get).toHaveBeenCalledWith('season', 'sh1:2');
+  expect(edits.put).toHaveBeenCalledWith('season', 'sh1:2', {
+    ...NOTHING_WRITTEN,
+    overview: 'Aang looks for an earthbender.',
   });
 });
 

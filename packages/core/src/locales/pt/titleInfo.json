@@ -33,6 +33,7 @@
   "titleInfo.runtime": "Duração",
   "titleInfo.runtimeHint": "Em minutos. Para uma série, a duração de um episódio.",
   "titleInfo.saveFailed": "Não foi possível salvar as informações.",
+  "titleInfo.seasonAction": "Editar informações da temporada",
   "titleInfo.sortTitle": "Título para ordenação",
   "titleInfo.sortTitleHint": "O título é ordenado por este nome, como Senhor dos Anéis, O. O título exibido continua o mesmo.",
   "titleInfo.studios": "Estúdios",

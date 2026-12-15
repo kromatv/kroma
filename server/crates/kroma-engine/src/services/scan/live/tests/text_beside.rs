@@ -156,3 +156,34 @@ fn an_episode_shows_the_text_of_the_nfo_named_after_its_video() {
     );
     assert_eq!(meta.release_date.as_deref(), Some("2022-09-21"));
 }
+
+#[test]
+fn a_season_shows_the_name_and_summary_of_the_season_nfo_in_its_folder() {
+    let state = test_state();
+    let root = kroma_testing::temp_dir("live-text-beside-season");
+    for episode in ["Season 01/Avatar S01E01.mkv", "Season 02/Avatar S02E01.mkv"] {
+        keep(root.path(), &format!("Avatar/{episode}"), "x", 1_000);
+    }
+    let water = "<season><title>Book One: Water</title><plot>A boy in the ice.</plot></season>";
+    keep(root.path(), "Avatar/Season 01/season.nfo", water, 1_000);
+    let numbered = "<season><title>Season 2</title></season>";
+    keep(root.path(), "Avatar/Season 02/season.nfo", numbered, 1_000);
+
+    walk(&state, root.path());
+    let show = shown(&state, Kind::Episode).show_id.unwrap();
+    let mut detail = crate::db::get_show(&state.db, &show).unwrap().unwrap();
+    crate::db::localize::overlay_show_detail(&state.db, &mut detail, "en").unwrap();
+
+    let named: Vec<_> = detail
+        .seasons
+        .iter()
+        .map(|season| (season.name.as_deref(), season.overview.as_deref()))
+        .collect();
+    assert_eq!(
+        named,
+        [
+            (Some("Book One: Water"), Some("A boy in the ice.")),
+            (None, None)
+        ]
+    );
+}

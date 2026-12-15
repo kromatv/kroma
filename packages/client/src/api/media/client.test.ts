@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkEndpoint, type Endpoint } from '../../endpoints.fixture';
 import { recordingClient, ticketedClient } from '../../kroma-client.fixture';
-import { ItemId, LibraryId, ShowId } from './ids';
+import { ItemId, LibraryId, SeasonId, ShowId } from './ids';
 
 const item = ItemId.parse('i1');
 const spaced = ItemId.parse('i 1');
@@ -157,6 +157,12 @@ describe('the media endpoints', () => {
       call: (c) => c.media.titleEdits.get('show', show),
       method: 'GET',
       path: '/edits/show/s1',
+    },
+    {
+      name: 'titleEdits.get of a season',
+      call: (c) => c.media.titleEdits.get('season', SeasonId.parse('s1:2')),
+      method: 'GET',
+      path: '/edits/season/s1%3A2',
     },
     {
       name: 'titleEdits.put',

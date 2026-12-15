@@ -17,6 +17,7 @@ import { useClient, useNav, useParams } from '#tv/app/router';
 import { TvDetailScaffold } from '#tv/features/catalog/detail/detail-scaffold.component';
 import { EpisodeGrid } from '#tv/features/catalog/detail/episode-grid.component';
 import { CastRow, EndsAtHint } from '#tv/features/catalog/detail/parts.component';
+import { SeasonAbout } from '#tv/features/catalog/detail/season-about.component';
 import { SeasonRow } from '#tv/features/catalog/detail/season-row.component';
 import { themeEntry } from '#tv/features/catalog/detail/theme-entry';
 import { TitleActionRow } from '#tv/features/catalog/detail/title-action-row.component';
@@ -162,6 +163,7 @@ export function TvShowDetail() {
       <FocusSlot>
         {activeSeason ? (
           <Box mt={40} gap={18}>
+            <SeasonAbout season={activeSeason} />
             {/* The design's header line: the label, how far through the season
                 you are, and the remote legend pushed to the column's far edge. */}
             <Row gap={18} wrap>

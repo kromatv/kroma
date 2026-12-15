@@ -65,7 +65,12 @@ const series = build({
     seasons: [
       { number: 1, episodes: [episode(1)] },
       { number: 2, episodes: [] },
-      { number: 3, episodes: [episode(3)] },
+      {
+        number: 3,
+        name: 'Hello, Ms. Cobel',
+        overview: 'Mark looks for Gemma.',
+        episodes: [episode(3)],
+      },
     ],
   }),
   similarShows: [],
@@ -154,7 +159,10 @@ it('asks Manage about a series on disk with the seasons that have episodes', () 
     id: 'sh1',
     title: 'Severance',
     shown: series,
-    seasons: [1, 3],
+    seasons: [
+      { number: 1, name: null, overview: null },
+      { number: 3, name: 'Hello, Ms. Cobel', overview: 'Mark looks for Gemma.' },
+    ],
   });
 });
 

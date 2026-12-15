@@ -37,6 +37,7 @@
   "titleInfo.runtime": "Durée",
   "titleInfo.runtimeHint": "En minutes. Pour une série, la durée d'un épisode.",
   "titleInfo.saveFailed": "Impossible d'enregistrer les informations.",
+  "titleInfo.seasonAction": "Modifier les infos de la saison",
   "titleInfo.sectionDescription": "Présentation",
   "titleInfo.sectionGenres": "Genres et studios",
   "titleInfo.sectionPeople": "Réalisation et distribution",

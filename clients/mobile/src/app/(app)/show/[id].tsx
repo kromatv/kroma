@@ -3,7 +3,7 @@
 // components/showEpisodes.tsx.
 
 import { ShowId } from '@kromatv/client/media';
-import { ageRatingOf, sizedImageUrl } from '@kromatv/core';
+import { ageRatingOf, seasonLabel, sizedImageUrl } from '@kromatv/core';
 import {
   AgeRating,
   Box,
@@ -23,6 +23,7 @@ import { type PopoverAnchor, PopoverMenu } from '#mobile/components/popover-menu
 import { MoreActions } from '#mobile/components/more-actions.component';
 import { MyListRound, RateRound, RoundRow } from '#mobile/components/secondary-actions.component';
 import { TrailerButton } from '#mobile/components/trailer-button.component';
+import { SeasonOverview } from '#mobile/components/season-overview.component';
 import { EpisodeRow, SeasonDownload, UpNextCard } from '#mobile/components/show-episodes.component';
 import { ErrorView, ExpandableText, Loading, SectionTitle } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
@@ -32,6 +33,8 @@ import { routeParam } from '#mobile/lib/nav';
 import { usePlay } from '#mobile/lib/play.hook';
 import { useClient } from '#mobile/lib/session';
 import { spacing, type } from '#mobile/lib/theme';
+
+const FIRST_SEASON = { number: 1 };
 
 export default function ShowRoute() {
   const id = routeParam(useLocalSearchParams<{ id?: string }>().id);
@@ -176,7 +179,7 @@ function ShowDetail({ id }: Readonly<{ id: ShowId }>) {
                 variant="glass"
                 size="sm"
                 iconRight="chevron-down"
-                label={t('content.season', { number: season?.number ?? 1 })}
+                label={seasonLabel(t, season ?? FIRST_SEASON)}
                 onPress={() =>
                   seasonButtonRef.current?.measureInWindow(
                     (x: number, y: number, w: number, h: number) =>
@@ -188,6 +191,7 @@ function ShowDetail({ id }: Readonly<{ id: ShowId }>) {
             </Box>
 
             <Box style={[s.episodes, !wide && gutterPad]}>
+              <SeasonOverview season={season} />
               {(season?.episodes ?? []).map((ep) => (
                 <EpisodeRow
                   key={ep.id}
@@ -226,7 +230,7 @@ function ShowDetail({ id }: Readonly<{ id: ShowId }>) {
         onClose={() => setSeasonAnchor(null)}
         items={seasons.map((entry, i) => ({
           key: String(entry.number),
-          label: t('content.season', { number: entry.number }),
+          label: seasonLabel(t, entry),
           detail: t('content.episodeCount', { count: entry.episodes.length }),
           active: i === seasonIdx,
           onPress: () => setSeasonIdx(i),

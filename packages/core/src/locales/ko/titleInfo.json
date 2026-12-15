@@ -19,6 +19,7 @@
   "titleInfo.runtime": "상영 시간",
   "titleInfo.runtimeHint": "분 단위로 입력하세요. 시리즈는 한 회의 길이입니다.",
   "titleInfo.saveFailed": "정보를 저장하지 못했습니다.",
+  "titleInfo.seasonAction": "시즌 정보 편집",
   "titleInfo.sortTitle": "정렬 제목",
   "titleInfo.sortTitleHint": "작품이 이 이름으로 정렬됩니다. 예: Lord of the Rings, The. 표시되는 제목은 바뀌지 않습니다.",
   "titleInfo.summary": "줄거리",

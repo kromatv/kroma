@@ -1,11 +1,12 @@
-//! What a person who manages the library writes by hand about a film or a
-//! show (LIB-83). Each field comes before the provider's in every language, a
-//! refresh of the title's metadata leaves it where it is, and search finds the
-//! title under it.
+//! What a person who manages the library writes by hand about a film, a show
+//! (LIB-83) or a show's season (LIB-103). Each field comes before the
+//! provider's in every language, a refresh of the title's metadata leaves it
+//! where it is, and search finds the title under it.
 
 use anyhow::Result;
 
 use crate::db;
+use crate::db::art_beside::SEASON;
 use crate::db::title_edits::Title;
 use crate::domain::ratings::written_ratings;
 use crate::model::title_edit::TitleEdit;
@@ -28,9 +29,15 @@ pub enum Edit {
     NoSuchTitle,
 }
 
-/// Keep `edit` for `title`, in place of what was written before.
+/// Keep `edit` for `title`, in place of what was written before. A season
+/// keeps only its name and its summary.
 pub fn write(state: &SharedState, title: Title<'_>, edit: TitleEdit) -> Result<Edit> {
-    let edit = edit.tidied();
+    let edit = if title.kind == SEASON {
+        edit.of_season()
+    } else {
+        edit
+    }
+    .tidied();
     if edit.content_rating.as_deref().is_some_and(unknown) {
         return Ok(Edit::UnknownRating);
     }

@@ -45,6 +45,7 @@ export * from './progress-queue';
 export * from './push-labels';
 export * from './resume';
 export * from './route-under';
+export * from './season-title';
 export * from './shaka-master';
 export * from './slug';
 export * from './stream-rescue';

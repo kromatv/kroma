@@ -73,6 +73,8 @@ describe('buildTitleView: show source', () => {
       {
         number: 1,
         name: null,
+        ownName: null,
+        overview: null,
         poster: 'art:/api/images/beside-s1.webp',
         episodeCount: 1,
         episodesAvailable: 1,
@@ -204,6 +206,28 @@ describe('buildTitleView: show source', () => {
     });
     expect(v.seasons[0]?.missing).toEqual([listed]);
     expect(v.seasons[1]?.missing).toEqual([]);
+  });
+
+  it("carries an owned season's own name and summary", () => {
+    const named = {
+      show: showObj,
+      seasons: [
+        { number: 1, name: 'Book One: Water', overview: 'A boy in the ice.', episodes: [] },
+      ],
+    };
+
+    const v = build({
+      source: 'show',
+      detail: named as never,
+      similarShows: [],
+      upNext: null,
+      discover: null,
+    });
+
+    expect(v.seasons[0]).toMatchObject({
+      ownName: 'Book One: Water',
+      overview: 'A boy in the ice.',
+    });
   });
 
   it('coalesces a show with no metadata and nothing to play', () => {
