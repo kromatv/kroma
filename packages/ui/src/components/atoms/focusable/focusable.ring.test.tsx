@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
 import { activeTheme } from '#ui/core';
 
-import { FocusRegion, FocusScope } from '#ui/lib/focus-scope.component';
-import { RingScope } from '#ui/lib/ring-scope.component';
+import { FocusRegion, FocusScope } from '#ui/lib/focus/focus-scope.component';
+import { RingScope } from '#ui/lib/focus-ring/ring-scope.component';
 import { declared, wearsRing } from '#ui/testing';
 import { FocusRing } from './focus-ring.component';
 import { Focusable } from './focusable.component';

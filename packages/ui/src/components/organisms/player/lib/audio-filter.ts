@@ -1,8 +1,8 @@
 import type { MessageKey, Translate } from '@kromatv/i18n';
 import { type RefObject, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { AudioFilterMode } from '#ui/components/organisms/player/types';
-import { type DeviceStore, deviceStore, useDeviceStore } from '#ui/lib/device-store';
-import { webDocument } from '#ui/lib/dom';
+import { type DeviceStore, deviceStore, useDeviceStore } from '#ui/lib/device/device-store';
+import { webDocument } from '#ui/lib/dom/dom';
 
 // Volume normalizer for the web player: a Web Audio compressor + make-up gain
 // behind the <video>, mirrored by native DSP on TV from the same persisted value.

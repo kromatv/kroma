@@ -4,7 +4,7 @@ import { act, renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { KitProvider } from '#ui/configure';
-import type { DeviceStore } from '#ui/lib/device-store';
+import type { DeviceStore } from '#ui/lib/device/device-store';
 import {
   DEFAULT_SUB_APPEARANCE,
   migrateAppearance,

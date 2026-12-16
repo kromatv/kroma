@@ -1,4 +1,4 @@
-import { webWindow } from '../dom';
+import { webWindow } from '../dom/dom';
 import { firstHost } from './host-box';
 import { type Fiber, hostNodeOf } from './react-fiber';
 import { type TextClip, textClip } from './text-clip';

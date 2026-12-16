@@ -4,7 +4,7 @@
 
 use anyhow::Result;
 use kroma::db::Pool;
-use rusqlite::{OptionalExtension, params};
+use rusqlite::params;
 use serde::{Deserialize, Serialize};
 
 use crate::dtos::ScoredReleaseView;
@@ -42,20 +42,15 @@ pub(crate) fn remember(store: &Pool, key: &str, releases: &[CachedRelease], now_
     Ok(())
 }
 
+const RECALL: &str = "SELECT releases FROM search_results WHERE key = ?1";
+
 pub(crate) fn recall(
     store: &Pool,
     key: &str,
     guid: &str,
     indexer_id: &str,
 ) -> Result<Option<RememberedRelease>> {
-    let conn = store.get()?;
-    let kept: Option<String> = conn
-        .query_row(
-            "SELECT releases FROM search_results WHERE key = ?1",
-            params![key],
-            |r| r.get(0),
-        )
-        .optional()?;
+    let kept: Option<String> = store.query_optional(RECALL, params![key], |r| r.get(0))?;
     let Some(kept) = kept else {
         return Ok(None);
     };

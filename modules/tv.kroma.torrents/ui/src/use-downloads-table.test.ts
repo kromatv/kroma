@@ -2,46 +2,14 @@
 
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { aDownload } from './download.fixture';
 import type { DownloadQuery, DownloadView, PageView } from './schemas';
 import { useDownloadsTable } from './use-downloads-table.hook';
 
 const PAGE: PageView = { page: 3, perPage: 10, total: 42, pageCount: 5 };
 
 function download(id: string): DownloadView {
-  return {
-    id,
-    clientId: 'embedded' as DownloadView['clientId'],
-    clientName: 'Moteur',
-    requestId: null,
-    kind: 'movie',
-    title: 'Dune',
-    releaseTitle: `Rel.${id}.mkv`,
-    season: null,
-    episodes: null,
-    status: 'downloading',
-    progress: 0.5,
-    downBps: 0,
-    upBps: 0,
-    peers: 0,
-    peersSeen: 0,
-    sizeBytes: null,
-    score: null,
-    error: null,
-    grabbedAt: 1,
-    completedAt: null,
-    importedAt: null,
-    indexerName: null,
-    detailsUrl: null,
-    infoHash: null,
-    posterUrl: null,
-    localId: null,
-    year: null,
-    tmdbId: null,
-    matchSource: null,
-    lifetimeDownloadedBytes: 0,
-    lifetimeUploadedBytes: 0,
-    protocol: 'torrent',
-  };
+  return aDownload({ id, releaseTitle: `Rel.${id}.mkv` });
 }
 
 function queue(query: DownloadQuery = {}, downloads: DownloadView[] = []) {

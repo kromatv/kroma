@@ -10,24 +10,28 @@ interface Named {
 }
 
 /** Keeps the current value selectable even if it isn't in the list, so a
- * stored setting the schema no longer names still shows. Options that are
- * codes of `names` read as their names, sorted by name after the options that
- * are not codes. */
+ * stored setting the schema no longer names still shows. Option `i` reads as
+ * `labels[i]`, in the server's order, when labels are given. Otherwise options
+ * that are codes of `names` read as their names, sorted by name after the
+ * options that are not codes. */
 export function SettingSelect({
   label,
   value,
   options,
+  labels,
   names,
   onChange,
 }: Readonly<{
   label: string;
   value: string;
   options: string[];
+  labels?: readonly string[];
   names?: OptionNames;
   onChange: (v: string) => void;
 }>) {
   const all = value && !options.includes(value) ? [value, ...options] : options;
-  const named = useNamedOptions(all, names);
+  const coded = useNamedOptions(all, names);
+  const named = labels ? labelled(all, options, labels) : coded;
   return (
     <Select.Root label={label} value={value} onValueChange={onChange}>
       <Select.Trigger variant="plain" />
@@ -38,6 +42,14 @@ export function SettingSelect({
       ))}
     </Select.Root>
   );
+}
+
+function labelled(
+  all: readonly string[],
+  options: readonly string[],
+  labels: readonly string[],
+): Named[] {
+  return all.map((value) => ({ value, name: labels[options.indexOf(value)] ?? value }));
 }
 
 function useNamedOptions(options: readonly string[], names: OptionNames | undefined): Named[] {

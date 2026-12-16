@@ -2,7 +2,7 @@
 
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { KROMA_LOCKUP } from '#ui/lib/lockup-paths';
+import { KROMA_LOCKUP } from '#ui/lib/brand/lockup-paths';
 import { onScreen } from '#ui/testing';
 import { createStyleTestHost } from '#ui/testing-style';
 import { Logo } from './logo.component';

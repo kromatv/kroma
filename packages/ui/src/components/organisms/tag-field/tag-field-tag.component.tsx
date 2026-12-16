@@ -9,7 +9,7 @@ import { markCorner } from '#ui/components/organisms/suggestions/entry-metrics';
 import { MediaPlaceContext } from '#ui/components/organisms/suggestions/suggestion-context';
 import { sharedStyle, sv, useStyleScope, useSv } from '#ui/core';
 import { nestedRadius, type Radius } from '#ui/core/tokens';
-import { sortParts } from '#ui/lib/parts';
+import { sortParts } from '#ui/lib/parts/parts';
 import { useTDefault } from '#ui/services/i18n';
 import { type TagFieldState, useTagField } from './tag-field-context';
 import { Media } from './tag-field-parts.component';

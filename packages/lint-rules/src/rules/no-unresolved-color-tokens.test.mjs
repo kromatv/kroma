@@ -58,9 +58,12 @@ tester.run('no-unresolved-color-tokens', rule, {
     reported("const node = <path fill='text' />;", 'text'),
     reported("const node = <stop stopColor='accent/40' />;", 'accent/40'),
     reported("const node = <svg:rect fill='accent' />;", 'accent'),
-    reported("import { Path } from '#ui/lib/svg'; const node = <Path fill='accent' />;", 'accent'),
     reported(
-      "import { Circle } from '#ui/lib/svg.component'; const node = <Circle stroke={`accent`} />;",
+      "import { Path } from '#ui/lib/host/svg'; const node = <Path fill='accent' />;",
+      'accent',
+    ),
+    reported(
+      "import { Circle } from '#ui/lib/host/svg.component'; const node = <Circle stroke={`accent`} />;",
       'accent',
     ),
     reported(

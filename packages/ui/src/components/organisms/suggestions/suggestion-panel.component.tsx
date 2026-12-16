@@ -1,12 +1,12 @@
 import { type ReactNode, type RefObject, useId, useMemo, useRef } from 'react';
 import { TextInput, type View } from 'react-native';
 import { activeTheme, color, sharedStyle, useStyleScope } from '#ui/core';
-import { useRowInView } from '#ui/lib/anchored-keys.hook';
-import { focusTrigger, useAnchoredPlacement } from '#ui/lib/anchored-panel';
-import { AnchoredPopup, LISTBOX } from '#ui/lib/anchored-popup.component';
-import { NO_OUTLINE, PLACEHOLDER } from '#ui/lib/field-shell';
-import { useFocusVisible } from '#ui/lib/focus-visible.hook';
-import { useFocusWithin } from '#ui/lib/focus-within.hook';
+import { useRowInView } from '#ui/lib/popup/anchored-keys.hook';
+import { focusTrigger, useAnchoredPlacement } from '#ui/lib/popup/anchored-panel';
+import { AnchoredPopup, LISTBOX } from '#ui/lib/popup/anchored-popup.component';
+import { NO_OUTLINE, PLACEHOLDER } from '#ui/lib/field/field-shell';
+import { useFocusVisible } from '#ui/lib/focus/focus-visible.hook';
+import { useFocusWithin } from '#ui/lib/focus/focus-within.hook';
 import type { EntryMetrics } from './entry-metrics';
 import { EntryWell } from './entry-well.component';
 import { SuggestionRowContext, type SuggestionRowState } from './suggestion-context';

@@ -28,6 +28,7 @@ mod kept_libraries;
 mod keys;
 mod library_list;
 mod llm;
+mod option_labels;
 mod option_names;
 mod ratings_country;
 mod schema;

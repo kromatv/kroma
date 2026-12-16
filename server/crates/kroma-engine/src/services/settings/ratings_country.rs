@@ -57,6 +57,7 @@ pub(super) fn ratings_country_row(locale: &str, value: serde_json::Value) -> Set
             .chain(ratings_countries())
             .map(str::to_string)
             .collect(),
+        option_labels: None,
         value,
         applied: true,
         configured: None,

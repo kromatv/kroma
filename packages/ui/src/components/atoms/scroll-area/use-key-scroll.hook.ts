@@ -1,14 +1,14 @@
 import type { Direction } from '@kromatv/spatial-nav';
 import { useRef } from 'react';
 import type { ScrollView } from 'react-native';
-import { useReducedMotion } from '#ui/lib/reduced-motion.hook';
+import { useReducedMotion } from '#ui/lib/motion/reduced-motion.hook';
 import {
   type ScrollAxis,
   type ScrollExtent,
   scrollPoint,
   useScrollExtent,
-} from '#ui/lib/use-scroll-extent.hook';
-import { stepOffset } from '#ui/lib/scroll-offsets';
+} from '#ui/lib/scroll/use-scroll-extent.hook';
+import { stepOffset } from '#ui/lib/scroll/scroll-offsets';
 
 const TOWARD: Readonly<Record<ScrollAxis, Partial<Record<Direction, 1 | -1>>>> = {
   x: { left: -1, right: 1 },

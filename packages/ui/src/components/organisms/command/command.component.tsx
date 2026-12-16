@@ -8,7 +8,7 @@
 
 import { type ReactNode, useMemo } from 'react';
 import { type ChangeDetails, defineControl, useControl } from '#ui/lib/control';
-import { useDeliberateHover } from '#ui/lib/deliberate-hover.hook';
+import { useDeliberateHover } from '#ui/lib/pointer/deliberate-hover.hook';
 import { Actions, Primary, Trigger } from './command-actions.component';
 import { CommandContext, type CommandState } from './command-context.hook';
 import { CommandLayer, CommandModal } from './command-layer.component';

@@ -7,7 +7,11 @@ import {
   useEffect,
   useSyncExternalStore,
 } from 'react';
-import { createIconCatalog, EMPTY_ICON_CATALOG, type IconCatalog } from '#ui/lib/icon-catalog';
+import {
+  createIconCatalog,
+  EMPTY_ICON_CATALOG,
+  type IconCatalog,
+} from '#ui/lib/icons/icon-catalog';
 import { BUILTIN_GLYPHS, createGlyphSet, type GlyphExports, RAW } from './glyphs';
 
 type IconCatalogLoader = () => Promise<IconCatalog>;

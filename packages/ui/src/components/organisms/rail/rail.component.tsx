@@ -14,8 +14,8 @@ import { Text } from '#ui/components/atoms/text';
 
 import { gutter, type TypeRole } from '#ui/core/tokens';
 import { type ChangeDetails, defineControl, useControl } from '#ui/lib/control';
-import { sortParts } from '#ui/lib/parts';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { sortParts } from '#ui/lib/parts/parts';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { RailContext, type RailOrientation, useRail } from './rail-context';
 import { ColumnRow, GrowingRow, List } from './rail-row.component';
 

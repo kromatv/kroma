@@ -15,8 +15,8 @@ import { type ControlId, controlSlot } from '#ui/components/organisms/player/lib
 import { IconPause, IconPlay } from '#ui/components/organisms/player/parts/icons.component';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { NO_OUTLINE } from '#ui/lib/field-shell';
-import { FocusRegion } from '#ui/lib/focus-scope.component';
+import { NO_OUTLINE } from '#ui/lib/field/field-shell';
+import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
 import { useT } from '#ui/services/i18n';
 import { Circle, CircleControl } from './circle-control.component';
 import { VolumeControl, volumeGlyph } from './volume-control.component';

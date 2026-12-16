@@ -2,7 +2,7 @@ import type { TextDirection } from '@kromatv/i18n';
 import type { RefObject } from 'react';
 import type { ScrollView } from 'react-native';
 import { OVERSCAN } from '#ui/components/organisms/virtual/clip';
-import { lineScrollX } from '#ui/lib/line-scroll';
+import { lineScrollX } from '#ui/lib/scroll/line-scroll';
 import { maxOffset } from './edge-scroll';
 
 /** What a rail moves with: the offset it translates under a D-pad, the

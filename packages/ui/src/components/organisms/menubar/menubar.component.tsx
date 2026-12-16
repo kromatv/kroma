@@ -14,16 +14,16 @@ import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
 import { Menu, type MenuRootProps } from '#ui/components/organisms/menu';
-import { focusTrigger } from '#ui/lib/anchored-panel';
-import { useDirection } from '#ui/lib/direction';
-import { CONTROL, controlRadius } from '#ui/lib/field-shell';
-import { useInsideFocusScope } from '#ui/lib/focus-presence';
-import { FocusRegion } from '#ui/lib/focus-scope.component';
-import { partContext } from '#ui/lib/part-context';
-import { partsOf } from '#ui/lib/parts';
-import { MEMBER_INSET } from '#ui/lib/ring-scope';
-import { RingScope } from '#ui/lib/ring-scope.component';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { focusTrigger } from '#ui/lib/popup/anchored-panel';
+import { useDirection } from '#ui/lib/language/direction';
+import { CONTROL, controlRadius } from '#ui/lib/field/field-shell';
+import { useInsideFocusScope } from '#ui/lib/focus/focus-presence';
+import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
+import { partContext } from '#ui/lib/parts/part-context';
+import { partsOf } from '#ui/lib/parts/parts';
+import { MEMBER_INSET } from '#ui/lib/focus-ring/ring-scope';
+import { RingScope } from '#ui/lib/focus-ring/ring-scope.component';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { barStep } from './menubar-keys';
 
 const menubarTriggerVariants = sv({

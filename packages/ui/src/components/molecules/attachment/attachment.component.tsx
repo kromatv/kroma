@@ -5,9 +5,9 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
 import { motion } from '#ui/core/tokens';
 import { type MessageSide, useMessageSide } from '#ui/components/molecules/message';
-import { FocusRegion } from '#ui/lib/focus-scope.component';
-import { useLoop } from '#ui/lib/loop.hook';
-import { partsOf, sortParts } from '#ui/lib/parts';
+import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
+import { useLoop } from '#ui/lib/motion/loop.hook';
+import { partsOf, sortParts } from '#ui/lib/parts/parts';
 import {
   AttachmentContext,
   type AttachmentOrientation,

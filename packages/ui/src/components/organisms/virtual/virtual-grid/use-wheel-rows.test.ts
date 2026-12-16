@@ -8,7 +8,7 @@ import type { GridRows } from './grid-rows';
 import { useWheelScroll } from './use-wheel-rows.hook';
 
 let pan: ((delta: number) => void) | null = null;
-vi.mock('#ui/lib/wheel-pan.hook', () => ({
+vi.mock('#ui/lib/pointer/wheel-pan.hook', () => ({
   useWheelTravel: (_viewport: unknown, handler: (delta: number) => void) => {
     pan = handler;
   },

@@ -54,6 +54,8 @@
     "downloads.filterClient": "b3ca8f93 bb260aa5 mt",
     "downloads.filterKind": "31a53c78 e07c19c0 mt",
     "downloads.filterStatus": "91e14137 1878eb62 mt",
+    "downloads.filters": "5aabf6ee 1badbfb3 mt",
+    "downloads.filtersOn": "a34bb9d4 99f7611d mt",
     "downloads.group.active": "86c0b147 b04a1e15 mt",
     "downloads.group.all": "cf3b9694 d141d5b8 mt",
     "downloads.group.done": "886e60ae 536af06b mt",

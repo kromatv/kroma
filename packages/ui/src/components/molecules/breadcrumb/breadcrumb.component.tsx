@@ -5,11 +5,11 @@ import { delegateOf, Focusable } from '#ui/components/atoms/focusable';
 import { Icon, type IconName, type IconProps } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { type StyleDecl, svFor, useSv } from '#ui/core';
-import { currentMark } from '#ui/lib/control-role';
-import { bySize, CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
-import { FocusRegion } from '#ui/lib/focus-scope.component';
-import { nameOf } from '#ui/lib/name-of';
-import { partContext } from '#ui/lib/part-context';
+import { currentMark } from '#ui/lib/a11y/control-role';
+import { bySize, CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
+import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
+import { nameOf } from '#ui/lib/a11y/name-of';
+import { partContext } from '#ui/lib/parts/part-context';
 import { useTDefault } from '#ui/services/i18n';
 
 const breadcrumbVariants = svFor<{

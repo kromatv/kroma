@@ -1,4 +1,4 @@
-import type { ControlSize } from '#ui/lib/field-shell';
+import type { ControlSize } from '#ui/lib/field/field-shell';
 
 import type { TextFieldType } from './text-field.component';
 

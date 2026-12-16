@@ -15,7 +15,7 @@ import {
   IconPip,
   IconSubtitles,
 } from '#ui/components/organisms/player/parts/icons.component';
-import { NO_OUTLINE } from '#ui/lib/field-shell';
+import { NO_OUTLINE } from '#ui/lib/field/field-shell';
 import { useT } from '#ui/services/i18n';
 
 const CIRCLE_FOCUS = { focus: { bg: 'tint/22' } } as const;

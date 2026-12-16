@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
-import { FocusScope } from '#ui/lib/focus-scope.component';
+import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { wearsRing } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
 import { HoverCard, type HoverCardRootProps } from './hover-card.component';

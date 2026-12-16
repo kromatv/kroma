@@ -8,10 +8,10 @@ import {
   useStyleScope,
 } from '#ui/core';
 import { useKitSettings } from '#ui/lib/kit-settings';
-import { frostCoat } from '#ui/lib/frost-coat';
+import { frostCoat } from '#ui/lib/surface/frost-coat';
 import { useFrostLayer } from '#ui/lib/gl-frost/context';
-import { BARE, type FrostCoat } from '#ui/lib/frost-coat-types';
-import { mergeSlotProps } from '#ui/lib/slot.component';
+import { BARE, type FrostCoat } from '#ui/lib/surface/frost-coat-types';
+import { mergeSlotProps } from '#ui/lib/parts/slot.component';
 
 /** What a registered platform blur must accept - expo-blur's <BlurView> as it
  * stands, so a shell registers the component itself, unconfigured. */

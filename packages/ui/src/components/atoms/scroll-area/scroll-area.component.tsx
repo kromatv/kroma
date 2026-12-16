@@ -4,8 +4,8 @@ import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { FocusScrollView } from '#ui/lib/focus-scroll-view.component';
-import type { ScrollAxis } from '#ui/lib/use-scroll-extent.hook';
+import { FocusScrollView } from '#ui/lib/scroll/focus-scroll-view.component';
+import type { ScrollAxis } from '#ui/lib/scroll/use-scroll-extent.hook';
 import { useKeyScroll } from './use-key-scroll.hook';
 
 type ScrollOrientation = 'vertical' | 'horizontal';

@@ -11,8 +11,8 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { IconButton, type IconButtonProps } from '#ui/components/atoms/icon-button';
 
 import { useStyles } from '#ui/core/styles';
-import { FocusScrollView } from '#ui/lib/focus-scroll-view.component';
-import { SurfaceBand } from '#ui/lib/surface-band.component';
+import { FocusScrollView } from '#ui/lib/scroll/focus-scroll-view.component';
+import { SurfaceBand } from '#ui/lib/surface/surface-band.component';
 import { useTDefault } from '#ui/services/i18n';
 
 interface Shell {

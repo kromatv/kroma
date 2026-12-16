@@ -9,9 +9,9 @@ import {
   DisclosureRow,
   DisclosureSection,
 } from '#ui/components/molecules/disclosure/disclosure-section.component';
-import { nameOf } from '#ui/lib/name-of';
-import { partContext } from '#ui/lib/part-context';
-import { partsOf } from '#ui/lib/parts';
+import { nameOf } from '#ui/lib/a11y/name-of';
+import { partContext } from '#ui/lib/parts/part-context';
+import { partsOf } from '#ui/lib/parts/parts';
 import {
   type AccordionMultipleValueProps,
   type AccordionSingleValueProps,

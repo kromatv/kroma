@@ -5,14 +5,14 @@
 import {
   Denied,
   type EngineChoice,
-  type MessageKey,
   useAddEngine,
   useCap,
   useEnabledEngines,
   useT,
 } from '@kromatv/module-sdk';
-import { Box, Button, EmptyState, Grid, PageHeader, Row } from '@kromatv/ui/kit';
+import { Box, EmptyState, Grid, PageHeader } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
+import { AddIndexerButton } from './add-indexer-button.component';
 import { type IndexerView, type SaveIndexerBody, useAddIndexer, useIndexers } from './api.gen';
 import { BuiltinIndexerModal } from './builtin-indexer-modal.component';
 import { DefinitionPickerModal } from './definition-picker-modal.component';
@@ -29,19 +29,18 @@ function Indexers() {
   const engines = useEnabledEngines('tv.kroma.indexer/engine');
   const { indexers } = useIndexers();
   const addFlow = useAddFlow(indexers);
-  const addButtons = engines.length > 0 ? <AddButtons engines={engines} onAdd={addFlow} /> : null;
+  const add = <AddIndexerButton engines={engines} onAdd={addFlow} />;
+  const empty = indexers.length === 0;
 
   return (
     <>
       <PageHeader.Root>
         <PageHeader.Title>{t('admin.indexersTitle')}</PageHeader.Title>
         <PageHeader.Subtitle>{t('admin.indexersSub')}</PageHeader.Subtitle>
-        {addButtons ? <PageHeader.Actions>{addButtons}</PageHeader.Actions> : null}
+        {empty ? null : <PageHeader.Actions>{add}</PageHeader.Actions>}
       </PageHeader.Root>
 
-      {indexers.length === 0 ? (
-        <NoIndexers hasEngines={engines.length > 0} addButtons={addButtons} />
-      ) : null}
+      {empty ? <NoIndexers hasEngines={engines.length > 0} add={add} /> : null}
 
       <IndexerGrid indexers={indexers} />
 
@@ -64,39 +63,16 @@ function IndexerGrid({ indexers }: Readonly<{ indexers: readonly IndexerView[] }
   );
 }
 
-function NoIndexers({
-  hasEngines,
-  addButtons,
-}: Readonly<{ hasEngines: boolean; addButtons: ReactNode }>) {
+function NoIndexers({ hasEngines, add }: Readonly<{ hasEngines: boolean; add: ReactNode }>) {
   const t = useT();
   return (
-    <EmptyState.Root icon="antenna">
+    <EmptyState.Root size="sm" icon="antenna">
       <EmptyState.Title>{t('indexers.emptyTitle')}</EmptyState.Title>
       <EmptyState.Hint>
         {hasEngines ? t('indexers.emptyBody') : t('indexers.noEngines')}
       </EmptyState.Hint>
-      {addButtons ? <EmptyState.Actions>{addButtons}</EmptyState.Actions> : null}
+      {hasEngines ? <EmptyState.Actions>{add}</EmptyState.Actions> : null}
     </EmptyState.Root>
-  );
-}
-
-function AddButtons({
-  engines,
-  onAdd,
-}: Readonly<{ engines: readonly EngineChoice[]; onAdd: (engine: EngineChoice) => void }>) {
-  const t = useT();
-  return (
-    <Row gap={8}>
-      {engines.map((engine) => (
-        <Button
-          key={engine.id}
-          variant="primary"
-          icon="plus"
-          label={t((engine.label ?? engine.id) as MessageKey)}
-          onPress={() => onAdd(engine)}
-        />
-      ))}
-    </Row>
   );
 }
 
@@ -126,7 +102,7 @@ function useEngineAddFlow(): (engine: EngineChoice) => Promise<boolean> {
   return (engine) =>
     addEngine({
       engines: [engine],
-      title: t('indexers.addTitle'),
+      title: t('indexers.add'),
       onSubmit: async (kind, values) => {
         if (!(await add.run(engineBody(kind, values)))) {
           throw new Error(`no ${kind} indexer was added`);

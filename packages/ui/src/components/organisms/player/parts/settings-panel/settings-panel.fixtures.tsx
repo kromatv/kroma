@@ -1,6 +1,6 @@
 import type { ControlId } from '#ui/components/organisms/player/lib/nav';
 import { fakeTileAt } from '#ui/components/organisms/player/player.fixture';
-import { stillArt } from '#ui/lib/sample-art';
+import { stillArt } from '#ui/lib/image/sample-art';
 
 import type { SubtitleGenBundle } from './settings/gen';
 

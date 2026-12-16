@@ -10,7 +10,7 @@ import { type BoxStyleProps, sharedStyle, styles, useStyleScope } from '#ui/core
 import { useStyles } from '#ui/core/styles';
 import { nestedRadius } from '#ui/core/tokens';
 import type { Radius } from '#ui/core/tokens/layout';
-import { controlRadius } from '#ui/lib/field-shell';
+import { controlRadius } from '#ui/lib/field/field-shell';
 import {
   type AddonAlign,
   AddonContext,

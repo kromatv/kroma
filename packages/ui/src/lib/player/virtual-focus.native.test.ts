@@ -4,7 +4,7 @@
 // be false. The web half is empty: there's no OS focus engine to opt out of.
 
 import { describe, expect, it } from 'vitest';
-import { UNFOCUSABLE } from '#ui/lib/focus-types';
+import { UNFOCUSABLE } from '#ui/lib/focus/focus-types';
 import { VIRTUAL_FOCUS as NATIVE } from './virtual-focus';
 import { VIRTUAL_FOCUS as WEB } from './virtual-focus.web';
 

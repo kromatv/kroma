@@ -1,8 +1,8 @@
 import type { RefObject } from 'react';
 import type { View } from 'react-native';
 import { type ChangeDetails, type ControlOf, defineControl, type ReasonOf } from '#ui/lib/control';
-import { partContext } from '#ui/lib/part-context';
-import type { SurfacePresentation } from '#ui/lib/surface-presentation.hook';
+import { partContext } from '#ui/lib/parts/part-context';
+import type { SurfacePresentation } from '#ui/lib/surface/surface-presentation.hook';
 
 const popoverControl = defineControl('popover', {
   state: { open: false },

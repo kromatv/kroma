@@ -2,8 +2,8 @@ import { type ReactNode, useLayoutEffect, useMemo } from 'react';
 import { Animated } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
-import { nameOf } from '#ui/lib/name-of';
-import { useFadeRise } from '#ui/lib/use-fade-rise.hook';
+import { nameOf } from '#ui/lib/a11y/name-of';
+import { useFadeRise } from '#ui/lib/motion/use-fade-rise.hook';
 import { useTDefault } from '#ui/services/i18n';
 import {
   ItemContext,

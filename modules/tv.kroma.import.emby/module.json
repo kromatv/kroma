@@ -5,6 +5,44 @@
   "name": "Emby import",
   "version": "0.2.0",
   "description": "Brings an Emby household over: its libraries, its users, what each person watched and where they stopped. It only reads the Emby server.",
+  "translations": {
+    "fr": {
+      "name": "Migration depuis Emby",
+      "description": "Migre depuis Emby les bibliothèques, les comptes, ce que chacun a regardé et là où il s'est arrêté. Le module ne fait que lire le serveur Emby."
+    },
+    "de": {
+      "name": "Import aus Emby",
+      "description": "Übernimmt einen Haushalt aus Emby: Bibliotheken, Benutzer, was alle angesehen haben und wo sie stehen geblieben sind. Der Emby-Server wird nur gelesen."
+    },
+    "es": {
+      "name": "Importar desde Emby",
+      "description": "Trae desde Emby las bibliotecas, los usuarios, lo que ha visto cada uno y dónde se quedó. Solo lee el servidor de Emby."
+    },
+    "pt": {
+      "name": "Importação do Emby",
+      "description": "Traz do Emby as bibliotecas, os usuários, o que cada um assistiu e onde parou. O módulo apenas lê o servidor do Emby."
+    },
+    "ja": {
+      "name": "Embyから移行",
+      "description": "Embyから、ライブラリ、ユーザー、それぞれの視聴履歴と再生位置を移行します。Embyサーバーは読み取るだけです。"
+    },
+    "ko": {
+      "name": "Emby에서 가져오기",
+      "description": "Emby에서 라이브러리, 사용자, 각 사용자의 시청 기록과 이어 볼 위치를 가져옵니다. Emby 서버는 읽기만 합니다."
+    },
+    "zh-Hans": {
+      "name": "从 Emby 迁移",
+      "description": "从 Emby 迁移媒体库、用户，以及每个人的观看记录和播放进度。只读取 Emby 服务器。"
+    },
+    "vi": {
+      "name": "Chuyển từ Emby",
+      "description": "Chuyển thư viện, người dùng, lịch sử xem và vị trí đang xem dở của từng người từ Emby sang. Mô-đun chỉ đọc máy chủ Emby."
+    },
+    "ar": {
+      "name": "الاستيراد من Emby",
+      "description": "تنقل من Emby المكتبات والمستخدمين وما شاهده كل شخص وأين توقّف. تكتفي الوحدة بالقراءة من خادم Emby."
+    }
+  },
   "engines": {
     "server": ">=0.1.39"
   },

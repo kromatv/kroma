@@ -55,12 +55,11 @@ pub(crate) fn keep(store: &Pool, sign_in: &SignIn) -> Result<()> {
     Ok(())
 }
 
+const FIND: &str =
+    "SELECT id, address, server_id, user_id, token, device FROM sign_ins WHERE id = ?1";
+
 pub(crate) fn find(store: &Pool, id: &str) -> Result<Option<SignIn>> {
-    let conn = store.get()?;
-    let mut statement = conn.prepare(
-        "SELECT id, address, server_id, user_id, token, device FROM sign_ins WHERE id = ?1",
-    )?;
-    let mut found = statement.query_map([id], |row| {
+    store.query_optional(FIND, [id], |row| {
         Ok(SignIn {
             id: row.get(0)?,
             address: row.get(1)?,
@@ -69,15 +68,11 @@ pub(crate) fn find(store: &Pool, id: &str) -> Result<Option<SignIn>> {
             token: row.get(4)?,
             device: row.get(5)?,
         })
-    })?;
-    Ok(found.next().transpose()?)
+    })
 }
 
 pub(crate) fn forget(store: &Pool, id: &str) -> Result<()> {
-    store
-        .get()?
-        .execute("DELETE FROM sign_ins WHERE id = ?1", [id])?;
-    Ok(())
+    store.write("DELETE FROM sign_ins WHERE id = ?1", [id])
 }
 
 #[cfg(test)]

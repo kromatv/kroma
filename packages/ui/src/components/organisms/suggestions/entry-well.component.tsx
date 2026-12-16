@@ -3,7 +3,7 @@ import type { View } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { useFrostCoat } from '#ui/components/atoms/frost';
 import { useStyleScope } from '#ui/core';
-import { controlRadius, fieldShell } from '#ui/lib/field-shell';
+import { controlRadius, fieldShell } from '#ui/lib/field/field-shell';
 import type { EntryMetrics } from './entry-metrics';
 
 interface WellLook {

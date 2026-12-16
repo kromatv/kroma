@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { type ChangeDetails, type ControlOf, type ReasonOf, useControl } from '#ui/lib/control';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { calendarControl } from './calendar-control';
 import { monthOf } from './calendar-dates';
 import { listOf } from './calendar-value';

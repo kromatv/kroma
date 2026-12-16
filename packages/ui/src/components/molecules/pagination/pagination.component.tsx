@@ -5,11 +5,11 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon, type IconName, type IconProps } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { type StyleDecl, svFor } from '#ui/core';
-import { HAND } from '#ui/lib/cursor';
-import { bySize, CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
-import { FocusRegion } from '#ui/lib/focus-scope.component';
-import { partContext } from '#ui/lib/part-context';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { HAND } from '#ui/lib/pointer/cursor';
+import { bySize, CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
+import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
+import { partContext } from '#ui/lib/parts/part-context';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { useTDefault } from '#ui/services/i18n';
 import { clamp, pageWindow } from './paging';
 

@@ -20,7 +20,7 @@ import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Img } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
 
-import { gradient } from '#ui/lib/css';
+import { gradient } from '#ui/lib/style/css';
 
 const NO_POINTER: ViewStyle = styles({ none: { pointerEvents: 'none' } }).none;
 

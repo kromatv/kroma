@@ -1,7 +1,10 @@
 {
   "admin.email": "E-Mail",
   "admin.emailDelivery": "Versand",
-  "admin.emailDeliveryHint": "manual: Du kopierst den Link selbst. smtp: dein eigener E-Mail-Server, unten eingerichtet. relay: das Relay von kroma.tv, das die E-Mails dieses Servers zustellt, sobald du den Server dort zugelassen hast.",
+  "admin.emailDeliveryHint": "Manuell: Du kopierst den Link selbst. SMTP-Server: dein eigener E-Mail-Server, unten eingerichtet. Relay von kroma.tv: stellt die E-Mails dieses Servers zu, sobald du den Server dort zugelassen hast.",
+  "admin.emailDeliveryManual": "Manuell",
+  "admin.emailDeliveryRelay": "Relay von kroma.tv",
+  "admin.emailDeliverySmtp": "SMTP-Server",
   "admin.emailDesc": "Wie Links zum Zurücksetzen und Bestätigen zu deinen Benutzern gelangen. Der Einmalcode wird nie per E-Mail verschickt: Gib ihn der Person selbst weiter.",
   "admin.emailUnverified": "Nicht bestätigt",
   "admin.emailVerified": "Bestätigt",

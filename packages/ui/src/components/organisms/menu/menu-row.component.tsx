@@ -14,10 +14,10 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { RadioFace } from '#ui/components/atoms/radio';
 import { Text } from '#ui/components/atoms/text';
-import { a11yState } from '#ui/lib/a11y';
-import { platformRole } from '#ui/lib/control-role';
-import { CONTROL } from '#ui/lib/field-shell';
-import { cloneHost } from '#ui/lib/slot.component';
+import { a11yState } from '#ui/lib/a11y/a11y';
+import { platformRole } from '#ui/lib/a11y/control-role';
+import { CONTROL } from '#ui/lib/field/field-shell';
+import { cloneHost } from '#ui/lib/parts/slot.component';
 import { type MenuRowState, useOptionalMenuRow } from './menu-context';
 
 const menuItemVariants = sv({

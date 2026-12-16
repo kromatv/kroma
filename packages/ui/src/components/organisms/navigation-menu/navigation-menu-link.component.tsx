@@ -3,8 +3,8 @@ import { Box } from '#ui/components/atoms/box';
 import { delegateOf, Focusable } from '#ui/components/atoms/focusable';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
-import { nameOf } from '#ui/lib/name-of';
-import { partContext } from '#ui/lib/part-context';
+import { nameOf } from '#ui/lib/a11y/name-of';
+import { partContext } from '#ui/lib/parts/part-context';
 import { PanelContext, useNavigationMenu } from './navigation-menu-context';
 import { type NavigationMenuSlots, navigationMenuVariants } from './navigation-menu-variants';
 

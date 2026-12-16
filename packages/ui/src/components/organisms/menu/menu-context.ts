@@ -3,11 +3,11 @@
 
 import { createContext, type RefObject, useContext } from 'react';
 import type { View } from 'react-native';
-import type { AnchorRect } from '#ui/lib/anchor';
+import type { AnchorRect } from '#ui/lib/popup/anchor';
 import { type ChangeDetails, type ControlOf, defineControl, type ReasonOf } from '#ui/lib/control';
-import { partContext } from '#ui/lib/part-context';
-import type { AnchorSide } from '#ui/lib/place-beside';
-import { useRequiredContext } from '#ui/lib/required-context.hook';
+import { partContext } from '#ui/lib/parts/part-context';
+import type { AnchorSide } from '#ui/lib/popup/place-beside';
+import { useRequiredContext } from '#ui/lib/parts/required-context.hook';
 
 const menuControl = defineControl('menu', {
   state: { open: false },

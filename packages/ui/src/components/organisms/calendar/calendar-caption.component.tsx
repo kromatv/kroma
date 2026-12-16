@@ -2,8 +2,8 @@ import { Box } from '#ui/components/atoms/box';
 import { IconButton } from '#ui/components/atoms/icon-button';
 import { Text } from '#ui/components/atoms/text';
 import { Select } from '#ui/components/organisms/select';
-import { CONTROL, type ControlSize } from '#ui/lib/field-shell';
-import { FocusRegion } from '#ui/lib/focus-scope.component';
+import { CONTROL, type ControlSize } from '#ui/lib/field/field-shell';
+import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
 import { useTDefault } from '#ui/services/i18n';
 import { useCalendarDays, useCalendarView } from './calendar-context';
 

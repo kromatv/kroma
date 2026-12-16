@@ -10,7 +10,7 @@ describe('ownDeclaration', () => {
   it('keeps a prop the kit declares, wherever in the kit that is', () => {
     expect(ownDeclaration(`${UI}/atoms/text-field/text-field.tsx`)).toBe(true);
     expect(ownDeclaration('/repo/packages/ui/src/core/shorthands.ts')).toBe(true);
-    expect(ownDeclaration('/repo/packages/ui/src/lib/field-shell.ts')).toBe(true);
+    expect(ownDeclaration('/repo/packages/ui/src/lib/field/field-shell.ts')).toBe(true);
   });
 
   it('drops one reached by extending a platform type', () => {

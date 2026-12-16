@@ -16,8 +16,8 @@ import { useFrostCoat } from '#ui/components/atoms/frost';
 import { Icon, type IconName, type IconProps } from '#ui/components/atoms/icon';
 
 import type { Radius } from '#ui/core/tokens/layout';
-import { CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
-import { useGroupMember } from '#ui/lib/group-shape';
+import { CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
+import { useGroupMember } from '#ui/lib/parts/group-shape';
 
 /** How the button is filled. */
 export type IconButtonVariant = Variant<typeof iconButtonVariants, 'variant'>;

@@ -6,7 +6,7 @@ import { EntryWell } from '#ui/components/organisms/suggestions/entry-well.compo
 import { SuggestionDialog } from '#ui/components/organisms/suggestions/suggestion-dialog.component';
 import type { SuggestionSurface } from '#ui/components/organisms/suggestions/suggestion-surface';
 import { sv, useStyleScope } from '#ui/core';
-import { PLACEHOLDER } from '#ui/lib/field-shell';
+import { PLACEHOLDER } from '#ui/lib/field/field-shell';
 
 interface ComboboxDialogProps {
   surface: SuggestionSurface;

@@ -1,7 +1,10 @@
 {
   "admin.email": "Correo electrónico",
   "admin.emailDelivery": "Envío",
-  "admin.emailDeliveryHint": "manual: copias el enlace tú. smtp: tu propio servidor de correo, configurado abajo. relay: el servicio de envío de kroma.tv, que entrega lo que escribe este servidor una vez que lo has autorizado allí.",
+  "admin.emailDeliveryHint": "Manual: copias el enlace tú. Servidor SMTP: tu propio servidor de correo, configurado abajo. Servicio de kroma.tv: entrega lo que escribe este servidor una vez que lo has autorizado allí.",
+  "admin.emailDeliveryManual": "Manual",
+  "admin.emailDeliveryRelay": "Servicio de kroma.tv",
+  "admin.emailDeliverySmtp": "Servidor SMTP",
   "admin.emailDesc": "Cómo llegan a tus usuarios los enlaces de restablecimiento y de verificación. El código de un solo uso nunca viaja por correo: díctaselo tú al usuario.",
   "admin.emailUnverified": "Sin verificar",
   "admin.emailVerified": "Verificado",

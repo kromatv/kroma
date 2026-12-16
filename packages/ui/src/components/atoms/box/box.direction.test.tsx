@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { useDirection } from '#ui/lib/direction';
-import { DirectionRoot } from '#ui/lib/direction-root.component';
+import { useDirection } from '#ui/lib/language/direction';
+import { DirectionRoot } from '#ui/lib/language/direction-root.component';
 import { declared } from '#ui/testing';
 import { Box } from './box.component';
 

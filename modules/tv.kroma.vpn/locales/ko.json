@@ -86,7 +86,7 @@
   "vpnBandwidth.otherClient": "다른 클라이언트",
   "vpnBandwidth.outsideTunnel": "터널 외부",
   "vpnBandwidth.sealed": "브리지가 기간 내내 유지되어 아래 수치는 모두 터널을 거쳤습니다.",
-  "vpnBandwidth.throughTunnel": "터널 경유 {total}",
+  "vpnBandwidth.throughTunnel": "이 기간 터널 경유: {total}",
   "vpnBandwidth.title": "터널 대역폭",
   "vpnBandwidth.up": "업로드",
   "vpnBandwidth.window": "기간"

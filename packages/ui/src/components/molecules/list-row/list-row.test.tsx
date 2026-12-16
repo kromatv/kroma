@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
-import { CONTROL } from '#ui/lib/field-shell';
+import { CONTROL } from '#ui/lib/field/field-shell';
 import { declared, onScreen } from '#ui/testing';
 import { ListRow } from './list-row.component';
 

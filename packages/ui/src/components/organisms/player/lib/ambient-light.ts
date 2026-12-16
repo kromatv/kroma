@@ -2,7 +2,7 @@ import type { AmbientIntensity } from '@kromatv/core';
 import type { MessageKey, Translate } from '@kromatv/i18n';
 import { useCallback, useState } from 'react';
 import { z } from 'zod';
-import { type DeviceStore, useDeviceStore } from '#ui/lib/device-store';
+import { type DeviceStore, useDeviceStore } from '#ui/lib/device/device-store';
 import type { PlayerController, PlayerFlags } from '../types';
 
 /** The glow around a picture that does not fill the stage: off, or how fast it follows the film. */

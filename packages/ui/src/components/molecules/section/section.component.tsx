@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { Divider } from '#ui/components/atoms/divider';
 import { Text, type TextProps } from '#ui/components/atoms/text';
-import { sortParts } from '#ui/lib/parts';
+import { sortParts } from '#ui/lib/parts/parts';
 
 interface SectionRootProps extends Omit<BoxProps, 'children'> {
   /** Space between the band's content rows, not between them and the header.

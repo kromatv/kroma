@@ -13,7 +13,7 @@ import type {
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { typeSpec as textRoles, fontSizes as textSizes } from '#ui/core/tokens';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { useT } from '#ui/services/i18n';
 import { StatsChart } from './stats-chart.component';
 

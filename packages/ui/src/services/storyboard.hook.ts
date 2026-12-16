@@ -6,7 +6,7 @@ import type { KromaClient } from '@kromatv/client';
 import type { ItemId, StoryboardManifest } from '@kromatv/client/media';
 import { useCallback, useEffect, useState } from 'react';
 import { Image } from 'react-native';
-import { webDocument } from '#ui/lib/dom';
+import { webDocument } from '#ui/lib/dom/dom';
 
 /**
  * One preview tile, scaled to a requested display width, expressed as geometry

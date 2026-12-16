@@ -1,7 +1,7 @@
 import { Avatar } from '#ui/components/atoms/avatar';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
-import type { AnchorAlign, AnchorSide } from '#ui/lib/place-beside';
+import type { AnchorAlign, AnchorSide } from '#ui/lib/popup/place-beside';
 import { HoverCard } from './hover-card.component';
 
 export function NextjsCard({ side, align }: Readonly<{ side?: AnchorSide; align?: AnchorAlign }>) {

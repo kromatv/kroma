@@ -3,10 +3,10 @@ import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
 import { useSv } from '#ui/core';
-import { FocusRegion } from '#ui/lib/focus-scope.component';
-import { nameOf } from '#ui/lib/name-of';
-import { partContext } from '#ui/lib/part-context';
-import { partsOf, sortParts } from '#ui/lib/parts';
+import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
+import { nameOf } from '#ui/lib/a11y/name-of';
+import { partContext } from '#ui/lib/parts/part-context';
+import { partsOf, sortParts } from '#ui/lib/parts/parts';
 import { type MessageSide, useMessageSide } from '#ui/components/molecules/message';
 import { type BubbleVariant, bubbleVariants } from './bubble-variants';
 

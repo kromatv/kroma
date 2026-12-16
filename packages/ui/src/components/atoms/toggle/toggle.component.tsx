@@ -5,9 +5,9 @@ import { Icon, type IconName, type IconProps } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { type StyleDecl, svFor, type Variant } from '#ui/core';
 import { type ChangeDetails, defineControl, useControl } from '#ui/lib/control';
-import { bySize, type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
-import { useGroupMember } from '#ui/lib/group-shape';
-import { nameOf } from '#ui/lib/name-of';
+import { bySize, type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
+import { useGroupMember } from '#ui/lib/parts/group-shape';
+import { nameOf } from '#ui/lib/a11y/name-of';
 
 const toggleVariants = svFor<{
   root: StyleDecl;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bandwidthPoints } from './bandwidth-points';
+import { bandwidthPoints, bandwidthScale } from './bandwidth-points';
 import type { VpnBandwidthView } from './schemas';
 
 const TOTALS = {
@@ -67,3 +67,45 @@ describe('bandwidthPoints', () => {
     expect(points).toEqual([]);
   });
 });
+
+function stack(sealed: number, unsealed = 0, bypass = 0) {
+  return { at: '', sealed, unsealed, bypass };
+}
+
+const KIB = 1024;
+const MIB = 1024 * KIB;
+
+describe('bandwidthScale', () => {
+  it('draws the zero line alone when nothing moved', () => {
+    expect(bandwidthScale([stack(0), stack(0)])).toEqual({ max: undefined, ticks: 1 });
+  });
+
+  it('spreads a few stray bytes over a kibibyte a level rather than over one byte', () => {
+    expect(bandwidthScale([stack(1), stack(0)])).toEqual({ max: 4 * KIB, ticks: 5 });
+  });
+
+  it('reaches the top of the highest stack, not of one band', () => {
+    const scale = bandwidthScale([stack(2 * MIB, 1 * MIB, 1 * MIB)]);
+
+    expect(scale.max).toBe(4 * MIB);
+  });
+
+  it('steps in powers of two, so every level is a round size', () => {
+    const scale = bandwidthScale([stack(1.5 * MIB)]);
+
+    expect(scale.max).toBe(2 * MIB);
+    expect(levels(scale)).toEqual([0, 512 * KIB, MIB, 1.5 * MIB, 2 * MIB]);
+  });
+
+  it('never repeats a label once the levels are written as sizes', () => {
+    const scale = bandwidthScale([stack(3), stack(700), stack(90)]);
+
+    const labels = levels(scale).map((level) => `${Math.round(level / KIB)} KB`);
+
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+});
+
+function levels({ max = 1, ticks }: { max: number | undefined; ticks: number }): number[] {
+  return Array.from({ length: ticks }, (_, at) => (max * at) / (ticks - 1));
+}

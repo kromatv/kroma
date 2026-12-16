@@ -4,9 +4,9 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon, type IconName, type IconProps } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { type StyleDecl, style, svFor, useSv } from '#ui/core';
-import { bySize, CONTROL } from '#ui/lib/field-shell';
-import { nameOf } from '#ui/lib/name-of';
-import { partContext } from '#ui/lib/part-context';
+import { bySize, CONTROL } from '#ui/lib/field/field-shell';
+import { nameOf } from '#ui/lib/a11y/name-of';
+import { partContext } from '#ui/lib/parts/part-context';
 import { stepShape, useStepperItem, useStepperPart } from './stepper-context';
 
 type StepState = 'ahead' | 'current' | 'complete';

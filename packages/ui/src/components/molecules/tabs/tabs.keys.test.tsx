@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render as renderRaw, screen } from '@testing-l
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
-import { DirectionRoot } from '#ui/lib/direction-root.component';
+import { DirectionRoot } from '#ui/lib/language/direction-root.component';
 import { onScreen, wearsRing } from '#ui/testing';
 import { Tabs, type TabsRootProps } from './tabs.component';
 

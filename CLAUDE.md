@@ -336,7 +336,7 @@ each other, and both reach a library by its `@kromatv/*` name.
   is the part. `icon` stays a prop, and so does a name nothing draws.
   Two rules Radix does not have to carry: the **whole row is the control** (one
   D-pad stop, a pointer-sized hit area), so indicators are non-pressable faces;
-  and a control's shape comes from the one shell table in `lib/field-shell`,
+  and a control's shape comes from the one shell table in `lib/field/field-shell`,
   never from its own paddings.
 - **One code, every device.** Nothing in `packages/ui/src/components` or
   `packages/tv/src` branches on the platform: no `WEB ?`, no `Platform.OS`, no

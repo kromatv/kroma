@@ -32,6 +32,7 @@ export function Control({
         label={row.label}
         value={asText(row.value)}
         options={row.options ?? []}
+        labels={row.optionLabels}
         names={row.names}
         onChange={onChange}
       />

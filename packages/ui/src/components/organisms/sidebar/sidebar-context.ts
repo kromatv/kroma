@@ -1,10 +1,10 @@
 import type { TextDirection } from '@kromatv/i18n';
 import { createContext } from 'react';
 import { type ChangeDetails, type ControlOf, defineControl, type ReasonOf } from '#ui/lib/control';
-import { useDirection } from '#ui/lib/direction';
-import type { ControlSize } from '#ui/lib/field-shell';
-import { partContext } from '#ui/lib/part-context';
-import { useSafeInsets } from '#ui/lib/safe-insets';
+import { useDirection } from '#ui/lib/language/direction';
+import type { ControlSize } from '#ui/lib/field/field-shell';
+import { partContext } from '#ui/lib/parts/part-context';
+import { useSafeInsets } from '#ui/lib/layout/safe-insets';
 import {
   ASIDE_WIDTH,
   iconsWidth,

@@ -38,3 +38,32 @@ export function bandwidthPoints(
   }
   return points;
 }
+
+/** The left scale of a bandwidth chart: where it tops out, and how many
+ *  levels it labels, both ends included. */
+export interface BandwidthScale {
+  max: number | undefined;
+  ticks: number;
+}
+
+const TICKS = 5;
+const SMALLEST_STEP = 1024;
+
+function stackTop(point: BandwidthPoint): number {
+  return point.sealed + point.unsealed + point.bypass;
+}
+
+/**
+ * A scale whose levels read as round sizes: each step is a power of two bytes,
+ * never under 1 KiB, so no two labels round to the same figure. With no
+ * traffic at all it is the zero line alone.
+ */
+export function bandwidthScale(points: readonly BandwidthPoint[]): BandwidthScale {
+  const top = points.reduce((highest, point) => Math.max(highest, stackTop(point)), 0);
+  if (top <= 0) {
+    return { max: undefined, ticks: 1 };
+  }
+  const wanted = Math.max(top / (TICKS - 1), SMALLEST_STEP);
+  const step = 2 ** Math.ceil(Math.log2(wanted));
+  return { max: step * (TICKS - 1), ticks: TICKS };
+}

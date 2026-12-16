@@ -6,7 +6,7 @@ import {
   useContext,
   useSyncExternalStore,
 } from 'react';
-import { useRequiredContext } from '#ui/lib/required-context.hook';
+import { useRequiredContext } from '#ui/lib/parts/required-context.hook';
 import type { StyleRuntime } from './style-runtime';
 import { DEFAULT_STYLE_SCOPE, type StyleScope } from './style-scope';
 

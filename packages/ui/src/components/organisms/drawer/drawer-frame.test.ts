@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_STYLE_SCOPE } from '#ui/core';
-import { SURFACE_WIDTH } from '#ui/lib/surface-shell';
+import { SURFACE_WIDTH } from '#ui/lib/surface/surface-shell';
 import { safeEdgeOf, sheetFrame } from './drawer-frame';
 
 const window = { width: 1920, height: 1080, scale: 1, fontScale: 1 };

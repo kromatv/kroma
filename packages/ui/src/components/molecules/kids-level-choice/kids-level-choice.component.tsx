@@ -1,7 +1,7 @@
 import type { NewKidsProfile } from '@kromatv/client/admin';
 import { KIDS_LEVELS } from '@kromatv/core';
 import { ChoiceList } from '#ui/components/molecules/choice-list';
-import { type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
+import { type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
 import { useTDefault } from '#ui/services/i18n';
 
 type KidsLevel = NewKidsProfile['level'];

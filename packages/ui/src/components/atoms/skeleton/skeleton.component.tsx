@@ -17,7 +17,7 @@ import { Animated, type StyleProp, View, type ViewStyle } from 'react-native';
 
 import { useStyles } from '#ui/core/styles';
 import { motion, type TypeRole, type TypeSpec } from '#ui/core/tokens';
-import { useLoop } from '#ui/lib/loop.hook';
+import { useLoop } from '#ui/lib/motion/loop.hook';
 
 /**
  * What the placeholder stands in for. `block` is a plain rounded rectangle sized

@@ -16,13 +16,13 @@ import {
 import { Box } from '#ui/components/atoms/box';
 
 import type { Radius } from '#ui/core/tokens/layout';
-import { useDirection } from '#ui/lib/direction';
-import { CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
-import { FocusRegion } from '#ui/lib/focus-scope.component';
-import { MEASURED_ORIGIN } from '#ui/lib/measured-origin';
-import { partsOf } from '#ui/lib/parts';
-import { RingScope } from '#ui/lib/ring-scope.component';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { useDirection } from '#ui/lib/language/direction';
+import { CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
+import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
+import { MEASURED_ORIGIN } from '#ui/lib/motion/measured-origin';
+import { partsOf } from '#ui/lib/parts/parts';
+import { RingScope } from '#ui/lib/focus-ring/ring-scope.component';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import {
   type Box2D,
   Context,

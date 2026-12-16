@@ -3,7 +3,7 @@
 
 import type { RefObject } from 'react';
 import type { View } from 'react-native';
-import type { SurfacePresentation } from '#ui/lib/surface-presentation.hook';
+import type { SurfacePresentation } from '#ui/lib/surface/surface-presentation.hook';
 import type { SelectDismissReason, SelectOption } from './select-context';
 import type { SelectEntry } from './select-tree';
 

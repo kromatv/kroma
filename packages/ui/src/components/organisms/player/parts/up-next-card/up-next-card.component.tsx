@@ -8,8 +8,8 @@ import { FOCUS_SCALE } from '#ui/components/organisms/player/lib/style';
 import { style, styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { typeSpec as textRoles } from '#ui/core/tokens';
-import { gradient } from '#ui/lib/css';
-import { NO_OUTLINE } from '#ui/lib/field-shell';
+import { gradient } from '#ui/lib/style/css';
+import { NO_OUTLINE } from '#ui/lib/field/field-shell';
 
 export interface UpNextItem {
   id: string;

@@ -2,10 +2,10 @@ import { type Direction, Directions } from '@kromatv/spatial-nav';
 import { useNavigator } from '@kromatv/spatial-nav/react';
 import { type Ref, useImperativeHandle } from 'react';
 import type { PanelHandle } from '#ui/components/organisms/player/lib/nav';
-import { useFocusServices } from '#ui/lib/focus-services-context';
-import { walkTab } from '#ui/lib/focus-tab';
+import { useFocusServices } from '#ui/lib/focus/focus-services-context';
+import { walkTab } from '#ui/lib/focus/focus-tab';
 import { sheetMovesRing } from '#ui/lib/player/sheet-moves-ring';
-import type { RemoteKey } from '#ui/lib/remote-keys';
+import type { RemoteKey } from '#ui/lib/keys/remote-keys';
 
 const MOVES: Partial<Record<RemoteKey, Direction>> = {
   Up: Directions.UP,

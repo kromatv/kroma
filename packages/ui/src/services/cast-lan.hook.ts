@@ -14,7 +14,7 @@
 import type { DiscoveredTv, LanBeacons, LanDiscoveryBridge } from '@kromatv/core';
 import { watchLanBeacons } from '@kromatv/core';
 import { useEffect, useEffectEvent, useState } from 'react';
-import { useForeground } from '#ui/lib/use-foreground.hook';
+import { useForeground } from '#ui/lib/device/use-foreground.hook';
 
 // Android reports `background` for any activity over the app, including the
 // permission prompt the browse itself raises. Tearing the browse down there

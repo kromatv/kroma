@@ -1,8 +1,8 @@
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { style } from '#ui/core';
-import { HAND } from '#ui/lib/cursor';
-import { DomOnly } from '#ui/lib/dom-only.component';
+import { HAND } from '#ui/lib/pointer/cursor';
+import { DomOnly } from '#ui/lib/dom/dom-only.component';
 import { DropRoot } from './dropzone-drop-root.component';
 import {
   DropzoneDescription,

@@ -5,10 +5,10 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { motion } from '#ui/core/tokens';
-import { useLoop } from '#ui/lib/loop.hook';
-import { nameOf } from '#ui/lib/name-of';
-import { partContext } from '#ui/lib/part-context';
-import { sortParts } from '#ui/lib/parts';
+import { useLoop } from '#ui/lib/motion/loop.hook';
+import { nameOf } from '#ui/lib/a11y/name-of';
+import { partContext } from '#ui/lib/parts/part-context';
+import { sortParts } from '#ui/lib/parts/parts';
 
 /** How a marker sits in the thread: a line of its own (`inline`), the same with
  *  a rule under it (`border`), or a label between two rules (`separator`). */

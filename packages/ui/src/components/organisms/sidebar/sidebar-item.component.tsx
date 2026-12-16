@@ -7,10 +7,10 @@ import { Text } from '#ui/components/atoms/text';
 import { Tooltip } from '#ui/components/molecules/tooltip';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { FocusRegion } from '#ui/lib/focus-scope.component';
-import { nameOf } from '#ui/lib/name-of';
-import { sortParts } from '#ui/lib/parts';
-import { useShownWhileCurrent } from '#ui/lib/shown-while-current.hook';
+import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
+import { nameOf } from '#ui/lib/a11y/name-of';
+import { sortParts } from '#ui/lib/parts/parts';
+import { useShownWhileCurrent } from '#ui/lib/scroll/shown-while-current.hook';
 import {
   FoldContext,
   foldOf,

@@ -6,9 +6,9 @@ import { Button } from '#ui/components/atoms/button';
 
 import { Text } from '#ui/components/atoms/text';
 
-import { DomOnly } from '#ui/lib/dom-only.component';
+import { DomOnly } from '#ui/lib/dom/dom-only.component';
 
-import { Portal } from '#ui/lib/portal.component';
+import { Portal } from '#ui/lib/overlay/portal.component';
 
 import { KromaIntro } from './kroma-intro.component';
 

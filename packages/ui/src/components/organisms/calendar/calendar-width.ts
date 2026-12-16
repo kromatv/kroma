@@ -1,4 +1,4 @@
-import { CONTROL, type ControlSize } from '#ui/lib/field-shell';
+import { CONTROL, type ControlSize } from '#ui/lib/field/field-shell';
 
 interface CalendarLayout {
   size: ControlSize;

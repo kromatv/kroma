@@ -1,12 +1,12 @@
 import { type ComponentType, createContext, useContext } from 'react';
 import type { FrostBackdropProps } from '#ui/components/atoms/frost';
-import type { DeviceStore } from './device-store';
-import type { ControlSize } from './field-shell';
+import type { DeviceStore } from './device/device-store';
+import type { ControlSize } from './field/field-shell';
 import type { FrostHost } from './gl-frost/host';
-import type { ImageBackend } from './image-backend.hook';
-import type { createMenuKeys } from './menu-keys';
-import type { createScrollLock } from './scroll-lock';
-import type { SurfacePresentation } from './surface-presentation.hook';
+import type { ImageBackend } from './image/image-backend.hook';
+import type { createMenuKeys } from './keys/menu-keys';
+import type { createScrollLock } from './overlay/scroll-lock';
+import type { SurfacePresentation } from './surface/surface-presentation.hook';
 
 interface KitSettings {
   deviceStore: DeviceStore | null | undefined;

@@ -1,7 +1,7 @@
 import { useFormat, useLocale, useT } from '@kromatv/module-sdk';
-import { Box, Chart } from '@kromatv/ui/kit';
+import { Box, Chart, Text } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
-import { type BandwidthDirection, bandwidthPoints } from './bandwidth-points';
+import { type BandwidthDirection, bandwidthPoints, bandwidthScale } from './bandwidth-points';
 import type { VpnBandwidthView } from './schemas';
 
 const HEIGHT = 208;
@@ -16,17 +16,19 @@ export function BandwidthChart({
   const fmt = useFormat();
   const nameAt = useBucketName();
   const points = useMemo(() => bandwidthPoints(view, direction, nameAt), [view, direction, nameAt]);
+  const scale = bandwidthScale(points);
   const sealed = direction === 'down' ? view.totals.sealedDownBytes : view.totals.sealedUpBytes;
   return (
-    <Box mt={12}>
+    <Box mt={12} gap={10}>
       <Chart.Root
         data={points}
         x="at"
         height={HEIGHT}
+        max={scale.max}
         format={fmt.bytes}
         label={t('vpnBandwidth.title')}
       >
-        <Chart.Grid />
+        <Chart.Grid ticks={scale.ticks} />
         <Chart.Bar series="sealed" label={t('vpnBandwidth.inTunnel')} color={BAND.sealed} />
         <Chart.Bar
           series="unsealed"
@@ -40,12 +42,14 @@ export function BandwidthChart({
           color={BAND.bypass}
           stack
         />
-        <Chart.Axis edge="left" />
+        <Chart.Axis edge="left" ticks={scale.ticks} />
         <Chart.Axis edge="bottom" />
         <Chart.Tooltip />
         <Chart.Legend />
-        <Chart.Footer>{t('vpnBandwidth.throughTunnel', { total: fmt.bytes(sealed) })}</Chart.Footer>
       </Chart.Root>
+      <Text variant="meta" color="textDim">
+        {t('vpnBandwidth.throughTunnel', { total: fmt.bytes(sealed) })}
+      </Text>
     </Box>
   );
 }

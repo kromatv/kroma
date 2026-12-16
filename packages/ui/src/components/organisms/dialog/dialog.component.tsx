@@ -8,20 +8,25 @@ import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { DismissBackdrop } from '#ui/lib/dismiss-backdrop.component';
-import { useFocusNav } from '#ui/lib/focus-nav.hook';
-import { useInsideFocusScope } from '#ui/lib/focus-presence';
-import { FocusScope, useLockFocusBehind } from '#ui/lib/focus-scope.component';
-import { useModalPortalRepair } from '#ui/lib/modal-portal.hook';
-import { useOverlay, useOverlayHost } from '#ui/lib/overlay-host.component';
-import { namingProps } from '#ui/lib/naming-props';
-import { ScopeCarrier } from '#ui/lib/scope-carrier.component';
-import { PlacedBands } from '#ui/lib/surface-band.component';
-import { useScrollLock } from '#ui/lib/scroll-lock';
-import { sortParts } from '#ui/lib/parts';
-import { surfaceBands } from '#ui/lib/surface-bands';
-import { useSafeInsets } from '#ui/lib/safe-insets';
-import { dialogPad, SURFACE_WIDTH, type SurfaceWidth, surfaceFrame } from '#ui/lib/surface-shell';
+import { DismissBackdrop } from '#ui/lib/overlay/dismiss-backdrop.component';
+import { useFocusNav } from '#ui/lib/focus/focus-nav.hook';
+import { useInsideFocusScope } from '#ui/lib/focus/focus-presence';
+import { FocusScope, useLockFocusBehind } from '#ui/lib/focus/focus-scope.component';
+import { useModalPortalRepair } from '#ui/lib/overlay/modal-portal.hook';
+import { useOverlay, useOverlayHost } from '#ui/lib/overlay/overlay-host.component';
+import { namingProps } from '#ui/lib/a11y/naming-props';
+import { ScopeCarrier } from '#ui/lib/overlay/scope-carrier.component';
+import { PlacedBands } from '#ui/lib/surface/surface-band.component';
+import { useScrollLock } from '#ui/lib/overlay/scroll-lock';
+import { sortParts } from '#ui/lib/parts/parts';
+import { surfaceBands } from '#ui/lib/surface/surface-bands';
+import { useSafeInsets } from '#ui/lib/layout/safe-insets';
+import {
+  dialogPad,
+  SURFACE_WIDTH,
+  type SurfaceWidth,
+  surfaceFrame,
+} from '#ui/lib/surface/surface-shell';
 import { Actions } from './dialog-actions.component';
 import { useDialogEntryFocus } from './dialog-entry-focus.hook';
 import { Footer, Header, Media, Panel, type Shell, ShellContext } from './dialog-parts.component';

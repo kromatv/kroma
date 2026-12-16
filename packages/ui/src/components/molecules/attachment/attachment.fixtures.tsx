@@ -5,7 +5,7 @@ import { IconButton } from '#ui/components/atoms/icon-button';
 import { Text } from '#ui/components/atoms/text';
 import { Tooltip } from '#ui/components/molecules/tooltip';
 import { Dialog } from '#ui/components/organisms/dialog';
-import { stillArt } from '#ui/lib/sample-art';
+import { stillArt } from '#ui/lib/image/sample-art';
 import { Attachment } from './attachment.component';
 
 interface Item {

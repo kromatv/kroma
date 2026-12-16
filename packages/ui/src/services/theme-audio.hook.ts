@@ -1,4 +1,4 @@
-import { useDeviceStore } from '#ui/lib/device-store';
+import { useDeviceStore } from '#ui/lib/device/device-store';
 // Detail-page theme playback, web (Tizen / webOS / desktop / browser).
 //
 // Built on `new Audio()`, which is the whole reason this file exists separately:

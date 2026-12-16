@@ -1,5 +1,5 @@
 import type { PlayerFlags } from '#ui/components/organisms/player/types';
-import type { RemoteKey } from '#ui/lib/remote-keys';
+import type { RemoteKey } from '#ui/lib/keys/remote-keys';
 
 /**
  * The unified input model. ONE navigation contract drives both the D-pad (TV
@@ -7,7 +7,7 @@ import type { RemoteKey } from '#ui/lib/remote-keys';
  * to both without per-platform branches (§15). Logical keys come from
  * `resolveRemoteKey`, shared with the rest of the TV shell.
  */
-export type { RemoteKey } from '#ui/lib/remote-keys';
+export type { RemoteKey } from '#ui/lib/keys/remote-keys';
 
 /** Where in the chrome the navigator's focus is: the top bar's Back button, the
  * seek bar, the skip-intro pill, or one of the row's controls. The bottom

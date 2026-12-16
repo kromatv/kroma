@@ -5,9 +5,9 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon } from '#ui/components/atoms/icon';
 import { type StyleScope, sharedStyle, sv, useStyleScope } from '#ui/core';
 import { type ChangeDetails, defineControl, useControl } from '#ui/lib/control';
-import { type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
-import { nameOf } from '#ui/lib/name-of';
-import { partsOf, sortParts } from '#ui/lib/parts';
+import { type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
+import { nameOf } from '#ui/lib/a11y/name-of';
+import { partsOf, sortParts } from '#ui/lib/parts/parts';
 import {
   SHAPE,
   TraceContext,

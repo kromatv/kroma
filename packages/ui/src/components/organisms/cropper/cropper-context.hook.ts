@@ -1,7 +1,7 @@
-import type { CropTransform, PixelSize } from '#ui/lib/crop-geometry';
-import type { CropOutput } from '#ui/lib/crop-image-types';
-import { partContext } from '#ui/lib/part-context';
-import { useRequiredContext } from '#ui/lib/required-context.hook';
+import type { CropTransform, PixelSize } from '#ui/lib/crop/crop-geometry';
+import type { CropOutput } from '#ui/lib/crop/crop-image-types';
+import { partContext } from '#ui/lib/parts/part-context';
+import { useRequiredContext } from '#ui/lib/parts/required-context.hook';
 
 /** A rectangle, or the largest circle in it with the rest dimmed. */
 type CropperShape = 'rect' | 'circle';

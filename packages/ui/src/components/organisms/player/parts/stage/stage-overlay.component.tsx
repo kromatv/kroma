@@ -4,7 +4,7 @@ import { ProgressRing } from '#ui/components/atoms/progress-ring';
 import { EmptyState } from '#ui/components/molecules/empty-state';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { backdropBlur } from '#ui/lib/css';
+import { backdropBlur } from '#ui/lib/style/css';
 import { useT } from '#ui/services/i18n';
 
 interface StageOverlayProps {

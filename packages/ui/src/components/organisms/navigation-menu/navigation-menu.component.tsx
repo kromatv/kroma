@@ -6,9 +6,9 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { useControl } from '#ui/lib/control';
-import { CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
-import { FocusRegion } from '#ui/lib/focus-scope.component';
-import { nameOf } from '#ui/lib/name-of';
+import { CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
+import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
+import { nameOf } from '#ui/lib/a11y/name-of';
 import {
   ItemContext,
   type NavigationMenuItemState,

@@ -1,5 +1,5 @@
 import { motion } from '#ui/core/tokens';
-import { ease } from '#ui/lib/ease';
+import { ease } from '#ui/lib/motion/ease';
 import { scaleOf } from './scale-of';
 import { type Tween, tweenAt } from './tween';
 
