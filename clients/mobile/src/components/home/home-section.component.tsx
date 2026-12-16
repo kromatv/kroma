@@ -1,14 +1,13 @@
+import { posterWidth, RankedRail, WideRail } from '@kromatv/app';
 import type { ContinueItem } from '@kromatv/client/media';
+import { entryId } from '@kromatv/core';
 import { Box } from '@kromatv/ui/kit';
 import { MediaRail, sectionCard } from '#mobile/components/cards';
 import { SectionTitle } from '#mobile/components/ui';
-import { entryId, type HomeRow } from '#mobile/lib/home-sections';
+import type { HomeRow } from '#mobile/lib/home-sections';
 import { useClient } from '#mobile/lib/session';
-import { posterWidth } from '#mobile/lib/theme';
 import { HeroCarousel } from './hero-carousel.component';
-import { RankedRail } from './ranked-rail.component';
 import { SpotlightCard } from './spotlight-card.component';
-import { WideRail } from './wide-rail.component';
 import { usePageWidth } from '#mobile/lib/layout';
 
 function PosterRail({ row }: Readonly<{ row: HomeRow }>) {

@@ -1,7 +1,6 @@
 import type { AgeRating, ContinueItem } from '@kromatv/client/media';
-import { ageRatingOf, formatRuntime, genreLabels } from '@kromatv/core';
+import { ageRatingOf, formatRuntime, genreLabels, type HomeEntry } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
-import type { HomeEntry } from './home-sections';
 
 const MAX_GENRES = 2;
 const SHOW_PROGRESS_SCALE = 100;

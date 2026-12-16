@@ -1,17 +1,12 @@
-import { posterColors } from '@kromatv/core';
+import { sectionRows, WideRail } from '@kromatv/app';
+import { entryBackdrop, entryId, type HomeEntry, posterColors } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
-import {
-  entryBackdrop,
-  entryId,
-  type HomeEntry,
-  type HomeSection,
-} from '#web/features/catalog/home/entries';
+import type { HomeSection } from '#web/features/catalog/home/entries';
 import {
   SpotlightBand,
   useSpotlightInset,
 } from '#web/features/catalog/home/spotlight-band.component';
-import { WideRail } from '#web/features/catalog/home/wide-rail.component';
 import { useAuth } from '#web/shared/lib/providers/auth';
 
 const BACKDROP_W = 1280;
@@ -77,7 +72,7 @@ export function SpotlightCollection({
     >
       <CollectionCopy section={section} />
       <Box style={[s.rail, inset && s.railInset]}>
-        <WideRail section={section} />
+        <WideRail entries={sectionRows(section)} />
       </Box>
     </SpotlightBand>
   );

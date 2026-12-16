@@ -1,3 +1,4 @@
+import { posterWidth } from '@kromatv/app';
 import type { KromaClient } from '@kromatv/client';
 import { ItemId, type SectionItem, ShowId } from '@kromatv/client/media';
 import { Box } from '@kromatv/ui/kit';
@@ -7,7 +8,6 @@ import { SectionTitle } from '#mobile/components/ui';
 import { filterEntries, type TitleFilter } from '#mobile/lib/home-filter';
 import { useT } from '#mobile/lib/i18n';
 import { useClient } from '#mobile/lib/session';
-import { posterWidth } from '#mobile/lib/theme';
 import { usePageWidth } from '#mobile/lib/layout';
 
 const MAX_TITLES = 24;

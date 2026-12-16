@@ -1,4 +1,5 @@
-import { entryId, type HomeSection } from '#web/features/catalog/home/entries';
+import { entryId } from '@kromatv/core';
+import type { HomeSection } from '#web/features/catalog/home/entries';
 import { SpotlightCollection } from '#web/features/catalog/home/spotlight-collection.component';
 import { SpotlightTitle } from '#web/features/catalog/home/spotlight-title.component';
 

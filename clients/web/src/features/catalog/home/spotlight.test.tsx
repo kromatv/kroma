@@ -29,8 +29,9 @@ vi.mock('#web/shared/ui/navigation/route-link.component', () => ({
 vi.mock('#web/features/catalog/home/entry-link', () => ({
   entryLink: () => <a href="/title">info</a>,
 }));
-vi.mock('#web/features/catalog/home/wide-rail.component', () => ({
-  WideRail: ({ section: row }: { section: HomeSection }) => <p>{`${row.items.length} titles`}</p>,
+vi.mock('@kromatv/app', () => ({
+  sectionRows: (drawn: HomeSection) => drawn.items,
+  WideRail: ({ entries }: { entries: readonly unknown[] }) => <p>{`${entries.length} titles`}</p>,
 }));
 
 const { Spotlight } = await import('#web/features/catalog/home/spotlight.component');

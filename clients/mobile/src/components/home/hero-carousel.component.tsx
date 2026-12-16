@@ -1,4 +1,6 @@
+import type { RowEntry } from '@kromatv/app';
 import type { ContinueItem } from '@kromatv/client/media';
+import { entryId, entryTitle } from '@kromatv/core';
 import { Box, radius as cornerRadius, styles, useStyles } from '@kromatv/ui/kit';
 import { useIsFocused } from 'expo-router';
 import { type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -11,7 +13,7 @@ import {
 import { useReducedMotion } from 'react-native-reanimated';
 import { HeroBillboard } from '#mobile/components/hero-billboard.component';
 import { featuredProgress } from '#mobile/lib/featured';
-import { entryId, entryTitle, type HomeRow, type RowEntry } from '#mobile/lib/home-sections';
+import type { HomeRow } from '#mobile/lib/home-sections';
 import { useT } from '#mobile/lib/i18n';
 import { usePageWidth } from '#mobile/lib/layout';
 import { nextPage, pageAt } from '#mobile/lib/pager';

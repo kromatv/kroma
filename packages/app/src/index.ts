@@ -1,5 +1,12 @@
-export type { AppPlatform } from './shared/platform/app-platform';
+export type { AppPlatform, PageGuttersProps, TitleTarget } from './shared/platform/app-platform';
 export { AppPlatformContext, useAppPlatform } from './shared/platform/app-platform';
 export { CheckPrompt } from './features/accounts/check-prompt.component';
 export { NearbyTvs } from './features/accounts/nearby-tvs.component';
 export { ProviderButton } from './features/accounts/provider-button.component';
+export { posterWidth } from './shared/layout/poster-width';
+export type { LandscapeTile } from './features/catalog/home/landscape-rail.component';
+export { LandscapeRail, landscapeWidth } from './features/catalog/home/landscape-rail.component';
+export { RankedRail } from './features/catalog/home/ranked-rail.component';
+export type { RowEntry } from './features/catalog/home/row-entry';
+export { sectionRows } from './features/catalog/home/row-entry';
+export { WideRail } from './features/catalog/home/wide-rail.component';

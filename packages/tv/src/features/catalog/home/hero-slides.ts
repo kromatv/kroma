@@ -1,7 +1,6 @@
 import type { KromaClient } from '@kromatv/client';
 import type { CardSection, MediaCard } from '@kromatv/client/media';
-import { qualityBadgeForVideo } from '@kromatv/core';
-import { entryBackdrop, entryId, type HomeEntry } from '#tv/features/catalog/home/section-entry';
+import { entryBackdrop, entryId, type HomeEntry, qualityBadgeForVideo } from '@kromatv/core';
 
 // The hero fills the 1920 stage, but a backdrop master is a TMDB w1280, so
 // there is nothing sharper to ask for.
@@ -23,7 +22,7 @@ interface HeroSource {
 function slideOf(entry: HomeEntry, note: string | undefined, client: KromaClient): HeroSlide {
   return {
     entry,
-    backdrop: entryBackdrop(entry, client, HERO_W),
+    backdrop: entryBackdrop(client, entry, HERO_W),
     badge: qualityBadgeForVideo(entry.type === 'show' ? entry.show.video : entry.item.video),
     note: note ?? null,
   };

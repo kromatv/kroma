@@ -1,15 +1,11 @@
 import type { CardSection } from '@kromatv/client/media';
-import { recordingClient } from '@kromatv/client/test';
+import { entryId, type HomeEntry } from '@kromatv/core';
 import { describe, expect, it } from 'vitest';
-import { movieCard, movieEntry, showCard, showEntry } from './home-entry.fixture';
+import { movieEntry, showEntry } from './home-entry.fixture';
 import {
   drawsClientMyList,
-  entryBackdrop,
-  entryId,
   entryRoute,
-  entryTitle,
   featuredFallback,
-  type HomeEntry,
   type HomeRow,
   planHome,
   servesHero,
@@ -28,41 +24,6 @@ const section = (id: string, items: HomeEntry[], over: Partial<CardSection> = {}
 });
 
 const ids = (row: HomeRow | null) => (row?.entries ?? []).map(({ entry }) => entryId(entry));
-
-describe('entryTitle', () => {
-  it('prefers the name the catalogue matched over the one the file gave', () => {
-    const entry = movieEntry('a', { title: 'heat.1995', matched: 'Heat' });
-
-    expect(entryTitle(entry)).toBe('Heat');
-  });
-
-  it('falls back to the name of an unmatched title', () => {
-    const entry = showEntry('a', { title: 'Severance' });
-
-    expect(entryTitle(entry)).toBe('Severance');
-  });
-});
-
-describe('entryBackdrop', () => {
-  const { client } = recordingClient();
-  const { artwork } = client.media;
-
-  it('draws a title on its backdrop', () => {
-    const entry = movieEntry('a', { backdrop: '/api/images/b.webp' });
-
-    expect(entryBackdrop(entry, client)).toBe('http://kroma.test/api/images/b.webp');
-  });
-
-  it('falls back to the poster of a title that has no backdrop', () => {
-    const film = movieCard('a');
-    const series = showCard('b');
-
-    expect(entryBackdrop({ type: 'movie', item: film }, client)).toBe(artwork.posterFor(film));
-    expect(entryBackdrop({ type: 'show', show: series }, client)).toBe(
-      artwork.showPosterFor(series),
-    );
-  });
-});
 
 describe('entryRoute', () => {
   it('opens a movie on its item page and a series on its show page', () => {

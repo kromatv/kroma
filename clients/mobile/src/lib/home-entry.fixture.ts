@@ -1,5 +1,5 @@
 import { MediaCard, Metadata, Show } from '@kromatv/client/media';
-import type { HomeEntry } from './home-sections';
+import type { HomeEntry } from '@kromatv/core';
 
 interface Titled {
   title?: string;

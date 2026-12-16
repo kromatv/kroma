@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
 
+import { type AppPlatform, AppPlatformContext, type TitleTarget } from '@kromatv/app';
 import type { CardSection } from '@kromatv/client/media';
+import { I18nProvider } from '@kromatv/ui';
+import { Sidebar } from '@kromatv/ui/kit';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { movieEntry, showEntry } from '#mobile/lib/home-entry.fixture';
-import { planHome } from '#mobile/lib/home-sections';
+import { View, type ViewProps } from 'react-native';
+import { planHome, titleRoute } from '#mobile/lib/home-sections';
 
 const app = vi.hoisted(() => ({ push: vi.fn(), play: vi.fn() }));
 
@@ -41,6 +45,19 @@ vi.mock('#mobile/lib/session', () => ({
 
 const { HomeSection } = await import('./home-section.component');
 
+function RouteAnchor({ type, id, ...host }: TitleTarget & ViewProps) {
+  const anchor = { href: titleRoute({ type, id }) };
+  return <View {...host} {...anchor} />;
+}
+
+const PHONE: AppPlatform = {
+  imageUrl: (path) => path,
+  client: null,
+  TitleLink: RouteAnchor,
+  openTitle: () => undefined,
+  PageGutters: ({ children }) => children({}),
+};
+
 const movie = (id: string, title: string, overview?: string) => movieEntry(id, { title, overview });
 const show = (id: string, title: string) => showEntry(id, { title });
 
@@ -60,7 +77,13 @@ function draw(drawn: CardSection, filter: 'movie' | 'show' | null = null) {
   }
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <HomeSection row={row} resumable={[]} />
+      <I18nProvider locale="en">
+        <Sidebar.Root>
+          <AppPlatformContext value={PHONE}>
+            <HomeSection row={row} resumable={[]} />
+          </AppPlatformContext>
+        </Sidebar.Root>
+      </I18nProvider>
     </QueryClientProvider>,
   );
 }
@@ -98,12 +121,12 @@ describe('a home section', () => {
     expect(screen.getByText('Andor')).toBeTruthy();
   });
 
-  it('opens the title a wide tile shows', () => {
+  it('links a wide tile to the screen of the title it shows', () => {
     draw(section({ layout: 'wide', items: [show('shw_1', 'Severance')] }));
 
-    fireEvent.click(screen.getByText('Severance'));
-
-    expect(app.push).toHaveBeenCalledWith('/show/shw_1');
+    expect(screen.getByRole('link', { name: 'Severance' }).getAttribute('href')).toBe(
+      '/show/shw_1',
+    );
   });
 
   it('numbers a ranked rail by the place the server gave each title', () => {
@@ -114,9 +137,9 @@ describe('a home section', () => {
 
     draw(trending, 'movie');
 
-    expect(screen.queryByRole('button', { name: /content\.rankOf 1,/ })).toBeNull();
-    expect(screen.getByRole('button', { name: 'content.rankOf 2, Heat' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'content.rankOf 3, Ronin' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /^Number 1,/ })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Number 2, Heat' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Number 3, Ronin' })).toBeTruthy();
   });
 
   it('gives a spotlight its note and the start of its synopsis', () => {

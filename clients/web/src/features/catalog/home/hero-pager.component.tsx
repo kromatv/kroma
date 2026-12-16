@@ -1,13 +1,7 @@
-import { posterColors } from '@kromatv/core';
+import { entryBackdrop, entryId, entryTitle, type HomeEntry, posterColors } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, Focusable, IconButton, styles, useBreakpoint, useStyles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
-import {
-  entryBackdrop,
-  entryId,
-  entryTitle,
-  type HomeEntry,
-} from '#web/features/catalog/home/entries';
 import { type Carousel, HOLD_MS } from '#web/features/catalog/home/use-carousel.hook';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { Image } from '#web/shared/ui';

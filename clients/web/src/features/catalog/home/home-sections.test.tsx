@@ -5,10 +5,11 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { HomeSection } from '#web/features/catalog/home/entries';
 
-vi.mock('#web/features/catalog/home/ranked-rail.component', () => ({
+vi.mock('@kromatv/app', () => ({
   RankedRail: () => <p>ranked</p>,
+  WideRail: () => <p>wide</p>,
+  sectionRows: () => [],
 }));
-vi.mock('#web/features/catalog/home/wide-rail.component', () => ({ WideRail: () => <p>wide</p> }));
 vi.mock('#web/features/catalog/home/spotlight.component', () => ({
   Spotlight: () => <p>spotlight</p>,
 }));

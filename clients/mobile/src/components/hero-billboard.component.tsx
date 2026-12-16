@@ -1,5 +1,5 @@
 import type { SubjectId } from '@kromatv/client/media';
-import { sizedImageUrl } from '@kromatv/core';
+import { entryId, entryTitle, type HomeEntry, sizedImageUrl } from '@kromatv/core';
 import {
   AgeRating,
   Box,
@@ -15,7 +15,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { billboardFrame } from '#mobile/lib/billboard-frame';
 import { featuredAgeRating, featuredMetaLine } from '#mobile/lib/featured';
-import { entryId, entryRoute, entryTitle, type HomeEntry } from '#mobile/lib/home-sections';
+import { entryRoute } from '#mobile/lib/home-sections';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters, useIsWide, usePageWidth } from '#mobile/lib/layout';
 import { useMyList } from '#mobile/lib/my-list.hook';

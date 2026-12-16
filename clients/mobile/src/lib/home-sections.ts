@@ -1,10 +1,7 @@
-import type { KromaClient } from '@kromatv/client';
+import { type RowEntry, sectionRows, type TitleTarget } from '@kromatv/app';
 import type { CardSection, SectionLayout, SectionLayoutRequest } from '@kromatv/client/media';
+import { entryId, type HomeEntry } from '@kromatv/core';
 import type { TitleFilter } from './home-filter';
-
-/** One title of the home as the card feed serves it. Every `SectionItem` is
- *  one too, so the featured pick of an older server reads the same way. */
-export type HomeEntry = CardSection['items'][number];
 
 /** Every layout this app draws, as it names them to the server. */
 export const HOME_LAYOUTS: readonly SectionLayoutRequest[] = [
@@ -15,15 +12,6 @@ export const HOME_LAYOUTS: readonly SectionLayoutRequest[] = [
 ];
 
 const MY_LIST_SECTION = 'my-list';
-
-/** A title of a row and what the server says of it. `rank` is where the server
- *  placed it in its section, from 1: a filter drops entries without
- *  renumbering the ones it keeps. */
-export interface RowEntry {
-  entry: HomeEntry;
-  rank: number;
-  note: string | null;
-}
 
 /** One section of the home, narrowed to what the filter leaves of it. */
 export interface HomeRow {
@@ -39,40 +27,20 @@ interface HomePlan {
   rows: HomeRow[];
 }
 
-export function entryId(entry: HomeEntry): string {
-  return entry.type === 'movie' ? entry.item.id : entry.show.id;
-}
-
-/** The name a title is shown under: the catalogue's, else the one the file gave it. */
-export function entryTitle(entry: HomeEntry): string {
-  const title = entry.type === 'movie' ? entry.item : entry.show;
-  return title.metadata?.title ?? title.title;
-}
-
-/** The art a title is drawn on at 16:9: its backdrop, else its poster. */
-export function entryBackdrop(entry: HomeEntry, client: KromaClient): string {
-  const { artwork } = client.media;
-  if (entry.type === 'movie') {
-    return artwork.backdropFor(entry.item) ?? artwork.posterFor(entry.item);
-  }
-  return artwork.backdropFor(entry.show) ?? artwork.showPosterFor(entry.show);
+/** The screen a title opens on: a film's item page, a show's show page. */
+export function titleRoute({ type, id }: TitleTarget): string {
+  return type === 'movie' ? `/item/${id}` : `/show/${id}`;
 }
 
 /** The page a tap on a title opens. */
 export function entryRoute(entry: HomeEntry): string {
-  return entry.type === 'movie' ? `/item/${entry.item.id}` : `/show/${entry.show.id}`;
+  return titleRoute({ type: entry.type, id: entryId(entry) });
 }
 
 const passes = (entry: HomeEntry, filter: TitleFilter) => filter === null || entry.type === filter;
 
 function narrowed(section: CardSection, filter: TitleFilter): HomeRow {
-  const entries = section.items
-    .map((entry, index) => ({
-      entry,
-      rank: index + 1,
-      note: section.notes[entryId(entry)] ?? null,
-    }))
-    .filter(({ entry }) => passes(entry, filter));
+  const entries = sectionRows(section).filter(({ entry }) => passes(entry, filter));
   return {
     id: section.id,
     title: section.title,

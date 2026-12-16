@@ -1,3 +1,4 @@
+import { posterWidth } from '@kromatv/app';
 // Movie / episode detail: cinematic hero, Netflix-style action block, genre
 // chips, cast and similar rails.
 
@@ -23,7 +24,7 @@ import { SplitColumns, useGutters } from '#mobile/lib/layout';
 import { routeParam } from '#mobile/lib/nav';
 import { usePlay } from '#mobile/lib/play.hook';
 import { useClient } from '#mobile/lib/session';
-import { posterWidth, spacing } from '#mobile/lib/theme';
+import { spacing } from '#mobile/lib/theme';
 import { titleLogo } from '#mobile/lib/title-logo';
 
 function episodeContext(media: MediaItem): string | undefined {

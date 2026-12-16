@@ -1,4 +1,4 @@
-import { synopsisLead } from '@kromatv/core';
+import { entryBackdrop, entryId, entryMetadata, synopsisLead } from '@kromatv/core';
 import type { CardSection } from '@kromatv/client/media';
 import { useT } from '@kromatv/ui';
 import {
@@ -15,7 +15,6 @@ import {
   Veil,
 } from '@kromatv/ui/kit';
 import { useClient } from '#tv/shared/navigation/router';
-import { entryBackdrop, entryId, entryMetadata } from '#tv/features/catalog/home/section-entry';
 import { useHomeTile } from '#tv/features/catalog/home/use-home-tile.hook';
 import type { HeldTitle } from '#tv/features/catalog/title-menu.hook';
 
@@ -85,7 +84,7 @@ function SpotlightArt({ entry, tint }: Readonly<SpotlightArtProps>) {
   return (
     <>
       <Img
-        src={entryBackdrop(entry, client, SPOTLIGHT_ART_W)}
+        src={entryBackdrop(client, entry, SPOTLIGHT_ART_W)}
         background={tintGradient(tint)}
         position="50% 25%"
         fill
