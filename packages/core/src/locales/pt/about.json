@@ -1,5 +1,6 @@
 {
   "about.app": "Este app",
+  "about.appVersion": "Versão do app",
   "about.appWeb": "O cliente web, neste navegador",
   "about.branch": "Branch",
   "about.build": "Build",
@@ -25,6 +26,7 @@
   "about.privacyUrl": "Política completa: kroma.tv/privacy",
   "about.repository": "Repositório",
   "about.server": "Este servidor",
+  "about.serverVersion": "Versão do servidor",
   "about.sourceCode": "Código-fonte",
   "about.tagline": "Seu cinema particular. Em todas as telas.",
   "about.title": "Sobre",

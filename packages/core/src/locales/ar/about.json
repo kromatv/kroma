@@ -1,5 +1,6 @@
 {
   "about.app": "هذا التطبيق",
+  "about.appVersion": "إصدار التطبيق",
   "about.appWeb": "تطبيق الويب في هذا المتصفح",
   "about.branch": "الفرع",
   "about.build": "البنية",
@@ -27,6 +28,7 @@
   "about.privacyUrl": "السياسة كاملة: kroma.tv/privacy",
   "about.repository": "المستودع",
   "about.server": "هذا الخادم",
+  "about.serverVersion": "إصدار الخادم",
   "about.sourceCode": "الشيفرة المصدرية",
   "about.tagline": "سينماك الخاصة. على كل شاشة.",
   "about.title": "حول",

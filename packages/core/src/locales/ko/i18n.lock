@@ -1,6 +1,7 @@
 {
   "version": 1,
   "messages": {
+    "about.appVersion": "b6cf525c b7ad93a9 mt",
     "about.branch": "6835577b c5a78ba5 mt",
     "about.buildDate": "487c014c 4efee1be mt",
     "about.commit": "b4a38bb6 af812324 mt",
@@ -14,6 +15,7 @@
     "about.privacyTitle": "17a3bce0 04a86b35 mt",
     "about.privacyUrl": "04c3e55e 6fbc66c1 mt",
     "about.repository": "b1914fb5 1e4d3aa3 mt",
+    "about.serverVersion": "d2fb156f 322b2077 mt",
     "about.title": "83346d7c 5054d40b mt",
     "about.version": "69733918 9016b73c mt",
     "account.appOutdated": "510f409f 406cfce1 mt",
