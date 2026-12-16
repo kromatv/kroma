@@ -668,7 +668,6 @@
     "clients/web/src/features/catalog/detail/title-detail.component.tsx": 2,
     "clients/web/src/features/catalog/detail/title-hero.component.tsx": 1,
     "clients/web/src/features/catalog/detail/use-title-request.hook.ts": 1,
-    "clients/web/src/features/catalog/home/continue-row.component.tsx": 1,
     "clients/web/src/features/catalog/rematch/rematch-card.component.tsx": 1,
     "clients/web/src/features/catalog/rematch/rematch-dialog.component.tsx": 1,
     "clients/web/src/features/catalog/saved/saved-titles-bar.component.tsx": 1,

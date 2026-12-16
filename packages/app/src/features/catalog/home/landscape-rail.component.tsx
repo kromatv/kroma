@@ -6,6 +6,8 @@ import {
   Img,
   motion,
   Progress,
+  RING_ROOM,
+  Skeleton,
   styles,
   Text,
   tintGradient,
@@ -15,14 +17,20 @@ import {
   VirtualRail,
 } from '@kromatv/ui/kit';
 import { usePageWidth } from '#app/shared/layout/page-width.hook';
-import { type TitleTarget, useAppPlatform } from '#app/shared/platform/app-platform';
+import type { ReactElement, ReactNode } from 'react';
+import {
+  type AppPlatform,
+  type PlayTarget,
+  type TitleTarget,
+  useAppPlatform,
+} from '#app/shared/platform/app-platform';
 import { railFrame } from './rail-frame';
 
 const GAP = 12;
 const TITLE_GAP = 6;
 const LINE = Math.round(typeSpec.meta.size * typeSpec.meta.ratio);
 
-/** A landscape tile: `progress` is 0..1 over the art; a `target` makes it a link to that title. */
+/** A landscape tile: `progress` is 0..1; `target` links it to a title, `play` to the player. */
 export interface LandscapeTile {
   key: string;
   title: string;
@@ -31,6 +39,7 @@ export interface LandscapeTile {
   progress?: number | null;
   onPress: () => void;
   target?: TitleTarget;
+  play?: PlayTarget;
 }
 
 /** How wide a landscape tile, and the art it asks for, is drawn in a page `pageWidth` wide. */
@@ -76,21 +85,31 @@ function LandscapeFace({ tile, hovered }: Readonly<{ tile: LandscapeTile; hovere
   );
 }
 
-function LandscapeCard({ tile }: Readonly<{ tile: LandscapeTile }>) {
+function linkOf(
+  { target, play }: LandscapeTile,
+  { TitleLink, PlayLink }: AppPlatform,
+  face: ReactNode,
+): ReactElement | null {
+  if (target) {
+    return <TitleLink {...target}>{face}</TitleLink>;
+  }
+  if (play) {
+    return <PlayLink {...play}>{face}</PlayLink>;
+  }
+  return null;
+}
+
+function LandscapeCard({ tile, height }: Readonly<{ tile: LandscapeTile; height: number }>) {
   const s = useStyles(sDefinition);
-  const { TitleLink } = useAppPlatform();
+  const platform = useAppPlatform();
   const { hovered, hoverProps } = useHover();
   const face = <LandscapeFace tile={tile} hovered={hovered} />;
+  const link = linkOf(tile, platform, face);
 
   return (
-    <Box w="100%" {...hoverProps}>
-      <Focusable
-        label={tile.title}
-        onPress={tile.onPress}
-        style={s.hit}
-        asChild={tile.target !== undefined}
-      >
-        {tile.target ? <TitleLink {...tile.target}>{face}</TitleLink> : face}
+    <Box w="100%" h={height} {...hoverProps}>
+      <Focusable label={tile.title} onPress={tile.onPress} style={s.hit} asChild={link !== null}>
+        {link ?? face}
       </Focusable>
     </Box>
   );
@@ -110,8 +129,32 @@ export function LandscapeRail({ tiles }: Readonly<{ tiles: readonly LandscapeTil
           itemWidth={width + GAP}
           gap={GAP}
           {...railFrame(tileHeight, gutters)}
-          renderItem={(tile) => <LandscapeCard tile={tile} />}
+          renderItem={(tile) => <LandscapeCard tile={tile} height={tileHeight} />}
         />
+      )}
+    </PageGutters>
+  );
+}
+
+const SKELETON_SLOTS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
+
+/** A landscape rail's tiles while they are on their way. */
+export function LandscapeSkeleton() {
+  const { PageGutters } = useAppPlatform();
+  const width = landscapeWidth(usePageWidth());
+
+  return (
+    <PageGutters>
+      {(gutters) => (
+        <Box row gap={GAP} overflow="hidden" py={RING_ROOM} style={gutters} aria-hidden>
+          {SKELETON_SLOTS.map((slot) => (
+            <Box key={slot} w={width}>
+              <Skeleton shape="still" w="100%" radius="sm" />
+              <Skeleton h={LINE} w="75%" mt={TITLE_GAP} />
+              <Skeleton h={LINE} w="33%" bg="tint/4" />
+            </Box>
+          ))}
+        </Box>
       )}
     </PageGutters>
   );
