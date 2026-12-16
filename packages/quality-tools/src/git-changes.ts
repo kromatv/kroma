@@ -1,7 +1,8 @@
-import { existsSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { $ } from 'bun';
-import { addedFile, type ChangedFile, parseDiff } from './changes';
+import { addedFile, basePath, type ChangedFile, parseDiff } from './changes';
 
 /** The commit a branch left `ref` at: what its changes are measured against. */
 export async function mergeBase(root: string, ref: string): Promise<string> {
@@ -13,11 +14,14 @@ export async function mergeBase(root: string, ref: string): Promise<string> {
 }
 
 /**
- * Every file the working tree adds or modifies against `base`, committed or
- * not, with its changed lines. A file git does not track yet counts as added.
+ * Every file the working tree adds, modifies or moves against `base`, committed
+ * or not, with its changed lines. A file git does not track yet counts as added.
  */
 export async function changedFiles(root: string, base: string): Promise<ChangedFile[]> {
-  const diff = await $`git diff -U0 --no-renames --diff-filter=AM ${base}`.cwd(root).quiet().text();
+  const diff = await $`git diff -U0 --find-renames --diff-filter=AMR ${base}`
+    .cwd(root)
+    .quiet()
+    .text();
   const untracked = await $`git ls-files -z --others --exclude-standard`.cwd(root).quiet().text();
   const added = untracked.split('\0').filter((file) => file.length > 0);
   return [...parseDiff(diff), ...added.map(addedFile)].filter((change) =>
@@ -31,12 +35,26 @@ export interface BaseCopy {
   into: string;
 }
 
-/** Writes the `base` version of each file under `into`, at the path it has in the repository. */
-export async function checkOutBase(copy: BaseCopy, files: readonly string[]): Promise<void> {
-  mkdirSync(copy.into, { recursive: true });
-  if (files.length > 0) {
-    await $`git archive ${copy.base} -- ${[...files]} | tar -x -C ${copy.into}`
-      .cwd(copy.root)
-      .quiet();
+/**
+ * Writes the `base` version of each changed file under `into`, at the path it
+ * has now, so a moved file is compared with what it was before the move.
+ */
+export async function checkOutBase(copy: BaseCopy, changes: readonly ChangedFile[]): Promise<void> {
+  const archive = mkdtempSync(join(tmpdir(), 'kroma-quality-archive-'));
+  try {
+    if (changes.length > 0) {
+      await $`git archive ${copy.base} -- ${changes.map(basePath)} | tar -x -C ${archive}`
+        .cwd(copy.root)
+        .quiet();
+    }
+    changes.forEach((change) => placeBase(archive, copy.into, change));
+  } finally {
+    rmSync(archive, { recursive: true, force: true });
   }
+}
+
+function placeBase(archive: string, into: string, change: ChangedFile): void {
+  const target = join(into, change.file);
+  mkdirSync(dirname(target), { recursive: true });
+  copyFileSync(join(archive, basePath(change)), target);
 }
