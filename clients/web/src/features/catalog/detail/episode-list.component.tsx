@@ -100,7 +100,7 @@ export function SeasonSection({
   return (
     <section id={EPISODES_ANCHOR} className={classes(s.section)}>
       <div className={classes(s.gutter)}>
-        <Box row align="center" between gap={12} mb={16}>
+        <Box row wrap align="center" between gap={12} mb={16}>
           <h2>
             <Text variant="h2">{t('content.episodes')}</Text>
           </h2>
@@ -124,8 +124,6 @@ export function SeasonSection({
       ) : null}
 
       <SeasonAbout season={current} />
-
-      <CastRail cast={current.cast.length ? current.cast : fallbackCast} />
 
       {ordered.length > 0 ? (
         <>
@@ -158,6 +156,8 @@ export function SeasonSection({
           />
         </Box>
       )}
+
+      <CastRail cast={current.cast.length ? current.cast : fallbackCast} />
 
       {canRequest ? (
         <RequestBar
