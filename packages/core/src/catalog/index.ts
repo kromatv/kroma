@@ -1,6 +1,7 @@
 export * from './age-rating';
 export * from './browse';
 export * from './browse-languages';
+export * from './continue-item';
 export * from './genre';
 export * from './genre-art';
 export * from './genre-glyph';

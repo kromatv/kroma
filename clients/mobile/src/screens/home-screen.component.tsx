@@ -7,12 +7,11 @@ import {
   useStyles,
   useThemeVersion,
 } from '@kromatv/ui/kit';
-import { HeroCarousel } from '@kromatv/app';
+import { ContinueRail, HeroCarousel } from '@kromatv/app';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { RefreshControl, ScrollView } from 'react-native';
 import { HomeFilterChips } from '#mobile/components/home-filter-chips.component';
-import { ContinueRail } from '#mobile/components/home/continue-rail.component';
 import { HomeHeader } from '#mobile/components/home/home-header.component';
 import { HomeSection } from '#mobile/components/home/home-section.component';
 import { MyListRail } from '#mobile/components/home/my-list-rail.component';
