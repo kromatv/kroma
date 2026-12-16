@@ -341,7 +341,7 @@ jobs:
       # min). Dependencies and task outputs are content-hashed entries that
       # setup-gradle shares between jobs, so writing adds one small home
       # entry rather than a second copy of the set.
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           gradle-version: '9.4.1'
           # Transforms (extracted AARs, instrumented jars) are derived from the
@@ -452,7 +452,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
         with:
           components: clippy, rustfmt, llvm-tools-preview
-      - uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2
         if: matrix.shard.part != 'clippy'
         with:
           tool: cargo-llvm-cov
