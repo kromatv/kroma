@@ -89,25 +89,44 @@ pub fn find_indexer(pool: &Pool, id: &str) -> Result<Option<IndexerRow>> {
     Ok(get_indexer(&conn, id)?)
 }
 
+const INSERT_INDEXER: &str = "INSERT INTO indexers \
+    (id, name, url, api_key, categories, enabled, priority, kind, definition_id, settings, created_at) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)";
+
 pub fn insert_indexer(pool: &Pool, row: &IndexerRow) -> Result<()> {
-    let conn = pool.get()?;
     let cats = row
         .categories
         .iter()
         .map(u32::to_string)
         .collect::<Vec<_>>()
         .join(",");
-    conn.execute(
-        "INSERT INTO indexers \
-            (id, name, url, api_key, categories, enabled, priority, kind, definition_id, settings, created_at) \
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+    pool.write(
+        INSERT_INDEXER,
         params![
-            row.id, row.name, row.url, row.api_key, cats, row.enabled as i64, row.priority,
-            row.kind, row.definition_id, row.settings, row.created_at
+            row.id,
+            row.name,
+            row.url,
+            row.api_key,
+            cats,
+            row.enabled as i64,
+            row.priority,
+            row.kind,
+            row.definition_id,
+            row.settings,
+            row.created_at
         ],
-    )?;
-    Ok(())
+    )
 }
+
+const UPDATE_INDEXER: &str = "UPDATE indexers SET \
+    name = COALESCE(?2, name), \
+    url = COALESCE(?3, url), \
+    api_key = COALESCE(?4, api_key), \
+    categories = COALESCE(?5, categories), \
+    enabled = COALESCE(?6, enabled), \
+    priority = COALESCE(?7, priority), \
+    settings = COALESCE(?8, settings) \
+    WHERE id = ?1";
 
 /// Partial update; `api_key = None` keeps the stored secret.
 #[allow(clippy::too_many_arguments)]
@@ -122,18 +141,9 @@ pub fn update_indexer(
     priority: Option<i32>,
     settings: Option<&str>,
 ) -> Result<bool> {
-    let conn = pool.get()?;
     let cats = categories.map(|c| c.iter().map(u32::to_string).collect::<Vec<_>>().join(","));
-    let n = conn.execute(
-        "UPDATE indexers SET \
-            name = COALESCE(?2, name), \
-            url = COALESCE(?3, url), \
-            api_key = COALESCE(?4, api_key), \
-            categories = COALESCE(?5, categories), \
-            enabled = COALESCE(?6, enabled), \
-            priority = COALESCE(?7, priority), \
-            settings = COALESCE(?8, settings) \
-         WHERE id = ?1",
+    let n = pool.execute(
+        UPDATE_INDEXER,
         params![
             id,
             name,
@@ -149,9 +159,12 @@ pub fn update_indexer(
 }
 
 pub fn delete_indexer(pool: &Pool, id: &str) -> Result<bool> {
-    let conn = pool.get()?;
-    Ok(conn.execute("DELETE FROM indexers WHERE id = ?1", params![id])? > 0)
+    Ok(pool.execute("DELETE FROM indexers WHERE id = ?1", params![id])? > 0)
 }
+
+const NOTE_OK: &str = "UPDATE indexers SET last_ok_at = ?2, last_error = NULL WHERE id = ?1";
+
+const NOTE_ERROR: &str = "UPDATE indexers SET last_error = ?2 WHERE id = ?1";
 
 pub fn note_indexer_result(
     pool: &Pool,
@@ -160,19 +173,11 @@ pub fn note_indexer_result(
     error: Option<&str>,
     now_ms: i64,
 ) -> Result<()> {
-    let conn = pool.get()?;
     if ok {
-        conn.execute(
-            "UPDATE indexers SET last_ok_at = ?2, last_error = NULL WHERE id = ?1",
-            params![id, now_ms],
-        )?;
+        pool.write(NOTE_OK, params![id, now_ms])
     } else {
-        conn.execute(
-            "UPDATE indexers SET last_error = ?2 WHERE id = ?1",
-            params![id, error],
-        )?;
+        pool.write(NOTE_ERROR, params![id, error])
     }
-    Ok(())
 }
 
 #[cfg(test)]

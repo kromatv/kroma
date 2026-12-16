@@ -68,14 +68,25 @@ pub fn enabled_download_clients(conn: &Connection) -> rusqlite::Result<Vec<Downl
     rows.collect()
 }
 
+const INSERT_CLIENT: &str = "INSERT OR IGNORE INTO download_clients (id, kind, name, url, username, password, enabled, priority, created_at, settings) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)";
+
 pub fn insert_download_client(pool: &Pool, row: &DownloadClientRow) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "INSERT OR IGNORE INTO download_clients (id, kind, name, url, username, password, enabled, priority, created_at, settings) \
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
-        params![row.id, row.kind, row.name, row.url, row.username, row.password, row.enabled as i64, row.priority, row.created_at, serde_json::to_string(&row.settings)?],
-    )?;
-    Ok(())
+    pool.write(
+        INSERT_CLIENT,
+        params![
+            row.id,
+            row.kind,
+            row.name,
+            row.url,
+            row.username,
+            row.password,
+            row.enabled as i64,
+            row.priority,
+            row.created_at,
+            serde_json::to_string(&row.settings)?
+        ],
+    )
 }
 
 /// One client's changes; a `None` keeps what is stored.
@@ -131,8 +142,7 @@ pub fn update_download_client(pool: &Pool, id: &str, changes: &ClientChanges) ->
 }
 
 pub fn delete_download_client(pool: &Pool, id: &str) -> Result<bool> {
-    let conn = pool.get()?;
-    Ok(conn.execute("DELETE FROM download_clients WHERE id = ?1", params![id])? > 0)
+    Ok(pool.execute("DELETE FROM download_clients WHERE id = ?1", params![id])? > 0)
 }
 
 #[cfg(test)]

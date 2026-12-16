@@ -68,12 +68,13 @@ impl Blocked {
     }
 }
 
+const ADD: &str = "INSERT OR IGNORE INTO blocklist \
+    (id, kind, tmdb_id, release_title, info_hash, indexer_id, reason, added_at) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)";
+
 pub fn add(pool: &Pool, entry: &Blocked) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "INSERT OR IGNORE INTO blocklist \
-             (id, kind, tmdb_id, release_title, info_hash, indexer_id, reason, added_at) \
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+    pool.write(
+        ADD,
         params![
             entry.id,
             entry.kind.0.as_str(),
@@ -84,8 +85,7 @@ pub fn add(pool: &Pool, entry: &Blocked) -> Result<()> {
             entry.reason,
             entry.added_at
         ],
-    )?;
-    Ok(())
+    )
 }
 
 fn row(r: &rusqlite::Row) -> rusqlite::Result<Blocked> {
@@ -105,26 +105,23 @@ fn row(r: &rusqlite::Row) -> rusqlite::Result<Blocked> {
 const COLS: &str = "id, kind, tmdb_id, release_title, info_hash, indexer_id, reason, added_at";
 
 pub fn for_title(pool: &Pool, kind: RequestKind, tmdb_id: u64) -> Result<Vec<Blocked>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {COLS} FROM blocklist WHERE kind = ?1 AND tmdb_id = ?2"
-    ))?;
-    let rows = stmt.query_map(params![kind.as_str(), tmdb_id as i64], row)?;
-    Ok(rows.collect::<rusqlite::Result<_>>()?)
+    pool.query_map(
+        &format!("SELECT {COLS} FROM blocklist WHERE kind = ?1 AND tmdb_id = ?2"),
+        params![kind.as_str(), tmdb_id as i64],
+        row,
+    )
 }
 
 pub fn list(pool: &Pool) -> Result<Vec<Blocked>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {COLS} FROM blocklist ORDER BY added_at DESC LIMIT 500"
-    ))?;
-    let rows = stmt.query_map([], row)?;
-    Ok(rows.collect::<rusqlite::Result<_>>()?)
+    pool.query_map(
+        &format!("SELECT {COLS} FROM blocklist ORDER BY added_at DESC LIMIT 500"),
+        [],
+        row,
+    )
 }
 
 pub fn remove(pool: &Pool, id: &str) -> Result<bool> {
-    let conn = pool.get()?;
-    Ok(conn.execute("DELETE FROM blocklist WHERE id = ?1", params![id])? > 0)
+    Ok(pool.execute("DELETE FROM blocklist WHERE id = ?1", params![id])? > 0)
 }
 
 #[cfg(test)]

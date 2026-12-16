@@ -239,13 +239,11 @@ fn blocklist_once<S: HostStorage>(state: &S, d: &Download, now: i64) -> Result<b
     Ok(true)
 }
 
+const DOWNLOADS: &str = "SELECT id, kind, tmdb_id, season, episodes, release_title, info_hash, indexer_id, \
+    status, error, progress, grabbed_at, client_ref FROM downloads";
+
 fn read_downloads<S: HostStorage>(state: &S) -> Result<Vec<Download>> {
-    let conn = state.db().get()?;
-    let mut stmt = conn.prepare(
-        "SELECT id, kind, tmdb_id, season, episodes, release_title, info_hash, indexer_id, \
-                status, error, progress, grabbed_at, client_ref FROM downloads",
-    )?;
-    let rows = stmt.query_map([], |r| {
+    state.db().query_map(DOWNLOADS, [], |r| {
         let episodes: Option<String> = r.get(4)?;
         Ok(Download {
             id: r.get(0)?,
@@ -262,8 +260,7 @@ fn read_downloads<S: HostStorage>(state: &S) -> Result<Vec<Download>> {
             grabbed_at: r.get(11)?,
             client_ref: r.get(12)?,
         })
-    })?;
-    Ok(rows.collect::<rusqlite::Result<_>>()?)
+    })
 }
 
 #[cfg(test)]

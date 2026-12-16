@@ -26,15 +26,12 @@ pub(super) fn note(pool: &Pool, id: &str, progress: f64, now_ms: i64) -> Result<
     Ok(changed_at)
 }
 
+const FORGET_ALL_BUT: &str = "DELETE FROM download_progress \
+    WHERE download_id NOT IN (SELECT value FROM json_each(?1))";
+
 pub(super) fn forget_all_but(pool: &Pool, live: &[String]) -> Result<()> {
-    let conn = pool.get()?;
     let kept = serde_json::to_string(live)?;
-    conn.execute(
-        "DELETE FROM download_progress \
-         WHERE download_id NOT IN (SELECT value FROM json_each(?1))",
-        params![kept],
-    )?;
-    Ok(())
+    pool.write(FORGET_ALL_BUT, params![kept])
 }
 
 #[cfg(test)]

@@ -67,39 +67,31 @@ fn keep_server(conn: &PooledConn, sign_in: &str, server: &ServerRow) -> Result<(
     Ok(())
 }
 
+const SIGN_IN: &str = "SELECT id, token, account_id FROM sign_ins WHERE id = ?1";
+
 pub(crate) fn sign_in(pool: &Pool, id: &str) -> Result<Option<SignIn>> {
-    let conn = pool.get()?;
-    let mut found = conn
-        .prepare("SELECT id, token, account_id FROM sign_ins WHERE id = ?1")?
-        .query_map([id], |row| {
-            Ok(SignIn {
-                id: row.get(0)?,
-                token: row.get(1)?,
-                account_id: row.get(2)?,
-            })
-        })?
-        .collect::<Result<Vec<_>, _>>()?;
-    Ok(found.pop())
+    pool.query_optional(SIGN_IN, [id], |row| {
+        Ok(SignIn {
+            id: row.get(0)?,
+            token: row.get(1)?,
+            account_id: row.get(2)?,
+        })
+    })
 }
 
+const SERVERS: &str = "SELECT id, name, token, address, route FROM servers
+             WHERE sign_in = ?1 ORDER BY name, id";
+
 pub(crate) fn servers(pool: &Pool, sign_in: &str) -> Result<Vec<ServerRow>> {
-    let conn = pool.get()?;
-    let rows = conn
-        .prepare(
-            "SELECT id, name, token, address, route FROM servers
-             WHERE sign_in = ?1 ORDER BY name, id",
-        )?
-        .query_map([sign_in], |row| {
-            Ok(ServerRow {
-                id: row.get(0)?,
-                name: row.get(1)?,
-                token: row.get(2)?,
-                address: row.get(3)?,
-                route: row.get(4)?,
-            })
-        })?
-        .collect::<Result<Vec<_>, _>>()?;
-    Ok(rows)
+    pool.query_map(SERVERS, [sign_in], |row| {
+        Ok(ServerRow {
+            id: row.get(0)?,
+            name: row.get(1)?,
+            token: row.get(2)?,
+            address: row.get(3)?,
+            route: row.get(4)?,
+        })
+    })
 }
 
 pub(crate) fn server(pool: &Pool, key: ServerKey<'_>) -> Result<Option<ServerRow>> {
@@ -108,12 +100,10 @@ pub(crate) fn server(pool: &Pool, key: ServerKey<'_>) -> Result<Option<ServerRow
     Ok(all.pop())
 }
 
+const SET_ROUTE: &str = "UPDATE servers SET route = ?1 WHERE sign_in = ?2 AND id = ?3";
+
 pub(crate) fn set_route(pool: &Pool, key: ServerKey<'_>, route: Option<&str>) -> Result<()> {
-    pool.get()?.execute(
-        "UPDATE servers SET route = ?1 WHERE sign_in = ?2 AND id = ?3",
-        (route, key.sign_in, key.server),
-    )?;
-    Ok(())
+    pool.write(SET_ROUTE, (route, key.sign_in, key.server))
 }
 
 /// Deletes a sign-in and everything kept under it. One that is not held is

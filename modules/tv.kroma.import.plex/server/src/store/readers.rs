@@ -26,13 +26,13 @@ pub(crate) fn keep_readers(
     Ok(())
 }
 
+const READER_TOKEN: &str =
+    "SELECT token FROM readers WHERE sign_in = ?1 AND server = ?2 AND user = ?3";
+
 pub(crate) fn reader_token(pool: &Pool, key: ServerKey<'_>, user: &str) -> Result<Option<String>> {
-    let conn = pool.get()?;
-    let mut found = conn
-        .prepare("SELECT token FROM readers WHERE sign_in = ?1 AND server = ?2 AND user = ?3")?
-        .query_map((key.sign_in, key.server, user), |row| row.get(0))?
-        .collect::<Result<Vec<String>, _>>()?;
-    Ok(found.pop())
+    pool.query_optional(READER_TOKEN, (key.sign_in, key.server, user), |row| {
+        row.get(0)
+    })
 }
 
 /// Keeps the token a PIN opened for one user of a server, as `(user, token)`.
@@ -53,16 +53,12 @@ pub(crate) fn keep_unlocked(pool: &Pool, key: ServerKey<'_>, opened: (&str, &str
     Ok(())
 }
 
+const UNLOCKED: &str =
+    "SELECT user, token FROM unlocked WHERE sign_in = ?1 AND server = ?2 ORDER BY user";
+
 /// Every `(user, token)` a PIN opened on one server.
 pub(crate) fn unlocked(pool: &Pool, key: ServerKey<'_>) -> Result<Vec<(String, String)>> {
-    let conn = pool.get()?;
-    let opened = conn
-        .prepare(
-            "SELECT user, token FROM unlocked WHERE sign_in = ?1 AND server = ?2 ORDER BY user",
-        )?
-        .query_map((key.sign_in, key.server), |row| {
-            Ok((row.get(0)?, row.get(1)?))
-        })?
-        .collect::<Result<Vec<(String, String)>, _>>()?;
-    Ok(opened)
+    pool.query_map(UNLOCKED, (key.sign_in, key.server), |row| {
+        Ok((row.get(0)?, row.get(1)?))
+    })
 }
