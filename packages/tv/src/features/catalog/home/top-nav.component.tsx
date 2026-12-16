@@ -9,7 +9,6 @@ import {
   FocusSlot,
   gradient,
   NavPill,
-  shade,
   style,
   styles,
   useStyles,
@@ -20,18 +19,18 @@ import { useNav } from '#tv/shared/navigation/router';
 import { CastRemotes } from '#tv/shared/cast/cast-remotes.component';
 import { ConnectionStatus } from '#tv/features/catalog/home/connection-status.component';
 import { KromaMark, WallClock } from '#tv/shared/ui';
+import { SCRIM_HEIGHT, topBarRamp } from '#tv/features/catalog/home/top-bar-ramp';
 
 export type NavKey = 'home' | 'films' | 'series' | 'genres' | 'mylist' | 'search';
 
-// Keeps the bar readable over bright hero art; the hero veil only darkens left
-// and bottom.
-const SCRIM = `linear-gradient(180deg, ${shade(0.86)}, ${shade(0.72)} 55%, transparent)`;
-
-/** The shared 10-foot top bar. Omitting `active` highlights nothing, which is
- * what deep screens (detail / person) want. */
+const SCRIM = topBarRamp(SCRIM_HEIGHT);
 
 const AVATAR = style({ radius: cornerRadius.control });
-export function TvTopNav({ active }: Readonly<{ active?: NavKey }>) {
+
+/** The shared 10-foot top bar. Omitting `active` highlights nothing, which is
+ * what deep screens (detail / person) want. `scrim={false}` leaves the
+ * darkening to a screen that draws `topBarRamp` in its own ground. */
+export function TvTopNav({ active, scrim = true }: Readonly<{ active?: NavKey; scrim?: boolean }>) {
   const s = useStyles(sDefinition);
 
   const nav = useNav();
@@ -41,15 +40,17 @@ export function TvTopNav({ active }: Readonly<{ active?: NavKey }>) {
 
   return (
     <Box absolute start={0} end={0} top={0} z={10} px={64} py={32}>
-      <Box
-        absolute
-        start={0}
-        end={0}
-        top={0}
-        h={176}
-        pointerEvents="none"
-        style={gradient(SCRIM)}
-      />
+      {scrim ? (
+        <Box
+          absolute
+          start={0}
+          end={0}
+          top={0}
+          h={SCRIM_HEIGHT}
+          pointerEvents="none"
+          style={gradient(SCRIM)}
+        />
+      ) : null}
       {/* One full-width focus band: a TV moves focus in a straight line, so a
           band is what makes the centred pill reachable by Up from anywhere. */}
       <FocusRegion style={s.band}>

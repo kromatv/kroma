@@ -27,6 +27,7 @@ import {
 import { memo } from 'react';
 import type { CatalogEntry } from '#tv/features/catalog/home/ambient-backdrop.component';
 import { LanguageChip, type LanguageChipProps } from '#tv/features/catalog/language-chip.component';
+import { UNDER_TOP_NAV } from '#tv/features/catalog/screen-style';
 
 const SORT_LABEL_KEY: Record<SortMode, MessageKey> = {
   added: 'browse.sort.added',
@@ -44,6 +45,8 @@ function entryLine(t: Translate, e: CatalogEntry, seasons: string | null): strin
 function entryBadge(e: CatalogEntry): string | null {
   return e.kind === 'movie' ? qualityBadge(e.item) : qualityBadgeForVideo(e.item.video);
 }
+
+const HEADER_HEIGHT = UNDER_TOP_NAV + 112;
 
 const sDefinition = styles({
   echoWidth: { maxW: 960 },
@@ -74,7 +77,7 @@ export function BrowseHeader({
     // `zIndex`: the poster grid is a LATER sibling and its clip box bleeds
     // FOCUS_BLEED (32px) past its bounds to clear a focused tile's ring
     // (organisms/virtual/clip.ts), which would otherwise paint over this chrome.
-    <Box h={208} shrink={0} justify="flex-end" px={64} pb={8} z={1}>
+    <Box h={HEADER_HEIGHT} shrink={0} px={64} pt={UNDER_TOP_NAV} z={1}>
       <Text variant="overlineTv" color="accentText">
         {label}
         {hasItems ? <Text variant="overlineTv" color="textDim">{` · ${count}`}</Text> : null}

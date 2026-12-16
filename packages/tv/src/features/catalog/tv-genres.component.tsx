@@ -24,7 +24,7 @@ import {
 import { useCallback, useMemo } from 'react';
 import { useConnection } from '#tv/shared/providers/connection';
 import { useClient, useNav } from '#tv/shared/navigation/router';
-import { TITLE } from '#tv/features/catalog/screen-style';
+import { TITLE, UNDER_TOP_NAV } from '#tv/features/catalog/screen-style';
 
 /** Genre picker: every genre in the library, most common first. Selecting one
  * drills into {@link TvGenreGrid}. Derives the list from the already-loaded
@@ -45,7 +45,7 @@ export function TvGenres() {
 
   return (
     <Box fill bg="bg" overflow="hidden">
-      <Box px={64} pt={112} pb={16}>
+      <Box px={64} pt={UNDER_TOP_NAV} pb={16}>
         <Text variant="hero" style={TITLE}>
           {t('nav.genres')}
         </Text>

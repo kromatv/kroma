@@ -19,6 +19,21 @@ vi.mock('#tv/shared/cast/cast-remotes.component', () => ({ CastRemotes: () => nu
 
 const { TvTopNav } = await import('#tv/features/catalog/home/top-nav.component');
 
+const NO_SCREENS = {} as never;
+
+function gradientsDrawn(props: Readonly<{ scrim: boolean }>): number {
+  const { container, unmount } = render(
+    onScreen(
+      <TvNavProvider screens={NO_SCREENS}>
+        <TvTopNav {...props} />
+      </TvNavProvider>,
+    ),
+  );
+  const count = container.querySelectorAll('[style*="linear-gradient"]').length;
+  unmount();
+  return count;
+}
+
 afterEach(cleanup);
 
 const LABELS = ['Back', 'Home', 'Max', 'Content'];
@@ -47,7 +62,7 @@ describe('the browse top bar', () => {
     // The bar as the outlet mounts it: once, above whichever screen is current.
     render(
       onScreen(
-        <TvNavProvider screens={{} as never}>
+        <TvNavProvider screens={NO_SCREENS}>
           <Capture />
           <TvTopNav />
           <Focusable label="Content" autoFocus />
@@ -66,5 +81,10 @@ describe('the browse top bar', () => {
     expect(lit()).toEqual(['Home']);
     await press('ArrowLeft');
     expect(lit()).toEqual(['Back']);
+  });
+
+  it('darkens the art under it unless the screen draws that darkening itself', () => {
+    expect(gradientsDrawn({ scrim: true })).toBe(1);
+    expect(gradientsDrawn({ scrim: false })).toBe(0);
   });
 });
