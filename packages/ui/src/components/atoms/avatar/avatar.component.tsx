@@ -22,18 +22,27 @@ const AVATAR_GRADIENTS = [
 
 const AVATAR_GRADIENT = AVATAR_GRADIENTS[0];
 
-const initialsType = (size: number, scope: StyleScope) =>
+const BRIGHT_FILLS: ReadonlySet<string> = new Set(AVATAR_GRADIENTS);
+
+const initialsType = (size: number, ink: ColorValue, scope: StyleScope) =>
   sharedStyle(
-    `avatar:initials:${size}`,
+    `avatar:initials:${size}:${ink}`,
     {
       font: 'display',
       fontWeight: '700',
       fontSize: Math.round(size * 0.38),
       lineHeight: Math.round(size * 0.46),
-      color: 'white/95',
+      color: ink,
     },
     scope,
   );
+
+/** The initials' ink on a fill: the accent's dark ink on the kit's own bright
+ * palette, where white would not read, and white on any other fill, a dark
+ * tint. */
+function inkOn(fill: string): ColorValue {
+  return BRIGHT_FILLS.has(fill) ? 'accentInk' : 'white/95';
+}
 
 /** Stable gradient for a seed (a user id, a person's name), so a profile keeps
  * its colour on every screen and on every device. */
@@ -139,7 +148,7 @@ function Avatar({
   // still loading, or a stored URL that 404s - a profile is never a blank disc.
   const initials = (
     <Box fill center>
-      <Text style={initialsType(size, scope)}>{initialsOf(name)}</Text>
+      <Text style={initialsType(size, inkOn(fill), scope)}>{initialsOf(name)}</Text>
     </Box>
   );
   return (

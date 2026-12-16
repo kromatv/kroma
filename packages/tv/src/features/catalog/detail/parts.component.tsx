@@ -84,7 +84,7 @@ export function CastRow({
             name={p.name}
             role={p.role}
             photo={client.media.artwork.resolve(p.profileUrl, FACE_W)}
-            gradient={CAST_GRADIENTS[i % CAST_GRADIENTS.length] as string}
+            gradient={AVATAR_GRADIENTS[i % AVATAR_GRADIENTS.length] as string}
             label={t('person.viewWorks', { name: p.name })}
             onPress={() => nav.go('person', { name: p.name })}
           />
@@ -103,8 +103,5 @@ const sDefinition = styles({
     textTransform: 'uppercase',
   },
 });
-
-// Cast-circle gradients, cycled by position so adjacent faces never share a colour.
-const CAST_GRADIENTS = [...AVATAR_GRADIENTS, 'linear-gradient(135deg, #FBBF24, #F97316)'];
 
 const FACE_W = 96;
