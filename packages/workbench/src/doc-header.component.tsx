@@ -5,7 +5,7 @@ import { MEASURE } from './mdx.component';
 interface DocHeaderProps {
   overline: string;
   title: string;
-  summary?: string | undefined;
+  summary?: string;
   compact: boolean;
 }
 
