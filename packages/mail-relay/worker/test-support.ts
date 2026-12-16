@@ -123,7 +123,7 @@ export async function signed(server: Server, payload: Record<string, unknown>) {
   };
 }
 
-export async function pendingFor(address = OWNER, origin = ORIGIN, token = 'tok-1234567890') {
+export function pendingFor(address = OWNER, origin = ORIGIN, token = 'tok-1234567890') {
   return sealPending(SECRET, { a: address, o: origin, t: token, i: SERVER_IP, e: FAR });
 }
 
