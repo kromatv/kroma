@@ -14,7 +14,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use super::catalog::{self, CatalogModule};
-use crate::state::SharedState;
+use kroma_engine::state::SharedState;
 
 // Bounds on operator input: each accepted entry becomes an outbound request.
 const MAX_EXTRA_REGISTRIES: usize = 16;
@@ -496,7 +496,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_community_registry_is_off_until_the_operator_turns_it_on() {
-        let t = crate::api::test_support::test_app();
+        let t = crate::test_support::test_app();
 
         let on = community_on(&t.state);
 
@@ -505,8 +505,8 @@ mod tests {
 
     #[tokio::test]
     async fn the_community_registry_is_consulted_once_its_setting_is_on() {
-        let t = crate::api::test_support::test_app();
-        crate::api::test_support::store_settings(&t, &[(COMMUNITY_SETTING, json!(true))]);
+        let t = crate::test_support::test_app();
+        crate::test_support::store_settings(&t, &[(COMMUNITY_SETTING, json!(true))]);
 
         let on = community_on(&t.state);
 
@@ -515,7 +515,7 @@ mod tests {
 
     #[tokio::test]
     async fn one_unreadable_saved_entry_does_not_take_the_rest_of_the_list_with_it() {
-        let t = crate::api::test_support::test_app();
+        let t = crate::test_support::test_app();
         t.state.settings.set_patch(
             &t.state.db,
             [(
@@ -545,7 +545,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_setting_that_is_not_a_list_reads_as_no_extra_registries() {
-        let t = crate::api::test_support::test_app();
+        let t = crate::test_support::test_app();
         assert!(stored(&t.state).is_empty(), "unset means none");
         t.state.settings.set_patch(
             &t.state.db,

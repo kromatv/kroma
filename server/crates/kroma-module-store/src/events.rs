@@ -6,8 +6,8 @@
 
 use serde_json::{json, Value};
 
-use crate::services::auth::random_token;
-use crate::state::SharedState;
+use kroma_engine::services::auth::random_token;
+use kroma_engine::state::SharedState;
 
 /// One store operation on the wire: `started` carries the resolved plan,
 /// `progress`/`done` reference its modules by id, `finished` closes it.
@@ -84,8 +84,8 @@ mod tests {
     use tokio::sync::broadcast::Receiver;
 
     use super::*;
-    use crate::api::test_support::test_app;
-    use crate::infra::events::Envelope;
+    use crate::test_support::test_app;
+    use kroma_engine::infra::events::Envelope;
 
     fn drain(rx: &mut Receiver<Envelope>) -> Vec<Value> {
         let mut out = Vec::new();

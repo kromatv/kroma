@@ -2505,6 +2505,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "kroma-module-store"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.23.1",
+ "hex",
+ "kroma-config",
+ "kroma-db",
+ "kroma-engine",
+ "kroma-module-host",
+ "kroma-module-kernel",
+ "kroma-module-manifest",
+ "kroma-module-supervisor",
+ "kroma-testing",
+ "ring",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "kroma-module-supervisor"
 version = "0.1.0"
 dependencies = [
@@ -2626,7 +2648,6 @@ dependencies = [
  "anyhow",
  "axum",
  "axum-server",
- "base64 0.23.1",
  "dioxus-devtools",
  "fontdue",
  "hex",
@@ -2641,6 +2662,7 @@ dependencies = [
  "kroma-module-host",
  "kroma-module-kernel",
  "kroma-module-manifest",
+ "kroma-module-store",
  "kroma-module-supervisor",
  "kroma-module-wire",
  "kroma-notices",
@@ -2652,7 +2674,6 @@ dependencies = [
  "openssl",
  "rand 0.10.3",
  "rcgen",
- "ring",
  "rusqlite",
  "rustls",
  "serde",

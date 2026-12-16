@@ -6,7 +6,7 @@ use kroma_module_manifest::ConfigField;
 use kroma_module_supervisor::Supervisor;
 
 use super::catalog::{self, CatalogModule};
-use crate::state::SharedState;
+use kroma_engine::state::SharedState;
 
 /// One module of the official registry that answers a point, with the label and
 /// the form its contribution declares.
@@ -52,7 +52,7 @@ fn answering(modules: Vec<CatalogModule>, point: &str) -> Vec<Offer> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::api::admin::store::catalog::{Form, test_module};
+    use crate::catalog::{Form, test_module};
 
     fn field(key: &str) -> ConfigField {
         ConfigField {

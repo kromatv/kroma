@@ -103,8 +103,8 @@ fn published_checksum<'a>(entry: &CatalogModule, artifact: &'a Artifact) -> Resu
 #[cfg(test)]
 mod tests {
     use super::{verified_artifact, Fetch};
-    use crate::api::admin::store::catalog::{self, Artifact, CatalogModule};
-    use crate::api::test_support::test_app;
+    use crate::catalog::{self, Artifact, CatalogModule};
+    use crate::test_support::test_app;
 
     fn offered(url: &str, sha256: Option<&str>) -> CatalogModule {
         CatalogModule {

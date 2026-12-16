@@ -5,7 +5,7 @@ use super::{
     compat_verdict, declared_fields, dep_map, pick_artifact, places_fields, point_rows,
     CatalogModule,
 };
-use crate::api::admin::store::refusal::Refusal;
+use crate::refusal::Refusal;
 
 pub(super) struct Installed<'a> {
     pub manifest: &'a ModuleManifest,
