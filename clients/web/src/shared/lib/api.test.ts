@@ -2,15 +2,8 @@ import { createKromaClient } from '@kromatv/client';
 import { ShowCard } from '@kromatv/client/media';
 import { createQueryClient } from '@kromatv/client/query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  apiBase,
-  createWebRuntime,
-  imageUrl,
-  isAuthed,
-  toMovieView,
-  toShowCardView,
-  toShowView,
-} from './api';
+import { apiBase, imageUrl, isAuthed, toMovieView, toShowCardView, toShowView } from './api';
+import { createWebRuntime } from './create-web-runtime';
 
 const H = vi.hoisted(() => ({
   session: null as { accessToken: string } | null,

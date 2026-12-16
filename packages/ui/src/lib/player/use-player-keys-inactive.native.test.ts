@@ -43,7 +43,7 @@ const routeRemoteKey = vi.hoisted(() => vi.fn());
 vi.mock('#ui/components/organisms/player/lib/player-keys', () => ({ routeRemoteKey }));
 
 const host = vi.hoisted(() => ({ onKey: null as ((key: RemoteKey) => void) | null }));
-vi.mock('#ui/lib/focus-remote', () => ({
+vi.mock('#ui/lib/focus-remote.hook', () => ({
   useRemoteKeys: (handle: (key: RemoteKey) => void) => {
     host.onKey = handle;
   },

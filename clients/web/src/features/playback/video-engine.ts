@@ -1,4 +1,5 @@
-import type { MovieView, WebRuntime } from '#web/shared/lib/api';
+import type { MovieView } from '#web/shared/lib/api';
+import type { WebRuntime } from '#web/shared/lib/create-web-runtime';
 // The source decision (direct-play vs the HLS remux master); `useVideoPlayback`
 // owns the React state/effects that drive these helpers.
 //

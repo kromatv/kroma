@@ -6,7 +6,7 @@ import { placeBands } from '#web/features/catalog/browse-bands';
 import { HomeSectionView } from '#web/features/catalog/home/home-sections.component';
 import { SpotlightInset } from '#web/features/catalog/home/spotlight-band.component';
 import type { GridInsert } from '#web/features/catalog/use-grid-inserts.hook';
-import type { WebRuntime } from '#web/shared/lib/api';
+import type { WebRuntime } from '#web/shared/lib/create-web-runtime';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';
 
 const DAY_MS = 86_400_000;

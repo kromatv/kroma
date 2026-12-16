@@ -18,7 +18,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   Outlet: () => <div>page</div>,
 }));
-vi.mock('#web/features/catalog/sidebar.component', () => ({
+vi.mock('#web/app/sidebar.component', () => ({
   AppSidebar: ({ children }: { children: ReactNode }) => (
     <div data-testid="sidebar">{children}</div>
   ),

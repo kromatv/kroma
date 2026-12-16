@@ -1,9 +1,9 @@
 import { createFocusProbe } from './focus-here';
 import { createFocusHolder } from './focus-holder';
 import { createFocusMirror } from './focus-mirror';
-import { createRemoteTransport } from './focus-remote';
 import { createInputGate } from './input-gate';
 import { createInputSource } from './input-source';
+import { createRemoteTransport } from './remote-transport';
 
 /** A host owns its geometry, DOM mirror and remote subscribers. */
 export function createFocusServices(

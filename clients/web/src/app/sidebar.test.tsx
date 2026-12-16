@@ -2,7 +2,7 @@
 import type { ModuleNav } from '@kromatv/module-sdk';
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppSidebar, MobileTopbar } from '#web/features/catalog/sidebar.component';
+import { AppSidebar, MobileTopbar } from '#web/app/sidebar.component';
 import { showRoute } from '#web/shared/ui/sidebar-room.fixture';
 
 interface Held {
@@ -20,10 +20,10 @@ vi.mock('#web/modules/module-host-provider.component', () => ({
   useModuleNav: () => hold.modules,
 }));
 vi.mock('#web/shared/lib/player-shown.hook', () => ({ usePlayerShown: () => hold.playing }));
-vi.mock('#web/features/catalog/sidebar-account.component', () => ({ UserChip: () => null }));
-vi.mock('#web/features/catalog/sidebar-version.component', () => ({ SidebarVersion: () => null }));
-vi.mock('#web/features/catalog/whats-new-link.component', () => ({ WhatsNewLink: () => null }));
-vi.mock('#web/features/catalog/server-update-notice.component', () => ({
+vi.mock('#web/app/sidebar-account.component', () => ({ UserChip: () => null }));
+vi.mock('#web/app/sidebar-version.component', () => ({ SidebarVersion: () => null }));
+vi.mock('#web/app/whats-new-link.component', () => ({ WhatsNewLink: () => null }));
+vi.mock('#web/app/server-update-notice.component', () => ({
   ServerUpdateNotice: () => null,
   ServerUpdateIndicator: () => null,
 }));
