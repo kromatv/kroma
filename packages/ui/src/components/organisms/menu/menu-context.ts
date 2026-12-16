@@ -7,6 +7,7 @@ import type { AnchorRect } from '#ui/lib/anchor';
 import { type ChangeDetails, type ControlOf, defineControl, type ReasonOf } from '#ui/lib/control';
 import { partContext } from '#ui/lib/part-context';
 import type { AnchorSide } from '#ui/lib/place-beside';
+import { useRequiredContext } from '#ui/lib/required-context.hook';
 
 const menuControl = defineControl('menu', {
   state: { open: false },
@@ -55,11 +56,7 @@ interface MenuRowState {
 const MenuRowContext = createContext<MenuRowState | null>(null);
 
 function useMenuRow(part: string): MenuRowState {
-  const state = useContext(MenuRowContext);
-  if (!state) {
-    throw new Error(`<Menu.${part}> must be a direct child of <Menu.Root>`);
-  }
-  return state;
+  return useRequiredContext(MenuRowContext, `<Menu.${part}> must be a direct child of <Menu.Root>`);
 }
 
 function useOptionalMenuRow(): MenuRowState | null {

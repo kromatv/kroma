@@ -7,7 +7,8 @@ import type {
 } from '@kromatv/client/accounts';
 import type { QueryClient } from '@kromatv/client/query';
 import type { ActivateResult } from '@kromatv/ui';
-import { createContext, useContext } from 'react';
+import { useRequiredContext } from '@kromatv/ui/kit';
+import { createContext } from 'react';
 
 export interface AuthValue {
   user: User | null;
@@ -36,9 +37,5 @@ export const AuthContext = createContext<AuthValue | null>(null);
 
 /** Access the auth context. Throws if used outside `<AuthProvider>`. */
 export function useAuth(): AuthValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) {
-    throw new Error('useAuth must be used within <AuthProvider>');
-  }
-  return ctx;
+  return useRequiredContext(AuthContext, 'useAuth must be used within <AuthProvider>');
 }

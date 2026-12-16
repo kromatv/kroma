@@ -4,7 +4,14 @@ import type { DiscoverEntry, TmdbKind } from '@kromatv/client/discovery';
 import type { MediaCard, MediaItem, Show } from '@kromatv/client/media';
 import type { ReportSubjectKind } from '@kromatv/client/reports';
 import type { Trailer } from '@kromatv/client/trailers';
-import { Box, ConfirmHost, FocusScope, PageMain, PerfHud } from '@kromatv/ui/kit';
+import {
+  Box,
+  ConfirmHost,
+  FocusScope,
+  PageMain,
+  PerfHud,
+  useRequiredContext,
+} from '@kromatv/ui/kit';
 import {
   type ComponentType,
   createContext,
@@ -178,11 +185,7 @@ export function TvNavProvider({
 }
 
 export function useNav(): TvNav {
-  const ctx = useContext(NavCtx);
-  if (!ctx) {
-    throw new Error('useNav() must be used inside <TvNavProvider>');
-  }
-  return ctx;
+  return useRequiredContext(NavCtx, 'useNav() must be used inside <TvNavProvider>');
 }
 
 /** Typed access to the current route's params; throws on any other route. */
@@ -208,11 +211,7 @@ export function TvClientProvider({
 
 /** The KromaClient; throws if read before a server is reached. */
 export function useClient(): KromaClient {
-  const c = useContext(ClientCtx);
-  if (!c) {
-    throw new Error('useClient() called before the server was reached');
-  }
-  return c;
+  return useRequiredContext(ClientCtx, 'useClient() called before the server was reached');
 }
 
 // Two routes can replace their own subject without changing name: an "up next"
@@ -231,11 +230,11 @@ function subjectKey(route: TvRoute): string {
 
 export function TvOutlet() {
   const { route } = useNav();
-  const screens = useContext(ScreensCtx);
+  const screens = useRequiredContext(
+    ScreensCtx,
+    '<TvOutlet> must be inside <TvNavProvider screens={…}>',
+  );
   const chrome = useContext(ChromeCtx);
-  if (!screens) {
-    throw new Error('<TvOutlet> must be inside <TvNavProvider screens={…}>');
-  }
   const Screen = screens[route.name];
   const here = (chrome ?? []).filter((layer) => layer.routes.includes(route.name));
   const under = here.filter((layer) => layer.under);

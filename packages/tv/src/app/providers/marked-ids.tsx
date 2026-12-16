@@ -1,6 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import type { SubjectId } from '@kromatv/client/media';
-import { createContext, type ReactNode, useCallback, useContext, useMemo } from 'react';
+import { useRequiredContext } from '@kromatv/ui/kit';
+import { createContext, type ReactNode, useCallback, useMemo } from 'react';
 import { useSignedInState } from '#tv/app/providers/signed-in-state.hook';
 
 /** What the viewer said of titles by hand, one id at a time. */
@@ -39,10 +40,6 @@ function withoutId(ids: Ids, id: SubjectId): Ids {
   return next;
 }
 
-function outsideProvider(name: string): never {
-  throw new Error(`use${name}() must be used inside <${name}Provider>`);
-}
-
 function useMarkedIds(marks: Marks, onChange: () => void): MarkedIds {
   const load = useCallback((client: KromaClient) => marks.load(client).then(idSet), [marks]);
   const { state: ids, setState: setIds, client, refresh } = useSignedInState(load, NO_IDS);
@@ -79,7 +76,7 @@ export function createMarkedIds(name: string, marks: Marks) {
   }
 
   function useMarks(): MarkedIds {
-    return useContext(Ctx) ?? outsideProvider(name);
+    return useRequiredContext(Ctx, `use${name}() must be used inside <${name}Provider>`);
   }
 
   return { Provider, useMarks };

@@ -147,8 +147,8 @@ written still uploaded.
 
 ## The merge gate
 
-`bun run quality:gates` judges the source files the branch adds or modifies
-against the commit it left `origin/main` at, uncommitted work included.
+`bun run quality:gates` judges the source files the branch adds, modifies or
+moves against the commit it left `origin/main` at, uncommitted work included.
 `--base <ref>` names another base. The `Quality gate` job of `ci.yml` runs it
 on every pull request, on the coverage the test jobs of that run produced, and
 prints the verdict on the run page. Locally it reads the coverage already on
@@ -195,7 +195,10 @@ Three things to know when a verdict looks wrong:
 
 - **"The same function" is a name.** A function is matched to the base by its
   name inside the same file. Rename a long function and it is a new function,
-  over the limit.
+  over the limit. A file the branch moves stays the same file: git's rename
+  detection (half the lines unchanged) pairs it with the path it had, only the
+  lines the move rewrote are judged, and they are judged against that path's
+  base. A move that rewrites more than half of a file reads as a new file.
 - **CRAP has no base.** The base version is not run under coverage, so an
   older function's CRAP counts as worse when its complexity rose. Falling
   coverage on new lines is Sonar's to catch.

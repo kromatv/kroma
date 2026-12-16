@@ -6,7 +6,6 @@ const AT = new Date('2026-10-28T12:00:00Z');
 
 const bundles = [
   { name: 'mac/KROMA_0.1.40_aarch64.app.tar.gz', signature: 'mac-sig\n' },
-  { name: 'intel/KROMA_0.1.40_x64.app.tar.gz', signature: 'intel-sig' },
   { name: 'nsis/KROMA_0.1.40_x64-setup.exe', signature: 'nsis-sig' },
   { name: 'msi/KROMA_0.1.40_x64_en-US.msi', signature: 'msi-sig' },
   { name: 'appimage/KROMA_0.1.40_amd64.AppImage', signature: 'appimage-sig' },
@@ -21,7 +20,6 @@ describe('archOf and keysOf', () => {
       'x86_64',
       'x86_64',
       'x86_64',
-      'x86_64',
     ]);
     expect(archOf('KROMA.app.tar.gz')).toBeNull();
   });
@@ -30,6 +28,7 @@ describe('archOf and keysOf', () => {
     expect(keysOf('KROMA_0.1.40_x64-setup.exe')).toEqual(['windows-x86_64-nsis', 'windows-x86_64']);
     expect(keysOf('KROMA_0.1.40_x64_en-US.msi')).toEqual(['windows-x86_64-msi']);
     expect(keysOf('KROMA_0.1.40_amd64.deb')).toEqual(['linux-x86_64-deb']);
+    expect(keysOf('KROMA_0.1.40_x64.app.tar.gz')).toEqual(['darwin-x86_64-app', 'darwin-x86_64']);
     expect(keysOf('KROMA_0.1.40_aarch64.dmg')).toEqual([]);
   });
 });
@@ -59,8 +58,6 @@ describe('feed', () => {
     expect(Object.keys(latest.platforms).sort()).toEqual([
       'darwin-aarch64',
       'darwin-aarch64-app',
-      'darwin-x86_64',
-      'darwin-x86_64-app',
       'linux-x86_64',
       'linux-x86_64-appimage',
       'linux-x86_64-deb',
@@ -76,10 +73,20 @@ describe('feed', () => {
   });
 
   it('refuses a feed that would strand an OS', () => {
-    const withoutMacs = bundles.filter((b) => !/^(mac|intel)\//.test(b.name));
+    const withoutMacs = bundles.filter((b) => !b.name.startsWith('mac/'));
 
-    expect(() => feed(withoutMacs, '0.1.40', BASE, AT, '')).toThrow(
-      'no bundle for darwin-aarch64, darwin-x86_64',
+    expect(() => feed(withoutMacs, '0.1.40', BASE, AT, '')).toThrow('no bundle for darwin-aarch64');
+  });
+
+  it('serves an Intel Mac bundle when one is given but does not require one', () => {
+    const withIntel = [
+      ...bundles,
+      { name: 'intel/KROMA_0.1.40_x64.app.tar.gz', signature: 'intel-sig' },
+    ];
+
+    expect(feed(bundles, '0.1.40', BASE, AT, '').platforms['darwin-x86_64']).toBeUndefined();
+    expect(feed(withIntel, '0.1.40', BASE, AT, '').platforms['darwin-x86_64']?.url).toBe(
+      `${BASE}/KROMA_0.1.40_x64.app.tar.gz`,
     );
   });
 

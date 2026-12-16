@@ -19,7 +19,7 @@ mod startup;
 use answer::answer;
 pub(crate) use hosts::WasmHosts;
 pub use memory::ModuleMemory;
-pub(crate) use pool::{Pool, WORKER_LIFETIME};
+pub(crate) use pool::{Lifetimes, Pool};
 use pool::tick_forever;
 pub use roots::{FolderRoots, Folders};
 
@@ -60,7 +60,17 @@ impl Supervisor {
     /// How long a worker instance with nothing left running outlives its last
     /// call, for the modules started after this. A minute unless set.
     pub fn keep_idle_workers_for(&self, lifetime: Duration) {
-        *self.worker_lifetime.write().unwrap_or_else(PoisonError::into_inner) = lifetime;
+        self.lifetimes.write().unwrap_or_else(PoisonError::into_inner).worker = lifetime;
+    }
+
+    /// How long the primary instance of a module that runs more than one waits,
+    /// with nothing left running, before it is dropped to give back the memory it
+    /// grew to, and how much it must hold for that, for the modules started after
+    /// this. Ten minutes and 64 MiB unless set. The next call starts another.
+    pub fn keep_idle_primaries_for(&self, lifetime: Duration, from_bytes: usize) {
+        let mut lifetimes = self.lifetimes.write().unwrap_or_else(PoisonError::into_inner);
+        lifetimes.primary = lifetime;
+        lifetimes.primary_from_bytes = from_bytes;
     }
 
     fn manifest_to_start(&self, id: &str) -> anyhow::Result<(ModuleManifest, bool)> {
@@ -230,7 +240,7 @@ impl Supervisor {
             slots: Arc::new(Semaphore::new(1)),
             capacity: AtomicU32::new(1),
             instances,
-            worker_lifetime: *self.worker_lifetime.read().unwrap_or_else(PoisonError::into_inner),
+            lifetimes: *self.lifetimes.read().unwrap_or_else(PoisonError::into_inner),
             port_token,
             started_up: AtomicBool::new(false),
             primary_up: AtomicBool::new(false),

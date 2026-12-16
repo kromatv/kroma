@@ -38,6 +38,49 @@ fn the_viewer_seen_last_finds_their_home_already_built() {
     assert_eq!(calls.load(Ordering::SeqCst), asked_while_warming);
 }
 
+fn seen_days_ago(state: &SharedState, user: &str, days: i64) {
+    let at = kroma_primitives::iso8601_of_secs(crate::test_support::now_secs() - days * 86_400);
+    state
+        .db
+        .get()
+        .unwrap()
+        .execute(
+            &format!("UPDATE users SET last_seen = '{at}' WHERE id = '{user}'"),
+            [],
+        )
+        .unwrap();
+}
+
+#[test]
+fn every_viewer_seen_lately_finds_their_home_already_built() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let state = counted(&calls);
+    let ann = viewer(&state, "ann");
+    let bob = viewer(&state, "bob");
+    db::touch_last_seen(&state.db, &ann).unwrap();
+    seen_days_ago(&state, &bob, 1);
+
+    warm(&state);
+
+    assert!(state.home.holds_home(&ann, i18n::DEFAULT_LOCALE));
+    assert!(state.home.holds_home(&bob, i18n::DEFAULT_LOCALE));
+}
+
+#[test]
+fn a_viewer_away_for_days_is_left_to_their_first_visit() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let state = counted(&calls);
+    let ann = viewer(&state, "ann");
+    let away = viewer(&state, "away");
+    db::touch_last_seen(&state.db, &ann).unwrap();
+    seen_days_ago(&state, &away, 5);
+
+    warm(&state);
+
+    assert!(state.home.holds_home(&ann, i18n::DEFAULT_LOCALE));
+    assert!(!state.home.holds_home(&away, i18n::DEFAULT_LOCALE));
+}
+
 #[tokio::test]
 async fn warming_up_builds_the_home_off_the_caller() {
     let calls = Arc::new(AtomicUsize::new(0));

@@ -1,9 +1,9 @@
 import type { CastClientMessage, CastController, ControllerId } from '@kromatv/client/cast';
+import { useRequiredContext } from '@kromatv/ui/kit';
 import {
   createContext,
   createElement,
   type ReactNode,
-  useContext,
   useState,
   useSyncExternalStore,
 } from 'react';
@@ -60,11 +60,7 @@ export function CastControllersProvider({ children }: { children: ReactNode }) {
 }
 
 export function useCastControllerStore(): CastControllerStore {
-  const store = useContext(Context);
-  if (!store) {
-    throw new Error('Cast controls require CastControllersProvider');
-  }
-  return store;
+  return useRequiredContext(Context, 'Cast controls require CastControllersProvider');
 }
 
 export function useCastControllers(): readonly CastController[] {

@@ -6,6 +6,7 @@ import {
   useContext,
   useSyncExternalStore,
 } from 'react';
+import { useRequiredContext } from '#ui/lib/required-context.hook';
 import type { StyleRuntime } from './style-runtime';
 import { DEFAULT_STYLE_SCOPE, type StyleScope } from './style-scope';
 
@@ -49,9 +50,8 @@ export function useStyleScope(): StyleScope {
 }
 
 export function useStyleRuntime(): StyleRuntime {
-  const runtime = useContext(StyleRuntimeContext);
-  if (!runtime) {
-    throw new Error('Styling controls require KitProvider or ThemeProvider');
-  }
-  return runtime;
+  return useRequiredContext(
+    StyleRuntimeContext,
+    'Styling controls require KitProvider or ThemeProvider',
+  );
 }

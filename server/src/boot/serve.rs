@@ -152,6 +152,7 @@ fn after_modules_start(
 ) {
     spawn_module_auto_update(state, supervisor);
     kroma_engine::services::sections::warm_up(state.clone());
+    kroma_engine::services::sections::keep_homes_ahead(state.clone());
 }
 
 fn spawn_module_auto_update(

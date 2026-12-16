@@ -47,7 +47,7 @@ beta program. Samsung and LG TVs need a computer once, to put the app on the TV.
 | Amazon Fire TV, projectors without Google Play | [Android TV](android-tv.md#install-without-google-play) | an `.apk` file |
 | Apple TV | [Apple TV](apple-tv.md) | TestFlight |
 | iPhone, iPad, Android phone or tablet | [Phones and tablets](mobile.md) | TestFlight, or the Google Play beta |
-| Mac, Windows, Linux, Steam Deck | [Computers](desktop.md) | an installer |
+| Mac with Apple silicon, Windows, Linux, Steam Deck | [Computers](desktop.md) | an installer |
 | Any web browser | nothing to install | open `http://SERVER_IP:4040` |
 
 Each app looks for the server on your network when it starts. If it does not
