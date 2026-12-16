@@ -116,6 +116,19 @@ export const SEGMENT_FIGURES: Readonly<Record<string, Show<PerfSegmentRow>>> = {
   rows: (row) => row.rowsPerCall.toFixed(1),
 };
 
+/** A measured row's figures in words, for a phone: how often it ran, the time
+ *  it took in all, and its p95. */
+export function figuresLine(
+  row: Pick<PerfScopeRow, 'count' | 'totalMs' | 'p95Ms'>,
+  t: Translate,
+): string {
+  return [
+    t('perf.listCalls', { count: row.count }),
+    t('perf.listTotal', { time: formatMs(row.totalMs) }),
+    t('perf.listP95', { time: formatMs(row.p95Ms) }),
+  ].join(' · ');
+}
+
 function sqlSpent(row: PerfSlowRequest): string {
   const sql = row.kinds.sql;
   return sql ? `${sql.count} · ${formatMs(sql.ms)}` : '-';

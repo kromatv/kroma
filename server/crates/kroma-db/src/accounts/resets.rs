@@ -74,20 +74,14 @@ pub fn request_reset_for_login(pool: &Pool, login: &str) -> Result<()> {
     Ok(())
 }
 
+const BY_TOKEN: &str = "SELECT r.token,r.user_id,r.code_hash,r.attempts,r.created_by,r.created_at,r.expires_at,r.used_at \
+    FROM credential_resets r JOIN users u ON u.id = r.user_id \
+    WHERE r.token = ?1 AND u.waiting = 0 AND u.kids = 0";
+
 /// Fetch one reset by token, whatever its state. A reset of an account that
 /// waits on an invitation is never found: a reset is not a way into it.
 pub fn get_reset(pool: &Pool, token: &str) -> Result<Option<CredentialReset>> {
-    let conn = pool.get()?;
-    let reset = conn
-        .query_row(
-            "SELECT r.token,r.user_id,r.code_hash,r.attempts,r.created_by,r.created_at,r.expires_at,r.used_at \
-             FROM credential_resets r JOIN users u ON u.id = r.user_id \
-             WHERE r.token = ?1 AND u.waiting = 0 AND u.kids = 0",
-            params![token],
-            row_to_reset,
-        )
-        .optional()?;
-    Ok(reset)
+    pool.query_optional(BY_TOKEN, params![token], row_to_reset)
 }
 
 /// Atomically consume a valid (unused, unexpired, unlocked) reset → its user id.
@@ -123,14 +117,11 @@ pub fn reserve_reset_attempt(pool: &Pool, token: &str) -> Result<Option<i64>> {
     .map_err(Into::into)
 }
 
+const BUMP_ATTEMPTS: &str =
+    "UPDATE credential_resets SET attempts = attempts + 1 WHERE token = ?1 RETURNING attempts";
+
 pub fn bump_reset_attempts(pool: &Pool, token: &str) -> Result<i64> {
-    let conn = pool.get()?;
-    let attempts: i64 = conn.query_row(
-        "UPDATE credential_resets SET attempts = attempts + 1 WHERE token = ?1 RETURNING attempts",
-        params![token],
-        |r| r.get(0),
-    )?;
-    Ok(attempts)
+    pool.query_row(BUMP_ATTEMPTS, params![token], |r| r.get(0))
 }
 
 #[cfg(test)]

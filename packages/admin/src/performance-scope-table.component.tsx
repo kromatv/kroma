@@ -1,16 +1,23 @@
 import type { PerfScopeRow } from '@kromatv/client/performance';
 import type { MessageKey } from '@kromatv/i18n';
+import { useT } from '@kromatv/ui';
 import { type SortColumn, Table, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { PerfFlags } from '#admin/performance-flags.component';
-import { figuresOf, SCOPE_FIGURES, SCOPE_SORT, sortRows } from '#admin/performance-format';
+import {
+  figuresLine,
+  figuresOf,
+  SCOPE_FIGURES,
+  SCOPE_SORT,
+  sortRows,
+} from '#admin/performance-format';
 import {
   type PerfColumn,
   PerfEmpty,
   PerfNumber,
   PerfTable,
 } from '#admin/performance-table.component';
-import { PerfLink } from '#admin/performance-link.component';
+import { PerfRow } from '#admin/performance-list.component';
 import { scopeId } from '#admin/performance-tabs';
 
 const COLUMNS: readonly PerfColumn[] = [
@@ -26,24 +33,28 @@ const COLUMNS: readonly PerfColumn[] = [
 ];
 
 function ScopeRow({ row }: Readonly<{ row: PerfScopeRow }>) {
+  const t = useT();
   return (
-    <PerfLink open={{ scope: scopeId(row) }}>
-      <Table.Row>
-        <Table.Cell>
-          <Text variant="label" font="mono" lines={1}>
-            {row.name}
-          </Text>
+    <PerfRow
+      open={{ scope: scopeId(row) }}
+      name={row.name}
+      meta={figuresLine(row, t)}
+      flags={row.flags}
+    >
+      <Table.Cell>
+        <Text variant="label" font="mono" lines={1}>
+          {row.name}
+        </Text>
+      </Table.Cell>
+      {figuresOf(row, SCOPE_FIGURES).map(([column, value]) => (
+        <Table.Cell key={column}>
+          <PerfNumber>{value}</PerfNumber>
         </Table.Cell>
-        {figuresOf(row, SCOPE_FIGURES).map(([column, value]) => (
-          <Table.Cell key={column}>
-            <PerfNumber>{value}</PerfNumber>
-          </Table.Cell>
-        ))}
-        <Table.Cell>
-          <PerfFlags flags={row.flags} />
-        </Table.Cell>
-      </Table.Row>
-    </PerfLink>
+      ))}
+      <Table.Cell>
+        <PerfFlags flags={row.flags} />
+      </Table.Cell>
+    </PerfRow>
   );
 }
 

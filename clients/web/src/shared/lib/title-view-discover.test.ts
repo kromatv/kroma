@@ -83,6 +83,8 @@ describe('buildTitleView: discover source (not owned)', () => {
       {
         number: 1,
         name: 'S1',
+        ownName: null,
+        overview: null,
         poster: 'http://localhost:4040/api/p.jpg',
         episodeCount: 6,
         episodesAvailable: 0,
@@ -96,6 +98,8 @@ describe('buildTitleView: discover source (not owned)', () => {
       {
         number: 2,
         name: 'S2',
+        ownName: null,
+        overview: null,
         poster: 'https://cdn/s2.jpg',
         episodeCount: 8,
         episodesAvailable: 0,

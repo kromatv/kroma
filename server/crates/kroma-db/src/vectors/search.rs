@@ -44,17 +44,14 @@ pub fn for_you(pool: &Pool, user_id: &str, n: usize) -> Result<Vec<(String, f32)
     Ok(rank(&vectors, &centroid, &exclude, n))
 }
 
+const RECENTLY_WATCHED: &str = "SELECT item_id FROM play_history \
+    WHERE user_id = ?1 AND item_id IS NOT NULL \
+    GROUP BY item_id ORDER BY MAX(ended_at) DESC LIMIT 50";
+
 /// Most-recently-watched distinct item ids for one user (newest first, capped) —
 /// the taste window for [`for_you`] and the section generator.
 pub fn recent_watched_ids(pool: &Pool, user_id: &str) -> Result<Vec<String>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
-        "SELECT item_id FROM play_history \
-         WHERE user_id = ?1 AND item_id IS NOT NULL \
-         GROUP BY item_id ORDER BY MAX(ended_at) DESC LIMIT 50",
-    )?;
-    let rows = stmt.query_map(params![user_id], |r| r.get::<_, String>(0))?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    pool.query_map(RECENTLY_WATCHED, params![user_id], |r| r.get(0))
 }
 
 fn centroid_of(vectors: &[(String, Vec<f32>)], ids: &[String]) -> Option<Vec<f32>> {

@@ -1,9 +1,9 @@
 import type { SetupLine, SetupState } from '@kromatv/client/setup';
+import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { Button, Icon, IconButton, ListRow, Row, Section } from '@kromatv/ui/kit';
-import { setupAddress, useSetupAnswered, useSetupState } from '#web/shared/lib/setup-state';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
-import { RouteLink } from '#web/shared/ui/route-link.component';
+import { Icon, IconButton, type IconName, ListRow, Row, Section } from '@kromatv/ui/kit';
+import { AdminLink, type AdminPath, type AdminTarget } from '#admin/admin-platform';
+import { useSetupChecklist } from '#admin/use-setup-checklist.hook';
 
 const LINE = {
   import: { icon: 'arrows-exchange', name: 'setup.stepImport', hint: 'admin.setupLineImport' },
@@ -12,15 +12,29 @@ const LINE = {
   people: { icon: 'users', name: 'setup.stepPeople', hint: 'admin.setupLinePeople' },
   backups: { icon: 'archive', name: 'setup.stepBackups', hint: 'admin.setupLineBackups' },
   privacy: { icon: 'shield-check', name: 'setup.stepPrivacy', hint: 'admin.setupLinePrivacy' },
-} as const satisfies Record<SetupLine, { icon: string; name: string; hint: string }>;
+} as const satisfies Record<SetupLine, { icon: IconName; name: MessageKey; hint: MessageKey }>;
+
+const CONSOLE_PAGE: Readonly<Record<SetupLine, AdminPath>> = {
+  import: '/admin/import',
+  media: '/admin/libraries',
+  modules: '/admin/modules',
+  people: '/admin/users',
+  backups: '/admin/backup',
+  privacy: '/admin/general',
+};
+
+/** Where a line of the checklist opens, given the setup that left it. */
+export type SetupLineTarget = (line: SetupLine, setup: SetupState) => AdminTarget;
+
+const consolePage: SetupLineTarget = (line) => ({ to: CONSOLE_PAGE[line] });
 
 interface LineProps {
-  setup: SetupState;
   line: SetupLine;
+  target: AdminTarget;
   onDismiss: (line: SetupLine) => void;
 }
 
-function ChecklistLine({ setup, line, onDismiss }: Readonly<LineProps>) {
+function ChecklistLine({ line, target, onDismiss }: Readonly<LineProps>) {
   const t = useT();
   const words = LINE[line];
   return (
@@ -29,9 +43,11 @@ function ChecklistLine({ setup, line, onDismiss }: Readonly<LineProps>) {
       <ListRow.Hint>{t(words.hint)}</ListRow.Hint>
       <ListRow.Trailing>
         <Row gap={8} align="center">
-          <Button variant="glass" size="sm" label={t('admin.setupLineOpen')} asChild>
-            <RouteLink to="/setup" search={setupAddress(setup, line)} />
-          </Button>
+          <AdminLink {...target}>
+            <IconButton control="sm" label={t('admin.setupLineOpen')}>
+              <Icon name="arrow-right" size={15} />
+            </IconButton>
+          </AdminLink>
           <IconButton
             control="sm"
             label={t('admin.setupLineDismiss', { name: t(words.name) })}
@@ -45,19 +61,13 @@ function ChecklistLine({ setup, line, onDismiss }: Readonly<LineProps>) {
   );
 }
 
-/** The setup the checklist is drawn from, none when no line is left, and the
- * press that takes a line off it for good. */
-export function useSetupChecklist() {
-  const { client } = useWebRuntime();
-  const answered = useSetupAnswered();
-  const setup = useSetupState().data?.setup;
-  const dismiss = (line: SetupLine) => client.setup.dismiss(line).then(answered, () => undefined);
-  return { setup: setup?.checklist.length ? setup : null, dismiss };
-}
-
 /** What an ended setup left for later, one line per step not done. A line
- * opens its step or leaves for good, and the list goes once it is empty. */
-export function SetupChecklist() {
+ *  opens where `lineTarget` says, the console page that does its step unless
+ *  the shell has a setup of its own to send it to, or leaves for good, and the
+ *  list goes once it is empty. */
+export function SetupChecklist({
+  lineTarget = consolePage,
+}: Readonly<{ lineTarget?: SetupLineTarget }>) {
   const t = useT();
   const { setup, dismiss } = useSetupChecklist();
   if (!setup) {
@@ -72,8 +82,8 @@ export function SetupChecklist() {
         {setup.checklist.map((line) => (
           <ChecklistLine
             key={line}
-            setup={setup}
             line={line}
+            target={lineTarget(line, setup)}
             onDismiss={(dismissed) => void dismiss(dismissed)}
           />
         ))}

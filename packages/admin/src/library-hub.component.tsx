@@ -1,7 +1,7 @@
 import type { MessageKey } from '@kromatv/i18n';
 import { Denied, ModuleSlot, useCap, useSlotEntries } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, EmptyState, PageHeader } from '@kromatv/ui/kit';
+import { Box, PageHeader } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { TabBar } from '#admin/choice-bar.component';
 import { LIBRARY_TABS, type LibrarySearch, type LibraryTab } from '#admin/library-search';
@@ -9,6 +9,7 @@ import type { LibraryState } from '#admin/monitoring-index-model';
 import { LibraryTitles } from '#admin/monitoring-list.component';
 import { RequestsQueue } from '#admin/requests-queue.component';
 import { UpcomingList } from '#admin/upcoming-list.component';
+import { EmptyNote } from '#admin/empty-note.component';
 
 const LABEL: Readonly<Record<LibraryTab, MessageKey>> = {
   titles: 'monitoring.tab.titles',
@@ -39,7 +40,6 @@ interface TabProps {
 }
 
 function LibraryTabBody({ shown, view, onView }: Readonly<TabProps>) {
-  const t = useT();
   if (shown === 'titles') {
     return <LibraryTitles view={view} onView={onView} />;
   }
@@ -47,11 +47,7 @@ function LibraryTabBody({ shown, view, onView }: Readonly<TabProps>) {
     return (
       <ModuleSlot
         name="library.upgrades"
-        fallback={
-          <EmptyState.Root icon="puzzle">
-            <EmptyState.Title>{t('monitoring.upgradesOff')}</EmptyState.Title>
-          </EmptyState.Root>
-        }
+        fallback={<EmptyNote icon="puzzle" title="monitoring.upgradesOff" />}
       />
     );
   }

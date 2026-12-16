@@ -9,7 +9,7 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { WebRuntimeProvider } from '#web/shared/lib/web-runtime';
 import { createWebTestRuntime } from '#web/shared/lib/web-runtime.fixture';
-import { type ManagedTitle, useTitleManage } from './use-title-manage.hook';
+import { type ManagedSeason, type ManagedTitle, useTitleManage } from './use-title-manage.hook';
 
 const seen = vi.hoisted(() => ({
   permissions: Array.of<string>(),
@@ -54,6 +54,10 @@ const SHOWN = {
   poster: '/api/images/heat.webp',
   backdrop: null,
 };
+const SEASONS = [
+  { number: 1, name: null, overview: null },
+  { number: 2, name: 'Book Two: Earth', overview: 'Aang looks for an earthbender.' },
+];
 const TREATMENTS = [
   { key: 'probe', status: 'done' },
   { key: 'markers', status: 'running' },
@@ -65,7 +69,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-type Setup = { kind: 'item' | 'show'; permissions: string[]; seasons?: number[] };
+type Setup = { kind: 'item' | 'show'; permissions: string[]; seasons?: ManagedSeason[] };
 
 function More(title: ManagedTitle) {
   const manage = useTitleManage(title);
@@ -225,16 +229,39 @@ it('opens the poster of a season and reloads the show once closed', async () => 
   const { runtime, invalidate } = show({
     kind: 'show',
     permissions: ['library.manage'],
-    seasons: [1, 2],
+    seasons: SEASONS,
   });
 
-  await pick('Edit season poster', 'Season 2');
+  await pick('Edit season poster', 'Season 1');
 
   expect(seen.artwork).toHaveBeenCalledWith({
     kind: 'season',
-    id: 'm1:2',
-    title: 'Heat · Season 2',
+    id: 'm1:1',
+    title: 'Heat · Season 1',
     roles: ['poster'],
+  });
+  const reloaded = runtime.queries.catalogQueries.show(ShowId.parse('m1'));
+  await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: reloaded.queryKey }));
+});
+
+it('opens the name and summary of a season as its page shows them and reloads the show once closed', async () => {
+  seen.info.mockResolvedValue(undefined);
+  const { runtime, invalidate } = show({
+    kind: 'show',
+    permissions: ['library.manage'],
+    seasons: SEASONS,
+  });
+
+  await pick('Edit season info', 'Season 2 · Book Two: Earth');
+
+  expect(seen.info).toHaveBeenCalledWith({
+    kind: 'season',
+    id: 'm1:2',
+    title: 'Heat · Book Two: Earth',
+    shown: expect.objectContaining({
+      title: 'Book Two: Earth',
+      overview: 'Aang looks for an earthbender.',
+    }),
   });
   const reloaded = runtime.queries.catalogQueries.show(ShowId.parse('m1'));
   await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: reloaded.queryKey }));

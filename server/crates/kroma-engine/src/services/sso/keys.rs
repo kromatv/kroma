@@ -22,26 +22,16 @@ pub enum Algorithm {
     EdDsa,
 }
 
+kroma_module_wire::spellings! {
+    Algorithm: as_str, pub parse {
+        Rs256 => "RS256",
+        Es256 => "ES256",
+        Es384 => "ES384",
+        EdDsa => "EdDSA",
+    }
+}
+
 impl Algorithm {
-    pub fn parse(alg: &str) -> Option<Algorithm> {
-        match alg {
-            "RS256" => Some(Algorithm::Rs256),
-            "ES256" => Some(Algorithm::Es256),
-            "ES384" => Some(Algorithm::Es384),
-            "EdDSA" => Some(Algorithm::EdDsa),
-            _ => None,
-        }
-    }
-
-    fn as_str(self) -> &'static str {
-        match self {
-            Algorithm::Rs256 => "RS256",
-            Algorithm::Es256 => "ES256",
-            Algorithm::Es384 => "ES384",
-            Algorithm::EdDsa => "EdDSA",
-        }
-    }
-
     fn key_type(self) -> &'static str {
         match self {
             Algorithm::Rs256 => "RSA",

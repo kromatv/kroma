@@ -113,3 +113,13 @@ export function EpisodeSections({ info }: Readonly<{ info: ReadyInfo }>) {
     </Box>
   );
 }
+
+/** The fields of a season: its name and its summary. */
+export function SeasonSections({ info }: Readonly<{ info: ReadyInfo }>) {
+  return (
+    <Box gap={20}>
+      <TextEntry info={info} field="title" />
+      <TextEntry info={info} field="overview" />
+    </Box>
+  );
+}

@@ -37,6 +37,9 @@ pub struct SeasonData {
     pub episodes: Vec<EpisodeArt>,
     pub cast: Vec<CastMember>,
     pub poster_url: Option<String>,
+    /// The season's name, `Season 1` where it has none of its own.
+    pub name: Option<String>,
+    pub overview: Option<String>,
 }
 
 /// Fetches one season's episodes and cast in a single TMDB call. Returns empty
@@ -65,6 +68,8 @@ pub fn season_episodes(api_key: &str, language: &str, tv_id: u64, season: u32) -
         episodes: resp.episodes.into_iter().map(EpisodeArt::from).collect(),
         cast,
         poster_url: resp.poster_path.map(|p| format!("{IMG}/w500{p}")),
+        name: resp.name.filter(|s| !s.is_empty()),
+        overview: resp.overview.filter(|s| !s.is_empty()),
     }
 }
 
@@ -103,6 +108,10 @@ pub fn season_episodes_multi(
 struct SeasonResp {
     #[serde(default)]
     episodes: Vec<RawEpisode>,
+    #[serde(default)]
+    name: Option<String>,
+    #[serde(default)]
+    overview: Option<String>,
     #[serde(default)]
     poster_path: Option<String>,
     #[serde(default)]
@@ -170,6 +179,19 @@ mod tests {
         assert_eq!(
             season.poster_url.as_deref(),
             Some("https://image.tmdb.org/t/p/w500/p.jpg")
+        );
+    }
+
+    #[test]
+    fn a_season_keeps_the_name_and_the_summary_tmdb_gives_it() {
+        let named = json!({ "episodes": [], "name": "Book One: Water", "overview": "" });
+        let _tmdb = FakeTmdb::start(move |_| (200, named.clone()));
+
+        let season = season_episodes("key", "en-US", 246, 1);
+
+        assert_eq!(
+            (season.name.as_deref(), season.overview),
+            (Some("Book One: Water"), None)
         );
     }
 

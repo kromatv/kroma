@@ -48,15 +48,13 @@ pub fn counts(pool: &Pool) -> Result<(usize, usize, usize)> {
     Ok((libs as usize, items as usize, shows as usize))
 }
 
+const PRESENT_MOVIES: &str =
+    "SELECT COUNT(*) FROM items WHERE kind != 'episode' AND absent_since IS NULL";
+
 /// How many of those items are not episodes, for a caller that wants a library's
 /// size rather than its contents.
 pub fn movie_count(pool: &Pool) -> Result<i64> {
-    let conn = pool.get()?;
-    Ok(conn.query_row(
-        "SELECT COUNT(*) FROM items WHERE kind != 'episode' AND absent_since IS NULL",
-        [],
-        |r| r.get(0),
-    )?)
+    pool.query_row(PRESENT_MOVIES, [], |r| r.get(0))
 }
 
 /// Movies (and loose videos) everything that isn't an episode.

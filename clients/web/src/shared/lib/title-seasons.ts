@@ -12,10 +12,13 @@ import { imageUrl } from '#web/shared/lib/api';
 export type SeasonGap = ListedEpisode | DiscoverEpisode;
 
 /** A season in the unified model: owned playable episodes merged with TMDB
- * availability. */
+ * availability. `name` is the one TMDB lists for a season to request;
+ * `ownName` and `overview` are the library's, for a season on disk. */
 export interface TitleSeason {
   number: number;
   name: string | null;
+  ownName: string | null;
+  overview: string | null;
   poster: string | null;
   episodeCount: number;
   episodesAvailable: number;
@@ -91,7 +94,13 @@ function listedFacts(listed: DiscoverSeason | undefined, onDisk: number) {
 
 function ownedParts(own: Season | undefined) {
   if (!own) {
-    return { episodes: [], missing: [], cast: [] };
+    return { ownName: null, overview: null, episodes: [], missing: [], cast: [] };
   }
-  return { episodes: own.episodes, missing: own.missing ?? [], cast: own.cast ?? [] };
+  return {
+    ownName: own.name ?? null,
+    overview: own.overview ?? null,
+    episodes: own.episodes,
+    missing: own.missing ?? [],
+    cast: own.cast ?? [],
+  };
 }

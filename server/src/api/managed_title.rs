@@ -1,5 +1,6 @@
-//! A film (`item`) or a show (`show`) named by a route's `{kind}/{id}`, for a
-//! person who manages the library, or another kind a route accepts.
+//! A film (`item`), a show (`show`) or a show's season (`season`) named by a
+//! route's `{kind}/{id}`, for a person who manages the library, or the kinds a
+//! route narrows it to.
 
 use std::collections::HashMap;
 
@@ -11,6 +12,7 @@ use axum::response::{IntoResponse, Response};
 use crate::api::error::lerr;
 use crate::api::extract::AuthUser;
 use crate::api::permission::require;
+use crate::db::art_beside::SEASON;
 use crate::db::metadata_core::{ITEM, SHOW};
 use crate::i18n;
 use crate::model::{Permission, User};
@@ -66,6 +68,6 @@ impl FromRequestParts<SharedState> for Managed {
     type Rejection = Response;
 
     async fn from_request_parts(parts: &mut Parts, state: &SharedState) -> Result<Self, Response> {
-        Self::among(parts, state, &[ITEM, SHOW]).await
+        Self::among(parts, state, &[ITEM, SHOW, SEASON]).await
     }
 }

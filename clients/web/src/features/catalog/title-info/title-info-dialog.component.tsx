@@ -6,6 +6,7 @@ import { TitleDialogHeading } from '#web/features/catalog/title-info/title-dialo
 import type { ReadyInfo } from '#web/features/catalog/title-info/title-info-fields.component';
 import {
   EpisodeSections,
+  SeasonSections,
   TitleSections,
 } from '#web/features/catalog/title-info/title-info-sections.component';
 import { unknownLanguage } from '#web/features/catalog/title-info/title-origin-draft';
@@ -17,6 +18,13 @@ import {
 
 type Props = InfoSubject & Readonly<{ title: string }>;
 
+const SECTIONS = {
+  item: TitleSections,
+  show: TitleSections,
+  episode: EpisodeSections,
+  season: SeasonSections,
+} as const;
+
 function Failure({ text }: Readonly<{ text: string | null }>) {
   return text ? (
     <Callout.Root tone="danger">
@@ -25,14 +33,15 @@ function Failure({ text }: Readonly<{ text: string | null }>) {
   ) : null;
 }
 
-function InfoBody({ info, episode }: Readonly<{ info: ReadyInfo; episode: boolean }>) {
+function InfoBody({ info, kind }: Readonly<{ info: ReadyInfo; kind: InfoSubject['kind'] }>) {
   const t = useT();
+  const Sections = SECTIONS[kind];
   return (
     <Box gap={28}>
       <Text variant="meta" color="white/55">
         {t('titleInfo.hint')}
       </Text>
-      {episode ? <EpisodeSections info={info} /> : <TitleSections info={info} />}
+      <Sections info={info} />
       <Failure text={info.failure} />
     </Box>
   );
@@ -68,7 +77,8 @@ function useReadyInfo(props: Props, onDone: () => void) {
 /** The name, original title, sort title, release date, age rating, runtime,
  * original language, countries, tagline, summary, genres, studios, directors
  * and cast a person who manages the library writes by hand for a film or a
- * show, and the name, air date and summary for an episode (`kind: 'episode'`).
+ * show, the name, air date and summary for an episode (`kind: 'episode'`), and
+ * the name and summary for a season (`kind: 'season'`).
  * Each field shows what the page shows until it changes, and a reset hands it
  * back to the `.nfo` file or the provider. Open with
  * `await TitleInfoDialog.call({ kind, id, title, shown })`; it resolves on
@@ -83,11 +93,7 @@ export const TitleInfoDialog = createCallable<Props>((props) => {
         <TitleDialogHeading overline={t('titleInfo.title')} title={props.title} onClose={close} />
       </Dialog.Header>
       <Dialog.Panel>
-        {ready ? (
-          <InfoBody info={ready} episode={props.kind === 'episode'} />
-        ) : (
-          <Loading error={info.error} />
-        )}
+        {ready ? <InfoBody info={ready} kind={props.kind} /> : <Loading error={info.error} />}
       </Dialog.Panel>
       {ready ? (
         <Dialog.Footer>

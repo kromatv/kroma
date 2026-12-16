@@ -1,21 +1,15 @@
-import { EmptyState, type IconName, Surface } from '@kromatv/ui/kit';
-import type { ReactNode } from 'react';
+import { Surface } from '@kromatv/ui/kit';
+import type { ComponentProps } from 'react';
+import { EmptyNote } from '#admin/empty-note.component';
 
-interface EmptyCardProps {
-  icon: IconName;
-  title: string;
-  children?: ReactNode;
-}
+type EmptyCardProps = Omit<ComponentProps<typeof EmptyNote>, 'size' | 'layout'>;
 
 /** A card saying a list holds nothing, with the actions in `children` that
  *  would fill it. */
-export function EmptyCard({ icon, title, children }: Readonly<EmptyCardProps>) {
+export function EmptyCard(note: Readonly<EmptyCardProps>) {
   return (
     <Surface radius="xl" pad="lg" border="border">
-      <EmptyState.Root icon={icon}>
-        <EmptyState.Title>{title}</EmptyState.Title>
-        {children ? <EmptyState.Actions>{children}</EmptyState.Actions> : null}
-      </EmptyState.Root>
+      <EmptyNote {...note} />
     </Surface>
   );
 }

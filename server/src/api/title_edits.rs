@@ -1,7 +1,8 @@
 //! `/api/edits/{kind}/{id}`: what a person who manages the library wrote by
-//! hand about a film (`item`) or a show (`show`), behind `library.manage`
-//! (LIB-83). A change reaches clients through the `ItemUpdated` /
-//! `ShowUpdated` event.
+//! hand about a film (`item`), a show (`show`) or a show's season (`season`,
+//! `{show id}:{number}`, which keeps only its `title` and `overview`), behind
+//! `library.manage` (LIB-83, LIB-103). A change reaches clients through the
+//! `ItemUpdated` / `ShowUpdated` event.
 //!
 //! - `GET` → `{ title, originalTitle, sortTitle, tagline, overview, year,
 //!   released, genres, directors, contentRating, cast, studios, countries,

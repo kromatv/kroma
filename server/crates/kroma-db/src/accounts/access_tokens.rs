@@ -203,15 +203,12 @@ pub fn set_access_pin_verified(pool: &Pool, token: &str, verified: bool) -> Resu
     Ok(())
 }
 
+const UNVERIFY_PIN: &str = "UPDATE access_tokens SET pin_verified = 0 WHERE user_id = ?1";
+
 /// Re-lock every device: called when the PIN is set, rotated or cleared, so all
 /// of them must re-confirm the new state.
 pub fn reset_access_pin_verified(pool: &Pool, user_id: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE access_tokens SET pin_verified = 0 WHERE user_id = ?1",
-        params![user_id],
-    )?;
-    Ok(())
+    pool.write(UNVERIFY_PIN, params![user_id])
 }
 
 pub fn delete_access_token(pool: &Pool, token: &str) -> Result<()> {

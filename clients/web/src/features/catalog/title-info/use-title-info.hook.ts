@@ -1,6 +1,7 @@
 import { apiErrorText } from '@kromatv/client';
 import {
   ItemId,
+  SeasonId,
   ShowId,
   TITLE_EDIT_LIMITS,
   type TitleEdit,
@@ -24,8 +25,8 @@ import { codedOrigin, namedOrigin } from '#web/features/catalog/title-info/title
 import type { TitleShown } from '#web/features/catalog/title-info/title-shown';
 import { useAuth } from '#web/shared/lib/auth';
 
-/** The title a dialog edits: a film or a show, or an episode, which is an
- * item with fewer fields. */
+/** The title a dialog edits: a film or a show, a season (`{show id}:{number}`)
+ * or an episode, which is an item with fewer fields. */
 export type InfoSubject = Readonly<{
   kind: TitleKind | 'episode';
   id: string;
@@ -37,6 +38,8 @@ export type TextKey = Exclude<keyof TitleDraft, ListKey>;
 
 /** A field of the form that holds names. */
 export type ListKey = 'genres' | 'directors' | 'studios' | 'countries';
+
+const SUBJECTS = { item: ItemId, show: ShowId, season: SeasonId } as const;
 
 const upTo = (max: number) => (text: string) => text.slice(0, max);
 
@@ -64,7 +67,7 @@ function useTitleEdit({ kind: asked, id }: InfoSubject) {
   const queryClient = useQueryClient();
   const kind = asked === 'episode' ? 'item' : asked;
   const queryKey = ['title-edit', kind, id] as const;
-  const subject = kind === 'show' ? ShowId.parse(id) : ItemId.parse(id);
+  const subject = SUBJECTS[kind].parse(id);
   const query = useQuery({ queryKey, queryFn: () => client.media.titleEdits.get(kind, subject) });
   const save = (edit: TitleEdit) =>
     client.media.titleEdits
