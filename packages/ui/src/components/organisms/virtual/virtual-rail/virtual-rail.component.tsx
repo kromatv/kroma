@@ -38,7 +38,7 @@ import { edgeScrollOffset, fitPitch, horizontalInset, maxOffset } from './edge-s
 import { type RailMotion, moveRail } from './move-rail';
 import { edgeWidth, RailEdge } from './rail-edge.component';
 import { useRailIndex } from './rail-index.hook';
-import { RailScroller, railEdge } from './rail-scroller.component';
+import { RailScroller, railEdge, railPull } from './rail-scroller.component';
 
 interface VirtualRailProps<T> {
   data: readonly T[];
@@ -93,7 +93,8 @@ function VirtualRail<T>({
 
   const count = data.length;
   const ringEdge = railEdge({ scoped, gap });
-  const contentInset = horizontalInset(contentStyle) + ringEdge * 2;
+  const pull = railPull({ scoped, gap });
+  const contentInset = horizontalInset(contentStyle) + (ringEdge - pull) * 2;
   const [width, setWidth] = useState(0);
   // Everything below counts in PITCHES. Derived rather than state: a pitch cached
   // at layout goes stale when `itemWidth` changes without a resize, and an
@@ -255,6 +256,7 @@ function VirtualRail<T>({
           pitch={pitch}
           range={count * pitch}
           edge={ringEdge}
+          pull={pull}
         >
           {tiles}
         </RailScroller>
