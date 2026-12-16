@@ -355,6 +355,18 @@ describe('Avatar', () => {
     expect(screen.getByText('MC')).toBeTruthy();
   });
 
+  it('writes the initials in the dark ink of the accent on its own bright palette', () => {
+    render(<Avatar name="Marie Curie" />);
+
+    expect(css(screen.getByText('MC')).color).toBe('var(--kroma-accent-ink)');
+  });
+
+  it('keeps the initials white on a dark tint a caller hands it', () => {
+    render(<Avatar name="Marie Curie" gradient="linear-gradient(155deg, #2B2B33, #101014)" />);
+
+    expect(css(screen.getByText('MC')).color).not.toBe('var(--kroma-accent-ink)');
+  });
+
   it('rounds to an exact circle, half the size, rather than a clamped radius', () => {
     const { container } = render(<Avatar name="Marie Curie" size={96} circle />);
     expect(css(disc(container)).borderTopLeftRadius).toBe('48px');
