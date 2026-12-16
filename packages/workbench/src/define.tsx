@@ -8,12 +8,12 @@
 // rebuilt per render - happens once, in here, so the host writes no hooks.
 
 import { type ReactNode, useMemo, useState } from 'react';
-import { type Registry, type StoryEntry, storyEntries } from './entry';
-import type { Page } from './page';
-import { slug } from './registry';
-import { pathRouter, type WorkbenchRouter } from './router';
-import { SourceProvider, type StorySource, useSourceLink } from './source';
-import type { Choice, ToolbarLens } from './toolbar.component';
+import { type Registry, type StoryEntry, storyEntries } from './discovery/entry';
+import type { Page } from './page/page';
+import { slug } from './story/registry';
+import { pathRouter, type WorkbenchRouter } from './router/router';
+import { SourceProvider, type StorySource, useSourceLink } from './history/source';
+import type { Choice, ToolbarLens } from './toolbar/toolbar.component';
 import { Workbench, type WorkbenchProps } from './workbench.component';
 
 // A CONTROLLED provider the workbench is wrapped in, and the values it can take. This exists

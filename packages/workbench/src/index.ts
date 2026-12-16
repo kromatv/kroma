@@ -5,29 +5,29 @@
 
 export type { ProviderSpec, WorkbenchDefinition } from './define';
 export { defineWorkbench } from './define';
-export type { DemoFile, DiscoveredDemo } from './demos';
-export { attachDemos } from './demos';
-export type { Control, ControlSpec, MatrixRow, ResolvedControl } from './derive';
-export type { Context, GlobHost, Modules, PropDocs, Sources } from './discover';
-export { discoverMetro, discoverVite } from './discover';
-export type { Registry, StoryEntry } from './entry';
-export { storyEntries, useStory } from './entry';
+export type { DemoFile, DiscoveredDemo } from './discovery/demos';
+export { attachDemos } from './discovery/demos';
+export type { Control, ControlSpec, MatrixRow, ResolvedControl } from './story/derive';
+export type { Context, GlobHost, Modules, PropDocs, Sources } from './discovery/discover';
+export { discoverMetro, discoverVite } from './discovery/discover';
+export type { Registry, StoryEntry } from './discovery/entry';
+export { storyEntries, useStory } from './discovery/entry';
 export type {
   HistoryCommit,
   HistoryEntry,
   HistoryRow,
   HistorySubject,
   KitHistory,
-} from './history';
-export type { LazyRegistry, Loaders, SourceLoaders } from './lazy';
-export { indexVite } from './lazy';
-export type { Block, Mark, Segment } from './markdown';
-export { blocks, segments } from './markdown';
-export { MDX_COMPONENTS, STORY_COMPONENTS } from './mdx.component';
-export { DocFigure } from './mdx-blocks';
-export type { Page, PageMeta, PageModule } from './page';
-export { discoverPagesMetro, discoverPagesVite, orderPages, pageAt } from './page';
-export { withPageHistory } from './page-history';
+} from './history/history';
+export type { LazyRegistry, Loaders, SourceLoaders } from './discovery/lazy';
+export { indexVite } from './discovery/lazy';
+export type { Block, Mark, Segment } from './mdx/markdown';
+export { blocks, segments } from './mdx/markdown';
+export { MDX_COMPONENTS, STORY_COMPONENTS } from './mdx/mdx.component';
+export { DocFigure } from './mdx/mdx-blocks';
+export type { Page, PageMeta, PageModule } from './page/page';
+export { discoverPagesMetro, discoverPagesVite, orderPages, pageAt } from './page/page';
+export { withPageHistory } from './history/page-history';
 export type {
   PlayContext,
   PlayExpectation,
@@ -35,9 +35,9 @@ export type {
   PlayStatus,
   PlayStep,
   PlayTranscript,
-} from './play-types';
-export type { PropDoc, PropSection } from './props';
-export { RecentChanges } from './recent-changes.component';
+} from './play/play-types';
+export type { PropDoc, PropSection } from './story/props';
+export { RecentChanges } from './history/recent-changes.component';
 export {
   attachTiers,
   GROUP_ORDER,
@@ -46,10 +46,10 @@ export {
   slug,
   TIER_ORDER,
   tierFor,
-} from './registry';
-export type { Navigate, View, WorkbenchLocation, WorkbenchRouter } from './router';
-export { memoryRouter, pathRouter, searchParamsRouter } from './router';
-export type { PageRef, StorySource } from './source';
+} from './story/registry';
+export type { Navigate, View, WorkbenchLocation, WorkbenchRouter } from './router/router';
+export { memoryRouter, pathRouter, searchParamsRouter } from './router/router';
+export type { PageRef, StorySource } from './history/source';
 export type {
   ControlsRole,
   DemoDef,
@@ -58,15 +58,15 @@ export type {
   SceneDef,
   Story,
   StoryDef,
-} from './story';
-export { controlsRole, defineStory, story } from './story';
+} from './story/story';
+export { controlsRole, defineStory, story } from './story/story';
 // The Scene/Do/Dont components themselves travel inside STORY_COMPONENTS; a
 // bare `Scene` here would collide with the compiled scene's type above.
-export type { StoryDocScope } from './story-blocks.component';
-export { StoryDocContext } from './story-blocks.component';
-export type { StoryCode, StoryCodes } from './story-code';
-export type { StoryMdxModule } from './story-mdx';
-export { storyFromMdx } from './story-mdx';
-export type { Choice, ToolbarLens } from './toolbar.component';
+export type { StoryDocScope } from './mdx/story-blocks.component';
+export { StoryDocContext } from './mdx/story-blocks.component';
+export type { StoryCode, StoryCodes } from './discovery/story-code';
+export type { StoryMdxModule } from './story/story-mdx';
+export { storyFromMdx } from './story/story-mdx';
+export type { Choice, ToolbarLens } from './toolbar/toolbar.component';
 export type { WorkbenchProps } from './workbench.component';
 export { Workbench } from './workbench.component';
