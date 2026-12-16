@@ -25,7 +25,7 @@ describe('how far a row reaches past its box', () => {
     expect(railPull({ scoped: false, gap: RING_ROOM * 4 })).toBe(RING_ROOM * 2);
   });
 
-  it('stays in its box when translated', () => {
-    expect(railPull({ scoped: true, gap: 10 })).toBe(0);
+  it('reaches out by the half-gap around a tile when translated', () => {
+    expect(railPull({ scoped: true, gap: 10 })).toBe(5);
   });
 });

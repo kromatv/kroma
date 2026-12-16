@@ -1,4 +1,4 @@
-import { sharedStyle, useStyleScope } from '#ui/core';
+import { type StyleScope, sharedStyle, useStyleScope } from '#ui/core';
 
 // Under a pointer or a finger the row is a REAL horizontal scroller and the
 // platform owns every gesture: a vertical wheel chains to the page with its
@@ -39,6 +39,9 @@ import { type RailMotion, moveRail } from './move-rail';
 import { edgeWidth, RailEdge } from './rail-edge.component';
 import { useRailIndex } from './rail-index.hook';
 import { RailScroller, railEdge, railPull } from './rail-scroller.component';
+
+const pulledOf = (pull: number, scope: StyleScope) =>
+  sharedStyle(`virtual-rail:pull:${pull}`, { marginHorizontal: -pull }, scope);
 
 interface VirtualRailProps<T> {
   data: readonly T[];
@@ -242,7 +245,7 @@ function VirtualRail<T>({
     <View style={style} onLayout={onLayout} {...hoverProps}>
       {scoped ? (
         <View style={clipStylesScoped.clip}>
-          <MovingStrip axis="x" offset={offset} style={contentStyle}>
+          <MovingStrip axis="x" offset={offset} style={[contentStyle, pulledOf(pull, scope)]}>
             <NavigatorView direction="horizontal" rightToLeft={rightToLeft}>
               {tiles}
             </NavigatorView>

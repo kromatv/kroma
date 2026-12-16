@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import type { ViewStyle } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { useTowardsEnd } from '#ui/lib/language/direction';
@@ -18,7 +18,7 @@ interface MovingStripProps {
   /** Travel there with no transition. True while a gesture drives the strip, so
    *  it tracks the input rather than chasing it. */
   still?: boolean;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   children: ReactElement;
 }
 

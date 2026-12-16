@@ -51,13 +51,10 @@ export function railEdge({ scoped, gap }: Readonly<{ scoped: boolean; gap: numbe
   return Math.max(0, RING_ROOM - gap / 2);
 }
 
-/** How far a pointer-driven row reaches past its box on each side: the room it
- * keeps before its first tile's art, so that art lines up with what sits above
- * the row. A translated row stays in its box. */
+/** How far a row reaches past its box on each side: the room it keeps before
+ * its first tile's art, so that art lines up with what sits above the row. A
+ * translated row keeps only the half-gap around each tile. */
 export function railPull({ scoped, gap }: Readonly<{ scoped: boolean; gap: number }>): number {
-  if (scoped) {
-    return 0;
-  }
   return railEdge({ scoped, gap }) + gap / 2;
 }
 
