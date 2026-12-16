@@ -170,7 +170,7 @@ export function DetailHero({
       <ThemeToggle theme={theme} />
 
       <div className={classes(s.gutter)}>
-        <Box row wrap align="flex-end" gap={HERO_GAP} pb={36} pt={HERO_PAD_TOP}>
+        <Box row wrap align="flex-start" gap={HERO_GAP} pb={36} pt={HERO_PAD_TOP}>
           {wide ? (
             <Box
               w={POSTER_W}
