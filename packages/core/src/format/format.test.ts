@@ -346,7 +346,11 @@ describe('formatRuntime', () => {
 
   it('rounds to the nearest minute', () => {
     expect(formatRuntime(en, 89000)).toBe('1min');
-    expect(formatRuntime(en, 29000)).toBe('0min');
+    expect(formatRuntime(en, 31000)).toBe('1min');
+  });
+
+  it('says nothing for a duration that rounds to no minute at all', () => {
+    expect(formatRuntime(en, 29000)).toBe('');
   });
 
   it('returns an empty string for missing / non-positive durations', () => {

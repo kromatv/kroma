@@ -67,6 +67,13 @@ describe('the cards', () => {
     expect(card?.subtitle).toBe('S1 E1 · format.runtimeMinutes');
   });
 
+  it('leaves the runtime and its separator out for an episode of no known length', () => {
+    const { client } = stubClient();
+    const unmeasured: MediaItem = { ...EPISODE, durationMs: null };
+    const { result } = renderHook(() => useUpNext(client, t, MOVIE, [unmeasured]));
+    expect(result.current.data.nextEpisodes[0]?.subtitle).toBe('S1 E1');
+  });
+
   it('falls back to the show title for an episode that has no name of its own', () => {
     const { client } = stubClient();
     const unnamed = { ...EPISODE, episodeTitle: undefined } as unknown as MediaItem;
