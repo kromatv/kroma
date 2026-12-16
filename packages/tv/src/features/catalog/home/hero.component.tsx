@@ -3,14 +3,12 @@ import {
   ageRatingOf,
   entryId,
   entryMetadata,
+  entryMetaLine,
   entryTitle,
-  genreLabels,
   type HomeEntry,
   posterColors,
   synopsisLead,
-  titleRuntime,
 } from '@kromatv/core';
-import type { Translate } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import {
   AgeRating,
@@ -146,7 +144,7 @@ export function Hero({ slides, onPlay, onSelectEntry, maskInset }: Readonly<Hero
           ) : null}
           <AgeRating rating={ageRatingOf(meta)} size="tv" />
           <Text variant="labelTv" color="textMuted">
-            {heroLine(t, entry)}
+            {entryMetaLine(t, entry)}
           </Text>
           {slide.badge ? <Badge tone={qualityTone(slide.badge)}>{slide.badge}</Badge> : null}
         </Box>
@@ -221,18 +219,4 @@ export function Hero({ slides, onPlay, onSelectEntry, maskInset }: Readonly<Hero
       </ScrollMask>
     </Box>
   );
-}
-
-// Year · runtime · genre (quality lives in the badge). Shows have no
-// runtime, so it's just year · genre.
-function heroLine(t: Translate, e: HomeEntry): string {
-  if (e.type === 'show') {
-    return [e.show.year ? String(e.show.year) : null, genreLabels(t, e.show.metadata)[0]]
-      .filter(Boolean)
-      .join(' · ');
-  }
-  const m = e.item;
-  return [m.year ? String(m.year) : null, titleRuntime(t, m), genreLabels(t, m.metadata)[0]]
-    .filter(Boolean)
-    .join(' · ');
 }
