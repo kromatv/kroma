@@ -119,6 +119,36 @@ describe('the reports queue on a phone', () => {
     expect(screen.getByText('Arrival')).toBeTruthy();
     expect(screen.queryByText('Dune')).toBeNull();
   });
+
+  it('lists each report as a row: its title, then its category, author and date, its state last', async () => {
+    windowWidth(390);
+    const day = new Date(DUNE.createdAt).toLocaleDateString();
+
+    queue();
+
+    expect(await screen.findByText('Dune')).toBeTruthy();
+    expect(screen.getByText(`Incorrect information · Ana · ${day}`)).toBeTruthy();
+    expect(screen.getAllByText('Open')).toHaveLength(2);
+    expect(screen.queryByText('Category')).toBeNull();
+  });
+
+  it('opens a report from its row', async () => {
+    windowWidth(390);
+    queue();
+
+    await opened('Dune');
+
+    expect(screen.getByText('Wrong poster')).toBeTruthy();
+  });
+
+  it('says so when nothing was ever reported', async () => {
+    windowWidth(390);
+
+    queue({ reports: [] });
+
+    expect(await screen.findByText('No reports yet')).toBeTruthy();
+    expect(screen.queryByText('Category')).toBeNull();
+  });
 });
 
 describe('a report opened from the queue', () => {

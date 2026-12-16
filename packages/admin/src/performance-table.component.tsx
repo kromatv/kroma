@@ -1,9 +1,17 @@
 import type { MessageKey } from '@kromatv/i18n';
 import { TABULAR } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { type IconName, type SortColumn, Table, type TableColumn, Text } from '@kromatv/ui/kit';
+import {
+  type IconName,
+  type SortColumn,
+  Table,
+  type TableColumn,
+  Text,
+  useBreakpoint,
+} from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { EmptyNote } from '#admin/empty-note.component';
+import { PerfList } from '#admin/performance-list.component';
 
 /** A column of a Performance table, headed by a message. */
 export interface PerfColumn extends TableColumn {
@@ -18,9 +26,7 @@ interface PerfTableProps {
   children: ReactNode;
 }
 
-/** The frame every Performance table shares: sortable headings, widths the
- *  reader can drag, and the rows the caller already ordered. */
-export function PerfTable({
+function SortableTable({
   columns,
   labelKey,
   sort,
@@ -47,6 +53,17 @@ export function PerfTable({
       <Table.Body>{children}</Table.Body>
     </Table.Root>
   );
+}
+
+/** The frame every Performance table shares: sortable headings, widths the
+ *  reader can drag, and the rows the caller already ordered, each a
+ *  `PerfRow`. On a phone the rows are a list, under a select for the column
+ *  they are ordered by. */
+export function PerfTable({ labelKey, ...table }: Readonly<PerfTableProps>) {
+  if (useBreakpoint() === 'base') {
+    return <PerfList {...table} />;
+  }
+  return <SortableTable labelKey={labelKey} {...table} />;
 }
 
 /** What a Performance tab shows when its period measured nothing. */
