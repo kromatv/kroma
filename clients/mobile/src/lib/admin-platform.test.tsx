@@ -122,3 +122,11 @@ describe('a page opened from the sidebar', () => {
     expect(mocks.browse).toHaveBeenCalledWith('https://kroma.tv');
   });
 });
+
+describe('the way back of a page under another', () => {
+  it("is the screen's bar, so the page draws none of its own", () => {
+    const { result } = renderHook(() => useMobileAdminPlatform(SERVER));
+
+    expect(result.current.drawsBack).toBe(true);
+  });
+});

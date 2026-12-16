@@ -11,7 +11,6 @@ import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PageHeader } from '#mobile/components/page-header.component';
 import { Screen } from '#mobile/components/ui';
-import { modulePageTitle, useAppModulePages } from '#mobile/lib/modules/app-module-pages';
 import { modulePagePath } from '#mobile/lib/modules/module-page-path';
 import { useClient, useSession } from '#mobile/lib/session';
 import { spacing } from '#mobile/lib/theme';
@@ -27,18 +26,17 @@ function AccountModuleHost({ children }: Readonly<{ children: ReactNode }>) {
 }
 
 /** The page a module registered outside the console at the path the address
- *  names, under a header with its name and the way back, reaching the
- *  module's routes at the mount any account may use. */
+ *  names, under a bar holding only the way back since the page draws its own
+ *  title, reaching the module's routes at the mount any account may use. */
 export default function ModulePage() {
   const s = useStyles(sDefinition);
   const insets = useSafeAreaInsets();
   const path = modulePagePath(useLocalSearchParams<{ path?: string | string[] }>().path);
-  const title = modulePageTitle(useAppModulePages(), path);
   return (
     <AccountModuleHost>
       <ConfirmHost>
         <Screen padded={false}>
-          <PageHeader title={title} />
+          <PageHeader />
           <ScrollView
             contentContainerStyle={[s.body, { paddingBottom: insets.bottom + spacing.xl }]}
           >

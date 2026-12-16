@@ -49,7 +49,9 @@ vi.mock('#mobile/components/ui', () => ({
   Screen: ({ children }: Readonly<{ children: ReactNode }>) => children,
 }));
 vi.mock('#mobile/components/page-header.component', () => ({
-  PageHeader: ({ title }: Readonly<{ title: string }>) => <Text>{`Titled ${title}`}</Text>,
+  PageHeader: ({ title = 'no title' }: Readonly<{ title?: string }>) => (
+    <Text>{`Header with ${title}`}</Text>
+  ),
 }));
 vi.mock('#mobile/components/console-screen.component', () => ({
   ConsoleScreen: ({ children }: Readonly<{ children: ReactNode }>) => children,
@@ -137,14 +139,14 @@ it("renders a module's page at its route in the console", async () => {
   expect(await screen.findByText('The archived notes')).toBeTruthy();
 });
 
-it("renders a module's page outside the console under the name its entry gives it", async () => {
+it("renders a module's page outside the console under a header that leaves it its title", async () => {
   serve({ 'tv.acme.lamps': lampsNative() });
   app.path = ['lamps'];
 
   show(<ModulePage />);
 
   expect(await screen.findByText('Lamps through the account mount')).toBeTruthy();
-  expect(screen.getByText('Titled Lamps')).toBeTruthy();
+  expect(screen.getByText('Header with no title')).toBeTruthy();
 });
 
 it('says a page no module registered is unavailable', async () => {
