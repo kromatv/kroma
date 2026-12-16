@@ -80,7 +80,7 @@ mod tests {
     use ring::signature::{Ed25519KeyPair, KeyPair};
 
     use super::*;
-    use crate::api::admin::store::catalog::Artifact;
+    use crate::catalog::Artifact;
 
     const ID: &str = "com.example.demo";
 

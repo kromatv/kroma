@@ -298,7 +298,7 @@ fn a_declaration_this_server_cannot_read_is_dropped_rather_than_guessed() {
 fn every_store_row_names_what_the_module_reaches() {
     let m = parse_module(&torrents_row()).unwrap();
 
-    let brief = crate::api::admin::store::plan::entry_brief(&m);
+    let brief = crate::plan::entry_brief(&m);
 
     assert_eq!(brief["storage"]["core"]["read"][1], "users.email");
     assert_eq!(brief["settings"]["read"][0], "rqbitPort");
@@ -334,7 +334,7 @@ fn a_store_row_names_the_places_it_fills_less_a_slot_this_server_cannot_read() {
 fn a_plan_row_names_the_places_the_module_fills_and_the_points_it_answers() {
     let m = parse_module(&filling_row()).unwrap();
 
-    let brief = crate::api::admin::store::plan::entry_brief(&m);
+    let brief = crate::plan::entry_brief(&m);
 
     assert_eq!(brief["ui"]["title.actions"][0]["id"], "find");
     assert_eq!(brief["contributes"][0]["id"], "airing");

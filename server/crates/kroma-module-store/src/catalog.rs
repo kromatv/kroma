@@ -15,7 +15,7 @@ use kroma_module_supervisor::Supervisor;
 use serde_json::{json, Value};
 
 use super::refusal::Refusal;
-use crate::state::SharedState;
+use kroma_engine::state::SharedState;
 
 mod forms;
 mod parse;
@@ -28,13 +28,14 @@ pub use forms::Form;
 pub use parse::{fetch, Listing};
 pub use source::{listed_where_installed, update_waits};
 
-const SERVER_VERSION: &str = crate::VERSION;
+static SERVER_VERSION: std::sync::LazyLock<String> =
+    std::sync::LazyLock::new(|| kroma_engine::services::settings::build_info().version);
 
 /// What this server offers a catalog row's `engines`: the version it reports
 /// and the core schema it carries.
 pub(super) fn this_server() -> Provides<'static> {
     Provides {
-        server: SERVER_VERSION,
+        server: &SERVER_VERSION,
         core: crate::core_schema(),
     }
 }
@@ -178,7 +179,7 @@ pub fn enriched(
     let official = fetched.iter().find(|f| f.registry.official);
     json!({
         "schema": 2,
-        "serverVersion": SERVER_VERSION,
+        "serverVersion": *SERVER_VERSION,
         "registryUrl": official.map(|f| f.registry.url.as_str()).unwrap_or_default(),
         "error": official.and_then(|f| f.error.clone()),
         "registries": super::registries::status(fetched),

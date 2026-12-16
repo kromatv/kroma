@@ -13,7 +13,7 @@ use serde_json::{json, Map, Value};
 
 use super::catalog::{self, CatalogModule};
 use super::registries;
-use crate::state::SharedState;
+use kroma_engine::state::SharedState;
 
 pub(super) struct Planned<'a> {
     pub entry: &'a CatalogModule,
@@ -355,7 +355,7 @@ pub async fn plan_view(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::api::admin::store::catalog::Artifact;
+    use crate::catalog::Artifact;
 
     fn module(id: &str, version: &str) -> CatalogModule {
         CatalogModule {
@@ -550,7 +550,7 @@ mod tests {
             .to_string();
         assert!(err.contains("requires server >=999.0.0"), "{err}");
         assert!(
-            err.contains(&format!("(this server is {})", crate::VERSION)),
+            err.contains(&format!("(this server is {})", catalog::this_server().server)),
             "{err}"
         );
     }

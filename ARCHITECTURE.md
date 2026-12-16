@@ -62,7 +62,7 @@ server/
     kroma-primitives/         timestamps · short hashes · random tokens (below db)
     kroma-http/ kroma-egress/ kroma-push/   Fetch, the module gateway, push delivery
     kroma-module-*/     the module host: kernel, manifest, macros, sdk, runtime, host,
-                        supervisor
+                        supervisor, store
     kroma-wasm-host/    wasmtime and the WIT world every module is built against
 ```
 
@@ -75,6 +75,7 @@ a WebAssembly component the supervisor runs.
 kroma-server(bin) → kroma-engine → { kroma-db, kroma-requests, kroma-media, kroma-http,
                                     kroma-push, kroma-module-host }
 kroma-server(bin) → kroma-module-supervisor → { kroma-wasm-host, kroma-egress, kroma-db }
+kroma-server(bin) → kroma-module-store → { kroma-module-kernel, kroma-module-supervisor, kroma-engine }
        kroma-db → kroma-sqlite, kroma-domain, kroma-primitives
 ```
 

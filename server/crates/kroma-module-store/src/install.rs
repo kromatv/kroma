@@ -18,7 +18,7 @@ use super::catalog::{self, CatalogModule};
 use super::events::Op;
 use super::plan::{entry_brief, first_new, plan_brief, root_list, Planned, Planner};
 use super::registries;
-use crate::state::SharedState;
+use kroma_engine::state::SharedState;
 
 /// Resolve, download and install `root_id` (plus opted-in optional extras and
 /// any missing hard dependencies), dependencies first. Returns the report the
@@ -180,7 +180,7 @@ fn may_reinstall(entry: &CatalogModule, current: &str, origin: &Origin) -> Resul
     Ok(())
 }
 
-pub(super) fn installed_row(
+pub fn installed_row(
     m: &kroma_module_manifest::ModuleManifest,
     signer: Option<&str>,
 ) -> Value {
@@ -346,11 +346,11 @@ mod tests {
         accepting, install_verified, may_reinstall, reinstall, run_unattended, stranded_dependents,
         takes_update, Unattended,
     };
-    use crate::api::admin::store::artifact::Verified;
-    use crate::api::admin::store::catalog::{self, Artifact, CatalogModule, Declaration};
-    use crate::api::admin::store::events::Op;
-    use crate::api::admin::store::plan::Planner;
-    use crate::api::test_support::{installed_module, test_app};
+    use crate::artifact::Verified;
+    use crate::catalog::{self, Artifact, CatalogModule, Declaration};
+    use crate::events::Op;
+    use crate::plan::Planner;
+    use crate::test_support::{installed_module, test_app};
     use kroma_module_manifest::{Declared, Dependency, ModuleManifest};
     use kroma_module_supervisor::{Accept, AsksForMore, Origin};
 
