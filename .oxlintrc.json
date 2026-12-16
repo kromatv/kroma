@@ -179,7 +179,11 @@
           "#tv/": "packages/tv/src/",
           "#ui/": "packages/ui/src/"
         },
-        "slices": ["clients/web/src/features", "packages/tv/src/features"],
+        "slices": [
+          "clients/web/src/features",
+          "packages/tv/src/features",
+          "packages/admin/src/features"
+        ],
         "ladders": [
           [
             "packages/ui/src/core/tokens",
@@ -194,7 +198,8 @@
             "clients/web/src/app",
             "clients/web/src/routes"
           ],
-          ["packages/tv/src/shared", "packages/tv/src/features", "packages/tv/src/app"]
+          ["packages/tv/src/shared", "packages/tv/src/features", "packages/tv/src/app"],
+          ["packages/admin/src/shared", "packages/admin/src/features", "packages/admin/src/app"]
         ]
       }
     ],
@@ -669,6 +674,20 @@
         "packages/ui/src/components/**/*.test.ts",
         "packages/ui/src/components/**/*.test.tsx",
         "packages/ui/src/components/**/*.demo.tsx"
+      ],
+      "rules": {
+        "kroma/import-boundaries": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/admin/src/features/backup/backup.test.tsx",
+        "packages/admin/src/features/jobs/jobs-card.test.tsx",
+        "packages/admin/src/features/jobs/jobs.test.tsx",
+        "packages/admin/src/features/libraries/libraries.test.tsx",
+        "packages/admin/src/features/pipeline/pipeline.test.tsx",
+        "packages/admin/src/features/reports/reports.test.tsx",
+        "packages/admin/src/features/users/users.test.tsx"
       ],
       "rules": {
         "kroma/import-boundaries": "off"

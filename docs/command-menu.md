@@ -177,7 +177,7 @@ There is nothing to declare for any of this.
 ## Adding a page to a navigation
 
 Nothing to do. `CATALOG_NAV` (`features/catalog/commands/catalog-nav.ts`) and `NAV_GROUPS`
-(`features/admin/admin-nav.ts`) feed both the sidebar and the menu, and a module's
+(`packages/admin/src/app/admin-nav.ts`) feed both the sidebar and the menu, and a module's
 pages arrive from its manifest's `nav`. The console's rows are exactly what
 `adminNavSections` gives its sidebar for this viewer, and none at all for a viewer
 the console would turn away.
