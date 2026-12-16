@@ -5,9 +5,9 @@ import { useT } from '@kromatv/ui';
 import { hasGlyph, type IconName, toast } from '@kromatv/ui/kit';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import type { WebRuntime } from '#web/shared/lib/create-web-runtime';
-import type { TitleView } from '#web/shared/lib/title-view';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
+import type { TitleView } from '#web/shared/lib/catalog/title-view';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 /** One entry a module adds to a title's More menu. */
 export interface ModuleEntry {

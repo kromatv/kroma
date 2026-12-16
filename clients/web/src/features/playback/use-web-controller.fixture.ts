@@ -1,6 +1,6 @@
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
-import type { MovieView } from '#web/shared/lib/api';
+import type { MovieView } from '#web/shared/lib/connection/api';
 
 /** The engine/subtitle surface the `useWebController` suites stub out. */
 export const H = {

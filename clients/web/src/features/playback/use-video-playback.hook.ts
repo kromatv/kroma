@@ -18,9 +18,9 @@ import { useTitleAsOpened } from '#web/features/playback/use-title-as-opened.hoo
 import { useVideoTransport } from '#web/features/playback/use-video-transport.hook';
 import { useWaitReason } from '#web/features/playback/use-wait-reason.hook';
 import { attachMediaSource, type VideoPlayback } from '#web/features/playback/video-engine';
-import type { MovieView } from '#web/shared/lib/api';
-import { useAuth } from '#web/shared/lib/auth';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import type { MovieView } from '#web/shared/lib/connection/api';
+import { useAuth } from '#web/shared/lib/providers/auth';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 export type { VideoPlayback } from '#web/features/playback/video-engine';
 

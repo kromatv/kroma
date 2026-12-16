@@ -8,7 +8,7 @@ import { useState } from 'react';
 import type { ScanFeed } from '#web/features/setup/scan-feed';
 import { ScanLive } from '#web/features/setup/scan-live.component';
 import { FolderListEditor, folderName, shortPath, StepFailure } from '@kromatv/admin';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 const LIBRARIES = ['setup', 'libraries'] as const;
 

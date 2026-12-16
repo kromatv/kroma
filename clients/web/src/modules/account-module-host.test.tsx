@@ -5,7 +5,7 @@ import { ModuleScope, useModuleApi } from '@kromatv/module-sdk';
 import { renderHook } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({ client: recorded.client, user: null }),
 }));
 

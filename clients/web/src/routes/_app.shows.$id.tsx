@@ -2,13 +2,13 @@ import { ShowId } from '@kromatv/client/media';
 import { useT } from '@kromatv/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
-import { validateShowSearch } from '#web/shared/lib/show-search';
+import { validateShowSearch } from '#web/shared/lib/catalog/show-search';
 import { TitleDetail } from '#web/features/catalog/detail/title-detail.component';
-import { isAuthed } from '#web/shared/lib/api';
-import { useAuth } from '#web/shared/lib/auth';
-import { buildTitleView } from '#web/shared/lib/title-view';
-import { useCatalogLiveRefresh } from '#web/shared/lib/use-live-refresh.hook';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { isAuthed } from '#web/shared/lib/connection/api';
+import { useAuth } from '#web/shared/lib/providers/auth';
+import { buildTitleView } from '#web/shared/lib/catalog/title-view';
+import { useCatalogLiveRefresh } from '#web/shared/lib/events/use-live-refresh.hook';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { DetailSkeleton } from '#web/shared/ui';
 
 export const Route = createFileRoute('/_app/shows/$id')({

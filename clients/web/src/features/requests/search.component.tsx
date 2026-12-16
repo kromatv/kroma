@@ -25,7 +25,7 @@ import {
   useDiscoverSearch,
   useTrending,
 } from '#web/features/requests/use-discover-search.hook';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 const TYPES: {
   value: DiscoverType;

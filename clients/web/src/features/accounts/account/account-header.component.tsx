@@ -14,9 +14,9 @@ import {
 } from '@kromatv/ui/kit';
 import { useMemo, useRef, useState } from 'react';
 import { AvatarDialog } from '#web/features/accounts/account/avatar-dialog.component';
-import { imageUrl } from '#web/shared/lib/api';
-import { useAuth } from '#web/shared/lib/auth';
-import { avatarGradient, UserAvatar } from '#web/shared/ui/user-avatar.component';
+import { imageUrl } from '#web/shared/lib/connection/api';
+import { useAuth } from '#web/shared/lib/providers/auth';
+import { avatarGradient, UserAvatar } from '#web/shared/ui/accounts/user-avatar.component';
 
 const AVATAR = 104;
 const COVER = 132;

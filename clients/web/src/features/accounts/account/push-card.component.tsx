@@ -3,8 +3,8 @@ import { useT } from '@kromatv/ui';
 import { Button, Callout, Switch, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { useDevicePush } from '#web/features/accounts/account/use-device-push.hook';
-import { SettingCard } from '#web/shared/ui/setting-card.component';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { SettingCard } from '#web/shared/ui/page/setting-card.component';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 /** Whether this device receives pushes: one switch, what stops it when the
  * browser cannot, and a test once it is on. */

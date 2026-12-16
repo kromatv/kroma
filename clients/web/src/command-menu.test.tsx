@@ -19,7 +19,9 @@ vi.mock('#web/features/admin/use-admin-commands.hook', () => ({
 vi.mock('#web/features/catalog/commands/use-library-search-commands.hook', () => ({
   useLibrarySearchCommands: () => mocks.calls.push('search'),
 }));
-vi.mock('#web/shared/ui/command-palette.component', () => ({ CommandPalette: () => null }));
+vi.mock('#web/shared/ui/commands/command-palette.component', () => ({
+  CommandPalette: () => null,
+}));
 
 afterEach(cleanup);
 

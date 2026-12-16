@@ -18,7 +18,7 @@ vi.mock('@kromatv/ui', () => ({
   useLocale: () => 'fr',
   useSetLocale: () => mocks.setLocale,
 }));
-vi.mock('#web/shared/lib/auth', () => ({ useAuth: () => mocks.auth }));
+vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => mocks.auth }));
 vi.mock('#web/features/accounts/account/track-language', () => ({
   saveTrackLanguage: mocks.save,
 }));

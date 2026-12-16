@@ -1,6 +1,6 @@
 import { act, cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
-import type { MovieView } from '#web/shared/lib/api';
+import type { MovieView } from '#web/shared/lib/connection/api';
 
 /** The catalog/session surface the `useWebSubtitles` suites stub out. */
 export const H = {

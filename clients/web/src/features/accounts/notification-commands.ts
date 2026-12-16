@@ -10,7 +10,7 @@ import {
 import type { Translate } from '@kromatv/i18n';
 import { CHANNEL, CHANNELS } from '#web/features/accounts/account/channel-toggles.component';
 import { type SwitchPreference, switchRow } from '#web/features/accounts/preference-commands';
-import type { CommandDef } from '#web/shared/lib/command-menu';
+import type { CommandDef } from '#web/shared/lib/commands/command-menu';
 
 const KEYWORDS = 'notifications alerts alertes push';
 

@@ -14,11 +14,11 @@ import { LoginForm } from '#web/features/accounts/login-form.component';
 import { pickerTiles } from '#web/features/accounts/picker-tiles';
 import { PinEntry } from '#web/features/accounts/pin-entry.component';
 import { ProfilePicker } from '#web/features/accounts/profile-picker.component';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 import { useProfilePick } from '#web/features/accounts/use-profile-pick.hook';
-import { safeRedirect } from '#web/shared/lib/safe-redirect';
-import { useAuthFlows } from '#web/shared/lib/use-auth-flows.hook';
-import { passkeysSupported } from '#web/shared/lib/webauthn';
+import { safeRedirect } from '#web/shared/lib/navigation/safe-redirect';
+import { useAuthFlows } from '#web/shared/lib/accounts/use-auth-flows.hook';
+import { passkeysSupported } from '#web/shared/lib/accounts/webauthn';
 
 type Mode =
   | { kind: 'pick' }

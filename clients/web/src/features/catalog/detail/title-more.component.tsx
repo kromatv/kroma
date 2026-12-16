@@ -17,8 +17,8 @@ import { useFollow } from '#web/features/catalog/detail/use-follow.hook';
 import { useModuleEntries } from '#web/features/catalog/detail/use-module-entries.hook';
 import { useTitleManage } from '#web/features/catalog/detail/use-title-manage.hook';
 import { useTrailer } from '#web/features/catalog/detail/use-trailer.hook';
-import type { TitleView } from '#web/shared/lib/title-view';
-import { usePlayOnTv } from '#web/shared/ui/play-on-tv.hook';
+import type { TitleView } from '#web/shared/lib/catalog/title-view';
+import { usePlayOnTv } from '#web/shared/ui/cast/play-on-tv.hook';
 
 type Treatments = Parameters<typeof TreatmentsCue>[0]['treatments'];
 

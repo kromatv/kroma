@@ -3,8 +3,8 @@ import { useT } from '@kromatv/ui';
 import { Button, IconButton, Row } from '@kromatv/ui/kit';
 import { entryId, type HomeEntry } from '#web/features/catalog/home/entries';
 import { entryLink } from '#web/features/catalog/home/entry-link';
-import { useMyList } from '#web/shared/lib/mylist';
-import { RouteLink } from '#web/shared/ui/route-link.component';
+import { useMyList } from '#web/shared/lib/providers/mylist';
+import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
 function SaveButton({ id }: Readonly<{ id: SubjectId }>) {
   const t = useT();

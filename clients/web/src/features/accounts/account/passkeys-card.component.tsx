@@ -1,4 +1,4 @@
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 // Passkeys section ("Clés d'accès"): register WebAuthn credentials for
 // passwordless sign-in, list them, and remove them. WebAuthn only works in a
 // secure context (HTTPS or localhost), so on plain-HTTP LAN access the card
@@ -13,7 +13,7 @@ import { useState } from 'react';
 
 import { deviceInfo } from '@kromatv/core';
 
-import { createPasskey, passkeysSupported } from '#web/shared/lib/webauthn';
+import { createPasskey, passkeysSupported } from '#web/shared/lib/accounts/webauthn';
 
 function isCancel(e: unknown): boolean {
   return e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'AbortError');

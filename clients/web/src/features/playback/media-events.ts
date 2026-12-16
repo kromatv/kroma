@@ -2,7 +2,7 @@
 // state/effects that drive these helpers.
 
 import { reachableBufferEnd } from '@kromatv/core';
-import type { MovieView } from '#web/shared/lib/api';
+import type { MovieView } from '#web/shared/lib/connection/api';
 
 export interface MediaEventSetters {
   setCur: (n: number) => void;

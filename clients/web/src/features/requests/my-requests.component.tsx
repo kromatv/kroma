@@ -7,13 +7,13 @@ import { Box, Button, EmptyState, Icon, IconButton, Row, Text } from '@kromatv/u
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { ViewProps } from 'react-native';
-import { apiBase } from '#web/shared/lib/api';
-import { useAuth } from '#web/shared/lib/auth';
+import { apiBase } from '#web/shared/lib/connection/api';
+import { useAuth } from '#web/shared/lib/providers/auth';
 import { requestStatusMeta, seasonsSummary } from '@kromatv/admin';
-import { useKromaClient, useWebRuntime } from '#web/shared/lib/web-runtime';
-import { RequestCard, RequestCardSkeleton } from '#web/shared/ui/request-card.component';
-import { RequestStatusChip } from '#web/shared/ui/request-status-chip.component';
-import { RouteLink } from '#web/shared/ui/route-link.component';
+import { useKromaClient, useWebRuntime } from '#web/shared/lib/providers/web-runtime';
+import { RequestCard, RequestCardSkeleton } from '#web/shared/ui/requests/request-card.component';
+import { RequestStatusChip } from '#web/shared/ui/requests/request-status-chip.component';
+import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
 /** The reader's own requests, as the first tab of the requests page. */
 export function MyRequestsList() {

@@ -11,10 +11,10 @@ import {
   Text,
   useStyles,
 } from '@kromatv/ui/kit';
-import type { MovieCardView } from '#web/shared/lib/api';
-import type { HeroEntry } from '#web/shared/lib/queries';
+import type { MovieCardView } from '#web/shared/lib/connection/api';
+import type { HeroEntry } from '#web/shared/lib/catalog/queries';
 import { Image } from '#web/shared/ui';
-import { RouteLink } from '#web/shared/ui/route-link.component';
+import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
 type HeroBadge = '4K' | 'HDR' | 'H.265';
 

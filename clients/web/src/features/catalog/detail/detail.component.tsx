@@ -27,8 +27,8 @@ import {
   ListButton,
 } from '#web/features/catalog/detail/detail-hero-parts.component';
 import { HeroBackdrop } from '#web/features/catalog/detail/hero-backdrop.component';
-import { wash } from '#web/shared/lib/art-styles';
-import type { QualityTone } from '#web/shared/lib/quality-badges';
+import { wash } from '#web/shared/lib/style/art-styles';
+import type { QualityTone } from '#web/shared/lib/catalog/quality-badges';
 import { Image } from '#web/shared/ui';
 
 export type { SimilarItem } from '#web/features/catalog/detail/detail-rails';
@@ -39,8 +39,8 @@ export {
   langName,
   subString,
 } from '#web/features/catalog/detail/media-labels';
-export type { QualityTone } from '#web/shared/lib/quality-badges';
-export { qualityBadges } from '#web/shared/lib/quality-badges';
+export type { QualityTone } from '#web/shared/lib/catalog/quality-badges';
+export { qualityBadges } from '#web/shared/lib/catalog/quality-badges';
 
 // The text column is an element rather than a <Box>, and a flex column at
 // that: a plain block leaves react-native-web's <Text> at its own `display:

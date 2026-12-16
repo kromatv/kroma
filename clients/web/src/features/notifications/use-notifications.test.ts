@@ -35,15 +35,15 @@ vi.mock('@kromatv/client/events', async (importOriginal) => {
   return { ...(await importOriginal<typeof import('@kromatv/client/events')>()), KromaEvents };
 });
 
-vi.mock('#web/shared/lib/api', () => ({
+vi.mock('#web/shared/lib/connection/api', () => ({
   apiBase: () => BASE_URL,
   kromaClient: () => client,
   toMovieView: (v: unknown) => v,
   toShowView: (v: unknown) => v,
 }));
-vi.mock('#web/shared/lib/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/web-runtime.fixture');
+vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
+  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
+  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
   const { QueryClient } =
     await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query');
   const queryCache = new QueryClient();
@@ -59,8 +59,8 @@ const {
   useUnreadCount,
   useUnseenCount,
 } = await import('#web/features/notifications/use-notifications');
-const { createQueries } = await import('#web/shared/lib/queries');
-const { createWebTestClient } = await import('#web/shared/lib/web-runtime.fixture');
+const { createQueries } = await import('#web/shared/lib/catalog/queries');
+const { createWebTestClient } = await import('#web/shared/lib/providers/web-runtime.fixture');
 const { userQueries } = createQueries(createWebTestClient(client));
 
 installHarness();

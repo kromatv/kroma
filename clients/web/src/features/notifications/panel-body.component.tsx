@@ -19,7 +19,7 @@ import {
   type NotificationFilter,
   unreadView,
 } from '#web/features/notifications/use-notifications';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 const sameMembers = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
   a.size === b.size && [...a].every((id) => b.has(id));

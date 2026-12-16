@@ -1,7 +1,7 @@
 import type { NotificationId } from '@kromatv/client/notifications';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 /**
  * Put rows away and bring them back. Both shelves are refetched once the server

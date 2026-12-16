@@ -26,11 +26,11 @@ vi.mock('@kromatv/client/notifications', () => ({
   enablePush: mocks.enablePush,
   disablePush: mocks.disablePush,
 }));
-vi.mock('#web/shared/lib/push', () => ({
+vi.mock('#web/shared/lib/device/push', () => ({
   pushBlocker: () => mocks.blocker,
   webPush: mocks.push,
 }));
-vi.mock('#web/shared/lib/web-runtime', () => ({
+vi.mock('#web/shared/lib/providers/web-runtime', () => ({
   useWebRuntime: () => ({
     client: mocks.client,
     queries: { userQueries: { pushKey: () => ({ queryKey: ['push-key'], queryFn: mocks.key }) } },

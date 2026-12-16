@@ -6,8 +6,8 @@ import { placeBands } from '#web/features/catalog/browse/browse-bands';
 import { HomeSectionView } from '#web/features/catalog/home/home-sections.component';
 import { SpotlightInset } from '#web/features/catalog/home/spotlight-band.component';
 import type { GridInsert } from '#web/features/catalog/use-grid-inserts.hook';
-import type { WebRuntime } from '#web/shared/lib/create-web-runtime';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 const DAY_MS = 86_400_000;
 const MINUTE_MS = 60_000;

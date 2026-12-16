@@ -20,9 +20,9 @@ import {
   type TrendingPageState,
   useTrendingPage,
 } from '#web/features/requests/use-discover-search.hook';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 import { PageFrame, SkeletonRow } from '#web/shared/ui';
-import { TileGrid } from '#web/shared/ui/tile-grid.component';
+import { TileGrid } from '#web/shared/ui/posters/tile-grid.component';
 
 const KINDS: { value: TmdbKind; labelKey: 'discover.movies' | 'discover.shows' }[] = [
   { value: 'movie', labelKey: 'discover.movies' },

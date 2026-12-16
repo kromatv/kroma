@@ -14,7 +14,7 @@ interface Mocks {
 
 const mocks: Mocks = vi.hoisted(() => ({ activate: vi.fn(), enter: vi.fn(), open: vi.fn() }));
 
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({
     client: { accounts: { kids: { open: mocks.open } } },
     accounts: [],

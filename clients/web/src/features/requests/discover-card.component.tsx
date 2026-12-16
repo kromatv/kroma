@@ -6,16 +6,16 @@ import type { Translate } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { Box, Img, rhythm, Text } from '@kromatv/ui/kit';
 import { type ReactNode, useState } from 'react';
-import { imageUrl } from '#web/shared/lib/api';
-import { useAuth } from '#web/shared/lib/auth';
-import { useMyList } from '#web/shared/lib/mylist';
-import { savedTitleId } from '#web/shared/lib/saved-title-id';
-import { useWatched } from '#web/shared/lib/watched';
-import type { PosterAction } from '#web/shared/ui/poster-action-bar.component';
-import { PosterTile } from '#web/shared/ui/poster-tile.component';
-import { RequestStatusChip } from '#web/shared/ui/request-status-chip.component';
-import { RouteLink } from '#web/shared/ui/route-link.component';
-import { TileCaption } from '#web/shared/ui/tile-caption.component';
+import { imageUrl } from '#web/shared/lib/connection/api';
+import { useAuth } from '#web/shared/lib/providers/auth';
+import { useMyList } from '#web/shared/lib/providers/mylist';
+import { savedTitleId } from '#web/shared/lib/catalog/saved-title-id';
+import { useWatched } from '#web/shared/lib/providers/watched';
+import type { PosterAction } from '#web/shared/ui/posters/poster-action-bar.component';
+import { PosterTile } from '#web/shared/ui/posters/poster-tile.component';
+import { RequestStatusChip } from '#web/shared/ui/requests/request-status-chip.component';
+import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
+import { TileCaption } from '#web/shared/ui/posters/tile-caption.component';
 
 function detailLink(entry: DiscoverEntry, owned: boolean): ReactNode {
   if (owned) {

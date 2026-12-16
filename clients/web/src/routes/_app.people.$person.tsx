@@ -19,9 +19,9 @@ import { type CatalogEntry, CatalogGrid } from '#web/features/catalog/cards.comp
 import { initials } from '#web/features/catalog/detail/detail.component';
 import { PersonProfile } from '#web/features/catalog/person/person-profile.component';
 import { TmdbFilmography } from '#web/features/catalog/person/tmdb-filmography.component';
-import { imageUrl, isAuthed, toMovieView, toShowView } from '#web/shared/lib/api';
-import { wash } from '#web/shared/lib/art-styles';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { imageUrl, isAuthed, toMovieView, toShowView } from '#web/shared/lib/connection/api';
+import { wash } from '#web/shared/lib/style/art-styles';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 import { Image, PageFrame, PageSkeleton } from '#web/shared/ui';
 

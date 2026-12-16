@@ -4,8 +4,8 @@ import { I18nProvider } from '@kromatv/ui';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { WebRuntimeProvider } from '#web/shared/lib/web-runtime';
-import { createWebTestRuntime } from '#web/shared/lib/web-runtime.fixture';
+import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
+import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 import { SessionsCard } from './sessions-card.component';
 
 afterEach(() => {

@@ -9,7 +9,7 @@ import {
 } from '@kromatv/core';
 import { useMemo, useState } from 'react';
 import { getWebEnginePref, type WebEnginePref } from '#web/features/playback/engine-pref';
-import type { MovieView } from '#web/shared/lib/api';
+import type { MovieView } from '#web/shared/lib/connection/api';
 
 function detectWebEnv(): PlayEnv {
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';

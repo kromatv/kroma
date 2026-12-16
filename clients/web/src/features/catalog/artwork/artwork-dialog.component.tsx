@@ -27,7 +27,7 @@ import { TitleDialogHeading } from '#web/features/catalog/title-info/title-dialo
 import type { TitleShown } from '#web/features/catalog/title-info/title-shown';
 import { useArtworkFraming } from '#web/features/catalog/artwork/use-artwork-framing.hook';
 import { type Slots, useChosenArt } from '#web/features/catalog/artwork/use-chosen-art.hook';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 const sDefinition = styles({
   hidden: { display: 'none' },

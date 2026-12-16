@@ -7,10 +7,10 @@ import { ContinueRow } from '#web/features/catalog/home/continue-row.component';
 import { Hero, HeroSkeleton } from '#web/features/catalog/home/featured-hero.component';
 import { HeroCarousel } from '#web/features/catalog/home/hero-carousel.component';
 import { HomeSections, SectionsSkeleton } from '#web/features/catalog/home/home-sections.component';
-import { isAuthed } from '#web/shared/lib/api';
-import { useAuth } from '#web/shared/lib/auth';
-import { useHomeLiveRefresh } from '#web/shared/lib/use-live-refresh.hook';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { isAuthed } from '#web/shared/lib/connection/api';
+import { useAuth } from '#web/shared/lib/providers/auth';
+import { useHomeLiveRefresh } from '#web/shared/lib/events/use-live-refresh.hook';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { PageFrame } from '#web/shared/ui';
 
 export const Route = createFileRoute('/_app/')({

@@ -3,7 +3,7 @@ import type { Permission } from '@kromatv/client/accounts';
 import type { ModuleNav } from '@kromatv/module-sdk';
 import { cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CommandDef } from '#web/shared/lib/command-menu';
+import type { CommandDef } from '#web/shared/lib/commands/command-menu';
 import { NAV_GROUPS } from '@kromatv/admin';
 import { useAdminCommands } from './use-admin-commands.hook';
 
@@ -35,17 +35,17 @@ vi.mock('@tanstack/react-query', async (original) => ({
     data: queryKey[1] === 'updates' ? mocks.updates : mocks.installed,
   }),
 }));
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({ user: mocks.user, client: mocks.client }),
 }));
 vi.mock('#web/modules/module-host-provider.component', () => ({
   useModuleNavAll: () => mocks.moduleNav,
   useRefreshModules: () => vi.fn(),
 }));
-vi.mock('#web/shared/lib/web-runtime', () => ({
+vi.mock('#web/shared/lib/providers/web-runtime', () => ({
   useWebRuntime: () => ({ moduleApi: mocks.moduleApi }),
 }));
-vi.mock('#web/shared/lib/command-menu', () => ({
+vi.mock('#web/shared/lib/commands/command-menu', () => ({
   useCommandQuery: () => mocks.query,
   useCommands: (commands: readonly (CommandDef | false | undefined)[]) => {
     mocks.commands = commands.filter((command) => !!command);

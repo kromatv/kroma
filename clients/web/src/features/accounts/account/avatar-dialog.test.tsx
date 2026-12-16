@@ -9,7 +9,7 @@ import { AvatarDialog } from './avatar-dialog.component';
 
 const auth = vi.hoisted(() => ({ uploadAvatar: vi.fn(), updateUser: vi.fn() }));
 
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({
     client: { accounts: { uploadAvatar: auth.uploadAvatar } },
     updateUser: auth.updateUser,

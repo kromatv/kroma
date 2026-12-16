@@ -23,13 +23,13 @@ import { DiscoverCard } from '#web/features/requests/discover-card.component';
 import type { SearchScope } from '#web/features/requests/discover-search';
 import { NoTitles } from '#web/features/requests/no-titles.component';
 import type { DiscoverSearchState } from '#web/features/requests/use-discover-search.hook';
-import { imageUrl } from '#web/shared/lib/api';
-import { useAuth } from '#web/shared/lib/auth';
+import { imageUrl } from '#web/shared/lib/connection/api';
+import { useAuth } from '#web/shared/lib/providers/auth';
 import { SkeletonRow } from '#web/shared/ui';
-import { Poster } from '#web/shared/ui/poster.component';
-import { EPISODES_ANCHOR } from '#web/shared/lib/show-search';
-import { RouteLink } from '#web/shared/ui/route-link.component';
-import { TileGrid } from '#web/shared/ui/tile-grid.component';
+import { Poster } from '#web/shared/ui/posters/poster.component';
+import { EPISODES_ANCHOR } from '#web/shared/lib/catalog/show-search';
+import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
+import { TileGrid } from '#web/shared/ui/posters/tile-grid.component';
 
 const sDefinition = styles({
   count: { fontVariant: ['tabular-nums'] },

@@ -1,6 +1,6 @@
 import { color } from '@kromatv/ui/kit';
 import { describe, expect, it } from 'vitest';
-import { MODAL_SCRIM, SCRIM_Z } from '#web/shared/ui/page';
+import { MODAL_SCRIM, SCRIM_Z } from '#web/shared/ui/page/page';
 import { FOOTER_RULE, HEADER_RULE, MODAL_BODY, MODAL_LAYER, modalPanel } from './modal-shell';
 
 const read = (style: object, key: string): unknown => Reflect.get(style, key);

@@ -12,7 +12,7 @@ const rematch = vi.hoisted(() => ({
   set: vi.fn(),
 }));
 
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({ client: { media: { rematch } } }),
 }));
 

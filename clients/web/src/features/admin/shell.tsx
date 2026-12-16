@@ -7,10 +7,10 @@ import { AdminMobileTopbar, AdminSidebar } from '#web/features/admin/shell-sideb
 import { useWebAdminPlatform } from '#web/features/admin/use-web-admin-platform.hook';
 import { ADMIN_SCROLLER, ADMIN_SCROLLER_CONTENT } from '#web/features/admin/web-style';
 import { useModuleRegistry } from '#web/modules/module-host-provider.component';
-import { apiBase } from '#web/shared/lib/api';
-import { useAuth } from '#web/shared/lib/auth';
+import { apiBase } from '#web/shared/lib/connection/api';
+import { useAuth } from '#web/shared/lib/providers/auth';
 import { PageFrame } from '#web/shared/ui';
-import { MediaInfoModal } from '#web/shared/ui/media-info-modal.component';
+import { MediaInfoModal } from '#web/shared/ui/media/media-info-modal.component';
 
 export { useAdmin } from '@kromatv/admin';
 export { PageHeader } from '@kromatv/ui/kit';

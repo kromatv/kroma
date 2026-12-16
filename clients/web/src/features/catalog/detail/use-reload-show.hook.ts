@@ -1,7 +1,7 @@
 import { type MediaItem, ShowId } from '@kromatv/client/media';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 /** Waits for a dialog to close, then reloads the show `showId`, so that its page
  * shows what was changed there. */

@@ -8,7 +8,7 @@ import { Box, Section } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
 import { CandidateCard } from '#web/features/catalog/rematch/rematch-card.component';
 import { type CandidateBand, rankCandidates } from '#web/features/catalog/rematch/rematch-ranking';
-import { TileGrid } from '#web/shared/ui/tile-grid.component';
+import { TileGrid } from '#web/shared/ui/posters/tile-grid.component';
 
 const BAND_LABEL: Record<CandidateBand, MessageKey> = {
   likely: 'rematch.groupLikely',

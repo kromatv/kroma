@@ -1,8 +1,8 @@
 import { resumeSeconds } from '@kromatv/core';
 import { useCallback, useEffect, useState } from 'react';
-import type { MovieView } from '#web/shared/lib/api';
-import { useAuth } from '#web/shared/lib/auth';
-import { useWatched } from '#web/shared/lib/watched';
+import type { MovieView } from '#web/shared/lib/connection/api';
+import { useAuth } from '#web/shared/lib/providers/auth';
+import { useWatched } from '#web/shared/lib/providers/watched';
 
 /**
  * Per-user resume + progress persistence for the player. Answers the second the

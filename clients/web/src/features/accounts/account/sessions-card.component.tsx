@@ -4,7 +4,7 @@ import { Button, IconWell, ListRow, Text } from '@kromatv/ui/kit';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { SessionRow } from '#web/features/accounts/account/session-row.component';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 const SHOWN_AT_FIRST = 5;
 

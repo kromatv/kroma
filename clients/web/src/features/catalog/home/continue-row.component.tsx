@@ -1,4 +1,4 @@
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 // "Reprendre la lecture" rail. Unlike the catalogue rails (SSR-loaded, public),
 // this is per-user so it loads client-side once a session is hydrated, then
 // renders resumable items with a progress bar straight to the player.
@@ -8,10 +8,10 @@ import { useT } from '@kromatv/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Suspense } from 'react';
 import { SectionHeading } from '#web/features/catalog/home/section-heading.component';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 import { Poster, PosterRail, RailSkeleton } from '#web/shared/ui';
-import { RouteLink } from '#web/shared/ui/route-link.component';
+import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
 export function ContinueRow() {
   const { user, ready } = useAuth();

@@ -3,7 +3,7 @@ import { pictureFormat } from '@kromatv/core';
 import type { PlayerMeter, PlayerStats } from '@kromatv/ui';
 import { formatTimecode as clock, decimal, formatBytes, type Language } from '@kromatv/ui/intl';
 import type { EngineLiveStats } from '#web/features/playback/engine-stats';
-import type { MovieView } from '#web/shared/lib/api';
+import type { MovieView } from '#web/shared/lib/connection/api';
 
 const READY = ['HAVE_NOTHING', 'HAVE_METADATA', 'HAVE_CURRENT', 'HAVE_FUTURE', 'HAVE_ENOUGH'];
 const NETWORK = ['EMPTY', 'IDLE', 'LOADING', 'NO_SOURCE'];

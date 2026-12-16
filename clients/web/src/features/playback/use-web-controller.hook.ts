@@ -22,9 +22,9 @@ import { useVideoPlayback } from '#web/features/playback/use-video-playback.hook
 import { useVolumeBoost, VOLUME_BOOST_MAX } from '#web/features/playback/use-volume-boost.hook';
 import { useWebSubtitles } from '#web/features/playback/use-web-subtitles.hook';
 import { buildWebStats } from '#web/features/playback/web-stats';
-import type { MovieView } from '#web/shared/lib/api';
-import { useLangPrefs } from '#web/shared/lib/lang-pref.hook';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import type { MovieView } from '#web/shared/lib/connection/api';
+import { useLangPrefs } from '#web/shared/lib/settings/lang-pref.hook';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 function failureCopy(t: Translate, failure: StreamFailure): { error: string; hint: string } {
   if (failure === 'denied') {

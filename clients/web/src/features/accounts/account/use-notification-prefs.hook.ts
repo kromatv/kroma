@@ -1,7 +1,7 @@
 import type { NotificationPrefs, PrefsUpdate } from '@kromatv/client/notifications';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 /** The account's delivery matrix, and `save`, which sends one switch's update and keeps
  *  what the server answers. `enabled: false` asks the server nothing. */

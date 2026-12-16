@@ -3,8 +3,8 @@
 import { decodableVideoCodecs, type EngineDecision } from '@kromatv/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeVideo } from '@kromatv/core/test';
-import type { MovieView } from '#web/shared/lib/api';
-import { createWebTestClient } from '#web/shared/lib/web-runtime.fixture';
+import type { MovieView } from '#web/shared/lib/connection/api';
+import { createWebTestClient } from '#web/shared/lib/providers/web-runtime.fixture';
 import {
   type AttachSourceOptions,
   attachMediaSource as attachOwnedMediaSource,
@@ -75,7 +75,7 @@ const H = vi.hoisted(() => {
   return { hlsMasterUrl, instances, FakeHls, shakaInstances, FakeShaka, installAll };
 });
 
-vi.mock('#web/shared/lib/api', () => ({
+vi.mock('#web/shared/lib/connection/api', () => ({
   kromaClient: () => ({
     media: { hlsMasterUrl: H.hlsMasterUrl, streamUrl: (id: string) => `stream://${id}` },
   }),

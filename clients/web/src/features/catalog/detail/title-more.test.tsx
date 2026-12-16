@@ -7,8 +7,8 @@ import { createInputTestHost } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, it, type Mock, vi } from 'vitest';
-import { mediaItem } from '#web/shared/lib/cast.fixture';
-import { build } from '#web/shared/lib/title-view.fixture';
+import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
+import { build } from '#web/shared/lib/catalog/title-view.fixture';
 import { TitleMore } from './title-more.component';
 import type { ModuleEntry } from './use-module-entries.hook';
 
@@ -32,7 +32,7 @@ vi.mock('#web/features/catalog/detail/use-trailer.hook', () => ({
   useTrailer: () => seen.trailer,
 }));
 vi.mock('#web/features/catalog/detail/use-follow.hook', () => ({ useFollow: () => seen.follow }));
-vi.mock('#web/shared/ui/play-on-tv.hook', () => ({ usePlayOnTv: () => seen.playOnTv }));
+vi.mock('#web/shared/ui/cast/play-on-tv.hook', () => ({ usePlayOnTv: () => seen.playOnTv }));
 vi.mock('#web/features/catalog/detail/use-title-manage.hook', () => ({
   useTitleManage: seen.manage,
 }));

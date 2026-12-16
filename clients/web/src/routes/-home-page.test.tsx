@@ -6,13 +6,13 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import type { ComponentType } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
-import type { HeroEntry } from '#web/shared/lib/queries';
-import { WebRuntimeProvider } from '#web/shared/lib/web-runtime';
-import { createWebTestRuntime } from '#web/shared/lib/web-runtime.fixture';
+import type { HeroEntry } from '#web/shared/lib/catalog/queries';
+import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
+import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 
 const session = vi.hoisted(() => ({ signedIn: true }));
 
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({ ready: true, user: session.signedIn ? { id: 'u1' } : null }),
 }));
 vi.mock('#web/features/catalog/home/featured-hero.component', () => ({

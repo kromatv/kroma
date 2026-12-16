@@ -12,10 +12,10 @@ const client = {
 };
 let permissions: string[] = [];
 
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({ user: { permissions }, client }),
 }));
-vi.mock('#web/shared/lib/web-runtime', () => ({
+vi.mock('#web/shared/lib/providers/web-runtime', () => ({
   useWebRuntime: () => ({
     queries: { userQueries: { missing: () => ({ queryKey: ['missing'] }) } },
   }),
