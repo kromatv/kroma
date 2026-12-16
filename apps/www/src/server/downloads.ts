@@ -17,19 +17,29 @@ export async function rollingReleases(env: Env): Promise<PublishedRelease[]> {
             signal: AbortSignal.timeout(8000),
           },
         );
-        if (res.status === 404) return null;
-        if (!res.ok) throw new Error(`GitHub release ${tag} answered ${res.status}`);
+        if (res.status === 404) {
+          return null;
+        }
+        if (!res.ok) {
+          throw new Error(`GitHub release ${tag} answered ${res.status}`);
+        }
         const reader = res.body?.getReader();
-        if (!reader) throw new Error('GitHub returned no release body');
+        if (!reader) {
+          throw new Error('GitHub returned no release body');
+        }
         const decoder = new TextDecoder();
         let bytes = 0;
         let body = '';
         try {
           for (;;) {
             const { done, value } = await reader.read();
-            if (done) break;
+            if (done) {
+              break;
+            }
             bytes += value.byteLength;
-            if (bytes > MAX_BYTES) throw new Error('GitHub release exceeds size limit');
+            if (bytes > MAX_BYTES) {
+              throw new Error('GitHub release exceeds size limit');
+            }
             body += decoder.decode(value, { stream: true });
           }
           body += decoder.decode();

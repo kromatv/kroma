@@ -107,7 +107,10 @@ describe('confirming a translation from the page', () => {
     const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const confirming = confirmMessage({ scope: null, locale: 'en', key: 'nav.gone' });
 
-    server.answer('kroma:i18n:confirm', { settled: [], refused: 'nav.gone is not a message of core' });
+    server.answer('kroma:i18n:confirm', {
+      settled: [],
+      refused: 'nav.gone is not a message of core',
+    });
     await confirming;
 
     expect(warned).toHaveBeenCalledWith(

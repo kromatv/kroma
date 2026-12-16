@@ -37,7 +37,9 @@ describe('the Lingua page of a message', () => {
   });
 
   it('is none for a module message', () => {
-    expect(linguaLink(LINGUA, { scope: 'tv.kroma.torrents', locale: 'fr', key: 'title' })).toBeNull();
+    expect(
+      linguaLink(LINGUA, { scope: 'tv.kroma.torrents', locale: 'fr', key: 'title' }),
+    ).toBeNull();
   });
 
   it('is none where the repository has no Lingua', () => {

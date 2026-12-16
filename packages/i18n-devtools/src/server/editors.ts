@@ -21,12 +21,18 @@ export function useEditors() {
     setLoading(true);
     setError(false);
     void ask('kroma:i18n:editors', {}).then((answer) => {
-      if (!live) return;
-      if (answer) setEditors(answer.editors);
+      if (!live) {
+        return;
+      }
+      if (answer) {
+        setEditors(answer.editors);
+      }
       setError(answer === null);
       setLoading(false);
     });
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [revision]);
   return { editors, loading, error, refresh };
 }
@@ -36,7 +42,9 @@ export function useEditors() {
  *  that does nothing is worse than one that explains itself. */
 export function openInEditor(file: string, editor: string | null): void {
   void ask('kroma:i18n:open', { file, editor }).then((answer) => {
-    if (answer?.opened) return;
+    if (answer?.opened) {
+      return;
+    }
     console.warn(`[i18n] could not open ${file}. Pick an editor in the i18n panel.`);
   });
 }

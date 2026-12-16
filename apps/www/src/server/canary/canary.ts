@@ -28,7 +28,9 @@ export const LIMIT = { default: 20, max: 50 } as const;
 /** `?limit=`, clamped: the ceiling is what keeps one document from costing fifty calls. */
 export function readLimit(raw: string | null): number {
   const asked = Number.parseInt(raw ?? '', 10);
-  if (Number.isNaN(asked)) return LIMIT.default;
+  if (Number.isNaN(asked)) {
+    return LIMIT.default;
+  }
   return Math.min(Math.max(asked, 1), LIMIT.max);
 }
 
@@ -47,7 +49,9 @@ export function toBuild(
   const files: CanaryFile[] = [];
   for (const artifact of artifacts) {
     const target = classify(artifact.name);
-    if (!target) continue;
+    if (!target) {
+      continue;
+    }
     files.push({
       target,
       label: TARGETS[target].label,
@@ -56,7 +60,9 @@ export function toBuild(
       url: `${origin}/dl/${run.id}/${target}`,
     });
   }
-  if (files.length === 0) return null;
+  if (files.length === 0) {
+    return null;
+  }
   files.sort((a, b) => a.target.localeCompare(b.target));
 
   return {
@@ -81,7 +87,9 @@ export const isTargetId = (value: string): value is TargetId =>
   (TARGET_IDS as readonly string[]).includes(value);
 
 export function readRunId(raw: string): number | null {
-  if (!/^\d{1,19}$/.test(raw)) return null;
+  if (!/^\d{1,19}$/.test(raw)) {
+    return null;
+  }
   const id = Number(raw);
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }

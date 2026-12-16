@@ -494,6 +494,8 @@
     "apps/www/src/routes/download.tsx": 1,
     "apps/www/src/routes/download_.archive.tsx": 1,
     "apps/www/src/routes/support.tsx": 1,
+    "apps/www/src/server/canary/canary.ts": 1,
+    "apps/www/src/server/downloads.ts": 2,
     "apps/www/vite/doc-markdown.ts": 2,
     "apps/www/vite/llms.ts": 1,
     "apps/www/vite/og-card.component.tsx": 1,
@@ -1379,6 +1381,7 @@
     "apps/www/src/components/stats/globe/label-projector.component.tsx": 3,
     "apps/www/src/components/stats/globe/motion.test.ts": 1,
     "apps/www/src/components/stats/globe/motion.ts": 2,
+    "apps/www/src/server/canary/canary.ts": 1,
     "apps/www/vite/doc-markdown.ts": 1,
     "apps/www/worker.ts": 1,
     "clients/bench/mount.tsx": 2,
@@ -1600,6 +1603,7 @@
     "apps/packages/src/lib/api.test.ts": 2,
     "apps/packages/src/lib/catalog.test.ts": 1,
     "apps/packages/src/lib/catalog.ts": 2,
+    "apps/www/src/server/downloads.ts": 1,
     "apps/www/vite/releases.ts": 1,
     "clients/mobile/src/lib/downloads/sidecars.ts": 2,
     "clients/mobile/src/lib/notifications/use-push.test.ts": 1,
@@ -1717,6 +1721,8 @@
     "clients/web/src/modules/module-host-provider.component.tsx": 1,
     "clients/web/src/modules/remotes.ts": 6,
     "clients/web/src/shared/lib/commands/command-menu.tsx": 1,
+    "packages/i18n-devtools/src/server/editors.ts": 1,
+    "packages/i18n-devtools/src/server/status.ts": 1,
     "packages/i18n-tools/src/cli.ts": 2,
     "packages/mail-relay/worker/deliver.ts": 1,
     "packages/mail-relay/worker/mail-relay-worker.ts": 1,
@@ -1907,6 +1913,8 @@
     "packages/i18n-devtools/src/engine/inspector.ts": 3,
     "packages/i18n-devtools/src/panel/devtools.test.tsx": 1,
     "packages/i18n-devtools/src/panel/shortcut.ts": 1,
+    "packages/i18n-devtools/src/server/lingua.test.ts": 1,
+    "packages/i18n-devtools/src/server/lingua.ts": 1,
     "packages/i18n/src/namespaces.ts": 2,
     "packages/i18n/vite/catalogs.test.ts": 1,
     "packages/i18n/vite/catalogs.ts": 1,
@@ -2102,6 +2110,7 @@
   },
   "oxc/no-map-spread": {
     "apps/www/src/routes/download_.archive.tsx": 1,
+    "apps/www/src/server/downloads.ts": 1,
     "clients/mobile/src/app/(app)/(tabs)/_layout.tsx": 1,
     "clients/mobile/src/components/catalogue-screen.component.tsx": 1,
     "clients/mobile/src/lib/session/stores.ts": 1,
@@ -2130,6 +2139,10 @@
     "packages/workbench/src/story-mdx.ts": 1,
     "packages/workbench/src/story-view.test.ts": 1,
     "packages/workspace-tools/src/io/load.ts": 1
+  },
+  "react-compiler/set-state-in-effect": {
+    "packages/i18n-devtools/src/server/editors.ts": 1,
+    "packages/i18n-devtools/src/server/message.ts": 1
   },
   "react-hooks/exhaustive-deps": {
     "clients/mobile/src/app/(app)/notifications.tsx": 1,
@@ -2181,6 +2194,7 @@
     "clients/web/src/features/playback/use-web-subtitles.hook.ts": 1,
     "clients/web/src/features/releases/use-mark-release-seen.hook.ts": 1,
     "clients/web/src/features/requests/my-requests.component.tsx": 1,
+    "packages/i18n-devtools/src/server/editors.ts": 1,
     "packages/ui/src/components/organisms/splash-backdrop/splash-backdrop.component.tsx": 1,
     "packages/ui/src/lib/focus/focus-remote.hook.ts": 1,
     "packages/ui/src/services/direct-connection.hook.ts": 3
@@ -2235,6 +2249,10 @@
   "react/purity": {
     "clients/web/src/features/notifications/notification-time.hook.tsx": 1,
     "clients/web/src/features/requests/my-requests.component.tsx": 1
+  },
+  "react/set-state-in-effect": {
+    "packages/i18n-devtools/src/server/editors.ts": 1,
+    "packages/i18n-devtools/src/server/message.ts": 1
   },
   "sonarjs/cognitive-complexity": {
     "packages/workbench/src/workbench.component.tsx": 1
@@ -2291,6 +2309,7 @@
     "apps/www/src/lib/rich.ts": 1,
     "apps/www/src/lib/theme.ts": 1,
     "apps/www/src/server.test.ts": 2,
+    "apps/www/src/server/canary/canary.ts": 1,
     "apps/www/vite/alerts.test.ts": 1,
     "apps/www/vite/alerts.ts": 1,
     "apps/www/vite/doc-markdown.ts": 2,
@@ -2634,6 +2653,9 @@
     "packages/i18n-devtools/src/panel/drag.test.ts": 4,
     "packages/i18n-devtools/src/panel/drag.ts": 1,
     "packages/i18n-devtools/src/panel/message-editor.test.tsx": 2,
+    "packages/i18n-devtools/src/server/editors.test.ts": 1,
+    "packages/i18n-devtools/src/server/host.test.ts": 1,
+    "packages/i18n-devtools/src/server/host.ts": 2,
     "packages/i18n-devtools/vite/editors.ts": 2,
     "packages/i18n-devtools/vite/index.test.ts": 8,
     "packages/i18n-devtools/vite/serve-catalogs.test.ts": 2,
@@ -3641,6 +3663,9 @@
     "packages/i18n-devtools/src/panel/devtools.test.tsx": 2,
     "packages/i18n-devtools/src/panel/drag.test.ts": 3,
     "packages/i18n-devtools/src/panel/drag.ts": 1,
+    "packages/i18n-devtools/src/server/editors.test.ts": 1,
+    "packages/i18n-devtools/src/server/host.test.ts": 1,
+    "packages/i18n-devtools/src/server/host.ts": 2,
     "packages/i18n-devtools/vite/editors.ts": 2,
     "packages/i18n-devtools/vite/index.test.ts": 8,
     "packages/i18n-devtools/vite/serve-catalogs.test.ts": 2,

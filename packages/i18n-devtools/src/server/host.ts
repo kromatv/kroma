@@ -85,9 +85,13 @@ let next = 0;
 export function openChannel(hot: Channel | null): void {
   forgetWaiting();
   channel = hot;
-  if (!hot) return;
+  if (!hot) {
+    return;
+  }
   hot.on(SAVED, () => {
-    for (const listener of saved) listener();
+    for (const listener of saved) {
+      listener();
+    }
   });
   for (const event of EVENTS) {
     hot.on(event, (answer) => {
@@ -147,7 +151,9 @@ export function onCatalogSaved(listener: () => void): () => void {
  */
 export function ask<K extends keyof Asks>(event: K, payload: object): Promise<Asks[K] | null> {
   const hot = channel;
-  if (!hot) return Promise.resolve(null);
+  if (!hot) {
+    return Promise.resolve(null);
+  }
   const at = next++;
   return new Promise((answer) => {
     const timer = setTimeout(() => settle(at)?.answer(null), TIMEOUT_MS);

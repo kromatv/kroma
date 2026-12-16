@@ -27,7 +27,7 @@ const Artifacts = z.object({
     .array(
       z.object({
         id: z.number().int().positive(),
-        name: z.string().min(1),
+        name: z.string().nonempty(),
         size_in_bytes: z.number().int().nonnegative(),
         expired: z.boolean().default(false),
         expires_at: z.string().nullish(),
@@ -54,7 +54,9 @@ export function headers(env: Env): HeadersInit {
     'user-agent': 'kroma-canary-worker',
     'x-github-api-version': '2022-11-28',
   };
-  if (env.GITHUB_TOKEN) head.authorization = `Bearer ${env.GITHUB_TOKEN}`;
+  if (env.GITHUB_TOKEN) {
+    head.authorization = `Bearer ${env.GITHUB_TOKEN}`;
+  }
   return head;
 }
 
@@ -63,7 +65,9 @@ const get = (env: Env, path: string) =>
 
 async function api(env: Env, path: string): Promise<unknown> {
   const res = await get(env, path);
-  if (!res.ok) throw new Error(`GitHub ${path} answered ${res.status}`);
+  if (!res.ok) {
+    throw new Error(`GitHub ${path} answered ${res.status}`);
+  }
   return res.json();
 }
 
@@ -87,7 +91,9 @@ export async function latestRuns(env: Env, limit: number): Promise<Run[]> {
   const runs = Runs.parse(
     await api(env, `/repos/${repoOf(env)}${LATEST_GREEN_PUSH}&per_page=${limit}`),
   );
-  if (runs.workflow_runs.length === 0) throw new Error('no successful build of main');
+  if (runs.workflow_runs.length === 0) {
+    throw new Error('no successful build of main');
+  }
   return runs.workflow_runs;
 }
 
@@ -99,8 +105,12 @@ export async function latestRuns(env: Env, limit: number): Promise<Run[]> {
  */
 export async function artifactsOf(env: Env, runId: number): Promise<Artifact[] | null> {
   const res = await get(env, `/repos/${repoOf(env)}/actions/runs/${runId}/artifacts?per_page=100`);
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`GitHub artifacts for run ${runId} answered ${res.status}`);
+  if (res.status === 404) {
+    return null;
+  }
+  if (!res.ok) {
+    throw new Error(`GitHub artifacts for run ${runId} answered ${res.status}`);
+  }
   const { artifacts } = Artifacts.parse(await res.json());
   return artifacts.filter((a) => !a.expired);
 }
@@ -139,7 +149,9 @@ export async function versionAt(env: Env, sha: string): Promise<string | null> {
       `https://raw.githubusercontent.com/${repoOf(env)}/${sha}/server/Cargo.toml`,
       { headers: { 'user-agent': 'kroma-canary-worker' } },
     );
-    if (!res.ok) return null;
+    if (!res.ok) {
+      return null;
+    }
     return /^version\s*=\s*"([^"]+)"/m.exec(await res.text())?.[1] ?? null;
   } catch {
     return null;
