@@ -58,7 +58,7 @@ function HeroTitleText({ title }: Readonly<{ title: string }>) {
   const size = { fontSize: set.size, lineHeight: Math.round(set.size * TITLE_LEADING) };
 
   return (
-    <Text lines={2} accessibilityRole="header" style={[s.title, size]}>
+    <Text lines={2} accessibilityRole="header" style={[s.title, size]} onArt>
       {set.text}
     </Text>
   );
@@ -140,11 +140,6 @@ const sDefinition = styles({
   fade: { absolute: true, start: 0, end: 0, bottom: 0 },
   copy: { gap: 8, pb: spacing.sm },
   context: { ...type.caption, color: 'accentText', fontWeight: '700' },
-  title: {
-    ...type.display,
-    textShadowColor: 'bg/85',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 10,
-  },
+  title: { ...type.display },
   logo: { w: '78%', maxW: 360, h: { base: 84, md: 112 } },
 });

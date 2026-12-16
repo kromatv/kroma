@@ -9,7 +9,6 @@ import {
   Box,
   Button,
   classes,
-  color,
   Ground,
   IconButton,
   styles,
@@ -26,7 +25,7 @@ import {
   HeroTitle,
   ListButton,
 } from '#web/features/catalog/detail/detail-hero-parts.component';
-import { HeroBackdrop } from '#web/features/catalog/detail/hero-backdrop.component';
+import { HeroBackdrop, PHONE_COPY_TOP } from '#web/features/catalog/detail/hero-backdrop.component';
 import { wash } from '#web/shared/lib/style/art-styles';
 import type { QualityTone } from '#web/shared/lib/catalog/quality-badges';
 import { Image } from '#web/shared/ui';
@@ -54,8 +53,7 @@ const sDefinition = styles({
     display: 'flex',
     flexDirection: 'column',
     flex: true,
-    maxWidth: 680,
-    textShadow: `0 1px 3px ${color('black/50')}, 0 2px 16px ${color('black/55')}`,
+    maxWidth: 600,
   },
   noCaps: { textTransform: 'none' },
   italic: { fontStyle: 'italic' },
@@ -66,7 +64,7 @@ const subscribeNever = () => () => {};
 const CORNER_LEFT = { base: 16, md: 32 } as const;
 const CORNER_TOP = { base: 16, md: 26 } as const;
 const HERO_GAP = { base: 24, md: 40 } as const;
-const HERO_PAD_TOP = { base: 72, md: 90 } as const;
+const HERO_PAD_TOP = { base: PHONE_COPY_TOP, md: 90 } as const;
 const POSTER_W = { base: 192, lg: 240 } as const;
 
 export interface DetailHeroProps {
@@ -185,7 +183,7 @@ export function DetailHero({
           ) : null}
 
           <div className={classes(s.text)}>
-            <Text variant="overline" color="accent" mb={12} style={s.noCaps}>
+            <Text variant="overline" color="accent" mb={12} style={s.noCaps} onArt>
               {overline}
             </Text>
             <HeroTitle title={title} originalTitle={originalTitle} />
@@ -193,14 +191,16 @@ export function DetailHero({
             <Box row wrap align="center" gap={10} mb={18}>
               {rating ? (
                 <>
-                  <Text variant="label" color="accent">{`${rating.toFixed(1)}★`}</Text>
-                  <Text variant="meta" color="white/40">
+                  <Text variant="label" color="accent" onArt>
+                    {`${rating.toFixed(1)}★`}
+                  </Text>
+                  <Text variant="meta" color="white/56" onArt>
                     ·
                   </Text>
                 </>
               ) : null}
               <AgeRating rating={ageRating} />
-              <Text variant="meta" color="white/72">
+              <Text variant="meta" color="white/72" onArt>
                 {meta}
               </Text>
               {badges.map((b) => (
@@ -214,12 +214,12 @@ export function DetailHero({
             <DirectorsLine directors={directors} />
 
             {tagline ? (
-              <Text variant="meta" color="white/50" mb={12} style={s.italic}>
+              <Text variant="meta" color="white/72" mb={12} style={s.italic} onArt>
                 {tagline}
               </Text>
             ) : null}
             {overview ? (
-              <Text variant="body" color="white/82" mb={22} lines={wide ? undefined : 4}>
+              <Text variant="body" color="white/86" mb={22} lines={wide ? undefined : 4} onArt>
                 {overview}
               </Text>
             ) : null}
@@ -246,7 +246,7 @@ export function DetailHero({
               originalLanguage={originalLanguage}
             />
             {unsupported ? (
-              <Text variant="meta" color="textMuted" mt={14}>
+              <Text variant="meta" color="textMuted" mt={14} onArt>
                 {unsupported}
               </Text>
             ) : null}
