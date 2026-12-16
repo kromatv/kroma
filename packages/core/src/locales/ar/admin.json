@@ -132,7 +132,7 @@
   "admin.indexersSub": "نقاط نهاية Torznab (مثل Jackett وProwlarr) التي يُستعلم منها عن الأعمال المتابَعة والطلبات.",
   "admin.indexersTitle": "المفهرسات",
   "admin.introDetection": "اكتشاف المقدمة وشارة النهاية",
-  "admin.introDetectionHint": "off · chapters (مجاني، من الفصول المضمّنة في الملف) · fingerprint (تحليل صوتي للحلقات وفحص لصورة نهايات الأفلام، عملية ثقيلة: نفّذ مهمة «اكتشاف المقدمة وشارة النهاية»)",
+  "admin.introDetectionHint": "في وضع الفصول، يحدّد الخادم المقدمة وشارة النهاية من فصول الملف دون أي تكلفة. أما وضع البصمة فيحلّل أيضًا صوت الحلقات وصورة نهايات الأفلام: وهو أثقل، وتتولاه مهمة «اكتشاف المقدمة وشارة النهاية».",
   "admin.inviteBy": "أنشأها {name}",
   "admin.inviteDaysLeft": "يتبقى {count} يوم",
   "admin.inviteDaysLeft_few": "يتبقى {count} أيام",

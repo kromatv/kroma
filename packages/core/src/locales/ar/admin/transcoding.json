@@ -2,6 +2,8 @@
   "admin.tcAudioCopy": "الصوت: نسخ مباشر",
   "admin.tcCpu": "المعالج",
   "admin.tcDropped": "المفقودة",
+  "admin.tcEffortQuality": "الجودة",
+  "admin.tcEffortRealtime": "الوقت الفعلي",
   "admin.tcFps": "إطار/ث",
   "admin.tcNone": "لا يجري أي تحويل للترميز.",
   "admin.tcOnTheCpu": "على المعالج",

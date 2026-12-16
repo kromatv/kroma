@@ -130,7 +130,7 @@ function press(name: string | RegExp) {
 }
 
 async function editingSchedule() {
-  tap(await screen.findByText('0 4 * * *'));
+  tap(await screen.findByText('Every day at 04:00 AM'));
   return screen.findByText('Edit schedule');
 }
 
@@ -233,7 +233,7 @@ describe('the schedule of a job', () => {
     tasks();
     await editingSchedule();
 
-    tap(screen.getByText('@hourly'));
+    tap(screen.getByText('Every hour'));
     expect(screen.getByDisplayValue('0 * * * *')).toBeTruthy();
 
     tap(screen.getAllByText('Manual').at(-1));
@@ -242,7 +242,7 @@ describe('the schedule of a job', () => {
 
   it('offers the default back once the job runs on another schedule', async () => {
     tasks({ jobs: [job('library.scan', { schedule: '0 5 * * *', customized: true })] });
-    tap(await screen.findByText('0 5 * * *'));
+    tap(await screen.findByText('Every day at 05:00 AM'));
     await screen.findByText('Edit schedule');
 
     press('Reset');
