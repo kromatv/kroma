@@ -1,4 +1,6 @@
 import { hasPermission } from '@kromatv/client/accounts';
+import type { Translate } from '@kromatv/i18n';
+import type { ReactElement } from 'react';
 import {
   type ModuleNav,
   resolveModuleIcon,
@@ -65,40 +67,43 @@ interface MenuGroupProps {
   chevron: boolean;
 }
 
-function MenuGroup({ items, modules, chevron }: Readonly<MenuGroupProps>) {
+function menuRows({ items, modules, chevron }: MenuGroupProps, t: Translate): ReactElement[] {
+  return [
+    ...items.map((item) => (
+      <MenuRow
+        key={item.to}
+        target={{ to: item.to }}
+        exact={item.exact}
+        icon={item.icon}
+        label={t(item.labelKey)}
+        chevron={chevron}
+      />
+    )),
+    ...modules.map((page) => (
+      <MenuRow
+        key={`${page.moduleId}:${page.to}`}
+        target={modulePageTarget(page)}
+        icon={resolveModuleIcon(page.icon)}
+        label={page.label}
+        chevron={chevron}
+      />
+    )),
+  ];
+}
+
+function MenuGroup(group: Readonly<MenuGroupProps>) {
   const t = useT();
-  return (
-    <ListRow.Group>
-      {items.map((item) => (
-        <MenuRow
-          key={item.to}
-          target={{ to: item.to }}
-          exact={item.exact}
-          icon={item.icon}
-          label={t(item.labelKey)}
-          chevron={chevron}
-        />
-      ))}
-      {modules.map((page) => (
-        <MenuRow
-          key={`${page.moduleId}:${page.to}`}
-          target={modulePageTarget(page)}
-          icon={resolveModuleIcon(page.icon)}
-          label={page.label}
-          chevron={chevron}
-        />
-      ))}
-    </ListRow.Group>
-  );
+  return <ListRow.Group>{menuRows(group, t)}</ListRow.Group>;
 }
 
 function MenuSection({ title, ...group }: Readonly<MenuGroupProps & { title: string }>) {
+  const t = useT();
   return (
     <Section.Root>
       <Section.Header>
         <Section.Title>{title}</Section.Title>
       </Section.Header>
-      <MenuGroup {...group} />
+      <ListRow.Group>{menuRows(group, t)}</ListRow.Group>
     </Section.Root>
   );
 }

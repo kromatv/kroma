@@ -5,7 +5,10 @@ import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Chip } from '#ui/components/atoms/chip';
 import { Text } from '#ui/components/atoms/text';
-import { onScreen } from '#ui/testing';
+import { ListRow } from '#ui/components/molecules/list-row';
+import { CONTROL } from '#ui/lib/field/field-shell';
+import { MEMBER_INSET } from '#ui/lib/focus-ring/ring-scope';
+import { declared, onScreen } from '#ui/testing';
 import { Section } from './section.component';
 
 const render = (ui: ReactElement) => renderRaw(onScreen(ui));
@@ -65,6 +68,91 @@ describe('the rule', () => {
     );
     expect(hairlines(container)).toHaveLength(0);
     expect(screen.getByText('First line')).toBeTruthy();
+  });
+});
+
+const band = (icon?: 'server') => (
+  <Section.Root>
+    <Section.Header>
+      <Section.Title>Server</Section.Title>
+    </Section.Header>
+    <ListRow.Group size="md">
+      <ListRow.Root icon={icon}>
+        <ListRow.Label>Name</ListRow.Label>
+      </ListRow.Root>
+    </ListRow.Group>
+    <Section.Footer>How the server shows on your devices</Section.Footer>
+  </Section.Root>
+);
+
+const Rows = () => (
+  <ListRow.Group>
+    <ListRow.Root>
+      <ListRow.Label>Name</ListRow.Label>
+    </ListRow.Root>
+  </ListRow.Group>
+);
+
+function titleLine(): HTMLElement {
+  const line = screen.getByRole('heading', { name: 'Server' }).parentElement;
+  if (line === null) {
+    throw new Error('the title has no line');
+  }
+  return line;
+}
+
+describe('a band of rows', () => {
+  it('draws no rule over the card, whose edge already sets it apart', () => {
+    const { container } = render(band());
+
+    expect(hairlines(container)).toHaveLength(0);
+  });
+
+  it('lines its title and its note up with the text of the rows', () => {
+    render(band());
+    const inset = `${1 + MEMBER_INSET + CONTROL.md.px}px`;
+
+    const note = screen.getByText('How the server shows on your devices');
+
+    expect(declared(titleLine(), 'paddingLeft')).toBe(inset);
+    expect(declared(note, 'paddingLeft')).toBe(inset);
+  });
+
+  it('is not one when the group is drawn by a component of the caller', () => {
+    const { container } = render(
+      <Section.Root>
+        <Section.Header>
+          <Section.Title>Server</Section.Title>
+        </Section.Header>
+        <Rows />
+      </Section.Root>,
+    );
+
+    expect(hairlines(container)).toHaveLength(1);
+  });
+
+  it('keeps its rule when the group shares the band with something else', () => {
+    const { container } = render(
+      <Section.Root>
+        <Section.Header>
+          <Section.Title>Server</Section.Title>
+        </Section.Header>
+        <ListRow.Group>
+          <ListRow.Root>
+            <ListRow.Label>Name</ListRow.Label>
+          </ListRow.Root>
+        </ListRow.Group>
+        <Text>More</Text>
+      </Section.Root>,
+    );
+
+    expect(hairlines(container)).toHaveLength(1);
+  });
+
+  it('lines its title up with the icons of rows that lead with one', () => {
+    render(band('server'));
+
+    expect(declared(titleLine(), 'paddingLeft')).toBe(`${1 + MEMBER_INSET + CONTROL.md.py}px`);
   });
 });
 
