@@ -1,5 +1,6 @@
 import { basename } from 'node:path';
 import type { LogLine } from '../../shared/run';
+import { transferProgress } from '../../shared/transfer-progress';
 import type { InstallContext } from '../platform';
 import { duidOf } from './duid';
 import { belowPackageFloor, installFailure, refusedChain } from './install-failure';
@@ -28,7 +29,7 @@ export async function installOverSdb(
       packageId: tizenPackage.packageId,
       type: tizenPackage.type,
       log,
-      onProgress: progress(basename(artifact), log),
+      onProgress: transferProgress(`pushing ${basename(artifact)}`, log),
     });
     if (result.verdict !== 'success') {
       const duid = refusedChain(result.output) ? await duidOf(device) : null;
@@ -62,16 +63,4 @@ async function start(device: SdbDevice, appId: string, log: LogLine): Promise<vo
   if (started.verdict === 'failure') {
     log(`KROMA is installed, but the set did not start it: open it from Apps (${started.output})`);
   }
-}
-
-function progress(name: string, log: LogLine): (sent: number, total: number) => void {
-  let reported = 0;
-  return (sent, total) => {
-    const percent = total > 0 ? Math.floor((sent / total) * 100) : 0;
-    if (percent < reported + 20) {
-      return;
-    }
-    reported = percent;
-    log(`pushing ${name}, ${percent}%`);
-  };
 }

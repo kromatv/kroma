@@ -8,12 +8,12 @@
 // transport, token } -> { grant, expiresAt } POST /v1/push { grant, notification } -> {
 // delivered } | 410 gone GET /health -> which transports are armed
 
-import { zValidator } from '@hono/zod-validator';
+import { jsonBody } from '@kromatv/relay-grant';
 import { Hono } from 'hono';
 import * as apns from './apns';
 import * as fcm from './fcm';
 import { deviceKey, GRANT_TTL_SECS, open, seal } from './grant';
-import { type Delivery, firstIssue, GrantRequest, PushRequest } from './schemas';
+import { type Delivery, GrantRequest, PushRequest } from './schemas';
 
 /** The rate-limit binding's shape. Declared locally rather than pulled from
  * `@cloudflare/workers-types`, which this repo does not install; same approach
@@ -59,7 +59,7 @@ app.notFound((c) => c.json({ error: 'not found' }, 404));
 // Refuse an oversized body before anything reads it: not zod's job and not
 // Hono's, since a schema cannot reject bytes it has not parsed, and buffering
 // an unbounded body to discover it was junk is exactly the work an attacker
-// would like the relay to do. Runs before `zValidator`.
+// would like the relay to do. Runs before `jsonBody`.
 app.use('/v1/*', async (c, next) => {
   if (c.req.method === 'GET' || c.req.method === 'HEAD') {
     return next();
@@ -82,15 +82,6 @@ app.use('/v1/*', async (c, next) => {
   }
   await next();
 });
-
-// Shared shape for a zod rejection: name the field, never echo the payload.
-const validate = <T extends typeof GrantRequest | typeof PushRequest>(schema: T) =>
-  zValidator('json', schema, (result, c) => {
-    if (!result.success) {
-      return c.json({ error: firstIssue(result.error) }, 400);
-    }
-    return undefined;
-  });
 
 function appleConfig(env: Env): apns.AppleConfig | null {
   if (!env.APNS_KEY_P8 || !env.APNS_KEY_ID || !env.APNS_TEAM_ID) {
@@ -120,7 +111,7 @@ app.get('/health', (c) =>
 // caller already holds, and holding it already means being able to receive
 // that device's notifications. The rate limit is therefore about cost, not
 // authorisation.
-app.post('/v1/grant', validate(GrantRequest), async (c) => {
+app.post('/v1/grant', jsonBody(GrantRequest), async (c) => {
   const ip = c.req.header('cf-connecting-ip') ?? 'unknown';
   const { success } = await c.env.MINT_LIMIT.limit({ key: ip });
   if (!success) {
@@ -137,7 +128,7 @@ app.post('/v1/grant', validate(GrantRequest), async (c) => {
 // authorisation: opening it proves the relay minted it, and what comes out
 // names the one device it may reach. A caller cannot widen that, read it, or
 // forge another.
-app.post('/v1/push', validate(PushRequest), async (c) => {
+app.post('/v1/push', jsonBody(PushRequest), async (c) => {
   const nowSecs = Math.floor(Date.now() / 1000);
   const { grant, notification } = c.req.valid('json');
 

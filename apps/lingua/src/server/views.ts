@@ -1,9 +1,9 @@
+import { notesFor } from '@kromatv/i18n-tools/notes-for';
+import { baseOf, folderFileOf, merged, type Source } from '@kromatv/i18n-tools/source';
 import type { Messages } from '#site/core/catalog';
 import { check } from '#site/core/checks';
-import { notesFor } from '#site/core/notes';
 import { stableLocales } from '#site/core/policy';
 import { localeFiles } from '#site/core/shelf';
-import { baseOf, fileOf, merged, type Source } from '#site/core/source';
 import { languageOf } from '#site/lib/language';
 import type {
   HomeView,
@@ -48,7 +48,9 @@ function summaryOf({ project, workspace, error }: Opened): ProjectSummary {
 
 function draftsIn(work: Work, source: Source, file: string): number {
   const edits = work.edits.filter((e) => e.file === file && !e.proposed).length;
-  return edits + work.confirms.filter((c) => !c.proposed && fileOf(source, c.key) === file).length;
+  return (
+    edits + work.confirms.filter((c) => !c.proposed && folderFileOf(source, c.key) === file).length
+  );
 }
 
 async function offered(store: Store, id: string, viewer: User | null) {

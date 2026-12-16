@@ -22,7 +22,8 @@ import {
   lockName,
   readFiles,
 } from './set.ts';
-import { fileOf, inspectLocale, type LocaleStatus, readSource, type Source } from './status.ts';
+import type { Source } from './source.ts';
+import { fileOf, inspectLocale, type LocaleStatus, readSource } from './status.ts';
 
 /** Something the check refuses, and where. */
 export interface Problem {

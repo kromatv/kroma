@@ -94,6 +94,15 @@ describe('what the app says it renders', () => {
 
     expect(overridesRevision()).toBeGreaterThan(before);
   });
+
+  it('keeps its revision when the override it already holds is installed again', () => {
+    installLocaleOverride('en');
+    const before = overridesRevision();
+
+    installLocaleOverride('en');
+
+    expect(overridesRevision()).toBe(before);
+  });
 });
 
 describe('a message an inspector watches', () => {

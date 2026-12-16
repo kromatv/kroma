@@ -1,19 +1,12 @@
 import { type GapLayout, type Gaps, NO_GAPS } from './gap-layout';
 import { GAP_MARKER } from './gap-marker';
+import { readableRules } from './readable-rules';
 
 const MARKED = new RegExp(String.raw`\.([\w-]+)\[${GAP_MARKER}="([^"|]*)\|([^"]*)"\]`, 'g');
 
-function rulesOf(sheet: CSSStyleSheet): CSSRule[] {
-  try {
-    return Array.from(sheet.cssRules);
-  } catch {
-    return [];
-  }
-}
-
 function markedClasses(sheets: readonly CSSStyleSheet[]): Map<string, Gaps> {
   const classes = new Map<string, Gaps>();
-  for (const rule of sheets.flatMap(rulesOf)) {
+  for (const rule of sheets.flatMap(readableRules)) {
     const selector = rule instanceof CSSStyleRule ? rule.selectorText : '';
     MARKED.lastIndex = 0;
     for (let found = MARKED.exec(selector); found; found = MARKED.exec(selector)) {
@@ -34,7 +27,7 @@ function gapClasses(sheets: () => readonly CSSStyleSheet[]) {
   let selector = '';
   return () => {
     const now = sheets();
-    const count = now.map((sheet) => rulesOf(sheet).length).join(',');
+    const count = now.map((sheet) => readableRules(sheet).length).join(',');
     const changed = count !== counted;
     if (changed) {
       counted = count;

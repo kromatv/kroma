@@ -1,3 +1,5 @@
+import { payloadChecksum } from '../../../shared/payload-checksum';
+
 export const SDB_COMMAND = {
   CNXN: 0x4e584e43,
   OPEN: 0x4e45504f,
@@ -29,21 +31,13 @@ export function commandName(command: number): string {
   return NAMES.get(command) ?? `0x${command.toString(16).padStart(8, '0')}`;
 }
 
-export function checksum(data: Buffer): number {
-  let total = 0;
-  for (const byte of data) {
-    total = (total + byte) >>> 0;
-  }
-  return total;
-}
-
 export function encodePacket({ command, arg0, arg1, data }: SdbPacket): Buffer {
   const header = Buffer.alloc(HEADER_BYTES);
   header.writeUInt32LE(command >>> 0, 0);
   header.writeUInt32LE(arg0 >>> 0, 4);
   header.writeUInt32LE(arg1 >>> 0, 8);
   header.writeUInt32LE(data.length, 12);
-  header.writeUInt32LE(checksum(data), 16);
+  header.writeUInt32LE(payloadChecksum(data), 16);
   header.writeUInt32LE((command ^ 0xffffffff) >>> 0, 20);
   return data.length === 0 ? header : Buffer.concat([header, data]);
 }
@@ -98,7 +92,7 @@ export class PacketReader {
       }
 
       const data = this.buffer.subarray(HEADER_BYTES, HEADER_BYTES + header.length);
-      if (checksum(data) !== header.checksum) {
+      if (payloadChecksum(data) !== header.checksum) {
         throw new Error('sdb: payload checksum mismatch');
       }
       this.buffer = this.buffer.subarray(HEADER_BYTES + header.length);

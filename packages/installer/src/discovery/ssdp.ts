@@ -1,4 +1,5 @@
 import { createSocket } from 'node:dgram';
+import { pause } from './pause';
 
 const SSDP_MULTICAST_GROUP = '239.255.255.250';
 const SSDP_PORT = 1900;
@@ -74,19 +75,7 @@ export async function ssdpSearch(
     socket.send(probe, SSDP_PORT, SSDP_MULTICAST_GROUP);
   }
 
-  await listenFor(durationMs, signal);
+  await pause(durationMs, signal);
   close();
   return [...replies.values()];
-}
-
-function listenFor(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    const done = () => {
-      clearTimeout(timer);
-      signal?.removeEventListener('abort', done);
-      resolve();
-    };
-    const timer = setTimeout(done, ms);
-    signal?.addEventListener('abort', done, { once: true });
-  });
 }

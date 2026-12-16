@@ -18,6 +18,7 @@
     "migrate:local": "wrangler d1 migrations apply kroma-stats --local --config worker/wrangler.jsonc"
   },
   "dependencies": {
+    "@kromatv/relay-grant": "workspace:*",
     "hono": "^4.13.18",
     "zod": "^4.6.7"
   },

@@ -1,3 +1,5 @@
+import { payloadChecksum } from '../../../shared/payload-checksum';
+
 export const A_CNXN = 0x4e584e43;
 export const A_AUTH = 0x48545541;
 export const A_OPEN = 0x4e45504f;
@@ -25,14 +27,6 @@ export interface Packet {
   payload: Buffer;
 }
 
-function checksum(payload: Buffer): number {
-  let sum = 0;
-  for (const byte of payload) {
-    sum = (sum + byte) >>> 0;
-  }
-  return sum;
-}
-
 /** One adb message: the six little-endian words of its header, then its payload. */
 export function encodePacket({ command, arg0, arg1, payload }: Packet): Buffer {
   const header = Buffer.alloc(HEADER_BYTES);
@@ -40,7 +34,7 @@ export function encodePacket({ command, arg0, arg1, payload }: Packet): Buffer {
   header.writeUInt32LE(arg0 >>> 0, 4);
   header.writeUInt32LE(arg1 >>> 0, 8);
   header.writeUInt32LE(payload.length, 12);
-  header.writeUInt32LE(checksum(payload), 16);
+  header.writeUInt32LE(payloadChecksum(payload), 16);
   header.writeUInt32LE((command ^ 0xffffffff) >>> 0, 20);
   return Buffer.concat([header, payload]);
 }

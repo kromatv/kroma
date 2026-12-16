@@ -24,3 +24,13 @@ export function fromB64url(s: string): Uint8Array<ArrayBuffer> {
   }
   return bytes;
 }
+
+/** `fromB64url` for text from an unauthenticated caller: `null` where it would throw, so a
+ *  malformed value is answered as a refusal rather than logged as an error. */
+export function fromB64urlOrNull(s: string): Uint8Array<ArrayBuffer> | null {
+  try {
+    return fromB64url(s);
+  } catch {
+    return null;
+  }
+}

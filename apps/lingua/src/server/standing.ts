@@ -1,9 +1,9 @@
 import { stageOf } from '@kromatv/i18n/model';
+import { baseOf, merged, type Source } from '@kromatv/i18n-tools/source';
 import type { Messages } from '#site/core/catalog';
 import { inspect, type Standing } from '#site/core/lock';
 import { type Row, rowsFor } from '#site/core/rows';
 import { localeFiles, lockOn } from '#site/core/shelf';
-import { baseOf, merged, type Source } from '#site/core/source';
 import type { Language, LocaleSummary, Progress, RowState, StateCounts } from '#site/lib/views';
 import type { Reading, Workspace } from './workspace';
 

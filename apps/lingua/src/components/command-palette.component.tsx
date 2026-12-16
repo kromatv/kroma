@@ -1,25 +1,14 @@
 import { useBreakpoint } from '@kromatv/ui/kit';
 import { Box, Row } from '@kromatv/ui/kit/atoms/box';
 import { Kbd } from '@kromatv/ui/kit/atoms/kbd';
-import { Text } from '@kromatv/ui/kit/atoms/text';
 import { Command, type CommandItem } from '@kromatv/ui/kit/organisms/command';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
+import { KeyHint } from '#site/components/key-hint.component';
 import type { CommandRegistry, LinguaCommand } from '#site/lib/command-registry';
 import { usePaletteCommands } from '#site/lib/use-palette-commands.hook';
 
 function itemOf({ run: _run, ...command }: LinguaCommand): CommandItem {
   return { ...command, actions: [{ id: 'run', label: command.verb ?? 'Open' }] };
-}
-
-function Hint({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
-  return (
-    <Row gap={3} align="center">
-      {children}
-      <Text variant="meta" color="textDim" ms={3}>
-        {label}
-      </Text>
-    </Row>
-  );
 }
 
 function Footer() {
@@ -28,13 +17,13 @@ function Footer() {
     <Command.Footer>
       {wide ? (
         <Row gap={14} align="center">
-          <Hint label="move">
+          <KeyHint label="move" labelGap={3}>
             <Kbd icon="arrow-up" />
             <Kbd icon="arrow-down" />
-          </Hint>
-          <Hint label="close">
+          </KeyHint>
+          <KeyHint label="close" labelGap={3}>
             <Kbd>esc</Kbd>
-          </Hint>
+          </KeyHint>
         </Row>
       ) : null}
       <Box flex />

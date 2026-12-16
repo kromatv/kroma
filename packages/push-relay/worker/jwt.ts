@@ -29,24 +29,19 @@ function pemBody(pem: string): Uint8Array<ArrayBuffer> {
  * caches in `apns.ts` / `fcm.ts`.
  */
 export function importEs256(p8: string): Promise<CryptoKey> {
-  return crypto.subtle.importKey(
-    'pkcs8',
-    pemBody(p8),
-    { name: 'ECDSA', namedCurve: 'P-256' },
-    false,
-    ['sign'],
-  );
+  return importSigningKey(p8, { name: 'ECDSA', namedCurve: 'P-256' });
 }
 
 /** Import a Google service account's RSA private key. */
 export function importRs256(pem: string): Promise<CryptoKey> {
-  return crypto.subtle.importKey(
-    'pkcs8',
-    pemBody(pem),
-    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
+  return importSigningKey(pem, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' });
+}
+
+function importSigningKey(
+  pem: string,
+  algorithm: EcKeyImportParams | RsaHashedImportParams,
+): Promise<CryptoKey> {
+  return crypto.subtle.importKey('pkcs8', pemBody(pem), algorithm, false, ['sign']);
 }
 
 /** Sign `{header, claims}` into a compact JWT. */

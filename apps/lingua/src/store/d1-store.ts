@@ -1,4 +1,4 @@
-import { file, ids, maybe, project, user } from './d1-records';
+import { file, ids, project, user } from './d1-records';
 import { D1WorkStore } from './d1-work-store';
 import type { BranchHead, Checked, FileRow, Project, Store, Synced, Tracked, User } from './store';
 
@@ -12,20 +12,22 @@ const UPSERT_PROJECT = `INSERT INTO projects (id, branch, pinned) VALUES (?1, ?2
     etag = CASE WHEN branch = excluded.branch THEN etag END,
     branch_sha = CASE WHEN branch = excluded.branch THEN branch_sha END`;
 
+const CLAIM_SYNC = `UPDATE projects SET syncing_until = ?3
+  WHERE id = ?1 AND (syncing_until IS NULL OR syncing_until <= ?2) RETURNING *`;
+
+const SESSION_USER = `SELECT u.id, u.login, u.name, u.avatar_url FROM sessions s JOIN users u ON u.id = s.user_id
+  WHERE s.hash = ?1 AND s.expires_at > ?2`;
+
 const BATCH = 50;
 
 /** The store over a D1 database migrated by `migrations/`. */
 export class D1Store extends D1WorkStore implements Store {
-  async projects(): Promise<Project[]> {
-    const { results } = await this.db.prepare('SELECT * FROM projects ORDER BY id').all();
-    return results.map(project);
+  projects(): Promise<Project[]> {
+    return this.allRows('SELECT * FROM projects ORDER BY id', [], project);
   }
 
-  async project(id: string): Promise<Project | null> {
-    return maybe(
-      await this.db.prepare('SELECT * FROM projects WHERE id = ?1').bind(id).first(),
-      project,
-    );
+  project(id: string): Promise<Project | null> {
+    return this.firstRow('SELECT * FROM projects WHERE id = ?1', [id], project);
   }
 
   async upsertProject(t: Tracked): Promise<void> {
@@ -69,15 +71,8 @@ export class D1Store extends D1WorkStore implements Store {
       .run();
   }
 
-  async claimSync(id: string, now: number, until: number): Promise<Project | null> {
-    const row = await this.db
-      .prepare(
-        `UPDATE projects SET syncing_until = ?3
-         WHERE id = ?1 AND (syncing_until IS NULL OR syncing_until <= ?2) RETURNING *`,
-      )
-      .bind(id, now, until)
-      .first();
-    return maybe(row, project);
+  claimSync(id: string, now: number, until: number): Promise<Project | null> {
+    return this.firstRow(CLAIM_SYNC, [id, now, until], project);
   }
 
   async endSync(id: string, checked: Checked): Promise<void> {
@@ -95,13 +90,11 @@ export class D1Store extends D1WorkStore implements Store {
     }
     const placeholders = (locales ?? []).map((_, i) => `?${i + 2}`).join(', ');
     const filter = locales ? ` AND locale IN (${placeholders})` : '';
-    const { results } = await this.db
-      .prepare(
-        `SELECT path, kind, locale, file, blob_sha, body FROM files WHERE project = ?1${filter}`,
-      )
-      .bind(projectId, ...(locales ?? []))
-      .all();
-    return results.map(file);
+    return this.allRows(
+      `SELECT path, kind, locale, file, blob_sha, body FROM files WHERE project = ?1${filter}`,
+      [projectId, ...(locales ?? [])],
+      file,
+    );
   }
 
   async replaceFiles(
@@ -147,15 +140,8 @@ export class D1Store extends D1WorkStore implements Store {
     ]);
   }
 
-  async sessionUser(hash: string, now: number): Promise<User | null> {
-    const row = await this.db
-      .prepare(
-        `SELECT u.id, u.login, u.name, u.avatar_url FROM sessions s JOIN users u ON u.id = s.user_id
-         WHERE s.hash = ?1 AND s.expires_at > ?2`,
-      )
-      .bind(hash, now)
-      .first();
-    return maybe(row, user);
+  sessionUser(hash: string, now: number): Promise<User | null> {
+    return this.firstRow(SESSION_USER, [hash, now], user);
   }
 
   async deleteSession(hash: string): Promise<void> {

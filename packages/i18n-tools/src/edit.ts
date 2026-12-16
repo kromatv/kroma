@@ -1,4 +1,4 @@
-import { labelKey, namespaceOf, namespaceOfFile, stageOf, variantOf } from '@kromatv/i18n/model';
+import { labelKey, namespaceOf, namespaceOfFile, stageOf } from '@kromatv/i18n/model';
 import { type Lock, writeLock } from './lock.ts';
 import {
   type CatalogSet,
@@ -10,7 +10,9 @@ import {
   startLocale,
   writeCatalog,
 } from './set.ts';
-import { fileOf, inspectLocale, readSource, type Source } from './status.ts';
+import { languageName } from './language-name.ts';
+import { baseOf, inSourceOrder, inserted, type Source } from './source.ts';
+import { fileOf, inspectLocale, readSource } from './status.ts';
 
 function translations(set: CatalogSet, source: Source): string[] {
   return localesOf(set).filter((locale) => locale !== source.locale && isLocaleTag(locale));
@@ -30,7 +32,7 @@ export function mirror(set: CatalogSet, source: Source, locale: string): string[
   let moved = false;
   for (const [file, catalog] of files) {
     for (const [key, text] of Object.entries(catalog)) {
-      const home = source.bases.has(key) || baseOf(key, source) ? fileOf(set, source, key) : file;
+      const home = source.bases.has(key) || baseOf(source, key) ? fileOf(set, source, key) : file;
       if (home !== file) {
         moved = true;
       }
@@ -107,35 +109,6 @@ export function move(set: CatalogSet, prefix: string, file: string): string[] {
   return moving;
 }
 
-/** The message of the source language `key` spells: itself, or the base it
- *  is a plural variant of. `null` for a key that is no message. */
-export function baseOf(key: string, source: Source): string | null {
-  if (source.bases.has(key)) {
-    return key;
-  }
-  return variantOf(key, source.bases)?.base ?? null;
-}
-
-// A translation follows the order its source is written in, so a diff between
-// two languages lines up. A variant only the translation has sits by its base.
-function inSourceOrder(catalog: Record<string, string>, source: Source): Record<string, string> {
-  const rank = new Map(Object.keys(source.catalog).map((key, at) => [key, at]));
-  const place = (key: string): [number, number] => {
-    const own = rank.get(key);
-    if (own !== undefined) {
-      return [own, 0];
-    }
-    const base = baseOf(key, source) ?? key;
-    return [rank.get(base) ?? rank.get(`${base}_other`) ?? rank.size, 1];
-  };
-  const keys = Object.keys(catalog).sort((a, b) => {
-    const [at, after] = place(a);
-    const [other, otherAfter] = place(b);
-    return at - other || after - otherAfter || (a < b ? -1 : 1);
-  });
-  return Object.fromEntries(keys.map((key) => [key, catalog[key] as string]));
-}
-
 export interface Filled {
   readonly written: string[];
   /** Keys that are no message of the source language, left out. */
@@ -158,7 +131,7 @@ export function fill(
   const written: string[] = [];
   const rejected: string[] = [];
   for (const [key, text] of Object.entries(entries)) {
-    if (baseOf(key, source) === null) {
+    if (baseOf(source, key) === null) {
       rejected.push(key);
       continue;
     }
@@ -199,25 +172,13 @@ export function markMachine(set: CatalogSet, locale: string, keys: readonly stri
   const source = readSource(set);
   const lock: Lock = new Map(inspectLocale(set, source, locale).nextLock);
   for (const key of keys) {
-    const message = baseOf(key, source);
+    const message = baseOf(source, key);
     const entry = message === null ? undefined : lock.get(message);
     if (message !== null && entry) {
       lock.set(message, { ...entry, machine: true });
     }
   }
   writeLock(lockPath(set, locale), lock);
-}
-
-function nameOf(language: string, inLocale: string): string | null {
-  try {
-    const name = new Intl.DisplayNames([inLocale], { type: 'language' }).of(language);
-    if (!name || name === language) {
-      return null;
-    }
-    return name.charAt(0).toLocaleUpperCase(inLocale) + name.slice(1);
-  } catch {
-    return null;
-  }
 }
 
 export interface Added {
@@ -243,16 +204,21 @@ export function addLocale(set: CatalogSet, locale: string, name?: string): Added
   }
   if (readSource(set).catalog[labelKey(set.project.source)] === undefined) {
     startLocale(set, locale);
-    return { locale, name: name ?? nameOf(locale, locale) ?? locale, named: [] };
+    return { locale, name: name ?? languageName(locale, locale) ?? locale, named: [] };
   }
-  const endonym = name ?? nameOf(locale, locale) ?? locale;
+  const endonym = name ?? languageName(locale, locale) ?? locale;
   const key = labelKey(locale);
   const file = fileOf(set, readSource(set), key);
   const source = set.project.source;
   const spelled = (other: string) => readFiles(set, other).get(file)?.[key] !== undefined;
   if (!spelled(source)) {
     const catalog = readFiles(set, source).get(file) ?? {};
-    writeCatalog(set, source, file, inserted(catalog, key, nameOf(locale, source) ?? endonym));
+    writeCatalog(
+      set,
+      source,
+      file,
+      inserted(catalog, key, languageName(locale, source) ?? endonym),
+    );
   }
   writeCatalog(set, locale, file, { [key]: endonym });
   const named: string[] = [];
@@ -263,20 +229,8 @@ export function addLocale(set: CatalogSet, locale: string, name?: string): Added
     if (stageOf(set.project, other) !== 'stable') {
       continue;
     }
-    fill(set, other, { [key]: nameOf(locale, other) ?? endonym });
+    fill(set, other, { [key]: languageName(locale, other) ?? endonym });
     named.push(other);
   }
   return { locale, name: endonym, named };
-}
-
-/** `catalog` with `key` added where a file kept in key order would have it. */
-export function inserted(
-  catalog: Readonly<Record<string, string>>,
-  key: string,
-  text: string,
-): Record<string, string> {
-  const entries = Object.entries(catalog);
-  const at = entries.findIndex(([other]) => other > key);
-  entries.splice(at === -1 ? entries.length : at, 0, [key, text]);
-  return Object.fromEntries(entries);
 }

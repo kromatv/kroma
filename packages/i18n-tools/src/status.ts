@@ -1,24 +1,14 @@
 import {
-  type Catalog,
   generalForm,
   groupMessages,
   type Message,
-  namespaceOf,
   parentTags,
   type Stage,
   stageOf,
-  variantOf,
 } from '@kromatv/i18n/model';
 import { digest, type Lock, type LockEntry, readLock } from './lock.ts';
-import {
-  type CatalogSet,
-  type LocaleFiles,
-  localesOf,
-  lockPath,
-  merged,
-  readFiles,
-  WHOLE,
-} from './set.ts';
+import { type CatalogSet, localesOf, lockPath, readFiles, WHOLE } from './set.ts';
+import { folderFileOf, merged, type Source, sourceOf } from './source.ts';
 
 export interface Tally {
   total: number;
@@ -55,30 +45,8 @@ export function coverage(tally: Tally): number {
   return (tally.translated + tally.inherited + tally.outdated) / tally.total;
 }
 
-/** The source language of a set, read once and shared by every locale that is
- *  measured against it. */
-export interface Source {
-  readonly locale: string;
-  readonly files: LocaleFiles;
-  readonly catalog: Catalog;
-  readonly messages: ReadonlyMap<string, Message>;
-  readonly bases: Set<string>;
-  /** The file each of its keys is written in. */
-  readonly home: ReadonlyMap<string, string>;
-}
-
 export function readSource(set: CatalogSet): Source {
-  const locale = set.project.source;
-  const files = readFiles(set, locale);
-  const catalog = merged(files);
-  const { messages } = groupMessages(catalog);
-  const home = new Map<string, string>();
-  for (const [file, own] of files) {
-    for (const key of Object.keys(own)) {
-      home.set(key, file);
-    }
-  }
-  return { locale, files, catalog, messages, bases: new Set(messages.keys()), home };
+  return sourceOf(set.project.source, readFiles(set, set.project.source));
 }
 
 /**
@@ -88,15 +56,7 @@ export function readSource(set: CatalogSet): Source {
  * named after its namespace.
  */
 export function fileOf(set: CatalogSet, source: Source, key: string): string {
-  if (set.layout === 'flat') {
-    return WHOLE;
-  }
-  const written = source.home.get(key);
-  if (written !== undefined) {
-    return written;
-  }
-  const base = variantOf(key, source.bases)?.base ?? key;
-  return source.home.get(base) ?? source.home.get(`${base}_other`) ?? namespaceOf(key);
+  return set.layout === 'flat' ? WHOLE : folderFileOf(source, key);
 }
 
 /** How one locale of one set stands against its source. */

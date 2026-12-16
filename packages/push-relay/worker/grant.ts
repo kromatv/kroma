@@ -5,7 +5,7 @@
 // yields no readable device tokens either. The sealing itself is `@kromatv/relay-grant`, shared
 // with the mail relay; the salt below is what keeps the two relays' grants apart.
 
-import { open as openSealed, seal as sealPayload } from '@kromatv/relay-grant';
+import { sealedKind } from '@kromatv/relay-grant';
 import { z } from 'zod';
 import { Transport } from './schemas';
 
@@ -33,17 +33,13 @@ export type GrantPayload = z.infer<typeof GrantPayload>;
 // long a grant recovered from an old backup stays useful.
 export const GRANT_TTL_SECS = 180 * 24 * 60 * 60;
 
-const SALT = 'kroma.push.relay';
+const grants = sealedKind('kroma.push.relay', GrantPayload);
 
 /** Mint a grant for one device. */
-export function seal(secret: string, payload: GrantPayload): Promise<string> {
-  return sealPayload({ secret, salt: SALT }, payload);
-}
+export const seal = grants.seal;
 
 /** Open a grant, or `null` when it is not one. */
-export function open(secret: string, grant: string, nowSecs: number): Promise<GrantPayload | null> {
-  return openSealed({ secret, salt: SALT }, grant, nowSecs, GrantPayload);
-}
+export const open = grants.open;
 
 /**
  * A stable rate-limit key for a device, without holding its token.

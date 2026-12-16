@@ -1,6 +1,6 @@
+import { languageName } from '@kromatv/i18n-tools/language-name';
 import { z } from 'zod';
 import { LocaleTag, ProjectId } from '#site/core/config';
-import { nameOf } from '#site/core/start';
 import type { Store } from '#site/store/store';
 import type { Actor } from './actor';
 import { openProject, type Workspace } from './workspace';
@@ -50,5 +50,5 @@ export async function startLanguage(
   }
   const { project, locale } = input;
   await store.putStart({ project, userId: by.user.id, locale, proposed: false, createdAt: by.now });
-  return { status: 200, locale, name: nameOf(locale, locale) ?? locale };
+  return { status: 200, locale, name: languageName(locale, locale) ?? locale };
 }

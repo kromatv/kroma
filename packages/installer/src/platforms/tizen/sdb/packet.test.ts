@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  checksum,
   commandName,
   decodeHeader,
   encodePacket,
@@ -58,17 +57,6 @@ describe('the header', () => {
     encoded.writeUInt32LE(HOST_MAX_DATA + 1, 12);
 
     expect(headerIsSane(decodeHeader(encoded), HOST_MAX_DATA)).toBe(false);
-  });
-});
-
-describe('the checksum', () => {
-  it('is the sum of every payload byte', () => {
-    expect(checksum(Buffer.from([1, 2, 3]))).toBe(6);
-    expect(checksum(Buffer.alloc(0))).toBe(0);
-  });
-
-  it('sums bytes rather than characters', () => {
-    expect(checksum(Buffer.from('host::\0', 'utf8'))).toBe(562);
   });
 });
 

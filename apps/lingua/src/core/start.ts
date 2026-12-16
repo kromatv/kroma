@@ -1,22 +1,10 @@
 import { labelKey, type Project, stageOf } from '@kromatv/i18n/model';
+import { languageName } from '@kromatv/i18n-tools/language-name';
+import { folderFileOf, inserted, type Source, sourceOf } from '@kromatv/i18n-tools/source';
 import { pathOf } from './config';
-import { fill, inserted } from './fill';
+import { fill } from './fill';
 import { policyLocales, withDraftLocale } from './policy';
 import { localeFiles, localesOn, projectFile, type Shelf, writeCatalog } from './shelf';
-import { fileOf, type Source, sourceOf } from './source';
-
-/** What `language` is called in `inLocale`, capitalised as a heading, or null where Intl does not know it. */
-export function nameOf(language: string, inLocale: string): string | null {
-  try {
-    const name = new Intl.DisplayNames([inLocale], { type: 'language' }).of(language);
-    if (!name || name === language) {
-      return null;
-    }
-    return name.charAt(0).toLocaleUpperCase(inLocale) + name.slice(1);
-  } catch {
-    return null;
-  }
-}
 
 function readSource(shelf: Shelf, policy: Project): Source {
   return sourceOf(policy.source, localeFiles(shelf, policy.source));
@@ -31,15 +19,15 @@ function startEmpty(shelf: Shelf, source: Source, locale: string): void {
 
 function nameEverywhere(shelf: Shelf, policy: Project, locale: string): void {
   const source = readSource(shelf, policy);
-  const endonym = nameOf(locale, locale) ?? locale;
+  const endonym = languageName(locale, locale) ?? locale;
   const key = labelKey(locale);
-  const file = fileOf(source, key);
+  const file = folderFileOf(source, key);
   const spelled = (other: string) => localeFiles(shelf, other).get(file)?.[key] !== undefined;
   if (!spelled(source.locale)) {
     const named = inserted(
       source.files.get(file) ?? {},
       key,
-      nameOf(locale, source.locale) ?? endonym,
+      languageName(locale, source.locale) ?? endonym,
     );
     writeCatalog(shelf, { locale: source.locale, file, source: source.locale }, named);
   }
@@ -53,7 +41,10 @@ function nameEverywhere(shelf: Shelf, policy: Project, locale: string): void {
   );
   const updated = readSource(shelf, policy);
   for (const other of stable) {
-    fill(shelf, updated, { locale: other, entries: { [key]: nameOf(locale, other) ?? endonym } });
+    fill(shelf, updated, {
+      locale: other,
+      entries: { [key]: languageName(locale, other) ?? endonym },
+    });
   }
 }
 

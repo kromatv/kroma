@@ -1,15 +1,13 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
+import { EVERYWHERE, notesFor } from './notes-for.ts';
 import type { CatalogSet } from './set.ts';
-import type { Source } from './status.ts';
+import type { Source } from './source.ts';
 
 /** What a translator is told, beside the locale folders: a flat map from a
  *  key, a key prefix ending in a dot, or {@link EVERYWHERE}, to a note. */
 export const NOTES_FILE = 'notes.json';
-
-/** The note every message carries: the product, its tone, its glossary. */
-export const EVERYWHERE = '*';
 
 const Notes = z.record(z.string(), z.string());
 
@@ -31,22 +29,8 @@ export function readNotes(set: CatalogSet): Map<string, string> {
 /** Everything written about `key`, the widest note first: the one for every
  *  message, each prefix it falls under, then its own. */
 export function noteFor(notes: ReadonlyMap<string, string>, key: string): string | undefined {
-  const said = [...notes]
-    .filter(([about]) => concerns(about, key))
-    .sort(([a], [b]) => breadth(a) - breadth(b))
-    .map(([, note]) => note);
+  const said = notesFor(notes, key);
   return said.length > 0 ? said.join('\n') : undefined;
-}
-
-function concerns(about: string, key: string): boolean {
-  if (about === EVERYWHERE || about === key) {
-    return true;
-  }
-  return about.endsWith('.') && key.startsWith(about);
-}
-
-function breadth(about: string): number {
-  return about === EVERYWHERE ? -1 : about.length;
 }
 
 /** The notes that are about nothing: a key that is no message, or a prefix no

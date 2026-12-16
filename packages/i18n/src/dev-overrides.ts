@@ -64,6 +64,15 @@ function changed(): void {
   notify();
 }
 
+function install<K extends 'inspector' | 'locale'>(field: K, next: Overrides[K]): void {
+  const state = overrides();
+  if (state[field] === next) {
+    return;
+  }
+  state[field] = next;
+  changed();
+}
+
 export function activeKeyInspector(): KeyInspector | null {
   return overrides().inspector;
 }
@@ -73,12 +82,7 @@ export function activeKeyInspector(): KeyInspector | null {
  *  are one switch, and they reach an engine they were never handed - a module's
  *  front end bundles its own. */
 export function installKeyInspector(next: KeyInspector | null): void {
-  const state = overrides();
-  if (state.inspector === next) {
-    return;
-  }
-  state.inspector = next;
-  changed();
+  install('inspector', next);
 }
 
 /** Say what the app renders in, so the tools can offer its locales without
@@ -112,12 +116,7 @@ export function activeLocaleOverride(): string | null {
  *  `null` to give it back. Nothing is persisted and no account preference
  *  moves: this lasts as long as the page does. */
 export function installLocaleOverride(next: string | null): void {
-  const state = overrides();
-  if (state.locale === next) {
-    return;
-  }
-  state.locale = next;
-  changed();
+  install('locale', next);
 }
 
 export function overridesRevision(): number {

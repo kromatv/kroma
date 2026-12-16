@@ -40,19 +40,11 @@ export function browsedServices(): string[] {
 }
 
 export function platformArgs(): ArgsDef {
-  const args: ArgsDef = {};
-  for (const module of REGISTRY) {
-    Object.assign(args, module.flags);
-  }
-  return args;
+  return Object.fromEntries(REGISTRY.flatMap((module) => Object.entries(module.flags ?? {})));
 }
 
 export function platformCommands(): SubCommandsDef {
-  const commands: SubCommandsDef = {};
-  for (const module of REGISTRY) {
-    Object.assign(commands, module.commands);
-  }
-  return commands;
+  return Object.fromEntries(REGISTRY.flatMap((module) => Object.entries(module.commands ?? {})));
 }
 
 export function platformOptions(args: Record<string, unknown>): PlatformOptions {

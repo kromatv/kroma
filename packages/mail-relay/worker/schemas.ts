@@ -157,13 +157,3 @@ export const SendPayload = Stamped.extend({
   attachments: z.array(Attachment).max(1).default([]),
 });
 export type SendPayload = z.infer<typeof SendPayload>;
-
-/** The first problem zod found, naming the field and never echoing the value. */
-export function firstIssue(error: { issues: readonly z.core.$ZodIssue[] }): string {
-  const issue = error.issues[0];
-  if (!issue) {
-    return 'invalid request';
-  }
-  const path = issue.path.join('.');
-  return path ? `${path}: ${issue.message}` : issue.message;
-}

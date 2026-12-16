@@ -7,7 +7,7 @@
 // out, and every message carries the relay's own opt-out link. Routes: POST /v1/register,
 // POST /v1/activate, POST /v1/send, GET+POST /confirm/:blob, GET+POST /block/:blob, GET /health.
 
-import { zValidator } from '@hono/zod-validator';
+import { firstIssue, jsonBody } from '@kromatv/relay-grant';
 import { Hono, type MiddlewareHandler } from 'hono';
 import {
   activationBlob,
@@ -28,7 +28,6 @@ import { INSTANCE_TTL_SECS, importPublicKey, openSigned, sealInstance } from './
 import { banned, budgetKey, type Counters, networkOf, takeDaily } from './limits';
 import {
   ActivatePayload,
-  firstIssue,
   PAYLOAD_WINDOW_SECS,
   RegisterRequest,
   SendPayload,
@@ -105,14 +104,6 @@ app.use('/v1/register', bounded(MAX_SMALL_BYTES));
 app.use('/v1/activate', bounded(MAX_SMALL_BYTES));
 app.use('/v1/send', bounded(MAX_SEND_BYTES));
 
-const validate = <T extends typeof RegisterRequest | typeof SignedRequest>(schema: T) =>
-  zValidator('json', schema, (result, c) => {
-    if (!result.success) {
-      return c.json({ error: firstIssue(result.error) }, 400);
-    }
-    return undefined;
-  });
-
 const callerKey = (header: string | undefined) => networkOf(header ?? 'unknown');
 const marksOf = (env: Env) => new Marks(env.COUNTERS, env.LIMIT_SECRET);
 
@@ -121,7 +112,7 @@ app.get('/health', (c) => c.json({ ok: true, email: Boolean(c.env.EMAIL) }));
 // `POST /v1/register` - a server presents its origin and its key. The one
 // unauthenticated call: a public origin must prove it holds the key, and the
 // answer is a sealed instance the server signs everything else with.
-app.post('/v1/register', validate(RegisterRequest), async (c) => {
+app.post('/v1/register', jsonBody(RegisterRequest), async (c) => {
   const { success } = await c.env.ENROL_IP.limit({
     key: callerKey(c.req.header('cf-connecting-ip')),
   });
@@ -168,7 +159,7 @@ const stale = (ts: number, now: number) => Math.abs(now - ts) > PAYLOAD_WINDOW_S
 // click. Minting is what the budgets are spent on, so a flood of questions is
 // stopped before any message exists. The caller's address rides in the link,
 // so the page that asks can show which machine is behind the origin.
-app.post('/v1/activate', validate(SignedRequest), async (c) => {
+app.post('/v1/activate', jsonBody(SignedRequest), async (c) => {
   const { success } = await c.env.ENROL_IP.limit({
     key: callerKey(c.req.header('cf-connecting-ip')),
   });
@@ -287,7 +278,7 @@ async function spentBudget(
 // An active server's links may lead back to its origin, and the mailbox must
 // not have opted out; a server nobody activated may only send the question,
 // and its only link the relay's own.
-app.post('/v1/send', validate(SignedRequest), async (c) => {
+app.post('/v1/send', jsonBody(SignedRequest), async (c) => {
   const { success } = await c.env.SEND_IP.limit({
     key: callerKey(c.req.header('cf-connecting-ip')),
   });

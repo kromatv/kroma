@@ -10,6 +10,7 @@
 // hostname, and this Worker also answers on its `workers.dev` address, which no
 // policy covers. Checking the assertion here is what closes that door.
 
+import { fromB64urlOrNull } from '@kromatv/relay-grant';
 import { z } from 'zod';
 
 const JWKS_TTL_MS = 60 * 60 * 1000;
@@ -70,26 +71,8 @@ export function configFrom(env: {
   return { teamDomain, aud, emails };
 }
 
-// `atob` throws on any character outside the alphabet and on a length of 1 mod
-// 4, and everything decoded here arrives from an unauthenticated caller. Null,
-// never an exception: a malformed assertion is a 401, not a 500 with the error
-// log filled in by whoever sent it.
-function fromB64url(s: string): Uint8Array<ArrayBuffer> | null {
-  try {
-    const padded = s.replaceAll('-', '+').replaceAll('_', '/');
-    const binary = atob(padded + '='.repeat((4 - (padded.length % 4)) % 4));
-    const bytes = new Uint8Array(new ArrayBuffer(binary.length));
-    for (let i = 0; i < binary.length; i++) {
-      bytes[i] = binary.codePointAt(i) ?? 0;
-    }
-    return bytes;
-  } catch {
-    return null;
-  }
-}
-
 function jsonPart(part: string): unknown {
-  const bytes = fromB64url(part);
+  const bytes = fromB64urlOrNull(part);
   if (!bytes) {
     return null;
   }
@@ -173,7 +156,7 @@ export async function verify(
     false,
     ['verify'],
   );
-  const signature = fromB64url(rawSignature);
+  const signature = fromB64urlOrNull(rawSignature);
   if (!signature) {
     return { ok: false, status: 401, reason: 'malformed assertion' };
   }

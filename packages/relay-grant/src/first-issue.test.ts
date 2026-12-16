@@ -1,20 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { firstIssue, GrantRequest, PushRequest } from './schemas';
+import { z } from 'zod';
+import { firstIssue } from './first-issue';
+
+const Request = z.object({ notification: z.object({ title: z.string().max(256) }) });
 
 describe('firstIssue', () => {
   it('names the offending field and repeats nothing the caller sent', () => {
-    const result = PushRequest.safeParse({
-      grant: 'v1.abc',
-      notification: { id: 'n1', title: 'x'.repeat(500) },
-    });
+    const result = Request.safeParse({ notification: { title: 'x'.repeat(500) } });
+
     const message = firstIssue(result.error ?? { issues: [] });
+
     expect(message).toContain('notification.title');
     expect(message).not.toContain('xxxx');
   });
 
   it('reports a root-level rejection without an empty field prefix', () => {
-    const result = GrantRequest.safeParse('not an object');
+    const result = Request.safeParse('not an object');
+
     const message = firstIssue(result.error ?? { issues: [] });
+
     expect(message).toBe('Invalid input: expected object, received string');
   });
 

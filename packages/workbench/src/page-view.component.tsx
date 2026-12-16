@@ -11,10 +11,11 @@
 // line readable lives on the elements themselves (see `MEASURE` in
 // `mdx-blocks.tsx`), so a wide page spends its width on what asked for it.
 
-import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import { space } from '@kromatv/ui/tokens';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { type NativeScrollEvent, type NativeSyntheticEvent, ScrollView } from 'react-native';
+import { DocHeader } from './doc-header.component';
 import type { WorkbenchLayout } from './layout';
 import { MdxDoc, MEASURE } from './mdx.component';
 import { OutlineContext, type Section, sectionAtScroll, useOutline } from './outline';
@@ -168,44 +169,22 @@ const Article = memo(function Article({ page, layout }: Readonly<ArticleProps>) 
       pb={space[16]}
       gap={compact ? space[5] : space[8]}
     >
-      <PageHeader page={page} compact={compact} />
+      <DocHeader
+        overline={page.group}
+        title={page.title}
+        summary={page.summary}
+        compact={compact}
+      />
       <MdxDoc content={page.content} />
     </Box>
   );
 });
-
-// The overline, the title and the one line under them, ruled off from the body:
-// the rule is what makes the three of them one block rather than the first three
-// paragraphs of the article.
-function PageHeader({ page, compact }: Readonly<{ page: Page; compact: boolean }>) {
-  const s = useStyles(sDefinition);
-
-  return (
-    <Box
-      gap={compact ? space[1] : space[2]}
-      pb={compact ? space[4] : space[6]}
-      maxW={MEASURE.prose}
-      style={s.header}
-    >
-      <Text variant="overline" color="accent">
-        {page.group}
-      </Text>
-      <Text variant={compact ? 'h2' : 'heading'}>{page.title}</Text>
-      {page.summary ? (
-        <Text variant="body" color="textDim">
-          {page.summary}
-        </Text>
-      ) : null}
-    </Box>
-  );
-}
 
 const sDefinition = styles({
   scroll: { flex: true },
   // The column is centred by the scroller rather than by a margin: a margin
   // would leave the scroll bar hugging the text instead of the region.
   body: { align: 'center', grow: 1 },
-  header: { borderBottomWidth: 1, borderBottomColor: 'border' },
 });
 
 export { PageView };

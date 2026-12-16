@@ -117,38 +117,45 @@ export function addLanguageCommand(run: Run): LinguaCommand {
   };
 }
 
-/** The row that sends the viewer's `drafts` in `language`, none while there are none. */
-export function sendCommands(language: string, drafts: number, run: Run): LinguaCommand[] {
-  if (drafts === 0) {
+interface DraftAction {
+  readonly id: string;
+  readonly verb: string;
+  readonly icon: IconName;
+  readonly keywords: string;
+}
+
+const SEND: DraftAction = {
+  id: 'send',
+  verb: 'Send',
+  icon: 'send',
+  keywords: 'pull request propose submit',
+};
+
+const DISCARD: DraftAction = {
+  id: 'discard',
+  verb: 'Discard',
+  icon: 'trash',
+  keywords: 'delete remove cancel revert undo drop draft',
+};
+
+function draftCommands(
+  action: DraftAction,
+  drafts: { language: string; count: number },
+  run: Run,
+): LinguaCommand[] {
+  if (drafts.count === 0) {
     return [];
   }
-  return [
-    {
-      id: 'send',
-      label: `Send ${counted(drafts, 'change')} in ${language}`,
-      group: GROUPS.page,
-      icon: 'send',
-      keywords: 'pull request propose submit',
-      verb: 'Send',
-      run,
-    },
-  ];
+  const label = `${action.verb} ${counted(drafts.count, 'change')} in ${drafts.language}`;
+  return [{ ...action, label, group: GROUPS.page, run }];
+}
+
+/** The row that sends the viewer's `drafts` in `language`, none while there are none. */
+export function sendCommands(language: string, drafts: number, run: Run): LinguaCommand[] {
+  return draftCommands(SEND, { language, count: drafts }, run);
 }
 
 /** The row that throws away the viewer's unsent `drafts` in `language`, none while there are none. */
 export function discardCommands(language: string, drafts: number, run: Run): LinguaCommand[] {
-  if (drafts === 0) {
-    return [];
-  }
-  return [
-    {
-      id: 'discard',
-      label: `Discard ${counted(drafts, 'change')} in ${language}`,
-      group: GROUPS.page,
-      icon: 'trash',
-      keywords: 'delete remove cancel revert undo drop draft',
-      verb: 'Discard',
-      run,
-    },
-  ];
+  return draftCommands(DISCARD, { language, count: drafts }, run);
 }

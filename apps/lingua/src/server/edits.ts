@@ -1,10 +1,10 @@
+import { merged } from '@kromatv/i18n-tools/source';
 import { z } from 'zod';
 import type { Messages } from '#site/core/catalog';
 import { blocks, check, type Issue, MAX_MESSAGE } from '#site/core/checks';
 import { LocaleTag, ProjectId } from '#site/core/config';
 import { type Row, rowsFor } from '#site/core/rows';
 import { localeFiles, shelfOf } from '#site/core/shelf';
-import { merged } from '#site/core/source';
 import type { Store } from '#site/store/store';
 import type { Actor } from './actor';
 import { openProject, type Workspace } from './workspace';

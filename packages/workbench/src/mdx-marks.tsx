@@ -45,62 +45,58 @@ function Prose({ variant, color, style, children }: Readonly<ProseProps>) {
   );
 }
 
+type MarkFace = 'bold' | 'em' | 'del' | 'sup' | 'link' | 'code';
+
 interface MarkProps {
-  style?: TextProps['style'];
+  face?: MarkFace;
   color?: TextProps['color'];
   onPress?: () => void;
   children?: ReactNode;
 }
 
 /** One inline mark, in the ink of the block it sits in. */
-function Mark({ style, color, onPress, children }: Readonly<MarkProps>) {
+function Mark({ face, color, onPress, children }: Readonly<MarkProps>) {
   const ink = useContext(InkContext);
+  const s = useStyles(sDefinition);
   return (
-    <Text variant={ink.variant} color={color ?? ink.color} style={style} onPress={onPress}>
+    <Text
+      variant={ink.variant}
+      color={color ?? ink.color}
+      style={face ? s[face] : undefined}
+      onPress={onPress}
+    >
       {children}
     </Text>
   );
 }
 
 function Strong({ children }: Readonly<{ children?: ReactNode }>) {
-  const s = useStyles(sDefinition);
-
-  return <Mark style={s.bold}>{children}</Mark>;
+  return <Mark face="bold">{children}</Mark>;
 }
 
 function Emphasis({ children }: Readonly<{ children?: ReactNode }>) {
-  const s = useStyles(sDefinition);
-
-  return <Mark style={s.em}>{children}</Mark>;
+  return <Mark face="em">{children}</Mark>;
 }
 
 function Strike({ children }: Readonly<{ children?: ReactNode }>) {
-  const s = useStyles(sDefinition);
-
-  return <Mark style={s.del}>{children}</Mark>;
+  return <Mark face="del">{children}</Mark>;
 }
 
 function Superscript({ children }: Readonly<{ children?: ReactNode }>) {
-  const s = useStyles(sDefinition);
-
-  return <Mark style={s.sup}>{children}</Mark>;
+  return <Mark face="sup">{children}</Mark>;
 }
 
 function InlineCode({ children }: Readonly<{ children?: ReactNode }>) {
-  const s = useStyles(sDefinition);
-
   return (
-    <Mark style={s.code} color="accent">
+    <Mark face="code" color="accent">
       {children}
     </Mark>
   );
 }
 
 function Anchor({ href, children }: Readonly<{ href?: string; children?: ReactNode }>) {
-  const s = useStyles(sDefinition);
-
   return (
-    <Mark style={s.link} color="accent" onPress={href ? () => openWebLink(href) : undefined}>
+    <Mark face="link" color="accent" onPress={href ? () => openWebLink(href) : undefined}>
       {children}
     </Mark>
   );

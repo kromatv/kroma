@@ -9,12 +9,12 @@ import {
   readSource,
   renderLock as toolsRenderLock,
 } from '@kromatv/i18n-tools';
+import { merged, sourceOf } from '@kromatv/i18n-tools/source';
 import { describe, expect, it } from 'vitest';
 import { placeOf } from './config';
 import { confirmed, digest, digests, inspect, parseLock, renderLock } from './lock';
 import { parsePolicy } from './policy';
 import { localeFiles, localesOn, lockOn, type Shelf, shelfOf } from './shelf';
-import { merged, sourceOf } from './source';
 
 const ROOT = 'packages/core/src/locales';
 const DIR = fileURLToPath(new URL(`../../../../${ROOT}`, import.meta.url));

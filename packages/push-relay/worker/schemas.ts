@@ -70,20 +70,3 @@ export interface Delivery {
   status: number;
   reason: string;
 }
-
-/**
- * The first problem zod found, naming the offending field and nothing else.
- * Deliberately not `z.treeifyError` or the raw issue list: those echo the
- * received value back, reflecting an attacker's payload into a response.
- *
- * Typed structurally rather than as `z.ZodError` because `@hono/zod-validator`
- * hands back zod v4's core `$ZodError`, which is not the same class.
- */
-export function firstIssue(error: { issues: readonly z.core.$ZodIssue[] }): string {
-  const issue = error.issues[0];
-  if (!issue) {
-    return 'invalid request';
-  }
-  const path = issue.path.join('.');
-  return path ? `${path}: ${issue.message}` : issue.message;
-}
