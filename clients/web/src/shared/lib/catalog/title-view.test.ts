@@ -155,6 +155,25 @@ describe('buildTitleView: where and how long a title was made', () => {
 
     expect(v.runtimeMin).toBeNull();
   });
+
+  it('times a movie by its file before the runtime written for it', () => {
+    const item = film(8_400_000, { runtime: 128 });
+
+    const v = build({ source: 'movie', item, similar: [], discover: null });
+
+    expect(v.runtimeMin).toBe(140);
+  });
+
+  it('takes the written runtime when the file runs under a minute', () => {
+    const v = build({
+      source: 'movie',
+      item: film(12_000, { runtime: 128 }),
+      similar: [],
+      discover: null,
+    });
+
+    expect(v.runtimeMin).toBe(128);
+  });
 });
 
 describe('tmdbMetaLine', () => {

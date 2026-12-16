@@ -82,7 +82,6 @@
         "clients/web/src/features/accounts/sso-return.component.tsx",
         "clients/web/src/features/catalog/browse/browse-screen.component.tsx",
         "clients/web/src/features/catalog/cards.component.tsx",
-        "clients/web/src/features/catalog/commands/use-library-search-commands.hook.ts",
         "clients/web/src/features/catalog/detail/detail.component.tsx",
         "clients/web/src/features/catalog/detail/episode-list.component.tsx",
         "clients/web/src/features/catalog/detail/episode-row.component.tsx",

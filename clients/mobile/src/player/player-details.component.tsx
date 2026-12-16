@@ -1,5 +1,5 @@
 import type { MediaItem } from '@kromatv/client/media';
-import { episodeTag, formatRuntime, qualityBadge } from '@kromatv/core';
+import { episodeTag, qualityBadge, titleRuntime } from '@kromatv/core';
 import { Box, Icon, type IconName, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { ExpandableText } from '#mobile/components/ui';
@@ -35,9 +35,7 @@ export function PlayerDetails({
   const episode = item.showTitle
     ? [episodeTag(item), item.metadata?.title ?? item.title].filter(Boolean).join(' · ')
     : null;
-  const meta = [item.year, formatRuntime(t, item.durationMs), qualityBadge(item)]
-    .filter(Boolean)
-    .join(' · ');
+  const meta = [item.year, titleRuntime(t, item), qualityBadge(item)].filter(Boolean).join(' · ');
   return (
     <ScrollView
       style={s.body}

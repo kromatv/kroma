@@ -75,6 +75,12 @@ describe('metaLine', () => {
   it('joins the year, the runtime and the video badges', () => {
     expect(metaLine(fr, MOVIE)).toBe('1982 · 2h07 · H.265 · 4K · HDR');
   });
+
+  it('reads the runtime its provider gave when the file has no length', () => {
+    const unprobed = { ...MOVIE, durationMs: null, metadata: { ...MOVIE.metadata, runtime: 117 } };
+
+    expect(metaLine(fr, unprobed)).toBe('1982 · 1h57 · H.265 · 4K · HDR');
+  });
 });
 
 describe('playerSubtitle', () => {

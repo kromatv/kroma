@@ -4,11 +4,11 @@ import {
   entryId,
   entryMetadata,
   entryTitle,
-  formatRuntime,
   genreLabels,
   type HomeEntry,
   posterColors,
   synopsisLead,
+  titleRuntime,
 } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
@@ -232,11 +232,7 @@ function heroLine(t: Translate, e: HomeEntry): string {
       .join(' · ');
   }
   const m = e.item;
-  return [
-    m.year ? String(m.year) : null,
-    formatRuntime(t, m.durationMs),
-    genreLabels(t, m.metadata)[0],
-  ]
+  return [m.year ? String(m.year) : null, titleRuntime(t, m), genreLabels(t, m.metadata)[0]]
     .filter(Boolean)
     .join(' · ');
 }

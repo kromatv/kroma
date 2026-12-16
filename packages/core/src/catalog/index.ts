@@ -9,6 +9,7 @@ export * from './home-entry';
 export * from './season-title';
 export * from './slug';
 export * from './synopsis';
+export * from './title-length';
 export * from './title-origin';
 export * from './tmdb-id';
 export * from './trailer';

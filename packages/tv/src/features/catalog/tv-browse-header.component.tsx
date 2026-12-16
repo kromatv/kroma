@@ -1,5 +1,4 @@
 import {
-  formatRuntime,
   type GenreCount,
   genreLabel,
   genreLabels,
@@ -7,6 +6,7 @@ import {
   qualityBadgeForVideo,
   SORT_MODES,
   type SortMode,
+  titleRuntime,
 } from '@kromatv/core';
 import type { MessageKey, Translate } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
@@ -36,7 +36,7 @@ const SORT_LABEL_KEY: Record<SortMode, MessageKey> = {
 };
 
 function entryLine(t: Translate, e: CatalogEntry, seasons: string | null): string {
-  const mid = e.kind === 'movie' ? formatRuntime(t, e.item.durationMs) : seasons;
+  const mid = e.kind === 'movie' ? titleRuntime(t, e.item) : seasons;
   const genres = genreLabels(t, e.item.metadata).slice(0, 2);
   return [e.item.year ? String(e.item.year) : null, mid, ...genres].filter(Boolean).join(' · ');
 }

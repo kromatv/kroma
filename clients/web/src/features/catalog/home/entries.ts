@@ -1,6 +1,6 @@
 import type { KromaClient } from '@kromatv/client';
 import type { CardSection } from '@kromatv/client/media';
-import { entryMetadata, formatRuntime, genreLabels, type HomeEntry } from '@kromatv/core';
+import { entryMetadata, genreLabels, type HomeEntry, titleRuntime } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 
 export type HomeSection = CardSection;
@@ -19,7 +19,7 @@ export function entryFacts(t: Translate, entry: HomeEntry): string[] {
   const span =
     entry.type === 'show'
       ? t('content.seasonCount', { count: entry.show.seasonCount })
-      : formatRuntime(t, entry.item.durationMs);
+      : titleRuntime(t, entry.item);
   const genres = genreLabels(t, entryMetadata(entry)).slice(0, 2);
   return [year ? String(year) : null, span || null, ...genres].filter(
     (fact): fact is string => fact !== null,

@@ -34,7 +34,7 @@ import {
 // of the navigator, since a blur can arrive after the neighbour's focus.
 
 import type { MediaItem } from '@kromatv/client/media';
-import { episodeTag, formatRuntime, posterColors } from '@kromatv/core';
+import { episodeTag, posterColors, titleRuntime } from '@kromatv/core';
 import { endsAtClock, useLocale, useT } from '@kromatv/ui';
 
 import { type ReactNode, useState } from 'react';
@@ -135,7 +135,7 @@ export function EpisodeRow({
   const locale = useLocale();
   const title = episode.episodeTitle ?? episode.title;
   const synopsis = episode.metadata?.overview;
-  const runtime = formatRuntime(t, episode.durationMs);
+  const runtime = titleRuntime(t, episode);
   const tag =
     episode.episode != null ? t('content.episodeN', { n: episode.episode }) : episodeTag(episode);
   const inProgress = progress != null && !watched;

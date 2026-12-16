@@ -80,7 +80,6 @@
     "clients/web/src/features/accounts/sso-return.component.tsx": 2,
     "clients/web/src/features/catalog/browse/browse-screen.component.tsx": 1,
     "clients/web/src/features/catalog/cards.component.tsx": 1,
-    "clients/web/src/features/catalog/commands/use-library-search-commands.hook.ts": 1,
     "clients/web/src/features/catalog/detail/detail.component.tsx": 1,
     "clients/web/src/features/catalog/detail/episode-list.component.tsx": 1,
     "clients/web/src/features/catalog/detail/episode-row.component.tsx": 3,

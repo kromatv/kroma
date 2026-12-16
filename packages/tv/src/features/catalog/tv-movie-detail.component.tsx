@@ -1,4 +1,4 @@
-import { ageRatingOf, formatRuntime, genreLabels, qualityBadge, tmdbIdOf } from '@kromatv/core';
+import { ageRatingOf, genreLabels, qualityBadge, titleRuntime, tmdbIdOf } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Button, FocusSlot, useFocusNav } from '@kromatv/ui/kit';
 import { useClient, useNav, useParams } from '#tv/shared/navigation/router';
@@ -29,7 +29,7 @@ export function TvMovieDetail() {
   const meta = item.metadata;
   const metaLong = [
     item.year ? String(item.year) : null,
-    formatRuntime(t, item.durationMs),
+    titleRuntime(t, item),
     genreLabels(t, meta)[0],
   ]
     .filter(Boolean)
