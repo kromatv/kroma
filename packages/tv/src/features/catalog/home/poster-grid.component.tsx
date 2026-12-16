@@ -29,6 +29,29 @@ const ROW_GAP = 32;
 
 const posterAt = (card: GridCard, width: number) => card.poster(width);
 
+function renderTile(c: GridCard, index: number, width: number) {
+  return (
+    <PosterCard
+      // The grid's entry point. tvOS picks by geometry and the web engine by
+      // DOM order without one, so neither lands where the design says.
+      autoFocus={index === 0}
+      title={c.title}
+      overline={c.overline}
+      caption="fallback"
+      art={c.poster(width)}
+      tint={c.colors}
+      watched={c.watched}
+      width={width}
+      // GridCard carries a percentage (the server's series-completion
+      // figure); <PosterCard> takes a 0..1 ratio.
+      progress={c.progress == null ? null : c.progress / 100}
+      onPress={c.onClick}
+      onLongPress={c.onLongPress}
+      onFocus={c.onFocus}
+    />
+  );
+}
+
 /** The 2:3 poster grid for the Films / Séries browse views. Virtualised: only the rows near the
  * viewport are mounted, so a 2000-title library costs the same as a 40-title one. */
 function PosterGridImpl({ cards }: Readonly<{ cards: GridCard[] }>) {
@@ -43,25 +66,7 @@ function PosterGridImpl({ cards }: Readonly<{ cards: GridCard[] }>) {
       pt={32}
       width={STAGE_W}
       art={posterAt}
-      renderItem={(c, index, width) => (
-        <PosterCard
-          // The grid's entry point. tvOS picks by geometry and the web engine by
-          // DOM order without one, so neither lands where the design says.
-          autoFocus={index === 0}
-          title={c.title}
-          overline={c.overline}
-          art={c.poster(width)}
-          tint={c.colors}
-          watched={c.watched}
-          width={width}
-          // GridCard carries a percentage (the server's series-completion
-          // figure); <PosterCard> takes a 0..1 ratio.
-          progress={c.progress == null ? null : c.progress / 100}
-          onPress={c.onClick}
-          onLongPress={c.onLongPress}
-          onFocus={c.onFocus}
-        />
-      )}
+      renderItem={renderTile}
     />
   );
 }
