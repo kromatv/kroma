@@ -93,7 +93,7 @@ async function measure(at: Layout, base: string, lcov: string[]): Promise<GateRe
   const judged = await judgedChanges(at, base, lcov);
   const before = mkdtempSync(join(tmpdir(), 'kroma-quality-base-'));
   try {
-    const modified = judged.changes.filter((change) => !change.added).map((change) => change.file);
+    const modified = judged.changes.filter((change) => !change.added);
     await checkOutBase({ root: at.root, base, into: before }, modified);
     const measured = await measurements(at, judged, before);
     return {
