@@ -117,7 +117,7 @@ pub struct Supervisor {
     #[cfg(unix)]
     wasm: component::WasmHosts,
     #[cfg(unix)]
-    worker_lifetime: RwLock<std::time::Duration>,
+    lifetimes: RwLock<component::Lifetimes>,
     watching: std::sync::OnceLock<AskedSink>,
     sockets: std::sync::OnceLock<Arc<dyn SocketRules>>,
     own_ports: std::sync::OnceLock<OwnPorts>,
@@ -147,7 +147,7 @@ impl Supervisor {
             #[cfg(unix)]
             wasm: component::WasmHosts::default(),
             #[cfg(unix)]
-            worker_lifetime: RwLock::new(component::WORKER_LIFETIME),
+            lifetimes: RwLock::new(component::Lifetimes::DEFAULT),
             watching: std::sync::OnceLock::new(),
             sockets: std::sync::OnceLock::new(),
             own_ports: std::sync::OnceLock::new(),
