@@ -15,23 +15,12 @@ pub enum HdrFormat {
     Hlg,
 }
 
-impl HdrFormat {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            HdrFormat::Hdr10 => "hdr10",
-            HdrFormat::Hdr10Plus => "hdr10Plus",
-            HdrFormat::DolbyVision => "dolbyVision",
-            HdrFormat::Hlg => "hlg",
-        }
-    }
-    pub fn parse(s: &str) -> Option<HdrFormat> {
-        match s {
-            "hdr10" => Some(HdrFormat::Hdr10),
-            "hdr10Plus" => Some(HdrFormat::Hdr10Plus),
-            "dolbyVision" => Some(HdrFormat::DolbyVision),
-            "hlg" => Some(HdrFormat::Hlg),
-            _ => None,
-        }
+crate::spellings! {
+    HdrFormat {
+        Hdr10 => "hdr10",
+        Hdr10Plus => "hdr10Plus",
+        DolbyVision => "dolbyVision",
+        Hlg => "hlg",
     }
 }
 

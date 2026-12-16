@@ -1,18 +1,9 @@
 import type { MessageKey } from '@kromatv/i18n';
-import { useT } from '@kromatv/ui';
-import {
-  Box,
-  CheckboxFace,
-  EmptyState,
-  type IconName,
-  ListRow,
-  Row,
-  Skeleton,
-  Text,
-} from '@kromatv/ui/kit';
+import { Box, CheckboxFace, type IconName, ListRow, Row, Skeleton, Text } from '@kromatv/ui/kit';
 import { KindPill } from '#admin/kind-pill.component';
 import type { MonitorCandidate } from '#admin/monitoring-model';
 import { PosterArt } from '#admin/poster-art.component';
+import { EmptyNote } from '#admin/empty-note.component';
 
 const CHECKBOX = 'checkbox';
 
@@ -93,7 +84,6 @@ function emptyOf({ source, searched, offers, answered }: NothingProps): Empty | 
 }
 
 export function NothingShown(props: Readonly<NothingProps>) {
-  const t = useT();
   if (props.loading) {
     return <CandidatesSkeleton />;
   }
@@ -101,9 +91,5 @@ export function NothingShown(props: Readonly<NothingProps>) {
   if (!empty) {
     return null;
   }
-  return (
-    <EmptyState.Root icon={EMPTY[empty].icon}>
-      <EmptyState.Title>{t(EMPTY[empty].key)}</EmptyState.Title>
-    </EmptyState.Root>
-  );
+  return <EmptyNote icon={EMPTY[empty].icon} title={EMPTY[empty].key} />;
 }

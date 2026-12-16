@@ -127,9 +127,8 @@ describe('the AI settings', () => {
   it('offers a first provider when there is none, opens it and makes it the default', async () => {
     ai({ answers: { 'GET /admin/llm': NONE } });
 
-    expect(
-      await screen.findByText('No providers yet: add one to enable AI features.'),
-    ).toBeTruthy();
+    expect(await screen.findByText('No providers yet')).toBeTruthy();
+    expect(screen.getByText('Add one to turn on the AI features.')).toBeTruthy();
     press('Add provider');
 
     expect(screen.getByText('Untitled provider')).toBeTruthy();
@@ -254,7 +253,7 @@ describe('saving the AI settings', () => {
 
   it('sends a provider just added with no id, for the server to give it one', async () => {
     const { sent } = saving({ 'GET /admin/llm': NONE });
-    await screen.findByText('No providers yet: add one to enable AI features.');
+    await screen.findByText('No providers yet');
     press('Add provider');
 
     fireEvent.change(screen.getByPlaceholderText('e.g. Local Ollama'), {

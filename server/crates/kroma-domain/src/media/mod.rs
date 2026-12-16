@@ -203,6 +203,12 @@ pub struct ListedEpisode {
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Season {
     pub number: u32,
+    /// The season's own name, as written by hand, in its `season.nfo` file or
+    /// by the provider, never one that only numbers it (LIB-103).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub overview: Option<String>,
     pub episodes: Vec<MediaItem>,
     #[serde(rename = "posterUrl", default, skip_serializing_if = "Option::is_none")]
     pub poster_url: Option<String>,

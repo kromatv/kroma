@@ -6,7 +6,7 @@
 
 use std::collections::HashMap;
 
-const FALLBACK: &str = "en";
+pub(crate) const FALLBACK: &str = "en";
 
 /// What a row is expected to carry. Bumped when the payload grows a field that
 /// existing rows cannot have, so a catalog written before the change is refilled

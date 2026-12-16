@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   daysFromToday,
   monthKey,
@@ -7,6 +7,8 @@ import {
   sentenceCase,
   shortDayLabel,
 } from './airdate';
+
+afterEach(() => vi.unstubAllGlobals());
 
 // A fixed "now" (a Wednesday, mid-month) keeps every relative result stable.
 const NOW = new Date('2026-07-15T14:30:00');
@@ -44,6 +46,12 @@ describe('relativeAirDate', () => {
   it('localizes (french)', () => {
     expect(relativeAirDate('2026-07-16', 'fr', NOW)).toBe('demain');
     expect(relativeAirDate('2026-05-15', 'fr', NOW)).toBe('il y a 2 mois');
+  });
+
+  it('is empty on an engine with no relative-time formatter, as on a phone', () => {
+    vi.stubGlobal('Intl', { DateTimeFormat: Intl.DateTimeFormat, NumberFormat: Intl.NumberFormat });
+
+    expect(relativeAirDate('2026-07-20', 'fr', NOW)).toBe('');
   });
 });
 

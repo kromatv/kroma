@@ -15,20 +15,10 @@ pub enum PushCategory {
     MediaAvailable,
 }
 
-impl PushCategory {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            PushCategory::RequestReview => "request_review",
-            PushCategory::MediaAvailable => "media_available",
-        }
-    }
-
-    pub fn parse(s: &str) -> Option<PushCategory> {
-        match s {
-            "request_review" => Some(PushCategory::RequestReview),
-            "media_available" => Some(PushCategory::MediaAvailable),
-            _ => None,
-        }
+crate::spellings! {
+    PushCategory {
+        RequestReview => "request_review",
+        MediaAvailable => "media_available",
     }
 }
 

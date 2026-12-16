@@ -24,19 +24,10 @@ pub enum RequestKind {
     Show,
 }
 
-impl RequestKind {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            RequestKind::Movie => "movie",
-            RequestKind::Show => "show",
-        }
-    }
-    pub fn parse(s: &str) -> Option<RequestKind> {
-        match s {
-            "movie" => Some(RequestKind::Movie),
-            "show" => Some(RequestKind::Show),
-            _ => None,
-        }
+kroma_module_wire::spellings! {
+    RequestKind {
+        Movie => "movie",
+        Show => "show",
     }
 }
 
@@ -58,33 +49,17 @@ pub enum RequestStatus {
     Denied,
 }
 
-impl RequestStatus {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            RequestStatus::Pending => "pending",
-            RequestStatus::Approved => "approved",
-            RequestStatus::Searching => "searching",
-            RequestStatus::Downloading => "downloading",
-            RequestStatus::Importing => "importing",
-            RequestStatus::Available => "available",
-            RequestStatus::PartiallyAvailable => "partially_available",
-            RequestStatus::Failed => "failed",
-            RequestStatus::Denied => "denied",
-        }
-    }
-    pub fn parse(s: &str) -> Option<RequestStatus> {
-        match s {
-            "pending" => Some(RequestStatus::Pending),
-            "approved" => Some(RequestStatus::Approved),
-            "searching" => Some(RequestStatus::Searching),
-            "downloading" => Some(RequestStatus::Downloading),
-            "importing" => Some(RequestStatus::Importing),
-            "available" => Some(RequestStatus::Available),
-            "partially_available" => Some(RequestStatus::PartiallyAvailable),
-            "failed" => Some(RequestStatus::Failed),
-            "denied" => Some(RequestStatus::Denied),
-            _ => None,
-        }
+kroma_module_wire::spellings! {
+    RequestStatus {
+        Pending => "pending",
+        Approved => "approved",
+        Searching => "searching",
+        Downloading => "downloading",
+        Importing => "importing",
+        Available => "available",
+        PartiallyAvailable => "partially_available",
+        Failed => "failed",
+        Denied => "denied",
     }
 }
 

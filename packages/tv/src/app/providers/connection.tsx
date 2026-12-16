@@ -3,6 +3,7 @@ import type { SavedServer } from '@kromatv/client/accounts';
 import type { Activity } from '@kromatv/client/admin';
 import type { MediaCard, ShowCard } from '@kromatv/client/media';
 import type { CompatVerdict } from '@kromatv/core';
+import { useRequiredContext } from '@kromatv/ui/kit';
 import { createContext, type ReactNode, useContext } from 'react';
 import type { DeepLink } from '#tv/shared/preview';
 
@@ -47,11 +48,10 @@ export function ConnectionProvider({
 }
 
 export function useConnection(): Connection {
-  const c = useContext(ConnectionCtx);
-  if (!c) {
-    throw new Error('useConnection() must be used inside <ConnectionProvider>');
-  }
-  return c;
+  return useRequiredContext(
+    ConnectionCtx,
+    'useConnection() must be used inside <ConnectionProvider>',
+  );
 }
 
 /** Like {@link useConnection}, but standing alone: `null` outside the

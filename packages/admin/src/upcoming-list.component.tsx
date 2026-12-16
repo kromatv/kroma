@@ -11,7 +11,6 @@ import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useLocale, useT } from '@kromatv/ui';
 import {
   Box,
-  EmptyState,
   Focusable,
   Icon,
   Row,
@@ -25,6 +24,7 @@ import type { ComponentType } from 'react';
 import { AdminLink } from '#admin/admin-platform';
 import { PosterArt } from '#admin/poster-art.component';
 import { type CalendarMonth, calendarMonths, type DatedEntry } from '#admin/upcoming-months';
+import { EmptyNote } from '#admin/empty-note.component';
 
 const IMMINENT_DAYS = 7;
 const POLL_MS = 60_000;
@@ -57,19 +57,23 @@ export function UpcomingEntryMeta({ entry, tag }: Readonly<{ entry: CalendarEntr
   );
 }
 
-/** The day an entry airs and how far off it is, in the accent within a week. */
+/** The day an entry airs and, where the engine can say it, how far off it is,
+ *  in the accent within a week. */
 export function UpcomingAirDate({ airDate }: Readonly<{ airDate: string }>) {
   const locale = useLocale();
   const days = daysFromToday(airDate);
   const tone = days >= 0 && days <= IMMINENT_DAYS ? SOON : LATER;
+  const when = relativeAirDate(airDate, locale);
   return (
     <Box align="flex-end" shrink={0}>
       <Text variant="label" color={tone.day}>
         {shortDayLabel(airDate, locale)}
       </Text>
-      <Text variant="meta" color={tone.when}>
-        {sentenceCase(relativeAirDate(airDate, locale), locale)}
-      </Text>
+      {when ? (
+        <Text variant="meta" color={tone.when}>
+          {sentenceCase(when, locale)}
+        </Text>
+      ) : null}
     </Box>
   );
 }
@@ -140,17 +144,12 @@ interface MonthsProps {
 /** The calendar month by month, each dated entry drawn by `Entry`: a skeleton
  *  while `entries` is null, and a note when it holds none. */
 export function UpcomingMonths({ entries, Entry }: Readonly<MonthsProps>) {
-  const t = useT();
   const locale = useLocale();
   if (entries === null) {
     return <CalendarSkeleton />;
   }
   if (entries.length === 0) {
-    return (
-      <EmptyState.Root icon="calendar-clock">
-        <EmptyState.Title>{t('requests.calendarEmpty')}</EmptyState.Title>
-      </EmptyState.Root>
-    );
+    return <EmptyNote icon="calendar-clock" title="requests.calendarEmpty" />;
   }
   return calendarMonths(entries, locale).map((month) => (
     <MonthBlock key={month.key} month={month} Entry={Entry} />

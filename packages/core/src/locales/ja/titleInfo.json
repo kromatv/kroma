@@ -33,6 +33,7 @@
   "titleInfo.runtime": "上映時間",
   "titleInfo.runtimeHint": "分単位で入力します。シリーズの場合は1話の長さです。",
   "titleInfo.saveFailed": "情報を保存できませんでした。",
+  "titleInfo.seasonAction": "シーズンの情報を編集",
   "titleInfo.sortTitle": "並べ替え用タイトル",
   "titleInfo.sortTitleHint": "この名前で並べ替えます（例：せんとちひろのかみかくし）。表示されるタイトルは変わりません。",
   "titleInfo.studios": "スタジオ",

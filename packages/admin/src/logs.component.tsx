@@ -2,25 +2,18 @@ import type { LogsView } from '@kromatv/client/admin';
 import type { MessageKey } from '@kromatv/i18n';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import {
-  Box,
-  EmptyState,
-  Row,
-  Select,
-  Surface,
-  Switch,
-  TableSkeleton,
-  Text,
-} from '@kromatv/ui/kit';
+import { Box, Row, Select, Surface, Switch, TableSkeleton, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { ConsoleFilters } from '#admin/console-filters.component';
 import { ConsoleHeader } from '#admin/console-header.component';
 import { ConsoleToolbar } from '#admin/console-toolbar.component';
 import { FilterTrigger } from '#admin/filter-trigger.component';
 import { LogLines } from '#admin/log-lines.component';
+import { useModuleName } from '#admin/module-name.hook';
 import { RealtimeBadge } from '#admin/realtime-badge.component';
 import { ConsoleSearch } from '#admin/table-console';
 import { useSearchText } from '#admin/use-search-text.hook';
+import { EmptyNote } from '#admin/empty-note.component';
 
 type LevelFilter = 'all' | 'info' | 'warn' | 'error';
 
@@ -60,11 +53,12 @@ function useLogs({ level, source, q }: Query): LogsView | null {
 
 function useSourceLabel() {
   const t = useT();
+  const moduleName = useModuleName();
   return (source: string) => {
     if (source === ALL) {
       return t('logs.allSources');
     }
-    return source === 'core' ? t('logs.sourceCore') : source;
+    return source === 'core' ? t('logs.sourceCore') : (moduleName(source) ?? source);
   };
 }
 
@@ -94,7 +88,7 @@ function FollowSwitch({
 }: Readonly<{ on: boolean; onChange: (on: boolean) => void }>) {
   const t = useT();
   return (
-    <Row gap={8}>
+    <Row between gap={8}>
       <Text variant="meta" color="textMuted">
         {t('logs.follow')}
       </Text>
@@ -104,16 +98,11 @@ function FollowSwitch({
 }
 
 function LogsBody({ data, follow }: Readonly<{ data: LogsView | null; follow: boolean }>) {
-  const t = useT();
   if (data === null) {
     return <TableSkeleton rows={10} />;
   }
   if (data.entries.length === 0) {
-    return (
-      <EmptyState.Root icon="terminal-2">
-        <EmptyState.Title>{t('logs.empty')}</EmptyState.Title>
-      </EmptyState.Root>
-    );
+    return <EmptyNote icon="terminal-2" title="logs.empty" />;
   }
   return (
     <Surface elevated pad="none" radius="xl" border="border" overflow="hidden">

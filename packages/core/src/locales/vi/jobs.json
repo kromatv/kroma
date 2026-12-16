@@ -98,5 +98,10 @@
   "jobs.update.check.desc": "Kiểm tra kênh phát hành đã chọn sáu giờ một lần. Hiện các bản cập nhật có sẵn và, chỉ khi bạn đã đồng ý, chuẩn bị cập nhật tự động khi máy rảnh.",
   "jobs.update.check.name": "Kiểm tra cập nhật",
   "jobs.update.install.name": "Tự động cập nhật máy chủ",
-  "jobs.update.install.desc": "Mười phút một lần, cài bản cập nhật có sẵn, nhưng chỉ khi đã bật cài đặt tự động, công cụ cập nhật trên máy chủ đang hoạt động và không có luồng phát nào. Bản sao lưu được tạo trước."
+  "jobs.update.install.desc": "Mười phút một lần, cài bản cập nhật có sẵn, nhưng chỉ khi đã bật cài đặt tự động, công cụ cập nhật trên máy chủ đang hoạt động và không có luồng phát nào. Bản sao lưu được tạo trước.",
+  "jobs.runsDaily": "Hằng ngày lúc {time}",
+  "jobs.runsEveryHours": "Mỗi {count} giờ",
+  "jobs.runsEveryMinutes": "Mỗi {count} phút",
+  "jobs.runsMonthly": "Ngày {count} hằng tháng lúc {time}",
+  "jobs.runsWeekly": "{weekday} hằng tuần lúc {time}"
 }

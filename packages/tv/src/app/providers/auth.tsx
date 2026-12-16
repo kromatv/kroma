@@ -10,6 +10,7 @@ import {
   User,
   type UserId,
 } from '@kromatv/client/accounts';
+import { useRequiredContext } from '@kromatv/ui/kit';
 import {
   createContext,
   type ReactNode,
@@ -330,11 +331,7 @@ export function AuthProvider({
 }
 
 export function useAuth(): Auth {
-  const ctx = useContext(AuthCtx);
-  if (!ctx) {
-    throw new Error('useAuth() must be used inside <AuthProvider>');
-  }
-  return ctx;
+  return useRequiredContext(AuthCtx, 'useAuth() must be used inside <AuthProvider>');
 }
 
 export function useAuthMaybe(): Auth | null {

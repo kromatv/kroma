@@ -3,7 +3,7 @@
 // Tab is not the right arrow. An arrow stops at the wall; Tab visits every
 // control in order and turns the corner - at the end of a grid row it carries on
 // at the START of the next one. Since the navigator owns the focus here (see
-// `focus-remote.web`, where Tab stopped being the browser's second focus), Tab
+// `remote-transport.web`, where Tab stopped being the browser's second focus), Tab
 // has to be said in the only vocabulary the navigator has, the four directions:
 // step along the line, and when the line refuses, drop to the next one and
 // rewind it to its edge.

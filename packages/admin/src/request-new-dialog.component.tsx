@@ -7,7 +7,6 @@ import {
   Button,
   Callout,
   Dialog,
-  EmptyState,
   Field,
   ListRow,
   Row,
@@ -19,6 +18,7 @@ import {
 import { useState } from 'react';
 import { RequestResultRow } from '#admin/request-result-row.component';
 import { type DiscoverSearch, useDiscoverSearch } from '#admin/use-discover-search.hook';
+import { EmptyNote } from '#admin/empty-note.component';
 
 const PLACEHOLDERS = [0, 1, 2, 3];
 
@@ -145,24 +145,16 @@ function RequestResults({
   search,
   create,
 }: Readonly<{ search: DiscoverSearch; create: RequestCreate }>) {
-  const t = useT();
   if (search.short) {
     return (
-      <EmptyState.Root icon="search">
-        <EmptyState.Title>{t('requests.newRequestIdle')}</EmptyState.Title>
-        <EmptyState.Hint>{t('requests.newRequestHint')}</EmptyState.Hint>
-      </EmptyState.Root>
+      <EmptyNote icon="search" title="requests.newRequestIdle" hint="requests.newRequestHint" />
     );
   }
   if (search.results === null) {
     return search.busy ? <ResultsSkeleton /> : null;
   }
   if (search.results.length === 0) {
-    return (
-      <EmptyState.Root icon="search">
-        <EmptyState.Title>{t('requests.newRequestNothing')}</EmptyState.Title>
-      </EmptyState.Root>
-    );
+    return <EmptyNote icon="search" title="requests.newRequestNothing" />;
   }
   return <ResultList results={search.results} create={create} />;
 }

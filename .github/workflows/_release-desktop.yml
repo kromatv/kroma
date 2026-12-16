@@ -44,19 +44,6 @@ jobs:
             updater: |
               clients/desktop/src-tauri/target/release/bundle/updater/*.app.tar.gz
               clients/desktop/src-tauri/target/release/bundle/updater/*.app.tar.gz.sig
-          # Intel .dmg, the same steps on the last Intel image GitHub runs
-          # (until about 2027). Homebrew's libmpv here is built for macOS 15,
-          # so that is this dmg's real floor: the Intel Macs from 2018 on.
-          - os: macos-15-intel
-            label: 'macOS Intel (.dmg)'
-            bundles: app
-            artifact: kroma-desktop-macos-intel
-            updater_artifact: desktop-updater-macos-intel
-            files: |
-              clients/desktop/src-tauri/target/release/bundle/dmg/*.dmg
-            updater: |
-              clients/desktop/src-tauri/target/release/bundle/updater/*.app.tar.gz
-              clients/desktop/src-tauri/target/release/bundle/updater/*.app.tar.gz.sig
           # NSIS .exe installer + .msi.
           - os: windows-latest
             label: 'Windows (.exe + .msi)'

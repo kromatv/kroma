@@ -132,6 +132,8 @@ beside a field you changed, gives it back to the `.nfo` or TMDB when you save.
 write, and a year you write replaces TMDB's release date when the two differ.
 To write an episode's name, air date or summary, open its series and choose
 **Edit info** on the episode's row.
+To give a season a name of its own, such as `Book One: Water`, or a summary,
+open its series and choose **Manage** > **Edit season info**, then the season.
 
 ## A TV or app does not find the server
 

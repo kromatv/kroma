@@ -1,6 +1,6 @@
 import { useT } from '@kromatv/ui';
-import { useCallback, useMemo } from 'react';
-import { useModules } from '@kromatv/module-sdk';
+import { useCallback } from 'react';
+import { useModuleName } from '#admin/module-name.hook';
 
 export const CORE_CALLER = 'core';
 
@@ -8,14 +8,10 @@ export const CORE_CALLER = 'core';
  * manifest gives, and an id nothing on this server answers to as itself. */
 export function useCallerName(): (caller: string) => string {
   const t = useT();
-  const modules = useModules();
-  const names = useMemo(
-    () => new Map<string, string>(modules.map((module) => [module.id, module.name])),
-    [modules],
-  );
+  const moduleName = useModuleName();
   return useCallback(
     (caller: string) =>
-      caller === CORE_CALLER ? t('network.callerCore') : (names.get(caller) ?? caller),
-    [names, t],
+      caller === CORE_CALLER ? t('network.callerCore') : (moduleName(caller) ?? caller),
+    [moduleName, t],
   );
 }

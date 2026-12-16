@@ -9,7 +9,10 @@ import { answeringClient, ConsoleStage } from '#admin/console.fixture';
 import { ConsoleModalHosts } from '#admin/console-provider.component';
 import { JobsScreen } from '#admin/jobs.component';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const inputHost = createInputTestHost();
 
@@ -127,7 +130,7 @@ function press(name: string | RegExp) {
 }
 
 async function editingSchedule() {
-  tap(await screen.findByText('0 4 * * *'));
+  tap(await screen.findByText('Every day at 04:00 AM'));
   return screen.findByText('Edit schedule');
 }
 
@@ -142,6 +145,13 @@ describe('the background jobs of a server', () => {
     expect(screen.getByText('Succeeded')).toBeTruthy();
     expect(screen.getByText('Manual')).toBeTruthy();
     expect(screen.queryByText('Media probing')).toBeNull();
+  });
+
+  it('dates the next run on an engine with no relative-time formatter, as on a phone', async () => {
+    vi.stubGlobal('Intl', { DateTimeFormat: Intl.DateTimeFormat, NumberFormat: Intl.NumberFormat });
+    tasks({ jobs: [SCAN] });
+
+    expect(await screen.findByText(/^Next [A-Z][a-z]{2} \d{1,2}, \d{2}:\d{2}/)).toBeTruthy();
   });
 
   it('says so when the server has no job to show', async () => {
@@ -223,7 +233,7 @@ describe('the schedule of a job', () => {
     tasks();
     await editingSchedule();
 
-    tap(screen.getByText('@hourly'));
+    tap(screen.getByText('Every hour'));
     expect(screen.getByDisplayValue('0 * * * *')).toBeTruthy();
 
     tap(screen.getAllByText('Manual').at(-1));
@@ -232,7 +242,7 @@ describe('the schedule of a job', () => {
 
   it('offers the default back once the job runs on another schedule', async () => {
     tasks({ jobs: [job('library.scan', { schedule: '0 5 * * *', customized: true })] });
-    tap(await screen.findByText('0 5 * * *'));
+    tap(await screen.findByText('Every day at 05:00 AM'));
     await screen.findByText('Edit schedule');
 
     press('Reset');

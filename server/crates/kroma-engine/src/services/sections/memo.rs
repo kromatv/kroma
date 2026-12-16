@@ -4,9 +4,10 @@
 //! clock, an embedder coming up). Past that, or once only what may lag a visit
 //! moved (the household's plays, the title vectors, the time of day), it is
 //! still served while a fresh one builds behind it. What the viewer did, the
-//! catalogue and the settings always build afresh before answering. The titles
-//! a hero is picked from depend on the catalogue alone, so they are read once
-//! for every viewer.
+//! catalogue and the settings always build afresh before answering, unless
+//! [`keep_homes_ahead`] built it again first once the catalogue settled. The
+//! titles a hero is picked from depend on the catalogue alone, so they are read
+//! once for every viewer.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -23,10 +24,12 @@ use crate::state::SharedState;
 use super::context::PartOfDay;
 use super::{featured, BandAsk};
 
+mod ahead;
 mod behind;
 mod candidates;
 mod phrases;
 
+pub use ahead::keep_homes_ahead;
 use behind::Recipe;
 use candidates::Slot;
 use phrases::Phrases;
@@ -171,6 +174,14 @@ impl HomeMemo {
     pub fn moved(&self, user_id: &str) {
         let mut moves = self.moves.0.lock().unwrap_or_else(PoisonError::into_inner);
         *moves.entry(user_id.to_string()).or_default() += 1;
+    }
+}
+
+#[cfg(test)]
+impl HomeMemo {
+    pub(super) fn holds_home(&self, user_id: &str, locale: &str) -> bool {
+        let held = self.sections.held.lock().unwrap_or_else(PoisonError::into_inner);
+        held.contains_key(&Key::new(user_id, locale))
     }
 }
 

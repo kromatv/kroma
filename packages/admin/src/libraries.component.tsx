@@ -1,9 +1,10 @@
 import type { AdminLibrary } from '@kromatv/client/library';
 import { Denied, useAdminHost, useCap, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Button, EmptyState, Grid, PageHeader, TableSkeleton } from '@kromatv/ui/kit';
+import { Box, Button, Grid, PageHeader, TableSkeleton } from '@kromatv/ui/kit';
 import { AddLibraryModal, ManageLibraryModal } from '#admin/libraries-modals.component';
 import { LibraryCard } from '#admin/library-card.component';
+import { EmptyNote } from '#admin/empty-note.component';
 
 const POLL_MS = 8000;
 
@@ -38,18 +39,14 @@ function AddButton({ onAdd }: Readonly<{ onAdd: Libraries['add'] }>) {
 }
 
 function LibraryGrid({ libraries, add, manage }: Readonly<Libraries>) {
-  const t = useT();
   if (libraries === null) {
     return <TableSkeleton rows={4} />;
   }
   if (libraries.length === 0) {
     return (
-      <EmptyState.Root icon="library">
-        <EmptyState.Title>{t('admin.noLibraries')}</EmptyState.Title>
-        <EmptyState.Actions>
-          <AddButton onAdd={add} />
-        </EmptyState.Actions>
-      </EmptyState.Root>
+      <EmptyNote icon="library" title="admin.librariesEmpty" hint="admin.librariesEmptyHint">
+        <AddButton onAdd={add} />
+      </EmptyNote>
     );
   }
   return (

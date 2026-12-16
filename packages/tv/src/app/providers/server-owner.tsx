@@ -1,9 +1,9 @@
 import type { KromaClient } from '@kromatv/client';
+import { useRequiredContext } from '@kromatv/ui/kit';
 import {
   createContext,
   type ReactNode,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -90,9 +90,8 @@ export function ServerOwnerProvider({
 }
 
 export function useServerOwner(): ServerOwnerValue {
-  const ctx = useContext(ServerOwnerCtx);
-  if (!ctx) {
-    throw new Error('useServerOwner() must be used inside <ServerOwnerProvider>');
-  }
-  return ctx;
+  return useRequiredContext(
+    ServerOwnerCtx,
+    'useServerOwner() must be used inside <ServerOwnerProvider>',
+  );
 }

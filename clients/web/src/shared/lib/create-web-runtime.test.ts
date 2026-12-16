@@ -1,6 +1,6 @@
 import { createQueryClient } from '@kromatv/client/query';
 import { describe, expect, it } from 'vitest';
-import { createWebRuntime } from './api';
+import { createWebRuntime } from './create-web-runtime';
 
 describe('router-owned API state', () => {
   it('keeps credentials, query factories and cached data independent between routers', () => {

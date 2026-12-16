@@ -4,7 +4,7 @@ import { fetchLatestDownloads } from './live-downloads';
 afterEach(() => vi.unstubAllGlobals());
 
 describe('live downloads', () => {
-  it('classifies a newly uploaded Intel DMG', async () => {
+  it('classifies a newly uploaded Apple silicon DMG', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
@@ -14,10 +14,10 @@ describe('live downloads', () => {
             html_url: 'https://github.com/kromatv/kroma/releases/tag/desktop-latest',
             assets: [
               {
-                name: 'KROMA_0.1.40-3580000_x64.dmg',
+                name: 'KROMA_0.1.40-3580000_aarch64.dmg',
                 size: 1024,
                 browser_download_url:
-                  'https://github.com/kromatv/kroma/releases/download/desktop-latest/intel.dmg',
+                  'https://github.com/kromatv/kroma/releases/download/desktop-latest/apple.dmg',
                 created_at: '2026-10-28T17:30:00Z',
               },
             ],
@@ -26,7 +26,7 @@ describe('live downloads', () => {
       ),
     );
     const builds = await fetchLatestDownloads(new AbortController().signal);
-    expect(builds[0]?.downloads[0]?.target).toBe('macos-intel');
+    expect(builds[0]?.downloads[0]?.target).toBe('macos');
   });
 
   it.each([

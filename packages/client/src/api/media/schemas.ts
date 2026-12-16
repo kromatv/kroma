@@ -25,8 +25,9 @@ export const MatchCandidate = z.object({
 export type MatchCandidate = z.infer<typeof MatchCandidate>;
 
 /** What a person who manages the library writes by hand about: a film or an
- * episode (`item`), or a show. */
-export const TitleKind = z.enum(['item', 'show']);
+ * episode (`item`), a show, or a show's season, which keeps only its name and
+ * its summary. */
+export const TitleKind = z.enum(['item', 'show', 'season']);
 export type TitleKind = z.infer<typeof TitleKind>;
 
 /** Whose chosen art: a film or an episode (`item`), a show, or a show's season,
@@ -189,9 +190,12 @@ export const ListedEpisode = z.object({
 export type ListedEpisode = z.infer<typeof ListedEpisode>;
 
 /** Episodes are sorted by episode number; `missing` holds the listed episodes
- * not on disk, in the same order. */
+ * not on disk, in the same order. `name` is the season's own name, written by
+ * hand, in its `season.nfo` or by TMDB, and never one that only numbers it. */
 export const Season = z.object({
   number: z.number(),
+  name: z.string().nullish(),
+  overview: z.string().nullish(),
   episodes: z.array(MediaItem),
   posterUrl: z.string().nullish(),
   cast: z.array(CastMember).nullish(),

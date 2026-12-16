@@ -1,5 +1,6 @@
 import { createContext, type ReactNode, useContext } from 'react';
 import type { Radius } from '#ui/core/tokens';
+import { useRequiredContext } from '#ui/lib/required-context.hook';
 import type { ResolvedPresentation } from '#ui/lib/surface-presentation.hook';
 
 /** What a suggestion reads from the field that offers it. */
@@ -15,12 +16,8 @@ const SuggestingContext = createContext<SuggestingField | null>(null);
 /** The field around a suggestion. `part` is the part asking, as a caller
  *  writes it (`TagField.Item`), and names the Root it must sit in. */
 function useSuggesting(part: string): SuggestingField {
-  const field = useContext(SuggestingContext);
-  if (!field) {
-    const [namespace] = part.split('.');
-    throw new Error(`<${part}> must be used inside <${namespace}.Root>`);
-  }
-  return field;
+  const [namespace] = part.split('.');
+  return useRequiredContext(SuggestingContext, `<${part}> must be used inside <${namespace}.Root>`);
 }
 
 interface SuggestionRowState {

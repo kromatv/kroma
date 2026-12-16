@@ -400,11 +400,11 @@ reaches it, which is what `useFocusNav()` wires, plus the keys the navigator has
 opinion about:
 
 - **Native**: the remote arrives through `useTVEventHandler` and is posted to the
-  navigator as directions (`lib/focus-remote.ts`). A full-screen transparent
+  navigator as directions (`lib/focus-remote.hook.ts`). A full-screen transparent
   Pressable holds the platform's focus so the app hears the keys at all. Back and
   PlayPause are bridged separately, since the OS does not route them to a focusable.
 - **Web**: the remote arrives as ordinary `keydown` events on the document and feeds
-  the same navigator (`lib/focus-remote.web.ts`), which is why the engine is in the
+  the same navigator (`lib/remote-transport.web.ts`), which is why the engine is in the
   browser bundles too. Back, the transport keys and a held OK's auto-repeats are
   handled beside it.
 - **Phones**: the TV remote APIs only exist in the react-native-tvos fork, so

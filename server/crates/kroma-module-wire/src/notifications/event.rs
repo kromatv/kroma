@@ -16,28 +16,17 @@ pub enum NotificationCategory {
     System,
 }
 
+crate::spellings! {
+    NotificationCategory {
+        Requests => "requests",
+        Media => "media",
+        Reports => "reports",
+        Downloads => "downloads",
+        System => "system",
+    }
+}
+
 impl NotificationCategory {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            NotificationCategory::Requests => "requests",
-            NotificationCategory::Media => "media",
-            NotificationCategory::Reports => "reports",
-            NotificationCategory::Downloads => "downloads",
-            NotificationCategory::System => "system",
-        }
-    }
-
-    pub fn parse(s: &str) -> Option<NotificationCategory> {
-        match s {
-            "requests" => Some(NotificationCategory::Requests),
-            "media" => Some(NotificationCategory::Media),
-            "reports" => Some(NotificationCategory::Reports),
-            "downloads" => Some(NotificationCategory::Downloads),
-            "system" => Some(NotificationCategory::System),
-            _ => None,
-        }
-    }
-
     pub const ALL: [NotificationCategory; 5] = [
         NotificationCategory::Requests,
         NotificationCategory::Media,
@@ -87,50 +76,28 @@ pub enum NotificationEvent {
     Custom,
 }
 
+crate::spellings! {
+    NotificationEvent {
+        RequestSubmitted => "request.submitted",
+        RequestApproved => "request.approved",
+        RequestDenied => "request.denied",
+        RequestAvailable => "request.available",
+        MediaAdded => "media.added",
+        MediaEpisode => "media.episode",
+        ReportSubmitted => "report.submitted",
+        ReportResolved => "report.resolved",
+        ReportDismissed => "report.dismissed",
+        DownloadImported => "download.imported",
+        DownloadFailed => "download.failed",
+        SystemJobFailed => "system.job.failed",
+        SystemDiskLow => "system.disk.low",
+        SystemJoinRequested => "system.join.requested",
+        SystemTest => "system.test",
+        Custom => "custom",
+    }
+}
+
 impl NotificationEvent {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            NotificationEvent::RequestSubmitted => "request.submitted",
-            NotificationEvent::RequestApproved => "request.approved",
-            NotificationEvent::RequestDenied => "request.denied",
-            NotificationEvent::RequestAvailable => "request.available",
-            NotificationEvent::MediaAdded => "media.added",
-            NotificationEvent::MediaEpisode => "media.episode",
-            NotificationEvent::ReportSubmitted => "report.submitted",
-            NotificationEvent::ReportResolved => "report.resolved",
-            NotificationEvent::ReportDismissed => "report.dismissed",
-            NotificationEvent::DownloadImported => "download.imported",
-            NotificationEvent::DownloadFailed => "download.failed",
-            NotificationEvent::SystemJobFailed => "system.job.failed",
-            NotificationEvent::SystemDiskLow => "system.disk.low",
-            NotificationEvent::SystemJoinRequested => "system.join.requested",
-            NotificationEvent::SystemTest => "system.test",
-            NotificationEvent::Custom => "custom",
-        }
-    }
-
-    pub fn parse(s: &str) -> Option<NotificationEvent> {
-        match s {
-            "request.submitted" => Some(NotificationEvent::RequestSubmitted),
-            "request.approved" => Some(NotificationEvent::RequestApproved),
-            "request.denied" => Some(NotificationEvent::RequestDenied),
-            "request.available" => Some(NotificationEvent::RequestAvailable),
-            "media.added" => Some(NotificationEvent::MediaAdded),
-            "media.episode" => Some(NotificationEvent::MediaEpisode),
-            "report.submitted" => Some(NotificationEvent::ReportSubmitted),
-            "report.resolved" => Some(NotificationEvent::ReportResolved),
-            "report.dismissed" => Some(NotificationEvent::ReportDismissed),
-            "download.imported" => Some(NotificationEvent::DownloadImported),
-            "download.failed" => Some(NotificationEvent::DownloadFailed),
-            "system.job.failed" => Some(NotificationEvent::SystemJobFailed),
-            "system.disk.low" => Some(NotificationEvent::SystemDiskLow),
-            "system.join.requested" => Some(NotificationEvent::SystemJoinRequested),
-            "system.test" => Some(NotificationEvent::SystemTest),
-            "custom" => Some(NotificationEvent::Custom),
-            _ => None,
-        }
-    }
-
     /// The admin console's test bench walks this, so an event missing here is
     /// an event nobody can preview.
     pub const ALL: [NotificationEvent; 15] = [

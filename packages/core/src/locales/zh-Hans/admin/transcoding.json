@@ -2,6 +2,8 @@
   "admin.tcAudioCopy": "音频直接复制",
   "admin.tcCpu": "CPU",
   "admin.tcDropped": "丢帧",
+  "admin.tcEffortQuality": "质量",
+  "admin.tcEffortRealtime": "实时",
   "admin.tcFps": "FPS",
   "admin.tcNone": "当前没有转码。",
   "admin.tcOnTheCpu": "CPU 编码",

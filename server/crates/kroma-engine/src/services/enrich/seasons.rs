@@ -19,6 +19,8 @@ use super::episodes::{
 use super::lang::{primary_lang, season_by_locale, stale_langs};
 
 type Stored = HashMap<String, HashMap<String, TransData>>;
+
+const FACES_REV: u32 = translations::REV + 1;
 type PerLang = HashMap<String, SeasonData>;
 
 pub(super) struct Known<'a> {
@@ -63,7 +65,7 @@ impl<'a> Known<'a> {
         self.store_characters(season.number, &cast, &per_lang);
         self.store_guide_text(season.number, &per_lang);
         store_episode_translations(self.pool, &per_lang, &season.episodes);
-        self.store_posters(season.number, &per_lang);
+        self.store_faces(season.number, &per_lang);
     }
 
     pub(super) fn needs<'s>(&self, season: &'s Season) -> Needs<'s, 'a> {
@@ -108,12 +110,13 @@ impl<'a> Known<'a> {
     fn stale_langs(&self, season: &Season, text: &Stored) -> Vec<&'a str> {
         let id = season_id(self.show_id, season.number);
         let ep_ids: Vec<&str> = season.episodes.iter().map(|e| e.id.as_str()).collect();
-        let posters = translations::load_all(self.pool, SEASON, &[id.as_str()]).unwrap_or_default();
+        let faces = translations::load_all(self.pool, SEASON, &[id.as_str()]).unwrap_or_default();
+        let faces = written_with_names(faces);
         let cast = stale_langs(self.pool, "season_cast", &id, self.langs);
         let stale = |lang: &&str| {
             cast.iter().any(|c| c == lang)
                 || lacks(text, &ep_ids, lang)
-                || lacks(&posters, &[id.as_str()], lang)
+                || lacks(&faces, &[id.as_str()], lang)
         };
         self.langs.iter().copied().filter(stale).collect()
     }
@@ -186,7 +189,7 @@ impl<'a> Known<'a> {
         }
     }
 
-    pub(super) fn store_posters(&self, number: u32, per_lang: &PerLang) {
+    pub(super) fn store_faces(&self, number: u32, per_lang: &PerLang) {
         let id = season_id(self.show_id, number);
         for (lang, data) in per_lang {
             let poster_url = data
@@ -194,8 +197,10 @@ impl<'a> Known<'a> {
                 .as_deref()
                 .and_then(|url| image::cache_remote(self.data_dir, url));
             let td = TransData {
+                title: data.name.clone(),
+                overview: data.overview.clone(),
                 poster_url,
-                rev: translations::REV,
+                rev: FACES_REV,
                 ..Default::default()
             };
             let _ = translations::put(self.pool, SEASON, &id, lang, translations::TMDB, &td);
@@ -212,6 +217,13 @@ fn still_wanted(episode: &MediaItem, text: &Stored) -> bool {
         .get(&episode.id)
         .is_some_and(|by_lang| by_lang.values().any(|d| d.rev >= translations::REV));
     cached || !asked
+}
+
+fn written_with_names(mut stored: Stored) -> Stored {
+    for by_lang in stored.values_mut() {
+        by_lang.retain(|_, data| data.rev >= FACES_REV);
+    }
+    stored
 }
 
 fn lacks(stored: &Stored, ids: &[&str], lang: &str) -> bool {

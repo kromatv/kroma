@@ -7,10 +7,10 @@ const release = {
   html_url: 'https://github.com/kromatv/kroma/releases/tag/desktop-latest',
   assets: [
     {
-      name: 'KROMA_0.1.40_x64.dmg',
+      name: 'KROMA_0.1.40_aarch64.dmg',
       size: 1024,
       browser_download_url:
-        'https://github.com/kromatv/kroma/releases/download/desktop-latest/intel.dmg',
+        'https://github.com/kromatv/kroma/releases/download/desktop-latest/apple.dmg',
     },
     {
       name: 'tv.kroma.scene.kmod',
@@ -32,7 +32,7 @@ describe('rollingReleases', () => {
     const releases = await rollingReleases({});
     expect(releases).toHaveLength(2);
     expect(releases[0]?.body).toBeUndefined();
-    expect(releases[0]?.assets.map((asset) => asset.name)).toEqual(['KROMA_0.1.40_x64.dmg']);
+    expect(releases[0]?.assets.map((asset) => asset.name)).toEqual(['KROMA_0.1.40_aarch64.dmg']);
   });
 
   it('accepts a missing rolling tag without failing the other one', async () => {

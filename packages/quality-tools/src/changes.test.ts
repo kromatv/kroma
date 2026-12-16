@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addedFile, parseDiff, touches } from './changes';
+import { addedFile, basePath, parseDiff, touches } from './changes';
 
 const DIFF = [
   'diff --git a/server/src/a.rs b/server/src/a.rs',
@@ -45,6 +45,50 @@ describe('parseDiff', () => {
     });
   });
 
+  it('reads a moved file at its new path, with the path it had and only the lines it changed', () => {
+    const diff = [
+      'diff --git a/packages/tv/src/features/cast/bridge.ts b/packages/tv/src/shared/cast/bridge.ts',
+      'similarity index 96%',
+      'rename from packages/tv/src/features/cast/bridge.ts',
+      'rename to packages/tv/src/shared/cast/bridge.ts',
+      'index 1111111..2222222 100644',
+      '--- a/packages/tv/src/features/cast/bridge.ts',
+      '+++ b/packages/tv/src/shared/cast/bridge.ts',
+      '@@ -3 +3 @@',
+      "+import { a } from '#tv/shared/a';",
+      ...DIFF.split('\n'),
+    ].join('\n');
+
+    const [moved, modified] = parseDiff(diff);
+
+    expect(moved).toEqual({
+      file: 'packages/tv/src/shared/cast/bridge.ts',
+      added: false,
+      lines: [{ start: 3, end: 3 }],
+      renamedFrom: 'packages/tv/src/features/cast/bridge.ts',
+    });
+    expect(modified?.file).toBe('server/src/a.rs');
+    expect(modified?.renamedFrom).toBeUndefined();
+  });
+
+  it('reads a file moved with no edit as touching no line', () => {
+    const diff = [
+      'diff --git a/clients/web/src/features/catalog/side.tsx b/clients/web/src/app/side.tsx',
+      'similarity index 100%',
+      'rename from clients/web/src/features/catalog/side.tsx',
+      'rename to clients/web/src/app/side.tsx',
+    ].join('\n');
+
+    expect(parseDiff(diff)).toEqual([
+      {
+        file: 'clients/web/src/app/side.tsx',
+        added: false,
+        lines: [],
+        renamedFrom: 'clients/web/src/features/catalog/side.tsx',
+      },
+    ]);
+  });
+
   it('finds no file in an empty diff', () => {
     expect(parseDiff('')).toEqual([]);
   });
@@ -64,5 +108,13 @@ describe('touches', () => {
 
   it('counts every line of an untracked file as changed', () => {
     expect(touches(addedFile('new.rs'), { start: 900, end: 910 })).toBe(true);
+  });
+});
+
+describe('basePath', () => {
+  it('finds a moved file at the path it had, and any other file where it is', () => {
+    const moved = { file: 'b.ts', added: false, lines: [], renamedFrom: 'a.ts' };
+
+    expect([basePath(moved), basePath(addedFile('c.ts'))]).toEqual(['a.ts', 'c.ts']);
   });
 });

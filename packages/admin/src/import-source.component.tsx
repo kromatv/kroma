@@ -1,21 +1,12 @@
 import type { Importer, ImporterList } from '@kromatv/client/importers';
 import { useT } from '@kromatv/ui';
-import {
-  Box,
-  Button,
-  Callout,
-  EmptyState,
-  Grid,
-  ListRow,
-  Skeleton,
-  styles,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, Button, Callout, Grid, ListRow, Skeleton, styles, useStyles } from '@kromatv/ui/kit';
 import { ImportFrame } from '#admin/import-frame.component';
 import { useImportSession } from '#admin/import-session.component';
 import { ImporterIcon } from '#admin/importer-icon.component';
 import { StepFailure } from '#admin/step-failure.component';
 import { useImporters } from '#admin/use-importers.hook';
+import { EmptyNote } from '#admin/empty-note.component';
 
 const CHOICE_MIN = 240;
 const FIRST_ROOM = 480;
@@ -42,13 +33,14 @@ function ImporterRow({ importer, onPick }: Readonly<{ importer: Importer; onPick
 }
 
 function NoSource() {
-  const t = useT();
   return (
     <Box flex justify="center">
-      <EmptyState.Root size="md" icon="plug-connected-x">
-        <EmptyState.Title>{t('setup.importNoneTitle')}</EmptyState.Title>
-        <EmptyState.Hint>{t('setup.importNone')}</EmptyState.Hint>
-      </EmptyState.Root>
+      <EmptyNote
+        size="md"
+        icon="plug-connected-x"
+        title="setup.importNoneTitle"
+        hint="setup.importNone"
+      />
     </Box>
   );
 }

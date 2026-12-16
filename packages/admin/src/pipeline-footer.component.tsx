@@ -12,7 +12,8 @@ interface FooterProps {
 }
 
 /** Under the pipeline table: which rows are shown out of how many, what each
- *  dot colour means, and the previous and next pages. */
+ *  dot colour means, and the previous and next pages when there are more than
+ *  one. */
 export function PipelineFooter({
   start,
   perPage,
@@ -32,7 +33,7 @@ export function PipelineFooter({
           </Text>
           <DotLegend />
         </Row>
-        <PageSteps page={page} pages={pages} onPage={onPage} />
+        {pages > 1 ? <PageSteps page={page} pages={pages} onPage={onPage} /> : null}
       </Row>
     </>
   );

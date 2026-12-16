@@ -1,10 +1,11 @@
 import type { AdminUser } from '@kromatv/client/admin';
 import { Table } from '@kromatv/module-sdk';
 import { useFormat, useT } from '@kromatv/ui';
-import { Button, type ColorValue, EmptyState, type TableColumn, Text } from '@kromatv/ui/kit';
+import { Button, type ColorValue, type TableColumn, Text } from '@kromatv/ui/kit';
 import { accessLabel } from '#admin/library-visibility.component';
 import { Pill, PillDot } from '#admin/pill.component';
 import { MemberIdentity } from '#admin/users-member.component';
+import { EmptyNote } from '#admin/empty-note.component';
 
 const ROLES = ['admin.roleOwner', 'admin.roleMember', 'admin.roleRestricted'] as const;
 type Role = (typeof ROLES)[number];
@@ -92,13 +93,9 @@ export function MembersTable({ users, onEdit, onInvite }: Readonly<MembersTableP
         <MemberRow key={user.id} user={user} onEdit={() => onEdit(user)} />
       ))}
       {users?.length === 0 ? (
-        <EmptyState.Root icon="users">
-          <EmptyState.Title>{t('admin.usersEmpty')}</EmptyState.Title>
-          <EmptyState.Hint>{t('admin.usersEmptyHint')}</EmptyState.Hint>
-          <EmptyState.Actions>
-            <Button icon="plus" label={t('nav.inviteUser')} onPress={onInvite} />
-          </EmptyState.Actions>
-        </EmptyState.Root>
+        <EmptyNote icon="users" title="admin.usersEmpty" hint="admin.usersEmptyHint">
+          <Button icon="plus" label={t('nav.inviteUser')} onPress={onInvite} />
+        </EmptyNote>
       ) : null}
     </Table.Root>
   );

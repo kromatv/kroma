@@ -2,7 +2,8 @@ import { KromaEvents, type ServerEvent } from '@kromatv/client/events';
 import { ItemId, ShowId } from '@kromatv/client/media';
 import { type QueryKey, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { apiBase, type WebRuntime } from '#web/shared/lib/api';
+import { apiBase } from '#web/shared/lib/api';
+import type { WebRuntime } from '#web/shared/lib/create-web-runtime';
 import { useKromaClient, useWebRuntime } from '#web/shared/lib/web-runtime';
 
 const SUBJECT_WINDOW_MS = 600;

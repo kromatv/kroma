@@ -1,11 +1,13 @@
 //! The text of the `.nfo` files a scan found beside each title's files
-//! (LIB-84), the TMDB id each names (LIB-85) and its IMDb and TheTVDB ids
-//! (LIB-92), read again only once a file changes.
+//! (LIB-84) and in each season's folder (LIB-103), the TMDB id each names
+//! (LIB-85) and its IMDb and TheTVDB ids (LIB-92), read again only once a file
+//! changes.
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use crate::db::Pool;
+use crate::db::art_beside::SEASON;
 use crate::db::metadata_core::SHOW;
 use crate::db::text_beside::{self, Nfo, Read, Text};
 use crate::infra::nfo::{self, Contents};
@@ -47,9 +49,9 @@ fn contents_of(found: &Nfo, before: &HashMap<String, Read>) -> Contents {
 }
 
 fn root_of(kind: &str) -> &'static [&'static str] {
-    if kind == SHOW {
-        &[nfo::TVSHOW]
-    } else {
-        &[nfo::MOVIE, nfo::EPISODE]
+    match kind {
+        SHOW => &[nfo::TVSHOW],
+        SEASON => &[nfo::SEASON],
+        _ => &[nfo::MOVIE, nfo::EPISODE],
     }
 }

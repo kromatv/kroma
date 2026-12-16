@@ -8,10 +8,13 @@ use tokio::sync::Semaphore;
 
 use super::{database, files, lan, media, outside, programs};
 
+mod reclaim;
+
+pub(crate) use reclaim::Lifetimes;
+
 const TICK_EVERY: Duration = Duration::from_millis(100);
 const STOP_WAIT: Duration = Duration::from_secs(10);
 const STOP_STEP: Duration = Duration::from_millis(10);
-pub(crate) const WORKER_LIFETIME: Duration = Duration::from_secs(60);
 
 pub(super) struct Parked {
     instance: ModuleInstance,
@@ -27,10 +30,6 @@ impl Parked {
         self.running = running;
         self
     }
-}
-
-fn worth_dropping(running: bool, idle_for: Duration, lifetime: Duration) -> bool {
-    !running && idle_for >= lifetime
 }
 
 /// The instances of one running component, and what they share.
@@ -51,7 +50,7 @@ pub(crate) struct Pool {
     pub(super) slots: Arc<Semaphore>,
     pub(super) capacity: AtomicU32,
     pub(super) instances: u32,
-    pub(super) worker_lifetime: Duration,
+    pub(super) lifetimes: Lifetimes,
     pub(super) port_token: String,
     pub(super) started_up: AtomicBool,
     pub(super) primary_up: AtomicBool,
@@ -212,25 +211,6 @@ impl Pool {
         }
     }
 
-    fn reclaim(&self, now: Instant) {
-        let spent: Vec<Parked> = {
-            let mut idle = self.idle.lock().unwrap_or_else(PoisonError::into_inner);
-            let (spent, kept) = std::mem::take(&mut *idle).into_iter().partition(|parked| {
-                parked.role == Role::Worker
-                    && worth_dropping(
-                        parked.running || parked.programs.any_running(),
-                        now.saturating_duration_since(parked.since),
-                        self.worker_lifetime,
-                    )
-            });
-            *idle = kept;
-            spent
-        };
-        if !spent.is_empty() {
-            tracing::debug!(module = %self.module, dropped = spent.len(), "idle instances dropped to free their memory");
-        }
-    }
-
     // Every slot is taken first, so no call and no tick still holds an instance
     // that would miss its `stop`, and the pool is closed so none starts after.
     pub(crate) fn shut_down(&self) {
@@ -287,5 +267,3 @@ pub(super) async fn tick_forever(pool: Arc<Pool>) {
     }
 }
 
-#[cfg(test)]
-mod tests;

@@ -1,4 +1,4 @@
-import type { WebRuntime } from '#web/shared/lib/api';
+import type { WebRuntime } from '#web/shared/lib/create-web-runtime';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';
 // Debounced dual search: the local catalog (always) + TMDB discovery (gated
 // on requests.create). Backed by TanStack Query (dedup + cache); latest-wins is

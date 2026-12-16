@@ -1,8 +1,9 @@
 import type { HistoryBucket } from '@kromatv/client/admin';
-import { useFormat, useT } from '@kromatv/ui';
+import { useFormat, useLocale, useT } from '@kromatv/ui';
 import { Box, Chart, type ChartPoint, type ColorValue } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { KIND_SERIES } from '#admin/chart-palette';
+import { timeAxisNames } from '#admin/dashboard-time-axis';
 
 const DEFAULT_STEP_SEC = 3;
 
@@ -24,13 +25,9 @@ function sampleTimes(count: number, stepSec: number, startedAtSec?: number): num
   return Array.from({ length: count }, (_, at) => first + at * step);
 }
 
-function samplesOf(
-  series: readonly MetricsSeries[],
-  times: readonly number[],
-  nameAt: (ms: number) => string,
-): ChartPoint[] {
-  return times.map((ms, at) => {
-    const point: ChartPoint = { at: nameAt(ms) };
+function samplesOf(series: readonly MetricsSeries[], names: readonly string[]): ChartPoint[] {
+  return names.map((name, at) => {
+    const point: ChartPoint = { at: name };
     for (const one of series) {
       point[one.field] = one.data[at] ?? null;
     }
@@ -50,12 +47,15 @@ interface MetricsChartProps {
 
 type MetricsSamplesProps = Pick<MetricsChartProps, 'series' | 'startedAtSec' | 'stepSec'>;
 
+type AxisLanguage = Parameters<typeof timeAxisNames>[2];
+
 function metricsSamples(
   { series, startedAtSec, stepSec = DEFAULT_STEP_SEC }: MetricsSamplesProps,
-  nameAt: (ms: number) => string,
+  language: AxisLanguage,
 ): ChartPoint[] {
   const count = Math.max(0, ...series.map((one) => one.data.length));
-  return samplesOf(series, sampleTimes(count, stepSec, startedAtSec), nameAt);
+  const times = sampleTimes(count, stepSec, startedAtSec);
+  return samplesOf(series, timeAxisNames(times, stepSec, language));
 }
 
 function marksOf(series: readonly MetricsSeries[]): ReactNode[] {
@@ -69,11 +69,12 @@ function marksOf(series: readonly MetricsSeries[]): ReactNode[] {
 }
 
 export function MetricsChart({ footer, ...plot }: Readonly<MetricsChartProps>) {
-  const fmt = useFormat();
+  const t = useT();
+  const locale = useLocale();
   return (
     <Box pe={{ base: NEWEST_LABEL_HANG, md: 0 }}>
       <Chart.Root
-        data={metricsSamples(plot, fmt.elapsed)}
+        data={metricsSamples(plot, { locale, t })}
         x="at"
         height={METRICS_HEIGHT}
         min={0}

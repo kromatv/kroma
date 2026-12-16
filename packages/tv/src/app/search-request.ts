@@ -1,4 +1,5 @@
-import { createContext, useContext } from 'react';
+import { useRequiredContext } from '@kromatv/ui/kit';
+import { createContext } from 'react';
 
 type Listener = (query: string) => void;
 
@@ -82,9 +83,5 @@ export type SearchRequests = ReturnType<typeof createSearchRequests>;
 const Context = createContext<SearchRequests | null>(null);
 export const SearchRequestsProvider = Context.Provider;
 export function useSearchRequests(): SearchRequests {
-  const requests = useContext(Context);
-  if (!requests) {
-    throw new Error('Search requires SearchRequestsProvider');
-  }
-  return requests;
+  return useRequiredContext(Context, 'Search requires SearchRequestsProvider');
 }

@@ -116,11 +116,14 @@ bun run tauri:build:mac        # -> src-tauri/target/release/bundle/macos/KROMA.
 bun run tauri:build:mac:dmg    # also the styled .dmg, headless (see below)
 ```
 
-CI builds two dmgs, the same steps on two runners: Apple silicon on `macos-15`
-and Intel on `macos-15-intel`, the last Intel image GitHub runs (until about
-2027). Each embeds the libmpv Homebrew installed on its runner, built for that
-runner's macOS, so both dmgs need macOS 15 in practice. Neither declares it:
-`LSMinimumSystemVersion` stays tauri's default.
+CI builds one dmg, for Apple silicon, on `macos-15`. It embeds the libmpv
+Homebrew installed on the runner, built for the runner's macOS, so the dmg
+needs macOS 15 in practice. It does not declare it: `LSMinimumSystemVersion`
+stays tauri's default.
+
+There is no Intel dmg after 0.1.40. Homebrew no longer builds bottles for Intel
+macOS, so `brew install mpv` on `macos-15-intel` compiled mpv's whole tree from
+source and ran past the job's 60-minute limit.
 
 `tauri:build:mac` produces a normal `.app` (opaque window, traffic lights, resize,
 the KROMA icon) with no mpv process. The `.dmg` is never tauri's: its bundler skips

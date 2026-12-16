@@ -2,11 +2,12 @@ import type { Listener, ListenerExposure } from '@kromatv/client/network';
 import type { MessageKey } from '@kromatv/i18n';
 import { TABULAR, useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { EmptyState, Table, type TableColumn, Text } from '@kromatv/ui/kit';
+import { Table, type TableColumn, Text } from '@kromatv/ui/kit';
 import { useCallerName } from '#admin/network-callers.hook';
 import { type BadgeFace, FaceBadge } from '#admin/network-face-badge.component';
 import { destination } from '#admin/network-format';
 import { PollStatus } from '#admin/network-poll-status.component';
+import { EmptyNote } from '#admin/empty-note.component';
 
 const LISTENERS_POLL_MS = 15000;
 
@@ -76,11 +77,7 @@ function ListenerTable({ listeners }: Readonly<{ listeners: readonly Listener[] 
   const t = useT();
   const callerName = useCallerName();
   if (listeners.length === 0) {
-    return (
-      <EmptyState.Root icon="plug">
-        <EmptyState.Title>{t('network.listenersEmpty')}</EmptyState.Title>
-      </EmptyState.Root>
-    );
+    return <EmptyNote icon="plug" title="network.listenersEmpty" />;
   }
   return (
     <Table.Root label={t('network.tabListeners')} columns={COLUMNS}>

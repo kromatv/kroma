@@ -2,6 +2,8 @@
   "admin.tcAudioCopy": "audio copié",
   "admin.tcCpu": "PROCESSEUR",
   "admin.tcDropped": "PERDUES",
+  "admin.tcEffortQuality": "qualité",
+  "admin.tcEffortRealtime": "temps réel",
   "admin.tcFps": "IPS",
   "admin.tcNone": "Aucun transcodage en cours.",
   "admin.tcOnTheCpu": "Processeur",

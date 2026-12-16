@@ -110,7 +110,7 @@ export { type LineKeys, useDirection, useLineGradient, useLineKeys } from './lib
 export { useFocusNav } from './lib/focus-nav.hook';
 export type { FocusDirection, FocusOwner } from './lib/focus-platform';
 export { usePlatformFocus } from './lib/focus-platform';
-export { useHardwareKeys } from './lib/focus-remote';
+export { useHardwareKeys } from './lib/focus-remote.hook';
 export type { FocusScopeProps, ScreenScopeProps } from './lib/focus-scope.component';
 export { FocusColumn, FocusRegion, FocusScope } from './lib/focus-scope.component';
 export type { FocusScrollProps } from './lib/focus-scroll.component';
@@ -162,6 +162,7 @@ export { createPressGuard, PRESS_GUARD_MS } from './lib/press-guard';
 export { useReducedMotion } from './lib/reduced-motion.hook';
 export type { ReportCategoryMeta } from './lib/report-categories';
 export { REPORT_CATEGORIES } from './lib/report-categories';
+export { useRequiredContext } from './lib/required-context.hook';
 export type { RingGeometry, RingProps } from './lib/ring';
 export { RING_ROTATION, ringGeometry } from './lib/ring';
 export { ringRoomBlock, ringRoomInline } from './lib/ring-room';

@@ -53,7 +53,7 @@ vi.mock('#ui/components/organisms/player/lib/player-keys', () => ({ routeRemoteK
 // The Android key host, mocked to the one surface the player uses: it captures
 // the d-pad subscriber so a press can be posted through it (see focus-remote).
 const host = vi.hoisted(() => ({ onKey: null as ((key: RemoteKey) => void) | null }));
-vi.mock('#ui/lib/focus-remote', () => ({
+vi.mock('#ui/lib/focus-remote.hook', () => ({
   useRemoteKeys: (handle: (key: RemoteKey) => void) => {
     host.onKey = handle;
   },

@@ -1,5 +1,6 @@
-import { createContext, type ReactNode, useContext } from 'react';
-import type { WebRuntime } from './api';
+import { useRequiredContext } from '@kromatv/ui/kit';
+import { createContext, type ReactNode } from 'react';
+import type { WebRuntime } from './create-web-runtime';
 
 const Context = createContext<WebRuntime | null>(null);
 export function WebRuntimeProvider({
@@ -10,11 +11,7 @@ export function WebRuntimeProvider({
 }
 /** Root API state is shared by the router's loaders and the rendered auth tree. */
 export function useWebRuntime(): WebRuntime {
-  const runtime = useContext(Context);
-  if (!runtime) {
-    throw new Error('WebRuntimeProvider is required');
-  }
-  return runtime;
+  return useRequiredContext(Context, 'WebRuntimeProvider is required');
 }
 export function useKromaClient() {
   return useWebRuntime().client;

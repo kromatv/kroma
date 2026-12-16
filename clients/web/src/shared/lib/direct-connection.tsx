@@ -1,5 +1,6 @@
 import { type DirectConnectionView, useDirectConnection } from '@kromatv/ui';
-import { createContext, type ReactNode, useContext } from 'react';
+import { useRequiredContext } from '@kromatv/ui/kit';
+import { createContext, type ReactNode } from 'react';
 import { useAuth } from '#web/shared/lib/auth';
 
 const Context = createContext<DirectConnectionView | null>(null);
@@ -13,9 +14,5 @@ export function DirectConnectionProvider({ children }: Readonly<{ children: Reac
 }
 
 export function useDirectRoute(): DirectConnectionView {
-  const view = useContext(Context);
-  if (!view) {
-    throw new Error('DirectConnectionProvider is required');
-  }
-  return view;
+  return useRequiredContext(Context, 'DirectConnectionProvider is required');
 }

@@ -6,13 +6,12 @@
 // Device-local, like the engine override in features/playback/engine-pref: it is
 // a property of the machine, not of the account, so it is not sent anywhere.
 
-import { KitProvider } from '@kromatv/ui/kit';
+import { KitProvider, useRequiredContext } from '@kromatv/ui/kit';
 import {
   createContext,
   createElement,
   type ReactNode,
   useCallback,
-  useContext,
   useMemo,
   useState,
 } from 'react';
@@ -48,9 +47,5 @@ export function BlurPreferenceProvider({ children }: { children: ReactNode }) {
   );
 }
 export function useBlurPreference(): readonly [boolean, (on: boolean) => void] {
-  const value = useContext(Context);
-  if (!value) {
-    throw new Error('Blur preferences require BlurPreferenceProvider');
-  }
-  return value;
+  return useRequiredContext(Context, 'Blur preferences require BlurPreferenceProvider');
 }

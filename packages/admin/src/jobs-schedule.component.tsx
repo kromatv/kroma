@@ -1,7 +1,7 @@
 import { KromaApiError } from '@kromatv/client';
 import type { JobInfo } from '@kromatv/client/jobs';
 import { useAdminHost, useAsyncAction } from '@kromatv/module-sdk';
-import { useT } from '@kromatv/ui';
+import { useLocale, useT } from '@kromatv/ui';
 import {
   Badge,
   Box,
@@ -20,32 +20,33 @@ import {
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { createCallable } from 'react-call';
+import { cronInWords } from '#admin/jobs-cron';
 
 const sDefinition = styles({
   mono: { font: 'mono' },
-  cron: { font: 'mono', fontSize: fontSizes.overlineRaised, fontWeight: '600' },
   resetLabel: { fontSize: fontSizes.caption, fontWeight: '600' },
 });
 
-const PRESETS: readonly { label: string; expr: string }[] = [
-  { label: '@hourly', expr: '0 * * * *' },
-  { label: '04:00', expr: '0 4 * * *' },
-  { label: '05:00', expr: '0 5 * * *' },
-  { label: 'Sun 03:00', expr: '0 3 * * 0' },
-  { label: '1st 03:00', expr: '0 3 1 * *' },
-];
+const PRESETS = ['0 * * * *', '0 4 * * *', '0 5 * * *', '0 3 * * 0', '0 3 1 * *'] as const;
+
+function useScheduleWords(): (expr: string) => string | null {
+  const t = useT();
+  const locale = useLocale();
+  return (expr) => cronInWords(expr, { locale, t });
+}
 
 function Presets({ onPick }: Readonly<{ onPick: (expr: string) => void }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
+  const wordsOf = useScheduleWords();
   return (
     <Row wrap gap={8}>
-      {PRESETS.map((preset) => (
-        <Chip key={preset.expr} variant="surface" onPress={() => onPick(preset.expr)}>
-          <Text style={s.cron} color="textMuted">
-            {preset.label}
-          </Text>
-        </Chip>
+      {PRESETS.map((expr) => (
+        <Chip
+          key={expr}
+          variant="surface"
+          label={wordsOf(expr) ?? expr}
+          onPress={() => onPick(expr)}
+        />
       ))}
       <Chip variant="surface" label={t('jobs.manual')} onPress={() => onPick('')} />
     </Row>
@@ -55,13 +56,14 @@ function Presets({ onPick }: Readonly<{ onPick: (expr: string) => void }>) {
 function ResetDefault({ schedule, onReset }: Readonly<{ schedule: string; onReset: () => void }>) {
   const s = useStyles(sDefinition);
   const t = useT();
+  const wordsOf = useScheduleWords();
   return (
     <Box self="flex-start">
       <Button variant="ghost" size="sm" label={t('jobs.resetDefault')} onPress={onReset}>
         <Text color="accentText" style={s.resetLabel}>
           {t('jobs.resetDefault')}
         </Text>
-        <Badge tone="neutral">{schedule}</Badge>
+        <Badge tone="neutral">{wordsOf(schedule) ?? schedule}</Badge>
       </Button>
     </Box>
   );
@@ -91,6 +93,7 @@ function CronField({
 }: Readonly<{ value: string; onChange: (v: string) => void }>) {
   const t = useT();
   const scope = useStyleScope();
+  const reading = useScheduleWords()(value);
   useThemeVersion();
   return (
     <Field.Root label={t('jobs.cronExpr')}>
@@ -101,6 +104,7 @@ function CronField({
         placeholder="0 4 * * *"
         textStyle={resolveStyles(sDefinition, scope).mono}
       />
+      {reading ? <Field.Hint>{reading}</Field.Hint> : null}
     </Field.Root>
   );
 }

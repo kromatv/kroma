@@ -1,8 +1,9 @@
 import type { SubjectId } from '@kromatv/client/media';
 import type { Reaction } from '@kromatv/client/playback';
+import { useRequiredContext } from '@kromatv/ui/kit';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createContext, type ReactNode, useContext, useMemo } from 'react';
-import type { WebRuntime } from '#web/shared/lib/api';
+import { createContext, type ReactNode, useMemo } from 'react';
+import type { WebRuntime } from '#web/shared/lib/create-web-runtime';
 import { useAuth } from '#web/shared/lib/auth';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';
 
@@ -90,13 +91,12 @@ export function ReactionsProvider({ children }: Readonly<{ children: ReactNode }
   return <ReactionsContext.Provider value={value}>{children}</ReactionsContext.Provider>;
 }
 
-function outsideProvider(): never {
-  throw new Error('useReactions must be used within <ReactionsProvider>');
-}
-
 /** Throws if used outside `<ReactionsProvider>`. */
 export function useReactions(): ReactionsValue {
-  return useContext(ReactionsContext) ?? outsideProvider();
+  return useRequiredContext(
+    ReactionsContext,
+    'useReactions must be used within <ReactionsProvider>',
+  );
 }
 
 /** The titles the account finds not for them, newest first, and a toggle for
