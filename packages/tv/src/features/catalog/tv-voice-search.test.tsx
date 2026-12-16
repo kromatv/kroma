@@ -9,7 +9,7 @@ import {
   type VoiceSearchBackend,
   type VoiceSessionProps,
   voiceSearchBackend,
-} from '#tv/app/voice-search';
+} from '#tv/shared/search/voice-search';
 
 import { TvVoiceSearch } from '#tv/features/catalog/tv-voice-search.component';
 

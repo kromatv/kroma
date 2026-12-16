@@ -33,13 +33,6 @@ export function appModulePages(nav: readonly ModuleNav[]): AppModulePage[] {
   });
 }
 
-/** The name `pages` give the page a module registered at `path`, or empty for
- *  a page they do not list. */
-export function modulePageTitle(pages: readonly AppModulePage[], path: string): string {
-  const href = screenOf({ to: APP_PAGE, params: { _splat: path } });
-  return pages.find((page) => page.href === href)?.label ?? '';
-}
-
 /** The pages modules add outside the console that the signed-in account may
  *  open: an enabled module, and the right its entry requires. */
 export function useAppModulePages(): AppModulePage[] {

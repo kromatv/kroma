@@ -6,8 +6,8 @@ import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TvClientProvider, TvNavProvider, TvOutlet, useParams } from '#tv/app/router';
-import { stubScreens } from '#tv/app/router.fixtures';
+import { TvClientProvider, TvNavProvider, TvOutlet, useParams } from '#tv/shared/navigation/router';
+import { stubScreens } from '#tv/shared/navigation/router.fixtures';
 import { TrailerButton } from '#tv/features/catalog/detail/trailer-button.component';
 
 const inputHost = createInputTestHost();

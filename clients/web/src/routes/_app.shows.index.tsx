@@ -2,11 +2,11 @@ import { useT } from '@kromatv/ui';
 import { Box } from '@kromatv/ui/kit';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { BrowseTitle } from '#web/features/catalog/browse-hero.component';
-import { BrowseScreen } from '#web/features/catalog/browse-screen.component';
-import { browseSort, validateBrowseSearch } from '#web/features/catalog/browse-search';
+import { BrowseTitle } from '#web/features/catalog/browse/browse-hero.component';
+import { BrowseScreen } from '#web/features/catalog/browse/browse-screen.component';
+import { browseSort, validateBrowseSearch } from '#web/features/catalog/browse/browse-search';
 import { ShowGrid } from '#web/features/catalog/cards.component';
-import { bandsQuery } from '#web/features/catalog/use-browse-bands.hook';
+import { bandsQuery } from '#web/features/catalog/browse/use-browse-bands.hook';
 import { isAuthed } from '#web/shared/lib/api';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';
 

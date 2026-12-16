@@ -24,10 +24,10 @@ const api = vi.hoisted(() => {
   };
 });
 
-vi.mock('#tv/app/router', () => ({
+vi.mock('#tv/shared/navigation/router', () => ({
   useClient: () => api.client,
 }));
-vi.mock('#tv/app/providers/watched.component', () => ({
+vi.mock('#tv/shared/providers/watched.component', () => ({
   useWatched: () => ({ has: (id: string) => api.watched.has(id), toggle: api.toggle }),
 }));
 

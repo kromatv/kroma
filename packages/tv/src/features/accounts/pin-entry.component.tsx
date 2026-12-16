@@ -3,7 +3,7 @@ import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { Box, Keypad, PinField, type FocusHandle, Spinner, Text } from '@kromatv/ui/kit';
 import { useEffect, useRef, useState } from 'react';
-import { useEnv } from '#tv/app/providers/env';
+import { useEnv } from '#tv/shared/providers/env';
 
 const PIN_LENGTH = 4;
 

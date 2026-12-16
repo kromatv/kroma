@@ -174,7 +174,7 @@ server/
                       under them, so the acquisition component runs them
     kroma-http kroma-i18n kroma-push kroma-egress
     kroma-module-*    the module host: kernel, manifest, macros, sdk, runtime,
-                      host, supervisor, wire. It carries the
+                      host, supervisor, store, wire. It carries the
                       MECHANISM and never the meaning: nothing here names a
                       module's domain (see docs/module-plugin-model.md)
     kroma-wasm-host   wasmtime and the WIT world every module is built against

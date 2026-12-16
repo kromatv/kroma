@@ -1,7 +1,7 @@
 import { useT } from '@kromatv/ui';
 import { Box, Button, EmptyState, Text, useFocusNav } from '@kromatv/ui/kit';
-import { useServerOwner } from '#tv/app/providers/server-owner';
-import { useClient, useNav } from '#tv/app/router';
+import { useServerOwner } from '#tv/shared/providers/server-owner';
+import { useClient, useNav } from '#tv/shared/navigation/router';
 
 /**
  * What a television shows in place of a pairing code while its server has no

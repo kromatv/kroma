@@ -3,7 +3,7 @@ import type { TmdbKind } from '@kromatv/client/discovery';
 import type { Trailer } from '@kromatv/client/trailers';
 import { playableTrailer } from '@kromatv/core';
 import { useEffect, useState } from 'react';
-import { useClient } from '#tv/app/router';
+import { useClient } from '#tv/shared/navigation/router';
 
 interface Settled {
   client: KromaClient;

@@ -4,8 +4,8 @@ import { I18nProvider } from '@kromatv/ui';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ClientOutdatedScreen } from '#tv/app/client-outdated-screen.component';
-import { type Connection, ConnectionProvider } from '#tv/app/providers/connection';
-import { EnvProvider } from '#tv/app/providers/env';
+import { type Connection, ConnectionProvider } from '#tv/shared/providers/connection';
+import { EnvProvider } from '#tv/shared/providers/env';
 
 afterEach(cleanup);
 

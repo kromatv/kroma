@@ -42,9 +42,9 @@ useCommands(
 ```
 
 For a row that belongs everywhere, add it to the hook of its feature, such as
-`features/catalog/use-catalog-commands.hook.ts`. An action used in more than one place is a
+`features/catalog/commands/use-catalog-commands.hook.ts`. An action used in more than one place is a
 function that returns it, such as `list` and `watched` from
-`features/catalog/use-title-actions.hook.ts`, which fit as a row or in a row's `actions`:
+`features/catalog/commands/use-title-actions.hook.ts`, which fit as a row or in a row's `actions`:
 
 ```tsx
 const { list, watched } = useTitleActions();
@@ -176,7 +176,7 @@ There is nothing to declare for any of this.
 
 ## Adding a page to a navigation
 
-Nothing to do. `CATALOG_NAV` (`features/catalog/catalog-nav.ts`) and `NAV_GROUPS`
+Nothing to do. `CATALOG_NAV` (`features/catalog/commands/catalog-nav.ts`) and `NAV_GROUPS`
 (`features/admin/admin-nav.ts`) feed both the sidebar and the menu, and a module's
 pages arrive from its manifest's `nav`. The console's rows are exactly what
 `adminNavSections` gives its sidebar for this viewer, and none at all for a viewer
@@ -235,7 +235,7 @@ call the page makes, and adding it to that hook in the page's order.
 
 `useCommandQuery` reads it. A server knows what the menu cannot see, so a row it
 matched through something else must be `always`, or the menu filters it out again.
-See `features/catalog/use-library-search-commands.hook.ts`: when one hit is named what was
+See `features/catalog/commands/use-library-search-commands.hook.ts`: when one hit is named what was
 typed the others are noise and have to match, and when none is, the server found them
 in a cast or a synopsis and all of them stay. So `du` stays clean and `tom hardy` works.
 

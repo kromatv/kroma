@@ -15,6 +15,7 @@ const api = await vi.hoisted(async () => {
 vi.mock('#admin/use-module-api.hook', () => ({ useModuleApi: () => api }));
 
 import type { AdminTarget, ModulePanelsProps } from '#admin/admin-platform';
+import { BarDrawsBack } from '#admin/admin-platform.fixture';
 import { answeringClient, ConsoleStage } from '#admin/console.fixture';
 import { UninstallConflictError } from '#admin/module-api';
 import { ModuleDetailScreen } from '#admin/module-detail.component';
@@ -93,9 +94,11 @@ interface Stage {
   id?: string;
   opened?: AdminTarget[];
   user?: typeof OWNER | null;
+  inBar?: boolean;
 }
 
-function show({ id = 'tv.kroma.vpn', opened, user = OWNER }: Stage = {}) {
+function show({ id = 'tv.kroma.vpn', opened, user = OWNER, inBar }: Stage = {}) {
+  const page = <ModuleDetailScreen id={id} />;
   inputHost.render(
     <KitProvider config={KEYBOARD}>
       <ConsoleStage
@@ -105,7 +108,7 @@ function show({ id = 'tv.kroma.vpn', opened, user = OWNER }: Stage = {}) {
         modulePanels={Panels}
       >
         <ConfirmHost>
-          <ModuleDetailScreen id={id} />
+          {inBar ? <BarDrawsBack>{page}</BarDrawsBack> : page}
           <InstallModal />
         </ConfirmHost>
       </ConsoleStage>
@@ -210,6 +213,25 @@ describe('a module the server holds', () => {
     press(confirmation('Uninstall'));
 
     expect(await screen.findByText('disk is read-only')).toBeTruthy();
+  });
+});
+
+describe('the way back from a module', () => {
+  it('leads to the list from its own header', async () => {
+    show();
+
+    const back = await screen.findByRole('link', { name: 'Modules' });
+
+    expect(back.getAttribute('href')).toBe('/admin/modules');
+  });
+
+  it('is left to a shell that draws it in its bar', async () => {
+    show({ inBar: true });
+
+    await screen.findByRole('button', { name: 'Uninstall' });
+
+    expect(screen.queryByRole('link', { name: 'Modules' })).toBeNull();
+    expect(screen.getAllByText('VPN').length).toBeGreaterThan(0);
   });
 });
 

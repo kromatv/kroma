@@ -2,7 +2,7 @@ import { DeviceId } from '@kromatv/client';
 import { type Screen, ScreenRequestId } from '@kromatv/client/diagnostics';
 import type { ClientMessage, ServerEvent } from '@kromatv/client/events';
 import { describe, expect, it, vi } from 'vitest';
-import { createEventTap } from '#tv/app/event-tap';
+import { createEventTap } from '#tv/shared/events/event-tap';
 import { createScreenResponder } from '#tv/app/screen-responder';
 
 const SELF = { screenId: DeviceId.parse('tv-salon-01'), name: 'Salon', platform: 'Tizen' };

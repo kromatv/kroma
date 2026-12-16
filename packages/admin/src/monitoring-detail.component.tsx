@@ -58,9 +58,12 @@ function NoAcquisition() {
 function DetailHeader({ failed }: Readonly<{ failed: boolean }>) {
   const t = useT();
   const back = useBackLink({ to: '/admin/monitoring', label: t('monitoring.title') });
+  if (!back && !failed) {
+    return null;
+  }
   return (
-    <>
-      <PageHeader.Root>{back}</PageHeader.Root>
+    <Box mb={24}>
+      {back ? <PageHeader.Root>{back}</PageHeader.Root> : null}
       {failed ? (
         <Box mb={16}>
           <Callout.Root tone="danger">
@@ -68,7 +71,7 @@ function DetailHeader({ failed }: Readonly<{ failed: boolean }>) {
           </Callout.Root>
         </Box>
       ) : null}
-    </>
+    </Box>
   );
 }
 
@@ -175,7 +178,7 @@ function MonitoringDetail({ kind, tmdbId }: Readonly<DetailProps>) {
   return (
     <>
       <DetailHeader failed={ledger.isError} />
-      <Box gap={SECTION_GAP} mt={24}>
+      <Box gap={SECTION_GAP}>
         {ledger.data ? (
           <DetailHero ledger={ledger.data} monitored={monitored} actions={actions} />
         ) : null}

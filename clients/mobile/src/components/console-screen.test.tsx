@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { type ConsoleLevel, ConsoleScreen } from './console-screen.component';
+import { type ConsolePlace, ConsoleScreen } from './console-screen.component';
 import { type ConsoleLayout, ConsoleLayoutContext } from '#mobile/lib/console-layout';
 
 const router = vi.hoisted(() => ({
@@ -19,11 +19,17 @@ vi.mock('#mobile/components/ui', () => ({
 }));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 
-function shown(layout: ConsoleLayout, level?: ConsoleLevel, page: ReactNode = <span>page</span>) {
+const DETAIL: ConsolePlace = { level: 'detail', parent: 'admin.modulesTitle' };
+
+function shown(
+  layout: ConsoleLayout,
+  place: ConsolePlace = {},
+  page: ReactNode = <span>page</span>,
+) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <ConsoleLayoutContext value={layout}>
-        <ConsoleScreen level={level}>{page}</ConsoleScreen>
+        <ConsoleScreen {...place}>{page}</ConsoleScreen>
       </ConsoleLayoutContext>
     </QueryClientProvider>,
   );
@@ -37,7 +43,7 @@ describe('ConsoleScreen', () => {
   });
 
   it('leads the console index back to the account on a phone', () => {
-    shown('stack', 'index');
+    shown('stack', { level: 'index' });
 
     expect(screen.getByText('nav.account')).toBeTruthy();
   });
@@ -49,16 +55,23 @@ describe('ConsoleScreen', () => {
     expect(screen.getByText('page')).toBeTruthy();
   });
 
-  it('keeps the way back of a page under one beside the menu', () => {
-    shown('split', 'detail');
+  it('names the page a page under one leads back to', () => {
+    shown('stack', DETAIL);
 
-    expect(screen.getByText('common.back')).toBeTruthy();
+    expect(screen.getByText('admin.modulesTitle')).toBeTruthy();
+    expect(screen.queryByText('common.back')).toBeNull();
+  });
+
+  it('keeps the way back of a page under one beside the menu', () => {
+    shown('split', DETAIL);
+
+    expect(screen.getByText('admin.modulesTitle')).toBeTruthy();
   });
 
   it('goes back when its way back is pressed', () => {
-    shown('stack', 'detail');
+    shown('stack', DETAIL);
 
-    fireEvent.click(screen.getByText('common.back'));
+    fireEvent.click(screen.getByText('admin.modulesTitle'));
 
     expect(router.back).toHaveBeenCalledOnce();
   });
@@ -77,7 +90,7 @@ describe('a console page that throws while drawing', () => {
   it('says what went wrong in its place and keeps the way back', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     broken.now = true;
-    shown('stack', 'page', <Page />);
+    shown('stack', {}, <Page />);
 
     expect(screen.getByText('crash.title')).toBeTruthy();
     expect(screen.getByText('Intl.RelativeTimeFormat is not a constructor')).toBeTruthy();
@@ -87,7 +100,7 @@ describe('a console page that throws while drawing', () => {
   it('draws the page again when asked to', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     broken.now = true;
-    shown('stack', 'page', <Page />);
+    shown('stack', {}, <Page />);
 
     broken.now = false;
     fireEvent.click(screen.getByText('error.retry'));

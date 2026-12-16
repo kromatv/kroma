@@ -1,7 +1,7 @@
 import { ageRatingOf, formatRuntime, genreLabels, qualityBadge, tmdbIdOf } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Button, FocusSlot, useFocusNav } from '@kromatv/ui/kit';
-import { useClient, useNav, useParams } from '#tv/app/router';
+import { useClient, useNav, useParams } from '#tv/shared/navigation/router';
 import { TvDetailScaffold } from '#tv/features/catalog/detail/detail-scaffold.component';
 import { CastRow, EndsAtHint } from '#tv/features/catalog/detail/parts.component';
 import { TitleActionRow } from '#tv/features/catalog/detail/title-action-row.component';

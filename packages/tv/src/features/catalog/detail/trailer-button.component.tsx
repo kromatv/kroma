@@ -2,7 +2,7 @@ import type { TmdbKind } from '@kromatv/client/discovery';
 import { TRAILER_LABEL } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Button } from '@kromatv/ui/kit';
-import { useNav } from '#tv/app/router';
+import { useNav } from '#tv/shared/navigation/router';
 import { usePlayableTrailer } from '#tv/features/catalog/detail/use-playable-trailer.hook';
 
 /** The title whose trailer to find, under the kind and id TMDB knows it by. */

@@ -21,11 +21,11 @@ const mocks: Mocks = vi.hoisted(() => ({
   servers: [],
 }));
 
-vi.mock('#tv/app/providers/auth', () => ({ useAuth: () => ({ login: mocks.login }) }));
-vi.mock('#tv/app/providers/connection', () => ({
+vi.mock('#tv/shared/providers/auth', () => ({ useAuth: () => ({ login: mocks.login }) }));
+vi.mock('#tv/shared/providers/connection', () => ({
   useConnectionMaybe: () => ({ platform: 'tizen' }),
 }));
-vi.mock('#tv/app/api-client', () => ({
+vi.mock('#tv/shared/device/api-client', () => ({
   makeClient: (url: string) => {
     mocks.servers.push(url);
     return { accounts: { kids: { list: mocks.list, open: mocks.open } } };

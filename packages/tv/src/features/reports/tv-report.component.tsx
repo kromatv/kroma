@@ -3,8 +3,8 @@ import type { ReportCategory, ReportSubjectKind } from '@kromatv/client/reports'
 import { useT } from '@kromatv/ui';
 import { Box, Button, Field, ListRow, Text, useFocusNav } from '@kromatv/ui/kit';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useEnv } from '#tv/app/providers/env';
-import { useClient, useNav, useParams } from '#tv/app/router';
+import { useEnv } from '#tv/shared/providers/env';
+import { useClient, useNav, useParams } from '#tv/shared/navigation/router';
 import {
   CategoryRows,
   GroupLabel,

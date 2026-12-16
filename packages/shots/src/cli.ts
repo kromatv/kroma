@@ -24,7 +24,7 @@ const DEFAULT_SETTLE_MS = 600;
 
 const USAGE = `usage: bun run shots:pr <slug> [options]
 
-  --route <name>     TV route to open (default: home). See TvRoutes in packages/tv/src/app/router.tsx.
+  --route <name>     TV route to open (default: home). See TvRoutes in packages/tv/src/shared/navigation/router.tsx.
   --params <json>    Params for a route that takes them, e.g. --params '{"kind":"films"}'
   --path <path>      URL path for the web client (default: /)
   --targets <list>   Comma-separated (default: ${DEFAULT_TARGETS.join(',')})

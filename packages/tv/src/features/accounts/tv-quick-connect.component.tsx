@@ -17,10 +17,10 @@ import {
 // throws "Expected HMRClient.setup() call at startup" without the dev server.
 import qrcode from 'qrcode-generator';
 import { useEffect, useState } from 'react';
-import { useAuth } from '#tv/app/providers/auth';
-import { useConnection } from '#tv/app/providers/connection';
-import { canPair, useServerOwner } from '#tv/app/providers/server-owner';
-import { useNav } from '#tv/app/router';
+import { useAuth } from '#tv/shared/providers/auth';
+import { useConnection } from '#tv/shared/providers/connection';
+import { canPair, useServerOwner } from '#tv/shared/providers/server-owner';
+import { useNav } from '#tv/shared/navigation/router';
 import { AuthScreen, GATE_MARK, KromaMark } from '#tv/shared/ui';
 
 const EXPIRY_MARGIN_SEC = 5;

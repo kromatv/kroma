@@ -1,9 +1,9 @@
 import { ItemId, type MediaItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
 import { describe, expect, it, vi } from 'vitest';
-import type { EngineListeners } from '#tv/features/playback/player/engine';
+import type { EngineListeners } from '#tv/shared/playback/engine';
 import { VlcEngine } from '#tv/features/playback/player/vlc-engine';
-import * as vlcPlane from '#tv/features/playback/player/vlc-plane';
+import * as vlcPlane from '#tv/shared/playback/vlc-plane';
 
 const listeners = (): EngineListeners => ({
   onTime: vi.fn(),

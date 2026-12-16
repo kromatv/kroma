@@ -10,8 +10,8 @@ const nav = vi.hoisted(() => ({
   swap: vi.fn(),
 }));
 const dock = vi.hoisted(() => ({ docked: null, dock: vi.fn(), undock: vi.fn() }));
-vi.mock('#tv/app/router', () => ({ useNav: () => nav }));
-vi.mock('#tv/app/player-dock', () => ({ usePlayerDock: () => dock }));
+vi.mock('#tv/shared/navigation/router', () => ({ useNav: () => nav }));
+vi.mock('#tv/shared/playback/player-dock', () => ({ usePlayerDock: () => dock }));
 
 import { useDockedPlayer } from './use-docked-player.hook';
 

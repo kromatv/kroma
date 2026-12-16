@@ -4,9 +4,12 @@ import { fakeClient } from '@kromatv/client/test';
 import { onScreen } from '@kromatv/ui/testing';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createDevicePreferences, DevicePreferencesProvider } from '#tv/app/device-preferences';
+import {
+  createDevicePreferences,
+  DevicePreferencesProvider,
+} from '#tv/shared/settings/device-preferences';
 import { CastReceiverProvider } from '#tv/features/cast/cast-receiver-provider.component';
-import { createDeviceIdentity, type DeviceIdentity } from '#tv/shared/device';
+import { createDeviceIdentity, type DeviceIdentity } from '#tv/shared/device/device-identity';
 
 interface SocketHooks {
   onOpen?: () => void;
@@ -46,13 +49,13 @@ vi.mock('#tv/features/cast/apply-command', () => ({
   },
 }));
 
-vi.mock('#tv/app/providers/auth', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('#tv/app/providers/auth')>()),
+vi.mock('#tv/shared/providers/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#tv/shared/providers/auth')>()),
   useAuth: () => ({ user: { id: 'u1' }, ready: true }),
 }));
 
-vi.mock('#tv/app/router', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('#tv/app/router')>()),
+vi.mock('#tv/shared/navigation/router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#tv/shared/navigation/router')>()),
   useNav: () => ({}),
 }));
 

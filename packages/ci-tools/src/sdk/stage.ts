@@ -61,7 +61,7 @@ async function emitDeclarations(from: string, outDir: string): Promise<void> {
 }
 
 const MESSAGE_KEYS = join('src', 'locales', 'messages.d.ts');
-const KEYS_REFERENCE = '/// <reference path="./locales/messages.d.ts" />\n';
+const KEYS_REFERENCE = '/// <reference path="../locales/messages.d.ts" />\n';
 
 /**
  * Carries the app's message keys into the staged `core` declarations. The
@@ -78,7 +78,7 @@ function shipMessageKeys(from: string, typesDir: string): void {
   const target = join(typesDir, MESSAGE_KEYS);
   mkdirSync(dirname(target), { recursive: true });
   copyFileSync(source, target);
-  const entry = join(typesDir, 'src', 'i18n.d.ts');
+  const entry = join(typesDir, 'src', 'i18n', 'i18n.d.ts');
   const text = readFileSync(entry, 'utf8');
   if (!text.includes(KEYS_REFERENCE.trim())) {
     writeFileSync(entry, `${KEYS_REFERENCE}${text}`);

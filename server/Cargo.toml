@@ -149,6 +149,7 @@ kroma-module-host = { path = "crates/kroma-module-host" }
 # The server-side module kernel: the compile-time composition root (registers
 # every module's manifest + collects their ServerModule behaviors).
 kroma-module-kernel = { path = "crates/kroma-module-kernel" }
+kroma-module-store = { path = "crates/kroma-module-store" }
 kroma-engine = { path = "crates/kroma-engine" }
 # Request, job, statement and span timing. No module links it.
 kroma-perf = { path = "crates/kroma-perf" }
@@ -215,9 +216,6 @@ time = { workspace = true }
 hex = { workspace = true }
 # The weak ETag the catalogue listings answer with (api/etag.rs).
 twox-hash = { workspace = true }
-# A registry publishes checksums in Subresource-Integrity form (sha256-<base64>).
-base64 = { workspace = true }
-ring = "0.17"
 walkdir = { workspace = true }
 sysinfo = { workspace = true }
 # NB: kroma-torrent and kroma-acquisition are deliberately NOT deps of the binary.
@@ -230,13 +228,12 @@ sysinfo = { workspace = true }
 # admin-mount lifecycle. Formerly server/src/modules; now its own crate.
 kroma-module-kernel = { workspace = true }
 kroma-http = { workspace = true }
-# The store endpoints normalize registry catalogs and run the compat/version
-# helpers (server_satisfies / range_matches / is_newer) against manifests, and the
-# module list endpoints name `ModuleManifest`. NOT `kroma-module-sdk`: that is the
+# The module list and Store endpoints name `ModuleManifest`. NOT `kroma-module-sdk`: that is the
 # facade a MODULE depends on, and the binary has no business holding it.
 kroma-module-manifest = { workspace = true }
 # Out-of-process module supervisor: spawn/proxy installed .kmod module processes.
 kroma-module-supervisor = { workspace = true }
+kroma-module-store = { workspace = true }
 kroma-module-wire = { workspace = true }
 rand = "0.10"
 # The hot-patch client (feature `hotpatch`). `serve` is the feature carrying

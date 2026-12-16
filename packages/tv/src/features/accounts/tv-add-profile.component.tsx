@@ -11,9 +11,9 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { useEffect, useMemo } from 'react';
-import { useConnection } from '#tv/app/providers/connection';
-import { useNav } from '#tv/app/router';
-import { useServersHealth } from '#tv/app/use-servers-health.hook';
+import { useConnection } from '#tv/shared/providers/connection';
+import { useNav } from '#tv/shared/navigation/router';
+import { useServersHealth } from '#tv/shared/health/use-servers-health.hook';
 import {
   ActionRow,
   ServerRow,

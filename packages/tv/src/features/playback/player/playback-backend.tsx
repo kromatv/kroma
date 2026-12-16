@@ -3,8 +3,8 @@ import type { MediaItem } from '@kromatv/client/media';
 import type { PlaybackCapabilities, PlayEnv } from '@kromatv/core';
 import type { AudioFilterMode } from '@kromatv/ui';
 import { type ComponentType, createContext, type ReactNode, use } from 'react';
-import type { EnginePref } from '#tv/app/engine-pref';
-import type { EngineListeners, Surface, TvEngine } from '#tv/features/playback/player/engine';
+import type { EnginePref } from '#tv/shared/settings/engine-pref';
+import type { EngineListeners, Surface, TvEngine } from '#tv/shared/playback/engine';
 import type { Playback } from '#tv/features/playback/player/use-direct-playback.hook';
 
 /** What the shared playback hook reads of a resolved plan; a backend's own plan

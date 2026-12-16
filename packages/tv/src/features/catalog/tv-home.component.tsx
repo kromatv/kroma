@@ -10,13 +10,13 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { type ReactNode, useCallback, useEffect, useMemo } from 'react';
-import { useConnection } from '#tv/app/providers/connection';
-import { useContinue } from '#tv/app/providers/continue';
-import { useMyList } from '#tv/app/providers/mylist.component';
-import { useRecommend } from '#tv/app/providers/recommend';
-import { useWatched } from '#tv/app/providers/watched.component';
-import { useClient, useNav } from '#tv/app/router';
-import { useRootBack } from '#tv/app/use-root-back.hook';
+import { useConnection } from '#tv/shared/providers/connection';
+import { useContinue } from '#tv/shared/providers/continue';
+import { useMyList } from '#tv/shared/providers/mylist.component';
+import { useRecommend } from '#tv/shared/providers/recommend';
+import { useWatched } from '#tv/shared/providers/watched.component';
+import { useClient, useNav } from '#tv/shared/navigation/router';
+import { useRootBack } from '#tv/shared/navigation/use-root-back.hook';
 import { usePlayTitle } from '#tv/features/catalog/full-item';
 import { ContinueRail } from '#tv/features/catalog/home/continue-rail.component';
 import { Hero } from '#tv/features/catalog/home/hero.component';

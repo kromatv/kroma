@@ -12,7 +12,7 @@ import {
   typeSpec as textRoles,
   useStyles,
 } from '@kromatv/ui/kit';
-import { useClient, useNav } from '#tv/app/router';
+import { useClient, useNav } from '#tv/shared/navigation/router';
 
 // The "Suggestions IA" rail on a TV detail screen. `useAiSuggest` polls the
 // lazily-generated section; a progress ring shows while it generates and

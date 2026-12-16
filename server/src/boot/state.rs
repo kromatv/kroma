@@ -188,7 +188,7 @@ pub(crate) fn supervisor_config(config: &Config, host_token: String) -> Supervis
         // same id (two live backends); installed-only modules are not reserved.
         reserved_ids: kroma_module_kernel::backend_ids(),
         server_version: crate::VERSION.to_string(),
-        core_schema: crate::core_schema().clone(),
+        core_schema: kroma_module_store::core_schema().clone(),
         log_line: Some(Arc::new(|id: &str, line: &str| {
             println!("[{id}] {line}");
             infra::logbuf::LOG_BUFFER.push_module_line(id, line);
@@ -215,7 +215,7 @@ mod tests {
 
         let supervisor = supervisor_config(&config, "token".into());
 
-        assert_eq!(supervisor.core_schema, *crate::core_schema());
+        assert_eq!(supervisor.core_schema, *kroma_module_store::core_schema());
         assert!(supervisor.core_schema.tables.contains_key("downloads"));
     }
 

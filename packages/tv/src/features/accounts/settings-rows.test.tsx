@@ -5,8 +5,8 @@ import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { choiceItem, type SettingsEntry, toggleItem } from '#tv/app/settings/items';
-import { reactivePref, useStoredPref } from '#tv/app/settings/store';
+import { choiceItem, type SettingsEntry, toggleItem } from '#tv/shared/settings/items';
+import { reactivePref, useStoredPref } from '#tv/shared/settings/store';
 import { SettingsRows } from './settings-rows.component';
 
 const inputHost = createInputTestHost();

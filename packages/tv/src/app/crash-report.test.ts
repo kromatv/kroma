@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildCrashReport } from '#tv/app/crash-report';
 
-vi.mock('#tv/app/client-build', () => ({
+vi.mock('#tv/shared/device/client-build', () => ({
   buildInfo: () => ({ version: '1.2.3', commit: 'abc123' }),
 }));
 
 const tvIdentity = vi.fn();
-vi.mock('#tv/app/api-client', () => ({ tvIdentity: () => tvIdentity() }));
+vi.mock('#tv/shared/device/api-client', () => ({ tvIdentity: () => tvIdentity() }));
 
 afterEach(() => tvIdentity.mockReset());
 
