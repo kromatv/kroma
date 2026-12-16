@@ -8,6 +8,8 @@ import {
 import { useT } from '@kromatv/ui';
 import { type IconName, Select, styles, useStyles } from '@kromatv/ui/kit';
 
+import { CompactTrigger } from '#web/shared/ui/select/compact-trigger.component';
+
 const ICON: Record<LanguageStream, IconName> = { audio: 'volume', subtitles: 'badge-cc' };
 
 const sDefinition = styles({
@@ -43,7 +45,7 @@ export function LanguageSelect({
       value={value ?? ''}
       onValueChange={(v) => onValueChange(v === ANY_LANGUAGE ? undefined : v)}
     >
-      <Select.Trigger size="sm" style={s.trigger} />
+      <CompactTrigger icon={ICON[stream]} active={value !== undefined} style={s.trigger} />
       <Select.Item value={ANY_LANGUAGE} label={t('browse.anyLanguage')} />
       {languageChoices(t, languages).map((choice) => (
         <Select.Item key={choice.value} icon={ICON[stream]} {...choice} />
