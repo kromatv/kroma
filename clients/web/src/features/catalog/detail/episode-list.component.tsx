@@ -28,6 +28,7 @@ const GUTTER = { paddingStart: 'var(--gutter-web)', paddingEnd: 'var(--gutter-we
 const sDefinition = styles({
   gutter: GUTTER,
   section: { mt: 40 },
+  countRoom: { pt: 16 },
 });
 
 export function SeasonSection({
@@ -100,7 +101,7 @@ export function SeasonSection({
   return (
     <section id={EPISODES_ANCHOR} className={classes(s.section)}>
       <div className={classes(s.gutter)}>
-        <Box row align="center" between gap={12} mb={16}>
+        <Box row wrap align="center" between gap={12} mb={16}>
           <h2>
             <Text variant="h2">{t('content.episodes')}</Text>
           </h2>
@@ -125,17 +126,9 @@ export function SeasonSection({
 
       <SeasonAbout season={current} />
 
-      <CastRail cast={current.cast.length ? current.cast : fallbackCast} />
-
       {ordered.length > 0 ? (
         <>
-          <div className={classes(s.gutter)}>
-            <Text variant="meta" color="white/45" mt={16} mb={20}>
-              {t('content.episodeCount', {
-                count: perEpisode ? current.episodeCount : current.episodes.length,
-              })}
-            </Text>
-          </div>
+          <EpisodeCount season={current} perEpisode={perEpisode} seasonCount={seasons.length} />
           <SeasonEpisodes
             current={current}
             ordered={ordered}
@@ -159,6 +152,8 @@ export function SeasonSection({
         </Box>
       )}
 
+      <CastRail cast={current.cast.length ? current.cast : fallbackCast} />
+
       {canRequest ? (
         <RequestBar
           count={selected.size}
@@ -168,6 +163,26 @@ export function SeasonSection({
         />
       ) : null}
     </section>
+  );
+}
+
+function EpisodeCount({
+  season,
+  perEpisode,
+  seasonCount,
+}: Readonly<{ season: TitleSeason; perEpisode: boolean; seasonCount: number }>) {
+  const s = useStyles(sDefinition);
+  const t = useT();
+  const count = perEpisode ? season.episodeCount : season.episodes.length;
+  const onPoster = seasonCount > 1 && count === season.episodeCount;
+  return (
+    <div className={classes(s.gutter, s.countRoom)}>
+      {onPoster ? null : (
+        <Text variant="meta" color="white/45" mb={20}>
+          {t('content.episodeCount', { count })}
+        </Text>
+      )}
+    </div>
   );
 }
 
