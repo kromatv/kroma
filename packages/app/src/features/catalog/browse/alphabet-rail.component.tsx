@@ -8,7 +8,7 @@ export const RAIL_RESERVE = 40;
 
 interface AlphabetRailProps {
   available: ReadonlySet<string>;
-  range?: LetterRange | undefined;
+  range?: LetterRange;
   onJump: (letter: string) => void;
 }
 

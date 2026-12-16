@@ -1,3 +1,4 @@
+import { RequestStatusChip } from '@kromatv/admin';
 import type { ItemId, SubjectId } from '@kromatv/client/media';
 import { useT } from '@kromatv/ui';
 import { Button } from '@kromatv/ui/kit';
@@ -14,7 +15,6 @@ import { TitleMore } from '#web/features/catalog/detail/title-more.component';
 import { RateButton } from '#web/features/catalog/detail/title-rate.component';
 import { savedTitleId } from '#web/shared/lib/catalog/saved-title-id';
 import { runtimeText, type TitleView, tmdbMetaLine } from '#web/shared/lib/catalog/title-view';
-import { RequestStatusChip } from '#web/shared/ui/requests/request-status-chip.component';
 
 export function TitleHero({
   view,
@@ -127,7 +127,11 @@ function RequestCta({
   const t = useT();
   if (view.requestStatus && view.requestStatus !== 'denied') {
     return (
-      <RequestStatusChip status={view.requestStatus} size="hero" progress={view.requestProgress} />
+      <RequestStatusChip
+        status={view.requestStatus}
+        variant="hero"
+        progress={view.requestProgress}
+      />
     );
   }
   if (!view.canRequest) {

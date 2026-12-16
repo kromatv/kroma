@@ -106,7 +106,6 @@ describe('the plain reads', () => {
     ['user.continueWatching', () => userQueries.continueWatching(), c.playback.continueWatching],
     ['user.progress', () => userQueries.progress(), c.playback.progress],
     ['user.myRequests', () => userQueries.myRequests(), c.requests.list, { mine: true }],
-    ['user.calendar', () => userQueries.calendar(), c.requests.calendar, { mine: true }],
     ['user.missing', () => userQueries.missing(), c.requests.missing, { mine: true }],
     ['user.sessions', () => userQueries.sessions(), c.accounts.sessions],
     ['user.passkeys', () => userQueries.passkeys(), c.accounts.passkeys.list],
@@ -155,12 +154,12 @@ describe('the sections of a browse page', () => {
 });
 
 describe('the caller’s own request lists', () => {
-  it('are three distinct cache entries, each asking only for its own rows', () => {
-    const builds = [userQueries.myRequests, userQueries.calendar, userQueries.missing];
+  it('are two distinct cache entries, each asking only for its own rows', () => {
+    const builds = [userQueries.myRequests, userQueries.missing];
 
     const keys = builds.map((build) => JSON.stringify(build().queryKey));
 
-    expect(new Set(keys).size).toBe(3);
+    expect(new Set(keys).size).toBe(2);
     for (const build of builds) {
       expect(build().queryKey).toContain('requests');
     }

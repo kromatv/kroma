@@ -9,10 +9,9 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { ViewProps } from 'react-native';
 import { apiBase } from '#web/shared/lib/connection/api';
 import { useAuth } from '#web/shared/lib/providers/auth';
-import { requestStatusMeta, seasonsSummary } from '@kromatv/admin';
+import { RequestStatusChip, requestStatusMeta, seasonsSummary } from '@kromatv/admin';
 import { useKromaClient, useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { RequestCard, RequestCardSkeleton } from '#web/shared/ui/requests/request-card.component';
-import { RequestStatusChip } from '#web/shared/ui/requests/request-status-chip.component';
 import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
 /** The reader's own requests, as the first tab of the requests page. */

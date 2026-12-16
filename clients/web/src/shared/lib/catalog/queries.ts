@@ -164,9 +164,6 @@ export function createQueries(client: QueryClient) {
 
     myRequests: () => client.query.requests.list({ mine: true }),
 
-    /** The "coming soon" calendar: own upcoming, not-yet-available releases. */
-    calendar: () => client.query.requests.calendar({ mine: true }),
-
     /** The "missing / wanted" list: own aired/released items not yet on disk. */
     missing: () => client.query.requests.missing({ mine: true }),
 

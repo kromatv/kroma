@@ -1,3 +1,4 @@
+import { RequestStatusChip } from '@kromatv/admin';
 import {
   activeTheme,
   Box,
@@ -41,7 +42,6 @@ import { ReportDialog } from '#web/features/catalog/detail/report-dialog.compone
 import { wash } from '#web/shared/lib/style/art-styles';
 import type { SeasonGap } from '#web/shared/lib/catalog/title-seasons';
 import { Image } from '#web/shared/ui';
-import { RequestStatusChip } from '#web/shared/ui/requests/request-status-chip.component';
 
 export function EpisodeRow({
   episode,
@@ -175,7 +175,7 @@ export function MissingEpisodeRow({
       <Box row align="center" gap={ROW_GAP} radius="xl" p={14} bg="white/1.5" border="white/5">
         <MissingStill episode={episode} still={listed?.stillUrl ?? null} />
         <MissingText label={label} listed={listed} color="white/70" />
-        <RequestStatusChip status="pending" size="card" />
+        <RequestStatusChip status="pending" variant="card" />
       </Box>
     );
   }

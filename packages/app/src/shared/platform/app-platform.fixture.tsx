@@ -40,7 +40,7 @@ function AlwaysInFront({ children }: PageInFrontProps) {
   return children(true);
 }
 
-function InPlace({ children }: EdgeDockProps) {
+function InPlace({ children }: Readonly<EdgeDockProps>) {
   return <View>{children}</View>;
 }
 
