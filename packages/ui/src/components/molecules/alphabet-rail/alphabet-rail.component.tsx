@@ -12,8 +12,8 @@ import { fontSizes as textSizes } from '#ui/core/tokens';
 import { type ReactNode, useRef } from 'react';
 import { type StyleProp, useWindowDimensions, type View, type ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
-import { partsOf } from '#ui/lib/parts';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { partsOf } from '#ui/lib/parts/parts';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import {
   AlphabetRailContext,
   type AlphabetRailState,

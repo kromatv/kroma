@@ -6,9 +6,9 @@ import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { Frost } from '#ui/components/atoms/frost';
 import { type BoxStyleProps, splitShorthand, sv, type Variant } from '#ui/core';
 import type { CornerValue } from '#ui/core/tokens/layout';
-import { sharedBoxStyle } from '#ui/lib/box-style';
-import { MEMBER_INSET } from '#ui/lib/ring-scope';
-import { RingScope } from '#ui/lib/ring-scope.component';
+import { sharedBoxStyle } from '#ui/lib/style/box-style';
+import { MEMBER_INSET } from '#ui/lib/focus-ring/ring-scope';
+import { RingScope } from '#ui/lib/focus-ring/ring-scope.component';
 
 const SURFACE_RADIUS = 'xl';
 

@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useEffectEvent } from 'react';
 import type { View } from 'react-native';
-import { holdsCaret, webDocument } from '#ui/lib/dom';
+import { holdsCaret, webDocument } from '#ui/lib/dom/dom';
 
 const MODAL = '[aria-modal="true"]';
 

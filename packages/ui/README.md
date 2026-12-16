@@ -400,11 +400,11 @@ reaches it, which is what `useFocusNav()` wires, plus the keys the navigator has
 opinion about:
 
 - **Native**: the remote arrives through `useTVEventHandler` and is posted to the
-  navigator as directions (`lib/focus-remote.hook.ts`). A full-screen transparent
+  navigator as directions (`lib/focus/focus-remote.hook.ts`). A full-screen transparent
   Pressable holds the platform's focus so the app hears the keys at all. Back and
   PlayPause are bridged separately, since the OS does not route them to a focusable.
 - **Web**: the remote arrives as ordinary `keydown` events on the document and feeds
-  the same navigator (`lib/remote-transport.web.ts`), which is why the engine is in the
+  the same navigator (`lib/keys/remote-transport.web.ts`), which is why the engine is in the
   browser bundles too. Back, the transport keys and a held OK's auto-repeats are
   handled beside it.
 - **Phones**: the TV remote APIs only exist in the react-native-tvos fork, so
@@ -430,10 +430,10 @@ live list. They fall into five reasons, and a new one needs to name its reason t
 
 | Reason | Where | Why the two platforms cannot share the file |
 | --- | --- | --- |
-| Focus and the remote | `lib/focus-{nav,here,remote,root,transition}`, `player/lib/virtual-focus`, `player/hooks/use-player-keys` | one shared navigator owns movement, but the remote reaches it as TV events natively and as document keydowns on the web |
-| Browser APIs with no RN equivalent | `lib/{portal,modal-portal,landmark,scroll-lock,drag-select,loop,wheel-pan,perf-memory}` | a DOM portal, a landmark role, pointer capture and `performance.memory` have no React Native spelling |
-| Drawing primitives | `lib/{css,svg}`, `lib/icons/stroke-prop` | React Native prefixes gradients `experimental_`; react-native-svg vs the browser's own SVG parser |
-| Motion | `lib/{progress-motion,splash-motion}`, `organisms/kroma-intro` | a CSS transition vs an `Animated` value |
+| Focus and the remote | `lib/focus/focus-{nav,here,remote,root}`, `lib/press/focus-transition`, `player/lib/virtual-focus`, `player/hooks/use-player-keys` | one shared navigator owns movement, but the remote reaches it as TV events natively and as document keydowns on the web |
+| Browser APIs with no RN equivalent | `lib/overlay/{portal,modal-portal,scroll-lock}`, `lib/a11y/landmark`, `lib/pointer/{drag-select,wheel-pan}`, `lib/motion/loop`, `lib/perf/perf-memory` | a DOM portal, a landmark role, pointer capture and `performance.memory` have no React Native spelling |
+| Drawing primitives | `lib/style/css`, `lib/host/svg`, `lib/icons/stroke-prop` | React Native prefixes gradients `experimental_`; react-native-svg vs the browser's own SVG parser |
+| Motion | `lib/progress/progress-motion`, `lib/motion/splash-motion`, `organisms/kroma-intro` | a CSS transition vs an `Animated` value |
 | Layered surfaces | `molecules/tooltip` | the web stacks it in a portal above the document, native in a modal host. `organisms/select` and `organisms/menu` do the same job in one file, behind a shared surface contract |
 
 The table names one module per reason rather than every split. Each split is a

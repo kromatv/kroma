@@ -1,7 +1,7 @@
 import { countryOptions } from '@kromatv/core';
 import { useMemo } from 'react';
 import { ChoiceList } from '#ui/components/molecules/choice-list';
-import { type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
+import { type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
 import { useLocaleDefault } from '#ui/services/i18n';
 
 export interface CountryChoiceProps {

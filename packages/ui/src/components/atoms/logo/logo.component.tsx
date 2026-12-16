@@ -5,9 +5,9 @@ import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { Wheel } from '#ui/components/atoms/wheel';
 import { styles, useStyles, useTheme } from '#ui/core';
-import { KROMA_KR_PATH, KROMA_LOCKUP, KROMA_MA_PATH } from '#ui/lib/lockup-paths';
-import { Path, Svg } from '#ui/lib/svg.component';
-import type { WheelSpin } from '#ui/lib/wheel-paths';
+import { KROMA_KR_PATH, KROMA_LOCKUP, KROMA_MA_PATH } from '#ui/lib/brand/lockup-paths';
+import { Path, Svg } from '#ui/lib/host/svg.component';
+import type { WheelSpin } from '#ui/lib/brand/wheel-paths';
 
 interface LogoProps {
   /** Lockup height, which is also the wheel-O diameter. */

@@ -1,7 +1,7 @@
 import { type Ref, useRef } from 'react';
 import type { View } from 'react-native';
 import type { FocusHandle } from '#ui/components/atoms/focusable';
-import { useFocusServices } from '#ui/lib/focus-services-context';
+import { useFocusServices } from '#ui/lib/focus/focus-services-context';
 
 type ThumbHost = View & { focus?: () => void };
 

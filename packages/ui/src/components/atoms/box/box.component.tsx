@@ -6,10 +6,10 @@ import type { ReactNode, Ref } from 'react';
 import { type StyleProp, View, type ViewProps, type ViewStyle } from 'react-native';
 import { type BoxStyleProps, splitShorthand, styles, useBreakpointStep } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { sharedBoxStyle } from '#ui/lib/box-style';
-import { directionStyle, inDirection } from '#ui/lib/direction';
-import { Slot } from '#ui/lib/slot.component';
-import { isStaticHost, StaticView } from '#ui/lib/static-view.component';
+import { sharedBoxStyle } from '#ui/lib/style/box-style';
+import { directionStyle, inDirection } from '#ui/lib/language/direction';
+import { Slot } from '#ui/lib/parts/slot.component';
+import { isStaticHost, StaticView } from '#ui/lib/host/static-view.component';
 
 interface BoxProps extends BoxStyleProps, Omit<ViewProps, 'style'> {
   children?: ReactNode;

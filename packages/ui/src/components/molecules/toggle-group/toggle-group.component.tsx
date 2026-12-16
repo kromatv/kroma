@@ -5,10 +5,10 @@ import type { IconName } from '#ui/components/atoms/icon';
 import { Toggle, type ToggleVariant } from '#ui/components/atoms/toggle';
 import { ButtonGroup } from '#ui/components/molecules/button-group';
 import { type ChangeDetails, defineControl, typed, useControl } from '#ui/lib/control';
-import type { ControlSize } from '#ui/lib/field-shell';
-import { FocusColumn, FocusRegion } from '#ui/lib/focus-scope.component';
-import type { GroupOrientation } from '#ui/lib/group-shape';
-import { partContext } from '#ui/lib/part-context';
+import type { ControlSize } from '#ui/lib/field/field-shell';
+import { FocusColumn, FocusRegion } from '#ui/lib/focus/focus-scope.component';
+import type { GroupOrientation } from '#ui/lib/parts/group-shape';
+import { partContext } from '#ui/lib/parts/part-context';
 
 const toggleGroupControl = defineControl('toggle-group', {
   state: { value: typed<readonly string[]>([]) },

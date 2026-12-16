@@ -1,5 +1,5 @@
 import type { ControlEngine } from '../control';
-import type { FocusHolder } from '../focus-holder';
+import type { FocusHolder } from '../focus/focus-holder';
 
 /** What the reader needs of a mounted anchor: the instance, which leads to its
  *  tree, and the focus holder and the control engine of the provider that

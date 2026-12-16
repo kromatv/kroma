@@ -1,7 +1,7 @@
 import { styles, useStyles } from '#ui/core';
-import { CONTROL, useEntryDefaults } from '#ui/lib/field-shell';
-import { FocusColumn, FocusRegion } from '#ui/lib/focus-scope.component';
-import { RingScope } from '#ui/lib/ring-scope.component';
+import { CONTROL, useEntryDefaults } from '#ui/lib/field/field-shell';
+import { FocusColumn, FocusRegion } from '#ui/lib/focus/focus-scope.component';
+import { RingScope } from '#ui/lib/focus-ring/ring-scope.component';
 import { Caption } from './calendar-caption.component';
 import { DaysContext, ViewContext } from './calendar-context';
 import { Grid } from './calendar-grid.component';

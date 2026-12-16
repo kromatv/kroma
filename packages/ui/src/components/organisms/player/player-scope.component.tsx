@@ -2,7 +2,7 @@
 // <Player.Root> fails loudly instead of drawing nothing.
 
 import { createContext, type ReactNode, useContext } from 'react';
-import { ControlledFocusMirror } from '#ui/lib/controlled-focus-mirror.component';
+import { ControlledFocusMirror } from '#ui/lib/focus/controlled-focus-mirror.component';
 
 const PlayerSlotContext = createContext(false);
 

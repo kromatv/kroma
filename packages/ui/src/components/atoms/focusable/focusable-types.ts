@@ -10,10 +10,10 @@ import type {
 } from 'react-native';
 import type { AnySv, StyleDecl, SvStateName } from '#ui/core';
 import type { RingToken } from '#ui/core/theme';
-import type { HoverEvent } from '#ui/lib/use-hover.hook';
-import type { A11yProps, AdjustableValue } from '#ui/lib/a11y';
-import type { KeyProps } from '#ui/lib/key-press.hook';
-import type { RingPlacement } from '#ui/lib/ring-scope';
+import type { HoverEvent } from '#ui/lib/pointer/use-hover.hook';
+import type { A11yProps, AdjustableValue } from '#ui/lib/a11y/a11y';
+import type { KeyProps } from '#ui/lib/keys/key-press.hook';
+import type { RingPlacement } from '#ui/lib/focus-ring/ring-scope';
 
 // `option`, `gridcell`, `menuitemcheckbox` and `menuitemradio` are not in React
 // Native's union: react-native-web passes them through to the ARIA role a

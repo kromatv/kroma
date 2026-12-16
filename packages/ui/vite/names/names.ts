@@ -90,7 +90,7 @@ class KitNames {
 
 /**
  * Gives every component the kit's doors export its public name as `displayName`
- * and in the kit's registry (`#ui/lib/component-names`), by appending one call
+ * and in the kit's registry (`#ui/lib/parts/component-names`), by appending one call
  * per name to the module that declares it. The doors are walked when a build
  * starts, and again when a file the walk read changes; a dev server then drops
  * the modules whose names moved, so the next load names them. Vitest's module

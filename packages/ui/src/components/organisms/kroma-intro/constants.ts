@@ -21,7 +21,7 @@ export const PINNED = { top: 0, right: 0, bottom: 0, left: 0 } as const;
 
 // The safety window until the film's metadata gives its length.
 export const SAFETY_MS = 5400;
-export { EXIT_MS, SAFETY_SLACK_MS } from '#ui/lib/intro-timing';
+export { EXIT_MS, SAFETY_SLACK_MS } from '#ui/lib/brand/intro-timing';
 
 // A hidden page gets its safety window re-checked rather than spent, so a tab
 // parked in the background still opens on the film. Bounded, because a webview

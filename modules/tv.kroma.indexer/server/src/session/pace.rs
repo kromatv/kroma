@@ -7,6 +7,13 @@ use rusqlite::params;
 
 const LONGEST_WAIT: Duration = Duration::from_secs(120);
 
+const RESERVE: &str = "INSERT INTO indexer_pace (id, next_allowed_at) VALUES (?1, ?2 + ?3) \
+    ON CONFLICT(id) DO UPDATE SET next_allowed_at = MAX(next_allowed_at, ?2) + ?3 \
+    RETURNING next_allowed_at";
+
+const HOLD_OFF: &str = "INSERT INTO indexer_pace (id, next_allowed_at) VALUES (?1, ?2) \
+    ON CONFLICT(id) DO UPDATE SET next_allowed_at = MAX(next_allowed_at, ?2)";
+
 pub(super) struct Pace {
     store: Pool,
     indexer_id: String,
@@ -23,26 +30,18 @@ impl Pace {
     pub(super) fn reserve(&self, delay: Duration) -> Result<Duration> {
         let now = now_ms();
         let delay_ms = i64::try_from(delay.as_millis()).unwrap_or(i64::MAX);
-        let conn = self.store.get()?;
-        let next_allowed: i64 = conn.query_row(
-            "INSERT INTO indexer_pace (id, next_allowed_at) VALUES (?1, ?2 + ?3) \
-             ON CONFLICT(id) DO UPDATE SET next_allowed_at = MAX(next_allowed_at, ?2) + ?3 \
-             RETURNING next_allowed_at",
-            params![self.indexer_id, now, delay_ms],
-            |row| row.get(0),
-        )?;
+        let next_allowed: i64 =
+            self.store
+                .query_row(RESERVE, params![self.indexer_id, now, delay_ms], |row| {
+                    row.get(0)
+                })?;
         let slot_opens_in = u64::try_from(next_allowed - delay_ms - now).unwrap_or(0);
         Ok(Duration::from_millis(slot_opens_in).min(LONGEST_WAIT))
     }
 
     pub(super) fn hold_off(&self, wait: Duration) -> Result<()> {
         let until = now_ms() + i64::try_from(wait.as_millis()).unwrap_or(i64::MAX);
-        self.store.get()?.execute(
-            "INSERT INTO indexer_pace (id, next_allowed_at) VALUES (?1, ?2) \
-             ON CONFLICT(id) DO UPDATE SET next_allowed_at = MAX(next_allowed_at, ?2)",
-            params![self.indexer_id, until],
-        )?;
-        Ok(())
+        self.store.write(HOLD_OFF, params![self.indexer_id, until])
     }
 }
 

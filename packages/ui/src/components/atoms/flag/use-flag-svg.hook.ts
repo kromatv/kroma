@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { fetchFlagSvg, flagSvgNow } from '#ui/lib/flag-svg';
+import { fetchFlagSvg, flagSvgNow } from '#ui/lib/icons/flag-svg';
 
 interface Fetched {
   readonly region: string;

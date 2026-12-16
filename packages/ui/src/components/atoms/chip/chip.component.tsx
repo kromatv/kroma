@@ -6,7 +6,7 @@ import { Focusable, type FocusableProps } from '#ui/components/atoms/focusable';
 import { Icon, type IconName, type IconProps } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { type ColorValue, type StyleDecl, svFor } from '#ui/core';
-import { formatCount } from '#ui/lib/intl';
+import { formatCount } from '#ui/lib/language/intl';
 import { useLocaleDefault, useTDefault } from '#ui/services/i18n';
 
 /**

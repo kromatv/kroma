@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useFocusWalked } from '#ui/lib/input-source';
-import { canHover, type HoverEvent } from '#ui/lib/use-hover.hook';
+import { useFocusWalked } from '#ui/lib/input/input-source';
+import { canHover, type HoverEvent } from '#ui/lib/pointer/use-hover.hook';
 
 const SHOW_DELAY_MS = 300;
 

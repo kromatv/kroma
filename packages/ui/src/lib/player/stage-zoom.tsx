@@ -3,7 +3,7 @@ import { Animated, Platform } from 'react-native';
 import type { StageCard } from '#ui/components/organisms/player/lib/stage-card';
 import { CARD_MS } from '#ui/components/organisms/player/lib/panel-slide.hook';
 import { style } from '#ui/core';
-import { ease } from '#ui/lib/ease';
+import { ease } from '#ui/lib/motion/ease';
 
 /** The settings card's corner radius, in canvas pixels. */
 export const CARD_RADIUS = 72;

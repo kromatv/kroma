@@ -37,8 +37,7 @@ const ADD_EXCLUDED: &str = "sealed_down_bytes = sealed_down_bytes + excluded.sea
 
 /// Add one window's totals to whatever already sits at the same `(step, at)`.
 pub fn add_bandwidth_sample(pool: &Pool, sample: &BandwidthSample) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         &format!(
             "INSERT INTO vpn_bandwidth ({COLS}) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10) \
              ON CONFLICT(step_secs, at) DO UPDATE SET {ADD_EXCLUDED}"
@@ -55,37 +54,34 @@ pub fn add_bandwidth_sample(pool: &Pool, sample: &BandwidthSample) -> Result<()>
             sample.sealed_secs,
             sample.unsealed_secs,
         ],
-    )?;
-    Ok(())
+    )
 }
 
 /// Every stored window opening in `[from, to)`, oldest first.
 pub fn bandwidth_samples(pool: &Pool, from: i64, to: i64) -> Result<Vec<BandwidthSample>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {COLS} FROM vpn_bandwidth WHERE at >= ?1 AND at < ?2 ORDER BY at"
-    ))?;
-    let rows = stmt.query_map(params![from, to], |r| {
-        Ok(BandwidthSample {
-            at: r.get(0)?,
-            step_secs: r.get(1)?,
-            sealed_down_bytes: r.get::<_, i64>(2)?.max(0) as u64,
-            sealed_up_bytes: r.get::<_, i64>(3)?.max(0) as u64,
-            unsealed_down_bytes: r.get::<_, i64>(4)?.max(0) as u64,
-            unsealed_up_bytes: r.get::<_, i64>(5)?.max(0) as u64,
-            bypass_down_bytes: r.get::<_, i64>(6)?.max(0) as u64,
-            bypass_up_bytes: r.get::<_, i64>(7)?.max(0) as u64,
-            sealed_secs: r.get(8)?,
-            unsealed_secs: r.get(9)?,
-        })
-    })?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    pool.query_map(
+        &format!("SELECT {COLS} FROM vpn_bandwidth WHERE at >= ?1 AND at < ?2 ORDER BY at"),
+        params![from, to],
+        |r| {
+            Ok(BandwidthSample {
+                at: r.get(0)?,
+                step_secs: r.get(1)?,
+                sealed_down_bytes: r.get::<_, i64>(2)?.max(0) as u64,
+                sealed_up_bytes: r.get::<_, i64>(3)?.max(0) as u64,
+                unsealed_down_bytes: r.get::<_, i64>(4)?.max(0) as u64,
+                unsealed_up_bytes: r.get::<_, i64>(5)?.max(0) as u64,
+                bypass_down_bytes: r.get::<_, i64>(6)?.max(0) as u64,
+                bypass_up_bytes: r.get::<_, i64>(7)?.max(0) as u64,
+                sealed_secs: r.get(8)?,
+                unsealed_secs: r.get(9)?,
+            })
+        },
+    )
 }
 
 /// The unix second of the oldest stored window, or `None` on an empty record.
 pub fn earliest_bandwidth_sample(pool: &Pool) -> Result<Option<i64>> {
-    let conn = pool.get()?;
-    Ok(conn.query_row("SELECT MIN(at) FROM vpn_bandwidth", [], |r| r.get(0))?)
+    pool.query_row("SELECT MIN(at) FROM vpn_bandwidth", [], |r| r.get(0))
 }
 
 /// Fold every window finer than `step` that closes before `before` into whole

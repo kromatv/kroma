@@ -4,7 +4,7 @@ import { scaler } from '#ui/components/organisms/player/lib/metrics';
 import { StoryboardThumb } from '#ui/components/organisms/player/parts/storyboard-thumb';
 import { sharedStyle, styles, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { formatTimecode } from '#ui/lib/intl';
+import { formatTimecode } from '#ui/lib/language/intl';
 import type { StoryboardTile } from '#ui/services/storyboard.hook';
 
 const STAMP_SIZE = 14;

@@ -31,7 +31,10 @@ describe('kromaNames', () => {
 
   it('leaves a module the doors do not reach alone', () => {
     expect(
-      started().transform.handler('', `${REPO}/packages/ui/src/lib/dismiss-backdrop.component.tsx`),
+      started().transform.handler(
+        '',
+        `${REPO}/packages/ui/src/lib/overlay/dismiss-backdrop.component.tsx`,
+      ),
     ).toBeNull();
   });
 

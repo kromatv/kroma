@@ -11,9 +11,9 @@ import {
   routeRemoteKey,
 } from '#ui/components/organisms/player/lib/player-keys';
 import type { PlayerController, PlayerFlags } from '#ui/components/organisms/player/types';
-import { holdsCaret } from '#ui/lib/dom';
-import { useFocusServices } from '#ui/lib/focus-services-context';
-import { type RemoteKey, resolveRemoteKey } from '#ui/lib/remote-keys';
+import { holdsCaret } from '#ui/lib/dom/dom';
+import { useFocusServices } from '#ui/lib/focus/focus-services-context';
+import { type RemoteKey, resolveRemoteKey } from '#ui/lib/keys/remote-keys';
 import type { PlayerNav } from '#ui/components/organisms/player/hooks/use-player-nav.hook';
 
 function takeKey(e: KeyboardEvent): void {

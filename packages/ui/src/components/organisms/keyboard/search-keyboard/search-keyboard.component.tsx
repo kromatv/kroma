@@ -18,8 +18,8 @@ import {
   LAYOUT_LETTER_ROWS,
 } from '#ui/components/organisms/keyboard/keyboard-layouts';
 import { usePhysicalTyping } from '#ui/components/organisms/keyboard/use-physical-typing.hook';
-import { FocusColumn, FocusRegion } from '#ui/lib/focus-scope.component';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { FocusColumn, FocusRegion } from '#ui/lib/focus/focus-scope.component';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { useTDefault } from '#ui/services/i18n';
 
 const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];

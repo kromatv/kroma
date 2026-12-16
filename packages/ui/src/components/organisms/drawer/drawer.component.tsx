@@ -13,17 +13,17 @@ import { Box, Row } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 
 import { useStyles } from '#ui/core/styles';
-import { DismissBackdrop } from '#ui/lib/dismiss-backdrop.component';
-import { useFocusNav } from '#ui/lib/focus-nav.hook';
-import { useInsideFocusScope } from '#ui/lib/focus-presence';
-import { FocusScope, useLockFocusBehind } from '#ui/lib/focus-scope.component';
-import { useModalPortalRepair } from '#ui/lib/modal-portal.hook';
-import { useOverlay, useOverlayHost } from '#ui/lib/overlay-host.component';
-import { ScopeCarrier } from '#ui/lib/scope-carrier.component';
-import { PlacedBands } from '#ui/lib/surface-band.component';
-import { useScrollLock } from '#ui/lib/scroll-lock';
-import { surfaceBands } from '#ui/lib/surface-bands';
-import type { SurfaceWidth } from '#ui/lib/surface-shell';
+import { DismissBackdrop } from '#ui/lib/overlay/dismiss-backdrop.component';
+import { useFocusNav } from '#ui/lib/focus/focus-nav.hook';
+import { useInsideFocusScope } from '#ui/lib/focus/focus-presence';
+import { FocusScope, useLockFocusBehind } from '#ui/lib/focus/focus-scope.component';
+import { useModalPortalRepair } from '#ui/lib/overlay/modal-portal.hook';
+import { useOverlay, useOverlayHost } from '#ui/lib/overlay/overlay-host.component';
+import { ScopeCarrier } from '#ui/lib/overlay/scope-carrier.component';
+import { PlacedBands } from '#ui/lib/surface/surface-band.component';
+import { useScrollLock } from '#ui/lib/overlay/scroll-lock';
+import { surfaceBands } from '#ui/lib/surface/surface-bands';
+import type { SurfaceWidth } from '#ui/lib/surface/surface-shell';
 import { edgeOf, useSheetFrame } from './drawer-frame';
 import { type SnapProps, useSnap } from './drawer-snap';
 import {

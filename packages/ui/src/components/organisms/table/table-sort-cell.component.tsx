@@ -6,7 +6,7 @@ import { Icon } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { NaturalWidth } from '#ui/lib/natural-width.component';
+import { NaturalWidth } from '#ui/lib/layout/natural-width.component';
 import { CellText } from './table-cell-text.component';
 import type { TableColumn } from './table-columns';
 import { SORT_GLYPH, type SortPlace, sortClaim, sortPlace, type TableSort } from './table-sort';

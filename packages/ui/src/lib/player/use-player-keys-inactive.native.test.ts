@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { HWEvent } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlayerKeysParams } from '#ui/components/organisms/player/lib/player-keys';
-import type { RemoteKey } from '#ui/lib/remote-keys';
+import type { RemoteKey } from '#ui/lib/keys/remote-keys';
 
 const rn = vi.hoisted(() => ({
   os: 'ios' as 'ios' | 'android',
@@ -43,7 +43,7 @@ const routeRemoteKey = vi.hoisted(() => vi.fn());
 vi.mock('#ui/components/organisms/player/lib/player-keys', () => ({ routeRemoteKey }));
 
 const host = vi.hoisted(() => ({ onKey: null as ((key: RemoteKey) => void) | null }));
-vi.mock('#ui/lib/focus-remote.hook', () => ({
+vi.mock('#ui/lib/focus/focus-remote.hook', () => ({
   useRemoteKeys: (handle: (key: RemoteKey) => void) => {
     host.onKey = handle;
   },

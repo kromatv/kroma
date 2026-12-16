@@ -3,7 +3,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import type { StepperValueDetails } from '#ui/components/molecules/stepper';
 import type { ChangeDetails } from '#ui/lib/control';
-import { partsOf } from '#ui/lib/parts';
+import { partsOf } from '#ui/lib/parts/parts';
 import {
   Actions,
   Next,

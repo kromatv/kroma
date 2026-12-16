@@ -2,7 +2,7 @@
 
 import { cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { nameComponent } from '../component-names';
+import { nameComponent } from '../parts/component-names';
 import { defineControl, useControl } from '../control';
 import { Counter, Languages, mount, Tally } from './control.fixtures';
 import { describeScreen } from './describe-screen';

@@ -130,9 +130,10 @@ picture on the processor, which is slow on a Raspberry Pi.
 ## Choose by hand
 
 In KROMA, open **Server** > **Transcoding** and select a **Video encoder**.
-The list holds `Auto`, each method that passed its test at startup, and
-`software` for the processor. The choice applies to the next conversion that
-starts, with no restart.
+The list holds **Automatic**, each method that passed its test at startup
+under its maker's name (Quick Sync, VA-API, NVENC, VideoToolbox, V4L2), and
+**Software (CPU)** for the processor. The choice applies to the next
+conversion that starts, with no restart.
 
 To force a method from outside KROMA, or to rule hardware out while you look
 for a problem, set `KROMA_HWACCEL` to `qsv`, `vaapi`, `nvenc`, `videotoolbox`,

@@ -12,10 +12,10 @@ import { Text } from '#ui/components/atoms/text';
 import { TextArea, type TextAreaProps } from '#ui/components/atoms/text-area';
 import { TextField, type TextFieldProps } from '#ui/components/atoms/text-field';
 import type { ChangeDetails } from '#ui/lib/control';
-import type { ControlSize } from '#ui/lib/field-shell';
-import { useGroupShape } from '#ui/lib/group-shape';
-import { partContext } from '#ui/lib/part-context';
-import { sortParts } from '#ui/lib/parts';
+import type { ControlSize } from '#ui/lib/field/field-shell';
+import { useGroupShape } from '#ui/lib/parts/group-shape';
+import { partContext } from '#ui/lib/parts/part-context';
+import { sortParts } from '#ui/lib/parts/parts';
 
 interface FieldContext {
   label: string;

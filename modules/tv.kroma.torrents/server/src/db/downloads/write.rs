@@ -6,14 +6,15 @@ use crate::MatchSource;
 
 use super::DownloadRow;
 
+const INSERT_DOWNLOAD: &str = "INSERT INTO downloads (id, client_id, client_ref, request_id, kind, tmdb_id, title, year, \
+    season, episodes, release_title, indexer_id, info_hash, magnet_or_url, size_bytes, \
+    score, score_breakdown, status, progress, save_path, grabbed_at, details_url, only_files, \
+    upgrade, match_source, protocol) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26)";
+
 pub fn insert_download(pool: &Pool, d: &DownloadRow) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "INSERT INTO downloads (id, client_id, client_ref, request_id, kind, tmdb_id, title, year, \
-            season, episodes, release_title, indexer_id, info_hash, magnet_or_url, size_bytes, \
-            score, score_breakdown, status, progress, save_path, grabbed_at, details_url, only_files, \
-            upgrade, match_source, protocol) \
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26)",
+    pool.write(
+        INSERT_DOWNLOAD,
         params![
             d.id,
             d.client_id,
@@ -24,7 +25,9 @@ pub fn insert_download(pool: &Pool, d: &DownloadRow) -> Result<()> {
             d.title,
             d.year,
             d.season,
-            d.episodes.as_ref().map(|e| serde_json::to_string(e).unwrap_or_default()),
+            d.episodes
+                .as_ref()
+                .map(|e| serde_json::to_string(e).unwrap_or_default()),
             d.release_title,
             d.indexer_id,
             d.info_hash,
@@ -37,34 +40,31 @@ pub fn insert_download(pool: &Pool, d: &DownloadRow) -> Result<()> {
             d.save_path,
             d.grabbed_at,
             d.details_url,
-            d.only_files.as_ref().map(|f| serde_json::to_string(f).unwrap_or_default()),
+            d.only_files
+                .as_ref()
+                .map(|f| serde_json::to_string(f).unwrap_or_default()),
             d.upgrade,
             d.match_source.map(MatchSource::as_str),
             crate::engine::protocol_or_torrent(&d.protocol)
         ],
-    )?;
-    Ok(())
+    )
 }
 
+const SET_BYTES: &str =
+    "UPDATE downloads SET downloaded_bytes = ?2, uploaded_bytes = ?3 WHERE id = ?1";
+
 pub fn update_download_bytes(pool: &Pool, id: &str, downloaded: u64, uploaded: u64) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE downloads SET downloaded_bytes = ?2, uploaded_bytes = ?3 WHERE id = ?1",
-        params![id, downloaded as i64, uploaded as i64],
-    )?;
-    Ok(())
+    pool.write(SET_BYTES, params![id, downloaded as i64, uploaded as i64])
 }
+
+const MATCH_TRIED: &str =
+    "UPDATE downloads SET match_source = ?2 WHERE id = ?1 AND match_source IS NULL";
 
 /// Record that the automatic matcher looked and found nothing good enough, so
 /// the background pass stops asking about this row. An operator's correction
 /// replaces it.
 pub fn mark_download_match_tried(pool: &Pool, id: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE downloads SET match_source = ?2 WHERE id = ?1 AND match_source IS NULL",
-        params![id, MatchSource::Unmatched.as_str()],
-    )?;
-    Ok(())
+    pool.write(MATCH_TRIED, params![id, MatchSource::Unmatched.as_str()])
 }
 
 /// The title a download belongs to. `season` and `episodes` only mean anything
@@ -80,13 +80,14 @@ pub struct DownloadLink {
     pub source: MatchSource,
 }
 
+const LINK: &str = "UPDATE downloads SET kind = ?2, tmdb_id = ?3, title = ?4, year = ?5, season = ?6, \
+    episodes = ?7, match_source = ?8 WHERE id = ?1";
+
 /// Pin (or re-pin) the title a download is for. Nothing else about the row
 /// moves: the torrent keeps downloading through a correction.
 pub fn link_download(pool: &Pool, id: &str, link: &DownloadLink) -> Result<bool> {
-    let conn = pool.get()?;
-    let n = conn.execute(
-        "UPDATE downloads SET kind = ?2, tmdb_id = ?3, title = ?4, year = ?5, season = ?6, \
-            episodes = ?7, match_source = ?8 WHERE id = ?1",
+    Ok(pool.execute(
+        LINK,
         params![
             id,
             link.kind,
@@ -99,9 +100,11 @@ pub fn link_download(pool: &Pool, id: &str, link: &DownloadLink) -> Result<bool>
                 .map(|e| serde_json::to_string(e).unwrap_or_default()),
             link.source.as_str()
         ],
-    )?;
-    Ok(n > 0)
+    )? > 0)
 }
+
+const SET_PROGRESS: &str = "UPDATE downloads SET status = ?2, progress = ?3, \
+    save_path = COALESCE(?4, save_path), error = ?5 WHERE id = ?1";
 
 /// Monitor tick write: progress + status (+ save_path once known).
 pub fn update_download_progress(
@@ -112,13 +115,10 @@ pub fn update_download_progress(
     save_path: Option<&str>,
     error: Option<&str>,
 ) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE downloads SET status = ?2, progress = ?3, \
-            save_path = COALESCE(?4, save_path), error = ?5 WHERE id = ?1",
+    pool.write(
+        SET_PROGRESS,
         params![id, status, progress, save_path, error],
-    )?;
-    Ok(())
+    )
 }
 
 /// When a download finished, and where its engine put it when the engine says.
@@ -127,59 +127,51 @@ pub struct Completion<'a> {
     pub save_path: Option<&'a str>,
 }
 
+const COMPLETED: &str = "UPDATE downloads SET status = 'completed', progress = 1.0, completed_at = ?2, \
+    save_path = COALESCE(?3, save_path), error = NULL WHERE id = ?1";
+
 pub fn mark_download_completed(pool: &Pool, id: &str, done: &Completion<'_>) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE downloads SET status = 'completed', progress = 1.0, completed_at = ?2, \
-            save_path = COALESCE(?3, save_path), error = NULL WHERE id = ?1",
-        params![id, done.at_ms, done.save_path],
-    )?;
-    Ok(())
+    pool.write(COMPLETED, params![id, done.at_ms, done.save_path])
 }
 
+const IMPORTED: &str = "UPDATE downloads SET status = 'imported', imported_paths = ?2, imported_at = ?3, \
+    error = NULL WHERE id = ?1";
+
 pub fn mark_download_imported(pool: &Pool, id: &str, paths: &[String], now_ms: i64) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE downloads SET status = 'imported', imported_paths = ?2, imported_at = ?3, \
-            error = NULL WHERE id = ?1",
+    pool.write(
+        IMPORTED,
         params![id, serde_json::to_string(paths).unwrap_or_default(), now_ms],
-    )?;
-    Ok(())
+    )
 }
+
+const RESET_FOR_RETRY: &str = "UPDATE downloads SET status = 'queued', client_ref = '', error = NULL, progress = 0, \
+    completed_at = NULL, imported_at = NULL, imported_paths = NULL WHERE id = ?1";
 
 /// Reset a failed/removed row back to `queued` (clearing the engine ref, error
 /// and progress) so a background re-add can attempt it again.
 pub fn reset_download_for_retry(pool: &Pool, id: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE downloads SET status = 'queued', client_ref = '', error = NULL, progress = 0, \
-            completed_at = NULL, imported_at = NULL, imported_paths = NULL WHERE id = ?1",
-        params![id],
-    )?;
-    Ok(())
+    pool.write(RESET_FOR_RETRY, params![id])
 }
+
+const ACTIVATE: &str =
+    "UPDATE downloads SET client_ref = ?2, status = 'downloading', error = NULL WHERE id = ?1";
 
 /// Attach the engine's torrent ref once a background add resolves, and move the
 /// row from `queued` to `downloading`.
 pub fn activate_download(pool: &Pool, id: &str, client_ref: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE downloads SET client_ref = ?2, status = 'downloading', error = NULL WHERE id = ?1",
-        params![id, client_ref],
-    )?;
-    Ok(())
+    pool.write(ACTIVATE, params![id, client_ref])
 }
+
+const SET_REF: &str = "UPDATE downloads SET client_ref = ?2 WHERE id = ?1";
 
 /// Attach the engine ref WITHOUT changing status (a torrent that was added but
 /// the row is already `paused`).
 pub fn set_download_ref(pool: &Pool, id: &str, client_ref: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE downloads SET client_ref = ?2 WHERE id = ?1",
-        params![id, client_ref],
-    )?;
-    Ok(())
+    pool.write(SET_REF, params![id, client_ref])
 }
+
+const SET_STATUS: &str =
+    "UPDATE downloads SET status = ?2, error = COALESCE(?3, error) WHERE id = ?1";
 
 pub fn set_download_status(
     pool: &Pool,
@@ -187,28 +179,20 @@ pub fn set_download_status(
     status: &str,
     error: Option<&str>,
 ) -> Result<bool> {
-    let conn = pool.get()?;
-    let n = conn.execute(
-        "UPDATE downloads SET status = ?2, error = COALESCE(?3, error) WHERE id = ?1",
-        params![id, status, error],
-    )?;
-    Ok(n > 0)
+    Ok(pool.execute(SET_STATUS, params![id, status, error])? > 0)
 }
+
+const SET_INFO_HASH: &str =
+    "UPDATE downloads SET info_hash = ?2 WHERE id = ?1 AND info_hash IS NULL";
 
 /// Records the hash the engine resolved, for a row grabbed from a link that
 /// did not carry one. Leaves a hash already on the row alone.
 pub fn set_download_info_hash(pool: &Pool, id: &str, info_hash: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE downloads SET info_hash = ?2 WHERE id = ?1 AND info_hash IS NULL",
-        params![id, info_hash],
-    )?;
-    Ok(())
+    pool.write(SET_INFO_HASH, params![id, info_hash])
 }
 
 pub fn delete_download_row(pool: &Pool, id: &str) -> Result<bool> {
-    let conn = pool.get()?;
-    Ok(conn.execute("DELETE FROM downloads WHERE id = ?1", params![id])? > 0)
+    Ok(pool.execute("DELETE FROM downloads WHERE id = ?1", params![id])? > 0)
 }
 
 #[cfg(test)]

@@ -20,9 +20,9 @@ import {
   useSv,
 } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { suppressSelection } from '#ui/lib/drag-select';
-import { useFocusWithin } from '#ui/lib/focus-within.hook';
-import { usePointerDriving } from '#ui/lib/input-source';
+import { suppressSelection } from '#ui/lib/pointer/drag-select';
+import { useFocusWithin } from '#ui/lib/focus/focus-within.hook';
+import { usePointerDriving } from '#ui/lib/input/input-source';
 import { useT } from '#ui/services/i18n';
 import type { StoryboardTile } from '#ui/services/storyboard.hook';
 import { seekBarPaint } from '../../lib/style';

@@ -21,6 +21,7 @@ import {
   Tooltip,
   useStyles,
 } from '@kromatv/ui/kit';
+import { type LiveStat, percentOf, targetPill } from './download-state';
 import { joinsSwarm } from './protocol';
 import type { DownloadView } from './schemas';
 
@@ -48,18 +49,25 @@ const sDefinition = styles({
   trackerLink: { display: 'inline-flex', flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
 });
 
-function targetPill(dl: DownloadView): string | null {
-  const season = String(dl.season ?? 0).padStart(2, '0');
-  if (dl.kind === 'season') {
-    return `S${season}`;
-  }
-  if (dl.kind === 'episode') {
-    const first = dl.episodes?.[0] ?? 0;
-    const last = dl.episodes?.[dl.episodes.length - 1] ?? first;
-    const from = `S${season}E${String(first).padStart(2, '0')}`;
-    return last > first ? `${from}-E${String(last).padStart(2, '0')}` : from;
-  }
-  return null;
+/** The download's title as a thumbnail, or a film glyph where it has none. */
+export function DownloadPoster({ dl }: Readonly<{ dl: DownloadView }>) {
+  return (
+    <Box
+      w={POSTER_WIDTH}
+      h={POSTER_HEIGHT}
+      shrink={0}
+      center
+      radius={4}
+      overflow="hidden"
+      bg="tint/5"
+    >
+      {dl.posterUrl ? (
+        <Img src={dl.posterUrl} fill />
+      ) : (
+        <Icon name="movie" size={14} color="glyphDim" />
+      )}
+    </Box>
+  );
 }
 
 export function RowTitleCell({ dl }: Readonly<{ dl: DownloadView }>) {
@@ -69,21 +77,7 @@ export function RowTitleCell({ dl }: Readonly<{ dl: DownloadView }>) {
   const target = targetPill(dl);
   return (
     <Row gap={12} minW={0}>
-      <Box
-        w={POSTER_WIDTH}
-        h={POSTER_HEIGHT}
-        shrink={0}
-        center
-        radius={4}
-        overflow="hidden"
-        bg="tint/5"
-      >
-        {dl.posterUrl ? (
-          <Img src={dl.posterUrl} fill />
-        ) : (
-          <Icon name="movie" size={14} color="glyphDim" />
-        )}
-      </Box>
+      <DownloadPoster dl={dl} />
       <Box shrink={1} minW={0} gap={3}>
         <Row gap={8} minW={0}>
           <Text variant="label" lines={1} shrink={1} minW={0}>
@@ -137,7 +131,7 @@ export function RowProgressCell({
       <Progress value={progress} color={tone} thickness={5} rounded />
       <Row between gap={8} minW={0}>
         <Text variant="meta" color="text/55" style={s.tabular}>
-          {`${Math.round(progress * 100)}%`}
+          {percentOf(progress)}
         </Text>
         {dl.sizeBytes != null ? (
           <Text variant="meta" color="text/35" lines={1} style={s.tabular}>
@@ -147,13 +141,6 @@ export function RowProgressCell({
       </Row>
     </Box>
   );
-}
-
-interface LiveStat {
-  downBps: number;
-  upBps: number;
-  peers: number;
-  peersSeen: number;
 }
 
 export function RowSpeedCell({

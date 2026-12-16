@@ -8,7 +8,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { Appearance, AppState } from 'react-native';
-import { useDeviceStore } from '#ui/lib/device-store';
+import { useDeviceStore } from '#ui/lib/device/device-store';
 import {
   StyleRuntimeProvider,
   useStyleRuntime,

@@ -1,8 +1,8 @@
 import { type RefObject, useLayoutEffect, useRef } from 'react';
 import type { View } from 'react-native';
 import type { FocusHandle } from '#ui/components/atoms/focusable';
-import { useInsideFocusScope } from '#ui/lib/focus-presence';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { useInsideFocusScope } from '#ui/lib/focus/focus-presence';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 
 interface DayTarget {
   handle: RefObject<FocusHandle | null>;

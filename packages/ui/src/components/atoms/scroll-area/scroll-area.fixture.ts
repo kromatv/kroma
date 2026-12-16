@@ -1,4 +1,4 @@
-import { posterArt } from '#ui/lib/sample-art';
+import { posterArt } from '#ui/lib/image/sample-art';
 
 const COUNT = 50;
 

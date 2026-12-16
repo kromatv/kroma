@@ -22,6 +22,8 @@ impl transcriber::Provider for Transcriber {
     }
 }
 
+const CANCEL: &str = "SELECT cancel FROM whisper_jobs WHERE id = ?1";
+
 struct CancelFlag<'a> {
     pool: &'a Pool,
     job_id: &'a str,
@@ -47,36 +49,26 @@ impl<'a> CancelFlag<'a> {
             return false;
         }
         self.asked.set(Some(Instant::now()));
-        let raised = self.pool.get().is_ok_and(|conn| {
-            conn.query_row(
-                "SELECT cancel FROM whisper_jobs WHERE id = ?1",
-                [self.job_id],
-                |row| row.get::<_, i64>(0),
-            )
-            .is_ok_and(|cancel| cancel != 0)
-        });
+        let raised = self
+            .pool
+            .query_row(CANCEL, [self.job_id], |row| row.get::<_, i64>(0))
+            .is_ok_and(|cancel| cancel != 0);
         self.raised.set(raised);
         raised
     }
 }
 
+const STAGE: &str = "UPDATE whisper_jobs SET stage = ?2, done = 0, total = 0 WHERE id = ?1";
+
+const PROGRESS: &str = "UPDATE whisper_jobs SET done = ?2, total = ?3 WHERE id = ?1";
+
 fn run(pool: &Pool, req: &TranscribeAsk) -> Option<String> {
     let flag = CancelFlag::of(pool, &req.job_id);
     let on_stage = |stage: &str| {
-        if let Ok(conn) = pool.get() {
-            let _ = conn.execute(
-                "UPDATE whisper_jobs SET stage = ?2, done = 0, total = 0 WHERE id = ?1",
-                (&req.job_id, stage),
-            );
-        }
+        let _ = pool.write(STAGE, (&req.job_id, stage));
     };
     let on_progress = |done: usize, total: usize| {
-        if let Ok(conn) = pool.get() {
-            let _ = conn.execute(
-                "UPDATE whisper_jobs SET done = ?2, total = ?3 WHERE id = ?1",
-                (&req.job_id, done as i64, total as i64),
-            );
-        }
+        let _ = pool.write(PROGRESS, (&req.job_id, done as i64, total as i64));
     };
 
     crate::transcribe(

@@ -1,6 +1,6 @@
 import type { UpNextItem } from '#ui/components/organisms/player/parts/up-next-card';
 
-import { stillArt } from '#ui/lib/sample-art';
+import { stillArt } from '#ui/lib/image/sample-art';
 
 export const episode = (at: number): UpNextItem => ({
   id: `ep-${at}`,

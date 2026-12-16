@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
-import type { AnchorSide } from '#ui/lib/place-beside';
+import type { AnchorSide } from '#ui/lib/popup/place-beside';
 import { type MenuPoint, useMenu } from './menu-context';
 
 /** Which side of the point a context menu opens on. */

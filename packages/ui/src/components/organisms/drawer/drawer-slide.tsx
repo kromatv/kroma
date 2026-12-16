@@ -8,9 +8,9 @@ import { type ReactNode, useEffect, useState } from 'react';
 
 import { useStyles } from '#ui/core/styles';
 import { motion } from '#ui/core/tokens';
-import { useDirection } from '#ui/lib/direction';
-import { ease } from '#ui/lib/ease';
-import { GlideView } from '#ui/lib/glide-view.component';
+import { useDirection } from '#ui/lib/language/direction';
+import { ease } from '#ui/lib/motion/ease';
+import { GlideView } from '#ui/lib/motion/glide-view.component';
 
 const SLIDE_MS = motion.duration.slow;
 

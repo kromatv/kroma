@@ -89,7 +89,7 @@ export interface PosterActionBarProps extends PosterRating {
  * Hidden with opacity rather than by unmounting, so the discs stay in the tab
  * order. The opacity steps between 0 and 1 rather than fading: a box under 1
  * is a backdrop root, so a fade would leave the discs' frost blind for its
- * whole duration (@kromatv/ui lib/css.web).
+ * whole duration (@kromatv/ui lib/style/css.web).
  */
 export function PosterActionBar({ actions, shown, ...rating }: Readonly<PosterActionBarProps>) {
   const t = useT();

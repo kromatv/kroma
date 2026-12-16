@@ -1,7 +1,7 @@
 // What <Rail>'s parts share: the two measurements the Root settled on, so a
 // heading and a row are inset and spaced by the same numbers.
 
-import { partContext } from '#ui/lib/part-context';
+import { partContext } from '#ui/lib/parts/part-context';
 
 type RailOrientation = 'horizontal' | 'vertical';
 

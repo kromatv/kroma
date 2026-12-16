@@ -2,7 +2,7 @@
 // is drawn against, and the series it read off its own children.
 
 import type { ColorValue } from '#ui/core';
-import { partContext } from '#ui/lib/part-context';
+import { partContext } from '#ui/lib/parts/part-context';
 import type { ChartBox, ChartDomain, ChartPoint } from './chart-scale';
 
 /** How a series is drawn. */

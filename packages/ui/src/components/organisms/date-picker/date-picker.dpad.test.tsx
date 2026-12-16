@@ -4,7 +4,7 @@ import { act, cleanup, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
-import { FocusScope } from '#ui/lib/focus-scope.component';
+import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { I18nProvider } from '#ui/services/i18n';
 import { wearsRing } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';

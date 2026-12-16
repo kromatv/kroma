@@ -1,6 +1,6 @@
 import { type ReactElement, type RefObject, useMemo } from 'react';
 import type { View } from 'react-native';
-import type { SurfacePresentation } from '#ui/lib/surface-presentation.hook';
+import type { SurfacePresentation } from '#ui/lib/surface/surface-presentation.hook';
 import type { MenuChoices } from './menu-choice';
 import {
   type MenuDismissReason,

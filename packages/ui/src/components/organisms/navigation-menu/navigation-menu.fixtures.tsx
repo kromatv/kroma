@@ -1,7 +1,7 @@
 import { Grid } from '#ui/components/atoms/grid';
 import type { IconName } from '#ui/components/atoms/icon';
-import type { ControlSize } from '#ui/lib/field-shell';
-import type { SurfaceWidth } from '#ui/lib/surface-shell';
+import type { ControlSize } from '#ui/lib/field/field-shell';
+import type { SurfaceWidth } from '#ui/lib/surface/surface-shell';
 import { NavigationMenu } from './navigation-menu.component';
 
 interface Destination {

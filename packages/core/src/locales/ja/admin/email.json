@@ -1,7 +1,10 @@
 {
   "admin.email": "メール",
   "admin.emailDelivery": "送信方法",
-  "admin.emailDeliveryHint": "manual：リンクを自分でコピーします。smtp：以下で設定する独自のメールサーバーを使います。relay：kroma.tvのリレーを使います。リレーでこのサーバーを許可すると、このサーバーが作成したメールをリレーが配信します。",
+  "admin.emailDeliveryHint": "手動：リンクを自分でコピーします。SMTPサーバー：以下で設定する独自のメールサーバーを使います。kroma.tvのリレー：リレーでこのサーバーを許可すると、このサーバーが作成したメールをリレーが配信します。",
+  "admin.emailDeliveryManual": "手動",
+  "admin.emailDeliveryRelay": "kroma.tvのリレー",
+  "admin.emailDeliverySmtp": "SMTPサーバー",
   "admin.emailDesc": "リセット用リンクと確認用リンクをユーザーに届ける方法です。ワンタイムコードはメールでは送信されないため、ユーザーに直接伝えてください。",
   "admin.emailUnverified": "未確認",
   "admin.emailVerified": "確認済み",

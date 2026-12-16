@@ -1,4 +1,4 @@
-import type { ScrollExtent } from '#ui/lib/use-scroll-extent.hook';
+import type { ScrollExtent } from '#ui/lib/scroll/use-scroll-extent.hook';
 
 /** How near the end, in px, still counts as reading the newest row. */
 const LIVE_EDGE = 24;

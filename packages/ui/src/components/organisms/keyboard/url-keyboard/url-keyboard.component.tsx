@@ -20,8 +20,8 @@ import {
   URL_ROWS,
 } from '#ui/components/organisms/keyboard/keyboard-layouts';
 import { usePhysicalTyping } from '#ui/components/organisms/keyboard/use-physical-typing.hook';
-import { FocusColumn, FocusRegion } from '#ui/lib/focus-scope.component';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { FocusColumn, FocusRegion } from '#ui/lib/focus/focus-scope.component';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { useTDefault } from '#ui/services/i18n';
 
 interface UrlKeyboardProps {

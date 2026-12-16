@@ -8,9 +8,9 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 
-import { bySize, CONTROL } from '#ui/lib/field-shell';
-import { nameOf } from '#ui/lib/name-of';
-import { partContext } from '#ui/lib/part-context';
+import { bySize, CONTROL } from '#ui/lib/field/field-shell';
+import { nameOf } from '#ui/lib/a11y/name-of';
+import { partContext } from '#ui/lib/parts/part-context';
 import { GROUP_PAD, segmentRadius, useSegmentGroup } from './segment-group-context';
 
 // A segment is a control in the same family as an entry: the shell's own

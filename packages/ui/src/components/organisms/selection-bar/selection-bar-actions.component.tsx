@@ -1,7 +1,7 @@
 import { Children, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Menu } from '#ui/components/organisms/menu';
-import { CONTROL, type ControlSize } from '#ui/lib/field-shell';
+import { CONTROL, type ControlSize } from '#ui/lib/field/field-shell';
 import { useSelectionBar } from './selection-bar-context';
 import { Item, type SelectionBarItemProps } from './selection-bar-parts.component';
 

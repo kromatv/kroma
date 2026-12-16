@@ -43,6 +43,8 @@
   "downloads.filterClient": "Trình tải",
   "downloads.filterKind": "Loại",
   "downloads.filterStatus": "Trạng thái",
+  "downloads.filters": "Bộ lọc",
+  "downloads.filtersOn": "Bộ lọc ({amount})",
   "downloads.group.active": "Đang hoạt động",
   "downloads.group.all": "Tất cả",
   "downloads.group.done": "Xong",

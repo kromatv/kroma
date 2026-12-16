@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Box } from '#ui/components/atoms/box';
-import type { ControlSize } from '#ui/lib/field-shell';
+import type { ControlSize } from '#ui/lib/field/field-shell';
 import { Toggle, type ToggleVariant } from './toggle.component';
 
 export function Bookmark({

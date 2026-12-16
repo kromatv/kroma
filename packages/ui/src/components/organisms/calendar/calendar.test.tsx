@@ -3,7 +3,7 @@
 import { act, cleanup, fireEvent, render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DirectionRoot } from '#ui/lib/direction-root.component';
+import { DirectionRoot } from '#ui/lib/language/direction-root.component';
 import { I18nProvider } from '#ui/services/i18n';
 import { onScreen } from '#ui/testing';
 import { Calendar } from './calendar.component';

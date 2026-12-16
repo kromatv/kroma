@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from 'react';
 import { Animated, type StyleProp, type ViewStyle } from 'react-native';
-import { ease } from '#ui/lib/ease';
+import { ease } from '#ui/lib/motion/ease';
 
 export const RISE_MS = 420;
 export const RISE_PX = 26;

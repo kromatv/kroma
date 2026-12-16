@@ -5,8 +5,8 @@ import {
   useSteps,
 } from '#ui/components/molecules/stepper';
 import { type ChangeDetails, type ControlOf, useControl } from '#ui/lib/control';
-import { useEntryDefaults } from '#ui/lib/field-shell';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { useEntryDefaults } from '#ui/lib/field/field-shell';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import type {
   QuestionnaireMember,
   QuestionnaireMoves,

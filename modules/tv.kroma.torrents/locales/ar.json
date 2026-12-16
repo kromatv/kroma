@@ -59,6 +59,8 @@
   "downloads.filterClient": "المحرك",
   "downloads.filterKind": "النوع",
   "downloads.filterStatus": "الحالة",
+  "downloads.filters": "عوامل التصفية",
+  "downloads.filtersOn": "عوامل التصفية ({amount})",
   "downloads.group.active": "النشطة",
   "downloads.group.all": "الكل",
   "downloads.group.done": "المكتملة",

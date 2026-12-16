@@ -1,20 +1,20 @@
 import type { RefObject } from 'react';
 import { useId } from 'react';
 import type { View } from 'react-native';
-import type { AnchorPlacement } from '#ui/lib/anchor';
+import type { AnchorPlacement } from '#ui/lib/popup/anchor';
 import {
   useActiveDescendant,
   useAnchoredPlacement,
   useTriggerFocus,
   useTriggerKeys,
   viewport,
-} from '#ui/lib/anchored-panel';
-import type { PanelKeyEvent } from '#ui/lib/anchored-keys.hook';
-import { AnchoredPopup } from '#ui/lib/anchored-popup.component';
-import { useAnchorRect } from '#ui/lib/beside-placement.hook';
-import { useDirection } from '#ui/lib/direction';
-import { useFocusVisible } from '#ui/lib/focus-visible.hook';
-import { placeBesideUnsized } from '#ui/lib/place-beside';
+} from '#ui/lib/popup/anchored-panel';
+import type { PanelKeyEvent } from '#ui/lib/popup/anchored-keys.hook';
+import { AnchoredPopup } from '#ui/lib/popup/anchored-popup.component';
+import { useAnchorRect } from '#ui/lib/popup/beside-placement.hook';
+import { useDirection } from '#ui/lib/language/direction';
+import { useFocusVisible } from '#ui/lib/focus/focus-visible.hook';
+import { placeBesideUnsized } from '#ui/lib/popup/place-beside';
 import { useMenuChoices } from './menu-choice';
 import type { MenuRowState } from './menu-context';
 import { MenuEntries, type MenuSurfaceProps } from './menu-entries.component';

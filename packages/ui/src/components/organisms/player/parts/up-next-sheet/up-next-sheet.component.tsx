@@ -16,15 +16,15 @@ import {
 } from '#ui/components/organisms/player/parts/up-next-card';
 import { RING_ROOM, styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { maskImage } from '#ui/lib/css';
-import { NO_OUTLINE } from '#ui/lib/field-shell';
+import { maskImage } from '#ui/lib/style/css';
+import { NO_OUTLINE } from '#ui/lib/field/field-shell';
 import {
   FocusColumn,
   FocusRegion,
   FocusScope,
   useLockFocusBehind,
-} from '#ui/lib/focus-scope.component';
-import { FocusScroll } from '#ui/lib/focus-scroll.component';
+} from '#ui/lib/focus/focus-scope.component';
+import { FocusScroll } from '#ui/lib/scroll/focus-scroll.component';
 import { useT } from '#ui/services/i18n';
 import { SheetHeader } from './sheet-header.component';
 import { SheetKeys } from './sheet-keys.component';

@@ -1,5 +1,5 @@
 import { Box } from '#ui/components/atoms/box';
-import { SvgXml } from '#ui/lib/svg.component';
+import { SvgXml } from '#ui/lib/host/svg.component';
 import { useFlagSvg } from './use-flag-svg.hook';
 
 interface FlagProps {

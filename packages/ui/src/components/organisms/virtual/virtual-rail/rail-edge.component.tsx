@@ -12,10 +12,10 @@ import { FADE, SETTLE_MS } from '#ui/components/organisms/virtual/strip-motion';
 
 import { useStyles } from '#ui/core/styles';
 import { SHADE, shade } from '#ui/core/tokens';
-import { gradient } from '#ui/lib/css';
-import { useDirection } from '#ui/lib/direction';
-import { ease } from '#ui/lib/ease';
-import { GlideView } from '#ui/lib/glide-view.component';
+import { gradient } from '#ui/lib/style/css';
+import { useDirection } from '#ui/lib/language/direction';
+import { ease } from '#ui/lib/motion/ease';
+import { GlideView } from '#ui/lib/motion/glide-view.component';
 import { useTDefault } from '#ui/services/i18n';
 
 const EDGE_SHARE = 0.15;

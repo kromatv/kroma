@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { ScrollArea } from '#ui/components/atoms/scroll-area';
-import { FocusRegion } from '#ui/lib/focus-scope.component';
+import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
 import { GroupContext } from './attachment-context';
 
 interface AttachmentGroupProps {

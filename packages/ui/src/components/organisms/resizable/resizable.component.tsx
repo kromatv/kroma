@@ -21,7 +21,7 @@ import {
 } from 'react';
 import type { LayoutChangeEvent, StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
-import type { GroupOrientation } from '#ui/lib/group-shape';
+import type { GroupOrientation } from '#ui/lib/parts/group-shape';
 import { type ChangeDetails, defineControl, typed, useControl } from '#ui/lib/control';
 import { useAutoSave } from './resizable-autosave.hook';
 import {

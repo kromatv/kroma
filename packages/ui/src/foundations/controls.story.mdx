@@ -7,7 +7,7 @@ import { Text } from '#ui/components/atoms/text';
 import { Field } from '#ui/components/molecules/field';
 import { SegmentGroup } from '#ui/components/molecules/segment-group';
 import { Select } from '#ui/components/organisms/select';
-import { CONTROL } from '#ui/lib/field-shell';
+import { CONTROL } from '#ui/lib/field/field-shell';
 import { LEVELS, SOURCES, Row, Sized } from './controls.fixtures';
 
 export const story = defineStory({
@@ -18,7 +18,7 @@ export const story = defineStory({
   controls: { size: ['sm', 'md', 'tv'] },
 });
 
-Every input wears ONE well: the same corner, edge, fill, padding and content line, from the single table in `lib/field-shell`. That is what lets a segment group, a select and a text entry sit on one filter row and read as one family rather than three components that happen to be adjacent. A control that needs a compound shape (a search box with a glyph, an entry with a button glued on) derives from the same numbers instead of inventing its own.
+Every input wears ONE well: the same corner, edge, fill, padding and content line, from the single table in `lib/field/field-shell`. That is what lets a segment group, a select and a text entry sit on one filter row and read as one family rather than three components that happen to be adjacent. A control that needs a compound shape (a search box with a glyph, an entry with a button glued on) derives from the same numbers instead of inventing its own.
 
 ```tsx
 // The app states its density once at startup...

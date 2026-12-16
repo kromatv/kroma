@@ -2,7 +2,7 @@ import { Children, type ReactNode, useContext } from 'react';
 import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { Frost } from '#ui/components/atoms/frost';
 import { Text } from '#ui/components/atoms/text';
-import { Caret } from '#ui/lib/caret.component';
+import { Caret } from '#ui/lib/field/caret.component';
 import {
   OtpGroupStartContext,
   OtpSlotIndexContext,

@@ -86,7 +86,7 @@
   "vpnBandwidth.otherClient": "その他のクライアント",
   "vpnBandwidth.outsideTunnel": "トンネル外",
   "vpnBandwidth.sealed": "この期間中、ブリッジは維持されていたため、以下のデータはすべてトンネルを経由しています。",
-  "vpnBandwidth.throughTunnel": "トンネル経由：{total}",
+  "vpnBandwidth.throughTunnel": "この期間のトンネル経由：{total}",
   "vpnBandwidth.title": "トンネルの通信量",
   "vpnBandwidth.up": "アップロード",
   "vpnBandwidth.window": "期間"

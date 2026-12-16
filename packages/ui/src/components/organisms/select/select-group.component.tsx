@@ -1,8 +1,8 @@
 import { createContext, type ReactNode, useContext, useId } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
-import { CONTROL } from '#ui/lib/field-shell';
-import { GroupRule } from '#ui/lib/group-rule.component';
+import { CONTROL } from '#ui/lib/field/field-shell';
+import { GroupRule } from '#ui/lib/popup/group-rule.component';
 import { useSelect } from './select-context';
 
 interface SelectGroupProps {

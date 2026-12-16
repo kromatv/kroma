@@ -3,8 +3,8 @@
 // popover anchored to the trigger would be clipped inside a ScrollView.
 
 import { Dialog } from '#ui/components/organisms/dialog';
-import { FocusColumn } from '#ui/lib/focus-scope.component';
-import { usePointerDriving } from '#ui/lib/input-source';
+import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
+import { usePointerDriving } from '#ui/lib/input/input-source';
 import {
   DIALOG_ROW,
   SelectContext,

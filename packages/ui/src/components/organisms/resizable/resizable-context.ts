@@ -5,9 +5,9 @@
 // its index and a handle the seam it sits on. See DESIGN.md §2.
 
 import { createContext } from 'react';
-import type { GroupOrientation } from '#ui/lib/group-shape';
-import { partContext } from '#ui/lib/part-context';
-import { useRequiredContext } from '#ui/lib/required-context.hook';
+import type { GroupOrientation } from '#ui/lib/parts/group-shape';
+import { partContext } from '#ui/lib/parts/part-context';
+import { useRequiredContext } from '#ui/lib/parts/required-context.hook';
 import type { PanelLimit, PanelSpec } from './resizable-layout';
 
 /** Why a layout changed, handed to `onLayoutChange` beside the layout itself. */

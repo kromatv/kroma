@@ -5,6 +5,44 @@
   "name": "Plex import",
   "version": "0.1.3",
   "description": "Brings a Plex Media Server household over: its libraries, its users and what each of them watched. It only reads Plex.",
+  "translations": {
+    "fr": {
+      "name": "Migration depuis Plex",
+      "description": "Migre depuis Plex Media Server les bibliothèques, les comptes et ce que chacun a regardé. Le module ne fait que lire Plex."
+    },
+    "de": {
+      "name": "Import aus Plex",
+      "description": "Übernimmt einen Haushalt aus Plex Media Server: Bibliotheken, Benutzer und was alle angesehen haben. Plex wird nur gelesen."
+    },
+    "es": {
+      "name": "Importar desde Plex",
+      "description": "Trae desde Plex Media Server las bibliotecas, los usuarios y lo que ha visto cada uno. Solo lee Plex."
+    },
+    "pt": {
+      "name": "Importação do Plex",
+      "description": "Traz do Plex Media Server as bibliotecas, os usuários e o que cada um assistiu. O módulo apenas lê o Plex."
+    },
+    "ja": {
+      "name": "Plexから移行",
+      "description": "Plex Media Serverから、ライブラリ、ユーザー、それぞれの視聴履歴を移行します。Plexは読み取るだけです。"
+    },
+    "ko": {
+      "name": "Plex에서 가져오기",
+      "description": "Plex Media Server에서 라이브러리, 사용자, 각 사용자의 시청 기록을 가져옵니다. Plex는 읽기만 합니다."
+    },
+    "zh-Hans": {
+      "name": "从 Plex 迁移",
+      "description": "从 Plex Media Server 迁移媒体库、用户以及每个人的观看记录。只读取 Plex。"
+    },
+    "vi": {
+      "name": "Chuyển từ Plex",
+      "description": "Chuyển thư viện, người dùng và lịch sử xem của từng người từ Plex Media Server sang. Mô-đun chỉ đọc Plex."
+    },
+    "ar": {
+      "name": "الاستيراد من Plex",
+      "description": "تنقل من Plex Media Server المكتبات والمستخدمين وما شاهده كل شخص. تكتفي الوحدة بالقراءة من Plex."
+    }
+  },
   "engines": {
     "server": ">=0.1.39"
   },

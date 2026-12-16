@@ -5,7 +5,7 @@
 
 import { type RefObject, useEffect } from 'react';
 import type { View } from 'react-native';
-import { webDocument } from '#ui/lib/dom';
+import { webDocument } from '#ui/lib/dom/dom';
 
 const NATIVE = 'a[href],button,input,select,textarea';
 const CONTROL = `${NATIVE},[tabindex]`;

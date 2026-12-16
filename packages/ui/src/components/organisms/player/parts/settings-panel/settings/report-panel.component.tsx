@@ -2,10 +2,10 @@ import { useRef, useState } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { useStyles } from '#ui/core';
-import { REPORT_CATEGORIES } from '#ui/lib/report-categories';
+import { REPORT_CATEGORIES } from '#ui/lib/player/report-categories';
 import { useT } from '#ui/services/i18n';
 import type { PlayerReportCategory } from '../../../media-types';
-import { FocusColumn } from '#ui/lib/focus-scope.component';
+import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import { panel } from './panel-style';
 import { SelectRow } from './select-row.component';
 

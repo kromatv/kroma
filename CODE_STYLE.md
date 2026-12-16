@@ -178,7 +178,7 @@ The same instinct applies to the code:
   function component.** react-dom commits an effect event's new body for
   function-component fibers only: inside `forwardRef` or `memo` it keeps the
   closure it had at mount. A memoised component that needs one stable, fresh
-  callback uses `useStableCallback` (`#ui/lib/stable-callback`).
+  callback uses `useStableCallback` (`#ui/lib/parts/stable-callback`).
 - **One code, every device.** A component or a feature never branches on the
   platform: no `WEB ?` ternary, no `Platform.OS`, no `.web.tsx` / `.ios.tsx`
   twin. Write the same code for Tizen, webOS, the browser, Apple TV, Android

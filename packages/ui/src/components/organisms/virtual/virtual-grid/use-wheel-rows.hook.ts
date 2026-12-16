@@ -6,8 +6,8 @@
 
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import type { View } from 'react-native';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
-import { useWheelTravel } from '#ui/lib/wheel-pan.hook';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
+import { useWheelTravel } from '#ui/lib/pointer/wheel-pan.hook';
 import type { GridRows } from './grid-rows';
 
 // Long enough that an inertia tail's sparse final events don't each snap.

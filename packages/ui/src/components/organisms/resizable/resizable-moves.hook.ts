@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import type { ResizableGroupState } from './resizable-context';
 import { adjust, FULL, type PanelLimit, resetSeam, resizePanel } from './resizable-layout';
 

@@ -5,8 +5,8 @@ import { BackButton } from '#ui/components/molecules/back-button';
 import { GUTTER, scaler } from '#ui/components/organisms/player/lib/metrics';
 import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { gradient } from '#ui/lib/css';
-import { NO_OUTLINE } from '#ui/lib/field-shell';
+import { gradient } from '#ui/lib/style/css';
+import { NO_OUTLINE } from '#ui/lib/field/field-shell';
 import { useT } from '#ui/services/i18n';
 
 const sizeOf = (fontSize: number, scope: StyleScope) =>

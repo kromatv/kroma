@@ -1,44 +1,34 @@
 //! The files a torrent itself holds, recorded when it finishes.
 
 use anyhow::Result;
-use rusqlite::{OptionalExtension, params};
+use rusqlite::params;
 
 use crate::db::Pool;
+
+const SET_CONTENTS: &str = "INSERT INTO download_contents (download_id, paths) VALUES (?1, ?2) \
+    ON CONFLICT(download_id) DO UPDATE SET paths = excluded.paths";
 
 /// Records the paths a torrent holds, relative to its save path, replacing
 /// whatever an earlier poll saw.
 pub fn set_download_contents(pool: &Pool, id: &str, paths: &[String]) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "INSERT INTO download_contents (download_id, paths) VALUES (?1, ?2) \
-         ON CONFLICT(download_id) DO UPDATE SET paths = excluded.paths",
-        params![id, serde_json::to_string(paths)?],
-    )?;
-    Ok(())
+    let paths = serde_json::to_string(paths)?;
+    pool.write(SET_CONTENTS, params![id, paths])
 }
+
+const CONTENTS: &str = "SELECT paths FROM download_contents WHERE download_id = ?1";
 
 /// What the torrent holds. Empty when no poll has seen its file list.
 pub fn download_contents(pool: &Pool, id: &str) -> Result<Vec<String>> {
-    let conn = pool.get()?;
-    let stored: Option<String> = conn
-        .query_row(
-            "SELECT paths FROM download_contents WHERE download_id = ?1",
-            params![id],
-            |r| r.get(0),
-        )
-        .optional()?;
+    let stored: Option<String> = pool.query_optional(CONTENTS, params![id], |r| r.get(0))?;
     Ok(stored
         .and_then(|paths| serde_json::from_str(&paths).ok())
         .unwrap_or_default())
 }
 
+const FORGET_CONTENTS: &str = "DELETE FROM download_contents WHERE download_id = ?1";
+
 pub fn forget_download_contents(pool: &Pool, id: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "DELETE FROM download_contents WHERE download_id = ?1",
-        params![id],
-    )?;
-    Ok(())
+    pool.write(FORGET_CONTENTS, params![id])
 }
 
 #[cfg(test)]

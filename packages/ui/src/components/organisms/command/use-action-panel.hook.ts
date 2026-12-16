@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { webDocument } from '#ui/lib/dom';
+import { webDocument } from '#ui/lib/dom/dom';
 import { type CommandAction, type CommandItem, matchingActions, stepTo } from './command-list';
 
 const NO_ACTIONS: readonly CommandAction[] = [];

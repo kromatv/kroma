@@ -5,8 +5,8 @@ import { Img } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
 import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { gradient } from '#ui/lib/css';
-import { FocusRegion, FocusScope, useLockFocusBehind } from '#ui/lib/focus-scope.component';
+import { gradient } from '#ui/lib/style/css';
+import { FocusRegion, FocusScope, useLockFocusBehind } from '#ui/lib/focus/focus-scope.component';
 import { useT } from '#ui/services/i18n';
 import { useRise } from '#ui/lib/player/rise.hook';
 

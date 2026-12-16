@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
-import { useDirection } from '#ui/lib/direction';
-import { CONTROL } from '#ui/lib/field-shell';
-import { FocusColumn, FocusRegion } from '#ui/lib/focus-scope.component';
-import { MEMBER_INSET } from '#ui/lib/ring-scope';
-import { RingScope } from '#ui/lib/ring-scope.component';
+import { useDirection } from '#ui/lib/language/direction';
+import { CONTROL } from '#ui/lib/field/field-shell';
+import { FocusColumn, FocusRegion } from '#ui/lib/focus/focus-scope.component';
+import { MEMBER_INSET } from '#ui/lib/focus-ring/ring-scope';
+import { RingScope } from '#ui/lib/focus-ring/ring-scope.component';
 import {
   ListContext,
   type TabsState,

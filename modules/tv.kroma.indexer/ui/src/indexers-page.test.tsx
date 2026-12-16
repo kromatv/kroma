@@ -20,6 +20,8 @@ import IndexersPage from './indexers-page.component';
 
 const inputHost = createInputTestHost();
 
+const ADD = 'indexers.add';
+
 afterEach(() => {
   cleanup();
   inputHost.clearPressGuard();
@@ -37,7 +39,7 @@ const ADMIN: AdminHostValue['user'] = {
 const BUILTIN_ENGINE: EngineContribution = {
   point: 'tv.kroma.indexer/engine',
   id: 'builtin',
-  label: 'indexers.builtin',
+  label: 'indexers.builtinKind',
   flow: 'definition',
 };
 
@@ -146,18 +148,36 @@ describe('the indexers page', () => {
     expect(screen.queryByLabelText('Torznab')).toBeNull();
   });
 
-  it('offers an add button per engine in the header and on the empty page', async () => {
+  it('offers one way to add an indexer, on the empty page alone', async () => {
     await page({ engines: [BUILTIN_ENGINE, TORZNAB_ENGINE] });
 
-    expect(await screen.findAllByLabelText('Torznab')).toHaveLength(2);
-    expect(screen.getAllByLabelText('Built-in')).toHaveLength(2);
+    expect(await screen.findAllByLabelText(ADD)).toHaveLength(1);
     expect(screen.getByText(/Add your Jackett or Prowlarr instance/)).toBeTruthy();
   });
 
-  it('names an engine without a label by its id', async () => {
-    await page({ engines: [{ ...TORZNAB_ENGINE, label: undefined }] });
+  it('asks which kind of indexer to add when two engines can add one', async () => {
+    await page({ engines: [BUILTIN_ENGINE, TORZNAB_ENGINE] });
 
-    expect(await screen.findAllByLabelText('torznab')).toHaveLength(2);
+    await pressFirst(ADD);
+
+    expect(await screen.findByRole('menuitem', { name: 'indexers.builtinKind' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Torznab' })).toBeTruthy();
+  });
+
+  it('names an engine without a label by its id', async () => {
+    await page({ engines: [BUILTIN_ENGINE, { ...TORZNAB_ENGINE, label: undefined }] });
+
+    await pressFirst(ADD);
+
+    expect(await screen.findByRole('menuitem', { name: 'torznab' })).toBeTruthy();
+  });
+
+  it('moves the add action to the header once an indexer exists', async () => {
+    await page({ indexers: [TORZNAB_INDEXER], engines: [TORZNAB_ENGINE] });
+
+    await screen.findByText('Jackett');
+
+    expect(screen.getAllByLabelText(ADD)).toHaveLength(1);
   });
 
   it('lists the configured indexers instead of the empty page', async () => {
@@ -173,7 +193,7 @@ describe('the indexers page', () => {
       engines: [TORZNAB_ENGINE],
       answers: { 'POST /indexers': TORZNAB_INDEXER },
     });
-    await pressFirst('Torznab');
+    await pressFirst(ADD);
 
     fill('Name', 'Jackett');
     fill('Torznab URL', 'https://jackett.lan/api');
@@ -201,7 +221,7 @@ describe('the indexers page', () => {
       engines: [TORZNAB_ENGINE],
       answers: { 'POST /indexers': new Error('unreachable') },
     });
-    await pressFirst('Torznab');
+    await pressFirst(ADD);
 
     fill('Name', 'Jackett');
     click(screen.getByLabelText('Save'));
@@ -211,7 +231,7 @@ describe('the indexers page', () => {
 
   it('opens the form of the definition picked for the built-in engine', async () => {
     await picker();
-    await pressFirst('Built-in');
+    await pressFirst(ADD);
 
     click(await screen.findByText('Nyaa'));
 
@@ -221,14 +241,14 @@ describe('the indexers page', () => {
   it('marks the definitions already added in the picker', async () => {
     await picker();
 
-    await pressFirst('Built-in');
+    await pressFirst(ADD);
 
     expect(await screen.findByText('Added')).toBeTruthy();
   });
 
   it('opens no form when the picker closes without a pick', async () => {
     const host = await picker();
-    await pressFirst('Built-in');
+    await pressFirst(ADD);
     await screen.findByText('Nyaa');
 
     await pressFirst('Close');

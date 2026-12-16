@@ -2,7 +2,7 @@ import { Box } from '#ui/components/atoms/box';
 import { Icon } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { fonts, space } from '#ui/core/tokens';
-import { webDocument, webWindow } from '#ui/lib/dom';
+import { webDocument, webWindow } from '#ui/lib/dom/dom';
 import { useIconAssets } from '#ui/lib/icons/library';
 
 interface Check {

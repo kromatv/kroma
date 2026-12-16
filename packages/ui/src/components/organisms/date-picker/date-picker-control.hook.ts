@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { CalendarRange } from '#ui/components/organisms/calendar';
 import { listOf } from '#ui/components/organisms/calendar/calendar-value';
 import { type ChangeDetails, type ControlOf, type ReasonOf, useControl } from '#ui/lib/control';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { datePickerControl } from './date-picker-control';
 
 /** Why the picker opened, closed or took a date: `pick` and `span` for a press

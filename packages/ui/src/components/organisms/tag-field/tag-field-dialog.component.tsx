@@ -5,8 +5,8 @@ import { markCorner } from '#ui/components/organisms/suggestions/entry-metrics';
 import { EntryWell } from '#ui/components/organisms/suggestions/entry-well.component';
 import { SuggestionDialog } from '#ui/components/organisms/suggestions/suggestion-dialog.component';
 import { sv, useStyleScope } from '#ui/core';
-import { PLACEHOLDER } from '#ui/lib/field-shell';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { PLACEHOLDER } from '#ui/lib/field/field-shell';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import type { TagFieldSurfaceProps } from './tag-field-surface';
 
 const addVariants = sv({

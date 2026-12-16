@@ -7,7 +7,7 @@ import {
   render as renderTree,
 } from '@testing-library/react';
 import { type ComponentType, createElement, type ReactNode } from 'react';
-import { createInputGate, type InputGate, InputGateProvider } from './lib/input-gate';
+import { createInputGate, type InputGate, InputGateProvider } from './lib/input/input-gate';
 
 export type InputTestHost = InputGate & {
   render: (ui: ReactNode, options?: RenderOptions) => RenderResult;

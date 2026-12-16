@@ -56,7 +56,7 @@ export function webResolve(
       // is the half that cannot be substituted on a television. The SAME
       // component names and props ship as DOM <svg> in @tabler/icons-react, which
       // is what a browser wants - and landing there keeps react-native-svg's
-      // runtime out of the TV bundles entirely, for the reason lib/svg.web.tsx
+      // runtime out of the TV bundles entirely, for the reason lib/host/svg.component.web.tsx
       // spells out. Anchored, like the redirect above, so a deep import cannot
       // silently follow it. See packages/ui/src/icons/glyphs.ts.
       { find: /^@tabler\/icons-react-native$/, replacement: '@tabler/icons-react' },

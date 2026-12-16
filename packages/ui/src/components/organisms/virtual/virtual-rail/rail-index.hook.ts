@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 
 interface RailIndex {
   index: number | undefined;

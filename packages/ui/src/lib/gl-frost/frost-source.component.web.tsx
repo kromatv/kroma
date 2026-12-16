@@ -1,6 +1,6 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { useLineGradient } from '#ui/lib/direction';
+import { useLineGradient } from '#ui/lib/language/direction';
 import { useKitSettings } from '#ui/lib/kit-settings';
 import { FrostLayerContext } from './context';
 import { createFrostEngine, type FrostEngine } from './engine.web';
