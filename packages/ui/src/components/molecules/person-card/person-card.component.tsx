@@ -27,7 +27,7 @@ const personCardVariants = svFor<{
     },
     role: { fontWeight: '500', textAlign: 'center' },
     photo: { size: 120 },
-    caption: { lines: 1 },
+    caption: { lines: 2 },
   },
   variants: {
     size: {
@@ -36,7 +36,6 @@ const personCardVariants = svFor<{
         name: { fontSize: textRoles.overline.size, lineHeight: 14 },
         role: { fontSize: textSizes.micro },
         photo: { size: 84 },
-        caption: { lines: 2 },
       },
       tv: {
         root: { w: 120, gap: 6 },
