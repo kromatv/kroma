@@ -4,13 +4,13 @@ import { ListRow } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen, wearsRing } from '@kromatv/ui/testing';
 import { act, cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { SettingsGroup } from '#tv/app/settings/groups';
-import { choiceItem, toggleItem } from '#tv/app/settings/items';
-import { TvNavProvider } from '#tv/app/router';
+import type { SettingsGroup } from '#tv/shared/settings/groups';
+import { choiceItem, toggleItem } from '#tv/shared/settings/items';
+import { TvNavProvider } from '#tv/shared/navigation/router';
 import type { SettingsPane } from './panes';
 import { SettingsPanes } from './settings-panes.component';
 
-vi.mock('#tv/app/providers/handoff-beacon', () => ({ useHandoffBeacon: () => null }));
+vi.mock('#tv/shared/providers/handoff-beacon', () => ({ useHandoffBeacon: () => null }));
 
 const inputHost = createInputTestHost();
 

@@ -194,7 +194,7 @@
             "clients/web/src/app",
             "clients/web/src/routes"
           ],
-          ["packages/tv/src/shared", "packages/tv/src/features"]
+          ["packages/tv/src/shared", "packages/tv/src/features", "packages/tv/src/app"]
         ]
       }
     ],

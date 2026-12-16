@@ -3,15 +3,15 @@
 import { onScreen } from '@kromatv/ui/testing';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import * as hardware from '#tv/app/client-hardware';
-import { type HardwareSource, readClientHardware } from '#tv/app/hardware-readings';
+import * as hardware from '#tv/shared/device/client-hardware';
+import { type HardwareSource, readClientHardware } from '#tv/shared/device/hardware-readings';
 
 function hardwareSource(source: HardwareSource) {
   vi.spyOn(hardware, 'clientHardware').mockImplementation(() => readClientHardware(source));
 }
 
-import { EnvProvider } from '#tv/app/providers/env';
-import { TvNavProvider } from '#tv/app/router';
+import { EnvProvider } from '#tv/shared/providers/env';
+import { TvNavProvider } from '#tv/shared/navigation/router';
 import { AboutPanel } from './about-panel.component';
 
 const auth = vi.hoisted(() => {
@@ -20,7 +20,7 @@ const auth = vi.hoisted(() => {
   };
   return session;
 });
-vi.mock('#tv/app/providers/auth', () => ({ useAuthMaybe: () => auth.current }));
+vi.mock('#tv/shared/providers/auth', () => ({ useAuthMaybe: () => auth.current }));
 
 afterEach(() => {
   cleanup();

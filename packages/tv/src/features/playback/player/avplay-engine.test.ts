@@ -5,7 +5,12 @@ import { fakeClient } from '@kromatv/client/test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AvplayEngine } from './avplay-engine';
 import type { EngineOptions } from './base-engine';
-import type { AvplayApi, AvplayListeners, AvplayTrack, EngineListeners } from './engine';
+import type {
+  AvplayApi,
+  AvplayListeners,
+  AvplayTrack,
+  EngineListeners,
+} from '#tv/shared/playback/engine';
 import { bilingual } from './engine.fixture';
 
 const noop = () => undefined;

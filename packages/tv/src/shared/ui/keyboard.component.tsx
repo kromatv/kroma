@@ -10,8 +10,8 @@ import {
   type UrlKeyboardProps,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { useDevicePreferences } from '#tv/app/device-preferences';
-import { useEnv } from '#tv/app/providers/env';
+import { useDevicePreferences } from '#tv/shared/settings/device-preferences';
+import { useEnv } from '#tv/shared/providers/env';
 
 type TvKeyboardProps<P> = Omit<P, 'letters' | 'physicalKeyboard' | 'size'>;
 

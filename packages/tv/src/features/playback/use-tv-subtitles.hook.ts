@@ -14,7 +14,7 @@ import {
   useSubtitleGenerations,
 } from '@kromatv/ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { LangPrefs } from '#tv/app/lang-pref.hook';
+import type { LangPrefs } from '#tv/shared/settings/lang-pref.hook';
 import { useSubtitleSelection } from '#tv/features/playback/player/use-subtitle-selection.hook';
 
 export interface TvSubtitles {

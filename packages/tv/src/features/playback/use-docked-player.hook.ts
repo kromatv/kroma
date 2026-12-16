@@ -1,7 +1,7 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { useMemo } from 'react';
-import { usePlayerDock } from '#tv/app/player-dock';
-import { useNav } from '#tv/app/router';
+import { usePlayerDock } from '#tv/shared/playback/player-dock';
+import { useNav } from '#tv/shared/navigation/router';
 
 export interface DockedPlayer {
   leave: () => void;

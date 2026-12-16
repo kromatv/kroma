@@ -22,8 +22,8 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { useCallback, useMemo } from 'react';
-import { useConnection } from '#tv/app/providers/connection';
-import { useClient, useNav } from '#tv/app/router';
+import { useConnection } from '#tv/shared/providers/connection';
+import { useClient, useNav } from '#tv/shared/navigation/router';
 import { TITLE } from '#tv/features/catalog/screen-style';
 
 /** Genre picker: every genre in the library, most common first. Selecting one

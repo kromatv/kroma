@@ -1,6 +1,6 @@
 import { type AudioTrack, MediaItem } from '@kromatv/client/media';
 import { vi } from 'vitest';
-import type { EngineListeners } from '#tv/features/playback/player/engine';
+import type { EngineListeners } from '#tv/shared/playback/engine';
 
 const ENGLISH: AudioTrack = {
   index: 0,

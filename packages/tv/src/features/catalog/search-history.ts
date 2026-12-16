@@ -3,7 +3,7 @@ import type { SessionStorage } from '@kromatv/client';
 // kroma:* device prefs, through the same never-throwing accessors). Most-recent-
 // first, deduped case-insensitively, capped.
 
-import { readDeviceValue, writeDeviceValue } from '#tv/app/device-pref';
+import { readDeviceValue, writeDeviceValue } from '#tv/shared/settings/device-pref';
 
 const KEY = 'kroma:recent-searches';
 const MAX = 8;

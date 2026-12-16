@@ -6,7 +6,7 @@ import { wearsRing } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CrashScreen } from '#tv/app/crash-screen.component';
-import { EnvProvider } from '#tv/app/providers/env';
+import { EnvProvider } from '#tv/shared/providers/env';
 
 afterEach(() => {
   cleanup();

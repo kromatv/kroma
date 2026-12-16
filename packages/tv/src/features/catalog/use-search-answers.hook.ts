@@ -2,8 +2,8 @@ import type { KromaClient } from '@kromatv/client';
 import type { DiscoverEntry } from '@kromatv/client/discovery';
 import type { MediaCard, PersonHit, SearchHit } from '@kromatv/client/media';
 import { useEffect, useRef, useState } from 'react';
-import { useAuthMaybe } from '#tv/app/providers/auth';
-import { useClient } from '#tv/app/router';
+import { useAuthMaybe } from '#tv/shared/providers/auth';
+import { useClient } from '#tv/shared/navigation/router';
 
 const DEBOUNCE_MS = 250;
 

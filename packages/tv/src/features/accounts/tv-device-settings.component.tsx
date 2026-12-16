@@ -1,6 +1,6 @@
 import { useT } from '@kromatv/ui';
 import { Box, Text } from '@kromatv/ui/kit';
-import { DEVICE_GROUPS } from '#tv/app/settings/groups';
+import { DEVICE_GROUPS } from '#tv/shared/settings/groups';
 import { GATE_MARK, KromaMark } from '#tv/shared/ui';
 import { appPanes } from './settings/app-panes';
 import type { SettingsPane } from './settings/panes';

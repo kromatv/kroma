@@ -1,6 +1,6 @@
 import type { CrashReport } from '@kromatv/client/diagnostics';
-import { tvIdentity } from '#tv/app/api-client';
-import { buildInfo } from '#tv/app/client-build';
+import { tvIdentity } from '#tv/shared/device/api-client';
+import { buildInfo } from '#tv/shared/device/client-build';
 
 const MESSAGE_FALLBACK = 'Unknown error';
 

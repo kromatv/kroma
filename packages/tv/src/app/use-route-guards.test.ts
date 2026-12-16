@@ -32,13 +32,13 @@ const mocks: Mocks = vi.hoisted(() => ({
   shows: [],
 }));
 
-vi.mock('#tv/app/router', () => ({
+vi.mock('#tv/shared/navigation/router', () => ({
   useNav: () => ({ route: { name: mocks.route }, replace: mocks.replace, reset: mocks.reset }),
 }));
-vi.mock('#tv/app/providers/auth', () => ({
+vi.mock('#tv/shared/providers/auth', () => ({
   useAuth: () => ({ user: mocks.user, ready: mocks.ready }),
 }));
-vi.mock('#tv/app/providers/connection', () => ({
+vi.mock('#tv/shared/providers/connection', () => ({
   useConnection: () => ({
     deepLink: mocks.deepLink,
     movies: mocks.movies,
@@ -46,7 +46,7 @@ vi.mock('#tv/app/providers/connection', () => ({
     clearDeepLink: mocks.clearDeepLink,
   }),
 }));
-vi.mock('#tv/app/search-request', () => ({
+vi.mock('#tv/shared/search/search-request', () => ({
   useSearchRequests: () => ({ onSearchRequest: mocks.onSearch, onListenRequest: mocks.onListen }),
 }));
 

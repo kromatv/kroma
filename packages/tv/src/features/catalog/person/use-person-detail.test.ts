@@ -7,7 +7,7 @@ const personDetails = vi.hoisted(() =>
   vi.fn(async (_name: string) => ({ person: null as unknown })),
 );
 const client = vi.hoisted(() => ({ current: { media: { person: personDetails } } }));
-vi.mock('#tv/app/router', () => ({ useClient: () => client.current }));
+vi.mock('#tv/shared/navigation/router', () => ({ useClient: () => client.current }));
 
 import { usePersonDetail } from './use-person-detail.hook';
 

@@ -11,11 +11,11 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { type RefObject, useState } from 'react';
-import { buildInfo } from '#tv/app/client-build';
-import { type ClientHardware, clientHardware } from '#tv/app/client-hardware';
-import { useAuthMaybe } from '#tv/app/providers/auth';
-import { useEnv } from '#tv/app/providers/env';
-import { useNav } from '#tv/app/router';
+import { buildInfo } from '#tv/shared/device/client-build';
+import { type ClientHardware, clientHardware } from '#tv/shared/device/client-hardware';
+import { useAuthMaybe } from '#tv/shared/providers/auth';
+import { useEnv } from '#tv/shared/providers/env';
+import { useNav } from '#tv/shared/navigation/router';
 import { useSettingsPopup } from './settings-popups';
 
 /** About, in the settings' right pane: which build of the client is running. */

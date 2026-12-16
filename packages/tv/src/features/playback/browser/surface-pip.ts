@@ -6,7 +6,7 @@
 import { webDocument } from '@kromatv/ui/kit';
 import { useEffect } from 'react';
 import { z } from 'zod';
-import { getTauri, type Surface } from '#tv/features/playback/player/engine';
+import { getTauri, type Surface } from '#tv/shared/playback/engine';
 import type { PipBinding } from '#tv/features/playback/player/playback-backend';
 
 const PipChanged = z.object({ active: z.boolean(), playing: z.boolean() });

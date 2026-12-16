@@ -14,7 +14,7 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
-import { useClient, useNav } from '#tv/app/router';
+import { useClient, useNav } from '#tv/shared/navigation/router';
 
 /** "Se termine à 21h32 si vous lancez maintenant", only when a runtime is known. */
 export function EndsAtHint({ runtimeMs }: Readonly<{ runtimeMs?: number | null }>) {

@@ -11,10 +11,10 @@ import {
   selectEngine,
 } from '@kromatv/core';
 import { webDocument } from '@kromatv/ui/kit';
-import type { EnginePref } from '#tv/app/engine-pref';
+import type { EnginePref } from '#tv/shared/settings/engine-pref';
 import type { CreateEngineArgs } from '#tv/features/playback/player/playback-backend';
 import { AvplayEngine } from '#tv/features/playback/player/avplay-engine';
-import { type Surface, shakaAvailable, type TvEngine } from '#tv/features/playback/player/engine';
+import { type Surface, shakaAvailable, type TvEngine } from '#tv/shared/playback/engine';
 import {
   deviceLabelFor,
   type Engine,

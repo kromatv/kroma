@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { ownerMove } from '#tv/app/nav-policy';
-import { useAuth } from '#tv/app/providers/auth';
-import { useServerOwner } from '#tv/app/providers/server-owner';
-import { useNav } from '#tv/app/router';
+import { ownerMove } from '#tv/shared/navigation/nav-policy';
+import { useAuth } from '#tv/shared/providers/auth';
+import { useServerOwner } from '#tv/shared/providers/server-owner';
+import { useNav } from '#tv/shared/navigation/router';
 
 /** Moves a signed-out television between the pairing code and the notice that
  * its server has no account, as {@link ownerMove} decides. */

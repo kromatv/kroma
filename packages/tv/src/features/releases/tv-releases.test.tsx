@@ -5,13 +5,13 @@ import { fakeClient } from '@kromatv/client/test';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TvClientProvider, TvNavProvider } from '#tv/app/router';
+import { TvClientProvider, TvNavProvider } from '#tv/shared/navigation/router';
 import { TvReleases } from '#tv/features/releases/tv-releases.component';
 
 const inputHost = createInputTestHost();
 
-vi.mock('#tv/app/providers/auth', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('#tv/app/providers/auth')>()),
+vi.mock('#tv/shared/providers/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#tv/shared/providers/auth')>()),
   useAuth: () => ({ user: { id: 'u1' }, ready: true }),
 }));
 

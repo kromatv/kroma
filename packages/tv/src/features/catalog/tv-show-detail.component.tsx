@@ -12,8 +12,8 @@ import {
   useFocusNav,
   useStyles,
 } from '@kromatv/ui/kit';
-import { useWatched } from '#tv/app/providers/watched.component';
-import { useClient, useNav, useParams } from '#tv/app/router';
+import { useWatched } from '#tv/shared/providers/watched.component';
+import { useClient, useNav, useParams } from '#tv/shared/navigation/router';
 import { TvDetailScaffold } from '#tv/features/catalog/detail/detail-scaffold.component';
 import { EpisodeGrid } from '#tv/features/catalog/detail/episode-grid.component';
 import { CastRow, EndsAtHint } from '#tv/features/catalog/detail/parts.component';

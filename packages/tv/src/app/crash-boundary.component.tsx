@@ -1,7 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { buildCrashReport } from '#tv/app/crash-report';
-import { useDevicePreferences } from './device-preferences';
+import { useDevicePreferences } from '#tv/shared/settings/device-preferences';
 
 interface Props {
   client: KromaClient | null;

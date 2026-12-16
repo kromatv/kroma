@@ -1,7 +1,7 @@
 // Wiring the `<video>` element's events onto an engine's listeners.
 
 import { reachableBufferEnd } from '@kromatv/core';
-import type { EngineListeners } from '#tv/features/playback/player/engine';
+import type { EngineListeners } from '#tv/shared/playback/engine';
 
 /**
  * Bind every event the chrome reads and return the unbind. `total` is the
