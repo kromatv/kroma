@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { SETUP_STATE_QUERY } from '@kromatv/admin';
 import { SetupAnswer } from '@kromatv/client/setup';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
@@ -20,7 +21,6 @@ vi.mock('#web/shared/lib/web-runtime', async (importOriginal) => {
   return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };
 });
 
-import { SETUP_STATE_QUERY } from '#web/shared/lib/setup-state';
 import { useSetupMemory } from './use-setup-memory.hook';
 
 let queries: QueryClient;
