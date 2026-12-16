@@ -1,9 +1,10 @@
 import { Table } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Badge, Box, EmptyState, Row, Text } from '@kromatv/ui/kit';
+import { Badge, Box, Row, Text } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
 import type { AdminModule } from '#admin/module-api';
 import { type Answer, type Point, pointGraph, pointsMatching } from '#admin/module-points';
+import { EmptyNote } from '#admin/empty-note.component';
 
 export function PointsList({
   modules,
@@ -14,11 +15,7 @@ export function PointsList({
   const shown = useMemo(() => pointsMatching(points, query), [points, query]);
 
   if (shown.length === 0) {
-    return (
-      <EmptyState.Root icon="apps">
-        <EmptyState.Title>{t('admin.modulesPointsEmpty')}</EmptyState.Title>
-      </EmptyState.Root>
-    );
+    return <EmptyNote icon="apps" title="admin.modulesPointsEmpty" />;
   }
 
   return (

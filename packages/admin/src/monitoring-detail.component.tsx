@@ -8,7 +8,6 @@ import {
   Callout,
   CardSkeleton,
   Disclosure,
-  EmptyState,
   PageHeader,
   Section,
   Surface,
@@ -29,6 +28,7 @@ import {
   useDetailTitle,
   useEpisodeSaid,
 } from '#admin/use-monitoring-detail.hook';
+import { EmptyNote } from '#admin/empty-note.component';
 
 const SECTION_GAP = 28;
 
@@ -41,15 +41,16 @@ function NoAcquisition() {
   const t = useT();
   return (
     <Surface radius="xl" pad="none" px={28}>
-      <EmptyState.Root layout="fill" icon="adjustments">
-        <EmptyState.Title>{t('monitoring.acquisitionUnavailable')}</EmptyState.Title>
-        <EmptyState.Hint>{t('monitoring.acquisitionUnavailableHint')}</EmptyState.Hint>
-        <EmptyState.Actions>
-          <AdminLink to="/admin/modules">
-            <Button variant="glass" size="sm" icon="apps" label={t('admin.navModules')} />
-          </AdminLink>
-        </EmptyState.Actions>
-      </EmptyState.Root>
+      <EmptyNote
+        layout="fill"
+        icon="adjustments"
+        title="monitoring.acquisitionUnavailable"
+        hint="monitoring.acquisitionUnavailableHint"
+      >
+        <AdminLink to="/admin/modules">
+          <Button variant="glass" size="sm" icon="apps" label={t('admin.navModules')} />
+        </AdminLink>
+      </EmptyNote>
     </Surface>
   );
 }

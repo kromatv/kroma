@@ -1,15 +1,11 @@
-import type { RemoteTransportOptions } from './remote-transport-types';
-// Wiring the remote into the spatial navigator, on the browser targets, where
-// it arrives as ordinary key events on the document.
-
 import { type Direction, Directions } from '@kromatv/spatial-nav';
-import { useEffect } from 'react';
 import { holdsCaret, webDocument } from './dom';
 import { walkTab } from './focus-tab';
-import { usePerfSampler } from './perf-provider.component';
+import type { RemoteTransportOptions } from './remote-transport-types';
 
-// Tizen and webOS name the four directions without the `Arrow` prefix.
-const KEYS: Record<string, Direction> = {
+/** The navigator's direction for each `KeyboardEvent.key` a remote sends. Tizen and
+ *  webOS name the four directions without the `Arrow` prefix. */
+export const KEYS: Record<string, Direction> = {
   ArrowUp: Directions.UP,
   ArrowDown: Directions.DOWN,
   ArrowLeft: Directions.LEFT,
@@ -33,16 +29,17 @@ const KEYS: Record<string, Direction> = {
 // key identifier this engine tier exposes (see above). Reading it through a
 // local shape keeps the one unavoidable access off the deprecated declaration.
 type LegacyKeyboardEvent = { keyCode: number };
-const legacyCode = (event: KeyboardEvent): number => (event as LegacyKeyboardEvent).keyCode;
+export const legacyCode = (event: KeyboardEvent): number => (event as LegacyKeyboardEvent).keyCode;
 
-const CODES: Record<number, Direction> = {
+/** {@link KEYS} by legacy `keyCode`, for an engine that reports no `key`. */
+export const CODES: Record<number, Direction> = {
   37: Directions.LEFT,
   38: Directions.UP,
   39: Directions.RIGHT,
   40: Directions.DOWN,
   13: Directions.ENTER,
 };
-const TAB_CODE = 9;
+export const TAB_CODE = 9;
 
 // ONE focus, and it is the navigator's. A click parks DOM focus on whatever was
 // clicked (react-native-web makes every pressable tabbable), and the CSS focus
@@ -128,34 +125,4 @@ export function createRemoteTransport({ enabled, probe, mirror }: RemoteTranspor
     },
     enabled,
   };
-}
-
-/** A screen records its own remote latency through its app's sampler. */
-export function useRemoteBridge(on = true): void {
-  const perf = usePerfSampler();
-  useEffect(() => {
-    const document = webDocument();
-    if (!on || !perf || !document) {
-      return undefined;
-    }
-    const pressed = (event: KeyboardEvent) => {
-      if (
-        KEYS[event.key] ||
-        CODES[legacyCode(event)] ||
-        event.key === 'Tab' ||
-        legacyCode(event) === TAB_CODE
-      ) {
-        perf.markPress();
-      }
-    };
-    document.addEventListener('keydown', pressed, true);
-    return () => document.removeEventListener('keydown', pressed, true);
-  }, [on, perf]);
-}
-
-/** Nothing to subscribe to: a browser shell already reads its hardware keyboard
- * from `document` (see @kromatv/tv's `usePhysicalTyping`). Kept so the on-screen
- * keyboard can call the same hook on every target. */
-export function useHardwareKeys(_handle: (key: string) => void): void {
-  // Intentionally empty.
 }

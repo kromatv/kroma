@@ -7,7 +7,7 @@ import {
   CastControllerStoreProvider,
   createCastControllerStore,
   useCastControllers,
-} from '#tv/features/cast/controllers';
+} from '#tv/shared/cast/controllers';
 
 const remote = (id: string, name = id): CastController => ({
   id: ControllerId.parse(id),

@@ -12,7 +12,7 @@ type SeasonListProps = Omit<SeasonCardProps, 'season' | 'defaultOpen'> & {
 export function SeasonList({ seasons, ...card }: Readonly<SeasonListProps>) {
   const t = useT();
   if (seasons.length === 0) {
-    return <EmptyCard icon="list" title={t('monitoring.noSeasons')} />;
+    return <EmptyCard icon="list" title="monitoring.noSeasons" />;
   }
   const opened = seasonToOpen(seasons);
   return (

@@ -1,11 +1,9 @@
+import { SETUP_STATE_QUERY } from '@kromatv/admin';
 import { hasPermission } from '@kromatv/client/accounts';
 import type { SetupAnswer, SetupState, SetupStep } from '@kromatv/client/setup';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '#web/shared/lib/auth';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';
-
-/** The cache entry every screen reads the owner's setup from. */
-export const SETUP_STATE_QUERY = ['setup', 'state'] as const;
 
 /** The setup of the signed-in owner, as the server keeps it. Only an account
  * that manages the server asks: the setup leads its owner and nobody else. */

@@ -64,14 +64,11 @@ fn set_read_at(
     Ok(changed)
 }
 
+const DELETE_ONE: &str = "DELETE FROM notifications WHERE user_id = ?1 AND id = ?2";
+
 /// Delete one of the caller's own notifications.
 pub fn delete_notification(pool: &Pool, user_id: &str, id: &str) -> Result<bool> {
-    let conn = pool.get()?;
-    let n = conn.execute(
-        "DELETE FROM notifications WHERE user_id = ?1 AND id = ?2",
-        params![user_id, id],
-    )?;
-    Ok(n > 0)
+    Ok(pool.execute(DELETE_ONE, params![user_id, id])? > 0)
 }
 
 #[cfg(test)]

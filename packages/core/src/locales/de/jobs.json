@@ -98,5 +98,13 @@
   "jobs.update.check.desc": "Prüft alle sechs Stunden deinen gewählten Update-Kanal. Zeigt verfügbare Updates an und bereitet, nur wenn du das aktiviert hast, ein automatisches Update vor, sobald der Server nichts zu tun hat.",
   "jobs.update.check.name": "Update-Prüfung",
   "jobs.update.install.name": "Automatisches Server-Update",
-  "jobs.update.install.desc": "Installiert alle zehn Minuten ein verfügbares Update, aber nur, wenn die automatische Installation aktiviert ist, das Update-Programm des Hosts erreichbar ist und keine Streams laufen. Vorher wird ein Backup gespeichert."
+  "jobs.update.install.desc": "Installiert alle zehn Minuten ein verfügbares Update, aber nur, wenn die automatische Installation aktiviert ist, das Update-Programm des Hosts erreichbar ist und keine Streams laufen. Vorher wird ein Backup gespeichert.",
+  "jobs.runsDaily": "Täglich um {time}",
+  "jobs.runsEveryHours": "Alle {count} Stunden",
+  "jobs.runsEveryHours_one": "Stündlich",
+  "jobs.runsEveryMinutes": "Alle {count} Minuten",
+  "jobs.runsEveryMinutes_one": "Jede Minute",
+  "jobs.runsMonthly": "Jeden Monat am {count}. um {time}",
+  "jobs.runsMonthly_one": "Jeden Monat am 1. um {time}",
+  "jobs.runsWeekly": "Jeden {weekday} um {time}"
 }

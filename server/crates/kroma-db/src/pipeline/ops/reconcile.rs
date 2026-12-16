@@ -174,19 +174,16 @@ pub fn enqueue(
     Ok(())
 }
 
+const REQUEUE_STAGE: &str = "UPDATE pipeline_tasks SET status='pending', attempts=0, error=NULL, input_sig=NULL, \
+    next_retry_at=NULL, updated_at=?2 \
+    WHERE stage=?1 AND status IN ('done','failed','blocked')";
+
 /// Force every settled task of `stage` back to `pending`, clearing the stored
 /// signature, so the stage rebuilds the whole set on its next run. For when the
 /// stage's on-disk outputs were wiped out of band: the signature-based skip
 /// cannot see a missing output. Leaves `pending`/`running` alone.
 pub fn requeue_stage(pool: &Pool, stage: &str, now: i64) -> Result<usize> {
-    let conn = pool.get()?;
-    let n = conn.execute(
-        "UPDATE pipeline_tasks SET status='pending', attempts=0, error=NULL, input_sig=NULL, \
-           next_retry_at=NULL, updated_at=?2 \
-         WHERE stage=?1 AND status IN ('done','failed','blocked')",
-        params![stage, now],
-    )?;
-    Ok(n)
+    pool.execute(REQUEUE_STAGE, params![stage, now])
 }
 
 #[cfg(test)]

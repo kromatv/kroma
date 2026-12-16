@@ -1,4 +1,4 @@
-import { ConsoleMenu, DashboardScreen } from '@kromatv/admin';
+import { ConsoleMenu, DashboardScreen, SetupChecklist } from '@kromatv/admin';
 import { Box } from '@kromatv/ui/kit';
 import { useIsFocused } from 'expo-router';
 import { ConsoleScreen } from '#mobile/components/console-screen.component';
@@ -6,7 +6,7 @@ import { ConsoleTitle } from '#mobile/components/console-title.component';
 import { useConsoleLayout } from '#mobile/lib/console-layout';
 
 function ShownDashboard() {
-  return useIsFocused() ? <DashboardScreen /> : null;
+  return useIsFocused() ? <DashboardScreen notice={<SetupChecklist />} /> : null;
 }
 
 function ConsoleIndex() {

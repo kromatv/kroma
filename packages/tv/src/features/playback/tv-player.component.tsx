@@ -16,7 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useEnv } from '#tv/app/providers/env';
 import { usePlayerSlot } from '#tv/app/player-dock';
 import { useClient } from '#tv/app/router';
-import { useCastTarget } from '#tv/features/cast/cast-bridge';
+import { useCastTarget } from '#tv/shared/cast/cast-bridge';
 import { revealNativeSurface } from '#tv/features/playback/player/native-surface';
 import { usePlaybackBackend } from '#tv/features/playback/player/playback-backend';
 import { useNowPlaying } from '#tv/features/playback/player/use-now-playing.hook';

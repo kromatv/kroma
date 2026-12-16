@@ -102,10 +102,10 @@ function LibraryToolbar({ filter, onFilter, select, onAdd }: Readonly<ToolbarPro
 function LibraryEmpty({ none, onAdd }: Readonly<{ none: boolean; onAdd: () => void }>) {
   const t = useT();
   if (!none) {
-    return <EmptyCard icon="search" title={t('monitoring.noMatch')} />;
+    return <EmptyCard icon="search" title="monitoring.noMatch" />;
   }
   return (
-    <EmptyCard icon="radar" title={t('monitoring.empty')}>
+    <EmptyCard icon="radar" title="monitoring.empty">
       <Button icon="plus" label={t('monitoring.addTitle')} onPress={onAdd} />
     </EmptyCard>
   );

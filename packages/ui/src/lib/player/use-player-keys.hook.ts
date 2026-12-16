@@ -9,7 +9,7 @@ import {
   type PlayerKeysParams,
   routeRemoteKey,
 } from '#ui/components/organisms/player/lib/player-keys';
-import { useRemoteKeys } from '#ui/lib/focus-remote';
+import { useRemoteKeys } from '#ui/lib/focus-remote.hook';
 import type { RemoteKey } from '#ui/lib/remote-keys';
 import { backThroughBackHandler, isRemoteKeyUp } from '#ui/lib/tv-remote';
 import { useMenuKeys } from '#ui/lib/use-menu-keys.hook';

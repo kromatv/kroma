@@ -4,7 +4,6 @@ import {
   Badge,
   Box,
   Button,
-  EmptyState,
   Icon,
   PageHeader,
   Row,
@@ -18,6 +17,7 @@ import type { ReactNode } from 'react';
 import { type AiDraft, useAiDraft } from '#admin/ai-config.hook';
 import type { AiConfig } from '#admin/ai-config';
 import { ProviderCard } from '#admin/ai-provider-card.component';
+import { EmptyNote } from '#admin/empty-note.component';
 
 const STATUS: Readonly<Record<'on' | 'off', { tone: 'warning' | 'neutral'; key: MessageKey }>> = {
   on: { tone: 'warning', key: 'admin.aiStatusOn' },
@@ -83,13 +83,11 @@ interface ListProps {
 }
 
 function ProviderList({ draft, config, add }: Readonly<ListProps>) {
-  const t = useT();
   if (config.providers.length === 0) {
     return (
-      <EmptyState.Root icon="sparkles">
-        <EmptyState.Title>{t('admin.aiNoProviders')}</EmptyState.Title>
-        <EmptyState.Actions>{add}</EmptyState.Actions>
-      </EmptyState.Root>
+      <EmptyNote icon="sparkles" title="admin.aiNoProvidersTitle" hint="admin.aiNoProvidersHint">
+        {add}
+      </EmptyNote>
     );
   }
   return (

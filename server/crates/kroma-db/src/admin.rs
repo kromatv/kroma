@@ -3,7 +3,7 @@
 
 use super::{now_or_blank, params, row_to_user, Permission, Pool, Result, Row, User};
 
-use rusqlite::{Connection, OptionalExtension};
+use rusqlite::Connection;
 
 mod metrics;
 mod play_history;
@@ -135,18 +135,12 @@ fn admin_user(
 /// treated as stale.
 const RESET_REQUEST_FRESH_DAYS: i64 = 30;
 
+const USER_BY_ID: &str = "SELECT id,email,username,avatar_url,created_at,permissions,language,(pin_hash IS NOT NULL),audio_language,subtitle_language,libraries FROM users WHERE id = ?1";
+
 /// Fetch one full user by id (with email + permissions), or `None`.
 #[allow(dead_code)] // public lookup helper; used by admin tooling/tests.
 pub fn get_user(pool: &Pool, id: &str) -> Result<Option<User>> {
-    let conn = pool.get()?;
-    let user = conn
-        .query_row(
-            "SELECT id,email,username,avatar_url,created_at,permissions,language,(pin_hash IS NOT NULL),audio_language,subtitle_language,libraries FROM users WHERE id = ?1",
-            params![id],
-            row_to_user,
-        )
-        .optional()?;
-    Ok(user)
+    pool.query_optional(USER_BY_ID, params![id], row_to_user)
 }
 
 /// Replace a user's permission set.
@@ -160,20 +154,15 @@ pub fn update_user_permissions(pool: &Pool, id: &str, permissions: &[Permission]
     Ok(())
 }
 
+const SET_USERNAME: &str = "UPDATE users SET username = ?2 WHERE id = ?1";
+
 pub fn set_user_username(pool: &Pool, id: &str, username: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE users SET username = ?2 WHERE id = ?1",
-        params![id, username],
-    )?;
-    Ok(())
+    pool.write(SET_USERNAME, params![id, username])
 }
 
 /// Delete a user (cascades sessions + progress).
 pub fn delete_user(pool: &Pool, id: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute("DELETE FROM users WHERE id = ?1", params![id])?;
-    Ok(())
+    pool.write("DELETE FROM users WHERE id = ?1", params![id])
 }
 
 pub fn touch_last_seen(pool: &Pool, id: &str) -> Result<()> {

@@ -1,16 +1,16 @@
 import type { PerfSlowRequest, PerfWindow } from '@kromatv/client/performance';
-import { useFormat } from '@kromatv/ui';
+import { useFormat, useT } from '@kromatv/ui';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { type SortColumn, Table, TableSkeleton, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { figuresOf, SLOW_FIGURES, SLOW_SORT, sortRows } from '#admin/performance-format';
+import { figuresOf, formatMs, SLOW_FIGURES, SLOW_SORT, sortRows } from '#admin/performance-format';
 import {
   type PerfColumn,
   PerfEmpty,
   PerfNumber,
   PerfTable,
 } from '#admin/performance-table.component';
-import { PerfLink } from '#admin/performance-link.component';
+import { PerfRow } from '#admin/performance-list.component';
 
 const COLUMNS: readonly PerfColumn[] = [
   { column: 'at', labelKey: 'perf.colAt', width: 130 },
@@ -22,27 +22,27 @@ const COLUMNS: readonly PerfColumn[] = [
 ];
 
 function SlowRow({ row }: Readonly<{ row: PerfSlowRequest }>) {
-  const fmt = useFormat();
+  const t = useT();
+  const at = useFormat().elapsed(row.atMs);
+  const total = t('perf.listTotal', { time: formatMs(row.totalMs) });
   return (
-    <PerfLink open={{ slow: row.id }}>
-      <Table.Row>
-        <Table.Cell>
-          <Text variant="meta" color="textDim" lines={1}>
-            {fmt.elapsed(row.atMs)}
-          </Text>
+    <PerfRow open={{ slow: row.id }} name={row.name} meta={`${at} · ${total}`}>
+      <Table.Cell>
+        <Text variant="meta" color="textDim" lines={1}>
+          {at}
+        </Text>
+      </Table.Cell>
+      <Table.Cell>
+        <Text variant="label" font="mono" lines={1}>
+          {row.name}
+        </Text>
+      </Table.Cell>
+      {figuresOf(row, SLOW_FIGURES).map(([column, value]) => (
+        <Table.Cell key={column}>
+          <PerfNumber>{value}</PerfNumber>
         </Table.Cell>
-        <Table.Cell>
-          <Text variant="label" font="mono" lines={1}>
-            {row.name}
-          </Text>
-        </Table.Cell>
-        {figuresOf(row, SLOW_FIGURES).map(([column, value]) => (
-          <Table.Cell key={column}>
-            <PerfNumber>{value}</PerfNumber>
-          </Table.Cell>
-        ))}
-      </Table.Row>
-    </PerfLink>
+      ))}
+    </PerfRow>
   );
 }
 

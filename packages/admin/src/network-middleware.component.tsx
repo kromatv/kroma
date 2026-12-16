@@ -4,7 +4,6 @@ import { useT } from '@kromatv/ui';
 import {
   Badge,
   Box,
-  EmptyState,
   IconButton,
   Row,
   Switch,
@@ -16,6 +15,7 @@ import { useState } from 'react';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useCallerName } from '#admin/network-callers.hook';
 import { PollStatus } from '#admin/network-poll-status.component';
+import { EmptyNote } from '#admin/empty-note.component';
 
 const MIDDLEWARE_POLL_MS = 15000;
 
@@ -172,10 +172,7 @@ function MiddlewareList({ list, reload }: Readonly<MiddlewareListProps>) {
   const { save, saveFailed } = useMiddlewareSave(reload);
   if (list.length === 0) {
     return (
-      <EmptyState.Root icon="filter">
-        <EmptyState.Title>{t('network.middlewareEmpty')}</EmptyState.Title>
-        <EmptyState.Hint>{t('network.middlewareEmptyHint')}</EmptyState.Hint>
-      </EmptyState.Root>
+      <EmptyNote icon="filter" title="network.middlewareEmpty" hint="network.middlewareEmptyHint" />
     );
   }
   return (

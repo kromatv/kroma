@@ -1,6 +1,6 @@
 // A held seam, on the browser targets: the four directions arrive as key events
 // on the document, and the spatial navigator reads them there too (see
-// lib/focus-remote.web). It listens on the bubble phase, so taking the keys
+// lib/remote-transport.web). It listens on the bubble phase, so taking the keys
 // means listening on the CAPTURE phase and stopping them there - the navigator
 // then never sees the press that moved a seam.
 

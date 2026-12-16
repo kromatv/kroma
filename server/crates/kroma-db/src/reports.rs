@@ -110,8 +110,7 @@ pub fn set_report_status(
 
 /// `false` when the id is absent.
 pub fn delete_report(pool: &Pool, id: &str) -> Result<bool> {
-    let conn = pool.get()?;
-    Ok(conn.execute("DELETE FROM reports WHERE id = ?1", params![id])? > 0)
+    Ok(pool.execute("DELETE FROM reports WHERE id = ?1", params![id])? > 0)
 }
 
 #[cfg(test)]

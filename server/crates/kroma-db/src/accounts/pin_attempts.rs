@@ -14,17 +14,12 @@ pub struct PinAttempts {
     pub locked_until: i64,
 }
 
+const RECORDED: &str = "SELECT fails, locked_until FROM pin_attempts WHERE user_id = ?1";
+
 /// An account nobody has guessed at reads as [`PinAttempts::default`].
 pub fn pin_attempts(pool: &Pool, user_id: &str) -> Result<PinAttempts> {
-    let conn = pool.get()?;
-    let recorded = conn
-        .query_row(
-            "SELECT fails, locked_until FROM pin_attempts WHERE user_id = ?1",
-            params![user_id],
-            read_attempts,
-        )
-        .optional()?;
-    Ok(recorded.unwrap_or_default())
+    pool.query_optional(RECORDED, params![user_id], read_attempts)
+        .map(Option::unwrap_or_default)
 }
 
 /// The gate's rule for one guess: how many wrong ones it allows, the unix
@@ -66,13 +61,10 @@ pub fn reserve_pin_attempt(
     Ok(reserved)
 }
 
+const CLEAR: &str = "DELETE FROM pin_attempts WHERE user_id = ?1";
+
 pub fn clear_pin_attempts(pool: &Pool, user_id: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "DELETE FROM pin_attempts WHERE user_id = ?1",
-        params![user_id],
-    )?;
-    Ok(())
+    pool.write(CLEAR, params![user_id])
 }
 
 fn read_attempts(row: &rusqlite::Row) -> rusqlite::Result<PinAttempts> {

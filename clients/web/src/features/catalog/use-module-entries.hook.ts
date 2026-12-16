@@ -5,7 +5,7 @@ import { useT } from '@kromatv/ui';
 import { hasGlyph, type IconName, toast } from '@kromatv/ui/kit';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import type { WebRuntime } from '#web/shared/lib/api';
+import type { WebRuntime } from '#web/shared/lib/create-web-runtime';
 import type { TitleView } from '#web/shared/lib/title-view';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';
 

@@ -61,6 +61,7 @@ const HOME = scope('request', 'GET /api/home', [
   { ...NAMED, key: SELECT_TITLES.key, label: SELECT_TITLES.label, perCall: 2, msPerCall: 4 },
 ]);
 const SCAN = scope('job', 'library.scan');
+const BUSY = { ...scope('request', 'GET /api/busy'), count: 90, totalMs: 300 };
 
 function overview(change: Readonly<Record<string, unknown>> = {}) {
   return {
@@ -112,6 +113,20 @@ function performance({ answers = {}, search, onSearch, saved }: Stage = {}) {
 function press(element: Element) {
   inputHost.clearPressGuard();
   fireEvent.click(element);
+}
+
+async function pick(select: RegExp, option: string) {
+  press(await screen.findByRole('combobox', { name: select }));
+  press(await screen.findByRole('option', { name: option }));
+}
+
+async function linkOn(tab: string, name: RegExp) {
+  await pick(/^Performance/, tab);
+  return (await screen.findByRole('link', { name })).getAttribute('href');
+}
+
+function names() {
+  return screen.getAllByText(/^GET \/api\//).map((name) => name.textContent);
 }
 
 describe('where the server spends its time', () => {
@@ -263,5 +278,44 @@ describe('the performance page on a phone', () => {
     press(screen.getByRole('button', { name: 'Filters' }));
 
     expect(await screen.findByRole('combobox', { name: /^Period/ })).toBeTruthy();
+  });
+
+  it('lists each request as a row: its name, then its calls, their total and their p95', async () => {
+    performance();
+
+    expect(await screen.findByText('40 calls · 900 ms in total · p95 60.0 ms')).toBeTruthy();
+    expect(screen.getByText('GET /api/home')).toBeTruthy();
+    expect(screen.queryByText('Calls')).toBeNull();
+  });
+
+  it('links each request and each job to its drawer from its row', async () => {
+    performance();
+
+    const request = await screen.findByRole('link', { name: /GET \/api\/home/ });
+
+    expect(request.getAttribute('href')).toBe(
+      '/admin/performance?scope=request%3AGET+%2Fapi%2Fhome',
+    );
+    expect(await linkOn('Jobs', /library\.scan/)).toContain('scope=job%3Alibrary.scan');
+  });
+
+  it('links each statement and each slow request to its drawer', async () => {
+    performance({ answers: { 'GET /admin/performance/slow': { requests: [SLOW] } } });
+
+    expect(await linkOn('SQL', /SELECT id, title/)).toContain('segment=k9007199254740993');
+    expect(await linkOn('Slow requests', /GET \/api\/search/)).toContain('slow=kslow-1');
+    expect(screen.getByText(/812 ms in total/)).toBeTruthy();
+  });
+
+  it('sorts the rows by the column picked, and turns the order around', async () => {
+    performance({ answers: { 'GET /admin/performance': overview({ requests: [HOME, BUSY] }) } });
+    await screen.findByText('GET /api/home');
+
+    await pick(/^Sort by/, 'Calls');
+    const byCalls = names();
+    press(screen.getByRole('button', { name: 'Descending' }));
+
+    expect(byCalls).toEqual(['GET /api/busy', 'GET /api/home']);
+    expect(names()).toEqual(['GET /api/home', 'GET /api/busy']);
   });
 });

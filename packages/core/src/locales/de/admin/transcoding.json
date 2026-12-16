@@ -2,6 +2,8 @@
   "admin.tcAudioCopy": "Audio kopiert",
   "admin.tcCpu": "CPU",
   "admin.tcDropped": "VERWORFEN",
+  "admin.tcEffortQuality": "Qualität",
+  "admin.tcEffortRealtime": "Echtzeit",
   "admin.tcFps": "FPS",
   "admin.tcNone": "Gerade wird nichts transkodiert.",
   "admin.tcOnTheCpu": "CPU",

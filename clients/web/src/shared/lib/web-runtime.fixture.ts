@@ -1,7 +1,7 @@
 import { createQueryClient } from '@kromatv/client/query';
 import { QueryClient } from '@tanstack/react-query';
 import { createAdminApi } from '@kromatv/admin';
-import type { WebRuntime } from './api';
+import type { WebRuntime } from './create-web-runtime';
 import { createQueries } from './queries';
 
 /** Complete the narrow domain stubs with real, independently owned client controls. */

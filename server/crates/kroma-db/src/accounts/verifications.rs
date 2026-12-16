@@ -53,18 +53,12 @@ pub fn create_verification(
     Ok(())
 }
 
+const BY_TOKEN: &str = "SELECT token,user_id,email,created_by,created_at,expires_at,used_at \
+    FROM email_verifications WHERE token = ?1";
+
 /// Fetch one verification by token, whatever its state.
 pub fn get_verification(pool: &Pool, token: &str) -> Result<Option<EmailVerification>> {
-    let conn = pool.get()?;
-    let v = conn
-        .query_row(
-            "SELECT token,user_id,email,created_by,created_at,expires_at,used_at \
-             FROM email_verifications WHERE token = ?1",
-            params![token],
-            row_to_verification,
-        )
-        .optional()?;
-    Ok(v)
+    pool.query_optional(BY_TOKEN, params![token], row_to_verification)
 }
 
 /// Confirm a verification: mark the address verified and the token used, only
@@ -93,15 +87,11 @@ pub fn confirm_verification(pool: &Pool, token: &str) -> Result<Option<String>> 
     Ok(user_id)
 }
 
+const VERIFIED_AT: &str = "UPDATE users SET email_verified_at = ?2 WHERE id = ?1";
+
 /// Set or clear the address's proof of ownership directly.
 pub fn set_email_verified(pool: &Pool, user_id: &str, verified: bool) -> Result<()> {
-    let conn = pool.get()?;
-    let at = verified.then(now_or_blank);
-    conn.execute(
-        "UPDATE users SET email_verified_at = ?2 WHERE id = ?1",
-        params![user_id, at],
-    )?;
-    Ok(())
+    pool.write(VERIFIED_AT, params![user_id, verified.then(now_or_blank)])
 }
 
 #[cfg(test)]

@@ -210,12 +210,10 @@ pub fn stale_langs(pool: &Pool, kind: &str, id: &str, langs: &[&str]) -> Result<
         .collect())
 }
 
+const LANGUAGES: &str = "SELECT lang FROM translations WHERE subject_kind=?1 AND subject_id=?2";
+
 pub fn languages_for(pool: &Pool, kind: &str, id: &str) -> Result<Vec<String>> {
-    let conn = pool.get()?;
-    let mut stmt =
-        conn.prepare("SELECT lang FROM translations WHERE subject_kind=?1 AND subject_id=?2")?;
-    let rows = stmt.query_map(params![kind, id], |r| r.get::<_, String>(0))?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    pool.query_map(LANGUAGES, params![kind, id], |r| r.get(0))
 }
 
 /// `id -> (lang -> data)` with no fallback applied; the caller picks per locale.
