@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import type { Reaction } from '@kromatv/client/playback';
 import { I18nProvider } from '@kromatv/ui';
-import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost } from '@kromatv/ui/testing';
+import { KitProvider, Sidebar } from '@kromatv/ui/kit';
+import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Poster } from './poster.component';
+import { Poster, PosterRail } from './poster.component';
 
 const inputHost = createInputTestHost();
 
@@ -141,5 +141,36 @@ describe('the rate disc', () => {
     poster({});
 
     expect(screen.queryByRole('button', { name: /^Rate/ })).toBeNull();
+  });
+});
+
+function railTile(): string {
+  render(
+    <Sidebar.Root>
+      <PosterRail data={['Dune']} renderItem={(title) => <p>{title}</p>} />
+    </Sidebar.Root>,
+  );
+  const box = screen.getByText('Dune').parentElement;
+  if (!box) {
+    throw new Error('the poster has no box in the rail');
+  }
+  return getComputedStyle(box).maxWidth;
+}
+
+describe('PosterRail', () => {
+  afterEach(() => {
+    windowWidth(0);
+  });
+
+  it('draws a poster a third of a phone wide, as the mobile app does', () => {
+    windowWidth(390);
+
+    expect(railTile()).toBe('111px');
+  });
+
+  it('keeps a poster at the card width on a wide screen', () => {
+    windowWidth(1920);
+
+    expect(railTile()).toBe('208px');
   });
 });
