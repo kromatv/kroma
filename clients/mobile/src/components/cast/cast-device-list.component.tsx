@@ -4,6 +4,7 @@
 // (<CastPanel>): the player is a native fullScreenModal, and @gorhom's sheet
 // renders into a host that sits behind it.
 
+import { CheckPrompt } from '@kromatv/app';
 import type { DeviceId } from '@kromatv/client';
 import type { CastReceiver } from '@kromatv/client/cast';
 import {
@@ -18,7 +19,6 @@ import { Badge, Box, radius as cornerRadius, Icon, styles, Text, useStyles } fro
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 
 import { Animated, Pressable } from 'react-native';
-import { CheckPrompt } from '#mobile/components/connect/check-prompt.component';
 import { SheetTitle } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { useClient } from '#mobile/lib/session';

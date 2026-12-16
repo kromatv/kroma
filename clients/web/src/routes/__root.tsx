@@ -6,7 +6,7 @@ import hankenLatin from '@kromatv/ui/src/assets/fonts/hanken-grotesk-latin.woff2
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { createRootRouteWithContext, HeadContent, Scripts } from '@tanstack/react-router';
-import { lazy, type ReactNode, Suspense } from 'react';
+import { lazy, type ReactNode, Suspense, useMemo } from 'react';
 import { preload } from 'react-dom';
 import { NotificationBell } from '#web/features/notifications/panel.component';
 import { ModuleHostProvider } from '#web/modules/module-host-provider.component';
@@ -45,8 +45,6 @@ const loadCommandMenu = () =>
   import('#web/command-menu.component').then((menu) => menu.CommandMenu);
 
 const BROWSER_KIT = { formFactor: 'browser', ground: 'dark' } as const;
-
-const APP_PLATFORM: AppPlatform = { imageUrl };
 
 const sDefinition = styles({
   toasts: { position: 'fixed', inset: 0, zIndex: 90, pointerEvents: 'none' },
@@ -89,6 +87,10 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
   const { runtime, queryClient } = Route.useRouteContext();
   const s = useStyles(sDefinition);
+  const appPlatform = useMemo<AppPlatform>(
+    () => ({ imageUrl, client: runtime.client }),
+    [runtime.client],
+  );
 
   // React hoists a `data-precedence` stylesheet to the top of the head, and a
   // <link rel="preload"> rendered through <HeadContent> is not hoisted at all,
@@ -126,7 +128,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
                                 <CommandMenuProvider load={loadCommandMenu}>
                                   <NavActionsProvider actions={NAV_ACTIONS}>
                                     <BootScreen>
-                                      <AppPlatformContext value={APP_PLATFORM}>
+                                      <AppPlatformContext value={appPlatform}>
                                         <CompatGate>{children}</CompatGate>
                                       </AppPlatformContext>
                                     </BootScreen>

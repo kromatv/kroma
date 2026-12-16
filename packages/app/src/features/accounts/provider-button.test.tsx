@@ -13,8 +13,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type AppPlatform, AppPlatformContext } from '#app/shared/platform/app-platform';
 import { ProviderButton } from './provider-button.component';
 
-const SERVER: AppPlatform = { imageUrl: (path) => `https://kroma.test${path}` };
-const NO_SERVER: AppPlatform = { imageUrl: () => null };
+const SERVER: AppPlatform = { imageUrl: (path) => `https://kroma.test${path}`, client: null };
+const NO_SERVER: AppPlatform = { imageUrl: () => null, client: null };
 
 const GOOGLE: ButtonBrand = {
   dark: { fill: '#131314', stroke: '#8E918F', ink: '#E3E3E3', logo: '/logos/google/dark.png' },
