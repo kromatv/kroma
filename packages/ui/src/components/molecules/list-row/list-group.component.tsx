@@ -133,17 +133,17 @@ function ListGroup({ children, size, divider, style }: Readonly<ListGroupProps>)
         <RingScope placement="inside" corner={metrics.radius}>
           <ListEdge value={null}>
             <InGroup value={slot}>
-            {items.map((child, index) => (
-              <Member
-                key={memberKey(child, index)}
-                ruled={index > 0}
-                inset={metrics.px}
-                divider={divider}
-                onLead={index === 0 ? onFirstLead : undefined}
-              >
-                {child}
-              </Member>
-            ))}
+              {items.map((child, index) => (
+                <Member
+                  key={memberKey(child, index)}
+                  ruled={index > 0}
+                  inset={metrics.px}
+                  divider={divider}
+                  onLead={index === 0 ? onFirstLead : undefined}
+                >
+                  {child}
+                </Member>
+              ))}
             </InGroup>
           </ListEdge>
         </RingScope>
