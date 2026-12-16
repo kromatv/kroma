@@ -29,8 +29,11 @@ vi.mock('#web/shared/ui/navigation/route-link.component', () => ({
 vi.mock('#web/features/catalog/home/entry-link', () => ({
   entryLink: () => <a href="/title">info</a>,
 }));
+const page = vi.hoisted(() => ({ width: 1440 }));
+
 vi.mock('@kromatv/app', () => ({
   sectionRows: (drawn: HomeSection) => drawn.items,
+  usePageWidth: () => page.width,
   WideRail: ({ entries }: { entries: readonly unknown[] }) => <p>{`${entries.length} titles`}</p>,
 }));
 
@@ -102,7 +105,19 @@ function mountInset(spotlit: HomeSection) {
   );
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  page.width = 1440;
+});
+
+function stillFirst(container: HTMLElement): boolean {
+  const still = [...container.querySelectorAll('img')].at(-1);
+  const heading = screen.getByRole('heading', { name: 'Rubber' });
+  return (
+    still !== undefined &&
+    (still.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+  );
+}
 
 describe('the spotlight', () => {
   it('draws one title with why it was picked and the ways into it', () => {
@@ -201,5 +216,23 @@ describe('a spotlight inside the content box', () => {
 
     expect(screen.getByText('Collection · 3 titles')).toBeTruthy();
     expect(screen.queryByText('Featured collection')).toBeNull();
+  });
+});
+
+describe('where a spotlight sets its words', () => {
+  it('sets them beside the still on a page with the room', () => {
+    page.width = 1200;
+
+    const { container } = mountInset(section([movie('m1', 'Rubber')]));
+
+    expect(stillFirst(container)).toBe(false);
+  });
+
+  it('sets them under the still on a page the sidebar leaves narrow', () => {
+    page.width = 760;
+
+    const { container } = mountInset(section([movie('m1', 'Rubber')]));
+
+    expect(stillFirst(container)).toBe(true);
   });
 });

@@ -8,11 +8,13 @@ import {
   synopsisLead,
 } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, Row, shade, styles, Text, useBreakpoint, useStyles } from '@kromatv/ui/kit';
+import { Box, Row, shade, styles, Text, useStyles } from '@kromatv/ui/kit';
+import type { StyleProp, ViewStyle } from 'react-native';
 import { entryFacts, entryLogo } from '#web/features/catalog/home/entries';
 import { EntryActions } from '#web/features/catalog/home/entry-actions.component';
 import {
   SpotlightBand,
+  useSpotlightBeside,
   useSpotlightInset,
 } from '#web/features/catalog/home/spotlight-band.component';
 import { useAuth } from '#web/shared/lib/providers/auth';
@@ -21,18 +23,13 @@ import { Image } from '#web/shared/ui';
 const BACKDROP_W = 1280;
 const LOGO_W = 500;
 const SYNOPSIS_BUDGET = 220;
-const SIDE_BY_SIDE = new Set(['lg', 'tv']);
 
 const sDefinition = styles({
-  layout: {
-    row: { base: false, lg: true },
-    align: { base: 'stretch', lg: 'center' },
-    gap: { base: 24, lg: 56 },
-  },
-  copy: { basis: { base: 'auto', lg: '38%' }, shrink: 0, maxW: { base: '100%', lg: 520 } },
+  stacked: { gap: 24 },
+  beside: { row: true, align: 'center', gap: 56 },
+  copyBeside: { basis: '38%', shrink: 0, minW: 340, maxW: 520 },
+  stillBeside: { grow: 1, basis: 0 },
   still: {
-    grow: { base: 0, lg: 1 },
-    basis: { base: 'auto', lg: 0 },
     aspect: 16 / 9,
     radius: 'xl',
     overflow: 'hidden',
@@ -53,13 +50,19 @@ const sDefinition = styles({
   },
 });
 
-function SpotlightStill({ entry, fallback }: Readonly<{ entry: HomeEntry; fallback: string }>) {
+interface SpotlightStillProps {
+  entry: HomeEntry;
+  fallback: string;
+  style: StyleProp<ViewStyle>;
+}
+
+function SpotlightStill({ entry, fallback, style }: Readonly<SpotlightStillProps>) {
   const s = useStyles(sDefinition);
   const { client } = useAuth();
   const logo = entryLogo(client, entry, LOGO_W);
 
   return (
-    <Box style={s.still}>
+    <Box style={[s.still, style]}>
       <Image
         src={entryBackdrop(client, entry, BACKDROP_W)}
         background={fallback}
@@ -95,6 +98,7 @@ interface SpotlightCopyProps {
   entry: HomeEntry;
   title: string;
   note: string | null;
+  style: StyleProp<ViewStyle>;
 }
 
 function SpotlightOverline({ title, note }: Readonly<{ title: string; note: string | null }>) {
@@ -114,13 +118,12 @@ function SpotlightOverline({ title, note }: Readonly<{ title: string; note: stri
   );
 }
 
-function SpotlightCopy({ entry, title, note }: Readonly<SpotlightCopyProps>) {
-  const s = useStyles(sDefinition);
+function SpotlightCopy({ entry, title, note, style }: Readonly<SpotlightCopyProps>) {
   const inset = useSpotlightInset();
   const synopsis = synopsisLead(entryMetadata(entry)?.overview, SYNOPSIS_BUDGET);
 
   return (
-    <Box style={s.copy}>
+    <Box style={style}>
       <SpotlightOverline title={title} note={note} />
       <h2>
         <Text variant="h1" lines={2} mb={12}>
@@ -149,15 +152,22 @@ export interface SpotlightTitleProps {
 export function SpotlightTitle({ entry, title, note }: Readonly<SpotlightTitleProps>) {
   const s = useStyles(sDefinition);
   const { client } = useAuth();
-  const beside = SIDE_BY_SIDE.has(useBreakpoint());
+  const beside = useSpotlightBeside();
   const art = entryBackdrop(client, entry, BACKDROP_W);
   const fallback = `linear-gradient(158deg, ${posterColors(entryId(entry)).join(', ')})`;
-  const still = <SpotlightStill entry={entry} fallback={fallback} />;
+  const still = (
+    <SpotlightStill entry={entry} fallback={fallback} style={beside ? s.stillBeside : null} />
+  );
 
   return (
-    <SpotlightBand label={title} art={art} fallback={fallback} contentStyle={s.layout}>
+    <SpotlightBand
+      label={title}
+      art={art}
+      fallback={fallback}
+      contentStyle={beside ? s.beside : s.stacked}
+    >
       {beside ? null : still}
-      <SpotlightCopy entry={entry} title={title} note={note} />
+      <SpotlightCopy entry={entry} title={title} note={note} style={beside ? s.copyBeside : null} />
       {beside ? still : null}
     </SpotlightBand>
   );
