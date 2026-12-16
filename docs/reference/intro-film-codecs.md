@@ -11,7 +11,10 @@ in `clients/mobile/assets/`, played alone on an upright phone:
 | `kroma-intro-h264.mp4` | H.264 High, level 3.2 | 1280x720, 60 fps | 3.4 MB | both, second source |
 | `kroma-intro-hevc-portrait.mp4` | HEVC Main, level 4 | 1080x1920, 30 fps | 2.9 MB | `<NativeFilm portraitSrc>` |
 
-All four carry the same AAC-LC stereo track at 48 kHz, byte for byte. This page
+All four carry the same AAC-LC stereo track at 48 kHz, byte for byte, with the
+same edit list, and `clients/mobile/src/components/brand-intro.test.ts` fails a
+file whose sound or start drifts from the others: a new encode copies the sound
+with `-c:a copy` from the file it replaces. This page
 records the platform facts the H.264 encode is cut to, with their sources. Read
 2026-11-17.
 
