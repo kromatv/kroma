@@ -16,9 +16,9 @@ import {
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { type CatalogEntry, CatalogGrid } from '#web/features/catalog/cards.component';
-import { initials } from '#web/features/catalog/detail.component';
-import { PersonProfile } from '#web/features/catalog/person-profile.component';
-import { TmdbFilmography } from '#web/features/catalog/tmdb-filmography.component';
+import { initials } from '#web/features/catalog/detail/detail.component';
+import { PersonProfile } from '#web/features/catalog/person/person-profile.component';
+import { TmdbFilmography } from '#web/features/catalog/person/tmdb-filmography.component';
 import { imageUrl, isAuthed, toMovieView, toShowView } from '#web/shared/lib/api';
 import { wash } from '#web/shared/lib/art-styles';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';

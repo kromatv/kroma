@@ -15,7 +15,7 @@ const session = vi.hoisted(() => ({ signedIn: true }));
 vi.mock('#web/shared/lib/auth', () => ({
   useAuth: () => ({ ready: true, user: session.signedIn ? { id: 'u1' } : null }),
 }));
-vi.mock('#web/features/catalog/featured-hero.component', () => ({
+vi.mock('#web/features/catalog/home/featured-hero.component', () => ({
   Hero: ({ entry }: { entry: HeroEntry }) => (
     <p>{`hero ${entry.type === 'movie' ? entry.movie.id : entry.show.id}`}</p>
   ),
@@ -26,7 +26,7 @@ vi.mock('#web/features/catalog/home/hero-carousel.component', () => ({
     <p>{`carousel of ${section.items.length}`}</p>
   ),
 }));
-vi.mock('#web/features/catalog/continue-row.component', () => ({
+vi.mock('#web/features/catalog/home/continue-row.component', () => ({
   ContinueRow: () => <p>continue</p>,
 }));
 vi.mock('#web/features/catalog/home/home-sections.component', () => ({

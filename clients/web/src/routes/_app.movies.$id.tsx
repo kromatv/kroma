@@ -2,7 +2,7 @@ import { type MediaCard, type MediaItem, ItemId } from '@kromatv/client/media';
 import { useT } from '@kromatv/ui';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
-import { TitleDetail } from '#web/features/catalog/title-detail.component';
+import { TitleDetail } from '#web/features/catalog/detail/title-detail.component';
 import { isAuthed } from '#web/shared/lib/api';
 import { useAuth } from '#web/shared/lib/auth';
 import { buildTitleView, movieSimilarTargets } from '#web/shared/lib/title-view';
