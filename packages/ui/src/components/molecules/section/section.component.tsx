@@ -61,7 +61,7 @@ const BAND_HEADING = { accessibilityRole: 'header', 'aria-level': 2 } as TextPro
  *  takes what its line leaves, so actions that fit beside it sit at the far end. */
 function Title({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <Text {...BAND_HEADING} variant="overline" color="accentText" grow={1}>
+    <Text {...BAND_HEADING} variant="overline" color="textDim" grow={1}>
       {children}
     </Text>
   );
