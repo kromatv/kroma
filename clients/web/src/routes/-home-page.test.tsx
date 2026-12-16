@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
-import type { CardSection } from '@kromatv/client/media';
+import type { HeroCarouselProps } from '@kromatv/app';
+import { entryId } from '@kromatv/core';
 import { I18nProvider } from '@kromatv/ui';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import type { ComponentType } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
-import type { HeroEntry } from '#web/shared/lib/catalog/queries';
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 
@@ -15,16 +15,12 @@ const session = vi.hoisted(() => ({ signedIn: true }));
 vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({ ready: true, user: session.signedIn ? { id: 'u1' } : null }),
 }));
-vi.mock('#web/features/catalog/home/featured-hero.component', () => ({
-  Hero: ({ entry }: { entry: HeroEntry }) => (
-    <p>{`hero ${entry.type === 'movie' ? entry.movie.id : entry.show.id}`}</p>
+vi.mock('@kromatv/app', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  HeroCarousel: ({ entries }: HeroCarouselProps) => (
+    <p>{`hero ${entries.map(({ entry }) => entryId(entry)).join(' ')}`}</p>
   ),
   HeroSkeleton: () => <p>hero pending</p>,
-}));
-vi.mock('#web/features/catalog/home/hero-carousel.component', () => ({
-  HeroCarousel: ({ section }: { section: CardSection }) => (
-    <p>{`carousel of ${section.items.length}`}</p>
-  ),
 }));
 vi.mock('#web/features/catalog/home/continue-row.component', () => ({
   ContinueRow: () => <p>continue</p>,
@@ -57,6 +53,7 @@ const section = (id: string, layout: string, items: unknown[]) => ({
   title: id,
   layout,
   items,
+  notes: {},
 });
 
 afterEach(() => {
@@ -128,7 +125,7 @@ it('draws the continue row while the home is still on its way', async () => {
 it('opens on the hero the server sent', async () => {
   await mount([section('hero', 'hero', [show('s1'), show('s2')]), section('recent', 'rail', [])]);
 
-  expect(await screen.findByText('carousel of 2')).toBeTruthy();
+  expect(await screen.findByText('hero s1 s2')).toBeTruthy();
   expect(await screen.findByText('sections')).toBeTruthy();
 });
 

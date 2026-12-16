@@ -1,5 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
+import type { ItemId, SubjectId } from '@kromatv/client/media';
 import type { LanDiscoveryBridge } from '@kromatv/core';
+import type { BreakpointName } from '@kromatv/ui/kit';
 import { type ComponentType, createContext, type ReactNode, useContext } from 'react';
 import type { ViewProps, ViewStyle } from 'react-native';
 
@@ -14,6 +16,39 @@ export interface PageGuttersProps {
   children: (gutters: ViewStyle) => ReactNode;
 }
 
+/** The padding a page keeps around its content: above it, and at each side by breakpoint. */
+export interface PagePadding {
+  top: number;
+  side: Readonly<Record<BreakpointName, number>>;
+}
+
+/** A film the player opens. */
+export interface PlayTarget {
+  id: ItemId;
+}
+
+/** What a shell's `PlayPress` is handed: what to draw given the press that plays a film. */
+export interface PlayPressProps {
+  children: (play: (id: ItemId) => void) => ReactNode;
+}
+
+/** Whether a title is on the viewer's list, and the press that adds it or takes it off. */
+export interface ListMark {
+  inList: boolean;
+  toggle: () => void;
+}
+
+/** What a shell's `MyList` is handed: a title, and what to draw given its mark. */
+export interface MyListProps {
+  id: SubjectId;
+  children: (mark: ListMark) => ReactNode;
+}
+
+/** What a shell's `PageInFront` is handed: what to draw given whether the page is in front. */
+export interface PageInFrontProps {
+  children: (inFront: boolean) => ReactNode;
+}
+
 /** What only the shell mounting the app knows. `imageUrl` turns a path the
  *  server names an image by into the address to load it from, and gives null
  *  where the shell has no server to reach it on; an address that is already
@@ -25,7 +60,16 @@ export interface PageGuttersProps {
  *  follows links: a real anchor to a title's page, to open in a tab or copy.
  *  `openTitle` opens that page from a press, where there is no anchor to follow.
  *  `PageGutters` draws its children told the side padding of a row that runs to
- *  the page's edges: the page's margins on a phone, none where the page pads itself. */
+ *  the page's edges: the page's margins on a phone, none where the page pads itself.
+ *  `pagePadding` is what the page itself pads its content by, which a hero
+ *  running to the page's edges cancels: none where each row pads itself.
+ *  `PlayLink` is the element a control hands its host to where the browser
+ *  follows links: a real anchor to the player, opening a film.
+ *  `PlayPress` draws its children handed the press that plays a film where there
+ *  is no anchor to follow: here, or on the television the device drives.
+ *  `MyList` draws its children told whether a title is on the viewer's list.
+ *  `PageInFront` draws its children told whether the page is the one being
+ *  looked at: the screen on top, in a window or a tab that is showing. */
 export interface AppPlatform {
   imageUrl: (path: string) => string | null;
   client: KromaClient | null;
@@ -34,6 +78,11 @@ export interface AppPlatform {
   TitleLink: ComponentType<TitleTarget & ViewProps>;
   openTitle: (target: TitleTarget) => void;
   PageGutters: ComponentType<PageGuttersProps>;
+  pagePadding: PagePadding;
+  PlayLink: ComponentType<PlayTarget & ViewProps>;
+  PlayPress: ComponentType<PlayPressProps>;
+  MyList: ComponentType<MyListProps>;
+  PageInFront: ComponentType<PageInFrontProps>;
 }
 
 function unmounted(): never {
@@ -50,6 +99,13 @@ export const AppPlatformContext = createContext<AppPlatform>({
   TitleLink: unmounted,
   openTitle: unmounted,
   PageGutters: unmounted,
+  get pagePadding(): never {
+    return unmounted();
+  },
+  PlayLink: unmounted,
+  PlayPress: unmounted,
+  MyList: unmounted,
+  PageInFront: unmounted,
 });
 
 /** The shell's platform. Outside an `AppPlatformContext`, asking it for

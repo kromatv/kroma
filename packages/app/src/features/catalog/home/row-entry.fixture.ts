@@ -1,4 +1,4 @@
-import { MediaCard, Show } from '@kromatv/client/media';
+import { ContinueItem, MediaCard, MediaItem, Show } from '@kromatv/client/media';
 import type { HomeEntry } from '@kromatv/core';
 import type { RowEntry } from './row-entry';
 
@@ -12,8 +12,8 @@ const catalog = (id: string, title: string) => ({
   metadata: null,
 });
 
-export function movieEntry(id: string, title: string): HomeEntry {
-  const item = MediaCard.parse({ ...catalog(id, title), kind: 'movie', durationMs: null });
+export function movieEntry(id: string, title: string, over: Partial<MediaCard> = {}): HomeEntry {
+  const item = MediaCard.parse({ ...catalog(id, title), kind: 'movie', durationMs: null, ...over });
   return { type: 'movie', item };
 }
 
@@ -24,4 +24,25 @@ export function showEntry(id: string, title: string, progress?: number): HomeEnt
 
 export function rowsOf(...entries: HomeEntry[]): RowEntry[] {
   return entries.map((entry, index) => ({ entry, rank: index + 1, note: null }));
+}
+
+export function startedFilm(id: string, positionMs: number, durationMs: number): ContinueItem {
+  const item = MediaItem.parse({
+    ...catalog(id, id),
+    kind: 'movie',
+    container: 'mkv',
+    durationMs,
+    relPath: null,
+    audio: null,
+    audioTracks: [],
+    subtitles: [],
+    showId: null,
+    showTitle: null,
+    season: null,
+    episode: null,
+    episodeEnd: null,
+    episodeTitle: null,
+    files: [],
+  });
+  return ContinueItem.parse({ item, positionMs, durationMs, updatedAt: '2026-01-01T00:00:00Z' });
 }

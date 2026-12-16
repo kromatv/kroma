@@ -7,17 +7,16 @@ import {
   useStyles,
   useThemeVersion,
 } from '@kromatv/ui/kit';
+import { HeroCarousel } from '@kromatv/app';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { RefreshControl, ScrollView } from 'react-native';
-import { HeroBillboard } from '#mobile/components/hero-billboard.component';
 import { HomeFilterChips } from '#mobile/components/home-filter-chips.component';
 import { ContinueRail } from '#mobile/components/home/continue-rail.component';
 import { HomeHeader } from '#mobile/components/home/home-header.component';
 import { HomeSection } from '#mobile/components/home/home-section.component';
 import { MyListRail } from '#mobile/components/home/my-list-rail.component';
 import { ErrorView, Loading, SectionTitle } from '#mobile/components/ui';
-import { featuredProgress } from '#mobile/lib/featured';
 import { useHomeFeed } from '#mobile/lib/home-feed.hook';
 import {
   drawsClientMyList,
@@ -91,7 +90,10 @@ export default function Home() {
       <HomeFilterChips filter={filter} onFilter={setFilter} />
       {plan.hero ? <HomeSection row={plan.hero} resumable={resumable} /> : null}
       {featuredPick ? (
-        <HeroBillboard entry={featuredPick} progress={featuredProgress(featuredPick, resumable)} />
+        <HeroCarousel
+          entries={[{ entry: featuredPick, rank: 1, note: null }]}
+          resumable={resumable}
+        />
       ) : null}
       {resume.length > 0 ? (
         <Box>

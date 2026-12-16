@@ -1,11 +1,12 @@
+import { HeroCarousel, HeroSkeleton, sectionRows } from '@kromatv/app';
+import type { ContinueItem } from '@kromatv/client/media';
+import type { HomeEntry } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { EmptyState } from '@kromatv/ui/kit';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { type ReactNode, Suspense } from 'react';
 import { ContinueRow } from '#web/features/catalog/home/continue-row.component';
-import { Hero, HeroSkeleton } from '#web/features/catalog/home/featured-hero.component';
-import { HeroCarousel } from '#web/features/catalog/home/hero-carousel.component';
 import { HomeSections, SectionsSkeleton } from '#web/features/catalog/home/home-sections.component';
 import { isAuthed } from '#web/shared/lib/connection/api';
 import { useAuth } from '#web/shared/lib/providers/auth';
@@ -51,10 +52,26 @@ function SignedIn({ fallback, children }: Readonly<{ fallback: ReactNode; childr
   return ready && user ? children : fallback;
 }
 
+const NOTHING_STARTED: readonly ContinueItem[] = [];
+
+function useResumable(): readonly ContinueItem[] {
+  const { userQueries } = useWebRuntime().queries;
+  return useQuery(userQueries.continueWatching()).data ?? NOTHING_STARTED;
+}
+
 function HeroSlot() {
   const { data: sections } = useSuspenseQuery(useWebRuntime().queries.userQueries.home());
+  const resumable = useResumable();
   const hero = sections.find((section) => section.layout === 'hero' && section.items.length > 0);
-  return hero ? <HeroCarousel section={hero} /> : <FeaturedHero />;
+  return hero ? (
+    <HeroCarousel entries={sectionRows(hero)} title={hero.title} resumable={resumable} />
+  ) : (
+    <FeaturedHero />
+  );
+}
+
+function Hero({ entry }: Readonly<{ entry: HomeEntry }>) {
+  return <HeroCarousel entries={[{ entry, rank: 1, note: null }]} resumable={useResumable()} />;
 }
 
 function FeaturedHero() {
@@ -70,7 +87,7 @@ function CatalogueHero() {
   const { data: shows } = useSuspenseQuery(catalogQueries.showsView());
   const first = movies[0];
   if (first) {
-    return <Hero entry={{ type: 'movie', movie: first }} />;
+    return <Hero entry={{ type: 'movie', item: first }} />;
   }
   if (shows.length > 0) {
     return null;

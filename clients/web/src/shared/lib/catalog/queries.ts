@@ -13,16 +13,14 @@ import type {
   UpNext,
 } from '@kromatv/client/media';
 import type { QueryClient } from '@kromatv/client/query';
-import { genreSlugs, tmdbIdOf } from '@kromatv/core';
+import { genreSlugs, type HomeEntry, tmdbIdOf } from '@kromatv/core';
 import { queryOptions } from '@tanstack/react-query';
 import {
   type MovieCardView,
   type ShowCardView,
-  type ShowView,
   toMovieCardView,
   toMovieView,
   toShowCardView,
-  toShowView,
 } from '#web/shared/lib/connection/api';
 
 /** Everything the show-detail page needs, in one cache entry. It's inherently
@@ -35,11 +33,6 @@ export interface ShowBundle {
   upNext: UpNext | null;
   discover: DiscoverDetail | null;
 }
-
-/** What the featured banner spotlights: the mapped hero (the server's daily pick
- * with art/stream URLs resolved, or the local movie fallback wrapped in the same
- * shape). The queries that can come up empty spell the `| null` themselves. */
-export type HeroEntry = { type: 'movie'; movie: MovieCardView } | { type: 'show'; show: ShowView };
 
 const HOME_LAYOUTS: readonly SectionLayoutRequest[] = [
   'hero',
@@ -72,22 +65,13 @@ export function createQueries(client: QueryClient) {
         },
       }),
 
-    /** Today's server-picked "En vedette" hero (movie or show), art pre-resolved.
-     * Resolves to null on an empty catalogue or an older server without the
-     * endpoint the home falls back to the first movie. */
+    /** Today's server-picked "En vedette" title, a film or a show. Resolves to
+     * null on an empty catalogue or an older server without the endpoint the
+     * home falls back to the first movie. */
     featured: () =>
       queryOptions({
         queryKey: ['featured'] as const,
-        queryFn: async (): Promise<HeroEntry | null> => {
-          const c = client;
-          const hero = await c.media.featured().catch(() => null);
-          if (!hero) {
-            return null;
-          }
-          return hero.type === 'movie'
-            ? { type: 'movie', movie: toMovieView(c, hero.item) }
-            : { type: 'show', show: toShowView(c, hero.show) };
-        },
+        queryFn: async (): Promise<HomeEntry | null> => client.media.featured().catch(() => null),
       }),
 
     shows: () => client.query.media.shows(),

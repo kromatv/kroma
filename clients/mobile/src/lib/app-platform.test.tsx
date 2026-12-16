@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { ItemId } from '@kromatv/client/media';
 import { render, renderHook, screen } from '@testing-library/react';
 import { Text } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -22,6 +23,7 @@ const app = vi.hoisted((): Fakes => ({
 
 const BEACON = vi.hoisted(() => ({ browse: vi.fn() }));
 const ROUTER = vi.hoisted(() => ({ push: vi.fn() }));
+const SCREEN = vi.hoisted(() => ({ focused: true, play: vi.fn(), toggle: vi.fn() }));
 const GUTTERS = vi.hoisted(() => ({ paddingLeft: 47, paddingRight: 16 }));
 
 vi.mock('#mobile/lib/session', () => ({
@@ -29,7 +31,11 @@ vi.mock('#mobile/lib/session', () => ({
 }));
 vi.mock('#mobile/components/sign-in-hooks', () => ({ useClientCache: () => app.clientFor }));
 vi.mock('@kromatv/lan-beacon', () => ({ lanBeacon: BEACON }));
-vi.mock('expo-router', () => ({ useRouter: () => ROUTER }));
+vi.mock('expo-router', () => ({ useRouter: () => ROUTER, useIsFocused: () => SCREEN.focused }));
+vi.mock('#mobile/lib/play.hook', () => ({ usePlay: () => ({ play: SCREEN.play }) }));
+vi.mock('#mobile/lib/my-list.hook', () => ({
+  useMyList: (id: string) => ({ inList: id === 'itm_saved', toggle: SCREEN.toggle }),
+}));
 vi.mock('#mobile/lib/layout', () => ({ useGutters: () => ({ style: GUTTERS }) }));
 vi.mock('expo-haptics', () => ({
   notificationAsync: app.buzz,
@@ -40,6 +46,7 @@ const { useMobileAppPlatform } = await import('./app-platform.hook');
 
 beforeEach(() => {
   vi.clearAllMocks();
+  SCREEN.focused = true;
   app.clientFor.mockReturnValue({ media: { artwork: { resolve: app.resolve } } });
   app.resolve.mockImplementation((path: string) => `https://nas.local${path}`);
   app.buzz.mockResolvedValue(undefined);
@@ -150,5 +157,62 @@ describe('the phone platform the shared screens read', () => {
     render(<PageGutters>{drawn}</PageGutters>);
 
     expect(drawn).toHaveBeenCalledWith(GUTTERS);
+  });
+
+  it('leaves a row nothing of the page to cancel, the page padding nothing itself', () => {
+    const { result } = renderHook(() => useMobileAppPlatform());
+
+    expect(result.current.pagePadding).toEqual({
+      top: 0,
+      side: { base: 0, md: 0, lg: 0, tv: 0 },
+    });
+  });
+
+  it("draws what the player's link holds, the press being the control's", () => {
+    const { result } = renderHook(() => useMobileAppPlatform());
+    const { PlayLink } = result.current;
+
+    render(
+      <PlayLink id={ItemId.parse('itm_1')}>
+        <Text>Heat</Text>
+      </PlayLink>,
+    );
+
+    expect(screen.getByText('Heat')).toBeTruthy();
+  });
+
+  it('plays a film where the phone plays it, here or on the television it drives', () => {
+    const { result } = renderHook(() => useMobileAppPlatform());
+    const { PlayPress } = result.current;
+
+    render(
+      <PlayPress>
+        {(play) => <Text onPress={() => play(ItemId.parse('itm_1'))}>Play</Text>}
+      </PlayPress>,
+    );
+    screen.getByText('Play').click();
+
+    expect(SCREEN.play).toHaveBeenCalledWith('itm_1');
+  });
+
+  it("tells a title's mark from the viewer's list", () => {
+    const { result } = renderHook(() => useMobileAppPlatform());
+    const { MyList } = result.current;
+    const drawn = vi.fn(() => null);
+
+    render(<MyList id={ItemId.parse('itm_saved')}>{drawn}</MyList>);
+
+    expect(drawn).toHaveBeenCalledWith({ inList: true, toggle: SCREEN.toggle });
+  });
+
+  it('says a page is behind while another screen is on top of it', () => {
+    SCREEN.focused = false;
+    const { result } = renderHook(() => useMobileAppPlatform());
+    const { PageInFront } = result.current;
+    const drawn = vi.fn(() => null);
+
+    render(<PageInFront>{drawn}</PageInFront>);
+
+    expect(drawn).toHaveBeenCalledWith(false);
   });
 });
