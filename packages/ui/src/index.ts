@@ -2,7 +2,7 @@
 // player. The components are `@kromatv/ui/kit`.
 
 export * from './components/organisms/player';
-export { type DeviceStore, deviceStore, useDeviceStore } from './lib/device-store';
+export { type DeviceStore, deviceStore, useDeviceStore } from './lib/device/device-store';
 export {
   dispatchRemoteKey,
   type RemoteKey,
@@ -10,9 +10,9 @@ export {
   type RemoteKeyMap,
   registerTvMediaKeys,
   resolveRemoteKey,
-} from './lib/remote-keys';
-export { mediaFollowsDirectRoute, withLocalAddressSpace } from './lib/lan-reach';
-export { useForeground } from './lib/use-foreground.hook';
+} from './lib/keys/remote-keys';
+export { mediaFollowsDirectRoute, withLocalAddressSpace } from './lib/device/lan-reach';
+export { useForeground } from './lib/device/use-foreground.hook';
 export { useAccountStorage } from './services/account-storage.hook';
 export type { UseAiSuggestOptions, UseAiSuggestResult } from './services/ai-suggest.hook';
 export { useAiSuggest, useEstimatedProgress } from './services/ai-suggest.hook';

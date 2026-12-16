@@ -16,16 +16,16 @@ import { KitProvider } from './configure';
 
 import { act, type ReactElement } from 'react';
 import type { LayoutChangeEvent, LayoutRectangle } from 'react-native';
-import { webDocument, webWindow } from './lib/dom';
-import { FocusScope } from './lib/focus-scope.component';
-import { type Anchor, PageScrollContext } from './lib/reveal-contexts';
+import { webDocument, webWindow } from './lib/dom/dom';
+import { FocusScope } from './lib/focus/focus-scope.component';
+import { type Anchor, PageScrollContext } from './lib/scroll/reveal-contexts';
 import { I18nProvider } from './services/i18n';
 
 /** Whether this screen already has a focus owner, and how a test says one has
  * arrived. An app can only assert "the new screen gets to choose again" through
  * these: `autoFocus` is honoured or ignored on the strength of that one flag
  * (see lib/focus-entry), and no rendered output shows it. */
-export { useFocusEntry } from './lib/focus-entry';
+export { useFocusEntry } from './lib/focus/focus-entry';
 
 const kebab = (property: string) => property.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 

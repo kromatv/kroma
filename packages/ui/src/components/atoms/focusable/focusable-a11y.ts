@@ -1,5 +1,5 @@
-import { currentMark } from '#ui/lib/control-role';
-import { type A11yFlags, type AdjustableValue, a11yState, a11yValue } from '#ui/lib/a11y';
+import { currentMark } from '#ui/lib/a11y/control-role';
+import { type A11yFlags, type AdjustableValue, a11yState, a11yValue } from '#ui/lib/a11y/a11y';
 import type { A11yState, FocusCurrent } from './focusable-types';
 
 function claimProps(

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { hostRole } from '#ui/lib/control-role';
-import { cloneHost } from '#ui/lib/slot.component';
+import { hostRole } from '#ui/lib/a11y/control-role';
+import { cloneHost } from '#ui/lib/parts/slot.component';
 import { hostFor } from './focusable-delegate';
 import { useCoatStack } from './focusable-paint';
 import type { FocusableProps, HostAt } from './focusable-types';

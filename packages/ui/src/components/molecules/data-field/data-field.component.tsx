@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import type { TypeRole } from '#ui/core';
-import { type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
-import { partContext } from '#ui/lib/part-context';
+import { type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
+import { partContext } from '#ui/lib/parts/part-context';
 
 interface Shape {
   label: TypeRole;

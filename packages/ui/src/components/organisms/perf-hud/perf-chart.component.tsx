@@ -14,7 +14,7 @@ import { radius as cornerRadius } from '#ui/core/tokens';
 
 import { Box } from '#ui/components/atoms/box';
 import { colors, styles } from '#ui/core';
-import { CHART_FRAMES } from '#ui/lib/perf';
+import { CHART_FRAMES } from '#ui/lib/perf/perf';
 
 /** Frames slower than this missed a 60Hz budget; slower than twice it, a 30Hz one. */
 const BUDGET_MS = 1000 / 60;

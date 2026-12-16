@@ -1,8 +1,8 @@
 import type { RefObject } from 'react';
 import type { View } from 'react-native';
 import type { FocusHandle } from '#ui/components/atoms/focusable';
-import type { ControlSize } from '#ui/lib/field-shell';
-import { partContext } from '#ui/lib/part-context';
+import type { ControlSize } from '#ui/lib/field/field-shell';
+import { partContext } from '#ui/lib/parts/part-context';
 import type { CalendarWeekday } from './calendar-dates';
 import type { CalendarNames } from './calendar-names';
 import type { CalendarPage } from './calendar-page.hook';

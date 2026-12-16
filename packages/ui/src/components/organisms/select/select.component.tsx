@@ -12,7 +12,7 @@ import { Focusable, type FocusableProps } from '#ui/components/atoms/focusable';
 import { Icon } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { sv, type Variant } from '#ui/core';
-import { bySize, CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
+import { bySize, CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
 import {
   SelectContext,
   type SelectDismissReason,

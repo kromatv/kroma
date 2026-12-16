@@ -3,7 +3,7 @@ import { activeTheme, type ColorValue, color, useStyleScope } from '#ui/core';
 // need beyond their own paint comes off the context, because the scale belongs
 // to the chart and not to any one series on it.
 
-import { Path } from '#ui/lib/svg.component';
+import { Path } from '#ui/lib/host/svg.component';
 import { type ChartSeries, type ChartState, useChart } from './chart-context';
 import { areaPath, type ChartCurve, linePath } from './chart-path';
 import { type BarSpan, bandAt, barPath, px, yAt } from './chart-scale';

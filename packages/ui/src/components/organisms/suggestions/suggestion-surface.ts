@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { partsOf } from '#ui/lib/parts';
+import { partsOf } from '#ui/lib/parts/parts';
 import type { EntryMetrics } from './entry-metrics';
 import type { SuggestingField } from './suggestion-context';
 import type { KeyReason } from './suggestion-keys.hook';

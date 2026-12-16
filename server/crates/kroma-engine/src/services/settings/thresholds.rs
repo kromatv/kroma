@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 
 use crate::i18n;
 
+use super::option_labels::percents;
 use super::schema::SettingRow;
 use super::store::Settings;
 
@@ -55,6 +56,7 @@ pub(super) fn threshold_row(locale: &str, key: &'static str, value: Value) -> Se
         desc: Some(i18n::t(locale, hint, &[])),
         kind: "select",
         options: options.map(str::to_string).to_vec(),
+        option_labels: Some(percents(locale, &options)),
         value,
         applied: true,
         configured: None,
@@ -97,5 +99,26 @@ mod tests {
         assert_eq!(resume.options, ["0", "2", "5", "10", "15"]);
         assert_eq!(played.options, ["75", "80", "85", "90", "95"]);
         assert_ne!(resume.label, played.label);
+    }
+
+    #[test]
+    fn each_threshold_reads_as_a_percentage_in_the_readers_language() {
+        let resume = threshold_row("en", RESUME_THRESHOLD_KEY, json!("5"));
+        let played = threshold_row("de", PLAYED_THRESHOLD_KEY, json!("90"));
+
+        assert_eq!(
+            resume.option_labels.unwrap(),
+            ["0%", "2%", "5%", "10%", "15%"]
+        );
+        assert_eq!(
+            played.option_labels.unwrap(),
+            [
+                "75\u{a0}%",
+                "80\u{a0}%",
+                "85\u{a0}%",
+                "90\u{a0}%",
+                "95\u{a0}%"
+            ]
+        );
     }
 }

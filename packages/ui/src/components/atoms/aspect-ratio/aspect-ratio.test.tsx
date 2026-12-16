@@ -3,7 +3,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
-import { RingScope } from '#ui/lib/ring-scope.component';
+import { RingScope } from '#ui/lib/focus-ring/ring-scope.component';
 import { declared } from '#ui/testing';
 import { AspectRatio } from './aspect-ratio.component';
 

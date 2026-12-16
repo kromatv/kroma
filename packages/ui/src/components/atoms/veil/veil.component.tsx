@@ -1,4 +1,4 @@
-import { VeilLayer } from '#ui/lib/veil-layer.component';
+import { VeilLayer } from '#ui/lib/image/veil-layer.component';
 import type { VeilProps } from './veil.types';
 
 /** The darkening laid over full-screen art so what stands on it reads. */

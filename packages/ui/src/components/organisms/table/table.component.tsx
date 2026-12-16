@@ -2,9 +2,9 @@ import { type ReactNode, useMemo } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import type { ResizableStorage } from '#ui/components/organisms/resizable';
 import { useBreakpointStep, useStyleScope } from '#ui/core';
-import { MEMBER_INSET } from '#ui/lib/ring-scope';
-import { RingScope } from '#ui/lib/ring-scope.component';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { MEMBER_INSET } from '#ui/lib/focus-ring/ring-scope';
+import { RingScope } from '#ui/lib/focus-ring/ring-scope.component';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { Cell } from './table-cell.component';
 import {
   breakpointMask,

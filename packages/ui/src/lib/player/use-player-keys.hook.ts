@@ -9,10 +9,10 @@ import {
   type PlayerKeysParams,
   routeRemoteKey,
 } from '#ui/components/organisms/player/lib/player-keys';
-import { useRemoteKeys } from '#ui/lib/focus-remote.hook';
-import type { RemoteKey } from '#ui/lib/remote-keys';
-import { backThroughBackHandler, isRemoteKeyUp } from '#ui/lib/tv-remote';
-import { useMenuKeys } from '#ui/lib/use-menu-keys.hook';
+import { useRemoteKeys } from '#ui/lib/focus/focus-remote.hook';
+import type { RemoteKey } from '#ui/lib/keys/remote-keys';
+import { backThroughBackHandler, isRemoteKeyUp } from '#ui/lib/keys/tv-remote';
+import { useMenuKeys } from '#ui/lib/keys/use-menu-keys.hook';
 
 // Both the clickpad (up/down/left/right) and the touch-surface swipes
 // (swipeUp/...) map here: different gesture recognizers that never both fire.

@@ -1,6 +1,6 @@
 import type { NodeHandle } from '@kromatv/spatial-nav/react';
 import { useEffect, useRef, useState } from 'react';
-import { useFocusEntry } from '#ui/lib/focus-entry';
+import { useFocusEntry } from '#ui/lib/focus/focus-entry';
 
 /** The screen-entry half of a focusable: whether this control is the one the
  *  screen opens on, and the press that moves the ring before it acts. */

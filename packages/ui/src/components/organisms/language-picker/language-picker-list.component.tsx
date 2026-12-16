@@ -12,7 +12,7 @@ import { Flag, isFlagRegion } from '#ui/components/atoms/flag';
 import { Icon } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { ListRow } from '#ui/components/molecules/list-row';
-import type { ControlSize } from '#ui/lib/field-shell';
+import type { ControlSize } from '#ui/lib/field/field-shell';
 import { useTDefault } from '#ui/services/i18n';
 import { type LanguagePickerState, useLanguagePicker } from './language-picker-context';
 

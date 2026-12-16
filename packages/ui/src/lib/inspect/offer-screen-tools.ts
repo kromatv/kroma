@@ -1,5 +1,5 @@
 import { warnInDevelopment } from '../dev-warning';
-import { webDocument } from '../dom';
+import { webDocument } from '../dom/dom';
 import type { ScreenTool } from './screen-tools';
 
 type RegisterTool = (tool: ScreenTool) => Promise<unknown>;

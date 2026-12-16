@@ -1,7 +1,7 @@
 import { Box } from '#ui/components/atoms/box';
 import type { ToggleVariant } from '#ui/components/atoms/toggle';
-import type { ControlSize } from '#ui/lib/field-shell';
-import type { GroupOrientation } from '#ui/lib/group-shape';
+import type { ControlSize } from '#ui/lib/field/field-shell';
+import type { GroupOrientation } from '#ui/lib/parts/group-shape';
 import { ToggleGroup } from './toggle-group.component';
 
 interface FormattingProps {

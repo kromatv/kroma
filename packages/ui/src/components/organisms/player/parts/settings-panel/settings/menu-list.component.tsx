@@ -8,7 +8,7 @@ import { type StyleScope, sharedStyle, useStyleScope, useStyles } from '#ui/core
 import { Fragment } from 'react';
 import { Text } from '#ui/components/atoms/text';
 import { playerStyle } from '#ui/components/organisms/player/lib/style';
-import { FocusColumn } from '#ui/lib/focus-scope.component';
+import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 
 import { useT } from '#ui/services/i18n';
 import type { Entry } from './entries';

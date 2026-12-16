@@ -1,5 +1,5 @@
 import type { PlayerNavActions } from '#ui/components/organisms/player/hooks/use-player-nav.hook';
-import type { RemoteKey } from '#ui/lib/remote-keys';
+import type { RemoteKey } from '#ui/lib/keys/remote-keys';
 
 /** The keys {@link handleMediaKey} answers: a transport press drives the film
  *  itself, so it acts wherever the player is rather than waiting for the chrome. */

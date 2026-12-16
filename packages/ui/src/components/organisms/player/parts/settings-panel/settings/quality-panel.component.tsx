@@ -1,6 +1,6 @@
 import type { PlayerQuality } from '#ui/components/organisms/player/types';
 import { useStyles } from '#ui/core';
-import { FocusColumn } from '#ui/lib/focus-scope.component';
+import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import { panel } from './panel-style';
 import { SelectRow } from './select-row.component';
 

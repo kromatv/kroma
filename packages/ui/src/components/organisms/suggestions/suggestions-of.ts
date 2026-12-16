@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from 'react';
-import { sortParts } from '#ui/lib/parts';
-import { matchText } from '#ui/lib/text-match';
+import { sortParts } from '#ui/lib/parts/parts';
+import { matchText } from '#ui/lib/search/text-match';
 
 const MARKS = /\p{M}/gu;
 const SPACES = /\s+/g;

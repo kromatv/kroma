@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { partContext } from '#ui/lib/part-context';
+import { partContext } from '#ui/lib/parts/part-context';
 
 /** How a table meets the page: as a card of its own (`framed`), or as ruled
  * rows flush with the column of text around it (`plain`). */

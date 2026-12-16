@@ -1,5 +1,5 @@
-import { useCommandKey } from '#ui/lib/command-key';
-import { useListCursorKeys } from '#ui/lib/list-cursor-keys.hook';
+import { useCommandKey } from '#ui/lib/keys/command-key';
+import { useListCursorKeys } from '#ui/lib/keys/list-cursor-keys.hook';
 import type { CommandAction, CommandItem } from './command-list';
 import type { useActionPanel } from './use-action-panel.hook';
 import type { CommandPages } from './use-command-pages.hook';

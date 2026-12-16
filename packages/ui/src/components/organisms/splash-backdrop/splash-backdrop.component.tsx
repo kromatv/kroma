@@ -19,10 +19,10 @@ import { IMG_FADE_MS, Img } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
 import { Veil } from '#ui/components/atoms/veil';
 import { styles, WHEEL_COLORS } from '#ui/core';
-import { gradient, promote } from '#ui/lib/css';
-import { prefetchImage } from '#ui/lib/prefetch-image';
-import { safeImageUrl } from '#ui/lib/safe-image-url';
-import { GRADE, useDrift } from '#ui/lib/splash-motion.hook';
+import { gradient, promote } from '#ui/lib/style/css';
+import { prefetchImage } from '#ui/lib/image/prefetch-image';
+import { safeImageUrl } from '#ui/lib/image/safe-image-url';
+import { GRADE, useDrift } from '#ui/lib/motion/splash-motion.hook';
 
 // Ambience, not a carousel: each cover lingers, and the handover is a long
 // dissolve rather than a cut.

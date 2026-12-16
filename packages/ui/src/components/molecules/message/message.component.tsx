@@ -2,9 +2,9 @@ import { useContext, useMemo, type ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import type { ColorToken } from '#ui/core';
-import { FocusRegion } from '#ui/lib/focus-scope.component';
-import { partContext } from '#ui/lib/part-context';
-import { sortParts } from '#ui/lib/parts';
+import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
+import { partContext } from '#ui/lib/parts/part-context';
+import { sortParts } from '#ui/lib/parts/parts';
 
 /** The side of the conversation a message sits on. */
 type MessageSide = 'start' | 'end';

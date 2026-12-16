@@ -6,8 +6,8 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon } from '#ui/components/atoms/icon';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { partContext } from '#ui/lib/part-context';
-import { sortParts } from '#ui/lib/parts';
+import { partContext } from '#ui/lib/parts/part-context';
+import { sortParts } from '#ui/lib/parts/parts';
 
 /** What a section tells its trigger and its panel. */
 interface DisclosureState {

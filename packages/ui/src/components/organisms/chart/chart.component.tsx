@@ -21,8 +21,8 @@ import { Box, Row } from '#ui/components/atoms/box';
 import type { ColorValue } from '#ui/core';
 import { SERIES_COLORS } from '#ui/core/tokens';
 import { type ChangeDetails, defineControl, typed, useControl } from '#ui/lib/control';
-import { partsOf } from '#ui/lib/parts';
-import { Svg } from '#ui/lib/svg.component';
+import { partsOf } from '#ui/lib/parts/parts';
+import { Svg } from '#ui/lib/host/svg.component';
 import { ChartContext, type ChartMark, type ChartSeries, type ChartState } from './chart-context';
 import { Area, Bar, type ChartBarProps, type ChartTraceProps, Line } from './chart-marks.component';
 import {

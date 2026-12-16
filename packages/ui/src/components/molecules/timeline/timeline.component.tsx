@@ -24,8 +24,8 @@ import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 
 import { useStyles } from '#ui/core/styles';
-import { type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
-import { partContext } from '#ui/lib/part-context';
+import { type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
+import { partContext } from '#ui/lib/parts/part-context';
 
 /** What an entry is: something that happened (`event`), the state the thing is
  * in right now (`current`), or where the sequence began (`origin`). */

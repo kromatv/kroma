@@ -13,8 +13,8 @@ import {
   subtitleWindowStyle,
 } from '#ui/components/organisms/player/lib/subtitle-appearance';
 import { useStyleScope } from '#ui/core';
-import { gradient } from '#ui/lib/css';
-import { FocusColumn } from '#ui/lib/focus-scope.component';
+import { gradient } from '#ui/lib/style/css';
+import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import { useT } from '#ui/services/i18n';
 import { AppearanceRow, Choice, Meter, Seg, Swatches } from './subtitle-appearance-parts.component';
 

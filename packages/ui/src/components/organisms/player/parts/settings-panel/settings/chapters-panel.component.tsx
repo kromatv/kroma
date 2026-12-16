@@ -1,6 +1,6 @@
 import { useStyles } from '#ui/core';
-import { FocusColumn } from '#ui/lib/focus-scope.component';
-import { formatTimecode } from '#ui/lib/intl';
+import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
+import { formatTimecode } from '#ui/lib/language/intl';
 import type { StoryboardTile } from '#ui/services/storyboard.hook';
 import { currentChapterIndex } from '../../../lib/chapters';
 import type { Chapter } from '../../../types';

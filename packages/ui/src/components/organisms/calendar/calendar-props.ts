@@ -1,5 +1,5 @@
 import type { StyleProp, ViewStyle } from 'react-native';
-import type { ControlSize } from '#ui/lib/field-shell';
+import type { ControlSize } from '#ui/lib/field/field-shell';
 import type { CalendarCaption } from './calendar-context';
 import type { CalendarDetails, CalendarValueProps } from './calendar-control.hook';
 import type { CalendarWeekday } from './calendar-dates';

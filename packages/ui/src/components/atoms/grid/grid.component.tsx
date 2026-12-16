@@ -18,9 +18,9 @@ import { Children, type ReactNode, useState } from 'react';
 import type { LayoutChangeEvent, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 
-import { FocusLiftView } from '#ui/lib/focus-lift';
-import { FocusColumn, FocusRegion } from '#ui/lib/focus-scope.component';
-import { FocusLine } from '#ui/lib/focus-scroll.component';
+import { FocusLiftView } from '#ui/lib/focus/focus-lift';
+import { FocusColumn, FocusRegion } from '#ui/lib/focus/focus-scope.component';
+import { FocusLine } from '#ui/lib/scroll/focus-scroll.component';
 
 interface GridProps {
   /** The narrowest a cell may be. The grid measures itself and fits as many

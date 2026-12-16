@@ -1,4 +1,4 @@
-import { partContext } from '#ui/lib/part-context';
+import { partContext } from '#ui/lib/parts/part-context';
 
 type NavPillSize = 'sm' | 'tv';
 

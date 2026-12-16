@@ -1,5 +1,5 @@
 import { type EnclosingField, useEnclosingField } from '#ui/components/molecules/field';
-import type { ControlSize } from '#ui/lib/field-shell';
+import type { ControlSize } from '#ui/lib/field/field-shell';
 
 interface EntryOwnProps {
   label?: string;

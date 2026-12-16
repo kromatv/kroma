@@ -3,8 +3,8 @@ import { Box } from '#ui/components/atoms/box';
 import { RESUME_WINDOW } from '#ui/components/organisms/player/hooks/use-resume-notice.hook';
 import { GUTTER, scaler } from '#ui/components/organisms/player/lib/metrics';
 import { CountdownCard } from '#ui/components/organisms/player/parts/countdown-card';
-import { formatTimecode } from '#ui/lib/intl';
-import { useFadeRise } from '#ui/lib/use-fade-rise.hook';
+import { formatTimecode } from '#ui/lib/language/intl';
+import { useFadeRise } from '#ui/lib/motion/use-fade-rise.hook';
 import { useT } from '#ui/services/i18n';
 
 export interface ResumePromptProps {

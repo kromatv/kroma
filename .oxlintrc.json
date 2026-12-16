@@ -341,7 +341,7 @@
         "**/*.test.ts",
         "**/*.test.tsx",
         "**/preview/**",
-        "packages/ui/src/lib/dom.ts",
+        "packages/ui/src/lib/dom/dom.ts",
         "packages/ui/src/services/theme-audio.hook.ts",
         "packages/tv/src/shared/preview/cards.test.ts",
         "packages/tv/src/shared/preview/deeplink.test.ts"

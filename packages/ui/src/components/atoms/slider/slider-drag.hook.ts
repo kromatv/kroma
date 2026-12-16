@@ -6,9 +6,9 @@ import {
   PanResponder,
 } from 'react-native';
 import { clamp01 } from '#ui/components/atoms/progress';
-import { suppressSelection } from '#ui/lib/drag-select';
-import { panHandlers } from '#ui/lib/pan-gestures';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { suppressSelection } from '#ui/lib/pointer/drag-select';
+import { panHandlers } from '#ui/lib/pointer/pan-gestures';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import type { SliderAxis } from './slider-keys';
 import { nearestThumb, type SliderState, sameValues, valueAt, withThumbAt } from './slider-values';
 

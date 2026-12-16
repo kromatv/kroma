@@ -8,7 +8,7 @@ import { Text } from '#ui/components/atoms/text';
 
 import { tintGradient } from '#ui/components/molecules/media-card';
 
-import { stillArt } from '#ui/lib/sample-art';
+import { stillArt } from '#ui/lib/image/sample-art';
 
 import { Frost } from './frost.component';
 

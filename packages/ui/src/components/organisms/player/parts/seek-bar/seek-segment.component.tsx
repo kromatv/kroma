@@ -3,7 +3,7 @@ import { scaler } from '#ui/components/organisms/player/lib/metrics';
 import { seekBar, seekBarPaint } from '#ui/components/organisms/player/lib/style';
 import { type StyleScope, sharedStyle, style, styles, themed, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { gradient } from '#ui/lib/css';
+import { gradient } from '#ui/lib/style/css';
 
 const TRACK_GROWN = 10;
 

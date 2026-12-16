@@ -1,13 +1,13 @@
 import { Animated } from 'react-native';
-import { useLoop } from '#ui/lib/loop.hook';
-import { Path, Svg } from '#ui/lib/svg.component';
+import { useLoop } from '#ui/lib/motion/loop.hook';
+import { Path, Svg } from '#ui/lib/host/svg.component';
 import {
   KROMA_WHEEL_COLORS,
   KROMA_WHEEL_SEGMENTS,
   WHEEL_SPIN_MS,
   WHEEL_VIEWBOX,
   type WheelSpin,
-} from '#ui/lib/wheel-paths';
+} from '#ui/lib/brand/wheel-paths';
 
 interface WheelProps {
   /** Wheel diameter. */

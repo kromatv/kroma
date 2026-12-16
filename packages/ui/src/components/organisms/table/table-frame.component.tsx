@@ -3,7 +3,7 @@ import { ScrollView } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { sharedStyle, styles, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { MEMBER_INSET } from '#ui/lib/ring-scope';
+import { MEMBER_INSET } from '#ui/lib/focus-ring/ring-scope';
 import { useTableGrid } from './table-columns';
 import type { TableVariant } from './table-context';
 

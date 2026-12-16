@@ -8,5 +8,5 @@ export type {
   CropperRotateProps,
   CropperZoomProps,
 } from './cropper-tools.component';
-export type { CropRotation, CropTransform } from '#ui/lib/crop-geometry';
-export type { CropOutput } from '#ui/lib/crop-image-types';
+export type { CropRotation, CropTransform } from '#ui/lib/crop/crop-geometry';
+export type { CropOutput } from '#ui/lib/crop/crop-image-types';

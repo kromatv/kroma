@@ -3,7 +3,7 @@ import { defineRule } from '../define-rule.mjs';
 
 const PALETTE = new URL('../../../ui/src/core/tokens/colors.ts', import.meta.url);
 const RAW_SOURCES =
-  /^(?:react-native|react-native-svg|react-native-web|#ui\/lib\/svg(?:\.component)?)$/;
+  /^(?:react-native|react-native-svg|react-native-web|#ui\/lib\/host\/svg(?:\.component)?)$/;
 const COLOUR_ATTRIBUTE = /^(?:color|fill|stroke|bgcolor)$|Color$|-color$/;
 const COLOUR_KEYS = new Set(['color', 'background', 'fill', 'stroke', 'boxShadow', 'textShadow']);
 const EDGE_KEY = /^(?:border|outline)(?:Top|Right|Bottom|Left|Block|Inline)?(?:Start|End)?$/;
@@ -272,7 +272,7 @@ export default defineRule(
     description: 'Resolve a kit colour token before it reaches a value the kit does not resolve.',
     why: "A token name such as 'accent' or 'text/52' means something only to the kit: styles(), sv(), sharedStyle(), a kit component's colour prop and color() resolve it. A DOM element's style or attribute, an SVG primitive, a React Native primitive's style and a canvas paint take it verbatim, so the browser rejects it as an invalid value and paints nothing.",
     scope:
-      'Kit palette names, with or without a /NN alpha, written as a string or a static template in: the style or a colour attribute of a DOM element, an SVG primitive (#ui/lib/svg, react-native-svg) or a React Native primitive; an object typed CSSProperties; a canvas fillStyle, strokeStyle or shadowColor; an element.style colour property or setProperty call. A style object behind a const identifier or spread is followed within the file.',
+      'Kit palette names, with or without a /NN alpha, written as a string or a static template in: the style or a colour attribute of a DOM element, an SVG primitive (#ui/lib/host/svg, react-native-svg) or a React Native primitive; an object typed CSSProperties; a canvas fillStyle, strokeStyle or shadowColor; an element.style colour property or setProperty call. A style object behind a const identifier or spread is followed within the file.',
     repair:
       "Resolve the name with color() from '#ui/core/color' (`color('accent')`, `color('text/52')`), passing the active theme where the element follows it, or move the declaration into styles() or onto a kit component's colour prop. Never retype the hex: a palette change has to reach the element, and on a browser color() answers the custom property the theme repaints.",
     exceptions:

@@ -1,8 +1,8 @@
 import { Box } from '#ui/components/atoms/box';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { IconButton } from '#ui/components/atoms/icon-button';
-import { CROP_IDENTITY } from '#ui/lib/crop-geometry';
-import { CONTROL } from '#ui/lib/field-shell';
+import { CROP_IDENTITY } from '#ui/lib/crop/crop-geometry';
+import { CONTROL } from '#ui/lib/field/field-shell';
 import { useCropperPart } from './cropper-context.hook';
 
 const TOOL_GAP = 8;

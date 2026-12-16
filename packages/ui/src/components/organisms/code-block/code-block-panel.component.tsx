@@ -3,7 +3,7 @@ import { ScrollView } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { directChildren, partsOf } from '#ui/lib/parts';
+import { directChildren, partsOf } from '#ui/lib/parts/parts';
 import { useCodeBlock } from './code-block-context';
 import { Line } from './code-block-line.component';
 import { Columns, type Drawn, Wrapped } from './code-block-rows.component';

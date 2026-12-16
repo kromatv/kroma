@@ -12,7 +12,7 @@ import { IconWell, type IconWellTone, iconWellVariants } from '#ui/components/at
 import { Img } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
 import { styles, sv, useSv } from '#ui/core';
-import { matchText, textRuns } from '#ui/lib/text-match';
+import { matchText, textRuns } from '#ui/lib/search/text-match';
 import { type CommandItem, isTall, METRICS } from './command-list';
 import { Shortcut } from './command-shortcut.component';
 

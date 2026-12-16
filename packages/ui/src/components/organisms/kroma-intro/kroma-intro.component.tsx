@@ -1,4 +1,4 @@
-import { DomOnly } from '#ui/lib/dom-only.component';
+import { DomOnly } from '#ui/lib/dom/dom-only.component';
 import { KromaFilm, type KromaIntroProps } from './kroma-film.component';
 
 export type { KromaIntroProps };

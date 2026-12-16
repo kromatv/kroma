@@ -10,7 +10,7 @@ import { Box } from '#ui/components/atoms/box';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Img } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
-import { useAvatarStack } from '#ui/lib/avatar-stack';
+import { useAvatarStack } from '#ui/lib/parts/avatar-stack';
 
 const AVATAR_GRADIENTS = [
   'linear-gradient(135deg, #F4B642, #E8743B)',

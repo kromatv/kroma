@@ -3,8 +3,8 @@ import { Box } from '#ui/components/atoms/box';
 import { Field } from '#ui/components/molecules/field';
 import { InputGroup } from '#ui/components/molecules/input-group';
 import { addDays, todayIn } from '#ui/components/organisms/calendar/calendar-dates';
-import type { ControlSize } from '#ui/lib/field-shell';
-import type { SurfacePresentation } from '#ui/lib/surface-presentation.hook';
+import type { ControlSize } from '#ui/lib/field/field-shell';
+import type { SurfacePresentation } from '#ui/lib/surface/surface-presentation.hook';
 import { DatePicker } from './date-picker.component';
 
 const JANUARY_20 = `${new Date().getFullYear()}-01-20`;

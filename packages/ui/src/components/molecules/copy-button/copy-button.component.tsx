@@ -1,7 +1,7 @@
 import { Button, type ButtonSize, type ButtonVariant } from '#ui/components/atoms/button';
 import type { IconName } from '#ui/components/atoms/icon';
 import { IconButton } from '#ui/components/atoms/icon-button';
-import { type CopyState, useCopy } from '#ui/lib/use-copy.hook';
+import { type CopyState, useCopy } from '#ui/lib/dom/use-copy.hook';
 import { useTDefault } from '#ui/services/i18n';
 
 export interface CopyButtonProps {

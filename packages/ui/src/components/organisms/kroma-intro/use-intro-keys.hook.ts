@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent } from 'react';
-import { type RemoteKey, resolveRemoteKey } from '#ui/lib/remote-keys';
+import { type RemoteKey, resolveRemoteKey } from '#ui/lib/keys/remote-keys';
 
 const SKIP_KEYS: ReadonlySet<RemoteKey> = new Set<RemoteKey>(['Enter', 'Back', 'PlayPause']);
 const SKIP_NAMES: ReadonlySet<string> = new Set(['GoBack', 'BrowserBack']);

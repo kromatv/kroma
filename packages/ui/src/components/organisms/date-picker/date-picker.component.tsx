@@ -6,8 +6,8 @@ import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { Popover } from '#ui/components/organisms/popover';
 import { selectTriggerVariants } from '#ui/components/organisms/select';
-import { type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
-import type { SurfacePresentation } from '#ui/lib/surface-presentation.hook';
+import { type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
+import type { SurfacePresentation } from '#ui/lib/surface/surface-presentation.hook';
 import { useLocaleDefault, useTDefault } from '#ui/services/i18n';
 import { DatePickerContext, type DatePickerState, useDatePicker } from './date-picker-context';
 import {

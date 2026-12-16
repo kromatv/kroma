@@ -1,7 +1,7 @@
 // The player's injected stylesheet: one rule sizing the in-page <video> a browser
 // surface mounts inside the stage.
 
-import { webDocument } from '#ui/lib/dom';
+import { webDocument } from '#ui/lib/dom/dom';
 
 // The surface element is supplied by the client, so the chrome cannot style it
 // through a prop. It fills the picture box the stage lays out, which already

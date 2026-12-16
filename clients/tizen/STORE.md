@@ -150,7 +150,7 @@ country a Public Seller can ship to, so this is not optional for a first release
   - *Platform focus: follows the D-pad.* Spatial navigation is virtual, so
     `document.activeElement` used to sit on `<body>` for the whole session and
     Voice Guide had nothing to follow. On the browser shells every navigator
-    control now takes the DOM focus as the ring lands on it (`lib/focus-mirror`):
+    control now takes the DOM focus as the ring lands on it (`lib/focus/focus-mirror`):
     `focus({ preventScroll: true })` where the engine honours it, and below
     Chromium 64 (Tizen 3.0 and 4.0) a plain `focus()` with every scroller put
     back where it was. A control the browser would not focus gets

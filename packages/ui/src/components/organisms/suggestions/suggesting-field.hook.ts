@@ -1,10 +1,10 @@
 import { type ReactNode, useMemo, useState } from 'react';
-import { type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import {
   type SurfacePresentation,
   useSurfacePresentation,
-} from '#ui/lib/surface-presentation.hook';
+} from '#ui/lib/surface/surface-presentation.hook';
 import { entryMetrics } from './entry-metrics';
 import type { SuggestingField } from './suggestion-context';
 

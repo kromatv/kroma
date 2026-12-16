@@ -12,8 +12,8 @@ import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 
 import { useStyles } from '#ui/core/styles';
-import { CONTROL } from '#ui/lib/field-shell';
-import { sortParts } from '#ui/lib/parts';
+import { CONTROL } from '#ui/lib/field/field-shell';
+import { sortParts } from '#ui/lib/parts/parts';
 import {
   SelectItemContext,
   type SelectOption,

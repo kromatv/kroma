@@ -6,11 +6,11 @@ import {
   type CropTransform,
   clampTransform,
   type PixelSize,
-} from '#ui/lib/crop-geometry';
-import { cropImage } from '#ui/lib/crop-image';
-import type { CropOutput } from '#ui/lib/crop-image-types';
-import { imageSize } from '#ui/lib/image-size';
-import { safeImageUrl } from '#ui/lib/safe-image-url';
+} from '#ui/lib/crop/crop-geometry';
+import { cropImage } from '#ui/lib/crop/crop-image';
+import type { CropOutput } from '#ui/lib/crop/crop-image-types';
+import { imageSize } from '#ui/lib/image/image-size';
+import { safeImageUrl } from '#ui/lib/image/safe-image-url';
 import { CropperContext, type CropperShape, type CropperState } from './cropper-context.hook';
 import { type CropperReason, cropperControl } from './cropper-control';
 import { Frame } from './cropper-frame.component';

@@ -20,9 +20,9 @@ import {
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Frost } from '#ui/components/atoms/frost';
-import { CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
-import { MEMBER_INSET } from '#ui/lib/ring-scope';
-import { RingScope } from '#ui/lib/ring-scope.component';
+import { CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
+import { MEMBER_INSET } from '#ui/lib/focus-ring/ring-scope';
+import { RingScope } from '#ui/lib/focus-ring/ring-scope.component';
 
 interface ListGroupSlot {
   size: ControlSize;

@@ -1,8 +1,8 @@
 import { createContext, type RefObject } from 'react';
 import type { View } from 'react-native';
 import { type ChangeDetails, type ControlOf, defineControl, type ReasonOf } from '#ui/lib/control';
-import type { ControlSize } from '#ui/lib/field-shell';
-import { partContext } from '#ui/lib/part-context';
+import type { ControlSize } from '#ui/lib/field/field-shell';
+import { partContext } from '#ui/lib/parts/part-context';
 
 const navigationMenuControl = defineControl('navigation-menu', {
   state: { value: '' },

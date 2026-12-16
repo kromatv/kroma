@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { AnchorSide } from '#ui/lib/place-beside';
+import type { AnchorSide } from '#ui/lib/popup/place-beside';
 
 /** What `<Tooltip>` takes. */
 export interface TooltipProps {

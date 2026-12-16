@@ -1,7 +1,7 @@
 import { type RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { ScrollView } from 'react-native';
-import { useReducedMotion } from '#ui/lib/reduced-motion.hook';
-import type { ScrollExtent } from '#ui/lib/use-scroll-extent.hook';
+import { useReducedMotion } from '#ui/lib/motion/reduced-motion.hook';
+import type { ScrollExtent } from '#ui/lib/scroll/use-scroll-extent.hook';
 import { atEnd, endOf, settle, type Step } from './follow';
 
 interface Rows {

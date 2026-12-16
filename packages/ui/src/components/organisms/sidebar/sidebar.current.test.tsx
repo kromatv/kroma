@@ -3,7 +3,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PageScrollContext } from '#ui/lib/reveal-contexts';
+import { PageScrollContext } from '#ui/lib/scroll/reveal-contexts';
 import { layout, onScreen } from '#ui/testing';
 import { Sidebar } from './sidebar.component';
 

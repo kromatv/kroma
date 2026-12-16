@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { KitProvider } from '#ui/configure';
-import { nameComponent } from '../component-names';
+import { nameComponent } from '../parts/component-names';
 import {
   type ChangeDetails,
   type Control,

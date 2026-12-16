@@ -4,9 +4,9 @@ import { Surface, type SurfaceProps } from '#ui/components/atoms/surface';
 import { Text } from '#ui/components/atoms/text';
 import { style } from '#ui/core';
 import type { CornerValue } from '#ui/core/tokens/layout';
-import { partContext } from '#ui/lib/part-context';
-import { sortParts } from '#ui/lib/parts';
-import { RingScope } from '#ui/lib/ring-scope.component';
+import { partContext } from '#ui/lib/parts/part-context';
+import { sortParts } from '#ui/lib/parts/parts';
+import { RingScope } from '#ui/lib/focus-ring/ring-scope.component';
 
 type CardSize = 'sm' | 'md';
 

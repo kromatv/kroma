@@ -1,7 +1,10 @@
 {
   "admin.email": "이메일",
   "admin.emailDelivery": "전송 방식",
-  "admin.emailDeliveryHint": "manual: 링크를 직접 복사합니다.\nsmtp: 아래에서 설정하는 직접 운영하는 메일 서버를 사용합니다.\nrelay: kroma.tv 릴레이로, 이 서버를 릴레이에서 허용하면 이 서버가 보내는 메일을 대신 전달합니다.",
+  "admin.emailDeliveryHint": "수동: 링크를 직접 복사합니다.\nSMTP 서버: 아래에서 설정하는 직접 운영하는 메일 서버를 사용합니다.\nkroma.tv 릴레이: 이 서버를 릴레이에서 허용하면 이 서버가 보내는 메일을 대신 전달합니다.",
+  "admin.emailDeliveryManual": "수동",
+  "admin.emailDeliveryRelay": "kroma.tv 릴레이",
+  "admin.emailDeliverySmtp": "SMTP 서버",
   "admin.emailDesc": "비밀번호 재설정과 인증 링크가 사용자에게 전달되는 방식입니다. 일회용 코드는 이메일로 보내지 않으므로 사용자에게 직접 알려 주세요.",
   "admin.emailUnverified": "인증 안 됨",
   "admin.emailVerified": "인증됨",

@@ -6,7 +6,7 @@ import { IconWell } from '#ui/components/atoms/icon-well';
 import { Kbd } from '#ui/components/atoms/kbd';
 import { Text } from '#ui/components/atoms/text';
 import { Menu, type MenuTriggerBind } from '#ui/components/organisms/menu';
-import type { ControlSize } from '#ui/lib/field-shell';
+import type { ControlSize } from '#ui/lib/field/field-shell';
 import { Sidebar, type SidebarCollapsible, type SidebarSide } from './sidebar.component';
 import { NAV_MAIN, noop, Page, PROJECTS, TEAMS, USER } from './sidebar.fixtures';
 

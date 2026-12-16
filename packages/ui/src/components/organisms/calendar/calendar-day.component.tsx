@@ -5,7 +5,7 @@ import { type FocusHandle, Focusable } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
 import { type StyleDecl, svFor, useSv } from '#ui/core';
 import { typeSpec } from '#ui/core/tokens';
-import { bySize } from '#ui/lib/field-shell';
+import { bySize } from '#ui/lib/field/field-shell';
 import { type DayLook, useCalendarDays } from './calendar-context';
 
 const calendarDayVariants = svFor<{ root: StyleDecl; label: StyleDecl; hint: StyleDecl }>()({

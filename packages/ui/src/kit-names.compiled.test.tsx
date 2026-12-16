@@ -2,9 +2,9 @@
 import { record } from '@kromatv/react-audit';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { componentName } from '#ui/lib/component-names';
-import { DismissBackdrop } from '#ui/lib/dismiss-backdrop.component';
-import { ScopeCarrier } from '#ui/lib/scope-carrier.component';
+import { componentName } from '#ui/lib/parts/component-names';
+import { DismissBackdrop } from '#ui/lib/overlay/dismiss-backdrop.component';
+import { ScopeCarrier } from '#ui/lib/overlay/scope-carrier.component';
 import * as services from './index';
 import * as kit from './kit';
 

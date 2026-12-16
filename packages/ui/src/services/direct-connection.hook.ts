@@ -6,8 +6,8 @@ import {
   startDirectConnection,
 } from '@kromatv/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { lanPermission, onOnline, withLocalAddressSpace } from '../lib/lan-reach';
-import { useForeground } from '../lib/use-foreground.hook';
+import { lanPermission, onOnline, withLocalAddressSpace } from '../lib/device/lan-reach';
+import { useForeground } from '../lib/device/use-foreground.hook';
 
 /** What a shell knows about its network that the engine cannot ask itself:
  * `onNetworkChange` subscribes to the device changing networks (wifi to

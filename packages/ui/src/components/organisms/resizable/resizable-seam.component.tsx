@@ -12,9 +12,9 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { styles, sv } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { space } from '#ui/core/tokens';
-import type { GroupOrientation } from '#ui/lib/group-shape';
-import { holdCursor } from '#ui/lib/drag-cursor';
-import { useResizableKeys } from '#ui/lib/seam-keys.hook';
+import type { GroupOrientation } from '#ui/lib/parts/group-shape';
+import { holdCursor } from '#ui/lib/pointer/drag-cursor';
+import { useResizableKeys } from '#ui/lib/keys/seam-keys.hook';
 
 // Under this much movement the gesture is still a press. Deliberately tiny: a
 // seam that wants a shove before it moves reads as stuck.

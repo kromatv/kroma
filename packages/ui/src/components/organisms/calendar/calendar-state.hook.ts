@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ControlOf } from '#ui/lib/control';
-import { useDirection } from '#ui/lib/direction';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { useDirection } from '#ui/lib/language/direction';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { useLocaleDefault, useTDefault } from '#ui/services/i18n';
 import type { CalendarDays, CalendarView } from './calendar-context';
 import type { calendarControl } from './calendar-control';

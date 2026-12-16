@@ -2,10 +2,10 @@ import { type ReactNode, useMemo, useRef } from 'react';
 import type { StyleProp, View, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { type ChangeDetails, defineControl, useControl } from '#ui/lib/control';
-import { CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
-import { nameOf } from '#ui/lib/name-of';
-import { partsOf, sortParts } from '#ui/lib/parts';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
+import { nameOf } from '#ui/lib/a11y/name-of';
+import { partsOf, sortParts } from '#ui/lib/parts/parts';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import {
   Context,
   type TabEntry,
