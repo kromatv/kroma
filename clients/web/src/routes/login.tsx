@@ -5,8 +5,8 @@ import { kidsProfileAsked } from '@kromatv/core';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { LoginGate } from '#web/features/accounts/auth-gate.component';
-import { useAuth } from '#web/shared/lib/auth';
-import { safeRedirect } from '#web/shared/lib/safe-redirect';
+import { useAuth } from '#web/shared/lib/providers/auth';
+import { safeRedirect } from '#web/shared/lib/navigation/safe-redirect';
 
 export const Route = createFileRoute('/login')({
   validateSearch: (s: Record<string, unknown>): { redirect?: string } => ({

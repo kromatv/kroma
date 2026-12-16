@@ -33,7 +33,7 @@ import {
   modalPanel,
 } from '#web/features/catalog/rematch/modal-shell';
 import { RematchResults } from '#web/features/catalog/rematch/rematch-results.component';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 import { MODAL_SCRIM } from '#web/shared/ui';
 
 type Kind = 'movie' | 'show';

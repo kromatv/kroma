@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const auth = vi.hoisted(() => ({ client: { accounts: { config: vi.fn() } } }));
 
-vi.mock('#web/shared/lib/auth', () => ({ useAuth: () => auth }));
+vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => auth }));
 
 import { useServerOwner } from './use-server-owner.hook';
 

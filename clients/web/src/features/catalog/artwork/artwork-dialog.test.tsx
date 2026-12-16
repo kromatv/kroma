@@ -16,7 +16,7 @@ const art = vi.hoisted(() => ({
   reset: vi.fn(),
 }));
 
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({
     client: {
       media: {

@@ -2,7 +2,7 @@
 import { cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type AdminModule, UninstallConflictError } from '@kromatv/admin';
-import type { CommandActionDef } from '#web/shared/lib/command-menu';
+import type { CommandActionDef } from '#web/shared/lib/commands/command-menu';
 import { useModuleActions } from './use-module-actions.hook';
 
 const mocks = vi.hoisted(() => ({
@@ -32,10 +32,10 @@ vi.mock('@tanstack/react-query', async (original) => ({
 vi.mock('#web/modules/module-host-provider.component', () => ({
   useRefreshModules: () => mocks.refresh,
 }));
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({ user: { permissions: ['settings.manage'] } }),
 }));
-vi.mock('#web/shared/lib/web-runtime', () => ({
+vi.mock('#web/shared/lib/providers/web-runtime', () => ({
   useWebRuntime: () => ({ moduleApi: mocks.moduleApi }),
 }));
 

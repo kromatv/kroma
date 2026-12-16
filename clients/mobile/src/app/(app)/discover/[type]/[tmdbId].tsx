@@ -2,14 +2,16 @@ import { hasPermission } from '@kromatv/client/accounts';
 import { type DiscoverDetail, TmdbKind, tmdbKindOf } from '@kromatv/client/discovery';
 import { formatRuntime, sizedImageUrl } from '@kromatv/core';
 import { useAskForTitle } from '@kromatv/core/react';
-import { Box, Button, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, styles, useStyles } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { DiscoverEpisodes } from '#mobile/components/discover-episodes.component';
 import { TrailerButton } from '#mobile/components/trailer-button.component';
-import { CastRail, DetailHero } from '#mobile/components/detail.component';
+import { CastRail } from '#mobile/components/detail.component';
+import { DetailHero } from '#mobile/components/detail-hero.component';
+import { HeroMeta } from '#mobile/components/hero-meta.component';
 import {
   ErrorBanner,
   ErrorView,
@@ -17,13 +19,12 @@ import {
   Loading,
   SectionTitle,
 } from '#mobile/components/ui';
+import { heroArtWidth } from '#mobile/lib/hero-height';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters } from '#mobile/lib/layout';
 import { routeParam } from '#mobile/lib/nav';
 import { useClient, useSession } from '#mobile/lib/session';
-import { spacing, type } from '#mobile/lib/theme';
-
-const HERO_W = 1280;
+import { spacing } from '#mobile/lib/theme';
 
 function AskAction({ detail }: Readonly<{ detail: DiscoverDetail }>) {
   const t = useT();
@@ -60,7 +61,7 @@ function DiscoverScreen({ kind, tmdbId }: Readonly<{ kind: TmdbKind; tmdbId: num
   const t = useT();
   const client = useClient();
   const { user } = useSession();
-  const { width } = useWindowDimensions();
+  const frame = useWindowDimensions();
   const gutters = useGutters();
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => {
@@ -103,7 +104,7 @@ function DiscoverScreen({ kind, tmdbId }: Readonly<{ kind: TmdbKind; tmdbId: num
         scrollY={scrollY}
         art={sizedImageUrl(
           client.media.artwork.resolve(detail.backdropUrl ?? detail.posterUrl),
-          Math.min(HERO_W, width),
+          heroArtWidth(frame),
         )}
         seed={String(detail.tmdbId)}
         title={detail.title}
@@ -132,21 +133,10 @@ function DiscoverScreen({ kind, tmdbId }: Readonly<{ kind: TmdbKind; tmdbId: num
 }
 
 function DiscoverMeta({ detail, span }: Readonly<{ detail: DiscoverDetail; span: string }>) {
-  const s = useStyles(sDefinition);
-
-  return (
-    <>
-      {detail.year ? <Text style={s.metaText}>{detail.year}</Text> : null}
-      {span ? <Text style={s.metaText}>{span}</Text> : null}
-      {detail.genres[0] ? <Text style={s.metaText}>{detail.genres[0]}</Text> : null}
-      {detail.rating ? <Text style={s.rating}>★ {detail.rating.toFixed(1)}</Text> : null}
-    </>
-  );
+  return <HeroMeta facts={[detail.year, span, detail.genres[0]]} rating={detail.rating} />;
 }
 
 const sDefinition = styles({
   screen: { flex: true, bg: 'bg' },
   body: { gap: spacing.md, pt: spacing.md },
-  metaText: { ...type.caption, color: 'text', fontWeight: '600' },
-  rating: { ...type.caption, color: 'accentText', fontWeight: '700' },
 });

@@ -5,8 +5,8 @@ import { Badge, Button, Checkbox, Divider, Row, Text } from '@kromatv/ui/kit';
 import { EpisodeList } from '#web/features/requests/missing-episodes.component';
 import { epKey, isFollowed, type MissingGroup } from '#web/features/requests/missing-model';
 import type { GroupAction } from '#web/features/requests/use-missing-actions.hook';
-import { RequestCard } from '#web/shared/ui/request-card.component';
-import { RouteLink } from '#web/shared/ui/route-link.component';
+import { RequestCard } from '#web/shared/ui/requests/request-card.component';
+import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
 const GROUP_ACTION = {
   search: { icon: 'search', key: 'requests.searchNow', started: 'requests.searchStarted' },

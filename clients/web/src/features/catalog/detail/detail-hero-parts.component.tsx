@@ -15,7 +15,7 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { Link } from '@tanstack/react-router';
-import { useFocusRing } from '#web/shared/lib/use-focus-ring.hook';
+import { useFocusRing } from '#web/shared/lib/style/use-focus-ring.hook';
 
 const FIELD_GAP_X = { base: 24, md: 44 } as const;
 const sDefinition = styles({

@@ -15,7 +15,7 @@ import {
 } from '@kromatv/ui';
 import { formatTimecode } from '@kromatv/ui/intl';
 import { Box, Row, styles, Text, useStyles } from '@kromatv/ui/kit';
-import { useStoryboard } from '#web/shared/lib/use-storyboard.hook';
+import { useStoryboard } from '#web/shared/lib/playback/use-storyboard.hook';
 import { TransportButton } from './transport-button.component';
 import { type CastScrub, useCastScrub } from './use-cast-scrub.hook';
 

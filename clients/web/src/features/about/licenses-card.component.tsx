@@ -12,7 +12,7 @@ import { LicenseDrawer } from '#web/features/about/license-drawer.component';
 import { LicenseKindFilter } from '#web/features/about/license-kind-filter.component';
 import { LicenseRow } from '#web/features/about/license-row.component';
 import { SearchField } from '#web/shared/ui/search-field.component';
-import { SettingCard } from '#web/shared/ui/setting-card.component';
+import { SettingCard } from '#web/shared/ui/page/setting-card.component';
 import { useShippedPackages } from '#web/features/about/use-shipped-packages.hook';
 
 const SHOWN_AT_FIRST = 50;

@@ -3,9 +3,9 @@ import { posterColors } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, classes, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { Image } from '#web/shared/ui';
-import type { PosterAction } from '#web/shared/ui/poster-action-bar.component';
-import { PosterTile } from '#web/shared/ui/poster-tile.component';
-import { RouteLink } from '#web/shared/ui/route-link.component';
+import type { PosterAction } from '#web/shared/ui/posters/poster-action-bar.component';
+import { PosterTile } from '#web/shared/ui/posters/poster-tile.component';
+import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
 const NO_ACTIONS: readonly PosterAction[] = [];
 

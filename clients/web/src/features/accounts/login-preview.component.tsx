@@ -2,8 +2,8 @@ import type { SignInPreviewProps } from '@kromatv/admin';
 import { signInLayout } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, Button, Field } from '@kromatv/ui/kit';
-import { OrRule } from '#web/shared/ui/or-rule.component';
-import { PressButtons } from '#web/shared/ui/press-buttons.component';
+import { OrRule } from '#web/shared/ui/accounts/or-rule.component';
+import { PressButtons } from '#web/shared/ui/accounts/press-buttons.component';
 
 const still = () => undefined;
 

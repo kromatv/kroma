@@ -15,11 +15,11 @@ import { createFileRoute, redirect } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { BrowseBar } from '#web/features/catalog/browse/browse-bar.component';
 import { type CatalogEntry, CatalogGrid } from '#web/features/catalog/cards.component';
-import { isAuthed } from '#web/shared/lib/api';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { isAuthed } from '#web/shared/lib/connection/api';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 import { PageFrame, SkeletonRow } from '#web/shared/ui';
-import { RouteLink } from '#web/shared/ui/route-link.component';
+import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
 interface GenreSearch {
   sort?: SortMode;

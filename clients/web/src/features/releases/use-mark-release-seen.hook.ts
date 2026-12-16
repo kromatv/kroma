@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 export function useMarkReleaseSeen(unseen: string | null): void {
   const webRuntime = useWebRuntime();

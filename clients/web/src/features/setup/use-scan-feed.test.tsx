@@ -22,14 +22,14 @@ vi.mock('@kromatv/client/events', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kromatv/client/events')>()),
   KromaEvents: FakeEvents,
 }));
-vi.mock('#web/shared/lib/api', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('#web/shared/lib/api')>()),
+vi.mock('#web/shared/lib/connection/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#web/shared/lib/connection/api')>()),
   apiBase: () => SERVER,
 }));
-vi.mock('#web/shared/lib/auth', () => ({ useAuth: () => ({ user: session.user }) }));
-vi.mock('#web/shared/lib/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/web-runtime.fixture');
+vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => ({ user: session.user }) }));
+vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
+  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
+  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
   const runtime = createWebTestRuntime(client);
   return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };
 });

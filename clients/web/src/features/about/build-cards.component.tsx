@@ -3,8 +3,8 @@ import { useLocale, useT } from '@kromatv/ui';
 import { ListRow, Text } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { appFacts, type Fact, serverFacts } from '#web/features/about/build-facts';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
-import { SettingCard } from '#web/shared/ui/setting-card.component';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
+import { SettingCard } from '#web/shared/ui/page/setting-card.component';
 
 function Facts({ facts }: Readonly<{ facts: readonly Fact[] }>) {
   return (

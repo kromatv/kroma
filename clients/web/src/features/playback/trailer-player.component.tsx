@@ -15,7 +15,7 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { useClipController } from '#web/features/playback/use-clip-controller.hook';
-import { useKromaClient } from '#web/shared/lib/web-runtime';
+import { useKromaClient } from '#web/shared/lib/providers/web-runtime';
 
 const sDefinition = styles({ frost: backdropBlur(4), inheritCorner: { borderRadius: 'inherit' } });
 

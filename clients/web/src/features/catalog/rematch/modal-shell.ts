@@ -5,7 +5,7 @@ import {
   sharedStyle,
   styles,
 } from '@kromatv/ui/kit';
-import { SCRIM_Z } from '#web/shared/ui/page';
+import { SCRIM_Z } from '#web/shared/ui/page/page';
 
 const sDefinition = styles({
   layer: {

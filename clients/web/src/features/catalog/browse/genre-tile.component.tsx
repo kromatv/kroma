@@ -28,8 +28,8 @@ import {
 } from '@kromatv/ui/kit';
 import { View, type ViewStyle } from 'react-native';
 
-import { wash } from '#web/shared/lib/art-styles';
-import { RouteLink } from '#web/shared/ui/route-link.component';
+import { wash } from '#web/shared/lib/style/art-styles';
+import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
 const genreTile = svFor<{ root: StyleDecl; frame: StyleDecl; art: StyleDecl }>()({
   slots: {

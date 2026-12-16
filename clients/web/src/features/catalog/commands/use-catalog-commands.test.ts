@@ -2,7 +2,7 @@
 import type { ModuleNav } from '@kromatv/module-sdk';
 import { cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { forgetCommands, listedCommands } from '#web/shared/lib/command-menu.fixture';
+import { forgetCommands, listedCommands } from '#web/shared/lib/commands/command-menu.fixture';
 import { CATALOG_NAV } from './catalog-nav';
 import { useCatalogCommands } from './use-catalog-commands.hook';
 
@@ -11,9 +11,11 @@ vi.mock('@kromatv/ui', () => ({ useT: () => (key: string) => key }));
 vi.mock('#web/modules/module-host-provider.component', () => ({
   useModuleNav: () => mocks.modulePages,
 }));
-vi.mock('#web/shared/lib/use-kids-session.hook', () => ({ useKidsSession: () => mocks.kids }));
-vi.mock('#web/shared/lib/command-menu', async () => ({
-  useCommands: (await import('#web/shared/lib/command-menu.fixture')).useFakeCommands,
+vi.mock('#web/shared/lib/providers/use-kids-session.hook', () => ({
+  useKidsSession: () => mocks.kids,
+}));
+vi.mock('#web/shared/lib/commands/command-menu', async () => ({
+  useCommands: (await import('#web/shared/lib/commands/command-menu.fixture')).useFakeCommands,
 }));
 
 const at = (to: string) => listedCommands().find((command) => command.to === to);

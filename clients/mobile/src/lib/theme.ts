@@ -89,6 +89,12 @@ export function shades(scope: StyleScope): { transparent: string; mid: string; f
   };
 }
 
+/** The active ground at `alpha`, for a fade whose stops fall between
+ *  {@link shades}' three. Call it during render. */
+export function groundAt(scope: StyleScope, alpha: number): string {
+  return groundShade(alpha, activeTheme(scope.theme));
+}
+
 export const colors = {
   bg: kit.bg,
   surface: kit.surface1,

@@ -24,7 +24,7 @@ import { type ErrorComponentProps, useRouter, useRouterState } from '@tanstack/r
 import { useCallback, useState } from 'react';
 import { useLater } from '#web/shared/lib/use-later.hook';
 import { PAGE_RADIAL } from '#web/shared/ui';
-import { RouteLink } from '#web/shared/ui/route-link.component';
+import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
 type Kind = 'notFound' | 'unauthorized' | 'forbidden' | 'server';
 

@@ -5,11 +5,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { c } from '#web/shared/lib/queries.fixture';
+import { c } from '#web/shared/lib/catalog/queries.fixture';
 
-vi.mock('#web/shared/lib/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/web-runtime.fixture');
+vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
+  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
+  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
   const runtime = createWebTestRuntime(c);
   return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };
 });

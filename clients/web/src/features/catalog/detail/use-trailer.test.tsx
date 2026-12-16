@@ -6,8 +6,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { WebRuntimeProvider } from '#web/shared/lib/web-runtime';
-import { createWebTestRuntime } from '#web/shared/lib/web-runtime.fixture';
+import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
+import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 import { useTrailer } from './use-trailer.hook';
 
 const navigate = vi.hoisted(() => vi.fn());

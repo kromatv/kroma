@@ -8,7 +8,7 @@ import type { SearchScope } from './discover-search';
 let permissions: string[] = [];
 const searched = vi.fn();
 
-vi.mock('#web/shared/lib/auth', () => ({ useAuth: () => ({ user: { permissions } }) }));
+vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => ({ user: { permissions } }) }));
 vi.mock('#web/features/requests/use-discover-search.hook', () => ({
   useDiscoverSearch: (query: string, type: string) => {
     searched(query, type);

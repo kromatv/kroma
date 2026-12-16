@@ -15,6 +15,20 @@ import { useGutters, usePageWidth } from '#mobile/lib/layout';
 import { useClient } from '#mobile/lib/session';
 import { spacing, type } from '#mobile/lib/theme';
 
+function MyListHeading({ count }: Readonly<{ count: number }>) {
+  const s = useStyles(sDefinition);
+  const t = useT();
+
+  return (
+    <Box style={s.heading}>
+      <Text accessibilityRole="header" style={s.title}>
+        {t('nav.myList')}
+      </Text>
+      {count > 0 ? <Text style={s.count}>{t('content.titleCount', { count })}</Text> : null}
+    </Box>
+  );
+}
+
 export default function MyList() {
   const s = useStyles(sDefinition);
 
@@ -64,11 +78,7 @@ export default function MyList() {
 
   const header = (
     <Box style={[{ paddingTop: insets.top + spacing.sm }, gutters.style]}>
-      <Box style={s.titleRow}>
-        <Text style={s.title}>{t('nav.myList')}</Text>
-        <Text style={s.count}>{cards.length}</Text>
-      </Box>
-      <Box style={{ height: spacing.sm }} />
+      <MyListHeading count={cards.length} />
     </Box>
   );
 
@@ -81,8 +91,8 @@ export default function MyList() {
         empty={
           <EmptyState
             icon={<Icon name="bookmark" size={34} thickness={1.8} color="textMuted" />}
-            title={t('nav.myList')}
-            hint={t('content.myListEmpty')}
+            title={t('content.myListEmpty')}
+            hint={t('content.myListEmptyHint')}
           />
         }
         refreshing={ids.isRefetching}
@@ -94,7 +104,7 @@ export default function MyList() {
 
 const sDefinition = styles({
   screen: { flex: true, bg: 'bg' },
-  titleRow: { row: true, align: 'baseline', gap: 10, mb: spacing.sm },
+  heading: { gap: 2, mb: spacing.md },
   title: { ...type.display, fontSize: textRoles.heading.size },
-  count: { ...type.caption },
+  count: { ...type.caption, color: 'textMuted', fontVariant: ['tabular-nums'] },
 });

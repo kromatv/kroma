@@ -3,9 +3,9 @@ import { useT } from '@kromatv/ui';
 import { Button, Logo, PageHeader } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { copyText } from '#web/shared/lib/copy-text';
-import { clientStamp, serverStamp, versionReport } from '#web/shared/lib/version-stamp';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { copyText } from '#web/shared/lib/device/copy-text';
+import { clientStamp, serverStamp, versionReport } from '#web/shared/lib/device/version-stamp';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { OutsideLink } from '#web/shared/ui/outside-link.component';
 
 const SITE = 'https://kroma.tv';

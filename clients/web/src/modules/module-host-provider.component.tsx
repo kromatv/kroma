@@ -16,7 +16,7 @@ import { useModuleHost } from '#web/modules/host.hook';
 import { watchHotModules } from '#web/modules/hot-swap';
 import { createModuleRuntime } from '#web/modules/registry';
 import { modulesQuery } from '#web/modules/remotes';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 const NO_CONTRIBUTIONS: ModuleContributions = { nav: [], routes: [], panels: [] };
 

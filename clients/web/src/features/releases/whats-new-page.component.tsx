@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { ReleaseArticle } from '#web/features/releases/release-article.component';
 import { useMarkReleaseSeen } from '#web/features/releases/use-mark-release-seen.hook';
 import { VersionList } from '#web/features/releases/version-list.component';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 import { PageFrame } from '#web/shared/ui';
 

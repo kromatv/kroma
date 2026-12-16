@@ -6,7 +6,7 @@ import { SetupRail, useStepPosition } from '#web/features/setup/setup-rail.compo
 import { SetupStage } from '#web/features/setup/setup-stage.component';
 import { canSkip, type SetupStart, type SetupStep } from '#web/features/setup/setup-steps';
 import { useWallPosters } from '#web/features/setup/use-wall-posters.hook';
-import { PosterWall } from '#web/shared/ui/poster-wall.component';
+import { PosterWall } from '#web/shared/ui/posters/poster-wall.component';
 
 const CARD = 540;
 const RAIL = 248;

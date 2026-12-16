@@ -19,8 +19,8 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { useWindowDimensions } from 'react-native';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
-import { castPicker } from '#web/shared/ui/cast-picker.component';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
+import { castPicker } from '#web/shared/ui/cast/cast-picker.component';
 import { CastRemote } from './cast-remote.component';
 import { secondLine } from './second-line';
 import { TransportButton } from './transport-button.component';

@@ -7,9 +7,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const moduleApi = vi.hoisted(() => ({ installById: vi.fn(), uninstallModule: vi.fn() }));
 
-vi.mock('#web/shared/lib/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/web-runtime.fixture');
+vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
+  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
+  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
   const owned = createWebTestRuntime({});
   const runtime = { ...owned, moduleApi: { ...owned.moduleApi, ...moduleApi } };
   return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };

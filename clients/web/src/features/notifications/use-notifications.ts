@@ -1,4 +1,4 @@
-import { useKromaClient, useWebRuntime } from '#web/shared/lib/web-runtime';
+import { useKromaClient, useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 // The server addresses `notification.created` / `notification.read` to the
 // recipient: a socket only ever receives its own account's, so nothing that
 // arrives here needs filtering.
@@ -7,7 +7,7 @@ import { KromaEvents } from '@kromatv/client/events';
 import type { NotificationId, NotificationsView } from '@kromatv/client/notifications';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
-import { apiBase } from '#web/shared/lib/api';
+import { apiBase } from '#web/shared/lib/connection/api';
 
 /** Subscribe to notification pushes and keep the cached inbox + badge in sync. */
 export function useNotificationStream(): void {

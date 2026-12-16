@@ -5,8 +5,8 @@ import { Badge, Sidebar } from '@kromatv/ui/kit';
 import { ADMIN_HOME, type AdminNavSection, adminNavSections } from '@kromatv/admin';
 import { usePoll } from '#web/features/admin/hooks';
 import { useModuleNavAll } from '#web/modules/module-host-provider.component';
-import { useAuth } from '#web/shared/lib/auth';
-import { NavItem } from '#web/shared/ui/nav-item.component';
+import { useAuth } from '#web/shared/lib/providers/auth';
+import { NavItem } from '#web/shared/ui/navigation/nav-item.component';
 
 const UPDATES = '/admin/updates';
 

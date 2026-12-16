@@ -2,7 +2,7 @@ import type { ItemId } from '@kromatv/client/media';
 import { decodableVideoCodecs, type EngineDecision, streamRefusal } from '@kromatv/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StreamFailure } from '#web/features/playback/stream-failure';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 interface ProbeInput {
   itemId: ItemId;

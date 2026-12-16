@@ -9,7 +9,7 @@ import {
   type HomeEntry,
 } from '#web/features/catalog/home/entries';
 import { type Carousel, HOLD_MS } from '#web/features/catalog/home/use-carousel.hook';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 import { Image } from '#web/shared/ui';
 
 const THUMB_W = 132;

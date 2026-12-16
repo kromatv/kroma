@@ -13,10 +13,10 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { RegisterFields, type RegisterValues } from '#web/features/accounts/auth-fields.component';
 import { Spinner } from '#web/features/accounts/auth-gate.component';
-import { ProviderButton } from '#web/shared/ui/provider-button.component';
+import { ProviderButton } from '#web/shared/ui/accounts/provider-button.component';
 import { PublicScreen } from '#web/features/accounts/public-screen.component';
-import { useAuth } from '#web/shared/lib/auth';
-import { useAuthFlows } from '#web/shared/lib/use-auth-flows.hook';
+import { useAuth } from '#web/shared/lib/providers/auth';
+import { useAuthFlows } from '#web/shared/lib/accounts/use-auth-flows.hook';
 
 // Public invitation acceptance page. An admin (with `users.manage`) shares
 // `/join?invite=TOKEN`; the invitee creates their account here. The global

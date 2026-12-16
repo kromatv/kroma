@@ -1,9 +1,9 @@
 import { ItemId } from '@kromatv/client/media';
 import { afterEach, expect, it, vi } from 'vitest';
-import { createWebTestRuntime } from '#web/shared/lib/web-runtime.fixture';
+import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 
-vi.mock('#web/shared/lib/api', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('#web/shared/lib/api')>()),
+vi.mock('#web/shared/lib/connection/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#web/shared/lib/connection/api')>()),
   isAuthed: () => true,
 }));
 

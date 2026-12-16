@@ -1,4 +1,4 @@
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 // The unified season section: one switcher over ALL seasons; the selected
 // season renders its owned, playable episodes (with watched/progress) and its
 // gaps as tickable rows, so a partially-owned show plays what it has and asks
@@ -17,9 +17,9 @@ import { RequestBar, SeasonAsk } from '#web/features/catalog/detail/request-bar.
 import { SeasonAbout } from '#web/features/catalog/detail/season-about.component';
 import { SeasonRequestCard } from '#web/features/catalog/detail/season-card.component';
 import { SeasonSwitcher } from '#web/features/catalog/detail/season-switcher.component';
-import { EPISODES_ANCHOR } from '#web/shared/lib/show-search';
+import { EPISODES_ANCHOR } from '#web/shared/lib/catalog/show-search';
 
-import type { TitleSeason } from '#web/shared/lib/title-seasons';
+import type { TitleSeason } from '#web/shared/lib/catalog/title-seasons';
 
 // The page gutter is a fluid CSS custom property and `overflow-x` names one
 // axis, so both stay plain elements around kit content.

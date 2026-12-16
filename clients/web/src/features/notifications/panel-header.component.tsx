@@ -21,7 +21,7 @@ import {
   type NotificationFilter,
   useUnreadCount,
 } from '#web/features/notifications/use-notifications';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 /** The drawer's fixed half: what the panel is, what it is showing, and the
  * things that act on the whole of it. */

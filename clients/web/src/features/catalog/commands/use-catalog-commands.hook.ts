@@ -2,8 +2,8 @@ import { useT } from '@kromatv/ui';
 import { CATALOG_NAV } from '#web/features/catalog/commands/catalog-nav';
 import { useModuleNav } from '#web/modules/module-host-provider.component';
 import { modulePageCommand } from '#web/modules/module-page-command';
-import { useCommands } from '#web/shared/lib/command-menu';
-import { useKidsSession } from '#web/shared/lib/use-kids-session.hook';
+import { useCommands } from '#web/shared/lib/commands/command-menu';
+import { useKidsSession } from '#web/shared/lib/providers/use-kids-session.hook';
 
 /** The catalogue's pages in the command menu, the same ones its sidebar draws. */
 export function useCatalogCommands(): void {

@@ -6,7 +6,7 @@ import type { ItemId } from '@kromatv/client/media';
 import { useAiSuggest, useEstimatedProgress, useT } from '@kromatv/ui';
 import { Box, classes, ProgressRing, Row, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { SectionPoster } from '#web/features/catalog/cards.component';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 import { PosterRail, page } from '#web/shared/ui';
 
 // The page gutter is a fluid CSS custom property, which no style number can

@@ -12,9 +12,9 @@ import {
   switchRow,
 } from '#web/features/accounts/preference-commands';
 import { useLanguagePreferences } from '#web/features/accounts/use-language-preferences.hook';
-import { useBlurPreference } from '#web/shared/lib/blur-pref';
-import { type CommandDef, useCommands } from '#web/shared/lib/command-menu';
-import { useKidsSession } from '#web/shared/lib/use-kids-session.hook';
+import { useBlurPreference } from '#web/shared/lib/settings/blur-pref';
+import { type CommandDef, useCommands } from '#web/shared/lib/commands/command-menu';
+import { useKidsSession } from '#web/shared/lib/providers/use-kids-session.hook';
 
 interface Asked {
   t: Translate;

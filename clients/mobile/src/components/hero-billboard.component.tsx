@@ -1,7 +1,7 @@
+import type { SubjectId } from '@kromatv/client/media';
 import { sizedImageUrl } from '@kromatv/core';
 import {
   AgeRating,
-  ArtScrim,
   Box,
   Button,
   Icon,
@@ -13,171 +13,207 @@ import {
 } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { billboardFrame } from '#mobile/lib/billboard-frame';
 import { featuredAgeRating, featuredMetaLine } from '#mobile/lib/featured';
-import type { HomeEntry } from '#mobile/lib/home-sections';
+import { entryId, entryRoute, entryTitle, type HomeEntry } from '#mobile/lib/home-sections';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters, useIsWide, usePageWidth } from '#mobile/lib/layout';
 import { useMyList } from '#mobile/lib/my-list.hook';
 import { usePlay } from '#mobile/lib/play.hook';
 import { useClient } from '#mobile/lib/session';
 import { radius, spacing, type } from '#mobile/lib/theme';
+import { ArtFade } from './art-fade.component';
 import { FadeImage } from './fade-image.component';
 
-const HEIGHT_SHARE = 0.6;
-const BACKDROP_RATIO = 0.56;
-const POSTER_RATIO = 1.42;
-const LANDSCAPE_MAX_W = 1080;
-const POSTER_MAX_W = 480;
+const FADE_LEAD = 72;
+const TITLE_SIZE = textRoles.subheadingTv.size;
+const TITLE_LEADING = 1.15;
 
-/** The title a home opens on. `note` is the line over its title saying why it
- *  is there, left out when the server gave none. */
-export function HeroBillboard({
-  entry,
-  progress,
-  note,
-}: Readonly<{ entry: HomeEntry; progress?: number | null; note?: string | null }>) {
-  const s = useStyles(sDefinition);
-
-  const t = useT();
+function useBillboardArt(entry: HomeEntry) {
   const client = useClient();
-  const router = useRouter();
-  const { play: playNow } = usePlay();
-  const width = usePageWidth();
+  const page = usePageWidth();
   const { height } = useWindowDimensions();
-  const wideWindow = useIsWide();
+  const wide = useIsWide();
   const gutters = useGutters();
-
+  const { artwork } = client.media;
   const media = entry.type === 'movie' ? entry.item : entry.show;
-  const id = media.id;
-  const title = media.metadata?.title ?? media.title;
-  const detailRoute = entry.type === 'movie' ? `/item/${id}` : `/show/${id}`;
+  const backdrop = artwork.backdropFor(media);
   const poster =
-    entry.type === 'movie'
-      ? client.media.artwork.posterFor(entry.item)
-      : client.media.artwork.showPosterFor(entry.show);
-  const backdrop = client.media.artwork.backdropFor(media);
-  const landscape = backdrop !== null || wideWindow || width > height;
-  const art = landscape
-    ? (sizedImageUrl(backdrop, 1600) ?? sizedImageUrl(poster, 1600))
-    : sizedImageUrl(poster, 780);
+    entry.type === 'movie' ? artwork.posterFor(entry.item) : artwork.showPosterFor(entry.show);
+  const frame = billboardFrame({
+    room: page - gutters.left - gutters.right,
+    page,
+    windowHeight: height,
+    wide,
+    hasBackdrop: backdrop !== null,
+  });
+  const uri =
+    frame.art === 'backdrop' ? sizedImageUrl(backdrop ?? poster, 1600) : sizedImageUrl(poster, 780);
+  return { ...frame, uri };
+}
 
-  const { inList, toggle: toggleList } = useMyList(id);
-
-  const play = () => {
-    // A movie plays (here or on the TV being driven); a show has no single file,
-    // so it opens its page and the viewer picks the episode.
-    if (entry.type === 'movie') {
-      void playNow(entry.item.id);
-    } else {
-      router.push(detailRoute);
-    }
-  };
-
-  const w = Math.min(
-    width - gutters.left - gutters.right,
-    landscape ? LANDSCAPE_MAX_W : POSTER_MAX_W,
-  );
-  const h = Math.min(
-    Math.round(w * (landscape ? BACKDROP_RATIO : POSTER_RATIO)),
-    Math.round(height * HEIGHT_SHARE),
-  );
-  const meta = featuredMetaLine(t, entry);
-  const ageRating = featuredAgeRating(entry);
+function ListToggle({ id }: Readonly<{ id: SubjectId }>) {
+  const s = useStyles(sDefinition);
+  const t = useT();
+  const { inList, toggle } = useMyList(id);
+  const label = inList ? t('content.inList') : t('nav.myList');
 
   return (
-    <Box style={[s.wrap, { width: w, height: h }]}>
-      <Pressable onPress={() => router.push(detailRoute)} style={StyleSheet.absoluteFill}>
-        <FadeImage uri={art} seed={id} radius={radius.xl} style={StyleSheet.absoluteFill} />
-        <ArtScrim variant="deep" radius={radius.xl} />
-      </Pressable>
-      <Box style={s.content} pointerEvents="box-none">
-        {note ? (
-          <Text lines={1} style={s.note}>
-            {note}
-          </Text>
-        ) : null}
-        <Text lines={2} style={s.title}>
-          {title}
-        </Text>
-        <Box style={s.facts}>
-          <AgeRating rating={ageRating} tone="art" />
-          {meta ? (
-            <Text lines={1} style={s.meta}>
-              {meta}
-            </Text>
-          ) : null}
-        </Box>
-        <Box style={s.buttons}>
-          <Button
-            icon="player-play-filled"
-            label={progress ? t('player.resume') : t('player.play')}
-            style={s.play}
-            onPress={play}
-          />
-          <Pressable
-            onPress={toggleList}
-            style={({ pressed }) => [s.listAction, pressed && s.listActionPressed]}
-            accessibilityRole="button"
-            accessibilityState={{ selected: inList }}
-            accessibilityLabel={inList ? t('content.inList') : t('nav.myList')}
-          >
-            <Icon
-              name={inList ? 'bookmark-filled' : 'bookmark'}
-              size={24}
-              thickness={2.2}
-              color={inList ? 'accentText' : 'white'}
-            />
-            <Text lines={1} style={[s.listLabel, inList && s.listLabelActive]}>
-              {inList ? t('content.inList') : t('nav.myList')}
-            </Text>
-          </Pressable>
-        </Box>
-        {progress ? (
-          <Box style={s.progress}>
-            <Progress value={progress} thickness={3} />
-          </Box>
-        ) : null}
-      </Box>
+    <Pressable
+      onPress={toggle}
+      style={({ pressed }) => [s.listAction, pressed && s.listActionPressed]}
+      accessibilityRole="button"
+      accessibilityState={{ selected: inList }}
+      accessibilityLabel={label}
+    >
+      <Icon
+        name={inList ? 'bookmark-filled' : 'bookmark'}
+        size={24}
+        thickness={2.2}
+        color={inList ? 'accentText' : 'white'}
+      />
+      <Text lines={1} style={[s.listLabel, inList && s.listLabelActive]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function BillboardActions({
+  entry,
+  progress,
+}: Readonly<{ entry: HomeEntry; progress?: number | null }>) {
+  const s = useStyles(sDefinition);
+  const t = useT();
+  const router = useRouter();
+  const { play } = usePlay();
+  const start = () => {
+    if (entry.type === 'movie') {
+      void play(entry.item.id);
+      return;
+    }
+    router.push(entryRoute(entry));
+  };
+
+  return (
+    <Box style={s.buttons}>
+      <Button
+        icon="player-play-filled"
+        label={progress ? t('player.resume') : t('player.play')}
+        style={s.play}
+        onPress={start}
+      />
+      <ListToggle id={entry.type === 'movie' ? entry.item.id : entry.show.id} />
     </Box>
   );
 }
 
-const ON_ART = {
-  textAlign: 'center',
-  textShadowColor: 'black/85',
-  textShadowOffset: { width: 0, height: 1 },
-  textShadowRadius: 10,
-} as const;
+function BillboardFacts({ entry }: Readonly<{ entry: HomeEntry }>) {
+  const s = useStyles(sDefinition);
+  const t = useT();
+  const meta = featuredMetaLine(t, entry);
+
+  return (
+    <Box style={s.facts}>
+      <AgeRating rating={featuredAgeRating(entry)} tone="art" />
+      {meta ? (
+        <Text lines={1} style={s.meta}>
+          {meta}
+        </Text>
+      ) : null}
+    </Box>
+  );
+}
+
+function Kicker({ note }: Readonly<{ note: string }>) {
+  const s = useStyles(sDefinition);
+
+  return (
+    <Box style={s.kicker}>
+      <Text lines={1} style={s.kickerText}>
+        {note}
+      </Text>
+    </Box>
+  );
+}
+
+export interface HeroBillboardProps {
+  entry: HomeEntry;
+  progress?: number | null;
+  note?: string | null;
+}
+
+function BillboardCopy({ entry, progress, note }: Readonly<HeroBillboardProps>) {
+  const s = useStyles(sDefinition);
+
+  return (
+    <Box style={s.content} pointerEvents="box-none">
+      {note ? <Kicker note={note} /> : null}
+      <Text lines={2} style={s.title}>
+        {entryTitle(entry)}
+      </Text>
+      <BillboardFacts entry={entry} />
+      <BillboardActions entry={entry} progress={progress} />
+      {progress ? (
+        <Box style={s.progress}>
+          <Progress value={progress} thickness={3} />
+        </Box>
+      ) : null}
+    </Box>
+  );
+}
+
+/** The title a home opens on, its title, facts and actions standing on a dark
+ *  fade at the foot of its artwork. `note` is the line over its title saying
+ *  why it is there, left out when the server gave none. */
+export function HeroBillboard({ entry, progress, note }: Readonly<HeroBillboardProps>) {
+  const s = useStyles(sDefinition);
+  const router = useRouter();
+  const art = useBillboardArt(entry);
+
+  return (
+    <Box style={[s.wrap, { width: art.width, height: art.height }]}>
+      <Pressable onPress={() => router.push(entryRoute(entry))} style={StyleSheet.absoluteFill}>
+        <FadeImage
+          uri={art.uri}
+          seed={entryId(entry)}
+          radius={radius.xl}
+          style={StyleSheet.absoluteFill}
+        />
+      </Pressable>
+      <ArtFade lead={FADE_LEAD} tone="art" style={s.panel}>
+        <BillboardCopy entry={entry} progress={progress} note={note} />
+      </ArtFade>
+    </Box>
+  );
+}
 
 const sDefinition = styles({
-  wrap: { self: 'center', mt: spacing.sm },
-  content: {
-    absolute: true,
-    end: spacing.md,
-    bottom: spacing.md,
-    start: spacing.md,
-    align: 'center',
-    gap: 8,
-  },
-  note: {
-    ...type.caption,
-    ...ON_ART,
-    color: 'accentText',
-    fontWeight: '700',
+  wrap: { self: 'center', mt: spacing.sm, radius: radius.xl, overflow: 'hidden' },
+  panel: { absolute: true, start: 0, end: 0, bottom: 0 },
+  content: { align: 'center', gap: 8, px: spacing.md, pb: spacing.md },
+  kicker: { bg: 'accent', radius: 'pill', px: 10, py: 3, maxW: '100%' },
+  kickerText: {
+    ...type.small,
+    color: 'accentInk',
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
   },
   title: {
     ...type.display,
-    ...ON_ART,
     color: 'white',
-    fontSize: textRoles.subheadingTv.size,
+    textAlign: 'center',
+    fontSize: TITLE_SIZE,
+    lineHeight: Math.round(TITLE_SIZE * TITLE_LEADING),
   },
-  meta: { ...type.caption, color: 'white/82', shrink: 1 },
-  facts: { row: true, align: 'center', self: 'center', gap: 8, maxW: '100%' },
-  buttons: { row: true, align: 'center', self: 'center', gap: 14, w: '100%', maxW: 480, mt: 6 },
+  meta: { ...type.caption, color: 'white/85', shrink: 1 },
+  facts: { row: true, align: 'center', gap: 8, maxW: '100%' },
+  buttons: { row: true, align: 'center', gap: 14, w: '100%', maxW: 480, mt: 6 },
   play: { flex: true },
   listAction: { align: 'center', gap: 3, minW: 64, py: 4 },
   listActionPressed: { opacity: 0.7 },
-  listLabel: { ...type.small, color: 'white/70' },
+  listLabel: { ...type.small, color: 'white/80' },
   listLabelActive: { color: 'accentText' },
   progress: { w: '100%', maxW: 480, mt: 2 },
 });

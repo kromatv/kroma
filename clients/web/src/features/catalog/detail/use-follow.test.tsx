@@ -19,7 +19,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   useNavigate: () => navigate,
 }));
-vi.mock('#web/shared/lib/auth', () => ({ useAuth: () => auth }));
+vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => auth }));
 
 let cache: QueryClient;
 

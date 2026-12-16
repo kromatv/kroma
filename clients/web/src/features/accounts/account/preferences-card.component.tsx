@@ -13,8 +13,8 @@ import {
   type TrackLanguage,
 } from '#web/features/accounts/account/track-language';
 import { PrefRow, useSave } from '#web/features/accounts/account/ui';
-import { useAuth } from '#web/shared/lib/auth';
-import { useBlurPreference } from '#web/shared/lib/blur-pref';
+import { useAuth } from '#web/shared/lib/providers/auth';
+import { useBlurPreference } from '#web/shared/lib/settings/blur-pref';
 
 // '' means "nothing picked" to <Select>, so "no preference" uses this sentinel
 // and is mapped back to `null` on the way to the server.

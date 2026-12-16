@@ -1,7 +1,7 @@
 import type { RatingsCountry } from '@kromatv/client/accounts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 export const RATINGS_HOUSEHOLD = 'household';
 

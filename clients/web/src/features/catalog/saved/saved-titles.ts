@@ -1,7 +1,7 @@
 import type { DiscoverEntry } from '@kromatv/client/discovery';
 import type { MessageKey } from '@kromatv/i18n';
 import type { IconName } from '@kromatv/ui/kit';
-import type { MovieCardView, ShowView } from '#web/shared/lib/api';
+import type { MovieCardView, ShowView } from '#web/shared/lib/connection/api';
 
 export const SAVED_SORTS = ['recent', 'title', 'year', 'rating'] as const;
 

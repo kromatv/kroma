@@ -1,8 +1,8 @@
 import type { SplashEntry } from '@kromatv/client/media';
 import { useQuery } from '@tanstack/react-query';
 import { ownFirst } from '#web/features/setup/scan-feed';
-import { wallSize } from '#web/shared/ui/poster-wall.component';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { wallSize } from '#web/shared/ui/posters/poster-wall.component';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 const ENOUGH = 12;
 const ASK_AGAIN_MS = 4000;

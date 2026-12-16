@@ -1,22 +1,22 @@
 // @vitest-environment jsdom
 import { cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { forgetCommands, listedCommands } from '#web/shared/lib/command-menu.fixture';
-import type { TitleView } from '#web/shared/lib/title-view';
+import { forgetCommands, listedCommands } from '#web/shared/lib/commands/command-menu.fixture';
+import type { TitleView } from '#web/shared/lib/catalog/title-view';
 import { useTitleCommands } from './use-title-commands.hook';
 
 vi.mock('@kromatv/ui', () => ({ useT: () => (key: string) => key }));
-vi.mock('#web/shared/lib/mylist', () => ({
+vi.mock('#web/shared/lib/providers/mylist', () => ({
   useMyList: () => ({ inList: () => false, toggle: vi.fn() }),
 }));
-vi.mock('#web/shared/lib/watched', () => ({
+vi.mock('#web/shared/lib/providers/watched', () => ({
   useWatched: () => ({ isWatched: () => false, toggleWatched: vi.fn() }),
 }));
-vi.mock('#web/shared/lib/reactions', () => ({
+vi.mock('#web/shared/lib/providers/reactions', () => ({
   useNotInterested: () => ({ isNotInterested: () => false, toggle: vi.fn() }),
 }));
-vi.mock('#web/shared/lib/command-menu', async () => ({
-  useCommands: (await import('#web/shared/lib/command-menu.fixture')).useFakeCommands,
+vi.mock('#web/shared/lib/commands/command-menu', async () => ({
+  useCommands: (await import('#web/shared/lib/commands/command-menu.fixture')).useFakeCommands,
 }));
 
 const VIEW = {

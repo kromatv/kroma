@@ -346,7 +346,7 @@ each other, and both reach a library by its `@kromatv/*` name.
   `kroma/no-platform-branch` enforces it.
 - **Clients stay thin.** UI belongs in `@kromatv/ui`, logic in `@kromatv/core`, the TV
   experience in `@kromatv/tv`. Write platform code once.
-- Both `clients/web/src` and `packages/tv/src` are **feature-sliced**
+- `clients/web/src`, `packages/tv/src` and `packages/admin/src` are **feature-sliced**
   (`features/{catalog,playback,accounts,admin,…}` + `shared/` + `app`/`routes`).
   Dependency rule: `routes → app → features/* → shared/* → @kromatv/ui →
   @kromatv/core → @kromatv/client`. A feature **must not import a sibling

@@ -57,6 +57,15 @@ describe('the settings screen', () => {
     expect(screen.getByText('account.uiLanguage')).toBeTruthy();
   });
 
+  it('names the version of the server apart from the version of the app', () => {
+    render(page());
+
+    expect(screen.getByText('about.serverVersion')).toBeTruthy();
+    expect(screen.getByText('about.appVersion')).toBeTruthy();
+    expect(screen.getByText('v1.0.0')).toBeTruthy();
+    expect(screen.queryByText('about.version')).toBeNull();
+  });
+
   it('lets downloads keep only the profile audio language, off until asked', () => {
     render(page());
     const onlyMine = screen.getByRole('switch', { name: 'offline.onlyMyAudio' });

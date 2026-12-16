@@ -18,7 +18,7 @@ const auth = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({
     user: auth.user,
     client: { accounts: { uploadAvatar: auth.uploadAvatar } },

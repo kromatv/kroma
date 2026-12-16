@@ -7,8 +7,8 @@ import { BrowseScreen } from '#web/features/catalog/browse/browse-screen.compone
 import { browseSort, validateBrowseSearch } from '#web/features/catalog/browse/browse-search';
 import { ShowGrid } from '#web/features/catalog/cards.component';
 import { bandsQuery } from '#web/features/catalog/browse/use-browse-bands.hook';
-import { isAuthed } from '#web/shared/lib/api';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { isAuthed } from '#web/shared/lib/connection/api';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 import { PageFrame, SkeletonRow } from '#web/shared/ui';
 

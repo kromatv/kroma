@@ -2,7 +2,7 @@ import { apiErrorText } from '@kromatv/client';
 import { useT } from '@kromatv/ui';
 import { Dialog, Field } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 /** Turns the profile lock off for someone who no longer knows the PIN: the
  * account's password proves who is asking. */

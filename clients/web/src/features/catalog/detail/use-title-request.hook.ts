@@ -2,10 +2,10 @@ import { apiErrorText } from '@kromatv/client';
 import type { EpisodeRef } from '@kromatv/client/requests';
 import { useT } from '@kromatv/ui';
 import { useState } from 'react';
-import { EPISODES_ANCHOR } from '#web/shared/lib/show-search';
+import { EPISODES_ANCHOR } from '#web/shared/lib/catalog/show-search';
 import { epKey, toEpisodeRefs, toggle } from '#web/features/catalog/detail/episode-selection';
-import { useAuth } from '#web/shared/lib/auth';
-import type { TitleView } from '#web/shared/lib/title-view';
+import { useAuth } from '#web/shared/lib/providers/auth';
+import type { TitleView } from '#web/shared/lib/catalog/title-view';
 
 interface Made {
   status: TitleView['requestStatus'];

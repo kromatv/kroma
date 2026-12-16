@@ -2,10 +2,10 @@ import type { SubjectId } from '@kromatv/client/media';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import type { IconName } from '@kromatv/ui/kit';
-import type { CommandActionDef } from '#web/shared/lib/command-menu';
-import { useMyList } from '#web/shared/lib/mylist';
-import { useNotInterested } from '#web/shared/lib/reactions';
-import { useWatched } from '#web/shared/lib/watched';
+import type { CommandActionDef } from '#web/shared/lib/commands/command-menu';
+import { useMyList } from '#web/shared/lib/providers/mylist';
+import { useNotInterested } from '#web/shared/lib/providers/reactions';
+import { useWatched } from '#web/shared/lib/providers/watched';
 
 interface Copy {
   label: MessageKey;

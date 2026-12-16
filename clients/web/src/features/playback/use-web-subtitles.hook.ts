@@ -14,10 +14,10 @@ import {
   useSubtitleGenerations,
 } from '@kromatv/ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { MovieView, SubtitleView } from '#web/shared/lib/api';
-import { useAuth } from '#web/shared/lib/auth';
-import { useLangPrefs } from '#web/shared/lib/lang-pref.hook';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import type { MovieView, SubtitleView } from '#web/shared/lib/connection/api';
+import { useAuth } from '#web/shared/lib/providers/auth';
+import { useLangPrefs } from '#web/shared/lib/settings/lang-pref.hook';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 export interface WebSubtitles {
   subtitles: PlayerSub[];

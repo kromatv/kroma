@@ -1,6 +1,6 @@
 import type { Translate } from '@kromatv/i18n';
 import type { IconName } from '@kromatv/ui/kit';
-import type { CommandDef } from '#web/shared/lib/command-menu';
+import type { CommandDef } from '#web/shared/lib/commands/command-menu';
 
 /** One value a preference can take, and what picking it does. */
 export interface PreferenceChoice {
