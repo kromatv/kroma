@@ -25,7 +25,7 @@ import type { IconComponent } from '#site/components/download/icon';
  * refuse a native library. LG's web `.ipk` (`tv.kroma.webos_*`) has no row: the
  * native one reaches every set it did.
  *
- * The Intel `.dmg` (`macos-intel`) stops at 0.1.40. Its row stays so the
+ * The Intel `.dmg` (`macos-intel`) stops at 0.1.39. Its row stays so the
  * archive still lists it for the Intel Macs; the download page offers it nowhere.
  */
 export const TARGET_IDS = [

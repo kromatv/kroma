@@ -72,7 +72,7 @@ describe('classify', () => {
   });
 
   it('still names the Intel dmg of the releases that shipped one, for the archive', () => {
-    expect(classify('KROMA_0.1.40_x64.dmg')).toBe('macos-intel');
+    expect(classify('KROMA_0.1.39_x64.dmg')).toBe('macos-intel');
   });
 
   it('offers exactly one file per platform', () => {
