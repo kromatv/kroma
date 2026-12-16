@@ -2,7 +2,7 @@
 // ones are swipe-to-delete rows.
 
 import type { MediaItem } from '@kromatv/client/media';
-import { episodeTag, formatRuntime } from '@kromatv/core';
+import { episodeTag, titleRuntime } from '@kromatv/core';
 import { useFormat } from '@kromatv/ui';
 import {
   Box,
@@ -55,7 +55,7 @@ function DownloadRow({ entry }: Readonly<{ entry: DownloadEntry }>) {
   const downloads = useDownloads();
   const swipeRef = useRef<SwipeableMethods>(null);
   const { item } = entry;
-  const sub = [episodeTag(item), formatRuntime(t, item.durationMs), fmt.bytes(entry.sizeBytes)]
+  const sub = [episodeTag(item), titleRuntime(t, item), fmt.bytes(entry.sizeBytes)]
     .filter(Boolean)
     .join(' · ');
 

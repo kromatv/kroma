@@ -1,6 +1,6 @@
 import type { KromaClient } from '@kromatv/client';
 import { ItemId, type MediaItem } from '@kromatv/client/media';
-import { formatRuntime, genreLabels, metaLine } from '@kromatv/core';
+import { genreLabels, metaLine, titleRuntime } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -19,9 +19,7 @@ function toCard(client: KromaClient, t: Translate, item: MediaItem): UpNextItem 
     // The runtime belongs to this line and to nothing else: the card used to
     // print it again in a chip of its own.
     subtitle: isEp
-      ? [`S${item.season} E${item.episode}`, formatRuntime(t, item.durationMs)]
-          .filter(Boolean)
-          .join(' · ')
+      ? [`S${item.season} E${item.episode}`, titleRuntime(t, item)].filter(Boolean).join(' · ')
       : metaLine(t, item),
     posterUrl:
       client.media.artwork.backdropFor(item, UP_NEXT_ART_W) ??

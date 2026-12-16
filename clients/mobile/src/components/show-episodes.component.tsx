@@ -1,5 +1,5 @@
 import type { MediaItem, ProgressEntry } from '@kromatv/client/media';
-import { formatRuntime, sizedImageUrl } from '@kromatv/core';
+import { sizedImageUrl, titleRuntime } from '@kromatv/core';
 import {
   Box,
   Button,
@@ -129,7 +129,7 @@ export function EpisodeRow({
   const router = useRouter();
   const { play } = usePlay();
   const t = useT();
-  const runtime = formatRuntime(t, episode.durationMs);
+  const runtime = titleRuntime(t, episode);
   const total = progress?.durationMs ?? episode.durationMs ?? 0;
   const frac = progress && total > 0 ? Math.min(1, progress.positionMs / total) : 0;
   const overview = episode.metadata?.overview;

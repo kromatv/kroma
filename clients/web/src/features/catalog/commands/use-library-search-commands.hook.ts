@@ -1,5 +1,5 @@
 import type { SearchHit, Show, SubjectId } from '@kromatv/client/media';
-import { episodeTag, formatRuntime } from '@kromatv/core';
+import { episodeTag, titleRuntime } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { matchText } from '@kromatv/ui/kit';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -19,7 +19,6 @@ const DEBOUNCE_MS = 180;
 const MIN_LENGTH = 2;
 const LIMIT = 6;
 const POSTER_WIDTH = 60;
-const SHORTEST_RUNTIME_MS = 30_000;
 
 interface TitleContext {
   t: ReturnType<typeof useT>;
@@ -94,7 +93,7 @@ function titleCommand(hit: SearchHit, context: TitleContext): CommandDef {
     subtitle: line(
       item.kind === 'movie' ? t('content.film') : null,
       yearOf(item),
-      (item.durationMs ?? 0) >= SHORTEST_RUNTIME_MS ? formatRuntime(t, item.durationMs) : null,
+      titleRuntime(t, item) || null,
     ),
     icon: 'movie',
     to: '/movies/$id',

@@ -17,7 +17,14 @@ import type {
   VideoTrack,
 } from '@kromatv/client/media';
 import type { RequestStatus } from '@kromatv/client/requests';
-import { ageRatingOf, directorsOf, formatRuntime, genreLabels, tmdbIdOf } from '@kromatv/core';
+import {
+  ageRatingOf,
+  directorsOf,
+  formatRuntime,
+  genreLabels,
+  titleLengthMs,
+  tmdbIdOf,
+} from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import { imageUrl } from '#web/shared/lib/connection/api';
 import {
@@ -88,8 +95,8 @@ const originOf = (meta: Metadata | null | undefined) => ({
   countries: meta?.countries ?? [],
   originalLanguage: meta?.originalLanguage ?? null,
 });
-const minutesOf = (meta: Metadata | null | undefined, durationMs: number | null | undefined) =>
-  meta?.runtime ?? (Math.round((durationMs ?? 0) / 60_000) || null);
+const minutesOf = (metadata: Metadata | null | undefined, durationMs: number | null | undefined) =>
+  Math.round(titleLengthMs({ durationMs, metadata }) / 60_000) || null;
 
 export function movieSimilarTargets(
   c: KromaClient,

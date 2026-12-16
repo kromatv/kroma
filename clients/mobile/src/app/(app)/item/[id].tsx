@@ -4,7 +4,14 @@ import { posterWidth } from '@kromatv/app';
 
 import type { KromaClient } from '@kromatv/client';
 import { ItemId, type MediaItem } from '@kromatv/client/media';
-import { ageRatingOf, episodeTag, qualityBadge, resumeSeconds, sizedImageUrl } from '@kromatv/core';
+import {
+  ageRatingOf,
+  episodeTag,
+  qualityBadge,
+  resumeSeconds,
+  sizedImageUrl,
+  titleRuntime,
+} from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import { formatTimecode } from '@kromatv/ui/intl';
 import { Box, styles, useStyles } from '@kromatv/ui/kit';
@@ -17,7 +24,6 @@ import { CastRail, DetailActions, GenreChips } from '#mobile/components/detail.c
 import { DetailHero } from '#mobile/components/detail-hero.component';
 import { HeroMeta } from '#mobile/components/hero-meta.component';
 import { ErrorView, ExpandableText, Loading, SectionTitle } from '#mobile/components/ui';
-import { heroRuntime } from '#mobile/lib/hero-meta';
 import { heroArtWidth } from '#mobile/lib/hero-height';
 import { useT } from '#mobile/lib/i18n';
 import { SplitColumns, useGutters } from '#mobile/lib/layout';
@@ -64,7 +70,7 @@ function ItemMeta({ media }: Readonly<{ media: MediaItem }>) {
   const t = useT();
   return (
     <HeroMeta
-      facts={[media.year, heroRuntime(t, media.durationMs, media.metadata?.runtime)]}
+      facts={[media.year, titleRuntime(t, media)]}
       rating={media.metadata?.rating}
       ageRating={ageRatingOf(media.metadata)}
       badge={qualityBadge(media)}

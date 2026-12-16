@@ -1,4 +1,4 @@
-import { episodeTag, formatRuntime, genreLabels, posterColors } from '@kromatv/core';
+import { episodeTag, genreLabels, posterColors, titleRuntime } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { Box, Img, Progress, Text, tintGradient } from '@kromatv/ui/kit';
@@ -25,7 +25,7 @@ function factsOf(t: Translate, title: HeldTitle): string {
   const item = title.item;
   return [
     item.year ? String(item.year) : null,
-    formatRuntime(t, item.durationMs),
+    titleRuntime(t, item),
     genreLabels(t, item.metadata)[0],
   ]
     .filter(Boolean)

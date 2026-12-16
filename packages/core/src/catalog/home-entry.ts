@@ -1,7 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import type { CardSection, ContinueItem } from '@kromatv/client/media';
 import type { Translate } from '@kromatv/i18n';
-import { formatRuntime } from '../format/format';
+import { titleRuntime } from '../format/format';
 import { genreLabels } from './genre';
 
 /** One title of a home section, a film or a show; every `SectionItem` is one too. */
@@ -41,7 +41,7 @@ export function entryMetaLine(t: Translate, entry: HomeEntry): string {
   const title = titleOf(entry);
   return [
     title.year ? String(title.year) : '',
-    entry.type === 'movie' ? formatRuntime(t, entry.item.durationMs) : '',
+    entry.type === 'movie' ? titleRuntime(t, entry.item) : '',
     ...genreLabels(t, title.metadata).slice(0, MAX_GENRES),
   ]
     .filter(Boolean)

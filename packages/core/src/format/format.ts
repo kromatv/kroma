@@ -1,5 +1,6 @@
 import { artworkWidth, type MediaItem, type VideoTrack } from '@kromatv/client/media';
 import { intlLocale, type Translate } from '@kromatv/i18n';
+import { type TitleLength, titleLengthMs } from '../catalog/title-length';
 import { match } from './match';
 
 const HALF_A_MINUTE = 30_000;
@@ -134,16 +135,22 @@ export function playerSubtitle(t: Translate, item: MediaItem): string {
   return metaLine(t, item);
 }
 
+/** A title's length in words, read by `titleLengthMs`: its file's, else the
+ *  runtime its provider gave. Empty when neither knows one. */
+export function titleRuntime(t: Translate, title: TitleLength): string {
+  return formatRuntime(t, titleLengthMs(title));
+}
+
 /** Terse dot-separated metadata line, e.g. "2024 · 2h08 · H.265 · 4K". */
 export function metaLine(
   t: Translate,
-  item: Pick<MediaItem, 'year' | 'durationMs' | 'video'>,
+  item: Pick<MediaItem, 'year' | 'durationMs' | 'metadata' | 'video'>,
 ): string {
   const parts: string[] = [];
   if (item.year) {
     parts.push(String(item.year));
   }
-  const rt = formatRuntime(t, item.durationMs);
+  const rt = titleRuntime(t, item);
   if (rt) {
     parts.push(rt);
   }

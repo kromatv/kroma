@@ -25,6 +25,7 @@ import {
   posterColors,
   relativeAirDate,
   sentenceCase,
+  titleRuntime,
 } from '@kromatv/core';
 import { useLocale, useT } from '@kromatv/ui';
 
@@ -65,7 +66,7 @@ export function EpisodeRow({
 
   const t = useT();
   const [g1, g2] = posterColors(episode.id);
-  const runtime = formatRuntime(t, episode.durationMs);
+  const runtime = titleRuntime(t, episode);
   const synopsis = episode.metadata?.overview;
   const still = webRuntime.client.media.artwork.backdropFor(episode);
   const num =
