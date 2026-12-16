@@ -30,6 +30,26 @@ describe('PosterCard', () => {
     expect(screen.queryByText('Film')).toBeNull();
   });
 
+  it('keeps the words on the art unless asked to set them under it', () => {
+    render(<PosterCard title="Season 1" overline="8 episodes" art={null} tint={TINT} />);
+
+    const words = screen.getByText('Season 1').parentElement;
+
+    expect(words?.parentElement).not.toBe(screen.getByRole('button', { name: 'Season 1' }));
+    expect(getComputedStyle(screen.getByText('8 episodes')).textTransform).toBe('uppercase');
+  });
+
+  it('sets the title and its overline under the art, leaving lettered art clear', () => {
+    render(
+      <PosterCard title="Season 1" overline="8 episodes" art={null} tint={TINT} caption="under" />,
+    );
+
+    const words = screen.getByText('Season 1').parentElement;
+
+    expect(words?.parentElement).toBe(screen.getByRole('button', { name: 'Season 1' }));
+    expect(getComputedStyle(screen.getByText('8 episodes')).textTransform).not.toBe('uppercase');
+  });
+
   it('announces the tile picked among its row', () => {
     render(<PosterCard title="Season 2" art={null} tint={TINT} selected onPress={() => {}} />);
 

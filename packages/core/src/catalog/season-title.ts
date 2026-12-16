@@ -20,3 +20,16 @@ export function seasonLabel(t: Translate, season: Pick<Season, 'number' | 'name'
   const { title, number } = seasonTitle(t, season);
   return number ? `${number} · ${title}` : title;
 }
+
+/** What a season's poster says under its art: `title` as `seasonTitle` names
+ * it, and below it the number beside the `episodes` count ("Season 1 · 8
+ * episodes"), or the count alone when the number is already the title. */
+export function seasonCaption(
+  t: Translate,
+  season: Pick<Season, 'number' | 'name'>,
+  episodes: number,
+): { title: string; overline: string } {
+  const { title, number } = seasonTitle(t, season);
+  const count = t('content.episodeCount', { count: episodes });
+  return { title, overline: number ? `${number} · ${count}` : count };
+}

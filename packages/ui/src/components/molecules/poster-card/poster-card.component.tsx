@@ -1,14 +1,18 @@
+import type { ReactNode } from 'react';
 import { type StyleScope, color, sharedStyle, styles, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { typeSpec as textRoles, fontSizes as textSizes } from '#ui/core/tokens';
 import { Box } from '#ui/components/atoms/box';
-import { Focusable } from '#ui/components/atoms/focusable';
+import { Focusable, FocusRing } from '#ui/components/atoms/focusable';
 import { Img } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
 import { WatchedBadge } from '#ui/components/atoms/watched-badge';
 import { FADE_UNIT, tintFill } from '#ui/components/molecules/media-card';
 import { CardProgress } from '#ui/lib/progress/card-progress.component';
 import { gradient } from '#ui/lib/style/css';
+
+/** Where a <PosterCard> sets its words. */
+type PosterCaption = 'over' | 'under';
 
 interface PosterCardProps {
   title: string;
@@ -23,6 +27,10 @@ interface PosterCardProps {
   watched?: boolean;
   /** Picked among its row, as a season among a show's: ringed in the accent colour. */
   selected?: boolean;
+  /** Where the title and the overline sit: `over` the art's foot on a dark band
+   *  (the default), or `under` it, a line of title and a quieter line of
+   *  overline, leaving lettered key art such as a show's season posters clear. */
+  caption?: PosterCaption;
   /** An explicit tile width. Omit inside a <Grid>, whose cell already sets the
    *  column width; a VIRTUALISED grid has no cell to fill (its rows are laid out
    *  from the item size it was given), so there the tile states its own. */
@@ -46,6 +54,7 @@ function PosterCard({
   progress = null,
   watched = false,
   selected = false,
+  caption = 'over',
   width,
   onPress,
   onLongPress,
@@ -55,7 +64,7 @@ function PosterCard({
   const scope = useStyleScope();
 
   const s = useStyles(sDefinition);
-  const ramp = useStyles(rampDefinition);
+  const placed = placeCaption(caption, { title, overline });
 
   return (
     <Focusable
@@ -66,35 +75,75 @@ function PosterCard({
       label={title}
       selected={selected}
       focusScale={1.05}
-      style={[frameOf(width ?? '100%', scope), tintFill(tint, scope)]}
+      style={frameOf(width ?? '100%', scope)}
     >
-      <Box aspect={2 / 3} radius="xl" overflow="hidden" dataSet={FADE_UNIT}>
-        <Img src={art} fill noCrossFade />
-        {watched ? <WatchedBadge /> : null}
+      <FocusRing asChild>
         <Box
-          absolute
-          start={0}
-          end={0}
-          bottom={0}
-          px={14}
-          pt={48}
-          pb={12}
-          gap={3}
-          style={ramp.band}
+          aspect={2 / 3}
+          radius="xl"
+          overflow="hidden"
+          dataSet={FADE_UNIT}
+          style={tintFill(tint, scope)}
         >
-          {overline ? (
-            <Text style={s.overline} lines={1}>
-              {overline}
-            </Text>
-          ) : null}
-          <Text style={s.title} lines={2}>
-            {title}
-          </Text>
+          <Img src={art} fill noCrossFade />
+          {watched ? <WatchedBadge /> : null}
+          {placed.over}
+          <CardProgress value={progress} />
+          {selected ? <Box absolute top={0} start={0} end={0} bottom={0} style={s.ring} /> : null}
         </Box>
-        <CardProgress value={progress} />
-        {selected ? <Box absolute top={0} start={0} end={0} bottom={0} style={s.ring} /> : null}
-      </Box>
+      </FocusRing>
+      {placed.under}
     </Focusable>
+  );
+}
+
+interface Words {
+  title: string;
+  overline?: string;
+}
+
+interface Placed {
+  over: ReactNode;
+  under: ReactNode;
+}
+
+function placeCaption(caption: PosterCaption, words: Words): Placed {
+  if (caption === 'under') {
+    return { over: null, under: <UnderArt {...words} /> };
+  }
+  return { over: <OverArt {...words} />, under: null };
+}
+
+function OverArt({ title, overline }: Readonly<Words>) {
+  const s = useStyles(sDefinition);
+  const ramp = useStyles(rampDefinition);
+  return (
+    <Box absolute start={0} end={0} bottom={0} px={14} pt={48} pb={12} gap={3} style={ramp.band}>
+      {overline ? (
+        <Text style={s.overline} lines={1}>
+          {overline}
+        </Text>
+      ) : null}
+      <Text style={s.title} lines={2}>
+        {title}
+      </Text>
+    </Box>
+  );
+}
+
+function UnderArt({ title, overline }: Readonly<Words>) {
+  const s = useStyles(sDefinition);
+  return (
+    <Box style={s.under}>
+      <Text variant="label" lines={1}>
+        {title}
+      </Text>
+      {overline ? (
+        <Text variant="meta" color="textDim" lines={1}>
+          {overline}
+        </Text>
+      ) : null}
+    </Box>
   );
 }
 
@@ -104,6 +153,7 @@ const rampDefinition = styles({ band: gradient(BAND) });
 
 const sDefinition = styles({
   ring: { borderWidth: 3, border: 'accent', radius: 'xl' },
+  under: { pt: 10, px: 2, gap: 2 },
   overline: {
     font: 'ui',
     fontWeight: '700',
@@ -122,5 +172,5 @@ const sDefinition = styles({
   },
 });
 
-export type { PosterCardProps };
+export type { PosterCaption, PosterCardProps };
 export { PosterCard };

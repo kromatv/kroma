@@ -1,5 +1,5 @@
 import type { Season } from '@kromatv/client/media';
-import { posterColors, seasonTitle } from '@kromatv/core';
+import { posterColors, seasonCaption } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import {
   Box,
@@ -20,9 +20,9 @@ type SeasonRowProps = Readonly<{
   onPick: (number: number) => void;
 }>;
 
-/** A show's seasons as a row of posters, each under its own name when it has
- * one, the one on screen picked. `posterFor` resolves a season's poster at the
- * width it is drawn. */
+/** A show's seasons as a row of posters, each named under its art with its
+ * number and episode count, the one on screen picked. `posterFor` resolves a
+ * season's poster at the width it is drawn. */
 export function SeasonRow(row: SeasonRowProps) {
   const s = useStyles(sDefinition);
   const t = useT();
@@ -43,12 +43,12 @@ export function SeasonRow(row: SeasonRowProps) {
 
 function SeasonPoster({ season, row }: Readonly<{ season: Season; row: SeasonRowProps }>) {
   const t = useT();
-  const { title, number } = seasonTitle(t, season);
+  const episodes = season.episodes.length + (season.missing?.length ?? 0);
   return (
     <PosterCard
       width={POSTER_W}
-      title={title}
-      overline={number ?? undefined}
+      {...seasonCaption(t, season, episodes)}
+      caption="under"
       art={row.posterFor(season, POSTER_W)}
       tint={posterColors(String(season.number))}
       selected={season.number === row.current}

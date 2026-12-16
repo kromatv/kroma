@@ -1,4 +1,4 @@
-import { posterColors, seasonTitle } from '@kromatv/core';
+import { posterColors, seasonCaption } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { classes, PosterCard, ringRoomBlock, styles, useStyles } from '@kromatv/ui/kit';
 
@@ -20,8 +20,8 @@ const sDefinition = styles({
 
 type OnPick = (n: number) => void;
 
-/** A show's seasons as a row of posters, each under its own name when it has
- * one, the one on screen ringed. */
+/** A show's seasons as a row of posters, each named under its art with its
+ * number and episode count, the one on screen ringed. */
 export function SeasonSwitcher({
   seasons,
   current,
@@ -48,12 +48,12 @@ function SeasonPoster({
   onPick,
 }: Readonly<{ season: TitleSeason; selected: boolean; onPick: OnPick }>) {
   const t = useT();
-  const { title, number } = seasonTitle(t, { number: season.number, name: season.ownName });
+  const words = { number: season.number, name: season.ownName };
   return (
     <PosterCard
       width={SEASON_WIDTH}
-      title={title}
-      overline={number ?? undefined}
+      {...seasonCaption(t, words, season.episodeCount)}
+      caption="under"
       art={season.poster}
       tint={posterColors(String(season.number))}
       selected={selected}
