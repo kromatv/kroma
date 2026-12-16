@@ -20,8 +20,8 @@ const sDefinition = styles({
 
 type OnPick = (n: number) => void;
 
-/** A show's seasons as a row of posters, each under its own name when it has
- * one, the one on screen ringed. */
+/** A show's seasons as a row of posters, each named under its art with its
+ * number and episode count, the one on screen ringed. */
 export function SeasonSwitcher({
   seasons,
   current,
@@ -49,11 +49,13 @@ function SeasonPoster({
 }: Readonly<{ season: TitleSeason; selected: boolean; onPick: OnPick }>) {
   const t = useT();
   const { title, number } = seasonTitle(t, { number: season.number, name: season.ownName });
+  const episodes = t('content.episodeCount', { count: season.episodeCount });
   return (
     <PosterCard
       width={SEASON_WIDTH}
       title={title}
-      overline={number ?? undefined}
+      overline={[number, episodes].filter(Boolean).join(' · ')}
+      caption="under"
       art={season.poster}
       tint={posterColors(String(season.number))}
       selected={selected}
