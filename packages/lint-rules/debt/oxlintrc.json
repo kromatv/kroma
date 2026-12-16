@@ -872,7 +872,6 @@
         "packages/admin/src/module-permissions-consent.component.tsx",
         "packages/admin/src/module-permissions-sheet.component.tsx",
         "packages/admin/src/module-permissions-sources.ts",
-        "packages/admin/src/module-points-list.component.tsx",
         "packages/admin/src/module-registry-rows.component.tsx",
         "packages/admin/src/module-store.component.tsx",
         "packages/admin/src/module-updates.component.tsx",

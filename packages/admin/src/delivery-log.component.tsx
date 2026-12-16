@@ -1,8 +1,9 @@
 import type { NotificationDelivery } from '@kromatv/client/notifications';
 import { DELIVERY_STATUS_LABEL, DELIVERY_STATUS_TONE, sentenceCase } from '@kromatv/core';
 import { useFormat, useLocale, useT } from '@kromatv/ui';
-import { Badge, Box, EmptyState, ListRow, Row, Skeleton, Text } from '@kromatv/ui/kit';
+import { Badge, Box, ListRow, Row, Skeleton, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
+import { EmptyNote } from '#admin/empty-note.component';
 
 interface DeliveryLogProps {
   deliveries: NotificationDelivery[];
@@ -24,10 +25,11 @@ export function DeliveryLog({ deliveries, pending = false }: Readonly<DeliveryLo
 
   if (deliveries.length === 0) {
     return (
-      <EmptyState.Root size="sm" icon="bell-off">
-        <EmptyState.Title>{t('notifications.deliveriesEmpty')}</EmptyState.Title>
-        <EmptyState.Hint>{t('notifications.deliveriesEmptyHint')}</EmptyState.Hint>
-      </EmptyState.Root>
+      <EmptyNote
+        icon="bell-off"
+        title="notifications.deliveriesEmpty"
+        hint="notifications.deliveriesEmptyHint"
+      />
     );
   }
 

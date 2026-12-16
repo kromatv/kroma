@@ -2,13 +2,14 @@ import { apiErrorBody } from '@kromatv/client';
 import type { UpdateOperation, UpdateStatus, UpdateTarget } from '@kromatv/client/admin';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Callout, Dialog, EmptyState, Text } from '@kromatv/ui/kit';
+import { Box, Callout, Dialog, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { CapGate } from '#admin/cap-gate.component';
 import { type RestartProps, UpdatesHeader } from '#admin/updates-header.component';
 import { UpdateHero } from '#admin/updates-hero.component';
 import { UpdateProgress } from '#admin/updates-progress.component';
 import { ChannelSettings, InstallMethod } from '#admin/updates-settings.component';
+import { EmptyNote } from '#admin/empty-note.component';
 
 const POLL_MS = 3000;
 const SETTLED: ReadonlySet<UpdateOperation['phase']> = new Set(['complete', 'failed', 'deferred']);
@@ -80,14 +81,9 @@ function Notices({
   active,
   loading,
 }: Readonly<{ error: string | null; failed: boolean; active: boolean; loading: boolean }>) {
-  const t = useT();
   return (
     <>
-      {loading ? (
-        <EmptyState.Root icon="refresh">
-          <EmptyState.Title>{t('admin.updatesLoading')}</EmptyState.Title>
-        </EmptyState.Root>
-      ) : null}
+      {loading ? <EmptyNote icon="refresh" title="admin.updatesLoading" /> : null}
       {error ? (
         <Box mt={20} accessibilityRole="alert">
           <Text color="danger">{error}</Text>

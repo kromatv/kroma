@@ -91,6 +91,8 @@
   "admin.films": "Movies",
   "admin.firstFolder": "First folder",
   "admin.hintMore": "Read more",
+  "admin.librariesEmpty": "No libraries yet",
+  "admin.librariesEmptyHint": "Add one to start a scan.",
   "admin.librarySaveFailed": "Couldn't save this library. Try again.",
   "admin.groupAcquisition": "Acquisition",
   "admin.groupMaintenance": "Maintenance",

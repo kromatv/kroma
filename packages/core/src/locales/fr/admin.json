@@ -91,6 +91,8 @@
   "admin.films": "Films",
   "admin.firstFolder": "Premier dossier",
   "admin.hintMore": "Lire la suite",
+  "admin.librariesEmpty": "Aucune bibliothèque pour l'instant",
+  "admin.librariesEmptyHint": "Ajoutez-en une pour lancer une analyse.",
   "admin.librarySaveFailed": "Impossible d'enregistrer cette bibliothèque. Réessayez.",
   "admin.groupAcquisition": "Acquisition",
   "admin.groupMaintenance": "Maintenance",

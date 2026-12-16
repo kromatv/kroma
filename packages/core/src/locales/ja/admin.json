@@ -91,6 +91,8 @@
   "admin.films": "映画",
   "admin.firstFolder": "最初のフォルダー",
   "admin.hintMore": "続きを読む",
+  "admin.librariesEmpty": "ライブラリはまだありません",
+  "admin.librariesEmptyHint": "ライブラリを追加すると、スキャンが始まります。",
   "admin.librarySaveFailed": "ライブラリを保存できませんでした。もう一度お試しください。",
   "admin.groupAcquisition": "自動取得",
   "admin.groupMaintenance": "メンテナンス",

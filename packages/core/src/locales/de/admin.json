@@ -91,6 +91,8 @@
   "admin.films": "Filme",
   "admin.firstFolder": "Erster Ordner",
   "admin.hintMore": "Weiterlesen",
+  "admin.librariesEmpty": "Noch keine Bibliotheken",
+  "admin.librariesEmptyHint": "Füge eine hinzu, um einen Scan zu starten.",
   "admin.librarySaveFailed": "Die Bibliothek konnte nicht gespeichert werden. Versuche es erneut.",
   "admin.groupAcquisition": "Beschaffung",
   "admin.groupMaintenance": "Wartung",
