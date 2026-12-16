@@ -21,7 +21,7 @@ const PASSWORD: SignInMethod = { id: 'password', kind: 'password' };
 const HOME: SignInMethod = { id: 'p0', kind: 'oidc', label: 'Home', icon: 'home' };
 const WORK: SignInMethod = { id: 'p1', kind: 'oidc', label: 'Work', icon: 'building' };
 const still = () => undefined;
-const NO_SERVER = { imageUrl: () => null };
+const NO_SERVER = { imageUrl: () => null, client: null };
 
 interface Shown {
   methods: SignInMethod[];
