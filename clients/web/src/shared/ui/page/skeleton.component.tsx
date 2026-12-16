@@ -1,3 +1,4 @@
+import { posterWidth, usePageWidth } from '@kromatv/app';
 import {
   Box,
   classes,
@@ -58,13 +59,14 @@ export function SkeletonRow({ count = 7 }: Readonly<{ count?: number }>) {
 }
 
 export function RailSkeleton({ count = 7 }: Readonly<{ count?: number }>) {
+  const tile = posterWidth(usePageWidth());
   return (
     <Box>
       <Skeleton h={24} w={208} mt={40} mb={20} />
       <Box row gap={rhythm.rowGap} overflow="hidden" py={16}>
         {Array.from({ length: count }, (_, i) => (
           // oxlint-disable-next-line react/no-array-index-key -- fixed-length placeholder rail
-          <PosterSkeleton key={i} width={rhythm.cardWidth} />
+          <PosterSkeleton key={i} width={tile} />
         ))}
       </Box>
     </Box>

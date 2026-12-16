@@ -1,3 +1,4 @@
+import { posterWidth, usePageWidth } from '@kromatv/app';
 import type { Reaction } from '@kromatv/client/playback';
 import { sizedImageUrl } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
@@ -65,17 +66,18 @@ export function PosterRail<T>({
   useThemeVersion();
 
   const rail = useStyles(railDefinition);
+  const tile = posterWidth(usePageWidth());
 
   return (
     <VirtualRail
       data={data}
-      itemWidth={RAIL_TILE + RAIL_GAP}
+      itemWidth={tile + RAIL_GAP}
       gap={RAIL_GAP}
-      style={railHeight(Math.round(RAIL_TILE * 1.5) + extraHeight + RAIL_PAD * 2, scope)}
+      style={railHeight(Math.round(tile * 1.5) + extraHeight + RAIL_PAD * 2, scope)}
       contentStyle={rail.content}
       onEndReached={onEndReached}
       renderItem={(item, index) => (
-        <Box w="100%" maxW={RAIL_TILE} self="center">
+        <Box w="100%" maxW={tile} self="center">
           {renderItem(item, index)}
         </Box>
       )}
