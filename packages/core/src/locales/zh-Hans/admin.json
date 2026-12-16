@@ -132,7 +132,7 @@
   "admin.indexersSub": "用于搜索追踪的作品和请求的 Torznab 端点（Jackett、Prowlarr）。",
   "admin.indexersTitle": "索引器",
   "admin.introDetection": "片头片尾检测",
-  "admin.introDetectionHint": "off · chapters（免费，读取文件内嵌章节）· fingerprint（分析剧集音频并扫描电影片尾画面，开销大：需运行“片头片尾检测”任务）",
+  "admin.introDetectionHint": "章节模式从文件内嵌的章节中识别片头片尾，不额外占用资源。指纹模式还会分析剧集音频和电影片尾画面，开销较大，由“片头片尾检测”任务执行。",
   "admin.inviteBy": "由“{name}”创建",
   "admin.inviteDaysLeft": "还剩 {count} 天",
   "admin.inviteExpiry": "有效期",

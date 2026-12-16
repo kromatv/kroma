@@ -132,7 +132,7 @@
   "admin.indexersSub": "팔로우한 작품과 요청을 조회할 Torznab 엔드포인트(Jackett, Prowlarr)입니다.",
   "admin.indexersTitle": "인덱서",
   "admin.introDetection": "인트로 / 크레딧 감지",
-  "admin.introDetectionHint": "끔 · 챕터(무료, 내장 챕터 사용) · 지문(에피소드 오디오 분석과 영화 엔딩 화면 스캔, 부하 큼: ‘마커 감지’ 작업 실행)",
+  "admin.introDetectionHint": "챕터 모드는 파일에 내장된 챕터에서 인트로와 크레딧을 찾으며 부하가 없습니다. 지문 모드는 에피소드 오디오와 영화 엔딩 화면까지 분석합니다. 부하가 크며 “마커 감지” 작업에서 실행됩니다.",
   "admin.inviteBy": "{name}님이 만듦",
   "admin.inviteDaysLeft": "{count}일 남음",
   "admin.inviteExpiry": "유효 기간",

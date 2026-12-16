@@ -98,5 +98,10 @@
   "jobs.update.check.desc": "每六小时检查一次所选的更新渠道。显示可用更新；仅在你选择开启时，才会在空闲时准备自动更新。",
   "jobs.update.check.name": "检查更新",
   "jobs.update.install.name": "服务器自动更新",
-  "jobs.update.install.desc": "每十分钟检查一次：只有在开启自动安装、主机更新程序在线且没有正在进行的播放时，才会安装可用的更新。安装前会先保存备份。"
+  "jobs.update.install.desc": "每十分钟检查一次：只有在开启自动安装、主机更新程序在线且没有正在进行的播放时，才会安装可用的更新。安装前会先保存备份。",
+  "jobs.runsDaily": "每天 {time}",
+  "jobs.runsEveryHours": "每 {count} 小时",
+  "jobs.runsEveryMinutes": "每 {count} 分钟",
+  "jobs.runsMonthly": "每月 {count} 日 {time}",
+  "jobs.runsWeekly": "每{weekday} {time}"
 }

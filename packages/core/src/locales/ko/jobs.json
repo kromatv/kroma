@@ -96,5 +96,10 @@
   "jobs.update.check.desc": "선택한 릴리스 채널을 6시간마다 확인합니다. 사용 가능한 업데이트를 표시하고, 동의한 경우에만 유휴 시 자동 업데이트를 준비합니다.",
   "jobs.update.check.name": "업데이트 확인",
   "jobs.update.install.name": "서버 자동 업데이트",
-  "jobs.update.install.desc": "10분마다 자동 설치가 켜져 있고, 호스트 업데이터가 온라인이며, 활성 스트림이 없을 때만 사용 가능한 업데이트를 설치합니다. 먼저 백업을 저장합니다."
+  "jobs.update.install.desc": "10분마다 자동 설치가 켜져 있고, 호스트 업데이터가 온라인이며, 활성 스트림이 없을 때만 사용 가능한 업데이트를 설치합니다. 먼저 백업을 저장합니다.",
+  "jobs.runsDaily": "매일 {time}",
+  "jobs.runsEveryHours": "{count}시간마다",
+  "jobs.runsEveryMinutes": "{count}분마다",
+  "jobs.runsMonthly": "매월 {count}일 {time}",
+  "jobs.runsWeekly": "매주 {weekday} {time}"
 }

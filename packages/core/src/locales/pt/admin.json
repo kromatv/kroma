@@ -132,7 +132,7 @@
   "admin.indexersSub": "Endpoints Torznab (Jackett, Prowlarr) consultados para os títulos monitorados e os pedidos.",
   "admin.indexersTitle": "Indexadores",
   "admin.introDetection": "Detecção de abertura e créditos",
-  "admin.introDetectionHint": "off · chapters (gratuito, a partir dos capítulos do arquivo) · fingerprint (análise do áudio dos episódios e da imagem no fim dos filmes, pesado: execute a tarefa “Detecção de abertura e créditos”)",
+  "admin.introDetectionHint": "No modo capítulos, o servidor encontra a abertura e os créditos nos capítulos do arquivo, sem custo. O modo impressão digital também analisa o áudio dos episódios e a imagem no fim dos filmes: é mais pesado e fica a cargo da tarefa “Detecção de abertura e créditos”.",
   "admin.inviteBy": "Criado por {name}",
   "admin.inviteDaysLeft": "Faltam {count} dias",
   "admin.inviteDaysLeft_zero": "Faltam {count} dias",

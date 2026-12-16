@@ -7,18 +7,16 @@ import {
   Box,
   Button,
   Chip,
-  fontSizes,
   Icon,
   IconButton,
   Progress,
   Row,
   Surface,
   Switch,
-  styles,
   Text,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
+import { cronInWords } from '#admin/jobs-cron';
 import { JobDetailPanel } from '#admin/jobs-detail.component';
 import { dur, rel } from '#admin/jobs-format';
 import { ScheduleModal } from '#admin/jobs-schedule.component';
@@ -28,10 +26,6 @@ export interface JobProgressCount {
   done: number;
   total: number;
 }
-
-const sDefinition = styles({
-  cron: { font: 'mono', fontSize: fontSizes.overlineRaised, fontWeight: '600' },
-});
 
 const STATUS_TONE: Readonly<Record<string, BadgeTone>> = {
   success: 'success',
@@ -53,12 +47,13 @@ function StatusPill({ job }: Readonly<{ job: JobInfo }>) {
 }
 
 function ScheduleChip({ job, onEdit }: Readonly<{ job: JobInfo; onEdit?: () => void }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
+  const locale = useLocale();
+  const schedule = job.schedule;
   return (
     <Chip variant="surface" icon="calendar-clock" onPress={onEdit} disabled={!onEdit}>
-      <Text style={s.cron} color="textMuted">
-        {job.schedule ?? t('jobs.manual')}
+      <Text variant="meta" color="textMuted">
+        {schedule ? (cronInWords(schedule, { locale, t }) ?? schedule) : t('jobs.manual')}
       </Text>
       {job.customized ? <Text color="accent">•</Text> : null}
     </Chip>
@@ -107,7 +102,7 @@ function JobMeta({ job, onEdit }: Readonly<{ job: JobInfo; onEdit?: () => void }
   return (
     <Box grow={1} shrink={1} basis={280} minW={0}>
       <Row gap={10}>
-        <Text variant="h2" shrink={1}>
+        <Text variant="label" shrink={1} accessibilityRole="header">
           {name}
         </Text>
         <StatusPill job={job} />

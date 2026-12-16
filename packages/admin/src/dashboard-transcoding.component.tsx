@@ -20,6 +20,7 @@ import {
   Surface,
   Text,
 } from '@kromatv/ui/kit';
+import { effortName, encoderName } from '#admin/dashboard-encoder-name';
 import { Pill, PillDot } from '#admin/pill.component';
 import { StatField } from '#admin/stat-field.component';
 
@@ -101,7 +102,7 @@ function HardwareLine({ hardware }: Readonly<Pick<Transcodes, 'hardware'>>) {
   return (
     <Row gap={10} wrap>
       <Pill ink={tone.ink} bg={tone.bg} leading={<Icon name="cpu" size={13} color={tone.ink} />}>
-        {hardware.accel}
+        {encoderName(hardware.accel, t)}
       </Pill>
       <Text variant="meta" color="textDim" lines={2}>
         {hardware.accelerated ? hardware.reason : t('admin.tcSoftwareWarning')}
@@ -116,8 +117,8 @@ function TranscodeStats({ s }: Readonly<{ s: LiveTranscode }>) {
   return (
     <Row wrap gapX={26} gapY={10}>
       <StatField label={t('admin.tcPipeline')} ink={s.onTheCpu ? 'accent' : 'success'}>
-        {s.accel}
-        {s.onTheCpu ? ` · ${s.effort}` : ''}
+        {encoderName(s.accel, t)}
+        {s.onTheCpu ? ` · ${effortName(s.effort, t)}` : ''}
       </StatField>
       <StatField label={t('admin.tcCpu')} style={TABULAR}>
         {s.cpu == null ? '-' : `${fmt.decimal(s.cpu, 1)} %`}

@@ -101,5 +101,13 @@
   "jobs.update.check.desc": "Checks your chosen release channel every six hours. Shows available updates and, only if opted in, prepares an automatic update when idle.",
   "jobs.update.check.name": "Update check",
   "jobs.update.install.name": "Automatic server update",
-  "jobs.update.install.desc": "Every ten minutes, installs an available update only when automatic installation is enabled, the host updater is online and no streams are active. A backup is saved first."
+  "jobs.update.install.desc": "Every ten minutes, installs an available update only when automatic installation is enabled, the host updater is online and no streams are active. A backup is saved first.",
+  "jobs.runsDaily": "Every day at {time}",
+  "jobs.runsEveryHours": "Every {count} hours",
+  "jobs.runsEveryHours_one": "Every hour",
+  "jobs.runsEveryMinutes": "Every {count} minutes",
+  "jobs.runsEveryMinutes_one": "Every minute",
+  "jobs.runsMonthly": "On day {count} of every month at {time}",
+  "jobs.runsMonthly_one": "On the 1st of every month at {time}",
+  "jobs.runsWeekly": "Every {weekday} at {time}"
 }
