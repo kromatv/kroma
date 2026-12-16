@@ -5,6 +5,7 @@ import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { fontSizes as textSizes } from '#ui/core/tokens';
+import { withoutWidow } from '#ui/lib/language/widow';
 import { partContext } from '#ui/lib/parts/part-context';
 
 type EmptyStateSize = 'sm' | 'md' | 'tv';
@@ -80,7 +81,7 @@ function Title({ children }: Readonly<{ children: ReactNode }>) {
   const shape = useShape('Title');
   return (
     <Text variant={shape.titleVariant} style={[s.centred, shape.titleStyle]}>
-      {children}
+      {centred(children)}
     </Text>
   );
 }
@@ -91,8 +92,8 @@ function Hint({ children }: Readonly<{ children: ReactNode }>) {
 
   const shape = useShape('Hint');
   return (
-    <Text variant="body" color="textMuted" style={[s.centred, shape.hintStyle]}>
-      {children}
+    <Text variant={shape.hintVariant} color="textMuted" style={[s.centred, shape.hintStyle]}>
+      {centred(children)}
     </Text>
   );
 }
@@ -116,6 +117,10 @@ function Detail({ children }: Readonly<{ children: ReactNode }>) {
 function Actions({ children }: Readonly<{ children: ReactNode }>) {
   const shape = useShape('Actions');
   return <Box mt={shape.actionMt}>{children}</Box>;
+}
+
+function centred(children: ReactNode): ReactNode {
+  return typeof children === 'string' ? withoutWidow(children) : children;
 }
 
 function frameOf(shape: Shape, layout: EmptyStateLayout) {
@@ -142,6 +147,7 @@ const SHAPE = {
     glyph: 24,
     titleVariant: 'body' as const,
     titleStyle: sDefinition.titleSm,
+    hintVariant: 'body' as const,
     hintStyle: sDefinition.hint,
     actionMt: 6,
     inlinePad: 24,
@@ -152,6 +158,7 @@ const SHAPE = {
     glyph: 26,
     titleVariant: 'title' as const,
     titleStyle: sDefinition.titleMd,
+    hintVariant: 'body' as const,
     hintStyle: sDefinition.hint,
     actionMt: 6,
     inlinePad: 64,
@@ -160,8 +167,9 @@ const SHAPE = {
     gap: 16,
     badge: 88,
     glyph: 40,
-    titleVariant: 'h2' as const,
+    titleVariant: 'headingTv' as const,
     titleStyle: null,
+    hintVariant: 'bodyTv' as const,
     hintStyle: sDefinition.hintTv,
     actionMt: 8,
     inlinePad: 96,
