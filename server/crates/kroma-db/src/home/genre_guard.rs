@@ -69,17 +69,12 @@ pub fn genre_guard(pool: &Pool, seed: &str, ranked: Vec<(String, f32)>) -> Vec<(
     }
 }
 
+const CATALOGUE_GENRES: &str = "SELECT DISTINCT g.value FROM translations t, json_each(t.data -> '$.genres') g \
+    WHERE t.lang = 'en' AND t.subject_kind IN ('item','show') ORDER BY g.value";
+
 /// Every genre the catalogue actually holds, in English, sorted.
 pub fn catalogue_genres(pool: &Pool) -> Result<Vec<String>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
-        "SELECT DISTINCT g.value FROM translations t, json_each(t.data -> '$.genres') g \
-         WHERE t.lang = 'en' AND t.subject_kind IN ('item','show') ORDER BY g.value",
-    )?;
-    let out = stmt
-        .query_map([], |r| r.get::<_, String>(0))?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(out)
+    pool.query_map(CATALOGUE_GENRES, [], |r| r.get(0))
 }
 
 /// Of `candidates`, those carrying at least one of `genres`.

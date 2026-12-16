@@ -280,6 +280,5 @@ pub fn set_request_air(
 
 /// Cascades its wanted rows. False when absent.
 pub fn delete_request(pool: &Pool, id: &str) -> Result<bool> {
-    let conn = pool.get()?;
-    Ok(conn.execute("DELETE FROM requests WHERE id = ?1", params![id])? > 0)
+    Ok(pool.execute("DELETE FROM requests WHERE id = ?1", params![id])? > 0)
 }
