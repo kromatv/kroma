@@ -19,7 +19,7 @@ import {
   restartBudget,
   STALL_NUDGE_SEC,
 } from '@kromatv/core';
-import type { EngineListeners, TvEngine } from '#tv/features/playback/player/engine';
+import type { EngineListeners, TvEngine } from '#tv/shared/playback/engine';
 import {
   bindMediaEvents,
   seekOnceOnMetadata,

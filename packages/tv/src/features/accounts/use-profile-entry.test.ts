@@ -13,10 +13,10 @@ interface Mocks {
 
 const mocks: Mocks = vi.hoisted(() => ({ activate: vi.fn(), go: vi.fn(), unlocked: false }));
 
-vi.mock('#tv/app/providers/auth', () => ({
+vi.mock('#tv/shared/providers/auth', () => ({
   useAuth: () => ({ activate: mocks.activate, isUnlocked: () => mocks.unlocked }),
 }));
-vi.mock('#tv/app/router', () => ({ useNav: () => ({ go: mocks.go }) }));
+vi.mock('#tv/shared/navigation/router', () => ({ useNav: () => ({ go: mocks.go }) }));
 
 function account(name: string, { hasPin = false }: { hasPin?: boolean } = {}): StoredSession {
   return {

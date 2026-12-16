@@ -165,7 +165,7 @@ fn spawn_module_auto_update(
     let state = state.clone();
     let supervisor = supervisor.clone();
     tokio::spawn(async move {
-        let updated = api::admin::store::install::auto_update(&state, &supervisor).await;
+        let updated = kroma_module_store::install::auto_update(&state, &supervisor).await;
         if !updated.is_empty() {
             info!(
                 count = updated.len(),

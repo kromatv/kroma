@@ -11,49 +11,52 @@ import {
 } from '@kromatv/ui/kit';
 
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
-import { canExitOnBack, exitOnBack } from '#tv/app/app-quit';
+import { canExitOnBack, exitOnBack } from '#tv/shared/device/app-quit';
 import { BrandIntro } from '#tv/app/brand-intro.component';
 import { CompatBanner } from '#tv/app/compat-banner.component';
 import { ClientOutdatedScreen } from '#tv/app/client-outdated-screen.component';
-import { type DeviceNameSource, useDeviceName } from '#tv/app/device-name';
+import { type DeviceNameSource, useDeviceName } from '#tv/shared/device/device-name';
 import type { WakeHintSource } from '#tv/features/cast/wake-hint';
-import { createEnginePref, EnginePrefProvider } from '#tv/app/engine-pref';
-import { type LauncherBackend, LauncherProvider } from '#tv/app/launcher';
-import { AuthProvider, useAuth } from '#tv/app/providers/auth';
-import { ConnectionProvider, useConnection } from '#tv/app/providers/connection';
-import { ContinueProvider } from '#tv/app/providers/continue';
-import { computeEnv, EnvProvider, type TvEnvOverrides } from '#tv/app/providers/env';
-import { LocaleProvider } from '#tv/app/providers/locale.component';
-import { PlaybackCapabilitiesProvider } from '#tv/app/providers/playback-capabilities';
-import { RecommendProvider } from '#tv/app/providers/recommend';
-import { ServerOwnerProvider } from '#tv/app/providers/server-owner';
-import { TitleMarksProvider } from '#tv/app/providers/title-marks.component';
+import { createEnginePref, EnginePrefProvider } from '#tv/shared/settings/engine-pref';
+import { type LauncherBackend, LauncherProvider } from '#tv/shared/launcher/launcher';
+import { AuthProvider, useAuth } from '#tv/shared/providers/auth';
+import { ConnectionProvider, useConnection } from '#tv/shared/providers/connection';
+import { ContinueProvider } from '#tv/shared/providers/continue';
+import { computeEnv, EnvProvider, type TvEnvOverrides } from '#tv/shared/providers/env';
+import { LocaleProvider } from '#tv/shared/providers/locale.component';
+import { PlaybackCapabilitiesProvider } from '#tv/shared/providers/playback-capabilities';
+import { RecommendProvider } from '#tv/shared/providers/recommend';
+import { ServerOwnerProvider } from '#tv/shared/providers/server-owner';
+import { TitleMarksProvider } from '#tv/shared/providers/title-marks.component';
 import { RouteCrashBoundary } from '#tv/app/route-crash-boundary.component';
-import { TvClientProvider, TvNavProvider, TvOutlet } from '#tv/app/router';
+import { TvClientProvider, TvNavProvider, TvOutlet } from '#tv/shared/navigation/router';
 import { SCREENS } from '#tv/app/screens';
 import {
   createSearchRequests,
   type SearchRequests,
   SearchRequestsProvider,
-} from '#tv/app/search-request';
-import { type SearchShell, SearchShellProvider } from '#tv/app/search-shell';
+} from '#tv/shared/search/search-request';
+import { type SearchShell, SearchShellProvider } from '#tv/shared/search/search-shell';
 import type { ServerBrowse } from '#tv/app/server-browse';
-import { ARTWORK_SCALE, ArtworkPrefProvider, createArtworkPref } from '#tv/app/settings/store';
+import { ARTWORK_SCALE, ArtworkPrefProvider, createArtworkPref } from '#tv/shared/settings/store';
 import { useCatalogue } from '#tv/app/use-catalogue.hook';
 import { useOwnerRoad } from '#tv/app/use-owner-road.hook';
 import { useRouteGuards } from '#tv/app/use-route-guards.hook';
 import { useScreenResponder } from '#tv/app/use-screen-responder.hook';
-import type { HomeRequest } from '#tv/app/lan-responder';
-import { HomeConsentProvider, useHomeReach } from '#tv/app/use-home-reach.hook';
-import { type VoiceSearchBackend, VoiceSearchProvider } from '#tv/app/voice-search';
+import type { HomeRequest } from '#tv/shared/home-reach/lan-responder';
+import { HomeConsentProvider, useHomeReach } from '#tv/shared/home-reach/use-home-reach.hook';
+import { type VoiceSearchBackend, VoiceSearchProvider } from '#tv/shared/search/voice-search';
 import { HandoffBeaconProvider } from '#tv/features/accounts/handoff-beacon-provider.component';
 import { CastReceiverProvider } from '#tv/features/cast/cast-receiver-provider.component';
 import { BROWSE_CHROME } from '#tv/features/catalog/home/chrome';
 import type { PlaybackPlatform } from '#tv/features/playback/player/playback-backend';
-import { createDeviceIdentity } from '#tv/shared/device';
+import { createDeviceIdentity } from '#tv/shared/device/device-identity';
 import type { DeepLinks } from '#tv/shared/preview';
 import { AUTH_BACKDROP } from '#tv/shared/ui';
-import { createDevicePreferences, DevicePreferencesProvider } from './device-preferences';
+import {
+  createDevicePreferences,
+  DevicePreferencesProvider,
+} from '#tv/shared/settings/device-preferences';
 
 export interface TvAppProps {
   /** The player screen and the engines behind it, from the shell. */

@@ -5,18 +5,18 @@ import { fakeClient } from '@kromatv/client/test';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { fireEvent, screen } from '@testing-library/react';
 import { vi } from 'vitest';
-import { type Connection, ConnectionProvider } from '#tv/app/providers/connection';
-import { EnvProvider } from '#tv/app/providers/env';
-import { TvClientProvider, type TvNav, TvNavProvider, useNav } from '#tv/app/router';
-import { stubScreens } from '#tv/app/router.fixtures';
+import { type Connection, ConnectionProvider } from '#tv/shared/providers/connection';
+import { EnvProvider } from '#tv/shared/providers/env';
+import { TvClientProvider, type TvNav, TvNavProvider, useNav } from '#tv/shared/navigation/router';
+import { stubScreens } from '#tv/shared/navigation/router.fixtures';
 import {
   createSearchRequests,
   type SearchRequests,
   SearchRequestsProvider,
-} from '#tv/app/search-request';
-import { type SearchShell, SearchShellProvider } from '#tv/app/search-shell';
-import { type VoiceSearchBackend, VoiceSearchProvider } from '#tv/app/voice-search';
-import { mediaItem, metadata, show } from '#tv/features/catalog/media.fixtures';
+} from '#tv/shared/search/search-request';
+import { type SearchShell, SearchShellProvider } from '#tv/shared/search/search-shell';
+import { type VoiceSearchBackend, VoiceSearchProvider } from '#tv/shared/search/voice-search';
+import { mediaItem, metadata, show } from '#tv/shared/media.fixtures';
 import { TvSearch } from '#tv/features/catalog/tv-search.component';
 
 const host = createInputTestHost();

@@ -105,8 +105,8 @@ export interface ModulePanelsProps {
 /** What only the shell mounting the console knows: how it reaches a target,
  *  which page it is showing, how it hands a link over, the address its server
  *  is reached at, how it reads and writes the person's files, how it holds a
- *  page that has changes not saved yet, and what it draws of the modules' own
- *  frontends. */
+ *  page that has changes not saved yet, what it draws of the modules' own
+ *  frontends, and whether it draws a page's way back itself. */
 export interface AdminPlatform {
   /** The element a control hands its host to where links are followed by the
    *  browser: a real anchor the user can open in a tab or copy. */
@@ -143,6 +143,9 @@ export interface AdminPlatform {
   /** The settings panels a module brings in its own frontend, or nothing in a
    *  shell that draws none. */
   ModulePanels: ComponentType<ModulePanelsProps>;
+  /** Set where the shell draws the way back of a page under another in its
+   *  own bar, named after where it leads: that page then draws none. */
+  drawsBack?: boolean;
 }
 
 function unmounted(): never {

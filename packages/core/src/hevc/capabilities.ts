@@ -1,7 +1,7 @@
 // Codec/capability probing: what video + audio the *current runtime* can decode.
 
 import { Platform } from 'react-native';
-import { isTizenRuntime, isWebOsRuntime } from '../platform';
+import { isTizenRuntime, isWebOsRuntime } from '../device/platform';
 
 // `hvc1`/`hev1` are the two HEVC sample entry fourCCs; both are probed because
 // platforms disagree on which they accept.

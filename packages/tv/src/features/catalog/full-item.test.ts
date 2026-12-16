@@ -10,7 +10,7 @@ const H = vi.hoisted(() => {
   const go = vi.fn();
   return { item, go, client: { media: { item } }, nav: { go } };
 });
-vi.mock('#tv/app/router', () => ({ useClient: () => H.client, useNav: () => H.nav }));
+vi.mock('#tv/shared/navigation/router', () => ({ useClient: () => H.client, useNav: () => H.nav }));
 
 import { fullItem, useFullItem, usePlayTitle } from './full-item';
 

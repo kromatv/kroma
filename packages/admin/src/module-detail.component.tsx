@@ -3,7 +3,7 @@ import { moduleWords } from '@kromatv/core';
 import { Denied, useCap } from '@kromatv/module-sdk';
 import { useLocale, useT } from '@kromatv/ui';
 import { Box, PageHeader, Skeleton, Surface } from '@kromatv/ui/kit';
-import { AdminLink, useAdminPlatform } from '#admin/admin-platform';
+import { useAdminPlatform } from '#admin/admin-platform';
 import { GonePage } from '#admin/gone-page.component';
 import { type AdminModule, canUpdate } from '#admin/module-api';
 import { useModuleData, useModuleToggle } from '#admin/module-data.hook';
@@ -26,6 +26,7 @@ import { SecurityCard } from '#admin/module-permissions-card.component';
 import { permissionSourceOf } from '#admin/module-permission-source';
 import { DetailPlaces } from '#admin/module-places-section.component';
 import { RestartCallout } from '#admin/module-restart-callout.component';
+import { useBackLink } from '#admin/use-back-link.hook';
 import { useModuleRestart } from '#admin/use-module-restart.hook';
 import { useModuleUninstall } from '#admin/use-module-uninstall.hook';
 
@@ -81,11 +82,10 @@ function Header({
   op,
 }: Readonly<{ view: ModuleView; name: string; life: ModuleLife; op: ActiveModule | undefined }>) {
   const t = useT();
+  const back = useBackLink({ ...LIST, label: t('admin.modulesTitle') });
   return (
     <PageHeader.Root>
-      <AdminLink {...LIST}>
-        <PageHeader.Back label={t('admin.modulesTitle')} />
-      </AdminLink>
+      {back}
       <PageHeader.Title>{name}</PageHeader.Title>
       <PageHeader.Subtitle>{view.id}</PageHeader.Subtitle>
       <PageHeader.Actions>

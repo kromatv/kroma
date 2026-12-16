@@ -7,7 +7,7 @@ import {
   choiceValueText,
   type SettingsEntry,
   type ToggleItem,
-} from '#tv/app/settings/items';
+} from '#tv/shared/settings/items';
 import { ChoicePicker } from './choice-picker.component';
 import { useSettingsPopup } from './settings/settings-popups';
 

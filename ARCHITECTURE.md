@@ -62,7 +62,7 @@ server/
     kroma-primitives/         timestamps · short hashes · random tokens (below db)
     kroma-http/ kroma-egress/ kroma-push/   Fetch, the module gateway, push delivery
     kroma-module-*/     the module host: kernel, manifest, macros, sdk, runtime, host,
-                        supervisor
+                        supervisor, store
     kroma-wasm-host/    wasmtime and the WIT world every module is built against
 ```
 
@@ -75,6 +75,7 @@ a WebAssembly component the supervisor runs.
 kroma-server(bin) → kroma-engine → { kroma-db, kroma-requests, kroma-media, kroma-http,
                                     kroma-push, kroma-module-host }
 kroma-server(bin) → kroma-module-supervisor → { kroma-wasm-host, kroma-egress, kroma-db }
+kroma-server(bin) → kroma-module-store → { kroma-module-kernel, kroma-module-supervisor, kroma-engine }
        kroma-db → kroma-sqlite, kroma-domain, kroma-primitives
 ```
 
@@ -97,12 +98,12 @@ kroma-server(bin) → kroma-module-supervisor → { kroma-wasm-host, kroma-egres
 ## Frontend (React) feature slices
 
 ```
-packages/tv/src/  app/(shell + providers + router)  features/{catalog,playback,accounts}/  shared/
+packages/tv/src/  app/(shell + screens + guards)  features/{catalog,playback,accounts}/  shared/(router, providers, settings)
 clients/web/src/  app/(shell: sidebar, top bar)  features/{catalog,playback,admin}/  routes/ = thin re-exports
 ```
 
 **Dependency rule:** `routes/ → app/ → features/* → shared/* → @kromatv/ui → @kromatv/core`.
-`app/` composes several features. On the web, `kroma/import-boundaries` stops `features/` and `shared/` importing it.
+`app/` composes several features. On the web and the TV, `kroma/import-boundaries` stops `features/` and `shared/` importing it.
 
 - A feature **must not import a sibling feature**. Shared code moves to `shared/` or up into `@kromatv/ui`.
 - Wire types come only from `@kromatv/core` (the generated barrel), never hand-redefined.

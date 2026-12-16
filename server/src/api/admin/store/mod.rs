@@ -1,23 +1,6 @@
-//! The admin module Store: browse a registry catalog, plan and install (with
-//! automatic dependency resolution + checksum verification), update and
-//! uninstall runtime `.kmod` modules. Admin-gated (`settings.manage`);
-//! installing native code is an admin-trust action. Long operations stream
-//! `module.op.*` progress frames over the event bus (see [`events`]).
-//!
-//! A "registry" is any static host serving a catalog index (see [`catalog`])
-//! plus the `.kmod` files it points at. The Store reads a list of them (see
-//! [`registries`]): one pinned official catalog, whose URL the
-//! `moduleRegistryUrl` setting overrides, plus any the operator added.
+//! The admin module Store's routes over [`kroma_module_store`]. Admin-gated
+//! (`settings.manage`); installing native code is an admin-trust action.
 
-mod artifact;
-mod catalog;
-mod events;
-pub mod install;
-pub mod offers;
-mod plan;
-mod refusal;
-mod registries;
-mod signature;
 mod uninstall;
 
 use std::sync::Arc;
@@ -28,6 +11,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Extension, Json, Router};
+use kroma_module_store::{catalog, install, plan, registries};
 use kroma_module_supervisor::Supervisor;
 use serde_json::{json, Value};
 
@@ -37,12 +21,6 @@ use crate::state::SharedState;
 
 // One ceiling for both install paths: the supervisor applies it to a URL fetch.
 const MAX_BUNDLE_BYTES: usize = kroma_module_supervisor::MAX_BUNDLE_BYTES as usize;
-
-// Default module registry: the first-party catalog worker (see
-// apps/modules). It reads `modules.json` off the latest GitHub
-// Release, edge-caches it with a stale fallback, and serves a browsable page
-// at the bare origin. Overridable via the `moduleRegistryUrl` setting.
-const DEFAULT_REGISTRY: &str = "https://modules.kroma.tv/registry.json";
 
 pub fn routes() -> Router<SharedState> {
     Router::new()
@@ -292,7 +270,7 @@ fn inspection(
 }
 
 fn installed_json(manifest: &kroma_module_manifest::ModuleManifest) -> Json<Value> {
-    Json(super::store::install::installed_row(manifest, None))
+    Json(install::installed_row(manifest, None))
 }
 
 fn bad(msg: &str) -> Response {

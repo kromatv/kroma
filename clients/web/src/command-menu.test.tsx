@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CommandMenu } from './command-menu.component';
 
 const mocks = vi.hoisted(() => ({ calls: [] as string[] }));
-vi.mock('#web/features/catalog/use-catalog-commands.hook', () => ({
+vi.mock('#web/features/catalog/commands/use-catalog-commands.hook', () => ({
   useCatalogCommands: () => mocks.calls.push('catalog'),
 }));
 vi.mock('#web/features/accounts/use-account-commands.hook', () => ({
@@ -16,7 +16,7 @@ vi.mock('#web/features/accounts/use-preference-commands.hook', () => ({
 vi.mock('#web/features/admin/use-admin-commands.hook', () => ({
   useAdminCommands: () => mocks.calls.push('admin'),
 }));
-vi.mock('#web/features/catalog/use-library-search-commands.hook', () => ({
+vi.mock('#web/features/catalog/commands/use-library-search-commands.hook', () => ({
   useLibrarySearchCommands: () => mocks.calls.push('search'),
 }));
 vi.mock('#web/shared/ui/command-palette.component', () => ({ CommandPalette: () => null }));

@@ -1,7 +1,7 @@
 import { Avatar, Box, Text } from '@kromatv/ui/kit';
-import { useAuth } from '#tv/app/providers/auth';
-import { useConnection } from '#tv/app/providers/connection';
-import { PROFILE_GROUPS } from '#tv/app/settings/groups';
+import { useAuth } from '#tv/shared/providers/auth';
+import { useConnection } from '#tv/shared/providers/connection';
+import { PROFILE_GROUPS } from '#tv/shared/settings/groups';
 import { accountPanes } from './settings/account-panes';
 import { appPanes } from './settings/app-panes';
 import type { SettingsPane } from './settings/panes';

@@ -1,10 +1,10 @@
 import type { MediaCard, Show } from '@kromatv/client/media';
 import { useEffect } from 'react';
-import { sessionTarget } from '#tv/app/nav-policy';
-import { useAuth } from '#tv/app/providers/auth';
-import { useConnection } from '#tv/app/providers/connection';
-import { type TvNav, useNav } from '#tv/app/router';
-import { useSearchRequests } from '#tv/app/search-request';
+import { sessionTarget } from '#tv/shared/navigation/nav-policy';
+import { useAuth } from '#tv/shared/providers/auth';
+import { useConnection } from '#tv/shared/providers/connection';
+import { type TvNav, useNav } from '#tv/shared/navigation/router';
+import { useSearchRequests } from '#tv/shared/search/search-request';
 import type { DeepLink } from '#tv/shared/preview';
 
 /** Keeps the television on a screen its session may be on, opens the search

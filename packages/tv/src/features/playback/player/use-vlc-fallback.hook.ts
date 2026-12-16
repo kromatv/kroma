@@ -1,8 +1,8 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { beyondDecoder, type PlaybackCapabilities } from '@kromatv/core';
 import { useCallback, useState } from 'react';
-import type { EnginePref } from '#tv/app/engine-pref';
-import { vlcAvailable } from '#tv/features/playback/player/vlc-plane';
+import type { EnginePref } from '#tv/shared/settings/engine-pref';
+import { vlcAvailable } from '#tv/shared/playback/vlc-plane';
 
 interface VlcFallback {
   active: boolean;

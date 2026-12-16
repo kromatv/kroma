@@ -2,7 +2,7 @@ import type { KromaClient } from '@kromatv/client';
 import type { MediaCard, Show } from '@kromatv/client/media';
 import { Box, Img, SHADE, shade, useSettledValue, Veil } from '@kromatv/ui/kit';
 import { memo } from 'react';
-import { useClient } from '#tv/app/router';
+import { useClient } from '#tv/shared/navigation/router';
 import { STAGE_W } from '#tv/shared/stage';
 
 const SETTLE_MS = 400;

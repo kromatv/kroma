@@ -69,7 +69,8 @@ const SHARE: LinkHandOver = {
  *  photo library, a file from the system's document picker or into a folder
  *  it picks, and a screen with changes not saved yet is kept until the person
  *  chooses to leave it. The module frontends the `AppModuleHost` above runs
- *  reload after a change and draw their settings panels. */
+ *  reload after a change and draw their settings panels, and the way back of a
+ *  page under another is the screen's bar. */
 export function useMobileAdminPlatform(serverUrl: string): AdminPlatform {
   const router = useRouter();
   const { refresh } = useModuleHostState();
@@ -87,6 +88,7 @@ export function useMobileAdminPlatform(serverUrl: string): AdminPlatform {
       LeaveGuard: ScreenLeaveGuard,
       refreshModules: refresh,
       ModulePanels: AppModulePanels,
+      drawsBack: true,
     }),
     [router, serverUrl, refresh],
   );

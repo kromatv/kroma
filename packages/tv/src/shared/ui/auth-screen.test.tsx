@@ -5,13 +5,13 @@ import { onScreen as baseOnScreen, wearsRing } from '@kromatv/ui/testing';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { type ReactNode, useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TvNavProvider, useNav } from '#tv/app/router';
+import { TvNavProvider, useNav } from '#tv/shared/navigation/router';
 import { AuthScreen } from '#tv/shared/ui/auth-screen.component';
 
 const onScreen = (ui: Parameters<typeof baseOnScreen>[0]) => baseOnScreen(ui, { remote: true });
 
 const beacon = vi.hoisted(() => ({ current: null as { name: string; check: string } | null }));
-vi.mock('#tv/app/providers/handoff-beacon', () => ({
+vi.mock('#tv/shared/providers/handoff-beacon', () => ({
   useHandoffBeacon: (): HandoffBeaconView | null => beacon.current,
 }));
 

@@ -2,10 +2,11 @@ use axum::extract::{Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
-use kroma_module_supervisor::Supervisor;
+use kroma_module_store::events;
+use kroma_module_store::uninstall::{enabled_dependents, remove_module};
 use serde_json::json;
 
-use super::{bad, events};
+use super::bad;
 use crate::api::admin::module_call::ModuleCall;
 use crate::state::SharedState;
 
@@ -48,12 +49,7 @@ pub(super) async fn uninstall(
 // would break them at their next port call. Surface who needs it
 // (structured, so the UI can offer an informed force) instead of removing.
 fn refuse_when_depended_on(state: &SharedState, id: &str) -> Result<(), Response> {
-    let dependents: Vec<String> = kroma_module_kernel::manifests(state)
-        .into_iter()
-        .filter(|m| m.id != id && m.dependencies.iter().any(|d| d.id == id))
-        .filter(|m| kroma_engine::modules::module_enabled(&state.settings, &m.id))
-        .map(|m| m.id)
-        .collect();
+    let dependents = enabled_dependents(state, id);
     if dependents.is_empty() {
         return Ok(());
     }
@@ -65,10 +61,4 @@ fn refuse_when_depended_on(state: &SharedState, id: &str) -> Result<(), Response
         })),
     )
         .into_response())
-}
-
-fn remove_module(sup: &Supervisor, state: &SharedState, id: &str) -> anyhow::Result<()> {
-    sup.uninstall(id)?;
-    state.jobs.forget_owner(id);
-    kroma_engine::modules::forget_config(&state.settings, &state.db, id)
 }

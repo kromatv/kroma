@@ -3,7 +3,7 @@ import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost, onScreen, wearsRing } from '@kromatv/ui/testing';
 import { act, cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TvNavProvider } from '#tv/app/router';
+import { TvNavProvider } from '#tv/shared/navigation/router';
 import { PinPanel } from './pin-panel.component';
 import { SettingsPanes } from './settings-panes.component';
 
@@ -13,11 +13,11 @@ const state = vi.hoisted(() => ({
   updateUser: vi.fn(),
 }));
 
-vi.mock('#tv/app/providers/handoff-beacon', () => ({ useHandoffBeacon: () => null }));
-vi.mock('#tv/app/providers/auth', () => ({
+vi.mock('#tv/shared/providers/handoff-beacon', () => ({ useHandoffBeacon: () => null }));
+vi.mock('#tv/shared/providers/auth', () => ({
   useAuth: () => ({ user: state.user, updateUser: state.updateUser }),
 }));
-vi.mock('#tv/app/providers/connection', () => ({
+vi.mock('#tv/shared/providers/connection', () => ({
   useConnection: () => ({ client: { accounts: { setPin: state.setPin } } }),
 }));
 

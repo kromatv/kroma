@@ -7,18 +7,24 @@ import { createInputTestHost } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { OWNER_RECHECK_MS } from '#tv/app/owner-watch';
-import { AuthProvider, useAuth } from '#tv/app/providers/auth';
-import { ServerOwnerProvider } from '#tv/app/providers/server-owner';
+import { OWNER_RECHECK_MS } from '#tv/shared/providers/owner-watch';
+import { AuthProvider, useAuth } from '#tv/shared/providers/auth';
+import { ServerOwnerProvider } from '#tv/shared/providers/server-owner';
 import {
   type AskConfig,
   EMPTY_SERVER,
   OWNED_SERVER,
   pairedSession,
   unreachable,
-} from '#tv/app/providers/server-owner.fixture';
-import { TvClientProvider, type TvNav, TvNavProvider, TvOutlet, useNav } from '#tv/app/router';
-import { stubScreens } from '#tv/app/router.fixtures';
+} from '#tv/shared/providers/server-owner.fixture';
+import {
+  TvClientProvider,
+  type TvNav,
+  TvNavProvider,
+  TvOutlet,
+  useNav,
+} from '#tv/shared/navigation/router';
+import { stubScreens } from '#tv/shared/navigation/router.fixtures';
 import { useOwnerRoad } from '#tv/app/use-owner-road.hook';
 import { TvServerUnowned } from '#tv/features/accounts/tv-server-unowned.component';
 

@@ -1,7 +1,7 @@
 import { type DiscoverDetail, tmdbKindOf } from '@kromatv/client/discovery';
 import type { RequestKind } from '@kromatv/client/requests';
 import { useEffect, useState } from 'react';
-import { useClient } from '#tv/app/router';
+import { useClient } from '#tv/shared/navigation/router';
 
 type DiscoverFiche =
   | { state: 'reading' }

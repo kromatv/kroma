@@ -2,8 +2,8 @@
 
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSearchRequests } from '#tv/app/search-request';
-import type { SearchShellProps } from '#tv/app/search-shell';
+import { createSearchRequests } from '#tv/shared/search/search-request';
+import type { SearchShellProps } from '#tv/shared/search/search-shell';
 import { addRecentSearch } from '#tv/features/catalog/search-history';
 import {
   clearPressGuard,

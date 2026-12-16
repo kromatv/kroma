@@ -1,4 +1,4 @@
-import type { AvplayApi } from '#tv/features/playback/player/engine';
+import type { AvplayApi } from '#tv/shared/playback/engine';
 
 /** Tizen answers a call made in the wrong state (IDLE, mid-prepare) by throwing
  * rather than by returning. */

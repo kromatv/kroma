@@ -1,6 +1,6 @@
 import { useT } from '@kromatv/ui';
 import { Box, StatusDot, styles, Text, typeSpec as textRoles, useStyles } from '@kromatv/ui/kit';
-import type { ServerProbe } from '#tv/app/use-servers-health.hook';
+import type { ServerProbe } from '#tv/shared/health/use-servers-health.hook';
 
 /** The dot plus the round-trip time, rather than a bare "En ligne": on a LAN
  * list it's the one number that separates two live servers. */

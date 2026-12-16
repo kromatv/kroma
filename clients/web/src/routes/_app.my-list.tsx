@@ -19,10 +19,10 @@ import {
   type SavedTitles,
   savedFacets,
   sortSavedTitles,
-} from '#web/features/catalog/saved-titles';
-import { SavedTitlesBar } from '#web/features/catalog/saved-titles-bar.component';
-import { SavedTitlesHero } from '#web/features/catalog/saved-titles-hero.component';
-import { useSavedTitles } from '#web/features/catalog/use-saved-titles.hook';
+} from '#web/features/catalog/saved/saved-titles';
+import { SavedTitlesBar } from '#web/features/catalog/saved/saved-titles-bar.component';
+import { SavedTitlesHero } from '#web/features/catalog/saved/saved-titles-hero.component';
+import { useSavedTitles } from '#web/features/catalog/saved/use-saved-titles.hook';
 import { DiscoverCard } from '#web/features/requests/discover-card.component';
 import { isAuthed } from '#web/shared/lib/api';
 import { useMyList } from '#web/shared/lib/mylist';

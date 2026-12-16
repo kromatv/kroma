@@ -1,4 +1,4 @@
-import { canQuitApp, quitApp } from '#tv/app/app-quit';
+import { canQuitApp, quitApp } from '#tv/shared/device/app-quit';
 import { AboutPanel } from './about-panel.component';
 import type { SettingsPane } from './panes';
 

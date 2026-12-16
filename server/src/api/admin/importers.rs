@@ -15,11 +15,11 @@ use axum::response::Response;
 use axum::routing::{get, post};
 use axum::{Extension, Json, Router};
 use kroma_module_manifest::{ConfigField, ModuleManifest};
+use kroma_module_store::offers::{self, Offer};
 use kroma_module_supervisor::Supervisor;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use super::store::offers::{self, Offer};
 use crate::api::error::{json_error, lerr};
 use crate::api::extract::AuthUser;
 use crate::api::util::blocking;

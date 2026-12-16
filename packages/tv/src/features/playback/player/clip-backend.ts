@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { EngineListeners, TvEngine } from '#tv/features/playback/player/engine';
+import type { EngineListeners, TvEngine } from '#tv/shared/playback/engine';
 import type { ClipPlayback } from '#tv/features/playback/player/use-clip-playback.hook';
 
 /** A short clip played straight from its file, such as a trailer: the film

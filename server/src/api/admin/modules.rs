@@ -193,7 +193,7 @@ async fn reinstall_module(
     if supervisor.origin(&id).url.is_none() {
         return Err(bad("this module has no recorded source to reinstall from"));
     }
-    let installed = super::store::install::reinstall(&state, &supervisor, &id)
+    let installed = kroma_module_store::install::reinstall(&state, &supervisor, &id)
         .await
         .map_err(|e| bad(&format!("reinstall failed: {e:#}")))?;
     let running = supervisor.is_running(&id);

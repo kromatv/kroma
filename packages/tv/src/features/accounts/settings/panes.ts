@@ -1,8 +1,8 @@
 import type { MessageKey } from '@kromatv/i18n';
 import type { FocusHandle } from '@kromatv/ui/kit';
 import type { ComponentType, RefObject } from 'react';
-import type { SettingsGroup } from '#tv/app/settings/groups';
-import type { RowIcon } from '#tv/app/settings/items';
+import type { SettingsGroup } from '#tv/shared/settings/groups';
+import type { RowIcon } from '#tv/shared/settings/items';
 
 interface PaneFace {
   id: string;

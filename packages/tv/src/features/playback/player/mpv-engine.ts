@@ -23,11 +23,7 @@ import {
   type EngineOptions,
   NATIVE_SEEK_AHEAD,
 } from '#tv/features/playback/player/base-engine';
-import {
-  getTauri,
-  shellOwnsPlaneGeometry,
-  type TauriBridge,
-} from '#tv/features/playback/player/engine';
+import { getTauri, shellOwnsPlaneGeometry, type TauriBridge } from '#tv/shared/playback/engine';
 
 /** A single mpv IPC command: `{"command": args}` (fire-and-forget). */
 type MpvArg = string | number | boolean;

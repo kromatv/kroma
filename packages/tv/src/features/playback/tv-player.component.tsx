@@ -13,9 +13,9 @@ import {
 } from '@kromatv/ui';
 import { Box, Button, radius as cornerRadius, Icon, style, Text } from '@kromatv/ui/kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useEnv } from '#tv/app/providers/env';
-import { usePlayerSlot } from '#tv/app/player-dock';
-import { useClient } from '#tv/app/router';
+import { useEnv } from '#tv/shared/providers/env';
+import { usePlayerSlot } from '#tv/shared/playback/player-dock';
+import { useClient } from '#tv/shared/navigation/router';
 import { useCastTarget } from '#tv/shared/cast/cast-bridge';
 import { revealNativeSurface } from '#tv/features/playback/player/native-surface';
 import { usePlaybackBackend } from '#tv/features/playback/player/playback-backend';

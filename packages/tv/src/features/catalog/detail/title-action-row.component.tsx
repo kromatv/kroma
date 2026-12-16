@@ -13,8 +13,8 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { type ReactNode, useState } from 'react';
-import { useMyList } from '#tv/app/providers/mylist.component';
-import { useReactions } from '#tv/app/providers/reactions';
+import { useMyList } from '#tv/shared/providers/mylist.component';
+import { useReactions } from '#tv/shared/providers/reactions';
 import { type MoreTitle, TitleMore } from '#tv/features/catalog/detail/title-more.component';
 
 type RoundId = 'list' | 'rate' | 'more';

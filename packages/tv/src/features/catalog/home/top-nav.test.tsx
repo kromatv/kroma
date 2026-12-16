@@ -4,14 +4,14 @@ import { onScreen as baseOnScreen, wearsRing } from '@kromatv/ui/testing';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type TvNav, TvNavProvider, useNav } from '#tv/app/router';
+import { type TvNav, TvNavProvider, useNav } from '#tv/shared/navigation/router';
 
 const onScreen = (ui: Parameters<typeof baseOnScreen>[0]) => baseOnScreen(ui, { remote: true });
 
-vi.mock('#tv/app/providers/auth', () => ({
+vi.mock('#tv/shared/providers/auth', () => ({
   useAuth: () => ({ user: { id: 'u1', username: 'Max' } }),
 }));
-vi.mock('#tv/app/providers/connection', () => ({
+vi.mock('#tv/shared/providers/connection', () => ({
   useConnection: () => ({ client: null, online: true }),
 }));
 // Late-mounting in its own right, and not what this file is about.

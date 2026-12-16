@@ -2,7 +2,7 @@ import type { KromaClient } from '@kromatv/client';
 import type { ReactNode } from 'react';
 import { CrashBoundary } from '#tv/app/crash-boundary.component';
 import { CrashScreen } from '#tv/app/crash-screen.component';
-import { useNav } from '#tv/app/router';
+import { useNav } from '#tv/shared/navigation/router';
 
 function CrashFallback({ onRetry }: Readonly<{ onRetry: () => void }>) {
   const nav = useNav();

@@ -9,10 +9,10 @@ const app = vi.hoisted(() => {
   return { ready: true, signedIn: true, list, client: { releases: { list } } };
 });
 
-vi.mock('#tv/app/router', () => ({
+vi.mock('#tv/shared/navigation/router', () => ({
   useClient: () => app.client,
 }));
-vi.mock('#tv/app/providers/auth', () => ({
+vi.mock('#tv/shared/providers/auth', () => ({
   useAuth: () => ({ ready: app.ready, user: app.signedIn ? { id: 'u1' } : null }),
 }));
 

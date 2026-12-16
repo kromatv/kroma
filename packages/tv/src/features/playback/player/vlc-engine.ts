@@ -9,8 +9,8 @@
 
 import type { AudioFilterMode } from '@kromatv/ui';
 import { BaseTvEngine, type EngineOptions } from '#tv/features/playback/player/base-engine';
-import type { TvEngine } from '#tv/features/playback/player/engine';
-import { releaseVlcPlanes, type VlcPlaneStats } from '#tv/features/playback/player/vlc-plane';
+import type { TvEngine } from '#tv/shared/playback/engine';
+import { releaseVlcPlanes, type VlcPlaneStats } from '#tv/shared/playback/vlc-plane';
 
 interface VlcSourceState {
   uri: string;

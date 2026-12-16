@@ -4,12 +4,15 @@ import { declared, onScreen } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createDevicePreferences, DevicePreferencesProvider } from '#tv/app/device-preferences';
+import {
+  createDevicePreferences,
+  DevicePreferencesProvider,
+} from '#tv/shared/settings/device-preferences';
 
 const preferences = createDevicePreferences();
 const setKeyboardLayoutPref = preferences.keyboard.set;
 
-import { EnvProvider } from '#tv/app/providers/env';
+import { EnvProvider } from '#tv/shared/providers/env';
 import { SearchKeyboard, UrlKeyboard } from '#tv/shared/ui/keyboard.component';
 
 afterEach(() => {
