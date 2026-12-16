@@ -4,6 +4,7 @@ export type { BandAsk, BandPage, HlsMasterDeclaration } from './client';
 export * from './credits';
 export * from './ids';
 export * from './prepared-download';
+export * from './prose';
 export * from './schemas';
 export * from './search';
 export * from './title-edit-suggestions';

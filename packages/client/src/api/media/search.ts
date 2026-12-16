@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { Prose } from './prose';
 import { EpisodeHit, MovieHit, ShowHit } from './schemas';
 
 /** One ranked `GET /api/search` result. */
@@ -28,7 +29,7 @@ export type SearchResponse = z.infer<typeof SearchResponse>;
 export const PersonDetail = z.object({
   tmdbId: z.number(),
   name: z.string(),
-  biography: z.string().nullish(),
+  biography: Prose.nullish(),
   birthday: z.string().nullish(),
   deathday: z.string().nullish(),
   placeOfBirth: z.string().nullish(),
@@ -46,7 +47,7 @@ export const TmdbCredit = z.object({
   year: z.number().nullish(),
   posterUrl: z.string().nullish(),
   backdropUrl: z.string().nullish(),
-  overview: z.string().nullish(),
+  overview: Prose.nullish(),
   character: z.string().nullish(),
   job: z.string().nullish(),
 });
