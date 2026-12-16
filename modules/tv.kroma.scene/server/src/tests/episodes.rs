@@ -137,3 +137,26 @@ fn malformed_episode_codes_are_refused_rather_than_half_read() {
         (None, None)
     );
 }
+
+#[test]
+fn a_weekly_episode_span_written_as_ep_brackets_is_an_episode_range_not_a_pack() {
+    let weekly = p(
+        "The Court (2026) S01 EP (05-08) TRUE WEB-DL - 480p - AVC - UNTOUCHED - [Tamil + Telugu + Malayalam] - (AAC 2.0) - 450MB - ESub",
+    );
+
+    assert_eq!(
+        (weekly.season, weekly.episode, weekly.episode_end),
+        (Some(1), Some(5), Some(8))
+    );
+    assert!(!weekly.full_season);
+}
+
+#[test]
+fn a_single_ep_marker_is_one_episode() {
+    let one = p("Show S01 EP 03 1080p WEB");
+
+    assert_eq!(
+        (one.season, one.episode, one.episode_end),
+        (Some(1), Some(3), None)
+    );
+}

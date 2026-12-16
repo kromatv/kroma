@@ -164,6 +164,7 @@ fn classify_word(
             out.dolby_vision = true;
         }
         "complete" | "integrale" | "intégrale" => out.full_season = true,
+        "ep" | "eps" | "episode" | "episodes" => mark_episode_word(out, first_marker, tokens, i),
         "season" | "seasons" | "saison" | "saisons" => {
             mark_season_word(out, first_marker, tokens, i);
         }
@@ -187,6 +188,35 @@ fn mark_season_word(
 }
 
 const RANGE_WORDS: &[&str] = &["a", "à", "to", "-"];
+
+fn mark_episode_word(
+    out: &mut ParsedRelease,
+    first_marker: &mut Option<usize>,
+    tokens: &[String],
+    i: usize,
+) {
+    let Some((first, last)) = episode_span(&tokens[i + 1..]) else {
+        return;
+    };
+    out.episode = out.episode.or(Some(first));
+    out.episode_end = out.episode_end.or(last);
+    mark(first_marker, i);
+}
+
+// `EP (05-08)`: the bracketed span is one token, `05-08`, once the separators
+// are split off.
+fn episode_span(rest: &[String]) -> Option<(u32, Option<u32>)> {
+    let head = rest.first()?;
+    let (first, last) = match head.split_once('-') {
+        Some((first, last)) => (episode_number(first)?, episode_number(last)),
+        None => (episode_number(head)?, None),
+    };
+    Some((first, last.filter(|&last| last > first)))
+}
+
+fn episode_number(token: &str) -> Option<u32> {
+    token.parse::<u32>().ok().filter(|&episode| episode <= 999)
+}
 
 fn season_span(rest: &[String]) -> Option<(u32, Option<u32>)> {
     let head = rest.first()?;
