@@ -1,5 +1,7 @@
 import type {
   AppPlatform,
+  EdgeDockProps,
+  Feedback,
   MyListProps,
   PageGuttersProps,
   PageInFrontProps,
@@ -9,10 +11,12 @@ import type {
   TitleTarget,
 } from '@kromatv/app';
 import { lanBeacon } from '@kromatv/lan-beacon';
+import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import * as Haptics from 'expo-haptics';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { View, type ViewProps } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useClientCache } from '#mobile/components/sign-in-hooks';
 import { titleRoute } from '#mobile/lib/home-sections';
 import { useGutters } from '#mobile/lib/layout';
@@ -22,13 +26,19 @@ import { useSession } from '#mobile/lib/session';
 
 const lan = lanBeacon ?? undefined;
 
-function feedback(result: 'granted' | 'refused'): void {
-  void Haptics.notificationAsync(
-    result === 'granted'
-      ? Haptics.NotificationFeedbackType.Success
-      : Haptics.NotificationFeedbackType.Warning,
-  );
+const TOUCH: Readonly<Record<Feedback, () => Promise<void>>> = {
+  granted: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+  refused: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
+  selection: () => Haptics.selectionAsync(),
+};
+
+function feedback(touch: Feedback): void {
+  void TOUCH[touch]();
 }
+
+const sDefinition = styles({
+  dock: { absolute: true, end: 6, justify: 'center', align: 'flex-end' },
+});
 
 const PADDED_BY_EACH_ROW: PagePadding = { top: 0, side: { base: 0, md: 0, lg: 0, tv: 0 } };
 
@@ -59,6 +69,20 @@ function PageInFront({ children }: Readonly<PageInFrontProps>) {
   return children(useIsFocused());
 }
 
+function EdgeDock({ children }: Readonly<EdgeDockProps>) {
+  const s = useStyles(sDefinition);
+  const insets = useSafeAreaInsets();
+
+  return (
+    <Box
+      pointerEvents="box-none"
+      style={[s.dock, { top: insets.top, bottom: Math.max(insets.bottom, 12) }]}
+    >
+      {children}
+    </Box>
+  );
+}
+
 /** The phone's answers to what the app's shared screens ask of a shell. An
  *  image resolves against the server the session is on, which on the sign-in
  *  gate is the one being signed into. A title opens its screen from a press,
@@ -84,6 +108,7 @@ export function useMobileAppPlatform(): AppPlatform {
       PlayPress,
       MyList,
       PageInFront,
+      EdgeDock,
     }),
     [serverUrl, clientFor, client, router],
   );

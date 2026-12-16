@@ -37,6 +37,11 @@ function UnmountedFront() {
   return <PageInFront>{() => null}</PageInFront>;
 }
 
+function UnmountedDock() {
+  const { EdgeDock } = useAppPlatform();
+  return <EdgeDock>{null}</EdgeDock>;
+}
+
 function inShell({ children }: Readonly<{ children: ReactNode }>) {
   return <AppPlatformContext value={SHELL}>{children}</AppPlatformContext>;
 }
@@ -99,5 +104,9 @@ describe('the platform a shell hands its screens', () => {
 
   it('refuses to say whether a page is in front outside a shell', () => {
     expect(() => render(<UnmountedFront />)).toThrow(/AppPlatformContext/);
+  });
+
+  it("refuses to pin a control to the screen's edge outside a shell", () => {
+    expect(() => render(<UnmountedDock />)).toThrow(/AppPlatformContext/);
   });
 });

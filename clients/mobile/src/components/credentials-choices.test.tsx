@@ -32,6 +32,7 @@ const NO_SERVER: AppPlatform = {
   PlayPress: () => null,
   MyList: () => null,
   PageInFront: () => null,
+  EdgeDock: () => null,
 };
 
 interface Shown {

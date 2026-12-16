@@ -10,10 +10,11 @@ import {
   sortTitles,
   titleLetter,
 } from '@kromatv/core';
+import { AlphabetRail } from '@kromatv/app';
 import type { BandPage } from '@kromatv/client/media';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { Box, EmptyState, type IconName } from '@kromatv/ui/kit';
+import { Box, EmptyState, type IconName, type LetterRange, useBreakpoint } from '@kromatv/ui/kit';
 import {
   type ReactElement,
   type RefObject,
@@ -24,23 +25,17 @@ import {
   useRef,
   useState,
 } from 'react';
-import {
-  AlphabetRail,
-  type LetterRange,
-} from '#web/features/catalog/browse/alphabet-rail.component';
 import { BrowseBar } from '#web/features/catalog/browse/browse-bar.component';
 import { filterTitles } from '#web/features/catalog/browse/browse-filter';
 import { BrowseHero } from '#web/features/catalog/browse/browse-hero.component';
 import { type BrowseSearch, browseSort } from '#web/features/catalog/browse/browse-search';
 import { LanguageSelect } from '#web/features/catalog/browse/language-select.component';
+import { showsRail } from '#web/features/catalog/browse/rail-room';
 import { useBrowseBands } from '#web/features/catalog/browse/use-browse-bands.hook';
 import type { GridInsert } from '#web/features/catalog/use-grid-inserts.hook';
 import { gridGeometry } from '#web/features/catalog/virtual-tile-grid.component';
 import { rowBounds } from '#web/shared/lib/layout/tile-layout';
 import { PageFrame } from '#web/shared/ui';
-
-// Below this the whole grid fits a couple of screens and the rail is noise.
-const RAIL_MIN_ITEMS = 24;
 
 // The rail's footprint plus breathing room on the right, whatever the fluid
 // gutter currently is. Nothing to reserve where the rail does not render.
@@ -231,7 +226,11 @@ export function BrowseScreen<T extends Browsable>({
   }, [sort, scrollToLetter]);
 
   const visibleLetters = useVisibleLetters(sort === 'title', marks, gridWrap, bar);
-  const showRail = filtered.length >= RAIL_MIN_ITEMS && letters.size > 1;
+  const showRail = showsRail({
+    wide: useBreakpoint() !== 'base',
+    titles: filtered.length,
+    letters: letters.size,
+  });
 
   return (
     <PageFrame>

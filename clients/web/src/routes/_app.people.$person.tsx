@@ -1,31 +1,16 @@
+import { PersonProfile } from '@kromatv/app';
 import type { TmdbCredit } from '@kromatv/client/media';
-import { personInvolvement, posterColors, roleLabels, sizedImageUrl } from '@kromatv/core';
+import { personInvolvement, roleLabels } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import {
-  Box,
-  color,
-  EmptyState,
-  PageHeader,
-  Row,
-  styles,
-  Text,
-  useStyleScope,
-  useStyles,
-  useThemeVersion,
-} from '@kromatv/ui/kit';
+import { Box, EmptyState, PageHeader, Text } from '@kromatv/ui/kit';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { type CatalogEntry, CatalogGrid } from '#web/features/catalog/cards.component';
-import { initials } from '#web/features/catalog/detail/detail.component';
-import { PersonProfile } from '#web/features/catalog/person/person-profile.component';
 import { TmdbFilmography } from '#web/features/catalog/person/tmdb-filmography.component';
-import { imageUrl, isAuthed, toMovieView, toShowView } from '#web/shared/lib/connection/api';
-import { wash } from '#web/shared/lib/style/art-styles';
+import { isAuthed, toMovieView, toShowView } from '#web/shared/lib/connection/api';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
-import { Image, PageFrame, PageSkeleton } from '#web/shared/ui';
-
-const PORTRAIT_W = 104;
+import { PageFrame, PageSkeleton } from '#web/shared/ui';
 
 export const Route = createFileRoute('/_app/people/$person')({
   loader: async ({ params, context: { runtime: webRuntime, queryClient } }) => {
@@ -68,51 +53,20 @@ function PersonPage() {
   const credited = /^\d+$/.test(creditedName) ? null : creditedName;
   const name = detail?.name ?? credited ?? t('person.unnamed');
   const involvement = personInvolvement(metas, creditedName);
-  const photo = sizedImageUrl(imageUrl(detail?.profileUrl ?? involvement.profileUrl), PORTRAIT_W);
-  const [g1, g2] = posterColors(name);
   const roles = roleLabels(t, involvement);
 
   const body = renderPersonBody(t, entries, creditsOutsideLibrary(tmdbCredits, held));
 
   return (
     <PageFrame>
-      <header>
-        <Row gap={22} mb={36}>
-          <Box
-            w={{ base: 80, md: PORTRAIT_W }}
-            h={{ base: 80, md: PORTRAIT_W }}
-            radius="circle"
-            overflow="hidden"
-          >
-            <Image
-              src={photo}
-              alt={name}
-              fill
-              placeholder={<PersonInitials name={name} g1={g1} g2={g2} />}
-              fallback={<PersonInitials name={name} g1={g1} g2={g2} />}
-            />
-          </Box>
-          <Box minW={0}>
-            <PageHeader.Title>{name}</PageHeader.Title>
-            <Box row wrap align="center" gap={8} mt={6}>
-              {roles.length ? (
-                <>
-                  <Text variant="meta" color="accent">
-                    {roles.join(' · ')}
-                  </Text>
-                  <Text variant="meta" color="textDim">
-                    ·
-                  </Text>
-                </>
-              ) : null}
-              <Text variant="meta" color="textMuted">
-                {t('person.titleCount', { count: entries.length })}
-              </Text>
-            </Box>
-          </Box>
-        </Row>
-      </header>
-      <PersonProfile detail={detail} />
+      <PersonProfile
+        name={name}
+        detail={detail}
+        portrait={detail?.profileUrl ?? involvement.profileUrl}
+        roles={roles}
+        titleCount={entries.length}
+        heading={<PageHeader.Title>{name}</PageHeader.Title>}
+      />
       {body}
     </PageFrame>
   );
@@ -169,27 +123,5 @@ function renderPersonBody(
         </Box>
       ) : null}
     </>
-  );
-}
-
-const sDefinition = styles({
-  sheen: {
-    backgroundImage: `radial-gradient(70% 60% at 50% 22%, ${color('white/20')}, transparent 60%)`,
-  },
-});
-
-function PersonInitials({ name, g1, g2 }: Readonly<{ name: string; g1: string; g2: string }>) {
-  const scope = useStyleScope();
-  useThemeVersion();
-
-  const s = useStyles(sDefinition);
-
-  return (
-    <Box fill center style={wash(g1, g2, undefined, scope)}>
-      <Box fill style={s.sheen} />
-      <Text variant="heading" color="white/90">
-        {initials(name)}
-      </Text>
-    </Box>
   );
 }

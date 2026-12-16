@@ -32,7 +32,7 @@ import type { QualityTone } from '#web/shared/lib/catalog/quality-badges';
 import { Image } from '#web/shared/ui';
 
 export type { SimilarItem } from '#web/features/catalog/detail/detail-rails';
-export { CastRail, initials, SimilarRail } from '#web/features/catalog/detail/detail-rails';
+export { CastRail, SimilarRail } from '#web/features/catalog/detail/detail-rails';
 export {
   audioFlagLabel,
   audioString,

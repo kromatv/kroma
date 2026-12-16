@@ -11,6 +11,7 @@ interface Fakes {
   clientFor: ReturnType<typeof vi.fn>;
   resolve: ReturnType<typeof vi.fn>;
   buzz: ReturnType<typeof vi.fn>;
+  tick: ReturnType<typeof vi.fn>;
 }
 
 const app = vi.hoisted((): Fakes => ({
@@ -19,12 +20,14 @@ const app = vi.hoisted((): Fakes => ({
   clientFor: vi.fn(),
   resolve: vi.fn(),
   buzz: vi.fn(),
+  tick: vi.fn(),
 }));
 
 const BEACON = vi.hoisted(() => ({ browse: vi.fn() }));
 const ROUTER = vi.hoisted(() => ({ push: vi.fn() }));
 const SCREEN = vi.hoisted(() => ({ focused: true, play: vi.fn(), toggle: vi.fn() }));
 const GUTTERS = vi.hoisted(() => ({ paddingLeft: 47, paddingRight: 16 }));
+const INSETS = vi.hoisted(() => ({ top: 59, bottom: 0, left: 0, right: 0 }));
 
 vi.mock('#mobile/lib/session', () => ({
   useSession: () => ({ serverUrl: app.serverUrl, client: app.client }),
@@ -37,8 +40,10 @@ vi.mock('#mobile/lib/my-list.hook', () => ({
   useMyList: (id: string) => ({ inList: id === 'itm_saved', toggle: SCREEN.toggle }),
 }));
 vi.mock('#mobile/lib/layout', () => ({ useGutters: () => ({ style: GUTTERS }) }));
+vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => INSETS }));
 vi.mock('expo-haptics', () => ({
   notificationAsync: app.buzz,
+  selectionAsync: app.tick,
   NotificationFeedbackType: { Success: 'success', Warning: 'warning' },
 }));
 
@@ -50,6 +55,7 @@ beforeEach(() => {
   app.clientFor.mockReturnValue({ media: { artwork: { resolve: app.resolve } } });
   app.resolve.mockImplementation((path: string) => `https://nas.local${path}`);
   app.buzz.mockResolvedValue(undefined);
+  app.tick.mockResolvedValue(undefined);
 });
 
 describe('the phone platform the shared screens read', () => {
@@ -214,5 +220,29 @@ describe('the phone platform the shared screens read', () => {
     render(<PageInFront>{drawn}</PageInFront>);
 
     expect(drawn).toHaveBeenCalledWith(false);
+  });
+
+  it('answers a selection moving under a finger with a light tick', () => {
+    const { result } = renderHook(() => useMobileAppPlatform());
+
+    result.current.feedback?.('selection');
+
+    expect(app.tick).toHaveBeenCalledOnce();
+    expect(app.buzz).not.toHaveBeenCalled();
+  });
+
+  it("docks a control to the screen's edge between the safe-area insets", () => {
+    const { result } = renderHook(() => useMobileAppPlatform());
+    const { EdgeDock } = result.current;
+
+    render(
+      <EdgeDock>
+        <Text>A</Text>
+      </EdgeDock>,
+    );
+    const dock = screen.getByText('A').parentElement;
+
+    expect(dock?.style.top).toBe('59px');
+    expect(dock?.style.bottom).toBe('12px');
   });
 });
