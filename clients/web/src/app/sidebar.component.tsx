@@ -36,7 +36,7 @@ const ADMIN_CAPS: readonly Permission[] = [
 ];
 
 const sDefinition = styles({
-  room: { minHeight: '100%' },
+  room: { minHeight: '100%', overflowX: 'clip' },
   topbar: {
     position: 'sticky',
     top: 0,
