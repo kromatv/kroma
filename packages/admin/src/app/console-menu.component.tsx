@@ -6,7 +6,14 @@ import {
   useVisibleModuleNav,
 } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, type IconName, ListRow, Section, useShownWhileCurrent } from '@kromatv/ui/kit';
+import {
+  Box,
+  type IconName,
+  IconWell,
+  ListRow,
+  Section,
+  useShownWhileCurrent,
+} from '@kromatv/ui/kit';
 import { ADMIN_HOME, type AdminNavItem, adminNavSections } from '#admin/app/admin-nav';
 import {
   AdminLink,
@@ -33,12 +40,10 @@ function MenuLink({
   const anchor = useShownWhileCurrent({ current });
   return (
     <AdminLink {...target}>
-      <ListRow.Root
-        ref={anchor}
-        icon={icon}
-        chevron={chevron}
-        current={current ? 'page' : undefined}
-      >
+      <ListRow.Root ref={anchor} chevron={chevron} current={current ? 'page' : undefined}>
+        <ListRow.Leading>
+          <IconWell name={icon} size="sm" tone="accent" />
+        </ListRow.Leading>
         <ListRow.Label>{label}</ListRow.Label>
       </ListRow.Root>
     </AdminLink>

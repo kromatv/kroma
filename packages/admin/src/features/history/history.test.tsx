@@ -49,8 +49,9 @@ describe('the watch history screen', () => {
   it('counts every play the filters match, not only the page drawn', async () => {
     history({});
 
-    expect(await screen.findByText('120 matching')).toBeTruthy();
-    expect(screen.getByText('Every session this server has played.')).toBeTruthy();
+    expect(
+      await screen.findByText('120 matching · Every session this server has played.'),
+    ).toBeTruthy();
   });
 
   it('names the title it is pinned to in place of the screen', async () => {

@@ -73,3 +73,44 @@ describe('a console header with an overline', () => {
     expect(container.textContent).toBe('Storage');
   });
 });
+
+function counted() {
+  render(
+    <I18nProvider locale="en">
+      <ConsoleHeader title="Playback history" suffix="12 plays" subtitle="Every play here." />
+    </I18nProvider>,
+  );
+}
+
+describe('a console header with a count', () => {
+  it('keeps the count beside the title at desk width', () => {
+    windowWidth(1200);
+
+    counted();
+
+    expect(screen.getByRole('heading').textContent).toBe('Playback history 12 plays');
+    expect(screen.getByText('Every play here.')).toBeTruthy();
+  });
+
+  it('moves the count under the title on a phone, ahead of the subtitle', () => {
+    windowWidth(390);
+
+    counted();
+
+    expect(screen.getByRole('heading').textContent).toBe('Playback history');
+    expect(screen.getByText('12 plays · Every play here.')).toBeTruthy();
+  });
+
+  it('lays the count alone under the title when there is no subtitle', () => {
+    windowWidth(390);
+
+    render(
+      <I18nProvider locale="en">
+        <ConsoleHeader title="KROMA" suffix=" Dashboard" />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByRole('heading').textContent).toBe('KROMA');
+    expect(screen.getByText('Dashboard')).toBeTruthy();
+  });
+});
