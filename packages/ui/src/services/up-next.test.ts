@@ -69,7 +69,7 @@ describe('the cards', () => {
 
   it('leaves the runtime and its separator out for an episode of no known length', () => {
     const { client } = stubClient();
-    const unmeasured = { ...EPISODE, durationMs: null } as unknown as MediaItem;
+    const unmeasured: MediaItem = { ...EPISODE, durationMs: null };
     const { result } = renderHook(() => useUpNext(client, t, MOVIE, [unmeasured]));
     expect(result.current.data.nextEpisodes[0]?.subtitle).toBe('S1 E1');
   });
