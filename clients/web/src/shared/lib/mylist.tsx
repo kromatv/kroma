@@ -3,15 +3,8 @@
 // revert if the call fails.
 
 import type { SubjectId } from '@kromatv/client/media';
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import { useRequiredContext } from '@kromatv/ui/kit';
+import { createContext, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '#web/shared/lib/auth';
 
 interface MyListValue {
@@ -100,9 +93,5 @@ export function MyListProvider({ children }: Readonly<{ children: ReactNode }>) 
 
 /** Throws if used outside `<MyListProvider>`. */
 export function useMyList(): MyListValue {
-  const ctx = useContext(MyListContext);
-  if (!ctx) {
-    throw new Error('useMyList must be used within <MyListProvider>');
-  }
-  return ctx;
+  return useRequiredContext(MyListContext, 'useMyList must be used within <MyListProvider>');
 }

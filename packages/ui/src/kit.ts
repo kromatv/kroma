@@ -162,6 +162,7 @@ export { createPressGuard, PRESS_GUARD_MS } from './lib/press-guard';
 export { useReducedMotion } from './lib/reduced-motion.hook';
 export type { ReportCategoryMeta } from './lib/report-categories';
 export { REPORT_CATEGORIES } from './lib/report-categories';
+export { useRequiredContext } from './lib/required-context.hook';
 export type { RingGeometry, RingProps } from './lib/ring';
 export { RING_ROTATION, ringGeometry } from './lib/ring';
 export { ringRoomBlock, ringRoomInline } from './lib/ring-room';

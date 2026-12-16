@@ -1,10 +1,10 @@
 import type { KromaClient } from '@kromatv/client';
 import type { CardSection, SectionItem, SectionLayoutRequest } from '@kromatv/client/media';
+import { useRequiredContext } from '@kromatv/ui/kit';
 import {
   createContext,
   type ReactNode,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -134,9 +134,5 @@ export function RecommendProvider({ children }: Readonly<{ children: ReactNode }
 }
 
 export function useRecommend(): Recommend {
-  const c = useContext(Ctx);
-  if (!c) {
-    throw new Error('useRecommend() must be used inside <RecommendProvider>');
-  }
-  return c;
+  return useRequiredContext(Ctx, 'useRecommend() must be used inside <RecommendProvider>');
 }

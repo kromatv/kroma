@@ -2,11 +2,11 @@
 // card checks membership instead of costing a request. Toggling is optimistic.
 
 import { ItemId, type SubjectId } from '@kromatv/client/media';
+import { useRequiredContext } from '@kromatv/ui/kit';
 import {
   createContext,
   type ReactNode,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -123,9 +123,5 @@ export function WatchedProvider({ children }: Readonly<{ children: ReactNode }>)
 
 /** Throws if used outside `<WatchedProvider>`. */
 export function useWatched(): WatchedValue {
-  const ctx = useContext(WatchedContext);
-  if (!ctx) {
-    throw new Error('useWatched must be used within <WatchedProvider>');
-  }
-  return ctx;
+  return useRequiredContext(WatchedContext, 'useWatched must be used within <WatchedProvider>');
 }

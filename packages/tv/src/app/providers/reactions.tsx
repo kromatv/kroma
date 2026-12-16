@@ -1,7 +1,8 @@
 import type { KromaClient } from '@kromatv/client';
 import type { SubjectId } from '@kromatv/client/media';
 import type { Reaction } from '@kromatv/client/playback';
-import { createContext, type ReactNode, useCallback, useContext, useMemo } from 'react';
+import { useRequiredContext } from '@kromatv/ui/kit';
+import { createContext, type ReactNode, useCallback, useMemo } from 'react';
 import { useRecommend } from '#tv/app/providers/recommend';
 import { useSignedInState } from '#tv/app/providers/signed-in-state.hook';
 
@@ -65,11 +66,7 @@ export function ReactionsProvider({ children }: Readonly<{ children: ReactNode }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
-function outsideProvider(): never {
-  throw new Error('useReactions() must be used inside <ReactionsProvider>');
-}
-
 /** Throws outside `<ReactionsProvider>`. */
 export function useReactions(): Reactions {
-  return useContext(Ctx) ?? outsideProvider();
+  return useRequiredContext(Ctx, 'useReactions() must be used inside <ReactionsProvider>');
 }
