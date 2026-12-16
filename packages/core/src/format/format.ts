@@ -2,10 +2,13 @@ import { artworkWidth, type MediaItem, type VideoTrack } from '@kromatv/client/m
 import { intlLocale, type Translate } from '@kromatv/i18n';
 import { match } from './match';
 
+const HALF_A_MINUTE = 30_000;
+
 /** A title's runtime in the compact words of the reader's catalog: `2h08` or
- *  `47min` in English and French. Empty for a missing or non-positive one. */
+ *  `47min` in English and French. Empty for a missing one, or one too short to
+ *  round to a minute. */
 export function formatRuntime(t: Translate, durationMs: number | null | undefined): string {
-  if (!durationMs || durationMs <= 0) {
+  if (!durationMs || durationMs < HALF_A_MINUTE) {
     return '';
   }
   const totalMin = Math.round(durationMs / 60000);
