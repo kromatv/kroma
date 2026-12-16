@@ -1,13 +1,13 @@
+import { posterWidth } from '@kromatv/app';
 import type { KromaClient } from '@kromatv/client';
 import type { MediaCard, Show } from '@kromatv/client/media';
-import { sizedImageUrl } from '@kromatv/core';
+import { type HomeEntry, sizedImageUrl } from '@kromatv/core';
 import { Box, styles, Text, useStyles, VirtualRail, WatchedBadge } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { memo } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
-import type { HomeEntry } from '#mobile/lib/home-sections';
 import { useGutters, usePageWidth } from '#mobile/lib/layout';
-import { posterWidth, radius, type } from '#mobile/lib/theme';
+import { radius, type } from '#mobile/lib/theme';
 import { FadeImage } from './fade-image.component';
 
 const GAP = 12;

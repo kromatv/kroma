@@ -1,3 +1,4 @@
+import type { HomeEntry } from '@kromatv/core';
 import {
   Box,
   FocusScroll,
@@ -22,7 +23,6 @@ import { ContinueRail } from '#tv/features/catalog/home/continue-rail.component'
 import { Hero } from '#tv/features/catalog/home/hero.component';
 import { heroSlides } from '#tv/features/catalog/home/hero-slides';
 import { HomeSection } from '#tv/features/catalog/home/home-section.component';
-import type { HomeEntry } from '#tv/features/catalog/home/section-entry';
 import { useTitleMenu } from '#tv/features/catalog/title-menu.hook';
 
 const ROW_CHUNK = 3;

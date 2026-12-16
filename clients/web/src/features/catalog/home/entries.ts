@@ -1,32 +1,11 @@
 import type { KromaClient } from '@kromatv/client';
 import type { CardSection } from '@kromatv/client/media';
-import { formatRuntime, genreLabels } from '@kromatv/core';
+import { entryMetadata, formatRuntime, genreLabels, type HomeEntry } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 
 export type HomeSection = CardSection;
-export type HomeEntry = CardSection['items'][number];
 
 const titleOf = (entry: HomeEntry) => (entry.type === 'show' ? entry.show : entry.item);
-
-export const entryId = (entry: HomeEntry) => titleOf(entry).id;
-
-export const entryTitle = (entry: HomeEntry): string => titleOf(entry).title;
-
-export const entryMetadata = (entry: HomeEntry) => titleOf(entry).metadata ?? null;
-
-export function entryPoster(client: KromaClient, entry: HomeEntry, width?: number): string {
-  return entry.type === 'show'
-    ? client.media.artwork.showPosterFor(entry.show, width)
-    : client.media.artwork.posterFor(entry.item, width);
-}
-
-/** The landscape art of an entry, falling back to its poster so a title the
- * provider has no backdrop for still fills a wide frame. */
-export function entryBackdrop(client: KromaClient, entry: HomeEntry, width?: number): string {
-  return (
-    client.media.artwork.backdropFor(titleOf(entry), width) ?? entryPoster(client, entry, width)
-  );
-}
 
 /** The title's logo, its name as artwork, or `null` when the provider has none. */
 export function entryLogo(client: KromaClient, entry: HomeEntry, width?: number): string | null {

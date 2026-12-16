@@ -1,10 +1,10 @@
+import { RankedRail, sectionRows, WideRail } from '@kromatv/app';
+import { entryId } from '@kromatv/core';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { SectionPoster } from '#web/features/catalog/cards.component';
-import { entryId, type HomeSection } from '#web/features/catalog/home/entries';
-import { RankedRail } from '#web/features/catalog/home/ranked-rail.component';
+import type { HomeSection } from '#web/features/catalog/home/entries';
 import { SectionHeading } from '#web/features/catalog/home/section-heading.component';
 import { Spotlight } from '#web/features/catalog/home/spotlight.component';
-import { WideRail } from '#web/features/catalog/home/wide-rail.component';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { PosterRail, RailSkeleton } from '#web/shared/ui';
 
@@ -20,10 +20,10 @@ export function SectionsSkeleton() {
 
 function SectionRow({ section }: Readonly<{ section: HomeSection }>) {
   if (section.layout === 'ranked') {
-    return <RankedRail section={section} />;
+    return <RankedRail entries={sectionRows(section)} />;
   }
   if (section.layout === 'wide') {
-    return <WideRail section={section} />;
+    return <WideRail entries={sectionRows(section)} />;
   }
   return (
     <PosterRail

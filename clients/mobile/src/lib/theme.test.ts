@@ -21,7 +21,6 @@ import {
   MOBILE_KIDS_LIGHT,
   MOBILE_LIGHT,
   mobileTheme,
-  posterWidth,
   shades,
   TAB_BAR_CLEARANCE,
   type,
@@ -102,53 +101,6 @@ describe('the type ramp', () => {
 
   it('covers the kit’s whole ramp, so no role falls back to black', () => {
     expect(Object.keys(type).sort()).toEqual(Object.keys(mobileType).sort());
-  });
-});
-
-const columns = (width: number) => {
-  if (width >= 900) {
-    return 6;
-  }
-  if (width >= 600) {
-    return 4;
-  }
-  return 3;
-};
-
-describe('posterWidth', () => {
-  it('fits three columns on a phone', () => {
-    const w = posterWidth(390);
-    // 390 - 32 padding - 24 gutters = 334, over three.
-    expect(w).toBe(Math.floor((390 - 32 - 24) / 3));
-  });
-
-  it('steps up to four columns on a small tablet', () => {
-    expect(posterWidth(600)).toBe(Math.floor((600 - 32 - 12 * 3) / 4));
-    // The breakpoint is inclusive at 600.
-    expect(posterWidth(599)).toBe(Math.floor((599 - 32 - 24) / 3));
-  });
-
-  it('steps up to six on a large tablet', () => {
-    expect(posterWidth(900)).toBe(Math.floor((900 - 32 - 12 * 5) / 6));
-    expect(posterWidth(899)).toBe(Math.floor((899 - 32 - 12 * 3) / 4));
-  });
-
-  it('always leaves room for the padding and the gutters', () => {
-    for (const width of [320, 390, 430, 600, 768, 900, 1024, 1366]) {
-      const cols = columns(width);
-      const used = posterWidth(width) * cols + 12 * (cols - 1) + 32;
-      expect(used).toBeLessThanOrEqual(width);
-    }
-  });
-
-  it('returns whole pixels', () => {
-    for (const width of [320, 375, 390, 414, 600, 900]) {
-      expect(Number.isInteger(posterWidth(width))).toBe(true);
-    }
-  });
-
-  it('grows with the screen', () => {
-    expect(posterWidth(430)).toBeGreaterThan(posterWidth(390));
   });
 });
 

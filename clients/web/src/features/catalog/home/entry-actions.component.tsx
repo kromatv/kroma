@@ -1,7 +1,7 @@
+import { entryId, type HomeEntry } from '@kromatv/core';
 import type { SubjectId } from '@kromatv/client/media';
 import { useT } from '@kromatv/ui';
 import { Button, IconButton, Row } from '@kromatv/ui/kit';
-import { entryId, type HomeEntry } from '#web/features/catalog/home/entries';
 import { entryLink } from '#web/features/catalog/home/entry-link';
 import { useMyList } from '#web/shared/lib/providers/mylist';
 import { RouteLink } from '#web/shared/ui/navigation/route-link.component';

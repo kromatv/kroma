@@ -1,3 +1,4 @@
+import { posterWidth } from '@kromatv/app';
 // One genre: every movie and show carrying it, in a poster grid with the
 // genre's hue as the header accent.
 
@@ -15,7 +16,6 @@ import { genreCatalogueQuery } from '#mobile/lib/genre-catalogue';
 import { useT } from '#mobile/lib/i18n';
 import { routeParam } from '#mobile/lib/nav';
 import { useClient } from '#mobile/lib/session';
-import { posterWidth } from '#mobile/lib/theme';
 
 function isShow(entry: MediaCard | Show): entry is Show {
   return 'seasonCount' in entry;

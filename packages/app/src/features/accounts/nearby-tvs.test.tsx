@@ -9,6 +9,7 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type AppPlatform, AppPlatformContext } from '#app/shared/platform/app-platform';
+import { testPlatform } from '#app/shared/platform/app-platform.fixture';
 import { NearbyTvs } from './nearby-tvs.component';
 
 const found = vi.hoisted(() => ({
@@ -41,7 +42,7 @@ const LAN: LanDiscoveryBridge = { browse: vi.fn() };
 
 const feedback = vi.fn();
 
-const PHONE: AppPlatform = { imageUrl: () => null, client: null, lan: LAN, feedback };
+const PHONE: AppPlatform = testPlatform({ imageUrl: () => null, lan: LAN, feedback });
 
 function English({ children }: Readonly<{ children?: ReactNode }>) {
   return <I18nProvider locale="en">{children}</I18nProvider>;

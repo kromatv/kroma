@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { AppPlatformContext } from '@kromatv/app';
+import { type AppPlatform, AppPlatformContext } from '@kromatv/app';
 import type { SignInMethod } from '@kromatv/client/accounts';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
@@ -21,7 +21,13 @@ const PASSWORD: SignInMethod = { id: 'password', kind: 'password' };
 const HOME: SignInMethod = { id: 'p0', kind: 'oidc', label: 'Home', icon: 'home' };
 const WORK: SignInMethod = { id: 'p1', kind: 'oidc', label: 'Work', icon: 'building' };
 const still = () => undefined;
-const NO_SERVER = { imageUrl: () => null, client: null };
+const NO_SERVER: AppPlatform = {
+  imageUrl: () => null,
+  client: null,
+  TitleLink: () => null,
+  openTitle: () => undefined,
+  PageGutters: ({ children }) => children({}),
+};
 
 interface Shown {
   methods: SignInMethod[];

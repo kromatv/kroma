@@ -4,6 +4,7 @@ export * from './browse-languages';
 export * from './genre';
 export * from './genre-art';
 export * from './genre-glyph';
+export * from './home-entry';
 export * from './season-title';
 export * from './slug';
 export * from './synopsis';

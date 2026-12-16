@@ -1,15 +1,10 @@
-import { sizedImageUrl, synopsisLead } from '@kromatv/core';
+import type { RowEntry } from '@kromatv/app';
+import { entryBackdrop, entryId, entryTitle, sizedImageUrl, synopsisLead } from '@kromatv/core';
 import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { Pressable } from 'react-native';
 import { FadeImage } from '#mobile/components/fade-image.component';
-import {
-  entryBackdrop,
-  entryId,
-  entryRoute,
-  entryTitle,
-  type RowEntry,
-} from '#mobile/lib/home-sections';
+import { entryRoute } from '#mobile/lib/home-sections';
 import { useT } from '#mobile/lib/i18n';
 import { contentWidth, useGutters, usePageWidth } from '#mobile/lib/layout';
 import { useClient } from '#mobile/lib/session';
@@ -64,7 +59,7 @@ export function SpotlightCard({ row }: Readonly<{ row: RowEntry }>) {
       style={({ pressed }) => [s.card, { width }, pressed && s.cardPressed]}
     >
       <FadeImage
-        uri={sizedImageUrl(entryBackdrop(entry, client), width)}
+        uri={sizedImageUrl(entryBackdrop(client, entry), width)}
         seed={entryId(entry)}
         style={s.art}
       />

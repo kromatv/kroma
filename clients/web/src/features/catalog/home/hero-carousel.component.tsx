@@ -1,13 +1,8 @@
-import { posterColors } from '@kromatv/core';
+import { entryBackdrop, entryId, type HomeEntry, posterColors } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, classes, styles, useHover, useStyles } from '@kromatv/ui/kit';
 import { useEffect, useEffectEvent, useState } from 'react';
-import {
-  entryBackdrop,
-  entryId,
-  type HomeEntry,
-  type HomeSection,
-} from '#web/features/catalog/home/entries';
+import type { HomeSection } from '#web/features/catalog/home/entries';
 import { HeroPager } from '#web/features/catalog/home/hero-pager.component';
 import { HeroSlide } from '#web/features/catalog/home/hero-slide.component';
 import { type Carousel, useCarousel } from '#web/features/catalog/home/use-carousel.hook';

@@ -1,13 +1,19 @@
-import { type AppPlatform, AppPlatformContext } from '@kromatv/app';
+import { type AppPlatform, AppPlatformContext, type PageGuttersProps } from '@kromatv/app';
 import appCss from '@kromatv/ui/css?url';
 import { ConfirmHost, classes, KitProvider, styles, Toaster, useStyles } from '@kromatv/ui/kit';
 import bricolageLatin from '@kromatv/ui/src/assets/fonts/bricolage-grotesque-latin.woff2?url';
 import hankenLatin from '@kromatv/ui/src/assets/fonts/hanken-grotesk-latin.woff2?url';
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-import { createRootRouteWithContext, HeadContent, Scripts } from '@tanstack/react-router';
+import {
+  createRootRouteWithContext,
+  HeadContent,
+  Scripts,
+  useRouter,
+} from '@tanstack/react-router';
 import { lazy, type ReactNode, Suspense, useMemo } from 'react';
 import { preload } from 'react-dom';
+import type { ViewStyle } from 'react-native';
 import { NotificationBell } from '#web/features/notifications/panel.component';
 import { ModuleHostProvider } from '#web/modules/module-host-provider.component';
 import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
@@ -26,6 +32,7 @@ import { CompatGate } from '#web/shared/ui/connection/compat-gate.component';
 import { KidsLook } from '#web/shared/ui/accounts/kids-look.component';
 import { CommandMenuButton } from '#web/shared/ui/commands/command-menu-button.component';
 import { NavActionsProvider } from '#web/shared/ui/navigation/nav-actions';
+import { openTitle, TitleLink } from '#web/shared/ui/navigation/title-link.component';
 
 // Dev-only: lazy so the devtools bundle never ships in the packaged SPA.
 const ReactQueryDevtools = import.meta.env.DEV
@@ -84,12 +91,25 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   shellComponent: RootDocument,
 });
 
+const PADDED_BY_THE_PAGE: ViewStyle = {};
+
+function PaddedPage({ children }: Readonly<PageGuttersProps>) {
+  return children(PADDED_BY_THE_PAGE);
+}
+
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
   const { runtime, queryClient } = Route.useRouteContext();
   const s = useStyles(sDefinition);
+  const router = useRouter();
   const appPlatform = useMemo<AppPlatform>(
-    () => ({ imageUrl, client: runtime.client }),
-    [runtime.client],
+    () => ({
+      imageUrl,
+      client: runtime.client,
+      TitleLink,
+      openTitle: (target) => openTitle(router, target),
+      PageGutters: PaddedPage,
+    }),
+    [runtime.client, router],
   );
 
   // React hoists a `data-precedence` stylesheet to the top of the head, and a

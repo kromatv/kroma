@@ -1,5 +1,5 @@
-import type { SortMode } from '@kromatv/core';
-import { entryId, type HomeSection } from '#web/features/catalog/home/entries';
+import { entryId, type SortMode } from '@kromatv/core';
+import type { HomeSection } from '#web/features/catalog/home/entries';
 
 const HEAD_ROWS = 2;
 const EVERY_ROWS = 8;

@@ -1,15 +1,15 @@
-import { posterColors, synopsisLead } from '@kromatv/core';
-import { useT } from '@kromatv/ui';
-import { Box, Row, shade, styles, Text, useBreakpoint, useStyles } from '@kromatv/ui/kit';
 import {
   entryBackdrop,
-  entryFacts,
   entryId,
-  entryLogo,
   entryMetadata,
   entryTitle,
   type HomeEntry,
-} from '#web/features/catalog/home/entries';
+  posterColors,
+  synopsisLead,
+} from '@kromatv/core';
+import { useT } from '@kromatv/ui';
+import { Box, Row, shade, styles, Text, useBreakpoint, useStyles } from '@kromatv/ui/kit';
+import { entryFacts, entryLogo } from '#web/features/catalog/home/entries';
 import { EntryActions } from '#web/features/catalog/home/entry-actions.component';
 import {
   SpotlightBand,

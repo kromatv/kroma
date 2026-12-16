@@ -1,7 +1,8 @@
+import { entryId } from '@kromatv/core';
 import { CardSection } from '@kromatv/client/media';
 import { describe, expect, it } from 'vitest';
 import { bandRows, placeBands } from '#web/features/catalog/browse/browse-bands';
-import { entryId, type HomeSection } from '#web/features/catalog/home/entries';
+import type { HomeSection } from '#web/features/catalog/home/entries';
 
 const COLUMNS = 6;
 

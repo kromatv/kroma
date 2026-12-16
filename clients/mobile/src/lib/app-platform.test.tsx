@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { renderHook } from '@testing-library/react';
+import { render, renderHook, screen } from '@testing-library/react';
+import { Text } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 interface Fakes {
@@ -20,12 +21,16 @@ const app = vi.hoisted((): Fakes => ({
 }));
 
 const BEACON = vi.hoisted(() => ({ browse: vi.fn() }));
+const ROUTER = vi.hoisted(() => ({ push: vi.fn() }));
+const GUTTERS = vi.hoisted(() => ({ paddingLeft: 47, paddingRight: 16 }));
 
 vi.mock('#mobile/lib/session', () => ({
   useSession: () => ({ serverUrl: app.serverUrl, client: app.client }),
 }));
 vi.mock('#mobile/components/sign-in-hooks', () => ({ useClientCache: () => app.clientFor }));
 vi.mock('@kromatv/lan-beacon', () => ({ lanBeacon: BEACON }));
+vi.mock('expo-router', () => ({ useRouter: () => ROUTER }));
+vi.mock('#mobile/lib/layout', () => ({ useGutters: () => ({ style: GUTTERS }) }));
 vi.mock('expo-haptics', () => ({
   notificationAsync: app.buzz,
   NotificationFeedbackType: { Success: 'success', Warning: 'warning' },
@@ -106,5 +111,44 @@ describe('the phone platform the shared screens read', () => {
     rerender();
 
     expect(result.current).toBe(first);
+  });
+
+  it('opens a film on its item screen', () => {
+    const { result } = renderHook(() => useMobileAppPlatform());
+
+    result.current.openTitle({ type: 'movie', id: 'itm_1' });
+
+    expect(ROUTER.push).toHaveBeenCalledWith('/item/itm_1');
+  });
+
+  it('opens a show on its show screen', () => {
+    const { result } = renderHook(() => useMobileAppPlatform());
+
+    result.current.openTitle({ type: 'show', id: 'shw_1' });
+
+    expect(ROUTER.push).toHaveBeenCalledWith('/show/shw_1');
+  });
+
+  it("draws what a title's link holds, the press being the control's", () => {
+    const { result } = renderHook(() => useMobileAppPlatform());
+    const { TitleLink } = result.current;
+
+    render(
+      <TitleLink type="show" id="shw_1">
+        <Text>Andor</Text>
+      </TitleLink>,
+    );
+
+    expect(screen.getByText('Andor')).toBeTruthy();
+  });
+
+  it("keeps the page's gutters at the ends of a row that runs to its edges", () => {
+    const { result } = renderHook(() => useMobileAppPlatform());
+    const { PageGutters } = result.current;
+    const drawn = vi.fn(() => null);
+
+    render(<PageGutters>{drawn}</PageGutters>);
+
+    expect(drawn).toHaveBeenCalledWith(GUTTERS);
   });
 });

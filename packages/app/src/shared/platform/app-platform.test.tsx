@@ -1,15 +1,25 @@
 // @vitest-environment jsdom
 
-import { renderHook } from '@testing-library/react';
+import { render, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { type AppPlatform, AppPlatformContext, useAppPlatform } from './app-platform';
+import { testPlatform } from './app-platform.fixture';
 
-const SHELL: AppPlatform = {
+const SHELL: AppPlatform = testPlatform({
   imageUrl: (path) => `https://kroma.test${path}`,
-  client: null,
   feedback: () => undefined,
-};
+});
+
+function Unmounted() {
+  const { TitleLink } = useAppPlatform();
+  return <TitleLink type="show" id="shw_1" />;
+}
+
+function UnmountedGutters() {
+  const { PageGutters } = useAppPlatform();
+  return <PageGutters>{() => null}</PageGutters>;
+}
 
 function inShell({ children }: Readonly<{ children: ReactNode }>) {
   return <AppPlatformContext value={SHELL}>{children}</AppPlatformContext>;
@@ -39,5 +49,21 @@ describe('the platform a shell hands its screens', () => {
 
     expect(result.current.lan).toBeUndefined();
     expect(result.current.feedback).toBeUndefined();
+  });
+
+  it('refuses to open a title outside a shell', () => {
+    const { result } = renderHook(useAppPlatform);
+
+    expect(() => result.current.openTitle({ type: 'movie', id: 'itm_1' })).toThrow(
+      /AppPlatformContext/,
+    );
+  });
+
+  it('refuses to draw a link to a title outside a shell', () => {
+    expect(() => render(<Unmounted />)).toThrow(/AppPlatformContext/);
+  });
+
+  it('refuses the gutters of a page outside a shell', () => {
+    expect(() => render(<UnmountedGutters />)).toThrow(/AppPlatformContext/);
   });
 });

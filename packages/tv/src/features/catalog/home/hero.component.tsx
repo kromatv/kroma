@@ -1,5 +1,15 @@
 import type { MediaCard } from '@kromatv/client/media';
-import { ageRatingOf, formatRuntime, genreLabels, posterColors, synopsisLead } from '@kromatv/core';
+import {
+  ageRatingOf,
+  entryId,
+  entryMetadata,
+  entryTitle,
+  formatRuntime,
+  genreLabels,
+  type HomeEntry,
+  posterColors,
+  synopsisLead,
+} from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import {
@@ -25,12 +35,6 @@ import {
 } from '@kromatv/ui/kit';
 import { useEffect, useRef, useState } from 'react';
 import type { HeroSlide } from '#tv/features/catalog/home/hero-slides';
-import {
-  entryId,
-  entryMetadata,
-  entryTitle,
-  type HomeEntry,
-} from '#tv/features/catalog/home/section-entry';
 import { useHeroPager } from '#tv/features/catalog/home/use-hero-pager.hook';
 
 const HERO_VEIL_HORIZONTAL = `linear-gradient(90deg, ${colors.bg} 5%, transparent 60%)`;

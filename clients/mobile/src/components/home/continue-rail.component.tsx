@@ -1,8 +1,8 @@
+import { LandscapeRail, landscapeWidth } from '@kromatv/app';
 import type { ContinueItem } from '@kromatv/client/media';
 import { episodeTag, sizedImageUrl } from '@kromatv/core';
 import { usePlay } from '#mobile/lib/play.hook';
 import { useClient } from '#mobile/lib/session';
-import { LandscapeRail, landscapeWidth } from './landscape-rail.component';
 import { usePageWidth } from '#mobile/lib/layout';
 
 const fraction = ({ item, positionMs, durationMs }: ContinueItem): number => {

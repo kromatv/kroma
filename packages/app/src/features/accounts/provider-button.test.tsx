@@ -11,10 +11,11 @@ import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type AppPlatform, AppPlatformContext } from '#app/shared/platform/app-platform';
+import { testPlatform } from '#app/shared/platform/app-platform.fixture';
 import { ProviderButton } from './provider-button.component';
 
-const SERVER: AppPlatform = { imageUrl: (path) => `https://kroma.test${path}`, client: null };
-const NO_SERVER: AppPlatform = { imageUrl: () => null, client: null };
+const SERVER: AppPlatform = testPlatform({ imageUrl: (path) => `https://kroma.test${path}` });
+const NO_SERVER: AppPlatform = testPlatform({ imageUrl: () => null });
 
 const GOOGLE: ButtonBrand = {
   dark: { fill: '#131314', stroke: '#8E918F', ink: '#E3E3E3', logo: '/logos/google/dark.png' },

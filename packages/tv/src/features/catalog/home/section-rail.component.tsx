@@ -1,10 +1,9 @@
 import type { CardSection } from '@kromatv/client/media';
-import { genreLabels } from '@kromatv/core';
+import { entryBackdrop, entryId, entryMetadata, genreLabels } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { MediaCard, Rail } from '@kromatv/ui/kit';
 import { useClient } from '#tv/shared/navigation/router';
 import { HomeRow } from '#tv/features/catalog/home/home-row.component';
-import { entryBackdrop, entryId, entryMetadata } from '#tv/features/catalog/home/section-entry';
 import { RAIL_LIMIT, ROW_TILE, TILE_ART_W } from '#tv/features/catalog/home/tile-metrics';
 import { useHomeTile } from '#tv/features/catalog/home/use-home-tile.hook';
 import type { HeldTitle } from '#tv/features/catalog/title-menu.hook';
@@ -39,7 +38,7 @@ export function SectionRail({ section, onHold }: Readonly<SectionRailProps>) {
                 genreLabels(t, entryMetadata(entry))[0] ??
                 kind
               }
-              art={entryBackdrop(entry, client, TILE_ART_W)}
+              art={entryBackdrop(client, entry, TILE_ART_W)}
             />
           );
         })}

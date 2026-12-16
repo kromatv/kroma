@@ -1,12 +1,15 @@
-import { ageRatingOf, qualityBadge, qualityBadgeForVideo, synopsisLead } from '@kromatv/core';
-import { useT } from '@kromatv/ui';
-import { AgeRating, Badge, Box, qualityTone, Row, styles, Text, useStyles } from '@kromatv/ui/kit';
 import {
-  entryFacts,
+  ageRatingOf,
   entryMetadata,
   entryTitle,
   type HomeEntry,
-} from '#web/features/catalog/home/entries';
+  qualityBadge,
+  qualityBadgeForVideo,
+  synopsisLead,
+} from '@kromatv/core';
+import { useT } from '@kromatv/ui';
+import { AgeRating, Badge, Box, qualityTone, Row, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { entryFacts } from '#web/features/catalog/home/entries';
 import { EntryActions } from '#web/features/catalog/home/entry-actions.component';
 
 const SYNOPSIS_BUDGET = 240;
