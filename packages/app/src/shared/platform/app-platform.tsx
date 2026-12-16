@@ -49,13 +49,21 @@ export interface PageInFrontProps {
   children: (inFront: boolean) => ReactNode;
 }
 
+/** What a touch answers: how a television's sign-in ended, or a selection moving under a finger. */
+export type Feedback = 'granted' | 'refused' | 'selection';
+
+/** What a shell's `EdgeDock` is handed: what to pin to the screen's end edge. */
+export interface EdgeDockProps {
+  children: ReactNode;
+}
+
 /** What only the shell mounting the app knows. `imageUrl` turns a path the
  *  server names an image by into the address to load it from, and gives null
  *  where the shell has no server to reach it on; an address that is already
  *  absolute comes back unchanged.
  *  `client` is the signed-in client, null before anyone has signed in.
  *  `lan` is the device's own DNS-SD browser, on a shell that carries one.
- *  `feedback` answers how a television's sign-in ended with a touch, where the device can.
+ *  `feedback` answers with a touch, where the device can.
  *  `TitleLink` is the element a control hands its host to where the browser
  *  follows links: a real anchor to a title's page, to open in a tab or copy.
  *  `openTitle` opens that page from a press, where there is no anchor to follow.
@@ -69,12 +77,14 @@ export interface PageInFrontProps {
  *  is no anchor to follow: here, or on the television the device drives.
  *  `MyList` draws its children told whether a title is on the viewer's list.
  *  `PageInFront` draws its children told whether the page is the one being
- *  looked at: the screen on top, in a window or a tab that is showing. */
+ *  looked at: the screen on top, in a window or a tab that is showing.
+ *  `EdgeDock` pins its children to the screen's end edge, centred down it,
+ *  while the page scrolls under them. */
 export interface AppPlatform {
   imageUrl: (path: string) => string | null;
   client: KromaClient | null;
   lan?: LanDiscoveryBridge;
-  feedback?: (result: 'granted' | 'refused') => void;
+  feedback?: (touch: Feedback) => void;
   TitleLink: ComponentType<TitleTarget & ViewProps>;
   openTitle: (target: TitleTarget) => void;
   PageGutters: ComponentType<PageGuttersProps>;
@@ -83,6 +93,7 @@ export interface AppPlatform {
   PlayPress: ComponentType<PlayPressProps>;
   MyList: ComponentType<MyListProps>;
   PageInFront: ComponentType<PageInFrontProps>;
+  EdgeDock: ComponentType<EdgeDockProps>;
 }
 
 function unmounted(): never {
@@ -106,6 +117,7 @@ export const AppPlatformContext = createContext<AppPlatform>({
   PlayPress: unmounted,
   MyList: unmounted,
   PageInFront: unmounted,
+  EdgeDock: unmounted,
 });
 
 /** The shell's platform. Outside an `AppPlatformContext`, asking it for

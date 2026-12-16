@@ -1,6 +1,7 @@
 // Shared catalogue browser for the Films / Series tabs: the masthead and its
 // filter strip, an exact-fit poster grid, and the A-Z rail beside it.
 
+import { AlphabetRail, RAIL_RESERVE } from '@kromatv/app';
 import type { KromaClient } from '@kromatv/client';
 import type { MediaCard, Show, ShowCard } from '@kromatv/client/media';
 import {
@@ -23,7 +24,6 @@ import { type ItemRange, lettersOnScreen } from '#mobile/lib/grid-scroll';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters, usePageWidth } from '#mobile/lib/layout';
 import { useClient } from '#mobile/lib/session';
-import { AlphabetRail, RAIL_RESERVE } from './alphabet-rail.component';
 import { CatalogueHeader } from './catalogue-header.component';
 import { type CardModel, movieCard, showCard } from './cards';
 import { LanguageChip } from './language-chip.component';

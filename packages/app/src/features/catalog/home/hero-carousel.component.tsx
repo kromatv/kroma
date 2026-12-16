@@ -27,7 +27,7 @@ const PAGER = {
 /** `title` names the section and stands in for a note the server did not write. */
 export interface HeroCarouselProps {
   entries: readonly RowEntry[];
-  title?: string | undefined;
+  title?: string;
   resumable: readonly ContinueItem[];
 }
 

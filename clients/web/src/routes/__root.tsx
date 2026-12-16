@@ -40,6 +40,7 @@ import { CommandMenuButton } from '#web/shared/ui/commands/command-menu-button.c
 import { NavActionsProvider } from '#web/shared/ui/navigation/nav-actions';
 import { PlayLink, PlayPress } from '#web/shared/ui/navigation/play-link.component';
 import { PAGE_GUTTER, PAGE_TOP } from '#web/shared/ui/page/page';
+import { EdgeDock } from '#web/shared/ui/page/edge-dock.component';
 import { openTitle, TitleLink } from '#web/shared/ui/navigation/title-link.component';
 
 // Dev-only: lazy so the devtools bundle never ships in the packaged SPA.
@@ -123,6 +124,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
       PlayPress,
       MyList: MyListMark,
       PageInFront: TabInFront,
+      EdgeDock,
     }),
     [runtime.client, router],
   );

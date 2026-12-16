@@ -1,5 +1,7 @@
 export type {
   AppPlatform,
+  EdgeDockProps,
+  Feedback,
   ListMark,
   MyListProps,
   PageGuttersProps,
@@ -23,3 +25,6 @@ export { sectionRows } from './features/catalog/home/row-entry';
 export { WideRail } from './features/catalog/home/wide-rail.component';
 export type { HeroCarouselProps } from './features/catalog/home/hero-carousel.component';
 export { HeroCarousel, HeroSkeleton } from './features/catalog/home/hero-carousel.component';
+export { AlphabetRail, RAIL_RESERVE } from './features/catalog/browse/alphabet-rail.component';
+export type { PersonProfileProps } from './features/catalog/person/person-profile.component';
+export { PersonProfile } from './features/catalog/person/person-profile.component';

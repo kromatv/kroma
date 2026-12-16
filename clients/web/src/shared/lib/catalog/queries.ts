@@ -71,7 +71,7 @@ export function createQueries(client: QueryClient) {
     featured: () =>
       queryOptions({
         queryKey: ['featured'] as const,
-        queryFn: async (): Promise<HomeEntry | null> => client.media.featured().catch(() => null),
+        queryFn: (): Promise<HomeEntry | null> => client.media.featured().catch(() => null),
       }),
 
     shows: () => client.query.media.shows(),

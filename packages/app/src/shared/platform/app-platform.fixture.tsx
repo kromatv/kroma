@@ -1,6 +1,7 @@
 import { View, type ViewProps, type ViewStyle } from 'react-native';
 import type {
   AppPlatform,
+  EdgeDockProps,
   MyListProps,
   PageGuttersProps,
   PageInFrontProps,
@@ -39,6 +40,10 @@ function AlwaysInFront({ children }: PageInFrontProps) {
   return children(true);
 }
 
+function InPlace({ children }: EdgeDockProps) {
+  return <View>{children}</View>;
+}
+
 export function testPlatform(over: Partial<AppPlatform> = {}): AppPlatform {
   return {
     imageUrl: (path) => path,
@@ -51,6 +56,7 @@ export function testPlatform(over: Partial<AppPlatform> = {}): AppPlatform {
     PlayPress: NoPlayer,
     MyList: EmptyList,
     PageInFront: AlwaysInFront,
+    EdgeDock: InPlace,
     ...over,
   };
 }

@@ -1,5 +1,6 @@
 // One person: who they are, then every movie and show they are credited in.
 
+import { PersonProfile } from '@kromatv/app';
 import { personInvolvement, roleLabels } from '@kromatv/core';
 import { Icon } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
@@ -7,15 +8,12 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useWindowDimensions } from 'react-native';
 import { type CardModel, movieCard, showCard } from '#mobile/components/cards';
 import { PageHeader } from '#mobile/components/page-header.component';
-import { PersonProfile } from '#mobile/components/person-profile.component';
 import { PosterGrid } from '#mobile/components/poster-grid.component';
 import { gridMetrics } from '#mobile/lib/poster-columns';
 import { EmptyState, Loading, Screen } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { routeParam } from '#mobile/lib/nav';
 import { useClient } from '#mobile/lib/session';
-
-const PORTRAIT_W = 280;
 
 export default function PersonRoute() {
   const name = routeParam(useLocalSearchParams<{ name?: string }>().name);
@@ -53,10 +51,6 @@ function PersonPage({ name }: Readonly<{ name: string }>) {
   const metas = results.map((hit) => (hit.type === 'show' ? hit.show.metadata : hit.item.metadata));
   const involvement = personInvolvement(metas, person);
   const detail = profile.data?.person ?? null;
-  const photo = client.media.artwork.resolve(
-    detail?.profileUrl ?? involvement.profileUrl,
-    PORTRAIT_W,
-  );
 
   return (
     <Screen padded={false}>
@@ -65,10 +59,11 @@ function PersonPage({ name }: Readonly<{ name: string }>) {
         cards={cards}
         header={
           <PersonProfile
-            detail={detail}
-            photo={photo}
             name={detail?.name ?? person}
+            detail={detail}
+            portrait={detail?.profileUrl ?? involvement.profileUrl}
             roles={roleLabels(t, involvement)}
+            titleCount={results.length}
           />
         }
         empty={

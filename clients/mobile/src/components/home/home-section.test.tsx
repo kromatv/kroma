@@ -54,6 +54,7 @@ const PHONE: AppPlatform = {
   PlayPress: ({ children }) => children(() => undefined),
   MyList: ({ children }) => children({ inList: false, toggle: () => undefined }),
   PageInFront: ({ children }) => children(true),
+  EdgeDock: ({ children }) => children,
 };
 
 const movie = (id: string, title: string, overview?: string) => movieEntry(id, { title, overview });
