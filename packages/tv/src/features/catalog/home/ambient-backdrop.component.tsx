@@ -3,7 +3,8 @@ import type { MediaCard, Show } from '@kromatv/client/media';
 import { Box, Img, SHADE, shade, useSettledValue, Veil } from '@kromatv/ui/kit';
 import { memo } from 'react';
 import { useClient } from '#tv/shared/navigation/router';
-import { STAGE_W } from '#tv/shared/stage';
+import { STAGE_H, STAGE_W } from '#tv/shared/stage';
+import { topBarRamp } from '#tv/features/catalog/home/top-bar-ramp';
 
 const SETTLE_MS = 400;
 const FADE_MS = 500;
@@ -47,7 +48,7 @@ function AmbientArtImpl({ src, layered }: Readonly<{ src: string | null; layered
 
 const AmbientArt = memo(AmbientArtImpl);
 
-const VEIL = `${VEIL_VERTICAL}, ${VEIL_HORIZONTAL}`;
+const VEIL = `${topBarRamp(STAGE_H)}, ${VEIL_VERTICAL}, ${VEIL_HORIZONTAL}`;
 
 export type CatalogEntry = { kind: 'movie'; item: MediaCard } | { kind: 'show'; item: Show };
 

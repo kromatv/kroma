@@ -12,7 +12,7 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { TITLE } from '#tv/features/catalog/screen-style';
+import { TITLE, UNDER_TOP_NAV } from '#tv/features/catalog/screen-style';
 
 // Clamped so the biography can't push the filmography's poster grid off screen.
 const CLAMP_LINES = 4;
@@ -49,7 +49,7 @@ export function PersonHeader({
   const expandable = !!biography && biography.length > EXPANDABLE_CHARS;
 
   return (
-    <Box row gap={32} px={64} pt={112} pb={20}>
+    <Box row gap={32} px={64} pt={UNDER_TOP_NAV} pb={20}>
       <Avatar name={name} src={photo} size={132} circle />
       <Box minW={0} flex gap={8}>
         {roles.length ? (

@@ -14,6 +14,10 @@ export const TITLE: TextStyle = {
   letterSpacing: 59 * tracking.display,
 };
 
+/** Where a browse screen sets its first line: under the top bar, whose pill
+ *  ends 108 px down. */
+export const UNDER_TOP_NAV = 112;
+
 export const EMPTY: TextStyle = {
   fontSize: textSizes.largeLabel,
   fontWeight: '500',

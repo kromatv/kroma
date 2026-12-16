@@ -11,7 +11,7 @@ import {
 } from '#tv/features/catalog/home/ambient-backdrop.component';
 import { entryCard } from '#tv/features/catalog/home/entry-card';
 import { type GridCard, PosterGrid } from '#tv/features/catalog/home/poster-grid.component';
-import { EMPTY, TITLE } from '#tv/features/catalog/screen-style';
+import { EMPTY, TITLE, UNDER_TOP_NAV } from '#tv/features/catalog/screen-style';
 import { useTitleMenu } from '#tv/features/catalog/title-menu.hook';
 
 // Best-known titles first (rating, then year) the same ranking as the person grid.
@@ -59,7 +59,7 @@ export function TvGenreGrid() {
   return (
     <Box fill bg="bg" overflow="hidden" isolate>
       <AmbientBackdrop entry={focused} />
-      <Box px={64} pt={112} pb={24} gap={8}>
+      <Box px={64} pt={UNDER_TOP_NAV} pb={24} gap={8}>
         <Text variant="overlineTv" color="accentText">
           {t('nav.genres')}
         </Text>

@@ -26,9 +26,11 @@ function activeSection(route: ReturnType<typeof useNav>['route']): NavKey | unde
   return undefined;
 }
 
+const OWN_GROUND: ReadonlySet<string> = new Set(['grid', 'genre', 'genres', 'person']);
+
 function BrowseChrome() {
   const { route } = useNav();
-  return <TvTopNav active={activeSection(route)} />;
+  return <TvTopNav active={activeSection(route)} scrim={!OWN_GROUND.has(route.name)} />;
 }
 
 export const BROWSE_CHROME: TvChrome = { routes: ROUTES, render: BrowseChrome };
