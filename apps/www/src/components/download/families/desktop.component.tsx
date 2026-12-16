@@ -17,7 +17,7 @@ export function DesktopFamily({
     macos: {
       icon: IconBrandApple,
       name: 'macOS',
-      targets: ['macos', 'macos-intel'],
+      targets: ['macos'],
       help: m.download_mac_help(),
     },
     windows: {
@@ -54,7 +54,7 @@ export function DesktopFamily({
       {computer.targets.map((target: TargetId) => {
         const download = release?.downloads.find((file) => file.target === target);
         const { arch, ext } = TARGETS[target];
-        const label = (target === 'macos' || target === 'macos-intel') && arch ? arch : ext;
+        const label = target === 'macos' && arch ? arch : ext;
         return download ? (
           <DownloadButton
             key={target}
@@ -79,6 +79,9 @@ export function DesktopFamily({
           </p>
         );
       })}
+      {platform === 'macos' && (
+        <p className="text-xs leading-relaxed text-dim">{m.download_mac_which()}</p>
+      )}
     </PlatformEntry>
   );
 }

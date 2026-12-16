@@ -477,8 +477,8 @@ in (staged on `desktop-stable-staging`, so a failed upload leaves every app on
 the previous feed). Nothing is rebuilt on promotion, and a candidate without
 the `desktop-updater-*` artifacts is refused before the approval.
 
-Stapling on macOS depends on Apple's ticket service, which `macos-15-intel`
-runners often lose the connection to. `macos-staple.sh` retries an unreachable
+Stapling on macOS depends on Apple's ticket service, which macOS runners can
+lose the connection to. `macos-staple.sh` retries an unreachable
 service for about ten minutes per target, keeping a ticket once it is attached,
 then continues with a warning in the job summary. Notarization is already
 `Accepted` by then, so Gatekeeper fetches the ticket online: the one cost is

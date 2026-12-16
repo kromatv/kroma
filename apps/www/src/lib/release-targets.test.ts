@@ -68,8 +68,11 @@ describe('classify', () => {
 
   it('claims the rolling desktop channel, whose builds carry a stamped version', () => {
     expect(classify('KROMA_0.1.39-3490257_aarch64.dmg')).toBe('macos');
-    expect(classify('KROMA_0.1.39-3490257_x64.dmg')).toBe('macos-intel');
     expect(classify('KROMA_0.1.39-3490257_amd64.AppImage')).toBe('linux-appimage');
+  });
+
+  it('still names the Intel dmg of the releases that shipped one, for the archive', () => {
+    expect(classify('KROMA_0.1.40_x64.dmg')).toBe('macos-intel');
   });
 
   it('offers exactly one file per platform', () => {

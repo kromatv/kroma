@@ -172,16 +172,16 @@ const release = (tag: string) => ({
   html_url: `https://github.com/kromatv/kroma/releases/tag/${tag}`,
   assets: [
     {
-      name: 'KROMA_0.1.40-3580000_x64.dmg',
+      name: 'KROMA_0.1.40-3580000_aarch64.dmg',
       size: 1024,
-      browser_download_url: `https://github.com/kromatv/kroma/releases/download/${tag}/KROMA_0.1.40-3580000_x64.dmg`,
+      browser_download_url: `https://github.com/kromatv/kroma/releases/download/${tag}/KROMA_0.1.40-3580000_aarch64.dmg`,
       created_at: '2026-10-20T12:30:00Z',
     },
   ],
 });
 
 describe('live installer downloads', () => {
-  it('finds the Intel installer without rebuilding the site and caches the response', async () => {
+  it('finds the Apple silicon installer without rebuilding the site and caches the response', async () => {
     const put = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('caches', { default: { match: vi.fn().mockResolvedValue(undefined), put } });
     const upstream = vi
@@ -197,7 +197,7 @@ describe('live installer downloads', () => {
     const response = await get('/api/downloads/canary.json');
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('public, max-age=300');
-    expect(JSON.stringify(await response.json())).toContain('_x64.dmg');
+    expect(JSON.stringify(await response.json())).toContain('_aarch64.dmg');
     expect(upstream).toHaveBeenCalledTimes(2);
     expect(put).toHaveBeenCalledTimes(1);
   });
