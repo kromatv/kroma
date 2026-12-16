@@ -25,20 +25,10 @@ pub enum Role {
     Worker,
 }
 
-impl Role {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Primary => "primary",
-            Self::Worker => "worker",
-        }
-    }
-
-    pub fn parse(value: &str) -> Option<Self> {
-        match value {
-            "primary" => Some(Self::Primary),
-            "worker" => Some(Self::Worker),
-            _ => None,
-        }
+crate::spellings! {
+    Role {
+        Primary => "primary",
+        Worker => "worker",
     }
 }
 
