@@ -11,7 +11,7 @@ import { useT } from '@kromatv/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 const SUBJECTS = { item: ItemId, show: ShowId, season: SeasonId } as const;
 

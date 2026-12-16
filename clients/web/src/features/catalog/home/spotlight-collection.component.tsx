@@ -12,7 +12,7 @@ import {
   useSpotlightInset,
 } from '#web/features/catalog/home/spotlight-band.component';
 import { WideRail } from '#web/features/catalog/home/wide-rail.component';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 const BACKDROP_W = 1280;
 

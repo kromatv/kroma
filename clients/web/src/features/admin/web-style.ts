@@ -1,5 +1,5 @@
 import { styles } from '@kromatv/ui/kit';
-import { safeAreaTop } from '#web/shared/lib/safe-area';
+import { safeAreaTop } from '#web/shared/lib/layout/safe-area';
 
 const sDefinition = styles({
   scroller: { flex: true, minWidth: 0 },

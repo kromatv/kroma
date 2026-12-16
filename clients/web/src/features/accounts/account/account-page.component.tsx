@@ -15,7 +15,7 @@ import { PreferencesCard } from '#web/features/accounts/account/preferences-card
 import { ProfileSection } from '#web/features/accounts/account/profile-section.component';
 import { SecurityCard } from '#web/features/accounts/account/security-card.component';
 import { SessionsCard } from '#web/features/accounts/account/sessions-card.component';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 import { PageFrame } from '#web/shared/ui';
 
 const LABEL: Record<AccountSection, MessageKey> = {

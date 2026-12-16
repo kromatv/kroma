@@ -37,8 +37,8 @@ vi.mock('#web/modules/registry', () => ({
     retain: () => () => {},
   }),
 }));
-vi.mock('#web/shared/lib/api', () => ({ apiBase: () => 'https://kroma.test' }));
-vi.mock('#web/shared/lib/auth', () => ({ useAuth: () => auth }));
+vi.mock('#web/shared/lib/connection/api', () => ({ apiBase: () => 'https://kroma.test' }));
+vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => auth }));
 
 import { useModuleHost } from './host.hook';
 

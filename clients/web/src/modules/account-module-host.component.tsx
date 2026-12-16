@@ -1,7 +1,7 @@
 import { AdminHostProvider, type AdminHostValue } from '@kromatv/module-sdk';
 import { type ReactNode, useMemo } from 'react';
-import { apiBase } from '#web/shared/lib/api';
-import { useAuth } from '#web/shared/lib/auth';
+import { apiBase } from '#web/shared/lib/connection/api';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 /** What a module page in the main shell reads the session through: the
  *  signed-in client and account, with the module's routes at the mount any

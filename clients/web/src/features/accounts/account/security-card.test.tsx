@@ -13,7 +13,7 @@ const auth = vi.hoisted(() => ({
   changePassword: vi.fn(),
 }));
 
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({
     user: auth.user,
     client: { accounts: { changePassword: auth.changePassword } },

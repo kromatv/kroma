@@ -7,8 +7,8 @@ import { createInputTestHost } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { WebRuntimeProvider } from '#web/shared/lib/web-runtime';
-import { createWebTestRuntime } from '#web/shared/lib/web-runtime.fixture';
+import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
+import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 import { type ManagedSeason, type ManagedTitle, useTitleManage } from './use-title-manage.hook';
 
 const seen = vi.hoisted(() => ({
@@ -20,7 +20,7 @@ const seen = vi.hoisted(() => ({
   details: vi.fn(),
 }));
 
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({ user: { permissions: seen.permissions }, client: { pipeline: seen.pipeline } }),
 }));
 vi.mock('#web/features/catalog/rematch/rematch-dialog.component', () => ({
@@ -32,7 +32,7 @@ vi.mock('#web/features/catalog/artwork/artwork-dialog.component', () => ({
 vi.mock('#web/features/catalog/title-info/title-info-dialog.component', () => ({
   TitleInfoDialog: { call: seen.info },
 }));
-vi.mock('#web/shared/ui/media-info-modal.component', () => ({
+vi.mock('#web/shared/ui/media/media-info-modal.component', () => ({
   MediaInfoModal: { call: seen.details },
 }));
 

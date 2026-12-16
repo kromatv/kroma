@@ -2,7 +2,7 @@ import { ItemId, ShowId } from '@kromatv/client/media';
 import type { Treatment } from '@kromatv/client/pipeline';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 import { useLater } from '#web/shared/lib/use-later.hook';
 
 type Subject = Readonly<{ kind: 'item' | 'show'; id: string }>;

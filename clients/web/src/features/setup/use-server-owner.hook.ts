@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 /** Whether the server has an account yet. `unknown` until it has answered, and
  * for a server that did not answer, which is never read as an empty one. */

@@ -5,7 +5,7 @@ import { RankedRail } from '#web/features/catalog/home/ranked-rail.component';
 import { SectionHeading } from '#web/features/catalog/home/section-heading.component';
 import { Spotlight } from '#web/features/catalog/home/spotlight.component';
 import { WideRail } from '#web/features/catalog/home/wide-rail.component';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { PosterRail, RailSkeleton } from '#web/shared/ui';
 
 /** The two rails held while the server's sections are on their way. */

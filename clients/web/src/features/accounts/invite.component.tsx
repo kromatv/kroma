@@ -21,7 +21,7 @@ import {
   useConfirm,
 } from '@kromatv/ui/kit';
 import { useCallback, useEffect, useState } from 'react';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 import { useLater } from '#web/shared/lib/use-later.hook';
 import { PageFrame } from '#web/shared/ui';
 

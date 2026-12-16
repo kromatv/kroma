@@ -2,7 +2,7 @@ import { seasonTitle } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, classes, Text, useStyles } from '@kromatv/ui/kit';
 
-import type { TitleSeason } from '#web/shared/lib/title-seasons';
+import type { TitleSeason } from '#web/shared/lib/catalog/title-seasons';
 import { page } from '#web/shared/ui';
 
 const READABLE = 760;

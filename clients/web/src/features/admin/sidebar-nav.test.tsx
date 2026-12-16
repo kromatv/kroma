@@ -3,7 +3,7 @@ import type { ModuleNav } from '@kromatv/module-sdk';
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminSidebarNav } from '#web/features/admin/sidebar-nav.component';
-import { showInSidebar } from '#web/shared/ui/sidebar-room.fixture';
+import { showInSidebar } from '#web/shared/ui/navigation/sidebar-room.fixture';
 
 interface Held {
   permissions: string[];
@@ -15,7 +15,7 @@ const hold = vi.hoisted(() => {
   const held: Held = { permissions: [], available: false, modules: [] };
   return held;
 });
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({ user: { permissions: hold.permissions }, client: { admin: {} } }),
 }));
 vi.mock('#web/features/admin/hooks', () => ({

@@ -14,11 +14,16 @@ import {
 } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { copyText } from '#web/shared/lib/copy-text';
-import { useDirectRoute } from '#web/shared/lib/direct-connection';
-import { routeHost } from '#web/shared/lib/direct-offer';
-import { clientStamp, serverStamp, stampLines, versionReport } from '#web/shared/lib/version-stamp';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { copyText } from '#web/shared/lib/device/copy-text';
+import { useDirectRoute } from '#web/shared/lib/connection/direct-connection';
+import { routeHost } from '#web/shared/lib/connection/direct-offer';
+import {
+  clientStamp,
+  serverStamp,
+  stampLines,
+  versionReport,
+} from '#web/shared/lib/device/version-stamp';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 const CLIENT = clientStamp(buildInfo);
 

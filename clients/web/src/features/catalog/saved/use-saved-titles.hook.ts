@@ -2,10 +2,10 @@ import type { DiscoverDetail, DiscoverEntry } from '@kromatv/client/discovery';
 import { useQueries } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import type { SavedTitle, SavedTitles } from '#web/features/catalog/saved/saved-titles';
-import type { MovieCardView, ShowView } from '#web/shared/lib/api';
-import type { WebRuntime } from '#web/shared/lib/create-web-runtime';
-import { TMDB_PREFIX } from '#web/shared/lib/saved-title-id';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import type { MovieCardView, ShowView } from '#web/shared/lib/connection/api';
+import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
+import { TMDB_PREFIX } from '#web/shared/lib/catalog/saved-title-id';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 function tmdbIdOf(id: string): number | null {
   if (!id.startsWith(TMDB_PREFIX)) {

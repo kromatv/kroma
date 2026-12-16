@@ -5,8 +5,8 @@ import { useT } from '@kromatv/ui';
 import { Button, Row, Switch } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { PinDialog, type PinTask } from '#web/features/accounts/account/pin-dialog.component';
-import { SettingCard } from '#web/shared/ui/setting-card.component';
-import { useAuth } from '#web/shared/lib/auth';
+import { SettingCard } from '#web/shared/ui/page/setting-card.component';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 /** The profile lock. `asked` opens the new PIN dialog at once, as a link to
  *  it does, unless the profile already has a PIN. */

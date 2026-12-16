@@ -12,10 +12,10 @@ import { useMemo } from 'react';
 import type { ViewProps } from 'react-native';
 import { RouteLeaveGuard } from '#web/features/admin/route-leave-guard.component';
 import { useRefreshModules } from '#web/modules/module-host-provider.component';
-import { copyText } from '#web/shared/lib/copy-text';
-import { pickFile } from '#web/shared/lib/pick-file';
-import { saveFile } from '#web/shared/lib/save-file';
-import { RouteLink } from '#web/shared/ui/route-link.component';
+import { copyText } from '#web/shared/lib/device/copy-text';
+import { pickFile } from '#web/shared/lib/device/pick-file';
+import { saveFile } from '#web/shared/lib/device/save-file';
+import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
 function AdminRouteLink({ to, params, search, ...host }: Readonly<AdminTarget & ViewProps>) {
   return <RouteLink to={to} params={params} search={search} {...host} />;

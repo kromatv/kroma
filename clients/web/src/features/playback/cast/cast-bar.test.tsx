@@ -6,7 +6,7 @@ import { type Cast, I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { castSession, mediaItem, nowPlaying, receiver } from '#web/shared/lib/cast.fixture';
+import { castSession, mediaItem, nowPlaying, receiver } from '#web/shared/lib/cast/cast.fixture';
 import { CastBar } from './cast-bar.component';
 
 const hold = vi.hoisted((): { cast: Cast | null; poster: string | null; width: number } => ({
@@ -29,10 +29,10 @@ vi.mock('react-native', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-native')>()),
   useWindowDimensions: () => ({ width: hold.width, height: 800, scale: 1, fontScale: 1 }),
 }));
-vi.mock('#web/shared/lib/web-runtime', () => ({
+vi.mock('#web/shared/lib/providers/web-runtime', () => ({
   useWebRuntime: () => ({ client: { media: { artwork: { posterFor: () => hold.poster } } } }),
 }));
-vi.mock('#web/shared/ui/cast-picker.component', () => ({ castPicker: picker }));
+vi.mock('#web/shared/ui/cast/cast-picker.component', () => ({ castPicker: picker }));
 vi.mock('./cast-remote.component', () => ({
   CastRemote: (props: { scrub: boolean }) => <div data-testid="remote" data-scrub={props.scrub} />,
 }));

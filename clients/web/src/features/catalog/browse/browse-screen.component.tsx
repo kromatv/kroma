@@ -36,7 +36,7 @@ import { LanguageSelect } from '#web/features/catalog/browse/language-select.com
 import { useBrowseBands } from '#web/features/catalog/browse/use-browse-bands.hook';
 import type { GridInsert } from '#web/features/catalog/use-grid-inserts.hook';
 import { gridGeometry } from '#web/features/catalog/virtual-tile-grid.component';
-import { rowBounds } from '#web/shared/lib/tile-layout';
+import { rowBounds } from '#web/shared/lib/layout/tile-layout';
 import { PageFrame } from '#web/shared/ui';
 
 // Below this the whole grid fits a couple of screens and the rail is noise.

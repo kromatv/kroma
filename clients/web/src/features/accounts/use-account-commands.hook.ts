@@ -1,8 +1,8 @@
 import { useT } from '@kromatv/ui';
 import { useRouterState } from '@tanstack/react-router';
-import { useAuth } from '#web/shared/lib/auth';
-import { useCommands } from '#web/shared/lib/command-menu';
-import { useKidsSession } from '#web/shared/lib/use-kids-session.hook';
+import { useAuth } from '#web/shared/lib/providers/auth';
+import { useCommands } from '#web/shared/lib/commands/command-menu';
+import { useKidsSession } from '#web/shared/lib/providers/use-kids-session.hook';
 
 /** The viewer's own account, in the command menu. */
 export function useAccountCommands(): void {

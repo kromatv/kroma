@@ -13,9 +13,9 @@ import {
   useThemeVersion,
 } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
-import { useCrossfade } from '#web/shared/lib/use-crossfade.hook';
+import { useCrossfade } from '#web/shared/lib/style/use-crossfade.hook';
 import { Image } from '#web/shared/ui';
-import { PAGE_GUTTER } from '#web/shared/ui/page';
+import { PAGE_GUTTER } from '#web/shared/ui/page/page';
 
 const TITLEDefinition = styles({
   base: { fontSize: textSizes.pageTitle },

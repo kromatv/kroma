@@ -4,8 +4,8 @@ import { act, renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { H, installHarness, item, makePb } from '#web/features/playback/use-web-controller.fixture';
-import { WebRuntimeProvider } from '#web/shared/lib/web-runtime';
-import { createWebTestRuntime } from '#web/shared/lib/web-runtime.fixture';
+import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
+import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 
 vi.mock('#web/features/playback/use-video-playback.hook', () => ({
   useVideoPlayback: () => H.pb,
@@ -30,7 +30,7 @@ vi.mock('@kromatv/core', async (importOriginal) => ({
   audioTrackLabel: () => 'English 5.1',
   pictureBadge: () => H.badge,
 }));
-vi.mock('#web/shared/lib/lang-pref.hook', () => ({
+vi.mock('#web/shared/lib/settings/lang-pref.hook', () => ({
   useLangPrefs: () => ({ setAudio: H.rememberAudio }),
 }));
 

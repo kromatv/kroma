@@ -24,10 +24,10 @@ import { useCallback, useMemo, useState } from 'react';
 import { usePlaybackSession } from '#web/features/playback/use-playback-session.hook';
 import { useResumeProgress } from '#web/features/playback/use-resume-progress.hook';
 import { useWebController } from '#web/features/playback/use-web-controller.hook';
-import type { MovieView } from '#web/shared/lib/api';
-import { useStoryboard } from '#web/shared/lib/use-storyboard.hook';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
-import { castPicker } from '#web/shared/ui/cast-picker.component';
+import type { MovieView } from '#web/shared/lib/connection/api';
+import { useStoryboard } from '#web/shared/lib/playback/use-storyboard.hook';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
+import { castPicker } from '#web/shared/ui/cast/cast-picker.component';
 
 const PREVIEW_W = 176;
 

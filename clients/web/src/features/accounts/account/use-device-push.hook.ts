@@ -1,8 +1,8 @@
 import { disablePush, enablePush, type PushBlocker } from '@kromatv/client/notifications';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useSyncExternalStore } from 'react';
-import { pushBlocker, webPush } from '#web/shared/lib/push';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { pushBlocker, webPush } from '#web/shared/lib/device/push';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 const subscribeNever = () => () => {};
 

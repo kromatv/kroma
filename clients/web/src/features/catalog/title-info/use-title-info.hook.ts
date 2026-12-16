@@ -23,7 +23,7 @@ import {
 } from '#web/features/catalog/title-info/title-info-draft';
 import { codedOrigin, namedOrigin } from '#web/features/catalog/title-info/title-origin-draft';
 import type { TitleShown } from '#web/features/catalog/title-info/title-shown';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 /** The title a dialog edits: a film or a show, a season (`{show id}:{number}`)
  * or an episode, which is an item with fewer fields. */

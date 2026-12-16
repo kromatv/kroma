@@ -24,15 +24,15 @@ import { SavedTitlesBar } from '#web/features/catalog/saved/saved-titles-bar.com
 import { SavedTitlesHero } from '#web/features/catalog/saved/saved-titles-hero.component';
 import { useSavedTitles } from '#web/features/catalog/saved/use-saved-titles.hook';
 import { DiscoverCard } from '#web/features/requests/discover-card.component';
-import { isAuthed } from '#web/shared/lib/api';
-import { useMyList } from '#web/shared/lib/mylist';
-import { useNotInterested } from '#web/shared/lib/reactions';
-import { useWatched } from '#web/shared/lib/watched';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { isAuthed } from '#web/shared/lib/connection/api';
+import { useMyList } from '#web/shared/lib/providers/mylist';
+import { useNotInterested } from '#web/shared/lib/providers/reactions';
+import { useWatched } from '#web/shared/lib/providers/watched';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { PageFrame, SkeletonRow } from '#web/shared/ui';
-import { RouteLink } from '#web/shared/ui/route-link.component';
-import { TileCaption } from '#web/shared/ui/tile-caption.component';
-import { TileGrid } from '#web/shared/ui/tile-grid.component';
+import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
+import { TileCaption } from '#web/shared/ui/posters/tile-caption.component';
+import { TileGrid } from '#web/shared/ui/posters/tile-grid.component';
 
 const NO_FILTER: SavedFilter = { kind: 'all', unavailableOnly: false };
 

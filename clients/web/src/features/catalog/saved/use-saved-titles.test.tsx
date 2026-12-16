@@ -5,18 +5,18 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MovieView, ShowView } from '#web/shared/lib/api';
+import type { MovieView, ShowView } from '#web/shared/lib/connection/api';
 
 const api = vi.hoisted(() => ({
   discoverDetail: vi.fn(),
 }));
 
-vi.mock('#web/shared/lib/api', () => ({
+vi.mock('#web/shared/lib/connection/api', () => ({
   kromaClient: () => ({ discovery: { detail: api.discoverDetail } }),
 }));
-vi.mock('#web/shared/lib/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/web-runtime.fixture');
+vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
+  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
+  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
   const { QueryClient: ActualQueryClient } =
     await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query');
   const queryCache = new ActualQueryClient();

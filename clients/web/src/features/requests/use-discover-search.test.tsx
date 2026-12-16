@@ -14,10 +14,12 @@ const trendingQuery = (page: unknown) => ({
   queryFn: () => trending(page),
 });
 
-vi.mock('#web/shared/lib/api', () => ({ kromaClient: () => ({ discovery: { trending } }) }));
-vi.mock('#web/shared/lib/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/web-runtime.fixture');
+vi.mock('#web/shared/lib/connection/api', () => ({
+  kromaClient: () => ({ discovery: { trending } }),
+}));
+vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
+  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
+  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
   const { QueryClient: ActualQueryClient } =
     await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query');
   const queryCache = new ActualQueryClient();
@@ -30,7 +32,7 @@ vi.mock('#web/shared/lib/web-runtime', async (importOriginal) => {
   return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };
 });
 
-vi.mock('#web/shared/lib/auth', () => ({ useAuth: () => ({ user: { permissions } }) }));
+vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => ({ user: { permissions } }) }));
 
 const { useDiscoverSearch, useTrending, useTrendingPage } =
   await import('#web/features/requests/use-discover-search.hook');

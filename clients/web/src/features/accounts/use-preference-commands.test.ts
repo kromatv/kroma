@@ -2,7 +2,7 @@
 import { cleanup, renderHook } from '@testing-library/react';
 import type { RatingsCountry } from '@kromatv/client/accounts';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
-import { forgetCommands, listedCommands } from '#web/shared/lib/command-menu.fixture';
+import { forgetCommands, listedCommands } from '#web/shared/lib/commands/command-menu.fixture';
 import type { ChoicePreference } from './preference-commands';
 import { usePreferenceCommands } from './use-preference-commands.hook';
 
@@ -68,12 +68,14 @@ vi.mock('#web/features/accounts/account/use-device-push.hook', () => ({
 vi.mock('#web/features/accounts/account/use-notification-prefs.hook', () => ({
   useNotificationPrefs: () => ({ prefs: undefined, save: vi.fn() }),
 }));
-vi.mock('#web/shared/lib/blur-pref', () => ({
+vi.mock('#web/shared/lib/settings/blur-pref', () => ({
   useBlurPreference: () => [mocks.blur, mocks.setBlur],
 }));
-vi.mock('#web/shared/lib/use-kids-session.hook', () => ({ useKidsSession: () => mocks.kids }));
-vi.mock('#web/shared/lib/command-menu', async () => ({
-  useCommands: (await import('#web/shared/lib/command-menu.fixture')).useFakeCommands,
+vi.mock('#web/shared/lib/providers/use-kids-session.hook', () => ({
+  useKidsSession: () => mocks.kids,
+}));
+vi.mock('#web/shared/lib/commands/command-menu', async () => ({
+  useCommands: (await import('#web/shared/lib/commands/command-menu.fixture')).useFakeCommands,
 }));
 
 const labels = () => listedCommands().map((command) => command.label);

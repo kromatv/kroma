@@ -1,6 +1,6 @@
 // KROMA service worker: the half of Web Push that runs when the app is closed.
 import * as z from 'zod/mini';
-import { bytesToBase64Url } from './shared/lib/base64url';
+import { bytesToBase64Url } from './shared/lib/accounts/base64url';
 
 // lib.webworker types `self` as the generic WorkerGlobalScope, which has no
 // clients/registration/skipWaiting. Narrowing it here is the standard idiom.

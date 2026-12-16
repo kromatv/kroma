@@ -3,7 +3,7 @@
 import { I18nProvider } from '@kromatv/ui';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterAll, afterEach, expect, it, vi } from 'vitest';
-import type { TitleSeason } from '#web/shared/lib/title-seasons';
+import type { TitleSeason } from '#web/shared/lib/catalog/title-seasons';
 import { SeasonSwitcher } from './season-switcher.component';
 
 vi.hoisted(() => {

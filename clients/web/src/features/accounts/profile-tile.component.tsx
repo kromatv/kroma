@@ -8,7 +8,7 @@ import {
   svFor,
   Text,
 } from '@kromatv/ui/kit';
-import { avatarCorner, UserAvatar } from '#web/shared/ui/user-avatar.component';
+import { avatarCorner, UserAvatar } from '#web/shared/ui/accounts/user-avatar.component';
 
 const AVATAR = 146;
 const AVATAR_RADIUS = avatarCorner(AVATAR);

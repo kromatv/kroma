@@ -8,7 +8,7 @@ import {
   settleModules,
 } from '@kromatv/module-sdk';
 import { type QueryClient, queryOptions } from '@tanstack/react-query';
-import { apiBase } from '#web/shared/lib/api';
+import { apiBase } from '#web/shared/lib/connection/api';
 import { installShared, provideEntryShared, provideShared } from './shared-scope';
 
 type RemoteSpec = { id: string; entry: string; dev?: true } & (

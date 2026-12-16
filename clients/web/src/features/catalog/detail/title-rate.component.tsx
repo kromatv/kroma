@@ -1,8 +1,8 @@
 import { useT } from '@kromatv/ui';
 import { CONTROL, ReactionPicker, Tooltip, useEntryDefaults } from '@kromatv/ui/kit';
-import { useReactions } from '#web/shared/lib/reactions';
-import { savedTitleId } from '#web/shared/lib/saved-title-id';
-import { RatePicker } from '#web/shared/ui/rate-picker.component';
+import { useReactions } from '#web/shared/lib/providers/reactions';
+import { savedTitleId } from '#web/shared/lib/catalog/saved-title-id';
+import { RatePicker } from '#web/shared/ui/posters/rate-picker.component';
 
 /** The hero's Rate button: one round that holds what the viewer says of a title
  * of the library (not for me, like, love) and opens the three to change it.

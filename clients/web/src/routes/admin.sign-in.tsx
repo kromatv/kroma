@@ -3,8 +3,8 @@ import type { ProviderId } from '@kromatv/client/sso';
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { LoginPreview } from '#web/features/accounts/login-preview.component';
-import { takeOutcome } from '#web/shared/lib/sso-flow';
-import { useAuthFlows } from '#web/shared/lib/use-auth-flows.hook';
+import { takeOutcome } from '#web/shared/lib/accounts/sso-flow';
+import { useAuthFlows } from '#web/shared/lib/accounts/use-auth-flows.hook';
 
 export const Route = createFileRoute('/admin/sign-in')({ component: SignInRoute });
 

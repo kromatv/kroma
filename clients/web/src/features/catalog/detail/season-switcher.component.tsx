@@ -2,7 +2,7 @@ import { posterColors, seasonTitle } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { classes, PosterCard, ringRoomBlock, styles, useStyles } from '@kromatv/ui/kit';
 
-import type { TitleSeason } from '#web/shared/lib/title-seasons';
+import type { TitleSeason } from '#web/shared/lib/catalog/title-seasons';
 
 const SEASON_WIDTH = 132;
 

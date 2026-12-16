@@ -28,7 +28,7 @@ import {
 } from '@kromatv/ui/kit';
 import { useNavigate } from '@tanstack/react-router';
 import { notificationLink } from '#web/features/notifications/notification-link';
-import { imageUrl } from '#web/shared/lib/api';
+import { imageUrl } from '#web/shared/lib/connection/api';
 import {
   useRelativeTime,
   useStandaloneTime,

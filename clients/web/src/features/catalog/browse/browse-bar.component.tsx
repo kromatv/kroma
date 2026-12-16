@@ -31,7 +31,7 @@ import {
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
 
 import { fadeMask, useEdgeFades } from '#web/features/catalog/browse/use-edge-fades.hook';
-import { PAGE_GUTTER } from '#web/shared/ui/page';
+import { PAGE_GUTTER } from '#web/shared/ui/page/page';
 
 const SORT_LABEL_KEY: Record<SortMode, MessageKey> = {
   added: 'browse.sort.added',

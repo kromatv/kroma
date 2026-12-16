@@ -4,7 +4,7 @@ import { useT } from '@kromatv/ui';
 import type { IconName } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 interface Follow {
   icon: IconName;

@@ -2,7 +2,7 @@ import type { KromaClient } from '@kromatv/client';
 import type { UserId } from '@kromatv/client/accounts';
 import { resumeSeconds } from '@kromatv/core';
 import { useEffect, useState } from 'react';
-import type { MovieView } from '#web/shared/lib/api';
+import type { MovieView } from '#web/shared/lib/connection/api';
 
 export interface ResumeAnchor {
   anchor: number;

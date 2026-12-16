@@ -6,7 +6,7 @@ import { IconButton } from '@kromatv/ui/kit';
 import { ArtworkDialog } from '#web/features/catalog/artwork/artwork-dialog.component';
 import { TitleInfoDialog } from '#web/features/catalog/title-info/title-info-dialog.component';
 import { useReloadShow } from '#web/features/catalog/detail/use-reload-show.hook';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 const STILL = ['still'] as const;
 

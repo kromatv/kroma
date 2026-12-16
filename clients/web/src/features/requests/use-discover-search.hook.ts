@@ -1,5 +1,5 @@
-import type { WebRuntime } from '#web/shared/lib/create-web-runtime';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 // Debounced dual search: the local catalog (always) + TMDB discovery (gated
 // on requests.create). Backed by TanStack Query (dedup + cache); latest-wins is
 // handled by the query key changing per (query, type).
@@ -8,7 +8,7 @@ import { hasPermission } from '@kromatv/client/accounts';
 import type { DiscoverEntry, DiscoverType, TmdbKind } from '@kromatv/client/discovery';
 import type { PersonHit, SearchHit } from '@kromatv/client/media';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 import { useDebouncedValue } from '@kromatv/core/react';
 
 export interface DiscoverSearchState {

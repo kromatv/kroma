@@ -5,9 +5,9 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { TrailerPlayer } from '#web/features/playback/trailer-player.component';
-import { isAuthed } from '#web/shared/lib/api';
-import { useBack } from '#web/shared/lib/use-back.hook';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { isAuthed } from '#web/shared/lib/connection/api';
+import { useBack } from '#web/shared/lib/navigation/use-back.hook';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 const sDefinition = styles({ black: { position: 'fixed', inset: 0, bg: 'black' } });
 

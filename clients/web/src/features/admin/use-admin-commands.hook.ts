@@ -8,9 +8,13 @@ import { isAnyAdmin } from '#web/features/admin/hooks';
 import { useModuleActions } from '#web/features/admin/use-module-actions.hook';
 import { useModuleNavAll } from '#web/modules/module-host-provider.component';
 import { modulePageCommand } from '#web/modules/module-page-command';
-import { apiBase } from '#web/shared/lib/api';
-import { useAuth } from '#web/shared/lib/auth';
-import { type CommandDef, useCommandQuery, useCommands } from '#web/shared/lib/command-menu';
+import { apiBase } from '#web/shared/lib/connection/api';
+import { useAuth } from '#web/shared/lib/providers/auth';
+import {
+  type CommandDef,
+  useCommandQuery,
+  useCommands,
+} from '#web/shared/lib/commands/command-menu';
 
 function moduleStatus({ enabled, hasSidecar, running, unmet }: AdminModule) {
   if (!enabled) {

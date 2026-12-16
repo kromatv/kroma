@@ -5,7 +5,7 @@ import { cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type AdminCtx, AdminContext } from '@kromatv/admin';
 import { AdminMobileTopbar, AdminSidebar } from '#web/features/admin/shell-sidebar.component';
-import { showRoute } from '#web/shared/ui/sidebar-room.fixture';
+import { showRoute } from '#web/shared/ui/navigation/sidebar-room.fixture';
 
 vi.mock('#web/features/admin/sidebar-nav.component', () => ({ AdminSidebarNav: () => null }));
 

@@ -7,7 +7,7 @@ import { ArtworkDialog } from '#web/features/catalog/artwork/artwork-dialog.comp
 import { RematchDialog } from '#web/features/catalog/rematch/rematch-dialog.component';
 import { ReportDialog } from '#web/features/catalog/detail/report-dialog.component';
 import { TitleInfoDialog } from '#web/features/catalog/title-info/title-info-dialog.component';
-import { MediaInfoModal } from '#web/shared/ui/media-info-modal.component';
+import { MediaInfoModal } from '#web/shared/ui/media/media-info-modal.component';
 
 export function CatalogModalHosts() {
   return (

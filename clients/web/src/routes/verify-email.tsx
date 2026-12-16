@@ -2,7 +2,7 @@ import { useT } from '@kromatv/ui';
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { TokenScreen, useTokenLink } from '#web/features/accounts/token-page';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 // Public email-verification page. An admin mints a verification and the link
 // arrives by email (or by hand); confirming proves the mailbox is reachable.

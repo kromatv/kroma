@@ -11,9 +11,9 @@ import {
 import { HeroPager } from '#web/features/catalog/home/hero-pager.component';
 import { HeroSlide } from '#web/features/catalog/home/hero-slide.component';
 import { type Carousel, useCarousel } from '#web/features/catalog/home/use-carousel.hook';
-import { useAuth } from '#web/shared/lib/auth';
-import { useCrossfade } from '#web/shared/lib/use-crossfade.hook';
-import { useReducedMotion } from '#web/shared/lib/use-reduced-motion.hook';
+import { useAuth } from '#web/shared/lib/providers/auth';
+import { useCrossfade } from '#web/shared/lib/style/use-crossfade.hook';
+import { useReducedMotion } from '#web/shared/lib/style/use-reduced-motion.hook';
 import { Image } from '#web/shared/ui';
 
 const BACKDROP_W = 1280;

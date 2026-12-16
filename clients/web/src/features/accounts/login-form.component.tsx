@@ -9,9 +9,9 @@ import { useT } from '@kromatv/ui';
 import { Box, classes, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { FormLinks, Notices, PasswordFields } from '#web/features/accounts/login-methods.component';
-import { OrRule } from '#web/shared/ui/or-rule.component';
-import { PressButtons } from '#web/shared/ui/press-buttons.component';
-import { UserAvatar } from '#web/shared/ui/user-avatar.component';
+import { OrRule } from '#web/shared/ui/accounts/or-rule.component';
+import { PressButtons } from '#web/shared/ui/accounts/press-buttons.component';
+import { UserAvatar } from '#web/shared/ui/accounts/user-avatar.component';
 
 const sDefinition = styles({ form: { width: '100%' } });
 

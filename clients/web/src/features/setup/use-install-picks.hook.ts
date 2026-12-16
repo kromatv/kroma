@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { OFFERS_QUERY } from '#web/features/setup/module-offers';
 import { useSetupPicks } from '#web/features/setup/setup-picks.component';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 /** Applies what the owner chose on the modules step: it installs the modules
  * they selected and uninstalls the ones they deselected. Nothing happens

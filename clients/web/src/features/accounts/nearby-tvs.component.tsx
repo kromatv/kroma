@@ -17,7 +17,7 @@ import {
   Text,
 } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 // A television answers the server in about a second, but "nothing here" the
 // instant the mode opens is a lie the reader acts on.

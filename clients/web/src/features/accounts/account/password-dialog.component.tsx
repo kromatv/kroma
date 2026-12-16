@@ -2,7 +2,7 @@ import { useT } from '@kromatv/ui';
 import { Box, Dialog, Field, Progress, Row, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { passwordStrength, useSave } from '#web/features/accounts/account/ui';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 /** Changes the account's password: the current one to prove who is asking, the
  * new one with how strong it is, and the new one again. */

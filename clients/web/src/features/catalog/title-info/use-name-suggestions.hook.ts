@@ -2,9 +2,9 @@ import type { TmdbPerson, TmdbStudio } from '@kromatv/client/media';
 import { collectGenres } from '@kromatv/core';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 import { useDebouncedValue } from '@kromatv/core/react';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 const PAUSE_MS = 250;
 const SHORTEST = 2;

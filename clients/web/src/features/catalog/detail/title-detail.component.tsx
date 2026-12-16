@@ -1,4 +1,4 @@
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 // The single detail page for a title, owned or not. Fed a normalized `TitleView`
 
 import { tmdbKindOf } from '@kromatv/client/discovery';
@@ -17,14 +17,14 @@ import { SeasonSection } from '#web/features/catalog/detail/episode-list.compone
 import { TitleHero } from '#web/features/catalog/detail/title-hero.component';
 import { useTitleCommands } from '#web/features/catalog/commands/use-title-commands.hook';
 import { useTitleRequest } from '#web/features/catalog/detail/use-title-request.hook';
-import { useAuth } from '#web/shared/lib/auth';
-import { useMyList } from '#web/shared/lib/mylist';
+import { useAuth } from '#web/shared/lib/providers/auth';
+import { useMyList } from '#web/shared/lib/providers/mylist';
 
-import type { SimilarTarget, TitleView } from '#web/shared/lib/title-view';
-import { useBack } from '#web/shared/lib/use-back.hook';
-import { useWatched } from '#web/shared/lib/watched';
+import type { SimilarTarget, TitleView } from '#web/shared/lib/catalog/title-view';
+import { useBack } from '#web/shared/lib/navigation/use-back.hook';
+import { useWatched } from '#web/shared/lib/providers/watched';
 import { page } from '#web/shared/ui';
-import { RouteLink } from '#web/shared/ui/route-link.component';
+import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
 // The page gutter is a fluid CSS custom property, which no style number can
 // carry, so anything indented by it stays a plain element.

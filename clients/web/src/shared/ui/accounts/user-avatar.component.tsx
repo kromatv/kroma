@@ -1,0 +1,78 @@
+import {
+  Avatar,
+  classes,
+  type StyleScope,
+  sharedStyle,
+  styles,
+  useStyleScope,
+  useStyles,
+  useThemeVersion,
+} from '@kromatv/ui/kit';
+import { imageUrl } from '#web/shared/lib/connection/api';
+
+// The deterministic gradient + initials are the design system's own, so an
+// account keeps the same colour on the TV, the phone and here.
+export { gradientFor as avatarGradient, initialsOf as initials } from '@kromatv/ui/kit';
+
+/**
+ * Account avatar in the KROMA shape: a rounded-square gradient with Bricolage
+ * initials, with the uploaded WebP photo layered over it once loaded (the kit
+ * Avatar handles the swap, so SSR shows initials and the photo fades in).
+ */
+
+const sDefinition = styles({ block: { display: 'block' } });
+
+/** The corner every account avatar takes at a given size: the KROMA rounded
+ *  square is a proportion of the box, so a small one is as square as a large. */
+export function avatarCorner(size: number): number {
+  return Math.round(size * 0.13);
+}
+
+const boxOf = (size: number, corner: number, scope: StyleScope) =>
+  sharedStyle(
+    `avatar:${size}:${corner}`,
+    { width: size, height: size, borderRadius: corner },
+    scope,
+  );
+export function UserAvatar({
+  name,
+  avatarUrl,
+  seed,
+  size = 138,
+  radius,
+  className = '',
+}: Readonly<{
+  name: string;
+  avatarUrl?: string | null;
+  seed?: string;
+  size?: number;
+  radius?: number;
+  className?: string;
+}>) {
+  const scope = useStyleScope();
+  useThemeVersion();
+
+  const s = useStyles(sDefinition);
+
+  const corner = radius ?? avatarCorner(size);
+  return (
+    // Block, sized and rounded to exactly the avatar's box: callers put their
+    // shadow/ring classes HERE, and a box-shadow only traces a rounded corner
+    // the element itself has - while `inline` would add the line box's
+    // descender under the disc and shift anything absolutely positioned
+    // against the tile (the padlock overlay).
+    <span
+      className={[className, classes(s.block, boxOf(size, corner, scope))]
+        .filter(Boolean)
+        .join(' ')}
+    >
+      <Avatar
+        name={name}
+        seed={seed}
+        src={avatarUrl ? imageUrl(avatarUrl) : null}
+        size={size}
+        roundness={corner / size}
+      />
+    </span>
+  );
+}

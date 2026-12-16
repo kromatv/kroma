@@ -5,9 +5,9 @@ import { I18nProvider } from '@kromatv/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { mediaItem } from '#web/shared/lib/cast.fixture';
-import { WebRuntimeProvider } from '#web/shared/lib/web-runtime';
-import { createWebTestRuntime } from '#web/shared/lib/web-runtime.fixture';
+import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
+import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
+import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 import { EpisodeEditButtons } from './episode-edit-buttons.component';
 
 const mocks = vi.hoisted(() => ({
@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
   user: { id: 'u1', permissions: ['library.manage'] },
 }));
 
-vi.mock('#web/shared/lib/auth', () => ({ useAuth: () => ({ user: mocks.user }) }));
+vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => ({ user: mocks.user }) }));
 
 vi.mock('#web/features/catalog/title-info/title-info-dialog.component', () => ({
   TitleInfoDialog: { call: mocks.call },

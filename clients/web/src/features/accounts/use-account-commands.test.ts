@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, type Mock, vi } from 'vitest';
-import { forgetCommands, listedCommands } from '#web/shared/lib/command-menu.fixture';
+import { forgetCommands, listedCommands } from '#web/shared/lib/commands/command-menu.fixture';
 import { useAccountCommands } from './use-account-commands.hook';
 
 interface Mocks {
@@ -14,11 +14,11 @@ vi.mock('@kromatv/ui', () => ({ useT: () => (key: string) => key }));
 vi.mock('@tanstack/react-router', () => ({
   useRouterState: () => '/movies?sort=recent',
 }));
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({ logout: mocks.logout, user: mocks.user }),
 }));
-vi.mock('#web/shared/lib/command-menu', async () => ({
-  useCommands: (await import('#web/shared/lib/command-menu.fixture')).useFakeCommands,
+vi.mock('#web/shared/lib/commands/command-menu', async () => ({
+  useCommands: (await import('#web/shared/lib/commands/command-menu.fixture')).useFakeCommands,
 }));
 
 const row = (label: string) => listedCommands().find((command) => command.label === label);

@@ -2,8 +2,8 @@ import { hasPermission } from '@kromatv/client/accounts';
 import { useT } from '@kromatv/ui';
 import { IconButton, Sidebar } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
-import { useAuth } from '#web/shared/lib/auth';
-import { RouteLink } from '#web/shared/ui/route-link.component';
+import { useAuth } from '#web/shared/lib/providers/auth';
+import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
 /** Reads cached server discovery; this never starts a check or an install.
  * The Updates page requires settings.manage, so only those admins see it.

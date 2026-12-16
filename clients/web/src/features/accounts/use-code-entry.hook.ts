@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 export type CodeStatus = 'idle' | 'ok' | 'err';
 

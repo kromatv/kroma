@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { createWebTestRuntime } from '#web/shared/lib/web-runtime.fixture';
+import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 
 const H = vi.hoisted(() => ({ authed: true }));
-vi.mock('#web/shared/lib/api', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('#web/shared/lib/api')>()),
+vi.mock('#web/shared/lib/connection/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#web/shared/lib/connection/api')>()),
   isAuthed: () => H.authed,
 }));
 

@@ -7,9 +7,9 @@ import { Navigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { GateBody } from '#web/features/accounts/gate-body.component';
 import { LoginSettings } from '#web/features/accounts/login-settings.component';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 import { PAGE_RADIAL } from '#web/shared/ui';
-import { ServerBackdrop } from '#web/shared/ui/server-backdrop.component';
+import { ServerBackdrop } from '#web/shared/ui/accounts/server-backdrop.component';
 
 // The gate is one viewport tall, and the kit carries no viewport unit: every
 // screen it draws sits on a fixed 1920x1080 stage instead. So the two frames
