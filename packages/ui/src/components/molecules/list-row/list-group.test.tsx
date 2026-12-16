@@ -3,6 +3,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
+import type { IconName } from '#ui/components/atoms/icon';
 import { activeTheme } from '#ui/core';
 import { CONTROL } from '#ui/lib/field/field-shell';
 
@@ -15,6 +16,27 @@ afterEach(cleanup);
 // On the browser targets a control is one element, so the labelled host is also
 // the element the ring paints on.
 const painted = (label: string) => screen.getByLabelText(label);
+
+function pair(icon: IconName | undefined) {
+  return (
+    <ListRow.Group>
+      <ListRow.Root>
+        <ListRow.Label>Premier</ListRow.Label>
+      </ListRow.Root>
+      <ListRow.Root icon={icon}>
+        <ListRow.Label>Second</ListRow.Label>
+      </ListRow.Root>
+    </ListRow.Group>
+  );
+}
+
+function ruleAbove(container: HTMLElement, name: string): Element {
+  const rule = container.querySelector(`[aria-label="${name}"]`)?.previousElementSibling;
+  if (!rule) {
+    throw new Error(`no hairline above ${name}`);
+  }
+  return rule;
+}
 
 describe('ListRow.Group', () => {
   it('renders every member', () => {
@@ -128,5 +150,50 @@ describe('ListRow.Group', () => {
       declared(container.querySelector(`[aria-label="${name}"]`) as HTMLElement, 'minHeight');
     expect(heightOf('Suit')).toBe(`${CONTROL.tv.height}px`);
     expect(heightOf('Décide')).toBe(`${CONTROL.sm.height}px`);
+  });
+
+  it('lines the hairline above a member up with the edges of what it holds', () => {
+    const { container } = render(
+      <ListRow.Group>
+        <ListRow.Root icon="users">
+          <ListRow.Label>Comptes</ListRow.Label>
+        </ListRow.Root>
+        <ListRow.Root icon="history">
+          <ListRow.Label>Historique</ListRow.Label>
+        </ListRow.Root>
+        <ListRow.Root>
+          <ListRow.Label>Texte</ListRow.Label>
+        </ListRow.Root>
+      </ListRow.Group>,
+    );
+
+    expect(declared(ruleAbove(container, 'Historique'), 'marginLeft')).toBe(`${CONTROL.md.py}px`);
+    expect(declared(ruleAbove(container, 'Texte'), 'marginLeft')).toBe(`${CONTROL.md.px}px`);
+    expect(declared(ruleAbove(container, 'Historique'), 'marginRight')).toBe(`${CONTROL.md.py}px`);
+  });
+
+  it('keeps a divider inset the caller set, whatever its members lead with', () => {
+    const { container } = render(
+      <ListRow.Group divider={0}>
+        <ListRow.Root icon="folder">
+          <ListRow.Label>Films</ListRow.Label>
+        </ListRow.Root>
+        <ListRow.Root icon="folder">
+          <ListRow.Label>Séries</ListRow.Label>
+        </ListRow.Root>
+      </ListRow.Group>,
+    );
+    const rule = ruleAbove(container, 'Séries');
+
+    expect(declared(rule, 'marginLeft')).toBe('0px');
+    expect(declared(rule, 'marginRight')).toBe('0px');
+  });
+
+  it('gives the hairline its own inset back when the leading media goes', () => {
+    const { container, rerender } = render(pair('users'));
+
+    rerender(pair(undefined));
+
+    expect(declared(ruleAbove(container, 'Second'), 'marginLeft')).toBe(`${CONTROL.md.px}px`);
   });
 });

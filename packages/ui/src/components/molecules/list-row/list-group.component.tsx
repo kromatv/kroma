@@ -11,11 +11,12 @@
 import {
   Children,
   createContext,
-  Fragment,
   isValidElement,
   type ReactNode,
   useContext,
+  useLayoutEffect,
   useMemo,
+  useState,
 } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
@@ -30,10 +31,46 @@ interface ListGroupSlot {
 
 const InGroup = createContext<ListGroupSlot | null>(null);
 
+type Lead = (inset: number) => () => void;
+
+const InMember = createContext<Lead | null>(null);
+
 /** The group this row is a member of, or `null` when it stands alone. A member
  * must not draw a surface of its own, and takes the group's size. */
 export function useListGroup(): ListGroupSlot | null {
   return useContext(InGroup);
+}
+
+/** Tells the group how far a member keeps its content from its edges, so the
+ * hairline above it lines up with its leading media and its chevron rather
+ * than with a text row's padding. `null` leaves the group's own inset. */
+export function useMemberLead(inset: number | null): void {
+  const lead = useContext(InMember);
+  useLayoutEffect(() => (lead === null || inset === null ? undefined : lead(inset)), [lead, inset]);
+}
+
+interface MemberProps {
+  ruled: boolean;
+  inset: number;
+  divider: number | undefined;
+  children: ReactNode;
+}
+
+function Member({ ruled, inset, divider, children }: Readonly<MemberProps>) {
+  const [own, setOwn] = useState<number | null>(null);
+  const lead = useMemo<Lead>(
+    () => (at) => {
+      setOwn(at);
+      return () => setOwn(null);
+    },
+    [],
+  );
+  return (
+    <InMember value={lead}>
+      {ruled ? <Box h={1} mx={divider ?? own ?? inset} bg="border" /> : null}
+      {children}
+    </InMember>
+  );
 }
 
 interface ListGroupProps {
@@ -43,7 +80,7 @@ interface ListGroupProps {
   size?: ControlSize;
   /** Insets the hairlines from the card's edge, so they read as separators
    *  between rows rather than as full-width rules. Defaults to the members'
-   *  own side padding. */
+   *  own side padding, which a row leading with a glyph or media tightens. */
   divider?: number;
   style?: StyleProp<ViewStyle>;
 }
@@ -68,10 +105,14 @@ function ListGroup({ children, size, divider, style }: Readonly<ListGroupProps>)
         <RingScope placement="inside" corner={metrics.radius}>
           <InGroup value={slot}>
             {items.map((child, index) => (
-              <Fragment key={memberKey(child, index)}>
-                {index > 0 ? <Box h={1} mx={divider ?? metrics.px} bg="border" /> : null}
+              <Member
+                key={memberKey(child, index)}
+                ruled={index > 0}
+                inset={metrics.px}
+                divider={divider}
+              >
                 {child}
-              </Fragment>
+              </Member>
             ))}
           </InGroup>
         </RingScope>

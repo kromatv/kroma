@@ -1,11 +1,13 @@
 import type { IconProps } from '#ui/components/atoms/icon';
 import { type StyleDecl, svFor } from '#ui/core';
-import { bySize, type ControlSize } from '#ui/lib/field/field-shell';
+import { bySize, CONTROL, type ControlSize } from '#ui/lib/field/field-shell';
 
 type ListRowSize = ControlSize;
 
 /** What a <ListRow.Root> is drawn on. See its `ground` variant. */
 type RowGround = 'artwork' | 'surface';
+
+const SIZES: readonly ListRowSize[] = ['sm', 'md', 'tv'];
 
 const listRowVariants = svFor<{
   root: StyleDecl;
@@ -15,7 +17,7 @@ const listRowVariants = svFor<{
 }>()({
   slots: {
     root: { w: '100%', row: true, align: 'center' },
-    label: { fontWeight: '700' },
+    label: { fontWeight: '600' },
     hint: {},
     chevron: { color: 'textDim' },
   },
@@ -23,7 +25,15 @@ const listRowVariants = svFor<{
     // The well, the corner, the padding and the height a control of this size
     // wears, so a row and the field beside it are one family (lib/field-shell).
     size: bySize((m) => ({
-      root: { gap: m.gap, px: m.px, py: m.py, radius: m.radius, minH: m.height, bg: m.bg },
+      root: {
+        gap: m.gap,
+        ps: m.px,
+        pe: m.px,
+        py: m.py,
+        radius: m.radius,
+        minH: m.height,
+        bg: m.bg,
+      },
       label: { fontSize: m.fontSize, lineHeight: m.line },
       hint: { fontSize: Math.round(m.fontSize * 0.86) },
       chevron: { size: Math.round(m.fontSize * 1.2) },
@@ -58,9 +68,32 @@ const listRowVariants = svFor<{
     selected: {
       true: { root: { bg: 'accentSoft' }, label: { color: 'accentText' } },
     },
+    /** Whether the row opens on a glyph or media. A well's round edge already
+     *  stands off the corner, so the row keeps the inset a <TextField> keeps
+     *  before its icon instead of a text row's full padding, on both ends so
+     *  the chevron answers the well. */
+    lead: {
+      true: {},
+    },
   },
-  defaults: { size: 'md', pressable: false, standalone: true, ground: 'artwork', selected: false },
+  compound: SIZES.map((size) => ({
+    when: { size, lead: true },
+    style: { root: { ps: leadInset(size), pe: leadInset(size) } },
+  })),
+  defaults: {
+    size: 'md',
+    pressable: false,
+    standalone: true,
+    ground: 'artwork',
+    selected: false,
+    lead: false,
+  },
 });
 
+/** How far a row that leads with a glyph or media keeps its content from its edges. */
+function leadInset(size: ListRowSize): number {
+  return CONTROL[size].py;
+}
+
 export type { ListRowSize, RowGround };
-export { listRowVariants };
+export { leadInset, listRowVariants };

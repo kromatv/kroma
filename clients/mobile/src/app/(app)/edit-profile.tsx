@@ -1,5 +1,5 @@
 import { LANG_OFF, langName } from '@kromatv/core';
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { ListRow, styles, useStyles } from '@kromatv/ui/kit';
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import {
@@ -9,15 +9,15 @@ import {
 import { PageHeader } from '#mobile/components/page-header.component';
 import { IdentityForm } from '#mobile/components/profile/identity-form.component';
 import { PasswordForm } from '#mobile/components/profile/password-form.component';
-import { PrefRow } from '#mobile/components/profile/pref-row.component';
 import { ProfilePhoto } from '#mobile/components/profile/profile-photo.component';
+import { ProfileRow } from '#mobile/components/profile/profile-row.component';
 import { ProfileSection } from '#mobile/components/profile/profile-section.component';
 import { Screen } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { useLangPrefs } from '#mobile/lib/lang-prefs.hook';
 import { boxed, contentWidth } from '#mobile/lib/layout';
 import { useSession } from '#mobile/lib/session';
-import { radius, spacing } from '#mobile/lib/theme';
+import { spacing } from '#mobile/lib/theme';
 
 export default function EditProfile() {
   const s = useStyles(sDefinition);
@@ -68,20 +68,22 @@ export default function EditProfile() {
           </ProfileSection>
 
           <ProfileSection title={t('account.sectionPrefs')}>
-            <Box style={s.rowCard}>
-              <PrefRow
+            <ListRow.Group>
+              <ProfileRow
                 icon="volume"
                 label={t('account.audioLanguage')}
                 value={langLabel(user?.audioLanguage)}
+                ends="sheet"
                 onPress={() => openPicker('audio')}
               />
-              <PrefRow
+              <ProfileRow
                 icon="badge-cc"
                 label={t('account.subtitleLanguage')}
                 value={langLabel(user?.subtitleLanguage)}
+                ends="sheet"
                 onPress={() => openPicker('subtitle')}
               />
-            </Box>
+            </ListRow.Group>
           </ProfileSection>
 
           <ProfileSection title={t('account.sectionSecurity')}>
@@ -103,5 +105,4 @@ export default function EditProfile() {
 
 const sDefinition = styles({
   body: { gap: spacing.lg, p: spacing.md, pb: spacing.xl * 2, ...boxed(contentWidth.form) },
-  rowCard: { px: 6, py: 4, bg: 'surface1', radius: radius.lg, border: 'border' },
 });

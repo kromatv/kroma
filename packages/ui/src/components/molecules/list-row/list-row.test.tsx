@@ -161,6 +161,45 @@ describe('ListRow', () => {
     expect(declared(rowOf(container, 'Télé'), 'minHeight')).toBe(`${CONTROL.tv.height}px`);
   });
 
+  it('keeps a row that leads with a glyph or media at the inset a field keeps before its icon', () => {
+    const { container } = render(
+      <>
+        <ListRow.Root icon="users">
+          <ListRow.Label>Glyphe</ListRow.Label>
+        </ListRow.Root>
+        <ListRow.Root>
+          <ListRow.Leading>
+            <View />
+          </ListRow.Leading>
+          <ListRow.Label>Média</ListRow.Label>
+        </ListRow.Root>
+        <ListRow.Root>
+          <ListRow.Label>Texte</ListRow.Label>
+        </ListRow.Root>
+      </>,
+    );
+
+    expect(declared(rowOf(container, 'Glyphe'), 'paddingLeft')).toBe(`${CONTROL.md.py}px`);
+    expect(declared(rowOf(container, 'Média'), 'paddingLeft')).toBe(`${CONTROL.md.py}px`);
+    expect(declared(rowOf(container, 'Texte'), 'paddingLeft')).toBe(`${CONTROL.md.px}px`);
+    expect(declared(rowOf(container, 'Glyphe'), 'paddingRight')).toBe(`${CONTROL.md.py}px`);
+    expect(declared(rowOf(container, 'Texte'), 'paddingRight')).toBe(`${CONTROL.md.px}px`);
+  });
+
+  it('keeps the chevron after a trailing value when the row asks for it', () => {
+    const { container } = render(
+      <ListRow.Root onPress={vi.fn()} chevron>
+        <ListRow.Label>Téléchargements</ListRow.Label>
+        <ListRow.Trailing>
+          <Text>1,2 Go</Text>
+        </ListRow.Trailing>
+      </ListRow.Root>,
+    );
+
+    expect(container.textContent).toBe('Téléchargements1,2 Go');
+    expect(container.querySelector('svg')).not.toBeNull();
+  });
+
   it('is one focus stop, whatever the parts hold', () => {
     const { container } = render(
       <ListRow.Root onPress={vi.fn()}>
