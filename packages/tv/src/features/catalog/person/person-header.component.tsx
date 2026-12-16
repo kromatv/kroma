@@ -6,9 +6,9 @@ import {
   Box,
   Chip,
   DataField,
+  FocusColumn,
   styles,
   Text,
-  fontSizes as textSizes,
   useStyles,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
@@ -16,10 +16,11 @@ import { TITLE, UNDER_TOP_NAV } from '#tv/features/catalog/screen-style';
 
 // Clamped so the biography can't push the filmography's poster grid off screen.
 const CLAMP_LINES = 4;
-const EXPANDED_LINES = 10;
+const EXPANDED_LINES = 12;
 // Character-counted rather than measured: measuring text costs a layout pass
 // on every target.
-const EXPANDABLE_CHARS = 300;
+const EXPANDABLE_CHARS = 340;
+const MEASURE = 880;
 
 /**
  * A person's identity block: portrait, roles, name, the life facts the
@@ -40,7 +41,6 @@ export function PersonHeader({
   detail: PersonDetail | null;
 }>) {
   const s = useStyles(sDefinition);
-
   const t = useT();
   const locale = useLocale();
   const [expanded, setExpanded] = useState(false);
@@ -51,7 +51,7 @@ export function PersonHeader({
   return (
     <Box row gap={32} px={64} pt={UNDER_TOP_NAV} pb={20}>
       <Avatar name={name} src={photo} size={132} circle />
-      <Box minW={0} flex gap={8}>
+      <FocusColumn style={s.copy}>
         {roles.length ? (
           <Text variant="overlineTv" color="accentText">
             {roles.join(' · ')}
@@ -76,18 +76,15 @@ export function PersonHeader({
         ) : null}
 
         {biography ? (
-          <Box gap={10} mt={6} maxW={1180}>
-            <Text
-              lines={expanded ? EXPANDED_LINES : CLAMP_LINES}
-              style={s.biography}
-              color="text/78"
-            >
+          <Box gap={14} mt={6} maxW={MEASURE}>
+            <Text lines={expanded ? EXPANDED_LINES : CLAMP_LINES} variant="bodyTv" color="text/82">
               {biography}
             </Text>
             {expandable ? (
               <Box row>
                 <Chip
                   variant="surface"
+                  size="tv"
                   focusScale={1.05}
                   expanded={expanded}
                   label={expanded ? t('person.readLess') : t('person.readMore')}
@@ -97,11 +94,11 @@ export function PersonHeader({
             ) : null}
           </Box>
         ) : null}
-      </Box>
+      </FocusColumn>
     </Box>
   );
 }
 
 const sDefinition = styles({
-  biography: { fontSize: textSizes.largeLabel, lineHeight: 27 },
+  copy: { minWidth: 0, flex: 1, gap: 8 },
 });
