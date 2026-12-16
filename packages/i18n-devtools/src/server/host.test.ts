@@ -107,6 +107,27 @@ describe('a question already answered', () => {
 
     await expect(asked).resolves.toMatchObject({ editors: [] });
   });
+
+  it('leaves no timer behind', async () => {
+    const asked = ask('kroma:i18n:editors', {});
+
+    answer('kroma:i18n:editors', { at: sent[0]?.data.at, editors: [] });
+    await asked;
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('a channel that closes with a question still out', () => {
+  it('drops the question and its timer, so nothing answers it after the page is gone', () => {
+    const settled = vi.fn();
+    void ask('kroma:i18n:lingua', {}).then(settled);
+
+    openChannel(null);
+    vi.runAllTimers();
+
+    expect([vi.getTimerCount(), settled.mock.calls]).toEqual([0, []]);
+  });
 });
 
 describe('hearing that a catalog file was saved', () => {
