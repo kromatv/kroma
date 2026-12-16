@@ -42,6 +42,21 @@ describe('<EmptyState>', () => {
     expect(screen.getByText('Reessayer')).toBeTruthy();
   });
 
+  it('never leaves the last word of a title or a hint alone on its line', () => {
+    render(
+      <EmptyState.Root size="tv">
+        <EmptyState.Title>Your list is empty.</EmptyState.Title>
+        <EmptyState.Hint>Add a title and you will find it here.</EmptyState.Hint>
+      </EmptyState.Root>,
+    );
+
+    const title = screen.getByText('Your list is empty.').textContent;
+    const hint = screen.getByText('Add a title and you will find it here.').textContent;
+
+    expect(title).toBe('Your list is\u00a0empty.');
+    expect(hint).toBe('Add a title and you will find it\u00a0here.');
+  });
+
   it('draws the same mark whether it comes from the icon or from a written media', () => {
     const sugar = render(<EmptyState.Root icon="mood-empty" />).container.innerHTML;
     cleanup();

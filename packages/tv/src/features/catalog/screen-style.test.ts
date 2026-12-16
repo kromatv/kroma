@@ -3,7 +3,7 @@
 
 import { tracking } from '@kromatv/ui/kit';
 import { describe, expect, it } from 'vitest';
-import { EMPTY, TITLE } from './screen-style';
+import { TITLE } from './screen-style';
 
 describe('the hero title', () => {
   it('is the clamp resolved for the 1080 stage', () => {
@@ -25,29 +25,8 @@ describe('the hero title', () => {
   });
 });
 
-describe('the empty state', () => {
-  it('is held narrow enough to stay readable at three metres', () => {
-    expect(EMPTY.maxWidth).toBe(640);
-  });
-
-  it('is centred', () => {
-    expect(EMPTY.textAlign).toBe('center');
-  });
-
-  it('is smaller than the title, and not bold', () => {
-    expect(EMPTY.fontSize as number).toBeLessThan(TITLE.fontSize as number);
-    expect(EMPTY.fontWeight).not.toBe('700');
-  });
-});
-
 describe('what a screen can spread', () => {
   it('carries no colour, so a screen keeps its own ink', () => {
     expect(TITLE).not.toHaveProperty('color');
-    expect(EMPTY).not.toHaveProperty('color');
-  });
-
-  it('is one shared object per role, not a copy per screen', () => {
-    expect(TITLE).toBe(TITLE);
-    expect(TITLE).not.toEqual(EMPTY);
   });
 });

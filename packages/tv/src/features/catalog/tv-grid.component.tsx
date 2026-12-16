@@ -2,7 +2,7 @@ import type { MediaCard, ShowCard, SubjectId } from '@kromatv/client/media';
 import { collectGenres, hasGenre, type SortMode, sortTitles } from '@kromatv/core';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { Box, Text, TopFade, useFocusNav } from '@kromatv/ui/kit';
+import { Box, EmptyState, TopFade, useFocusNav } from '@kromatv/ui/kit';
 import { useMemo, useState } from 'react';
 import { useConnection } from '#tv/shared/providers/connection';
 import { useMyList } from '#tv/shared/providers/mylist.component';
@@ -15,7 +15,6 @@ import {
 } from '#tv/features/catalog/home/ambient-backdrop.component';
 import { entryCard } from '#tv/features/catalog/home/entry-card';
 import { type GridCard, PosterGrid } from '#tv/features/catalog/home/poster-grid.component';
-import { EMPTY } from '#tv/features/catalog/screen-style';
 import { useTitleMenu } from '#tv/features/catalog/title-menu.hook';
 import { BrowseFilters, BrowseHeader } from '#tv/features/catalog/tv-browse-header.component';
 import { useLanguageFilters } from '#tv/features/catalog/use-language-filters.hook';
@@ -129,13 +128,11 @@ export function TvGrid() {
       ) : null}
 
       {empty ? (
-        <Box flex center px={64} gap={12}>
-          <Text style={EMPTY} color="textDim">
-            {t('content.myListEmpty')}
-          </Text>
-          <Text style={EMPTY} color="textMuted">
-            {t('content.myListEmptyHint')}
-          </Text>
+        <Box flex px={64}>
+          <EmptyState.Root size="tv" layout="fill" icon="bookmark">
+            <EmptyState.Title>{t('content.myListEmpty')}</EmptyState.Title>
+            <EmptyState.Hint>{t('content.myListEmptyHint')}</EmptyState.Hint>
+          </EmptyState.Root>
         </Box>
       ) : (
         <TopFade backdrop={<AmbientLayers entry={focused} />}>

@@ -1,6 +1,6 @@
 import { compareTitles, genreLabel, hasGenre, type SortMode } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, Text, TopFade, useFocusNav } from '@kromatv/ui/kit';
+import { Box, EmptyState, Text, TopFade, useFocusNav } from '@kromatv/ui/kit';
 import { useMemo, useState } from 'react';
 import { useConnection } from '#tv/shared/providers/connection';
 import { useClient, useNav, useParams } from '#tv/shared/navigation/router';
@@ -11,7 +11,7 @@ import {
 } from '#tv/features/catalog/home/ambient-backdrop.component';
 import { entryCard } from '#tv/features/catalog/home/entry-card';
 import { type GridCard, PosterGrid } from '#tv/features/catalog/home/poster-grid.component';
-import { EMPTY, TITLE, UNDER_TOP_NAV } from '#tv/features/catalog/screen-style';
+import { TITLE, UNDER_TOP_NAV } from '#tv/features/catalog/screen-style';
 import { useTitleMenu } from '#tv/features/catalog/title-menu.hook';
 
 // Best-known titles first (rating, then year) the same ranking as the person grid.
@@ -76,10 +76,10 @@ export function TvGenreGrid() {
           <PosterGrid cards={cards} />
         </TopFade>
       ) : (
-        <Box flex center px={64}>
-          <Text style={EMPTY} color="textDim">
-            {t('genres.empty')}
-          </Text>
+        <Box flex px={64}>
+          <EmptyState.Root size="tv" layout="fill" icon="category">
+            <EmptyState.Title>{t('genres.empty')}</EmptyState.Title>
+          </EmptyState.Root>
         </Box>
       )}
       {titleMenu.menu}

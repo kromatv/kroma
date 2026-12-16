@@ -11,6 +11,7 @@ import { useT } from '@kromatv/ui';
 import {
   Box,
   CategoryTile,
+  EmptyState,
   FocusScroll,
   Grid,
   genreIcon,
@@ -72,10 +73,10 @@ export function TvGenres() {
           </FocusScroll>
         </TopFade>
       ) : (
-        <Box flex center px={64}>
-          <Text variant="leadTv" textAlign="center" maxW={640} color="textDim">
-            {t('genres.empty')}
-          </Text>
+        <Box flex px={64}>
+          <EmptyState.Root size="tv" layout="fill" icon="category">
+            <EmptyState.Title>{t('genres.empty')}</EmptyState.Title>
+          </EmptyState.Root>
         </Box>
       )}
     </Box>
