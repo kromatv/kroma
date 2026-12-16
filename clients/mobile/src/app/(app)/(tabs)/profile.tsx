@@ -8,6 +8,7 @@ import {
   Button,
   radius as cornerRadius,
   Icon,
+  ListRow,
   styles,
   Text,
   useSidebar,
@@ -17,44 +18,14 @@ import { useRouter } from 'expo-router';
 import { Pressable, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '#mobile/components/avatar.component';
+import { ProfileRow } from '#mobile/components/profile/profile-row.component';
 import { useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
 import { type AppModulePage, useAppModulePages } from '#mobile/lib/modules/app-module-pages';
 import { type ProfileIdentity, profileIdentity } from '#mobile/lib/profile-identity';
 import { useClient, useSession } from '#mobile/lib/session';
-import { radius, spacing, TAB_BAR_CLEARANCE, type } from '#mobile/lib/theme';
-
-function Row({
-  icon,
-  label,
-  value,
-  onPress,
-}: Readonly<{
-  icon: React.ReactNode;
-  label: string;
-  value?: string;
-  onPress(): void;
-}>) {
-  const s = useStyles(sDefinition);
-
-  return (
-    <Pressable onPress={onPress} style={({ pressed }) => [s.row, pressed && s.rowPressed]}>
-      <Box style={s.rowIconLabel}>
-        <Box style={s.rowIconBox}>{icon}</Box>
-        <Text style={s.rowLabel}>{label}</Text>
-      </Box>
-      <Box style={s.rowRight}>
-        {value ? (
-          <Text lines={1} style={s.rowValue}>
-            {value}
-          </Text>
-        ) : null}
-        <Icon name="chevron-right" size={16} thickness={2.2} color="textDim" />
-      </Box>
-    </Pressable>
-  );
-}
+import { spacing, TAB_BAR_CLEARANCE, type } from '#mobile/lib/theme';
 
 export default function Profile() {
   const s = useStyles(sDefinition);
@@ -113,55 +84,36 @@ function IdentityAvatar({ identity }: Readonly<{ identity: ProfileIdentity }>) {
 }
 
 function ProfileRows({ kids }: Readonly<{ kids: boolean }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const router = useRouter();
-  const { switchProfile } = useSession();
+  const { user, switchProfile } = useSession();
   return (
-    <Box style={s.card}>
-      <Row
-        icon={<Icon name="users" size={19} thickness={2} color="accentText" />}
-        label={t('nav.changeProfile')}
-        onPress={() => switchProfile()}
-      />
+    <ListRow.Group>
+      <ProfileRow icon="users" label={t('nav.changeProfile')} onPress={() => switchProfile()} />
       {kids ? null : (
-        <Row
-          icon={<Icon name="lock" size={19} thickness={2.2} color="accentText" />}
+        <ProfileRow
+          icon="lock"
           label={t('account.profileLock')}
           onPress={() => router.push('/profile-pin')}
         />
       )}
       <DownloadsRow />
       {kids ? null : (
-        <Row
-          icon={<Icon name="device-tv" size={19} thickness={1.8} color="accentText" />}
+        <ProfileRow
+          icon="device-tv"
           label={t('connect.title')}
           onPress={() => router.push('/connect-device')}
         />
       )}
-      <Row
-        icon={<Icon name="settings" size={19} thickness={1.8} color="accentText" />}
+      <ProfileRow
+        icon="settings"
         label={t('nav.settings')}
         onPress={() => router.push('/settings')}
       />
-      <ConsoleRow />
-    </Box>
-  );
-}
-
-function ConsoleRow() {
-  const t = useT();
-  const router = useRouter();
-  const { user } = useSession();
-  if (!isAnyAdmin(user)) {
-    return null;
-  }
-  return (
-    <Row
-      icon={<Icon name="server" size={19} thickness={1.8} color="accentText" />}
-      label={t('nav.server')}
-      onPress={() => router.push('/admin')}
-    />
+      {isAnyAdmin(user) ? (
+        <ProfileRow icon="server" label={t('nav.server')} onPress={() => router.push('/admin')} />
+      ) : null}
+    </ListRow.Group>
   );
 }
 
@@ -171,23 +123,22 @@ function ModulePageRows() {
 }
 
 function ModulePagesOnPhone({ pages }: Readonly<{ pages: readonly AppModulePage[] }>) {
-  const s = useStyles(sDefinition);
   const router = useRouter();
   const { narrow } = useSidebar();
   if (!narrow) {
     return null;
   }
   return (
-    <Box style={s.card}>
+    <ListRow.Group>
       {pages.map((page) => (
-        <Row
+        <ProfileRow
           key={page.key}
-          icon={<Icon name={page.icon} size={19} thickness={1.8} color="accentText" />}
+          icon={page.icon}
           label={page.label}
           onPress={() => router.push(page.href)}
         />
       ))}
-    </Box>
+    </ListRow.Group>
   );
 }
 
@@ -197,8 +148,8 @@ function DownloadsRow() {
   const router = useRouter();
   const downloads = useDownloads();
   return (
-    <Row
-      icon={<Icon name="download" size={19} thickness={2} color="accentText" />}
+    <ProfileRow
+      icon="download"
       label={t('offline.downloads')}
       value={downloads.entries.length > 0 ? fmt.bytes(downloads.totalBytes) : undefined}
       onPress={() => router.push('/downloads')}
@@ -240,22 +191,6 @@ const sDefinition = styles({
   },
   username: { ...type.heading, mt: spacing.sm },
   email: { ...type.caption },
-  card: { px: 6, py: 4, bg: 'surface1', radius: radius.lg },
-  row: {
-    row: true,
-    between: true,
-    align: 'center',
-    gap: spacing.md,
-    minH: 54,
-    px: spacing.sm,
-    radius: radius.md,
-  },
-  rowPressed: { bg: 'surface2' },
-  rowIconLabel: { row: true, align: 'center', shrink: 1, gap: 12 },
-  rowIconBox: { center: true, w: 34, h: 34, bg: 'accentSoft', radius: cornerRadius.md },
-  rowLabel: { ...type.body, fontWeight: '500' },
-  rowRight: { row: true, align: 'center', shrink: 1, gap: 8 },
-  rowValue: { ...type.caption, shrink: 1 },
   signOut: { mt: spacing.sm },
   // No `...type.body` here: the app ramp bakes the default ink, which would
   // sit after Text's own danger colour and win.

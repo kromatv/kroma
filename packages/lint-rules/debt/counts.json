@@ -556,7 +556,6 @@
     "clients/mobile/src/components/profile-lock.component.tsx": 1,
     "clients/mobile/src/components/profile/identity-form.component.tsx": 1,
     "clients/mobile/src/components/profile/password-form.component.tsx": 1,
-    "clients/mobile/src/components/profile/pref-row.component.tsx": 1,
     "clients/mobile/src/components/profile/profile-photo.component.tsx": 1,
     "clients/mobile/src/components/server-picker.component.tsx": 1,
     "clients/mobile/src/components/show-episodes.component.tsx": 3,
