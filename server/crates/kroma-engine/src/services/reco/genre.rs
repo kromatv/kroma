@@ -4,7 +4,7 @@
 use crate::i18n;
 
 /// The provider's genre ids, by the slug their `genre.*` copy is keyed on.
-/// Mirrors `packages/core/src/genre-table.ts`, which a test holds it to.
+/// Mirrors `packages/core/src/catalog/genre-table.ts`, which a test holds it to.
 pub const GENRES: [(u32, &str); 27] = [
     (28, "action"),
     (10759, "action-adventure"),
@@ -141,7 +141,7 @@ mod tests {
     fn the_table_matches_the_one_the_clients_ship() {
         let source = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../../packages/core/src/genre-table.ts"
+            "/../../../packages/core/src/catalog/genre-table.ts"
         ))
         .unwrap();
         for (id, slug) in GENRES {

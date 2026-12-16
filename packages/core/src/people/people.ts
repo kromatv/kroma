@@ -1,6 +1,6 @@
 import type { CrewMember, Metadata } from '@kromatv/client/media';
 import type { Translate } from '@kromatv/i18n';
-import { slugify } from './slug';
+import { slugify } from '../catalog/slug';
 
 /** The crew credits that stand for a title's authorship: a film's directors, a
  * show's creators, in the order the provider listed them. */

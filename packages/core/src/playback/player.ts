@@ -1,6 +1,6 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
-import { canDirectPlay, capabilities, type DirectPlayVerdict } from './hevc';
+import { canDirectPlay, capabilities, type DirectPlayVerdict } from '../hevc';
 
 export interface AttachOptions {
   startMs?: number;

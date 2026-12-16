@@ -20,7 +20,7 @@ import {
   resolveImageUrl,
   sizedImageUrl,
 } from './format';
-import { createTranslator } from './i18n';
+import { createTranslator } from '../i18n/i18n';
 
 const en = createTranslator('en');
 const fr = createTranslator('fr');

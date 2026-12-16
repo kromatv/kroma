@@ -11,9 +11,9 @@ import {
   genreSlug,
   genreSlugs,
 } from './genre';
-import { createTranslator } from './i18n';
-import en from './locales/en/genre.json';
-import fr from './locales/fr/genre.json';
+import { createTranslator } from '../i18n/i18n';
+import en from '../locales/en/genre.json';
+import fr from '../locales/fr/genre.json';
 
 describe('findGenre', () => {
   it('folds both localizations of a genre onto one identity', () => {

@@ -1,7 +1,7 @@
 import type { Metadata } from '@kromatv/client/media';
 import { describe, expect, it } from 'vitest';
 import type { Sortable } from './browse';
-import { hueFromString } from './format';
+import { hueFromString } from '../format/format';
 import { genreAccent, genreColors, genreHue, genreShowcases, genreTint } from './genre-art';
 
 function title(p: {

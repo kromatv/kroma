@@ -1,4 +1,4 @@
-import { SUPPORTED_LOCALES, translate } from './i18n';
+import { SUPPORTED_LOCALES, translate } from '../i18n/i18n';
 
 const ABBREVIATIONS = 'vocab.abbreviations';
 

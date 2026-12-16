@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTranslator } from './i18n';
+import { createTranslator } from '../i18n/i18n';
 import { seasonLabel, seasonTitle } from './season-title';
 
 const fr = createTranslator('fr');

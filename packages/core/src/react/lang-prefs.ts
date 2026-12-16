@@ -5,7 +5,7 @@
 // (session, client instance) around the shared logic here.
 
 import { useCallback } from 'react';
-import { LANG_NO_PREF, LANG_OFF, langBase, langRegion, offeredLang } from '../lang';
+import { LANG_NO_PREF, LANG_OFF, langBase, langRegion, offeredLang } from '../i18n/lang';
 
 /** The slice of the account the preferences live on. */
 export interface LangPrefUser {

@@ -2,10 +2,10 @@
 // browse mDNS from JavaScript, hence the named candidates and the /24 sweep.
 
 import { type HealthProbe, probeAll, raceForServer, stripTrailingSlash } from './health-probe';
-import { getLocalIPv4 } from './local-ip';
+import { getLocalIPv4 } from '../device/local-ip';
 import { resolveServerOrigin } from './server-origin';
 
-export { getLocalIPv4 } from './local-ip';
+export { getLocalIPv4 } from '../device/local-ip';
 export { type ResolvedOrigin, resolveServerOrigin } from './server-origin';
 
 export interface DiscoverOptions {

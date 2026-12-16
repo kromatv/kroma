@@ -1,6 +1,6 @@
 import type { AudioTrack } from '@kromatv/client/media';
 import type { MessageKey, Translate } from '@kromatv/i18n';
-import { channelLabel } from './format';
+import { channelLabel } from '../format/format';
 import { offeredLang } from './lang';
 import { type LangCode, PREF_LANGS } from './lang-table';
 

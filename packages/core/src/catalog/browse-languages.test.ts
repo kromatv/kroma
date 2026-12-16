@@ -6,7 +6,7 @@ import {
   languagesByStream,
   matchesLanguages,
 } from './browse-languages';
-import { createTranslator } from './i18n';
+import { createTranslator } from '../i18n/i18n';
 
 describe('collectLanguages', () => {
   it('counts each title once per language, whatever spelling its files used', () => {

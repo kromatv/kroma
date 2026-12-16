@@ -355,7 +355,7 @@
       }
     },
     {
-      "files": ["packages/core/src/discover.ts"],
+      "files": ["packages/core/src/connection/discover.ts"],
       "rules": {
         "sonarjs/no-clear-text-protocols": "off"
       }

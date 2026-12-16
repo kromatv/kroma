@@ -111,7 +111,8 @@ mod tests {
         slug: String,
     }
 
-    const SHARED_CASES: &str = include_str!("../../../../packages/core/src/slug.fixture.json");
+    const SHARED_CASES: &str =
+        include_str!("../../../../packages/core/src/catalog/slug.fixture.json");
 
     fn shared_cases() -> Vec<Case> {
         serde_json::from_str(SHARED_CASES).expect("slug.fixture.json is not the expected shape")
