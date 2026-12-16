@@ -18,6 +18,7 @@ import { ConsoleHeader } from '#admin/console-header.component';
 import { ConsoleToolbar } from '#admin/console-toolbar.component';
 import { FilterTrigger } from '#admin/filter-trigger.component';
 import { LogLines } from '#admin/log-lines.component';
+import { useModuleName } from '#admin/module-name.hook';
 import { RealtimeBadge } from '#admin/realtime-badge.component';
 import { ConsoleSearch } from '#admin/table-console';
 import { useSearchText } from '#admin/use-search-text.hook';
@@ -60,11 +61,12 @@ function useLogs({ level, source, q }: Query): LogsView | null {
 
 function useSourceLabel() {
   const t = useT();
+  const moduleName = useModuleName();
   return (source: string) => {
     if (source === ALL) {
       return t('logs.allSources');
     }
-    return source === 'core' ? t('logs.sourceCore') : source;
+    return source === 'core' ? t('logs.sourceCore') : (moduleName(source) ?? source);
   };
 }
 
@@ -94,7 +96,7 @@ function FollowSwitch({
 }: Readonly<{ on: boolean; onChange: (on: boolean) => void }>) {
   const t = useT();
   return (
-    <Row gap={8}>
+    <Row between gap={8}>
       <Text variant="meta" color="textMuted">
         {t('logs.follow')}
       </Text>
