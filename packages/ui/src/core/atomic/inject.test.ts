@@ -26,6 +26,18 @@ describe('injectRules', () => {
     expect(text.indexOf('.aaaaa1{')).toBeLessThan(text.indexOf('.aaaaa3{'));
   });
 
+  it('keeps every rule of a breakpoint step, though they share one selector', () => {
+    injectRules([
+      [5, '[data-kroma-bp~="md"]{--kaaaaa1:44px;}'],
+      [5, '[data-kroma-bp~="md"]{--kaaaaa2:auto;}'],
+    ]);
+    injectRules([[5, '[data-kroma-bp~="md"]{--kaaaaa1:44px;}']]);
+
+    const text = sheetText();
+    expect(text).toContain('--kaaaaa2:auto;');
+    expect(text.split('--kaaaaa1:44px;')).toHaveLength(2);
+  });
+
   it('skips a rule the engine cannot parse and keeps going', () => {
     expect(() =>
       injectRules([

@@ -85,7 +85,7 @@ style compiled at runtime: the same hashing, the same classes, the same cache
 hit on every render. Only the rule insertion is skipped, because the sheet
 already holds them.
 
-The patch on react-native-web carries eight hunks, each a few lines:
+The patch on react-native-web carries nine hunks, each a few lines:
 
 - `StyleSheet.create` compiles a `$$static` style and inserts nothing.
 - The class name is the hash alone, six characters, on a dev server as in a
@@ -96,6 +96,11 @@ The patch on react-native-web carries eight hunks, each a few lines:
   in the page, never a compiled copy and a runtime copy.
 - `StyleSheet.insertStatic(css, group)` is the dev server's door into that
   ordered sheet.
+- The ordered sheet tells a breakpoint step's rules apart by their whole
+  text rather than by their selector: every one of them is
+  `[data-kroma-bp~="md"]`, each setting a variable of its own, and a sheet
+  that kept one rule per selector painted every compiled box but the first at
+  its base step on a dev server.
 - `<Text numberOfLines>` clamps with a registered style per line count rather
   than an inline declaration.
 - The package exports `unstable_TextAncestorContext`, so `<StaticText>`
