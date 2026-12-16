@@ -1,35 +1,56 @@
+import type { KromaClient } from '@kromatv/client';
 import type { SearchHit } from '@kromatv/client/media';
 import { useEffect, useState } from 'react';
 import { useClient } from '#tv/shared/navigation/router';
 
-/** Every library title one person is credited in, best-known first, or null
- * until the server answers. A failed lookup reads as no credits. */
-export function usePersonCredits(name: string): SearchHit[] | null {
+/** One person's library credits, as far as the server has answered. `titles`
+ *  is null until it answers and after a failed lookup; `retry` asks again,
+ *  and the failure stays on screen (`retrying`) until the new answer. A screen
+ *  keys its focus entry on `attempt`, so the titles a retry brings take the
+ *  focus. */
+export interface PersonCredits {
+  titles: SearchHit[] | null;
+  failed: boolean;
+  retry: () => void;
+  retrying: boolean;
+  attempt: number;
+}
+
+interface Settled {
+  client: KromaClient;
+  name: string;
+  attempt: number;
+  titles: SearchHit[] | null;
+}
+
+/** A person's library credits, with a way to ask again when the lookup fails. */
+export function usePersonCredits(name: string): PersonCredits {
   const client = useClient();
-  const [settled, setSettled] = useState<{
-    client: typeof client;
-    name: string;
-    credits: SearchHit[];
-  } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [settled, setSettled] = useState<Settled | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    const settle = (titles: SearchHit[] | null) => {
+      if (!cancelled) {
+        setSettled({ client, name, attempt, titles });
+      }
+    };
     client.media.people(name).then(
-      (res) => {
-        if (!cancelled) {
-          setSettled({ client, name, credits: res.results });
-        }
-      },
-      () => {
-        if (!cancelled) {
-          setSettled({ client, name, credits: [] });
-        }
-      },
+      (res) => settle(res.results),
+      () => settle(null),
     );
     return () => {
       cancelled = true;
     };
-  }, [client, name]);
+  }, [client, name, attempt]);
 
-  return settled?.client === client && settled.name === name ? settled.credits : null;
+  const current = settled?.client === client && settled.name === name ? settled : null;
+  return {
+    titles: current?.titles ?? null,
+    failed: current?.titles === null,
+    retry: () => setAttempt((n) => n + 1),
+    retrying: current !== null && current.attempt !== attempt,
+    attempt,
+  };
 }
