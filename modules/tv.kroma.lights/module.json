@@ -9,8 +9,48 @@
   "translations": {
     "fr": {
       "name": "Lumières",
-      "description": "Chaque compte baisse les lumières Hue des pièces de sa maison et dit à sa propre domotique ce qui passe sur ses téléviseurs : Home Assistant et tout webhook savent quand un titre démarre, se met en pause, arrive au générique et se termine.",
+      "description": "Chaque compte baisse les lumières Hue des pièces de sa maison et dit à sa propre domotique ce qui passe sur ses téléviseurs : Home Assistant et tout webhook savent quand un titre démarre, se met en pause, arrive au générique et se termine.",
       "tagline": "Les lumières baissent quand le film commence."
+    },
+    "de": {
+      "name": "Licht",
+      "description": "Jedes Konto dimmt die Hue-Lampen in den Räumen seines Zuhauses und sagt seiner eigenen Hausautomation, was auf seinen Fernsehern läuft: Home Assistant und jeder Webhook erfahren, wenn ein Titel startet, pausiert, den Abspann erreicht und endet.",
+      "tagline": "Das Licht wird gedimmt, wenn der Film beginnt."
+    },
+    "es": {
+      "name": "Luces",
+      "description": "Cada cuenta atenúa las luces Hue de las habitaciones de su casa y avisa a su propia domótica de lo que se reproduce en sus televisores: Home Assistant y cualquier webhook saben cuándo un título empieza, se pausa, llega a los créditos y termina.",
+      "tagline": "Las luces se atenúan cuando empieza la película."
+    },
+    "pt": {
+      "name": "Luzes",
+      "description": "Cada conta diminui as luzes Hue dos cômodos da própria casa e informa à sua automação residencial o que está passando nas suas TVs: o Home Assistant e qualquer webhook sabem quando um título começa, pausa, chega aos créditos e termina.",
+      "tagline": "As luzes diminuem quando o filme começa."
+    },
+    "ja": {
+      "name": "照明",
+      "description": "アカウントごとに、自宅の各部屋のHue照明を暗くしたり、テレビで再生中の内容を自宅のホームオートメーションに伝えたりできます。Home Assistantや任意のWebhookに、作品の再生開始、一時停止、エンドクレジット到達、再生終了が通知されます。",
+      "tagline": "映画が始まると、照明が暗くなります。"
+    },
+    "ko": {
+      "name": "조명",
+      "description": "계정마다 자기 집 방의 Hue 조명을 어둡게 하고, 자기 TV에서 무엇이 재생되는지 집의 홈 오토메이션에 알릴 수 있습니다. Home Assistant와 모든 웹훅이 작품의 재생 시작, 일시정지, 엔딩 크레딧 도달, 재생 종료를 전달받습니다.",
+      "tagline": "영화가 시작되면 조명이 어두워집니다."
+    },
+    "zh-Hans": {
+      "name": "灯光",
+      "description": "每个账户都能调暗自己家中各房间的 Hue 灯光，并把电视上正在播放的内容告诉自家的家庭自动化系统：作品开始、暂停、进入片尾和结束时，Home Assistant 和任何 Webhook 都会收到通知。",
+      "tagline": "电影开始时，灯光自动调暗。"
+    },
+    "vi": {
+      "name": "Đèn",
+      "description": "Mỗi tài khoản có thể làm mờ đèn Hue trong các phòng nhà mình và báo cho hệ thống nhà thông minh của mình biết TV đang phát gì: Home Assistant và mọi webhook đều nhận được tin khi một phim bắt đầu, tạm dừng, đến danh đề và kết thúc.",
+      "tagline": "Đèn tự dịu đi khi phim bắt đầu."
+    },
+    "ar": {
+      "name": "الإضاءة",
+      "description": "يخفّض كل حساب أضواء Hue في غرف منزله، ويُعلم نظام أتمتة المنزل الخاص به بما يُعرض على أجهزة التلفزيون لديه: يعرف Home Assistant وأي webhook متى يبدأ العمل ويتوقف مؤقتًا ويبلغ شارة النهاية وينتهي.",
+      "tagline": "تخفت الأضواء حين يبدأ الفيلم."
     }
   },
   "engines": {

@@ -4,7 +4,45 @@
   "id": "tv.kroma.scene",
   "name": "Release parser",
   "version": "0.5.1",
-  "description": "Scene / P2P release-name parsing and scoring for the acquisition stack.",
+  "description": "Reads the names of scene and P2P releases (title, year, quality, language, group) and gives each one a score, so Acquisition picks the best release.",
+  "translations": {
+    "fr": {
+      "name": "Analyse des versions",
+      "description": "Lit le nom des versions scene et P2P (titre, année, qualité, langue, groupe) et donne un score à chacune, pour qu'Acquisition choisisse la meilleure."
+    },
+    "de": {
+      "name": "Release-Analyse",
+      "description": "Liest die Namen von Scene- und P2P-Releases (Titel, Jahr, Qualität, Sprache, Gruppe) und bewertet jedes Release, damit die Beschaffung das beste wählt."
+    },
+    "es": {
+      "name": "Análisis de versiones",
+      "description": "Lee los nombres de las versiones scene y P2P (título, año, calidad, idioma, grupo) y puntúa cada una, para que Adquisición elija la mejor."
+    },
+    "pt": {
+      "name": "Análise de versões",
+      "description": "Lê os nomes das versões scene e P2P (título, ano, qualidade, idioma, grupo) e dá uma pontuação a cada uma, para que a Aquisição de conteúdo escolha a melhor."
+    },
+    "ja": {
+      "name": "リリース名の解析",
+      "description": "シーンやP2Pのリリース名から作品名、年、画質、言語、グループを読み取り、それぞれを採点して、自動取得が最適なリリースを選べるようにします。"
+    },
+    "ko": {
+      "name": "릴리스 분석",
+      "description": "씬(Scene) 및 P2P 릴리스 이름에서 제목, 연도, 화질, 언어, 그룹을 읽어 각 릴리스에 점수를 매기고, 수집 모듈이 가장 좋은 릴리스를 고르게 합니다."
+    },
+    "zh-Hans": {
+      "name": "资源名称解析",
+      "description": "解析 Scene 和 P2P 资源的名称（片名、年份、画质、语言、发布组），并为每个资源打分，让内容获取模块选出最佳资源。"
+    },
+    "vi": {
+      "name": "Phân tích bản phát hành",
+      "description": "Đọc tên các bản phát hành scene và P2P (tên phim, năm, chất lượng, ngôn ngữ, nhóm) rồi chấm điểm từng bản, để mô-đun Thu thập nội dung chọn được bản tốt nhất."
+    },
+    "ar": {
+      "name": "محلّل الإصدارات",
+      "description": "تقرأ أسماء إصدارات scene وP2P (العنوان والسنة والجودة واللغة والمجموعة) وتمنح كل إصدار درجة، لتختار وحدة الاقتناء أفضلها."
+    }
+  },
   "engines": {
     "server": ">=0.1.39"
   },
