@@ -33,24 +33,12 @@ pub enum PushTransport {
     Relay,
 }
 
-impl PushTransport {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            PushTransport::WebPush => "webpush",
-            PushTransport::Apns => "apns",
-            PushTransport::Fcm => "fcm",
-            PushTransport::Relay => "relay",
-        }
-    }
-
-    pub fn parse(s: &str) -> Option<PushTransport> {
-        match s {
-            "webpush" => Some(PushTransport::WebPush),
-            "apns" => Some(PushTransport::Apns),
-            "fcm" => Some(PushTransport::Fcm),
-            "relay" => Some(PushTransport::Relay),
-            _ => None,
-        }
+kroma_module_wire::spellings! {
+    PushTransport {
+        WebPush => "webpush",
+        Apns => "apns",
+        Fcm => "fcm",
+        Relay => "relay",
     }
 }
 
@@ -83,26 +71,13 @@ pub enum DeliveryStatus {
     Gone,
 }
 
-impl DeliveryStatus {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            DeliveryStatus::Sent => "sent",
-            DeliveryStatus::Failed => "failed",
-            DeliveryStatus::SkippedMuted => "skipped_muted",
-            DeliveryStatus::Throttled => "throttled",
-            DeliveryStatus::Gone => "gone",
-        }
-    }
-
-    pub fn parse(s: &str) -> Option<DeliveryStatus> {
-        match s {
-            "sent" => Some(DeliveryStatus::Sent),
-            "failed" => Some(DeliveryStatus::Failed),
-            "skipped_muted" => Some(DeliveryStatus::SkippedMuted),
-            "throttled" => Some(DeliveryStatus::Throttled),
-            "gone" => Some(DeliveryStatus::Gone),
-            _ => None,
-        }
+kroma_module_wire::spellings! {
+    DeliveryStatus {
+        Sent => "sent",
+        Failed => "failed",
+        SkippedMuted => "skipped_muted",
+        Throttled => "throttled",
+        Gone => "gone",
     }
 }
 

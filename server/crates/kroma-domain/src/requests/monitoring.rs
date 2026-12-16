@@ -15,22 +15,11 @@ pub enum MinAvailability {
     Released,
 }
 
-impl MinAvailability {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            MinAvailability::Announced => "announced",
-            MinAvailability::InCinemas => "inCinemas",
-            MinAvailability::Released => "released",
-        }
-    }
-
-    pub fn parse(s: &str) -> Option<MinAvailability> {
-        match s {
-            "announced" => Some(MinAvailability::Announced),
-            "inCinemas" => Some(MinAvailability::InCinemas),
-            "released" => Some(MinAvailability::Released),
-            _ => None,
-        }
+kroma_module_wire::spellings! {
+    MinAvailability {
+        Announced => "announced",
+        InCinemas => "inCinemas",
+        Released => "released",
     }
 }
 

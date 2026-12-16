@@ -20,21 +20,11 @@ pub enum ReportSubjectKind {
     Episode,
 }
 
-impl ReportSubjectKind {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            ReportSubjectKind::Movie => "movie",
-            ReportSubjectKind::Show => "show",
-            ReportSubjectKind::Episode => "episode",
-        }
-    }
-    pub fn parse(s: &str) -> Option<ReportSubjectKind> {
-        match s {
-            "movie" => Some(ReportSubjectKind::Movie),
-            "show" => Some(ReportSubjectKind::Show),
-            "episode" => Some(ReportSubjectKind::Episode),
-            _ => None,
-        }
+kroma_module_wire::spellings! {
+    ReportSubjectKind {
+        Movie => "movie",
+        Show => "show",
+        Episode => "episode",
     }
 }
 
@@ -51,25 +41,13 @@ pub enum ReportCategory {
     Other,
 }
 
-impl ReportCategory {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            ReportCategory::Metadata => "metadata",
-            ReportCategory::Video => "video",
-            ReportCategory::Audio => "audio",
-            ReportCategory::Subtitles => "subtitles",
-            ReportCategory::Other => "other",
-        }
-    }
-    pub fn parse(s: &str) -> Option<ReportCategory> {
-        match s {
-            "metadata" => Some(ReportCategory::Metadata),
-            "video" => Some(ReportCategory::Video),
-            "audio" => Some(ReportCategory::Audio),
-            "subtitles" => Some(ReportCategory::Subtitles),
-            "other" => Some(ReportCategory::Other),
-            _ => None,
-        }
+kroma_module_wire::spellings! {
+    ReportCategory {
+        Metadata => "metadata",
+        Video => "video",
+        Audio => "audio",
+        Subtitles => "subtitles",
+        Other => "other",
     }
 }
 
@@ -83,21 +61,11 @@ pub enum ReportStatus {
     Dismissed,
 }
 
-impl ReportStatus {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            ReportStatus::Open => "open",
-            ReportStatus::Resolved => "resolved",
-            ReportStatus::Dismissed => "dismissed",
-        }
-    }
-    pub fn parse(s: &str) -> Option<ReportStatus> {
-        match s {
-            "open" => Some(ReportStatus::Open),
-            "resolved" => Some(ReportStatus::Resolved),
-            "dismissed" => Some(ReportStatus::Dismissed),
-            _ => None,
-        }
+kroma_module_wire::spellings! {
+    ReportStatus {
+        Open => "open",
+        Resolved => "resolved",
+        Dismissed => "dismissed",
     }
 }
 
