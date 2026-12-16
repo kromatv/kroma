@@ -5,7 +5,6 @@
   "format.justNow": "vừa xong",
   "format.never": "chưa bao giờ",
   "format.numberSample": "12.345,6",
-  "format.percent": "{value}%",
   "format.runtimeHours": "{hours} giờ {minutes} phút",
   "format.runtimeMinutes": "{minutes} phút",
   "format.size.bytes": "{size} B",

@@ -241,6 +241,7 @@
   "admin.online": "En ligne",
   "admin.optionAuto": "Automatique",
   "admin.optionNever": "Jamais",
+  "admin.optionPercent": "{value} %",
   "admin.pageAcquisition": "Acquisition",
   "admin.pageAcquisitionSub": "Profil de qualité et moteur torrent intégré pour les téléchargements automatiques.",
   "admin.pageGeneral": "Général",

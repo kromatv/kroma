@@ -236,6 +236,7 @@
   "admin.online": "온라인",
   "admin.optionAuto": "자동",
   "admin.optionNever": "안 함",
+  "admin.optionPercent": "{value}%",
   "admin.pageAcquisition": "콘텐츠 확보",
   "admin.pageAcquisitionSub": "화질 프로필과 자동 다운로드용 내장 토렌트 엔진입니다.",
   "admin.pageGeneral": "일반",

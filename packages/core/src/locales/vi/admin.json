@@ -236,6 +236,7 @@
   "admin.online": "Trực tuyến",
   "admin.optionAuto": "Tự động",
   "admin.optionNever": "Không bao giờ",
+  "admin.optionPercent": "{value}%",
   "admin.pageAcquisition": "Thu thập nội dung",
   "admin.pageAcquisitionSub": "Cấu hình chất lượng và trình torrent tích hợp cho việc tải xuống tự động.",
   "admin.pageGeneral": "Cài đặt chung",

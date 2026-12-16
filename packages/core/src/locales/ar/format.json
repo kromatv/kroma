@@ -5,7 +5,6 @@
   "format.justNow": "الآن",
   "format.never": "أبدًا",
   "format.numberSample": "12,345.6",
-  "format.percent": "{value}%",
   "format.runtimeHours": "{hours} س {minutes} د",
   "format.runtimeMinutes": "{minutes} د",
   "format.size.bytes": "{size} بايت",

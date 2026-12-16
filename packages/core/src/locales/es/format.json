@@ -5,7 +5,6 @@
   "format.justNow": "ahora mismo",
   "format.never": "nunca",
   "format.numberSample": "12.345,6",
-  "format.percent": "{value} %",
   "format.runtimeHours": "{hours} h {minutes} min",
   "format.runtimeMinutes": "{minutes} min",
   "format.size.bytes": "{size} B",

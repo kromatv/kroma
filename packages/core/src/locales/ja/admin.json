@@ -236,6 +236,7 @@
   "admin.online": "オンライン",
   "admin.optionAuto": "自動",
   "admin.optionNever": "しない",
+  "admin.optionPercent": "{value}%",
   "admin.pageAcquisition": "自動取得",
   "admin.pageAcquisitionSub": "自動ダウンロードに使う品質プロファイルと、内蔵のトレントエンジンです。",
   "admin.pageGeneral": "一般",

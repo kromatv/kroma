@@ -42,7 +42,7 @@ impl SettingRow {
 pub(super) fn percents(locale: &str, values: &[&str]) -> Vec<String> {
     values
         .iter()
-        .map(|value| i18n::t(locale, "format.percent", &[("value", value)]))
+        .map(|value| i18n::t(locale, "admin.optionPercent", &[("value", value)]))
         .collect()
 }
 

@@ -4,7 +4,6 @@
   "format.justNow": "방금",
   "format.never": "없음",
   "format.numberSample": "12,345.6",
-  "format.percent": "{value}%",
   "format.size.bytes": "{size} B",
   "format.size.gigabytes": "{size} GB",
   "format.size.kilobytes": "{size} KB",

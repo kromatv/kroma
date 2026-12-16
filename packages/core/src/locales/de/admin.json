@@ -241,6 +241,7 @@
   "admin.online": "Online",
   "admin.optionAuto": "Automatisch",
   "admin.optionNever": "Nie",
+  "admin.optionPercent": "{value} %",
   "admin.pageAcquisition": "Beschaffung",
   "admin.pageAcquisitionSub": "Qualitätsprofil und die eingebaute Torrent-Engine für automatische Downloads.",
   "admin.pageGeneral": "Allgemein",

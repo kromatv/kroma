@@ -236,6 +236,7 @@
   "admin.online": "在线",
   "admin.optionAuto": "自动",
   "admin.optionNever": "从不",
+  "admin.optionPercent": "{value}%",
   "admin.pageAcquisition": "内容获取",
   "admin.pageAcquisitionSub": "质量配置，以及用于自动下载的内置种子引擎。",
   "admin.pageGeneral": "通用",
