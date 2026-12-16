@@ -27,6 +27,11 @@ const NO_SERVER: AppPlatform = {
   TitleLink: () => null,
   openTitle: () => undefined,
   PageGutters: ({ children }) => children({}),
+  pagePadding: { top: 0, side: { base: 0, md: 0, lg: 0, tv: 0 } },
+  PlayLink: () => null,
+  PlayPress: () => null,
+  MyList: () => null,
+  PageInFront: () => null,
 };
 
 interface Shown {

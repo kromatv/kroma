@@ -2,6 +2,7 @@
 // detail toggle and the list page. Server-backed, with optimistic toggles that
 // revert if the call fails.
 
+import type { MyListProps } from '@kromatv/app';
 import type { SubjectId } from '@kromatv/client/media';
 import { useRequiredContext } from '@kromatv/ui/kit';
 import { createContext, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
@@ -94,4 +95,10 @@ export function MyListProvider({ children }: Readonly<{ children: ReactNode }>) 
 /** Throws if used outside `<MyListProvider>`. */
 export function useMyList(): MyListValue {
   return useRequiredContext(MyListContext, 'useMyList must be used within <MyListProvider>');
+}
+
+/** Draws its children told whether `id` is on the list, with the press that adds it or takes it off. */
+export function MyListMark({ id, children }: Readonly<MyListProps>) {
+  const { inList, toggle } = useMyList();
+  return children({ inList: inList(id), toggle: () => toggle(id) });
 }

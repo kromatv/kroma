@@ -1,12 +1,10 @@
-import { posterWidth, RankedRail, WideRail } from '@kromatv/app';
+import { HeroCarousel, posterWidth, RankedRail, WideRail } from '@kromatv/app';
 import type { ContinueItem } from '@kromatv/client/media';
-import { entryId } from '@kromatv/core';
 import { Box } from '@kromatv/ui/kit';
 import { MediaRail, sectionCard } from '#mobile/components/cards';
 import { SectionTitle } from '#mobile/components/ui';
 import type { HomeRow } from '#mobile/lib/home-sections';
 import { useClient } from '#mobile/lib/session';
-import { HeroCarousel } from './hero-carousel.component';
 import { SpotlightCard } from './spotlight-card.component';
 import { usePageWidth } from '#mobile/lib/layout';
 
@@ -30,16 +28,13 @@ function SectionBody({ row }: Readonly<{ row: HomeRow }>) {
   return <PosterRail row={row} />;
 }
 
-const pagedTitles = (row: HomeRow) => row.entries.map(({ entry }) => entryId(entry)).join(' ');
-
-/** One section of the home, drawn the way its layout asks. A carousel starts
- *  over on its first page when a filter or a refresh hands it other titles. */
+/** One section of the home, drawn the way its layout asks. */
 export function HomeSection({
   row,
   resumable,
 }: Readonly<{ row: HomeRow; resumable: readonly ContinueItem[] }>) {
   if (row.layout === 'hero') {
-    return <HeroCarousel key={pagedTitles(row)} row={row} resumable={resumable} />;
+    return <HeroCarousel entries={row.entries} title={row.title} resumable={resumable} />;
   }
   return (
     <Box>

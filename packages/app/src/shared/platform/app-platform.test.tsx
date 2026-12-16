@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { ItemId } from '@kromatv/client/media';
 import { render, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -19,6 +20,21 @@ function Unmounted() {
 function UnmountedGutters() {
   const { PageGutters } = useAppPlatform();
   return <PageGutters>{() => null}</PageGutters>;
+}
+
+function UnmountedPlayer() {
+  const { PlayLink, PlayPress } = useAppPlatform();
+  return <PlayPress>{() => <PlayLink id={ItemId.parse('itm_1')} />}</PlayPress>;
+}
+
+function UnmountedList() {
+  const { MyList } = useAppPlatform();
+  return <MyList id={ItemId.parse('itm_1')}>{() => null}</MyList>;
+}
+
+function UnmountedFront() {
+  const { PageInFront } = useAppPlatform();
+  return <PageInFront>{() => null}</PageInFront>;
 }
 
 function inShell({ children }: Readonly<{ children: ReactNode }>) {
@@ -65,5 +81,23 @@ describe('the platform a shell hands its screens', () => {
 
   it('refuses the gutters of a page outside a shell', () => {
     expect(() => render(<UnmountedGutters />)).toThrow(/AppPlatformContext/);
+  });
+
+  it("refuses the page's own padding outside a shell", () => {
+    const { result } = renderHook(useAppPlatform);
+
+    expect(() => result.current.pagePadding).toThrow(/AppPlatformContext/);
+  });
+
+  it('refuses to play a film outside a shell', () => {
+    expect(() => render(<UnmountedPlayer />)).toThrow(/AppPlatformContext/);
+  });
+
+  it("refuses the viewer's list outside a shell", () => {
+    expect(() => render(<UnmountedList />)).toThrow(/AppPlatformContext/);
+  });
+
+  it('refuses to say whether a page is in front outside a shell', () => {
+    expect(() => render(<UnmountedFront />)).toThrow(/AppPlatformContext/);
   });
 });

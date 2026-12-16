@@ -6,7 +6,6 @@ vi.mock('#web/shared/lib/connection/api', () => ({
   kromaClient: () => c,
   toMovieView: (_c: unknown, m: { id: string }) => ({ ...m, mapped: 'movie' }),
   toMovieCardView: (_c: unknown, m: { id: string }) => ({ ...m, mapped: 'card' }),
-  toShowView: (_c: unknown, s: { id: string }) => ({ ...s, mapped: 'show' }),
   toShowCardView: (_c: unknown, s: { id: string }) => ({ ...s, mapped: 'show card' }),
 }));
 
@@ -77,20 +76,11 @@ describe('the catalogue views', () => {
 });
 
 describe('the featured hero', () => {
-  it('resolves a movie hero through the movie mapper', async () => {
-    c.media.featured.mockResolvedValue({ type: 'movie', item: { id: 'm1' } });
-    expect(await run(catalogQueries.featured())).toEqual({
-      type: 'movie',
-      movie: { id: 'm1', mapped: 'movie' },
-    });
-  });
+  it("hands back the server's pick as the server sent it", async () => {
+    const pick = { type: 'show', show: { id: 's1' } };
+    c.media.featured.mockResolvedValue(pick);
 
-  it('resolves a show hero through the show mapper', async () => {
-    c.media.featured.mockResolvedValue({ type: 'show', show: { id: 's1' } });
-    expect(await run(catalogQueries.featured())).toEqual({
-      type: 'show',
-      show: { id: 's1', mapped: 'show' },
-    });
+    expect(await run(catalogQueries.featured())).toEqual(pick);
   });
 
   it('is null rather than an error when the server has no hero for it', async () => {

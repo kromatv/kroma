@@ -1,4 +1,9 @@
-import { type AppPlatform, AppPlatformContext, type PageGuttersProps } from '@kromatv/app';
+import {
+  type AppPlatform,
+  AppPlatformContext,
+  type PageGuttersProps,
+  type PagePadding,
+} from '@kromatv/app';
 import appCss from '@kromatv/ui/css?url';
 import { ConfirmHost, classes, KitProvider, styles, Toaster, useStyles } from '@kromatv/ui/kit';
 import bricolageLatin from '@kromatv/ui/src/assets/fonts/bricolage-grotesque-latin.woff2?url';
@@ -21,9 +26,10 @@ import { AuthProvider } from '#web/shared/lib/providers/auth';
 import { BlurPreferenceProvider } from '#web/shared/lib/settings/blur-pref';
 import { CommandMenuProvider } from '#web/shared/lib/commands/command-menu';
 import { imageUrl } from '#web/shared/lib/connection/api';
+import { TabInFront } from '#web/shared/lib/device/tab-in-front.component';
 import { DirectConnectionProvider } from '#web/shared/lib/connection/direct-connection';
 import { LocaleProvider } from '#web/shared/lib/providers/locale.component';
-import { MyListProvider } from '#web/shared/lib/providers/mylist';
+import { MyListMark, MyListProvider } from '#web/shared/lib/providers/mylist';
 import { ReactionsProvider } from '#web/shared/lib/providers/reactions';
 import { WatchedProvider } from '#web/shared/lib/providers/watched';
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
@@ -32,6 +38,8 @@ import { CompatGate } from '#web/shared/ui/connection/compat-gate.component';
 import { KidsLook } from '#web/shared/ui/accounts/kids-look.component';
 import { CommandMenuButton } from '#web/shared/ui/commands/command-menu-button.component';
 import { NavActionsProvider } from '#web/shared/ui/navigation/nav-actions';
+import { PlayLink, PlayPress } from '#web/shared/ui/navigation/play-link.component';
+import { PAGE_GUTTER, PAGE_TOP } from '#web/shared/ui/page/page';
 import { openTitle, TitleLink } from '#web/shared/ui/navigation/title-link.component';
 
 // Dev-only: lazy so the devtools bundle never ships in the packaged SPA.
@@ -93,6 +101,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 const PADDED_BY_THE_PAGE: ViewStyle = {};
 
+const PAGE_PADDING: PagePadding = { top: PAGE_TOP, side: PAGE_GUTTER };
+
 function PaddedPage({ children }: Readonly<PageGuttersProps>) {
   return children(PADDED_BY_THE_PAGE);
 }
@@ -108,6 +118,11 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
       TitleLink,
       openTitle: (target) => openTitle(router, target),
       PageGutters: PaddedPage,
+      pagePadding: PAGE_PADDING,
+      PlayLink,
+      PlayPress,
+      MyList: MyListMark,
+      PageInFront: TabInFront,
     }),
     [runtime.client, router],
   );

@@ -2,10 +2,12 @@ import { Box, type BoxProps, PageMain, styles } from '@kromatv/ui/kit';
 
 export const PAGE_GUTTER = { base: 16, md: 24, lg: 40, tv: 56 } as const;
 
+export const PAGE_TOP = 36;
+
 export function PageFrame({ children, ...box }: Readonly<BoxProps>) {
   return (
     <PageMain>
-      <Box px={PAGE_GUTTER} pt={36} pb={80} {...box}>
+      <Box px={PAGE_GUTTER} pt={PAGE_TOP} pb={80} {...box}>
         {children}
       </Box>
     </PageMain>
