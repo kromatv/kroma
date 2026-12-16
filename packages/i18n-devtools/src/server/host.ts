@@ -70,7 +70,12 @@ const EVENTS = [
 ] as const satisfies ReadonlyArray<keyof Asks>;
 const TIMEOUT_MS = 3000;
 
-const waiting = new Map<number, (answer: unknown) => void>();
+interface Waiting {
+  answer: (value: unknown) => void;
+  timer: ReturnType<typeof setTimeout>;
+}
+
+const waiting = new Map<number, Waiting>();
 const saved = new Set<() => void>();
 let channel: Channel | null = null;
 let next = 0;
@@ -78,6 +83,7 @@ let next = 0;
 /** Give the panel the dev server to talk to, or `null` where there is none -
  *  a built shell, or a test. */
 export function openChannel(hot: Channel | null): void {
+  forgetWaiting();
   channel = hot;
   if (!hot) return;
   hot.on(SAVED, () => {
@@ -86,10 +92,23 @@ export function openChannel(hot: Channel | null): void {
   for (const event of EVENTS) {
     hot.on(event, (answer) => {
       const { at } = answer as { at: number };
-      waiting.get(at)?.(answer);
-      waiting.delete(at);
+      settle(at)?.answer(answer);
     });
   }
+}
+
+function settle(at: number): Waiting | undefined {
+  const question = waiting.get(at);
+  waiting.delete(at);
+  clearTimeout(question?.timer);
+  return question;
+}
+
+function forgetWaiting(): void {
+  for (const question of waiting.values()) {
+    clearTimeout(question.timer);
+  }
+  waiting.clear();
 }
 
 /**
@@ -131,10 +150,8 @@ export function ask<K extends keyof Asks>(event: K, payload: object): Promise<As
   if (!hot) return Promise.resolve(null);
   const at = next++;
   return new Promise((answer) => {
-    waiting.set(at, answer as (value: unknown) => void);
+    const timer = setTimeout(() => settle(at)?.answer(null), TIMEOUT_MS);
+    waiting.set(at, { answer: answer as (value: unknown) => void, timer });
     hot.send(event, { ...payload, at });
-    setTimeout(() => {
-      if (waiting.delete(at)) answer(null);
-    }, TIMEOUT_MS);
   });
 }
