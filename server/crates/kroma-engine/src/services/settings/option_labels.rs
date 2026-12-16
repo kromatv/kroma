@@ -3,7 +3,8 @@
 
 use crate::i18n;
 
-use super::schema::SettingRow;
+use super::schema::{SettingGroup, SettingRow};
+use super::EmailDelivery;
 
 pub(super) type Choice = (&'static str, &'static str);
 
@@ -36,6 +37,34 @@ impl SettingRow {
             option_labels: Some(labels),
             ..self
         }
+    }
+}
+
+/// `groups` with each select whose stored values are words or sentinels named
+/// in the reader's language.
+pub(super) fn name_options(groups: Vec<SettingGroup>, locale: &str) -> Vec<SettingGroup> {
+    let t = |key: &str| i18n::t(locale, key, &[]);
+    groups
+        .into_iter()
+        .map(|group| SettingGroup {
+            rows: group
+                .rows
+                .into_iter()
+                .map(|row| name_row(row, &t))
+                .collect(),
+            ..group
+        })
+        .collect()
+}
+
+fn name_row(row: SettingRow, t: &impl Fn(&str) -> String) -> SettingRow {
+    match row.key.as_str() {
+        "introDetection" => row.with_choices(&INTRO_DETECTION, t),
+        "emailDelivery" => row.with_choices(&EmailDelivery::CHOICES, t),
+        "mediaConcurrency" => row.naming("0", &t("admin.optionAuto")),
+        "acqMovieLibrary" | "acqSeriesLibrary" => row.naming("Auto", &t("admin.optionAuto")),
+        "acqStallHours" | "acqRssMinutes" => row.naming("0", &t("admin.optionNever")),
+        _ => row,
     }
 }
 

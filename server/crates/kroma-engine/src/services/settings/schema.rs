@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 
 use crate::i18n;
 
-use super::option_labels::INTRO_DETECTION;
+use super::option_labels::name_options;
 use super::option_names::OptionNames;
 use super::store::Settings;
 
@@ -159,7 +159,7 @@ pub fn groups(
     };
     // Only settings the server actually enforces are surfaced, never a stored-but-
     // unused control shown with a "preference saved only" badge.
-    match view {
+    let groups = match view {
         "general" => vec![
             group(
                 "admin.serverIdentity",
@@ -253,8 +253,7 @@ pub fn groups(
                         &[],
                         g("introDetection"),
                         true,
-                    )
-                    .with_choices(&INTRO_DETECTION, t),
+                    ),
                     threshold_row(locale, RESUME_THRESHOLD_KEY, g(RESUME_THRESHOLD_KEY)),
                     threshold_row(locale, PLAYED_THRESHOLD_KEY, g(PLAYED_THRESHOLD_KEY)),
                 ],
@@ -356,8 +355,7 @@ pub fn groups(
                         &[],
                         json!(super::email_delivery(settings).as_str()),
                         true,
-                    )
-                    .with_choices(&super::EmailDelivery::CHOICES, t),
+                    ),
                     row(
                         "smtpHost",
                         t("admin.smtpHost"),
@@ -434,8 +432,7 @@ pub fn groups(
                     &["0", "1", "2", "3", "4", "6", "8", "12", "16"],
                     g("mediaConcurrency"),
                     true,
-                )
-                .naming("0", &t("admin.optionAuto")),
+                ),
                 super::encoder::row(settings, locale),
                 row(
                     "transcodeDir",
@@ -539,8 +536,7 @@ pub fn groups(
                             &["0", "12", "24", "48", "72", "168"],
                             g("acqStallHours"),
                             true,
-                        )
-                        .naming("0", &t("admin.optionNever")),
+                        ),
                         row(
                             "acqRssMinutes",
                             t("admin.acqRssMinutes"),
@@ -549,8 +545,7 @@ pub fn groups(
                             &["0", "15", "30", "60", "120"],
                             g("acqRssMinutes"),
                             true,
-                        )
-                        .naming("0", &t("admin.optionNever")),
+                        ),
                         row(
                             "acqMovieLibrary",
                             t("admin.acqMovieLibrary"),
@@ -559,8 +554,7 @@ pub fn groups(
                             &movie_opts.iter().map(String::as_str).collect::<Vec<_>>(),
                             g("acqMovieLibrary"),
                             true,
-                        )
-                        .naming("Auto", &t("admin.optionAuto")),
+                        ),
                         row(
                             "acqSeriesLibrary",
                             t("admin.acqSeriesLibrary"),
@@ -569,8 +563,7 @@ pub fn groups(
                             &show_opts.iter().map(String::as_str).collect::<Vec<_>>(),
                             g("acqSeriesLibrary"),
                             true,
-                        )
-                        .naming("Auto", &t("admin.optionAuto")),
+                        ),
                     ],
                 ),
                 group(
@@ -653,7 +646,8 @@ pub fn groups(
             ],
         )],
         _ => Vec::new(),
-    }
+    };
+    name_options(groups, locale)
 }
 
 fn row(
@@ -699,18 +693,7 @@ fn password_row(key: &str, label: String, desc: Option<String>, configured: bool
 /// A button that runs a server-side action named by `key` (the client maps the
 /// key to its endpoint). No value, nothing persisted.
 fn action_row(key: &str, label: String, desc: Option<String>) -> SettingRow {
-    SettingRow {
-        key: key.to_string(),
-        label,
-        desc,
-        kind: "action",
-        options: vec![],
-        option_labels: None,
-        value: Value::Null,
-        applied: true,
-        configured: None,
-        names: None,
-    }
+    row(key, label, desc, "action", &[], Value::Null, true)
 }
 
 fn transcode_dir(config: &crate::config::Config) -> String {
