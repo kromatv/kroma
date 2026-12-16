@@ -39,7 +39,9 @@ describe('what this machine can open a file in', () => {
     expect(result.current.loading).toBe(true);
     answer('kroma:i18n:editors', { editors: [{ id: 'code', name: 'Visual Studio Code' }] });
 
-    await waitFor(() => expect(result.current.editors).toEqual([{ id: 'code', name: 'Visual Studio Code' }]));
+    await waitFor(() =>
+      expect(result.current.editors).toEqual([{ id: 'code', name: 'Visual Studio Code' }]),
+    );
     expect(sent).toHaveLength(2);
   });
 

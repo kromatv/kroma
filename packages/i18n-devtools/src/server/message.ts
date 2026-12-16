@@ -18,7 +18,9 @@ export function useMessage({ scope, locale, key }: MessageTarget): LoadedMessage
     let live = true;
     setLoaded(LOADING);
     void ask('kroma:i18n:message', { scope, locale, key }).then((answer) => {
-      if (!live) return;
+      if (!live) {
+        return;
+      }
       setLoaded(
         answer?.message
           ? { state: 'ready', message: answer.message }

@@ -9,10 +9,14 @@ import { ask } from './host';
  * catalogs the dev server does not know, and nothing is kept where it refuses.
  */
 export async function loadStatus(locale: string): Promise<void> {
-  if (!engine().writable || !locale) return wantStatus(null);
+  if (!engine().writable || !locale) {
+    return wantStatus(null);
+  }
   wantStatus(locale);
   const answer = await ask('kroma:i18n:status', { locale });
-  if (answer?.status) holdStatus(answer.status);
+  if (answer?.status) {
+    holdStatus(answer.status);
+  }
 }
 
 /** Have the dev server record that the translation `target` names holds as it
@@ -20,6 +24,10 @@ export async function loadStatus(locale: string): Promise<void> {
 export async function confirmMessage(target: MessageTarget): Promise<void> {
   const { scope, locale, key } = target;
   const answer = await ask('kroma:i18n:confirm', { scope, locale, key });
-  if (answer?.refused) console.warn(`[i18n] could not confirm ${key}: ${answer.refused}`);
-  if (answer?.settled.length) await loadStatus(locale);
+  if (answer?.refused) {
+    console.warn(`[i18n] could not confirm ${key}: ${answer.refused}`);
+  }
+  if (answer?.settled.length) {
+    await loadStatus(locale);
+  }
 }
