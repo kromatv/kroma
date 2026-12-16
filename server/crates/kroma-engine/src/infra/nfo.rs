@@ -1,8 +1,9 @@
 //! The `.nfo` file Kodi, Jellyfin and Plex keep beside a title's files, read
 //! for its name, original title, sort title, tagline, summary, release date,
 //! year, genres, directors, age rating, cast, studios, countries, original
-//! language and runtime, and the TMDB, IMDb and TheTVDB ids it names, and the
-//! one beside an episode's file, read for its name, summary and air date
+//! language and runtime, and the TMDB, IMDb and TheTVDB ids it names, the one
+//! beside an episode's file, read for its name, summary and air date, and the
+//! `season.nfo` in a season's folder, read for its name and summary
 //! (`docs/reference/nfo-files.md`).
 
 use std::fs::File;
@@ -13,7 +14,7 @@ use std::time::UNIX_EPOCH;
 use roxmltree::{Document, Node};
 
 use crate::db::imports::Elsewhere;
-use crate::model::title_edit::{Actor, TitleEdit};
+use crate::model::title_edit::{season_name, Actor, TitleEdit};
 
 /// The largest `.nfo` file read, in bytes.
 pub const MAX_BYTES: u64 = 1 << 20;
@@ -23,6 +24,8 @@ pub const MOVIE: &str = "movie";
 pub const TVSHOW: &str = "tvshow";
 /// The root element of an episode's `.nfo`.
 pub const EPISODE: &str = "episodedetails";
+/// The root element of a season's `season.nfo`.
+pub const SEASON: &str = "season";
 
 /// What a `.nfo` file gives its title: its text, cut to what a title holds,
 /// the TMDB id it names, and its ids on IMDb and TheTVDB.
@@ -76,7 +79,7 @@ fn parsed(text: &str, root: &str) -> Contents {
     let (document, link) = text.split_at(end);
     let mut contents = described(document, root).unwrap_or_default();
     contents.tmdb = contents.tmdb.or_else(|| linked(link, root));
-    if root != EPISODE {
+    if root == MOVIE || root == TVSHOW {
         let imdb = contents.elsewhere.imdb.take();
         contents.elsewhere.imdb = imdb.or_else(|| imdb_linked(link));
     }
@@ -89,15 +92,19 @@ fn described(document: &str, root: &str) -> Option<Contents> {
     if !el.has_tag_name(root) {
         return None;
     }
-    if root == EPISODE {
-        return Some(Contents {
-            edit: episode_edit(el).clipped(),
-            ..Contents::default()
-        });
-    }
+    let edit = match root {
+        EPISODE => episode_edit(el),
+        SEASON => season_edit(el),
+        _ => {
+            return Some(Contents {
+                edit: title_edit(el).clipped(),
+                ..named_ids(el)
+            });
+        }
+    };
     Some(Contents {
-        edit: title_edit(el).clipped(),
-        ..named_ids(el)
+        edit: edit.clipped(),
+        ..Contents::default()
     })
 }
 
@@ -126,6 +133,15 @@ fn episode_edit(el: Node<'_, '_>) -> TitleEdit {
         title: texts(el, "title").next(),
         overview: texts(el, "plot").next(),
         released: texts(el, "aired").next(),
+        ..TitleEdit::default()
+    }
+}
+
+fn season_edit(el: Node<'_, '_>) -> TitleEdit {
+    let name = texts(el, "title").chain(texts(el, "seasonname")).next();
+    TitleEdit {
+        title: season_name(name),
+        overview: texts(el, "plot").next(),
         ..TitleEdit::default()
     }
 }

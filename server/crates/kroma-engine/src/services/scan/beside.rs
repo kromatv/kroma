@@ -7,7 +7,7 @@ use crate::db::text_beside::Nfo;
 use crate::infra::image::{beside_name, PUBLIC_PREFIX};
 use crate::infra::nfo;
 use crate::model::{Kind, MediaItem, Show};
-use crate::services::art_beside::nfo::{episode_nfo, film_nfo, show_nfo};
+use crate::services::art_beside::nfo::{episode_nfo, film_nfo, season_nfo, show_nfo};
 use crate::services::art_beside::{
     episode_art, film_art, season_poster, show_art, Art, Folders, SeasonVideos,
 };
@@ -111,9 +111,10 @@ pub(super) fn nfos_beside(subjects: &[Subject<'_>], nfos: Vec<PathBuf>) -> Vec<N
         What::Show => show_nfo(&folders, &subject.videos),
         What::Episode => episode_nfo(&folders, &subject.videos),
     };
-    subjects
+    let own = subjects
         .iter()
-        .filter_map(|s| Some(nfo_row(s, &file(s)?)))
+        .filter_map(|s| Some(nfo_row(&s.owner(), &file(s)?)));
+    own.chain(subjects.iter().flat_map(|s| season_nfos(&folders, s)))
         .collect()
 }
 
@@ -156,20 +157,35 @@ fn rows(subject: &Subject<'_>, art: Art) -> Vec<Picture> {
 }
 
 fn season_rows(folders: &Folders, show: &Subject<'_>) -> Vec<Picture> {
-    let poster = |(number, videos): (&u32, &Vec<PathBuf>)| {
-        let season = SeasonVideos {
-            number: *number,
-            videos,
-        };
+    let poster = |(owner, season): (Owner<'_>, SeasonVideos<'_>)| {
+        let path = season_poster(folders, &show.videos, &season)?;
+        picture(&owner, POSTER, path)
+    };
+    seasons_of(show).filter_map(poster).collect()
+}
+
+fn season_nfos(folders: &Folders, show: &Subject<'_>) -> Vec<Nfo> {
+    let file = |(owner, season): (Owner<'_>, SeasonVideos<'_>)| {
+        Some(nfo_row(&owner, &season_nfo(folders, &season)?))
+    };
+    seasons_of(show).filter_map(file).collect()
+}
+
+fn seasons_of<'a>(
+    show: &'a Subject<'_>,
+) -> impl Iterator<Item = (Owner<'a>, SeasonVideos<'a>)> + 'a {
+    show.seasons.iter().map(|(number, videos)| {
         let owner = Owner {
             kind: SEASON,
             id: season_id(show.id, *number),
             library: show.library,
         };
-        let path = season_poster(folders, &show.videos, &season)?;
-        picture(&owner, POSTER, path)
-    };
-    show.seasons.iter().filter_map(poster).collect()
+        let season = SeasonVideos {
+            number: *number,
+            videos,
+        };
+        (owner, season)
+    })
 }
 
 fn picture(owner: &Owner<'_>, role: &'static str, path: PathBuf) -> Option<Picture> {
@@ -184,11 +200,11 @@ fn picture(owner: &Owner<'_>, role: &'static str, path: PathBuf) -> Option<Pictu
     })
 }
 
-fn nfo_row(subject: &Subject<'_>, path: &Path) -> Nfo {
+fn nfo_row(owner: &Owner<'_>, path: &Path) -> Nfo {
     Nfo {
-        subject_kind: subject.kind(),
-        subject_id: subject.id.to_string(),
-        library: subject.library.to_string(),
+        subject_kind: owner.kind,
+        subject_id: owner.id.clone(),
+        library: owner.library.to_string(),
         path: path.to_string_lossy().into_owned(),
         modified: nfo::modified(path),
     }

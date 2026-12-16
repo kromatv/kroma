@@ -60,7 +60,9 @@ const moreTrigger =
 function useEntries({ view, localId }: Props) {
   const trailer = useTrailer(tmdbKindOf(view.kind), view.tmdbId, view.title);
   const follow = useFollow(view.kind, view.tmdbId);
-  const seasons = view.seasons.filter((one) => one.episodes.length > 0).map((one) => one.number);
+  const seasons = view.seasons
+    .filter((one) => one.episodes.length > 0)
+    .map((one) => ({ number: one.number, name: one.ownName, overview: one.overview }));
   const manage = useTitleManage(
     localId
       ? {

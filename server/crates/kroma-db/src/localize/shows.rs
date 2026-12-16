@@ -1,11 +1,15 @@
 //! Overlaying a locale onto a show, its seasons and its episodes.
 
+use std::collections::HashMap;
+
 use super::layer::Ask;
 use super::overlay_season_cast;
 use crate::art_beside::{season_id, Art, SEASON};
-use crate::{metadata_core, translations, Pool};
+use crate::translations::{TransData, FALLBACK};
+use crate::{metadata_core, title_edits, translations, Pool};
 use anyhow::Result;
 
+use kroma_domain::title_edit::{season_name, TitleEdit};
 use kroma_domain::{Season, Show, ShowDetail};
 
 /// Overlay `locale` onto a batch of shows (their top-level metadata only).
@@ -51,23 +55,53 @@ pub fn overlay_show_detail(pool: &Pool, detail: &mut ShowDetail, locale: &str) -
         overlay_season_cast(&conn, &detail.show.id, season, locale)?;
         overlay_listed(&conn, &detail.show.id, season, locale)?;
     }
-    season_posters(&ask, detail)
+    season_faces(&ask, detail)
 }
 
-fn season_posters(ask: &Ask, detail: &mut ShowDetail) -> Result<()> {
+fn season_faces(ask: &Ask, detail: &mut ShowDetail) -> Result<()> {
     let ids: Vec<String> = detail
         .seasons
         .iter()
         .map(|season| season_id(&detail.show.id, season.number))
         .collect();
     let keys: Vec<&str> = ids.iter().map(String::as_str).collect();
-    let art = Art::load(ask.conn, SEASON, &keys)?;
-    let fetched = translations::resolve_many(ask.conn, SEASON, &keys, ask.locale)?;
+    let faces = SeasonFaces::load(ask, &keys)?;
     for (season, id) in detail.seasons.iter_mut().zip(&ids) {
-        let fetched = fetched.get(id).and_then(|t| t.poster_url.clone());
-        season.poster_url = art.poster(id).or(fetched);
+        faces.onto(id, season);
     }
     Ok(())
+}
+
+struct SeasonFaces {
+    art: Art,
+    fetched: HashMap<String, TransData>,
+    english: HashMap<String, TransData>,
+    written: HashMap<String, TitleEdit>,
+}
+
+impl SeasonFaces {
+    fn load(ask: &Ask, keys: &[&str]) -> Result<Self> {
+        Ok(Self {
+            art: Art::load(ask.conn, SEASON, keys)?,
+            fetched: translations::resolve_many(ask.conn, SEASON, keys, ask.locale)?,
+            english: translations::resolve_many(ask.conn, SEASON, keys, FALLBACK)?,
+            written: title_edits::shown(ask.conn, SEASON, keys)?,
+        })
+    }
+
+    fn onto(&self, id: &str, season: &mut Season) {
+        let fetched = self.fetched.get(id);
+        let written = self.written.get(id);
+        let poster = fetched.and_then(|t| t.poster_url.clone());
+        season.poster_url = self.art.poster(id).or(poster);
+        season.name = written
+            .and_then(|edit| edit.title.clone())
+            .or_else(|| season_name(fetched.and_then(|t| t.title.clone())))
+            .or_else(|| season_name(self.english.get(id).and_then(|t| t.title.clone())));
+        season.overview = written
+            .and_then(|edit| edit.overview.clone())
+            .or_else(|| fetched.and_then(|t| t.overview.clone()));
+    }
 }
 
 // A listed episode is keyed `"{show_id}:{season}:{episode}"`: it has no row of

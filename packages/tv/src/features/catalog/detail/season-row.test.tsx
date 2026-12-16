@@ -9,6 +9,7 @@ import { SeasonRow } from './season-row.component';
 const seasons = [
   Season.parse({ number: 1, episodes: [], posterUrl: '/api/images/beside-s1.webp' }),
   Season.parse({ number: 2, episodes: [] }),
+  Season.parse({ number: 3, name: 'Book Three: Fire', episodes: [] }),
 ];
 
 function row(onPick: (number: number) => void = () => undefined) {
@@ -45,5 +46,12 @@ describe('SeasonRow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Season 1' }));
 
     expect(onPick).toHaveBeenCalledWith(1);
+  });
+
+  it('names a season by its own name over its number', () => {
+    row();
+
+    const named = screen.getByRole('button', { name: /Book Three: Fire/ });
+    expect(named.textContent).toContain('Season 3');
   });
 });

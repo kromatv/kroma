@@ -361,6 +361,14 @@ those offered and the countries from every country, former ones such as the Sovi
 included, and keeps a country name it does not know. A language it does not offer, or a runtime
 longer than a day, is refused when written and not read from the file.
 
+**LIB-103** (SHIPPED) - A season shows its own name and its summary wherever it is named, on
+every client: the name a person writes, else the one its `season.nfo` file in the season's
+folder gives in `<title>` or `<seasonname>` with its summary in `<plot>`, as Jellyfin reads it,
+else the provider's, the same in every language. A name that only numbers the season, as
+`Season 1` or `Saison 01`, is not shown: the season keeps its number in the reader's language.
+A person writes a season's name and summary alone, and can give either back to the file or the
+provider.
+
 The specific providers, and whether more than one is consulted, are configuration and
 architecture rather than product rules, and are not fixed here.
 

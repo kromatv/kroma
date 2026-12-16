@@ -33,6 +33,7 @@
   "titleInfo.runtime": "Laufzeit",
   "titleInfo.runtimeHint": "In Minuten. Bei einer Serie die Länge einer Folge.",
   "titleInfo.saveFailed": "Die Infos konnten nicht gespeichert werden.",
+  "titleInfo.seasonAction": "Staffelinfos bearbeiten",
   "titleInfo.sortTitle": "Sortiertitel",
   "titleInfo.sortTitleHint": "Der Titel wird unter diesem Namen einsortiert, z. B. Herr der Ringe, Der. Der angezeigte Titel bleibt gleich.",
   "titleInfo.studios": "Studios",

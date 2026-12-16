@@ -46,6 +46,7 @@ export * from './push-labels';
 export * from './relative-time';
 export * from './resume';
 export * from './route-under';
+export * from './season-title';
 export * from './shaka-master';
 export * from './slug';
 export * from './stream-rescue';
