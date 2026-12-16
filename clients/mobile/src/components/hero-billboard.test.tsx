@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { movie } from '#mobile/lib/downloads/media-item.fixture';
 
-const app = vi.hoisted(() => ({ play: vi.fn(), push: vi.fn(), toggle: vi.fn() }));
+const app = vi.hoisted(() => ({ play: vi.fn(), push: vi.fn(), toggle: vi.fn(), inList: false }));
 
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: app.push }) }));
 vi.mock('react-native-safe-area-context', () => ({
@@ -14,7 +14,7 @@ vi.mock('react-native-safe-area-context', () => ({
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/play.hook', () => ({ usePlay: () => ({ play: app.play }) }));
 vi.mock('#mobile/lib/my-list.hook', () => ({
-  useMyList: () => ({ inList: false, toggle: app.toggle }),
+  useMyList: () => ({ inList: app.inList, toggle: app.toggle }),
 }));
 vi.mock('#mobile/lib/session', () => ({
   useClient: () => ({
@@ -31,6 +31,7 @@ const heat = { type: 'movie', item: MediaItem.parse({ ...movie([]), year: 1995 }
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  app.inList = false;
 });
 
 describe('the home billboard', () => {
@@ -64,6 +65,17 @@ describe('the home billboard', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'nav.myList' }));
 
+    expect(app.toggle).toHaveBeenCalledOnce();
+  });
+
+  it('says the title is on the list once it is, and takes it off from there', () => {
+    app.inList = true;
+    render(<HeroBillboard entry={heat} />);
+
+    const toggle = screen.getByRole('button', { name: 'content.inList' });
+    fireEvent.click(toggle);
+
+    expect(toggle.textContent).toBe('content.inList');
     expect(app.toggle).toHaveBeenCalledOnce();
   });
 });

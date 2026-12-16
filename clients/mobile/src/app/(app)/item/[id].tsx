@@ -24,8 +24,7 @@ import { routeParam } from '#mobile/lib/nav';
 import { usePlay } from '#mobile/lib/play.hook';
 import { useClient } from '#mobile/lib/session';
 import { posterWidth, spacing } from '#mobile/lib/theme';
-
-const LOGO_W = 720;
+import { titleLogo } from '#mobile/lib/title-logo';
 
 function episodeContext(media: MediaItem): string | undefined {
   if (media.kind !== 'episode' || !media.showTitle) {
@@ -53,12 +52,6 @@ function itemBackdrop(
 ): string | null {
   const { artwork } = client.media;
   return sizedImageUrl(artwork.backdropFor(media) ?? artwork.posterFor(media), heroArtWidth(frame));
-}
-
-function titleLogo(client: KromaClient, media: MediaItem): string | null {
-  return media.kind === 'episode'
-    ? null
-    : client.media.artwork.resolve(media.metadata?.logoUrl, LOGO_W);
 }
 
 function reportPath(media: MediaItem, title: string): string {
@@ -143,7 +136,7 @@ function ItemDetail({ id }: Readonly<{ id: ItemId }>) {
         art={backdrop}
         seed={media.id}
         title={title}
-        logo={titleLogo(client, media)}
+        logo={titleLogo(client.media.artwork, media)}
         context={episodeContext(media)}
         meta={<ItemMeta media={media} />}
       />

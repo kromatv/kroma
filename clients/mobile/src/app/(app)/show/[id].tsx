@@ -28,9 +28,9 @@ import { routeParam } from '#mobile/lib/nav';
 import { usePlay } from '#mobile/lib/play.hook';
 import { useClient } from '#mobile/lib/session';
 import { spacing, type } from '#mobile/lib/theme';
+import { titleLogo } from '#mobile/lib/title-logo';
 
 const FIRST_SEASON = { number: 1 };
-const LOGO_W = 720;
 
 export default function ShowRoute() {
   const id = routeParam(useLocalSearchParams<{ id?: string }>().id);
@@ -108,7 +108,7 @@ function ShowDetail({ id }: Readonly<{ id: ShowId }>) {
         art={backdrop}
         seed={show.id}
         title={title}
-        logo={client.media.artwork.resolve(show.metadata?.logoUrl, LOGO_W)}
+        logo={titleLogo(client.media.artwork, show)}
         meta={
           <HeroMeta
             facts={[show.year, t('content.seasonCount', { count: show.seasonCount })]}
