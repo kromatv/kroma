@@ -57,19 +57,23 @@ export function UpcomingEntryMeta({ entry, tag }: Readonly<{ entry: CalendarEntr
   );
 }
 
-/** The day an entry airs and how far off it is, in the accent within a week. */
+/** The day an entry airs and, where the engine can say it, how far off it is,
+ *  in the accent within a week. */
 export function UpcomingAirDate({ airDate }: Readonly<{ airDate: string }>) {
   const locale = useLocale();
   const days = daysFromToday(airDate);
   const tone = days >= 0 && days <= IMMINENT_DAYS ? SOON : LATER;
+  const when = relativeAirDate(airDate, locale);
   return (
     <Box align="flex-end" shrink={0}>
       <Text variant="label" color={tone.day}>
         {shortDayLabel(airDate, locale)}
       </Text>
-      <Text variant="meta" color={tone.when}>
-        {sentenceCase(relativeAirDate(airDate, locale), locale)}
-      </Text>
+      {when ? (
+        <Text variant="meta" color={tone.when}>
+          {sentenceCase(when, locale)}
+        </Text>
+      ) : null}
     </Box>
   );
 }

@@ -4,6 +4,7 @@
 // tests are deterministic.
 
 import { intlLocale } from '@kromatv/i18n';
+import { relativeTimeFormat } from './relative-time';
 
 // `new Date('2025-09-16')` is UTC midnight, which renders as the 15th anywhere
 // west of Greenwich. A calendar date has no time zone, so it is read field by
@@ -24,17 +25,18 @@ export function daysFromToday(airDate: string, now: Date = new Date()): number {
 
 /** Locale-aware relative air date that scales the unit (days → months → years),
  * like Sonarr's "2 months ago" / "in 3 months", for past AND future dates.
- * Empty for an undated value. */
+ * Empty for an undated value, and on an engine with no relative-time
+ * formatter. */
 export function relativeAirDate(
   airDate: string | null,
   locale: string,
   now: Date = new Date(),
 ): string {
-  if (!airDate) {
+  const rtf = relativeTimeFormat(locale, { numeric: 'auto' });
+  if (!airDate || !rtf) {
     return '';
   }
   const days = daysFromToday(airDate, now);
-  const rtf = new Intl.RelativeTimeFormat(intlLocale(locale), { numeric: 'auto' });
   if (Math.abs(days) < 31) {
     return rtf.format(days, 'day');
   }

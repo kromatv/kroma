@@ -9,7 +9,10 @@ import { answeringClient, ConsoleStage } from '#admin/console.fixture';
 import { ConsoleModalHosts } from '#admin/console-provider.component';
 import { JobsScreen } from '#admin/jobs.component';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const inputHost = createInputTestHost();
 
@@ -142,6 +145,13 @@ describe('the background jobs of a server', () => {
     expect(screen.getByText('Succeeded')).toBeTruthy();
     expect(screen.getByText('Manual')).toBeTruthy();
     expect(screen.queryByText('Media probing')).toBeNull();
+  });
+
+  it('dates the next run on an engine with no relative-time formatter, as on a phone', async () => {
+    vi.stubGlobal('Intl', { DateTimeFormat: Intl.DateTimeFormat, NumberFormat: Intl.NumberFormat });
+    tasks({ jobs: [SCAN] });
+
+    expect(await screen.findByText(/^Next [A-Z][a-z]{2} \d{1,2}, \d{2}:\d{2}/)).toBeTruthy();
   });
 
   it('says so when the server has no job to show', async () => {

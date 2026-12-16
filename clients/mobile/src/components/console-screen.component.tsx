@@ -12,6 +12,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { type ComponentType, type ReactNode, useState } from 'react';
 import { RefreshControl, ScrollView } from 'react-native';
+import { ConsoleFailure } from '#mobile/components/console-failure.component';
 import { Screen } from '#mobile/components/ui';
 import { type ConsoleLayout, useConsoleLayout } from '#mobile/lib/console-layout';
 import { useT } from '#mobile/lib/i18n';
@@ -81,7 +82,7 @@ export function ConsoleScreen({
           />
         }
       >
-        {children}
+        <ConsoleFailure>{children}</ConsoleFailure>
       </ScrollView>
     </Screen>
   );

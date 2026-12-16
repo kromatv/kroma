@@ -5,14 +5,17 @@ import type { LibraryTitle } from '@kromatv/client/monitoring';
 import type { CalendarEntry } from '@kromatv/client/requests';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AdminTarget } from '#admin/admin-platform';
 import { answeringClient, ConsoleStage } from '#admin/console.fixture';
 import { LibraryHubScreen } from '#admin/library-hub.component';
 import type { LibrarySearch } from '#admin/library-search';
 import { mediaRequest, ONE_PENDING } from '#admin/requests.fixture';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const inputHost = createInputTestHost();
 
@@ -218,6 +221,14 @@ describe('what is due to land', () => {
     expect(screen.getByText('grabbed')).toBeTruthy();
     expect(screen.getByText('Movie')).toBeTruthy();
     expect(screen.queryByText('Severance')).toBeNull();
+  });
+
+  it('dates each row on an engine with no relative-time formatter, as on a phone', async () => {
+    vi.stubGlobal('Intl', { DateTimeFormat: Intl.DateTimeFormat, NumberFormat: Intl.NumberFormat });
+    hub({ search: { tab: 'upcoming', view: 'all' }, calendar: [airing({ airDate: inDays(3) })] });
+
+    expect(await screen.findByText('Shogun')).toBeTruthy();
+    expect(screen.queryByText('In 3 days')).toBeNull();
   });
 
   it('links each row to the title it names', async () => {
