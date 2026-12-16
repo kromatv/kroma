@@ -1,3 +1,4 @@
+import { GENRE_GAP, genreCellMin } from '@kromatv/app';
 import type { MediaCard, Show } from '@kromatv/client/media';
 import { type GenreCount, genreColors, genreLabel, genreSegment, genreTint } from '@kromatv/core';
 import {
@@ -12,11 +13,6 @@ import { useRouter } from 'expo-router';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters, usePageWidth } from '#mobile/lib/layout';
 import { useClient } from '#mobile/lib/session';
-
-const GAP = 12;
-const CELL_SHARE = 0.22;
-const CELL_MIN = 160;
-const CELL_MAX = 304;
 
 interface GenreTileProps {
   genre: GenreCount;
@@ -53,10 +49,10 @@ export function GenreTiles({
   const width = usePageWidth();
   const gutters = useGutters();
   const room = width - gutters.left - gutters.right;
-  const min = Math.round(Math.min(Math.max(width * CELL_SHARE, CELL_MIN), CELL_MAX));
-  const cellW = cellWidth(room, columnsFor(room, min, GAP), GAP);
+  const min = genreCellMin(width);
+  const cellW = cellWidth(room, columnsFor(room, min, GENRE_GAP), GENRE_GAP);
   return (
-    <Grid min={min} gap={GAP} width={room}>
+    <Grid min={min} gap={GENRE_GAP} width={room}>
       {genres.map((genre) => (
         <GenreTile
           key={genre.slug}

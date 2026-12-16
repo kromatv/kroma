@@ -84,7 +84,11 @@ export function GenreTile({ genre, count, backdrop }: Readonly<GenreTileProps>) 
               end={{ base: 16, md: 20 }}
               bottom={{ base: 14, md: 16 }}
             >
-              <Box row align="center" gap={8}>
+              <Box
+                row={{ base: false, md: true }}
+                align={{ base: 'flex-start', md: 'center' }}
+                gap={{ base: 4, md: 8 }}
+              >
                 {icon ? <Icon name={icon} size={18} color="white" /> : null}
                 <Text variant="cardTitle" color="white">
                   {label}
