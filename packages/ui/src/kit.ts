@@ -110,7 +110,7 @@ export { type LineKeys, useDirection, useLineGradient, useLineKeys } from './lib
 export { useFocusNav } from './lib/focus-nav.hook';
 export type { FocusDirection, FocusOwner } from './lib/focus-platform';
 export { usePlatformFocus } from './lib/focus-platform';
-export { useHardwareKeys } from './lib/focus-remote';
+export { useHardwareKeys } from './lib/focus-remote.hook';
 export type { FocusScopeProps, ScreenScopeProps } from './lib/focus-scope.component';
 export { FocusColumn, FocusRegion, FocusScope } from './lib/focus-scope.component';
 export type { FocusScrollProps } from './lib/focus-scroll.component';

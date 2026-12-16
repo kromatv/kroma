@@ -15,7 +15,7 @@ import { NavigatorRoot, NavigatorView } from '@kromatv/spatial-nav/react';
 import type { ReactNode } from 'react';
 import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { style } from '#ui/core';
-import { useRemoteHostProps } from './focus-remote';
+import { useRemoteHostProps } from './focus-remote.hook';
 import { FocusShield } from './focus-shield.component';
 import { flat } from './nav-style';
 import { NativeFocusProvider, useNativeFocusHost } from './native-focus';

@@ -2,7 +2,7 @@ import { CastProvider } from '@kromatv/ui';
 import { Box, useSidebar } from '@kromatv/ui/kit';
 import { createFileRoute, Outlet } from '@tanstack/react-router';
 import { CatalogModalHosts } from '#web/features/catalog/modal-hosts.component';
-import { AppSidebar, MobileTopbar } from '#web/features/catalog/sidebar.component';
+import { AppSidebar, MobileTopbar } from '#web/app/sidebar.component';
 import { useNotificationStream } from '#web/features/notifications/use-notifications';
 import { CastBar } from '#web/features/playback/cast/cast-bar.component';
 import { ResumeSetup } from '#web/features/setup/resume-setup.component';

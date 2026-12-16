@@ -7,7 +7,7 @@ vi.mock('#web/shared/lib/api', async (importOriginal) => ({
   isAuthed: () => H.authed,
 }));
 
-vi.mock('#web/features/catalog/sidebar.component', () => ({
+vi.mock('#web/app/sidebar.component', () => ({
   AppSidebar: () => null,
   MobileTopbar: () => null,
 }));

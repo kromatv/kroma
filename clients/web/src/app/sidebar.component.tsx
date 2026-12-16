@@ -14,14 +14,11 @@ import {
 } from '@kromatv/ui/kit';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { ServerUpdateIndicator, ServerUpdateNotice } from '#web/app/server-update-notice.component';
+import { UserChip } from '#web/app/sidebar-account.component';
+import { SidebarVersion } from '#web/app/sidebar-version.component';
+import { WhatsNewLink } from '#web/app/whats-new-link.component';
 import { CATALOG_NAV } from '#web/features/catalog/catalog-nav';
-import {
-  ServerUpdateIndicator,
-  ServerUpdateNotice,
-} from '#web/features/catalog/server-update-notice.component';
-import { UserChip } from '#web/features/catalog/sidebar-account.component';
-import { SidebarVersion } from '#web/features/catalog/sidebar-version.component';
-import { WhatsNewLink } from '#web/features/catalog/whats-new-link.component';
 import { useModuleNav } from '#web/modules/module-host-provider.component';
 import { useAuth } from '#web/shared/lib/auth';
 import { useSidebarOpen } from '#web/shared/lib/sidebar-open.hook';

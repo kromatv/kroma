@@ -2,7 +2,7 @@ import type { SubjectId } from '@kromatv/client/media';
 import type { Reaction } from '@kromatv/client/playback';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, type ReactNode, useContext, useMemo } from 'react';
-import type { WebRuntime } from '#web/shared/lib/api';
+import type { WebRuntime } from '#web/shared/lib/create-web-runtime';
 import { useAuth } from '#web/shared/lib/auth';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';
 

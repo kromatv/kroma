@@ -1,5 +1,4 @@
 import { useFocusServices } from './focus-services-context';
-import type { RemoteTransportOptions } from './remote-transport-types';
 /// <reference path="types/react-native-tv.d.ts" />
 // Feeds the TV remote into the spatial navigator, which reacts only to a posted
 // stream of directions.
@@ -18,7 +17,6 @@ import {
 } from 'react-native';
 import type { RemoteKey } from '#ui/lib/remote-keys';
 import { useInputGate } from './input-gate';
-import type { PerfSampler } from './perf';
 import { usePerfSampler } from './perf-provider.component';
 import { isRemoteKeyUp } from './tv-remote';
 
@@ -42,65 +40,12 @@ const HELD: Record<string, Direction> = {
   longRight: Directions.RIGHT,
 };
 const REPEAT_MS = 150;
-const HELD_OK_MS = 2000;
 
 const RELEASE = Directions.RELEASE;
 const HOLD = Directions.HOLD;
 const TAP: readonly Direction[] = [Directions.ENTER, RELEASE];
 const NONE: readonly Direction[] = [];
 const IS_ANDROID = Platform.OS === 'android';
-
-type Transport = 'events' | 'host';
-export function createRemoteTransport({ enabled }: RemoteTransportOptions) {
-  const handlers = new Set<(direction: Direction) => void>();
-  const typists = new Set<(key: string) => void>();
-  const remoteKeys = new Set<(key: RemoteKey) => void>();
-  let owner: Transport | null = null;
-  let okDownAt: number | null = null;
-  return {
-    enabled,
-    typists,
-    remoteKeys,
-    /** Whether this OK key-down is the auto-repeat of one still held. Android
-     *  repeats a held key as more key-downs that say nothing of being repeats,
-     *  and sends them to whichever screen holds the focus by then, so the
-     *  memory is the transport's. A hold whose key-up never came stops counting
-     *  once the repeats have been silent for {@link HELD_OK_MS}. */
-    okRepeats(): boolean {
-      const now = Date.now();
-      const held = okDownAt !== null && now - okDownAt < HELD_OK_MS;
-      okDownAt = now;
-      return held;
-    },
-    okReleased() {
-      okDownAt = null;
-    },
-    subscribe(handle: (direction: Direction) => void) {
-      if (!enabled) {
-        return () => {};
-      }
-      handlers.add(handle);
-      return () => {
-        handlers.delete(handle);
-      };
-    },
-    stepRing(direction: Direction, from: Transport, perf?: PerfSampler | null) {
-      owner ??= from;
-      if (owner !== from) {
-        return;
-      }
-      perf?.markPress();
-      for (const handle of handlers) {
-        handle(direction);
-      }
-    },
-    postRemoteDirection(direction: Direction) {
-      for (const handle of handlers) {
-        handle(direction);
-      }
-    },
-  };
-}
 
 // Resolved at module scope so the hook count never changes between builds.
 const HAS_TV_EVENTS = typeof useTVEventHandler === 'function';

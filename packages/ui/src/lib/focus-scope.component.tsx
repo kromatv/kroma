@@ -20,7 +20,7 @@ import {
   usePlatformFocusHost,
 } from './focus-platform';
 import { FocusPresenceProvider, useInsideFocusScope } from './focus-presence';
-import { useRemoteBridge } from './focus-remote';
+import { useRemoteBridge } from './focus-remote.hook';
 import { FocusRoot } from './focus-root.component';
 import { flat } from './nav-style';
 

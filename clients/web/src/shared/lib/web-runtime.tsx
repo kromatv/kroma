@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useContext } from 'react';
-import type { WebRuntime } from './api';
+import type { WebRuntime } from './create-web-runtime';
 
 const Context = createContext<WebRuntime | null>(null);
 export function WebRuntimeProvider({

@@ -14,7 +14,7 @@ import {
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { useConnection } from '#tv/app/providers/connection';
-import { useCastControllerStore, useCastControllers } from '#tv/features/cast/controllers';
+import { useCastControllerStore, useCastControllers } from '#tv/shared/cast/controllers';
 
 export function CastRemotes() {
   const s = useStyles(sDefinition);

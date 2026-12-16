@@ -36,7 +36,7 @@ interface RemoteConfig {
 
 const nav = vi.hoisted(() => ({ config: null as RemoteConfig | null }));
 
-type Remote = typeof import('./focus-remote');
+type Remote = typeof import('./focus-remote.hook');
 type GateModule = typeof import('./input-gate');
 type InputGate = ReturnType<GateModule['createInputGate']>;
 let gateModule: GateModule;
@@ -70,7 +70,7 @@ async function load(
   nav.config = null;
   vi.resetModules();
 
-  const remote: Remote = await import('./focus-remote');
+  const remote: Remote = await import('./focus-remote.hook');
   gateModule = await import('./input-gate');
   const gate = gateModule.createInputGate();
   gateState = gate;
