@@ -1,9 +1,9 @@
 import type { ContinueItem } from '@kromatv/client/media';
+import { useRequiredContext } from '@kromatv/ui/kit';
 import {
   createContext,
   type ReactNode,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -70,9 +70,5 @@ export function ContinueProvider({ children }: Readonly<{ children: ReactNode }>
 }
 
 export function useContinue(): Continue {
-  const c = useContext(ContinueCtx);
-  if (!c) {
-    throw new Error('useContinue() must be used inside <ContinueProvider>');
-  }
-  return c;
+  return useRequiredContext(ContinueCtx, 'useContinue() must be used inside <ContinueProvider>');
 }

@@ -1,7 +1,7 @@
-import { useContext } from 'react';
 import type { CropTransform, PixelSize } from '#ui/lib/crop-geometry';
 import type { CropOutput } from '#ui/lib/crop-image-types';
 import { partContext } from '#ui/lib/part-context';
+import { useRequiredContext } from '#ui/lib/required-context.hook';
 
 /** A rectangle, or the largest circle in it with the rest dimmed. */
 type CropperShape = 'rect' | 'circle';
@@ -37,11 +37,7 @@ const [CropperContext, useCropperPart] = partContext<CropperState>('Cropper.Root
  * Throws outside one.
  */
 function useCropper(): CropperState {
-  const state = useContext(CropperContext);
-  if (!state) {
-    throw new Error('useCropper() must be used inside <Cropper.Root>');
-  }
-  return state;
+  return useRequiredContext(CropperContext, 'useCropper() must be used inside <Cropper.Root>');
 }
 
 export type { CropperShape, CropperState };

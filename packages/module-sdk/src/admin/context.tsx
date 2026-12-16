@@ -8,7 +8,8 @@
 import type { KromaClient } from '@kromatv/client';
 import type { User } from '@kromatv/client/accounts';
 import type { ModuleMount } from '@kromatv/client/modules';
-import { createContext, type ReactNode, useContext } from 'react';
+import { useRequiredContext } from '@kromatv/ui/kit';
+import { createContext, type ReactNode } from 'react';
 
 export interface AdminHostValue {
   client: KromaClient;
@@ -37,11 +38,8 @@ export function AdminHostProvider({
 /** The host-provided client / user / apiBase. Throws if used outside the
  *  provider (which the admin shell always mounts). */
 export function useAdminHost(): AdminHostValue {
-  const ctx = useContext(AdminHostContext);
-  if (!ctx) {
-    throw new Error(
-      'useAdminHost must be used within <AdminHostProvider> (the admin shell mounts it)',
-    );
-  }
-  return ctx;
+  return useRequiredContext(
+    AdminHostContext,
+    'useAdminHost must be used within <AdminHostProvider> (the admin shell mounts it)',
+  );
 }

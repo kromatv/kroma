@@ -3,14 +3,8 @@ import type { MediaItem } from '@kromatv/client/media';
 import { audioTrackLabel, langName } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import type { PlayerController } from '@kromatv/ui';
-import {
-  createContext,
-  createElement,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useState,
-} from 'react';
+import { useRequiredContext } from '@kromatv/ui/kit';
+import { createContext, createElement, type ReactNode, useEffect, useState } from 'react';
 import { createPlayheadClock } from './playhead-clock';
 
 export type CastPlaybackReport = NonNullable<CastAnnounceBody['playback']>;
@@ -183,11 +177,7 @@ export function CastPlaybackProvider({ children }: { children: ReactNode }) {
   return createElement(Context.Provider, { value: bridge }, children);
 }
 export function useCastBridge(): CastBridge {
-  const bridge = useContext(Context);
-  if (!bridge) {
-    throw new Error('Cast playback requires CastPlaybackProvider');
-  }
-  return bridge;
+  return useRequiredContext(Context, 'Cast playback requires CastPlaybackProvider');
 }
 
 /** Publish the running player to the cast receiver, and apply a position a

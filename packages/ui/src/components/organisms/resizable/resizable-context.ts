@@ -4,9 +4,10 @@
 // the group is handed to it explicitly, one provider per child: a panel is told
 // its index and a handle the seam it sits on. See DESIGN.md §2.
 
-import { createContext, useContext } from 'react';
+import { createContext } from 'react';
 import type { GroupOrientation } from '#ui/lib/group-shape';
 import { partContext } from '#ui/lib/part-context';
+import { useRequiredContext } from '#ui/lib/required-context.hook';
 import type { PanelLimit, PanelSpec } from './resizable-layout';
 
 /** Why a layout changed, handed to `onLayoutChange` beside the layout itself. */
@@ -47,19 +48,17 @@ const PanelIndexContext = createContext<number | null>(null);
 const SeamIndexContext = createContext<number | null>(null);
 
 function usePanelIndex(): number {
-  const at = useContext(PanelIndexContext);
-  if (at === null) {
-    throw new Error('<Resizable.Panel> must be a direct child of <Resizable.Root>');
-  }
-  return at;
+  return useRequiredContext(
+    PanelIndexContext,
+    '<Resizable.Panel> must be a direct child of <Resizable.Root>',
+  );
 }
 
 function useSeamIndex(): number {
-  const at = useContext(SeamIndexContext);
-  if (at === null) {
-    throw new Error('<Resizable.Handle> must be a direct child of <Resizable.Root>');
-  }
-  return at;
+  return useRequiredContext(
+    SeamIndexContext,
+    '<Resizable.Handle> must be a direct child of <Resizable.Root>',
+  );
 }
 
 export type { ResizableGroupState, ResizableLayoutDetails };

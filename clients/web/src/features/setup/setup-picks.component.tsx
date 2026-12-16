@@ -1,4 +1,5 @@
-import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
+import { useRequiredContext } from '@kromatv/ui/kit';
+import { createContext, type ReactNode, useMemo, useState } from 'react';
 
 interface Picks {
   /** The modules the owner selected and the server does not hold yet. */
@@ -44,9 +45,5 @@ export function SetupPicks({ children }: Readonly<{ children: ReactNode }>) {
 
 /** What the owner selected in this setup. */
 export function useSetupPicks(): Picks {
-  const picks = useContext(Context);
-  if (!picks) {
-    throw new Error('useSetupPicks needs a <SetupPicks> above it');
-  }
-  return picks;
+  return useRequiredContext(Context, 'useSetupPicks needs a <SetupPicks> above it');
 }
