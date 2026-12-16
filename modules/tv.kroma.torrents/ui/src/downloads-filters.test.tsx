@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import { AdminHostProvider, ModuleScope } from '@kromatv/module-sdk';
-import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
+import { createInputTestHost, onScreen, rowHolding, windowWidth } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DownloadFilters } from './downloads-filters.component';
 import type { DownloadQuery, DownloadStatsView } from './schemas';
 
@@ -12,6 +12,7 @@ const inputHost = createInputTestHost();
 afterEach(() => {
   cleanup();
   inputHost.clearPressGuard();
+  windowWidth(0);
 });
 
 const STATS: DownloadStatsView = {
@@ -53,6 +54,10 @@ function openStatus(): void {
 }
 
 describe('the downloads filter bar', () => {
+  beforeEach(() => {
+    windowWidth(1200);
+  });
+
   it('asks for a status beside the ones already asked for', () => {
     const asked = bar({ page: 3, status: 'active' });
 
@@ -69,5 +74,46 @@ describe('the downloads filter bar', () => {
     fireEvent.click(screen.getAllByRole('option')[0] as HTMLElement);
 
     expect(asked).toEqual([{ page: 1, status: undefined }]);
+  });
+});
+
+describe('the downloads filter bar on a phone', () => {
+  beforeEach(() => {
+    windowWidth(390);
+  });
+
+  it('keeps the search beside one button for the filters', () => {
+    bar({ page: 1 });
+
+    const search = screen.getByText('downloads.searchPlaceholder');
+
+    expect(rowHolding(search, 'downloads.filters')).not.toBeNull();
+    expect(screen.queryAllByRole('combobox')).toHaveLength(0);
+  });
+
+  it('counts the filters in use on its button', () => {
+    bar({ page: 1, status: 'active', kind: 'movie' });
+
+    expect(screen.getByLabelText('downloads.filtersOn')).toBeTruthy();
+  });
+
+  it('opens the filters in a sheet, each under its name', async () => {
+    bar({ page: 1 });
+
+    fireEvent.click(screen.getByLabelText('downloads.filters'));
+    inputHost.clearPressGuard();
+
+    expect(await screen.findAllByRole('combobox')).toHaveLength(2);
+    expect(screen.getAllByText('downloads.filterKind').length).toBeGreaterThan(0);
+  });
+
+  it('clears the filters from the sheet and keeps the search', async () => {
+    const asked = bar({ page: 2, status: 'active', q: 'dune' });
+
+    fireEvent.click(screen.getByLabelText('downloads.filtersOn'));
+    inputHost.clearPressGuard();
+    fireEvent.click(await screen.findByLabelText('downloads.clearFilters'));
+
+    expect(asked).toEqual([{ page: 1, q: 'dune' }]);
   });
 });

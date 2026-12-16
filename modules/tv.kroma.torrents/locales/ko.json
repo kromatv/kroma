@@ -43,6 +43,8 @@
   "downloads.filterClient": "엔진",
   "downloads.filterKind": "종류",
   "downloads.filterStatus": "상태",
+  "downloads.filters": "필터",
+  "downloads.filtersOn": "필터({amount})",
   "downloads.group.active": "진행 중",
   "downloads.group.all": "전체",
   "downloads.group.done": "완료",

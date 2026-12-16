@@ -40,7 +40,7 @@
     {
       "point": "tv.kroma.indexer/engine",
       "id": "builtin",
-      "label": "indexers.builtin",
+      "label": "indexers.builtinKind",
       "flow": "definition"
     },
     {

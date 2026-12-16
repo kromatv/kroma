@@ -51,6 +51,8 @@
   "downloads.filterClient": "Mecanismo",
   "downloads.filterKind": "Tipo",
   "downloads.filterStatus": "Status",
+  "downloads.filters": "Filtros",
+  "downloads.filtersOn": "Filtros ({amount})",
   "downloads.group.active": "Ativos",
   "downloads.group.all": "Todos",
   "downloads.group.done": "Concluídos",

@@ -86,7 +86,7 @@
   "vpnBandwidth.otherClient": "Otro cliente",
   "vpnBandwidth.outsideTunnel": "Fuera del túnel",
   "vpnBandwidth.sealed": "El puente ha aguantado todo el periodo, así que todos los bytes de abajo han pasado por el túnel.",
-  "vpnBandwidth.throughTunnel": "{total} por el túnel",
+  "vpnBandwidth.throughTunnel": "Por el túnel en este periodo: {total}",
   "vpnBandwidth.title": "Ancho de banda del túnel",
   "vpnBandwidth.up": "Subido",
   "vpnBandwidth.window": "Periodo"
