@@ -91,6 +91,8 @@
   "admin.films": "Phim lẻ",
   "admin.firstFolder": "Thư mục đầu tiên",
   "admin.hintMore": "Xem thêm",
+  "admin.librariesEmpty": "Chưa có thư viện nào",
+  "admin.librariesEmptyHint": "Thêm một thư viện để bắt đầu quét.",
   "admin.librarySaveFailed": "Không thể lưu thư viện này. Hãy thử lại.",
   "admin.groupAcquisition": "Thu thập nội dung",
   "admin.groupMaintenance": "Bảo trì",

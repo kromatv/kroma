@@ -91,6 +91,8 @@
   "admin.films": "电影",
   "admin.firstFolder": "第一个文件夹",
   "admin.hintMore": "展开全文",
+  "admin.librariesEmpty": "还没有媒体库",
+  "admin.librariesEmptyHint": "添加一个即可开始扫描。",
   "admin.librarySaveFailed": "无法保存此媒体库。请重试。",
   "admin.groupAcquisition": "内容获取",
   "admin.groupMaintenance": "维护",

@@ -7,7 +7,6 @@ import {
   Button,
   Callout,
   Divider,
-  EmptyState,
   Focusable,
   Icon,
   Img,
@@ -27,6 +26,7 @@ import { FollowToggle } from '#admin/monitoring-follow-toggle.component';
 import { seasonFollow } from '#admin/monitoring-model';
 import { type EpisodeUnit, useSeasonLedger } from '#admin/use-monitoring';
 import { useSeasonName } from '#admin/use-season-name.hook';
+import { EmptyNote } from '#admin/empty-note.component';
 
 const POSTER_W = 36;
 const POSTER_H = 54;
@@ -174,12 +174,9 @@ function SeasonFailed({ onRetry }: Readonly<{ onRetry: () => void }>) {
 }
 
 function NotListedYet() {
-  const t = useT();
   return (
     <Box px={ROW_PX} py={18}>
-      <EmptyState.Root size="sm" icon="calendar-time">
-        <EmptyState.Title>{t('monitoring.seasonNotListed')}</EmptyState.Title>
-      </EmptyState.Root>
+      <EmptyNote icon="calendar-time" title="monitoring.seasonNotListed" />
     </Box>
   );
 }

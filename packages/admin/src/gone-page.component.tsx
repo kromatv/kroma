@@ -1,7 +1,8 @@
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { Button, EmptyState, type IconName, PageHeader } from '@kromatv/ui/kit';
+import { Button, type IconName, PageHeader } from '@kromatv/ui/kit';
 import { AdminLink, type AdminTarget } from '#admin/admin-platform';
+import { EmptyNote } from '#admin/empty-note.component';
 
 interface GonePageProps {
   title: MessageKey;
@@ -20,14 +21,11 @@ export function GonePage({ title, icon, message, back, backLabel }: Readonly<Gon
       <PageHeader.Root>
         <PageHeader.Title>{t(title)}</PageHeader.Title>
       </PageHeader.Root>
-      <EmptyState.Root layout="fill" icon={icon}>
-        <EmptyState.Title>{t(message)}</EmptyState.Title>
-        <EmptyState.Actions>
-          <AdminLink {...back}>
-            <Button variant="glass" size="sm" icon="chevron-left" label={t(backLabel)} />
-          </AdminLink>
-        </EmptyState.Actions>
-      </EmptyState.Root>
+      <EmptyNote size="md" layout="fill" icon={icon} title={message}>
+        <AdminLink {...back}>
+          <Button variant="glass" size="sm" icon="chevron-left" label={t(backLabel)} />
+        </AdminLink>
+      </EmptyNote>
     </>
   );
 }

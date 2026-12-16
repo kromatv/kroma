@@ -91,6 +91,8 @@
   "admin.films": "الأفلام",
   "admin.firstFolder": "المجلد الأول",
   "admin.hintMore": "اقرأ المزيد",
+  "admin.librariesEmpty": "لا توجد مكتبات بعد",
+  "admin.librariesEmptyHint": "أضف مكتبة لبدء الفحص.",
   "admin.librarySaveFailed": "تعذّر حفظ هذه المكتبة. أعد المحاولة.",
   "admin.groupAcquisition": "الاقتناء",
   "admin.groupMaintenance": "الصيانة",

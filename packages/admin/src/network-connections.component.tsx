@@ -3,7 +3,7 @@ import { useDebouncedValue } from '@kromatv/core/react';
 import type { MessageKey } from '@kromatv/i18n';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { EmptyState, Pagination, Row, TableSkeleton } from '@kromatv/ui/kit';
+import { Pagination, Row, TableSkeleton } from '@kromatv/ui/kit';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useCallerName } from '#admin/network-callers.hook';
@@ -23,6 +23,7 @@ import {
   purposeChoices,
 } from '#admin/network-flows';
 import { NetworkLoadFailed } from '#admin/network-load-failed.component';
+import { EmptyNote } from '#admin/empty-note.component';
 
 const FLOW_POLL_MS = 3000;
 const HOST_SEARCH_DEBOUNCE_MS = 250;
@@ -75,14 +76,8 @@ function useFlowRules() {
 }
 
 function FlowsEmpty({ filtered }: Readonly<{ filtered: boolean }>) {
-  const t = useT();
   const words = filtered ? NO_MATCH : NOTHING_YET;
-  return (
-    <EmptyState.Root icon="world">
-      <EmptyState.Title>{t(words.title)}</EmptyState.Title>
-      <EmptyState.Hint>{t(words.hint)}</EmptyState.Hint>
-    </EmptyState.Root>
-  );
+  return <EmptyNote icon="world" title={words.title} hint={words.hint} />;
 }
 
 interface FlowJournalProps {

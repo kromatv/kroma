@@ -194,7 +194,7 @@ function NoneInstalled() {
 export function NoMatch({ query }: Readonly<{ query: string }>) {
   const t = useT();
   return (
-    <EmptyState.Root icon="search">
+    <EmptyState.Root size="sm" icon="search">
       <EmptyState.Title>{t('admin.modulesEmptySearch', { query: query.trim() })}</EmptyState.Title>
     </EmptyState.Root>
   );

@@ -91,6 +91,8 @@
   "admin.films": "Películas",
   "admin.firstFolder": "Primera carpeta",
   "admin.hintMore": "Leer más",
+  "admin.librariesEmpty": "Todavía no hay bibliotecas",
+  "admin.librariesEmptyHint": "Añade una para iniciar un escaneo.",
   "admin.librarySaveFailed": "No se ha podido guardar esta biblioteca. Vuelve a intentarlo.",
   "admin.groupAcquisition": "Adquisición",
   "admin.groupMaintenance": "Mantenimiento",

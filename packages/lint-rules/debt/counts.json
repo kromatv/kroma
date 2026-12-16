@@ -855,7 +855,6 @@
     "packages/admin/src/module-permissions-consent.component.tsx": 2,
     "packages/admin/src/module-permissions-sheet.component.tsx": 2,
     "packages/admin/src/module-permissions-sources.ts": 1,
-    "packages/admin/src/module-points-list.component.tsx": 1,
     "packages/admin/src/module-registry-rows.component.tsx": 2,
     "packages/admin/src/module-store.component.tsx": 1,
     "packages/admin/src/module-updates.component.tsx": 2,
