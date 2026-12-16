@@ -229,8 +229,9 @@
     "apps/www/src/paraglide",
     "**/*.template.html",
     "clients/synology",
-    "server",
-    "!apps/lingua/src/server",
+    "/server",
+    "modules/*/server",
+    "packages/cli/templates/server",
     "apps/www/src/styles.css",
     "clients/mobile/google-services.json"
   ],
