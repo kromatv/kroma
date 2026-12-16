@@ -43,6 +43,8 @@
   "downloads.filterClient": "引擎",
   "downloads.filterKind": "类型",
   "downloads.filterStatus": "状态",
+  "downloads.filters": "筛选",
+  "downloads.filtersOn": "筛选（{amount}）",
   "downloads.group.active": "进行中",
   "downloads.group.all": "全部",
   "downloads.group.done": "已完成",

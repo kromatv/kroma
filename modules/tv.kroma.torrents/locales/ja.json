@@ -43,6 +43,8 @@
   "downloads.filterClient": "エンジン",
   "downloads.filterKind": "種類",
   "downloads.filterStatus": "状態",
+  "downloads.filters": "フィルター",
+  "downloads.filtersOn": "フィルター（{amount}）",
   "downloads.group.active": "進行中",
   "downloads.group.all": "すべて",
   "downloads.group.done": "完了",

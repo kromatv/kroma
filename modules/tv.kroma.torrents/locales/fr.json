@@ -47,6 +47,8 @@
   "downloads.filterClient": "Moteur",
   "downloads.filterKind": "Type",
   "downloads.filterStatus": "Statut",
+  "downloads.filters": "Filtres",
+  "downloads.filtersOn": "Filtres ({amount})",
   "downloads.group.active": "En cours",
   "downloads.group.all": "Tout",
   "downloads.group.done": "Terminés",

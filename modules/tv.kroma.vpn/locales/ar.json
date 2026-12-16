@@ -86,7 +86,7 @@
   "vpnBandwidth.otherClient": "عميل آخر",
   "vpnBandwidth.outsideTunnel": "خارج النفق",
   "vpnBandwidth.sealed": "ظلّ النفق قائمًا طوال الفترة، لذا مرّت كل البيانات أدناه عبره.",
-  "vpnBandwidth.throughTunnel": "عبر النفق: {total}",
+  "vpnBandwidth.throughTunnel": "عبر النفق خلال هذه الفترة: {total}",
   "vpnBandwidth.title": "حركة بيانات النفق",
   "vpnBandwidth.up": "الرفع",
   "vpnBandwidth.window": "الفترة"

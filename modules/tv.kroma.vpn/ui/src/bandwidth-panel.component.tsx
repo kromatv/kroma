@@ -1,5 +1,5 @@
 import { ModuleFailed, ModuleLoading, usePoll, useT } from '@kromatv/module-sdk';
-import { EmptyState, Row, Section, Select } from '@kromatv/ui/kit';
+import { EmptyState, Section, Select } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { useVpnApi } from './api.hook';
 import { BandwidthChart } from './bandwidth-chart.component';
@@ -47,22 +47,20 @@ export function VpnBandwidthSection() {
       <Section.Header>
         <Section.Title>{t('vpnBandwidth.title')}</Section.Title>
         <Section.Actions>
-          <Row gap={10}>
-            <Picker
-              label={t('vpnBandwidth.direction')}
-              value={direction}
-              options={DIRECTIONS}
-              labelFor={(one) => t(DIRECTION_LABEL[one])}
-              onChange={setDirection}
-            />
-            <Picker
-              label={t('vpnBandwidth.window')}
-              value={range}
-              options={RANGES}
-              labelFor={(one) => t(RANGE_LABEL[one])}
-              onChange={setRange}
-            />
-          </Row>
+          <Picker
+            label={t('vpnBandwidth.direction')}
+            value={direction}
+            options={DIRECTIONS}
+            labelFor={(one) => t(DIRECTION_LABEL[one])}
+            onChange={setDirection}
+          />
+          <Picker
+            label={t('vpnBandwidth.window')}
+            value={range}
+            options={RANGES}
+            labelFor={(one) => t(RANGE_LABEL[one])}
+            onChange={setRange}
+          />
         </Section.Actions>
       </Section.Header>
       <Body view={data} loading={loading} failed={failed} onRetry={reload} direction={direction} />
@@ -136,7 +134,7 @@ function Picker<V extends string>({
         }
       }}
     >
-      <Select.Trigger />
+      <Select.Trigger size="sm" />
       {options.map((one) => (
         <Select.Item key={one} value={one} label={labelFor(one)} />
       ))}

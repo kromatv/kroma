@@ -194,23 +194,23 @@ export default function NamingPage() {
       <Surface elevated border="border" pad="none" p={24} mt={24}>
         <Box gap={16}>
           {FIELDS.map((f) => (
-            <Row key={f.key} align="flex-end" gap={8}>
-              <Field.Root
-                label={t(f.labelKey)}
-                value={tpl[f.key]}
-                onValueChange={(v) => set(f.key, v)}
-                flex
-              >
-                <Field.Input textStyle={MONO} />
-              </Field.Root>
-              <Button
-                variant="glass"
-                size="sm"
-                icon="braces"
-                label={t('naming.tokens')}
-                onPress={() => openTokens(f.key)}
-              />
-            </Row>
+            <Field.Root
+              key={f.key}
+              label={t(f.labelKey)}
+              value={tpl[f.key]}
+              onValueChange={(v) => set(f.key, v)}
+            >
+              <Field.Input textStyle={MONO} />
+              <Field.Actions>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon="braces"
+                  label={t('naming.tokens')}
+                  onPress={() => openTokens(f.key)}
+                />
+              </Field.Actions>
+            </Field.Root>
           ))}
 
           <Box maxW={320}>
