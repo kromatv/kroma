@@ -1,0 +1,77 @@
+import type { NotificationDelivery } from '@kromatv/client/notifications';
+import { DELIVERY_STATUS_LABEL, DELIVERY_STATUS_TONE, sentenceCase } from '@kromatv/core';
+import { useFormat, useLocale, useT } from '@kromatv/ui';
+import { Badge, Box, ListRow, Row, Skeleton, Text } from '@kromatv/ui/kit';
+import { useState } from 'react';
+import { EmptyNote } from '#admin/shared/page/empty-note.component';
+
+interface DeliveryLogProps {
+  deliveries: NotificationDelivery[];
+  pending?: boolean;
+}
+
+const SHOWN_AT_FIRST = 8;
+
+/** What became of the pushes a server sent, one row per attempt: the account
+ *  settings show the reader's own devices, the console everyone's, each
+ *  naming whose device it was. */
+export function DeliveryLog({ deliveries, pending = false }: Readonly<DeliveryLogProps>) {
+  const t = useT();
+  const [all, setAll] = useState(false);
+
+  if (pending) {
+    return <Skeleton h={120} radius="sm" />;
+  }
+
+  if (deliveries.length === 0) {
+    return (
+      <EmptyNote
+        icon="bell-off"
+        title="notifications.deliveriesEmpty"
+        hint="notifications.deliveriesEmptyHint"
+      />
+    );
+  }
+
+  return (
+    <ListRow.Group size="md">
+      {(all ? deliveries : deliveries.slice(0, SHOWN_AT_FIRST)).map((delivery) => (
+        <DeliveryRow key={delivery.id} delivery={delivery} />
+      ))}
+      {!all && deliveries.length > SHOWN_AT_FIRST ? (
+        <ListRow.Root onPress={() => setAll(true)} chevron={false}>
+          <ListRow.Label>
+            {t('notifications.deliveriesShowAll', { count: deliveries.length })}
+          </ListRow.Label>
+        </ListRow.Root>
+      ) : null}
+    </ListRow.Group>
+  );
+}
+
+function DeliveryRow({ delivery }: Readonly<{ delivery: NotificationDelivery }>) {
+  const t = useT();
+  const format = useFormat();
+  const locale = useLocale();
+  const device = delivery.device || t('notifications.deliveryDevice');
+  const who = delivery.account?.username;
+
+  return (
+    <ListRow.Root>
+      <ListRow.Label>{who ? `${device} · ${who}` : device}</ListRow.Label>
+      {delivery.error ? <ListRow.Hint lines={2}>{delivery.error}</ListRow.Hint> : null}
+      <ListRow.Trailing>
+        <Row gap={10} align="center">
+          <Text variant="meta" color="textDim">
+            {sentenceCase(format.elapsed(delivery.createdAt), locale)}
+          </Text>
+          <Box w={88} align="flex-end">
+            <Badge tone={DELIVERY_STATUS_TONE[delivery.status]}>
+              {t(DELIVERY_STATUS_LABEL[delivery.status])}
+            </Badge>
+          </Box>
+        </Row>
+      </ListRow.Trailing>
+    </ListRow.Root>
+  );
+}

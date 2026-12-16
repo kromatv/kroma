@@ -1,0 +1,116 @@
+// @vitest-environment jsdom
+
+import { ItemId } from '@kromatv/client/media';
+import type { LiveTranscode, Transcodes } from '@kromatv/client/admin';
+import { I18nProvider } from '@kromatv/ui';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { TranscodingSection } from '#admin/features/dashboard/dashboard-transcoding.component';
+
+afterEach(cleanup);
+
+const LONG_TITLE =
+  'The Extraordinarily Long Theatrical Title That Never Fits On One Dashboard Line';
+
+const session = (fields: Partial<LiveTranscode> = {}): LiveTranscode => ({
+  id: 'tc-1',
+  itemId: ItemId.parse('it-1'),
+  audioTrack: 0,
+  video: 'h264-1080',
+  audio: 'aac',
+  transcodesVideo: true,
+  transcodesAudio: true,
+  accel: 'videotoolbox',
+  effort: 'realtime',
+  onTheCpu: false,
+  anchorSecs: 450,
+  startSecs: 442,
+  startedAt: 0,
+  speed: 1.8,
+  fps: 48,
+  frames: 1200,
+  dropped: 0,
+  outTimeMs: 456_000,
+  segments: 2,
+  bytes: 4_000_000,
+  running: true,
+  title: LONG_TITLE,
+  cpu: 12,
+  ...fields,
+});
+
+const APPLE_SILICON = { accel: 'videotoolbox', reason: 'Apple silicon', accelerated: true };
+
+const NO_DEVICE = { accel: 'software', reason: '', accelerated: false };
+
+function stageOn(hardware: Transcodes['hardware'], sessions: LiveTranscode[]) {
+  const data: Transcodes = {
+    hardware,
+    sessions,
+    encoding: sessions.length,
+    cacheBytes: 0,
+  };
+  render(
+    <I18nProvider locale="en">
+      <TranscodingSection data={data} />
+    </I18nProvider>,
+  );
+}
+
+function stage(...sessions: LiveTranscode[]) {
+  stageOn(APPLE_SILICON, sessions);
+}
+
+describe('a transcode session card', () => {
+  it('names the title it is cutting in full, leaving the line to clip it', () => {
+    stage(session());
+
+    expect(screen.getByText(LONG_TITLE)).toBeTruthy();
+  });
+
+  it('reads the stretch of film produced from the keyframe ffmpeg started on', () => {
+    stage(session());
+
+    expect(screen.getByText('7:22 to 7:36')).toBeTruthy();
+  });
+
+  it('starts the stretch at the seek point when the server does not say where ffmpeg started', () => {
+    stage(session({ startSecs: null }));
+
+    expect(screen.getByText('7:30 to 7:36')).toBeTruthy();
+  });
+
+  it('shows a dash until ffmpeg has reported a position', () => {
+    stage(session({ outTimeMs: 0 }));
+
+    expect(screen.getByText('-')).toBeTruthy();
+  });
+
+  it('shows a dash while the clock is still behind where ffmpeg started', () => {
+    stage(session({ outTimeMs: 441_000 }));
+
+    expect(screen.getByText('-')).toBeTruthy();
+  });
+});
+
+describe('the encoder the host settled on', () => {
+  it('names the processor rather than the software encoder id', () => {
+    stageOn(NO_DEVICE, []);
+
+    expect(screen.getByText('CPU')).toBeTruthy();
+    expect(screen.queryByText('software')).toBeNull();
+  });
+
+  it('writes a hardware encoder under its maker name', () => {
+    stage(session());
+
+    expect(screen.getAllByText('VideoToolbox')).toHaveLength(2);
+    expect(screen.queryByText('videotoolbox')).toBeNull();
+  });
+
+  it('says which tier the processor encodes at', () => {
+    stageOn(NO_DEVICE, [session({ accel: 'software', onTheCpu: true, effort: 'realtime' })]);
+
+    expect(screen.getByText('CPU · real-time')).toBeTruthy();
+  });
+});
