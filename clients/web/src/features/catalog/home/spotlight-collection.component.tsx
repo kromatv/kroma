@@ -2,9 +2,11 @@ import { sectionRows, WideRail } from '@kromatv/app';
 import { entryBackdrop, entryId, type HomeEntry, posterColors } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
+import type { StyleProp, ViewStyle } from 'react-native';
 import type { HomeSection } from '#web/features/catalog/home/entries';
 import {
   SpotlightBand,
+  useSpotlightBeside,
   useSpotlightInset,
 } from '#web/features/catalog/home/spotlight-band.component';
 import { useAuth } from '#web/shared/lib/providers/auth';
@@ -12,29 +14,24 @@ import { useAuth } from '#web/shared/lib/providers/auth';
 const BACKDROP_W = 1280;
 
 const sDefinition = styles({
-  layout: {
-    row: { base: false, lg: true },
-    align: { base: 'stretch', lg: 'center' },
-    gap: { base: 12, lg: 48 },
-  },
-  copy: { basis: { base: 'auto', lg: '30%' }, shrink: 0, maxW: { base: '100%', lg: 420 } },
-  rail: {
-    grow: { base: 0, lg: 1 },
-    basis: { base: 'auto', lg: 0 },
-    minW: 0,
-    marginEnd: 'calc(var(--gutter-web) * -1)',
-  },
+  stacked: { gap: 12 },
+  beside: { row: true, align: 'center', gap: 48 },
+  copyBeside: { basis: '30%', shrink: 0, minW: 260, maxW: 420 },
+  rail: { minW: 0, marginEnd: 'calc(var(--gutter-web) * -1)' },
+  railBeside: { grow: 1, basis: 0 },
   railInset: { me: { base: -20, lg: -40 } },
 });
 
-function CollectionCopy({ section }: Readonly<{ section: HomeSection }>) {
-  const s = useStyles(sDefinition);
+function CollectionCopy({
+  section,
+  style,
+}: Readonly<{ section: HomeSection; style: StyleProp<ViewStyle> }>) {
   const t = useT();
   const inset = useSpotlightInset();
   const count = section.items.length;
 
   return (
-    <Box style={s.copy}>
+    <Box style={style}>
       <Text variant="overline" color="accentText" mb={12}>
         {inset ? t('content.collectionOf', { count }) : t('content.spotlightCollection')}
       </Text>
@@ -61,6 +58,7 @@ export function SpotlightCollection({
   const s = useStyles(sDefinition);
   const { client } = useAuth();
   const inset = useSpotlightInset();
+  const beside = useSpotlightBeside();
   const fallback = `linear-gradient(158deg, ${posterColors(entryId(lead)).join(', ')})`;
 
   return (
@@ -68,10 +66,10 @@ export function SpotlightCollection({
       label={section.title}
       art={entryBackdrop(client, lead, BACKDROP_W)}
       fallback={fallback}
-      contentStyle={s.layout}
+      contentStyle={beside ? s.beside : s.stacked}
     >
-      <CollectionCopy section={section} />
-      <Box style={[s.rail, inset && s.railInset]}>
+      <CollectionCopy section={section} style={beside ? s.copyBeside : null} />
+      <Box style={[s.rail, beside && s.railBeside, inset && s.railInset]}>
         <WideRail entries={sectionRows(section)} />
       </Box>
     </SpotlightBand>

@@ -1,8 +1,12 @@
-import { Box, classes, styles, useStyles } from '@kromatv/ui/kit';
+import { usePageWidth } from '@kromatv/app';
+import { Box, classes, styles, useBreakpoint, useStyles } from '@kromatv/ui/kit';
 import { createContext, type ReactNode, useContext } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Image } from '#web/shared/ui';
+import { PAGE_GUTTER } from '#web/shared/ui/page/page';
 
+const INSET_X = { base: 20, md: 20, lg: 40, tv: 40 } as const;
+const BESIDE_ROOM = 760;
 const VEIL = 'color-mix(in srgb, var(--kroma-bg) 78%, transparent)';
 
 const sDefinition = styles({
@@ -27,7 +31,7 @@ const sDefinition = styles({
     ].join(' '),
   },
   inset: {
-    px: { base: 20, lg: 40 },
+    px: INSET_X,
     py: { base: 24, lg: 36 },
     radius: 'xl',
   },
@@ -46,6 +50,16 @@ export function SpotlightInset({ children }: Readonly<{ children: ReactNode }>) 
 /** Whether the spotlight being drawn sits inside the content box. */
 export function useSpotlightInset(): boolean {
   return useContext(Inset);
+}
+
+/** Whether the band has the room to set its words and its picture side by
+ * side rather than one above the other: the page's width less its gutters and
+ * the panel's own padding, so a wide window with the sidebar open can still
+ * stack them. */
+export function useSpotlightBeside(): boolean {
+  const step = useBreakpoint();
+  const panel = useSpotlightInset() ? 2 * INSET_X[step] : 0;
+  return usePageWidth() - 2 * PAGE_GUTTER[step] - panel >= BESIDE_ROOM;
 }
 
 export interface SpotlightBandProps {
