@@ -12,12 +12,12 @@ import { Children, isValidElement, type ReactElement, type ReactNode, useCallbac
 import { ScrollView, View, type ViewStyle } from 'react-native';
 import { VirtualRail } from '#ui/components/organisms/virtual';
 import { RING_ROOM } from '#ui/core/tokens';
-import { useDirection } from '#ui/lib/direction';
-import { useInsideFocusScope } from '#ui/lib/focus-presence';
-import { FocusRail } from '#ui/lib/focus-scroll.component';
-import { FocusScrollView } from '#ui/lib/focus-scroll-view.component';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
-import { useGrowingCount } from '#ui/lib/use-growing-count.hook';
+import { useDirection } from '#ui/lib/language/direction';
+import { useInsideFocusScope } from '#ui/lib/focus/focus-presence';
+import { FocusRail } from '#ui/lib/scroll/focus-scroll.component';
+import { FocusScrollView } from '#ui/lib/scroll/focus-scroll-view.component';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
+import { useGrowingCount } from '#ui/lib/scroll/use-growing-count.hook';
 import { useRail } from './rail-context';
 
 const RAIL_CHUNK = 8;

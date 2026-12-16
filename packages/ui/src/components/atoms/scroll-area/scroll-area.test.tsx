@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
-import { FocusColumn } from '#ui/lib/focus-scope.component';
+import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import { layout, onScreen, wearsRing } from '#ui/testing';
 import { ScrollArea, type ScrollAreaProps } from './scroll-area.component';
 

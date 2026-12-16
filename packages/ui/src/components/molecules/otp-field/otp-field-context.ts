@@ -2,7 +2,7 @@
 // of it each slot stands for.
 
 import { createContext, useContext } from 'react';
-import { partContext } from '#ui/lib/part-context';
+import { partContext } from '#ui/lib/parts/part-context';
 import type { OtpSize } from './otp-field-variants';
 
 interface OtpPosition {

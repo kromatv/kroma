@@ -1,5 +1,5 @@
-import { parsePosition } from '#ui/lib/cover-rect';
-import { veilBitmap } from '#ui/lib/veil-bitmap';
+import { parsePosition } from '#ui/lib/image/cover-rect';
+import { veilBitmap } from '#ui/lib/image/veil-bitmap';
 import type { FrostPicture } from './engine.web';
 
 function load(src: string, cors: boolean): Promise<HTMLImageElement | null> {

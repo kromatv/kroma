@@ -2,7 +2,7 @@ import { LOCALES } from '@kromatv/core';
 import { createLocales, type OfferedLocale } from '@kromatv/i18n';
 import { useState } from 'react';
 import { Box } from '#ui/components/atoms/box';
-import type { ControlSize } from '#ui/lib/field-shell';
+import type { ControlSize } from '#ui/lib/field/field-shell';
 import { LanguagePicker } from './language-picker.component';
 
 export const WORLD: readonly OfferedLocale<string>[] = createLocales(

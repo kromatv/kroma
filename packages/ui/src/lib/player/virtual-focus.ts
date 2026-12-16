@@ -6,4 +6,4 @@
 // isTVSelectable !== false`.
 
 /** Spread onto any player-chrome Pressable. See the file header for why. */
-export { UNFOCUSABLE as VIRTUAL_FOCUS } from '#ui/lib/focus-types';
+export { UNFOCUSABLE as VIRTUAL_FOCUS } from '#ui/lib/focus/focus-types';

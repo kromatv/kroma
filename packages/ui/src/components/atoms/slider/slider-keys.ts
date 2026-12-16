@@ -1,6 +1,6 @@
 import type { TextDirection } from '@kromatv/i18n';
 import type { Direction } from '@kromatv/spatial-nav';
-import type { GroupOrientation } from '#ui/lib/group-shape';
+import type { GroupOrientation } from '#ui/lib/parts/group-shape';
 
 export interface SliderAxis {
   readonly orientation: GroupOrientation;

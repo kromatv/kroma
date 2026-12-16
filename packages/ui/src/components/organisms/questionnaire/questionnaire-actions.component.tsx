@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Button, type ButtonProps } from '#ui/components/atoms/button';
 import { Text } from '#ui/components/atoms/text';
-import { a11yValue } from '#ui/lib/a11y';
+import { a11yValue } from '#ui/lib/a11y/a11y';
 import { useTDefault } from '#ui/services/i18n';
 import { type QuestionnaireState, useQuestionnairePart } from './questionnaire-context';
 

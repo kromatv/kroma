@@ -2,8 +2,8 @@ import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { IconButton } from '#ui/components/atoms/icon-button';
 import { sv } from '#ui/core';
-import { useDirection } from '#ui/lib/direction';
-import { useInsideFocusScope } from '#ui/lib/focus-presence';
+import { useDirection } from '#ui/lib/language/direction';
+import { useInsideFocusScope } from '#ui/lib/focus/focus-presence';
 import { useTDefault } from '#ui/services/i18n';
 import { standsLeft, useSidebarAside, useSidebarRoot } from './sidebar-context';
 

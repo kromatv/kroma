@@ -1,4 +1,4 @@
-import { DomOnly } from '#ui/lib/dom-only.component';
+import { DomOnly } from '#ui/lib/dom/dom-only.component';
 import { TooltipBubble } from './tooltip-bubble.component';
 import type { TooltipProps } from './tooltip-props';
 

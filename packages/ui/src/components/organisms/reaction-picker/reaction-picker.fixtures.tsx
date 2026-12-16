@@ -1,5 +1,5 @@
 import { Box } from '#ui/components/atoms/box';
-import type { SurfacePresentation } from '#ui/lib/surface-presentation.hook';
+import type { SurfacePresentation } from '#ui/lib/surface/surface-presentation.hook';
 import { ReactionPicker } from './reaction-picker.component';
 
 interface RateProps {

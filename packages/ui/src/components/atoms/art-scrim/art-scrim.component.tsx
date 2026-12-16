@@ -1,7 +1,7 @@
 import { Box } from '#ui/components/atoms/box';
 import { type CornerValue, color, styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { gradient } from '#ui/lib/css';
+import { gradient } from '#ui/lib/style/css';
 
 type ArtScrimVariant = 'soft' | 'deep';
 

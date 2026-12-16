@@ -5,7 +5,7 @@ import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
 import { Focusable } from '#ui/components/atoms/focusable';
-import { FocusScope } from '#ui/lib/focus-scope.component';
+import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { declared, wearsRing, windowWidth } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
 import { Popover, type PopoverRootProps } from './popover.component';

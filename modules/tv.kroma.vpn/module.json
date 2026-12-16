@@ -4,7 +4,45 @@
   "id": "tv.kroma.vpn",
   "name": "VPN",
   "version": "0.4.38",
-  "description": "Managed WireGuard bridge (any provider) that torrent traffic routes through, with a live seal test. Disable it to stop the bridge and hide its page + routes.",
+  "description": "Sends your torrent traffic through a WireGuard VPN from any provider, and checks live that nothing leaks outside it. Turn it off to stop the tunnel and hide its page.",
+  "translations": {
+    "fr": {
+      "name": "VPN",
+      "description": "Fait passer le trafic torrent par un VPN WireGuard, quel que soit le fournisseur, et vérifie en direct que rien ne fuit en dehors. Désactivez-le pour arrêter le tunnel et masquer sa page."
+    },
+    "de": {
+      "name": "VPN",
+      "description": "Leitet deinen Torrent-Verkehr durch ein WireGuard-VPN eines beliebigen Anbieters und prüft laufend, dass nichts daran vorbei nach außen gelangt. Schalte es aus, um den Tunnel zu stoppen und seine Seite auszublenden."
+    },
+    "es": {
+      "name": "VPN",
+      "description": "Envía tu tráfico de torrents por una VPN WireGuard de cualquier proveedor y comprueba en directo que nada se filtre fuera de ella. Desactívalo para detener el túnel y ocultar su página."
+    },
+    "pt": {
+      "name": "VPN",
+      "description": "Envia o tráfego de torrent por uma VPN WireGuard de qualquer provedor e verifica em tempo real que nada vaza para fora dela. Desative para parar o túnel e ocultar a página."
+    },
+    "ja": {
+      "name": "VPN",
+      "description": "トレントの通信を任意のプロバイダーのWireGuard VPNに通し、外部への漏れがないことをリアルタイムで確認します。オフにするとトンネルが停止し、ページが非表示になります。"
+    },
+    "ko": {
+      "name": "VPN",
+      "description": "토렌트 트래픽을 원하는 제공업체의 WireGuard VPN으로 보내고, 밖으로 새는 것이 없는지 실시간으로 확인합니다. 끄면 터널이 멈추고 페이지가 숨겨집니다."
+    },
+    "zh-Hans": {
+      "name": "VPN",
+      "description": "让种子流量经由任意服务商的 WireGuard VPN，并实时检查没有流量绕过隧道外泄。停用后将关闭隧道并隐藏其页面。"
+    },
+    "vi": {
+      "name": "VPN",
+      "description": "Cho lưu lượng torrent đi qua VPN WireGuard của bất kỳ nhà cung cấp nào, và kiểm tra trực tiếp để không có gì rò rỉ ra ngoài. Tắt mô-đun để dừng đường hầm và ẩn trang của nó."
+    },
+    "ar": {
+      "name": "VPN",
+      "description": "تمرّر حركة التورنت عبر شبكة VPN من نوع WireGuard لدى أي مزوّد، وتتحقق مباشرةً من عدم تسرّب أي شيء خارجها. عطّلها لإيقاف النفق وإخفاء صفحتها."
+    }
+  },
   "engines": {
     "server": ">=0.1.39"
   },

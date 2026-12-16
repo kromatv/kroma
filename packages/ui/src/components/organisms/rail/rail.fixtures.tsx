@@ -12,7 +12,7 @@ import { styles } from '#ui/core';
 
 import { useStyles } from '#ui/core/styles';
 
-import { stillArt } from '#ui/lib/sample-art';
+import { stillArt } from '#ui/lib/image/sample-art';
 
 import { Rail } from './rail.component';
 

@@ -1,7 +1,7 @@
 import { MagicString } from 'magic-string';
 import type { NamedTarget } from './door-walk.ts';
 
-const RUNTIME = '#ui/lib/component-names';
+const RUNTIME = '#ui/lib/parts/component-names';
 
 const HELPER = '__kromaName';
 

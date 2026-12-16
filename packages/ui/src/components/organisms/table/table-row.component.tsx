@@ -12,7 +12,7 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 import type { Radius } from '#ui/core/tokens/layout';
 import { useStyles } from '#ui/core/styles';
-import { useRingScope } from '#ui/lib/ring-scope';
+import { useRingScope } from '#ui/lib/focus-ring/ring-scope';
 import { useTable } from './table-context';
 import { Placed, parts } from './table-place';
 

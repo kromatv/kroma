@@ -2,8 +2,8 @@ import type { LocaleChoice } from '@kromatv/core';
 import { createContext } from 'react';
 import type { StyleProp, TextStyle } from 'react-native';
 import type { ChangeDetails, ControlOf, ReasonOf } from '#ui/lib/control';
-import type { ControlSize } from '#ui/lib/field-shell';
-import { partContext } from '#ui/lib/part-context';
+import type { ControlSize } from '#ui/lib/field/field-shell';
+import { partContext } from '#ui/lib/parts/part-context';
 import type { languagePickerControl } from './language-picker-control';
 
 /** Why the value moved or the dialog opened or closed: `select` is a pick,

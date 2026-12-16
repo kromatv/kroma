@@ -12,8 +12,8 @@ import { Select } from '#ui/components/organisms/select';
 import { SearchKeyboard } from '#ui/components/organisms/keyboard';
 import { styles } from '#ui/core';
 import { space } from '#ui/core/tokens';
-import type { IconName } from '#ui/lib/glyph';
-import { type IconHit, searchIcons } from '#ui/lib/icon-search';
+import type { IconName } from '#ui/lib/icons/glyph';
+import { type IconHit, searchIcons } from '#ui/lib/icons/icon-search';
 import { useIconAssets, useIconLibrary } from '#ui/lib/icons/library';
 
 // Rendering thousands of glyphs at once locks the workbench up for seconds,

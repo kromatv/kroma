@@ -13,10 +13,10 @@ import {
   typed,
   useControl,
 } from '#ui/lib/control';
-import { FocusRegion } from '#ui/lib/focus-scope.component';
-import { partContext } from '#ui/lib/part-context';
-import { partsOf, sortParts } from '#ui/lib/parts';
-import type { SurfacePresentation } from '#ui/lib/surface-presentation.hook';
+import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
+import { partContext } from '#ui/lib/parts/part-context';
+import { partsOf, sortParts } from '#ui/lib/parts/parts';
+import type { SurfacePresentation } from '#ui/lib/surface/surface-presentation.hook';
 
 const reactionPickerControl = defineControl('reaction-picker', {
   state: { value: typed<string | null>(null), open: false },

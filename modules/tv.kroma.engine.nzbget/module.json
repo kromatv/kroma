@@ -4,7 +4,45 @@
   "id": "tv.kroma.engine.nzbget",
   "name": "NZBGet engine",
   "version": "0.1.0",
-  "description": "NZBGet JSON-RPC as a Usenet download engine for the Downloads module. Toggle it to add/remove NZBGet from the download-client picker.",
+  "description": "Lets the Downloads module send Usenet downloads to your NZBGet. Turn it off to take NZBGet out of the download clients you can add.",
+  "translations": {
+    "fr": {
+      "name": "Moteur NZBGet",
+      "description": "Permet au module Téléchargements d'envoyer les téléchargements Usenet à votre NZBGet. Désactivez-le pour retirer NZBGet des clients de téléchargement proposés."
+    },
+    "de": {
+      "name": "NZBGet-Engine",
+      "description": "Damit kann das Modul Downloads Usenet-Downloads an dein NZBGet senden. Schalte es aus, um NZBGet aus der Auswahl der Download-Clients zu entfernen."
+    },
+    "es": {
+      "name": "Motor NZBGet",
+      "description": "Permite que el módulo Descargas envíe las descargas de Usenet a tu NZBGet. Desactívalo para quitar NZBGet de los clientes de descarga que se pueden añadir."
+    },
+    "pt": {
+      "name": "Mecanismo NZBGet",
+      "description": "Permite que o módulo Downloads envie os downloads da Usenet para o seu NZBGet. Desative para tirar o NZBGet da lista de clientes de download que podem ser adicionados."
+    },
+    "ja": {
+      "name": "NZBGetエンジン",
+      "description": "ダウンロードモジュールからNZBGetへUsenetのダウンロードを送れるようにします。オフにすると、追加できるダウンロードクライアントからNZBGetが外れます。"
+    },
+    "ko": {
+      "name": "NZBGet 엔진",
+      "description": "다운로드 모듈이 NZBGet으로 유즈넷 다운로드를 보낼 수 있게 합니다. 끄면 추가할 수 있는 다운로드 클라이언트 목록에서 NZBGet이 빠집니다."
+    },
+    "zh-Hans": {
+      "name": "NZBGet 引擎",
+      "description": "让下载模块把 Usenet 下载任务发送到你的 NZBGet。停用后，可添加的下载客户端中将不再有 NZBGet。"
+    },
+    "vi": {
+      "name": "Trình tải NZBGet",
+      "description": "Cho phép mô-đun Nội dung tải xuống gửi các mục tải Usenet sang NZBGet của bạn. Tắt mô-đun này để bỏ NZBGet khỏi danh sách trình tải xuống có thể thêm."
+    },
+    "ar": {
+      "name": "محرك NZBGet",
+      "description": "تتيح لوحدة التنزيلات إرسال تنزيلات Usenet إلى NZBGet لديك. عطّلها لإزالة NZBGet من عملاء التنزيل التي يمكن إضافتها."
+    }
+  },
   "engines": {
     "server": ">=0.1.39"
   },

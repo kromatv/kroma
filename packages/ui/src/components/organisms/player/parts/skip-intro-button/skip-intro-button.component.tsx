@@ -4,7 +4,7 @@ import { Button } from '#ui/components/atoms/button';
 import type { FocusHandle } from '#ui/components/atoms/focusable';
 import { GUTTER, scaler } from '#ui/components/organisms/player/lib/metrics';
 import { sv, useSv } from '#ui/core';
-import { useFocusWithin } from '#ui/lib/focus-within.hook';
+import { useFocusWithin } from '#ui/lib/focus/focus-within.hook';
 import { useT } from '#ui/services/i18n';
 
 // The scrim variant carries a 1px border and primary none; pinning the border on

@@ -4,7 +4,45 @@
   "id": "tv.kroma.engine.sabnzbd",
   "name": "SABnzbd engine",
   "version": "0.1.1",
-  "description": "SABnzbd as a Usenet download sub-engine for the Downloads module. Toggle it to add/remove SABnzbd from the download-client picker.",
+  "description": "Lets the Downloads module send Usenet downloads to your SABnzbd. Turn it off to take SABnzbd out of the download clients you can add.",
+  "translations": {
+    "fr": {
+      "name": "Moteur SABnzbd",
+      "description": "Permet au module Téléchargements d'envoyer les téléchargements Usenet à votre SABnzbd. Désactivez-le pour retirer SABnzbd des clients de téléchargement proposés."
+    },
+    "de": {
+      "name": "SABnzbd-Engine",
+      "description": "Damit kann das Modul Downloads Usenet-Downloads an dein SABnzbd senden. Schalte es aus, um SABnzbd aus der Auswahl der Download-Clients zu entfernen."
+    },
+    "es": {
+      "name": "Motor SABnzbd",
+      "description": "Permite que el módulo Descargas envíe las descargas de Usenet a tu SABnzbd. Desactívalo para quitar SABnzbd de los clientes de descarga que se pueden añadir."
+    },
+    "pt": {
+      "name": "Mecanismo SABnzbd",
+      "description": "Permite que o módulo Downloads envie os downloads da Usenet para o seu SABnzbd. Desative para tirar o SABnzbd da lista de clientes de download que podem ser adicionados."
+    },
+    "ja": {
+      "name": "SABnzbdエンジン",
+      "description": "ダウンロードモジュールからSABnzbdへUsenetのダウンロードを送れるようにします。オフにすると、追加できるダウンロードクライアントからSABnzbdが外れます。"
+    },
+    "ko": {
+      "name": "SABnzbd 엔진",
+      "description": "다운로드 모듈이 SABnzbd로 유즈넷 다운로드를 보낼 수 있게 합니다. 끄면 추가할 수 있는 다운로드 클라이언트 목록에서 SABnzbd가 빠집니다."
+    },
+    "zh-Hans": {
+      "name": "SABnzbd 引擎",
+      "description": "让下载模块把 Usenet 下载任务发送到你的 SABnzbd。停用后，可添加的下载客户端中将不再有 SABnzbd。"
+    },
+    "vi": {
+      "name": "Trình tải SABnzbd",
+      "description": "Cho phép mô-đun Nội dung tải xuống gửi các mục tải Usenet sang SABnzbd của bạn. Tắt mô-đun này để bỏ SABnzbd khỏi danh sách trình tải xuống có thể thêm."
+    },
+    "ar": {
+      "name": "محرك SABnzbd",
+      "description": "تتيح لوحدة التنزيلات إرسال تنزيلات Usenet إلى SABnzbd لديك. عطّلها لإزالة SABnzbd من عملاء التنزيل التي يمكن إضافتها."
+    }
+  },
   "engines": {
     "server": ">=0.1.39"
   },

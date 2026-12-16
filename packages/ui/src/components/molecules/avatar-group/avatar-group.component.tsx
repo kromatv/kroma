@@ -3,7 +3,7 @@ import { Box } from '#ui/components/atoms/box';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { sharedStyle, useStyleScope } from '#ui/core';
-import { AvatarStackContext, useAvatarStack } from '#ui/lib/avatar-stack';
+import { AvatarStackContext, useAvatarStack } from '#ui/lib/parts/avatar-stack';
 
 const RING = 2;
 

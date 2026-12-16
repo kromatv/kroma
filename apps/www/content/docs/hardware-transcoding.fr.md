@@ -136,9 +136,10 @@ KROMA convertit avec le processeur, ce qui est lent sur un Raspberry Pi.
 ## Choisir manuellement
 
 Dans KROMA, ouvrez **Serveur** > **Transcodage** et choisissez un **Encodeur
-vidéo**. La liste propose `Auto`, chaque méthode qui a réussi son test au
-démarrage, et `software` pour le processeur. Le choix s'applique dès la
-prochaine conversion, sans redémarrage.
+vidéo**. La liste propose **Automatique**, chaque méthode qui a réussi son
+test au démarrage sous le nom de son fabricant (Quick Sync, VA-API, NVENC,
+VideoToolbox, V4L2), puis **Logiciel (processeur)**. Le choix s'applique dès
+la prochaine conversion, sans redémarrage.
 
 Pour imposer une méthode depuis l'extérieur de KROMA, ou pour écarter le
 matériel pendant que vous cherchez un problème, définissez `KROMA_HWACCEL` sur

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { LayoutChangeEvent, StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
-import { NaturalWidth } from '#ui/lib/natural-width.component';
+import { NaturalWidth } from '#ui/lib/layout/natural-width.component';
 import { CellText } from './table-cell-text.component';
 import { ColumnSeam } from './table-column-seam.component';
 import { type TableColumn, type TableGrid, useTableGrid } from './table-columns';

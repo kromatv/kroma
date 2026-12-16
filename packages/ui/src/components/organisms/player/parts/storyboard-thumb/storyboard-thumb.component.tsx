@@ -9,7 +9,7 @@ import { Image } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { gradient } from '#ui/lib/css';
+import { gradient } from '#ui/lib/style/css';
 import type { StoryboardTile } from '#ui/services/storyboard.hook';
 
 const sDefinition = styles({

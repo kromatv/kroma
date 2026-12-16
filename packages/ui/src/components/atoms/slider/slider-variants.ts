@@ -1,5 +1,5 @@
 import { sv } from '#ui/core';
-import { CONTROL } from '#ui/lib/field-shell';
+import { CONTROL } from '#ui/lib/field/field-shell';
 
 export const GEOMETRY = {
   sm: { box: CONTROL.sm.height, thumb: 16, thickness: 6 },

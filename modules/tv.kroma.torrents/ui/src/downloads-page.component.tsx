@@ -13,25 +13,14 @@ import {
   useT,
 } from '@kromatv/module-sdk';
 import type { VpnStatusEvent } from '@kromatv/module-vpn/schemas';
-import {
-  Box,
-  Button,
-  EmptyState,
-  IconButton,
-  PageHeader,
-  Pagination,
-  Row,
-  Surface,
-  Table,
-  Text,
-} from '@kromatv/ui/kit';
+import { Box, Button, IconButton, PageHeader, Pagination, Row, Text } from '@kromatv/ui/kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTorrentsApi } from './api.hook';
 import { ContentsModal } from './contents-modal.component';
+import type { DownloadHandlers } from './download-actions-menu.component';
 import { DownloadClientsSection } from './download-clients.component';
-import { DOWNLOAD_BOXES } from './download-columns';
-import { DownloadRowView, type LiveDl } from './download-row.component';
-import { DownloadTableHead } from './download-table-head.component';
+import { DownloadQueue } from './download-queue.component';
+import type { LiveDl } from './download-state';
 import { DownloadFilters } from './downloads-filters.component';
 import { DownloadStats } from './downloads-stats.component';
 import { DownloadsVpnBanner } from './downloads-vpn-banner.component';
@@ -82,7 +71,7 @@ export default function DownloadsPage() {
   }
   const shown = data ?? lastData;
   const clientsPoll = usePoll(['admin', 'downloads', 'clients'], () => torrents.clients(), 60000);
-  const { table, headings, sort, onSortChange } = useDownloadsTable({
+  const queue = useDownloadsTable({
     downloads: shown?.downloads,
     page: shown?.page,
     query,
@@ -139,6 +128,16 @@ export default function DownloadsPage() {
     }
   };
 
+  const handlersFor = (dl: DownloadView): DownloadHandlers => ({
+    onPause: () => act(() => torrents.pause(dl.id)),
+    onResume: () => act(() => torrents.resume(dl.id)),
+    onRetry: () => act(() => torrents.retry(dl.id)),
+    onAskPeers: () => act(() => torrents.reannounce(dl.id)),
+    onRelink: () => void relink(dl),
+    onContents: () => void ContentsModal.call({ dl }),
+    onRemove: () => setConfirm(dl),
+  });
+
   const editLimits = async () => {
     if (await LimitsModal.call()) {
       await reload();
@@ -152,7 +151,7 @@ export default function DownloadsPage() {
     return failed ? <ModuleFailed retry={reload} /> : <ModuleLoading />;
   }
 
-  const { downloads, page, stats, vpn } = shown;
+  const { page, stats, vpn } = shown;
   const hasActive = stats.active > 0;
 
   return (
@@ -204,38 +203,7 @@ export default function DownloadsPage() {
         </Row>
       ) : null}
 
-      <Table.Root
-        columns={DOWNLOAD_BOXES}
-        label={t('admin.downloadsTitle')}
-        sort={sort}
-        onSortChange={onSortChange}
-      >
-        <DownloadTableHead headings={headings} />
-        <Table.Body>
-          {table.getRowModel().rows.map(({ id, original: dl }) => (
-            <DownloadRowView
-              key={id}
-              dl={dl}
-              live={live[dl.id]}
-              busy={busy}
-              onPause={() => act(() => torrents.pause(dl.id))}
-              onResume={() => act(() => torrents.resume(dl.id))}
-              onRetry={() => act(() => torrents.retry(dl.id))}
-              onAskPeers={() => act(() => torrents.reannounce(dl.id))}
-              onRelink={() => relink(dl)}
-              onContents={() => void ContentsModal.call({ dl })}
-              onRemove={() => setConfirm(dl)}
-            />
-          ))}
-        </Table.Body>
-      </Table.Root>
-      {downloads.length === 0 ? (
-        <Surface elevated radius="xl" py={24} mt={12}>
-          <EmptyState.Root icon="download">
-            <EmptyState.Title>{t('downloads.empty')}</EmptyState.Title>
-          </EmptyState.Root>
-        </Surface>
-      ) : null}
+      <DownloadQueue queue={queue} live={live} busy={busy} handlersFor={handlersFor} />
 
       {page.total > 0 ? (
         <Row between wrap gap={12} mt={16}>
@@ -248,8 +216,8 @@ export default function DownloadsPage() {
           </Text>
           <Pagination.Root
             page={page.page}
-            pageCount={Math.max(1, table.getPageCount())}
-            onPageChange={(next) => table.setPageIndex(next - 1)}
+            pageCount={Math.max(1, queue.table.getPageCount())}
+            onPageChange={(next) => queue.table.setPageIndex(next - 1)}
             label={t('admin.downloadsTitle')}
             size="sm"
           />

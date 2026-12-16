@@ -3,17 +3,17 @@
 // pointer drives.
 
 import { useId, useState } from 'react';
-import { useListKeys, useRowInView } from '#ui/lib/anchored-keys.hook';
+import { useListKeys, useRowInView } from '#ui/lib/popup/anchored-keys.hook';
 import {
   focusTrigger,
   useActiveDescendant,
   useAnchoredPlacement,
   useTriggerFocus,
   useTriggerKeys,
-} from '#ui/lib/anchored-panel';
-import { AnchoredPopup, LISTBOX } from '#ui/lib/anchored-popup.component';
-import { useFocusVisible } from '#ui/lib/focus-visible.hook';
-import { PresentedSurface } from '#ui/lib/presented-surface.component';
+} from '#ui/lib/popup/anchored-panel';
+import { AnchoredPopup, LISTBOX } from '#ui/lib/popup/anchored-popup.component';
+import { useFocusVisible } from '#ui/lib/focus/focus-visible.hook';
+import { PresentedSurface } from '#ui/lib/surface/presented-surface.component';
 import type { SelectOption, SelectRowState } from './select-context';
 import { SelectEntries } from './select-entries.component';
 import { SelectOptionsDialog } from './select-options-dialog.component';

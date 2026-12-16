@@ -5,7 +5,7 @@ import { act } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { activeTheme } from '#ui/core';
 
-import { FocusRegion, FocusScope } from '#ui/lib/focus-scope.component';
+import { FocusRegion, FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { declared, wearsRing } from '#ui/testing';
 import { NumberField } from './number-field.component';
 

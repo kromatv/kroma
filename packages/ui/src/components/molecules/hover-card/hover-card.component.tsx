@@ -1,12 +1,12 @@
 import { type ReactNode, useId, useMemo, useRef } from 'react';
 import type { View } from 'react-native';
 import { Button, type ButtonProps } from '#ui/components/atoms/button';
-import { BesidePopup } from '#ui/lib/beside-popup.component';
+import { BesidePopup } from '#ui/lib/popup/beside-popup.component';
 import { useControl } from '#ui/lib/control';
-import { useDeliberateHover } from '#ui/lib/deliberate-hover.hook';
-import { useEscapeKey } from '#ui/lib/escape-key.hook';
-import type { AnchorAlign, AnchorSide } from '#ui/lib/place-beside';
-import { Slot } from '#ui/lib/slot.component';
+import { useDeliberateHover } from '#ui/lib/pointer/deliberate-hover.hook';
+import { useEscapeKey } from '#ui/lib/keys/escape-key.hook';
+import type { AnchorAlign, AnchorSide } from '#ui/lib/popup/place-beside';
+import { Slot } from '#ui/lib/parts/slot.component';
 import {
   HoverCardContext,
   type HoverCardOpenDetails,

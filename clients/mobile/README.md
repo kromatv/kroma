@@ -195,5 +195,5 @@ not this app.
 ## Brand assets
 
 The icons and the splash logo are committed PNGs, drawn from the wheel geometry in
-`packages/ui/src/lib/wheel-paths.ts`. There is no generator: they changed roughly
+`packages/ui/src/lib/brand/wheel-paths.ts`. There is no generator: they changed roughly
 never, and the script that emitted them needed a dependency nothing else did.

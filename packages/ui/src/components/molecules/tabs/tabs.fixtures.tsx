@@ -1,7 +1,7 @@
 import { Box } from '#ui/components/atoms/box';
 import { Surface } from '#ui/components/atoms/surface';
 import { Text } from '#ui/components/atoms/text';
-import type { ControlSize } from '#ui/lib/field-shell';
+import type { ControlSize } from '#ui/lib/field/field-shell';
 import { Tabs, type TabsOrientation, type TabsVariant } from './tabs.component';
 
 interface CardProps {

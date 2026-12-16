@@ -1,4 +1,4 @@
-import { useDeviceStore } from '#ui/lib/device-store';
+import { useDeviceStore } from '#ui/lib/device/device-store';
 // Detail-page theme playback on native. expo-video rather than expo-audio: its
 // pod is already linked in, so a theme needs no extra native module.
 

@@ -4,7 +4,45 @@
   "id": "tv.kroma.engine.qbittorrent",
   "name": "qBittorrent engine",
   "version": "0.3.27",
-  "description": "qBittorrent WebUI as a download sub-engine for the Downloads module. Toggle it to add/remove qBittorrent from the download-client picker.",
+  "description": "Lets the Downloads module send torrents to your qBittorrent, through its web interface. Turn it off to take qBittorrent out of the download clients you can add.",
+  "translations": {
+    "fr": {
+      "name": "Moteur qBittorrent",
+      "description": "Permet au module Téléchargements d'envoyer les torrents à votre qBittorrent, par son interface web. Désactivez-le pour retirer qBittorrent des clients de téléchargement proposés."
+    },
+    "de": {
+      "name": "qBittorrent-Engine",
+      "description": "Damit kann das Modul Downloads Torrents über die Weboberfläche an dein qBittorrent senden. Schalte es aus, um qBittorrent aus der Auswahl der Download-Clients zu entfernen."
+    },
+    "es": {
+      "name": "Motor qBittorrent",
+      "description": "Permite que el módulo Descargas envíe torrents a tu qBittorrent a través de su interfaz web. Desactívalo para quitar qBittorrent de los clientes de descarga que se pueden añadir."
+    },
+    "pt": {
+      "name": "Mecanismo qBittorrent",
+      "description": "Permite que o módulo Downloads envie torrents para o seu qBittorrent pela interface web dele. Desative para tirar o qBittorrent da lista de clientes de download que podem ser adicionados."
+    },
+    "ja": {
+      "name": "qBittorrentエンジン",
+      "description": "ダウンロードモジュールからWebインターフェイス経由でqBittorrentへトレントを送れるようにします。オフにすると、追加できるダウンロードクライアントからqBittorrentが外れます。"
+    },
+    "ko": {
+      "name": "qBittorrent 엔진",
+      "description": "다운로드 모듈이 웹 인터페이스를 통해 qBittorrent로 토렌트를 보낼 수 있게 합니다. 끄면 추가할 수 있는 다운로드 클라이언트 목록에서 qBittorrent가 빠집니다."
+    },
+    "zh-Hans": {
+      "name": "qBittorrent 引擎",
+      "description": "让下载模块通过网页界面把种子发送到你的 qBittorrent。停用后，可添加的下载客户端中将不再有 qBittorrent。"
+    },
+    "vi": {
+      "name": "Trình tải qBittorrent",
+      "description": "Cho phép mô-đun Nội dung tải xuống gửi torrent sang qBittorrent của bạn qua giao diện web. Tắt mô-đun này để bỏ qBittorrent khỏi danh sách trình tải xuống có thể thêm."
+    },
+    "ar": {
+      "name": "محرك qBittorrent",
+      "description": "تتيح لوحدة التنزيلات إرسال ملفات التورنت إلى qBittorrent لديك عبر واجهة الويب الخاصة به. عطّلها لإزالة qBittorrent من عملاء التنزيل التي يمكن إضافتها."
+    }
+  },
   "engines": {
     "server": ">=0.1.39"
   },

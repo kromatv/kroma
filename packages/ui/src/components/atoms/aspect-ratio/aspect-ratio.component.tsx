@@ -3,8 +3,8 @@ import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import type { CornerValue } from '#ui/core/tokens/layout';
-import { useRingScope } from '#ui/lib/ring-scope';
-import { Slot } from '#ui/lib/slot.component';
+import { useRingScope } from '#ui/lib/focus-ring/ring-scope';
+import { Slot } from '#ui/lib/parts/slot.component';
 
 interface AspectRatioProps extends Omit<BoxProps, 'aspect' | 'radius' | 'overflow' | 'children'> {
   /** Width over height: `16 / 9`, `1`, `9 / 16`. */

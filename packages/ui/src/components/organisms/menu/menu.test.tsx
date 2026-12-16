@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { activeTheme } from '#ui/core';
 
-import { FocusScope } from '#ui/lib/focus-scope.component';
+import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { createInputTestHost } from '#ui/testing-input';
 
 import { Menu } from './menu.component';

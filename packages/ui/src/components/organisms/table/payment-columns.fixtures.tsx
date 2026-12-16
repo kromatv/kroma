@@ -1,7 +1,7 @@
 import { type ReactNode, useMemo, useState } from 'react';
 import { Checkbox } from '#ui/components/atoms/checkbox';
 import { Menu } from '#ui/components/organisms/menu';
-import { useCopy } from '#ui/lib/use-copy.hook';
+import { useCopy } from '#ui/lib/dom/use-copy.hook';
 import {
   byEmail,
   capitalized,

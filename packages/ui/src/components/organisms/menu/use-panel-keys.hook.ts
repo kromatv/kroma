@@ -1,7 +1,7 @@
 import type { TextDirection } from '@kromatv/i18n';
-import { type PanelKeyEvent, useListKeys } from '#ui/lib/anchored-keys.hook';
-import { armEscapeGuard } from '#ui/lib/escape-guard';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { type PanelKeyEvent, useListKeys } from '#ui/lib/popup/anchored-keys.hook';
+import { armEscapeGuard } from '#ui/lib/keys/escape-guard';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import type { MenuRowSpec } from './menu-tree';
 import type { PanelLevels } from './use-panel-levels.hook';
 

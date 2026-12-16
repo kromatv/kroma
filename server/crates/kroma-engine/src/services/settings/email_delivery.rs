@@ -1,3 +1,4 @@
+use super::option_labels::Choice;
 use super::store::Settings;
 
 /// How account email leaves the server: copied by the owner, through their own
@@ -18,7 +19,11 @@ kroma_module_wire::spellings! {
 }
 
 impl EmailDelivery {
-    pub const OPTIONS: [&str; 3] = ["manual", "smtp", "relay"];
+    pub(super) const CHOICES: [Choice; 3] = [
+        ("manual", "admin.emailDeliveryManual"),
+        ("smtp", "admin.emailDeliverySmtp"),
+        ("relay", "admin.emailDeliveryRelay"),
+    ];
 }
 
 /// The stored `emailDelivery`; a server configured before the relay existed
@@ -87,7 +92,7 @@ mod tests {
 
     #[test]
     fn every_option_the_schema_offers_parses_back() {
-        for option in EmailDelivery::OPTIONS {
+        for (option, _) in EmailDelivery::CHOICES {
             assert_eq!(EmailDelivery::parse(option).map(EmailDelivery::as_str), Some(option));
         }
     }

@@ -1,7 +1,10 @@
 {
   "admin.email": "Email",
   "admin.emailDelivery": "Delivery",
-  "admin.emailDeliveryHint": "manual: you copy the link yourself. smtp: your own mail server, configured below. relay: the kroma.tv relay, which carries what this server writes once you have allowed this server there.",
+  "admin.emailDeliveryHint": "Manual: you copy each link yourself. SMTP server: your own mail server, set up below. kroma.tv relay: sends what this server writes once you have allowed this server there.",
+  "admin.emailDeliveryManual": "Manual",
+  "admin.emailDeliveryRelay": "kroma.tv relay",
+  "admin.emailDeliverySmtp": "SMTP server",
   "admin.emailDesc": "How reset and verification links reach your users. The one-time code never travels by email: read it to the user yourself.",
   "admin.emailUnverified": "Not verified",
   "admin.emailVerified": "Verified",

@@ -1,8 +1,8 @@
 import { type ScaledSize, useWindowDimensions, type ViewStyle } from 'react-native';
 import { resolveStyles, type StyleScope, sharedStyle, styles } from '#ui/core';
-import { useKeyboardInset } from '#ui/lib/keyboard-inset';
-import { type SafeInsets, useSafeInsets } from '#ui/lib/safe-insets';
-import { SURFACE_WIDTH, type SurfaceWidth, surfaceGutter } from '#ui/lib/surface-shell';
+import { useKeyboardInset } from '#ui/lib/layout/keyboard-inset';
+import { type SafeInsets, useSafeInsets } from '#ui/lib/layout/safe-insets';
+import { SURFACE_WIDTH, type SurfaceWidth, surfaceGutter } from '#ui/lib/surface/surface-shell';
 import { type DrawerSide, isVertical } from './drawer-slide';
 
 const SHEET_ROOM = 96;

@@ -1,7 +1,7 @@
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
-import { CONTROL } from '#ui/lib/field-shell';
-import { FocusColumn, FocusRegion } from '#ui/lib/focus-scope.component';
+import { CONTROL } from '#ui/lib/field/field-shell';
+import { FocusColumn, FocusRegion } from '#ui/lib/focus/focus-scope.component';
 import { useTDefault } from '#ui/services/i18n';
 import { useCalendarDays, useCalendarView } from './calendar-context';
 import { daysOfWeek, isoWeekOf, monthOf, type CalendarWeekday, weeksOf } from './calendar-dates';

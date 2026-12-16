@@ -1,6 +1,6 @@
 import type { ColorValue, TypeRole } from '#ui/core';
-import type { ControlSize } from '#ui/lib/field-shell';
-import { partContext } from '#ui/lib/part-context';
+import type { ControlSize } from '#ui/lib/field/field-shell';
+import { partContext } from '#ui/lib/parts/part-context';
 
 /** Where the work a step reports stands: finished (`done`), under way
  *  (`running`), failed (`error`) or not started yet (`pending`). */

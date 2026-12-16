@@ -14,8 +14,8 @@ import type { PlayerSubCapabilities } from '#ui/components/organisms/player/medi
 import type { PlayerSub } from '#ui/components/organisms/player/types';
 import { type ColorValue, resolveStyles, type StyleScope, styles, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { a11yState } from '#ui/lib/a11y';
-import { gradient } from '#ui/lib/css';
+import { a11yState } from '#ui/lib/a11y/a11y';
+import { gradient } from '#ui/lib/style/css';
 import { useT } from '#ui/services/i18n';
 import type { SubtitleGenRequest } from './gen';
 import { panel } from './panel-style';

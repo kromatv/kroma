@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { delegateOf } from '#ui/components/atoms/focusable';
 import type { IconName } from '#ui/components/atoms/icon';
-import { sortParts } from '#ui/lib/parts';
+import { sortParts } from '#ui/lib/parts/parts';
 import { useMenuRow } from './menu-context';
 import { MenuRow } from './menu-row.component';
 

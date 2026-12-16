@@ -7,8 +7,8 @@ import { useFrostCoat } from '#ui/components/atoms/frost';
 import { Icon, type IconName, type IconProps } from '#ui/components/atoms/icon';
 import { Spinner } from '#ui/components/atoms/spinner';
 import { Text } from '#ui/components/atoms/text';
-import { useEntryDefaults } from '#ui/lib/field-shell';
-import { useGroupMember } from '#ui/lib/group-shape';
+import { useEntryDefaults } from '#ui/lib/field/field-shell';
+import { useGroupMember } from '#ui/lib/parts/group-shape';
 import {
   type ButtonSize,
   type ButtonVariant,

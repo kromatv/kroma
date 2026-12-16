@@ -8,7 +8,7 @@ import { DEFAULT_SUB_APPEARANCE } from '../../lib/subtitle-appearance';
 import { fakeController } from '../../player.fixture';
 import { Stage } from './stage.component';
 
-vi.mock('#ui/lib/svg.component', () => ({ Svg: () => null, Circle: () => null }));
+vi.mock('#ui/lib/host/svg.component', () => ({ Svg: () => null, Circle: () => null }));
 
 function stage(settingsShrink: boolean) {
   const timing = vi.spyOn(Animated, 'timing');

@@ -8,7 +8,7 @@ import { Icon } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { selectTriggerVariants } from '#ui/components/organisms/select';
 import { useControl } from '#ui/lib/control';
-import { CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
+import { CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
 import { useLocaleDefault, useTDefault } from '#ui/services/i18n';
 import {
   type LanguagePickerDetails,

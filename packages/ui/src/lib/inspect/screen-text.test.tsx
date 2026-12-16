@@ -2,9 +2,9 @@
 
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { nameComponent } from '../component-names';
+import { nameComponent } from '../parts/component-names';
 import { createControlEngine } from '../control';
-import { createFocusHolder } from '../focus-holder';
+import { createFocusHolder } from '../focus/focus-holder';
 import { InspectAnchor } from './inspect-anchor';
 import type { ScreenRow } from './screen-rows';
 import { screenText } from './screen-text';

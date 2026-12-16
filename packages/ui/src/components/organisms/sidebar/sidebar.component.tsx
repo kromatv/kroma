@@ -5,9 +5,9 @@ import { styles, useBreakpoint } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { breakpoint } from '#ui/core/tokens';
 import { useControl } from '#ui/lib/control';
-import { type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
-import { FocusColumn, FocusRegion } from '#ui/lib/focus-scope.component';
-import { sortParts } from '#ui/lib/parts';
+import { type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
+import { FocusColumn, FocusRegion } from '#ui/lib/focus/focus-scope.component';
+import { sortParts } from '#ui/lib/parts/parts';
 import { Aside, Footer, Header, Panel } from './sidebar-aside.component';
 import {
   RootContext,

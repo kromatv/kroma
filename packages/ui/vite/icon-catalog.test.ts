@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { IconCatalog } from '../src/lib/icon-catalog.ts';
+import type { IconCatalog } from '../src/lib/icons/icon-catalog.ts';
 import { kromaIconCatalog } from './icon-catalog.ts';
 
 // Tabler's own file, unless a test stands one of its own in its place.

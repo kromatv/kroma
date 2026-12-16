@@ -10,8 +10,8 @@ import { createElement, type ReactNode } from 'react';
 import type { HWEvent } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KitSettingsContext, useKitSettings } from '#ui/lib/kit-settings';
-import { createMenuKeys } from '#ui/lib/menu-keys';
-import type { RemoteKey } from '#ui/lib/remote-keys';
+import { createMenuKeys } from '#ui/lib/keys/menu-keys';
+import type { RemoteKey } from '#ui/lib/keys/remote-keys';
 
 const rn = vi.hoisted(() => ({
   os: 'ios' as 'ios' | 'android' | 'tizen',
@@ -53,7 +53,7 @@ vi.mock('#ui/components/organisms/player/lib/player-keys', () => ({ routeRemoteK
 // The Android key host, mocked to the one surface the player uses: it captures
 // the d-pad subscriber so a press can be posted through it (see focus-remote).
 const host = vi.hoisted(() => ({ onKey: null as ((key: RemoteKey) => void) | null }));
-vi.mock('#ui/lib/focus-remote.hook', () => ({
+vi.mock('#ui/lib/focus/focus-remote.hook', () => ({
   useRemoteKeys: (handle: (key: RemoteKey) => void) => {
     host.onKey = handle;
   },

@@ -5,8 +5,8 @@ import {
   PanResponder,
   type PanResponderGestureState,
 } from 'react-native';
-import { type CropTransform, type PixelSize, zoomTo } from '#ui/lib/crop-geometry';
-import { panHandlers } from '#ui/lib/pan-gestures';
+import { type CropTransform, type PixelSize, zoomTo } from '#ui/lib/crop/crop-geometry';
+import { panHandlers } from '#ui/lib/pointer/pan-gestures';
 import type { CropperState } from './cropper-context.hook';
 
 interface Grip {

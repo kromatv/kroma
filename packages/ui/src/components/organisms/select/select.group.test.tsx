@@ -2,7 +2,7 @@
 
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FocusScope } from '#ui/lib/focus-scope.component';
+import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { declared, layout } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
 import { Select, type SelectPresentation } from './select.component';

@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent } from 'react';
-import { webWindow } from '#ui/lib/dom';
-import { useHardwareKeys } from '#ui/lib/focus-remote.hook';
+import { webWindow } from '#ui/lib/dom/dom';
+import { useHardwareKeys } from '#ui/lib/focus/focus-remote.hook';
 
 // On a hardware keyboard (`physicalKeyboard`, never a real TV shell), typing
 // wins over D-pad activation: Space types a space rather than pressing the

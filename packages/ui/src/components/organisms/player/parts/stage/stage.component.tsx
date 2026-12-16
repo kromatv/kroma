@@ -5,7 +5,7 @@ import { AmbientGlow } from '#ui/lib/ambient-glow/ambient-glow.component';
 import { resolveStyles, type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { radius as cornerRadius } from '#ui/core/tokens';
-import { NO_OUTLINE } from '#ui/lib/field-shell';
+import { NO_OUTLINE } from '#ui/lib/field/field-shell';
 import {
   CARD_RADIUS,
   cardCorner,

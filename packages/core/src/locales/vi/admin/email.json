@@ -1,7 +1,10 @@
 {
   "admin.email": "Email",
   "admin.emailDelivery": "Cách gửi",
-  "admin.emailDeliveryHint": "manual: bạn tự sao chép đường liên kết. smtp: máy chủ thư của riêng bạn, cấu hình bên dưới. relay: dịch vụ chuyển tiếp kroma.tv, chuyển những gì máy chủ này soạn sau khi bạn đã cho phép máy chủ ở đó.",
+  "admin.emailDeliveryHint": "Thủ công: bạn tự sao chép đường liên kết. Máy chủ SMTP: máy chủ thư của riêng bạn, cấu hình bên dưới. Chuyển tiếp qua kroma.tv: chuyển những gì máy chủ này soạn sau khi bạn đã cho phép máy chủ ở đó.",
+  "admin.emailDeliveryManual": "Thủ công",
+  "admin.emailDeliveryRelay": "Chuyển tiếp qua kroma.tv",
+  "admin.emailDeliverySmtp": "Máy chủ SMTP",
   "admin.emailDesc": "Cách đường liên kết đặt lại và xác minh đến được với người dùng. Mã dùng một lần không bao giờ được gửi qua email: hãy tự đọc mã cho người dùng.",
   "admin.emailUnverified": "Chưa xác minh",
   "admin.emailVerified": "Đã xác minh",

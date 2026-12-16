@@ -86,7 +86,7 @@
   "vpnBandwidth.otherClient": "其他客户端",
   "vpnBandwidth.outsideTunnel": "隧道之外",
   "vpnBandwidth.sealed": "隧道桥接在整个期间都保持生效，因此下方的每个字节都经过了隧道。",
-  "vpnBandwidth.throughTunnel": "{total} 经由隧道",
+  "vpnBandwidth.throughTunnel": "本时段经由隧道：{total}",
   "vpnBandwidth.title": "隧道流量",
   "vpnBandwidth.up": "已上传",
   "vpnBandwidth.window": "时间段"

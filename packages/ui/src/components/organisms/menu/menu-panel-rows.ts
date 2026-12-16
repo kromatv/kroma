@@ -1,6 +1,6 @@
 import { createRef, type RefObject, useState } from 'react';
 import type { View } from 'react-native';
-import { webDocument } from '#ui/lib/dom';
+import { webDocument } from '#ui/lib/dom/dom';
 import type { MenuChoices } from './menu-choice';
 import type { MenuDismissReason, MenuRowState } from './menu-context';
 import { choiceState } from './menu-entries.component';

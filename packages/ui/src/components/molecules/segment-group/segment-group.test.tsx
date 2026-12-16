@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Badge } from '#ui/components/atoms/badge';
 import { Text } from '#ui/components/atoms/text';
-import { DirectionRoot } from '#ui/lib/direction-root.component';
+import { DirectionRoot } from '#ui/lib/language/direction-root.component';
 import { onScreen } from '#ui/testing';
 import { SegmentGroup } from './segment-group.component';
 

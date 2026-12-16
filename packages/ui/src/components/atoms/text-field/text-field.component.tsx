@@ -20,7 +20,7 @@ import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 
 import { useStyles } from '#ui/core/styles';
-import { Caret } from '#ui/lib/caret.component';
+import { Caret } from '#ui/lib/field/caret.component';
 import { type ChangeDetails, defineControl, useControl } from '#ui/lib/control';
 import {
   type ControlSize,
@@ -31,9 +31,9 @@ import {
   useControlMetrics,
   useEntryDefaults,
   useEntryFontSize,
-} from '#ui/lib/field-shell';
-import { useFocusWithin } from '#ui/lib/focus-within.hook';
-import { useGroupMember } from '#ui/lib/group-shape';
+} from '#ui/lib/field/field-shell';
+import { useFocusWithin } from '#ui/lib/focus/focus-within.hook';
+import { useGroupMember } from '#ui/lib/parts/group-shape';
 import { REVEAL_SIZE, RevealButton } from './text-field-reveal.component';
 
 type TextFieldType = 'text' | 'email' | 'password' | 'url' | 'search' | 'number';

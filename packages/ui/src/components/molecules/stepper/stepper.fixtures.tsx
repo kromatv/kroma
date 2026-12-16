@@ -4,7 +4,7 @@ import { Button } from '#ui/components/atoms/button';
 import { Switch } from '#ui/components/atoms/switch';
 import { Text } from '#ui/components/atoms/text';
 import { SegmentGroup } from '#ui/components/molecules/segment-group';
-import type { ControlSize } from '#ui/lib/field-shell';
+import type { ControlSize } from '#ui/lib/field/field-shell';
 import { Stepper, type StepperOrientation, useStepper } from './stepper.component';
 
 export interface DemoProps {

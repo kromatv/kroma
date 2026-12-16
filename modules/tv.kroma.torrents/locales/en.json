@@ -47,6 +47,8 @@
   "downloads.filterClient": "Engine",
   "downloads.filterKind": "Type",
   "downloads.filterStatus": "Status",
+  "downloads.filters": "Filters",
+  "downloads.filtersOn": "Filters ({amount})",
   "downloads.group.active": "Active",
   "downloads.group.all": "All",
   "downloads.group.done": "Done",

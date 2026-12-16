@@ -18,8 +18,8 @@ import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 
 import { useStyles } from '#ui/core/styles';
-import { HAND } from '#ui/lib/cursor';
-import { bySize, CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
+import { HAND } from '#ui/lib/pointer/cursor';
+import { bySize, CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
 import {
   type GroupOrientation,
   type GroupPosition,
@@ -27,7 +27,7 @@ import {
   groupSlot,
   useGroupShape,
   useGroupSlot,
-} from '#ui/lib/group-shape';
+} from '#ui/lib/parts/group-shape';
 
 // What separates two clusters once a group holds groups. Wide enough to read as
 // a break in the row, narrow enough that the clusters still read as one bar.

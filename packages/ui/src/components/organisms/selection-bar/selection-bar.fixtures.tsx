@@ -5,7 +5,7 @@ import { Divider } from '#ui/components/atoms/divider';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
 import { styles, useStyles } from '#ui/core';
-import type { ControlSize } from '#ui/lib/field-shell';
+import type { ControlSize } from '#ui/lib/field/field-shell';
 import { SelectionBar, type SelectionBarPlacement } from './selection-bar.component';
 
 const TITLES = [

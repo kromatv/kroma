@@ -3,13 +3,13 @@ import { Box } from '#ui/components/atoms/box';
 import { Drawer } from '#ui/components/organisms/drawer';
 import { sharedStyle, styles, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { FocusColumn } from '#ui/lib/focus-scope.component';
-import { FocusScrollView } from '#ui/lib/focus-scroll-view.component';
-import { directChildren, sortParts } from '#ui/lib/parts';
-import { safeArea } from '#ui/lib/safe-area';
-import { viewportPin } from '#ui/lib/viewport-pin';
-import { RingScope } from '#ui/lib/ring-scope.component';
-import { useSafeInsets } from '#ui/lib/safe-insets';
+import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
+import { FocusScrollView } from '#ui/lib/scroll/focus-scroll-view.component';
+import { directChildren, sortParts } from '#ui/lib/parts/parts';
+import { safeArea } from '#ui/lib/layout/safe-area';
+import { viewportPin } from '#ui/lib/layout/viewport-pin';
+import { RingScope } from '#ui/lib/focus-ring/ring-scope.component';
+import { useSafeInsets } from '#ui/lib/layout/safe-insets';
 import { useTDefault } from '#ui/services/i18n';
 import {
   AsideContext,

@@ -4,7 +4,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { directChildren, partsOf } from '#ui/lib/parts';
+import { directChildren, partsOf } from '#ui/lib/parts/parts';
 import type { ChoiceSpec, MenuChoices, MenuGroupProps } from './menu-choice';
 import type { MenuDismissReason } from './menu-context';
 import { Group, GroupLabel, Header, Separator } from './menu-group.component';

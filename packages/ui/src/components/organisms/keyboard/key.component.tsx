@@ -9,7 +9,7 @@ import { useFrostCoat } from '#ui/components/atoms/frost';
 import { Icon, type IconName, type IconProps } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 
-import { CONTROL, keyFace } from '#ui/lib/field-shell';
+import { CONTROL, keyFace } from '#ui/lib/field/field-shell';
 
 /** A keyboard's scale: `sm` is arm's length, `tv` is across a room. */
 type KeyboardSize = 'sm' | 'tv';

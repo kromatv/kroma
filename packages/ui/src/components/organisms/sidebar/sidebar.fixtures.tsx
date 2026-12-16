@@ -4,7 +4,7 @@ import { Button } from '#ui/components/atoms/button';
 import type { IconName } from '#ui/components/atoms/icon';
 import { Skeleton } from '#ui/components/atoms/skeleton';
 import { Text } from '#ui/components/atoms/text';
-import { CONTROL } from '#ui/lib/field-shell';
+import { CONTROL } from '#ui/lib/field/field-shell';
 import { Sidebar } from './sidebar.component';
 
 export const noop = () => {};

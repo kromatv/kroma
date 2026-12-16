@@ -1,5 +1,5 @@
 import { styles, useStyles } from '#ui/core';
-import { GlideBox } from '#ui/lib/glide-box.component';
+import { GlideBox } from '#ui/lib/motion/glide-box.component';
 import type { LensRect, NavPillTone } from './nav-pill-context';
 
 const TRAVEL_MS = 260;

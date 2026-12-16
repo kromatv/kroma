@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
 import { controlOrder } from '#ui/components/organisms/player/lib/nav';
 import { WEB_FLAGS } from '#ui/components/organisms/player/types';
-import type { RemoteKey } from '#ui/lib/remote-keys';
+import type { RemoteKey } from '#ui/lib/keys/remote-keys';
 import { type PlayerNavActions, usePlayerNav } from './use-player-nav.hook';
 
 export function makeActions(over: Partial<PlayerNavActions> = {}): PlayerNavActions {

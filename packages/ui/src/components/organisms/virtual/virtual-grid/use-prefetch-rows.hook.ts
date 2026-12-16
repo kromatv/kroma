@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { usePrefetchAhead } from '#ui/lib/use-prefetch-ahead.hook';
+import { usePrefetchAhead } from '#ui/lib/image/use-prefetch-ahead.hook';
 import { aheadRows } from './ahead-rows';
 import type { RowMetrics, RowWindow } from './grid-rows';
 

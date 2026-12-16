@@ -15,7 +15,7 @@
 // us, and a held reference would go on measuring a detached node.
 
 import { useEffect, useState } from 'react';
-import { webDocument, webWindow } from '#ui/lib/dom';
+import { webDocument, webWindow } from '#ui/lib/dom/dom';
 
 function ratioOf(stageId: string): number | null {
   const node = webDocument()?.getElementById(stageId);

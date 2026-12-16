@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { armEscapeGuard } from '#ui/lib/escape-guard';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { armEscapeGuard } from '#ui/lib/keys/escape-guard';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 
 interface RowAt {
   key: string;

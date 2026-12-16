@@ -4,13 +4,53 @@
   "id": "tv.kroma.remote",
   "name": "Remote access",
   "version": "0.3.36",
-  "description": "Public HTTPS access: the share / Quick Connect URL plus an optional managed Cloudflare Tunnel connector. Disable it to hide the page + routes.",
+  "description": "Reach your server from outside your home over HTTPS: one public address to share and to use with Quick Connect, and if you want, a Cloudflare Tunnel that KROMA sets up and keeps running. Turn it off to hide its page.",
   "tagline": "Watch your films and series away from home.",
   "translations": {
     "fr": {
       "name": "Accès distant",
-      "description": "Accès HTTPS public : l'adresse de partage et de connexion rapide, et en option un connecteur Cloudflare Tunnel géré. Désactivez-le pour masquer sa page et ses routes.",
+      "description": "Accédez à votre serveur hors de chez vous, en HTTPS : une adresse publique à partager et pour la connexion rapide, et si vous le souhaitez, un Cloudflare Tunnel que KROMA met en place et maintient en marche. Désactivez-le pour masquer sa page.",
       "tagline": "Regardez vos films et vos séries loin de chez vous."
+    },
+    "de": {
+      "name": "Fernzugriff",
+      "description": "Erreiche deinen Server auch unterwegs über HTTPS: eine öffentliche Adresse zum Teilen und für die Schnellverbindung und auf Wunsch ein Cloudflare Tunnel, den KROMA einrichtet und am Laufen hält. Schalte es aus, um seine Seite auszublenden.",
+      "tagline": "Schau deine Filme und Serien auch unterwegs."
+    },
+    "es": {
+      "name": "Acceso remoto",
+      "description": "Accede a tu servidor fuera de casa por HTTPS: una dirección pública para compartir y para la conexión rápida y, si quieres, un Cloudflare Tunnel que KROMA configura y mantiene en marcha. Desactívalo para ocultar su página.",
+      "tagline": "Mira tus películas y series fuera de casa."
+    },
+    "pt": {
+      "name": "Acesso remoto",
+      "description": "Acesse seu servidor fora de casa por HTTPS: um endereço público para compartilhar e usar com a conexão rápida e, se quiser, um Cloudflare Tunnel que o KROMA configura e mantém funcionando. Desative para ocultar a página.",
+      "tagline": "Assista aos seus filmes e séries longe de casa."
+    },
+    "ja": {
+      "name": "リモートアクセス",
+      "description": "外出先からHTTPSでサーバーにアクセスできます。共有やクイック接続に使う公開アドレスを1つ用意し、必要ならKROMAがCloudflare Tunnelを設定して動かし続けます。オフにするとページが非表示になります。",
+      "tagline": "外出先でも、映画やシリーズを楽しめます。"
+    },
+    "ko": {
+      "name": "원격 접속",
+      "description": "집 밖에서도 HTTPS로 서버에 접속할 수 있습니다. 공유와 빠른 연결에 쓰는 공개 주소 하나를 제공하고, 원하면 KROMA가 Cloudflare Tunnel을 설정해 계속 실행합니다. 끄면 페이지가 숨겨집니다.",
+      "tagline": "집 밖에서도 영화와 시리즈를 시청하세요."
+    },
+    "zh-Hans": {
+      "name": "远程访问",
+      "description": "在外也能通过 HTTPS 访问你的服务器：提供一个用于分享和快速连接的公开地址；如有需要，KROMA 还会配置并持续运行 Cloudflare Tunnel。停用后将隐藏其页面。",
+      "tagline": "出门在外，也能看你的电影和剧集。"
+    },
+    "vi": {
+      "name": "Truy cập từ xa",
+      "description": "Truy cập máy chủ khi ở xa nhà qua HTTPS: một địa chỉ công khai để chia sẻ và dùng với Kết nối nhanh, và nếu muốn, một Cloudflare Tunnel do KROMA thiết lập và duy trì. Tắt mô-đun để ẩn trang của nó.",
+      "tagline": "Xem phim lẻ và phim bộ của bạn khi ở xa nhà."
+    },
+    "ar": {
+      "name": "الوصول عن بُعد",
+      "description": "صِل إلى خادمك من خارج المنزل عبر HTTPS: عنوان عام واحد للمشاركة ولـ«الاتصال السريع»، وإن شئت، Cloudflare Tunnel يضبطه KROMA ويُبقيه يعمل. عطّلها لإخفاء صفحتها.",
+      "tagline": "شاهد أفلامك ومسلسلاتك بعيدًا عن المنزل."
     }
   },
   "engines": {

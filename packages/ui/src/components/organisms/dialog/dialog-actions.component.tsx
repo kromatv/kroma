@@ -7,7 +7,7 @@ import { Box } from '#ui/components/atoms/box';
 import { Button } from '#ui/components/atoms/button';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { FocusRegion } from '#ui/lib/focus-scope.component';
+import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
 
 const sDefinition = styles({
   row: { row: true, align: 'center', justify: 'flex-end', gap: 12, mt: 8 },

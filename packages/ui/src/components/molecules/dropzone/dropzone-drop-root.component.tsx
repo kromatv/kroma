@@ -3,7 +3,7 @@ import { Box } from '#ui/components/atoms/box';
 import { Spinner } from '#ui/components/atoms/spinner';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { classes } from '#ui/lib/classed';
+import { classes } from '#ui/lib/style/classed';
 import { type DropzoneRootProps, SURFACE_SHAPE } from './dropzone-parts.component';
 import { sift } from './dropzone-sift';
 

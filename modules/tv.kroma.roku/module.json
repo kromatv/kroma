@@ -4,7 +4,45 @@
   "id": "tv.kroma.roku",
   "name": "Roku",
   "version": "0.2.0",
-  "description": "A KROMA channel for Roku boxes: found on the LAN, sideloaded from the console, paired like any television.",
+  "description": "Watch KROMA on a Roku: the server finds the Roku devices on your home network, installs the KROMA channel on them for you, and pairs them like any other television.",
+  "translations": {
+    "fr": {
+      "name": "Roku",
+      "description": "Regardez KROMA sur un boîtier Roku : le serveur trouve les boîtiers Roku de votre réseau local, y installe la chaîne KROMA pour vous et les associe comme n'importe quel téléviseur."
+    },
+    "de": {
+      "name": "Roku",
+      "description": "Schau KROMA auf einem Roku: Der Server findet die Roku-Geräte in deinem lokalen Netzwerk, installiert den KROMA-Kanal für dich und verbindet sie wie jeden anderen Fernseher."
+    },
+    "es": {
+      "name": "Roku",
+      "description": "Mira KROMA en un Roku: el servidor encuentra los dispositivos Roku de tu red local, instala en ellos el canal de KROMA y los vincula como cualquier otro televisor."
+    },
+    "pt": {
+      "name": "Roku",
+      "description": "Assista ao KROMA em um Roku: o servidor encontra os aparelhos Roku da sua rede local, instala neles o canal do KROMA e faz o pareamento como com qualquer outra TV."
+    },
+    "ja": {
+      "name": "Roku",
+      "description": "RokuでKROMAを視聴できます。サーバーがローカルネットワーク上のRokuデバイスを見つけ、KROMAチャンネルをインストールし、ほかのテレビと同じように接続します。"
+    },
+    "ko": {
+      "name": "Roku",
+      "description": "Roku에서 KROMA를 시청할 수 있습니다. 서버가 로컬 네트워크의 Roku 기기를 찾아 KROMA 채널을 설치하고, 다른 TV처럼 연결합니다."
+    },
+    "zh-Hans": {
+      "name": "Roku",
+      "description": "在 Roku 上观看 KROMA：服务器会找到局域网中的 Roku 设备，为其安装 KROMA 频道，并像其他电视一样完成关联。"
+    },
+    "vi": {
+      "name": "Roku",
+      "description": "Xem KROMA trên Roku: máy chủ tìm các thiết bị Roku trong mạng nội bộ, cài kênh KROMA lên đó và kết nối như mọi TV khác."
+    },
+    "ar": {
+      "name": "Roku",
+      "description": "شاهد KROMA على جهاز Roku: يعثر الخادم على أجهزة Roku في شبكتك المحلية، ويثبّت عليها قناة KROMA، ثم يربطها كأي جهاز تلفزيون آخر."
+    }
+  },
   "engines": {
     "server": ">=0.1.39"
   },

@@ -2,11 +2,11 @@ import { isValidElement, type ReactNode, useMemo, useRef, useState } from 'react
 import { Animated, type LayoutChangeEvent, type View } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { styles, useStyles } from '#ui/core';
-import { BOTTOM_DOCK } from '#ui/lib/bottom-dock';
-import { type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
-import { FocusRegion } from '#ui/lib/focus-scope.component';
-import { partsOf, sortParts } from '#ui/lib/parts';
-import { useFadeRise } from '#ui/lib/use-fade-rise.hook';
+import { BOTTOM_DOCK } from '#ui/lib/layout/bottom-dock';
+import { type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
+import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
+import { partsOf, sortParts } from '#ui/lib/parts/parts';
+import { useFadeRise } from '#ui/lib/motion/use-fade-rise.hook';
 import { Actions } from './selection-bar-actions.component';
 import { Announce } from './selection-bar-announce.component';
 import { SelectionBarContext, type SelectionBarState } from './selection-bar-context';

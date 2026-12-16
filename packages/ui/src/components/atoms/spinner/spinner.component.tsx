@@ -3,8 +3,8 @@ import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 import { Animated, View } from 'react-native';
 
 import { useStyles } from '#ui/core/styles';
-import { a11yState } from '#ui/lib/a11y';
-import { useLoop } from '#ui/lib/loop.hook';
+import { a11yState } from '#ui/lib/a11y/a11y';
+import { useLoop } from '#ui/lib/motion/loop.hook';
 
 interface SpinnerProps {
   size?: number;

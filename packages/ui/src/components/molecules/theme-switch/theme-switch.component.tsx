@@ -3,8 +3,8 @@ import { Appearance, type StyleProp, type ViewStyle } from 'react-native';
 import { SegmentGroup } from '#ui/components/molecules/segment-group';
 import { useStyleRuntime } from '#ui/core/style-context';
 import { applyMode, readMode, type ThemeMode, writeMode } from '#ui/core/theme-mode';
-import { useDeviceStore } from '#ui/lib/device-store';
-import type { ControlSize } from '#ui/lib/field-shell';
+import { useDeviceStore } from '#ui/lib/device/device-store';
+import type { ControlSize } from '#ui/lib/field/field-shell';
 
 export interface ThemeSwitchProps {
   size?: ControlSize;

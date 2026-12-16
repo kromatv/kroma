@@ -86,7 +86,7 @@
   "vpnBandwidth.otherClient": "Trình tải khác",
   "vpnBandwidth.outsideTunnel": "Ngoài đường hầm",
   "vpnBandwidth.sealed": "Cầu nối giữ kín suốt khoảng thời gian này, nên mọi byte bên dưới đều đã đi qua đường hầm.",
-  "vpnBandwidth.throughTunnel": "{total} qua đường hầm",
+  "vpnBandwidth.throughTunnel": "Qua đường hầm trong khoảng thời gian này: {total}",
   "vpnBandwidth.title": "Băng thông qua đường hầm",
   "vpnBandwidth.up": "Đã tải lên",
   "vpnBandwidth.window": "Khoảng thời gian"
