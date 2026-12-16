@@ -46,7 +46,7 @@ describe('what a crate embeds', () => {
         pub fn slug() {}
         #[cfg(test)]
         mod tests {
-            const CASES: &str = include_str!("../../../../packages/core/src/slug.fixture.json");
+            const CASES: &str = include_str!("../../../../packages/core/src/catalog/slug.fixture.json");
         }`,
     });
 

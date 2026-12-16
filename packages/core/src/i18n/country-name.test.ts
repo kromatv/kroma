@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { countryName, countryOptions } from './country-name';
-import { REGION_NAMES } from './region-names/region-names.gen';
+import { REGION_NAMES } from '../region-names/region-names.gen';
 
 const LANGUAGES = Object.keys(REGION_NAMES);
 

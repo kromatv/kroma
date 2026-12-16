@@ -3,7 +3,7 @@
 // colour. Works over the catalogue already in memory, like `browse.ts`.
 
 import { compareTitles, type Sortable } from './browse';
-import { hueFromString } from './format';
+import { hueFromString } from '../format/format';
 import { genreSlug, genreSlugs } from './genre';
 
 const byRating = compareTitles('rating');

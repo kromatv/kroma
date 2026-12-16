@@ -1,5 +1,5 @@
 import type { AudioTrack } from '@kromatv/client/media';
-import { langBase } from '../lang';
+import { langBase } from '../i18n/lang';
 
 /** An audio track as a platform player lists it. Only its language is read. */
 export interface NativeAudioTrack {

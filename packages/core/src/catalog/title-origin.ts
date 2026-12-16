@@ -1,7 +1,7 @@
 import type { MessageKey, Translate } from '@kromatv/i18n';
-import { countryName } from './country-name';
-import { offeredLang } from './lang';
-import { langName, langOptions } from './lang-labels';
+import { countryName } from '../i18n/country-name';
+import { offeredLang } from '../i18n/lang';
+import { langName, langOptions } from '../i18n/lang-labels';
 
 const FORMER: Readonly<Record<string, MessageKey>> = {
   SU: 'content.countrySU',

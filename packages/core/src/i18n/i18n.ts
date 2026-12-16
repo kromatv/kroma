@@ -1,4 +1,4 @@
-/// <reference path="./locales/messages.d.ts" />
+/// <reference path="../locales/messages.d.ts" />
 
 // KROMA's whole i18n configuration: which languages the product speaks, what
 // they say, and the instance every client and the workbench translate through.
@@ -7,8 +7,8 @@
 
 import { loadLocalePref, type SessionStorage } from '@kromatv/client';
 import { defineI18n, type Locale } from '@kromatv/i18n';
-import { catalogs, deferred, lazy, names } from './locales/catalogs';
-import project from './locales/i18n.json';
+import { catalogs, deferred, lazy, names } from '../locales/catalogs';
+import project from '../locales/i18n.json';
 
 export const {
   i18n,

@@ -1,6 +1,6 @@
 import type { MessageKey, Translate } from '@kromatv/i18n';
-import { langBase } from './lang';
-import { langName } from './lang-labels';
+import { langBase } from '../i18n/lang';
+import { langName } from '../i18n/lang-labels';
 
 /** Which of a title's streams a language filter reads. */
 export type LanguageStream = 'audio' | 'subtitles';

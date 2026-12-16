@@ -1,5 +1,5 @@
 import { matchLocale } from '@kromatv/i18n';
-import { REGION_CODES, REGION_NAMES } from './region-names/region-names.gen';
+import { REGION_CODES, REGION_NAMES } from '../region-names/region-names.gen';
 
 const TABLE_LANGUAGES = Object.keys(REGION_NAMES);
 const TABLE_FALLBACK = 'en';
