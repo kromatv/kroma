@@ -1,4 +1,4 @@
-// Shared page header: back chevron, centered title, optional right slot.
+// Shared page header: back chevron, optional centered title, optional right slot.
 // The surrounding <Screen> already pads the top safe area (Dynamic Island /
 // status bar), so the header adds only its own breathing room.
 
@@ -9,7 +9,7 @@ import { useT } from '#mobile/lib/i18n';
 import { goBack } from '#mobile/lib/nav';
 import { spacing, type } from '#mobile/lib/theme';
 
-export function PageHeader({ title, right }: Readonly<{ title: string; right?: ReactNode }>) {
+export function PageHeader({ title, right }: Readonly<{ title?: string; right?: ReactNode }>) {
   const s = useStyles(sDefinition);
 
   const t = useT();
@@ -23,9 +23,11 @@ export function PageHeader({ title, right }: Readonly<{ title: string; right?: R
         label={t('common.back')}
         onPress={() => goBack(router)}
       />
-      <Text lines={1} style={s.title}>
-        {title}
-      </Text>
+      {title ? (
+        <Text lines={1} style={s.title}>
+          {title}
+        </Text>
+      ) : null}
       <Box style={s.side}>{right}</Box>
     </Box>
   );
