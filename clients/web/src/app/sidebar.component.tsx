@@ -18,7 +18,7 @@ import { ServerUpdateIndicator, ServerUpdateNotice } from '#web/app/server-updat
 import { UserChip } from '#web/app/sidebar-account.component';
 import { SidebarVersion } from '#web/app/sidebar-version.component';
 import { WhatsNewLink } from '#web/app/whats-new-link.component';
-import { CATALOG_NAV } from '#web/features/catalog/catalog-nav';
+import { CATALOG_NAV } from '#web/features/catalog/commands/catalog-nav';
 import { useModuleNav } from '#web/modules/module-host-provider.component';
 import { useAuth } from '#web/shared/lib/auth';
 import { useSidebarOpen } from '#web/shared/lib/sidebar-open.hook';

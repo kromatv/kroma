@@ -13,7 +13,7 @@ export function PageFrame({ children, ...box }: Readonly<BoxProps>) {
 }
 
 /** Where the scrim sits, and so the floor a modal's own panel has to float
- *  above (see `features/catalog/modal-shell`). */
+ *  above (see `features/catalog/rematch/modal-shell`). */
 export const SCRIM_Z = 60;
 
 /** Above the player, which shares the scrim's floor: the cast picker opens from
