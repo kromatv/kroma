@@ -1,0 +1,7 @@
+{
+  "compat-gate.component.tsx": "Each shell's own gate over its own build info and query; the outdated-client screen behind it may move to @kromatv/app later.",
+  "detail.component.tsx": "Different things: the web's title page, the phone's file of detail parts.",
+  "notification-row.component.tsx": "Different data: the console's card over an optimistic cache on the web, direct client calls and a native action sheet on the phone.",
+  "profile-section.component.tsx": "Different things: the web's profile form, the phone's titled settings group.",
+  "trailer-player.component.tsx": "Different players: the kit's player over a video element on the web, expo-video with its own controls on the phone."
+}

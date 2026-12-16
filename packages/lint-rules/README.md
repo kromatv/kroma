@@ -307,6 +307,25 @@ To pay debt down, pick a rule or a folder, read the entries in `counts.json`,
 fix them, and run `--update`. The entry for a file disappears when its count
 reaches zero, and from then on the rule guards that file like any new one.
 
+## Components in both shells
+
+`bun run lint:shell-twins`, part of `bun run check`, lists every
+`*.component.tsx` file name found under both `clients/web/src` and
+`clients/mobile/src`. A screen the web and the phone both draw is written once,
+in `@kromatv/app` (a part of the admin console in `@kromatv/admin`), so one name
+in both shells is usually one screen written twice.
+
+`debt/shell-twins.json` names the twins that predate the check, each with the
+reason it stays. Like the debt list, it only shrinks. The check fails in two
+cases:
+
+| Message | Meaning | Do |
+|---|---|---|
+| A component with the same name in both shells | A twin the list does not name | Move it into `@kromatv/app`, or `@kromatv/admin` for the console, and import it from both shells. When the two are different things, rename them so each name says which |
+| Listed but no longer in both shells | A listed twin was shared or renamed | Remove its entry from the list |
+
+Never add a name to the list to make the check pass.
+
 ## Evaluation
 
 See [the evaluation](../../docs/tooling/oxc-evaluation.md) for the known backlog
