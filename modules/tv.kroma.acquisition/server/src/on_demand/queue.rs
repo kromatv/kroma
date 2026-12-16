@@ -14,19 +14,15 @@ pub(super) struct Ask {
     pub(super) units: Vec<Unit>,
 }
 
+const PUSH: &str = "INSERT OR IGNORE INTO search_queue (kind, tmdb_id, units, queued_at) \
+    VALUES (?1, ?2, ?3, ?4)";
+
 pub(super) fn push(pool: &Pool, ask: &Ask, now_ms: i64) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "INSERT OR IGNORE INTO search_queue (kind, tmdb_id, units, queued_at) \
-         VALUES (?1, ?2, ?3, ?4)",
-        params![
-            ask.kind.as_str(),
-            ask.tmdb_id as i64,
-            serde_json::to_string(&ask.units)?,
-            now_ms
-        ],
-    )?;
-    Ok(())
+    let units = serde_json::to_string(&ask.units)?;
+    pool.write(
+        PUSH,
+        params![ask.kind.as_str(), ask.tmdb_id as i64, units, now_ms],
+    )
 }
 
 pub(super) fn take(pool: &Pool) -> Result<Option<Ask>> {

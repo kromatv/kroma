@@ -42,25 +42,20 @@ pub(crate) fn claim_import(
     }
 }
 
+const HELD: &str = "SELECT EXISTS (SELECT 1 FROM run_leases WHERE name = ?1 AND expires_at > ?2)";
+
+const CLAIM: &str = "INSERT INTO run_leases (name, holder, expires_at) VALUES (?1, ?2, ?3) \
+    ON CONFLICT(name) DO UPDATE SET holder = excluded.holder, expires_at = excluded.expires_at \
+    WHERE run_leases.expires_at <= ?4";
+
 impl Lease {
     pub(crate) fn held(self, store: &Pool, now: i64) -> Result<bool> {
-        let conn = store.get()?;
-        Ok(conn.query_row(
-            "SELECT EXISTS (SELECT 1 FROM run_leases WHERE name = ?1 AND expires_at > ?2)",
-            params![self.name, now],
-            |r| r.get(0),
-        )?)
+        store.query_row(HELD, params![self.name, now], |r| r.get(0))
     }
 
     pub(crate) fn claim(self, store: &Pool, now: i64) -> Result<Option<Slot>> {
         let holder = format!("{:016x}", RandomState::new().build_hasher().finish());
-        let conn = store.get()?;
-        let taken = conn.execute(
-            "INSERT INTO run_leases (name, holder, expires_at) VALUES (?1, ?2, ?3) \
-             ON CONFLICT(name) DO UPDATE SET holder = excluded.holder, expires_at = excluded.expires_at \
-             WHERE run_leases.expires_at <= ?4",
-            params![self.name, holder, now + self.lasts_ms, now],
-        )?;
+        let taken = store.execute(CLAIM, params![self.name, holder, now + self.lasts_ms, now])?;
         Ok((taken == 1).then(|| Slot {
             store: store.clone(),
             holder,
@@ -75,34 +70,31 @@ pub(crate) struct Slot {
     lease: Lease,
 }
 
+const RENEW: &str = "UPDATE run_leases SET expires_at = ?1 WHERE name = ?2 AND holder = ?3";
+
 impl Slot {
     pub(crate) fn renew(&self) {
         self.renew_at(now_ms());
     }
 
     fn renew_at(&self, now: i64) {
-        let renewed = self.store.get().and_then(|conn| {
-            conn.execute(
-                "UPDATE run_leases SET expires_at = ?1 WHERE name = ?2 AND holder = ?3",
-                params![now + self.lease.lasts_ms, self.lease.name, self.holder],
-            )
-            .map_err(Into::into)
-        });
+        let renewed = self.store.write(
+            RENEW,
+            params![now + self.lease.lasts_ms, self.lease.name, self.holder],
+        );
         if let Err(e) = renewed {
             tracing::warn!(lease = self.lease.name, error = %format!("{e:#}"), "could not renew the lease");
         }
     }
 }
 
+const FREE: &str = "DELETE FROM run_leases WHERE name = ?1 AND holder = ?2";
+
 impl Drop for Slot {
     fn drop(&mut self) {
-        let freed = self.store.get().and_then(|conn| {
-            conn.execute(
-                "DELETE FROM run_leases WHERE name = ?1 AND holder = ?2",
-                params![self.lease.name, self.holder],
-            )
-            .map_err(Into::into)
-        });
+        let freed = self
+            .store
+            .write(FREE, params![self.lease.name, self.holder]);
         if let Err(e) = freed {
             tracing::warn!(lease = self.lease.name, error = %format!("{e:#}"), "could not free the lease");
         }
