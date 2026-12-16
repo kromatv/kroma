@@ -4,13 +4,53 @@
   "id": "tv.kroma.whisper",
   "name": "Whisper transcription",
   "version": "0.3.26",
-  "description": "In-process Whisper subtitle transcription (candle).",
+  "description": "Writes subtitles from a title's soundtrack with Whisper, on the server itself, with no extra program to install.",
   "tagline": "Subtitles for anything you watch, even when none exist.",
   "translations": {
     "fr": {
       "name": "Transcription Whisper",
-      "description": "Sous-titres transcrits par Whisper, sur le serveur lui-même (candle).",
+      "description": "Crée des sous-titres à partir de la bande-son, avec Whisper, directement sur le serveur et sans programme à installer.",
       "tagline": "Des sous-titres pour tout ce que vous regardez, même quand il n'en existe aucun."
+    },
+    "de": {
+      "name": "Whisper-Transkription",
+      "description": "Erstellt mit Whisper Untertitel aus der Tonspur eines Titels, direkt auf dem Server und ohne Zusatzprogramm.",
+      "tagline": "Untertitel für alles, was du ansiehst, auch wenn es keine gibt."
+    },
+    "es": {
+      "name": "Transcripción con Whisper",
+      "description": "Crea subtítulos a partir del audio de un título con Whisper, en el propio servidor y sin instalar ningún programa adicional.",
+      "tagline": "Subtítulos para todo lo que ves, aunque no existan."
+    },
+    "pt": {
+      "name": "Transcrição com Whisper",
+      "description": "Cria legendas a partir do áudio de um título com o Whisper, no próprio servidor e sem instalar outro programa.",
+      "tagline": "Legendas para tudo o que você assiste, mesmo quando não existe nenhuma."
+    },
+    "ja": {
+      "name": "Whisper文字起こし",
+      "description": "Whisperを使い、作品の音声から字幕を作成します。サーバー上で直接動作し、追加のプログラムは不要です。",
+      "tagline": "字幕がない作品でも、字幕付きで楽しめます。"
+    },
+    "ko": {
+      "name": "Whisper 받아쓰기",
+      "description": "Whisper로 작품의 음성에서 자막을 만듭니다. 서버에서 바로 실행되며 별도 프로그램이 필요 없습니다.",
+      "tagline": "자막이 없는 작품도 자막과 함께 시청하세요."
+    },
+    "zh-Hans": {
+      "name": "Whisper 转写",
+      "description": "用 Whisper 根据作品的音轨生成字幕，直接在服务器上运行，无需安装其他程序。",
+      "tagline": "没有字幕的作品，也能有字幕。"
+    },
+    "vi": {
+      "name": "Chép lời bằng Whisper",
+      "description": "Dùng Whisper tạo phụ đề từ âm thanh của phim, ngay trên máy chủ, không cần cài thêm chương trình.",
+      "tagline": "Có phụ đề cho mọi phim bạn xem, kể cả khi chưa có sẵn."
+    },
+    "ar": {
+      "name": "التفريغ النصي باستخدام Whisper",
+      "description": "تُنشئ الترجمة من صوت العمل باستخدام Whisper، على الخادم نفسه ودون تثبيت أي برنامج إضافي.",
+      "tagline": "ترجمة لكل ما تشاهده، حتى حين لا تتوفر أي ترجمة."
     }
   },
   "component": {

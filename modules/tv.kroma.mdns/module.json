@@ -4,13 +4,53 @@
   "id": "tv.kroma.mdns",
   "name": "mDNS discovery",
   "version": "0.3.22",
-  "description": "mDNS / DNS-SD advertising so LAN clients find the server automatically.",
+  "description": "Announces this server on your home network, so televisions, phones and computers there find it without typing an address.",
   "tagline": "Your televisions and phones find this server on their own.",
   "translations": {
     "fr": {
       "name": "Découverte mDNS",
-      "description": "Annonce mDNS et DNS-SD : les appareils du réseau local trouvent le serveur sans aucun réglage.",
+      "description": "Annonce ce serveur sur votre réseau local : téléviseurs, téléphones et ordinateurs le trouvent sans avoir à saisir d'adresse.",
       "tagline": "Vos téléviseurs et vos téléphones trouvent ce serveur tout seuls."
+    },
+    "de": {
+      "name": "mDNS-Erkennung",
+      "description": "Macht diesen Server in deinem lokalen Netzwerk bekannt, damit Fernseher, Smartphones und Computer ihn finden, ohne dass jemand eine Adresse eingibt.",
+      "tagline": "Deine Fernseher und Smartphones finden diesen Server von selbst."
+    },
+    "es": {
+      "name": "Detección mDNS",
+      "description": "Anuncia este servidor en tu red local para que televisores, teléfonos y equipos lo encuentren sin escribir ninguna dirección.",
+      "tagline": "Tus televisores y teléfonos encuentran este servidor por su cuenta."
+    },
+    "pt": {
+      "name": "Descoberta mDNS",
+      "description": "Anuncia este servidor na sua rede local, para que TVs, celulares e computadores o encontrem sem digitar nenhum endereço.",
+      "tagline": "Suas TVs e celulares encontram este servidor sozinhos."
+    },
+    "ja": {
+      "name": "mDNS検出",
+      "description": "このサーバーをローカルネットワーク上に公開し、テレビやスマートフォン、パソコンがアドレスを入力しなくても見つけられるようにします。",
+      "tagline": "テレビやスマートフォンが、このサーバーを自動で見つけます。"
+    },
+    "ko": {
+      "name": "mDNS 검색",
+      "description": "이 서버를 로컬 네트워크에 알려, TV와 휴대폰, 컴퓨터가 주소를 입력하지 않아도 찾을 수 있게 합니다.",
+      "tagline": "TV와 휴대폰이 이 서버를 알아서 찾습니다."
+    },
+    "zh-Hans": {
+      "name": "mDNS 发现",
+      "description": "在局域网中广播这台服务器，电视、手机和电脑无需输入地址即可找到它。",
+      "tagline": "电视和手机自动找到这台服务器。"
+    },
+    "vi": {
+      "name": "Dò tìm mDNS",
+      "description": "Thông báo máy chủ này trên mạng nội bộ để TV, điện thoại và máy tính tự tìm thấy mà không cần nhập địa chỉ.",
+      "tagline": "TV và điện thoại tự tìm thấy máy chủ này."
+    },
+    "ar": {
+      "name": "الاكتشاف عبر mDNS",
+      "description": "تعلن عن هذا الخادم في شبكتك المحلية، فتجده أجهزة التلفزيون والهواتف والحواسيب دون كتابة أي عنوان.",
+      "tagline": "تجد أجهزة التلفزيون والهواتف هذا الخادم من تلقاء نفسها."
     }
   },
   "engines": {

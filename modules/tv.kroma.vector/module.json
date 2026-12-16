@@ -4,13 +4,53 @@
   "id": "tv.kroma.vector",
   "name": "Embeddings",
   "version": "0.3.21",
-  "description": "Content embeddings for recommendations and semantic search.",
+  "description": "Works out what each title is about, to suggest titles to your taste and to find a film from a description of its story.",
   "tagline": "Find a film by what it is about, and get suggestions to your taste.",
   "translations": {
     "fr": {
       "name": "Recherche intelligente",
-      "description": "Représentations du contenu, pour les recommandations et la recherche intelligente.",
+      "description": "Analyse le sujet de chaque titre, pour vous suggérer des titres à votre goût et retrouver un film à partir de ce qu'il raconte.",
       "tagline": "Retrouvez un film à partir de ce qu'il raconte, et recevez des suggestions à votre goût."
+    },
+    "de": {
+      "name": "Intelligente Suche",
+      "description": "Erfasst, worum es in jedem Titel geht, um dir Titel nach deinem Geschmack vorzuschlagen und einen Film anhand seiner Handlung zu finden.",
+      "tagline": "Finde einen Film anhand seiner Handlung und erhalte Vorschläge nach deinem Geschmack."
+    },
+    "es": {
+      "name": "Búsqueda inteligente",
+      "description": "Analiza de qué trata cada título para sugerirte títulos a tu gusto y encontrar una película a partir de lo que cuenta.",
+      "tagline": "Encuentra una película por lo que cuenta y recibe sugerencias a tu gusto."
+    },
+    "pt": {
+      "name": "Busca inteligente",
+      "description": "Analisa do que trata cada título para sugerir títulos do seu gosto e encontrar um filme pelo que ele conta.",
+      "tagline": "Encontre um filme pela história e receba sugestões do seu gosto."
+    },
+    "ja": {
+      "name": "スマート検索",
+      "description": "各作品の内容を分析し、好みに合った作品をおすすめしたり、あらすじから映画を探したりできるようにします。",
+      "tagline": "あらすじから映画を探し、好みに合ったおすすめを受け取れます。"
+    },
+    "ko": {
+      "name": "스마트 검색",
+      "description": "각 작품의 내용을 분석해 취향에 맞는 작품을 추천하고, 줄거리로 영화를 찾을 수 있게 합니다.",
+      "tagline": "줄거리로 영화를 찾고, 취향에 맞는 추천을 받아 보세요."
+    },
+    "zh-Hans": {
+      "name": "智能搜索",
+      "description": "分析每部作品讲述的内容，为你推荐合口味的作品，也能根据剧情描述找到电影。",
+      "tagline": "凭剧情找电影，按口味获推荐。"
+    },
+    "vi": {
+      "name": "Tìm kiếm thông minh",
+      "description": "Phân tích nội dung của từng phim để đề xuất phim hợp gu bạn và tìm ra một bộ phim từ mô tả cốt truyện.",
+      "tagline": "Tìm phim theo cốt truyện và nhận đề xuất hợp gu bạn."
+    },
+    "ar": {
+      "name": "البحث الذكي",
+      "description": "تحلّل موضوع كل عمل، لتقترح عليك أعمالًا تناسب ذوقك، ولتجد فيلمًا من وصف قصته.",
+      "tagline": "اعثر على فيلم من قصته، واحصل على اقتراحات تناسب ذوقك."
     }
   },
   "component": {

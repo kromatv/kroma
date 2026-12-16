@@ -8,7 +8,45 @@
     "instances": 4,
     "cpuSeconds": 300
   },
-  "description": "Native Cardigann indexer engine: searches trackers from community YAML definitions, no external Torznab aggregator.",
+  "description": "Searches torrent trackers for the films and series you want, from a catalog of trackers the community keeps up to date. No Jackett or Prowlarr to install.",
+  "translations": {
+    "fr": {
+      "name": "Indexeurs",
+      "description": "Cherche les films et les séries que vous voulez sur les trackers torrent, à partir d'un catalogue que la communauté tient à jour. Inutile d'installer Jackett ou Prowlarr."
+    },
+    "de": {
+      "name": "Indexer",
+      "description": "Sucht auf Torrent-Trackern nach den Filmen und Serien, die du willst, anhand eines Tracker-Katalogs, den die Community aktuell hält. Jackett oder Prowlarr musst du nicht installieren."
+    },
+    "es": {
+      "name": "Indexadores",
+      "description": "Busca en trackers de torrents las películas y series que quieres, a partir de un catálogo de trackers que la comunidad mantiene al día. No hace falta instalar Jackett ni Prowlarr."
+    },
+    "pt": {
+      "name": "Indexadores",
+      "description": "Busca nos trackers de torrent os filmes e as séries que você quer, com base em um catálogo de trackers que a comunidade mantém atualizado. Não é preciso instalar Jackett nem Prowlarr."
+    },
+    "ja": {
+      "name": "インデクサー",
+      "description": "コミュニティが最新に保つトラッカーのカタログをもとに、トレントトラッカーで目的の映画やシリーズを検索します。JackettやProwlarrをインストールする必要はありません。"
+    },
+    "ko": {
+      "name": "인덱서",
+      "description": "커뮤니티가 최신으로 관리하는 트래커 목록을 바탕으로 토렌트 트래커에서 원하는 영화와 시리즈를 검색합니다. Jackett이나 Prowlarr를 설치할 필요가 없습니다."
+    },
+    "zh-Hans": {
+      "name": "索引器",
+      "description": "根据社区持续更新的站点目录，在种子站点上搜索你想要的电影和剧集。无需安装 Jackett 或 Prowlarr。"
+    },
+    "vi": {
+      "name": "Trình lập chỉ mục",
+      "description": "Tìm phim lẻ và phim bộ bạn muốn trên các tracker torrent, dựa trên danh mục tracker do cộng đồng cập nhật thường xuyên. Không cần cài Jackett hay Prowlarr."
+    },
+    "ar": {
+      "name": "المفهرسات",
+      "description": "تبحث في متتبّعات التورنت عن الأفلام والمسلسلات التي تريدها، استنادًا إلى فهرس متتبّعات يحدّثه المجتمع باستمرار. لا حاجة إلى تثبيت Jackett أو Prowlarr."
+    }
+  },
   "engines": {
     "server": ">=0.1.39"
   },

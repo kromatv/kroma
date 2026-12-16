@@ -4,7 +4,45 @@
   "id": "tv.kroma.engine.transmission",
   "name": "Transmission engine",
   "version": "0.3.23",
-  "description": "Transmission RPC as a download sub-engine for the Downloads module. Toggle it to add/remove Transmission from the download-client picker.",
+  "description": "Lets the Downloads module send torrents to your Transmission. Turn it off to take Transmission out of the download clients you can add.",
+  "translations": {
+    "fr": {
+      "name": "Moteur Transmission",
+      "description": "Permet au module Téléchargements d'envoyer les torrents à votre Transmission. Désactivez-le pour retirer Transmission des clients de téléchargement proposés."
+    },
+    "de": {
+      "name": "Transmission-Engine",
+      "description": "Damit kann das Modul Downloads Torrents an dein Transmission senden. Schalte es aus, um Transmission aus der Auswahl der Download-Clients zu entfernen."
+    },
+    "es": {
+      "name": "Motor Transmission",
+      "description": "Permite que el módulo Descargas envíe torrents a tu Transmission. Desactívalo para quitar Transmission de los clientes de descarga que se pueden añadir."
+    },
+    "pt": {
+      "name": "Mecanismo Transmission",
+      "description": "Permite que o módulo Downloads envie torrents para o seu Transmission. Desative para tirar o Transmission da lista de clientes de download que podem ser adicionados."
+    },
+    "ja": {
+      "name": "Transmissionエンジン",
+      "description": "ダウンロードモジュールからTransmissionへトレントを送れるようにします。オフにすると、追加できるダウンロードクライアントからTransmissionが外れます。"
+    },
+    "ko": {
+      "name": "Transmission 엔진",
+      "description": "다운로드 모듈이 Transmission으로 토렌트를 보낼 수 있게 합니다. 끄면 추가할 수 있는 다운로드 클라이언트 목록에서 Transmission이 빠집니다."
+    },
+    "zh-Hans": {
+      "name": "Transmission 引擎",
+      "description": "让下载模块把种子发送到你的 Transmission。停用后，可添加的下载客户端中将不再有 Transmission。"
+    },
+    "vi": {
+      "name": "Trình tải Transmission",
+      "description": "Cho phép mô-đun Nội dung tải xuống gửi torrent sang Transmission của bạn. Tắt mô-đun này để bỏ Transmission khỏi danh sách trình tải xuống có thể thêm."
+    },
+    "ar": {
+      "name": "محرك Transmission",
+      "description": "تتيح لوحدة التنزيلات إرسال ملفات التورنت إلى Transmission لديك. عطّلها لإزالة Transmission من عملاء التنزيل التي يمكن إضافتها."
+    }
+  },
   "engines": {
     "server": ">=0.1.39"
   },
