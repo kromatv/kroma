@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { breakTop, type GridBreak, TILE_ROW_GAP } from '#web/shared/lib/tile-layout';
+import { breakTop, type GridBreak, TILE_ROW_GAP } from '#web/shared/lib/layout/tile-layout';
 
 /** Something laid across a grid with `row` rows above it. */
 export interface GridInsert {

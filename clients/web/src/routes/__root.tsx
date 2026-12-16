@@ -9,21 +9,21 @@ import { lazy, type ReactNode, Suspense } from 'react';
 import { preload } from 'react-dom';
 import { NotificationBell } from '#web/features/notifications/panel.component';
 import { ModuleHostProvider } from '#web/modules/module-host-provider.component';
-import type { WebRuntime } from '#web/shared/lib/create-web-runtime';
-import { AuthProvider } from '#web/shared/lib/auth';
-import { BlurPreferenceProvider } from '#web/shared/lib/blur-pref';
-import { CommandMenuProvider } from '#web/shared/lib/command-menu';
-import { DirectConnectionProvider } from '#web/shared/lib/direct-connection';
-import { LocaleProvider } from '#web/shared/lib/locale.component';
-import { MyListProvider } from '#web/shared/lib/mylist';
-import { ReactionsProvider } from '#web/shared/lib/reactions';
-import { WatchedProvider } from '#web/shared/lib/watched';
-import { WebRuntimeProvider } from '#web/shared/lib/web-runtime';
-import { BOOT_SCREEN_CSS, BootScreen } from '#web/shared/ui/boot-screen.component';
-import { CompatGate } from '#web/shared/ui/compat-gate.component';
-import { KidsLook } from '#web/shared/ui/kids-look.component';
-import { CommandMenuButton } from '#web/shared/ui/command-menu-button.component';
-import { NavActionsProvider } from '#web/shared/ui/nav-actions';
+import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
+import { AuthProvider } from '#web/shared/lib/providers/auth';
+import { BlurPreferenceProvider } from '#web/shared/lib/settings/blur-pref';
+import { CommandMenuProvider } from '#web/shared/lib/commands/command-menu';
+import { DirectConnectionProvider } from '#web/shared/lib/connection/direct-connection';
+import { LocaleProvider } from '#web/shared/lib/providers/locale.component';
+import { MyListProvider } from '#web/shared/lib/providers/mylist';
+import { ReactionsProvider } from '#web/shared/lib/providers/reactions';
+import { WatchedProvider } from '#web/shared/lib/providers/watched';
+import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
+import { BOOT_SCREEN_CSS, BootScreen } from '#web/shared/ui/page/boot-screen.component';
+import { CompatGate } from '#web/shared/ui/connection/compat-gate.component';
+import { KidsLook } from '#web/shared/ui/accounts/kids-look.component';
+import { CommandMenuButton } from '#web/shared/ui/commands/command-menu-button.component';
+import { NavActionsProvider } from '#web/shared/ui/navigation/nav-actions';
 
 // Dev-only: lazy so the devtools bundle never ships in the packaged SPA.
 const ReactQueryDevtools = import.meta.env.DEV

@@ -6,7 +6,7 @@ import { useLocale, useT } from '@kromatv/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { createModuleRuntime, type ModuleRuntime } from '#web/modules/registry';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 /** Resolves + starts the module registry against a host adapted from the app's
  *  providers, returning the wired host once ready. The host is built ONCE and

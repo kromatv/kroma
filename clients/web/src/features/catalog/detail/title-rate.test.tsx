@@ -11,7 +11,7 @@ const said = vi.hoisted((): { held: Record<string, string>; react: Mock } => ({
   held: {},
   react: vi.fn(),
 }));
-vi.mock('#web/shared/lib/reactions', () => ({
+vi.mock('#web/shared/lib/providers/reactions', () => ({
   useReactions: () => ({
     reactionOf: (id: string) => said.held[id] ?? null,
     react: said.react,

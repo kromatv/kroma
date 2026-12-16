@@ -5,10 +5,10 @@ import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mediaItem, nowPlaying } from '#web/shared/lib/cast.fixture';
+import { mediaItem, nowPlaying } from '#web/shared/lib/cast/cast.fixture';
 import { CastRemote } from './cast-remote.component';
 
-vi.mock('#web/shared/lib/use-storyboard.hook', () => ({
+vi.mock('#web/shared/lib/playback/use-storyboard.hook', () => ({
   useStoryboard: () => ({ tile: () => null }),
 }));
 

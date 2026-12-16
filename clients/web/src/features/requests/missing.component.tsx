@@ -15,9 +15,9 @@ import {
   type MissingActions,
   useMissingActions,
 } from '#web/features/requests/use-missing-actions.hook';
-import { useAuth } from '#web/shared/lib/auth';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
-import { RouteLink } from '#web/shared/ui/route-link.component';
+import { useAuth } from '#web/shared/lib/providers/auth';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
+import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
 type SearchAllState = 'idle' | 'busy' | 'started';
 

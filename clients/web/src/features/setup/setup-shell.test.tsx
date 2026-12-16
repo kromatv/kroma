@@ -8,7 +8,7 @@ import type { SetupStep } from '#web/features/setup/setup-steps';
 vi.mock('#web/features/setup/use-wall-posters.hook', () => ({
   useWallPosters: (posters: readonly string[]) => posters,
 }));
-vi.mock('#web/shared/ui/poster-wall.component', () => ({ PosterWall: () => null }));
+vi.mock('#web/shared/ui/posters/poster-wall.component', () => ({ PosterWall: () => null }));
 
 import { SetupShell } from './setup-shell.component';
 

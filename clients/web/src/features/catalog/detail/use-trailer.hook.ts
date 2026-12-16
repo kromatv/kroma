@@ -3,7 +3,7 @@ import { playableTrailer, TRAILER_LABEL } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { useKromaClient } from '#web/shared/lib/web-runtime';
+import { useKromaClient } from '#web/shared/lib/providers/web-runtime';
 
 const LIST_FRESH_MS = 30 * 60_000;
 

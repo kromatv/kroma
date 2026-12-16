@@ -6,7 +6,7 @@ import { useKidsProfiles } from './use-kids-profiles.hook';
 
 const mocks = vi.hoisted(() => ({ list: vi.fn() }));
 
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({ client: { accounts: { kids: { list: mocks.list } } } }),
 }));
 

@@ -3,8 +3,8 @@ import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { Player } from '#web/features/playback/player.component';
-import { isAuthed } from '#web/shared/lib/api';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { isAuthed } from '#web/shared/lib/connection/api';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 const sDefinition = styles({ black: { position: 'fixed', inset: 0, bg: 'black' } });
 export const Route = createFileRoute('/_app/_player/watch/$id')({

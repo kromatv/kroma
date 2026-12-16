@@ -4,7 +4,7 @@ import { useT } from '@kromatv/ui';
 import { Box, classes, Field, GuidedFlow, styles, useStyles } from '@kromatv/ui/kit';
 import { type ReactNode, useState } from 'react';
 import { StepFailure } from '@kromatv/admin';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 interface OwnerValues {
   username: string;

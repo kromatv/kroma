@@ -1,8 +1,8 @@
 import { usePlaybackHeartbeat } from '@kromatv/ui';
 import type { RefObject } from 'react';
-import type { MovieView } from '#web/shared/lib/api';
-import { apiBase } from '#web/shared/lib/api';
-import { useAuth } from '#web/shared/lib/auth';
+import type { MovieView } from '#web/shared/lib/connection/api';
+import { apiBase } from '#web/shared/lib/connection/api';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 // Web adapter over the shared playback heartbeat (@kromatv/ui): supplies the signed-in
 // client, browser-UA labels, the offset-aware position, and drives the prompt ping

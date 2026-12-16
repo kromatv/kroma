@@ -29,12 +29,7 @@ export default function Settings() {
   const s = useStyles(sDefinition);
 
   const t = useT();
-  const { serverUrl } = useSession();
-  const client = useClient();
   const { locale } = useI18n();
-  // The server names its own version on the public health endpoint, the same
-  // place the web client's sidebar reads it from.
-  const health = useQuery(client.query.media.health());
   const { repository } = buildInfo;
 
   return (
@@ -49,15 +44,11 @@ export default function Settings() {
         </Box>
 
         <Text style={s.group}>{t('nav.server')}</Text>
-        <Box style={s.card}>
-          <Row label={t('nav.server')} value={serverUrl?.replace(/^https?:\/\//, '')} />
-          {/* Plain "Version": the group heading above already says which side. */}
-          <Row label={t('about.version')} value={health.data ? `v${health.data.version}` : '…'} />
-        </Box>
+        <ServerCard />
 
         <Text style={s.group}>{t('about.title')}</Text>
         <Box style={s.card}>
-          <Row label={t('about.version')} value={`v${buildInfo.version}`} />
+          <Row label={t('about.appVersion')} value={`v${buildInfo.version}`} />
           {/* Git-derived fields are absent in a build made outside a checkout
               (a source tarball); each row hides itself when its value is empty. */}
           <Row label={t('about.commit')} value={commitLabel()} mono />
@@ -111,6 +102,23 @@ function Row({ label, value, mono, icon, onPress }: Readonly<RowProps>) {
     <Pressable onPress={onPress} style={({ pressed }) => [s.row, pressed && s.rowPressed]}>
       {body}
     </Pressable>
+  );
+}
+
+function ServerCard() {
+  const s = useStyles(sDefinition);
+  const t = useT();
+  const { serverUrl } = useSession();
+  const client = useClient();
+  // The server names its own version on the public health endpoint, the same
+  // place the web client's sidebar reads it from.
+  const health = useQuery(client.query.media.health());
+
+  return (
+    <Box style={s.card}>
+      <Row label={t('nav.server')} value={serverUrl?.replace(/^https?:\/\//, '')} />
+      <Row label={t('about.serverVersion')} value={health.data ? `v${health.data.version}` : '…'} />
+    </Box>
   );
 }
 

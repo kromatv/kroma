@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   set: vi.fn(),
 }));
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({ client: { accounts: { ratings: { get: mocks.get, set: mocks.set } } } }),
 }));
 

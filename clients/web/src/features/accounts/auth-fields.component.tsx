@@ -20,7 +20,7 @@ import { useT } from '@kromatv/ui';
 
 import { useEffect, useRef, useState } from 'react';
 import { Image } from '#web/shared/ui';
-import { avatarGradient, initials } from '#web/shared/ui/user-avatar.component';
+import { avatarGradient, initials } from '#web/shared/ui/accounts/user-avatar.component';
 
 export type RegisterValues = Readonly<{ email: string; username: string; password: string }>;
 

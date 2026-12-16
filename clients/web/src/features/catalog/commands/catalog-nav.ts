@@ -1,6 +1,6 @@
 import type { MessageKey } from '@kromatv/i18n';
 import type { IconName } from '@kromatv/ui/kit';
-import type { RoutePath } from '#web/shared/ui/route-link.component';
+import type { RoutePath } from '#web/shared/ui/navigation/route-link.component';
 
 /** One catalogue page in the rail's first group. */
 export interface CatalogNavItem {

@@ -1,7 +1,7 @@
 import { useT } from '@kromatv/ui';
 import { Box, Cropper, Dialog, useCropper } from '@kromatv/ui/kit';
 import { StatusText, useSave } from '#web/features/accounts/account/ui';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 const AVATAR_SIDE = 512;
 

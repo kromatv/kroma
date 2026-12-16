@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CodeEntry } from './code-entry.component';
 
 const authorize = vi.hoisted(() => vi.fn());
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({ client: { accounts: { quickConnect: { authorize } } } }),
 }));
 

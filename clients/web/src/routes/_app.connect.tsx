@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { z } from 'zod';
 import { CodeEntry } from '#web/features/accounts/code-entry.component';
 import { NearbyTvs } from '#web/features/accounts/nearby-tvs.component';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 import { page } from '#web/shared/ui';
 
 const Search = z.object({

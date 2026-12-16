@@ -16,7 +16,7 @@ import {
   type TrackLanguage,
 } from '#web/features/accounts/account/track-language';
 import type { ChoicePreference } from '#web/features/accounts/preference-commands';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 interface TrackFace {
   name: MessageKey;

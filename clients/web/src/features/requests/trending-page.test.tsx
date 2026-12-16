@@ -10,7 +10,7 @@ let listing: TrendingPageState = { loading: false, entries: [], totalPages: 1 };
 let permissions: string[] = [];
 const asked = vi.fn();
 
-vi.mock('#web/shared/lib/auth', () => ({ useAuth: () => ({ user: { permissions } }) }));
+vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => ({ user: { permissions } }) }));
 vi.mock('#web/features/requests/use-discover-search.hook', () => ({
   useTrendingPage: (kind: TmdbKind, page: number) => {
     asked(kind, page);
@@ -20,7 +20,7 @@ vi.mock('#web/features/requests/use-discover-search.hook', () => ({
 vi.mock('#web/features/requests/discover-card.component', () => ({
   DiscoverCard: ({ entry }: { entry: DiscoverEntry }) => <p>{entry.title}</p>,
 }));
-vi.mock('#web/shared/ui/tile-grid.component', () => ({
+vi.mock('#web/shared/ui/posters/tile-grid.component', () => ({
   TileGrid: ({ children }: { children: (width: number) => ReactNode }) => (
     <div>{children(160)}</div>
   ),

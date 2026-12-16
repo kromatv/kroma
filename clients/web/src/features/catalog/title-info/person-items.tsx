@@ -1,7 +1,7 @@
 import type { TmdbPerson } from '@kromatv/client/media';
 import { sizedImageUrl } from '@kromatv/core';
 import type { ReactNode } from 'react';
-import { imageUrl } from '#web/shared/lib/api';
+import { imageUrl } from '#web/shared/lib/connection/api';
 
 const FACE = 64;
 

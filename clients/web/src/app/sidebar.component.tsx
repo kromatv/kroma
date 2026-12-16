@@ -20,13 +20,13 @@ import { SidebarVersion } from '#web/app/sidebar-version.component';
 import { WhatsNewLink } from '#web/app/whats-new-link.component';
 import { CATALOG_NAV } from '#web/features/catalog/commands/catalog-nav';
 import { useModuleNav } from '#web/modules/module-host-provider.component';
-import { useAuth } from '#web/shared/lib/auth';
-import { useSidebarOpen } from '#web/shared/lib/sidebar-open.hook';
-import { usePlayerShown } from '#web/shared/lib/player-shown.hook';
-import { useKidsSession } from '#web/shared/lib/use-kids-session.hook';
-import { useNavActions } from '#web/shared/ui/nav-actions';
-import { NavHeader } from '#web/shared/ui/nav-header.component';
-import { NavItem } from '#web/shared/ui/nav-item.component';
+import { useAuth } from '#web/shared/lib/providers/auth';
+import { useSidebarOpen } from '#web/shared/lib/navigation/sidebar-open.hook';
+import { usePlayerShown } from '#web/shared/lib/playback/player-shown.hook';
+import { useKidsSession } from '#web/shared/lib/providers/use-kids-session.hook';
+import { useNavActions } from '#web/shared/ui/navigation/nav-actions';
+import { NavHeader } from '#web/shared/ui/navigation/nav-header.component';
+import { NavItem } from '#web/shared/ui/navigation/nav-item.component';
 
 const ADMIN_CAPS: readonly Permission[] = [
   'users.manage',

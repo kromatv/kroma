@@ -4,15 +4,15 @@ import { I18nProvider } from '@kromatv/ui';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { mediaItem } from '#web/shared/lib/cast.fixture';
-import type { TitleSeason } from '#web/shared/lib/title-seasons';
-import type { TitleView } from '#web/shared/lib/title-view';
-import { build } from '#web/shared/lib/title-view.fixture';
+import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
+import type { TitleSeason } from '#web/shared/lib/catalog/title-seasons';
+import type { TitleView } from '#web/shared/lib/catalog/title-view';
+import { build } from '#web/shared/lib/catalog/title-view.fixture';
 import { useTitleRequest } from './use-title-request.hook';
 
 const requests = vi.hoisted(() => ({ create: vi.fn() }));
 
-vi.mock('#web/shared/lib/auth', () => ({ useAuth: () => ({ client: { requests } }) }));
+vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => ({ client: { requests } }) }));
 
 afterEach(() => {
   vi.clearAllMocks();

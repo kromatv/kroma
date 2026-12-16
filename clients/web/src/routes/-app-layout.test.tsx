@@ -32,13 +32,15 @@ vi.mock('#web/features/playback/cast/cast-bar.component', () => ({
   CastBar: ({ inset }: { inset: number }) => <div data-testid="bar" data-inset={inset} />,
 }));
 vi.mock('#web/features/setup/resume-setup.component', () => ({ ResumeSetup: () => null }));
-vi.mock('#web/shared/lib/require-auth.hook', () => ({
+vi.mock('#web/shared/lib/navigation/require-auth.hook', () => ({
   useRequireAuth: () => ({ ready: hold.ready, authed: hold.authed }),
 }));
-vi.mock('#web/shared/lib/use-kids-routes.hook', () => ({ useKidsRoutes: () => undefined }));
-vi.mock('#web/shared/lib/web-runtime', () => ({ useWebRuntime: () => ({ client: {} }) }));
-vi.mock('#web/shared/ui/cast-picker.component', () => ({ CastPicker: () => null }));
-vi.mock('#web/shared/ui/direct-offer.component', () => ({ DirectOffer: () => null }));
+vi.mock('#web/shared/lib/navigation/use-kids-routes.hook', () => ({
+  useKidsRoutes: () => undefined,
+}));
+vi.mock('#web/shared/lib/providers/web-runtime', () => ({ useWebRuntime: () => ({ client: {} }) }));
+vi.mock('#web/shared/ui/cast/cast-picker.component', () => ({ CastPicker: () => null }));
+vi.mock('#web/shared/ui/connection/direct-offer.component', () => ({ DirectOffer: () => null }));
 
 import { Route } from './_app';
 

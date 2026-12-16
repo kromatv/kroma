@@ -5,20 +5,20 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createQueries } from '#web/shared/lib/queries';
-import { createWebTestClient } from '#web/shared/lib/web-runtime.fixture';
+import { createQueries } from '#web/shared/lib/catalog/queries';
+import { createWebTestClient } from '#web/shared/lib/providers/web-runtime.fixture';
 
 const api = vi.hoisted(() => ({ markSeen: vi.fn(), list: { queryKey: ['releases'] } }));
 
-vi.mock('#web/shared/lib/api', () => ({
+vi.mock('#web/shared/lib/connection/api', () => ({
   kromaClient: () => ({
     releases: { markSeen: api.markSeen },
     query: { releases: { list: () => api.list } },
   }),
 }));
-vi.mock('#web/shared/lib/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/web-runtime.fixture');
+vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
+  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
+  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
   const { QueryClient: ActualQueryClient } =
     await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query');
   const queryCache = new ActualQueryClient();

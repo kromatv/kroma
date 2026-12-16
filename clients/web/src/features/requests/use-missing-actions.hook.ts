@@ -8,9 +8,9 @@ import {
   isFollowed,
   type MissingGroup,
 } from '#web/features/requests/missing-model';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 import { useLater } from '#web/shared/lib/use-later.hook';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 /** `search` queues what the server already wants, `follow` records the want,
  * `request` asks for it. */

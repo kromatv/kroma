@@ -11,8 +11,8 @@ interface StubAuth {
 }
 const auth: StubAuth = { client: { playback: { itemProgress, save } }, user: null };
 
-vi.mock('#web/shared/lib/auth', () => ({ useAuth: () => auth }));
-vi.mock('#web/shared/lib/watched', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => auth }));
+vi.mock('#web/shared/lib/providers/watched', () => ({
   useWatched: () => ({ setWatched: vi.fn(), noteWatched: vi.fn() }),
 }));
 

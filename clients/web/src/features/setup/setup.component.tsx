@@ -26,7 +26,7 @@ import { useInstallPicks } from '#web/features/setup/use-install-picks.hook';
 import { useScanFeed } from '#web/features/setup/use-scan-feed.hook';
 import { useSetupMemory } from '#web/features/setup/use-setup-memory.hook';
 import { useServerOwner } from '#web/features/setup/use-server-owner.hook';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 /** How the setup's import step moves on. */
 export interface ImportMoves {

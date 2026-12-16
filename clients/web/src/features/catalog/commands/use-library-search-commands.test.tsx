@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { forgetCommands, listedCommands } from '#web/shared/lib/command-menu.fixture';
+import { forgetCommands, listedCommands } from '#web/shared/lib/commands/command-menu.fixture';
 import { useLibrarySearchCommands } from './use-library-search-commands.hook';
 
 const mocks = vi.hoisted(() => {
@@ -20,7 +20,7 @@ const mocks = vi.hoisted(() => {
   };
 });
 vi.mock('@kromatv/ui', () => ({ useT: () => (key: string) => key }));
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({
     client: {
       media: {
@@ -30,27 +30,27 @@ vi.mock('#web/shared/lib/auth', () => ({
     },
   }),
 }));
-vi.mock('#web/shared/lib/watched', () => ({
+vi.mock('#web/shared/lib/providers/watched', () => ({
   useWatched: () => ({
     isWatched: (id: string) => mocks.watched.includes(id),
     toggleWatched: mocks.toggleWatched,
   }),
 }));
-vi.mock('#web/shared/lib/mylist', () => ({
+vi.mock('#web/shared/lib/providers/mylist', () => ({
   useMyList: () => ({
     inList: (id: string) => mocks.listed.includes(id),
     toggle: mocks.toggleList,
   }),
 }));
-vi.mock('#web/shared/lib/reactions', () => ({
+vi.mock('#web/shared/lib/providers/reactions', () => ({
   useNotInterested: () => ({
     isNotInterested: (id: string) => mocks.refused.includes(id),
     toggle: mocks.toggleRefused,
   }),
 }));
-vi.mock('#web/shared/lib/command-menu', async () => ({
+vi.mock('#web/shared/lib/commands/command-menu', async () => ({
   useCommandQuery: () => mocks.query,
-  useCommands: (await import('#web/shared/lib/command-menu.fixture')).useFakeCommands,
+  useCommands: (await import('#web/shared/lib/commands/command-menu.fixture')).useFakeCommands,
 }));
 
 const MOVIE = {

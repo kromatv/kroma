@@ -16,7 +16,7 @@ const edits = vi.hoisted(() => ({
   studios: vi.fn(),
 }));
 
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({ client: { media: { titleEdits: edits } } }),
 }));
 
@@ -25,7 +25,7 @@ const view = vi.hoisted(() => (key: string, genres: string[]) => () => ({
   queryFn: () => Promise.resolve([{ title: key, year: null, addedAt: '', metadata: { genres } }]),
 }));
 
-vi.mock('#web/shared/lib/web-runtime', () => ({
+vi.mock('#web/shared/lib/providers/web-runtime', () => ({
   useWebRuntime: () => ({
     queries: {
       catalogQueries: {

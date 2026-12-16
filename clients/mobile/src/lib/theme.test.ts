@@ -15,6 +15,7 @@ import { createStyleTestHost } from '@kromatv/ui/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   colors,
+  groundAt,
   MOBILE,
   MOBILE_KIDS,
   MOBILE_KIDS_LIGHT,
@@ -219,6 +220,18 @@ describe('shades', () => {
     expect(shades(styleHost.runtime).full).not.toBe(first);
     setTheme(KROMA);
     expect(shades(styleHost.runtime).full).toBe(first);
+  });
+});
+
+describe('groundAt', () => {
+  it('fades the ground that is lit to the alpha asked for', () => {
+    const dark = groundAt(styleHost.runtime, 0.82);
+    setTheme(KROMA_LIGHT);
+    const paper = groundAt(styleHost.runtime, 0.82);
+
+    expect(dark).toMatch(/, 0\.82\)$/);
+    expect(paper).toMatch(/, 0\.82\)$/);
+    expect(paper).not.toBe(dark);
   });
 });
 

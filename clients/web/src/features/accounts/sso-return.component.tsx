@@ -14,12 +14,12 @@ import { useEffect, useRef, useState } from 'react';
 import { LoginForm } from '#web/features/accounts/login-form.component';
 import { Spinner } from '#web/features/accounts/auth-gate.component';
 import { PublicScreen } from '#web/features/accounts/public-screen.component';
-import { useAuth } from '#web/shared/lib/auth';
-import { safeRedirect } from '#web/shared/lib/safe-redirect';
-import { leaveOutcome, tabFlowStore } from '#web/shared/lib/sso-flow';
-import { useAuthFlows } from '#web/shared/lib/use-auth-flows.hook';
-import { passkeysSupported } from '#web/shared/lib/webauthn';
-import { RouteLink } from '#web/shared/ui/route-link.component';
+import { useAuth } from '#web/shared/lib/providers/auth';
+import { safeRedirect } from '#web/shared/lib/navigation/safe-redirect';
+import { leaveOutcome, tabFlowStore } from '#web/shared/lib/accounts/sso-flow';
+import { useAuthFlows } from '#web/shared/lib/accounts/use-auth-flows.hook';
+import { passkeysSupported } from '#web/shared/lib/accounts/webauthn';
+import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
 type Waiting = Extract<FlowResult, { status: 'requested' | 'emailTaken' | 'invitationOnly' }>;
 

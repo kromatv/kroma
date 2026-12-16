@@ -3,7 +3,7 @@ import type { ModuleNav } from '@kromatv/module-sdk';
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppSidebar, MobileTopbar } from '#web/app/sidebar.component';
-import { showRoute } from '#web/shared/ui/sidebar-room.fixture';
+import { showRoute } from '#web/shared/ui/navigation/sidebar-room.fixture';
 
 interface Held {
   user: { permissions: string[]; kids: boolean };
@@ -15,11 +15,13 @@ const hold = vi.hoisted(() => {
   const held: Held = { user: { permissions: [], kids: false }, modules: [], playing: false };
   return held;
 });
-vi.mock('#web/shared/lib/auth', () => ({ useAuth: () => ({ user: hold.user }) }));
+vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => ({ user: hold.user }) }));
 vi.mock('#web/modules/module-host-provider.component', () => ({
   useModuleNav: () => hold.modules,
 }));
-vi.mock('#web/shared/lib/player-shown.hook', () => ({ usePlayerShown: () => hold.playing }));
+vi.mock('#web/shared/lib/playback/player-shown.hook', () => ({
+  usePlayerShown: () => hold.playing,
+}));
 vi.mock('#web/app/sidebar-account.component', () => ({ UserChip: () => null }));
 vi.mock('#web/app/sidebar-version.component', () => ({ SidebarVersion: () => null }));
 vi.mock('#web/app/whats-new-link.component', () => ({ WhatsNewLink: () => null }));

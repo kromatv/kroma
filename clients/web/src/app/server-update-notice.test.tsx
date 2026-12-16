@@ -16,7 +16,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ServerUpdateIndicator, ServerUpdateNotice } from './server-update-notice.component';
 
 const mocks = vi.hoisted(() => ({ permissions: ['settings.manage'], updates: vi.fn() }));
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({
     user: { id: 'viewer', permissions: mocks.permissions },
     client: { admin: { updates: mocks.updates } },

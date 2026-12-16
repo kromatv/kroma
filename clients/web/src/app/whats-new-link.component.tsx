@@ -1,8 +1,8 @@
 import { useT } from '@kromatv/ui';
 import { Badge, Sidebar } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
-import { NavItem } from '#web/shared/ui/nav-item.component';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
+import { NavItem } from '#web/shared/ui/navigation/nav-item.component';
 
 export function WhatsNewLink() {
   const webRuntime = useWebRuntime();

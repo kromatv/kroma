@@ -1,7 +1,7 @@
 import type { KidsProfile, StoredSession } from '@kromatv/client/accounts';
 import { kidsOnDevice } from '@kromatv/core';
 import { useEffect, useState } from 'react';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 interface MemberKids {
   access: string | null;

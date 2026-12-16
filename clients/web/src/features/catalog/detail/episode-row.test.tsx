@@ -3,8 +3,8 @@
 import { I18nProvider } from '@kromatv/ui';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
-import { WebRuntimeProvider } from '#web/shared/lib/web-runtime';
-import { createWebTestRuntime } from '#web/shared/lib/web-runtime.fixture';
+import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
+import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 import { MissingEpisodeRow } from './episode-row.component';
 
 vi.hoisted(() => {

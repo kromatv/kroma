@@ -1,5 +1,6 @@
 {
   "about.app": "Ứng dụng này",
+  "about.appVersion": "Phiên bản ứng dụng",
   "about.appWeb": "Ứng dụng web trong trình duyệt này",
   "about.branch": "Nhánh",
   "about.build": "Bản dựng",
@@ -23,6 +24,7 @@
   "about.privacyUrl": "Toàn bộ chính sách: kroma.tv/privacy",
   "about.repository": "Kho mã nguồn",
   "about.server": "Máy chủ này",
+  "about.serverVersion": "Phiên bản máy chủ",
   "about.sourceCode": "Mã nguồn",
   "about.tagline": "Rạp phim của riêng bạn, trên mọi màn hình.",
   "about.title": "Giới thiệu",

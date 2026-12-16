@@ -25,7 +25,7 @@ import {
   rowWindow,
   TILE_GAP,
   withBreaks,
-} from '#web/shared/lib/tile-layout';
+} from '#web/shared/lib/layout/tile-layout';
 
 const OVERSCAN = 3;
 

@@ -1,5 +1,6 @@
 {
   "about.app": "此应用",
+  "about.appVersion": "应用版本",
   "about.appWeb": "网页客户端（此浏览器）",
   "about.branch": "分支",
   "about.build": "构建版本",
@@ -23,6 +24,7 @@
   "about.privacyUrl": "完整政策：kroma.tv/privacy",
   "about.repository": "代码仓库",
   "about.server": "此服务器",
+  "about.serverVersion": "服务器版本",
   "about.sourceCode": "源代码",
   "about.tagline": "你的私人影院，尽在每一块屏幕。",
   "about.title": "关于",

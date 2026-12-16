@@ -9,7 +9,7 @@ import {
   settle,
 } from '#web/features/playback/use-video-playback.fixture';
 import { ItemId } from '@kromatv/client/media';
-import type { MovieView } from '#web/shared/lib/api';
+import type { MovieView } from '#web/shared/lib/connection/api';
 
 vi.mock('@kromatv/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kromatv/core')>()),
@@ -29,10 +29,10 @@ vi.mock('#web/features/playback/video-engine', () => ({
   attachMediaSource: vi.fn(() => () => {}),
 }));
 
-vi.mock('#web/shared/lib/api', () => ({ kromaClient: kromaClientStub }));
-vi.mock('#web/shared/lib/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/web-runtime.fixture');
+vi.mock('#web/shared/lib/connection/api', () => ({ kromaClient: kromaClientStub }));
+vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
+  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
+  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
   const { QueryClient } =
     await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query');
   const cache = new QueryClient();
@@ -40,7 +40,7 @@ vi.mock('#web/shared/lib/web-runtime', async (importOriginal) => {
   return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };
 });
 
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({ client: H.client, user: H.user }),
 }));
 

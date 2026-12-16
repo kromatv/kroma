@@ -4,16 +4,16 @@ import { useT } from '@kromatv/ui';
 import { matchText } from '@kromatv/ui/kit';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTitleActions } from '#web/features/catalog/commands/use-title-actions.hook';
-import { EPISODES_ANCHOR } from '#web/shared/lib/show-search';
-import { useAuth } from '#web/shared/lib/auth';
+import { EPISODES_ANCHOR } from '#web/shared/lib/catalog/show-search';
+import { useAuth } from '#web/shared/lib/providers/auth';
 import {
   type CommandActionDef,
   type CommandDef,
   useCommandQuery,
   useCommands,
-} from '#web/shared/lib/command-menu';
+} from '#web/shared/lib/commands/command-menu';
 import { useDebouncedValue } from '@kromatv/core/react';
-import { useWatched } from '#web/shared/lib/watched';
+import { useWatched } from '#web/shared/lib/providers/watched';
 
 const DEBOUNCE_MS = 180;
 const MIN_LENGTH = 2;

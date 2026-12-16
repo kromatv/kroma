@@ -1,9 +1,9 @@
 import type { ItemId } from '@kromatv/client/media';
 import { useT } from '@kromatv/ui';
 import { useTitleActions } from '#web/features/catalog/commands/use-title-actions.hook';
-import { useCommands } from '#web/shared/lib/command-menu';
-import { savedTitleId } from '#web/shared/lib/saved-title-id';
-import type { TitleView } from '#web/shared/lib/title-view';
+import { useCommands } from '#web/shared/lib/commands/command-menu';
+import { savedTitleId } from '#web/shared/lib/catalog/saved-title-id';
+import type { TitleView } from '#web/shared/lib/catalog/title-view';
 
 /** What a title's page offers the command menu while it is on screen. */
 export function useTitleCommands(view: TitleView, play: (id: ItemId) => void): void {

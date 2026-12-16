@@ -5,23 +5,25 @@ import { I18nProvider } from '@kromatv/ui';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mediaItem } from '#web/shared/lib/cast.fixture';
+import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import type { SearchScope } from './discover-search';
 import type { DiscoverSearchState } from './use-discover-search.hook';
 
 const artwork = { posterFor: () => null, showPosterFor: () => null };
 
-vi.mock('#web/shared/lib/auth', () => ({ useAuth: () => ({ client: { media: { artwork } } }) }));
+vi.mock('#web/shared/lib/providers/auth', () => ({
+  useAuth: () => ({ client: { media: { artwork } } }),
+}));
 vi.mock('#web/features/requests/discover-card.component', () => ({
   DiscoverCard: ({ entry }: { entry: DiscoverEntry }) => <p>{entry.title}</p>,
 }));
-vi.mock('#web/shared/ui/poster.component', () => ({
+vi.mock('#web/shared/ui/posters/poster.component', () => ({
   Poster: ({ title }: { title: string }) => <p>{title}</p>,
 }));
-vi.mock('#web/shared/ui/route-link.component', () => ({
+vi.mock('#web/shared/ui/navigation/route-link.component', () => ({
   RouteLink: ({ children }: { children?: ReactNode }) => <a href="/people">{children}</a>,
 }));
-vi.mock('#web/shared/ui/tile-grid.component', () => ({
+vi.mock('#web/shared/ui/posters/tile-grid.component', () => ({
   TileGrid: ({ children }: { children: (width: number) => ReactNode }) => (
     <div>{children(160)}</div>
   ),

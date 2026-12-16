@@ -13,7 +13,7 @@ const auth = vi.hoisted(() => ({
   user: { id: 'u1', username: 'Ada Lovelace', email: 'ada@kroma.test' },
 }));
 
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({
     user: auth.user,
     client: { accounts: { update: auth.update } },

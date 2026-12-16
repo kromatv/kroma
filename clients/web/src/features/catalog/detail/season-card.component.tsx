@@ -19,9 +19,9 @@ import {
 import { useT } from '@kromatv/ui';
 
 import { IconPlus } from '@tabler/icons-react';
-import type { TitleSeason } from '#web/shared/lib/title-seasons';
+import type { TitleSeason } from '#web/shared/lib/catalog/title-seasons';
 import { page } from '#web/shared/ui';
-import { RequestStatusChip } from '#web/shared/ui/request-status-chip.component';
+import { RequestStatusChip } from '#web/shared/ui/requests/request-status-chip.component';
 
 const sDefinition = styles({ bold: { fontWeight: '700' } });
 

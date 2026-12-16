@@ -21,7 +21,7 @@ import {
   type HomeSection,
 } from '#web/features/catalog/home/entries';
 import { entryLink } from '#web/features/catalog/home/entry-link';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 import { Image } from '#web/shared/ui';
 
 const CARD_W = 320;

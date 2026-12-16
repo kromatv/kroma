@@ -7,10 +7,10 @@ import {
   type ScannedTitle,
   scanCounts,
 } from '#web/features/setup/scan-feed';
-import { apiBase } from '#web/shared/lib/api';
-import { useAuth } from '#web/shared/lib/auth';
-import type { WebRuntime } from '#web/shared/lib/create-web-runtime';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { apiBase } from '#web/shared/lib/connection/api';
+import { useAuth } from '#web/shared/lib/providers/auth';
+import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 const REFRESH_MS = 1200;
 

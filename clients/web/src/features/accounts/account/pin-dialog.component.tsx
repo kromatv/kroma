@@ -4,7 +4,7 @@ import { useT } from '@kromatv/ui';
 import { Box, Button, Dialog, IconWell, OtpField, Progress, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { ForgottenPinDialog } from '#web/features/accounts/account/forgotten-pin-dialog.component';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 /** What the dialog is for: a first PIN, a new one, or none at all. */
 export type PinTask = 'set' | 'change' | 'remove';

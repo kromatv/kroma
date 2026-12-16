@@ -14,7 +14,7 @@ const auth = vi.hoisted(() => ({
   updateUser: vi.fn(),
 }));
 
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({
     client: {
       accounts: {

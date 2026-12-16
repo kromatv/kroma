@@ -17,11 +17,11 @@ import {
 } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
-import { clientStamp, serverStamp, stampLabel } from '#web/shared/lib/version-stamp';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { clientStamp, serverStamp, stampLabel } from '#web/shared/lib/device/version-stamp';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 import { MODAL_SCRIM } from '#web/shared/ui';
-import { CapabilityChip } from '#web/shared/ui/capability-chip.component';
+import { CapabilityChip } from '#web/shared/ui/media/capability-chip.component';
 
 // The three web-only frames of this sheet: a safe-area inset, a fixed overlay
 // and a scroll container, none of which the kit's vocabulary can spell.

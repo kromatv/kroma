@@ -12,9 +12,9 @@ import {
 import { ReportDialog } from '#web/features/catalog/detail/report-dialog.component';
 import { TitleMore } from '#web/features/catalog/detail/title-more.component';
 import { RateButton } from '#web/features/catalog/detail/title-rate.component';
-import { savedTitleId } from '#web/shared/lib/saved-title-id';
-import { runtimeText, type TitleView, tmdbMetaLine } from '#web/shared/lib/title-view';
-import { RequestStatusChip } from '#web/shared/ui/request-status-chip.component';
+import { savedTitleId } from '#web/shared/lib/catalog/saved-title-id';
+import { runtimeText, type TitleView, tmdbMetaLine } from '#web/shared/lib/catalog/title-view';
+import { RequestStatusChip } from '#web/shared/ui/requests/request-status-chip.component';
 
 export function TitleHero({
   view,

@@ -1,5 +1,6 @@
 {
   "about.app": "このアプリ",
+  "about.appVersion": "アプリのバージョン",
   "about.appWeb": "Webクライアント（このブラウザー）",
   "about.branch": "ブランチ",
   "about.build": "ビルド",
@@ -23,6 +24,7 @@
   "about.privacyUrl": "ポリシーの全文：kroma.tv/privacy",
   "about.repository": "リポジトリ",
   "about.server": "このサーバー",
+  "about.serverVersion": "サーバーのバージョン",
   "about.sourceCode": "ソースコード",
   "about.tagline": "自分だけの映画館を、あらゆる画面で。",
   "about.title": "KROMAについて",

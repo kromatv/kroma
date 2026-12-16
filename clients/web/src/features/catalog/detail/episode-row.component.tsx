@@ -11,7 +11,7 @@ import {
   useThemeVersion,
   WatchedBadge,
 } from '@kromatv/ui/kit';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 // One line of a season: an owned, playable episode, or a gap the viewer can
 // request. The whole row is the control, so the trailing edit / report /
@@ -38,10 +38,10 @@ import {
 } from '#web/features/catalog/detail/episode-row-styles';
 import { ReportDialog } from '#web/features/catalog/detail/report-dialog.component';
 
-import { wash } from '#web/shared/lib/art-styles';
-import type { SeasonGap } from '#web/shared/lib/title-seasons';
+import { wash } from '#web/shared/lib/style/art-styles';
+import type { SeasonGap } from '#web/shared/lib/catalog/title-seasons';
 import { Image } from '#web/shared/ui';
-import { RequestStatusChip } from '#web/shared/ui/request-status-chip.component';
+import { RequestStatusChip } from '#web/shared/ui/requests/request-status-chip.component';
 
 export function EpisodeRow({
   episode,

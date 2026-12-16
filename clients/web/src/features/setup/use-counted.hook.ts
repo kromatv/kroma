@@ -1,7 +1,7 @@
 import type { SettingsView } from '@kromatv/client/admin';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 const STORED = ['setup', 'counted'] as const;
 

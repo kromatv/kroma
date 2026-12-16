@@ -4,7 +4,7 @@
 
 import { Box, Img, type ImgProps, styles, useStyles } from '@kromatv/ui/kit';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { imageUrl } from '#web/shared/lib/api';
+import { imageUrl } from '#web/shared/lib/connection/api';
 
 export interface ImageProps extends Omit<ImgProps, 'fill' | 'style'> {
   style?: StyleProp<ViewStyle>;

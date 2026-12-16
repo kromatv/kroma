@@ -11,10 +11,10 @@ import { useFormat, useT } from '@kromatv/ui';
 import { Box, Button, IconWell, ListRow, Text } from '@kromatv/ui/kit';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { imageUrl } from '#web/shared/lib/api';
-import { takeOutcome } from '#web/shared/lib/sso-flow';
-import { useAuthFlows } from '#web/shared/lib/use-auth-flows.hook';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { imageUrl } from '#web/shared/lib/connection/api';
+import { takeOutcome } from '#web/shared/lib/accounts/sso-flow';
+import { useAuthFlows } from '#web/shared/lib/accounts/use-auth-flows.hook';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 function IdentityRow({
   identity,

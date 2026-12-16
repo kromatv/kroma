@@ -7,7 +7,7 @@ const H = vi.hoisted(() => ({
   runtime: { client: { hasAuth: true }, queryClient: {} },
 }));
 
-vi.mock('#web/shared/lib/create-web-runtime', () => ({
+vi.mock('#web/shared/lib/providers/create-web-runtime', () => ({
   createWebRuntime: () => ({ ...H.runtime, ensureSession: H.ensureSession }),
 }));
 vi.mock('#web/modules/remotes', () => ({ prefetchModules: H.prefetchModules }));

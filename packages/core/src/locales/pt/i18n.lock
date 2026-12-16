@@ -2,6 +2,7 @@
   "version": 1,
   "messages": {
     "about.app": "bd1f700c bb6b9ab6 mt",
+    "about.appVersion": "b6cf525c a4d9a417 mt",
     "about.appWeb": "ab4969ea 2352efd0 mt",
     "about.branch": "6835577b 6835577b mt",
     "about.build": "b78ec798 b78ec798 mt",
@@ -25,6 +26,7 @@
     "about.privacyUrl": "04c3e55e 7bd15297 mt",
     "about.repository": "b1914fb5 fafa016d mt",
     "about.server": "76be7d80 03c78230 mt",
+    "about.serverVersion": "d2fb156f df4900f4 mt",
     "about.sourceCode": "d74a2fa3 7088f308 mt",
     "about.tagline": "4206c5a8 6bdebbe1 mt",
     "about.title": "83346d7c 566c73df mt",

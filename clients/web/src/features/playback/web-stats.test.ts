@@ -1,7 +1,7 @@
 import type { AudioTrack } from '@kromatv/client/media';
 import type { Translate } from '@kromatv/i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { MovieView } from '../../shared/lib/api';
+import type { MovieView } from '../../shared/lib/connection/api';
 import { buildWebStats, type WebStatsInput } from './web-stats';
 
 // Echoes the key + vars, so an assertion names the catalog string a field used

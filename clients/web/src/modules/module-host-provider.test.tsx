@@ -9,7 +9,7 @@ const H = vi.hoisted(() => ({
   list: vi.fn(() => new Promise<never>(() => {})),
 }));
 
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({ user: { id: 'u1' }, client: { modules: { list: H.list } } }),
 }));
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }));

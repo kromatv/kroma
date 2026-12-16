@@ -17,7 +17,7 @@ import { useMarkReleaseSeen } from '#web/features/releases/use-mark-release-seen
 import { WhatsNewLink } from './whats-new-link.component';
 
 const api = vi.hoisted(() => ({ list: vi.fn(), markSeen: vi.fn() }));
-vi.mock('#web/shared/lib/web-runtime', () => {
+vi.mock('#web/shared/lib/providers/web-runtime', () => {
   const runtime = {
     client: { releases: { markSeen: api.markSeen } },
     queries: {

@@ -24,7 +24,7 @@ import {
 } from '#web/features/setup/module-offers';
 import { useSetupPicks } from '#web/features/setup/setup-picks.component';
 import { listOf, modulePlaces, nameAmong } from '@kromatv/admin';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { Image, ListSkeleton } from '#web/shared/ui';
 
 const STATE_LINE = {

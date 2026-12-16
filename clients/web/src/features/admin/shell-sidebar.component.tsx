@@ -14,10 +14,10 @@ import type { ReactNode } from 'react';
 import { PillDot, useAdmin } from '@kromatv/admin';
 import { AdminSidebarNav } from '#web/features/admin/sidebar-nav.component';
 import { ADMIN_BAR_TOP } from '#web/features/admin/web-style';
-import { useSidebarOpen } from '#web/shared/lib/sidebar-open.hook';
-import { useNavActions } from '#web/shared/ui/nav-actions';
-import { NavHeader } from '#web/shared/ui/nav-header.component';
-import { RouteLink } from '#web/shared/ui/route-link.component';
+import { useSidebarOpen } from '#web/shared/lib/navigation/sidebar-open.hook';
+import { useNavActions } from '#web/shared/ui/navigation/nav-actions';
+import { NavHeader } from '#web/shared/ui/navigation/nav-header.component';
+import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
 const sDefinition = styles({ room: { height: '100%' } });
 

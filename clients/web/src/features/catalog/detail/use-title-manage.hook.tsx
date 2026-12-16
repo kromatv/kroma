@@ -13,8 +13,8 @@ import type { TitleShown } from '#web/features/catalog/title-info/title-shown';
 import { TreatmentsSummary } from '#web/features/catalog/detail/treatments-status.component';
 import { useReloadShow } from '#web/features/catalog/detail/use-reload-show.hook';
 import { useTreatments } from '#web/features/catalog/detail/use-treatments.hook';
-import { useAuth } from '#web/shared/lib/auth';
-import { MediaInfoModal } from '#web/shared/ui/media-info-modal.component';
+import { useAuth } from '#web/shared/lib/providers/auth';
+import { MediaInfoModal } from '#web/shared/ui/media/media-info-modal.component';
 
 type Translate = ReturnType<typeof useT>;
 

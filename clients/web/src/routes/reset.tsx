@@ -3,7 +3,7 @@ import { Field } from '@kromatv/ui/kit';
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { TokenScreen, useTokenLink } from '#web/features/accounts/token-page';
-import { useAuth } from '#web/shared/lib/auth';
+import { useAuth } from '#web/shared/lib/providers/auth';
 
 const CODE_LEN = 8;
 const MIN_PASSWORD_LEN = 8;

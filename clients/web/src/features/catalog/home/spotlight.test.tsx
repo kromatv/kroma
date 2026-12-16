@@ -14,14 +14,16 @@ const artwork = {
   showPosterFor: () => 'p.webp',
 };
 
-vi.mock('#web/shared/lib/auth', () => ({ useAuth: () => ({ client: { media: { artwork } } }) }));
+vi.mock('#web/shared/lib/providers/auth', () => ({
+  useAuth: () => ({ client: { media: { artwork } } }),
+}));
 vi.mock('#web/shared/ui', () => ({
   Image: ({ src }: { src: string | null }) => (src ? <img src={src} alt="" /> : null),
 }));
-vi.mock('#web/shared/lib/mylist', () => ({
+vi.mock('#web/shared/lib/providers/mylist', () => ({
   useMyList: () => ({ inList: () => false, toggle: () => undefined }),
 }));
-vi.mock('#web/shared/ui/route-link.component', () => ({
+vi.mock('#web/shared/ui/navigation/route-link.component', () => ({
   RouteLink: ({ children }: { children?: ReactNode }) => <a href="/watch">{children}</a>,
 }));
 vi.mock('#web/features/catalog/home/entry-link', () => ({

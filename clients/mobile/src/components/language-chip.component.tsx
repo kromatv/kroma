@@ -7,16 +7,10 @@ import {
   languageChoices,
 } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
-import { Box, Chip, Icon, type IconName } from '@kromatv/ui/kit';
-import { useRef, useState } from 'react';
-import type { View } from 'react-native';
+import type { IconName } from '@kromatv/ui/kit';
 import { useT } from '#mobile/lib/i18n';
-import {
-  measureAnchor,
-  type PopoverAnchor,
-  type PopoverItem,
-  PopoverMenu,
-} from './popover-menu.component';
+import { MenuChip } from './menu-chip.component';
+import type { PopoverItem } from './popover-menu.component';
 
 const ICON: Record<LanguageStream, IconName> = { audio: 'volume', subtitles: 'badge-cc' };
 
@@ -31,31 +25,14 @@ export interface LanguageChipProps {
  * names the pick and opens the languages the tab's titles carry, with how many
  * titles have each. */
 export function LanguageChip(props: Readonly<LanguageChipProps>) {
-  const { stream, value } = props;
   const t = useT();
-  const button = useRef<View>(null);
-  const [anchor, setAnchor] = useState<PopoverAnchor | null>(null);
-  const open = () => measureAnchor(button.current, setAnchor);
   return (
-    <>
-      <Box ref={button}>
-        <Chip
-          variant="subtle"
-          icon={ICON[stream]}
-          active={value !== undefined}
-          label={chipLabel(t, value) ?? t(LANGUAGE_FILTER_LABEL[stream])}
-          onPress={open}
-        >
-          <Icon name="chevron-down" size={14} thickness={2} color="textMuted" />
-        </Chip>
-      </Box>
-      <PopoverMenu
-        visible={anchor !== null}
-        anchor={anchor}
-        onClose={() => setAnchor(null)}
-        items={languageItems(t, props)}
-      />
-    </>
+    <MenuChip
+      icon={ICON[props.stream]}
+      active={props.value !== undefined}
+      label={chipLabel(t, props.value) ?? t(LANGUAGE_FILTER_LABEL[props.stream])}
+      items={languageItems(t, props)}
+    />
   );
 }
 

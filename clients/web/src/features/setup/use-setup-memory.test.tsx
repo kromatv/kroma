@@ -10,13 +10,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const setup = vi.hoisted(() => ({ advance: vi.fn(), confirm: vi.fn(), end: vi.fn() }));
 const session = vi.hoisted(() => ({ authed: true }));
 
-vi.mock('#web/shared/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/api')>();
+vi.mock('#web/shared/lib/connection/api', async (importOriginal) => {
+  const original = await importOriginal<typeof import('#web/shared/lib/connection/api')>();
   return { ...original, isAuthed: () => session.authed };
 });
-vi.mock('#web/shared/lib/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/web-runtime.fixture');
+vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
+  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
+  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
   const runtime = createWebTestRuntime({ setup });
   return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };
 });

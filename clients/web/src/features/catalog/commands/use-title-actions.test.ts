@@ -14,13 +14,13 @@ const mocks = vi.hoisted(() => ({
   toggleRefused: vi.fn(),
 }));
 vi.mock('@kromatv/ui', () => ({ useT: () => (key: string) => key }));
-vi.mock('#web/shared/lib/mylist', () => ({
+vi.mock('#web/shared/lib/providers/mylist', () => ({
   useMyList: () => ({ inList: () => mocks.listed, toggle: mocks.toggle }),
 }));
-vi.mock('#web/shared/lib/watched', () => ({
+vi.mock('#web/shared/lib/providers/watched', () => ({
   useWatched: () => ({ isWatched: () => mocks.watched, toggleWatched: mocks.toggleWatched }),
 }));
-vi.mock('#web/shared/lib/reactions', () => ({
+vi.mock('#web/shared/lib/providers/reactions', () => ({
   useNotInterested: () => ({ isNotInterested: () => mocks.refused, toggle: mocks.toggleRefused }),
 }));
 

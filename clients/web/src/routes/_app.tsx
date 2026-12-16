@@ -6,15 +6,15 @@ import { AppSidebar, MobileTopbar } from '#web/app/sidebar.component';
 import { useNotificationStream } from '#web/features/notifications/use-notifications';
 import { CastBar } from '#web/features/playback/cast/cast-bar.component';
 import { ResumeSetup } from '#web/features/setup/resume-setup.component';
-import { isAuthed } from '#web/shared/lib/api';
+import { isAuthed } from '#web/shared/lib/connection/api';
 import { deviceInfo } from '@kromatv/core';
-import { useRequireAuth } from '#web/shared/lib/require-auth.hook';
-import { useKidsRoutes } from '#web/shared/lib/use-kids-routes.hook';
-import { tvReach } from '#web/shared/lib/tv-reach';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
-import { CastPicker } from '#web/shared/ui/cast-picker.component';
-import { DirectOffer } from '#web/shared/ui/direct-offer.component';
-import { CAST_PICKER_Z } from '#web/shared/ui/page';
+import { useRequireAuth } from '#web/shared/lib/navigation/require-auth.hook';
+import { useKidsRoutes } from '#web/shared/lib/navigation/use-kids-routes.hook';
+import { tvReach } from '#web/shared/lib/cast/tv-reach';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
+import { CastPicker } from '#web/shared/ui/cast/cast-picker.component';
+import { DirectOffer } from '#web/shared/ui/connection/direct-offer.component';
+import { CAST_PICKER_Z } from '#web/shared/ui/page/page';
 
 export const Route = createFileRoute('/_app')({
   // Without this the loaders race the boot exchange and 401-then-retry every

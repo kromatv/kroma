@@ -2,7 +2,7 @@ import { invitationLink } from '@kromatv/admin';
 import type { Invite, InviteCreated, InviteToken, Permission } from '@kromatv/client/accounts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useWebRuntime } from '#web/shared/lib/web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 const INVITES = ['setup', 'invites'] as const;
 

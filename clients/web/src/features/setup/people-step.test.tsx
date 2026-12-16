@@ -29,7 +29,7 @@ vi.mock('#web/features/setup/use-invitations.hook', () => ({
   }),
 }));
 
-vi.mock('#web/shared/lib/auth', () => ({
+vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({
     client: { accounts: { mailInvite: api.mailInvite } },
     user: { email: 'owner@kroma.tv', permissions: ['users.manage'] },

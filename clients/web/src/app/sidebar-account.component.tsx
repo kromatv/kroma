@@ -1,10 +1,10 @@
 import { useT } from '@kromatv/ui';
 import { Icon, Menu, type MenuTriggerBind, Sidebar } from '@kromatv/ui/kit';
 import { useRouterState } from '@tanstack/react-router';
-import { useAuth } from '#web/shared/lib/auth';
-import { useKidsSession } from '#web/shared/lib/use-kids-session.hook';
-import { RouteLink } from '#web/shared/ui/route-link.component';
-import { UserAvatar } from '#web/shared/ui/user-avatar.component';
+import { useAuth } from '#web/shared/lib/providers/auth';
+import { useKidsSession } from '#web/shared/lib/providers/use-kids-session.hook';
+import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
+import { UserAvatar } from '#web/shared/ui/accounts/user-avatar.component';
 
 type Translate = ReturnType<typeof useT>;
 
