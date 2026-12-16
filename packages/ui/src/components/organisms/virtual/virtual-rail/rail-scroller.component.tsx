@@ -20,6 +20,7 @@ interface RailScrollerProps {
   pitch: number;
   range: number;
   edge: number;
+  pull: number;
   children: ReactNode;
 }
 
@@ -30,10 +31,10 @@ const sDefinition = styles({
 const rangeOf = (minWidth: number, scope: StyleScope) =>
   sharedStyle(`virtual-rail:range:${minWidth}`, { minWidth }, scope);
 
-const snapOf = (room: number, scope: StyleScope) =>
+const frameOf = (room: number, pull: number, scope: StyleScope) =>
   sharedStyle(
-    `virtual-rail:snap:${room}`,
-    { scrollSnapType: 'x mandatory', scrollPaddingInlineStart: room },
+    `virtual-rail:frame:${room}:${pull}`,
+    { scrollSnapType: 'x mandatory', scrollPaddingInlineStart: room, marginHorizontal: -pull },
     scope,
   );
 
@@ -50,8 +51,20 @@ export function railEdge({ scoped, gap }: Readonly<{ scoped: boolean; gap: numbe
   return Math.max(0, RING_ROOM - gap / 2);
 }
 
+/** How far a pointer-driven row reaches past its box on each side: the room it
+ * keeps before its first tile's art, so that art lines up with what sits above
+ * the row. A translated row stays in its box. */
+export function railPull({ scoped, gap }: Readonly<{ scoped: boolean; gap: number }>): number {
+  if (scoped) {
+    return 0;
+  }
+  return railEdge({ scoped, gap }) + gap / 2;
+}
+
 /** The row a pointer or a finger scrolls: a real scroller, whose clip reaches
- * past the row above and below so a lifted tile keeps its ring and shadow. */
+ * past the row above and below so a lifted tile keeps its ring and shadow, and
+ * whose sides reach `pull` past the row's box, the room before the first tile's
+ * art, so that art lines up with what sits above the row. */
 export function RailScroller({
   scroller,
   onScroll,
@@ -59,11 +72,13 @@ export function RailScroller({
   pitch,
   range,
   edge,
+  pull,
   children,
 }: Readonly<RailScrollerProps>) {
   const scope = useStyleScope();
   const s = useStyles(sDefinition);
   const clip = useStyles(clipStyles);
+  const frame = frameOf(edge + startInset(contentStyle), pull, scope);
 
   return (
     <ScrollView
@@ -74,7 +89,7 @@ export function RailScroller({
       scrollEventThrottle={16}
       snapToInterval={pitch}
       decelerationRate="fast"
-      style={[snapOf(edge + startInset(contentStyle), scope), scrollerBleeds() && clip.scroller]}
+      style={[frame, scrollerBleeds() && clip.scroller]}
       // The full row's width from the first frame: the scroll RANGE must not
       // grow with the mounted window, or a hard fling bounces off its end.
       contentContainerStyle={[s.row, clip.through, contentStyle, rangeOf(range + edge * 2, scope)]}

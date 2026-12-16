@@ -129,6 +129,23 @@ describe('a rail a pointer scrolls', () => {
     expect(declared(row, 'paddingLeft')).toBe(`${RING_ROOM - gap / 2}px`);
     expect(declared(row, 'paddingRight')).toBe(`${RING_ROOM - gap / 2}px`);
   });
+
+  it('reaches out by that room and the half-gap, so the first tile lines up with the row above', () => {
+    const { container } = render(
+      <VirtualRail
+        data={DATA}
+        itemWidth={200}
+        gap={10}
+        style={{ height: 300 }}
+        renderItem={(label) => <Text>{label}</Text>}
+      />,
+    );
+
+    const scroller = scrollerOf(container);
+
+    expect(declared(scroller, 'marginLeft')).toBe(`-${RING_ROOM}px`);
+    expect(declared(scroller, 'marginRight')).toBe(`-${RING_ROOM}px`);
+  });
 });
 
 const arrows = (container: HTMLElement) =>
