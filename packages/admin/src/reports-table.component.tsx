@@ -1,9 +1,11 @@
 import type { Report } from '@kromatv/client/reports';
 import { TABULAR, Table } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Avatar, EmptyState, TableSkeleton, Text } from '@kromatv/ui/kit';
-import { Pill, PillDot } from '#admin/pill.component';
-import { categoryMeta, kindLabelKey, soft, statusMeta } from '#admin/report-meta';
+import { Avatar, TableSkeleton, Text } from '@kromatv/ui/kit';
+import type { ReactNode } from 'react';
+import { Pill } from '#admin/pill.component';
+import { categoryMeta, kindLabelKey, soft } from '#admin/report-meta';
+import { ReportStatusPill } from '#admin/report-status-pill.component';
 
 const COLUMNS = [{ min: 200 }, { width: 128 }, { width: 150 }, { width: 96 }, { width: 116 }];
 
@@ -38,7 +40,6 @@ function ReporterCell({ name }: Readonly<{ name: string | null }>) {
 function ReportRow({ report, onOpen }: Readonly<{ report: Report; onOpen: () => void }>) {
   const t = useT();
   const cat = categoryMeta(report.category);
-  const st = statusMeta(report.status);
   return (
     <Table.Row onPress={onOpen}>
       <SubjectCell report={report} />
@@ -54,32 +55,23 @@ function ReportRow({ report, onOpen }: Readonly<{ report: Report; onOpen: () => 
         </Text>
       </Table.Cell>
       <Table.Cell>
-        <Pill ink={st.color} bg={soft(st.color)} leading={<PillDot tone={st.color} />}>
-          {t(st.labelKey)}
-        </Pill>
+        <ReportStatusPill status={report.status} />
       </Table.Cell>
     </Table.Row>
   );
 }
 
-function Nothing({ filed }: Readonly<{ filed: boolean }>) {
-  const t = useT();
-  return (
-    <EmptyState.Root icon="flag">
-      <EmptyState.Title>{filed ? t('reports.noMatch') : t('reports.empty')}</EmptyState.Title>
-    </EmptyState.Root>
-  );
-}
-
-interface ReportsTableProps {
+/** What the reports queue draws: the reports the filters keep, whether they
+ *  have arrived, what to show when none is kept, and what a press opens. */
+export interface ReportsQueueProps {
   rows: readonly Report[];
   loaded: boolean;
-  filed: boolean;
+  empty: ReactNode;
   onOpen: (report: Report) => void;
 }
 
 /** The queue: one row per report the filters keep, a press opening it. */
-export function ReportsTable({ rows, loaded, filed, onOpen }: Readonly<ReportsTableProps>) {
+export function ReportsTable({ rows, loaded, empty, onOpen }: Readonly<ReportsQueueProps>) {
   const t = useT();
   return (
     <Table.Root columns={COLUMNS}>
@@ -94,7 +86,7 @@ export function ReportsTable({ rows, loaded, filed, onOpen }: Readonly<ReportsTa
         <ReportRow key={report.id} report={report} onOpen={() => onOpen(report)} />
       ))}
       {loaded ? null : <TableSkeleton rows={8} />}
-      {loaded && rows.length === 0 ? <Nothing filed={filed} /> : null}
+      {loaded && rows.length === 0 ? empty : null}
     </Table.Root>
   );
 }

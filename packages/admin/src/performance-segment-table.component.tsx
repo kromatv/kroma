@@ -1,9 +1,11 @@
 import type { PerfSegmentRow } from '@kromatv/client/performance';
 import type { MessageKey } from '@kromatv/i18n';
+import { useT } from '@kromatv/ui';
 import { Box, type SortColumn, Table, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { PerfFlags } from '#admin/performance-flags.component';
 import {
+  figuresLine,
   figuresOf,
   SEGMENT_FIGURES,
   SEGMENT_SORT,
@@ -16,7 +18,7 @@ import {
   PerfNumber,
   PerfTable,
 } from '#admin/performance-table.component';
-import { PerfLink } from '#admin/performance-link.component';
+import { PerfRow } from '#admin/performance-list.component';
 
 const COLUMNS: readonly PerfColumn[] = [
   { column: 'label', labelKey: 'perf.colStatement', flex: 3, min: 260 },
@@ -29,29 +31,29 @@ const COLUMNS: readonly PerfColumn[] = [
 ];
 
 function SegmentRow({ row }: Readonly<{ row: PerfSegmentRow }>) {
+  const t = useT();
+  const label = shortLabel(row.label);
   return (
-    <PerfLink open={{ segment: row.key }}>
-      <Table.Row>
-        <Table.Cell>
-          <Box minW={0}>
-            <Text variant="meta" font="mono" lines={1}>
-              {shortLabel(row.label)}
-            </Text>
-            <Text variant="meta" color="textDim" lines={1}>
-              {row.origin ?? row.kind}
-            </Text>
-          </Box>
+    <PerfRow open={{ segment: row.key }} name={label} meta={figuresLine(row, t)} flags={row.flags}>
+      <Table.Cell>
+        <Box minW={0}>
+          <Text variant="meta" font="mono" lines={1}>
+            {label}
+          </Text>
+          <Text variant="meta" color="textDim" lines={1}>
+            {row.origin ?? row.kind}
+          </Text>
+        </Box>
+      </Table.Cell>
+      {figuresOf(row, SEGMENT_FIGURES).map(([column, value]) => (
+        <Table.Cell key={column}>
+          <PerfNumber>{value}</PerfNumber>
         </Table.Cell>
-        {figuresOf(row, SEGMENT_FIGURES).map(([column, value]) => (
-          <Table.Cell key={column}>
-            <PerfNumber>{value}</PerfNumber>
-          </Table.Cell>
-        ))}
-        <Table.Cell>
-          <PerfFlags flags={row.flags} />
-        </Table.Cell>
-      </Table.Row>
-    </PerfLink>
+      ))}
+      <Table.Cell>
+        <PerfFlags flags={row.flags} />
+      </Table.Cell>
+    </PerfRow>
   );
 }
 
