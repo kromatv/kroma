@@ -1,0 +1,49 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Box } from '#ui/components/atoms/box';
+import { Text } from '#ui/components/atoms/text';
+import { ProviderMark } from './provider-mark.component';
+import { ICONS, LOGO } from './provider-mark.fixtures';
+
+export const story = defineStory({
+  group: 'Brand',
+  component: ProviderMark,
+  args: { icon: 'building', src: LOGO, size: 22, plain: false },
+  controls: { icon: 'icon', size: { min: 16, max: 48, step: 2 } },
+});
+
+The mark of a sign-in provider, drawn beside its name on a "Continue with" button and in the admin's list of providers. A logo sits on a white tile, because a server hands over whatever logo the provider ships and a dark one would vanish on the dark ground. With no logo it draws the provider's icon, and an icon the kit has no glyph for draws a key.
+
+```tsx
+<ProviderMark icon={provider.icon} src={imageUrl(provider.image)} size={24} />
+<ProviderMark icon={provider.icon} src={imageUrl(look.logo)} size={20} plain />
+```
+
+`src` is the logo's full address: resolving a server path is the caller's job. `plain` drops the tile, for a logo the provider drew for the surface under it, such as the dark and light logos a brand ships with its own button colours.
+
+<Scene name="Without a logo">
+  The icon, at the share of `size` a glyph takes beside a tile. The last one names no glyph the kit has.
+
+  <Box row align="center" gap={16}>
+    {ICONS.map((icon) => (
+      <ProviderMark key={icon} icon={icon} size={24} />
+    ))}
+  </Box>
+</Scene>
+
+<Scene name="On a button">
+  The tile keeps the logo readable on the screen's own button.
+
+  <Box row align="center" gap={10} px={16} py={12} radius="lg" bg="surface2">
+    <ProviderMark icon="building" src={LOGO} size={24} />
+    <Text variant="label">Continue with Home</Text>
+  </Box>
+</Scene>
+
+<Do>
+- Pass the address the server path resolves to, not the path.
+- Use `plain` only for a logo drawn for the colour it sits on.
+</Do>
+
+<Dont>
+- Put a logo on the bare ground: a dark logo disappears on the dark theme.
+</Dont>

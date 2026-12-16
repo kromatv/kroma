@@ -303,6 +303,7 @@ packages/  libraries, consumed by name and never by path
             remote map. It re-exports nothing
   ui/       @kromatv/ui: the design system, authored against React Native
   tv/       the whole 10-foot experience (spatial focus nav, home, detail, player)
+  app/      the phone, tablet and desktop screens the web and mobile shells share
   workbench the component atelier + the story SDK the kit's stories are written in
   bundler   the shared Vite/Metro pipeline (rnw, mdx, shell, props-docs, site)
   site-kit site-meta module-sdk cli push-relay ...

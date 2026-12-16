@@ -104,7 +104,6 @@ export { MonitoringDetailScreen } from './features/monitoring/monitoring-detail.
 export type { MonitoringTitle } from './features/monitoring/monitoring-title-address';
 export { monitoringTitleOf } from './features/monitoring/monitoring-title-address';
 export { Pill, PillDot } from './shared/pills/pill.component';
-export { ProviderMark } from './features/sign-in/provider-mark.component';
 export { PerformanceScreen } from './features/performance/performance.component';
 export type { PerfSearch, PerfTab } from './features/performance/performance-tabs';
 export { PERF_TABS, PERF_WINDOWS } from './features/performance/performance-tabs';

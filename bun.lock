@@ -272,6 +272,7 @@
         "@kesha-antonov/react-native-background-downloader": "^4.6.4",
         "@kromatv/admin": "workspace:*",
         "@kromatv/android-build": "workspace:*",
+        "@kromatv/app": "workspace:*",
         "@kromatv/build-info": "workspace:*",
         "@kromatv/client": "workspace:*",
         "@kromatv/core": "workspace:*",
@@ -419,6 +420,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@kromatv/admin": "workspace:*",
+        "@kromatv/app": "workspace:*",
         "@kromatv/client": "workspace:*",
         "@kromatv/core": "workspace:*",
         "@kromatv/i18n": "workspace:*",
@@ -612,6 +614,23 @@
         "@tanstack/react-query": "^5.104.5",
         "react-call": "^2.0.2",
         "zod": "^4.6.7",
+      },
+      "devDependencies": {
+        "@types/react": "^19.3.0",
+        "react-native": "npm:react-native-tvos@0.88.0-0",
+        "typescript": "^7.0.2",
+      },
+      "peerDependencies": {
+        "react": "^19.3.0",
+        "react-native": "*",
+      },
+    },
+    "packages/app": {
+      "name": "@kromatv/app",
+      "version": "0.0.0",
+      "dependencies": {
+        "@kromatv/client": "workspace:*",
+        "@kromatv/ui": "workspace:*",
       },
       "devDependencies": {
         "@types/react": "^19.3.0",
@@ -1825,6 +1844,8 @@
     "@kromatv/admin": ["@kromatv/admin@workspace:packages/admin"],
 
     "@kromatv/android-build": ["@kromatv/android-build@workspace:clients/android-build"],
+
+    "@kromatv/app": ["@kromatv/app@workspace:packages/app"],
 
     "@kromatv/build-info": ["@kromatv/build-info@workspace:clients/build-info"],
 

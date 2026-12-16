@@ -45,6 +45,7 @@ export {
   themeVersion,
 } from './theme';
 export { KROMA_KIDS, KROMA_KIDS_LIGHT, kidsTheme } from './theme-kids';
+export { useGround } from './use-ground.hook';
 export { useKidsLook } from './use-kids-look.hook';
 export type { ThemeMode } from './theme-mode';
 export { applyMode, readMode, resolveMode, writeMode } from './theme-mode';

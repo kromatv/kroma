@@ -1,4 +1,5 @@
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
+import { AppPlatformProvider } from '@kromatv/app';
 import { lanBeacon } from '@kromatv/lan-beacon';
 import { CastProvider, I18nProvider as KitI18nProvider, useDirectConnection } from '@kromatv/ui';
 import { expoImageBackend } from '@kromatv/ui/expo-image';
@@ -24,6 +25,7 @@ import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BrandIntro } from '#mobile/components/brand-intro.component';
 import { KitSafeInsets } from '#mobile/components/kit-safe-insets.component';
+import { useMobileAppPlatform } from '#mobile/lib/app-platform.hook';
 import { createDeviceStore } from '#mobile/lib/device-store';
 import { DownloadsProvider, useDownloadAccount } from '#mobile/lib/downloads';
 import { I18nProvider, useI18n } from '#mobile/lib/i18n';
@@ -183,12 +185,18 @@ function RootShell() {
     <GestureHandlerRootView style={s.root}>
       <KitSafeInsets>
         <SessionProvider>
-          <StatusBar style={paper ? 'dark' : 'light'} />
-          <Shell />
+          <MobileAppPlatform>
+            <StatusBar style={paper ? 'dark' : 'light'} />
+            <Shell />
+          </MobileAppPlatform>
         </SessionProvider>
       </KitSafeInsets>
     </GestureHandlerRootView>
   );
+}
+
+function MobileAppPlatform({ children }: Readonly<{ children: ReactNode }>) {
+  return <AppPlatformProvider platform={useMobileAppPlatform()}>{children}</AppPlatformProvider>;
 }
 
 const sDefinition = styles({ root: { flex: true, bg: 'bg' } });

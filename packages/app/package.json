@@ -1,0 +1,38 @@
+{
+  "name": "@kromatv/app",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "KROMA on a phone, a tablet and a desktop: the screens the web client and the mobile app share, drawn with the kit.",
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kromatv/kroma.git",
+    "directory": "packages/app"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "imports": {
+    "#app/*": "./src/*"
+  },
+  "scripts": {
+    "typecheck": "bun check",
+    "build": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kromatv/client": "workspace:*",
+    "@kromatv/ui": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0",
+    "react-native": "*"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "react-native": "npm:react-native-tvos@0.88.0-0",
+    "typescript": "^7.0.2"
+  }
+}

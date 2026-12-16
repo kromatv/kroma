@@ -8,6 +8,7 @@
     "jsx": "react-jsx",
     "paths": {
       "#admin/*": ["./packages/admin/src/*"],
+      "#app/*": ["./packages/app/src/*"],
       "#tv/*": ["./packages/tv/src/*"],
       "#ui/*": ["./packages/ui/src/*"],
       "@kromatv/ui/bundler": ["./packages/ui/bundler/index.ts"],

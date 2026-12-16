@@ -137,6 +137,8 @@ export type { PinFieldProps } from './pin-field';
 export { PinField } from './pin-field';
 export type { PosterCardProps } from './poster-card';
 export { PosterCard } from './poster-card';
+export type { ProviderMarkProps } from './provider-mark';
+export { ProviderMark } from './provider-mark';
 export type { SectionRootProps } from './section';
 export { Section } from './section';
 export type { SegmentGroupRootProps } from './segment-group';

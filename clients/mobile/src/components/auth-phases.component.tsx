@@ -15,8 +15,6 @@ import { CredentialsChoices, type Identity } from './credentials-choices.compone
 import { OnboardingBox, OnboardingTitle } from './onboarding-screen.component';
 import { ErrorBanner } from './ui';
 
-const noImage = () => null;
-
 function IdentityHeader({
   identity,
   subtitle,
@@ -88,7 +86,6 @@ export function CredentialsPhase({
   error,
   notice = null,
   methods = DEFAULT_SIGN_IN_METHODS,
-  resolveImage = noImage,
   onIdentifier,
   onPassword,
   onSubmit,
@@ -103,7 +100,6 @@ export function CredentialsPhase({
   error: string | null;
   notice?: string | null;
   methods?: SignInMethods;
-  resolveImage?: (path: string) => string | null;
   onIdentifier(next: string): void;
   onPassword(next: string): void;
   onSubmit(): void;
@@ -128,7 +124,6 @@ export function CredentialsPhase({
         typing={typing}
         entry={entry}
         providerBusy={providerBusy}
-        resolveImage={resolveImage}
         onProvider={onProvider}
       />
       {typing ? null : (

@@ -1,4 +1,3 @@
-import { ProviderMark } from '@kromatv/admin';
 import { apiErrorText } from '@kromatv/client';
 import {
   DEFAULT_SIGN_IN_METHODS,
@@ -8,7 +7,7 @@ import {
 import type { IdentityInfo } from '@kromatv/client/sso';
 import { flowMessage } from '@kromatv/core';
 import { useFormat, useT } from '@kromatv/ui';
-import { Box, Button, IconWell, ListRow, Text } from '@kromatv/ui/kit';
+import { Box, Button, IconWell, ListRow, ProviderMark, Text } from '@kromatv/ui/kit';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { imageUrl } from '#web/shared/lib/connection/api';
@@ -76,7 +75,7 @@ function ProviderRow({
       <ListRow.Hint>{t('account.identityNotLinked')}</ListRow.Hint>
       <ListRow.Leading>
         <Box center w={38} h={38}>
-          <ProviderMark icon={provider.icon} image={imageUrl(provider.image)} size={26} />
+          <ProviderMark icon={provider.icon} src={imageUrl(provider.image)} size={26} />
         </Box>
       </ListRow.Leading>
       <ListRow.Trailing>

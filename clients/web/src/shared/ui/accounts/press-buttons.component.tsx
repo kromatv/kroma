@@ -1,7 +1,7 @@
+import { ProviderButton } from '@kromatv/app';
 import type { SignInPress } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, Button } from '@kromatv/ui/kit';
-import { ProviderButton } from '#web/shared/ui/accounts/provider-button.component';
 
 /** The ways in that take one press, stacked in the server's order. `primary`
  * gives the first one the screen's main action. */
