@@ -1,6 +1,6 @@
+import { baseOf, folderFileOf, sourceOf } from '@kromatv/i18n-tools/source';
 import { rowsFor } from '#site/core/rows';
 import { localeFiles, shelfOf } from '#site/core/shelf';
-import { baseOf, fileOf, sourceOf } from '#site/core/source';
 import type { Store, User } from '#site/store/store';
 import { openProject, type Workspace } from './workspace';
 
@@ -26,7 +26,7 @@ async function rowPage(
   if (base === null) {
     return null;
   }
-  const file = fileOf(source, link.key);
+  const file = folderFileOf(source, link.key);
   const rows = rowsFor(source.files.get(file) ?? {}, link.locale);
   const row = rows.some((r) => r.key === link.key) ? link.key : base;
   return `${segments(file)}#${encodeURIComponent(row)}`;

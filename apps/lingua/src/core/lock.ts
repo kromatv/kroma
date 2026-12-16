@@ -1,7 +1,7 @@
 import { generalForm, groupMessages, type Message } from '@kromatv/i18n/model';
+import type { Source } from '@kromatv/i18n-tools/source';
 import { z } from 'zod';
 import type { Messages } from './catalog';
-import type { Source } from './source';
 
 /** What a translation was made from and what it said then, as two digests; `machine` until a person reads it. */
 export interface LockEntry {

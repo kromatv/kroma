@@ -1,6 +1,7 @@
 import { createSocket, type Socket } from 'node:dgram';
 import { DNS_TYPE, type DnsQuestion, encodeQuery, parseResponse } from './dns';
 import { localSubnets, prefixOf, type Subnet } from './lan';
+import { pause } from './pause';
 
 const MDNS_GROUP = '224.0.0.251';
 const MDNS_PORT = 5353;
@@ -181,7 +182,7 @@ export async function mdnsBrowse(
   ask(browse, options.hosts);
   const again = setInterval(() => ask(browse, options.hosts), ASK_AGAIN_MS);
 
-  await listenFor(options.durationMs, options.signal);
+  await pause(options.durationMs, options.signal);
   clearInterval(again);
   for (const socket of sockets) {
     socket.close();
@@ -217,16 +218,4 @@ export async function mdnsPort(
   });
   signal?.removeEventListener('abort', stop);
   return port;
-}
-
-function listenFor(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    const done = () => {
-      clearTimeout(timer);
-      signal?.removeEventListener('abort', done);
-      resolve();
-    };
-    const timer = setTimeout(done, ms);
-    signal?.addEventListener('abort', done, { once: true });
-  });
 }

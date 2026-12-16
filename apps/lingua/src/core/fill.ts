@@ -1,6 +1,6 @@
+import { baseOf, folderFileOf, inSourceOrder, type Source } from '@kromatv/i18n-tools/source';
 import type { Messages } from './catalog';
 import { localeFiles, type Shelf, writeCatalog } from './shelf';
-import { baseOf, fileOf, inSourceOrder, type Source } from './source';
 
 /** Translations to write into one locale: a key, a plural variant included, and its text. */
 export interface Filling {
@@ -17,7 +17,7 @@ export function fill(shelf: Shelf, source: Source, filling: Filling): string[] {
     if (text === '' || baseOf(source, key) === null) {
       continue;
     }
-    const file = fileOf(source, key);
+    const file = folderFileOf(source, key);
     files.set(file, { ...files.get(file), [key]: text });
     touched.add(file);
     written.push(key);
@@ -27,12 +27,4 @@ export function fill(shelf: Shelf, source: Source, filling: Filling): string[] {
     writeCatalog(shelf, at, inSourceOrder(files.get(file) ?? {}, source));
   }
   return written;
-}
-
-/** `catalog` with `key` added where a file kept in key order would have it. */
-export function inserted(catalog: Readonly<Messages>, key: string, text: string): Messages {
-  const entries = Object.entries(catalog);
-  const at = entries.findIndex(([other]) => other > key);
-  entries.splice(at === -1 ? entries.length : at, 0, [key, text]);
-  return Object.fromEntries(entries);
 }

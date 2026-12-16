@@ -1,10 +1,10 @@
 import type { Project as Policy } from '@kromatv/i18n/model';
+import { type Source, sourceOf } from '@kromatv/i18n-tools/source';
 import { parseConfig, rootOf } from '#site/core/config';
 import { type Baseline, digests } from '#site/core/lock';
 import { parseNotes } from '#site/core/notes';
 import { parsePolicy, policyLocales } from '#site/core/policy';
 import { localeFiles, type Shelf, shelfOf } from '#site/core/shelf';
-import { type Source, sourceOf } from '#site/core/source';
 import type { Project, Store, User } from '#site/store/store';
 
 /** A project's i18n folder as one viewer works on it: every language `i18n.json` lists, then the ones they started. */

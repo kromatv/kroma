@@ -1,7 +1,7 @@
+import { baseOf, sourceOf } from '@kromatv/i18n-tools/source';
 import { z } from 'zod';
 import { LocaleTag, ProjectId } from '#site/core/config';
 import { localeFiles, shelfOf } from '#site/core/shelf';
-import { baseOf, sourceOf } from '#site/core/source';
 import type { Store } from '#site/store/store';
 import type { Actor } from './actor';
 import { openProject } from './workspace';

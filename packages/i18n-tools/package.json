@@ -12,7 +12,10 @@
     "directory": "packages/i18n-tools"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./language-name": "./src/language-name.ts",
+    "./notes-for": "./src/notes-for.ts",
+    "./source": "./src/source.ts"
   },
   "scripts": {
     "typecheck": "bun check"

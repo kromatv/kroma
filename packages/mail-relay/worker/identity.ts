@@ -1,12 +1,10 @@
-import { b64url, fromB64url, open, seal } from '@kromatv/relay-grant';
+import { b64url, fromB64url, sealedKind } from '@kromatv/relay-grant';
 import { z } from 'zod';
 import { Origin, PublicKey, type SignedRequest } from './schemas';
 
 /** An instance is re-registered by the server long before this; expiry only
  * bounds how long a blob out of an old backup keeps working. */
 export const INSTANCE_TTL_SECS = 365 * 24 * 60 * 60;
-
-const INSTANCE_SALT = 'kroma.mail.relay/instance';
 
 /** What the relay knows about a server: its origin and the key that speaks for it. */
 export const Instance = z.strictObject({
@@ -16,17 +14,11 @@ export const Instance = z.strictObject({
 });
 export type Instance = z.infer<typeof Instance>;
 
-export function sealInstance(secret: string, instance: Instance): Promise<string> {
-  return seal({ secret, salt: INSTANCE_SALT }, instance);
-}
+const instances = sealedKind('kroma.mail.relay/instance', Instance);
 
-export function openInstance(
-  secret: string,
-  blob: string,
-  nowSecs: number,
-): Promise<Instance | null> {
-  return open({ secret, salt: INSTANCE_SALT }, blob, nowSecs, Instance);
-}
+export const sealInstance = instances.seal;
+
+export const openInstance = instances.open;
 
 const utf8 = new TextEncoder();
 

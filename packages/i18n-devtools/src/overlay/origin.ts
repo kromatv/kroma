@@ -1,4 +1,5 @@
 import { ask } from '../server/host';
+import { notifyAll, subscribe } from '../listeners';
 
 const MACHINERY = /\/(packages\/(i18n|i18n-devtools|ui)|node_modules|\.vite)\//;
 const URL_AT = /(?:https?:)?\/\//;
@@ -90,12 +91,6 @@ export function fileOfOrigin(origin: Origin): string {
   return `${origin.file}:${origin.line}:${origin.column}`;
 }
 
-function announce(): void {
-  for (const listener of listeners) {
-    listener();
-  }
-}
-
 /**
  * Ask the dev server where a served position was written, once per position.
  *
@@ -119,7 +114,7 @@ export function sourceOrigin(origin: Origin): Origin {
         (answer) => {
           const mapped = answer?.line ? { ...origin, line: answer.line, source: true } : null;
           known.set(at, mapped);
-          announce();
+          notifyAll(listeners);
           return mapped;
         },
       ),
@@ -130,10 +125,7 @@ export function sourceOrigin(origin: Origin): Origin {
 
 /** Told when a position the panel is drawing has been traced back. */
 export function onOriginTraced(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return subscribe(listeners, listener);
 }
 
 export function originOf(key: string): Origin | null {

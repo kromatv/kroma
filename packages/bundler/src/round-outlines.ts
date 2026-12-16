@@ -1,17 +1,10 @@
 import { type OutlineBox, readOutlineBox, ringDeclarations } from './outline-ring';
+import { readableRules } from './readable-rules';
 
 const ATTRIBUTE = 'data-kroma-ring';
 const ONE_CLASS = /^\.[\w-]+$/;
 
 type ReadBox = (element: Element) => OutlineBox;
-
-function rulesOf(sheet: CSSStyleSheet): CSSRule[] {
-  try {
-    return Array.from(sheet.cssRules);
-  } catch {
-    return [];
-  }
-}
 
 function ruleCount(sheet: CSSStyleSheet): number {
   try {
@@ -37,7 +30,7 @@ function outlineSelector(doc: Document): () => string {
     const count = sheets.map(ruleCount).join(',');
     if (count !== counted) {
       counted = count;
-      const rules = sheets.flatMap(rulesOf).filter(drawsOutline);
+      const rules = sheets.flatMap(readableRules).filter(drawsOutline);
       selector = [...new Set(rules.map((rule) => rule.selectorText))].join(',');
     }
     return selector;

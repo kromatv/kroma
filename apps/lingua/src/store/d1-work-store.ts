@@ -31,7 +31,26 @@ const UPSERT_CONFIRM = `INSERT INTO confirms (project, user_id, locale, key, pro
   ON CONFLICT (project, user_id, locale, key) DO UPDATE SET proposed = excluded.proposed,
     updated_at = excluded.updated_at`;
 
+const SELECT_EDITS =
+  'SELECT * FROM edits WHERE project = ?1 AND user_id = ?2 AND locale = ?3 ORDER BY file, key';
+
+const SELECT_CONFIRMS =
+  'SELECT * FROM confirms WHERE project = ?1 AND user_id = ?2 AND locale = ?3 ORDER BY key';
+
+const SELECT_STARTS = 'SELECT * FROM starts WHERE project = ?1 AND user_id = ?2 ORDER BY locale';
+
+const SELECT_PROPOSAL =
+  'SELECT * FROM proposals WHERE project = ?1 AND user_id = ?2 AND locale = ?3';
+
+const SELECT_PROPOSALS_OF = 'SELECT * FROM proposals WHERE project = ?1 ORDER BY updated_at';
+
 const PENDING = ['edits', 'confirms', 'starts'] as const;
+
+const DROP_UNSENT = (table: string) =>
+  `DELETE FROM ${table} WHERE project = ?1 AND user_id = ?2 AND locale = ?3 AND proposed = 0`;
+
+const MARK_PROPOSED = (table: string) =>
+  `UPDATE ${table} SET proposed = 1 WHERE project = ?1 AND user_id = ?2 AND locale = ?3`;
 
 type EditKeyless = Omit<EditKey, 'key'>;
 
@@ -39,14 +58,34 @@ type EditKeyless = Omit<EditKey, 'key'>;
 export class D1WorkStore {
   constructor(protected readonly db: D1Database) {}
 
-  async edits(projectId: string, userId: number, locale: string): Promise<Edit[]> {
+  protected async allRows<T>(
+    sql: string,
+    values: readonly unknown[],
+    read: (row: unknown) => T,
+  ): Promise<T[]> {
     const { results } = await this.db
-      .prepare(
-        'SELECT * FROM edits WHERE project = ?1 AND user_id = ?2 AND locale = ?3 ORDER BY file, key',
-      )
-      .bind(projectId, userId, locale)
+      .prepare(sql)
+      .bind(...values)
       .all();
-    return results.map(edit);
+    return results.map(read);
+  }
+
+  protected async firstRow<T>(
+    sql: string,
+    values: readonly unknown[],
+    read: (row: unknown) => T,
+  ): Promise<T | null> {
+    return maybe(
+      await this.db
+        .prepare(sql)
+        .bind(...values)
+        .first(),
+      read,
+    );
+  }
+
+  edits(projectId: string, userId: number, locale: string): Promise<Edit[]> {
+    return this.allRows(SELECT_EDITS, [projectId, userId, locale], edit);
   }
 
   async putEdit(e: Edit): Promise<void> {
@@ -63,14 +102,8 @@ export class D1WorkStore {
       .run();
   }
 
-  async confirms(projectId: string, userId: number, locale: string): Promise<Confirm[]> {
-    const { results } = await this.db
-      .prepare(
-        'SELECT * FROM confirms WHERE project = ?1 AND user_id = ?2 AND locale = ?3 ORDER BY key',
-      )
-      .bind(projectId, userId, locale)
-      .all();
-    return results.map(confirm);
+  confirms(projectId: string, userId: number, locale: string): Promise<Confirm[]> {
+    return this.allRows(SELECT_CONFIRMS, [projectId, userId, locale], confirm);
   }
 
   async putConfirm(c: Confirm): Promise<void> {
@@ -80,12 +113,8 @@ export class D1WorkStore {
       .run();
   }
 
-  async starts(projectId: string, userId: number): Promise<Start[]> {
-    const { results } = await this.db
-      .prepare('SELECT * FROM starts WHERE project = ?1 AND user_id = ?2 ORDER BY locale')
-      .bind(projectId, userId)
-      .all();
-    return results.map(start);
+  starts(projectId: string, userId: number): Promise<Start[]> {
+    return this.allRows(SELECT_STARTS, [projectId, userId], start);
   }
 
   async putStart(s: Start): Promise<void> {
@@ -104,42 +133,24 @@ export class D1WorkStore {
     );
   }
 
-  async dropUnsent(projectId: string, userId: number, locale: string): Promise<void> {
-    const mine = { project: projectId, userId, locale };
-    await this.db.batch(
-      this.everyPending(
-        (table) =>
-          `DELETE FROM ${table} WHERE project = ?1 AND user_id = ?2 AND locale = ?3 AND proposed = 0`,
-        mine,
-      ),
-    );
+  private async onEveryPending(sql: (table: string) => string, mine: EditKeyless): Promise<void> {
+    await this.db.batch(this.everyPending(sql, mine));
   }
 
-  async markProposed(projectId: string, userId: number, locale: string): Promise<void> {
-    const mine = { project: projectId, userId, locale };
-    await this.db.batch(
-      this.everyPending(
-        (table) =>
-          `UPDATE ${table} SET proposed = 1 WHERE project = ?1 AND user_id = ?2 AND locale = ?3`,
-        mine,
-      ),
-    );
+  dropUnsent(projectId: string, userId: number, locale: string): Promise<void> {
+    return this.onEveryPending(DROP_UNSENT, { project: projectId, userId, locale });
   }
 
-  async proposal(projectId: string, userId: number, locale: string): Promise<Proposal | null> {
-    const row = await this.db
-      .prepare('SELECT * FROM proposals WHERE project = ?1 AND user_id = ?2 AND locale = ?3')
-      .bind(projectId, userId, locale)
-      .first();
-    return maybe(row, proposal);
+  markProposed(projectId: string, userId: number, locale: string): Promise<void> {
+    return this.onEveryPending(MARK_PROPOSED, { project: projectId, userId, locale });
   }
 
-  async proposalsOf(projectId: string): Promise<Proposal[]> {
-    const { results } = await this.db
-      .prepare('SELECT * FROM proposals WHERE project = ?1 ORDER BY updated_at')
-      .bind(projectId)
-      .all();
-    return results.map(proposal);
+  proposal(projectId: string, userId: number, locale: string): Promise<Proposal | null> {
+    return this.firstRow(SELECT_PROPOSAL, [projectId, userId, locale], proposal);
+  }
+
+  proposalsOf(projectId: string): Promise<Proposal[]> {
+    return this.allRows(SELECT_PROPOSALS_OF, [projectId], proposal);
   }
 
   async saveProposal(p: Proposal): Promise<void> {

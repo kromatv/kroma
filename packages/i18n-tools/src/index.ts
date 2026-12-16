@@ -32,10 +32,10 @@ export {
   type LanguageStatus,
   type LocaleStatus,
   readSource,
-  type Source,
   type Tally,
   workspaceLocales,
 } from './status.ts';
+export type { Source } from './source.ts';
 export { type TodoEntry, type TodoOptions, todo } from './todo.ts';
 export { REPO, workspace } from './workspace.ts';
 export { type Context, type Print } from './commands.ts';

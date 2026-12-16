@@ -5,7 +5,8 @@ import {
   pluralCategories,
 } from '@kromatv/i18n/model';
 import { noteFor, readNotes } from './notes.ts';
-import { type CatalogSet, merged, readFiles } from './set.ts';
+import { type CatalogSet, readFiles } from './set.ts';
+import { merged } from './source.ts';
 import { inspectLocale, readSource } from './status.ts';
 
 /** One message a translator has left to do. Each language is given as the

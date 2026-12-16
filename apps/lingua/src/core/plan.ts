@@ -1,4 +1,5 @@
 import { generalForm, groupMessages } from '@kromatv/i18n/model';
+import { baseOf, merged, type Source, sourceOf } from '@kromatv/i18n-tools/source';
 import type { Messages } from './catalog';
 import { placeOf } from './config';
 import { fill } from './fill';
@@ -6,7 +7,6 @@ import { type Baseline, confirmed, digests, inspect } from './lock';
 import { parsePolicy } from './policy';
 import { localeFiles, lockOn, projectFile, type Shelf, writeLock } from './shelf';
 import { startLocale } from './start';
-import { baseOf, merged, type Source, sourceOf } from './source';
 
 /** What one contributor sends for one language: their texts by key, the messages they confirm, and whether they start it. */
 export interface Work {

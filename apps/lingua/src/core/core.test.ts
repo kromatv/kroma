@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseCatalog, parseMessages, renderCatalog } from './catalog';
 import { blocks, check } from './checks';
 import { parseConfig, pathOf, placeOf } from './config';
-import { notesFor, parseNotes } from './notes';
+import { parseNotes } from './notes';
 import { withDraftLocale } from './policy';
 import { pluralCategories, rowsFor } from './rows';
 
@@ -87,12 +87,15 @@ describe('catalog files', () => {
 });
 
 describe('notes', () => {
-  it('gives a message every note about it, the widest first and its own last', () => {
+  it('reads every note by what it is about, leaving the schema pointer out', () => {
     const notes = parseNotes(
-      JSON.stringify({ 'p.play': 'A verb.', '*': 'Informal.', 'p.': 'The player.', 'q.': 'No.' }),
+      JSON.stringify({ $schema: './notes.schema.json', 'p.play': 'A verb.', '*': 'Informal.' }),
     );
 
-    expect(notesFor(notes, 'p.play')).toEqual(['Informal.', 'The player.', 'A verb.']);
+    expect([...notes]).toEqual([
+      ['p.play', 'A verb.'],
+      ['*', 'Informal.'],
+    ]);
   });
 
   it('reads a missing or broken file as no notes', () => {

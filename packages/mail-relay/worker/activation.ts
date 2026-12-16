@@ -1,4 +1,4 @@
-import { open, seal } from '@kromatv/relay-grant';
+import { sealedKind } from '@kromatv/relay-grant';
 import { z } from 'zod';
 import { budgetKey, type Counters } from './limits';
 import { Address, isPrivateHost, Origin } from './schemas';
@@ -10,9 +10,6 @@ export const PENDING_TTL_SECS = 7 * 24 * 60 * 60;
 export const ACTIVE_TTL_SECS = 365 * 24 * 60 * 60;
 
 const BLOCK_TTL_SECS = 10 * 365 * 24 * 60 * 60;
-
-const PENDING_SALT = 'kroma.mail.relay/pending';
-const BLOCK_SALT = 'kroma.mail.relay/block';
 
 /** What rides in an activation link: the owner's mailbox, the server, the
  * address the server called from, and the server's own verification token,
@@ -26,17 +23,11 @@ export const Pending = z.strictObject({
 });
 export type Pending = z.infer<typeof Pending>;
 
-export function sealPending(secret: string, pending: Pending): Promise<string> {
-  return seal({ secret, salt: PENDING_SALT }, pending);
-}
+const pendings = sealedKind('kroma.mail.relay/pending', Pending);
 
-export function openPending(
-  secret: string,
-  blob: string,
-  nowSecs: number,
-): Promise<Pending | null> {
-  return open({ secret, salt: PENDING_SALT }, blob, nowSecs, Pending);
-}
+export const sealPending = pendings.seal;
+
+export const openPending = pendings.open;
 
 /** The link an activation blob is clicked at. */
 export function activationUrl(publicUrl: string, blob: string): string {
@@ -57,13 +48,13 @@ export function activationBlob(publicUrl: string, url: string): string | null {
 export const Block = z.strictObject({ a: Address, o: Origin, e: z.number() });
 export type Block = z.infer<typeof Block>;
 
+const blocks = sealedKind('kroma.mail.relay/block', Block);
+
 export function sealBlock(secret: string, address: string, origin: string, nowSecs: number) {
-  return seal({ secret, salt: BLOCK_SALT }, { a: address, o: origin, e: nowSecs + BLOCK_TTL_SECS });
+  return blocks.seal(secret, { a: address, o: origin, e: nowSecs + BLOCK_TTL_SECS });
 }
 
-export function openBlock(secret: string, blob: string, nowSecs: number): Promise<Block | null> {
-  return open({ secret, salt: BLOCK_SALT }, blob, nowSecs, Block);
-}
+export const openBlock = blocks.open;
 
 export function blockUrl(publicUrl: string, blob: string): string {
   return `${publicUrl}/block/${blob}`;

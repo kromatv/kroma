@@ -1,3 +1,4 @@
+import { notifyAll, subscribe } from '../listeners';
 import { pageRecord } from '../page';
 import type { TranslationStatus } from '../server/host';
 import type { Grade, Review, Sighting } from './mark';
@@ -39,9 +40,7 @@ function hold(state: Held, status: TranslationStatus | null): void {
   }
   state.status = status;
   state.reviews = indexed(status);
-  for (const listener of state.listeners) {
-    listener();
-  }
+  notifyAll(state.listeners);
 }
 
 /** Say which locale's status is wanted from now on, or `null` for none. What
@@ -71,11 +70,7 @@ export function heldStatus(): TranslationStatus | null {
 }
 
 export function onStatusChange(listener: () => void): () => void {
-  const { listeners } = held();
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return subscribe(held().listeners, listener);
 }
 
 /** Whether any translation on record is outdated or unreviewed: where none

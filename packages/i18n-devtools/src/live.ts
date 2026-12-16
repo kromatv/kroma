@@ -1,3 +1,4 @@
+import { notifyAll, subscribe } from './listeners';
 import { pageRecord } from './page';
 /** How much of the page the overlay marks, off through everything. */
 export const OUTLINES = ['off', 'problems', 'all'] as const;
@@ -36,17 +37,11 @@ export function setLive(fields: Partial<Live>): void {
     return;
   }
   state.live = next;
-  for (const listener of state.listeners) {
-    listener();
-  }
+  notifyAll(state.listeners);
 }
 
 export function onLiveChange(listener: () => void): () => void {
-  const { listeners } = held();
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return subscribe(held().listeners, listener);
 }
 
 function same(a: Live, b: Live): boolean {

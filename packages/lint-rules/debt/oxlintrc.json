@@ -1023,7 +1023,6 @@
         "packages/react-audit/src/record.ts",
         "packages/registry/src/build.ts",
         "packages/registry/src/client.ts",
-        "packages/relay-grant/src/seal.ts",
         "packages/shots/src/android.ts",
         "packages/shots/src/cli.ts",
         "packages/shots/src/dom.ts",

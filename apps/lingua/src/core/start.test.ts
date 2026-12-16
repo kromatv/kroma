@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parsePolicy } from './policy';
 import { shelfOf } from './shelf';
-import { nameOf, startLocale } from './start';
+import { startLocale } from './start';
 
 const POLICY = '{ "source": "en", "locales": { "fr": {} } }';
 
@@ -19,16 +19,6 @@ function policy() {
   }
   return parsed.policy;
 }
-
-describe('nameOf', () => {
-  it('names a language in another, as a heading', () => {
-    expect(nameOf('de', 'fr')).toBe('Allemand');
-  });
-
-  it('has no name for a language Intl does not know, or in a tag that is not one', () => {
-    expect([nameOf('qq', 'en'), nameOf('de', 'not a tag')]).toEqual([null, null]);
-  });
-});
 
 describe('startLocale', () => {
   it('starts a language with an empty first file when the source names no language', () => {

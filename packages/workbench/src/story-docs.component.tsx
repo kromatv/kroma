@@ -5,10 +5,11 @@
 // story: the same centred cap, the same outline rail on a desk - plus the story
 // scope, so the `<Scene>` specimens in the prose draw with the live args.
 
-import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import { space } from '@kromatv/ui/tokens';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { type NativeScrollEvent, type NativeSyntheticEvent, ScrollView } from 'react-native';
+import { DocHeader } from './doc-header.component';
 import type { WorkbenchLayout } from './layout';
 import { MdxDoc, MEASURE } from './mdx.component';
 import { OutlineContext, type Section, sectionAtScroll, useOutline } from './outline';
@@ -103,7 +104,7 @@ const Document = memo(function Document({
       pb={space[16]}
       gap={compact ? space[5] : space[8]}
     >
-      <DocHeading story={story} compact={compact} />
+      <DocHeader overline={story.group} title={story.name} compact={compact} />
       <StoryDocContext.Provider value={scope}>
         <MdxDoc content={content} />
       </StoryDocContext.Provider>
@@ -111,34 +112,11 @@ const Document = memo(function Document({
   );
 });
 
-// The document's own title, the way a guide has one: the section it is filed
-// under, the component's name, and a rule that makes the three one block rather
-// than the first two lines of the prose. It scrolls with the article, unlike the
-// heading over the tabs, which names the story on every view of it.
-function DocHeading({ story, compact }: Readonly<{ story: Story; compact: boolean }>) {
-  const s = useStyles(sDefinition);
-
-  return (
-    <Box
-      gap={compact ? space[1] : space[2]}
-      pb={compact ? space[4] : space[6]}
-      maxW={MEASURE.prose}
-      style={s.header}
-    >
-      <Text variant="overline" color="accent">
-        {story.group}
-      </Text>
-      <Text variant={compact ? 'h2' : 'heading'}>{story.name}</Text>
-    </Box>
-  );
-}
-
 const sDefinition = styles({
   scroll: { flex: true },
   // Centred by the scroller rather than by a margin: a margin would leave the
   // scroll bar hugging the text instead of the region.
   body: { align: 'center', grow: 1 },
-  header: { borderBottomWidth: 1, borderBottomColor: 'border' },
 });
 
 export { StoryDocs };

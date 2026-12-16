@@ -1,22 +1,25 @@
-import { groupMessages, type Message, namespaceOf, variantOf } from '@kromatv/i18n/model';
-import type { Messages } from './catalog';
+import {
+  type Catalog,
+  groupMessages,
+  type Message,
+  namespaceOf,
+  variantOf,
+} from '@kromatv/i18n/model';
 
-/** One locale's catalogs by file under its folder (`nav`, `admin/backup`), in the order i18n-tools reads them. */
-export type LocaleFiles = ReadonlyMap<string, Messages>;
-
-/** The source language of a project: every message, and the file each of its keys is written in. */
+/** The source language of a set: every message, and the file each of its keys is written in.
+ *  Read once and shared by every locale measured against it. */
 export interface Source {
   readonly locale: string;
-  readonly files: LocaleFiles;
-  readonly catalog: Messages;
+  readonly files: ReadonlyMap<string, Catalog>;
+  readonly catalog: Catalog;
   readonly messages: ReadonlyMap<string, Message>;
   readonly bases: Set<string>;
   readonly home: ReadonlyMap<string, string>;
 }
 
 /** Every file of a locale as one catalog, later files winning a key two of them hold. */
-export function merged(files: LocaleFiles): Messages {
-  const all: Messages = {};
+export function merged(files: ReadonlyMap<string, Catalog>): Record<string, string> {
+  const all: Record<string, string> = {};
   for (const catalog of files.values()) {
     Object.assign(all, catalog);
   }
@@ -24,7 +27,7 @@ export function merged(files: LocaleFiles): Messages {
 }
 
 /** Read the source language out of its files. */
-export function sourceOf(locale: string, files: LocaleFiles): Source {
+export function sourceOf(locale: string, files: ReadonlyMap<string, Catalog>): Source {
   const catalog = merged(files);
   const { messages } = groupMessages(catalog);
   const home = new Map<string, string>();
@@ -44,8 +47,9 @@ export function baseOf(source: Source, key: string): string | null {
   return variantOf(key, source.bases)?.base ?? null;
 }
 
-/** The file a key belongs in: where the source writes it or its base, else the file named after its namespace. */
-export function fileOf(source: Source, key: string): string {
+/** The file a key belongs in when a locale is a folder of files: where the source writes it or
+ *  its base, else the file named after its namespace. */
+export function folderFileOf(source: Source, key: string): string {
   const written = source.home.get(key);
   if (written !== undefined) {
     return written;
@@ -54,8 +58,9 @@ export function fileOf(source: Source, key: string): string {
   return source.home.get(base) ?? source.home.get(`${base}_other`) ?? namespaceOf(key);
 }
 
-/** `catalog` in the order the source writes its keys, a variant only the translation has right after its base. */
-export function inSourceOrder(catalog: Readonly<Messages>, source: Source): Messages {
+/** `catalog` in the order the source writes its keys, so a diff between two languages lines up. A
+ *  variant only the translation has comes right after its base. */
+export function inSourceOrder(catalog: Catalog, source: Source): Record<string, string> {
   const rank = new Map(Object.keys(source.catalog).map((key, at) => [key, at]));
   const place = (key: string): [number, number] => {
     const own = rank.get(key);
@@ -71,4 +76,12 @@ export function inSourceOrder(catalog: Readonly<Messages>, source: Source): Mess
     return at - other || after - otherAfter || (a < b ? -1 : 1);
   });
   return Object.fromEntries(keys.map((key) => [key, catalog[key] ?? '']));
+}
+
+/** `catalog` with `key` added where a file kept in key order would have it. */
+export function inserted(catalog: Catalog, key: string, text: string): Record<string, string> {
+  const entries = Object.entries(catalog);
+  const at = entries.findIndex(([other]) => other > key);
+  entries.splice(at === -1 ? entries.length : at, 0, [key, text]);
+  return Object.fromEntries(entries);
 }

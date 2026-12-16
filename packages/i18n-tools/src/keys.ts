@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { namespaceOf, namespaceOfFile, variantOf } from '@kromatv/i18n/model';
-import { baseOf, fill, inserted, syncSet } from './edit.ts';
+import { fill, syncSet } from './edit.ts';
 import { readLock, writeLock } from './lock.ts';
 import {
   type CatalogSet,
@@ -11,7 +11,8 @@ import {
   WHOLE,
   writeCatalog,
 } from './set.ts';
-import { fileOf, readSource, type Source } from './status.ts';
+import { baseOf, inserted, type Source } from './source.ts';
+import { fileOf, readSource } from './status.ts';
 
 function sharedPrefix(a: string, b: string): number {
   let length = 0;
@@ -30,7 +31,7 @@ export function homeFor(set: CatalogSet, source: Source, key: string): string {
   if (set.layout === 'flat') {
     return WHOLE;
   }
-  if (baseOf(key, source) !== null) {
+  if (baseOf(source, key) !== null) {
     return fileOf(set, source, key);
   }
   let best = namespaceOf(key);

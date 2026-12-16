@@ -1,4 +1,5 @@
 import type { Vars } from '../engine/engine';
+import { notifyAll, subscribe } from '../listeners';
 import type { Outline } from '../live';
 import { openInEditor } from '../server/editors';
 import { perFrame } from './frame';
@@ -30,9 +31,7 @@ let probe: Probe | null = null;
 
 function announce(next: Probe | null): void {
   probe = next;
-  for (const listener of listeners) {
-    listener();
-  }
+  notifyAll(listeners);
 }
 
 function nodeAt(x: number, y: number): Text | null {
@@ -150,8 +149,5 @@ export function probed(): Probe | null {
 }
 
 export function onProbe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return subscribe(listeners, listener);
 }

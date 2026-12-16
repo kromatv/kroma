@@ -49,5 +49,9 @@ The module CLI runs the same commands over a module, as `kroma i18n`.
 - `commands.ts`, `key-commands.ts`, `translate-command.ts` and `run.ts` are the
   commands themselves, which `cli.ts` here and `kroma i18n` in `@kromatv/cli`
   both run.
+- `source.ts`, `notes-for.ts` and `language-name.ts` read no file and need no
+  Node, so Lingua's Worker imports them by subpath
+  (`@kromatv/i18n-tools/source` and the like): the source language and the file
+  each key belongs in, the notes about a key, and what a language is called.
 - `workspace.ts` names this repository's sets. The app's comes first, and its
   `i18n.json` is the policy the modules follow.

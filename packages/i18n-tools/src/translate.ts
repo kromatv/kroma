@@ -1,7 +1,8 @@
 import { tokensIn, variablesOf } from '@kromatv/i18n/model';
-import { baseOf, fill, markMachine, syncSet } from './edit.ts';
+import { fill, markMachine, syncSet } from './edit.ts';
 import type { CatalogSet } from './set.ts';
-import { readSource, type Source } from './status.ts';
+import { baseOf, type Source } from './source.ts';
+import { readSource } from './status.ts';
 import { type TodoEntry, todo } from './todo.ts';
 
 /** One batch handed to whatever translates: the messages, and what the
@@ -62,7 +63,7 @@ function refusal(
   asked: Readonly<Record<string, TodoEntry>>,
   source: Source,
 ): string | null {
-  const message = baseOf(key, source);
+  const message = baseOf(source, key);
   const original = message === null ? undefined : source.messages.get(message);
   if (message === null || !original || asked[message] === undefined) {
     return 'was not asked for';
@@ -126,7 +127,7 @@ export async function translate(
     syncSet(set);
     markMachine(set, locale, Object.keys(kept));
     for (const key of Object.keys(kept)) {
-      answered.add(baseOf(key, source) ?? key);
+      answered.add(baseOf(source, key) ?? key);
     }
     onBatch?.(answered.size, work.length);
   }

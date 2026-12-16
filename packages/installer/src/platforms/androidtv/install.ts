@@ -1,5 +1,6 @@
 import { basename } from 'node:path';
 import type { LogLine } from '../../shared/run';
+import { transferProgress } from '../../shared/transfer-progress';
 import { type InstallContext, stringOption } from '../platform';
 import { AdbConnection, AdbUnauthorized, AdbUnpaired } from './adb/connection';
 import { installApk, shell } from './adb/install-apk';
@@ -26,18 +27,6 @@ function reason(error: unknown): Error {
     return new Error('the TV refused adb: turn Network debugging on in Developer options');
   }
   return error instanceof Error ? error : new Error(message);
-}
-
-function progress(name: string, log: LogLine): (sent: number, total: number) => void {
-  let reported = 0;
-  return (sent, total) => {
-    const percent = total > 0 ? Math.floor((sent / total) * 100) : 0;
-    if (percent < reported + 20) {
-      return;
-    }
-    reported = percent;
-    log(`sending ${name}, ${percent}%`);
-  };
 }
 
 async function connect(host: string, typed: string | undefined, log: LogLine) {
@@ -80,7 +69,11 @@ export async function installAndroid(context: InstallContext): Promise<void> {
   const connection = await connect(tv.host, stringOption(context.options, 'pairing-code'), log);
 
   try {
-    const answer = await installApk(connection, artifact, progress(basename(artifact), log));
+    const answer = await installApk(
+      connection,
+      artifact,
+      transferProgress(`sending ${basename(artifact)}`, log),
+    );
     if (!answer.includes('Success')) {
       throw new Error(installFailure(answer));
     }

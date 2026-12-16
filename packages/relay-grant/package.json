@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "KROMA relay grants: the AES-256-GCM sealed capability both kroma.tv relays (push, mail) mint for a self-hosted server, and the rate-limit key that follows the subject rather than the grant.",
+  "description": "KROMA relay grants: the AES-256-GCM sealed capability the kroma.tv relays (push, mail) mint for a self-hosted server, the rate-limit key that follows the subject rather than the grant, and what every relay Worker reads a request with: base64url and a zod refusal that names the field and never echoes the value.",
   "author": "KROMA",
   "license": "AGPL-3.0-or-later",
   "repository": {
@@ -17,6 +17,11 @@
   },
   "scripts": {
     "typecheck": "bun check"
+  },
+  "dependencies": {
+    "@hono/zod-validator": "^0.9.1",
+    "hono": "^4.13.18",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "typescript": "^7.0.2"

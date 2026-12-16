@@ -10,6 +10,7 @@ import type { Television } from '../shared/television';
 import { arpHosts } from './arp';
 import { compareHosts, localSubnets, prefixOf, subnetHosts } from './lan';
 import { type MdnsService, mdnsBrowse } from './mdns';
+import { pause } from './pause';
 import { mapPool } from './pool';
 import { ssdpSearch } from './ssdp';
 import { tcpOpen } from './tcp';
@@ -123,7 +124,7 @@ export async function watch(options: WatchOptions): Promise<Television[]> {
     if (options.signal?.aborted) {
       break;
     }
-    await rest(BETWEEN_ROUNDS_MS, options.signal);
+    await pause(BETWEEN_ROUNDS_MS, options.signal);
   }
   return [...seen.values()].sort(byHost);
 }
@@ -195,18 +196,6 @@ async function describe(replies: Awaited<ReturnType<typeof ssdpSearch>>) {
     }
   });
   return devices;
-}
-
-function rest(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    const done = () => {
-      clearTimeout(timer);
-      signal?.removeEventListener('abort', done);
-      resolve();
-    };
-    const timer = setTimeout(done, ms);
-    signal?.addEventListener('abort', done, { once: true });
-  });
 }
 
 function byHost(a: Television, b: Television): number {

@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import type { Catalog, Project } from '@kromatv/i18n/model';
 import { LOCALE_TAG, PROJECT_FILE } from '@kromatv/i18n/vite';
 import { z } from 'zod';
+import { merged } from './source.ts';
 
 /** `folder` keeps one folder per locale, holding a file per namespace,
  *  `<locale>/<namespace>.json`, or a folder of files where a namespace is
@@ -128,14 +129,6 @@ export function readFiles(set: Shelf, locale: string): LocaleFiles {
     files.set(file, parse(catalogPath(set, locale, file)));
   }
   return files;
-}
-
-export function merged(files: LocaleFiles): Catalog {
-  const all: Record<string, string> = {};
-  for (const catalog of files.values()) {
-    Object.assign(all, catalog);
-  }
-  return all;
 }
 
 /** Every locale's messages as one catalog each, its files merged in the

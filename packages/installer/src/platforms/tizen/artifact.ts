@@ -1,14 +1,17 @@
 import { join } from 'node:path';
 import {
-  anySource,
   type ArtifactRequest,
-  availableSources,
   localArtifact,
   type PackageKind,
   resolveArtifact,
   type Source,
 } from '../../install/artifact';
-import { buildable, TV_NATIVE } from '../../install/build';
+import {
+  buildNativeApp,
+  nativeOrWebSources,
+  type NativeOrWebApp,
+  TV_NATIVE,
+} from '../../install/build';
 import { root } from '../../shared/root';
 import { type LogLine, runOk } from '../../shared/run';
 import type { Television } from '../../shared/television';
@@ -16,7 +19,6 @@ import { wantsWeb } from '../platform';
 
 export const TIZEN_SHELL = 'clients/tizen';
 const BUILD_TIMEOUT_MS = 900_000;
-const NATIVE_BUILD_TIMEOUT_MS = 3_600_000;
 const NATIVE_FLOOR = 6;
 
 export const TIZEN_NATIVE_PACKAGE: PackageKind = {
@@ -33,11 +35,16 @@ export const TIZEN_WEB_PACKAGE: PackageKind = {
   preferred: /KROMA-tizen-\d/,
 };
 
+const TIZEN_APP: NativeOrWebApp = {
+  target: 'tizen',
+  maker: 'Samsung',
+  native: TIZEN_NATIVE_PACKAGE,
+  web: TIZEN_WEB_PACKAGE,
+  webShell: TIZEN_SHELL,
+};
+
 export function tizenSources(): Source[] {
-  return anySource(
-    availableSources(TIZEN_NATIVE_PACKAGE, buildable(TV_NATIVE)),
-    availableSources(TIZEN_WEB_PACKAGE, buildable(TIZEN_SHELL)),
-  );
+  return nativeOrWebSources(TIZEN_APP);
 }
 
 /**
@@ -58,7 +65,7 @@ export function resolveTizenArtifact(request: ArtifactRequest): Promise<string> 
     return resolveWeb(request);
   }
   return resolveArtifact(
-    { id: 'tizen', kind: TIZEN_NATIVE_PACKAGE, build: buildTizenNative },
+    { id: 'tizen', kind: TIZEN_NATIVE_PACKAGE, build: (log) => buildNativeApp(TIZEN_APP, log) },
     request,
   );
 }
@@ -70,20 +77,6 @@ function resolveWeb(request: ArtifactRequest): Promise<string> {
 function belowNativeFloor(tv: Television): boolean {
   const version = Number.parseFloat(tv.runtime?.version ?? '');
   return Number.isFinite(version) && version < NATIVE_FLOOR;
-}
-
-async function buildTizenNative(log: LogLine): Promise<string> {
-  log('building the native Samsung app');
-  await runOk(['bunx', 'rn-tv', 'tizen', 'package'], {
-    log,
-    cwd: join(root, TV_NATIVE),
-    timeoutMs: NATIVE_BUILD_TIMEOUT_MS,
-  });
-  const built = localArtifact(TIZEN_NATIVE_PACKAGE);
-  if (!built) {
-    throw new Error('rn-tv tizen package produced no .tpk');
-  }
-  return built;
 }
 
 async function buildTizen(log: LogLine): Promise<string> {

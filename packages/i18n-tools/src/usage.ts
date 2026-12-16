@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { LABEL_NAMESPACE, namespaceOf } from '@kromatv/i18n/model';
-import type { Source } from './status.ts';
+import type { Source } from './source.ts';
 
 // A string that opens like a key: `'admin.title'`, `"jobs.` before a Rust
 // `{kind}`, or the head of a template, `` `genre.${slug}` ``.

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { b64url, fromB64url } from './b64';
-import { open, type Sealing, type Shape, seal, subjectKey } from './seal';
+import { open, type Sealing, type Shape, seal, sealedKind, subjectKey } from './seal';
 
 const SEALING: Sealing = { secret: 'a-test-sealing-secret-that-is-long-enough', salt: 'test' };
 const NOW = 1_800_000_000;
@@ -114,6 +114,23 @@ describe('sealing', () => {
     const grant = await mint('SUBJECT-A', NOW + 10, sealing);
 
     expect(await open(sealing, grant, NOW, shape)).toEqual({ d: 'SUBJECT-A', e: NOW + 10 });
+  });
+});
+
+describe('sealedKind', () => {
+  it('opens what it sealed under its own salt', async () => {
+    const kind = sealedKind('test', shape);
+
+    const blob = await kind.seal(SEALING.secret, { d: 'SUBJECT-A', e: NOW + 60 });
+
+    expect(await kind.open(SEALING.secret, blob, NOW)).toEqual({ d: 'SUBJECT-A', e: NOW + 60 });
+    expect(await open(SEALING, blob, NOW, shape)).toEqual({ d: 'SUBJECT-A', e: NOW + 60 });
+  });
+
+  it('refuses a blob another kind sealed with the same secret', async () => {
+    const blob = await sealedKind('one', shape).seal(SEALING.secret, { d: 'A', e: NOW + 60 });
+
+    expect(await sealedKind('other', shape).open(SEALING.secret, blob, NOW)).toBeNull();
   });
 });
 

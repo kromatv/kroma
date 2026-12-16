@@ -2,6 +2,7 @@
 // and it arrives from software anyone can read and change, so nothing is read
 // off a request until a schema here has agreed to its shape.
 
+import { firstIssue } from '@kromatv/relay-grant';
 import { z } from 'zod';
 
 const InstallId = z.string().regex(/^[0-9a-f]{64}$/, 'must be a 32-byte hex token');
@@ -130,16 +131,4 @@ export function parse<S extends z.ZodType>(text: string, schema: S): Parsed<S> {
   return result.success
     ? { ok: true, value: result.data }
     : { ok: false, error: firstIssue(result.error) };
-}
-
-// The first problem zod found, naming the offending field and nothing else.
-// Deliberately not `z.treeifyError` or the raw issue list: those echo the
-// received value back, reflecting an attacker's payload into a response.
-function firstIssue(error: { issues: readonly z.core.$ZodIssue[] }): string {
-  const issue = error.issues[0];
-  if (!issue) {
-    return 'invalid request';
-  }
-  const path = issue.path.join('.');
-  return path ? `${path}: ${issue.message}` : issue.message;
 }

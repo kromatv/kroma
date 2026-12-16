@@ -198,7 +198,7 @@ runs in, and its project folder, from disk. Sending needs GitHub and is refused.
 
 | Folder | Holds |
 | --- | --- |
-| `src/core/` | The rules, with no I/O: `lingua.json`, `i18n.json`, catalog files, locks, notes, plural rows, checks, and the plan of a send. |
+| `src/core/` | The rules, with no I/O: `lingua.json`, `i18n.json`, catalog files, locks, notes, plural rows, checks, and the plan of a send. The rules the CLI applies the same way (the source language, key order, notes, language names) come from `@kromatv/i18n-tools`'s subpaths. |
 | `src/github/` | OAuth, the API client, the reader for public data, sync passes, forks, and building a proposal. |
 | `src/store/` | Every read and write behind `Store`: D1, and an in-memory twin for tests and dev. |
 | `src/server/` | Routes (sign-in, edits, proposals, links), sessions, the cron and the passes pages start, and the page data. |
