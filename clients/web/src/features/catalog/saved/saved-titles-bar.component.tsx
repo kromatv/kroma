@@ -1,18 +1,6 @@
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import {
-  Box,
-  Chip,
-  Icon,
-  type IconName,
-  If,
-  Row,
-  SegmentGroup,
-  Select,
-  styles,
-  useBreakpoint,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, Chip, type IconName, If, Row, SegmentGroup, useBreakpoint } from '@kromatv/ui/kit';
 import {
   SAVED_SORTS,
   SAVED_TAB_COPY,
@@ -22,8 +10,8 @@ import {
   type SavedKind,
   type SavedSort,
   type SavedTab,
-  toSavedSort,
 } from '#web/features/catalog/saved/saved-titles';
+import { SortSelect } from '#web/shared/ui/select/sort-select.component';
 
 const SORT_LABEL_KEY: Record<SavedSort, MessageKey> = {
   recent: 'content.sortRecent',
@@ -38,8 +26,6 @@ const SORT_ICON: Record<SavedSort, IconName> = {
   year: 'calendar',
   rating: 'star',
 };
-
-const sDefinition = styles({ sortTrigger: { flexShrink: 0, minWidth: 196 } });
 
 export interface SavedTitlesBarProps {
   tab: SavedTab;
@@ -60,8 +46,6 @@ export function SavedTitlesBar({
   sort,
   onSort,
 }: Readonly<SavedTitlesBarProps>) {
-  const s = useStyles(sDefinition);
-
   const t = useT();
   const step = useBreakpoint();
   const wide = step === 'lg' || step === 'tv';
@@ -125,28 +109,13 @@ export function SavedTitlesBar({
 
   const sorter = (
     <If condition={facets.total > 0}>
-      <Select.Root
-        label={t('browse.sortBy')}
-        value={sort}
-        onValueChange={(value) => {
-          const next = toSavedSort(value);
-          if (next) {
-            onSort(next);
-          }
-        }}
-      >
-        <Select.Trigger size="sm" style={phone ? undefined : s.sortTrigger}>
-          {phone ? <Icon name={SORT_ICON[sort]} size={18} color="textMuted" /> : <Select.Value />}
-        </Select.Trigger>
-        {SAVED_SORTS.map((mode) => (
-          <Select.Item
-            key={mode}
-            value={mode}
-            label={t(SORT_LABEL_KEY[mode])}
-            icon={SORT_ICON[mode]}
-          />
-        ))}
-      </Select.Root>
+      <SortSelect
+        modes={SAVED_SORTS}
+        sort={sort}
+        onSort={onSort}
+        labels={SORT_LABEL_KEY}
+        icons={SORT_ICON}
+      />
     </If>
   );
 

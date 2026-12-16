@@ -84,10 +84,6 @@ export const SAVED_TAB_COPY: Record<SavedTab, SavedTabCopy> = {
   },
 };
 
-export function toSavedSort(value: string): SavedSort | undefined {
-  return SAVED_SORTS.find((mode) => mode === value);
-}
-
 export function savedFacets(titles: readonly SavedTitle[]): SavedFacets {
   let movies = 0;
   let shows = 0;

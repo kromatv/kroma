@@ -6,7 +6,6 @@ import {
   type SavedTitle,
   savedFacets,
   sortSavedTitles,
-  toSavedSort,
 } from './saved-titles';
 
 const ENTRY: DiscoverEntry = {
@@ -126,12 +125,5 @@ describe('featuredSavedTitle', () => {
 
   it('has nothing to feature when no title has artwork', () => {
     expect(featuredSavedTitle([title({ key: 'a' })])).toBeUndefined();
-  });
-});
-
-describe('toSavedSort', () => {
-  it('accepts a mode the bar can offer and refuses anything else', () => {
-    expect(toSavedSort('rating')).toBe('rating');
-    expect(toSavedSort('decade')).toBeUndefined();
   });
 });
