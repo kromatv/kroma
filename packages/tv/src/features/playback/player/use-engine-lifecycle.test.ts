@@ -5,8 +5,8 @@ import { fakeClient } from '@kromatv/client/test';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PlaybackCapabilitiesProvider } from '#tv/app/providers/playback-capabilities';
-import type { EngineListeners } from '#tv/features/playback/player/engine';
+import { PlaybackCapabilitiesProvider } from '#tv/shared/providers/playback-capabilities';
+import type { EngineListeners } from '#tv/shared/playback/engine';
 
 const H = vi.hoisted(() => ({
   stalled: false,
@@ -48,7 +48,7 @@ vi.mock('#tv/features/playback/player/use-resolved-start.hook', () => ({
   useResolvedStart: () => ({ startSec: 79, resumedAt: 79, setStartSec: H.setStartSec }),
 }));
 
-vi.mock('#tv/features/playback/player/vlc-plane', () => ({ vlcAvailable: () => H.vlc }));
+vi.mock('#tv/shared/playback/vlc-plane', () => ({ vlcAvailable: () => H.vlc }));
 
 const { useEngineLifecycle } =
   await import('#tv/features/playback/player/use-engine-lifecycle.hook');

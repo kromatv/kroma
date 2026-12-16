@@ -5,8 +5,8 @@ import { fakeClient } from '@kromatv/client/test';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TvClientProvider, TvNavProvider, TvOutlet } from '#tv/app/router';
-import { stubScreens } from '#tv/app/router.fixtures';
+import { TvClientProvider, TvNavProvider, TvOutlet } from '#tv/shared/navigation/router';
+import { stubScreens } from '#tv/shared/navigation/router.fixtures';
 import { type HeldTitle, useTitleMenu } from '#tv/features/catalog/title-menu.hook';
 
 const inputHost = createInputTestHost();
@@ -21,26 +21,26 @@ const state = vi.hoisted(() => ({
   refresh: vi.fn(),
 }));
 
-vi.mock('#tv/app/providers/mylist.component', () => ({
+vi.mock('#tv/shared/providers/mylist.component', () => ({
   useMyList: () => ({ has: (id: string) => state.listed.has(id), toggle: state.toggleList }),
 }));
 
-vi.mock('#tv/app/providers/watched.component', () => ({
+vi.mock('#tv/shared/providers/watched.component', () => ({
   useWatched: () => ({ has: (id: string) => state.seen.has(id), toggle: state.toggleSeen }),
 }));
 
-vi.mock('#tv/app/providers/reactions', () => ({
+vi.mock('#tv/shared/providers/reactions', () => ({
   useReactions: () => ({
     of: (id: string) => (state.refused.has(id) ? 'not-for-me' : null),
     set: state.react,
   }),
 }));
 
-vi.mock('#tv/app/providers/continue', () => ({
+vi.mock('#tv/shared/providers/continue', () => ({
   useContinue: () => ({ refresh: state.refresh }),
 }));
 
-vi.mock('#tv/app/providers/connection', () => ({
+vi.mock('#tv/shared/providers/connection', () => ({
   useConnection: () => ({ shows: [SILO] }),
 }));
 

@@ -1,6 +1,6 @@
 import { driveStallRecovery } from '@kromatv/core';
 import { useEffect, useState } from 'react';
-import type { TvEngine } from '#tv/features/playback/player/engine';
+import type { TvEngine } from '#tv/shared/playback/engine';
 
 /**
  * Works a stuck playhead back up on whichever engine is playing: a nudge, then

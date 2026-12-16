@@ -1,6 +1,6 @@
 import { createVideoPlayer, type VideoPlayer } from 'expo-video';
 import type { ClipEngine } from '#tv/features/playback/player/clip-backend';
-import type { EngineListeners } from '#tv/features/playback/player/engine';
+import type { EngineListeners } from '#tv/shared/playback/engine';
 
 const TIME_UPDATE_SEC = 0.25;
 

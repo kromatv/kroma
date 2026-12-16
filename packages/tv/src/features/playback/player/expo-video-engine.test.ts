@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EngineOptions } from './base-engine';
 import { NATIVE_SEEK_AHEAD } from './base-engine';
 import { nativeBufferBudget } from '@kromatv/ui/native-player';
-import type { EngineListeners } from './engine';
+import type { EngineListeners } from '#tv/shared/playback/engine';
 import { bilingual } from './engine.fixture';
 import { ExpoVideoEngine } from './expo-video-engine';
 import { type FakeVideoPlayer, players } from './expo-video.fixture';

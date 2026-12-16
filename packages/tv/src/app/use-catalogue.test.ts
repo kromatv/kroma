@@ -88,8 +88,8 @@ vi.mock('@kromatv/core', async (importOriginal) => ({
   }),
 }));
 
-type HealthModule = typeof import('#tv/app/use-server-health.hook');
-vi.mock('#tv/app/use-server-health.hook', async (importOriginal) => {
+type HealthModule = typeof import('#tv/shared/health/use-server-health.hook');
+vi.mock('#tv/shared/health/use-server-health.hook', async (importOriginal) => {
   const actual = await importOriginal<HealthModule>();
   const useServerHealth: HealthModule['useServerHealth'] = (client, enabled, onReconnect) => {
     H.reconnect = onReconnect;

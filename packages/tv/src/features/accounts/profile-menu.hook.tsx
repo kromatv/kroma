@@ -10,9 +10,9 @@ import {
   Text,
 } from '@kromatv/ui/kit';
 import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { makeClient } from '#tv/app/api-client';
-import { useAuth } from '#tv/app/providers/auth';
-import { useConnectionMaybe } from '#tv/app/providers/connection';
+import { makeClient } from '#tv/shared/device/api-client';
+import { useAuth } from '#tv/shared/providers/auth';
+import { useConnectionMaybe } from '#tv/shared/providers/connection';
 import { useSheetBack } from '#tv/shared/sheet-back.hook';
 import { artUrl } from '#tv/shared/ui';
 

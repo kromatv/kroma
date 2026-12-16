@@ -4,7 +4,7 @@ import { callApi } from './api';
 import { Titled } from './schemas';
 
 /** One entry of the TV router's stack, as `sessionStorage['kroma:dev-nav']`
- *  holds it: a `RouteName` of `packages/tv/src/app/router.tsx` and its params. */
+ *  holds it: a `RouteName` of `packages/tv/src/shared/navigation/router.tsx` and its params. */
 export interface TvEntry {
   name: string;
   params?: object;

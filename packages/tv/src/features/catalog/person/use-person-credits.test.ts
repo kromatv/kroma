@@ -7,7 +7,7 @@ const H = vi.hoisted(() => {
   const people = vi.fn(async (_name: string) => ({ results: [] as unknown[] }));
   return { people, client: { media: { people } } };
 });
-vi.mock('#tv/app/router', () => ({ useClient: () => H.client }));
+vi.mock('#tv/shared/navigation/router', () => ({ useClient: () => H.client }));
 
 import { usePersonCredits } from './use-person-credits.hook';
 

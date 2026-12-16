@@ -1,6 +1,6 @@
 import { useLocale, useT } from '@kromatv/ui';
 import { useMemo } from 'react';
-import { type ChoiceItem, choiceValueText, type SettingsItem } from '#tv/app/settings/items';
+import { type ChoiceItem, choiceValueText, type SettingsItem } from '#tv/shared/settings/items';
 
 /** A group's current values on one line, each choice read through its own hook. */
 export function GroupSummary({ items }: Readonly<{ items: readonly SettingsItem[] }>) {

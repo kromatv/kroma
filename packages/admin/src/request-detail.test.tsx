@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 
 import { User } from '@kromatv/client/accounts';
-import { RequestId } from '@kromatv/client/requests';
+import { type MediaRequest, RequestId } from '@kromatv/client/requests';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { AdminTarget } from '#admin/admin-platform';
+import { BarDrawsBack } from '#admin/admin-platform.fixture';
 import { answeringClient, ConsoleStage } from '#admin/console.fixture';
 import { RequestDetailScreen } from '#admin/request-detail.component';
 import { mediaRequest, ONE_PENDING } from '#admin/requests.fixture';
@@ -26,7 +27,12 @@ const MODERATOR = User.parse({
   hasPin: false,
 });
 
-function detail(requests = [mediaRequest({})]) {
+interface Opening {
+  requests?: MediaRequest[];
+  inBar?: boolean;
+}
+
+function detail({ requests = [mediaRequest({})], inBar }: Opening = {}) {
   const heard: string[] = [];
   const opened: AdminTarget[] = [];
   const client = answeringClient(
@@ -38,10 +44,11 @@ function detail(requests = [mediaRequest({})]) {
     },
     heard,
   );
+  const page = <RequestDetailScreen id={RequestId.parse('r-1')} />;
   inputHost.render(
     <ConsoleStage client={client} user={MODERATOR} opened={opened}>
       <KitProvider config={KEYBOARD}>
-        <RequestDetailScreen id={RequestId.parse('r-1')} />
+        {inBar ? <BarDrawsBack>{page}</BarDrawsBack> : page}
       </KitProvider>
     </ConsoleStage>,
   );
@@ -99,8 +106,26 @@ describe('a request on a phone', () => {
   });
 
   it('says so when the server no longer holds it', async () => {
-    detail([]);
+    detail({ requests: [] });
 
     expect(await screen.findByText('This request no longer exists.')).toBeTruthy();
+  });
+});
+
+describe('the way back from a request', () => {
+  it('leads to the queue from its own header', async () => {
+    detail();
+
+    const back = await screen.findByRole('link', { name: 'Requests' });
+
+    expect(back.getAttribute('href')).toBe('/admin/monitoring?tab=requests');
+  });
+
+  it('is left to a shell that draws it in its bar', async () => {
+    detail({ inBar: true });
+
+    await screen.findByText('Dune: Part Two');
+
+    expect(screen.queryByRole('link', { name: 'Requests' })).toBeNull();
   });
 });

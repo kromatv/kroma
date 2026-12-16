@@ -1,7 +1,7 @@
 import { posterColors } from '@kromatv/core';
 import { useCallback } from 'react';
-import { useWatched } from '#tv/app/providers/watched.component';
-import { useNav } from '#tv/app/router';
+import { useWatched } from '#tv/shared/providers/watched.component';
+import { useNav } from '#tv/shared/navigation/router';
 import type { HomeEntry } from '#tv/features/catalog/home/section-entry';
 import type { HeldTitle } from '#tv/features/catalog/title-menu.hook';
 

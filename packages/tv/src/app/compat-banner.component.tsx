@@ -1,7 +1,7 @@
 import { useT } from '@kromatv/ui';
 import { Box, Icon, Text } from '@kromatv/ui/kit';
-import { CLIENT_BUILD } from '#tv/app/client-build';
-import { useConnection } from '#tv/app/providers/connection';
+import { CLIENT_BUILD } from '#tv/shared/device/client-build';
+import { useConnection } from '#tv/shared/providers/connection';
 
 // Drawn with the KIT, not a DOM element: React Native has no `<output>` host
 // component or `position: fixed`, which would red-box the native TV clients.

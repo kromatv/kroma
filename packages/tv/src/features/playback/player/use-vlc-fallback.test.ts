@@ -3,10 +3,10 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { EnginePref } from '#tv/app/engine-pref';
+import type { EnginePref } from '#tv/shared/settings/engine-pref';
 import { movie } from './engine.fixture';
 
-vi.mock('#tv/features/playback/player/vlc-plane', () => ({ vlcAvailable: () => true }));
+vi.mock('#tv/shared/playback/vlc-plane', () => ({ vlcAvailable: () => true }));
 
 const { useVlcFallback } = await import('#tv/features/playback/player/use-vlc-fallback.hook');
 

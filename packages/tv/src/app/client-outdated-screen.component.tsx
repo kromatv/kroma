@@ -1,7 +1,7 @@
 import { useT } from '@kromatv/ui';
 import { Box, FocusScope, Icon, Text } from '@kromatv/ui/kit';
-import { CLIENT_BUILD } from '#tv/app/client-build';
-import { useConnection } from '#tv/app/providers/connection';
+import { CLIENT_BUILD } from '#tv/shared/device/client-build';
+import { useConnection } from '#tv/shared/providers/connection';
 
 /**
  * The one screen an app too old for its server shows, in place of the

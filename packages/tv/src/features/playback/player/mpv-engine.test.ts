@@ -2,7 +2,7 @@ import type { HlsMasterDeclaration, MediaItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EngineOptions } from './base-engine';
-import type { EngineListeners } from './engine';
+import type { EngineListeners } from '#tv/shared/playback/engine';
 import { MpvEngine } from './mpv-engine';
 
 // The desktop mpv backend, driven against a fake Tauri bridge that records every

@@ -2,9 +2,9 @@ import { type ResolvedOrigin, resolveServerOrigin } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, Field, Icon, type IconName, Text, useFocusNav } from '@kromatv/ui/kit';
 import { useEffect, useRef, useState } from 'react';
-import { useConnection } from '#tv/app/providers/connection';
-import { useEnv } from '#tv/app/providers/env';
-import { useNav } from '#tv/app/router';
+import { useConnection } from '#tv/shared/providers/connection';
+import { useEnv } from '#tv/shared/providers/env';
+import { useNav } from '#tv/shared/navigation/router';
 import { AuthScreen, GATE_MARK, KromaMark, UrlKeyboard } from '#tv/shared/ui';
 
 /**

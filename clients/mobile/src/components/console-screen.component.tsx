@@ -20,14 +20,19 @@ import { goBack } from '#mobile/lib/nav';
 import { spacing } from '#mobile/lib/theme';
 
 /** Where a console screen stands, which is where its way back leads: the
- *  console's own index, a page its menu lists, or a page under one. */
-export type ConsoleLevel = 'index' | 'page' | 'detail';
+ *  console's own index, a page its menu lists, or a page under one, named by
+ *  the title of the page it leads back to. */
+export type ConsolePlace =
+  | { level?: 'index' | 'page'; parent?: never }
+  | { level: 'detail'; parent: MessageKey };
 
 const BACK_TO = {
   index: 'nav.account',
   page: 'nav.server',
-  detail: 'common.back',
-} as const satisfies Record<ConsoleLevel, MessageKey>;
+} as const satisfies Record<'index' | 'page', MessageKey>;
+
+const backLabel = (place: ConsolePlace): MessageKey =>
+  place.level === 'detail' ? place.parent : BACK_TO[place.level ?? 'page'];
 
 function useConsolePull() {
   const queries = useQueryClient();
@@ -41,37 +46,37 @@ function useConsolePull() {
   return { busy, reload };
 }
 
-const besideMenu = (layout: ConsoleLayout, level: ConsoleLevel) =>
-  layout === 'split' && level !== 'detail';
+const besideMenu = (layout: ConsoleLayout, place: ConsolePlace) =>
+  layout === 'split' && place.level !== 'detail';
 
-function ConsoleBar({ level }: Readonly<{ level: ConsoleLevel }>) {
+function ConsoleBar({ place }: Readonly<{ place: ConsolePlace }>) {
   const s = useStyles(sDefinition);
   const t = useT();
   const router = useRouter();
-  const beside = besideMenu(useConsoleLayout(), level);
+  const beside = besideMenu(useConsoleLayout(), place);
   return (
     <Box style={s.bar}>
       {beside ? null : (
-        <BackButton variant="ghost" text={t(BACK_TO[level])} onPress={() => goBack(router)} />
+        <BackButton variant="ghost" text={t(backLabel(place))} onPress={() => goBack(router)} />
       )}
     </Box>
   );
 }
 
-/** A screen of the server console: a way back that says where it leads, left
- *  out where the menu stands beside the page, and a body that scrolls and
- *  reloads every panel on it when pulled down. */
+/** A screen of the server console: the one way back, named after where it
+ *  leads and left out where the menu stands beside the page, and a body that
+ *  scrolls and reloads every panel on it when pulled down. */
 export function ConsoleScreen({
-  level = 'page',
   children,
-}: Readonly<{ level?: ConsoleLevel; children: ReactNode }>) {
+  ...place
+}: Readonly<ConsolePlace & { children: ReactNode }>) {
   const s = useStyles(sDefinition);
   const scope = useStyleScope();
   const pull = useConsolePull();
   const split = useConsoleLayout() === 'split';
   return (
     <Screen padded={false}>
-      <ConsoleBar level={level} />
+      <ConsoleBar place={place} />
       <ScrollView
         contentContainerStyle={[s.body, split ? s.beside : null]}
         refreshControl={

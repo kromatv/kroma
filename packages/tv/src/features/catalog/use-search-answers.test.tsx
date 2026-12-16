@@ -6,13 +6,13 @@ import { fakeClient } from '@kromatv/client/test';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TvClientProvider } from '#tv/app/router';
+import { TvClientProvider } from '#tv/shared/navigation/router';
 import { useSearchAnswers } from '#tv/features/catalog/use-search-answers.hook';
 
 const noop = () => undefined;
 
 const session = vi.hoisted(() => ({ kids: false }));
-vi.mock('#tv/app/providers/auth', () => ({
+vi.mock('#tv/shared/providers/auth', () => ({
   useAuthMaybe: () => ({ user: { kids: session.kids } }),
 }));
 

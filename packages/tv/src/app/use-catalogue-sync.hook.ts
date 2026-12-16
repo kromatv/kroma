@@ -2,7 +2,7 @@ import type { KromaClient } from '@kromatv/client';
 import type { Activity } from '@kromatv/client/admin';
 import { KromaEvents, type ServerEvent } from '@kromatv/client/events';
 import { useEffect, useState } from 'react';
-import { createEventTap, type EventTap } from '#tv/app/event-tap';
+import { createEventTap, type EventTap } from '#tv/shared/events/event-tap';
 
 const EMPTY_ACTIVITY: Activity = {
   phase: 'idle',

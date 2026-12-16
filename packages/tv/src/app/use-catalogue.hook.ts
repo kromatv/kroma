@@ -5,12 +5,12 @@ import { discoverServer } from '@kromatv/core';
 import { useAccountStorage, useDirectConnection } from '@kromatv/ui';
 import { useDeviceStore } from '@kromatv/ui/device-store';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { makeClient } from '#tv/app/api-client';
-import type { Connection } from '#tv/app/providers/connection';
+import { makeClient } from '#tv/shared/device/api-client';
+import type { Connection } from '#tv/shared/providers/connection';
 import type { ServerBrowse } from '#tv/app/server-browse';
-import type { EventTap } from '#tv/app/event-tap';
+import type { EventTap } from '#tv/shared/events/event-tap';
 import { useCatalogueSync } from '#tv/app/use-catalogue-sync.hook';
-import { useServerHealth } from '#tv/app/use-server-health.hook';
+import { useServerHealth } from '#tv/shared/health/use-server-health.hook';
 import {
   createDeepLinks,
   createPreviewPublisher,

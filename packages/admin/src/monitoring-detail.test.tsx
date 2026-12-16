@@ -3,9 +3,14 @@
 import { windowWidth } from '@kromatv/ui/testing';
 import { cleanup, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { BarDrawsBack } from '#admin/admin-platform.fixture';
+import { answeringClient, ConsoleStage } from '#admin/console.fixture';
+import { MonitoringDetailScreen } from '#admin/monitoring-detail.component';
 import {
+  detailHost,
   FILM_LEDGER,
   followedShow,
+  MANAGER,
   openDetail,
   press,
   showLedger,
@@ -16,6 +21,20 @@ afterEach(cleanup);
 const FOLLOWED = [followedShow()];
 
 const TITLE = 'PUT /monitoring/show/126308';
+
+function openInBar(ledger = showLedger()) {
+  const client = answeringClient({
+    'GET /monitoring': [],
+    [`GET /monitoring/show/${ledger.tmdbId}/ledger`]: ledger,
+  });
+  detailHost.render(
+    <ConsoleStage client={client} user={MANAGER}>
+      <BarDrawsBack>
+        <MonitoringDetailScreen kind="show" tmdbId={ledger.tmdbId} />
+      </BarDrawsBack>
+    </ConsoleStage>,
+  );
+}
 
 async function openSettings() {
   press(await screen.findByRole('button', { name: 'Follow settings' }));
@@ -144,5 +163,27 @@ describe('a film the library follows', () => {
     await openSettings();
 
     expect(await screen.findByRole('combobox', { name: /^Available from/ })).toBeTruthy();
+  });
+});
+
+describe('the way back from a followed title', () => {
+  beforeEach(() => {
+    windowWidth(390);
+  });
+
+  it('leads to the library from its own header', async () => {
+    openDetail();
+
+    const back = await screen.findByRole('link', { name: 'Library' });
+
+    expect(back.getAttribute('href')).toBe('/admin/monitoring');
+  });
+
+  it('is left to a shell that draws it in its bar', async () => {
+    openInBar();
+
+    await screen.findByText('Seasons');
+
+    expect(screen.queryByRole('link', { name: 'Library' })).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 import type { CardSection } from '@kromatv/client/media';
 import { Rail } from '@kromatv/ui/kit';
-import { useClient } from '#tv/app/router';
+import { useClient } from '#tv/shared/navigation/router';
 import { HomeRow } from '#tv/features/catalog/home/home-row.component';
 import { RankedTile } from '#tv/features/catalog/home/ranked-tile.component';
 import { entryId, entryPortrait } from '#tv/features/catalog/home/section-entry';

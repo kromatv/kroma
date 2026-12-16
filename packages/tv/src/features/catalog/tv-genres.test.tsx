@@ -5,14 +5,14 @@ import { fakeClient } from '@kromatv/client/test';
 import { createInputTestHost, layout, onScreen } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { type Connection, ConnectionProvider } from '#tv/app/providers/connection';
+import { type Connection, ConnectionProvider } from '#tv/shared/providers/connection';
 import {
   TvClientProvider,
   type TvNav,
   TvNavProvider,
   type TvScreens,
   useNav,
-} from '#tv/app/router';
+} from '#tv/shared/navigation/router';
 import { TvGenres } from '#tv/features/catalog/tv-genres.component';
 
 const inputHost = createInputTestHost();

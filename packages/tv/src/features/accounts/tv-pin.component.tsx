@@ -1,10 +1,10 @@
 import { useT } from '@kromatv/ui';
 import { Avatar, Box, Icon, Text, useFocusNav } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
-import { makeClient } from '#tv/app/api-client';
-import { isTokenRevoked, useAuth } from '#tv/app/providers/auth';
-import { useConnectionMaybe } from '#tv/app/providers/connection';
-import { useNav, useParams } from '#tv/app/router';
+import { makeClient } from '#tv/shared/device/api-client';
+import { isTokenRevoked, useAuth } from '#tv/shared/providers/auth';
+import { useConnectionMaybe } from '#tv/shared/providers/connection';
+import { useNav, useParams } from '#tv/shared/navigation/router';
 import { AuthScreen, artUrl } from '#tv/shared/ui';
 import { PinEntry } from './pin-entry.component';
 

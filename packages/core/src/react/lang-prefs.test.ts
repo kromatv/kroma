@@ -2,7 +2,7 @@
 
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { LANG_NO_PREF, LANG_OFF } from '../lang';
+import { LANG_NO_PREF, LANG_OFF } from '../i18n/lang';
 import {
   type LangPatch,
   type LangPrefUser,

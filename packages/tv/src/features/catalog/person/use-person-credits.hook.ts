@@ -1,6 +1,6 @@
 import type { SearchHit } from '@kromatv/client/media';
 import { useEffect, useState } from 'react';
-import { useClient } from '#tv/app/router';
+import { useClient } from '#tv/shared/navigation/router';
 
 /** Every library title one person is credited in, best-known first, or null
  * until the server answers. A failed lookup reads as no credits. */

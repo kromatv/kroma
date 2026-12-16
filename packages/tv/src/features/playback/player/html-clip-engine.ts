@@ -1,6 +1,6 @@
 import { reachableBufferEnd } from '@kromatv/core';
 import type { ClipEngine } from '#tv/features/playback/player/clip-backend';
-import type { EngineListeners } from '#tv/features/playback/player/engine';
+import type { EngineListeners } from '#tv/shared/playback/engine';
 import { bindMediaEvents } from '#tv/features/playback/player/html-events';
 
 /** A clip on the page's own `<video>`, which plays the file as it is. Destroying

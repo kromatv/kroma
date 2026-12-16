@@ -2,7 +2,7 @@ import type { AudioTrack } from '@kromatv/client/media';
 import { AT_FILM_START_SEC, nativeAudioPosition, type NativeAudioTrack } from '@kromatv/core';
 import { z } from 'zod';
 import { bestEffort } from '#tv/features/playback/player/avplay-calls';
-import type { AvplayApi, AvplayTrack } from '#tv/features/playback/player/engine';
+import type { AvplayApi, AvplayTrack } from '#tv/shared/playback/engine';
 
 const AUDIO_RETRY_REPORTS = 3;
 
