@@ -59,6 +59,23 @@ describe('PosterGrid', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves a poster that has art to its own lettering', () => {
+    render(<PosterGrid cards={cards(1)} />);
+    expect(screen.queryByText('Film 0')).toBeNull();
+  });
+
+  it('names a tile whose art fails to load', () => {
+    const { container } = render(<PosterGrid cards={cards(1)} />);
+    const img = container.querySelector('img');
+    if (!img) {
+      throw new Error('no <img> rendered');
+    }
+
+    fireEvent.error(img);
+
+    expect(screen.getByText('Film 0')).toBeTruthy();
+  });
+
   it('converts the percentage progress the card carries into a 0..1 bar', () => {
     const { container } = render(<PosterGrid cards={cards(1, { progress: 40 })} />);
     const fill = container.querySelector('[role="progressbar"] > *') as HTMLElement;

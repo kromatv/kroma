@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { type StyleScope, color, sharedStyle, styles, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { typeSpec as textRoles, fontSizes as textSizes } from '#ui/core/tokens';
@@ -12,7 +12,9 @@ import { CardProgress } from '#ui/lib/progress/card-progress.component';
 import { gradient } from '#ui/lib/style/css';
 
 /** Where a <PosterCard> sets its words. */
-type PosterCaption = 'over' | 'under';
+type PosterCaption = 'over' | 'under' | 'fallback';
+
+type Placement = Exclude<PosterCaption, 'fallback'> | 'none';
 
 interface PosterCardProps {
   title: string;
@@ -29,7 +31,9 @@ interface PosterCardProps {
   selected?: boolean;
   /** Where the title and the overline sit: `over` the art's foot on a dark band
    *  (the default), or `under` it, a line of title and a quieter line of
-   *  overline, leaving lettered key art such as a show's season posters clear. */
+   *  overline, leaving lettered key art such as a show's season posters clear.
+   *  `fallback` sets the band only while no art carries the title (none given,
+   *  or it failed to load), for a screen that already names the focused tile. */
   caption?: PosterCaption;
   /** An explicit tile width. Omit inside a <Grid>, whose cell already sets the
    *  column width; a VIRTUALISED grid has no cell to fill (its rows are laid out
@@ -64,7 +68,8 @@ function PosterCard({
   const scope = useStyleScope();
 
   const s = useStyles(sDefinition);
-  const placed = placeCaption(caption, { title, overline });
+  const { placement, onArtError } = useCaptionPlacement(caption, art);
+  const placed = placeCaption(placement, { title, overline });
 
   return (
     <Focusable
@@ -85,7 +90,7 @@ function PosterCard({
           dataSet={FADE_UNIT}
           style={tintFill(tint, scope)}
         >
-          <Img src={art} fill noCrossFade />
+          <Img src={art} fill noCrossFade onError={onArtError} />
           {watched ? <WatchedBadge /> : null}
           {placed.over}
           <CardProgress value={progress} />
@@ -107,8 +112,23 @@ interface Placed {
   under: ReactNode;
 }
 
-function placeCaption(caption: PosterCaption, words: Words): Placed {
-  if (caption === 'under') {
+function useCaptionPlacement(caption: PosterCaption, art: string | null) {
+  const [failed, setFailed] = useState<string | null>(null);
+  return { placement: placementOf(caption, art, failed), onArtError: () => setFailed(art) };
+}
+
+function placementOf(caption: PosterCaption, art: string | null, failed: string | null): Placement {
+  if (caption !== 'fallback') {
+    return caption;
+  }
+  return art !== null && art !== failed ? 'none' : 'over';
+}
+
+function placeCaption(placement: Placement, words: Words): Placed {
+  if (placement === 'none') {
+    return { over: null, under: null };
+  }
+  if (placement === 'under') {
     return { over: null, under: <UnderArt {...words} /> };
   }
   return { over: <OverArt {...words} />, under: null };

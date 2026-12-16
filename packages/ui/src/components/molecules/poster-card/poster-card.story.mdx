@@ -82,6 +82,25 @@ The portrait poster of the library grids. Same focus model as the landscape thum
   ))}
 </Scene>
 
+<Scene name="Under a header that names it">
+  A television browse grid, whose header already shows the focused title. The posters carry their own lettering, so the band only comes back on a tile with no art.
+
+  {story.take(({ progress, artwork, ...props }) => (
+    <Box row gap={20}>
+      {[0, 1, 2].map((at) => (
+        <PosterCard
+          key={at}
+          {...props}
+          caption="fallback"
+          title={`Title ${at + 1}`}
+          art={artwork && at !== 2 ? posterArt(at) : null}
+          tint={TINT}
+        />
+      ))}
+    </Box>
+  ))}
+</Scene>
+
 <Scene name="No artwork" args={{ artwork: false }}>
   The tint gradient carries the tile when the art is missing.
 </Scene>

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PosterCard } from './poster-card.component';
 import { TINT } from './poster-card.fixtures';
@@ -48,6 +48,41 @@ describe('PosterCard', () => {
 
     expect(words?.parentElement).toBe(screen.getByRole('button', { name: 'Season 1' }));
     expect(getComputedStyle(screen.getByText('8 episodes')).textTransform).not.toBe('uppercase');
+  });
+
+  it('leaves art that carries its own title clear when asked for the words only as a fallback', () => {
+    render(
+      <PosterCard
+        title="Obsession"
+        overline="Film"
+        art="obsession.webp"
+        tint={TINT}
+        caption="fallback"
+      />,
+    );
+
+    expect(screen.queryByText('Obsession')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Obsession' })).toBeDefined();
+  });
+
+  it('sets the band over a fallback tile that has no art', () => {
+    render(<PosterCard title="Obsession" art={null} tint={TINT} caption="fallback" />);
+
+    expect(screen.getByText('Obsession')).toBeDefined();
+  });
+
+  it('sets the band once the art of a fallback tile fails to load', () => {
+    const { container } = render(
+      <PosterCard title="Obsession" art="missing.webp" tint={TINT} caption="fallback" />,
+    );
+    const img = container.querySelector('img');
+    if (!img) {
+      throw new Error('no <img> rendered');
+    }
+
+    fireEvent.error(img);
+
+    expect(screen.getByText('Obsession')).toBeDefined();
   });
 
   it('announces the tile picked among its row', () => {
