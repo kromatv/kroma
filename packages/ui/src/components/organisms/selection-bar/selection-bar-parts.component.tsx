@@ -6,7 +6,7 @@ import { IconButton } from '#ui/components/atoms/icon-button';
 import { Text } from '#ui/components/atoms/text';
 import { Tooltip } from '#ui/components/molecules/tooltip';
 import { type StyleDecl, svFor, type TypeRole } from '#ui/core';
-import { bySize, type ControlSize } from '#ui/lib/field-shell';
+import { bySize, type ControlSize } from '#ui/lib/field/field-shell';
 import { useSelectionBar } from './selection-bar-context';
 
 type SelectionBarTone = 'default' | 'accent' | 'danger';

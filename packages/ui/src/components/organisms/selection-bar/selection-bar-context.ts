@@ -1,5 +1,5 @@
-import type { ControlSize } from '#ui/lib/field-shell';
-import { partContext } from '#ui/lib/part-context';
+import type { ControlSize } from '#ui/lib/field/field-shell';
+import { partContext } from '#ui/lib/parts/part-context';
 
 interface SelectionBarState {
   size: ControlSize;

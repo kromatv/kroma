@@ -18,9 +18,9 @@ import {
 import { writtenParts } from '#ui/components/organisms/suggestions/suggestions-of';
 import { useStyleScope } from '#ui/core';
 import { useControl } from '#ui/lib/control';
-import type { ControlSize } from '#ui/lib/field-shell';
-import { partsOf } from '#ui/lib/parts';
-import type { SurfacePresentation } from '#ui/lib/surface-presentation.hook';
+import type { ControlSize } from '#ui/lib/field/field-shell';
+import { partsOf } from '#ui/lib/parts/parts';
+import type { SurfacePresentation } from '#ui/lib/surface/surface-presentation.hook';
 import { comboboxControl, type ComboboxDetails } from './combobox-control';
 import { ComboboxDialog } from './combobox-dialog.component';
 import { Empty, Hint, Item, Media, Value } from './combobox-parts.component';

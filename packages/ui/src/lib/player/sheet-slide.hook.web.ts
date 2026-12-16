@@ -6,7 +6,7 @@
 // video. `transition: transform` stays on the compositor.
 
 import type { StyleProp, ViewStyle } from 'react-native';
-import { ease } from '#ui/lib/ease';
+import { ease } from '#ui/lib/motion/ease';
 
 const SLIDE_MS = 340;
 

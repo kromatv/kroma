@@ -5,7 +5,7 @@ import { Icon } from '#ui/components/atoms/icon';
 import { Img } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
 import { Menu } from '#ui/components/organisms/menu';
-import { stillArt } from '#ui/lib/sample-art';
+import { stillArt } from '#ui/lib/image/sample-art';
 import { ListRow } from './list-row.component';
 
 export const noop = () => {};

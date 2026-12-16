@@ -8,7 +8,7 @@
 
 import { style } from '#ui/core';
 import { motion } from '#ui/core/tokens';
-import { ease } from '#ui/lib/ease';
+import { ease } from '#ui/lib/motion/ease';
 
 // Short, because this is a cursor moving rather than a transition, and long
 // enough to read as movement rather than a cut.

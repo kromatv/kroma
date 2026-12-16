@@ -195,7 +195,7 @@ from it on every render (`updateEvent` in react-dom). It is for reading fresh
 values inside an effect. Handing one to a memoised child re-renders that child
 every time, which is why React's own docs say not to pass an effect event to
 another component. When the FUNCTION ITSELF is a prop, use
-`#ui/lib/stable-callback`.
+`#ui/lib/parts/stable-callback`.
 
 **The kit is clean because the kit is gated.** `--all` widens the same scan to
 every workspace that ships source, and the number there is not zero: the shells

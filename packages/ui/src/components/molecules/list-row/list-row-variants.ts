@@ -1,6 +1,6 @@
 import type { IconProps } from '#ui/components/atoms/icon';
 import { type StyleDecl, svFor } from '#ui/core';
-import { bySize, type ControlSize } from '#ui/lib/field-shell';
+import { bySize, type ControlSize } from '#ui/lib/field/field-shell';
 
 type ListRowSize = ControlSize;
 

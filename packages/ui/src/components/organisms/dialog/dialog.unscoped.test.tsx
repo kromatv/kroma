@@ -8,7 +8,7 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
-import { FocusColumn, FocusRegion } from '#ui/lib/focus-scope.component';
+import { FocusColumn, FocusRegion } from '#ui/lib/focus/focus-scope.component';
 import { createInputTestHost } from '#ui/testing-input';
 
 import { Dialog } from './dialog.component';

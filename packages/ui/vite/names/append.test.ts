@@ -15,7 +15,7 @@ describe('appendNames', () => {
 
     expect(out.code.startsWith(CODE)).toBe(true);
     expect(out.code.slice(CODE.length)).toBe(
-      "\nimport { nameComponent as __kromaName } from '#ui/lib/component-names';\n" +
+      "\nimport { nameComponent as __kromaName } from '#ui/lib/parts/component-names';\n" +
         '__kromaName(Root, "PageHeader.Root");\n' +
         '__kromaName(PageHeader.Back, "PageHeader.Back");\n',
     );

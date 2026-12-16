@@ -1,6 +1,6 @@
-import { a11ySort } from '#ui/lib/a11y';
+import { a11ySort } from '#ui/lib/a11y/a11y';
 import { createContext, useContext } from 'react';
-import type { IconName } from '#ui/lib/glyph';
+import type { IconName } from '#ui/lib/icons/glyph';
 
 type SortDirection = 'asc' | 'desc';
 

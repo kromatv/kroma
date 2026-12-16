@@ -24,11 +24,11 @@ import { MovingStrip } from '#ui/components/organisms/virtual/moving-strip.compo
 import { SETTLE_MS } from '#ui/components/organisms/virtual/strip-motion';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { FocusReporter } from '#ui/lib/focus-report';
-import { usePerfSampler } from '#ui/lib/perf-provider.component';
-import { ScrolledReport } from '#ui/lib/scrolled-report';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
-import { useTrailingRow } from '#ui/lib/trailing-row.hook';
+import { FocusReporter } from '#ui/lib/focus/focus-report';
+import { usePerfSampler } from '#ui/lib/perf/perf-provider.component';
+import { ScrolledReport } from '#ui/lib/scroll/scrolled-report';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
+import { useTrailingRow } from '#ui/lib/scroll/trailing-row.hook';
 import { GridRow } from './grid-row.component';
 import {
   catchUpWindow,

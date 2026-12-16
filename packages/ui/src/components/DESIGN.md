@@ -136,7 +136,7 @@ screen reader or steals a D-pad stop.
   contents walks its direct children once, sorts them, and publishes what it
   learned through context: a position (`first`/`middle`/`last`), a padding, the
   layout the shell takes. `<ButtonGroup>` and `<InputGroup>` are both this.
-  Where a Root only places its parts, `sortParts` (`#ui/lib/parts`) is that
+  Where a Root only places its parts, `sortParts` (`#ui/lib/parts/parts`) is that
   walk: `const [header, body] = sortParts(children, Header)` hands back the
   headers, then every other child.
 - **What it publishes may be a face rather than a measurement.**
@@ -258,7 +258,7 @@ The rule is about faces. It does not strip the kit of props.
 
 ### `asChild` is `<Slot>`, and its merge is defined
 
-The kit has one slot primitive, [`lib/slot.component.tsx`](../lib/slot.component.tsx), and `asChild`
+The kit has one slot primitive, [`lib/parts/slot.component.tsx`](../lib/parts/slot.component.tsx), and `asChild`
 on a component means exactly `<Slot {...itsProps}>`. Radix leans on an implicit
 merge. This kit cannot, because `style` is a positional array, press is a family
 and a host ref is a component instance, so the merge is written down and it is
@@ -537,7 +537,7 @@ cannot do both.
 What `size` still means is the settled pair, and there are exactly two:
 
 - On a control that wears a shell, `size` is the step in
-  [`lib/field-shell`](../lib/field-shell.ts) (`sm | md | tv`).
+  [`lib/field/field-shell`](../lib/field/field-shell.ts) (`sm | md | tv`).
 - On a round leaf (`<Spinner>`, `<Avatar>`, `<StatusDot>`, `<Icon>`, `<Logo>`,
   `<ProgressRing>`), `size` is the diameter in px, because that is the only
   measurement it has.
@@ -585,7 +585,7 @@ that outlives the migration is a second API nobody is maintaining.
 two doors, `@kromatv/ui` and `@kromatv/ui/kit`, to the file that declares each
 export: a PascalCase component is named as the door exports it, and each part of
 an exported namespace `Namespace.Key`. That is what React DevTools and
-`componentName()` (`#ui/lib/component-names`) read in a minified build, and
+`componentName()` (`#ui/lib/parts/component-names`) read in a minified build, and
 only what a door exports is named. `kit-names.compiled.test.tsx` holds every
 door export to it.
 
@@ -605,7 +605,7 @@ Before a component is done:
 - [ ] Nothing is reachable only through a prop. Where a part could not express
       something, the part grew; the prop did not come back.
 - [ ] `value`/`defaultValue`/`onValueChange`; no `onChange`.
-- [ ] The shape comes from `lib/field-shell`, not from the component's own
+- [ ] The shape comes from `lib/field/field-shell`, not from the component's own
       paddings.
 - [ ] Every side is a start or an end; what stays physical sits in a
       `dir="ltr"` box.

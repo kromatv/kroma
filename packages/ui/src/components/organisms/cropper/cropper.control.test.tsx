@@ -3,12 +3,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChangeDetails } from '#ui/lib/control';
-import type { CropTransform } from '#ui/lib/crop-geometry';
+import type { CropTransform } from '#ui/lib/crop/crop-geometry';
 import { act as call, snapshot } from '#ui/lib/inspect';
 import { onScreen } from '#ui/testing';
 import { Cropper, type CropperRootProps, useCropper } from './index';
 
-vi.mock('#ui/lib/image-size', () => ({
+vi.mock('#ui/lib/image/image-size', () => ({
   imageSize: () => Promise.resolve({ width: 400, height: 200 }),
 }));
 

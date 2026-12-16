@@ -5,9 +5,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createStyleTestHost } from '#ui/testing-style';
 import { configureKit, type KitConfig, KitProvider } from './configure';
 import { createTheme, KROMA, useTheme } from './core';
-import { useEntryDefaults } from './lib/field-shell';
-import { type ImageBackend, reactNativeImage, useImageBackend } from './lib/image-backend.hook';
-import { useSurfacePresentation } from './lib/surface-presentation.hook';
+import { useEntryDefaults } from './lib/field/field-shell';
+import {
+  type ImageBackend,
+  reactNativeImage,
+  useImageBackend,
+} from './lib/image/image-backend.hook';
+import { useSurfacePresentation } from './lib/surface/surface-presentation.hook';
 
 const styleHost = createStyleTestHost();
 const { renderHook, setTheme } = styleHost;

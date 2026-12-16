@@ -1,7 +1,7 @@
 # Android TV: what a held key looks like to the app
 
 What the focus engine relies on when it reads the remote on Android TV
-(`packages/ui/src/lib/focus-remote.hook.ts`). Each fact names its source. Read
+(`packages/ui/src/lib/focus/focus-remote.hook.ts`). Each fact names its source. Read
 2026-11-15.
 
 ## Sources

@@ -4,8 +4,8 @@ import { Text, type TextProps } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { motion } from '#ui/core/tokens';
-import { a11yState } from '#ui/lib/a11y';
-import { HeightGlide } from '#ui/lib/height-glide.component';
+import { a11yState } from '#ui/lib/a11y/a11y';
+import { HeightGlide } from '#ui/lib/motion/height-glide.component';
 
 const GROW_MS = motion.duration.base;
 

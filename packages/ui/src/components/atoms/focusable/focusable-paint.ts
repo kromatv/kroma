@@ -15,8 +15,8 @@ import { DEFAULT_STYLE_SCOPE, type StyleScope } from '#ui/core/style-scope';
 import type { RingToken, Theme } from '#ui/core/theme';
 import { useBreakpointIndex } from '#ui/core/use-breakpoint.hook';
 import { useTheme } from '#ui/core/use-theme.hook';
-import { controlLayers, dressControl } from '#ui/lib/control-dress';
-import { GROUNDED, LIFTED } from '#ui/lib/focus-lift';
+import { controlLayers, dressControl } from '#ui/lib/press/control-dress';
+import { GROUNDED, LIFTED } from '#ui/lib/focus/focus-lift';
 import type { Resolve } from './focusable-types';
 
 function coat(decl: StyleDecl | undefined, index: number, theme: Theme): ViewStyle | undefined {

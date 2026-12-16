@@ -3,7 +3,7 @@
 
 import { type RefObject, useRef, useState } from 'react';
 import type { View } from 'react-native';
-import { useScrubGesture } from '#ui/lib/scrub-gesture.hook';
+import { useScrubGesture } from '#ui/lib/pointer/scrub-gesture.hook';
 import { PAD } from './alphabet-rail-context';
 
 // Inside the slop a touch is a tap and belongs to the letter's own pressable.

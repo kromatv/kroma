@@ -10,12 +10,12 @@ import { IconAi } from '#ui/components/organisms/player/parts/icons.component';
 import type { PlayerSub } from '#ui/components/organisms/player/types';
 import { style, styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import type { RemoteKey } from '#ui/lib/remote-keys';
+import type { RemoteKey } from '#ui/lib/keys/remote-keys';
 import { useT } from '#ui/services/i18n';
 import type { PlayerSubtitleGeneration } from '../../../media-types';
 import type { SubtitleGenBundle } from './gen';
 import { GenerateWizard } from './generate-wizard.component';
-import { FocusColumn } from '#ui/lib/focus-scope.component';
+import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import { panel } from './panel-style';
 import { SelectRow } from './select-row.component';
 

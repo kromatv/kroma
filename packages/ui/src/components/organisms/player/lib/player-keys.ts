@@ -5,7 +5,7 @@ import type { RefObject } from 'react';
 import type { PlayerNav } from '#ui/components/organisms/player/hooks/use-player-nav.hook';
 import type { SeekPress } from '#ui/components/organisms/player/hooks/use-seek-nudge.hook';
 import type { PlayerController, PlayerFlags } from '#ui/components/organisms/player/types';
-import type { RemoteKey } from '#ui/lib/remote-keys';
+import type { RemoteKey } from '#ui/lib/keys/remote-keys';
 import type { PanelHandle } from './nav';
 
 export interface PlayerKeysParams {

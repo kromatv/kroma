@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import type { View } from 'react-native';
-import { holdsCaret, webDocument } from '#ui/lib/dom';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { holdsCaret, webDocument } from '#ui/lib/dom/dom';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import type { QuestionnaireShortcuts } from './questionnaire-context';
 import { placeOf } from './questionnaire-keys';
 

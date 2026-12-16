@@ -8,7 +8,7 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { Img } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
 import { WatchedBadge } from '#ui/components/atoms/watched-badge';
-import { CardProgress } from '#ui/lib/card-progress.component';
+import { CardProgress } from '#ui/lib/progress/card-progress.component';
 
 const frameOf = (width: number | string, scope: StyleScope) =>
   sharedStyle(`media-card:${width}`, { width, flexShrink: 0, radius: 'xl' }, scope);

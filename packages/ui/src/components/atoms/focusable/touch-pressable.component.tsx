@@ -6,12 +6,12 @@ import {
   type View,
   type ViewStyle,
 } from 'react-native';
-import { useControlDip } from '#ui/lib/control-platform';
-import { linkProps, platformRole } from '#ui/lib/control-role';
-import { UNFOCUSABLE } from '#ui/lib/focus-types';
-import type { PressScale } from '#ui/lib/press-dip';
-import { PointerFace } from '#ui/lib/pointer-face.component';
-import { PressHost } from '#ui/lib/press-host';
+import { useControlDip } from '#ui/lib/press/control-platform';
+import { linkProps, platformRole } from '#ui/lib/a11y/control-role';
+import { UNFOCUSABLE } from '#ui/lib/focus/focus-types';
+import type { PressScale } from '#ui/lib/press/press-dip';
+import { PointerFace } from '#ui/lib/press/pointer-face.component';
+import { PressHost } from '#ui/lib/press/press-host';
 import type { A11yState, FocusRole, WebKeys } from './focusable-types';
 
 // On a television the Pressable must be `unfocusable`: a view the platform can

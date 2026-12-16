@@ -7,7 +7,7 @@
 // what lets the whole of this be tested without a renderer.
 
 import type { IconName } from '#ui/components/atoms/icon';
-import { matchText, queryTerms } from '#ui/lib/text-match';
+import { matchText, queryTerms } from '#ui/lib/search/text-match';
 
 /** Something a row can do, listed in its action panel. */
 interface CommandAction {

@@ -5,7 +5,7 @@ import type { ReactNode, RefObject } from 'react';
 import { createContext, useContext } from 'react';
 import type { StyleProp, TextStyle, View } from 'react-native';
 import type { ChangeDetails, ControlOf, ReasonOf } from '#ui/lib/control';
-import { partContext } from '#ui/lib/part-context';
+import { partContext } from '#ui/lib/parts/part-context';
 import type { selectControl } from './select-control';
 
 /** Why the surface opened or closed, or the value moved. `select` is a pick,

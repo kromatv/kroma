@@ -1,7 +1,7 @@
 import { NavigatorNode, type NodeHandle } from '@kromatv/spatial-nav/react';
 import { memo, type ReactElement, useCallback } from 'react';
 import { View, type ViewStyle } from 'react-native';
-import { useDirection } from '#ui/lib/direction';
+import { useDirection } from '#ui/lib/language/direction';
 
 interface GridRowProps<T> {
   data: readonly T[];

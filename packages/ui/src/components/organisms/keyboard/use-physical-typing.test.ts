@@ -9,7 +9,7 @@ import { usePhysicalTyping } from './use-physical-typing.hook';
 // bridge, whose own delivery is pinned in `lib/focus-remote`.
 const bridge = vi.hoisted(() => ({ send: null as ((key: string) => void) | null }));
 
-vi.mock('#ui/lib/focus-remote.hook', () => ({
+vi.mock('#ui/lib/focus/focus-remote.hook', () => ({
   useHardwareKeys: (handle: (key: string) => void) => {
     bridge.send = handle;
   },

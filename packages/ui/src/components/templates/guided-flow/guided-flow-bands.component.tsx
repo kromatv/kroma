@@ -6,9 +6,9 @@ import { Progress } from '#ui/components/atoms/progress';
 import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { FocusRegion } from '#ui/lib/focus-scope.component';
-import { nameOf } from '#ui/lib/name-of';
-import { sortParts } from '#ui/lib/parts';
+import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
+import { nameOf } from '#ui/lib/a11y/name-of';
+import { sortParts } from '#ui/lib/parts/parts';
 import { useTDefault } from '#ui/services/i18n';
 import { useGuidedFlowPart } from './guided-flow-context';
 

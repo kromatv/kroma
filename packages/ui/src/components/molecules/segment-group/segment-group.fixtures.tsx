@@ -6,7 +6,7 @@ import { Field } from '#ui/components/molecules/field';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 
-import type { ControlSize } from '#ui/lib/field-shell';
+import type { ControlSize } from '#ui/lib/field/field-shell';
 
 import { SegmentGroup } from './segment-group.component';
 

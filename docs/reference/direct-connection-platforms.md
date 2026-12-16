@@ -19,7 +19,7 @@ and the [launch post](https://developer.chrome.com/blog/local-network-access)
 - `fetch()` takes `targetAddressSpace: 'local' | 'loopback'`. The guide calls it
   mandatory for LAN targets; the post lists an IP literal as enough on its own.
   KROMA sends it from an https page only, on every request to a private address
-  (`withLocalAddressSpace` in `packages/ui/src/lib/lan-reach.ts`): an older
+  (`withLocalAddressSpace` in `packages/ui/src/lib/device/lan-reach.ts`): an older
   engine reads the same word as loopback, see [below](#chromium-124-to-138-local-is-loopback).
   It does not apply to WebSocket, where the options object throws.
 - Query the state with `navigator.permissions.query({ name: 'local-network' })`:

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import type { CommandAction, CommandItem } from './command-list';
 
 interface Step {

@@ -7,7 +7,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { StyleSheet } from 'react-native';
-import { classes } from '#ui/lib/classed';
+import { classes } from '#ui/lib/style/classed';
 import { stepsReached } from './breakpoint-cascade';
 import { type ScopeMarks, ScopeMarksContext, useScopeMarks } from './scope-marks';
 import type { ThemeHostProps } from './theme-host.types';

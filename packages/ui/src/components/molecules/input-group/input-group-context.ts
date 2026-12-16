@@ -1,8 +1,8 @@
 // What the shell tells its parts.
 
 import { createContext, useContext } from 'react';
-import type { ControlMetrics, ControlSize } from '#ui/lib/field-shell';
-import { partContext } from '#ui/lib/part-context';
+import type { ControlMetrics, ControlSize } from '#ui/lib/field/field-shell';
+import { partContext } from '#ui/lib/parts/part-context';
 
 /** Where an addon sits: `inline` is the control's own row, `block` is a bar
  *  above or below it. */

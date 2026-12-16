@@ -8,8 +8,8 @@ import { Dimensions, PixelRatio } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
-import type { PerfReport } from '#ui/lib/perf';
-import { usePerfSampler } from '#ui/lib/perf-provider.component';
+import type { PerfReport } from '#ui/lib/perf/perf';
+import { usePerfSampler } from '#ui/lib/perf/perf-provider.component';
 import { PerfChart } from './perf-chart.component';
 
 // Slow enough to read, fast enough to blame the thing you just did.

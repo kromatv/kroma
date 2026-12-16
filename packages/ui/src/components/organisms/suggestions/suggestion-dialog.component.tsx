@@ -3,9 +3,9 @@ import { Box } from '#ui/components/atoms/box';
 import { Field } from '#ui/components/molecules/field';
 import { Dialog } from '#ui/components/organisms/dialog';
 import { SearchKeyboard } from '#ui/components/organisms/keyboard';
-import { useEntryDefaults } from '#ui/lib/field-shell';
-import { FocusColumn } from '#ui/lib/focus-scope.component';
-import { usePointerDriving } from '#ui/lib/input-source';
+import { useEntryDefaults } from '#ui/lib/field/field-shell';
+import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
+import { usePointerDriving } from '#ui/lib/input/input-source';
 import {
   SuggestingContext,
   SuggestionRowContext,

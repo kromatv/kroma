@@ -4,7 +4,7 @@
 // piece of state: typing resets the cursor, the cursor decides what Enter
 // opens, and where the cursor is decides where the list has scrolled to.
 
-import { partContext } from '#ui/lib/part-context';
+import { partContext } from '#ui/lib/parts/part-context';
 import type { CommandAction, CommandItem, CommandSection } from './command-list';
 import type { useActionPanel } from './use-action-panel.hook';
 

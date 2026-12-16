@@ -31,10 +31,10 @@ import { Icon } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 
 import { useStyles } from '#ui/core/styles';
-import { HAND } from '#ui/lib/cursor';
-import { keyFace } from '#ui/lib/field-shell';
-import { FocusColumn, FocusRegion } from '#ui/lib/focus-scope.component';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { HAND } from '#ui/lib/pointer/cursor';
+import { keyFace } from '#ui/lib/field/field-shell';
+import { FocusColumn, FocusRegion } from '#ui/lib/focus/focus-scope.component';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { useTDefault } from '#ui/services/i18n';
 
 // A pad we draw has no click of its own, so a phone answers a key with its

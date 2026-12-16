@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
-import { useLineKeys } from '#ui/lib/direction';
-import { CONTROL } from '#ui/lib/field-shell';
-import { FocusColumn, FocusRegion } from '#ui/lib/focus-scope.component';
+import { useLineKeys } from '#ui/lib/language/direction';
+import { CONTROL } from '#ui/lib/field/field-shell';
+import { FocusColumn, FocusRegion } from '#ui/lib/focus/focus-scope.component';
 import { stepShape, useStepperPart } from './stepper-context';
 
 interface StepperListProps {

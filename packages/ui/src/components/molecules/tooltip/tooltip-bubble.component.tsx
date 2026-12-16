@@ -12,12 +12,12 @@ import {
   useState,
 } from 'react';
 import { styles } from '#ui/core';
-import { classes } from '#ui/lib/classed';
-import { useDirection } from '#ui/lib/direction';
-import { followWindow } from '#ui/lib/anchored-panel';
-import { OVERLAY_Z } from '#ui/lib/overlay-z';
-import { Portal } from '#ui/lib/portal.component';
-import type { AnchorSide } from '#ui/lib/place-beside';
+import { classes } from '#ui/lib/style/classed';
+import { useDirection } from '#ui/lib/language/direction';
+import { followWindow } from '#ui/lib/popup/anchored-panel';
+import { OVERLAY_Z } from '#ui/lib/overlay/overlay-z';
+import { Portal } from '#ui/lib/overlay/portal.component';
+import type { AnchorSide } from '#ui/lib/popup/place-beside';
 import type { TooltipProps } from './tooltip-props';
 import { useTooltipTrigger } from './tooltip-trigger.hook';
 

@@ -9,7 +9,7 @@ import { SUB_COLORS } from '#ui/components/organisms/player/lib/subtitle-appeara
 import { VIRTUAL_FOCUS } from '#ui/lib/player/virtual-focus';
 import { type StyleScope, sharedStyle, styles, useStyleScope, useTheme } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { a11yState } from '#ui/lib/a11y';
+import { a11yState } from '#ui/lib/a11y/a11y';
 import { useT } from '#ui/services/i18n';
 import { panel, VALUE_ROW_FOCUS } from './panel-style';
 

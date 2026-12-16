@@ -1,7 +1,7 @@
 import { createContext } from 'react';
 import type { TypeRole } from '#ui/core/tokens';
 import type { RadiusToken } from '#ui/core/tokens/layout';
-import { partContext } from '#ui/lib/part-context';
+import { partContext } from '#ui/lib/parts/part-context';
 
 /** Where an upload is: chosen and waiting, on its way, being read, failed, or in. */
 type AttachmentState = 'idle' | 'uploading' | 'processing' | 'error' | 'done';

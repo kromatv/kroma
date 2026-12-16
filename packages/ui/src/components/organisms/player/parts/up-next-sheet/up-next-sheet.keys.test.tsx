@@ -4,7 +4,7 @@ import { act, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import type { PanelHandle } from '#ui/components/organisms/player/lib/nav';
-import type { RemoteKey } from '#ui/lib/remote-keys';
+import type { RemoteKey } from '#ui/lib/keys/remote-keys';
 import { onScreen, wearsRing } from '#ui/testing';
 import { UpNextSheet } from './up-next-sheet.component';
 import { DATA } from './up-next-sheet.fixtures';

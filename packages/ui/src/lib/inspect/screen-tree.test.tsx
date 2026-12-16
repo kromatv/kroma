@@ -3,9 +3,9 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { memo, type ReactNode, Suspense, use } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { nameComponent } from '../component-names';
+import { nameComponent } from '../parts/component-names';
 import { createControlEngine } from '../control';
-import { createFocusHolder } from '../focus-holder';
+import { createFocusHolder } from '../focus/focus-holder';
 import { describeScreen } from './describe-screen';
 import { find, focusedPaths, paths } from './inspect.fixtures';
 import { InspectAnchor } from './inspect-anchor';

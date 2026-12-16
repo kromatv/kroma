@@ -3,8 +3,8 @@ import { Activity, type ReactNode, useLayoutEffect, useMemo, useState } from 're
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Button } from '#ui/components/atoms/button';
-import { CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { useTDefault } from '#ui/services/i18n';
 import {
   Context,

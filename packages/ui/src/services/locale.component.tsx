@@ -1,4 +1,4 @@
-import { useDeviceStore } from '#ui/lib/device-store';
+import { useDeviceStore } from '#ui/lib/device/device-store';
 // Resolves and persists the active UI locale, then feeds it to <I18nProvider>.
 // Shared by the web and TV apps. Precedence:
 //   1. the signed-in account's preference (synced across devices), adopted on
@@ -14,7 +14,7 @@ import { type KromaClient, saveLocalePref } from '@kromatv/client';
 import { deviceLocale, normalizeLocale } from '@kromatv/core';
 import type { Locale } from '@kromatv/i18n';
 import { type ReactNode, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
-import { setDocumentLanguage } from '#ui/lib/dom';
+import { setDocumentLanguage } from '#ui/lib/dom/dom';
 import { I18nProvider } from './i18n';
 
 export interface LocaleProviderProps {

@@ -15,7 +15,12 @@ import {
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 
-import { type ControlSize, edgeColor, fieldRing, useControlMetrics } from '#ui/lib/field-shell';
+import {
+  type ControlSize,
+  edgeColor,
+  fieldRing,
+  useControlMetrics,
+} from '#ui/lib/field/field-shell';
 import { Context, type InputGroupContext } from './input-group-context';
 import {
   Addon,

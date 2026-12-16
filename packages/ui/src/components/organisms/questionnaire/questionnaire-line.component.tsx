@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Text, type TextProps } from '#ui/components/atoms/text';
 import type { TypeRole } from '#ui/core';
-import type { ControlSize } from '#ui/lib/field-shell';
+import type { ControlSize } from '#ui/lib/field/field-shell';
 import { useQuestionnairePart } from './questionnaire-context';
 
 type QuestionnaireLine = 'Title' | 'Subtitle' | 'Label' | 'Hint';

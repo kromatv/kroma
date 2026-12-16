@@ -7,7 +7,7 @@ import {
   type PixelSize,
   turn,
   zoomTo,
-} from '#ui/lib/crop-geometry';
+} from '#ui/lib/crop/crop-geometry';
 
 type Placing = CropBounds & { readonly value: CropTransform; readonly covering: PixelSize };
 

@@ -1,7 +1,7 @@
 import { typeSpec as textRoles, fontSizes as textSizes } from '#ui/core/tokens';
 import type { IconProps } from '#ui/components/atoms/icon';
 import { type StyleDecl, svFor, type Variant } from '#ui/core';
-import { CONTROL } from '#ui/lib/field-shell';
+import { CONTROL } from '#ui/lib/field/field-shell';
 
 /** The row's rhythm, shared by the root and the dimmable content wrapper. */
 const CONTENT_GAP = 9;

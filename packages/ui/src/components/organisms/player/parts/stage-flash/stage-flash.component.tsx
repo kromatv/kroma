@@ -12,9 +12,9 @@ import {
 } from '#ui/components/organisms/player/parts/icons.component';
 import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { backdropBlur } from '#ui/lib/css';
-import { formatTimecode } from '#ui/lib/intl';
-import { FADE_MS, useFadeRise } from '#ui/lib/use-fade-rise.hook';
+import { backdropBlur } from '#ui/lib/style/css';
+import { formatTimecode } from '#ui/lib/language/intl';
+import { FADE_MS, useFadeRise } from '#ui/lib/motion/use-fade-rise.hook';
 import { useT } from '#ui/services/i18n';
 
 /** What a keyboard or remote shortcut just did to the film, for the stage to

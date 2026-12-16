@@ -18,10 +18,10 @@ import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 
 import { useStyles } from '#ui/core/styles';
-import { Caret } from '#ui/lib/caret.component';
-import { useContentHeight } from '#ui/lib/content-height.hook';
+import { Caret } from '#ui/lib/field/caret.component';
+import { useContentHeight } from '#ui/lib/field/content-height.hook';
 import { type ChangeDetails, defineControl, useControl } from '#ui/lib/control';
-import { useFocusWithin } from '#ui/lib/focus-within.hook';
+import { useFocusWithin } from '#ui/lib/focus/focus-within.hook';
 import {
   CONTROL,
   type ControlSize,
@@ -31,7 +31,7 @@ import {
   useControlMetrics,
   useEntryDefaults,
   useEntryFontSize,
-} from '#ui/lib/field-shell';
+} from '#ui/lib/field/field-shell';
 
 interface TextAreaProps extends Omit<BoxProps, 'children' | 'ring'> {
   value?: string;

@@ -26,7 +26,7 @@ export const RESET: readonly SheetEntry[] = [
   }),
   // A browser gives a bare <button> no cursor of its own, so every control the
   // shells build from an element rather than from the kit falls back to the
-  // page's arrow. The kit's own controls state their cursor in `lib/cursor`.
+  // page's arrow. The kit's own controls state their cursor in `lib/pointer/cursor`.
   rule(['button', '[role="button"]', 'summary', 'label[for]'], { cursor: 'pointer' }),
   rule([':disabled', '[aria-disabled="true"]'], { cursor: 'default' }),
   // `cursor` inherits, so a field inside anything that states the hand drew it

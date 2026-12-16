@@ -22,7 +22,7 @@ import {
   formatTimecodeMs,
   formatUptime,
   type Language,
-} from '#ui/lib/intl';
+} from '#ui/lib/language/intl';
 import { useLocaleDefault, useTDefault } from './i18n';
 
 export interface Format {

@@ -1,4 +1,4 @@
-import { partContext } from '#ui/lib/part-context';
+import { partContext } from '#ui/lib/parts/part-context';
 
 /** `sm` is the tighter block for tool and terminal output. */
 type CodeBlockSize = 'sm' | 'md';

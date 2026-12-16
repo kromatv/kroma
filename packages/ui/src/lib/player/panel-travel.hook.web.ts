@@ -1,6 +1,6 @@
 import type { ViewStyle } from 'react-native';
 import { CARD_MS } from '#ui/components/organisms/player/lib/panel-slide.hook';
-import { ease } from '#ui/lib/ease';
+import { ease } from '#ui/lib/motion/ease';
 
 /** The settings panel's entrance and exit: on screen when `shown`, `width`
  * pixels off its edge and transparent when not. The browsers have no native

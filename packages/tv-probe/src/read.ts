@@ -18,7 +18,7 @@ export function read(page: Page): Promise<Reading> {
   return page.evaluate(readDocument, { controls: CONTROLS, wait: OBSERVER_DEADLINE_MS });
 }
 
-/** The app's own frame counter (`packages/ui/src/lib/perf.ts`), or null where
+/** The app's own frame counter (`packages/ui/src/lib/perf/perf.ts`), or null where
  * the global is missing, which means the run measured nothing. */
 export function frames(page: Page): Promise<Frames | null> {
   return page.evaluate(() => {

@@ -9,10 +9,10 @@ import { Text } from '#ui/components/atoms/text';
 import { ListRow, type RowGround } from '#ui/components/molecules/list-row';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import type { ControlSize } from '#ui/lib/field-shell';
-import { partContext } from '#ui/lib/part-context';
-import { sortParts } from '#ui/lib/parts';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import type { ControlSize } from '#ui/lib/field/field-shell';
+import { partContext } from '#ui/lib/parts/part-context';
+import { sortParts } from '#ui/lib/parts/parts';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 
 const FACE: Record<ControlSize, CheckboxSize> = { sm: 'sm', md: 'sm', tv: 'tv' };
 

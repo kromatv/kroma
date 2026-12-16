@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { activeTheme } from '#ui/core';
 
 import type { ChangeDetails } from '#ui/lib/control';
-import { FocusRegion, FocusScope } from '#ui/lib/focus-scope.component';
+import { FocusRegion, FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { act as call, screenText, snapshot } from '#ui/lib/inspect';
 import { I18nProvider } from '#ui/services/i18n';
 import { declared, onScreen, wearsRing } from '#ui/testing';

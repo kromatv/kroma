@@ -16,8 +16,8 @@ import {
 } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { typeSpec as textRoles, fontSizes as textSizes } from '#ui/core/tokens';
-import { gradient } from '#ui/lib/css';
-import { FocusRegion, FocusScope, useLockFocusBehind } from '#ui/lib/focus-scope.component';
+import { gradient } from '#ui/lib/style/css';
+import { FocusRegion, FocusScope, useLockFocusBehind } from '#ui/lib/focus/focus-scope.component';
 
 export interface CountdownCardAction {
   label: string;

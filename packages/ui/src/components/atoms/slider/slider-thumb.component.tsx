@@ -1,8 +1,8 @@
 import type { StyleProp, ViewProps, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable, type FocusableProps } from '#ui/components/atoms/focusable';
-import type { ControlSize } from '#ui/lib/field-shell';
-import type { GroupOrientation } from '#ui/lib/group-shape';
+import type { ControlSize } from '#ui/lib/field/field-shell';
+import type { GroupOrientation } from '#ui/lib/parts/group-shape';
 import { useTDefault } from '#ui/services/i18n';
 import { keyMove, remoteMove, type SliderAxis, type ThumbMove } from './slider-keys';
 import type { ThumbFocus } from './slider-thumb-focus.hook';

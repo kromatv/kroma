@@ -6,7 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { onScreen } from '#ui/testing';
 import { Cropper, type CropperRootProps, type CropperState, useCropper } from './index';
 
-vi.mock('#ui/lib/image-size', () => ({
+vi.mock('#ui/lib/image/image-size', () => ({
   imageSize: () => Promise.resolve({ width: 400, height: 200 }),
 }));
 

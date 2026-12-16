@@ -4,7 +4,7 @@ import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { type ChangeDetails, defineControl, useControl } from '#ui/lib/control';
-import { nameOf } from '#ui/lib/name-of';
+import { nameOf } from '#ui/lib/a11y/name-of';
 import { DisclosureRegion, DisclosureRow, DisclosureSection } from './disclosure-section.component';
 
 const disclosureControl = defineControl('disclosure', {

@@ -2,9 +2,9 @@ import { type RefObject, useCallback, useMemo, useState } from 'react';
 import { type StyleScope, sharedStyle } from '#ui/core';
 import { useStyleScope } from '#ui/core/style-context';
 import type { Radius } from '#ui/core/tokens/layout';
-import type { FocusRingPart } from '#ui/lib/focus-ring-part';
-import { type RingPlacement, ringOf, useRingScope } from '#ui/lib/ring-scope';
-import { useRingShapeCheck } from '#ui/lib/ring-shape-check.hook';
+import type { FocusRingPart } from '#ui/lib/focus-ring/focus-ring-part';
+import { type RingPlacement, ringOf, useRingScope } from '#ui/lib/focus-ring/ring-scope';
+import { useRingShapeCheck } from '#ui/lib/focus-ring/ring-shape-check.hook';
 
 const INSIDE: ReadonlySet<string> = new Set(['inside', 'focusInset', 'focusEdge']);
 

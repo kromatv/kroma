@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Button } from '#ui/components/atoms/button';
 import { Text } from '#ui/components/atoms/text';
-import { stillArt } from '#ui/lib/sample-art';
+import { stillArt } from '#ui/lib/image/sample-art';
 import { Cropper, type CropperRootProps } from './cropper.component';
 import { useCropper } from './cropper-context.hook';
 

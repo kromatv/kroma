@@ -3,9 +3,9 @@ import { Box } from '#ui/components/atoms/box';
 import { IconButton } from '#ui/components/atoms/icon-button';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { FocusScrollView } from '#ui/lib/focus-scroll-view.component';
-import { partContext } from '#ui/lib/part-context';
-import { partsOf, sortParts } from '#ui/lib/parts';
+import { FocusScrollView } from '#ui/lib/scroll/focus-scroll-view.component';
+import { partContext } from '#ui/lib/parts/part-context';
+import { partsOf, sortParts } from '#ui/lib/parts/parts';
 import { useTDefault } from '#ui/services/i18n';
 import { useFollow } from './use-follow.hook';
 

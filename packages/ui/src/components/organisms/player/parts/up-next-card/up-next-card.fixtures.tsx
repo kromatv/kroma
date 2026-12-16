@@ -1,4 +1,4 @@
-import { stillArt } from '#ui/lib/sample-art';
+import { stillArt } from '#ui/lib/image/sample-art';
 
 import { UP_NEXT_COLUMNS } from './up-next-card.component';
 

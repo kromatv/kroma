@@ -17,11 +17,16 @@ import {
 import { useFrostCoat } from '#ui/components/atoms/frost';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { IconWell, type IconWellSize } from '#ui/components/atoms/icon-well';
-import { CONTROL, type ControlSize, controlRadius, useEntryDefaults } from '#ui/lib/field-shell';
+import {
+  CONTROL,
+  type ControlSize,
+  controlRadius,
+  useEntryDefaults,
+} from '#ui/lib/field/field-shell';
 import type { Radius } from '#ui/core/tokens/layout';
-import { nameOf } from '#ui/lib/name-of';
-import { sortParts } from '#ui/lib/parts';
-import { useRingScope } from '#ui/lib/ring-scope';
+import { nameOf } from '#ui/lib/a11y/name-of';
+import { sortParts } from '#ui/lib/parts/parts';
+import { useRingScope } from '#ui/lib/focus-ring/ring-scope';
 import { ListGroup, useListGroup } from './list-group.component';
 import { ListRowContext } from './list-row-context';
 import { Hint, Label, Leading, Trailing } from './list-row-parts.component';

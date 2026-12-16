@@ -1,4 +1,4 @@
-import { ease } from '#ui/lib/ease';
+import { ease } from '#ui/lib/motion/ease';
 import type { FrostLayer } from './context';
 import { createFrameLoop } from './loop';
 import { coverMap, type GlRect, glRect } from './rect';

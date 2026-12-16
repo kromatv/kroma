@@ -26,8 +26,8 @@ import {
   themed,
   useBreakpointStep,
 } from '#ui/core';
-import { languageProps } from '#ui/lib/language-props';
-import { isStaticText, StaticText } from '#ui/lib/static-text.component';
+import { languageProps } from '#ui/lib/language/language-props';
+import { isStaticText, StaticText } from '#ui/lib/host/static-text.component';
 
 // Registered, not spread: a role read straight off the theme is a plain object,
 // which react-native-web re-serialises onto every string it paints.

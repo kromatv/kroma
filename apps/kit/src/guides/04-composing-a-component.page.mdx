@@ -187,7 +187,7 @@ middle-click, copy and hover, rather than a press handler calling the router:
 Radix leans on an implicit merge. This kit cannot, because `style` is a
 positional array whose precedence is order, press is a family with focus and hover
 on top for TV, and a host ref is a component instance with `measure`, not a node.
-So the merge is written down, in `lib/slot.component.tsx`, and it is deliberately small:
+So the merge is written down, in `lib/parts/slot.component.tsx`, and it is deliberately small:
 
 - the child's own props win, prop by prop;
 - `style` composes as `[slot, child]`, the child's declarations last;
@@ -249,7 +249,7 @@ control that also wears a shell, which is why `<IconButton>` takes one. `size`
 there would have to mean the step and the box at once.
 
 What is left is deliberate. On a control that wears a shell, `size` is the step in
-`lib/field-shell` (`sm | md | tv`). On a round leaf, meaning `<Spinner>`,
+`lib/field/field-shell` (`sm | md | tv`). On a round leaf, meaning `<Spinner>`,
 `<Avatar>`, `<StatusDot>`, `<Icon>`, `<Logo>` and `<ProgressRing>`, it is the
 diameter in px, because that is the only measurement the thing has. A distance is
 never `size`. A component that genuinely has its own ladder names its own type but
@@ -270,7 +270,7 @@ Before a component is done:
       something, the part grew; the prop did not come back.
 - [ ] `value` / `defaultValue` / `onValueChange`; no `onChange`.
 - [ ] What it holds is a control: `defineControl` once, `useControl` in the Root.
-- [ ] The shape comes from `lib/field-shell`, not from the component's own paddings.
+- [ ] The shape comes from `lib/field/field-shell`, not from the component's own paddings.
 - [ ] It has a story, and the story passes `variants` so the controls derive.
 - [ ] It works under a D-pad and under a pointer without the caller writing
       anything different.

@@ -145,7 +145,7 @@ only, so a list of two hundred languages never crowds a search for a title.
 
 ## How search works
 
-`matchText` (`packages/ui/src/lib/text-match.ts`) scores each field from the strongest
+`matchText` (`packages/ui/src/lib/search/text-match.ts`) scores each field from the strongest
 reading of what was typed to the weakest:
 
 | What was typed | Finds | Reading |
