@@ -24,6 +24,7 @@
   },
   "dependencies": {
     "@kromatv/client": "workspace:*",
+    "@kromatv/core": "workspace:*",
     "@kromatv/ui": "workspace:*"
   },
   "peerDependencies": {

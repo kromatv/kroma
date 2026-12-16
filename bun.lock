@@ -630,6 +630,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@kromatv/client": "workspace:*",
+        "@kromatv/core": "workspace:*",
         "@kromatv/ui": "workspace:*",
       },
       "devDependencies": {
