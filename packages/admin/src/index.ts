@@ -111,6 +111,7 @@ export { PipelineScreen } from './features/pipeline/pipeline.component';
 export { RealtimeBadge } from './shared/page/realtime-badge.component';
 export { RequestDetailScreen } from './features/requests/request-detail.component';
 export { requestStatusMeta, seasonsSummary } from './features/requests/request-status';
+export { RequestStatusChip } from './features/requests/request-status-chip.component';
 export {
   GeneralSettingsScreen,
   TranscoderSettingsScreen,
@@ -137,10 +138,4 @@ export { UsersScreen } from './features/users/users.component';
 export type { BackupRefusal } from './features/backup/use-backup-schedule.hook';
 export { useBackupSchedule } from './features/backup/use-backup-schedule.hook';
 export { SETUP_STATE_QUERY } from './features/setup/use-setup-checklist.hook';
-export {
-  UpcomingAirDate,
-  UpcomingEntryMeta,
-  UpcomingMonths,
-} from './features/requests/upcoming-list.component';
-export type { CalendarMonth, DatedEntry } from './features/requests/upcoming-months';
-export { calendarMonths } from './features/requests/upcoming-months';
+export { UpcomingList } from './features/requests/upcoming-list.component';

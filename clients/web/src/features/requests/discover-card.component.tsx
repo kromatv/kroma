@@ -1,3 +1,4 @@
+import { RequestStatusChip } from '@kromatv/admin';
 import { type DiscoverEntry, tmdbKindOf } from '@kromatv/client/discovery';
 import type { SubjectId } from '@kromatv/client/media';
 import type { RequestStatus } from '@kromatv/client/requests';
@@ -13,7 +14,6 @@ import { savedTitleId } from '#web/shared/lib/catalog/saved-title-id';
 import { useWatched } from '#web/shared/lib/providers/watched';
 import type { PosterAction } from '#web/shared/ui/posters/poster-action-bar.component';
 import { PosterTile } from '#web/shared/ui/posters/poster-tile.component';
-import { RequestStatusChip } from '#web/shared/ui/requests/request-status-chip.component';
 import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 import { TileCaption } from '#web/shared/ui/posters/tile-caption.component';
 
@@ -36,12 +36,12 @@ function detailLink(entry: DiscoverEntry, owned: boolean): ReactNode {
 
 function statusChip(entry: DiscoverEntry, owned: boolean, status: RequestStatus | null): ReactNode {
   if (owned) {
-    return <RequestStatusChip status="available" size="card" />;
+    return <RequestStatusChip status="available" variant="card" />;
   }
   if (!status) {
     return null;
   }
-  return <RequestStatusChip status={status} size="card" progress={entry.requestProgress} />;
+  return <RequestStatusChip status={status} variant="card" progress={entry.requestProgress} />;
 }
 
 interface TileToggles {

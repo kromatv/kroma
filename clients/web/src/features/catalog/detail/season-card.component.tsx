@@ -1,3 +1,4 @@
+import { RequestStatusChip } from '@kromatv/admin';
 import {
   activeTheme,
   Box,
@@ -21,7 +22,6 @@ import { useT } from '@kromatv/ui';
 import { IconPlus } from '@tabler/icons-react';
 import type { TitleSeason } from '#web/shared/lib/catalog/title-seasons';
 import { page } from '#web/shared/ui';
-import { RequestStatusChip } from '#web/shared/ui/requests/request-status-chip.component';
 
 const sDefinition = styles({ bold: { fontWeight: '700' } });
 
@@ -132,7 +132,7 @@ function SeasonTrailing({
   useThemeVersion();
 
   if (season.available || season.requested) {
-    return <RequestStatusChip status={season.available ? 'available' : 'pending'} size="card" />;
+    return <RequestStatusChip status={season.available ? 'available' : 'pending'} variant="card" />;
   }
   if (!canRequest) {
     return null;

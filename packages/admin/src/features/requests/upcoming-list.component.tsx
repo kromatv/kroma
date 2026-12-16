@@ -20,7 +20,6 @@ import {
   Text,
   useStyles,
 } from '@kromatv/ui/kit';
-import type { ComponentType } from 'react';
 import { AdminLink } from '#admin/shared/platform/admin-platform';
 import { PosterArt } from '#admin/shared/titles/poster-art.component';
 import {
@@ -40,9 +39,7 @@ const sDefinition = styles({
   head: { row: true, align: 'center', gap: 16, flex: true, minW: 0 },
 });
 
-/** What a calendar row says under its title: the year and `tag`, the episode
- *  or the film, and whether its file is already secured. */
-export function UpcomingEntryMeta({ entry, tag }: Readonly<{ entry: CalendarEntry; tag: string }>) {
+function UpcomingEntryMeta({ entry, tag }: Readonly<{ entry: CalendarEntry; tag: string }>) {
   const t = useT();
   return (
     <>
@@ -61,9 +58,7 @@ export function UpcomingEntryMeta({ entry, tag }: Readonly<{ entry: CalendarEntr
   );
 }
 
-/** The day an entry airs and, where the engine can say it, how far off it is,
- *  in the accent within a week. */
-export function UpcomingAirDate({ airDate }: Readonly<{ airDate: string }>) {
+function UpcomingAirDate({ airDate }: Readonly<{ airDate: string }>) {
   const locale = useLocale();
   const days = daysFromToday(airDate);
   const tone = days >= 0 && days <= IMMINENT_DAYS ? SOON : LATER;
@@ -120,9 +115,7 @@ function CalendarSkeleton() {
   );
 }
 
-type EntryRow = ComponentType<{ entry: DatedEntry }>;
-
-function MonthBlock({ month, Entry }: Readonly<{ month: CalendarMonth; Entry: EntryRow }>) {
+function MonthBlock({ month }: Readonly<{ month: CalendarMonth }>) {
   return (
     <Box>
       <Text variant="overline" color="textDim" mt={28} mb={10} accessibilityRole="header">
@@ -130,7 +123,7 @@ function MonthBlock({ month, Entry }: Readonly<{ month: CalendarMonth; Entry: En
       </Text>
       <Box gap={10}>
         {month.items.map((entry) => (
-          <Entry
+          <CalendarRow
             key={`${entry.requestId}:${entry.season ?? 0}:${entry.episode ?? 0}`}
             entry={entry}
           />
@@ -140,14 +133,7 @@ function MonthBlock({ month, Entry }: Readonly<{ month: CalendarMonth; Entry: En
   );
 }
 
-interface MonthsProps {
-  entries: readonly CalendarEntry[] | null;
-  Entry: EntryRow;
-}
-
-/** The calendar month by month, each dated entry drawn by `Entry`: a skeleton
- *  while `entries` is null, and a note when it holds none. */
-export function UpcomingMonths({ entries, Entry }: Readonly<MonthsProps>) {
+function UpcomingMonths({ entries }: Readonly<{ entries: readonly CalendarEntry[] | null }>) {
   const locale = useLocale();
   if (entries === null) {
     return <CalendarSkeleton />;
@@ -156,7 +142,7 @@ export function UpcomingMonths({ entries, Entry }: Readonly<MonthsProps>) {
     return <EmptyNote icon="calendar-clock" title="requests.calendarEmpty" />;
   }
   return calendarMonths(entries, locale).map((month) => (
-    <MonthBlock key={month.key} month={month} Entry={Entry} />
+    <MonthBlock key={month.key} month={month} />
   ));
 }
 
@@ -169,5 +155,5 @@ export function UpcomingList() {
     () => client.requests.calendar({ mine: true }),
     POLL_MS,
   );
-  return <UpcomingMonths entries={data} Entry={CalendarRow} />;
+  return <UpcomingMonths entries={data} />;
 }
