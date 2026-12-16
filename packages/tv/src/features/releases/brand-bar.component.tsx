@@ -1,7 +1,7 @@
 import { useT } from '@kromatv/ui';
 import type { ReactNode } from 'react';
 import { BackButton, Box } from '@kromatv/ui/kit';
-import { useNav } from '#tv/app/router';
+import { useNav } from '#tv/shared/navigation/router';
 import { KromaMark, WallClock } from '#tv/shared/ui';
 
 export function BrandBar({ children }: Readonly<{ children?: ReactNode }>) {

@@ -16,11 +16,11 @@ import {
   startHandoff,
 } from '@kromatv/core';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { useAuth } from '#tv/app/providers/auth';
-import { useConnection } from '#tv/app/providers/connection';
-import { useEnv } from '#tv/app/providers/env';
-import { HandoffBeaconContext } from '#tv/app/providers/handoff-beacon';
-import { createDeviceIdentity, type DeviceIdentity } from '#tv/shared/device';
+import { useAuth } from '#tv/shared/providers/auth';
+import { useConnection } from '#tv/shared/providers/connection';
+import { useEnv } from '#tv/shared/providers/env';
+import { HandoffBeaconContext } from '#tv/shared/providers/handoff-beacon';
+import { createDeviceIdentity, type DeviceIdentity } from '#tv/shared/device/device-identity';
 
 export function HandoffBeaconProvider({
   client,

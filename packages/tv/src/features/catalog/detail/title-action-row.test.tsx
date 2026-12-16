@@ -9,8 +9,8 @@ import { Focusable } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen, wearsRing } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, type Mock, vi } from 'vitest';
-import { TvClientProvider, TvNavProvider } from '#tv/app/router';
-import { stubScreens } from '#tv/app/router.fixtures';
+import { TvClientProvider, TvNavProvider } from '#tv/shared/navigation/router';
+import { stubScreens } from '#tv/shared/navigation/router.fixtures';
 import { TitleActionRow } from '#tv/features/catalog/detail/title-action-row.component';
 import type { MoreEntry } from '#tv/features/catalog/detail/title-more.component';
 
@@ -35,13 +35,13 @@ vi.mock('@kromatv/ui/kit', async (importOriginal) => ({
   toast: state.toast,
 }));
 
-vi.mock('#tv/app/providers/mylist.component', () => ({
+vi.mock('#tv/shared/providers/mylist.component', () => ({
   useMyList: () => ({ has: () => false, toggle: state.toggleList }),
 }));
-vi.mock('#tv/app/providers/watched.component', () => ({
+vi.mock('#tv/shared/providers/watched.component', () => ({
   useWatched: () => ({ has: () => false, toggle: state.toggleSeen }),
 }));
-vi.mock('#tv/app/providers/reactions', () => ({
+vi.mock('#tv/shared/providers/reactions', () => ({
   useReactions: () => ({ of: () => state.reaction, set: state.react }),
 }));
 

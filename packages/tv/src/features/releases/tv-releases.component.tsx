@@ -4,7 +4,7 @@ import type { Translate } from '@kromatv/i18n';
 import { useLocale, useT } from '@kromatv/ui';
 import { Box, Text, useFocusNav } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { useNav } from '#tv/app/router';
+import { useNav } from '#tv/shared/navigation/router';
 import { BrandBar } from '#tv/features/releases/brand-bar.component';
 import { ReleasePane } from '#tv/features/releases/release-pane.component';
 import { ReleaseRowList } from '#tv/features/releases/release-row-list.component';

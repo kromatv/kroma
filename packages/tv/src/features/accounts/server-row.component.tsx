@@ -14,7 +14,7 @@ import {
   fontSizes as textSizes,
   useStyles,
 } from '@kromatv/ui/kit';
-import type { ServerProbe } from '#tv/app/use-servers-health.hook';
+import type { ServerProbe } from '#tv/shared/health/use-servers-health.hook';
 import { ServerStatusPill } from '#tv/features/accounts/server-status.component';
 
 /**

@@ -1,6 +1,6 @@
 import type { ModuleNav } from '@kromatv/module-sdk';
 import { describe, expect, it } from 'vitest';
-import { appModulePages, modulePageTitle } from './app-module-pages';
+import { appModulePages } from './app-module-pages';
 
 const LIGHTS: ModuleNav = {
   moduleId: 'tv.kroma.lights',
@@ -28,17 +28,5 @@ describe('appModulePages', () => {
 
   it('lists nothing when every page is in the console', () => {
     expect(appModulePages([DOWNLOADS])).toEqual([]);
-  });
-});
-
-describe('modulePageTitle', () => {
-  const pages = appModulePages([LIGHTS, NOTES]);
-
-  it('is the name the navigation gives the page at the path', () => {
-    expect(modulePageTitle(pages, 'notes/today')).toBe('Notes');
-  });
-
-  it('is empty for a page the navigation does not list', () => {
-    expect(modulePageTitle(pages, 'notes/archive')).toBe('');
   });
 });

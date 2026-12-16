@@ -1,7 +1,7 @@
 import type { ReportCategory } from '@kromatv/client/reports';
 import { useT } from '@kromatv/ui';
 import { Box, Chip, Icon, ListRow, Rail, REPORT_CATEGORIES, Text } from '@kromatv/ui/kit';
-import type { ReportEpisode } from '#tv/app/router';
+import type { ReportEpisode } from '#tv/shared/navigation/router';
 
 export function GroupLabel({ text }: Readonly<{ text: string }>) {
   return (

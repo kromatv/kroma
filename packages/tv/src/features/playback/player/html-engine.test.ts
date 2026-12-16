@@ -6,7 +6,7 @@ import { decodableAudioCodecs, decodableVideoCodecs } from '@kromatv/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type FakeVideo, fakeVideo } from '@kromatv/core/test';
 import { fakeListeners } from './engine.fixture';
-import type { EngineListeners } from './engine';
+import type { EngineListeners } from '#tv/shared/playback/engine';
 import { HtmlEngine } from './html-engine';
 
 // Every master carries what this device decodes, so the server knows which audio

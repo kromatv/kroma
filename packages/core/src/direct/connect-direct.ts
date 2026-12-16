@@ -1,6 +1,6 @@
 import type { KromaClient } from '@kromatv/client';
 import { type DirectOffer, DirectProof } from '@kromatv/client/server';
-import { probeHealth } from '../health-probe';
+import { probeHealth } from '../connection/health-probe';
 import { isLanBase, isLanRoute } from './lan-base';
 
 const DEFAULT_TIMEOUT_MS = 1500;

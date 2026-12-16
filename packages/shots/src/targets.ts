@@ -7,7 +7,7 @@ export type TargetKind = 'dom' | 'apple' | 'android';
  * - `url`: the web client has real routes, so a path is enough.
  * - `dev-nav`: the TV router is an in-memory stack with no address bar, but a
  *   DEV build restores it from `sessionStorage['kroma:dev-nav']` (see
- *   packages/tv/src/app/router.tsx), so seeding that key lands on any screen.
+ *   packages/tv/src/shared/navigation/router.tsx), so seeding that key lands on any screen.
  *   This is why the TV targets drive a dev server rather than a preview build.
  * - `keys`: a native shell has neither, so a screen is reached the way a
  *   viewer reaches it: by pressing remote keys.

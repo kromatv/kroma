@@ -1,6 +1,6 @@
 import type { PersonDetail } from '@kromatv/client/media';
 import { useEffect, useState } from 'react';
-import { useClient } from '#tv/app/router';
+import { useClient } from '#tv/shared/navigation/router';
 
 /**
  * The provider profile behind a name (biography, birth, birthplace), or null

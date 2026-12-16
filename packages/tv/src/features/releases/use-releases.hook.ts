@@ -1,7 +1,7 @@
 import type { ReleasesView } from '@kromatv/client/releases';
 import { useEffect, useState } from 'react';
-import { useAuth } from '#tv/app/providers/auth';
-import { useClient } from '#tv/app/router';
+import { useAuth } from '#tv/shared/providers/auth';
+import { useClient } from '#tv/shared/navigation/router';
 
 /** Null until the session is ready and the list has landed, and whenever the
  *  request fails. */

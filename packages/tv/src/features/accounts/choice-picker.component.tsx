@@ -14,7 +14,7 @@ import {
   useStyles,
   VirtualGrid,
 } from '@kromatv/ui/kit';
-import { type ChoiceItem, choiceValueText } from '#tv/app/settings/items';
+import { type ChoiceItem, choiceValueText } from '#tv/shared/settings/items';
 
 const ROW_HEIGHT = CONTROL.tv.height;
 // Rows stand a ring apart, so a focused one never lays its ring on its

@@ -5,7 +5,7 @@ import type { Translate } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { hasGlyph, type IconName, toast } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
-import { useClient } from '#tv/app/router';
+import { useClient } from '#tv/shared/navigation/router';
 
 type Actions = readonly ContributedAction[];
 

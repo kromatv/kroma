@@ -8,8 +8,8 @@ import {
   ENGINE_LABEL_KEY,
   ENGINE_NOTE_KEY,
   type EnginePref,
-} from '#tv/app/engine-pref';
-import { useLangPrefs } from '#tv/app/lang-pref.hook';
+} from '#tv/shared/settings/engine-pref';
+import { useLangPrefs } from '#tv/shared/settings/lang-pref.hook';
 import {
   type Playback,
   useDirectPlayback,

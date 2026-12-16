@@ -40,7 +40,7 @@ import {
   type EngineOptions,
   serverAudioFilter,
 } from '#tv/features/playback/player/base-engine';
-import { type AvplayApi, getAvplay } from '#tv/features/playback/player/engine';
+import { type AvplayApi, getAvplay } from '#tv/shared/playback/engine';
 
 export class AvplayEngine extends BaseTvEngine {
   readonly kind = 'avplay';

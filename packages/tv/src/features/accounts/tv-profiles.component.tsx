@@ -1,8 +1,8 @@
 import { useT } from '@kromatv/ui';
 import { Box, Chip, style, Text, useFocusNav } from '@kromatv/ui/kit';
-import { useAuth } from '#tv/app/providers/auth';
-import { useNav } from '#tv/app/router';
-import { useRootBack } from '#tv/app/use-root-back.hook';
+import { useAuth } from '#tv/shared/providers/auth';
+import { useNav } from '#tv/shared/navigation/router';
+import { useRootBack } from '#tv/shared/navigation/use-root-back.hook';
 import { AuthScreen, GATE_MARK, KromaMark } from '#tv/shared/ui';
 import { useProfileMenu } from './profile-menu.hook';
 import { TvProfileRow } from './tv-profile-row.component';

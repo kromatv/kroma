@@ -14,9 +14,9 @@ import {
   styles,
   useStyles,
 } from '@kromatv/ui/kit';
-import { useAuth } from '#tv/app/providers/auth';
-import { useConnection } from '#tv/app/providers/connection';
-import { useNav } from '#tv/app/router';
+import { useAuth } from '#tv/shared/providers/auth';
+import { useConnection } from '#tv/shared/providers/connection';
+import { useNav } from '#tv/shared/navigation/router';
 import { CastRemotes } from '#tv/shared/cast/cast-remotes.component';
 import { ConnectionStatus } from '#tv/features/catalog/home/connection-status.component';
 import { KromaMark, WallClock } from '#tv/shared/ui';

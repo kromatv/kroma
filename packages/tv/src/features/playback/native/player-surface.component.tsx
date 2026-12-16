@@ -9,7 +9,7 @@ import type { ExpoVideoEngine } from '#tv/features/playback/player/expo-video-en
 import type { SurfaceProps } from '#tv/features/playback/player/playback-backend';
 import type { Playback } from '#tv/features/playback/player/use-direct-playback.hook';
 import type { VlcEngine } from '#tv/features/playback/player/vlc-engine';
-import { getVlcPlane } from '#tv/features/playback/player/vlc-plane';
+import { getVlcPlane } from '#tv/shared/playback/vlc-plane';
 
 const CLIP = style({ overflow: 'hidden' });
 export function PlayerSurface({ pb, title, pip }: Readonly<SurfaceProps>): ReactNode {

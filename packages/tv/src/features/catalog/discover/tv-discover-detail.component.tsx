@@ -14,8 +14,8 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { useEffect } from 'react';
-import { useAuth } from '#tv/app/providers/auth';
-import { useClient, useNav, useParams } from '#tv/app/router';
+import { useAuth } from '#tv/shared/providers/auth';
+import { useClient, useNav, useParams } from '#tv/shared/navigation/router';
 import { TvDetailScaffold } from '#tv/features/catalog/detail/detail-scaffold.component';
 import { CastRow } from '#tv/features/catalog/detail/parts.component';
 import { TrailerButton } from '#tv/features/catalog/detail/trailer-button.component';

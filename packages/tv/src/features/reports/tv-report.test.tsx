@@ -7,11 +7,17 @@ import { createInputTestHost } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { resolveRedirect } from '#tv/app/guard';
-import { GUARD } from '#tv/app/nav-policy';
-import { EnvProvider } from '#tv/app/providers/env';
-import { TvClientProvider, type TvNav, TvNavProvider, TvOutlet, useNav } from '#tv/app/router';
-import { stubScreens } from '#tv/app/router.fixtures';
+import { resolveRedirect } from '#tv/shared/navigation/guard';
+import { GUARD } from '#tv/shared/navigation/nav-policy';
+import { EnvProvider } from '#tv/shared/providers/env';
+import {
+  TvClientProvider,
+  type TvNav,
+  TvNavProvider,
+  TvOutlet,
+  useNav,
+} from '#tv/shared/navigation/router';
+import { stubScreens } from '#tv/shared/navigation/router.fixtures';
 import { TvReport } from '#tv/features/reports/tv-report.component';
 
 const inputHost = createInputTestHost();

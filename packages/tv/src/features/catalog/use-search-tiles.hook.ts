@@ -2,7 +2,7 @@ import type { DiscoverEntry } from '@kromatv/client/discovery';
 import { posterColors, qualityBadge, qualityBadgeForVideo } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { useMemo } from 'react';
-import { type TvNav, useClient, useNav } from '#tv/app/router';
+import { type TvNav, useClient, useNav } from '#tv/shared/navigation/router';
 import type { HeldTitle } from '#tv/features/catalog/title-menu.hook';
 import type {
   SearchPerson,

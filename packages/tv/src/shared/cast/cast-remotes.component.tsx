@@ -13,7 +13,7 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { useConnection } from '#tv/app/providers/connection';
+import { useConnection } from '#tv/shared/providers/connection';
 import { useCastControllerStore, useCastControllers } from '#tv/shared/cast/controllers';
 
 export function CastRemotes() {

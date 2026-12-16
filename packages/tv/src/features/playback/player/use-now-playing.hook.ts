@@ -3,7 +3,7 @@ import type { MediaItem } from '@kromatv/client/media';
 import { webDocument } from '@kromatv/ui/kit';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { z } from 'zod';
-import { getTauri } from '#tv/features/playback/player/engine';
+import { getTauri } from '#tv/shared/playback/engine';
 
 // Hoisted so the `arrayBuffer().then().catch()` chain doesn't nest inside
 // the canvas callback.

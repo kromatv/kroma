@@ -3,8 +3,8 @@
 
 import type { MediaItem } from '@kromatv/client/media';
 import { audioTracksOf, canDirectPlay, NATIVE_TV_CAPS, type PlayEnv } from '@kromatv/core';
-import { availableEngines, type EnginePref } from '#tv/app/engine-pref';
-import { avplayAvailable, mpvAvailable, type Surface } from '#tv/features/playback/player/engine';
+import { availableEngines, type EnginePref } from '#tv/shared/settings/engine-pref';
+import { avplayAvailable, mpvAvailable, type Surface } from '#tv/shared/playback/engine';
 
 /** The concrete backend to build for this item. */
 export type Engine = 'mpv' | 'avplay' | 'video-direct' | 'video-remux';

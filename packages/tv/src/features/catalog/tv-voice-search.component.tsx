@@ -1,6 +1,6 @@
 // The listening panel: what the user sees while the app holds the
 // microphone. The platform half (the microphone itself, and how the words
-// arrive) is a backend the shell registers; see `#tv/app/voice-search`.
+// arrive) is a backend the shell registers; see `#tv/shared/search/voice-search`.
 
 import { useLocale, useT } from '@kromatv/ui';
 import {
@@ -16,7 +16,7 @@ import {
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { Animated } from 'react-native';
-import type { VoiceSearchBackend } from '#tv/app/voice-search';
+import type { VoiceSearchBackend } from '#tv/shared/search/voice-search';
 
 export function TvVoiceSearch({
   backend,

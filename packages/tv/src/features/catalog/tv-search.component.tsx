@@ -17,12 +17,12 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { useCallback, useEffect, useState } from 'react';
-import { useConnection } from '#tv/app/providers/connection';
-import { useEnv } from '#tv/app/providers/env';
-import { useNav } from '#tv/app/router';
-import { useSearchRequests } from '#tv/app/search-request';
-import { useSearchShell } from '#tv/app/search-shell';
-import { useVoiceSearchBackend } from '#tv/app/voice-search';
+import { useConnection } from '#tv/shared/providers/connection';
+import { useEnv } from '#tv/shared/providers/env';
+import { useNav } from '#tv/shared/navigation/router';
+import { useSearchRequests } from '#tv/shared/search/search-request';
+import { useSearchShell } from '#tv/shared/search/search-shell';
+import { useVoiceSearchBackend } from '#tv/shared/search/voice-search';
 import { addRecentSearch, getRecentSearches } from '#tv/features/catalog/search-history';
 import { useTitleMenu } from '#tv/features/catalog/title-menu.hook';
 import { TvSearchResults } from '#tv/features/catalog/tv-search-results.component';

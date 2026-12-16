@@ -15,9 +15,9 @@ import {
   useFocusNav,
 } from '@kromatv/ui/kit';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAuth } from '#tv/app/providers/auth';
-import { useEnv } from '#tv/app/providers/env';
-import { useClient } from '#tv/app/router';
+import { useAuth } from '#tv/shared/providers/auth';
+import { useEnv } from '#tv/shared/providers/env';
+import { useClient } from '#tv/shared/navigation/router';
 import { AuthScreen, UrlKeyboard } from '#tv/shared/ui';
 import { PinPanel } from './settings/pin-panel.component';
 

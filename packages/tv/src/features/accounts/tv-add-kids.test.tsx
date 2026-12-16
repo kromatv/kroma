@@ -17,13 +17,13 @@ const mocks: Mocks = vi.hoisted(() => ({
   user: { hasPin: true },
 }));
 
-vi.mock('#tv/app/providers/auth', () => ({
+vi.mock('#tv/shared/providers/auth', () => ({
   useAuth: () => ({ user: mocks.user, switchProfile: mocks.switchProfile }),
 }));
-vi.mock('#tv/app/providers/env', () => ({ useEnv: () => ({ physicalKeyboard: true }) }));
+vi.mock('#tv/shared/providers/env', () => ({ useEnv: () => ({ physicalKeyboard: true }) }));
 const swiss = { country: 'CH', household: 'FR', countries: ['CH', 'DE', 'FR'] };
 
-vi.mock('#tv/app/router', () => ({
+vi.mock('#tv/shared/navigation/router', () => ({
   useClient: () => ({
     admin: { createKids: mocks.createKids },
     accounts: { ratings: { get: () => Promise.resolve(swiss) } },

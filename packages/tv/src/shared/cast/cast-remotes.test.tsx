@@ -5,7 +5,7 @@ import { fakeClient } from '@kromatv/client/test';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type Connection, ConnectionProvider } from '#tv/app/providers/connection';
+import { type Connection, ConnectionProvider } from '#tv/shared/providers/connection';
 import { CastRemotes } from '#tv/shared/cast/cast-remotes.component';
 import {
   CastControllerStoreProvider,

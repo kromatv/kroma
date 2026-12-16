@@ -3,8 +3,8 @@
 // by each screen: that's what lets the nav pill's lens travel between
 // sections instead of arriving with no previous box to animate from.
 
-import type { TvChrome } from '#tv/app/router';
-import { useNav } from '#tv/app/router';
+import type { TvChrome } from '#tv/shared/navigation/router';
+import { useNav } from '#tv/shared/navigation/router';
 import { type NavKey, TvTopNav } from '#tv/features/catalog/home/top-nav.component';
 
 // These routes also share one focus scope, so keep this to screens that
