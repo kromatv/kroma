@@ -140,31 +140,23 @@ pub fn is_identity_blocked(pool: &Pool, issuer: &str, subject: &str) -> Result<b
     )?)
 }
 
+const BLOCK: &str = "UPDATE join_requests SET blocked = 1 WHERE id = ?1 AND blocked = 0";
+
 /// Declines a waiting request: the row stays, so the identity cannot ask again.
 pub fn block_join_request(pool: &Pool, id: &str) -> Result<bool> {
-    let conn = pool.get()?;
-    let changed = conn.execute(
-        "UPDATE join_requests SET blocked = 1 WHERE id = ?1 AND blocked = 0",
-        params![id],
-    )?;
-    Ok(changed == 1)
+    Ok(pool.execute(BLOCK, params![id])? == 1)
 }
 
 /// Removes a request, waiting or declined. Removing a declined one unblocks it.
 pub fn delete_join_request(pool: &Pool, id: &str) -> Result<bool> {
-    let conn = pool.get()?;
-    let removed = conn.execute("DELETE FROM join_requests WHERE id = ?1", params![id])?;
-    Ok(removed == 1)
+    Ok(pool.execute("DELETE FROM join_requests WHERE id = ?1", params![id])? == 1)
 }
+
+const SETTLE: &str = "DELETE FROM join_requests WHERE issuer = ?1 AND subject = ?2 AND blocked = 0";
 
 /// Drops the waiting request of an identity that got in another way.
 pub fn settle_join_request(pool: &Pool, issuer: &str, subject: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "DELETE FROM join_requests WHERE issuer = ?1 AND subject = ?2 AND blocked = 0",
-        params![issuer, subject],
-    )?;
-    Ok(())
+    pool.write(SETTLE, params![issuer, subject])
 }
 
 #[cfg(test)]

@@ -39,28 +39,19 @@ pub fn set_item_vector(pool: &Pool, id: &str, vec: &[f32]) -> Result<()> {
 
 /// Ids that have a stored embedding.
 pub fn item_ids_with_vector(pool: &Pool) -> Result<HashSet<String>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare("SELECT id FROM item_vectors")?;
-    let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-    Ok(rows.collect::<rusqlite::Result<_>>()?)
+    pool.query_map("SELECT id FROM item_vectors", [], |r| r.get(0))
 }
+
+const VECTOR_COUNT: &str = "SELECT COUNT(*) FROM item_vectors WHERE id=?1";
 
 /// Whether a title has a stored embedding.
 pub fn has_vector(pool: &Pool, id: &str) -> Result<bool> {
-    let conn = pool.get()?;
-    let n: i64 = conn.query_row(
-        "SELECT COUNT(*) FROM item_vectors WHERE id=?1",
-        params![id],
-        |r| r.get(0),
-    )?;
-    Ok(n > 0)
+    pool.query_row(VECTOR_COUNT, params![id], |r| r.get(0))
 }
 
 /// Delete one title's stored embedding, so a reprocess recomputes it.
 pub fn clear_item_vector(pool: &Pool, id: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute("DELETE FROM item_vectors WHERE id=?1", params![id])?;
-    Ok(())
+    pool.write("DELETE FROM item_vectors WHERE id=?1", params![id])
 }
 
 /// The stored embedding dimension for one id, or `None` if unset. Cheaper than

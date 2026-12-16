@@ -41,17 +41,12 @@ pub fn show_poster_art(pool: &Pool, id: &str) -> Result<Option<String>> {
     Ok(show_metadata(pool, id)?.and_then(|m| m.poster_url))
 }
 
+const SHOW_METADATA: &str = "SELECT metadata FROM shows WHERE id = ?1";
+
 /// The show's full enrichment metadata, when one is stored.
 pub fn show_metadata(pool: &Pool, id: &str) -> Result<Option<Metadata>> {
-    let conn = pool.get()?;
-    let raw: Option<Option<String>> = conn
-        .query_row(
-            "SELECT metadata FROM shows WHERE id = ?1",
-            params![id],
-            |r| r.get(0),
-        )
-        .optional()?;
-    Ok(parse_metadata(raw.flatten()))
+    pool.query_optional(SHOW_METADATA, params![id], |r| r.get(0))
+        .map(|raw: Option<Option<String>>| parse_metadata(raw.flatten()))
 }
 
 pub fn get_show(pool: &Pool, id: &str) -> Result<Option<ShowDetail>> {

@@ -54,10 +54,7 @@ pub fn fresh_shows(pool: &Pool, since: i64, n: usize) -> Result<Vec<FreshShow>> 
 
 /// Show ids by when their first episode arrived, newest first.
 pub fn recently_added_show_ids(pool: &Pool, n: usize) -> Result<Vec<String>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(FIRST_ARRIVED)?;
-    let rows = stmt.query_map(params![n as i64], |r| r.get::<_, String>(0))?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    pool.query_map(FIRST_ARRIVED, params![n as i64], |r| r.get(0))
 }
 
 #[cfg(test)]

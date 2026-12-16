@@ -17,13 +17,10 @@ pub fn user_password_hash(pool: &Pool, user_id: &str) -> Result<Option<String>> 
     Ok(hash)
 }
 
+const SET_PASSWORD: &str = "UPDATE users SET password_hash = ?2 WHERE id = ?1";
+
 pub fn set_user_password(pool: &Pool, user_id: &str, password_hash: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE users SET password_hash = ?2 WHERE id = ?1",
-        params![user_id, password_hash],
-    )?;
-    Ok(())
+    pool.write(SET_PASSWORD, params![user_id, password_hash])
 }
 
 /// The stored PBKDF2 PIN hash, or `None` when no PIN is set.
@@ -40,13 +37,10 @@ pub fn user_pin_hash(pool: &Pool, user_id: &str) -> Result<Option<String>> {
     Ok(hash)
 }
 
+const SET_PIN: &str = "UPDATE users SET pin_hash = ?2 WHERE id = ?1";
+
 pub fn set_user_pin(pool: &Pool, user_id: &str, pin_hash: Option<&str>) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE users SET pin_hash = ?2 WHERE id = ?1",
-        params![user_id, pin_hash],
-    )?;
-    Ok(())
+    pool.write(SET_PIN, params![user_id, pin_hash])
 }
 
 #[cfg(test)]

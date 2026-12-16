@@ -1,8 +1,6 @@
 //! The user row: creating an account, finding one, and naming it.
 
-use super::{now_or_blank, params, row_to_user, Permission, Pool, Result, User};
-
-use rusqlite::OptionalExtension;
+use super::{now_or_blank, params, row_to_user, Permission, Pool, Result, Row, User};
 
 use kroma_domain::PublicUser;
 
@@ -116,55 +114,36 @@ fn permissions_json(permissions: &[Permission]) -> String {
 }
 
 pub fn user_count(pool: &Pool) -> Result<i64> {
-    let conn = pool.get()?;
-    Ok(conn.query_row("SELECT COUNT(*) FROM users", [], |r| r.get(0))?)
+    pool.query_row("SELECT COUNT(*) FROM users", [], |r| r.get(0))
 }
+
+const BY_EMAIL: &str = "SELECT id,email,username,avatar_url,created_at,permissions,language,(pin_hash IS NOT NULL),audio_language,subtitle_language,libraries,password_hash FROM users WHERE email = ?1";
 
 /// Matches the email case-insensitively; the second tuple field is the stored
 /// password hash.
 pub fn find_user_by_email(pool: &Pool, email: &str) -> Result<Option<(User, String)>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
-        "SELECT id,email,username,avatar_url,created_at,permissions,language,(pin_hash IS NOT NULL),audio_language,subtitle_language,libraries,password_hash FROM users WHERE email = ?1",
-    )?;
-    let mut rows = stmt.query_map(params![email], |r| {
-        Ok((row_to_user(r)?, r.get::<_, String>(11)?))
-    })?;
-    match rows.next() {
-        Some(v) => Ok(Some(v?)),
-        None => Ok(None),
-    }
+    pool.query_optional(BY_EMAIL, params![email], user_and_hash)
 }
+
+const BY_LOGIN: &str = "SELECT id,email,username,avatar_url,created_at,permissions,language,(pin_hash IS NOT NULL),audio_language,subtitle_language,libraries,password_hash FROM users \
+    WHERE (email = ?1 COLLATE NOCASE OR username = ?1) AND waiting = 0 AND kids = 0 LIMIT 1";
 
 /// `identifier` is either an email (case-insensitive) or a username, so the
 /// profile picker, which only knows usernames, can log in. The second tuple
 /// field is the stored password hash. An account that waits on an invitation
 /// is never found: nobody signs in to it (ACCT-95).
 pub fn find_user_by_login(pool: &Pool, identifier: &str) -> Result<Option<(User, String)>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
-        "SELECT id,email,username,avatar_url,created_at,permissions,language,(pin_hash IS NOT NULL),audio_language,subtitle_language,libraries,password_hash FROM users \
-         WHERE (email = ?1 COLLATE NOCASE OR username = ?1) AND waiting = 0 AND kids = 0 LIMIT 1",
-    )?;
-    let mut rows = stmt.query_map(params![identifier], |r| {
-        Ok((row_to_user(r)?, r.get::<_, String>(11)?))
-    })?;
-    match rows.next() {
-        Some(v) => Ok(Some(v?)),
-        None => Ok(None),
-    }
+    pool.query_optional(BY_LOGIN, params![identifier], user_and_hash)
 }
 
+fn user_and_hash(r: &Row<'_>) -> rusqlite::Result<(User, String)> {
+    Ok((row_to_user(r)?, r.get(11)?))
+}
+
+const BY_ID: &str = "SELECT id,email,username,avatar_url,created_at,permissions,language,(pin_hash IS NOT NULL),audio_language,subtitle_language,libraries FROM users WHERE id = ?1";
+
 pub fn user_by_id(pool: &Pool, id: &str) -> Result<Option<User>> {
-    let conn = pool.get()?;
-    let user = conn
-        .query_row(
-            "SELECT id,email,username,avatar_url,created_at,permissions,language,(pin_hash IS NOT NULL),audio_language,subtitle_language,libraries FROM users WHERE id = ?1",
-            params![id],
-            row_to_user,
-        )
-        .optional()?;
-    Ok(user)
+    pool.query_optional(BY_ID, params![id], row_to_user)
 }
 
 /// The accounts a person can sign in to, oldest first. One that waits on an
@@ -186,17 +165,14 @@ pub fn list_users(pool: &Pool) -> Result<Vec<PublicUser>> {
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
+const SET_EMAIL: &str = "UPDATE users SET email = ?2, email_verified_at = NULL WHERE id = ?1";
+
 /// The caller must pre-check for a duplicate to surface a clean 409; the
 /// `UNIQUE COLLATE NOCASE` constraint is the atomic backstop, so a `rusqlite`
 /// error here is that collision. Changing the address clears its verified
 /// state: the proof belongs to the mailbox, not the account (ADMIN-87).
 pub fn set_user_email(pool: &Pool, user_id: &str, email: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE users SET email = ?2, email_verified_at = NULL WHERE id = ?1",
-        params![user_id, email],
-    )?;
-    Ok(())
+    pool.write(SET_EMAIL, params![user_id, email])
 }
 
 #[cfg(test)]

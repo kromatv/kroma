@@ -19,15 +19,12 @@ pub fn unprobed_files(pool: &Pool) -> Result<Vec<(String, String, String)>> {
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
+const FULLY_PROBED: &str = "SELECT item_id FROM files GROUP BY item_id \
+    HAVING SUM(CASE WHEN probed=0 THEN 1 ELSE 0 END)=0";
+
 /// Item ids that are fully probed (≥1 file, none unprobed).
 pub fn probed_item_ids(pool: &Pool) -> Result<std::collections::HashSet<String>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
-        "SELECT item_id FROM files GROUP BY item_id \
-         HAVING SUM(CASE WHEN probed=0 THEN 1 ELSE 0 END)=0",
-    )?;
-    let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-    Ok(rows.collect::<rusqlite::Result<_>>()?)
+    pool.query_map(FULLY_PROBED, [], |r| r.get(0))
 }
 
 /// Whether every file of an item is probed (and it has at least one).
@@ -41,20 +38,16 @@ pub fn item_probed(pool: &Pool, item_id: &str) -> Result<bool> {
     Ok(total > 0 && unprobed == 0)
 }
 
+const ITEM_FILES: &str = "SELECT id FROM files WHERE item_id=?1";
+
 pub fn file_ids_for_item(pool: &Pool, item_id: &str) -> Result<Vec<String>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare("SELECT id FROM files WHERE item_id=?1")?;
-    let rows = stmt.query_map(params![item_id], |r| r.get::<_, String>(0))?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    pool.query_map(ITEM_FILES, params![item_id], |r| r.get(0))
 }
 
+const UNPROBE: &str = "UPDATE files SET probed=0 WHERE item_id=?1";
+
 pub fn unprobe_item_files(pool: &Pool, item_id: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE files SET probed=0 WHERE item_id=?1",
-        params![item_id],
-    )?;
-    Ok(())
+    pool.write(UNPROBE, params![item_id])
 }
 
 /// Every file's `(id, "mtime:size")`: a changed file gets a new signature and is
@@ -94,14 +87,10 @@ pub fn probe_target(pool: &Pool, file_id: &str) -> Result<Option<ProbeTarget>> {
     }
 }
 
+const PROBED_FILES: &str = "SELECT COUNT(*) FROM files WHERE item_id = ?1 AND probed = 1";
+
 pub fn item_has_probed_file(pool: &Pool, item_id: &str) -> Result<bool> {
-    let conn = pool.get()?;
-    let n: i64 = conn.query_row(
-        "SELECT COUNT(*) FROM files WHERE item_id = ?1 AND probed = 1",
-        params![item_id],
-        |r| r.get(0),
-    )?;
-    Ok(n > 0)
+    pool.query_row(PROBED_FILES, params![item_id], |r| r.get(0))
 }
 
 #[cfg(test)]
