@@ -119,7 +119,6 @@
         "clients/web/src/shared/lib/connection/api.ts",
         "clients/web/src/shared/lib/device/push.test.ts",
         "clients/web/src/shared/lib/device/push.ts",
-        "clients/web/src/shared/ui/posters/poster-tile.component.tsx",
         "clients/web/src/shared/ui/posters/poster.component.tsx",
         "clients/web/src/shared/ui/requests/request-status-chip.component.tsx",
         "clients/web/src/sw.ts",
@@ -3423,7 +3422,6 @@
     {
       "files": [
         "clients/mobile/src/app/sign-in.tsx",
-        "clients/web/src/shared/ui/posters/poster-tile.component.tsx",
         "packages/cli/src/style.ts",
         "packages/cli/src/subcommands/audit.ts",
         "packages/cli/src/subcommands/check.ts",

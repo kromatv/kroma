@@ -21,9 +21,6 @@ import {
   type PosterRating,
 } from '#web/shared/ui/posters/poster-action-bar.component';
 
-const NO_HOVER =
-  typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true;
-
 const EASE = `cubic-bezier(${motion.bezier.out.join(', ')})`;
 
 const transition = (property: string) => ({
@@ -89,11 +86,10 @@ export function PosterTile({
   // The frame reports both, not the <Focusable>: the bar sits OVER the control,
   // so a cursor moving onto a disc leaves the control and would drop the tile's
   // hover with it.
-  const engaged = NO_HOVER || hovered || keyboardWithin;
+  const engaged = hovered || keyboardWithin;
   // The fold and the action bar share the top-right corner, so the mark stands
-  // down whenever the bar is up - including on a coarse pointer, which keeps the
-  // bar up permanently. Nothing is lost: the bar's own watched toggle is lit,
-  // which is the same fact said by the control that changes it.
+  // down whenever the bar is up. Nothing is lost: the bar's own watched toggle
+  // is lit, which is the same fact said by the control that changes it.
   const fold = watched && !engaged;
 
   return (
