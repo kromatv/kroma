@@ -88,6 +88,7 @@ pub(super) fn metadata_language_row(locale: &str, value: serde_json::Value) -> S
         desc: Some(i18n::t(locale, "admin.tmdbLanguageHint", &[])),
         kind: "select",
         options: tmdb_language_options(),
+        option_labels: None,
         value,
         applied: true,
         configured: None,

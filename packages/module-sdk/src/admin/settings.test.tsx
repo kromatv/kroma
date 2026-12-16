@@ -285,6 +285,64 @@ describe('select rows', () => {
     },
   );
 
+  it('names each option by the label the server gave it, in the order it gave them', async () => {
+    const { container } = mount([
+      group([
+        {
+          kind: 'select',
+          value: 'off',
+          options: ['off', 'chapters', 'fingerprint'],
+          optionLabels: ['Off', 'Chapters', 'Fingerprint'],
+        },
+      ]),
+    ]);
+    await waitFor(() => expect(container.textContent).toContain('Row 0'));
+
+    press(screen.getByRole('combobox'));
+
+    expect(screen.getAllByRole('option').map((row) => row.textContent)).toEqual([
+      'Off',
+      'Chapters',
+      'Fingerprint',
+    ]);
+  });
+
+  const percents = group([
+    { kind: 'select', value: '5', options: ['0', '5'], optionLabels: ['0%', '5%'] },
+  ]);
+
+  it('shows the chosen option by its label', async () => {
+    const { container } = mount([percents]);
+
+    await waitFor(() => expect(container.textContent).toContain('Row 0'));
+
+    expect(screen.getByRole('combobox').textContent).toContain('5%');
+  });
+
+  it('saves the value a labelled option stands for', async () => {
+    const { container, admin } = mount([percents]);
+    await waitFor(() => expect(container.textContent).toContain('Row 0'));
+
+    press(screen.getByRole('combobox'));
+    fireEvent.click(screen.getByRole('option', { name: '0%' }));
+
+    await waitFor(() => expect(admin.updateSettings).toHaveBeenCalledWith({ k0: '0' }));
+  });
+
+  it('keeps a stored value the labelled list no longer offers under its own name', async () => {
+    const { container } = mount([
+      group([{ kind: 'select', value: 'amf', options: ['Auto'], optionLabels: ['Automatic'] }]),
+    ]);
+    await waitFor(() => expect(container.textContent).toContain('Row 0'));
+
+    press(screen.getByRole('combobox'));
+
+    expect(screen.getAllByRole('option').map((row) => row.textContent)).toEqual([
+      'amf',
+      'Automatic',
+    ]);
+  });
+
   it('shows the chosen region by its name', async () => {
     const { container } = mount([
       group([{ kind: 'select', value: 'CA-QC', options: ['Auto', 'CA-QC'], names: 'region' }]),

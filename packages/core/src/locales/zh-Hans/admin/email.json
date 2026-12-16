@@ -1,7 +1,10 @@
 {
   "admin.email": "电子邮件",
   "admin.emailDelivery": "发送方式",
-  "admin.emailDeliveryHint": "manual：由你自行复制链接。smtp：你自己的邮件服务器，在下方配置。relay：kroma.tv 中继，你在中继上授权此服务器后，由它代为发送此服务器的邮件。",
+  "admin.emailDeliveryHint": "手动：由你自行复制链接。SMTP 服务器：你自己的邮件服务器，在下方配置。kroma.tv 中继：你在中继上授权此服务器后，由它代为发送此服务器的邮件。",
+  "admin.emailDeliveryManual": "手动",
+  "admin.emailDeliveryRelay": "kroma.tv 中继",
+  "admin.emailDeliverySmtp": "SMTP 服务器",
   "admin.emailDesc": "重置链接和验证链接如何送达用户。一次性验证码绝不会通过电子邮件发送：请亲自告诉用户。",
   "admin.emailUnverified": "未验证",
   "admin.emailVerified": "已验证",

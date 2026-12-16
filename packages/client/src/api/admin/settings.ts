@@ -15,6 +15,7 @@ export const SettingRow = z.object({
   desc: z.string().nullish(),
   kind: z.string(),
   options: z.array(z.string()).default([]),
+  optionLabels: z.array(z.string()).optional().catch(undefined),
   value: z.unknown(),
   applied: z.boolean(),
   configured: z.boolean().nullish(),
