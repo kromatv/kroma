@@ -19,7 +19,9 @@ function toCard(client: KromaClient, t: Translate, item: MediaItem): UpNextItem 
     // The runtime belongs to this line and to nothing else: the card used to
     // print it again in a chip of its own.
     subtitle: isEp
-      ? `S${item.season} E${item.episode} · ${formatRuntime(t, item.durationMs)}`
+      ? [`S${item.season} E${item.episode}`, formatRuntime(t, item.durationMs)]
+          .filter(Boolean)
+          .join(' · ')
       : metaLine(t, item),
     posterUrl:
       client.media.artwork.backdropFor(item, UP_NEXT_ART_W) ??
