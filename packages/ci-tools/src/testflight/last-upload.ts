@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { githubGet } from '../changed-files';
-import type { Repo } from '../event';
+import { githubGet } from '../github/changed-files';
+import type { Repo } from '../github/event';
 
 const UPLOAD_STEP = 'Upload to TestFlight';
 const RUNS_LOOKED_AT = 60;

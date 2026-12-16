@@ -46,7 +46,7 @@ describe('isTestFile', () => {
 
   it('leaves production code alone, even when its name mentions a test', () => {
     expect(isTestFile('packages/core/src/hevc.ts')).toBe(false);
-    expect(isTestFile('packages/ci-tools/src/test.ts')).toBe(false);
+    expect(isTestFile('packages/ci-tools/src/checks/test.ts')).toBe(false);
     expect(isTestFile('server/crates/kroma-engine/src/latest.rs')).toBe(false);
     expect(isTestFile('server/crates/kroma-module-host/src/testing.rs')).toBe(false);
   });

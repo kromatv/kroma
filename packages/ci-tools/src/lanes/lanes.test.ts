@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+import { forPush, LANE_NAMES, matchLanes } from './lanes';
+
+const only = (...on: string[]) =>
+  Object.fromEntries(LANE_NAMES.map((name) => [name, on.includes(name)]));
+
+describe('matchLanes', () => {
+  it('puts a docs-only change in no lane at all', () => {
+    expect(matchLanes(['README.md', 'docs/tv-pairing.md', '.claude/CLAUDE.md'])).toEqual(only());
+  });
+
+  it('rebuilds the Synology package for a release note, which the server embeds', () => {
+    expect(matchLanes(['releases/0.1.39/en.md'])).toEqual(only('synology'));
+  });
+
+  it('puts a server change in the rust and synology lanes only', () => {
+    expect(matchLanes(['server/src/main.rs'])).toEqual(only('code', 'rust', 'synology'));
+  });
+
+  it('puts a module server change in rust and synology, and its ui in the fleet too', () => {
+    expect(matchLanes(['modules/tv.kroma.vpn/server/src/lib.rs'])).toEqual(
+      only('code', 'rust', 'synology'),
+    );
+    expect(matchLanes(['modules/tv.kroma.vpn/ui/src/module.ts'])).toEqual(
+      only('code', 'fleet', 'rust', 'synology'),
+    );
+  });
+
+  it('keeps the Android compile for the native TV project alone', () => {
+    expect(matchLanes(['packages/tv/src/features/home.tsx'])).toEqual(
+      only('code', 'fleet', 'desktop', 'synology'),
+    );
+    expect(matchLanes(['clients/tv-native/modules/launcher/android/Row.kt'])).toEqual(
+      only('code', 'fleet', 'android'),
+    );
+  });
+
+  it('compiles the native TV app when a native module it links changes', () => {
+    expect(matchLanes(['packages/lan-reach/android/src/PinnedRequest.kt']).android).toBe(true);
+    expect(matchLanes(['packages/lan-beacon/android/src/Beacon.kt']).android).toBe(true);
+    expect(matchLanes(['packages/lan-reach/README.md']).android).toBe(false);
+  });
+
+  it('runs the wasm host on every system only when the host or what it is built with changes', () => {
+    expect(matchLanes(['server/crates/kroma-wasm-host/src/lib.rs'])).toEqual(
+      only('code', 'rust', 'synology', 'wasmhost'),
+    );
+    expect(matchLanes(['server/Cargo.lock'])).toEqual(only('code', 'rust', 'synology', 'wasmhost'));
+    expect(matchLanes(['server/crates/kroma-engine/src/lib.rs']).wasmhost).toBe(false);
+  });
+
+  it('opens every lane for a lockfile change', () => {
+    expect(matchLanes(['bun.lock'])).toEqual(
+      only('code', 'fleet', 'android', 'desktop', 'synology', 'site', 'sdk'),
+    );
+  });
+
+  it('puts the published SDK packages and the crates they vendor in the sdk lane', () => {
+    expect(matchLanes(['packages/cli/src/cli.ts'])).toEqual(
+      only('code', 'fleet', 'rust', 'synology', 'sdk'),
+    );
+    expect(matchLanes(['server/crates/kroma-module-host/src/lib.rs'])).toEqual(
+      only('code', 'rust', 'synology', 'sdk'),
+    );
+    expect(matchLanes(['server/crates/kroma-engine/src/lib.rs'])).toEqual(
+      only('code', 'rust', 'synology'),
+    );
+  });
+
+  it('opens every lane when the pipeline itself changes or the files cannot be listed', () => {
+    const all = only(...LANE_NAMES);
+
+    expect(matchLanes(['.github/workflows/ci.yml'])).toEqual(all);
+    expect(matchLanes(['packages/ci-tools/src/lanes/lanes.ts'])).toEqual(all);
+    expect(matchLanes('all')).toEqual(all);
+  });
+
+  it('checks a release workflow or its scripts as code, and builds nothing for it', () => {
+    expect(
+      matchLanes(['.github/workflows/release-notes.yml', '.github/scripts/draft-release-notes.sh']),
+    ).toEqual(only('code'));
+    expect(matchLanes(['.github/workflows/synology.yml'])).toEqual(only('code', 'synology'));
+  });
+
+  it('puts the site in its own lane', () => {
+    expect(matchLanes(['apps/www/src/routes/download.tsx'])).toEqual(only('code', 'fleet', 'site'));
+  });
+
+  it('builds the site for a setup guide, the one prose it renders', () => {
+    expect(matchLanes(['docs/setup/docker.md'])).toEqual(only('site'));
+    expect(matchLanes(['apps/www/content/docs/docker.fr.md'])).toEqual(only('site'));
+    expect(matchLanes(['docs/writing-docs.md'])).toEqual(only());
+  });
+
+  it('puts a spec chapter in the spec lane, where no other prose goes', () => {
+    expect(matchLanes(['docs/spec/accounts/notifications.md'])).toEqual(only('spec'));
+    expect(matchLanes(['docs/spec/requirements.json'])).toEqual(only('spec'));
+    expect(matchLanes(['docs/rfcs/441-notification-subjects.md'])).toEqual(only());
+  });
+
+  it('builds nothing for prose that lives inside a code tree', () => {
+    expect(matchLanes(['modules/README.md'])).toEqual(only());
+    expect(matchLanes(['server/README.md'])).toEqual(only());
+    expect(matchLanes(['packages/ui/src/components/README.md'])).toEqual(only());
+  });
+});
+
+describe('forPush', () => {
+  it('leaves the client builds and the SDK package to Build & Release', () => {
+    expect(forPush(matchLanes(['bun.lock']))).toEqual(
+      only('code', 'android', 'desktop', 'synology', 'site'),
+    );
+  });
+
+  it('keeps every other lane a change opens', () => {
+    expect(forPush(matchLanes(['server/src/main.rs']))).toEqual(only('code', 'rust', 'synology'));
+  });
+});

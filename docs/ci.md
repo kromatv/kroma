@@ -62,7 +62,7 @@ target that broke. The requirement index is a step of `required`, and the
 Rust coverage is merged by the scan that reads it.
 
 `lanes` lists the changed files through the GitHub API (pull request files, or
-the push's compare) and matches them against `packages/ci-tools/src/lanes.ts`.
+the push's compare) and matches them against `packages/ci-tools/src/lanes/lanes.ts`.
 A change to `.github/workflows/ci.yml` or `packages/ci-tools` opens every lane;
 so does a push with no parent or a manual run. A GitHub that answers 5xx or 429
 is asked again, four times in all, and a change that still cannot be listed
