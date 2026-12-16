@@ -50,8 +50,8 @@ export interface WebStyle {
     'flex' | 'none' | 'block' | 'inline' | 'inline-flex' | 'grid' | 'contents'
   >;
   position?: Wide<'position', 'absolute' | 'relative' | 'static' | 'fixed' | 'sticky'>;
-  overflowX?: 'visible' | 'hidden' | 'scroll' | 'auto';
-  overflowY?: 'visible' | 'hidden' | 'scroll' | 'auto';
+  overflowX?: 'visible' | 'hidden' | 'clip' | 'scroll' | 'auto';
+  overflowY?: 'visible' | 'hidden' | 'clip' | 'scroll' | 'auto';
   inset?: Wide<'inset'>;
   width?: Wide<'width'>;
   height?: Wide<'height'>;
