@@ -13,8 +13,8 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./story": "./src/story.ts",
-    "./tanstack": "./src/tanstack.ts"
+    "./story": "./src/story/story.ts",
+    "./tanstack": "./src/router/tanstack.ts"
   },
   "scripts": {
     "typecheck": "bun check",

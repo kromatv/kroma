@@ -604,7 +604,7 @@ the tab, any other tag is ignored). And the file itself is the code sample, read
 text by the bundler, so the sample cannot drift from the example the way a
 hand-copied template literal did. Reading a file as text is a Vite primitive
 (`?raw`) that Metro has no answer for, so on Apple TV and Android TV a demo renders
-with no code panel rather than a stale one. See `packages/workbench/src/demos.ts`.
+with no code panel rather than a stale one. See `packages/workbench/src/discovery/demos.ts`.
 
 **Writing the prose.** The document IS the story file, which is why it is MDX:
 everything markdown and GFM have, plus live components in the middle of a sentence,

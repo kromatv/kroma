@@ -447,7 +447,7 @@
       }
     },
     {
-      "files": ["packages/workbench/src/demos.ts"],
+      "files": ["packages/workbench/src/discovery/demos.ts"],
       "rules": {
         "sonarjs/todo-tag": "off"
       }

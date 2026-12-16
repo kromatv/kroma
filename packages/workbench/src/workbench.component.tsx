@@ -13,21 +13,21 @@ import {
 } from '@kromatv/ui/kit';
 import { type ReactNode, useMemo, useState } from 'react';
 import { RULE } from './chrome';
-import { CommandPalette } from './command';
-import { type Registry, storyEntries, useStory } from './entry';
+import { CommandPalette } from './command/command';
+import { type Registry, storyEntries, useStory } from './discovery/entry';
 import { DOCK_COLLAPSED, MIN_CANVAS, REGION_MIN, useLayout } from './layout';
-import type { Page } from './page';
-import { PageView } from './page-view.component';
-import { Panel } from './panel.component';
-import { usePlay } from './play';
-import { pathRouter, type View, type WorkbenchRouter } from './router';
-import { shotStage } from './shot';
-import { Sidebar } from './sidebar.component';
-import { controlsRole } from './story';
-import { StoryPending } from './story-pending.component';
-import { playFor, renderBody, StoryCanvas, useStageView } from './story-view';
-import type { ToolbarLens } from './toolbar.component';
-import { IconTool } from './toolbar-menu.component';
+import type { Page } from './page/page';
+import { PageView } from './page/page-view.component';
+import { Panel } from './panel/panel.component';
+import { usePlay } from './play/play';
+import { pathRouter, type View, type WorkbenchRouter } from './router/router';
+import { shotStage } from './canvas/shot';
+import { Sidebar } from './sidebar/sidebar.component';
+import { controlsRole } from './story/story';
+import { StoryPending } from './canvas/story-pending.component';
+import { playFor, renderBody, StoryCanvas, useStageView } from './canvas/story-view';
+import type { ToolbarLens } from './toolbar/toolbar.component';
+import { IconTool } from './toolbar/toolbar-menu.component';
 
 interface WorkbenchProps {
   /** Compiled stories, or the index `indexVite` builds - the shell reads the
