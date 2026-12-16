@@ -1,37 +1,31 @@
 // Movie / episode detail: cinematic hero, Netflix-style action block, genre
 // chips, cast and similar rails.
 
+import type { KromaClient } from '@kromatv/client';
 import { ItemId, type MediaItem } from '@kromatv/client/media';
-import {
-  ageRatingOf,
-  episodeTag,
-  formatRuntime,
-  qualityBadge,
-  resumeSeconds,
-  sizedImageUrl,
-} from '@kromatv/core';
+import { ageRatingOf, episodeTag, qualityBadge, resumeSeconds, sizedImageUrl } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import { formatTimecode } from '@kromatv/ui/intl';
-import { AgeRating, Box, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { MediaRail, movieCard } from '#mobile/components/cards';
-import {
-  CastRail,
-  DetailActions,
-  DetailHero,
-  GenreChips,
-  MetaBadge,
-} from '#mobile/components/detail.component';
+import { CastRail, DetailActions, GenreChips } from '#mobile/components/detail.component';
+import { DetailHero } from '#mobile/components/detail-hero.component';
+import { HeroMeta } from '#mobile/components/hero-meta.component';
 import { ErrorView, ExpandableText, Loading, SectionTitle } from '#mobile/components/ui';
+import { heroRuntime } from '#mobile/lib/hero-meta';
+import { heroArtWidth } from '#mobile/lib/hero-height';
 import { useT } from '#mobile/lib/i18n';
 import { SplitColumns, useGutters } from '#mobile/lib/layout';
 import { routeParam } from '#mobile/lib/nav';
 import { usePlay } from '#mobile/lib/play.hook';
 import { useClient } from '#mobile/lib/session';
-import { posterWidth, spacing, type } from '#mobile/lib/theme';
+import { posterWidth, spacing } from '#mobile/lib/theme';
+
+const LOGO_W = 720;
 
 function episodeContext(media: MediaItem): string | undefined {
   if (media.kind !== 'episode' || !media.showTitle) {
@@ -52,26 +46,35 @@ function playLabel(t: Translate, device: string | undefined, resumeSec: number):
   return t('player.play');
 }
 
+function itemBackdrop(
+  client: KromaClient,
+  media: MediaItem,
+  frame: Readonly<{ width: number; height: number }>,
+): string | null {
+  const { artwork } = client.media;
+  return sizedImageUrl(artwork.backdropFor(media) ?? artwork.posterFor(media), heroArtWidth(frame));
+}
+
+function titleLogo(client: KromaClient, media: MediaItem): string | null {
+  return media.kind === 'episode'
+    ? null
+    : client.media.artwork.resolve(media.metadata?.logoUrl, LOGO_W);
+}
+
 function reportPath(media: MediaItem, title: string): string {
   const kind = media.kind === 'episode' ? 'episode' : 'movie';
   return `/report/${media.id}?kind=${kind}&title=${encodeURIComponent(title)}`;
 }
 
 function ItemMeta({ media }: Readonly<{ media: MediaItem }>) {
-  const s = useStyles(sDefinition);
-
   const t = useT();
-  const runtime = formatRuntime(t, media.durationMs);
-  const badge = qualityBadge(media);
-  const rating = media.metadata?.rating;
   return (
-    <>
-      {media.year ? <Text style={s.metaText}>{media.year}</Text> : null}
-      {runtime ? <Text style={s.metaText}>{runtime}</Text> : null}
-      {badge ? <MetaBadge>{badge}</MetaBadge> : null}
-      {rating ? <Text style={s.rating}>★ {rating.toFixed(1)}</Text> : null}
-      <AgeRating rating={ageRatingOf(media.metadata)} />
-    </>
+    <HeroMeta
+      facts={[media.year, heroRuntime(t, media.durationMs, media.metadata?.runtime)]}
+      rating={media.metadata?.rating}
+      ageRating={ageRatingOf(media.metadata)}
+      badge={qualityBadge(media)}
+    />
   );
 }
 
@@ -87,7 +90,7 @@ function ItemDetail({ id }: Readonly<{ id: ItemId }>) {
   const client = useClient();
   const router = useRouter();
   const { play, device } = usePlay();
-  const { width } = useWindowDimensions();
+  const frame = useWindowDimensions();
   const gutters = useGutters();
   const queryClient = useQueryClient();
   const scrollY = useSharedValue(0);
@@ -122,13 +125,10 @@ function ItemDetail({ id }: Readonly<{ id: ItemId }>) {
   }
 
   const media = item.data;
-  const backdrop = sizedImageUrl(
-    client.media.artwork.backdropFor(media) ?? client.media.artwork.posterFor(media),
-    Math.min(1280, width),
-  );
+  const backdrop = itemBackdrop(client, media, frame);
   const title = media.metadata?.title ?? media.title;
   const resumeSec = resumeSeconds(progress.data, media.durationMs);
-  const cardW = posterWidth(width);
+  const cardW = posterWidth(frame.width);
   const cast = media.metadata?.cast ?? [];
 
   return (
@@ -143,6 +143,7 @@ function ItemDetail({ id }: Readonly<{ id: ItemId }>) {
         art={backdrop}
         seed={media.id}
         title={title}
+        logo={titleLogo(client, media)}
         context={episodeContext(media)}
         meta={<ItemMeta media={media} />}
       />
@@ -190,6 +191,4 @@ function ItemDetail({ id }: Readonly<{ id: ItemId }>) {
 const sDefinition = styles({
   screen: { flex: true, bg: 'bg' },
   body: { gap: spacing.lg, pt: spacing.md },
-  metaText: { ...type.caption, color: 'text', fontWeight: '600' },
-  rating: { ...type.caption, color: 'accentText', fontWeight: '700' },
 });
