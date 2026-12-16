@@ -15,7 +15,7 @@ The app needs a Mac with Apple silicon (M1 and later). To check your Mac, open
 the Apple menu and select **About This Mac**. A **Chip** line means Apple
 silicon. A **Processor** line means an Intel Mac.
 
-KROMA no longer makes an app for Intel Macs. Version 0.1.40 is the last one.
+KROMA no longer makes an app for Intel Macs. Version 0.1.39 is the last one.
 If it is already on your Intel Mac, you can keep using it, but it does not
 update any more. On any Intel Mac, you can use KROMA in Safari or another web
 browser instead: see [Web browser](#web-browser).

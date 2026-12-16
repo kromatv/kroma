@@ -121,7 +121,7 @@ Homebrew installed on the runner, built for the runner's macOS, so the dmg
 needs macOS 15 in practice. It does not declare it: `LSMinimumSystemVersion`
 stays tauri's default.
 
-There is no Intel dmg after 0.1.40. Homebrew no longer builds bottles for Intel
+There is no Intel dmg after 0.1.39. Homebrew no longer builds bottles for Intel
 macOS, so `brew install mpv` on `macos-15-intel` compiled mpv's whole tree from
 source and ran past the job's 60-minute limit.
 

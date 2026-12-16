@@ -17,7 +17,7 @@ L'application nécessite un Mac à puce Apple (M1 et modèles plus récents). Po
 vérifier, ouvrez le menu Pomme et sélectionnez **À propos de ce Mac**. Une ligne
 **Puce** indique une puce Apple. Une ligne **Processeur** indique un Mac Intel.
 
-KROMA ne propose plus d'application pour les Mac Intel. La version 0.1.40 est
+KROMA ne propose plus d'application pour les Mac Intel. La version 0.1.39 est
 la dernière. Si elle est déjà installée sur votre Mac Intel, vous pouvez
 continuer à l'utiliser, mais elle ne se met plus à jour. Sur un Mac Intel, vous
 pouvez aussi utiliser KROMA dans Safari ou un autre navigateur web : voir
