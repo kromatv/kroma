@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createTranslator } from '../i18n/i18n';
-import { seasonLabel, seasonTitle } from './season-title';
+import { seasonCaption, seasonLabel, seasonTitle } from './season-title';
 
 const fr = createTranslator('fr');
 
@@ -29,5 +29,19 @@ describe('seasonLabel', () => {
     const line = seasonLabel(fr, { number: 3 });
 
     expect(line).toBe('Saison 3');
+  });
+});
+
+describe('seasonCaption', () => {
+  it('sets the number and the episode count under a season named on its own', () => {
+    const caption = seasonCaption(fr, { number: 1, name: "Livre 1 - L'eau" }, 20);
+
+    expect(caption).toEqual({ title: "Livre 1 - L'eau", overline: 'Saison 1 · 20 épisodes' });
+  });
+
+  it('sets the episode count alone under a season its number names', () => {
+    const caption = seasonCaption(fr, { number: 2 }, 1);
+
+    expect(caption).toEqual({ title: 'Saison 2', overline: '1 épisode' });
   });
 });

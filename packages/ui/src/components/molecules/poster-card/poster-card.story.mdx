@@ -17,6 +17,7 @@ export const story = defineStory({
     progress: 0,
     watched: false,
     selected: false,
+    caption: 'over',
     width: 170,
     artwork: true,
   },
@@ -61,7 +62,7 @@ The portrait poster of the library grids. Same focus model as the landscape thum
 </Scene>
 
 <Scene name="A season row">
-  A show's seasons, one tile each, with the season on screen picked. The ring marks it, and it is announced as selected.
+  A show's seasons, one tile each, with the season on screen picked. The ring marks it, and it is announced as selected. Season posters are often lettered with their own name, so the words sit under the art rather than over it.
 
   {story.take(({ progress, artwork, ...props }) => (
     <Box row gap={20}>
@@ -69,7 +70,8 @@ The portrait poster of the library grids. Same focus model as the landscape thum
         <PosterCard
           key={number}
           {...props}
-          overline={undefined}
+          caption="under"
+          overline={`${number * 8} episodes`}
           title={`Season ${number}`}
           art={artwork ? posterArt(number) : null}
           tint={TINT}
