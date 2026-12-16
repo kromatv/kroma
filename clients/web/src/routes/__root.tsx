@@ -1,4 +1,4 @@
-import { type AppPlatform, AppPlatformProvider } from '@kromatv/app';
+import { type AppPlatform, AppPlatformContext } from '@kromatv/app';
 import appCss from '@kromatv/ui/css?url';
 import { ConfirmHost, classes, KitProvider, styles, Toaster, useStyles } from '@kromatv/ui/kit';
 import bricolageLatin from '@kromatv/ui/src/assets/fonts/bricolage-grotesque-latin.woff2?url';
@@ -126,9 +126,9 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
                                 <CommandMenuProvider load={loadCommandMenu}>
                                   <NavActionsProvider actions={NAV_ACTIONS}>
                                     <BootScreen>
-                                      <AppPlatformProvider platform={APP_PLATFORM}>
+                                      <AppPlatformContext value={APP_PLATFORM}>
                                         <CompatGate>{children}</CompatGate>
-                                      </AppPlatformProvider>
+                                      </AppPlatformContext>
                                     </BootScreen>
                                   </NavActionsProvider>
                                 </CommandMenuProvider>

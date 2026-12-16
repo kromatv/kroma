@@ -1,5 +1,5 @@
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
-import { AppPlatformProvider } from '@kromatv/app';
+import { AppPlatformContext } from '@kromatv/app';
 import { lanBeacon } from '@kromatv/lan-beacon';
 import { CastProvider, I18nProvider as KitI18nProvider, useDirectConnection } from '@kromatv/ui';
 import { expoImageBackend } from '@kromatv/ui/expo-image';
@@ -196,7 +196,8 @@ function RootShell() {
 }
 
 function MobileAppPlatform({ children }: Readonly<{ children: ReactNode }>) {
-  return <AppPlatformProvider platform={useMobileAppPlatform()}>{children}</AppPlatformProvider>;
+  const platform = useMobileAppPlatform();
+  return <AppPlatformContext value={platform}>{children}</AppPlatformContext>;
 }
 
 const sDefinition = styles({ root: { flex: true, bg: 'bg' } });

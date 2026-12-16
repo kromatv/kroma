@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { AppPlatformProvider } from '@kromatv/app';
+import { AppPlatformContext } from '@kromatv/app';
 import type { SignInMethod } from '@kromatv/client/accounts';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
@@ -43,7 +43,7 @@ function choices({ methods, typing = true, inert = false, onProvider }: Shown) {
   inputHost.render(
     <KitProvider config={KEYBOARD}>
       <I18nProvider locale="en">
-        <AppPlatformProvider platform={NO_SERVER}>
+        <AppPlatformContext value={NO_SERVER}>
           <CredentialsChoices
             methods={{ methods }}
             typing={typing}
@@ -52,7 +52,7 @@ function choices({ methods, typing = true, inert = false, onProvider }: Shown) {
             inert={inert}
             {...(onProvider ? { onProvider } : null)}
           />
-        </AppPlatformProvider>
+        </AppPlatformContext>
       </I18nProvider>
     </KitProvider>,
   );

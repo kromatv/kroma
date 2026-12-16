@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useContext } from 'react';
+import { createContext, useContext } from 'react';
 
 /** What only the shell mounting the app knows. `imageUrl` turns a path the
  *  server names an image by into the address to load it from, and gives null
@@ -9,21 +9,14 @@ export interface AppPlatform {
 }
 
 function unmounted(): never {
-  throw new Error('An app screen must be rendered within <AppPlatformProvider>');
+  throw new Error('An app screen must be rendered within <AppPlatformContext>');
 }
 
-const AppPlatformContext = createContext<AppPlatform>({ imageUrl: unmounted });
+/** Hands the shell's platform to every screen under it. A shell renders one
+ *  near its root, with its `AppPlatform` as the value. */
+export const AppPlatformContext = createContext<AppPlatform>({ imageUrl: unmounted });
 
-/** Hands the shell's platform to every screen under it. A shell mounts one
- *  near its root. */
-export function AppPlatformProvider({
-  platform,
-  children,
-}: Readonly<{ platform: AppPlatform; children?: ReactNode }>) {
-  return <AppPlatformContext value={platform}>{children}</AppPlatformContext>;
-}
-
-/** The shell's platform. Outside an `AppPlatformProvider`, asking it for
+/** The shell's platform. Outside an `AppPlatformContext`, asking it for
  *  anything throws. */
 export function useAppPlatform(): AppPlatform {
   return useContext(AppPlatformContext);

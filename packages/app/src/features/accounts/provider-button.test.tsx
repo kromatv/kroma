@@ -10,7 +10,7 @@ import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type AppPlatform, AppPlatformProvider } from '#app/shared/platform/app-platform';
+import { type AppPlatform, AppPlatformContext } from '#app/shared/platform/app-platform';
 import { ProviderButton } from './provider-button.component';
 
 const SERVER: AppPlatform = { imageUrl: (path) => `https://kroma.test${path}` };
@@ -48,9 +48,9 @@ function show({ method = {}, ground = 'dark', platform = SERVER, ...press }: Sho
   const { container } = input.render(
     onScreen(
       <KitProvider config={{ ground }}>
-        <AppPlatformProvider platform={platform}>
+        <AppPlatformContext value={platform}>
           <ProviderButton provider={provider(method)} onPress={press.onPress ?? still} {...press} />
-        </AppPlatformProvider>
+        </AppPlatformContext>
       </KitProvider>,
     ),
   );
