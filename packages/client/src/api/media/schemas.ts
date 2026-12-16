@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CastMember, Metadata } from './credits';
 import { ItemId, LibraryId, MediaFileId, ShowId } from './ids';
+import { Prose } from './prose';
 import { AudioAnalysis, Edition, Marker, MediaFile, Tracks, VideoTrack } from './tracks';
 
 export const MediaKind = z.enum(['movie', 'episode', 'video']);
@@ -17,7 +18,7 @@ export const MatchCandidate = z.object({
   originalTitle: z.string().nullish(),
   year: z.number().nullish(),
   posterUrl: z.string().nullish(),
-  overview: z.string().nullish(),
+  overview: Prose.nullish(),
   rating: z.number().nullish(),
   score: z.number(),
   current: z.boolean(),
@@ -183,7 +184,7 @@ export type MediaCard = z.infer<typeof MediaCard>;
 export const ListedEpisode = z.object({
   episode: z.number(),
   title: z.string().nullish(),
-  overview: z.string().nullish(),
+  overview: Prose.nullish(),
   airDate: z.string().nullish(),
   stillUrl: z.string().nullish(),
 });
@@ -195,7 +196,7 @@ export type ListedEpisode = z.infer<typeof ListedEpisode>;
 export const Season = z.object({
   number: z.number(),
   name: z.string().nullish(),
-  overview: z.string().nullish(),
+  overview: Prose.nullish(),
   episodes: z.array(MediaItem),
   posterUrl: z.string().nullish(),
   cast: z.array(CastMember).nullish(),

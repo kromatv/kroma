@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AgeRating, CastMember, CrewMember } from '../media';
+import { AgeRating, CastMember, CrewMember, Prose } from '../media';
 import { RequestId, RequestKind, RequestStatus } from '../requests';
 
 /** TMDB namespace filter for a discovery search. */
@@ -22,7 +22,7 @@ export const DiscoverEntry = z.object({
   year: z.number().nullable(),
   posterUrl: z.string().nullable(),
   backdropUrl: z.string().nullable(),
-  overview: z.string().nullable(),
+  overview: Prose.nullable(),
   rating: z.number().nullable(),
   inLibrary: z.boolean(),
   localId: z.string().nullable(),
@@ -47,7 +47,7 @@ export type DiscoverSeason = z.infer<typeof DiscoverSeason>;
 /** `GET /api/discover/{movie,tv}/:tmdbId`. */
 export const DiscoverDetail = DiscoverEntry.extend({
   originalTitle: z.string().nullable().default(null),
-  tagline: z.string().nullable(),
+  tagline: Prose.nullable(),
   genres: z.array(z.string()),
   tmdbGenreIds: z.array(z.number()).nullish(),
   runtimeMin: z.number().nullable(),
@@ -66,7 +66,7 @@ export const DiscoverEpisode = z
   .object({
     episode: z.number().int().nonnegative(),
     name: z.string().nullish(),
-    overview: z.string().nullish(),
+    overview: Prose.nullish(),
     stillUrl: z.string().nullable(),
     airDate: z.string().nullable(),
     runtimeMin: z.number().nullish(),

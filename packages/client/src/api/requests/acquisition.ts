@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ItemId, VideoTrack } from '../media';
+import { ItemId, Prose, VideoTrack } from '../media';
 import { IndexerId, RequestId, WantedId } from './ids';
 import { EpisodeRef, RequestCoverage, RequestKind } from './schemas';
 
@@ -35,7 +35,7 @@ export type LedgerSeason = z.infer<typeof LedgerSeason>;
  * an open request asks for, which monitoring keeps whatever it is told. */
 export const LedgerEpisode = EpisodeRef.extend({
   name: z.string().nullable(),
-  overview: z.string().nullable(),
+  overview: Prose.nullable(),
   airDate: z.string().nullable(),
   stillUrl: z.string().nullable(),
   rating: z.number().nullable(),
@@ -61,7 +61,7 @@ export const RequestLedgerView = z.object({
   coverage: RequestCoverage,
   posterUrl: z.string().nullable(),
   backdropUrl: z.string().nullable(),
-  overview: z.string().nullable(),
+  overview: Prose.nullable(),
   seasons: z.array(LedgerSeason),
   localId: z.string().nullable(),
   onDisk: z.boolean(),

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { Prose } from './prose';
 
 const Person = z.object({
   name: z.string(),
@@ -31,8 +32,8 @@ export const Metadata = z.object({
   title: z.string().nullable(),
   originalTitle: z.string().nullish(),
   sortTitle: z.string().nullish(),
-  tagline: z.string().nullish(),
-  overview: z.string().nullable(),
+  tagline: Prose.nullish(),
+  overview: Prose.nullable(),
   releaseDate: z.string().nullish(),
   genres: z.array(z.string()),
   tmdbGenreIds: z.array(z.number()).nullish(),
