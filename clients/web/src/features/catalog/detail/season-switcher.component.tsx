@@ -1,4 +1,4 @@
-import { posterColors, seasonTitle } from '@kromatv/core';
+import { posterColors, seasonCaption } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { classes, PosterCard, ringRoomBlock, styles, useStyles } from '@kromatv/ui/kit';
 
@@ -48,13 +48,11 @@ function SeasonPoster({
   onPick,
 }: Readonly<{ season: TitleSeason; selected: boolean; onPick: OnPick }>) {
   const t = useT();
-  const { title, number } = seasonTitle(t, { number: season.number, name: season.ownName });
-  const episodes = t('content.episodeCount', { count: season.episodeCount });
+  const words = { number: season.number, name: season.ownName };
   return (
     <PosterCard
       width={SEASON_WIDTH}
-      title={title}
-      overline={[number, episodes].filter(Boolean).join(' · ')}
+      {...seasonCaption(t, words, season.episodeCount)}
       caption="under"
       art={season.poster}
       tint={posterColors(String(season.number))}

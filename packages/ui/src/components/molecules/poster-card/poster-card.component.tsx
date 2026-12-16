@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
-import type { ViewStyle } from 'react-native';
 import { type StyleScope, color, sharedStyle, styles, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { typeSpec as textRoles, fontSizes as textSizes } from '#ui/core/tokens';
 import { Box } from '#ui/components/atoms/box';
-import { Focusable } from '#ui/components/atoms/focusable';
+import { Focusable, FocusRing } from '#ui/components/atoms/focusable';
 import { Img } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
 import { WatchedBadge } from '#ui/components/atoms/watched-badge';
@@ -65,7 +64,7 @@ function PosterCard({
   const scope = useStyleScope();
 
   const s = useStyles(sDefinition);
-  const placed = placeCaption(caption, { title, overline }, tintFill(tint, scope));
+  const placed = placeCaption(caption, { title, overline });
 
   return (
     <Focusable
@@ -76,15 +75,23 @@ function PosterCard({
       label={title}
       selected={selected}
       focusScale={1.05}
-      style={[frameOf(width ?? '100%', scope), placed.frame]}
+      style={frameOf(width ?? '100%', scope)}
     >
-      <Box aspect={2 / 3} radius="xl" overflow="hidden" dataSet={FADE_UNIT} style={placed.art}>
-        <Img src={art} fill noCrossFade />
-        {watched ? <WatchedBadge /> : null}
-        {placed.over}
-        <CardProgress value={progress} />
-        {selected ? <Box absolute top={0} start={0} end={0} bottom={0} style={s.ring} /> : null}
-      </Box>
+      <FocusRing asChild>
+        <Box
+          aspect={2 / 3}
+          radius="xl"
+          overflow="hidden"
+          dataSet={FADE_UNIT}
+          style={tintFill(tint, scope)}
+        >
+          <Img src={art} fill noCrossFade />
+          {watched ? <WatchedBadge /> : null}
+          {placed.over}
+          <CardProgress value={progress} />
+          {selected ? <Box absolute top={0} start={0} end={0} bottom={0} style={s.ring} /> : null}
+        </Box>
+      </FocusRing>
       {placed.under}
     </Focusable>
   );
@@ -98,15 +105,13 @@ interface Words {
 interface Placed {
   over: ReactNode;
   under: ReactNode;
-  frame?: ViewStyle;
-  art?: ViewStyle;
 }
 
-function placeCaption(caption: PosterCaption, words: Words, fill: ViewStyle): Placed {
+function placeCaption(caption: PosterCaption, words: Words): Placed {
   if (caption === 'under') {
-    return { over: null, under: <UnderArt {...words} />, art: fill };
+    return { over: null, under: <UnderArt {...words} /> };
   }
-  return { over: <OverArt {...words} />, under: null, frame: fill };
+  return { over: <OverArt {...words} />, under: null };
 }
 
 function OverArt({ title, overline }: Readonly<Words>) {
@@ -127,8 +132,9 @@ function OverArt({ title, overline }: Readonly<Words>) {
 }
 
 function UnderArt({ title, overline }: Readonly<Words>) {
+  const s = useStyles(sDefinition);
   return (
-    <Box pt={10} px={2} gap={2}>
+    <Box style={s.under}>
       <Text variant="label" lines={1}>
         {title}
       </Text>
@@ -147,6 +153,7 @@ const rampDefinition = styles({ band: gradient(BAND) });
 
 const sDefinition = styles({
   ring: { borderWidth: 3, border: 'accent', radius: 'xl' },
+  under: { pt: 10, px: 2, gap: 2 },
   overline: {
     font: 'ui',
     fontWeight: '700',

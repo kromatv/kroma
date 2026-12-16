@@ -8,7 +8,7 @@ import { SeasonRow } from './season-row.component';
 
 const seasons = [
   Season.parse({ number: 1, episodes: [], posterUrl: '/api/images/beside-s1.webp' }),
-  Season.parse({ number: 2, episodes: [] }),
+  Season.parse({ number: 2, episodes: [], missing: [{ episode: 1 }, { episode: 2 }] }),
   Season.parse({ number: 3, name: 'Book Three: Fire', episodes: [] }),
 ];
 
@@ -53,5 +53,12 @@ describe('SeasonRow', () => {
 
     const named = screen.getByRole('button', { name: /Book Three: Fire/ });
     expect(named.textContent).toContain('Season 3');
+  });
+
+  it('counts the episodes a season holds and those it lacks under its name', () => {
+    row();
+
+    const second = screen.getByRole('button', { name: 'Season 2' });
+    expect(second.textContent).toContain('2 episodes');
   });
 });
