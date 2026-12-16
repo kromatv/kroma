@@ -14,7 +14,7 @@ import { SegmentGroup } from '#ui/components/molecules/segment-group';
 
 import { Select } from '#ui/components/organisms/select';
 
-import { CONTROL, type ControlSize } from '#ui/lib/field-shell';
+import { CONTROL, type ControlSize } from '#ui/lib/field/field-shell';
 
 export const LEVELS = [
   { value: 'all', label: 'All' },

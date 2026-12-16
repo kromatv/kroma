@@ -3,7 +3,7 @@ import { cleanup, render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ButtonGroup } from '#ui/components/molecules/button-group';
-import { CONTROL, controlRadius } from '#ui/lib/field-shell';
+import { CONTROL, controlRadius } from '#ui/lib/field/field-shell';
 import { onScreen } from '#ui/testing';
 import { Button } from './button.component';
 

@@ -1,4 +1,4 @@
-import type { DeviceStore } from '#ui/lib/device-store';
+import type { DeviceStore } from '#ui/lib/device/device-store';
 import { type BreakpointRuntime, createBreakpointRuntime } from './breakpoint';
 import type { StyleScope } from './style-scope';
 import { createThemeRuntime, KROMA, KROMA_LIGHT, type Theme, type ThemeRuntime } from './theme';

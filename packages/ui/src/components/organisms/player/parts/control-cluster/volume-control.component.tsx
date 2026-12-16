@@ -20,11 +20,11 @@ import {
 } from '#ui/components/organisms/player/parts/icons.component';
 
 import { useStyles } from '#ui/core/styles';
-import { a11yValue } from '#ui/lib/a11y';
-import { suppressSelection } from '#ui/lib/drag-select';
-import { NO_OUTLINE } from '#ui/lib/field-shell';
-import { GESTURE_SURFACE } from '#ui/lib/gesture-surface';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { a11yValue } from '#ui/lib/a11y/a11y';
+import { suppressSelection } from '#ui/lib/pointer/drag-select';
+import { NO_OUTLINE } from '#ui/lib/field/field-shell';
+import { GESTURE_SURFACE } from '#ui/lib/pointer/gesture-surface';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 
 // The volume pill's wrapper isn't a kit atom (it holds a button AND a slider),
 // so its focus visuals live on the wrapper itself.

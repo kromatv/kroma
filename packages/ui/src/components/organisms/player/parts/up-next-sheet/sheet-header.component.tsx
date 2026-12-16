@@ -5,9 +5,9 @@ import { IconCollapse } from '#ui/components/organisms/player/parts/icons.compon
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { typeSpec as textRoles } from '#ui/core/tokens';
-import { NO_OUTLINE } from '#ui/lib/field-shell';
-import { FocusRegion } from '#ui/lib/focus-scope.component';
-import { usePointerDriving } from '#ui/lib/input-source';
+import { NO_OUTLINE } from '#ui/lib/field/field-shell';
+import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
+import { usePointerDriving } from '#ui/lib/input/input-source';
 
 const sDefinition = styles({
   sheetTitle: { font: 'display', fontSize: textRoles.h2.size, fontWeight: '700' },

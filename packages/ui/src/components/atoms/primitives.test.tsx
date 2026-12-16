@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Field } from '#ui/components/molecules/field';
 import { Dialog } from '#ui/components/organisms/dialog';
 import { typeSpec } from '#ui/core/tokens';
-import { CONTROL } from '#ui/lib/field-shell';
+import { CONTROL } from '#ui/lib/field/field-shell';
 
 import { AVATAR_GRADIENTS, Avatar, gradientFor, initialsOf } from './avatar';
 import { Badge } from './badge';

@@ -1,7 +1,7 @@
 import { createContext, type ReactNode, useContext } from 'react';
 import type { Radius } from '#ui/core/tokens';
-import { useRequiredContext } from '#ui/lib/required-context.hook';
-import type { ResolvedPresentation } from '#ui/lib/surface-presentation.hook';
+import { useRequiredContext } from '#ui/lib/parts/required-context.hook';
+import type { ResolvedPresentation } from '#ui/lib/surface/surface-presentation.hook';
 
 /** What a suggestion reads from the field that offers it. */
 interface SuggestingField {

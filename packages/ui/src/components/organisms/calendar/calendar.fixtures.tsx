@@ -7,7 +7,7 @@ import { Field } from '#ui/components/molecules/field';
 import { styles } from '#ui/core';
 import { useStyleScope } from '#ui/core/style-context';
 import type { Radius } from '#ui/core/tokens/layout';
-import { CONTROL, type ControlSize, controlRadius } from '#ui/lib/field-shell';
+import { CONTROL, type ControlSize, controlRadius } from '#ui/lib/field/field-shell';
 import type { CalendarRange } from './calendar-control.hook';
 import { addDays, monthOf, todayIn, weekdayOf } from './calendar-dates';
 import { Calendar } from './calendar.component';

@@ -3,9 +3,9 @@ import { PanResponder, type StyleProp, type View, type ViewStyle } from 'react-n
 import { Box } from '#ui/components/atoms/box';
 import { Frost } from '#ui/components/atoms/frost';
 import { RING_ROOM } from '#ui/core';
-import { HAND } from '#ui/lib/cursor';
-import { panHandlers } from '#ui/lib/pan-gestures';
-import { sortParts } from '#ui/lib/parts';
+import { HAND } from '#ui/lib/pointer/cursor';
+import { panHandlers } from '#ui/lib/pointer/pan-gestures';
+import { sortParts } from '#ui/lib/parts/parts';
 import {
   type LensRect,
   NavPillContext,

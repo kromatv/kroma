@@ -25,7 +25,7 @@ import {
 import type { PlayerMeter } from '#ui/components/organisms/player/types';
 import { type ColorValue, styles } from '#ui/core';
 import { SERIES_COLORS, typeSpec as textRoles, fontSizes as textSizes } from '#ui/core/tokens';
-import { Circle, Line, Path, Svg } from '#ui/lib/svg.component';
+import { Circle, Line, Path, Svg } from '#ui/lib/host/svg.component';
 
 // Tall enough for a trend to have shape, short enough that two charts and
 // twenty text rows still clear a 1080p frame.

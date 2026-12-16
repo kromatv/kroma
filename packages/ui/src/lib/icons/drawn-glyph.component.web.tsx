@@ -1,5 +1,5 @@
 import { StyleSheet, type ViewStyle } from 'react-native';
-import { classes } from '../classed';
+import { classes } from '../style/classed';
 import type { DrawnGlyphProps } from './drawn-glyph-types';
 import { STROKE_PROP } from './stroke-prop';
 

@@ -1,7 +1,7 @@
 import { deviceStorage } from '@kromatv/client';
 import { Appearance } from 'react-native';
-import type { DeviceStore } from '#ui/lib/device-store';
-import { webDocument } from '#ui/lib/dom';
+import type { DeviceStore } from '#ui/lib/device/device-store';
+import { webDocument } from '#ui/lib/dom/dom';
 import { WEB } from '#ui/lib/platform';
 import type { StyleRuntime } from './style-runtime';
 

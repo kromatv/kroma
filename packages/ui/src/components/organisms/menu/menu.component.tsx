@@ -14,9 +14,9 @@ import {
 import type { View } from 'react-native';
 import { IconButton, type IconButtonProps } from '#ui/components/atoms/icon-button';
 import { useControl } from '#ui/lib/control';
-import { useGroupSlot } from '#ui/lib/group-shape';
-import { directChildren } from '#ui/lib/parts';
-import type { SurfacePresentation } from '#ui/lib/surface-presentation.hook';
+import { useGroupSlot } from '#ui/lib/parts/group-shape';
+import { directChildren } from '#ui/lib/parts/parts';
+import type { SurfacePresentation } from '#ui/lib/surface/surface-presentation.hook';
 import { MenuChoiceKeepers } from './menu-choice';
 import {
   MenuContext,

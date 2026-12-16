@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PlayerNavActions } from '#ui/components/organisms/player/hooks/use-player-nav.hook';
-import type { RemoteKey } from '#ui/lib/remote-keys';
+import type { RemoteKey } from '#ui/lib/keys/remote-keys';
 import { handleMediaKey, TRANSPORT_KEYS } from './nav-keys';
 
 const EVERY_KEY: readonly RemoteKey[] = [

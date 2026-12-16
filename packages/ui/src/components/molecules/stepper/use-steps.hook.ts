@@ -6,7 +6,7 @@ import {
   typed,
   useControl,
 } from '#ui/lib/control';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 
 type Seats = { readonly steps: readonly string[]; readonly disabled: readonly string[] };
 

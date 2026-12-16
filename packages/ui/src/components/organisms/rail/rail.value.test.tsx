@@ -4,7 +4,7 @@ import { cleanup, fireEvent } from '@testing-library/react';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
-import { FocusScope } from '#ui/lib/focus-scope.component';
+import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { createInputTestHost } from '#ui/testing-input';
 import { Rail, type RailOrientation } from './rail.component';
 

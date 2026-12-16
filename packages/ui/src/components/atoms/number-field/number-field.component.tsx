@@ -5,8 +5,8 @@ import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { TextField, type TextFieldProps } from '#ui/components/atoms/text-field';
 import { style, styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { bySize, type ControlSize, useEntryDefaults } from '#ui/lib/field-shell';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { bySize, type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { useTDefault } from '#ui/services/i18n';
 
 interface NumberFieldProps extends Omit<

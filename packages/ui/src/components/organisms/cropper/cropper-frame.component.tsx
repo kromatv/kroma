@@ -4,12 +4,12 @@ import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { activeTheme, color, styles, sv, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { type CropPlacement, type PixelSize, placeImage } from '#ui/lib/crop-geometry';
-import { useCropKeys } from '#ui/lib/crop-keys.hook';
-import { GESTURE_SURFACE } from '#ui/lib/gesture-surface';
-import { Circle, Path, Svg } from '#ui/lib/svg.component';
-import { useImageBackend } from '#ui/lib/image-backend.hook';
-import { useWheelTravel } from '#ui/lib/wheel-pan.hook';
+import { type CropPlacement, type PixelSize, placeImage } from '#ui/lib/crop/crop-geometry';
+import { useCropKeys } from '#ui/lib/crop/crop-keys.hook';
+import { GESTURE_SURFACE } from '#ui/lib/pointer/gesture-surface';
+import { Circle, Path, Svg } from '#ui/lib/host/svg.component';
+import { useImageBackend } from '#ui/lib/image/image-backend.hook';
+import { useWheelTravel } from '#ui/lib/pointer/wheel-pan.hook';
 import { type CropperState, useCropperPart } from './cropper-context.hook';
 import { useCropGestures } from './cropper-gestures.hook';
 

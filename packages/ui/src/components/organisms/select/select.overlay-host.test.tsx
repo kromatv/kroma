@@ -2,7 +2,7 @@
 
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { OverlayHost } from '#ui/lib/overlay-host.component';
+import { OverlayHost } from '#ui/lib/overlay/overlay-host.component';
 import { onScreen, wearsRing } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
 import { Select } from './select.component';

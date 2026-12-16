@@ -19,20 +19,24 @@ import {
 } from './core/style-runtime';
 import { ThemeHost } from './core/theme-host.component';
 import { ControlEngineProvider, useProvidedControlEngine } from './lib/control/control-context';
-import type { DeviceStore } from './lib/device-store';
-import type { ControlSize } from './lib/field-shell';
-import { createFocusServices } from './lib/focus-services';
+import type { DeviceStore } from './lib/device/device-store';
+import type { ControlSize } from './lib/field/field-shell';
+import { createFocusServices } from './lib/focus/focus-services';
 import { createFrostHost } from './lib/gl-frost/host';
-import { FocusServicesProvider, useFocusServicesParent } from './lib/focus-services-context';
-import type { ImageBackend } from './lib/image-backend.hook';
-import { createInputGate, InputGateProvider, useInputGateParent } from './lib/input-gate';
-import { createInputSource, InputSourceProvider, useInputSourceParent } from './lib/input-source';
+import { FocusServicesProvider, useFocusServicesParent } from './lib/focus/focus-services-context';
+import type { ImageBackend } from './lib/image/image-backend.hook';
+import { createInputGate, InputGateProvider, useInputGateParent } from './lib/input/input-gate';
+import {
+  createInputSource,
+  InputSourceProvider,
+  useInputSourceParent,
+} from './lib/input/input-source';
 import { InspectAnchor } from './lib/inspect/inspect-anchor';
 import { KitSettingsContext, useKitSettings } from './lib/kit-settings';
-import { createMenuKeys } from './lib/menu-keys';
-import { createRingLift } from './lib/ring-lift';
-import { createScrollLock } from './lib/scroll-lock';
-import type { SurfacePresentation } from './lib/surface-presentation.hook';
+import { createMenuKeys } from './lib/keys/menu-keys';
+import { createRingLift } from './lib/focus-ring/ring-lift';
+import { createScrollLock } from './lib/overlay/scroll-lock';
+import type { SurfacePresentation } from './lib/surface/surface-presentation.hook';
 
 /**
  * How far the reader sits and what they type with. Every consequence follows

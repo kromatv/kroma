@@ -8,7 +8,7 @@ export default defineRule(
     scope:
       'Named forwardRef imports and re-exports from react, plus forwardRef member access on default or namespace React imports, including aliases and computed string properties.',
     repair:
-      'Accept ref in the component props and render a plain function component. Use React.Ref<T> or ComponentPropsWithRef for the ref type. When memoization requires a stable fresh callback, use useStableCallback from #ui/lib/stable-callback. Update callers and verify ref attachment.',
+      'Accept ref in the component props and render a plain function component. Use React.Ref<T> or ComponentPropsWithRef for the ref type. When memoization requires a stable fresh callback, use useStableCallback from #ui/lib/parts/stable-callback. Update callers and verify ref attachment.',
     exceptions:
       'Unrelated functions named forwardRef and shadowed React bindings are allowed. CommonJS and indirect aliases are not inspected. No automatic fix: changing wrapper signatures and props requires typechecking callers.',
     verification:

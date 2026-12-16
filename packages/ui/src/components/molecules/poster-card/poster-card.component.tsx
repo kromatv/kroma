@@ -7,8 +7,8 @@ import { Img } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
 import { WatchedBadge } from '#ui/components/atoms/watched-badge';
 import { FADE_UNIT, tintFill } from '#ui/components/molecules/media-card';
-import { CardProgress } from '#ui/lib/card-progress.component';
-import { gradient } from '#ui/lib/css';
+import { CardProgress } from '#ui/lib/progress/card-progress.component';
+import { gradient } from '#ui/lib/style/css';
 
 interface PosterCardProps {
   title: string;

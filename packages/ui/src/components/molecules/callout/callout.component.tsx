@@ -9,9 +9,9 @@ import {
   type ControlMetrics,
   type ControlSize,
   useEntryDefaults,
-} from '#ui/lib/field-shell';
-import { partContext } from '#ui/lib/part-context';
-import { sortParts } from '#ui/lib/parts';
+} from '#ui/lib/field/field-shell';
+import { partContext } from '#ui/lib/parts/part-context';
+import { sortParts } from '#ui/lib/parts/parts';
 
 type CalloutTone = 'neutral' | 'accent' | 'success' | 'danger';
 

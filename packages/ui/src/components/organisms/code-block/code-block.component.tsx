@@ -4,8 +4,8 @@ import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { sortParts } from '#ui/lib/parts';
-import { RingScope } from '#ui/lib/ring-scope.component';
+import { sortParts } from '#ui/lib/parts/parts';
+import { RingScope } from '#ui/lib/focus-ring/ring-scope.component';
 import {
   CodeBlockContext,
   type CodeBlockSize,

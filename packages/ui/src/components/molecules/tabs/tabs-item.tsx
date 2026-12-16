@@ -7,10 +7,10 @@ import { Text } from '#ui/components/atoms/text';
 import { sharedStyle, type StyleDecl, svFor, useStyleScope, useSv } from '#ui/core';
 import { nestedRadius } from '#ui/core/tokens';
 import { warnInDevelopment } from '#ui/lib/dev-warning';
-import { bySize, CONTROL, type ControlSize, controlRadius } from '#ui/lib/field-shell';
-import { nameOf } from '#ui/lib/name-of';
-import { partContext } from '#ui/lib/part-context';
-import { MEMBER_INSET } from '#ui/lib/ring-scope';
+import { bySize, CONTROL, type ControlSize, controlRadius } from '#ui/lib/field/field-shell';
+import { nameOf } from '#ui/lib/a11y/name-of';
+import { partContext } from '#ui/lib/parts/part-context';
+import { MEMBER_INSET } from '#ui/lib/focus-ring/ring-scope';
 import { useTabsList, useTabsPart } from './tabs-context';
 
 const tabsVariants = svFor<{

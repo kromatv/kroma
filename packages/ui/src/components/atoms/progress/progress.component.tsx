@@ -3,9 +3,9 @@ import { Animated } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 
 import { motion } from '#ui/core/tokens';
-import { a11yState, a11yValue } from '#ui/lib/a11y';
-import { useLoop } from '#ui/lib/loop.hook';
-import { ProgressFill } from '#ui/lib/progress-motion.component';
+import { a11yState, a11yValue } from '#ui/lib/a11y/a11y';
+import { useLoop } from '#ui/lib/motion/loop.hook';
+import { ProgressFill } from '#ui/lib/progress/progress-motion.component';
 
 interface ProgressProps {
   /** 0..1. Values outside the range are clamped, so a caller can pass a raw

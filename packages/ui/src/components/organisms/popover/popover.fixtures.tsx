@@ -2,8 +2,8 @@ import type { DimensionValue } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { TextField } from '#ui/components/atoms/text-field';
-import type { AnchorAlign, AnchorSide } from '#ui/lib/place-beside';
-import type { SurfacePresentation } from '#ui/lib/surface-presentation.hook';
+import type { AnchorAlign, AnchorSide } from '#ui/lib/popup/place-beside';
+import type { SurfacePresentation } from '#ui/lib/surface/surface-presentation.hook';
 import { Popover } from './popover.component';
 
 function Dimension({

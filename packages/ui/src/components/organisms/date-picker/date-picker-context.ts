@@ -1,5 +1,5 @@
 import type { ControlOf } from '#ui/lib/control';
-import { partContext } from '#ui/lib/part-context';
+import { partContext } from '#ui/lib/parts/part-context';
 import type { datePickerControl } from './date-picker-control';
 
 type DatePickerState = Pick<ControlOf<typeof datePickerControl>, 'value' | 'pick' | 'span'> & {

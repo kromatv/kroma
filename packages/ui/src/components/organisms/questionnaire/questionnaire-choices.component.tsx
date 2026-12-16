@@ -8,8 +8,8 @@ import { TextField } from '#ui/components/atoms/text-field';
 import { ListRow } from '#ui/components/molecules/list-row';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import type { ControlSize } from '#ui/lib/field-shell';
-import { partsOf } from '#ui/lib/parts';
+import type { ControlSize } from '#ui/lib/field/field-shell';
+import { partsOf } from '#ui/lib/parts/parts';
 import {
   ChoicesContext,
   useChoicesPart,

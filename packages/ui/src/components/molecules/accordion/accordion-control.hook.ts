@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { type ChangeDetails, type ControlOf, useControl } from '#ui/lib/control';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { accordionControl, NONE } from './accordion-control';
-import { reportOneOrMany } from '#ui/lib/one-or-many';
+import { reportOneOrMany } from '#ui/lib/parts/one-or-many';
 
 interface AccordionSingleValueProps {
   multiple?: false;

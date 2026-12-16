@@ -6,7 +6,7 @@ import {
   ambientLabel,
 } from '#ui/components/organisms/player/lib/ambient-light';
 import { useStyles } from '#ui/core';
-import { FocusColumn } from '#ui/lib/focus-scope.component';
+import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import { useT } from '#ui/services/i18n';
 import { panel } from './panel-style';
 import { SelectRow } from './select-row.component';

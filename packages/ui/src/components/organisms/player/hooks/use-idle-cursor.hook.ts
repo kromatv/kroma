@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { webDocument } from '#ui/lib/dom';
+import { webDocument } from '#ui/lib/dom/dom';
 
 /** The player root's element id, which the idle-cursor rule hooks onto. */
 export const PLAYER_ROOT_ID = 'kroma-player';

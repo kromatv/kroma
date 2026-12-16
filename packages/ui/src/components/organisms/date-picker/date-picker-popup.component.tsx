@@ -3,8 +3,8 @@ import { Calendar, type CalendarRange } from '#ui/components/organisms/calendar'
 import type { CalendarRootBase } from '#ui/components/organisms/calendar/calendar-props';
 import { calendarWidth } from '#ui/components/organisms/calendar/calendar-width';
 import { Popover } from '#ui/components/organisms/popover';
-import { useEntryDefaults } from '#ui/lib/field-shell';
-import type { AnchorAlign, AnchorSide } from '#ui/lib/place-beside';
+import { useEntryDefaults } from '#ui/lib/field/field-shell';
+import type { AnchorAlign, AnchorSide } from '#ui/lib/popup/place-beside';
 import { useDatePicker } from './date-picker-context';
 
 type CalendarOptions = Pick<

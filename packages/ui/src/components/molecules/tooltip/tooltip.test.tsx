@@ -4,8 +4,8 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
 import { Kbd } from '#ui/components/atoms/kbd';
-import { DirectionRoot } from '#ui/lib/direction-root.component';
-import type { AnchorSide } from '#ui/lib/place-beside';
+import { DirectionRoot } from '#ui/lib/language/direction-root.component';
+import type { AnchorSide } from '#ui/lib/popup/place-beside';
 import { Tooltip } from './tooltip.component';
 
 const SHOW_DELAY_MS = 300;

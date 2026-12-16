@@ -1,11 +1,11 @@
 import { useStyleScope } from '#ui/core/style-context';
-import { useDirection } from '#ui/lib/direction';
-import { type IconProps, resolveIcon } from '#ui/lib/glyph';
+import { useDirection } from '#ui/lib/language/direction';
+import { type IconProps, resolveIcon } from '#ui/lib/icons/glyph';
 import { DrawnGlyph } from '#ui/lib/icons/drawn-glyph.component';
 import { useIconAssets } from '#ui/lib/icons/library';
 import { mirrorsInRtl } from '#ui/lib/icons/mirrored';
 
-export type { IconName, IconProps } from '#ui/lib/glyph';
+export type { IconName, IconProps } from '#ui/lib/icons/glyph';
 
 function Icon(props: Readonly<IconProps>) {
   const scope = useStyleScope();

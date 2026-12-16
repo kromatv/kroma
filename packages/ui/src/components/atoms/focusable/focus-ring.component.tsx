@@ -1,7 +1,7 @@
 import { type ReactNode, useLayoutEffect } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
-import { type FocusRingPart, useFocusRingPart } from '#ui/lib/focus-ring-part';
+import { type FocusRingPart, useFocusRingPart } from '#ui/lib/focus-ring/focus-ring-part';
 import { useFocusRing } from './focusable-paint';
 
 interface FocusRingProps {

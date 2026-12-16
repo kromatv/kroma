@@ -1,6 +1,11 @@
 import type { StyleScope } from '#ui/core';
 import { fontSizes, nestedRadius, type Radius } from '#ui/core/tokens';
-import { CONTROL, type ControlMetrics, type ControlSize, controlRadius } from '#ui/lib/field-shell';
+import {
+  CONTROL,
+  type ControlMetrics,
+  type ControlSize,
+  controlRadius,
+} from '#ui/lib/field/field-shell';
 
 interface EntryMetrics {
   control: ControlMetrics;

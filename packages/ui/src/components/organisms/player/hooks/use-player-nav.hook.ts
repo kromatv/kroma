@@ -8,8 +8,8 @@ import {
   QUIET_KEYS,
 } from '#ui/components/organisms/player/lib/nav-keys';
 import type { PlayerCloseReason } from '#ui/components/organisms/player/types';
-import type { RemoteKey } from '#ui/lib/remote-keys';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import type { RemoteKey } from '#ui/lib/keys/remote-keys';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 
 const HIDE_MS = 3500;
 

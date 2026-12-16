@@ -1,17 +1,17 @@
 import { Animated, View } from 'react-native';
 import { clamp01 } from '#ui/components/atoms/progress';
 import { activeTheme, color, style, useStyleScope } from '#ui/core';
-import { a11yState, a11yValue } from '#ui/lib/a11y';
-import { useLoop } from '#ui/lib/loop.hook';
-import { ProgressArc } from '#ui/lib/progress-motion.component';
+import { a11yState, a11yValue } from '#ui/lib/a11y/a11y';
+import { useLoop } from '#ui/lib/motion/loop.hook';
+import { ProgressArc } from '#ui/lib/progress/progress-motion.component';
 import {
   RING_BUSY_ARC,
   RING_ROTATION,
   RING_SPIN_MS,
   type RingProps,
   ringGeometry,
-} from '#ui/lib/ring';
-import { Circle, Svg } from '#ui/lib/svg.component';
+} from '#ui/lib/progress/ring';
+import { Circle, Svg } from '#ui/lib/host/svg.component';
 
 interface ProgressRingProps extends RingProps {
   indeterminate?: boolean;

@@ -4,8 +4,8 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { Drawer } from '#ui/components/organisms/drawer';
-import { SafeInsetsProvider } from '#ui/lib/safe-insets';
-import { DIALOG_PAD, dialogPad, SURFACE_WIDTH } from '#ui/lib/surface-shell';
+import { SafeInsetsProvider } from '#ui/lib/layout/safe-insets';
+import { DIALOG_PAD, dialogPad, SURFACE_WIDTH } from '#ui/lib/surface/surface-shell';
 import { windowWidth } from '#ui/testing';
 import { Dialog } from './dialog.component';
 

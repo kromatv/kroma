@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { Img } from '#ui/components/atoms/img';
 
-import { stillArt } from '#ui/lib/sample-art';
+import { stillArt } from '#ui/lib/image/sample-art';
 
 import { DEFAULT_SUB_APPEARANCE, type SubtitleAppearance } from './lib/subtitle-appearance';
 import type { SubtitleGenBundle } from './parts/settings-panel/settings/gen';

@@ -10,7 +10,7 @@ import { clipStyles } from '#ui/components/organisms/virtual/clip';
 import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { RING_ROOM } from '#ui/core/tokens';
-import { scrollerBleeds } from '#ui/lib/input-kind';
+import { scrollerBleeds } from '#ui/lib/input/input-kind';
 import { startInset } from './edge-scroll';
 
 interface RailScrollerProps {

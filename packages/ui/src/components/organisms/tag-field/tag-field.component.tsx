@@ -11,9 +11,9 @@ import {
 } from '#ui/components/organisms/suggestions/suggestion-surface';
 import type { Suggestion } from '#ui/components/organisms/suggestions/suggestions-of';
 import { useControl } from '#ui/lib/control';
-import type { ControlSize } from '#ui/lib/field-shell';
-import { partsOf } from '#ui/lib/parts';
-import type { SurfacePresentation } from '#ui/lib/surface-presentation.hook';
+import type { ControlSize } from '#ui/lib/field/field-shell';
+import { partsOf } from '#ui/lib/parts/parts';
+import type { SurfacePresentation } from '#ui/lib/surface/surface-presentation.hook';
 import { useTDefault } from '#ui/services/i18n';
 import { TagFieldContext, type TagFieldDetails, type TagFieldState } from './tag-field-context';
 import { tagFieldControl } from './tag-field-control';

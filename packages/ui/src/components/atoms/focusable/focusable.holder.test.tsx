@@ -3,9 +3,9 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { act, type ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { FocusRegion, FocusScope } from '#ui/lib/focus-scope.component';
-import { createFocusServices } from '#ui/lib/focus-services';
-import { FocusServicesProvider } from '#ui/lib/focus-services-context';
+import { FocusRegion, FocusScope } from '#ui/lib/focus/focus-scope.component';
+import { createFocusServices } from '#ui/lib/focus/focus-services';
+import { FocusServicesProvider } from '#ui/lib/focus/focus-services-context';
 import { createInputTestHost } from '#ui/testing-input';
 import { Focusable } from './focusable.component';
 

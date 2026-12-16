@@ -4,9 +4,9 @@ import { type ReactNode, useState } from 'react';
 import { type StyleProp, View, type ViewStyle } from 'react-native';
 
 import type { CornerValue } from '#ui/core/tokens';
-import { useArtLayers } from '#ui/lib/art-layers.hook';
-import { gradient } from '#ui/lib/css';
-import { safeImageUrl } from '#ui/lib/safe-image-url';
+import { useArtLayers } from '#ui/lib/image/art-layers.hook';
+import { gradient } from '#ui/lib/style/css';
+import { safeImageUrl } from '#ui/lib/image/safe-image-url';
 import { useCrossFade } from './use-cross-fade.hook';
 
 export interface ImgProps {

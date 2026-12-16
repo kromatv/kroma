@@ -12,7 +12,7 @@ import { Text } from '#ui/components/atoms/text';
 
 import { Field } from '#ui/components/molecules/field';
 
-import type { ControlSize } from '#ui/lib/field-shell';
+import type { ControlSize } from '#ui/lib/field/field-shell';
 import type { SelectPresentation, SelectTriggerVariant } from './select.component';
 import { Select } from './select.component';
 

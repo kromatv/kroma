@@ -4,9 +4,9 @@ import { act, cleanup, screen } from '@testing-library/react';
 import { Text } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
-import { FocusScope } from '#ui/lib/focus-scope.component';
-import { fireKeyboard, listenToKeyboard } from '#ui/lib/keyboard-inset.fixture';
-import { OverlayHost } from '#ui/lib/overlay-host.component';
+import { FocusScope } from '#ui/lib/focus/focus-scope.component';
+import { fireKeyboard, listenToKeyboard } from '#ui/lib/layout/keyboard-inset.fixture';
+import { OverlayHost } from '#ui/lib/overlay/overlay-host.component';
 import { createInputTestHost } from '#ui/testing-input';
 
 import { Drawer } from './drawer.component';

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Field } from '#ui/components/molecules/field';
-import type { ControlSize } from '#ui/lib/field-shell';
+import type { ControlSize } from '#ui/lib/field/field-shell';
 import { TagField, type TagFieldRootProps } from './tag-field.component';
 
 export const GENRES = [

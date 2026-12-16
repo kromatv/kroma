@@ -22,8 +22,8 @@ import { VIRTUAL_FOCUS } from '#ui/lib/player/virtual-focus';
 import type { Chapter, PlayerController } from '#ui/components/organisms/player/types';
 
 import { useStyles } from '#ui/core/styles';
-import { FocusScroll } from '#ui/lib/focus-scroll.component';
-import { FocusScope, useLockFocusBehind } from '#ui/lib/focus-scope.component';
+import { FocusScroll } from '#ui/lib/scroll/focus-scroll.component';
+import { FocusScope, useLockFocusBehind } from '#ui/lib/focus/focus-scope.component';
 import { usePanelTravel } from '#ui/lib/player/panel-travel.hook';
 import { useT } from '#ui/services/i18n';
 import type { StoryboardTile } from '#ui/services/storyboard.hook';

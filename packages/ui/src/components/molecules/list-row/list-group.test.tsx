@@ -4,9 +4,9 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { activeTheme } from '#ui/core';
-import { CONTROL } from '#ui/lib/field-shell';
+import { CONTROL } from '#ui/lib/field/field-shell';
 
-import { FocusScope } from '#ui/lib/focus-scope.component';
+import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { declared } from '#ui/testing';
 import { ListRow } from './list-row.component';
 

@@ -6,7 +6,7 @@ import { Frost } from '#ui/components/atoms/frost';
 import { Icon, type IconProps } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { type StyleDecl, svFor } from '#ui/core';
-import { CONTROL } from '#ui/lib/field-shell';
+import { CONTROL } from '#ui/lib/field/field-shell';
 
 type AddTileSize = 'md' | 'tv';
 

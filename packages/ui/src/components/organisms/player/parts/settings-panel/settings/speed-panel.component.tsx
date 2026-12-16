@@ -1,6 +1,6 @@
 import { useStyles } from '#ui/core';
 import { useT } from '#ui/services/i18n';
-import { FocusColumn } from '#ui/lib/focus-scope.component';
+import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import { panel } from './panel-style';
 import { SelectRow } from './select-row.component';
 

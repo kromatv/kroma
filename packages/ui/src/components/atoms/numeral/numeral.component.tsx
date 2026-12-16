@@ -10,7 +10,7 @@ import {
 } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import type { ColorToken } from '#ui/core/tokens';
-import { Defs, G, Mask, Path, Rect, Svg } from '#ui/lib/svg.component';
+import { Defs, G, Mask, Path, Rect, Svg } from '#ui/lib/host/svg.component';
 import { NUMERAL_BOX, NUMERAL_GLYPHS } from './numeral-glyphs.gen';
 
 const OVERLAP = 0.1;

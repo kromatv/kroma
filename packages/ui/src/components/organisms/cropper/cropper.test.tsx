@@ -3,12 +3,12 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useLayoutEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cropImage } from '#ui/lib/crop-image';
+import { cropImage } from '#ui/lib/crop/crop-image';
 import { onScreen } from '#ui/testing';
 import { Cropper, type CropperRootProps, type CropperState, useCropper } from './index';
 
-vi.mock('#ui/lib/crop-image', () => ({ cropImage: vi.fn(() => Promise.resolve(null)) }));
-vi.mock('#ui/lib/image-size', () => ({
+vi.mock('#ui/lib/crop/crop-image', () => ({ cropImage: vi.fn(() => Promise.resolve(null)) }));
+vi.mock('#ui/lib/image/image-size', () => ({
   imageSize: () => Promise.resolve({ width: 400, height: 200 }),
 }));
 

@@ -3,7 +3,7 @@ import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { OtpField, useOtpSlot } from '#ui/components/molecules/otp-field';
 import type { ColorValue } from '#ui/core';
 import { type ChangeDetails, type ControlOf, defineControl, useControl } from '#ui/lib/control';
-import { webWindow } from '#ui/lib/dom';
+import { webWindow } from '#ui/lib/dom/dom';
 
 const DOT = 18;
 const DOT_GAP = 18;

@@ -1,4 +1,4 @@
-import { componentName } from '../component-names';
+import { componentName } from '../parts/component-names';
 import { type HostBox, hostBox } from './host-box';
 import { hostClip } from './host-clip';
 import { hostView } from './host-view';

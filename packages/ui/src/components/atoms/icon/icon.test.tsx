@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DirectionRoot } from '#ui/lib/direction-root.component';
+import { DirectionRoot } from '#ui/lib/language/direction-root.component';
 import { declared } from '#ui/testing';
 import { Icon, type IconName } from './icon.component';
 

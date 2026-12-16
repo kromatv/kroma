@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import type { EntryMetrics } from '#ui/components/organisms/suggestions/entry-metrics';
 import type { ChangeDetails, ControlOf, ReasonOf } from '#ui/lib/control';
-import { partContext } from '#ui/lib/part-context';
-import type { ResolvedPresentation } from '#ui/lib/surface-presentation.hook';
+import { partContext } from '#ui/lib/parts/part-context';
+import type { ResolvedPresentation } from '#ui/lib/surface/surface-presentation.hook';
 import type { tagFieldControl } from './tag-field-control';
 
 /** Why a name was added or taken out, the query moved or the list opened or

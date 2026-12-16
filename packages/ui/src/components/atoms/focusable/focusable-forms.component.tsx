@@ -3,14 +3,14 @@ import type { ReactNode, RefObject } from 'react';
 import type { StyleProp, View, ViewStyle } from 'react-native';
 import type { AnySv } from '#ui/core';
 import type { RingToken } from '#ui/core/theme';
-import { splitBoxLayers } from '#ui/lib/box-layers';
-import { StillHost } from '#ui/lib/control-platform';
-import { linkProps, platformRole } from '#ui/lib/control-role';
-import type { FocusServices } from '#ui/lib/focus-services';
-import { useControlledMirror } from '#ui/lib/controlled-focus-mirror.component';
-import { faceLift, NavigatorItemHost } from '#ui/lib/navigator-item-host.component';
-import { GROUNDED, LIFTED } from '#ui/lib/focus-lift';
-import type { HoverEvent } from '#ui/lib/use-hover.hook';
+import { splitBoxLayers } from '#ui/lib/style/box-layers';
+import { StillHost } from '#ui/lib/press/control-platform';
+import { linkProps, platformRole } from '#ui/lib/a11y/control-role';
+import type { FocusServices } from '#ui/lib/focus/focus-services';
+import { useControlledMirror } from '#ui/lib/focus/controlled-focus-mirror.component';
+import { faceLift, NavigatorItemHost } from '#ui/lib/focus/navigator-item-host.component';
+import { GROUNDED, LIFTED } from '#ui/lib/focus/focus-lift';
+import type { HoverEvent } from '#ui/lib/pointer/use-hover.hook';
 import { useCoatStack, useFocusRing } from './focusable-paint';
 import type {
   A11yState,
@@ -21,8 +21,8 @@ import type {
   WebKeys,
 } from './focusable-types';
 import { Painted, TouchPressable } from './touch-pressable.component';
-import { FocusTargetHost, radiusOf } from '#ui/lib/focus-target';
-import { NATIVE_FOCUS } from '#ui/lib/native-focus';
+import { FocusTargetHost, radiusOf } from '#ui/lib/focus/focus-target';
+import { NATIVE_FOCUS } from '#ui/lib/focus/native-focus';
 import { useMirroredFocus } from './use-mirrored-focus.hook';
 
 function DisabledForm({

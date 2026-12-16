@@ -2,13 +2,13 @@ import { type ReactNode, useId, useMemo, useRef } from 'react';
 import type { View } from 'react-native';
 import { Button, type ButtonProps } from '#ui/components/atoms/button';
 import { useControl } from '#ui/lib/control';
-import type { AnchorAlign, AnchorSide } from '#ui/lib/place-beside';
-import { Slot } from '#ui/lib/slot.component';
+import type { AnchorAlign, AnchorSide } from '#ui/lib/popup/place-beside';
+import { Slot } from '#ui/lib/parts/slot.component';
 import {
   type SurfacePresentation,
   useSurfacePresentation,
-} from '#ui/lib/surface-presentation.hook';
-import type { SurfaceWidth } from '#ui/lib/surface-shell';
+} from '#ui/lib/surface/surface-presentation.hook';
+import type { SurfaceWidth } from '#ui/lib/surface/surface-shell';
 import {
   PopoverContext,
   type PopoverOpenDetails,

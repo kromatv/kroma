@@ -4,10 +4,10 @@ import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { webDocument } from '#ui/lib/dom';
-import { ScopeCarrier } from '#ui/lib/scope-carrier.component';
-import { useScrollLock } from '#ui/lib/scroll-lock';
-import { useFadeRise } from '#ui/lib/use-fade-rise.hook';
+import { webDocument } from '#ui/lib/dom/dom';
+import { ScopeCarrier } from '#ui/lib/overlay/scope-carrier.component';
+import { useScrollLock } from '#ui/lib/overlay/scroll-lock';
+import { useFadeRise } from '#ui/lib/motion/use-fade-rise.hook';
 
 const SHEET = 640;
 const MARGIN = 16;

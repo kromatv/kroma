@@ -1,4 +1,4 @@
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import type { CommandAction, CommandItem } from './command-list';
 import type { useActionPanel } from './use-action-panel.hook';
 import { type CommandPages, opensList } from './use-command-pages.hook';

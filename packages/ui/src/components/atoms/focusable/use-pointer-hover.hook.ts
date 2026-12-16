@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { canHover, type HoverEvent } from '#ui/lib/use-hover.hook';
+import { canHover, type HoverEvent } from '#ui/lib/pointer/use-hover.hook';
 
 /** Whether a pointer is over the control and holding it down, with the
  *  handlers that track both. The navigator path renders a plain view rather

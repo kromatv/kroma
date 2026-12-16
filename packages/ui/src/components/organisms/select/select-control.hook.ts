@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { type ChangeDetails, type ControlOf, useControl } from '#ui/lib/control';
-import { useStableCallback } from '#ui/lib/stable-callback.hook';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import type {
   SelectOpenDetails,
   SelectOpenReason,
@@ -8,7 +8,7 @@ import type {
   SelectValueDetails,
 } from './select-context';
 import { NONE, selectControl } from './select-control';
-import { reportOneOrMany } from '#ui/lib/one-or-many';
+import { reportOneOrMany } from '#ui/lib/parts/one-or-many';
 
 interface SelectSingleValueProps {
   multiple?: false;

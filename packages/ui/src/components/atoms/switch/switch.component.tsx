@@ -6,7 +6,7 @@ import { Focusable, type FocusableProps } from '#ui/components/atoms/focusable';
 import { useStyles } from '#ui/core/styles';
 import { motion } from '#ui/core/tokens';
 import { type ChangeDetails, defineControl, useControl } from '#ui/lib/control';
-import { useFlipMotion } from '#ui/lib/flip-motion.hook';
+import { useFlipMotion } from '#ui/lib/motion/flip-motion.hook';
 
 const FLIP_MS = motion.duration.fast;
 

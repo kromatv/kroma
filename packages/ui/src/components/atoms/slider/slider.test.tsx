@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
-import { FocusRegion } from '#ui/lib/focus-scope.component';
+import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
 import { layout, measuring, onScreen, wearsRing } from '#ui/testing';
 import { Slider, type SliderProps } from './slider.component';
 

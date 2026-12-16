@@ -4,7 +4,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { directChildren, partsOf } from '#ui/lib/parts';
+import { directChildren, partsOf } from '#ui/lib/parts/parts';
 import { Group, GroupLabel, type SelectGroupProps, Separator } from './select-group.component';
 import { Item, type SelectItemProps } from './select-item';
 

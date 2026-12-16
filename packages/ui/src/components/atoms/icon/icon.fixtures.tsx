@@ -1,4 +1,4 @@
-import { DEFAULT_ICON_SIZE, hasGlyph, type IconName } from '#ui/lib/glyph';
+import { DEFAULT_ICON_SIZE, hasGlyph, type IconName } from '#ui/lib/icons/glyph';
 
 export // The glyphs the apps actually reach for, so the sheet below is a tour of the
 // design rather than a dump of six thousand icons.

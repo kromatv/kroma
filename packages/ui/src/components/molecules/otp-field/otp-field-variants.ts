@@ -1,5 +1,5 @@
 import { sv } from '#ui/core';
-import { CONTROL } from '#ui/lib/field-shell';
+import { CONTROL } from '#ui/lib/field/field-shell';
 
 type OtpSize = 'md' | 'tv';
 

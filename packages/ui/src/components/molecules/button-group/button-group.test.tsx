@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
 import { Button } from '#ui/components/atoms/button';
-import { CONTROL, controlRadius } from '#ui/lib/field-shell';
+import { CONTROL, controlRadius } from '#ui/lib/field/field-shell';
 import { onScreen } from '#ui/testing';
 import { ButtonGroup } from './button-group.component';
 
