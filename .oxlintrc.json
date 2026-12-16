@@ -175,6 +175,7 @@
       {
         "aliases": {
           "#admin/": "packages/admin/src/",
+          "#app/": "packages/app/src/",
           "#web/": "clients/web/src/",
           "#tv/": "packages/tv/src/",
           "#ui/": "packages/ui/src/"
@@ -182,7 +183,8 @@
         "slices": [
           "clients/web/src/features",
           "packages/tv/src/features",
-          "packages/admin/src/features"
+          "packages/admin/src/features",
+          "packages/app/src/features"
         ],
         "ladders": [
           [
@@ -199,7 +201,8 @@
             "clients/web/src/routes"
           ],
           ["packages/tv/src/shared", "packages/tv/src/features", "packages/tv/src/app"],
-          ["packages/admin/src/shared", "packages/admin/src/features", "packages/admin/src/app"]
+          ["packages/admin/src/shared", "packages/admin/src/features", "packages/admin/src/app"],
+          ["packages/app/src/shared", "packages/app/src/features", "packages/app/src/app"]
         ]
       }
     ],
@@ -240,7 +243,9 @@
         "packages/tv/src/**/*.ts",
         "packages/tv/src/**/*.tsx",
         "packages/admin/src/**/*.ts",
-        "packages/admin/src/**/*.tsx"
+        "packages/admin/src/**/*.tsx",
+        "packages/app/src/**/*.ts",
+        "packages/app/src/**/*.tsx"
       ],
       "excludeFiles": ["**/*.test.*", "**/*.d.ts"],
       "rules": {
@@ -255,6 +260,8 @@
         "packages/tv/src/**/*.tsx",
         "packages/admin/src/**/*.ts",
         "packages/admin/src/**/*.tsx",
+        "packages/app/src/**/*.ts",
+        "packages/app/src/**/*.tsx",
         "packages/workbench/src/**/*.ts",
         "packages/workbench/src/**/*.tsx",
         "packages/module-sdk/src/**/*.ts",
@@ -278,6 +285,7 @@
         "packages/ui/src/**/*.ts",
         "packages/tv/src/**/*.ts",
         "packages/admin/src/**/*.ts",
+        "packages/app/src/**/*.ts",
         "packages/spatial-nav/src/**/*.ts",
         "packages/module-sdk/src/**/*.ts",
         "packages/core/src/**/*.tsx",
@@ -285,6 +293,7 @@
         "packages/ui/src/**/*.tsx",
         "packages/tv/src/**/*.tsx",
         "packages/admin/src/**/*.tsx",
+        "packages/app/src/**/*.tsx",
         "packages/spatial-nav/src/**/*.tsx",
         "packages/module-sdk/src/**/*.tsx",
         "clients/*/src/**/*.ts",
@@ -303,6 +312,8 @@
         "packages/tv/src/**/*.tsx",
         "packages/admin/src/**/*.ts",
         "packages/admin/src/**/*.tsx",
+        "packages/app/src/**/*.ts",
+        "packages/app/src/**/*.tsx",
         "clients/*/src/**/*.ts",
         "clients/*/src/**/*.tsx",
         "apps/kit/src/**/*.ts",
@@ -327,7 +338,9 @@
         "packages/tv/src/**/*.ts",
         "packages/tv/src/**/*.tsx",
         "packages/admin/src/**/*.ts",
-        "packages/admin/src/**/*.tsx"
+        "packages/admin/src/**/*.tsx",
+        "packages/app/src/**/*.ts",
+        "packages/app/src/**/*.tsx"
       ],
       "excludeFiles": [
         "packages/**/*.web.ts",

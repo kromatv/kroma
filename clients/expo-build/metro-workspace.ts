@@ -53,11 +53,12 @@ function expoWorkspaceConfig(projectRoot, aliases = {}, ui = {}) {
   assertReactNativeMatches(projectRoot, reactNative);
 
   const pinned = {
-    // The internal subpath aliases of `@kromatv/ui` and `@kromatv/admin`, declared
-    // in their package.json `imports` and mirrored here because Metro does not
-    // read that field.
+    // The internal subpath aliases of `@kromatv/ui`, `@kromatv/admin` and
+    // `@kromatv/app`, declared in their package.json `imports` and mirrored here
+    // because Metro does not read that field.
     '#ui': path.join(workspaceRoot, 'packages', 'ui', 'src'),
     '#admin': path.join(workspaceRoot, 'packages', 'admin', 'src'),
+    '#app': path.join(workspaceRoot, 'packages', 'app', 'src'),
     ...aliases,
     'react-native': reactNative,
   };

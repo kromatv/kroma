@@ -1,8 +1,7 @@
 import { resolveImageUrl } from '@kromatv/core';
 import { useAdminHost } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Field, hasGlyph, Row, Select, Text } from '@kromatv/ui/kit';
-import { ProviderMark } from '#admin/features/sign-in/provider-mark.component';
+import { Field, hasGlyph, ProviderMark, Row, Select, Text } from '@kromatv/ui/kit';
 import type { ProviderForm } from '#admin/shared/sign-in/sign-in-form';
 import {
   PRESET_NOTES,
@@ -24,7 +23,7 @@ function presetItems(catalog: PresetCatalog, apiBase: string) {
   return catalog.map((known) => (
     <Select.Item key={known.id} value={known.id} label={known.name}>
       <Select.Media>
-        <ProviderMark icon={known.icon} image={resolveImageUrl(apiBase, known.logo)} size={18} />
+        <ProviderMark icon={known.icon} src={resolveImageUrl(apiBase, known.logo)} size={18} />
       </Select.Media>
     </Select.Item>
   ));

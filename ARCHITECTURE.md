@@ -101,10 +101,11 @@ kroma-server(bin) → kroma-module-store → { kroma-module-kernel, kroma-module
 packages/tv/src/  app/(shell + screens + guards)  features/{catalog,playback,accounts}/  shared/(router, providers, settings)
 clients/web/src/  app/(shell: sidebar, top bar)  features/{catalog,playback,admin}/  routes/ = thin re-exports
 packages/admin/src/  app/(console nav, provider, library hub)  features/{dashboard,users,modules,…}/  shared/(console parts, platform)
+packages/app/src/  features/{accounts}/  shared/(platform)
 ```
 
 **Dependency rule:** `routes/ → app/ → features/* → shared/* → @kromatv/ui → @kromatv/core`.
-`app/` composes several features. On the web, the TV and the admin console, `kroma/import-boundaries` stops `features/` and `shared/` importing it.
+`app/` composes several features. On the web, the TV, the admin console and `@kromatv/app`, `kroma/import-boundaries` stops `features/` and `shared/` importing it.
 
 - A feature **must not import a sibling feature**. Shared code moves to `shared/` or up into `@kromatv/ui`.
 - Wire types come only from `@kromatv/core` (the generated barrel), never hand-redefined.

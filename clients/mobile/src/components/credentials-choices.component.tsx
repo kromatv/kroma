@@ -1,3 +1,4 @@
+import { ProviderButton } from '@kromatv/app';
 import type { SignInButton, SignInMethods } from '@kromatv/client/accounts';
 import { type SignInLayout, signInLayout } from '@kromatv/core';
 import type { MessageKey } from '@kromatv/i18n';
@@ -5,7 +6,6 @@ import { Box, Button, Field, type IconName, styles, Text, useStyles } from '@kro
 import type { ReactNode } from 'react';
 import { useT } from '#mobile/lib/i18n';
 import { spacing, type } from '#mobile/lib/theme';
-import { ProviderButton } from './provider-button.component';
 
 /** Who is signing in, when the form already knows: their name and picture. */
 export type Identity = { name: string; avatarUri: string | null };
@@ -139,7 +139,6 @@ interface ProviderGroupProps {
   primary: boolean;
   busy: boolean;
   providerBusy: boolean;
-  resolveImage: (path: string) => string | null;
   onProvider?(provider: SignInButton): void;
 }
 
@@ -148,7 +147,6 @@ function ProviderGroup({
   primary,
   busy,
   providerBusy,
-  resolveImage,
   onProvider,
 }: Readonly<ProviderGroupProps>) {
   const s = useStyles(sDefinition);
@@ -161,7 +159,6 @@ function ProviderGroup({
           primary={primary && index === 0}
           disabled={busy || providerBusy}
           loading={providerBusy}
-          resolve={resolveImage}
           onPress={() => onProvider?.(provider)}
         />
       ))}
@@ -186,7 +183,6 @@ export interface CredentialsChoicesProps {
   typing: boolean;
   entry: PasswordEntry;
   providerBusy: boolean;
-  resolveImage: (path: string) => string | null;
   onProvider?(provider: SignInButton): void;
   inert?: boolean;
 }

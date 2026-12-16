@@ -1,3 +1,4 @@
+import { type AppPlatform, AppPlatformContext } from '@kromatv/app';
 import appCss from '@kromatv/ui/css?url';
 import { ConfirmHost, classes, KitProvider, styles, Toaster, useStyles } from '@kromatv/ui/kit';
 import bricolageLatin from '@kromatv/ui/src/assets/fonts/bricolage-grotesque-latin.woff2?url';
@@ -13,6 +14,7 @@ import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
 import { AuthProvider } from '#web/shared/lib/providers/auth';
 import { BlurPreferenceProvider } from '#web/shared/lib/settings/blur-pref';
 import { CommandMenuProvider } from '#web/shared/lib/commands/command-menu';
+import { imageUrl } from '#web/shared/lib/connection/api';
 import { DirectConnectionProvider } from '#web/shared/lib/connection/direct-connection';
 import { LocaleProvider } from '#web/shared/lib/providers/locale.component';
 import { MyListProvider } from '#web/shared/lib/providers/mylist';
@@ -43,6 +45,8 @@ const loadCommandMenu = () =>
   import('#web/command-menu.component').then((menu) => menu.CommandMenu);
 
 const BROWSER_KIT = { formFactor: 'browser', ground: 'dark' } as const;
+
+const APP_PLATFORM: AppPlatform = { imageUrl };
 
 const sDefinition = styles({
   toasts: { position: 'fixed', inset: 0, zIndex: 90, pointerEvents: 'none' },
@@ -122,7 +126,9 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
                                 <CommandMenuProvider load={loadCommandMenu}>
                                   <NavActionsProvider actions={NAV_ACTIONS}>
                                     <BootScreen>
-                                      <CompatGate>{children}</CompatGate>
+                                      <AppPlatformContext value={APP_PLATFORM}>
+                                        <CompatGate>{children}</CompatGate>
+                                      </AppPlatformContext>
                                     </BootScreen>
                                   </NavActionsProvider>
                                 </CommandMenuProvider>

@@ -303,6 +303,7 @@ packages/  libraries, consumed by name and never by path
             remote map. It re-exports nothing
   ui/       @kromatv/ui: the design system, authored against React Native
   tv/       the whole 10-foot experience (spatial focus nav, home, detail, player)
+  app/      the phone, tablet and desktop screens the web and mobile shells share
   workbench the component atelier + the story SDK the kit's stories are written in
   bundler   the shared Vite/Metro pipeline (rnw, mdx, shell, props-docs, site)
   site-kit site-meta module-sdk cli push-relay ...
@@ -345,8 +346,10 @@ each other, and both reach a library by its `@kromatv/*` name.
   the developer writes one code path and it renders right everywhere.
   `kroma/no-platform-branch` enforces it.
 - **Clients stay thin.** UI belongs in `@kromatv/ui`, logic in `@kromatv/core`, the TV
-  experience in `@kromatv/tv`. Write platform code once.
-- `clients/web/src`, `packages/tv/src` and `packages/admin/src` are **feature-sliced**
+  experience in `@kromatv/tv`, the screens the web and the phone both draw in
+  `@kromatv/app`. Write platform code once.
+- `clients/web/src`, `packages/tv/src`, `packages/admin/src` and `packages/app/src` are
+  **feature-sliced**
   (`features/{catalog,playback,accounts,admin,…}` + `shared/` + `app`/`routes`).
   Dependency rule: `routes → app → features/* → shared/* → @kromatv/ui →
   @kromatv/core → @kromatv/client`. A feature **must not import a sibling

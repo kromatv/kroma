@@ -37,6 +37,7 @@ const plugins = () => [
 // split wins.
 const alias = [
   { find: /^#admin\//, replacement: dir('./packages/admin/src/') },
+  { find: /^#app\//, replacement: dir('./packages/app/src/') },
   { find: /^#tv\//, replacement: dir('./packages/tv/src/') },
   { find: /^#ui\//, replacement: dir('./packages/ui/src/') },
   { find: /^#web\//, replacement: dir('./clients/web/src/') },

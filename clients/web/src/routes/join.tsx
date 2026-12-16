@@ -1,3 +1,4 @@
+import { ProviderButton } from '@kromatv/app';
 import { apiErrorText } from '@kromatv/client';
 import {
   DEFAULT_SIGN_IN_METHODS,
@@ -13,7 +14,6 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { RegisterFields, type RegisterValues } from '#web/features/accounts/auth-fields.component';
 import { Spinner } from '#web/features/accounts/auth-gate.component';
-import { ProviderButton } from '#web/shared/ui/accounts/provider-button.component';
 import { PublicScreen } from '#web/features/accounts/public-screen.component';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { useAuthFlows } from '#web/shared/lib/accounts/use-auth-flows.hook';

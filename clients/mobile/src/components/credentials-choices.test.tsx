@@ -1,15 +1,14 @@
 // @vitest-environment jsdom
 
+import { AppPlatformContext } from '@kromatv/app';
 import type { SignInMethod } from '@kromatv/client/accounts';
+import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('#mobile/lib/i18n', () => ({
-  useT: () => (key: string, vars?: { provider?: string }) =>
-    vars?.provider ? `${key} ${vars.provider}` : key,
-}));
+vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 
 const { CredentialsChoices } = await import('./credentials-choices.component');
 
@@ -22,6 +21,7 @@ const PASSWORD: SignInMethod = { id: 'password', kind: 'password' };
 const HOME: SignInMethod = { id: 'p0', kind: 'oidc', label: 'Home', icon: 'home' };
 const WORK: SignInMethod = { id: 'p1', kind: 'oidc', label: 'Work', icon: 'building' };
 const still = () => undefined;
+const NO_SERVER = { imageUrl: () => null };
 
 interface Shown {
   methods: SignInMethod[];
@@ -42,15 +42,18 @@ function choices({ methods, typing = true, inert = false, onProvider }: Shown) {
   };
   inputHost.render(
     <KitProvider config={KEYBOARD}>
-      <CredentialsChoices
-        methods={{ methods }}
-        typing={typing}
-        entry={entry}
-        providerBusy={false}
-        resolveImage={() => null}
-        inert={inert}
-        {...(onProvider ? { onProvider } : null)}
-      />
+      <I18nProvider locale="en">
+        <AppPlatformContext value={NO_SERVER}>
+          <CredentialsChoices
+            methods={{ methods }}
+            typing={typing}
+            entry={entry}
+            providerBusy={false}
+            inert={inert}
+            {...(onProvider ? { onProvider } : null)}
+          />
+        </AppPlatformContext>
+      </I18nProvider>
     </KitProvider>,
   );
 }
@@ -64,8 +67,8 @@ describe("the phone's sign-in choices", () => {
   it('puts the providers first when the server lists one first, under the rule from the form', () => {
     choices({ methods: [HOME, PASSWORD, WORK], onProvider: still });
 
-    expect(follows('auth.continueWith Home', 'auth.continueWith Work')).toBe(true);
-    expect(follows('auth.continueWith Work', 'auth.or')).toBe(true);
+    expect(follows('Continue with Home', 'Continue with Work')).toBe(true);
+    expect(follows('Continue with Work', 'auth.or')).toBe(true);
     expect(follows('auth.or', 'auth.login')).toBe(true);
   });
 
@@ -74,7 +77,7 @@ describe("the phone's sign-in choices", () => {
     choices({ methods: [HOME], onProvider: (provider) => pressed.push(provider.label) });
 
     inputHost.clearPressGuard();
-    fireEvent.click(screen.getByText('auth.continueWith Home'));
+    fireEvent.click(screen.getByText('Continue with Home'));
 
     expect(pressed).toEqual(['Home']);
   });
@@ -82,7 +85,7 @@ describe("the phone's sign-in choices", () => {
   it('draws no provider that nothing would answer, and no field until typing', () => {
     choices({ methods: [HOME, PASSWORD], typing: false });
 
-    expect(screen.queryByText('auth.continueWith Home')).toBeNull();
+    expect(screen.queryByText('Continue with Home')).toBeNull();
     expect(screen.queryByPlaceholderText('auth.password')).toBeNull();
   });
 

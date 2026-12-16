@@ -8,6 +8,7 @@ import {
   Divider,
   Focusable,
   Icon,
+  ProviderMark,
   Row,
   Surface,
   Switch,
@@ -15,7 +16,6 @@ import {
   Text,
   useStyles,
 } from '@kromatv/ui/kit';
-import { ProviderMark } from '#admin/features/sign-in/provider-mark.component';
 import type { SignInDraft, SignInState } from '#admin/features/sign-in/sign-in-draft.hook';
 import type { ProviderForm } from '#admin/shared/sign-in/sign-in-form';
 import { MoveButtons, type Place } from '#admin/shared/sign-in/sign-in-methods.component';
@@ -86,7 +86,7 @@ function CardToggle({ provider: p, name, mark, draft }: Readonly<CardToggleProps
       onPress={() => draft.toggle(p.key)}
     >
       <Box center w={38} h={38} shrink={0}>
-        <ProviderMark icon={p.icon} image={mark} size={30} />
+        <ProviderMark icon={p.icon} src={mark} size={30} />
       </Box>
       <CardTitle provider={p} name={name} />
       <Icon name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color="textDim" />
