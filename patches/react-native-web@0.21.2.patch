@@ -103,7 +103,7 @@ index fbdf038a97b1bb5b185b7f1e9807a35f5c3ef9b2..ed6202ce3e2203cf36d224f9857fd470
  
  /**
 diff --git a/dist/cjs/exports/StyleSheet/dom/createOrderedCSSStyleSheet.js b/dist/cjs/exports/StyleSheet/dom/createOrderedCSSStyleSheet.js
-index 10618d4abd09be5f046e23a74d6b3c6c4ef7de4c..10580246bbe9aae4472474c483a16994c47cb59d 100644
+index 10618d4abd09be5f046e23a74d6b3c6c4ef7de4c..6201af2f09704ce6a05225c359acd2ad59be9421 100644
 --- a/dist/cjs/exports/StyleSheet/dom/createOrderedCSSStyleSheet.js
 +++ b/dist/cjs/exports/StyleSheet/dom/createOrderedCSSStyleSheet.js
 @@ -55,6 +55,13 @@ function createOrderedCSSStyleSheet(sheet) {
@@ -120,11 +120,27 @@ index 10618d4abd09be5f046e23a74d6b3c6c4ef7de4c..10580246bbe9aae4472474c483a16994
    function sheetInsert(sheet, group, text) {
      var orderedGroups = getOrderedGroups(groups);
      var groupIndex = orderedGroups.indexOf(group);
-@@ -150,6 +157,27 @@ function getOrderedGroups(obj) {
+@@ -116,9 +123,12 @@ function createOrderedCSSStyleSheet(sheet) {
+       // browser excludes vendor-prefixed properties and rewrites certain values
+       // making cssText more likely to be different from what was inserted.
+       var selectorText = getSelectorText(cssText);
+-      if (selectorText != null && selectors[selectorText] == null) {
++      // KROMA: every rule of one breakpoint step shares its selector and sets
++      // a variable of its own, so those rules are told apart by their text.
++      var key = selectorText != null && STEP_SELECTOR.test(selectorText) ? cssText : selectorText;
++      if (key != null && selectors[key] == null) {
+         // Update the internal records.
+-        selectors[selectorText] = true;
++        selectors[key] = true;
+         groups[group].rules.push(cssText);
+         // Update CSSOM.
+         if (sheet != null) {
+@@ -150,6 +160,28 @@ function getOrderedGroups(obj) {
    return Object.keys(obj).map(Number).sort((a, b) => a > b ? 1 : -1);
  }
  var selectorPattern = /\s*([,])\s*/g;
 +var ATOMIC_SELECTOR = /^\.[a-d][A-Za-z0-9_-]{5}(?![A-Za-z0-9_-])/;
++var STEP_SELECTOR = /^\[data-kroma-bp~=/;
 +function staticSelectors(own) {
 +  var found = [];
 +  if (typeof document === 'undefined' || document.styleSheets == null) return found;
@@ -381,7 +397,7 @@ index b1b01e6b84e7872e560f91a1164c6470b9d43abc..59eadee57cf217b03d7b424589067474
  
  /**
 diff --git a/dist/exports/StyleSheet/dom/createOrderedCSSStyleSheet.js b/dist/exports/StyleSheet/dom/createOrderedCSSStyleSheet.js
-index 86fad4b02c974213f39c53af8333a095ff50b53f..2cd7500ab73fa67ab197f1531e567dd1cc177302 100644
+index 86fad4b02c974213f39c53af8333a095ff50b53f..bf7ba40904c870be404b90f54efced01cac7156e 100644
 --- a/dist/exports/StyleSheet/dom/createOrderedCSSStyleSheet.js
 +++ b/dist/exports/StyleSheet/dom/createOrderedCSSStyleSheet.js
 @@ -51,6 +51,13 @@ export default function createOrderedCSSStyleSheet(sheet) {
@@ -398,11 +414,27 @@ index 86fad4b02c974213f39c53af8333a095ff50b53f..2cd7500ab73fa67ab197f1531e567dd1
    function sheetInsert(sheet, group, text) {
      var orderedGroups = getOrderedGroups(groups);
      var groupIndex = orderedGroups.indexOf(group);
-@@ -146,6 +153,27 @@ function getOrderedGroups(obj) {
+@@ -112,9 +119,12 @@ export default function createOrderedCSSStyleSheet(sheet) {
+       // browser excludes vendor-prefixed properties and rewrites certain values
+       // making cssText more likely to be different from what was inserted.
+       var selectorText = getSelectorText(cssText);
+-      if (selectorText != null && selectors[selectorText] == null) {
++      // KROMA: every rule of one breakpoint step shares its selector and sets
++      // a variable of its own, so those rules are told apart by their text.
++      var key = selectorText != null && STEP_SELECTOR.test(selectorText) ? cssText : selectorText;
++      if (key != null && selectors[key] == null) {
+         // Update the internal records.
+-        selectors[selectorText] = true;
++        selectors[key] = true;
+         groups[group].rules.push(cssText);
+         // Update CSSOM.
+         if (sheet != null) {
+@@ -146,6 +156,28 @@ function getOrderedGroups(obj) {
    return Object.keys(obj).map(Number).sort((a, b) => a > b ? 1 : -1);
  }
  var selectorPattern = /\s*([,])\s*/g;
 +var ATOMIC_SELECTOR = /^\.[a-d][A-Za-z0-9_-]{5}(?![A-Za-z0-9_-])/;
++var STEP_SELECTOR = /^\[data-kroma-bp~=/;
 +function staticSelectors(own) {
 +  var found = [];
 +  if (typeof document === 'undefined' || document.styleSheets == null) return found;
