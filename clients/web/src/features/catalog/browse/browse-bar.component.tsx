@@ -265,7 +265,7 @@ export function BrowseBar({
           <Select.Root
             label={t('browse.genres')}
             placeholder={t('browse.genres')}
-            value={active ? genreSegment(active) : ALL_GENRES}
+            value={active ? genreSegment(active) : ''}
             onValueChange={(v) => onGenre(v === ALL_GENRES ? undefined : v)}
           >
             <Select.Trigger size="sm" style={s.genre} />
