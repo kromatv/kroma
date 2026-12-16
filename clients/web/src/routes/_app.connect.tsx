@@ -1,10 +1,10 @@
+import { NearbyTvs } from '@kromatv/app';
 import { useT } from '@kromatv/ui';
 import { Box, classes, SegmentGroup, Text, useStyles } from '@kromatv/ui/kit';
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { z } from 'zod';
 import { CodeEntry } from '#web/features/accounts/code-entry.component';
-import { NearbyTvs } from '#web/features/accounts/nearby-tvs.component';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { page } from '#web/shared/ui';
 

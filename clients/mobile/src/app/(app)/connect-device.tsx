@@ -19,6 +19,7 @@
 // The same televisions also appear in the cast picker (<CastDeviceList>), which
 // is where somebody already choosing a screen will look for them.
 
+import { NearbyTvs } from '@kromatv/app';
 import {
   Box,
   radius as cornerRadius,
@@ -30,7 +31,6 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { NearbyTvs } from '#mobile/components/connect/nearby-tvs.component';
 import { ScanCode } from '#mobile/components/connect/scan-code.component';
 import { PageHeader } from '#mobile/components/page-header.component';
 import { Screen } from '#mobile/components/ui';
