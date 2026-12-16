@@ -21,14 +21,14 @@ function detail(biography: string | null): PersonDetail {
   };
 }
 
-function header(person: PersonDetail | null) {
+function header(person: PersonDetail | null, titleCount: number | null = 2) {
   render(
     <I18nProvider locale="en">
       <PersonHeader
         name="Denis Villeneuve"
         roles={['Director']}
         photo={null}
-        titleCount={2}
+        titleCount={titleCount}
         detail={person}
       />
     </I18nProvider>,
@@ -92,5 +92,12 @@ describe('the TV person header', () => {
     expect(screen.getByText('Denis Villeneuve')).toBeTruthy();
     expect(screen.getByText('2 titles')).toBeTruthy();
     expect(screen.queryByText('Read more')).toBeNull();
+  });
+
+  it('counts no titles while the library has not answered', () => {
+    header(null, null);
+
+    expect(screen.getByText('Denis Villeneuve')).toBeTruthy();
+    expect(screen.queryByText(/titles?$/)).toBeNull();
   });
 });

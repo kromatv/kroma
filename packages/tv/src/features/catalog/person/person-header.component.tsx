@@ -37,7 +37,7 @@ export function PersonHeader({
   name: string;
   roles: string[];
   photo: string | null;
-  titleCount: number;
+  titleCount: number | null;
   detail: PersonDetail | null;
 }>) {
   const s = useStyles(sDefinition);
@@ -60,9 +60,11 @@ export function PersonHeader({
         <Text variant="hero" style={TITLE}>
           {name}
         </Text>
-        <Text variant="labelTv" color="textMuted">
-          {t('person.titleCount', { count: titleCount })}
-        </Text>
+        {titleCount === null ? null : (
+          <Text variant="labelTv" color="textMuted">
+            {t('person.titleCount', { count: titleCount })}
+          </Text>
+        )}
 
         {facts.length ? (
           <Box row wrap gap={40} mt={6}>

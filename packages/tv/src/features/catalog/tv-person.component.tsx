@@ -1,11 +1,12 @@
 import type { SearchHit } from '@kromatv/client/media';
 import { personInvolvement, posterColors, roleLabels } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, EmptyState, TopFade, useFocusNav } from '@kromatv/ui/kit';
+import { Box, useFocusNav } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
 import { useClient, useNav, useParams } from '#tv/shared/navigation/router';
-import { type GridCard, PosterGrid } from '#tv/features/catalog/home/poster-grid.component';
+import type { GridCard } from '#tv/features/catalog/home/poster-grid.component';
 import { PersonHeader } from '#tv/features/catalog/person/person-header.component';
+import { PersonTitles } from '#tv/features/catalog/person/person-titles.component';
 import { usePersonCredits } from '#tv/features/catalog/person/use-person-credits.hook';
 import { usePersonDetail } from '#tv/features/catalog/person/use-person-detail.hook';
 import { useTitleMenu } from '#tv/features/catalog/title-menu.hook';
@@ -18,15 +19,16 @@ const NO_CREDITS: SearchHit[] = [];
 export function TvPerson() {
   const { name } = useParams('person');
   const credits = usePersonCredits(name);
+  const titles = credits.titles;
   const client = useClient();
   const t = useT();
   const nav = useNav();
   const titleMenu = useTitleMenu(nav.back);
-  useFocusNav({ onBack: titleMenu.onBack, resetKey: name });
+  useFocusNav({ onBack: titleMenu.onBack, resetKey: `${name}/${credits.attempt}` });
   const hold = titleMenu.open;
 
   const { cards, involvement } = useMemo(() => {
-    const hits = credits ?? NO_CREDITS;
+    const hits = titles ?? NO_CREDITS;
     const creditCards = hits.flatMap((hit): GridCard[] => {
       if (hit.type === 'show') {
         const s = hit.show;
@@ -57,8 +59,11 @@ export function TvPerson() {
       ];
     });
     const metas = hits.map((hit) => (hit.type === 'show' ? hit.show.metadata : hit.item.metadata));
-    return { cards: creditCards, involvement: personInvolvement(metas, name) };
-  }, [credits, name, client, nav, hold]);
+    return {
+      cards: titles === null ? null : creditCards,
+      involvement: personInvolvement(metas, name),
+    };
+  }, [titles, name, client, nav, hold]);
 
   const detail = usePersonDetail(name);
   // The provider's portrait is the better one; the credit's photo is the instant
@@ -69,29 +74,17 @@ export function TvPerson() {
   );
   const roles = roleLabels(t, involvement);
 
-  const grid = cards.length ? (
-    <TopFade>
-      <PosterGrid cards={cards} />
-    </TopFade>
-  ) : (
-    <Box flex px={64}>
-      <EmptyState.Root size="tv" layout="fill" icon="movie-off">
-        <EmptyState.Title>{t('person.empty')}</EmptyState.Title>
-      </EmptyState.Root>
-    </Box>
-  );
-
   return (
     <Box fill bg="bg" overflow="hidden">
       <PersonHeader
         name={detail?.name ?? name}
         roles={roles}
         photo={photo}
-        titleCount={cards.length}
+        titleCount={cards?.length ?? null}
         detail={detail}
       />
 
-      {credits === null ? null : grid}
+      <PersonTitles cards={cards} credits={credits} />
       {titleMenu.menu}
     </Box>
   );
