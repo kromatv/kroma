@@ -90,6 +90,15 @@ export function standoffInside(color: string): RingStyle {
   return { ...standoff(color), outlineOffset: -RING_WIDTH };
 }
 
+/** The halo under text set on artwork: a soft dark blur hugging each glyph, so
+ *  a light string stays legible where the picture behind it is light too. One
+ *  shadow, because React Native draws one. */
+export const artHalo = {
+  textShadowColor: 'black/80',
+  textShadowOffset: { width: 0, height: 1 },
+  textShadowRadius: 8,
+} as const;
+
 /** The steps the theme derives from the accent wash, as the `/NN` percentages a
  *  colour is written with everywhere else. The build emits one property per
  *  step, so a new one has to be added to the derived list in `vite/tokens.ts`. */

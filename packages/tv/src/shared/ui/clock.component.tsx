@@ -4,17 +4,14 @@ import { useClock } from '#tv/shared/ui/brand';
 const HEADER_CENTRE = 70;
 
 const sDefinition = styles({
-  clock: {
-    fontVariant: ['tabular-nums'],
-    textShadow: '0 1px 4px rgba(0, 0, 0, 0.6)',
-  },
+  clock: { fontVariant: ['tabular-nums'] },
 });
 
 /** The live wall clock, as every screen header draws it. */
 export function WallClock() {
   const s = useStyles(sDefinition);
   return (
-    <Text variant="labelTv" style={s.clock}>
+    <Text variant="labelTv" style={s.clock} onArt>
       {useClock()}
     </Text>
   );

@@ -161,7 +161,7 @@ export function BrowseHero({
       </Box>
       {backdrop && creditTitle ? (
         <Box key={creditTitle} style={[s.credit, creditAt(gutter, scope)]}>
-          <Text variant="meta" color="white/35">
+          <Text variant="meta" color="white/56" onArt>
             {creditTitle}
           </Text>
         </Box>

@@ -15,4 +15,16 @@ describe('Text', () => {
       'linebreakstrategyios',
     );
   });
+
+  it('lays a dark halo under a string set on artwork', () => {
+    render(<Text onArt>Dune</Text>);
+
+    expect(getComputedStyle(screen.getByText('Dune')).textShadow).toContain('8px');
+  });
+
+  it('draws no halo under a string on the page ground', () => {
+    render(<Text>Dune</Text>);
+
+    expect(getComputedStyle(screen.getByText('Dune')).textShadow).not.toContain('8px');
+  });
 });

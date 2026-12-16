@@ -1,5 +1,5 @@
 import { sizedImageUrl } from '@kromatv/core';
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, useBreakpoint, useStyles } from '@kromatv/ui/kit';
 import { Image } from '#web/shared/ui';
 
 // Reading frost light + wide so the backdrop still reads through. The mask
@@ -8,17 +8,25 @@ import { Image } from '#web/shared/ui';
 const FROST_MASK =
   'linear-gradient(90deg, #000 0%, #000 min(35%, 22rem), transparent min(100%, 68rem))';
 
+const ground = (alpha: number) => `color-mix(in srgb, var(--kroma-bg) ${alpha}%, transparent)`;
+
+const COLUMN_END = 'calc(var(--gutter-web) + 880px)';
+const PHONE_ART = 460;
+
+/** Where a phone's text column starts in the hero: the artwork shows clear
+ * above it and the ground under it is already dark. */
+export const PHONE_COPY_TOP = 196;
+
 const sDefinition = styles({
   vignette: {
     backgroundImage: 'radial-gradient(125% 125% at 80% 22%, transparent 38%, var(--kroma-bg) 94%)',
   },
   sideFade: {
     backgroundImage: [
-      'linear-gradient(90deg, var(--kroma-bg) 0%,',
-      'color-mix(in srgb, var(--kroma-bg) 74%, transparent) 22%,',
-      'color-mix(in srgb, var(--kroma-bg) 34%, transparent) 46%,',
-      'color-mix(in srgb, var(--kroma-bg) 8%, transparent) 64%,',
-      'transparent 80%)',
+      `linear-gradient(90deg, ${ground(92)} 0,`,
+      `${ground(80)} calc(var(--gutter-web) + 280px),`,
+      `${ground(74)} ${COLUMN_END},`,
+      `transparent calc(${COLUMN_END} + 320px))`,
     ].join(' '),
   },
   bottomFade: {
@@ -28,29 +36,49 @@ const sDefinition = styles({
     fill: true,
     backdropFilter: 'blur(2px)',
     WebkitBackdropFilter: 'blur(2px)',
-    backgroundImage: [
-      'linear-gradient(to top,',
-      'color-mix(in srgb, var(--kroma-bg) 58%, transparent) 0%,',
-      'color-mix(in srgb, var(--kroma-bg) 34%, transparent) 100%)',
-    ].join(' '),
+    backgroundImage: ['linear-gradient(to top,', `${ground(58)} 0%,`, `${ground(34)} 100%)`].join(
+      ' ',
+    ),
     maskImage: FROST_MASK,
     WebkitMaskImage: FROST_MASK,
   },
+  band: { position: 'absolute', top: 0, start: 0, end: 0, height: PHONE_ART },
+  bandFade: {
+    backgroundImage: [
+      'linear-gradient(180deg, transparent 0,',
+      `${ground(18)} 72px,`,
+      `${ground(52)} 136px,`,
+      `${ground(82)} ${PHONE_COPY_TOP}px,`,
+      `${ground(88)} 320px,`,
+      `var(--kroma-bg) ${PHONE_ART}px)`,
+    ].join(' '),
+  },
 });
 
-/** Layered backdrop + scrims for the cinematic `DetailHero`. Overlays text on an
- * *unknown* key-art image, so legibility can't assume dark art: each layer fades
- * over a long, soft distance instead of a hard edge, keeping the art visible. */
+/** Layered backdrop + scrims for the cinematic `DetailHero`. The text sits on
+ * an *unknown* key-art image, so the scrims hold a dark ground under the whole
+ * text column whatever the art (white included) and let the art show past it:
+ * beside the column from `md`, above it in a band on a phone. */
 export function HeroBackdrop({
   backdrop,
   gradient: art,
 }: Readonly<{ backdrop: string | null; gradient: string }>) {
   const s = useStyles(sDefinition);
+  const wide = useBreakpoint() !== 'base';
 
   const sized = sizedImageUrl(backdrop, typeof window !== 'undefined' ? window.innerWidth : 960);
+  const image = <Image src={sized} fit="cover" background={art} fill priority />;
+  if (!wide) {
+    return (
+      <Box style={s.band}>
+        {image}
+        <Box fill style={s.bandFade} />
+      </Box>
+    );
+  }
   return (
     <>
-      <Image src={sized} fit="cover" background={art} fill priority />
+      {image}
       <Box fill style={s.vignette} />
       <Box fill style={s.sideFade} />
       <Box fill style={s.bottomFade} />

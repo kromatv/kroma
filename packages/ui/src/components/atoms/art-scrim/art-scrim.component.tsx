@@ -6,7 +6,12 @@ import { gradient } from '#ui/lib/style/css';
 type ArtScrimVariant = 'soft' | 'deep';
 
 /** The landscape rail tile's fade: dark only where the caption sits. */
-const CARD_SCRIM = `linear-gradient(to bottom, ${color('black/5')} 40%, ${color('black/75')} 100%)`;
+const CARD_SCRIM = [
+  'linear-gradient(to bottom,',
+  `${color('black/5')} 28%,`,
+  `${color('black/62')} 52%,`,
+  `${color('black/88')} 100%)`,
+].join(' ');
 
 /** Steeper than the rail tile's: a poster is taller, so the fade has further to
  *  travel before it reaches the title, and it has to be dark BEFORE the text

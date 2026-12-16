@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import {
   activeTheme,
+  artHalo,
   type ColorToken,
   type FontToken,
   type StyleDecl,
@@ -58,6 +59,9 @@ interface TextProps extends Omit<RNTextProps, 'style' | 'role'>, TextLayoutProps
    *  interface's: it picks the glyphs (Japanese and Chinese draw some Han
    *  characters apart) and the voice a screen reader uses. */
   lang?: string;
+  /** Set on artwork: a soft dark halo under the glyphs (`artHalo`) keeps the
+   *  string legible when the picture behind it is light. */
+  onArt?: boolean;
 }
 
 // A style that resizes the text carries two absolutes sized for the role's
@@ -102,6 +106,7 @@ function Text({
   style,
   lines,
   lang,
+  onArt,
   ...props
 }: Readonly<TextProps>) {
   const paint = {
@@ -110,6 +115,7 @@ function Text({
     font,
     style,
     lines,
+    onArt,
     split: splitShorthand(lang ? { ...props, ...languageProps(lang) } : props, TEXT_STYLE_PROPS),
   };
   // Only a string stating a value per breakpoint follows the design width, and
@@ -132,6 +138,7 @@ interface FluidTextProps {
   font?: FontToken;
   style?: StyleProp<TextStyle>;
   lines?: number;
+  onArt?: boolean;
   split: ReturnType<typeof splitShorthand>;
 }
 
@@ -145,6 +152,7 @@ function PaintedText({
   font,
   style,
   lines,
+  onArt,
   split,
   step,
 }: Readonly<FluidTextProps & { step: number }>) {
@@ -159,6 +167,7 @@ function PaintedText({
     typeStyles(scope.theme)[variant],
     font ? familyStyles(scope.theme)[font] : null,
     ink,
+    onArt ? sharedStyle('txt:on-art', artHalo, scope) : null,
     layout,
     style,
     sizeFix(variant, style, scope),

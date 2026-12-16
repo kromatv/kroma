@@ -82,8 +82,12 @@ function MediaCard({
         <ArtScrim radius={0} />
         {watched ? <WatchedBadge /> : null}
         <Box absolute start={18} end={18} bottom={16} gap={5}>
-          {overline ? <Text style={s.overline}>{overline}</Text> : null}
-          <Text style={s.title} lines={2}>
+          {overline ? (
+            <Text style={s.overline} onArt>
+              {overline}
+            </Text>
+          ) : null}
+          <Text style={s.title} lines={2} onArt>
             {title}
           </Text>
         </Box>
@@ -101,7 +105,7 @@ const sDefinition = styles({
     lineHeight: 14,
     letterSpacing: 1.2,
     textTransform: 'uppercase',
-    color: 'white/65',
+    color: 'white/80',
   },
   title: {
     text: 'subheading',

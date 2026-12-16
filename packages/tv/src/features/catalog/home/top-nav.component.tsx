@@ -25,7 +25,7 @@ export type NavKey = 'home' | 'films' | 'series' | 'genres' | 'mylist' | 'search
 
 // Keeps the bar readable over bright hero art; the hero veil only darkens left
 // and bottom.
-const SCRIM = `linear-gradient(180deg, ${shade(0.72)}, ${shade(0.25)} 45%, transparent)`;
+const SCRIM = `linear-gradient(180deg, ${shade(0.86)}, ${shade(0.72)} 55%, transparent)`;
 
 /** The shared 10-foot top bar. Omitting `active` highlights nothing, which is
  * what deep screens (detail / person) want. */
@@ -46,7 +46,7 @@ export function TvTopNav({ active }: Readonly<{ active?: NavKey }>) {
         start={0}
         end={0}
         top={0}
-        h={144}
+        h={176}
         pointerEvents="none"
         style={gradient(SCRIM)}
       />
