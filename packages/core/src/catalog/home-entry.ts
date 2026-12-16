@@ -2,12 +2,11 @@ import type { KromaClient } from '@kromatv/client';
 import type { CardSection, ContinueItem } from '@kromatv/client/media';
 import type { Translate } from '@kromatv/i18n';
 import { titleRuntime } from '../format/format';
-import { genreLabels } from './genre';
+import { titleFacts } from './title-facts';
 
 /** One title of a home section, a film or a show; every `SectionItem` is one too. */
 export type HomeEntry = CardSection['items'][number];
 
-const MAX_GENRES = 2;
 const SHOW_PROGRESS_SCALE = 100;
 
 const titleOf = (entry: HomeEntry) => (entry.type === 'show' ? entry.show : entry.item);
@@ -38,14 +37,7 @@ export function entryBackdrop(client: KromaClient, entry: HomeEntry, width?: num
 
 /** The year, a film's runtime and up to two genres, each left out where the catalogue has none. */
 export function entryMetaLine(t: Translate, entry: HomeEntry): string {
-  const title = titleOf(entry);
-  return [
-    title.year ? String(title.year) : '',
-    entry.type === 'movie' ? titleRuntime(t, entry.item) : '',
-    ...genreLabels(t, title.metadata).slice(0, MAX_GENRES),
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  return titleFacts(t, titleOf(entry), entry.type === 'movie' ? titleRuntime(t, entry.item) : null);
 }
 
 const ratio = (position: number, total: number): number | null =>
