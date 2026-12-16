@@ -75,7 +75,7 @@ function twoDigits(n: number): string {
 
 function episodeSpan(season: string, episodes: readonly number[]): string {
   const first = episodes[0] ?? 0;
-  const last = episodes[episodes.length - 1] ?? first;
+  const last = episodes.at(-1) ?? first;
   const from = `S${season}E${twoDigits(first)}`;
   return last > first ? `${from}-E${twoDigits(last)}` : from;
 }

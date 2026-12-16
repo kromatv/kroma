@@ -3,7 +3,7 @@
 import { createStyleTestHost, declared, onScreen } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DownloadClientCard } from './download-client-card.component';
+import { type ClientTestState, DownloadClientCard } from './download-client-card.component';
 import { DownloadClientId, type DownloadClientView } from './schemas';
 
 const styleHost = createStyleTestHost();
@@ -25,7 +25,10 @@ const ENGINE: DownloadClientView = {
   startingForMs: null,
 };
 
-function card(client: DownloadClientView, onEdit?: () => void) {
+function card(
+  client: DownloadClientView,
+  extra: Readonly<{ onEdit?: () => void; test?: ClientTestState }> = {},
+) {
   const toggled: boolean[] = [];
   styleHost.render(
     onScreen(
@@ -33,7 +36,8 @@ function card(client: DownloadClientView, onEdit?: () => void) {
         client={client}
         onToggle={(enabled) => toggled.push(enabled)}
         onTest={() => undefined}
-        onEdit={onEdit}
+        onEdit={extra.onEdit}
+        test={extra.test}
       />,
     ),
   );
@@ -69,11 +73,39 @@ describe('a download client card', () => {
   });
 
   it('hands the switch to its caller', () => {
-    const toggled = card(ENGINE, () => undefined);
+    const toggled = card(ENGINE, { onEdit: () => undefined });
 
     fireEvent.click(screen.getByRole('switch'));
 
     expect(toggled).toEqual([false]);
     expect(screen.getByLabelText('dlclients.edit')).toBeTruthy();
+  });
+
+  it('says a test is running while it runs', () => {
+    card(ENGINE, { test: { busy: true } });
+
+    expect(screen.getByText('dlclients.testing')).toBeTruthy();
+  });
+
+  it('shows why a test failed, from the request or from the engine', () => {
+    card(ENGINE, { test: { error: 'connection refused' } });
+    card(ENGINE, { test: { result: { ok: false, error: 'wrong password' } } });
+
+    expect(screen.getByText('connection refused')).toBeTruthy();
+    expect(screen.getByText('wrong password')).toBeTruthy();
+  });
+
+  it('shows the engine version once a test passed', () => {
+    card(ENGINE, { test: { result: { ok: true, version: 'v5.0.4' } } });
+    card(ENGINE, { test: { result: { ok: true } } });
+
+    expect(screen.getByText('v5.0.4')).toBeTruthy();
+    expect(screen.queryByText('dlclients.notTested')).toBeNull();
+  });
+
+  it('says a client whose engine state is unknown was never tested', () => {
+    card({ ...ENGINE, state: 'unknown' });
+
+    expect(screen.getByText('dlclients.notTested')).toBeTruthy();
   });
 });
