@@ -46,13 +46,13 @@ const SEASON: TitleSeason = {
   cast: [{ name: 'Rainn Wilson', character: 'Dwight Schrute' }],
 };
 
-function Section() {
+function Section({ seasons }: Readonly<{ seasons: TitleSeason[] }>) {
   return (
     <QueryClientProvider client={new QueryClient()}>
       <WebRuntimeProvider value={createWebTestRuntime({})}>
         <I18nProvider locale="en">
           <SeasonSection
-            seasons={[SEASON]}
+            seasons={seasons}
             discoverTmdbId={null}
             fallbackCast={[]}
             isWatched={() => false}
@@ -75,9 +75,13 @@ function Section() {
   );
 }
 
-async function section() {
+async function section(seasons: TitleSeason[] = [SEASON]) {
   const root = createRootRoute();
-  const show = createRoute({ getParentRoute: () => root, path: '/', component: Section });
+  const show = createRoute({
+    getParentRoute: () => root,
+    path: '/',
+    component: () => <Section seasons={seasons} />,
+  });
   const router = createRouter({
     routeTree: root.addChildren([show]),
     history: createMemoryHistory({ initialEntries: ['/'] }),
@@ -92,4 +96,26 @@ it('lists the episodes before the cast', async () => {
   const episode = screen.getByText(/Pilot/);
   const cast = screen.getByRole('heading', { name: 'Cast' });
   expect(episode.compareDocumentPosition(cast) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+it('counts the episodes of a show with one season, which has no season posters', async () => {
+  await section();
+
+  expect(screen.getByText('1 episode')).toBeTruthy();
+});
+
+it('leaves the count to the season poster when it says the same', async () => {
+  await section([SEASON, { ...SEASON, number: 2, episodeCount: 22 }]);
+
+  expect(screen.getAllByText('1 episode')).toHaveLength(1);
+});
+
+it('counts the episodes on hand when the season poster counts more', async () => {
+  await section([
+    { ...SEASON, episodeCount: 10 },
+    { ...SEASON, number: 2, episodeCount: 22 },
+  ]);
+
+  expect(screen.getByText('10 episodes')).toBeTruthy();
+  expect(screen.getByText('1 episode')).toBeTruthy();
 });
