@@ -117,7 +117,6 @@
     "clients/web/src/shared/lib/connection/api.ts": 1,
     "clients/web/src/shared/lib/device/push.test.ts": 1,
     "clients/web/src/shared/lib/device/push.ts": 1,
-    "clients/web/src/shared/ui/posters/poster-tile.component.tsx": 1,
     "clients/web/src/shared/ui/posters/poster.component.tsx": 1,
     "clients/web/src/shared/ui/requests/request-status-chip.component.tsx": 1,
     "clients/web/src/sw.ts": 1,
@@ -3226,7 +3225,6 @@
   },
   "typescript/no-unnecessary-boolean-literal-compare": {
     "clients/mobile/src/app/sign-in.tsx": 1,
-    "clients/web/src/shared/ui/posters/poster-tile.component.tsx": 1,
     "packages/cli/src/style.ts": 1,
     "packages/cli/src/subcommands/audit.ts": 1,
     "packages/cli/src/subcommands/check.ts": 2,
