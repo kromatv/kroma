@@ -7,7 +7,7 @@ import type {
 } from '@kromatv/client/network';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Button, CardSkeleton, EmptyState, Row, Text, useBreakpoint } from '@kromatv/ui/kit';
+import { Box, Button, CardSkeleton, Row, Text, useBreakpoint } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
 import { useCallerName } from '#admin/network-callers.hook';
 import { DefaultActionCard } from '#admin/network-default-action-card.component';
@@ -26,6 +26,7 @@ import {
 } from '#admin/network-rules';
 import { useRulesDraft } from '#admin/network-rules-draft.hook';
 import { RulesSaveBar } from '#admin/network-rules-save-bar.component';
+import { EmptyNote } from '#admin/empty-note.component';
 
 const RULES_POLL_MS = 60000;
 
@@ -69,19 +70,17 @@ interface RulesListProps {
 }
 
 function RulesList({ update, ...table }: Readonly<RulesListProps>) {
-  const t = useT();
   if (update.rules.length > 0) {
     return <RuleTable rules={update.rules} {...table} />;
   }
   return (
-    <EmptyState.Root icon="list-check">
-      <EmptyState.Title>{t('network.rulesEmpty')}</EmptyState.Title>
-      <EmptyState.Hint>
-        {update.defaultAction === 'allow'
-          ? t('network.rulesEmptyAllow')
-          : t('network.rulesEmptyBlock')}
-      </EmptyState.Hint>
-    </EmptyState.Root>
+    <EmptyNote
+      icon="list-check"
+      title="network.rulesEmpty"
+      hint={
+        update.defaultAction === 'allow' ? 'network.rulesEmptyAllow' : 'network.rulesEmptyBlock'
+      }
+    />
   );
 }
 

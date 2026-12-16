@@ -2,7 +2,7 @@ import { ItemId, type MediaItem } from '@kromatv/client/media';
 import type { PlayerController } from '@kromatv/ui';
 import { describe, expect, it, vi } from 'vitest';
 import { applyCastCommand, type CastDeps } from '#tv/features/cast/apply-command';
-import { type CastBridge, createCastBridge } from '#tv/features/cast/cast-bridge';
+import { type CastBridge, createCastBridge } from '#tv/shared/cast/cast-bridge';
 
 const item = (id: string) => ({ id: ItemId.parse(id), title: id }) as MediaItem;
 

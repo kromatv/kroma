@@ -20,21 +20,14 @@ fn kind_from_str(s: &str) -> Option<MarkerKind> {
 }
 
 pub fn item_ids_with_markers(pool: &Pool) -> Result<std::collections::HashSet<String>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare("SELECT DISTINCT item_id FROM markers")?;
-    let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-    Ok(rows.collect::<rusqlite::Result<_>>()?)
+    pool.query_map("SELECT DISTINCT item_id FROM markers", [], |r| r.get(0))
 }
+
+const MARKER_COUNT: &str = "SELECT COUNT(*) FROM markers WHERE item_id=?1";
 
 /// An intro-less episode also has none: combine with the ledger.
 pub fn has_markers(pool: &Pool, item_id: &str) -> Result<bool> {
-    let conn = pool.get()?;
-    let n: i64 = conn.query_row(
-        "SELECT COUNT(*) FROM markers WHERE item_id=?1",
-        params![item_id],
-        |r| r.get(0),
-    )?;
-    Ok(n > 0)
+    pool.query_row(MARKER_COUNT, params![item_id], |r| r.get(0))
 }
 
 /// Where the credits of `item_id` start, when a marker says so.

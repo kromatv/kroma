@@ -128,7 +128,8 @@ describe('the libraries page', () => {
   it('offers to add the first library when there is none', async () => {
     shelf({ libraries: [] });
 
-    expect(await screen.findByText('No libraries. Add one to start a scan.')).toBeTruthy();
+    expect(await screen.findByText('No libraries yet')).toBeTruthy();
+    expect(screen.getByText('Add one to start a scan.')).toBeTruthy();
     expect(screen.getAllByRole('button', { name: 'Add a library' })).toHaveLength(2);
   });
 

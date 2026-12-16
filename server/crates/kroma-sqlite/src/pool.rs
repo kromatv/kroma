@@ -11,6 +11,7 @@ use rusqlite::Connection;
 #[cfg(not(target_family = "wasm"))]
 use crate::PRAGMAS;
 
+mod statements;
 #[cfg(not(target_family = "wasm"))]
 mod turns;
 mod watch;
@@ -81,16 +82,27 @@ impl PoolInner {
         Ok(Kept { conn, touched })
     }
 
+    fn checkout(&self) -> Result<Kept> {
+        let reused = self.idle.lock().unwrap().pop();
+        match reused {
+            Some(k) => Ok(k),
+            None => self.open(),
+        }
+    }
+
+    fn give_back(&self, kept: Kept) {
+        self.watches.returned(&kept.touched);
+        let mut idle = self.idle.lock().unwrap();
+        if idle.len() < self.max_idle {
+            idle.push(kept);
+        }
+    }
+
     /// Check out a connection (reused or freshly opened). Returned to the pool on
     /// drop, up to `max_idle`.
     pub fn get(self: &Arc<Self>) -> Result<PooledConn> {
-        let reused = self.idle.lock().unwrap().pop();
-        let kept = match reused {
-            Some(k) => k,
-            None => self.open()?,
-        };
         Ok(PooledConn {
-            inner: Some(kept),
+            inner: Some(self.checkout()?),
             pool: Arc::clone(self),
         })
     }
@@ -118,11 +130,7 @@ impl DerefMut for PooledConn {
 impl Drop for PooledConn {
     fn drop(&mut self) {
         if let Some(kept) = self.inner.take() {
-            self.pool.watches.returned(&kept.touched);
-            let mut idle = self.pool.idle.lock().unwrap();
-            if idle.len() < self.pool.max_idle {
-                idle.push(kept);
-            }
+            self.pool.give_back(kept);
         }
     }
 }

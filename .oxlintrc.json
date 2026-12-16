@@ -188,7 +188,12 @@
             "packages/ui/src/components/organisms",
             "packages/ui/src/components/templates"
           ],
-          ["clients/web/src/shared", "clients/web/src/features", "clients/web/src/routes"],
+          [
+            "clients/web/src/shared",
+            "clients/web/src/features",
+            "clients/web/src/app",
+            "clients/web/src/routes"
+          ],
           ["packages/tv/src/shared", "packages/tv/src/features"]
         ]
       }

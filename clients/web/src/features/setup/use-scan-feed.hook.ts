@@ -7,8 +7,9 @@ import {
   type ScannedTitle,
   scanCounts,
 } from '#web/features/setup/scan-feed';
-import { apiBase, type WebRuntime } from '#web/shared/lib/api';
+import { apiBase } from '#web/shared/lib/api';
 import { useAuth } from '#web/shared/lib/auth';
+import type { WebRuntime } from '#web/shared/lib/create-web-runtime';
 import { useWebRuntime } from '#web/shared/lib/web-runtime';
 
 const REFRESH_MS = 1200;

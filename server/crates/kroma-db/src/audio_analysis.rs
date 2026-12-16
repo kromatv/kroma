@@ -119,19 +119,12 @@ pub fn analyzable_file_sigs(pool: &Pool) -> Result<Vec<(String, String)>> {
     )
 }
 
+const TARGET: &str = "SELECT abs_path, audio_tracks FROM files WHERE id = ?1 AND probed = 1";
+
 /// `(abs_path, audio_tracks_json)` for one file the loudness stage's
 /// per-subject lookup. `None` if the file row is gone.
 pub fn loudness_target(pool: &Pool, file_id: &str) -> Result<Option<(String, String)>> {
-    let conn = pool.get()?;
-    let mut stmt =
-        conn.prepare("SELECT abs_path, audio_tracks FROM files WHERE id = ?1 AND probed = 1")?;
-    let mut rows = stmt.query_map(params![file_id], |r| {
-        Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
-    })?;
-    match rows.next() {
-        Some(r) => Ok(Some(r?)),
-        None => Ok(None),
-    }
+    pool.query_optional(TARGET, params![file_id], |r| Ok((r.get(0)?, r.get(1)?)))
 }
 
 #[cfg(test)]

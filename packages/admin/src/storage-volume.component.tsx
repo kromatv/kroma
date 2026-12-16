@@ -1,8 +1,9 @@
 import type { Volume } from '@kromatv/client/admin';
 import { TABULAR } from '@kromatv/module-sdk';
 import { useFormat, useT } from '@kromatv/ui';
-import { Box, EmptyState, Icon, Progress, Row, Section, Surface, Text } from '@kromatv/ui/kit';
+import { Box, Icon, Progress, Row, Section, Surface, Text } from '@kromatv/ui/kit';
 import { percentUsed } from '#admin/storage-usage';
+import { EmptyNote } from '#admin/empty-note.component';
 
 const NEAR_FULL = 80;
 
@@ -72,11 +73,7 @@ export function StorageVolumes({ volumes }: Readonly<{ volumes: readonly Volume[
         {volumes?.map((volume) => (
           <VolumeCard key={volume.mount} volume={volume} />
         ))}
-        {volumes?.length === 0 ? (
-          <EmptyState.Root icon="database">
-            <EmptyState.Title>{t('admin.noVolumes')}</EmptyState.Title>
-          </EmptyState.Root>
-        ) : null}
+        {volumes?.length === 0 ? <EmptyNote icon="database" title="admin.noVolumes" /> : null}
       </Box>
     </Section.Root>
   );

@@ -32,13 +32,12 @@ pub fn unmark_watched(pool: &Pool, user_id: &str, item_id: &str) -> Result<()> {
     Ok(())
 }
 
+const WATCHED_ITEMS: &str = "SELECT item_id FROM watched WHERE user_id = ?1";
+
 /// Every item id the user has marked (or finished) as watched clients hydrate a
 /// set once and badge cards from it.
 pub fn list_watched(pool: &Pool, user_id: &str) -> Result<Vec<String>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare("SELECT item_id FROM watched WHERE user_id = ?1")?;
-    let rows = stmt.query_map(params![user_id], |r| r.get::<_, String>(0))?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    pool.query_map(WATCHED_ITEMS, params![user_id], |r| r.get(0))
 }
 
 /// Add a title to the user's list. Idempotent (re-adding refreshes `added_at`).
@@ -55,13 +54,11 @@ pub fn remove_from_list(pool: &Pool, user_id: &str, item_id: &str) -> Result<()>
     Ok(())
 }
 
+const MY_LIST: &str = "SELECT item_id FROM my_list WHERE user_id = ?1 ORDER BY added_at DESC";
+
 /// Every item id in the user's list, most-recently-added first.
 pub fn list_my_list(pool: &Pool, user_id: &str) -> Result<Vec<String>> {
-    let conn = pool.get()?;
-    let mut stmt =
-        conn.prepare("SELECT item_id FROM my_list WHERE user_id = ?1 ORDER BY added_at DESC")?;
-    let rows = stmt.query_map(params![user_id], |r| r.get::<_, String>(0))?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    pool.query_map(MY_LIST, params![user_id], |r| r.get(0))
 }
 
 #[cfg(test)]

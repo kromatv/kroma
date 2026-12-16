@@ -55,7 +55,7 @@
   "pipeline.runStage": "Ejecutar esta etapa ahora",
   "pipeline.running": "en curso",
   "pipeline.runningStages": "En curso: {names}",
-  "pipeline.searchPlaceholder": "Buscar una película, un episodio o una serie…",
+  "pipeline.searchPlaceholder": "Buscar un título…",
   "pipeline.seasons": "temporadas",
   "pipeline.st.done": "Completado",
   "pipeline.st.failed": "Error",

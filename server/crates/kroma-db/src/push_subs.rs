@@ -140,32 +140,26 @@ pub fn find_by_endpoint(
         .optional()
 }
 
+const DELETE_SUBSCRIPTION: &str =
+    "DELETE FROM push_subscriptions WHERE user_id = ?1 AND endpoint = ?2";
+
 /// Unsubscribe one endpoint, scoped to its owner so a known endpoint string
 /// can't be used to silence someone else's device.
 pub fn delete_subscription(pool: &Pool, user_id: &str, endpoint: &str) -> Result<bool> {
-    let conn = pool.get()?;
-    let n = conn.execute(
-        "DELETE FROM push_subscriptions WHERE user_id = ?1 AND endpoint = ?2",
-        params![user_id, endpoint],
-    )?;
-    Ok(n > 0)
+    Ok(pool.execute(DELETE_SUBSCRIPTION, params![user_id, endpoint])? > 0)
 }
 
 /// Drop an endpoint outright the push service said it is gone.
 pub fn drop_subscription(pool: &Pool, id: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute("DELETE FROM push_subscriptions WHERE id = ?1", params![id])?;
-    Ok(())
+    pool.write("DELETE FROM push_subscriptions WHERE id = ?1", params![id])
 }
+
+const RECORD_SUCCESS: &str =
+    "UPDATE push_subscriptions SET failures = 0, last_ok_at = ?2 WHERE id = ?1";
 
 /// A delivery succeeded: clear the failure streak.
 pub fn record_success(pool: &Pool, id: &str, now_ms: i64) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE push_subscriptions SET failures = 0, last_ok_at = ?2 WHERE id = ?1",
-        params![id, now_ms],
-    )?;
-    Ok(())
+    pool.write(RECORD_SUCCESS, params![id, now_ms])
 }
 
 /// A delivery failed. Returns true once the endpoint has failed

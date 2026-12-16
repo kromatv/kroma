@@ -37,17 +37,11 @@ pub fn create_invite(
     Ok(())
 }
 
+const BY_TOKEN: &str = "SELECT token,permissions,created_by,created_at,expires_at,used_at FROM invites WHERE token = ?1";
+
 /// Fetch one invite by token, whatever its state.
 pub fn get_invite(pool: &Pool, token: &str) -> Result<Option<Invite>> {
-    let conn = pool.get()?;
-    let inv = conn
-        .query_row(
-            "SELECT token,permissions,created_by,created_at,expires_at,used_at FROM invites WHERE token = ?1",
-            params![token],
-            row_to_invite,
-        )
-        .optional()?;
-    Ok(inv)
+    pool.query_optional(BY_TOKEN, params![token], row_to_invite)
 }
 
 /// Atomically consume a valid (unused, unexpired) invite → its granted
@@ -87,9 +81,7 @@ pub fn list_invites(pool: &Pool) -> Result<Vec<Invite>> {
 }
 
 pub fn delete_invite(pool: &Pool, token: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute("DELETE FROM invites WHERE token = ?1", params![token])?;
-    Ok(())
+    pool.write("DELETE FROM invites WHERE token = ?1", params![token])
 }
 
 #[cfg(test)]

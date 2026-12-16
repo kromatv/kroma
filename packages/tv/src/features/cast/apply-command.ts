@@ -5,7 +5,7 @@
 import type { KromaClient } from '@kromatv/client';
 import type { CastCommand } from '@kromatv/client/cast';
 import type { MediaItem } from '@kromatv/client/media';
-import type { CastBridge } from '#tv/features/cast/cast-bridge';
+import type { CastBridge } from '#tv/shared/cast/cast-bridge';
 
 export interface CastRouter {
   reset: (name: 'player', params: { item: MediaItem }) => void;

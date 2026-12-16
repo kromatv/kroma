@@ -348,9 +348,10 @@ each other, and both reach a library by its `@kromatv/*` name.
   experience in `@kromatv/tv`. Write platform code once.
 - Both `clients/web/src` and `packages/tv/src` are **feature-sliced**
   (`features/{catalog,playback,accounts,admin,…}` + `shared/` + `app`/`routes`).
-  Dependency rule: `features/* → shared/* → @kromatv/ui → @kromatv/core →
-  @kromatv/client`. A feature **must not import a sibling feature**: lift shared
-  code to `shared/`.
+  Dependency rule: `routes → app → features/* → shared/* → @kromatv/ui →
+  @kromatv/core → @kromatv/client`. A feature **must not import a sibling
+  feature**: lift shared code to `shared/`, and put what composes several
+  features (the web sidebar, the TV shell) in `app/`.
 - **Three doors, and each thing is behind exactly one.** Nothing re-exports
   another, so the import path says where a symbol comes from:
   - `@kromatv/client/<domain>` — what one domain owns: its zod schemas, its ids,

@@ -9,7 +9,7 @@ import { lazy, type ReactNode, Suspense } from 'react';
 import { preload } from 'react-dom';
 import { NotificationBell } from '#web/features/notifications/panel.component';
 import { ModuleHostProvider } from '#web/modules/module-host-provider.component';
-import type { WebRuntime } from '#web/shared/lib/api';
+import type { WebRuntime } from '#web/shared/lib/create-web-runtime';
 import { AuthProvider } from '#web/shared/lib/auth';
 import { BlurPreferenceProvider } from '#web/shared/lib/blur-pref';
 import { CommandMenuProvider } from '#web/shared/lib/command-menu';

@@ -33,6 +33,13 @@ pub use shown::*;
 pub use title_facts::*;
 pub use viewing::*;
 
+const TRENDING: &str = "SELECT COALESCE(i.show_id, ph.item_id) AS ent_id, \
+    SUM(1.0 / (1 << MIN(MAX((strftime('%s','now') - ph.ended_at) / 604800, 0), 62))) AS score \
+    FROM play_history ph \
+    LEFT JOIN items i ON i.id = ph.item_id \
+    WHERE ph.item_id IS NOT NULL AND ph.ended_at > strftime('%s','now') - 2592000 \
+    GROUP BY ent_id ORDER BY score DESC LIMIT ?1";
+
 /// Top `n` *entity* ids by recency-weighted play count over the last 30 days a
 /// half-life decay so a burst last week outranks a stale all-time favourite.
 /// 604800 s = 1-week half-life; 2592000 s = 30-day window.
@@ -53,17 +60,7 @@ pub use viewing::*;
 /// jump could otherwise make it negative (SQLite would shift the other way and
 /// divide by zero) or overflow a 64-bit shift.
 pub fn trending_ids(pool: &Pool, n: usize) -> Result<Vec<String>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
-        "SELECT COALESCE(i.show_id, ph.item_id) AS ent_id, \
-                SUM(1.0 / (1 << MIN(MAX((strftime('%s','now') - ph.ended_at) / 604800, 0), 62))) AS score \
-         FROM play_history ph \
-         LEFT JOIN items i ON i.id = ph.item_id \
-         WHERE ph.item_id IS NOT NULL AND ph.ended_at > strftime('%s','now') - 2592000 \
-         GROUP BY ent_id ORDER BY score DESC LIMIT ?1",
-    )?;
-    let rows = stmt.query_map(params![n as i64], |r| r.get::<_, String>(0))?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    pool.query_map(TRENDING, params![n as i64], |r| r.get(0))
 }
 
 const NEWEST_TITLES: &str = "SELECT id FROM items WHERE kind != 'episode' \
@@ -71,10 +68,7 @@ const NEWEST_TITLES: &str = "SELECT id FROM items WHERE kind != 'episode' \
 
 /// Most-recently-added movie ids (episodes excluded rows are movie/show level).
 pub fn recently_added_ids(pool: &Pool, n: usize) -> Result<Vec<String>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(NEWEST_TITLES)?;
-    let rows = stmt.query_map(params![n as i64], |r| r.get::<_, String>(0))?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    pool.query_map(NEWEST_TITLES, params![n as i64], |r| r.get(0))
 }
 
 /// The user's most recently **finished** title id (for "Because you watched …").

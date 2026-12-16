@@ -1,11 +1,16 @@
-import { DashboardScreen } from '@kromatv/admin';
+import { DashboardScreen, SetupChecklist, type SetupLineTarget } from '@kromatv/admin';
 import { createFileRoute } from '@tanstack/react-router';
-import { SetupChecklist } from '#web/features/admin/setup-checklist.component';
+import { setupAddress } from '#web/shared/lib/setup-state';
 
 export const Route = createFileRoute('/admin/')({
   component: AdminDashboard,
 });
 
+const setupStep: SetupLineTarget = (line, setup) => ({
+  to: '/setup',
+  search: setupAddress(setup, line),
+});
+
 function AdminDashboard() {
-  return <DashboardScreen notice={<SetupChecklist />} />;
+  return <DashboardScreen notice={<SetupChecklist lineTarget={setupStep} />} />;
 }

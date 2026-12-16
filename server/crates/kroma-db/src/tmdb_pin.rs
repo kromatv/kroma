@@ -25,14 +25,11 @@ pub fn set(pool: &Pool, kind: &str, id: &str, tmdb_id: u64) -> Result<()> {
     Ok(())
 }
 
+const CLEAR: &str = "DELETE FROM tmdb_pin WHERE subject_kind=?1 AND subject_id=?2";
+
 /// Drop one subject's pin, restoring automatic matching.
 pub fn clear(pool: &Pool, kind: &str, id: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "DELETE FROM tmdb_pin WHERE subject_kind=?1 AND subject_id=?2",
-        params![kind, id],
-    )?;
-    Ok(())
+    pool.write(CLEAR, params![kind, id])
 }
 
 /// One subject's pinned id, if an operator set one.
