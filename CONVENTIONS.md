@@ -242,7 +242,7 @@ The order is written in [`ARCHITECTURE.md`](ARCHITECTURE.md) and lint holds it:
 
 ## A package is reached by name, never by path
 
-`import { tvShellConfig } from '../../packages/bundler/src/shell'` is forbidden,
+`import { tvShellConfig } from '../../packages/bundler/src/shell/shell'` is forbidden,
 even when it resolves. Crossing a package boundary on a relative path defeats the
 workspace graph: the dependency is invisible to `package.json`, to knip, and to
 anyone reading the manifest to find out what this package needs. Write

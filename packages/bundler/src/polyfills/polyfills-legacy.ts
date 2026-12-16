@@ -15,7 +15,7 @@
 import 'abortcontroller-polyfill/dist/polyfill-patch-fetch';
 import 'intersection-observer';
 import { clipAsHidden } from './clip-as-hidden';
-import { flexGaps } from './flex-gaps';
+import { flexGaps } from '../gaps/flex-gaps';
 import { connectNodes } from './is-connected';
 import { provideResizeObserver } from './resize-observer';
 import { roundOutlines } from './round-outlines';

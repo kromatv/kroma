@@ -46,7 +46,7 @@ function expoWorkspaceConfig(projectRoot, aliases = {}, ui = {}) {
   process.env.KROMA_METRO_BABEL_TRANSFORMER = config.transformer.babelTransformerPath;
   config.transformer.babelTransformerPath = path.join(
     workspaceRoot,
-    'packages/bundler/src/mdx-transformer.cjs',
+    'packages/bundler/src/metro/mdx-transformer.cjs',
   );
 
   const reactNative = path.resolve(projectRoot, 'node_modules/react-native');

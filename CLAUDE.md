@@ -384,7 +384,7 @@ each other, and both reach a library by its `@kromatv/*` name.
 ### TV shells
 
 Each shell is driven by its `tv.target.ts` (platform, dev port, engine floors)
-through the shared pipeline in [`packages/bundler/src/shell.ts`](packages/bundler/src/shell.ts).
+through the shared pipeline in [`packages/bundler/src/shell/shell.ts`](packages/bundler/src/shell/shell.ts).
 webOS additionally ships a **legacy tier** (ES2015 + flattened CSS,
 runtime-gated) for Chromium 53–94 TVs; `build:webos` runs a compat guard that fails
 the build on anything a legacy engine cannot parse.

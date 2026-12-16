@@ -32,7 +32,7 @@ export default defineRule(
       'Root scripts, paths outside declared workspaces, and same-workspace imports are outside this rule. Nonliteral dynamic imports and TS import-equals are not inspected. No automatic fix: the public export and dependency must be chosen deliberately.',
     verification:
       'Run bun run lint, the importing workspace typecheck, and its focused tests. Confirm the dependency is declared and the chosen subpath exists in exports. Source: CONVENTIONS.md, A package is reached by name, never by path.',
-    invalid: ["import { tvShellConfig } from '../../packages/bundler/src/shell';"],
+    invalid: ["import { tvShellConfig } from '../../packages/bundler/src/shell/shell';"],
     valid: ["import { tvShellConfig } from '@kromatv/bundler';"],
   },
   {

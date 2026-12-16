@@ -5,9 +5,9 @@
 import { dirname, join } from 'node:path';
 // Spelled with its extension: this module is loaded by Node itself, as a
 // dependency of a vite config, and Node's ESM resolver does not guess one.
-import { scanSources, statLine } from './source-fingerprint.ts';
+import { scanSources, statLine } from '../cache/source-fingerprint.ts';
 import { readStoryMdxCode } from './story-code-read.ts';
-import { cachedVirtualModule } from './virtual-cache.ts';
+import { cachedVirtualModule } from '../cache/virtual-cache.ts';
 
 export type { StoryCode, StoryCodes } from './story-code-read.ts';
 export { readStoryMdxCode };

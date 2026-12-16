@@ -7,7 +7,7 @@ RuleTester.describe = describe;
 RuleTester.it = (name, fn) => it(name, fn);
 const filename = fileURLToPath(new URL('../../../../clients/web/fixture.ts', import.meta.url));
 const tester = new RuleTester({ languageOptions: { parserOptions: { lang: 'ts' } } });
-const source = '../../packages/bundler/src/shell';
+const source = '../../packages/bundler/src/shell/shell';
 tester.run('no-relative-workspace-imports', rule, {
   valid: [
     { filename, code: "import { shell } from '@kromatv/bundler';" },

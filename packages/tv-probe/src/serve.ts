@@ -36,7 +36,7 @@ async function answering(url: string): Promise<boolean> {
 
 /**
  * The TV shell on a port nothing else holds, as a DEV server: a production
- * build drops every console call (see `dropConsole` in bundler/shell.ts), which
+ * build drops every console call (see `dropConsole` in bundler/shell/shell.ts), which
  * would blind the console check to exactly the errors it exists to catch.
  */
 export async function serveTvShell(): Promise<Serving> {

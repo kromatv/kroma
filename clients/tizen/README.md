@@ -31,7 +31,7 @@ engines sneaks back. Without the split a 2021 set cannot even *parse* the bundle
 (`?.` and `??` are Chrome 80) and 2022-2023 sets drop every `@layer` block, so
 the app installs and shows a black or unstyled screen. This is the same machinery
 webOS uses, driven by `tv.target.ts` through the shared factory in
-`packages/bundler/src/shell.ts`.
+`packages/bundler/src/shell/shell.ts`.
 
 Authoring rules that keep the legacy tier working: flex only (no CSS grid), no
 `/opacity` colour modifiers, spacing via `gap-*` (shimmed) or margins.

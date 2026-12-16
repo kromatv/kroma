@@ -6,8 +6,8 @@ import { dirname, join } from 'node:path';
 // Spelled with its extension: this module is loaded by Node itself, as a
 // dependency of vitest.config.ts, and Node's ESM resolver does not guess one.
 import { readPropDocs } from './props-read.ts';
-import { scanSources, statLine } from './source-fingerprint.ts';
-import { cachedVirtualModule } from './virtual-cache.ts';
+import { scanSources, statLine } from '../cache/source-fingerprint.ts';
+import { cachedVirtualModule } from '../cache/virtual-cache.ts';
 
 export type { PropDoc, PropDocs } from './props-read.ts';
 export { readPropDocs };

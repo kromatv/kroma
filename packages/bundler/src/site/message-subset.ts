@@ -4,8 +4,8 @@ import { namespaceOf, parseCatalogPath } from '@kromatv/i18n/layout';
 import { LABEL_NAMESPACE } from '@kromatv/i18n/locales';
 import type { Plugin } from 'vite';
 
-const KIT_SRC = fileURLToPath(new URL('../../ui/src', import.meta.url));
-const CATALOG_DIR = fileURLToPath(new URL('../../core/src/locales/', import.meta.url));
+const KIT_SRC = fileURLToPath(new URL('../../../ui/src', import.meta.url));
+const CATALOG_DIR = fileURLToPath(new URL('../../../core/src/locales/', import.meta.url));
 
 // The key is the whole match, so it needs no guard for a group that always
 // matches. The lookbehind's run of whitespace is BOUNDED: unbounded, it makes

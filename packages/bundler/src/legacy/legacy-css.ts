@@ -16,7 +16,7 @@
 //    picture (the player stage, an up-next card) came out zero wide.
 
 import { type Declaration, type Plugin, type Root, type Rule, rule as cssRule } from 'postcss';
-import { GAP_MARKER } from './gap-marker.ts';
+import { GAP_MARKER } from '../gaps/gap-marker.ts';
 
 const RATIO = /(?=(\d+(?:\.\d+)?))\1\s*\/\s*(\d+(?:\.\d+)?)/;
 
