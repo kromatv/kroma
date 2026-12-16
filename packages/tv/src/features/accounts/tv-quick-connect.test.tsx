@@ -5,18 +5,18 @@ import { fakeClient } from '@kromatv/client/test';
 import { onScreen } from '@kromatv/ui/testing';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthProvider } from '#tv/app/providers/auth';
-import { ConnectionProvider } from '#tv/app/providers/connection';
-import { connectionWith } from '#tv/app/providers/connection.fixture';
-import { ServerOwnerProvider } from '#tv/app/providers/server-owner';
+import { AuthProvider } from '#tv/shared/providers/auth';
+import { ConnectionProvider } from '#tv/shared/providers/connection';
+import { connectionWith } from '#tv/shared/providers/connection.fixture';
+import { ServerOwnerProvider } from '#tv/shared/providers/server-owner';
 import {
   type AskConfig,
   EMPTY_SERVER,
   OWNED_SERVER,
   unreachable,
-} from '#tv/app/providers/server-owner.fixture';
-import { TvNavProvider } from '#tv/app/router';
-import { stubScreens } from '#tv/app/router.fixtures';
+} from '#tv/shared/providers/server-owner.fixture';
+import { TvNavProvider } from '#tv/shared/navigation/router';
+import { stubScreens } from '#tv/shared/navigation/router.fixtures';
 import { TvQuickConnect } from '#tv/features/accounts/tv-quick-connect.component';
 
 const CODE = '4821';

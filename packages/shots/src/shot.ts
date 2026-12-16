@@ -6,7 +6,7 @@ import { resolve, sep } from 'node:path';
 export interface Screen {
   /** Web client: the URL path. */
   path: string;
-  /** TV shells: a `RouteName` from packages/tv/src/app/router.tsx. */
+  /** TV shells: a `RouteName` from packages/tv/src/shared/navigation/router.tsx. */
   route: string;
   /** Params for that route, for the ones that take them (`grid`, `genre`, …). */
   params?: unknown;

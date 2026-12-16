@@ -6,7 +6,7 @@ import { fakeClient } from '@kromatv/client/test';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TvClientProvider } from '#tv/app/router';
+import { TvClientProvider } from '#tv/shared/navigation/router';
 import {
   AmbientBackdrop,
   type CatalogEntry,

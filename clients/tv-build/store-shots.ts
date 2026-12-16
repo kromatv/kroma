@@ -10,7 +10,7 @@
 //   bun clients/tv-build/store-shots.ts 4173 clients/webos/store/shots
 //
 // The TV router is a MEMORY history ("a TV has no address bar" - see
-// packages/tv/src/app/router.tsx), so a screen is reached by pressing the keys a
+// packages/tv/src/shared/navigation/router.tsx), so a screen is reached by pressing the keys a
 // viewer would press, not by navigating to a URL. That makes the sequence below
 // depend on the catalogue: how many rails home has, how many tiles precede the
 // one worth photographing. Tune SCREENS against your own server, using the

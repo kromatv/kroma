@@ -8,8 +8,8 @@ import {
 } from '@kromatv/core';
 import { type AudioFilterMode, type PlaneRect, usePlaybackHeartbeat, useT } from '@kromatv/ui';
 import { useCallback, useRef, useState } from 'react';
-import type { EnginePref } from '#tv/app/engine-pref';
-import type { PlayerFailure, Surface, TvEngine } from '#tv/features/playback/player/engine';
+import type { EnginePref } from '#tv/shared/settings/engine-pref';
+import type { PlayerFailure, Surface, TvEngine } from '#tv/shared/playback/engine';
 import { useEngineLifecycle } from '#tv/features/playback/player/use-engine-lifecycle.hook';
 import { useResumeAndPersist } from '#tv/features/playback/player/use-resume-and-persist.hook';
 import { useSeekGesture } from '#tv/features/playback/player/use-seek-gesture.hook';

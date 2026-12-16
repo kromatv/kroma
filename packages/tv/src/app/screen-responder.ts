@@ -1,7 +1,7 @@
 import type { DeviceId } from '@kromatv/client';
 import { type Screen, ScreenRequest } from '@kromatv/client/diagnostics';
 import type { ServerEvent } from '@kromatv/client/events';
-import type { EventTap } from '#tv/app/event-tap';
+import type { EventTap } from '#tv/shared/events/event-tap';
 
 /** How this television names itself to an admin who lists its screens. */
 export interface ScreenIdentity {

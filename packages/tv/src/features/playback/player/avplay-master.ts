@@ -1,6 +1,6 @@
 import type { AvplayLanding } from '#tv/features/playback/player/avplay-landing';
 import { NATIVE_SEEK_AHEAD } from '#tv/features/playback/player/base-engine';
-import type { AvplayApi } from '#tv/features/playback/player/engine';
+import type { AvplayApi } from '#tv/shared/playback/engine';
 
 export function insideRunningMaster(
   absSec: number,

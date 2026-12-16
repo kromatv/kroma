@@ -4,14 +4,14 @@ import { fakeClient } from '@kromatv/client/test';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TvClientProvider, type TvNav, TvNavProvider, useNav } from '#tv/app/router';
-import { stubScreens } from '#tv/app/router.fixtures';
+import { TvClientProvider, type TvNav, TvNavProvider, useNav } from '#tv/shared/navigation/router';
+import { stubScreens } from '#tv/shared/navigation/router.fixtures';
 import { HomeSection } from '#tv/features/catalog/home/home-section.component';
-import { mediaCard, metadata, show } from '#tv/features/catalog/media.fixtures';
+import { mediaCard, metadata, show } from '#tv/shared/media.fixtures';
 
 const host = createInputTestHost();
 
-vi.mock('#tv/app/providers/watched.component', () => ({
+vi.mock('#tv/shared/providers/watched.component', () => ({
   useWatched: () => ({ has: (id: string) => id === 'seen' }),
 }));
 

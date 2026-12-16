@@ -2,8 +2,8 @@ import { compareTitles, genreLabel, hasGenre, type SortMode } from '@kromatv/cor
 import { useT } from '@kromatv/ui';
 import { Box, Text, TopFade, useFocusNav } from '@kromatv/ui/kit';
 import { useMemo, useState } from 'react';
-import { useConnection } from '#tv/app/providers/connection';
-import { useClient, useNav, useParams } from '#tv/app/router';
+import { useConnection } from '#tv/shared/providers/connection';
+import { useClient, useNav, useParams } from '#tv/shared/navigation/router';
 import {
   AmbientBackdrop,
   AmbientLayers,

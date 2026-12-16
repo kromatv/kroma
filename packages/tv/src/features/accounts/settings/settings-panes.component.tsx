@@ -12,8 +12,8 @@ import {
   Veil,
 } from '@kromatv/ui/kit';
 import { type ReactNode, useRef, useState } from 'react';
-import { groupAvailable } from '#tv/app/settings/groups';
-import { useNav } from '#tv/app/router';
+import { groupAvailable } from '#tv/shared/settings/groups';
+import { useNav } from '#tv/shared/navigation/router';
 import { BeaconMark, ScreenClock } from '#tv/shared/ui';
 import { PaneDetail } from './pane-detail.component';
 import { PaneRow } from './pane-row.component';

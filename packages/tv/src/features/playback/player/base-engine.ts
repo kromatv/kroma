@@ -13,7 +13,7 @@ import {
   STALL_NUDGE_SEC,
 } from '@kromatv/core';
 import type { AudioFilterMode } from '@kromatv/ui';
-import type { EngineListeners, TvEngine } from '#tv/features/playback/player/engine';
+import type { EngineListeners, TvEngine } from '#tv/shared/playback/engine';
 
 export interface EngineOptions {
   client: KromaClient;

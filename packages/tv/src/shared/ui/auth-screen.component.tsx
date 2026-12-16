@@ -17,11 +17,11 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { memo, type ReactNode, useEffect, useMemo, useState } from 'react';
-import { AUTH_SCREENS } from '#tv/app/nav-policy';
-import { useConnectionMaybe } from '#tv/app/providers/connection';
-import { useHandoffBeacon } from '#tv/app/providers/handoff-beacon';
-import { type TvChrome, useNav } from '#tv/app/router';
-import { ARTWORK_SCALE, useArtworkPref, useStoredPref } from '#tv/app/settings/store';
+import { AUTH_SCREENS } from '#tv/shared/navigation/nav-policy';
+import { useConnectionMaybe } from '#tv/shared/providers/connection';
+import { useHandoffBeacon } from '#tv/shared/providers/handoff-beacon';
+import { type TvChrome, useNav } from '#tv/shared/navigation/router';
+import { ARTWORK_SCALE, useArtworkPref, useStoredPref } from '#tv/shared/settings/store';
 import { ScreenClock } from '#tv/shared/ui/clock.component';
 
 // Wide enough to stay sharp on a 1080p panel under the veil, and the widest

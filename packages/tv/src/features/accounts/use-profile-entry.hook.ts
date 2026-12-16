@@ -1,6 +1,6 @@
 import type { StoredSession } from '@kromatv/client/accounts';
-import { useAuth } from '#tv/app/providers/auth';
-import { useNav } from '#tv/app/router';
+import { useAuth } from '#tv/shared/providers/auth';
+import { useNav } from '#tv/shared/navigation/router';
 
 /** What a picker tile does with a remembered profile: `enter` signs in to it,
  *  its PIN first when it has one, and `addKids` does the same for the admin

@@ -421,7 +421,7 @@
       }
     },
     {
-      "files": ["packages/tv/src/shared/device.ts"],
+      "files": ["packages/tv/src/shared/device/device-identity.ts"],
       "rules": {
         "sonarjs/pseudo-random": "off"
       }

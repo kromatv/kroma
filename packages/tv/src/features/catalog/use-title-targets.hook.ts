@@ -1,7 +1,7 @@
 import type { ShowId, UpNext } from '@kromatv/client/media';
 import { useEffect, useState } from 'react';
-import { useConnection } from '#tv/app/providers/connection';
-import { useClient, useNav } from '#tv/app/router';
+import { useConnection } from '#tv/shared/providers/connection';
+import { useClient, useNav } from '#tv/shared/navigation/router';
 
 /** The episode a series continues with, as the series screen asks for it;
  * null until the server answers, and for no series at all. */

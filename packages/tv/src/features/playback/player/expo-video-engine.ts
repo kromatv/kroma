@@ -15,7 +15,7 @@ import {
   type EngineOptions,
   NATIVE_SEEK_AHEAD,
 } from '#tv/features/playback/player/base-engine';
-import type { TvEngine } from '#tv/features/playback/player/engine';
+import type { TvEngine } from '#tv/shared/playback/engine';
 import { MasterRescue } from '#tv/features/playback/player/engine-rescue';
 import { ExpoDirectAudio } from '#tv/features/playback/player/expo-direct-audio';
 import {

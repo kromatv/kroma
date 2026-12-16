@@ -8,7 +8,7 @@ const { detail, client } = vi.hoisted(() => {
   return { detail: lookup, client: { discovery: { detail: lookup } } };
 });
 
-vi.mock('#tv/app/router', () => ({ useClient: () => client }));
+vi.mock('#tv/shared/navigation/router', () => ({ useClient: () => client }));
 
 import { useDiscoverDetail } from './use-discover-detail.hook';
 

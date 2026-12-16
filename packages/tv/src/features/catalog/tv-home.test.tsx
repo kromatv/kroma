@@ -5,9 +5,9 @@ import { fakeClient } from '@kromatv/client/test';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TvClientProvider, type TvNav, TvNavProvider, useNav } from '#tv/app/router';
-import { stubScreens } from '#tv/app/router.fixtures';
-import { mediaCard, mediaItem } from '#tv/features/catalog/media.fixtures';
+import { TvClientProvider, type TvNav, TvNavProvider, useNav } from '#tv/shared/navigation/router';
+import { stubScreens } from '#tv/shared/navigation/router.fixtures';
+import { mediaCard, mediaItem } from '#tv/shared/media.fixtures';
 import { TvHome } from '#tv/features/catalog/tv-home.component';
 
 const host = createInputTestHost();
@@ -28,22 +28,22 @@ const home = vi.hoisted(
   }),
 );
 
-vi.mock('#tv/app/providers/connection', () => ({
+vi.mock('#tv/shared/providers/connection', () => ({
   useConnection: () => ({ movies: home.movies }),
 }));
-vi.mock('#tv/app/providers/continue', () => ({
+vi.mock('#tv/shared/providers/continue', () => ({
   useContinue: () => ({ items: home.resuming, refresh: home.refresh }),
 }));
-vi.mock('#tv/app/providers/mylist.component', () => ({
+vi.mock('#tv/shared/providers/mylist.component', () => ({
   useMyList: () => ({ refresh: home.refresh }),
 }));
-vi.mock('#tv/app/providers/recommend', () => ({
+vi.mock('#tv/shared/providers/recommend', () => ({
   useRecommend: () => ({ sections: home.sections, featured: home.featured, refresh: home.refresh }),
 }));
-vi.mock('#tv/app/providers/watched.component', () => ({
+vi.mock('#tv/shared/providers/watched.component', () => ({
   useWatched: () => ({ has: () => false, refresh: home.refresh }),
 }));
-vi.mock('#tv/app/use-root-back.hook', () => ({ useRootBack: () => undefined }));
+vi.mock('#tv/shared/navigation/use-root-back.hook', () => ({ useRootBack: () => undefined }));
 
 const film = (id: string, title: string) => mediaCard({ id, title });
 

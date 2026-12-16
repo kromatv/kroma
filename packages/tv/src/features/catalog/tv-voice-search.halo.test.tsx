@@ -4,7 +4,7 @@ import { declared, onScreen } from '@kromatv/ui/testing';
 import { cleanup, render } from '@testing-library/react';
 import { Animated } from 'react-native';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
-import type { VoiceSearchBackend } from '#tv/app/voice-search';
+import type { VoiceSearchBackend } from '#tv/shared/search/voice-search';
 import { TvVoiceSearch } from '#tv/features/catalog/tv-voice-search.component';
 
 // Two react-native-web facts this file is built on: it picks a mock Animated

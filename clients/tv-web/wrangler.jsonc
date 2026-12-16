@@ -16,7 +16,7 @@
   "assets": {
     "directory": "./dist",
     // Unlike the kit, the TV app's router is a MEMORY history ("a TV has no
-    // address bar" - packages/tv/src/app/router.tsx), so it never puts a screen
+    // address bar" - packages/tv/src/shared/navigation/router.tsx), so it never puts a screen
     // in the URL and there is no deep link to rehydrate. The SPA fallback is
     // still the right handling for a stray path: serve the app rather than a
     // 404, and it opens at home.

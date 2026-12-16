@@ -3,7 +3,7 @@ import { personInvolvement, posterColors, roleLabels } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, Text, TopFade, useFocusNav } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
-import { useClient, useNav, useParams } from '#tv/app/router';
+import { useClient, useNav, useParams } from '#tv/shared/navigation/router';
 import { type GridCard, PosterGrid } from '#tv/features/catalog/home/poster-grid.component';
 import { PersonHeader } from '#tv/features/catalog/person/person-header.component';
 import { usePersonCredits } from '#tv/features/catalog/person/use-person-credits.hook';

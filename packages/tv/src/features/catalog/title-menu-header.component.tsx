@@ -2,7 +2,7 @@ import { episodeTag, formatRuntime, genreLabels, posterColors } from '@kromatv/c
 import type { Translate } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { Box, Img, Progress, Text, tintGradient } from '@kromatv/ui/kit';
-import { useClient } from '#tv/app/router';
+import { useClient } from '#tv/shared/navigation/router';
 import type { HeldTitle } from '#tv/features/catalog/title-menu.hook';
 
 const ART_W = 780;

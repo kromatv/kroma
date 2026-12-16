@@ -2,9 +2,9 @@ import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { Box, type FocusHandle, ListRow, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { type RefObject, useEffect, useState } from 'react';
-import type { RowIcon } from '#tv/app/settings/items';
-import { useAuth } from '#tv/app/providers/auth';
-import { useConnection } from '#tv/app/providers/connection';
+import type { RowIcon } from '#tv/shared/settings/items';
+import { useAuth } from '#tv/shared/providers/auth';
+import { useConnection } from '#tv/shared/providers/connection';
 import { isPinLockout, PinEntry } from '../pin-entry.component';
 
 type Step =

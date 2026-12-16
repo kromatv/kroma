@@ -4,7 +4,7 @@ import { detectCapabilities } from '@kromatv/core';
 import type { AudioFilterMode } from '@kromatv/ui';
 import { describe, expect, it, vi } from 'vitest';
 import { BaseTvEngine, type EngineOptions } from './base-engine';
-import type { EngineListeners } from './engine';
+import type { EngineListeners } from '#tv/shared/playback/engine';
 
 // BaseTvEngine is the platform-free transport shared by the three native
 // backends (AVPlay / mpv / ExoPlayer). This suite drives that shared logic

@@ -1,5 +1,5 @@
 import type { PlayEnv } from '@kromatv/core';
-import { getTauri, mpvAvailable } from '#tv/features/playback/player/engine';
+import { getTauri, mpvAvailable } from '#tv/shared/playback/engine';
 
 export function detectTvEnv(): PlayEnv {
   if (mpvAvailable()) {

@@ -7,8 +7,14 @@ import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { act, cleanup, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { type TvNav, TvClientProvider, TvNavProvider, TvOutlet, useNav } from '#tv/app/router';
-import { stubScreens } from '#tv/app/router.fixtures';
+import {
+  type TvNav,
+  TvClientProvider,
+  TvNavProvider,
+  TvOutlet,
+  useNav,
+} from '#tv/shared/navigation/router';
+import { stubScreens } from '#tv/shared/navigation/router.fixtures';
 import { fakeClipBackend } from '#tv/features/playback/player/clip-backend.fixture';
 import { TvTrailerPlayer } from '#tv/features/playback/tv-trailer-player.component';
 

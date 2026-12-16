@@ -2,7 +2,7 @@ import type { ContinueItem } from '@kromatv/client/media';
 import { episodeTag, posterColors } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { MediaCard, Rail } from '@kromatv/ui/kit';
-import { useClient, useNav } from '#tv/app/router';
+import { useClient, useNav } from '#tv/shared/navigation/router';
 import { HomeRow } from '#tv/features/catalog/home/home-row.component';
 import { ROW_TILE, TILE_ART_W } from '#tv/features/catalog/home/tile-metrics';
 import type { HeldTitle } from '#tv/features/catalog/title-menu.hook';

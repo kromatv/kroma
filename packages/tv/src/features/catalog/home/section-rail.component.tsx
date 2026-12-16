@@ -2,7 +2,7 @@ import type { CardSection } from '@kromatv/client/media';
 import { genreLabels } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { MediaCard, Rail } from '@kromatv/ui/kit';
-import { useClient } from '#tv/app/router';
+import { useClient } from '#tv/shared/navigation/router';
 import { HomeRow } from '#tv/features/catalog/home/home-row.component';
 import { entryBackdrop, entryId, entryMetadata } from '#tv/features/catalog/home/section-entry';
 import { RAIL_LIMIT, ROW_TILE, TILE_ART_W } from '#tv/features/catalog/home/tile-metrics';

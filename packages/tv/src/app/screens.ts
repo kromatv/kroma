@@ -1,4 +1,4 @@
-import type { TvScreens } from '#tv/app/router';
+import type { TvScreens } from '#tv/shared/navigation/router';
 import { TvAddKids } from '#tv/features/accounts/tv-add-kids.component';
 import { TvAddProfile } from '#tv/features/accounts/tv-add-profile.component';
 import { TvConnect } from '#tv/features/accounts/tv-connect.component';

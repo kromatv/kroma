@@ -4,7 +4,7 @@
 import type { MediaItem } from '@kromatv/client/media';
 import type { PlayEnv } from '@kromatv/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { EnginePref } from '#tv/app/engine-pref';
+import type { EnginePref } from '#tv/shared/settings/engine-pref';
 
 const rn = vi.hoisted(() => ({ os: 'ios' as 'ios' | 'android' | 'tizen' }));
 vi.mock('react-native', () => ({
@@ -33,7 +33,7 @@ vi.mock('#tv/features/playback/player/expo-video-engine', () => ({
 }));
 
 const vlc = vi.hoisted(() => ({ available: false, args: [] as unknown[] }));
-vi.mock('#tv/features/playback/player/vlc-plane', () => ({
+vi.mock('#tv/shared/playback/vlc-plane', () => ({
   vlcAvailable: () => vlc.available,
 }));
 vi.mock('#tv/features/playback/player/vlc-engine', () => ({

@@ -6,11 +6,8 @@ import path from 'node:path';
 import { expoWorkspaceConfig } from '../expo-build/metro-workspace.ts';
 
 export default expoWorkspaceConfig(import.meta.dirname, {
-  '#tv/features/playback/player/vlc-plane': path.resolve(
-    import.meta.dirname,
-    'src/lib/vlc-plane.ts',
-  ),
-  '#tv/app/client-hardware': path.resolve(import.meta.dirname, 'src/hardware.ts'),
-  '#tv/app/client-build': path.resolve(import.meta.dirname, 'src/build-info.ts'),
+  '#tv/shared/playback/vlc-plane': path.resolve(import.meta.dirname, 'src/lib/vlc-plane.ts'),
+  '#tv/shared/device/client-hardware': path.resolve(import.meta.dirname, 'src/hardware.ts'),
+  '#tv/shared/device/client-build': path.resolve(import.meta.dirname, 'src/build-info.ts'),
   '#tv': path.resolve(import.meta.dirname, '../../packages/tv/src'),
 });

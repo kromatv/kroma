@@ -9,8 +9,8 @@ import {
 import { storedAudioFilter } from '@kromatv/ui';
 import { useDeviceStore } from '@kromatv/ui/device-store';
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { type EnginePref, useEnginePref } from '#tv/app/engine-pref';
-import { usePlaybackCapabilities } from '#tv/app/providers/playback-capabilities';
+import { type EnginePref, useEnginePref } from '#tv/shared/settings/engine-pref';
+import { usePlaybackCapabilities } from '#tv/shared/providers/playback-capabilities';
 import { type EnginePlan, usePlaybackBackend } from '#tv/features/playback/player/playback-backend';
 import { detectTvEnv } from '#tv/features/playback/player/detect-tv-env';
 import {
@@ -19,7 +19,7 @@ import {
   renditionFor,
   type Surface,
   type TvEngine,
-} from '#tv/features/playback/player/engine';
+} from '#tv/shared/playback/engine';
 import { useResolvedStart } from '#tv/features/playback/player/use-resolved-start.hook';
 import { useStallGuard } from '#tv/features/playback/player/use-stall-guard.hook';
 import { useVlcFallback } from '#tv/features/playback/player/use-vlc-fallback.hook';

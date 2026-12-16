@@ -1,6 +1,6 @@
 import type { KromaClient } from '@kromatv/client';
 import { posterColors } from '@kromatv/core';
-import type { TvNav } from '#tv/app/router';
+import type { TvNav } from '#tv/shared/navigation/router';
 import {
   type CatalogEntry,
   entryPoster,

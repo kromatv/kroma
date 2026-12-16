@@ -1,6 +1,6 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import type { ClipBackend, ClipEngine } from '#tv/features/playback/player/clip-backend';
-import type { EngineListeners } from '#tv/features/playback/player/engine';
+import type { EngineListeners } from '#tv/shared/playback/engine';
 
 export interface ClipState {
   cur: number;
