@@ -5,7 +5,8 @@ use kroma_requests::testing::FakeTmdb;
 use serde_json::{json, Value};
 
 use crate::api::test_support::{
-    get, seed_playable_item, seed_session, send, test_app, test_app_with_tmdb, TestApp,
+    demo_show_id, get, seed_playable_item, seed_session, send, test_app, test_app_with_tmdb,
+    TestApp,
 };
 use crate::db;
 use crate::model::Permission;
@@ -178,4 +179,25 @@ async fn an_actor_written_by_hand_gets_the_page_tmdb_has_for_the_name() {
     assert_eq!(shown["metadata"]["cast"][0]["tmdbId"], json!(42));
     assert_eq!(page["name"], json!("Jane Doe"));
     assert_eq!(page["results"].as_array().map(Vec::len), Some(1));
+}
+
+#[tokio::test]
+async fn a_season_shows_the_name_and_summary_an_admin_writes_and_nothing_else() {
+    let t = test_app();
+    let id = demo_show_id("The Office");
+    let show = format!("/api/shows/{id}");
+    let (_, before) = get(&t.app, &show, Some(&t.token)).await;
+    let season = format!("/api/edits/season/{id}:{}", before["seasons"][0]["number"]);
+    let body = json!({ "title": " The Merger ", "overview": "Two branches.", "genres": ["Drama"] });
+
+    let (status, kept) = edit(&t, &season, &t.token, body).await;
+    let (away, _) = edit(&t, &format!("/api/edits/season/{id}:99"), &t.token, heat()).await;
+    let (_, detail) = get(&t.app, &show, Some(&t.token)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(kept["title"], json!("The Merger"));
+    assert_eq!(kept["genres"], Value::Null);
+    assert_eq!(away, StatusCode::NOT_FOUND);
+    assert_eq!(detail["seasons"][0]["name"], json!("The Merger"));
+    assert_eq!(detail["seasons"][0]["overview"], json!("Two branches."));
 }

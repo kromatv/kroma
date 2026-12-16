@@ -9,19 +9,22 @@
 //! the one a profile's ceiling weighs too (LIB-97), the cast written, with
 //! the part each one plays, stands for the provider's (LIB-98), and so do the
 //! studios written (LIB-100), the countries that made it, the language it was
-//! made in and how long it runs (LIB-102).
+//! made in and how long it runs (LIB-102). A season keeps only its name and
+//! its summary (LIB-103).
 
 mod cast;
 mod crew;
 mod day;
 mod language;
 mod rating;
+mod season;
 mod text;
 
 use serde::{Deserialize, Serialize};
 
 use crate::{MediaItem, Metadata, Show};
 pub use cast::Actor;
+pub use season::season_name;
 use day::{year_of, year_of_day};
 use text::{clip_list, cut, kept, list_fits, listed, put};
 

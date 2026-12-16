@@ -111,14 +111,11 @@ pub fn list_identities(pool: &Pool, user_id: &str) -> Result<Vec<IdentityRow>> {
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
+const UNLINK: &str = "DELETE FROM identities WHERE id = ?1 AND user_id = ?2";
+
 /// Whether the identity was one of the account's own.
 pub fn unlink_identity(pool: &Pool, user_id: &str, id: &str) -> Result<bool> {
-    let conn = pool.get()?;
-    let removed = conn.execute(
-        "DELETE FROM identities WHERE id = ?1 AND user_id = ?2",
-        params![id, user_id],
-    )?;
-    Ok(removed == 1)
+    Ok(pool.execute(UNLINK, params![id, user_id])? == 1)
 }
 
 pub fn sign_in_means(pool: &Pool, user_id: &str) -> Result<SignInMeans> {

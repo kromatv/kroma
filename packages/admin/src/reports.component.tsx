@@ -4,11 +4,13 @@ import { useT } from '@kromatv/ui';
 import { Box, useBreakpoint } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { ConsoleHeader } from '#admin/console-header.component';
+import { EmptyNote } from '#admin/empty-note.component';
 import { ConsoleToolbar } from '#admin/console-toolbar.component';
 import { ReportDrawer, type ReportActions } from '#admin/report-drawer.component';
 import { matching, type ReportFilter, WAITING } from '#admin/reports-filter';
 import { ReportsFilters } from '#admin/reports-filters.component';
-import { ReportsTable } from '#admin/reports-table.component';
+import { ReportsList } from '#admin/reports-list.component';
+import { type ReportsQueueProps, ReportsTable } from '#admin/reports-table.component';
 import { ConsoleSearch, ConsoleSummary, flash } from '#admin/table-console';
 
 const POLL_MS = 30000;
@@ -82,6 +84,11 @@ function ReportsHeader({ filter, reports, counts, onNarrow }: Readonly<HeaderPro
   );
 }
 
+function ReportsQueue(props: Readonly<ReportsQueueProps>) {
+  const Queue = useBreakpoint() === 'base' ? ReportsList : ReportsTable;
+  return <Queue {...props} />;
+}
+
 /** The problems viewers reported, to search, narrow and triage. A report opens
  *  in a drawer; resolving, dismissing and deleting need `reports.manage`. */
 export function ReportsScreen() {
@@ -94,10 +101,16 @@ export function ReportsScreen() {
   return (
     <>
       <ReportsHeader filter={filter} reports={reports} counts={data?.counts} onNarrow={narrow} />
-      <ReportsTable
+      <ReportsQueue
         rows={matching(reports, filter)}
         loaded={data !== null}
-        filed={reports.length > 0}
+        empty={
+          <EmptyNote
+            size="sm"
+            icon="flag"
+            title={reports.length > 0 ? 'reports.noMatch' : 'reports.empty'}
+          />
+        }
         onOpen={open}
       />
     </>

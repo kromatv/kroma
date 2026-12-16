@@ -153,6 +153,9 @@ ce que vous écrivez, et l'année que vous indiquez remplace la date de sortie d
 TMDB quand elles ne concordent pas.
 Pour écrire le nom, la date de diffusion ou le résumé d'un épisode, ouvrez sa
 série et choisissez **Modifier les informations** sur la ligne de l'épisode.
+Pour donner à une saison un nom propre, comme `Livre 1 : L'Eau`, ou un résumé,
+ouvrez sa série et choisissez **Gérer** > **Modifier les infos de la saison**,
+puis la saison.
 
 ## Un téléviseur ou une application ne trouve pas le serveur
 

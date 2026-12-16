@@ -1,9 +1,10 @@
 import type { StoreModule } from '@kromatv/client/modules';
 import { useFormat, useT } from '@kromatv/ui';
-import { Box, Button, EmptyState, Icon, ListRow, Row, Text } from '@kromatv/ui/kit';
+import { Box, Button, Icon, ListRow, Row, Text } from '@kromatv/ui/kit';
 import { ModuleIcon } from '#admin/module-icon.component';
 import type { ActiveModule, OpModule } from '#admin/module-ops';
 import { OpProgress } from '#admin/module-store.component';
+import { EmptyNote } from '#admin/empty-note.component';
 
 function UpdateRow({
   m,
@@ -78,10 +79,11 @@ export function UpdatesList({
   const fmt = useFormat();
   if (updates.length === 0) {
     return (
-      <EmptyState.Root icon="circle-check">
-        <EmptyState.Title>{t('admin.modulesUpToDate')}</EmptyState.Title>
-        <EmptyState.Hint>{t('admin.modulesUpToDateHint')}</EmptyState.Hint>
-      </EmptyState.Root>
+      <EmptyNote
+        icon="circle-check"
+        title="admin.modulesUpToDate"
+        hint="admin.modulesUpToDateHint"
+      />
     );
   }
   const totalSize = updates.reduce((sum, m) => sum + (m.size ?? 0), 0);

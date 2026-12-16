@@ -3,8 +3,8 @@
 The file names and the tags other media servers read from an `.nfo` file, which
 KROMA follows so a library moved from one of them keeps its text and its
 matches ([`docs/spec/library/README.md`](../spec/library/README.md), LIB-84,
-LIB-85, LIB-89, LIB-92 and LIB-102).
-Read 2026-11-24.
+LIB-85, LIB-89, LIB-92, LIB-102 and LIB-103).
+Read 2026-11-24, a season's file 2026-12-15.
 
 ## Sources
 
@@ -26,7 +26,7 @@ Read 2026-11-24.
 | Film | `movie.nfo` in the film's own folder | J, P (K behind a setting) | read when the folder holds no other title |
 | Film on a DVD | `VIDEO_TS.nfo` | J | not read |
 | Show | `tvshow.nfo` in the show's folder, above its seasons | K, J, P | read when the folder holds no other show |
-| Season | `season.nfo` | J | not read |
+| Season | `season.nfo` in the season's own folder | J | read when the folder is named as a season, as `Season 01`, and holds no episode of another season |
 | Episode | `<video name>.nfo` beside the episode | K, J, P | read |
 
 ## What is in it
@@ -91,3 +91,21 @@ reads one (K); KROMA reads the first.
 
 The text comes before the provider's in every language, as a film's does. What
 a person writes with **Edit info** on the episode's row comes before the file.
+
+## A season's file
+
+Its root is `<season>` (J). KROMA reads two tags:
+
+| Tag | What | Source | KROMA |
+| --- | --- | --- | --- |
+| `<title>` | The season's name | J | read, unless it only numbers the season, as `Season 1` or `Saison 01`: the file Jellyfin writes holds such a name, and the reader's own "Season 1" in their language says the same |
+| `<seasonname>` | The season's name | J | read when there is no `<title>`, the same way |
+| `<plot>` | The season's summary | J | read |
+| `<seasonnumber>` | The season's number | J | not read: the season is the one its folder and its episodes name |
+
+A show's own file may name its seasons instead, with `<namedseason number="1">`
+and `<seasonplot number="1">` (K). KROMA does not read those.
+
+The text comes before the provider's in every language, and a name the provider
+gives that only numbers the season is not shown either. What a person writes
+with **Edit season info** comes before the file.

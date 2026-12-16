@@ -98,5 +98,10 @@
   "jobs.update.check.desc": "選択したリリースチャンネルを6時間ごとに確認します。利用可能なアップデートを表示し、有効にしている場合のみ、アイドル時に自動アップデートを準備します。",
   "jobs.update.check.name": "アップデートの確認",
   "jobs.update.install.name": "サーバーの自動アップデート",
-  "jobs.update.install.desc": "10分ごとに、自動インストールが有効で、ホストのアップデーターがオンラインで、再生中のストリームがない場合に限り、利用可能なアップデートをインストールします。先にバックアップを保存します。"
+  "jobs.update.install.desc": "10分ごとに、自動インストールが有効で、ホストのアップデーターがオンラインで、再生中のストリームがない場合に限り、利用可能なアップデートをインストールします。先にバックアップを保存します。",
+  "jobs.runsDaily": "毎日{time}",
+  "jobs.runsEveryHours": "{count}時間ごと",
+  "jobs.runsEveryMinutes": "{count}分ごと",
+  "jobs.runsMonthly": "毎月{count}日の{time}",
+  "jobs.runsWeekly": "毎週{weekday}の{time}"
 }

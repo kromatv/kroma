@@ -49,25 +49,21 @@ pub fn list_passkeys(pool: &Pool, user_id: &str) -> Result<Vec<PasskeyRow>> {
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
+const CREDENTIALS: &str = "SELECT credential FROM passkeys WHERE user_id = ?1";
+
 /// The serialized `Passkey` JSON blobs for a user.
 pub fn passkey_credentials(pool: &Pool, user_id: &str) -> Result<Vec<String>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare("SELECT credential FROM passkeys WHERE user_id = ?1")?;
-    let rows = stmt.query_map(params![user_id], |r| r.get::<_, String>(0))?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    pool.query_map(CREDENTIALS, params![user_id], |r| r.get(0))
 }
+
+const HOLDERS: &str = "SELECT DISTINCT p.user_id FROM passkeys p JOIN users u ON u.id = p.user_id \
+    WHERE u.waiting = 0 AND u.kids = 0";
 
 /// Distinct account ids that have at least one passkey; discoverable sign-in
 /// matches the assertion's user handle against these. An account that waits on
 /// an invitation is left out, whatever it holds.
 pub fn passkey_user_ids(pool: &Pool) -> Result<Vec<String>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
-        "SELECT DISTINCT p.user_id FROM passkeys p JOIN users u ON u.id = p.user_id \
-         WHERE u.waiting = 0 AND u.kids = 0",
-    )?;
-    let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    pool.query_map(HOLDERS, [], |r| r.get(0))
 }
 
 /// Marks a credential used, replacing the stored blob when the authenticator's
@@ -87,14 +83,11 @@ pub fn touch_passkey(pool: &Pool, id: &str, credential: Option<&str>) -> Result<
     Ok(())
 }
 
+const DELETE_PASSKEY: &str = "DELETE FROM passkeys WHERE id = ?1 AND user_id = ?2";
+
 /// Scoped to `user_id` so a caller can only delete their own.
 pub fn delete_passkey(pool: &Pool, user_id: &str, id: &str) -> Result<bool> {
-    let conn = pool.get()?;
-    let n = conn.execute(
-        "DELETE FROM passkeys WHERE id = ?1 AND user_id = ?2",
-        params![id, user_id],
-    )?;
-    Ok(n > 0)
+    Ok(pool.execute(DELETE_PASSKEY, params![id, user_id])? > 0)
 }
 
 #[allow(dead_code)]

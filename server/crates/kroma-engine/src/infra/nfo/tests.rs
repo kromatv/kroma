@@ -2,6 +2,8 @@ use std::io::Write;
 
 use super::*;
 
+mod season;
+
 const HEAT: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
 <movie>
     <title>Heat</title>

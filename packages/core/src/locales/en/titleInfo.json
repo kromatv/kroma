@@ -37,6 +37,7 @@
   "titleInfo.runtime": "Runtime",
   "titleInfo.runtimeHint": "In minutes. For a show, the length of one episode.",
   "titleInfo.saveFailed": "Could not save the info.",
+  "titleInfo.seasonAction": "Edit season info",
   "titleInfo.sectionDescription": "Description",
   "titleInfo.sectionGenres": "Genres and studios",
   "titleInfo.sectionPeople": "Directors and cast",

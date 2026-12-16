@@ -171,6 +171,7 @@ Series/
   School Plays/
     tvshow.nfo
     Season 01/
+      season.nfo
       School Plays - S01E01.mkv
       School Plays - S01E01.nfo
 ```
@@ -179,6 +180,10 @@ Series/
   own folder.
 - For a series, put `tvshow.nfo` in the series folder, the one above the season
   folders.
+- For a season, put `season.nfo` in the season folder. KROMA reads its
+  `<title>`, the season's own name, such as `Book One: Water`, and its `<plot>`.
+  A name that only numbers the season, such as `Season 1`, is left out: the
+  season keeps its number in your language.
 - For an episode, name the file after the episode's video file. KROMA reads its
   `<title>`, its `<plot>` and its `<aired>`, the day it was first shown. A file
   that describes several episodes gives the first.
@@ -203,7 +208,8 @@ Series/
   or that ends with a link to its imdb.com page, makes KROMA ask TMDB once which
   title the number belongs to, then recognize the title by the answer.
 - The file's text shows instead of the text from the internet, even once KROMA
-  recognizes the title. What you write with **Edit info** comes before the file.
+  recognizes the title. What you write with **Edit info** or **Edit season
+  info** comes before the file.
 - KROMA reads a file you add or change at the next library scan.
 
 ### File types

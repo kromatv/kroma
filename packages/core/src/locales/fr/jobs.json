@@ -101,5 +101,13 @@
   "jobs.update.check.desc": "Vérifie votre canal toutes les six heures. Annonce les nouvelles versions, et prépare une installation quand le serveur est inactif, si vous l'avez activée.",
   "jobs.update.check.name": "Recherche de mises à jour",
   "jobs.update.install.name": "Mise à jour automatique du serveur",
-  "jobs.update.install.desc": "Toutes les dix minutes, installe une version disponible si l'installation automatique est activée, si l'outil de mise à jour de l'hôte est connecté et si aucune lecture n'est en cours. Crée d'abord une sauvegarde."
+  "jobs.update.install.desc": "Toutes les dix minutes, installe une version disponible si l'installation automatique est activée, si l'outil de mise à jour de l'hôte est connecté et si aucune lecture n'est en cours. Crée d'abord une sauvegarde.",
+  "jobs.runsDaily": "Tous les jours à {time}",
+  "jobs.runsEveryHours": "Toutes les {count} heures",
+  "jobs.runsEveryHours_one": "Toutes les heures",
+  "jobs.runsEveryMinutes": "Toutes les {count} minutes",
+  "jobs.runsEveryMinutes_one": "Toutes les minutes",
+  "jobs.runsMonthly": "Le {count} de chaque mois à {time}",
+  "jobs.runsMonthly_one": "Le 1er de chaque mois à {time}",
+  "jobs.runsWeekly": "Chaque {weekday} à {time}"
 }

@@ -6,16 +6,17 @@ import { useWebRuntime } from '#web/shared/lib/web-runtime';
 // bar below turns the ticks into one request.
 
 import type { CastMember, ItemId, MediaItem, SubjectId } from '@kromatv/client/media';
-import { posterColors } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, classes, PosterCard, ringRoomBlock, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, classes, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { CastRail } from '#web/features/catalog/detail.component';
 import { EpisodeRow, MissingEpisodeRow } from '#web/features/catalog/episode-row.component';
 import { epKey } from '#web/features/catalog/episode-selection';
 import { RequestBar, SeasonAsk } from '#web/features/catalog/request-bar.component';
+import { SeasonAbout } from '#web/features/catalog/season-about.component';
 import { SeasonRequestCard } from '#web/features/catalog/season-card.component';
+import { SeasonSwitcher } from '#web/features/catalog/season-switcher.component';
 import { EPISODES_ANCHOR } from '#web/shared/lib/show-search';
 
 import type { TitleSeason } from '#web/shared/lib/title-seasons';
@@ -24,45 +25,11 @@ import type { TitleSeason } from '#web/shared/lib/title-seasons';
 // axis, so both stay plain elements around kit content.
 const GUTTER = { paddingStart: 'var(--gutter-web)', paddingEnd: 'var(--gutter-web)' } as const;
 
-const SEASON_WIDTH = 132;
-
 const sDefinition = styles({
   gutter: GUTTER,
-  seasonScroller: {
-    ...GUTTER,
-    ...ringRoomBlock(),
-    display: 'flex',
-    gap: 16,
-    overflowX: 'auto',
-    scrollbarWidth: 'none',
-  },
   section: { mt: 40 },
 });
 
-function SeasonSwitcher({
-  seasons,
-  current,
-  onPick,
-}: Readonly<{ seasons: TitleSeason[]; current: number; onPick: (n: number) => void }>) {
-  const s = useStyles(sDefinition);
-
-  const t = useT();
-  return (
-    <div className={classes(s.seasonScroller)}>
-      {seasons.map((one) => (
-        <PosterCard
-          key={one.number}
-          width={SEASON_WIDTH}
-          title={t('content.season', { number: one.number })}
-          art={one.poster}
-          tint={posterColors(String(one.number))}
-          selected={one.number === current}
-          onPress={() => onPick(one.number)}
-        />
-      ))}
-    </div>
-  );
-}
 export function SeasonSection({
   seasons,
   openOn,
@@ -155,6 +122,8 @@ export function SeasonSection({
           <SeasonSwitcher seasons={seasons} current={current.number} onPick={pickSeason} />
         </Box>
       ) : null}
+
+      <SeasonAbout season={current} />
 
       <CastRail cast={current.cast.length ? current.cast : fallbackCast} />
 

@@ -6,7 +6,6 @@ import {
   Button,
   color,
   Dialog,
-  EmptyState,
   Field,
   Focusable,
   Grid,
@@ -22,6 +21,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useAdminPlatform } from '#admin/admin-platform';
 import { folderName } from '#admin/folder-name';
+import { EmptyNote } from '#admin/empty-note.component';
 
 const sDefinition = styles({
   tile: { minW: 0 },
@@ -83,10 +83,7 @@ function ServerImages({ onPick }: Readonly<{ onPick: Pick }>) {
   }
   if (data.images.length === 0) {
     return (
-      <EmptyState.Root icon="photo">
-        <EmptyState.Title>{t('admin.notifImageEmpty')}</EmptyState.Title>
-        <EmptyState.Hint>{t('admin.notifImageEmptyHint')}</EmptyState.Hint>
-      </EmptyState.Root>
+      <EmptyNote icon="photo" title="admin.notifImageEmpty" hint="admin.notifImageEmptyHint" />
     );
   }
   return <ImageGrid images={data.images} onPick={onPick} />;

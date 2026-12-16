@@ -33,6 +33,7 @@
   "titleInfo.runtime": "片长",
   "titleInfo.runtimeHint": "以分钟为单位。剧集填写单集时长。",
   "titleInfo.saveFailed": "无法保存信息。",
+  "titleInfo.seasonAction": "编辑季信息",
   "titleInfo.sortTitle": "排序名称",
   "titleInfo.sortTitleHint": "作品会按此名称排序，显示的片名不变。",
   "titleInfo.studios": "制作公司",

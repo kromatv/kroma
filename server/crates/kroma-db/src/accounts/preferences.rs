@@ -5,41 +5,33 @@ use rusqlite::params;
 
 use crate::Pool;
 
+const AVATARS: &str = "SELECT avatar_url FROM users WHERE avatar_url IS NOT NULL";
+
 /// Uploaded avatars live in the same `images` dir as the regenerable art cache,
 /// so the cleanup job uses this to spare them — they can't be re-downloaded.
 pub fn avatar_urls(pool: &Pool) -> Result<Vec<String>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare("SELECT avatar_url FROM users WHERE avatar_url IS NOT NULL")?;
-    let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    pool.query_map(AVATARS, [], |r| r.get(0))
 }
+
+const SET_AVATAR: &str = "UPDATE users SET avatar_url = ?2 WHERE id = ?1";
 
 pub fn set_user_avatar(pool: &Pool, user_id: &str, avatar_url: Option<&str>) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE users SET avatar_url = ?2 WHERE id = ?1",
-        params![user_id, avatar_url],
-    )?;
-    Ok(())
+    pool.write(SET_AVATAR, params![user_id, avatar_url])
 }
+
+const SET_LANGUAGE: &str = "UPDATE users SET language = ?2 WHERE id = ?1";
 
 pub fn set_user_language(pool: &Pool, user_id: &str, language: Option<&str>) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE users SET language = ?2 WHERE id = ?1",
-        params![user_id, language],
-    )?;
-    Ok(())
+    pool.write(SET_LANGUAGE, params![user_id, language])
 }
 
+const SET_AUDIO_LANGUAGE: &str = "UPDATE users SET audio_language = ?2 WHERE id = ?1";
+
 pub fn set_user_audio_language(pool: &Pool, user_id: &str, language: Option<&str>) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE users SET audio_language = ?2 WHERE id = ?1",
-        params![user_id, language],
-    )?;
-    Ok(())
+    pool.write(SET_AUDIO_LANGUAGE, params![user_id, language])
 }
+
+const SET_SUBTITLE_LANGUAGE: &str = "UPDATE users SET subtitle_language = ?2 WHERE id = ?1";
 
 /// The sentinel `"off"` is a stored value meaning "force subtitles off".
 pub fn set_user_subtitle_language(
@@ -47,12 +39,7 @@ pub fn set_user_subtitle_language(
     user_id: &str,
     language: Option<&str>,
 ) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE users SET subtitle_language = ?2 WHERE id = ?1",
-        params![user_id, language],
-    )?;
-    Ok(())
+    pool.write(SET_SUBTITLE_LANGUAGE, params![user_id, language])
 }
 
 /// The newest release whose notes this account has been shown, if any.
@@ -66,13 +53,10 @@ pub fn whats_new_seen(pool: &Pool, user_id: &str) -> Result<Option<String>> {
     Ok(seen)
 }
 
+const SET_WHATS_NEW_SEEN: &str = "UPDATE users SET whats_new_seen = ?2 WHERE id = ?1";
+
 pub fn set_whats_new_seen(pool: &Pool, user_id: &str, version: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE users SET whats_new_seen = ?2 WHERE id = ?1",
-        params![user_id, version],
-    )?;
-    Ok(())
+    pool.write(SET_WHATS_NEW_SEEN, params![user_id, version])
 }
 
 #[cfg(test)]

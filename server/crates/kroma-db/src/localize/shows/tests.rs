@@ -2,6 +2,7 @@ use super::*;
 use crate::art_beside::{POSTER, STILL};
 use crate::localize::overlay_section_items;
 use crate::localize::test_support::*;
+use crate::title_edits::Title;
 use crate::translations::TransData;
 
 use kroma_domain::{CastMember, Kind, ListedEpisode, Season, SectionItem};
@@ -123,6 +124,7 @@ fn overlay_show_detail_covers_show_episodes_and_season_cast() {
                 air_date: None,
                 still_url: None,
             }],
+            ..Season::default()
         }],
     };
     overlay_show_detail(&p, &mut detail, "fr").unwrap();
@@ -218,4 +220,66 @@ fn a_season_wears_the_fetched_poster_unless_one_is_kept_beside_its_folder() {
         detail.seasons[1].poster_url.as_deref(),
         Some("/api/images/beside-s1:2-poster.webp")
     );
+}
+
+#[test]
+fn a_season_shows_the_name_written_for_it_before_the_provider_s() {
+    let p = pool();
+    for (id, name) in [("s1:1", "Livre 1 - L'eau"), ("s1:2", "Livre 2 - La terre")] {
+        let data = TransData {
+            title: Some(name.into()),
+            overview: Some(format!("{name}, fetched")),
+            ..Default::default()
+        };
+        translations::put(&p, SEASON, id, "fr", translations::TMDB, &data).unwrap();
+    }
+    let written = TitleEdit {
+        title: Some("Written".into()),
+        ..TitleEdit::default()
+    };
+    let season = Title {
+        kind: SEASON,
+        id: "s1:2",
+    };
+    title_edits::write(&p, season, &written).unwrap();
+    let mut detail = two_seasons();
+
+    overlay_show_detail(&p, &mut detail, "fr").unwrap();
+
+    let named: Vec<_> = detail
+        .seasons
+        .iter()
+        .map(|s| (s.name.as_deref(), s.overview.as_deref()))
+        .collect();
+    assert_eq!(
+        named,
+        [
+            (Some("Livre 1 - L'eau"), Some("Livre 1 - L'eau, fetched")),
+            (Some("Written"), Some("Livre 2 - La terre, fetched")),
+        ]
+    );
+}
+
+#[test]
+fn a_season_the_provider_only_numbers_takes_its_english_name_or_none() {
+    let p = pool();
+    let names = [
+        ("s1:1", "ko", "시즌 1"),
+        ("s1:1", "en", "Book One: Water"),
+        ("s1:2", "ko", "시즌 2"),
+        ("s1:2", "en", "Season 2"),
+    ];
+    for (id, lang, name) in names {
+        let data = TransData {
+            title: Some(name.into()),
+            ..Default::default()
+        };
+        translations::put(&p, SEASON, id, lang, translations::TMDB, &data).unwrap();
+    }
+    let mut detail = two_seasons();
+
+    overlay_show_detail(&p, &mut detail, "ko").unwrap();
+
+    assert_eq!(detail.seasons[0].name.as_deref(), Some("Book One: Water"));
+    assert_eq!(detail.seasons[1].name, None);
 }

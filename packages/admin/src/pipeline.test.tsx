@@ -3,7 +3,7 @@
 import { type Permission, User } from '@kromatv/client/accounts';
 import type { ElementRow, PipelineElements } from '@kromatv/client/pipeline';
 import { KitProvider, Toaster } from '@kromatv/ui/kit';
-import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
+import { createInputTestHost, rowHolding, windowWidth } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/console.fixture';
@@ -229,6 +229,16 @@ describe('the pipeline table', () => {
 
     expect(await screen.findByText('Dune')).toBeTruthy();
   });
+
+  it('counts the rows but offers no pages to turn when they all fit one', async () => {
+    board();
+
+    await screen.findByText('Dune');
+
+    expect(screen.getByText('1–2 / 2')).toBeTruthy();
+    expect(screen.getByText('Done')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+  });
 });
 
 describe('pausing the pipeline', () => {
@@ -274,18 +284,15 @@ describe('the pipeline on a phone', () => {
     windowWidth(0);
   });
 
-  it('keeps the search, the filter button and the pause on one line', async () => {
+  it('gives the search its own line, the filter button and the pause on the next', async () => {
     board({ width: 390 });
     await screen.findByText('Dune');
 
     const search = screen.getByPlaceholderText('Search a movie, episode or show…');
-    const pause = screen.getByRole('button', { name: 'Pause' });
-    let line = search.parentElement;
-    while (line && !line.contains(pause)) {
-      line = line.parentElement;
-    }
+    const filters = screen.getByRole('button', { name: 'Filters' });
 
-    expect(line?.contains(screen.getByRole('button', { name: 'Filters' }))).toBe(true);
+    expect(rowHolding(search, 'Filters')).toBeNull();
+    expect(rowHolding(filters, 'Pause')).not.toBeNull();
     expect(screen.queryByRole('button', { name: /Failed/ })).toBeNull();
   });
 });

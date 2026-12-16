@@ -9,25 +9,16 @@ pub enum EmailDelivery {
     Relay,
 }
 
+kroma_module_wire::spellings! {
+    EmailDelivery {
+        Manual => "manual",
+        Smtp => "smtp",
+        Relay => "relay",
+    }
+}
+
 impl EmailDelivery {
     pub const OPTIONS: [&str; 3] = ["manual", "smtp", "relay"];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Manual => "manual",
-            Self::Smtp => "smtp",
-            Self::Relay => "relay",
-        }
-    }
-
-    pub fn parse(s: &str) -> Option<Self> {
-        match s {
-            "manual" => Some(Self::Manual),
-            "smtp" => Some(Self::Smtp),
-            "relay" => Some(Self::Relay),
-            _ => None,
-        }
-    }
 }
 
 /// The stored `emailDelivery`; a server configured before the relay existed

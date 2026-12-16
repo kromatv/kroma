@@ -3,8 +3,6 @@
 
 use std::collections::HashMap;
 
-use rusqlite::OptionalExtension;
-
 use super::{params, Connection, IN_CHUNK, Pool, Result};
 
 use kroma_domain::{LibraryScope, RequestKind};
@@ -21,26 +19,16 @@ pub fn set_user_libraries(pool: &Pool, user_id: &str, scope: &LibraryScope) -> R
     Ok(())
 }
 
+const ITEM_LIBRARY: &str = "SELECT library FROM items WHERE id = ?1";
+
 pub fn item_library(pool: &Pool, item_id: &str) -> Result<Option<String>> {
-    let conn = pool.get()?;
-    Ok(conn
-        .query_row(
-            "SELECT library FROM items WHERE id = ?1",
-            params![item_id],
-            |r| r.get(0),
-        )
-        .optional()?)
+    pool.query_optional(ITEM_LIBRARY, params![item_id], |r| r.get(0))
 }
 
+const SHOW_LIBRARY: &str = "SELECT library FROM shows WHERE id = ?1";
+
 pub fn show_library(pool: &Pool, show_id: &str) -> Result<Option<String>> {
-    let conn = pool.get()?;
-    Ok(conn
-        .query_row(
-            "SELECT library FROM shows WHERE id = ?1",
-            params![show_id],
-            |r| r.get(0),
-        )
-        .optional()?)
+    pool.query_optional(SHOW_LIBRARY, params![show_id], |r| r.get(0))
 }
 
 /// The library of the item `subject_id` names, or of the show when no item does.

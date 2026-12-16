@@ -24,8 +24,7 @@ pub fn library_stats(pool: &Pool) -> Result<Vec<kroma_domain::LibraryStat>> {
 
 /// Total bytes across all indexed files (the "Utilisé" storage stat).
 pub fn total_media_bytes(pool: &Pool) -> Result<i64> {
-    let conn = pool.get()?;
-    Ok(conn.query_row("SELECT COALESCE(SUM(size),0) FROM files", [], |r| r.get(0))?)
+    pool.query_row("SELECT COALESCE(SUM(size),0) FROM files", [], |r| r.get(0))
 }
 
 /// Counts for the cache panel: `(enriched items, enriched shows, embeddings)`

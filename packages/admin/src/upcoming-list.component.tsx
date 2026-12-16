@@ -11,7 +11,6 @@ import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useLocale, useT } from '@kromatv/ui';
 import {
   Box,
-  EmptyState,
   Focusable,
   Icon,
   Row,
@@ -25,6 +24,7 @@ import type { ComponentType } from 'react';
 import { AdminLink } from '#admin/admin-platform';
 import { PosterArt } from '#admin/poster-art.component';
 import { type CalendarMonth, calendarMonths, type DatedEntry } from '#admin/upcoming-months';
+import { EmptyNote } from '#admin/empty-note.component';
 
 const IMMINENT_DAYS = 7;
 const POLL_MS = 60_000;
@@ -144,17 +144,12 @@ interface MonthsProps {
 /** The calendar month by month, each dated entry drawn by `Entry`: a skeleton
  *  while `entries` is null, and a note when it holds none. */
 export function UpcomingMonths({ entries, Entry }: Readonly<MonthsProps>) {
-  const t = useT();
   const locale = useLocale();
   if (entries === null) {
     return <CalendarSkeleton />;
   }
   if (entries.length === 0) {
-    return (
-      <EmptyState.Root icon="calendar-clock">
-        <EmptyState.Title>{t('requests.calendarEmpty')}</EmptyState.Title>
-      </EmptyState.Root>
-    );
+    return <EmptyNote icon="calendar-clock" title="requests.calendarEmpty" />;
   }
   return calendarMonths(entries, locale).map((month) => (
     <MonthBlock key={month.key} month={month} Entry={Entry} />

@@ -98,5 +98,16 @@
   "jobs.update.check.desc": "Verifica o canal de atualização escolhido a cada seis horas. Mostra as atualizações disponíveis e, só se você tiver optado por isso, prepara uma atualização automática quando o servidor estiver ocioso.",
   "jobs.update.check.name": "Verificação de atualizações",
   "jobs.update.install.name": "Atualização automática do servidor",
-  "jobs.update.install.desc": "A cada dez minutos, instala uma atualização disponível, mas só quando a instalação automática está ativada, o atualizador do host está on-line e não há nenhuma reprodução em andamento. Antes, um backup é salvo."
+  "jobs.update.install.desc": "A cada dez minutos, instala uma atualização disponível, mas só quando a instalação automática está ativada, o atualizador do host está on-line e não há nenhuma reprodução em andamento. Antes, um backup é salvo.",
+  "jobs.runsDaily": "Todos os dias às {time}",
+  "jobs.runsEveryHours": "A cada {count} horas",
+  "jobs.runsEveryHours_many": "A cada {count} horas",
+  "jobs.runsEveryHours_one": "A cada hora",
+  "jobs.runsEveryMinutes": "A cada {count} minutos",
+  "jobs.runsEveryMinutes_many": "A cada {count} minutos",
+  "jobs.runsEveryMinutes_one": "A cada minuto",
+  "jobs.runsMonthly": "Todo dia {count} às {time}",
+  "jobs.runsMonthly_many": "Todo dia {count} às {time}",
+  "jobs.runsMonthly_one": "Todo dia 1 às {time}",
+  "jobs.runsWeekly": "Toda semana, {weekday} às {time}"
 }

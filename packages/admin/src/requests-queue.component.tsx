@@ -2,7 +2,7 @@ import type { MediaRequest, RequestCounts, RequestStatus } from '@kromatv/client
 import type { MessageKey } from '@kromatv/i18n';
 import { Table, useAdminHost, useCap } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, type ColorValue, EmptyState, Row, TableSkeleton } from '@kromatv/ui/kit';
+import { Box, type ColorValue, Row, TableSkeleton } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { useAdminPlatform } from '#admin/admin-platform';
 import { ConsoleFilters } from '#admin/console-filters.component';
@@ -12,6 +12,7 @@ import { NewRequestDialog } from '#admin/request-new-dialog.component';
 import { RequestRowView } from '#admin/request-row.component';
 import { Chip, ConsoleSearch, flash } from '#admin/table-console';
 import { useRequestList } from '#admin/use-request-list.hook';
+import { EmptyNote } from '#admin/empty-note.component';
 
 type Bucket = 'pending' | 'active' | 'available' | 'closed' | 'all';
 
@@ -204,16 +205,14 @@ function QueueTable({ data, rows, review, onOpen }: Readonly<TableProps>) {
 }
 
 function QueueEmpty({ data, rows }: Readonly<Pick<TableProps, 'data' | 'rows'>>) {
-  const t = useT();
   if (!data || rows.length > 0) {
     return null;
   }
   return (
-    <EmptyState.Root size="sm" icon="inbox">
-      <EmptyState.Title>
-        {data.requests.length === 0 ? t('requests.empty') : t('requests.noMatch')}
-      </EmptyState.Title>
-    </EmptyState.Root>
+    <EmptyNote
+      icon="inbox"
+      title={data.requests.length === 0 ? 'requests.empty' : 'requests.noMatch'}
+    />
   );
 }
 

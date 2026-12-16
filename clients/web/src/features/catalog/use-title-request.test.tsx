@@ -22,6 +22,8 @@ function season(number: number, episode = `e${number}`): TitleSeason {
   return {
     number,
     name: null,
+    ownName: null,
+    overview: null,
     poster: null,
     episodeCount: 1,
     episodesAvailable: 0,

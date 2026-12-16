@@ -2,7 +2,7 @@ import type { PlayEntry } from '@kromatv/client/admin';
 import type { MessageKey } from '@kromatv/i18n';
 import { TABULAR } from '@kromatv/module-sdk';
 import { useFormat, useT } from '@kromatv/ui';
-import { Box, EmptyState, type SortColumn, Table, Text } from '@kromatv/ui/kit';
+import { Box, type SortColumn, Table, Text } from '@kromatv/ui/kit';
 import type { ComponentType } from 'react';
 import {
   type HistoryColumn,
@@ -15,6 +15,7 @@ import {
 import type { HistorySort } from '#admin/history-query';
 import { AdminLink } from '#admin/admin-platform';
 import { Pill } from '#admin/pill.component';
+import { EmptyNote } from '#admin/empty-note.component';
 
 const ABSENT = '-';
 
@@ -205,13 +206,8 @@ function HistoryGrid({
 }
 
 export function HistoryTable({ emptyKey, loaded, ...grid }: Readonly<HistoryTableProps>) {
-  const t = useT();
   if (loaded && grid.plays.length === 0) {
-    return (
-      <EmptyState.Root icon="history">
-        <EmptyState.Title>{t(emptyKey)}</EmptyState.Title>
-      </EmptyState.Root>
-    );
+    return <EmptyNote icon="history" title={emptyKey} />;
   }
   return <HistoryGrid {...grid} />;
 }

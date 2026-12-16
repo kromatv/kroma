@@ -39,9 +39,13 @@ const session = (fields: Partial<LiveTranscode> = {}): LiveTranscode => ({
   ...fields,
 });
 
-function stage(...sessions: LiveTranscode[]) {
+const APPLE_SILICON = { accel: 'videotoolbox', reason: 'Apple silicon', accelerated: true };
+
+const NO_DEVICE = { accel: 'software', reason: '', accelerated: false };
+
+function stageOn(hardware: Transcodes['hardware'], sessions: LiveTranscode[]) {
   const data: Transcodes = {
-    hardware: { accel: 'videotoolbox', reason: 'Apple silicon', accelerated: true },
+    hardware,
     sessions,
     encoding: sessions.length,
     cacheBytes: 0,
@@ -51,6 +55,10 @@ function stage(...sessions: LiveTranscode[]) {
       <TranscodingSection data={data} />
     </I18nProvider>,
   );
+}
+
+function stage(...sessions: LiveTranscode[]) {
+  stageOn(APPLE_SILICON, sessions);
 }
 
 describe('a transcode session card', () => {
@@ -82,5 +90,27 @@ describe('a transcode session card', () => {
     stage(session({ outTimeMs: 441_000 }));
 
     expect(screen.getByText('-')).toBeTruthy();
+  });
+});
+
+describe('the encoder the host settled on', () => {
+  it('names the processor rather than the software encoder id', () => {
+    stageOn(NO_DEVICE, []);
+
+    expect(screen.getByText('CPU')).toBeTruthy();
+    expect(screen.queryByText('software')).toBeNull();
+  });
+
+  it('writes a hardware encoder under its maker name', () => {
+    stage(session());
+
+    expect(screen.getAllByText('VideoToolbox')).toHaveLength(2);
+    expect(screen.queryByText('videotoolbox')).toBeNull();
+  });
+
+  it('says which tier the processor encodes at', () => {
+    stageOn(NO_DEVICE, [session({ accel: 'software', onTheCpu: true, effort: 'realtime' })]);
+
+    expect(screen.getByText('CPU · real-time')).toBeTruthy();
   });
 });

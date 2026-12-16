@@ -90,3 +90,33 @@ fn an_edit_left_empty_hands_a_show_back_to_the_provider() {
     .unwrap()
     .is_empty());
 }
+
+#[test]
+fn a_season_keeps_only_its_name_and_its_summary_and_its_show_is_announced() {
+    let state = test_state();
+    seed_show_episode(&state, "sh1", "e1");
+    let season = Title {
+        kind: SEASON,
+        id: "sh1:1",
+    };
+    let asked = TitleEdit {
+        title: Some(" Book One: Water ".into()),
+        overview: Some("The ice breaks.".into()),
+        year: Some(2005),
+        genres: Some(vec!["Animation".into()]),
+        ..TitleEdit::default()
+    };
+    let kept = TitleEdit {
+        title: Some("Book One: Water".into()),
+        overview: Some("The ice breaks.".into()),
+        ..TitleEdit::default()
+    };
+    let mut events = state.events.subscribe();
+
+    let edit = write(&state, season, asked).unwrap();
+
+    let sent = events.try_recv().expect("an event");
+    assert_eq!(edit, Edit::Kept(Box::new(kept.clone())));
+    assert_eq!(db::title_edits::written(&state.db, season).unwrap(), kept);
+    assert!(sent.payload_unrouted().contains("\"sh1\""));
+}

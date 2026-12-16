@@ -38,6 +38,8 @@ describe('buildTitleView: show source', () => {
     seasons: [
       {
         number: 1,
+        name: 'Book One: Water',
+        overview: 'A boy in the ice.',
         episodes: [ep(1, 1)],
         cast: [{ name: 'S1Actor' }],
         posterUrl: '/api/images/beside-s1.webp',
@@ -73,6 +75,8 @@ describe('buildTitleView: show source', () => {
       {
         number: 1,
         name: null,
+        ownName: 'Book One: Water',
+        overview: 'A boy in the ice.',
         poster: 'art:/api/images/beside-s1.webp',
         episodeCount: 1,
         episodesAvailable: 1,

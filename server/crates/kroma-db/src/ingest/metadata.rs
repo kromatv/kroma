@@ -12,14 +12,10 @@ use crate::metadata_core::{self, MetaCore};
 use crate::translations::{self, TransData};
 use crate::Pool;
 
+const SET_ITEM_METADATA: &str = "UPDATE items SET metadata = ?2 WHERE id = ?1";
+
 pub fn set_item_metadata(pool: &Pool, id: &str, meta: &Metadata) -> Result<()> {
-    let conn = pool.get()?;
-    let json = stored_json(meta)?;
-    conn.execute(
-        "UPDATE items SET metadata = ?2 WHERE id = ?1",
-        params![id, json],
-    )?;
-    Ok(())
+    pool.write(SET_ITEM_METADATA, params![id, stored_json(meta)?])
 }
 
 /// Dual-writes one subject's metadata: a language-agnostic [`metadata_core`]
@@ -189,35 +185,25 @@ pub fn season_casts(pool: &Pool, show_id: &str) -> Result<HashMap<u32, Vec<CastM
     Ok(out)
 }
 
+const SET_SHOW_METADATA: &str = "UPDATE shows SET metadata = ?2 WHERE id = ?1";
+
 pub fn set_show_metadata(pool: &Pool, id: &str, meta: &Metadata) -> Result<()> {
-    let conn = pool.get()?;
-    let json = stored_json(meta)?;
-    conn.execute(
-        "UPDATE shows SET metadata = ?2 WHERE id = ?1",
-        params![id, json],
-    )?;
-    Ok(())
+    pool.write(SET_SHOW_METADATA, params![id, stored_json(meta)?])
 }
+
+const SET_ITEM_TITLE: &str = "UPDATE items SET title = ?2 WHERE id = ?1";
 
 /// Rewrites a movie's catalog title from a *trusted* TMDB match (an operator
 /// correction or an acquisition-hinted import). Does not touch the file on disk.
 pub fn set_item_title(pool: &Pool, id: &str, title: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE items SET title = ?2 WHERE id = ?1",
-        params![id, title],
-    )?;
-    Ok(())
+    pool.write(SET_ITEM_TITLE, params![id, title])
 }
+
+const SET_SHOW_TITLE: &str = "UPDATE shows SET title = ?2 WHERE id = ?1";
 
 /// Rewrites a show's catalog title from a trusted TMDB match. See [`set_item_title`].
 pub fn set_show_title(pool: &Pool, id: &str, title: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
-        "UPDATE shows SET title = ?2 WHERE id = ?1",
-        params![id, title],
-    )?;
-    Ok(())
+    pool.write(SET_SHOW_TITLE, params![id, title])
 }
 
 /// Clears one subject's derived TMDB rows so a reprocess re-enriches it.
