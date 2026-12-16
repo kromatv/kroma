@@ -34,7 +34,7 @@ const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const { inlinePlatformConst } = require('./inline-platform.cjs');
 
-const REPO_ROOT = path.join(__dirname, '..', '..', '..');
+const REPO_ROOT = path.join(__dirname, '..', '..', '..', '..');
 
 let loading;
 
@@ -54,7 +54,7 @@ function upstream() {
 // Cached as the PROMISE, so concurrent transforms in one worker load the ESM
 // compiler once.
 function compiler() {
-  loading ??= import('./mdx.mjs');
+  loading ??= import('../mdx/mdx.mjs');
   return loading;
 }
 
@@ -97,8 +97,8 @@ function getCacheKey() {
   const inherited = typeof parent.getCacheKey === 'function' ? parent.getCacheKey() : '';
   const own = createHash('sha256')
     .update(readFileSync(__filename))
-    .update(readFileSync(path.join(__dirname, 'mdx.mjs')))
-    .update(readFileSync(path.join(__dirname, 'story-scenes.mjs')))
+    .update(readFileSync(path.join(__dirname, '..', 'mdx', 'mdx.mjs')))
+    .update(readFileSync(path.join(__dirname, '..', 'mdx', 'story-scenes.mjs')))
     .update(readFileSync(path.join(REPO_ROOT, 'packages/ui/vite/names/append.ts')))
     .update(kitNames()?.hash ?? 'unnamed')
     .digest('hex');

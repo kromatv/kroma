@@ -9,7 +9,7 @@ import {
   NO_HISTORY,
   readGitHistory,
 } from './git-history-read.ts';
-import { cachedVirtualModule } from './virtual-cache.ts';
+import { cachedVirtualModule } from '../cache/virtual-cache.ts';
 
 export type {
   GitHistory,

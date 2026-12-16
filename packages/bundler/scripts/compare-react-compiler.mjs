@@ -67,7 +67,9 @@ const result = {
   host: { platform: platform(), arch: arch(), cpu: cpus()[0]?.model },
   corpusHash: corpusHash.digest('hex'),
   compilerHash: createHash('sha256')
-    .update(readFileSync(join(root, 'packages/bundler/src/react-compiler-transform.cjs')))
+    .update(
+      readFileSync(join(root, 'packages/bundler/src/react-compiler/react-compiler-transform.cjs')),
+    )
     .digest('hex'),
   date: new Date().toISOString(),
   node: process.version,

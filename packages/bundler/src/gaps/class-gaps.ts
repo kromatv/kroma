@@ -1,6 +1,6 @@
 import { type GapLayout, type Gaps, NO_GAPS } from './gap-layout';
 import { GAP_MARKER } from './gap-marker';
-import { readableRules } from './readable-rules';
+import { readableRules } from '../polyfills/readable-rules';
 
 const MARKED = new RegExp(String.raw`\.([\w-]+)\[${GAP_MARKER}="([^"|]*)\|([^"]*)"\]`, 'g');
 

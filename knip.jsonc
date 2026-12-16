@@ -43,7 +43,7 @@
     // component arrives under the `react-native` specifier instead.
     "react-native-web",
     "react-native",
-    // Imported by `packages/bundler/src/shell.ts`, which the TV clients' vite
+    // Imported by `packages/bundler/src/shell/shell.ts`, which the TV clients' vite
     // configs share, and declared there as well; the root copies keep one
     // version across the workspace.
     "@vitejs/plugin-react",

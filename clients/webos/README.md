@@ -30,7 +30,7 @@ ES5 loader gated on `CSSLayerBlockRule`):
   Chromium 53 sneaks back.
 
 The whole thing is driven by `tv.target.ts` (platform, dev port, engine
-floors) through the shared factory in `packages/bundler/src/shell.ts`. See that
+floors) through the shared factory in `packages/bundler/src/shell/shell.ts`. See that
 file for how to give any shell a legacy tier.
 
 Playback on those engines: MSE cannot decode HEVC there, so `detectTvEnv`

@@ -298,7 +298,7 @@ jobs:
           (cd clients/desktop && bun run tauri signer sign "$GITHUB_WORKSPACE/${APPIMAGES[0]}")
 
       # The licenses of everything the app ships (the frontend build writes
-      # them, bundler/third-party-notices.ts), identical on every OS, so one
+      # them, bundler/notices/third-party-notices.ts), identical on every OS, so one
       # leg attaches them to the Release.
       - name: Name the third-party notices for the Release (Linux)
         if: runner.os == 'Linux'

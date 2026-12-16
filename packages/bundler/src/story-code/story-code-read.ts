@@ -98,7 +98,7 @@ function textsOf(value: unknown): string[] | undefined {
 async function parseModule(fileName: string): Promise<{ body: readonly Node[] } | null> {
   const [{ readFile }, { compileMdx }, { Parser }] = await Promise.all([
     import('node:fs/promises'),
-    import('./mdx.mjs'),
+    import('../mdx/mdx.mjs'),
     import('acorn'),
   ]);
   const text = await readFile(fileName, 'utf8').catch(() => null);

@@ -24,7 +24,7 @@ function wraps(source: string): void {
 
 const ECHO = 'module.exports = { transform: (input) => input };';
 
-const REPO = fileURLToPath(new URL('../../..', import.meta.url));
+const REPO = fileURLToPath(new URL('../../../..', import.meta.url));
 
 const going = (filename: string, src: string): TransformInput => ({
   src,

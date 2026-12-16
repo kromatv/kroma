@@ -686,7 +686,7 @@
         "**/src/main.tsx",
         "**/src/main.ts",
         "**/src/main.*.ts",
-        "packages/bundler/src/polyfills-legacy.ts",
+        "packages/bundler/src/polyfills/polyfills-legacy.ts",
         "**/*.d.ts"
       ],
       "rules": {
