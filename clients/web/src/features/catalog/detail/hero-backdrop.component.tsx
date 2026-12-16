@@ -10,7 +10,11 @@ const FROST_MASK =
 
 const ground = (alpha: number) => `color-mix(in srgb, var(--kroma-bg) ${alpha}%, transparent)`;
 
-const COLUMN_END = 'calc(var(--gutter-web) + 880px)';
+/** How far past the gutter the hero holds its dark ground from `md`: the
+ * poster, the gap and the text column. Text set further out sits on the art. */
+export const HERO_TEXT_END = 880;
+
+const COLUMN_END = `calc(var(--gutter-web) + ${HERO_TEXT_END}px)`;
 const PHONE_ART = 460;
 
 /** Where a phone's text column starts in the hero: the artwork shows clear

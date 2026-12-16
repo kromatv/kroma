@@ -25,7 +25,11 @@ import {
   HeroTitle,
   ListButton,
 } from '#web/features/catalog/detail/detail-hero-parts.component';
-import { HeroBackdrop, PHONE_COPY_TOP } from '#web/features/catalog/detail/hero-backdrop.component';
+import {
+  HERO_TEXT_END,
+  HeroBackdrop,
+  PHONE_COPY_TOP,
+} from '#web/features/catalog/detail/hero-backdrop.component';
 import { wash } from '#web/shared/lib/style/art-styles';
 import type { QualityTone } from '#web/shared/lib/catalog/quality-badges';
 import { Image } from '#web/shared/ui';
@@ -168,7 +172,7 @@ export function DetailHero({
       <ThemeToggle theme={theme} />
 
       <div className={classes(s.gutter)}>
-        <Box row wrap align="flex-start" gap={HERO_GAP} pb={36} pt={HERO_PAD_TOP}>
+        <Box row wrap align="flex-start" gap={HERO_GAP} pb={26} pt={HERO_PAD_TOP}>
           {wide ? (
             <Box
               w={POSTER_W}
@@ -224,7 +228,7 @@ export function DetailHero({
               </Text>
             ) : null}
 
-            <Box row wrap align="center" gap={14} mb={26}>
+            <Box row wrap align="center" gap={14}>
               {primaryAction ??
                 (onPlay ? (
                   <Button
@@ -238,19 +242,21 @@ export function DetailHero({
               {moreAction}
             </Box>
 
-            <HeroFields
-              audio={audio}
-              subtitles={subtitles}
-              studios={studios}
-              countries={countries}
-              originalLanguage={originalLanguage}
-            />
             {unsupported ? (
               <Text variant="meta" color="textMuted" mt={14} onArt>
                 {unsupported}
               </Text>
             ) : null}
           </div>
+        </Box>
+        <Box maxW={HERO_TEXT_END} pb={36}>
+          <HeroFields
+            audio={audio}
+            subtitles={subtitles}
+            studios={studios}
+            countries={countries}
+            originalLanguage={originalLanguage}
+          />
         </Box>
       </div>
     </div>
