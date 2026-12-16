@@ -27,10 +27,10 @@ import type { Radius } from '#ui/core/tokens/layout';
 import { nameOf } from '#ui/lib/a11y/name-of';
 import { sortParts } from '#ui/lib/parts/parts';
 import { useRingScope } from '#ui/lib/focus-ring/ring-scope';
-import { ListGroup, useListGroup } from './list-group.component';
+import { ListGroup, useListGroup, useMemberLead } from './list-group.component';
 import { ListRowContext } from './list-row-context';
 import { Hint, Label, Leading, Trailing } from './list-row-parts.component';
-import { listRowVariants, type RowGround } from './list-row-variants';
+import { leadInset, listRowVariants, type RowGround } from './list-row-variants';
 
 // The well has two steps to the shell's three, and a phone's row takes the
 // pointer-sized one.
@@ -76,6 +76,12 @@ function iconWell(name: IconName | undefined, size: ControlSize): ReactNode {
   );
 }
 
+function useLeadingInset(leading: ReactNode, size: ControlSize): boolean {
+  const lead = leading !== null;
+  useMemberLead(lead ? leadInset(size) : null);
+  return lead;
+}
+
 interface ListRowRootProps extends Omit<FocusableProps, 'children' | 'style' | 'label'> {
   /** Leading glyph, sunk into the kit's icon well. Media that is not a glyph
    *  goes through <ListRow.Leading>. */
@@ -96,7 +102,8 @@ interface ListRowRootProps extends Omit<FocusableProps, 'children' | 'style' | '
   ground?: RowGround;
   /** Whether the row draws the disclosure chevron. Defaults to true for a
    *  pressable row with no <ListRow.Trailing>. Set false for a row that acts in
-   *  place: a choice, a toggle, anything that goes nowhere. */
+   *  place: a choice, a toggle, anything that goes nowhere; set true to keep it
+   *  after a trailing value, a size or a count, on a row that still leads on. */
   chevron?: boolean;
   /** The page or step being shown: announced as current, washed like `selected`, and where a D-pad lands. */
   current?: FocusCurrent;
@@ -159,11 +166,13 @@ function Root({
   // settings row that announced `selected: false` would be reported as one
   // option among several by every screen reader that walked it.
   const { lit, preferred } = shownMark({ selected, current, preferred: focusProps.preferred });
-  const slots = listRowVariants({ size: shell, standalone, ground, pressable, selected: lit });
+  const leading = at.leading.length > 0 ? at.leading : iconWell(icon, shell);
+  const lead = useLeadingInset(leading, shell);
+  const vars = { size: shell, standalone, ground, pressable, selected: lit, lead };
+  const slots = listRowVariants(vars);
   const ctx = useMemo(() => ({ size: shell, metrics, slots }), [shell, metrics, slots]);
 
-  const leading = at.leading.length > 0 ? at.leading : iconWell(icon, shell);
-  const chevron = (wantsChevron ?? pressable) && at.trailing.length === 0;
+  const chevron = wantsChevron ?? (pressable && at.trailing.length === 0);
 
   return (
     <ListRowContext value={ctx}>
@@ -186,7 +195,7 @@ function Root({
         // moving anything.
         focusScale={standalone ? 1.02 : 1}
         sv={listRowVariants}
-        vars={{ size: shell, pressable, standalone, ground, selected: lit }}
+        vars={vars}
         style={[frost.style, member, style]}
       >
         {(state) =>
