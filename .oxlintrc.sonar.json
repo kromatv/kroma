@@ -295,12 +295,6 @@
       }
     },
     {
-      "files": ["clients/web/src/features/admin/pipeline.component.tsx"],
-      "rules": {
-        "sonarjs/cognitive-complexity": "off"
-      }
-    },
-    {
       "files": ["clients/web/src/features/playback/use-video-playback.hook.ts"],
       "rules": {
         "kroma/use-state-pair": "off"
