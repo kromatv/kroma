@@ -1,12 +1,17 @@
 // @vitest-environment jsdom
 
 import { I18nProvider } from '@kromatv/ui';
+import { Sidebar } from '@kromatv/ui/kit';
+import { windowWidth } from '@kromatv/ui/testing';
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, expect, it } from 'vitest';
 import { HeroFields, HeroTitle } from './detail-hero-parts.component';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  windowWidth(0);
+});
 
 it('shows the original title under the title when the two differ', () => {
   render(<HeroTitle title="Spirited Away" originalTitle="千と千尋の神隠し" />);
@@ -30,7 +35,9 @@ it('shows the title alone when there is no original title', () => {
 function fields(props: ComponentProps<typeof HeroFields>) {
   return render(
     <I18nProvider locale="en">
-      <HeroFields {...props} />
+      <Sidebar.Root>
+        <HeroFields {...props} />
+      </Sidebar.Root>
     </I18nProvider>,
   );
 }
@@ -77,4 +84,51 @@ it('says country for one, and leaves out the language TMDB says a title has none
   expect(screen.getByText('Country')).toBeTruthy();
   expect(screen.getByText('Japan')).toBeTruthy();
   expect(screen.queryByText('Original language')).toBeNull();
+});
+
+const EVERY_FIELD = {
+  audio: 'English',
+  subtitles: 'French',
+  studios: ['A24'],
+  countries: ['US'],
+  originalLanguage: 'en',
+};
+
+function audioCell(): HTMLElement {
+  const cell = screen.getByText('Audio').parentElement?.parentElement;
+  if (!cell) {
+    throw new Error('the audio field has no cell');
+  }
+  return cell;
+}
+
+function lineLengths(): number[] {
+  const grid = audioCell().parentElement?.parentElement;
+  return [...(grid?.children ?? [])].map((line) => line.children.length);
+}
+
+it('sets the fields in two columns that line up on a phone', () => {
+  windowWidth(390);
+
+  fields(EVERY_FIELD);
+
+  expect(lineLengths()).toEqual([2, 2, 1]);
+  expect(getComputedStyle(audioCell()).width).toBe('50%');
+});
+
+it('sets every field on one line on a wide screen', () => {
+  windowWidth(1440);
+
+  fields(EVERY_FIELD);
+
+  expect(lineLengths()).toEqual([5]);
+  expect(getComputedStyle(audioCell()).width).toBe('20%');
+});
+
+it('balances the lines when the fields do not fit on one', () => {
+  windowWidth(1024);
+
+  fields(EVERY_FIELD);
+
+  expect(lineLengths()).toEqual([3, 2]);
 });

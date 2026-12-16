@@ -1,3 +1,4 @@
+import { usePageWidth } from '@kromatv/app';
 import type { CrewMember } from '@kromatv/client/media';
 import { originalLanguageName, originCountryName, personSegment } from '@kromatv/core';
 import { useLocale, useT } from '@kromatv/ui';
@@ -9,13 +10,18 @@ import {
   styles,
   Text,
   Tooltip,
+  useBreakpoint,
   useEntryDefaults,
   useStyles,
 } from '@kromatv/ui/kit';
 import { Link } from '@tanstack/react-router';
+import type { DimensionValue } from 'react-native';
+import { HERO_TEXT_END } from '#web/features/catalog/detail/hero-backdrop.component';
 import { useFocusRing } from '#web/shared/lib/style/use-focus-ring.hook';
+import { PAGE_GUTTER } from '#web/shared/ui/page/page';
 
-const FIELD_GAP_X = { base: 24, md: 44 } as const;
+const FIELD_GAP = { base: 24, md: 40, lg: 40, tv: 40 } as const;
+const FIELD_MIN = 132;
 const sDefinition = styles({
   rule: { borderTopWidth: 1, borderTopColor: 'white/8' },
   link: { color: 'inherit', textDecorationLine: 'underline', textUnderlineOffset: 2, radius: 'xs' },
@@ -115,9 +121,39 @@ function useMadeFields({ studios = NOTHING, countries = NOTHING, originalLanguag
   ];
 }
 
+function useFieldGrid(count: number) {
+  const step = useBreakpoint();
+  const gap = FIELD_GAP[step];
+  const room = Math.min(HERO_TEXT_END, usePageWidth() - 2 * PAGE_GUTTER[step]);
+  const fit = Math.max(1, Math.floor(room / (FIELD_MIN + gap)));
+  const rows = Math.max(1, Math.ceil(count / fit));
+  const cell: DimensionValue = `${100 / fit}%`;
+  return { columns: Math.ceil(count / rows), cell, gap };
+}
+
+const rowsOf = <T,>(items: readonly T[], size: number): T[][] =>
+  Array.from({ length: Math.ceil(items.length / size) }, (_, at) =>
+    items.slice(at * size, (at + 1) * size),
+  );
+
+function FieldCell({
+  field,
+  width,
+  gap,
+}: Readonly<{ field: HeroField; width: DimensionValue; gap: number }>) {
+  return (
+    <Box w={width} pe={gap}>
+      <DataField.Root size="md">
+        <DataField.Label>{field.label}</DataField.Label>
+        <DataField.Value>{field.value}</DataField.Value>
+      </DataField.Root>
+    </Box>
+  );
+}
+
 /** The audio and subtitles a title plays with, the studios and the countries
- * that made it and the language it was made in, under a rule. Nothing when
- * none is known. */
+ * that made it and the language it was made in, under a rule, in columns that
+ * line up from one line to the next. Nothing when none is known. */
 export function HeroFields({
   audio,
   subtitles,
@@ -130,16 +166,18 @@ export function HeroFields({
     { label: t('content.fieldSubtitles'), value: subtitles },
     ...useMadeFields(made),
   ].filter(isShown);
+  const grid = useFieldGrid(fields.length);
   if (fields.length === 0) {
     return null;
   }
   return (
-    <Box row wrap gapX={FIELD_GAP_X} gapY={16} py={18} style={s.rule}>
-      {fields.map((field) => (
-        <DataField.Root key={field.label} size="md">
-          <DataField.Label>{field.label}</DataField.Label>
-          <DataField.Value>{field.value}</DataField.Value>
-        </DataField.Root>
+    <Box gap={16} py={18} style={s.rule}>
+      {rowsOf(fields, grid.columns).map((line) => (
+        <Box key={line.map((field) => field.label).join('|')} row>
+          {line.map((field) => (
+            <FieldCell key={field.label} field={field} width={grid.cell} gap={grid.gap} />
+          ))}
+        </Box>
       ))}
     </Box>
   );
