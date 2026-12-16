@@ -17,12 +17,14 @@ import { type RefObject, useEffect, useRef } from 'react';
 
 import { fadeMask, useEdgeFades } from '#web/features/catalog/browse/use-edge-fades.hook';
 
+const STRIP_MIN = 440;
+
 // `scrollbar-width` only; the legacy `::-webkit-scrollbar` rule it used to pair
 // with needs a stylesheet, which an inline style has no way to reach.
 const stripStyleDefinition = styles({
   root: {
     display: 'flex',
-    minWidth: 0,
+    minW: { base: 0, lg: STRIP_MIN },
     grow: 1,
     shrink: 1,
     basis: { base: 0, md: '100%', lg: 0 },
@@ -32,6 +34,7 @@ const stripStyleDefinition = styles({
     // cross axis away from `visible`, and `clip` is coerced to `hidden` there.
     ...ringRoomBlock(),
     ...ringRoomInline(),
+    marginEnd: 0,
     scrollbarWidth: 'none',
   },
 });

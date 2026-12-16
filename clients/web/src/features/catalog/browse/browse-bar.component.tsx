@@ -177,9 +177,11 @@ function BarRows({ phone, strip, genreSelect, filters, sorter }: Readonly<BarRow
     return (
       <Row gap={12} wrap>
         {strip}
-        {genreSelect}
-        {filters}
-        {sorter}
+        <Row gap={12} wrap>
+          {genreSelect}
+          {filters}
+          {sorter}
+        </Row>
       </Row>
     );
   }

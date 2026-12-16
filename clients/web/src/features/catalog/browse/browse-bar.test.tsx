@@ -63,6 +63,14 @@ describe('BrowseBar', () => {
     expect(bar()).toEqual(['Genres', 'Audio language', 'Sort by: Recently added']);
   });
 
+  it('keeps the selects on one line of their own, so they move under the chips together', () => {
+    windowWidth(1440);
+    bar();
+    const sort = screen.getByRole('combobox', { name: /Sort by/ });
+
+    expect(rowHolding(sort, 'Genres')?.textContent).not.toContain('Drama');
+  });
+
   it('keeps the sort and the filters when the catalogue has no genre', () => {
     expect(bar([])).toEqual(['Sort by: Recently added', 'Audio language']);
     expect(screen.queryByRole('button', { name: 'All' })).toBeNull();
