@@ -5,6 +5,7 @@
   "format.justNow": "たった今",
   "format.never": "なし",
   "format.numberSample": "12,345.6",
+  "format.percent": "{value}%",
   "format.runtimeHours": "{hours}時間{minutes}分",
   "format.runtimeMinutes": "{minutes}分",
   "format.size.bytes": "{size} B",

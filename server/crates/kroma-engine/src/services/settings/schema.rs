@@ -11,6 +11,7 @@ use serde_json::{json, Value};
 
 use crate::i18n;
 
+use super::option_labels::INTRO_DETECTION;
 use super::option_names::OptionNames;
 use super::store::Settings;
 
@@ -119,6 +120,8 @@ pub struct SettingRow {
     pub kind: &'static str,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub options: Vec<String>,
+    #[serde(rename = "optionLabels", skip_serializing_if = "Option::is_none")]
+    pub option_labels: Option<Vec<String>>,
     pub value: Value,
     pub applied: bool,
     // `secret` rows only: whether a value is stored. The value itself never
@@ -247,10 +250,11 @@ pub fn groups(
                         t("admin.introDetection"),
                         Some(t("admin.introDetectionHint")),
                         "select",
-                        &["off", "chapters", "fingerprint"],
+                        &[],
                         g("introDetection"),
                         true,
-                    ),
+                    )
+                    .with_choices(&INTRO_DETECTION, t),
                     threshold_row(locale, RESUME_THRESHOLD_KEY, g(RESUME_THRESHOLD_KEY)),
                     threshold_row(locale, PLAYED_THRESHOLD_KEY, g(PLAYED_THRESHOLD_KEY)),
                 ],
@@ -349,10 +353,11 @@ pub fn groups(
                         t("admin.emailDelivery"),
                         Some(t("admin.emailDeliveryHint")),
                         "select",
-                        &super::EmailDelivery::OPTIONS,
+                        &[],
                         json!(super::email_delivery(settings).as_str()),
                         true,
-                    ),
+                    )
+                    .with_choices(&super::EmailDelivery::CHOICES, t),
                     row(
                         "smtpHost",
                         t("admin.smtpHost"),
@@ -429,12 +434,9 @@ pub fn groups(
                     &["0", "1", "2", "3", "4", "6", "8", "12", "16"],
                     g("mediaConcurrency"),
                     true,
-                ),
-                super::encoder::row(
-                    settings,
-                    t("admin.videoEncoder"),
-                    t("admin.videoEncoderHint"),
-                ),
+                )
+                .naming("0", &t("admin.optionAuto")),
+                super::encoder::row(settings, locale),
                 row(
                     "transcodeDir",
                     t("admin.transcodeDir"),
@@ -537,7 +539,8 @@ pub fn groups(
                             &["0", "12", "24", "48", "72", "168"],
                             g("acqStallHours"),
                             true,
-                        ),
+                        )
+                        .naming("0", &t("admin.optionNever")),
                         row(
                             "acqRssMinutes",
                             t("admin.acqRssMinutes"),
@@ -546,7 +549,8 @@ pub fn groups(
                             &["0", "15", "30", "60", "120"],
                             g("acqRssMinutes"),
                             true,
-                        ),
+                        )
+                        .naming("0", &t("admin.optionNever")),
                         row(
                             "acqMovieLibrary",
                             t("admin.acqMovieLibrary"),
@@ -555,7 +559,8 @@ pub fn groups(
                             &movie_opts.iter().map(String::as_str).collect::<Vec<_>>(),
                             g("acqMovieLibrary"),
                             true,
-                        ),
+                        )
+                        .naming("Auto", &t("admin.optionAuto")),
                         row(
                             "acqSeriesLibrary",
                             t("admin.acqSeriesLibrary"),
@@ -564,7 +569,8 @@ pub fn groups(
                             &show_opts.iter().map(String::as_str).collect::<Vec<_>>(),
                             g("acqSeriesLibrary"),
                             true,
-                        ),
+                        )
+                        .naming("Auto", &t("admin.optionAuto")),
                     ],
                 ),
                 group(
@@ -665,6 +671,7 @@ fn row(
         desc,
         kind,
         options: options.iter().map(ToString::to_string).collect(),
+        option_labels: None,
         value,
         applied,
         configured: None,
@@ -698,6 +705,7 @@ fn action_row(key: &str, label: String, desc: Option<String>) -> SettingRow {
         desc,
         kind: "action",
         options: vec![],
+        option_labels: None,
         value: Value::Null,
         applied: true,
         configured: None,
@@ -975,6 +983,64 @@ mod tests {
         assert_eq!(vpn.len(), 1);
         assert!(find_row(&vpn, "vpnKillSwitch").is_some());
         assert!(groups("does-not-exist", &s, &cfg, "en").is_empty());
+    }
+
+    #[test]
+    fn every_select_that_names_its_options_names_each_one() {
+        let pool = test_pool();
+        let s = Settings::load(&pool);
+
+        let mismatched: Vec<String> = VIEWS
+            .iter()
+            .flat_map(|view| groups(view, &s, &test_config(), "en"))
+            .flat_map(|g| g.rows)
+            .filter(|r| {
+                r.option_labels
+                    .as_ref()
+                    .is_some_and(|l| l.len() != r.options.len())
+            })
+            .map(|r| r.key)
+            .collect();
+
+        assert!(mismatched.is_empty(), "{mismatched:?}");
+    }
+
+    #[test]
+    fn every_select_of_stored_words_or_sentinels_reads_in_the_readers_language() {
+        let pool = test_pool();
+        let s = Settings::load(&pool);
+        let fr: Vec<SettingGroup> = VIEWS
+            .iter()
+            .flat_map(|view| groups(view, &s, &test_config(), "fr"))
+            .collect();
+        let labels = |key: &str| find_row(&fr, key).and_then(|r| r.option_labels.clone());
+
+        let shown = [
+            "introDetection",
+            "emailDelivery",
+            "mediaConcurrency",
+            "hwDevice",
+            "acqStallHours",
+            "acqRssMinutes",
+            "acqMovieLibrary",
+            "acqSeriesLibrary",
+        ]
+        .map(|key| labels(key).map(|l| l[0].clone()));
+
+        assert_eq!(
+            shown,
+            [
+                "Désactivée",
+                "Manuel",
+                "Automatique",
+                "Automatique",
+                "Jamais",
+                "Jamais",
+                "Automatique",
+                "Automatique",
+            ]
+            .map(|first| Some(first.to_owned()))
+        );
     }
 
     #[test]

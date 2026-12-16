@@ -1,7 +1,10 @@
 {
   "admin.email": "البريد الإلكتروني",
   "admin.emailDelivery": "الإرسال",
-  "admin.emailDeliveryHint": "manual: تنسخ الرابط بنفسك. smtp: خادم بريدك الخاص، المُعدّ أدناه. relay: مرحّل kroma.tv، الذي ينقل ما يكتبه هذا الخادم بعد أن تسمح له بذلك هناك.",
+  "admin.emailDeliveryHint": "يدوي: تنسخ الرابط بنفسك. خادم SMTP: خادم بريدك الخاص، المُعدّ أدناه. مرحّل kroma.tv: ينقل ما يكتبه هذا الخادم بعد أن تسمح له بذلك هناك.",
+  "admin.emailDeliveryManual": "يدوي",
+  "admin.emailDeliveryRelay": "مرحّل kroma.tv",
+  "admin.emailDeliverySmtp": "خادم SMTP",
   "admin.emailDesc": "كيف تصل روابط إعادة التعيين والتحقق إلى المستخدمين. لا يُرسل الرمز لمرة واحدة بالبريد الإلكتروني أبدًا: أبلغ المستخدم به بنفسك.",
   "admin.emailUnverified": "لم يتم التحقق",
   "admin.emailVerified": "تم التحقق",

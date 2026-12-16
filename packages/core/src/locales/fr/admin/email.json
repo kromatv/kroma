@@ -1,7 +1,10 @@
 {
   "admin.email": "E-mail",
   "admin.emailDelivery": "Envoi",
-  "admin.emailDeliveryHint": "manual : vous copiez le lien vous-même. smtp : votre propre serveur de messagerie, configuré ci-dessous. relay : le relais kroma.tv, qui envoie les e-mails de ce serveur une fois que vous l'y avez autorisé.",
+  "admin.emailDeliveryHint": "Manuel : vous copiez le lien vous-même. Serveur SMTP : votre propre serveur de messagerie, configuré ci-dessous. Relais kroma.tv : envoie les e-mails de ce serveur une fois que vous l'y avez autorisé.",
+  "admin.emailDeliveryManual": "Manuel",
+  "admin.emailDeliveryRelay": "Relais kroma.tv",
+  "admin.emailDeliverySmtp": "Serveur SMTP",
   "admin.emailDesc": "Comment vos utilisateurs reçoivent les liens de réinitialisation et de vérification. Le code à usage unique n'est jamais envoyé par e-mail : communiquez-le vous-même à la personne.",
   "admin.emailUnverified": "Non vérifiée",
   "admin.emailVerified": "Vérifiée",

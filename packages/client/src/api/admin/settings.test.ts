@@ -22,4 +22,14 @@ describe('a settings row', () => {
   it('reads a row that names nothing', () => {
     expect(SettingRow.parse(select).names).toBeUndefined();
   });
+
+  it('carries the name of each option beside the values it stores', () => {
+    const labelled = { ...select, optionLabels: ['Automatic', 'Quebec', 'Germany'] };
+
+    expect(SettingRow.parse(labelled).optionLabels).toEqual(['Automatic', 'Quebec', 'Germany']);
+  });
+
+  it('reads option names it cannot use as no names at all', () => {
+    expect(SettingRow.parse({ ...select, optionLabels: 'Automatic' }).optionLabels).toBeUndefined();
+  });
 });

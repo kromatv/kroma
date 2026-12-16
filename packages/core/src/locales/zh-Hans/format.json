@@ -5,6 +5,7 @@
   "format.justNow": "刚刚",
   "format.never": "从未",
   "format.numberSample": "12,345.6",
+  "format.percent": "{value}%",
   "format.runtimeHours": "{hours} 小时 {minutes} 分",
   "format.runtimeMinutes": "{minutes} 分钟",
   "format.size.bytes": "{size} B",
