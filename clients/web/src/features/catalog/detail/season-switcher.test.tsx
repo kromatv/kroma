@@ -50,8 +50,9 @@ it('names each season by its own name over its number, or by its number alone', 
   switcher(() => {});
 
   expect(screen.getByText('Book One: Water')).toBeTruthy();
-  expect(screen.getByText('Season 1')).toBeTruthy();
+  expect(screen.getByText('Season 1 · 1 episode')).toBeTruthy();
   expect(screen.getByText('Season 2')).toBeTruthy();
+  expect(screen.getByText('1 episode')).toBeTruthy();
 });
 
 it('picks the season pressed', () => {

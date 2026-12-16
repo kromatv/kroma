@@ -135,7 +135,7 @@ export type { PersonCardProps, PersonCardSize } from './person-card';
 export { PersonCard, personCardVariants } from './person-card';
 export type { PinFieldProps } from './pin-field';
 export { PinField } from './pin-field';
-export type { PosterCardProps } from './poster-card';
+export type { PosterCaption, PosterCardProps } from './poster-card';
 export { PosterCard } from './poster-card';
 export type { ProviderMarkProps } from './provider-mark';
 export { ProviderMark } from './provider-mark';
