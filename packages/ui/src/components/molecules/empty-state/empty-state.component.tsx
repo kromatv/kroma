@@ -4,7 +4,7 @@ import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { fontSizes as textSizes } from '#ui/core/tokens';
+import { fontSizes as textSizes, typeSpec } from '#ui/core/tokens';
 import { withoutWidow } from '#ui/lib/language/widow';
 import { partContext } from '#ui/lib/parts/part-context';
 
@@ -50,7 +50,7 @@ function Root({ size = 'md', layout = 'inline', icon, children }: Readonly<RootP
   const frame = frameOf(shape, layout);
   return (
     <Context value={size}>
-      <Box center gap={shape.gap} flex={frame.flex} py={frame.py}>
+      <Box center gap={shape.gap} flex={frame.flex} py={frame.py} px={frame.px}>
         {icon ? <Media name={icon} /> : null}
         {children}
       </Box>
@@ -127,15 +127,15 @@ function frameOf(shape: Shape, layout: EmptyStateLayout) {
   if (layout === 'fill') {
     return FILL;
   }
-  return { flex: undefined, py: shape.inlinePad } as const;
+  return { flex: undefined, py: shape.inlinePad, px: undefined } as const;
 }
 
-const FILL = { flex: 1, py: 64 } as const;
+const FILL = { flex: 1, py: 64, px: 24 } as const;
 
 const sDefinition = styles({
   centred: { textAlign: 'center' },
   titleSm: { mt: 2, fontWeight: '700' },
-  titleMd: { mt: 6 },
+  titleMd: { mt: 6, fontSize: typeSpec.title.size },
   hint: { fontSize: textSizes.compactLabelRaised, lineHeight: 22, maxW: 420 },
   hintTv: { maxW: 720 },
 });

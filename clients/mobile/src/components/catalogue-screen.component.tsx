@@ -15,7 +15,7 @@ import {
   sortTitles,
   titleLetter,
 } from '@kromatv/core';
-import { Box, Icon, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, EmptyState, styles, useStyles } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
@@ -29,7 +29,7 @@ import { type CardModel, movieCard, showCard } from './cards';
 import { LanguageChip } from './language-chip.component';
 import { gridMetrics } from '#mobile/lib/poster-columns';
 import { PosterGrid, type PosterGridHandle } from './poster-grid.component';
-import { EmptyState, ErrorView, Loading } from './ui';
+import { ErrorView, Loading } from './ui';
 
 // Under this the grid is a couple of flicks tall and the rail is noise.
 const RAIL_MIN_ITEMS = 24;
@@ -187,10 +187,9 @@ export function CatalogueScreen<T extends Title>({
         header={header}
         onVisibleItems={setVisible}
         empty={
-          <EmptyState
-            icon={<Icon name="movie" size={34} thickness={1.8} color="textMuted" />}
-            title={t('search.noResults')}
-          />
+          <EmptyState.Root layout="fill" icon="movie">
+            <EmptyState.Title>{t('search.noResults')}</EmptyState.Title>
+          </EmptyState.Root>
         }
         refreshing={refreshing}
         onRefresh={refetch}

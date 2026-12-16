@@ -34,7 +34,6 @@ vi.mock('#mobile/components/page-header.component', () => ({
 }));
 vi.mock('#mobile/components/ui', () => ({
   Screen: ({ children }: { children: ReactNode }) => <main>{children}</main>,
-  EmptyState: ({ title }: { title: string }) => <p>{title}</p>,
 }));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/session', () => ({

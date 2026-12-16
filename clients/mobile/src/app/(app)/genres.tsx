@@ -1,8 +1,8 @@
-import { Icon, styles, useStyles } from '@kromatv/ui/kit';
+import { EmptyState, styles, useStyles } from '@kromatv/ui/kit';
 import { ScrollView } from 'react-native';
 import { GenreTiles } from '#mobile/components/genre-tiles.component';
 import { PageHeader } from '#mobile/components/page-header.component';
-import { EmptyState, Loading, Screen } from '#mobile/components/ui';
+import { Loading, Screen } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters } from '#mobile/lib/layout';
 import { useLibraryGenres } from '#mobile/lib/library-genres.hook';
@@ -23,10 +23,9 @@ export default function Genres() {
     <Screen padded={false}>
       <PageHeader title={t('nav.genres')} />
       {genres.length === 0 ? (
-        <EmptyState
-          icon={<Icon name="category" size={34} thickness={1.8} color="textMuted" />}
-          title={t('genres.empty')}
-        />
+        <EmptyState.Root layout="fill" icon="category">
+          <EmptyState.Title>{t('genres.empty')}</EmptyState.Title>
+        </EmptyState.Root>
       ) : (
         <ScrollView contentContainerStyle={[s.content, gutters.style]}>
           <GenreTiles genres={genres} showcases={showcases} />

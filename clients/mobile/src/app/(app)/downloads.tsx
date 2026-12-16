@@ -7,8 +7,9 @@ import { useFormat } from '@kromatv/ui';
 import {
   Box,
   type ColorValue,
-  radius as cornerRadius,
+  EmptyState,
   Icon,
+  radius as cornerRadius,
   styles,
   Text,
   useStyles,
@@ -24,7 +25,7 @@ import ReanimatedSwipeable, {
 import { FadeImage } from '#mobile/components/fade-image.component';
 import { PageHeader } from '#mobile/components/page-header.component';
 import { ProgressRing } from '#mobile/components/progress-ring.component';
-import { EmptyState, Screen } from '#mobile/components/ui';
+import { Screen } from '#mobile/components/ui';
 import { type DownloadEntry, type DownloadingMode, useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
@@ -284,11 +285,10 @@ export default function Downloads() {
           ListFooterComponent={<StorageMeter />}
         />
       ) : (
-        <EmptyState
-          icon={<Icon name="download" size={34} thickness={2} color="textMuted" />}
-          title={t('offline.downloads')}
-          hint={t('offline.empty')}
-        />
+        <EmptyState.Root layout="fill" icon="download">
+          <EmptyState.Title>{t('offline.downloads')}</EmptyState.Title>
+          <EmptyState.Hint>{t('offline.empty')}</EmptyState.Hint>
+        </EmptyState.Root>
       )}
     </Screen>
   );
