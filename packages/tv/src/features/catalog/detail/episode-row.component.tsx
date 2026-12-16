@@ -34,7 +34,7 @@ import {
 // of the navigator, since a blur can arrive after the neighbour's focus.
 
 import type { MediaItem } from '@kromatv/client/media';
-import { episodeTag, posterColors, titleRuntime } from '@kromatv/core';
+import { episodeTag, posterColors, titleLengthMs, titleRuntime } from '@kromatv/core';
 import { endsAtClock, useLocale, useT } from '@kromatv/ui';
 
 import { type ReactNode, useState } from 'react';
@@ -141,10 +141,7 @@ export function EpisodeRow({
   const inProgress = progress != null && !watched;
   // "fin à 21h34": what is LEFT of the episode, since play resumes mid-way.
   const watchedPct = inProgress ? progress : 0;
-  const endsAt = endsAtClock(
-    episode.durationMs ? episode.durationMs * (1 - watchedPct / 100) : null,
-    locale,
-  );
+  const endsAt = endsAtClock(titleLengthMs(episode) * (1 - watchedPct / 100), locale);
 
   // Which of the three buttons holds the focus (null: the row is at rest).
   const [action, setAction] = useState<RowAction | null>(null);

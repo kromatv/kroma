@@ -69,7 +69,7 @@ export function TvMovieDetail() {
         </TitleActionRow>
       }
     >
-      <EndsAtHint runtimeMs={item.durationMs} />
+      <EndsAtHint title={item} />
       <FocusSlot>
         <CastRow cast={full?.metadata?.cast} crew={full?.metadata?.crew} />
       </FocusSlot>

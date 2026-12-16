@@ -118,7 +118,7 @@ export function TvShowDetail() {
       }
     >
       {/* Match the Play button's target (resume/next episode), not always ep 1. */}
-      <EndsAtHint runtimeMs={playTarget?.durationMs} />
+      <EndsAtHint title={playTarget} />
 
       {error ? (
         <Text variant="title" color="textMuted" style={s.status}>

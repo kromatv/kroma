@@ -1,5 +1,5 @@
 import type { CastMember, CrewMember } from '@kromatv/client/media';
-import { directorsOf, jobLabel } from '@kromatv/core';
+import { directorsOf, jobLabel, type TitleLength, titleLengthMs } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import { endsAtClock, useLocale, useT } from '@kromatv/ui';
 import {
@@ -16,13 +16,13 @@ import {
 import { useMemo } from 'react';
 import { useClient, useNav } from '#tv/shared/navigation/router';
 
-/** "Se termine à 21h32 si vous lancez maintenant", only when a runtime is known. */
-export function EndsAtHint({ runtimeMs }: Readonly<{ runtimeMs?: number | null }>) {
+/** "Se termine à 21h32 si vous lancez maintenant", only when the title's length is known. */
+export function EndsAtHint({ title }: Readonly<{ title?: TitleLength | null }>) {
   const s = useStyles(sDefinition);
 
   const t = useT();
   const locale = useLocale();
-  const at = endsAtClock(runtimeMs, locale);
+  const at = endsAtClock(title ? titleLengthMs(title) : 0, locale);
   if (!at) {
     return null;
   }
