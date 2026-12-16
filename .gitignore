@@ -99,6 +99,8 @@ scripts/serve-nas.sh
 .vscode/*
 !.vscode/extensions.json
 .zed/
+# The backup BSD sed writes when `sed -i -E` takes -E as the suffix.
+*-E
 
 # Logs
 *.log
