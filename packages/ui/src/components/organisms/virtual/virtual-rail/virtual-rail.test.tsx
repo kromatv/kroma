@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { FOCUS_BLEED } from '#ui/components/organisms/virtual/clip';
 import { RING_ROOM } from '#ui/core/tokens';
+import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { declared } from '#ui/testing';
 import { VirtualRail } from './virtual-rail.component';
 
@@ -145,6 +146,27 @@ describe('a rail a pointer scrolls', () => {
 
     expect(declared(scroller, 'marginLeft')).toBe(`-${RING_ROOM}px`);
     expect(declared(scroller, 'marginRight')).toBe(`-${RING_ROOM}px`);
+  });
+});
+
+describe('a rail a D-pad moves', () => {
+  it('reaches out by the half-gap, so the first tile lines up with the row above', () => {
+    const { container } = render(
+      <FocusScope>
+        <VirtualRail
+          data={DATA}
+          itemWidth={200}
+          gap={10}
+          style={{ height: 300 }}
+          renderItem={(label) => <Text>{label}</Text>}
+        />
+      </FocusScope>,
+    );
+
+    const strip = element(container.querySelector('[style*="translate"]'));
+
+    expect(declared(strip, 'marginLeft')).toBe('-5px');
+    expect(declared(strip, 'marginRight')).toBe('-5px');
   });
 });
 
