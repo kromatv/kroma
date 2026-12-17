@@ -5,7 +5,7 @@ import type { Platform } from './app-inputs';
 import type { BetaGroup } from './beta-groups';
 
 const POLL_MS = 30_000;
-const ADD_ATTEMPTS = 6;
+const ADD_ATTEMPTS = 20;
 
 const Build = z.object({
   id: z.string(),

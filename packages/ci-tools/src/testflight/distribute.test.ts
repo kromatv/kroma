@@ -131,7 +131,7 @@ describe('feed', () => {
   });
 
   it('fails when the group never sees the build', async () => {
-    const refusals = Array.from({ length: 6 }, unseen);
+    const refusals = Array.from({ length: 20 }, unseen);
     const { asc, posts } = fakeAsc({
       newest: [build],
       inGroup: false,
