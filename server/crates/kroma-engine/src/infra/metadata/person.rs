@@ -183,8 +183,8 @@ fn credit_from(c: &RawCredit, role: &str) -> TmdbCredit {
     let year = date
         .and_then(|d| d.get(0..4))
         .and_then(|y| y.parse::<u32>().ok());
-    let poster = c.poster_path.as_deref().map(|p| format!("{IMG}/w185{p}"));
-    let backdrop = c.backdrop_path.as_deref().map(|p| format!("{IMG}/w300{p}"));
+    let poster = c.poster_path.as_deref().map(|p| format!("{IMG}/w342{p}"));
+    let backdrop = c.backdrop_path.as_deref().map(|p| format!("{IMG}/w780{p}"));
     let character = if role == "cast" {
         c.character.clone()
     } else {
@@ -436,6 +436,20 @@ mod tests {
                 "Lucid Dreams"
             ]
         );
+    }
+
+    #[test]
+    fn a_credit_carries_the_art_sizes_a_search_hit_does() {
+        let raw: RawCredit = serde_json::from_str(
+            r#"{"id":438631,"title":"Dune","media_type":"movie","release_date":"2021-09-15",
+                "poster_path":"/p.jpg","backdrop_path":"/b.jpg"}"#,
+        )
+        .expect("valid credit JSON");
+
+        let credit = credit_from(&raw, "crew");
+
+        assert_eq!(credit.poster_url, Some(format!("{IMG}/w342/p.jpg")));
+        assert_eq!(credit.backdrop_url, Some(format!("{IMG}/w780/b.jpg")));
     }
 
     #[test]
