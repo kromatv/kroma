@@ -122,7 +122,17 @@ it('sets every field on one line on a wide screen', () => {
   fields(EVERY_FIELD);
 
   expect(lineLengths()).toEqual([5]);
-  expect(getComputedStyle(audioCell()).width).toBe('20%');
+  expect(getComputedStyle(audioCell()).minWidth).toBe('20%');
+});
+
+it('lets a long list of studios run on past its column while the line has room', () => {
+  windowWidth(1440);
+
+  fields({ studios: ['FilmNation Entertainment', 'Lava Bear Films', '21 Laps Entertainment'] });
+
+  const cell = screen.getByText('Studios').parentElement?.parentElement;
+  const style = cell ? getComputedStyle(cell) : null;
+  expect([style?.width, style?.minWidth, style?.flexShrink]).toEqual(['auto', '20%', '1']);
 });
 
 it('balances the lines when the fields do not fit on one', () => {
