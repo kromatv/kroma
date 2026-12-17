@@ -22,6 +22,7 @@ mod client;
 mod command;
 pub(crate) mod ports;
 mod rate_limits;
+mod retries;
 mod snapshot;
 #[cfg(test)]
 pub(crate) mod test_support;
@@ -30,6 +31,8 @@ mod wire;
 use adding::Adding;
 pub use adding::StillAdding;
 use api::Api;
+pub use retries::LookingAgain;
+use retries::Retries;
 
 pub const PROGRAM: &str = "rqbit";
 
@@ -58,6 +61,7 @@ pub struct RqbitEngine {
     child: Child,
     api: Api,
     adding: Adding,
+    retries: Retries,
     started: Instant,
     sealed: bool,
     socks_proxy: Option<String>,
@@ -136,6 +140,7 @@ impl RqbitEngine {
         Arc::new(Self {
             child,
             adding: Adding::new(api.clone(), cfg.work_dir.clone()),
+            retries: Retries::new(&retries::WAITS),
             api,
             started: Instant::now(),
             sealed: cfg.sealed,
@@ -169,14 +174,25 @@ impl RqbitEngine {
     }
 
     /// Peers from our own announce through the VPN, for a `.torrent` or else a
-    /// magnet. Empty unless sealed, where the session's trackers run.
-    pub fn proxied_peers(&self, torrent_bytes: Option<&[u8]>, magnet: &str) -> Vec<SocketAddr> {
+    /// magnet, on the `turn`th try for it. Empty unless sealed, where the
+    /// session's trackers run.
+    pub fn proxied_peers(
+        &self,
+        torrent_bytes: Option<&[u8]>,
+        magnet: &str,
+        turn: usize,
+    ) -> Vec<SocketAddr> {
         let Some(proxy) = self.socks_proxy.as_deref().filter(|_| self.sealed) else {
             return Vec::new();
         };
+        let announce = crate::announce::Announce {
+            proxy,
+            peer_id: &self.peer_id,
+            turn,
+        };
         match torrent_bytes {
-            Some(bytes) => crate::announce::tracker_peers(bytes, proxy, &self.peer_id),
-            None => crate::announce::magnet_peers(magnet, proxy, &self.peer_id),
+            Some(bytes) => announce.of_torrent(bytes),
+            None => announce.of_magnet(magnet),
         }
     }
 
@@ -212,6 +228,7 @@ impl RqbitEngine {
     /// row that asked for it has gone or been paused.
     pub fn cancel_add(&self, link: &str) {
         self.adding.cancel(link);
+        self.retries.forget(link);
     }
 
     /// Hand a stalled torrent peers from our own proxied tracker announce.

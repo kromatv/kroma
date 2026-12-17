@@ -31,7 +31,7 @@ mod viewing;
 pub(crate) mod zero_as_none;
 
 pub use dtos::*;
-pub use rqbit::{RqbitConfig, RqbitEngine, StillAdding};
+pub use rqbit::{LookingAgain, RqbitConfig, RqbitEngine, StillAdding};
 pub use db::{requests_with_active_downloads, ActiveDownload};
 pub use downloads::{active_proxy_url, DownloadDb, DownloadManager, GrabSpec, LABEL};
 

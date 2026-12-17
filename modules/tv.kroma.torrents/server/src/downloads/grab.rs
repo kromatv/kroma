@@ -131,10 +131,7 @@ impl DownloadManager {
         });
         match added {
             Ok(client_ref) => self.reconcile_added(row, &*engine, &client_ref),
-            Err(e) if e.is::<crate::StillAdding>() => {
-                tracing::debug!(release = %row.release_title, "torrent metadata still on its way");
-            }
-            Err(e) => self.fail_add(row, &e, prefetched.unfetched.as_deref()),
+            Err(e) => self.not_added(row, &e, prefetched.unfetched.as_deref()),
         }
     }
 
@@ -170,6 +167,18 @@ impl DownloadManager {
                 self.fail(row, &format!("engine unavailable: {e:#}"));
                 None
             }
+        }
+    }
+
+    fn not_added(&self, row: &DownloadRow, error: &anyhow::Error, unfetched: Option<&str>) {
+        if error.is::<crate::StillAdding>() {
+            tracing::debug!(release = %row.release_title, "torrent metadata still on its way");
+        } else if error.is::<crate::LookingAgain>() {
+            let note = error.to_string();
+            tracing::info!(id = %row.id, release = %row.release_title, note = %note, "torrent add waits for peers");
+            let _ = db::set_download_status(self.core(), &row.id, "queued", Some(&note));
+        } else {
+            self.fail_add(row, error, unfetched);
         }
     }
 

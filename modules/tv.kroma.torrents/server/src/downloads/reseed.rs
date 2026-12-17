@@ -44,7 +44,7 @@ impl DownloadManager {
         let Ok(bytes) = std::fs::read(&path) else {
             return;
         };
-        let peers = engine.proxied_peers(Some(&bytes), "");
+        let peers = engine.proxied_peers(Some(&bytes), "", 0);
         if peers.is_empty() {
             tracing::info!(id = %row.id, "our proxied tracker announce found no peer for a stalled torrent");
             return;
