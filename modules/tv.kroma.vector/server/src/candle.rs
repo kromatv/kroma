@@ -41,6 +41,12 @@ type Tokenizer = TokenizerImpl<
 
 const WORDS: &str = "embeddings.word_embeddings.weight";
 
+pub(crate) const MINILM_DIMENSIONS: usize = 384;
+// Calibrated on the live library with paraphrase-multilingual-MiniLM-L12:
+// genuine themed matches score ~0.45–0.66, so ~0.38 keeps them while a
+// query the library can't satisfy (best hit below it) drops the row.
+pub(crate) const MINILM_RELEVANCE_FLOOR: f32 = 0.38;
+
 pub struct MiniLmEmbedder {
     words: Rows,
     positions: Embedding,
@@ -134,14 +140,11 @@ impl MiniLmEmbedder {
 
 impl Embedder for MiniLmEmbedder {
     fn dim(&self) -> usize {
-        384
+        MINILM_DIMENSIONS
     }
 
     fn relevance_floor(&self) -> f32 {
-        // Calibrated on the live library with paraphrase-multilingual-MiniLM-L12:
-        // genuine themed matches score ~0.45–0.66, so ~0.38 keeps them while a
-        // query the library can't satisfy (best hit below it) drops the row.
-        0.38
+        MINILM_RELEVANCE_FLOOR
     }
 
     fn embed(&self, text: &str) -> Vec<f32> {

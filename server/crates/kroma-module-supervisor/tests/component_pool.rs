@@ -148,6 +148,20 @@ fn the_idle_primary_of_a_module_running_more_than_one_instance_is_dropped_and_th
 }
 
 #[test]
+fn a_primary_started_again_after_a_drop_is_dropped_again_once_idle() {
+    let server = Server::new("component-primary-dropped-twice", NetworkAction::Direct);
+    let (endpoint, first) = primary_once_quiet(&server, 1, TWO_INSTANCES);
+    std::thread::sleep(PRIMARY_LIFETIME * 3);
+    let second = server.get(&endpoint, "/who").text();
+    std::thread::sleep(PRIMARY_LIFETIME * 3);
+
+    let third = server.get(&endpoint, "/who").text();
+
+    assert_ne!(second, first);
+    assert_ne!(third, second);
+}
+
+#[test]
 fn the_primary_of_a_module_running_one_instance_stays_however_long_it_waits() {
     let server = Server::new("component-primary-kept", NetworkAction::Direct);
     let (endpoint, before) = primary_once_quiet(&server, 1, DECLARES);
