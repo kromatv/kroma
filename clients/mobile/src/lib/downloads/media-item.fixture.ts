@@ -41,3 +41,16 @@ export const movie = (audioTracks: AudioTrack[]): MediaItem =>
     files: [],
     defaultFileId: null,
   });
+
+/** The first episode of season 2 of the series `showId`, with nothing on disk. */
+export const episodeOf = (showId: string): MediaItem =>
+  MediaItem.parse({
+    ...movie([]),
+    id: 'e1',
+    kind: 'episode',
+    title: 'The Dundies',
+    showId,
+    showTitle: 'The Office',
+    season: 2,
+    episode: 1,
+  });

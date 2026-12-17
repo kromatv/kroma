@@ -1,11 +1,13 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { episodeTag, qualityBadge, titleRuntime } from '@kromatv/core';
 import { Box, Icon, type IconName, styles, Text, useStyles } from '@kromatv/ui/kit';
+import type { Href } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { ExpandableText } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { radius, spacing, type } from '#mobile/lib/theme';
 import { PlayerRelated } from './player-related.component';
+import { PlayerTitleActions } from './player-title-actions.component';
 import type { SheetView } from './track-sheet.component';
 
 export function PlayerDetails({
@@ -18,6 +20,8 @@ export function PlayerDetails({
   onOpenSheet,
   onPip,
   onPlay,
+  online,
+  onLeave,
 }: Readonly<{
   item: MediaItem;
   audio: string;
@@ -28,6 +32,8 @@ export function PlayerDetails({
   onOpenSheet(view: SheetView): void;
   onPip(): void;
   onPlay(item: MediaItem): void;
+  online: boolean;
+  onLeave(href: Href): void;
 }>) {
   const s = useStyles(definition);
   const t = useT();
@@ -56,6 +62,7 @@ export function PlayerDetails({
             ) : null}
           </Box>
         </Box>
+        <PlayerTitleActions item={item} online={online} onLeave={onLeave} />
         {item.metadata?.overview ? (
           <ExpandableText lines={3}>{item.metadata.overview}</ExpandableText>
         ) : null}

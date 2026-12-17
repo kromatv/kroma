@@ -5,6 +5,7 @@ import { useClient, useNav, useParams } from '#tv/shared/navigation/router';
 import { TvDetailScaffold } from '#tv/features/catalog/detail/detail-scaffold.component';
 import { CastRow, EndsAtHint } from '#tv/features/catalog/detail/parts.component';
 import { TitleActionRow } from '#tv/features/catalog/detail/title-action-row.component';
+import { SeriesButton, titleOverline } from '#tv/features/catalog/detail/series-button.component';
 import { TvAiSuggestRow } from '#tv/features/catalog/detail/tv-ai-suggest-row.component';
 import { usePopupBack } from '#tv/features/catalog/detail/use-popup-back.hook';
 import { useFullItem, usePlayTitle } from '#tv/features/catalog/full-item';
@@ -32,7 +33,7 @@ export function TvMovieDetail() {
   return (
     <TvDetailScaffold
       id={item.id}
-      kind={t('content.film')}
+      kind={titleOverline(t, item, full)}
       title={item.title}
       backdrop={
         client.media.artwork.backdropFor(item, STAGE_W) ??
@@ -60,6 +61,7 @@ export function TvMovieDetail() {
             label={t('player.play')}
             onPress={() => play(full ?? item)}
           />
+          <SeriesButton item={item} />
         </TitleActionRow>
       }
     >

@@ -1,4 +1,4 @@
-import type { SubjectId } from '@kromatv/client/media';
+import type { ShowId, SubjectId } from '@kromatv/client/media';
 import { Reaction } from '@kromatv/client/playback';
 import type { MessageKey } from '@kromatv/i18n';
 import {
@@ -10,6 +10,7 @@ import {
   Text,
   useStyles,
 } from '@kromatv/ui/kit';
+import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useT } from '#mobile/lib/i18n';
 import { useMyList } from '#mobile/lib/my-list.hook';
@@ -73,6 +74,24 @@ export function MyListRound({ id }: Readonly<{ id: SubjectId }>) {
       onIcon="bookmark-filled"
       label={t('nav.myList')}
       onPress={toggle}
+    />
+  );
+}
+
+/** On an episode, goes back to its series: to the series page under this one
+ * when there is one, otherwise in place of this page. Draws nothing without a
+ * series. */
+export function SeriesRound({ showId }: Readonly<{ showId: ShowId | null }>) {
+  const t = useT();
+  const router = useRouter();
+  if (showId === null) {
+    return null;
+  }
+  return (
+    <RoundAction
+      icon="device-tv"
+      label={t('content.openShow')}
+      onPress={() => router.dismissTo(`/show/${showId}`)}
     />
   );
 }

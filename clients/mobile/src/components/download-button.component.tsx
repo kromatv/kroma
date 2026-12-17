@@ -4,9 +4,8 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { Box, Icon, IconButton, styles, useStyles } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
-import { Alert } from 'react-native';
 import { useDownloads } from '#mobile/lib/downloads';
-import { useT } from '#mobile/lib/i18n';
+import { useDownloadAction } from './download-action.hook';
 import { ProgressRing } from './progress-ring.component';
 
 const RING = 34;
@@ -14,50 +13,12 @@ const RING = 34;
 export function DownloadButton({ item, size = 22 }: Readonly<{ item: MediaItem; size?: number }>) {
   const s = useStyles(sDefinition);
 
-  const t = useT();
   const downloads = useDownloads();
-  const state = downloads.stateFor(item.id);
+  const { state, onPress } = useDownloadAction(item);
   const eligible = useMemo(() => downloads.canDownload(item), [downloads, item]);
   if (!eligible && state.status === 'none') {
     return null;
   }
-
-  const onPress = () => {
-    if (state.status === 'none') {
-      downloads.start(item);
-    } else if (state.status === 'queued') {
-      downloads.cancel(item.id);
-    } else if (state.status === 'downloading') {
-      Alert.alert(item.metadata?.title ?? item.title, undefined, [
-        { text: t('offline.pause'), onPress: () => downloads.pause(item.id) },
-        {
-          text: t('offline.cancelDownload'),
-          style: 'destructive',
-          onPress: () => downloads.cancel(item.id),
-        },
-        { text: t('common.back'), style: 'cancel' },
-      ]);
-    } else if (state.status === 'paused') {
-      Alert.alert(item.metadata?.title ?? item.title, t('offline.paused'), [
-        { text: t('offline.resume'), onPress: () => downloads.resume(item.id) },
-        {
-          text: t('offline.cancelDownload'),
-          style: 'destructive',
-          onPress: () => downloads.cancel(item.id),
-        },
-        { text: t('common.back'), style: 'cancel' },
-      ]);
-    } else if (state.status === 'done') {
-      Alert.alert(t('offline.downloaded'), undefined, [
-        { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: t('offline.remove'),
-          style: 'destructive',
-          onPress: () => void downloads.remove(item.id),
-        },
-      ]);
-    }
-  };
 
   let glyph = <Icon name="download" size={size} thickness={2} />;
   if (state.status === 'downloading') {
