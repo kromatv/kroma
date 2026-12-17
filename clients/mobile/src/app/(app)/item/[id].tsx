@@ -23,7 +23,8 @@ import { MediaRail, movieCard } from '#mobile/components/cards';
 import { CastRail, DetailActions, GenreChips } from '#mobile/components/detail.component';
 import { DetailHero } from '#mobile/components/detail-hero.component';
 import { HeroMeta } from '#mobile/components/hero-meta.component';
-import { ErrorView, ExpandableText, Loading, SectionTitle } from '#mobile/components/ui';
+import { ExpandableText, SectionTitle } from '#mobile/components/ui';
+import { UnansweredPage } from '#mobile/components/unanswered-page.component';
 import { heroArtWidth } from '#mobile/lib/hero-height';
 import { useT } from '#mobile/lib/i18n';
 import { SplitColumns, useGutters } from '#mobile/lib/layout';
@@ -111,17 +112,8 @@ function ItemDetail({ id }: Readonly<{ id: ItemId }>) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: watchedQuery.queryKey }),
   });
 
-  if (item.isPending) {
-    return <Loading label={t('common.loading')} />;
-  }
-  if (item.isError) {
-    return (
-      <ErrorView
-        message={t('error.serverBody')}
-        retryLabel={t('error.retry')}
-        onRetry={() => item.refetch()}
-      />
-    );
+  if (!item.isSuccess) {
+    return <UnansweredPage lookup={item} />;
   }
 
   const media = item.data;

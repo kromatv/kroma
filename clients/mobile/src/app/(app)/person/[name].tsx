@@ -2,10 +2,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { Redirect, useLocalSearchParams } from 'expo-router';
-import { PageHeader } from '#mobile/components/page-header.component';
 import { PersonFilmography } from '#mobile/components/person-filmography.component';
-import { ErrorView, Loading, Screen } from '#mobile/components/ui';
-import { useT } from '#mobile/lib/i18n';
+import { UnansweredPage } from '#mobile/components/unanswered-page.component';
 import { routeParam } from '#mobile/lib/nav';
 import { useClient } from '#mobile/lib/session';
 
@@ -16,7 +14,6 @@ export default function PersonRoute() {
 
 function PersonPage({ name }: Readonly<{ name: string }>) {
   const person = decodeURIComponent(name);
-  const t = useT();
   const client = useClient();
 
   const credits = useQuery({ ...client.query.media.people(person), staleTime: 10 * 60_000 });
@@ -33,18 +30,5 @@ function PersonPage({ name }: Readonly<{ name: string }>) {
       />
     );
   }
-  return (
-    <Screen padded={false}>
-      <PageHeader title={person} />
-      {credits.isError ? (
-        <ErrorView
-          message={t('error.serverBody')}
-          retryLabel={t('error.retry')}
-          onRetry={() => void credits.refetch()}
-        />
-      ) : (
-        <Loading label={t('common.loading')} />
-      )}
-    </Screen>
-  );
+  return <UnansweredPage lookup={credits} title={person} />;
 }

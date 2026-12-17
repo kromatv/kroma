@@ -12,13 +12,8 @@ import { TrailerButton } from '#mobile/components/trailer-button.component';
 import { CastRail } from '#mobile/components/detail.component';
 import { DetailHero } from '#mobile/components/detail-hero.component';
 import { HeroMeta } from '#mobile/components/hero-meta.component';
-import {
-  ErrorBanner,
-  ErrorView,
-  ExpandableText,
-  Loading,
-  SectionTitle,
-} from '#mobile/components/ui';
+import { ErrorBanner, ExpandableText, SectionTitle } from '#mobile/components/ui';
+import { UnansweredPage } from '#mobile/components/unanswered-page.component';
 import { heroArtWidth } from '#mobile/lib/hero-height';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters } from '#mobile/lib/layout';
@@ -69,17 +64,8 @@ function DiscoverScreen({ kind, tmdbId }: Readonly<{ kind: TmdbKind; tmdbId: num
   });
   const fiche = useQuery(client.query.discovery.detail(kind, tmdbId));
 
-  if (fiche.isPending) {
-    return <Loading label={t('common.loading')} />;
-  }
-  if (fiche.isError) {
-    return (
-      <ErrorView
-        message={t('requests.ledgerFailed')}
-        retryLabel={t('error.retry')}
-        onRetry={() => fiche.refetch()}
-      />
-    );
+  if (!fiche.isSuccess) {
+    return <UnansweredPage lookup={fiche} message={t('requests.ledgerFailed')} />;
   }
 
   const detail = fiche.data;
