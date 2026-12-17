@@ -1,8 +1,11 @@
 import type { KromaClient } from '@kromatv/client';
 import type { DiscoverEntry } from '@kromatv/client/discovery';
 import { PersonDetailResponse, TmdbCredit } from '@kromatv/client/media';
+import type { Translate } from '@kromatv/i18n';
 import { describe, expect, it } from 'vitest';
 import { creditCard, discoverCard, providerCredits } from '#mobile/lib/discover';
+
+const t: Translate = (key: string, _vars?: unknown) => key;
 
 const client = {
   media: { artwork: { resolve: (url?: string | null) => url ?? null } },
@@ -43,15 +46,27 @@ describe("a title from a person's filmography that the library lacks", () => {
   });
 
   it('opens its discovery page under the kind the provider spells', () => {
-    expect(creditCard(credit, client, 200).route).toBe('/discover/tv/1399');
+    expect(creditCard(t, client, 200)(credit).route).toBe('/discover/tv/1399');
   });
 
   it('says the year and the part under its title, keyed apart from a film of the same number', () => {
-    const card = creditCard(credit, client, 200);
+    const card = creditCard(t, client, 200)(credit);
 
     expect(card.subtitle).toBe('2011 · Jon Snow');
     expect(card.key).toBe('tmdb:tv:1399');
     expect(card.poster).toBe('https://image.tmdb.test/got.jpg');
+  });
+
+  it('says the job held under a title the person worked on', () => {
+    const directed = TmdbCredit.parse({
+      tmdbId: 438_631,
+      title: 'Dune',
+      mediaType: 'movie',
+      year: 2021,
+      job: 'Director',
+    });
+
+    expect(creditCard(t, client, 200)(directed).subtitle).toBe('2021 · person.role.director');
   });
 });
 

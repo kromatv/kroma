@@ -17,6 +17,7 @@ afterEach(cleanup);
 const CREDITS: TmdbCredit[] = [
   { tmdbId: 603, title: 'The Matrix', mediaType: 'movie', year: 1999, character: 'Neo' },
   { tmdbId: 1399, title: 'Severance', mediaType: 'tv' },
+  { tmdbId: 438_631, title: 'Dune', mediaType: 'movie', year: 2021, job: 'Director' },
 ];
 
 async function page() {
@@ -62,6 +63,12 @@ describe('TmdbFilmography', () => {
     await page();
 
     expect(screen.getAllByText('Severance')).toHaveLength(1);
-    expect(screen.queryAllByText(/^·/)).toHaveLength(1);
+    expect(screen.queryAllByText(/^·/)).toHaveLength(2);
+  });
+
+  it('captions a credit the person worked on with the job held', async () => {
+    await page();
+
+    expect(screen.getByText('· Director')).toBeTruthy();
   });
 });

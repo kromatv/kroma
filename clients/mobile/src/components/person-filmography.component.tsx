@@ -108,13 +108,14 @@ function PersonGrid({
 }
 
 function usePersonCards(titles: SearchHit[], credits: TmdbCredit[] | null) {
+  const t = useT();
   const client = useClient();
   const { cardW } = gridMetrics(useWindowDimensions().width);
   const cards = titles.map((hit) => cardOf(hit, client, cardW));
   const elsewhere =
     credits === null
       ? null
-      : creditsOutsideLibrary(credits, titles).map((credit) => creditCard(credit, client, cardW));
+      : creditsOutsideLibrary(credits, titles).map(creditCard(t, client, cardW));
   return { cards, elsewhere };
 }
 

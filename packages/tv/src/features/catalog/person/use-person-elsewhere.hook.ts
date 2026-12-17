@@ -1,6 +1,7 @@
 import type { DiscoverEntry } from '@kromatv/client/discovery';
 import type { SearchHit, TmdbCredit } from '@kromatv/client/media';
 import { creditLine, creditsOutsideLibrary, posterColors } from '@kromatv/core';
+import { useT } from '@kromatv/ui';
 import { useMemo } from 'react';
 import { useClient, useNav } from '#tv/shared/navigation/router';
 import type { GridCard } from '#tv/features/catalog/home/poster-grid.component';
@@ -28,6 +29,7 @@ export function usePersonElsewhere(
   credits: TmdbCredit[] | null,
   held: SearchHit[] | null,
 ): GridCard[] | null {
+  const t = useT();
   const client = useClient();
   const nav = useNav();
   return useMemo(() => {
@@ -37,10 +39,10 @@ export function usePersonElsewhere(
     return creditsOutsideLibrary(credits, held).map((credit) => ({
       id: `tmdb:${credit.mediaType}:${credit.tmdbId}`,
       title: credit.title,
-      overline: creditLine(credit),
+      overline: creditLine(t, credit),
       poster: (width: number) => client.media.artwork.resolve(credit.posterUrl, width),
       colors: posterColors(String(credit.tmdbId)),
       onClick: () => nav.go('discover', { entry: entryOf(credit) }),
     }));
-  }, [credits, held, client, nav]);
+  }, [credits, held, t, client, nav]);
 }

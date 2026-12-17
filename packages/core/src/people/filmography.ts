@@ -1,4 +1,6 @@
 import type { SearchHit, TmdbCredit } from '@kromatv/client/media';
+import type { Translate } from '@kromatv/i18n';
+import { knownJobLabel } from './people';
 
 const creditKey = (kind: TmdbCredit['mediaType'], tmdbId: number) => `${kind}:${tmdbId}`;
 
@@ -23,8 +25,14 @@ export function creditsOutsideLibrary(
   return credits.filter((credit) => !inLibrary.has(creditKey(credit.mediaType, credit.tmdbId)));
 }
 
-/** The quieter line under a credit's title: its year and the part played, as
+/** What a credit is for: the part played, else the job held when the catalogs
+ *  name it, or nothing. */
+export function creditRole(t: Translate, credit: Readonly<TmdbCredit>): string | undefined {
+  return credit.character || knownJobLabel(t, credit.job);
+}
+
+/** The quieter line under a credit's title: its year and what it is for, as
  *  far as the provider knows them, or nothing when it knows neither. */
-export function creditLine(credit: Readonly<TmdbCredit>): string | undefined {
-  return [credit.year, credit.character].filter(Boolean).join(' · ') || undefined;
+export function creditLine(t: Translate, credit: Readonly<TmdbCredit>): string | undefined {
+  return [credit.year, creditRole(t, credit)].filter(Boolean).join(' · ') || undefined;
 }

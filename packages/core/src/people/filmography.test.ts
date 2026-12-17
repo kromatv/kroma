@@ -1,6 +1,9 @@
 import { Metadata, SearchHit, TmdbCredit } from '@kromatv/client/media';
+import type { Translate } from '@kromatv/i18n';
 import { describe, expect, it } from 'vitest';
-import { creditLine, creditsOutsideLibrary } from './filmography';
+import { creditLine, creditRole, creditsOutsideLibrary } from './filmography';
+
+const t: Translate = (key: string, _vars?: unknown) => key;
 
 const known = (tmdbId: number) =>
   Metadata.parse({
@@ -91,13 +94,41 @@ describe('the line under a credit', () => {
       character: 'Paul Atreides',
     });
 
-    expect(creditLine(part)).toBe('2021 · Paul Atreides');
+    expect(creditLine(t, part)).toBe('2021 · Paul Atreides');
   });
 
   it('says what it knows, and nothing when it knows neither', () => {
     const dated = TmdbCredit.parse({ ...credit('movie', 1), year: 2016 });
 
-    expect(creditLine(dated)).toBe('2016');
-    expect(creditLine(credit('tv', 2))).toBeUndefined();
+    expect(creditLine(t, dated)).toBe('2016');
+    expect(creditLine(t, credit('tv', 2))).toBeUndefined();
+  });
+
+  it('says the job held when no part was played', () => {
+    const directed = TmdbCredit.parse({ ...credit('movie', 1), year: 2021, job: 'Director' });
+
+    expect(creditLine(t, directed)).toBe('2021 · person.role.director');
+  });
+});
+
+describe('what a credit is for', () => {
+  it('names the part before any job', () => {
+    const both = TmdbCredit.parse({ ...credit('movie', 1), character: 'Loki', job: 'Director' });
+
+    expect(creditRole(t, both)).toBe('Loki');
+  });
+
+  it('names a screenplay as writing and a score as composing', () => {
+    const written = TmdbCredit.parse({ ...credit('movie', 1), job: 'Screenplay' });
+    const scored = TmdbCredit.parse({ ...credit('movie', 2), job: 'Original Music Composer' });
+
+    expect(creditRole(t, written)).toBe('person.role.writer');
+    expect(creditRole(t, scored)).toBe('person.role.composer');
+  });
+
+  it('says nothing for a job the catalogs do not name', () => {
+    const operated = TmdbCredit.parse({ ...credit('movie', 1), job: 'Camera Operator' });
+
+    expect(creditRole(t, operated)).toBeUndefined();
   });
 });
