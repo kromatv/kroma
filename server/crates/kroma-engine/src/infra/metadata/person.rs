@@ -155,8 +155,13 @@ fn resolve_credits(
         }
         credits.push(credit_from(c, role));
     }
-    credits.sort_by_key(|c| Reverse(c.year));
+    credits.sort_by_key(listing_order);
     credits
+}
+
+fn listing_order(credit: &TmdbCredit) -> (bool, Reverse<Option<u32>>) {
+    let as_themselves = credit.job.is_none() && is_appearance(credit.character.as_deref());
+    (as_themselves, Reverse(credit.year))
 }
 
 fn is_appearance(character: Option<&str>) -> bool {
@@ -384,6 +389,53 @@ mod tests {
             .iter()
             .find(|r| r.name.eq_ignore_ascii_case(name));
         assert_eq!(exact.map(|r| r.id), Some(2));
+    }
+
+    fn played(title: &str, year: Option<u32>, character: &str) -> TmdbCredit {
+        TmdbCredit {
+            tmdb_id: 1,
+            title: title.into(),
+            media_type: "movie".into(),
+            year,
+            poster_url: None,
+            backdrop_url: None,
+            overview: None,
+            character: Some(character.into()),
+            job: None,
+        }
+    }
+
+    fn worked(title: &str, year: Option<u32>, job: &str) -> TmdbCredit {
+        TmdbCredit {
+            character: None,
+            job: Some(job.into()),
+            ..played(title, year, "")
+        }
+    }
+
+    #[test]
+    fn a_persons_own_work_lists_before_their_appearances_as_themselves() {
+        let mut credits = [
+            played("The Making of Dune", Some(2026), "Self"),
+            played("Prisoners", Some(2013), "Detective Loki"),
+            worked("Untitled", None, "Director"),
+            worked("Dune", Some(2021), "Director"),
+            played("Lucid Dreams", Some(2014), "Himself"),
+        ];
+
+        credits.sort_by_key(listing_order);
+
+        let titles: Vec<&str> = credits.iter().map(|c| c.title.as_str()).collect();
+        assert_eq!(
+            titles,
+            [
+                "Dune",
+                "Prisoners",
+                "Untitled",
+                "The Making of Dune",
+                "Lucid Dreams"
+            ]
+        );
     }
 
     #[test]
