@@ -19,7 +19,8 @@ import { MyListRound, RateRound, RoundRow } from '#mobile/components/secondary-a
 import { TrailerButton } from '#mobile/components/trailer-button.component';
 import { SeasonOverview } from '#mobile/components/season-overview.component';
 import { EpisodeRow, SeasonDownload, UpNextCard } from '#mobile/components/show-episodes.component';
-import { ErrorView, ExpandableText, Loading, SectionTitle } from '#mobile/components/ui';
+import { ExpandableText, SectionTitle } from '#mobile/components/ui';
+import { UnansweredPage } from '#mobile/components/unanswered-page.component';
 import { heroArtWidth } from '#mobile/lib/hero-height';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters, useIsWide } from '#mobile/lib/layout';
@@ -62,17 +63,8 @@ function ShowDetail({ id }: Readonly<{ id: ShowId }>) {
   const watched = useQuery({ ...client.query.playback.watched(), staleTime: 60_000 });
   const modules = useModuleEntries('show', id);
 
-  if (detail.isPending) {
-    return <Loading label={t('common.loading')} />;
-  }
-  if (detail.isError) {
-    return (
-      <ErrorView
-        message={t('error.serverBody')}
-        retryLabel={t('error.retry')}
-        onRetry={() => detail.refetch()}
-      />
-    );
+  if (!detail.isSuccess) {
+    return <UnansweredPage lookup={detail} />;
   }
 
   const { show, seasons } = detail.data;
