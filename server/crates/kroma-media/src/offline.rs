@@ -65,6 +65,7 @@ impl Prepared {
     }
 
     /// The finished file for `recipe`, or None while it is not made.
+    #[tracing::instrument(level = "trace", skip_all)]
     pub async fn ready(&self, recipe: Recipe) -> Option<PathBuf> {
         self.off_the_reactor(move |store| store.ready(&recipe))
             .await
@@ -75,6 +76,7 @@ impl Prepared {
     /// `budget` caps the bytes kept here, 0 for no cap: files nobody asked for
     /// lately make room first, and a source larger than the whole budget is
     /// streamed instead.
+    #[tracing::instrument(level = "trace", skip_all)]
     pub async fn prepare(&self, recipe: Recipe, budget: u64) -> Readiness {
         self.off_the_reactor(move |store| Arc::clone(store).prepare(recipe, budget))
             .await

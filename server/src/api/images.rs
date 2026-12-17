@@ -83,7 +83,7 @@ pub async fn image(
     }
 
     let path = crate::infra::image::images_dir(&state.config.data_dir).join(&name);
-    match tokio::fs::read(&path).await {
+    match read_image(&path).await {
         Ok(bytes) => image_response(bytes, content_type_for(&name)),
         Err(_) => json_error(StatusCode::NOT_FOUND, "image not found"),
     }
@@ -98,13 +98,17 @@ fn is_cache_name(name: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
 }
 
+#[tracing::instrument(level = "trace", skip_all)]
 async fn put_master_back(state: &SharedState, master: &str) {
-    if !crate::infra::image::images_dir(&state.config.data_dir)
-        .join(master)
-        .exists()
-    {
+    let master_path = crate::infra::image::images_dir(&state.config.data_dir).join(master);
+    if !tokio::fs::try_exists(&master_path).await.unwrap_or(false) {
         crate::services::art_refill::refill(state, master).await;
     }
+}
+
+#[tracing::instrument(level = "trace", skip_all)]
+async fn read_image(path: &std::path::Path) -> std::io::Result<Vec<u8>> {
+    tokio::fs::read(path).await
 }
 
 fn master_name(name: &str) -> &str {
@@ -132,7 +136,7 @@ async fn sized_rendition_response(
     .await;
     match on_hand {
         Ok(Some(SizedRendition::Made(path, content_type))) => {
-            let Ok(bytes) = tokio::fs::read(&path).await else {
+            let Ok(bytes) = read_image(&path).await else {
                 crate::infra::image::forget_sized_rendition(&state.config.data_dir, name, width);
                 return None;
             };
@@ -146,7 +150,7 @@ async fn sized_rendition_response(
 async fn standing_in_response(state: &SharedState, name: &str, width: u32) -> Option<Response> {
     crate::infra::image::make_sized_rendition_behind(&state.config.data_dir, name, width);
     let master = crate::infra::image::images_dir(&state.config.data_dir).join(name);
-    let bytes = tokio::fs::read(&master).await.ok()?;
+    let bytes = read_image(&master).await.ok()?;
     let mut response = image_response(bytes, content_type_for(name));
     response
         .headers_mut()

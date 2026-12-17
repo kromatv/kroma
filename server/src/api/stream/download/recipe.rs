@@ -26,13 +26,18 @@ pub(super) async fn downloadable(
         .abs_path
         .clone()
         .ok_or_else(|| json_error(StatusCode::NOT_FOUND, "no file for item"))?;
-    if !std::path::Path::new(&input).exists() {
+    if !media_file_on_disk(&input).await {
         return Err(json_error(
             StatusCode::NOT_FOUND,
             "media file unavailable (mount offline?)",
         ));
     }
     Ok((item, input))
+}
+
+#[tracing::instrument(level = "trace", skip_all)]
+async fn media_file_on_disk(input: &str) -> bool {
+    tokio::fs::try_exists(input).await.unwrap_or(false)
 }
 
 pub(super) async fn recipe_of(item: &MediaItem, input: String, q: &DownloadQuery) -> Recipe {
@@ -54,6 +59,7 @@ pub(super) async fn recipe_of(item: &MediaItem, input: String, q: &DownloadQuery
     }
 }
 
+#[tracing::instrument(level = "trace", skip_all)]
 async fn video_of(item: &MediaItem, decodes: Option<&str>) -> Video {
     let codec = item.video.as_ref().map(|v| v.codec.as_str());
     if copies(decodes, codec) {
