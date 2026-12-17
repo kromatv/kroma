@@ -13,8 +13,9 @@ import {
   Row,
   Surface,
   Text,
+  styles,
+  useStyles,
 } from '@kromatv/ui/kit';
-import { Pressable } from 'react-native';
 import { canUpdate, matchesQuery } from '#admin/shared/module-api/module-api';
 import { ModuleIcon } from '#admin/features/modules/module-icon.component';
 import { OFFICIAL_SOURCE, sourceName } from '#admin/features/modules/module-identity';
@@ -156,39 +157,27 @@ function Notes({ m, description }: Readonly<{ m: StoreModule; description: strin
 
 function StoreCard(props: Readonly<CardProps>) {
   const { m, onOpen } = props;
+  const s = useStyles(sDefinition);
   const words = moduleWords(m, useLocale());
   const dimmed = !m.compatible && (!m.installedVersion || refusedAsInstalled(m));
   return (
-    <Focusable asChild states={CARD_STATES} label={words.name}>
-      <Surface
-        asChild
-        elevated
-        pad="none"
-        radius="xl"
-        p={16}
-        gap={12}
-        row
-        flex
-        align="flex-start"
-        opacity={dimmed ? 0.7 : 1}
-      >
-        <Pressable onPress={onOpen}>
-          <Box mt={2}>
-            <ModuleIcon src={m.icon} size={40} />
-          </Box>
-          <Box flex minW={0}>
-            <Row between gap={12}>
-              <Text variant="label" flex={1}>
-                {words.name}
-              </Text>
-              <CardAction {...props} />
-            </Row>
-            <Facts m={m} />
-            <Notes m={m} description={words.description} />
-          </Box>
-        </Pressable>
-      </Surface>
-    </Focusable>
+    <Surface elevated pad="none" radius="xl" flex opacity={dimmed ? 0.7 : 1}>
+      <Focusable states={CARD_STATES} label={words.name} onPress={onOpen} style={s.card}>
+        <Box mt={2}>
+          <ModuleIcon src={m.icon} size={40} />
+        </Box>
+        <Box flex minW={0}>
+          <Row between gap={12}>
+            <Text variant="label" flex={1}>
+              {words.name}
+            </Text>
+            <CardAction {...props} />
+          </Row>
+          <Facts m={m} />
+          <Notes m={m} description={words.description} />
+        </Box>
+      </Focusable>
+    </Surface>
   );
 }
 
@@ -264,3 +253,7 @@ export function StoreGrid({ catalog, query, active, ...on }: Readonly<StoreGridP
     </Grid>
   );
 }
+
+const sDefinition = styles({
+  card: { row: true, align: 'flex-start', gap: 12, p: 16, radius: 'xl', flex: true },
+});
