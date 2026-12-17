@@ -1,35 +1,44 @@
-import type { PersonDetail } from '@kromatv/client/media';
+import type { PersonDetail, TmdbCredit } from '@kromatv/client/media';
 import { useEffect, useState } from 'react';
 import { useClient } from '#tv/shared/navigation/router';
 
-/**
- * The provider profile behind a name (biography, birth, birthplace), or null
- * while it loads and whenever the server has nothing. Deliberately no loading
- * flag: the person screen is a filmography first, and the header simply grows
- * a paragraph when the biography arrives.
- */
-export function usePersonDetail(name: string): PersonDetail | null {
+/** What the provider says about a name. `detail` is the profile (biography,
+ *  birth, birthplace), null while it loads and whenever the server has
+ *  nothing: no loading flag, the header simply grows a paragraph when it
+ *  arrives. `credits` is the provider's filmography, null until the server
+ *  answers and empty when it could not. */
+export interface PersonProfile {
+  detail: PersonDetail | null;
+  credits: TmdbCredit[] | null;
+}
+
+const UNANSWERED: PersonProfile = { detail: null, credits: null };
+const REFUSED: PersonProfile = { detail: null, credits: [] };
+
+/** The provider profile and filmography behind a name. */
+export function usePersonDetail(name: string): PersonProfile {
   const client = useClient();
   const [settled, setSettled] = useState<{
     client: typeof client;
     name: string;
-    detail: PersonDetail | null;
+    profile: PersonProfile;
   } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    client.media
-      .person(name)
-      .then((res) => {
-        if (!cancelled) {
-          setSettled({ client, name, detail: res.person ?? null });
-        }
-      })
-      .catch(() => undefined);
+    const settle = (profile: PersonProfile) => {
+      if (!cancelled) {
+        setSettled({ client, name, profile });
+      }
+    };
+    client.media.person(name).then(
+      (res) => settle({ detail: res.person ?? null, credits: res.credits }),
+      () => settle(REFUSED),
+    );
     return () => {
       cancelled = true;
     };
   }, [client, name]);
 
-  return settled?.client === client && settled.name === name ? settled.detail : null;
+  return settled?.client === client && settled.name === name ? settled.profile : UNANSWERED;
 }
