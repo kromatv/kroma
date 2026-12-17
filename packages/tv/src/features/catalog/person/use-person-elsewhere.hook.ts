@@ -1,6 +1,6 @@
 import type { DiscoverEntry } from '@kromatv/client/discovery';
 import type { SearchHit, TmdbCredit } from '@kromatv/client/media';
-import { creditsOutsideLibrary, posterColors } from '@kromatv/core';
+import { creditLine, creditsOutsideLibrary, posterColors } from '@kromatv/core';
 import { useMemo } from 'react';
 import { useClient, useNav } from '#tv/shared/navigation/router';
 import type { GridCard } from '#tv/features/catalog/home/poster-grid.component';
@@ -20,9 +20,6 @@ const entryOf = (credit: TmdbCredit): DiscoverEntry => ({
   requestStatus: null,
   requestProgress: null,
 });
-
-const creditLine = (credit: TmdbCredit) =>
-  [credit.year, credit.character].filter(Boolean).join(' · ') || undefined;
 
 /** The poster cards for a person's provider credits that the library does not
  *  hold, each opening that title's discover page: null until both the library

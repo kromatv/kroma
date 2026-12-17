@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { PersonFilmography } from '#mobile/components/person-filmography.component';
 import { UnansweredPage } from '#mobile/components/unanswered-page.component';
+import { providerCredits } from '#mobile/lib/discover';
 import { routeParam } from '#mobile/lib/nav';
 import { useClient } from '#mobile/lib/session';
 
@@ -27,6 +28,7 @@ function PersonPage({ name }: Readonly<{ name: string }>) {
         person={person}
         titles={credits.data.results}
         detail={profile.data?.person ?? null}
+        credits={providerCredits(profile)}
       />
     );
   }

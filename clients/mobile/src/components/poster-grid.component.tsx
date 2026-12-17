@@ -29,6 +29,7 @@ import {
 import { gridMetrics, POSTER_GAP } from '#mobile/lib/poster-columns';
 import { spacing, TAB_BAR_CLEARANCE } from '#mobile/lib/theme';
 import { type CardModel, POSTER_LABEL_H, PosterCard, posterHeight } from './cards';
+import { GridFooter, type GridSection } from './grid-footer.component';
 
 export interface PosterGridHandle {
   /** Scrolls the row holding `index` to just under the safe-area top. */
@@ -39,6 +40,7 @@ export function PosterGrid({
   cards,
   header,
   footer,
+  more,
   empty,
   refreshing,
   onRefresh,
@@ -49,6 +51,7 @@ export function PosterGrid({
   cards: CardModel[];
   header?: ReactElement;
   footer?: ReactElement;
+  more?: GridSection;
   empty?: ReactElement;
   refreshing?: boolean;
   onRefresh?: () => void;
@@ -141,7 +144,9 @@ export function PosterGrid({
           </Box>
         ) : undefined
       }
-      ListFooterComponent={footer ? <Box style={bleed}>{footer}</Box> : undefined}
+      ListFooterComponent={
+        <GridFooter footer={footer} more={more} bleed={bleed} cols={cols} cardW={cardW} />
+      }
       ListEmptyComponent={listW === null ? undefined : empty}
       refreshing={refreshing}
       onRefresh={onRefresh}
