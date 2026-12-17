@@ -1,28 +1,31 @@
 import { useT } from '@kromatv/ui';
-import { Box, Button, EmptyState, TopFade } from '@kromatv/ui/kit';
-import { type GridCard, PosterGrid } from '#tv/features/catalog/home/poster-grid.component';
+import { Box, Button, EmptyState } from '@kromatv/ui/kit';
+import type { GridCard } from '#tv/features/catalog/home/poster-grid.component';
+import { personBody } from '#tv/features/catalog/person/person-body';
+import { PersonSections } from '#tv/features/catalog/person/person-sections.component';
 import type { PersonCredits } from '#tv/features/catalog/person/use-person-credits.hook';
 
-/** A person's library titles under their header: nothing while the lookup
- *  runs, a way to ask again when it failed, and a note when they have none. */
+const NONE: GridCard[] = [];
+
+/** A person's titles under their header, the library's then the provider's
+ *  others: nothing while the lookups run, a way to ask again when the
+ *  library's failed, and a note when there is no title at all. */
 export function PersonTitles({
   cards,
+  elsewhere,
   credits,
-}: Readonly<{ cards: GridCard[] | null; credits: PersonCredits }>) {
+}: Readonly<{ cards: GridCard[] | null; elsewhere: GridCard[] | null; credits: PersonCredits }>) {
   if (credits.failed) {
     return <LookupFailed credits={credits} />;
   }
-  if (cards === null) {
+  const body = personBody(cards, elsewhere);
+  if (body === 'waiting') {
     return null;
   }
-  if (cards.length === 0) {
+  if (body === 'none') {
     return <NoTitles />;
   }
-  return (
-    <TopFade>
-      <PosterGrid cards={cards} />
-    </TopFade>
-  );
+  return <PersonSections held={cards ?? NONE} elsewhere={elsewhere ?? NONE} />;
 }
 
 function LookupFailed({ credits }: Readonly<{ credits: PersonCredits }>) {

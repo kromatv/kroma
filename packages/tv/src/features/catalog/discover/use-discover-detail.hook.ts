@@ -1,4 +1,4 @@
-import { type DiscoverDetail, tmdbKindOf } from '@kromatv/client/discovery';
+import { type DiscoverDetail, type DiscoverEntry, tmdbKindOf } from '@kromatv/client/discovery';
 import type { RequestKind } from '@kromatv/client/requests';
 import { useEffect, useState } from 'react';
 import { useClient } from '#tv/shared/navigation/router';
@@ -41,4 +41,11 @@ export function useDiscoverDetail(kind: RequestKind, tmdbId: number): DiscoverFi
   return settled?.client === client && settled.kind === kind && settled.tmdbId === tmdbId
     ? settled.fiche
     : READING;
+}
+
+/** The title a discover page draws: the server's own read once it is in, with
+ *  its full-size art and this account's request, else the entry it was opened
+ *  with. */
+export function drawnEntry(fiche: DiscoverFiche, entry: DiscoverEntry): DiscoverEntry {
+  return fiche.state === 'read' ? fiche.detail : entry;
 }

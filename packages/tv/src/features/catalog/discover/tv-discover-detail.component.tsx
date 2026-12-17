@@ -19,7 +19,10 @@ import { useClient, useNav, useParams } from '#tv/shared/navigation/router';
 import { TvDetailScaffold } from '#tv/features/catalog/detail/detail-scaffold.component';
 import { CastRow } from '#tv/features/catalog/detail/parts.component';
 import { TrailerButton } from '#tv/features/catalog/detail/trailer-button.component';
-import { useDiscoverDetail } from '#tv/features/catalog/discover/use-discover-detail.hook';
+import {
+  drawnEntry,
+  useDiscoverDetail,
+} from '#tv/features/catalog/discover/use-discover-detail.hook';
 
 const STAGE_W = 1920;
 
@@ -61,6 +64,7 @@ export function TvDiscoverDetail() {
   useFocusNav({ onBack: nav.back });
 
   const detail = fiche.state === 'read' ? fiche.detail : null;
+  const shown = drawnEntry(fiche, entry);
   const span = detail?.seasons.length
     ? t('content.seasonCount', { count: detail.seasons.length })
     : formatRuntime(t, (detail?.runtimeMin ?? 0) * 60_000);
@@ -73,15 +77,15 @@ export function TvDiscoverDetail() {
       id={String(entry.tmdbId)}
       kind={`${t(entry.kind === 'show' ? 'discover.kindShow' : 'discover.kindMovie')} · ${t('discover.notInLibrary')}`}
       title={entry.title}
-      backdrop={client.media.artwork.resolve(entry.backdropUrl ?? entry.posterUrl, STAGE_W)}
-      rating={entry.rating}
+      backdrop={client.media.artwork.resolve(shown.backdropUrl ?? shown.posterUrl, STAGE_W)}
+      rating={shown.rating}
       ageRating={ageRatingOf(detail)}
       meta={meta}
       badge={null}
       overview={detail?.overview ?? entry.overview}
       actions={
         <FocusRegion style={s.actionRow}>
-          {canAsk ? <AskButton entry={entry} /> : null}
+          {canAsk ? <AskButton entry={shown} /> : null}
           <TrailerButton
             kind={tmdbKindOf(entry.kind)}
             tmdbId={entry.tmdbId}
