@@ -123,16 +123,27 @@ export function roleLabels(t: Translate, inv: PersonInvolvement): string[] {
   return [...new Set(roles)];
 }
 
-/** The localized label for a single crew job (verbatim when unknown). */
-export function jobLabel(t: Translate, job: string): string {
+/** The localized label for a crew job the catalogs name, or undefined for any
+ * other job. */
+export function knownJobLabel(t: Translate, job: string | null | undefined): string | undefined {
   switch (job) {
     case 'Director':
       return t('person.role.director');
     case 'Writer':
+    case 'Screenplay':
       return t('person.role.writer');
     case 'Creator':
       return t('person.role.creator');
+    case 'Original Music Composer':
+      return t('person.role.composer');
+    case 'Producer':
+      return t('person.role.producer');
     default:
-      return job;
+      return undefined;
   }
+}
+
+/** The localized label for a single crew job (verbatim when unknown). */
+export function jobLabel(t: Translate, job: string): string {
+  return knownJobLabel(t, job) ?? job;
 }

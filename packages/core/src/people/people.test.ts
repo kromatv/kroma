@@ -216,6 +216,8 @@ describe('jobLabel', () => {
     expect(jobLabel(t, 'Director')).toBe('person.role.director');
     expect(jobLabel(t, 'Writer')).toBe('person.role.writer');
     expect(jobLabel(t, 'Creator')).toBe('person.role.creator');
+    expect(jobLabel(t, 'Screenplay')).toBe('person.role.writer');
+    expect(jobLabel(t, 'Producer')).toBe('person.role.producer');
   });
 
   it('returns an unknown job verbatim', () => {

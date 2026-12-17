@@ -1,5 +1,5 @@
 import type { TmdbCredit } from '@kromatv/client/media';
-import { posterColors } from '@kromatv/core';
+import { creditRole, posterColors } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, classes, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { Image } from '#web/shared/ui';
@@ -18,6 +18,7 @@ const artOf = (credit: Readonly<TmdbCredit>) => () => (
 );
 
 function CreditCaption({ credit }: Readonly<{ credit: TmdbCredit }>) {
+  const role = creditRole(useT(), credit);
   return (
     <Box mt={8} gap={8}>
       <Text variant="label" lines={2}>
@@ -29,9 +30,9 @@ function CreditCaption({ credit }: Readonly<{ credit: TmdbCredit }>) {
             {credit.year}
           </Text>
         ) : null}
-        {credit.character ? (
+        {role ? (
           <Text variant="meta" color="textMuted" lines={1}>
-            · {credit.character}
+            · {role}
           </Text>
         ) : null}
       </Box>
