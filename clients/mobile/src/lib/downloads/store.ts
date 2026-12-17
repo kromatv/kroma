@@ -77,10 +77,10 @@ export async function ensureDir(): Promise<void> {
   await FileSystem.makeDirectoryAsync(DIR, { intermediates: true }).catch(() => undefined);
 }
 
-async function storedIndex(): Promise<DownloadEntry[]> {
+async function storedList<T>(uri: string): Promise<T[]> {
   try {
-    const raw = await FileSystem.readAsStringAsync(INDEX);
-    return JSON.parse(raw) as DownloadEntry[];
+    const raw = await FileSystem.readAsStringAsync(uri);
+    return JSON.parse(raw) as T[];
   } catch {
     return [];
   }
@@ -90,7 +90,7 @@ async function storedIndex(): Promise<DownloadEntry[]> {
  *  An entry whose media file is gone is left out, so its title plays online
  *  instead of failing on a file that is not there. */
 export async function readIndex(): Promise<DownloadEntry[]> {
-  const entries = (await storedIndex()).map(relocated);
+  const entries = (await storedList<DownloadEntry>(INDEX)).map(relocated);
   const kept = await Promise.all(entries.map(present));
   return entries.filter((_, at) => kept[at]);
 }
@@ -103,13 +103,8 @@ export async function writeIndex(entries: DownloadEntry[]): Promise<void> {
 /** Titles the user asked for that are not yet in the index; persisted because
  * iOS cancels background tasks on force-quit and they must be requeued at the
  * next launch. */
-export async function readWanted(): Promise<MediaItem[]> {
-  try {
-    const raw = await FileSystem.readAsStringAsync(WANTED);
-    return JSON.parse(raw) as MediaItem[];
-  } catch {
-    return [];
-  }
+export function readWanted(): Promise<MediaItem[]> {
+  return storedList<MediaItem>(WANTED);
 }
 
 export async function writeWanted(items: MediaItem[]): Promise<void> {
