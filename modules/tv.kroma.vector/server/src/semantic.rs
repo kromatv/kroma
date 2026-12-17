@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use kroma::host::run_blocking;
 
-use crate::candle::MiniLmEmbedder;
+use crate::candle::{MiniLmEmbedder, MINILM_DIMENSIONS, MINILM_RELEVANCE_FLOOR};
 use crate::model::{self, Place};
 use crate::{Embedder, LexicalEmbedder, LEXICAL_DIMENSIONS};
 
@@ -41,6 +41,19 @@ impl Semantic {
             self.fetch_in_the_background();
         }
         &self.lexical
+    }
+
+    fn minilm_answers(&self) -> bool {
+        if self.minilm.get().is_some() {
+            return true;
+        }
+        if model::present(&self.place.dir) {
+            return !self.unloadable.load(Ordering::Relaxed);
+        }
+        if self.place.downloads {
+            self.fetch_in_the_background();
+        }
+        false
     }
 
     fn loaded(&self) -> Option<&MiniLmEmbedder> {
@@ -82,7 +95,11 @@ impl Semantic {
 
 impl Embedder for Semantic {
     fn dim(&self) -> usize {
-        self.backend().dim()
+        if self.minilm_answers() {
+            MINILM_DIMENSIONS
+        } else {
+            self.lexical.dim()
+        }
     }
 
     fn embed(&self, text: &str) -> Vec<f32> {
@@ -90,7 +107,11 @@ impl Embedder for Semantic {
     }
 
     fn relevance_floor(&self) -> f32 {
-        self.backend().relevance_floor()
+        if self.minilm_answers() {
+            MINILM_RELEVANCE_FLOOR
+        } else {
+            self.lexical.relevance_floor()
+        }
     }
 }
 
@@ -126,10 +147,41 @@ mod tests {
             std::fs::write(data.path().join("ml-minilm").join(name), "not a model").unwrap();
         }
 
-        let dims = (embedder.dim(), embedder.dim());
+        let vector = embedder.embed("a heist thriller");
 
-        assert_eq!(dims, (LEXICAL_DIMENSIONS, LEXICAL_DIMENSIONS));
+        assert_eq!((embedder.dim(), vector.len()), (LEXICAL_DIMENSIONS, LEXICAL_DIMENSIONS));
         assert!(embedder.unloadable.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn tells_the_model_width_and_floor_without_loading_the_model() {
+        let data = temp_dir("vector-semantic");
+        let embedder = nowhere(data.path(), false);
+        std::fs::create_dir_all(data.path().join("ml-minilm")).unwrap();
+        for name in ["config.json", "tokenizer.json", "model.safetensors"] {
+            std::fs::write(data.path().join("ml-minilm").join(name), "not loaded yet").unwrap();
+        }
+
+        let told = (embedder.dim(), embedder.relevance_floor());
+
+        assert_eq!(told, (MINILM_DIMENSIONS, MINILM_RELEVANCE_FLOOR));
+        assert!(embedder.minilm.get().is_none());
+        assert!(!embedder.unloadable.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn asks_for_the_model_when_its_width_is_asked_and_none_is_on_disk() {
+        let data = temp_dir("vector-semantic");
+        let embedder = nowhere(data.path(), true);
+        let runtime = kroma::tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        let _inside = runtime.enter();
+
+        let told = embedder.dim();
+
+        assert_eq!(told, LEXICAL_DIMENSIONS);
+        assert!(embedder.next_fetch.lock().unwrap().is_some());
     }
 
     #[test]
