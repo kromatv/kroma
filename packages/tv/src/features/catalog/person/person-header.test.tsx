@@ -100,4 +100,11 @@ describe('the TV person header', () => {
     expect(screen.getByText('Denis Villeneuve')).toBeTruthy();
     expect(screen.queryByText(/titles?$/)).toBeNull();
   });
+
+  it('writes no count when the library holds none of their titles', () => {
+    header(null, 0);
+
+    expect(screen.getByText('Denis Villeneuve')).toBeTruthy();
+    expect(screen.queryByText(/titles?$/)).toBeNull();
+  });
 });

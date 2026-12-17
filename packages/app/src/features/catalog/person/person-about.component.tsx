@@ -2,28 +2,35 @@ import type { PersonFact } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, DataField, ExpandableText, Section, Text } from '@kromatv/ui/kit';
 
-/** A person's credited roles and how many of their titles the library holds, on one line. */
+/** A person's credited roles and how many of their titles the library holds, on one line. A count of zero is left out. */
 export function RoleLine({
   roles,
   titleCount,
 }: Readonly<{ roles: readonly string[]; titleCount: number }>) {
   const t = useT();
+  const role = roles.join(' · ');
+  const count = titleCount > 0 ? t('person.titleCount', { count: titleCount }) : '';
 
+  if (!role && !count) {
+    return null;
+  }
   return (
     <Box row wrap align="center" gap={8}>
-      {roles.length > 0 ? (
-        <>
-          <Text variant="meta" color="accent">
-            {roles.join(' · ')}
-          </Text>
-          <Text variant="meta" color="textDim">
-            ·
-          </Text>
-        </>
+      {role ? (
+        <Text variant="meta" color="accent">
+          {role}
+        </Text>
       ) : null}
-      <Text variant="meta" color="textMuted">
-        {t('person.titleCount', { count: titleCount })}
-      </Text>
+      {role && count ? (
+        <Text variant="meta" color="textDim">
+          ·
+        </Text>
+      ) : null}
+      {count ? (
+        <Text variant="meta" color="textMuted">
+          {count}
+        </Text>
+      ) : null}
     </Box>
   );
 }

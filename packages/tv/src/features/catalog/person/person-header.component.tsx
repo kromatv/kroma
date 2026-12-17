@@ -58,11 +58,11 @@ export function PersonHeader({
         <Text variant="hero" style={TITLE}>
           {name}
         </Text>
-        {titleCount === null ? null : (
+        {titleCount ? (
           <Text variant="labelTv" color="textMuted">
             {t('person.titleCount', { count: titleCount })}
           </Text>
-        )}
+        ) : null}
 
         {facts.length ? (
           <Box row wrap gap={40} mt={6}>
