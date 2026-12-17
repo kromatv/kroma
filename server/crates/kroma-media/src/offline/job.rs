@@ -10,6 +10,7 @@ use super::{lock, shelf, Store};
 use crate::ffmpeg_gate;
 use crate::ffmpeg_run::run_capturing_cancellable;
 use crate::hls::progress;
+use crate::page_cache;
 
 const OUT: &str = "out.mp4";
 const LONGEST: Duration = Duration::from_secs(24 * 3600);
@@ -47,13 +48,16 @@ fn make(store: &Store, key: &str, recipe: &Recipe) -> Result<(), String> {
 }
 
 fn attempt(work: &Path, recipe: &Recipe) -> Result<(), String> {
+    let out = work.join(OUT);
     let mut cmd = Command::new("ffmpeg");
     cmd.arg("-y")
         .args(recipe.args())
         .arg("-progress")
         .arg(work.join(progress::FILE))
         .args(["-stats_period", "2"])
-        .arg(work.join(OUT));
+        .arg(&out);
     ffmpeg_gate::behind_playback(&mut cmd);
+    let _read = page_cache::release_while_reading(&recipe.input);
+    let _written = page_cache::release_while_writing(&out);
     run_capturing_cancellable(cmd, LONGEST, recipe.footprint, &|| false)
 }

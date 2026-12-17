@@ -50,3 +50,27 @@ fn the_releasing_thread_ends_with_its_guard() {
 
     assert!(thread.join().is_ok());
 }
+
+#[test]
+fn a_file_released_while_it_is_written_keeps_every_byte() {
+    let dir = kroma_testing::temp_dir("page-release-written");
+    let path = dir.path().join("out.mp4");
+
+    let releasing = release_written_every(&path, Duration::from_millis(1));
+    std::thread::sleep(Duration::from_millis(5));
+    std::fs::write(&path, vec![9u8; 256 * 1024]).unwrap();
+    std::thread::sleep(Duration::from_millis(20));
+    drop(releasing);
+
+    assert_eq!(std::fs::read(&path).unwrap(), vec![9u8; 256 * 1024]);
+}
+
+#[test]
+fn a_file_not_written_yet_is_waited_for_rather_than_left_to_the_cache() {
+    let dir = kroma_testing::temp_dir("page-release-awaited");
+
+    let releasing = release_while_writing(&dir.path().join("out.mp4"));
+
+    assert!(releasing.stop.is_some());
+    assert!(releasing.thread.is_some());
+}
