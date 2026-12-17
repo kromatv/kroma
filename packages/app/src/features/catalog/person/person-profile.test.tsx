@@ -119,4 +119,23 @@ describe("a person's profile", () => {
     expect(screen.getByText('1 title')).toBeTruthy();
     expect(screen.queryByText('·')).toBeNull();
   });
+
+  it('leaves the count out when the library holds none of their titles', () => {
+    windowWidth(1440);
+
+    draw({ titleCount: 0 });
+
+    expect(screen.getByText('Director · Writer')).toBeTruthy();
+    expect(screen.queryByText(/titles?$/)).toBeNull();
+    expect(screen.queryByText('·')).toBeNull();
+  });
+
+  it('writes nothing under the name with no role and none of their titles', () => {
+    windowWidth(390);
+
+    draw({ roles: [], titleCount: 0 });
+
+    expect(screen.queryByText(/\btitles?$/)).toBeNull();
+    expect(screen.getByText('Born')).toBeTruthy();
+  });
 });
