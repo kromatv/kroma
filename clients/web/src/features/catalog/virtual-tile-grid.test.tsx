@@ -73,8 +73,10 @@ describe('VirtualTileGrid', () => {
     expect(container.querySelector<HTMLElement>('[data-tile-pitch]')?.dataset.tileBreaks).toBe(
       '2:500',
     );
-    expect([rowTop('t4'), screen.getByText('band').parentElement?.style.top, rowTop('t8')]).toEqual(
-      ['396px', '792px', '1292px'],
-    );
+    expect([
+      rowTop('t5'),
+      screen.getByText('band').parentElement?.style.top,
+      rowTop('t10'),
+    ]).toEqual(['315px', '630px', '1130px']);
   });
 });
