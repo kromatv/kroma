@@ -22,10 +22,15 @@ const unknown = PersonDetail.parse({ tmdbId: 1, name: 'Nobody', tmdbUrl: 'https:
 
 const SHELL = testPlatform({ imageUrl: (path) => `https://nas.test${path}` });
 
-function draw(props: Partial<PersonProfileProps> = {}) {
+const PHONE = testPlatform({
+  imageUrl: SHELL.imageUrl,
+  PageGutters: ({ children }) => children({ paddingLeft: 16, paddingRight: 16 }),
+});
+
+function draw(props: Partial<PersonProfileProps> = {}, shell = SHELL) {
   return render(
     <I18nProvider locale="en">
-      <AppPlatformContext value={SHELL}>
+      <AppPlatformContext value={shell}>
         <PersonProfile
           name="Christopher Nolan"
           detail={nolan}
@@ -109,6 +114,22 @@ describe("a person's profile", () => {
     expect(screen.queryByText('Biography')).toBeNull();
     expect(screen.queryByText('Born')).toBeNull();
     expect(screen.getByText('12 titles')).toBeTruthy();
+  });
+
+  it('sits inside the margins the shell gives a page that runs to its edges', () => {
+    windowWidth(390);
+
+    draw({}, PHONE);
+
+    expect(portrait().closest('[style*="padding-left: 16px"]')).not.toBeNull();
+  });
+
+  it('adds no margin where the page pads itself', () => {
+    windowWidth(1440);
+
+    draw();
+
+    expect(portrait().closest('[style*="padding-left"]')).toBeNull();
   });
 
   it('writes only the count when no role is credited', () => {
