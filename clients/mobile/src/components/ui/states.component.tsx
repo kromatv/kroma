@@ -1,9 +1,10 @@
 // Whole-surface states: what a screen shows instead of content while it is
 // loading, empty, or broken, plus the inline error banner forms use.
 
-import { Box, Button, Icon, Spinner, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, EmptyState, Icon, Spinner, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
 import { Animated } from 'react-native';
+import { useT } from '#mobile/lib/i18n';
 import { radius, spacing, type } from '#mobile/lib/theme';
 
 /** Tinted banner with a shake on message change; renders nothing while
@@ -50,6 +51,9 @@ export function Loading({ label }: Readonly<{ label?: string }>) {
   );
 }
 
+/** What a screen shows in place of content its server failed to send: what
+ *  went wrong, `message` under it, and a way to ask again when `onRetry` and
+ *  `retryLabel` are both given. */
 export function ErrorView({
   message,
   retryLabel,
@@ -59,17 +63,17 @@ export function ErrorView({
   retryLabel?: string;
   onRetry?: () => void;
 }>) {
-  const s = useStyles(sDefinition);
-
+  const t = useT();
   return (
-    <Box style={s.center}>
-      <Text style={s.centerText}>{message}</Text>
+    <EmptyState.Root layout="fill" icon="alert-triangle">
+      <EmptyState.Title>{t('error.serverTitle')}</EmptyState.Title>
+      <EmptyState.Hint>{message}</EmptyState.Hint>
       {onRetry && retryLabel ? (
-        <Box style={s.retry}>
-          <Button variant="glass" label={retryLabel} onPress={onRetry} />
-        </Box>
+        <EmptyState.Actions>
+          <Button variant="glass" icon="refresh" label={retryLabel} onPress={onRetry} />
+        </EmptyState.Actions>
       ) : null}
-    </Box>
+    </EmptyState.Root>
   );
 }
 
@@ -88,5 +92,4 @@ const sDefinition = styles({
   center: { flex: true, center: true, p: spacing.lg },
   centerText: { ...type.caption, textAlign: 'center' },
   loadingLabel: { mt: spacing.md },
-  retry: { minW: 160, mt: spacing.md },
 });
