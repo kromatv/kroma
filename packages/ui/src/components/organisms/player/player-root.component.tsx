@@ -162,6 +162,7 @@ function Root({
               total={notice.total}
               scale={metrics.scale}
               lift={introLift}
+              stageHeight={stageSize.height}
               onHold={notice.holdOpen}
               onResume={notice.dismiss}
               onStartOver={startOver}

@@ -13,6 +13,7 @@
 
 import { createContext, useContext, useEffect, useState } from 'react';
 import { webWindow } from '../dom/dom';
+import { fingersDrive } from './input-kind';
 
 /** How a host treats the pointer. */
 export interface InputSourceOptions {
@@ -30,6 +31,7 @@ function walksFocus(event: KeyboardEvent): boolean {
 interface Modality {
   pointerDrove: boolean;
   walked: boolean;
+  fingers: boolean;
 }
 
 function listen(modality: Modality): () => void {
@@ -40,6 +42,7 @@ function listen(modality: Modality): () => void {
   };
   const keys = (event: KeyboardEvent) => {
     modality.pointerDrove = false;
+    modality.fingers = false;
     modality.walked = walksFocus(event);
   };
   const pointerOptions = { capture: true, passive: true };
@@ -67,12 +70,12 @@ function once(release: () => void): () => void {
 
 /** Pointer modality and its listeners have the same lifetime as their host. */
 export function createInputSource({ pointerShowsFocus = false }: InputSourceOptions = {}) {
-  const modality: Modality = { pointerDrove: false, walked: false };
+  const modality: Modality = { pointerDrove: false, walked: false, fingers: fingersDrive() };
   let holds = 0;
   let stop = NO_STOP;
   return {
     pointerDriving: () => modality.pointerDrove,
-    focusHidden: () => modality.pointerDrove && !pointerShowsFocus,
+    focusHidden: () => (modality.pointerDrove || modality.fingers) && !pointerShowsFocus,
     focusWalked: () => modality.walked,
     retain() {
       holds += 1;
@@ -85,6 +88,7 @@ export function createInputSource({ pointerShowsFocus = false }: InputSourceOpti
           stop();
           modality.pointerDrove = false;
           modality.walked = false;
+          modality.fingers = fingersDrive();
         }
       });
     },

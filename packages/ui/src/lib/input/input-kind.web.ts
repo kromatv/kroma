@@ -16,3 +16,8 @@ export function keyedEdges(scoped: boolean): boolean {
 export function scrollerBleeds(): boolean {
   return !FINGER_PANS;
 }
+
+/** Whether a finger drives this device, so a focus nobody walked to draws no ring: in a browser the page's own pointer events tell. */
+export function fingersDrive(): boolean {
+  return false;
+}

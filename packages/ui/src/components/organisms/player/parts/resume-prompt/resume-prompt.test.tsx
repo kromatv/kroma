@@ -90,6 +90,18 @@ describe('ResumePrompt', () => {
     expect(screen.queryByText('4')).toBeNull();
   });
 
+  it('leaves the picture out on a stage too short for it, and keeps the countdown', () => {
+    const roomy = prompt({ art: 'https://art.test/dune.jpg', stageHeight: 900 });
+    expect(roomy.container.innerHTML).toContain('dune.jpg');
+
+    roomy.unmount();
+    const short = prompt({ art: 'https://art.test/dune.jpg', stageHeight: 219, secondsLeft: 4 });
+
+    expect(short.container.innerHTML).not.toContain('dune.jpg');
+    expect(screen.getByText('4')).toBeTruthy();
+    expect(screen.getByText('Dune')).toBeTruthy();
+  });
+
   it('draws nothing at all before it is first shown', () => {
     const { container } = prompt({ shown: false });
 

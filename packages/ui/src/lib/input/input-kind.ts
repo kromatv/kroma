@@ -14,3 +14,8 @@ export function keyedEdges(scoped: boolean): boolean {
 export function scrollerBleeds(): boolean {
   return false;
 }
+
+/** Whether a finger drives this device, so a focus nobody walked to draws no ring. */
+export function fingersDrive(): boolean {
+  return !Platform.isTV;
+}

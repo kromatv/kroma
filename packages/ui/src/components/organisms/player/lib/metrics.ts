@@ -162,6 +162,14 @@ export function px(scale: number, size: number): number {
 
 export type Px = (size: number) => number;
 
+const SHORT_STAGE = 600;
+
+/** Whether a stage is too short for the full countdown card, as a phone's
+ * inline picture or a phone on its side is. An unmeasured stage (0) is roomy. */
+export function shortStage(stageHeight: number, scale: number): boolean {
+  return stageHeight > 0 && stageHeight < px(scale, SHORT_STAGE);
+}
+
 export const scaler =
   (scale: number): Px =>
   (size) =>
