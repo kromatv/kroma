@@ -31,9 +31,12 @@ const downloader = vi.hoisted(() => {
 vi.mock('@kesha-antonov/react-native-background-downloader', () => downloader);
 
 vi.mock('./store', () => ({
+  currentPath: (uri: string) => `file:///docs/${uri.slice(uri.lastIndexOf('/') + 1)}`,
   ensureDir: async () => undefined,
   mediaPath: (id: string, ext: string) => `file:///docs/${id}.${ext}`,
 }));
+const cut = vi.hoisted(() => ({ isCutShort: vi.fn(async (_uri: string, _size: number) => false) }));
+vi.mock('./cut-short', () => cut);
 vi.mock('./sidecars', () => ({ fetchSidecars: async () => ({ subs: [], storyboard: null }) }));
 
 const caps = vi.hoisted(() => ({ raw: false }));
@@ -43,7 +46,7 @@ vi.mock('#mobile/player/caps', () => ({
   mobileVideoCodecs: () => ['h264'],
 }));
 
-import { runTransfer } from './transfer';
+import { runTransfer, transferMetaOf } from './transfer';
 import { TransferInterrupted } from './transfer-hooks';
 
 function fakeTask(config: Created) {
@@ -141,6 +144,8 @@ const dubbed = MediaItem.parse({
 });
 
 beforeEach(() => {
+  cut.isCutShort.mockClear();
+  cut.isCutShort.mockResolvedValue(false);
   caps.raw = false;
   downloader.ending = { kind: 'done' };
   downloader.created = [];
@@ -175,6 +180,25 @@ describe('runTransfer', () => {
 
     expect(downloader.created[0]?.metadata.estimatedTotal).toBe(4_000_000);
     expect(entry.sizeBytes).toBe(1_500_000);
+  });
+
+  it('refuses a remux that stopped before its end', async () => {
+    const { client } = clientAnswering({ status: 'stream' });
+    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 1_500_000 });
+    cut.isCutShort.mockResolvedValue(true);
+
+    await expect(runTransfer(client, whole, hooks)).rejects.toThrow('unfinished');
+    expect(cut.isCutShort).toHaveBeenCalledWith('file:///docs/i1.mp4', 1_500_000);
+  });
+
+  it('does not look for a fragment index in a title fetched as it is', async () => {
+    caps.raw = true;
+    const { client } = clientAnswering({ status: 'ready', bytes: 1 });
+    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 4_000_000 });
+
+    await runTransfer(client, whole, hooks);
+
+    expect(cut.isCutShort).not.toHaveBeenCalled();
   });
 
   it('fetches a title the phone plays as it is without asking the server to make it', async () => {
@@ -231,5 +255,20 @@ describe('runTransfer', () => {
     downloader.ending = { kind: 'error', error: 'not found', errorCode: 404 };
 
     await expect(runTransfer(client, whole, hooks)).rejects.not.toBeInstanceOf(TransferInterrupted);
+  });
+});
+
+describe('transferMetaOf', () => {
+  it('finds a transfer an earlier build started under the folder iOS has since moved', () => {
+    const metadata = {
+      item,
+      raw: false,
+      estimatedTotal: null,
+      fileUri: 'file:///var/mobile/Containers/Data/Application/OLD/Documents/i1.mp4',
+    };
+
+    const meta = transferMetaOf({ metadata });
+
+    expect(meta?.fileUri).toBe('file:///docs/i1.mp4');
   });
 });

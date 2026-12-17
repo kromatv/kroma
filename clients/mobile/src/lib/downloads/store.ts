@@ -48,17 +48,51 @@ export function mediaPath(itemId: string, ext: string): string {
   return `${DIR}${itemId}.${ext}`;
 }
 
+const nameOf = (uri: string) => uri.slice(uri.lastIndexOf('/') + 1);
+
+/** The file `uri` names, under this launch's download directory. iOS moves the
+ *  app's container to a new folder on every update, so a path an earlier build
+ *  stored points at a folder that is gone. */
+export function currentPath(uri: string): string {
+  return `${DIR}${nameOf(uri)}`;
+}
+
+function relocated(entry: DownloadEntry): DownloadEntry {
+  entry.fileUri = currentPath(entry.fileUri);
+  for (const sub of entry.subs ?? []) {
+    sub.path = currentPath(sub.path);
+  }
+  if (entry.storyboard) {
+    entry.storyboard.spritePath = currentPath(entry.storyboard.spritePath);
+  }
+  return entry;
+}
+
+async function present(entry: DownloadEntry): Promise<boolean> {
+  const info = await FileSystem.getInfoAsync(entry.fileUri).catch(() => null);
+  return info?.exists !== false;
+}
+
 export async function ensureDir(): Promise<void> {
   await FileSystem.makeDirectoryAsync(DIR, { intermediates: true }).catch(() => undefined);
 }
 
-export async function readIndex(): Promise<DownloadEntry[]> {
+async function storedList<T>(uri: string): Promise<T[]> {
   try {
-    const raw = await FileSystem.readAsStringAsync(INDEX);
-    return JSON.parse(raw) as DownloadEntry[];
+    const raw = await FileSystem.readAsStringAsync(uri);
+    return JSON.parse(raw) as T[];
   } catch {
     return [];
   }
+}
+
+/** The downloads on the phone, each at its path under this launch's directory.
+ *  An entry whose media file is gone is left out, so its title plays online
+ *  instead of failing on a file that is not there. */
+export async function readIndex(): Promise<DownloadEntry[]> {
+  const entries = (await storedList<DownloadEntry>(INDEX)).map(relocated);
+  const kept = await Promise.all(entries.map(present));
+  return entries.filter((_, at) => kept[at]);
 }
 
 export async function writeIndex(entries: DownloadEntry[]): Promise<void> {
@@ -69,13 +103,8 @@ export async function writeIndex(entries: DownloadEntry[]): Promise<void> {
 /** Titles the user asked for that are not yet in the index; persisted because
  * iOS cancels background tasks on force-quit and they must be requeued at the
  * next launch. */
-export async function readWanted(): Promise<MediaItem[]> {
-  try {
-    const raw = await FileSystem.readAsStringAsync(WANTED);
-    return JSON.parse(raw) as MediaItem[];
-  } catch {
-    return [];
-  }
+export function readWanted(): Promise<MediaItem[]> {
+  return storedList<MediaItem>(WANTED);
 }
 
 export async function writeWanted(items: MediaItem[]): Promise<void> {
@@ -91,28 +120,29 @@ export async function sweepOrphans(
   live: Iterable<string> = [],
 ): Promise<void> {
   try {
-    const known = new Set<string>([INDEX, WANTED]);
+    const known = new Set<string>([INDEX, WANTED].map(nameOf));
     for (const entry of entries) {
-      known.add(entry.fileUri);
+      known.add(nameOf(entry.fileUri));
       for (const sub of entry.subs ?? []) {
-        known.add(sub.path);
+        known.add(nameOf(sub.path));
       }
       if (entry.storyboard) {
-        known.add(entry.storyboard.spritePath);
+        known.add(nameOf(entry.storyboard.spritePath));
       }
     }
     for (const uri of live) {
-      known.add(uri);
+      known.add(nameOf(uri));
       // The Android downloader stages into a sibling temp file until the
       // transfer completes.
-      known.add(`${uri}.tmp`);
+      known.add(`${nameOf(uri)}.tmp`);
     }
     const names = await FileSystem.readDirectoryAsync(DIR);
     await Promise.all(
       names
-        .map((name) => `${DIR}${name}`)
-        .filter((uri) => !known.has(uri))
-        .map((uri) => FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined)),
+        .filter((name) => !known.has(name))
+        .map((name) =>
+          FileSystem.deleteAsync(`${DIR}${name}`, { idempotent: true }).catch(() => undefined),
+        ),
     );
   } catch {
     // No directory yet, or an unreadable one: nothing to reclaim.
