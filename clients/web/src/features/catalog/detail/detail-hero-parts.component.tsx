@@ -121,6 +121,8 @@ function useMadeFields({ studios = NOTHING, countries = NOTHING, originalLanguag
   ];
 }
 
+type CellSize = Readonly<{ w?: DimensionValue; minW?: DimensionValue; shrink?: number }>;
+
 function useFieldGrid(count: number) {
   const step = useBreakpoint();
   const gap = FIELD_GAP[step];
@@ -128,7 +130,8 @@ function useFieldGrid(count: number) {
   const fit = Math.max(1, Math.floor(room / (FIELD_MIN + gap)));
   const rows = Math.max(1, Math.ceil(count / fit));
   const cell: DimensionValue = `${100 / fit}%`;
-  return { columns: Math.ceil(count / rows), cell, gap };
+  const size: CellSize = rows === 1 ? { minW: cell, shrink: 1 } : { w: cell };
+  return { columns: Math.ceil(count / rows), size, gap };
 }
 
 const rowsOf = <T,>(items: readonly T[], size: number): T[][] =>
@@ -138,11 +141,11 @@ const rowsOf = <T,>(items: readonly T[], size: number): T[][] =>
 
 function FieldCell({
   field,
-  width,
+  size,
   gap,
-}: Readonly<{ field: HeroField; width: DimensionValue; gap: number }>) {
+}: Readonly<{ field: HeroField; size: CellSize; gap: number }>) {
   return (
-    <Box w={width} pe={gap}>
+    <Box {...size} pe={gap}>
       <DataField.Root size="md">
         <DataField.Label>{field.label}</DataField.Label>
         <DataField.Value>{field.value}</DataField.Value>
@@ -153,7 +156,8 @@ function FieldCell({
 
 /** The audio and subtitles a title plays with, the studios and the countries
  * that made it and the language it was made in, under a rule, in columns that
- * line up from one line to the next. Nothing when none is known. */
+ * line up from one line to the next. On a single line a long value runs on past
+ * its column while the line has room. Nothing when none is known. */
 export function HeroFields({
   audio,
   subtitles,
@@ -175,7 +179,7 @@ export function HeroFields({
       {rowsOf(fields, grid.columns).map((line) => (
         <Box key={line.map((field) => field.label).join('|')} row>
           {line.map((field) => (
-            <FieldCell key={field.label} field={field} width={grid.cell} gap={grid.gap} />
+            <FieldCell key={field.label} field={field} size={grid.size} gap={grid.gap} />
           ))}
         </Box>
       ))}
