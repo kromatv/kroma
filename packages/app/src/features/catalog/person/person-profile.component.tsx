@@ -112,9 +112,18 @@ function WideProfile({
 export function PersonProfile(props: Readonly<PersonProfileProps>) {
   const t = useT();
   const locale = useLocale();
+  const { PageGutters } = useAppPlatform();
   const facts = personFacts(t, props.detail, locale);
   const biography = props.detail?.biography?.trim() || null;
   const Layout = useBreakpoint() === 'base' ? CompactProfile : WideProfile;
 
-  return <Layout {...props} facts={facts} biography={biography} />;
+  return (
+    <PageGutters>
+      {(gutters) => (
+        <Box style={gutters}>
+          <Layout {...props} facts={facts} biography={biography} />
+        </Box>
+      )}
+    </PageGutters>
+  );
 }
