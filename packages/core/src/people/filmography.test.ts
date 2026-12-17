@@ -1,6 +1,6 @@
 import { Metadata, SearchHit, TmdbCredit } from '@kromatv/client/media';
 import { describe, expect, it } from 'vitest';
-import { creditsOutsideLibrary } from './filmography';
+import { creditLine, creditsOutsideLibrary } from './filmography';
 
 const known = (tmdbId: number) =>
   Metadata.parse({
@@ -80,5 +80,24 @@ describe('the credits of a person that the library does not hold', () => {
     const outside = creditsOutsideLibrary(credits, [film(null), series(null), episode(5)]);
 
     expect(outside).toEqual(credits);
+  });
+});
+
+describe('the line under a credit', () => {
+  it('says the year and the part played', () => {
+    const part = TmdbCredit.parse({
+      ...credit('movie', 1),
+      year: 2021,
+      character: 'Paul Atreides',
+    });
+
+    expect(creditLine(part)).toBe('2021 · Paul Atreides');
+  });
+
+  it('says what it knows, and nothing when it knows neither', () => {
+    const dated = TmdbCredit.parse({ ...credit('movie', 1), year: 2016 });
+
+    expect(creditLine(dated)).toBe('2016');
+    expect(creditLine(credit('tv', 2))).toBeUndefined();
   });
 });

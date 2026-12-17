@@ -22,3 +22,9 @@ export function creditsOutsideLibrary(
   const inLibrary = new Set(held.flatMap(heldKeys));
   return credits.filter((credit) => !inLibrary.has(creditKey(credit.mediaType, credit.tmdbId)));
 }
+
+/** The quieter line under a credit's title: its year and the part played, as
+ *  far as the provider knows them, or nothing when it knows neither. */
+export function creditLine(credit: Readonly<TmdbCredit>): string | undefined {
+  return [credit.year, credit.character].filter(Boolean).join(' · ') || undefined;
+}
