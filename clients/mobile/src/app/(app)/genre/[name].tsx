@@ -4,14 +4,14 @@ import { posterWidth } from '@kromatv/app';
 
 import type { MediaCard, Show } from '@kromatv/client/media';
 import { genreLabel, genreOfSegment, hasGenre, sortTitles } from '@kromatv/core';
-import { Icon } from '@kromatv/ui/kit';
+import { EmptyState } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useWindowDimensions } from 'react-native';
 import { type CardModel, movieCard, showCard } from '#mobile/components/cards';
 import { PageHeader } from '#mobile/components/page-header.component';
 import { PosterGrid } from '#mobile/components/poster-grid.component';
-import { EmptyState, Loading, Screen } from '#mobile/components/ui';
+import { Loading, Screen } from '#mobile/components/ui';
 import { genreCatalogueQuery } from '#mobile/lib/genre-catalogue';
 import { useT } from '#mobile/lib/i18n';
 import { routeParam } from '#mobile/lib/nav';
@@ -53,10 +53,9 @@ function GenrePage({ name }: Readonly<{ name: string }>) {
       <PosterGrid
         cards={cards}
         empty={
-          <EmptyState
-            icon={<Icon name="movie" size={34} thickness={1.8} color="textMuted" />}
-            title={t('search.noResults')}
-          />
+          <EmptyState.Root layout="fill" icon="movie">
+            <EmptyState.Title>{t('search.noResults')}</EmptyState.Title>
+          </EmptyState.Root>
         }
       />
     </Screen>

@@ -1,17 +1,8 @@
 // Whole-surface states: what a screen shows instead of content while it is
 // loading, empty, or broken, plus the inline error banner forms use.
 
-import {
-  Box,
-  Button,
-  radius as cornerRadius,
-  Icon,
-  Spinner,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
-import { type ReactNode, useEffect, useState } from 'react';
+import { Box, Button, Icon, Spinner, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { useEffect, useState } from 'react';
 import { Animated } from 'react-native';
 import { radius, spacing, type } from '#mobile/lib/theme';
 
@@ -82,35 +73,6 @@ export function ErrorView({
   );
 }
 
-export function EmptyState({
-  icon,
-  title,
-  hint,
-  actionLabel,
-  onAction,
-}: Readonly<{
-  icon: ReactNode;
-  title: string;
-  hint?: string;
-  actionLabel?: string;
-  onAction?: () => void;
-}>) {
-  const s = useStyles(sDefinition);
-
-  return (
-    <Box style={s.emptyBox}>
-      <Box style={s.emptyDisc}>{icon}</Box>
-      <Text style={s.emptyTitle}>{title}</Text>
-      {hint ? <Text style={s.emptyHint}>{hint}</Text> : null}
-      {actionLabel && onAction ? (
-        <Box style={s.emptyAction}>
-          <Button variant="glass" label={actionLabel} onPress={onAction} />
-        </Box>
-      ) : null}
-    </Box>
-  );
-}
-
 const sDefinition = styles({
   box: {
     row: true,
@@ -127,24 +89,4 @@ const sDefinition = styles({
   centerText: { ...type.caption, textAlign: 'center' },
   loadingLabel: { mt: spacing.md },
   retry: { minW: 160, mt: spacing.md },
-  emptyBox: {
-    flex: true,
-    center: true,
-    gap: 6,
-    p: spacing.xl,
-    // Optical centering: a mathematically centered block reads too low, so
-    // bias it upward toward the ~45% line.
-    pb: 150,
-  },
-  emptyDisc: {
-    center: true,
-    w: 84,
-    h: 84,
-    mb: spacing.sm,
-    bg: 'surface2',
-    radius: cornerRadius.emptyState,
-  },
-  emptyTitle: { ...type.section, textAlign: 'center' },
-  emptyHint: { ...type.caption, maxW: 300, textAlign: 'center', lineHeight: 20 },
-  emptyAction: { minW: 180, mt: spacing.md },
 });

@@ -2,12 +2,12 @@ import { PersonProfile } from '@kromatv/app';
 import type { KromaClient } from '@kromatv/client';
 import type { PersonDetail, SearchHit } from '@kromatv/client/media';
 import { personInvolvement, roleLabels } from '@kromatv/core';
-import { Icon } from '@kromatv/ui/kit';
+import { EmptyState } from '@kromatv/ui/kit';
 import { useWindowDimensions } from 'react-native';
 import { movieCard, showCard } from '#mobile/components/cards';
 import { PageHeader } from '#mobile/components/page-header.component';
 import { PosterGrid } from '#mobile/components/poster-grid.component';
-import { EmptyState, Screen } from '#mobile/components/ui';
+import { Screen } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { gridMetrics } from '#mobile/lib/poster-columns';
 import { useClient } from '#mobile/lib/session';
@@ -18,13 +18,11 @@ const metadataOf = (hit: SearchHit) =>
 const cardOf = (hit: SearchHit, client: KromaClient, width: number) =>
   hit.type === 'show' ? showCard(hit.show, client, width) : movieCard(hit.item, client, width);
 
-function NoTitles() {
-  const t = useT();
+function NoTitles({ label }: Readonly<{ label: string }>) {
   return (
-    <EmptyState
-      icon={<Icon name="user-x" size={34} thickness={1.8} color="textMuted" />}
-      title={t('person.empty')}
-    />
+    <EmptyState.Root layout="fill" icon="user-x">
+      <EmptyState.Title>{label}</EmptyState.Title>
+    </EmptyState.Root>
   );
 }
 
@@ -56,7 +54,7 @@ export function PersonFilmography({
             titleCount={titles.length}
           />
         }
-        empty={<NoTitles />}
+        empty={<NoTitles label={t('person.empty')} />}
       />
     </Screen>
   );

@@ -2,14 +2,14 @@
 // catalogues, in the order the server returned them (newest first).
 
 import type { MediaCard, Show } from '@kromatv/client/media';
-import { Box, Icon, styles, Text, typeSpec as textRoles, useStyles } from '@kromatv/ui/kit';
+import { Box, EmptyState, styles, Text, typeSpec as textRoles, useStyles } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type CardModel, movieCard, showCard } from '#mobile/components/cards';
 import { PosterGrid } from '#mobile/components/poster-grid.component';
 import { gridMetrics } from '#mobile/lib/poster-columns';
-import { EmptyState, ErrorView, Loading } from '#mobile/components/ui';
+import { ErrorView, Loading } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters, usePageWidth } from '#mobile/lib/layout';
 import { useClient } from '#mobile/lib/session';
@@ -89,11 +89,10 @@ export default function MyList() {
         gutters={gutters}
         header={header}
         empty={
-          <EmptyState
-            icon={<Icon name="bookmark" size={34} thickness={1.8} color="textMuted" />}
-            title={t('content.myListEmpty')}
-            hint={t('content.myListEmptyHint')}
-          />
+          <EmptyState.Root layout="fill" icon="bookmark">
+            <EmptyState.Title>{t('content.myListEmpty')}</EmptyState.Title>
+            <EmptyState.Hint>{t('content.myListEmptyHint')}</EmptyState.Hint>
+          </EmptyState.Root>
         }
         refreshing={ids.isRefetching}
         onRefresh={() => void ids.refetch()}

@@ -3,12 +3,13 @@ import {
   Box,
   Chip,
   color,
+  EmptyState,
   Icon,
   IconButton,
   styles,
   Text,
-  useStyleScope,
   useStyles,
+  useStyleScope,
   useThemeVersion,
 } from '@kromatv/ui/kit';
 
@@ -19,7 +20,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { RefreshControl, SectionList } from 'react-native';
 import { NotificationRow } from '#mobile/components/notification-row.component';
 import { PageHeader } from '#mobile/components/page-header.component';
-import { EmptyState, ErrorBanner, ErrorView, Loading, Screen } from '#mobile/components/ui';
+import { ErrorBanner, ErrorView, Loading, Screen } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
 import {
@@ -179,11 +180,10 @@ function EmptyInbox({ filter }: Readonly<{ filter: keyof typeof EMPTY }>) {
   const t = useT();
   const [icon, title, hint] = EMPTY[filter];
   return (
-    <EmptyState
-      icon={<Icon name={icon} size={34} thickness={1.4} color="textMuted" />}
-      title={t(title)}
-      hint={t(hint)}
-    />
+    <EmptyState.Root layout="fill" icon={icon}>
+      <EmptyState.Title>{t(title)}</EmptyState.Title>
+      <EmptyState.Hint>{t(hint)}</EmptyState.Hint>
+    </EmptyState.Root>
   );
 }
 

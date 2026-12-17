@@ -118,6 +118,18 @@ describe('<EmptyState>', () => {
     expect(frame).toMatch(/padding-bottom=\d/);
   });
 
+  it.each(SIZES)('keeps a %s state that fills the page off its sides', (size) => {
+    const { container } = render(
+      <EmptyState.Root size={size} layout="fill">
+        <EmptyState.Title>x</EmptyState.Title>
+      </EmptyState.Root>,
+    );
+    const root = container.firstElementChild;
+
+    expect(root && declared(root, 'padding-left')).toMatch(/^[1-9]/);
+    expect(root && declared(root, 'padding-right')).toMatch(/^[1-9]/);
+  });
+
   it('refuses a part used outside the Root, rather than rendering something wrong', () => {
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => render(<EmptyState.Title>Aucun resultat</EmptyState.Title>)).toThrow(

@@ -6,9 +6,10 @@ import { sizedImageUrl } from '@kromatv/core';
 import { useDebouncedValue } from '@kromatv/core/react';
 import {
   Box,
-  radius as cornerRadius,
+  EmptyState,
   Field,
   Icon,
+  radius as cornerRadius,
   styles,
   Text,
   typeSpec as textRoles,
@@ -25,7 +26,7 @@ import { GenreTiles } from '#mobile/components/genre-tiles.component';
 import { PosterGrid } from '#mobile/components/poster-grid.component';
 import { gridMetrics } from '#mobile/lib/poster-columns';
 import { PeopleStrip } from '#mobile/components/people-strip.component';
-import { EmptyState, Loading, SectionTitle } from '#mobile/components/ui';
+import { Loading, SectionTitle } from '#mobile/components/ui';
 import { discoverCard } from '#mobile/lib/discover';
 import { useT } from '#mobile/lib/i18n';
 import { useLibraryGenres } from '#mobile/lib/library-genres.hook';
@@ -181,11 +182,10 @@ export default function Search() {
     }
     if (q.length >= 2 && results.isSuccess) {
       return (
-        <EmptyState
-          icon={<Icon name="search" size={34} thickness={1.8} color="textMuted" />}
-          title={t('search.noResults')}
-          hint={t('search.placeholder')}
-        />
+        <EmptyState.Root layout="fill" icon="search">
+          <EmptyState.Title>{t('search.noResults')}</EmptyState.Title>
+          <EmptyState.Hint>{t('search.placeholder')}</EmptyState.Hint>
+        </EmptyState.Root>
       );
     }
     return <SearchIdle />;

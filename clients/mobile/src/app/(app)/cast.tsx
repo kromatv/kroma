@@ -3,7 +3,7 @@
 
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { useCast } from '@kromatv/ui';
-import { Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Button, EmptyState, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { useRef } from 'react';
 import { Pressable, ScrollView } from 'react-native';
@@ -14,7 +14,7 @@ import { RemoteHeader } from '#mobile/components/cast/remote-header.component';
 import { RemoteScrub } from '#mobile/components/cast/remote-scrub.component';
 import { RemoteTransport } from '#mobile/components/cast/remote-transport.component';
 import { TrackPickerSheet } from '#mobile/components/cast/track-picker-sheet.component';
-import { EmptyState, Screen } from '#mobile/components/ui';
+import { Screen } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { goBack } from '#mobile/lib/nav';
 import { spacing, type } from '#mobile/lib/theme';
@@ -33,11 +33,10 @@ export default function CastRemoteScreen() {
     return (
       <Screen>
         <RemoteHeader title={t('cast.remote')} onBack={() => goBack(router)} />
-        <EmptyState
-          icon={<Icon name="cast" size={40} thickness={1.4} color="textDim" />}
-          title={t('cast.noDevices')}
-          hint={t('cast.noDevicesHint')}
-        />
+        <EmptyState.Root layout="fill" icon="cast">
+          <EmptyState.Title>{t('cast.noDevices')}</EmptyState.Title>
+          <EmptyState.Hint>{t('cast.noDevicesHint')}</EmptyState.Hint>
+        </EmptyState.Root>
       </Screen>
     );
   }
@@ -103,16 +102,20 @@ export default function CastRemoteScreen() {
           />
         </ScrollView>
       ) : (
-        <EmptyState
-          icon={<Icon name="device-tv" size={40} thickness={1.4} color="textDim" />}
-          title={t('cast.idleTitle')}
-          hint={t('cast.idleHint', { device: active.name })}
-          actionLabel={t('cast.disconnect')}
-          onAction={() => {
-            select(null);
-            goBack(router);
-          }}
-        />
+        <EmptyState.Root layout="fill" icon="device-tv">
+          <EmptyState.Title>{t('cast.idleTitle')}</EmptyState.Title>
+          <EmptyState.Hint>{t('cast.idleHint', { device: active.name })}</EmptyState.Hint>
+          <EmptyState.Actions>
+            <Button
+              variant="glass"
+              label={t('cast.disconnect')}
+              onPress={() => {
+                select(null);
+                goBack(router);
+              }}
+            />
+          </EmptyState.Actions>
+        </EmptyState.Root>
       )}
 
       <CastSheet
