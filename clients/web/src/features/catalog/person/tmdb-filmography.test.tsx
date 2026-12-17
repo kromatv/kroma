@@ -9,8 +9,16 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
-import { TmdbFilmography } from './tmdb-filmography.component';
+import type { ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('#web/shared/ui/posters/tile-grid.component', () => ({
+  TileGrid: ({ children }: { children: (width: number) => ReactNode }) => (
+    <div>{children(194)}</div>
+  ),
+}));
+
+const { TmdbFilmography } = await import('./tmdb-filmography.component');
 
 afterEach(cleanup);
 

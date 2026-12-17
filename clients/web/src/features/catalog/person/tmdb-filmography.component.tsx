@@ -1,17 +1,14 @@
 import type { TmdbCredit } from '@kromatv/client/media';
 import { creditRole, posterColors } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, classes, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Text } from '@kromatv/ui/kit';
 import { Image } from '#web/shared/ui';
 import type { PosterAction } from '#web/shared/ui/posters/poster-action-bar.component';
 import { PosterTile } from '#web/shared/ui/posters/poster-tile.component';
 import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
+import { TileGrid } from '#web/shared/ui/posters/tile-grid.component';
 
 const NO_ACTIONS: readonly PosterAction[] = [];
-
-const sDefinition = styles({
-  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 20 },
-});
 
 const artOf = (credit: Readonly<TmdbCredit>) => () => (
   <Image src={credit.posterUrl ?? null} alt={credit.title} fit="cover" fill />
@@ -65,8 +62,6 @@ function CreditTile({ credit }: Readonly<{ credit: TmdbCredit }>) {
 /** A person's TMDB credits that the library does not hold, as poster tiles
  *  that open each title's discover page. */
 export function TmdbFilmography({ credits }: Readonly<{ credits: readonly TmdbCredit[] }>) {
-  const s = useStyles(sDefinition);
-
   const t = useT();
   return (
     <section>
@@ -78,11 +73,13 @@ export function TmdbFilmography({ credits }: Readonly<{ credits: readonly TmdbCr
           {t('person.filmographyHint')}
         </Text>
       </Box>
-      <div className={classes(s.grid)}>
-        {credits.map((credit) => (
-          <CreditTile key={`${credit.mediaType}-${credit.tmdbId}`} credit={credit} />
-        ))}
-      </div>
+      <TileGrid>
+        {() =>
+          credits.map((credit) => (
+            <CreditTile key={`${credit.mediaType}-${credit.tmdbId}`} credit={credit} />
+          ))
+        }
+      </TileGrid>
     </section>
   );
 }

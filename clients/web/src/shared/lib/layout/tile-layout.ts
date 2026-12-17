@@ -15,10 +15,15 @@ function tileMin(room: number): number {
   return Math.min(CARD_MAX, Math.max(CARD_MIN, Math.round(room / 3)));
 }
 
-/** How many tiles a `room`-wide grid fits. Zero before the row is measured,
- * which is the caller's cue to draw nothing rather than one full-width tile. */
+function columnsUnderCap(room: number): number {
+  return Math.ceil((room + TILE_GAP) / (CARD_MAX + TILE_GAP));
+}
+
+/** How many tiles a `room`-wide grid fits, with no cell wider than the
+ * catalogue card. Zero before the row is measured, which is the caller's cue
+ * to draw nothing rather than one full-width tile. */
 export function tileColumns(room: number): number {
-  return room > 0 ? columnsFor(room, tileMin(room), TILE_GAP) : 0;
+  return room > 0 ? Math.max(columnsFor(room, tileMin(room), TILE_GAP), columnsUnderCap(room)) : 0;
 }
 
 export function tileCell(room: number, columns: number): number {

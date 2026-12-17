@@ -5,6 +5,7 @@ import {
   rowBounds,
   rowTop,
   rowWindow,
+  tileCell,
   tileColumns,
   withBreaks,
 } from '#web/shared/lib/layout/tile-layout';
@@ -61,7 +62,15 @@ describe('tileColumns', () => {
   });
 
   it('caps the cell at the catalogue card width, so a wide row gains columns', () => {
-    expect(tileColumns(1600)).toBe(7);
+    expect(tileColumns(1600)).toBe(8);
+  });
+
+  it('never draws a cell wider than the catalogue card, whatever the width', () => {
+    const rooms = Array.from({ length: 300 }, (_, step) => 300 + step * 7);
+
+    const widest = Math.max(...rooms.map((room) => tileCell(room, tileColumns(room))));
+
+    expect(widest).toBeLessThanOrEqual(208);
   });
 
   it('has no columns to give before the row has been measured', () => {
@@ -72,11 +81,11 @@ describe('tileColumns', () => {
 describe('gridShape', () => {
   it('reserves the height its own rows add up to', () => {
     expect(gridShape(1046, 1045)).toEqual({
-      columns: 4,
-      cell: 248,
-      pitch: 396,
-      rows: 262,
-      height: 103728,
+      columns: 5,
+      cell: 194,
+      pitch: 315,
+      rows: 209,
+      height: 65811,
     });
   });
 
