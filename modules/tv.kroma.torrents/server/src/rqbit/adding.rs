@@ -12,6 +12,7 @@ use anyhow::{Result, anyhow};
 use kroma::host::process::{Child, Command};
 
 use super::api::{AddOptions, Api, OUTLIVES_THE_CALLER_MS, TIMEOUT_HEADER};
+use super::retries::{Unresolved, ran_dry};
 use super::wire::Added;
 
 const CURL: &str = "curl";
@@ -129,9 +130,9 @@ impl Job {
     fn outcome(&mut self, code: i32) -> Option<Result<Added>> {
         self.collect_output();
         if code == CURL_TIMED_OUT {
-            return Some(Err(anyhow!(
-                "timed out adding torrent (magnet resolve slow?)"
-            )));
+            return Some(Err(
+                Unresolved("timed out adding torrent".to_string()).into()
+            ));
         }
         if code != 0 {
             let said = String::from_utf8_lossy(&self.child.read_stderr(OUTPUT_BYTES)).into_owned();
@@ -156,10 +157,11 @@ fn refused(body: &str) -> anyhow::Error {
     let said: Option<String> = serde_json::from_str::<serde_json::Value>(body)
         .ok()
         .and_then(|answer| answer.get("human_readable")?.as_str().map(str::to_string));
-    anyhow!(
-        "{}",
-        said.unwrap_or_else(|| "rqbit refused the torrent".to_string())
-    )
+    let said = said.unwrap_or_else(|| "rqbit refused the torrent".to_string());
+    if ran_dry(&said) {
+        return Unresolved(said).into();
+    }
+    anyhow!("{said}")
 }
 
 impl Adding {

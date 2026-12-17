@@ -54,7 +54,7 @@ fn a_magnet_rqbit_refuses_fails_its_row_with_the_reason() {
     let stub = StubApi::serving(&[(
         ADD,
         400,
-        r#"{"human_readable":"no known way to resolve peers"}"#,
+        r#"{"human_readable":"error adding torrent: invalid magnet"}"#,
     )]);
     *manager.rqbit.write().unwrap() = Some(engine_over(&stub, RqbitConfig::default()));
     let row = status_of(&manager, "d1");
@@ -67,7 +67,40 @@ fn a_magnet_rqbit_refuses_fails_its_row_with_the_reason() {
 
     let failed = status_of(&manager, "d1");
     assert_eq!(failed.status, "failed");
-    assert!(failed.error.unwrap().contains("no known way"));
+    assert!(failed.error.unwrap().contains("invalid magnet"));
+    manager.stop_rqbit();
+}
+
+#[test]
+#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+fn a_magnet_whose_peers_ran_dry_stays_queued_saying_when_it_is_looked_up_again() {
+    let (host, manager) = manager_over("grab-dry", &[queued_magnet("d1")]);
+    let stub = StubApi::serving(&[(
+        ADD,
+        400,
+        r#"{"human_readable":"error adding torrent: input address stream exhausted, no way to discover torrent metainfo"}"#,
+    )]);
+    *manager.rqbit.write().unwrap() = Some(engine_over(&stub, RqbitConfig::default()));
+    let row = status_of(&manager, "d1");
+
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while status_of(&manager, "d1").error.is_none() && Instant::now() < deadline {
+        manager.activate(&host, &row);
+        std::thread::sleep(Duration::from_millis(20));
+    }
+
+    let waiting = status_of(&manager, "d1");
+    assert_eq!(waiting.status, "queued");
+    assert_eq!(waiting.client_ref, "");
+    assert!(
+        waiting
+            .error
+            .as_deref()
+            .unwrap_or_default()
+            .contains("looking again in 1 min"),
+        "{:?}",
+        waiting.error
+    );
     manager.stop_rqbit();
 }
 

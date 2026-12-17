@@ -5,10 +5,15 @@ use anyhow::{Result, anyhow, bail};
 use super::RqbitEngine;
 use super::adding::StillAdding;
 use super::api::AddOptions;
-use super::wire::Listed;
+use super::retries::{self, Unresolved};
+use super::wire::{Added, Listed};
 use crate::{AddTorrentReq, DownloadClient, TorrentState, TorrentStatus};
 
 const CURL_TIMED_OUT: &str = "curl exit 28";
+const NOT_LISTED_BEHIND_THE_VPN: &str = "no peer reached through the VPN had this torrent's \
+    file list yet; it can still be added, and its download keeps looking for peers";
+const NO_TRACKER_BEHIND_THE_VPN: &str = "this magnet names no HTTP or UDP tracker, and behind \
+    the VPN peers come only from trackers since DHT stays off there: add its .torrent file";
 
 pub(crate) struct RqbitClient {
     pub(super) engine: Arc<RqbitEngine>,
@@ -74,6 +79,7 @@ impl DownloadClient for RqbitClient {
     fn add(&self, req: &AddTorrentReq) -> Result<String> {
         let engine = &self.engine;
         refuse_unsealed_fetch(engine, req.torrent_bytes, req.magnet_or_url)?;
+        refuse_trackerless_magnet(engine, req.torrent_bytes, req.magnet_or_url)?;
         let added = match req.torrent_bytes {
             Some(bytes) => add_bytes(engine, bytes, req),
             None => add_link(engine, req),
@@ -89,7 +95,11 @@ impl DownloadClient for RqbitClient {
     ) -> Result<Vec<crate::TorrentFileEntry>> {
         let engine = &self.engine;
         refuse_unsealed_fetch(engine, torrent_bytes, magnet_or_url)?;
-        let initial_peers = engine.proxied_peers(torrent_bytes, magnet_or_url);
+        refuse_trackerless_magnet(engine, torrent_bytes, magnet_or_url)?;
+        let initial_peers = engine.proxied_peers(torrent_bytes, magnet_or_url, 0);
+        if engine.is_sealed() && initial_peers.is_empty() && torrent_bytes.is_none() {
+            bail!(NOT_LISTED_BEHIND_THE_VPN);
+        }
         let options = AddOptions {
             list_only: true,
             is_url: torrent_bytes.is_none(),
@@ -97,25 +107,11 @@ impl DownloadClient for RqbitClient {
             ..AddOptions::default()
         };
         let body = torrent_bytes.unwrap_or(magnet_or_url.as_bytes());
-        let added = engine.api.add(body, &options).map_err(|error| {
-            if format!("{error:#}").contains(CURL_TIMED_OUT) {
-                anyhow!("no peer answered with this torrent's file list in time")
-            } else {
-                error
-            }
-        })?;
-        Ok(added
-            .details
-            .files
-            .unwrap_or_default()
-            .iter()
-            .enumerate()
-            .map(|(index, file)| crate::TorrentFileEntry {
-                index,
-                path: file.path(),
-                size_bytes: file.length,
-            })
-            .collect())
+        let added = engine
+            .api
+            .add(body, &options)
+            .map_err(|error| not_listed(engine, error))?;
+        Ok(entries_of(&added))
     }
 
     fn status(&self, client_ref: &str) -> Result<Option<TorrentStatus>> {
@@ -161,7 +157,7 @@ impl DownloadClient for RqbitClient {
 }
 
 fn add_bytes(engine: &RqbitEngine, bytes: &[u8], req: &AddTorrentReq) -> Result<String> {
-    let initial_peers = engine.proxied_peers(Some(bytes), req.magnet_or_url);
+    let initial_peers = engine.proxied_peers(Some(bytes), req.magnet_or_url, 0);
     if !initial_peers.is_empty() {
         let v6 = initial_peers.iter().filter(|peer| peer.is_ipv6()).count();
         tracing::info!(
@@ -182,15 +178,27 @@ fn add_bytes(engine: &RqbitEngine, bytes: &[u8], req: &AddTorrentReq) -> Result<
 fn add_link(engine: &RqbitEngine, req: &AddTorrentReq) -> Result<String> {
     let link = req.magnet_or_url;
     if let Some(answer) = engine.adding.poll(link) {
-        return answer;
+        return retries::settle(engine, link, answer);
     }
+    let Some(turn) = engine.retries.due(link) else {
+        return Err(StillAdding.into());
+    };
     let known = crate::magnet::parse(link).and_then(|magnet| magnet.hex_hash());
     if let Some(hash) = known {
         if engine.api.holds(&hash)? {
             return Ok(hash);
         }
     }
-    let initial_peers = engine.proxied_peers(None, link);
+    hand_over(engine, req, turn)
+}
+
+fn hand_over(engine: &RqbitEngine, req: &AddTorrentReq, turn: usize) -> Result<String> {
+    let link = req.magnet_or_url;
+    let initial_peers = engine.proxied_peers(None, link, turn);
+    if engine.is_sealed() && initial_peers.is_empty() {
+        let none = Unresolved("no tracker answered with a peer".to_string());
+        return retries::settle(engine, link, Err(none.into()));
+    }
     engine.adding.start(
         link,
         &AddOptions {
@@ -204,6 +212,22 @@ fn add_link(engine: &RqbitEngine, req: &AddTorrentReq) -> Result<String> {
     Err(StillAdding.into())
 }
 
+fn entries_of(added: &Added) -> Vec<crate::TorrentFileEntry> {
+    added
+        .details
+        .files
+        .as_deref()
+        .unwrap_or_default()
+        .iter()
+        .enumerate()
+        .map(|(index, file)| crate::TorrentFileEntry {
+            index,
+            path: file.path(),
+            size_bytes: file.length,
+        })
+        .collect()
+}
+
 fn refuse_unsealed_fetch(
     engine: &RqbitEngine,
     torrent_bytes: Option<&[u8]>,
@@ -213,6 +237,29 @@ fn refuse_unsealed_fetch(
         bail!("behind the VPN the engine takes a .torrent file or a magnet, not a URL to fetch");
     }
     Ok(())
+}
+
+fn refuse_trackerless_magnet(
+    engine: &RqbitEngine,
+    torrent_bytes: Option<&[u8]>,
+    link: &str,
+) -> Result<()> {
+    let behind_the_vpn = engine.is_sealed() && torrent_bytes.is_none();
+    if behind_the_vpn && !crate::announce::names_a_tracker(link) {
+        bail!(NO_TRACKER_BEHIND_THE_VPN);
+    }
+    Ok(())
+}
+
+fn not_listed(engine: &RqbitEngine, error: anyhow::Error) -> anyhow::Error {
+    let said = format!("{error:#}");
+    if said.contains(CURL_TIMED_OUT) {
+        anyhow!("no peer answered with this torrent's file list in time")
+    } else if engine.is_sealed() && retries::ran_dry(&said) {
+        anyhow!(NOT_LISTED_BEHIND_THE_VPN)
+    } else {
+        error
+    }
 }
 
 #[cfg(test)]

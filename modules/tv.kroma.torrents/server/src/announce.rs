@@ -1,87 +1,121 @@
 //! Tracker announce through the gateway, whose network resolves the names: the
 //! engine's peer source besides peer exchange while its own trackers, DHT and LSD
-//! are off.
+//! are off. The gateway carries TCP only, so a UDP tracker is asked over HTTP on
+//! its own host and port, which most open trackers serve as well.
 
+use std::collections::HashSet;
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV4, SocketAddrV6};
 use std::time::{Duration, Instant};
 
 use crate::bencode::{self, Node};
 
-const MAX_TRACKERS: usize = 4;
-const CALL_SECS: u32 = 6;
+const MAX_TRACKERS: usize = 8;
+const CALL_SECS: u32 = 5;
 const BUDGET: Duration = Duration::from_secs(12);
+const ENOUGH_PEERS: usize = 50;
 
-/// Announce through `proxy` to the HTTP trackers in the `.torrent` and return
-/// the union of peers (IPv4 + IPv6), deduped.
-pub fn tracker_peers(torrent_bytes: &[u8], proxy: &str, peer_id: &[u8; 20]) -> Vec<SocketAddr> {
-    let Some(torrent) = bencode::parse(torrent_bytes) else {
-        return Vec::new();
-    };
-    let Some(info) = torrent.get(b"info") else {
-        return Vec::new();
-    };
-    let info_hash = crate::torrent_file::info_hash(info);
-    announce_all(&info_hash, announce_urls(&torrent), proxy, peer_id)
+/// An announce through `proxy` under this session's peer id.
+pub struct Announce<'a> {
+    pub proxy: &'a str,
+    pub peer_id: &'a [u8; 20],
+    /// Which try this is for the same torrent. Each starts one tracker further
+    /// down the list, so a tracker that never answers cannot spend every budget.
+    pub turn: usize,
 }
 
-/// The same for a magnet link, from its `xt` info hash and `tr` trackers.
-pub fn magnet_peers(magnet: &str, proxy: &str, peer_id: &[u8; 20]) -> Vec<SocketAddr> {
-    let Some(parsed) = crate::magnet::parse(magnet) else {
-        return Vec::new();
-    };
-    let Some(info_hash) = parsed.info_hash else {
-        return Vec::new();
-    };
-    announce_all(&info_hash, parsed.trackers, proxy, peer_id)
-}
+impl Announce<'_> {
+    /// The peers the `.torrent`'s trackers return, IPv4 and IPv6, each once.
+    pub fn of_torrent(&self, torrent_bytes: &[u8]) -> Vec<SocketAddr> {
+        let Some(torrent) = bencode::parse(torrent_bytes) else {
+            return Vec::new();
+        };
+        let Some(info) = torrent.get(b"info") else {
+            return Vec::new();
+        };
+        let info_hash = crate::torrent_file::info_hash(info);
+        self.to_trackers(&info_hash, announce_urls(&torrent))
+    }
 
-fn announce_all(
-    info_hash: &[u8; 20],
-    trackers: Vec<String>,
-    proxy: &str,
-    peer_id: &[u8; 20],
-) -> Vec<SocketAddr> {
-    let mut out = Vec::new();
-    let mut seen = std::collections::HashSet::new();
-    let started = Instant::now();
-    let http = trackers
-        .into_iter()
-        .filter(|url| url.starts_with("http://") || url.starts_with("https://"));
-    for url in http.take(MAX_TRACKERS) {
-        if started.elapsed() >= BUDGET {
-            break;
-        }
-        for addr in announce_once(&url, info_hash, proxy, peer_id) {
-            if seen.insert(addr) {
-                out.push(addr);
+    /// The same for a magnet link, from its `xt` info hash and `tr` trackers.
+    pub fn of_magnet(&self, magnet: &str) -> Vec<SocketAddr> {
+        let Some(parsed) = crate::magnet::parse(magnet) else {
+            return Vec::new();
+        };
+        let Some(info_hash) = parsed.info_hash else {
+            return Vec::new();
+        };
+        self.to_trackers(&info_hash, parsed.trackers)
+    }
+
+    fn to_trackers(&self, info_hash: &[u8; 20], trackers: Vec<String>) -> Vec<SocketAddr> {
+        let mut out = Vec::new();
+        let mut seen = HashSet::new();
+        let started = Instant::now();
+        for url in self.in_turn(over_tcp(trackers)).iter().take(MAX_TRACKERS) {
+            if started.elapsed() >= BUDGET || out.len() >= ENOUGH_PEERS {
+                break;
             }
+            let fresh = self
+                .once(url, info_hash)
+                .into_iter()
+                .filter(|addr| seen.insert(*addr));
+            out.extend(fresh);
+        }
+        out
+    }
+
+    fn in_turn(&self, mut trackers: Vec<String>) -> Vec<String> {
+        let count = trackers.len();
+        if count > 0 {
+            trackers.rotate_left(self.turn % count);
+        }
+        trackers
+    }
+
+    fn once(&self, base: &str, info_hash: &[u8; 20]) -> Vec<SocketAddr> {
+        let q = format!(
+            "info_hash={}&peer_id={}&port=6881&uploaded=0&downloaded=0&left=1&numwant=200&compact=1&supportcrypto=1&event=started",
+            urlencode(info_hash),
+            urlencode(self.peer_id),
+        );
+        let sep = if base.contains('?') { '&' } else { '?' };
+        let url = format!("{base}{sep}{q}");
+
+        let fetch = kroma::http::Fetch::new()
+            .purpose("peers-announce")
+            .max_time(CALL_SECS)
+            .socks5(self.proxy);
+        match fetch.get(&url).and_then(|r| r.ensure_ok()) {
+            Ok(resp) => parse_peers(&resp.body),
+            Err(_) => Vec::new(),
         }
     }
-    out
 }
 
-fn announce_once(
-    base: &str,
-    info_hash: &[u8; 20],
-    proxy: &str,
-    peer_id: &[u8; 20],
-) -> Vec<SocketAddr> {
-    let q = format!(
-        "info_hash={}&peer_id={}&port=6881&uploaded=0&downloaded=0&left=1&numwant=200&compact=1&supportcrypto=1&event=started",
-        urlencode(info_hash),
-        urlencode(peer_id),
-    );
-    let sep = if base.contains('?') { '&' } else { '?' };
-    let url = format!("{base}{sep}{q}");
+/// Whether a magnet names a tracker an announce can ask, over HTTP or as the
+/// HTTP twin of a UDP one. A link that is not a v1 magnet is not judged here.
+pub fn names_a_tracker(magnet: &str) -> bool {
+    crate::magnet::parse(magnet).is_none_or(|parsed| !over_tcp(parsed.trackers).is_empty())
+}
 
-    let fetch = kroma::http::Fetch::new()
-        .purpose("peers-announce")
-        .max_time(CALL_SECS)
-        .socks5(proxy);
-    match fetch.get(&url).and_then(|r| r.ensure_ok()) {
-        Ok(resp) => parse_peers(&resp.body),
-        Err(_) => Vec::new(),
-    }
+fn over_tcp(trackers: Vec<String>) -> Vec<String> {
+    let (http, other): (Vec<String>, Vec<String>) =
+        trackers.into_iter().partition(|url| is_http(url));
+    let twins = other.iter().filter_map(|url| http_twin(url));
+    let mut seen = HashSet::new();
+    http.into_iter()
+        .chain(twins)
+        .filter(|url| seen.insert(url.clone()))
+        .collect()
+}
+
+fn is_http(url: &str) -> bool {
+    url.starts_with("http://") || url.starts_with("https://")
+}
+
+fn http_twin(url: &str) -> Option<String> {
+    let authority = url.strip_prefix("udp://")?.split(['/', '?', '#']).next()?;
+    (!authority.is_empty()).then(|| format!("http://{authority}/announce"))
 }
 
 fn urlencode(bytes: &[u8]) -> String {

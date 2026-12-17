@@ -1,5 +1,5 @@
 use super::*;
-use crate::test_support::socks5_serving;
+use crate::test_support::{Asked, socks5_serving};
 
 const PEER_ID: &[u8; 20] = b"-KR0001-abcdefghijkl";
 const HASH: &str = "0123456789abcdef0123456789abcdef01234567";
@@ -10,6 +10,14 @@ fn two_peers() -> Vec<u8> {
     v.extend_from_slice(&[198, 51, 100, 1, 0x1a, 0xe1, 198, 51, 100, 2, 0x1a, 0xe2]);
     v.push(b'e');
     v
+}
+
+fn through(proxy: &str) -> Announce<'_> {
+    Announce {
+        proxy,
+        peer_id: PEER_ID,
+        turn: 0,
+    }
 }
 
 fn magnet(trackers: &[&str]) -> String {
@@ -26,11 +34,8 @@ fn magnet(trackers: &[&str]) -> String {
 fn a_magnet_is_announced_through_the_proxy_which_resolves_the_tracker_name() {
     let (proxy, asked) = socks5_serving(two_peers());
 
-    let peers = magnet_peers(
-        &magnet(&["http%3A%2F%2Ftracker.invalid%3A6969%2Fannounce"]),
-        &proxy,
-        PEER_ID,
-    );
+    let peers =
+        through(&proxy).of_magnet(&magnet(&["http%3A%2F%2Ftracker.invalid%3A6969%2Fannounce"]));
 
     let seen = asked.try_recv().unwrap();
     assert_eq!(
@@ -48,29 +53,97 @@ fn a_magnet_is_announced_through_the_proxy_which_resolves_the_tracker_name() {
 
 #[test]
 #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
-fn udp_trackers_are_skipped_and_at_most_four_http_trackers_are_asked() {
-    let (proxy, asked) = socks5_serving(two_peers());
+fn a_udp_tracker_is_asked_over_http_on_its_own_host_and_port_after_the_http_ones() {
+    let (proxy, asked) = socks5_serving(b"d5:peers0:e".to_vec());
     let trackers = [
-        "udp://open.invalid:1337/announce",
+        "udp%3A%2F%2Fopen.invalid%3A1337%2Fannounce",
         "http://t1.invalid/announce",
-        "http://t2.invalid/announce",
-        "http://t3.invalid/announce",
-        "http://t4.invalid/announce",
-        "http://t5.invalid/announce",
+        "udp://bare.invalid:6969",
     ];
 
-    magnet_peers(&magnet(&trackers), &proxy, PEER_ID);
+    through(&proxy).of_magnet(&magnet(&trackers));
 
-    let targets: Vec<String> = asked.try_iter().map(|a| a.target).collect();
+    let asked: Vec<Asked> = asked.try_iter().collect();
+    let targets: Vec<&str> = asked.iter().map(|a| a.target.as_str()).collect();
     assert_eq!(
         targets,
-        [
-            "t1.invalid:80",
-            "t2.invalid:80",
-            "t3.invalid:80",
-            "t4.invalid:80"
-        ]
+        ["t1.invalid:80", "open.invalid:1337", "bare.invalid:6969"]
     );
+    assert!(asked[2].request.starts_with("GET /announce?info_hash="));
+}
+
+#[test]
+#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+fn a_tracker_listed_both_ways_is_asked_once() {
+    let (proxy, asked) = socks5_serving(b"d5:peers0:e".to_vec());
+    let trackers = [
+        "http://same.invalid:6969/announce",
+        "udp://same.invalid:6969/announce",
+    ];
+
+    through(&proxy).of_magnet(&magnet(&trackers));
+
+    assert_eq!(asked.try_iter().count(), 1);
+}
+
+#[test]
+#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+fn at_most_eight_trackers_are_asked_in_one_turn() {
+    let (proxy, asked) = socks5_serving(b"d5:peers0:e".to_vec());
+    let trackers: Vec<String> = (1..=10)
+        .map(|n| format!("http://t{n}.invalid/announce"))
+        .collect();
+    let trackers: Vec<&str> = trackers.iter().map(String::as_str).collect();
+
+    through(&proxy).of_magnet(&magnet(&trackers));
+
+    assert_eq!(asked.try_iter().count(), 8);
+}
+
+#[test]
+#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+fn each_turn_starts_one_tracker_further_down_the_list() {
+    let (proxy, asked) = socks5_serving(b"d5:peers0:e".to_vec());
+    let announce = Announce {
+        turn: 4,
+        ..through(&proxy)
+    };
+
+    announce.of_magnet(&magnet(&[
+        "http://t1.invalid/a",
+        "http://t2.invalid/a",
+        "udp://t3.invalid:1/a",
+    ]));
+
+    let targets: Vec<String> = asked.try_iter().map(|a| a.target).collect();
+    assert_eq!(targets, ["t2.invalid:80", "t3.invalid:1", "t1.invalid:80"]);
+}
+
+#[test]
+#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+fn once_a_tracker_returns_enough_peers_no_other_is_asked() {
+    let mut answer = format!("d5:peers{}:", 6 * 60).into_bytes();
+    for n in 0..60_u8 {
+        answer.extend_from_slice(&[198, 51, 100, n, 0x1a, 0xe1]);
+    }
+    answer.push(b'e');
+    let (proxy, asked) = socks5_serving(answer);
+
+    let peers = through(&proxy).of_magnet(&magnet(&["http://t1.invalid/a", "http://t2.invalid/a"]));
+
+    assert_eq!(peers.len(), 60);
+    assert_eq!(asked.try_iter().count(), 1);
+}
+
+#[test]
+fn only_a_magnet_with_an_http_or_udp_tracker_names_one() {
+    assert!(names_a_tracker(&magnet(&[
+        "udp://open.invalid:1337/announce"
+    ])));
+    assert!(names_a_tracker(&magnet(&["https://t1.invalid/announce"])));
+    assert!(!names_a_tracker(&magnet(&["wss://t1.invalid"])));
+    assert!(!names_a_tracker(&magnet(&[])));
+    assert!(names_a_tracker("not a magnet"));
 }
 
 #[test]
@@ -78,11 +151,10 @@ fn udp_trackers_are_skipped_and_at_most_four_http_trackers_are_asked() {
 fn a_peer_two_trackers_return_is_handed_over_once() {
     let (proxy, _asked) = socks5_serving(two_peers());
 
-    let peers = magnet_peers(
-        &magnet(&["http://t1.invalid/announce", "http://t2.invalid/announce"]),
-        &proxy,
-        PEER_ID,
-    );
+    let peers = through(&proxy).of_magnet(&magnet(&[
+        "http://t1.invalid/announce",
+        "http://t2.invalid/announce",
+    ]));
 
     assert_eq!(peers.len(), 2);
 }
@@ -93,7 +165,7 @@ fn a_torrent_file_is_announced_under_the_hash_of_its_info_dict_keeping_the_track
     let (proxy, asked) = socks5_serving(two_peers());
     let torrent = b"d8:announce45:http://tracker.invalid/announce?passkey=abc124:infod3:foo3:baree";
 
-    let peers = tracker_peers(torrent, &proxy, PEER_ID);
+    let peers = through(&proxy).of_torrent(torrent);
 
     let seen = asked.try_recv().unwrap();
     assert_eq!(peers.len(), 2);
@@ -111,13 +183,9 @@ fn nothing_is_asked_without_a_v1_info_hash() {
         "ab".repeat(32)
     );
 
-    let from_v2 = magnet_peers(&v2_only, &proxy, PEER_ID);
-    let from_garbage = magnet_peers("not a magnet", &proxy, PEER_ID);
-    let from_no_info = tracker_peers(
-        b"d8:announce26:http://t1.invalid/announcee",
-        &proxy,
-        PEER_ID,
-    );
+    let from_v2 = through(&proxy).of_magnet(&v2_only);
+    let from_garbage = through(&proxy).of_magnet("not a magnet");
+    let from_no_info = through(&proxy).of_torrent(b"d8:announce26:http://t1.invalid/announcee");
 
     assert!(from_v2.is_empty() && from_garbage.is_empty() && from_no_info.is_empty());
     assert!(asked.try_recv().is_err());
@@ -125,11 +193,7 @@ fn nothing_is_asked_without_a_v1_info_hash() {
 
 #[test]
 fn a_tracker_behind_a_dead_proxy_yields_no_peers() {
-    let peers = magnet_peers(
-        &magnet(&["http://t1.invalid/announce"]),
-        "127.0.0.1:1",
-        PEER_ID,
-    );
+    let peers = through("127.0.0.1:1").of_magnet(&magnet(&["http://t1.invalid/announce"]));
 
     assert!(peers.is_empty());
 }

@@ -340,9 +340,19 @@ VPN is configured the engine runs with:
 
 Peers come from the module's own tracker announce, sent through the bridge with
 the proxy resolving the names, from magnet trackers too, under the session's own
-peer id (fresh at each start), plus peer exchange. A `.torrent` link goes
-through the tunnel unless its host is on the LAN, and is refused while the VPN is
-configured but down. The trade-off is fewer peers until a network can carry UDP.
+peer id (fresh at each start), plus peer exchange. A UDP tracker is asked over
+HTTP on its own host and port, which most open trackers serve as well. A
+`.torrent` link goes through the tunnel unless its host is on the LAN, and is
+refused while the VPN is configured but down. The trade-off is fewer peers until
+a network can carry UDP.
+
+So a magnet can run out of peers before one hands over its metadata, which rqbit
+reports as `input address stream exhausted`. Its download then stays queued and
+is looked up again after 1, 2, 5, 10, 20 and 30 minutes, each try with a fresh
+announce that starts one tracker further down the list, and fails only after the
+seventh. A timed-out add is retried the same way with or without a VPN. Behind
+the VPN, a magnet that names no HTTP or UDP tracker is refused at once: nothing
+else could find it a peer.
 
 Local Service Discovery and UPnP port forwarding are off in every session, VPN
 or not.

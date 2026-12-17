@@ -95,7 +95,7 @@ fn a_magnet_rqbit_refused_says_what_rqbit_said_and_may_be_tried_again() {
     let stub = StubApi::serving(&[(
         ADD,
         400,
-        r#"{"human_readable":"no known way to resolve peers"}"#,
+        r#"{"human_readable":"error adding torrent: invalid magnet"}"#,
     )]);
     let client = client_over(&stub);
     let req = request(None);
@@ -104,10 +104,33 @@ fn a_magnet_rqbit_refused_says_what_rqbit_said_and_may_be_tried_again() {
     let again = client.add(&req).unwrap_err();
 
     assert!(
-        format!("{refused:#}").contains("no known way"),
+        format!("{refused:#}").contains("invalid magnet"),
         "{refused:#}"
     );
     assert!(again.is::<StillAdding>());
+}
+
+#[test]
+#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+fn a_magnet_whose_peers_ran_dry_is_looked_up_again_later_instead_of_failing() {
+    let stub = StubApi::serving(&[(
+        ADD,
+        400,
+        r#"{"human_readable":"error adding torrent: input address stream exhausted, no way to discover torrent metainfo"}"#,
+    )]);
+    let client = client_over(&stub);
+    let req = request(None);
+
+    let dry = answer_to_add(&*client, &req).unwrap_err();
+    let meanwhile = client.add(&req).unwrap_err();
+
+    assert!(dry.is::<crate::LookingAgain>(), "{dry:#}");
+    assert_eq!(
+        dry.to_string(),
+        "no peer had this torrent's metadata yet; looking again in 1 min (try 2 of 7)"
+    );
+    assert!(meanwhile.is::<StillAdding>());
+    assert_eq!(stub.seen(ADD).len(), 1);
 }
 
 #[test]
@@ -242,5 +265,68 @@ fn behind_a_network_a_magnet_is_handed_over_with_the_peers_of_our_own_announce()
             .contains("initial_peers=198.51.100.1%3A6881"),
         "{}",
         seen.path_and_query
+    );
+}
+
+#[test]
+#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+fn behind_a_network_a_magnet_no_tracker_answers_for_waits_without_being_handed_over() {
+    let stub = StubApi::serving(&[(ADD, 200, ADDED)]);
+    let client = sealed_over(&stub, "127.0.0.1:1".into());
+    let link = format!("{MAGNET}&tr=udp%3A%2F%2Ft1.invalid%3A6969");
+    let req = AddTorrentReq {
+        magnet_or_url: &link,
+        ..request(None)
+    };
+
+    let dry = client.add(&req).unwrap_err();
+
+    assert!(dry.is::<crate::LookingAgain>(), "{dry:#}");
+    assert!(
+        dry.to_string()
+            .starts_with("no peer reached through the VPN had this torrent's metadata yet"),
+        "{dry}"
+    );
+    assert!(stub.seen(ADD).is_empty());
+}
+
+#[test]
+#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+fn behind_a_network_a_magnet_that_names_no_tracker_is_refused_at_once() {
+    let stub = StubApi::serving(&[(ADD, 200, ADDED)]);
+    let client = sealed_over(&stub, "127.0.0.1:1".into());
+
+    let added = client.add(&request(None)).unwrap_err();
+    let listed = client.list_files(MAGNET, None).unwrap_err();
+
+    assert!(
+        format!("{added:#}").contains("names no HTTP or UDP tracker"),
+        "{added:#}"
+    );
+    assert!(
+        format!("{listed:#}").contains("names no HTTP or UDP tracker"),
+        "{listed:#}"
+    );
+    assert!(stub.seen(ADD).is_empty());
+}
+
+#[test]
+#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+fn behind_a_network_a_listing_whose_peers_ran_dry_says_the_magnet_can_still_be_added() {
+    let (proxy, _asked) = socks5_serving(peers_answer());
+    let stub = StubApi::serving(&[(
+        ADD,
+        400,
+        r#"{"human_readable":"error adding torrent: input address stream exhausted, no way to discover torrent metainfo"}"#,
+    )]);
+    let link = format!("{MAGNET}&tr=http%3A%2F%2Ft1.invalid%2Fannounce");
+
+    let listed = sealed_over(&stub, proxy)
+        .list_files(&link, None)
+        .unwrap_err();
+
+    assert!(
+        format!("{listed:#}").contains("it can still be added"),
+        "{listed:#}"
     );
 }
