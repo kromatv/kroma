@@ -107,6 +107,7 @@ export function PlayerChrome({
               secondsLeft={resume.secondsLeft}
               total={resume.total}
               lift={lift}
+              stageHeight={height}
               onResume={resume.dismiss}
               onStartOver={() => {
                 resume.dismiss();

@@ -14,6 +14,7 @@ import {
   panelGeometry,
   px,
   ROW_GAP,
+  shortStage,
   TRANSPORT_GAP,
   VOLUME_RAIL,
 } from './metrics';
@@ -227,5 +228,27 @@ describe('px', () => {
   it('rounds, so two circles of the same size are the same size', () => {
     expect(px(0.78, 56)).toBe(44);
     expect(px(1, 56)).toBe(56);
+  });
+});
+
+describe('shortStage', () => {
+  it('is a phone, upright with the picture inline or on its side', () => {
+    expect(shortStage(219, 1)).toBe(true);
+    expect(shortStage(390, 1)).toBe(true);
+  });
+
+  it('is never a tablet, a desktop window or a television', () => {
+    expect(shortStage(820, 1)).toBe(false);
+    expect(shortStage(900, 0.8)).toBe(false);
+    expect(shortStage(1080, 1)).toBe(false);
+  });
+
+  it('measures the stage in the chrome scale', () => {
+    expect(shortStage(500, 1)).toBe(true);
+    expect(shortStage(500, 0.78)).toBe(false);
+  });
+
+  it('keeps the full card on a stage it has not measured yet', () => {
+    expect(shortStage(0, 1)).toBe(false);
   });
 });

@@ -1,8 +1,10 @@
 import { Animated } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { RESUME_WINDOW } from '#ui/components/organisms/player/hooks/use-resume-notice.hook';
-import { GUTTER, scaler } from '#ui/components/organisms/player/lib/metrics';
+import { GUTTER, scaler, shortStage } from '#ui/components/organisms/player/lib/metrics';
 import { CountdownCard } from '#ui/components/organisms/player/parts/countdown-card';
+import { styles } from '#ui/core';
+import { useStyles } from '#ui/core/styles';
 import { formatTimecode } from '#ui/lib/language/intl';
 import { useFadeRise } from '#ui/lib/motion/use-fade-rise.hook';
 import { useT } from '#ui/services/i18n';
@@ -28,6 +30,9 @@ export interface ResumePromptProps {
   scale?: number;
   /** How high it sits above the bottom edge, in real pixels (already scaled). */
   lift: number;
+  /** The height of the stage it is drawn over, in real pixels. A short stage
+   *  gets the compact card, without the picture. Default 0, unmeasured: the full card. */
+  stageHeight?: number;
   /** Keeps playing from `at` and puts the prompt away. */
   onResume: () => void;
   onStartOver: () => void;
@@ -45,10 +50,12 @@ export function ResumePrompt({
   onHold,
   scale = 1,
   lift,
+  stageHeight = 0,
   onResume,
   onStartOver,
 }: Readonly<ResumePromptProps>) {
   const t = useT();
+  const s = useStyles(sDefinition);
   const px = scaler(scale);
   const fade = useFadeRise(shown);
   if (!fade.mounted) {
@@ -65,7 +72,7 @@ export function ResumePrompt({
       z={30}
       pointerEvents={shown ? 'box-none' : 'none'}
     >
-      <Animated.View style={fade.style}>
+      <Animated.View style={[s.fit, fade.style]}>
         <CountdownCard
           art={art}
           eyebrow={t('player.resumedAt', { time: formatTimecode(at) })}
@@ -75,6 +82,7 @@ export function ResumePrompt({
           scale={scale}
           announce
           active={shown}
+          compact={shortStage(stageHeight, scale)}
           secondary={{
             label: t('player.restart'),
             icon: 'rotate-clockwise-2',
@@ -91,3 +99,5 @@ export function ResumePrompt({
     </Box>
   );
 }
+
+const sDefinition = styles({ fit: { maxW: '100%' } });

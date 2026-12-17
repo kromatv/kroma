@@ -29,3 +29,12 @@ describe('a pointer-driven scroller in the browser', () => {
     expect(await bleeds()).toBe(true);
   });
 });
+
+describe('who drives a page in the browser', () => {
+  it('is left to the pointer events of the page', async () => {
+    vi.resetModules();
+    const { fingersDrive } = await import('./input-kind');
+
+    expect(fingersDrive()).toBe(false);
+  });
+});
