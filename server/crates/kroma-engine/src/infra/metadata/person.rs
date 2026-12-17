@@ -11,7 +11,7 @@
 //! back to English rather than reading as "we know nothing about this person".
 
 use std::cmp::Reverse;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
 use serde::Deserialize;
@@ -19,6 +19,8 @@ use serde::Deserialize;
 use kroma_domain::PersonDetail;
 
 use super::client::{api, tmdb_json, IMG};
+
+mod listing;
 
 /// A single TMDB credit for the filmography fallback.
 #[derive(Debug, Clone, serde::Serialize)]
@@ -91,8 +93,10 @@ pub fn detail(
 }
 
 /// The person's combined movie + TV credits from TMDB, newest first, with a
-/// credit the person appears in twice (cast and crew) kept once as cast.
-/// Returns an empty vec when the person or provider is unavailable.
+/// credit the person appears in twice (cast and crew) kept once as cast, a
+/// title they held several jobs on kept once under the most notable one, and
+/// no thank-you credit. Returns an empty vec when the person or provider is
+/// unavailable.
 ///
 /// Blocking: shells out to `curl` twice on a cache miss. Call it from a blocking
 /// context, never straight off the async runtime.
@@ -139,24 +143,7 @@ fn resolve_credits(
     ) else {
         return Vec::new();
     };
-    let cast = raw.cast.iter().map(|c| (c, "cast"));
-    let crew = raw.crew.iter().map(|c| (c, "crew"));
-    let mut seen: HashSet<(u64, &str)> = HashSet::new();
-    let mut credits: Vec<TmdbCredit> = Vec::new();
-    for (c, role) in cast.chain(crew) {
-        if c.media_type != "movie" && c.media_type != "tv" {
-            continue;
-        }
-        if role == "cast" && c.media_type == "tv" && is_appearance(c.character.as_deref()) {
-            continue;
-        }
-        if !seen.insert((c.id, c.media_type.as_str())) {
-            continue;
-        }
-        credits.push(credit_from(c, role));
-    }
-    credits.sort_by_key(listing_order);
-    credits
+    listing::merged(&raw)
 }
 
 fn listing_order(credit: &TmdbCredit) -> (bool, Reverse<Option<u32>>) {
