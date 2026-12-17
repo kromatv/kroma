@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // arguments each call was made with.
 const fs = vi.hoisted(() => ({
   documentDirectory: 'file:///docs/',
+  getInfoAsync: vi.fn(async (_uri: string): Promise<{ exists: boolean }> => ({ exists: true })),
   makeDirectoryAsync: vi.fn(async (_uri: string, _opts?: unknown) => undefined),
   readAsStringAsync: vi.fn(async (_uri: string) => '[]'),
   writeAsStringAsync: vi.fn(async (_uri: string, _contents: string) => undefined),
@@ -19,6 +20,7 @@ vi.mock('expo-file-system/legacy', () => fs);
 
 const {
   DIR,
+  currentPath,
   deleteEntryFiles,
   ensureDir,
   mediaPath,
@@ -29,11 +31,13 @@ const {
   writeWanted,
 } = await import('./store');
 
+const OLD = 'file:///var/mobile/Containers/Data/Application/OLD/Documents/kroma-downloads/';
+
 // The shape sweepOrphans reads: a media file plus whatever sidecars it owns.
-const entry = (id: string, extras: { subs?: string[]; sprite?: string } = {}) =>
+const entry = (id: string, extras: { subs?: string[]; sprite?: string } = {}, root = DIR) =>
   ({
     itemId: id,
-    fileUri: `${DIR}${id}.mp4`,
+    fileUri: `${root}${id}.mp4`,
     ...(extras.subs
       ? { subs: extras.subs.map((p, i) => ({ index: i, language: null, path: p })) }
       : null),
@@ -61,10 +65,48 @@ describe('mediaPath', () => {
   });
 });
 
+describe('currentPath', () => {
+  it('finds a file an earlier build stored under the folder iOS has since moved', () => {
+    expect(currentPath(`${OLD}abc.mp4`)).toBe(`${DIR}abc.mp4`);
+  });
+});
+
 describe('readIndex', () => {
   it('parses the manifest', async () => {
-    fs.readAsStringAsync.mockResolvedValueOnce(JSON.stringify([{ itemId: 'a' }]));
-    await expect(readIndex()).resolves.toEqual([{ itemId: 'a' }]);
+    fs.readAsStringAsync.mockResolvedValueOnce(JSON.stringify([entry('a')]));
+    await expect(readIndex()).resolves.toEqual([entry('a')]);
+  });
+
+  it('reads every path an earlier build stored under this launch’s folder', async () => {
+    const stored = {
+      itemId: 'a',
+      fileUri: `${OLD}a.mp4`,
+      subs: [{ index: 0, language: 'fre', path: `${OLD}a.e0.vtt` }],
+      storyboard: { manifest: {}, spritePath: `${OLD}a.sb.img` },
+    };
+    fs.readAsStringAsync.mockResolvedValueOnce(JSON.stringify([stored]));
+
+    const [read] = await readIndex();
+
+    expect(read?.fileUri).toBe(`${DIR}a.mp4`);
+    expect(read?.subs?.map((sub) => sub.path)).toEqual([`${DIR}a.e0.vtt`]);
+    expect(read?.storyboard?.spritePath).toBe(`${DIR}a.sb.img`);
+  });
+
+  it('leaves out a download whose media file is gone', async () => {
+    fs.readAsStringAsync.mockResolvedValueOnce(JSON.stringify([entry('gone'), entry('kept')]));
+    fs.getInfoAsync.mockResolvedValueOnce({ exists: false });
+
+    const read = await readIndex();
+
+    expect(read.map((e) => e.itemId)).toEqual(['kept']);
+  });
+
+  it('keeps a download whose file it could not look at', async () => {
+    fs.readAsStringAsync.mockResolvedValueOnce(JSON.stringify([entry('a')]));
+    fs.getInfoAsync.mockRejectedValueOnce(new Error('EACCES'));
+
+    await expect(readIndex()).resolves.toEqual([entry('a')]);
   });
 
   it('reads as empty when the manifest is missing or corrupt', async () => {
@@ -139,6 +181,14 @@ describe('sweepOrphans', () => {
     fs.readDirectoryAsync.mockResolvedValueOnce(['live.mp4', 'live.mp4.tmp', 'dead.mp4']);
     await sweepOrphans([], [`${DIR}live.mp4`]);
     expect(deleted()).toEqual([`${DIR}dead.mp4`]);
+  });
+
+  it('spares the files of a download an earlier build stored under iOS’s old folder', async () => {
+    fs.readDirectoryAsync.mockResolvedValueOnce(['a.mp4', 'a.e0.vtt', 'live.mp4', 'stray.bin']);
+
+    await sweepOrphans([entry('a', { subs: [`${OLD}a.e0.vtt`] }, OLD)], [`${OLD}live.mp4`]);
+
+    expect(deleted()).toEqual([`${DIR}stray.bin`]);
   });
 
   it('does nothing when the directory cannot be read', async () => {

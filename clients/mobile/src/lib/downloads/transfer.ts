@@ -14,9 +14,10 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { z } from 'zod';
 import { canRawDownload, downloadCopyCodecs, mobileVideoCodecs } from '#mobile/player/caps';
 import { withKeptAudio } from './audio-choice';
+import { isCutShort } from './cut-short';
 import { preparedDownload, type SettledDownload } from './prepared';
 import { fetchSidecars } from './sidecars';
-import { type DownloadEntry, ensureDir, mediaPath } from './store';
+import { currentPath, type DownloadEntry, ensureDir, mediaPath } from './store';
 import {
   CANCELLED,
   type TransferHandle,
@@ -84,9 +85,9 @@ function buildMeta(order: TransferOrder): TransferMeta {
 }
 
 /** Null when the task was not created by this code, or predates this format. */
-export function transferMetaOf(task: DownloadTask): TransferMeta | null {
+export function transferMetaOf(task: Pick<DownloadTask, 'metadata'>): TransferMeta | null {
   const meta = TransferMeta.safeParse(task.metadata);
-  return meta.success ? meta.data : null;
+  return meta.success ? { ...meta.data, fileUri: currentPath(meta.data.fileUri) } : null;
 }
 
 // A streamed remux is a live ffmpeg stream that can never resume mid-byte; iOS
@@ -197,6 +198,9 @@ async function finalizeTransfer(client: KromaClient, meta: TransferMeta): Promis
   const info = await FileSystem.getInfoAsync(fileUri);
   const size = info.exists && 'size' in info ? (info.size ?? 0) : 0;
   assertWhole(meta, size);
+  if (!meta.raw && (await isCutShort(fileUri, size))) {
+    throw new Error(`unfinished: ${size} bytes`);
+  }
 
   const { subs, storyboard } = await fetchSidecars(client, item);
   return {
