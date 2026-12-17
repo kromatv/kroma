@@ -17,6 +17,7 @@ const held = vi.hoisted((): Held => ({
   modules: vi.fn(() => []),
 }));
 const list = vi.hoisted(() => ({ inList: false, toggle: vi.fn() }));
+const router = vi.hoisted(() => ({ dismissTo: vi.fn() }));
 
 vi.mock('@gorhom/bottom-sheet', async () => {
   const { useImperativeHandle, useState } = await import('react');
@@ -38,6 +39,7 @@ vi.mock('#mobile/components/ui', () => ({
   SheetTitle: ({ children }: Readonly<{ children: ReactNode }>) => children,
   sheetChrome: () => ({}),
 }));
+vi.mock('expo-router', () => ({ useRouter: () => router }));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/reaction.hook', () => ({ useReaction: () => held.rating }));
 vi.mock('#mobile/lib/my-list.hook', () => ({ useMyList: () => list }));
@@ -51,7 +53,7 @@ vi.mock('@kromatv/ui', () => ({ useCast: () => ({ playOn: vi.fn() }) }));
 
 const { DetailActions } = await import('./detail-actions.component');
 
-function title(kind: 'movie' | 'episode'): MediaItem {
+function title(kind: 'movie' | 'episode', showId: string | null = null): MediaItem {
   return MediaItem.parse({
     id: 'itm_1',
     title: 'Dune',
@@ -61,7 +63,7 @@ function title(kind: 'movie' | 'episode'): MediaItem {
     video: null,
     addedAt: '2026-01-01T00:00:00Z',
     metadata: null,
-    showId: null,
+    showId,
     showTitle: null,
     season: null,
     episode: null,
@@ -114,6 +116,7 @@ beforeEach(() => {
   held.modules.mockReset().mockReturnValue([]);
   list.inList = false;
   list.toggle.mockClear();
+  router.dismissTo.mockClear();
 });
 
 afterEach(cleanup);
@@ -181,6 +184,33 @@ describe('the rounds under a title', () => {
       'trailer.watch',
       'content.more',
     ]);
+  });
+});
+
+describe('the rounds under an episode', () => {
+  it('lead back to its series between My List and More', () => {
+    actions(title('episode', 'show_1'), { on: false, toggle: vi.fn() });
+
+    const names = screen.getAllByText(/^(nav\.myList|content\.openShow|content\.more)$/);
+    expect(names.map((name) => name.textContent)).toEqual([
+      'nav.myList',
+      'content.openShow',
+      'content.more',
+    ]);
+  });
+
+  it('open the series of the episode', () => {
+    actions(title('episode', 'show_1'), { on: false, toggle: vi.fn() });
+
+    fireEvent.click(button('content.openShow'));
+
+    expect(router.dismissTo).toHaveBeenCalledWith('/show/show_1');
+  });
+
+  it('offer no series to a film', () => {
+    actions(title('movie'), { on: false, toggle: vi.fn() });
+
+    expect(screen.queryByRole('button', { name: 'content.openShow' })).toBeNull();
   });
 });
 

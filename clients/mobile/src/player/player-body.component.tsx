@@ -3,7 +3,7 @@ import { audioTracksOf, langCode, preferredAudioIndex } from '@kromatv/core';
 import { useHeldSeek } from '@kromatv/core/react';
 import { useCast } from '@kromatv/ui';
 import { useQuery } from '@tanstack/react-query';
-import { usePreventRemove, useRouter } from 'expo-router';
+import { type Href, usePreventRemove, useRouter } from 'expo-router';
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { CastPanel } from '#mobile/components/cast/cast-panel.component';
@@ -164,6 +164,11 @@ export function PlayerBody({
     engine.shutdown();
     goBack(router);
   };
+  const leaveFor = (href: Href) => {
+    navigatedRef.current = true;
+    engine.shutdown();
+    router.dismissTo(href);
+  };
   const playRelated = (related: MediaItem) => {
     navigatedRef.current = true;
     engine.shutdown();
@@ -217,6 +222,8 @@ export function PlayerBody({
           onOpenSheet={setSheet}
           onPip={() => video.current?.startPip()}
           onPlay={playRelated}
+          online={!localUri}
+          onLeave={leaveFor}
         />
       }
       video={

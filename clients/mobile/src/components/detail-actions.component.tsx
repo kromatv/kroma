@@ -3,45 +3,19 @@ import type { MediaItem } from '@kromatv/client/media';
 import { useCast } from '@kromatv/ui';
 import { Box, Button, type IconName, styles, useStyles } from '@kromatv/ui/kit';
 import { useRef } from 'react';
-import { Alert } from 'react-native';
 import { CastSheet } from '#mobile/components/cast/cast-sheet.component';
 import { MoreActions, type MoreEntry } from '#mobile/components/more-actions.component';
-import { MyListRound, RateRound, RoundRow } from '#mobile/components/secondary-actions.component';
+import {
+  MyListRound,
+  RateRound,
+  RoundRow,
+  SeriesRound,
+} from '#mobile/components/secondary-actions.component';
 import { TrailerButton } from '#mobile/components/trailer-button.component';
-import { type DownloadState, useDownloads } from '#mobile/lib/downloads';
+import { useDownloadAction } from '#mobile/components/download-action.hook';
 import { useT } from '#mobile/lib/i18n';
 import { useModuleEntries } from '#mobile/lib/module-entries.hook';
 import { radius, spacing } from '#mobile/lib/theme';
-
-function downloadBarLabel(state: DownloadState, t: ReturnType<typeof useT>): string {
-  if (state.status === 'done') {
-    return t('offline.downloaded');
-  }
-  if (state.status === 'downloading') {
-    return state.progress >= 0
-      ? t('offline.downloading', { percent: Math.round(state.progress * 100) })
-      : t('offline.downloading', { percent: '' }).replace('%', '').trim();
-  }
-  if (state.status === 'paused') {
-    return state.progress >= 0
-      ? `${t('offline.paused')} · ${Math.round(state.progress * 100)}%`
-      : t('offline.paused');
-  }
-  if (state.status === 'queued') {
-    return t('offline.queued');
-  }
-  return t('offline.download');
-}
-
-function downloadIcon(state: DownloadState): IconName {
-  if (state.status === 'done') {
-    return 'check';
-  }
-  if (state.status === 'paused') {
-    return 'player-pause-filled';
-  }
-  return 'download';
-}
 
 function DetailActionButton({
   primary = false,
@@ -133,9 +107,7 @@ export function DetailActions({
 }>) {
   const s = useStyles(sDefinition);
 
-  const t = useT();
-  const downloads = useDownloads();
-  const state = downloads.stateFor(item.id);
+  const download = useDownloadAction(item);
   const title = item.metadata?.title ?? item.title;
   // Always offered: a cast button that appears only when a receiver happens to be
   // awake is one nobody learns exists. With no TV the picker says so.
@@ -145,41 +117,14 @@ export function DetailActions({
     <Box style={s.actions}>
       <DetailActionButton primary icon="player-play-filled" label={playLabel} onPress={onPlay} />
       <DetailActionButton
-        icon={downloadIcon(state)}
-        label={downloadBarLabel(state, t)}
-        progress={state.status === 'downloading' || state.status === 'paused' ? state.progress : 0}
-        onPress={() => {
-          if (state.status === 'none') {
-            downloads.start(item);
-          } else if (state.status === 'queued') {
-            downloads.cancel(item.id);
-          } else if (state.status === 'downloading') {
-            Alert.alert(title, undefined, [
-              { text: t('offline.pause'), onPress: () => downloads.pause(item.id) },
-              {
-                text: t('offline.cancelDownload'),
-                style: 'destructive',
-                onPress: () => downloads.cancel(item.id),
-              },
-              { text: t('common.back'), style: 'cancel' },
-            ]);
-          } else if (state.status === 'paused') {
-            Alert.alert(title, undefined, [
-              { text: t('offline.resume'), onPress: () => downloads.resume(item.id) },
-              {
-                text: t('offline.cancelDownload'),
-                style: 'destructive',
-                onPress: () => downloads.cancel(item.id),
-              },
-              { text: t('common.back'), style: 'cancel' },
-            ]);
-          } else if (state.status === 'done') {
-            void downloads.remove(item.id);
-          }
-        }}
+        icon={download.icon}
+        label={download.label}
+        progress={download.progress}
+        onPress={download.onPress}
       />
       <RoundRow>
         <MyListRound id={item.id} />
+        <SeriesRound showId={item.showId} />
         {item.kind === 'episode' ? null : <RateRound id={item.id} />}
         <TrailerButton
           shape="round"

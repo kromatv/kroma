@@ -39,7 +39,6 @@
         "clients/mobile/src/components/cast/cast-mini-bar.component.tsx",
         "clients/mobile/src/components/cast/remote-artwork.component.tsx",
         "clients/mobile/src/components/catalogue-screen.component.tsx",
-        "clients/mobile/src/components/download-button.component.tsx",
         "clients/mobile/src/components/onboarding-screen.component.tsx",
         "clients/mobile/src/components/poster-grid.component.tsx",
         "clients/mobile/src/components/show-episodes.component.tsx",
