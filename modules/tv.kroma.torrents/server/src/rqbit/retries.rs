@@ -126,7 +126,12 @@ pub(super) fn settle(engine: &RqbitEngine, link: &str, answer: Result<String>) -
 }
 
 fn after_a_dry_try(engine: &RqbitEngine, link: &str) -> anyhow::Error {
-    let found = found_by(engine.is_sealed());
+    let sealed = engine.is_sealed();
+    let found = if sealed {
+        "no peer reached through the VPN"
+    } else {
+        "no peer"
+    };
     match engine.retries.ran_dry(link) {
         Next::After { wait, tries } => LookingAgain(format!(
             "{found} had this torrent's metadata yet; looking again in {} min (try {} of {})",
@@ -135,7 +140,7 @@ fn after_a_dry_try(engine: &RqbitEngine, link: &str) -> anyhow::Error {
             engine.retries.waits.len() + 1,
         ))
         .into(),
-        Next::GiveUp { tries } if engine.is_sealed() => anyhow::anyhow!(
+        Next::GiveUp { tries } if sealed => anyhow::anyhow!(
             "{found} had this torrent's metadata after {tries} tries. Behind the VPN only \
              trackers reached over TCP find peers, since DHT and UDP would show this server's \
              own address: add its .torrent file, or a magnet with an HTTP tracker"
@@ -143,14 +148,6 @@ fn after_a_dry_try(engine: &RqbitEngine, link: &str) -> anyhow::Error {
         Next::GiveUp { tries } => {
             anyhow::anyhow!("{found} had this torrent's metadata after {tries} tries")
         }
-    }
-}
-
-fn found_by(sealed: bool) -> &'static str {
-    if sealed {
-        "no peer reached through the VPN"
-    } else {
-        "no peer"
     }
 }
 
