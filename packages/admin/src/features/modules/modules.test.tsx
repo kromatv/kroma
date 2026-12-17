@@ -2,7 +2,7 @@
 
 import { ModuleId, type StoreBundleInspection } from '@kromatv/client/modules';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
+import { createInputTestHost, declared, windowWidth } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -202,6 +202,16 @@ describe('the catalog', () => {
 
     await waitFor(() => expect(api.updateModules).toHaveBeenCalledWith(['tv.kroma.vpn']));
     await waitFor(() => expect(refreshed).toHaveBeenCalled());
+  });
+
+  it('sets each module icon beside its name, on a padded card', async () => {
+    show();
+    await catalogShown();
+
+    const card = screen.getByRole('button', { name: 'Trailers' });
+
+    expect(declared(card, 'flexDirection')).toBe('row');
+    expect(declared(card, 'paddingTop')).toBe('16px');
   });
 
   it('opens a module page from its card', async () => {

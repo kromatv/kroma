@@ -840,7 +840,6 @@
         "packages/admin/src/features/modules/module-network.component.tsx",
         "packages/admin/src/features/modules/module-permissions-card.component.tsx",
         "packages/admin/src/features/modules/module-registry-rows.component.tsx",
-        "packages/admin/src/features/modules/module-store.component.tsx",
         "packages/admin/src/features/modules/module-updates.component.tsx",
         "packages/admin/src/features/network/network-connections.component.tsx",
         "packages/admin/src/features/network/network-flow-filters.component.tsx",

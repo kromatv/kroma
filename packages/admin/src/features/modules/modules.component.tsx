@@ -2,7 +2,7 @@ import type { StoreModule } from '@kromatv/client/modules';
 import type { MessageKey } from '@kromatv/i18n';
 import { Denied, useCap } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Row, Spacer, Text, useBreakpoint } from '@kromatv/ui/kit';
+import { Box, Row, Text, useBreakpoint } from '@kromatv/ui/kit';
 import { type ReactElement, useMemo, useState } from 'react';
 import { useAdminPlatform } from '#admin/shared/platform/admin-platform';
 import { TabBar } from '#admin/shared/console/choice-bar.component';
@@ -155,9 +155,10 @@ function ModulesTabs({ tab, onTab, counts, actions }: Readonly<ModulesTabsProps>
     return bar;
   }
   return (
-    <Row gap={12} align="center" grow={1}>
-      {bar}
-      <Spacer />
+    <Row gap={12} align="center" w="100%">
+      <Box flex minW={0} align="flex-start">
+        {bar}
+      </Box>
       <PageActions more={actions} />
     </Row>
   );
