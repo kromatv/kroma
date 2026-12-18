@@ -21,22 +21,34 @@ function namesUnder(folder: string): string[] {
   return [...new Set(names)];
 }
 
+function settled<T>(work: () => T): Promise<T> {
+  return new Promise((resolve) => {
+    resolve(work());
+  });
+}
+
+function move({ from, to }: { from: string; to: string }): void {
+  disk.files.set(to, held(from));
+  disk.files.delete(from);
+}
+
+function remove(path: string): void {
+  for (const file of [...disk.files.keys()].filter((name) => name.startsWith(path))) {
+    disk.files.delete(file);
+  }
+}
+
 /** A stand-in for `expo-file-system/legacy` over `disk`. */
 export const fakeFileSystem = {
   documentDirectory: 'file:///docs/',
-  makeDirectoryAsync: vi.fn(async () => undefined),
-  readAsStringAsync: vi.fn(async (path: string) => held(path)),
-  writeAsStringAsync: vi.fn(async (path: string, body: string) => {
-    disk.files.set(path, body);
-  }),
-  moveAsync: vi.fn(async ({ from, to }: { from: string; to: string }) => {
-    disk.files.set(to, held(from));
-    disk.files.delete(from);
-  }),
-  readDirectoryAsync: vi.fn(async (folder: string) => namesUnder(folder)),
-  deleteAsync: vi.fn(async (path: string) => {
-    for (const file of [...disk.files.keys()].filter((name) => name.startsWith(path))) {
-      disk.files.delete(file);
-    }
-  }),
+  makeDirectoryAsync: vi.fn(() => Promise.resolve()),
+  readAsStringAsync: vi.fn((path: string) => settled(() => held(path))),
+  writeAsStringAsync: vi.fn((path: string, body: string) =>
+    settled(() => {
+      disk.files.set(path, body);
+    }),
+  ),
+  moveAsync: vi.fn((paths: { from: string; to: string }) => settled(() => move(paths))),
+  readDirectoryAsync: vi.fn((folder: string) => settled(() => namesUnder(folder))),
+  deleteAsync: vi.fn((path: string) => settled(() => remove(path))),
 };
