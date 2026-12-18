@@ -10,7 +10,7 @@ enum ImageLoader {
     return URLSession(configuration: configuration)
   }()
 
-  static func load(_ nodes: [ImageNode<String>], within familySize: CGSize) async -> [String: CGImage] {
+  static func load(_ nodes: [ImageNode<String>], within familySize: CGSize, from cache: ImageCache) async -> [String: CGImage] {
     let scale = await MainActor.run { UIScreen.main.scale }
     let longest = max(familySize.width, familySize.height)
     let pixels = nodes.reduce(into: [String: Int]()) { sizes, node in
@@ -18,7 +18,7 @@ enum ImageLoader {
     }
     var images: [String: CGImage] = [:]
     for (source, size) in pixels {
-      images[source] = await image(source, maxPixels: size)
+      images[source] = await image(source, maxPixels: size, cache: cache)
     }
     return images
   }
@@ -28,8 +28,8 @@ enum ImageLoader {
     return Int((points * scale).rounded(.up))
   }
 
-  private static func image(_ source: String, maxPixels: Int) async -> CGImage? {
-    guard let imageSource = await imageSource(source) else {
+  private static func image(_ source: String, maxPixels: Int, cache: ImageCache) async -> CGImage? {
+    guard let imageSource = await imageSource(source, cache: cache) else {
       return nil
     }
     let options: [CFString: Any] = [
@@ -41,21 +41,21 @@ enum ImageLoader {
     return CGImageSourceCreateThumbnailAtIndex(imageSource, 0, options as CFDictionary)
   }
 
-  private static func imageSource(_ source: String) async -> CGImageSource? {
-    if let url = URL(string: source), url.scheme == "http" || url.scheme == "https" {
-      guard let data = try? await download(url) else {
+  private static func imageSource(_ source: String, cache: ImageCache) async -> CGImageSource? {
+    if WidgetPayloadImage.isWebURL(source), let url = URL(string: source) {
+      guard let data = try? await download(URLRequest(url: url)) else {
         return nil
       }
       return CGImageSourceCreateWithData(data as CFData, nil)
     }
-    guard let file = WidgetFiles.image(named: source) else {
+    guard let file = await cache.file(named: source) else {
       return nil
     }
     return CGImageSourceCreateWithURL(file as CFURL, nil)
   }
 
-  private static func download(_ url: URL) async throws -> Data {
-    let (data, response) = try await session.data(from: url)
+  static func download(_ request: URLRequest) async throws -> Data {
+    let (data, response) = try await session.data(for: request)
     guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
       throw URLError(.badServerResponse)
     }

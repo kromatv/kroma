@@ -6,7 +6,7 @@ import { withDangerousMod, withEntitlementsPlist, withXcodeProject } from 'expo/
 import { z } from 'zod';
 import { compileTemplates, type WidgetsPluginOptions } from './compile.ts';
 import {
-  appGroups,
+  appKeychainGroups,
   assetCatalogJson,
   extensionEntitlements,
   extensionInfoPlist,
@@ -16,9 +16,10 @@ import {
 } from './ios-sources.ts';
 
 const TARGET = 'KromaWidgetsExtension';
-const APP_GROUPS = 'com.apple.security.application-groups';
+const KEYCHAIN_GROUPS = 'keychain-access-groups';
 const TEMPLATES = 'widget-templates.json';
 const SWIFT_TARGETS = ['KromaWidgetsCore', 'KromaWidgetsUI'];
+const SHARED_SWIFT = ['SharedKeychain.swift', 'WidgetPayload.swift'];
 
 const BUILD_SETTINGS = {
   SDKROOT: 'iphoneos',
@@ -53,26 +54,33 @@ function isBuildConfiguration(value: unknown): value is z.infer<typeof BuildConf
   return BuildConfiguration.safeParse(value).success;
 }
 
-const withAppGroup: ConfigPlugin = (config) =>
+const withSharedKeychain: ConfigPlugin = (config) =>
   withEntitlementsPlist(config, (cfg) => {
-    cfg.modResults[APP_GROUPS] = appGroups(cfg.modResults[APP_GROUPS]);
+    cfg.modResults[KEYCHAIN_GROUPS] = appKeychainGroups(cfg.modResults[KEYCHAIN_GROUPS]);
     return cfg;
   });
 
-function swiftSourceFolders(projectRoot: string): string[] {
-  const manifest = createRequire(path.join(projectRoot, 'package.json')).resolve(
-    '@kromatv/widgets/package.json',
-  );
-  return SWIFT_TARGETS.map((target) =>
-    path.join(path.dirname(manifest), 'ios-extension', 'Sources', target),
+function packageRoot(projectRoot: string): string {
+  return path.dirname(
+    createRequire(path.join(projectRoot, 'package.json')).resolve('@kromatv/widgets/package.json'),
   );
 }
 
+function swiftSources(projectRoot: string): string[] {
+  const root = packageRoot(projectRoot);
+  const targets = SWIFT_TARGETS.flatMap((target) => {
+    const source = path.join(root, 'ios-extension', 'Sources', target);
+    return fs
+      .readdirSync(source)
+      .filter((name) => name.endsWith('.swift'))
+      .map((name) => path.join(source, name));
+  });
+  return [...targets, ...SHARED_SWIFT.map((name) => path.join(root, 'ios', name))];
+}
+
 function copySwiftSources(projectRoot: string, folder: string): void {
-  for (const source of swiftSourceFolders(projectRoot)) {
-    for (const file of fs.readdirSync(source).filter((name) => name.endsWith('.swift'))) {
-      fs.copyFileSync(path.join(source, file), path.join(folder, file));
-    }
+  for (const file of swiftSources(projectRoot)) {
+    fs.copyFileSync(file, path.join(folder, path.basename(file)));
   }
 }
 
@@ -194,8 +202,8 @@ const withExtensionTarget: ConfigPlugin = (config) =>
     return cfg;
   });
 
-/** Adds the WidgetKit extension that draws the app's widgets: the App Group on
- * the app, and a `KromaWidgetsExtension` target built from the templates the app's
- * widget entry compiles to and this package's Swift interpreter. */
+/** Adds the WidgetKit extension that draws the app's widgets: the keychain group
+ * the app shares with it, and a `KromaWidgetsExtension` target built from the
+ * templates the app's widget entry compiles to and this package's Swift interpreter. */
 export const withIosWidgets: ConfigPlugin<WidgetsPluginOptions> = (config, options) =>
-  withExtensionTarget(withExtensionFiles(withAppGroup(config), options));
+  withExtensionTarget(withExtensionFiles(withSharedKeychain(config), options));

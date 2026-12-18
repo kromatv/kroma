@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { kromaTokens } from '../src/compile/tokens.ts';
 import type { TemplateBundle, WidgetNode, WidgetTemplate } from '../src/template/schema.ts';
 import {
+  appKeychainGroups,
   extensionEntitlements,
   imageSetJson,
   extensionInfoPlist,
@@ -98,8 +99,10 @@ describe('extensionInfoPlist', () => {
 });
 
 describe('extensionEntitlements', () => {
-  it('entitles the extension to the app group the app writes to', () => {
-    expect(extensionEntitlements()).toContain('<array><string>group.tv.kroma</string></array>');
+  it('entitles the extension to the keychain group the app writes to', () => {
+    expect(extensionEntitlements()).toContain(
+      '<array><string>$(AppIdentifierPrefix)tv.kroma.widgets</string></array>',
+    );
   });
 });
 
@@ -109,5 +112,28 @@ describe('imageSetJson', () => {
       images: [{ filename: 'mark.png', idiom: 'universal' }],
       info: { author: 'xcode', version: 1 },
     });
+  });
+});
+
+describe('appKeychainGroups', () => {
+  it('adds the widget group after the groups the app already holds', () => {
+    expect(appKeychainGroups(['$(AppIdentifierPrefix)tv.kroma.app'])).toEqual([
+      '$(AppIdentifierPrefix)tv.kroma.app',
+      '$(AppIdentifierPrefix)tv.kroma.widgets',
+    ]);
+  });
+
+  it('starts with the app group when the app holds none', () => {
+    expect(appKeychainGroups(undefined)).toEqual([
+      '$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)',
+      '$(AppIdentifierPrefix)tv.kroma.widgets',
+    ]);
+  });
+
+  it('never leaves the widget group first', () => {
+    expect(appKeychainGroups(['$(AppIdentifierPrefix)tv.kroma.widgets'])).toEqual([
+      '$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)',
+      '$(AppIdentifierPrefix)tv.kroma.widgets',
+    ]);
   });
 });

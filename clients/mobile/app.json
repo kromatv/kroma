@@ -101,8 +101,7 @@
         "@kromatv/widgets/plugin",
         {
           "entry": "./widgets.ts",
-          "mark": "./assets/images/splash-icon.png",
-          "platforms": ["android"]
+          "mark": "./assets/images/splash-icon.png"
         }
       ]
     ],

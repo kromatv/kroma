@@ -14,14 +14,15 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { TemplateBundle } from '../src/template/schema.ts';
 import type { WidgetsPluginOptions } from './compile.ts';
-import { APP_GROUP } from './ios-sources.ts';
+import { KEYCHAIN_GROUP } from './ios-sources.ts';
 import { withIosWidgets } from './ios.ts';
 import { app, removeApps, widget } from './widget-app.fixture.ts';
 
 type Entitlements = Parameters<ReturnType<typeof iosMods>['entitlements']>[0]['modResults'];
 
 const TARGET = 'KromaWidgetsExtension';
-const GROUPS = 'com.apple.security.application-groups';
+const GROUPS = 'keychain-access-groups';
+const OWN_GROUP = '$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)';
 const FIXTURE = fileURLToPath(new URL('fixtures/app.pbxproj', import.meta.url));
 
 const Named = z.object({ name: z.string() });
@@ -145,6 +146,8 @@ describe('the iOS widgets Expo plugin', () => {
     await prebuild(root);
 
     expect(existsSync(extension(root, 'KromaProvider.swift'))).toBe(true);
+    expect(existsSync(extension(root, 'SharedKeychain.swift'))).toBe(true);
+    expect(existsSync(extension(root, 'WidgetPayload.swift'))).toBe(true);
     expect(read(root, 'KromaWidgetsBundle.swift')).toContain(
       '    NextUpWidget()\n    RecentWidget()',
     );
@@ -210,17 +213,20 @@ describe('the iOS widgets Expo plugin', () => {
     expect(readdirSync(extension(root))).not.toContain('Stale.swift');
   });
 
-  it('adds the App Group to the app and keeps the groups it had', async () => {
+  it('adds the widget keychain group after the groups the app had', async () => {
     const root = xcodeApp([widget('next-up', 'small')]);
 
     const own = await prebuild(root, undefined, {
-      entitlements: { [GROUPS]: ['group.other', APP_GROUP] },
+      entitlements: { [GROUPS]: ['$(AppIdentifierPrefix)tv.kroma.other', KEYCHAIN_GROUP] },
     });
     const none = await prebuild(root);
 
-    expect(own.entitlements[GROUPS]).toEqual(['group.other', APP_GROUP]);
-    expect(none.entitlements[GROUPS]).toEqual([APP_GROUP]);
-    expect(read(root, `${TARGET}.entitlements`)).toContain(`<string>${APP_GROUP}</string>`);
+    expect(own.entitlements[GROUPS]).toEqual([
+      '$(AppIdentifierPrefix)tv.kroma.other',
+      KEYCHAIN_GROUP,
+    ]);
+    expect(none.entitlements[GROUPS]).toEqual([OWN_GROUP, KEYCHAIN_GROUP]);
+    expect(read(root, `${TARGET}.entitlements`)).toContain(`<string>${KEYCHAIN_GROUP}</string>`);
   });
 
   it('adds the extension target under the app bundle id', async () => {
