@@ -27,12 +27,27 @@ const PLAYER_SCREEN = {
   },
 } satisfies Omit<ComponentProps<typeof Stack.Screen>, 'name'>;
 
-/** Everything behind the auth gate: tabs, detail pages, the players. */
-export default function AppLayout() {
+function AppStack() {
   const scope = useStyleScope();
   useThemeVersion();
   const upright = useUprightOrientation();
 
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: color('bg', activeTheme(scope.theme)) },
+        orientation: upright,
+      }}
+    >
+      <Stack.Screen name="player/[id]" {...PLAYER_SCREEN} />
+      <Stack.Screen name="trailer/[kind]/[tmdbId]" {...PLAYER_SCREEN} />
+    </Stack>
+  );
+}
+
+/** Everything behind the auth gate: tabs, detail pages, the players. */
+export default function AppLayout() {
   const { serverUrl, status } = useSession();
   const entry = appEntry({ status, keptReadsReady: useKeptReadsReady() });
   useKidsRoutes();
@@ -46,16 +61,7 @@ export default function AppLayout() {
     <CompatGate>
       <AppModuleHost>
         <WidgetsPublisher />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: color('bg', activeTheme(scope.theme)) },
-            orientation: upright,
-          }}
-        >
-          <Stack.Screen name="player/[id]" {...PLAYER_SCREEN} />
-          <Stack.Screen name="trailer/[kind]/[tmdbId]" {...PLAYER_SCREEN} />
-        </Stack>
+        <AppStack />
       </AppModuleHost>
     </CompatGate>
   );
