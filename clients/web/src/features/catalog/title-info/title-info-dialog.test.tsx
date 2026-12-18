@@ -23,14 +23,17 @@ vi.mock('#web/shared/lib/providers/auth', () => ({
 const view = vi.hoisted(() => (key: string, genres: string[], tags: string[]) => () => ({
   queryKey: [key],
   queryFn: () =>
-    Promise.resolve([{ title: key, year: null, addedAt: '', metadata: { genres, tags } }]),
+    Promise.resolve([
+      { title: key, year: null, addedAt: '', metadata: { genres, tags } },
+      { title: `${key} never matched`, year: null, addedAt: '', metadata: null },
+    ]),
 }));
 
 vi.mock('#web/shared/lib/providers/web-runtime', () => ({
   useWebRuntime: () => ({
     queries: {
       catalogQueries: {
-        moviesView: view('movies', ['Thriller', 'Western'], ['Noir', 'Christmas']),
+        moviesView: view('movies', ['Thriller', 'Western'], ['Noir', 'Christmas', 'Anime']),
         showsView: view('shows', ['Western'], ['christmas']),
       },
     },
@@ -214,7 +217,7 @@ it('offers the genres of the library as the person types', async () => {
   expect(screen.queryByRole('option', { name: 'Thriller' })).toBeNull();
 });
 
-it('offers each tag the library carries once, the most used first', async () => {
+it('offers each tag the library carries once, the most used first, then by name', async () => {
   edits.get.mockResolvedValue(WRITTEN);
   void open('item', 'm1');
 
@@ -223,7 +226,7 @@ it('offers each tag the library carries once, the most used first', async () => 
 
   await waitFor(() => {
     const offered = screen.getAllByRole('option').map((option) => option.textContent);
-    expect(offered).toEqual(['Christmas', 'Noir']);
+    expect(offered).toEqual(['Christmas', 'Anime', 'Noir']);
   });
 });
 

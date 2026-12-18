@@ -50,6 +50,8 @@ export function useStudioSearch(query: string) {
 
 type Carried = Readonly<{ metadata?: Readonly<{ tags?: readonly string[] | null }> | null }>;
 
+type Counted = Readonly<{ name: string; count: number }>;
+
 function useLibraryTitles() {
   const runtime = useWebRuntime();
   const movies = useQuery(runtime.queries.catalogQueries.moviesView()).data;
@@ -57,15 +59,18 @@ function useLibraryTitles() {
   return useMemo(() => [...(movies ?? []), ...(shows ?? [])], [movies, shows]);
 }
 
+const tagsOf = (title: Carried): readonly string[] => title.metadata?.tags ?? [];
+
+const byUse = (a: Counted, b: Counted) => b.count - a.count || a.name.localeCompare(b.name);
+
 function tagsByUse(titles: readonly Carried[]): string[] {
-  const counts = new Map<string, Readonly<{ name: string; count: number }>>();
-  for (const name of titles.flatMap((title) => title.metadata?.tags ?? [])) {
-    const seen = counts.get(name.toLowerCase());
-    counts.set(name.toLowerCase(), { name: seen?.name ?? name, count: (seen?.count ?? 0) + 1 });
+  const counts = new Map<string, Counted>();
+  for (const name of titles.flatMap(tagsOf)) {
+    const key = name.toLowerCase();
+    const seen = counts.get(key) ?? { name, count: 0 };
+    counts.set(key, { name: seen.name, count: seen.count + 1 });
   }
-  return [...counts.values()]
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
-    .map((tag) => tag.name);
+  return [...counts.values()].sort(byUse).map((tag) => tag.name);
 }
 
 /** Every genre the library's films and series carry, the most used first. */
