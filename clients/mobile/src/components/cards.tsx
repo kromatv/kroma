@@ -7,6 +7,11 @@ import { useRouter } from 'expo-router';
 import { memo } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { useGutters, usePageWidth } from '#mobile/lib/layout';
+import {
+  POSTER_LABEL_GROWTH,
+  POSTER_LABEL_TOP,
+  usePosterLabelHeight,
+} from '#mobile/lib/poster-label';
 import { radius, type } from '#mobile/lib/theme';
 import { FadeImage } from './fade-image.component';
 
@@ -51,11 +56,6 @@ export function sectionCard(entry: HomeEntry, client: KromaClient, width: number
  * without drift. */
 export const posterHeight = (width: number): number => Math.round(width * 1.5);
 
-/** The label block under a labelled poster: two title lines and a year, at a
- * fixed height so every row of a grid is the same. */
-export const POSTER_LABEL_H =
-  6 + 2 * (type.caption.lineHeight ?? 18) + (type.small.lineHeight ?? 16);
-
 // The fold keeps its share of the poster, so a phone's tile wears the same
 // silhouette as a desktop's.
 const badgeSize = (width: number | '100%') =>
@@ -91,21 +91,26 @@ export const PosterCard = memo(function PosterCard({
         />
         {card.watched ? <WatchedBadge size={badgeSize(width)} /> : null}
       </Box>
-      {labelled ? (
-        <Box style={s.label}>
-          <Text lines={2} style={s.labelTitle}>
-            {card.title}
-          </Text>
-          {card.subtitle ? (
-            <Text lines={1} style={s.labelSub}>
-              {card.subtitle}
-            </Text>
-          ) : null}
-        </Box>
-      ) : null}
+      {labelled ? <PosterLabel card={card} /> : null}
     </Pressable>
   );
 });
+
+function PosterLabel({ card }: Readonly<{ card: CardModel }>) {
+  const s = useStyles(sDefinition);
+  return (
+    <Box style={s.label} h={usePosterLabelHeight()}>
+      <Text lines={2} maxFontSizeMultiplier={POSTER_LABEL_GROWTH} style={s.labelTitle}>
+        {card.title}
+      </Text>
+      {card.subtitle ? (
+        <Text lines={1} maxFontSizeMultiplier={POSTER_LABEL_GROWTH} style={s.labelSub}>
+          {card.subtitle}
+        </Text>
+      ) : null}
+    </Box>
+  );
+}
 
 export function MediaRail({ cards }: Readonly<{ cards: CardModel[] }>) {
   const gutters = useGutters();
@@ -126,7 +131,7 @@ export function MediaRail({ cards }: Readonly<{ cards: CardModel[] }>) {
 
 const sDefinition = styles({
   art: { radius: radius.sm, overflow: 'hidden' },
-  label: { h: POSTER_LABEL_H, pt: 6 },
+  label: { pt: POSTER_LABEL_TOP },
   labelTitle: { ...type.caption, color: 'text', fontWeight: '600' },
   labelSub: { ...type.small },
 });

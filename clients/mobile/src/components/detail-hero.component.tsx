@@ -1,11 +1,20 @@
-import { BackButton, Box, Img, styles, Text, useDirection, useStyles } from '@kromatv/ui/kit';
+import {
+  BackButton,
+  Box,
+  Img,
+  styles,
+  Text,
+  useDirection,
+  useStyles,
+  useTypeScale,
+} from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { heroHeight } from '#mobile/lib/hero-height';
-import { heroTitle } from '#mobile/lib/hero-title';
+import { HERO_TITLE_SMALLEST, heroTitle } from '#mobile/lib/hero-title';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters } from '#mobile/lib/layout';
 import { goBack } from '#mobile/lib/nav';
@@ -54,7 +63,7 @@ function useCopyColumn(): number {
 
 function HeroTitleText({ title }: Readonly<{ title: string }>) {
   const s = useStyles(sDefinition);
-  const set = heroTitle(title, useCopyColumn());
+  const set = heroTitle(title, useCopyColumn() / useTypeScale('body', HERO_TITLE_SMALLEST));
   const size = { fontSize: set.size, lineHeight: Math.round(set.size * TITLE_LEADING) };
 
   return (

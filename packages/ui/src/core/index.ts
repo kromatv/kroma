@@ -51,7 +51,9 @@ export type { ThemeMode } from './theme-mode';
 export { applyMode, readMode, resolveMode, writeMode } from './theme-mode';
 export * from './tokens';
 export type { AnySv, Resolved, StyleDecl, Variant, VariantProps, VariantSource } from './types';
+export { growthCap } from './type-scale';
 export { useBreakpoint, useBreakpointStep } from './use-breakpoint.hook';
+export { useTextScale, useTypeScale } from './use-type-scale.hook';
 export {
   ThemeProvider,
   useSystemGround,

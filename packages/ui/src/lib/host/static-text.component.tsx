@@ -11,14 +11,15 @@ export function isStaticText(_rest: Readonly<Record<string, unknown>>): _rest is
 interface StaticTextProps {
   style?: StyleProp<TextStyle>;
   lines?: number;
+  grow?: number;
   children?: ReactNode;
   testID?: string;
 }
 
-/** The Text a string renders as. */
-export function StaticText({ style, lines, children, testID }: Readonly<StaticTextProps>) {
+/** The Text a string renders as, following the system text size up to `grow`. */
+export function StaticText({ style, lines, grow, children, testID }: Readonly<StaticTextProps>) {
   return (
-    <Text numberOfLines={lines} style={style} testID={testID}>
+    <Text numberOfLines={lines} maxFontSizeMultiplier={grow} style={style} testID={testID}>
       {children}
     </Text>
   );

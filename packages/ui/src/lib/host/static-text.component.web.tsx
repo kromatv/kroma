@@ -80,12 +80,14 @@ export function isStaticText(rest: Readonly<Record<string, unknown>>): rest is S
 interface StaticTextProps {
   style?: StyleProp<TextStyle>;
   lines?: number;
+  grow?: number;
   children?: ReactNode;
   testID?: string;
 }
 
 /** The `<div>` a react-native-web Text renders, for a string that needs nothing
- *  else from it. Inside another Text it is that Text's span, as before. */
+ *  else from it. Inside another Text it is that Text's span, as before. A
+ *  browser has no system text size to follow, so `grow` changes nothing. */
 export function StaticText({ style, lines, children, testID }: Readonly<StaticTextProps>) {
   const { direction } = ReactNativeWeb.useLocaleContext();
   if (useContext(TextAncestorContext)) {

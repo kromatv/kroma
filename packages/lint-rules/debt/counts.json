@@ -1107,7 +1107,6 @@
     "packages/ui/src/components/atoms/skeleton/skeleton.component.tsx": 1,
     "packages/ui/src/components/atoms/text-area/text-area.component.tsx": 1,
     "packages/ui/src/components/atoms/text-field/text-field.component.tsx": 2,
-    "packages/ui/src/components/atoms/text/text.component.tsx": 1,
     "packages/ui/src/components/atoms/watched-badge/watched-badge.component.tsx": 1,
     "packages/ui/src/components/molecules/alphabet-rail/alphabet-rail-item.component.tsx": 1,
     "packages/ui/src/components/molecules/alphabet-rail/alphabet-rail.component.tsx": 1,
