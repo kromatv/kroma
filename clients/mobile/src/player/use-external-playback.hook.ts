@@ -26,3 +26,13 @@ export function useExternalPlayback(player: AirPlaySource): boolean {
   );
   return useSyncExternalStore(subscribe, () => externalOn(player));
 }
+
+/** Where `player`'s picture is: on an AirPlay screen (`external`), and
+ *  anywhere but this screen, picture in picture included (`elsewhere`). */
+export function useElsewhere(
+  player: AirPlaySource,
+  view: { inPip: boolean },
+): { external: boolean; elsewhere: boolean } {
+  const external = useExternalPlayback(player);
+  return { external, elsewhere: view.inPip || external };
+}

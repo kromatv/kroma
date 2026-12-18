@@ -1,5 +1,6 @@
 import type { Direction } from '@kromatv/spatial-nav';
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { CONTROL_ACTIONS } from '#ui/components/organisms/player/hooks/control-actions';
 import type { SeekPress } from '#ui/components/organisms/player/hooks/use-seek-nudge.hook';
 import type { ControlId, Overlay, Spot } from '#ui/components/organisms/player/lib/nav';
 import {
@@ -141,35 +142,7 @@ export function usePlayerNav(
   const blur = (at: Spot) => setSpot((was) => (was === at ? null : was));
   const exit = useEffectEvent((reason: PlayerCloseReason) => actions.onExit(reason));
 
-  const activate = useStableCallback((id: ControlId) => {
-    const a = actions;
-    switch (id) {
-      case 'rewind':
-        return a.seekNudge(-1, 'tap');
-      case 'play':
-        return a.togglePlay();
-      case 'forward':
-        return a.seekNudge(1, 'tap');
-      case 'next':
-        return a.onNext();
-      case 'volume':
-        return a.toggleMute();
-      case 'subtitles':
-        return setOverlay('subtitles');
-      case 'audio':
-        return setOverlay('audio');
-      case 'settings':
-        return setOverlay('settings');
-      case 'cast':
-        return a.onCast?.();
-      case 'airplay':
-        return a.onAirPlay?.();
-      case 'pip':
-        return a.togglePip();
-      case 'fullscreen':
-        return a.toggleFullscreen();
-    }
-  });
+  const activate = useStableCallback((id: ControlId) => CONTROL_ACTIONS[id](actions, setOverlay));
 
   const handleKey = useEffectEvent((key: RemoteKey) => {
     if (handleMediaKey(key, actions)) {

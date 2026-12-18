@@ -1,4 +1,3 @@
-import { AirPlayStage } from '@kromatv/app';
 import type { MediaItem } from '@kromatv/client/media';
 import { audioSupport, playerSubtitle } from '@kromatv/core';
 import {
@@ -22,6 +21,7 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { useCallback, useMemo, useState } from 'react';
+import { airPlayElsewhere } from '#web/features/playback/airplay-elsewhere';
 import { useAirPlay } from '#web/features/playback/use-airplay.hook';
 import { usePlaybackSession } from '#web/features/playback/use-playback-session.hook';
 import { useResumeProgress } from '#web/features/playback/use-resume-progress.hook';
@@ -68,11 +68,10 @@ export function Player({
   const upNext = useUpNext(webRuntime.client, t, item, following);
   const chapters = useChapters(webRuntime.client, item.id);
   const surfaceKey = `${pb.anchor}:${pb.audioIndex}`;
-  const airplay = useAirPlay(videoRef, surfaceKey);
-  const airplayOffered = airplay.available && pb.nativeSource;
+  const airplay = useAirPlay(videoRef, { key: surfaceKey, native: pb.nativeSource });
   const flags = useMemo(
-    () => ({ ...WEB_FLAGS, cast: cast.available, airplay: airplayOffered }),
-    [cast.available, airplayOffered],
+    () => ({ ...WEB_FLAGS, cast: cast.available, airplay: airplay.available }),
+    [cast.available, airplay.available],
   );
   const art =
     webRuntime.client.media.artwork.backdropFor(item) ??
@@ -130,7 +129,6 @@ export function Player({
       key={surfaceKey}
       ref={videoRef}
       playsInline
-      x-webkit-airplay="allow"
       crossOrigin="anonymous"
       className={classes(s.inheritCorner)}
     >
@@ -183,11 +181,7 @@ export function Player({
       ) : null}
       {resumeAt != null ? <UnifiedPlayer.Resume at={resumeAt} art={art} /> : null}
       <UnifiedPlayer.Media>{surface}</UnifiedPlayer.Media>
-      {airplay.active ? (
-        <UnifiedPlayer.Elsewhere>
-          <AirPlayStage art={art} />
-        </UnifiedPlayer.Elsewhere>
-      ) : null}
+      {airPlayElsewhere(airplay, art)}
       {terminated ? (
         <UnifiedPlayer.Panel>
           <Box fill z={80} center gap={20} px={32} bg="black/85" style={s.frost}>

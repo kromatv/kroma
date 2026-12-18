@@ -25,12 +25,12 @@ export function PlayerVideo({
       fill={chrome.fill}
       nativeSubtitle={nativeSubtitle}
     >
-      {({ inPip, external, startPip }) => (
+      {({ external, elsewhere, startPip }) => (
         <PlayerChrome
           {...chrome}
           compact={!fullscreen}
           external={external}
-          cue={inPip || external ? '' : chrome.cue}
+          cue={elsewhere ? '' : chrome.cue}
           onPip={startPip}
         />
       )}

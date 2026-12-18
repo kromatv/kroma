@@ -1,12 +1,19 @@
 import { type RefObject, useCallback, useEffect, useState } from 'react';
 
-/** Whether Safari reports an AirPlay screen in reach, whether one has the
- *  picture, and its picker, which Safari opens only from inside the press that
+/** Whether the AirPlay picker may be offered, whether an AirPlay screen has the
+ *  picture, and the picker, which Safari opens only from inside the press that
  *  asked for it. */
 export interface AirPlay {
   available: boolean;
   active: boolean;
   show: () => void;
+}
+
+/** The `<video>` element's mount: the key it is mounted under, and whether it
+ *  plays a source an AirPlay screen can carry (a file, or Safari's own HLS). */
+export interface AirPlaySurface {
+  key: string;
+  native: boolean;
 }
 
 interface AirPlayPicker {
@@ -32,16 +39,7 @@ function reportsAvailable(event: Event): boolean {
   return 'availability' in event && event.availability === 'available';
 }
 
-/**
- * AirPlay over the `<video>` in `videoRef`, through Safari's own API.
- * `surfaceKey` is the key the element is mounted under: a remounted element is
- * not on AirPlay until it says so. Another browser has no picker, and the hook
- * reports nothing there.
- */
-export function useAirPlay(
-  videoRef: RefObject<HTMLVideoElement | null>,
-  surfaceKey: string,
-): AirPlay {
+function useSafariTarget(videoRef: RefObject<HTMLVideoElement | null>, surfaceKey: string) {
   const [available, setAvailable] = useState(false);
   const [wireless, setWireless] = useState({ surfaceKey, on: false });
   useEffect(() => {
@@ -49,6 +47,7 @@ export function useAirPlay(
     if (!v || !hasPicker(v)) {
       return undefined;
     }
+    v.setAttribute('x-webkit-airplay', 'allow');
     const onAvailability = (event: Event) => setAvailable(reportsAvailable(event));
     const onWireless = () => setWireless({ surfaceKey, on: isWireless(v) });
     onWireless();
@@ -59,11 +58,24 @@ export function useAirPlay(
       v.removeEventListener(WIRELESS_CHANGED, onWireless);
     };
   }, [videoRef, surfaceKey]);
+  return { available, wireless: wireless.surfaceKey === surfaceKey && wireless.on };
+}
+
+/**
+ * AirPlay over the `<video>` in `videoRef`, through Safari's own API. A
+ * remounted element is not on AirPlay until it says so. Another browser has no
+ * picker, and the hook reports nothing there.
+ */
+export function useAirPlay(
+  videoRef: RefObject<HTMLVideoElement | null>,
+  surface: AirPlaySurface,
+): AirPlay {
+  const target = useSafariTarget(videoRef, surface.key);
   const show = useCallback(() => {
     const v = videoRef.current;
     if (v && hasPicker(v)) {
       v.webkitShowPlaybackTargetPicker();
     }
   }, [videoRef]);
-  return { available, active: wireless.surfaceKey === surfaceKey && wireless.on, show };
+  return { available: target.available && surface.native, active: target.wireless, show };
 }

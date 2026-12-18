@@ -2,7 +2,11 @@
 
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { type AirPlaySource, useExternalPlayback } from './use-external-playback.hook';
+import {
+  type AirPlaySource,
+  useElsewhere,
+  useExternalPlayback,
+} from './use-external-playback.hook';
 
 function airPlayPlayer() {
   const listeners = new Set<() => void>();
@@ -66,5 +70,32 @@ describe('external playback', () => {
     unmount();
 
     expect(listeners.size).toBe(0);
+  });
+});
+
+describe('where the picture is', () => {
+  it('is elsewhere in picture in picture without being on AirPlay', () => {
+    const { player } = airPlayPlayer();
+
+    const { result } = renderHook(() => useElsewhere(player, { inPip: true }));
+
+    expect(result.current).toEqual({ external: false, elsewhere: true });
+  });
+
+  it('is elsewhere and external on an AirPlay screen', () => {
+    const { player } = airPlayPlayer();
+    player.isExternalPlaybackActive = true;
+
+    const { result } = renderHook(() => useElsewhere(player, { inPip: false }));
+
+    expect(result.current).toEqual({ external: true, elsewhere: true });
+  });
+
+  it('is here with neither', () => {
+    const { player } = airPlayPlayer();
+
+    const { result } = renderHook(() => useElsewhere(player, { inPip: false }));
+
+    expect(result.current).toEqual({ external: false, elsewhere: false });
   });
 });

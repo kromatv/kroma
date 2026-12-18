@@ -27,16 +27,18 @@ function route(video: ReturnType<typeof safariVideo>, to: { wireless: boolean })
   });
 }
 
-function mount(video: HTMLVideoElement) {
+function mount(video: HTMLVideoElement, surface = { key: '0:0', native: true }) {
   const ref = { current: video };
-  return renderHook(({ key }) => useAirPlay(ref, key), { initialProps: { key: '0:0' } });
+  return renderHook(() => useAirPlay(ref, surface));
 }
 
 function remounted() {
   const first = safariVideo();
   const second = safariVideo();
   const ref = { current: first };
-  const view = renderHook(({ key }) => useAirPlay(ref, key), { initialProps: { key: '0:0' } });
+  const view = renderHook(({ key }) => useAirPlay(ref, { key, native: true }), {
+    initialProps: { key: '0:0' },
+  });
   ref.current = second;
   view.rerender({ key: '120:0' });
   return { first, second, result: view.result };
@@ -59,6 +61,23 @@ describe('useAirPlay', () => {
     availability(video, 'available');
 
     expect(result.current.available).toBe(true);
+  });
+
+  it('offers nothing for a stream fed through Media Source Extensions', () => {
+    const video = safariVideo();
+    const { result } = mount(video, { key: '0:0', native: false });
+
+    availability(video, 'available');
+
+    expect(result.current.available).toBe(false);
+  });
+
+  it('marks the element as one AirPlay may carry', () => {
+    const video = safariVideo();
+
+    mount(video);
+
+    expect(video.getAttribute('x-webkit-airplay')).toBe('allow');
   });
 
   it('stops offering it when Safari reports the screen gone', () => {

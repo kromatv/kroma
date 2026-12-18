@@ -2,7 +2,7 @@ import { type VideoPlayer, VideoView } from 'expo-video';
 import { type ReactNode, type Ref, useCallback, useImperativeHandle, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import type { NativeSubtitle } from './native-subtitle';
-import { useExternalPlayback } from './use-external-playback.hook';
+import { useElsewhere } from './use-external-playback.hook';
 import { usePipSubtitles } from './use-pip-subtitles.hook';
 import { useVisiblePlayback } from './use-visible-playback.hook';
 
@@ -13,6 +13,7 @@ export interface PlayerVideoHandle {
 interface VideoPip {
   inPip: boolean;
   external: boolean;
+  elsewhere: boolean;
   startPip: () => void;
 }
 
@@ -34,9 +35,9 @@ export function VideoSurface({
 }>) {
   const [view, setView] = useState<VideoView | null>(null);
   const [inPip, setInPip] = useState(false);
-  const external = useExternalPlayback(player);
-  useVisiblePlayback(player, inPip || external);
-  usePipSubtitles(player, inPip || external, nativeSubtitle);
+  const { external, elsewhere } = useElsewhere(player, { inPip });
+  useVisiblePlayback(player, elsewhere);
+  usePipSubtitles(player, elsewhere, nativeSubtitle);
   const startPip = useCallback(() => {
     void view?.startPictureInPicture().catch(() => undefined);
   }, [view]);
@@ -54,7 +55,7 @@ export function VideoSurface({
         onPictureInPictureStart={() => setInPip(true)}
         onPictureInPictureStop={() => setInPip(false)}
       />
-      {children({ inPip, external, startPip })}
+      {children({ inPip, external, elsewhere, startPip })}
     </>
   );
 }

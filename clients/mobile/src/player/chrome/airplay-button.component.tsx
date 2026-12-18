@@ -17,7 +17,7 @@ export function AirPlayButton({
   const theme = activeTheme(scope.theme);
   const size = { width: diameter, height: diameter };
   return (
-    <Box style={[s.root, variant === 'glass' && s.glass, size]}>
+    <Box style={[s.root, s[variant], size]}>
       <VideoAirPlayButton
         style={size}
         tint={color('text', theme)}
@@ -31,4 +31,5 @@ export function AirPlayButton({
 const definition = styles({
   root: { center: true, radius: 'pill', overflow: 'hidden' },
   glass: { bg: 'tint/12', border: 'tint/20' },
+  ghost: {},
 });
