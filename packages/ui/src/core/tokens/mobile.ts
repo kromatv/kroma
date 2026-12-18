@@ -12,7 +12,7 @@
 // are read as-is with no stage in between.
 
 import type { TextStyle } from 'react-native';
-import { fonts, type TypeSpec, toType } from './typography';
+import { fonts, growth, type TypeSpec, toType } from './typography';
 
 /** Rounder than the 10-foot radii: a phone's chrome sits closer to the eye and
  * a tighter corner reads as sharp rather than crisp. */
@@ -48,13 +48,41 @@ export const mobileSpace = {
  * and 13pt caption set at title leading runs together.
  */
 export const mobileTypeSpec = {
-  display: { family: 'display', weight: '800', size: 34, ratio: 1.18, em: -0.0235 },
-  title: { family: 'display', weight: '800', size: 28, ratio: 1.21, em: -0.0179 },
-  heading: { family: 'ui', weight: '700', size: 20, ratio: 1.3, em: -0.015 },
-  section: { family: 'ui', weight: '700', size: 18, ratio: 1.33, em: -0.0167 },
-  body: { family: 'ui', weight: '400', size: 15, ratio: 1.47 },
-  caption: { family: 'ui', weight: '400', size: 13, ratio: 1.38 },
-  small: { family: 'ui', weight: '600', size: 11, ratio: 1.45 },
+  display: {
+    family: 'display',
+    weight: '800',
+    size: 34,
+    ratio: 1.18,
+    em: -0.0235,
+    grow: growth.largeTitle,
+  },
+  title: {
+    family: 'display',
+    weight: '800',
+    size: 28,
+    ratio: 1.21,
+    em: -0.0179,
+    grow: growth.largeTitle,
+  },
+  heading: {
+    family: 'ui',
+    weight: '700',
+    size: 20,
+    ratio: 1.3,
+    em: -0.015,
+    grow: growth.largeTitle,
+  },
+  section: {
+    family: 'ui',
+    weight: '700',
+    size: 18,
+    ratio: 1.33,
+    em: -0.0167,
+    grow: growth.largeTitle,
+  },
+  body: { family: 'ui', weight: '400', size: 15, ratio: 1.47, grow: growth.body },
+  caption: { family: 'ui', weight: '400', size: 13, ratio: 1.38, grow: growth.body },
+  small: { family: 'ui', weight: '600', size: 11, ratio: 1.45, grow: growth.standard },
 } as const satisfies Record<string, TypeSpec>;
 
 /** Exactly the keys `toType` emits, and no wider: these roles are SPREAD into

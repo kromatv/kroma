@@ -2,6 +2,7 @@ import {
   Box,
   Chip,
   radius as cornerRadius,
+  growth,
   Icon,
   IconButton,
   styles,
@@ -42,7 +43,9 @@ function DownloadsGlyph() {
       ) : null}
       {pending > 1 ? (
         <Box style={s.dlCount}>
-          <Text style={s.dlCountText}>{pending}</Text>
+          <Text maxFontSizeMultiplier={growth.none} style={s.dlCountText}>
+            {pending}
+          </Text>
         </Box>
       ) : null}
     </Box>
