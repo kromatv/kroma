@@ -18,6 +18,7 @@
   "offline.queued": "대기 중",
   "offline.remove": "다운로드 삭제",
   "offline.resume": "재개",
+  "offline.searchKept": "오프라인 상태라 앱에 저장된 항목에서만 검색합니다.",
   "offline.storageFree": "여유",
   "offline.storageOther": "사용 중",
   "offline.unkeptHint": "서버에 연결할 수 없고 이 페이지는 이 휴대폰에서 연 적이 없습니다. 다운로드한 항목은 계속 볼 수 있습니다.",

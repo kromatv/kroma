@@ -40,6 +40,7 @@ import { useAccountQueries } from '#mobile/lib/offline/account-queries.hook';
 import { useOfflineOwner } from '#mobile/lib/offline/app-entry';
 import { useKeepUser } from '#mobile/lib/offline/kept-user';
 import { OfflineProvider } from '#mobile/lib/offline/offline';
+import { useWarmReads } from '#mobile/lib/offline/warm-reads.hook';
 import { useUprightScene } from '#mobile/lib/orientation';
 import { ProgressQueueProvider } from '#mobile/lib/progress';
 import { PHONE_NETWORK } from '#mobile/lib/network-change';
@@ -83,6 +84,11 @@ function NotificationStream() {
   // The relay grant a server holds expires, and only this app can replace one -
   // so a launch is the only chance to do it before push goes quiet.
   usePushGrantRefresh();
+  return null;
+}
+
+function WarmReads() {
+  useWarmReads(useSession().client);
   return null;
 }
 
@@ -132,6 +138,7 @@ function Shell() {
                 >
                   <NotificationStream />
                   <DirectRoute />
+                  <WarmReads />
                   <BottomSheetModalProvider>
                     {/* Innermost: a theme swap REMOUNTS this subtree, so every provider
                     above it survives one and only the screens are drawn again. */}

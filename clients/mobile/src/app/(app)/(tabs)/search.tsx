@@ -22,6 +22,7 @@ import { Pressable, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type CardModel, movieCard, PosterCard, showCard } from '#mobile/components/cards';
 import { FadeImage } from '#mobile/components/fade-image.component';
+import { KeptSearchResults } from '#mobile/components/kept-search-results.component';
 import { GenreTiles } from '#mobile/components/genre-tiles.component';
 import { PosterGrid } from '#mobile/components/poster-grid.component';
 import { gridMetrics } from '#mobile/lib/poster-columns';
@@ -32,6 +33,7 @@ import { useT } from '#mobile/lib/i18n';
 import { useLibraryGenres } from '#mobile/lib/library-genres.hook';
 import { useBeyondLibrary } from '#mobile/lib/use-beyond-library.hook';
 import { useGutters, usePageWidth } from '#mobile/lib/layout';
+import { useServerReachable } from '#mobile/lib/offline/offline';
 import { usePlay } from '#mobile/lib/play.hook';
 import { useClient } from '#mobile/lib/session';
 import { radius, spacing, TAB_BAR_CLEARANCE, type } from '#mobile/lib/theme';
@@ -120,6 +122,14 @@ function SearchIdle() {
   );
 }
 
+function Results({
+  query,
+  fromServer,
+}: Readonly<{ query: string; fromServer: () => React.ReactElement | null }>) {
+  const offline = !useServerReachable() && query.length >= 2;
+  return offline ? <KeptSearchResults query={query} /> : fromServer();
+}
+
 export default function Search() {
   const s = useStyles(sDefinition);
 
@@ -204,7 +214,7 @@ export default function Search() {
           <Field.Input icon="search" placeholder={t('search.placeholder')} />
         </Field.Root>
       </Box>
-      {searchBody()}
+      <Results query={q} fromServer={searchBody} />
     </Box>
   );
 }

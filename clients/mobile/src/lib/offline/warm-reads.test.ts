@@ -1,0 +1,77 @@
+import { ShowId } from '@kromatv/client/media';
+import { QueryClient } from '@tanstack/react-query';
+import { describe, expect, it } from 'vitest';
+import { catalogueClient, episode, filmCard, seriesCard } from './catalogue.fixture';
+import { detailTargets, warmReads } from './warm-reads';
+
+const LISTS = {
+  '/movies?view=card': [filmCard('m1', 'Dune'), filmCard('m2', 'Heat')],
+  '/shows?view=card': [seriesCard('s1', 'The Office'), seriesCard('s2', 'Dark')],
+  '/shows': [seriesCard('s1', 'The Office'), seriesCard('s2', 'Dark')],
+  '/my-list': ['m1', 's1'],
+  '/continue': [
+    { positionMs: 60_000, durationMs: 2_400_000, updatedAt: '', item: episode('s2', 1, 3) },
+  ],
+};
+
+function warmed(downloadedShows: string[] = []) {
+  const { client, asked } = catalogueClient(LISTS);
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const source = {
+    client,
+    queryClient,
+    downloadedShows: downloadedShows.map((id) => ShowId.parse(id)),
+  };
+  return { source, asked };
+}
+
+describe('warmReads', () => {
+  it('reads every list a tab draws', async () => {
+    const { source, asked } = warmed();
+
+    await warmReads(source);
+
+    expect(asked).toEqual(
+      expect.arrayContaining(['/movies?view=card', '/shows?view=card', '/my-list', '/continue']),
+    );
+    expect(asked.some((path) => path.startsWith('/home?view=card'))).toBe(true);
+  });
+
+  it('reads the pages of the saved film and of the shows saved, watched or downloaded', async () => {
+    const { source, asked } = warmed(['s9']);
+
+    await warmReads(source);
+
+    expect(asked).toEqual(
+      expect.arrayContaining(['/items/m1', '/shows/s1', '/shows/s2', '/shows/s9']),
+    );
+    expect(asked).toContain('/shows/s2/up-next');
+    expect(asked).not.toContain('/items/m2');
+  });
+
+  it('leaves a read answered moments ago alone', async () => {
+    const { source, asked } = warmed();
+    await warmReads(source);
+    const before = asked.length;
+
+    await warmReads(source);
+
+    expect(asked.slice(before).filter((path) => path in LISTS)).toEqual([]);
+  });
+});
+
+describe('detailTargets', () => {
+  it('names nothing before the lists are in', () => {
+    const { source } = warmed();
+
+    expect(detailTargets(source)).toEqual({ items: [], shows: [] });
+  });
+
+  it('names a show once however many lists carry it', async () => {
+    const { source } = warmed(['s2', 's2']);
+
+    await warmReads(source);
+
+    expect(detailTargets(source).shows).toEqual(['s2', 's1']);
+  });
+});

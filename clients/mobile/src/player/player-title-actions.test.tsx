@@ -8,7 +8,7 @@ const start = vi.hoisted(() => vi.fn());
 
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/downloads', () => ({
-  useDownloads: () => ({ start, stateFor: () => ({ status: 'none' }) }),
+  useDownloads: () => ({ start, stateFor: () => ({ status: 'none' }), canDownload: () => true }),
 }));
 
 const { PlayerTitleActions } = await import('./player-title-actions.component');

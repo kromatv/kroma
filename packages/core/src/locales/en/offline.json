@@ -18,6 +18,7 @@
   "offline.queued": "Waiting",
   "offline.remove": "Remove download",
   "offline.resume": "Resume",
+  "offline.searchKept": "Offline, search covers what the app has kept.",
   "offline.storageFree": "Free",
   "offline.storageOther": "Used",
   "offline.unkeptHint": "Your server is out of reach, and this page was never opened on this phone. Your downloads still play.",

@@ -26,6 +26,7 @@ import { HeroMeta } from '#mobile/components/hero-meta.component';
 import { ExpandableText, SectionTitle } from '#mobile/components/ui';
 import { UnansweredPage } from '#mobile/components/unanswered-page.component';
 import { heroArtWidth } from '#mobile/lib/hero-height';
+import { useItemOrKept } from '#mobile/lib/offline/kept-title.hook';
 import { useT } from '#mobile/lib/i18n';
 import { SplitColumns, useGutters } from '#mobile/lib/layout';
 import { routeParam } from '#mobile/lib/nav';
@@ -100,6 +101,7 @@ function ItemDetail({ id }: Readonly<{ id: ItemId }>) {
   });
 
   const item = useQuery(client.query.media.item(id));
+  const media = useItemOrKept(id, item);
   const progress = useQuery({ ...client.query.playback.itemProgress(id), staleTime: 15_000 });
   const watchedQuery = client.query.playback.watched();
   const watchedIds = useQuery(watchedQuery);
@@ -112,11 +114,10 @@ function ItemDetail({ id }: Readonly<{ id: ItemId }>) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: watchedQuery.queryKey }),
   });
 
-  if (item.data === undefined) {
+  if (media === undefined) {
     return <UnansweredPage lookup={item} />;
   }
 
-  const media = item.data;
   const backdrop = itemBackdrop(client, media, frame);
   const title = media.metadata?.title ?? media.title;
   const resumeSec = resumeSeconds(progress.data, media.durationMs);

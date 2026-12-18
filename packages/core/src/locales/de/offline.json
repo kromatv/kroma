@@ -18,6 +18,7 @@
   "offline.queued": "Wartet",
   "offline.remove": "Download entfernen",
   "offline.resume": "Fortsetzen",
+  "offline.searchKept": "Offline durchsucht die Suche nur, was die App gespeichert hat.",
   "offline.storageFree": "Frei",
   "offline.storageOther": "Belegt",
   "offline.unkeptHint": "Dein Server ist nicht erreichbar, und diese Seite wurde auf diesem Smartphone noch nie geöffnet. Deine Downloads kannst du trotzdem ansehen.",

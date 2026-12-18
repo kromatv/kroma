@@ -90,6 +90,21 @@ function DetailMore({
   return <MoreActions title={title} entries={[...moreEntries(marks, t), ...modules]} />;
 }
 
+function DownloadButton({ item }: Readonly<{ item: MediaItem }>) {
+  const download = useDownloadAction(item);
+  if (!download.offered) {
+    return null;
+  }
+  return (
+    <DetailActionButton
+      icon={download.icon}
+      label={download.label}
+      progress={download.progress}
+      onPress={download.onPress}
+    />
+  );
+}
+
 export function DetailActions({
   playLabel,
   onPlay,
@@ -107,7 +122,6 @@ export function DetailActions({
 }>) {
   const s = useStyles(sDefinition);
 
-  const download = useDownloadAction(item);
   const title = item.metadata?.title ?? item.title;
   // Always offered: a cast button that appears only when a receiver happens to be
   // awake is one nobody learns exists. With no TV the picker says so.
@@ -116,12 +130,7 @@ export function DetailActions({
   return (
     <Box style={s.actions}>
       <DetailActionButton primary icon="player-play-filled" label={playLabel} onPress={onPlay} />
-      <DetailActionButton
-        icon={download.icon}
-        label={download.label}
-        progress={download.progress}
-        onPress={download.onPress}
-      />
+      <DownloadButton item={item} />
       <RoundRow>
         <MyListRound id={item.id} />
         <SeriesRound showId={item.showId} />
