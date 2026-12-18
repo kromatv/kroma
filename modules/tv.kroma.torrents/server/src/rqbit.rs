@@ -6,6 +6,7 @@
 use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -51,6 +52,7 @@ pub struct RqbitConfig {
     pub work_dir: PathBuf,
     pub socks_proxy_url: Option<String>,
     pub sealed: bool,
+    pub utp: bool,
     pub api_port: u16,
     pub listen_port: u16,
     pub download_bps: Option<u32>,
@@ -64,6 +66,8 @@ pub struct RqbitEngine {
     retries: Retries,
     started: Instant,
     sealed: bool,
+    dials_directly: bool,
+    outdated: AtomicBool,
     socks_proxy: Option<String>,
     version: String,
     peer_id: [u8; 20],
@@ -144,6 +148,8 @@ impl RqbitEngine {
             api,
             started: Instant::now(),
             sealed: cfg.sealed,
+            dials_directly: command::dials_directly(cfg),
+            outdated: AtomicBool::new(false),
             socks_proxy: cfg.socks_proxy_url.clone(),
             version,
             peer_id: fresh_peer_id(),
@@ -156,6 +162,22 @@ impl RqbitEngine {
     /// Whether the session dials through the VPN, with every other peer source off.
     pub fn is_sealed(&self) -> bool {
         self.sealed
+    }
+
+    /// Whether the session reaches peers from the host, over TCP and uTP, rather
+    /// than through the gateway.
+    pub fn dials_directly(&self) -> bool {
+        self.dials_directly
+    }
+
+    /// Ask for this helper to be replaced, since what it was started with changed.
+    pub fn mark_outdated(&self) {
+        self.outdated.store(true, Ordering::Relaxed);
+    }
+
+    /// Whether [`Self::mark_outdated`] was called.
+    pub fn is_outdated(&self) -> bool {
+        self.outdated.load(Ordering::Relaxed)
     }
 
     /// The exit code once the helper has ended on its own.

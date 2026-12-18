@@ -462,7 +462,7 @@ wasm holds none of them:
 |---|---|---|
 | `tv.kroma.vpn` | `wireproxy` | the WireGuard tunnel, which dials its endpoint over UDP from the host |
 | `tv.kroma.remote` | `cloudflared` | the remote tunnel, which dials Cloudflare's edge from the host |
-| `tv.kroma.torrents` | `rqbit` | the torrent engine. Its TCP peers go through the gateway, its SOCKS proxy. When it must stay behind a network, DHT, rqbit's own trackers and uTP are off, and the module announces through the gateway itself |
+| `tv.kroma.torrents` | `rqbit` | the torrent engine. Its TCP peers go through the gateway, its SOCKS proxy. When it must stay behind a network, DHT, rqbit's own trackers and uTP are off, and the module announces through the gateway itself. Without one, the admin may turn uTP on, and peers are then dialled from the host over TCP and uTP |
 | `tv.kroma.torrents` | `curl` | rqbit's own API on loopback, for an add that waits on metadata |
 
 Each is declared in `run`, pinned under `helpers` where it is downloaded, and

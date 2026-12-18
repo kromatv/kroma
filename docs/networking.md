@@ -308,6 +308,12 @@ gateway with or without a VPN. Being sealed is a separate setting: behind a VPN 
 also turns off DHT, its trackers and its listener, and without one it keeps them,
 outside the gateway, because no network carries UDP.
 
+The one exception is uTP, which the admin turns on in the Downloads module's
+settings. rqbit sends every connection over the SOCKS proxy it is given, TCP
+only, so a session with uTP is given none: without a VPN it listens and dials
+over TCP and uTP straight from the host, like the rest of its traffic, and the
+journal no longer records its peers. Behind a VPN the switch does nothing.
+
 ## Enforcement
 
 Deciding is not enough: something has to make the decision binding. A module is a
@@ -353,6 +359,9 @@ announce that starts one tracker further down the list, and fails only after the
 seventh. A timed-out add is retried the same way with or without a VPN. Behind
 the VPN, a magnet that names no HTTP or UDP tracker is refused at once: nothing
 else could find it a peer.
+
+Without a VPN, uTP is off unless the admin turns it on (see
+[the gateway](#the-gateway)), and then peers no longer go through the gateway.
 
 Local Service Discovery and UPnP port forwarding are off in every session, VPN
 or not.

@@ -235,5 +235,7 @@
   "common.saved": "已保存",
   "common.saving": "正在保存…",
   "settings.downKbpsWhileWatching": "播放时的下载限速（KiB/s）",
-  "settings.downKbpsWhileWatchingHelp": "有人观看时，下载速度会降到此值，以保证播放流畅。设为 0 则保持正常速度。"
+  "settings.downKbpsWhileWatchingHelp": "有人观看时，下载速度会降到此值，以保证播放流畅。设为 0 则保持正常速度。",
+  "settings.utp": "同时通过 uTP 连接",
+  "settings.utpHelp": "不使用 VPN 时，引擎也会通过 uTP（许多 BitTorrent 客户端的首选）连接节点，并直接从本服务器发起连接，因此这些连接不再显示在“网络”中。请同时为 UDP 转发监听端口。使用 VPN 时，uTP 始终关闭。"
 }

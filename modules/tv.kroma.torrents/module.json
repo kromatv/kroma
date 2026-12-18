@@ -82,6 +82,13 @@
       "default": "5120",
       "min": 0,
       "max": 10000000
+    },
+    {
+      "key": "utp",
+      "label": "settings.utp",
+      "help": "settings.utpHelp",
+      "type": "bool",
+      "default": "false"
     }
   ],
   "feRemote": {

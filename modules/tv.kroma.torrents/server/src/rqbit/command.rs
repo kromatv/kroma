@@ -5,6 +5,13 @@ use super::RqbitConfig;
 
 const SOCKS_ENV: &str = "RQBIT_SOCKS_PROXY_URL";
 const PEER_CONNECT_TIMEOUT: &str = "10s";
+const UTP: &str = "--experimental-enable-utp-listen";
+const SEALED: [&str; 4] = [
+    "--disable-dht",
+    "--disable-trackers",
+    "--disable-tcp-listen",
+    "--ipv4-only",
+];
 
 pub(super) fn arguments(cfg: &RqbitConfig) -> Vec<String> {
     let mut args: Vec<String> = vec![
@@ -17,23 +24,7 @@ pub(super) fn arguments(cfg: &RqbitConfig) -> Vec<String> {
         "--peer-connect-timeout".into(),
         PEER_CONNECT_TIMEOUT.into(),
     ];
-    if cfg.sealed {
-        args.extend(
-            [
-                "--disable-dht",
-                "--disable-trackers",
-                "--disable-tcp-listen",
-                "--ipv4-only",
-            ]
-            .map(String::from),
-        );
-    } else {
-        args.extend([
-            "--disable-dht-persistence".into(),
-            "--listen-port".into(),
-            cfg.listen_port.to_string(),
-        ]);
-    }
+    args.extend(peer_sources(cfg));
     if let Some(bps) = cfg.download_bps.filter(|bps| *bps > 0) {
         args.extend(["--ratelimit-download".into(), bps.to_string()]);
     }
@@ -49,11 +40,31 @@ pub(super) fn arguments(cfg: &RqbitConfig) -> Vec<String> {
     args
 }
 
+fn peer_sources(cfg: &RqbitConfig) -> Vec<String> {
+    if cfg.sealed {
+        return SEALED.map(String::from).to_vec();
+    }
+    let mut args = vec![
+        "--disable-dht-persistence".into(),
+        "--listen-port".into(),
+        cfg.listen_port.to_string(),
+    ];
+    if cfg.utp {
+        args.push(UTP.into());
+    }
+    args
+}
+
 pub(super) fn environment(cfg: &RqbitConfig) -> Vec<(String, String)> {
     cfg.socks_proxy_url
         .iter()
+        .filter(|_| !dials_directly(cfg))
         .map(|url| (SOCKS_ENV.to_string(), url.clone()))
         .collect()
+}
+
+pub(super) fn dials_directly(cfg: &RqbitConfig) -> bool {
+    cfg.utp && !cfg.sealed
 }
 
 #[cfg(test)]
@@ -128,6 +139,41 @@ mod tests {
         assert!(!has(&args, "--disable-tcp-listen"));
         assert!(!has(&args, "--ipv4-only"));
         assert_eq!(environment(&cfg)[0].1, "{gateway:peers}");
+    }
+
+    #[test]
+    fn without_a_vpn_utp_listens_and_peers_are_dialled_from_the_host_rather_than_the_gateway() {
+        let cfg = RqbitConfig {
+            socks_proxy_url: Some("{gateway:peers}".into()),
+            utp: true,
+            listen_port: 51413,
+            ..RqbitConfig::default()
+        };
+
+        let args = arguments(&cfg);
+
+        assert!(has(&args, "--experimental-enable-utp-listen"));
+        assert_eq!(value_of(&args, "--listen-port"), Some("51413"));
+        assert!(!has(&args, "--disable-dht"));
+        assert!(environment(&cfg).is_empty());
+        assert!(dials_directly(&cfg));
+    }
+
+    #[test]
+    fn behind_the_vpn_utp_stays_off_and_peers_keep_the_tunnel_even_when_asked() {
+        let cfg = RqbitConfig {
+            socks_proxy_url: Some(BRIDGE.into()),
+            sealed: true,
+            utp: true,
+            ..RqbitConfig::default()
+        };
+
+        let args = arguments(&cfg);
+
+        assert!(!has(&args, "--experimental-enable-utp-listen"));
+        assert!(has(&args, "--disable-tcp-listen"));
+        assert_eq!(environment(&cfg)[0].1, BRIDGE);
+        assert!(!dials_directly(&cfg));
     }
 
     #[test]

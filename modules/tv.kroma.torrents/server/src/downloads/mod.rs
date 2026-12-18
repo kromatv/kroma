@@ -38,6 +38,7 @@ mod supervise;
 #[cfg(test)]
 pub(crate) mod test_support;
 mod throughput;
+mod utp;
 mod watching;
 
 pub use engine::LiveStat;

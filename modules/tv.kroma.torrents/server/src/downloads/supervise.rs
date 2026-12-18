@@ -51,10 +51,12 @@ impl DownloadManager {
         );
     }
 
-    /// Whether the helper was started for a network that has since appeared or gone.
+    /// Whether the helper was started for a network that has since appeared or
+    /// gone, or before uTP was turned on or off.
     pub(super) fn helper_on_the_wrong_side(&self, host: &dyn HostCtx) -> bool {
-        self.rqbit()
-            .is_some_and(|engine| engine.is_sealed() != vpn_sealed_expected(host))
+        self.rqbit().is_some_and(|engine| {
+            engine.is_outdated() || engine.is_sealed() != vpn_sealed_expected(host)
+        })
     }
 
     /// How long to wait between two attempts at starting the helper.

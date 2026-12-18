@@ -239,5 +239,7 @@
   "common.saved": "Saved",
   "common.saving": "Saving…",
   "settings.downKbpsWhileWatching": "Download limit while a title plays (KiB/s)",
-  "settings.downKbpsWhileWatchingHelp": "While someone is watching, downloads slow to this speed so playback stays smooth. 0 keeps their usual speed."
+  "settings.downKbpsWhileWatchingHelp": "While someone is watching, downloads slow to this speed so playback stays smooth. 0 keeps their usual speed.",
+  "settings.utp": "Connect over uTP too",
+  "settings.utpHelp": "Without a VPN, the engine also reaches peers over uTP, which many BitTorrent clients prefer, and connects to them straight from this server, so these connections no longer show under Network. Forward the listen port for UDP as well. Behind a VPN, uTP stays off."
 }
