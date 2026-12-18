@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { AuthSession } from '#mobile/lib/session/auth-session';
-import type { OfflineOwner } from './query-vault';
+import type { OfflineOwner } from './account-folder';
 
 /** Whether the screens behind the sign-in may draw (`in`), wait for the
  *  session or the kept reads (`wait`), or send the person to sign in. */

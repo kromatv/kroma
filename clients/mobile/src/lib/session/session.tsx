@@ -17,6 +17,8 @@ import {
   useState,
 } from 'react';
 import { makeClient } from '#mobile/lib/device';
+import { offlineProfile } from '#mobile/lib/offline/kept-user';
+import { forgetOfflinePin } from '#mobile/lib/offline/offline-pin';
 import {
   deletePinBehindBiometrics,
   type MobileAccount,
@@ -27,6 +29,7 @@ import { useBootRestore } from './boot.hook';
 import { findServer } from './find-server';
 import { armRefresh } from './refresh';
 import type { AuthSession } from './auth-session';
+import { entryOf, type SessionEntry } from './session-entry';
 import { sameAccount, useAccountStore, useServerStore } from './stores';
 
 const Ctx = createContext<AuthSession | null>(null);
@@ -77,23 +80,22 @@ export function SessionProvider({ children }: Readonly<{ children: ReactNode }>)
   }, []);
 
   const enterSession = useCallback(
-    (
-      url: string,
-      accessToken: string,
-      token: string | undefined,
-      freshUser: User,
-      mediaTicket?: string,
-    ) => {
+    (entry: SessionEntry) => {
+      const { url, user: freshUser } = entry;
       const next = requestClient(url);
-      next.setAuthToken(token);
-      next.session.setSessionMediaTicket(mediaTicket);
-      armRefresh(next, accessToken, { onUser: setUser, onRefused: () => returnToGate(next) });
+      next.setAuthToken(entry.token);
+      next.session.setSessionMediaTicket(entry.mediaTicket);
+      armRefresh(next, entry, { onUser: setUser, onRefused: () => returnToGate(next) });
       live.current = next;
       setClient(next);
       setServerUrl(url);
       setUser(freshUser);
       setStatus('signedIn');
-      const account: MobileAccount = { serverUrl: url, accessToken, user: freshUser };
+      const account: MobileAccount = {
+        serverUrl: url,
+        accessToken: entry.accessToken,
+        user: freshUser,
+      };
       accounts.persist([
         account,
         ...accounts.ref.current.filter((a) => !sameAccount(a, url, freshUser.id)),
@@ -104,12 +106,21 @@ export function SessionProvider({ children }: Readonly<{ children: ReactNode }>)
     [accounts, servers, requestClient, returnToGate],
   );
 
+  const enterOffline = useCallback(
+    async (account: MobileAccount, pin?: string) => {
+      const { serverUrl: url, accessToken } = account;
+      enterSession({ url, accessToken, pin, user: await offlineProfile(account) });
+    },
+    [enterSession],
+  );
+
   const setSignedOut = useCallback(() => setStatus('signedOut'), []);
   useBootRestore({
     accounts,
     servers,
     makeClient: requestClient,
     enterSession,
+    enterOffline,
     setServerUrl,
     setSignedOut,
   });
@@ -128,8 +139,7 @@ export function SessionProvider({ children }: Readonly<{ children: ReactNode }>)
   const selectServer = useCallback((url: string) => setServerUrl(url), []);
 
   const adopt = useCallback(
-    (url: string, result: AuthResult) =>
-      enterSession(url, result.accessToken, result.token, result.user, result.mediaTicket),
+    (url: string, result: AuthResult) => enterSession(entryOf(url, result)),
     [enterSession],
   );
   const login = useCallback(
@@ -150,7 +160,8 @@ export function SessionProvider({ children }: Readonly<{ children: ReactNode }>)
         user: fresh,
         mediaTicket,
       } = await probe.accounts.exchangeToken(account.accessToken, pin);
-      enterSession(account.serverUrl, account.accessToken, token, fresh, mediaTicket);
+      const { serverUrl: url, accessToken } = account;
+      enterSession({ url, accessToken, token, user: fresh, mediaTicket });
     },
     [enterSession, requestClient],
   );
@@ -165,6 +176,7 @@ export function SessionProvider({ children }: Readonly<{ children: ReactNode }>)
   const forgetSecrets = useCallback((url: string, userId: string) => {
     void deletePinBehindBiometrics(url, userId);
     void setBiometricLockEnabled(url, userId, false);
+    void forgetOfflinePin({ serverUrl: url, userId });
   }, []);
 
   const leave = useCallback(
@@ -246,6 +258,7 @@ export function SessionProvider({ children }: Readonly<{ children: ReactNode }>)
       login,
       adopt,
       switchAccount,
+      enterOffline,
       relockAccount,
       switchProfile,
       signOut,
@@ -266,6 +279,7 @@ export function SessionProvider({ children }: Readonly<{ children: ReactNode }>)
       login,
       adopt,
       switchAccount,
+      enterOffline,
       relockAccount,
       switchProfile,
       signOut,

@@ -35,6 +35,7 @@ export function useGateTiles(input: GateTilesInput): GateTile[] {
     key: `kids-${choice.serverUrl}-${choice.profile.id}`,
     name: choice.profile.username,
     ...look(choice.serverUrl, choice.profile.avatarUrl),
+    unavailable: input.online(choice.serverUrl) === false,
     kids: true,
     onPress: () => void kids.open(choice).then(input.onKidsOpened, input.onKidsFailed),
   });
@@ -44,7 +45,7 @@ export function useGateTiles(input: GateTilesInput): GateTile[] {
     ...look(account.serverUrl, account.user.avatarUrl),
     busy: input.busy === keyOf(account),
     locked: input.locked(account),
-    kids: kids.isKids(account),
+    kids: account.user.kids === true || kids.isKids(account),
     onPress: () => input.onSaved(account),
   });
   return [
