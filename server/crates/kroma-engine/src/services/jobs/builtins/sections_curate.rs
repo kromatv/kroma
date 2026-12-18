@@ -42,34 +42,10 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
         ctx.debug("no director collections crew metadata may be missing; re-run metadata.enrich");
     }
 
-    let mut llm_rows = Vec::new();
-    let llm = crate::infra::llm::from_settings(&state.settings);
-    if llm.available() {
-        // Many collections × many members is a large reply: floor the budget
-        // well above the provider's default or the JSON array comes back
-        // truncated and unparseable.
-        let max_tokens = crate::services::llm::localized_reply_budget(&state.settings, 4096);
-        if llm.supports_tools() {
-            match curate_with_tools(ctx, &*llm, &catalog, max_tokens) {
-                Ok(rows) if !rows.is_empty() => llm_rows = rows,
-                Ok(_) => {
-                    ctx.warn("tool-driven curate returned no usable collections falling back to catalog-in-prompt");
-                    llm_rows = curate_with_prompt(ctx, &*llm, &catalog, max_tokens);
-                }
-                Err(e) => {
-                    ctx.error(format!(
-                        "tool-driven curate failed: {e:#} falling back to catalog-in-prompt"
-                    ));
-                    llm_rows = curate_with_prompt(ctx, &*llm, &catalog, max_tokens);
-                }
-            }
-        } else {
-            ctx.debug("LLM does not support tool calling using catalog-in-prompt curate");
-            llm_rows = curate_with_prompt(ctx, &*llm, &catalog, max_tokens);
-        }
-    } else {
-        ctx.warn("no LLM configured only deterministic director collections (enable one under Admin → IA)");
-    }
+    let llm_rows = match llm_collections(ctx, &catalog) {
+        Some(rows) => rows,
+        None => earlier_llm_rows(ctx)?,
+    };
 
     let mut rows = interleave(director_rows.into_iter(), llm_rows.into_iter());
     for (i, r) in rows.iter_mut().enumerate() {
@@ -80,6 +56,47 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
     ctx.info(format!("curated {n} collections"));
     state.events.publish(ServerEvent::LibraryUpdated);
     Ok(())
+}
+
+fn llm_collections(
+    ctx: &JobContext,
+    catalog: &[crate::services::sections::curate::CatalogEntry],
+) -> Option<Vec<crate::db::CuratedRow>> {
+    let llm = crate::infra::llm::from_settings(&ctx.state.settings);
+    if !llm.available() {
+        ctx.warn("no LLM configured only deterministic director collections (enable one under Admin → IA)");
+        return Some(Vec::new());
+    }
+    let max_tokens = crate::services::llm::localized_reply_budget(&ctx.state.settings, 4096);
+    if !llm.supports_tools() {
+        ctx.debug("LLM does not support tool calling using catalog-in-prompt curate");
+        return curate_with_prompt(ctx, &*llm, catalog, max_tokens);
+    }
+    match curate_with_tools(ctx, &*llm, catalog, max_tokens) {
+        Ok(rows) if !rows.is_empty() => Some(rows),
+        Ok(_) => {
+            ctx.warn("tool-driven curate returned no usable collections falling back to catalog-in-prompt");
+            curate_with_prompt(ctx, &*llm, catalog, max_tokens)
+        }
+        Err(e) => {
+            ctx.error(format!(
+                "tool-driven curate failed: {e:#} falling back to catalog-in-prompt"
+            ));
+            curate_with_prompt(ctx, &*llm, catalog, max_tokens)
+        }
+    }
+}
+
+fn earlier_llm_rows(ctx: &JobContext) -> Result<Vec<crate::db::CuratedRow>> {
+    let kept: Vec<_> = crate::db::get_curated(&ctx.state.db)?
+        .into_iter()
+        .filter(|r| r.source == "llm")
+        .collect();
+    ctx.warn(format!(
+        "no readable answer from the model keeping the {} collections it curated before",
+        kept.len()
+    ));
+    Ok(kept)
 }
 
 // Errors on purpose, so the caller can fall back to the catalog-in-prompt path.
@@ -115,13 +132,13 @@ fn curate_with_tools(
 }
 
 // The fallback: titles go in the prompt and come back as titles, matched to
-// ids. Logs and returns empty on a request or parse failure.
+// ids. Logs and returns None on a request or parse failure.
 fn curate_with_prompt(
     ctx: &JobContext,
     llm: &dyn crate::infra::llm::LlmClient,
     catalog: &[crate::services::sections::curate::CatalogEntry],
     max_tokens: u32,
-) -> Vec<crate::db::CuratedRow> {
+) -> Option<Vec<crate::db::CuratedRow>> {
     use crate::services::sections::curate;
 
     let pruned = curate::prune_for_prompt(catalog, MAX_CURATE_CATALOG);
@@ -142,19 +159,19 @@ fn curate_with_prompt(
                     dropped,
                     curate::MIN_ITEMS
                 ));
-                rows
+                Some(rows)
             }
             Err(e) => {
                 ctx.error(format!(
                     "could not parse model reply: {e} reply: {}",
                     snippet(&reply)
                 ));
-                Vec::new()
+                None
             }
         },
         Err(e) => {
             ctx.error(format!("LLM request failed: {e:#}"));
-            Vec::new()
+            None
         }
     }
 }
@@ -402,7 +419,7 @@ mod tests {
             "Title 1", "TITLE 2", "title 3", "Title 4", "Title 5",
         ]));
 
-        let rows = curate_with_prompt(&ctx, &llm, &catalog(), 4096);
+        let rows = curate_with_prompt(&ctx, &llm, &catalog(), 4096).unwrap();
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].item_ids.len(), 5);
         assert!(
@@ -424,7 +441,10 @@ mod tests {
             "A Film We Do Not Have",
         ]));
         // Only four matched, so the whole collection goes.
-        assert!(curate_with_prompt(&ctx, &llm, &catalog(), 4096).is_empty());
+        assert_eq!(
+            curate_with_prompt(&ctx, &llm, &catalog(), 4096).map(|rows| rows.len()),
+            Some(0)
+        );
     }
 
     #[test]
@@ -434,7 +454,7 @@ mod tests {
         let state = test_state();
         let ctx = JobContext::for_test(state);
         let llm = ScriptedLlm::saying("I'm sorry, I can't help with that.");
-        assert!(curate_with_prompt(&ctx, &llm, &catalog(), 4096).is_empty());
+        assert!(curate_with_prompt(&ctx, &llm, &catalog(), 4096).is_none());
     }
 
     #[test]
@@ -442,7 +462,7 @@ mod tests {
         let state = test_state();
         let ctx = JobContext::for_test(state);
         let llm = ScriptedLlm::failing("connection refused");
-        assert!(curate_with_prompt(&ctx, &llm, &catalog(), 4096).is_empty());
+        assert!(curate_with_prompt(&ctx, &llm, &catalog(), 4096).is_none());
     }
 
     #[test]
@@ -509,6 +529,24 @@ mod tests {
 
         assert!(crate::db::get_curated(&state.db).unwrap().is_empty());
         assert_eq!(llm.requests().len(), 2);
+    }
+
+    #[test]
+    fn a_model_that_cannot_be_reached_leaves_the_earlier_collections_in_place() {
+        let state = library_of_eight();
+        crate::db::set_curated(&state.db, &[stale_row()]).unwrap();
+        let llm = crate::test_support::FakeLlm::failing(500);
+        llm.configure(&state);
+
+        run(&JobContext::for_test(state.clone())).unwrap();
+
+        let rows = crate::db::get_curated(&state.db).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].key, "stale");
+        assert_eq!(
+            rows[0].titles.get("en").map(String::as_str),
+            Some("Yesterday's row")
+        );
     }
 
     #[test]
