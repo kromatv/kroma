@@ -1,8 +1,12 @@
 // The parts that render their children where the Root puts them. A wrapper here
 // would put an element between the stage and the <video> the injected stylesheet
-// sizes (lib/styles), so each one renders its children bare.
+// sizes (lib/styles), so each one renders its children bare. Elsewhere is the
+// exception: it lies over the picture, so it brings the box that covers it.
 
 import type { ReactNode } from 'react';
+import { Box } from '#ui/components/atoms/box';
+import { styles } from '#ui/core';
+import { useStyles } from '#ui/core/styles';
 import { useSlot } from './player-scope.component';
 
 interface PlayerMediaProps {
@@ -52,7 +56,8 @@ interface PlayerElsewhereProps {
  *  control still works, and the page draws no subtitle while it is mounted. */
 function Elsewhere({ children }: Readonly<PlayerElsewhereProps>) {
   useSlot('Elsewhere');
-  return <>{children}</>;
+  const s = useStyles(definition);
+  return <Box style={s.cover}>{children}</Box>;
 }
 
 interface PlayerTitleProps {
@@ -97,3 +102,7 @@ export type {
   PlayerWarningProps,
 };
 export { Actions, Elsewhere, Media, Panel, Subtitle, Title, Warning };
+
+const definition = styles({
+  cover: { fill: true, pointerEvents: 'none' },
+});

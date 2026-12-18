@@ -25,7 +25,7 @@ import { VIRTUAL_FOCUS } from '#ui/lib/player/virtual-focus';
 import type { PlaneRect, PlayerController } from '../../types';
 import { SubtitleRenderer } from '../subtitle-renderer';
 import { SurfaceRadiusProvider } from '../surface-radius';
-import { cueWhileHere, glowWhileHere, StageElsewhere } from './stage-elsewhere.component';
+import { cueWhileHere, glowWhileHere } from './stage-elsewhere';
 import { StageOverlay } from './stage-overlay.component';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -216,7 +216,7 @@ function Stage({
           mode={glowWhileHere(ambient, elsewhere)}
           hidden={settingsShrink}
         />
-        <StageElsewhere>{elsewhere}</StageElsewhere>
+        {elsewhere}
         {/* Carries the spinner + subtitles onto the card. The stage itself does
           not move on a plane shrink, so there this box takes the scale. */}
         <Animated.View style={[contentShrink, s.inert]}>
