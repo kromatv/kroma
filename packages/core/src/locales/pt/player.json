@@ -1,6 +1,7 @@
 {
   "player.activityArtwork": "Imagens: {done} de {total}",
   "player.activityScanning": "Analisando a biblioteca…",
+  "player.airplay": "AirPlay",
   "player.airplayHint": "Pause, avance ou troque de faixa por esta tela.",
   "player.airplayTitle": "Reproduzindo no AirPlay",
   "player.audioAdjusted": "Áudio {codec} convertido para AAC estéreo",

@@ -43,6 +43,18 @@ function Panel({ children }: Readonly<PlayerPanelProps>) {
   return <>{children}</>;
 }
 
+interface PlayerElsewhereProps {
+  children: ReactNode;
+}
+
+/** What the stage shows while the picture plays on another screen, such as an
+ *  AirPlay one. It is drawn over the picture and under the chrome, so every
+ *  control still works, and the page draws no subtitle while it is mounted. */
+function Elsewhere({ children }: Readonly<PlayerElsewhereProps>) {
+  useSlot('Elsewhere');
+  return <>{children}</>;
+}
+
 interface PlayerTitleProps {
   children: ReactNode;
 }
@@ -77,10 +89,11 @@ function Warning({ children }: Readonly<PlayerWarningProps>) {
 
 export type {
   PlayerActionsProps,
+  PlayerElsewhereProps,
   PlayerMediaProps,
   PlayerPanelProps,
   PlayerSubtitleProps,
   PlayerTitleProps,
   PlayerWarningProps,
 };
-export { Actions, Media, Panel, Subtitle, Title, Warning };
+export { Actions, Elsewhere, Media, Panel, Subtitle, Title, Warning };

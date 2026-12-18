@@ -1,28 +1,23 @@
-import type { MediaItem } from '@kromatv/client/media';
-import { sizedImageUrl } from '@kromatv/core';
+import { useT } from '@kromatv/ui';
 import {
   Box,
   Icon,
+  Img,
   styles,
   Text,
   typeSpec as textRoles,
   fontSizes as textSizes,
   useStyles,
 } from '@kromatv/ui/kit';
-import { FadeImage } from '#mobile/components/fade-image.component';
-import { useT } from '#mobile/lib/i18n';
-import { useClient } from '#mobile/lib/session';
 
-/** What the phone shows in place of the picture while the title plays on an
- *  AirPlay screen: the title's backdrop, dimmed, and where the picture went. */
-export function AirPlayStage({ item }: Readonly<{ item: MediaItem }>) {
+/** What a player shows in place of the picture while an AirPlay screen has it:
+ *  the title's art, dimmed, and where the picture went. */
+export function AirPlayStage({ art }: Readonly<{ art: string | null }>) {
   const s = useStyles(definition);
   const t = useT();
-  const client = useClient();
-  const art = sizedImageUrl(client.media.artwork.backdropFor(item), 780);
   return (
     <Box style={s.stage} pointerEvents="none">
-      <FadeImage uri={art} seed={item.id} style={s.art} />
+      <Img src={art} fill style={s.art} />
       <Box style={s.scrim} />
       <Box style={s.copy}>
         <Icon name="device-tv" size={40} thickness={1.4} color="text" />
@@ -35,9 +30,9 @@ export function AirPlayStage({ item }: Readonly<{ item: MediaItem }>) {
 
 const definition = styles({
   stage: { fill: true, center: true, bg: 'bg' },
-  art: { fill: true, opacity: 0.35 },
+  art: { opacity: 0.35 },
   scrim: { fill: true, bg: 'bg/55' },
-  copy: { align: 'center', gap: 6, px: 32 },
+  copy: { align: 'center', gap: 6, px: 32, maxW: 560 },
   title: {
     mt: 6,
     color: 'text',

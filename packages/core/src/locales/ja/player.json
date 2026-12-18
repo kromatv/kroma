@@ -1,6 +1,7 @@
 {
   "player.activityArtwork": "アートワーク {done}/{total}",
   "player.activityScanning": "ライブラリをスキャン中…",
+  "player.airplay": "AirPlay",
   "player.airplayHint": "一時停止、シーク、トラックの切り替えはこの画面で操作できます。",
   "player.airplayTitle": "AirPlay で再生中",
   "player.audioAdjusted": "{codec}の音声をステレオAACに変換しています",

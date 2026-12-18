@@ -1,6 +1,7 @@
 {
   "player.activityArtwork": "Affiches : {done} sur {total}",
   "player.activityScanning": "Analyse de la bibliothèque…",
+  "player.airplay": "AirPlay",
   "player.airplayHint": "Mettez en pause, avancez ou changez de piste depuis cet écran.",
   "player.airplayTitle": "Lecture sur AirPlay",
   "player.ambient": "Lumière d'ambiance",

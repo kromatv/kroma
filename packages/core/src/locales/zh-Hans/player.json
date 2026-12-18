@@ -1,6 +1,7 @@
 {
   "player.activityArtwork": "图片 {done}/{total}",
   "player.activityScanning": "正在扫描媒体库…",
+  "player.airplay": "AirPlay",
   "player.airplayHint": "可在此屏幕上暂停、跳转或切换音轨和字幕。",
   "player.airplayTitle": "正在通过 AirPlay 播放",
   "player.audioAdjusted": "{codec} 音频已转换为 AAC 立体声",

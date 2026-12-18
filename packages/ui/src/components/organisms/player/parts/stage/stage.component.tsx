@@ -82,6 +82,7 @@ interface StageProps {
   appearance: SubtitleAppearance;
   clearance: number;
   locked: boolean;
+  elsewhere?: ReactNode;
   onPress: () => void;
   onLongPress: () => void;
   children?: ReactNode;
@@ -145,6 +146,7 @@ function Stage({
   appearance,
   clearance,
   locked,
+  elsewhere,
   onPress,
   onLongPress,
   children,
@@ -155,6 +157,7 @@ function Stage({
 
   useEffect(injectStageStyles, []);
   const t = useT();
+  const away = elsewhere != null;
   const stageWidth = stageSize.width;
   // The stage's shape, which a television shell's window does not share: it fits
   // a 1920x1080 canvas into the window it was given and keeps a surround.
@@ -207,19 +210,27 @@ function Stage({
           <SurfaceRadiusProvider radius={cardCorner(radius)}>{children}</SurfaceRadiusProvider>
           <StageCornerMask zoom={zoom} />
         </Animated.View>
-        <AmbientGlow stage={stageSize} aspect={c.aspect} mode={ambient} hidden={settingsShrink} />
+        <AmbientGlow
+          stage={stageSize}
+          aspect={c.aspect}
+          mode={ambient}
+          hidden={settingsShrink || away}
+        />
+        {away ? <Box style={s.elsewhere}>{elsewhere}</Box> : null}
         {/* Carries the spinner + subtitles onto the card. The stage itself does
           not move on a plane shrink, so there this box takes the scale. */}
         <Animated.View style={[contentShrink, s.inert]}>
-          <SubtitleRenderer
-            positionSec={c.cur}
-            playing={c.playing && !c.waiting}
-            subtitles={c.subtitles}
-            activeIndex={c.subtitleIndex}
-            appearance={appearance}
-            clearance={clearance}
-            onTrackFailed={c.markSubtitleFailed}
-          />
+          {away ? null : (
+            <SubtitleRenderer
+              positionSec={c.cur}
+              playing={c.playing && !c.waiting}
+              subtitles={c.subtitles}
+              activeIndex={c.subtitleIndex}
+              appearance={appearance}
+              clearance={clearance}
+              onTrackFailed={c.markSubtitleFailed}
+            />
+          )}
           {locked ? null : (
             <StageOverlay
               error={c.error}
@@ -265,6 +276,7 @@ const sDefinition = styles({
   picture: { fill: true, overflow: 'hidden' },
   maskSurround: { boxShadow: '0 0 0 100vmax #000', pointerEvents: 'none' },
   inert: { pointerEvents: 'none' },
+  elsewhere: { fill: true, pointerEvents: 'none' },
 });
 
 export { Stage };

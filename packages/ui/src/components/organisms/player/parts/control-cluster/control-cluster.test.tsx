@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { chromeMetrics } from '#ui/components/organisms/player/lib/metrics';
 import { controlOrder } from '#ui/components/organisms/player/lib/nav';
@@ -10,7 +10,7 @@ import { ControlCluster } from './control-cluster.component';
 
 afterEach(cleanup);
 
-function row(stage: number, flags = TV_FLAGS) {
+function row(stage: number, flags = TV_FLAGS, onActivate = vi.fn()) {
   const metrics = chromeMetrics(controlOrder(flags, true), stage);
   const { container } = render(
     <I18nProvider locale="en">
@@ -21,7 +21,7 @@ function row(stage: number, flags = TV_FLAGS) {
         pipActive={false}
         fullscreen={false}
         metrics={metrics}
-        onActivate={vi.fn()}
+        onActivate={onActivate}
         onFocus={vi.fn()}
         onBlur={vi.fn()}
         onVolume={vi.fn()}
@@ -52,5 +52,14 @@ describe('ControlCluster', () => {
     const { metrics, right } = row(1920, WEB_FLAGS);
 
     expect(getComputedStyle(right).width).toBe(`${metrics.clusterWidth}px`);
+  });
+
+  it('draws AirPlay as a circle of its own that runs the AirPlay control', () => {
+    const onActivate = vi.fn();
+    row(1920, { ...WEB_FLAGS, airplay: true }, onActivate);
+
+    fireEvent.click(screen.getByLabelText('AirPlay'));
+
+    expect(onActivate).toHaveBeenCalledWith('airplay');
   });
 });

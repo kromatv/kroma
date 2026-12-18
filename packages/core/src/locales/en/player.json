@@ -1,6 +1,7 @@
 {
   "player.activityArtwork": "Artwork {done}/{total}",
   "player.activityScanning": "Scanning the library…",
+  "player.airplay": "AirPlay",
   "player.airplayHint": "Pause, seek or change tracks from this screen.",
   "player.airplayTitle": "Playing on AirPlay",
   "player.ambient": "Ambient light",

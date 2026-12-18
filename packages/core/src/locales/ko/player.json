@@ -1,6 +1,7 @@
 {
   "player.activityArtwork": "아트워크 {done}/{total}",
   "player.activityScanning": "라이브러리를 스캔하는 중…",
+  "player.airplay": "AirPlay",
   "player.airplayHint": "일시정지, 탐색, 트랙 변경은 이 화면에서 할 수 있습니다.",
   "player.airplayTitle": "AirPlay로 재생 중",
   "player.audioAdjusted": "{codec} 오디오를 스테레오 AAC로 변환했습니다",

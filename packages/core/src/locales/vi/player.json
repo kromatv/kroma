@@ -1,6 +1,7 @@
 {
   "player.activityArtwork": "Hình ảnh {done}/{total}",
   "player.activityScanning": "Đang quét thư viện…",
+  "player.airplay": "AirPlay",
   "player.airplayHint": "Tạm dừng, tua hoặc đổi kênh âm thanh, phụ đề ngay trên màn hình này.",
   "player.airplayTitle": "Đang phát qua AirPlay",
   "player.audioAdjusted": "Đã chuyển âm thanh {codec} sang AAC stereo",

@@ -30,6 +30,7 @@ export interface PlayerNavActions {
   /** Hand this film to a TV. Only reachable when `flags.cast` is on, which the
    *  host sets while a receiver is live. */
   onCast?: () => void;
+  onAirPlay?: () => void;
   /** Leave the player, told why: OK on the back button, Back at the top level,
    *  or the Stop media key. */
   onExit: (reason: PlayerCloseReason) => void;
@@ -161,6 +162,8 @@ export function usePlayerNav(
         return setOverlay('settings');
       case 'cast':
         return a.onCast?.();
+      case 'airplay':
+        return a.onAirPlay?.();
       case 'pip':
         return a.togglePip();
       case 'fullscreen':

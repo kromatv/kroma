@@ -1,6 +1,7 @@
 {
   "player.activityArtwork": "الصور: {done} من {total}",
   "player.activityScanning": "جارٍ فحص المكتبة…",
+  "player.airplay": "AirPlay",
   "player.airplayHint": "أوقف التشغيل مؤقتًا أو تنقّل أو غيّر المسار من هذه الشاشة.",
   "player.airplayTitle": "يتم التشغيل عبر AirPlay",
   "player.audioAdjusted": "تم تحويل صوت {codec} إلى AAC ستيريو",
