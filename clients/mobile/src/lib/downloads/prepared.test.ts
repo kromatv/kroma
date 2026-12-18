@@ -83,6 +83,21 @@ describe('preparedDownload', () => {
     });
   });
 
+  it('resolves as streamed once the server sends the file as it is written', async () => {
+    const ask = answers(
+      { status: 'preparing', progress: null, follow: false },
+      { status: 'preparing', progress: 0.1, follow: true, audio: [1] },
+      { status: 'ready', bytes: 1234 },
+    );
+    const w = watched();
+
+    const settled = preparedDownload(ask, w.hooks);
+    await vi.advanceTimersByTimeAsync(6000);
+
+    await expect(settled).resolves.toEqual({ status: 'stream', audio: [1] });
+    expect(ask).toHaveBeenCalledTimes(2);
+  });
+
   it('turns a lost connection into an interruption the queue retries', async () => {
     const w = watched();
 

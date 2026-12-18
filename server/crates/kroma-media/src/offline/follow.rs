@@ -1,0 +1,126 @@
+use std::io;
+use std::sync::Arc;
+use std::time::Duration;
+
+use axum::body::{Body, Bytes};
+use tokio::fs::File;
+use tokio::io::AsyncReadExt;
+
+use super::recipe::Recipe;
+use super::{lock, shelf, Job, Store};
+use crate::ByteMeter;
+
+const HELD_BACK: u64 = 4 << 20;
+const CHUNK: u64 = 256 << 10;
+const NAP: Duration = Duration::from_millis(250);
+
+/// A download read from the file a pass is still writing. The muxer only goes
+/// back over its closing index, so everything but the last few megabytes is
+/// final as soon as it is written; those follow once the pass has made the
+/// file. A pass that fails, or gives way to another, ends the body with an
+/// error rather than a short file.
+pub struct Follow {
+    file: File,
+    store: Arc<Store>,
+    key: String,
+    pass: u64,
+    sent: u64,
+    made: bool,
+}
+
+pub(super) enum Pass {
+    Writing,
+    Made,
+    Dropped,
+}
+
+impl Follow {
+    pub(super) fn new(file: std::fs::File, store: Arc<Store>, key: String, pass: u64) -> Self {
+        Self {
+            file: File::from_std(file),
+            store,
+            key,
+            pass,
+            sent: 0,
+            made: false,
+        }
+    }
+
+    /// The whole file as a chunked response body, metered into `meter`.
+    pub fn into_body<M: ByteMeter>(self, meter: M) -> Body {
+        let chunks = futures_util::stream::try_unfold((self, meter), |(mut follow, meter)| async {
+            let Some(chunk) = follow.next_chunk().await? else {
+                return Ok::<_, io::Error>(None);
+            };
+            meter.add(chunk.len() as u64);
+            Ok(Some((chunk, (follow, meter))))
+        });
+        Body::from_stream(chunks)
+    }
+
+    async fn next_chunk(&mut self) -> io::Result<Option<Bytes>> {
+        loop {
+            let end = self.readable_end().await?;
+            if self.sent < end {
+                return self.read_to(end).await.map(Some);
+            }
+            if self.made {
+                return Ok(None);
+            }
+            tokio::time::sleep(NAP).await;
+        }
+    }
+
+    async fn readable_end(&mut self) -> io::Result<u64> {
+        if !self.made {
+            self.made = match self.store.pass_of(&self.key, self.pass) {
+                Pass::Writing => false,
+                Pass::Made => true,
+                Pass::Dropped => return Err(io::Error::other("the download was not made")),
+            };
+        }
+        let len = self.file.metadata().await?.len();
+        Ok(if self.made {
+            len
+        } else {
+            len.saturating_sub(HELD_BACK)
+        })
+    }
+
+    async fn read_to(&mut self, end: u64) -> io::Result<Bytes> {
+        let want = (end - self.sent).min(CHUNK);
+        let mut chunk = Vec::with_capacity(usize::try_from(want).unwrap_or(0));
+        (&mut self.file).take(want).read_to_end(&mut chunk).await?;
+        if chunk.is_empty() {
+            return Err(io::ErrorKind::UnexpectedEof.into());
+        }
+        self.sent += chunk.len() as u64;
+        Ok(Bytes::from(chunk))
+    }
+}
+
+impl Store {
+    pub(super) fn writing(&self, recipe: &Recipe) -> Option<(std::fs::File, String, u64)> {
+        let key = shelf::key(recipe)?;
+        let jobs = lock(&self.jobs);
+        let Some(Job::Running {
+            pass: Some(pass), ..
+        }) = jobs.get(&key)
+        else {
+            return None;
+        };
+        let file = std::fs::File::open(shelf::written(&self.root, &key, *pass)).ok()?;
+        Some((file, key, *pass))
+    }
+
+    fn pass_of(&self, key: &str, pass: u64) -> Pass {
+        match lock(&self.jobs).get(key) {
+            None => Pass::Made,
+            Some(Job::Running { pass: now, .. }) if *now == Some(pass) => Pass::Writing,
+            Some(_) => Pass::Dropped,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;
