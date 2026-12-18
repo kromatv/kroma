@@ -7,7 +7,6 @@ import {
   extensionInfoPlist,
   localizableStrings,
   widgetBundleSwift,
-  widgetTypeName,
 } from './ios-sources.ts';
 
 const content: WidgetNode = { type: 'mark', size: 20 };
@@ -27,16 +26,6 @@ function bundleOf(...widgets: WidgetTemplate[]): TemplateBundle {
 const continueWidget = widget('continue', {
   name: { en: 'Continue', fr: 'Reprendre' },
   description: { en: 'Pick up "where" you left off', fr: 'Reprenez' },
-});
-
-describe('widgetTypeName', () => {
-  it('turns a dashed kind into a Swift type name', () => {
-    expect(widgetTypeName('up-next')).toBe('UpNextWidget');
-  });
-
-  it('keeps the digits of a kind', () => {
-    expect(widgetTypeName('top10')).toBe('Top10Widget');
-  });
 });
 
 describe('widgetBundleSwift', () => {

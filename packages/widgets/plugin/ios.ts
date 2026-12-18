@@ -6,7 +6,7 @@ import { withDangerousMod, withEntitlementsPlist, withXcodeProject } from 'expo/
 import { z } from 'zod';
 import { compileTemplates, type WidgetsPluginOptions } from './compile.ts';
 import {
-  APP_GROUP,
+  appGroups,
   assetCatalogJson,
   extensionEntitlements,
   extensionInfoPlist,
@@ -16,6 +16,7 @@ import {
 } from './ios-sources.ts';
 
 const TARGET = 'KromaWidgetsExtension';
+const APP_GROUPS = 'com.apple.security.application-groups';
 const TEMPLATES = 'widget-templates.json';
 const SWIFT_TARGETS = ['KromaWidgetsCore', 'KromaWidgetsUI'];
 
@@ -54,10 +55,7 @@ function isBuildConfiguration(value: unknown): value is z.infer<typeof BuildConf
 
 const withAppGroup: ConfigPlugin = (config) =>
   withEntitlementsPlist(config, (cfg) => {
-    const groups = cfg.modResults['com.apple.security.application-groups'];
-    cfg.modResults['com.apple.security.application-groups'] = [
-      ...new Set([...(Array.isArray(groups) ? groups : []), APP_GROUP]),
-    ];
+    cfg.modResults[APP_GROUPS] = appGroups(cfg.modResults[APP_GROUPS]);
     return cfg;
   });
 

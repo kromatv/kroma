@@ -1,7 +1,15 @@
+import { z } from 'zod';
 import { Family, type TemplateBundle, type WidgetTemplate } from '../src/template/schema.ts';
+import { widgetTypeName } from './widget-type-name.ts';
 
 /** The App Group the app writes widget data to and the extension reads it from. */
 export const APP_GROUP = 'group.tv.kroma';
+
+/** The app's App Groups with the widget one added, once. */
+export function appGroups(groups: unknown): string[] {
+  const held = z.array(z.string()).safeParse(groups).data ?? [];
+  return [...new Set([...held, APP_GROUP])];
+}
 
 const SOURCE_LOCALE = 'en';
 const LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*$/;
@@ -9,12 +17,6 @@ const LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*$/;
 const plistHeader = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">`;
-
-/** The Swift type a widget kind is declared as: `up-next` is `UpNextWidget`. */
-export function widgetTypeName(kind: string): string {
-  const words = kind.split('-').filter(Boolean);
-  return `${words.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join('')}Widget`;
-}
 
 function widgetDeclaration(widget: WidgetTemplate): string {
   const families = Family.options

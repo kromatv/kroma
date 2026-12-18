@@ -4,6 +4,7 @@ import type { ConfigPlugin } from 'expo/config-plugins';
 import { AndroidConfig, withAndroidManifest, withDangerousMod } from 'expo/config-plugins';
 import type { Family, Gallery, TemplateBundle } from '../src/template/schema.ts';
 import { compileTemplates, type WidgetsPluginOptions } from './compile.ts';
+import { widgetTypeName } from './widget-type-name.ts';
 
 type Cells = { columns: number; rows: number };
 type Receiver = NonNullable<AndroidConfig.Manifest.ManifestApplication['receiver']>[number];
@@ -39,13 +40,6 @@ const MARK_FILE = join('drawable-nodpi', 'kroma_widget_mark.png');
 const XML_HEADER = '<?xml version="1.0" encoding="utf-8"?>\n';
 const UPDATE_ACTION = 'android.appwidget.action.APPWIDGET_UPDATE';
 
-function pascal(kind: string): string {
-  return kind
-    .split('-')
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join('');
-}
-
 function androidWidgets(bundle: TemplateBundle): AndroidWidget[] {
   return bundle.widgets.flatMap(({ kind, gallery, families }) => {
     const offered = [...ANDROID_CELLS]
@@ -60,7 +54,7 @@ function androidWidgets(bundle: TemplateBundle): AndroidWidget[] {
       {
         kind,
         resource,
-        receiver: `${pascal(kind)}WidgetReceiver`,
+        receiver: `${widgetTypeName(kind)}Receiver`,
         cells: [smallest, ...larger],
         gallery,
       },
@@ -69,8 +63,14 @@ function androidWidgets(bundle: TemplateBundle): AndroidWidget[] {
 }
 
 function receiverSource(pkg: string, widget: AndroidWidget): string {
-  const declaration = `class ${widget.receiver} : KromaWidgetReceiver("${widget.kind}")`;
-  return `package ${pkg}\n\nimport expo.modules.kromawidgets.KromaWidgetReceiver\n\n${declaration}\n`;
+  return [
+    `package ${pkg}`,
+    '',
+    'import expo.modules.kromawidgets.KromaWidgetReceiver',
+    '',
+    `class ${widget.receiver} : KromaWidgetReceiver("${widget.kind}")`,
+    '',
+  ].join('\n');
 }
 
 function providerXml(widget: AndroidWidget): string {
@@ -229,12 +229,12 @@ function registerReceivers(
 }
 
 function widgetsPackage(applicationId: string | undefined): string {
-  if (!applicationId) {
-    throw new Error(
-      '@kromatv/widgets: the Expo config has no android.package to declare the widget receivers in.',
-    );
+  if (applicationId) {
+    return `${applicationId}.widgets`;
   }
-  return `${applicationId}.widgets`;
+  throw new Error(
+    '@kromatv/widgets: the Expo config has no android.package to declare the widget receivers in.',
+  );
 }
 
 function compiler(
