@@ -12,6 +12,7 @@
   "offline.onlyMyAudioHint": "如果作品有你的首选音频语言，下载时只保留该语言，不含其他配音，占用空间更少。",
   "offline.pause": "暂停",
   "offline.paused": "已暂停",
+  "offline.pinNeedsServer": "这个个人资料从未在这台手机上用 PIN 码打开过。服务器恢复响应后即可打开。",
   "offline.playHint": "无法访问服务器，且这个作品尚未下载。服务器恢复响应后即可播放。",
   "offline.preparing": "正在服务器上准备",
   "offline.queued": "等待中",

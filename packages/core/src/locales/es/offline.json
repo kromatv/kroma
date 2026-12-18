@@ -12,6 +12,7 @@
   "offline.onlyMyAudioHint": "Las descargas conservan solo tu idioma de audio preferido cuando el título lo tiene y dejan fuera los demás doblajes para ocupar menos espacio.",
   "offline.pause": "Pausar",
   "offline.paused": "En pausa",
+  "offline.pinNeedsServer": "Este perfil nunca se ha abierto con su PIN en este teléfono. Podrás abrirlo en cuanto tu servidor responda.",
   "offline.playHint": "No se puede conectar con tu servidor y este título no está descargado. Se reproducirá en cuanto el servidor vuelva a responder.",
   "offline.preparing": "Preparando en el servidor",
   "offline.queued": "En espera",

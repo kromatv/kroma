@@ -37,6 +37,7 @@ import {
 } from '#mobile/lib/notifications/use-push.hook';
 import { useAccountQueries } from '#mobile/lib/offline/account-queries.hook';
 import { useOfflineOwner } from '#mobile/lib/offline/app-entry';
+import { useKeepUser } from '#mobile/lib/offline/kept-user';
 import { OfflineProvider } from '#mobile/lib/offline/offline';
 import { useUprightScene } from '#mobile/lib/orientation';
 import { ProgressQueueProvider } from '#mobile/lib/progress';
@@ -100,7 +101,9 @@ function Shell() {
   const overArtwork = status !== 'signedIn' || inPlayer;
   const ground = useTheme();
   const theme = overArtwork ? MOBILE : mobileTheme(ground, user);
-  const { queryClient, ready } = useAccountQueries(useOfflineOwner(client, user));
+  const owner = useOfflineOwner(client, user);
+  const { queryClient, ready } = useAccountQueries(owner);
+  useKeepUser(owner, user);
 
   useEffect(() => {
     if (status !== 'booting') {

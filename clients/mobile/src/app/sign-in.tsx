@@ -95,6 +95,7 @@ export default function SignIn() {
   const enterDeps: EnterSavedDeps = {
     session,
     t,
+    online: (url) => probes[url]?.online,
     enterApp: () => router.replace('/(app)/(tabs)'),
     setBusy,
     setError,

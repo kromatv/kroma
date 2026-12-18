@@ -127,6 +127,22 @@ describe('the gate’s tiles', () => {
     expect(result.current[0]).toMatchObject({ caption: 'profiles.serverOffline', offline: true });
   });
 
+  it('keeps a remembered profile open to a tap while its server is offline', () => {
+    const { result } = renderHook(() => useGateTiles(input({ online: () => false })));
+
+    expect(result.current[0]?.unavailable).toBeUndefined();
+  });
+
+  it('closes an offered Kids profile while its server is offline', () => {
+    mocks.offered = [
+      { serverUrl: SERVER, access: 'ana-access', profile: { id: 'leo', username: 'Léo' } },
+    ];
+
+    const { result } = renderHook(() => useGateTiles(input({ online: () => false })));
+
+    expect(result.current.at(-1)).toMatchObject({ name: 'Léo', unavailable: true });
+  });
+
   it('lists the server’s other profiles last, each asking for its password', () => {
     const ben = { id: UserId.parse('ben'), username: 'ben', avatarUrl: null, hasPin: true };
     const lent = input({ roster: [ben] });

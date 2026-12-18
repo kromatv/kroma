@@ -17,6 +17,7 @@ export type GateTile = {
   avatarUri: string | null;
   busy?: boolean;
   offline?: boolean;
+  unavailable?: boolean;
   locked?: boolean;
   kids?: boolean;
   onPress: () => void;
@@ -51,6 +52,7 @@ export function ProfileGate({
             busy={tile.busy}
             disabled={disabled}
             offline={tile.offline}
+            unavailable={tile.unavailable}
             locked={tile.locked}
             kids={tile.kids}
             onPress={tile.onPress}
