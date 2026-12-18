@@ -12,10 +12,13 @@
   "offline.onlyMyAudioHint": "作品に優先する音声の言語がある場合、ダウンロードにはその音声だけを残し、ほかの吹き替えは含めません。そのぶん容量を節約できます。",
   "offline.pause": "一時停止",
   "offline.paused": "一時停止中",
+  "offline.playHint": "サーバーに接続できず、この作品はダウンロードされていません。サーバーが再び応答すると再生できます。",
   "offline.preparing": "サーバーで準備中",
   "offline.queued": "待機中",
   "offline.remove": "ダウンロードを削除",
   "offline.resume": "再開",
   "offline.storageFree": "空き容量",
-  "offline.storageOther": "使用済み"
+  "offline.storageOther": "使用済み",
+  "offline.unkeptHint": "サーバーに接続できず、このページはこのスマートフォンで一度も開かれていません。ダウンロードした作品は視聴できます。",
+  "offline.unkeptTitle": "このスマートフォンにはまだありません"
 }

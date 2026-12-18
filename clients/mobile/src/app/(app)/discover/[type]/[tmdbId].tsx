@@ -64,7 +64,7 @@ function DiscoverScreen({ kind, tmdbId }: Readonly<{ kind: TmdbKind; tmdbId: num
   });
   const fiche = useQuery(client.query.discovery.detail(kind, tmdbId));
 
-  if (!fiche.isSuccess) {
+  if (fiche.data === undefined) {
     return <UnansweredPage lookup={fiche} message={t('requests.ledgerFailed')} />;
   }
 

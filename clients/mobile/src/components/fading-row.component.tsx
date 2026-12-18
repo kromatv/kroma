@@ -1,6 +1,7 @@
 import { Box, styles, useDirection, useStyles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { ScrollView } from 'react-native';
+import { STRIP_REACH } from '#mobile/lib/layout';
 import { spacing } from '#mobile/lib/theme';
 import { GroundRamp } from './ground-ramp.component';
 
@@ -39,6 +40,7 @@ export function FadingRow({
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
+        style={s.strip}
         contentContainerStyle={[s.row, margins]}
       >
         {children}
@@ -50,7 +52,8 @@ export function FadingRow({
 }
 
 const sDefinition = styles({
-  row: { row: true, align: 'center', gap: 8, pb: spacing.md },
+  strip: { mt: -STRIP_REACH },
+  row: { row: true, align: 'center', gap: 8, pt: STRIP_REACH, pb: spacing.md },
   edge: { absolute: true, top: 0, bottom: 0 },
   start: { start: 0 },
   end: { end: 0 },

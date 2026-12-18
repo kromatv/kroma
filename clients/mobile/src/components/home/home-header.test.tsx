@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NavBesideContext } from '#mobile/lib/layout';
 
-const app = vi.hoisted(() => ({ push: vi.fn(), kids: false }));
+const app = vi.hoisted(() => ({ push: vi.fn(), kids: false, reachable: true }));
 
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: app.push }) }));
 vi.mock('react-native-safe-area-context', () => ({
@@ -19,6 +19,8 @@ vi.mock('#mobile/components/notification-bell.component', () => ({
 vi.mock('#mobile/lib/downloads', () => ({
   useDownloads: () => ({ downloading: [], queuedItems: [] }),
 }));
+vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
+vi.mock('#mobile/lib/offline/offline', () => ({ useServerReachable: () => app.reachable }));
 vi.mock('#mobile/lib/session', () => ({
   useSession: () => ({ user: { id: 'u1', kids: app.kids } }),
 }));
@@ -29,6 +31,7 @@ afterEach(() => {
   cleanup();
   app.push.mockClear();
   app.kids = false;
+  app.reachable = true;
 });
 
 describe('<HomeHeader>', () => {
@@ -62,5 +65,19 @@ describe('<HomeHeader>', () => {
     fireEvent.click(screen.getByRole('button'));
 
     expect(app.push).toHaveBeenCalledWith('/downloads');
+  });
+
+  it('says the server is out of reach beside the downloads', () => {
+    app.reachable = false;
+
+    render(<HomeHeader />);
+
+    expect(screen.getByText('connection.offline')).toBeTruthy();
+  });
+
+  it('says nothing about the server while it answers', () => {
+    render(<HomeHeader />);
+
+    expect(screen.queryByText('connection.offline')).toBeNull();
   });
 });

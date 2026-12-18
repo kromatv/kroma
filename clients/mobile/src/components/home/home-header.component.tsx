@@ -1,5 +1,6 @@
 import {
   Box,
+  Chip,
   radius as cornerRadius,
   Icon,
   IconButton,
@@ -16,7 +17,9 @@ import { KromaLockup } from '#mobile/components/kroma-lockup.component';
 import { NotificationBell } from '#mobile/components/notification-bell.component';
 import { ProgressRing } from '#mobile/components/progress-ring.component';
 import { useDownloads } from '#mobile/lib/downloads';
+import { useT } from '#mobile/lib/i18n';
 import { NavBesideContext, useGutters } from '#mobile/lib/layout';
+import { useServerReachable } from '#mobile/lib/offline/offline';
 import { useSession } from '#mobile/lib/session';
 import { spacing } from '#mobile/lib/theme';
 
@@ -46,6 +49,14 @@ function DownloadsGlyph() {
   );
 }
 
+function CastOrOffline() {
+  const t = useT();
+  if (useServerReachable()) {
+    return <CastIconButton />;
+  }
+  return <Chip variant="subtle" icon="cloud-off" label={t('connection.offline')} />;
+}
+
 export function HomeHeader() {
   const s = useStyles(sDefinition);
 
@@ -60,7 +71,7 @@ export function HomeHeader() {
         {brandInSidebar ? null : <KromaLockup height={20} kids={kids} />}
       </Box>
       <Box style={s.headerActions}>
-        <CastIconButton />
+        <CastOrOffline />
         <IconButton
           variant="ghost"
           diameter={40}

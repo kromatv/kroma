@@ -12,10 +12,13 @@
   "offline.onlyMyAudioHint": "Las descargas conservan solo tu idioma de audio preferido cuando el título lo tiene y dejan fuera los demás doblajes para ocupar menos espacio.",
   "offline.pause": "Pausar",
   "offline.paused": "En pausa",
+  "offline.playHint": "No se puede conectar con tu servidor y este título no está descargado. Se reproducirá en cuanto el servidor vuelva a responder.",
   "offline.preparing": "Preparando en el servidor",
   "offline.queued": "En espera",
   "offline.remove": "Eliminar la descarga",
   "offline.resume": "Reanudar",
   "offline.storageFree": "Libre",
-  "offline.storageOther": "Ocupado"
+  "offline.storageOther": "Ocupado",
+  "offline.unkeptHint": "No se puede conectar con tu servidor y esta página nunca se ha abierto en este teléfono. Tus descargas se pueden ver igualmente.",
+  "offline.unkeptTitle": "Aún no está en este teléfono"
 }

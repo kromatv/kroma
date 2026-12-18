@@ -2,7 +2,8 @@ import { EmptyState, styles, useStyles } from '@kromatv/ui/kit';
 import { ScrollView } from 'react-native';
 import { GenreTiles } from '#mobile/components/genre-tiles.component';
 import { PageHeader } from '#mobile/components/page-header.component';
-import { Loading, Screen } from '#mobile/components/ui';
+import { Screen } from '#mobile/components/ui';
+import { UnansweredPage } from '#mobile/components/unanswered-page.component';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters } from '#mobile/lib/layout';
 import { useLibraryGenres } from '#mobile/lib/library-genres.hook';
@@ -13,10 +14,10 @@ export default function Genres() {
 
   const t = useT();
   const gutters = useGutters();
-  const { pending, genres, showcases } = useLibraryGenres();
+  const { lookup, genres, showcases } = useLibraryGenres();
 
-  if (pending) {
-    return <Loading label={t('common.loading')} />;
+  if (lookup.data === undefined) {
+    return <UnansweredPage lookup={lookup} title={t('nav.genres')} />;
   }
 
   return (

@@ -10,7 +10,7 @@ import type { DownloadAccount } from './owners';
 import { usePrepareAhead } from './prepare-ahead.hook';
 import { usePreparingIds } from './preparing.hook';
 import { reconcileTransfers } from './reconcile';
-import { type DownloadEntry, writeWanted } from './store';
+import { type DownloadEntry, writePaused, writeWanted } from './store';
 import { runTransfer } from './transfer';
 import {
   CANCELLED,
@@ -90,6 +90,7 @@ export function useTransferQueue(
     }
     pausedRef.current = next;
     setPausedIds([...next]);
+    void writePaused([...next]);
   }, []);
 
   const persistWanted = useCallback(() => {

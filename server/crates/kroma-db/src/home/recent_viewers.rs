@@ -5,15 +5,20 @@ use crate::Pool;
 const MOST: i64 = 50;
 
 /// The viewers whose homes are worth building before anyone asks, the latest
-/// first, each with the language they chose: the one seen last, and every
-/// other seen at `since` (RFC3339) or later. Empty while nobody has been seen.
+/// first: the one seen last, and every other seen at `since` (RFC3339) or
+/// later. A viewer comes once per language their homes are asked in: that of
+/// each device seen at `since` or later and of their latest device, or the one
+/// they chose while they have no device. Empty while nobody has been seen.
 pub fn recent_viewers(pool: &Pool, since: &str) -> Result<Vec<(String, Option<String>)>> {
     let conn = pool.get()?;
     let mut stmt = conn.prepare(
-        "SELECT id, language FROM users WHERE last_seen IS NOT NULL \
-         AND (last_seen >= ?1 OR id = (SELECT id FROM users WHERE last_seen IS NOT NULL \
-         ORDER BY last_seen DESC LIMIT 1)) \
-         ORDER BY last_seen DESC LIMIT ?2",
+        "SELECT u.id, CASE WHEN a.rowid IS NULL THEN u.language ELSE a.language END \
+         FROM users u LEFT JOIN access_tokens a ON a.user_id = u.id AND (a.last_seen >= ?1 \
+         OR a.rowid = (SELECT b.rowid FROM access_tokens b WHERE b.user_id = u.id \
+         ORDER BY b.last_seen DESC LIMIT 1)) \
+         WHERE u.last_seen IS NOT NULL AND (u.last_seen >= ?1 OR u.id = (SELECT id FROM users \
+         WHERE last_seen IS NOT NULL ORDER BY last_seen DESC LIMIT 1)) \
+         ORDER BY u.last_seen DESC, a.last_seen DESC LIMIT ?2",
     )?;
     let viewers = stmt
         .query_map(rusqlite::params![since, MOST], |r| Ok((r.get(0)?, r.get(1)?)))?
@@ -43,6 +48,26 @@ mod tests {
                 rusqlite::params![id, at],
             )
             .unwrap();
+    }
+
+    fn device(pool: &Pool, id: &str, language: Option<&str>, at: &str) {
+        let token = format!("{id}-{}-{at}", language.unwrap_or("none"));
+        let hints = crate::DeviceHints {
+            language: language.map(str::to_string),
+            ..crate::DeviceHints::default()
+        };
+        crate::create_access_token(pool, &token, id, i64::MAX, false, &hints).unwrap();
+        pool.get()
+            .unwrap()
+            .execute(
+                "UPDATE access_tokens SET last_seen = ?1 WHERE rowid = (SELECT MAX(rowid) FROM access_tokens)",
+                [at],
+            )
+            .unwrap();
+    }
+
+    fn languages(viewers: Vec<(String, Option<String>)>) -> Vec<Option<String>> {
+        viewers.into_iter().map(|(_, language)| language).collect()
     }
 
     fn ids(viewers: Vec<(String, Option<String>)>) -> Vec<String> {
@@ -84,5 +109,46 @@ mod tests {
         let viewers = recent_viewers(&pool, "2026-11-25T00:00:00Z").unwrap();
 
         assert_eq!(ids(viewers), [evening, morning]);
+    }
+
+    #[test]
+    fn a_viewer_comes_once_per_language_their_devices_asked_in_the_latest_first() {
+        let pool = temp_pool("recent-viewers");
+        let ann = user(&pool, "ann");
+        seen_at(&pool, &ann, "2026-11-26T18:00:00Z");
+        device(&pool, &ann, Some("fr-ch"), "2026-11-26T09:00:00Z");
+        device(&pool, &ann, Some("en-us"), "2026-11-26T18:00:00Z");
+
+        let viewers = recent_viewers(&pool, "2026-11-25T00:00:00Z").unwrap();
+
+        assert_eq!(
+            languages(viewers),
+            [Some("en-us".to_string()), Some("fr-ch".to_string())]
+        );
+    }
+
+    #[test]
+    fn the_latest_device_names_the_language_even_when_seen_before_since() {
+        let pool = temp_pool("recent-viewers");
+        let ann = user(&pool, "ann");
+        seen_at(&pool, &ann, "2026-11-26T18:00:00Z");
+        device(&pool, &ann, Some("it"), "2026-11-01T09:00:00Z");
+        device(&pool, &ann, Some("fr-ch"), "2026-11-20T09:00:00Z");
+
+        let viewers = recent_viewers(&pool, "2026-11-25T00:00:00Z").unwrap();
+
+        assert_eq!(viewers, [(ann, Some("fr-ch".to_string()))]);
+    }
+
+    #[test]
+    fn a_device_that_named_no_language_is_warmed_in_none_rather_than_the_account_language() {
+        let pool = temp_pool("recent-viewers");
+        let ann = user(&pool, "ann");
+        seen_at(&pool, &ann, "2026-11-26T18:00:00Z");
+        device(&pool, &ann, None, "2026-11-26T18:00:00Z");
+
+        let viewers = recent_viewers(&pool, "2026-11-25T00:00:00Z").unwrap();
+
+        assert_eq!(viewers, [(ann, None)]);
     }
 }

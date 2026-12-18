@@ -15,6 +15,7 @@ const state = vi.hoisted(() => ({
   router: { canGoBack: vi.fn(() => true), back: vi.fn(), replace: vi.fn() },
   retry: vi.fn(),
   focused: true,
+  reachable: true,
   stopped: vi.fn(),
 }));
 
@@ -32,6 +33,7 @@ vi.mock('react-native-safe-area-context', () => ({
 vi.mock('#mobile/lib/i18n', () => ({
   useT: () => (key: string) => ({ 'player.back': 'Back', 'error.retry': 'Retry' })[key] ?? key,
 }));
+vi.mock('#mobile/lib/offline/offline', () => ({ useServerReachable: () => state.reachable }));
 vi.mock('#mobile/lib/downloads', () => ({
   useDownloads: () => ({ stateFor: () => ({ status: 'none' }) }),
 }));
@@ -63,6 +65,7 @@ beforeEach(() => {
   state.item.isError = true;
   state.progress.isPending = true;
   state.focused = true;
+  state.reachable = true;
 });
 
 afterEach(() => {
@@ -109,6 +112,55 @@ describe('leaving a player that cannot start', () => {
     expect(state.stopped).toHaveBeenCalledOnce();
     state.focused = true;
     rerender(<PlayerRoute />);
+    expect(screen.getByText('Active player')).toBeTruthy();
+  });
+});
+
+describe('opening a title that is not downloaded with the server out of reach', () => {
+  it('says it plays once the server answers and leads to the downloads', () => {
+    state.reachable = false;
+
+    render(<PlayerRoute />);
+    fireEvent.click(screen.getByRole('button', { name: 'offline.downloads' }));
+
+    expect(screen.getByText('offline.unkeptTitle')).toBeTruthy();
+    expect(screen.getByText('offline.playHint')).toBeTruthy();
+    expect(state.router.replace).toHaveBeenCalledWith('/downloads');
+  });
+
+  it('says so when the server drops before the title starts', () => {
+    state.item.isError = false;
+    state.item.isPending = true;
+    const { rerender } = render(<PlayerRoute />);
+
+    state.reachable = false;
+    rerender(<PlayerRoute />);
+
+    expect(screen.getByText('offline.playHint')).toBeTruthy();
+  });
+
+  it('keeps playing when the server drops once the title started', () => {
+    state.item.isError = false;
+    Object.assign(state.item, { data: { id: 'film', durationMs: 7200000 } });
+    Object.assign(state.progress, { isPending: false });
+    const { rerender } = render(<PlayerRoute />);
+
+    state.reachable = false;
+    rerender(<PlayerRoute />);
+
+    expect(screen.getByText('Active player')).toBeTruthy();
+  });
+
+  it('starts as soon as the server answers again', () => {
+    state.reachable = false;
+    state.item.isError = false;
+    Object.assign(state.item, { data: { id: 'film', durationMs: 7200000 } });
+    Object.assign(state.progress, { isPending: false });
+    const { rerender } = render(<PlayerRoute />);
+
+    state.reachable = true;
+    rerender(<PlayerRoute />);
+
     expect(screen.getByText('Active player')).toBeTruthy();
   });
 });

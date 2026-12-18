@@ -3,6 +3,8 @@ import { Redirect, Stack } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { CompatGate } from '#mobile/components/compat-gate.component';
 import { AppModuleHost } from '#mobile/lib/modules/app-module-host.component';
+import { appEntry } from '#mobile/lib/offline/app-entry';
+import { useKeptReadsReady } from '#mobile/lib/offline/offline';
 import { lockUpright, useUprightOrientation } from '#mobile/lib/orientation';
 import { useSession } from '#mobile/lib/session';
 import { useKidsRoutes } from '#mobile/lib/use-kids-routes.hook';
@@ -30,12 +32,13 @@ export default function AppLayout() {
   useThemeVersion();
   const upright = useUprightOrientation();
 
-  const { status, serverUrl } = useSession();
+  const { serverUrl, status } = useSession();
+  const entry = appEntry({ status, keptReadsReady: useKeptReadsReady() });
   useKidsRoutes();
-  if (status === 'booting') {
+  if (entry === 'wait') {
     return null;
   }
-  if (status !== 'signedIn') {
+  if (entry === 'signedOut') {
     return <Redirect href={serverUrl ? '/sign-in' : '/connect'} />;
   }
   return (

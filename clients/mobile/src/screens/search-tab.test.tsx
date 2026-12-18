@@ -23,7 +23,7 @@ vi.mock('#mobile/lib/use-beyond-library.hook', () => ({
   useBeyondLibrary: () => ({ data: undefined }),
 }));
 vi.mock('#mobile/lib/library-genres.hook', () => ({
-  useLibraryGenres: () => ({ pending: false, genres: [], showcases: new Map() }),
+  useLibraryGenres: () => ({ lookup: { data: [] }, genres: [], showcases: new Map() }),
 }));
 vi.mock('#mobile/lib/session', () => ({
   useClient: () => ({

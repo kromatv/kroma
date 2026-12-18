@@ -2,11 +2,12 @@
 // the screen awake, resumes from saved progress,
 // reports the playback heartbeat, and autoplays the next episode on end.
 
-import { ItemId } from '@kromatv/client/media';
+import { ItemId, type MediaItem } from '@kromatv/client/media';
 import { resumeSeconds } from '@kromatv/core';
-import { useQuery } from '@tanstack/react-query';
+import type { Translate } from '@kromatv/i18n';
+import { type UseQueryResult, useQuery } from '@tanstack/react-query';
 import { useKeepAwake } from 'expo-keep-awake';
-import { useState } from 'react';
+import { type ReactElement, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   type ErrorBoundaryProps,
@@ -21,6 +22,7 @@ import { goBack, routeParam } from '#mobile/lib/nav';
 import { useClient } from '#mobile/lib/session';
 import { PlayerBody } from '#mobile/player/player-body.component';
 import { PlayerStatusScreen } from '#mobile/player/player-status-screen.component';
+import { useUnreachableBeforeStart } from '#mobile/player/unreachable-before-start.hook';
 import { nativePlaybackFailure, playbackFailureCopy } from '#mobile/player/playback-failure';
 
 export default function PlayerRoute() {
@@ -51,6 +53,58 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   );
 }
 
+type Router = ReturnType<typeof useRouter>;
+
+function UnkeptTitle() {
+  const t = useT();
+  const router = useRouter();
+  return (
+    <PlayerStatusScreen
+      title={t('offline.unkeptTitle')}
+      message={t('offline.playHint')}
+      action={{
+        icon: 'download',
+        label: t('offline.downloads'),
+        onPress: () => router.replace('/downloads'),
+      }}
+      onBack={() => goBack(router)}
+    />
+  );
+}
+
+interface Waiting {
+  item: UseQueryResult<MediaItem>;
+  progress: { isPending: boolean };
+  unreachable: boolean;
+}
+
+function waitingScreen(
+  { item, progress, unreachable }: Waiting,
+  router: Router,
+  t: Translate,
+): ReactElement | null {
+  if (unreachable) {
+    return <UnkeptTitle />;
+  }
+  if (item.isError) {
+    const failure = nativePlaybackFailure(item.error);
+    return (
+      <PlayerStatusScreen
+        {...playbackFailureCopy(failure, t)}
+        detail={failure.detail}
+        onBack={() => goBack(router)}
+        onRetry={() => item.refetch()}
+      />
+    );
+  }
+  if (item.isPending || progress.isPending) {
+    return (
+      <PlayerStatusScreen loading message={t('common.loading')} onBack={() => goBack(router)} />
+    );
+  }
+  return null;
+}
+
 function PlayerScreen({ id }: Readonly<{ id: ItemId }>) {
   // `start` (seconds) is set when playback is handed BACK from a TV: the remote
   // knows the exact position, which is better than the last persisted beat.
@@ -78,6 +132,7 @@ function PlayerScreen({ id }: Readonly<{ id: ItemId }>) {
     staleTime: 0,
     retry: 0,
   });
+  const unreachable = useUnreachableBeforeStart({ item, progress });
 
   if (!focused) {
     return null;
@@ -100,22 +155,9 @@ function PlayerScreen({ id }: Readonly<{ id: ItemId }>) {
     );
   }
 
-  if (item.isError) {
-    const failure = nativePlaybackFailure(item.error);
-    return (
-      <PlayerStatusScreen
-        {...playbackFailureCopy(failure, t)}
-        detail={failure.detail}
-        onBack={() => goBack(router)}
-        onRetry={() => item.refetch()}
-      />
-    );
-  }
-
-  if (item.isPending || progress.isPending) {
-    return (
-      <PlayerStatusScreen loading message={t('common.loading')} onBack={() => goBack(router)} />
-    );
+  const waiting = waitingScreen({ item, progress, unreachable }, router, t);
+  if (waiting || item.data === undefined) {
+    return waiting;
   }
 
   return (

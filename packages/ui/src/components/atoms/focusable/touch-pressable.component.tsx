@@ -13,6 +13,7 @@ import type { PressScale } from '#ui/lib/press/press-dip';
 import { PointerFace } from '#ui/lib/press/pointer-face.component';
 import { PressHost } from '#ui/lib/press/press-host';
 import type { A11yState, FocusRole, WebKeys } from './focusable-types';
+import { useFingerTarget } from './use-finger-target.hook';
 
 // On a television the Pressable must be `unfocusable`: a view the platform can
 // focus swallows the directional presses and the remote goes dead (see
@@ -113,6 +114,7 @@ function TouchPressable({
   children: (pressed: boolean) => ReactNode;
 }>) {
   const dip = useControlDip();
+  const target = useFingerTarget(hitSlop, boxLayout(dip, onLayout));
   return (
     <PressHost
       ref={boxRef}
@@ -127,8 +129,8 @@ function TouchPressable({
       onHoverOut={onHoverOut}
       onFocus={onFocus}
       onBlur={onBlur}
-      hitSlop={hitSlop}
-      onLayout={boxLayout(dip, onLayout)}
+      hitSlop={target.hitSlop}
+      onLayout={target.onLayout}
       onPressIn={dip.onPressIn}
       onPressOut={dip.onPressOut}
       style={[...base, dip.pressed ? pressedStyle : null, dip.style]}

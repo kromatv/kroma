@@ -51,6 +51,11 @@ export function useGutters(min: number = spacing.md): {
   );
 }
 
+/** How far a strip that scrolls sideways reaches past its row, in points: a
+ *  scroll view stops touches at its own edge, so a chip's 44 pt hit area needs
+ *  this much of the strip's frame above or below the chip. */
+export const STRIP_REACH = 6;
+
 export const contentWidth = {
   form: 480,
   grouped: 640,

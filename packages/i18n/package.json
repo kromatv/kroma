@@ -33,7 +33,7 @@
     "@types/react": "^19.3.0",
     "react": "19.3.0",
     "typescript": "^7.0.2",
-    "vite": "^8.3.5"
+    "vite": "^8.3.7"
   },
   "keywords": [
     "i18n",
