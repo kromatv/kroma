@@ -11,7 +11,8 @@ import { useWindowDimensions } from 'react-native';
 import { type CardModel, movieCard, showCard } from '#mobile/components/cards';
 import { PageHeader } from '#mobile/components/page-header.component';
 import { PosterGrid } from '#mobile/components/poster-grid.component';
-import { Loading, Screen } from '#mobile/components/ui';
+import { Screen } from '#mobile/components/ui';
+import { UnansweredPage } from '#mobile/components/unanswered-page.component';
 import { genreCatalogueQuery } from '#mobile/lib/genre-catalogue';
 import { useT } from '#mobile/lib/i18n';
 import { routeParam } from '#mobile/lib/nav';
@@ -35,12 +36,12 @@ function GenrePage({ name }: Readonly<{ name: string }>) {
 
   const catalogue = useQuery(genreCatalogueQuery(client));
 
-  if (catalogue.isPending) {
-    return <Loading label={t('common.loading')} />;
+  if (catalogue.data === undefined) {
+    return <UnansweredPage lookup={catalogue} title={genreLabel(t, genre)} />;
   }
 
   const matches = sortTitles(
-    (catalogue.data ?? []).filter((entry) => hasGenre(entry, genre)),
+    catalogue.data.filter((entry) => hasGenre(entry, genre)),
     'rating',
   );
   const cards: CardModel[] = matches.map((entry) =>

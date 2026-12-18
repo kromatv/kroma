@@ -15,7 +15,8 @@ import { HomeFilterChips } from '#mobile/components/home-filter-chips.component'
 import { HomeHeader } from '#mobile/components/home/home-header.component';
 import { HomeSection } from '#mobile/components/home/home-section.component';
 import { MyListRail } from '#mobile/components/home/my-list-rail.component';
-import { ErrorView, Loading, SectionTitle } from '#mobile/components/ui';
+import { NoAnswer } from '#mobile/components/no-answer.component';
+import { SectionTitle } from '#mobile/components/ui';
 import { useHomeFeed } from '#mobile/lib/home-feed.hook';
 import {
   drawsClientMyList,
@@ -25,6 +26,7 @@ import {
 } from '#mobile/lib/home-sections';
 import { filterResume, type TitleFilter } from '#mobile/lib/home-filter';
 import { useT } from '#mobile/lib/i18n';
+import { useRecheckServer } from '#mobile/lib/offline/offline';
 import { useClient } from '#mobile/lib/session';
 import { TAB_BAR_CLEARANCE } from '#mobile/lib/theme';
 
@@ -36,10 +38,11 @@ export default function Home() {
 
   const t = useT();
   const client = useClient();
+  const recheck = useRecheckServer();
   const [filter, setFilter] = useState<TitleFilter>(null);
 
   const home = useHomeFeed();
-  const olderServer = home.isSuccess && !servesHero(home.data);
+  const olderServer = home.data !== undefined && !servesHero(home.data);
   const featured = useQuery({
     ...client.query.media.featured(),
     staleTime: 5 * 60_000,
@@ -50,17 +53,8 @@ export default function Home() {
     staleTime: 30_000,
   });
 
-  if (home.isPending) {
-    return <Loading label={t('common.loading')} />;
-  }
-  if (home.isError) {
-    return (
-      <ErrorView
-        message={t('error.serverBody')}
-        retryLabel={t('error.retry')}
-        onRetry={() => home.refetch()}
-      />
-    );
+  if (home.data === undefined) {
+    return <NoAnswer lookups={[home]} />;
   }
 
   const plan = planHome(home.data, filter);
@@ -75,6 +69,7 @@ export default function Home() {
         <RefreshControl
           refreshing={home.isRefetching}
           onRefresh={() => {
+            recheck();
             void home.refetch();
             void cont.refetch();
             if (olderServer) {

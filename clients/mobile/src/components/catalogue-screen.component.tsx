@@ -23,13 +23,15 @@ import { narrowCatalogue } from '#mobile/lib/catalogue-filter';
 import { type ItemRange, lettersOnScreen } from '#mobile/lib/grid-scroll';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters, usePageWidth } from '#mobile/lib/layout';
+import type { Lookup } from '#mobile/lib/offline/answer';
+import { useRecheckServer } from '#mobile/lib/offline/offline';
 import { useClient } from '#mobile/lib/session';
 import { CatalogueHeader } from './catalogue-header.component';
 import { type CardModel, movieCard, showCard } from './cards';
 import { LanguageChip } from './language-chip.component';
 import { gridMetrics } from '#mobile/lib/poster-columns';
 import { PosterGrid, type PosterGridHandle } from './poster-grid.component';
-import { ErrorView, Loading } from './ui';
+import { NoAnswer } from './no-answer.component';
 
 // Under this the grid is a couple of flicks tall and the rail is noise.
 const RAIL_MIN_ITEMS = 24;
@@ -55,23 +57,20 @@ export function CatalogueScreen<T extends Title>({
   title,
   entries,
   kind,
-  pending,
-  error,
-  refetch,
+  lookup,
   refreshing,
 }: Readonly<{
   title: string;
   entries: T[] | undefined;
   kind: 'movie' | 'show';
-  pending: boolean;
-  error: boolean;
-  refetch(): void;
+  lookup: Lookup;
   refreshing: boolean;
 }>) {
   const s = useStyles(sDefinition);
 
   const t = useT();
   const client = useClient();
+  const recheck = useRecheckServer();
   const width = usePageWidth();
   const { height } = useWindowDimensions();
   const gutters = useGutters();
@@ -142,14 +141,13 @@ export function CatalogueScreen<T extends Title>({
     pendingJump.current = null;
   }, [sort, scrollToLetter]);
 
-  if (pending) {
-    return <Loading label={t('common.loading')} />;
+  if (entries === undefined) {
+    return <NoAnswer lookups={[lookup]} />;
   }
-  if (error) {
-    return (
-      <ErrorView message={t('error.serverBody')} retryLabel={t('error.retry')} onRetry={refetch} />
-    );
-  }
+  const refresh = () => {
+    recheck();
+    void lookup.refetch();
+  };
 
   const active = genre === null ? undefined : genres.find((g) => g.slug === genre);
   const header = (
@@ -192,7 +190,7 @@ export function CatalogueScreen<T extends Title>({
           </EmptyState.Root>
         }
         refreshing={refreshing}
-        onRefresh={refetch}
+        onRefresh={refresh}
       />
       {showRail ? (
         <AlphabetRail

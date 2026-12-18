@@ -15,7 +15,8 @@ import { useQuery } from '@tanstack/react-query';
 import { type Ref, useMemo, useState } from 'react';
 import { Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Loading, SheetTitle, sheetChrome } from '#mobile/components/ui';
+import { NoAnswer } from '#mobile/components/no-answer.component';
+import { SheetTitle, sheetChrome } from '#mobile/components/ui';
 import { genreCatalogueQuery } from '#mobile/lib/genre-catalogue';
 import { useT } from '#mobile/lib/i18n';
 import { useClient } from '#mobile/lib/session';
@@ -56,8 +57,8 @@ export function GenrePickerSheet({
       <Box style={s.header}>
         <SheetTitle>{t('nav.genres')}</SheetTitle>
       </Box>
-      {catalogue.isPending ? (
-        <Loading label={t('common.loading')} />
+      {catalogue.data === undefined ? (
+        <NoAnswer lookups={[catalogue]} />
       ) : (
         <BottomSheetFlatList
           data={genres}

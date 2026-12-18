@@ -12,10 +12,13 @@
   "offline.onlyMyAudioHint": "Downloads behalten nur deine bevorzugte Audiosprache, wenn der Titel sie hat, und lassen die anderen Synchronfassungen weg. So brauchen sie weniger Platz.",
   "offline.pause": "Pausieren",
   "offline.paused": "Pausiert",
+  "offline.playHint": "Dein Server ist nicht erreichbar, und dieser Titel ist nicht heruntergeladen. Er startet, sobald der Server wieder antwortet.",
   "offline.preparing": "Wird auf dem Server vorbereitet",
   "offline.queued": "Wartet",
   "offline.remove": "Download entfernen",
   "offline.resume": "Fortsetzen",
   "offline.storageFree": "Frei",
-  "offline.storageOther": "Belegt"
+  "offline.storageOther": "Belegt",
+  "offline.unkeptHint": "Dein Server ist nicht erreichbar, und diese Seite wurde auf diesem Smartphone noch nie geöffnet. Deine Downloads kannst du trotzdem ansehen.",
+  "offline.unkeptTitle": "Noch nicht auf diesem Smartphone"
 }

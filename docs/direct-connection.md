@@ -91,8 +91,11 @@ drops the route and is sent again on the configured base when it is idempotent
 server may already have acted on it.
 
 Media URLs (streams, artwork) follow the direct route only when the client was
-built with `directMedia`. `client.baseUrl` stays the configured base: it names
-the server in storage and in query keys.
+built with `directMedia`. Artwork alone can be held back with `directArtwork:
+false`: a picture then keeps one URL wherever the client is, so an image cache
+keyed on the URL still finds a poster seen at home once the phone is away from
+it. `client.baseUrl` stays the configured base: it names the server in storage
+and in query keys.
 
 `connectDirect` in `@kromatv/core` is one attempt: ask the offer, race
 `/api/health` on every route for the same `instanceId` (1.5 s each), require the
@@ -112,7 +115,7 @@ it to React with the engine's foreground and `online` signals.
 | Tizen, webOS (packaged, loaded off the set) | yes | yes | always |
 | desktop (Tauri) | yes | yes | always |
 | tv-native (Apple TV, Android TV) | yes | yes | always |
-| mobile (iOS, Android) | yes | yes | always, and again on every network change (expo-network) |
+| mobile (iOS, Android) | yes | yes, artwork excepted | always, and again on every network change (expo-network) |
 
 Every television shell, and the desktop one, shares `@kromatv/tv`, which also
 asks again whenever its health loop sees the server come back.

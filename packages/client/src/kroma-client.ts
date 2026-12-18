@@ -84,7 +84,10 @@ export function kromaClientParts(options: KromaClientOptions): {
     return token;
   };
 
-  const route = createRoute(baseUrl, { directMedia: options.directMedia });
+  const route = createRoute(baseUrl, {
+    directMedia: options.directMedia,
+    directArtwork: options.directArtwork,
+  });
   const config: TransportConfig = {
     route,
     fetchFn: options.userAgent ? withUserAgent(base, options.userAgent) : base,

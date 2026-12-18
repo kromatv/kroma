@@ -63,7 +63,7 @@ function ShowDetail({ id }: Readonly<{ id: ShowId }>) {
   const watched = useQuery({ ...client.query.playback.watched(), staleTime: 60_000 });
   const modules = useModuleEntries('show', id);
 
-  if (!detail.isSuccess) {
+  if (detail.data === undefined) {
     return <UnansweredPage lookup={detail} />;
   }
 

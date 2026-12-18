@@ -69,6 +69,21 @@ describe('the route', () => {
     expect(followed.media()).toBe(LAN);
   });
 
+  it('sends artwork where media goes unless it was built to keep artwork on the canonical base', () => {
+    const withMedia = createRoute(CANONICAL, { directMedia: true });
+    const kept = createRoute(CANONICAL, { directMedia: true, directArtwork: false });
+    const plain = createRoute(CANONICAL);
+
+    for (const route of [withMedia, kept, plain]) {
+      route.useDirect(LAN);
+    }
+
+    expect(withMedia.artwork()).toBe(LAN);
+    expect(kept.artwork()).toBe(CANONICAL);
+    expect(kept.media()).toBe(LAN);
+    expect(plain.artwork()).toBe(CANONICAL);
+  });
+
   it('tells a subscriber each time the direct base changes, and only then', () => {
     const route = createRoute(CANONICAL);
     const seen = vi.fn();

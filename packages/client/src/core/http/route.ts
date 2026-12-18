@@ -2,8 +2,9 @@
  * Where a client's requests go: `canonical`, the base it was configured with,
  * or a direct route to the same server that `connectDirect` in `@kromatv/core`
  * proved. `canonical` also names the server (a cache key, a stored session),
- * whichever base is in use. `media()` is the base a player or an image is
- * handed, and follows the direct route only under `directMedia`.
+ * whichever base is in use. `media()` is the base a player is handed, and
+ * follows the direct route only under `directMedia`; `artwork()` is the base an
+ * image is handed, and follows it under `directArtwork`.
  * `directSignal()` aborts when the route in use is dropped, so a request still
  * waiting on it can go to `canonical` instead. `drop(base)` leaves the route
  * only while `base` is still the one in use, so a request that failed on a
@@ -13,6 +14,7 @@ export interface Route {
   readonly canonical: string;
   api(): string;
   media(): string;
+  artwork(): string;
   direct(): string | undefined;
   directSignal(): AbortSignal | undefined;
   useDirect(base: string): void;
@@ -22,14 +24,25 @@ export interface Route {
 
 export interface RouteOptions {
   directMedia?: boolean;
+  directArtwork?: boolean;
+}
+
+function followers(options: RouteOptions): { media: boolean; artwork: boolean } {
+  const media = options.directMedia === true;
+  return { media, artwork: options.directArtwork ?? media };
 }
 
 /** A route starting on `canonical`. Under `directMedia` (default off), media
  * URLs follow the direct route; off, they keep `canonical`, because an https
- * page cannot hand an `http://` URL to an `<img>` or a `<video>`. */
+ * page cannot hand an `http://` URL to an `<img>` or a `<video>`. Artwork
+ * follows `directArtwork`, which defaults to `directMedia`: off, a picture keeps
+ * one URL wherever the client is, so a cache keyed on its URL finds it away
+ * from home. */
 export function createRoute(canonical: string, options: RouteOptions = {}): Route {
   let current: { base: string; abort: AbortController } | undefined;
   const listeners = new Set<(direct: string | undefined) => void>();
+  const follows = followers(options);
+  const api = () => current?.base ?? canonical;
   const announce = () => {
     for (const listener of listeners) {
       listener(current?.base);
@@ -38,8 +51,9 @@ export function createRoute(canonical: string, options: RouteOptions = {}): Rout
 
   return {
     canonical,
-    api: () => current?.base ?? canonical,
-    media: () => (options.directMedia ? (current?.base ?? canonical) : canonical),
+    api,
+    media: () => (follows.media ? api() : canonical),
+    artwork: () => (follows.artwork ? api() : canonical),
     direct: () => current?.base,
     directSignal: () => current?.abort.signal,
     useDirect(base) {
