@@ -75,7 +75,7 @@ export function ProfileTile({
 }
 
 const sDefinition = styles({
-  tile: { align: 'center', gap: 6, w: 96 },
+  tile: { align: 'center', gap: 6 },
   tileBusy: {
     absolute: true,
     top: 0,
