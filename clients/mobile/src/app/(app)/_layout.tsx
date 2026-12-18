@@ -2,6 +2,7 @@ import { activeTheme, color, useStyleScope, useThemeVersion } from '@kromatv/ui/
 import { Redirect, Stack } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { CompatGate } from '#mobile/components/compat-gate.component';
+import { SystemIntents } from '#mobile/lib/intents/system-intents.component';
 import { AppModuleHost } from '#mobile/lib/modules/app-module-host.component';
 import { appEntry } from '#mobile/lib/offline/app-entry';
 import { useKeptReadsReady } from '#mobile/lib/offline/offline';
@@ -26,12 +27,26 @@ const PLAYER_SCREEN = {
   },
 } satisfies Omit<ComponentProps<typeof Stack.Screen>, 'name'>;
 
-/** Everything behind the auth gate: tabs, detail pages, the players. */
-export default function AppLayout() {
+function AppStack() {
   const scope = useStyleScope();
   useThemeVersion();
   const upright = useUprightOrientation();
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: color('bg', activeTheme(scope.theme)) },
+        orientation: upright,
+      }}
+    >
+      <Stack.Screen name="player/[id]" {...PLAYER_SCREEN} />
+      <Stack.Screen name="trailer/[kind]/[tmdbId]" {...PLAYER_SCREEN} />
+    </Stack>
+  );
+}
 
+/** Everything behind the auth gate: tabs, detail pages, the players. */
+export default function AppLayout() {
   const { serverUrl, status } = useSession();
   const entry = appEntry({ status, keptReadsReady: useKeptReadsReady() });
   useKidsRoutes();
@@ -44,16 +59,8 @@ export default function AppLayout() {
   return (
     <CompatGate>
       <AppModuleHost>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: color('bg', activeTheme(scope.theme)) },
-            orientation: upright,
-          }}
-        >
-          <Stack.Screen name="player/[id]" {...PLAYER_SCREEN} />
-          <Stack.Screen name="trailer/[kind]/[tmdbId]" {...PLAYER_SCREEN} />
-        </Stack>
+        <SystemIntents />
+        <AppStack />
       </AppModuleHost>
     </CompatGate>
   );

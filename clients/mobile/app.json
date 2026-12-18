@@ -96,11 +96,15 @@
           "color": "#0A0A0C"
         }
       ],
-      "@kromatv/media3-ffmpeg"
+      "@kromatv/media3-ffmpeg",
+      "expo-app-intents"
     ],
     "experiments": {
       "typedRoutes": true,
-      "reactCompiler": true
+      "reactCompiler": true,
+      "inlineModules": {
+        "watchedDirectories": ["app-intents"]
+      }
     }
   }
 }
