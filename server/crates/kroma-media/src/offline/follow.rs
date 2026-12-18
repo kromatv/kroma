@@ -35,17 +35,6 @@ pub(super) enum Pass {
 }
 
 impl Follow {
-    pub(super) fn new(file: std::fs::File, store: Arc<Store>, key: String, pass: u64) -> Self {
-        Self {
-            file: File::from_std(file),
-            store,
-            key,
-            pass,
-            sent: 0,
-            made: false,
-        }
-    }
-
     /// The whole file as a chunked response body, metered into `meter`.
     pub fn into_body<M: ByteMeter>(self, meter: M) -> Body {
         let chunks = futures_util::stream::try_unfold((self, meter), |(mut follow, meter)| async {
@@ -100,7 +89,7 @@ impl Follow {
 }
 
 impl Store {
-    pub(super) fn writing(&self, recipe: &Recipe) -> Option<(std::fs::File, String, u64)> {
+    pub(super) fn writing(self: &Arc<Self>, recipe: &Recipe) -> Option<Follow> {
         let key = shelf::key(recipe)?;
         let jobs = lock(&self.jobs);
         let Some(Job::Running {
@@ -110,7 +99,14 @@ impl Store {
             return None;
         };
         let file = std::fs::File::open(shelf::written(&self.root, &key, *pass)).ok()?;
-        Some((file, key, *pass))
+        Some(Follow {
+            file: File::from_std(file),
+            store: Arc::clone(self),
+            pass: *pass,
+            key,
+            sent: 0,
+            made: false,
+        })
     }
 
     fn pass_of(&self, key: &str, pass: u64) -> Pass {

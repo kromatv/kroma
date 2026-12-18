@@ -98,11 +98,9 @@ impl Prepared {
     /// None when nothing is writing it yet.
     #[tracing::instrument(level = "trace", skip_all)]
     pub async fn follow(&self, recipe: Recipe) -> Option<Follow> {
-        let (file, key, pass) = self
-            .off_the_reactor(move |store| store.writing(&recipe))
+        self.off_the_reactor(move |store| store.writing(&recipe))
             .await
-            .flatten()?;
-        Some(Follow::new(file, Arc::clone(&self.0), key, pass))
+            .flatten()
     }
 
     async fn off_the_reactor<T, F>(&self, work: F) -> Option<T>
