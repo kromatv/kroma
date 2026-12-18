@@ -99,6 +99,10 @@ export interface KitConfig<P extends FrostBackdropProps = FrostBackdropProps> {
   theme?: Theme;
   image?: ImageBackend;
   frost?: ComponentType<P>;
+  /** The platform's glass material, for a surface that floats over the
+   *  content rather than sitting in it (a tab bar, a button over artwork).
+   *  Absent, those surfaces wear `frost` like every other. */
+  glass?: ComponentType<FrostBackdropProps>;
 }
 
 /** Prepare immutable root configuration. The mounted provider applies it.
@@ -107,6 +111,18 @@ export function configureKit<P extends FrostBackdropProps = FrostBackdropProps>(
   config: Readonly<KitConfig<P>>,
 ): Readonly<KitConfig<P>> {
   return Object.freeze({ ...config });
+}
+
+type Backdrops = Pick<ReturnType<typeof useKitSettings>, 'frost' | 'glass'>;
+
+function backdropsOf<P extends FrostBackdropProps>(
+  config: Readonly<KitConfig<P>>,
+  parent: Backdrops,
+): Backdrops {
+  return {
+    frost: (config.frost ?? parent.frost) as ComponentType<FrostBackdropProps> | null,
+    glass: config.glass ?? parent.glass,
+  };
 }
 
 const EMPTY = Object.freeze({});
@@ -151,7 +167,7 @@ export function KitProvider<P extends FrostBackdropProps = FrostBackdropProps>({
       frostLayerOnly: config.frostLayerOnly ?? preset?.frostLayerOnly ?? parent.frostLayerOnly,
       veilBitmap: config.veilBitmap ?? preset?.veilBitmap ?? parent.veilBitmap,
       image: config.image ?? parent.image,
-      frost: (config.frost ?? parent.frost) as ComponentType<FrostBackdropProps> | null,
+      ...backdropsOf(config, parent),
       frostHost: parent.frostHost ?? frostHost,
     };
   }, [parent, config, scrollLock, menuKeys, frostHost]);
