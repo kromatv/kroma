@@ -87,6 +87,7 @@ it('loads all custom rules through the real config and preserves runtime exclusi
         'no-boolean-flag-param',
       ],
       ['side.ts', 'const style = { paddingLeft: 8 };', 'no-physical-side'],
+      ['row.tsx', 'export const node = <Row><Box minW={0} /></Row>;', 'row-child-shrinks'],
       [
         'schema.ts',
         "import { z } from 'zod';\nexport const Name = z.string().min(1);",

@@ -22,7 +22,7 @@ function TitleCell({ req }: Readonly<{ req: MediaRequest }>) {
       <PosterArt url={req.posterUrl} title={req.title} w={32} h={46} radius="xs" />
       <Box flex minW={0}>
         <Row gap={10} align="center" minW={0}>
-          <Text variant="label" lines={1} minW={0}>
+          <Text variant="label" lines={1} shrink={1} minW={0}>
             {req.title}
           </Text>
           <Box shrink={0}>

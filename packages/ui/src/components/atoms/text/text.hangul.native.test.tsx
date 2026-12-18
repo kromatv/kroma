@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render } from '@testing-library/react';
-import type { TextProps } from 'react-native';
+import { StyleSheet, type TextProps } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Text } from './text.component';
 
@@ -27,6 +27,14 @@ describe('Text on a native target', () => {
     render(<Text>한국어 문장을 단어 사이에서만 줄바꿈합니다</Text>);
 
     expect(seen.props.at(-1)?.lineBreakStrategyIOS).toBe('hangul-word');
+  });
+
+  it('shrinks in a row the way the browser targets do', () => {
+    render(<Text>Toutes les bibliothèques</Text>);
+
+    const style = StyleSheet.flatten(seen.props.at(-1)?.style);
+
+    expect(style?.flexShrink).toBe(1);
   });
 
   it('lets a caller choose another strategy', () => {

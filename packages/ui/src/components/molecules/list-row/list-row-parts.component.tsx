@@ -66,5 +66,33 @@ function Trailing({ shrink = false, children }: Readonly<TrailingProps>) {
   );
 }
 
+const LABEL_ROOM = 144;
+const WRAPPED_GAP = 8;
+
+/** The row between its head and its chevron: the words, then the tail. Where
+ *  the tail would leave the words less than a readable width, it goes under
+ *  them rather than squeezing the title to a letter. */
+function Middle({
+  content,
+  trailing,
+  gap,
+}: Readonly<{ content: ReactNode; trailing: readonly ReactNode[]; gap: number }>) {
+  if (trailing.length === 0) {
+    return (
+      <Box flex minW={0} gap={2}>
+        {content}
+      </Box>
+    );
+  }
+  return (
+    <Box flex minW={0} row wrap align="center" gapX={gap} gapY={WRAPPED_GAP}>
+      <Box grow={1} shrink={1} basis={0} minW={LABEL_ROOM} gap={2}>
+        {content}
+      </Box>
+      {trailing}
+    </Box>
+  );
+}
+
 export type { HintProps, LabelProps, TrailingProps };
-export { Hint, Label, Leading, Trailing };
+export { Hint, Label, Leading, Middle, Trailing };

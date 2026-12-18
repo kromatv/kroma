@@ -11,7 +11,7 @@ export function TitleDialogHeading({
   const t = useT();
   return (
     <Row between align="flex-start" gap={16}>
-      <Box minW={0}>
+      <Box shrink={1} minW={0}>
         <Text variant="overline" color="white/40">
           {overline}
         </Text>

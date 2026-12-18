@@ -62,7 +62,7 @@ export function TargetStep({
       {target.tmdbId ? (
         <Surface radius="xl" border="border" p={12}>
           <Row between gap={12} align="center">
-            <Row gap={8} minW={0}>
+            <Row gap={8} shrink={1} minW={0}>
               <Badge tone="success">{t('manual.linked')}</Badge>
               <Text variant="label" lines={1} shrink={1} minW={0}>
                 {target.year ? `${target.title} (${target.year})` : target.title}

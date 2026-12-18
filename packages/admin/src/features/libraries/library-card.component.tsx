@@ -88,7 +88,7 @@ function LibraryFolders({ folders }: Readonly<{ folders: readonly string[] }>) {
       {folders.map((path) => (
         <Row key={path} gap={8}>
           <Icon name="folder" size={15} thickness={1.8} color="success" />
-          <Text variant="meta" color="textMuted" lines={1} minW={0}>
+          <Text variant="meta" color="textMuted" lines={1} shrink={1} minW={0}>
             {path}
           </Text>
         </Row>

@@ -27,7 +27,7 @@ function EveryLibrary({
   const t = useT();
   return (
     <Row between gap={16}>
-      <Box minW={0}>
+      <Box flex minW={0}>
         <Text variant="label">{t('admin.allLibraries')}</Text>
         <Text variant="meta" color="textDim" mt={2}>
           {t('admin.visibleLibrariesHint')}

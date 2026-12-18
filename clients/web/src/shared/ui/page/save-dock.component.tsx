@@ -88,7 +88,7 @@ export function SaveDock({
           ps={20}
           pe={12}
         >
-          <Row minW={0} gap={10}>
+          <Row shrink={1} minW={0} gap={10}>
             <StatusLabel dirty={dirty} status={status} error={error} savedLabel={savedLabel} />
           </Row>
           <Row shrink={0} gap={10}>

@@ -104,7 +104,7 @@ export const RematchDialog = createCallable<RematchProps, RematchOutcome>(
         <div className={classes(MODAL_LAYER)}>
           <section className={classes(...PANEL)}>
             <Box row align="flex-start" between gap={16} px={28} py={20} style={HEADER_RULE}>
-              <Box minW={0}>
+              <Box shrink={1} minW={0}>
                 <Text variant="overline" color="white/40">
                   {t('rematch.title')}
                 </Text>

@@ -80,7 +80,7 @@ function Reporter({ report }: Readonly<{ report: Report }>) {
       </Text>
       <Row gap={12} px={16} py={14} radius="xl" bg="surface1" border="tint/7">
         <Avatar name={report.reportedByName ?? '?'} size={34} circle />
-        <Box minW={0}>
+        <Box shrink={1} minW={0}>
           <Text variant="label" lines={1}>
             {report.reportedByName ?? t('reports.unknownUser')}
           </Text>

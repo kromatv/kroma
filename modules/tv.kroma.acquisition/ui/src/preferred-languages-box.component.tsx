@@ -65,7 +65,7 @@ function Proposal({
       <Box gap={4}>
         {proposal.map((entry) => (
           <Row key={entry.dub} between gap={12}>
-            <Text variant="meta" color="textDim" lines={1} minW={0}>
+            <Text variant="meta" color="textDim" lines={1} shrink={1} minW={0}>
               {entry.format.name}
             </Text>
             <Text variant="meta" color="text" style={TABULAR}>

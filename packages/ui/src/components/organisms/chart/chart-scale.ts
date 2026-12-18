@@ -25,6 +25,11 @@ export interface DomainOptions {
   baseline?: boolean;
 }
 
+export interface ChartLabelSpot {
+  start: number;
+  align: 'flex-start' | 'center' | 'flex-end';
+}
+
 export interface ChartBand {
   x: number;
   width: number;
@@ -115,6 +120,41 @@ export function xAt(index: number, count: number, width: number): number {
     return width / 2;
   }
   return (index / (count - 1)) * width;
+}
+
+/** Where a label of width `room` centred on `x` sits inside a plot `width`
+ *  wide, and how its words align: centred, or held against the edge it would
+ *  have run past, so the first and the last labels are never cut. */
+export function labelSpot(x: number, width: number, room: number): ChartLabelSpot {
+  const start = x - room / 2;
+  const last = Math.max(0, width - room);
+  if (start < 0) {
+    return { start: 0, align: 'flex-start' };
+  }
+  if (start > last) {
+    return { start: last, align: 'flex-end' };
+  }
+  return { start, align: 'center' };
+}
+
+/** Where each label of an axis sits, given its sample's x in order: newest
+ *  first, a label is kept only where it clears the one after it, so a label
+ *  held in from the edge never lands on its neighbour. */
+export function spreadLabels(
+  xs: readonly number[],
+  width: number,
+  room: number,
+): (ChartLabelSpot | null)[] {
+  const spots: (ChartLabelSpot | null)[] = xs.map(() => null);
+  let edge = Number.POSITIVE_INFINITY;
+  for (let at = xs.length - 1; at >= 0; at -= 1) {
+    const spot = labelSpot(xs[at] ?? 0, width, room);
+    if (spot.start + room <= edge) {
+      spots[at] = spot;
+      edge = spot.start;
+    }
+  }
+  return spots;
 }
 
 /** The slice of the plot one sample owns, and the bar drawn inside it. */

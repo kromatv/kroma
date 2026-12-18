@@ -98,7 +98,7 @@ function WideProfile({
     <Box>
       <Row gap={22} mb={36}>
         <Portrait name={name} path={portrait} size={WIDE_PORTRAIT} />
-        <Box minW={0} gap={6}>
+        <Box shrink={1} minW={0} gap={6}>
           {heading}
           <RoleLine roles={roles} titleCount={titleCount} />
         </Box>

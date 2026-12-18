@@ -139,7 +139,13 @@ function TierRow({
       <Table.Cell>
         <Box minW={0} gap={2}>
           <Row wrap gapX={8} gapY={4} align="center">
-            <Text variant="meta" color={tier.allowed ? 'text' : 'textDim'} lines={1} minW={0}>
+            <Text
+              variant="meta"
+              color={tier.allowed ? 'text' : 'textDim'}
+              lines={1}
+              shrink={1}
+              minW={0}
+            >
               {names}
             </Text>
             {tier.qualities.includes(cutoff) ? (

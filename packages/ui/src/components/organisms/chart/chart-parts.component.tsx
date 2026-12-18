@@ -11,7 +11,7 @@ import { Text } from '#ui/components/atoms/text';
 import { Legend } from '#ui/components/molecules/legend';
 import { styles } from '#ui/core';
 import { type ChartState, useChart } from './chart-context';
-import { bandAt, px, ticksOf, xAt, yAt } from './chart-scale';
+import { bandAt, type ChartLabelSpot, px, spreadLabels, ticksOf, xAt, yAt } from './chart-scale';
 
 /** Which edge a scale is drawn along. */
 type ChartEdge = 'bottom' | 'left';
@@ -84,55 +84,73 @@ interface ChartAxisProps {
   format?: (value: number) => string;
 }
 
-/** One edge's scale: its levels and their labels. */
-function ChartAxis({ edge, ticks = TICKS, room, every, format }: Readonly<ChartAxisProps>) {
+function BottomLabel({ name, spot }: Readonly<{ name: string; spot: ChartLabelSpot }>) {
   const s = useStyles(sDefinition);
-
-  const state = useChart('Axis');
-  const band = room ?? AXIS_ROOM[edge];
-  if (edge === 'left') {
-    const write = format ?? state.format;
-    return (
-      <Box w={band} h={state.plot.height} shrink={0}>
-        {ticksOf(state.domain, ticks).map((level) => (
-          <Box
-            key={level}
-            absolute
-            end={AXIS_GAP}
-            top={px(yAt(level, state.domain, state.plot)) - TICK_HALF}
-          >
-            <Text variant="meta" color="textDim" style={s.tick} lines={1}>
-              {write(level)}
-            </Text>
-          </Box>
-        ))}
-      </Box>
-    );
-  }
-  const step = every ?? spacing(state.count, state.plot.width);
   return (
-    <Box h={band} w={state.plot.width} shrink={0}>
-      {state.labels.map((name, at) =>
-        name && (state.count - 1 - at) % step === 0 ? (
-          <Box
-            // The sample's position IS its identity: nothing reorders a series,
-            // and two samples an hour apart can carry the same name.
-            // oxlint-disable-next-line react/no-array-index-key -- the position is the identity here
-            key={at}
-            absolute
-            top={AXIS_GAP / 2}
-            start={px(sampleX(state, at)) - LABEL_ROOM / 2}
-            w={LABEL_ROOM}
-            align="center"
-          >
-            <Text variant="meta" color="textDim" style={s.tick} lines={1}>
-              {name}
-            </Text>
-          </Box>
-        ) : null,
-      )}
+    <Box absolute top={AXIS_GAP / 2} start={px(spot.start)} w={LABEL_ROOM} align={spot.align}>
+      <Text variant="meta" color="textDim" style={s.tick} lines={1}>
+        {name}
+      </Text>
     </Box>
   );
+}
+
+function LeftAxis({
+  ticks,
+  band,
+  format,
+}: Readonly<{ ticks: number; band: number; format?: (value: number) => string }>) {
+  const s = useStyles(sDefinition);
+  const state = useChart('Axis');
+  const write = format ?? state.format;
+  return (
+    <Box w={band} h={state.plot.height} shrink={0}>
+      {ticksOf(state.domain, ticks).map((level) => (
+        <Box
+          key={level}
+          absolute
+          end={AXIS_GAP}
+          top={px(yAt(level, state.domain, state.plot)) - TICK_HALF}
+        >
+          <Text variant="meta" color="textDim" style={s.tick} lines={1}>
+            {write(level)}
+          </Text>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
+function namedEvery(labels: readonly string[], count: number, step: number): number[] {
+  return labels.flatMap((name, at) => (name && (count - 1 - at) % step === 0 ? [at] : []));
+}
+
+function BottomAxis({ band, every }: Readonly<{ band: number; every?: number }>) {
+  const state = useChart('Axis');
+  const shown = namedEvery(
+    state.labels,
+    state.count,
+    every ?? spacing(state.count, state.plot.width),
+  );
+  const xs = shown.map((at) => sampleX(state, at));
+  const spots = spreadLabels(xs, state.plot.width, LABEL_ROOM);
+  return (
+    <Box h={band} w={state.plot.width} shrink={0}>
+      {shown.map((at, slot) => {
+        const spot = spots[slot];
+        return spot ? <BottomLabel key={at} name={state.labels[at] ?? ''} spot={spot} /> : null;
+      })}
+    </Box>
+  );
+}
+
+/** One edge's scale: its levels and their labels. */
+function ChartAxis({ edge, ticks = TICKS, room, every, format }: Readonly<ChartAxisProps>) {
+  const band = room ?? AXIS_ROOM[edge];
+  if (edge === 'left') {
+    return <LeftAxis ticks={ticks} band={band} format={format} />;
+  }
+  return <BottomAxis band={band} every={every} />;
 }
 
 /** The key to the plot's colours, one entry per named series. */
