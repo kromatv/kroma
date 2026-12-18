@@ -135,7 +135,7 @@
     "react-dom": "19.3.0",
     "react-native-web": "^0.21.2",
     "typescript": "^7.0.2",
-    "vite": "8.3.5",
+    "vite": "8.3.7",
     "vitest": "^5.0.5",
     "zod": "^4.6.7"
   },
@@ -167,7 +167,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "react-native": "npm:react-native-tvos@0.88.0-0",
-    "vite": "8.3.5"
+    "vite": "8.3.7"
   },
   "dependencies": {
     "expo-modules-core": "~58.0.23",
