@@ -27,6 +27,11 @@ export interface RouteOptions {
   directArtwork?: boolean;
 }
 
+function followers(options: RouteOptions): { media: boolean; artwork: boolean } {
+  const media = options.directMedia === true;
+  return { media, artwork: options.directArtwork ?? media };
+}
+
 /** A route starting on `canonical`. Under `directMedia` (default off), media
  * URLs follow the direct route; off, they keep `canonical`, because an https
  * page cannot hand an `http://` URL to an `<img>` or a `<video>`. Artwork
@@ -36,6 +41,8 @@ export interface RouteOptions {
 export function createRoute(canonical: string, options: RouteOptions = {}): Route {
   let current: { base: string; abort: AbortController } | undefined;
   const listeners = new Set<(direct: string | undefined) => void>();
+  const follows = followers(options);
+  const api = () => current?.base ?? canonical;
   const announce = () => {
     for (const listener of listeners) {
       listener(current?.base);
@@ -44,10 +51,9 @@ export function createRoute(canonical: string, options: RouteOptions = {}): Rout
 
   return {
     canonical,
-    api: () => current?.base ?? canonical,
-    media: () => (options.directMedia ? (current?.base ?? canonical) : canonical),
-    artwork: () =>
-      (options.directArtwork ?? options.directMedia) ? (current?.base ?? canonical) : canonical,
+    api,
+    media: () => (follows.media ? api() : canonical),
+    artwork: () => (follows.artwork ? api() : canonical),
     direct: () => current?.base,
     directSignal: () => current?.abort.signal,
     useDirect(base) {

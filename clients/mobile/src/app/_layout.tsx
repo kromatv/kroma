@@ -20,7 +20,7 @@ import * as Device from 'expo-device';
 import { Stack, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BrandIntro } from '#mobile/components/brand-intro.component';
@@ -36,6 +36,7 @@ import {
   usePushTaps,
 } from '#mobile/lib/notifications/use-push.hook';
 import { useAccountQueries } from '#mobile/lib/offline/account-queries.hook';
+import { useOfflineOwner } from '#mobile/lib/offline/app-entry';
 import { OfflineProvider } from '#mobile/lib/offline/offline';
 import { useUprightScene } from '#mobile/lib/orientation';
 import { ProgressQueueProvider } from '#mobile/lib/progress';
@@ -99,13 +100,7 @@ function Shell() {
   const overArtwork = status !== 'signedIn' || inPlayer;
   const ground = useTheme();
   const theme = overArtwork ? MOBILE : mobileTheme(ground, user);
-  const serverUrl = client?.baseUrl ?? null;
-  const userId = user?.id ?? null;
-  const owner = useMemo(
-    () => (serverUrl && userId ? { serverUrl, userId } : null),
-    [serverUrl, userId],
-  );
-  const { queryClient, ready } = useAccountQueries(owner);
+  const { queryClient, ready } = useAccountQueries(useOfflineOwner(client, user));
 
   useEffect(() => {
     if (status !== 'booting') {

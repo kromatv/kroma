@@ -35,9 +35,12 @@ class ReachWatch implements ServerReach {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private probing = false;
   private stopped = false;
-  private readonly unsubscribe: Array<() => void>;
+  private unsubscribe: Array<() => void> = [];
 
-  constructor(private readonly platform: ReachPlatform) {
+  constructor(private readonly platform: ReachPlatform) {}
+
+  listen(): this {
+    const { platform } = this;
     this.unsubscribe = [
       platform.onNetwork((connected) => (connected ? this.recheck() : this.unplugged())),
       platform.onForeground(() => this.backInFront()),
@@ -47,6 +50,7 @@ class ReachWatch implements ServerReach {
         this.unplugged();
       }
     });
+    return this;
   }
 
   suspect(error: unknown): void {
@@ -127,5 +131,5 @@ class ReachWatch implements ServerReach {
  *  phone kept. It comes back up when the server answers a probe, asked again on
  *  a network change, on coming back to the foreground, and on a backoff. */
 export function watchServerReach(platform: ReachPlatform): ServerReach {
-  return new ReachWatch(platform);
+  return new ReachWatch(platform).listen();
 }

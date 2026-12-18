@@ -3,6 +3,7 @@ import { Redirect, Stack } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { CompatGate } from '#mobile/components/compat-gate.component';
 import { AppModuleHost } from '#mobile/lib/modules/app-module-host.component';
+import { appEntry } from '#mobile/lib/offline/app-entry';
 import { useKeptReadsReady } from '#mobile/lib/offline/offline';
 import { lockUpright, useUprightOrientation } from '#mobile/lib/orientation';
 import { useSession } from '#mobile/lib/session';
@@ -25,25 +26,14 @@ const PLAYER_SCREEN = {
   },
 } satisfies Omit<ComponentProps<typeof Stack.Screen>, 'name'>;
 
-type Entry = 'wait' | 'signedOut' | 'in';
-
-function useEntry(): Entry {
-  const { status } = useSession();
-  const keptReadsReady = useKeptReadsReady();
-  if (status === 'signedIn') {
-    return keptReadsReady ? 'in' : 'wait';
-  }
-  return status === 'booting' ? 'wait' : 'signedOut';
-}
-
 /** Everything behind the auth gate: tabs, detail pages, the players. */
 export default function AppLayout() {
   const scope = useStyleScope();
   useThemeVersion();
   const upright = useUprightOrientation();
 
-  const { serverUrl } = useSession();
-  const entry = useEntry();
+  const { serverUrl, status } = useSession();
+  const entry = appEntry({ status, keptReadsReady: useKeptReadsReady() });
   useKidsRoutes();
   if (entry === 'wait') {
     return null;

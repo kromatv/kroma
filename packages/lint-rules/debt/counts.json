@@ -32,7 +32,6 @@
     "clients/mobile/src/app/(app)/profile-pin.tsx": 1,
     "clients/mobile/src/app/(app)/settings/notifications.tsx": 1,
     "clients/mobile/src/app/(app)/show/[id].tsx": 2,
-    "clients/mobile/src/app/_layout.tsx": 1,
     "clients/mobile/src/app/sign-in.tsx": 1,
     "clients/mobile/src/components/cast/cast-mini-bar.component.tsx": 1,
     "clients/mobile/src/components/cast/remote-artwork.component.tsx": 1,
