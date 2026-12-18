@@ -3085,6 +3085,8 @@
     "playbackEngine.webviewNote": "b7eb2593 2fed891a mt",
     "player.activityArtwork": "c6024398 01a041a4 mt",
     "player.activityScanning": "4374dc98 26d911e6 mt",
+    "player.airplayHint": "bd85766b 58835263 mt",
+    "player.airplayTitle": "f73eaef8 48ae3591 mt",
     "player.audioAdjusted": "b2145cc2 37a25b58 mt",
     "player.audioFilterBoost": "5127bd81 3524cecc mt",
     "player.audioFilterHint": "f6fd264a b80a7743 mt",

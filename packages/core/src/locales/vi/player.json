@@ -1,6 +1,8 @@
 {
   "player.activityArtwork": "Hình ảnh {done}/{total}",
   "player.activityScanning": "Đang quét thư viện…",
+  "player.airplayHint": "Tạm dừng, tua hoặc đổi kênh âm thanh, phụ đề ngay trên màn hình này.",
+  "player.airplayTitle": "Đang phát qua AirPlay",
   "player.audioAdjusted": "Đã chuyển âm thanh {codec} sang AAC stereo",
   "player.audioFilterBoost": "Tăng âm",
   "player.audioFilterHint": "Tiêu chuẩn làm đều âm lượng lúc to lúc nhỏ. Chế độ ban đêm hạn chế mạnh các đoạn quá to, hợp khi xem khuya hoặc đeo tai nghe. Tăng âm đẩy âm lượng vượt mức tối đa, dành cho bản âm thanh quá nhỏ.",

@@ -1,6 +1,8 @@
 {
   "player.activityArtwork": "アートワーク {done}/{total}",
   "player.activityScanning": "ライブラリをスキャン中…",
+  "player.airplayHint": "一時停止、シーク、トラックの切り替えはこの画面で操作できます。",
+  "player.airplayTitle": "AirPlay で再生中",
   "player.audioAdjusted": "{codec}の音声をステレオAACに変換しています",
   "player.audioFilterBoost": "ブースト",
   "player.audioFilterHint": "「標準」は音量の差をならします。「ナイトモード」は大きな音を強く抑えるので、夜間やヘッドホンでの視聴に向いています。「ブースト」は最大音量を超えて音を大きくするので、音が小さすぎるトラックに使います。",

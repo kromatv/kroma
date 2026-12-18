@@ -1,6 +1,8 @@
 {
   "player.activityArtwork": "الصور: {done} من {total}",
   "player.activityScanning": "جارٍ فحص المكتبة…",
+  "player.airplayHint": "أوقف التشغيل مؤقتًا أو تنقّل أو غيّر المسار من هذه الشاشة.",
+  "player.airplayTitle": "يتم التشغيل عبر AirPlay",
   "player.audioAdjusted": "تم تحويل صوت {codec} إلى AAC ستيريو",
   "player.audioFilterBoost": "تضخيم",
   "player.audioFilterHint": "يوازن الوضع القياسي تقلبات مستوى الصوت؛ ويخفض الوضع الليلي الذروات العالية بقوة، للمشاهدة في وقت متأخر أو بسماعات الرأس؛ ويرفع التضخيم المستوى إلى ما بعد الحد الأقصى، لمسار صوتي خافت جدًا.",

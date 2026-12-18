@@ -2,6 +2,7 @@ import { type VideoPlayer, VideoView } from 'expo-video';
 import { type ReactNode, type Ref, useCallback, useImperativeHandle, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import type { NativeSubtitle } from './native-subtitle';
+import { useExternalPlayback } from './use-external-playback.hook';
 import { usePipSubtitles } from './use-pip-subtitles.hook';
 import { useVisiblePlayback } from './use-visible-playback.hook';
 
@@ -11,12 +12,13 @@ export interface PlayerVideoHandle {
 
 interface VideoPip {
   inPip: boolean;
+  external: boolean;
   startPip: () => void;
 }
 
 /** The picture under a phone player's chrome: one `VideoView` with picture in
- * picture, paused when the app leaves the screen without it. `children` draws
- * the chrome over it. */
+ * picture and AirPlay, paused when the app leaves the screen without either.
+ * `children` draws the chrome over it. */
 export function VideoSurface({
   player,
   fill,
@@ -32,8 +34,9 @@ export function VideoSurface({
 }>) {
   const [view, setView] = useState<VideoView | null>(null);
   const [inPip, setInPip] = useState(false);
-  useVisiblePlayback(player, inPip);
-  usePipSubtitles(player, inPip, nativeSubtitle);
+  const external = useExternalPlayback(player);
+  useVisiblePlayback(player, inPip || external);
+  usePipSubtitles(player, inPip || external, nativeSubtitle);
   const startPip = useCallback(() => {
     void view?.startPictureInPicture().catch(() => undefined);
   }, [view]);
@@ -51,7 +54,7 @@ export function VideoSurface({
         onPictureInPictureStart={() => setInPip(true)}
         onPictureInPictureStop={() => setInPip(false)}
       />
-      {children({ inPip, startPip })}
+      {children({ inPip, external, startPip })}
     </>
   );
 }

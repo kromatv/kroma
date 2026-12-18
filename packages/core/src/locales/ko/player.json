@@ -1,6 +1,8 @@
 {
   "player.activityArtwork": "아트워크 {done}/{total}",
   "player.activityScanning": "라이브러리를 스캔하는 중…",
+  "player.airplayHint": "일시정지, 탐색, 트랙 변경은 이 화면에서 할 수 있습니다.",
+  "player.airplayTitle": "AirPlay로 재생 중",
   "player.audioAdjusted": "{codec} 오디오를 스테레오 AAC로 변환했습니다",
   "player.audioFilterBoost": "증폭",
   "player.audioFilterHint": "표준은 음량 기복을 고르게 맞춥니다. 야간 모드는 큰 소리를 강하게 눌러 늦은 밤이나 헤드폰 시청에 적합합니다. 증폭은 최대 음량을 넘겨 키우므로 지나치게 조용한 트랙에 사용하세요.",

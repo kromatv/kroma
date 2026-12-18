@@ -1,6 +1,8 @@
 {
   "player.activityArtwork": "Artwork {done}/{total}",
   "player.activityScanning": "Scanning the library…",
+  "player.airplayHint": "Pause, seek or change tracks from this screen.",
+  "player.airplayTitle": "Playing on AirPlay",
   "player.ambient": "Ambient light",
   "player.ambientHigh": "High",
   "player.ambientHint": "Lights the space the picture leaves empty with the colours at its edges, the way lights behind a television do. The higher the setting, the faster the light follows the film.",
