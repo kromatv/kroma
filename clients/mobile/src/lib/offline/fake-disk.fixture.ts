@@ -22,9 +22,7 @@ function namesUnder(folder: string): string[] {
 }
 
 function settled<T>(work: () => T): Promise<T> {
-  return new Promise((resolve) => {
-    resolve(work());
-  });
+  return Promise.resolve().then(work);
 }
 
 function move({ from, to }: { from: string; to: string }): void {
