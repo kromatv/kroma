@@ -3,6 +3,7 @@ import { Redirect, Stack } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { CompatGate } from '#mobile/components/compat-gate.component';
 import { AppModuleHost } from '#mobile/lib/modules/app-module-host.component';
+import { useKeptReadsReady } from '#mobile/lib/offline/offline';
 import { lockUpright, useUprightOrientation } from '#mobile/lib/orientation';
 import { useSession } from '#mobile/lib/session';
 import { useKidsRoutes } from '#mobile/lib/use-kids-routes.hook';
@@ -24,18 +25,30 @@ const PLAYER_SCREEN = {
   },
 } satisfies Omit<ComponentProps<typeof Stack.Screen>, 'name'>;
 
+type Entry = 'wait' | 'signedOut' | 'in';
+
+function useEntry(): Entry {
+  const { status } = useSession();
+  const keptReadsReady = useKeptReadsReady();
+  if (status === 'signedIn') {
+    return keptReadsReady ? 'in' : 'wait';
+  }
+  return status === 'booting' ? 'wait' : 'signedOut';
+}
+
 /** Everything behind the auth gate: tabs, detail pages, the players. */
 export default function AppLayout() {
   const scope = useStyleScope();
   useThemeVersion();
   const upright = useUprightOrientation();
 
-  const { status, serverUrl } = useSession();
+  const { serverUrl } = useSession();
+  const entry = useEntry();
   useKidsRoutes();
-  if (status === 'booting') {
+  if (entry === 'wait') {
     return null;
   }
-  if (status !== 'signedIn') {
+  if (entry === 'signedOut') {
     return <Redirect href={serverUrl ? '/sign-in' : '/connect'} />;
   }
   return (

@@ -2,8 +2,9 @@
  * Where a client's requests go: `canonical`, the base it was configured with,
  * or a direct route to the same server that `connectDirect` in `@kromatv/core`
  * proved. `canonical` also names the server (a cache key, a stored session),
- * whichever base is in use. `media()` is the base a player or an image is
- * handed, and follows the direct route only under `directMedia`.
+ * whichever base is in use. `media()` is the base a player is handed, and
+ * follows the direct route only under `directMedia`; `artwork()` is the base an
+ * image is handed, and follows it under `directArtwork`.
  * `directSignal()` aborts when the route in use is dropped, so a request still
  * waiting on it can go to `canonical` instead. `drop(base)` leaves the route
  * only while `base` is still the one in use, so a request that failed on a
@@ -13,6 +14,7 @@ export interface Route {
   readonly canonical: string;
   api(): string;
   media(): string;
+  artwork(): string;
   direct(): string | undefined;
   directSignal(): AbortSignal | undefined;
   useDirect(base: string): void;
@@ -22,11 +24,15 @@ export interface Route {
 
 export interface RouteOptions {
   directMedia?: boolean;
+  directArtwork?: boolean;
 }
 
 /** A route starting on `canonical`. Under `directMedia` (default off), media
  * URLs follow the direct route; off, they keep `canonical`, because an https
- * page cannot hand an `http://` URL to an `<img>` or a `<video>`. */
+ * page cannot hand an `http://` URL to an `<img>` or a `<video>`. Artwork
+ * follows `directArtwork`, which defaults to `directMedia`: off, a picture keeps
+ * one URL wherever the client is, so a cache keyed on its URL finds it away
+ * from home. */
 export function createRoute(canonical: string, options: RouteOptions = {}): Route {
   let current: { base: string; abort: AbortController } | undefined;
   const listeners = new Set<(direct: string | undefined) => void>();
@@ -40,6 +46,8 @@ export function createRoute(canonical: string, options: RouteOptions = {}): Rout
     canonical,
     api: () => current?.base ?? canonical,
     media: () => (options.directMedia ? (current?.base ?? canonical) : canonical),
+    artwork: () =>
+      (options.directArtwork ?? options.directMedia) ? (current?.base ?? canonical) : canonical,
     direct: () => current?.base,
     directSignal: () => current?.abort.signal,
     useDirect(base) {

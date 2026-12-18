@@ -1,33 +1,20 @@
+import { NoAnswer } from '#mobile/components/no-answer.component';
 import { PageHeader } from '#mobile/components/page-header.component';
-import { ErrorView, Loading, Screen } from '#mobile/components/ui';
-import { useT } from '#mobile/lib/i18n';
+import { Screen } from '#mobile/components/ui';
+import type { Lookup } from '#mobile/lib/offline/answer';
 
-interface Lookup {
-  isError: boolean;
-  refetch: () => unknown;
-}
-
-/** A page whose lookup has not answered yet, or failed: a way back, then the
- *  wait, or what went wrong with a retry. `message` replaces the server's
- *  generic failure line. */
+/** A page whose lookup has not answered yet, or failed, or that the phone kept
+ *  nothing of with the server out of reach: a way back, then what the screen
+ *  has instead. `message` replaces the server's generic failure line. */
 export function UnansweredPage({
   lookup,
   title,
   message,
 }: Readonly<{ lookup: Lookup; title?: string; message?: string }>) {
-  const t = useT();
   return (
     <Screen padded={false}>
       <PageHeader title={title} />
-      {lookup.isError ? (
-        <ErrorView
-          message={message ?? t('error.serverBody')}
-          retryLabel={t('error.retry')}
-          onRetry={() => void lookup.refetch()}
-        />
-      ) : (
-        <Loading label={t('common.loading')} />
-      )}
+      <NoAnswer lookups={[lookup]} message={message} />
     </Screen>
   );
 }

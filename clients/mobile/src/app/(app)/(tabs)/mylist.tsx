@@ -9,9 +9,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type CardModel, movieCard, showCard } from '#mobile/components/cards';
 import { PosterGrid } from '#mobile/components/poster-grid.component';
 import { gridMetrics } from '#mobile/lib/poster-columns';
-import { ErrorView, Loading } from '#mobile/components/ui';
+import { NoAnswer } from '#mobile/components/no-answer.component';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters, usePageWidth } from '#mobile/lib/layout';
+import { useRecheckServer } from '#mobile/lib/offline/offline';
 import { useClient } from '#mobile/lib/session';
 import { spacing, type } from '#mobile/lib/theme';
 
@@ -34,6 +35,7 @@ export default function MyList() {
 
   const t = useT();
   const client = useClient();
+  const recheck = useRecheckServer();
   const width = usePageWidth();
   const insets = useSafeAreaInsets();
   const gutters = useGutters();
@@ -61,19 +63,8 @@ export default function MyList() {
     return out;
   }, [ids.data, movies.data, shows.data, client, cardW]);
 
-  const pending = ids.isPending || movies.isPending || shows.isPending;
-  const error = ids.isError || movies.isError || shows.isError;
-  if (pending) {
-    return <Loading label={t('common.loading')} />;
-  }
-  if (error) {
-    return (
-      <ErrorView
-        message={t('error.serverBody')}
-        retryLabel={t('error.retry')}
-        onRetry={() => void ids.refetch()}
-      />
-    );
+  if (ids.data === undefined || movies.data === undefined || shows.data === undefined) {
+    return <NoAnswer lookups={[ids, movies, shows]} />;
   }
 
   const header = (
@@ -95,7 +86,10 @@ export default function MyList() {
           </EmptyState.Root>
         }
         refreshing={ids.isRefetching}
-        onRefresh={() => void ids.refetch()}
+        onRefresh={() => {
+          recheck();
+          void ids.refetch();
+        }}
       />
     </Box>
   );

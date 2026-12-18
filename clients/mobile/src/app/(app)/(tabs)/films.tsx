@@ -12,9 +12,7 @@ export default function Films() {
       title={t('nav.films')}
       entries={query.data}
       kind="movie"
-      pending={query.isPending}
-      error={query.isError}
-      refetch={() => void query.refetch()}
+      lookup={query}
       refreshing={query.isRefetching}
     />
   );

@@ -18,6 +18,7 @@ import {
 import { useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
 import { goBack, routeParam } from '#mobile/lib/nav';
+import { useServerReachable } from '#mobile/lib/offline/offline';
 import { useClient } from '#mobile/lib/session';
 import { PlayerBody } from '#mobile/player/player-body.component';
 import { PlayerStatusScreen } from '#mobile/player/player-status-screen.component';
@@ -60,6 +61,8 @@ function PlayerScreen({ id }: Readonly<{ id: ItemId }>) {
   const client = useClient();
   const router = useRouter();
   const focused = useIsFocused();
+  const reachable = useServerReachable();
+  const [openedUnreachable] = useState(!reachable);
   const [lastPosition, setLastPosition] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
   const retryPlayback = (position: number) => {
@@ -96,6 +99,21 @@ function PlayerScreen({ id }: Readonly<{ id: ItemId }>) {
         offline={offline}
         onRetry={retryPlayback}
         onPosition={setLastPosition}
+      />
+    );
+  }
+
+  if (openedUnreachable && !reachable) {
+    return (
+      <PlayerStatusScreen
+        title={t('offline.unkeptTitle')}
+        message={t('offline.playHint')}
+        action={{
+          icon: 'download',
+          label: t('offline.downloads'),
+          onPress: () => router.replace('/downloads'),
+        }}
+        onBack={() => goBack(router)}
       />
     );
   }

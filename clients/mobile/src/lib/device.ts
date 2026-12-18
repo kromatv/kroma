@@ -40,5 +40,6 @@ export function makeClient(baseUrl: string, locale: string = deviceLocale()): Qu
     app: { shell: Platform.OS, version: buildInfo.version },
     locale,
     directMedia: true,
+    directArtwork: false,
   });
 }
