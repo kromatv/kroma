@@ -29,6 +29,7 @@ lanes ─┬─ checks (typecheck + lint + kit audit)         code
        ├─ test 1..4 ──── test-report (merge → lcov)     code
        ├─ build (web, site, tizen, webos, tv-native)    fleet, off on a push to main
        ├─ android (Kotlin compile)                      android
+       ├─ ios (phone app, simulator build)              ios
        ├─ desktop (cargo check, Linux mpv path)         desktop
        ├─ sdk (the npm package, staged and smoked)      sdk, off on a push to main
        ├─ rust (server, module host, server clippy)     rust
@@ -74,8 +75,8 @@ code and builds nothing (`synology.yml` reaches the synology lane).
 A push to main turns **fleet** and **sdk** off (`forPush` in `lanes.ts`). The
 pull request built them already, and the same push builds them again from
 that commit elsewhere: Build & Release the TV clients and the SDK package,
-Synology the web SPA, `site.yml` the site. A break still turns a run red. **android** and **desktop** stay on:
-their jobs write the Gradle and cargo caches the pull requests read, and only
+Synology the web SPA, `site.yml` the site. A break still turns a run red. **android**, **ios** and **desktop** stay on:
+their jobs write the Gradle, ccache and cargo caches the pull requests read, and only
 main writes a cache.
 
 Prose opens no lane, with three exceptions. `docs/spec/**` opens **spec**, which
@@ -173,6 +174,29 @@ and the toolchain. It keeps no cache, since two more entries would push the
 10 GB budget below over, and it is not part of `required`.
 Locally, run `rustup target add wasm32-wasip2` once before `cargo test
 --workspace` in `server/`.
+
+`Mobile iOS compile` builds the phone app for the iOS simulator, Debug and
+unsigned, on `macos-26`, which a public repository runs for free. Until it
+existed the app's Swift compiled only in the signed archive on main
+(`_release-mobile.yml`), so a Swift error or an App Intents metadata error
+first showed up as a failed TestFlight build. It prebuilds `ios/` under node
+and runs `pod install` as the release job does, then compiles one
+architecture, arm64. It keeps that job's Swift 6.2 floor and drops its iOS 27
+SDK floor, which is an App Store rule: the image's newest Xcode is 26, so code
+that calls an iOS 27 API fails here and not in the archive. The pods' C,
+Objective-C and C++ go through ccache as in the archives, in a
+`ccache-mobile-ios-sim-v1-*` entry written from main. Its lane, **ios**, is
+the app's Expo config (`app.json`, `app.config.ts`, `package.json`), the
+folders that become the project or its native code (`app-intents/`,
+`modules/`, `plugins/`, `assets/images/`), the two packages its config imports
+(`clients/android-build`, `clients/build-info`), the workspace packages it
+links (`lan-beacon`, `lan-reach`, `media3-ffmpeg`) and the install. The app's
+TypeScript is left out: React Native's `react-native-xcode.sh` skips the Metro
+bundle in a Debug build for the simulator, so `src/` cannot change what this
+job compiles, and `src/` takes most of the app's commits (123 since September,
+against 25 for the config, plugins and modules). Each run holds one of the
+org's five macOS runners, so the lane stays that narrow. It is part of
+`required`.
 
 `Module audit` runs `kroma audit` on every module a change can reach, and on
 every module when the audit host or a crate under it changed (the supervisor,
@@ -598,6 +622,7 @@ copies go before anything a run still reads.
 | `ccache-tvnative-v2-*`, `ccache-mobile-ios-v2-*` | measured on their first save | the Apple jobs, keyed by Xcode and `bun.lock` |
 | Gradle dependencies + build cache, per app | ~0.9 GB each | the release Android jobs |
 | `ccache-androidtv-release-v2-*`, `ccache-mobile-release-v2-*`, `ccache-androidtv-debug-v2-*` | measured on their first save, at most 1 GB each | the release Android jobs, ci.yml on main |
+| `ccache-mobile-ios-sim-v1-*` | measured on its first save, at most 1 GB | ci.yml on main |
 | `synology-v4`, `synology-aarch64-v1` | measured on their first save | synology.yml |
 | `kmod` (wasm32-wasip2) | ~0.1 GB | modules.yml |
 | `rust-server-clippy`, `rust-components`, `rust-audit`, `rust-modules` | measured on their first save | ci.yml on main |

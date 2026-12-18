@@ -19,6 +19,7 @@ interface KitSettings {
   surfaces: SurfacePresentation;
   image: ImageBackend | null;
   frost: ComponentType<FrostBackdropProps> | null;
+  glass: ComponentType<FrostBackdropProps> | null;
   frostHost: FrostHost | null;
 }
 const DEFAULTS: KitSettings = Object.freeze({
@@ -32,6 +33,7 @@ const DEFAULTS: KitSettings = Object.freeze({
   veilBitmap: true,
   image: null,
   frost: null,
+  glass: null,
   frostHost: null,
 });
 export const KitSettingsContext = createContext<KitSettings>(DEFAULTS);

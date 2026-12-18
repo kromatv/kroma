@@ -2829,6 +2829,7 @@
     "offline.onlyMyAudioHint": "ad1c9fad e2fed03e mt",
     "offline.pause": "0864e170 3da33670 mt",
     "offline.paused": "25763c73 ca0c8d3c mt",
+    "offline.pinNeedsServer": "4b345f06 0fb46052 mt",
     "offline.playHint": "a3d970cb b3968ea3 mt",
     "offline.preparing": "5df68f62 9fbc1bb3 mt",
     "offline.queued": "6c53f193 c87d148b mt",

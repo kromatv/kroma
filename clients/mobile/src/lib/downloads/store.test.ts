@@ -25,9 +25,11 @@ const {
   ensureDir,
   mediaPath,
   readIndex,
+  readPaused,
   readWanted,
   sweepOrphans,
   writeIndex,
+  writePaused,
   writeWanted,
 } = await import('./store');
 
@@ -155,6 +157,24 @@ describe('the wanted list', () => {
   });
 });
 
+describe('the paused list', () => {
+  it('round-trips the titles the viewer paused', async () => {
+    await writePaused(['itm_1']);
+    const [uri, contents] = fs.writeAsStringAsync.mock.calls.at(-1) ?? [];
+    expect(uri).toBe(`${DIR}paused.json`);
+
+    fs.readAsStringAsync.mockResolvedValueOnce(contents ?? '');
+    await expect(readPaused()).resolves.toEqual(['itm_1']);
+  });
+
+  it('reads as empty when the list is missing or holds something else', async () => {
+    fs.readAsStringAsync.mockRejectedValueOnce(new Error('ENOENT'));
+    await expect(readPaused()).resolves.toEqual([]);
+    fs.readAsStringAsync.mockResolvedValueOnce('[1, 2]');
+    await expect(readPaused()).resolves.toEqual([]);
+  });
+});
+
 describe('sweepOrphans', () => {
   it('reclaims a file no entry claims', async () => {
     fs.readDirectoryAsync.mockResolvedValueOnce(['keep.mp4', 'orphan.mp4']);
@@ -163,7 +183,7 @@ describe('sweepOrphans', () => {
   });
 
   it('never touches the manifests themselves', async () => {
-    fs.readDirectoryAsync.mockResolvedValueOnce(['index.json', 'wanted.json']);
+    fs.readDirectoryAsync.mockResolvedValueOnce(['index.json', 'wanted.json', 'paused.json']);
     await sweepOrphans([]);
     expect(deleted()).toEqual([]);
   });

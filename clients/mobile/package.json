@@ -42,7 +42,7 @@
     "@kromatv/workbench": "workspace:*",
     "@react-native-masked-view/masked-view": "0.3.2",
     "@shopify/flash-list": "^2.3.3",
-    "@tanstack/react-query": "^5.104.5",
+    "@tanstack/react-query": "^5.108.7",
     "expo": "~58.0.16",
     "expo-app-intents": "0.5.19",
     "expo-blur": "~58.0.5",
@@ -52,6 +52,7 @@
     "expo-device": "~58.0.5",
     "expo-file-system": "~58.0.10",
     "expo-font": "~58.0.9",
+    "expo-glass-effect": "~58.0.4",
     "expo-haptics": "~58.0.7",
     "expo-image": "~58.0.16",
     "expo-image-picker": "~58.0.10",
@@ -82,7 +83,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^22.20.5",
+    "@types/node": "^22.20.8",
     "@types/react": "^19.3.0",
     "typescript": "~7.0.2",
     "@babel/core": "^7.29.7"

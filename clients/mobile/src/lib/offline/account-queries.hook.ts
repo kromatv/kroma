@@ -2,7 +2,8 @@ import { QueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { keepQueries } from './keep-queries';
 import { holdKeptQueries, restoreQueries } from './kept-queries';
-import { type OfflineOwner, queryVault } from './query-vault';
+import type { OfflineOwner } from './account-folder';
+import { queryVault } from './query-vault';
 
 /** One account's query cache, and whether what the phone kept for it is back
  *  in it yet. */

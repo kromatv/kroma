@@ -12,6 +12,7 @@
   "offline.onlyMyAudioHint": "Downloads behalten nur deine bevorzugte Audiosprache, wenn der Titel sie hat, und lassen die anderen Synchronfassungen weg. So brauchen sie weniger Platz.",
   "offline.pause": "Pausieren",
   "offline.paused": "Pausiert",
+  "offline.pinNeedsServer": "Dieses Profil wurde auf diesem Smartphone noch nie mit seiner PIN geöffnet. Es lässt sich öffnen, sobald dein Server antwortet.",
   "offline.playHint": "Dein Server ist nicht erreichbar, und dieser Titel ist nicht heruntergeladen. Er startet, sobald der Server wieder antwortet.",
   "offline.preparing": "Wird auf dem Server vorbereitet",
   "offline.queued": "Wartet",

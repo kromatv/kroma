@@ -2,33 +2,18 @@
 
 import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { OfflineOwner } from './query-vault';
+import type { OfflineOwner } from './account-folder';
 
-const disk = vi.hoisted(() => ({ files: new Map<string, string>() }));
-
-vi.mock('expo-file-system/legacy', () => ({
-  documentDirectory: 'file:///docs/',
-  makeDirectoryAsync: vi.fn(async () => undefined),
-  readAsStringAsync: vi.fn(async (path: string) => {
-    const held = disk.files.get(path);
-    if (held === undefined) {
-      throw new Error('missing');
-    }
-    return held;
-  }),
-  writeAsStringAsync: vi.fn(async (path: string, body: string) => {
-    disk.files.set(path, body);
-  }),
-  moveAsync: vi.fn(async ({ from, to }: { from: string; to: string }) => {
-    disk.files.set(to, disk.files.get(from) ?? '');
-    disk.files.delete(from);
-  }),
-}));
+vi.mock(
+  'expo-file-system/legacy',
+  async () => (await import('./fake-disk.fixture')).fakeFileSystem,
+);
 vi.mock('react-native', () => ({
   AppState: { addEventListener: () => ({ remove: () => undefined }) },
 }));
 
 const { useAccountQueries } = await import('./account-queries.hook');
+const { disk } = await import('./fake-disk.fixture');
 
 const BASE = 'https://kroma.test';
 const ANNA: OfflineOwner = { serverUrl: BASE, userId: 'anna' };

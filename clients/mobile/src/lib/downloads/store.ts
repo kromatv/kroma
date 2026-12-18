@@ -3,10 +3,12 @@
 
 import type { MediaItem, StoryboardManifest } from '@kromatv/client/media';
 import * as FileSystem from 'expo-file-system/legacy';
+import { z } from 'zod';
 
 export const DIR = `${FileSystem.documentDirectory}kroma-downloads/`;
 const INDEX = `${DIR}index.json`;
 const WANTED = `${DIR}wanted.json`;
+const PAUSED = `${DIR}paused.json`;
 
 export interface OfflineSub {
   index: number;
@@ -95,9 +97,13 @@ export async function readIndex(): Promise<DownloadEntry[]> {
   return entries.filter((_, at) => kept[at]);
 }
 
-export async function writeIndex(entries: DownloadEntry[]): Promise<void> {
+async function storeList(uri: string, list: unknown[]): Promise<void> {
   await ensureDir();
-  await FileSystem.writeAsStringAsync(INDEX, JSON.stringify(entries));
+  await FileSystem.writeAsStringAsync(uri, JSON.stringify(list));
+}
+
+export function writeIndex(entries: DownloadEntry[]): Promise<void> {
+  return storeList(INDEX, entries);
 }
 
 /** Titles the user asked for that are not yet in the index; persisted because
@@ -107,9 +113,21 @@ export function readWanted(): Promise<MediaItem[]> {
   return storedList<MediaItem>(WANTED);
 }
 
-export async function writeWanted(items: MediaItem[]): Promise<void> {
-  await ensureDir();
-  await FileSystem.writeAsStringAsync(WANTED, JSON.stringify(items));
+export function writeWanted(items: MediaItem[]): Promise<void> {
+  return storeList(WANTED, items);
+}
+
+const PausedIds = z.array(z.string());
+
+/** Titles the viewer paused. A launch keeps them parked, and lets any other
+ * transfer the platform hands back paused carry on. */
+export async function readPaused(): Promise<string[]> {
+  const parsed = PausedIds.safeParse(await storedList<unknown>(PAUSED));
+  return parsed.success ? parsed.data : [];
+}
+
+export function writePaused(ids: string[]): Promise<void> {
+  return storeList(PAUSED, ids);
 }
 
 /** Deletes everything in the download directory that no index entry claims.
@@ -120,7 +138,7 @@ export async function sweepOrphans(
   live: Iterable<string> = [],
 ): Promise<void> {
   try {
-    const known = new Set<string>([INDEX, WANTED].map(nameOf));
+    const known = new Set<string>([INDEX, WANTED, PAUSED].map(nameOf));
     for (const entry of entries) {
       known.add(nameOf(entry.fileUri));
       for (const sub of entry.subs ?? []) {

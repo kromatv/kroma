@@ -24,3 +24,57 @@ describe('the blur view a native shell registers', () => {
     expect(props).not.toHaveProperty('blurMethod');
   });
 });
+
+function shell() {
+  return {
+    frost: vi.fn((_props: FrostBackdropProps) => null),
+    glass: vi.fn((_props: FrostBackdropProps) => null),
+  };
+}
+
+describe('the glass a native shell registers', () => {
+  it('is what a floating surface wears', () => {
+    const { frost, glass } = shell();
+
+    render(
+      <KitProvider config={{ frost, glass, ground: 'dark' }}>
+        <Frost floats>
+          <View style={{ borderRadius: 22 }} />
+        </Frost>
+      </KitProvider>,
+    );
+
+    expect(glass).toHaveBeenCalled();
+    expect(frost).not.toHaveBeenCalled();
+    expect(glass.mock.calls[0]?.[0]).toMatchObject({ tint: 'dark' });
+  });
+
+  it('leaves a surface in the content on the blur', () => {
+    const { frost, glass } = shell();
+
+    render(
+      <KitProvider config={{ frost, glass, ground: 'dark' }}>
+        <Frost>
+          <View style={{ borderRadius: 12 }} />
+        </Frost>
+      </KitProvider>,
+    );
+
+    expect(frost).toHaveBeenCalled();
+    expect(glass).not.toHaveBeenCalled();
+  });
+
+  it('gives a floating surface the blur where the shell has no glass', () => {
+    const { frost } = shell();
+
+    render(
+      <KitProvider config={{ frost, ground: 'dark' }}>
+        <Frost floats>
+          <View style={{ borderRadius: 22 }} />
+        </Frost>
+      </KitProvider>,
+    );
+
+    expect(frost).toHaveBeenCalled();
+  });
+});
