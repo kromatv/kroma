@@ -4,7 +4,6 @@
 // queueing and UI state.
 
 import {
-  completeHandler,
   createDownloadTask,
   type DownloadTask,
 } from '@kesha-antonov/react-native-background-downloader';
@@ -135,8 +134,7 @@ function driveTask(
     });
     task.done(() => {
       clearWatchdog();
-      // Releases iOS's stored background-session completion handler.
-      void completeHandler(task.id)?.catch(() => undefined);
+      hooks.onEnded?.(task.id);
       resolve();
     });
     task.error(({ error, errorCode }) => {
@@ -225,6 +223,21 @@ function settledMeta(meta: TransferMeta, settled: SettledDownload): TransferMeta
     : { ...meta, item };
 }
 
+const choiceOf = (order: TransferOrder) => ({
+  copy: downloadCopyCodecs(),
+  video: mobileVideoCodecs(),
+  audio: order.audio ?? undefined,
+});
+
+/** Asks the server to start making a queued title now, so its file is made, or
+ * being written, when its turn comes, even with the app in the background. */
+export function prepareAhead(client: KromaClient, order: TransferOrder): void {
+  if (takesRaw(order)) {
+    return;
+  }
+  void client.media.download.prepare(order.item.id, choiceOf(order)).catch(() => undefined);
+}
+
 async function plannedTransfer(
   client: KromaClient,
   order: TransferOrder,
@@ -235,11 +248,7 @@ async function plannedTransfer(
   if (meta.raw) {
     return { meta, url: client.media.streamUrl(id) };
   }
-  const choice = {
-    copy: downloadCopyCodecs(),
-    video: mobileVideoCodecs(),
-    audio: order.audio ?? undefined,
-  };
+  const choice = choiceOf(order);
   const settled = await preparedDownload(() => client.media.download.prepare(id, choice), hooks);
   return { meta: settledMeta(meta, settled), url: client.media.downloadUrl(id, choice) };
 }
@@ -283,7 +292,7 @@ export async function adoptTransfer(
 ): Promise<DownloadEntry> {
   try {
     if (task.state === 'DONE') {
-      void completeHandler(task.id)?.catch(() => undefined);
+      hooks.onEnded?.(task.id);
     } else {
       await driveTask(task, meta, hooks, false);
     }

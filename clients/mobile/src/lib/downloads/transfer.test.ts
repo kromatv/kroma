@@ -46,7 +46,7 @@ vi.mock('#mobile/player/caps', () => ({
   mobileVideoCodecs: () => ['h264'],
 }));
 
-import { runTransfer, transferMetaOf } from './transfer';
+import { prepareAhead, runTransfer, transferMetaOf } from './transfer';
 import { TransferInterrupted } from './transfer-hooks';
 
 function fakeTask(config: Created) {
@@ -255,6 +255,49 @@ describe('runTransfer', () => {
     downloader.ending = { kind: 'error', error: 'not found', errorCode: 404 };
 
     await expect(runTransfer(client, whole, hooks)).rejects.not.toBeInstanceOf(TransferInterrupted);
+  });
+});
+
+describe('a transfer that ends', () => {
+  it('tells its queue which task ended, so the wake iOS gives it can be held', async () => {
+    const { client } = clientAnswering({ status: 'ready', bytes: 2_000_000 });
+    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 2_000_000 });
+    const onEnded = vi.fn();
+
+    await runTransfer(client, whole, { ...hooks, onEnded });
+
+    expect(onEnded).toHaveBeenCalledWith('i1');
+  });
+});
+
+describe('prepareAhead', () => {
+  it('asks the server to start making a queued title with the tracks it will keep', () => {
+    const { client, prepare } = clientAnswering({ status: 'preparing', progress: null });
+
+    prepareAhead(client, { item: dubbed, audio: [2] });
+
+    expect(prepare).toHaveBeenCalledWith('i1', { copy: ['aac'], video: ['h264'], audio: [2] });
+  });
+
+  it('asks nothing for a title the phone fetches as it is', () => {
+    caps.raw = true;
+    const { client, prepare } = clientAnswering({ status: 'ready', bytes: 1 });
+
+    prepareAhead(client, whole);
+
+    expect(prepare).not.toHaveBeenCalled();
+  });
+
+  it('stays quiet when the server cannot be reached', async () => {
+    const prepare = vi.fn(async () => {
+      throw new TypeError('Network request failed');
+    });
+    const client = fakeClient({ media: { download: { prepare } } });
+
+    prepareAhead(client, whole);
+    await Promise.resolve();
+
+    expect(prepare).toHaveBeenCalledTimes(1);
   });
 });
 
