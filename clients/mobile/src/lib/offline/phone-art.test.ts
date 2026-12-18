@@ -2,7 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const native = vi.hoisted(() => {
   const copied: { from: string; to: string }[] = [];
-  return { network: { type: 'WIFI' }, copied, prefetch: vi.fn(() => Promise.resolve(true)) };
+  return {
+    network: { type: 'WIFI' },
+    copied,
+    prefetch: vi.fn(() => Promise.resolve(true)),
+    clearDisk: vi.fn(() => Promise.resolve(true)),
+    clearMemory: vi.fn(() => Promise.reject(new Error('busy'))),
+  };
 });
 
 vi.mock('expo-file-system/legacy', () => ({
@@ -21,6 +27,8 @@ vi.mock('expo-image', () => ({
   Image: {
     getCachePathAsync: () => Promise.resolve('/caches/sd/abc'),
     prefetch: native.prefetch,
+    clearDiskCache: native.clearDisk,
+    clearMemoryCache: native.clearMemory,
   },
 }));
 vi.mock('expo-network', () => ({
@@ -29,7 +37,7 @@ vi.mock('expo-network', () => ({
 }));
 vi.mock('react-native', () => ({ Dimensions: { get: () => ({ width: 390, height: 844 }) } }));
 
-const { phoneArt, phoneArtDisk } = await import('./phone-art');
+const { artVault, clearPhoneArt, phoneArt, phoneArtDisk } = await import('./phone-art');
 
 beforeEach(() => {
   native.network = { type: 'WIFI' };
@@ -71,5 +79,17 @@ describe('phoneArt', () => {
 
     expect(native.prefetch).toHaveBeenCalledWith(['https://kroma.test/a'], 'disk');
     expect(phoneArt.pageWidth()).toBe(390);
+  });
+});
+
+describe('clearPhoneArt', () => {
+  it('empties the vault and both image caches, whichever of them fails', async () => {
+    const clear = vi.spyOn(artVault, 'clear').mockResolvedValue();
+
+    await clearPhoneArt();
+
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(native.clearDisk).toHaveBeenCalledTimes(1);
+    expect(native.clearMemory).toHaveBeenCalledTimes(1);
   });
 });

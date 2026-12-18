@@ -82,8 +82,9 @@ export class ArtVault {
     this.drainTimer ??= setTimeout(() => this.drain(), DRAIN_AFTER_MS);
   }
 
-  /** Calls `listener` once the index is read. A copy taken later needs no
-   *  call: it only matters once the server is out of reach, which redraws. */
+  /** Calls `listener` once the index is read, and once it is cleared. A copy
+   *  taken later needs no call: it only matters once the server is out of
+   *  reach, which redraws. */
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     void this.open();
@@ -96,6 +97,23 @@ export class ArtVault {
   /** Resolves once the copies under way are taken. */
   settled(): Promise<void> {
     return this.draining;
+  }
+
+  /** The bytes the kept copies take on the phone. */
+  bytes(): number {
+    return [...this.entries.values()].reduce((sum, entry) => sum + entry.bytes, 0);
+  }
+
+  /** Deletes every kept copy, once the copies under way are taken. */
+  async clear(): Promise<void> {
+    await this.open();
+    await this.settled();
+    const gone = [...this.entries.values()];
+    this.entries.clear();
+    this.pending.clear();
+    await Promise.all(gone.map((entry) => this.disk.remove(`${this.disk.folder}${entry.file}`)));
+    await this.disk.index.write({ entries: [] }).catch(ignore);
+    this.changed();
   }
 
   private async load(): Promise<void> {
@@ -134,7 +152,7 @@ export class ArtVault {
   }
 
   private async evict(): Promise<void> {
-    let total = [...this.entries.values()].reduce((sum, entry) => sum + entry.bytes, 0);
+    let total = this.bytes();
     const gone: ArtEntry[] = [];
     for (const entry of [...this.entries.values()].sort(oldestFirst)) {
       if (total <= MAX_BYTES) {

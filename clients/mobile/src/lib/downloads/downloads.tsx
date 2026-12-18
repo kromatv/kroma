@@ -25,6 +25,7 @@ const modeOf = (preparingIds: string[], id: string): DownloadingMode =>
 
 interface DownloadsApi {
   entries: DownloadEntry[];
+  everyone: DownloadEntry[];
   downloading: { item: MediaItem; progress: number; mode: DownloadingMode }[];
   paused: { item: MediaItem; progress: number }[];
   queuedItems: MediaItem[];
@@ -35,6 +36,7 @@ interface DownloadsApi {
   resume: (itemId: string) => void;
   cancel: (itemId: string) => void;
   remove: (itemId: string) => Promise<void>;
+  drop: (itemIds: readonly string[]) => Promise<void>;
   totalBytes: number;
 }
 
@@ -81,6 +83,7 @@ export function DownloadsProvider({
 
   const {
     entries,
+    everyone,
     active,
     pausedIds,
     preparingIds,
@@ -92,6 +95,7 @@ export function DownloadsProvider({
     resume,
     cancel,
     remove,
+    drop,
   } = useTransferQueue(client, account);
 
   const promptFirst = useDownloadPrompt();
@@ -154,6 +158,7 @@ export function DownloadsProvider({
   const value = useMemo<DownloadsApi>(
     () => ({
       entries,
+      everyone,
       downloading,
       paused,
       queuedItems,
@@ -164,10 +169,12 @@ export function DownloadsProvider({
       resume,
       cancel,
       remove,
+      drop,
       totalBytes,
     }),
     [
       entries,
+      everyone,
       downloading,
       paused,
       queuedItems,
@@ -178,6 +185,7 @@ export function DownloadsProvider({
       resume,
       cancel,
       remove,
+      drop,
       totalBytes,
     ],
   );

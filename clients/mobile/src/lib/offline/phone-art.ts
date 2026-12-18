@@ -35,6 +35,16 @@ export function phoneArtDisk(): ArtDisk {
 /** The phone's one vault of pictures, shared by every account. */
 export const artVault = new ArtVault(phoneArtDisk());
 
+/** Deletes the pictures the phone holds: the vault's copies and expo-image's
+ *  caches, on disk and in memory. Downloads keep their own. */
+export async function clearPhoneArt(): Promise<void> {
+  await Promise.all([
+    artVault.clear(),
+    Image.clearDiskCache().catch(ignore),
+    Image.clearMemoryCache().catch(ignore),
+  ]);
+}
+
 const ROOMY = new Set([Network.NetworkStateType.WIFI, Network.NetworkStateType.ETHERNET]);
 
 /** A poster warm-up's reach into the phone: expo-network for Wi-Fi, expo-image
