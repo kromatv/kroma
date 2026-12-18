@@ -73,6 +73,7 @@ const transfer = vi.hoisted(() => ({
   adoptTransfer:
     vi.fn<(client: unknown, task: unknown, meta: unknown, hooks: unknown) => Promise<unknown>>(),
   transferMetaOf: vi.fn<(task: unknown) => unknown>(),
+  prepareAhead: vi.fn<(client: unknown, order: unknown) => void>(),
 }));
 vi.mock('./transfer', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -282,6 +283,54 @@ describe('the download queue', () => {
     act(() => view.result.current.start(media('a')));
 
     expect(transfer.runTransfer).not.toHaveBeenCalled();
+  });
+});
+
+describe('the title next in the queue', () => {
+  it('is asked of the server once the running title moves bytes, and only once', async () => {
+    const view = await mounted();
+    act(() => {
+      view.result.current.start(media('a'));
+      view.result.current.start(media('b'));
+      view.result.current.start(media('c'));
+    });
+
+    act(() => pending.get('a')?.hooks.onProgress(0.1));
+    act(() => pending.get('a')?.hooks.onProgress(0.2));
+
+    expect(transfer.prepareAhead).toHaveBeenCalledTimes(1);
+    expect(transfer.prepareAhead).toHaveBeenCalledWith(session.client, {
+      item: media('b'),
+      audio: null,
+    });
+  });
+
+  it('is not asked for when nothing waits behind the running title', async () => {
+    const view = await mounted();
+    act(() => view.result.current.start(media('a')));
+
+    act(() => pending.get('a')?.hooks.onProgress(0.1));
+
+    expect(transfer.prepareAhead).not.toHaveBeenCalled();
+  });
+});
+
+describe('a title that ends while iOS has the app in the background', () => {
+  it('keeps the wake until the next title moves bytes', async () => {
+    const view = await mounted();
+    act(() => {
+      view.result.current.start(media('a'));
+      view.result.current.start(media('b'));
+    });
+
+    act(() => pending.get('a')?.hooks.onEnded?.('a'));
+    await act(async () => pending.get('a')?.settle(entryFor('a')));
+    await flush();
+    const beforeNext = downloader.completeHandler.mock.calls.length;
+    act(() => pending.get('b')?.hooks.onProgress(0.1));
+
+    expect(beforeNext).toBe(0);
+    expect(downloader.completeHandler).toHaveBeenCalledWith('a');
   });
 });
 
