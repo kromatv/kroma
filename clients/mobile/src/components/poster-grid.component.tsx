@@ -28,7 +28,8 @@ import {
 } from '#mobile/lib/grid-scroll';
 import { gridMetrics, POSTER_GAP } from '#mobile/lib/poster-columns';
 import { spacing, TAB_BAR_CLEARANCE } from '#mobile/lib/theme';
-import { type CardModel, POSTER_LABEL_H, PosterCard, posterHeight } from './cards';
+import { usePosterLabelHeight } from '#mobile/lib/poster-label';
+import { type CardModel, PosterCard, posterHeight } from './cards';
 import { GridFooter, type GridSection } from './grid-footer.component';
 
 export interface PosterGridHandle {
@@ -70,15 +71,16 @@ export function PosterGrid({
   const reported = useRef<ItemRange | null>(null);
   const pad = gutters ?? { left: spacing.md, right: spacing.md };
   const { cols, cardW } = gridMetrics(listW ?? 0, pad.left + pad.right);
+  const labelH = usePosterLabelHeight();
   const geometry = useMemo<GridGeometry>(
     () => ({
       header: headerH,
       gap: spacing.md,
-      rowH: posterHeight(cardW) + POSTER_LABEL_H,
+      rowH: posterHeight(cardW) + labelH,
       cols,
       count: cards.length,
     }),
-    [headerH, cardW, cols, cards.length],
+    [headerH, cardW, labelH, cols, cards.length],
   );
 
   useImperativeHandle(ref, () => ({

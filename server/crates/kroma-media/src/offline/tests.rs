@@ -16,6 +16,7 @@ fn recipe(input: &Path, video: Video) -> Recipe {
         input: input.to_path_buf(),
         video,
         audio: vec!["-map".into(), "0:a:0".into(), "-c:a".into(), "aac".into()],
+        subtitles: Vec::new(),
         duration_ms: Some(2_000),
         footprint: Footprint::LIGHT,
     }
@@ -43,6 +44,52 @@ fn clip(dir: &Path) -> PathBuf {
         .expect("run ffmpeg");
     assert!(status.success(), "ffmpeg could not write the fixture clip");
     path
+}
+
+fn subtitled(dir: &Path) -> PathBuf {
+    let srt = dir.join("fr.srt");
+    std::fs::write(&srt, "1\n00:00:00,200 --> 00:00:01,500\nBonjour\n").unwrap();
+    let path = dir.join("subtitled.mkv");
+    let status = std::process::Command::new("ffmpeg")
+        .args(["-v", "error", "-nostdin", "-y"])
+        .args(input::file(clip(dir)))
+        .args(input::file(&srt))
+        .args([
+            "-map",
+            "0",
+            "-map",
+            "1",
+            "-c",
+            "copy",
+            "-metadata:s:s:0",
+            "language=fre",
+        ])
+        .arg(&path)
+        .status()
+        .expect("run ffmpeg");
+    assert!(
+        status.success(),
+        "ffmpeg could not write the subtitled clip"
+    );
+    path
+}
+
+fn subtitle_tracks(file: &Path) -> Vec<String> {
+    let out = std::process::Command::new("ffprobe")
+        .args(["-v", "error", "-select_streams", "s"])
+        .args([
+            "-show_entries",
+            "stream=codec_name:stream_tags=language",
+            "-of",
+            "csv=p=0",
+        ])
+        .args(input::file(file))
+        .output()
+        .expect("run ffprobe");
+    String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .map(str::to_owned)
+        .collect()
 }
 
 fn kept(name: &str, bytes: u64, idle: Duration) -> Kept {
@@ -258,4 +305,109 @@ async fn a_download_that_cannot_be_made_is_streamed_instead() {
 
     assert_eq!(settled, Readiness::StreamOnly);
     assert_eq!(prepared.ready(wanted).await, None);
+}
+
+#[test]
+fn text_subtitles_become_mov_text_tracks_after_the_audio() {
+    let beside = Subtitle::File {
+        path: PathBuf::from("beside.vtt"),
+        language: Some("en".to_owned()),
+    };
+    let wanted = Recipe {
+        subtitles: vec![Subtitle::Stream(2), beside],
+        ..recipe(Path::new("in.mkv"), Video::Copy { hevc: false })
+    };
+
+    let args = wanted.args();
+
+    let file_input = input::file_as(Some("webvtt"), Path::new("beside.vtt"));
+    assert!(args.windows(file_input.len()).any(|w| w == file_input.as_slice()));
+    assert!(has(
+        &args,
+        &[
+            "-map",
+            "0:s:2?",
+            "-map",
+            "1:s:0",
+            "-metadata:s:s:1",
+            "language=eng"
+        ]
+    ));
+    assert!(has(&args, &["-c:s", "mov_text", "-disposition:s", "0"]));
+}
+
+#[test]
+fn a_download_without_subtitles_names_no_subtitle_codec() {
+    let plain = recipe(Path::new("in.mkv"), Video::Copy { hevc: false });
+
+    let args = plain.args();
+
+    assert!(!has(&args, &["-c:s"]));
+    assert!(plain.without_subtitles().is_none());
+}
+
+#[test]
+fn the_key_moves_with_the_subtitles_and_comes_back_without_them() {
+    let dir = kroma_testing::temp_dir("offline-key-subtitles");
+    let source = dir.path().join("in.mkv");
+    std::fs::write(&source, b"bytes").unwrap();
+    let plain = recipe(&source, Video::Copy { hevc: false });
+    let subtitled = Recipe {
+        subtitles: vec![Subtitle::Stream(0)],
+        ..plain.clone()
+    };
+
+    let stripped = subtitled.without_subtitles().unwrap();
+
+    assert_ne!(shelf::key(&plain), shelf::key(&subtitled));
+    assert_eq!(shelf::key(&plain), shelf::key(&stripped));
+}
+
+#[tokio::test]
+async fn a_download_carries_each_text_subtitle_as_a_track_the_player_lists() {
+    let dir = kroma_testing::temp_dir("offline-subtitles");
+    let source = subtitled(dir.path());
+    let vtt = dir.path().join("en.vtt");
+    std::fs::write(&vtt, "WEBVTT\n\n00:00.500 --> 00:01.500\nHello\n").unwrap();
+    let prepared = Prepared::open(dir.path().join("offline"));
+    let wanted = Recipe {
+        subtitles: vec![
+            Subtitle::Stream(0),
+            Subtitle::File {
+                path: vtt,
+                language: Some("eng".to_owned()),
+            },
+        ],
+        ..recipe(&source, Video::Copy { hevc: false })
+    };
+
+    let _ = prepared.prepare(wanted.clone(), 0).await;
+    let settled = settled(&prepared, &wanted).await;
+
+    let Readiness::Ready { path, .. } = settled else {
+        panic!("not made: {settled:?}");
+    };
+    assert_eq!(subtitle_tracks(&path), ["mov_text,fre", "mov_text,eng"]);
+}
+
+#[tokio::test]
+async fn a_subtitle_the_pass_cannot_read_leaves_the_download_without_subtitles() {
+    let dir = kroma_testing::temp_dir("offline-subtitles-gone");
+    let source = clip(dir.path());
+    let prepared = Prepared::open(dir.path().join("offline"));
+    let wanted = Recipe {
+        subtitles: vec![Subtitle::File {
+            path: dir.path().join("gone.vtt"),
+            language: None,
+        }],
+        ..recipe(&source, Video::Copy { hevc: false })
+    };
+
+    let _ = prepared.prepare(wanted.clone(), 0).await;
+    let settled = settled(&prepared, &wanted).await;
+
+    let Readiness::Ready { path, .. } = settled else {
+        panic!("not made: {settled:?}");
+    };
+    assert!(subtitle_tracks(&path).is_empty());
 }

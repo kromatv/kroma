@@ -4,6 +4,7 @@
 
 import type { KromaClient } from '@kromatv/client';
 import type { CardSection, ContinueItem, MediaCard } from '@kromatv/client/media';
+import { watchNextEntries } from '@kromatv/core';
 
 // A launcher card is drawn 1280 wide; asking for the original ships a
 // multi-megabyte still to a shelf that shows a thumbnail.
@@ -42,25 +43,6 @@ export type WatchNextItem = {
   kind: string;
   updatedAtMs: number;
 };
-
-// Google's Watch Next rules for what may go in the row: a movie counts as started
-// past 3% or two minutes, whichever comes first, an episode past two minutes. An
-// entry at position 0 is the next episode of a series being watched, which earns
-// its place without being started at all.
-const STARTED_MS = 120_000;
-
-function isStarted(c: ContinueItem): boolean {
-  if (c.positionMs <= 0) {
-    return true;
-  }
-  if (c.positionMs >= STARTED_MS) {
-    return true;
-  }
-  if (c.item.kind === 'episode') {
-    return false;
-  }
-  return c.durationMs ? c.positionMs / c.durationMs >= 0.03 : false;
-}
 
 function toProgram(movie: MediaCard, client: KromaClient): HomeProgram {
   const art = `${client.baseUrl}/api/items/${encodeURIComponent(movie.id)}/card?v=${encodeURIComponent(movie.addedAt)}`;
@@ -126,23 +108,7 @@ function cardArt(c: ContinueItem, client: KromaClient): string {
 // `backdropUrl` is the clean art for Top Shelf, which draws its own title and
 // progress bar and would otherwise show two.
 export function buildWatchNext(items: ContinueItem[], client: KromaClient): WatchNextItem[] {
-  // One entry per series, the newest: the row is not allowed to carry two episodes
-  // of the same show.
-  const shows = new Set<string>();
-  const eligible = items.filter((c) => {
-    if (!isStarted(c)) {
-      return false;
-    }
-    const show = c.item.showId;
-    if (!show) {
-      return true;
-    }
-    if (shows.has(show)) {
-      return false;
-    }
-    shows.add(show);
-    return true;
-  });
+  const eligible = watchNextEntries(items);
   return eligible.map((c) => {
     const it = c.item;
     return {

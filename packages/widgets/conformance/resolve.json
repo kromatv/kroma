@@ -1,0 +1,200 @@
+[
+  {
+    "name": "a bound text reads the data",
+    "template": { "content": { "type": "text", "role": "title", "value": { "bind": "title" } } },
+    "data": { "title": "Dune" },
+    "expected": { "content": { "type": "text", "role": "title", "value": "Dune" } }
+  },
+  {
+    "name": "a missing text is empty",
+    "template": {
+      "content": { "type": "text", "role": "title", "value": { "bind": "nope.deeper" } }
+    },
+    "data": {},
+    "expected": { "content": { "type": "text", "role": "title", "value": "" } }
+  },
+  {
+    "name": "a number bound to text is printed as is",
+    "template": { "content": { "type": "text", "role": "detail", "value": { "bind": "count" } } },
+    "data": { "count": 12 },
+    "expected": { "content": { "type": "text", "role": "detail", "value": "12" } }
+  },
+  {
+    "name": "a path walks into lists by index",
+    "template": {
+      "content": { "type": "text", "role": "title", "value": { "bind": "items.1.title" } }
+    },
+    "data": { "items": [{ "title": "A" }, { "title": "B" }] },
+    "expected": { "content": { "type": "text", "role": "title", "value": "B" } }
+  },
+  {
+    "name": "an image with an empty source is removed",
+    "template": {
+      "content": {
+        "type": "stack",
+        "axis": "column",
+        "children": [
+          { "type": "image", "fit": "cover", "source": { "bind": "art" } },
+          { "type": "text", "role": "title", "value": "x" }
+        ]
+      }
+    },
+    "data": { "art": "" },
+    "expected": {
+      "content": {
+        "type": "stack",
+        "axis": "column",
+        "children": [{ "type": "text", "role": "title", "value": "x" }]
+      }
+    }
+  },
+  {
+    "name": "progress clamps to one and treats a non-number as zero",
+    "template": {
+      "content": {
+        "type": "stack",
+        "axis": "row",
+        "children": [
+          { "type": "progress", "value": { "bind": "over" } },
+          { "type": "progress", "value": { "bind": "word" } }
+        ]
+      }
+    },
+    "data": { "over": 1.7, "word": "half" },
+    "expected": {
+      "content": {
+        "type": "stack",
+        "axis": "row",
+        "children": [
+          { "type": "progress", "value": 1 },
+          { "type": "progress", "value": 0 }
+        ]
+      }
+    }
+  },
+  {
+    "name": "each repeats its child per item up to the limit, reading the item",
+    "template": {
+      "content": {
+        "type": "stack",
+        "axis": "column",
+        "children": [
+          {
+            "type": "each",
+            "of": "items",
+            "limit": 2,
+            "child": { "type": "text", "role": "title", "value": { "bind": "title" } }
+          }
+        ]
+      }
+    },
+    "data": { "items": [{ "title": "A" }, { "title": "B" }, { "title": "C" }] },
+    "expected": {
+      "content": {
+        "type": "stack",
+        "axis": "column",
+        "children": [
+          { "type": "text", "role": "title", "value": "A" },
+          { "type": "text", "role": "title", "value": "B" }
+        ]
+      }
+    }
+  },
+  {
+    "name": "a leading slash reads the root from inside each",
+    "template": {
+      "content": {
+        "type": "each",
+        "of": "items",
+        "child": { "type": "text", "role": "detail", "value": { "bind": "/label" } }
+      }
+    },
+    "data": { "label": "Reprendre", "items": [{ "title": "A" }] },
+    "expected": { "content": { "type": "text", "role": "detail", "value": "Reprendre" } }
+  },
+  {
+    "name": "content that resolves to several nodes is wrapped in a column",
+    "template": {
+      "content": {
+        "type": "each",
+        "of": "items",
+        "child": { "type": "text", "role": "title", "value": { "bind": "t" } }
+      }
+    },
+    "data": { "items": [{ "t": "A" }, { "t": "B" }] },
+    "expected": {
+      "content": {
+        "type": "stack",
+        "axis": "column",
+        "children": [
+          { "type": "text", "role": "title", "value": "A" },
+          { "type": "text", "role": "title", "value": "B" }
+        ]
+      }
+    }
+  },
+  {
+    "name": "when draws its otherwise branch for an empty list",
+    "template": {
+      "content": {
+        "type": "when",
+        "test": "items",
+        "child": { "type": "text", "role": "title", "value": "some" },
+        "otherwise": { "type": "text", "role": "title", "value": "none" }
+      }
+    },
+    "data": { "items": [] },
+    "expected": { "content": { "type": "text", "role": "title", "value": "none" } }
+  },
+  {
+    "name": "when is false for zero and true for an object",
+    "template": {
+      "content": {
+        "type": "stack",
+        "axis": "column",
+        "children": [
+          {
+            "type": "when",
+            "test": "zero",
+            "child": { "type": "text", "role": "title", "value": "zero" }
+          },
+          {
+            "type": "when",
+            "test": "first",
+            "child": { "type": "text", "role": "title", "value": "first" }
+          }
+        ]
+      }
+    },
+    "data": { "zero": 0, "first": { "id": "1" } },
+    "expected": {
+      "content": {
+        "type": "stack",
+        "axis": "column",
+        "children": [{ "type": "text", "role": "title", "value": "first" }]
+      }
+    }
+  },
+  {
+    "name": "a link with an empty href draws its child without a target",
+    "template": {
+      "content": {
+        "type": "link",
+        "href": { "bind": "href" },
+        "child": { "type": "mark", "size": 20 }
+      }
+    },
+    "data": {},
+    "expected": { "content": { "type": "mark", "size": 20 } }
+  },
+  {
+    "name": "the family href and background are kept, an empty href is dropped",
+    "template": {
+      "href": { "bind": "first.href" },
+      "background": "bg",
+      "content": { "type": "spacer" }
+    },
+    "data": { "first": { "href": "kroma://item/1" } },
+    "expected": { "href": "kroma://item/1", "background": "bg", "content": { "type": "spacer" } }
+  }
+]

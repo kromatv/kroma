@@ -49,7 +49,7 @@ const addTileVariants = svFor<{
       _hover: { color: 'accentText' },
       _focus: { color: 'accentText' },
     },
-    label: { color: 'text/80', fontWeight: '500' },
+    label: { color: 'text/80', fontWeight: '500', textAlign: 'center' },
   },
   variants: {
     size: {

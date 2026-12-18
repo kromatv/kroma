@@ -46,7 +46,10 @@ vi.mock('#mobile/lib/my-list.hook', () => ({ useMyList: () => list }));
 vi.mock('#mobile/lib/use-trailer-link.hook', () => ({ useTrailerLink: () => held.trailer }));
 vi.mock('#mobile/lib/module-entries.hook', () => ({ useModuleEntries: held.modules }));
 vi.mock('#mobile/lib/downloads', () => ({
-  useDownloads: () => ({ stateFor: () => ({ status: 'none', progress: 0 }) }),
+  useDownloads: () => ({
+    stateFor: () => ({ status: 'none', progress: 0 }),
+    canDownload: (item: MediaItem) => item.container !== '',
+  }),
 }));
 vi.mock('#mobile/components/cast/cast-sheet.component', () => ({ CastSheet: () => null }));
 vi.mock('@kromatv/ui', () => ({ useCast: () => ({ playOn: vi.fn() }) }));
@@ -184,6 +187,20 @@ describe('the rounds under a title', () => {
       'trailer.watch',
       'content.more',
     ]);
+  });
+});
+
+describe('the download button', () => {
+  it('is offered for a title with a file', () => {
+    actions(title('movie'), { on: false, toggle: vi.fn() });
+
+    expect(screen.getByText('offline.download')).toBeTruthy();
+  });
+
+  it('is left out for a title known only by its card', () => {
+    actions({ ...title('movie'), container: '' }, { on: false, toggle: vi.fn() });
+
+    expect(screen.queryByText('offline.download')).toBeNull();
   });
 });
 

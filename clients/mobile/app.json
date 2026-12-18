@@ -97,7 +97,15 @@
         }
       ],
       "@kromatv/media3-ffmpeg",
-      "expo-app-intents"
+      "expo-app-intents",
+      [
+        "@kromatv/widgets/plugin",
+        {
+          "entry": "./widgets.ts",
+          "mark": "./assets/images/splash-icon.png",
+          "platforms": ["android"]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

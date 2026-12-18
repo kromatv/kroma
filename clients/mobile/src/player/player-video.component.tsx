@@ -1,15 +1,16 @@
 import type { ComponentProps, Ref } from 'react';
+import type { NativeSubtitle } from './native-subtitle';
 import { PlayerChrome } from './player-chrome.component';
 import { type PlayerVideoHandle, VideoSurface } from './video-surface.component';
 
 export function PlayerVideo({
-  nativeSubtitles,
+  nativeSubtitle,
   fullscreen,
   ref,
   ...chrome
 }: Readonly<
   Omit<ComponentProps<typeof PlayerChrome>, 'onPip' | 'compact'> & {
-    nativeSubtitles: boolean;
+    nativeSubtitle: NativeSubtitle | null;
     fullscreen: boolean;
     ref?: Ref<PlayerVideoHandle>;
   }
@@ -19,7 +20,7 @@ export function PlayerVideo({
       ref={ref}
       player={chrome.engine.player}
       fill={chrome.fill}
-      nativeSubtitles={nativeSubtitles}
+      nativeSubtitle={nativeSubtitle}
     >
       {({ inPip, startPip }) => (
         <PlayerChrome

@@ -1,0 +1,7 @@
+{
+  "widgets.continueDescription": "تابع مشاهدة الأفلام والحلقات من حيث توقفت.",
+  "widgets.continueName": "متابعة المشاهدة",
+  "widgets.continueEmpty": "لا يوجد ما تتابع مشاهدته",
+  "widgets.continueEmptyHint": "يظهر هنا ما تبدأ مشاهدته.",
+  "widgets.timeLeft": "يتبقى {time}"
+}

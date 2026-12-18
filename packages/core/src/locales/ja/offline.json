@@ -18,6 +18,7 @@
   "offline.queued": "待機中",
   "offline.remove": "ダウンロードを削除",
   "offline.resume": "再開",
+  "offline.searchKept": "オフラインのため、アプリに保存されている作品だけを検索しています。",
   "offline.storageFree": "空き容量",
   "offline.storageOther": "使用済み",
   "offline.unkeptHint": "サーバーに接続できず、このページはこのスマートフォンで一度も開かれていません。ダウンロードした作品は視聴できます。",

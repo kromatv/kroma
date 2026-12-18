@@ -58,9 +58,9 @@ pub async fn prepare_download(
     Path(id): Path<String>,
     Query(q): Query<DownloadQuery>,
 ) -> Result<Json<PreparedAnswer>, Response> {
-    let (item, input) = downloadable(&state, &viewer, id).await?;
-    let audio = kept_indices(&item.audio_tracks, q.audio.as_deref());
-    let recipe = recipe_of(&item, input, &q).await;
+    let source = downloadable(&state, &viewer, id).await?;
+    let audio = kept_indices(&source.item.audio_tracks, q.audio.as_deref());
+    let recipe = recipe_of(&state, &source, &q).await;
     let budget = transcode_cache_limit_bytes(&state.settings);
     let readiness = state.downloads.prepared.prepare(recipe, budget).await;
     Ok(Json(PreparedAnswer {

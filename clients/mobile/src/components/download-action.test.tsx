@@ -29,7 +29,11 @@ vi.mock('#mobile/lib/i18n', () => ({
     vars ? `${key} ${String(vars.percent)}%` : key,
 }));
 vi.mock('#mobile/lib/downloads', () => ({
-  useDownloads: () => ({ ...held, stateFor: () => held.state }),
+  useDownloads: () => ({
+    ...held,
+    stateFor: () => held.state,
+    canDownload: (item: { container: string }) => item.container !== '',
+  }),
 }));
 
 const { useDownloadAction } = await import('./download-action.hook');
@@ -68,6 +72,14 @@ describe('a title not downloaded', () => {
 
     expect([idle.icon, idle.label, idle.progress]).toEqual(['download', 'offline.download', 0]);
     expect(held.start).toHaveBeenCalledWith(HEAT);
+  });
+
+  it('is not offered when the title has no file the phone knows of', () => {
+    held.state = { status: 'none' };
+
+    const known = renderHook(() => useDownloadAction({ ...HEAT, container: '' })).result.current;
+
+    expect(known.offered).toBe(false);
   });
 });
 

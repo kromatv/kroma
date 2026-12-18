@@ -18,6 +18,7 @@
   "offline.queued": "Na fila",
   "offline.remove": "Remover download",
   "offline.resume": "Continuar",
+  "offline.searchKept": "Offline, a pesquisa abrange o que a app guardou.",
   "offline.storageFree": "Livre",
   "offline.storageOther": "Em uso",
   "offline.unkeptHint": "Não é possível acessar o servidor, e esta página nunca foi aberta neste celular. Seus downloads continuam disponíveis.",

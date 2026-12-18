@@ -28,6 +28,7 @@ impl Writing {
             input,
             video: Video::Copy { hevc: false },
             audio: Vec::new(),
+            subtitles: Vec::new(),
             duration_ms: None,
             footprint: Footprint::LIGHT,
         };

@@ -18,6 +18,7 @@
   "offline.queued": "En attente",
   "offline.remove": "Supprimer le téléchargement",
   "offline.resume": "Reprendre",
+  "offline.searchKept": "Hors ligne, la recherche porte sur ce que l'app a gardé.",
   "offline.storageFree": "Libre",
   "offline.storageOther": "Utilisé",
   "offline.unkeptHint": "Votre serveur est injoignable et cette page n'a jamais été ouverte sur ce téléphone. Vos téléchargements, eux, se regardent toujours.",

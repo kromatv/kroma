@@ -3,11 +3,13 @@ import {
   Box,
   color,
   Icon,
+  lineBox,
   styles,
   Text,
   useStyleScope,
   useStyles,
   useThemeVersion,
+  useTypeScale,
 } from '@kromatv/ui/kit';
 
 // Playback-language picker sheet: searches across ~200 languages in a
@@ -32,7 +34,9 @@ import { radius, spacing, type } from '#mobile/lib/theme';
 
 // Must equal every row's actual rendered height: `getItemLayout` assumes a
 // constant row height and scrolls to the wrong place otherwise.
-const ROW_HEIGHT = 52;
+const ROW_PADDING = 30;
+
+const useRowHeight = () => ROW_PADDING + lineBox(type.body.lineHeight ?? 22, 1, useTypeScale());
 
 const SNAP_POINTS = ['85%'];
 
@@ -65,6 +69,7 @@ export function LangPickerSheet({
   useThemeVersion();
 
   const s = useStyles(sDefinition);
+  const rowHeight = useRowHeight();
 
   const t = useT();
   const { locale } = useI18n();
@@ -188,8 +193,8 @@ export function LangPickerSheet({
         data={shown}
         keyExtractor={(row) => row.value ?? 'none'}
         getItemLayout={(_, index) => ({
-          length: ROW_HEIGHT,
-          offset: ROW_HEIGHT * index,
+          length: rowHeight,
+          offset: rowHeight * index,
           index,
         })}
         keyboardShouldPersistTaps="handled"
@@ -200,6 +205,7 @@ export function LangPickerSheet({
             row={item}
             active={isActive(item)}
             ruled={Boolean(item.sentinel) && !shown[index + 1]?.sentinel}
+            height={rowHeight}
             onPress={() => onPick(item.value)}
           />
         )}
@@ -213,8 +219,9 @@ function LangRow({
   row,
   active,
   ruled,
+  height,
   onPress,
-}: Readonly<{ row: Row; active: boolean; ruled: boolean; onPress(): void }>) {
+}: Readonly<{ row: Row; active: boolean; ruled: boolean; height: number; onPress(): void }>) {
   const s = useStyles(sDefinition);
 
   return (
@@ -222,7 +229,7 @@ function LangRow({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      style={({ pressed }) => [s.row, ruled && s.ruled, pressed && s.rowPressed]}
+      style={({ pressed }) => [s.row, { height }, ruled && s.ruled, pressed && s.rowPressed]}
     >
       <Text lines={1} style={[s.rowLabel, active && s.rowLabelActive]}>
         {row.label}
@@ -262,11 +269,10 @@ const sDefinition = styles({
     between: true,
     align: 'center',
     gap: spacing.md,
-    h: ROW_HEIGHT,
     px: spacing.md,
     radius: radius.md,
   },
-  // Border must be inset, not additive, or it breaks the fixed ROW_HEIGHT
+  // Border must be inset, not additive, or it breaks the fixed row height
   // getItemLayout relies on.
   ruled: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'border' },
   rowPressed: { bg: 'surface3' },

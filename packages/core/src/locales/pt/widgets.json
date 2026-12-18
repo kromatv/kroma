@@ -1,0 +1,7 @@
+{
+  "widgets.continueDescription": "Continue filmes e episódios de onde parou.",
+  "widgets.continueName": "Continuar assistindo",
+  "widgets.continueEmpty": "Nada em andamento",
+  "widgets.continueEmptyHint": "O que você começar a assistir aparece aqui.",
+  "widgets.timeLeft": "Faltam {time}"
+}

@@ -1,0 +1,75 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const native = vi.hoisted(() => {
+  const copied: { from: string; to: string }[] = [];
+  return { network: { type: 'WIFI' }, copied, prefetch: vi.fn(() => Promise.resolve(true)) };
+});
+
+vi.mock('expo-file-system/legacy', () => ({
+  documentDirectory: 'file:///docs/',
+  makeDirectoryAsync: () => Promise.resolve(),
+  copyAsync: (paths: { from: string; to: string }) => {
+    native.copied.push(paths);
+    return Promise.resolve();
+  },
+  getInfoAsync: () => Promise.resolve({ exists: true, size: 42_000 }),
+  deleteAsync: () => Promise.resolve(),
+  readDirectoryAsync: () => Promise.reject(new Error('missing')),
+  readAsStringAsync: () => Promise.reject(new Error('missing')),
+}));
+vi.mock('expo-image', () => ({
+  Image: {
+    getCachePathAsync: () => Promise.resolve('/caches/sd/abc'),
+    prefetch: native.prefetch,
+  },
+}));
+vi.mock('expo-network', () => ({
+  NetworkStateType: { WIFI: 'WIFI', ETHERNET: 'ETHERNET', CELLULAR: 'CELLULAR' },
+  getNetworkStateAsync: () => Promise.resolve(native.network),
+}));
+vi.mock('react-native', () => ({ Dimensions: { get: () => ({ width: 390, height: 844 }) } }));
+
+const { phoneArt, phoneArtDisk } = await import('./phone-art');
+
+beforeEach(() => {
+  native.network = { type: 'WIFI' };
+  native.copied.length = 0;
+});
+
+describe('phoneArtDisk', () => {
+  it('copies the image cache file into the vault folder and answers its bytes', async () => {
+    const disk = phoneArtDisk();
+
+    const bytes = await disk.copy('/caches/sd/abc', `${disk.folder}dune`);
+
+    expect(bytes).toBe(42_000);
+    expect(native.copied).toEqual([
+      { from: 'file:///caches/sd/abc', to: 'file:///docs/kroma-art/dune' },
+    ]);
+  });
+
+  it('lists nothing before the folder exists', async () => {
+    await expect(phoneArtDisk().list()).resolves.toEqual([]);
+  });
+
+  it('finds a picture in the image cache by its address', async () => {
+    await expect(phoneArtDisk().cachedFile('https://kroma.test/a')).resolves.toBe('/caches/sd/abc');
+  });
+});
+
+describe('phoneArt', () => {
+  it('counts Wi-Fi and a cable as room for posters, and mobile data as none', async () => {
+    const wifi = await phoneArt.onWifi();
+    native.network = { type: 'CELLULAR' };
+    const cellular = await phoneArt.onWifi();
+
+    expect([wifi, cellular]).toEqual([true, false]);
+  });
+
+  it('prefetches into the disk cache, for the window width', async () => {
+    await phoneArt.prefetch(['https://kroma.test/a']);
+
+    expect(native.prefetch).toHaveBeenCalledWith(['https://kroma.test/a'], 'disk');
+    expect(phoneArt.pageWidth()).toBe(390);
+  });
+});

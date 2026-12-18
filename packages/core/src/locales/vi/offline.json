@@ -18,6 +18,7 @@
   "offline.queued": "Đang chờ",
   "offline.remove": "Xóa bản tải xuống",
   "offline.resume": "Tiếp tục",
+  "offline.searchKept": "Khi ngoại tuyến, tìm kiếm chỉ trong những gì ứng dụng đã lưu.",
   "offline.storageFree": "Còn trống",
   "offline.storageOther": "Đã dùng",
   "offline.unkeptHint": "Không kết nối được với máy chủ và trang này chưa từng được mở trên điện thoại này. Bạn vẫn xem được nội dung đã tải xuống.",

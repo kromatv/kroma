@@ -1,6 +1,6 @@
-import { ContinueItem, MediaItem, Metadata } from '@kromatv/client/media';
+import { ContinueItem, ItemId, MediaItem, Metadata, ShowId } from '@kromatv/client/media';
 import { describe, expect, it } from 'vitest';
-import { continueLabel, watchedFraction } from './continue-item';
+import { continueLabel, watchedFraction, watchNextEntries } from './continue-item';
 
 const titled = (title: string) =>
   Metadata.parse({
@@ -83,5 +83,65 @@ describe('the label a title to resume is shown under', () => {
 
   it("names a film the catalogue does not know by its file's title", () => {
     expect(continueLabel(film())).toEqual({ title: 'heat.1995', detail: null });
+  });
+});
+
+describe('the entries a resume row outside the app may carry', () => {
+  it('keeps a film started past two minutes and one started past 3%', () => {
+    const long = resume(130_000, 9_000_000, film({ id: ItemId.parse('itm_long') }));
+    const short = resume(60_000, 1_200_000, film({ id: ItemId.parse('itm_short') }));
+
+    const kept = watchNextEntries([long, short]);
+
+    expect(kept.map((entry) => entry.item.id)).toEqual(['itm_long', 'itm_short']);
+  });
+
+  it('leaves out a film and an episode the viewer has barely started', () => {
+    const glanced = [
+      resume(5_000, 4_000_000),
+      resume(90_000, 1_200_000, episode({ showId: ShowId.parse('sh_1') })),
+    ];
+
+    expect(watchNextEntries(glanced)).toEqual([]);
+  });
+
+  it('keeps the next episode of a show at position zero', () => {
+    const next = resume(0, 3_000_000, episode({ showId: ShowId.parse('sh_1') }));
+
+    expect(watchNextEntries([next])).toEqual([next]);
+  });
+
+  it('carries a show once, as its first entry', () => {
+    const newest = resume(
+      300_000,
+      null,
+      episode({ id: ItemId.parse('ep_2'), showId: ShowId.parse('sh_1') }),
+    );
+    const older = resume(
+      400_000,
+      null,
+      episode({ id: ItemId.parse('ep_1'), showId: ShowId.parse('sh_1') }),
+    );
+
+    const kept = watchNextEntries([newest, older]);
+
+    expect(kept.map((entry) => entry.item.id)).toEqual(['ep_2']);
+  });
+
+  it('lets a later entry stand for a show whose first entry was barely started', () => {
+    const glanced = resume(
+      10_000,
+      null,
+      episode({ id: ItemId.parse('ep_3'), showId: ShowId.parse('sh_1') }),
+    );
+    const watched = resume(
+      600_000,
+      null,
+      episode({ id: ItemId.parse('ep_2'), showId: ShowId.parse('sh_1') }),
+    );
+
+    const kept = watchNextEntries([glanced, watched]);
+
+    expect(kept.map((entry) => entry.item.id)).toEqual(['ep_2']);
   });
 });

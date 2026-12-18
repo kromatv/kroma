@@ -7,7 +7,7 @@ import { ageRatingOf, seasonLabel, sizedImageUrl } from '@kromatv/core';
 import { Box, Button, styles, Text, typeSpec as textRoles, useStyles } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, type View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { CastRail, GenreChips } from '#mobile/components/detail.component';
@@ -22,6 +22,7 @@ import { EpisodeRow, SeasonDownload, UpNextCard } from '#mobile/components/show-
 import { ExpandableText, SectionTitle } from '#mobile/components/ui';
 import { UnansweredPage } from '#mobile/components/unanswered-page.component';
 import { heroArtWidth } from '#mobile/lib/hero-height';
+import { useShowOrKept } from '#mobile/lib/offline/kept-title.hook';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters, useIsWide } from '#mobile/lib/layout';
 import { useModuleEntries } from '#mobile/lib/module-entries.hook';
@@ -36,6 +37,13 @@ const FIRST_SEASON = { number: 1 };
 export default function ShowRoute() {
   const id = routeParam(useLocalSearchParams<{ id?: string }>().id);
   return id ? <ShowDetail id={ShowId.parse(id)} /> : <Redirect href="/" />;
+}
+
+function WithSeasons({
+  seasons,
+  children,
+}: Readonly<{ seasons: readonly unknown[]; children: ReactNode }>) {
+  return seasons.length > 0 ? children : null;
 }
 
 function ShowDetail({ id }: Readonly<{ id: ShowId }>) {
@@ -58,16 +66,17 @@ function ShowDetail({ id }: Readonly<{ id: ShowId }>) {
   });
 
   const detail = useQuery(client.query.media.show(id));
+  const kept = useShowOrKept(id, detail);
   const upNext = useQuery({ ...client.query.playback.upNext(id), staleTime: 30_000 });
   const progress = useQuery({ ...client.query.playback.progress(), staleTime: 30_000 });
   const watched = useQuery({ ...client.query.playback.watched(), staleTime: 60_000 });
   const modules = useModuleEntries('show', id);
 
-  if (detail.data === undefined) {
+  if (kept === undefined) {
     return <UnansweredPage lookup={detail} />;
   }
 
-  const { show, seasons } = detail.data;
+  const { show, seasons } = kept;
   const season = seasons[Math.min(seasonIdx, seasons.length - 1)];
   const backdrop = sizedImageUrl(
     client.media.artwork.backdropFor(show) ?? client.media.artwork.showPosterFor(show),
@@ -190,15 +199,16 @@ function ShowDetail({ id }: Readonly<{ id: ShowId }>) {
           </>
         );
 
+        const episodes = <WithSeasons seasons={seasons}>{episodesPane}</WithSeasons>;
         return wide ? (
           <Box style={[s.split, gutterPad]}>
             <Box style={s.splitInfo}>{info}</Box>
-            <Box style={s.splitEpisodes}>{episodesPane}</Box>
+            <Box style={s.splitEpisodes}>{episodes}</Box>
           </Box>
         ) : (
           <>
             <Box style={[s.body, gutterPad]}>{info}</Box>
-            {episodesPane}
+            {episodes}
           </>
         );
       })()}

@@ -8,7 +8,7 @@ import {
   useStyleScope,
   useSv,
 } from '#ui/core';
-import { fontSizes as textSizes } from '#ui/core/tokens';
+import { growth, fontSizes as textSizes } from '#ui/core/tokens';
 // A labelled artwork tile for anything that groups titles. `background` is the
 // instant fill under the art, `wash` the veil over it that keeps the label
 // readable; both are CSS gradient strings.
@@ -121,11 +121,15 @@ function CategoryTile({
           {accent ? <Box h={4} w={28} radius="pill" bg={accent} mb={8} /> : null}
           <Box row align="center" gap={8}>
             {icon ? <Icon name={icon} size={GLYPH[size]} color="white" /> : null}
-            <Text style={s.label} shrink={1}>
+            <Text style={s.label} shrink={1} maxFontSizeMultiplier={growth.standard}>
               {label}
             </Text>
           </Box>
-          {meta ? <Text style={s.meta}>{meta}</Text> : null}
+          {meta ? (
+            <Text style={s.meta} maxFontSizeMultiplier={growth.standard}>
+              {meta}
+            </Text>
+          ) : null}
           {children}
         </Box>
       </Box>

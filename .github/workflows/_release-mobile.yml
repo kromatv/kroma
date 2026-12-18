@@ -317,8 +317,10 @@ jobs:
           # one - so a plugin edit changes prebuild's output while leaving
           # every manifest untouched. Without them in the key, a cache hit
           # skips prebuild and silently rebuilds the OLD project: the arm64
-          # fix would have been cached straight over.
-          key: ios-mobile-v4-${{ env.XCODE_VERSION }}-${{ hashFiles('bun.lock', 'clients/mobile/package.json', 'clients/mobile/app.json', 'clients/mobile/app.config.ts', 'clients/mobile/plugins/**') }}
+          # fix would have been cached straight over. The widget extension is
+          # generated the same way, from the widgets the app defines, their
+          # gallery texts and the engine's Swift sources.
+          key: ios-mobile-v5-${{ env.XCODE_VERSION }}-${{ hashFiles('bun.lock', 'clients/mobile/package.json', 'clients/mobile/app.json', 'clients/mobile/app.config.ts', 'clients/mobile/plugins/**', 'clients/mobile/widgets.ts', 'packages/widgets/plugin/**', 'packages/widgets/src/**', 'packages/widgets/ios-extension/Sources/**', 'packages/app/src/features/widgets/**', 'packages/core/src/locales/*/widgets.json', 'packages/ui/src/core/tokens/**') }}
 
       # Read the checkout's state BEFORE the stamp below rewrites the tracked
       # app.json, or the build reports itself `-dirty` (see the android job).

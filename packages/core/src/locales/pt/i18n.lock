@@ -2857,6 +2857,7 @@
     "offline.queued": "6c53f193 fc1a4153 mt",
     "offline.remove": "b8eb339a a3603352 mt",
     "offline.resume": "038cf9ff e0c43d4c mt",
+    "offline.searchKept": "b7893f5b d6732578 mt",
     "offline.storageFree": "0a9885fb e237c804 mt",
     "offline.storageOther": "0a897111 820b3c8e mt",
     "offline.unkeptHint": "cd12e775 55859b94 mt",
@@ -3962,6 +3963,11 @@
     "vpn.sealed": "59779fb6 c2e71643 mt",
     "vpn.test": "acbfa844 193ace5f mt",
     "vpn.testFailed": "7ba232de 55b64c91 mt",
-    "vpn.title": "af8dc2f3 af8dc2f3 mt"
+    "vpn.title": "af8dc2f3 af8dc2f3 mt",
+    "widgets.continueDescription": "62e367c0 9d05d25f mt",
+    "widgets.continueEmpty": "583c9da9 fc851f62 mt",
+    "widgets.continueEmptyHint": "c4630ca7 b9ed9200",
+    "widgets.continueName": "36262809 f259f432 mt",
+    "widgets.timeLeft": "a856651e 6b154cdc mt"
   }
 }

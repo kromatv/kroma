@@ -3,11 +3,13 @@ import {
   BASE_RAMP,
   type FontToken,
   fonts,
+  growth,
   TV_RAMP,
   type TypeSpec,
   toType,
   typeSpec,
 } from './typography';
+import { mobileTypeSpec } from './mobile';
 
 describe('toType', () => {
   it('resolves a named family and derives the line height from the ratio', () => {
@@ -33,6 +35,8 @@ describe('toType', () => {
 const ramp = TV_RAMP.map((role) => [role, typeSpec[role] as TypeSpec] as const);
 
 const base = BASE_RAMP.map((role) => [role, typeSpec[role] as TypeSpec] as const);
+
+const BASE_RAMP_SPECS: Readonly<Record<string, TypeSpec>> = Object.fromEntries(base);
 
 // The widest jump the ramp allows between two neighbouring sizes. A screen that
 // has to leap further than this reaches for a hand-set number instead, which is
@@ -112,5 +116,39 @@ describe('the base ramp', () => {
   it('keeps a face on one side of the ladder: display above, ui below', () => {
     const faces = base.map(([, spec]) => spec.family);
     expect(faces.indexOf('ui')).toBeGreaterThan(faces.lastIndexOf('display'));
+  });
+});
+
+const LARGE_TITLE_AT_AX5 = 60;
+
+const display = (specs: Readonly<Record<string, TypeSpec>>) =>
+  Object.entries(specs).filter(([, spec]) => spec.family === 'display');
+
+describe('growth under the system text size', () => {
+  it('is stated on every role of every ramp', () => {
+    for (const [role, spec] of Object.entries({ ...typeSpec, ...mobileTypeSpec })) {
+      expect(spec.grow, role).toBeGreaterThanOrEqual(growth.none);
+    }
+  });
+
+  it('lets body text grow furthest, headings less and eyebrows least', () => {
+    expect(typeSpec.body.grow).toBeGreaterThan(typeSpec.title.grow);
+    expect(typeSpec.title.grow).toBeGreaterThan(typeSpec.overline.grow);
+    expect(mobileTypeSpec.body.grow).toBeGreaterThan(mobileTypeSpec.display.grow);
+    expect(mobileTypeSpec.display.grow).toBeGreaterThan(mobileTypeSpec.small.grow);
+  });
+
+  it('grows no heading past Large Title at AX5 unless it starts there', () => {
+    for (const [role, spec] of [...display(BASE_RAMP_SPECS), ...display(mobileTypeSpec)]) {
+      expect(spec.size * (spec.grow ?? growth.body), role).toBeLessThanOrEqual(
+        Math.max(spec.size, LARGE_TITLE_AT_AX5),
+      );
+    }
+  });
+
+  it('holds the 10-foot ramp, set on a fixed stage, to the standard sizes', () => {
+    for (const [role, spec] of ramp) {
+      expect(spec.grow, role).toBe(growth.standard);
+    }
   });
 });
