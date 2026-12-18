@@ -81,6 +81,26 @@ fn a_viewer_away_for_days_is_left_to_their_first_visit() {
     assert!(!state.home.holds_home(&away, i18n::DEFAULT_LOCALE));
 }
 
+#[test]
+fn a_home_is_warmed_in_the_locale_the_viewers_device_asks_in() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let state = counted(&calls);
+    let user = viewer(&state, "ann");
+    db::touch_last_seen(&state.db, &user).unwrap();
+    let hints = db::DeviceHints {
+        language: Some("fr-ch".to_string()),
+        ..db::DeviceHints::default()
+    };
+    db::create_access_token(&state.db, "t-ann", &user, i64::MAX, false, &hints).unwrap();
+
+    warm(&state);
+
+    let asked = i18n::detect_locale(None, Some("fr-CH,fr;q=0.9,en;q=0.8"));
+    assert_ne!(asked, i18n::DEFAULT_LOCALE);
+    assert!(state.home.holds_home(&user, asked));
+    assert!(!state.home.holds_home(&user, i18n::DEFAULT_LOCALE));
+}
+
 #[tokio::test]
 async fn warming_up_builds_the_home_off_the_caller() {
     let calls = Arc::new(AtomicUsize::new(0));
