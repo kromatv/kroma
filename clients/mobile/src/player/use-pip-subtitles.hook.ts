@@ -1,13 +1,23 @@
 import type { VideoPlayer } from 'expo-video';
 import { useEffect } from 'react';
 import { patchPlayer } from './engine/types';
+import { type NativeSubtitle, nativeTrack } from './native-subtitle';
 
-export function usePipSubtitles(player: VideoPlayer, inPip: boolean, selected: boolean): void {
+export function usePipSubtitles(
+  player: VideoPlayer,
+  inPip: boolean,
+  wanted: NativeSubtitle | null,
+): void {
+  const position = wanted?.position;
+  const of = wanted?.of;
+  const language = wanted?.language;
   useEffect(() => {
+    const shown =
+      inPip && position !== undefined && of !== undefined
+        ? { position, of, language: language ?? null }
+        : null;
     const apply = () => {
-      patchPlayer(player, {
-        subtitleTrack: inPip && selected ? (player.availableSubtitleTracks[0] ?? null) : null,
-      });
+      patchPlayer(player, { subtitleTrack: nativeTrack(player.availableSubtitleTracks, shown) });
     };
     apply();
     const tracks = player.addListener('availableSubtitleTracksChange', apply);
@@ -16,5 +26,5 @@ export function usePipSubtitles(player: VideoPlayer, inPip: boolean, selected: b
       tracks.remove();
       source.remove();
     };
-  }, [player, inPip, selected]);
+  }, [player, inPip, position, of, language]);
 }

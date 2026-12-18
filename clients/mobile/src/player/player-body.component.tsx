@@ -27,6 +27,7 @@ import { useSubAppearance } from '#mobile/player/use-sub-appearance.hook';
 import { useSubtitles } from '#mobile/player/use-subtitles.hook';
 import { PortraitHeader } from './portrait-header.component';
 import { PortraitPlaybackStrip } from './portrait-playback-strip.component';
+import { pipSubtitle } from './native-subtitle';
 import { audioOptions, subtitleLabel } from './track-options';
 import { playbackFailureCopy } from './playback-failure';
 
@@ -242,7 +243,11 @@ export function PlayerBody({
           onBack={presentation.fullscreen ? presentation.collapse : exit}
           onOpenSheet={(view) => setSheet(view ?? 'menu')}
           onCast={() => setCastOpen(true)}
-          nativeSubtitles={!!subtitle}
+          nativeSubtitle={pipSubtitle(
+            { subtitles: item.subtitles, localUri },
+            subs.active,
+            subtitle,
+          )}
           fullscreen={presentation.fullscreen}
           onFullscreen={presentation.toggle}
           tileFor={tileFor}

@@ -2,22 +2,29 @@ use axum::http::StatusCode;
 use axum::response::Response;
 use kroma_media::ffmpeg_gate::Footprint;
 use kroma_media::hls::Pipeline;
-use kroma_media::offline::{Recipe, Video};
+use kroma_media::offline::{Recipe, Subtitle, Video};
+use kroma_media::subtitles::is_text_codec;
 
 use super::audio_args::{download_audio_args, kept_tracks};
 use super::DownloadQuery;
 use crate::api::error::json_error;
+use crate::api::stream::external_subtitles::every_beside;
 use crate::api::util::query;
 use crate::api::visibility::{self, Title, Viewer};
 use crate::db;
 use crate::model::MediaItem;
 use crate::state::SharedState;
 
+pub(super) struct Downloadable {
+    pub item: MediaItem,
+    pub input: String,
+}
+
 pub(super) async fn downloadable(
     state: &SharedState,
     viewer: &Viewer,
     id: String,
-) -> Result<(MediaItem, String), Response> {
+) -> Result<Downloadable, Response> {
     visibility::gate(state, viewer, Title::Item(&id)).await?;
     let item = query(&state.db, move |pool| db::get_item(&pool, &id))
         .await?
@@ -32,7 +39,7 @@ pub(super) async fn downloadable(
             "media file unavailable (mount offline?)",
         ));
     }
-    Ok((item, input))
+    Ok(Downloadable { item, input })
 }
 
 #[tracing::instrument(level = "trace", skip_all)]
@@ -40,7 +47,12 @@ async fn media_file_on_disk(input: &str) -> bool {
     tokio::fs::try_exists(input).await.unwrap_or(false)
 }
 
-pub(super) async fn recipe_of(item: &MediaItem, input: String, q: &DownloadQuery) -> Recipe {
+pub(super) async fn recipe_of(
+    state: &SharedState,
+    Downloadable { item, input }: &Downloadable,
+    q: &DownloadQuery,
+) -> Recipe {
+    let subtitles = subtitles_of(state, item, input).await;
     let video = video_of(item, q.video.as_deref()).await;
     let footprint = match video {
         Video::Copy { .. } => Footprint::LIGHT,
@@ -54,9 +66,25 @@ pub(super) async fn recipe_of(item: &MediaItem, input: String, q: &DownloadQuery
             item.audio.as_ref().map(|a| a.codec.as_str()),
             q.copy.as_deref(),
         ),
+        subtitles,
         duration_ms: item.duration_ms,
         footprint,
     }
+}
+
+async fn subtitles_of(state: &SharedState, item: &MediaItem, input: &str) -> Vec<Subtitle> {
+    let mut subtitles = own_text_streams(item);
+    subtitles.extend(every_beside(state, input).await);
+    subtitles
+}
+
+fn own_text_streams(item: &MediaItem) -> Vec<Subtitle> {
+    item.subtitles
+        .iter()
+        .enumerate()
+        .filter(|(_, track)| is_text_codec(&track.codec))
+        .map(|(index, _)| Subtitle::Stream(index))
+        .collect()
 }
 
 #[tracing::instrument(level = "trace", skip_all)]
