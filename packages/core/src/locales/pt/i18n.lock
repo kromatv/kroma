@@ -2857,6 +2857,7 @@
     "offline.queued": "6c53f193 fc1a4153 mt",
     "offline.remove": "b8eb339a a3603352 mt",
     "offline.resume": "038cf9ff e0c43d4c mt",
+    "offline.searchKept": "b7893f5b d6732578 mt",
     "offline.storageFree": "0a9885fb e237c804 mt",
     "offline.storageOther": "0a897111 820b3c8e mt",
     "offline.unkeptHint": "cd12e775 55859b94 mt",

@@ -1,0 +1,78 @@
+// @vitest-environment jsdom
+
+import type { MediaItem } from '@kromatv/client/media';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { catalogueClient, episode } from './catalogue.fixture';
+
+const phone = vi.hoisted(() => {
+  const entries: { item: MediaItem }[] = [];
+  return { reachable: true, ready: true, entries, foreground: (_state: string): void => undefined };
+});
+const warmReads = vi.hoisted(() => vi.fn(async () => undefined));
+
+vi.mock('react-native', () => ({
+  AppState: {
+    currentState: 'active',
+    addEventListener: (_type: string, listener: (state: string) => void) => {
+      phone.foreground = listener;
+      return { remove: () => undefined };
+    },
+  },
+}));
+vi.mock('#mobile/lib/downloads', () => ({ useDownloads: () => ({ entries: phone.entries }) }));
+vi.mock('./offline', () => ({
+  useServerReachable: () => phone.reachable,
+  useKeptReadsReady: () => phone.ready,
+}));
+vi.mock('./warm-reads', () => ({ warmReads }));
+
+const { useWarmReads } = await import('./warm-reads.hook');
+
+const { client } = catalogueClient();
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+);
+
+beforeEach(() => {
+  phone.reachable = true;
+  phone.ready = true;
+  phone.entries = [];
+  warmReads.mockClear();
+});
+
+describe('useWarmReads', () => {
+  it('warms the reads once the server answers and the kept ones are back', () => {
+    phone.entries = [{ item: episode('s4', 1, 1) }];
+
+    renderHook(() => useWarmReads(client), { wrapper });
+
+    expect(warmReads).toHaveBeenCalledTimes(1);
+    expect(warmReads).toHaveBeenCalledWith(expect.objectContaining({ downloadedShows: ['s4'] }));
+  });
+
+  it('waits while the server is out of reach', () => {
+    phone.reachable = false;
+
+    renderHook(() => useWarmReads(client), { wrapper });
+
+    expect(warmReads).not.toHaveBeenCalled();
+  });
+
+  it('waits with no one signed in', () => {
+    renderHook(() => useWarmReads(null), { wrapper });
+
+    expect(warmReads).not.toHaveBeenCalled();
+  });
+
+  it('warms again each time the app comes back to the screen', () => {
+    renderHook(() => useWarmReads(client), { wrapper });
+
+    act(() => phone.foreground('background'));
+    act(() => phone.foreground('active'));
+
+    expect(warmReads).toHaveBeenCalledTimes(2);
+  });
+});

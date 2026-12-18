@@ -12,6 +12,7 @@ type Press = Readonly<{ item: MediaItem; downloads: Downloads; t: Translate }>;
 /** What a title's download control wears and what a press on it does. */
 export type DownloadAction = Readonly<{
   state: DownloadState;
+  offered: boolean;
   icon: IconName;
   label: string;
   progress: number;
@@ -114,6 +115,7 @@ export function useDownloadAction(item: MediaItem): DownloadAction {
   const state = downloads.stateFor(item.id);
   return {
     state,
+    offered: state.status !== 'none' || downloads.canDownload(item),
     icon: ICONS[state.status],
     label: labelOf(state, t),
     progress: progressOf(state),
