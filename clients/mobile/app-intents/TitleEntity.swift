@@ -20,9 +20,9 @@ struct TitleEntity: AppEntity {
 
   init(record: AppIntentEntityRecord) {
     id = record.id
-    name = record.title
     details = record.subtitle
     otherNames = record.synonyms
+    name = record.title
   }
 
   func answers(to search: String) -> Bool {

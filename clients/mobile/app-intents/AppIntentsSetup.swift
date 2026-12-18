@@ -17,6 +17,6 @@ final class AppIntentsSetup: Module {
   }
 }
 
-private func refreshShortcuts() {
+@Sendable private func refreshShortcuts() {
   KromaShortcuts.updateAppShortcutParameters()
 }
