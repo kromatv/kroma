@@ -52,8 +52,9 @@ pub async fn download_item(
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
 ) -> Result<Response, Response> {
-    let (item, input) = downloadable(&state, &viewer, id).await?;
-    let recipe = recipe_of(&state, &item, input, &q).await;
+    let source = downloadable(&state, &viewer, id).await?;
+    let recipe = recipe_of(&state, &source, &q).await;
+    let item = source.item;
     let sink = byte_sink(&state, &headers, &addr);
     let prepared = &state.downloads.prepared;
     let mut response = if let Some(path) = prepared.ready(recipe.clone()).await {
