@@ -33,7 +33,7 @@ fn recalled(shelf: &Shelf<u32>, stamp: &Stamp) -> (&'static str, Option<u32>) {
     match shelf.recall(&Key::new("ann", "en"), stamp) {
         Recalled::Fresh(value) => ("fresh", Some(value)),
         Recalled::Stale(value) => ("stale", Some(value)),
-        Recalled::Missing => ("missing", None),
+        Recalled::Missing(_) => ("missing", None),
     }
 }
 
