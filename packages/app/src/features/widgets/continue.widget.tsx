@@ -29,7 +29,7 @@ function EmptyCentered() {
   );
 }
 
-function Caption({ at }: { at: string }) {
+function Caption({ at }: Readonly<{ at: string }>) {
   return (
     <Widget.Column gap="xs">
       <Widget.Title lines={2}>{bind(`${at}title`)}</Widget.Title>
@@ -42,7 +42,7 @@ function Caption({ at }: { at: string }) {
   );
 }
 
-function Card({ at }: { at: string }) {
+function Card({ at }: Readonly<{ at: string }>) {
   return (
     <Widget.Layer grow radius="md" fill="surface2">
       <Widget.Artwork source={bind(`${at}backdrop`)} scrim />

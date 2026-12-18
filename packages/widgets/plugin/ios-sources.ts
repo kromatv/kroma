@@ -59,7 +59,7 @@ function galleryLocales(bundle: TemplateBundle): string[] {
   if (invalid.length) {
     throw new Error(`ios widgets: gallery locales are not language tags: ${invalid.join(', ')}`);
   }
-  return [...locales].sort();
+  return [...locales].sort((a, b) => a.localeCompare(b));
 }
 
 function inLocale(texts: Record<string, string>, locale: string): string {
@@ -67,7 +67,11 @@ function inLocale(texts: Record<string, string>, locale: string): string {
 }
 
 function stringsLiteral(text: string): string {
-  return `"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('\n', '\\n')}"`;
+  const escaped = text
+    .replaceAll('\\', String.raw`\\`)
+    .replaceAll('"', String.raw`\"`)
+    .replaceAll('\n', String.raw`\n`);
+  return `"${escaped}"`;
 }
 
 function stringsEntry(key: string, text: string): string {

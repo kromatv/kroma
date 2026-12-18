@@ -25,7 +25,7 @@ export type ResolvedNode =
   | ResolvedImage
   | ResolvedProgress
   | ResolvedLink
-  | { type: 'spacer'; size?: StackNode['gap'] }
+  | { type: 'spacer'; size?: NonNullable<StackNode['gap']> }
   | { type: 'mark'; size: number };
 
 export type ResolvedFamily = { href?: string; background?: string; content: ResolvedNode };

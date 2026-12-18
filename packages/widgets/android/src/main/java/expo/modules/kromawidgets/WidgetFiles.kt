@@ -4,6 +4,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
+import java.nio.file.Files
 
 private val FILE_NAME = Regex("^[A-Za-z0-9_-][A-Za-z0-9._-]*$")
 
@@ -19,7 +20,7 @@ internal fun writeAtomically(target: File, write: (OutputStream) -> Unit) {
       throw IOException("could not move ${partial.name} onto ${target.name}")
     }
   } finally {
-    partial.delete()
+    Files.deleteIfExists(partial.toPath())
   }
 }
 

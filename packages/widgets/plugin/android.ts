@@ -140,14 +140,14 @@ function galleryStrings(widgets: AndroidWidget[]): Map<string, Map<string, strin
 
 function androidString(text: string): string {
   return text
-    .replaceAll('\\', '\\\\')
+    .replaceAll('\\', String.raw`\\`)
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
-    .replaceAll("'", "\\'")
-    .replaceAll('"', '\\"')
-    .replaceAll('\n', '\\n')
-    .replace(/^([@?])/, '\\$1');
+    .replaceAll("'", String.raw`\'`)
+    .replaceAll('"', String.raw`\"`)
+    .replaceAll('\n', String.raw`\n`)
+    .replace(/^([@?])/, String.raw`\$1`);
 }
 
 function stringsXml(strings: Map<string, string>): string {

@@ -5,7 +5,8 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
+import java.net.URISyntaxException
 
 private const val CONNECT_TIMEOUT_MS = 10_000
 private const val READ_TIMEOUT_MS = 30_000
@@ -32,11 +33,11 @@ private fun copyBounded(input: InputStream, output: OutputStream) {
 }
 
 internal fun downloadImage(image: RemoteImage, target: File) {
-  val url = URL(image.url)
-  if (url.protocol !in SCHEMES) {
+  val uri = parseUri(image.url)
+  if (uri.scheme?.lowercase() !in SCHEMES) {
     throw IOException("${image.url} is not an http(s) URL")
   }
-  val connection = url.openConnection() as? HttpURLConnection ?: throw IOException("${image.url} is not http")
+  val connection = uri.toURL().openConnection() as? HttpURLConnection ?: throw IOException("${image.url} is not http")
   try {
     connection.connectTimeout = CONNECT_TIMEOUT_MS
     connection.readTimeout = READ_TIMEOUT_MS
@@ -50,3 +51,10 @@ internal fun downloadImage(image: RemoteImage, target: File) {
     connection.disconnect()
   }
 }
+
+private fun parseUri(text: String): URI =
+  try {
+    URI(text)
+  } catch (error: URISyntaxException) {
+    throw IOException("$text is not a URL", error)
+  }

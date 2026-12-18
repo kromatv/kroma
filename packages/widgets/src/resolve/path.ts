@@ -19,7 +19,7 @@ export function read(path: string, scope: Scope): unknown {
   const fromRoot = path.startsWith('/') || scope.item === undefined;
   const start = fromRoot ? scope.root : scope.item;
   const keys = path.replace(/^\//, '').split('.').filter(Boolean);
-  return keys.reduce(step, start);
+  return keys.reduce((value: unknown, key) => step(value, key), start);
 }
 
 /** The rule `when` follows: an empty string, zero, an empty list and a missing

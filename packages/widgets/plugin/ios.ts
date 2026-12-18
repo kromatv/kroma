@@ -130,7 +130,9 @@ function hasTarget(project: XcodeProject): boolean {
 }
 
 function extensionFiles(platformProjectRoot: string): { sources: string[]; resources: string[] } {
-  const names = fs.readdirSync(path.join(platformProjectRoot, TARGET)).sort();
+  const names = fs
+    .readdirSync(path.join(platformProjectRoot, TARGET))
+    .sort((a, b) => a.localeCompare(b));
   const inTarget = (name: string) => `${TARGET}/${name}`;
   return {
     sources: names.filter((name) => name.endsWith('.swift')).map(inTarget),

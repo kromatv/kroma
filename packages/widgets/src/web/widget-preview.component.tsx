@@ -25,7 +25,9 @@ function asIs(source: string): string {
   return source;
 }
 
-function ignore(): void {}
+function ignore(): undefined {
+  return undefined;
+}
 
 const CLIP = style({ overflow: 'hidden' });
 

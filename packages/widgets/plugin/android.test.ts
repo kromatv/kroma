@@ -1,29 +1,17 @@
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { AndroidConfig, ExportedConfig } from 'expo/config-plugins';
 import { afterEach, describe, expect, it } from 'vitest';
 import { TemplateBundle } from '../src/template/schema.ts';
 import { withAndroidWidgets } from './android.ts';
 import type { WidgetsPluginOptions } from './compile.ts';
+import { app, entry, removeApps, widget } from './widget-app.fixture.ts';
 
 type Manifest = AndroidConfig.Manifest.AndroidManifest;
 type Receiver = NonNullable<AndroidConfig.Manifest.ManifestApplication['receiver']>[number];
 
-const PACKAGE = fileURLToPath(new URL('..', import.meta.url));
 const MAIN = join('android', 'app', 'src', 'main');
 const RECEIVERS = join(MAIN, 'java', 'tv', 'kroma', 'app', 'widgets');
-const roots: string[] = [];
 
 function manifestWith(receiver: Receiver[] = []): Manifest {
   return {
@@ -37,32 +25,6 @@ function manifestWith(receiver: Receiver[] = []): Manifest {
 
 function receivers(manifest: Manifest): Receiver[] {
   return manifest.manifest.application?.[0]?.receiver ?? [];
-}
-
-function widget(
-  kind: string,
-  families: string,
-  name = `{ en: 'Next up', fr: 'A suivre' }`,
-): string {
-  const parts = families
-    .split(',')
-    .map((family) => `${family}: { render: () => Widget.Mark({ size: 20 }) }`);
-  return `defineWidget({ kind: '${kind}', gallery: { name: ${name}, description: ${name} }, families: { ${parts.join(', ')} } })`;
-}
-
-function entry(root: string, widgets: string[]): void {
-  const source = `import { defineWidget, Widget } from '@kromatv/widgets';\nexport const widgets = [${widgets.join(',\n')}];\n`;
-  writeFileSync(join(root, 'widgets.ts'), source);
-}
-
-function app(widgets: string[]): string {
-  const root = mkdtempSync(join(tmpdir(), 'kroma-widgets-'));
-  roots.push(root);
-  writeFileSync(join(root, 'package.json'), '{ "name": "app", "private": true }');
-  mkdirSync(join(root, 'node_modules', '@kromatv'), { recursive: true });
-  symlinkSync(PACKAGE, join(root, 'node_modules', '@kromatv', 'widgets'));
-  entry(root, widgets);
-  return root;
 }
 
 function androidMods(config: ExportedConfig) {
@@ -106,11 +68,7 @@ function read(root: string, ...path: string[]): string {
   return readFileSync(join(root, MAIN, ...path), 'utf8');
 }
 
-afterEach(() => {
-  for (const root of roots.splice(0)) {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
+afterEach(removeApps);
 
 describe('the Android widgets Expo plugin', () => {
   it('writes the compiled templates where the widget reads them', async () => {

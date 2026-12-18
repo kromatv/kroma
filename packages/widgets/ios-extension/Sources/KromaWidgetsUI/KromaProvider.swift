@@ -6,7 +6,7 @@ struct KromaProvider: TimelineProvider {
 
   let kind: String
 
-  func placeholder(in context: Context) -> KromaEntry {
+  func placeholder(in _: Context) -> KromaEntry {
     KromaEntry(date: Date(), content: .empty(WidgetFiles.templates?.tokens))
   }
 

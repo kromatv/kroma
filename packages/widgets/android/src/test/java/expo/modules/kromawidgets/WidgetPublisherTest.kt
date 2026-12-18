@@ -11,6 +11,12 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.net.InetSocketAddress
 
+private const val KEPT = "kept.jpg"
+private const val NEW = "new.jpg"
+private const val OTHER = "other.jpg"
+private const val ART = "art.jpg"
+private const val FIRST_URL = "http://a/1"
+
 class WidgetPublisherTest {
   @get:Rule val folder = TemporaryFolder()
 
@@ -30,33 +36,33 @@ class WidgetPublisherTest {
 
   @Test
   fun `downloads only the images not already on disk and writes the data`() {
-    File(images, "kept.jpg").writeText("old")
-    val wanted = listOf(RemoteImage("http://a/1", "kept.jpg"), RemoteImage("http://a/2", "new.jpg"))
+    File(images, KEPT).writeText("old")
+    val wanted = listOf(RemoteImage(FIRST_URL, KEPT), RemoteImage("http://a/2", NEW))
 
-    publisher().publish("continue", data("continue", "kept.jpg", "new.jpg"), wanted)
+    publisher().publish("continue", data("continue", KEPT, NEW), wanted)
 
-    assertEquals(listOf("new.jpg"), downloaded)
-    assertEquals("old", File(images, "kept.jpg").readText())
+    assertEquals(listOf(NEW), downloaded)
+    assertEquals("old", File(images, KEPT).readText())
     assertEquals("continue", WidgetFiles(folder.root).read("continue")?.kind)
   }
 
   @Test
   fun `removes the images no data file names any more`() {
     File(images, "gone.jpg").writeText("x")
-    File(images, "other.jpg").writeText("x")
-    publisher().publish("next", data("next", "other.jpg"), emptyList())
+    File(images, OTHER).writeText("x")
+    publisher().publish("next", data("next", OTHER), emptyList())
 
     publisher().publish("continue", data("continue"), emptyList())
 
     assertFalse(File(images, "gone.jpg").exists())
-    assertTrue(File(images, "other.jpg").exists())
+    assertTrue(File(images, OTHER).exists())
   }
 
   @Test
   fun `keeps going when a download fails and reports it`() {
     val failing = WidgetPublisher(WidgetFiles(folder.root)) { _, _ -> error("offline") }
 
-    val failed = failing.publish("continue", data("continue", "a.jpg"), listOf(RemoteImage("http://a/1", "a.jpg")))
+    val failed = failing.publish("continue", data("continue", "a.jpg"), listOf(RemoteImage(FIRST_URL, "a.jpg")))
 
     assertEquals(listOf("a.jpg"), failed.map { it.file })
     assertEquals("continue", WidgetFiles(folder.root).read("continue")?.kind)
@@ -65,7 +71,7 @@ class WidgetPublisherTest {
   @Test
   fun `refuses a file name that leaves the images folder`() {
     assertThrows(IllegalArgumentException::class.java) {
-      publisher().publish("continue", data("continue"), listOf(RemoteImage("http://a/1", "../data/continue.json")))
+      publisher().publish("continue", data("continue"), listOf(RemoteImage(FIRST_URL, "../data/continue.json")))
     }
   }
 
@@ -76,7 +82,7 @@ class WidgetPublisherTest {
 
   @Test
   fun `clear removes every data file and image`() {
-    publisher().publish("continue", data("continue", "a.jpg"), listOf(RemoteImage("http://a/1", "a.jpg")))
+    publisher().publish("continue", data("continue", "a.jpg"), listOf(RemoteImage(FIRST_URL, "a.jpg")))
 
     publisher().clear()
 
@@ -93,16 +99,16 @@ class WidgetPublisherTest {
       exchange.responseBody.use { it.write(body) }
     }
     server.start()
-    val target = File(images, "art.jpg")
+    val target = File(images, ART)
 
     try {
       val url = "http://127.0.0.1:${server.address.port}/art"
-      downloadImage(RemoteImage(url, "art.jpg", mapOf("Authorization" to "Bearer t")), target)
+      downloadImage(RemoteImage(url, ART, mapOf("Authorization" to "Bearer t")), target)
     } finally {
       server.stop(0)
     }
 
     assertEquals("Bearer t", target.readText())
-    assertEquals(listOf("art.jpg"), images.list().orEmpty().toList())
+    assertEquals(listOf(ART), images.list().orEmpty().toList())
   }
 }
