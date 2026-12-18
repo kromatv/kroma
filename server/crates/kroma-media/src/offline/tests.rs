@@ -83,7 +83,7 @@ fn subtitle_tracks(file: &Path) -> Vec<String> {
             "-of",
             "csv=p=0",
         ])
-        .arg(file)
+        .args(input::file(file))
         .output()
         .expect("run ffprobe");
     String::from_utf8_lossy(&out.stdout)
@@ -320,7 +320,8 @@ fn text_subtitles_become_mov_text_tracks_after_the_audio() {
 
     let args = wanted.args();
 
-    assert!(has(&args, &["-f", "webvtt", "-i", "beside.vtt"]));
+    let file_input = input::file_as(Some("webvtt"), Path::new("beside.vtt"));
+    assert!(args.windows(file_input.len()).any(|w| w == file_input.as_slice()));
     assert!(has(
         &args,
         &[
