@@ -40,6 +40,8 @@ import { useAccountQueries } from '#mobile/lib/offline/account-queries.hook';
 import { useOfflineOwner } from '#mobile/lib/offline/app-entry';
 import { useKeepUser } from '#mobile/lib/offline/kept-user';
 import { OfflineProvider } from '#mobile/lib/offline/offline';
+import { artVault } from '#mobile/lib/offline/phone-art';
+import { vaultedImages } from '#mobile/lib/offline/vaulted-images';
 import { useWarmReads } from '#mobile/lib/offline/warm-reads.hook';
 import { useUprightScene } from '#mobile/lib/orientation';
 import { ProgressQueueProvider } from '#mobile/lib/progress';
@@ -63,7 +65,7 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined);
 // registers none gets React Native's own <Image> and a flat wash instead.
 const MOBILE_KIT = Object.freeze({
   formFactor: 'phone' as const,
-  image: expoImageBackend,
+  image: vaultedImages(expoImageBackend, artVault),
   frost: BlurView,
   glass: expoGlass,
 });

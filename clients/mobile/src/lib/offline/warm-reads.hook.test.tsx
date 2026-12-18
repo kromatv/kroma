@@ -11,7 +11,8 @@ const phone = vi.hoisted(() => {
   const entries: { item: MediaItem }[] = [];
   return { reachable: true, ready: true, entries, foreground: (_state: string): void => undefined };
 });
-const warmReads = vi.hoisted(() => vi.fn(async () => undefined));
+const warmReads = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+const warmArt = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 
 vi.mock('react-native', () => ({
   AppState: {
@@ -28,6 +29,8 @@ vi.mock('./offline', () => ({
   useKeptReadsReady: () => phone.ready,
 }));
 vi.mock('./warm-reads', () => ({ warmReads }));
+vi.mock('./warm-art', () => ({ warmArt }));
+vi.mock('./phone-art', () => ({ artVault: 'vault', phoneArt: 'phone' }));
 
 const { useWarmReads } = await import('./warm-reads.hook');
 
@@ -41,6 +44,7 @@ beforeEach(() => {
   phone.ready = true;
   phone.entries = [];
   warmReads.mockClear();
+  warmArt.mockClear();
 });
 
 describe('useWarmReads', () => {
@@ -51,6 +55,13 @@ describe('useWarmReads', () => {
 
     expect(warmReads).toHaveBeenCalledTimes(1);
     expect(warmReads).toHaveBeenCalledWith(expect.objectContaining({ downloadedShows: ['s4'] }));
+  });
+
+  it('warms the grids posters once the reads are in', async () => {
+    renderHook(() => useWarmReads(client), { wrapper });
+    await act(() => Promise.resolve());
+
+    expect(warmArt).toHaveBeenCalledWith(expect.objectContaining({ vault: 'vault' }), 'phone');
   });
 
   it('waits while the server is out of reach', () => {
