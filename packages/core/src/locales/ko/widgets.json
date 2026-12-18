@@ -1,0 +1,7 @@
+{
+  "widgets.continueDescription": "보던 영화와 에피소드를 이어서 볼 수 있습니다.",
+  "widgets.continueName": "이어보기",
+  "widgets.continueEmpty": "이어볼 작품이 없습니다",
+  "widgets.continueEmptyHint": "시청을 시작한 작품이 여기에 표시됩니다.",
+  "widgets.timeLeft": "{time} 남음"
+}

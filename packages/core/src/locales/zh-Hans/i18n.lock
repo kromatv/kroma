@@ -3961,6 +3961,11 @@
     "vpn.sealed": "59779fb6 5b7c2144 mt",
     "vpn.test": "acbfa844 a26c0c85 mt",
     "vpn.testFailed": "7ba232de 49d185f8 mt",
-    "vpn.title": "af8dc2f3 6bd7c6d7 mt"
+    "vpn.title": "af8dc2f3 6bd7c6d7 mt",
+    "widgets.continueDescription": "62e367c0 01e775a0 mt",
+    "widgets.continueEmpty": "583c9da9 bd95b50f mt",
+    "widgets.continueEmptyHint": "c4630ca7 2b1a393c mt",
+    "widgets.continueName": "36262809 ab15de10 mt",
+    "widgets.timeLeft": "a856651e f9fcc921 mt"
   }
 }

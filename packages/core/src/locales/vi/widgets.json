@@ -1,0 +1,7 @@
+{
+  "widgets.continueDescription": "Xem tiếp phim và tập đang xem dở, ngay từ chỗ đã dừng.",
+  "widgets.continueName": "Xem tiếp",
+  "widgets.continueEmpty": "Chưa có phim nào đang xem dở",
+  "widgets.continueEmptyHint": "Nội dung bạn bắt đầu xem sẽ hiện ở đây.",
+  "widgets.timeLeft": "Còn {time}"
+}

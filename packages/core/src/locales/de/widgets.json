@@ -1,0 +1,7 @@
+{
+  "widgets.continueDescription": "Schau Filme und Folgen da weiter, wo du aufgehört hast.",
+  "widgets.continueName": "Weiterschauen",
+  "widgets.continueEmpty": "Nichts zum Weiterschauen",
+  "widgets.continueEmptyHint": "Was du anfängst, erscheint hier.",
+  "widgets.timeLeft": "Noch {time}"
+}

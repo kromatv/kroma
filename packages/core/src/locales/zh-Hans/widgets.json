@@ -1,0 +1,7 @@
+{
+  "widgets.continueDescription": "从上次停下的地方继续观看电影和剧集。",
+  "widgets.continueName": "继续观看",
+  "widgets.continueEmpty": "暂无可继续观看的内容",
+  "widgets.continueEmptyHint": "开始观看的内容会显示在这里。",
+  "widgets.timeLeft": "还剩 {time}"
+}

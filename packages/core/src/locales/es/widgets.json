@@ -1,0 +1,7 @@
+{
+  "widgets.continueDescription": "Reanuda una película o un episodio justo donde lo dejaste.",
+  "widgets.continueName": "Seguir viendo",
+  "widgets.continueEmpty": "No hay nada en curso",
+  "widgets.continueEmptyHint": "Lo que empieces a ver aparecerá aquí.",
+  "widgets.timeLeft": "Quedan {time}"
+}

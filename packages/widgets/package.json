@@ -1,0 +1,43 @@
+{
+  "name": "@kromatv/widgets",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Home Screen and Lock Screen widgets written once in TSX and drawn natively: the template compiler, the wire schema the SwiftUI, Glance and web interpreters read, and the web interpreter itself.",
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kromatv/kroma.git",
+    "directory": "packages/widgets"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./web": "./src/web/index.ts",
+    "./native": "./src/publish/native-widgets.ts",
+    "./jsx-runtime": "./src/jsx/jsx-runtime.ts",
+    "./jsx-dev-runtime": "./src/jsx/jsx-dev-runtime.ts",
+    "./package.json": "./package.json",
+    "./plugin": "./plugin/index.ts"
+  },
+  "scripts": {
+    "typecheck": "bun check"
+  },
+  "dependencies": {
+    "@kromatv/ui": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.0",
+    "expo": "~58.0.16",
+    "react-native": "npm:react-native-tvos@0.88.0-0",
+    "typescript": "^7.0.2"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react": "^19.3.0",
+    "react-native": "*"
+  }
+}

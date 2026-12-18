@@ -1,0 +1,7 @@
+{
+  "widgets.continueDescription": "Pick up a film or an episode where you left off.",
+  "widgets.continueName": "Continue watching",
+  "widgets.continueEmpty": "Nothing to resume",
+  "widgets.continueEmptyHint": "What you start watching shows up here.",
+  "widgets.timeLeft": "{time} left"
+}

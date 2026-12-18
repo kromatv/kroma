@@ -20,3 +20,33 @@ export function continueLabel(item: MediaItem): ContinueLabel {
     detail: episodeTag(item) || null,
   };
 }
+
+const STARTED_MS = 120_000;
+
+function isStarted(entry: ContinueItem): boolean {
+  if (entry.positionMs <= 0 || entry.positionMs >= STARTED_MS) {
+    return true;
+  }
+  if (entry.item.kind === 'episode') {
+    return false;
+  }
+  return entry.durationMs ? entry.positionMs / entry.durationMs >= 0.03 : false;
+}
+
+/** The entries a resume row outside the app may carry, in the order given,
+ * after Google's Watch Next rules: a film counts as started past 3% or two
+ * minutes, an episode past two minutes, and an entry at position 0 is the next
+ * episode of a show being watched. A show appears once, as its first entry. */
+export function watchNextEntries(items: readonly ContinueItem[]): ContinueItem[] {
+  const shows = new Set<string>();
+  return items.filter((entry) => {
+    const show = entry.item.showId;
+    if (!isStarted(entry) || (show && shows.has(show))) {
+      return false;
+    }
+    if (show) {
+      shows.add(show);
+    }
+    return true;
+  });
+}

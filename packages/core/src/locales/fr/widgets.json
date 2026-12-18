@@ -1,0 +1,7 @@
+{
+  "widgets.continueDescription": "Reprenez un film ou un épisode là où vous l'avez laissé.",
+  "widgets.continueName": "Reprendre",
+  "widgets.continueEmpty": "Aucune lecture en cours",
+  "widgets.continueEmptyHint": "Ce que vous commencez à regarder s'affiche ici.",
+  "widgets.timeLeft": "Encore {time}"
+}

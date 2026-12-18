@@ -1071,7 +1071,6 @@
     "packages/tv/src/shared/health/health-monitor.ts": 1,
     "packages/tv/src/shared/health/use-server-health.hook.ts": 1,
     "packages/tv/src/shared/health/use-servers-health.hook.ts": 1,
-    "packages/tv/src/shared/launcher/cards.ts": 1,
     "packages/tv/src/shared/navigation/router.tsx": 2,
     "packages/tv/src/shared/playback/player-dock.tsx": 1,
     "packages/tv/src/shared/preview/deeplink.ts": 1,
