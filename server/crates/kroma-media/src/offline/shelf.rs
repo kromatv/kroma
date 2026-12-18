@@ -42,6 +42,10 @@ pub(super) fn work(root: &Path, key: &str) -> PathBuf {
     root.join(format!("{key}.{WORK}"))
 }
 
+pub(super) fn written(root: &Path, key: &str, pass: u64) -> PathBuf {
+    work(root, key).join(format!("{pass}.{FINISHED}"))
+}
+
 pub(super) fn kept(root: &Path, used: &HashMap<String, Instant>) -> Vec<Kept> {
     let Ok(entries) = fs::read_dir(root) else {
         return Vec::new();

@@ -14,6 +14,8 @@ kroma-module-wire = { workspace = true }
 kroma-primitives = { workspace = true }
 
 axum = { workspace = true }
+# The body a download takes while its file is still being written.
+futures-util = { workspace = true }
 tokio = { workspace = true }
 tokio-util = { workspace = true }
 serde = { workspace = true }

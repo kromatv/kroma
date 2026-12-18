@@ -85,18 +85,22 @@ async function poll(
 ): Promise<SettledDownload> {
   const answer = await standing(ask);
   parked.throwIfCancelled();
-  if (answer.status === 'preparing') {
-    hooks.onPreparing?.(answer.progress);
-    await parked.wait(POLL_MS);
-    return poll(ask, hooks, parked);
+  if (answer.status !== 'preparing') {
+    return answer;
   }
-  return answer;
+  if (answer.follow) {
+    return { status: 'stream', audio: answer.audio };
+  }
+  hooks.onPreparing?.(answer.progress);
+  await parked.wait(POLL_MS);
+  return poll(ask, hooks, parked);
 }
 
 /** Has the server make the download ahead, asking every few seconds until it
  * is made. Resolves `ready` with the file's exact size, or `stream` when the
- * server streams it instead (too large, failed, or a server older than this),
- * either with the audio tracks it keeps. A cancel rejects with
+ * server streams it instead (too large, failed, or a server older than this)
+ * or can already send the file as it is written, either with the audio tracks
+ * it keeps. A cancel rejects with
  * {@link CANCELLED}, a pause holds the asking, and a network failure is a
  * {@link TransferInterrupted} the queue retries. */
 export async function preparedDownload(

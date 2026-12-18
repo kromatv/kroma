@@ -230,7 +230,13 @@ async fn a_download_is_made_once_then_served_from_its_file() {
     let first = prepared.prepare(wanted.clone(), 0).await;
     let settled = settled(&prepared, &wanted).await;
 
-    assert_eq!(first, Readiness::Preparing { progress: None });
+    assert_eq!(
+        first,
+        Readiness::Preparing {
+            progress: None,
+            follow: false
+        }
+    );
     let Readiness::Ready { path, bytes } = settled else {
         panic!("not made: {settled:?}");
     };

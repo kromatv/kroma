@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::PathBuf;
 use std::process::Command;
 use std::sync::Arc;
 use std::time::Duration;
@@ -12,7 +12,6 @@ use crate::ffmpeg_run::run_capturing_cancellable;
 use crate::hls::progress;
 use crate::page_cache;
 
-const OUT: &str = "out.mp4";
 const LONGEST: Duration = Duration::from_secs(24 * 3600);
 
 pub(super) fn start(store: Arc<Store>, key: String, recipe: Recipe) {
@@ -32,23 +31,23 @@ fn make(store: &Store, key: &str, recipe: &Recipe) -> Result<(), String> {
     let _turn = lock(&store.turn);
     let work = shelf::work(&store.root, key);
     std::fs::create_dir_all(&work).map_err(|e| e.to_string())?;
-    let made = attempt(&work, recipe).or_else(|error| match recipe.in_software() {
+    let made = attempt(store, key, recipe).or_else(|error| match recipe.in_software() {
         Some(software) => {
             warn!(key, %error, "the encoder device could not make a download; the CPU makes it");
-            attempt(&work, &software)
+            attempt(store, key, &software)
         }
         None => Err(error),
     });
-    let kept = made.and_then(|()| {
-        std::fs::rename(work.join(OUT), shelf::finished(&store.root, key))
-            .map_err(|e| e.to_string())
+    let kept = made.and_then(|out| {
+        std::fs::rename(out, shelf::finished(&store.root, key)).map_err(|e| e.to_string())
     });
     let _ = std::fs::remove_dir_all(&work);
     kept
 }
 
-fn attempt(work: &Path, recipe: &Recipe) -> Result<(), String> {
-    let out = work.join(OUT);
+fn attempt(store: &Store, key: &str, recipe: &Recipe) -> Result<PathBuf, String> {
+    let out = shelf::written(&store.root, key, store.begin_pass(key));
+    let work = shelf::work(&store.root, key);
     let mut cmd = Command::new("ffmpeg");
     cmd.arg("-y")
         .args(recipe.args())
@@ -59,5 +58,5 @@ fn attempt(work: &Path, recipe: &Recipe) -> Result<(), String> {
     ffmpeg_gate::behind_playback(&mut cmd);
     let _read = page_cache::release_while_reading(&recipe.input);
     let _written = page_cache::release_while_writing(&out);
-    run_capturing_cancellable(cmd, LONGEST, recipe.footprint, &|| false)
+    run_capturing_cancellable(cmd, LONGEST, recipe.footprint, &|| false).map(|()| out)
 }

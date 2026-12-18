@@ -4,19 +4,24 @@
 //! picks up where it stopped instead of starting over.
 //!
 //! One file is made at a time, as a background pass: it waits for the media
-//! budget, gives way while someone watches, and reads the disk last.
+//! budget, gives way while someone watches, and reads the disk last. A
+//! download need not wait for the pass to end: it can follow the file as it is
+//! written.
 
+mod follow;
 mod job;
 mod recipe;
 mod shelf;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use tracing::{info, warn};
 
+pub use follow::Follow;
 pub use recipe::{Recipe, Video};
 
 const RETRY_AFTER: Duration = Duration::from_secs(10 * 60);
@@ -27,8 +32,9 @@ pub enum Readiness {
     /// The file is whole and can be served.
     Ready { path: PathBuf, bytes: u64 },
     /// It is being made or waits its turn. `progress` runs from 0 to 1 once the
-    /// encoder has said how far it got.
-    Preparing { progress: Option<f64> },
+    /// encoder has said how far it got; `follow` once the file has begun, so a
+    /// download can take it as it is written ([`Prepared::follow`]).
+    Preparing { progress: Option<f64>, follow: bool },
     /// It is not made here: the source outgrows the budget or the last attempt
     /// failed, so the caller streams it instead.
     StreamOnly,
@@ -43,10 +49,14 @@ struct Store {
     jobs: Mutex<HashMap<String, Job>>,
     used: Mutex<HashMap<String, Instant>>,
     turn: Mutex<()>,
+    passes: AtomicU64,
 }
 
 enum Job {
-    Running { duration_ms: Option<u64> },
+    Running {
+        duration_ms: Option<u64>,
+        pass: Option<u64>,
+    },
     Failed(Instant),
 }
 
@@ -61,6 +71,7 @@ impl Prepared {
             jobs: Mutex::default(),
             used: Mutex::default(),
             turn: Mutex::new(()),
+            passes: AtomicU64::new(0),
         }))
     }
 
@@ -81,6 +92,15 @@ impl Prepared {
         self.off_the_reactor(move |store| Arc::clone(store).prepare(recipe, budget))
             .await
             .unwrap_or(Readiness::StreamOnly)
+    }
+
+    /// The file `recipe` is being made into, to be read as it is written, or
+    /// None when nothing is writing it yet.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub async fn follow(&self, recipe: Recipe) -> Option<Follow> {
+        self.off_the_reactor(move |store| store.writing(&recipe))
+            .await
+            .flatten()
     }
 
     async fn off_the_reactor<T, F>(&self, work: F) -> Option<T>
@@ -117,10 +137,22 @@ impl Store {
         }
         self.make_room(room, budget);
         let duration_ms = recipe.duration_ms;
-        jobs.insert(key.clone(), Job::Running { duration_ms });
+        let pass = None;
+        jobs.insert(key.clone(), Job::Running { duration_ms, pass });
         drop(jobs);
         job::start(self, key, recipe);
-        Readiness::Preparing { progress: None }
+        Readiness::Preparing {
+            progress: None,
+            follow: false,
+        }
+    }
+
+    fn begin_pass(&self, key: &str) -> u64 {
+        let pass = self.passes.fetch_add(1, Ordering::Relaxed) + 1;
+        if let Some(Job::Running { pass: current, .. }) = lock(&self.jobs).get_mut(key) {
+            *current = Some(pass);
+        }
+        pass
     }
 
     fn standing(&self, jobs: &HashMap<String, Job>, key: &str) -> Option<Readiness> {
@@ -131,8 +163,9 @@ impl Store {
             return Some(Readiness::Ready { path, bytes });
         }
         match jobs.get(key)? {
-            Job::Running { duration_ms } => Some(Readiness::Preparing {
+            Job::Running { duration_ms, pass } => Some(Readiness::Preparing {
                 progress: self.progress(key, *duration_ms),
+                follow: pass.is_some_and(|pass| shelf::written(&self.root, key, pass).is_file()),
             }),
             Job::Failed(at) if at.elapsed() < RETRY_AFTER => Some(Readiness::StreamOnly),
             Job::Failed(_) => None,

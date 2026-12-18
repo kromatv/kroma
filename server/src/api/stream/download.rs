@@ -10,10 +10,10 @@ use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::Response;
 use kroma_media::stream::{stream_file, CountingReader};
 use serde::Deserialize;
+use tokio_util::io::ReaderStream;
 
 use crate::api::error::json_error;
 use crate::api::visibility::AuthViewer;
-use crate::infra::metrics::ByteSink;
 use crate::state::SharedState;
 
 mod audio_args;
@@ -40,9 +40,10 @@ pub struct DownloadQuery {
 /// `GET /api/items/:id/download` (optional `?copy=aac,ac3`, `?video=hevc,h264`, `?audio=0,2`)
 /// → the whole title as one fragmented MP4 that phones play locally. Once
 /// [`prepare_download`] has made it, the file is served with a length, an
-/// `ETag` and ranges, so an interrupted transfer resumes. Until then it is
-/// remuxed as it streams, chunked with no `Content-Length`; that road is capped
-/// by `state.downloads.streamed`, and a full gate answers `503`.
+/// `ETag` and ranges, so an interrupted transfer resumes. While it is being
+/// made, the file is sent as it is written; where nothing is making it, it is
+/// remuxed as it streams. Both are chunked with no `Content-Length`; the remux
+/// road is capped by `state.downloads.streamed`, and a full gate answers `503`.
 pub async fn download_item(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,
@@ -54,9 +55,14 @@ pub async fn download_item(
     let (item, input) = downloadable(&state, &viewer, id).await?;
     let recipe = recipe_of(&item, input, &q).await;
     let sink = byte_sink(&state, &headers, &addr);
-    let mut response = match state.downloads.prepared.ready(recipe.clone()).await {
-        Some(path) => stream_file(&path, &headers, sink).await,
-        None => streamed(streamed::remux(&state, &item.id, recipe).await?, sink)?,
+    let prepared = &state.downloads.prepared;
+    let mut response = if let Some(path) = prepared.ready(recipe.clone()).await {
+        stream_file(&path, &headers, sink).await
+    } else if let Some(follow) = prepared.follow(recipe.clone()).await {
+        chunked(follow.into_body(sink))?
+    } else {
+        let remux = streamed::remux(&state, &item.id, recipe).await?;
+        chunked(Body::from_stream(ReaderStream::new(CountingReader::new(remux, sink))))?
     };
     if response.status().is_success() {
         if let Ok(named) = HeaderValue::from_str(&content_disposition(&item.title)) {
@@ -68,12 +74,11 @@ pub async fn download_item(
     Ok(response)
 }
 
-fn streamed(remux: streamed::Remux, sink: ByteSink) -> Result<Response, Response> {
-    let body = CountingReader::new(remux, sink);
+fn chunked(body: Body) -> Result<Response, Response> {
     Response::builder()
         .status(StatusCode::OK)
         .header(header::CONTENT_TYPE, "video/mp4")
-        .body(Body::from_stream(tokio_util::io::ReaderStream::new(body)))
+        .body(body)
         .map_err(|e| {
             json_error(
                 StatusCode::INTERNAL_SERVER_ERROR,

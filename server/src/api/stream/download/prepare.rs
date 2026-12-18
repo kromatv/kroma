@@ -16,7 +16,9 @@ use crate::state::SharedState;
 #[serde(tag = "status", rename_all = "camelCase")]
 pub enum PreparedDownload {
     /// Being made, or waiting its turn; `progress` runs from 0 to 1 once known.
-    Preparing { progress: Option<f64> },
+    /// `follow` once the file has begun: the download can start now, chunked
+    /// as for `stream`, and takes the file as it is written.
+    Preparing { progress: Option<f64>, follow: bool },
     /// Made: the download serves this many bytes, with ranges.
     Ready { bytes: u64 },
     /// Not made ahead: the download streams as it is remuxed.
@@ -36,7 +38,7 @@ pub struct PreparedAnswer {
 impl From<Readiness> for PreparedDownload {
     fn from(readiness: Readiness) -> Self {
         match readiness {
-            Readiness::Preparing { progress } => Self::Preparing { progress },
+            Readiness::Preparing { progress, follow } => Self::Preparing { progress, follow },
             Readiness::Ready { bytes, .. } => Self::Ready { bytes },
             Readiness::StreamOnly => Self::Stream,
         }
@@ -49,6 +51,7 @@ impl From<Readiness> for PreparedDownload {
 /// when nothing is making it. It is made once, one title at a time, behind
 /// playback. Once `ready`, `GET /download` with the same query serves that file
 /// with a length, an `ETag` and ranges, so a transfer resumes where it broke;
+/// `preparing` with `follow` means it can be fetched already, as it is written;
 /// `stream` means it is not made ahead and the download streams as before.
 pub async fn prepare_download(
     (State(state), AuthViewer(viewer)): (State<SharedState>, AuthViewer),
@@ -75,6 +78,7 @@ mod tests {
         let answers = [
             PreparedDownload::Preparing {
                 progress: Some(0.5),
+                follow: true,
             },
             PreparedDownload::Ready { bytes: 42 },
             PreparedDownload::Stream,
@@ -84,7 +88,7 @@ mod tests {
         assert_eq!(
             answers,
             [
-                serde_json::json!({ "status": "preparing", "progress": 0.5 }),
+                serde_json::json!({ "status": "preparing", "progress": 0.5, "follow": true }),
                 serde_json::json!({ "status": "ready", "bytes": 42 }),
                 serde_json::json!({ "status": "stream" }),
             ]
