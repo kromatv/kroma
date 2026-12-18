@@ -8,7 +8,7 @@ import { ScrollView } from 'react-native';
 import { GenrePickerSheet } from '#mobile/components/genre-picker-sheet.component';
 import type { TitleFilter } from '#mobile/lib/home-filter';
 import { useT } from '#mobile/lib/i18n';
-import { useGutters } from '#mobile/lib/layout';
+import { STRIP_REACH, useGutters } from '#mobile/lib/layout';
 import { spacing } from '#mobile/lib/theme';
 
 const CLEAR_DIAMETER = 36;
@@ -34,6 +34,7 @@ export function HomeFilterChips({
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
+        style={s.strip}
         contentContainerStyle={[s.row, gutters.style]}
       >
         {filter === null ? null : (
@@ -80,5 +81,6 @@ export function HomeFilterChips({
 }
 
 const sDefinition = styles({
-  row: { row: true, align: 'center', gap: 8, pt: spacing.md },
+  strip: { mb: -STRIP_REACH },
+  row: { row: true, align: 'center', gap: 8, pt: spacing.md, pb: STRIP_REACH },
 });
