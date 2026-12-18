@@ -1,0 +1,6 @@
+"Find a title in ${applicationName}" = "${applicationName}でタイトルを探す";
+"Open ${target} in ${applicationName}" = "${applicationName}で${target}を開く";
+"Play ${target} on ${applicationName}" = "${applicationName}で${target}を再生";
+"Play something on ${applicationName}" = "${applicationName}で何か再生";
+"Show ${target} in ${applicationName}" = "${applicationName}で${target}を表示";
+"Watch ${target} on ${applicationName}" = "${applicationName}で${target}を見る";

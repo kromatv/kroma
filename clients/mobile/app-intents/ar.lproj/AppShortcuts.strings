@@ -1,0 +1,6 @@
+"Find a title in ${applicationName}" = "ابحث عن عنوان في ${applicationName}";
+"Open ${target} in ${applicationName}" = "افتح ${target} في ${applicationName}";
+"Play ${target} on ${applicationName}" = "شغّل ${target} على ${applicationName}";
+"Play something on ${applicationName}" = "شغّل شيئًا على ${applicationName}";
+"Show ${target} in ${applicationName}" = "اعرض ${target} في ${applicationName}";
+"Watch ${target} on ${applicationName}" = "شاهد ${target} على ${applicationName}";

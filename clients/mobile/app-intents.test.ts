@@ -18,11 +18,25 @@ const StringCatalog = z.object({
 });
 
 const intents = path.join(__dirname, 'app-intents');
-const CATALOGS = ['AppShortcuts.xcstrings', 'Localizable.xcstrings'];
 const languages = productLocales(path.join(__dirname, '..', '..'));
 
 const catalog = (name: string) =>
   StringCatalog.parse(JSON.parse(fs.readFileSync(path.join(intents, name), 'utf8')));
+
+const STRINGS_LINE = /^"((?:[^"\\]|\\.)*)" = "((?:[^"\\]|\\.)*)";$/;
+
+const unquote = (text: string) => text.replaceAll(/\\(.)/g, '$1');
+
+function spokenPhrases(language: string): Map<string, string> {
+  const file = path.join(intents, `${language}.lproj`, 'AppShortcuts.strings');
+  const lines = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n') : [];
+  const pairs = lines.filter(Boolean).map((line) => STRINGS_LINE.exec(line) ?? ['', '', '']);
+  return new Map(
+    pairs.map(([, key = '', value = '']): [string, string] => [unquote(key), unquote(value)]),
+  );
+}
+
+const phrases = [...spokenPhrases('en').keys()];
 
 const swift = fs
   .readdirSync(intents)
@@ -40,9 +54,9 @@ const inSwift = (phrase: string) =>
     .replace('${applicationName}', '\\(.applicationName)')
     .replace('${target}', '\\(\\.$target)');
 
-describe('the App Intents string catalogs', () => {
-  it.each(CATALOGS)('%s speaks every language the app offers', (name) => {
-    const { strings } = catalog(name);
+describe('the App Intents strings', () => {
+  it('Localizable.xcstrings speaks every language the app offers', () => {
+    const { strings } = catalog('Localizable.xcstrings');
 
     const missing = Object.entries(strings).flatMap(([key, { localizations }]) =>
       languages
@@ -53,22 +67,25 @@ describe('the App Intents string catalogs', () => {
     expect(missing).toEqual([]);
   });
 
-  it('keeps the app name and the title in every spoken phrase', () => {
-    const { strings } = catalog('AppShortcuts.xcstrings');
+  it.each(languages)('says every spoken phrase in %s', (language) => {
+    const spoken = spokenPhrases(language);
 
-    const broken = Object.entries(strings).flatMap(([key, { localizations }]) =>
-      Object.entries(localizations)
-        .filter(([, { stringUnit }]) => tokens(stringUnit.value).join() !== tokens(key).join())
-        .map(([language]) => `${key} (${language})`),
+    expect([...spoken.keys()].toSorted()).toEqual(phrases.toSorted());
+    expect([...spoken.values()].every(Boolean)).toBe(true);
+  });
+
+  it('keeps the app name and the title in every spoken phrase', () => {
+    const broken = languages.flatMap((language) =>
+      [...spokenPhrases(language)]
+        .filter(([key, value]) => tokens(value).join() !== tokens(key).join())
+        .map(([key]) => `${key} (${language})`),
     );
 
     expect(broken).toEqual([]);
-    expect(Object.keys(strings).every((key) => key.includes('${applicationName}'))).toBe(true);
+    expect(phrases.every((phrase) => phrase.includes('${applicationName}'))).toBe(true);
   });
 
   it('translates the phrases the shortcuts declare and nothing else', () => {
-    const phrases = Object.keys(catalog('AppShortcuts.xcstrings').strings);
-
     expect(phrases.filter((phrase) => !swift.includes(`"${inSwift(phrase)}"`))).toEqual([]);
     expect(swift.match(/\\\(\.applicationName\)/g)).toHaveLength(phrases.length);
   });

@@ -1,0 +1,6 @@
+"Find a title in ${applicationName}" = "${applicationName}에서 작품 찾기";
+"Open ${target} in ${applicationName}" = "${applicationName}에서 ${target} 열기";
+"Play ${target} on ${applicationName}" = "${applicationName}에서 ${target} 재생";
+"Play something on ${applicationName}" = "${applicationName}에서 아무거나 재생";
+"Show ${target} in ${applicationName}" = "${applicationName}에서 ${target} 보여줘";
+"Watch ${target} on ${applicationName}" = "${applicationName}에서 ${target} 보기";
