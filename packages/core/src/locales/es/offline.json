@@ -1,5 +1,9 @@
 {
   "offline.cancelDownload": "Cancelar la descarga",
+  "offline.clearWatched": "Eliminar las descargas vistas",
+  "offline.clearWatchedAsk": "¿Eliminar las {count} descargas vistas?",
+  "offline.clearWatchedAsk_one": "¿Eliminar la descarga vista?",
+  "offline.clearWatchedFrees": "Libera {size}.",
   "offline.download": "Descargar",
   "offline.downloadSeason": "Descargar temporada",
   "offline.downloaded": "Descargado",

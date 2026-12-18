@@ -1,5 +1,8 @@
 {
   "offline.cancelDownload": "다운로드 취소",
+  "offline.clearWatched": "다 본 다운로드 삭제",
+  "offline.clearWatchedAsk": "다 본 다운로드 {count}개를 삭제할까요?",
+  "offline.clearWatchedFrees": "{size}의 공간이 확보됩니다.",
   "offline.download": "다운로드",
   "offline.downloadSeason": "시즌 다운로드",
   "offline.downloaded": "다운로드됨",

@@ -1,5 +1,9 @@
 {
   "offline.cancelDownload": "Cancel download",
+  "offline.clearWatched": "Delete watched downloads",
+  "offline.clearWatchedAsk": "Delete {count} watched downloads?",
+  "offline.clearWatchedAsk_one": "Delete the watched download?",
+  "offline.clearWatchedFrees": "This frees {size}.",
   "offline.download": "Download",
   "offline.downloadSeason": "Download season",
   "offline.downloaded": "Downloaded",

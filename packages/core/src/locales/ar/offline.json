@@ -1,5 +1,13 @@
 {
   "offline.cancelDownload": "إلغاء التنزيل",
+  "offline.clearWatched": "حذف التنزيلات التي شاهدتها",
+  "offline.clearWatchedAsk": "حذف {count} تنزيل شاهدته؟",
+  "offline.clearWatchedAsk_few": "حذف {count} تنزيلات شاهدتها؟",
+  "offline.clearWatchedAsk_many": "حذف {count} تنزيلًا شاهدته؟",
+  "offline.clearWatchedAsk_one": "حذف التنزيل الذي شاهدته؟",
+  "offline.clearWatchedAsk_two": "حذف التنزيلين اللذين شاهدتهما؟",
+  "offline.clearWatchedAsk_zero": "لا توجد تنزيلات شاهدتها لحذفها.",
+  "offline.clearWatchedFrees": "سيُحرّر ذلك {size}.",
   "offline.download": "تنزيل",
   "offline.downloadSeason": "تنزيل الموسم",
   "offline.downloaded": "تم التنزيل",

@@ -22,6 +22,7 @@ import { Alert, FlatList, Pressable } from 'react-native';
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
+import { ClearWatchedAction } from '#mobile/components/clear-watched-action.component';
 import { FadeImage } from '#mobile/components/fade-image.component';
 import { PageHeader } from '#mobile/components/page-header.component';
 import { ProgressRing } from '#mobile/components/progress-ring.component';
@@ -258,7 +259,7 @@ export default function Downloads() {
 
   return (
     <Screen padded={false}>
-      <PageHeader title={t('offline.downloads')} />
+      <PageHeader title={t('offline.downloads')} right={<ClearWatchedAction />} />
       {hasAnything ? (
         <FlatList
           data={downloads.entries}

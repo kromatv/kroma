@@ -1,5 +1,9 @@
 {
   "offline.cancelDownload": "Annuler le téléchargement",
+  "offline.clearWatched": "Supprimer les téléchargements déjà vus",
+  "offline.clearWatchedAsk": "Supprimer les {count} téléchargements déjà vus ?",
+  "offline.clearWatchedAsk_one": "Supprimer le téléchargement déjà vu ?",
+  "offline.clearWatchedFrees": "Cela libère {size}.",
   "offline.download": "Télécharger",
   "offline.downloadSeason": "Télécharger la saison",
   "offline.downloaded": "Téléchargé",

@@ -64,7 +64,20 @@ describe('useSystemIntents', () => {
     expect(state.push).not.toHaveBeenCalled();
   });
 
-  it('leaves alone the asks that are not about a title', async () => {
+  it('opens the downloads to clear the watched ones when that is the newest ask', async () => {
+    await deliver([
+      invocation('openTitle', 'show:s1', 1),
+      invocation('clearWatchedDownloads', '', 2),
+    ]);
+
+    expect(state.remove).toHaveBeenCalledTimes(2);
+    expect(state.push).toHaveBeenCalledWith({
+      pathname: '/downloads',
+      params: { clear: 'watched' },
+    });
+  });
+
+  it('leaves alone the asks this app does not answer', async () => {
     await deliver([invocation('somethingElse', 'movie:m1', 1)]);
 
     expect(state.remove).not.toHaveBeenCalled();

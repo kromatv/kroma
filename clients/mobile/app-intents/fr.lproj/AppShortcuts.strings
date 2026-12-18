@@ -1,3 +1,5 @@
+"Clean up downloads in ${applicationName}" = "Fais le ménage dans les téléchargements de ${applicationName}";
+"Delete watched downloads in ${applicationName}" = "Supprime les téléchargements déjà vus dans ${applicationName}";
 "Find a title in ${applicationName}" = "Cherche un titre dans ${applicationName}";
 "Open ${target} in ${applicationName}" = "Ouvre ${target} dans ${applicationName}";
 "Play ${target} on ${applicationName}" = "Lance ${target} sur ${applicationName}";

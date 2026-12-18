@@ -1,5 +1,8 @@
 {
   "offline.cancelDownload": "Hủy tải xuống",
+  "offline.clearWatched": "Xóa bản tải đã xem",
+  "offline.clearWatchedAsk": "Xóa {count} bản tải đã xem?",
+  "offline.clearWatchedFrees": "Sẽ giải phóng {size}.",
   "offline.download": "Tải xuống",
   "offline.downloadSeason": "Tải xuống cả phần",
   "offline.downloaded": "Đã tải xuống",

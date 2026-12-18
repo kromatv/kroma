@@ -1,3 +1,5 @@
+"Clean up downloads in ${applicationName}" = "Dọn dẹp bản tải trong ${applicationName}";
+"Delete watched downloads in ${applicationName}" = "Xóa bản tải đã xem trong ${applicationName}";
 "Find a title in ${applicationName}" = "Tìm tựa phim trong ${applicationName}";
 "Open ${target} in ${applicationName}" = "Mở ${target} trong ${applicationName}";
 "Play ${target} on ${applicationName}" = "Phát ${target} trên ${applicationName}";

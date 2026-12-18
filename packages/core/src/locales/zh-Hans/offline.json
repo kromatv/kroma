@@ -1,5 +1,8 @@
 {
   "offline.cancelDownload": "取消下载",
+  "offline.clearWatched": "删除已看完的下载",
+  "offline.clearWatchedAsk": "要删除 {count} 个已看完的下载吗？",
+  "offline.clearWatchedFrees": "将释放 {size}。",
   "offline.download": "下载",
   "offline.downloadSeason": "下载本季",
   "offline.downloaded": "已下载",

@@ -1,5 +1,9 @@
 {
   "offline.cancelDownload": "Cancelar download",
+  "offline.clearWatched": "Apagar downloads assistidos",
+  "offline.clearWatchedAsk": "Apagar os {count} downloads assistidos?",
+  "offline.clearWatchedAsk_one": "Apagar o download assistido?",
+  "offline.clearWatchedFrees": "Isso libera {size}.",
   "offline.download": "Baixar",
   "offline.downloadSeason": "Baixar temporada",
   "offline.downloaded": "Baixado",
