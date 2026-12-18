@@ -53,7 +53,7 @@ pub async fn download_item(
     headers: HeaderMap,
 ) -> Result<Response, Response> {
     let (item, input) = downloadable(&state, &viewer, id).await?;
-    let recipe = recipe_of(&item, input, &q).await;
+    let recipe = recipe_of(&state, &item, input, &q).await;
     let sink = byte_sink(&state, &headers, &addr);
     let prepared = &state.downloads.prepared;
     let mut response = if let Some(path) = prepared.ready(recipe.clone()).await {

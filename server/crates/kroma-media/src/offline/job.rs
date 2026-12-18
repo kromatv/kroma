@@ -31,13 +31,21 @@ fn make(store: &Store, key: &str, recipe: &Recipe) -> Result<(), String> {
     let _turn = lock(&store.turn);
     let work = shelf::work(&store.root, key);
     std::fs::create_dir_all(&work).map_err(|e| e.to_string())?;
-    let made = attempt(store, key, recipe).or_else(|error| match recipe.in_software() {
-        Some(software) => {
-            warn!(key, %error, "the encoder device could not make a download; the CPU makes it");
-            attempt(store, key, &software)
-        }
-        None => Err(error),
-    });
+    let made = attempt(store, key, recipe)
+        .or_else(|error| match recipe.in_software() {
+            Some(software) => {
+                warn!(key, %error, "the encoder device could not make a download; the CPU makes it");
+                attempt(store, key, &software)
+            }
+            None => Err(error),
+        })
+        .or_else(|error| match recipe.without_subtitles() {
+            Some(plain) => {
+                warn!(key, %error, "a download could not carry its subtitles; it is made without them");
+                attempt(store, key, &plain)
+            }
+            None => Err(error),
+        });
     let kept = made.and_then(|out| {
         std::fs::rename(out, shelf::finished(&store.root, key)).map_err(|e| e.to_string())
     });

@@ -45,6 +45,7 @@ pub(super) async fn remux(
                 "too many downloads in progress, try again later",
             )
         })?;
+    let recipe = recipe.without_subtitles().unwrap_or(recipe);
     let started = started(item_id, &recipe).await.map_err(|detail| {
         tracing::warn!(item = %item_id, error = %detail, "download remux produced no output");
         json_error(StatusCode::UNPROCESSABLE_ENTITY, &unconvertible(&detail))

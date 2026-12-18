@@ -1,6 +1,7 @@
 import { type VideoPlayer, VideoView } from 'expo-video';
 import { type ReactNode, type Ref, useCallback, useImperativeHandle, useState } from 'react';
 import { StyleSheet } from 'react-native';
+import type { NativeSubtitle } from './native-subtitle';
 import { usePipSubtitles } from './use-pip-subtitles.hook';
 import { useVisiblePlayback } from './use-visible-playback.hook';
 
@@ -19,20 +20,20 @@ interface VideoPip {
 export function VideoSurface({
   player,
   fill,
-  nativeSubtitles = false,
+  nativeSubtitle = null,
   ref,
   children,
 }: Readonly<{
   player: VideoPlayer;
   fill: boolean;
-  nativeSubtitles?: boolean;
+  nativeSubtitle?: NativeSubtitle | null;
   ref?: Ref<PlayerVideoHandle>;
   children(pip: VideoPip): ReactNode;
 }>) {
   const [view, setView] = useState<VideoView | null>(null);
   const [inPip, setInPip] = useState(false);
   useVisiblePlayback(player, inPip);
-  usePipSubtitles(player, inPip, nativeSubtitles);
+  usePipSubtitles(player, inPip, nativeSubtitle);
   const startPip = useCallback(() => {
     void view?.startPictureInPicture().catch(() => undefined);
   }, [view]);

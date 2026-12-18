@@ -1,6 +1,8 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
+use kroma_primitives::language::three_letter_code;
+
 use crate::ffmpeg_gate::Footprint;
 use crate::hls::Pipeline;
 use crate::input;
@@ -25,14 +27,29 @@ pub enum Video {
     Reencode(Pipeline),
 }
 
+/// A text subtitle the download carries as a track of its own, so the phone's
+/// player lists it and can draw it where the app cannot, in picture in picture.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Subtitle {
+    /// The source's own subtitle stream, by its subtitle-relative index.
+    Stream(usize),
+    /// A WebVTT file, tagged with its language where one is known.
+    File {
+        path: PathBuf,
+        language: Option<String>,
+    },
+}
+
 /// One download, as the ffmpeg that makes it: a fragmented MP4 of the first
-/// picture and the audio the caller chose.
+/// picture, the audio the caller chose and the text subtitles, in that order.
 #[derive(Clone, Debug)]
 pub struct Recipe {
     pub input: PathBuf,
     pub video: Video,
     /// The `-map` and `-c:a` arguments that choose and convert the audio.
     pub audio: Vec<String>,
+    /// Written as `mov_text` tracks in this order.
+    pub subtitles: Vec<Subtitle>,
     /// The title's length, which turns the encoder's position into progress.
     pub duration_ms: Option<u64>,
     /// What the pass holds in memory, weighed before it may start.
@@ -47,11 +64,28 @@ impl Recipe {
             args.extend(words(&pipeline.accel.input_args(pipeline.effort)));
         }
         args.extend(input::file(&self.input));
+        args.extend(
+            self.subtitle_files()
+                .flat_map(|path| input::file_as(Some("webvtt"), path)),
+        );
         args.extend(words(&["-map", "0:v:0"]));
         args.extend(self.picture().into_iter().map(OsString::from));
         args.extend(self.audio.iter().map(OsString::from));
+        args.extend(self.subtitle_tracks().into_iter().map(OsString::from));
         args.extend(words(&TRAILER));
         args
+    }
+
+    /// The same download without its subtitle tracks, or None where it carries
+    /// none.
+    pub fn without_subtitles(&self) -> Option<Self> {
+        if self.subtitles.is_empty() {
+            return None;
+        }
+        Some(Self {
+            subtitles: Vec::new(),
+            ..self.clone()
+        })
     }
 
     /// The same download with the re-encode taken off the device, or None where
@@ -72,7 +106,40 @@ impl Recipe {
             Video::Copy { hevc: true } => "copy-hvc1",
             Video::Reencode(_) => "h264",
         };
-        format!("{video}|{}", self.audio.join(" "))
+        let audio = self.audio.join(" ");
+        if self.subtitles.is_empty() {
+            return format!("{video}|{audio}");
+        }
+        format!("{video}|{audio}|{:?}", self.subtitles)
+    }
+
+    fn subtitle_files(&self) -> impl Iterator<Item = &PathBuf> {
+        self.subtitles.iter().filter_map(|subtitle| match subtitle {
+            Subtitle::File { path, .. } => Some(path),
+            Subtitle::Stream(_) => None,
+        })
+    }
+
+    fn subtitle_tracks(&self) -> Vec<String> {
+        if self.subtitles.is_empty() {
+            return Vec::new();
+        }
+        let mut files = 0;
+        let mut args = Vec::new();
+        for (track, subtitle) in self.subtitles.iter().enumerate() {
+            match subtitle {
+                Subtitle::Stream(index) => {
+                    args.extend(["-map".to_owned(), format!("0:s:{index}?")])
+                }
+                Subtitle::File { language, .. } => {
+                    files += 1;
+                    args.extend(["-map".to_owned(), format!("{files}:s:0")]);
+                    args.extend(language_of(track, language.as_deref()));
+                }
+            }
+        }
+        args.extend(["-c:s", "mov_text", "-disposition:s", "0"].map(str::to_owned));
+        args
     }
 
     fn picture(&self) -> Vec<String> {
@@ -95,6 +162,13 @@ impl Recipe {
             }
         }
     }
+}
+
+fn language_of(track: usize, language: Option<&str>) -> Vec<String> {
+    language
+        .and_then(three_letter_code)
+        .map(|code| vec![format!("-metadata:s:s:{track}"), format!("language={code}")])
+        .unwrap_or_default()
 }
 
 fn words(list: &[&str]) -> Vec<OsString> {

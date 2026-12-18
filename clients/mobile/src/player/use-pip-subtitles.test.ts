@@ -3,6 +3,7 @@
 import { act, renderHook } from '@testing-library/react';
 import type { VideoPlayer } from 'expo-video';
 import { describe, expect, it } from 'vitest';
+import { streamedSubtitle } from './native-subtitle';
 import { usePipSubtitles } from './use-pip-subtitles.hook';
 
 function nativePlayer() {
@@ -21,9 +22,12 @@ function nativePlayer() {
 describe('the subtitle renderer used by Picture in Picture', () => {
   it('hands the selected rendition to the system only while PiP is active', () => {
     const { player, native } = nativePlayer();
-    const { rerender } = renderHook(({ inPip }) => usePipSubtitles(native, inPip, true), {
-      initialProps: { inPip: false },
-    });
+    const { rerender } = renderHook(
+      ({ inPip }) => usePipSubtitles(native, inPip, streamedSubtitle('0')),
+      {
+        initialProps: { inPip: false },
+      },
+    );
     expect(player.subtitleTrack).toBeNull();
     rerender({ inPip: true });
     expect(player.subtitleTrack).toEqual(player.availableSubtitleTracks[0]);
@@ -34,7 +38,7 @@ describe('the subtitle renderer used by Picture in Picture', () => {
   it('reselects subtitles after a source replacement discovers new tracks', () => {
     const { player, native, listeners } = nativePlayer();
     player.availableSubtitleTracks = [];
-    const { unmount } = renderHook(() => usePipSubtitles(native, true, true));
+    const { unmount } = renderHook(() => usePipSubtitles(native, true, streamedSubtitle('0')));
     expect(player.subtitleTrack).toBeNull();
     player.availableSubtitleTracks = [{ id: '0', language: 'en', label: 'English' }];
     act(() => listeners.get('availableSubtitleTracksChange')?.());
@@ -43,9 +47,19 @@ describe('the subtitle renderer used by Picture in Picture', () => {
     expect(listeners.size).toBe(0);
   });
 
+  it("shows the downloaded file's track for the subtitle on screen", () => {
+    const { player, native } = nativePlayer();
+    player.availableSubtitleTracks = [
+      { id: '0', language: 'en', label: 'English' },
+      { id: '1', language: 'fr', label: 'French' },
+    ];
+    renderHook(() => usePipSubtitles(native, true, { position: 1, of: 2, language: 'fre' }));
+    expect(player.subtitleTrack).toEqual(player.availableSubtitleTracks[1]);
+  });
+
   it('keeps subtitles off in PiP when the viewer selected Off', () => {
     const { player, native } = nativePlayer();
-    renderHook(() => usePipSubtitles(native, true, false));
+    renderHook(() => usePipSubtitles(native, true, streamedSubtitle(null)));
     expect(player.subtitleTrack).toBeNull();
   });
 });

@@ -22,7 +22,7 @@ use std::time::{Duration, Instant};
 use tracing::{info, warn};
 
 pub use follow::Follow;
-pub use recipe::{Recipe, Video};
+pub use recipe::{Recipe, Subtitle, Video};
 
 const RETRY_AFTER: Duration = Duration::from_secs(10 * 60);
 

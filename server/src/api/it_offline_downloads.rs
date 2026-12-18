@@ -9,9 +9,17 @@ use crate::api::test_support::{
 };
 use crate::model::Permission;
 
+const SRT: &[u8] = b"1\n00:00:00,200 --> 00:00:01,500\nBonjour\n";
+
 fn clip(audio_tracks: usize) -> Vec<u8> {
+    clip_with(audio_tracks, 0)
+}
+
+fn clip_with(audio_tracks: usize, subtitles: usize) -> Vec<u8> {
     let dir = kroma_testing::temp_dir("offline-download-clip");
     let path = dir.path().join("clip.mkv");
+    let srt = dir.path().join("own.srt");
+    std::fs::write(&srt, SRT).expect("write the clip's subtitle");
     let mut cmd = std::process::Command::new("ffmpeg");
     cmd.args(["-v", "error", "-nostdin", "-y"])
         .args(kroma_media::input::generated(
@@ -22,11 +30,14 @@ fn clip(audio_tracks: usize) -> Vec<u8> {
             "sine=frequency=440:duration=2",
         ));
     }
-    for input in 0..=audio_tracks.max(1) {
+    for _ in 0..subtitles {
+        cmd.args(kroma_media::input::file(&srt));
+    }
+    for input in 0..=audio_tracks.max(1) + subtitles {
         cmd.arg("-map").arg(input.to_string());
     }
     let status = cmd
-        .args(["-c:v", "libx264", "-c:a", "aac", "-shortest"])
+        .args(["-c:v", "libx264", "-c:a", "aac", "-c:s", "srt", "-shortest"])
         .arg(&path)
         .status()
         .expect("run ffmpeg");
@@ -92,23 +103,32 @@ async fn a_prepared_download_is_served_with_a_length_and_resumes_from_its_etag()
     );
 }
 
-fn audio_streams(path: &std::path::Path) -> usize {
+fn streams(path: &std::path::Path, kind: &str, entries: &str) -> Vec<String> {
     let out = std::process::Command::new("ffprobe")
-        .args(["-v", "error", "-select_streams", "a"])
-        .args(["-show_entries", "stream=index", "-of", "csv=p=0"])
+        .args(["-v", "error", "-select_streams", kind])
+        .args(["-show_entries", entries, "-of", "csv=p=0"])
         .args(kroma_media::input::file(path))
         .output()
         .expect("run ffprobe");
-    String::from_utf8_lossy(&out.stdout).lines().count()
+    String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .map(str::to_owned)
+        .collect()
 }
 
-fn made_ahead(t: &TestApp) -> Vec<usize> {
+fn shelf(t: &TestApp) -> Vec<std::path::PathBuf> {
     let shelf = std::fs::read_dir(t.state.config.data_dir.join("offline")).expect("the shelf");
-    let mut counts: Vec<usize> = shelf
+    shelf
         .filter_map(Result::ok)
         .map(|entry| entry.path())
         .filter(|path| path.extension().is_some_and(|ext| ext == "mp4"))
-        .map(|path| audio_streams(&path))
+        .collect()
+}
+
+fn made_ahead(t: &TestApp) -> Vec<usize> {
+    let mut counts: Vec<usize> = shelf(t)
+        .iter()
+        .map(|path| streams(path, "a", "stream=index").len())
         .collect();
     counts.sort_unstable();
     counts
@@ -228,4 +248,30 @@ async fn a_title_outside_the_grant_cannot_be_prepared() {
     .await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn a_download_carries_its_own_text_subtitles_then_the_file_beside_it_as_tracks() {
+    let t = test_app();
+    std::fs::write(t.state.config.data_dir.join("Heat.fr.srt"), SRT).unwrap();
+    let stand_in = seed_playable_item(&t.state, "Heat", b"");
+    let (_, title) = get(&t.app, &format!("/api/items/{stand_in}"), Some(&t.token)).await;
+    let audio = title["audioTracks"].as_array().map_or(0, Vec::len);
+    let listed = title["subtitles"].as_array().cloned().unwrap_or_default();
+    let own = listed.len() - 1;
+    let own_text = listed[..own]
+        .iter()
+        .filter(|track| {
+            kroma_media::subtitles::is_text_codec(track["codec"].as_str().unwrap_or(""))
+        })
+        .count();
+    let item = seed_playable_item(&t.state, "Heat", &clip_with(audio, own));
+
+    let made = prepared(&t, &item).await;
+
+    assert_eq!(made["status"], "ready", "{made}");
+    let made = shelf(&t);
+    let tracks = streams(&made[0], "s", "stream=codec_name:stream_tags=language");
+    assert_eq!(tracks.len(), own_text + 1, "{tracks:?}");
+    assert_eq!(tracks.last().map(String::as_str), Some("mov_text,fre"));
 }

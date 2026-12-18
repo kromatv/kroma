@@ -88,6 +88,16 @@ pub fn language_code(word: &str) -> Option<&'static str> {
         .map(|(code, _)| *code)
 }
 
+/// The ISO 639-2 code a container tags a track with, for any word
+/// [`language_code`] reads (`fr`, `Français`): the bibliographic spelling.
+pub fn three_letter_code(word: &str) -> Option<&'static str> {
+    let code = language_code(word)?;
+    LANGUAGES
+        .iter()
+        .find(|(two, _)| *two == code)
+        .and_then(|(_, spellings)| spellings.first().copied())
+}
+
 // The words a track title uses to say which dub it is: `VFQ` and `Québécois`
 // are the Québec French dub, `VFF` and `TrueFrench` the France one.
 const DUB_REGIONS: &[(&str, &[&str])] = &[
@@ -148,6 +158,15 @@ mod tests {
         assert_eq!(language_code("Français"), Some("fr"));
         assert_eq!(language_code("fr-CA"), Some("fr"));
         assert_eq!(language_code("klingon"), None);
+    }
+
+    #[test]
+    fn a_container_gets_the_three_letter_spelling_of_any_word_for_a_language() {
+        assert_eq!(three_letter_code("fr"), Some("fre"));
+        assert_eq!(three_letter_code("English"), Some("eng"));
+        assert_eq!(three_letter_code("deu"), Some("ger"));
+        assert_eq!(three_letter_code("pt-BR"), Some("por"));
+        assert_eq!(three_letter_code("klingon"), None);
     }
 
     #[test]
