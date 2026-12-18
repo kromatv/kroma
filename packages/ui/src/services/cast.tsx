@@ -16,7 +16,13 @@ import { apiErrorBody, type DeviceId, KromaApiError, type KromaClient } from '@k
 import type { CastCommand, CastReceiver } from '@kromatv/client/cast';
 import { KromaEvents } from '@kromatv/client/events';
 import type { ItemId } from '@kromatv/client/media';
-import { httpReach, type LanDiscoveryBridge, type WakeReach } from '@kromatv/core';
+import {
+  type GoogleCastBridge,
+  httpReach,
+  isGoogleCastRowId,
+  type LanDiscoveryBridge,
+  type WakeReach,
+} from '@kromatv/core';
 import {
   type ReactNode,
   useCallback,
@@ -30,6 +36,8 @@ import { useLanCast } from '#ui/services/cast-lan.hook';
 import { type Cast, CastCtx, type CastFailure } from './cast-context';
 import { applyCastEvent } from './cast-events';
 import { useBringBack } from './cast-bring-back.hook';
+import { useGoogleCast } from './cast-google.hook';
+import { useGoogleCastRoute } from './cast-google-route.hook';
 import { baseOf, drivenBase, livePosition, orderedBase, type PositionBase } from './cast-position';
 
 function failureOf(e: unknown): CastFailure {
@@ -41,6 +49,20 @@ function failureOf(e: unknown): CastFailure {
 
 function isAsleep(receivers: CastReceiver[], receiverId: DeviceId): boolean {
   return receivers.some((r) => r.id === receiverId && r.asleep);
+}
+
+function kromaDriven(receiverId: DeviceId | null): receiverId is DeviceId {
+  return receiverId !== null && !isGoogleCastRowId(receiverId);
+}
+
+function releaseKroma(driving: DeviceId | null, socket: KromaEvents | null): void {
+  if (kromaDriven(driving)) {
+    socket?.send({ type: 'cast.release' });
+  }
+}
+
+function withGoogleRows(kroma: CastReceiver[], google: CastReceiver[]): CastReceiver[] {
+  return google.length > 0 ? [...kroma, ...google] : kroma;
 }
 
 export interface CastProviderProps {
@@ -58,6 +80,9 @@ export interface CastProviderProps {
    * appear the moment it is heard rather than on the next beat, and surfaces
    * the ones with no account at all. */
   lan?: LanDiscoveryBridge;
+  /** This device's Google Cast sender, when the shell has one. Its devices are
+   * listed after the KROMA TVs and driven through the same calls. */
+  googleCast?: GoogleCastBridge;
   children: ReactNode;
 }
 
@@ -67,6 +92,7 @@ export function CastProvider({
   deviceName,
   reach = httpReach,
   lan,
+  googleCast,
   children,
 }: Readonly<CastProviderProps>) {
   const [receivers, setReceivers] = useState<CastReceiver[]>([]);
@@ -89,6 +115,8 @@ export function CastProvider({
     name.current = deviceName;
     receiversRef.current = receivers;
   });
+
+  const google = useGoogleCast({ bridge: googleCast, client, enabled, onFailure: setError });
 
   const refresh = useCallback(() => {
     if (!enabled || !client) {
@@ -154,7 +182,7 @@ export function CastProvider({
         // HTTP, with nothing on either side to reveal the split. The receiver
         // half re-sends `cast.hello` on every open for exactly this reason.
         const driving = drivingRef.current;
-        if (driving) {
+        if (kromaDriven(driving)) {
           events.send({ type: 'cast.control', receiverId: driving, name: name.current });
         }
       },
@@ -168,18 +196,25 @@ export function CastProvider({
     };
   }, [client, enabled, refresh, sinks]);
 
-  const active = useMemo(
-    () => receivers.find((r) => r.id === activeId) ?? null,
-    [receivers, activeId],
+  const listed = useMemo(
+    () => withGoogleRows(receivers, google.receivers),
+    [receivers, google.receivers],
   );
+
+  const active = useMemo(() => listed.find((r) => r.id === activeId) ?? null, [listed, activeId]);
 
   // A TV that left the roster (switched off, app quit) is no longer something
   // this sender is driving - drop the selection rather than show a dead remote.
-  if (activeId && receivers.length && !receivers.some((r) => r.id === activeId)) {
+  if (activeId && receivers.length && !listed.some((r) => r.id === activeId)) {
     setActiveId(null);
   }
 
   const position = useCallback(() => livePosition(active, base), [active, base]);
+
+  const release = useCallback(() => {
+    releaseKroma(drivingRef.current, socket.current);
+    setBase(null);
+  }, []);
 
   const sendTo = useCallback(
     async (receiverId: DeviceId, command: CastCommand): Promise<CastFailure | null> => {
@@ -261,21 +296,28 @@ export function CastProvider({
     [bringBack],
   );
 
+  const routed = useGoogleCastRoute({
+    google,
+    pick: { activeId, setActiveId, setError, release },
+    kroma: { position, playOn, send, select },
+    active,
+  });
+
   const value = useMemo<Cast>(
     () => ({
-      receivers,
+      receivers: listed,
       waking,
       wakingNeedsPower: needsPower,
       pairable,
       active,
-      available: receivers.length > 0,
-      position,
-      select,
-      playOn,
-      send,
+      available: listed.length > 0,
+      position: routed.position,
+      select: routed.select,
+      playOn: routed.playOn,
+      send: routed.send,
       error,
     }),
-    [receivers, waking, needsPower, pairable, active, position, select, playOn, send, error],
+    [listed, waking, needsPower, pairable, active, routed, error],
   );
 
   return <CastCtx value={value}>{children}</CastCtx>;

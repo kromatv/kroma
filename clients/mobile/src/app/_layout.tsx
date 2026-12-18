@@ -29,6 +29,7 @@ import { KitSafeInsets } from '#mobile/components/kit-safe-insets.component';
 import { useMobileAppPlatform } from '#mobile/lib/app-platform.hook';
 import { createDeviceStore } from '#mobile/lib/device-store';
 import { DownloadsProvider, useDownloadAccount } from '#mobile/lib/downloads';
+import { useGoogleCastBridge } from '#mobile/lib/google-cast/use-google-cast-bridge.hook';
 import { I18nProvider, useI18n } from '#mobile/lib/i18n';
 import { useNotificationStream } from '#mobile/lib/notifications';
 import {
@@ -112,6 +113,7 @@ function Shell() {
   const ground = useTheme();
   const theme = overArtwork ? MOBILE : mobileTheme(ground, user);
   const owner = useOfflineOwner(client, user);
+  const googleCast = useGoogleCastBridge();
   const { queryClient, ready } = useAccountQueries(owner);
   useKeepUser(owner, user);
 
@@ -136,6 +138,7 @@ function Shell() {
                   enabled={status === 'signedIn'}
                   deviceName={Device.modelName ?? (Platform.OS === 'ios' ? 'iPhone' : 'Android')}
                   lan={lanBeacon ?? undefined}
+                  googleCast={googleCast}
                   reach={tvReach}
                 >
                   <NotificationStream />

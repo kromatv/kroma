@@ -2,7 +2,7 @@
 
 import { DeviceId } from '@kromatv/client';
 import { ItemId } from '@kromatv/client/media';
-import { type Cast, I18nProvider } from '@kromatv/ui';
+import { type Cast, type CastFailure, I18nProvider } from '@kromatv/ui';
 import { Button } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
@@ -108,6 +108,34 @@ describe('playing a title on a television', () => {
 
     await waitFor(() => expect(picker).toHaveBeenCalled());
     expect(cast.playOn).not.toHaveBeenCalled();
+  });
+
+  it('goes straight to the browser chooser when Google Cast is the only choice', async () => {
+    const googleCast = receiver({
+      id: DeviceId.parse('googlecast.browser'),
+      platform: 'googlecast',
+    });
+    const cast = setCast({ receivers: [googleCast] });
+    show();
+
+    press();
+
+    await waitFor(() => expect(cast.playOn).toHaveBeenCalledWith(googleCast.id, ITEM));
+    expect(picker).not.toHaveBeenCalled();
+  });
+
+  it('says nothing when the person closes the Google Cast chooser', async () => {
+    const cast = setCast({
+      receivers: [receiver({ id: DeviceId.parse('googlecast.browser'), platform: 'googlecast' })],
+      playOn: vi.fn(async (): Promise<CastFailure> => 'cast.notChosen'),
+    });
+    show();
+
+    press();
+
+    await waitFor(() => expect(cast.playOn).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(toast).not.toHaveBeenCalled();
   });
 
   it('tells the person when the television cannot be reached', async () => {

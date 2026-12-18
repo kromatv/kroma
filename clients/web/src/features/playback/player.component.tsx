@@ -9,17 +9,7 @@ import {
   useUpNext,
   WEB_FLAGS,
 } from '@kromatv/ui';
-import {
-  Box,
-  Button,
-  backdropBlur,
-  classes,
-  Icon,
-  styles,
-  Text,
-  toast,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, Button, backdropBlur, classes, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { useCallback, useMemo, useState } from 'react';
 import { usePlaybackSession } from '#web/features/playback/use-playback-session.hook';
 import { useResumeProgress } from '#web/features/playback/use-resume-progress.hook';
@@ -27,7 +17,7 @@ import { useWebController } from '#web/features/playback/use-web-controller.hook
 import type { MovieView } from '#web/shared/lib/connection/api';
 import { useStoryboard } from '#web/shared/lib/playback/use-storyboard.hook';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
-import { castPicker } from '#web/shared/ui/cast/cast-picker.component';
+import { useCastFromPlayer } from '#web/shared/ui/cast/cast-from-player.hook';
 
 const PREVIEW_W = 176;
 
@@ -66,6 +56,10 @@ export function Player({
   const upNext = useUpNext(webRuntime.client, t, item, following);
   const chapters = useChapters(webRuntime.client, item.id);
   const flags = useMemo(() => ({ ...WEB_FLAGS, cast: cast.available }), [cast.available]);
+  const castHere = useCastFromPlayer(item.id, {
+    positionMs: () => Math.round(pb.getPosition() * 1000),
+    onClose,
+  });
 
   const position = useMemo(() => ({ getPosition: pb.getPosition }), [pb.getPosition]);
   const resumeAt = useResumeProgress(videoRef, item, position);
@@ -132,18 +126,7 @@ export function Player({
       controller={controller}
       flags={flags}
       title={item.title}
-      onCast={async () => {
-        const picked = await castPicker();
-        if (!picked) {
-          return;
-        }
-        const failure = await cast.playOn(picked, item.id, Math.round(pb.getPosition() * 1000));
-        if (failure) {
-          toast({ message: t(failure) });
-        } else {
-          onClose();
-        }
-      }}
+      onCast={castHere}
       onClose={onClose}
     >
       <UnifiedPlayer.Title>{item.title}</UnifiedPlayer.Title>

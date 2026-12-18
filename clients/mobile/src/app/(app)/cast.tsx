@@ -12,6 +12,7 @@ import { RemoteActions } from '#mobile/components/cast/remote-actions.component'
 import { RemoteArtwork } from '#mobile/components/cast/remote-artwork.component';
 import { RemoteHeader } from '#mobile/components/cast/remote-header.component';
 import { RemoteScrub } from '#mobile/components/cast/remote-scrub.component';
+import { receiverIcon, receiverOwner } from '#mobile/components/cast/receiver-face';
 import { RemoteTransport } from '#mobile/components/cast/remote-transport.component';
 import { TrackPickerSheet } from '#mobile/components/cast/track-picker-sheet.component';
 import { Screen } from '#mobile/components/ui';
@@ -54,7 +55,7 @@ export default function CastRemoteScreen() {
         <Icon name="cast" size={18} thickness={1.8} color={playing ? 'accent' : 'textMuted'} />
         <Text style={[s.deviceText, !playing && s.deviceTextIdle]}>
           {t(playing ? 'cast.playingOn' : 'cast.connectedTo', {
-            device: `${active.name} · ${active.username}`,
+            device: `${active.name} · ${receiverOwner(active, t)}`,
           })}
         </Text>
         <Icon name="chevron-right" size={16} thickness={2} color="textMuted" />
@@ -102,7 +103,7 @@ export default function CastRemoteScreen() {
           />
         </ScrollView>
       ) : (
-        <EmptyState.Root layout="fill" icon="device-tv">
+        <EmptyState.Root layout="fill" icon={receiverIcon(active)}>
           <EmptyState.Title>{t('cast.idleTitle')}</EmptyState.Title>
           <EmptyState.Hint>{t('cast.idleHint', { device: active.name })}</EmptyState.Hint>
           <EmptyState.Actions>

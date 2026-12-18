@@ -81,6 +81,14 @@ describe('a television in the picker', () => {
     expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
+  it('says what a Google Cast device is rather than whose it is', () => {
+    show(receiver({ id: 'googlecast.browser', name: 'Google Cast', platform: 'googlecast' }));
+
+    expect(screen.getByText('Google Cast')).toBeTruthy();
+    expect(screen.getByText('Chromecast or a TV with Google Cast')).toBeTruthy();
+    expect(screen.queryByText('Ready')).toBeNull();
+  });
+
   it('marks the one being driven as selected and answers a press', () => {
     const onPick = mount(receiver(), { selected: true });
 

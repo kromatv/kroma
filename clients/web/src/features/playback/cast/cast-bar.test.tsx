@@ -197,6 +197,38 @@ describe('what the middle of the bar says', () => {
   });
 });
 
+const chromecast = (over: Parameters<typeof receiver>[0] = {}) =>
+  receiver({ id: 'googlecast.browser', name: 'Salon TV', platform: 'googlecast', ...over });
+
+describe('a Google Cast device', () => {
+  it('is driven like a television, by the name the session gave it', () => {
+    setCast(chromecast({ nowPlaying: nowPlaying() }));
+
+    show();
+
+    expect(screen.getByRole('complementary', { name: /Salon TV/ })).toBeTruthy();
+    expect(screen.getByTestId('remote')).toBeTruthy();
+  });
+
+  it('is stopped and let go of like a television', () => {
+    const cast = setCast(chromecast({ nowPlaying: nowPlaying() }));
+    show();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Stop casting' }));
+
+    expect(cast.send).toHaveBeenCalledWith({ type: 'stop' });
+    expect(cast.select).toHaveBeenCalledWith(null);
+  });
+
+  it('says what to do while the session plays nothing', () => {
+    setCast(chromecast());
+
+    show();
+
+    expect(screen.getByText(/plays on Salon TV/)).toBeTruthy();
+  });
+});
+
 describe('the device button', () => {
   it('switches to the television picked', async () => {
     const cast = setCast(playingReceiver());

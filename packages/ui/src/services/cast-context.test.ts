@@ -6,6 +6,7 @@ const WORDS = {
   'cast.needsPower': 'Switch on',
   'cast.asleep': 'Asleep',
   'cast.idle': 'Idle',
+  'cast.googleCastHint': 'Chromecast or a TV with Google Cast',
 } as const;
 
 const t = (key: keyof typeof WORDS) => WORDS[key];
@@ -27,6 +28,23 @@ describe('the line under a receiver', () => {
 
   it('says idle when nothing plays', () => {
     expect(castRowDetail({}, 'idle', t)).toEqual({ text: 'Idle', idle: true });
+  });
+
+  it('says what a Google Cast device is rather than that it is idle', () => {
+    expect(castRowDetail({ platform: 'googlecast' }, 'idle', t)).toEqual({
+      text: 'Chromecast or a TV with Google Cast',
+      idle: false,
+    });
+  });
+
+  it('shows the title a Google Cast device plays', () => {
+    const row = { platform: 'googlecast', ...watching('Dune') };
+
+    expect(castRowDetail(row, 'playing', t)).toEqual({ text: 'Dune', idle: false });
+  });
+
+  it('says idle for a KROMA television that plays nothing', () => {
+    expect(castRowDetail({ platform: 'tizen' }, 'idle', t)).toEqual({ text: 'Idle', idle: true });
   });
 
   it('shows the metadata title of what plays', () => {

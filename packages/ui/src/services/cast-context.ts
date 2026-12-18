@@ -1,12 +1,13 @@
 import type { DeviceId } from '@kromatv/client';
 import type { CastCommand, CastReceiver } from '@kromatv/client/cast';
 import type { ItemId } from '@kromatv/client/media';
-import type { DiscoveredTv } from '@kromatv/core';
+import { type DiscoveredTv, isGoogleCastReceiver } from '@kromatv/core';
 import { createContext, useContext } from 'react';
 
 /** Why an order did not reach a television, as a message key. `cast.titleGone`
- * is the title's failure rather than the set's, so the sender keeps driving it. */
-export type CastFailure = 'cast.gone' | 'cast.titleGone' | 'cast.failed';
+ * is the title's failure rather than the set's, so the sender keeps driving it.
+ * `cast.notChosen` is a Google Cast chooser closed with no device picked. */
+export type CastFailure = 'cast.gone' | 'cast.titleGone' | 'cast.failed' | 'cast.notChosen';
 
 /** What a sender can do with the TV it is driving. */
 export interface Cast {
@@ -65,10 +66,16 @@ export function castRowState(
 }
 
 interface PlayingReceiver {
+  platform?: string;
   nowPlaying?: { item: { title: string; metadata?: { title?: string | null } | null } };
 }
 
-export type CastRowKey = 'cast.waking' | 'cast.needsPower' | 'cast.asleep' | 'cast.idle';
+export type CastRowKey =
+  | 'cast.waking'
+  | 'cast.needsPower'
+  | 'cast.asleep'
+  | 'cast.idle'
+  | 'cast.googleCastHint';
 
 const OFF_HINT = {
   waking: 'cast.waking',
@@ -77,7 +84,8 @@ const OFF_HINT = {
 } as const;
 
 /** The line under a receiver's name: the title it plays, or the words for its
- * state. `idle` is true when nothing is playing, so a list may add who owns it. */
+ * state. `idle` is true when nothing is playing on a KROMA TV, so a list may
+ * add who owns it; a Google Cast device has no owner and says what it is. */
 export function castRowDetail(
   receiver: PlayingReceiver,
   state: CastRowState,
@@ -87,10 +95,13 @@ export function castRowDetail(
     return { text: t(OFF_HINT[state]), idle: false };
   }
   const playing = receiver.nowPlaying?.item;
-  if (!playing) {
-    return { text: t('cast.idle'), idle: true };
+  if (playing) {
+    return { text: playing.metadata?.title ?? playing.title, idle: false };
   }
-  return { text: playing.metadata?.title ?? playing.title, idle: false };
+  if (isGoogleCastReceiver(receiver)) {
+    return { text: t('cast.googleCastHint'), idle: false };
+  }
+  return { text: t('cast.idle'), idle: true };
 }
 
 const CastCtx = createContext<Cast | null>(null);

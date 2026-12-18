@@ -1,0 +1,550 @@
+import { KromaApiError } from '@kromatv/client';
+import type { CastCommand } from '@kromatv/client/cast';
+import { ItemId, type MediaItem } from '@kromatv/client/media';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { GoogleCastSnapshot } from './bridge';
+import { GoogleCastSession, type GoogleCastSessionOptions } from './session';
+import { castClient, castItem, fakeBridge, keyOnly, mediaStatus, onPage } from './testing';
+
+const FILM = ItemId.parse('it1');
+const CHOOSER = 'googlecast.browser';
+const SALON = { id: 'chromecast-1', name: 'Salon', model: null };
+const REMUX = castItem({ container: 'mkv', durationMs: 7_200_000 });
+
+interface Setup {
+  items?: MediaItem[];
+  snapshot?: Partial<GoogleCastSnapshot>;
+  options?: Partial<GoogleCastSessionOptions>;
+}
+
+function setup({ items = [castItem()], snapshot = {}, options = {} }: Setup = {}) {
+  const { bridge, set } = fakeBridge(snapshot);
+  const client = castClient(items);
+  const refreshSession = vi.spyOn(client, 'refreshSession');
+  const onFailure = vi.fn();
+  const masterStart = vi.fn((_url: string, at: number) => Promise.resolve(Math.max(0, at - 2.5)));
+  const session = new GoogleCastSession({
+    bridge,
+    client,
+    t: keyOnly,
+    absolute: onPage,
+    masterStart,
+    onFailure,
+    ...options,
+  });
+  const leave = session.subscribe(() => undefined);
+  return { session, bridge, set, client, refreshSession, onFailure, masterStart, leave };
+}
+
+function lastLoad(bridge: ReturnType<typeof fakeBridge>['bridge']) {
+  const request = bridge.load.mock.lastCall?.[0];
+  if (!request) {
+    throw new Error('nothing was loaded');
+  }
+  return request;
+}
+
+async function casting(items: MediaItem[] = [castItem()], startMs = 0) {
+  const ctx = setup({ items });
+  expect(await ctx.session.play(CHOOSER, FILM, startMs)).toBeNull();
+  const anchored = items[0]?.container === 'mkv' && startMs > 0;
+  ctx.set({ media: mediaStatus({ positionSec: anchored ? 2.5 : startMs / 1000 }) });
+  return ctx;
+}
+
+const send = (ctx: { session: GoogleCastSession }, command: CastCommand) =>
+  ctx.session.send(command);
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: 1_000_000 });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('the rows', () => {
+  it('lists the chooser row, then the device by name once a session opens', async () => {
+    const { session } = setup();
+    const heard = vi.fn();
+    session.subscribe(heard);
+
+    expect(session.receivers().map((r) => r.name)).toEqual(['cast.googleCast']);
+    await session.connect(CHOOSER);
+
+    expect(session.receivers().map((r) => r.name)).toEqual(['Salon']);
+    expect(heard).toHaveBeenCalled();
+  });
+
+  it('hands out the same rows until something changes', () => {
+    const { session } = setup();
+
+    expect(session.receivers()).toBe(session.receivers());
+  });
+
+  it('names the row of the device a session is open with', async () => {
+    const { session } = setup();
+
+    expect(session.connectedRow()).toBeNull();
+    await session.connect(CHOOSER);
+
+    expect(session.connectedRow()).toBe(CHOOSER);
+  });
+
+  it('hands out its readers bound, so they can be passed on as they are', () => {
+    const { session } = setup();
+    const { receivers, position, connectedRow } = session;
+
+    expect(receivers()).toBe(session.receivers());
+    expect(position()).toBe(0);
+    expect(connectedRow()).toBeNull();
+  });
+
+  it('listens to the bridge only while something listens to it', () => {
+    const { session, set, leave } = setup();
+    const heard = vi.fn();
+    session.subscribe(heard)();
+    leave();
+
+    set({ connected: SALON });
+
+    expect(heard).not.toHaveBeenCalled();
+    expect(session.receivers()[0]?.name).toBe('cast.googleCast');
+  });
+
+  it('catches up with the bridge when listened to again', () => {
+    const { session, set, leave } = setup();
+    leave();
+    set({ connected: SALON });
+
+    session.subscribe(vi.fn());
+
+    expect(session.receivers()[0]?.name).toBe('Salon');
+  });
+
+  it('draws its rows again in another language', () => {
+    const { session } = setup();
+    const heard = vi.fn();
+    session.subscribe(heard);
+
+    session.relabel((key: string, _vars?: unknown) => `fr:${key}`);
+
+    expect(session.receivers()[0]?.name).toBe('fr:cast.googleCast');
+    expect(heard).toHaveBeenCalled();
+  });
+
+  it('draws nothing again for the language it already speaks', () => {
+    const { session } = setup();
+    const heard = vi.fn();
+    session.subscribe(heard);
+    const rows = session.receivers();
+
+    session.relabel(keyOnly);
+
+    expect(session.receivers()).toBe(rows);
+    expect(heard).not.toHaveBeenCalled();
+  });
+
+  it('stops saving the resume point once nothing listens', async () => {
+    const ctx = await casting();
+    ctx.leave();
+    vi.mocked(ctx.client.playback.save).mockClear();
+
+    await vi.advanceTimersByTimeAsync(20_000);
+
+    expect(ctx.client.playback.save).not.toHaveBeenCalled();
+  });
+});
+
+describe('starting a title', () => {
+  it('asks the bridge for a session before the call returns', () => {
+    const { session, bridge } = setup();
+
+    void session.play(CHOOSER, FILM, 0);
+
+    expect(bridge.connect).toHaveBeenCalledWith(undefined);
+  });
+
+  it('opens no second session with the device already connected', async () => {
+    const { session, bridge } = setup({ snapshot: { connected: SALON } });
+
+    await session.play(CHOOSER, FILM, 0);
+
+    expect(bridge.connect).not.toHaveBeenCalled();
+  });
+
+  it('asks a phone for the device behind the row', async () => {
+    const { session, bridge } = setup({ snapshot: { devices: [SALON] } });
+
+    await session.play('googlecast.chromecast-1', FILM, 0);
+
+    expect(bridge.connect).toHaveBeenCalledWith('chromecast-1');
+  });
+
+  it('says no device was chosen when the chooser closes empty', async () => {
+    const { session, bridge } = setup();
+    bridge.connect.mockResolvedValueOnce(false);
+
+    expect(await session.play(CHOOSER, FILM, 0)).toBe('cast.notChosen');
+    expect(bridge.load).not.toHaveBeenCalled();
+  });
+
+  it('says the title is gone when the catalog answers 404', async () => {
+    const { session, client } = setup();
+    vi.mocked(client.media.item).mockRejectedValueOnce(new KromaApiError(404, 'gone'));
+
+    expect(await session.play(CHOOSER, FILM, 0)).toBe('cast.titleGone');
+  });
+
+  it('fails plainly when the catalog cannot be reached', async () => {
+    const { session, client } = setup();
+    vi.mocked(client.media.item).mockRejectedValueOnce(new Error('offline'));
+
+    expect(await session.play(CHOOSER, FILM, 0)).toBe('cast.failed');
+  });
+
+  it('refreshes the media ticket before building the LOAD', async () => {
+    const { session, bridge, refreshSession } = setup();
+
+    await session.play(CHOOSER, FILM, 30_000);
+
+    expect(refreshSession).toHaveBeenCalled();
+    expect(lastLoad(bridge)).toMatchObject({ itemId: 'it1', startSec: 30, hls: false });
+    expect(session.receivers()[0]?.nowPlaying?.item.id).toBe('it1');
+  });
+});
+
+describe('stepping down', () => {
+  const UHD = castItem({
+    container: 'mkv',
+    video: { codec: 'hevc', width: 3840, height: 2160, hdr: false, bitDepth: 10 },
+  });
+
+  it('loads on the next rung when the TV refuses the LOAD', async () => {
+    const { session, bridge } = setup({ items: [UHD] });
+    bridge.load.mockRejectedValueOnce(new Error('LOAD_FAILED'));
+
+    expect(await session.play(CHOOSER, FILM, 0)).toBeNull();
+
+    expect(bridge.load).toHaveBeenCalledTimes(2);
+    expect(lastLoad(bridge).url).toContain('video=hevc,h264,vp9');
+  });
+
+  it('fails once every rung refused', async () => {
+    const { session, bridge } = setup({ items: [UHD] });
+    bridge.load.mockRejectedValue(new Error('LOAD_FAILED'));
+
+    expect(await session.play(CHOOSER, FILM, 0)).toBe('cast.failed');
+    expect(bridge.load).toHaveBeenCalledTimes(3);
+    expect(session.receivers()[0]?.nowPlaying).toBeUndefined();
+  });
+
+  it('reloads on the next rung when the TV errors right after the load', async () => {
+    const { session, bridge, set } = setup({ items: [UHD] });
+    await session.play(CHOOSER, FILM, 0);
+
+    set({ media: mediaStatus({ state: 'idle', idleReason: 'error' }) });
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(bridge.load).toHaveBeenCalledTimes(2);
+    expect(lastLoad(bridge).url).toContain('video=hevc,h264,vp9');
+  });
+
+  it('keeps the rung that worked for the next title on that device', async () => {
+    const { session, bridge } = setup({ items: [UHD] });
+    bridge.load.mockRejectedValueOnce(new Error('LOAD_FAILED'));
+    await session.play(CHOOSER, FILM, 0);
+
+    await session.play(CHOOSER, FILM, 0);
+
+    expect(bridge.load).toHaveBeenCalledTimes(3);
+    expect(lastLoad(bridge).url).toContain('video=hevc,h264,vp9');
+  });
+
+  it('gives up on an error long after the load, and says so', async () => {
+    const { session, bridge, set, onFailure } = setup({ items: [UHD] });
+    await session.play(CHOOSER, FILM, 0);
+    await vi.advanceTimersByTimeAsync(30_000);
+
+    set({ media: mediaStatus({ state: 'idle', idleReason: 'error' }) });
+
+    expect(bridge.load).toHaveBeenCalledTimes(1);
+    expect(onFailure).toHaveBeenCalledWith('cast.failed');
+    expect(session.receivers()[0]?.nowPlaying).toBeUndefined();
+  });
+});
+
+describe('the position', () => {
+  it('counts a remux from where the anchored stream starts', async () => {
+    const { session, set } = setup({ items: [REMUX] });
+    await session.play(CHOOSER, FILM, 600_000);
+
+    set({ media: mediaStatus({ positionSec: 2.5 }) });
+
+    expect(session.position()).toBe(600_000);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(session.position()).toBe(601_000);
+    expect(session.receivers()[0]?.nowPlaying?.positionMs).toBe(600_000);
+  });
+
+  it('holds still while paused', async () => {
+    const { session, set } = setup({ items: [REMUX] });
+    await session.play(CHOOSER, FILM, 600_000);
+
+    set({ media: mediaStatus({ positionSec: 2.5, state: 'paused' }) });
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(session.position()).toBe(600_000);
+  });
+
+  it('reads zero with nothing cast', () => {
+    expect(setup().session.position()).toBe(0);
+  });
+});
+
+describe('transport orders', () => {
+  it.each([
+    { type: 'pause' },
+    { type: 'resume' },
+    { type: 'seek', positionMs: 5 },
+    { type: 'setAudio', index: 1 },
+    { type: 'setSubtitle', index: null },
+    { type: 'skipNext' },
+  ] satisfies CastCommand[])('fails $type while nothing is cast', async (command) => {
+    expect(await send(setup(), command)).toBe('cast.failed');
+  });
+
+  it('pauses, saving where it stopped, and resumes', async () => {
+    const ctx = await casting();
+    ctx.set({ media: mediaStatus({ positionSec: 12 }) });
+
+    expect(await send(ctx, { type: 'togglePlay' })).toBeNull();
+    expect(ctx.bridge.pause).toHaveBeenCalled();
+    expect(ctx.client.playback.save).toHaveBeenLastCalledWith('it1', 12_000, 100_000);
+
+    expect(await send(ctx, { type: 'togglePlay' })).toBeNull();
+    expect(ctx.bridge.play).toHaveBeenCalled();
+  });
+
+  it('fails an order the TV did not take', async () => {
+    const ctx = await casting();
+    ctx.bridge.pause.mockRejectedValueOnce(new Error('TIMEOUT'));
+
+    expect(await send(ctx, { type: 'pause' })).toBe('cast.failed');
+  });
+
+  it('reloads a remux paused past the reap instead of resuming it', async () => {
+    const ctx = await casting([REMUX], 600_000);
+    ctx.set({ media: mediaStatus({ positionSec: 2.5, state: 'paused' }) });
+    await vi.advanceTimersByTimeAsync(151_000);
+
+    expect(await send(ctx, { type: 'resume' })).toBeNull();
+
+    expect(ctx.bridge.play).not.toHaveBeenCalled();
+    expect(lastLoad(ctx.bridge).url).toContain('/hls/copy/600/1/');
+  });
+
+  it('seeks the file itself on the TV', async () => {
+    const ctx = await casting();
+
+    expect(await send(ctx, { type: 'seek', positionMs: 40_000 })).toBeNull();
+
+    expect(ctx.bridge.seek).toHaveBeenCalledWith(40);
+    expect(ctx.session.position()).toBe(40_000);
+  });
+
+  it('skips from where the playhead is, never past the end', async () => {
+    const ctx = await casting();
+    ctx.set({ media: mediaStatus({ positionSec: 95 }) });
+
+    await send(ctx, { type: 'skip', deltaMs: 10_000 });
+
+    expect(ctx.bridge.seek).toHaveBeenCalledWith(100);
+  });
+
+  it('seeks a remux by reloading at a new anchor', async () => {
+    const ctx = await casting([REMUX], 600_000);
+
+    await send(ctx, { type: 'seek', positionMs: 1_200_000 });
+
+    expect(ctx.bridge.seek).not.toHaveBeenCalled();
+    expect(lastLoad(ctx.bridge)).toMatchObject({ startSec: 2.5 });
+    expect(lastLoad(ctx.bridge).url).toContain('/hls/copy/1200/1/');
+  });
+
+  it('pauses again after a seek made while paused', async () => {
+    const ctx = await casting([REMUX], 600_000);
+    ctx.set({ media: mediaStatus({ positionSec: 2.5, state: 'paused' }) });
+
+    await send(ctx, { type: 'seek', positionMs: 1_200_000 });
+
+    expect(ctx.bridge.pause).toHaveBeenCalled();
+  });
+
+  it('plays the next episode from the top', async () => {
+    const next = castItem({ id: 'it2', kind: 'episode' });
+    const ctx = await casting([castItem({ kind: 'episode' }), next]);
+    vi.mocked(ctx.client.playback.nextEpisode).mockResolvedValueOnce(next);
+
+    expect(await send(ctx, { type: 'skipNext' })).toBeNull();
+
+    expect(lastLoad(ctx.bridge)).toMatchObject({ itemId: 'it2', startSec: 0 });
+  });
+
+  it('fails skipNext on the last episode', async () => {
+    const ctx = await casting();
+
+    expect(await send(ctx, { type: 'skipNext' })).toBe('cast.failed');
+  });
+
+  it('plays another title on order', async () => {
+    const other = castItem({ id: 'it2' });
+    const ctx = await casting([castItem(), other]);
+
+    await send(ctx, { type: 'play', itemId: ItemId.parse('it2'), positionMs: 5000 });
+
+    expect(lastLoad(ctx.bridge)).toMatchObject({ itemId: 'it2', startSec: 5 });
+  });
+
+  it('stops the TV, saves the spot and ends the session', async () => {
+    const ctx = await casting();
+    ctx.set({ media: mediaStatus({ positionSec: 30, state: 'paused' }) });
+
+    expect(await send(ctx, { type: 'stop' })).toBeNull();
+
+    expect(ctx.bridge.end).toHaveBeenCalled();
+    expect(ctx.client.playback.save).toHaveBeenLastCalledWith('it1', 30_000, 100_000);
+    expect(ctx.session.receivers()[0]?.nowPlaying).toBeUndefined();
+  });
+
+  it('fails a stop the TV did not take', async () => {
+    const ctx = await casting();
+    ctx.bridge.end.mockRejectedValueOnce(new Error('CHANNEL_ERROR'));
+
+    expect(await send(ctx, { type: 'stop' })).toBe('cast.failed');
+  });
+});
+
+describe('track orders', () => {
+  const DUBBED = castItem({
+    container: 'mkv',
+    durationMs: 7_200_000,
+    audioTracks: [
+      { index: 1, codec: 'aac', channels: 2, language: 'eng', default: true },
+      { index: 2, codec: 'aac', channels: 2, language: 'fre', default: false },
+    ],
+    subtitles: [
+      { language: 'eng', codec: 'subrip' },
+      { language: 'fre', codec: 'subrip' },
+      { language: 'eng', codec: 'hdmv_pgs_subtitle' },
+    ],
+  });
+
+  it('reloads at the same spot on another audio track', async () => {
+    const ctx = await casting([DUBBED], 600_000);
+
+    expect(await send(ctx, { type: 'setAudio', index: 2 })).toBeNull();
+
+    expect(lastLoad(ctx.bridge).url).toContain('/hls/copy/600/2/');
+    expect(ctx.session.receivers()[0]?.nowPlaying?.audioIndex).toBe(2);
+  });
+
+  it('does nothing for the audio track already playing', async () => {
+    const ctx = await casting([DUBBED]);
+
+    await send(ctx, { type: 'setAudio', index: 1 });
+
+    expect(ctx.bridge.load).toHaveBeenCalledTimes(1);
+  });
+
+  it('switches a side-loaded subtitle on and off without a reload', async () => {
+    const ctx = await casting();
+
+    await send(ctx, { type: 'setSubtitle', index: 0 });
+    expect(ctx.bridge.setActiveTracks).toHaveBeenLastCalledWith([1]);
+    expect(ctx.session.receivers()[0]?.nowPlaying?.subtitleIndex).toBe(0);
+
+    await send(ctx, { type: 'setSubtitle', index: null });
+    expect(ctx.bridge.setActiveTracks).toHaveBeenLastCalledWith([]);
+    expect(ctx.bridge.load).toHaveBeenCalledTimes(1);
+  });
+
+  it('reloads a remux with the subtitle in its master, then shows it', async () => {
+    const ctx = await casting([DUBBED], 600_000);
+
+    await send(ctx, { type: 'setSubtitle', index: 1 });
+    expect(lastLoad(ctx.bridge).url).toContain('subtitle=1');
+    expect(ctx.bridge.setActiveTracks).not.toHaveBeenCalled();
+
+    const text = { id: 4, kind: 'text' as const, name: null, language: 'fr' };
+    ctx.set({ media: mediaStatus({ positionSec: 2.5, tracks: [text] }) });
+    expect(ctx.bridge.setActiveTracks).toHaveBeenCalledWith([4]);
+  });
+
+  it('hides and shows the subtitle a remux already carries without a reload', async () => {
+    const ctx = await casting([DUBBED], 600_000);
+    await send(ctx, { type: 'setSubtitle', index: 1 });
+    const text = { id: 4, kind: 'text' as const, name: null, language: 'fr' };
+    ctx.set({ media: mediaStatus({ positionSec: 2.5, tracks: [text] }) });
+
+    await send(ctx, { type: 'setSubtitle', index: null });
+    expect(ctx.bridge.setActiveTracks).toHaveBeenLastCalledWith([]);
+
+    await send(ctx, { type: 'setSubtitle', index: 1 });
+    expect(ctx.bridge.setActiveTracks).toHaveBeenLastCalledWith([4]);
+    expect(ctx.bridge.load).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses a picture subtitle, which a TV cannot be sent', async () => {
+    const ctx = await casting([DUBBED]);
+
+    expect(await send(ctx, { type: 'setSubtitle', index: 2 })).toBe('cast.failed');
+  });
+});
+
+describe('the resume point', () => {
+  it('is saved every ten seconds while the title plays', async () => {
+    const ctx = await casting();
+    vi.mocked(ctx.client.playback.save).mockClear();
+
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(ctx.client.playback.save).toHaveBeenCalledWith('it1', 10_000, 100_000);
+  });
+
+  it('is saved when the TV pauses by itself', async () => {
+    const ctx = await casting();
+
+    ctx.set({ media: mediaStatus({ positionSec: 20, state: 'paused' }) });
+
+    expect(ctx.client.playback.save).toHaveBeenLastCalledWith('it1', 20_000, 100_000);
+  });
+
+  it('is saved at the end once the title finished', async () => {
+    const ctx = await casting();
+
+    ctx.set({ media: mediaStatus({ state: 'idle', idleReason: 'finished' }) });
+
+    expect(ctx.client.playback.save).toHaveBeenLastCalledWith('it1', 100_000, 100_000);
+    expect(ctx.session.receivers()[0]?.nowPlaying).toBeUndefined();
+  });
+
+  it('is saved where it was when the session ends', async () => {
+    const ctx = await casting();
+    ctx.set({ media: mediaStatus({ positionSec: 33, state: 'paused' }) });
+
+    ctx.set({ connected: null, media: null });
+
+    expect(ctx.client.playback.save).toHaveBeenLastCalledWith('it1', 33_000, 100_000);
+    expect(ctx.session.receivers()).toEqual([expect.objectContaining({ name: 'cast.googleCast' })]);
+  });
+
+  it('is saved when another sender puts something else on the TV', async () => {
+    const ctx = await casting();
+    ctx.set({ media: mediaStatus({ positionSec: 44, state: 'paused' }) });
+
+    ctx.set({ media: mediaStatus({ itemId: null, state: 'playing' }) });
+
+    expect(ctx.client.playback.save).toHaveBeenLastCalledWith('it1', 44_000, 100_000);
+    expect(ctx.session.receivers()[0]?.nowPlaying).toBeUndefined();
+  });
+});

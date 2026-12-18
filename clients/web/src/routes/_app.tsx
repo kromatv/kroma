@@ -1,6 +1,7 @@
 import { CastProvider } from '@kromatv/ui';
 import { Box, useSidebar } from '@kromatv/ui/kit';
 import { createFileRoute, Outlet } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
 import { CatalogModalHosts } from '#web/features/catalog/modal-hosts.component';
 import { AppSidebar, MobileTopbar } from '#web/app/sidebar.component';
 import { useNotificationStream } from '#web/features/notifications/use-notifications';
@@ -11,6 +12,7 @@ import { deviceInfo } from '@kromatv/core';
 import { useRequireAuth } from '#web/shared/lib/navigation/require-auth.hook';
 import { useKidsRoutes } from '#web/shared/lib/navigation/use-kids-routes.hook';
 import { tvReach } from '#web/shared/lib/cast/tv-reach';
+import { useWebGoogleCast } from '#web/shared/lib/cast/google-cast/use-web-google-cast.hook';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { CastPicker } from '#web/shared/ui/cast/cast-picker.component';
 import { DirectOffer } from '#web/shared/ui/connection/direct-offer.component';
@@ -40,8 +42,23 @@ function AppCastBar() {
   return <CastBar inset={width} />;
 }
 
-function AppLayout() {
+function AppCast({ children }: Readonly<{ children: ReactNode }>) {
   const webRuntime = useWebRuntime();
+  const googleCast = useWebGoogleCast();
+  return (
+    <CastProvider
+      client={webRuntime.client}
+      enabled
+      deviceName={BROWSER_LABEL}
+      reach={tvReach}
+      googleCast={googleCast}
+    >
+      {children}
+    </CastProvider>
+  );
+}
+
+function AppLayout() {
   const { ready, authed } = useRequireAuth();
   useKidsRoutes();
   useNotificationStream();
@@ -49,7 +66,7 @@ function AppLayout() {
     return null;
   }
   return (
-    <CastProvider client={webRuntime.client} enabled deviceName={BROWSER_LABEL} reach={tvReach}>
+    <AppCast>
       <AppSidebar>
         <MobileTopbar />
         <Outlet />
@@ -61,6 +78,6 @@ function AppLayout() {
       <Box z={CAST_PICKER_Z}>
         <CastPicker />
       </Box>
-    </CastProvider>
+    </AppCast>
   );
 }

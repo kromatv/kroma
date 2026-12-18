@@ -15,10 +15,20 @@ import {
   grantRefusal,
 } from '@kromatv/core';
 import { type CastRowState, castRowDetail, castRowState, useCast } from '@kromatv/ui';
-import { Badge, Box, radius as cornerRadius, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import {
+  Badge,
+  Box,
+  radius as cornerRadius,
+  Icon,
+  type IconName,
+  styles,
+  Text,
+  useStyles,
+} from '@kromatv/ui/kit';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 
 import { Animated, Pressable } from 'react-native';
+import { receiverIcon, receiverOwner } from '#mobile/components/cast/receiver-face';
 import { SheetTitle } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { useClient } from '#mobile/lib/session';
@@ -131,7 +141,7 @@ export function CastDeviceList({ onPick, offerLocal = true }: Readonly<CastDevic
       {receivers.map((r) => (
         <DeviceRow
           key={r.id}
-          icon="device-tv"
+          icon={receiverIcon(r)}
           name={r.name}
           detail={detailOf(r, castRowState(r, cast), t)}
           selected={active?.id === r.id}
@@ -233,7 +243,7 @@ function detailOfPairable(state: PairingState | null, t: ReturnType<typeof useT>
 
 function detailOf(r: CastReceiver, state: CastRowState, t: ReturnType<typeof useT>): string {
   const detail = castRowDetail(r, state, t);
-  return detail.idle ? `${r.username} · ${detail.text}` : detail.text;
+  return detail.idle ? `${receiverOwner(r, t)} · ${detail.text}` : detail.text;
 }
 
 function DeviceRow({
@@ -244,7 +254,7 @@ function DeviceRow({
   trailing,
   onPress,
 }: Readonly<{
-  icon: 'device-tv' | 'device-mobile';
+  icon: IconName;
   name: string;
   detail: string;
   selected: boolean;
