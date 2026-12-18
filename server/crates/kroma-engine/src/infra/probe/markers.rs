@@ -55,28 +55,29 @@ pub fn credits_from_last_chapter(chapters: &[Chapter], duration_ms: u64) -> Opti
         .then_some((last.start_ms, duration_ms))
 }
 
+const RECAP: &[&str] = &["recap", "previously", "précédemment", "résumé"];
+const INTRO: &[&str] = &[
+    "intro",
+    "opening",
+    "main title",
+    "title sequence",
+    "générique d'ouverture",
+    "générique début",
+];
+const CREDITS: &[&str] = &[
+    "credit",
+    "ending",
+    "end title",
+    "outro",
+    "closing",
+    "générique de fin",
+    "générique fin",
+];
+
 // Intro is checked first so "opening credits" counts as the opening, not the
 // end credits.
 fn classify(title: &str) -> Option<MarkerKind> {
     let t = title.trim().to_lowercase();
-    const RECAP: &[&str] = &["recap", "previously", "précédemment", "résumé"];
-    const INTRO: &[&str] = &[
-        "intro",
-        "opening",
-        "main title",
-        "title sequence",
-        "générique d'ouverture",
-        "générique début",
-    ];
-    const CREDITS: &[&str] = &[
-        "credit",
-        "ending",
-        "end title",
-        "outro",
-        "closing",
-        "générique de fin",
-        "générique fin",
-    ];
     if RECAP.iter().any(|k| t.contains(k)) {
         return None;
     }
