@@ -182,7 +182,7 @@ function IconButton({
   const theme = useTheme();
   const frost = useFrostCoat(metrics(box$, corner ?? theme.radius.pill), {
     on: active || variant === 'glass' || variant === 'scrim' || variant === 'danger',
-    floats: variant === 'glass' || variant === 'scrim',
+    floats: FLOATING.has(variant),
   });
   // Memoised, not inlined: <Focusable> keys its own style memo on this value,
   // and a fresh array per render re-runs the box/face split on every frame of
@@ -218,6 +218,8 @@ function IconButton({
 
 /** One object per (diameter, radius) pair, shared by identity across every icon
  *  button asking for the same box. */
+const FLOATING: ReadonlySet<IconButtonVariant> = new Set(['glass', 'scrim']);
+
 const boxes = new Map<string, ViewStyle>();
 
 function metrics(size: number, radius?: Radius): ViewStyle {

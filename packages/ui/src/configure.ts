@@ -113,6 +113,18 @@ export function configureKit<P extends FrostBackdropProps = FrostBackdropProps>(
   return Object.freeze({ ...config });
 }
 
+type Backdrops = Pick<ReturnType<typeof useKitSettings>, 'frost' | 'glass'>;
+
+function backdropsOf<P extends FrostBackdropProps>(
+  config: Readonly<KitConfig<P>>,
+  parent: Backdrops,
+): Backdrops {
+  return {
+    frost: (config.frost ?? parent.frost) as ComponentType<FrostBackdropProps> | null,
+    glass: config.glass ?? parent.glass,
+  };
+}
+
 const EMPTY = Object.freeze({});
 /** Supplies root defaults; nested providers inherit unspecified capabilities. */
 export function KitProvider<P extends FrostBackdropProps = FrostBackdropProps>({
@@ -155,8 +167,7 @@ export function KitProvider<P extends FrostBackdropProps = FrostBackdropProps>({
       frostLayerOnly: config.frostLayerOnly ?? preset?.frostLayerOnly ?? parent.frostLayerOnly,
       veilBitmap: config.veilBitmap ?? preset?.veilBitmap ?? parent.veilBitmap,
       image: config.image ?? parent.image,
-      frost: (config.frost ?? parent.frost) as ComponentType<FrostBackdropProps> | null,
-      glass: config.glass ?? parent.glass,
+      ...backdropsOf(config, parent),
       frostHost: parent.frostHost ?? frostHost,
     };
   }, [parent, config, scrollLock, menuKeys, frostHost]);
