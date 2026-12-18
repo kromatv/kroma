@@ -1090,7 +1090,6 @@
         "packages/tv/src/shared/health/health-monitor.ts",
         "packages/tv/src/shared/health/use-server-health.hook.ts",
         "packages/tv/src/shared/health/use-servers-health.hook.ts",
-        "packages/tv/src/shared/launcher/cards.ts",
         "packages/tv/src/shared/navigation/router.tsx",
         "packages/tv/src/shared/playback/player-dock.tsx",
         "packages/tv/src/shared/preview/deeplink.ts",

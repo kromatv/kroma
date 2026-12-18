@@ -1,0 +1,7 @@
+{
+  "widgets.continueDescription": "映画やエピソードを前回の続きから再生できます。",
+  "widgets.continueName": "続きを見る",
+  "widgets.continueEmpty": "続きを見る作品はありません",
+  "widgets.continueEmptyHint": "見始めた作品がここに表示されます。",
+  "widgets.timeLeft": "残り{time}"
+}

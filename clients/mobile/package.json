@@ -38,6 +38,7 @@
     "@kromatv/media3-ffmpeg": "workspace:*",
     "@kromatv/module-sdk": "workspace:*",
     "@kromatv/ui": "workspace:*",
+    "@kromatv/widgets": "workspace:*",
     "@kromatv/workbench": "workspace:*",
     "@react-native-masked-view/masked-view": "0.3.2",
     "@shopify/flash-list": "^2.3.3",
@@ -81,6 +82,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@kromatv/i18n-tools": "workspace:*",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.0",
     "typescript": "~7.0.2",

@@ -96,7 +96,15 @@
           "color": "#0A0A0C"
         }
       ],
-      "@kromatv/media3-ffmpeg"
+      "@kromatv/media3-ffmpeg",
+      [
+        "@kromatv/widgets/plugin",
+        {
+          "entry": "./widgets.ts",
+          "mark": "./assets/images/splash-icon.png",
+          "platforms": ["android"]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

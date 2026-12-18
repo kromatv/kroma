@@ -447,6 +447,12 @@
       }
     },
     {
+      "files": ["packages/widgets/plugin/**"],
+      "rules": {
+        "sonarjs/no-os-command-from-path": "off"
+      }
+    },
+    {
       "files": ["packages/workbench/src/discovery/demos.ts"],
       "rules": {
         "sonarjs/todo-tag": "off"

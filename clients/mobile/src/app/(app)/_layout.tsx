@@ -8,6 +8,7 @@ import { useKeptReadsReady } from '#mobile/lib/offline/offline';
 import { lockUpright, useUprightOrientation } from '#mobile/lib/orientation';
 import { useSession } from '#mobile/lib/session';
 import { useKidsRoutes } from '#mobile/lib/use-kids-routes.hook';
+import { WidgetsPublisher } from '#mobile/lib/widgets';
 
 const PLAYER_SCREEN = {
   dangerouslySingular: true,
@@ -44,6 +45,7 @@ export default function AppLayout() {
   return (
     <CompatGate>
       <AppModuleHost>
+        <WidgetsPublisher />
         <Stack
           screenOptions={{
             headerShown: false,
