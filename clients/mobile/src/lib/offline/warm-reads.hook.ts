@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useDownloads } from '#mobile/lib/downloads';
 import { useKeptReadsReady, useServerReachable } from './offline';
+import { artVault, phoneArt } from './phone-art';
+import { warmArt } from './warm-art';
 import { warmReads } from './warm-reads';
 
 function useOnScreen(): boolean {
@@ -18,7 +20,7 @@ function useOnScreen(): boolean {
 
 /** Readies the phone for its server going out of reach: each time the app
  *  comes to the screen with the server answering, fetches what `warmReads`
- *  names, around the shows downloaded on this phone. */
+ *  names, around the shows downloaded on this phone, then the grids' posters. */
 export function useWarmReads(client: Kroma | null): void {
   const queryClient = useQueryClient();
   const reachable = useServerReachable();
@@ -33,7 +35,9 @@ export function useWarmReads(client: Kroma | null): void {
 
   useEffect(() => {
     if (client && reachable && ready && onScreen) {
-      void warmReads({ client, queryClient, downloadedShows: downloadedShows.current });
+      void warmReads({ client, queryClient, downloadedShows: downloadedShows.current }).then(() =>
+        warmArt({ client, queryClient, vault: artVault }, phoneArt),
+      );
     }
   }, [client, queryClient, reachable, ready, onScreen]);
 }
