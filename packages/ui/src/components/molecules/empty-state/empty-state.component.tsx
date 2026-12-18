@@ -35,7 +35,8 @@ interface RootProps {
    *  page read across a room. */
   size?: EmptyStateSize;
   /** `fill` makes the state THE page: it takes the whole region it was given
-   *  and centres in it, instead of hanging below whatever came before. */
+   *  and sits at its optical centre, two fifths of the free height above it and
+   *  three below, instead of hanging below whatever came before. */
   layout?: EmptyStateLayout;
   /** The mark, as a glyph the kit can size, drawn above the column. Media it
    *  cannot size goes through <EmptyState.Media> instead. */
@@ -47,14 +48,23 @@ interface RootProps {
 
 function Root({ size = 'md', layout = 'inline', icon, children }: Readonly<RootProps>) {
   const shape = SHAPE[size];
-  const frame = frameOf(shape, layout);
+  const fill = layout === 'fill';
+  const column = (
+    <Box center gap={shape.gap} py={fill ? undefined : shape.inlinePad}>
+      {icon ? <Media name={icon} /> : null}
+      {children}
+    </Box>
+  );
+  return <Context value={size}>{fill ? <Fill>{column}</Fill> : column}</Context>;
+}
+
+function Fill({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <Context value={size}>
-      <Box center gap={shape.gap} flex={frame.flex} py={frame.py} px={frame.px}>
-        {icon ? <Media name={icon} /> : null}
-        {children}
-      </Box>
-    </Context>
+    <Box flex py={64} px={24}>
+      <Box flex={2} />
+      {children}
+      <Box flex={3} />
+    </Box>
   );
 }
 
@@ -122,15 +132,6 @@ function Actions({ children }: Readonly<{ children: ReactNode }>) {
 function centred(children: ReactNode): ReactNode {
   return typeof children === 'string' ? withoutWidow(children) : children;
 }
-
-function frameOf(shape: Shape, layout: EmptyStateLayout) {
-  if (layout === 'fill') {
-    return FILL;
-  }
-  return { flex: undefined, py: shape.inlinePad, px: undefined } as const;
-}
-
-const FILL = { flex: 1, py: 64, px: 24 } as const;
 
 const sDefinition = styles({
   centred: { textAlign: 'center' },

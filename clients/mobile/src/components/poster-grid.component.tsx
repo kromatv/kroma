@@ -133,6 +133,7 @@ export function PosterGrid({
         </Box>
       )}
       contentContainerStyle={{
+        flexGrow: 1,
         paddingStart: pad.left - POSTER_GAP / 2,
         paddingEnd: pad.right - POSTER_GAP / 2,
         paddingBottom: TAB_BAR_CLEARANCE,
