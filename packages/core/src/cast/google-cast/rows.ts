@@ -9,9 +9,9 @@ import { audioChoices, subtitleChoices } from './tracks';
 
 const GOOGLE_CAST_PLATFORM = 'googlecast';
 
-const CHOOSER_ID = DeviceId.parse('googlecast.browser');
 const PREFIX = 'googlecast.';
 const DEVICE_ID_MAX = 64;
+const CHOOSER = `${PREFIX}browser`;
 
 /** Whether a cast row is a Google Cast device rather than a KROMA TV. */
 export function isGoogleCastReceiver(receiver: { platform?: string }): boolean {
@@ -36,7 +36,7 @@ export function connectedRowId(snapshot: GoogleCastSnapshot): DeviceId | null {
   if (!connected) {
     return null;
   }
-  return snapshot.devices.length > 0 ? googleCastRowId(connected) : CHOOSER_ID;
+  return snapshot.devices.length > 0 ? googleCastRowId(connected) : DeviceId.parse(CHOOSER);
 }
 
 /** The device behind a row, or undefined for the chooser row, which asks the
@@ -100,7 +100,7 @@ function named(name: string | undefined, t: Translate): string {
 
 function listed(snapshot: GoogleCastSnapshot, t: Translate): CastReceiver[] {
   if (snapshot.devices.length === 0) {
-    return [row(CHOOSER_ID, named(snapshot.connected?.name, t))];
+    return [row(DeviceId.parse(CHOOSER), named(snapshot.connected?.name, t))];
   }
   const connected = snapshot.connected;
   const known = connected && snapshot.devices.some((device) => device.id === connected.id);
