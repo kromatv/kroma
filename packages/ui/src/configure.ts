@@ -99,6 +99,10 @@ export interface KitConfig<P extends FrostBackdropProps = FrostBackdropProps> {
   theme?: Theme;
   image?: ImageBackend;
   frost?: ComponentType<P>;
+  /** The platform's glass material, for a surface that floats over the
+   *  content rather than sitting in it (a tab bar, a button over artwork).
+   *  Absent, those surfaces wear `frost` like every other. */
+  glass?: ComponentType<FrostBackdropProps>;
 }
 
 /** Prepare immutable root configuration. The mounted provider applies it.
@@ -152,6 +156,7 @@ export function KitProvider<P extends FrostBackdropProps = FrostBackdropProps>({
       veilBitmap: config.veilBitmap ?? preset?.veilBitmap ?? parent.veilBitmap,
       image: config.image ?? parent.image,
       frost: (config.frost ?? parent.frost) as ComponentType<FrostBackdropProps> | null,
+      glass: config.glass ?? parent.glass,
       frostHost: parent.frostHost ?? frostHost,
     };
   }, [parent, config, scrollLock, menuKeys, frostHost]);

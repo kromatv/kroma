@@ -89,6 +89,7 @@ function Button({
   const corner = cornerOf(radius, scope);
   const frost = useFrostCoat([s.root, corner, group.style, style], {
     on: FROSTED.has(variant) || (disabled && !UNFILLED.has(variant)),
+    floats: variant === 'scrim',
   });
   const box = [frost.style, corner, group.style, style];
   return (

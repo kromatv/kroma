@@ -2,6 +2,7 @@ import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { AppPlatformContext } from '@kromatv/app';
 import { lanBeacon } from '@kromatv/lan-beacon';
 import { CastProvider, I18nProvider as KitI18nProvider, useDirectConnection } from '@kromatv/ui';
+import { expoGlass } from '@kromatv/ui/expo-glass';
 import { expoImageBackend } from '@kromatv/ui/expo-image';
 import {
   configureKit,
@@ -53,12 +54,13 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined);
 // phone HAS a keyboard, so tapping a field focuses a real entry and summons the
 // IME rather than the 10-foot caret form, and a phone screen has no room beside
 // a trigger for a popover, so a <Select> and a <Menu> open as sheets over it.
-// The image backend and the blur are inversions - a shell that registers
-// neither gets React Native's own <Image> and a flat wash instead of glass.
+// The image backend, the blur and the glass are inversions - a shell that
+// registers none gets React Native's own <Image> and a flat wash instead.
 const MOBILE_KIT = Object.freeze({
   formFactor: 'phone' as const,
   image: expoImageBackend,
   frost: BlurView,
+  glass: expoGlass,
 });
 
 function KitI18nBridge({ children }: Readonly<{ children: ReactNode }>) {

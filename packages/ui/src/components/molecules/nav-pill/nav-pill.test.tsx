@@ -3,8 +3,13 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { KitProvider } from '#ui/configure';
 import { declared, layout } from '#ui/testing';
 import { NavPill, type NavPillRootProps } from './nav-pill.component';
+
+function PlatformGlass() {
+  return null;
+}
 
 afterEach(cleanup);
 
@@ -151,6 +156,21 @@ describe('NavPill items', () => {
       </NavPill.Root>,
     ).container.firstElementChild as HTMLElement;
     expect(capsuleFill(frosted)).not.toBe(capsuleFill(plain));
+  });
+
+  it('drops the capsule fill and edge where it floats on the platform glass', () => {
+    render(
+      <KitProvider config={{ glass: PlatformGlass }}>
+        <NavPill.Root size="sm">
+          <NavPill.Backdrop />
+          <NavPill.Item icon="home" label="Home" active onPress={vi.fn()} />
+        </NavPill.Root>
+      </KitProvider>,
+    );
+    const capsule = screen.getByRole('tablist');
+
+    expect(capsuleFill(capsule)).toMatch(/transparent|rgba\(0, 0, 0, 0\)/);
+    expect(getComputedStyle(capsule).borderTopColor).toMatch(/transparent|rgba\(0, 0, 0, 0\)/);
   });
 
   it('still renders a disabled item, it just cannot be pressed', () => {

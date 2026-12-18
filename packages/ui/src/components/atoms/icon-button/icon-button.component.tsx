@@ -182,6 +182,7 @@ function IconButton({
   const theme = useTheme();
   const frost = useFrostCoat(metrics(box$, corner ?? theme.radius.pill), {
     on: active || variant === 'glass' || variant === 'scrim' || variant === 'danger',
+    floats: variant === 'glass' || variant === 'scrim',
   });
   // Memoised, not inlined: <Focusable> keys its own style memo on this value,
   // and a fresh array per render re-runs the box/face split on every frame of
