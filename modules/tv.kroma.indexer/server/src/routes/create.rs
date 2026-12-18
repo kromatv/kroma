@@ -8,21 +8,39 @@ use kroma::Host;
 
 use super::indexers::view_of;
 use crate::admin::{definition_store, KIND_BUILTIN};
+
+const KIND_TORZNAB: &str = "torznab";
 use crate::db::{self, IndexerRow};
 use crate::{IndexerView, SaveIndexerBody};
 
 /// `kind: "builtin"` creates a native Cardigann indexer (needs
-/// `definitionId`); any other kind an engine endpoint (needs `name` + `url`).
+/// `definitionId`); `kind: "torznab"` or no kind an endpoint (needs `name` +
+/// `url`); any other kind is an engine a module contributes, kept as that kind.
 #[kroma::post("/indexers", requires = "settings.manage")]
 pub async fn add_indexer(ctx: Ctx, body: SaveIndexerBody) -> Result<IndexerView> {
     let host = Host::from(ctx);
-    let row = match body.kind.as_deref() == Some(KIND_BUILTIN) {
-        true => builtin_row(&host, &body).await?,
-        false => torznab_row(&body)?,
+    let row = match body.kind.as_deref() {
+        Some(KIND_BUILTIN) => builtin_row(&host, &body).await?,
+        Some(kind) if kind != KIND_TORZNAB => engine_row(kind, &body)?,
+        _ => torznab_row(&body)?,
     };
     let view = view_of(&row);
     kroma::blocking(move || Ok(db::insert_indexer(host.store(), &row)?)).await?;
     Ok(view)
+}
+
+fn engine_row(kind: &str, body: &SaveIndexerBody) -> Result<IndexerRow> {
+    let name = trimmed(body.name.as_deref()).ok_or_else(|| Error::bad_request("name is required"))?;
+    Ok(IndexerRow {
+        id: new_indexer_id(&format!("{kind}:{name}")),
+        name,
+        url: String::new(),
+        api_key: String::new(),
+        kind: kind.to_string(),
+        definition_id: None,
+        settings: "{}".to_string(),
+        ..fresh_row(body)
+    })
 }
 
 fn torznab_row(body: &SaveIndexerBody) -> Result<IndexerRow> {
