@@ -18,10 +18,10 @@ import {
 import { useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
 import { goBack, routeParam } from '#mobile/lib/nav';
-import { useServerReachable } from '#mobile/lib/offline/offline';
 import { useClient } from '#mobile/lib/session';
 import { PlayerBody } from '#mobile/player/player-body.component';
 import { PlayerStatusScreen } from '#mobile/player/player-status-screen.component';
+import { useUnreachableBeforeStart } from '#mobile/player/unreachable-before-start.hook';
 import { nativePlaybackFailure, playbackFailureCopy } from '#mobile/player/playback-failure';
 
 export default function PlayerRoute() {
@@ -61,8 +61,6 @@ function PlayerScreen({ id }: Readonly<{ id: ItemId }>) {
   const client = useClient();
   const router = useRouter();
   const focused = useIsFocused();
-  const reachable = useServerReachable();
-  const [openedUnreachable] = useState(!reachable);
   const [lastPosition, setLastPosition] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
   const retryPlayback = (position: number) => {
@@ -81,6 +79,7 @@ function PlayerScreen({ id }: Readonly<{ id: ItemId }>) {
     staleTime: 0,
     retry: 0,
   });
+  const unreachable = useUnreachableBeforeStart({ item, progress });
 
   if (!focused) {
     return null;
@@ -103,7 +102,7 @@ function PlayerScreen({ id }: Readonly<{ id: ItemId }>) {
     );
   }
 
-  if (openedUnreachable && !reachable) {
+  if (unreachable) {
     return (
       <PlayerStatusScreen
         title={t('offline.unkeptTitle')}
