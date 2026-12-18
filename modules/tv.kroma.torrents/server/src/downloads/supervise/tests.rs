@@ -94,6 +94,21 @@ fn a_helper_started_in_the_open_is_on_the_wrong_side_once_the_kill_switch_is_on(
 }
 
 #[test]
+#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+fn a_helper_started_before_a_setting_changed_is_on_the_wrong_side() {
+    let host = host_over("side-outdated", &[]);
+    let manager = restarted(&host);
+    let stub = StubApi::serving(&[]);
+    let engine = engine_over(&stub, RqbitConfig::default());
+    *manager.rqbit.write().unwrap() = Some(engine.clone());
+
+    engine.mark_outdated();
+
+    assert!(manager.helper_on_the_wrong_side(&host));
+    manager.stop_rqbit();
+}
+
+#[test]
 fn a_helper_that_keeps_dying_is_restarted_less_and_less_often() {
     let waits: Vec<u64> = [0, 1, 2, 3, 4, 7, 50]
         .into_iter()

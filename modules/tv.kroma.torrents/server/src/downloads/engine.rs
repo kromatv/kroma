@@ -2,7 +2,7 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Duration;
 
-use kroma::host::HostCtx;
+use kroma::host::{run_blocking, HostCtx};
 
 use kroma::primitives::now_ms;
 
@@ -13,7 +13,7 @@ use crate::{RqbitConfig, RqbitEngine};
 const SLOW_START: Duration = Duration::from_secs(30);
 
 use super::gate::{active_proxy_url, vpn_sealed_expected};
-use super::DownloadManager;
+use super::{utp, DownloadManager};
 
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -84,19 +84,8 @@ impl DownloadManager {
         }
         self.start_deferred.store(false, Ordering::Relaxed);
         let sealed = proxy.is_some();
-        let chosen = ports::chosen(&self.state_dir);
-        let cfg = RqbitConfig {
-            program: self.helper.clone(),
-            session_dir: self.state_dir.join("session"),
-            download_dir: self.downloads_dir(),
-            work_dir: self.state_dir.join("adding"),
-            socks_proxy_url: Some(crate::port::vpn::gateway_placeholder(sealed)),
-            sealed,
-            api_port: chosen.api,
-            listen_port: named_port(host).unwrap_or(chosen.peers),
-            download_bps: super::bps_setting(host, super::DOWN_KBPS_KEY),
-            upload_bps: super::bps_setting(host, super::UP_KBPS_KEY),
-        };
+        let utp = run_blocking(utp::wanted).await.ok().flatten().unwrap_or(false);
+        let cfg = self.engine_config(host, sealed, utp);
         *self.starting_since.lock().unwrap() = Some(now_ms());
         let began = std::time::Instant::now();
         let outcome = RqbitEngine::start(&cfg).await;
@@ -110,7 +99,8 @@ impl DownloadManager {
         }
         match outcome {
             Ok(engine) => {
-                tracing::info!(sealed, api_port = cfg.api_port, "rqbit helper started");
+                let utp = engine.dials_directly();
+                tracing::info!(sealed, utp, api_port = cfg.api_port, "rqbit helper started");
                 *self.rqbit.write().unwrap() = Some(engine);
             }
             Err(e) => {
@@ -118,6 +108,23 @@ impl DownloadManager {
                 ports::rotate(&self.state_dir);
                 tracing::warn!(error = %format!("{e:#}"), "rqbit helper start failed");
             }
+        }
+    }
+
+    fn engine_config(&self, host: &dyn HostCtx, sealed: bool, utp: bool) -> RqbitConfig {
+        let chosen = ports::chosen(&self.state_dir);
+        RqbitConfig {
+            program: self.helper.clone(),
+            session_dir: self.state_dir.join("session"),
+            download_dir: self.downloads_dir(),
+            work_dir: self.state_dir.join("adding"),
+            socks_proxy_url: Some(crate::port::vpn::gateway_placeholder(sealed)),
+            sealed,
+            utp,
+            api_port: chosen.api,
+            listen_port: named_port(host).unwrap_or(chosen.peers),
+            download_bps: super::bps_setting(host, super::DOWN_KBPS_KEY),
+            upload_bps: super::bps_setting(host, super::UP_KBPS_KEY),
         }
     }
 

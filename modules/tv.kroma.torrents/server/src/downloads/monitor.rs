@@ -9,7 +9,7 @@ use crate::db;
 use kroma::host::{run_blocking, Event, HostCtx};
 use serde_json::json;
 
-use super::DownloadManager;
+use super::{utp, DownloadManager};
 
 mod notice;
 mod poll;
@@ -72,6 +72,7 @@ impl DownloadManager {
     fn poll_once(&self, host: &dyn HostCtx, vpn_due: bool, reseed_due: bool) -> bool {
         if vpn_due {
             let _ = self.vpn_check(host);
+            self.follow_the_utp_setting(utp::wanted());
         }
         if reseed_due {
             self.reseed_stalled();

@@ -235,5 +235,7 @@
   "common.saved": "Đã lưu",
   "common.saving": "Đang lưu…",
   "settings.downKbpsWhileWatching": "Giới hạn tải xuống khi đang phát (KiB/s)",
-  "settings.downKbpsWhileWatchingHelp": "Khi có người đang xem, tốc độ tải xuống được giảm về mức này để video phát mượt. Đặt 0 để giữ tốc độ bình thường."
+  "settings.downKbpsWhileWatchingHelp": "Khi có người đang xem, tốc độ tải xuống được giảm về mức này để video phát mượt. Đặt 0 để giữ tốc độ bình thường.",
+  "settings.utp": "Kết nối cả qua uTP",
+  "settings.utpHelp": "Khi không dùng VPN, trình tải cũng kết nối với máy ngang hàng qua uTP, giao thức mà nhiều trình BitTorrent ưu tiên, và kết nối thẳng từ máy chủ này, nên các kết nối đó không còn hiện trong Mạng. Hãy chuyển tiếp cả cổng lắng nghe cho UDP. Khi dùng VPN, uTP luôn tắt."
 }

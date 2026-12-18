@@ -238,5 +238,7 @@
   "common.saved": "Gespeichert",
   "common.saving": "Wird gespeichert…",
   "settings.downKbpsWhileWatching": "Download-Limit während der Wiedergabe (KiB/s)",
-  "settings.downKbpsWhileWatchingHelp": "Solange jemand etwas schaut, werden Downloads auf diese Geschwindigkeit gedrosselt, damit die Wiedergabe flüssig bleibt. Bei 0 behalten sie ihre normale Geschwindigkeit."
+  "settings.downKbpsWhileWatchingHelp": "Solange jemand etwas schaut, werden Downloads auf diese Geschwindigkeit gedrosselt, damit die Wiedergabe flüssig bleibt. Bei 0 behalten sie ihre normale Geschwindigkeit.",
+  "settings.utp": "Auch über uTP verbinden",
+  "settings.utpHelp": "Ohne VPN erreicht die Engine Peers auch über uTP, das viele BitTorrent-Clients bevorzugen, und verbindet sich direkt von diesem Server aus mit ihnen. Diese Verbindungen erscheinen deshalb nicht mehr unter Netzwerk. Leite den Port für eingehende Verbindungen auch für UDP weiter. Hinter einem VPN bleibt uTP aus."
 }

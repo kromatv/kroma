@@ -237,6 +237,8 @@
     "requests.actionFailed": "bf9511f3 3f661a74",
     "requests.seedersN": "124cb1dc a691c844",
     "settings.downKbpsWhileWatching": "452f0711 598f1966",
-    "settings.downKbpsWhileWatchingHelp": "61bab7aa 2f235f1c"
+    "settings.downKbpsWhileWatchingHelp": "61bab7aa 2f235f1c",
+    "settings.utp": "bd8cb274 1fbe9d89 mt",
+    "settings.utpHelp": "2740f222 8adabaad mt"
   }
 }
