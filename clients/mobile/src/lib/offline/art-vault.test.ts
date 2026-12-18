@@ -108,12 +108,10 @@ describe('ArtVault', () => {
   it('tells its subscribers once the index is read', async () => {
     const vault = new ArtVault(fakeDisk().disk);
     const listener = vi.fn();
-    const before = vault.snapshot();
 
     vault.subscribe(listener);
     await vault.open();
 
     expect(listener).toHaveBeenCalledTimes(1);
-    expect(vault.snapshot()).not.toBe(before);
   });
 });

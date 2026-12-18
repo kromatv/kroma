@@ -53,7 +53,6 @@ export class ArtVault {
   private draining: Promise<void> = Promise.resolve();
   private drainTimer: ReturnType<typeof setTimeout> | undefined;
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
-  private version = 0;
 
   constructor(private readonly disk: ArtDisk) {}
 
@@ -89,9 +88,6 @@ export class ArtVault {
     void this.open();
     return () => this.listeners.delete(listener);
   };
-
-  /** Changes each time `subscribe`'s listeners are called. */
-  snapshot = (): number => this.version;
 
   /** Resolves once the copies under way are taken. */
   settled(): Promise<void> {
@@ -160,7 +156,6 @@ export class ArtVault {
   }
 
   private changed(): void {
-    this.version += 1;
     for (const listener of this.listeners) {
       listener();
     }
