@@ -23,7 +23,6 @@ const CREDITS: Rules = Rules {
     min_support: 1,
 };
 const RUNS_TO_END_S: f64 = 10.0;
-const CHAPTER_AGREES_MS: u64 = 10_000;
 const WHOLE_ROLL_MS: u64 = 30_000;
 const RUNS_TO_END_MS: u64 = 10_000;
 const PICTURE_EARLIER_MS: u64 = 10_000;
@@ -127,19 +126,14 @@ fn picture_wins(audio: (u64, u64), picture: (u64, u64), duration_ms: u64) -> boo
 
 /// Chapters and what the episode itself showed together for a marker of
 /// `kind`. A credits chapter is the authored bound and wins. An intro chapter
-/// wins only when it starts near what the audio found; one that does not is a
-/// stray title, and the audio wins.
+/// stands only when the season shares no title sequence with the episode.
 pub fn reconcile(
     kind: MarkerKind,
     chapter: Option<(u64, u64)>,
     found: Option<Decision>,
 ) -> Option<Decision> {
     match (chapter, found) {
-        (Some(c), Some(f))
-            if kind == MarkerKind::Intro && c.0.abs_diff(f.0.0) > CHAPTER_AGREES_MS =>
-        {
-            Some(f)
-        }
+        (_, Some(f)) if kind == MarkerKind::Intro => Some(f),
         (Some(c), _) => Some((c, "chapters")),
         (None, f) => f,
     }
@@ -228,14 +222,14 @@ mod tests {
     }
 
     #[test]
-    fn an_intro_chapter_near_the_audio_bound_is_the_authored_marker() {
+    fn the_shared_title_sequence_beats_an_intro_chapter_cut_at_a_nearby_scene() {
         let got = reconcile(
             MarkerKind::Intro,
-            Some((61_000, 120_000)),
-            heard((58_000, 118_000)),
+            Some((152_000, 231_000)),
+            heard((152_500, 250_300)),
         );
 
-        assert_eq!(got, Some(((61_000, 120_000), "chapters")));
+        assert_eq!(got, Some(((152_500, 250_300), "fingerprint")));
     }
 
     #[test]

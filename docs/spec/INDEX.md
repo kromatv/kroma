@@ -839,7 +839,7 @@
 - **PLAY-71** (SHIPPED) - Chapters show for files that were in the library before KROMA read
 - **PLAY-72** (SHIPPED) - While an episode plays inside its intro, the player offers *Skip intro*.
 - **PLAY-73** (SHIPPED) - The intro is the title sequence an episode shares with the other
-- **PLAY-74** (SHIPPED) - A chapter the file names as the intro or the opening is the intro when
+- **PLAY-74** (SHIPPED) - A chapter the file names as the intro or the opening is the intro only
 - **PLAY-75** (SHIPPED) - A recap is never the intro. A chapter named *Recap*, *Previously on*,
 - **PLAY-76** (SHIPPED) - A title sequence cut to a different length in some episodes, or with
 - **PLAY-77** (SHIPPED) - The intro is looked for in the first third of an episode, up to fifteen

@@ -182,9 +182,9 @@ appears, so OK skips.
 **PLAY-73** (SHIPPED) - The intro is the title sequence an episode shares with the other
 episodes of its season, at whatever point its cold open places it.
 
-**PLAY-74** (SHIPPED) - A chapter the file names as the intro or the opening is the intro when
-it starts within ten seconds of that shared sequence. One that starts elsewhere gives way to
-the shared sequence.
+**PLAY-74** (SHIPPED) - A chapter the file names as the intro or the opening is the intro only
+when the episode shares no title sequence with its season. Where it does, the shared sequence
+sets where the intro starts and ends, since a chapter is often cut a scene early or late.
 
 **PLAY-75** (SHIPPED) - A recap is never the intro. A chapter named *Recap*, *Previously on*,
 *Précédemment* or *Résumé* is not offered as one.
