@@ -50,6 +50,7 @@ export const Metadata = z.object({
   countries: z.array(z.string()).nullish(),
   originalLanguage: z.string().nullish(),
   runtime: z.number().nullish(),
+  tags: z.array(z.string()).nullish(),
   tmdbUrl: z.string(),
 });
 export type Metadata = z.infer<typeof Metadata>;

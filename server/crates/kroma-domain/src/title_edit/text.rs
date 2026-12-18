@@ -11,6 +11,14 @@ pub(super) fn listed(names: Option<Vec<String>>) -> Option<Vec<String>> {
     (!names.is_empty()).then_some(names)
 }
 
+pub(super) fn distinct(names: Vec<String>) -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    names
+        .into_iter()
+        .filter(|name| seen.insert(name.to_lowercase()))
+        .collect()
+}
+
 pub(super) fn clip_list(
     names: Option<Vec<String>>,
     count: usize,

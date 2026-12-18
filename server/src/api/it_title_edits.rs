@@ -27,6 +27,7 @@ fn heat() -> Value {
         "countries": ["US", " "],
         "originalLanguage": " en ",
         "runtime": 170,
+        "tags": [" Christmas ", "christmas", "Seen at Cannes"],
     })
 }
 
@@ -87,6 +88,8 @@ async fn what_an_admin_writes_about_a_film_is_what_its_page_shows_after_a_refres
     assert_eq!(shown["metadata"]["countries"], json!(["US"]));
     assert_eq!(shown["metadata"]["originalLanguage"], json!("en"));
     assert_eq!(shown["metadata"]["runtime"], json!(170));
+    assert_eq!(kept["tags"], json!(["Christmas", "Seen at Cannes"]));
+    assert_eq!(shown["metadata"]["tags"], json!(["Christmas", "Seen at Cannes"]));
 }
 
 #[tokio::test]
@@ -100,6 +103,7 @@ async fn an_edit_that_does_not_fit_a_title_is_refused() {
     let crowded = json!({ "cast": vec![json!({ "name": "Al Pacino" }); 51] });
     let unspoken = json!({ "originalLanguage": "Japanese" });
     let endless = json!({ "runtime": 1441 });
+    let tagged = json!({ "tags": (0..51).map(|n| format!("t{n}")).collect::<Vec<_>>() });
 
     let (status, body) = edit(&t, &uri, &t.token, long).await;
     let (undated, _) = edit(&t, &uri, &t.token, no_day).await;
@@ -107,6 +111,7 @@ async fn an_edit_that_does_not_fit_a_title_is_refused() {
     let (overcast, _) = edit(&t, &uri, &t.token, crowded).await;
     let (wordy, _) = edit(&t, &uri, &t.token, unspoken).await;
     let (long_run, _) = edit(&t, &uri, &t.token, endless).await;
+    let (overtagged, _) = edit(&t, &uri, &t.token, tagged).await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body["code"], json!("error.titleEditTooLong"));
@@ -116,6 +121,7 @@ async fn an_edit_that_does_not_fit_a_title_is_refused() {
     assert_eq!(overcast, StatusCode::BAD_REQUEST);
     assert_eq!(wordy, StatusCode::BAD_REQUEST);
     assert_eq!(long_run, StatusCode::BAD_REQUEST);
+    assert_eq!(overtagged, StatusCode::BAD_REQUEST);
 }
 
 #[tokio::test]

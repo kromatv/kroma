@@ -63,6 +63,7 @@ export interface TitleView {
   cast: CastMember[];
   studios: string[];
   countries: readonly string[];
+  tags: readonly string[];
   originalLanguage: string | null;
   themeUrl: string | null;
   video: VideoTrack | null;
@@ -91,6 +92,7 @@ export type TitleInput =
 /** The "more like this" tiles for a movie, from its neighbours' cards. */
 const originalTitleOf = (meta: Metadata | null | undefined) => meta?.originalTitle ?? null;
 const studiosOf = (meta: Metadata | null | undefined) => meta?.studios ?? [];
+const tagsOf = (meta: Metadata | null | undefined) => meta?.tags ?? [];
 const originOf = (meta: Metadata | null | undefined) => ({
   countries: meta?.countries ?? [],
   originalLanguage: meta?.originalLanguage ?? null,
@@ -145,6 +147,7 @@ export function buildTitleView(
       directors: directorsOf(meta?.crew),
       cast: meta?.cast ?? [],
       studios: studiosOf(meta),
+      tags: tagsOf(meta),
       ...originOf(meta),
       themeUrl: null,
       video: item.video,
@@ -191,6 +194,7 @@ export function buildTitleView(
       directors: directorsOf(meta?.crew),
       cast: meta?.cast ?? [],
       studios: studiosOf(meta),
+      tags: tagsOf(meta),
       ...originOf(meta),
       themeUrl: c.media.artwork.themeFor(show),
       video: show.video,
@@ -233,6 +237,7 @@ export function buildTitleView(
     cast: d.cast,
     studios: d.studios,
     countries: [],
+    tags: [],
     originalLanguage: null,
     themeUrl: null,
     video: null,

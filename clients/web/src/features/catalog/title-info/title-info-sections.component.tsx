@@ -12,6 +12,7 @@ import {
   DirectorsField,
   GenresField,
   StudiosField,
+  TagsField,
 } from '#web/features/catalog/title-info/title-names-field.component';
 
 const COLUMN_MIN = 240;
@@ -75,6 +76,7 @@ function NameBands({ info }: Readonly<{ info: ReadyInfo }>) {
     <>
       <Band title={t('titleInfo.sectionGenres')}>
         <GenresField info={info} />
+        <TagsField info={info} />
         <StudiosField info={info} />
       </Band>
       <Band title={t('titleInfo.sectionPeople')}>
@@ -87,7 +89,7 @@ function NameBands({ info }: Readonly<{ info: ReadyInfo }>) {
 
 /** The fields of a film or a show, in bands: its titles, its release with how
  * long it runs and where and in which language it was made, how it is
- * described, its genres and studios, and the people who made it. */
+ * described, its genres, tags and studios, and the people who made it. */
 export function TitleSections({ info }: Readonly<{ info: ReadyInfo }>) {
   return (
     <Box gap={36}>

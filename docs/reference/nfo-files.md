@@ -3,15 +3,18 @@
 The file names and the tags other media servers read from an `.nfo` file, which
 KROMA follows so a library moved from one of them keeps its text and its
 matches ([`docs/spec/library/README.md`](../spec/library/README.md), LIB-84,
-LIB-85, LIB-89, LIB-92, LIB-102 and LIB-103).
-Read 2026-11-24, a season's file 2026-12-15.
+LIB-85, LIB-89, LIB-92, LIB-102, LIB-103 and LIB-104).
+Read 2026-11-24, a season's file 2026-12-15, `<tag>` 2026-12-18.
 
 ## Sources
 
 - **K**: Kodi, [NFO files/Movies](https://kodi.wiki/view/NFO_files/Movies),
   [NFO files/TV shows](https://kodi.wiki/view/NFO_files/TV_shows),
   [NFO files/Episodes](https://kodi.wiki/view/NFO_files/Episodes) and
-  [NFO files/Combination](https://kodi.wiki/view/NFO_files/Combination).
+  [NFO files/Combination](https://kodi.wiki/view/NFO_files/Combination), and
+  for `<tag>` its source,
+  [`VideoInfoTag.cpp`](https://github.com/xbmc/xbmc/blob/master/xbmc/video/VideoInfoTag.cpp),
+  which splits each list tag at the item separator of `AdvancedSettings.cpp`.
 - **J**: Jellyfin, [Local .nfo metadata](https://jellyfin.org/docs/general/server/metadata/nfo).
   Local metadata always comes before a remote provider such as TMDb.
 - **P**: Plex, [Using NFO metadata files with Plex](https://support.plex.tv/articles/using-nfo-metadata-files-with-plex/).
@@ -49,6 +52,7 @@ An XML document saved as UTF-8 (K, P). Its root is `<movie>` for a film and
 | `<country>` | One country a tag, repeated for each, that made the title. J also splits a tag at `/` | K, J | read, each tag split at `/`; a country's name or its ISO 3166 code; replaces the provider's countries (LIB-102) |
 | `<originallanguage>` | The language the title was made in, as a language tag such as `ja` | K | read; replaces the provider's original language (LIB-102). A tag KROMA does not know is not read |
 | `<runtime>` | How long the title runs, in minutes. J reads the number before a space | K, J | read: the digits it starts with, up to 1440. A film shows it in place of its file's length, a show as the length of one episode (LIB-102) |
+| `<tag>` | One tag a tag, repeated for each: a word the title is filed under. J: "multiple tags allowed". K also splits a tag at its item separator, ` / ` unless set otherwise | K, J | read, one tag a tag as J reads it, each once whatever its case, up to 50; the title's only tags, since the provider gives none (LIB-104) |
 | `<mpaa>` | The age rating. K: "Country specific mpaa rating system". P: "Content rating (e.g. PG-13, R)". None of the three says how to write the country | K, J, P | read; replaces the provider's rating, and profiles with an age limit go by it. A label after its country and `-`, `:`, `/` or a space (`FR-12`, `de/16`) is that country's. A label alone, after an optional `Rated ` (`PG-13`, `Rated R`), is every country's whose system has it. A label no system has, or one that means no rating, such as `NR`, is not read |
 | `<actor>` | One actor a tag, repeated for each, holding `<name>`, `<role>`, `<order>` and `<thumb>`. K: "The <order> tag determines where in the list the actor will appear", 0 first | K, J, P | read: `<name>` and `<role>`, in the order `<order>` gives, then the actors with none in the order of the file; replaces the provider's cast, and a name the provider also gave keeps their picture and page; any other name gets the picture and page of the best known person TMDB has under it (LIB-99). `<thumb>` is not read |
 | `<uniqueid type="tmdb">` | The title's TMDB id. A file may hold one `<uniqueid>` for each provider, `type` naming it | K, J, P | read, whatever the case of `type`; the title is matched to that id |

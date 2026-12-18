@@ -6,13 +6,15 @@
 //!
 //! - `GET` → `{ title, originalTitle, sortTitle, tagline, overview, year,
 //!   released, genres, directors, contentRating, cast, studios, countries,
-//!   originalLanguage, runtime }`, each null where the title follows the
+//!   originalLanguage, runtime, tags }`, each null where the title follows the
 //!   provider. `released` is a day, `yyyy-mm-dd`; `contentRating` is an age
 //!   rating, with its country or not ("FR-12", "12", "Rated PG-13"); `cast` is
 //!   `[{ name, role }]`, in credit order; `countries` are ISO 3166 codes or
-//!   names; `originalLanguage` is a language tag ("ja"); `runtime` is minutes.
+//!   names; `originalLanguage` is a language tag ("ja"); `runtime` is minutes;
+//!   `tags` are free words (LIB-104).
 //! - `PUT` with the same body → the edit as kept: trimmed, with each empty
-//!   field handed back to the provider and the year taken from `released`.
+//!   field handed back to the provider, each tag once and the year taken from
+//!   `released`.
 //!   400 when a field is longer than a title holds, the year or the runtime is
 //!   out of range, `released` is no day, `originalLanguage` is no language tag
 //!   or no country's system has `contentRating`.

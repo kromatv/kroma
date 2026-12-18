@@ -48,13 +48,35 @@ export function useStudioSearch(query: string) {
   };
 }
 
-/** Every genre the library's films and series carry, the most used first. */
-export function useLibraryGenres(): readonly string[] {
+type Carried = Readonly<{ metadata?: Readonly<{ tags?: readonly string[] | null }> | null }>;
+
+function useLibraryTitles() {
   const runtime = useWebRuntime();
   const movies = useQuery(runtime.queries.catalogQueries.moviesView()).data;
   const shows = useQuery(runtime.queries.catalogQueries.showsView()).data;
-  return useMemo(
-    () => collectGenres([...(movies ?? []), ...(shows ?? [])]).map((genre) => genre.name),
-    [movies, shows],
-  );
+  return useMemo(() => [...(movies ?? []), ...(shows ?? [])], [movies, shows]);
+}
+
+function tagsByUse(titles: readonly Carried[]): string[] {
+  const counts = new Map<string, Readonly<{ name: string; count: number }>>();
+  for (const name of titles.flatMap((title) => title.metadata?.tags ?? [])) {
+    const seen = counts.get(name.toLowerCase());
+    counts.set(name.toLowerCase(), { name: seen?.name ?? name, count: (seen?.count ?? 0) + 1 });
+  }
+  return [...counts.values()]
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+    .map((tag) => tag.name);
+}
+
+/** Every genre the library's films and series carry, the most used first. */
+export function useLibraryGenres(): readonly string[] {
+  const titles = useLibraryTitles();
+  return useMemo(() => collectGenres(titles).map((genre) => genre.name), [titles]);
+}
+
+/** Every tag the library's films and series carry, the most used first, each
+ * once whatever its case. */
+export function useLibraryTags(): readonly string[] {
+  const titles = useLibraryTitles();
+  return useMemo(() => tagsByUse(titles), [titles]);
 }

@@ -1,6 +1,7 @@
 use std::io::Write;
 
 use super::*;
+use crate::model::title_edit::TAGS_MAX;
 
 mod season;
 
@@ -83,6 +84,33 @@ fn a_file_gives_the_countries_the_language_and_the_minutes_it_was_made_in() {
     );
     assert_eq!(edit.original_language.as_deref(), Some("fr"));
     assert_eq!(edit.runtime, Some(105));
+}
+
+#[test]
+fn a_file_gives_each_tag_it_lists_once_in_its_order() {
+    let text = "<tvshow><title>Twin Peaks</title>\
+        <tag> Cult </tag><tag>Seen with Léa</tag><tag> </tag><tag>cult</tag></tvshow>";
+
+    let edit = parsed(text, TVSHOW).edit;
+
+    assert_eq!(edit.tags, Some(vec!["Cult".into(), "Seen with Léa".into()]));
+}
+
+#[test]
+fn a_file_without_tags_leaves_them_to_what_is_written_by_hand() {
+    let edit = parsed(HEAT, MOVIE).edit;
+
+    assert_eq!(edit.tags, None);
+}
+
+#[test]
+fn the_tags_past_what_a_title_holds_are_left_out() {
+    let tags: String = (0..TAGS_MAX + 5).map(|n| format!("<tag>t{n}</tag>")).collect();
+    let text = format!("<movie><title>Heat</title>{tags}</movie>");
+
+    let edit = parsed(&text, MOVIE).edit;
+
+    assert_eq!(edit.tags.map(|tags| tags.len()), Some(TAGS_MAX));
 }
 
 #[test]

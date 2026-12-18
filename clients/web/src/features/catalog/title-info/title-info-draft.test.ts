@@ -13,6 +13,7 @@ const NOTHING = {
   directors: null,
   studios: null,
   countries: null,
+  tags: null,
   originalLanguage: null,
   runtime: null,
   contentRating: null,
@@ -31,12 +32,13 @@ it('shows nothing in the form for a title that follows the provider', () => {
     directors: null,
     studios: null,
     countries: null,
+    tags: null,
     originalLanguage: '',
     contentRating: '',
   });
 });
 
-it('holds the genres, the directors, the studios and the countries as names, and sends them back', () => {
+it('holds the genres, the directors, the studios, the countries and the tags as names, and sends them back', () => {
   const edit = {
     title: 'Heat',
     originalTitle: 'Heat',
@@ -49,6 +51,7 @@ it('holds the genres, the directors, the studios and the countries as names, and
     directors: ['Michael Mann', 'Jane Doe'],
     studios: ['Forward Pass', 'Regency Enterprises'],
     countries: ['US', 'France'],
+    tags: ['Christmas'],
     originalLanguage: 'en',
     runtime: 170,
     contentRating: 'FR-12',
@@ -68,6 +71,7 @@ it('holds the genres, the directors, the studios and the countries as names, and
     directors: ['Michael Mann', 'Jane Doe'],
     studios: ['Forward Pass', 'Regency Enterprises'],
     countries: ['US', 'France'],
+    tags: ['Christmas'],
     originalLanguage: 'en',
     contentRating: 'FR-12',
   });
@@ -96,6 +100,7 @@ it('hands every field left blank back to the provider', () => {
     directors: [],
     studios: null,
     countries: [' '],
+    tags: [],
     originalLanguage: ' ',
     contentRating: ' ',
   };
@@ -116,6 +121,7 @@ it('keeps each field trimmed', () => {
     directors: [' Michael Mann '],
     studios: [' A24 ', ' '],
     countries: [' FR '],
+    tags: [' Christmas ', ''],
     originalLanguage: ' fr ',
     contentRating: ' 12 ',
   };
@@ -132,6 +138,7 @@ it('keeps each field trimmed', () => {
     directors: ['Michael Mann'],
     studios: ['A24'],
     countries: ['FR'],
+    tags: ['Christmas'],
     originalLanguage: 'fr',
     runtime: null,
     contentRating: '12',

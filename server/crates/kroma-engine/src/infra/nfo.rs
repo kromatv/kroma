@@ -1,9 +1,9 @@
 //! The `.nfo` file Kodi, Jellyfin and Plex keep beside a title's files, read
 //! for its name, original title, sort title, tagline, summary, release date,
 //! year, genres, directors, age rating, cast, studios, countries, original
-//! language and runtime, and the TMDB, IMDb and TheTVDB ids it names, the one
-//! beside an episode's file, read for its name, summary and air date, and the
-//! `season.nfo` in a season's folder, read for its name and summary
+//! language, runtime and tags, and the TMDB, IMDb and TheTVDB ids it names,
+//! the one beside an episode's file, read for its name, summary and air date,
+//! and the `season.nfo` in a season's folder, read for its name and summary
 //! (`docs/reference/nfo-files.md`).
 
 use std::fs::File;
@@ -125,6 +125,7 @@ fn title_edit(el: Node<'_, '_>) -> TitleEdit {
         countries: Some(countries(el)),
         original_language: texts(el, "originallanguage").next(),
         runtime: texts(el, "runtime").find_map(minutes_in),
+        tags: Some(texts(el, "tag").collect()),
     }
 }
 

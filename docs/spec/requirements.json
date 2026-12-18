@@ -5037,7 +5037,7 @@
     "status": "SHIPPED",
     "text": "A newly matched item fetches its metadata once.",
     "file": "docs/spec/library/README.md",
-    "line": 379
+    "line": 386
   },
   {
     "id": "LIB-42",
@@ -5047,7 +5047,7 @@
     "status": "AGREED",
     "text": "Running series are re-checked on a slow cadence, so a new episode's air",
     "file": "docs/spec/library/README.md",
-    "line": 381
+    "line": 388
   },
   {
     "id": "LIB-43",
@@ -5057,7 +5057,7 @@
     "status": "AGREED",
     "text": "A \"Refresh metadata\" action on any title, season or whole source",
     "file": "docs/spec/library/README.md",
-    "line": 385
+    "line": 392
   },
   {
     "id": "LIB-44",
@@ -5067,7 +5067,7 @@
     "status": "AGREED",
     "text": "A forced refresh **never** discards a manual match or user-chosen",
     "file": "docs/spec/library/README.md",
-    "line": 389
+    "line": 396
   },
   {
     "id": "LIB-45",
@@ -5077,7 +5077,7 @@
     "status": "SHIPPED",
     "text": "When a file disappears from a source, its title is **marked absent**:",
     "file": "docs/spec/library/README.md",
-    "line": 411
+    "line": 418
   },
   {
     "id": "LIB-46",
@@ -5087,7 +5087,7 @@
     "status": "SHIPPED",
     "text": "Content that reappears, because a NAS remounts or a file is moved back",
     "file": "docs/spec/library/README.md",
-    "line": 416
+    "line": 423
   },
   {
     "id": "LIB-47",
@@ -5097,7 +5097,7 @@
     "status": "SHIPPED",
     "text": "A **move** is therefore not a special case. It is an absent path plus a",
     "file": "docs/spec/library/README.md",
-    "line": 420
+    "line": 427
   },
   {
     "id": "LIB-48",
@@ -5107,7 +5107,7 @@
     "status": "SHIPPED",
     "text": "A rescan **only ever marks absent**. It never deletes user data.",
     "file": "docs/spec/library/README.md",
-    "line": 424
+    "line": 431
   },
   {
     "id": "LIB-49",
@@ -5117,7 +5117,7 @@
     "status": "AGREED",
     "text": "Permanently deleting a title's history is an explicit, person-initiated",
     "file": "docs/spec/library/README.md",
-    "line": 430
+    "line": 437
   },
   {
     "id": "LIB-50",
@@ -5127,7 +5127,7 @@
     "status": "SHIPPED",
     "text": "Refreshing metadata and re-running identification are two actions, and",
     "file": "docs/spec/library/README.md",
-    "line": 393
+    "line": 400
   },
   {
     "id": "LIB-51",
@@ -5658,6 +5658,16 @@
     "text": "A season shows its own name and its summary wherever it is named, on",
     "file": "docs/spec/library/README.md",
     "line": 364
+  },
+  {
+    "id": "LIB-104",
+    "domain": "LIB",
+    "space": "library",
+    "number": 104,
+    "status": "SHIPPED",
+    "text": "A film or a show can carry tags, words a person files it under, such as",
+    "file": "docs/spec/library/README.md",
+    "line": 372
   },
   {
     "id": "MEDIA-1",

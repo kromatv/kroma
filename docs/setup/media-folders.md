@@ -190,10 +190,13 @@ Series/
 - KROMA reads `<title>`, `<originaltitle>`, `<sorttitle>`, `<tagline>`,
   `<plot>`, `<premiered>` or `<year>`, each `<genre>`, each `<director>`,
   each `<studio>`, each `<country>`, `<originallanguage>`, `<runtime>` in
-  minutes, `<mpaa>`, the age rating, and each `<actor>` with its `<name>`,
-  `<role>` and `<order>`. The file must be UTF-8, as these programs write it.
+  minutes, `<mpaa>`, the age rating, each `<tag>`, and each `<actor>` with its
+  `<name>`, `<role>` and `<order>`. The file must be UTF-8, as these programs
+  write it.
 - A film's `<runtime>` shows in place of the length of its file. A series'
   `<runtime>` is the length of one episode.
+- Each `<tag>` is a word of your own the title is filed under, such as
+  `Christmas`. The title's page lists them under **Tags**.
 - An actor or a director TMDB did not give for the title gets the photo and the
   page TMDB has under that exact name, after the scan.
 - An age rating such as `PG-13`, `Rated R` or `FR-12` replaces the one from

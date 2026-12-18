@@ -169,6 +169,7 @@ fn in_file() -> TitleEdit {
         countries: Some(vec!["GB".into()]),
         original_language: Some("en".into()),
         runtime: Some(42),
+        tags: Some(vec!["Home videos".into()]),
     }
 }
 
@@ -196,6 +197,7 @@ fn what_was_written_by_hand_comes_before_the_file_beside_an_unmatched_title() {
     assert_eq!(edit.title.as_deref(), Some("Home movies"));
     assert_eq!(edit.year, Some(1987));
     assert_eq!(edit.overview.as_deref(), Some("Found in the attic."));
+    assert_eq!(edit.tags, Some(vec!["Home videos".into()]));
     assert_eq!(written(&pool, title).unwrap(), renamed("Home movies"));
     assert_eq!(
         in_sql,

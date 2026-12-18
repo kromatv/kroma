@@ -79,6 +79,7 @@ export function TitleHero({
       studios={view.studios}
       countries={view.countries}
       originalLanguage={view.originalLanguage}
+      tags={view.tags}
       tagline={view.tagline}
       overview={view.overview}
       audio={trackInfo.audio}

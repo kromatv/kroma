@@ -86,6 +86,16 @@ it('says country for one, and leaves out the language TMDB says a title has none
   expect(screen.queryByText('Original language')).toBeNull();
 });
 
+it.each([
+  [['Christmas', 'Seen at Cannes'], 'Tags', 'Christmas, Seen at Cannes'],
+  [['Christmas'], 'Tag', 'Christmas'],
+])('names the tags %j under %s, after the language the title was made in', (tags, label, value) => {
+  fields({ originalLanguage: 'fr', tags });
+
+  const names = screen.getAllByText(/./).map((node) => node.textContent);
+  expect(names).toEqual(['Original language', 'French', label, value]);
+});
+
 const EVERY_FIELD = {
   audio: 'English',
   subtitles: 'French',

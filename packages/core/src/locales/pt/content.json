@@ -28,6 +28,8 @@
   "content.fieldStudios_zero": "Estúdios",
   "content.fieldStudios_one": "Estúdio",
   "content.fieldSubtitles": "Legendas",
+  "content.fieldTags": "Tags",
+  "content.fieldTags_one": "Tag",
   "content.film": "Filme",
   "content.filmsEmpty": "Nenhum filme na biblioteca ainda.",
   "content.filterAll": "Todos",

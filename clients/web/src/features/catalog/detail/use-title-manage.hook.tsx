@@ -48,6 +48,7 @@ const NOTHING_SHOWN: TitleShown = {
   cast: [],
   studios: [],
   countries: [],
+  tags: [],
   originalLanguage: null,
   runtimeMin: null,
   ageRating: null,

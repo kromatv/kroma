@@ -11,6 +11,7 @@ import type { OriginWords } from '#web/features/catalog/title-info/title-origin-
 import type { TitleShown } from '#web/features/catalog/title-info/title-shown';
 import {
   useLibraryGenres,
+  useLibraryTags,
   usePeopleSearch,
   useStudioSearch,
 } from '#web/features/catalog/title-info/use-name-suggestions.hook';
@@ -20,6 +21,7 @@ type PageNames = (shown: TitleShown, words: OriginWords) => readonly string[];
 
 const PAGE_NAMES: Readonly<Record<ListKey, PageNames>> = {
   genres: (shown) => shown.genres,
+  tags: (shown) => shown.tags,
   studios: (shown) => shown.studios,
   directors: (shown) => shown.directors.map((person) => person.name),
   countries: (shown, { t, locale }) =>
@@ -28,6 +30,7 @@ const PAGE_NAMES: Readonly<Record<ListKey, PageNames>> = {
 
 const LABEL = {
   genres: 'titleInfo.genres',
+  tags: 'titleInfo.tags',
   studios: 'titleInfo.studios',
   directors: 'titleInfo.directors',
   countries: 'titleInfo.countries',
@@ -35,6 +38,7 @@ const LABEL = {
 
 const HINT = {
   genres: 'titleInfo.genresHint',
+  tags: 'titleInfo.tagsHint',
   studios: 'titleInfo.studiosHint',
   directors: 'titleInfo.directorsHint',
   countries: 'titleInfo.countriesHint',
@@ -67,25 +71,44 @@ function NamesShell({ info, field, children }: Shell) {
   );
 }
 
-/** The genres, with those of the library offered as the person types. */
-export function GenresField({ info }: Readonly<{ info: ReadyInfo }>) {
+type Offered = 'genres' | 'tags' | 'countries';
+
+const PLACEHOLDER = {
+  genres: 'titleInfo.genresPlaceholder',
+  tags: 'titleInfo.tagPlaceholder',
+  countries: 'titleInfo.countryPlaceholder',
+} as const;
+
+type OfferedProps = Readonly<{ info: ReadyInfo; field: Offered; offered: readonly string[] }>;
+
+function OfferedNames({ info, field, offered }: OfferedProps) {
   const t = useT();
-  const { names, onNames } = useNames(info, 'genres');
-  const genres = useLibraryGenres();
+  const { names, onNames } = useNames(info, field);
   return (
-    <NamesShell info={info} field="genres">
+    <NamesShell info={info} field={field}>
       <TagField.Root
         value={names}
         onValueChange={onNames}
-        max={TITLE_EDIT_LIMITS.genres}
-        placeholder={t('titleInfo.genresPlaceholder')}
+        max={TITLE_EDIT_LIMITS[field]}
+        placeholder={t(PLACEHOLDER[field])}
       >
-        {genres.map((genre) => (
-          <TagField.Item key={genre} value={genre} />
+        {offered.map((name) => (
+          <TagField.Item key={name} value={name} />
         ))}
       </TagField.Root>
     </NamesShell>
   );
+}
+
+/** The genres, with those of the library offered as the person types. */
+export function GenresField({ info }: Readonly<{ info: ReadyInfo }>) {
+  return <OfferedNames info={info} field="genres" offered={useLibraryGenres()} />;
+}
+
+/** The tags, with those the library's titles already carry offered as the
+ * person types. */
+export function TagsField({ info }: Readonly<{ info: ReadyInfo }>) {
+  return <OfferedNames info={info} field="tags" offered={useLibraryTags()} />;
 }
 
 function directorFaces(shown: TitleShown | undefined) {
@@ -155,21 +178,6 @@ export function StudiosField({ info }: Readonly<{ info: ReadyInfo }>) {
 /** The countries that made the title, with every country offered as the
  * person types, named in their language. */
 export function CountriesField({ info }: Readonly<{ info: ReadyInfo }>) {
-  const t = useT();
-  const locale = useLocale();
-  const { names, onNames } = useNames(info, 'countries');
-  return (
-    <NamesShell info={info} field="countries">
-      <TagField.Root
-        value={names}
-        onValueChange={onNames}
-        max={TITLE_EDIT_LIMITS.countries}
-        placeholder={t('titleInfo.countryPlaceholder')}
-      >
-        {originCountryNames(t, locale).map((name) => (
-          <TagField.Item key={name} value={name} />
-        ))}
-      </TagField.Root>
-    </NamesShell>
-  );
+  const offered = originCountryNames(useT(), useLocale());
+  return <OfferedNames info={info} field="countries" offered={offered} />;
 }

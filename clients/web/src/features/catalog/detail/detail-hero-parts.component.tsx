@@ -101,13 +101,19 @@ const isShown = (field: Readonly<{ label: string; value?: string }>): field is H
 
 const listed = (names: readonly string[]) => (names.length > 0 ? names.join(', ') : undefined);
 
-type Made = Readonly<{
+type Facts = Readonly<{
   studios?: readonly string[];
   countries?: readonly string[];
   originalLanguage?: string | null;
+  tags?: readonly string[];
 }>;
 
-function useMadeFields({ studios = NOTHING, countries = NOTHING, originalLanguage }: Made) {
+function useFactFields({
+  studios = NOTHING,
+  countries = NOTHING,
+  originalLanguage,
+  tags = NOTHING,
+}: Facts) {
   const t = useT();
   const locale = useLocale();
   const language = originalLanguage ? originalLanguageName(t, originalLanguage) : null;
@@ -118,6 +124,7 @@ function useMadeFields({ studios = NOTHING, countries = NOTHING, originalLanguag
       value: listed(countries.map((country) => originCountryName(t, country, locale))),
     },
     { label: t('content.fieldOriginalLanguage'), value: language ?? undefined },
+    { label: t('content.fieldTags', { count: tags.length }), value: listed(tags) },
   ];
 }
 
@@ -155,20 +162,20 @@ function FieldCell({
 }
 
 /** The audio and subtitles a title plays with, the studios and the countries
- * that made it and the language it was made in, under a rule, in columns that
- * line up from one line to the next. On a single line a long value runs on past
- * its column while the line has room. Nothing when none is known. */
+ * that made it, the language it was made in and its tags, under a rule, in
+ * columns that line up from one line to the next. On a single line a long value
+ * runs on past its column while the line has room. Nothing when none is known. */
 export function HeroFields({
   audio,
   subtitles,
-  ...made
-}: Readonly<{ audio?: string; subtitles?: string } & Made>) {
+  ...facts
+}: Readonly<{ audio?: string; subtitles?: string } & Facts>) {
   const s = useStyles(sDefinition);
   const t = useT();
   const fields = [
     { label: t('content.fieldAudio'), value: audio },
     { label: t('content.fieldSubtitles'), value: subtitles },
-    ...useMadeFields(made),
+    ...useFactFields(facts),
   ].filter(isShown);
   const grid = useFieldGrid(fields.length);
   if (fields.length === 0) {

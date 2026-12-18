@@ -57,6 +57,7 @@ fn an_edit_left_blank_follows_the_provider_in_every_field() {
         countries: Some(vec![" ".into()]),
         original_language: Some(" ".into()),
         runtime: Some(0),
+        tags: Some(vec![" ".into()]),
     };
 
     let tidied = edit.tidied();
@@ -82,6 +83,7 @@ fn tidying_trims_each_field_and_keeps_the_genres_that_say_something() {
         countries: Some(vec![" US ".into(), " ".into()]),
         original_language: Some(" en ".into()),
         runtime: Some(170),
+        tags: None,
     };
 
     let tidied = edit.tidied();
@@ -120,6 +122,7 @@ fn an_edit_fits_up_to_each_limit_and_no_further() {
         countries: Some(vec!["c".repeat(COUNTRY_MAX); COUNTRIES_MAX]),
         original_language: Some("zh-Hant-HK".into()),
         runtime: Some(*RUNTIMES.end()),
+        tags: None,
     };
     let long_title = TitleEdit {
         title: Some("a".repeat(TITLE_MAX + 1)),
@@ -223,6 +226,7 @@ fn clipping_cuts_what_runs_long_and_leaves_out_a_year_no_title_has() {
         countries: Some(vec!["c".repeat(COUNTRY_MAX + 1); COUNTRIES_MAX + 1]),
         original_language: Some("Japanese".into()),
         runtime: Some(*RUNTIMES.end() + 1),
+        tags: None,
     };
 
     let clipped = long.clipped();
@@ -287,6 +291,7 @@ fn an_edit_over_another_keeps_its_own_fields_and_fills_the_rest() {
         countries: Some(vec!["United States of America".into()]),
         original_language: Some("en".into()),
         runtime: Some(170),
+        tags: None,
     };
 
     let shown = hand.over(file);
@@ -675,3 +680,4 @@ fn an_age_rating_written_for_a_title_never_matched_gives_it_a_record() {
 }
 
 mod origin;
+mod tags;

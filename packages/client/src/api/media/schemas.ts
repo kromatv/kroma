@@ -80,15 +80,16 @@ export const TitleEdit = z.object({
   countries: z.array(z.string()).nullable().default(null),
   originalLanguage: z.string().nullable().default(null),
   runtime: z.number().int().nullable().default(null),
+  tags: z.array(z.string()).nullable().default(null),
 });
 export type TitleEdit = z.infer<typeof TitleEdit>;
 
 /** What a {@link TitleEdit} can hold, as the server checks it: characters in a
  * name, a tagline, a summary, one genre, one person's name and one part, one
- * studio, one country, how many genres, directors, actors, studios and
- * countries, the years and the minutes of a runtime. An age rating is held to
- * the labels the server knows, and `contentRating` only bounds what a field
- * takes. */
+ * studio, one country, one tag, how many genres, directors, actors, studios,
+ * countries and tags, the years and the minutes of a runtime. An age rating is
+ * held to the labels the server knows, and `contentRating` only bounds what a
+ * field takes. */
 export const TITLE_EDIT_LIMITS = {
   title: 300,
   tagline: 300,
@@ -103,6 +104,8 @@ export const TITLE_EDIT_LIMITS = {
   studios: 10,
   country: 60,
   countries: 20,
+  tag: 60,
+  tags: 50,
   contentRating: 40,
   years: [1800, 2200],
   runtime: [1, 1440],

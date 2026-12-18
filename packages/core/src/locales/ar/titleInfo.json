@@ -39,7 +39,7 @@
   "titleInfo.saveFailed": "تعذّر حفظ المعلومات.",
   "titleInfo.seasonAction": "تعديل معلومات الموسم",
   "titleInfo.sectionDescription": "الوصف",
-  "titleInfo.sectionGenres": "الأنواع وشركات الإنتاج",
+  "titleInfo.sectionGenres": "الأنواع والوسوم وشركات الإنتاج",
   "titleInfo.sectionPeople": "الإخراج وطاقم التمثيل",
   "titleInfo.sectionRelease": "الإصدار",
   "titleInfo.sectionTitles": "العناوين",
@@ -49,7 +49,10 @@
   "titleInfo.studios": "شركات الإنتاج",
   "titleInfo.studiosHint": "ابحث في TMDB أو اكتب اسمًا، مثل A24 أو HBO.",
   "titleInfo.summary": "الملخص",
+  "titleInfo.tagPlaceholder": "إضافة وسم",
   "titleInfo.tagline": "العبارة الترويجية",
   "titleInfo.taglineHint": "سطر قصير يظهر فوق الملخص.",
+  "titleInfo.tags": "الوسوم",
+  "titleInfo.tagsHint": "كلمات تختارها بنفسك لتصنيف العمل، مثل «عيد الميلاد» أو «شاهدته في كان». اختر وسمًا من مكتبتك أو اكتب وسمًا جديدًا.",
   "titleInfo.title": "المعلومات"
 }
