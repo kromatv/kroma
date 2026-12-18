@@ -450,3 +450,5 @@ Status: **AGREED**
   sizes, is [`media/`](../media/).
 - **Choosing what to send a client** at play time is [`playback/`](../playback/).
 - **Who may see which source or title** is [`accounts/`](../accounts/).
+- **Facts servers share about a title**, such as where its intro lies, read from other servers
+  or contributed to them, are [`shared-facts.md`](shared-facts.md).

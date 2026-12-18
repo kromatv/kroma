@@ -5670,6 +5670,146 @@
     "line": 372
   },
   {
+    "id": "LIB-105",
+    "domain": "LIB",
+    "space": "library",
+    "number": 105,
+    "status": "DRAFT",
+    "text": "A server can use the bounds other servers found for the intro, the recap",
+    "file": "docs/spec/library/shared-facts.md",
+    "line": 21
+  },
+  {
+    "id": "LIB-106",
+    "domain": "LIB",
+    "space": "library",
+    "number": 106,
+    "status": "DRAFT",
+    "text": "Reading reveals nothing about the library. A server fetches the whole",
+    "file": "docs/spec/library/shared-facts.md",
+    "line": 27
+  },
+  {
+    "id": "LIB-107",
+    "domain": "LIB",
+    "space": "library",
+    "number": 107,
+    "status": "DRAFT",
+    "text": "A server checks a shared fact against its own copy before using it, and",
+    "file": "docs/spec/library/shared-facts.md",
+    "line": 31
+  },
+  {
+    "id": "LIB-108",
+    "domain": "LIB",
+    "space": "library",
+    "number": 108,
+    "status": "DRAFT",
+    "text": "What a server found in its own files wins over a shared fact, and a shared",
+    "file": "docs/spec/library/shared-facts.md",
+    "line": 35
+  },
+  {
+    "id": "LIB-109",
+    "domain": "LIB",
+    "space": "library",
+    "number": 109,
+    "status": "DRAFT",
+    "text": "Contributing is off until an admin turns it on. It has its own switch,",
+    "file": "docs/spec/library/shared-facts.md",
+    "line": 43
+  },
+  {
+    "id": "LIB-110",
+    "domain": "LIB",
+    "space": "library",
+    "number": 110,
+    "status": "DRAFT",
+    "text": "A contribution names a title only by its public catalogue id, its season",
+    "file": "docs/spec/library/shared-facts.md",
+    "line": 47
+  },
+  {
+    "id": "LIB-111",
+    "domain": "LIB",
+    "space": "library",
+    "number": 111,
+    "status": "DRAFT",
+    "text": "For each bound it reports, a contribution carries the audio fingerprint of",
+    "file": "docs/spec/library/shared-facts.md",
+    "line": 57
+  },
+  {
+    "id": "LIB-112",
+    "domain": "LIB",
+    "space": "library",
+    "number": 112,
+    "status": "DRAFT",
+    "text": "Nothing about a face is ever contributed, not a picture and not anything",
+    "file": "docs/spec/library/shared-facts.md",
+    "line": 64
+  },
+  {
+    "id": "LIB-113",
+    "domain": "LIB",
+    "space": "library",
+    "number": 113,
+    "status": "DRAFT",
+    "text": "A fact is published only once at least three servers that are not one",
+    "file": "docs/spec/library/shared-facts.md",
+    "line": 67
+  },
+  {
+    "id": "LIB-114",
+    "domain": "LIB",
+    "space": "library",
+    "number": 114,
+    "status": "DRAFT",
+    "text": "Turning contributing off stops it at once. Whether what a server already",
+    "file": "docs/spec/library/shared-facts.md",
+    "line": 70
+  },
+  {
+    "id": "LIB-115",
+    "domain": "LIB",
+    "space": "library",
+    "number": 115,
+    "status": "DRAFT",
+    "text": "A contribution never carries a file name, a file hash, a path, an account,",
+    "file": "docs/spec/library/shared-facts.md",
+    "line": 50
+  },
+  {
+    "id": "LIB-116",
+    "domain": "LIB",
+    "space": "library",
+    "number": 116,
+    "status": "DRAFT",
+    "text": "The collector drops the sender's network address on arrival, as the",
+    "file": "docs/spec/library/shared-facts.md",
+    "line": 53
+  },
+  {
+    "id": "LIB-117",
+    "domain": "LIB",
+    "space": "library",
+    "number": 117,
+    "status": "DRAFT",
+    "text": "A server can use the cast members other servers found on screen in a",
+    "file": "docs/spec/library/shared-facts.md",
+    "line": 24
+  },
+  {
+    "id": "LIB-118",
+    "domain": "LIB",
+    "space": "library",
+    "number": 118,
+    "status": "DRAFT",
+    "text": "A contribution carries no recording and no picture. The fingerprint it",
+    "file": "docs/spec/library/shared-facts.md",
+    "line": 61
+  },
+  {
     "id": "MEDIA-1",
     "domain": "MEDIA",
     "space": "media",
@@ -7707,7 +7847,7 @@
     "status": "SHIPPED",
     "text": "Progress is **per person, per media version**, stored on the server. It",
     "file": "docs/spec/playback/README.md",
-    "line": 205
+    "line": 241
   },
   {
     "id": "PLAY-34",
@@ -7717,7 +7857,7 @@
     "status": "SHIPPED",
     "text": "The playing client reports position on a steady heartbeat while",
     "file": "docs/spec/playback/README.md",
-    "line": 209
+    "line": 245
   },
   {
     "id": "PLAY-35",
@@ -7727,7 +7867,7 @@
     "status": "AGREED",
     "text": "The write is idempotent on the person, the version, the position and",
     "file": "docs/spec/playback/README.md",
-    "line": 215
+    "line": 251
   },
   {
     "id": "PLAY-36",
@@ -7737,7 +7877,7 @@
     "status": "SHIPPED",
     "text": "Reopening a title in progress offers *Resume* from the stored position",
     "file": "docs/spec/playback/README.md",
-    "line": 218
+    "line": 254
   },
   {
     "id": "PLAY-37",
@@ -7747,7 +7887,7 @@
     "status": "SHIPPED",
     "text": "A title is **watched** at a credits or end marker where the media has",
     "file": "docs/spec/playback/README.md",
-    "line": 222
+    "line": 258
   },
   {
     "id": "PLAY-38",
@@ -7757,7 +7897,7 @@
     "status": "SHIPPED",
     "text": "At the watched threshold, continue-watching drops the title and, for",
     "file": "docs/spec/playback/README.md",
-    "line": 231
+    "line": 267
   },
   {
     "id": "PLAY-39",
@@ -7767,7 +7907,7 @@
     "status": "AGREED",
     "text": "Between the resume threshold and the watched threshold, progress is",
     "file": "docs/spec/playback/README.md",
-    "line": 234
+    "line": 270
   },
   {
     "id": "PLAY-40",
@@ -7777,7 +7917,7 @@
     "status": "AGREED",
     "text": "Starting a watched title again resets it to unwatched and clears the",
     "file": "docs/spec/playback/README.md",
-    "line": 249
+    "line": 285
   },
   {
     "id": "PLAY-41",
@@ -7787,7 +7927,7 @@
     "status": "SHIPPED",
     "text": "A device watching offline queues its unsent progress reports and, on",
     "file": "docs/spec/playback/README.md",
-    "line": 252
+    "line": 288
   },
   {
     "id": "PLAY-42",
@@ -7797,7 +7937,7 @@
     "status": "AGREED",
     "text": "When queued reports from two offline sessions land for the same person",
     "file": "docs/spec/playback/README.md",
-    "line": 261
+    "line": 297
   },
   {
     "id": "PLAY-43",
@@ -7807,7 +7947,7 @@
     "status": "AGREED",
     "text": "An explicit **reset to start**, from finishing a title or choosing",
     "file": "docs/spec/playback/README.md",
-    "line": 267
+    "line": 303
   },
   {
     "id": "PLAY-44",
@@ -7817,7 +7957,7 @@
     "status": "AGREED",
     "text": "If either device crossed the watched threshold, the title is watched.",
     "file": "docs/spec/playback/README.md",
-    "line": 271
+    "line": 307
   },
   {
     "id": "PLAY-45",
@@ -7827,7 +7967,7 @@
     "status": "AGREED",
     "text": "One account may play on several clients at once. KROMA enforces no",
     "file": "docs/spec/playback/README.md",
-    "line": 277
+    "line": 313
   },
   {
     "id": "PLAY-46",
@@ -7837,7 +7977,7 @@
     "status": "AGREED",
     "text": "Each playing client is an independent session with its own fallback",
     "file": "docs/spec/playback/README.md",
-    "line": 281
+    "line": 317
   },
   {
     "id": "PLAY-47",
@@ -7847,7 +7987,7 @@
     "status": "AGREED",
     "text": "Sessions interleave into one continue-watching state under the",
     "file": "docs/spec/playback/README.md",
-    "line": 285
+    "line": 321
   },
   {
     "id": "PLAY-48",
@@ -7857,7 +7997,7 @@
     "status": "AGREED",
     "text": "KROMA does not hand off an active session between devices as a",
     "file": "docs/spec/playback/README.md",
-    "line": 288
+    "line": 324
   },
   {
     "id": "PLAY-49",
@@ -7867,7 +8007,7 @@
     "status": "AGREED",
     "text": "When a stream dies mid-playback, whether the network drops, a transcode",
     "file": "docs/spec/playback/README.md",
-    "line": 296
+    "line": 332
   },
   {
     "id": "PLAY-50",
@@ -7877,7 +8017,7 @@
     "status": "AGREED",
     "text": "A **transient** failure, a network drop or a brief server hiccup, is",
     "file": "docs/spec/playback/README.md",
-    "line": 301
+    "line": 337
   },
   {
     "id": "PLAY-51",
@@ -7887,7 +8027,7 @@
     "status": "SHIPPED",
     "text": "A **fatal** failure, a source gone, a transcode that cannot start, or",
     "file": "docs/spec/playback/README.md",
-    "line": 304
+    "line": 340
   },
   {
     "id": "PLAY-52",
@@ -7897,7 +8037,7 @@
     "status": "SHIPPED",
     "text": "When a television's older decoder cannot play a file a modern phone",
     "file": "docs/spec/playback/README.md",
-    "line": 312
+    "line": 348
   },
   {
     "id": "PLAY-53",
@@ -7907,7 +8047,7 @@
     "status": "AGREED",
     "text": "A settled seek also reports, so jumping and then losing the client does",
     "file": "docs/spec/playback/README.md",
-    "line": 212
+    "line": 248
   },
   {
     "id": "PLAY-54",
@@ -7917,7 +8057,7 @@
     "status": "SHIPPED",
     "text": "A detail page offers a trailer button only when the server can play the",
     "file": "docs/spec/playback/README.md",
-    "line": 330
+    "line": 366
   },
   {
     "id": "PLAY-55",
@@ -7927,7 +8067,7 @@
     "status": "SHIPPED",
     "text": "The trailer offered is the best one for the viewer's language: spoken in",
     "file": "docs/spec/playback/README.md",
-    "line": 334
+    "line": 370
   },
   {
     "id": "PLAY-56",
@@ -7937,7 +8077,7 @@
     "status": "SHIPPED",
     "text": "The button says when the trailer is not spoken in the viewer's language:",
     "file": "docs/spec/playback/README.md",
-    "line": 338
+    "line": 374
   },
   {
     "id": "PLAY-57",
@@ -7947,7 +8087,7 @@
     "status": "SHIPPED",
     "text": "A trailer never plays an AI-dubbed audio track. It plays the track its",
     "file": "docs/spec/playback/README.md",
-    "line": 341
+    "line": 377
   },
   {
     "id": "PLAY-58",
@@ -7957,7 +8097,7 @@
     "status": "SHIPPED",
     "text": "The first play of a trailer may wait while the server fetches it, and the",
     "file": "docs/spec/playback/README.md",
-    "line": 344
+    "line": 380
   },
   {
     "id": "PLAY-59",
@@ -7967,7 +8107,7 @@
     "status": "SHIPPED",
     "text": "A trailer saves no progress, marks nothing watched and offers no next",
     "file": "docs/spec/playback/README.md",
-    "line": 348
+    "line": 384
   },
   {
     "id": "PLAY-60",
@@ -7977,7 +8117,7 @@
     "status": "SHIPPED",
     "text": "When a trailer cannot be fetched, the player says so plainly. Where the",
     "file": "docs/spec/playback/README.md",
-    "line": 351
+    "line": 387
   },
   {
     "id": "PLAY-61",
@@ -7987,7 +8127,7 @@
     "status": "SHIPPED",
     "text": "A position short of the **resume threshold** does not resume: the title",
     "file": "docs/spec/playback/README.md",
-    "line": 237
+    "line": 273
   },
   {
     "id": "PLAY-62",
@@ -7997,7 +8137,7 @@
     "status": "SHIPPED",
     "text": "Both thresholds judge the stored position each time it is read, so",
     "file": "docs/spec/playback/README.md",
-    "line": 245
+    "line": 281
   },
   {
     "id": "PLAY-63",
@@ -8158,6 +8298,86 @@
     "text": "An episode alone in its season on disk, or whose title sequence runs",
     "file": "docs/spec/playback/README.md",
     "line": 198
+  },
+  {
+    "id": "PLAY-79",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 79,
+    "status": "DRAFT",
+    "text": "On pause, and on request while playing, the player lists the cast members",
+    "file": "docs/spec/playback/README.md",
+    "line": 210
+  },
+  {
+    "id": "PLAY-80",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 80,
+    "status": "DRAFT",
+    "text": "Picking a cast member opens their page. Coming back plays on from where the",
+    "file": "docs/spec/playback/README.md",
+    "line": 214
+  },
+  {
+    "id": "PLAY-81",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 81,
+    "status": "DRAFT",
+    "text": "The song playing at that moment is named, with its artist, when KROMA",
+    "file": "docs/spec/playback/README.md",
+    "line": 217
+  },
+  {
+    "id": "PLAY-82",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 82,
+    "status": "DRAFT",
+    "text": "A cast member is named only when the server is sure. A face it cannot",
+    "file": "docs/spec/playback/README.md",
+    "line": 220
+  },
+  {
+    "id": "PLAY-83",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 83,
+    "status": "DRAFT",
+    "text": "Faces are recognised only once an admin turns recognition on, and only on",
+    "file": "docs/spec/playback/README.md",
+    "line": 224
+  },
+  {
+    "id": "PLAY-84",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 84,
+    "status": "DRAFT",
+    "text": "Naming a song takes an outside recognition service. It is off until an",
+    "file": "docs/spec/playback/README.md",
+    "line": 230
+  },
+  {
+    "id": "PLAY-85",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 85,
+    "status": "DRAFT",
+    "text": "The server reads a title for its cast and songs in the background, and",
+    "file": "docs/spec/playback/README.md",
+    "line": 234
+  },
+  {
+    "id": "PLAY-86",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 86,
+    "status": "DRAFT",
+    "text": "No frame, and nothing computed from a face, ever leaves the server. Only",
+    "file": "docs/spec/playback/README.md",
+    "line": 227
   },
   {
     "id": "SURF-1",
