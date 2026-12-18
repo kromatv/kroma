@@ -21,7 +21,7 @@ mod validators;
 
 use validators::{honoured, Validators};
 
-const CHUNK_BYTES: usize = 64 * 1024;
+const CHUNK_BYTES: usize = 256 * 1024;
 
 /// Meters every byte handed to the response body into a [`ByteMeter`]. Socket
 /// backpressure drives `poll_read`, so it counts bytes delivered, not read ahead.
