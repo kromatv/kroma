@@ -2,6 +2,7 @@ import { activeTheme, color, useStyleScope, useThemeVersion } from '@kromatv/ui/
 import { Redirect, Stack } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { CompatGate } from '#mobile/components/compat-gate.component';
+import { SystemIntents } from '#mobile/lib/intents/system-intents.component';
 import { AppModuleHost } from '#mobile/lib/modules/app-module-host.component';
 import { appEntry } from '#mobile/lib/offline/app-entry';
 import { useKeptReadsReady } from '#mobile/lib/offline/offline';
@@ -60,6 +61,7 @@ export default function AppLayout() {
   return (
     <CompatGate>
       <AppModuleHost>
+        <SystemIntents />
         <WidgetsPublisher />
         <AppStack />
       </AppModuleHost>
