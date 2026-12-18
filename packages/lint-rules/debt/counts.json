@@ -1146,7 +1146,7 @@
     "packages/ui/src/components/molecules/theme-switch/theme-switch.component.tsx": 1,
     "packages/ui/src/components/molecules/timeline/timeline.component.tsx": 1,
     "packages/ui/src/components/organisms/chart/chart-marks.component.tsx": 1,
-    "packages/ui/src/components/organisms/chart/chart-parts.component.tsx": 2,
+    "packages/ui/src/components/organisms/chart/chart-parts.component.tsx": 1,
     "packages/ui/src/components/organisms/chart/chart-path.ts": 1,
     "packages/ui/src/components/organisms/chart/chart-scale.ts": 1,
     "packages/ui/src/components/organisms/chart/chart.component.tsx": 2,

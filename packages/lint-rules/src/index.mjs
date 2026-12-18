@@ -17,6 +17,7 @@ import noUnknownRecordAssertions from './rules/no-unknown-record-assertions.mjs'
 import noUnresolvedColorTokens from './rules/no-unresolved-color-tokens.mjs';
 import ownedTaskComments from './rules/owned-task-comments.mjs';
 import reExportFrom from './rules/re-export-from.mjs';
+import rowChildShrinks from './rules/row-child-shrinks.mjs';
 import useStatePair from './rules/use-state-pair.mjs';
 import zodNonempty from './rules/zod-nonempty.mjs';
 
@@ -39,6 +40,7 @@ export default {
     'no-comment-banners': noCommentBanners,
     'no-constructed-context-value': noConstructedContextValue,
     're-export-from': reExportFrom,
+    'row-child-shrinks': rowChildShrinks,
     'use-state-pair': useStatePair,
     'no-boolean-flag-param': noBooleanFlagParam,
     'zod-nonempty': zodNonempty,

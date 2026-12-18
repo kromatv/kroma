@@ -345,6 +345,26 @@ describe('ListRow', () => {
     expect(tail(fixed, 'on').flexShrink).toBe('0');
     expect(tail(supple, 'a very long value indeed').flexShrink).toBe('1');
   });
+  it('sends the tail under the words rather than squeezing them to a letter', () => {
+    const { container } = render(
+      <ListRow.Root>
+        <ListRow.Label>owner@kroma.test</ListRow.Label>
+        <ListRow.Trailing>
+          <Text>Send a verification email</Text>
+        </ListRow.Trailing>
+      </ListRow.Root>,
+    );
+
+    const label = Array.from(container.querySelectorAll('div'))
+      .reverse()
+      .find((el) => el.textContent === 'owner@kroma.test');
+    const words = label?.parentElement;
+    const middle = words?.parentElement;
+
+    expect(words && getComputedStyle(words).minWidth).toBe('144px');
+    expect(middle && getComputedStyle(middle).flexWrap).toBe('wrap');
+  });
+
   it('casts no shadow on artwork: nothing in the kit floats', () => {
     const { container } = render(
       <ListRow.Root>

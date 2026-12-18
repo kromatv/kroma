@@ -39,7 +39,7 @@ function IdentityFace({ req, posterUrl, localId }: Readonly<IdentityProps>) {
   return (
     <Box row gap={16}>
       <PosterArt url={posterUrl ?? req.posterUrl} title={req.title} w={70} h={104} radius="xs" />
-      <Box minW={0} pt={4} align="flex-start" gap={10}>
+      <Box shrink={1} minW={0} pt={4} align="flex-start" gap={10}>
         <KindPill kind={req.kind} />
         <RequestStatusChip status={req.status} />
         {localId ? <OpenInLibrary req={req} localId={localId} /> : null}
@@ -82,7 +82,7 @@ export function RequesterCard({ req }: Readonly<{ req: MediaRequest }>) {
       </Text>
       <Row gap={12}>
         <Avatar name={req.requestedByName ?? '?'} size={34} circle />
-        <Box minW={0}>
+        <Box shrink={1} minW={0}>
           <Text variant="label" lines={1}>
             {req.requestedByName ?? t('requests.unknownUser')}
           </Text>

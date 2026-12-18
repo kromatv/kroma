@@ -281,7 +281,7 @@ function EpisodeRow({
           <Text variant="meta" color="accentText" shrink={0} style={TABULAR}>
             {`E${String(ep.episode).padStart(2, '0')}`}
           </Text>
-          <Text variant="label" lines={1} minW={0}>
+          <Text variant="label" lines={1} shrink={1} minW={0}>
             {ep.name ?? t('requests.episodeUnnamed')}
           </Text>
         </Row>

@@ -83,7 +83,7 @@ function TotalRow({
 
   return (
     <Row between gap={12} align="center" px={6}>
-      <Row gap={8} align="center" minW={0}>
+      <Row gap={8} align="center" shrink={1} minW={0}>
         {selection ? (
           <GroupCheckbox
             selection={selection}
@@ -153,7 +153,7 @@ function GroupBlock({
     <Box gap={4}>
       {showHeading ? (
         <Row between gap={10} align="center" px={6}>
-          <Row gap={8} align="center" minW={0}>
+          <Row gap={8} align="center" shrink={1} minW={0}>
             {selectable ? (
               <GroupCheckbox
                 selection={selectable}

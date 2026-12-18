@@ -6,7 +6,9 @@ import {
   columnOf,
   domainOf,
   indexAtX,
+  labelSpot,
   px,
+  spreadLabels,
   stackBase,
   ticksOf,
   valueFor,
@@ -100,6 +102,38 @@ describe('the scales', () => {
 
   it('quantises to a tenth of a pixel', () => {
     expect(px(12.3456)).toBe(12.3);
+  });
+});
+
+describe('labelSpot', () => {
+  it('centres a label on its sample where it fits', () => {
+    expect(labelSpot(150, 300, 72)).toEqual({ start: 114, align: 'center' });
+  });
+
+  it('holds the first and the last labels inside the plot', () => {
+    expect(labelSpot(0, 300, 72)).toEqual({ start: 0, align: 'flex-start' });
+    expect(labelSpot(300, 300, 72)).toEqual({ start: 228, align: 'flex-end' });
+  });
+
+  it('starts a label wider than the plot at its edge', () => {
+    expect(labelSpot(20, 40, 72)).toEqual({ start: 0, align: 'flex-start' });
+  });
+});
+
+describe('spreadLabels', () => {
+  it('keeps every label that has room', () => {
+    expect(spreadLabels([0, 110, 220, 330], 330, 72).map((spot) => spot?.start)).toEqual([
+      0, 74, 184, 258,
+    ]);
+  });
+
+  it('drops a label an edge one was held in over, never the newest', () => {
+    expect(spreadLabels([0, 90, 180, 270], 270, 72).map((spot) => spot?.start ?? null)).toEqual([
+      null,
+      54,
+      null,
+      198,
+    ]);
   });
 });
 

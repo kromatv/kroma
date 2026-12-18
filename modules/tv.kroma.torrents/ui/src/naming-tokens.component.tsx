@@ -208,7 +208,7 @@ export const NamingTokenModal = createCallable<
     >
       <Dialog.Header>
         <Row between gap={12}>
-          <Row gap={6} minW={0}>
+          <Row gap={6} shrink={1} minW={0}>
             <Text variant="title">{t('naming.tokensTitle')}</Text>
             <Text variant="title" color="textDim" lines={1}>
               · {fieldLabel}

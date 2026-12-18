@@ -17,7 +17,7 @@ function VolumeName({ volume }: Readonly<{ volume: Volume }>) {
         <Text variant="cardTitle" lines={1}>
           {volume.name || volume.mount}
         </Text>
-        <Text variant="meta" color="text/45" lines={1}>
+        <Text variant="meta" color="text/45" lines={2}>
           {volume.mount} · {volume.fs}
         </Text>
       </Box>
@@ -29,7 +29,7 @@ function VolumeFigures({ volume, pct }: Readonly<{ volume: Volume; pct: number }
   const t = useT();
   const fmt = useFormat();
   return (
-    <Box shrink={0} align="flex-end">
+    <Row align="center" justify="space-between" gap={12} wrap>
       <Text variant="label" style={TABULAR}>
         {fmt.bytes(volume.usedBytes)}{' '}
         <Text variant="label" color="text/40">
@@ -39,24 +39,22 @@ function VolumeFigures({ volume, pct }: Readonly<{ volume: Volume; pct: number }
       <Text variant="meta" color={pct >= NEAR_FULL ? 'danger' : 'accent'}>
         {t('admin.pctUsed', { pct })}
       </Text>
-    </Box>
+    </Row>
   );
 }
 
 function VolumeCard({ volume }: Readonly<{ volume: Volume }>) {
   const pct = percentUsed(volume);
   return (
-    <Surface elevated pad="none" border="border" px={22} py={18}>
-      <Row align="center" justify="space-between" gap={16} mb={12}>
-        <VolumeName volume={volume} />
-        <VolumeFigures volume={volume} pct={pct} />
-      </Row>
+    <Surface elevated pad="none" border="border" px={22} py={18} gap={12}>
+      <VolumeName volume={volume} />
       <Progress
         value={pct / 100}
         color={pct >= NEAR_FULL ? 'danger' : 'accent'}
         thickness={9}
         rounded
       />
+      <VolumeFigures volume={volume} pct={pct} />
     </Surface>
   );
 }

@@ -22,6 +22,18 @@ describe('Text', () => {
     expect(getComputedStyle(screen.getByText('Dune')).textShadow).toContain('8px');
   });
 
+  it('gives way in a row, as a browser lays text out, rather than pushing its neighbours off', () => {
+    render(<Text>Toutes les bibliothèques</Text>);
+
+    expect(getComputedStyle(screen.getByText('Toutes les bibliothèques')).flexShrink).toBe('1');
+  });
+
+  it('holds its width where the caller says it must', () => {
+    render(<Text shrink={0}>18+</Text>);
+
+    expect(getComputedStyle(screen.getByText('18+')).flexShrink).toBe('0');
+  });
+
   it('draws no halo under a string on the page ground', () => {
     render(<Text>Dune</Text>);
 

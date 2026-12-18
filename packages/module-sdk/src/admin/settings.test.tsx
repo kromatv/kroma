@@ -493,6 +493,26 @@ describe('row layout', () => {
     expect(rowHolding(control, 'Scan')).not.toBeNull();
   });
 
+  it('runs a hint the whole width of the line, under its label and control, on a phone', async () => {
+    windowWidth(390);
+
+    mount([group([{ label: 'Scan', kind: 'toggle', value: true, desc: 'Looks every night' }])]);
+    const control = await screen.findByRole('switch', { name: 'Scan' });
+
+    const row = rowHolding(control, 'Scan');
+    expect(row?.textContent).not.toContain('Looks every night');
+    expect(row?.parentElement?.textContent).toContain('Looks every night');
+  });
+
+  it('keeps a hint under its label, beside the control, on a wide screen', async () => {
+    windowWidth(1200);
+
+    mount([group([{ label: 'Scan', kind: 'toggle', value: true, desc: 'Looks every night' }])]);
+    const control = await screen.findByRole('switch', { name: 'Scan' });
+
+    expect(rowHolding(control, 'Scan')?.textContent).toContain('Looks every night');
+  });
+
   it('heads each group above its card and says what it is for under it', async () => {
     mount([{ ...group([{ label: 'Scan', kind: 'toggle', value: true }]), desc: 'How scans run' }]);
     const control = await screen.findByRole('switch', { name: 'Scan' });

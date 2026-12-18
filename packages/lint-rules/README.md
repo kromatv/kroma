@@ -92,6 +92,16 @@ same side, a side at 50% and a symmetric pair are allowed; the engine in
 `packages/ui/src/core` and `packages/ui/src/lib` is not in scope.
 Run `bun run --cwd packages/lint-rules rules no-physical-side` for repair steps.
 
+### row-child-shrinks
+
+Reject a child of a `<Row>` or a row `<Box>` that sets `minW={0}` and neither
+`shrink` nor `flex`. A view never shrinks in React Native (flexShrink is 0 on
+Yoga and on react-native-web), so `minW={0}` alone, the CSS half of the idiom,
+leaves a long label at its full width and pushes the switch or the button beside
+it off a phone screen. Add `shrink={1}`, or `flex` where the child takes the
+room the row leaves. A child given its props by a spread is skipped.
+Run `bun run --cwd packages/lint-rules rules row-child-shrinks` for repair steps.
+
 ### no-constructed-context-value
 
 Reject a context value built during render on the React 19 form, `<Ctx value={...}>`,

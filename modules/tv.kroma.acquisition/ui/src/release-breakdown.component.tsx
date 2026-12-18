@@ -32,7 +32,7 @@ export function ScoreBreakdown({ release }: Readonly<{ release: ScoredReleaseVie
           ) : null}
           {scored.map((line) => (
             <Row key={`${line.rule}-${line.note}`} between gap={12}>
-              <Text variant="meta" color="textDim" lines={1} minW={0}>
+              <Text variant="meta" color="textDim" lines={1} shrink={1} minW={0}>
                 {lineText(line)}
               </Text>
               <Text

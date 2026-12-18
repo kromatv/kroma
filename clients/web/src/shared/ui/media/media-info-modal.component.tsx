@@ -35,7 +35,7 @@ export const MediaInfoModal = createCallable<{ id: string; title: string }>(
       <Dialog.Root open title={title} width="lg" onClose={() => call.end()}>
         <Dialog.Header>
           <Row between align="flex-start" gap={16}>
-            <Box minW={0}>
+            <Box shrink={1} minW={0}>
               <Text variant="overline" color="white/40">
                 {t('mediaInfo.title')}
               </Text>

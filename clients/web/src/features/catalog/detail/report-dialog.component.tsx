@@ -126,7 +126,7 @@ export const ReportDialog = createCallable<
     <Dialog.Root open title={subjectTitle} width="md" onClose={() => call.end()}>
       <Dialog.Header>
         <Row between align="flex-start" gap={16}>
-          <Box minW={0}>
+          <Box shrink={1} minW={0}>
             <Text variant="overline" color="white/40">
               {t('report.title')}
             </Text>

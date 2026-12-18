@@ -29,6 +29,7 @@ const WIDESCREEN = 16 / 9;
 // Matched to the label it sits beside rather than to a token: the two read as
 // one line, so the glyph grows with the type and not with the theme.
 const GLYPH: Record<CategoryTileSize, number> = { md: 18, tv: 23 };
+const INSET: Record<CategoryTileSize, number> = { md: 16, tv: 20 };
 
 const categoryTileVariants = sv({
   slots: {
@@ -116,11 +117,13 @@ function CategoryTile({
       <Box aspect={aspect} radius="xl" overflow="hidden" bg="surface1">
         <Img src={art} background={background} position="50% 25%" fill />
         {wash ? <Box fill style={[NO_POINTER, washOf(wash, scope)]} /> : null}
-        <Box absolute start={20} end={20} bottom={16} gap={2}>
+        <Box absolute start={INSET[size]} end={INSET[size]} bottom={16} gap={2}>
           {accent ? <Box h={4} w={28} radius="pill" bg={accent} mb={8} /> : null}
           <Box row align="center" gap={8}>
             {icon ? <Icon name={icon} size={GLYPH[size]} color="white" /> : null}
-            <Text style={s.label}>{label}</Text>
+            <Text style={s.label} shrink={1}>
+              {label}
+            </Text>
           </Box>
           {meta ? <Text style={s.meta}>{meta}</Text> : null}
           {children}

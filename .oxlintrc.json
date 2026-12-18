@@ -275,7 +275,8 @@
       ],
       "excludeFiles": ["**/*.test.*", "**/*.d.ts"],
       "rules": {
-        "kroma/no-physical-side": "error"
+        "kroma/no-physical-side": "error",
+        "kroma/row-child-shrinks": "error"
       }
     },
     {

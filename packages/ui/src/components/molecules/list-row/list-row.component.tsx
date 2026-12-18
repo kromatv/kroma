@@ -7,7 +7,6 @@ import { type StyleScope, sharedStyle, useStyleScope } from '#ui/core';
 
 import { Children, isValidElement, type ReactNode, useMemo } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { Box } from '#ui/components/atoms/box';
 import {
   delegateOf,
   Focusable,
@@ -29,7 +28,7 @@ import { sortParts } from '#ui/lib/parts/parts';
 import { useRingScope } from '#ui/lib/focus-ring/ring-scope';
 import { ListGroup, useListGroup, useMemberLead } from './list-group.component';
 import { ListRowContext } from './list-row-context';
-import { Hint, Label, Leading, Trailing } from './list-row-parts.component';
+import { Hint, Label, Leading, Middle, Trailing } from './list-row-parts.component';
 import { leadInset, listRowVariants, type RowGround } from './list-row-variants';
 
 // The well has two steps to the shell's three, and a phone's row takes the
@@ -203,13 +202,7 @@ function Root({
             <>
               {frost.layer}
               {leading}
-              {/* minW 0: without it a long label pushes the trailing slot off the
-                  row instead of ellipsing, which is the one thing a row of a
-                  settings list must never do. */}
-              <Box flex minW={0} gap={2}>
-                {at.content}
-              </Box>
-              {at.trailing}
+              <Middle content={at.content} trailing={at.trailing} gap={metrics.gap} />
               {chevron ? <Icon name="chevron-right" {...state.slots.chevron} /> : null}
             </>,
           )
