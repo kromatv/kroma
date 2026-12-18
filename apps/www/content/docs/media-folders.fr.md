@@ -197,11 +197,13 @@ Series/
 - KROMA lit `<title>`, `<originaltitle>`, `<sorttitle>`, `<tagline>`,
   `<plot>`, `<premiered>` ou `<year>`, chaque `<genre>`, chaque `<director>`,
   chaque `<studio>`, chaque `<country>`, `<originallanguage>`, `<runtime>` en
-  minutes, `<mpaa>`, la classification d'âge, et chaque `<actor>` avec son
-  `<name>`, son `<role>` et son `<order>`. Le fichier doit être en UTF-8, comme
-  ces logiciels l'écrivent.
+  minutes, `<mpaa>`, la classification d'âge, chaque `<tag>`, et chaque
+  `<actor>` avec son `<name>`, son `<role>` et son `<order>`. Le fichier doit
+  être en UTF-8, comme ces logiciels l'écrivent.
 - Le `<runtime>` d'un film s'affiche à la place de la durée de son fichier.
   Celui d'une série donne la durée d'un épisode.
+- Chaque `<tag>` est un mot à vous sous lequel ranger le titre, comme `Noël`.
+  La page du titre les montre sous **Étiquettes**.
 - Une personne de la distribution ou de la réalisation que TMDB n'a pas donnée
   pour le titre reçoit, après l'analyse, la photo et la page que TMDB a sous ce
   nom exact.

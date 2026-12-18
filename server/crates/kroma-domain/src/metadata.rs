@@ -95,6 +95,10 @@ pub struct Metadata {
     /// film's page shows its file's length otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub runtime: Option<u32>,
+    /// Free words that file the title. Only a person or a `.nfo` file gives
+    /// them, never the provider.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
     // Internal: consumed by `build_doc` during enrichment, never persisted.
     #[serde(default, skip_serializing)]
     pub keywords: Vec<String>,
@@ -333,6 +337,7 @@ mod tests {
             countries: Vec::new(),
             original_language: None,
             runtime: None,
+            tags: Vec::new(),
             keywords: Vec::new(),
             tvdb_id: None,
             tmdb_url: "https://themoviedb.org/movie/603".into(),

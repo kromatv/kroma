@@ -3,7 +3,7 @@
 
 # Requirement index
 
-872 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
+873 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
 
 ## ACCT - [accounts](accounts/)
 
@@ -585,6 +585,7 @@
 - **LIB-101** (SHIPPED) - While a person writes a title's directors, cast or studios, the form <sub>[README.md](library/README.md)</sub>
 - **LIB-102** (SHIPPED) - A film or a show shows the countries that made it and the language it <sub>[README.md](library/README.md)</sub>
 - **LIB-103** (SHIPPED) - A season shows its own name and its summary wherever it is named, on <sub>[README.md](library/README.md)</sub>
+- **LIB-104** (SHIPPED) - A film or a show can carry tags, words a person files it under, such as <sub>[README.md](library/README.md)</sub>
 
 ## MEDIA - [media](media/)
 

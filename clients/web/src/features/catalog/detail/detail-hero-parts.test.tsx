@@ -86,6 +86,16 @@ it('says country for one, and leaves out the language TMDB says a title has none
   expect(screen.queryByText('Original language')).toBeNull();
 });
 
+it.each([
+  [['Christmas', 'Seen at Cannes'], 'Tags', 'Christmas, Seen at Cannes'],
+  [['Christmas'], 'Tag', 'Christmas'],
+])('names the tags %j under %s, after the language the title was made in', (tags, label, value) => {
+  fields({ originalLanguage: 'fr', tags });
+
+  const names = screen.getAllByText(/./).map((node) => node.textContent);
+  expect(names).toEqual(['Original language', 'French', label, value]);
+});
+
 const EVERY_FIELD = {
   audio: 'English',
   subtitles: 'French',
@@ -133,6 +143,15 @@ it('lets a long list of studios run on past its column while the line has room',
   const cell = screen.getByText('Studios').parentElement?.parentElement;
   const style = cell ? getComputedStyle(cell) : null;
   expect([style?.width, style?.minWidth, style?.flexShrink]).toEqual(['auto', '20%', '1']);
+});
+
+it('spreads the lines that wrap across the whole width, in columns that line up', () => {
+  windowWidth(1440);
+
+  fields({ ...EVERY_FIELD, tags: ['Christmas'] });
+
+  expect(lineLengths()).toEqual([3, 3]);
+  expect(getComputedStyle(audioCell()).width).toMatch(/^33\.33/);
 });
 
 it('balances the lines when the fields do not fit on one', () => {

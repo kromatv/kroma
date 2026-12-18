@@ -4,7 +4,7 @@ import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { TitleInfoDialog } from './title-info-dialog.component';
 import type { TitleShown } from './title-shown';
@@ -20,17 +20,21 @@ vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({ client: { media: { titleEdits: edits } } }),
 }));
 
-const view = vi.hoisted(() => (key: string, genres: string[]) => () => ({
+const view = vi.hoisted(() => (key: string, genres: string[], tags: string[]) => () => ({
   queryKey: [key],
-  queryFn: () => Promise.resolve([{ title: key, year: null, addedAt: '', metadata: { genres } }]),
+  queryFn: () =>
+    Promise.resolve([
+      { title: key, year: null, addedAt: '', metadata: { genres, tags } },
+      { title: `${key} never matched`, year: null, addedAt: '', metadata: null },
+    ]),
 }));
 
 vi.mock('#web/shared/lib/providers/web-runtime', () => ({
   useWebRuntime: () => ({
     queries: {
       catalogQueries: {
-        moviesView: view('movies', ['Thriller', 'Western']),
-        showsView: view('shows', ['Western']),
+        moviesView: view('movies', ['Thriller', 'Western'], ['Noir', 'Christmas', 'Anime']),
+        showsView: view('shows', ['Western'], ['christmas']),
       },
     },
   }),
@@ -53,6 +57,7 @@ const WRITTEN = {
   countries: null,
   originalLanguage: null,
   runtime: null,
+  tags: null,
 };
 
 afterEach(() => {
@@ -76,6 +81,7 @@ const NOTHING_WRITTEN = {
   countries: null,
   originalLanguage: null,
   runtime: null,
+  tags: null,
 };
 
 const SHOWN = {
@@ -93,6 +99,7 @@ const SHOWN = {
   ageRating: { label: 'TP' },
   studios: ['Kurt Weill Foundation', 'Arte'],
   countries: ['DE', 'FR'],
+  tags: ['Seen at Cannes'],
   originalLanguage: 'de',
   runtimeMin: 52,
   poster: null,
@@ -157,6 +164,7 @@ it('shows what was written and saves what changed', async () => {
   type('Tagline', ' A Los Angeles crime saga ');
   type('Age rating', ' Rated R ');
   add('Studios', 'Forward Pass');
+  add('Tags', ' Christmas ');
   save();
 
   await closed;
@@ -177,6 +185,7 @@ it('shows what was written and saves what changed', async () => {
     countries: null,
     originalLanguage: null,
     runtime: null,
+    tags: ['Christmas'],
   });
 });
 
@@ -206,6 +215,19 @@ it('offers the genres of the library as the person types', async () => {
 
   expect(await screen.findByRole('option', { name: 'Western' })).toBeTruthy();
   expect(screen.queryByRole('option', { name: 'Thriller' })).toBeNull();
+});
+
+it('offers each tag the library carries once, the most used first, then by name', async () => {
+  edits.get.mockResolvedValue(WRITTEN);
+  void open('item', 'm1');
+
+  await screen.findByDisplayValue('Heat');
+  fireEvent.keyDown(screen.getByRole('combobox', { name: 'Tags' }), { key: 'ArrowDown' });
+
+  await waitFor(() => {
+    const offered = screen.getAllByRole('option').map((option) => option.textContent);
+    expect(offered).toEqual(['Christmas', 'Anime', 'Noir']);
+  });
 });
 
 it('names the title once, under what it edits, beside a close button', async () => {
@@ -256,6 +278,7 @@ it('asks an episode for its name, air date and summary, and saves them on the it
     countries: null,
     originalLanguage: null,
     runtime: null,
+    tags: null,
   });
 });
 
@@ -317,6 +340,7 @@ it('opens on what the page shows where nothing was written', async () => {
     'France',
     'Drama',
     'Music',
+    'Seen at Cannes',
     'Kurt Weill Foundation',
     'Arte',
     'Barbara Kusa',
@@ -338,7 +362,13 @@ it('leaves a list the page fills to the .nfo or TMDB until it changes', async ()
   expect(edits.put).toHaveBeenCalledWith(
     'item',
     'm1',
-    expect.objectContaining({ genres: null, directors: null, studios: null, countries: null }),
+    expect.objectContaining({
+      genres: null,
+      directors: null,
+      studios: null,
+      countries: null,
+      tags: null,
+    }),
   );
 });
 

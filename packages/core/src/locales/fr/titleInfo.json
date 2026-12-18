@@ -39,7 +39,7 @@
   "titleInfo.saveFailed": "Impossible d'enregistrer les informations.",
   "titleInfo.seasonAction": "Modifier les infos de la saison",
   "titleInfo.sectionDescription": "Présentation",
-  "titleInfo.sectionGenres": "Genres et studios",
+  "titleInfo.sectionGenres": "Genres, étiquettes et studios",
   "titleInfo.sectionPeople": "Réalisation et distribution",
   "titleInfo.sectionRelease": "Sortie",
   "titleInfo.sectionTitles": "Titres",
@@ -49,7 +49,10 @@
   "titleInfo.studios": "Studios",
   "titleInfo.studiosHint": "Cherchez sur TMDB ou écrivez un nom, comme A24 ou HBO.",
   "titleInfo.summary": "Résumé",
+  "titleInfo.tagPlaceholder": "Ajouter une étiquette",
   "titleInfo.tagline": "Slogan",
   "titleInfo.taglineHint": "Une courte phrase affichée au-dessus du résumé.",
+  "titleInfo.tags": "Étiquettes",
+  "titleInfo.tagsHint": "Vos propres mots pour le classer, comme Noël ou Vu à Cannes. Choisissez une étiquette de votre bibliothèque ou écrivez-en une nouvelle.",
   "titleInfo.title": "Informations"
 }

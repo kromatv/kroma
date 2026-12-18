@@ -86,6 +86,7 @@ export interface DetailHeroProps {
   studios?: readonly string[];
   countries?: readonly string[];
   originalLanguage?: string | null;
+  tags?: readonly string[];
   tagline?: string | null;
   overview?: string | null;
   audio?: string;
@@ -118,6 +119,7 @@ export function DetailHero({
   studios,
   countries,
   originalLanguage,
+  tags,
   tagline,
   overview,
   audio,
@@ -258,6 +260,7 @@ export function DetailHero({
             studios={studios}
             countries={countries}
             originalLanguage={originalLanguage}
+            tags={tags}
           />
         </Box>
       </div>

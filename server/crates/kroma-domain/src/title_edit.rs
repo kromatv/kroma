@@ -9,8 +9,8 @@
 //! the one a profile's ceiling weighs too (LIB-97), the cast written, with
 //! the part each one plays, stands for the provider's (LIB-98), and so do the
 //! studios written (LIB-100), the countries that made it, the language it was
-//! made in and how long it runs (LIB-102). A season keeps only its name and
-//! its summary (LIB-103).
+//! made in and how long it runs (LIB-102), and so do its tags (LIB-104). A
+//! season keeps only its name and its summary (LIB-103).
 
 mod cast;
 mod crew;
@@ -26,7 +26,7 @@ use crate::{MediaItem, Metadata, Show};
 pub use cast::Actor;
 pub use season::season_name;
 use day::{year_of, year_of_day};
-use text::{clip_list, cut, kept, list_fits, listed, put};
+use text::{clip_list, cut, distinct, kept, list_fits, listed, put};
 
 /// The longest name a person can write for a title, in characters.
 pub const TITLE_MAX: usize = 300;
@@ -55,6 +55,10 @@ pub const ROLE_MAX: usize = 100;
 pub const COUNTRIES_MAX: usize = 20;
 /// The longest name a person can write for one country, in characters.
 pub const COUNTRY_MAX: usize = 60;
+/// How many tags a person can give a title.
+pub const TAGS_MAX: usize = 50;
+/// The longest tag a person can write, in characters.
+pub const TAG_MAX: usize = 60;
 /// The years a title can be given.
 pub const YEARS: std::ops::RangeInclusive<u32> = 1800..=2200;
 /// The runtimes a title can be given, in minutes: up to a day.
@@ -105,6 +109,9 @@ pub struct TitleEdit {
     /// How long the title runs, in minutes: a film whole, a show one episode.
     #[serde(default)]
     pub runtime: Option<u32>,
+    /// Free words that file the title, such as `Christmas` or `Seen at Cannes`.
+    #[serde(default)]
+    pub tags: Option<Vec<String>>,
 }
 
 /// The parts of a title a [`TitleEdit`] writes onto.
@@ -138,8 +145,8 @@ editable!(MediaItem, Show);
 
 impl TitleEdit {
     /// The same edit with surrounding spaces trimmed, every field that is
-    /// left empty handed back to the provider, and the year taken from the
-    /// release date when one is written.
+    /// left empty handed back to the provider, a tag written twice kept once,
+    /// and the year taken from the release date when one is written.
     pub fn tidied(self) -> Self {
         let released = kept(self.released);
         Self {
@@ -158,6 +165,7 @@ impl TitleEdit {
             countries: listed(self.countries),
             original_language: kept(self.original_language),
             runtime: self.runtime.filter(|&minutes| minutes > 0),
+            tags: listed(self.tags).map(distinct),
         }
     }
 
@@ -186,15 +194,16 @@ impl TitleEdit {
             countries: self.countries.or(below.countries),
             original_language: self.original_language.or(below.original_language),
             runtime: self.runtime.or(below.runtime),
+            tags: self.tags.or(below.tags),
         }
     }
 
     /// The same edit tidied and cut to what a title can hold: a name or a
     /// summary that runs long is cut short, the genres, the directors, the
-    /// cast, the studios and the countries past the limit are dropped, and a
-    /// year outside [`YEARS`], a date that is no day, an age rating no system
-    /// has, a language that is no language tag or a runtime outside
-    /// [`RUNTIMES`] is left out.
+    /// cast, the studios, the countries and the tags past the limit are
+    /// dropped, and a year outside [`YEARS`], a date that is no day, an age
+    /// rating no system has, a language that is no language tag or a runtime
+    /// outside [`RUNTIMES`] is left out.
     pub fn clipped(self) -> Self {
         let tidied = self.tidied();
         Self {
@@ -213,6 +222,7 @@ impl TitleEdit {
             countries: clip_list(tidied.countries, COUNTRIES_MAX, COUNTRY_MAX),
             original_language: tidied.original_language.filter(|tag| language::is_tag(tag)),
             runtime: tidied.runtime.filter(|minutes| RUNTIMES.contains(minutes)),
+            tags: clip_list(tidied.tags, TAGS_MAX, TAG_MAX),
         }
     }
 
@@ -243,6 +253,7 @@ impl TitleEdit {
             && cast::fits(self.cast.as_deref())
             && list_fits(&self.studios, STUDIOS_MAX, STUDIO_MAX)
             && list_fits(&self.countries, COUNTRIES_MAX, COUNTRY_MAX)
+            && list_fits(&self.tags, TAGS_MAX, TAG_MAX)
     }
 
     fn labels_fit(&self) -> bool {
@@ -293,7 +304,7 @@ impl TitleEdit {
     /// The cast written replaces the provider's, and keeps the profile of each
     /// actor it named too, with their part unless another is written. The
     /// studios, the countries and the original language written replace the
-    /// provider's.
+    /// provider's, and the tags written are the only ones the title has.
     pub fn onto_metadata(&self, meta: &mut Metadata) {
         put(&mut meta.title, &self.title);
         put(&mut meta.original_title, &self.original_title);
@@ -316,6 +327,9 @@ impl TitleEdit {
         }
         if let Some(studios) = &self.studios {
             meta.studios.clone_from(studios);
+        }
+        if let Some(tags) = &self.tags {
+            meta.tags.clone_from(tags);
         }
         self.origin_onto(meta);
     }

@@ -123,8 +123,8 @@ vidéo, qui passe avant celle d'Internet. Pour en montrer une autre, choisissez
 Une vidéo de famille ou un film que TMDB ne connaît pas n'a pas de fiche à
 corriger. Ouvrez-le, choisissez **Gérer** > **Modifier les informations**, puis
 écrivez son titre, sa date de sortie, sa durée, sa langue originale, ses
-pays, son résumé, ses genres, sa réalisation, ses studios, sa classification et
-sa distribution. Quand
+pays, son résumé, ses genres, ses étiquettes, sa réalisation, ses studios, sa
+classification et sa distribution. Quand
 **Corriger la fiche**
 ne trouve rien, son bouton **Modifier les informations** ouvre le même
 formulaire. Pour la date de sortie,
@@ -136,11 +136,12 @@ résumé. Écrivez la classification comme `12`, `PG-13` ou `FR-12` : les
 profils limités par âge s'y fient. Le studio d'une série est la chaîne qui
 la diffuse, comme `HBO`. Écrivez la durée en minutes : celle d'une série est
 la durée d'un épisode. Choisissez la langue originale dans la liste en
-tapant son nom. Genres, pays, réalisation, studios et distribution sont
-des listes de noms : saisissez un nom, puis choisissez une suggestion, ou
-**Ajouter** pour garder un nom qui n'est pas proposé. Les genres viennent de
-votre bibliothèque, les pays de la liste de tous les pays, les personnes et
-les studios de TMDB, avec leur photo ou
+tapant son nom. Les étiquettes sont des mots à vous sous lesquels ranger le
+titre, comme `Noël`. Genres, étiquettes, pays, réalisation, studios et
+distribution sont des listes de noms : saisissez un nom, puis choisissez une
+suggestion, ou **Ajouter** pour garder un nom qui n'est pas proposé. Les genres
+et les étiquettes viennent de votre bibliothèque, les pays de la liste de tous
+les pays, les personnes et les studios de TMDB, avec leur photo ou
 leur logo. Sous **Distribution**, chaque ligne donne une personne et son rôle,
 dans l'ordre du générique.
 Une personne de la distribution ou de la réalisation que TMDB n'a pas donnée

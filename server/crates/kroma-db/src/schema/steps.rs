@@ -83,4 +83,5 @@ pub(super) const STEPS: &[Step] = &[
     sql_step!("0058_listed_notifications"),
     sql_step!("0059_text_beside_origin"),
     sql_step!("0060_art_embedded"),
+    sql_step!("0061_text_beside_tags"),
 ];

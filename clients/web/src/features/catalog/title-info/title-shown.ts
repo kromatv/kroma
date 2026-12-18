@@ -16,6 +16,7 @@ export interface TitleShown {
   }>[];
   studios: readonly string[];
   countries: readonly string[];
+  tags: readonly string[];
   originalLanguage: string | null;
   runtimeMin: number | null;
   ageRating: Readonly<{ label: string }> | null;

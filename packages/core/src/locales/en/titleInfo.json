@@ -39,7 +39,7 @@
   "titleInfo.saveFailed": "Could not save the info.",
   "titleInfo.seasonAction": "Edit season info",
   "titleInfo.sectionDescription": "Description",
-  "titleInfo.sectionGenres": "Genres and studios",
+  "titleInfo.sectionGenres": "Genres, tags and studios",
   "titleInfo.sectionPeople": "Directors and cast",
   "titleInfo.sectionRelease": "Release",
   "titleInfo.sectionTitles": "Titles",
@@ -49,7 +49,10 @@
   "titleInfo.studios": "Studios",
   "titleInfo.studiosHint": "Search TMDB or type a name, such as A24 or HBO.",
   "titleInfo.summary": "Summary",
+  "titleInfo.tagPlaceholder": "Add a tag",
   "titleInfo.tagline": "Tagline",
   "titleInfo.taglineHint": "A short line shown above the summary.",
+  "titleInfo.tags": "Tags",
+  "titleInfo.tagsHint": "Your own words to file it under, such as Christmas or Seen at Cannes. Pick a tag from your library or type a new one.",
   "titleInfo.title": "Info"
 }

@@ -6,7 +6,7 @@ export type Names = readonly string[] | null;
 
 /** A title's hand-written fields as a form holds them: plain text, the year or
  * the full release date in one field, the runtime in minutes, and the genres,
- * the directors, the studios and the countries as names. */
+ * the directors, the studios, the countries and the tags as names. */
 export interface TitleDraft {
   title: string;
   originalTitle: string;
@@ -19,6 +19,7 @@ export interface TitleDraft {
   directors: Names;
   studios: Names;
   countries: Names;
+  tags: Names;
   originalLanguage: string;
   contentRating: string;
 }
@@ -39,6 +40,7 @@ export function draftOf(edit: Omit<TitleEdit, 'cast'>): TitleDraft {
     directors: edit.directors,
     studios: edit.studios,
     countries: edit.countries,
+    tags: edit.tags,
     originalLanguage: shown(edit.originalLanguage),
     contentRating: shown(edit.contentRating),
   };
@@ -80,6 +82,7 @@ export function editOf(draft: TitleDraft): Omit<TitleEdit, 'cast'> {
     directors: listOf(draft.directors),
     studios: listOf(draft.studios),
     countries: listOf(draft.countries),
+    tags: listOf(draft.tags),
     originalLanguage: kept(draft.originalLanguage),
     contentRating: kept(draft.contentRating),
   };

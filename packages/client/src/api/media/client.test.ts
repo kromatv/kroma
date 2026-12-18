@@ -183,6 +183,7 @@ describe('the media endpoints', () => {
           countries: ['US'],
           originalLanguage: 'en',
           runtime: 170,
+          tags: ['Christmas'],
         }),
       method: 'PUT',
       path: '/edits/item/i%201',
@@ -202,6 +203,7 @@ describe('the media endpoints', () => {
         countries: ['US'],
         originalLanguage: 'en',
         runtime: 170,
+        tags: ['Christmas'],
       },
     },
   ])('$name', checkEndpoint);

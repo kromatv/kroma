@@ -52,6 +52,7 @@ const SHOWN = {
   cast: [],
   studios: [],
   countries: [],
+  tags: [],
   originalLanguage: null,
   runtimeMin: null,
   ageRating: null,

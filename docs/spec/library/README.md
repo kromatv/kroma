@@ -369,6 +369,13 @@ else the provider's, the same in every language. A name that only numbers the se
 A person writes a season's name and summary alone, and can give either back to the file or the
 provider.
 
+**LIB-104** (SHIPPED) - A film or a show can carry tags, words a person files it under, such as
+`Christmas` or `Seen at Cannes`, as Kodi and Jellyfin keep them. The tags a person writes, else
+those its `.nfo` file lists in `<tag>` (LIB-84), are the title's, the same in every language;
+the provider gives none. The title's page shows them, and the form offers the tags the library's
+titles already carry, the most used first. A title keeps each tag once, whatever its case, and
+holds up to 50 tags of up to 60 characters.
+
 The specific providers, and whether more than one is consulted, are configuration and
 architecture rather than product rules, and are not fixed here.
 

@@ -37,7 +37,7 @@ export type InfoSubject = Readonly<{
 export type TextKey = Exclude<keyof TitleDraft, ListKey>;
 
 /** A field of the form that holds names. */
-export type ListKey = 'genres' | 'directors' | 'studios' | 'countries';
+export type ListKey = 'genres' | 'directors' | 'studios' | 'countries' | 'tags';
 
 const SUBJECTS = { item: ItemId, show: ShowId, season: SeasonId } as const;
 
