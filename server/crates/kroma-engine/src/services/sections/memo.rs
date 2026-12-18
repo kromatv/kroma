@@ -27,11 +27,13 @@ use super::{featured, BandAsk};
 mod ahead;
 mod behind;
 mod candidates;
+mod miss;
 mod phrases;
 
 pub use ahead::keep_homes_ahead;
 use behind::Recipe;
 use candidates::Slot;
+use miss::Miss;
 use phrases::Phrases;
 
 pub(super) use candidates::hero_candidates;
@@ -106,7 +108,7 @@ struct Held<V> {
 enum Recalled<V> {
     Fresh(V),
     Stale(V),
-    Missing,
+    Missing(Miss),
 }
 
 struct Shelf<V> {
@@ -124,12 +126,15 @@ impl<V> Default for Shelf<V> {
 impl<V: Clone> Shelf<V> {
     fn recall(&self, key: &Key, stamp: &Stamp) -> Recalled<V> {
         let held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
-        let Some(h) = held.get(key).filter(|h| {
-            h.stamp.inputs.alike_but_for_what_may_lag(&stamp.inputs)
-                && stamp.at_ms - h.stamp.at_ms < KEPT_FOR_MS
-        }) else {
-            return Recalled::Missing;
+        let Some(h) = held
+            .get(key)
+            .filter(|h| stamp.at_ms - h.stamp.at_ms < KEPT_FOR_MS)
+        else {
+            return Recalled::Missing(Miss::Unheld);
         };
+        if !h.stamp.inputs.alike_but_for_what_may_lag(&stamp.inputs) {
+            return Recalled::Missing(Miss::between(&h.stamp.inputs, &stamp.inputs));
+        }
         if h.stamp.inputs == stamp.inputs && stamp.at_ms - h.stamp.at_ms < FRESH_FOR_MS {
             Recalled::Fresh(h.value.clone())
         } else {
@@ -272,7 +277,7 @@ where
             recipe.build_behind(state, pool, stamp);
             Some(value)
         }
-        Recalled::Missing => recipe.build_and_keep(state, pool, stamp),
+        Recalled::Missing(miss) => miss.built(|| recipe.build_and_keep(state, pool, stamp)),
     }
 }
 
