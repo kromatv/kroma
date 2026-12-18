@@ -127,6 +127,15 @@ describe('the gate’s tiles', () => {
     expect(result.current[0]).toMatchObject({ caption: 'profiles.serverOffline', offline: true });
   });
 
+  it('marks a remembered Kids profile from what the phone kept, with no server to ask', () => {
+    const leo = account('leo');
+    leo.user.kids = true;
+
+    const { result } = renderHook(() => useGateTiles(input({ accounts: [leo] })));
+
+    expect(result.current[0]?.kids).toBe(true);
+  });
+
   it('keeps a remembered profile open to a tap while its server is offline', () => {
     const { result } = renderHook(() => useGateTiles(input({ online: () => false })));
 
