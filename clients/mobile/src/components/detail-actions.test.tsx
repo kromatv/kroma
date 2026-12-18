@@ -194,7 +194,7 @@ describe('the download button', () => {
   it('is offered for a title with a file', () => {
     actions(title('movie'), { on: false, toggle: vi.fn() });
 
-    expect(screen.queryByText('offline.download')).not.toBeNull();
+    expect(screen.getByText('offline.download')).toBeTruthy();
   });
 
   it('is left out for a title known only by its card', () => {

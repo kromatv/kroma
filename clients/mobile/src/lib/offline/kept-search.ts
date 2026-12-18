@@ -59,8 +59,6 @@ export function searchKept(catalogue: KeptCatalogue, query: string): HomeEntry[]
     ...catalogue.movies.flatMap((item) => ranked({ type: 'movie', item }, item, words)),
     ...catalogue.shows.flatMap((show) => ranked({ type: 'show', show }, show, words)),
   ];
-  return hits
-    .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name))
-    .slice(0, MAX_RESULTS)
-    .map((hit) => hit.entry);
+  hits.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
+  return hits.slice(0, MAX_RESULTS).map((hit) => hit.entry);
 }
