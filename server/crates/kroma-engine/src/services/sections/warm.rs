@@ -15,8 +15,8 @@ use super::{generate, themes};
 const RECENT_FOR_SECS: i64 = 2 * 86_400;
 
 /// Build the home of every viewer seen in the last two days, and of the one
-/// seen last however long ago, in the background, so what every home reads is
-/// warm by the time someone opens one. Call it once the installed modules are
+/// seen last however long ago, in each language their devices ask in, in the
+/// background, so what every home reads is warm by the time someone opens one. Call it once the installed modules are
 /// up: the embedder loads its model on the first call it answers. Returns the
 /// build it started.
 pub fn warm_up(state: SharedState) -> JoinHandle<()> {
