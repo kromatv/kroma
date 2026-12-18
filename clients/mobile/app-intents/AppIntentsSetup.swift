@@ -10,11 +10,13 @@ final class AppIntentsSetup: Module {
         AppEntityIdentifierRegistry.shared.registerIndexed(TitleCatalog.kind, as: TitleEntity.self)
       }
       Task {
-        await AppIntentDispatcher.shared.setShortcutsRefreshHandler {
-          KromaShortcuts.updateAppShortcutParameters()
-        }
-        KromaShortcuts.updateAppShortcutParameters()
+        await AppIntentDispatcher.shared.setShortcutsRefreshHandler(refreshShortcuts)
+        refreshShortcuts()
       }
     }
   }
+}
+
+private func refreshShortcuts() {
+  KromaShortcuts.updateAppShortcutParameters()
 }

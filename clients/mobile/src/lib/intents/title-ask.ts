@@ -6,10 +6,10 @@ import type { AppIntentInvocation } from 'expo-app-intents';
 import { z } from 'zod';
 import { titleTarget } from './title-catalog';
 
-const TITLE_INTENTS = ['openTitle', 'playTitle'] as const;
+const TitleName = z.enum(['openTitle', 'playTitle']);
 
 const TitleIntent = z.object({
-  name: z.enum(TITLE_INTENTS),
+  name: TitleName,
   params: z.object({ id: z.string() }),
 });
 
@@ -38,7 +38,7 @@ function askOf(invocation: AppIntentInvocation): TitleAsk | null {
 
 /** The invocations that are asks about a title, answered or not. */
 export function titleInvocations(pending: readonly AppIntentInvocation[]): AppIntentInvocation[] {
-  return pending.filter(({ name }) => TITLE_INTENTS.some((intent) => intent === name));
+  return pending.filter(({ name }) => TitleName.safeParse(name).success);
 }
 
 /** The newest ask among `pending`: one made earlier is out of date by the time
