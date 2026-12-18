@@ -19,6 +19,8 @@ use kroma_config::Config;
 use crate::services::direct::{origin_of, PublicOrigins};
 use crate::state::SharedState;
 
+mod ticketed;
+
 // KROMA's own televisions-in-a-browser client. An ordinary page on the web, and
 // trusted for one reason: this project publishes it.
 const OFFICIAL_CLIENTS: &[&str] = &["https://tv.kroma.tv"];
@@ -31,7 +33,8 @@ const PREFLIGHT_MAX_AGE: Duration = Duration::from_secs(7200);
 /// network, a shell loaded off a device, one the operator named, or one this
 /// server was seen served at through a proxy it trusts is answered without an
 /// `Access-Control-Allow-Origin`, so a page on the web can make the request (it
-/// always could) but never read what came back.
+/// always could) but never read what came back. The one exception is a request
+/// for an item's bytes that carries its media ticket in the URL.
 pub fn cors(config: &Config, served_at: Arc<PublicOrigins>) -> CorsLayer {
     let named = named_origins(config);
     CorsLayer::new()
@@ -39,10 +42,11 @@ pub fn cors(config: &Config, served_at: Arc<PublicOrigins>) -> CorsLayer {
         .allow_headers(AllowHeaders::mirror_request())
         .expose_headers(Any)
         .max_age(PREFLIGHT_MAX_AGE)
-        .allow_origin(AllowOrigin::predicate(move |origin, _| {
-            origin
-                .to_str()
-                .is_ok_and(|origin| may_read(origin, &named) || served_at.contains(origin))
+        .allow_origin(AllowOrigin::predicate(move |origin, parts| {
+            ticketed::ticketed_bytes(parts)
+                || origin
+                    .to_str()
+                    .is_ok_and(|origin| may_read(origin, &named) || served_at.contains(origin))
         }))
 }
 
