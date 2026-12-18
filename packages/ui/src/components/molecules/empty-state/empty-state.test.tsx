@@ -130,6 +130,20 @@ describe('<EmptyState>', () => {
     expect(root && declared(root, 'padding-right')).toMatch(/^[1-9]/);
   });
 
+  it.each(SIZES)('leaves more room under a %s state that fills the page than above it', (size) => {
+    const { container } = render(
+      <EmptyState.Root size={size} layout="fill">
+        <EmptyState.Title>x</EmptyState.Title>
+      </EmptyState.Root>,
+    );
+    const root = container.firstElementChild;
+    const above = Number(root?.firstElementChild && declared(root.firstElementChild, 'flex-grow'));
+    const below = Number(root?.lastElementChild && declared(root.lastElementChild, 'flex-grow'));
+
+    expect(above).toBeGreaterThan(0);
+    expect(below).toBeGreaterThan(above);
+  });
+
   it('refuses a part used outside the Root, rather than rendering something wrong', () => {
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => render(<EmptyState.Title>Aucun resultat</EmptyState.Title>)).toThrow(
