@@ -5,8 +5,6 @@
 
 import type { ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
-import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { useSlot } from './player-scope.component';
 
 interface PlayerMediaProps {
@@ -56,8 +54,11 @@ interface PlayerElsewhereProps {
  *  control still works, and the page draws no subtitle while it is mounted. */
 function Elsewhere({ children }: Readonly<PlayerElsewhereProps>) {
   useSlot('Elsewhere');
-  const s = useStyles(definition);
-  return <Box style={s.cover}>{children}</Box>;
+  return (
+    <Box fill pointerEvents="none">
+      {children}
+    </Box>
+  );
 }
 
 interface PlayerTitleProps {
@@ -102,7 +103,3 @@ export type {
   PlayerWarningProps,
 };
 export { Actions, Elsewhere, Media, Panel, Subtitle, Title, Warning };
-
-const definition = styles({
-  cover: { fill: true, pointerEvents: 'none' },
-});
