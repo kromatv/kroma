@@ -167,6 +167,37 @@ same list.
 **PLAY-71** (SHIPPED) - Chapters show for files that were in the library before KROMA read
 them, without a rescan.
 
+## Skipping the intro
+
+Status: **SHIPPED**
+
+An episode's title sequence is the same every week, so the player offers to jump past it. The
+offer is only worth having when it lands on the title sequence and nowhere else: skipping the
+recap or the first scene by mistake costs the viewer the story.
+
+**PLAY-72** (SHIPPED) - While an episode plays inside its intro, the player offers *Skip intro*.
+Taking the offer plays from the intro's end. On a television the offer takes the focus as it
+appears, so OK skips.
+
+**PLAY-73** (SHIPPED) - The intro is the title sequence an episode shares with the other
+episodes of its season, at whatever point its cold open places it.
+
+**PLAY-74** (SHIPPED) - A chapter the file names as the intro or the opening is the intro when
+it starts within ten seconds of that shared sequence. One that starts elsewhere gives way to
+the shared sequence.
+
+**PLAY-75** (SHIPPED) - A recap is never the intro. A chapter named *Recap*, *Previously on*,
+*Précédemment* or *Résumé* is not offered as one.
+
+**PLAY-76** (SHIPPED) - A title sequence cut to a different length in some episodes, or with
+other sound over part of it, is found whole in each episode.
+
+**PLAY-77** (SHIPPED) - The intro is looked for in the first third of an episode, up to fifteen
+minutes in.
+
+**PLAY-78** (SHIPPED) - An episode alone in its season on disk, or whose title sequence runs
+under fifteen seconds, has no intro to skip unless its file names one.
+
 ## Resume and continue watching
 
 Status: **SHIPPED**, with the reconciliation rules **AGREED**.

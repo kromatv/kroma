@@ -7707,7 +7707,7 @@
     "status": "SHIPPED",
     "text": "Progress is **per person, per media version**, stored on the server. It",
     "file": "docs/spec/playback/README.md",
-    "line": 174
+    "line": 205
   },
   {
     "id": "PLAY-34",
@@ -7717,7 +7717,7 @@
     "status": "SHIPPED",
     "text": "The playing client reports position on a steady heartbeat while",
     "file": "docs/spec/playback/README.md",
-    "line": 178
+    "line": 209
   },
   {
     "id": "PLAY-35",
@@ -7727,7 +7727,7 @@
     "status": "AGREED",
     "text": "The write is idempotent on the person, the version, the position and",
     "file": "docs/spec/playback/README.md",
-    "line": 184
+    "line": 215
   },
   {
     "id": "PLAY-36",
@@ -7737,7 +7737,7 @@
     "status": "SHIPPED",
     "text": "Reopening a title in progress offers *Resume* from the stored position",
     "file": "docs/spec/playback/README.md",
-    "line": 187
+    "line": 218
   },
   {
     "id": "PLAY-37",
@@ -7747,7 +7747,7 @@
     "status": "SHIPPED",
     "text": "A title is **watched** at a credits or end marker where the media has",
     "file": "docs/spec/playback/README.md",
-    "line": 191
+    "line": 222
   },
   {
     "id": "PLAY-38",
@@ -7757,7 +7757,7 @@
     "status": "SHIPPED",
     "text": "At the watched threshold, continue-watching drops the title and, for",
     "file": "docs/spec/playback/README.md",
-    "line": 200
+    "line": 231
   },
   {
     "id": "PLAY-39",
@@ -7767,7 +7767,7 @@
     "status": "AGREED",
     "text": "Between the resume threshold and the watched threshold, progress is",
     "file": "docs/spec/playback/README.md",
-    "line": 203
+    "line": 234
   },
   {
     "id": "PLAY-40",
@@ -7777,7 +7777,7 @@
     "status": "AGREED",
     "text": "Starting a watched title again resets it to unwatched and clears the",
     "file": "docs/spec/playback/README.md",
-    "line": 218
+    "line": 249
   },
   {
     "id": "PLAY-41",
@@ -7787,7 +7787,7 @@
     "status": "SHIPPED",
     "text": "A device watching offline queues its unsent progress reports and, on",
     "file": "docs/spec/playback/README.md",
-    "line": 221
+    "line": 252
   },
   {
     "id": "PLAY-42",
@@ -7797,7 +7797,7 @@
     "status": "AGREED",
     "text": "When queued reports from two offline sessions land for the same person",
     "file": "docs/spec/playback/README.md",
-    "line": 230
+    "line": 261
   },
   {
     "id": "PLAY-43",
@@ -7807,7 +7807,7 @@
     "status": "AGREED",
     "text": "An explicit **reset to start**, from finishing a title or choosing",
     "file": "docs/spec/playback/README.md",
-    "line": 236
+    "line": 267
   },
   {
     "id": "PLAY-44",
@@ -7817,7 +7817,7 @@
     "status": "AGREED",
     "text": "If either device crossed the watched threshold, the title is watched.",
     "file": "docs/spec/playback/README.md",
-    "line": 240
+    "line": 271
   },
   {
     "id": "PLAY-45",
@@ -7827,7 +7827,7 @@
     "status": "AGREED",
     "text": "One account may play on several clients at once. KROMA enforces no",
     "file": "docs/spec/playback/README.md",
-    "line": 246
+    "line": 277
   },
   {
     "id": "PLAY-46",
@@ -7837,7 +7837,7 @@
     "status": "AGREED",
     "text": "Each playing client is an independent session with its own fallback",
     "file": "docs/spec/playback/README.md",
-    "line": 250
+    "line": 281
   },
   {
     "id": "PLAY-47",
@@ -7847,7 +7847,7 @@
     "status": "AGREED",
     "text": "Sessions interleave into one continue-watching state under the",
     "file": "docs/spec/playback/README.md",
-    "line": 254
+    "line": 285
   },
   {
     "id": "PLAY-48",
@@ -7857,7 +7857,7 @@
     "status": "AGREED",
     "text": "KROMA does not hand off an active session between devices as a",
     "file": "docs/spec/playback/README.md",
-    "line": 257
+    "line": 288
   },
   {
     "id": "PLAY-49",
@@ -7867,7 +7867,7 @@
     "status": "AGREED",
     "text": "When a stream dies mid-playback, whether the network drops, a transcode",
     "file": "docs/spec/playback/README.md",
-    "line": 265
+    "line": 296
   },
   {
     "id": "PLAY-50",
@@ -7877,7 +7877,7 @@
     "status": "AGREED",
     "text": "A **transient** failure, a network drop or a brief server hiccup, is",
     "file": "docs/spec/playback/README.md",
-    "line": 270
+    "line": 301
   },
   {
     "id": "PLAY-51",
@@ -7887,7 +7887,7 @@
     "status": "SHIPPED",
     "text": "A **fatal** failure, a source gone, a transcode that cannot start, or",
     "file": "docs/spec/playback/README.md",
-    "line": 273
+    "line": 304
   },
   {
     "id": "PLAY-52",
@@ -7897,7 +7897,7 @@
     "status": "SHIPPED",
     "text": "When a television's older decoder cannot play a file a modern phone",
     "file": "docs/spec/playback/README.md",
-    "line": 281
+    "line": 312
   },
   {
     "id": "PLAY-53",
@@ -7907,7 +7907,7 @@
     "status": "AGREED",
     "text": "A settled seek also reports, so jumping and then losing the client does",
     "file": "docs/spec/playback/README.md",
-    "line": 181
+    "line": 212
   },
   {
     "id": "PLAY-54",
@@ -7917,7 +7917,7 @@
     "status": "SHIPPED",
     "text": "A detail page offers a trailer button only when the server can play the",
     "file": "docs/spec/playback/README.md",
-    "line": 299
+    "line": 330
   },
   {
     "id": "PLAY-55",
@@ -7927,7 +7927,7 @@
     "status": "SHIPPED",
     "text": "The trailer offered is the best one for the viewer's language: spoken in",
     "file": "docs/spec/playback/README.md",
-    "line": 303
+    "line": 334
   },
   {
     "id": "PLAY-56",
@@ -7937,7 +7937,7 @@
     "status": "SHIPPED",
     "text": "The button says when the trailer is not spoken in the viewer's language:",
     "file": "docs/spec/playback/README.md",
-    "line": 307
+    "line": 338
   },
   {
     "id": "PLAY-57",
@@ -7947,7 +7947,7 @@
     "status": "SHIPPED",
     "text": "A trailer never plays an AI-dubbed audio track. It plays the track its",
     "file": "docs/spec/playback/README.md",
-    "line": 310
+    "line": 341
   },
   {
     "id": "PLAY-58",
@@ -7957,7 +7957,7 @@
     "status": "SHIPPED",
     "text": "The first play of a trailer may wait while the server fetches it, and the",
     "file": "docs/spec/playback/README.md",
-    "line": 313
+    "line": 344
   },
   {
     "id": "PLAY-59",
@@ -7967,7 +7967,7 @@
     "status": "SHIPPED",
     "text": "A trailer saves no progress, marks nothing watched and offers no next",
     "file": "docs/spec/playback/README.md",
-    "line": 317
+    "line": 348
   },
   {
     "id": "PLAY-60",
@@ -7977,7 +7977,7 @@
     "status": "SHIPPED",
     "text": "When a trailer cannot be fetched, the player says so plainly. Where the",
     "file": "docs/spec/playback/README.md",
-    "line": 320
+    "line": 351
   },
   {
     "id": "PLAY-61",
@@ -7987,7 +7987,7 @@
     "status": "SHIPPED",
     "text": "A position short of the **resume threshold** does not resume: the title",
     "file": "docs/spec/playback/README.md",
-    "line": 206
+    "line": 237
   },
   {
     "id": "PLAY-62",
@@ -7997,7 +7997,7 @@
     "status": "SHIPPED",
     "text": "Both thresholds judge the stored position each time it is read, so",
     "file": "docs/spec/playback/README.md",
-    "line": 214
+    "line": 245
   },
   {
     "id": "PLAY-63",
@@ -8088,6 +8088,76 @@
     "text": "Chapters show for files that were in the library before KROMA read",
     "file": "docs/spec/playback/README.md",
     "line": 167
+  },
+  {
+    "id": "PLAY-72",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 72,
+    "status": "SHIPPED",
+    "text": "While an episode plays inside its intro, the player offers *Skip intro*.",
+    "file": "docs/spec/playback/README.md",
+    "line": 178
+  },
+  {
+    "id": "PLAY-73",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 73,
+    "status": "SHIPPED",
+    "text": "The intro is the title sequence an episode shares with the other",
+    "file": "docs/spec/playback/README.md",
+    "line": 182
+  },
+  {
+    "id": "PLAY-74",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 74,
+    "status": "SHIPPED",
+    "text": "A chapter the file names as the intro or the opening is the intro when",
+    "file": "docs/spec/playback/README.md",
+    "line": 185
+  },
+  {
+    "id": "PLAY-75",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 75,
+    "status": "SHIPPED",
+    "text": "A recap is never the intro. A chapter named *Recap*, *Previously on*,",
+    "file": "docs/spec/playback/README.md",
+    "line": 189
+  },
+  {
+    "id": "PLAY-76",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 76,
+    "status": "SHIPPED",
+    "text": "A title sequence cut to a different length in some episodes, or with",
+    "file": "docs/spec/playback/README.md",
+    "line": 192
+  },
+  {
+    "id": "PLAY-77",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 77,
+    "status": "SHIPPED",
+    "text": "The intro is looked for in the first third of an episode, up to fifteen",
+    "file": "docs/spec/playback/README.md",
+    "line": 195
+  },
+  {
+    "id": "PLAY-78",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 78,
+    "status": "SHIPPED",
+    "text": "An episode alone in its season on disk, or whose title sequence runs",
+    "file": "docs/spec/playback/README.md",
+    "line": 198
   },
   {
     "id": "SURF-1",
