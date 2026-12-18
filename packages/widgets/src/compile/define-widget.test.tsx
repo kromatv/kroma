@@ -20,7 +20,11 @@ function card() {
 
 describe('compileBundle', () => {
   it('turns a widget written in TSX into one template per family', () => {
-    const widget = defineWidget({ kind: 'continue', gallery, families: { small: { href: bind('first.href'), render: card } } });
+    const widget = defineWidget({
+      kind: 'continue',
+      gallery,
+      families: { small: { href: bind('first.href'), render: card } },
+    });
 
     const bundle = compileBundle([widget], kromaTokens());
 

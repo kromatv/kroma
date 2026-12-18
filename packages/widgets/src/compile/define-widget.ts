@@ -44,7 +44,10 @@ export function compileWidget(definition: WidgetDefinition): WidgetTemplate {
 
 /** The file the native interpreters load, checked against the wire schema and
  * against the tokens it names, so a typo fails the build and not a widget. */
-export function compileBundle(definitions: readonly WidgetDefinition[], tokens: Tokens): TemplateBundle {
+export function compileBundle(
+  definitions: readonly WidgetDefinition[],
+  tokens: Tokens,
+): TemplateBundle {
   const bundle = TemplateBundle.parse({
     version: TEMPLATE_VERSION,
     tokens,
