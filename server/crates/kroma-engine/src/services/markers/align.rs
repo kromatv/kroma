@@ -14,6 +14,11 @@ const SMOOTH: usize = 9;
 const MAX_BIT_ERRORS: u32 = 10;
 const MAX_GAP: usize = 28;
 const MIN_VARIETY: f32 = 0.5;
+const PIECE_ITEMS: usize = 24;
+const STITCH_GAP: isize = 24;
+const STITCH_SKEW: isize = 120;
+const STITCH_OVERLAP: isize = 8;
+const SAME_SHIFT: isize = 2;
 
 /// One stretch the two fingerprints share, in item indices of each.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -23,9 +28,18 @@ pub struct Run {
 }
 
 /// Every stretch of at least `min_items` items that `a` and `b` share, at any
-/// alignment. Silence and held notes repeat one item value and are never a
-/// match, however well they line up.
+/// alignment. A stretch one window plays with a few seconds more in its middle,
+/// as a title sequence cut to a different length, or with a few seconds of
+/// other sound over it, is one stretch. Silence and held notes repeat one item
+/// value and are never a match, however well they line up.
 pub fn shared_runs(a: &[u32], b: &[u32], min_items: usize) -> Vec<Run> {
+    stitched(pieces(a, b, min_items.min(PIECE_ITEMS)))
+        .into_iter()
+        .filter(|r| r.a.len() >= min_items)
+        .collect()
+}
+
+fn pieces(a: &[u32], b: &[u32], min_items: usize) -> Vec<Run> {
     let mut runs: Vec<Run> = Vec::new();
     for shift in peak_shifts(a, b) {
         for run in runs_at(a, b, shift)
@@ -41,6 +55,31 @@ pub fn shared_runs(a: &[u32], b: &[u32], min_items: usize) -> Vec<Run> {
         }
     }
     runs
+}
+
+fn stitched(mut runs: Vec<Run>) -> Vec<Run> {
+    runs.sort_by_key(|r| r.a.start);
+    let mut out: Vec<Run> = Vec::new();
+    for run in runs {
+        match out.last_mut() {
+            Some(last) if continues(last, &run) => {
+                last.a.end = last.a.end.max(run.a.end);
+                last.b.end = last.b.end.max(run.b.end);
+            }
+            _ => out.push(run),
+        }
+    }
+    out
+}
+
+fn continues(before: &Run, after: &Run) -> bool {
+    let gap_a = after.a.start as isize - before.a.end as isize;
+    let gap_b = after.b.start as isize - before.b.end as isize;
+    let one_side_runs_on = gap_a.min(gap_b) <= STITCH_GAP;
+    let same_alignment = (gap_a - gap_b).abs() <= SAME_SHIFT;
+    gap_a.min(gap_b) >= -STITCH_OVERLAP
+        && gap_a.max(gap_b) <= STITCH_SKEW
+        && (one_side_runs_on || same_alignment)
 }
 
 fn overlaps(x: &Range<usize>, y: &Range<usize>) -> bool {
@@ -177,6 +216,55 @@ mod tests {
                 .any(|&(x, y)| x.abs_diff(460) <= 2 && y.abs_diff(1060) <= 2),
             "{starts:?}"
         );
+    }
+
+    #[test]
+    fn a_title_sequence_cut_longer_in_one_episode_is_one_stretch() {
+        let (opening, rest) = (print(144, 7), print(640, 8));
+        let a = spliced(&[&print(100, 1), &opening, &rest, &print(200, 2)]);
+        let b = spliced(&[
+            &print(40, 3),
+            &opening,
+            &print(56, 9),
+            &rest,
+            &print(260, 4),
+        ]);
+
+        let runs = shared_runs(&a, &b, 120);
+
+        assert_eq!(runs.len(), 1, "{runs:?}");
+        assert!(runs[0].a.start.abs_diff(100) <= 2, "{runs:?}");
+        assert!(runs[0].a.end.abs_diff(884) <= 4, "{runs:?}");
+        assert!(runs[0].b.end.abs_diff(880) <= 4, "{runs:?}");
+    }
+
+    #[test]
+    fn a_title_sequence_with_other_sound_over_its_middle_is_one_stretch() {
+        let (opening, over, rest) = (print(200, 7), print(64, 5), print(400, 8));
+        let a = spliced(&[&print(100, 1), &opening, &over, &rest, &print(200, 2)]);
+        let b = spliced(&[
+            &print(40, 3),
+            &opening,
+            &print(64, 6),
+            &rest,
+            &print(260, 4),
+        ]);
+
+        let runs = shared_runs(&a, &b, 120);
+
+        assert_eq!(runs.len(), 1, "{runs:?}");
+        assert!(runs[0].a.end.abs_diff(764) <= 4, "{runs:?}");
+    }
+
+    #[test]
+    fn two_shared_stretches_a_scene_apart_stay_two() {
+        let (sting, theme) = (print(160, 7), print(400, 8));
+        let a = spliced(&[&sting, &print(240, 1), &theme]);
+        let b = spliced(&[&sting, &print(200, 2), &theme]);
+
+        let runs = shared_runs(&a, &b, 120);
+
+        assert_eq!(runs.len(), 2, "{runs:?}");
     }
 
     #[test]

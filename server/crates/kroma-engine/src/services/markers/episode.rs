@@ -6,8 +6,8 @@ use super::fingerprint::{Window, WindowFp, abs_ms};
 use super::season::{Pick, Rules};
 use crate::model::MarkerKind;
 
-const INTRO_SHARE: f64 = 0.25;
-const INTRO_CAP_S: f64 = 600.0;
+const INTRO_SHARE: f64 = 1.0 / 3.0;
+const INTRO_CAP_S: f64 = 900.0;
 const CREDITS_SHARE: f64 = 0.35;
 const CREDITS_CAP_S: f64 = 540.0;
 const INTRO: Rules = Rules {
@@ -166,10 +166,10 @@ mod tests {
     }
 
     #[test]
-    fn a_quarter_of_the_episode_is_searched_for_the_intro_up_to_ten_minutes() {
+    fn a_third_of_the_episode_is_searched_for_the_intro_up_to_fifteen_minutes() {
         let windows = (intro_window(1320.0), intro_window(3600.0));
 
-        assert_eq!((windows.0.secs, windows.1.secs), (330, 600));
+        assert_eq!((windows.0.secs, windows.1.secs), (440, 900));
         assert!(!windows.0.from_end);
     }
 
