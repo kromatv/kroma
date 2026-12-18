@@ -145,6 +145,15 @@ it('lets a long list of studios run on past its column while the line has room',
   expect([style?.width, style?.minWidth, style?.flexShrink]).toEqual(['auto', '20%', '1']);
 });
 
+it('spreads the lines that wrap across the whole width, in columns that line up', () => {
+  windowWidth(1440);
+
+  fields({ ...EVERY_FIELD, tags: ['Christmas'] });
+
+  expect(lineLengths()).toEqual([3, 3]);
+  expect(getComputedStyle(audioCell()).width).toMatch(/^33\.33/);
+});
+
 it('balances the lines when the fields do not fit on one', () => {
   windowWidth(1024);
 

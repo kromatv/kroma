@@ -136,9 +136,10 @@ function useFieldGrid(count: number) {
   const room = Math.min(HERO_TEXT_END, usePageWidth() - 2 * PAGE_GUTTER[step]);
   const fit = Math.max(1, Math.floor(room / (FIELD_MIN + gap)));
   const rows = Math.max(1, Math.ceil(count / fit));
-  const cell: DimensionValue = `${100 / fit}%`;
-  const size: CellSize = rows === 1 ? { minW: cell, shrink: 1 } : { w: cell };
-  return { columns: Math.ceil(count / rows), size, gap };
+  const columns = Math.ceil(count / rows);
+  const size: CellSize =
+    rows === 1 ? { minW: `${100 / fit}%`, shrink: 1 } : { w: `${100 / columns}%` };
+  return { columns, size, gap };
 }
 
 const rowsOf = <T,>(items: readonly T[], size: number): T[][] =>
@@ -163,8 +164,9 @@ function FieldCell({
 
 /** The audio and subtitles a title plays with, the studios and the countries
  * that made it, the language it was made in and its tags, under a rule, in
- * columns that line up from one line to the next. On a single line a long value
- * runs on past its column while the line has room. Nothing when none is known. */
+ * columns that line up from one line to the next and share the whole width. On
+ * a single line a long value runs on past its column while the line has room.
+ * Nothing when none is known. */
 export function HeroFields({
   audio,
   subtitles,
