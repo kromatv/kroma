@@ -12,10 +12,14 @@
   "offline.onlyMyAudioHint": "Downloads keep only your preferred audio language when a title has it, and leave the other dubs out to take less space.",
   "offline.pause": "Pause",
   "offline.paused": "Paused",
+  "offline.pinNeedsServer": "This profile was never opened with its PIN on this phone. It will open once your server answers.",
+  "offline.playHint": "Your server is out of reach, and this title isn't downloaded. It will play once the server answers again.",
   "offline.preparing": "Preparing on the server",
   "offline.queued": "Waiting",
   "offline.remove": "Remove download",
   "offline.resume": "Resume",
   "offline.storageFree": "Free",
-  "offline.storageOther": "Used"
+  "offline.storageOther": "Used",
+  "offline.unkeptHint": "Your server is out of reach, and this page was never opened on this phone. Your downloads still play.",
+  "offline.unkeptTitle": "Not on this phone yet"
 }

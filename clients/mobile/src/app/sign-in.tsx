@@ -29,7 +29,11 @@ import {
 import { useT } from '#mobile/lib/i18n';
 import { useSession } from '#mobile/lib/session';
 import type { MobileAccount } from '#mobile/lib/storage';
-import { useServerProbes } from '#mobile/lib/use-server-probes.hook';
+import { type ServerProbe, useServerProbes } from '#mobile/lib/use-server-probes.hook';
+
+function onlineIn(probes: Record<string, ServerProbe>): EnterSavedDeps['online'] {
+  return (url) => probes[url]?.online;
+}
 
 export default function SignIn() {
   const t = useT();
@@ -95,6 +99,7 @@ export default function SignIn() {
   const enterDeps: EnterSavedDeps = {
     session,
     t,
+    online: onlineIn(probes),
     enterApp: () => router.replace('/(app)/(tabs)'),
     setBusy,
     setError,
@@ -156,7 +161,7 @@ export default function SignIn() {
     accounts,
     roster: rosterOnly,
     serverUrl,
-    online: (url) => probes[url]?.online,
+    online: onlineIn(probes),
     label: (url) => (multiServer ? serverLabel(url) : null),
     busy,
     locked: (account) => account.user.hasPin || bioLocked.has(keyOf(account)),

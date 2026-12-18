@@ -58,8 +58,10 @@ vi.mock('react-native', async (importOriginal) => ({
 const store = vi.hoisted(() => ({
   readIndex: vi.fn<() => Promise<unknown[]>>(),
   readWanted: vi.fn<() => Promise<unknown[]>>(),
+  readPaused: vi.fn<() => Promise<string[]>>(),
   writeIndex: vi.fn(async () => undefined),
   writeWanted: vi.fn(async () => undefined),
+  writePaused: vi.fn(async (_ids: string[]) => undefined),
   sweepOrphans: vi.fn(async () => undefined),
   deleteEntryFiles: vi.fn(async () => undefined),
 }));
@@ -73,6 +75,7 @@ const transfer = vi.hoisted(() => ({
   adoptTransfer:
     vi.fn<(client: unknown, task: unknown, meta: unknown, hooks: unknown) => Promise<unknown>>(),
   transferMetaOf: vi.fn<(task: unknown) => unknown>(),
+  prepareAhead: vi.fn<(client: unknown, order: unknown) => void>(),
 }));
 vi.mock('./transfer', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -122,6 +125,7 @@ const platformTask = (id: string, state: string, downloaded: number, total: numb
   bytesDownloaded: downloaded,
   bytesTotal: total,
   stop: vi.fn(async () => undefined),
+  resume: vi.fn(async () => undefined),
   metadata: {},
 });
 
@@ -164,6 +168,7 @@ beforeEach(() => {
   network.listener = null;
   store.readIndex.mockResolvedValue([]);
   store.readWanted.mockResolvedValue([]);
+  store.readPaused.mockResolvedValue([]);
   downloader.getExistingDownloadTasks.mockResolvedValue([]);
   transfer.transferMetaOf.mockReturnValue(null);
   transfer.runTransfer.mockImplementation((_client, order, hooks) =>
@@ -285,6 +290,54 @@ describe('the download queue', () => {
   });
 });
 
+describe('the title next in the queue', () => {
+  it('is asked of the server once the running title moves bytes, and only once', async () => {
+    const view = await mounted();
+    act(() => {
+      view.result.current.start(media('a'));
+      view.result.current.start(media('b'));
+      view.result.current.start(media('c'));
+    });
+
+    act(() => pending.get('a')?.hooks.onProgress(0.1));
+    act(() => pending.get('a')?.hooks.onProgress(0.2));
+
+    expect(transfer.prepareAhead).toHaveBeenCalledTimes(1);
+    expect(transfer.prepareAhead).toHaveBeenCalledWith(session.client, {
+      item: media('b'),
+      audio: null,
+    });
+  });
+
+  it('is not asked for when nothing waits behind the running title', async () => {
+    const view = await mounted();
+    act(() => view.result.current.start(media('a')));
+
+    act(() => pending.get('a')?.hooks.onProgress(0.1));
+
+    expect(transfer.prepareAhead).not.toHaveBeenCalled();
+  });
+});
+
+describe('a title that ends while iOS has the app in the background', () => {
+  it('keeps the wake until the next title moves bytes', async () => {
+    const view = await mounted();
+    act(() => {
+      view.result.current.start(media('a'));
+      view.result.current.start(media('b'));
+    });
+
+    act(() => pending.get('a')?.hooks.onEnded?.('a'));
+    await act(async () => pending.get('a')?.settle(entryFor('a')));
+    await flush();
+    const beforeNext = downloader.completeHandler.mock.calls.length;
+    act(() => pending.get('b')?.hooks.onProgress(0.1));
+
+    expect(beforeNext).toBe(0);
+    expect(downloader.completeHandler).toHaveBeenCalledWith('a');
+  });
+});
+
 describe('a title the server prepares first', () => {
   it('shows as preparing, with the server progress, until its bytes flow', async () => {
     const view = await mounted();
@@ -366,6 +419,39 @@ describe('a transfer the platform kept alive', () => {
     expect(view.result.current.stateFor('a')).toEqual({ status: 'downloading', progress: 0.1 });
   });
 
+  it('goes on by itself when it comes back paused without the viewer pausing it', async () => {
+    const task = platformTask('a', 'PAUSED', 50, 100);
+    downloader.getExistingDownloadTasks.mockResolvedValue([task]);
+    transfer.transferMetaOf.mockReturnValue({
+      item: media('a'),
+      fileUri: 'file:///docs/a.mp4',
+      raw: true,
+      estimatedTotal: 100,
+    });
+
+    const view = await mounted();
+
+    expect(task.resume).toHaveBeenCalledTimes(1);
+    expect(view.result.current.stateFor('a')).toEqual({ status: 'downloading', progress: 0.5 });
+  });
+
+  it('stays parked when the viewer paused it before the app went away', async () => {
+    const task = platformTask('a', 'PAUSED', 50, 100);
+    downloader.getExistingDownloadTasks.mockResolvedValue([task]);
+    transfer.transferMetaOf.mockReturnValue({
+      item: media('a'),
+      fileUri: 'file:///docs/a.mp4',
+      raw: true,
+      estimatedTotal: 100,
+    });
+    store.readPaused.mockResolvedValue(['a']);
+
+    const view = await mounted();
+
+    expect(task.resume).not.toHaveBeenCalled();
+    expect(view.result.current.stateFor('a')).toEqual({ status: 'paused', progress: 0.5 });
+  });
+
   it('leaves a title the platform lost to the wanted list', async () => {
     store.readWanted.mockResolvedValue([media('a')]);
 
@@ -394,6 +480,17 @@ describe('pausing', () => {
     expect(view.result.current.stateFor('a')).toEqual({ status: 'paused', progress: 0 });
     expect(view.result.current.stateFor('b')).toEqual({ status: 'queued' });
     expect(transfer.runTransfer).toHaveBeenCalledTimes(1);
+  });
+
+  it('is remembered for the next launch, and forgotten on resume', async () => {
+    const view = await mounted();
+    act(() => view.result.current.start(media('a')));
+    act(() => void pending.get('a')?.hooks.onTask(handleSpy()));
+
+    act(() => view.result.current.pause('a'));
+    act(() => view.result.current.resume('a'));
+
+    expect(store.writePaused.mock.calls).toEqual([[['a']], [[]]]);
   });
 
   it('resumes the same transfer instead of starting a second one', async () => {

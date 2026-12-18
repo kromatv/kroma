@@ -44,6 +44,16 @@ export const LANES = {
     paths: ['clients/tv-native/**', 'packages/{lan-beacon,lan-reach,media3-ffmpeg}/**', ...INSTALL],
     except: PROSE,
   },
+  ios: {
+    paths: [
+      'clients/mobile/{app.json,app.config.ts,package.json}',
+      'clients/mobile/{app-intents,assets/images,modules,plugins}/**',
+      'clients/{android-build,build-info}/**',
+      'packages/{lan-beacon,lan-reach,media3-ffmpeg}/**',
+      ...INSTALL,
+    ],
+    except: PROSE,
+  },
   desktop: {
     paths: [
       'clients/desktop/**',

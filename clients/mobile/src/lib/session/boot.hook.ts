@@ -6,20 +6,17 @@ import { normalizeServerUrl } from '@kromatv/client/accounts';
 import { useEffect } from 'react';
 import { z } from 'zod';
 import { passBootBiometricGate } from '#mobile/lib/biometric-gate';
+import { sweepAccountFolders } from '#mobile/lib/offline/account-folder';
 import { loadAccounts, loadActive, loadServers, type MobileAccount } from '#mobile/lib/storage';
+import { entryOf, type SessionEntry } from './session-entry';
 import { type AccountStore, type ServerStore, sameAccount } from './stores';
 
 interface BootDeps {
   accounts: AccountStore;
   servers: ServerStore;
   makeClient(serverUrl: string): KromaClient;
-  enterSession(
-    url: string,
-    accessToken: string,
-    token: string | undefined,
-    user: MobileAccount['user'],
-    mediaTicket?: string,
-  ): void;
+  enterSession(entry: SessionEntry): void;
+  enterOffline(account: MobileAccount): Promise<void>;
   setServerUrl(url: string | null): void;
   setSignedOut(): void;
 }
@@ -79,7 +76,7 @@ async function devAutoLogin(deps: BootDeps, cancelled: Cancelled): Promise<boole
     if (cancelled()) {
       return true;
     }
-    deps.enterSession(url, result.accessToken, result.token, result.user, result.mediaTicket);
+    deps.enterSession(entryOf(url, result));
     return true;
   } catch {
     return false;
@@ -108,7 +105,7 @@ function enterOffline(deps: BootDeps, account: MobileAccount, err: unknown): boo
   if (!isUnreachable(err)) {
     return false;
   }
-  deps.enterSession(account.serverUrl, account.accessToken, undefined, account.user);
+  void deps.enterOffline(account);
   return true;
 }
 
@@ -128,7 +125,8 @@ async function resumeAccount(
     if (cancelled()) {
       return;
     }
-    deps.enterSession(account.serverUrl, account.accessToken, token, fresh, mediaTicket);
+    const { serverUrl: url, accessToken } = account;
+    deps.enterSession({ url, accessToken, token, user: fresh, mediaTicket });
   } catch (err) {
     if (cancelled() || enterOffline(deps, account, err)) {
       return;
@@ -150,6 +148,7 @@ async function restore(deps: BootDeps, cancelled: Cancelled): Promise<void> {
   }
   deps.servers.hydrate(storedServers);
   deps.accounts.hydrate(storedAccounts);
+  void sweepAccountFolders(storedAccounts);
   const activeAccount = active
     ? storedAccounts.find((a) => sameAccount(a, active.serverUrl, active.userId))
     : null;

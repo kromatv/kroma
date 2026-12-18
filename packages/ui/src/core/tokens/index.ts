@@ -23,6 +23,7 @@ export {
   BASE_RAMP,
   fontSizes,
   fonts,
+  growth,
   TV_RAMP,
   toType,
   tracking,

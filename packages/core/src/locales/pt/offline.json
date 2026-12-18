@@ -12,10 +12,14 @@
   "offline.onlyMyAudioHint": "Os downloads guardam só o seu idioma de áudio preferido quando o título tem esse idioma e deixam de fora as outras dublagens, para ocupar menos espaço.",
   "offline.pause": "Pausar",
   "offline.paused": "Pausado",
+  "offline.pinNeedsServer": "Este perfil nunca foi aberto com o PIN neste celular. Você poderá abri-lo assim que o servidor responder.",
+  "offline.playHint": "Não é possível acessar o servidor, e este título não foi baixado. Ele vai começar assim que o servidor voltar a responder.",
   "offline.preparing": "Preparando no servidor",
   "offline.queued": "Na fila",
   "offline.remove": "Remover download",
   "offline.resume": "Continuar",
   "offline.storageFree": "Livre",
-  "offline.storageOther": "Em uso"
+  "offline.storageOther": "Em uso",
+  "offline.unkeptHint": "Não é possível acessar o servidor, e esta página nunca foi aberta neste celular. Seus downloads continuam disponíveis.",
+  "offline.unkeptTitle": "Ainda não está neste celular"
 }

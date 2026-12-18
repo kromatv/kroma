@@ -12,9 +12,7 @@ export default function Series() {
       title={t('nav.series')}
       entries={query.data}
       kind="show"
-      pending={query.isPending}
-      error={query.isError}
-      refetch={() => void query.refetch()}
+      lookup={query}
       refreshing={query.isRefetching}
     />
   );

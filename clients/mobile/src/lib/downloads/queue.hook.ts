@@ -7,9 +7,10 @@ import { useT } from '#mobile/lib/i18n';
 import { useDownloadOrder } from './download-order.hook';
 import { useEntries } from './entries.hook';
 import type { DownloadAccount } from './owners';
+import { usePrepareAhead } from './prepare-ahead.hook';
 import { usePreparingIds } from './preparing.hook';
 import { reconcileTransfers } from './reconcile';
-import { type DownloadEntry, writeWanted } from './store';
+import { type DownloadEntry, writePaused, writeWanted } from './store';
 import { runTransfer } from './transfer';
 import {
   CANCELLED,
@@ -17,6 +18,7 @@ import {
   type TransferHooks,
   TransferInterrupted,
 } from './transfer-hooks';
+import { useWakeKeeper } from './wake-keeper.hook';
 
 // One transfer at a time: a season enqueued in bulk must not spawn a remux
 // ffmpeg per episode on the server.
@@ -50,6 +52,8 @@ export function useTransferQueue(
   const [pausedIds, setPausedIds] = useState<string[]>([]);
   const { preparingIds, preparing, prepared } = usePreparingIds();
   const orderFor = useDownloadOrder();
+  const askAhead = usePrepareAhead(client, orderFor);
+  const wake = useWakeKeeper();
   const [queuedIds, setQueuedIds] = useState<string[]>([]);
   const runningRef = useRef<Set<string>>(new Set());
   const activeItemsRef = useRef<Map<string, MediaItem>>(new Map());
@@ -86,6 +90,7 @@ export function useTransferQueue(
     }
     pausedRef.current = next;
     setPausedIds([...next]);
+    void writePaused([...next]);
   }, []);
 
   const persistWanted = useCallback(() => {
@@ -162,7 +167,10 @@ export function useTransferQueue(
               }
               prepared(item.id);
               trackProgress(item.id, frac);
+              askAhead(queueRef.current, activeItemsRef.current);
+              wake.release();
             },
+            onEnded: (taskId) => wake.hold(taskId),
             onPreparing: (progress) => {
               preparing(item.id);
               trackProgress(item.id, shownProgress(progress));
@@ -212,6 +220,7 @@ export function useTransferQueue(
       })();
     },
     [
+      askAhead,
       forgetItem,
       markPaused,
       prepared,
@@ -222,6 +231,7 @@ export function useTransferQueue(
       syncQueue,
       trackProgress,
       upsertEntry,
+      wake,
       t,
     ],
   );

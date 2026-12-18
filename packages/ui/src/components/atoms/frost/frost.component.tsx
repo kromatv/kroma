@@ -1,4 +1,10 @@
-import { Children, cloneElement, type ReactElement, type ReactNode } from 'react';
+import {
+  Children,
+  type ComponentType,
+  cloneElement,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
 import {
   activeTheme,
@@ -35,6 +41,10 @@ interface FrostOptions {
    *  one ground whatever the app chose, the way the player's chrome stays dark.
    *  Native only: a browser coat has no tint of its own. */
   tint?: 'light' | 'dark' | 'default';
+  /** The surface floats over the content (a tab bar, a button over artwork)
+   *  rather than sitting in it, so it wears the platform's glass where the
+   *  shell registered one. */
+  floats?: boolean;
 }
 
 const EMPTY: ViewStyle = {};
@@ -51,12 +61,29 @@ function useFrostCoat(surface: StyleProp<ViewStyle>, options: FrostOptions = {})
   const scope = useStyleScope();
 
   const layer = useFrostLayer();
-  const { frost, frostEnabled, frostLayerOnly } = useKitSettings();
+  const settings = useKitSettings();
   const { on = true, amount = 12, tint } = options;
-  if (!(frostEnabled && on)) {
+  if (!(settings.frostEnabled && on)) {
     return BARE;
   }
-  return frostCoat(surface, amount, tint, frost, scope, { layer, layerOnly: frostLayerOnly });
+  return frostCoat(surface, amount, tint, backdropOf(options, settings), scope, {
+    layer,
+    layerOnly: settings.frostLayerOnly,
+  });
+}
+
+function backdropOf(
+  { floats }: FrostOptions,
+  { frost, glass }: ReturnType<typeof useKitSettings>,
+): ComponentType<FrostBackdropProps> | null {
+  return floats && glass ? glass : frost;
+}
+
+/** Whether a floating surface wears the platform's glass here, so a surface
+ *  can thin a fill that would hide it. */
+function useFloatsOnGlass(): boolean {
+  const { glass, frostEnabled, frostLayerOnly } = useKitSettings();
+  return glass !== null && frostEnabled && !frostLayerOnly;
 }
 
 // The child declares its corner as a style or as <Box>'s `radius` shorthand,
@@ -115,4 +142,4 @@ function Frost({ children, ...options }: Readonly<FrostProps>) {
 }
 
 export type { FrostBackdropProps, FrostCoat, FrostOptions, FrostProps };
-export { Frost, useFrostCoat };
+export { Frost, useFloatsOnGlass, useFrostCoat };

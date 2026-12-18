@@ -18,6 +18,7 @@ import {
   artHalo,
   type ColorToken,
   type FontToken,
+  growthCap,
   type StyleDecl,
   sharedStyle,
   splitShorthand,
@@ -71,16 +72,12 @@ interface TextProps extends Omit<RNTextProps, 'style' | 'role'>, TextLayoutProps
 // the role authors (a ratio and an em), only when the caller hasn't stated them.
 function sizeFix(
   variant: TypeRole,
-  style: StyleProp<TextStyle>,
+  flat: TextStyle | undefined,
   scope: StyleScope = DEFAULT_STYLE_SCOPE,
 ): TextStyle | null {
-  if (!style) {
-    return null;
-  }
-  const flat = StyleSheet.flatten(style);
   const size = flat?.fontSize;
   const spec = activeTheme(scope.theme).typeSpec[variant];
-  if (typeof size !== 'number' || size === spec.size) {
+  if (!flat || typeof size !== 'number' || size === spec.size) {
     return null;
   }
   const em = 'em' in spec ? spec.em : undefined;
@@ -107,6 +104,7 @@ function Text({
   lines,
   lang,
   onArt,
+  maxFontSizeMultiplier,
   ...props
 }: Readonly<TextProps>) {
   const paint = {
@@ -116,6 +114,7 @@ function Text({
     style,
     lines,
     onArt,
+    grow: maxFontSizeMultiplier ?? undefined,
     split: splitShorthand(lang ? { ...props, ...languageProps(lang) } : props, TEXT_STYLE_PROPS),
   };
   // Only a string stating a value per breakpoint follows the design width, and
@@ -139,30 +138,39 @@ interface FluidTextProps {
   style?: StyleProp<TextStyle>;
   lines?: number;
   onArt?: boolean;
+  grow?: number;
   split: ReturnType<typeof splitShorthand>;
+}
+
+type PaintedTextProps = Readonly<FluidTextProps & { step: number }>;
+
+function PaintedText(paint: PaintedTextProps) {
+  const scope = useStyleScope();
+  const flat = paint.style ? StyleSheet.flatten(paint.style) : undefined;
+  const spec = activeTheme(scope.theme).typeSpec[paint.variant];
+  return hostText({
+    rest: paint.split.rest,
+    style: paintStack(paint, flat, scope),
+    lines: paint.lines,
+    grow: paint.grow ?? growthCap(spec, flat?.fontSize),
+  });
 }
 
 // Shared by identity per (colour, theme): a fresh `{ color }` per render would
 // be a styleq miss for every string on the screen. The layout half is shared
 // the same way, keyed on the split's canonical key, which the step joins only
 // when the string actually states one.
-function PaintedText({
-  variant,
-  color,
-  font,
-  style,
-  lines,
-  onArt,
-  split,
-  step,
-}: Readonly<FluidTextProps & { step: number }>) {
-  const scope = useStyleScope();
+function paintStack(
+  { variant, color, font, style, lines, onArt, split, step }: PaintedTextProps,
+  flat: TextStyle | undefined,
+  scope: StyleScope,
+): StyleProp<TextStyle> {
   const ink = sharedStyle(`txt:${color}`, { color }, scope);
   const key = split.breakpoints === 0 ? split.key : `${step}|${split.key}`;
   const layout = split.key
     ? sharedStyle(`txt:layout:${key}`, split.shorthand as StyleDecl, scope)
     : null;
-  const painted = [
+  return [
     sharedStyle('txt:shrink', { flexShrink: 1 }, scope),
     (lines ?? 1) > 1 ? null : sharedStyle('txt:line-start', { textAlign: 'start' }, scope),
     typeStyles(scope.theme)[variant],
@@ -171,15 +179,30 @@ function PaintedText({
     onArt ? sharedStyle('txt:on-art', artHalo, scope) : null,
     layout,
     style,
-    sizeFix(variant, style, scope),
+    sizeFix(variant, flat, scope),
   ];
-  const { rest } = split;
+}
+
+interface HostTextProps {
+  rest: FluidTextProps['split']['rest'];
+  style: StyleProp<TextStyle>;
+  lines?: number;
+  grow: number;
+}
+
+function hostText({ rest, style, lines, grow }: Readonly<HostTextProps>) {
   return isStaticText(rest) ? (
-    <StaticText style={painted} lines={lines} testID={rest.testID}>
+    <StaticText style={style} lines={lines} grow={grow} testID={rest.testID}>
       {rest.children}
     </StaticText>
   ) : (
-    <RNText lineBreakStrategyIOS="hangul-word" {...rest} numberOfLines={lines} style={painted} />
+    <RNText
+      lineBreakStrategyIOS="hangul-word"
+      maxFontSizeMultiplier={grow}
+      {...rest}
+      numberOfLines={lines}
+      style={style}
+    />
   );
 }
 

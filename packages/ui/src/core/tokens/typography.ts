@@ -38,6 +38,18 @@ export const tracking = {
   code: 0.0833,
 } as const;
 
+/** How far a role follows the system text size, as a multiple of its size,
+ *  read off Apple's Dynamic Type table (HIG, Typography): `body` is Body from
+ *  Large to AX5 (17 to 53 pt), `largeTitle` is Large Title (34 to 60 pt),
+ *  `standard` stops at xxxLarge, the largest standard size (Body 17 to 23 pt).
+ *  A role's `grow` names one; a role that states none grows as `body`. */
+export const growth = {
+  body: 3.1,
+  largeTitle: 1.75,
+  standard: 1.35,
+  none: 1,
+} as const;
+
 export interface TypeSpec {
   family: FontToken;
   weight: '400' | '500' | '600' | '700' | '800';
@@ -46,6 +58,7 @@ export interface TypeSpec {
   ratio: number;
   em?: number;
   uppercase?: boolean;
+  grow?: number;
 }
 
 /** A role's finished style: px off the browser, and on one the custom
@@ -84,16 +97,65 @@ export const fontSizes = {
 } as const;
 
 export const typeSpec = {
-  hero: { family: 'display', weight: '700', size: 66, ratio: 0.98, em: tracking.display },
-  h1: { family: 'display', weight: '700', size: 38, ratio: 1, em: tracking.display },
-  heading: { family: 'display', weight: '700', size: 30, ratio: 1.05, em: tracking.display },
-  subheading: { family: 'display', weight: '700', size: 26, ratio: 1.07, em: tracking.display },
-  h2: { family: 'display', weight: '700', size: 22, ratio: 1.1, em: tracking.display },
-  title: { family: 'display', weight: '700', size: 20, ratio: 1.05, em: tracking.display },
-  cardTitle: { family: 'display', weight: '700', size: 17, ratio: 1.2, em: tracking.display },
-  body: { family: 'ui', weight: '400', size: 16, ratio: 1.55 },
-  label: { family: 'ui', weight: '600', size: 15, ratio: 1.3 },
-  meta: { family: 'ui', weight: '500', size: 13, ratio: 1.4 },
+  hero: {
+    family: 'display',
+    weight: '700',
+    size: 66,
+    ratio: 0.98,
+    em: tracking.display,
+    grow: growth.none,
+  },
+  h1: {
+    family: 'display',
+    weight: '700',
+    size: 38,
+    ratio: 1,
+    em: tracking.display,
+    grow: growth.standard,
+  },
+  heading: {
+    family: 'display',
+    weight: '700',
+    size: 30,
+    ratio: 1.05,
+    em: tracking.display,
+    grow: growth.largeTitle,
+  },
+  subheading: {
+    family: 'display',
+    weight: '700',
+    size: 26,
+    ratio: 1.07,
+    em: tracking.display,
+    grow: growth.largeTitle,
+  },
+  h2: {
+    family: 'display',
+    weight: '700',
+    size: 22,
+    ratio: 1.1,
+    em: tracking.display,
+    grow: growth.largeTitle,
+  },
+  title: {
+    family: 'display',
+    weight: '700',
+    size: 20,
+    ratio: 1.05,
+    em: tracking.display,
+    grow: growth.largeTitle,
+  },
+  cardTitle: {
+    family: 'display',
+    weight: '700',
+    size: 17,
+    ratio: 1.2,
+    em: tracking.display,
+    grow: growth.largeTitle,
+  },
+  body: { family: 'ui', weight: '400', size: 16, ratio: 1.55, grow: growth.body },
+  label: { family: 'ui', weight: '600', size: 15, ratio: 1.3, grow: growth.body },
+  meta: { family: 'ui', weight: '500', size: 13, ratio: 1.4, grow: growth.body },
   overline: {
     family: 'ui',
     weight: '700',
@@ -101,6 +163,7 @@ export const typeSpec = {
     ratio: 1,
     em: tracking.overline,
     uppercase: true,
+    grow: growth.standard,
   },
   // The 10-foot tier, authored again for three metres rather than scaled up
   // from the phone's, and written here in descending size so the file IS the
@@ -108,20 +171,76 @@ export const typeSpec = {
   // everything read as text, and a role never crosses from one to the other.
   // The leading tightens as the size grows, which is the one thing worth taking
   // from a utility scale: a step is a size AND its leading, never a size alone.
-  codeTv: { family: 'display', weight: '700', size: 96, ratio: 1, em: tracking.code },
-  heroTv: { family: 'display', weight: '700', size: 82, ratio: 0.96, em: tracking.display },
-  bannerTv: { family: 'display', weight: '700', size: 59, ratio: 0.98, em: tracking.display },
-  titleTv: { family: 'display', weight: '600', size: 44, ratio: 1, em: tracking.display },
-  headingTv: { family: 'display', weight: '600', size: 32, ratio: 1.05, em: tracking.display },
-  subheadingTv: { family: 'display', weight: '600', size: 28, ratio: 1.07, em: tracking.display },
-  bodyTv: { family: 'ui', weight: '400', size: 20, ratio: 1.5 },
-  leadTv: { family: 'ui', weight: '500', size: 17, ratio: 1.4 },
-  labelTv: { family: 'ui', weight: '600', size: 17, ratio: 1.3 },
-  strongTv: { family: 'ui', weight: '700', size: 17, ratio: 1.3 },
-  captionTv: { family: 'ui', weight: '400', size: 15, ratio: 1.47 },
-  metaTv: { family: 'ui', weight: '500', size: 15, ratio: 1.4 },
-  sectionTv: { family: 'ui', weight: '700', size: 15, ratio: 1.2, em: tracking.section },
-  footnoteTv: { family: 'ui', weight: '600', size: 13, ratio: 1.23, em: tracking.footnote },
+  codeTv: {
+    family: 'display',
+    weight: '700',
+    size: 96,
+    ratio: 1,
+    em: tracking.code,
+    grow: growth.standard,
+  },
+  heroTv: {
+    family: 'display',
+    weight: '700',
+    size: 82,
+    ratio: 0.96,
+    em: tracking.display,
+    grow: growth.standard,
+  },
+  bannerTv: {
+    family: 'display',
+    weight: '700',
+    size: 59,
+    ratio: 0.98,
+    em: tracking.display,
+    grow: growth.standard,
+  },
+  titleTv: {
+    family: 'display',
+    weight: '600',
+    size: 44,
+    ratio: 1,
+    em: tracking.display,
+    grow: growth.standard,
+  },
+  headingTv: {
+    family: 'display',
+    weight: '600',
+    size: 32,
+    ratio: 1.05,
+    em: tracking.display,
+    grow: growth.standard,
+  },
+  subheadingTv: {
+    family: 'display',
+    weight: '600',
+    size: 28,
+    ratio: 1.07,
+    em: tracking.display,
+    grow: growth.standard,
+  },
+  bodyTv: { family: 'ui', weight: '400', size: 20, ratio: 1.5, grow: growth.standard },
+  leadTv: { family: 'ui', weight: '500', size: 17, ratio: 1.4, grow: growth.standard },
+  labelTv: { family: 'ui', weight: '600', size: 17, ratio: 1.3, grow: growth.standard },
+  strongTv: { family: 'ui', weight: '700', size: 17, ratio: 1.3, grow: growth.standard },
+  captionTv: { family: 'ui', weight: '400', size: 15, ratio: 1.47, grow: growth.standard },
+  metaTv: { family: 'ui', weight: '500', size: 15, ratio: 1.4, grow: growth.standard },
+  sectionTv: {
+    family: 'ui',
+    weight: '700',
+    size: 15,
+    ratio: 1.2,
+    em: tracking.section,
+    grow: growth.standard,
+  },
+  footnoteTv: {
+    family: 'ui',
+    weight: '600',
+    size: 13,
+    ratio: 1.23,
+    em: tracking.footnote,
+    grow: growth.standard,
+  },
   /** The eyebrow at 10-foot distance: authored wider, not the phone's tracking
    * scaled up. `fontSize` may be overridden - <Text> re-derives from the em. */
   overlineTv: {
@@ -131,6 +250,7 @@ export const typeSpec = {
     ratio: 1.23,
     em: tracking.overlineTv,
     uppercase: true,
+    grow: growth.standard,
   },
 } as const satisfies Record<string, TypeSpec>;
 

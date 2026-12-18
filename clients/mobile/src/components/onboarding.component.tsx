@@ -16,6 +16,7 @@ export function ProfileTile({
   busy,
   disabled,
   offline,
+  unavailable,
   locked,
   kids,
   onPress,
@@ -26,6 +27,7 @@ export function ProfileTile({
   busy?: boolean;
   disabled?: boolean;
   offline?: boolean;
+  unavailable?: boolean;
   locked?: boolean;
   kids?: boolean;
   onPress(): void;
@@ -35,8 +37,8 @@ export function ProfileTile({
   return (
     <Pressable
       onPress={onPress}
-      disabled={disabled || offline}
-      style={({ pressed }) => [s.tile, (pressed || offline) && { opacity: 0.6 }]}
+      disabled={disabled || unavailable}
+      style={({ pressed }) => [s.tile, (pressed || unavailable) && { opacity: 0.6 }]}
     >
       <Box>
         <Avatar
@@ -73,7 +75,7 @@ export function ProfileTile({
 }
 
 const sDefinition = styles({
-  tile: { align: 'center', gap: 6, w: 96 },
+  tile: { align: 'center', gap: 6 },
   tileBusy: {
     absolute: true,
     top: 0,

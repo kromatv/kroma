@@ -112,7 +112,7 @@ function ItemDetail({ id }: Readonly<{ id: ItemId }>) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: watchedQuery.queryKey }),
   });
 
-  if (!item.isSuccess) {
+  if (item.data === undefined) {
     return <UnansweredPage lookup={item} />;
   }
 

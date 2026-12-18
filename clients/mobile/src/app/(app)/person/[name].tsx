@@ -22,7 +22,7 @@ function PersonPage({ name }: Readonly<{ name: string }>) {
   // never hold up the filmography, which the library already knows.
   const profile = useQuery({ ...client.query.media.person(person), staleTime: 60 * 60_000 });
 
-  if (credits.isSuccess) {
+  if (credits.data !== undefined) {
     return (
       <PersonFilmography
         person={person}

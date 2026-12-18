@@ -1,6 +1,7 @@
 import {
   Box,
   radius as cornerRadius,
+  growth,
   Icon,
   IconButton,
   styles,
@@ -34,7 +35,9 @@ export function NotificationBell() {
         {unseen > 0 ? (
           <Box style={s.badge}>
             {/* Past nine the pill starts outgrowing the bell. */}
-            <Text style={s.count}>{unseen > 9 ? '9+' : unseen}</Text>
+            <Text maxFontSizeMultiplier={growth.none} style={s.count}>
+              {unseen > 9 ? '9+' : unseen}
+            </Text>
           </Box>
         ) : null}
       </Box>

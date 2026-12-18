@@ -11,6 +11,8 @@ export interface KromaClientOptions {
   baseUrl: string;
   /** Whether media URLs follow a direct route (default off), see `createRoute`. */
   directMedia?: boolean;
+  /** Whether artwork URLs follow it too (default: as `directMedia`). */
+  directArtwork?: boolean;
   fetch?: typeof globalThis.fetch;
   authToken?: string;
   locale?: string;
@@ -78,7 +80,7 @@ interface Verb {
  * output type is what the caller gets, so a body the server did not shape never
  * reaches a caller as a lie. */
 export interface RequestContext {
-  /** The base a URL for a player or an image is built on. */
+  /** The base an image URL is built on. */
   readonly baseUrl: string;
   artworkScale?: () => number;
   /** The absolute URL, for what fetches itself: a `<video>` src, an `<img>`, the
@@ -269,7 +271,7 @@ export function createRequestContext(config: TransportConfig): RequestContext {
 
   return {
     get baseUrl() {
-      return route.media();
+      return route.artwork();
     },
     artworkScale: config.artworkScale,
     url: (template, ...args) => `${route.media()}/api${resolve(template, args[0])}`,

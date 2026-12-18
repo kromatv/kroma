@@ -17,6 +17,10 @@ export interface AuthSession {
   adopt: (serverUrl: string, result: AuthResult) => void;
   // PIN-locked profiles need `pin` (401 body `pinRequired: true` otherwise).
   switchAccount: (account: MobileAccount, pin?: string) => Promise<void>;
+  /** Opens a remembered profile with its server out of reach, on what the
+   *  phone kept of it. `pin`, checked on the phone, is spent once the server
+   *  answers again. */
+  enterOffline: (account: MobileAccount, pin?: string) => Promise<void>;
   /** Clear the PIN-verified flag the server keeps on a stored credential, so
    *  the next exchange re-prompts. */
   relockAccount: (account: MobileAccount) => Promise<void>;

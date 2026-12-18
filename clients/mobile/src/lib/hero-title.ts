@@ -1,6 +1,6 @@
 const SIZES = [40, 36, 32, 28] as const;
 const ONE_LINE_FLOOR = 32;
-const SMALLEST = 28;
+export const HERO_TITLE_SMALLEST = 28;
 const NARROW_EM = 0.56;
 const WIDE_EM = 1;
 const WIDE_FROM = 0x2e80;
@@ -45,6 +45,6 @@ export function heroTitle(title: string, column: number): HeroTitle {
   }
   const lines = balancedLines(title);
   const longest = widest(lines);
-  const size = SIZES.find((candidate) => longest * candidate <= room) ?? SMALLEST;
+  const size = SIZES.find((candidate) => longest * candidate <= room) ?? HERO_TITLE_SMALLEST;
   return { text: lines.join('\n'), size };
 }

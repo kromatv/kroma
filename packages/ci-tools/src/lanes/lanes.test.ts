@@ -41,6 +41,21 @@ describe('matchLanes', () => {
     expect(matchLanes(['packages/lan-reach/README.md']).android).toBe(false);
   });
 
+  it('compiles the phone app for iOS when its native config or a module it links changes', () => {
+    expect(matchLanes(['clients/mobile/app.json'])).toEqual(only('code', 'fleet', 'ios'));
+    expect(matchLanes(['clients/mobile/app-intents/OpenTitleIntent.swift']).ios).toBe(true);
+    expect(
+      matchLanes(['clients/mobile/modules/app-language/ios/AppLanguageModule.swift']).ios,
+    ).toBe(true);
+    expect(matchLanes(['packages/lan-reach/ios/LanReach.swift']).ios).toBe(true);
+  });
+
+  it('leaves the iOS compile out of a change to the phone app the simulator build never bundles', () => {
+    expect(matchLanes(['clients/mobile/src/app/index.tsx'])).toEqual(only('code', 'fleet'));
+    expect(matchLanes(['clients/mobile/metro.config.ts'])).toEqual(only('code', 'fleet'));
+    expect(matchLanes(['clients/mobile/README.md'])).toEqual(only());
+  });
+
   it('runs the wasm host on every system only when the host or what it is built with changes', () => {
     expect(matchLanes(['server/crates/kroma-wasm-host/src/lib.rs'])).toEqual(
       only('code', 'rust', 'synology', 'wasmhost'),
@@ -51,7 +66,7 @@ describe('matchLanes', () => {
 
   it('opens every lane for a lockfile change', () => {
     expect(matchLanes(['bun.lock'])).toEqual(
-      only('code', 'fleet', 'android', 'desktop', 'synology', 'site', 'sdk'),
+      only('code', 'fleet', 'android', 'ios', 'desktop', 'synology', 'site', 'sdk'),
     );
   });
 
@@ -108,7 +123,7 @@ describe('matchLanes', () => {
 describe('forPush', () => {
   it('leaves the client builds and the SDK package to Build & Release', () => {
     expect(forPush(matchLanes(['bun.lock']))).toEqual(
-      only('code', 'android', 'desktop', 'synology', 'site'),
+      only('code', 'android', 'ios', 'desktop', 'synology', 'site'),
     );
   });
 

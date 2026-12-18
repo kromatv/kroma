@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { PanResponder, type StyleProp, type View, type ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
-import { Frost } from '#ui/components/atoms/frost';
+import { Frost, useFloatsOnGlass } from '#ui/components/atoms/frost';
 import { RING_ROOM } from '#ui/core';
 import { HAND } from '#ui/lib/pointer/cursor';
 import { panHandlers } from '#ui/lib/pointer/pan-gestures';
@@ -29,22 +29,34 @@ const PAD = { tv: RING_ROOM, sm: HAIRLINE } as const;
 // Inside the slop a touch is a tap and belongs to the item's own pressable.
 const SLIDE_SLOP = 8;
 
-const PILL_FILL = 'surface1/78';
-const BACKDROP_FILL = 'surface1/55';
+const CAPSULE = {
+  solid: { bg: 'surface1/78', border: 'borderStrong' },
+  backdrop: { bg: 'surface1/55', border: 'borderStrong' },
+  glass: { bg: 'transparent', border: 'transparent' },
+} as const;
 
 /** The blur or wash the capsule floats on: whatever `KitProvider` gave this
- *  shell. Present, the capsule thins its own fill so the backdrop reads through
- *  it; absent, the capsule keeps its solid one. */
+ *  shell, its glass first. Present, the capsule thins its own fill so the
+ *  backdrop reads through it, and drops it on glass; absent, the capsule keeps
+ *  its solid one. */
 function Backdrop({ amount = 16 }: Readonly<{ amount?: number }>) {
   useNavPill('Backdrop');
   // The clip belongs to the backdrop, which is the only thing that has to stop
   // at the capsule's corner. On the capsule it also cropped the rings of the
   // items inside it.
   return (
-    <Frost amount={amount}>
+    <Frost amount={amount} floats>
       <Box absolute top={0} end={0} bottom={0} start={0} radius="pill" />
     </Frost>
   );
+}
+
+function useCapsule(backdrop: readonly ReactNode[]) {
+  const onGlass = useFloatsOnGlass();
+  if (backdrop.length === 0) {
+    return CAPSULE.solid;
+  }
+  return onGlass ? CAPSULE.glass : CAPSULE.backdrop;
 }
 
 interface NavPillRootProps {
@@ -82,6 +94,7 @@ function Root({
   // backdrop, so the Root sorts its direct children once and publishes the size
   // and the label policy the items honour through context.
   const [backdrop, items] = sortParts(children, Backdrop);
+  const face = useCapsule(backdrop);
   const [lens, setLens] = useState<{ id: string; rect: LensRect } | null>(null);
   const claim = (id: string, rect: LensRect) => {
     setLens((prev) =>
@@ -224,8 +237,8 @@ function Root({
         gap={size === 'sm' ? 0 : 4}
         p={PAD[size]}
         radius="pill"
-        border="borderStrong"
-        bg={backdrop.length > 0 ? BACKDROP_FILL : PILL_FILL}
+        border={face.border}
+        bg={face.bg}
         style={[HAND, style]}
       >
         {backdrop}

@@ -1,7 +1,7 @@
 // The strip above the tab bar while this phone is driving a TV.
 
 import { useCast, useCastPosition } from '@kromatv/ui';
-import { Box, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, growth, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
@@ -41,10 +41,10 @@ export function CastMiniBar() {
         </Box>
       )}
       <Box style={s.text}>
-        <Text lines={1} style={s.title}>
+        <Text lines={1} maxFontSizeMultiplier={growth.standard} style={s.title}>
           {title}
         </Text>
-        <Text lines={1} style={s.device}>
+        <Text lines={1} maxFontSizeMultiplier={growth.standard} style={s.device}>
           {t('cast.playingOn', { device: active.name })}
         </Text>
       </Box>

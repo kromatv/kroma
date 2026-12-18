@@ -1,9 +1,27 @@
-import { getExistingDownloadTasks } from '@kesha-antonov/react-native-background-downloader';
+import {
+  type DownloadTask,
+  getExistingDownloadTasks,
+} from '@kesha-antonov/react-native-background-downloader';
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
-import { type DownloadEntry, readIndex, readWanted, sweepOrphans } from './store';
+import { type DownloadEntry, readIndex, readPaused, readWanted, sweepOrphans } from './store';
 import { adoptTransfer, transferMetaOf } from './transfer';
 import type { TransferHooks } from './transfer-hooks';
+
+function settlePaused(
+  task: DownloadTask,
+  userPaused: ReadonlySet<string>,
+  markPaused: (itemId: string, on: boolean) => void,
+): void {
+  if (task.state !== 'PAUSED') {
+    return;
+  }
+  if (userPaused.has(task.id)) {
+    markPaused(task.id, true);
+    return;
+  }
+  void task.resume().catch(() => undefined);
+}
 
 // Once per session: adopt what the platform kept alive/finished/paused, THEN
 // sweep orphans (a live partial file is not one), then requeue the rest.
@@ -27,6 +45,7 @@ export async function reconcileTransfers({
   start(item: MediaItem): void;
 }>): Promise<void> {
   const stored = await readIndex();
+  const userPaused = new Set(await readPaused());
   const tasks = await getExistingDownloadTasks().catch(() => []);
   const live: string[] = [];
   for (const task of tasks) {
@@ -40,9 +59,7 @@ export async function reconcileTransfers({
       continue;
     }
     live.push(meta.fileUri);
-    if (task.state === 'PAUSED') {
-      markPaused(meta.item.id, true);
-    }
+    settlePaused(task, userPaused, markPaused);
     const seed = task.bytesTotal > 0 ? Math.min(0.99, task.bytesDownloaded / task.bytesTotal) : -1;
     execute(meta.item, (hooks) => adoptTransfer(client, task, meta, hooks), seed);
   }

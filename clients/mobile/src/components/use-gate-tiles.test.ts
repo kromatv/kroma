@@ -127,6 +127,31 @@ describe('the gate’s tiles', () => {
     expect(result.current[0]).toMatchObject({ caption: 'profiles.serverOffline', offline: true });
   });
 
+  it('marks a remembered Kids profile from what the phone kept, with no server to ask', () => {
+    const leo = account('leo');
+    leo.user.kids = true;
+
+    const { result } = renderHook(() => useGateTiles(input({ accounts: [leo] })));
+
+    expect(result.current[0]?.kids).toBe(true);
+  });
+
+  it('keeps a remembered profile open to a tap while its server is offline', () => {
+    const { result } = renderHook(() => useGateTiles(input({ online: () => false })));
+
+    expect(result.current[0]?.unavailable).toBeUndefined();
+  });
+
+  it('closes an offered Kids profile while its server is offline', () => {
+    mocks.offered = [
+      { serverUrl: SERVER, access: 'ana-access', profile: { id: 'leo', username: 'Léo' } },
+    ];
+
+    const { result } = renderHook(() => useGateTiles(input({ online: () => false })));
+
+    expect(result.current.at(-1)).toMatchObject({ name: 'Léo', unavailable: true });
+  });
+
   it('lists the server’s other profiles last, each asking for its password', () => {
     const ben = { id: UserId.parse('ben'), username: 'ben', avatarUrl: null, hasPin: true };
     const lent = input({ roster: [ben] });

@@ -1,0 +1,52 @@
+import { vi } from 'vitest';
+
+/** The files an in-memory phone holds, by path. */
+export const disk = { files: new Map<string, string>() };
+
+function held(path: string): string {
+  const body = disk.files.get(path);
+  if (body === undefined) {
+    throw new Error(`missing ${path}`);
+  }
+  return body;
+}
+
+function namesUnder(folder: string): string[] {
+  const names = [...disk.files.keys()]
+    .filter((path) => path.startsWith(folder))
+    .map((path) => path.slice(folder.length).split('/')[0] ?? '');
+  if (names.length === 0) {
+    throw new Error(`missing ${folder}`);
+  }
+  return [...new Set(names)];
+}
+
+function settled<T>(work: () => T): Promise<T> {
+  return Promise.resolve().then(work);
+}
+
+function move({ from, to }: { from: string; to: string }): void {
+  disk.files.set(to, held(from));
+  disk.files.delete(from);
+}
+
+function remove(path: string): void {
+  for (const file of [...disk.files.keys()].filter((name) => name.startsWith(path))) {
+    disk.files.delete(file);
+  }
+}
+
+/** A stand-in for `expo-file-system/legacy` over `disk`. */
+export const fakeFileSystem = {
+  documentDirectory: 'file:///docs/',
+  makeDirectoryAsync: vi.fn(() => Promise.resolve()),
+  readAsStringAsync: vi.fn((path: string) => settled(() => held(path))),
+  writeAsStringAsync: vi.fn((path: string, body: string) =>
+    settled(() => {
+      disk.files.set(path, body);
+    }),
+  ),
+  moveAsync: vi.fn((paths: { from: string; to: string }) => settled(() => move(paths))),
+  readDirectoryAsync: vi.fn((folder: string) => settled(() => namesUnder(folder))),
+  deleteAsync: vi.fn((path: string) => settled(() => remove(path))),
+};

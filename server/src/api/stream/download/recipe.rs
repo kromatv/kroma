@@ -15,11 +15,16 @@ use crate::db;
 use crate::model::MediaItem;
 use crate::state::SharedState;
 
+pub(super) struct Downloadable {
+    pub item: MediaItem,
+    pub input: String,
+}
+
 pub(super) async fn downloadable(
     state: &SharedState,
     viewer: &Viewer,
     id: String,
-) -> Result<(MediaItem, String), Response> {
+) -> Result<Downloadable, Response> {
     visibility::gate(state, viewer, Title::Item(&id)).await?;
     let item = query(&state.db, move |pool| db::get_item(&pool, &id))
         .await?
@@ -34,7 +39,7 @@ pub(super) async fn downloadable(
             "media file unavailable (mount offline?)",
         ));
     }
-    Ok((item, input))
+    Ok(Downloadable { item, input })
 }
 
 #[tracing::instrument(level = "trace", skip_all)]
@@ -44,11 +49,10 @@ async fn media_file_on_disk(input: &str) -> bool {
 
 pub(super) async fn recipe_of(
     state: &SharedState,
-    item: &MediaItem,
-    input: String,
+    Downloadable { item, input }: &Downloadable,
     q: &DownloadQuery,
 ) -> Recipe {
-    let subtitles = subtitles_of(state, item, &input).await;
+    let subtitles = subtitles_of(state, item, input).await;
     let video = video_of(item, q.video.as_deref()).await;
     let footprint = match video {
         Video::Copy { .. } => Footprint::LIGHT,

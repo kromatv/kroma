@@ -20,6 +20,9 @@ vi.mock('#mobile/lib/storage', () => ({ loadServers, loadAccounts, loadActive })
 const passBootBiometricGate = vi.hoisted(() => vi.fn(async () => true));
 vi.mock('#mobile/lib/biometric-gate', () => ({ passBootBiometricGate }));
 
+const sweepAccountFolders = vi.hoisted(() => vi.fn(async (_kept: Account[]) => undefined));
+vi.mock('#mobile/lib/offline/account-folder', () => ({ sweepAccountFolders }));
+
 import { useBootRestore } from './boot.hook';
 
 interface Account {
@@ -39,6 +42,7 @@ const account = (over: Partial<Account> = {}): Account => ({
 
 function deps(over: Record<string, unknown> = {}) {
   const persisted: Account[][] = [];
+  const offline: Account[] = [];
   const state = {
     accounts: [] as Account[],
     hydratedServers: null as Array<{ url: string }> | null,
@@ -46,10 +50,11 @@ function deps(over: Record<string, unknown> = {}) {
     entered: null as {
       url: string;
       accessToken: string;
-      token: string;
+      token?: string;
       user: unknown;
       mediaTicket?: string;
     } | null,
+    offline,
     serverUrl: undefined as string | null | undefined,
     signedOut: 0,
     forgotten: [] as Array<[string, string]>,
@@ -88,14 +93,12 @@ function deps(over: Record<string, unknown> = {}) {
         })),
       }),
     ),
-    enterSession: (
-      url: string,
-      accessToken: string,
-      token: string,
-      user: unknown,
-      mediaTicket?: string,
-    ) => {
-      state.entered = { url, accessToken, token, user, ...(mediaTicket ? { mediaTicket } : {}) };
+    enterSession: (entry: NonNullable<typeof state.entered>) => {
+      const { mediaTicket, ...rest } = entry;
+      state.entered = { ...rest, ...(mediaTicket ? { mediaTicket } : {}) };
+    },
+    enterOffline: async (a: Account) => {
+      offline.push(a);
     },
     setServerUrl: (url: string | null) => {
       state.serverUrl = url;
@@ -160,6 +163,14 @@ describe('restoring what was saved', () => {
     expect(loadServers).toHaveBeenCalled();
     expect(loadAccounts).toHaveBeenCalled();
     expect(loadActive).toHaveBeenCalled();
+  });
+
+  it('clears what the phone kept for accounts it no longer remembers', async () => {
+    loadAccounts.mockResolvedValue([account()]);
+
+    await boot();
+
+    expect(sweepAccountFolders).toHaveBeenCalledWith([account()]);
   });
 });
 
@@ -302,12 +313,8 @@ describe('exchanging the stored device token', () => {
       }),
     });
 
-    expect(state.entered).toEqual({
-      url: 'https://attic',
-      accessToken: 'device-token',
-      token: undefined,
-      user: account().user,
-    });
+    expect(state.offline).toEqual([account()]);
+    expect(state.entered).toBeNull();
     expect(state.signedOut).toBe(0);
     expect(state.forgotten).toEqual([]);
   });
@@ -324,7 +331,7 @@ describe('exchanging the stored device token', () => {
       }),
     });
 
-    expect(state.entered?.token).toBeUndefined();
+    expect(state.offline).toEqual([account()]);
     expect(state.signedOut).toBe(0);
     expect(state.forgotten).toEqual([]);
   });
@@ -343,8 +350,7 @@ describe('exchanging the stored device token', () => {
       }),
     });
 
-    expect(state.entered?.token).toBeUndefined();
-    expect(state.entered?.user).toEqual({ id: 'u1', username: 'max', hasPin: true });
+    expect(state.offline[0]?.user).toEqual({ id: 'u1', username: 'max', hasPin: true });
     expect(state.signedOut).toBe(0);
   });
 
@@ -358,12 +364,11 @@ describe('exchanging the stored device token', () => {
 
     renderHook(() => useBootRestore(d));
     await vi.advanceTimersByTimeAsync(4_999);
-    const before = state.entered;
+    const before = state.offline.length;
     await vi.advanceTimersByTimeAsync(1);
 
-    expect(before).toBeNull();
-    expect(state.entered?.token).toBeUndefined();
-    expect(state.entered?.user).toEqual(account().user);
+    expect(before).toBe(0);
+    expect(state.offline).toEqual([account()]);
     expect(state.signedOut).toBe(0);
   });
 

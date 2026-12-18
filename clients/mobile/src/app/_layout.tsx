@@ -2,6 +2,7 @@ import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { AppPlatformContext } from '@kromatv/app';
 import { lanBeacon } from '@kromatv/lan-beacon';
 import { CastProvider, I18nProvider as KitI18nProvider, useDirectConnection } from '@kromatv/ui';
+import { expoGlass } from '@kromatv/ui/expo-glass';
 import { expoImageBackend } from '@kromatv/ui/expo-image';
 import {
   configureKit,
@@ -14,7 +15,7 @@ import {
   useSystemGround,
   useTheme,
 } from '@kromatv/ui/kit';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { BlurView } from 'expo-blur';
 import * as Device from 'expo-device';
 import { Stack, useSegments } from 'expo-router';
@@ -35,6 +36,10 @@ import {
   usePushLabels,
   usePushTaps,
 } from '#mobile/lib/notifications/use-push.hook';
+import { useAccountQueries } from '#mobile/lib/offline/account-queries.hook';
+import { useOfflineOwner } from '#mobile/lib/offline/app-entry';
+import { useKeepUser } from '#mobile/lib/offline/kept-user';
+import { OfflineProvider } from '#mobile/lib/offline/offline';
 import { useUprightScene } from '#mobile/lib/orientation';
 import { ProgressQueueProvider } from '#mobile/lib/progress';
 import { PHONE_NETWORK } from '#mobile/lib/network-change';
@@ -53,12 +58,13 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined);
 // phone HAS a keyboard, so tapping a field focuses a real entry and summons the
 // IME rather than the 10-foot caret form, and a phone screen has no room beside
 // a trigger for a popover, so a <Select> and a <Menu> open as sheets over it.
-// The image backend and the blur are inversions - a shell that registers
-// neither gets React Native's own <Image> and a flat wash instead of glass.
+// The image backend, the blur and the glass are inversions - a shell that
+// registers none gets React Native's own <Image> and a flat wash instead.
 const MOBILE_KIT = Object.freeze({
   formFactor: 'phone' as const,
   image: expoImageBackend,
   frost: BlurView,
+  glass: expoGlass,
 });
 
 function KitI18nBridge({ children }: Readonly<{ children: ReactNode }>) {
@@ -86,14 +92,6 @@ function DirectRoute() {
   return null;
 }
 
-function makeQueryClient(): QueryClient {
-  return new QueryClient({
-    defaultOptions: {
-      queries: { staleTime: 60_000, gcTime: 30 * 60_000, retry: 1 },
-    },
-  });
-}
-
 function Shell() {
   const { status, user, client } = useSession();
   const downloadAccount = useDownloadAccount();
@@ -105,15 +103,9 @@ function Shell() {
   const overArtwork = status !== 'signedIn' || inPlayer;
   const ground = useTheme();
   const theme = overArtwork ? MOBILE : mobileTheme(ground, user);
-  // One cache per signed-in account: switching users drops everything.
-  const [clients] = useState(() => new Map<string, QueryClient>());
-  const cacheKey = user?.id ?? 'anon';
-  let queryClient = clients.get(cacheKey);
-  if (!queryClient) {
-    queryClient = makeQueryClient();
-    clients.clear();
-    clients.set(cacheKey, queryClient);
-  }
+  const owner = useOfflineOwner(client, user);
+  const { queryClient, ready } = useAccountQueries(owner);
+  useKeepUser(owner, user);
 
   useEffect(() => {
     if (status !== 'booting') {
@@ -123,42 +115,44 @@ function Shell() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <I18nProvider>
-        <KitI18nBridge>
-          <ProgressQueueProvider client={client} userId={user?.id ?? null}>
-            <DownloadsProvider client={client} account={downloadAccount}>
-              {/* Which TV this phone is driving is app-wide: the button on a
+      <OfflineProvider client={client} queryClient={queryClient} ready={ready}>
+        <I18nProvider>
+          <KitI18nBridge>
+            <ProgressQueueProvider client={client} userId={user?.id ?? null}>
+              <DownloadsProvider client={client} account={downloadAccount}>
+                {/* Which TV this phone is driving is app-wide: the button on a
                 detail page, the bar above the tabs and the remote screen are
                 three views of one session. */}
-              <CastProvider
-                client={client}
-                enabled={status === 'signedIn'}
-                deviceName={Device.modelName ?? (Platform.OS === 'ios' ? 'iPhone' : 'Android')}
-                lan={lanBeacon ?? undefined}
-                reach={tvReach}
-              >
-                <NotificationStream />
-                <DirectRoute />
-                <BottomSheetModalProvider>
-                  {/* Innermost: a theme swap REMOUNTS this subtree, so every provider
+                <CastProvider
+                  client={client}
+                  enabled={status === 'signedIn'}
+                  deviceName={Device.modelName ?? (Platform.OS === 'ios' ? 'iPhone' : 'Android')}
+                  lan={lanBeacon ?? undefined}
+                  reach={tvReach}
+                >
+                  <NotificationStream />
+                  <DirectRoute />
+                  <BottomSheetModalProvider>
+                    {/* Innermost: a theme swap REMOUNTS this subtree, so every provider
                     above it survives one and only the screens are drawn again. */}
-                  <ThemeProvider theme={theme}>
-                    <Stack
-                      screenOptions={{
-                        headerShown: false,
-                        contentStyle: { backgroundColor: theme.colors.bg },
-                        animation: 'fade',
-                        orientation: upright,
-                      }}
-                    />
-                  </ThemeProvider>
-                </BottomSheetModalProvider>
-                <BrandIntro ready={status !== 'booting'} />
-              </CastProvider>
-            </DownloadsProvider>
-          </ProgressQueueProvider>
-        </KitI18nBridge>
-      </I18nProvider>
+                    <ThemeProvider theme={theme}>
+                      <Stack
+                        screenOptions={{
+                          headerShown: false,
+                          contentStyle: { backgroundColor: theme.colors.bg },
+                          animation: 'fade',
+                          orientation: upright,
+                        }}
+                      />
+                    </ThemeProvider>
+                  </BottomSheetModalProvider>
+                  <BrandIntro ready={status !== 'booting'} />
+                </CastProvider>
+              </DownloadsProvider>
+            </ProgressQueueProvider>
+          </KitI18nBridge>
+        </I18nProvider>
+      </OfflineProvider>
     </QueryClientProvider>
   );
 }

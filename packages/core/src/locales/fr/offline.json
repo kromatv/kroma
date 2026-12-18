@@ -12,10 +12,14 @@
   "offline.onlyMyAudioHint": "Les téléchargements ne gardent que votre langue audio préférée quand le titre la propose, sans les autres doublages, pour prendre moins de place.",
   "offline.pause": "Mettre en pause",
   "offline.paused": "En pause",
+  "offline.pinNeedsServer": "Ce profil n'a encore jamais été ouvert avec son code PIN sur ce téléphone. Il s'ouvrira dès que votre serveur répondra.",
+  "offline.playHint": "Votre serveur est injoignable et ce titre n'est pas téléchargé. Il se lira dès que le serveur répondra.",
   "offline.preparing": "Préparation sur le serveur",
   "offline.queued": "En attente",
   "offline.remove": "Supprimer le téléchargement",
   "offline.resume": "Reprendre",
   "offline.storageFree": "Libre",
-  "offline.storageOther": "Utilisé"
+  "offline.storageOther": "Utilisé",
+  "offline.unkeptHint": "Votre serveur est injoignable et cette page n'a jamais été ouverte sur ce téléphone. Vos téléchargements, eux, se regardent toujours.",
+  "offline.unkeptTitle": "Pas encore sur ce téléphone"
 }

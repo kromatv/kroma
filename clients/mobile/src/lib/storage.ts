@@ -18,11 +18,13 @@ const SlimUser = User.pick({
   avatarUrl: true,
   hasPin: true,
   permissions: true,
+  kids: true,
 }).extend({
   username: z.string().catch(''),
   email: z.string().catch(''),
   hasPin: z.boolean().catch(false),
   permissions: z.array(z.string()).catch([]),
+  kids: z.boolean().optional().catch(undefined),
 });
 export type SlimUser = z.infer<typeof SlimUser>;
 
@@ -66,6 +68,7 @@ function slim(user: SlimUser): SlimUser {
     avatarUrl: user.avatarUrl,
     hasPin: user.hasPin,
     permissions: user.permissions,
+    kids: user.kids,
   };
 }
 

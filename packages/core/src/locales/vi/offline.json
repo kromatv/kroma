@@ -12,10 +12,14 @@
   "offline.onlyMyAudioHint": "Khi phim có ngôn ngữ âm thanh ưu tiên của bạn, bản tải xuống chỉ giữ ngôn ngữ đó và bỏ các bản lồng tiếng khác để tốn ít dung lượng hơn.",
   "offline.pause": "Tạm dừng",
   "offline.paused": "Đã tạm dừng",
+  "offline.pinNeedsServer": "Hồ sơ này chưa từng được mở bằng mã PIN trên điện thoại này. Bạn có thể mở khi máy chủ phản hồi.",
+  "offline.playHint": "Không kết nối được với máy chủ và nội dung này chưa được tải xuống. Nội dung sẽ phát khi máy chủ phản hồi trở lại.",
   "offline.preparing": "Đang chuẩn bị trên máy chủ",
   "offline.queued": "Đang chờ",
   "offline.remove": "Xóa bản tải xuống",
   "offline.resume": "Tiếp tục",
   "offline.storageFree": "Còn trống",
-  "offline.storageOther": "Đã dùng"
+  "offline.storageOther": "Đã dùng",
+  "offline.unkeptHint": "Không kết nối được với máy chủ và trang này chưa từng được mở trên điện thoại này. Bạn vẫn xem được nội dung đã tải xuống.",
+  "offline.unkeptTitle": "Chưa có trên điện thoại này"
 }
