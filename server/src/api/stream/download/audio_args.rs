@@ -84,14 +84,7 @@ fn audio_codec_args(spec: &str, copy: bool) -> Vec<String> {
     if copy {
         return vec![format!("-c{spec}"), "copy".into()];
     }
-    vec![
-        format!("-c{spec}"),
-        "aac".into(),
-        format!("-ac{spec}"),
-        "2".into(),
-        format!("-b{spec}"),
-        "192k".into(),
-    ]
+    kroma_media::aac::stereo(spec)
 }
 
 #[cfg(test)]
@@ -162,7 +155,10 @@ mod tests {
         );
         assert_eq!(
             download_audio_args(&[], Some("dts"), None),
-            ["-map", "0:a:0?", "-c:a", "aac", "-ac:a", "2", "-b:a", "192k"]
+            [
+                "-map", "0:a:0?", "-c:a", "aac", "-aac_coder:a", "fast", "-ac:a", "2", "-b:a",
+                "192k",
+            ]
         );
     }
 
@@ -172,8 +168,9 @@ mod tests {
         assert_eq!(
             download_audio_args(&tracks, Some("eac3"), None),
             [
-                "-map", "0:a:0", "-c:a:0", "copy", "-map", "0:a:1", "-c:a:1", "aac", "-ac:a:1",
-                "2", "-b:a:1", "192k", "-map", "0:a:2", "-c:a:2", "copy",
+                "-map", "0:a:0", "-c:a:0", "copy", "-map", "0:a:1", "-c:a:1", "aac",
+                "-aac_coder:a:1", "fast", "-ac:a:1", "2", "-b:a:1", "192k", "-map", "0:a:2",
+                "-c:a:2", "copy",
             ]
         );
     }
@@ -184,8 +181,8 @@ mod tests {
         assert_eq!(
             download_audio_args(&tracks, None, Some("aac")),
             [
-                "-map", "0:a:0", "-c:a:0", "aac", "-ac:a:0", "2", "-b:a:0", "192k", "-map",
-                "0:a:1", "-c:a:1", "copy",
+                "-map", "0:a:0", "-c:a:0", "aac", "-aac_coder:a:0", "fast", "-ac:a:0", "2",
+                "-b:a:0", "192k", "-map", "0:a:1", "-c:a:1", "copy",
             ]
         );
     }

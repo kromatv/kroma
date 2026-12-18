@@ -126,7 +126,7 @@ pub fn spawn_stream(
         if let Some(af) = mode.audio.filter_chain() {
             cmd.args(["-af", af]);
         }
-        cmd.args(["-c:a", "aac", "-ac", "2", "-b:a", "192k"]);
+        cmd.args(crate::aac::stereo(":a"));
     } else {
         cmd.args(["-c:a", "copy"]);
     }
