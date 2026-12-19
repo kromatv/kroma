@@ -1,4 +1,3 @@
-import { BottomSheetFlatList, BottomSheetModal } from '@gorhom/bottom-sheet';
 import { collectGenres, type GenreCount, genreLabel } from '@kromatv/core';
 import {
   Box,
@@ -7,31 +6,31 @@ import {
   Icon,
   styles,
   Text,
-  useStyleScope,
   useStyles,
-  useThemeVersion,
 } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { type Ref, useMemo, useState } from 'react';
 import { Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NoAnswer } from '#mobile/components/no-answer.component';
-import { SheetTitle, sheetChrome } from '#mobile/components/ui';
+import {
+  SheetFlatList,
+  type SheetHandle,
+  SheetHeader,
+  SheetModal,
+  SheetTitle,
+} from '#mobile/components/ui';
 import { genreCatalogueQuery } from '#mobile/lib/genre-catalogue';
 import { useT } from '#mobile/lib/i18n';
 import { useClient } from '#mobile/lib/session';
 import { radius, spacing, type } from '#mobile/lib/theme';
 
-const SNAP_POINTS = ['70%'];
 const COLUMNS = 2;
 
 export function GenrePickerSheet({
   onPick,
   ref,
-}: Readonly<{ onPick: (slug: string) => void; ref?: Ref<BottomSheetModal> }>) {
-  const scope = useStyleScope();
-  useThemeVersion();
-
+}: Readonly<{ onPick: (slug: string) => void; ref?: Ref<SheetHandle> }>) {
   const s = useStyles(sDefinition);
 
   const t = useT();
@@ -43,24 +42,20 @@ export function GenrePickerSheet({
   const genres = useMemo(() => collectGenres(catalogue.data ?? []), [catalogue.data]);
 
   return (
-    <BottomSheetModal
+    <SheetModal
       ref={ref}
-      {...sheetChrome(scope)}
-      snapPoints={SNAP_POINTS}
-      enableDynamicSizing={false}
-      onChange={(index) => {
-        if (index >= 0) {
-          setAsked(true);
-        }
-      }}
+      title={t('nav.genres')}
+      share="70%"
+      width="md"
+      onPresent={() => setAsked(true)}
     >
-      <Box style={s.header}>
+      <SheetHeader style={s.header}>
         <SheetTitle>{t('nav.genres')}</SheetTitle>
-      </Box>
+      </SheetHeader>
       {catalogue.data === undefined ? (
         <NoAnswer lookups={[catalogue]} />
       ) : (
-        <BottomSheetFlatList
+        <SheetFlatList
           data={genres}
           keyExtractor={(genre: GenreCount) => genre.slug}
           numColumns={COLUMNS}
@@ -90,7 +85,7 @@ export function GenrePickerSheet({
           )}
         />
       )}
-    </BottomSheetModal>
+    </SheetModal>
   );
 }
 

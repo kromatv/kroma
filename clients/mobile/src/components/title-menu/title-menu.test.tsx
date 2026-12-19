@@ -13,34 +13,34 @@ vi.mock('expo-haptics', () => ({
   performAndroidHapticsAsync: haptics.perform,
   AndroidHaptics: { Long_Press: 'long-press' },
 }));
-vi.mock('@gorhom/bottom-sheet', async () => {
+vi.mock('#mobile/components/ui', async () => {
   const { useImperativeHandle, useState } = await import('react');
-  function BottomSheetModal({
+  function SheetModal({
     ref,
     children,
     onDismiss,
   }: Readonly<{
-    ref: Ref<{ present(): void; dismiss(): void }>;
+    ref: Ref<{ present(): void; dismiss(then?: () => void): void }>;
     children: ReactNode;
     onDismiss?: () => void;
   }>) {
     const [open, setOpen] = useState(false);
     useImperativeHandle(ref, () => ({
       present: () => setOpen(true),
-      dismiss: () => {
+      dismiss: (then) => {
         setOpen(false);
         onDismiss?.();
+        then?.();
       },
     }));
     return open ? children : null;
   }
-  return { BottomSheetModal };
+  return {
+    SheetModal,
+    SheetBody: ({ children }: Readonly<{ children: ReactNode }>) => children,
+    SheetTitle: ({ children }: Readonly<{ children: ReactNode }>) => children,
+  };
 });
-vi.mock('#mobile/components/ui', () => ({
-  SheetBody: ({ children }: Readonly<{ children: ReactNode }>) => children,
-  SheetTitle: ({ children }: Readonly<{ children: ReactNode }>) => children,
-  sheetChrome: () => ({}),
-}));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('expo-router', () => ({ useRouter: () => ({}) }));
 vi.mock('#mobile/lib/reaction.hook', () => ({ useReaction: () => ({}) }));

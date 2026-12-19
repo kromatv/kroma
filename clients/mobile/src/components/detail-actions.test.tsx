@@ -19,26 +19,31 @@ const held = vi.hoisted((): Held => ({
 const list = vi.hoisted(() => ({ inList: false, toggle: vi.fn() }));
 const router = vi.hoisted(() => ({ dismissTo: vi.fn() }));
 
-vi.mock('@gorhom/bottom-sheet', async () => {
+vi.mock('#mobile/components/ui', async () => {
   const { useImperativeHandle, useState } = await import('react');
-  function BottomSheetModal({
+  function SheetModal({
     ref,
     children,
-  }: Readonly<{ ref: Ref<{ present(): void; dismiss(): void }>; children: ReactNode }>) {
+  }: Readonly<{
+    ref: Ref<{ present(): void; dismiss(then?: () => void): void }>;
+    children: ReactNode;
+  }>) {
     const [open, setOpen] = useState(false);
     useImperativeHandle(ref, () => ({
       present: () => setOpen(true),
-      dismiss: () => setOpen(false),
+      dismiss: (then) => {
+        setOpen(false);
+        then?.();
+      },
     }));
     return open ? children : null;
   }
-  return { BottomSheetModal };
+  return {
+    SheetModal,
+    SheetBody: ({ children }: Readonly<{ children: ReactNode }>) => children,
+    SheetTitle: ({ children }: Readonly<{ children: ReactNode }>) => children,
+  };
 });
-vi.mock('#mobile/components/ui', () => ({
-  SheetBody: ({ children }: Readonly<{ children: ReactNode }>) => children,
-  SheetTitle: ({ children }: Readonly<{ children: ReactNode }>) => children,
-  sheetChrome: () => ({}),
-}));
 vi.mock('expo-router', () => ({ useRouter: () => router }));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/reaction.hook', () => ({ useReaction: () => held.rating }));
