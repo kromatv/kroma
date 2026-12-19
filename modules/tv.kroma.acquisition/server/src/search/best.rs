@@ -2,10 +2,14 @@
 //! pick it: asked of every indexer, judged by the title's rules, and kept only
 //! when the caller wants what grabbing it would do.
 
+use std::collections::HashSet;
+
+use crate::dtos::ScoredReleaseView;
 use crate::points::indexer::IndexerRef;
 use crate::rules::blocklist::Blocked;
 use crate::rules::files::JudgedFile;
 use crate::search::hits::CachedRelease;
+use kroma::db::WantedRow;
 use kroma::host::HostStorage;
 use kroma_scene::Verdict;
 
@@ -29,8 +33,27 @@ pub struct Aim<'a> {
     pub tmdb_id: u64,
     pub files: &'a [JudgedFile],
     pub blocked: &'a [Blocked],
-    pub accept: fn(Verdict) -> bool,
+    pub accept: &'a dyn Fn(Verdict, &ScoredReleaseView) -> bool,
     pub held: &'a [String],
+}
+
+pub(crate) fn in_flight(wanted: &[WantedRow]) -> HashSet<String> {
+    wanted
+        .iter()
+        .filter(|w| w.status == "grabbed")
+        .map(|w| w.id.clone())
+        .collect()
+}
+
+pub(crate) fn overlaps(
+    wanted: &[WantedRow],
+    covered: &HashSet<String>,
+    view: &ScoredReleaseView,
+) -> bool {
+    !covered.is_empty()
+        && super::wanted_ids_for(wanted, view)
+            .iter()
+            .any(|id| covered.contains(id))
 }
 
 pub fn best_release<S: HostStorage>(
@@ -84,7 +107,7 @@ fn consider(
         aim.files,
         aim.judge.profile(),
     );
-    if !(aim.accept)(verdict) {
+    if !(aim.accept)(verdict, &view) {
         return;
     }
     let magnet_or_url = release
@@ -170,7 +193,7 @@ mod tests {
                 tmdb_id: 438631,
                 files: &[],
                 blocked: &blocked,
-                accept: fills,
+                accept: &|verdict, _| fills(verdict),
                 held: &held,
             };
             let mut errors = Vec::new();

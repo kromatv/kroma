@@ -76,7 +76,7 @@ pub fn grab_spec_from_release(
         title,
         year,
         season: release.season,
-        episodes: release.episodes.clone(),
+        episodes: covered_episodes(release),
         release_title: release.title.clone(),
         indexer_id: Some(release.indexer_id.clone()),
         size_bytes: release.size_bytes,
@@ -215,6 +215,17 @@ mod tests {
             title: title.into(),
             ..view("episode", Some(1), Some(vec![asked]))
         }
+    }
+
+    #[test]
+    fn a_weekly_pack_records_every_episode_in_the_download() {
+        let release = spanning("The Court (2026) S01 EP (17-20) TRUE WEB-DL - 720p - AVC", 17);
+
+        let spec = grab_spec_from_release(
+            &release, "magnet:?xt=1", 42, None, None, None, Vec::new(), false,
+        );
+
+        assert_eq!(spec.episodes, Some(vec![17, 18, 19, 20]));
     }
 
     #[test]
