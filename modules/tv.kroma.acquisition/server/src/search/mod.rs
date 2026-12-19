@@ -92,7 +92,23 @@ pub fn grab_spec_from_release(
 
 /// The wanted rows a grab of this release covers (flip to `grabbed`).
 pub fn wanted_ids_for(wanted: &[WantedRow], view: &ScoredReleaseView) -> Vec<String> {
-    wanted_ids_by(wanted, &view.target, view.season, view.episodes.as_deref())
+    let episodes = covered_episodes(view);
+    wanted_ids_by(wanted, &view.target, view.season, episodes.as_deref())
+}
+
+fn covered_episodes(view: &ScoredReleaseView) -> Option<Vec<u32>> {
+    let asked = view.episodes.clone();
+    let parsed = kroma_scene::parse_release_name(&view.title);
+    let (Some(first), Some(last)) = (parsed.episode, parsed.episode_end) else {
+        return asked;
+    };
+    let same_season = view.target == "episode" && parsed.season == view.season;
+    match asked {
+        Some(episodes) if same_season && episodes.iter().all(|e| (first..=last).contains(e)) => {
+            Some((first..=last).collect())
+        }
+        asked => asked,
+    }
 }
 
 #[cfg(test)]
@@ -192,6 +208,44 @@ mod tests {
             wanted_ids_for(&wanted, &view("episode", Some(1), Some(vec![1]))),
             vec!["w1"]
         );
+    }
+
+    fn spanning(title: &str, asked: u32) -> ScoredReleaseView {
+        ScoredReleaseView {
+            title: title.into(),
+            ..view("episode", Some(1), Some(vec![asked]))
+        }
+    }
+
+    #[test]
+    fn a_span_release_covers_every_row_inside_it() {
+        let wanted = vec![
+            row("w1", 1, 1, "wanted"),
+            row("w2", 1, 2, "wanted"),
+            row("w3", 1, 3, "wanted"),
+        ];
+
+        let ids = wanted_ids_for(&wanted, &spanning("Show.S01E01-E02.1080p", 2));
+
+        assert_eq!(ids, vec!["w1", "w2"]);
+    }
+
+    #[test]
+    fn a_span_that_misses_the_episode_asked_for_covers_only_that_episode() {
+        let wanted = vec![row("w1", 1, 1, "wanted"), row("w5", 1, 5, "wanted")];
+
+        let ids = wanted_ids_for(&wanted, &spanning("Show.S01E05-E08.1080p", 1));
+
+        assert_eq!(ids, vec!["w1"]);
+    }
+
+    #[test]
+    fn a_span_of_another_season_covers_only_the_episode_asked_for() {
+        let wanted = vec![row("w1", 1, 1, "wanted"), row("w2", 1, 2, "wanted")];
+
+        let ids = wanted_ids_for(&wanted, &spanning("Show.S02E01-E02.1080p", 1));
+
+        assert_eq!(ids, vec!["w1"]);
     }
 
     #[test]

@@ -316,6 +316,30 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_span_release_is_grabbed_once_for_every_missing_episode_it_holds() {
+        let fakes = Fakes::new().offering(&["Show.S01E01-E03.1080p.BluRay.x264-GRP"]);
+        let host = host(&fakes).await;
+        let show = monitored(RequestKind::Show, 7, "Show", None);
+        monitor(&host, &show);
+        let missing = ["a", "b", "c"]
+            .into_iter()
+            .zip(1..)
+            .map(|(id, episode)| wanted_row(id, &show, Some(1), Some(episode), "wanted"));
+        want(&host, &missing.collect::<Vec<_>>());
+        let ask = Ask {
+            kind: RequestKind::Show,
+            tmdb_id: 7,
+            units: Vec::new(),
+        };
+        queue::push(host.store(), &ask, 1).unwrap();
+
+        let (summary, _) = drained(host).await;
+
+        assert_eq!(summary.grabbed, 1);
+        assert_eq!(fakes.grabbed_rows(), [["a", "b", "c"]]);
+    }
+
+    #[tokio::test]
     async fn an_empty_queue_says_nothing_is_waiting() {
         let fakes = Fakes::new();
         let host = host(&fakes).await;

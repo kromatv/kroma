@@ -94,7 +94,7 @@ pub fn rss_pass<S: HostStorage>(state: &S, log: &dyn Fn(String)) -> Result<RssSu
             request_id,
             rows,
         };
-        match grab_candidate(state, &candidate, grab) {
+        match grab_candidate(state, &candidate, &grab) {
             Ok(()) => summary.grabbed += 1,
             Err(e) => log(format!("rss: grab failed: {e:#}")),
         }

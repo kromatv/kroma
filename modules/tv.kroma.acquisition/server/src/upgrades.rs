@@ -145,7 +145,7 @@ fn upgrade_title<S: HostStorage>(
             request_id: request_id.clone(),
             rows: covered.clone(),
         };
-        match grab_candidate(state, &candidate, grab) {
+        match grab_candidate(state, &candidate, &grab) {
             Ok(()) => {
                 summary.upgrades += 1;
                 grabbed = true;

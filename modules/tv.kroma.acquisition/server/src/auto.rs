@@ -22,7 +22,7 @@ use crate::rules::RuleBook;
 use crate::search::backoff::base_delay_ms;
 use crate::search::best::{best_release, Aim};
 use crate::search::judge::Judge;
-use crate::search::{targets_for_wanted, wanted_ids_by, SearchTarget};
+use crate::search::{targets_for_wanted, wanted_ids_by, wanted_ids_for, SearchTarget};
 
 const BATCH: usize = 60;
 pub(crate) const MAX_TARGETS: usize = 40;
@@ -160,8 +160,14 @@ fn schedule_retries<S: HostStorage>(
 }
 
 fn wanted_row_ids(wanted: &[db::WantedRow], st: &SearchTarget) -> Vec<String> {
-    wanted_ids_by(wanted, st.kind, st.season, st.episodes.as_deref())
-        .into_iter()
+    still_wanted(
+        wanted,
+        wanted_ids_by(wanted, st.kind, st.season, st.episodes.as_deref()),
+    )
+}
+
+fn still_wanted(wanted: &[db::WantedRow], ids: Vec<String>) -> Vec<String> {
+    ids.into_iter()
         .filter(|id| wanted.iter().any(|w| &w.id == id && w.status == "wanted"))
         .collect()
 }
@@ -254,12 +260,12 @@ pub(crate) fn search_title<S: HostStorage>(
         let grab = Grab {
             title: wanted.first().map(|w| (w.title.clone(), w.year)),
             request_id: request_id.clone(),
-            rows: target_rows.clone(),
+            rows: still_wanted(&wanted, wanted_ids_for(&wanted, &candidate.view)),
         };
-        match grab_candidate(state, &candidate, grab) {
+        match grab_candidate(state, &candidate, &grab) {
             Ok(()) => {
                 summary.grabbed += 1;
-                covered.extend(target_rows);
+                covered.extend(grab.rows);
             }
             Err(e) => summary.errors.push(format!("grab failed: {e:#}")),
         }
@@ -277,9 +283,9 @@ pub(crate) struct Grab {
 pub(crate) fn grab_candidate<S: HostStorage>(
     state: &S,
     candidate: &crate::search::CachedRelease,
-    grab: Grab,
+    grab: &Grab,
 ) -> Result<()> {
-    let (title, year) = grab.title.unzip();
+    let (title, year) = grab.title.clone().unzip();
     let link = resolved_link(state, candidate)?;
     let spec = crate::search::grab_spec_from_release(
         &candidate.view,
@@ -287,8 +293,8 @@ pub(crate) fn grab_candidate<S: HostStorage>(
         candidate.tmdb_id,
         title,
         year.flatten(),
-        grab.request_id,
-        grab.rows,
+        grab.request_id.clone(),
+        grab.rows.clone(),
         candidate.view.upgrade,
     );
     let row = crate::peers::downloads::grab(state, &spec)?;
