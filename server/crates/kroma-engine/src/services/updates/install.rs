@@ -217,10 +217,10 @@ fn install_with_policy(state: &SharedState, target: Target, automatic: bool) -> 
     if status.error.is_some() {
         bail!("The release could not be verified. Check for updates and try again.");
     }
-    let matches = status.latest.as_ref().is_some_and(|latest| {
-        latest.version == target.version && latest.build == Some(target.build)
-    });
-    if !status.available || status.channel != target.channel || !matches || target.build == 0 {
+    if !still_offered(&status, &target) {
+        if automatic {
+            return Ok(status);
+        }
         bail!("The available release changed. Refresh before updating.");
     }
     let mut op = Operation {
@@ -239,6 +239,13 @@ fn install_with_policy(state: &SharedState, target: Target, automatic: bool) -> 
         return Err(error);
     }
     Ok(super::status(state))
+}
+
+fn still_offered(status: &Status, target: &Target) -> bool {
+    let matches = status.latest.as_ref().is_some_and(|latest| {
+        latest.version == target.version && latest.build == Some(target.build)
+    });
+    status.available && status.channel == target.channel && matches && target.build != 0
 }
 
 pub(super) fn prepare(state: &SharedState, op: &mut Operation) -> Result<()> {
