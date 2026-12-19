@@ -12,6 +12,7 @@ export interface FadeImageProps {
   seed?: string;
   fit?: ImageContentFit;
   radius?: number;
+  noCrossFade?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -20,6 +21,7 @@ export function FadeImage({
   seed,
   fit = 'cover',
   radius = 0,
+  noCrossFade = false,
   style,
 }: Readonly<FadeImageProps>) {
   return (
@@ -28,6 +30,7 @@ export function FadeImage({
       background={tintGradient(posterColors(seed ?? uri ?? 'kroma'))}
       fit={fit === 'contain' ? 'contain' : 'cover'}
       radius={radius}
+      noCrossFade={noCrossFade}
       style={style}
     />
   );

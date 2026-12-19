@@ -12,6 +12,7 @@ import { fontSizes as textSizes } from '#ui/core/tokens';
 import { type ReactNode, useRef } from 'react';
 import { type StyleProp, useWindowDimensions, type View, type ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
+import { Frost, useFloatsOnGlass } from '#ui/components/atoms/frost';
 import { partsOf } from '#ui/lib/parts/parts';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import {
@@ -30,6 +31,21 @@ type AlphabetRailSize = 'sm' | 'md';
 // hundred points so it clears a phone's tab bar.
 const HAND = { rowH: 21, fontSize: textSizes.caption } as const;
 
+const UNLIT = [-1, -1] as const;
+
+const CAPSULE = {
+  solid: { bg: 'surface1/78', border: 'borderStrong', glass: null },
+  glass: {
+    bg: 'transparent',
+    border: 'transparent',
+    glass: (
+      <Frost floats>
+        <Box absolute top={0} end={0} bottom={0} start={0} radius="pill" />
+      </Frost>
+    ),
+  },
+} as const;
+
 function slotsOf(children: ReactNode): Slot[] {
   return partsOf(children, Item).map(({ props }) => ({
     value: props.value,
@@ -37,17 +53,20 @@ function slotsOf(children: ReactNode): Slot[] {
   }));
 }
 
-function rangeIndices(slots: readonly Slot[], range: LetterRange | undefined) {
+function rangeIndices(
+  slots: readonly Slot[],
+  range: LetterRange | undefined,
+): readonly [number, number] {
   if (!range) {
-    return null;
+    return UNLIT;
   }
   const first = slots.findIndex((slot) => slot.value === range.first);
   const last = slots.findIndex((slot) => slot.value === range.last);
-  if (first < 0 || last < first) {
-    return null;
-  }
-  return [first, last] as [number, number];
+  return first < 0 || last < first ? UNLIT : [first, last];
 }
+
+const litBetween = (first: number, last: number): [number, number] | null =>
+  first < 0 ? null : [first, last];
 
 interface AlphabetRailRootProps {
   /** Accessible name of the rail. */
@@ -91,13 +110,14 @@ function Root({
   // so every letter's `onPress` would move and the whole rail would rebuild
   // under a lens that only touched three of them.
   const jump = useStableCallback(onJump);
-  const lit = rangeIndices(slots, range);
-  // Left to the React Compiler, which memoises this on the inputs it actually
-  // reads. A hand-written `useMemo` here would key on a `lit` array rebuilt
-  // every render, and so never hit at all.
+  const onGlass = useFloatsOnGlass();
+  const face = onGlass ? CAPSULE.glass : CAPSULE.solid;
+  const [first, last] = rangeIndices(slots, range);
+  const lit = litBetween(first, last);
   const context: AlphabetRailState = {
     indexOf: (value) => slots.findIndex((slot) => slot.value === value),
     lit,
+    onGlass,
     rowH,
     fontSize,
     jump,
@@ -110,11 +130,12 @@ function Root({
         {...panHandlers}
         accessibilityLabel={label}
         radius="pill"
-        border="borderStrong"
-        bg="surface1/78"
+        border={face.border}
+        bg={face.bg}
         p={PAD}
         style={style}
       >
+        {face.glass}
         <Lens box={lit ? lensFor(lit, rowH) : null} chase={bubble !== null} />
         {children}
         {bubble ? <Bubble letter={bubble.letter} y={bubble.y} /> : null}

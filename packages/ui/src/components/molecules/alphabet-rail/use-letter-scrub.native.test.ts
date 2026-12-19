@@ -54,6 +54,7 @@ const SCROLL = 40;
 const SLOTS: Slot[] = ['#', 'A', 'B', 'C', 'D'].map((value) => ({ value, present: true }));
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
   rn.isTV = false;
   rn.config = null;
   Object.defineProperty(window, 'scrollY', { value: SCROLL, configurable: true });
@@ -140,6 +141,7 @@ describe('scrubbing with a finger', () => {
     act(() => pan.onPanResponderGrant());
     act(() => pan.onPanResponderMove(null, gesture({ moveY: origin + rowY(1) })));
     act(() => pan.onPanResponderMove(null, gesture({ moveY: origin + rowY(1) + 3 })));
+    act(() => void vi.advanceTimersToNextFrame());
     act(() => pan.onPanResponderMove(null, gesture({ moveY: origin + rowY(2) })));
     expect(onJump.mock.calls.flat()).toEqual(['A', 'B']);
   });

@@ -3,7 +3,7 @@
 import { act, renderHook } from '@testing-library/react';
 import type { RefObject } from 'react';
 import type { View } from 'react-native';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PAD } from './alphabet-rail-context';
 import { clampNum, type Slot, useLetterScrub } from './use-letter-scrub.hook';
 
@@ -32,6 +32,12 @@ function scrub(slots: Slot[] = EVERY) {
 }
 
 const rowY = (index: number) => TOP + PAD + index * ROW + ROW / 2;
+
+const nextFrame = () => act(() => void vi.advanceTimersToNextFrame());
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+});
 
 function pointer(node: HTMLElement, type: string, clientY: number, buttons = 1) {
   const event = new PointerEvent(type, { clientY, buttons, pointerId: 7, cancelable: true });
@@ -66,6 +72,7 @@ describe('scrubbing the rail', () => {
     const { node, onJump } = scrub(SPARSE);
     pointer(node, 'pointerdown', rowY(4));
     expect(onJump).toHaveBeenLastCalledWith('C');
+    nextFrame();
     pointer(node, 'pointermove', rowY(0));
     expect(onJump).toHaveBeenLastCalledWith('A');
   });
@@ -87,9 +94,30 @@ describe('scrubbing the rail', () => {
   it('reports the next letter as the finger crosses into it', () => {
     const { node, onJump } = scrub();
     pointer(node, 'pointerdown', rowY(1));
+    nextFrame();
     pointer(node, 'pointermove', rowY(2));
+    nextFrame();
     pointer(node, 'pointermove', rowY(3));
     expect(onJump.mock.calls.flat()).toEqual(['A', 'B', 'C']);
+  });
+
+  it('jumps once a frame, to the last letter the finger crossed in it', () => {
+    const { node, onJump } = scrub();
+    pointer(node, 'pointerdown', rowY(1));
+    pointer(node, 'pointermove', rowY(2));
+    pointer(node, 'pointermove', rowY(3));
+    expect(onJump.mock.calls.flat()).toEqual(['A']);
+
+    nextFrame();
+
+    expect(onJump.mock.calls.flat()).toEqual(['A', 'C']);
+  });
+
+  it('moves the bubble with the finger while the jump waits for the frame', () => {
+    const { node, result } = scrub();
+    pointer(node, 'pointerdown', rowY(1));
+    pointer(node, 'pointermove', rowY(3));
+    expect(result.current.bubble?.letter).toBe('C');
   });
 
   it('keeps the scrub when the finger leaves the rail, and swallows the press', () => {
@@ -120,6 +148,18 @@ describe('ending a scrub', () => {
     pointer(node, 'pointerdown', rowY(1));
     pointer(node, 'pointerup', rowY(1));
     expect(result.current.bubble).toBeNull();
+  });
+
+  it('lands the letter the finger lifted on, though its frame had not come', () => {
+    const { node, onJump } = scrub();
+    pointer(node, 'pointerdown', rowY(1));
+    pointer(node, 'pointermove', rowY(3));
+    pointer(node, 'pointerup', rowY(3));
+    expect(onJump.mock.calls.flat()).toEqual(['A', 'C']);
+
+    nextFrame();
+
+    expect(onJump).toHaveBeenCalledTimes(2);
   });
 
   it('drops it when the gesture is cancelled out from under it', () => {

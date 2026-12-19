@@ -116,6 +116,7 @@ export const motion = {
   bezier: {
     out: [0.22, 1, 0.36, 1],
     spring: [0.34, 1.56, 0.64, 1],
+    glide: [0.3, 1.25, 0.5, 1],
   },
   duration: { fast: 150, base: 200, slow: 400 },
   /** Buttons shrink on press; cards lift on focus. */

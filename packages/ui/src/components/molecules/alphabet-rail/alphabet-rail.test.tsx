@@ -2,8 +2,14 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { KitProvider } from '#ui/configure';
+import { color } from '#ui/core';
 import { declared } from '#ui/testing';
 import { AlphabetRail } from './alphabet-rail.component';
+
+function PlatformGlass() {
+  return null;
+}
 
 afterEach(cleanup);
 
@@ -103,5 +109,38 @@ describe('AlphabetRail', () => {
   it('lights the letters the lens covers and dims the rest', () => {
     rail(vi.fn(), { first: 'A', last: 'A' });
     expect(ink('A')).not.toBe(ink('C'));
+  });
+});
+
+const clear = /transparent|rgba\(0, 0, 0, 0\)/;
+
+function railOnGlass() {
+  render(
+    <KitProvider config={{ glass: PlatformGlass }}>
+      <AlphabetRail.Root label="Alphabet" onJump={vi.fn()}>
+        {letters()}
+      </AlphabetRail.Root>
+    </KitProvider>,
+  );
+  return screen.getByLabelText('Alphabet');
+}
+
+describe('AlphabetRail on the platform glass', () => {
+  it('keeps its own fill and edge where the shell registered no glass', () => {
+    rail();
+    const capsule = getComputedStyle(screen.getByLabelText('Alphabet'));
+    expect(capsule.backgroundColor).not.toMatch(clear);
+    expect(capsule.borderTopColor).not.toMatch(clear);
+  });
+
+  it('drops them where it floats on the glass, so the glass reads through', () => {
+    const capsule = getComputedStyle(railOnGlass());
+    expect(capsule.backgroundColor).toMatch(clear);
+    expect(capsule.borderTopColor).toMatch(clear);
+  });
+
+  it('inks an idle letter in the full text colour so it reads over the glass', () => {
+    railOnGlass();
+    expect(ink('C')).toBe(color('text'));
   });
 });

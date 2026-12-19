@@ -17,58 +17,115 @@ afterEach(() => {
 
 const HOME: LensRect = { x: 8, y: 4, width: 96, height: 44 };
 const SEARCH: LensRect = { x: 128, y: 4, width: 120, height: 44 };
+const PROFILE: LensRect = { x: 320, y: 4, width: 96, height: 44 };
+
+type SpringConfig = Parameters<typeof Animated.spring>[1];
+
+function drawn(node: Element | null): HTMLElement {
+  if (!(node instanceof HTMLElement)) {
+    throw new TypeError('the lens drew nothing');
+  }
+  return node;
+}
 
 function lens(rect: LensRect | null, chase = false) {
+  const spring = vi.spyOn(Animated, 'spring');
   const timing = vi.spyOn(Animated, 'timing');
+  spring.mockClear();
   timing.mockClear();
   const { container, rerender } = render(<Lens rect={rect} chase={chase} tone="accent" />);
+  const track = () => drawn(container.firstElementChild);
   return {
     container,
+    spring,
     timing,
-    node: container.firstElementChild as HTMLElement,
+    track,
+    face: () => drawn(track().firstElementChild),
     move: (next: LensRect | null) => rerender(<Lens rect={next} chase={chase} tone="accent" />),
   };
 }
 
-const toValues = (view: ReturnType<typeof lens>) =>
-  view.timing.mock.calls.map(([, config]) => config.toValue);
+const springs = (view: ReturnType<typeof lens>): SpringConfig[] =>
+  view.spring.mock.calls.map(([, config]) => config);
 
-function travelMs(chase: boolean) {
+function firstSpring(chase: boolean): SpringConfig {
   const view = lens(HOME, chase);
   view.move(SEARCH);
-  return Number(view.timing.mock.calls.at(-1)?.[1].duration);
+  const [config] = springs(view);
+  if (!config) {
+    throw new Error('the lens never travelled');
+  }
+  return config;
+}
+
+function overshoot({ stiffness = 0, damping = 0, mass = 1 }: SpringConfig) {
+  const ratio = damping / (2 * Math.sqrt(stiffness * mass));
+  return Math.exp((-ratio * Math.PI) / Math.sqrt(1 - ratio * ratio));
 }
 
 describe('the lens on native', () => {
   it('takes its first rect without travelling to it', () => {
-    const { node, timing } = lens(HOME);
-    expect(timing).not.toHaveBeenCalled();
-    expect(node.style.left).toBe(`${HOME.x}px`);
-    expect(node.style.width).toBe(`${HOME.width}px`);
-    expect(node.style.opacity).toBe('1');
+    const view = lens(HOME);
+    expect(view.spring).not.toHaveBeenCalled();
+    expect(view.timing).not.toHaveBeenCalled();
+    expect(view.track().style.transform).toBe(`translateX(${HOME.x}px) translateY(${HOME.y}px)`);
+    expect(view.face().style.width).toBe(`${HOME.width}px`);
+    expect(view.track().style.opacity).toBe('1');
   });
 
   it('sits on the row the item measured', () => {
-    const { node } = lens(HOME);
-    expect(node.style.top).toBe(`${HOME.y}px`);
-    expect(node.style.height).toBe(`${HOME.height}px`);
+    const view = lens(HOME);
+    expect(getComputedStyle(view.face()).top).toBe('0px');
+    expect(view.face().style.height).toBe(`${HOME.height}px`);
   });
 
   it('travels along the row and nowhere else', () => {
     const view = lens(HOME);
     view.move(SEARCH);
-    expect(toValues(view)).toEqual([SEARCH.x, SEARCH.width, 1]);
+    expect(springs(view).map((config) => config.toValue)).toEqual([SEARCH.x, SEARCH.width]);
   });
 
-  it('keeps up with a sliding finger by shortening the travel', () => {
-    expect(travelMs(true)).toBeLessThan(travelMs(false));
+  it('slides on the compositor, and lays out only a change of width', () => {
+    const view = lens(HOME);
+    view.move(SEARCH);
+    expect(springs(view).map((config) => config.useNativeDriver)).toEqual([true, false]);
+  });
+
+  it('lays out nothing at all between two items of one width', () => {
+    const view = lens(HOME);
+    view.move(PROFILE);
+    expect(springs(view).map((config) => config.toValue)).toEqual([PROFILE.x]);
+  });
+
+  it('lands a long travel within two percent of it, never half an item past', () => {
+    expect(overshoot(firstSpring(false))).toBeLessThan(0.02);
+    expect(overshoot(firstSpring(true))).toBeLessThan(0.02);
+  });
+
+  it('keeps up with a sliding finger by stiffening the spring', () => {
+    expect(firstSpring(true).stiffness).toBeGreaterThan(firstSpring(false).stiffness ?? 0);
+  });
+
+  it('stays put when the item hands it the same rect again', () => {
+    const view = lens(HOME);
+    view.move({ ...HOME });
+    expect(view.spring).not.toHaveBeenCalled();
   });
 
   it('fades where it stands when no item owns it', () => {
     const view = lens(HOME);
     view.move(null);
-    expect(toValues(view)).toEqual([0]);
-    expect(view.node.style.left).toBe(`${HOME.x}px`);
+    expect(view.timing.mock.calls.map(([, config]) => config.toValue)).toEqual([0]);
+    expect(view.spring).not.toHaveBeenCalled();
+    expect(view.track().style.transform).toBe(`translateX(${HOME.x}px) translateY(${HOME.y}px)`);
+  });
+
+  it('comes back where it left when the same item claims it again', () => {
+    const view = lens(HOME);
+    view.move(null);
+    view.move(HOME);
+    expect(view.timing.mock.calls.map(([, config]) => config.toValue)).toEqual([0, 1]);
+    expect(view.spring).not.toHaveBeenCalled();
   });
 
   it('draws nothing at all until an item claims it', () => {
