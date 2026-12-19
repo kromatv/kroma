@@ -518,7 +518,7 @@
     "clients/mobile/src/app/sign-in.tsx": 1,
     "clients/mobile/src/components/auth-phases.component.tsx": 2,
     "clients/mobile/src/components/cards.tsx": 1,
-    "clients/mobile/src/components/cast/cast-device-list.component.tsx": 2,
+    "clients/mobile/src/components/cast/cast-device-list.component.tsx": 1,
     "clients/mobile/src/components/cast/cast-icon-button.component.tsx": 1,
     "clients/mobile/src/components/cast/cast-mini-bar.component.tsx": 1,
     "clients/mobile/src/components/cast/remote-actions.component.tsx": 1,

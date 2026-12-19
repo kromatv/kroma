@@ -1,4 +1,5 @@
 {
+  "cast.airplayHint": "Apple TV ou TV com AirPlay",
   "cast.asleep": "Desligada",
   "cast.connectedTo": "Conectado a {device}",
   "cast.continueHere": "Continuar neste celular",

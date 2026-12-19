@@ -30,6 +30,7 @@ export type IconSlugChecks = [
   Assert<Has<'player-play-filled'>>,
   Assert<Has<'volume-2'>>,
   Assert<Has<'badge-4k'>>,
+  Assert<Has<'airplay'>>,
   Assert<Has<'chevron-rihgt'> extends false ? true : false>,
 ];
 
@@ -54,6 +55,17 @@ describe('the icon set', () => {
       expect(container.querySelector('svg'), name).toBeTruthy();
       unmount();
     }
+  });
+
+  it('draws a mark Tabler lacks by name, with the size and weight it is given', () => {
+    const { container } = render(<Icon name="airplay" size={32} thickness={1.5} />);
+
+    const svg = container.querySelector('svg');
+
+    expect(hasGlyph('airplay')).toBe(true);
+    expect(glyphFor('airplay')).not.toBe(FALLBACK);
+    expect(svg?.getAttribute('width')).toBe('32');
+    expect(svg?.getAttribute('stroke-width')).toBe('1.5');
   });
 
   it('falls back instead of throwing on a name that does not exist', () => {

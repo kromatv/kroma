@@ -22,13 +22,11 @@ export interface PlayerFlags {
   pip: boolean;
   /** Fullscreen toggle (web). A TV is already fullscreen. */
   fullscreen: boolean;
-  /** "Play this on a TV". Set by the senders (web, and the phone if it ever
-   *  adopts this chrome) and only while a receiver is actually live - a TV is
-   *  the screen a film is cast TO, never from. */
+  /** "Play this on another screen". Set by the senders (web, and the phone if
+   *  it ever adopts this chrome) and only while one is in reach: a live
+   *  receiver, or an AirPlay screen the shell lists beside them. A TV is the
+   *  screen a film is cast TO, never from. */
   cast?: boolean;
-  /** The system's AirPlay picker. Set by a shell whose engine plays a source an
-   *  AirPlay screen can carry, and only while one is in reach. */
-  airplay?: boolean;
   /** A fine pointer drives the chrome (reveal-on-move). Off on TVs: a Samsung /
    *  magic-remote cursor emits phantom `pointermove` events that would otherwise
    *  keep the chrome (title + controls) revealed forever instead of auto-hiding. */
@@ -51,7 +49,6 @@ export const WEB_FLAGS: PlayerFlags = {
   pointer: true,
   arrowSeek: true,
   ambient: true,
-  airplay: false,
 };
 export const TV_FLAGS: PlayerFlags = {
   volume: false,
@@ -59,7 +56,6 @@ export const TV_FLAGS: PlayerFlags = {
   fullscreen: false,
   pointer: false,
   arrowSeek: false,
-  airplay: false,
 };
 
 /** Why the player asked to be closed: `close` is the chrome's own back control,

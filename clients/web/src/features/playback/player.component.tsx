@@ -60,12 +60,13 @@ export function Player({
   const surfaceKey = `${pb.anchor}:${pb.audioIndex}`;
   const airplay = useAirPlay(videoRef, { key: surfaceKey, native: pb.nativeSource });
   const flags = useMemo(
-    () => ({ ...WEB_FLAGS, cast: cast.available, airplay: airplay.available }),
+    () => ({ ...WEB_FLAGS, cast: cast.available || airplay.available }),
     [cast.available, airplay.available],
   );
   const castHere = useCastFromPlayer(item.id, {
     positionMs: () => Math.round(pb.getPosition() * 1000),
     onClose,
+    airPlay: airplay.available ? airplay : null,
   });
   const art =
     webRuntime.client.media.artwork.backdropFor(item) ??
@@ -136,7 +137,6 @@ export function Player({
       controller={controller}
       flags={flags}
       title={item.title}
-      onAirPlay={airplay.show}
       onCast={castHere}
       onClose={onClose}
     >

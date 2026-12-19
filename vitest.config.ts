@@ -154,6 +154,12 @@ const nativeProject = (files: ReturnType<typeof shared | typeof isolated>) => ({
         find: /^\.\/api\/discover$/,
         replacement: dir('./packages/client/src/api/discover.web.ts'),
       },
+      // react-native-svg cannot load under react-native-web here, and Tabler
+      // already draws as DOM in this universe, so the kit's own vectors do too.
+      {
+        find: /^(?:#ui|\.)\/lib\/host\/svg\.component$/,
+        replacement: dir('./packages/ui/src/lib/host/svg.component.web.tsx'),
+      },
       ...alias,
     ],
     extensions: [

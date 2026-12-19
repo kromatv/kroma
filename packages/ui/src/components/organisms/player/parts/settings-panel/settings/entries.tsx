@@ -16,7 +16,6 @@ import { currentChapter } from '#ui/components/organisms/player/lib/chapters';
 import type { ControlId } from '#ui/components/organisms/player/lib/nav';
 import { subtitleName } from '#ui/components/organisms/player/lib/subtitle-name';
 import {
-  IconAirPlay,
   IconAmbient,
   IconAppearance,
   IconAudioFilter,
@@ -73,7 +72,6 @@ export interface Entry {
 const MOVEABLE: Partial<Record<ControlId, { icon: ReactNode; label: MessageKey }>> = {
   next: { icon: <IconNext />, label: 'player.nextEpisode' },
   cast: { icon: <IconCast />, label: 'cast.moveToTv' },
-  airplay: { icon: <IconAirPlay />, label: 'player.airplay' },
   pip: { icon: <IconPip />, label: 'player.pip' },
   volume: { icon: <IconMute />, label: 'player.mute' },
   rewind: { icon: <IconSkipBack />, label: 'player.back10' },

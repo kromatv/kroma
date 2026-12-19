@@ -10,17 +10,17 @@ import { type PlayerController, WEB_FLAGS } from './types';
 
 afterEach(cleanup);
 
-function airPlayer(
-  over: { controller?: PlayerController; onAirPlay?: () => void },
+function castingPlayer(
+  over: { controller?: PlayerController; onCast?: () => void },
   children?: ReactNode,
 ) {
   return (
     <I18nProvider locale="en">
       <Player.Root
         controller={over.controller ?? fakeController()}
-        flags={{ ...WEB_FLAGS, airplay: true }}
+        flags={{ ...WEB_FLAGS, cast: true }}
         title="Blade Runner 2049"
-        onAirPlay={over.onAirPlay}
+        onCast={over.onCast}
         onClose={() => {}}
       >
         <Player.Media>
@@ -34,14 +34,15 @@ function airPlayer(
   );
 }
 
-describe('<Player.Root> with AirPlay on', () => {
-  it('runs `onAirPlay` from the press on its circle', () => {
-    const onAirPlay = vi.fn();
-    render(airPlayer({ onAirPlay }));
+describe('<Player.Root> with a screen to cast to', () => {
+  it('runs `onCast` inside the press on its one circle', () => {
+    const onCast = vi.fn();
+    render(castingPlayer({ onCast }));
 
-    fireEvent.click(screen.getByLabelText('AirPlay'));
+    fireEvent.click(screen.getByLabelText('Move to TV'));
 
-    expect(onAirPlay).toHaveBeenCalledTimes(1);
+    expect(onCast).toHaveBeenCalledTimes(1);
+    expect(screen.queryByLabelText('AirPlay')).toBeNull();
   });
 });
 
@@ -49,7 +50,7 @@ describe('<Player.Elsewhere>, while the picture plays on another screen', () => 
   it('covers the picture and leaves the chrome live: OK still plays', () => {
     const controller = fakeController();
     const togglePlay = vi.spyOn(controller, 'togglePlay');
-    render(airPlayer({ controller }, <Player.Elsewhere>Playing on AirPlay</Player.Elsewhere>));
+    render(castingPlayer({ controller }, <Player.Elsewhere>Playing on AirPlay</Player.Elsewhere>));
 
     fireEvent.keyDown(document, { key: 'Enter' });
 

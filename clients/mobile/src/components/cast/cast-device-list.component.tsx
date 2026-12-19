@@ -15,19 +15,11 @@ import {
   grantRefusal,
 } from '@kromatv/core';
 import { type CastRowState, castRowDetail, castRowState, useCast } from '@kromatv/ui';
-import {
-  Badge,
-  Box,
-  radius as cornerRadius,
-  Icon,
-  type IconName,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Badge, Box, radius as cornerRadius, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 
-import { Animated, Pressable } from 'react-native';
+import { Animated } from 'react-native';
+import { DeviceRow } from '#mobile/components/cast/cast-device-row.component';
 import { receiverIcon, receiverOwner } from '#mobile/components/cast/receiver-face';
 import { SheetTitle } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
@@ -37,6 +29,9 @@ import { radius, spacing, type } from '#mobile/lib/theme';
 export interface CastDeviceListProps {
   onPick: (receiverId: DeviceId | null) => void;
   offerLocal?: boolean;
+  /** Rows of the caller's own, after the televisions: the player's AirPlay.
+   *  With one, an empty roster says it is still looking rather than none. */
+  more?: ReactNode;
 }
 
 // Every ending is its own word. Two of them reading the same was a bug: a code
@@ -48,7 +43,7 @@ interface Attempt {
   state: PairingState;
 }
 
-export function CastDeviceList({ onPick, offerLocal = true }: Readonly<CastDeviceListProps>) {
+export function CastDeviceList({ onPick, offerLocal = true, more }: Readonly<CastDeviceListProps>) {
   const s = useStyles(sDefinition);
 
   const t = useT();
@@ -169,7 +164,9 @@ export function CastDeviceList({ onPick, offerLocal = true }: Readonly<CastDevic
         );
       })}
 
-      {receivers.length === 0 && pairable.length === 0 ? (
+      {more}
+
+      {receivers.length === 0 && pairable.length === 0 && !more ? (
         <NoDevices />
       ) : (
         // Shown even with devices already listed: the roster is live, so a
@@ -246,51 +243,7 @@ function detailOf(r: CastReceiver, state: CastRowState, t: ReturnType<typeof use
   return detail.idle ? `${receiverOwner(r, t)} · ${detail.text}` : detail.text;
 }
 
-function DeviceRow({
-  icon,
-  name,
-  detail,
-  selected,
-  trailing,
-  onPress,
-}: Readonly<{
-  icon: IconName;
-  name: string;
-  detail: string;
-  selected: boolean;
-  trailing?: ReactNode;
-  onPress?: () => void;
-}>) {
-  const s = useStyles(sDefinition);
-
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress}
-      style={({ pressed }) => [s.row, pressed && { opacity: 0.7 }]}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-    >
-      <Icon name={icon} size={24} thickness={1.8} color={selected ? 'accentText' : 'text'} />
-      <Box style={s.rowText}>
-        <Text lines={1} style={[s.rowName, selected && s.rowNameActive]}>
-          {name}
-        </Text>
-        <Text lines={1} style={s.rowDetail}>
-          {detail}
-        </Text>
-      </Box>
-      {selected ? <Icon name="check" size={20} thickness={2.4} color="accentText" /> : trailing}
-    </Pressable>
-  );
-}
-
 const sDefinition = styles({
-  row: { row: true, align: 'center', gap: spacing.sm, minH: 56, px: spacing.sm, radius: radius.md },
-  rowText: { flex: true },
-  rowName: { ...type.body, color: 'text', fontWeight: '600' },
-  rowNameActive: { color: 'accentText' },
-  rowDetail: { ...type.caption, color: 'textMuted' },
   empty: { align: 'center', gap: 6, pt: spacing.md, pb: spacing.lg },
   searchingRow: { align: 'center' },
   emptyDisc: {

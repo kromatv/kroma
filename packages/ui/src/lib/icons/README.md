@@ -10,6 +10,14 @@ crashing, which is what makes it safe to take an icon name from data. A
 server-installed module names its glyph in its manifest, and no list could ever be
 complete.
 
+## Marks Tabler lacks
+
+A brand mark Tabler does not draw, such as AirPlay's screen over a triangle, is
+drawn once in `kit-glyphs.tsx`, in Tabler's outline style and under its export
+spelling (`IconAirplay`). `glyphs.ts` lays those over Tabler's set, so
+`<Icon name="airplay" />` takes a size, a colour and a weight like any other
+name, on every target, and no build subset can cut it.
+
 ## One namespace, two renderers
 
 Tabler ships the same icons twice with the same export names.
