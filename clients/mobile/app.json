@@ -18,8 +18,14 @@
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true
         },
-        "NSLocalNetworkUsageDescription": "KROMA finds your media server on your local network, and finds televisions in the same room so you can sign one in with a tap.",
-        "NSBonjourServices": ["_http._tcp", "_kroma._tcp", "_kroma-tv._tcp"],
+        "NSLocalNetworkUsageDescription": "KROMA finds your media server on your local network, and finds televisions in the same room so you can sign one in with a tap or cast to it.",
+        "NSBonjourServices": [
+          "_http._tcp",
+          "_kroma._tcp",
+          "_kroma-tv._tcp",
+          "_googlecast._tcp",
+          "_CC1AD845._googlecast._tcp"
+        ],
         "UIBackgroundModes": ["remote-notification"]
       },
       "entitlements": {
@@ -103,6 +109,15 @@
         {
           "entry": "./widgets.ts",
           "mark": "./assets/images/splash-icon.png"
+        }
+      ],
+      [
+        "react-native-google-cast",
+        {
+          "receiverAppId": "CC1AD845",
+          "iosDisableDiscoveryAutostart": true,
+          "expandedController": true,
+          "androidPlayServicesCastFrameworkVersion": "22.3.1"
         }
       ]
     ],

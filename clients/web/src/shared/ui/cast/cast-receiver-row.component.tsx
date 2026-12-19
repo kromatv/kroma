@@ -3,6 +3,7 @@
 // page, so a set reads the same wherever it is listed.
 
 import type { CastReceiver } from '@kromatv/client/cast';
+import { isGoogleCastReceiver } from '@kromatv/core';
 import { type CastRowState, castRowDetail, castRowState, useCast, useT } from '@kromatv/ui';
 import { Icon, type IconName, ListRow, Spinner, StatusDot } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
@@ -54,7 +55,7 @@ export function CastReceiverRow({
   const state = castRowState(receiver, useCast());
   return (
     <DeviceRow
-      icon="device-tv"
+      icon={isGoogleCastReceiver(receiver) ? 'cast' : 'device-tv'}
       name={receiver.name}
       detail={castRowDetail(receiver, state, t).text}
       state={state}

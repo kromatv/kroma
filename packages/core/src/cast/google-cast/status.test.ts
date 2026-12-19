@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import type { GoogleCastSnapshot } from './bridge';
+import type { Casting } from './casting';
+import { hear, renditionTrack, reportedPlayhead } from './status';
+import { castItem, mediaStatus } from './testing';
+
+const SALON = { id: 'chromecast-1', name: 'Salon', model: null };
+
+function snapshot(over: Partial<GoogleCastSnapshot> = {}): GoogleCastSnapshot {
+  return { available: true, devices: [], connected: SALON, media: null, ...over };
+}
+
+const REMUX: Casting = {
+  item: castItem(),
+  stream: { kind: 'remux', aac: false, declaration: {} },
+  choice: { audioIndex: 1, subtitleIndex: null },
+  rendition: null,
+  textPending: false,
+  rung: 0,
+  originSec: 597.5,
+  loadedAt: 0,
+  pausedAt: null,
+};
+
+describe('hear', () => {
+  it('says the session is gone once no device is connected', () => {
+    expect(hear(snapshot({ connected: null }), 'it1')).toEqual({ kind: 'gone' });
+  });
+
+  it('says nothing before the TV reports any media', () => {
+    expect(hear(snapshot(), 'it1')).toEqual({ kind: 'quiet' });
+  });
+
+  it('says the TV plays something else when another sender loaded it', () => {
+    const media = mediaStatus({ itemId: null });
+
+    expect(hear(snapshot({ media }), 'it1')).toEqual({ kind: 'elsewhere' });
+    expect(hear(snapshot({ media: { ...media, state: 'idle' } }), 'it1')).toEqual({
+      kind: 'quiet',
+    });
+  });
+
+  it('hands over a report on the title', () => {
+    const media = mediaStatus({ state: 'paused' });
+
+    expect(hear(snapshot({ media }), 'it1')).toEqual({ kind: 'report', media });
+  });
+
+  it('says why the title ended', () => {
+    for (const reason of ['finished', 'cancelled', 'error'] as const) {
+      const media = mediaStatus({ state: 'idle', idleReason: reason });
+
+      expect(hear(snapshot({ media }), 'it1')).toEqual({ kind: 'ended', reason });
+    }
+  });
+
+  it('says nothing of an idle player interrupted by a newer load', () => {
+    const media = mediaStatus({ state: 'idle', idleReason: 'interrupted' });
+
+    expect(hear(snapshot({ media }), 'it1')).toEqual({ kind: 'quiet' });
+  });
+});
+
+describe('reportedPlayhead', () => {
+  it('counts a remux from the second it starts at', () => {
+    const playhead = reportedPlayhead(REMUX, mediaStatus({ positionSec: 2.5 }), 7);
+
+    expect(playhead).toEqual({ positionMs: 600_000, playing: true, at: 7 });
+  });
+
+  it('holds still while the TV buffers', () => {
+    expect(reportedPlayhead(REMUX, mediaStatus({ state: 'buffering' }), 0).playing).toBe(false);
+  });
+});
+
+describe('renditionTrack', () => {
+  it('finds the text track the master subtitle became', () => {
+    const media = mediaStatus({
+      tracks: [
+        { id: 1, kind: 'video', name: null, language: null },
+        { id: 3, kind: 'text', name: 'Subtitles', language: 'fr' },
+      ],
+    });
+
+    expect(renditionTrack(media)).toBe(3);
+    expect(renditionTrack(mediaStatus())).toBeNull();
+  });
+});

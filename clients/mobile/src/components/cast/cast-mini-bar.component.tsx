@@ -5,6 +5,7 @@ import { Box, growth, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
+import { receiverIcon } from '#mobile/components/cast/receiver-face';
 import { useT } from '#mobile/lib/i18n';
 import { useClient } from '#mobile/lib/session';
 import { radius, spacing, type } from '#mobile/lib/theme';
@@ -37,7 +38,7 @@ export function CastMiniBar() {
         <Image source={{ uri: poster }} style={s.poster} contentFit="cover" />
       ) : (
         <Box style={[s.poster, s.posterFallback]}>
-          <Icon name="device-tv" size={18} thickness={1.8} color="textMuted" />
+          <Icon name={receiverIcon(active)} size={18} thickness={1.8} color="textMuted" />
         </Box>
       )}
       <Box style={s.text}>

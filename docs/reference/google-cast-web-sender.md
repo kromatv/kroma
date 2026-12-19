@@ -1,0 +1,105 @@
+# Casting from a browser with the Google Cast Web Sender
+
+The web client casts to a Chromecast or a TV with Google Cast through Google's
+Web Sender SDK and the Default Media Receiver. The bridge is
+`clients/web/src/shared/lib/cast/google-cast/`; what to load and what the TV's
+status means is the same on every platform, in
+`packages/core/src/cast/google-cast/`. This page records the SDK facts that code
+depends on, with sources. Read 2026-12-18; nothing here was verified on a
+device.
+
+## Loading the SDK
+
+Source: [Integrate Cast into your Web Sender App](https://developers.google.com/cast/docs/web_sender/integrate)
+and the [Web Sender overview](https://developers.google.com/cast/docs/web_sender). Documented.
+
+- The script is
+  `https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1`,
+  and `window.__onGCastApiAvailable(isAvailable)` has to be defined before it
+  loads. Set up the context only when `isAvailable` is true.
+- "Web Sender apps need to support HTTPS", because browsers dropped the
+  Presentation API on insecure origins, and casting is not supported in Chrome
+  on iOS. `canWebCast` therefore asks for a secure context
+  ([`isSecureContext`](https://developer.mozilla.org/en-US/docs/Web/API/Window/isSecureContext))
+  and the `Chromium` brand in `navigator.userAgentData.brands`, which Chrome,
+  Edge and Opera all send
+  ([Sec-CH-UA](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-CH-UA),
+  which carries the same list). A browser that sends no such brand never loads
+  the script; in one that does, the SDK's own `isAvailable` has the last word.
+- `CastContext.getInstance().setOptions({ receiverApplicationId:
+  chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID, autoJoinPolicy:
+  chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED })`: the Default Media Receiver, and a
+  session this origin left open is joined again on the next page.
+
+## Sessions
+
+Sources: [CastContext](https://developers.google.com/cast/docs/reference/web_sender/cast.framework.CastContext),
+[CastSession](https://developers.google.com/cast/docs/reference/web_sender/cast.framework.CastSession),
+[cast.framework](https://developers.google.com/cast/docs/reference/web_sender/cast.framework),
+[chrome.cast.Receiver](https://developers.google.com/cast/docs/reference/web_sender/chrome.cast.Receiver). Documented.
+
+- `requestSession()` "Opens the cast selection UI" and returns a promise of a
+  nullable `chrome.cast.ErrorCode`, rejected when no session started. A browser
+  lists no devices of its own, so KROMA shows one row, named Google Cast, that
+  opens this chooser.
+- The chooser opens from a press only. The Presentation API rejects a display
+  request from a document without
+  [transient activation](https://www.w3.org/TR/presentation-api/#selecting-a-presentation-display),
+  which lasts
+  [a few seconds](https://html.spec.whatwg.org/multipage/interaction.html#transient-activation-duration)
+  after the press. That the Web Sender goes through this check is inferred from
+  the overview tying it to the Presentation API, not stated on a Cast page.
+- `CAST_STATE_CHANGED` carries `NO_DEVICES_AVAILABLE`, `NOT_CONNECTED`,
+  `CONNECTING` or `CONNECTED`; a Cast control shows for anything but the first.
+- `getCastDevice().friendlyName` is the name the user gave the device,
+  URI-escaped; `label` identifies it for this profile and origin.
+- `endCurrentSession(true)` stops the receiver app; `false` only disconnects.
+- `SessionEventType.MEDIA_SESSION` fires with `MediaSessionEventData.mediaSession`
+  when a new media session starts, whoever loaded it.
+
+## Loading a title
+
+Sources: [MediaInfo](https://developers.google.com/cast/docs/reference/web_sender/chrome.cast.media.MediaInfo),
+[LoadRequest](https://developers.google.com/cast/docs/reference/web_sender/chrome.cast.media.LoadRequest),
+[Track](https://developers.google.com/cast/docs/reference/web_sender/chrome.cast.media.Track),
+[GenericMediaMetadata](https://developers.google.com/cast/docs/reference/web_sender/chrome.cast.media.GenericMediaMetadata),
+[chrome.cast.media](https://developers.google.com/cast/docs/reference/web_sender/chrome.cast.media),
+[Advanced features](https://developers.google.com/cast/docs/web_sender/advanced),
+[Supported media](https://developers.google.com/cast/docs/media). Documented.
+
+- `new MediaInfo(contentId, contentType)` with the URL as `contentId`;
+  `streamType` `BUFFERED`; `duration` in seconds; `customData` is sent along,
+  and the bridge also keeps URL to title itself in case the TV does not echo it.
+- An fMP4 HLS remux sets `hlsSegmentFormat` and `hlsVideoSegmentFormat` to
+  `FMP4`; the receiver assumes MPEG-TS otherwise.
+- `LoadRequest.currentTime` is "Seconds from the beginning of the media to start
+  playback"; on an anchored remux that is the requested time less the anchor.
+- A side-loaded subtitle is `new Track(id, TrackType.TEXT)` with
+  `trackContentId` a WebVTT URL, `trackContentType` `text/vtt`, `subtype`
+  `SUBTITLES` and a `language`, which SUBTITLES require (`und` when unknown).
+- "The Styled and Default Media Receivers allow you to use only the text tracks
+  with the API", so an audio change is a new LOAD, and "The list of tracks
+  associated with the currently loaded media cannot be changed".
+- HLS and any media with tracks need CORS for `Content-Type`, `Accept-Encoding`
+  and `Range`, and "Wildcards '*' cannot be used for the
+  Access-Control-Allow-Origin header".
+- `loadMedia` resolves or rejects to say whether the LOAD "succeeded or failed to
+  be sent to the receiver". Whether a stream the TV cannot decode rejects it, or
+  only ends idle with `ERROR`, is open; the session steps down a rung on both.
+
+## The media status
+
+Source: [chrome.cast.media.Media](https://developers.google.com/cast/docs/reference/web_sender/chrome.cast.media.Media),
+[SeekRequest](https://developers.google.com/cast/docs/reference/web_sender/chrome.cast.media.SeekRequest),
+[EditTracksInfoRequest](https://developers.google.com/cast/docs/reference/web_sender/chrome.cast.media.EditTracksInfoRequest). Documented.
+
+- `addUpdateListener(listener)` fires on changes of `currentTime`,
+  `playerState`, `customData` and more, with whether the media session is
+  still alive.
+- `currentTime` "is only updated sporadically"; `getEstimatedTime()` estimates
+  the position from the last report.
+- `playerState` is `IDLE`, `PLAYING`, `PAUSED` or `BUFFERING`; `idleReason` is
+  `CANCELLED`, `INTERRUPTED`, `FINISHED` or `ERROR`.
+- `play`, `pause`, `seek` and `editTracksInfo` take a request and two
+  callbacks. `SeekRequest.currentTime` counts from the start of the media as
+  loaded. `new EditTracksInfoRequest([])` shows no text track.

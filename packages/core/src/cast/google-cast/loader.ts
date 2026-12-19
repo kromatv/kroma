@@ -1,0 +1,62 @@
+import type { MediaItem } from '@kromatv/client/media';
+import type { GoogleCastBridge } from './bridge';
+import type { Casting } from './casting';
+import { type GoogleCastLoadDeps, type PlannedLoad, planLoad } from './load';
+import type { GoogleCastChoice } from './plan';
+import { GOOGLE_CAST_RUNGS } from './rungs';
+
+/** What loading needs: the bridge, what a LOAD is built from, a clock, and
+ *  whether the load under way is still the one wanted. */
+export interface GoogleCastLoader {
+  bridge: GoogleCastBridge;
+  deps: GoogleCastLoadDeps;
+  now: () => number;
+  current: () => boolean;
+}
+
+/** A title to put on the TV: where in it, and from which rung down. */
+export interface LoadIntent {
+  item: MediaItem;
+  choice: GoogleCastChoice;
+  atSec: number;
+  rung: number;
+}
+
+function castingOf(intent: LoadIntent, planned: PlannedLoad, loadedAt: number): Casting {
+  const rendition = planned.stream.kind === 'remux' ? intent.choice.subtitleIndex : null;
+  return {
+    item: intent.item,
+    stream: planned.stream,
+    choice: intent.choice,
+    rendition,
+    textPending: rendition !== null,
+    rung: intent.rung,
+    originSec: planned.originSec,
+    loadedAt,
+    pausedAt: null,
+  };
+}
+
+/** Loads `intent` on its rung and, while the TV refuses, on each rung below.
+ *  Resolves what played, or null once every rung was refused or a newer load
+ *  took over. */
+export async function loadDown(
+  loader: GoogleCastLoader,
+  intent: LoadIntent,
+): Promise<Casting | null> {
+  const rung = GOOGLE_CAST_RUNGS[intent.rung];
+  if (!rung || !loader.current()) {
+    return null;
+  }
+  const { item, choice, atSec } = intent;
+  const planned = await planLoad(loader.deps, { item, choice, atSec, rung });
+  if (!loader.current()) {
+    return null;
+  }
+  try {
+    await loader.bridge.load(planned.load);
+  } catch {
+    return loadDown(loader, { ...intent, rung: intent.rung + 1 });
+  }
+  return castingOf(intent, planned, loader.now());
+}
