@@ -7,6 +7,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { deviceLabel } from '#mobile/lib/device';
 import { useT } from '#mobile/lib/i18n';
+import { openDestination } from '#mobile/lib/modules/use-follow-path.hook';
 import { useSession } from '#mobile/lib/session';
 
 import { push as loadPush } from './native';
@@ -108,10 +109,10 @@ export function usePushTaps(): void {
       });
 
       const go = async (response: Notifications.NotificationResponse) => {
-        const route = await handleTap(response, client);
+        const destination = await handleTap(response, client);
         // Guards a sign-out landing between the await and the push.
-        if (route && !cancelled) {
-          router.push(route);
+        if (destination && !cancelled) {
+          openDestination(router, destination);
         }
       };
 

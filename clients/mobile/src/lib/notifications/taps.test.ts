@@ -86,13 +86,14 @@ const REVIEW = {
 
 const PAUSE_ALL = { ...APPROVE, href: '/api/module/tv.kroma.torrents/downloads/pause-all' };
 
-function row(actions: unknown[]) {
+function row(actions: unknown[], link = '/movies/ab12') {
   return {
     id: 'n1',
     category: 'requests',
     event: 'request.submitted',
     title: 'New request',
     body: 'Dune',
+    link,
     actions,
     read: false,
     createdAt: 0,
@@ -109,6 +110,10 @@ function serverListing(rows: unknown[], failing: { path?: string } = {}) {
     },
     { authToken: BEARER },
   );
+}
+
+function screen(href: string) {
+  return { kind: 'screen', href };
 }
 
 function sent(calls: { method: string; path: string }[]): string[] {
@@ -145,7 +150,7 @@ describe('handleTap', () => {
     );
 
     expect(sent(calls)).toEqual([]);
-    expect(route).toBe('/item/ab12');
+    expect(route).toEqual(screen('/item/ab12'));
   });
 
   it('opens the app and sends nothing when the signed-in server has no such notification', async () => {
@@ -157,7 +162,7 @@ describe('handleTap', () => {
     );
 
     expect(sent(calls)).toEqual([]);
-    expect(route).toBe('/item/ab12');
+    expect(route).toEqual(screen('/item/ab12'));
   });
 
   it('asks nothing of the server for a push that names no notification', async () => {
@@ -169,7 +174,7 @@ describe('handleTap', () => {
     );
 
     expect(calls).toEqual([]);
-    expect(route).toBe('/item/ab12');
+    expect(route).toEqual(screen('/item/ab12'));
   });
 
   it('still settles the tap when the server cannot record the press', async () => {
@@ -188,7 +193,7 @@ describe('handleTap', () => {
       client,
     );
 
-    expect(route).toBe('/item/ab12');
+    expect(route).toEqual(screen('/item/ab12'));
   });
 
   it('falls back to opening the app when the server cannot be asked', async () => {
@@ -200,11 +205,11 @@ describe('handleTap', () => {
     );
 
     expect(sent(calls)).toEqual([]);
-    expect(route).toBe('/item/ab12');
+    expect(route).toEqual(screen('/item/ab12'));
   });
 
   it('navigates on a body tap, translating the web link', async () => {
-    const { client, calls } = serverListing([row([REVIEW])]);
+    const { client, calls } = serverListing([row([REVIEW], '/watch/ef56')]);
 
     const route = await handleTap(
       response(
@@ -214,14 +219,46 @@ describe('handleTap', () => {
       client,
     );
 
-    expect(calls).toEqual([]);
-    expect(route).toBe('/player/ef56');
+    expect(sent(calls)).toEqual([]);
+    expect(route).toEqual(screen('/player/ef56'));
   });
 
-  it('does not navigate when the link has no phone screen', async () => {
+  it('opens a push about the console on its console screen', async () => {
     const { client } = serverListing([]);
 
-    const route = await handleTap(response({ link: '/admin/reports' }, 'default'), client);
+    const queue = await handleTap(response({ link: '/admin/requests/r1' }, 'default'), client);
+    const reports = await handleTap(response({ link: '/admin/reports' }, 'default'), client);
+
+    expect(queue).toEqual(screen('/admin/requests/r1'));
+    expect(reports).toEqual(screen('/admin/reports'));
+  });
+
+  it('opens what the listed notification opens rather than what the push carries', async () => {
+    const approved = {
+      ...row([], '/requests'),
+      event: 'request.approved',
+      subject: { kind: 'request', id: 'r1' },
+      data: { requestId: 'r1', kind: 'movie', tmdbId: 438631, status: 'approved' },
+    };
+    const { client } = serverListing([approved]);
+
+    const route = await handleTap(response({ id: 'n1', link: '/requests' }, 'default'), client);
+
+    expect(route).toEqual(screen('/discover/movie/438631'));
+  });
+
+  it("opens the server's web page for a page the phone does not draw", async () => {
+    const { client } = serverListing([]);
+
+    const route = await handleTap(response({ link: '/whats-new' }, 'default'), client);
+
+    expect(route).toEqual({ kind: 'web', url: `${client.baseUrl}/whats-new` });
+  });
+
+  it('does not navigate when the push points nowhere', async () => {
+    const { client } = serverListing([]);
+
+    const route = await handleTap(response({}, 'default'), client);
 
     expect(route).toBeNull();
   });
@@ -234,7 +271,7 @@ describe('handleTap', () => {
       client,
     );
 
-    expect(route).toBe('/show/shw');
+    expect(route).toEqual(screen('/show/shw'));
   });
 
   it('ignores an action id the payload does not describe', async () => {
@@ -245,8 +282,8 @@ describe('handleTap', () => {
       client,
     );
 
-    expect(calls).toEqual([]);
-    expect(route).toBe('/item/ab12');
+    expect(sent(calls)).toEqual([]);
+    expect(route).toEqual(screen('/item/ab12'));
   });
 
   it.each([
@@ -291,7 +328,7 @@ describe('handleTap', () => {
     );
 
     expect(sent(calls)).toEqual([]);
-    expect(route).toBe('/item/ab12');
+    expect(route).toEqual(screen('/item/ab12'));
   });
 
   it('sends the approve button as one POST with the session', async () => {

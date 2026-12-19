@@ -15,10 +15,16 @@ const FollowPath = createContext<(path: string) => void>(() => undefined);
  *  below it. */
 export const PathFollower = FollowPath.Provider;
 
+/** How the app follows an address of the web app here: its screen, a module's
+ *  page, or the server's web page. */
+export function usePathFollower(): (path: string) => void {
+  return useContext(FollowPath);
+}
+
 /** The web router's `useNavigate`, in the app: the returned function follows
  *  the address its target names. */
 export function useNavigate(): (target: RouterTarget) => Promise<void> {
-  const follow = useContext(FollowPath);
+  const follow = usePathFollower();
   return useCallback(
     (target: RouterTarget) => {
       follow(targetHref(target));

@@ -131,6 +131,19 @@ describe('pathDestination', () => {
     });
   });
 
+  it.each([
+    ['/', '/'],
+    ['/movies', '/films'],
+    ['/shows', '/series'],
+    ['/my-list', '/mylist'],
+    ['/genres', '/genres'],
+    ['/search', '/search'],
+    ['/downloads', '/downloads'],
+    ['/watch/m1?t=90', '/player/m1?t=90'],
+  ])("opens the web app's %s on the app's %s", (path, href) => {
+    expect(pathDestination(path, SERVER, PAGES)).toEqual({ kind: 'screen', href });
+  });
+
   it('opens the page a module registered under the console on its module page screen', () => {
     expect(pathDestination('/admin/downloads', SERVER, PAGES)).toEqual({
       kind: 'screen',
