@@ -4,7 +4,7 @@
 
 use super::align::{Run, shared_runs};
 
-const AGREE_S: f32 = 3.0;
+const SAME_SEGMENT: f32 = 0.5;
 const NEAR_BEST: f32 = 0.8;
 
 /// What a segment of one kind may look like, in seconds of its window, and how
@@ -61,13 +61,12 @@ fn spans(run: &Run, item_s: f32) -> ((f32, f32), (f32, f32)) {
 }
 
 fn choose(candidates: &[Candidate], rules: Rules) -> Option<Pick> {
-    let mut usable: Vec<Candidate> = candidates
+    let usable: Vec<Candidate> = candidates
         .iter()
         .copied()
         .filter(|c| fits(c.span, rules))
         .collect();
-    usable.sort_by(|x, y| x.span.0.total_cmp(&y.span.0));
-    let picks: Vec<Pick> = clusters(&usable).iter().map(|c| summarize(c)).collect();
+    let picks: Vec<Pick> = usable.iter().map(|c| summarize(c, &usable)).collect();
     let best = picks.iter().map(|p| p.support).max()?;
     let floor = ((best as f32 * NEAR_BEST).ceil() as usize).max(rules.min_support.max(1));
     picks
@@ -81,18 +80,11 @@ fn fits((start, end): (f32, f32), rules: Rules) -> bool {
     start <= rules.latest_start_s && len >= rules.min_len_s && len <= rules.max_len_s
 }
 
-fn clusters(sorted: &[Candidate]) -> Vec<Vec<Candidate>> {
-    let mut out: Vec<Vec<Candidate>> = Vec::new();
-    for c in sorted {
-        match out.last_mut() {
-            Some(group) if c.span.0 - group[0].span.0 <= AGREE_S => group.push(*c),
-            _ => out.push(vec![*c]),
-        }
-    }
-    out
-}
-
-fn summarize(group: &[Candidate]) -> Pick {
+fn summarize(around: &Candidate, all: &[Candidate]) -> Pick {
+    let group: Vec<&Candidate> = all
+        .iter()
+        .filter(|c| same_segment(around.span, c.span))
+        .collect();
     let mut partners: Vec<usize> = group.iter().map(|c| c.partner).collect();
     partners.sort_unstable();
     partners.dedup();
@@ -101,6 +93,12 @@ fn summarize(group: &[Candidate]) -> Pick {
         end_s: median(group.iter().map(|c| c.span.1)),
         support: partners.len(),
     }
+}
+
+fn same_segment(x: (f32, f32), y: (f32, f32)) -> bool {
+    let shared = x.1.min(y.1) - x.0.max(y.0);
+    let spanned = x.1.max(y.1) - x.0.min(y.0);
+    shared > 0.0 && shared >= SAME_SEGMENT * spanned
 }
 
 fn median(values: impl Iterator<Item = f32>) -> f32 {
@@ -211,6 +209,45 @@ mod tests {
             (picks[2].unwrap().start_s - 630.0 * ITEM_S).abs() <= 0.5,
             "{picks:?}"
         );
+    }
+
+    #[test]
+    fn a_title_sequence_cut_to_two_lengths_is_found_whole_in_every_episode() {
+        let (opening, extra, rest) = (print(144, 97), print(56, 96), print(640, 99));
+        let season: Vec<Vec<u32>> = (0..9u32)
+            .map(|n| {
+                let cut: &[u32] = if n % 2 == 0 { &[] } else { &extra };
+                spliced(&[&print(40, n), &opening, cut, &rest, &print(400, 50 + n)])
+            })
+            .collect();
+
+        let picks = segments(&season, INTRO);
+
+        for (n, pick) in picks.iter().enumerate() {
+            let pick = pick.unwrap();
+            let whole = if n % 2 == 0 { 784.0 } else { 840.0 } * ITEM_S;
+            assert!((pick.start_s - 40.0 * ITEM_S).abs() <= 0.5, "{n}: {pick:?}");
+            assert!(
+                (pick.end_s - pick.start_s - whole).abs() <= 1.0,
+                "{n}: {pick:?}"
+            );
+        }
+    }
+
+    fn heard(partner: usize, span: (f32, f32)) -> Candidate {
+        Candidate { span, partner }
+    }
+
+    #[test]
+    fn a_theme_whose_start_each_sibling_hears_a_little_differently_beats_the_logo() {
+        let logo = (1..10).map(|p| heard(p, (0.0, 18.0)));
+        let theme = (1..10).map(|p| heard(p, (220.0 + p as f32 * 0.75, 281.0)));
+        let candidates: Vec<Candidate> = logo.chain(theme).collect();
+
+        let pick = choose(&candidates, INTRO).unwrap();
+
+        assert!((pick.start_s - 223.75).abs() <= 0.8, "{pick:?}");
+        assert_eq!(pick.support, 9, "{pick:?}");
     }
 
     #[test]

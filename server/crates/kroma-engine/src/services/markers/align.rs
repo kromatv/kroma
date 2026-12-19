@@ -4,7 +4,7 @@
 //! episode is found beside the logo sting both share at 0:00.
 
 use std::collections::HashMap;
-use std::ops::Range;
+use std::ops::{Range, RangeInclusive};
 
 const HASH_BITS: u32 = 12;
 const PEAKS: usize = 6;
@@ -14,6 +14,13 @@ const SMOOTH: usize = 9;
 const MAX_BIT_ERRORS: u32 = 10;
 const MAX_GAP: usize = 28;
 const MIN_VARIETY: f32 = 0.5;
+const PIECE_ITEMS: usize = 24;
+const STITCH_GAP: isize = 24;
+const STITCH_SKEW: isize = 120;
+const STITCH_OVERLAP: isize = 8;
+const SAME_SHIFT: isize = 2;
+const BRIDGE_SHIFT: isize = 60;
+const BRIDGE_HOLE: usize = 485;
 
 /// One stretch the two fingerprints share, in item indices of each.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -23,9 +30,19 @@ pub struct Run {
 }
 
 /// Every stretch of at least `min_items` items that `a` and `b` share, at any
-/// alignment. Silence and held notes repeat one item value and are never a
-/// match, however well they line up.
+/// alignment. A stretch one window plays with a few seconds more in its middle,
+/// as a title sequence cut to a different length, or with a few seconds of
+/// other sound over it, is one stretch. Silence and held notes repeat one item
+/// value and are never a match, however well they line up.
 pub fn shared_runs(a: &[u32], b: &[u32], min_items: usize) -> Vec<Run> {
+    let prints = Prints { a, b };
+    bridged(prints, stitched(pieces(a, b, min_items.min(PIECE_ITEMS))))
+        .into_iter()
+        .filter(|r| r.a.len() >= min_items)
+        .collect()
+}
+
+fn pieces(a: &[u32], b: &[u32], min_items: usize) -> Vec<Run> {
     let mut runs: Vec<Run> = Vec::new();
     for shift in peak_shifts(a, b) {
         for run in runs_at(a, b, shift)
@@ -41,6 +58,95 @@ pub fn shared_runs(a: &[u32], b: &[u32], min_items: usize) -> Vec<Run> {
         }
     }
     runs
+}
+
+fn stitched(mut runs: Vec<Run>) -> Vec<Run> {
+    runs.sort_by_key(|r| r.a.start);
+    let mut out: Vec<Run> = Vec::new();
+    for run in runs {
+        match out.last_mut() {
+            Some(last) if continues(last, &run) => {
+                last.a.end = last.a.end.max(run.a.end);
+                last.b.end = last.b.end.max(run.b.end);
+            }
+            _ => out.push(run),
+        }
+    }
+    out
+}
+
+fn continues(before: &Run, after: &Run) -> bool {
+    let gap_a = after.a.start as isize - before.a.end as isize;
+    let gap_b = after.b.start as isize - before.b.end as isize;
+    let one_side_runs_on = gap_a.min(gap_b) <= STITCH_GAP;
+    let same_alignment = (gap_a - gap_b).abs() <= SAME_SHIFT;
+    gap_a.min(gap_b) >= -STITCH_OVERLAP
+        && gap_a.max(gap_b) <= STITCH_SKEW
+        && (one_side_runs_on || same_alignment)
+}
+
+#[derive(Clone, Copy)]
+struct Prints<'p> {
+    a: &'p [u32],
+    b: &'p [u32],
+}
+
+fn bridged(prints: Prints, mut runs: Vec<Run>) -> Vec<Run> {
+    let mut i = 0;
+    while i < runs.len() {
+        match (i + 1..runs.len()).find(|&j| bridges(prints, &runs[i], &runs[j])) {
+            Some(j) => {
+                let after = runs.remove(j);
+                runs[i].a.end = after.a.end;
+                runs[i].b.end = after.b.end;
+            }
+            None => i += 1,
+        }
+    }
+    runs
+}
+
+fn bridges(prints: Prints, before: &Run, after: &Run) -> bool {
+    let (from, to) = (shift_of(before), shift_of(after));
+    let hole = before.a.end..after.a.start;
+    after.b.start > before.b.end
+        && (from - to).abs() <= BRIDGE_SHIFT
+        && (1..=BRIDGE_HOLE).contains(&hole.len())
+        && covered(
+            &hole,
+            &hole_pieces(prints, &hole, from.min(to)..=from.max(to)),
+        )
+}
+
+fn shift_of(run: &Run) -> isize {
+    run.a.start as isize - run.b.start as isize
+}
+
+fn hole_pieces(
+    prints: Prints,
+    hole: &Range<usize>,
+    shifts: RangeInclusive<isize>,
+) -> Vec<Range<usize>> {
+    let spread = PEAK_SPREAD as isize;
+    let mut found: Vec<Range<usize>> = (shifts.start() - spread..=shifts.end() + spread)
+        .flat_map(|shift| runs_at(prints.a, prints.b, shift))
+        .map(|r| r.a.start.max(hole.start)..r.a.end.min(hole.end))
+        .filter(|r| r.end >= r.start + PIECE_ITEMS)
+        .collect();
+    found.sort_by_key(|r| r.start);
+    found
+}
+
+fn covered(hole: &Range<usize>, pieces: &[Range<usize>]) -> bool {
+    let reach_gap = STITCH_GAP as usize;
+    let mut reach = hole.start;
+    for piece in pieces {
+        if piece.start > reach + reach_gap {
+            return false;
+        }
+        reach = reach.max(piece.end);
+    }
+    reach + reach_gap >= hole.end
 }
 
 fn overlaps(x: &Range<usize>, y: &Range<usize>) -> bool {
@@ -177,6 +283,86 @@ mod tests {
                 .any(|&(x, y)| x.abs_diff(460) <= 2 && y.abs_diff(1060) <= 2),
             "{starts:?}"
         );
+    }
+
+    #[test]
+    fn a_title_sequence_cut_longer_in_one_episode_is_one_stretch() {
+        let (opening, rest) = (print(144, 7), print(640, 8));
+        let a = spliced(&[&print(100, 1), &opening, &rest, &print(200, 2)]);
+        let b = spliced(&[
+            &print(40, 3),
+            &opening,
+            &print(56, 9),
+            &rest,
+            &print(260, 4),
+        ]);
+
+        let runs = shared_runs(&a, &b, 120);
+
+        assert_eq!(runs.len(), 1, "{runs:?}");
+        assert!(runs[0].a.start.abs_diff(100) <= 2, "{runs:?}");
+        assert!(runs[0].a.end.abs_diff(884) <= 4, "{runs:?}");
+        assert!(runs[0].b.end.abs_diff(880) <= 4, "{runs:?}");
+    }
+
+    #[test]
+    fn a_title_sequence_with_other_sound_over_its_middle_is_one_stretch() {
+        let (opening, over, rest) = (print(200, 7), print(64, 5), print(400, 8));
+        let a = spliced(&[&print(100, 1), &opening, &over, &rest, &print(200, 2)]);
+        let b = spliced(&[
+            &print(40, 3),
+            &opening,
+            &print(64, 6),
+            &rest,
+            &print(260, 4),
+        ]);
+
+        let runs = shared_runs(&a, &b, 120);
+
+        assert_eq!(runs.len(), 1, "{runs:?}");
+        assert!(runs[0].a.end.abs_diff(764) <= 4, "{runs:?}");
+    }
+
+    #[test]
+    fn a_title_sequence_that_drifts_a_second_at_a_time_is_one_stretch() {
+        let parts = [print(300, 7), print(200, 8), print(120, 9), print(300, 10)];
+        let a = spliced(&[
+            &print(100, 1),
+            &parts[0],
+            &parts[1],
+            &parts[2],
+            &parts[3],
+            &print(200, 2),
+        ]);
+        let b = spliced(&[
+            &print(40, 3),
+            &parts[0],
+            &print(10, 4),
+            &parts[1],
+            &print(16, 5),
+            &parts[2],
+            &print(10, 6),
+            &parts[3],
+            &print(200, 11),
+        ]);
+
+        let runs = shared_runs(&a, &b, 120);
+
+        assert_eq!(runs.len(), 1, "{runs:?}");
+        assert!(runs[0].a.start.abs_diff(100) <= 2, "{runs:?}");
+        assert!(runs[0].a.end.abs_diff(1020) <= 4, "{runs:?}");
+        assert!(runs[0].b.end.abs_diff(996) <= 4, "{runs:?}");
+    }
+
+    #[test]
+    fn two_shared_stretches_a_scene_apart_stay_two() {
+        let (sting, theme) = (print(160, 7), print(400, 8));
+        let a = spliced(&[&sting, &print(240, 1), &theme]);
+        let b = spliced(&[&sting, &print(200, 2), &theme]);
+
+        let runs = shared_runs(&a, &b, 120);
+
+        assert_eq!(runs.len(), 2, "{runs:?}");
     }
 
     #[test]

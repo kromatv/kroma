@@ -1,9 +1,10 @@
 //! Derive intro / credits [`MarkerKind`] segments from embedded chapter titles.
 //!
-//! Many TV/anime releases ship chapters like "Intro", "Opening", "Recap",
-//! "Ending", "End Credits". We keyword-match the titles and keep at most one
-//! intro and one credits range, with a light position sanity check (intro in the
-//! first half, credits in the second) so a stray title can't mislabel.
+//! Many TV/anime releases ship chapters like "Intro", "Opening", "Ending",
+//! "End Credits". We keyword-match the titles and keep at most one intro and
+//! one credits range, with a light position sanity check (intro in the first
+//! half, credits in the second) so a stray title can't mislabel. A recap is
+//! neither.
 
 use super::Chapter;
 use crate::model::MarkerKind;
@@ -54,29 +55,32 @@ pub fn credits_from_last_chapter(chapters: &[Chapter], duration_ms: u64) -> Opti
         .then_some((last.start_ms, duration_ms))
 }
 
+const RECAP: &[&str] = &["recap", "previously", "précédemment", "résumé"];
+const INTRO: &[&str] = &[
+    "intro",
+    "opening",
+    "main title",
+    "title sequence",
+    "générique d'ouverture",
+    "générique début",
+];
+const CREDITS: &[&str] = &[
+    "credit",
+    "ending",
+    "end title",
+    "outro",
+    "closing",
+    "générique de fin",
+    "générique fin",
+];
+
 // Intro is checked first so "opening credits" counts as the opening, not the
 // end credits.
 fn classify(title: &str) -> Option<MarkerKind> {
     let t = title.trim().to_lowercase();
-    const INTRO: &[&str] = &[
-        "intro",
-        "opening",
-        "main title",
-        "title sequence",
-        "recap",
-        "previously",
-        "générique d'ouverture",
-        "générique début",
-    ];
-    const CREDITS: &[&str] = &[
-        "credit",
-        "ending",
-        "end title",
-        "outro",
-        "closing",
-        "générique de fin",
-        "générique fin",
-    ];
+    if RECAP.iter().any(|k| t.contains(k)) {
+        return None;
+    }
     if INTRO.iter().any(|k| t.contains(k)) || t == "op" {
         return Some(MarkerKind::Intro);
     }
@@ -141,8 +145,34 @@ mod tests {
 
     #[test]
     fn no_duration_trusts_title() {
-        let m = markers_from_chapters(&[chap(0, 60, "Recap")], None);
+        let m = markers_from_chapters(&[chap(0, 60, "Intro")], None);
         assert_eq!(m, vec![(MarkerKind::Intro, 0, 60_000)]);
+    }
+
+    #[test]
+    fn a_recap_is_never_the_intro_and_the_opening_after_it_is() {
+        let chapters = vec![
+            chap(0, 18, "Studio Logo"),
+            chap(18, 75, "Previously On"),
+            chap(75, 199, "Chapter 2"),
+            chap(199, 240, "Opening Credits"),
+        ];
+
+        let m = markers_from_chapters(&chapters, Some(2_700_000));
+
+        assert_eq!(m, vec![(MarkerKind::Intro, 199_000, 240_000)]);
+    }
+
+    #[test]
+    fn a_recap_alone_is_no_marker_in_any_language() {
+        let titles = ["Recap", "Précédemment", "Résumé", "Previously on Silo"];
+
+        let found: Vec<_> = titles
+            .iter()
+            .map(|t| markers_from_chapters(&[chap(0, 60, t)], Some(2_700_000)))
+            .collect();
+
+        assert!(found.iter().all(Vec::is_empty), "{found:?}");
     }
 
     #[test]
