@@ -17,18 +17,20 @@ import {
 // @gorhom/bottom-sheet's dynamic sizing measures only the header, so the list
 // would draw over the search field otherwise.
 
-import {
-  BottomSheetFlatList,
-  type BottomSheetFlatListMethods,
-  BottomSheetModal,
-  BottomSheetTextInput,
-} from '@gorhom/bottom-sheet';
+import type { BottomSheetFlatListMethods } from '@gorhom/bottom-sheet';
 import { LANG_OFF, langOptions, offeredLang } from '@kromatv/core';
 
 import { type Ref, useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SheetTitle, sheetChrome } from '#mobile/components/ui';
+import {
+  SheetFlatList,
+  type SheetHandle,
+  SheetHeader,
+  SheetModal,
+  SheetTextInput,
+  SheetTitle,
+} from '#mobile/components/ui';
 import { useI18n, useT } from '#mobile/lib/i18n';
 import { radius, spacing, type } from '#mobile/lib/theme';
 
@@ -38,16 +40,14 @@ const ROW_PADDING = 30;
 
 const useRowHeight = () => ROW_PADDING + lineBox(type.body.lineHeight ?? 22, 1, useTypeScale());
 
-const SNAP_POINTS = ['85%'];
-
-export type LangPickerRef = BottomSheetModal;
+export type LangPickerRef = SheetHandle;
 
 interface LangPickerSheetProps {
   title: string;
   value?: string | null;
   offerOff?: boolean;
   onPick: (code: string | null) => void;
-  ref?: Ref<BottomSheetModal>;
+  ref?: Ref<SheetHandle>;
 }
 
 interface Row {
@@ -123,38 +123,30 @@ export function LangPickerSheet({
 
   // Scrolls to the current choice on each present, not via
   // `initialScrollIndex` (read once at mount; the sheet stays mounted for the screen's life).
-  const onChange = useCallback(
-    (index: number) => {
-      if (index < 0) {
-        return;
-      }
-      const at = shown.findIndex(isActive);
-      if (at > 0) {
-        list.current?.scrollToIndex({ index: at, animated: false, viewPosition: 0.5 });
-      }
-    },
-    [shown, isActive],
-  );
+  const onPresent = useCallback(() => {
+    const at = shown.findIndex(isActive);
+    if (at > 0) {
+      list.current?.scrollToIndex({ index: at, animated: false, viewPosition: 0.5 });
+    }
+  }, [shown, isActive]);
 
   return (
-    <BottomSheetModal
+    <SheetModal
       ref={ref}
-      {...sheetChrome(scope)}
-      snapPoints={SNAP_POINTS}
-      enableDynamicSizing={false}
-      onChange={onChange}
+      title={title}
+      share="85%"
+      width="md"
+      onPresent={onPresent}
       // `extend`, not `interactive`: the search field is at the top, so there
       // is nothing to lift above the keyboard.
-      keyboardBehavior="extend"
-      keyboardBlurBehavior="restore"
-      android_keyboardInputMode="adjustResize"
+      keyboard="extend"
       onDismiss={() => setQuery('')}
     >
-      <Box style={s.header}>
+      <SheetHeader style={s.header}>
         <SheetTitle>{title}</SheetTitle>
         <Box style={s.searchBox}>
           <Icon name="search" size={17} thickness={2} color="textDim" />
-          <BottomSheetTextInput
+          <SheetTextInput
             value={query}
             // Reset scroll on each keystroke, or a prior scroll offset can
             // land past the end of a newly filtered (shorter) list.
@@ -183,9 +175,9 @@ export function LangPickerSheet({
             </Pressable>
           ) : null}
         </Box>
-      </Box>
+      </SheetHeader>
 
-      <BottomSheetFlatList
+      <SheetFlatList
         ref={list}
         // @gorhom only applies its own flex on Android (ScrollableContainer.android);
         // iOS needs it explicit or the list overflows the sheet.
@@ -211,7 +203,7 @@ export function LangPickerSheet({
         )}
         ListEmptyComponent={<Text style={s.empty}>{t('search.noResults')}</Text>}
       />
-    </BottomSheetModal>
+    </SheetModal>
   );
 }
 

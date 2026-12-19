@@ -1,7 +1,6 @@
 // The phone as the TV's control surface. It draws what the TV last reported
 // (position interpolated between heartbeats), never what this phone just asked for.
 
-import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { useCast } from '@kromatv/ui';
 import { Button, EmptyState, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
@@ -15,7 +14,7 @@ import { RemoteScrub } from '#mobile/components/cast/remote-scrub.component';
 import { receiverIcon, receiverOwner } from '#mobile/components/cast/receiver-face';
 import { RemoteTransport } from '#mobile/components/cast/remote-transport.component';
 import { TrackPickerSheet } from '#mobile/components/cast/track-picker-sheet.component';
-import { Screen } from '#mobile/components/ui';
+import { Screen, type SheetHandle } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { goBack } from '#mobile/lib/nav';
 import { spacing, type } from '#mobile/lib/theme';
@@ -26,9 +25,9 @@ export default function CastRemoteScreen() {
   const t = useT();
   const router = useRouter();
   const { active, position, send, select } = useCast();
-  const devices = useRef<BottomSheetModal>(null);
-  const audio = useRef<BottomSheetModal>(null);
-  const subtitles = useRef<BottomSheetModal>(null);
+  const devices = useRef<SheetHandle>(null);
+  const audio = useRef<SheetHandle>(null);
+  const subtitles = useRef<SheetHandle>(null);
 
   if (!active) {
     return (
