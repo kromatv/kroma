@@ -3,6 +3,7 @@ import path from 'node:path';
 import { productLocales } from '@kromatv/build-info';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { POSTER_KEY } from './src/lib/intents/title-catalog';
 
 const StringCatalog = z.object({
   sourceLanguage: z.literal('en'),
@@ -96,5 +97,11 @@ describe('the App Intents strings', () => {
     expect([...shown].toSorted()).toEqual(
       Object.keys(catalog('Localizable.xcstrings').strings).toSorted(),
     );
+  });
+
+  it('reads the poster under the record field the catalog writes it to', () => {
+    expect(swift).toContain(`static let posterKey = "${POSTER_KEY}"`);
+    expect(swift).toContain('Name("AppIntentsSetup")');
+    expect(swift).toContain('AsyncFunction("keepPosters")');
   });
 });
