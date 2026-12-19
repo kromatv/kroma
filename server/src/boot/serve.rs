@@ -151,7 +151,6 @@ fn after_modules_start(
     supervisor: &std::sync::Arc<kroma_module_supervisor::Supervisor>,
 ) {
     spawn_module_auto_update(state, supervisor);
-    kroma_engine::infra::image::hold_cut_renditions(state.config.data_dir.clone());
     kroma_engine::services::sections::warm_up(state.clone());
     kroma_engine::services::sections::keep_homes_ahead(state.clone());
     kroma_engine::services::listings::warm_listings(state.clone());
