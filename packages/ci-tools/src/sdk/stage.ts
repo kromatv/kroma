@@ -131,7 +131,7 @@ function inlineIconNames(uiDir: string, typesDir: string): void {
   const glyphs = join(typesDir, 'src', 'lib', 'icons', 'glyphs.d.ts');
   const source = join(typesDir, 'src', 'lib', 'icons', 'glyph-source.d.ts');
   const importLine = "import type * as Tabler from '@tabler/icons-react-native';\n";
-  const derived = `type IconExport = Extract<keyof typeof Tabler, \`Icon\${string}\`> | keyof typeof KIT_GLYPHS;`;
+  const derived = 'type IconExport = IconExportOf<typeof Tabler, typeof KIT_GLYPHS>;';
   const text = readFileSync(glyphs, 'utf8');
   if (!text.includes(importLine) || !text.includes(derived)) {
     throw new Error(`${glyphs}: the icon-name derivation moved; update inlineIconNames`);
