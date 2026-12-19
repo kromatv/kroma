@@ -44,8 +44,6 @@ interface Attempt {
 }
 
 export function CastDeviceList({ onPick, offerLocal = true, more }: Readonly<CastDeviceListProps>) {
-  const s = useStyles(sDefinition);
-
   const t = useT();
   const client = useClient();
   const cast = useCast();
@@ -166,16 +164,23 @@ export function CastDeviceList({ onPick, offerLocal = true, more }: Readonly<Cas
 
       {more}
 
-      {receivers.length === 0 && pairable.length === 0 && !more ? (
-        <NoDevices />
-      ) : (
-        // Shown even with devices already listed: the roster is live, so a
-        // second receiver can still appear below.
-        <Box style={s.searchingRow}>
-          <Searching />
-        </Box>
-      )}
+      <RosterEnd listed={receivers.length + pairable.length} more={more} />
     </>
+  );
+}
+
+function RosterEnd({ listed, more }: Readonly<{ listed: number; more?: ReactNode }>) {
+  const s = useStyles(sDefinition);
+
+  if (listed === 0 && !more) {
+    return <NoDevices />;
+  }
+  // Shown even with devices already listed: the roster is live, so a
+  // second receiver can still appear below.
+  return (
+    <Box style={s.searchingRow}>
+      <Searching />
+    </Box>
   );
 }
 
