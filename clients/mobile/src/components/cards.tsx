@@ -87,6 +87,7 @@ export const PosterCard = memo(function PosterCard({
           uri={card.poster}
           seed={card.key}
           radius={radius.sm}
+          noCrossFade
           style={StyleSheet.absoluteFill}
         />
         {card.watched ? <WatchedBadge size={badgeSize(width)} /> : null}

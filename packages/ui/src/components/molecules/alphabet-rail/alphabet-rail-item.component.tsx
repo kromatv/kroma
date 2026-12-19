@@ -23,6 +23,7 @@ const letterVariants = svFor<{ root: StyleDecl; label: StyleDecl }>()({
   variants: {
     tone: {
       idle: { label: { color: 'textMuted', _hover: { color: 'text' } } },
+      bright: { label: { color: 'text' } },
       dim: { label: { color: 'tint/15' } },
       lit: { label: { color: 'accentInk' } },
       litDim: { label: { color: INK_DIM } },
@@ -31,17 +32,28 @@ const letterVariants = svFor<{ root: StyleDecl; label: StyleDecl }>()({
   defaults: { tone: 'idle' },
 });
 
-type Tone = 'idle' | 'dim' | 'lit' | 'litDim';
+type Tone = 'idle' | 'bright' | 'dim' | 'lit' | 'litDim';
 
 const sizeOf = (fontSize: number, scope: StyleScope) =>
   sharedStyle(`letter:size:${fontSize}`, { fontSize }, scope);
-function toneOf(index: number, present: boolean, lit: [number, number] | null): Tone {
-  const inLens = lit !== null && index >= lit[0] && index <= lit[1];
-  if (present) {
-    return inLens ? 'lit' : 'idle';
-  }
-  return inLens ? 'litDim' : 'dim';
+interface Standing {
+  present: boolean;
+  inLens: boolean;
+  onGlass: boolean;
 }
+
+function toneOf({ present, inLens, onGlass }: Standing): Tone {
+  if (!present) {
+    return inLens ? 'litDim' : 'dim';
+  }
+  if (inLens) {
+    return 'lit';
+  }
+  return onGlass ? 'bright' : 'idle';
+}
+
+const covers = (lit: [number, number] | null, index: number) =>
+  lit !== null && index >= lit[0] && index <= lit[1];
 
 interface AlphabetItemProps {
   /** The bucket this row stands for: '#', 'A' … 'Z'. */
@@ -59,8 +71,8 @@ function Item({ value, disabled = false, label }: Readonly<AlphabetItemProps>) {
 
   const scope = useStyleScope();
 
-  const { indexOf, lit, rowH, fontSize, jump } = useAlphabetRail('Item');
-  const tone = toneOf(indexOf(value), !disabled, lit);
+  const { indexOf, lit, onGlass, rowH, fontSize, jump } = useAlphabetRail('Item');
+  const tone = toneOf({ present: !disabled, inLens: covers(lit, indexOf(value)), onGlass });
   const box = sharedStyle(`letter:box:${rowH}`, { width: ROW_W, height: rowH }, scope);
 
   if (disabled) {

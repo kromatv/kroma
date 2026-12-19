@@ -3,6 +3,7 @@
 
 import { type RefObject, useRef, useState } from 'react';
 import type { View } from 'react-native';
+import { useFrameThrottle } from '#ui/lib/pointer/frame-throttle.hook';
 import { useScrubGesture } from '#ui/lib/pointer/scrub-gesture.hook';
 import { PAD } from './alphabet-rail-context';
 
@@ -43,23 +44,23 @@ function useLetterScrub(
 ) {
   const [bubble, setBubble] = useState<Bubble | null>(null);
   const scrubbed = useRef<string | null>(null);
+  const jump = useFrameThrottle(onJump);
 
   // offsetY is measured from the rail's top edge.
   const scrubAt = (offsetY: number) => {
     const at = clampNum(0, Math.floor((offsetY - PAD) / rowH), slots.length - 1);
     const best = nearestPresent(slots, at);
     const letter = best < 0 ? undefined : slots[best]?.value;
-    if (letter === undefined) {
+    if (letter === undefined || scrubbed.current === letter) {
       return;
     }
+    scrubbed.current = letter;
     setBubble({ letter, y: PAD + best * rowH + rowH / 2 });
-    if (scrubbed.current !== letter) {
-      scrubbed.current = letter;
-      onJump(letter);
-    }
+    jump.push(letter);
   };
 
   const endScrub = () => {
+    jump.flush();
     scrubbed.current = null;
     setBubble(null);
   };

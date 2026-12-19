@@ -3,6 +3,7 @@ import { View, type ViewStyle } from 'react-native';
 import { sharedStyle, useStyleScope } from '#ui/core';
 import { ease } from './ease';
 import type { GlideBoxProps, GlideRect } from './glide-box-types';
+import { sameRect } from './glide-rect';
 import { MEASURED_ORIGIN } from './measured-origin';
 
 function travelOf(slideX: boolean): string {
@@ -14,10 +15,11 @@ export function GlideBox({ rect, durationMs, slideX = false, style }: Readonly<G
   const scope = useStyleScope();
   const [last, setLast] = useState<GlideRect | null>(null);
   const [entering, setEntering] = useState(true);
-  if (rect && last && rect !== last && entering) {
+  const moved = rect !== null && !sameRect(rect, last);
+  if (moved && last && entering) {
     setEntering(false);
   }
-  if (rect && rect !== last) {
+  if (moved) {
     setLast(rect);
   }
   const box = rect ?? last;
@@ -29,7 +31,7 @@ export function GlideBox({ rect, durationMs, slideX = false, style }: Readonly<G
     {
       transitionProperty: entering ? 'opacity' : travelOf(slideX),
       transitionDuration: `${durationMs}ms`,
-      transitionTimingFunction: ease.spring.css,
+      transitionTimingFunction: ease.glide.css,
     },
     scope,
   );

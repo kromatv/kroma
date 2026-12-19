@@ -18,6 +18,8 @@ interface AlphabetRailState {
    *  the only thing that has seen every letter. */
   indexOf: (value: string) => number;
   lit: [number, number] | null;
+  /** The rail wears the platform's glass, so an idle letter takes the full ink. */
+  onGlass: boolean;
   rowH: number;
   fontSize: number;
   jump: (letter: string) => void;
