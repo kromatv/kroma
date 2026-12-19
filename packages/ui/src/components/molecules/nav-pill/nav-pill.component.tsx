@@ -3,6 +3,7 @@ import { PanResponder, type StyleProp, type View, type ViewStyle } from 'react-n
 import { Box } from '#ui/components/atoms/box';
 import { Frost, useFloatsOnGlass } from '#ui/components/atoms/frost';
 import { RING_ROOM } from '#ui/core';
+import { useWindowZoom } from '#ui/lib/layout/window-zoom';
 import { HAND } from '#ui/lib/pointer/cursor';
 import { panHandlers } from '#ui/lib/pointer/pan-gestures';
 import { sortParts } from '#ui/lib/parts/parts';
@@ -133,6 +134,7 @@ function Root({
   });
   const capsule = useRef<View>(null);
   const originX = useRef<number | null>(null);
+  const zoom = useWindowZoom();
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -164,7 +166,7 @@ function Root({
     if (originX.current === null) {
       return;
     }
-    const x = moveX - originX.current;
+    const x = (moveX - originX.current) / zoom;
     let hit: string | null = null;
     let gap = Number.POSITIVE_INFINITY;
     for (const [id, target] of targets.current) {

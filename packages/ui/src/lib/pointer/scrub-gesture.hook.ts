@@ -1,5 +1,6 @@
 import { type RefObject, useEffectEvent, useRef, useState } from 'react';
 import { PanResponder, type View } from 'react-native';
+import { useWindowZoom } from '#ui/lib/layout/window-zoom';
 import { panHandlers } from './pan-gestures';
 import type { ScrubGestureOptions, ScrubHandlers } from './scrub-gesture-types';
 
@@ -9,6 +10,7 @@ export function useScrubGesture(
   { onScrub, onEnd, slop }: ScrubGestureOptions,
 ): ScrubHandlers {
   const originY = useRef<number | null>(null);
+  const zoom = useWindowZoom();
 
   const grab = useEffectEvent(() => {
     originY.current = null;
@@ -26,7 +28,7 @@ export function useScrubGesture(
     if (originY.current === null) {
       return;
     }
-    onScrub(moveY - originY.current);
+    onScrub((moveY - originY.current) / zoom);
   });
   const end = useEffectEvent(() => onEnd());
   const within = useEffectEvent(() => slop);

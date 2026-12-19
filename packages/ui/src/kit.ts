@@ -13,6 +13,9 @@ export type { BreakpointScopeProps } from './lib/layout/breakpoint-scope.compone
 export { BreakpointScope } from './lib/layout/breakpoint-scope.component';
 export type { SafeInsets } from './lib/layout/safe-insets';
 export { SafeInsetsProvider } from './lib/layout/safe-insets';
+export { useWindowZoom, zoomWindow } from './lib/layout/window-zoom';
+export type { WindowZoomProps } from './lib/layout/window-zoom.component';
+export { WindowZoom } from './lib/layout/window-zoom.component';
 export type {
   AnySv,
   BoxStyleProps,
