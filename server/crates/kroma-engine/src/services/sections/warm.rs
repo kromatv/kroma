@@ -24,19 +24,28 @@ pub fn warm_up(state: SharedState) -> JoinHandle<()> {
 }
 
 fn warm(state: &SharedState) {
+    let viewers = recent_viewers(state);
+    if viewers.is_empty() {
+        return;
+    }
+    embed_phrases(state);
+    for (user_id, locale) in viewers {
+        super::home(state, &state.db, locale, &user_id);
+    }
+}
+
+/// Every viewer seen in the last two days, and the one seen last however long
+/// ago, once for each locale their devices ask in, the latest first.
+pub fn recent_viewers(state: &SharedState) -> Vec<(String, &'static str)> {
     let since = kroma_primitives::iso8601_of_secs(now_ms().div_euclid(1000) - RECENT_FOR_SECS);
     let viewers = db::recent_viewers(&state.db, &since).unwrap_or_else(|e| {
         tracing::warn!(target: "sections", "the viewers seen last could not be read: {e:#}");
         Vec::new()
     });
-    if viewers.is_empty() {
-        return;
-    }
-    embed_phrases(state);
-    for (user_id, language) in viewers {
-        let locale = i18n::detect_locale(language.as_deref(), None);
-        super::home(state, &state.db, locale, &user_id);
-    }
+    viewers
+        .into_iter()
+        .map(|(user_id, language)| (user_id, i18n::detect_locale(language.as_deref(), None)))
+        .collect()
 }
 
 /// Embed now every phrase a home can rank titles against: the mood of each

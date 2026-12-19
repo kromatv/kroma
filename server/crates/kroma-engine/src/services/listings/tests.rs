@@ -164,3 +164,55 @@ fn a_subtitle_file_downloaded_after_the_first_ask_is_read_on_the_next() {
     assert!(before.is_empty());
     assert_eq!(after["Arrival"], ["fre"]);
 }
+
+fn held<T>(
+    watched: &WatchedBy<&'static str, T>,
+    pool: &Pool,
+    locale: &'static str,
+) -> Result<Arc<T>> {
+    watched.get(pool, locale, |_| anyhow::bail!("read by the caller"))
+}
+
+#[test]
+fn a_listing_asked_for_is_read_again_before_the_next_ask() {
+    let pool = temp_pool("listings-read-ahead");
+    seed_movie(&pool, "Arrival");
+    seed_show(&pool, "Dark", "a");
+    let list = Listings::new(&pool);
+    list.movie_cards(&pool, None, "fr").unwrap();
+    list.shows(&pool, None, "fr").unwrap();
+    translate(&pool, "Arrival", "Premier contact");
+
+    list.read_ahead(&pool).unwrap();
+    let movies = held(&list.movie_cards, &pool, "fr").unwrap();
+
+    assert_eq!(titles(&movies), ["Premier contact"]);
+    assert_eq!(ids(&held(&list.shows, &pool, "fr").unwrap()), ["Dark"]);
+}
+
+#[test]
+fn a_start_reads_every_listing_in_each_language_it_is_given() {
+    let pool = temp_pool("listings-read-in");
+    seed_movie(&pool, "Arrival");
+    translate(&pool, "Arrival", "Premier contact");
+    let list = Listings::new(&pool);
+
+    list.read_in(&pool, &BTreeSet::from(["fr"])).unwrap();
+    let movies = held(&list.movie_cards, &pool, "fr").unwrap();
+
+    assert_eq!(titles(&movies), ["Premier contact"]);
+    assert!(held(&list.shows, &pool, "fr").is_ok());
+    assert!(held(&list.movie_cards, &pool, "en").is_err());
+}
+
+#[test]
+fn the_generation_moves_with_a_write_to_any_table_a_listing_reads() {
+    let pool = temp_pool("listings-generation");
+    seed_movie(&pool, "Arrival");
+    let list = Listings::new(&pool);
+    let start = list.generation();
+
+    translate(&pool, "Arrival", "Premier contact");
+
+    assert_ne!(list.generation(), start);
+}

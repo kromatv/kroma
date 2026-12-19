@@ -58,15 +58,6 @@ async fn rebuilt(state: &SharedState, user_id: &str, before: &Arc<Vec<Section>>)
 }
 
 #[test]
-fn the_catalogue_is_settled_after_a_change_it_saw_twice_in_a_row() {
-    let mut settled = Settled::at(4);
-
-    let ticks = [4, 5, 6, 6, 6, 7, 7].map(|version| settled.moved_and_quiet(version));
-
-    assert_eq!(ticks, [false, false, false, true, false, false, true]);
-}
-
-#[test]
 fn a_held_home_whose_catalogue_moved_is_built_again_and_served_as_built() {
     let state = test_state();
     catalogue(&state);
@@ -116,7 +107,7 @@ async fn the_server_builds_a_held_home_again_once_the_catalogue_settles() {
     let ann = viewer(&state, "ann");
     let first = home(&state, &state.db, "en", &ann);
 
-    let watcher = watch(state.clone(), Duration::from_millis(10));
+    let watcher = settle::after_settling(state.clone(), Duration::from_millis(10), FOLLOW);
     renamed_and_announced(&state);
     let ahead = rebuilt(&state, &ann, &first).await;
     watcher.abort();
