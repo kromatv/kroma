@@ -95,7 +95,7 @@ function row(id: DeviceId, name: string): CastReceiver {
 }
 
 function named(name: string | undefined, t: Translate): string {
-  return name ? name : t('cast.googleCast');
+  return name || t('cast.googleCast');
 }
 
 function listed(snapshot: GoogleCastSnapshot, t: Translate): CastReceiver[] {
