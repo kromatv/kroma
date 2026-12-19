@@ -7,9 +7,9 @@ import ExpoModulesCore
 /// ask to open that title, whether the tap launched it or found it running.
 public final class SpotlightTapSubscriber: ExpoAppDelegateSubscriber {
   public func application(
-    _ application: UIApplication,
+    _ _: UIApplication,
     continue userActivity: NSUserActivity,
-    restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void
+    restorationHandler _: @escaping ([UIUserActivityRestoring]?) -> Void
   ) -> Bool {
     guard userActivity.activityType == CSSearchableItemActionType,
       let id = userActivity.userInfo?[CSSearchableItemActivityIdentifier] as? String
