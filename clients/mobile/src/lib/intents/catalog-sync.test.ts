@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   type ArtworkUrl,
   type CatalogSystem,
+  catalogKeeper,
   EMPTY_CATALOG,
   serially,
   syncCatalog,
@@ -19,15 +20,12 @@ const listed = (id: string, posterUrl: string | null): ListedTitle => ({
   metadata: { title: id, posterUrl },
 });
 
-function system(added: number) {
+function system() {
   const calls: string[] = [];
   const handle: CatalogSystem = {
     publish: vi.fn(async () => void calls.push('publish')),
-    keepPosters: vi.fn(async () => {
-      calls.push('keep');
-      return added;
-    }),
-    reindex: vi.fn(async () => void calls.push('reindex')),
+    keepPosters: vi.fn(async () => void calls.push('keep')),
+    showTitles: vi.fn(async () => void calls.push('show')),
   };
   return { handle, calls };
 }
@@ -68,22 +66,13 @@ describe('systemCatalog', () => {
 });
 
 describe('syncCatalog', () => {
-  it('publishes the titles before it keeps their posters', async () => {
-    const { handle, calls } = system(0);
+  it('publishes the titles and keeps their posters before Spotlight shows them', async () => {
+    const { handle, calls } = system();
 
     await syncCatalog(EMPTY_CATALOG, handle);
 
-    expect(calls).toEqual(['publish', 'keep']);
+    expect(calls).toEqual(['publish', 'keep', 'show']);
     expect(handle.publish).toHaveBeenCalledWith('title', []);
-  });
-
-  it('has Spotlight index the titles again once a poster arrived', async () => {
-    const { handle, calls } = system(3);
-
-    await syncCatalog(EMPTY_CATALOG, handle);
-
-    expect(calls).toEqual(['publish', 'keep', 'reindex']);
-    expect(handle.reindex).toHaveBeenCalledWith('title');
   });
 });
 
@@ -102,5 +91,46 @@ describe('serially', () => {
     held.resolve();
 
     await vi.waitFor(() => expect(order).toEqual(['first', 'second']));
+  });
+});
+
+describe('catalogKeeper', () => {
+  const library = { entities: [{ id: 'movie:m1', title: 'Heat' }], posters: {} };
+
+  it('hands each catalog to the system in the order it came', async () => {
+    const { handle } = system();
+    const keeper = catalogKeeper(handle);
+
+    keeper.sync(library);
+    keeper.sync(EMPTY_CATALOG);
+
+    await vi.waitFor(() => expect(handle.publish).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(handle.publish).mock.calls.map(([, entities]) => entities.length)).toEqual([
+      1, 0,
+    ]);
+  });
+
+  it('empties the catalog once the last screen holding it is gone', async () => {
+    const { handle } = system();
+    const keeper = catalogKeeper(handle);
+    const release = keeper.hold();
+
+    release();
+
+    await vi.waitFor(() => expect(handle.publish).toHaveBeenCalledWith('title', []));
+    expect(handle.showTitles).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the catalog while a screen is drawn again', async () => {
+    const { handle } = system();
+    const keeper = catalogKeeper(handle);
+    const first = keeper.hold();
+
+    first();
+    keeper.hold();
+    keeper.sync(library);
+
+    await vi.waitFor(() => expect(handle.publish).toHaveBeenCalledOnce());
+    expect(handle.publish).toHaveBeenCalledWith('title', library.entities);
   });
 });

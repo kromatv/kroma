@@ -8,17 +8,14 @@ import type { ListedTitle } from './title-catalog';
 
 const state = vi.hoisted(() => ({
   publish: vi.fn(async () => undefined),
-  reindex: vi.fn(async () => undefined),
-  keep: vi.fn(async (_posters: Record<string, string>) => 0),
+  show: vi.fn(async () => undefined),
+  keep: vi.fn(async (_posters: Record<string, string>) => undefined),
   movies: vi.fn(),
   shows: vi.fn(),
 }));
 
-vi.mock('expo-app-intents', () => ({
-  setEntityCatalogAsync: state.publish,
-  reindexEntitiesAsync: state.reindex,
-}));
-vi.mock('./spotlight-posters', () => ({ keepPosters: state.keep }));
+vi.mock('expo-app-intents', () => ({ setEntityCatalogAsync: state.publish }));
+vi.mock('./app-intents-setup', () => ({ keepPosters: state.keep, showTitles: state.show }));
 vi.mock('#mobile/lib/i18n', () => ({
   useT: () => (key: string) => ({ 'content.film': 'Film', 'content.series': 'Série' })[key] ?? key,
 }));
@@ -88,8 +85,24 @@ describe('useTitleCatalog', () => {
     expect(state.keep).toHaveBeenLastCalledWith({});
   });
 
-  it('keeps the posters of the library and has Spotlight index them once they arrived', async () => {
-    state.keep.mockResolvedValue(1);
+  it('keeps the catalog through a screen drawn again', async () => {
+    state.movies.mockResolvedValue([listed('m1', 'Heat')]);
+    state.shows.mockResolvedValue([]);
+    const queries = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queries}>{children}</QueryClientProvider>
+    );
+    const view = renderHook(() => useTitleCatalog(), { wrapper });
+    await waitFor(() => expect(state.show).toHaveBeenCalled());
+
+    view.unmount();
+    renderHook(() => useTitleCatalog(), { wrapper });
+
+    await waitFor(() => expect(state.show).toHaveBeenCalledTimes(2));
+    expect(state.publish).not.toHaveBeenCalledWith('title', []);
+  });
+
+  it('keeps the posters of the library before Spotlight shows its titles', async () => {
     state.movies.mockResolvedValue([
       { ...listed('m1', 'Heat'), metadata: { title: 'Heat', posterUrl: '/api/images/a.webp' } },
     ]);
@@ -97,7 +110,7 @@ describe('useTitleCatalog', () => {
 
     renderCatalog();
 
-    await waitFor(() => expect(state.reindex).toHaveBeenCalledWith('title'));
+    await waitFor(() => expect(state.show).toHaveBeenCalled());
     expect(Object.values(state.keep.mock.calls[0]?.[0] ?? {})).toEqual([
       'https://kroma.test/api/images/a.webp',
     ]);

@@ -1,28 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
-import { reindexEntitiesAsync, setEntityCatalogAsync } from 'expo-app-intents';
+import { setEntityCatalogAsync } from 'expo-app-intents';
 import { useEffect, useMemo } from 'react';
 import { useT } from '#mobile/lib/i18n';
 import { useClient } from '#mobile/lib/session';
-import {
-  type CatalogSystem,
-  EMPTY_CATALOG,
-  serially,
-  syncCatalog,
-  systemCatalog,
-} from './catalog-sync';
-import { keepPosters } from './spotlight-posters';
+import { keepPosters, showTitles } from './app-intents-setup';
+import { catalogKeeper, systemCatalog } from './catalog-sync';
 
-const SYSTEM: CatalogSystem = {
-  publish: setEntityCatalogAsync,
-  keepPosters,
-  reindex: reindexEntitiesAsync,
-};
-
-const run = serially();
+const keeper = catalogKeeper({ publish: setEntityCatalogAsync, keepPosters, showTitles });
 
 /** Keeps the catalog Siri, Shortcuts and Spotlight find titles in equal to the
  *  signed-in account's library, posters included, and empties it once that
- *  account is gone. */
+ *  account is gone. A screen drawn again keeps it as it is. */
 export function useTitleCatalog(): void {
   const client = useClient();
   const t = useT();
@@ -40,8 +28,8 @@ export function useTitleCatalog(): void {
 
   useEffect(() => {
     if (catalog) {
-      run(() => syncCatalog(catalog, SYSTEM));
+      keeper.sync(catalog);
     }
   }, [catalog]);
-  useEffect(() => () => run(() => syncCatalog(EMPTY_CATALOG, SYSTEM)), []);
+  useEffect(() => keeper.hold(), []);
 }
