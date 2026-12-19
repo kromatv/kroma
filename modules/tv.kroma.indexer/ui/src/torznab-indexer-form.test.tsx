@@ -104,6 +104,19 @@ describe('the Torznab indexer form', () => {
     expect(saveIsHeld()).toBe(true);
   });
 
+  it('saves an engine row that has no URL', async () => {
+    const engineRow = { ...TORZNAB_INDEXER, kind: 'tamilmv', url: '', hasApiKey: false };
+    const { host, ended } = form({ 'PUT /indexers/ix2': engineRow }, engineRow);
+
+    fill('Name', '1TamilMV');
+    click('Save');
+
+    await waitFor(() => expect(ended).toEqual([true]));
+    expect(host.requests).toContainEqual(
+      expect.objectContaining({ body: expect.objectContaining({ name: '1TamilMV', url: null }) }),
+    );
+  });
+
   it('deletes the indexer', async () => {
     const { host, ended } = form({ 'DELETE /indexers/ix2': { indexers: [] } });
 

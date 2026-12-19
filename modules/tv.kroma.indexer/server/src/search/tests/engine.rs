@@ -164,3 +164,24 @@ async fn a_release_keeps_the_protocol_its_engine_named() {
     assert_eq!(outcome.releases[0].protocol, "usenet");
     assert_eq!(outcome.releases[0].seeders, None);
 }
+
+#[kroma::test]
+async fn a_row_with_no_url_reaches_the_engine_its_kind_names() {
+    let pool = db_pool();
+    let mut row = seed_row("tamil-1", "tamilmv", true, 100);
+    row.url = String::new();
+    db::insert_indexer(&pool, &row).unwrap();
+    let resolve = kroma::testing::serve(fake_usenet_engine(), ()).await;
+    let (base, token) = resolve().expect("the fake engine is up");
+    let host =
+        DbHost::with_store(pool.clone()).with_point(engine::POINT, Some("tamilmv"), &base, &token);
+
+    let outcome = kroma::testing::blocking(move || {
+        search::run(&host, &row, &port_query(), &[2000])
+    })
+    .await
+    .unwrap();
+
+    assert!(outcome.errors.is_empty(), "{:?}", outcome.errors);
+    assert_eq!(outcome.releases[0].guid, "nzb-42");
+}

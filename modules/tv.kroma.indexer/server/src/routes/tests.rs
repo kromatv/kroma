@@ -8,6 +8,8 @@ use crate::admin::{definition_store, KIND_BUILTIN, SYNC_JOB};
 use crate::store::SyncRecord;
 use crate::IndexersModule;
 
+mod engine_kind;
+
 #[test]
 fn every_route_requires_the_settings_permission() {
     let table = IndexersModule.routes().api().unwrap();

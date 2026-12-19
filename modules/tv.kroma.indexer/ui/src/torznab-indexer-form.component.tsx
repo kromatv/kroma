@@ -49,7 +49,7 @@ function useTorznabFields(indexer: IndexerView) {
     apiKey,
     setApiKey,
     ranking,
-    ready: name.trim() !== '' && url.trim() !== '',
+    ready: name.trim() !== '' && (url.trim() !== '' || indexer.kind !== 'torznab'),
   };
 }
 
