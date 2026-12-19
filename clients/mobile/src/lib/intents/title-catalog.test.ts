@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { type ListedTitle, loadedCatalog, titleEntities, titleTarget } from './title-catalog';
+import {
+  type ListedTitle,
+  loadedCatalog,
+  posterFile,
+  titleEntities,
+  titleTarget,
+} from './title-catalog';
 
 const kinds = { movie: 'Film', show: 'Série' };
 
@@ -8,6 +14,11 @@ const listed = (id: string, title: string, year: number | null): ListedTitle => 
   title,
   year,
   metadata: null,
+});
+
+const withArt = (id: string, posterUrl: string | null): ListedTitle => ({
+  ...listed(id, 'Heat', 1995),
+  metadata: { title: 'Heat', posterUrl },
 });
 
 describe('titleEntities', () => {
@@ -35,6 +46,25 @@ describe('titleEntities', () => {
 
   it('leaves out a title with no name the system could say', () => {
     expect(titleEntities([listed('m3', '  ', 2020)], [], kinds)).toEqual([]);
+  });
+});
+
+describe('posterFile', () => {
+  it('names a poster after its title and its picture', () => {
+    const first = posterFile('movie', withArt('m1', '/api/images/a.webp'));
+
+    expect(first).toMatch(/^movie-m1-[a-z\d]+$/);
+    expect(posterFile('movie', withArt('m1', '/api/images/b.webp'))).not.toBe(first);
+    expect(posterFile('show', withArt('m1', '/api/images/a.webp'))).not.toBe(first);
+  });
+
+  it('keeps a file name out of an id the file system would read as a path', () => {
+    expect(posterFile('show', withArt('a/b:c', '/api/images/a.webp'))).toMatch(/^show-a_b_c-/);
+  });
+
+  it('has no poster for a title without artwork of its own', () => {
+    expect(posterFile('movie', withArt('m1', null))).toBeNull();
+    expect(posterFile('movie', listed('m1', 'Heat', 1995))).toBeNull();
   });
 });
 

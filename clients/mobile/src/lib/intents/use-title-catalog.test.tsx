@@ -8,11 +8,17 @@ import type { ListedTitle } from './title-catalog';
 
 const state = vi.hoisted(() => ({
   publish: vi.fn(async () => undefined),
+  reindex: vi.fn(async () => undefined),
+  keep: vi.fn(async (_posters: Record<string, string>) => 0),
   movies: vi.fn(),
   shows: vi.fn(),
 }));
 
-vi.mock('expo-app-intents', () => ({ setEntityCatalogAsync: state.publish }));
+vi.mock('expo-app-intents', () => ({
+  setEntityCatalogAsync: state.publish,
+  reindexEntitiesAsync: state.reindex,
+}));
+vi.mock('./spotlight-posters', () => ({ keepPosters: state.keep }));
 vi.mock('#mobile/lib/i18n', () => ({
   useT: () => (key: string) => ({ 'content.film': 'Film', 'content.series': 'Série' })[key] ?? key,
 }));
@@ -23,6 +29,9 @@ vi.mock('#mobile/lib/session', () => ({
         movieCards: () => ({ queryKey: ['movies'], queryFn: state.movies }),
         showCards: () => ({ queryKey: ['shows'], queryFn: state.shows }),
       },
+    },
+    media: {
+      artwork: { resolve: (url: string | null) => (url ? `https://kroma.test${url}` : null) },
     },
   }),
 }));
@@ -75,7 +84,23 @@ describe('useTitleCatalog', () => {
 
     view.unmount();
 
-    expect(state.publish).toHaveBeenLastCalledWith('title', []);
+    await waitFor(() => expect(state.publish).toHaveBeenLastCalledWith('title', []));
+    expect(state.keep).toHaveBeenLastCalledWith({});
+  });
+
+  it('keeps the posters of the library and has Spotlight index them once they arrived', async () => {
+    state.keep.mockResolvedValue(1);
+    state.movies.mockResolvedValue([
+      { ...listed('m1', 'Heat'), metadata: { title: 'Heat', posterUrl: '/api/images/a.webp' } },
+    ]);
+    state.shows.mockResolvedValue([]);
+
+    renderCatalog();
+
+    await waitFor(() => expect(state.reindex).toHaveBeenCalledWith('title'));
+    expect(Object.values(state.keep.mock.calls[0]?.[0] ?? {})).toEqual([
+      'https://kroma.test/api/images/a.webp',
+    ]);
   });
 
   it('keeps going when the system refuses the catalog', async () => {

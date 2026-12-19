@@ -14,6 +14,10 @@ final class AppIntentsSetup: Module {
         refreshShortcuts()
       }
     }
+
+    AsyncFunction("keepPosters") { (posters: [String: String]) async -> Int in
+      await SpotlightPosters.keep(posters)
+    }
   }
 }
 
