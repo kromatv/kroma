@@ -93,7 +93,8 @@ jobs:
       # so its own lock), the desktop shell. The fixtures under tests/ build
       # nothing a user runs. An advisory fails the job unless it is listed here,
       # and each line says what lifts it. Unmaintained and yanked crates stay
-      # warnings in the log.
+      # warnings in the log. The database is fetched once, again after a
+      # network error, and read from disk for every other lockfile.
       - name: Audit every shipped lockfile (RustSec)
         run: |
           known=(
@@ -102,10 +103,23 @@ jobs:
           )
           ignore=()
           for id in "${known[@]}"; do ignore+=(--ignore "$id"); done
+          log="$RUNNER_TEMP/cargo-audit.log"
+          fetch=()
           failed=0
           while IFS= read -r lock; do
             echo "::group::$lock"
-            cargo audit --file "$lock" "${ignore[@]}" || failed=1
+            for try in 1 2 3; do
+              cargo audit "${fetch[@]}" --file "$lock" "${ignore[@]}" > "$log" 2>&1 && code=0 || code=$?
+              cat "$log"
+              grep -q "couldn't fetch advisory database" "$log" || break
+              if (( try == 3 )); then
+                echo "::error title=cargo audit::the RustSec advisory database could not be fetched"
+                exit 1
+              fi
+              sleep $(( try * 20 ))
+            done
+            fetch=(--no-fetch)
+            (( code == 0 )) || failed=1
             echo "::endgroup::"
           done < <(git ls-files '*Cargo.lock' ':!:*/tests/*')
           if (( failed )); then
