@@ -1,3 +1,5 @@
+"Clean up downloads in ${applicationName}" = "清理${applicationName}中的下载";
+"Delete watched downloads in ${applicationName}" = "在${applicationName}中删除已看完的下载";
 "Find a title in ${applicationName}" = "在${applicationName}中查找节目";
 "Open ${target} in ${applicationName}" = "在${applicationName}中打开${target}";
 "Play ${target} on ${applicationName}" = "在${applicationName}上播放${target}";

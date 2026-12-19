@@ -1,3 +1,5 @@
+"Clean up downloads in ${applicationName}" = "${applicationName} 다운로드 정리";
+"Delete watched downloads in ${applicationName}" = "${applicationName}에서 다 본 다운로드 삭제";
 "Find a title in ${applicationName}" = "${applicationName}에서 작품 찾기";
 "Open ${target} in ${applicationName}" = "${applicationName}에서 ${target} 열기";
 "Play ${target} on ${applicationName}" = "${applicationName}에서 ${target} 재생";

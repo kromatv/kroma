@@ -22,5 +22,14 @@ struct KromaShortcuts: AppShortcutsProvider {
       shortTitle: "Open a Title",
       systemImageName: "film"
     )
+    AppShortcut(
+      intent: ClearWatchedDownloadsIntent(),
+      phrases: [
+        "Delete watched downloads in \(.applicationName)",
+        "Clean up downloads in \(.applicationName)",
+      ],
+      shortTitle: "Delete Watched Downloads",
+      systemImageName: "trash"
+    )
   }
 }
