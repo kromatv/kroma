@@ -11,19 +11,20 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   type AppPlatform,
   AppPlatformContext,
+  type HeldTitle,
   type PlayPressProps,
 } from '#app/shared/platform/app-platform';
-import { testPlatform } from '#app/shared/platform/app-platform.fixture';
+import { recordingMenus, testPlatform } from '#app/shared/platform/app-platform.fixture';
 import { ContinueRail } from './continue-rail.component';
 import { startedEpisode, startedFilm } from './row-entry.fixture';
 
 const SHELL = testPlatform({ client: createKromaClient({ baseUrl: 'https://nas.test' }) });
 
-function draw(ui: ReactElement) {
+function draw(ui: ReactElement, shell: AppPlatform = SHELL) {
   return render(
     <I18nProvider locale="en">
       <Sidebar.Root>
-        <AppPlatformContext value={SHELL}>{ui}</AppPlatformContext>
+        <AppPlatformContext value={shell}>{ui}</AppPlatformContext>
       </Sidebar.Root>
     </I18nProvider>,
   );
@@ -105,5 +106,13 @@ describe('a continue rail', () => {
     await press('Enter');
 
     expect(played).toEqual(['itm_1']);
+  });
+
+  it("hands the shell's quick actions the film or episode each tile resumes", () => {
+    const held: HeldTitle[] = [];
+    const resumed = startedEpisode('itm_2', 'Severance', 900_000);
+    draw(<ContinueRail entries={[resumed]} />, { ...SHELL, ...recordingMenus(held) });
+
+    expect(held).toContainEqual({ kind: 'resume', item: resumed.item });
   });
 });

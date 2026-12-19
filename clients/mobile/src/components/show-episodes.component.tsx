@@ -9,7 +9,6 @@ import {
   Text,
   useStyles,
 } from '@kromatv/ui/kit';
-import { useRouter } from 'expo-router';
 import { Pressable } from 'react-native';
 import { useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
@@ -19,6 +18,7 @@ import { radius, type } from '#mobile/lib/theme';
 import { DownloadButton } from './download-button.component';
 import { FadeImage } from './fade-image.component';
 import { ProgressRing } from './progress-ring.component';
+import { TitleMenu } from './title-menu/title-menu.component';
 
 /** Enqueues every not-yet-downloaded episode; while transferring it shows x/y
  * and a tap cancels the remainder. */
@@ -114,64 +114,90 @@ export function UpNextCard({ next, frac }: Readonly<{ next: MediaItem; frac: num
   );
 }
 
-export function EpisodeRow({
-  episode,
-  progress,
-  watched,
-}: Readonly<{
+interface EpisodeRowProps {
   episode: MediaItem;
   progress: ProgressEntry | undefined;
   watched: boolean;
-}>) {
-  const s = useStyles(sDefinition);
+}
 
+export function EpisodeRow(props: Readonly<EpisodeRowProps>) {
+  return (
+    <TitleMenu title={{ kind: 'episode', item: props.episode }} radius={radius.md}>
+      {(onLongPress) => <EpisodeTile {...props} onLongPress={onLongPress} />}
+    </TitleMenu>
+  );
+}
+
+function watchedShare(episode: MediaItem, progress: ProgressEntry | undefined): number {
+  const total = progress?.durationMs ?? episode.durationMs ?? 0;
+  return progress && total > 0 ? Math.min(1, progress.positionMs / total) : 0;
+}
+
+function EpisodeThumb({ episode, share }: Readonly<{ episode: MediaItem; share: number }>) {
+  const s = useStyles(sDefinition);
   const client = useClient();
-  const router = useRouter();
-  const { play } = usePlay();
+  return (
+    <Box>
+      <FadeImage
+        uri={sizedImageUrl(client.media.artwork.backdropFor(episode), 480)}
+        seed={episode.id}
+        radius={radius.sm}
+        style={s.epThumb}
+      />
+      <Box style={s.epPlayBadge}>
+        <Box style={s.epPlayCircle}>
+          <Icon name="player-play-filled" size={15} />
+        </Box>
+      </Box>
+      {share > 0 ? (
+        <Box style={s.epProgressTrack}>
+          <Box style={[s.epProgressFill, { width: `${share * 100}%` }]} />
+        </Box>
+      ) : null}
+    </Box>
+  );
+}
+
+function EpisodeText({ episode, watched }: Readonly<{ episode: MediaItem; watched: boolean }>) {
+  const s = useStyles(sDefinition);
   const t = useT();
   const runtime = titleRuntime(t, episode);
-  const total = progress?.durationMs ?? episode.durationMs ?? 0;
-  const frac = progress && total > 0 ? Math.min(1, progress.positionMs / total) : 0;
   const overview = episode.metadata?.overview;
+  return (
+    <Box style={s.epText}>
+      <Box style={s.epTitleRow}>
+        <Text lines={1} style={s.epTitle}>
+          {episode.episode != null ? `${episode.episode}. ` : ''}
+          {episode.episodeTitle ?? episode.title}
+        </Text>
+        {watched ? <Icon name="check" size={14} thickness={2.4} color="success" /> : null}
+      </Box>
+      {runtime ? <Text style={s.epMeta}>{runtime}</Text> : null}
+      {overview ? (
+        <Text lines={2} style={s.epOverview}>
+          {overview}
+        </Text>
+      ) : null}
+    </Box>
+  );
+}
+
+function EpisodeTile({
+  episode,
+  progress,
+  watched,
+  onLongPress,
+}: Readonly<EpisodeRowProps & { onLongPress?: () => void }>) {
+  const s = useStyles(sDefinition);
+  const { play } = usePlay();
   return (
     <Pressable
       onPress={() => void play(episode.id)}
-      onLongPress={() => router.push(`/item/${episode.id}` as never)}
+      onLongPress={onLongPress}
       style={({ pressed }) => [s.episode, pressed && s.episodePressed]}
     >
-      <Box>
-        <FadeImage
-          uri={sizedImageUrl(client.media.artwork.backdropFor(episode), 480)}
-          seed={episode.id}
-          radius={radius.sm}
-          style={s.epThumb}
-        />
-        <Box style={s.epPlayBadge}>
-          <Box style={s.epPlayCircle}>
-            <Icon name="player-play-filled" size={15} />
-          </Box>
-        </Box>
-        {frac > 0 ? (
-          <Box style={s.epProgressTrack}>
-            <Box style={[s.epProgressFill, { width: `${frac * 100}%` }]} />
-          </Box>
-        ) : null}
-      </Box>
-      <Box style={s.epText}>
-        <Box style={s.epTitleRow}>
-          <Text lines={1} style={s.epTitle}>
-            {episode.episode != null ? `${episode.episode}. ` : ''}
-            {episode.episodeTitle ?? episode.title}
-          </Text>
-          {watched ? <Icon name="check" size={14} thickness={2.4} color="success" /> : null}
-        </Box>
-        {runtime ? <Text style={s.epMeta}>{runtime}</Text> : null}
-        {overview ? (
-          <Text lines={2} style={s.epOverview}>
-            {overview}
-          </Text>
-        ) : null}
-      </Box>
+      <EpisodeThumb episode={episode} share={watchedShare(episode, progress)} />
+      <EpisodeText episode={episode} watched={watched} />
       <DownloadButton item={episode} />
     </Pressable>
   );

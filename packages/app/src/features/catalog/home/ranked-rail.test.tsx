@@ -7,18 +7,22 @@ import { declared, windowWidth } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { AppPlatformContext } from '#app/shared/platform/app-platform';
-import { testPlatform } from '#app/shared/platform/app-platform.fixture';
+import {
+  type AppPlatform,
+  AppPlatformContext,
+  type HeldTitle,
+} from '#app/shared/platform/app-platform';
+import { recordingMenus, testPlatform } from '#app/shared/platform/app-platform.fixture';
 import { RankedRail } from './ranked-rail.component';
 import { movieEntry, rowsOf, showEntry } from './row-entry.fixture';
 
 const SHELL = testPlatform({ client: createKromaClient({ baseUrl: 'https://nas.test' }) });
 
-function draw(ui: ReactElement) {
+function draw(ui: ReactElement, shell: AppPlatform = SHELL) {
   return render(
     <I18nProvider locale="en">
       <Sidebar.Root>
-        <AppPlatformContext value={SHELL}>{ui}</AppPlatformContext>
+        <AppPlatformContext value={shell}>{ui}</AppPlatformContext>
       </Sidebar.Root>
     </I18nProvider>,
   );
@@ -73,5 +77,15 @@ describe('a ranked rail', () => {
     expect(screen.getByRole('link', { name: 'Number 1, Andor' }).getAttribute('href')).toBe(
       '/show/shw_1',
     );
+  });
+
+  it("hands the shell's quick actions each poster's title by its own page", () => {
+    const held: HeldTitle[] = [];
+    draw(<RankedRail entries={rowsOf(movieEntry('itm_1', 'Dune'))} />, {
+      ...SHELL,
+      ...recordingMenus(held),
+    });
+
+    expect(held).toContainEqual({ kind: 'movie', id: 'itm_1', name: 'Dune' });
   });
 });

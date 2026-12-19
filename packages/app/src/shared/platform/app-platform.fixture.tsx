@@ -2,11 +2,13 @@ import { View, type ViewProps, type ViewStyle } from 'react-native';
 import type {
   AppPlatform,
   EdgeDockProps,
+  HeldTitle,
   MyListProps,
   PageGuttersProps,
   PageInFrontProps,
   PlayPressProps,
   PlayTarget,
+  TitleMenuProps,
   TitleTarget,
 } from './app-platform';
 
@@ -44,6 +46,10 @@ function InPlace({ children }: Readonly<EdgeDockProps>) {
   return <View>{children}</View>;
 }
 
+function NoMenu({ children }: Readonly<TitleMenuProps>) {
+  return children(undefined);
+}
+
 export function testPlatform(over: Partial<AppPlatform> = {}): AppPlatform {
   return {
     imageUrl: (path) => path,
@@ -57,6 +63,16 @@ export function testPlatform(over: Partial<AppPlatform> = {}): AppPlatform {
     MyList: EmptyList,
     PageInFront: AlwaysInFront,
     EdgeDock: InPlace,
+    TitleMenu: NoMenu,
     ...over,
+  };
+}
+
+export function recordingMenus(held: HeldTitle[]): Pick<AppPlatform, 'TitleMenu'> {
+  return {
+    TitleMenu: ({ title, children }) => {
+      held.push(title);
+      return children(undefined);
+    },
   };
 }

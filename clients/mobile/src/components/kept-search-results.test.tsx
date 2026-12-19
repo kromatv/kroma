@@ -6,7 +6,11 @@ import { createElement, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { catalogueClient, filmCard, seriesCard } from '#mobile/lib/offline/catalogue.fixture';
 import type { CardModel } from './cards';
+import type { PhoneTitleMenuProps } from '#mobile/components/title-menu/title-menu-props';
 
+vi.mock('#mobile/components/title-menu/title-menu.component', () => ({
+  TitleMenu: ({ children }: Readonly<PhoneTitleMenuProps>) => children(undefined),
+}));
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@kromatv/app', () => ({ posterWidth: () => 120 }));
 vi.mock('react-native-safe-area-context', () => ({

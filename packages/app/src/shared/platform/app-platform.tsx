@@ -1,5 +1,5 @@
 import type { KromaClient } from '@kromatv/client';
-import type { ItemId, SubjectId } from '@kromatv/client/media';
+import type { ItemId, MediaItem, ShowId, SubjectId } from '@kromatv/client/media';
 import type { LanDiscoveryBridge } from '@kromatv/core';
 import type { BreakpointName } from '@kromatv/ui/kit';
 import { type ComponentType, createContext, type ReactNode, useContext } from 'react';
@@ -52,6 +52,21 @@ export interface PageInFrontProps {
 /** What a touch answers: how a television's sign-in ended, or a selection moving under a finger. */
 export type Feedback = 'granted' | 'refused' | 'selection';
 
+/** The title a tile stands for, as its long press names it: a film or a show
+ *  by its own page, or a film or an episode the viewer left part way. */
+export type HeldTitle =
+  | { kind: 'movie'; id: ItemId; name: string }
+  | { kind: 'show'; id: ShowId; name: string }
+  | { kind: 'resume'; item: MediaItem };
+
+/** What a shell's `TitleMenu` is handed: the title a tile stands for, and what to
+ *  draw given the long press that opens its quick actions, left out where the
+ *  device opens them on its own. */
+export interface TitleMenuProps {
+  title: HeldTitle;
+  children: (onLongPress: (() => void) | undefined) => ReactNode;
+}
+
 /** What a shell's `EdgeDock` is handed: what to pin to the screen's end edge. */
 export interface EdgeDockProps {
   children: ReactNode;
@@ -79,7 +94,10 @@ export interface EdgeDockProps {
  *  `PageInFront` draws its children told whether the page is the one being
  *  looked at: the screen on top, in a window or a tab that is showing.
  *  `EdgeDock` pins its children to the screen's end edge, centred down it,
- *  while the page scrolls under them. */
+ *  while the page scrolls under them.
+ *  `TitleMenu` draws a tile with the quick actions a long press opens on its
+ *  title: the system's own menu where the device has one, nothing more where a
+ *  link already carries the browser's. */
 export interface AppPlatform {
   imageUrl: (path: string) => string | null;
   client: KromaClient | null;
@@ -94,6 +112,7 @@ export interface AppPlatform {
   MyList: ComponentType<MyListProps>;
   PageInFront: ComponentType<PageInFrontProps>;
   EdgeDock: ComponentType<EdgeDockProps>;
+  TitleMenu: ComponentType<TitleMenuProps>;
 }
 
 function unmounted(): never {
@@ -118,6 +137,7 @@ export const AppPlatformContext = createContext<AppPlatform>({
   MyList: unmounted,
   PageInFront: unmounted,
   EdgeDock: unmounted,
+  TitleMenu: unmounted,
 });
 
 /** The shell's platform. Outside an `AppPlatformContext`, asking it for

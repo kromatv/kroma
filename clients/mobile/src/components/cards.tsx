@@ -14,6 +14,8 @@ import {
 } from '#mobile/lib/poster-label';
 import { radius, type } from '#mobile/lib/theme';
 import { FadeImage } from './fade-image.component';
+import type { MenuTitle } from './title-menu/quick-actions.hook';
+import { TitleMenu } from './title-menu/title-menu.component';
 
 const GAP = 12;
 
@@ -24,25 +26,30 @@ export interface CardModel {
   poster: string | null;
   route: string;
   watched?: boolean;
+  held?: MenuTitle;
 }
 
 export function movieCard(item: MediaCard, client: KromaClient, width: number): CardModel {
+  const title = item.metadata?.title ?? item.title;
   return {
     key: item.id,
-    title: item.metadata?.title ?? item.title,
+    title,
     subtitle: item.year ? String(item.year) : undefined,
     poster: sizedImageUrl(client.media.artwork.posterFor(item), width),
     route: `/item/${item.id}`,
+    held: { kind: 'movie', id: item.id, name: title },
   };
 }
 
 export function showCard(show: Show, client: KromaClient, width: number): CardModel {
+  const title = show.metadata?.title ?? show.title;
   return {
     key: show.id,
-    title: show.metadata?.title ?? show.title,
+    title,
     subtitle: show.year ? String(show.year) : undefined,
     poster: sizedImageUrl(client.media.artwork.showPosterFor(show), width),
     route: `/show/${show.id}`,
+    held: { kind: 'show', id: show.id, name: title },
   };
 }
 
@@ -61,15 +68,14 @@ export const posterHeight = (width: number): number => Math.round(width * 1.5);
 const badgeSize = (width: number | '100%') =>
   typeof width === 'number' ? Math.round(Math.min(40, Math.max(24, width * 0.27))) : 32;
 
-export const PosterCard = memo(function PosterCard({
-  card,
-  width,
-  labelled = false,
-}: Readonly<{
+interface PosterTileProps {
   card: CardModel;
   width: number | '100%';
-  labelled?: boolean;
-}>) {
+  labelled: boolean;
+  onLongPress?: () => void;
+}
+
+function PosterTile({ card, width, labelled, onLongPress }: Readonly<PosterTileProps>) {
   const s = useStyles(sDefinition);
 
   const router = useRouter();
@@ -80,6 +86,7 @@ export const PosterCard = memo(function PosterCard({
   return (
     <Pressable
       onPress={() => router.push(card.route)}
+      onLongPress={onLongPress}
       style={({ pressed }) => [{ width, opacity: pressed ? 0.75 : 1 }]}
     >
       <Box style={[size, s.art]}>
@@ -94,6 +101,26 @@ export const PosterCard = memo(function PosterCard({
       </Box>
       {labelled ? <PosterLabel card={card} /> : null}
     </Pressable>
+  );
+}
+
+export const PosterCard = memo(function PosterCard({
+  card,
+  width,
+  labelled = false,
+}: Readonly<{
+  card: CardModel;
+  width: number | '100%';
+  labelled?: boolean;
+}>) {
+  const tile = { card, width, labelled };
+  if (!card.held) {
+    return <PosterTile {...tile} />;
+  }
+  return (
+    <TitleMenu title={card.held}>
+      {(onLongPress) => <PosterTile {...tile} onLongPress={onLongPress} />}
+    </TitleMenu>
   );
 });
 

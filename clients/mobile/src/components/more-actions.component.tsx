@@ -1,5 +1,5 @@
 import { Icon, type IconName, styles, Text, useStyles } from '@kromatv/ui/kit';
-import { useRef } from 'react';
+import { type ReactNode, type RefObject, useRef } from 'react';
 import { Pressable } from 'react-native';
 import { RoundAction } from '#mobile/components/secondary-actions.component';
 import { SheetBody, type SheetHandle, SheetModal, SheetTitle } from '#mobile/components/ui';
@@ -34,9 +34,36 @@ function EntryRow({ entry, onPress }: Readonly<{ entry: MoreEntry; onPress(): vo
   );
 }
 
-/** The More round, and the sheet it opens on the title's other actions: one
- *  row per entry, in order, skipping the nulls. A row closes the sheet, then
- *  acts. */
+interface ActionSheetProps {
+  ref: RefObject<SheetHandle | null>;
+  title: string;
+  entries: readonly MoreEntry[];
+  top?: ReactNode;
+  onDismiss?: () => void;
+}
+
+/** A sheet of a title's actions: its name, what `top` draws, then one row per
+ *  entry in order. A row closes the sheet, then acts. */
+export function ActionSheet({ ref, title, entries, top, onDismiss }: Readonly<ActionSheetProps>) {
+  return (
+    <SheetModal ref={ref} title={title} onDismiss={onDismiss}>
+      <SheetBody>
+        <SheetTitle>{title}</SheetTitle>
+        {top}
+        {entries.map((entry) => (
+          <EntryRow
+            key={entry.key}
+            entry={entry}
+            onPress={() => ref.current?.dismiss(() => entry.onSelect())}
+          />
+        ))}
+      </SheetBody>
+    </SheetModal>
+  );
+}
+
+/** The More round, and the sheet it opens on the title's other actions, skipping
+ *  the nulls. */
 export function MoreActions({
   title,
   entries,
@@ -46,18 +73,7 @@ export function MoreActions({
   return (
     <>
       <RoundAction icon="dots" label={t('content.more')} onPress={() => sheet.current?.present()} />
-      <SheetModal ref={sheet} title={title}>
-        <SheetBody>
-          <SheetTitle>{title}</SheetTitle>
-          {entries.filter(applies).map((entry) => (
-            <EntryRow
-              key={entry.key}
-              entry={entry}
-              onPress={() => sheet.current?.dismiss(() => entry.onSelect())}
-            />
-          ))}
-        </SheetBody>
-      </SheetModal>
+      <ActionSheet ref={sheet} title={title} entries={entries.filter(applies)} />
     </>
   );
 }

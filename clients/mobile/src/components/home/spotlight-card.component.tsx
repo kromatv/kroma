@@ -1,9 +1,10 @@
-import type { RowEntry } from '@kromatv/app';
+import { heldPage, type RowEntry } from '@kromatv/app';
 import { entryBackdrop, entryId, entryTitle, sizedImageUrl, synopsisLead } from '@kromatv/core';
 import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { Pressable } from 'react-native';
 import { FadeImage } from '#mobile/components/fade-image.component';
+import { TitleMenu } from '#mobile/components/title-menu/title-menu.component';
 import { entryRoute } from '#mobile/lib/home-sections';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters, useIsWide, usePageWidth } from '#mobile/lib/layout';
@@ -100,17 +101,22 @@ export function SpotlightCard({ row }: Readonly<{ row: RowEntry }>) {
   const art = <SpotlightArt entry={row.entry} width={frame.width} beside={beside} />;
 
   return (
-    <Pressable
-      onPress={() => router.push(entryRoute(row.entry))}
-      accessibilityRole="button"
-      accessibilityLabel={entryTitle(row.entry)}
-      accessibilityHint={t('content.seeDetails')}
-      style={({ pressed }) => [look.card, frame, pressed && s.cardPressed]}
-    >
-      {beside ? null : art}
-      <SpotlightText {...row} look={look} />
-      {beside ? art : null}
-    </Pressable>
+    <TitleMenu title={heldPage(row.entry)} radius={radius.lg}>
+      {(onLongPress) => (
+        <Pressable
+          onPress={() => router.push(entryRoute(row.entry))}
+          onLongPress={onLongPress}
+          accessibilityRole="button"
+          accessibilityLabel={entryTitle(row.entry)}
+          accessibilityHint={t('content.seeDetails')}
+          style={({ pressed }) => [look.card, frame, pressed && s.cardPressed]}
+        >
+          {beside ? null : art}
+          <SpotlightText {...row} look={look} />
+          {beside ? art : null}
+        </Pressable>
+      )}
+    </TitleMenu>
   );
 }
 
