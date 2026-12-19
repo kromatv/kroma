@@ -6,75 +6,140 @@ import { Pressable } from 'react-native';
 import { FadeImage } from '#mobile/components/fade-image.component';
 import { entryRoute } from '#mobile/lib/home-sections';
 import { useT } from '#mobile/lib/i18n';
-import { contentWidth, useGutters, usePageWidth } from '#mobile/lib/layout';
+import { useGutters, useIsWide, usePageWidth } from '#mobile/lib/layout';
 import { useClient } from '#mobile/lib/session';
 import { radius, spacing, type } from '#mobile/lib/theme';
 
-const SYNOPSIS_BUDGET = 160;
+const STACKED = { budget: 160, lines: undefined } as const;
+const BESIDE = { budget: 320, lines: 6 } as const;
 
 function useSpotlightFrame() {
   const gutters = useGutters();
-  const width = Math.min(usePageWidth() - gutters.left - gutters.right, contentWidth.reading);
-  return { width, marginStart: gutters.left };
+  return { width: usePageWidth() - gutters.left - gutters.right, marginStart: gutters.left };
 }
 
-function SpotlightText({ entry, note }: Readonly<RowEntry>) {
+type Layout = 'beside' | 'stacked';
+
+function useLook(layout: Layout) {
+  const s = useStyles(sDefinition);
+  return layout === 'beside'
+    ? {
+        ...BESIDE,
+        card: s.cardBeside,
+        text: s.textBeside,
+        title: s.titleBeside,
+        overview: s.overviewBeside,
+      }
+    : { ...STACKED, card: s.card, text: s.text, title: s.title, overview: s.overview };
+}
+
+type Look = ReturnType<typeof useLook>;
+
+function SpotlightText({ entry, note, look }: Readonly<RowEntry & { look: Look }>) {
   const s = useStyles(sDefinition);
   const synopsis = synopsisLead(
     (entry.type === 'movie' ? entry.item : entry.show).metadata?.overview,
-    SYNOPSIS_BUDGET,
+    look.budget,
   );
 
   return (
-    <Box style={s.text}>
+    <Box style={look.text}>
       {note ? (
         <Text lines={1} style={s.note}>
           {note}
         </Text>
       ) : null}
-      <Text lines={2} style={s.title}>
+      <Text lines={2} style={look.title}>
         {entryTitle(entry)}
       </Text>
-      {synopsis ? <Text style={s.overview}>{synopsis}</Text> : null}
+      {synopsis ? (
+        <Text lines={look.lines} style={look.overview}>
+          {synopsis}
+        </Text>
+      ) : null}
     </Box>
   );
 }
 
-/** One title given the width of the page: its backdrop, why it was picked and
- *  the start of its synopsis. */
+function SpotlightArt({
+  entry,
+  width,
+  beside,
+}: Readonly<{ entry: RowEntry['entry']; width: number; beside: boolean }>) {
+  const s = useStyles(sDefinition);
+  const client = useClient();
+  const image = (
+    <FadeImage
+      uri={sizedImageUrl(entryBackdrop(client, entry), width)}
+      seed={entryId(entry)}
+      style={beside ? s.fill : s.art}
+    />
+  );
+  if (!beside) {
+    return image;
+  }
+  return (
+    <Box style={s.artBeside}>
+      <Box style={s.art} />
+      {image}
+    </Box>
+  );
+}
+
+/** One title across the page: its backdrop, why it was picked and the start of
+ *  its synopsis, stacked on a phone and side by side once the page is wide. */
 export function SpotlightCard({ row }: Readonly<{ row: RowEntry }>) {
   const s = useStyles(sDefinition);
 
   const t = useT();
-  const client = useClient();
   const router = useRouter();
   const frame = useSpotlightFrame();
-  const { entry } = row;
+  const layout: Layout = useIsWide() ? 'beside' : 'stacked';
+  const beside = layout === 'beside';
+  const look = useLook(layout);
+  const art = <SpotlightArt entry={row.entry} width={frame.width} beside={beside} />;
 
   return (
     <Pressable
-      onPress={() => router.push(entryRoute(entry))}
+      onPress={() => router.push(entryRoute(row.entry))}
       accessibilityRole="button"
-      accessibilityLabel={entryTitle(entry)}
+      accessibilityLabel={entryTitle(row.entry)}
       accessibilityHint={t('content.seeDetails')}
-      style={({ pressed }) => [s.card, frame, pressed && s.cardPressed]}
+      style={({ pressed }) => [look.card, frame, pressed && s.cardPressed]}
     >
-      <FadeImage
-        uri={sizedImageUrl(entryBackdrop(client, entry), frame.width)}
-        seed={entryId(entry)}
-        style={s.art}
-      />
-      <SpotlightText {...row} />
+      {beside ? null : art}
+      <SpotlightText {...row} look={look} />
+      {beside ? art : null}
     </Pressable>
   );
 }
 
 const sDefinition = styles({
   card: { self: 'flex-start', bg: 'surface1', radius: radius.lg, overflow: 'hidden' },
+  cardBeside: {
+    self: 'flex-start',
+    row: true,
+    bg: 'surface1',
+    radius: radius.lg,
+    overflow: 'hidden',
+  },
   cardPressed: { opacity: 0.75 },
   art: { w: '100%', aspectRatio: 16 / 9 },
+  artBeside: { grow: 1, basis: 0 },
+  fill: { absolute: true, top: 0, bottom: 0, start: 0, end: 0 },
   text: { gap: spacing.xs, p: spacing.md },
+  textBeside: {
+    basis: '38%',
+    shrink: 0,
+    minW: 280,
+    maxW: 520,
+    justify: 'center',
+    gap: spacing.sm,
+    p: spacing.xl,
+  },
   note: { ...type.caption, color: 'accentText', fontWeight: '700' },
   title: { ...type.heading },
+  titleBeside: { ...type.title },
   overview: { ...type.caption },
+  overviewBeside: { ...type.body, color: 'textMuted' },
 });
