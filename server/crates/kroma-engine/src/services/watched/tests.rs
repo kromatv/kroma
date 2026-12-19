@@ -101,3 +101,69 @@ fn a_write_to_a_watched_table_reads_every_key_again() {
 
     assert_eq!((*fr, *en), (1, 1));
 }
+
+#[test]
+fn a_key_asked_for_is_read_ahead_once_a_watched_table_moved() {
+    let pool = temp_pool("watched-by-ahead");
+    let watched = WatchedBy::new(&pool, &["libraries"]);
+    watched.get(&pool, "fr", libraries).unwrap();
+    add_library(&pool, "films");
+
+    watched
+        .read_ahead(&pool, |pool, _| libraries(pool))
+        .unwrap();
+    let held = watched
+        .get(&pool, "fr", |_| anyhow::bail!("read by the caller"))
+        .unwrap();
+
+    assert_eq!(*held, 1);
+}
+
+#[test]
+fn only_a_key_asked_for_and_moved_is_read_ahead() {
+    let pool = temp_pool("watched-by-ahead-asked");
+    let watched = WatchedBy::new(&pool, &["libraries"]);
+    let reads = Cell::new(Vec::new());
+    watched.get(&pool, "fr", libraries).unwrap();
+
+    watched
+        .read_ahead(&pool, |pool, key| {
+            reads.set([reads.take(), vec![key]].concat());
+            libraries(pool)
+        })
+        .unwrap();
+
+    assert!(reads.take().is_empty());
+    assert!(watched
+        .get(&pool, "en", |_| anyhow::bail!("not held"))
+        .is_err());
+}
+
+#[test]
+fn a_value_that_could_not_be_read_ahead_is_read_by_the_next_caller() {
+    let pool = temp_pool("watched-ahead-failed");
+    let watched = Watched::new(&pool, &["libraries"]);
+    watched.get(&pool, libraries).unwrap();
+    add_library(&pool, "films");
+
+    let ahead = watched.read_ahead(&pool, |_| anyhow::bail!("the disk is gone"));
+    let next = watched.get(&pool, libraries).unwrap();
+
+    assert!(ahead.is_err());
+    assert_eq!(*next, 1);
+}
+
+#[test]
+fn the_generation_moves_with_a_write_to_a_watched_table_only() {
+    let pool = temp_pool("watched-generation");
+    let watched = Watched::<i64>::new(&pool, &["libraries"]);
+    let start = watched.generation();
+
+    set_setting(&pool, "theme");
+    let after_other = watched.generation();
+    add_library(&pool, "films");
+    let after_watched = watched.generation();
+
+    assert_eq!(after_other, start);
+    assert_ne!(after_watched, start);
+}

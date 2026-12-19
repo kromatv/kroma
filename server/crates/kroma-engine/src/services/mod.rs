@@ -48,6 +48,7 @@ pub mod screens;
 pub mod search;
 pub mod sections;
 pub mod settings;
+pub(crate) mod settle;
 pub mod setup;
 pub mod sockets;
 pub mod sso;
