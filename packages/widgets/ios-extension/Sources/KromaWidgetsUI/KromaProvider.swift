@@ -33,12 +33,15 @@ struct KromaProvider: TimelineProvider {
       return KromaEntry(date: now, content: .empty(nil))
     }
     guard let template = Family(family).flatMap({ bundle.widget(kind: kind)?.families[$0] }),
-      let data = WidgetFiles.data(kind: kind)
+      let payload = WidgetFiles.payload(kind: kind),
+      let data = try? WidgetData.decode(Data(payload.data.utf8))
     else {
       return KromaEntry(date: now, content: .empty(bundle.tokens))
     }
     let resolved = template.resolve(.object(data.data))
-    let images = await ImageLoader.load(resolved.content.images, within: size)
+    let cache = ImageCache(kind: kind, images: payload.images)
+    let images = await ImageLoader.load(resolved.content.images, within: size, from: cache)
+    cache.removeOthers()
     return KromaEntry(date: now, content: .drawn(DrawnWidget(family: resolved, tokens: bundle.tokens, images: images)))
   }
 }

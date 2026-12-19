@@ -61,7 +61,12 @@ export { UP_NEXT_ART_W } from './parts/up-next-card';
 export type { UpNextData, UpNextItem } from './parts/up-next-sheet';
 export type { PlayerRootProps } from './player-root.component';
 export { Player } from './player.component';
-export type { PlayerActionsProps, PlayerMediaProps, PlayerPanelProps } from './player-parts';
+export type {
+  PlayerActionsProps,
+  PlayerElsewhereProps,
+  PlayerMediaProps,
+  PlayerPanelProps,
+} from './player-parts';
 export type {
   AudioFilterMode,
   Chapter,

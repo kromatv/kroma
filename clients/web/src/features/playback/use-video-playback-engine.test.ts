@@ -151,6 +151,22 @@ describe('useVideoPlayback engine override', () => {
     expect(lastAttach().useShaka).toBe(true);
   });
 
+  it('counts a master fed through Media Source as no source the element fetches itself', async () => {
+    H.decision = { kind: 'web-mse', aacMaster: false };
+
+    const { result } = render();
+    await settle();
+
+    expect(result.current.nativeSource).toBe(false);
+  });
+
+  it('counts direct play as a source the element fetches itself', async () => {
+    const { result } = render();
+    await settle();
+
+    expect(result.current.nativeSource).toBe(true);
+  });
+
   it('keeps Safari on native HLS unless Shaka is picked', async () => {
     vi.stubGlobal('navigator', {
       userAgent:
@@ -252,6 +268,25 @@ describe('useVideoPlayback on Safari', () => {
     expect(H.masterNeedsAac).toHaveBeenCalledWith(item, H.safariCaps);
     expect(lastAttach().useNativeHls).toBe(true);
     expect(lastAttach().useShaka).toBe(false);
+  });
+
+  it('counts its native HLS master as a source the element fetches itself', async () => {
+    H.decision = { kind: 'web-mse', aacMaster: false };
+
+    const { result } = render();
+    await settle();
+
+    expect(result.current.nativeSource).toBe(true);
+  });
+
+  it('counts a Shaka master as no source the element fetches itself', async () => {
+    const { result } = render();
+    await settle();
+
+    act(() => result.current.setEnginePref('shaka'));
+    await settle();
+
+    expect(result.current.nativeSource).toBe(false);
   });
 
   it('hands the master to Shaka when the user asks for it outright', async () => {

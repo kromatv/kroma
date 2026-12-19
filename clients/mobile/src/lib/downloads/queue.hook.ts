@@ -26,6 +26,7 @@ const MAX_CONCURRENT = 1;
 
 export interface TransferQueue {
   entries: DownloadEntry[];
+  everyone: DownloadEntry[];
   active: Record<string, number>;
   pausedIds: string[];
   preparingIds: string[];
@@ -37,6 +38,7 @@ export interface TransferQueue {
   resume: (itemId: string) => void;
   cancel: (itemId: string) => void;
   remove: (itemId: string) => Promise<void>;
+  drop: (itemIds: readonly string[]) => Promise<void>;
 }
 
 const UNKNOWN_PROGRESS = -1;
@@ -47,7 +49,7 @@ export function useTransferQueue(
   account: DownloadAccount | null,
 ): TransferQueue {
   const t = useT();
-  const { entries, hasEntry, upsertEntry, share, remove } = useEntries(account);
+  const { entries, everyone, hasEntry, upsertEntry, share, remove, drop } = useEntries(account);
   const [active, setActive] = useState<Record<string, number>>({});
   const [pausedIds, setPausedIds] = useState<string[]>([]);
   const { preparingIds, preparing, prepared } = usePreparingIds();
@@ -353,6 +355,7 @@ export function useTransferQueue(
 
   return {
     entries,
+    everyone,
     active,
     pausedIds,
     preparingIds,
@@ -364,5 +367,6 @@ export function useTransferQueue(
     resume,
     cancel,
     remove,
+    drop,
   };
 }

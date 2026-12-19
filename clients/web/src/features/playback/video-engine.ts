@@ -69,6 +69,7 @@ export interface VideoPlayback {
   rate: number;
   fs: boolean;
   useHls: boolean;
+  nativeSource: boolean;
   enginePref: WebEnginePref;
   setEnginePref: (p: WebEnginePref) => void;
   audioTracks: AudioTrack[];

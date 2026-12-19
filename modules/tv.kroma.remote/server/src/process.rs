@@ -12,7 +12,7 @@ const DRAIN_BYTES: u32 = 64 * 1024;
 
 pub(crate) fn tunnel_command(bin: &str, token: &str) -> Command {
     Command::new(bin)
-        .args(["tunnel", "--no-autoupdate", "run"])
+        .args(["tunnel", "--no-autoupdate", "--protocol", "http2", "run"])
         .env("TUNNEL_TOKEN", token.trim())
 }
 
@@ -79,6 +79,15 @@ mod tests {
 
         assert!(!line.contains(TOKEN), "token leaked into argv: {line}");
         assert!(!line.contains("--token"));
+    }
+
+    #[test]
+    fn reaches_the_edge_over_http2_rather_than_quic() {
+        let cmd = tunnel_command(BIN, TOKEN);
+
+        let args = cmd.spec().args.clone();
+
+        assert_eq!(args, ["tunnel", "--no-autoupdate", "--protocol", "http2", "run"]);
     }
 
     #[test]

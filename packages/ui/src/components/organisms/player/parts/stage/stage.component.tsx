@@ -25,6 +25,7 @@ import { VIRTUAL_FOCUS } from '#ui/lib/player/virtual-focus';
 import type { PlaneRect, PlayerController } from '../../types';
 import { SubtitleRenderer } from '../subtitle-renderer';
 import { SurfaceRadiusProvider } from '../surface-radius';
+import { cueWhileHere, glowWhileHere } from './stage-elsewhere';
 import { StageOverlay } from './stage-overlay.component';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -82,6 +83,7 @@ interface StageProps {
   appearance: SubtitleAppearance;
   clearance: number;
   locked: boolean;
+  elsewhere?: ReactNode;
   onPress: () => void;
   onLongPress: () => void;
   children?: ReactNode;
@@ -145,6 +147,7 @@ function Stage({
   appearance,
   clearance,
   locked,
+  elsewhere,
   onPress,
   onLongPress,
   children,
@@ -207,7 +210,13 @@ function Stage({
           <SurfaceRadiusProvider radius={cardCorner(radius)}>{children}</SurfaceRadiusProvider>
           <StageCornerMask zoom={zoom} />
         </Animated.View>
-        <AmbientGlow stage={stageSize} aspect={c.aspect} mode={ambient} hidden={settingsShrink} />
+        <AmbientGlow
+          stage={stageSize}
+          aspect={c.aspect}
+          mode={glowWhileHere(ambient, elsewhere)}
+          hidden={settingsShrink}
+        />
+        {elsewhere}
         {/* Carries the spinner + subtitles onto the card. The stage itself does
           not move on a plane shrink, so there this box takes the scale. */}
         <Animated.View style={[contentShrink, s.inert]}>
@@ -215,7 +224,7 @@ function Stage({
             positionSec={c.cur}
             playing={c.playing && !c.waiting}
             subtitles={c.subtitles}
-            activeIndex={c.subtitleIndex}
+            activeIndex={cueWhileHere(c.subtitleIndex, elsewhere)}
             appearance={appearance}
             clearance={clearance}
             onTrackFailed={c.markSubtitleFailed}

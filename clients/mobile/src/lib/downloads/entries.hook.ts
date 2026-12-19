@@ -4,10 +4,12 @@ import { type DownloadEntry, deleteEntryFiles, readIndex, writeIndex } from './s
 
 export interface EntryIndex {
   entries: DownloadEntry[];
+  everyone: DownloadEntry[];
   hasEntry: (itemId: string) => boolean;
   upsertEntry: (itemId: string, entry: DownloadEntry) => void;
   share: (itemId: string) => void;
   remove: (itemId: string) => Promise<void>;
+  drop: (itemIds: readonly string[]) => Promise<void>;
 }
 
 type Commit = (next: DownloadEntry[]) => void;
@@ -64,8 +66,20 @@ function useOwnership(
   return { share, remove };
 }
 
-/** The downloads on the phone, of which `entries` are the signed-in account's.
- *  `hasEntry` answers for every account: one file serves each owner. */
+function useDrop(allRef: RefObject<DownloadEntry[]>, commit: Commit) {
+  return useCallback(
+    async (itemIds: readonly string[]) => {
+      const gone = allRef.current.filter((e) => itemIds.includes(e.itemId));
+      commit(allRef.current.filter((e) => !itemIds.includes(e.itemId)));
+      await Promise.all(gone.map((e) => deleteEntryFiles(e)));
+    },
+    [allRef, commit],
+  );
+}
+
+/** The downloads on the phone, `everyone`'s, of which `entries` are the
+ *  signed-in account's. `hasEntry` answers for every account: one file serves
+ *  each owner. `drop` deletes downloads for all their owners. */
 export function useEntries(account: DownloadAccount | null): EntryIndex {
   const [all, setAll] = useState<DownloadEntry[]>([]);
   // Mirrors `all` for the handlers, keeping persistence out of the state
@@ -81,6 +95,7 @@ export function useEntries(account: DownloadAccount | null): EntryIndex {
   useStoredIndex(allRef, setAll);
   useClaimUnowned(all, account, commit);
   const { share, remove } = useOwnership(allRef, account, commit);
+  const drop = useDrop(allRef, commit);
 
   const entries = useMemo(
     () => (account ? all.filter((e) => isOwnedBy(e, account)) : []),
@@ -100,5 +115,5 @@ export function useEntries(account: DownloadAccount | null): EntryIndex {
     [account, commit],
   );
 
-  return { entries, hasEntry, upsertEntry, share, remove };
+  return { entries, everyone: all, hasEntry, upsertEntry, share, remove, drop };
 }

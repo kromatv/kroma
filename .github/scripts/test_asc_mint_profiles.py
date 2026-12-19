@@ -16,6 +16,7 @@ SPEC.loader.exec_module(mint)
 
 APP = "tv.kroma.app"
 TOP_SHELF = "tv.kroma.app.TopShelf"
+WIDGETS = "tv.kroma.app.Widgets"
 
 
 def profile_name(bundle: str, profile_type: str) -> str:
@@ -39,7 +40,7 @@ def profile(profile_id: str, name: str, state: str) -> dict:
 
 class FakeAsc:
     def __init__(self, **account):
-        self.bundles = account.get("bundles", {APP: "B1", TOP_SHELF: "B2"})
+        self.bundles = account.get("bundles", {APP: "B1", TOP_SHELF: "B2", WIDGETS: "B3"})
         self.capabilities = account.get("capabilities", ["PUSH_NOTIFICATIONS"])
         self.certificates = account.get(
             "certificates", [certificate("C1", "DISTRIBUTION", "2027-01-01")]
@@ -61,6 +62,9 @@ class FakeAsc:
 
     def post(self, path: str, _jwt: str, body: dict) -> dict:
         self.calls.append(("POST", path))
+        if path == "bundleIds":
+            self.bundles[body["data"]["attributes"]["identifier"]] = "B9"
+            return {"data": {"id": "B9"}}
         if path != "profiles":
             return {}
         name = body["data"]["attributes"]["name"]
@@ -104,6 +108,7 @@ class MintProfilesTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("using certificate C2", printed)
         self.assertEqual(self.written(), {
+            "ios-widgets.b64": f"minted {profile_name(WIDGETS, 'IOS_APP_STORE')}",
             "ios.b64": f"minted {profile_name(APP, 'IOS_APP_STORE')}",
             "tvos-topshelf.b64": f"minted {profile_name(TOP_SHELF, 'TVOS_APP_STORE')}",
             "tvos.b64": f"minted {profile_name(APP, 'TVOS_APP_STORE')}",
@@ -111,6 +116,7 @@ class MintProfilesTests(unittest.TestCase):
         update = f"TVOS_TOPSHELF_PROVISIONING_PROFILE --env release < {self.out}/tvos-topshelf.b64"
         self.assertIn(f"gh secret set {update}", printed)
         self.assertNotIn(("POST", "bundleIdCapabilities"), fake.calls)
+        self.assertNotIn(("POST", "bundleIds"), fake.calls)
 
     def test_enables_a_missing_capability_before_minting_any_profile(self):
         fake = FakeAsc(capabilities=[])
@@ -184,6 +190,27 @@ class MintProfilesTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn(f"::error::no App ID registered for {TOP_SHELF}", printed)
         self.assertEqual(self.written(), {})
+
+    def test_registers_the_widget_app_id_the_account_lacks_and_mints_its_profile(self):
+        fake = FakeAsc(bundles={APP: "B1"})
+
+        code, printed = self.run_mint(fake, "--only", "ios,ios-widgets")
+
+        self.assertEqual(code, 0)
+        self.assertIn(f"registered the App ID {WIDGETS}", printed)
+        self.assertEqual(fake.bundles[WIDGETS], "B9")
+        self.assertEqual(self.written(), {
+            "ios-widgets.b64": f"minted {profile_name(WIDGETS, 'IOS_APP_STORE')}",
+            "ios.b64": f"minted {profile_name(APP, 'IOS_APP_STORE')}",
+        })
+
+    def test_registers_no_app_id_the_run_does_not_mint(self):
+        fake = FakeAsc(bundles={APP: "B1"})
+
+        code, _ = self.run_mint(fake, "--only", "ios")
+
+        self.assertEqual(code, 0)
+        self.assertNotIn(("POST", "bundleIds"), fake.calls)
 
 
 if __name__ == "__main__":

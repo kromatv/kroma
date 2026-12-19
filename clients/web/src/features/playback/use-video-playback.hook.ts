@@ -71,7 +71,8 @@ export function useVideoPlayback(latest: MovieView): VideoPlayback {
     }
   }
 
-  const { env, decision, enginePref, setEnginePrefState, setForceHls } = useEngineDecision(item);
+  const { decision, enginePref, nativeHls, nativeSource, setEnginePrefState, setForceHls } =
+    useEngineDecision(item);
   const hlsRef = useRef<import('hls.js').default | null>(null);
   const shakaRef = useRef<import('#web/features/playback/video-engine').ShakaPlayerLike | null>(
     null,
@@ -149,14 +150,13 @@ export function useVideoPlayback(latest: MovieView): VideoPlayback {
     }
     // Shaka is the default MSE engine; hls.js only on the explicit `remux`
     // override. Safari keeps native HLS unless the user picks Shaka.
-    const safariNative = env.safari && enginePref !== 'shaka';
     return attachMediaSource(
       {
         v,
         item,
         decision,
-        useNativeHls: safariNative,
-        useShaka: !safariNative && enginePref !== 'remux',
+        useNativeHls: nativeHls,
+        useShaka: !nativeHls && enginePref !== 'remux',
         startSec: anchor,
         audioRel: audioIndex,
         hlsRef,
@@ -171,7 +171,7 @@ export function useVideoPlayback(latest: MovieView): VideoPlayback {
     webRuntime,
     item,
     decision,
-    env.safari,
+    nativeHls,
     enginePref,
     anchor,
     audioIndex,
@@ -278,6 +278,7 @@ export function useVideoPlayback(latest: MovieView): VideoPlayback {
     rate,
     fs,
     useHls,
+    nativeSource,
     audioTracks,
     audioIndex,
     setAudio,

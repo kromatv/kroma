@@ -51,8 +51,8 @@ in the reader's language.
 ## Adding widgets to an app
 
 The config plugin compiles the app's widgets at prebuild and adds what each
-platform needs: the WidgetKit extension target with its App Group on iOS, one
-Glance receiver per kind on Android.
+platform needs: the WidgetKit extension target and the keychain group it shares
+with the app on iOS, one Glance receiver per kind on Android.
 
 ```json
 ["@kromatv/widgets/plugin", { "entry": "./src/widgets.ts", "mark": "./assets/images/splash-icon.png" }]
@@ -62,9 +62,11 @@ Glance receiver per kind on Android.
 bun, so it may import the app's catalogs to fill the gallery texts. `mark` is a
 square PNG drawn wherever a template places a `mark`; without it iOS draws an
 amber square and Android the app icon. `platforms` (both by default) leaves one
-out: an App Store build of the iOS extension needs its App ID,
-`<bundle id>.Widgets`, registered with the App Group `group.tv.kroma` first. A
-prebuild that changes the widgets needs `--clean`: the Xcode target is added
+out. An App Store build of the iOS extension needs its own App ID,
+`<bundle id>.Widgets`, and an App Store profile for it; KROMA's release lane
+registers and mints both through the App Store Connect API. The keychain group,
+`<team id>.tv.kroma.widgets`, needs nothing registered: every profile allows the
+team's own groups. A prebuild that changes the widgets needs `--clean`: the Xcode target is added
 once.
 
 ## The two files
@@ -72,8 +74,8 @@ once.
 | File | Written | iOS | Android |
 | --- | --- | --- | --- |
 | `widget-templates.json` (`TemplateBundle`) | at prebuild, by the config plugin | a resource of the widget extension | `assets/` of the app |
-| `data/<kind>.json` (`WidgetData`) | by the app, through `publish` | App Group `group.tv.kroma`, folder `Widgets/` | `filesDir/widgets/` |
-| `images/<file>` | downloaded by `publish` | beside `data/` | beside `data/` |
+| `data/<kind>.json` (`WidgetData`) | by the app, through `publish` | a keychain item per kind in `<team id>.tv.kroma.widgets`, with the URL and headers of each image | `filesDir/widgets/` |
+| `images/<file>` | iOS: by the extension, from those URLs; Android: by `publish` | the extension's own caches | beside `data/` |
 
 Both files are checked by the zod schemas in `src/template/schema.ts`, which is
 the contract. A native interpreter that meets a `version` it does not know

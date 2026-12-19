@@ -78,6 +78,15 @@ describe('the player settings panel, holding what the row shed', () => {
     expect(onControl).toHaveBeenCalledWith('pip');
   });
 
+  it('gives AirPlay a row of its own once the transport row sheds it', () => {
+    const onControl = vi.fn();
+    render(panel(['airplay'], onControl));
+
+    fireEvent.click(screen.getByLabelText('AirPlay'));
+
+    expect(onControl).toHaveBeenCalledWith('airplay');
+  });
+
   it('ignores an overflow it has no way to run', () => {
     render(
       <I18nProvider locale="en">

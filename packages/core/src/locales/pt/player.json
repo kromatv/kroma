@@ -1,6 +1,9 @@
 {
   "player.activityArtwork": "Imagens: {done} de {total}",
   "player.activityScanning": "Analisando a biblioteca…",
+  "player.airplay": "AirPlay",
+  "player.airplayHint": "Pause, avance ou troque de faixa por esta tela.",
+  "player.airplayTitle": "Reproduzindo no AirPlay",
   "player.audioAdjusted": "Áudio {codec} convertido para AAC estéreo",
   "player.audioFilterBoost": "Amplificação",
   "player.audioFilterHint": "O padrão equilibra as variações de volume. O modo noturno reduz bastante os sons altos, para assistir tarde da noite ou com fones de ouvido. A amplificação aumenta o nível além do máximo, para uma faixa baixa demais.",

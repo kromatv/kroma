@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, render, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { Animated } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '#ui/services/i18n';
@@ -9,7 +10,11 @@ import { fakeController } from '../../player.fixture';
 import type { PlayerController } from '../../types';
 import { Stage } from './stage.component';
 
-function stage(settingsShrink: boolean, controller: PlayerController = fakeController()) {
+function stage(
+  settingsShrink: boolean,
+  controller: PlayerController = fakeController(),
+  elsewhere?: ReactNode,
+) {
   const timing = vi.spyOn(Animated, 'timing');
   timing.mockClear();
   const { container } = render(
@@ -21,6 +26,7 @@ function stage(settingsShrink: boolean, controller: PlayerController = fakeContr
         appearance={DEFAULT_SUB_APPEARANCE}
         clearance={0}
         locked={false}
+        elsewhere={elsewhere}
         onPress={() => {}}
         onLongPress={() => {}}
       />
@@ -100,5 +106,30 @@ describe('a subtitle over a picture that is buffering', () => {
 
     expect(node.textContent).toContain('ten');
     expect(node.textContent).not.toContain('eleven');
+  });
+});
+
+describe('a picture playing on another screen', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('draws what the host shows in its place', () => {
+    const { node } = stage(false, fakeController(), <p>Playing on AirPlay</p>);
+
+    expect(node.textContent).toContain('Playing on AirPlay');
+  });
+
+  it('leaves the subtitle to the other screen and never fetches it', () => {
+    const fetch = vi.fn(async () => new Response('WEBVTT\n', { status: 200 }));
+    vi.stubGlobal('fetch', fetch);
+    const controller = fakeController({
+      subtitles: [{ index: 0, language: 'eng', codec: 'webvtt', url: '/0.vtt', selectable: true }],
+      subtitleIndex: 0,
+    });
+
+    stage(false, controller, <p>Playing on AirPlay</p>);
+
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

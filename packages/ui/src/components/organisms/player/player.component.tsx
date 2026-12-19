@@ -1,6 +1,7 @@
 import {
   Actions,
   Credits as CreditsSlot,
+  Elsewhere,
   Media,
   Panel,
   PostPlay as PostPlaySlot,
@@ -21,6 +22,7 @@ const Player = {
   Media,
   Actions,
   Panel,
+  Elsewhere,
   Title,
   Subtitle,
   Warning,

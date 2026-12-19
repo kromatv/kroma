@@ -805,6 +805,25 @@ describe('downloads belong to an account', () => {
     expect(store.writeIndex).toHaveBeenLastCalledWith([owned('a', 'u2')]);
   });
 
+  it('lists every download on the phone, whoever owns it', async () => {
+    store.readIndex.mockResolvedValue([owned('a', 'u1'), owned('b', 'u2')]);
+
+    const view = await mounted();
+
+    expect(view.result.current.everyone.map((e) => e.itemId)).toEqual(['a', 'b']);
+  });
+
+  it('drops a download for all its owners and deletes its files', async () => {
+    store.readIndex.mockResolvedValue([owned('a', 'u1', 'u2'), owned('b', 'u2')]);
+    const view = await mounted();
+
+    await act(() => view.result.current.drop(['b']));
+
+    expect(store.deleteEntryFiles).toHaveBeenCalledWith(owned('b', 'u2'));
+    expect(store.writeIndex).toHaveBeenLastCalledWith([owned('a', 'u1', 'u2')]);
+    expect(view.result.current.everyone.map((e) => e.itemId)).toEqual(['a']);
+  });
+
   it('gives a title already on the phone to the account that asks, with no transfer', async () => {
     store.readIndex.mockResolvedValue([owned('a', 'u2')]);
     const view = await mounted();
