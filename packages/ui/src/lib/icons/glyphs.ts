@@ -38,7 +38,7 @@ type Kebab<
   ? Kebab<Rest, C, `${Acc}${NeedsDash<Prev, C> extends true ? '-' : ''}${Lowercase<C>}`>
   : Acc;
 
-type IconExport = Extract<keyof typeof Tabler | keyof typeof KIT_GLYPHS, `Icon${string}`>;
+type IconExport = Extract<keyof typeof Tabler, `Icon${string}`> | keyof typeof KIT_GLYPHS;
 
 // The outline weight is the third prop the kit passes, but the two Tabler
 // packages disagree on its name, so it rides in through `STROKE_PROP` instead.
