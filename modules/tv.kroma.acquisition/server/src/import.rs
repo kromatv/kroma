@@ -151,6 +151,22 @@ fn owe_cleanup<S: HostStorage>(state: &S, row: &DownloadRow) -> Result<()> {
     })
 }
 
+fn placed_like<'a>(row: &'a DownloadRow, videos: &[PathBuf]) -> &'a str {
+    match row.kind.as_str() {
+        "episode" if names_several_episodes(videos) => "season",
+        kind => kind,
+    }
+}
+
+fn names_several_episodes(videos: &[PathBuf]) -> bool {
+    let mut episodes = videos
+        .iter()
+        .filter_map(|video| kroma_scene::parse_release_name(stem_of(video)).episode);
+    episodes
+        .next()
+        .is_some_and(|first| episodes.any(|episode| episode != first))
+}
+
 fn import_one<S: HostStorage>(state: &S, row: &DownloadRow) -> Result<Vec<String>> {
     let save_path = row
         .save_path
@@ -193,7 +209,7 @@ fn import_one<S: HostStorage>(state: &S, row: &DownloadRow) -> Result<Vec<String
     // A replaced episode is only known once its number is, and what it replaces
     // depends on where the new file landed: collect both as they are placed.
     let mut placed: Vec<(Replaced, String)> = Vec::new();
-    match row.kind.as_str() {
+    match placed_like(row, &videos) {
         "movie" => {
             let ctx = movie_ctx(&meta, largest_video);
             let dest = lib_root.join(tpl.movie_rel_path(&ctx, ext_of(largest_video)));
