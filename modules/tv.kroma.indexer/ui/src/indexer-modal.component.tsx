@@ -9,8 +9,9 @@ import type { IndexerView } from './api.gen';
 import { TorznabIndexerForm } from './torznab-indexer-form.component';
 
 /** Router for EDITING an existing indexer: a built-in row edits in the settings
- * form, a Torznab row in the endpoint form. Creation goes through the generic
- * add-picker (Torznab) or the definition picker (built-in), not this modal.
+ * form, any other row (Torznab, or an engine a module contributes) in the
+ * endpoint form. Creation goes through the generic add-picker (Torznab) or the
+ * definition picker (built-in), not this modal.
  * Resolves `true` once a save/delete succeeds so the caller can refresh. */
 export const IndexerModal = createCallable<{ indexer: IndexerView }, boolean>(
   ({ call, indexer }) => {

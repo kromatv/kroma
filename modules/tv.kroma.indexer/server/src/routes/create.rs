@@ -7,36 +7,39 @@ use kroma::primitives::{now_ms, short_hash};
 use kroma::Host;
 
 use super::indexers::view_of;
-use crate::admin::{definition_store, KIND_BUILTIN};
+use crate::admin::{definition_store, KIND_BUILTIN, KIND_TORZNAB};
 use crate::db::{self, IndexerRow};
 use crate::{IndexerView, SaveIndexerBody};
 
 /// `kind: "builtin"` creates a native Cardigann indexer (needs
-/// `definitionId`); any other kind an engine endpoint (needs `name` + `url`).
+/// `definitionId`). Any other kind, `torznab` when none is given, creates a row
+/// served by the engine of that name (needs `name`, and `url` for Torznab).
 #[kroma::post("/indexers", requires = "settings.manage")]
 pub async fn add_indexer(ctx: Ctx, body: SaveIndexerBody) -> Result<IndexerView> {
     let host = Host::from(ctx);
-    let row = match body.kind.as_deref() == Some(KIND_BUILTIN) {
+    let kind = trimmed(body.kind.as_deref()).unwrap_or_else(|| KIND_TORZNAB.to_string());
+    let row = match kind == KIND_BUILTIN {
         true => builtin_row(&host, &body).await?,
-        false => torznab_row(&body)?,
+        false => engine_row(kind, &body)?,
     };
     let view = view_of(&row);
     kroma::blocking(move || Ok(db::insert_indexer(host.store(), &row)?)).await?;
     Ok(view)
 }
 
-fn torznab_row(body: &SaveIndexerBody) -> Result<IndexerRow> {
-    let name = trimmed(body.name.as_deref()).unwrap_or_default();
+fn engine_row(kind: String, body: &SaveIndexerBody) -> Result<IndexerRow> {
+    let name =
+        trimmed(body.name.as_deref()).ok_or_else(|| Error::bad_request("name is required"))?;
     let url = trimmed(body.url.as_deref()).unwrap_or_default();
-    if name.is_empty() || url.is_empty() {
-        return Err(Error::bad_request("name and url are required"));
+    if url.is_empty() && kind == KIND_TORZNAB {
+        return Err(Error::bad_request("url is required for a Torznab indexer"));
     }
     Ok(IndexerRow {
-        id: new_indexer_id(&url),
+        id: new_indexer_id(&format!("{kind}|{name}|{url}")),
         name,
         url,
         api_key: body.api_key.as_deref().unwrap_or_default().trim().to_string(),
-        kind: "torznab".to_string(),
+        kind,
         definition_id: None,
         settings: "{}".to_string(),
         ..fresh_row(body)

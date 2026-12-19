@@ -23,6 +23,9 @@ use crate::{Caps, IndexerConfig, Session};
 /// rather than being an external Torznab endpoint.
 pub const KIND_BUILTIN: &str = "builtin";
 
+/// The `kind` of a Torznab or Newznab endpoint, and of a row saved with no kind.
+pub const KIND_TORZNAB: &str = "torznab";
+
 pub use crate::peers::endpoint_of;
 
 const CAPS_FRESH_FOR: Duration = Duration::from_secs(15 * 60);
