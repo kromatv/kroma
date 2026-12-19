@@ -9,6 +9,8 @@ pub(super) const COMPLETED: &str = "tv.kroma.torrents/download.completed";
 
 const SUBJECT: &str = "tv.kroma.torrents/download";
 
+const DOWNLOADS_PAGE: &str = "/admin/downloads";
+
 pub(super) fn audience() -> Audience {
     Audience::permission(Permission::LibraryManage)
 }
@@ -18,6 +20,7 @@ pub(super) fn completed(row: &DownloadRow) -> NotificationSpec {
         .param("title", &row.release_title)
         .subject(NotificationSubject::new(SUBJECT, &row.id))
         .dedupe_key(format!("{COMPLETED}:{}", row.id))
+        .link(DOWNLOADS_PAGE)
 }
 
 #[cfg(test)]
@@ -46,6 +49,15 @@ mod tests {
         );
         assert_eq!(json["dedupeKey"], "tv.kroma.torrents/download.completed:d1");
         assert!(json.get("titleKey").is_none_or(|key| key == ""));
+    }
+
+    #[test]
+    fn a_finished_download_opens_the_downloads_page() {
+        let row = download("d1", "completed", 0);
+
+        let json = serde_json::to_value(completed(&row)).unwrap();
+
+        assert_eq!(json["link"], "/admin/downloads");
     }
 
     #[test]
