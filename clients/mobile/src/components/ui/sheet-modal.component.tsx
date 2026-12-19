@@ -85,6 +85,20 @@ function keyboardProps(keyboard: SheetKeyboard | undefined) {
   } as const;
 }
 
+function snapProps(share: SheetModalProps['share']) {
+  return share
+    ? { snapPoints: [share], enableDynamicSizing: false }
+    : { enableDynamicSizing: true };
+}
+
+function onShown(onPresent: SheetModalProps['onPresent']) {
+  return (index: number) => {
+    if (index >= 0) {
+      onPresent?.();
+    }
+  };
+}
+
 function useDrawerHandle(ref: Ref<SheetHandle> | undefined) {
   const sheet = useRef<BottomSheetModal>(null);
   useImperativeHandle(ref, () => ({
@@ -111,9 +125,8 @@ function DrawerSheet({
     <BottomSheetModal
       ref={useDrawerHandle(ref)}
       {...sheetChrome(scope)}
-      snapPoints={share ? [share] : undefined}
-      enableDynamicSizing={!share}
-      onChange={(index) => (index >= 0 ? onPresent?.() : undefined)}
+      {...snapProps(share)}
+      onChange={onShown(onPresent)}
       onDismiss={onDismiss}
       {...keyboardProps(keyboard)}
     >

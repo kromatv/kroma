@@ -10,15 +10,20 @@ vi.mock('@gorhom/bottom-sheet', async () => {
   function BottomSheetModal({
     ref,
     children,
+    onChange,
     onDismiss,
   }: Readonly<{
     ref: Ref<{ present(): void; dismiss(): void }>;
     children: ReactNode;
+    onChange?: (index: number) => void;
     onDismiss?: () => void;
   }>) {
     const [open, setOpen] = useState(false);
     useImperativeHandle(ref, () => ({
-      present: () => setOpen(true),
+      present: () => {
+        setOpen(true);
+        onChange?.(0);
+      },
       dismiss: () => {
         setOpen(false);
         onDismiss?.();
@@ -54,10 +59,10 @@ function windowOf(width: number) {
   });
 }
 
-function sheet(onDismiss = vi.fn()) {
+function sheet({ onDismiss = vi.fn(), onPresent = vi.fn() } = {}) {
   const handle = createRef<Handle>();
   render(
-    <SheetModal ref={handle} title="Genres" onDismiss={onDismiss}>
+    <SheetModal ref={handle} title="Genres" onPresent={onPresent} onDismiss={onDismiss}>
       <SheetHeader>
         <Text>Pick a genre</Text>
       </SheetHeader>
@@ -94,7 +99,7 @@ describe('a sheet on a wide window', () => {
 
   it('runs what follows a dismiss, and says it was dismissed', () => {
     const onDismiss = vi.fn();
-    const handle = sheet(onDismiss);
+    const handle = sheet({ onDismiss });
     act(() => handle.current?.present());
     const after = vi.fn();
 
@@ -123,6 +128,16 @@ describe('a sheet on a phone', () => {
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.querySelector('[data-sheet="drawer"] [data-list="drawer"]')).toBeTruthy();
+  });
+
+  it('says it is shown once the sheet has risen', () => {
+    windowOf(390);
+    const onPresent = vi.fn();
+    const handle = sheet({ onPresent });
+
+    act(() => handle.current?.present());
+
+    expect(onPresent).toHaveBeenCalledOnce();
   });
 
   it('acts on a dismiss straight away, as the sheet slides off', () => {
