@@ -3,7 +3,7 @@
 
 # Requirement index
 
-880 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
+902 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
 
 ## ACCT - [accounts](accounts/)
 
@@ -586,6 +586,20 @@
 - **LIB-102** (SHIPPED) - A film or a show shows the countries that made it and the language it <sub>[README.md](library/README.md)</sub>
 - **LIB-103** (SHIPPED) - A season shows its own name and its summary wherever it is named, on <sub>[README.md](library/README.md)</sub>
 - **LIB-104** (SHIPPED) - A film or a show can carry tags, words a person files it under, such as <sub>[README.md](library/README.md)</sub>
+- **LIB-105** (DRAFT) - A server can use the bounds other servers found for the intro, the recap <sub>[shared-facts.md](library/shared-facts.md)</sub>
+- **LIB-106** (DRAFT) - Reading reveals nothing about the library. A server fetches the whole <sub>[shared-facts.md](library/shared-facts.md)</sub>
+- **LIB-107** (DRAFT) - A server checks a shared fact against its own copy before using it, and <sub>[shared-facts.md](library/shared-facts.md)</sub>
+- **LIB-108** (DRAFT) - What a server found in its own files wins over a shared fact, and a shared <sub>[shared-facts.md](library/shared-facts.md)</sub>
+- **LIB-109** (DRAFT) - Contributing is off until an admin turns it on. It has its own switch, <sub>[shared-facts.md](library/shared-facts.md)</sub>
+- **LIB-110** (DRAFT) - A contribution names a title only by its public catalogue id, its season <sub>[shared-facts.md](library/shared-facts.md)</sub>
+- **LIB-111** (DRAFT) - For each bound it reports, a contribution carries the audio fingerprint of <sub>[shared-facts.md](library/shared-facts.md)</sub>
+- **LIB-112** (DRAFT) - Nothing about a face is ever contributed, not a picture and not anything <sub>[shared-facts.md](library/shared-facts.md)</sub>
+- **LIB-113** (DRAFT) - A fact is published only once at least three servers that are not one <sub>[shared-facts.md](library/shared-facts.md)</sub>
+- **LIB-114** (DRAFT) - Turning contributing off stops it at once. Whether what a server already <sub>[shared-facts.md](library/shared-facts.md)</sub>
+- **LIB-115** (DRAFT) - A contribution never carries a file name, a file hash, a path, an account, <sub>[shared-facts.md](library/shared-facts.md)</sub>
+- **LIB-116** (DRAFT) - The collector drops the sender's network address on arrival, as the <sub>[shared-facts.md](library/shared-facts.md)</sub>
+- **LIB-117** (DRAFT) - A server can use the cast members other servers found on screen in a <sub>[shared-facts.md](library/shared-facts.md)</sub>
+- **LIB-118** (DRAFT) - A contribution carries no recording and no picture. The fingerprint it <sub>[shared-facts.md](library/shared-facts.md)</sub>
 
 ## MEDIA - [media](media/)
 
@@ -844,6 +858,14 @@
 - **PLAY-76** (SHIPPED) - A title sequence cut to a different length in some episodes, or with
 - **PLAY-77** (SHIPPED) - The intro is looked for in the first third of an episode, up to fifteen
 - **PLAY-78** (SHIPPED) - An episode alone in its season on disk, or whose title sequence runs
+- **PLAY-79** (DRAFT) - On pause, and on request while playing, the player lists the cast members
+- **PLAY-80** (DRAFT) - Picking a cast member opens their page. Coming back plays on from where the
+- **PLAY-81** (DRAFT) - The song playing at that moment is named, with its artist, when KROMA
+- **PLAY-82** (DRAFT) - A cast member is named only when the server is sure. A face it cannot
+- **PLAY-83** (DRAFT) - Faces are recognised only once an admin turns recognition on, and only on
+- **PLAY-84** (DRAFT) - Naming a song takes an outside recognition service. It is off until an
+- **PLAY-85** (DRAFT) - The server reads a title for its cast and songs in the background, and
+- **PLAY-86** (DRAFT) - No frame, and nothing computed from a face, ever leaves the server. Only
 
 ## SURF - [surfaces](surfaces/)
 

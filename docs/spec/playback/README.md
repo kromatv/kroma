@@ -198,6 +198,42 @@ minutes in.
 **PLAY-78** (SHIPPED) - An episode alone in its season on disk, or whose title sequence runs
 under fifteen seconds, has no intro to skip unless its file names one.
 
+## Who and what is on screen
+
+Status: **DRAFT**
+
+"Who is that?" and "what is this song?" are the two questions a viewer asks most while
+watching. The player answers them for the moment on screen, and playback goes on from where it
+was. The facts other servers share about a title can fill in what this server could not find
+([`shared-facts.md`](../library/shared-facts.md)).
+
+**PLAY-79** (DRAFT) - On pause, and on request while playing, the player lists the cast members
+on screen at that moment: their photo, their name and the part they play. When it recognises
+nobody, it says so rather than showing an empty list.
+
+**PLAY-80** (DRAFT) - Picking a cast member opens their page. Coming back plays on from where the
+title was.
+
+**PLAY-81** (DRAFT) - The song playing at that moment is named, with its artist, when KROMA
+knows it.
+
+**PLAY-82** (DRAFT) - A cast member is named only when the server is sure. A face it cannot
+place is left out rather than guessed, because a wrong name is worse than none. How sure is
+sure enough is set on a measured sample of the library before this ships.
+
+**PLAY-83** (DRAFT) - Faces are recognised only once an admin turns recognition on, and only on
+the server, against the cast photos it already holds.
+
+**PLAY-86** (DRAFT) - No frame, and nothing computed from a face, ever leaves the server. Only
+which cast member is on screen, and when, may be shared (LIB-112).
+
+**PLAY-84** (DRAFT) - Naming a song takes an outside recognition service. It is off until an
+admin turns it on with an account of their own, and at most fifteen seconds of sound per song
+leave the server.
+
+**PLAY-85** (DRAFT) - The server reads a title for its cast and songs in the background, and
+pauses while anyone is watching.
+
 ## Resume and continue watching
 
 Status: **SHIPPED**, with the reconciliation rules **AGREED**.
