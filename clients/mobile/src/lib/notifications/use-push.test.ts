@@ -6,6 +6,9 @@
 
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AdminDestination } from '#mobile/lib/admin-routes';
+
+const SHOW: AdminDestination = { kind: 'screen', href: '/show/abc' };
 
 const session = vi.hoisted(() => ({
   status: 'signedIn' as string,
@@ -45,7 +48,7 @@ vi.mock('./push', () => labels);
 const refreshGrant = vi.hoisted(() => vi.fn());
 vi.mock('./relay', () => ({ refreshGrant }));
 
-const handleTap = vi.hoisted(() => vi.fn(async () => '/show/abc' as string | null));
+const handleTap = vi.hoisted(() => vi.fn(async (): Promise<AdminDestination | null> => null));
 vi.mock('./taps', () => ({ handleTap }));
 
 const { usePushGrantRefresh, usePushLabels, usePushTaps } = await import('./use-push.hook');
@@ -70,7 +73,7 @@ beforeEach(() => {
   labels.registerAndroidChannels.mockClear();
   notifications.setNotificationHandler.mockClear();
   push.mockClear();
-  handleTap.mockClear().mockResolvedValue('/show/abc');
+  handleTap.mockClear().mockResolvedValue(SHOW);
   refreshGrant.mockReset().mockResolvedValue(null);
   session.client.notifications.push.subscribe.mockClear().mockResolvedValue(undefined);
   session.client.notifications.push.unsubscribe.mockClear().mockResolvedValue(undefined);
@@ -259,9 +262,9 @@ describe('routing a tap', () => {
   });
 
   it('does not start listening when the screen goes away mid-tap', async () => {
-    const tap: { fire: ((route: string | null) => void) | null } = { fire: null };
+    const tap: { fire: ((destination: AdminDestination | null) => void) | null } = { fire: null };
     handleTap.mockReturnValue(
-      new Promise<string | null>((resolve) => {
+      new Promise<AdminDestination | null>((resolve) => {
         tap.fire = resolve;
       }),
     );
@@ -272,7 +275,7 @@ describe('routing a tap', () => {
     await vi.waitFor(() => expect(handleTap).toHaveBeenCalled());
 
     unmount();
-    tap.fire?.('/show/abc');
+    tap.fire?.(SHOW);
     for (let i = 0; i < 20; i += 1) {
       await Promise.resolve();
     }

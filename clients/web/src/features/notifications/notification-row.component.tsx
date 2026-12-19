@@ -12,7 +12,7 @@
 // and a row holding only the left two thirds of the line cannot draw one.
 
 import type { Notification, NotificationId } from '@kromatv/client/notifications';
-import { notificationUpdatedAt, sizedImageUrl } from '@kromatv/core';
+import { notificationLink, notificationUpdatedAt, sizedImageUrl } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import {
@@ -27,7 +27,6 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { useNavigate } from '@tanstack/react-router';
-import { notificationLink } from '#web/features/notifications/notification-link';
 import { imageUrl } from '#web/shared/lib/connection/api';
 import {
   useRelativeTime,
