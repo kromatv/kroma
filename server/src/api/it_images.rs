@@ -163,3 +163,54 @@ async fn a_width_not_cut_yet_is_answered_by_the_master_that_no_cache_keeps() {
         )
     );
 }
+
+#[tokio::test]
+async fn a_rendition_on_disk_at_a_start_is_sent_once_its_master_is_gone() {
+    let t = test_app();
+    kept_image(&t, "c0ffee.webp.w320.jpg", "\"listed\"");
+    crate::infra::image::hold_cut_renditions(t.state.config.data_dir.clone())
+        .await
+        .expect("the folder was read");
+
+    let (status, kept, body) = kept_for(&t, "/api/images/c0ffee.webp?w=300").await;
+
+    assert_eq!(
+        (status, kept.as_str(), body),
+        (
+            StatusCode::OK,
+            "public, max-age=31536000, immutable",
+            json!("listed")
+        )
+    );
+}
+
+#[tokio::test]
+async fn a_master_is_sent_as_stored_when_no_width_is_asked() {
+    let t = test_app();
+    kept_image(&t, "beef.webp", "\"whole\"");
+
+    let (status, kept, body) = kept_for(&t, "/api/images/beef.webp").await;
+
+    assert_eq!(
+        (status, kept.as_str(), body),
+        (
+            StatusCode::OK,
+            "public, max-age=31536000, immutable",
+            json!("whole")
+        )
+    );
+}
+
+#[tokio::test]
+async fn a_master_no_wider_than_the_ask_answers_it_every_time() {
+    let t = test_app();
+    let master = kept_image(&t, "decade.webp", "");
+    std::fs::write(master, W500_WEBP).expect("a master 500 wide");
+
+    let first = kept_for(&t, "/api/images/decade.webp?w=780").await;
+    let again = kept_for(&t, "/api/images/decade.webp?w=780").await;
+
+    let kept = "public, max-age=31536000, immutable".to_string();
+    assert_eq!(again, first);
+    assert_eq!(first, (StatusCode::OK, kept, serde_json::Value::Null));
+}

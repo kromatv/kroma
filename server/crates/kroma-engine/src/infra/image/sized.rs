@@ -24,9 +24,11 @@ pub enum SizedRendition {
     Unmade,
 }
 
-const HELD_MAX: usize = 20_000;
+const HELD_MAX: usize = 50_000;
 const CUT_AT_ONCE: usize = 2;
 const WAITING_MAX: usize = 512;
+
+const CUT_FORMATS: [(&str, &str); 2] = [("webp", "image/webp"), ("jpg", "image/jpeg")];
 
 type Key = (PathBuf, u32);
 
@@ -38,15 +40,32 @@ static CUTTERS: Semaphore = Semaphore::const_new(CUT_AT_ONCE);
 /// beside it. It never encodes. `None` when the master itself is missing.
 #[tracing::instrument(level = "trace", skip_all)]
 pub fn sized_rendition(data_dir: &Path, name: &str, width: u32) -> Option<SizedRendition> {
-    let key = (images_dir(data_dir).join(name), width);
-    if let Some(held) = locked(&HELD).get(&key).cloned() {
+    if let Some(held) = held_sized_rendition(data_dir, name, width) {
         return Some(held);
     }
+    let key = (images_dir(data_dir).join(name), width);
     let found = found(&key.0, width)?;
     if found != SizedRendition::Unmade {
         hold(key, found.clone());
     }
     Some(found)
+}
+
+/// What [`sized_rendition`] holds in memory for `name` at `width`, without
+/// looking at the disk: a rendition known to be cut, or the master known to
+/// answer the width. `None` when nothing is held yet.
+pub fn held_sized_rendition(data_dir: &Path, name: &str, width: u32) -> Option<SizedRendition> {
+    let key = (images_dir(data_dir).join(name), width);
+    locked(&HELD).get(&key).cloned()
+}
+
+/// Reads the images folder once on the blocking pool (job
+/// `image.renditions`) and holds every rendition cut before this start, so the
+/// first ask for one after a start does not look for it on the disk.
+pub fn hold_cut_renditions(data_dir: PathBuf) -> JoinHandle<()> {
+    tokio::task::spawn_blocking(move || {
+        kroma_perf::job("image.renditions", || hold_on_disk(&data_dir));
+    })
 }
 
 /// Cuts the rendition of `name` at `width` on the blocking pool, encoded by
@@ -103,10 +122,50 @@ fn locked<T>(mutex: &'static Mutex<T>) -> MutexGuard<'static, T> {
 
 fn hold(key: Key, sized: SizedRendition) {
     let mut held = locked(&HELD);
-    if held.len() >= HELD_MAX {
-        held.clear();
+    if held.len() < HELD_MAX || held.contains_key(&key) {
+        held.insert(key, sized);
     }
-    held.insert(key, sized);
+}
+
+fn hold_on_disk(data_dir: &Path) {
+    let made: Vec<_> = cut_on_disk(&images_dir(data_dir))
+        .into_iter()
+        .map(|((src, width), format)| {
+            let (extension, content_type) = CUT_FORMATS[format];
+            let path = sized_path(&src, width, extension);
+            ((src, width), SizedRendition::Made(path, content_type))
+        })
+        .collect();
+    let mut held = locked(&HELD);
+    for (key, sized) in made {
+        if held.len() >= HELD_MAX {
+            break;
+        }
+        held.entry(key).or_insert(sized);
+    }
+}
+
+fn cut_on_disk(dir: &Path) -> HashMap<Key, usize> {
+    let mut cut = HashMap::new();
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return cut;
+    };
+    for name in entries.filter_map(|entry| entry.ok()?.file_name().into_string().ok()) {
+        if let Some((key, format)) = rendition_named(dir, &name) {
+            let kept = cut.entry(key).or_insert(format);
+            *kept = (*kept).min(format);
+        }
+    }
+    cut
+}
+
+fn rendition_named(dir: &Path, name: &str) -> Option<(Key, usize)> {
+    let (stem, extension) = name.rsplit_once('.')?;
+    let format = CUT_FORMATS.iter().position(|(cut, _)| *cut == extension)?;
+    let (master, width) = stem.rsplit_once(".w")?;
+    let width = width.parse().ok()?;
+    let src = Some(master).filter(|m| !m.is_empty())?;
+    Some(((dir.join(src), width), format))
 }
 
 fn found(src: &Path, width: u32) -> Option<SizedRendition> {
@@ -128,7 +187,7 @@ fn found(src: &Path, width: u32) -> Option<SizedRendition> {
 }
 
 fn made(src: &Path, width: u32) -> Option<SizedRendition> {
-    [("webp", "image/webp"), ("jpg", "image/jpeg")]
+    CUT_FORMATS
         .into_iter()
         .map(|(extension, content_type)| (sized_path(src, width, extension), content_type))
         .find(|(path, _)| path.exists())
