@@ -1,4 +1,4 @@
-import { resolveStyles, type StyleScope, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, resolveStyles, type StyleScope, styles, Text, useStyles } from '@kromatv/ui/kit';
 
 // The chrome every drawer in the app is drawn in.
 
@@ -8,7 +8,7 @@ import {
   BottomSheetView,
 } from '@gorhom/bottom-sheet';
 
-import { type ReactNode, useMemo } from 'react';
+import { createContext, type ReactNode, use, useMemo } from 'react';
 import { type StyleProp, StyleSheet, useWindowDimensions, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { radius, spacing, type } from '#mobile/lib/theme';
@@ -22,6 +22,10 @@ export function useSheetMinHeight(): number {
   return Math.min(MIN_HEIGHT, Math.round(height * MIN_SHARE));
 }
 
+/** True inside a sheet a wide window draws as a centered dialog: its parts
+ *  leave the bottom sheet's own lists, fields and floor out there. */
+export const SheetInDialog = createContext(false);
+
 export function SheetBackdrop(props: Readonly<BottomSheetBackdropProps>) {
   return <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} opacity={0.6} />;
 }
@@ -31,7 +35,19 @@ export function SheetBackdrop(props: Readonly<BottomSheetBackdropProps>) {
  * `StyleSheet.compose`, which takes two arguments and silently drops a third:
  * the caller's `style` override.
  */
-export function SheetBody({
+export function SheetBody(props: Readonly<{ children: ReactNode; style?: StyleProp<ViewStyle> }>) {
+  return use(SheetInDialog) ? <DialogBody {...props} /> : <DrawerBody {...props} />;
+}
+
+function DialogBody({
+  children,
+  style,
+}: Readonly<{ children: ReactNode; style?: StyleProp<ViewStyle> }>) {
+  const s = useStyles(sDefinition);
+  return <Box style={[s.body, style]}>{children}</Box>;
+}
+
+function DrawerBody({
   children,
   style,
 }: Readonly<{ children: ReactNode; style?: StyleProp<ViewStyle> }>) {

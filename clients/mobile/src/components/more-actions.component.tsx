@@ -1,17 +1,8 @@
-import { BottomSheetModal } from '@gorhom/bottom-sheet';
-import {
-  Icon,
-  type IconName,
-  styles,
-  Text,
-  useStyleScope,
-  useStyles,
-  useThemeVersion,
-} from '@kromatv/ui/kit';
+import { Icon, type IconName, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { useRef } from 'react';
 import { Pressable } from 'react-native';
 import { RoundAction } from '#mobile/components/secondary-actions.component';
-import { SheetBody, SheetTitle, sheetChrome } from '#mobile/components/ui';
+import { SheetBody, type SheetHandle, SheetModal, SheetTitle } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { radius, spacing, type } from '#mobile/lib/theme';
 
@@ -50,28 +41,23 @@ export function MoreActions({
   title,
   entries,
 }: Readonly<{ title: string; entries: readonly (MoreEntry | null)[] }>) {
-  const scope = useStyleScope();
-  useThemeVersion();
   const t = useT();
-  const sheet = useRef<BottomSheetModal>(null);
+  const sheet = useRef<SheetHandle>(null);
   return (
     <>
       <RoundAction icon="dots" label={t('content.more')} onPress={() => sheet.current?.present()} />
-      <BottomSheetModal ref={sheet} {...sheetChrome(scope)}>
+      <SheetModal ref={sheet} title={title}>
         <SheetBody>
           <SheetTitle>{title}</SheetTitle>
           {entries.filter(applies).map((entry) => (
             <EntryRow
               key={entry.key}
               entry={entry}
-              onPress={() => {
-                sheet.current?.dismiss();
-                entry.onSelect();
-              }}
+              onPress={() => sheet.current?.dismiss(() => entry.onSelect())}
             />
           ))}
         </SheetBody>
-      </BottomSheetModal>
+      </SheetModal>
     </>
   );
 }

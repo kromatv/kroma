@@ -1,4 +1,3 @@
-import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { genreSegment } from '@kromatv/core';
 import { Chip, Icon, IconButton, styles, useStyles } from '@kromatv/ui/kit';
 import * as Haptics from 'expo-haptics';
@@ -10,6 +9,7 @@ import type { TitleFilter } from '#mobile/lib/home-filter';
 import { useT } from '#mobile/lib/i18n';
 import { STRIP_REACH, useGutters } from '#mobile/lib/layout';
 import { spacing } from '#mobile/lib/theme';
+import type { SheetHandle } from '#mobile/components/ui';
 
 const CLEAR_DIAMETER = 36;
 
@@ -22,7 +22,7 @@ export function HomeFilterChips({
   const t = useT();
   const router = useRouter();
   const gutters = useGutters();
-  const genres = useRef<BottomSheetModal>(null);
+  const genres = useRef<SheetHandle>(null);
 
   const choose = (next: TitleFilter) => {
     void Haptics.selectionAsync();
