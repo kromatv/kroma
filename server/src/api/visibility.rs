@@ -22,7 +22,9 @@ use crate::state::SharedState;
 mod lists;
 
 pub use crate::services::viewer::{ShowRatings, Viewer};
-pub use lists::{keep_discovered, keep_items, keep_section_item, keep_sections, keep_shows};
+pub use lists::{
+    keep_discovered, keep_items, keep_section_item, keep_sections, keep_shows, kept_cards,
+};
 
 /// The session's account with everything that keeps a title from it. Rejects
 /// exactly as [`AuthUser`] does.

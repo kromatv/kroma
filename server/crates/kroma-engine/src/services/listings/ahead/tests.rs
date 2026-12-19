@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use super::*;
 use crate::db;
-use crate::model::MediaItem;
+use crate::services::listings::MovieCards;
 use crate::test_support::{seed_movie, test_state};
 
 fn seen_lately(state: &SharedState) {
@@ -21,14 +21,14 @@ fn renamed(state: &SharedState) {
         .unwrap();
 }
 
-fn held(state: &SharedState, locale: &'static str) -> Result<Arc<Vec<MediaItem>>> {
+fn held(state: &SharedState, locale: &'static str) -> Result<Arc<MovieCards>> {
     state
         .listings
         .movie_cards
         .get(&state.db, locale, |_| anyhow::bail!("read by the caller"))
 }
 
-async fn read_ahead_seen(state: &SharedState, locale: &'static str) -> Arc<Vec<MediaItem>> {
+async fn read_ahead_seen(state: &SharedState, locale: &'static str) -> Arc<MovieCards> {
     for _ in 0..500 {
         if let Ok(movies) = held(state, locale) {
             return movies;
@@ -47,7 +47,7 @@ fn a_start_reads_the_listings_in_the_language_of_the_viewers_seen_lately() {
     warm(&state);
     let movies = held(&state, i18n::content_locale(i18n::DEFAULT_LOCALE)).unwrap();
 
-    assert_eq!(movies.len(), 1);
+    assert_eq!(movies.cards.len(), 1);
 }
 
 #[test]
@@ -64,12 +64,12 @@ fn a_start_with_nobody_seen_reads_no_listing() {
 async fn a_listing_asked_for_is_read_again_once_its_tables_settle() {
     let state = test_state();
     seed_movie(&state, "m0");
-    state.listings.movie_cards(&state.db, None, "en").unwrap();
+    state.listings.movie_cards(&state.db, "en").unwrap();
 
     let follower = settle::after_settling(state.clone(), Duration::from_millis(10), FOLLOW);
     renamed(&state);
     let ahead = read_ahead_seen(&state, "en").await;
     follower.abort();
 
-    assert_eq!(ahead[0].title, "Renamed");
+    assert_eq!(ahead.cards[0].title, "Renamed");
 }

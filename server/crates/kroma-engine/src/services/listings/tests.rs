@@ -50,10 +50,11 @@ fn ids(shows: &[Show]) -> Vec<&str> {
     shows.iter().map(|show| show.id.as_str()).collect()
 }
 
-fn titles(movies: &[MediaItem]) -> Vec<&str> {
+fn titles(movies: &MovieCards) -> Vec<&str> {
     movies
+        .cards
         .iter()
-        .filter_map(|movie| movie.metadata.as_ref()?.title.as_deref())
+        .filter_map(|card| card.metadata.as_ref()?.title.as_deref())
         .collect()
 }
 
@@ -122,12 +123,25 @@ fn each_language_is_listed_with_its_own_titles() {
     translate(&pool, "Arrival", "Premier contact");
     let list = Listings::new(&pool);
 
-    let french = list.movie_cards(&pool, None, "fr").unwrap();
-    let english = list.movie_cards(&pool, None, "en").unwrap();
+    let french = list.movie_cards(&pool, "fr").unwrap();
+    let english = list.movie_cards(&pool, "en").unwrap();
 
     assert_eq!(titles(&french), ["Premier contact"]);
     assert_eq!(titles(&english), ["Arrival"]);
-    assert_eq!(french[0].files.len(), 1);
+}
+
+#[test]
+fn the_json_held_beside_the_cards_is_those_cards() {
+    let pool = temp_pool("listings-movie-json");
+    seed_movie(&pool, "Arrival");
+    translate(&pool, "Arrival", "Premier contact");
+    let list = Listings::new(&pool);
+
+    let held = list.movie_cards(&pool, "fr").unwrap();
+
+    let sent: serde_json::Value = serde_json::from_slice(&held.json).unwrap();
+    assert_eq!(sent, serde_json::to_value(&held.cards).unwrap());
+    assert_eq!(sent[0]["metadata"]["title"], "Premier contact");
 }
 
 #[test]
@@ -136,9 +150,9 @@ fn a_translation_written_after_the_first_ask_is_read_on_the_next() {
     seed_movie(&pool, "Arrival");
     let list = Listings::new(&pool);
 
-    let before = list.movie_cards(&pool, Some("m"), "fr").unwrap();
+    let before = list.movie_cards(&pool, "fr").unwrap();
     translate(&pool, "Arrival", "Premier contact");
-    let after = list.movie_cards(&pool, Some("m"), "fr").unwrap();
+    let after = list.movie_cards(&pool, "fr").unwrap();
 
     assert_eq!(titles(&before), ["Arrival"]);
     assert_eq!(titles(&after), ["Premier contact"]);
@@ -150,7 +164,7 @@ fn a_subtitle_file_downloaded_after_the_first_ask_is_read_on_the_next() {
     seed_movie(&pool, "Arrival");
     let list = Listings::new(&pool);
 
-    let before = list.subtitle_files(&pool).unwrap();
+    let before = list.movie_cards(&pool, "en").unwrap();
     pool.get()
         .unwrap()
         .execute(
@@ -159,10 +173,10 @@ fn a_subtitle_file_downloaded_after_the_first_ask_is_read_on_the_next() {
             [],
         )
         .unwrap();
-    let after = list.subtitle_files(&pool).unwrap();
+    let after = list.movie_cards(&pool, "en").unwrap();
 
-    assert!(before.is_empty());
-    assert_eq!(after["Arrival"], ["fre"]);
+    assert!(before.cards[0].languages.subtitles.is_empty());
+    assert_eq!(after.cards[0].languages.subtitles, ["fre"]);
 }
 
 fn held<T>(
@@ -179,7 +193,7 @@ fn a_listing_asked_for_is_read_again_before_the_next_ask() {
     seed_movie(&pool, "Arrival");
     seed_show(&pool, "Dark", "a");
     let list = Listings::new(&pool);
-    list.movie_cards(&pool, None, "fr").unwrap();
+    list.movie_cards(&pool, "fr").unwrap();
     list.shows(&pool, None, "fr").unwrap();
     translate(&pool, "Arrival", "Premier contact");
 

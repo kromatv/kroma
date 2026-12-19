@@ -9,7 +9,9 @@ use axum::response::Response;
 use super::{ShowRatings, Table, Viewer, seen_among};
 use crate::api::util::query;
 use crate::db;
-use crate::model::{ContinueItem, DiscoverEntry, Kind, MediaItem, Section, SectionItem, Show};
+use crate::model::{
+    ContinueItem, DiscoverEntry, Kind, MediaCard, MediaItem, Section, SectionItem, Show,
+};
 use crate::state::SharedState;
 
 /// A row of a listing that carries one catalogue item: the item itself, or a
@@ -46,6 +48,22 @@ pub async fn keep_items<T: CarriesItem>(
     Ok(())
 }
 
+/// The cards of `listed` the caller may see, with their badges pointed at its
+/// ratings country.
+pub fn kept_cards<'a>(
+    viewer: &Viewer,
+    listed: impl Iterator<Item = &'a MediaCard>,
+) -> Vec<MediaCard> {
+    listed
+        .filter(|card| viewer.sees_film(card))
+        .map(|card| {
+            let mut kept = card.clone();
+            viewer.relabel(kept.metadata.as_mut());
+            kept
+        })
+        .collect()
+}
+
 pub fn keep_shows(viewer: &Viewer, shows: &mut Vec<Show>) {
     shows.retain(|show| viewer.sees_show(show));
     for show in shows.iter_mut() {
@@ -58,7 +76,7 @@ pub fn keep_shows(viewer: &Viewer, shows: &mut Vec<Show>) {
 /// nothing, who reads the household's labels, gets the shared rails back
 /// without a copy.
 pub fn keep_sections(viewer: &Viewer, sections: Arc<Vec<Section>>) -> Arc<Vec<Section>> {
-    if viewer.keeps_nothing() && !viewer.reads_elsewhere() {
+    if viewer.takes_shared_lists() {
         return sections;
     }
     let mut kept = Vec::clone(&sections);

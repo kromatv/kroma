@@ -8,20 +8,21 @@ use std::sync::Arc;
 use anyhow::Result;
 
 use crate::db::{self, Pool};
-use crate::model::{MediaItem, Show, ShowLanguages};
+use crate::model::{Show, ShowLanguages};
 use crate::services::watched::{Watched, WatchedBy};
 
 mod ahead;
+mod cards;
 
 pub use ahead::{keep_listings_ahead, warm_listings};
+pub use cards::MovieCards;
 
 /// What `GET /api/shows` and `GET /api/movies?view=card` read that is the same
 /// for every viewer.
 pub struct Listings {
     shows: WatchedBy<&'static str, Vec<Show>>,
     show_languages: Watched<HashMap<String, ShowLanguages>>,
-    movie_cards: WatchedBy<&'static str, Vec<MediaItem>>,
-    subtitle_files: Watched<HashMap<String, Vec<String>>>,
+    movie_cards: WatchedBy<&'static str, MovieCards>,
 }
 
 impl Listings {
@@ -30,8 +31,10 @@ impl Listings {
         Self {
             shows: WatchedBy::new(pool, &localized(db::LISTED_SHOWS_FROM)),
             show_languages: Watched::new(pool, db::SHOW_LANGUAGES_FROM),
-            movie_cards: WatchedBy::new(pool, &localized(db::MOVIE_CARDS_FROM)),
-            subtitle_files: Watched::new(pool, db::SUBTITLE_FILES_FROM),
+            movie_cards: WatchedBy::new(
+                pool,
+                &localized(&[db::MOVIE_CARDS_FROM, db::SUBTITLE_FILES_FROM].concat()),
+            ),
         }
     }
 
@@ -46,7 +49,7 @@ impl Listings {
         let listed = self
             .shows
             .get(pool, locale, |pool| shows_in(pool, locale))?;
-        Ok(in_library(&listed, library, |show| &show.library))
+        Ok(in_library(&listed, library))
     }
 
     /// [`db::show_languages`], answered from memory while none of the tables it
@@ -55,24 +58,11 @@ impl Listings {
         self.show_languages.get(pool, db::show_languages)
     }
 
-    /// [`db::list_movie_cards`], answered from memory while none of the tables
-    /// it reads was written.
-    pub fn movie_cards(
-        &self,
-        pool: &Pool,
-        library: Option<&str>,
-        locale: &'static str,
-    ) -> Result<Vec<MediaItem>> {
-        let listed = self
-            .movie_cards
-            .get(pool, locale, |pool| db::list_movie_cards(pool, locale))?;
-        Ok(in_library(&listed, library, |movie| &movie.library))
-    }
-
-    /// [`db::subtitle_file_languages`], answered from memory while none of the
-    /// tables it reads was written.
-    pub fn subtitle_files(&self, pool: &Pool) -> Result<Arc<HashMap<String, Vec<String>>>> {
-        self.subtitle_files.get(pool, db::subtitle_file_languages)
+    /// Every film's card in `locale`, answered from memory while none of the
+    /// tables it is read from was written.
+    pub fn movie_cards(&self, pool: &Pool, locale: &'static str) -> Result<Arc<MovieCards>> {
+        self.movie_cards
+            .get(pool, locale, |pool| cards::movie_cards_in(pool, locale))
     }
 
     /// Read every listing in each of `locales` now, so the first caller after
@@ -81,9 +71,8 @@ impl Listings {
         let each = || locales.iter().copied();
         self.shows.read_each(pool, each(), shows_in)?;
         self.movie_cards
-            .read_each(pool, each(), db::list_movie_cards)?;
-        self.show_languages(pool)?;
-        self.subtitle_files(pool).map(drop)
+            .read_each(pool, each(), cards::movie_cards_in)?;
+        self.show_languages(pool).map(drop)
     }
 
     /// Read again now every listing asked for once that a write moved since,
@@ -91,9 +80,7 @@ impl Listings {
     pub fn read_ahead(&self, pool: &Pool) -> Result<()> {
         self.shows.read_ahead(pool, shows_in)?;
         self.show_languages.read_ahead(pool, db::show_languages)?;
-        self.movie_cards.read_ahead(pool, db::list_movie_cards)?;
-        self.subtitle_files
-            .read_ahead(pool, db::subtitle_file_languages)
+        self.movie_cards.read_ahead(pool, cards::movie_cards_in)
     }
 
     /// A count that moves with every write to a table a listing reads.
@@ -102,7 +89,6 @@ impl Listings {
             self.shows.generation(),
             self.show_languages.generation(),
             self.movie_cards.generation(),
-            self.subtitle_files.generation(),
         ]
         .into_iter()
         .fold(0, u64::wrapping_add)
@@ -115,10 +101,10 @@ fn shows_in(pool: &Pool, locale: &'static str) -> Result<Vec<Show>> {
     Ok(shows)
 }
 
-fn in_library<T: Clone>(listed: &[T], library: Option<&str>, of: impl Fn(&T) -> &String) -> Vec<T> {
+fn in_library(listed: &[Show], library: Option<&str>) -> Vec<Show> {
     listed
         .iter()
-        .filter(|title| library.is_none_or(|wanted| of(title) == wanted))
+        .filter(|show| library.is_none_or(|wanted| show.library == wanted))
         .cloned()
         .collect()
 }
