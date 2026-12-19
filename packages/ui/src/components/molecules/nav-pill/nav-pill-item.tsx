@@ -40,7 +40,7 @@ const navPillItemVariants = svFor<{
       sm: {
         root: { center: true, flex: true, gap: 3, px: 10, py: 10, minW: 44, minH: 44 },
         label: { fontSize: textSizes.caption, shrink: 0 },
-        icon: { size: 24, color: 'textDim' },
+        icon: { size: 24, color: 'text' },
       },
     },
     /** Under the lens: the current section, or the one a slide is previewing.
