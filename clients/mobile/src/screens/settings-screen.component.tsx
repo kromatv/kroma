@@ -2,6 +2,7 @@
 // downloads keep, server identity, and what build of the app this actually is.
 
 import { formatBuildDate, LOCALES, localeLabel } from '@kromatv/core';
+import { useFormat } from '@kromatv/ui';
 import {
   Box,
   Icon,
@@ -15,13 +16,16 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Linking, Platform, Pressable, ScrollView } from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView } from 'react-native';
 import { PageHeader } from '#mobile/components/page-header.component';
 import { Screen } from '#mobile/components/ui';
 import { buildInfo, commitLabel, repoLabel } from '#mobile/lib/build-info';
+import { useLeftBehind } from '#mobile/lib/downloads/left-behind.hook';
 import { useOnlyMyAudio } from '#mobile/lib/downloads/only-my-audio.hook';
 import { useI18n, useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
+import { useKeptArtBytes } from '#mobile/lib/offline/kept-art.hook';
+import { clearPhoneArt } from '#mobile/lib/offline/phone-art';
 import { useClient, useSession } from '#mobile/lib/session';
 import { radius, spacing, type } from '#mobile/lib/theme';
 
@@ -42,6 +46,9 @@ export default function Settings() {
         <Box style={s.card}>
           <OnlyMyAudioRow />
         </Box>
+
+        <Text style={s.group}>{t('offline.storage')}</Text>
+        <StorageCard />
 
         <Text style={s.group}>{t('nav.server')}</Text>
         <ServerCard />
@@ -154,6 +161,52 @@ function OnlyMyAudioRow() {
       </Box>
       <Switch label={t('offline.onlyMyAudio')} checked={onlyMine} onCheckedChange={change} />
     </Box>
+  );
+}
+
+function StorageCard() {
+  const s = useStyles(sDefinition);
+  const t = useT();
+  const fmt = useFormat();
+  const bytes = useKeptArtBytes();
+  const confirm = () =>
+    Alert.alert(t('offline.clearImages'), t('offline.clearImagesHint'), [
+      { text: t('common.back'), style: 'cancel' },
+      { text: t('offline.clear'), style: 'destructive', onPress: () => void clearPhoneArt() },
+    ]);
+  return (
+    <Box style={s.card}>
+      <Row
+        label={t('offline.keptImages')}
+        value={fmt.bytes(bytes)}
+        icon="trash"
+        onPress={confirm}
+      />
+      <LeftBehindRow />
+    </Box>
+  );
+}
+
+function LeftBehindRow() {
+  const t = useT();
+  const fmt = useFormat();
+  const { user } = useSession();
+  const left = useLeftBehind();
+  if (user?.kids === true || left.entries.length === 0) {
+    return null;
+  }
+  const confirm = () =>
+    Alert.alert(t('offline.removeOtherAccounts'), t('offline.removeOtherAccountsHint'), [
+      { text: t('common.back'), style: 'cancel' },
+      { text: t('common.delete'), style: 'destructive', onPress: () => void left.drop() },
+    ]);
+  return (
+    <Row
+      label={t('offline.otherAccounts')}
+      value={fmt.bytes(left.bytes)}
+      icon="trash"
+      onPress={confirm}
+    />
   );
 }
 

@@ -1,6 +1,13 @@
 import { MediaItem } from '@kromatv/client/media';
 import { describe, expect, it } from 'vitest';
-import { afterRemoval, claimUnowned, type DownloadAccount, isOwnedBy, withOwner } from './owners';
+import {
+  afterRemoval,
+  claimUnowned,
+  type DownloadAccount,
+  isOwnedBy,
+  leftBehind,
+  withOwner,
+} from './owners';
 import type { DownloadEntry } from './store';
 
 const ADULT: DownloadAccount = { serverUrl: 'https://attic', userId: 'u1', kids: false };
@@ -96,5 +103,25 @@ describe('withOwner', () => {
 
     expect(withOwner(mine, ADULT)).toBe(mine);
     expect(mine.owners).toHaveLength(2);
+  });
+});
+
+describe('leftBehind', () => {
+  it('lists the downloads no remembered account owns', () => {
+    const entries = [
+      entry('gone', [OTHER]),
+      entry('mine', [ADULT]),
+      entry('shared', [ADULT, OTHER]),
+    ];
+
+    const left = leftBehind(entries, [ADULT]);
+
+    expect(left.map((e) => e.itemId)).toEqual(['gone']);
+  });
+
+  it('leaves out a download made before downloads had owners', () => {
+    const left = leftBehind([entry('old')], []);
+
+    expect(left).toEqual([]);
   });
 });

@@ -3,9 +3,15 @@
 import { KitProvider } from '@kromatv/ui/kit';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { Alert, type AlertButton } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const app = vi.hoisted(() => ({ user: { id: 'u1', kids: false } }));
+const storage = vi.hoisted(() => ({
+  bytes: 2048,
+  left: { entries: new Array<unknown>(), bytes: 0, drop: vi.fn(() => Promise.resolve()) },
+  clear: vi.fn(() => Promise.resolve()),
+}));
 
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: undefined }) }));
@@ -28,7 +34,18 @@ vi.mock('#mobile/lib/build-info', () => ({
   repoLabel: () => null,
 }));
 
+vi.mock('#mobile/lib/offline/kept-art.hook', () => ({ useKeptArtBytes: () => storage.bytes }));
+vi.mock('#mobile/lib/offline/phone-art', () => ({ clearPhoneArt: storage.clear }));
+vi.mock('#mobile/lib/downloads/left-behind.hook', () => ({ useLeftBehind: () => storage.left }));
+
 const { default: Settings } = await import('./settings-screen.component');
+
+function confirmed(label: string): void {
+  const alert = vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  fireEvent.click(screen.getByText(label));
+  const buttons: AlertButton[] = alert.mock.calls[0]?.[2] ?? [];
+  buttons.find((button) => button.style === 'destructive')?.onPress?.();
+}
 
 const page = () => (
   <KitProvider config={{}}>
@@ -39,6 +56,7 @@ const page = () => (
 afterEach(() => {
   cleanup();
   app.user = { id: 'u1', kids: false };
+  storage.left = { entries: [], bytes: 0, drop: vi.fn(() => Promise.resolve()) };
 });
 
 describe('the settings screen', () => {
@@ -76,5 +94,34 @@ describe('the settings screen', () => {
     expect(before).toBe('false');
     expect(onlyMine.getAttribute('aria-checked')).toBe('true');
     expect(localStorage.getItem('kroma.downloads.onlyMyAudio')).toBe('1');
+  });
+
+  it('clears the kept images once asked twice', () => {
+    render(page());
+
+    confirmed('offline.keptImages');
+
+    expect(storage.clear).toHaveBeenCalledTimes(1);
+  });
+
+  it('deletes the downloads of accounts signed out of the phone once asked twice', () => {
+    storage.left = { entries: [{}], bytes: 4096, drop: vi.fn(() => Promise.resolve()) };
+    render(page());
+
+    confirmed('offline.otherAccounts');
+
+    expect(storage.left.drop).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers no such deletion with nothing left behind, nor to a Kids session', () => {
+    render(page());
+    const none = screen.queryByText('offline.otherAccounts');
+    cleanup();
+    storage.left = { entries: [{}], bytes: 4096, drop: vi.fn(() => Promise.resolve()) };
+    app.user = { id: 'kid', kids: true };
+    render(page());
+
+    expect(none).toBeNull();
+    expect(screen.queryByText('offline.otherAccounts')).toBeNull();
   });
 });

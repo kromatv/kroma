@@ -116,4 +116,33 @@ describe('ArtVault', () => {
     expect(listener).toHaveBeenCalledTimes(1);
     expect(vault.snapshot()).not.toBe(before);
   });
+
+  it('adds up the bytes its copies take', async () => {
+    const { disk, cache } = fakeDisk();
+    cache.set(POSTER, '/caches/sd/abc');
+    cache.set(`${POSTER}&h=1`, '/caches/sd/def');
+    const vault = new ArtVault(disk);
+
+    await drawn(vault, POSTER);
+    await drawn(vault, `${POSTER}&h=1`);
+
+    expect(vault.bytes()).toBe(80_000);
+  });
+
+  it('deletes every copy and its index when cleared, and tells its subscribers', async () => {
+    const { disk, cache, files, index } = fakeDisk();
+    cache.set(POSTER, '/caches/sd/abc');
+    const vault = new ArtVault(disk);
+    await drawn(vault, POSTER);
+    const listener = vi.fn();
+    vault.subscribe(listener);
+
+    await vault.clear();
+
+    expect(files.size).toBe(0);
+    expect(index.kept).toEqual({ entries: [] });
+    expect(vault.fileOf(POSTER)).toBeNull();
+    expect(vault.bytes()).toBe(0);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
 });

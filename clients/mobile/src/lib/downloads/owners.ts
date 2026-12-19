@@ -51,6 +51,19 @@ export function afterRemoval(
   return { next: others, orphan: entry };
 }
 
+/** The downloads every owner of which is gone from `remembered`: accounts
+ *  signed out of this phone, whose titles no screen shows any more. */
+export function leftBehind(
+  entries: DownloadEntry[],
+  remembered: readonly DownloadOwner[],
+): DownloadEntry[] {
+  return entries.filter(
+    (entry) =>
+      entry.owners !== undefined &&
+      !entry.owners.some((owner) => remembered.some((kept) => sameOwner(owner, kept))),
+  );
+}
+
 /** Downloads made before they had owners go to the first account that is not
  *  a Kids session; `null` when there is nothing to hand over. */
 export function claimUnowned(
