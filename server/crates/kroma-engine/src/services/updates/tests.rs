@@ -1,3 +1,6 @@
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
+
 use serde_json::json;
 
 use super::feed::{self, Release};
@@ -287,7 +290,11 @@ fn a_feed_with_no_release_yet_offers_nothing() {
 }
 
 fn updater() -> SharedState {
-    let state = crate::test_support::test_state_with_updater(&feeds());
+    updater_on(&feeds())
+}
+
+fn updater_on(releases: &str) -> SharedState {
+    let state = crate::test_support::test_state_with_updater(releases);
     let dir = state.config.update_dir.as_ref().unwrap();
     std::fs::create_dir_all(dir).unwrap();
     heartbeat(&state, "docker", 0);
@@ -436,6 +443,39 @@ fn automatic_installation_waits_for_playing_or_paused_sessions() {
     assert!(status(&state).operation.is_none());
     state.playback.remove("watching");
     assert!(install_automatically(&state).unwrap().is_some());
+}
+
+fn stable_feed_at(build: Arc<AtomicU64>) -> String {
+    let (base, _) = crate::test_support::serve_json(move |path| {
+        let asset = format!("kroma-999.0.0.{}-x86_64.spk", build.load(Ordering::SeqCst));
+        match path {
+            "/latest" => (
+                200,
+                json!({
+                    "tag_name": "v999.0.0",
+                    "html_url": "https://github.com/kromatv/kroma/releases/tag/v999.0.0",
+                    "assets": [{ "name": asset }],
+                }),
+            ),
+            _ => (404, json!({ "message": "Not Found" })),
+        }
+    });
+    base
+}
+
+#[test]
+fn an_automatic_install_that_finds_a_newer_build_waits_for_the_next_run() {
+    let build = Arc::new(AtomicU64::new(3_600_000));
+    let state = updater_on(&stable_feed_at(build.clone()));
+    enable_automatic(&state);
+    check(&state).unwrap();
+    build.store(3_600_002, Ordering::SeqCst);
+
+    let first = install_automatically(&state).unwrap().unwrap();
+    let second = install_automatically(&state).unwrap().unwrap();
+
+    assert!(first.operation.is_none());
+    assert_eq!(second.operation.unwrap().target.build, 3_600_002);
 }
 
 #[test]
