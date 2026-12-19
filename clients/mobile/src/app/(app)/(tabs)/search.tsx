@@ -32,7 +32,7 @@ import { discoverCard } from '#mobile/lib/discover';
 import { useT } from '#mobile/lib/i18n';
 import { useLibraryGenres } from '#mobile/lib/library-genres.hook';
 import { useBeyondLibrary } from '#mobile/lib/use-beyond-library.hook';
-import { useGutters, usePageWidth } from '#mobile/lib/layout';
+import { contentWidth, useGutters, usePageWidth } from '#mobile/lib/layout';
 import { useServerReachable } from '#mobile/lib/offline/offline';
 import { usePlay } from '#mobile/lib/play.hook';
 import { useClient } from '#mobile/lib/session';
@@ -205,14 +205,16 @@ export default function Search() {
     <Box style={[s.screen, { paddingTop: insets.top + spacing.sm }]}>
       <Box style={[s.inputBox, gutters.style]}>
         <Text style={s.pageTitle}>{t('nav.search')}</Text>
-        <Field.Root
-          label={t('search.placeholder')}
-          hideLabel
-          value={query}
-          onValueChange={setQuery}
-        >
-          <Field.Input icon="search" placeholder={t('search.placeholder')} />
-        </Field.Root>
+        <Box style={s.field}>
+          <Field.Root
+            label={t('search.placeholder')}
+            hideLabel
+            value={query}
+            onValueChange={setQuery}
+          >
+            <Field.Input icon="search" placeholder={t('search.placeholder')} />
+          </Field.Root>
+        </Box>
       </Box>
       <Results query={q} fromServer={searchBody} />
     </Box>
@@ -223,6 +225,7 @@ const sDefinition = styles({
   screen: { flex: true, bg: 'bg' },
   inputBox: { gap: spacing.sm, pb: spacing.md },
   pageTitle: { ...type.display, fontSize: textRoles.heading.size },
+  field: { maxW: contentWidth.list },
   suggestRow: { row: true, align: 'center', gap: 12, py: 6 },
   suggestRowPressed: { bg: 'surface1' },
   suggestThumb: { w: 130, h: 73 },

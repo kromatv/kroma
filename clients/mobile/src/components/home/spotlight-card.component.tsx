@@ -12,9 +12,10 @@ import { radius, spacing, type } from '#mobile/lib/theme';
 
 const SYNOPSIS_BUDGET = 160;
 
-function useSpotlightWidth() {
+function useSpotlightFrame() {
   const gutters = useGutters();
-  return Math.min(usePageWidth() - gutters.left - gutters.right, contentWidth.reading);
+  const width = Math.min(usePageWidth() - gutters.left - gutters.right, contentWidth.reading);
+  return { width, marginStart: gutters.left };
 }
 
 function SpotlightText({ entry, note }: Readonly<RowEntry>) {
@@ -47,7 +48,7 @@ export function SpotlightCard({ row }: Readonly<{ row: RowEntry }>) {
   const t = useT();
   const client = useClient();
   const router = useRouter();
-  const width = useSpotlightWidth();
+  const frame = useSpotlightFrame();
   const { entry } = row;
 
   return (
@@ -56,10 +57,10 @@ export function SpotlightCard({ row }: Readonly<{ row: RowEntry }>) {
       accessibilityRole="button"
       accessibilityLabel={entryTitle(entry)}
       accessibilityHint={t('content.seeDetails')}
-      style={({ pressed }) => [s.card, { width }, pressed && s.cardPressed]}
+      style={({ pressed }) => [s.card, frame, pressed && s.cardPressed]}
     >
       <FadeImage
-        uri={sizedImageUrl(entryBackdrop(client, entry), width)}
+        uri={sizedImageUrl(entryBackdrop(client, entry), frame.width)}
         seed={entryId(entry)}
         style={s.art}
       />
@@ -69,7 +70,7 @@ export function SpotlightCard({ row }: Readonly<{ row: RowEntry }>) {
 }
 
 const sDefinition = styles({
-  card: { self: 'center', bg: 'surface1', radius: radius.lg, overflow: 'hidden' },
+  card: { self: 'flex-start', bg: 'surface1', radius: radius.lg, overflow: 'hidden' },
   cardPressed: { opacity: 0.75 },
   art: { w: '100%', aspectRatio: 16 / 9 },
   text: { gap: spacing.xs, p: spacing.md },
