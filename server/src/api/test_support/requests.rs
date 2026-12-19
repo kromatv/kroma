@@ -97,11 +97,7 @@ pub async fn raw_from(
     (status, value)
 }
 
-async fn drive(
-    app: &Router,
-    mut req: Request<Body>,
-    headers: &[(&str, &str)],
-) -> (StatusCode, axum::http::HeaderMap, Value) {
+fn with_headers(mut req: Request<Body>, headers: &[(&str, &str)]) -> Request<Body> {
     use axum::http::{HeaderName, HeaderValue};
     for (k, v) in headers {
         req.headers_mut().insert(
@@ -109,6 +105,33 @@ async fn drive(
             HeaderValue::from_str(v).expect("header value"),
         );
     }
+    req
+}
+
+/// A `GET` like [`raw`]'s, answered with the body's bytes as they arrived,
+/// compressed or not.
+pub async fn fetch(
+    app: &Router,
+    uri: &str,
+    token: Option<&str>,
+    headers: &[(&str, &str)],
+) -> (StatusCode, axum::http::HeaderMap, axum::body::Bytes) {
+    let req = with_headers(build_request("GET", uri, token, None), headers);
+    let resp = app.clone().oneshot(req).await.expect("router response");
+    let status = resp.status();
+    let out_headers = resp.headers().clone();
+    let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+        .await
+        .expect("read body");
+    (status, out_headers, bytes)
+}
+
+async fn drive(
+    app: &Router,
+    req: Request<Body>,
+    headers: &[(&str, &str)],
+) -> (StatusCode, axum::http::HeaderMap, Value) {
+    let req = with_headers(req, headers);
     let resp = app.clone().oneshot(req).await.expect("router response");
     let status = resp.status();
     let out_headers = resp.headers().clone();

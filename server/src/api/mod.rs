@@ -55,6 +55,7 @@ mod requests;
 mod router;
 pub mod seam;
 mod search;
+mod sent;
 mod server_status;
 mod spa;
 mod sso;
@@ -184,6 +185,8 @@ mod it_home;
 mod it_home_rows;
 #[cfg(test)]
 mod it_movie_cards;
+#[cfg(test)]
+mod it_movie_list_encoding;
 #[cfg(test)]
 mod it_member_reach;
 #[cfg(test)]

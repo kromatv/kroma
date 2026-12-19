@@ -47,6 +47,7 @@ pub mod scan;
 pub mod screens;
 pub mod search;
 pub mod sections;
+pub mod sent_json;
 pub mod settings;
 pub(crate) mod settle;
 pub mod setup;

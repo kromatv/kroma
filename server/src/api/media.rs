@@ -5,23 +5,24 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
-use axum::http::{StatusCode, header};
+use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::Deserialize;
 
 use crate::api::error::json_error;
 use crate::api::util::query;
-use crate::api::visibility::{self, AuthViewer, Title, Viewer};
-use crate::api::etag;
+use crate::api::visibility::{self, AuthViewer, Title};
+use crate::api::{etag, sent};
 use crate::db;
 use crate::i18n::ContentLocale;
 use crate::model::{MediaCard, MediaItem, Show, ShowCard, ShowLanguages};
-use crate::services::listings::MovieCards;
 use crate::services::settings;
 use crate::state::SharedState;
 use axum::routing::get;
 use axum::Router;
+
+mod cards;
 
 /// Unauthenticated: `/splash` is the deliberate exception to "no catalogue data
 /// before a session": a fixed-size random sample of covers for the sign-in
@@ -41,6 +42,7 @@ pub fn routes() -> Router<SharedState> {
         .route("/shows/{id}", get(get_show))
         .route("/items/{id}", get(get_item))
         .route_layer(axum::middleware::from_fn(etag::revalidate))
+        .route_layer(axum::middleware::from_fn(sent::encode))
 }
 
 #[derive(Debug, Deserialize)]
@@ -116,12 +118,9 @@ pub async fn list_movies(
 ) -> Result<Response, Response> {
     let library = q.library;
     if matches!(q.view, Some(ListView::Card)) {
+        let view = cards::CardView { locale, library };
         let shared = state.clone();
-        let held = query(&state.db, move |pool| {
-            shared.listings.movie_cards(&pool, locale)
-        })
-        .await?;
-        return Ok(cards_for(&viewer, &held, library.as_deref()));
+        return query(&state.db, move |pool| view.answer(&shared, &pool, &viewer)).await;
     }
     let mut items = query(&state.db, move |pool| {
         let mut items = db::list_movies(&pool, library.as_deref())?;
@@ -131,18 +130,6 @@ pub async fn list_movies(
     .await?;
     visibility::keep_items(&state, &viewer, &mut items).await?;
     Ok(Json(items).into_response())
-}
-
-fn cards_for(viewer: &Viewer, held: &MovieCards, library: Option<&str>) -> Response {
-    if library.is_none() && viewer.takes_shared_lists() {
-        let json = [(header::CONTENT_TYPE, "application/json")];
-        return (json, held.json.clone()).into_response();
-    }
-    let listed = held
-        .cards
-        .iter()
-        .filter(|card| library.is_none_or(|wanted| card.library == wanted));
-    Json(visibility::kept_cards(viewer, listed)).into_response()
 }
 
 /// `items` as JSON, each cut down to a [`MediaCard`] when the caller asked for
