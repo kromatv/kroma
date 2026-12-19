@@ -22,7 +22,8 @@ pub use link::fetch_link;
 pub use localize::{localize, localize_title_art};
 pub use rendition::{card_base_png, card_logo_png, jpeg_rendition};
 pub use sized::{
-    forget_sized_rendition, make_sized_rendition_behind, sized_rendition, SizedRendition,
+    forget_sized_rendition, held_sized_rendition, hold_cut_renditions,
+    make_sized_rendition_behind, sized_rendition, SizedRendition,
 };
 pub use upload::store_upload;
 

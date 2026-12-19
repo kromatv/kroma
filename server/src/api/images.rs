@@ -65,6 +65,9 @@ pub async fn image(
     if !is_cache_name(&name) {
         return json_error(StatusCode::BAD_REQUEST, "invalid image name");
     }
+    if let Some(resp) = on_hand_response(&state, &name, &q).await {
+        return resp;
+    }
 
     // Every rendition is cut from the master it is named after, so a cleared
     // master is what gets put back before any of them is tried.
@@ -111,6 +114,31 @@ async fn read_image(path: &std::path::Path) -> std::io::Result<Vec<u8>> {
     tokio::fs::read(path).await
 }
 
+async fn on_hand_response(state: &SharedState, name: &str, q: &ImageQuery) -> Option<Response> {
+    let (path, content_type) = on_hand(&state.config.data_dir, name, q)?;
+    let bytes = read_image(&path).await.ok()?;
+    Some(image_response(bytes, content_type))
+}
+
+fn on_hand(
+    data_dir: &std::path::Path,
+    name: &str,
+    q: &ImageQuery,
+) -> Option<(std::path::PathBuf, &'static str)> {
+    let master = crate::infra::image::images_dir(data_dir).join(name);
+    let Some(width) = sized_width(name, q) else {
+        return (master_name(name) == name).then(|| (master, content_type_for(name)));
+    };
+    match crate::infra::image::held_sized_rendition(data_dir, name, width)? {
+        SizedRendition::Made(path, content_type) => Some((path, content_type)),
+        held => (held == SizedRendition::Master).then(|| (master, content_type_for(name))),
+    }
+}
+
+fn sized_width(name: &str, q: &ImageQuery) -> Option<u32> {
+    q.w.filter(|_| name.ends_with(".webp")).map(bucket_for)
+}
+
 fn master_name(name: &str) -> &str {
     name.strip_suffix(".jpg")
         .filter(|s| s.ends_with(".webp"))
@@ -122,8 +150,7 @@ async fn sized_rendition_response(
     name: &str,
     q: &ImageQuery,
 ) -> Option<Response> {
-    let w = q.w.filter(|_| name.ends_with(".webp"))?;
-    let width = bucket_for(w);
+    let width = sized_width(name, q)?;
     let data_dir = state.config.data_dir.clone();
     let sized_name = name.to_string();
     let on_hand = blocking(move || {
