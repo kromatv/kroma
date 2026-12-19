@@ -66,7 +66,7 @@ function playing(title: string): CastNowPlaying {
   return CastNowPlaying.parse({ item, positionMs: 0, durationMs: 600_000, state: 'playing' });
 }
 
-function list(receivers: CastReceiver[]) {
+function list(receivers: CastReceiver[], more?: ReactNode) {
   hold.cast = {
     receivers,
     waking: null,
@@ -80,7 +80,7 @@ function list(receivers: CastReceiver[]) {
     send: vi.fn(async () => null),
     error: null,
   };
-  render(<CastDeviceList onPick={vi.fn()} />);
+  render(<CastDeviceList onPick={vi.fn()} more={more} />);
 }
 
 afterEach(cleanup);
@@ -103,5 +103,19 @@ describe('the cast device list', () => {
     list([receiver({ id: 'tv-salon-01', name: 'Salon', platform: 'Tizen', username: 'alice' })]);
 
     expect(screen.getByText('alice · cast.idle')).toBeTruthy();
+  });
+
+  it('lists a row of the caller after the televisions and keeps looking for more', () => {
+    list([], <p>AirPlay</p>);
+
+    expect(screen.getByText('AirPlay')).toBeTruthy();
+    expect(screen.getByText('cast.searching')).toBeTruthy();
+    expect(screen.queryByText('cast.noDevices')).toBeNull();
+  });
+
+  it('says no television is there when the roster is empty and nothing else is listed', () => {
+    list([]);
+
+    expect(screen.getByText('cast.noDevices')).toBeTruthy();
   });
 });

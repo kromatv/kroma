@@ -12,6 +12,7 @@ import {
 import { Box, Button, backdropBlur, classes, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { useCallback, useMemo, useState } from 'react';
 import { airPlayElsewhere } from '#web/features/playback/airplay-elsewhere';
+import { castOffer } from '#web/features/playback/cast/cast-offer';
 import { useAirPlay } from '#web/features/playback/use-airplay.hook';
 import { usePlaybackSession } from '#web/features/playback/use-playback-session.hook';
 import { useResumeProgress } from '#web/features/playback/use-resume-progress.hook';
@@ -59,13 +60,12 @@ export function Player({
   const chapters = useChapters(webRuntime.client, item.id);
   const surfaceKey = `${pb.anchor}:${pb.audioIndex}`;
   const airplay = useAirPlay(videoRef, { key: surfaceKey, native: pb.nativeSource });
-  const flags = useMemo(
-    () => ({ ...WEB_FLAGS, cast: cast.available, airplay: airplay.available }),
-    [cast.available, airplay.available],
-  );
+  const offer = castOffer(cast, airplay);
+  const flags = useMemo(() => ({ ...WEB_FLAGS, cast: offer.cast }), [offer.cast]);
   const castHere = useCastFromPlayer(item.id, {
     positionMs: () => Math.round(pb.getPosition() * 1000),
     onClose,
+    airPlay: offer.airPlay,
   });
   const art =
     webRuntime.client.media.artwork.backdropFor(item) ??
@@ -136,7 +136,6 @@ export function Player({
       controller={controller}
       flags={flags}
       title={item.title}
-      onAirPlay={airplay.show}
       onCast={castHere}
       onClose={onClose}
     >

@@ -149,9 +149,19 @@ export function ControlsFrame({
 export function RowShortcut({
   icon,
   label,
+  active,
   onPress,
-}: Readonly<{ icon: IconName; label: string; onPress(): void }>) {
-  return <IconButton diameter={40} icon={icon} glyph={20} onPress={onPress} label={label} />;
+}: Readonly<{ icon: IconName; label: string; active?: boolean; onPress(): void }>) {
+  return (
+    <IconButton
+      diameter={40}
+      icon={icon}
+      glyph={20}
+      active={active}
+      onPress={onPress}
+      label={label}
+    />
+  );
 }
 
 const sDefinition = styles({

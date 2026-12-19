@@ -6,7 +6,6 @@ import type { Engine } from '#mobile/player/engine';
 import type { SheetView } from '#mobile/player/track-sheet.component';
 import { usePlayerChapters } from '#mobile/player/use-player-chapters.hook';
 import type { StoryboardTile } from '#mobile/player/use-storyboard.hook';
-import { AirPlayButton } from './airplay-button.component';
 import { ControlsFrame, RowShortcut } from './controls-frame.component';
 
 export function ControlsLayer({
@@ -22,6 +21,7 @@ export function ControlsLayer({
   onPlayNext,
   onPip,
   onCast,
+  casting,
   onFullscreen,
   onBarLayout,
 }: Readonly<{
@@ -37,6 +37,7 @@ export function ControlsLayer({
   onPlayNext?(): void;
   onPip?(): void;
   onCast?(): void;
+  casting?: boolean;
   onFullscreen?(): void;
   onBarLayout(height: number): void;
 }>) {
@@ -95,11 +96,11 @@ export function ControlsLayer({
               onPress={onPlayNext}
             />
           ) : null}
-          <AirPlayButton diameter={40} variant="glass" />
           {onCast ? (
             <RowShortcut
               icon="cast"
               label={t('cast.moveToTv')}
+              active={casting}
               onPress={() => {
                 onCast();
                 poke();

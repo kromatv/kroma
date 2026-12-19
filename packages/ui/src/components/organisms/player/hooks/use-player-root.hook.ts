@@ -34,7 +34,6 @@ interface UsePlayerRootArgs {
   flags: PlayerFlags;
   active?: boolean;
   onCast?: () => void;
-  onAirPlay?: () => void;
   onClose: (details: PlayerCloseDetails) => void;
   children?: ReactNode;
 }
@@ -60,7 +59,6 @@ function usePlayerRoot({
   flags,
   active,
   onCast,
-  onAirPlay,
   onClose,
   children,
 }: Readonly<UsePlayerRootArgs>) {
@@ -144,7 +142,6 @@ function usePlayerRoot({
       togglePip: c.togglePip,
       toggleFullscreen: c.toggleFullscreen,
       onCast,
-      onAirPlay,
       onExit: close,
     },
     metrics.controls,

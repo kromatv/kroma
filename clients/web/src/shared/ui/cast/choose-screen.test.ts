@@ -36,4 +36,23 @@ describe('the screen a cast press plays on', () => {
 
     expect(picker).toHaveBeenCalledOnce();
   });
+
+  it('opens AirPlay at once when it is the only choice, inside the press', async () => {
+    const show = vi.fn();
+
+    const picked = chooseScreen([], { active: false, show });
+
+    expect(show).toHaveBeenCalledOnce();
+    expect(await picked).toBeUndefined();
+    expect(picker).not.toHaveBeenCalled();
+  });
+
+  it('lists AirPlay beside a lone Google Cast device rather than picking either', async () => {
+    const airPlay = { active: false, show: vi.fn() };
+
+    await chooseScreen([googleCast], airPlay);
+
+    expect(picker).toHaveBeenCalledWith({ airPlay });
+    expect(airPlay.show).not.toHaveBeenCalled();
+  });
 });

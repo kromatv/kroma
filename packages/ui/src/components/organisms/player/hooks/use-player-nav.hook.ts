@@ -28,10 +28,9 @@ export interface PlayerNavActions {
   toggleMute: () => void;
   togglePip: () => void;
   toggleFullscreen: () => void;
-  /** Hand this film to a TV. Only reachable when `flags.cast` is on, which the
-   *  host sets while a receiver is live. */
+  /** Hand this film to another screen. Only reachable when `flags.cast` is on,
+   *  which the host sets while one is in reach. */
   onCast?: () => void;
-  onAirPlay?: () => void;
   /** Leave the player, told why: OK on the back button, Back at the top level,
    *  or the Stop media key. */
   onExit: (reason: PlayerCloseReason) => void;

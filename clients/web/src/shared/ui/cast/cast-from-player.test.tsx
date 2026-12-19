@@ -84,6 +84,21 @@ describe('the player cast press', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it('offers AirPlay from the player among the screens it asks about', async () => {
+    choose.mockResolvedValue(undefined);
+    const session = castSession({});
+    hold.cast = session;
+    const airPlay = { active: true, show: vi.fn() };
+    const { result } = renderHook(
+      () => useCastFromPlayer(ITEM, { positionMs: () => 0, onClose: vi.fn(), airPlay }),
+      { wrapper },
+    );
+
+    await result.current();
+
+    expect(choose).toHaveBeenCalledWith(session.receivers, airPlay);
+  });
+
   it('plays nowhere when no screen was picked', async () => {
     choose.mockResolvedValue(undefined);
     const { run, playOn } = press(null);

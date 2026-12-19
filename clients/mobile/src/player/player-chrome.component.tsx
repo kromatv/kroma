@@ -139,6 +139,7 @@ export function PlayerChrome({
               onPlayNext={onPlayNext}
               onPip={onPip}
               onCast={onCast}
+              casting={external}
               onFullscreen={onFullscreen}
               onBarLayout={onBarLayout}
             />

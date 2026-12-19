@@ -3,22 +3,54 @@
 // fullScreenModal and @gorhom's sheet renders behind it.
 
 import type { DeviceId } from '@kromatv/client';
+import type { MediaItem } from '@kromatv/client/media';
+import { useCast } from '@kromatv/ui';
+import type { ReactNode } from 'react';
+import {
+  AirPlayPickerRow,
+  HAS_AIRPLAY,
+} from '#mobile/components/cast/airplay-picker-row.component';
 import { CastDeviceList } from '#mobile/components/cast/cast-device-list.component';
 import { PlayerPanel } from '#mobile/player/player-panel.component';
 
-export function CastPanel({
-  visible,
-  onClose,
-  onPick,
-}: Readonly<{
+interface CastPanelProps {
   visible: boolean;
   onClose(): void;
-  onPick(receiverId: DeviceId | null): void;
-}>) {
+  item: MediaItem;
+  positionMs(): number;
+  /** Whether an AirPlay screen has the picture now. */
+  airPlay: boolean;
+  onHanded(): void;
+}
+
+/** Every screen the player can hand `item` to, AirPlay among them: a
+ *  television takes it from `positionMs`, and `onHanded` runs once it has. */
+export function CastPanel(props: Readonly<CastPanelProps>) {
+  const { visible, onClose, item, positionMs, onHanded } = props;
+  const cast = useCast();
+  const pick = async (id: DeviceId | null) => {
+    onClose();
+    if (id && !(await cast.playOn(id, item.id, positionMs()))) {
+      onHanded();
+    }
+  };
   return (
     <PlayerPanel visible={visible} onClose={onClose}>
       {/* Never "this device": the player IS this device. */}
-      <CastDeviceList onPick={onPick} offerLocal={false} />
+      <CastDeviceList onPick={(id) => void pick(id)} offerLocal={false} more={airPlayRow(props)} />
     </PlayerPanel>
+  );
+}
+
+function airPlayRow({ item, airPlay, onClose }: Readonly<CastPanelProps>): ReactNode {
+  if (!HAS_AIRPLAY) {
+    return undefined;
+  }
+  return (
+    <AirPlayPickerRow
+      active={airPlay}
+      playing={item.metadata?.title ?? item.title}
+      onDone={onClose}
+    />
   );
 }

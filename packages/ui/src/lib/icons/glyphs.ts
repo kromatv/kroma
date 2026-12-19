@@ -6,7 +6,8 @@
 // ./glyph-source, which a TV shell swaps for a scanned subset.
 import type * as Tabler from '@tabler/icons-react-native';
 import type { ComponentType } from 'react';
-import { FALLBACK, EXPORTS as RAW } from './glyph-source';
+import { EXPORTS, FALLBACK } from './glyph-source';
+import { KIT_GLYPHS } from './kit-glyphs';
 
 type Digit = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
 
@@ -37,7 +38,9 @@ type Kebab<
   ? Kebab<Rest, C, `${Acc}${NeedsDash<Prev, C> extends true ? '-' : ''}${Lowercase<C>}`>
   : Acc;
 
-type IconExport = Extract<keyof typeof Tabler, `Icon${string}`>;
+type IconExportOf<Library, Own> = Extract<keyof Library | keyof Own, `Icon${string}`>;
+
+type IconExport = IconExportOf<typeof Tabler, typeof KIT_GLYPHS>;
 
 // The outline weight is the third prop the kit passes, but the two Tabler
 // packages disagree on its name, so it rides in through `STROKE_PROP` instead.
@@ -101,6 +104,7 @@ function createGlyphSet(exports: GlyphExports) {
     iconNames: (): readonly IconName[] => names,
   });
 }
+const RAW: GlyphExports = { ...EXPORTS, ...KIT_GLYPHS };
 const BUILTIN_GLYPHS = createGlyphSet(RAW);
 const { glyphFor, hasGlyph, iconNames } = BUILTIN_GLYPHS;
 

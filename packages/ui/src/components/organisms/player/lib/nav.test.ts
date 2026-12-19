@@ -47,15 +47,11 @@ describe('controlOrder', () => {
     expect(row).toContain('settings');
   });
 
-  it('offers AirPlay on neither shell until the shell turns it on', () => {
-    expect(controlOrder(WEB_FLAGS, false)).not.toContain('airplay');
-    expect(controlOrder(TV_FLAGS, false)).not.toContain('airplay');
-  });
+  it('puts the one cast control right after settings, before the window controls', () => {
+    const row = controlOrder({ ...WEB_FLAGS, cast: true }, false);
 
-  it('puts AirPlay right after cast, before the window controls', () => {
-    const row = controlOrder({ ...WEB_FLAGS, cast: true, airplay: true }, false);
-
-    expect(row.slice(-4)).toEqual(['cast', 'airplay', 'pip', 'fullscreen']);
+    expect(row.slice(-4)).toEqual(['settings', 'cast', 'pip', 'fullscreen']);
+    expect(controlOrder(TV_FLAGS, false)).not.toContain('cast');
   });
 
   it('honors individual flags independently', () => {
