@@ -13,7 +13,7 @@ use kroma_scene::Verdict;
 use crate::auto::{AutoSummary, Grab, MAX_TARGETS, Pass, grab_candidate, target_label};
 use crate::rules::files::judge_title_files;
 use crate::rules::store;
-use crate::search::best::{Aim, best_release};
+use crate::search::best::{Aim, best_release, in_flight, overlaps};
 use crate::search::judge::Judge;
 
 mod targets;
@@ -85,6 +85,14 @@ fn upgrades(verdict: Verdict) -> bool {
     matches!(verdict, Verdict::Upgrade(_) | Verdict::Beside(_))
 }
 
+fn available(ledger: &[WantedRow]) -> Vec<WantedRow> {
+    ledger
+        .iter()
+        .filter(|w| w.status == "available")
+        .cloned()
+        .collect()
+}
+
 // `None` when nothing the title holds is below its profile, so there was
 // nothing to search; `Some(grabbed)` once it was searched.
 fn upgrade_title<S: HostStorage>(
@@ -95,10 +103,8 @@ fn upgrade_title<S: HostStorage>(
     let state = pass.state;
     let (kind, tmdb_id) = (title.kind, title.tmdb_id);
     let conn = state.db().get()?;
-    let rows: Vec<WantedRow> = db::wanted_for_title(&conn, kind, tmdb_id)?
-        .into_iter()
-        .filter(|w| w.status == "available")
-        .collect();
+    let ledger = db::wanted_for_title(&conn, kind, tmdb_id)?;
+    let rows = available(&ledger);
     let request_id = db::find_open_request(&conn, kind, tmdb_id)?.map(|r| r.id);
     drop(conn);
     let profile = pass.book.profile_for(state, kind, tmdb_id)?;
@@ -114,8 +120,9 @@ fn upgrade_title<S: HostStorage>(
         return Ok(None);
     }
     let blocked = crate::rules::blocklist::for_title(state.store(), kind, tmdb_id)?;
-    let mut grabbed = false;
-    for (st, covered) in targets.iter().take(MAX_TARGETS_PER_TITLE) {
+    let mut covered = in_flight(&ledger);
+    let before = covered.len();
+    for (st, _) in targets.iter().take(MAX_TARGETS_PER_TITLE) {
         if summary.targets >= MAX_TARGETS {
             break;
         }
@@ -127,7 +134,7 @@ fn upgrade_title<S: HostStorage>(
             tmdb_id,
             files: &files,
             blocked: &blocked,
-            accept: upgrades,
+            accept: &|verdict, view| upgrades(verdict) && !overlaps(&ledger, &covered, view),
             held: pass.held,
         };
         let Some(candidate) = best_release(state, pass.indexers, &aim, &mut summary.errors).best
@@ -143,17 +150,17 @@ fn upgrade_title<S: HostStorage>(
         let grab = Grab {
             title: Some((title.title.clone(), title.year)),
             request_id: request_id.clone(),
-            rows: covered.clone(),
+            rows: crate::search::wanted_ids_for(&rows, &candidate.view),
         };
         match grab_candidate(state, &candidate, &grab) {
             Ok(()) => {
                 summary.upgrades += 1;
-                grabbed = true;
+                covered.extend(grab.rows);
             }
             Err(e) => summary.errors.push(format!("upgrade grab failed: {e:#}")),
         }
     }
-    Ok(Some(grabbed))
+    Ok(Some(covered.len() > before))
 }
 
 #[cfg(test)]
@@ -310,6 +317,25 @@ mod tests {
         assert_eq!(summary.upgrades, 0);
         assert_eq!(summary.errors.len(), 1);
         assert!(summary.errors[0].starts_with("upgrade grab failed"), "{:?}", summary.errors);
+    }
+
+    #[tokio::test]
+    async fn an_upgrade_does_not_grab_a_pack_already_downloading() {
+        let fakes = Fakes::new().offering(&["Show.S01E17-E20.1080p.BluRay.x264-GRP"]);
+        let host = host(&fakes).await;
+        let show = monitored(RequestKind::Show, 1, "Show", None);
+        monitor(&host, &show);
+        let rows = [
+            wanted_row("a", &show, Some(1), Some(17), "grabbed"),
+            wanted_row("b", &show, Some(1), Some(18), "available"),
+        ];
+        want(&host, &rows);
+        hold_file(&host, &show, Some(1), Some(18), "Show.S01E18.720p.WEB-DL.mkv");
+
+        let summary = pass(host, Sweep::scheduled(), false).await;
+
+        assert_eq!(summary.upgrades, 0);
+        assert!(fakes.grabbed_rows().is_empty());
     }
 
     #[tokio::test]

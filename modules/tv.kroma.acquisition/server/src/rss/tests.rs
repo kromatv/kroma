@@ -443,6 +443,28 @@ async fn a_closed_kill_switch_reads_nothing() {
 }
 
 #[tokio::test]
+async fn a_weekly_pack_prevents_separate_grabs_of_its_episodes() {
+    let fakes = Fakes::new().offering(&[
+        "The Court.S01E18.720p.WEB-DL.x264-GRP",
+        "The Court.S01E19.720p.WEB-DL.x264-GRP",
+        "The Court.S01E20.720p.WEB-DL.x264-GRP",
+        "The Court (2026) S01 EP (17-20) TRUE WEB-DL - 720p - AVC",
+    ]);
+    let host = host(&fakes).await;
+    let show = monitored(RequestKind::Show, 7, "The Court", None);
+    monitor(&host, &show);
+    let rows = [17, 18, 19, 20].map(|ep| {
+        wanted_row(&ep.to_string(), &show, Some(1), Some(ep), "wanted")
+    });
+    want(&host, &rows);
+
+    let (summary, lines) = rss(host).await;
+
+    assert_eq!(summary.grabbed, 1, "{lines:?}");
+    assert_eq!(fakes.grabbed_rows(), [["17", "18", "19", "20"]]);
+}
+
+#[tokio::test]
 async fn a_season_pack_is_grabbed_for_every_row_of_its_season() {
     let fakes = Fakes::new().offering(&["Show.S01.1080p.BluRay.x264-GRP"]);
     let host = host(&fakes).await;
