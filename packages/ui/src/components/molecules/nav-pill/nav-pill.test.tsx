@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { KitProvider } from '#ui/configure';
+import { color } from '#ui/core';
 import { declared, layout } from '#ui/testing';
 import { NavPill, type NavPillRootProps } from './nav-pill.component';
 
@@ -131,6 +132,17 @@ describe('NavPill items', () => {
     expect(screen.getByText('glyph')).toBeTruthy();
     expect(icon).toHaveBeenCalled();
     expect(typeof icon.mock.calls[0]?.[0]).toBe('string');
+  });
+
+  it('inks an unlit phone item in the full text colour so it reads over glass', () => {
+    const icon = vi.fn((_ink: string) => <span>glyph</span>);
+    render(
+      <NavPill.Root size="sm" labels="none">
+        <NavPill.Item icon="home" label="Home" active onPress={vi.fn()} />
+        <NavPill.Item icon={icon} label="Search" onPress={vi.fn()} />
+      </NavPill.Root>,
+    );
+    expect(icon.mock.calls[0]?.[0]).toBe(color('text'));
   });
 
   it('renders a backdrop part behind the items, whatever order it was written in', () => {
