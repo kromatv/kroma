@@ -1,6 +1,9 @@
 {
   "player.activityArtwork": "Bilder: {done} von {total}",
   "player.activityScanning": "Bibliothek wird gescannt…",
+  "player.airplay": "AirPlay",
+  "player.airplayHint": "Pausiere, spule oder wechsle die Spur hier auf diesem Bildschirm.",
+  "player.airplayTitle": "Wiedergabe über AirPlay",
   "player.audioAdjusted": "Audio ({codec}) in AAC Stereo umgewandelt",
   "player.audioFilterBoost": "Verstärkung",
   "player.audioFilterHint": "Standard gleicht Lautstärkeschwankungen aus. Der Nachtmodus dämpft laute Spitzen stark, für spätes Schauen oder Kopfhörer. Die Verstärkung hebt den Pegel über das Maximum, für eine Spur, die einfach zu leise ist.",

@@ -23,15 +23,16 @@ export const story = defineStory({
     actions: false,
     stopped: false,
     cue: false,
+    elsewhere: false,
   },
   controls: { format: Object.keys(ASPECTS) },
-  render: ({ playing, format, warn, tv, intro, actions, stopped, cue }) => (
+  render: ({ playing, format, warn, tv, intro, actions, stopped, cue, elsewhere }) => (
     <LiveAppearance>
       {(appearance, onAppearanceChange) => (
         <Box flex bg="#000000" overflow="hidden">
           <Player.Root
             controller={fakeController({ playing, aspect: ASPECTS[String(format)], ...(cue ? CUE_ON : {}) })}
-            flags={tv ? TV : WEB}
+            flags={tv ? TV : { ...WEB, airplay: Boolean(elsewhere) }}
             title="Blade Runner 2049"
             onClose={() => {}}
           >
@@ -53,6 +54,18 @@ export const story = defineStory({
               <Player.Actions>
                 <IconButton icon="device-tv" label="Play on TV" variant="ghost" diameter={42} />
               </Player.Actions>
+            ) : null}
+            {elsewhere ? (
+              <Player.Elsewhere>
+                <Box fill center gap={12} bg="black/80">
+                  <Text variant="headingTv" textAlign="center" color="white">
+                    Playing on AirPlay
+                  </Text>
+                  <Text variant="bodyTv" textAlign="center" color="text/72">
+                    Pause, seek or change tracks from this screen.
+                  </Text>
+                </Box>
+              </Player.Elsewhere>
             ) : null}
             {stopped ? (
               <Player.Panel>
@@ -81,7 +94,7 @@ export const story = defineStory({
 
 The whole chrome, assembled. `Player.Root` owns no playback of its own: it is handed a **`PlayerController`** and a `<Player.Media>`, and everything it draws (the top bar, the chapter bar, the transport, the panels, the up-next sheet) reads from that one object. That is what lets the same component draw over four different decoders (an in-page `<video>` on the web; AVPlay, mpv or ExoPlayer rendering to a native plane *behind* a transparent page on the televisions). `flags` is the other half: a TV has no volume slider, no PiP and no fullscreen, so those controls are absent rather than disabled.
 
-The chrome is composed, not configured. A part is a direct child, and there are two kinds. A **face** draws its children where the Root puts them: `Media`, `Title`, `Subtitle`, `Warning`, `Actions`, `Panel`. A **setting** draws nothing and carries what a region of the Root's own furniture needs: `Transport`, `UpNext`, `Credits`, `PostPlay`, `SkipIntro`, `Subtitles`, `Report`. Write a setting and that region appears; leave it out and it does not. The transport row is the Root's rather than a slot a caller fills, because a row anyone could rearrange would break D-pad traversal.
+The chrome is composed, not configured. A part is a direct child, and there are two kinds. A **face** draws its children where the Root puts them: `Media`, `Title`, `Subtitle`, `Warning`, `Actions`, `Panel`, `Elsewhere`. A **setting** draws nothing and carries what a region of the Root's own furniture needs: `Transport`, `UpNext`, `Credits`, `PostPlay`, `SkipIntro`, `Subtitles`, `Report`. Write a setting and that region appears; leave it out and it does not. The transport row is the Root's rather than a slot a caller fills, because a row anyone could rearrange would break D-pad traversal.
 
 `title` stays on the Root and draws nothing: it names what is playing for assistive tech and for the end card, and `<Player.Title>` is what puts it on screen.
 
@@ -124,6 +137,10 @@ The chrome is composed, not configured. A part is a direct child, and there are 
 
 <Scene name="Host actions" args={{ actions: true, warn: 'Transcoding: this device cannot direct-play HEVC' }}>
   A `<Player.Actions>` child lands at the end of the top bar, after the warning pill: the web's "play on TV". A television passes none: it is the screen a film is cast TO.
+</Scene>
+
+<Scene name="Playing elsewhere" args={{ elsewhere: true, playing: true }}>
+  A `<Player.Elsewhere>` covers the picture while it plays on another screen, such as an AirPlay one: the page draws no subtitle and no glow, and every control still works, the AirPlay one included (`flags.airplay`).
 </Scene>
 
 <Scene name="Stopped" args={{ stopped: true }}>

@@ -40,13 +40,16 @@ export interface PlayerRootProps {
    *  to the screen in front. */
   active?: boolean;
   onCast?: () => void;
+  /** Called inside the press itself, because Safari opens its picker only from
+   *  the viewer's gesture. Offered while `flags.airplay` is on. */
+  onAirPlay?: () => void;
   onClose: (details: PlayerCloseDetails) => void;
   ref?: React.Ref<View>;
   /** The parts. A `<Player.Media>`, then any of the faces (`Title`, `Subtitle`,
-   *  `Warning`, `Actions`, `Panel`) and the settings (`Transport`, `UpNext`,
-   *  `Credits`, `PostPlay`, `SkipIntro`, `Resume`, `Subtitles`, `Report`). Only
-   *  a DIRECT child takes its slot; anything else is drawn over the chrome, in
-   *  the order it was written. */
+   *  `Warning`, `Actions`, `Panel`, `Elsewhere`) and the settings (`Transport`,
+   *  `UpNext`, `Credits`, `PostPlay`, `SkipIntro`, `Resume`, `Subtitles`,
+   *  `Report`). Only a DIRECT child takes its slot; anything else is drawn over
+   *  the chrome, in the order it was written. */
   children?: ReactNode;
 }
 
@@ -65,6 +68,7 @@ function Root({
   title,
   active = true,
   onCast,
+  onAirPlay,
   onClose,
   ref,
   children,
@@ -118,7 +122,15 @@ function Root({
     playUpNextItem,
     seekNudge,
     volumeNudge,
-  } = usePlayerRoot({ controller, flags, active, onCast, onClose, children });
+  } = usePlayerRoot({
+    controller,
+    flags,
+    active,
+    onCast,
+    onAirPlay,
+    onClose,
+    children,
+  });
 
   const scoped = useInsideFocusScope();
   const player = (
@@ -144,6 +156,7 @@ function Root({
             appearance={appearance}
             clearance={cueClearance}
             locked={locked}
+            elsewhere={slots.elsewhere}
             onPress={input.onStagePress}
             onLongPress={input.onStageLongPress}
           >

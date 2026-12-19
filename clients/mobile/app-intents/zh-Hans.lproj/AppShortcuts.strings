@@ -1,0 +1,6 @@
+"Find a title in ${applicationName}" = "在${applicationName}中查找节目";
+"Open ${target} in ${applicationName}" = "在${applicationName}中打开${target}";
+"Play ${target} on ${applicationName}" = "在${applicationName}上播放${target}";
+"Play something on ${applicationName}" = "在${applicationName}上播放点什么";
+"Show ${target} in ${applicationName}" = "在${applicationName}中显示${target}";
+"Watch ${target} on ${applicationName}" = "在${applicationName}上看${target}";

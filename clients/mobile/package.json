@@ -24,6 +24,7 @@
     "bundle:check": "bun ../expo-build/bundle-check.ts ."
   },
   "dependencies": {
+    "@expo/ui": "58.0.30",
     "@gorhom/bottom-sheet": "^5.2.14",
     "@kesha-antonov/react-native-background-downloader": "^4.6.4",
     "@kromatv/admin": "workspace:*",
@@ -44,6 +45,7 @@
     "@shopify/flash-list": "^2.3.3",
     "@tanstack/react-query": "^5.108.7",
     "expo": "~58.0.16",
+    "expo-app-intents": "0.5.19",
     "expo-blur": "~58.0.5",
     "expo-camera": "~58.0.11",
     "expo-constants": "~58.0.12",
@@ -88,5 +90,14 @@
     "@types/react": "^19.3.0",
     "typescript": "~7.0.2",
     "@babel/core": "^7.29.7"
+  },
+  "expo": {
+    "autolinking": {
+      "android": {
+        "exclude": [
+          "@expo/ui"
+        ]
+      }
+    }
   }
 }

@@ -1,0 +1,6 @@
+"Find a title in ${applicationName}" = "Tìm tựa phim trong ${applicationName}";
+"Open ${target} in ${applicationName}" = "Mở ${target} trong ${applicationName}";
+"Play ${target} on ${applicationName}" = "Phát ${target} trên ${applicationName}";
+"Play something on ${applicationName}" = "Phát gì đó trên ${applicationName}";
+"Show ${target} in ${applicationName}" = "Hiển thị ${target} trong ${applicationName}";
+"Watch ${target} on ${applicationName}" = "Xem ${target} trên ${applicationName}";

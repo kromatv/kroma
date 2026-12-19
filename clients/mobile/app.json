@@ -103,6 +103,7 @@
         }
       ],
       "@kromatv/media3-ffmpeg",
+      "expo-app-intents",
       [
         "@kromatv/widgets/plugin",
         {
@@ -123,7 +124,10 @@
     ],
     "experiments": {
       "typedRoutes": true,
-      "reactCompiler": true
+      "reactCompiler": true,
+      "inlineModules": {
+        "watchedDirectories": ["app-intents"]
+      }
     }
   }
 }

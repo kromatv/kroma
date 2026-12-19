@@ -80,6 +80,7 @@ describe('<Player> as a compound', () => {
     expect(Object.keys(Player).sort()).toEqual([
       'Actions',
       'Credits',
+      'Elsewhere',
       'Media',
       'Panel',
       'PostPlay',

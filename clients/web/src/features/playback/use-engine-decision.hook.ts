@@ -23,6 +23,8 @@ export interface EngineChoice {
   env: PlayEnv;
   decision: EngineDecision;
   enginePref: WebEnginePref;
+  nativeHls: boolean;
+  nativeSource: boolean;
   setEnginePrefState: React.Dispatch<React.SetStateAction<WebEnginePref>>;
   setForceHls: React.Dispatch<React.SetStateAction<boolean>>;
 }
@@ -46,5 +48,14 @@ export function useEngineDecision(item: MovieView): EngineChoice {
     return selectEngine(item, env);
   }, [item, env, forceHls, enginePref]);
 
-  return { env, decision, enginePref, setEnginePrefState: setEnginePref, setForceHls };
+  const nativeHls = env.safari && enginePref !== 'shaka';
+  return {
+    env,
+    decision,
+    enginePref,
+    nativeHls,
+    nativeSource: decision.kind === 'direct' || nativeHls,
+    setEnginePrefState: setEnginePref,
+    setForceHls,
+  };
 }
