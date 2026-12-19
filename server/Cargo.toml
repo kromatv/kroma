@@ -290,6 +290,9 @@ kroma-engine = { workspace = true, features = ["testing"] }
 # `testing::FakeTmdb`: the provider the discover tests read from.
 kroma-requests = { workspace = true, features = ["testing"] }
 kroma-module-supervisor = { workspace = true, features = ["testing"] }
+# Unpack the compressed film list a test was sent.
+flate2 = "1"
+brotli = "9"
 
 # musl's malloc serializes under our thread mix (tokio + rayon + candle + tantivy);
 # mimalloc removes that contention. Linux-only; macOS dev keeps the system

@@ -8,16 +8,20 @@ use std::time::Duration;
 use anyhow::Result;
 use tokio::task::JoinHandle;
 
+use super::ListedFor;
+use crate::db;
 use crate::i18n;
 use crate::services::sections;
 use crate::services::settle::{self, Follow};
+use crate::services::viewer::Viewer;
 use crate::state::SharedState;
 
 const QUIET: Duration = Duration::from_secs(60);
 
 /// Read every listing in each language the viewers seen in the last two days
-/// read content in, in the background (job `listings.warm_up`), so the first
-/// visit after a start finds it held. Returns the read it started.
+/// read content in, and the film list each of them is sent, in the background
+/// (job `listings.warm_up`), so the first visit after a start finds it held.
+/// Returns the read it started.
 pub fn warm_listings(state: SharedState) -> JoinHandle<()> {
     tokio::task::spawn_blocking(move || kroma_perf::job("listings.warm_up", || warm(&state)))
 }
@@ -36,11 +40,22 @@ const FOLLOW: Follow = Follow {
 };
 
 fn warm(state: &SharedState) {
-    let locales: BTreeSet<&'static str> = sections::recent_viewers(state)
-        .into_iter()
+    let viewers = sections::recent_viewers(state);
+    let locales: BTreeSet<&'static str> = viewers
+        .iter()
         .map(|(_, locale)| i18n::content_locale(locale))
         .collect();
-    warned(state.listings.read_in(&state.db, &locales));
+    let lists = viewers
+        .iter()
+        .filter_map(|(user_id, locale)| list_of(state, user_id, i18n::content_locale(locale)))
+        .collect();
+    warned(state.listings.read_in(&state.db, &locales, &lists));
+}
+
+fn list_of(state: &SharedState, user_id: &str, locale: &'static str) -> Option<ListedFor> {
+    let user = db::user_by_id(&state.db, user_id).ok()??;
+    let viewer = Viewer::load(state, user).ok()?;
+    ListedFor::of(&viewer, locale)
 }
 
 fn read_ahead(state: &SharedState) {
