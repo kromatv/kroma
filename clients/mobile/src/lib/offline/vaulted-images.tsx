@@ -10,12 +10,11 @@ type VaultedImageProps = Readonly<{
 }>;
 
 function VaultedImage({ backend, vault, image }: VaultedImageProps) {
-  useSyncExternalStore(vault.subscribe, vault.snapshot);
+  const kept = useSyncExternalStore(vault.subscribe, () => vault.fileOf(image.uri));
   const reachable = useServerReachable();
-  const kept = reachable ? null : vault.fileOf(image.uri);
   return backend.render({
     ...image,
-    uri: kept ?? image.uri,
+    uri: reachable ? image.uri : (kept ?? image.uri),
     onLoad: (size) => {
       if (reachable) {
         vault.keep(image.uri);

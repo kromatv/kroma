@@ -77,4 +77,19 @@ describe('vaultedImages', () => {
     expect(keep).not.toHaveBeenCalled();
     expect(onLoad).toHaveBeenCalledWith(null);
   });
+
+  it('draws the kept copy once the vault reads its index, after a first draw without it', async () => {
+    phone.reachable = false;
+    const vault = new ArtVault(
+      fakeDisk({ entries: [{ url: POSTER, file: 'dune', bytes: 1, at: 0 }] }).disk,
+    );
+    const { backend, drawn } = drawing();
+
+    render(vaultedImages(backend, vault).render(image));
+    const first = drawn.at(-1)?.uri;
+    await act(() => vault.open());
+
+    expect(first).toBe(POSTER);
+    expect(drawn.at(-1)?.uri).toBe(`${ART_FOLDER}dune`);
+  });
 });
