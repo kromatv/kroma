@@ -7,18 +7,22 @@ import { windowWidth } from '@kromatv/ui/testing';
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { AppPlatformContext } from '#app/shared/platform/app-platform';
-import { testPlatform } from '#app/shared/platform/app-platform.fixture';
+import {
+  type AppPlatform,
+  AppPlatformContext,
+  type HeldTitle,
+} from '#app/shared/platform/app-platform';
+import { recordingMenus, testPlatform } from '#app/shared/platform/app-platform.fixture';
 import { movieEntry, rowsOf, showEntry } from './row-entry.fixture';
 import { WideRail } from './wide-rail.component';
 
 const SHELL = testPlatform({ client: createKromaClient({ baseUrl: 'https://nas.test' }) });
 
-function draw(ui: ReactElement) {
+function draw(ui: ReactElement, shell: AppPlatform = SHELL) {
   return render(
     <I18nProvider locale="en">
       <Sidebar.Root>
-        <AppPlatformContext value={SHELL}>{ui}</AppPlatformContext>
+        <AppPlatformContext value={shell}>{ui}</AppPlatformContext>
       </Sidebar.Root>
     </I18nProvider>,
   );
@@ -60,5 +64,15 @@ describe('a wide rail', () => {
 
     expect(screen.getByRole('link', { name: 'Heat' }).getAttribute('href')).toBe('/movie/itm_1');
     expect(screen.getByRole('link', { name: 'Andor' }).getAttribute('href')).toBe('/show/shw_1');
+  });
+
+  it("hands the shell's quick actions each title by its own page", () => {
+    const held: HeldTitle[] = [];
+    draw(<WideRail entries={rowsOf(showEntry('shw_1', 'Severance'))} />, {
+      ...SHELL,
+      ...recordingMenus(held),
+    });
+
+    expect(held).toContainEqual({ kind: 'show', id: 'shw_1', name: 'Severance' });
   });
 });

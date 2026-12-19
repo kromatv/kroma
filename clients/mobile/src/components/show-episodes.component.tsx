@@ -9,7 +9,6 @@ import {
   Text,
   useStyles,
 } from '@kromatv/ui/kit';
-import { useRouter } from 'expo-router';
 import { Pressable } from 'react-native';
 import { useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
@@ -19,6 +18,7 @@ import { radius, type } from '#mobile/lib/theme';
 import { DownloadButton } from './download-button.component';
 import { FadeImage } from './fade-image.component';
 import { ProgressRing } from './progress-ring.component';
+import { TitleMenu } from './title-menu/title-menu.component';
 
 /** Enqueues every not-yet-downloaded episode; while transferring it shows x/y
  * and a tap cancels the remainder. */
@@ -114,19 +114,29 @@ export function UpNextCard({ next, frac }: Readonly<{ next: MediaItem; frac: num
   );
 }
 
-export function EpisodeRow({
-  episode,
-  progress,
-  watched,
-}: Readonly<{
+interface EpisodeRowProps {
   episode: MediaItem;
   progress: ProgressEntry | undefined;
   watched: boolean;
-}>) {
+}
+
+export function EpisodeRow(props: Readonly<EpisodeRowProps>) {
+  return (
+    <TitleMenu title={{ kind: 'episode', item: props.episode }} radius={radius.md}>
+      {(onLongPress) => <EpisodeTile {...props} onLongPress={onLongPress} />}
+    </TitleMenu>
+  );
+}
+
+function EpisodeTile({
+  episode,
+  progress,
+  watched,
+  onLongPress,
+}: Readonly<EpisodeRowProps & { onLongPress?: () => void }>) {
   const s = useStyles(sDefinition);
 
   const client = useClient();
-  const router = useRouter();
   const { play } = usePlay();
   const t = useT();
   const runtime = titleRuntime(t, episode);
@@ -136,7 +146,7 @@ export function EpisodeRow({
   return (
     <Pressable
       onPress={() => void play(episode.id)}
-      onLongPress={() => router.push(`/item/${episode.id}` as never)}
+      onLongPress={onLongPress}
       style={({ pressed }) => [s.episode, pressed && s.episodePressed]}
     >
       <Box>

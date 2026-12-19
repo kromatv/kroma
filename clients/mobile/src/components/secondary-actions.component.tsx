@@ -1,6 +1,5 @@
 import type { ShowId, SubjectId } from '@kromatv/client/media';
 import { Reaction } from '@kromatv/client/playback';
-import type { MessageKey } from '@kromatv/i18n';
 import {
   Box,
   IconButton,
@@ -14,6 +13,7 @@ import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useT } from '#mobile/lib/i18n';
 import { useMyList } from '#mobile/lib/my-list.hook';
+import { REACTION_CHOICES } from '#mobile/lib/reaction-choices';
 import { useReaction } from '#mobile/lib/reaction.hook';
 import { spacing } from '#mobile/lib/theme';
 
@@ -96,22 +96,6 @@ export function SeriesRound({ showId }: Readonly<{ showId: ShowId | null }>) {
   );
 }
 
-const REACTIONS: readonly Readonly<{
-  value: Reaction;
-  icon: IconName;
-  activeIcon: IconName;
-  label: MessageKey;
-}>[] = [
-  {
-    value: 'not-for-me',
-    icon: 'thumb-down',
-    activeIcon: 'thumb-down-filled',
-    label: 'content.notInterested',
-  },
-  { value: 'like', icon: 'thumb-up', activeIcon: 'thumb-up-filled', label: 'content.like' },
-  { value: 'love', icon: 'heart', activeIcon: 'heart-filled', label: 'content.love' },
-];
-
 function reactionOf(value: string | null): Reaction | null {
   return Reaction.options.find((reaction) => reaction === value) ?? null;
 }
@@ -129,7 +113,7 @@ export function RateRound({ id }: Readonly<{ id: SubjectId }>) {
         onValueChange={(next) => choose(reactionOf(next))}
       >
         <ReactionPicker.Trigger icon="thumb-up" diameter={ROUND} />
-        {REACTIONS.map((item) => (
+        {REACTION_CHOICES.map((item) => (
           <ReactionPicker.Item
             key={item.value}
             value={item.value}

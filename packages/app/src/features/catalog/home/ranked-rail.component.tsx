@@ -18,7 +18,7 @@ import { usePageWidth } from '#app/shared/layout/page-width.hook';
 import { posterWidth } from '#app/shared/layout/poster-width';
 import { useAppPlatform } from '#app/shared/platform/app-platform';
 import { railFrame } from './rail-frame';
-import { type RowEntry, titleTarget } from './row-entry';
+import { heldPage, type RowEntry, titleTarget } from './row-entry';
 
 const RANKED_CAP = 10;
 const NUMERAL_SHARE = 0.72;
@@ -85,22 +85,27 @@ function RankedFace({ row, size, hovered }: Readonly<RankedTileProps & { hovered
 function RankedTile({ row, size }: Readonly<RankedTileProps>) {
   const s = useStyles(sDefinition);
   const t = useT();
-  const { TitleLink, openTitle } = useAppPlatform();
+  const { TitleLink, TitleMenu, openTitle } = useAppPlatform();
   const { hovered, hoverProps } = useHover();
   const target = titleTarget(row.entry);
 
   return (
     <Box {...hoverProps}>
-      <Focusable
-        label={`${t('content.rankOf', { rank: row.rank })}, ${entryTitle(row.entry)}`}
-        onPress={() => openTitle(target)}
-        style={s.hit}
-        asChild
-      >
-        <TitleLink {...target}>
-          <RankedFace row={row} size={size} hovered={hovered} />
-        </TitleLink>
-      </Focusable>
+      <TitleMenu title={heldPage(row.entry)}>
+        {(onLongPress) => (
+          <Focusable
+            label={`${t('content.rankOf', { rank: row.rank })}, ${entryTitle(row.entry)}`}
+            onPress={() => openTitle(target)}
+            onLongPress={onLongPress}
+            style={s.hit}
+            asChild
+          >
+            <TitleLink {...target}>
+              <RankedFace row={row} size={size} hovered={hovered} />
+            </TitleLink>
+          </Focusable>
+        )}
+      </TitleMenu>
     </Box>
   );
 }

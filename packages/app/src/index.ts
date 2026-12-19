@@ -2,6 +2,7 @@ export type {
   AppPlatform,
   EdgeDockProps,
   Feedback,
+  HeldTitle,
   ListMark,
   MyListProps,
   PageGuttersProps,
@@ -9,6 +10,7 @@ export type {
   PagePadding,
   PlayPressProps,
   PlayTarget,
+  TitleMenuProps,
   TitleTarget,
 } from './shared/platform/app-platform';
 export { AppPlatformContext, useAppPlatform } from './shared/platform/app-platform';
@@ -22,7 +24,7 @@ export { ContinueRail } from './features/catalog/home/continue-rail.component';
 export { LandscapeSkeleton } from './features/catalog/home/landscape-rail.component';
 export { RankedRail } from './features/catalog/home/ranked-rail.component';
 export type { RowEntry } from './features/catalog/home/row-entry';
-export { sectionRows } from './features/catalog/home/row-entry';
+export { heldPage, sectionRows } from './features/catalog/home/row-entry';
 export { WideRail } from './features/catalog/home/wide-rail.component';
 export type { HeroCarouselProps } from './features/catalog/home/hero-carousel.component';
 export { HeroCarousel, HeroSkeleton } from './features/catalog/home/hero-carousel.component';

@@ -28,6 +28,7 @@ import { contentWidth, useGutters, useIsWide } from '#mobile/lib/layout';
 import { useModuleEntries } from '#mobile/lib/module-entries.hook';
 import { routeParam } from '#mobile/lib/nav';
 import { usePlay } from '#mobile/lib/play.hook';
+import { reportRoute } from '#mobile/lib/report-route';
 import { useClient } from '#mobile/lib/session';
 import { spacing, type } from '#mobile/lib/theme';
 import { titleLogo } from '#mobile/lib/title-logo';
@@ -141,10 +142,7 @@ function ShowDetail({ id }: Readonly<{ id: ShowId }>) {
                     key: 'report',
                     icon: 'flag',
                     label: t('report.action'),
-                    onSelect: () =>
-                      router.push(
-                        `/report/${show.id}?kind=show&title=${encodeURIComponent(title)}`,
-                      ),
+                    onSelect: () => router.push(reportRoute('show', show.id, title)),
                   },
                   ...modules,
                 ]}

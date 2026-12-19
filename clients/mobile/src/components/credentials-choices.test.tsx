@@ -33,6 +33,7 @@ const NO_SERVER: AppPlatform = {
   MyList: () => null,
   PageInFront: () => null,
   EdgeDock: () => null,
+  TitleMenu: () => null,
 };
 
 interface Shown {

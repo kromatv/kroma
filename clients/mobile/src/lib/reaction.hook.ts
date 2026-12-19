@@ -15,7 +15,9 @@ export function useReaction(id: SubjectId): {
   const queryClient = useQueryClient();
   const list = client.query.playback.reactions();
   const home = client.query.media.homeCards({ layouts: HOME_LAYOUTS });
-  const held = useQuery(list).data?.find((entry) => entry.id === id)?.reaction ?? null;
+  const held =
+    useQuery({ ...list, select: (said) => said.find((entry) => entry.id === id)?.reaction }).data ??
+    null;
   const change = useMutation({
     mutationFn: (next: Reaction | null) =>
       next ? client.playback.react(id, next) : client.playback.unreact(id),

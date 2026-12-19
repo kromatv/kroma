@@ -8,7 +8,7 @@ export function useMyList(id: SubjectId): { inList: boolean; toggle: () => void 
   const client = useClient();
   const queryClient = useQueryClient();
   const list = client.query.playback.myList();
-  const inList = (useQuery(list).data ?? []).includes(id);
+  const inList = useQuery({ ...list, select: (ids) => ids.includes(id) }).data ?? false;
   const change = useMutation({
     mutationFn: () => (inList ? client.playback.removeFromList(id) : client.playback.addToList(id)),
     onSettled: () => queryClient.invalidateQueries({ queryKey: list.queryKey }),
