@@ -3,16 +3,10 @@
 // freely, so a narrow floating window must collapse back to single-column.
 
 import { Box, styles, useStyles } from '@kromatv/ui/kit';
-import * as Device from 'expo-device';
 import { createContext, type ReactNode, use, useMemo } from 'react';
 import { type StyleProp, useWindowDimensions, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing } from './theme';
-
-// Device class, for capabilities that genuinely follow the hardware (e.g.
-// player orientation locks). Resizable iPad windows make it wrong for any
-// layout decision, which should use useIsWide instead.
-export const isTablet = Device.deviceType === Device.DeviceType.TABLET;
 
 // Full-screen iPads pass in both orientations; iPhones and narrow iPad
 // windows never do.
@@ -60,6 +54,7 @@ export const contentWidth = {
   form: 480,
   grouped: 640,
   reading: 720,
+  list: 880,
 } as const;
 
 /** Centered-column cap as a bare style, for style arrays on existing views. */
@@ -112,13 +107,14 @@ export function SplitColumns({
   }
   return (
     <Box style={[style, s.splitRow]}>
-      <Box style={[s.splitCol, { flex: leftFlex }]}>{left}</Box>
-      <Box style={[s.splitCol, { flex: rightFlex }]}>{right}</Box>
+      <Box style={[s.splitStart, { flex: leftFlex }]}>{left}</Box>
+      <Box style={[s.splitEnd, { flex: rightFlex }]}>{right}</Box>
     </Box>
   );
 }
 
 const sDefinition = styles({
   splitRow: { row: true, align: 'flex-start', gap: spacing.lg },
-  splitCol: { gap: spacing.md },
+  splitStart: { gap: spacing.md, maxW: contentWidth.form },
+  splitEnd: { gap: spacing.md, maxW: contentWidth.reading },
 });

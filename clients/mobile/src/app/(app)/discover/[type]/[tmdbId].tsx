@@ -16,7 +16,7 @@ import { ErrorBanner, ExpandableText, SectionTitle } from '#mobile/components/ui
 import { UnansweredPage } from '#mobile/components/unanswered-page.component';
 import { heroArtWidth } from '#mobile/lib/hero-height';
 import { useT } from '#mobile/lib/i18n';
-import { useGutters } from '#mobile/lib/layout';
+import { contentWidth, useGutters } from '#mobile/lib/layout';
 import { routeParam } from '#mobile/lib/nav';
 import { useClient, useSession } from '#mobile/lib/session';
 import { spacing } from '#mobile/lib/theme';
@@ -99,9 +99,15 @@ function DiscoverScreen({ kind, tmdbId }: Readonly<{ kind: TmdbKind; tmdbId: num
       />
 
       <Box style={[s.body, gutters.style]}>
-        {user && hasPermission(user, 'requests.create') ? <AskAction detail={detail} /> : null}
-        <TrailerButton kind={tmdbKindOf(detail.kind)} tmdbId={detail.tmdbId} title={detail.title} />
-        {detail.overview ? <ExpandableText>{detail.overview}</ExpandableText> : null}
+        <Box style={s.column}>
+          {user && hasPermission(user, 'requests.create') ? <AskAction detail={detail} /> : null}
+          <TrailerButton
+            kind={tmdbKindOf(detail.kind)}
+            tmdbId={detail.tmdbId}
+            title={detail.title}
+          />
+          {detail.overview ? <ExpandableText>{detail.overview}</ExpandableText> : null}
+        </Box>
       </Box>
 
       {detail.kind === 'show' ? (
@@ -124,5 +130,6 @@ function DiscoverMeta({ detail, span }: Readonly<{ detail: DiscoverDetail; span:
 
 const sDefinition = styles({
   screen: { flex: true, bg: 'bg' },
-  body: { gap: spacing.md, pt: spacing.md },
+  body: { pt: spacing.md },
+  column: { gap: spacing.md, maxW: contentWidth.reading },
 });

@@ -24,7 +24,7 @@ import { UnansweredPage } from '#mobile/components/unanswered-page.component';
 import { heroArtWidth } from '#mobile/lib/hero-height';
 import { useShowOrKept } from '#mobile/lib/offline/kept-title.hook';
 import { useT } from '#mobile/lib/i18n';
-import { useGutters, useIsWide } from '#mobile/lib/layout';
+import { contentWidth, useGutters, useIsWide } from '#mobile/lib/layout';
 import { useModuleEntries } from '#mobile/lib/module-entries.hook';
 import { routeParam } from '#mobile/lib/nav';
 import { usePlay } from '#mobile/lib/play.hook';
@@ -250,7 +250,7 @@ const sDefinition = styles({
   seasonHeader: { row: true, between: true, align: 'center', mt: spacing.md, mb: spacing.sm },
   episodes: { gap: 4 },
   split: { row: true, align: 'flex-start', gap: spacing.lg, pt: spacing.md },
-  splitInfo: { flex: 2, gap: spacing.md },
-  splitEpisodes: { flex: 3 },
+  splitInfo: { flex: 2, gap: spacing.md, maxW: contentWidth.form },
+  splitEpisodes: { flex: 3, maxW: contentWidth.list },
   tabsRowWide: { mt: 0 },
 });
