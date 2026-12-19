@@ -14,6 +14,8 @@ import {
   useStyles,
   useSystemGround,
   useTheme,
+  WindowZoom,
+  zoomWindow,
 } from '@kromatv/ui/kit';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { BlurView } from 'expo-blur';
@@ -26,6 +28,8 @@ import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BrandIntro } from '#mobile/components/brand-intro.component';
 import { KitSafeInsets } from '#mobile/components/kit-safe-insets.component';
+import { ZoomedSafeArea } from '#mobile/components/zoomed-safe-area.component';
+import { APP_ZOOM } from '#mobile/lib/app-zoom';
 import { useMobileAppPlatform } from '#mobile/lib/app-platform.hook';
 import { createDeviceStore } from '#mobile/lib/device-store';
 import { DownloadsProvider, useDownloadAccount } from '#mobile/lib/downloads';
@@ -70,6 +74,10 @@ const MOBILE_KIT = Object.freeze({
   frost: BlurView,
   glass: expoGlass,
 });
+
+if (APP_ZOOM !== 1) {
+  zoomWindow(APP_ZOOM);
+}
 
 function KitI18nBridge({ children }: Readonly<{ children: ReactNode }>) {
   return <KitI18nProvider locale={useI18n().locale}>{children}</KitI18nProvider>;
@@ -176,9 +184,11 @@ export default function RootLayout() {
   });
   return (
     <KitProvider config={kitConfig}>
-      <PlaybackOwnerProvider>
-        <RootShell />
-      </PlaybackOwnerProvider>
+      <WindowZoom by={APP_ZOOM}>
+        <PlaybackOwnerProvider>
+          <RootShell />
+        </PlaybackOwnerProvider>
+      </WindowZoom>
     </KitProvider>
   );
 }
@@ -189,14 +199,16 @@ function RootShell() {
   const paper = onPaper(useTheme());
   return (
     <GestureHandlerRootView style={s.root}>
-      <KitSafeInsets>
-        <SessionProvider>
-          <MobileAppPlatform>
-            <StatusBar style={paper ? 'dark' : 'light'} />
-            <Shell />
-          </MobileAppPlatform>
-        </SessionProvider>
-      </KitSafeInsets>
+      <ZoomedSafeArea>
+        <KitSafeInsets>
+          <SessionProvider>
+            <MobileAppPlatform>
+              <StatusBar style={paper ? 'dark' : 'light'} />
+              <Shell />
+            </MobileAppPlatform>
+          </SessionProvider>
+        </KitSafeInsets>
+      </ZoomedSafeArea>
     </GestureHandlerRootView>
   );
 }

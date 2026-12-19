@@ -2,6 +2,7 @@ import { activeTheme, color, useStyleScope, useThemeVersion } from '@kromatv/ui/
 import { Redirect, Stack } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { CompatGate } from '#mobile/components/compat-gate.component';
+import { APP_ZOOM } from '#mobile/lib/app-zoom';
 import { SystemIntents } from '#mobile/lib/intents/system-intents.component';
 import { AppModuleHost } from '#mobile/lib/modules/app-module-host.component';
 import { appEntry } from '#mobile/lib/offline/app-entry';
@@ -24,7 +25,7 @@ const PLAYER_SCREEN = {
     autoHideHomeIndicator: true,
     animation: 'fade',
     gestureEnabled: false,
-    presentation: 'fullScreenModal',
+    presentation: APP_ZOOM === 1 ? 'fullScreenModal' : 'card',
   },
 } satisfies Omit<ComponentProps<typeof Stack.Screen>, 'name'>;
 

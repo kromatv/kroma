@@ -11,6 +11,7 @@ import {
   type SurfaceWidth,
   useStyleScope,
   useThemeVersion,
+  WindowZoom,
 } from '@kromatv/ui/kit';
 import { breakpoint } from '@kromatv/ui/tokens';
 import {
@@ -175,21 +176,23 @@ function DialogSheet({
   const { open, close, gone } = useDialogHandle(handle);
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={close} onDismiss={gone}>
-      <SheetInDialog value>
-        <OverlayHost>
-          <Dialog.Root
-            open
-            onClose={close}
-            title={title}
-            titleHidden
-            width={width}
-            fullHeight={keyboard === 'extend'}
-            pad={spacing.sm}
-          >
-            {dialogParts(children)}
-          </Dialog.Root>
-        </OverlayHost>
-      </SheetInDialog>
+      <WindowZoom>
+        <SheetInDialog value>
+          <OverlayHost>
+            <Dialog.Root
+              open
+              onClose={close}
+              title={title}
+              titleHidden
+              width={width}
+              fullHeight={keyboard === 'extend'}
+              pad={spacing.sm}
+            >
+              {dialogParts(children)}
+            </Dialog.Root>
+          </OverlayHost>
+        </SheetInDialog>
+      </WindowZoom>
     </Modal>
   );
 }
