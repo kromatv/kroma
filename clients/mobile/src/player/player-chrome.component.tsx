@@ -4,6 +4,7 @@ import type { MediaItem } from '@kromatv/client/media';
 import { sizedImageUrl } from '@kromatv/core';
 import { ResumePrompt, StatsPanel, type SubtitleAppearance, useResumeNotice } from '@kromatv/ui';
 import { useClient } from '#mobile/lib/session';
+import { AirPlayBackdrop } from './chrome/airplay-backdrop.component';
 import { ChromeSurface } from './chrome/chrome-surface.component';
 import { ControlsLayer } from './chrome/controls-layer.component';
 import { PortraitControls } from './chrome/portrait-controls.component';
@@ -41,6 +42,7 @@ export function PlayerChrome({
   onPip,
   onCast,
   compact = false,
+  external,
   onFullscreen,
 }: Readonly<{
   engine: Engine;
@@ -61,6 +63,7 @@ export function PlayerChrome({
   onPip?(): void;
   onCast?(): void;
   compact?: boolean;
+  external?: boolean;
   onFullscreen?(): void;
 }>) {
   const client = useClient();
@@ -78,6 +81,7 @@ export function PlayerChrome({
     <ChromeSurface engine={engine} fill={fill} onZoom={onZoom} notice={notice} compact={compact}>
       {({ visible, insets, lift, top, width, height, poke, hold, onBarLayout }) => (
         <>
+          <AirPlayBackdrop item={item} shown={external} />
           <CueLine cue={cue} bottom={lift} appearance={appearance} />
 
           {statsOn ? (

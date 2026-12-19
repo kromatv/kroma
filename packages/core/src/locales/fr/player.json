@@ -1,6 +1,9 @@
 {
   "player.activityArtwork": "Affiches : {done} sur {total}",
   "player.activityScanning": "Analyse de la bibliothèque…",
+  "player.airplay": "AirPlay",
+  "player.airplayHint": "Mettez en pause, avancez ou changez de piste depuis cet écran.",
+  "player.airplayTitle": "Lecture sur AirPlay",
   "player.ambient": "Lumière d'ambiance",
   "player.ambientHigh": "Élevée",
   "player.ambientHint": "Éclaire l'espace que l'image laisse vide avec les couleurs de ses bords, comme des lampes placées derrière un téléviseur. Plus le réglage est élevé, plus la lumière suit vite le film.",

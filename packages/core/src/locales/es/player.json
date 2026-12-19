@@ -1,6 +1,9 @@
 {
   "player.activityArtwork": "Imágenes: {done} de {total}",
   "player.activityScanning": "Escaneando la biblioteca…",
+  "player.airplay": "AirPlay",
+  "player.airplayHint": "Pausa, avanza o cambia de pista desde esta pantalla.",
+  "player.airplayTitle": "Reproduciendo en AirPlay",
   "player.audioAdjusted": "Audio {codec} convertido a AAC estéreo",
   "player.audioFilterBoost": "Amplificación",
   "player.audioFilterHint": "Estándar iguala las variaciones de volumen. El modo nocturno atenúa con fuerza los picos, para ver de noche o con auriculares. La amplificación sube el nivel por encima del máximo, para una pista que se oye demasiado baja.",

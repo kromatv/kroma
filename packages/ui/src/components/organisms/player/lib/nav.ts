@@ -32,6 +32,7 @@ export type ControlId =
   | 'audio'
   | 'settings'
   | 'cast'
+  | 'airplay'
   | 'pip'
   | 'fullscreen';
 
@@ -54,6 +55,9 @@ export function controlOrder(flags: PlayerFlags, hasNext: boolean): ControlId[] 
   if (flags.cast) {
     row.push('cast');
   }
+  if (flags.airplay) {
+    row.push('airplay');
+  }
   if (flags.pip) {
     row.push('pip');
   }
@@ -64,7 +68,15 @@ export function controlOrder(flags: PlayerFlags, hasNext: boolean): ControlId[] 
 }
 
 const EVERY_CONTROL = controlOrder(
-  { volume: true, pip: true, fullscreen: true, cast: true, pointer: true, arrowSeek: true },
+  {
+    volume: true,
+    pip: true,
+    fullscreen: true,
+    cast: true,
+    airplay: true,
+    pointer: true,
+    arrowSeek: true,
+  },
   true,
 );
 

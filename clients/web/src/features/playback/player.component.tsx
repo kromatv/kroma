@@ -21,6 +21,8 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { useCallback, useMemo, useState } from 'react';
+import { airPlayElsewhere } from '#web/features/playback/airplay-elsewhere';
+import { useAirPlay } from '#web/features/playback/use-airplay.hook';
 import { usePlaybackSession } from '#web/features/playback/use-playback-session.hook';
 import { useResumeProgress } from '#web/features/playback/use-resume-progress.hook';
 import { useWebController } from '#web/features/playback/use-web-controller.hook';
@@ -65,7 +67,15 @@ export function Player({
   const tileAt = useCallback((sec: number) => storyboard.tile(sec, PREVIEW_W), [storyboard]);
   const upNext = useUpNext(webRuntime.client, t, item, following);
   const chapters = useChapters(webRuntime.client, item.id);
-  const flags = useMemo(() => ({ ...WEB_FLAGS, cast: cast.available }), [cast.available]);
+  const surfaceKey = `${pb.anchor}:${pb.audioIndex}`;
+  const airplay = useAirPlay(videoRef, { key: surfaceKey, native: pb.nativeSource });
+  const flags = useMemo(
+    () => ({ ...WEB_FLAGS, cast: cast.available, airplay: airplay.available }),
+    [cast.available, airplay.available],
+  );
+  const art =
+    webRuntime.client.media.artwork.backdropFor(item) ??
+    webRuntime.client.media.artwork.posterFor(item);
 
   const position = useMemo(() => ({ getPosition: pb.getPosition }), [pb.getPosition]);
   const resumeAt = useResumeProgress(videoRef, item, position);
@@ -116,7 +126,7 @@ export function Player({
 
   const surface = (
     <video
-      key={`${pb.anchor}:${pb.audioIndex}`}
+      key={surfaceKey}
       ref={videoRef}
       playsInline
       crossOrigin="anonymous"
@@ -132,6 +142,7 @@ export function Player({
       controller={controller}
       flags={flags}
       title={item.title}
+      onAirPlay={airplay.show}
       onCast={async () => {
         const picked = await castPicker();
         if (!picked) {
@@ -168,16 +179,9 @@ export function Player({
           onSkip={() => pb.seekTo(intro.endMs / 1000)}
         />
       ) : null}
-      {resumeAt != null ? (
-        <UnifiedPlayer.Resume
-          at={resumeAt}
-          art={
-            webRuntime.client.media.artwork.backdropFor(item) ??
-            webRuntime.client.media.artwork.posterFor(item)
-          }
-        />
-      ) : null}
+      {resumeAt != null ? <UnifiedPlayer.Resume at={resumeAt} art={art} /> : null}
       <UnifiedPlayer.Media>{surface}</UnifiedPlayer.Media>
+      {airPlayElsewhere(airplay, art)}
       {terminated ? (
         <UnifiedPlayer.Panel>
           <Box fill z={80} center gap={20} px={32} bg="black/85" style={s.frost}>

@@ -1,5 +1,6 @@
 import type { Direction } from '@kromatv/spatial-nav';
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { CONTROL_ACTIONS } from '#ui/components/organisms/player/hooks/control-actions';
 import type { SeekPress } from '#ui/components/organisms/player/hooks/use-seek-nudge.hook';
 import type { ControlId, Overlay, Spot } from '#ui/components/organisms/player/lib/nav';
 import {
@@ -30,6 +31,7 @@ export interface PlayerNavActions {
   /** Hand this film to a TV. Only reachable when `flags.cast` is on, which the
    *  host sets while a receiver is live. */
   onCast?: () => void;
+  onAirPlay?: () => void;
   /** Leave the player, told why: OK on the back button, Back at the top level,
    *  or the Stop media key. */
   onExit: (reason: PlayerCloseReason) => void;
@@ -140,33 +142,7 @@ export function usePlayerNav(
   const blur = (at: Spot) => setSpot((was) => (was === at ? null : was));
   const exit = useEffectEvent((reason: PlayerCloseReason) => actions.onExit(reason));
 
-  const activate = useStableCallback((id: ControlId) => {
-    const a = actions;
-    switch (id) {
-      case 'rewind':
-        return a.seekNudge(-1, 'tap');
-      case 'play':
-        return a.togglePlay();
-      case 'forward':
-        return a.seekNudge(1, 'tap');
-      case 'next':
-        return a.onNext();
-      case 'volume':
-        return a.toggleMute();
-      case 'subtitles':
-        return setOverlay('subtitles');
-      case 'audio':
-        return setOverlay('audio');
-      case 'settings':
-        return setOverlay('settings');
-      case 'cast':
-        return a.onCast?.();
-      case 'pip':
-        return a.togglePip();
-      case 'fullscreen':
-        return a.toggleFullscreen();
-    }
-  });
+  const activate = useStableCallback((id: ControlId) => CONTROL_ACTIONS[id](actions, setOverlay));
 
   const handleKey = useEffectEvent((key: RemoteKey) => {
     if (handleMediaKey(key, actions)) {

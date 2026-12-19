@@ -1,12 +1,14 @@
 import { Box, IconButton, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { useT } from '#mobile/lib/i18n';
 import { spacing, type } from '#mobile/lib/theme';
+import { AirPlayButton } from './chrome/airplay-button.component';
 
 export function PortraitHeader({
   onBack,
+  airPlay = false,
   onCast,
   onSettings,
-}: Readonly<{ onBack(): void; onCast?(): void; onSettings?(): void }>) {
+}: Readonly<{ onBack(): void; airPlay?: boolean; onCast?(): void; onSettings?(): void }>) {
   const s = useStyles(definition);
   const t = useT();
   return (
@@ -21,6 +23,7 @@ export function PortraitHeader({
       />
       <Text style={s.context}>{t('player.nowPlaying')}</Text>
       <Box style={s.actions}>
+        {airPlay ? <AirPlayButton diameter={44} variant="ghost" /> : null}
         {onCast ? (
           <IconButton
             variant="ghost"

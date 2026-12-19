@@ -14,7 +14,7 @@ where something is in a folder you have never opened:
 player/
   index.ts              the public door: what the rest of the app may import
   player.tsx            Player.Root: assembles the parts, owns nothing else
-  player-parts.tsx      the slots a host fills: Media, Actions, Panel, Resume, …
+  player-parts.tsx      the slots a host fills: Media, Actions, Panel, Elsewhere, Resume, …
   types.ts              the contract shared across the folder (PlayerController)
   player.fixture.ts     a standing-still controller, so the parts have stories
   parts/                sub-components ONLY this component renders
@@ -58,7 +58,9 @@ element: the injected stylesheet sizes a browser surface through
 `#kroma-player-stage > video`, a direct-child rule a wrapper would break. Only a
 DIRECT child takes its slot; any other child is drawn over the chrome as it stands.
 A `<Player.Panel>` also LOCKS the chrome: the picture stops taking presses and only
-Back / OK get through.
+Back / OK get through. A `<Player.Elsewhere>` locks nothing. It covers the
+picture while the film plays on another screen, the page draws no subtitle under it,
+and every control stays live.
 
 Everything else the chrome needs is data rather than children: one
 `PlayerController`, the platform `flags`, and the collections that come off the

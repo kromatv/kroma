@@ -7,7 +7,15 @@
 
 import type { ReactNode } from 'react';
 import { Children, isValidElement } from 'react';
-import { Actions, Media, Panel, Subtitle, Title, Warning } from './player-faces.component';
+import {
+  Actions,
+  Elsewhere,
+  Media,
+  Panel,
+  Subtitle,
+  Title,
+  Warning,
+} from './player-faces.component';
 import {
   Credits,
   type PlayerCreditsProps,
@@ -31,6 +39,7 @@ export interface PlayerSlots {
   media: ReactNode;
   actions: ReactNode;
   panel: ReactNode;
+  elsewhere: ReactNode;
   title: ReactNode;
   subtitle: ReactNode;
   warning: ReactNode;
@@ -49,6 +58,7 @@ const FACES = new Map<unknown, keyof PlayerSlots>([
   [Media, 'media'],
   [Actions, 'actions'],
   [Panel, 'panel'],
+  [Elsewhere, 'elsewhere'],
   [Title, 'title'],
   [Subtitle, 'subtitle'],
   [Warning, 'warning'],
@@ -70,6 +80,7 @@ function sortSlots(children: ReactNode): PlayerSlots {
     media: null,
     actions: null,
     panel: null,
+    elsewhere: null,
     title: null,
     subtitle: null,
     warning: null,
@@ -99,6 +110,7 @@ function sortSlots(children: ReactNode): PlayerSlots {
 
 export type {
   PlayerActionsProps,
+  PlayerElsewhereProps,
   PlayerMediaProps,
   PlayerPanelProps,
   PlayerSubtitleProps,
@@ -119,6 +131,7 @@ export type {
 export {
   Actions,
   Credits,
+  Elsewhere,
   Media,
   Panel,
   PostPlay,

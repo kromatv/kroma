@@ -197,6 +197,7 @@ export function PlayerBody({
       header={
         <PortraitHeader
           onBack={exit}
+          airPlay
           onCast={() => setCastOpen(true)}
           onSettings={() => setSheet('menu')}
         />

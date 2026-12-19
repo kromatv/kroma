@@ -12,12 +12,12 @@ function pause(player: VideoPlayer) {
   }
 }
 
-export function useVisiblePlayback(player: VideoPlayer, inPip: boolean): void {
+export function useVisiblePlayback(player: VideoPlayer, elsewhere: boolean): void {
   useEffect(() => {
     let timeout: ReturnType<typeof setTimeout> | undefined;
     const changed = (state: AppStateStatus) => {
       clearTimeout(timeout);
-      if (state !== 'background' || inPip) {
+      if (state !== 'background' || elsewhere) {
         return;
       }
       // Automatic PiP enters during the same app-background transition.
@@ -29,7 +29,7 @@ export function useVisiblePlayback(player: VideoPlayer, inPip: boolean): void {
       clearTimeout(timeout);
       subscription.remove();
     };
-  }, [player, inPip]);
+  }, [player, elsewhere]);
 
   useEffect(() => () => pause(player), [player]);
 }

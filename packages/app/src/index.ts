@@ -29,3 +29,4 @@ export { HeroCarousel, HeroSkeleton } from './features/catalog/home/hero-carouse
 export { AlphabetRail, RAIL_RESERVE } from './features/catalog/browse/alphabet-rail.component';
 export type { PersonProfileProps } from './features/catalog/person/person-profile.component';
 export { PersonProfile } from './features/catalog/person/person-profile.component';
+export { AirPlayStage } from './features/playback/airplay-stage.component';

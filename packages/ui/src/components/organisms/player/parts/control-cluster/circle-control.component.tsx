@@ -4,6 +4,7 @@ import { IconButton } from '#ui/components/atoms/icon-button';
 import { CONTROL_SIZE, type Px, scaler } from '#ui/components/organisms/player/lib/metrics';
 import type { ControlId } from '#ui/components/organisms/player/lib/nav';
 import {
+  IconAirPlay,
   IconAudioTrack,
   IconSkipBack,
   IconCast,
@@ -73,6 +74,7 @@ const CIRCLES: Record<
   audio: { label: 'player.audioTrack', glyph: (_s, px) => <IconAudioTrack size={px(24)} /> },
   settings: { label: 'player.settings', glyph: (_s, px) => <IconGear size={px(25)} /> },
   cast: { label: 'cast.moveToTv', glyph: (_s, px) => <IconCast size={px(24)} /> },
+  airplay: { label: 'player.airplay', glyph: (_s, px) => <IconAirPlay size={px(24)} /> },
   pip: {
     label: 'player.pip',
     glyph: ({ pipActive }, px) => (

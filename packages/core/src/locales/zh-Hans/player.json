@@ -1,6 +1,9 @@
 {
   "player.activityArtwork": "图片 {done}/{total}",
   "player.activityScanning": "正在扫描媒体库…",
+  "player.airplay": "AirPlay",
+  "player.airplayHint": "可在此屏幕上暂停、跳转或切换音轨和字幕。",
+  "player.airplayTitle": "正在通过 AirPlay 播放",
   "player.audioAdjusted": "{codec} 音频已转换为 AAC 立体声",
   "player.audioFilterBoost": "增强",
   "player.audioFilterHint": "“标准”会平衡音量起伏；“夜间模式”会大幅压低响亮的声音，适合深夜观看或戴耳机；“增强”会把音量提升到最大值以上，适合音量实在太小的音轨。",
