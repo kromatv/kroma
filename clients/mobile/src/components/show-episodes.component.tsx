@@ -128,6 +128,60 @@ export function EpisodeRow(props: Readonly<EpisodeRowProps>) {
   );
 }
 
+function watchedShare(episode: MediaItem, progress: ProgressEntry | undefined): number {
+  const total = progress?.durationMs ?? episode.durationMs ?? 0;
+  return progress && total > 0 ? Math.min(1, progress.positionMs / total) : 0;
+}
+
+function EpisodeThumb({ episode, share }: Readonly<{ episode: MediaItem; share: number }>) {
+  const s = useStyles(sDefinition);
+  const client = useClient();
+  return (
+    <Box>
+      <FadeImage
+        uri={sizedImageUrl(client.media.artwork.backdropFor(episode), 480)}
+        seed={episode.id}
+        radius={radius.sm}
+        style={s.epThumb}
+      />
+      <Box style={s.epPlayBadge}>
+        <Box style={s.epPlayCircle}>
+          <Icon name="player-play-filled" size={15} />
+        </Box>
+      </Box>
+      {share > 0 ? (
+        <Box style={s.epProgressTrack}>
+          <Box style={[s.epProgressFill, { width: `${share * 100}%` }]} />
+        </Box>
+      ) : null}
+    </Box>
+  );
+}
+
+function EpisodeText({ episode, watched }: Readonly<{ episode: MediaItem; watched: boolean }>) {
+  const s = useStyles(sDefinition);
+  const t = useT();
+  const runtime = titleRuntime(t, episode);
+  const overview = episode.metadata?.overview;
+  return (
+    <Box style={s.epText}>
+      <Box style={s.epTitleRow}>
+        <Text lines={1} style={s.epTitle}>
+          {episode.episode != null ? `${episode.episode}. ` : ''}
+          {episode.episodeTitle ?? episode.title}
+        </Text>
+        {watched ? <Icon name="check" size={14} thickness={2.4} color="success" /> : null}
+      </Box>
+      {runtime ? <Text style={s.epMeta}>{runtime}</Text> : null}
+      {overview ? (
+        <Text lines={2} style={s.epOverview}>
+          {overview}
+        </Text>
+      ) : null}
+    </Box>
+  );
+}
+
 function EpisodeTile({
   episode,
   progress,
@@ -135,53 +189,15 @@ function EpisodeTile({
   onLongPress,
 }: Readonly<EpisodeRowProps & { onLongPress?: () => void }>) {
   const s = useStyles(sDefinition);
-
-  const client = useClient();
   const { play } = usePlay();
-  const t = useT();
-  const runtime = titleRuntime(t, episode);
-  const total = progress?.durationMs ?? episode.durationMs ?? 0;
-  const frac = progress && total > 0 ? Math.min(1, progress.positionMs / total) : 0;
-  const overview = episode.metadata?.overview;
   return (
     <Pressable
       onPress={() => void play(episode.id)}
       onLongPress={onLongPress}
       style={({ pressed }) => [s.episode, pressed && s.episodePressed]}
     >
-      <Box>
-        <FadeImage
-          uri={sizedImageUrl(client.media.artwork.backdropFor(episode), 480)}
-          seed={episode.id}
-          radius={radius.sm}
-          style={s.epThumb}
-        />
-        <Box style={s.epPlayBadge}>
-          <Box style={s.epPlayCircle}>
-            <Icon name="player-play-filled" size={15} />
-          </Box>
-        </Box>
-        {frac > 0 ? (
-          <Box style={s.epProgressTrack}>
-            <Box style={[s.epProgressFill, { width: `${frac * 100}%` }]} />
-          </Box>
-        ) : null}
-      </Box>
-      <Box style={s.epText}>
-        <Box style={s.epTitleRow}>
-          <Text lines={1} style={s.epTitle}>
-            {episode.episode != null ? `${episode.episode}. ` : ''}
-            {episode.episodeTitle ?? episode.title}
-          </Text>
-          {watched ? <Icon name="check" size={14} thickness={2.4} color="success" /> : null}
-        </Box>
-        {runtime ? <Text style={s.epMeta}>{runtime}</Text> : null}
-        {overview ? (
-          <Text lines={2} style={s.epOverview}>
-            {overview}
-          </Text>
-        ) : null}
-      </Box>
+      <EpisodeThumb episode={episode} share={watchedShare(episode, progress)} />
+      <EpisodeText episode={episode} watched={watched} />
       <DownloadButton item={episode} />
     </Pressable>
   );

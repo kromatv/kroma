@@ -10,13 +10,11 @@ export function useWatchedMark(id: SubjectId): { watched: boolean; toggle: () =>
   const queryClient = useQueryClient();
   const list = client.query.playback.watched();
   const resume = client.query.playback.continueWatching();
-  const watched =
-    useQuery({ ...list, select: (ids) => ids.some((seen) => seen === id) }).data ?? false;
+  const item = ItemId.parse(id);
+  const watched = useQuery({ ...list, select: (ids) => ids.includes(item) }).data ?? false;
   const change = useMutation({
-    mutationFn: () => {
-      const item = ItemId.parse(id);
-      return watched ? client.playback.unmarkWatched(item) : client.playback.markWatched(item);
-    },
+    mutationFn: () =>
+      watched ? client.playback.unmarkWatched(item) : client.playback.markWatched(item),
     onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: list.queryKey }),

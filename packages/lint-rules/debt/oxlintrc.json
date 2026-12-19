@@ -40,7 +40,6 @@
         "clients/mobile/src/components/catalogue-screen.component.tsx",
         "clients/mobile/src/components/onboarding-screen.component.tsx",
         "clients/mobile/src/components/poster-grid.component.tsx",
-        "clients/mobile/src/components/show-episodes.component.tsx",
         "clients/mobile/src/lib/downloads/queue.hook.ts",
         "clients/mobile/src/lib/downloads/reconcile.ts",
         "clients/mobile/src/lib/session/boot.hook.ts",
