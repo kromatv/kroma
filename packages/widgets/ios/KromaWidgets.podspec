@@ -1,8 +1,8 @@
 Pod::Spec.new do |s|
   s.name           = 'KromaWidgets'
   s.version        = '1.0.0'
-  s.summary        = 'Hands Home Screen and Lock Screen widgets their data and images'
-  s.description    = 'Writes each widget\'s data file and the images it names to the App Group the KROMA widget extension reads, and asks WidgetKit to redraw.'
+  s.summary        = 'Hands Home Screen and Lock Screen widgets their data'
+  s.description    = 'Writes each widget\'s data and the images it names to the keychain group the KROMA widget extension reads, and asks WidgetKit to redraw.'
   s.author         = ''
   s.homepage       = 'https://docs.expo.dev/modules/'
   s.platforms      = {

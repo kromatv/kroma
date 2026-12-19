@@ -1,60 +1,44 @@
 import Foundation
 import WidgetKit
 
-enum WidgetStoreError: Error {
-  case noAppGroup
+enum WidgetStoreError: Error, Equatable {
   case badKind(String)
   case badData(String)
   case badImageURL(String)
   case badFileName(String)
-  case downloadFailed(URL)
 }
 
-actor WidgetStore {
+enum WidgetStore {
   private static let kindPrefix = "tv.kroma.widget."
 
-  private var pendingImages: [String: Int] = [:]
-
-  func publish(kind: String, json: String, images: [ImageDownload]) async throws {
-    guard WidgetFolders.isKind(kind) else {
+  static func publish(kind: String, json: String, images: [WidgetPayloadImage]) throws {
+    guard isKind(kind) else {
       throw WidgetStoreError.badKind(kind)
     }
-    let data = Data(json.utf8)
-    guard (try? JSONSerialization.jsonObject(with: data)) is [String: Any] else {
+    guard (try? JSONSerialization.jsonObject(with: Data(json.utf8))) is [String: Any] else {
       throw WidgetStoreError.badData(kind)
     }
-    let folders = try WidgetFolders()
-    try folders.create()
-    hold(images.map(\.file))
-    defer { release(images.map(\.file)) }
-    for image in images {
-      await image.fetch(into: folders.images)
-    }
-    try data.write(to: folders.dataFile(kind: kind), options: .atomic)
-    folders.removeImages(keeping: folders.namedInData().union(pendingImages.keys))
-    WidgetCenter.shared.reloadTimelines(ofKind: Self.kindPrefix + kind)
+    try images.forEach(check)
+    let payload = try JSONEncoder().encode(WidgetPayload(data: json, images: images))
+    try SharedKeychain.write(payload, account: kind)
+    WidgetCenter.shared.reloadTimelines(ofKind: kindPrefix + kind)
   }
 
-  func clear() throws {
-    let folders = try WidgetFolders()
-    if FileManager.default.fileExists(atPath: folders.root.path) {
-      try FileManager.default.removeItem(at: folders.root)
-    }
+  static func clear() throws {
+    try SharedKeychain.removeAll()
     WidgetCenter.shared.reloadAllTimelines()
   }
 
-  private func hold(_ files: [String]) {
-    for file in files {
-      pendingImages[file, default: 0] += 1
-    }
+  private static func isKind(_ kind: String) -> Bool {
+    kind.range(of: "^[a-z][a-z0-9-]*$", options: .regularExpression) != nil
   }
 
-  private func release(_ files: [String]) {
-    for file in files {
-      pendingImages[file, default: 1] -= 1
-      if pendingImages[file] == 0 {
-        pendingImages[file] = nil
-      }
+  private static func check(_ image: WidgetPayloadImage) throws {
+    guard WidgetPayloadImage.isWebURL(image.url) else {
+      throw WidgetStoreError.badImageURL(image.url)
+    }
+    guard WidgetPayloadImage.isFileName(image.file) else {
+      throw WidgetStoreError.badFileName(image.file)
     }
   }
 }

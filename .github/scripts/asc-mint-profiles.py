@@ -28,12 +28,14 @@ BUNDLE = "tv.kroma.app"
 # entitlements mismatch.
 WANTED = [
     (BUNDLE, "IOS_APP_STORE", "ios"),
+    (f"{BUNDLE}.Widgets", "IOS_APP_STORE", "ios-widgets"),
     (BUNDLE, "TVOS_APP_STORE", "tvos"),
     (f"{BUNDLE}.TopShelf", "TVOS_APP_STORE", "tvos-topshelf"),
 ]
 
 SECRET_OF = {
     "ios": "MOBILE_IOS_PROVISIONING_PROFILE",
+    "ios-widgets": "MOBILE_IOS_WIDGETS_PROVISIONING_PROFILE",
     "tvos": "TVOS_PROVISIONING_PROFILE",
     "tvos-topshelf": "TVOS_TOPSHELF_PROVISIONING_PROFILE",
 }
@@ -46,6 +48,13 @@ SECRET_OF = {
 # on purpose: it has to be pointed at a specific group, so it stays manual.
 REQUIRED_CAPABILITIES = {
     BUNDLE: ["PUSH_NOTIFICATIONS"],
+}
+
+# App IDs this script registers itself when the account lacks one: those whose
+# capabilities need nothing set by hand. The widget extension shares the app's
+# keychain group, which every profile of the team already allows.
+REGISTERED_HERE = {
+    f"{BUNDLE}.Widgets": ("KROMA Widgets", "IOS"),
 }
 
 
@@ -89,9 +98,20 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument(
         "--only",
         default="",
-        help="comma-separated output basenames to mint (ios, tvos, tvos-topshelf); all when empty",
+        help="comma-separated output basenames to mint (ios, ios-widgets, tvos, tvos-topshelf); all when empty",
     )
     return ap.parse_args()
+
+
+def register_missing(found: dict[str, str], bundles: set[str], jwt: str) -> None:
+    for bundle in sorted(bundles - found.keys()):
+        if bundle not in REGISTERED_HERE:
+            continue
+        name, platform = REGISTERED_HERE[bundle]
+        attributes = {"identifier": bundle, "name": name, "platform": platform}
+        body = {"data": {"type": "bundleIds", "attributes": attributes}}
+        found[bundle] = asc.post("bundleIds", jwt, body)["data"]["id"]
+        print(f"  registered the App ID {bundle}")
 
 
 def newest_distribution_certificate(jwt: str) -> dict | None:
@@ -171,6 +191,8 @@ def main() -> int:
         print("::error::no distribution certificate on the account; a profile cannot be minted")
         return 1
     print(f"using certificate {cert['attributes'].get('displayName','?')}")
+
+    register_missing(found, {b for b, _, _ in wanted}, jwt)
 
     # Capabilities FIRST, for every App ID: enabling one invalidates every
     # existing profile for that App ID, including any minted earlier in a loop.
