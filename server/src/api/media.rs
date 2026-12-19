@@ -5,18 +5,19 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
-use axum::http::StatusCode;
+use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::Deserialize;
 
 use crate::api::error::json_error;
 use crate::api::util::query;
-use crate::api::visibility::{self, AuthViewer, Title};
+use crate::api::visibility::{self, AuthViewer, Title, Viewer};
 use crate::api::etag;
 use crate::db;
 use crate::i18n::ContentLocale;
 use crate::model::{MediaCard, MediaItem, Show, ShowCard, ShowLanguages};
+use crate::services::listings::MovieCards;
 use crate::services::settings;
 use crate::state::SharedState;
 use axum::routing::get;
@@ -114,40 +115,34 @@ pub async fn list_movies(
     Query(q): Query<ListQuery>,
 ) -> Result<Response, Response> {
     let library = q.library;
-    let cards = matches!(q.view, Some(ListView::Card));
-    let shared = state.clone();
-    let (mut items, subtitle_files) = query(&state.db, move |pool| {
-        if cards {
-            let movies = shared
-                .listings
-                .movie_cards(&pool, library.as_deref(), locale)?;
-            return Ok((movies, Some(shared.listings.subtitle_files(&pool)?)));
-        }
+    if matches!(q.view, Some(ListView::Card)) {
+        let shared = state.clone();
+        let held = query(&state.db, move |pool| {
+            shared.listings.movie_cards(&pool, locale)
+        })
+        .await?;
+        return Ok(cards_for(&viewer, &held, library.as_deref()));
+    }
+    let mut items = query(&state.db, move |pool| {
         let mut items = db::list_movies(&pool, library.as_deref())?;
         db::localize::overlay_items(&pool, &mut items, locale)?;
-        Ok((items, None))
+        Ok(items)
     })
     .await?;
     visibility::keep_items(&state, &viewer, &mut items).await?;
-    let Some(subtitle_files) = subtitle_files else {
-        return Ok(items_in_view(items, q.view));
-    };
-    Ok(Json(movie_cards(items, &subtitle_files)).into_response())
+    Ok(Json(items).into_response())
 }
 
-fn movie_cards(
-    items: Vec<MediaItem>,
-    subtitle_files: &HashMap<String, Vec<String>>,
-) -> Vec<MediaCard> {
-    items
-        .into_iter()
-        .map(|item| {
-            let mut card = MediaCard::from(item);
-            let outside = subtitle_files.get(&card.id).into_iter().flatten();
-            outside.for_each(|code| card.languages.read(Some(code)));
-            card
-        })
-        .collect()
+fn cards_for(viewer: &Viewer, held: &MovieCards, library: Option<&str>) -> Response {
+    if library.is_none() && viewer.takes_shared_lists() {
+        let json = [(header::CONTENT_TYPE, "application/json")];
+        return (json, held.json.clone()).into_response();
+    }
+    let listed = held
+        .cards
+        .iter()
+        .filter(|card| library.is_none_or(|wanted| card.library == wanted));
+    Json(visibility::kept_cards(viewer, listed)).into_response()
 }
 
 /// `items` as JSON, each cut down to a [`MediaCard`] when the caller asked for

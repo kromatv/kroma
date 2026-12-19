@@ -44,6 +44,7 @@ kroma-perf = { workspace = true }
 # crates into those ports and injects them. kroma-engine names ZERO module crates.
 
 axum = { workspace = true }
+bytes = { workspace = true }
 tokio = { workspace = true }
 # Provider artwork over connections kept open between images. Already in the
 # binary for the module registry; http2 adds hyper's client half of h2.
