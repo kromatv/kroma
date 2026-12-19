@@ -21,12 +21,19 @@ export interface ListedTitle {
     title: string | null;
     originalTitle?: string | null;
     posterUrl?: string | null;
+    overview?: string | null;
   } | null;
 }
 
 /** The record field the Swift `TitleCatalog.posterKey` reads a title's poster
  *  file name from. */
 export const POSTER_KEY = 'poster';
+
+/** The record field the Swift `TitleCatalog.summaryKey` reads the summary a
+ *  Spotlight result shows from. */
+export const SUMMARY_KEY = 'summary';
+
+const SUMMARY_LENGTH = 300;
 
 const shownTitle = ({ title, metadata }: ListedTitle) => metadata?.title ?? title;
 
@@ -48,14 +55,38 @@ export function posterFile(type: TitleTarget['type'], entry: ListedTitle): strin
   return `${type}-${entry.id.replaceAll(/[^\w-]/g, '_')}-${hashString(art).toString(36)}`;
 }
 
+/** A title's summary as Spotlight shows it: cut after the last whole word
+ *  that fits, null for a title without one. */
+export function spotlightSummary(entry: ListedTitle): string | null {
+  const text = entry.metadata?.overview?.trim();
+  if (!text) {
+    return null;
+  }
+  if (text.length <= SUMMARY_LENGTH) {
+    return text;
+  }
+  const cut = text.slice(0, SUMMARY_LENGTH);
+  const end = cut.lastIndexOf(' ');
+  return `${(end > 0 ? cut.slice(0, end) : cut).trimEnd()}…`;
+}
+
+function details(type: TitleTarget['type'], entry: ListedTitle): Record<string, string> | null {
+  const fields: [string, string | null][] = [
+    [POSTER_KEY, posterFile(type, entry)],
+    [SUMMARY_KEY, spotlightSummary(entry)],
+  ];
+  const kept = fields.filter((field): field is [string, string] => field[1] !== null);
+  return kept.length > 0 ? Object.fromEntries(kept) : null;
+}
+
 function entity(type: TitleTarget['type'], entry: ListedTitle, kind: string): AppIntentEntity {
-  const poster = posterFile(type, entry);
+  const metadata = details(type, entry);
   return {
     id: `${type}:${entry.id}`,
     title: shownTitle(entry),
     subtitle: entry.year === null ? kind : `${kind} · ${entry.year}`,
     synonyms: otherNames(entry),
-    ...(poster ? { metadata: { [POSTER_KEY]: poster } } : null),
+    ...(metadata ? { metadata } : null),
   };
 }
 

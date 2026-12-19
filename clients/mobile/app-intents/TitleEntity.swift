@@ -60,4 +60,5 @@ struct TitleQuery: EntityStringQuery {
 enum TitleCatalog {
   static let kind = "title"
   static let posterKey = "poster"
+  static let summaryKey = "summary"
 }

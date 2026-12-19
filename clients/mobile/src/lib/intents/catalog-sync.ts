@@ -22,8 +22,8 @@ export interface SystemCatalog {
 /** The calls that hand a catalog to the system. */
 export interface CatalogSystem {
   publish: (kind: string, entities: AppIntentEntity[]) => Promise<void>;
-  keepPosters: (posters: Record<string, string>) => Promise<number>;
-  reindex: (kind: string) => Promise<void>;
+  keepPosters: (posters: Record<string, string>) => Promise<void>;
+  showTitles: () => Promise<void>;
 }
 
 /** The catalog of a signed-out app: no titles, no posters kept. */
@@ -59,14 +59,12 @@ export function systemCatalog(
   return { entities, posters: Object.fromEntries(posters) };
 }
 
-/** Publishes the titles, then keeps their posters on the device; Spotlight
- *  indexes the titles again once a poster it lacked has arrived. */
+/** Publishes the titles, keeps their posters on the device, then puts both in
+ *  Spotlight. */
 export async function syncCatalog(catalog: SystemCatalog, system: CatalogSystem): Promise<void> {
   await system.publish(TITLE_CATALOG, catalog.entities);
-  const added = await system.keepPosters(catalog.posters);
-  if (added > 0) {
-    await system.reindex(TITLE_CATALOG);
-  }
+  await system.keepPosters(catalog.posters);
+  await system.showTitles();
 }
 
 /** Runs each task once the one before it has settled, so a sign-out never lands
@@ -75,5 +73,31 @@ export function serially(): (task: () => Promise<void>) => void {
   let last = Promise.resolve();
   return (task) => {
     last = last.then(task).catch(() => undefined);
+  };
+}
+
+/** The one writer of the catalog: what it hands the system goes one after
+ *  another, and it empties the catalog once the last screen that holds it is
+ *  gone, not while a screen is only drawn again. */
+export interface CatalogKeeper {
+  sync: (catalog: SystemCatalog) => void;
+  hold: () => () => void;
+}
+
+/** A keeper writing through `system`. */
+export function catalogKeeper(system: CatalogSystem): CatalogKeeper {
+  const run = serially();
+  let holders = 0;
+  const emptyOnceGone = () =>
+    holders === 0 ? syncCatalog(EMPTY_CATALOG, system) : Promise.resolve();
+  return {
+    sync: (catalog) => run(() => syncCatalog(catalog, system)),
+    hold: () => {
+      holders += 1;
+      return () => {
+        holders -= 1;
+        run(emptyOnceGone);
+      };
+    },
   };
 }

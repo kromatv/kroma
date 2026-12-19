@@ -16,14 +16,21 @@ enum SpotlightPosters {
     return try? Data(contentsOf: file(named: name))
   }
 
+  /// The names of every poster kept on the device.
+  static var kept: Set<String> {
+    let manager = FileManager.default
+    let files = (try? manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+    return Set(files.map { $0.deletingPathExtension().lastPathComponent })
+  }
+
   /// Downloads the posters of `posters` (file name to URL) not kept yet and drops
-  /// every kept one it no longer lists. Returns how many it added.
-  static func keep(_ posters: [String: String]) async -> Int {
+  /// every kept one it no longer lists.
+  static func keep(_ posters: [String: String]) async {
     let manager = FileManager.default
     try? manager.createDirectory(at: folder, withIntermediateDirectories: true)
     removeFiles(except: Set(posters.keys))
     let missing = posters.filter { !manager.fileExists(atPath: file(named: $0.key).path) }
-    return await download(missing.map { Poster(name: $0.key, url: $0.value) })
+    await download(missing.map { Poster(name: $0.key, url: $0.value) })
   }
 
   private struct Poster: Sendable {
@@ -40,42 +47,37 @@ enum SpotlightPosters {
     folder.appendingPathComponent(name).appendingPathExtension("jpg")
   }
 
-  private static func removeFiles(except kept: Set<String>) {
-    let manager = FileManager.default
-    let files = (try? manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-    for file in files where !kept.contains(file.deletingPathExtension().lastPathComponent) {
-      try? manager.removeItem(at: file)
+  private static func removeFiles(except listed: Set<String>) {
+    for name in kept.subtracting(listed) {
+      try? FileManager.default.removeItem(at: file(named: name))
     }
   }
 
-  private static func download(_ posters: [Poster]) async -> Int {
-    await withTaskGroup(of: Bool.self) { group in
+  private static func download(_ posters: [Poster]) async {
+    await withTaskGroup(of: Void.self) { group in
       var queue = posters.makeIterator()
       for _ in 0..<parallel {
         if let poster = queue.next() {
           group.addTask { await save(poster) }
         }
       }
-      var added = 0
-      while let saved = await group.next() {
-        added += saved ? 1 : 0
+      while await group.next() != nil {
         if let poster = queue.next() {
           group.addTask { await save(poster) }
         }
       }
-      return added
     }
   }
 
-  private static func save(_ poster: Poster) async -> Bool {
+  private static func save(_ poster: Poster) async {
     guard let url = URL(string: poster.url),
       let loaded = try? await URLSession.shared.data(from: url),
       (loaded.1 as? HTTPURLResponse)?.statusCode == 200,
       let jpeg = thumbnail(of: loaded.0)
     else {
-      return false
+      return
     }
-    return (try? jpeg.write(to: file(named: poster.name), options: .atomic)) != nil
+    try? jpeg.write(to: file(named: poster.name), options: .atomic)
   }
 
   private static func thumbnail(of data: Data) -> Data? {

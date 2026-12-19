@@ -3,7 +3,7 @@ import path from 'node:path';
 import { productLocales } from '@kromatv/build-info';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { POSTER_KEY } from './src/lib/intents/title-catalog';
+import { POSTER_KEY, SUMMARY_KEY } from './src/lib/intents/title-catalog';
 
 const StringCatalog = z.object({
   sourceLanguage: z.literal('en'),
@@ -99,9 +99,32 @@ describe('the App Intents strings', () => {
     );
   });
 
-  it('reads the poster under the record field the catalog writes it to', () => {
+  it('reads the poster and the summary under the record fields the catalog writes', () => {
     expect(swift).toContain(`static let posterKey = "${POSTER_KEY}"`);
+    expect(swift).toContain(`static let summaryKey = "${SUMMARY_KEY}"`);
     expect(swift).toContain('Name("AppIntentsSetup")');
     expect(swift).toContain('AsyncFunction("keepPosters")');
+    expect(swift).toContain('AsyncFunction("showTitles")');
+  });
+});
+
+describe('a tap on a Spotlight result', () => {
+  const taps = path.join(__dirname, 'modules', 'spotlight-taps');
+  const subscriber = fs.readFileSync(
+    path.join(taps, 'ios', 'SpotlightTapSubscriber.swift'),
+    'utf8',
+  );
+  const config = z
+    .object({ apple: z.object({ appDelegateSubscribers: z.array(z.string()) }) })
+    .parse(JSON.parse(fs.readFileSync(path.join(taps, 'expo-module.config.json'), 'utf8')));
+
+  it('asks the app to open the title, as Siri does', () => {
+    expect(swift).toContain('dispatch(name: "openTitle"');
+    expect(subscriber).toContain('dispatch(name: "openTitle"');
+  });
+
+  it('is heard by the subscriber the module declares', () => {
+    expect(config.apple.appDelegateSubscribers).toEqual(['SpotlightTapSubscriber']);
+    expect(subscriber).toContain('class SpotlightTapSubscriber: ExpoAppDelegateSubscriber');
   });
 });
