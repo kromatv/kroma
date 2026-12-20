@@ -82,5 +82,7 @@ it('docks the transport at the bottom of the far side, under the title and track
   const details = screen.getByText('Title and tracks');
   const transport = screen.getByText('Playback strip');
 
-  expect(details.compareDocumentPosition(transport) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(
+    details.compareDocumentPosition(transport) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
 });
