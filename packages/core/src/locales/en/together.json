@@ -13,6 +13,7 @@
   "together.messages": "Messages",
   "together.noMessages": "No messages yet.",
   "together.nobody": "Nobody else can watch this title.",
+  "together.now": "Watching together now",
   "together.people": "People to invite",
   "together.react": "React",
   "together.reactFailed": "Couldn't send the reaction.",
@@ -33,6 +34,9 @@
   "together.watch": "Watch together",
   "together.watching": "{count} people watching",
   "together.watching_one": "{count} person watching",
+  "together.whoWatches.more": "{name} and {count} others are watching",
+  "together.whoWatches.one": "{name} is watching",
+  "together.whoWatches.two": "{first} and {second} are watching",
   "together.willCatchUp": "{name} will catch up",
   "together.write": "Write a message"
 }

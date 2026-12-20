@@ -8,7 +8,7 @@ import { useT } from '@kromatv/ui';
 import { Box, Skeleton } from '@kromatv/ui/kit';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Suspense } from 'react';
-import { SectionHeading } from '#web/features/catalog/home/section-heading.component';
+import { SectionHeading } from '#web/shared/ui/page/section-heading.component';
 import { useAuth } from '#web/shared/lib/providers/auth';
 
 export function ContinueRow() {

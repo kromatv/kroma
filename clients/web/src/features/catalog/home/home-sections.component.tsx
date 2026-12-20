@@ -3,7 +3,7 @@ import { entryId } from '@kromatv/core';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { SectionPoster } from '#web/features/catalog/cards.component';
 import type { HomeSection } from '#web/features/catalog/home/entries';
-import { SectionHeading } from '#web/features/catalog/home/section-heading.component';
+import { SectionHeading } from '#web/shared/ui/page/section-heading.component';
 import { Spotlight } from '#web/features/catalog/home/spotlight.component';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { PosterRail, RailSkeleton } from '#web/shared/ui';

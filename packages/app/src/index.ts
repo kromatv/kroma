@@ -21,7 +21,12 @@ export { GENRE_GAP, genreCellMin } from './shared/layout/genre-grid';
 export { usePageWidth } from './shared/layout/page-width.hook';
 export { posterWidth } from './shared/layout/poster-width';
 export { ContinueRail } from './features/catalog/home/continue-rail.component';
-export { LandscapeSkeleton } from './features/catalog/home/landscape-rail.component';
+export type { LandscapeTile } from './features/catalog/home/landscape-rail.component';
+export {
+  LandscapeRail,
+  LandscapeSkeleton,
+  landscapeWidth,
+} from './features/catalog/home/landscape-rail.component';
 export { RankedRail } from './features/catalog/home/ranked-rail.component';
 export type { RowEntry } from './features/catalog/home/row-entry';
 export { heldPage, sectionRows } from './features/catalog/home/row-entry';

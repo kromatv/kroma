@@ -13,6 +13,7 @@
   "together.messages": "Tin nhắn",
   "together.noMessages": "Chưa có tin nhắn nào.",
   "together.nobody": "Không có ai khác xem được phim này.",
+  "together.now": "Đang xem chung",
   "together.people": "Người để mời",
   "together.react": "Bày tỏ cảm xúc",
   "together.reactFailed": "Không thể gửi cảm xúc.",
@@ -32,6 +33,9 @@
   "together.waitingForThem": "Đang tải",
   "together.watch": "Xem chung",
   "together.watching": "{count} người đang xem",
+  "together.whoWatches.more": "{name} và {count} người khác đang xem",
+  "together.whoWatches.one": "{name} đang xem",
+  "together.whoWatches.two": "{first} và {second} đang xem",
   "together.willCatchUp": "{name} sẽ theo kịp sau",
   "together.write": "Viết tin nhắn"
 }

@@ -13,6 +13,7 @@
   "together.messages": "الرسائل",
   "together.noMessages": "لا توجد رسائل بعد.",
   "together.nobody": "لا يمكن لأي شخص آخر مشاهدة هذا العمل.",
+  "together.now": "المشاهدة معًا الآن",
   "together.people": "أشخاص لدعوتهم",
   "together.react": "تفاعل",
   "together.reactFailed": "تعذّر إرسال التفاعل.",
@@ -36,6 +37,9 @@
   "together.watching_many": "{count} شخصًا يشاهدون",
   "together.watching_two": "شخصان يشاهدان",
   "together.watching_one": "شخص واحد يشاهد",
+  "together.whoWatches.more": "{name} و{count} آخرون يشاهدون",
+  "together.whoWatches.one": "{name} يشاهد",
+  "together.whoWatches.two": "{first} و{second} يشاهدان",
   "together.willCatchUp": "سيلحق بكم {name}",
   "together.write": "اكتب رسالة"
 }

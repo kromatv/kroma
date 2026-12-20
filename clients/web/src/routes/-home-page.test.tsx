@@ -7,6 +7,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import type { ComponentType } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { announce, openedSockets } from '#web/shared/lib/events/event-socket.fixture';
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 
@@ -24,6 +25,9 @@ vi.mock('@kromatv/app', async (importOriginal) => ({
 }));
 vi.mock('#web/features/catalog/home/continue-row.component', () => ({
   ContinueRow: () => <p>continue</p>,
+}));
+vi.mock('#web/features/together/rooms-row.component', () => ({
+  RoomsRow: () => <p>rooms</p>,
 }));
 vi.mock('#web/features/catalog/home/home-sections.component', () => ({
   HomeSections: () => <p>sections</p>,
@@ -63,26 +67,6 @@ afterEach(() => {
   session.signedIn = true;
 });
 
-interface EventSocket {
-  onmessage: ((event: MessageEvent) => void) | null;
-}
-
-function openedSockets(): EventSocket[] {
-  const sockets: EventSocket[] = [];
-  class Socket implements EventSocket {
-    onmessage: ((event: MessageEvent) => void) | null = null;
-    close = vi.fn();
-    constructor() {
-      sockets.push(this);
-    }
-  }
-  vi.stubGlobal('WebSocket', Socket);
-  return sockets;
-}
-
-const announce = (socket: EventSocket | undefined, frame: object) =>
-  socket?.onmessage?.(new MessageEvent('message', { data: JSON.stringify(frame) }));
-
 async function mount(
   home: unknown[] | Promise<never>,
   media: { featured?: () => Promise<unknown>; movieCards?: () => Promise<unknown> } = {},
@@ -120,6 +104,12 @@ it('draws the continue row while the home is still on its way', async () => {
 
   expect(screen.getByText('hero pending')).toBeTruthy();
   expect(screen.getByText('continue')).toBeTruthy();
+});
+
+it('puts the rooms watched together right under the hero, above the continue row', async () => {
+  await mount(new Promise<never>(() => undefined));
+
+  expect(document.body.textContent).toBe('hero pendingroomscontinuesections');
 });
 
 it('opens on the hero the server sent', async () => {

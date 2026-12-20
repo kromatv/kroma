@@ -13,6 +13,7 @@
   "together.messages": "Nachrichten",
   "together.noMessages": "Noch keine Nachrichten.",
   "together.nobody": "Sonst kann niemand diesen Titel ansehen.",
+  "together.now": "Jetzt gemeinsam schauen",
   "together.people": "Personen zum Einladen",
   "together.react": "Reagieren",
   "together.reactFailed": "Die Reaktion konnte nicht gesendet werden.",
@@ -33,6 +34,9 @@
   "together.watch": "Gemeinsam schauen",
   "together.watching": "{count} Personen schauen zu",
   "together.watching_one": "{count} Person schaut zu",
+  "together.whoWatches.more": "{name} und {count} weitere schauen zu",
+  "together.whoWatches.one": "{name} schaut zu",
+  "together.whoWatches.two": "{first} und {second} schauen zu",
   "together.willCatchUp": "{name} holt gleich auf",
   "together.write": "Nachricht schreiben"
 }

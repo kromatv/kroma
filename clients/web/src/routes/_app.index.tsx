@@ -8,6 +8,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { type ReactNode, Suspense } from 'react';
 import { ContinueRow } from '#web/features/catalog/home/continue-row.component';
 import { HomeSections, SectionsSkeleton } from '#web/features/catalog/home/home-sections.component';
+import { RoomsRow } from '#web/features/together/rooms-row.component';
 import { isAuthed } from '#web/shared/lib/connection/api';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { useHomeLiveRefresh } from '#web/shared/lib/events/use-live-refresh.hook';
@@ -37,6 +38,7 @@ function HomePage() {
           <HeroSlot />
         </Suspense>
       </SignedIn>
+      <RoomsRow />
       <ContinueRow />
       <SignedIn fallback={<SectionsSkeleton />}>
         <Suspense fallback={<SectionsSkeleton />}>
