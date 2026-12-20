@@ -86,6 +86,8 @@ mod tests {
             count: 1,
             created_at: 0,
             updated_at: 0,
+            interruption: kroma_domain::Interruption::Active,
+            expires_at: None,
         }
     }
 

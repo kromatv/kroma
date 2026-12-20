@@ -22,7 +22,7 @@ use kroma_db::notifications::StoredNotification;
 use kroma_module_host::{Event, HostStorage};
 use serde_json::json;
 
-use kroma_domain::{Audience, DeliveryStatus, NotificationSpec, User};
+use kroma_domain::{Audience, DeliveryStatus, NotificationSettle, NotificationSpec, User};
 
 use crate::db;
 use crate::services::jobs::now_ms;
@@ -58,11 +58,15 @@ fn recipients_of<S: HostStorage>(audience: &Audience, state: &S) -> anyhow::Resu
 ///
 /// Per recipient: skip if they muted the category, persist a row rendered in
 /// their language on read, then wake their open clients with an addressed bus
-/// event. Returns how many were actually notified.
+/// event. Returns how many were actually notified, none for a spec that has
+/// already expired.
 ///
 /// Failures are contained per recipient a notification is never the point of
 /// the operation that triggered it, so one bad row must not fail an approval.
 pub fn emit<S: HostStorage>(state: &S, audience: &Audience, spec: &NotificationSpec) -> usize {
+    if spec.expires_at.is_some_and(|at| at <= now_ms()) {
+        return 0;
+    }
     let recipients = match recipients_of(audience, state) {
         Ok(r) => r,
         Err(e) => {
@@ -197,16 +201,44 @@ pub fn resolve<S: HostStorage>(
     event: kroma_domain::NotificationEvent,
     by: Option<&str>,
 ) -> usize {
-    let settled = state.db().get().and_then(|conn| {
-        db::notifications::resolve(&conn, subject, event, by, now_ms()).map_err(Into::into)
+    settle(state, &NotificationSettle::every(subject.clone(), event, by))
+}
+
+/// [`resolve`] for every holder, or only for the reader `settle.user` names,
+/// as when they answered on another device. Each holder's open screens hear
+/// which of their rows moved.
+pub fn settle<S: HostStorage>(state: &S, settle: &NotificationSettle) -> usize {
+    let about = db::notifications::AboutSubject {
+        subject: &settle.subject,
+        event: settle.event,
+        holder: settle.user.as_deref(),
+    };
+    let settling = db::notifications::Settling {
+        by: settle.by.as_deref(),
+        at: now_ms(),
+    };
+    let moved = state.db().get().and_then(|conn| {
+        db::notifications::settle_subject(&conn, about, settling).map_err(Into::into)
     });
-    match settled {
-        Ok(moved) => moved,
+    match moved {
+        Ok(rows) => {
+            rows.iter().for_each(|row| publish_updated(state, row));
+            rows.len()
+        }
         Err(e) => {
-            tracing::warn!(error = %e, kind = %subject.kind, "notify: cannot settle a subject");
+            tracing::warn!(error = %e, kind = %settle.subject.kind, "notify: cannot settle a subject");
             0
         }
     }
+}
+
+/// Tell a reader's open screens that one of their rows changed in place: it
+/// was settled, so its buttons are gone.
+pub fn publish_updated<S: HostStorage>(state: &S, row: &db::notifications::HeldRow) {
+    state.publish_to(
+        &row.user_id,
+        Event::new("notification.updated", json!({ "id": row.id })),
+    );
 }
 
 /// Tell a user's clients that their counts moved (they read, saw, archived or
@@ -598,6 +630,7 @@ mod tests {
             href: format!("/api/requests/{request_id}/approve"),
             method: Some("POST".into()),
             style: kroma_domain::ActionStyle::Primary,
+            verb: None,
         })
     }
 

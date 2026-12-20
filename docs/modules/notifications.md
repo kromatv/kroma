@@ -3,7 +3,7 @@
 A module tells people through the server's inbox, never one of its own. The
 inbox delivers to every device a person reads it on, in their language, and
 lets them mute what they do not want. This guide declares a kind of
-notification, sends it, and settles it.
+notification, sends it, gives it buttons, and settles it.
 
 ## Declare the notification
 
@@ -64,11 +64,6 @@ ctx.notify(
 - `subject` says what the notification is about. A repeat about the same
   subject folds into the one the reader already has. `group_key` names another
   way to fold, and `dedupe_key` drops a repeat the reader still holds.
-- An `api` action is a button the reader presses once, and the press sends the
-  request with the reader's own session. It must be a `POST`, either to a
-  request review (`/api/requests/<id>/approve` or `/deny`) or to a route under
-  the module's own `/api/module/<its id>/`. The host answers `403` to any
-  other, and the phone opens the app instead of running one.
 - `image` is a picture this server serves, under `/api/images/`, or a poster
   from the metadata provider. The host drops any other address before the
   notification is stored, because every reader's device would fetch it.
@@ -76,6 +71,44 @@ ctx.notify(
   `/requests/<id>`: one leading `/`, no host and no scheme. The host drops any
   other link, and any `link` action that has one, before the notification is
   stored.
+- `expires_at` is when the notification stops asking anything, in epoch
+  milliseconds. Past it the row reads as settled, its buttons go, and a
+  notification sent already expired reaches nobody.
+- `interruption` is how loudly it may break in: `Interruption::Passive` lands
+  without a sound, `Active` (the default) is a banner, and `TimeSensitive`, for
+  what is worth nothing a few minutes later, rings through a phone's focus
+  modes where the reader allows it.
+
+## Give it buttons
+
+A button says one of the common verbs: `Open`, `Watch`, `Join`, `Accept`,
+`Approve`, `Retry`, `Decline`, `Deny`, `Later` or `Dismiss`. The verb gives the
+button its words in every language, its look, and its name, so it shows on a
+phone's banner with no new app release:
+
+```rust
+use kroma::host::{ActionSpec, ActionVerb};
+
+let room = format!("/together/{id}");
+let decline = format!("/api/module/tv.acme.rooms/rooms/{id}/decline");
+NotificationSpec::declared("tv.acme.rooms/room.invite")
+    .action(ActionSpec::says(ActionVerb::Join, room))
+    .action(ActionSpec::says(ActionVerb::Later, decline));
+```
+
+- `Open`, `Watch` and `Join` go somewhere: their `href` is a path in the app,
+  and pressing one opens the app there.
+- Every other verb answers from where the reader is, without opening anything:
+  its `href` is a route the server `POST`s to with the reader's own session,
+  with no body. It must be a request review (`/api/requests/<id>/approve` or
+  `/deny`) or a route under the module's own `/api/module/<its id>/`. The host
+  answers `403` to any other.
+- Once that route answers `2xx`, the notification settles for the reader who
+  pressed, and every screen of theirs shows it. A route that refuses leaves it
+  as it was, and the reader sees the refusal.
+- A phone shows banner buttons for the first two buttons, when both say a verb.
+  A button with words of its own (`label_key`) still works in the inbox and on
+  the web, but not on a phone's banner.
 
 ## Settle it
 
@@ -90,6 +123,15 @@ ctx.resolve_notifications(&subject, NotificationEvent::Custom, None);
 ```
 
 The last argument names who settled it, when a person did.
+
+When one reader answered somewhere else, such as by joining the room from
+another device, settle only theirs:
+
+```rust
+use kroma::host::NotificationSettle;
+
+ctx.settle_notifications(&NotificationSettle::of(&user, subject, NotificationEvent::Custom));
+```
 
 `NotificationSpec::custom` still takes literal text, for a module built before
 declared types. Every reader then gets those words, whatever their language.

@@ -53,6 +53,11 @@ impl<H: HostCtx> Recording<H> {
     pub fn notifications(&self) -> Vec<(Audience, NotificationSpec)> {
         self.log.notifications()
     }
+
+    /// Every `settle_notifications()` call, `resolve_notifications()` included.
+    pub fn settlements(&self) -> Vec<kroma_module_wire::NotificationSettle> {
+        self.log.settlements()
+    }
 }
 
 impl<H: HostStorage> HostStorage for Recording<H> {

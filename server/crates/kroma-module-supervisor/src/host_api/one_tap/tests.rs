@@ -12,6 +12,7 @@ fn button(method: Option<&str>, href: &str) -> ActionSpec {
         href: href.into(),
         method: method.map(str::to_string),
         style: ActionStyle::Primary,
+        verb: None,
     }
 }
 

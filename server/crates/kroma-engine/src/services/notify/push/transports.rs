@@ -76,6 +76,7 @@ pub struct Outgoing<'a> {
     // Web Push but useless to Apple/Google who fetch from the device. `None` when
     // there is no reachable URL to name.
     pub native_image: Option<String>,
+    pub category: Option<String>,
 }
 
 /// Flatten a notification's actionable buttons for the native payloads.
@@ -170,7 +171,7 @@ fn alert<'a>(out: &'a Outgoing<'a>) -> kroma_push::Alert<'a> {
         collapse_key: n.group_key.as_deref(),
         link: n.link.as_deref(),
         image_url: out.native_image.as_deref(),
-        category: push_category(n),
+        category: out.category.as_deref(),
         // Group by category so a run of "new episode" notifications collapses
         // into one thread in the shade instead of a wall of separate rows.
         thread_id: Some(n.category.as_str()),
@@ -178,10 +179,13 @@ fn alert<'a>(out: &'a Outgoing<'a>) -> kroma_push::Alert<'a> {
     }
 }
 
-// Makes `push_category` useful: APNs/Android can't carry arbitrary buttons,
-// only the name of a set registered at launch, so the client supplies them.
-fn push_category(n: &Notification) -> Option<&'static str> {
-    n.push_category.map(kroma_domain::PushCategory::as_str)
+/// The set of banner buttons a phone shows for `n`: APNs and Android can't
+/// carry arbitrary buttons, only the name of a set the app registered at
+/// launch. The producer's own set wins, else the one its buttons' verbs name.
+pub fn push_category(n: &Notification) -> Option<String> {
+    n.push_category
+        .map(|set| set.as_str().to_string())
+        .or_else(|| kroma_domain::banner_set(n.actions.iter().map(|a| a.verb)))
 }
 
 /// Whether this failure is worth one immediate second attempt, having adjusted
@@ -240,6 +244,8 @@ mod tests {
             count: 1,
             created_at: 0,
             updated_at: 0,
+            interruption: kroma_domain::Interruption::Active,
+            expires_at: None,
         }
     }
 
@@ -267,6 +273,7 @@ mod tests {
             urgency: Urgency::High,
             actions: Vec::new(),
             native_image: n.image_url.clone(),
+            category: push_category(&n),
         };
         for transport in [
             PushTransport::WebPush,
@@ -293,17 +300,41 @@ mod tests {
         let mut n = notification();
         assert_eq!(push_category(&n), None);
         n.push_category = Some(PushCategory::MediaAvailable);
-        assert_eq!(push_category(&n), Some("media_available"));
+        assert_eq!(push_category(&n).as_deref(), Some("media_available"));
         let out = Outgoing {
             notification: &n,
             web_payload: b"{}",
             urgency: Urgency::High,
             actions: Vec::new(),
             native_image: n.image_url.clone(),
+            category: push_category(&n),
         };
         assert_eq!(alert(&out).category, Some("media_available"));
         // And related notifications thread together by category.
         assert_eq!(alert(&out).thread_id, Some("requests"));
+    }
+
+    #[test]
+    fn buttons_with_verbs_name_their_banner_set_unless_the_producer_named_one() {
+        use kroma_domain::{ActionKind, ActionStyle, ActionVerb, NotificationAction};
+        let button = |id: &str, verb| NotificationAction {
+            id: id.into(),
+            label: id.into(),
+            kind: ActionKind::Api,
+            href: format!("/api/together/rooms/r1/{id}"),
+            method: None,
+            style: ActionStyle::Default,
+            verb: Some(verb),
+        };
+        let mut n = notification();
+        n.actions = vec![button("join", ActionVerb::Join), button("later", ActionVerb::Later)];
+
+        let derived = push_category(&n);
+        n.push_category = Some(PushCategory::RequestReview);
+        let named = push_category(&n);
+
+        assert_eq!(derived.as_deref(), Some("kroma.join.later"));
+        assert_eq!(named.as_deref(), Some("request_review"));
     }
 
     #[test]
@@ -318,6 +349,7 @@ mod tests {
                 href: "/api/requests/r1/approve".into(),
                 method: Some("POST".into()),
                 style: ActionStyle::Primary,
+                verb: None,
             },
             NotificationAction {
                 id: "view".into(),
@@ -326,6 +358,7 @@ mod tests {
                 href: "/movie/ab12".into(),
                 method: None,
                 style: ActionStyle::Default,
+                verb: None,
             },
         ];
         let actions = native_actions(&n);
@@ -398,6 +431,7 @@ mod tests {
             urgency: Urgency::High,
             actions: Vec::new(),
             native_image: n.image_url.clone(),
+            category: push_category(&n),
         };
 
         let built = build(
@@ -425,6 +459,7 @@ mod tests {
             urgency: Urgency::High,
             actions: Vec::new(),
             native_image: None,
+            category: None,
         };
         let mut request = build(
             &apple_senders(),

@@ -1,6 +1,13 @@
 {
+  "notifications.action.accept": "Annehmen",
   "notifications.action.approve": "Genehmigen",
+  "notifications.action.decline": "Ablehnen",
   "notifications.action.deny": "Ablehnen",
+  "notifications.action.dismiss": "Schließen",
+  "notifications.action.join": "Beitreten",
+  "notifications.action.later": "Später",
+  "notifications.action.open": "Öffnen",
+  "notifications.action.retry": "Erneut versuchen",
   "notifications.action.review": "Prüfen",
   "notifications.action.setPin": "PIN festlegen",
   "notifications.action.view": "Anzeigen",

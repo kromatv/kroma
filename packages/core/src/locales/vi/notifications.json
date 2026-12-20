@@ -1,6 +1,13 @@
 {
+  "notifications.action.accept": "Chấp nhận",
   "notifications.action.approve": "Duyệt",
+  "notifications.action.decline": "Từ chối",
   "notifications.action.deny": "Từ chối",
+  "notifications.action.dismiss": "Bỏ qua",
+  "notifications.action.join": "Tham gia",
+  "notifications.action.later": "Để sau",
+  "notifications.action.open": "Mở",
+  "notifications.action.retry": "Thử lại",
   "notifications.action.review": "Xem xét",
   "notifications.action.setPin": "Đặt mã PIN",
   "notifications.action.view": "Xem chi tiết",

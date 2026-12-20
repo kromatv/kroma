@@ -8,6 +8,7 @@ import {
   NotificationPrefs,
   NotificationsView,
   type PrefsUpdate,
+  PressAnswer,
 } from './schemas';
 
 /** The notification centre. Every call is scoped to the signed-in account: the
@@ -57,6 +58,13 @@ export default function notificationsApi(ctx: RequestContext) {
     /** One of the row's actions was pressed. Only the first press is kept. */
     interacted: (id: NotificationId) =>
       ctx.post('/notifications/:id/interacted', { params: { id } }),
+
+    /** Press a row's button, named by its id or, as a phone banner names it, by
+     * its verb. The server reads what the button does from its own row: an
+     * `api` one runs with this session and settles the row, a `link` one
+     * answers where to go. The row counts as read either way. */
+    press: (id: NotificationId, action: string) =>
+      ctx.post('/notifications/:id/actions/:action', PressAnswer, { params: { id, action } }),
 
     /** For a server older than archive; a current client archives instead. */
     delete: (id: NotificationId) => ctx.delete('/notifications/:id', { params: { id } }),

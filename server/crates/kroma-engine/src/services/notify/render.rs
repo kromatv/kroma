@@ -46,11 +46,8 @@ pub fn render(
 ) -> Notification {
     let wording = types.wording(stored.module_type.as_deref());
     let interpolated = vars_for(stored, locale, &wording);
-    let vars: Vec<(&str, &str)> = interpolated
-        .iter()
-        .map(|(k, v)| (k.as_str(), v.as_str()))
-        .collect();
-    let settled = stored.resolved_at.is_some();
+    let vars = borrowed(&interpolated);
+    let settled = stored.settled_at(crate::services::jobs::now_ms());
     Notification {
         id: stored.id.clone(),
         category: stored.category,
@@ -69,13 +66,19 @@ pub fn render(
             rendered_actions(stored, locale, &vars, &wording)
         },
         push_category: stored.push_category,
+        interruption: stored.interruption,
         read: stored.read,
         resolved: settled,
         resolved_by: subjects.resolver(stored),
+        expires_at: stored.expires_at,
         count: stored.count,
         created_at: stored.created_at,
         updated_at: stored.updated_at,
     }
+}
+
+fn borrowed(pairs: &[(String, String)]) -> Vec<(&str, &str)> {
+    pairs.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect()
 }
 
 fn rendered_actions(
@@ -89,11 +92,12 @@ fn rendered_actions(
         .iter()
         .map(|a| NotificationAction {
             id: a.id.clone(),
-            label: wording.t(locale, &a.label_key, vars),
+            label: wording.t(locale, &a.words(), vars),
             kind: a.kind,
             href: a.href.clone(),
             method: a.method.clone(),
             style: a.style,
+            verb: a.verb,
         })
         .collect()
 }

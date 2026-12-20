@@ -124,13 +124,8 @@ impl HostCtx for RemoteHost {
             .unwrap_or(0) as usize
     }
 
-    fn resolve_notifications(
-        &self,
-        subject: &kroma_module_host::NotificationSubject,
-        event: kroma_module_host::NotificationEvent,
-        by: Option<&str>,
-    ) -> usize {
-        let body = serde_json::json!({ "subject": subject, "event": event, "by": by });
+    fn settle_notifications(&self, settle: &kroma_module_host::NotificationSettle) -> usize {
+        let body = serde_json::json!(settle);
         self.callback()
             .post_json(&self.host_url("notify/resolve"), &body)
             .ok()

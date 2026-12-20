@@ -5,12 +5,13 @@
 use rusqlite::OptionalExtension;
 
 use super::{params, Connection, Result};
-use kroma_domain::{NotificationEvent, NotificationSubject, PushCategory};
+use kroma_domain::{Interruption, PushCategory};
 
 mod digest;
 mod engagement;
 mod preferences;
 mod read_state;
+mod settle;
 mod stored;
 mod subjects;
 
@@ -21,6 +22,7 @@ pub use digest::*;
 pub use engagement::*;
 pub use preferences::*;
 pub use read_state::*;
+pub use settle::*;
 pub use stored::*;
 pub use subjects::*;
 
@@ -70,9 +72,9 @@ pub fn insert_notification(
         "INSERT INTO notifications \
          (id, user_id, category, event, title_key, body_key, params, link, image_url, actions, \
           push_category, created_at, subject_kind, subject_id, actor_id, data, dedupe_key, \
-          group_key, updated_at, module_type) \
+          group_key, updated_at, module_type, expires_at, interruption) \
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, \
-          ?18, ?12, ?19)",
+          ?18, ?12, ?19, ?20, ?21)",
         params![
             n.id,
             user_id,
@@ -94,17 +96,13 @@ pub fn insert_notification(
             data_column(n),
             n.dedupe_key,
             n.group_key,
-            n.module_type
+            n.module_type,
+            n.expires_at,
+            stored_interruption(n)
         ],
     )?;
     prune(conn, user_id)?;
-    Ok(Written {
-        id: n.id.clone(),
-        count: 1,
-        folded: false,
-        unread: unread_count(conn, user_id)?,
-        unseen: unseen_count(conn, user_id)?,
-    })
+    written(conn, user_id, (n.id.clone(), 1))
 }
 
 fn fold_into_group(
@@ -116,8 +114,10 @@ fn fold_into_group(
     let existing: Option<(String, u32)> = conn
         .query_row(
             "SELECT id, count FROM notifications WHERE user_id = ?1 AND group_key = ?2 \
-             AND resolved_at IS NULL AND archived_at IS NULL ORDER BY COALESCE(updated_at, created_at) DESC LIMIT 1",
-            params![user_id, key],
+             AND resolved_at IS NULL AND archived_at IS NULL \
+             AND (expires_at IS NULL OR expires_at > ?3) \
+             ORDER BY COALESCE(updated_at, created_at) DESC LIMIT 1",
+            params![user_id, key, n.created_at],
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .optional()?;
@@ -129,7 +129,7 @@ fn fold_into_group(
     conn.execute(
         "UPDATE notifications SET count = count + 1, updated_at = ?3, read_at = NULL, seen_at = NULL, \
            title_key = ?4, body_key = ?5, params = ?6, link = ?7, image_url = ?8, \
-           actions = ?9, actor_id = ?10, data = ?11 \
+           actions = ?9, actor_id = ?10, data = ?11, expires_at = ?12, interruption = ?13 \
          WHERE user_id = ?1 AND id = ?2",
         params![
             user_id,
@@ -142,16 +142,26 @@ fn fold_into_group(
             n.image_url,
             actions_json,
             n.actor_id,
-            data_column(n)
+            data_column(n),
+            n.expires_at,
+            stored_interruption(n)
         ],
     )?;
-    Ok(Some(Written {
+    written(conn, user_id, (id, count + 1)).map(Some)
+}
+
+fn written(conn: &Connection, user_id: &str, (id, count): (String, u32)) -> Result<Written> {
+    Ok(Written {
         id,
-        count: count + 1,
-        folded: true,
+        count,
+        folded: count > 1,
         unread: unread_count(conn, user_id)?,
         unseen: unseen_count(conn, user_id)?,
-    }))
+    })
+}
+
+fn stored_interruption(n: &StoredNotification) -> Option<&'static str> {
+    (n.interruption != Interruption::default()).then(|| n.interruption.as_str())
 }
 
 fn prune(conn: &Connection, user_id: &str) -> rusqlite::Result<()> {
@@ -190,23 +200,6 @@ fn listed(only_unread: bool) -> String {
         "SELECT {NOTIFICATION_COLS} FROM notifications \
          WHERE user_id = ?1 AND archived_at IS NULL{unread} \
          ORDER BY COALESCE(updated_at, created_at) DESC LIMIT ?2"
-    )
-}
-
-/// Mark every row about `subject` raised by `event` as settled, whoever holds
-/// it, and report how many moved. `by` is the account that settled it, `None`
-/// when the server did.
-pub fn resolve(
-    conn: &Connection,
-    subject: &NotificationSubject,
-    event: NotificationEvent,
-    by: Option<&str>,
-    now: i64,
-) -> rusqlite::Result<usize> {
-    conn.execute(
-        "UPDATE notifications SET resolved_at = ?4, resolved_by = ?5 \
-         WHERE subject_kind = ?1 AND subject_id = ?2 AND event = ?3 AND resolved_at IS NULL",
-        params![subject.kind, subject.id, event.as_str(), now, by],
     )
 }
 
@@ -250,7 +243,7 @@ pub fn unread_count(conn: &Connection, user_id: &str) -> rusqlite::Result<u32> {
 mod tests {
     use super::*;
     use crate::notifications::test_support::*;
-    use kroma_domain::{ActionKind, NotificationCategory, ParamValue};
+    use kroma_domain::{ActionKind, NotificationCategory, NotificationEvent, ParamValue};
 
     #[test]
     fn a_page_of_notifications_is_read_in_its_order_without_a_sort() {
@@ -435,7 +428,12 @@ mod tests {
         failing.event = NotificationEvent::SystemJobFailed;
         failing.group_key = Some("system.job.failed:job:library.scan".into());
         insert_notification(&conn, &u1, &failing).unwrap();
-        resolve(&conn, &job, NotificationEvent::SystemJobFailed, None, 1_500).unwrap();
+        let about = AboutSubject {
+            subject: &job,
+            event: NotificationEvent::SystemJobFailed,
+            holder: None,
+        };
+        settle_subject(&conn, about, Settling { by: None, at: 1_500 }).unwrap();
         let mut again = failing.clone();
         again.id = "n2".into();
         again.created_at = 2_000;
@@ -476,79 +474,6 @@ mod tests {
         assert!(claim_push(&conn, "n1", PUSH_THROTTLE_MS).unwrap());
         assert!(claim_push(&conn, "loose", 0).unwrap());
         assert!(claim_push(&conn, "loose", 1).unwrap());
-    }
-
-    #[test]
-    fn settling_a_subject_reaches_every_recipient_that_holds_it() {
-        let (p, u1, u2) = pool();
-        let conn = p.get().unwrap();
-        let about = kroma_domain::NotificationSubject::request("req-7");
-        let mut asked = new("n1", 1_000);
-        asked.subject = Some(about.clone());
-        asked.event = NotificationEvent::RequestSubmitted;
-        insert_notification(&conn, &u1, &asked).unwrap();
-        asked.id = "n2".into();
-        insert_notification(&conn, &u2, &asked).unwrap();
-
-        let moved = resolve(&conn, &about, NotificationEvent::RequestSubmitted, Some("mod-1"), 9).unwrap();
-
-        assert_eq!(moved, 2);
-        for user in [&u1, &u2] {
-            let row = &list_notifications(&conn, user, 50, false).unwrap()[0];
-            assert_eq!(row.resolved_at, Some(9));
-            assert_eq!(row.resolved_by.as_deref(), Some("mod-1"));
-        }
-    }
-
-    #[test]
-    fn settling_leaves_another_subject_and_another_event_alone() {
-        let (p, u1, _) = pool();
-        let conn = p.get().unwrap();
-        let mut asked = new("n1", 1_000);
-        asked.subject = Some(kroma_domain::NotificationSubject::request("req-7"));
-        asked.event = NotificationEvent::RequestSubmitted;
-        insert_notification(&conn, &u1, &asked).unwrap();
-
-        let other = resolve(
-            &conn,
-            &kroma_domain::NotificationSubject::request("req-8"),
-            NotificationEvent::RequestSubmitted,
-            None,
-            9,
-        )
-        .unwrap();
-        let wrong_event = resolve(
-            &conn,
-            &kroma_domain::NotificationSubject::request("req-7"),
-            NotificationEvent::RequestApproved,
-            None,
-            9,
-        )
-        .unwrap();
-
-        assert_eq!((other, wrong_event), (0, 0));
-        assert_eq!(
-            list_notifications(&conn, &u1, 50, false).unwrap()[0].resolved_at,
-            None
-        );
-    }
-
-    #[test]
-    fn a_row_settled_once_keeps_the_account_that_settled_it() {
-        let (p, u1, _) = pool();
-        let conn = p.get().unwrap();
-        let about = kroma_domain::NotificationSubject::request("req-7");
-        let mut asked = new("n1", 1_000);
-        asked.subject = Some(about.clone());
-        asked.event = NotificationEvent::RequestSubmitted;
-        insert_notification(&conn, &u1, &asked).unwrap();
-        resolve(&conn, &about, NotificationEvent::RequestSubmitted, Some("ana"), 9).unwrap();
-
-        let again = resolve(&conn, &about, NotificationEvent::RequestSubmitted, Some("bo"), 20).unwrap();
-
-        assert_eq!(again, 0);
-        let row = &list_notifications(&conn, &u1, 50, false).unwrap()[0];
-        assert_eq!(row.resolved_by.as_deref(), Some("ana"));
     }
 
     #[test]
@@ -637,5 +562,44 @@ mod tests {
         .unwrap();
 
         assert!(insert_notification(&conn, &u1, &new("over", 9_999)).is_err());
+    }
+
+    #[test]
+    fn an_expiry_and_an_interruption_round_trip() {
+        let (p, u1, _) = pool();
+        let conn = p.get().unwrap();
+        let invite = StoredNotification {
+            expires_at: Some(5_000),
+            interruption: Interruption::TimeSensitive,
+            ..new("n1", 1_000)
+        };
+
+        insert_notification(&conn, &u1, &invite).unwrap();
+        insert_notification(&conn, &u1, &new("n2", 2_000)).unwrap();
+
+        let rows = list_notifications(&conn, &u1, 50, false).unwrap();
+        assert_eq!((rows[1].expires_at, rows[1].interruption), (Some(5_000), Interruption::TimeSensitive));
+        assert_eq!((rows[0].expires_at, rows[0].interruption), (None, Interruption::Active));
+        assert!(rows[1].settled_at(5_000) && !rows[1].settled_at(4_999));
+    }
+
+    #[test]
+    fn a_repeat_of_an_expired_row_starts_a_new_one_and_a_live_one_takes_the_new_expiry() {
+        let (p, u1, _) = pool();
+        let conn = p.get().unwrap();
+        let invite = |id: &str, at: i64, until: i64| StoredNotification {
+            group_key: Some("invite:room:r1".into()),
+            expires_at: Some(until),
+            ..new(id, at)
+        };
+        insert_notification(&conn, &u1, &invite("n1", 1_000, 3_000)).unwrap();
+
+        let live = insert_notification(&conn, &u1, &invite("n2", 2_000, 9_000)).unwrap();
+        let late = insert_notification(&conn, &u1, &invite("n3", 10_000, 20_000)).unwrap();
+
+        assert_eq!((live.folded, live.id.as_str()), (true, "n1"));
+        assert_eq!((late.folded, late.id.as_str()), (false, "n3"));
+        let kept = find_notification(&conn, &u1, "n1").unwrap().unwrap();
+        assert_eq!(kept.expires_at, Some(9_000));
     }
 }

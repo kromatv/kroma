@@ -9,6 +9,7 @@ use crate::PushCategory;
 
 use super::action::ActionSpec;
 use super::event::{NotificationCategory, NotificationEvent};
+use super::interruption::Interruption;
 use super::param::ParamValue;
 use super::subject::NotificationSubject;
 
@@ -54,6 +55,12 @@ pub struct NotificationSpec {
     pub actions: Vec<ActionSpec>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub push_category: Option<PushCategory>,
+    /// Past this instant, in epoch milliseconds, the notification reads as
+    /// settled and is pushed to no one, whether or not anything settled it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<i64>,
+    #[serde(default)]
+    pub interruption: Interruption,
     // Only a `NotificationEvent::Custom` may set this; a core event's category
     // is not the producer's to override.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -77,6 +84,8 @@ impl NotificationSpec {
             image_url: None,
             actions: Vec::new(),
             push_category: None,
+            expires_at: None,
+            interruption: Interruption::Active,
             category: None,
         }
     }
@@ -204,6 +213,22 @@ impl NotificationSpec {
         self
     }
 
+    /// When the notification stops asking anything of anyone, in epoch
+    /// milliseconds: an invitation to a room that will have ended.
+    pub fn expires_at(self, at: i64) -> Self {
+        Self {
+            expires_at: Some(at),
+            ..self
+        }
+    }
+
+    pub fn interruption(self, interruption: Interruption) -> Self {
+        Self {
+            interruption,
+            ..self
+        }
+    }
+
     /// State the preference bucket for a [`NotificationEvent::Custom`].
     /// Deliberately ignored for the core's own events.
     pub fn in_category(mut self, category: NotificationCategory) -> Self {
@@ -222,7 +247,7 @@ impl NotificationSpec {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{ActionKind, ActionStyle};
+    use crate::ActionVerb;
 
     #[test]
     fn param_marks_text_and_param_key_marks_a_key() {
@@ -364,14 +389,7 @@ mod tests {
         .link("/movie/ab12")
         .image(Some("https://img/x.jpg".into()))
         .push_category(PushCategory::MediaAvailable)
-        .action(ActionSpec {
-            id: "watch".into(),
-            label_key: "notifications.action.watch".into(),
-            kind: ActionKind::Link,
-            href: "/watch/ab12".into(),
-            method: None,
-            style: ActionStyle::Primary,
-        });
+        .action(ActionSpec::says(ActionVerb::Watch, "/watch/ab12"));
 
         assert_eq!(
             spec.params.get("title"),
@@ -384,5 +402,22 @@ mod tests {
         assert_eq!(spec.category(), NotificationCategory::Requests);
         assert_eq!(spec.actions.len(), 1);
         assert_eq!(spec.push_category, Some(PushCategory::MediaAvailable));
+    }
+
+    #[test]
+    fn an_expiry_and_an_interruption_cross_the_wire_under_their_own_names() {
+        let spec = NotificationSpec::declared("tv.acme.rooms/room.invite")
+            .expires_at(1_800_000_000_000)
+            .interruption(Interruption::TimeSensitive);
+
+        let json = serde_json::to_value(&spec).unwrap();
+        let bare: NotificationSpec =
+            serde_json::from_str(r#"{"event":"custom","type":"tv.acme.rooms/room.invite"}"#)
+                .unwrap();
+
+        assert_eq!(json["expiresAt"], 1_800_000_000_000_i64);
+        assert_eq!(json["interruption"], "time_sensitive");
+        assert_eq!(bare.expires_at, None);
+        assert_eq!(bare.interruption, Interruption::Active);
     }
 }
