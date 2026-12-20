@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS rooms (
+    id TEXT PRIMARY KEY,
+    body TEXT NOT NULL
+);
