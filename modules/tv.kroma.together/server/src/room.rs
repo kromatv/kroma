@@ -42,15 +42,11 @@ impl Room {
     }
 
     pub(crate) fn member_mut(&mut self, user_id: &str) -> Option<&mut Member> {
-        self.members
-            .iter_mut()
-            .find(|m| m.watcher.user_id == user_id)
+        named(&mut self.members, user_id)
     }
 
     pub(crate) fn invitee_mut(&mut self, user_id: &str) -> Option<&mut Invitee> {
-        self.invited
-            .iter_mut()
-            .find(|i| i.watcher.user_id == user_id)
+        named(&mut self.invited, user_id)
     }
 
     /// Whether `user_id` may read the room: a member, or someone invited to it.
@@ -74,6 +70,26 @@ impl Room {
             .map(|m| m.watcher.user_id.clone())
             .collect()
     }
+}
+
+trait Person {
+    fn watcher(&self) -> &Watcher;
+}
+
+impl Person for Member {
+    fn watcher(&self) -> &Watcher {
+        &self.watcher
+    }
+}
+
+impl Person for Invitee {
+    fn watcher(&self) -> &Watcher {
+        &self.watcher
+    }
+}
+
+fn named<'a, T: Person>(people: &'a mut [T], user_id: &str) -> Option<&'a mut T> {
+    people.iter_mut().find(|p| p.watcher().user_id == user_id)
 }
 
 impl Member {

@@ -3,6 +3,7 @@ use kroma::points::{
     RoomMessageAsk, RoomReactionAsk, RoomReportAsk, RoomStartAsk, RoomsAsk, Watcher,
 };
 use kroma::primitives::{now_ms, random_bytes};
+use kroma::host::HostCtx;
 use kroma::{Ctx, Result};
 
 use crate::room::Room;
@@ -74,21 +75,48 @@ impl together::Provider for Together {
     }
 
     async fn react(&self, ctx: Ctx, ask: RoomReactionAsk) -> Result<()> {
-        let to = others(&ctx, &ask.room_id, &ask.by).await?;
-        told::react(&*ctx, &to, &ask);
-        Ok(())
+        tell_others(&ctx, &ask, told::react).await
     }
 
     async fn message(&self, ctx: Ctx, ask: RoomMessageAsk) -> Result<()> {
-        let to = others(&ctx, &ask.room_id, &ask.by).await?;
-        told::message(&*ctx, &to, &ask);
-        Ok(())
+        tell_others(&ctx, &ask, told::message).await
     }
 }
 
-async fn others(ctx: &Ctx, room_id: &str, by: &Watcher) -> Result<Vec<Watcher>> {
-    let by = by.clone();
-    in_room(ctx, room_id.to_owned(), move |turn| turn.others(&by)).await
+trait Said {
+    fn room_id(&self) -> &str;
+    fn by(&self) -> &Watcher;
+}
+
+impl Said for RoomReactionAsk {
+    fn room_id(&self) -> &str {
+        &self.room_id
+    }
+
+    fn by(&self) -> &Watcher {
+        &self.by
+    }
+}
+
+impl Said for RoomMessageAsk {
+    fn room_id(&self) -> &str {
+        &self.room_id
+    }
+
+    fn by(&self) -> &Watcher {
+        &self.by
+    }
+}
+
+async fn tell_others<A: Said>(
+    ctx: &Ctx,
+    ask: &A,
+    tell: fn(&dyn HostCtx, &[Watcher], &A),
+) -> Result<()> {
+    let by = ask.by().clone();
+    let to = in_room(ctx, ask.room_id().to_owned(), move |turn| turn.others(&by)).await?;
+    tell(&**ctx, &to, ask);
+    Ok(())
 }
 
 fn room_id() -> String {
