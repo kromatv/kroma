@@ -35,10 +35,10 @@ export class RoomClock {
   private syncing = false;
   private cancel: (() => void) | null = null;
 
-  constructor(options: RoomClockOptions) {
-    this.read = options.readServerMs;
-    this.now = options.now ?? monotonicNow;
-    this.schedule = options.schedule ?? scheduleTimeout;
+  constructor({ readServerMs, now = monotonicNow, schedule = scheduleTimeout }: RoomClockOptions) {
+    this.read = readServerMs;
+    this.now = now;
+    this.schedule = schedule;
   }
 
   start(): void {

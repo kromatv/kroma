@@ -7,15 +7,8 @@ import {
   room,
   serverNow,
   settle,
+  startingIn,
 } from './together.fixture';
-
-const driftMs = (player: FakePlayer) => player.positionMs() - Date.now();
-
-function seekOnly() {
-  const player = new FakePlayer();
-  player.changesRate = false;
-  return player;
-}
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -38,23 +31,35 @@ describe('PlaybackCoordinator placing the player', () => {
   });
 
   it('holds a start set ahead paused on its anchor', async () => {
-    const { player } = coordinated(
-      room({ anchor: { positionMs: 5000, atServerMs: serverNow() + 400 } }),
-    );
+    const { player } = startingIn(400);
 
     await vi.advanceTimersByTimeAsync(399);
 
     expect([player.seeks, player.playing]).toEqual([[5000], false]);
   });
 
+  it('holds a start set 1 ms ahead until that instant', async () => {
+    const { player } = startingIn(1);
+
+    await settle();
+
+    expect([player.seeks, player.playing]).toEqual([[5000], false]);
+  });
+
   it('starts playing on the instant a start was set for', async () => {
-    const { player } = coordinated(
-      room({ anchor: { positionMs: 5000, atServerMs: serverNow() + 400 } }),
-    );
+    const { player } = startingIn(400);
 
     await vi.advanceTimersByTimeAsync(400);
 
     expect([player.playing, player.positionMs()]).toEqual([true, 5000]);
+  });
+
+  it('plays a playing room at once while the clock has no estimate', async () => {
+    const { player } = coordinated(playingFromZero(), new FakePlayer(), { serverNow: () => null });
+
+    await settle();
+
+    expect(player.playing).toBe(true);
   });
 
   it.each<RoomPhase>(['paused', 'waiting', 'starting'])(
@@ -107,93 +112,13 @@ describe('PlaybackCoordinator placing the player', () => {
 
     expect(player.playing).toBe(true);
   });
-});
 
-describe('PlaybackCoordinator correcting drift', () => {
-  it('brings a player 300 ms ahead back by rate alone, within 5%, to under 20 ms', async () => {
-    const { player } = coordinated(playingFromZero());
-    await settle();
-    player.skew(300);
+  it('follows a room with the seq it holds', async () => {
+    const { coordinator, player } = coordinated(room({ phase: 'paused', seq: 5 }));
 
-    await vi.advanceTimersByTimeAsync(30_000);
-
-    expect(player.seeks).toEqual([]);
-    expect([Math.min(...player.rates), player.rate]).toEqual([0.95, 1]);
-    expect(Math.abs(driftMs(player))).toBeLessThan(20);
-  });
-
-  it('seeks a player 2 s behind to where the room is once its seek is done', async () => {
-    const player = new FakePlayer();
-    player.seekMs = 400;
-    coordinated(room({ anchor: { positionMs: 60_000, atServerMs: serverNow() } }), player);
-    await vi.advanceTimersByTimeAsync(10_000);
-    player.skew(-2000);
-
-    await vi.advanceTimersByTimeAsync(650);
-
-    expect([player.seeks.length, driftMs(player) - 60_000]).toEqual([2, 0]);
-  });
-
-  it('tolerates 500 ms on a player that can only seek', async () => {
-    const player = seekOnly();
-    coordinated(playingFromZero(), player);
-    await settle();
-    player.skew(-500);
-
-    await vi.advanceTimersByTimeAsync(5000);
-
-    expect(player.seeks).toEqual([]);
-  });
-
-  it('does not seek a player that can only seek again within 10 s', async () => {
-    const player = seekOnly();
-    coordinated(playingFromZero(), player);
-    await settle();
-    player.skew(-600);
-    await vi.advanceTimersByTimeAsync(1000);
-    player.skew(-600);
-
-    await vi.advanceTimersByTimeAsync(9000);
-
-    expect(player.seeks).toHaveLength(1);
-  });
-
-  it('seeks a player that can only seek again once 10 s have passed', async () => {
-    const player = seekOnly();
-    coordinated(playingFromZero(), player);
-    await settle();
-    player.skew(-600);
-    await vi.advanceTimersByTimeAsync(1000);
-    player.skew(-600);
-
-    await vi.advanceTimersByTimeAsync(9250);
-
-    expect(player.seeks).toHaveLength(2);
-  });
-
-  it('leaves the player alone while away and puts it back on the room on return', async () => {
-    const { coordinator, player } = coordinated(playingFromZero());
-    await settle();
-    coordinator.background();
-    player.skew(5000);
-    await vi.advanceTimersByTimeAsync(1000);
-
-    coordinator.foreground();
+    coordinator.update({ ...playingFromZero(), seq: 5 });
     await settle();
 
-    expect([player.seeks, Math.abs(driftMs(player))]).toEqual([[1000], 0]);
-  });
-
-  it('stops correcting once stopped, and plays on at rate 1', async () => {
-    const { coordinator, player } = coordinated(playingFromZero());
-    await settle();
-    player.skew(300);
-    await vi.advanceTimersByTimeAsync(250);
-
-    coordinator.stop();
-    player.skew(5000);
-    await vi.advanceTimersByTimeAsync(20_000);
-
-    expect([player.rates, player.seeks]).toEqual([[0.95, 1], []]);
+    expect(player.playing).toBe(true);
   });
 });

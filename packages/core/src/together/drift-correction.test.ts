@@ -20,8 +20,8 @@ describe('driftCorrection on a player that can change rate', () => {
     expect(atSpeed(-50)).toEqual({ kind: 'rate', rate: 1.01 });
   });
 
-  it('still corrects by rate at 1499 ms, never by more than 5%', () => {
-    expect([atSpeed(1499), atSpeed(-1499)]).toEqual([
+  it('still corrects by rate at 1.5 s, never by more than 5%', () => {
+    expect([atSpeed(1500), atSpeed(-1500)]).toEqual([
       { kind: 'rate', rate: 0.95 },
       { kind: 'rate', rate: 1.05 },
     ]);

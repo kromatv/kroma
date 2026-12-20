@@ -6,7 +6,8 @@ import type { TogetherPlayer } from './together-player';
 export class PlayerSeeker {
   private readonly player: Pick<TogetherPlayer, 'seek'>;
   private readonly now: () => number;
-  private meanMs: number | null = null;
+  private meanMs = 0;
+  private measured = false;
   private lastAtMs = Number.NEGATIVE_INFINITY;
   private unsettled = 0;
 
@@ -24,7 +25,8 @@ export class PlayerSeeker {
       .catch(() => undefined);
     this.unsettled -= 1;
     const tookMs = this.now() - startedAt;
-    this.meanMs = this.meanMs === null ? tookMs : (this.meanMs + tookMs) / 2;
+    this.meanMs = this.measured ? (this.meanMs + tookMs) / 2 : tookMs;
+    this.measured = true;
   }
 
   busy(): boolean {
@@ -32,7 +34,7 @@ export class PlayerSeeker {
   }
 
   aheadMs(): number {
-    return this.meanMs ?? 0;
+    return this.meanMs;
   }
 
   sinceLastMs(): number {

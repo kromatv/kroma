@@ -62,6 +62,14 @@ describe('RoomClock', () => {
     expect(estimatedOffset(clock)).toBe(OFFSET_MS - 1);
   });
 
+  it('keeps the earlier of two samples with the same round trip', async () => {
+    const clock = started(server([...even(1), ...even(1, 5, OFFSET_MS + 10), ...even(6, 40)]));
+
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(estimatedOffset(clock)).toBe(OFFSET_MS);
+  });
+
   it('takes eight samples in a row for one sync', async () => {
     const read = server([]);
     started(read);

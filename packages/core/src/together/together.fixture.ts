@@ -1,6 +1,7 @@
 import { type MemberReport, Room, type RoomCommand } from '@kromatv/client/together';
 import { vi } from 'vitest';
 import { PlaybackCoordinator } from './playback-coordinator';
+import type { RoomClock } from './room-clock';
 import type { TogetherPlayer } from './together-player';
 
 const SERVER_AHEAD_MS = 1_000_000;
@@ -80,13 +81,17 @@ export class FakePlayer implements TogetherPlayer {
   }
 }
 
-export function coordinated(held: Room, player = new FakePlayer()) {
+export function coordinated(
+  held: Room,
+  player = new FakePlayer(),
+  clock: Pick<RoomClock, 'serverNow'> = { serverNow },
+) {
   const commands: RoomCommand[] = [];
   const reports: MemberReport[] = [];
   const answers: Array<(answer: Room) => void> = [];
   const coordinator = new PlaybackCoordinator({
     room: held,
-    clock: { serverNow },
+    clock,
     player,
     sink: {
       command: (command) => {
@@ -104,3 +109,6 @@ export function coordinated(held: Room, player = new FakePlayer()) {
   const answer = (next: Room) => answers.shift()?.(next);
   return { coordinator, player, commands, reports, answer };
 }
+
+export const startingIn = (ms: number) =>
+  coordinated(room({ anchor: { positionMs: 5000, atServerMs: serverNow() + ms } }));

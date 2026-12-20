@@ -39,6 +39,18 @@ describe('PlaybackCoordinator reporting', () => {
     ]);
   });
 
+  it('stays away when a seek finishes in the background', async () => {
+    const { coordinator, player, reports } = coordinated(pausedAt(0, 3));
+    coordinator.ready();
+    player.seekMs = 300;
+    coordinator.update(pausedAt(90_000, 4));
+    coordinator.background();
+
+    await vi.advanceTimersByTimeAsync(300);
+
+    expect(reports.at(-1)).toEqual({ state: 'away', seq: 4 });
+  });
+
   it('reports a stall', () => {
     const { coordinator, reports } = coordinated(pausedAt(0, 3));
 
@@ -79,6 +91,16 @@ describe('PlaybackCoordinator reporting', () => {
     await settle();
 
     expect(reports.at(-1)).toEqual({ state: 'watching', seq: 4 });
+  });
+
+  it('leaves a room frame that is not a start unanswered', async () => {
+    const { coordinator, reports } = coordinated(pausedAt(0, 3));
+    coordinator.ready();
+
+    coordinator.update(pausedAt(0, 4));
+    await settle();
+
+    expect(reports).toHaveLength(2);
   });
 
   it('stops reporting once stopped', async () => {
@@ -123,11 +145,31 @@ describe('PlaybackCoordinator commands', () => {
   });
 
   it('follows the room its command is answered with', async () => {
-    const { coordinator, player, answer } = coordinated(playingFromZero());
-    await settle();
-    coordinator.pause();
+    const { coordinator, player, answer } = coordinated(pausedAt(0, 1));
+    coordinator.play();
 
     answer({ ...playingFromZero(), seq: 2 });
+    await settle();
+
+    expect(player.playing).toBe(true);
+  });
+
+  it('follows an answer with the seq of the room it holds', async () => {
+    const { coordinator, player, answer } = coordinated(pausedAt(0, 2));
+    coordinator.play();
+
+    answer({ ...playingFromZero(), seq: 2 });
+    await settle();
+
+    expect(player.playing).toBe(true);
+  });
+
+  it('keeps a frame that came in while waiting over an older answer', async () => {
+    const { coordinator, player, answer } = coordinated(pausedAt(0, 5));
+    coordinator.play();
+    coordinator.update({ ...playingFromZero(), seq: 6 });
+
+    answer(pausedAt(0, 5));
     await settle();
 
     expect(player.playing).toBe(true);
@@ -143,6 +185,17 @@ describe('PlaybackCoordinator commands', () => {
 
     expect(player.seeks).toEqual([10_000, 20_000]);
     expect(commands).toEqual([{ type: 'seek', seq: 2, positionMs: 20_000 }]);
+  });
+
+  it('follows the room again once the drop is answered', async () => {
+    const { coordinator, player, answer } = coordinated(pausedAt(0, 2));
+    coordinator.preview(10_000);
+    coordinator.seek(10_000);
+
+    answer({ ...playingFromZero(), seq: 3 });
+    await settle();
+
+    expect(player.playing).toBe(true);
   });
 
   it('keeps a preview on screen while the room plays on', async () => {

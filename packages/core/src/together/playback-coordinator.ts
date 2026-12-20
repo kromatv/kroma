@@ -50,13 +50,20 @@ export class PlaybackCoordinator {
   private cancelTick: (() => void) | null = null;
   private cancelStart: (() => void) | null = null;
 
-  constructor(options: PlaybackCoordinatorOptions) {
-    this.room = options.room;
-    this.clock = options.clock;
-    this.player = options.player;
-    this.sink = options.sink;
-    this.schedule = options.schedule ?? scheduleTimeout;
-    this.seeker = new PlayerSeeker(options.player, options.now ?? monotonicNow);
+  constructor({
+    room,
+    clock,
+    player,
+    sink,
+    now = monotonicNow,
+    schedule = scheduleTimeout,
+  }: PlaybackCoordinatorOptions) {
+    this.room = room;
+    this.clock = clock;
+    this.player = player;
+    this.sink = sink;
+    this.schedule = schedule;
+    this.seeker = new PlayerSeeker(player, now);
     this.reporter = new MemberReporter({
       send: (report) => void this.sink.report(report).catch(() => undefined),
       seq: () => this.room.seq,
@@ -227,7 +234,9 @@ export class PlaybackCoordinator {
   private setRate(rate: number): void {
     if (rate !== this.rate) {
       this.rate = rate;
-      this.player.setRate?.(rate);
+      if (this.player.setRate) {
+        this.player.setRate(rate);
+      }
     }
   }
 
