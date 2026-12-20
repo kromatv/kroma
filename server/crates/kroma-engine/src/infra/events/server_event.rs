@@ -175,12 +175,13 @@ fn titled(kind: TitleKind, id: &str) -> Audience {
     Audience::Title(Arc::new(NamedTitle::new(kind, id)))
 }
 
-const CORE_FAMILIES: [&str; 8] = [
+const CORE_FAMILIES: [&str; 9] = [
     "cast.",
     "playback.",
     "screen.",
     "notification.",
     "viewing.",
+    "presence.",
     "module.",
     "job.",
     "settings.",
@@ -205,6 +206,7 @@ mod tests {
             "cast.command",
             "playback.terminate",
             "notification.created",
+            "presence.browsing",
         ];
         let shared = [
             "request.updated",
@@ -216,7 +218,7 @@ mod tests {
         let reserved = core.map(is_core_topic);
         let open = shared.map(is_core_topic);
 
-        assert_eq!(reserved, [true; 4]);
+        assert_eq!(reserved, [true; 5]);
         assert_eq!(open, [false; 4]);
     }
 

@@ -43,6 +43,7 @@ mod permission;
 mod pin;
 mod plugin;
 mod point;
+mod presence;
 mod profiling;
 mod recommend;
 mod releases;
@@ -223,6 +224,8 @@ mod it_playback;
 mod it_playback_faults;
 #[cfg(test)]
 mod it_viewings;
+#[cfg(test)]
+mod it_presence;
 #[cfg(test)]
 mod it_licenses;
 #[cfg(test)]

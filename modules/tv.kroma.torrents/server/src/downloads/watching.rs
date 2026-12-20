@@ -1,7 +1,8 @@
-//! Downloads give way to a title that plays. While the core says a viewing is
-//! open, the engine's download ceiling drops to the module's
+//! Downloads give way to a title that plays and to someone browsing. While the
+//! core says a viewing is open, or that someone asked for a screen in the last
+//! three minutes, the engine's download ceiling drops to the module's
 //! `downKbpsWhileWatching` setting, so a burst of writes and peer traffic never
-//! takes the disk and the memory a player is waiting on.
+//! takes the disk and the memory a player or a page is waiting on.
 
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
@@ -22,7 +23,11 @@ pub const VIEWING_TOPICS: [&str; 6] = [
     "viewing.stopped",
 ];
 
+/// The bus topic the core sends while someone browses, once a minute at most.
+pub const BROWSING_TOPIC: &str = "presence.browsing";
+
 const CLOSING_TOPICS: [&str; 2] = ["viewing.ended", "viewing.stopped"];
+const BROWSING_LASTS: Duration = Duration::from_secs(3 * 60);
 const DEFAULT_KBPS_WHILE_WATCHING: i64 = 5120;
 const FORGET_AFTER: Duration = Duration::from_secs(6 * 60 * 60);
 const SETTING_FRESH_FOR: Duration = Duration::from_secs(60);
@@ -40,6 +45,8 @@ pub struct Viewing {
 #[derive(Default)]
 pub(super) struct Watching {
     open: HashMap<String, Instant>,
+    browsed: Option<Instant>,
+    slowed: bool,
     ceiling: Option<(Instant, Option<u32>)>,
 }
 
@@ -52,10 +59,22 @@ impl Watching {
         }
     }
 
+    fn hear_browsing(&mut self, now: Instant) {
+        self.browsed = Some(now);
+    }
+
     fn anyone(&mut self, now: Instant) -> bool {
         self.open
             .retain(|_, heard| now.saturating_duration_since(*heard) < FORGET_AFTER);
-        !self.open.is_empty()
+        let browsing = self
+            .browsed
+            .is_some_and(|at| now.saturating_duration_since(at) < BROWSING_LASTS);
+        browsing || !self.open.is_empty()
+    }
+
+    fn turned(&mut self, now: Instant) -> Option<bool> {
+        let anyone = self.anyone(now);
+        (std::mem::replace(&mut self.slowed, anyone) != anyone).then_some(anyone)
     }
 
     fn ceiling(&mut self, now: Instant, read: impl FnOnce() -> Option<u32>) -> Option<u32> {
@@ -89,6 +108,14 @@ fn ceiling_while_watching() -> Option<u32> {
     kbps_as_bps(settings.down_kbps_while_watching)
 }
 
+fn tell(turn: Option<bool>) {
+    match turn {
+        Some(true) => tracing::info!("someone is watching or browsing; downloads slow down"),
+        Some(false) => tracing::info!("nobody is watching or browsing; downloads go back to full speed"),
+        None => {}
+    }
+}
+
 fn lowest(a: Option<u32>, b: Option<u32>) -> Option<u32> {
     match (a, b) {
         (Some(a), Some(b)) => Some(a.min(b)),
@@ -101,23 +128,26 @@ impl DownloadManager {
     pub fn hear_viewing(&self, viewing: &Viewing) {
         let now = Instant::now();
         let mut watching = self.watching.lock().unwrap();
-        let before = watching.anyone(now);
         watching.hear(viewing, now);
-        let after = watching.anyone(now);
-        match (before, after) {
-            (false, true) => tracing::info!("a title is playing; downloads slow down"),
-            (true, false) => tracing::info!("nothing plays any more; downloads go back to full speed"),
-            _ => {}
-        }
+        tell(watching.turned(now));
+    }
+
+    /// Note that the core said someone is browsing, as [`BROWSING_TOPIC`].
+    pub fn hear_browsing(&self) {
+        let now = Instant::now();
+        let mut watching = self.watching.lock().unwrap();
+        watching.hear_browsing(now);
+        tell(watching.turned(now));
     }
 
     /// The download ceiling to hold right now: the admin's own, lowered to the
-    /// one for while a title plays when one does. Blocking.
+    /// one for while someone watches or browses when they do. Blocking.
     pub(super) fn download_ceiling(&self, host: &dyn HostCtx) -> Option<u32> {
         let set = bps_setting(host, DOWN_KBPS_KEY);
         let mut watching = self.watching.lock().unwrap();
         let now = Instant::now();
-        if !watching.anyone(now) {
+        tell(watching.turned(now));
+        if !watching.slowed {
             return set;
         }
         lowest(set, watching.ceiling(now, ceiling_while_watching))

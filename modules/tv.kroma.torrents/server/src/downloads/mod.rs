@@ -44,7 +44,7 @@ mod watching;
 pub use engine::LiveStat;
 pub use gate::active_proxy_url;
 pub use throughput::{bps_setting, DOWN_KBPS_KEY, MAX_ACTIVE_KEY, UP_KBPS_KEY};
-pub use watching::{Viewing, VIEWING_TOPICS};
+pub use watching::{Viewing, BROWSING_TOPIC, VIEWING_TOPICS};
 
 use fetch::fetch_torrent_file;
 

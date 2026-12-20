@@ -36,6 +36,7 @@ pub mod offline;
 pub mod pairing;
 pub mod people_found;
 pub mod pipeline;
+pub mod presence;
 pub mod playback;
 pub mod progress;
 pub mod reco;

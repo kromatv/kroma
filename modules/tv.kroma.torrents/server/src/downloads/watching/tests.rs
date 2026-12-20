@@ -99,6 +99,30 @@ fn a_viewing_whose_end_never_arrived_is_forgotten_after_six_hours() {
 }
 
 #[test]
+fn someone_browsing_counts_for_three_minutes_after_the_core_last_said_so() {
+    let now = Instant::now();
+    let mut watching = Watching::default();
+
+    watching.hear_browsing(now);
+
+    assert!(watching.anyone(now + Duration::from_secs(179)));
+    assert!(!watching.anyone(now + Duration::from_secs(180)));
+}
+
+#[test]
+fn a_turn_is_told_once_and_again_when_it_turns_back() {
+    let now = Instant::now();
+    let mut watching = Watching::default();
+    watching.hear_browsing(now);
+
+    let first = watching.turned(now);
+    let soon = watching.turned(now + Duration::from_secs(60));
+    let after = watching.turned(now + BROWSING_LASTS);
+
+    assert_eq!([first, soon, after], [Some(true), None, Some(false)]);
+}
+
+#[test]
 fn the_ceiling_for_while_watching_is_read_at_most_once_a_minute() {
     let now = Instant::now();
     let reads = Cell::new(0);
@@ -146,5 +170,18 @@ async fn an_admin_ceiling_already_below_the_one_for_watching_is_kept() {
     hear(&host, "viewing.started").await;
 
     assert_eq!(pushed_down_ceilings(&stub), [json!(1024 * 1024)]);
+    manager.stop_rqbit();
+}
+
+#[tokio::test]
+#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+async fn someone_browsing_slows_the_engine_down() {
+    let (host, manager, stub) = engine_answering(host_over("browsing-slows", &[]));
+
+    crate::viewing::browsing(kroma::testing::ctx(host.clone()), json!({ "type": BROWSING_TOPIC }))
+        .await
+        .unwrap();
+
+    assert_eq!(pushed_down_ceilings(&stub), [json!(WATCHING_BPS)]);
     manager.stop_rqbit();
 }

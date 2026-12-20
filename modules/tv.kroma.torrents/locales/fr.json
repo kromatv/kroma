@@ -238,8 +238,8 @@
   "common.save": "Enregistrer",
   "common.saved": "Enregistré",
   "common.saving": "Enregistrement…",
-  "settings.downKbpsWhileWatching": "Limite de réception pendant une lecture (Kio/s)",
-  "settings.downKbpsWhileWatchingHelp": "Tant que quelqu'un regarde un titre, les téléchargements ralentissent à cette vitesse pour que la lecture reste fluide. 0 pour garder leur vitesse habituelle.",
+  "settings.downKbpsWhileWatching": "Limite de réception pendant qu'on regarde ou qu'on navigue (Kio/s)",
+  "settings.downKbpsWhileWatchingHelp": "Tant que quelqu'un regarde un titre ou navigue dans KROMA, les téléchargements ralentissent à cette vitesse pour que la lecture et les pages restent rapides. 0 pour garder leur vitesse habituelle.",
   "settings.utp": "Se connecter aussi en uTP",
   "settings.utpHelp": "Sans VPN, le moteur joint aussi les pairs en uTP, que beaucoup de clients BitTorrent préfèrent, et s'y connecte directement depuis ce serveur. Ces connexions n'apparaissent donc plus dans Réseau. Redirigez aussi le port d'écoute en UDP. Derrière un VPN, l'uTP reste désactivé."
 }
