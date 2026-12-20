@@ -1,15 +1,20 @@
-import { Icon, useSidebar, useTheme } from '@kromatv/ui/kit';
+import { Icon, useDirection, useSidebar, useTheme } from '@kromatv/ui/kit';
 import { type BottomTabBarProps, Tabs } from 'expo-router/js-tabs';
 import type { ColorValue } from 'react-native';
 import { PillTabBar } from '#mobile/components/pill-tab-bar.component';
+import { SideTabBar } from '#mobile/components/side-tab-bar.component';
 import { TabSidebar } from '#mobile/components/tab-sidebar.component';
 import { TabsRoom } from '#mobile/components/tabs-room.component';
+import { roomBeside, tabBarKind, useBarColumn } from '#mobile/lib/bar-column';
 import { useT } from '#mobile/lib/i18n';
 import { TABS } from '#mobile/lib/tab-destinations';
 import { useAskedKidsForm } from '#mobile/lib/use-asked-kids-form.hook';
 
+const TAB_BARS = { side: SideTabBar, pill: PillTabBar, sidebar: TabSidebar };
+
 function TabBar(props: Readonly<BottomTabBarProps>) {
-  return useSidebar().narrow ? <PillTabBar {...props} /> : <TabSidebar {...props} />;
+  const Bar = TAB_BARS[tabBarKind({ column: useBarColumn(), narrow: useSidebar().narrow })];
+  return <Bar {...props} />;
 }
 
 const renderTabBar = (props: BottomTabBarProps) => <TabBar {...props} />;
@@ -26,13 +31,17 @@ const SCREENS = TABS.map((tab) => ({
 function TabsNavigator() {
   const t = useT();
   const theme = useTheme();
-  const { width } = useSidebar();
+  const room = roomBeside(useSidebar().width, useBarColumn(), useDirection());
   return (
     <Tabs
       tabBar={renderTabBar}
       screenOptions={{
         headerShown: false,
-        sceneStyle: { backgroundColor: theme.colors.bg, marginStart: width },
+        sceneStyle: {
+          backgroundColor: theme.colors.bg,
+          marginStart: room.start,
+          marginEnd: room.end,
+        },
       }}
     >
       {SCREENS.map(({ name, title, tabBarIcon }) => (

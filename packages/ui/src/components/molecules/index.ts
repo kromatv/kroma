@@ -108,6 +108,7 @@ export type {
   NavPillIcon,
   NavPillItemProps,
   NavPillLabels,
+  NavPillOrientation,
   NavPillRootProps,
   NavPillSize,
 } from './nav-pill';
