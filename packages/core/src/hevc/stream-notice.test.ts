@@ -8,6 +8,7 @@ describe('streamNotice', () => {
     const item = makeItem({ audio: [track({ index: 0 })] });
 
     expect(streamNotice(item, 'direct', MSE_CAPS)).toBeNull();
+    expect(streamNotice(item, 'direct')).toBeNull();
   });
 
   it('calls a remux repackaged, without implying the picture changed', () => {

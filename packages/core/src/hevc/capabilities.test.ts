@@ -306,6 +306,16 @@ describe('detectCapabilities (browser detection paths)', () => {
     expect(detected.audio.ac3).toBe(false); // ac-3 not advertised by the stub
   });
 
+  it('finds FLAC in whichever container the browser plays it in', () => {
+    g.MediaSource = { isTypeSupported: (t: string) => t === 'audio/ogg; codecs="flac"' };
+    const ogg = detectCapabilities().audio.flac;
+    g.MediaSource = { isTypeSupported: (t: string) => t.includes('fLaC') };
+    const mp4 = detectCapabilities().audio.flac;
+
+    expect(ogg).toBe(true);
+    expect(mp4).toBe(true);
+  });
+
   it('falls back to a <video> element canPlayType when there is no MediaSource', () => {
     g.document = {
       createElement: () => ({ canPlayType: (t: string) => (t.includes('avc1') ? 'probably' : '') }),

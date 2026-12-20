@@ -43,6 +43,17 @@ describe('nativeAudioPosition', () => {
     expect(nativeAudioPosition([EN, FR], 1, [{ language: 'en' }])).toBeNull();
   });
 
+  it('answers null for a track the file does not have', () => {
+    expect(nativeAudioPosition([EN, FR], 2, [{ language: 'en' }, { language: 'fr' }])).toBeNull();
+  });
+
+  it('keeps an untagged file track at its own position, not the first untagged one listed', () => {
+    const unnamed = track({ index: 1, language: 'und' });
+    const native = [{ language: 'und' }, { language: 'en' }];
+
+    expect(nativeAudioPosition([EN, unnamed], 1, native)).toBe(1);
+  });
+
   it('never picks a track whose language contradicts the wanted one', () => {
     const commentary = track({ index: 1, language: 'eng', title: 'Commentary' });
     const french = track({ index: 2, language: 'fra' });
