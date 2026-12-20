@@ -29,8 +29,11 @@ export function beyondDecoder(
   caps: PlaybackCapabilities = capabilities(),
 ): FrameOverrun | null {
   const video = item.video;
-  const limit = caps.frameLimits?.[video?.codec ?? ''];
-  if (!limit || video?.width == null || video.height == null) {
+  if (video?.width == null || video.height == null) {
+    return null;
+  }
+  const limit = caps.frameLimits?.[video.codec];
+  if (limit === undefined) {
     return null;
   }
   const frame = { width: video.width, height: video.height };

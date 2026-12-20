@@ -27,6 +27,18 @@ describe('streamNotice', () => {
     });
   });
 
+  it('names a codec the variant could copy but this browser cannot decode', () => {
+    const item = makeItem({ audio: [track({ index: 0, codec: 'eac3', channels: 6 })] });
+
+    expect(streamNotice(item, 'transcode', MSE_CAPS)?.messageVars).toEqual({ codec: 'EAC3' });
+  });
+
+  it('stays silent when every track is kept as it is', () => {
+    const item = makeItem({ audio: [track({ index: 0, codec: 'aac' })] });
+
+    expect(streamNotice(item, 'transcode', MSE_CAPS)).toBeNull();
+  });
+
   it('names the first track that forced the re-encode, not the first track', () => {
     const item = makeItem({
       audio: [track({ index: 0, codec: 'aac' }), track({ index: 1, codec: 'dts' })],

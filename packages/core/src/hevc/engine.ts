@@ -22,20 +22,14 @@ export interface EngineDecision {
 
 const MP4_CONTAINERS = new Set(['mp4', 'mov', 'm4v', 'm4a', 'isom']);
 
+const containerOf = (item: MediaItem) => (item.container ?? '').toLowerCase();
+
 function plainCompatibleMp4(item: MediaItem, caps: PlaybackCapabilities): boolean {
-  const container = (item.container ?? '').toLowerCase();
-  if (!MP4_CONTAINERS.has(container)) {
+  if (!MP4_CONTAINERS.has(containerOf(item)) || !canDirectPlay(item, caps).canDirectPlay) {
     return false;
   }
-  if (!canDirectPlay(item, caps).canDirectPlay) {
-    return false;
-  }
-  const tracks = audioTracksOf(item);
-  if (tracks.length !== 1) {
-    return false;
-  }
-  const def = tracks.find((t) => t.default) ?? tracks[0];
-  return canDecodeAudioCodec(def?.codec, caps);
+  const [only, ...others] = audioTracksOf(item);
+  return only !== undefined && others.length === 0 && canDecodeAudioCodec(only.codec, caps);
 }
 
 // Containers Samsung AVPlay demuxes natively from a plain HTTP(S) URL with
@@ -46,11 +40,9 @@ const AVPLAY_CONTAINERS = new Set(['mp4', 'mov', 'm4v', 'mkv', 'webm', 'ts', 'm2
  * remux. Audio is not a gate; the engine falls back to the HLS master on a real
  * playback error. */
 export function avplayDirectPlayable(item: MediaItem): boolean {
-  const container = (item.container ?? '').toLowerCase();
-  if (!AVPLAY_CONTAINERS.has(container)) {
-    return false;
-  }
-  return canDirectPlay(item, NATIVE_TV_CAPS).canDirectPlay;
+  return (
+    AVPLAY_CONTAINERS.has(containerOf(item)) && canDirectPlay(item, NATIVE_TV_CAPS).canDirectPlay
+  );
 }
 
 // AVFoundation demuxes the QuickTime/MP4 family and nothing else: no Matroska,
@@ -75,11 +67,10 @@ const NATIVE_CONTAINERS = {
  * container support is where the players differ.
  */
 export function nativeDirectPlayable(item: MediaItem, os: keyof typeof NATIVE_CONTAINERS): boolean {
-  const container = (item.container ?? '').toLowerCase();
-  if (!NATIVE_CONTAINERS[os].has(container)) {
-    return false;
-  }
-  return canDirectPlay(item, NATIVE_TV_CAPS).canDirectPlay;
+  return (
+    NATIVE_CONTAINERS[os].has(containerOf(item)) &&
+    canDirectPlay(item, NATIVE_TV_CAPS).canDirectPlay
+  );
 }
 
 /**

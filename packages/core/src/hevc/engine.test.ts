@@ -185,6 +185,15 @@ describe('selectEngine', () => {
     expect(selectEngine(item, WEB_CHROME)).toEqual({ kind: 'direct', aacMaster: false });
   });
 
+  it('keeps an mp4 off direct-play when its one audio track does not decode in the browser', () => {
+    const item = makeItem({
+      container: 'mp4',
+      videoCodec: 'h264',
+      audio: [track({ index: 0, codec: 'dts', channels: 6 })],
+    });
+    expect(selectEngine(item, WEB_CHROME)).toEqual({ kind: 'web-mse', aacMaster: true });
+  });
+
   it('routes an item with no probed container to the MSE master', () => {
     expect(selectEngine(UNPROBED, WEB_CHROME)).toEqual({ kind: 'web-mse', aacMaster: true });
   });
