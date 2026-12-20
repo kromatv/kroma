@@ -21,17 +21,25 @@ export interface RunOutcome {
 }
 
 /**
- * The modules of `ran` that failed, one per line; empty when every one passed.
- * A run's result also lists modules of earlier runs, so only `ran` is read.
+ * The modules of `ran` that failed, once each. A run's result also lists
+ * modules of earlier runs, so only `ran` is read.
  */
-export function failures(
-  result: RunOutcome,
+export function failedModules(
+  result: Pick<RunOutcome, 'testModules'>,
   ran: readonly Pick<TestSpecification, 'moduleId'>[],
-): string {
+): string[] {
   const ids = new Set(ran.map((spec) => spec.moduleId));
   const failed = result.testModules
     .filter((module) => ids.has(module.moduleId) && !module.ok())
     .map((module) => module.moduleId);
+  return [...new Set(failed)];
+}
+
+/** The modules of `ran` that failed, one per line, then any unhandled error; empty when all passed. */
+export function failures(
+  result: RunOutcome,
+  ran: readonly Pick<TestSpecification, 'moduleId'>[],
+): string {
   const unhandled = result.unhandledErrors.length > 0 ? ['an unhandled error'] : [];
-  return [...new Set(failed), ...unhandled].join('\n');
+  return [...failedModules(result, ran), ...unhandled].join('\n');
 }

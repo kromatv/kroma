@@ -113,8 +113,10 @@ per mutant spends most of its time starting up:
   crate builds it once per worker; later runs start warm. Half the cores run
   Rust mutants, since each build already uses more than one.
 
-A file whose baseline fails is not mutated, and the run says which test
-failed.
+A test file that fails when its package's tests first run, and again when it
+runs on its own, is left out of every file's tests, so one broken or slow test
+does not stop a whole package. A file whose remaining tests fail at baseline
+is not mutated, and the run says which test failed.
 
 ## What a run writes
 

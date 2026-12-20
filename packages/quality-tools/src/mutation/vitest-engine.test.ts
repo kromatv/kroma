@@ -11,6 +11,19 @@ const PACKAGE = '{ "private": true, "type": "module" }\n';
 const testOf = (module: string, name: string, check: string) =>
   `import { expect, it } from 'vitest';\nimport { ${name} } from './${module}';\n\nit('${name}', () => {\n  ${check};\n});\n`;
 
+const FLAKY = `import { existsSync, writeFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { flaky } from './flaky';
+
+const mark = new URL('./ran-once', import.meta.url);
+
+it('flaky', () => {
+  const first = !existsSync(mark);
+  writeFileSync(mark, '');
+  expect(first ? 0 : flaky).toBe(1);
+});
+`;
+
 const FIXTURE: Record<string, string> = {
   'package.json': PACKAGE,
   'vitest.config.mjs': 'export default {};\n',
@@ -23,6 +36,10 @@ const FIXTURE: Record<string, string> = {
   'broken/package.json': PACKAGE,
   'broken/flag.ts': 'export const flag = 1;\n',
   'broken/flag.test.ts': testOf('flag', 'flag', 'expect(flag).toBe(2)'),
+  'broken/other.ts': 'export const other = 1;\n',
+  'broken/other.test.ts': testOf('other', 'other', 'expect(other).toBe(1)'),
+  'broken/flaky.ts': 'export const flaky = 1;\n',
+  'broken/flaky.test.ts': FLAKY,
 };
 
 const SUBTRACTS = 'export const add = (a: number, b: number) => a - b;\n';
@@ -113,14 +130,17 @@ describe('serve', { timeout: 60_000 }, () => {
     expect(outcomes).toMatchObject([{ failed: false }, { failed: true }, { failed: false }]);
   });
 
-  it('reports a package whose own tests fail instead of picking tests in it', async () => {
-    const selected = await engine.ask({ op: 'select', file: at('broken/flag.ts') });
+  it('leaves out a test file that fails twice and keeps the rest of its package', async () => {
+    const kept = await engine.ask({ op: 'select', file: at('broken/other.ts') });
+    const alone = await engine.ask({ op: 'select', file: at('broken/flag.ts') });
 
-    expect(selected).toEqual({
-      tests: [],
-      passed: false,
-      seconds: 0,
-      output: at('broken/flag.test.ts'),
-    });
+    expect(kept).toMatchObject({ tests: [at('broken/other.test.ts')], passed: true, output: '' });
+    expect(alone).toMatchObject({ tests: [], passed: true, output: '' });
+  });
+
+  it('keeps a test file that passes when it runs again on its own', async () => {
+    const selected = await engine.ask({ op: 'select', file: at('broken/flaky.ts') });
+
+    expect(selected).toMatchObject({ tests: [at('broken/flaky.test.ts')], passed: true });
   });
 });

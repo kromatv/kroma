@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { failures, packageOf } from './outcome';
+import { failedModules, failures, packageOf } from './outcome';
 
 describe('packageOf', () => {
   const manifests = new Set(['/repo/packages/core/package.json', '/repo/package.json']);
@@ -51,5 +51,16 @@ describe('failures', () => {
     const result = { testModules: [], unhandledErrors: [new Error('late')] };
 
     expect(failures(result, [])).toBe('an unhandled error');
+  });
+});
+
+describe('failedModules', () => {
+  it('lists the failed modules of this run once each, and nothing for an unhandled error', () => {
+    const result = {
+      testModules: [failed('a.test.ts'), failed('a.test.ts'), failed('old.test.ts')],
+      unhandledErrors: [new Error('late')],
+    };
+
+    expect(failedModules(result, [{ moduleId: 'a.test.ts' }])).toEqual(['a.test.ts']);
   });
 });
