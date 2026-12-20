@@ -35,6 +35,7 @@ import {
   planeBox,
   samePlaneBox,
 } from '#tv/features/playback/player/avplay-plane';
+import { AvplaySeeks } from '#tv/features/playback/player/avplay-seeks';
 import {
   BaseTvEngine,
   type EngineOptions,
@@ -49,6 +50,7 @@ export class AvplayEngine extends BaseTvEngine {
   private readonly direct: AvplayDirectSource;
   private readonly landing = new AvplayLanding();
   private readonly opens = new AvplayOpens();
+  private readonly seeks: AvplaySeeks;
   private readonly onVisibility: () => void;
 
   constructor(opts: EngineOptions) {
@@ -59,6 +61,10 @@ export class AvplayEngine extends BaseTvEngine {
     }
     this.api = api;
     this.direct = new AvplayDirectSource(api, audioTracksOf(opts.item));
+    this.seeks = new AvplaySeeks(api, {
+      landed: () => this.seekLanded(),
+      missed: (sec) => this.reanchor(this.baseSec + sec),
+    });
     if (this.filter !== 'off' && this.mode === 'direct') {
       // The filter runs server-side, so a filtered start opens the remux (at the
       // same position) instead of the original file.
@@ -147,14 +153,7 @@ export class AvplayEngine extends BaseTvEngine {
       this.api.setListener({
         onbufferingstart: () => this.listeners.onWaiting(),
         onbufferingcomplete: () => this.listeners.onPlaying(),
-        oncurrentplaytime: (ms: number) => {
-          this.elSec = ms / 1000;
-          if (this.landing.reported(ms)) {
-            this.seekToTop();
-          }
-          this.direct.applyPendingAudio();
-          this.listeners.onTime(this.baseSec + this.elSec);
-        },
+        oncurrentplaytime: (ms: number) => this.timeReported(ms),
         onstreamcompleted: () => this.listeners.onEnded(),
         onerror: () => this.fail(),
       });
@@ -165,6 +164,18 @@ export class AvplayEngine extends BaseTvEngine {
     } catch {
       this.fail();
     }
+  }
+
+  private timeReported(ms: number): void {
+    if (!this.seeks.reported(ms / 1000)) {
+      return;
+    }
+    this.elSec = ms / 1000;
+    if (this.landing.reported(ms)) {
+      this.seekToTop();
+    }
+    this.direct.applyPendingAudio();
+    this.listeners.onTime(this.baseSec + this.elSec);
   }
 
   private onPrepared(): void {
@@ -254,22 +265,17 @@ export class AvplayEngine extends BaseTvEngine {
   }
 
   seekTo(absSec: number): void {
-    const landed = () => this.seekLanded();
     if (this.mode === 'direct') {
       this.elSec = Math.max(0, absSec);
-      this.direct.seekTo(absSec, landed);
+      this.seeks.seek(this.elSec);
       return;
     }
-    if (insideRunningMaster(absSec, this.baseSec, this.position())) {
-      this.elSec = absSec - this.baseSec;
-      try {
-        this.api.seekTo(Math.max(0, Math.round((absSec - this.baseSec) * 1000)), landed);
-      } catch {
-        this.reanchor(absSec);
-      }
+    if (!insideRunningMaster(absSec, this.baseSec, this.position())) {
+      this.reanchor(absSec);
       return;
     }
-    this.reanchor(absSec);
+    this.elSec = absSec - this.baseSec;
+    this.seeks.seek(this.elSec);
   }
 
   private seekLanded(): void {
@@ -281,6 +287,7 @@ export class AvplayEngine extends BaseTvEngine {
   /** Reopen the current mode's source at `absSec` (master: a new anchor; direct:
    * a post-prepare seek used by the direct→master fallback hand-off too). */
   protected reanchor(absSec: number): void {
+    this.seeks.reset();
     this.resumeOnLoad = !this.paused;
     if (this.mode === 'direct') {
       this.baseSec = 0;
@@ -318,6 +325,7 @@ export class AvplayEngine extends BaseTvEngine {
 
   destroy(): void {
     this.destroyed = true;
+    this.seeks.reset();
     if (typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', this.onVisibility);
     }

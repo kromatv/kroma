@@ -28,6 +28,7 @@ interface FakeAvplay {
   setDuration(ms: number): void;
   setTime(ms: number): void;
   seekLanded(): void;
+  seekRefused(): void;
 }
 
 function fakeAvplay(refuses: string[] = []): FakeAvplay {
@@ -39,6 +40,7 @@ function fakeAvplay(refuses: string[] = []): FakeAvplay {
   let duration = 0;
   let time = 0;
   let answer: (() => void) | null = null;
+  let refusal: (() => void) | null = null;
   let playing = false;
   // `<call>:ready` is refused only until playback starts, which is how Tizen
   // answers a track change made in the READY state.
@@ -59,13 +61,14 @@ function fakeAvplay(refuses: string[] = []): FakeAvplay {
       rec('play')(...args);
     },
     pause: rec('pause'),
-    seekTo: (ms: number, onOk?: () => void) => {
+    seekTo: (ms: number, onOk?: () => void, onErr?: () => void) => {
       calls.push({ m: 'seekTo', args: [ms] });
       if (refuses.includes('seekTo')) {
         throw new Error('seekTo');
       }
       time = ms;
       answer = onOk ?? null;
+      refusal = onErr ?? null;
     },
     setDisplayRect: rec('setDisplayRect'),
     setStreamingProperty: rec('setStreamingProperty'),
@@ -110,6 +113,11 @@ function fakeAvplay(refuses: string[] = []): FakeAvplay {
     seekLanded: () => {
       const done = answer;
       answer = null;
+      done?.();
+    },
+    seekRefused: () => {
+      const done = refusal;
+      refusal = null;
       done?.();
     },
   };
@@ -458,11 +466,65 @@ describe('AvplayEngine transport', () => {
   });
 
   it('direct seek is a native absolute seek in ms (floored at 0)', () => {
-    const { e, lastArgs } = make({ direct: true });
+    const { e, a, lastArgs } = make({ direct: true });
     e.seekTo(50);
     expect(lastArgs('seekTo')).toEqual([50000]);
+    a.seekLanded();
     e.seekTo(-5);
     expect(lastArgs('seekTo')).toEqual([0]);
+  });
+
+  it('holds the clock on the target until AVPlay answers the seek', () => {
+    const { e, a, listeners } = make({ direct: true });
+    a.prepareOk();
+    a.listener().oncurrentplaytime?.(8000);
+    e.seekTo(17);
+    a.listener().oncurrentplaytime?.(8500);
+    const held = e.position();
+    a.seekLanded();
+    a.listener().oncurrentplaytime?.(17_500);
+    expect(held).toBe(17);
+    expect(listeners.onTime).not.toHaveBeenCalledWith(8.5);
+    expect(e.position()).toBe(17.5);
+  });
+
+  it('a direct seek AVPlay refuses reopens the file at the target second', () => {
+    const { e, a, names, lastArgs } = make({ direct: true });
+    a.prepareOk();
+    e.seekTo(50);
+    a.seekRefused();
+    expect(names()).toContain('close');
+    a.prepareOk();
+    expect(lastArgs('seekTo')).toEqual([50000]);
+    expect(e.position()).toBe(50);
+  });
+
+  it('a master seek AVPlay answers but never makes re-anchors at the target', async () => {
+    const { e, a, lastArgs } = make({ direct: false, startSec: 0 });
+    a.prepareOk();
+    a.listener().oncurrentplaytime?.(500);
+    a.listener().oncurrentplaytime?.(30_000);
+    e.seekTo(40);
+    a.seekLanded();
+    a.listener().oncurrentplaytime?.(30_500);
+    a.listener().oncurrentplaytime?.(31_000);
+    a.listener().oncurrentplaytime?.(31_500);
+    await tick();
+    expect(lastArgs('open')).toEqual(['master:sm1:false:40:0']);
+  });
+
+  it('a master seek that lands is left alone', async () => {
+    const { e, a, names } = make({ direct: false, startSec: 0 });
+    a.prepareOk();
+    a.listener().oncurrentplaytime?.(500);
+    a.listener().oncurrentplaytime?.(30_000);
+    e.seekTo(40);
+    a.seekLanded();
+    a.listener().oncurrentplaytime?.(40_000);
+    a.listener().oncurrentplaytime?.(40_500);
+    a.listener().oncurrentplaytime?.(41_000);
+    await tick();
+    expect(names().filter((n) => n === 'open')).toHaveLength(1);
   });
 
   it('master seek within the ahead window is a relative native seek', () => {
