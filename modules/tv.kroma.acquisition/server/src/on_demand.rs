@@ -316,6 +316,54 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_span_release_is_grabbed_once_for_every_missing_episode_it_holds() {
+        let fakes = Fakes::new().offering(&["Show.S01E01-E03.1080p.BluRay.x264-GRP"]);
+        let host = host(&fakes).await;
+        let show = monitored(RequestKind::Show, 7, "Show", None);
+        monitor(&host, &show);
+        let missing = ["a", "b", "c"]
+            .into_iter()
+            .zip(1..)
+            .map(|(id, episode)| wanted_row(id, &show, Some(1), Some(episode), "wanted"));
+        want(&host, &missing.collect::<Vec<_>>());
+        let ask = Ask {
+            kind: RequestKind::Show,
+            tmdb_id: 7,
+            units: Vec::new(),
+        };
+        queue::push(host.store(), &ask, 1).unwrap();
+
+        let (summary, _) = drained(host).await;
+
+        assert_eq!(summary.grabbed, 1);
+        assert_eq!(fakes.grabbed_rows(), [["a", "b", "c"]]);
+    }
+
+    #[tokio::test]
+    async fn a_search_skips_a_pack_overlapping_an_episode_already_downloading() {
+        let fakes = Fakes::new().offering(&["Show.S01E17-E20.720p.WEB-DL.x264-GRP"]);
+        let host = host(&fakes).await;
+        let show = monitored(RequestKind::Show, 7, "Show", None);
+        monitor(&host, &show);
+        let rows = [
+            wanted_row("a", &show, Some(1), Some(17), "grabbed"),
+            wanted_row("b", &show, Some(1), Some(18), "wanted"),
+        ];
+        want(&host, &rows);
+        let ask = Ask {
+            kind: RequestKind::Show,
+            tmdb_id: 7,
+            units: Vec::new(),
+        };
+        queue::push(host.store(), &ask, 1).unwrap();
+
+        let (summary, _) = drained(host).await;
+
+        assert_eq!(summary.grabbed, 0);
+        assert!(fakes.grabbed_rows().is_empty());
+    }
+
+    #[tokio::test]
     async fn an_empty_queue_says_nothing_is_waiting() {
         let fakes = Fakes::new();
         let host = host(&fakes).await;
@@ -450,5 +498,60 @@ mod tests {
         .await;
 
         assert_eq!((all, one), (2, 1));
+    }
+
+    #[tokio::test]
+    async fn an_episode_still_downloading_leaves_the_others_free_to_grab() {
+        let fakes = Fakes::new().offering(&["Show.S01E19.1080p.WEB-DL.x264-GRP"]);
+        let host = host(&fakes).await;
+        let show = monitored(RequestKind::Show, 7, "Show", None);
+        monitor(&host, &show);
+        let rows = [
+            wanted_row("a", &show, Some(1), Some(17), "grabbed"),
+            wanted_row("b", &show, Some(1), Some(19), "wanted"),
+        ];
+        want(&host, &rows);
+        let ask = Ask {
+            kind: RequestKind::Show,
+            tmdb_id: 7,
+            units: Vec::new(),
+        };
+        queue::push(host.store(), &ask, 1).unwrap();
+
+        let (summary, _) = drained(host).await;
+
+        assert_eq!(summary.grabbed, 1);
+        assert_eq!(fakes.grabbed_rows(), [["b"]]);
+    }
+
+    #[tokio::test]
+    async fn a_span_grabbed_for_a_missing_episode_takes_no_row_already_held() {
+        let fakes = Fakes::new().offering(&["Show.S01E17-E18.1080p.WEB-DL.x264-GRP"]);
+        let host = host(&fakes).await;
+        let show = monitored(RequestKind::Show, 7, "Show", None);
+        monitor(&host, &show);
+        let rows = [
+            wanted_row("a", &show, Some(1), Some(17), "wanted"),
+            wanted_row("b", &show, Some(1), Some(18), "available"),
+        ];
+        want(&host, &rows);
+        hold_file(
+            &host,
+            &show,
+            Some(1),
+            Some(18),
+            "Show.S01E18.1080p.WEB-DL.x264-GRP.mkv",
+        );
+        let ask = Ask {
+            kind: RequestKind::Show,
+            tmdb_id: 7,
+            units: Vec::new(),
+        };
+        queue::push(host.store(), &ask, 1).unwrap();
+
+        let (summary, _) = drained(host).await;
+
+        assert_eq!(summary.grabbed, 1);
+        assert_eq!(fakes.grabbed_rows(), [["a"]]);
     }
 }

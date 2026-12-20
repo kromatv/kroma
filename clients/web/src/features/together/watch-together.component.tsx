@@ -6,13 +6,16 @@ import { StartSheet } from '#web/features/together/start-sheet.component';
 import { useRoomsHeld } from '#web/features/together/use-rooms-held.hook';
 
 /** The title page's Watch together button and the sheet it opens on `item`,
- *  drawn only when the server can hold rooms. */
-export function WatchTogether({ item, title }: Readonly<{ item: MediaItem; title: string }>) {
+ *  drawn only when the server can hold rooms and the title has an item to play. */
+export function WatchTogether({
+  item,
+  title,
+}: Readonly<{ item: MediaItem | null; title: string }>) {
   const t = useT();
   const entryDefaults = useEntryDefaults();
   const held = useRoomsHeld();
   const [open, setOpen] = useState(false);
-  if (!held) {
+  if (!held || !item) {
     return null;
   }
   return (

@@ -84,6 +84,15 @@ describe('useVideoTransport', () => {
     expect(setAnchor).not.toHaveBeenCalled();
   });
 
+  it('moves a stream in place within its first second', () => {
+    const { video, controls } = transport({ baseSec: 20, anchor: 20 });
+    video.setBuffered([[0, 30]]);
+
+    controls.seekTo(20.5);
+
+    expect(video.get('currentTime')).toBe(0.5);
+  });
+
   it('opens a stream again at a target outside what it has produced', () => {
     const { setAnchor, controls } = transport({ baseSec: 20, anchor: 20 });
 

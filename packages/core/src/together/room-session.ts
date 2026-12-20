@@ -6,6 +6,7 @@ import {
   type RoomCommand,
   TogetherEvent,
 } from '@kromatv/client/together';
+import { Listeners } from '../cast/google-cast/listeners';
 import { PlaybackCoordinator } from './playback-coordinator';
 import { RoomClock } from './room-clock';
 import { monotonicNow, type Schedule, scheduleTimeout } from './timing';
@@ -58,7 +59,7 @@ export class RoomSession {
   private readonly listen: RoomSessionOptions['listen'];
   private readonly clock: RoomClock;
   private readonly coordinator: PlaybackCoordinator;
-  private readonly watchers = new Set<() => void>();
+  private readonly watchers = new Listeners();
   private state: RoomSessionState;
   private running = false;
   private unlisten: (() => void) | null = null;
@@ -147,12 +148,7 @@ export class RoomSession {
     this.coordinator.stop();
   }
 
-  subscribe = (watcher: () => void): (() => void) => {
-    this.watchers.add(watcher);
-    return () => {
-      this.watchers.delete(watcher);
-    };
-  };
+  subscribe = (watcher: () => void): (() => void) => this.watchers.add(watcher);
 
   snapshot = (): RoomSessionState => this.state;
 
@@ -218,8 +214,6 @@ export class RoomSession {
   }
 
   private tell(): void {
-    for (const watcher of this.watchers) {
-      watcher();
-    }
+    this.watchers.notify();
   }
 }

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { Room } from '@kromatv/client/together';
+import { type Room, RoomId } from '@kromatv/client/together';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -128,13 +128,43 @@ describe('useRoomSession', () => {
     expect(hook.result.current).toBe(first);
   });
 
-  it('leaves the room as the player closes', () => {
+  it('stops listening to the room as the player closes', () => {
     const { hook, socket, together } = open();
 
     hook.unmount();
+    vi.advanceTimersByTime(1999);
+
+    expect(socket.heard.closes).toBe(1);
+    expect(together.leave).not.toHaveBeenCalled();
+  });
+
+  it('leaves the room two seconds after the player closes', () => {
+    const { hook, together } = open();
+
+    hook.unmount();
+    vi.advanceTimersByTime(2000);
 
     expect(together.leave).toHaveBeenCalledWith('room-1');
-    expect(socket.heard.closes).toBe(1);
+  });
+
+  it('keeps its place in the room when a player opens in it again at once', () => {
+    const first = open();
+    first.hook.unmount();
+    open();
+
+    vi.advanceTimersByTime(2000);
+
+    expect(first.together.leave).not.toHaveBeenCalled();
+  });
+
+  it('still leaves a room when the player that opens next is in another', () => {
+    const first = open();
+    first.hook.unmount();
+    open(heldRoom({ id: RoomId.parse('room-2') }));
+
+    vi.advanceTimersByTime(2000);
+
+    expect(first.together.leave).toHaveBeenCalledWith('room-1');
   });
 
   it('says it is loading while the player opens', () => {

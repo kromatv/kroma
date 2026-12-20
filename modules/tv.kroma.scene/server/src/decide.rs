@@ -117,29 +117,53 @@ pub fn judge(
             ],
         ));
     }
-    let seeders = candidate.seeders;
-    if let Some(have) = seeders.filter(|have| *have < profile.min_seeders) {
-        return Err(reject(
-            "seeders",
-            format!("{have} < {}", profile.min_seeders),
-            [("have", json!(have)), ("need", json!(profile.min_seeders))],
-        ));
-    }
-    let episode_count = query.target.episode_count();
-    let preferred_bytes = check_size(candidate.size_bytes, evaluation.quality, query, rules)?;
-    let breakdown = breakdown(&evaluation, episode_count);
+    check_seeders(candidate.seeders, profile)?;
+    let budget = Budget::of(query, parsed);
+    let preferred_bytes = check_size(candidate.size_bytes, evaluation.quality, &budget, rules)?;
+    let breakdown = breakdown(&evaluation, budget.episodes);
     let preferred_protocol =
         !profile.preferred_protocol.is_empty() && candidate.protocol == profile.preferred_protocol;
     Ok(Judged {
         evaluation,
         preferred_protocol,
-        seeders,
+        seeders: candidate.seeders,
         indexer_priority: candidate.indexer_priority,
-        episode_count,
+        episode_count: budget.episodes,
         size_bytes: candidate.size_bytes,
         preferred_bytes,
         breakdown,
     })
+}
+
+fn check_seeders(seeders: Option<u32>, profile: &QualityProfile) -> Result<(), Reject> {
+    match seeders.filter(|have| *have < profile.min_seeders) {
+        Some(have) => Err(reject(
+            "seeders",
+            format!("{have} < {}", profile.min_seeders),
+            [("have", json!(have)), ("need", json!(profile.min_seeders))],
+        )),
+        None => Ok(()),
+    }
+}
+
+struct Budget {
+    movie: bool,
+    runtime_minutes: Option<u32>,
+    episodes: u32,
+}
+
+impl Budget {
+    fn of(query: &Query, parsed: &ParsedRelease) -> Self {
+        let episodes = match (query.target, parsed.episode, parsed.episode_end) {
+            (Target::Episode { .. }, Some(first), Some(last)) => last.saturating_sub(first) + 1,
+            (target, _, _) => target.episode_count(),
+        };
+        Self {
+            movie: matches!(query.target, Target::Movie { .. }),
+            runtime_minutes: query.runtime_minutes,
+            episodes,
+        }
+    }
 }
 
 const MB: f64 = 1_048_576.0;
@@ -147,20 +171,18 @@ const MB: f64 = 1_048_576.0;
 fn check_size(
     size_bytes: Option<u64>,
     quality: Quality,
-    query: &Query,
+    budget: &Budget,
     rules: &Rules,
 ) -> Result<Option<u64>, Reject> {
-    let movie = matches!(query.target, Target::Movie { .. });
-    let Some(limit) = rules.sizes.limit(quality, movie) else {
+    let Some(limit) = rules.sizes.limit(quality, budget.movie) else {
         return Ok(None);
     };
-    let fallback = if movie {
+    let fallback = if budget.movie {
         rules.sizes.movie_runtime
     } else {
         rules.sizes.episode_runtime
     };
-    let minutes =
-        f64::from(query.runtime_minutes.unwrap_or(fallback).max(1) * query.target.episode_count());
+    let minutes = f64::from(budget.runtime_minutes.unwrap_or(fallback).max(1) * budget.episodes);
     let preferred = limit
         .preferred
         .map(|per_minute| (per_minute * minutes * MB) as u64);

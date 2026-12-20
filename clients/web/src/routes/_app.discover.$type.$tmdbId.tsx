@@ -2,6 +2,7 @@ import { useT } from '@kromatv/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { TitleDetail } from '#web/features/catalog/detail/title-detail.component';
+import { WatchTogether } from '#web/features/together/watch-together.component';
 import { isAuthed } from '#web/shared/lib/connection/api';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { buildTitleView } from '#web/shared/lib/catalog/title-view';
@@ -44,5 +45,5 @@ function DiscoverRoute() {
     webRuntime.queries.discoverQueries.detail(kind, Number(tmdbId)),
   );
   const view = buildTitleView(client, t, user, { source: 'discover', detail });
-  return <TitleDetail key={detail.tmdbId} initial={view} />;
+  return <TitleDetail key={detail.tmdbId} initial={view} together={WatchTogether} />;
 }

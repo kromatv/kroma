@@ -26,29 +26,28 @@ interface PeopleListProps {
 export function PeopleList({ people, invite, onInvite, watching }: Readonly<PeopleListProps>) {
   const t = useT();
   const full = isRoomFull(invite, watching);
-  if (people?.length === 0) {
-    return <Note>{t('together.nobody')}</Note>;
-  }
   if (!people) {
     return null;
   }
   return (
     <>
-      <ChoiceList.Root
-        mode="multiple"
-        label={t('together.people')}
-        value={invite}
-        onValueChange={(next) => onInvite(invitedOf(people, next))}
-      >
-        {people.map((person) => (
-          <PersonRow
-            key={person.userId}
-            person={person}
-            closed={full && !invite.includes(person.userId)}
-          />
-        ))}
-      </ChoiceList.Root>
-      {full ? <Note>{t('together.full')}</Note> : null}
+      {people.length > 0 ? (
+        <ChoiceList.Root
+          mode="multiple"
+          label={t('together.people')}
+          value={invite}
+          onValueChange={(next) => onInvite(invitedOf(people, next))}
+        >
+          {people.map((person) => (
+            <PersonRow
+              key={person.userId}
+              person={person}
+              closed={full && !invite.includes(person.userId)}
+            />
+          ))}
+        </ChoiceList.Root>
+      ) : null}
+      <PeopleNote people={people} full={full} />
     </>
   );
 }
@@ -69,10 +68,18 @@ function PersonRow({ person, closed }: Readonly<{ person: Watcher; closed: boole
   );
 }
 
-function Note({ children }: Readonly<{ children: string }>) {
-  return (
+function PeopleNote({ people, full }: Readonly<{ people: readonly Watcher[]; full: boolean }>) {
+  const t = useT();
+  if (people.length === 0) {
+    return (
+      <Text variant="meta" color="textMuted">
+        {t('together.nobody')}
+      </Text>
+    );
+  }
+  return full ? (
     <Text variant="meta" color="textMuted">
-      {children}
+      {t('together.full')}
     </Text>
-  );
+  ) : null;
 }

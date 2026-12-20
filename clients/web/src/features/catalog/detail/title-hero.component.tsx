@@ -18,8 +18,8 @@ import { savedTitleId } from '#web/shared/lib/catalog/saved-title-id';
 import { runtimeText, type TitleView, tmdbMetaLine } from '#web/shared/lib/catalog/title-view';
 
 /** What a shell draws beside Play to watch the title's playable item with
- *  other people. A title page without one offers nothing there. */
-export type TogetherAction = ComponentType<{ item: MediaItem; title: string }>;
+ *  other people. `item` is null when the title has nothing to play here. */
+export type TogetherAction = ComponentType<{ item: MediaItem | null; title: string }>;
 
 export function TitleHero({
   view,
@@ -48,7 +48,7 @@ export function TitleHero({
   onPlay: (id: ItemId) => void;
   onRequest: () => void;
   onBack: () => void;
-  together?: TogetherAction;
+  together: TogetherAction;
 }>) {
   const t = useT();
   const playable = owned ? view.playable : null;
@@ -96,9 +96,7 @@ export function TitleHero({
       themeUrl={view.themeUrl}
       inList={listState.inList}
       onToggleList={listState.onToggleList}
-      togetherAction={
-        playable && Together ? <Together item={playable} title={view.title} /> : undefined
-      }
+      togetherAction={<Together item={playable} title={view.title} />}
       primaryAction={
         owned ? undefined : <RequestCta view={view} busy={busy} onRequest={onRequest} />
       }

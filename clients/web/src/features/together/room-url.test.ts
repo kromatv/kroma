@@ -4,7 +4,12 @@ import { ItemId } from '@kromatv/client/media';
 import { Room, RoomId } from '@kromatv/client/together';
 import { isRedirect } from '@tanstack/react-router';
 import { describe, expect, it, vi } from 'vitest';
-import { openInvitation, roomToWatch, validateRoomSearch } from '#web/features/together/room-url';
+import {
+  openInvitation,
+  playerKey,
+  roomToWatch,
+  validateRoomSearch,
+} from '#web/features/together/room-url';
 
 const ROOM = RoomId.parse('room-1');
 const ANA = UserId.parse('u-ana');
@@ -54,6 +59,16 @@ describe('validateRoomSearch', () => {
 
   it('drops what it does not know', () => {
     expect(validateRoomSearch({ room: 'room-1', t: 30 })).toStrictEqual({ room: ROOM });
+  });
+});
+
+describe('playerKey', () => {
+  it('draws a player alone under its title', () => {
+    expect(playerKey(DUNE, null)).toBe('item-dune');
+  });
+
+  it('draws a player in a room under its title and its room', () => {
+    expect(playerKey(DUNE, held())).toBe('item-dune:room-1');
   });
 });
 

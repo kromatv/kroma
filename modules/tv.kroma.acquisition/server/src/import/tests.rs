@@ -216,3 +216,88 @@ async fn a_download_whose_folder_is_gone_is_marked_removed_and_says_why() {
     );
     assert!(empty.2.contains("no video file found"), "{}", empty.2);
 }
+
+fn episode_row(id: &str, save_path: &Path) -> Value {
+    json!({
+        "id": id,
+        "kind": "episode",
+        "title": "The Court",
+        "season": 1,
+        "release_title": "The.Court.S01E17-E19.1080p.WEB-DL.x264-GRP",
+        "status": "completed",
+        "save_path": save_path.to_string_lossy(),
+    })
+}
+
+fn shows_in(folder: &Path) -> LibraryFolders {
+    LibraryFolders {
+        id: "shows".into(),
+        kind: "shows".into(),
+        name: "Shows".into(),
+        folders: vec![folder.to_string_lossy().into_owned()],
+    }
+}
+
+fn placement(files: &[&str]) -> String {
+    let row: DownloadRow =
+        serde_json::from_value(episode_row("f1", Path::new("/downloads/f1"))).unwrap();
+    let videos: Vec<PathBuf> = files.iter().map(PathBuf::from).collect();
+    placed_like(&row, &videos).to_string()
+}
+
+#[test]
+fn an_episode_download_naming_several_episodes_is_placed_file_by_file() {
+    let placed = placement(&["The.Court.S01E17.mkv", "The.Court.S01E18.mkv"]);
+
+    assert_eq!(placed, "season");
+}
+
+#[test]
+fn an_episode_download_whose_files_glue_the_episode_word_is_placed_file_by_file() {
+    let placed = placement(&[
+        "The Court (2026) S01 EP17 TRUE WEB-DL - 1080p - AVC.mkv",
+        "The Court (2026) S01 EP18 TRUE WEB-DL - 1080p - AVC.mkv",
+    ]);
+
+    assert_eq!(placed, "season");
+}
+
+#[test]
+fn an_episode_download_with_an_unnumbered_extra_is_placed_as_one_episode() {
+    let placed = placement(&["The.Court.S01E17.mkv", "sample.mkv"]);
+
+    assert_eq!(placed, "episode");
+}
+
+#[test]
+fn an_episode_split_across_two_files_is_placed_as_one_episode() {
+    let placed = placement(&["The.Court.S01E17.CD1.mkv", "The.Court.S01E17.CD2.mkv"]);
+
+    assert_eq!(placed, "episode");
+}
+
+#[tokio::test]
+async fn an_episode_download_of_several_files_places_each_episode() {
+    let downloads = kroma::testing::temp_dir("import-span");
+    let library = kroma::testing::temp_dir("import-span-lib");
+    for episode in [17, 18, 19] {
+        let file = format!("The.Court.S01E{episode}.1080p.WEB-DL.mkv");
+        std::fs::write(downloads.path().join(file), "video").unwrap();
+    }
+    let moves = Moves::default();
+    let rows = vec![episode_row("f1", downloads.path())];
+    let resolve = kroma::testing::serve(ledger(rows), moves.clone()).await;
+    let (base, token) = resolve().expect("the fake ledger is up");
+    let host = ledger_host(&base, &token).with_libraries(vec![shows_in(library.path())]);
+
+    kroma::testing::blocking(move || import_pass(&host, &|_| {}))
+        .await
+        .unwrap();
+
+    let moves = moves.lock().unwrap();
+    assert_eq!(
+        (moves[0].0.as_str(), moves[0].1.as_str()),
+        ("f1", "imported")
+    );
+    assert_eq!(moves[0].2.matches(".mkv").count(), 3, "{}", moves[0].2);
+}
