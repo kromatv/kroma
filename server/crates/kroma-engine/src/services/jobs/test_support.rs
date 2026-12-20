@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use crate::db::testing::TempPool;
 use crate::model::Category;
+use crate::state::SharedState;
 
 use super::{Builtin, JobContext, JobKey, JobManager, RemoteRun, Trigger};
 
@@ -71,4 +72,16 @@ pub(super) async fn wait_idle(mgr: &Arc<JobManager>) {
         tokio::time::sleep(std::time::Duration::from_millis(10)).await;
     }
     panic!("job run did not finish within the timeout");
+}
+
+pub(super) async fn finished_runs(state: &SharedState, key: &str, wanted: usize) -> usize {
+    for _ in 0..300 {
+        let runs = crate::db::list_job_runs(&state.db, key, 10).unwrap();
+        let finished = runs.iter().filter(|run| run.finished_at.is_some()).count();
+        if finished >= wanted {
+            return finished;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    0
 }

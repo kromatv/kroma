@@ -2,7 +2,7 @@ use super::*;
 use crate::db;
 use crate::model::Category;
 use crate::services::jobs::test_support::{
-    blocked_on, until_cancelled, wait_idle, Gate, TEST_BUILTIN,
+    blocked_on, finished_runs, until_cancelled, wait_idle, Gate, TEST_BUILTIN,
 };
 use crate::services::jobs::{JobContext, RemoteRun};
 use crate::test_support;
@@ -186,18 +186,6 @@ fn trigger_unknown_job_is_rejected() {
             .trigger(state.clone(), JobKey("does.not.exist"), "manual"),
         Err(TriggerError::Unknown)
     );
-}
-
-async fn finished_runs(state: &crate::state::SharedState, key: &str, wanted: usize) -> usize {
-    for _ in 0..300 {
-        let runs = db::list_job_runs(&state.db, key, 10).unwrap();
-        let finished = runs.iter().filter(|run| run.finished_at.is_some()).count();
-        if finished >= wanted {
-            return finished;
-        }
-        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
-    }
-    0
 }
 
 #[tokio::test]
