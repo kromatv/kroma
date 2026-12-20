@@ -8,6 +8,8 @@ type NavPillLabels = 'all' | 'active' | 'none';
 
 type NavPillTone = 'accent' | 'neutral';
 
+type NavPillOrientation = 'horizontal' | 'vertical';
+
 // The item's WHOLE box, measured: `onLayout` reports the content box while an
 // absolute child is placed against the padding box, so a derived height misses.
 interface LensRect {
@@ -38,5 +40,13 @@ interface NavPillState {
  *  finger can land on). */
 const [NavPillContext, useNavPill] = partContext<NavPillState>('NavPill.Root');
 
-export type { LensRect, NavPillLabels, NavPillSize, NavPillState, NavPillTone, SlideTarget };
+export type {
+  LensRect,
+  NavPillLabels,
+  NavPillOrientation,
+  NavPillSize,
+  NavPillState,
+  NavPillTone,
+  SlideTarget,
+};
 export { NavPillContext, useNavPill };

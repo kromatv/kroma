@@ -69,6 +69,15 @@ Documented. Not yet seen on a device or a simulator.
   right-to-left languages.
 - The system moves only its own bars: a tab view or a navigation container.
   KROMA draws its own tab bar, so the system leaves it where it is.
+- The items of a bar from the bottom of the screen go to the foot of the
+  column, and primary navigation such as Back to its head (the HIG page).
+  KROMA stands its tab pill upright at the foot of the column
+  (`clients/mobile/src/lib/bar-column.ts`).
+- KROMA finds the column from the safe area: an inset on one side only. On the
+  simulator the closed outer display and the inner display in landscape both
+  report 84 points on the right and none on the left. That this inset is the
+  column is inferred: an iPhone held sideways is inset on both sides, and an
+  iPad on neither.
 - `UITraitCollection.verticalBarEdge` is `UIVerticalBarEdgeUnspecified` (0),
   `Leading` or `Trailing`, and `systemTraitsAffectingVerticalBarEdge` lists the
   traits to register for its changes. iOS 27.1 and later.

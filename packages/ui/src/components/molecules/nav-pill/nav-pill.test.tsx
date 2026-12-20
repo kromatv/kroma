@@ -217,6 +217,26 @@ describe('NavPill items', () => {
     expect(lens.style.width).toBe('120px');
   });
 
+  it('stands its items in a column and moves the lens down to the active one when vertical', () => {
+    render(
+      <NavPill.Root size="sm" labels="none" orientation="vertical">
+        <NavPill.Item icon="home" label="Home" onPress={vi.fn()} />
+        <NavPill.Item icon="user" label="Profile" active onPress={vi.fn()} />
+      </NavPill.Root>,
+    );
+    const capsule = screen.getByRole('tablist');
+
+    layout(item('Home'), { x: 6, y: 6, width: 44, height: 44 });
+    layout(item('Profile'), { x: 6, y: 50, width: 44, height: 44 });
+
+    const lens = capsule.firstElementChild;
+    expect(declared(capsule, 'flex-direction')).toBe('column');
+    expect(lens instanceof HTMLElement && [lens.style.top, lens.style.left]).toEqual([
+      '50px',
+      '6px',
+    ]);
+  });
+
   it('paints the lens in the tone the capsule was given', () => {
     expect(lensFill({ tone: 'neutral' })).not.toBe(lensFill({}));
   });
@@ -230,5 +250,47 @@ describe('NavPill items', () => {
     );
     expect(screen.getByText('Home')).toBeTruthy();
     expect(screen.getByText('Profile')).toBeTruthy();
+  });
+});
+
+function finger(target: Element, y: number) {
+  const point = { identifier: 1, pageX: 20, pageY: y, clientX: 20, clientY: y, target };
+  return { touches: [point], changedTouches: [point] };
+}
+
+describe('NavPill slide', () => {
+  it('follows a finger down a column, the lens chasing it to the item it rests on', () => {
+    const onPreview = vi.fn();
+    render(
+      <NavPill.Root size="sm" labels="none" orientation="vertical" onPreview={onPreview}>
+        <NavPill.Item icon="home" label="Home" active onPress={vi.fn()} />
+        <NavPill.Item icon="user" label="Profile" onPress={vi.fn()} />
+      </NavPill.Root>,
+    );
+    layout(item('Home'), { x: 6, y: 6, width: 44, height: 44 });
+    layout(item('Profile'), { x: 6, y: 50, width: 44, height: 44 });
+    const home = item('Home');
+
+    fireEvent.touchStart(home, finger(home, 20));
+    fireEvent.touchMove(home, finger(home, 40));
+    fireEvent.touchMove(home, finger(home, 75));
+
+    const lens = screen.getByRole('tablist').firstElementChild;
+    expect(onPreview).toHaveBeenLastCalledWith('Profile');
+    expect(lens && [declared(lens, 'top'), declared(lens, 'transition-duration')]).toEqual([
+      '50px',
+      '160ms',
+    ]);
+  });
+
+  it('stretches a small row across its dock, and leaves a column and a television capsule their own size', () => {
+    const { rerender } = render(bar({ size: 'sm' }));
+    const row = declared(screen.getByRole('tablist'), 'align-self');
+    rerender(bar({ size: 'sm', orientation: 'vertical' }));
+    const column = declared(screen.getByRole('tablist'), 'align-self');
+    rerender(bar({ size: 'tv' }));
+    const tv = declared(screen.getByRole('tablist'), 'align-self');
+
+    expect([row, column, tv]).toEqual(['stretch', null, null]);
   });
 });

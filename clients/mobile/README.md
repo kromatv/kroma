@@ -158,6 +158,12 @@ header, timeline, transport and details go on the half lying flat; held like a
 book, the picture takes the leading page and the controls the trailing one.
 Nothing is drawn on the fold, and fullscreen waits until the screen opens flat.
 
+Where the system stacks its bars in a column beside the screen, on the closed
+iPhone Duo and on its inner screen held sideways, the tab bar stands upright at
+the foot of that column, the pages keep clear of it, and no sidebar opens
+beside them: `src/lib/bar-column.ts` finds the column and
+`src/components/side-tab-bar.component.tsx` draws the bar.
+
 The split is `src/player/stage-panes.ts`, the native half
 `modules/window-fold`, and the platform facts behind both
 [docs/reference/iphone-duo.md](../../docs/reference/iphone-duo.md).

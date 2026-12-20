@@ -1,19 +1,9 @@
-import { Box, radius as cornerRadius, NavPill, styles, useStyles } from '@kromatv/ui/kit';
-import * as Haptics from 'expo-haptics';
-import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { Platform } from 'react-native';
+import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CastMiniBar } from '#mobile/components/cast/cast-mini-bar.component';
-import { pressTab } from '#mobile/lib/tab-destinations';
+import { type TabBarTabs, TabPill } from '#mobile/components/tab-pill.component';
 
-const GLYPH = 24;
-
-export function PillTabBar({
-  state,
-  descriptors,
-  emitter,
-  navigateToTab,
-}: Readonly<BottomTabBarProps>) {
+export function PillTabBar(props: Readonly<TabBarTabs>) {
   const s = useStyles(sDefinition);
 
   const insets = useSafeAreaInsets();
@@ -21,51 +11,11 @@ export function PillTabBar({
     <Box pointerEvents="box-none" style={[s.dock, { bottom: insets.bottom + 8 }]}>
       {/* Renders nothing when not casting. */}
       <CastMiniBar />
-      {/* Unclipped wrapper: the pill itself clips the blur. */}
-      <Box style={s.shadow}>
-        <NavPill.Root
-          size="sm"
-          tone="neutral"
-          labels="none"
-          // Null is the slide ending - nothing to feel there.
-          onPreview={(label) => {
-            if (label !== null) {
-              void Haptics.selectionAsync();
-            }
-          }}
-        >
-          {Platform.OS === 'ios' ? <NavPill.Backdrop amount={15} /> : null}
-          {state.routes.map((route, index) => {
-            const { options } = descriptors[route.key];
-            const focused = state.index === index;
-            const label = options.title ?? route.name;
-            const onPress = () => pressTab({ emitter, navigateToTab }, { key: route.key, focused });
-            return (
-              <NavPill.Item
-                key={route.key}
-                // Handed the item's current ink so the colour travels with the lens.
-                icon={(ink) => options.tabBarIcon?.({ focused, color: ink, size: GLYPH })}
-                label={label}
-                active={focused}
-                onPress={onPress}
-              />
-            );
-          })}
-        </NavPill.Root>
-      </Box>
+      <TabPill {...props} />
     </Box>
   );
 }
 
 const sDefinition = styles({
   dock: { absolute: true, end: 0, start: 0, px: 12, align: 'center' },
-  shadow: {
-    self: 'stretch',
-    radius: cornerRadius.pill,
-    shadowColor: 'black',
-    shadowOpacity: 0.35,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 12,
-  },
 });
