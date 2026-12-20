@@ -112,3 +112,46 @@ fn the_refusal_names_the_first_button_that_breaks_the_rule() {
 
     assert_eq!(refused.map(|action| action.id.as_str()), Some("deny"));
 }
+
+#[test]
+fn any_module_may_post_the_not_now_of_an_invitation_to_watch_together() {
+    assert!(admitted(
+        Some("tv.kroma.together"),
+        Some("POST"),
+        "/api/together/rooms/r-7_a/decline"
+    ));
+    assert!(admitted(
+        Some(MODULE),
+        None,
+        "/api/together/rooms/r-7/decline"
+    ));
+}
+
+#[test]
+fn a_not_now_that_does_not_post_is_refused() {
+    assert!(!admitted(
+        Some(MODULE),
+        Some("GET"),
+        "/api/together/rooms/r-7/decline"
+    ));
+}
+
+#[test]
+fn a_button_to_another_room_route_or_a_bad_room_id_is_refused() {
+    let long = format!("/api/together/rooms/{}/decline", "r".repeat(65));
+    for href in [
+        "/api/together/rooms/r-7/decline/again",
+        "/api/together/rooms/r-7/x/decline",
+        "/api/together/rooms//decline",
+        "/api/together/rooms/../decline",
+        "/api/together/rooms/r.7/decline",
+        "/api/together/rooms/r-7/decline?then=x",
+        long.as_str(),
+        "/api/together/rooms/r-7/join",
+        "/api/together/rooms/r-7/leave",
+        "/api/together/rooms/r-7/messages",
+        "/api/together/rooms",
+    ] {
+        assert!(!admitted(Some(MODULE), Some("POST"), href), "{href}");
+    }
+}

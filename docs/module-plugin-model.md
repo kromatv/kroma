@@ -59,7 +59,7 @@ tv.kroma.indexer/engine
 ```
 
 The handful the CORE calls are bare: `acquisition`, `transcriber`, `embedder`,
-`network`, `network-policy`, `trailer`, `importer` and `home-row`. The core has no manifest to define one in
+`network`, `network-policy`, `trailer`, `importer`, `home-row` and `together`. The core has no manifest to define one in
 and nothing else may define one. A bare name is the core's; a name with a `/`
 belongs to the module before it.
 
@@ -162,7 +162,9 @@ and the word names neither the site it comes from nor the module that fetches
 it. `importer` passes: the core needs another media server's household
 described in neutral terms, and the word names neither a vendor nor a module.
 `home-row` passes: the home page takes rows from outside the core, and the
-word says where they go, not who fills them.
+word says where they go, not who fills them. `together` passes: the player
+needs rooms where people watch one title at the same moment, and the word says
+what people do, not who keeps the rooms.
 `pipeline-stage` passes. `metadata-provider` passes. `search-ranker` passes.
 
 An earlier draft of this rule failed `embedder` and `transcriber` too, on the
@@ -232,7 +234,7 @@ was built on. `kroma check` holds the copies to the manifests, to the definer's
 file and to its last release, and `kroma point sync` refreshes a copy.
 `kroma::contract!` generates each side's types, its `Provider` and its `Peer`
 from that copy when the crate compiles; see
-[Define, answer and call a point](modules/points.md). The core's eight points
+[Define, answer and call a point](modules/points.md). The core's nine points
 are in `server/crates/kroma/points/core.json`, which `kroma::points` is
 generated from. The contract is never put in the `.kmod` or read by the server:
 it changes nothing an installed module does.
@@ -289,7 +291,7 @@ practically false.
 
 ## The `importer` point
 
-One of the eight bare points, from [RFC 719](rfcs/719-guided-setup-and-import.md). An
+One of the nine bare points, from [RFC 719](rfcs/719-guided-setup-and-import.md). An
 importer reads another media server and describes its household. The core pulls
 from it page by page, decides what each thing becomes and does every write. An
 importer holds no slice of the core database.
@@ -587,7 +589,7 @@ under a new id is picked up by the download module at runtime, and neither the
 core nor the download module is edited to accept it.
 
 Mechanically, today: `server/Cargo.toml` deps no crate under `modules/`; no crate
-under `server/` names a module's domain in a type, trait or function; the eight
+under `server/` names a module's domain in a type, trait or function; the nine
 point names the core holds, `acquisition`, `transcriber`, `embedder`, `network`,
-`network-policy`, `trailer`, `importer` and `home-row`, are bare capability names in its own route table and composition root. The remaining
+`network-policy`, `trailer`, `importer`, `home-row` and `together`, are bare capability names in its own route table and composition root. The remaining
 `tv.kroma.*` and point-name hits under `server/` are test fixtures and prose.

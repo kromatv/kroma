@@ -59,6 +59,7 @@ pub mod subtitles;
 pub mod text_beside;
 pub mod title_edits;
 pub mod titles;
+pub mod together;
 pub mod trailers;
 pub mod trending_lists;
 pub mod updates;

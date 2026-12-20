@@ -65,6 +65,7 @@ mod suggest;
 mod themes;
 mod title_edit_suggestions;
 mod title_edits;
+mod together;
 mod trailers;
 mod ui_actions;
 mod util;
@@ -276,6 +277,8 @@ mod it_stream_hls;
 mod it_subtitle_generation;
 #[cfg(test)]
 mod it_suggest;
+#[cfg(test)]
+mod it_together;
 #[cfg(test)]
 mod it_trailers;
 #[cfg(test)]

@@ -30,6 +30,7 @@ pub mod requests;
 pub mod section;
 pub mod slug;
 pub mod title_edit;
+pub mod together;
 pub mod watching;
 
 // Flat re-export (mirrors the server's former `model.rs`). `import`, `imports`, `naming`,

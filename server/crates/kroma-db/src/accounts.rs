@@ -165,6 +165,14 @@ pub fn list_users(pool: &Pool) -> Result<Vec<PublicUser>> {
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
+const HOUSEHOLD: &str = "SELECT id,email,username,avatar_url,created_at,permissions,language,(pin_hash IS NOT NULL),audio_language,subtitle_language,libraries FROM users WHERE waiting = 0 ORDER BY created_at";
+
+/// Every account a person can be, Kids profiles included, oldest first. One
+/// that waits on an invitation is not among them.
+pub fn household(pool: &Pool) -> Result<Vec<User>> {
+    pool.query_map(HOUSEHOLD, [], row_to_user)
+}
+
 const SET_EMAIL: &str = "UPDATE users SET email = ?2, email_verified_at = NULL WHERE id = ?1";
 
 /// The caller must pre-check for a duplicate to surface a clean 409; the
