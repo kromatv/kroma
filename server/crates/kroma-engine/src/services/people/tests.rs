@@ -96,3 +96,16 @@ fn credits_that_cannot_be_read_at_a_start_are_left_to_the_first_visit() {
 
     assert!(held(&state).is_err());
 }
+
+#[tokio::test]
+async fn credits_nobody_read_and_no_write_moved_are_not_read_ahead() {
+    let state = test_state();
+    seed_movie(&state, "m0");
+    credited(&state, "Ada Lovelace");
+
+    let follower = keep_credits_ahead(state.clone());
+    tokio::time::sleep(Duration::from_millis(20)).await;
+    follower.abort();
+
+    assert!(held(&state).is_err());
+}

@@ -210,14 +210,20 @@ async fn person_details_ask_the_provider_for_the_id_the_credits_hold() {
 #[tokio::test]
 async fn person_details_ask_the_provider_for_the_filmography_beside_the_person() {
     let t = test_app_with_tmdb();
-    let tmdb = FakeTmdb::start_shared(|_| (404, json!({})));
+    let tmdb = FakeTmdb::start_shared(|path| {
+        if path.ends_with("/person/4343") {
+            (200, json!({"id": 4343, "name": "Ada Lovelace"}))
+        } else {
+            (404, json!({}))
+        }
+    });
     credit_on(
         &t,
         "The Matrix",
         r#"{"tmdbId":1,"tmdbUrl":"","genres":[],"cast":[{"name":"Ada Lovelace","tmdbId":4343}]}"#,
     );
 
-    let (status, _): (StatusCode, Value) = get(
+    let (status, body): (StatusCode, Value) = get(
         &t.app,
         "/api/people/details?name=ada-lovelace",
         Some(&t.token),
@@ -226,7 +232,7 @@ async fn person_details_ask_the_provider_for_the_filmography_beside_the_person()
     let asked = tmdb.requests();
 
     assert_eq!(status, StatusCode::OK);
-    assert!(asked.iter().any(|path| path.contains("/person/4343?")));
+    assert_eq!(body["person"]["tmdbId"], json!(4343));
     assert!(asked
         .iter()
         .any(|path| path.contains("/person/4343/combined_credits")));
