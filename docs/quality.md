@@ -104,8 +104,11 @@ per mutant spends most of its time starting up:
   the test files that reach that file through their imports run, nearest
   first, stopping at the first failure. The first engine finds them by running
   the file's package's tests once and reading Vite's module graph, so a test in
-  another package that the engine has already loaded counts too. A mutant costs
-  a fraction of a second where a fresh `vitest run` cost several.
+  another package that the engine has already loaded counts too. That run also
+  times each test file, which serves as every file's baseline, and the first
+  engine never runs a mutant, so a mutant that hangs never makes it run a
+  package again. A mutant costs a fraction of a second where a fresh
+  `vitest run` cost several.
 - **Rust.** Each worker keeps a copy of the tree and a target directory under
   `target/mutation/rust/`, from one run to the next. A mutant is written into
   the copy and costs an incremental build of its crate and its unit tests
@@ -116,7 +119,9 @@ per mutant spends most of its time starting up:
 A test file that fails when its package's tests first run, and again when it
 runs on its own, is left out of every file's tests, so one broken or slow test
 does not stop a whole package. A file whose remaining tests fail at baseline
-is not mutated, and the run says which test failed.
+is not mutated, and the run says which test failed. A package's run that ends
+with an unhandled error times none of its tests, so each of its files runs its
+own baseline first.
 
 ## What a run writes
 
