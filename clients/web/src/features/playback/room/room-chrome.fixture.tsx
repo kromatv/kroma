@@ -29,10 +29,10 @@ interface Drawn {
  *  `people` as the ones who may watch, and `invite` answering the invite call,
  *  by default with nothing. Answers the invite spy. */
 export function drawn(ui: ReactNode, { people = [], invite }: Drawn = {}) {
-  const sent = vi.fn(invite ?? (async () => undefined));
+  const sent = vi.fn(invite ?? (() => Promise.resolve()));
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => Response.json(people)),
+    vi.fn(() => Promise.resolve(Response.json(people))),
   );
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const runtime = createWebTestRuntime({ together: { invite: sent } }, () => cache);
