@@ -176,6 +176,10 @@ describe('frameLabel', () => {
     expect(frameLabel({ width: 1920, height: 1080 })).toBe('1080p');
     expect(frameLabel({ width: 720, height: 576 })).toBe('480p');
   });
+
+  it('names a 4:3 picture by its rows', () => {
+    expect(frameLabel({ width: 1440, height: 1080 })).toBe('1080p');
+  });
 });
 
 describe('ceilingLabel', () => {
@@ -201,6 +205,22 @@ describe('beyondDecoder', () => {
     });
     expect(beyondDecoder(wide, caps)).not.toBeNull();
     expect(beyondDecoder(uhd, MSE_CAPS)).toBeNull();
+  });
+
+  it('lets a picture exactly the size of the ceiling through', () => {
+    const caps = { ...MSE_CAPS, frameLimits: { hevc: { width: 1920, height: 1920 } } };
+    const square = makeItem({ videoCodec: 'hevc', width: 1920, height: 1920, audio: [] });
+
+    expect(beyondDecoder(square, caps)).toBeNull();
+  });
+
+  it('says nothing about a picture whose size the probe did not give', () => {
+    const caps = { ...MSE_CAPS, frameLimits: { hevc: { width: 1920, height: 1920 } } };
+    const tall = makeItem({ videoCodec: 'hevc', height: 4000, audio: [] });
+
+    expect(beyondDecoder(tall, caps)).toBeNull();
+    expect(beyondDecoder(probedItem({}), caps)).toBeNull();
+    expect(beyondDecoder(tall, { ...MSE_CAPS, frameLimits: undefined })).toBeNull();
   });
 });
 
@@ -241,6 +261,11 @@ describe('decoderMaxFrame', () => {
 
     expect(decoderMaxFrame(av1, MIXED)).toEqual({ width: 1920, height: 1088 });
     expect(decoderMaxFrame(av1, MSE_CAPS)).toBeUndefined();
+  });
+
+  it('holds the re-encode ceiling when neither the item nor its picture is known', () => {
+    expect(decoderMaxFrame(undefined, MIXED)).toEqual({ width: 1920, height: 1088 });
+    expect(decoderMaxFrame(probedItem({}), MIXED)).toEqual({ width: 1920, height: 1088 });
   });
 });
 

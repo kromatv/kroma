@@ -111,32 +111,27 @@ export function audioTrackId(t: AudioTrack): AudioTrackId {
 }
 
 function sameIdentity(t: AudioTrack, want: AudioTrackId): boolean {
+  const have = audioTrackId(t);
   return (
-    (t.language ?? null) === want.language &&
-    (t.title ?? null) === want.title &&
-    (t.channels ?? null) === want.channels
+    have.language === want.language && have.title === want.title && have.channels === want.channels
   );
 }
 
+const titleKey = (title: string | null) => title?.trim().toLowerCase() ?? '';
+
+function languageScore(have: string | null, want: string | null): number {
+  if (want != null && have != null) {
+    return have.toLowerCase() === want.toLowerCase() ? 100 : 0;
+  }
+  return want == null && have == null ? 20 : 0;
+}
+
 function scoreMatch(t: AudioTrack, want: AudioTrackId): number {
-  let s = 0;
-  const lang = t.language ?? null;
-  if (want.language != null && lang != null) {
-    if (lang.toLowerCase() === want.language.toLowerCase()) {
-      s += 100;
-    }
-  } else if (want.language == null && lang == null) {
-    s += 20;
-  }
-  if (want.channels != null && t.channels != null && t.channels === want.channels) {
-    s += 10;
-  }
-  const tt = (t.title ?? '').trim().toLowerCase();
-  const wt = (want.title ?? '').trim().toLowerCase();
-  if (wt && tt && tt === wt) {
-    s += 5;
-  }
-  return s;
+  const have = audioTrackId(t);
+  const channels = want.channels != null && have.channels === want.channels ? 10 : 0;
+  const title = titleKey(want.title);
+  const titled = title !== '' && titleKey(have.title) === title ? 5 : 0;
+  return languageScore(have.language, want.language) + channels + titled;
 }
 
 /**
@@ -145,10 +140,6 @@ function scoreMatch(t: AudioTrack, want: AudioTrackId): number {
  * reordered track list.
  */
 export function resolveAudioRelativeIndex(tracks: AudioTrack[], want: AudioTrackId): number {
-  if (tracks.length === 0) {
-    return 0;
-  }
-
   const exact = tracks.find((t) => t.index === want.index);
   if (exact && sameIdentity(exact, want)) {
     return exact.index;

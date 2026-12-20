@@ -36,10 +36,8 @@ export function streamNotice(
   };
 }
 
-function replacedAudioCodec(item: MediaItem, caps: PlaybackCapabilities): string | null {
-  const forced = audioTracksOf(item).find(
-    (track) =>
-      !track.codec || !canDecodeAudioCodec(track.codec, caps) || !FMP4_COPY_CODECS.has(track.codec),
-  );
-  return forced?.codec ?? null;
+function replacedAudioCodec(item: MediaItem, caps: PlaybackCapabilities): string | undefined {
+  return audioTracksOf(item).find(
+    (track) => !canDecodeAudioCodec(track.codec, caps) || !FMP4_COPY_CODECS.has(track.codec),
+  )?.codec;
 }
