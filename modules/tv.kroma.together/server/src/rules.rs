@@ -63,7 +63,10 @@ impl Room {
             return None;
         }
         let kind = match command {
-            RoomCommand::Play { .. } => self.play_on(now_ms).then_some(ChangeKind::Play)?,
+            RoomCommand::Play { .. } => {
+                self.play_on(now_ms);
+                ChangeKind::Play
+            }
             RoomCommand::Pause { position_ms, .. } => {
                 self.hold(RoomPhase::Paused, *position_ms, now_ms);
                 ChangeKind::Pause
@@ -155,9 +158,9 @@ impl Room {
         self.hold(RoomPhase::Starting, position_ms, now_ms);
     }
 
-    fn play_on(&mut self, now_ms: i64) -> bool {
+    fn play_on(&mut self, now_ms: i64) {
         if self.phase == RoomPhase::Playing {
-            return false;
+            return;
         }
         let behind = self
             .members
@@ -165,7 +168,6 @@ impl Room {
             .filter(|m| m.is_waited_for() && is_behind(m.state));
         behind.for_each(|m| m.state = MemberState::CatchingUp);
         self.play_from(self.anchor.position_ms, now_ms);
-        true
     }
 
     fn play_from(&mut self, position_ms: u64, now_ms: i64) {

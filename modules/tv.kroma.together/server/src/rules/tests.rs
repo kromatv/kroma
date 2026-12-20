@@ -1,7 +1,8 @@
 use kroma::points::{MemberState, RoomPhase};
 
 use super::*;
-use crate::test_support::{ana, crowd, leo, opened, start, T0};
+use crate::room::Member;
+use crate::test_support::{ana, crowd, leo, opened, pause, start, told, watched, T0};
 
 #[test]
 fn a_play_is_scheduled_300_ms_ahead_while_no_delay_is_measured() {
@@ -104,4 +105,24 @@ fn someone_who_declined_is_told_again_when_invited_again() {
 
     assert!(told);
     assert!(!room.invited[0].settled);
+}
+
+#[test]
+fn a_paused_room_stays_on_the_frame_it_paused_on() {
+    let mut room = watched();
+    let seq = room.seq;
+    told(&mut room, T0 + 5_000, |turn| {
+        turn.command("u-2", &pause(seq, 4_650))
+    });
+
+    let position = room.position_at(T0 + 60_000);
+
+    assert_eq!(position, 4_650);
+}
+
+#[test]
+fn someone_who_just_joined_is_waited_for() {
+    let member = Member::joining(leo(), T0);
+
+    assert!(member.is_waited_for());
 }

@@ -1,6 +1,6 @@
 use kroma::points::{MemberState, ReportedState, RoomAnchor, RoomCommand, RoomPhase};
 
-use crate::test_support::{beat, leo, pause, state_of, told, watched, T0};
+use crate::test_support::{ana, beat, leo, opened, pause, state_of, told, watched, T0};
 use crate::told::{Change, ChangeKind};
 
 fn seek(seq: u64) -> RoomCommand {
@@ -236,4 +236,34 @@ fn a_seek_plays_on_after_8_seconds_and_leaves_whoever_is_not_ready_catching_up()
 
     assert_eq!(room.phase, RoomPhase::Playing);
     assert_eq!(state_of(&room, "u-2"), Some(MemberState::CatchingUp));
+}
+
+#[test]
+fn a_play_names_who_played_and_leaves_everyone_who_was_ready_watching() {
+    let mut room = watched();
+    let seq = room.seq;
+    told(&mut room, T0 + 5_000, |turn| {
+        turn.command("u-2", &pause(seq, 4_650))
+    });
+
+    let told = told(&mut room, T0 + 9_000, |turn| {
+        turn.command("u-1", &RoomCommand::Play { seq: seq + 1 })
+    });
+
+    assert_eq!(
+        told.frames[0].change,
+        Some(Change::new(&ana(), ChangeKind::Play))
+    );
+    assert_eq!(state_of(&room, "u-2"), Some(MemberState::Watching));
+}
+
+#[test]
+fn a_command_based_on_no_room_at_all_changes_nothing() {
+    let mut room = opened();
+
+    let told = told(&mut room, T0 + 1_000, |turn| {
+        turn.command("u-1", &pause(0, 500))
+    });
+
+    assert!(told.frames.is_empty());
 }

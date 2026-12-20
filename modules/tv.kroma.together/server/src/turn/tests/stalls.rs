@@ -171,3 +171,37 @@ fn a_stall_while_paused_holds_nothing_more() {
     assert_eq!(room.phase, RoomPhase::Paused);
     assert!(room.member("u-2").is_some_and(|m| m.stalls_ms.is_empty()));
 }
+
+#[test]
+fn a_stall_exactly_2_minutes_old_no_longer_counts() {
+    let mut room = watched();
+    stall(&mut room, T0 + 10_000);
+    recover(&mut room, T0 + 12_000);
+    stall(&mut room, T0 + 40_000);
+    recover(&mut room, T0 + 42_000);
+    told(&mut room, T0 + 100_000, |turn| {
+        turn.report(&beat("u-1", ReportedState::Watching, 0))
+    });
+
+    stall(&mut room, T0 + 130_000);
+
+    assert_eq!(room.phase, RoomPhase::Waiting);
+}
+
+#[test]
+fn someone_not_waited_for_stays_so_until_2_minutes_pass_without_a_stall() {
+    let mut room = watched();
+    stall(&mut room, T0 + 10_000);
+    recover(&mut room, T0 + 12_000);
+    stall(&mut room, T0 + 20_000);
+    recover(&mut room, T0 + 22_000);
+    stall(&mut room, T0 + 30_000);
+    told(&mut room, T0 + 60_000, |turn| {
+        turn.report(&beat("u-1", ReportedState::Watching, 0))
+    });
+    recover(&mut room, T0 + 100_000);
+
+    stall(&mut room, T0 + 110_000);
+
+    assert_eq!(room.phase, RoomPhase::Playing);
+}
