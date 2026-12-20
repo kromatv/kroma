@@ -27,8 +27,7 @@ export function StartSheet({
     <Dialog.Root open onClose={onClose} title={t('together.watch')} description={title} width="sm">
       <Dialog.Panel>
         <PeopleList people={people.data} invite={invite} onInvite={setInvite} />
-        {people.data?.length === 0 ? <Note>{t('together.nobody')}</Note> : null}
-        {isRoomFull(invite) ? <Note>{t('together.full')}</Note> : null}
+        <StartNote people={people.data} invite={invite} />
         {failed ? (
           <Text variant="meta" color="danger">
             {t('together.startFailed')}
@@ -40,6 +39,22 @@ export function StartSheet({
       </Dialog.Footer>
     </Dialog.Root>
   );
+}
+
+function StartNote({ people, invite }: Readonly<Omit<PeopleListProps, 'onInvite'>>) {
+  const t = useT();
+  if (people?.length === 0) {
+    return (
+      <Text variant="meta" color="textMuted">
+        {t('together.nobody')}
+      </Text>
+    );
+  }
+  return isRoomFull(invite) ? (
+    <Text variant="meta" color="textMuted">
+      {t('together.full')}
+    </Text>
+  ) : null;
 }
 
 interface PeopleListProps {
@@ -85,13 +100,5 @@ function PersonRow({ person, closed }: Readonly<{ person: Watcher; closed: boole
       </ChoiceList.Media>
       <ChoiceList.Label>{person.name}</ChoiceList.Label>
     </ChoiceList.Item>
-  );
-}
-
-function Note({ children }: Readonly<{ children: string }>) {
-  return (
-    <Text variant="meta" color="textMuted">
-      {children}
-    </Text>
   );
 }

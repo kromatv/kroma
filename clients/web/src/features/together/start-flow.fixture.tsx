@@ -58,10 +58,12 @@ const bodyOf = (init: RequestInit | undefined): unknown =>
 /** A server answering `"<METHOD> <path under /api>"` from `answers`, and 404
  *  for anything else. Resolves the bodies it was posted. */
 export function stubServer(answers: Readonly<Record<string, Answer>>) {
-  const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+  const fetch = vi.fn((url: string, init?: RequestInit) => {
     const path = new URL(url).pathname.replace(/^\/api/, '');
     const answer = answers[`${init?.method ?? 'GET'} ${path}`];
-    return answer ? answer() : Response.json({ error: 'not found' }, { status: 404 });
+    return Promise.resolve(
+      answer ? answer() : Response.json({ error: 'not found' }, { status: 404 }),
+    );
   });
   vi.stubGlobal('fetch', fetch);
   return () =>

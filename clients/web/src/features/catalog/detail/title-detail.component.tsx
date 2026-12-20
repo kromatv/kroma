@@ -167,7 +167,7 @@ export function TitleDetail({
   initial: TitleView;
   season?: number;
   similar?: readonly SimilarTarget[];
-  together?: TogetherAction;
+  together: TogetherAction;
 }>) {
   const webRuntime = useWebRuntime();
 

@@ -28,6 +28,15 @@ describe('the Watch together button', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('is absent from a title with nothing to play', async () => {
+    stubServer({ 'GET /modules': togetherListed({ enabled: true }) });
+
+    const { cache } = await onTitlePage(<WatchTogether item={null} title="Dune" />);
+    await listRead(cache);
+
+    expect(screen.queryByRole('button', { name: 'Watch together' })).toBeNull();
+  });
+
   it('is absent while the module list loads', async () => {
     stubServer({ 'GET /modules': () => new Promise<Response>(() => {}) });
 
