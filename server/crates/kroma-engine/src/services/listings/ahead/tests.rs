@@ -1,5 +1,7 @@
 use std::sync::Arc;
 
+use anyhow::Result;
+
 use super::*;
 use crate::db;
 use crate::model::MediaCard;

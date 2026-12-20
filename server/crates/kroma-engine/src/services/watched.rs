@@ -114,5 +114,13 @@ impl<K: Eq + Hash + Clone, T> WatchedBy<K, T> {
     }
 }
 
+/// Log why `read` failed: a value that could not be read ahead of a visit is
+/// read by the visit itself. `what` names the value.
+pub(crate) fn warn_unread(what: &str, read: Result<()>) {
+    if let Err(e) = read {
+        tracing::warn!("{what} could not be read before a visit: {e:#}");
+    }
+}
+
 #[cfg(test)]
 mod tests;
