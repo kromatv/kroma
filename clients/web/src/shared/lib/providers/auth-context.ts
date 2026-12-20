@@ -42,5 +42,6 @@ export function useAuth(): AuthValue {
 
 /** The id of the person signed in, or null while nobody is. */
 export function useViewerId(): UserId | null {
-  return useAuth().user?.id ?? null;
+  const { user } = useAuth();
+  return user ? user.id : null;
 }
