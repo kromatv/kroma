@@ -31,10 +31,12 @@ export interface PlaybackCoordinatorOptions {
 /** Keeps one local player in step with its room, and says what the person does
  * to everyone. `update` takes each room frame and ignores one older than the
  * room it holds. `pause`, `play` and `seek` are the person's commands, each
- * based on the room it holds; `preview` moves this screen alone while the
- * person drags, until `seek` drops or `cancelPreview` lets go. `ready`,
- * `stalled`, `background` and `foreground` are the player's and the app's
- * events, which it reports. */
+ * based on the room it holds; a `play` in a room that already plays starts this
+ * player again instead, as after a platform refused to start it. `preview`
+ * moves this screen alone while the person drags, until `seek` drops or
+ * `cancelPreview` lets go. `ready`, `stalled`, `background` and `foreground`
+ * are the player's and the app's events, which it reports; in the background
+ * only `foreground` is heard. */
 export class PlaybackCoordinator {
   private room: Room;
   private readonly clock: Pick<RoomClock, 'serverNow'>;
@@ -86,6 +88,11 @@ export class PlaybackCoordinator {
   }
 
   play(): void {
+    if (this.room.phase === 'playing') {
+      this.playing = null;
+      this.follow();
+      return;
+    }
     this.send({ type: 'play', seq: this.room.seq });
   }
 
@@ -113,11 +120,11 @@ export class PlaybackCoordinator {
   }
 
   ready(): void {
-    this.reporter.set('watching');
+    this.say('watching');
   }
 
   stalled(): void {
-    this.reporter.set('stalled');
+    this.say('stalled');
   }
 
   background(): void {
@@ -137,6 +144,12 @@ export class PlaybackCoordinator {
     this.cancelStart = null;
     this.reporter.stop();
     this.setRate(1);
+  }
+
+  private say(state: 'watching' | 'stalled'): void {
+    if (this.reporter.state() !== 'away') {
+      this.reporter.set(state);
+    }
   }
 
   private following(): boolean {

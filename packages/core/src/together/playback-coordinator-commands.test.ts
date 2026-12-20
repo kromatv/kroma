@@ -51,6 +51,18 @@ describe('PlaybackCoordinator reporting', () => {
     expect(reports.at(-1)).toEqual({ state: 'away', seq: 4 });
   });
 
+  it.each(['ready', 'stalled'] as const)(
+    'stays away when the player says it is %s in the background',
+    (event) => {
+      const { coordinator, reports } = coordinated(pausedAt(0, 3));
+      coordinator.background();
+
+      coordinator[event]();
+
+      expect(reports.map(({ state }) => state)).toEqual(['loading', 'away']);
+    },
+  );
+
   it('reports a stall', () => {
     const { coordinator, reports } = coordinated(pausedAt(0, 3));
 
@@ -132,6 +144,16 @@ describe('PlaybackCoordinator commands', () => {
 
     expect(commands).toEqual([{ type: 'play', seq: 7 }]);
     expect(player.playing).toBe(false);
+  });
+
+  it('plays this player again without asking anyone when the room already plays', async () => {
+    const { coordinator, commands, player } = coordinated(playingFromZero());
+    await settle();
+    player.pause();
+
+    coordinator.play();
+
+    expect([player.playing, commands]).toEqual([true, []]);
   });
 
   it('holds the player while a command waits for its answer', async () => {

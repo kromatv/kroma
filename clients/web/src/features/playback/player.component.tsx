@@ -1,4 +1,5 @@
 import type { MediaItem } from '@kromatv/client/media';
+import type { Room } from '@kromatv/client/together';
 import { audioSupport, playerSubtitle } from '@kromatv/core';
 import {
   Player as UnifiedPlayer,
@@ -16,6 +17,8 @@ import { castOffer } from '#web/features/playback/cast/cast-offer';
 import { useAirPlay } from '#web/features/playback/use-airplay.hook';
 import { usePlaybackSession } from '#web/features/playback/use-playback-session.hook';
 import { useResumeProgress } from '#web/features/playback/use-resume-progress.hook';
+import { useRoomController } from '#web/features/playback/use-room-controller.hook';
+import { heldStartIn, useRoomSession } from '#web/features/playback/use-room-session.hook';
 import { useWebController } from '#web/features/playback/use-web-controller.hook';
 import type { MovieView } from '#web/shared/lib/connection/api';
 import { useStoryboard } from '#web/shared/lib/playback/use-storyboard.hook';
@@ -36,6 +39,7 @@ export function Player({
   onPlayItem,
   onGoHome,
   onClose,
+  room = null,
 }: Readonly<{
   item: MovieView;
   next?: MediaItem | null;
@@ -44,6 +48,7 @@ export function Player({
   onPlayItem?: (id: string) => void;
   onGoHome?: () => void;
   onClose: () => void;
+  room?: Room | null;
 }>) {
   const webRuntime = useWebRuntime();
 
@@ -51,8 +56,11 @@ export function Player({
 
   const t = useT();
   const cast = useCast();
-  const wc = useWebController(item);
-  const { controller, videoRef, pb, subtitleGen } = wc;
+  const [held] = useState(() => heldStartIn(room));
+  const wc = useWebController(item, held);
+  const { videoRef, pb, subtitleGen } = wc;
+  const session = useRoomSession({ room, pb, pip: wc.controller.pipActive });
+  const controller = useRoomController(wc.controller, session, pb.getPosition);
   const [appearance, setAppearance] = useSubtitleAppearance();
   const storyboard = useStoryboard(item.id);
   const tileAt = useCallback((sec: number) => storyboard.tile(sec, PREVIEW_W), [storyboard]);
@@ -158,10 +166,10 @@ export function Player({
       {intro ? (
         <UnifiedPlayer.SkipIntro
           active={introActive}
-          onSkip={() => pb.seekTo(intro.endMs / 1000)}
+          onSkip={() => controller.seekTo(intro.endMs / 1000)}
         />
       ) : null}
-      {resumeAt != null ? <UnifiedPlayer.Resume at={resumeAt} art={art} /> : null}
+      {resumeAt != null && !room ? <UnifiedPlayer.Resume at={resumeAt} art={art} /> : null}
       <UnifiedPlayer.Media>{surface}</UnifiedPlayer.Media>
       {airPlayElsewhere(airplay, art)}
       {terminated ? (

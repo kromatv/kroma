@@ -5,5 +5,12 @@ export { PlaybackCoordinator } from './playback-coordinator';
 export type { RoomClockOptions } from './room-clock';
 export { RoomClock } from './room-clock';
 export { roomPositionMs } from './room-position';
+export type {
+  RoomFrameListener,
+  RoomSessionClient,
+  RoomSessionOptions,
+  RoomSessionState,
+} from './room-session';
+export { RoomSession } from './room-session';
 export type { Schedule } from './timing';
 export type { TogetherPlayer } from './together-player';
