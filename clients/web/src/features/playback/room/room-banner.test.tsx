@@ -16,10 +16,10 @@ const VIEWER = UserId.parse('u-max');
 
 const running: RoomSession[] = [];
 
-function watching() {
+function watching({ kids = false } = {}) {
   const started = startedSession();
   running.push(started.session);
-  drawn(<RoomBanner session={started.session} viewer={VIEWER} />);
+  drawn(<RoomBanner session={started.session} viewer={VIEWER} kids={kids} />);
   let seq = started.held.seq;
   const heard = (kind: string, by: object = ANA, positionMs = 30_000) => {
     seq += 1;
@@ -28,7 +28,12 @@ function watching() {
       started.send({ type: 'together.room', room, change: { by, kind } });
     });
   };
-  return { heard };
+  const wrote = (text: string, by: object = ANA) => {
+    act(() => {
+      started.send({ type: 'together.message', roomId: 'room-1', by, text, atMs: 5 });
+    });
+  };
+  return { heard, wrote };
 }
 
 const after = (ms: number) =>
@@ -119,8 +124,79 @@ describe('the banner of a player in a room', () => {
   });
 
   it('draws nothing without a room', () => {
-    drawn(<RoomBanner session={null} viewer={VIEWER} />);
+    drawn(<RoomBanner session={null} viewer={VIEWER} kids={false} />);
 
     expect(document.querySelector('[aria-live]')).toBeNull();
+  });
+});
+
+describe('the message banner of a player in a room', () => {
+  it('shows what someone else wrote, with their name', () => {
+    const { wrote } = watching();
+
+    wrote('Popcorn?');
+
+    expect([screen.getByText('Ana'), screen.getByText('Popcorn?')]).toEqual([
+      expect.anything(),
+      expect.anything(),
+    ]);
+  });
+
+  it('shows the latest message in place of the one before', () => {
+    const { wrote } = watching();
+    wrote('Popcorn?');
+
+    wrote('Salted', BEN);
+
+    expect([screen.queryByText('Popcorn?'), screen.getByText('Salted')]).toEqual([
+      null,
+      expect.anything(),
+    ]);
+  });
+
+  it('still shows a message just short of five seconds', () => {
+    const { wrote } = watching();
+    wrote('Popcorn?');
+
+    after(4999);
+
+    expect(screen.getByText('Popcorn?')).toBeTruthy();
+  });
+
+  it('is gone five seconds after a message showed', () => {
+    const { wrote } = watching();
+    wrote('Popcorn?');
+
+    after(5000);
+
+    expect(screen.queryByText('Popcorn?')).toBeNull();
+  });
+
+  it('shows a message beside a change', () => {
+    const { heard, wrote } = watching();
+    heard('pause');
+
+    wrote('Popcorn?');
+
+    expect([screen.getByText('Ana paused'), screen.getByText('Popcorn?')]).toEqual([
+      expect.anything(),
+      expect.anything(),
+    ]);
+  });
+
+  it("never shows a message of the viewer as someone else's", () => {
+    const { wrote } = watching();
+
+    wrote('Popcorn?', MAX);
+
+    expect(screen.queryByText('Popcorn?')).toBeNull();
+  });
+
+  it('shows no message to a Kids profile', () => {
+    const { wrote } = watching({ kids: true });
+
+    wrote('Popcorn?');
+
+    expect(screen.queryByText('Popcorn?')).toBeNull();
   });
 });

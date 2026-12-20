@@ -1,10 +1,11 @@
 import { KromaApiError } from '@kromatv/client';
-import type { MemberReport, Room, RoomCommand } from '@kromatv/client/together';
+import { type MemberReport, type Room, type RoomCommand, Watcher } from '@kromatv/client/together';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type RoomFrameListener, RoomSession } from './room-session';
 import { FakePlayer, playingFromZero, room, serverNow, settle } from './together.fixture';
 
 const ANA = { userId: 'u-ana', name: 'Ana' };
+const BEN = Watcher.parse({ userId: 'u-ben', name: 'Ben' });
 
 const pausedAt = (seq: number) =>
   room({ phase: 'paused', anchor: { positionMs: 0, atServerMs: 0 }, seq });
@@ -15,6 +16,21 @@ const roomFrame = (held: object, change?: object) => ({
   type: 'together.room',
   room: held,
   change,
+});
+
+const reactionFrame = (roomId = 'room-1') => ({
+  type: 'together.reaction',
+  roomId,
+  by: ANA,
+  reaction: 'heart',
+});
+
+const messageFrame = (roomId = 'room-1', text = 'Popcorn?') => ({
+  type: 'together.message',
+  roomId,
+  by: ANA,
+  text,
+  atMs: 5,
 });
 
 const gone = () => new KromaApiError(404, 'room not found');
@@ -54,6 +70,8 @@ function server(held: Room) {
       reports.push(report);
     }),
     leave: vi.fn(async () => undefined),
+    react: vi.fn(async () => undefined),
+    message: vi.fn(async () => undefined),
   };
   const time = vi.fn(async () => ({ nowMs: serverNow() }));
   return { client: { together, server: { time } }, together, time, commands, reports };
@@ -97,8 +115,9 @@ describe('RoomSession hearing the room', () => {
   it.each([
     ['a frame for another room', roomFrame({ ...playingAt(4), id: 'room-2' })],
     ['a frame it cannot read', { type: 'together.room', room: { id: 'room-1', seq: 4 } }],
-    ['a reaction', { type: 'together.reaction', roomId: 'room-1', by: ANA, reaction: 'heart' }],
-  ])('ignores %s', async (_name, frame) => {
+    ['a reaction', reactionFrame()],
+    ['a message', messageFrame()],
+  ])('changes neither the room nor the player for %s', async (_name, frame) => {
     const { session, player, told, send } = joined();
 
     send(frame);
@@ -293,6 +312,140 @@ describe('RoomSession passing on the person and the player', () => {
     session.foreground();
 
     expect(reports.at(-1)).toEqual({ state: 'watching', seq: 3 });
+  });
+});
+
+describe('RoomSession and what is said in the room', () => {
+  it('keeps a message heard for its room', () => {
+    const { session, send } = joined();
+
+    send(messageFrame());
+
+    expect(session.chat.snapshot().messages).toEqual([
+      { id: 1, by: ANA, text: 'Popcorn?', atMs: 5 },
+    ]);
+  });
+
+  it('holds the latest reaction heard for its room', () => {
+    const { session, send } = joined();
+
+    send(reactionFrame());
+
+    expect(session.chat.snapshot().reaction).toEqual({ by: ANA, reaction: 'heart' });
+  });
+
+  it.each([
+    ['a message', messageFrame('room-2')],
+    ['a reaction', reactionFrame('room-2')],
+  ])('keeps nothing of %s for another room', (_name, frame) => {
+    const { session, send } = joined();
+
+    send(frame);
+
+    expect(session.chat.snapshot()).toEqual({ messages: [], reaction: null });
+  });
+
+  it('tells the watchers of what is said', () => {
+    const { session, send } = joined();
+    const told = vi.fn();
+    session.chat.subscribe(told);
+
+    send(messageFrame());
+
+    expect(told).toHaveBeenCalledTimes(1);
+  });
+
+  it('forgets what was said once stopped', () => {
+    const { session, send } = joined();
+    send(messageFrame());
+    send(reactionFrame());
+
+    session.stop();
+
+    expect(session.chat.snapshot()).toEqual({ messages: [], reaction: null });
+  });
+
+  it('forgets what was said once the room ends', () => {
+    const { session, send } = joined();
+    send(messageFrame());
+
+    send(roomFrame(room({ phase: 'ended', seq: 4 })));
+
+    expect(session.chat.snapshot().messages).toEqual([]);
+  });
+
+  it('sends a reaction for its room', async () => {
+    const { session, together } = joined();
+
+    await session.react('fire');
+
+    expect(together.react.mock.calls).toEqual([['room-1', 'fire']]);
+  });
+
+  it('rejects a reaction the server refused', async () => {
+    const { session, together } = joined();
+    together.react.mockRejectedValueOnce(gone());
+
+    await expect(session.react('fire')).rejects.toBeInstanceOf(KromaApiError);
+  });
+
+  it('sends a message for its room, trimmed', async () => {
+    const { session, together } = joined();
+
+    await session.message('  Popcorn?  ', BEN);
+
+    expect(together.message.mock.calls).toEqual([['room-1', 'Popcorn?']]);
+  });
+
+  it('keeps a message it sent as the sender said it, once the server took it', async () => {
+    const { session } = joined();
+    vi.setSystemTime(42);
+
+    await session.message('  Popcorn?  ', BEN);
+
+    expect(session.chat.snapshot().messages).toEqual([
+      { id: 1, by: BEN, text: 'Popcorn?', atMs: 42 },
+    ]);
+  });
+
+  it('keeps no message the server refused, and rejects', async () => {
+    const { session, together } = joined();
+    together.message.mockRejectedValueOnce(gone());
+
+    const sent = session.message('Popcorn?', BEN);
+
+    await expect(sent).rejects.toBeInstanceOf(KromaApiError);
+    expect(session.chat.snapshot().messages).toEqual([]);
+  });
+
+  it.each([
+    ['nothing but spaces', '   '],
+    ['more than 200 characters', 'a'.repeat(201)],
+  ])('refuses %s, and sends nothing', async (_name, text) => {
+    const { session, together } = joined();
+
+    const sent = session.message(text, BEN);
+
+    await expect(sent).rejects.toThrow();
+    expect(together.message).not.toHaveBeenCalled();
+  });
+
+  it('sends a message of 200 characters', async () => {
+    const { session, together } = joined();
+
+    await session.message('a'.repeat(200), BEN);
+
+    expect(together.message).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps no message the server took once stopped', async () => {
+    const { session } = joined();
+
+    const sent = session.message('Popcorn?', BEN);
+    session.stop();
+    await sent;
+
+    expect(session.chat.snapshot().messages).toEqual([]);
   });
 });
 

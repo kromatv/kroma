@@ -17,8 +17,8 @@ export function heldRoom(over: Partial<Room> = {}): Room {
   });
 }
 
-/** The room calls of a server that answers every command with `held`, and
- * the commands and reports it was sent. */
+/** The room calls of a server that answers every command with `held` and
+ * takes every reaction and message, and the commands and reports it was sent. */
 export function roomServer(held: Room = heldRoom()) {
   const commands: RoomCommand[] = [];
   const reports: MemberReport[] = [];
@@ -33,6 +33,8 @@ export function roomServer(held: Room = heldRoom()) {
       return Promise.resolve();
     }),
     leave: vi.fn(() => Promise.resolve()),
+    react: vi.fn(() => Promise.resolve()),
+    message: vi.fn(() => Promise.resolve()),
   };
   const server = { time: vi.fn(() => Promise.resolve({ nowMs: Date.now() })) };
   return { together, server, commands, reports };

@@ -1,8 +1,12 @@
 import type { UserId } from '@kromatv/client/accounts';
+import type { Watcher } from '@kromatv/client/together';
 import type { RoomSession } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { formatTimecodeMs } from '@kromatv/ui/intl';
 import { Box, backdropBlur, Text, styles, useStyles } from '@kromatv/ui/kit';
+import type { ReactNode } from 'react';
+import { useBriefly } from '#web/features/playback/room/use-briefly.hook';
+import { fromOthers, useRoomChat } from '#web/features/playback/room/use-room-chat.hook';
 import {
   type RoomBannerShown,
   useRoomBanner,
@@ -11,6 +15,8 @@ import { UserAvatar } from '#web/shared/ui/accounts/user-avatar.component';
 
 const AVATAR_SIZE = 24;
 const BELOW_TOP_BAR = 96;
+const MESSAGE_SHOWN_MS = 5000;
+const MESSAGE_WIDTH = 560;
 
 const sDefinition = styles({
   lane: {
@@ -20,19 +26,25 @@ const sDefinition = styles({
     end: 0,
     z: 30,
     align: 'center',
+    gap: 8,
     pointerEvents: 'none',
   },
   frost: backdropBlur(12),
+  said: { shrink: 1, maxW: MESSAGE_WIDTH },
 });
 
-/** The banner a player in a room shows at the top of the picture, clear of the
- *  subtitles, when someone other than `viewer` plays, pauses, seeks, joins,
- *  leaves, stalls or is left to catch up. One at a time, for about three
- *  seconds, whether the controls show or not. Nothing without a room. */
-export function RoomBanner({
-  session,
-  viewer,
-}: Readonly<{ session: RoomSession | null; viewer: UserId | null }>) {
+interface RoomBannerProps {
+  session: RoomSession | null;
+  viewer: UserId | null;
+  kids: boolean;
+}
+
+/** The banners a player in a room shows at the top of the picture, clear of
+ *  the subtitles, whether the controls show or not. One when someone other
+ *  than `viewer` plays, pauses, seeks, joins, leaves, stalls or is left to
+ *  catch up, for about three seconds, and under it the last message someone
+ *  else wrote, for five, but to a Kids profile. Nothing without a room. */
+export function RoomBanner({ session, viewer, kids }: Readonly<RoomBannerProps>) {
   const s = useStyles(sDefinition);
   const shown = useRoomBanner(session, viewer);
   if (!session) {
@@ -41,12 +53,44 @@ export function RoomBanner({
   return (
     <Box style={s.lane} accessibilityLiveRegion="polite">
       {shown ? <Banner shown={shown} /> : null}
+      <MessageBanner session={session} viewer={viewer} kids={kids} />
     </Box>
   );
 }
 
 function Banner({ shown: { said, by, positionMs } }: Readonly<{ shown: RoomBannerShown }>) {
   const t = useT();
+  return (
+    <Pill by={by}>
+      <Text variant="body" color="white">
+        {t(said, { name: by.name, time: formatTimecodeMs(positionMs) })}
+      </Text>
+    </Pill>
+  );
+}
+
+function MessageBanner({ session, viewer, kids }: Readonly<RoomBannerProps>) {
+  const s = useStyles(sDefinition);
+  const { messages } = useRoomChat(session);
+  const shown = useBriefly(fromOthers(messages.at(-1), viewer), MESSAGE_SHOWN_MS);
+  if (kids || !shown) {
+    return null;
+  }
+  return (
+    <Pill by={shown.by}>
+      <Box style={s.said}>
+        <Text variant="label" color="white">
+          {shown.by.name}
+        </Text>
+        <Text variant="body" color="white" lines={2}>
+          {shown.text}
+        </Text>
+      </Box>
+    </Pill>
+  );
+}
+
+function Pill({ by, children }: Readonly<{ by: Watcher; children: ReactNode }>) {
   const s = useStyles(sDefinition);
   return (
     <Box
@@ -61,9 +105,7 @@ function Banner({ shown: { said, by, positionMs } }: Readonly<{ shown: RoomBanne
       style={s.frost}
     >
       <UserAvatar name={by.name} avatarUrl={by.avatarUrl} seed={by.userId} size={AVATAR_SIZE} />
-      <Text variant="body" color="white">
-        {t(said, { name: by.name, time: formatTimecodeMs(positionMs) })}
-      </Text>
+      {children}
     </Box>
   );
 }
