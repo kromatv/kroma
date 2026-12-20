@@ -253,6 +253,16 @@ fn an_episode_download_naming_several_episodes_is_placed_file_by_file() {
 }
 
 #[test]
+fn an_episode_download_whose_files_glue_the_episode_word_is_placed_file_by_file() {
+    let placed = placement(&[
+        "The Court (2026) S01 EP17 TRUE WEB-DL - 1080p - AVC.mkv",
+        "The Court (2026) S01 EP18 TRUE WEB-DL - 1080p - AVC.mkv",
+    ]);
+
+    assert_eq!(placed, "season");
+}
+
+#[test]
 fn an_episode_download_with_an_unnumbered_extra_is_placed_as_one_episode() {
     let placed = placement(&["The.Court.S01E17.mkv", "sample.mkv"]);
 

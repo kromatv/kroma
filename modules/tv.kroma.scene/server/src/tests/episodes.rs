@@ -178,3 +178,38 @@ fn a_season_followed_by_an_episode_word_and_no_number_is_still_the_whole_season(
     assert_eq!((pack.season, pack.episode), (Some(1), None));
     assert!(pack.full_season);
 }
+
+#[test]
+fn an_episode_word_glued_to_its_number_is_that_episode_not_a_pack() {
+    let weekly = p("The Court (2026) S01 EP17 TRUE WEB-DL - 1080p - AVC - 1.2GB - ESub");
+
+    assert_eq!(
+        (weekly.season, weekly.episode, weekly.episode_end),
+        (Some(1), Some(17), None)
+    );
+    assert!(!weekly.full_season);
+}
+
+#[test]
+fn an_episode_word_glued_to_a_span_is_that_range() {
+    let weekly = p("The Court (2026) S01 EP17-20 TRUE WEB-DL - 1080p");
+    let words = p("Show S01 EPS01-04 1080p WEB");
+
+    assert_eq!((weekly.episode, weekly.episode_end), (Some(17), Some(20)));
+    assert_eq!((words.episode, words.episode_end), (Some(1), Some(4)));
+}
+
+#[test]
+fn an_episode_word_glued_to_the_season_marker_is_that_episode() {
+    let glued = p("The.Court.S01EP17.1080p.WEB-DL");
+
+    assert_eq!((glued.season, glued.episode), (Some(1), Some(17)));
+}
+
+#[test]
+fn a_word_that_only_starts_like_an_episode_word_is_not_an_episode() {
+    let pack = p("Show S01 Epic 1080p WEB");
+
+    assert_eq!((pack.season, pack.episode), (Some(1), None));
+    assert!(pack.full_season);
+}

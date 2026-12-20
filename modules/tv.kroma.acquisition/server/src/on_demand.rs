@@ -499,4 +499,59 @@ mod tests {
 
         assert_eq!((all, one), (2, 1));
     }
+
+    #[tokio::test]
+    async fn an_episode_still_downloading_leaves_the_others_free_to_grab() {
+        let fakes = Fakes::new().offering(&["Show.S01E19.1080p.WEB-DL.x264-GRP"]);
+        let host = host(&fakes).await;
+        let show = monitored(RequestKind::Show, 7, "Show", None);
+        monitor(&host, &show);
+        let rows = [
+            wanted_row("a", &show, Some(1), Some(17), "grabbed"),
+            wanted_row("b", &show, Some(1), Some(19), "wanted"),
+        ];
+        want(&host, &rows);
+        let ask = Ask {
+            kind: RequestKind::Show,
+            tmdb_id: 7,
+            units: Vec::new(),
+        };
+        queue::push(host.store(), &ask, 1).unwrap();
+
+        let (summary, _) = drained(host).await;
+
+        assert_eq!(summary.grabbed, 1);
+        assert_eq!(fakes.grabbed_rows(), [["b"]]);
+    }
+
+    #[tokio::test]
+    async fn a_span_grabbed_for_a_missing_episode_takes_no_row_already_held() {
+        let fakes = Fakes::new().offering(&["Show.S01E17-E18.1080p.WEB-DL.x264-GRP"]);
+        let host = host(&fakes).await;
+        let show = monitored(RequestKind::Show, 7, "Show", None);
+        monitor(&host, &show);
+        let rows = [
+            wanted_row("a", &show, Some(1), Some(17), "wanted"),
+            wanted_row("b", &show, Some(1), Some(18), "available"),
+        ];
+        want(&host, &rows);
+        hold_file(
+            &host,
+            &show,
+            Some(1),
+            Some(18),
+            "Show.S01E18.1080p.WEB-DL.x264-GRP.mkv",
+        );
+        let ask = Ask {
+            kind: RequestKind::Show,
+            tmdb_id: 7,
+            units: Vec::new(),
+        };
+        queue::push(host.store(), &ask, 1).unwrap();
+
+        let (summary, _) = drained(host).await;
+
+        assert_eq!(summary.grabbed, 1);
+        assert_eq!(fakes.grabbed_rows(), [["a"]]);
+    }
 }

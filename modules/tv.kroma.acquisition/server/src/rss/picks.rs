@@ -1,3 +1,4 @@
+use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
 use anyhow::Result;
@@ -8,67 +9,71 @@ use kroma::host::HostStorage;
 use crate::auto::{Grab, grab_candidate};
 use crate::search::CachedRelease;
 
-type Pick = (CachedRelease, Vec<String>);
-type Coverage = (RequestKind, u64, Vec<String>);
-pub(super) type Picks = HashMap<Coverage, Pick>;
+pub(super) struct Pick {
+    pub(super) candidate: CachedRelease,
+    pub(super) rows: Vec<String>,
+}
 
-pub(super) fn keep_best(
-    picks: &mut Picks,
-    title: &MonitoredTitle,
-    pick: CachedRelease,
-    rows: Vec<String>,
-) {
-    let mut unit = rows.clone();
+type Coverage = (RequestKind, u64, Vec<String>);
+pub(super) type Picks<'a> = HashMap<Coverage, (&'a MonitoredTitle, Pick)>;
+
+pub(super) fn keep_best<'a>(picks: &mut Picks<'a>, title: &'a MonitoredTitle, pick: Pick) {
+    let mut unit = pick.rows.clone();
     unit.sort();
     let key = (title.kind, title.tmdb_id, unit);
     let better = picks
         .get(&key)
-        .is_none_or(|(held, _)| match (&pick.judged, &held.judged) {
-            (Some(new), Some(old)) => kroma_scene::rank(new, old).is_gt(),
-            _ => false,
-        });
+        .is_none_or(|(_, held)| ranked(&pick, held).is_gt());
     if better {
-        picks.insert(key, (pick, rows));
+        picks.insert(key, (title, pick));
     }
 }
 
-fn widest_first(picks: Picks) -> Vec<(Coverage, Pick)> {
-    let mut ordered: Vec<_> = picks.into_iter().collect();
-    ordered.sort_by(|((_, _, a), _), ((_, _, b), _)| b.len().cmp(&a.len()).then_with(|| a.cmp(b)));
+fn ranked(a: &Pick, b: &Pick) -> Ordering {
+    a.candidate
+        .judged
+        .as_ref()
+        .zip(b.candidate.judged.as_ref())
+        .map_or(Ordering::Equal, |(a, b)| kroma_scene::rank(a, b))
+}
+
+fn best_first(picks: Picks<'_>) -> Vec<(&MonitoredTitle, Pick)> {
+    let mut ordered: Vec<_> = picks.into_values().collect();
+    ordered.sort_by(|(_, a), (_, b)| ranked(b, a).then_with(|| a.rows.cmp(&b.rows)));
     ordered
 }
 
 pub(super) fn grab_picks<S: HostStorage>(
     state: &S,
-    titles: &[MonitoredTitle],
-    picks: Picks,
+    picks: Picks<'_>,
     log: &dyn Fn(String),
-) -> Result<usize> {
+) -> usize {
     let mut covered = HashSet::new();
     let mut grabbed = 0;
-    for ((kind, tmdb_id, _), (candidate, rows)) in widest_first(picks) {
-        if rows.iter().any(|id| covered.contains(id)) {
+    for (title, pick) in best_first(picks) {
+        if pick.rows.iter().any(|id| covered.contains(id)) {
             continue;
         }
-        let conn = state.db().get()?;
-        let request_id = db::find_open_request(&conn, kind, tmdb_id)?.map(|r| r.id);
-        drop(conn);
-        let title = titles
-            .iter()
-            .find(|t| (t.kind, t.tmdb_id) == (kind, tmdb_id));
-        log(format!("rss: grabbing \"{}\"", candidate.view.title));
-        let grab = Grab {
-            title: title.map(|t| (t.title.clone(), t.year)),
-            request_id,
-            rows,
-        };
-        match grab_candidate(state, &candidate, &grab) {
+        log(format!("rss: grabbing \"{}\"", pick.candidate.view.title));
+        match grab(state, title, &pick) {
             Ok(()) => {
-                covered.extend(grab.rows);
+                covered.extend(pick.rows);
                 grabbed += 1;
             }
             Err(e) => log(format!("rss: grab failed: {e:#}")),
         }
     }
-    Ok(grabbed)
+    grabbed
+}
+
+fn grab<S: HostStorage>(state: &S, title: &MonitoredTitle, pick: &Pick) -> Result<()> {
+    let conn = state.db().get()?;
+    let request_id = db::find_open_request(&conn, title.kind, title.tmdb_id)?.map(|r| r.id);
+    drop(conn);
+    let grab = Grab {
+        title: Some((title.title.clone(), title.year)),
+        request_id,
+        rows: pick.rows.clone(),
+    };
+    grab_candidate(state, &pick.candidate, &grab)
 }

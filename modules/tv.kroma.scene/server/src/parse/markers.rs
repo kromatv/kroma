@@ -119,17 +119,25 @@ fn parse_s_marker(rest: &str, next: &[String]) -> Option<EpisodeMarker> {
     if let Some(end) = last_season(tail, season) {
         return Some(EpisodeMarker::seasons(season, end));
     }
-    parse_episodes(season, tail)
+    parse_episodes(season, &spelled_out(tail))
 }
 
-const EPISODE_WORDS: &[&str] = &["ep", "eps", "episode", "episodes"];
+const EPISODE_WORDS: &[&str] = &["episodes", "episode", "eps", "ep"];
 
 fn episodes_apart(season: u32, next: &[String]) -> Option<EpisodeMarker> {
     let word = next.first()?.to_ascii_lowercase();
     if !EPISODE_WORDS.contains(&word.as_str()) {
-        return parse_episodes(season, &word);
+        return parse_episodes(season, &spelled_out(&word));
     }
     parse_episodes(season, &format!("e{}", next.get(1)?))
+}
+
+fn spelled_out(word: &str) -> String {
+    EPISODE_WORDS
+        .iter()
+        .find_map(|spelling| word.strip_prefix(spelling))
+        .filter(|number| number.starts_with(|c: char| c.is_ascii_digit()))
+        .map_or_else(|| word.to_string(), |number| format!("e{number}"))
 }
 
 fn last_season(tail: &str, season: u32) -> Option<u32> {
