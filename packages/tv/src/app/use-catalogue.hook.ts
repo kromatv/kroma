@@ -45,6 +45,8 @@ export interface Catalogue {
   setActiveServer: (url: string) => void;
   setSignedIn: (v: boolean) => void;
   events: EventTap;
+  /** Opens a title as a launcher tile would. */
+  openLink: (link: DeepLink) => void;
 }
 
 /** Owns the TV's multi-server connection + catalogue state: discovery, the
@@ -290,5 +292,13 @@ export function useCatalogue(
     ],
   );
 
-  return { connection, client, activeServerUrl, setActiveServer, setSignedIn, events };
+  return {
+    connection,
+    client,
+    activeServerUrl,
+    setActiveServer,
+    setSignedIn,
+    events,
+    openLink: setDeepLink,
+  };
 }
