@@ -6,13 +6,18 @@ final class AppIntentsSetup: Module {
     Name("AppIntentsSetup")
 
     OnCreate {
-      if #available(iOS 18.0, *) {
-        AppEntityIdentifierRegistry.shared.registerIndexed(TitleCatalog.kind, as: TitleEntity.self)
-      }
       Task {
         await AppIntentDispatcher.shared.setShortcutsRefreshHandler(refreshShortcuts)
         refreshShortcuts()
       }
+    }
+
+    AsyncFunction("keepPosters") { (posters: [String: String]) async in
+      await SpotlightPosters.keep(posters)
+    }
+
+    AsyncFunction("showTitles") { () async throws in
+      try await SpotlightTitles.show()
     }
   }
 }

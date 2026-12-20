@@ -176,6 +176,7 @@
   "acq.refusal.wrongEpisode": "{wanted} 대신 {unit}",
   "acq.refusal.wrongSeason": "시즌 {wantedSeason} 대신 시즌 {season}",
   "acq.refusal.wrongShape": "찾는 것은 {wanted}인데 {found}",
+  "acq.refusal.wrongTitle": "{wantedTitle} 대신 다른 작품",
   "acq.refusal.wrongYear": "{year}년인데 작품은 {wantedYear}년 작품",
   "acq.refusedBy": "거부됨: {reason}",
   "acq.releaseTable": "찾은 릴리스",

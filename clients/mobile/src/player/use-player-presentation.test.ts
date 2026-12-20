@@ -3,6 +3,17 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+interface Band {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+function noFold(): Band | null {
+  return null;
+}
+
 const state = vi.hoisted(() => ({
   setOptions: vi.fn(),
   restore: vi.fn(),
@@ -15,6 +26,7 @@ const state = vi.hoisted(() => ({
   physical: 'portrait' as 'portrait' | 'landscape' | null,
   back: null as (() => boolean) | null,
   remove: vi.fn(),
+  fold: noFold(),
 }));
 vi.mock('expo-router', () => ({ useNavigation: () => navigation }));
 vi.mock('react-native', () => ({
@@ -38,6 +50,7 @@ vi.mock('#mobile/lib/orientation', () => ({
     return fullscreen ? 'landscape' : 'portrait';
   },
 }));
+vi.mock('../../modules/window-fold', () => ({ useWindowFold: () => state.fold }));
 vi.mock('./use-physical-orientation.hook', () => ({
   usePhysicalOrientation: () => ({ available: state.available, orientation: state.physical }),
 }));
@@ -63,6 +76,7 @@ beforeEach(() => {
     tablet: false,
     available: true,
     physical: 'portrait',
+    fold: null,
   });
   frames.clear();
   let frameId = 0;
@@ -202,6 +216,38 @@ describe('portrait-first playback', () => {
     expect(state.setOptions).toHaveBeenLastCalledWith({
       orientation: 'default',
       autoHideHomeIndicator: true,
+    });
+  });
+});
+
+describe('on a partly folded screen', () => {
+  it('leaves fullscreen while the screen is folded and goes back once it opens flat', () => {
+    state.tablet = true;
+    const band = { x: 0, y: 433, width: 626, height: 24 };
+    const { result, rerender } = renderHook(() => usePlayerPresentation());
+    act(() => result.current.toggle());
+
+    state.fold = band;
+    rerender();
+    const folded = { ...result.current };
+    state.fold = null;
+    rerender();
+
+    expect(folded.fullscreen).toBe(false);
+    expect(folded.fold).toEqual(band);
+    expect(result.current.fullscreen).toBe(true);
+    expect(result.current.fold).toBeNull();
+  });
+
+  it('shows the home indicator while the screen is folded', () => {
+    state.tablet = true;
+    state.fold = { x: 0, y: 433, width: 626, height: 24 };
+
+    renderHook(() => usePlayerPresentation());
+
+    expect(state.setOptions).toHaveBeenLastCalledWith({
+      orientation: 'default',
+      autoHideHomeIndicator: false,
     });
   });
 });

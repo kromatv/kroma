@@ -11,7 +11,7 @@ import { useEffect, useMemo } from 'react';
 import { useClient, useSession } from '#mobile/lib/session';
 
 export type { Notification } from '@kromatv/client/notifications';
-export { mobileRoute, subjectRoute } from './route';
+export { notificationPath } from './route';
 
 /** Opens the stream while signed in. Mount once, near the root. */
 export function useNotificationStream(): void {

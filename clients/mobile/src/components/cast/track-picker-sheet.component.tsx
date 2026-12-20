@@ -1,16 +1,15 @@
-import { Icon, styles, Text, useStyleScope, useStyles, useThemeVersion } from '@kromatv/ui/kit';
+import { Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
 
 // Audio / subtitle picker for the remote.
 //
 // Rows come from the receiver's own track list (sent with its heartbeat), so
 // only tracks the TV can actually switch to are ever offered.
 
-import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import type { CastTrack } from '@kromatv/client/cast';
 
 import type { Ref } from 'react';
 import { Pressable, ScrollView } from 'react-native';
-import { SheetBody, SheetTitle, sheetChrome } from '#mobile/components/ui';
+import { SheetBody, type SheetHandle, SheetModal, SheetTitle } from '#mobile/components/ui';
 import { radius, spacing, type } from '#mobile/lib/theme';
 
 interface TrackPickerSheetProps {
@@ -19,7 +18,7 @@ interface TrackPickerSheetProps {
   activeIndex: number | null;
   offLabel?: string;
   onPick: (index: number | null) => void;
-  ref?: Ref<BottomSheetModal>;
+  ref?: Ref<SheetHandle>;
 }
 
 export function TrackPickerSheet({
@@ -30,13 +29,10 @@ export function TrackPickerSheet({
   onPick,
   ref,
 }: Readonly<TrackPickerSheetProps>) {
-  const scope = useStyleScope();
-  useThemeVersion();
-
   const s = useStyles(sDefinition);
 
   return (
-    <BottomSheetModal ref={ref} {...sheetChrome(scope)}>
+    <SheetModal ref={ref} title={title}>
       <SheetBody>
         <SheetTitle>{title}</SheetTitle>
         {/* Bounded: a long-dubbed film can carry a dozen tracks, so the sheet
@@ -56,7 +52,7 @@ export function TrackPickerSheet({
           ))}
         </ScrollView>
       </SheetBody>
-    </BottomSheetModal>
+    </SheetModal>
   );
 }
 

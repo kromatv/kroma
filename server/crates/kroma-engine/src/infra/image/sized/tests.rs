@@ -138,3 +138,46 @@ async fn a_master_neither_encoder_can_cut_answers_the_width_itself() {
 
     assert_eq!(sized, Some(SizedRendition::Master));
 }
+
+#[tokio::test]
+async fn renditions_cut_before_a_start_are_held_from_one_listing_of_the_folder() {
+    let dir = scoped_dir();
+    let jpeg = put_image(dir.path(), "listed.webp.w160.jpg", "jpeg");
+    put_image(dir.path(), "listed.webp.w320.jpg", "jpeg");
+    let webp = put_image(dir.path(), "listed.webp.w320.webp", "webp");
+    put_image(dir.path(), "listed.webp.jpg", "tile");
+    put_image(dir.path(), "listed.webp.card.png", "card");
+    put_image(dir.path(), "listed.webp.w480.jpg.7.1.tmp.jpg", "half");
+
+    hold_cut_renditions(dir.path().to_path_buf()).await.unwrap();
+    let held = |width| held_sized_rendition(dir.path(), "listed.webp", width);
+
+    assert_eq!(held(160), Some(SizedRendition::Made(jpeg, "image/jpeg")));
+    assert_eq!(held(320), Some(SizedRendition::Made(webp, "image/webp")));
+    assert_eq!(held(480), None);
+}
+
+#[tokio::test]
+async fn a_folder_that_is_not_there_holds_nothing() {
+    let dir = scoped_dir();
+
+    hold_cut_renditions(dir.path().join("nowhere"))
+        .await
+        .unwrap();
+
+    assert_eq!(held_sized_rendition(dir.path(), "listed.webp", 160), None);
+}
+
+#[test]
+fn a_width_never_asked_for_is_not_held() {
+    let dir = scoped_dir();
+    put_image(dir.path(), "asked.webp", "900");
+
+    let before = held_sized_rendition(dir.path(), "asked.webp", 400);
+    put_image(dir.path(), "asked.webp.w400.jpg", "cut");
+    sized_rendition(dir.path(), "asked.webp", 400);
+    let after = held_sized_rendition(dir.path(), "asked.webp", 400);
+
+    assert_eq!(before, None);
+    assert!(matches!(after, Some(SizedRendition::Made(_, "image/jpeg"))));
+}

@@ -16,7 +16,6 @@ export const CONTROL_ACTIONS: Readonly<
   audio: (_, open) => open('audio'),
   settings: (_, open) => open('settings'),
   cast: (a) => a.onCast?.(),
-  airplay: (a) => a.onAirPlay?.(),
   pip: (a) => a.togglePip(),
   fullscreen: (a) => a.toggleFullscreen(),
 };

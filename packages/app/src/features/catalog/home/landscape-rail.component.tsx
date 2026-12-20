@@ -20,6 +20,7 @@ import { usePageWidth } from '#app/shared/layout/page-width.hook';
 import type { ReactElement, ReactNode } from 'react';
 import {
   type AppPlatform,
+  type HeldTitle,
   type PlayTarget,
   type TitleTarget,
   useAppPlatform,
@@ -30,7 +31,8 @@ const GAP = 12;
 const TITLE_GAP = 6;
 const LINE = Math.round(typeSpec.meta.size * typeSpec.meta.ratio);
 
-/** A landscape tile: `progress` is 0..1; `target` links it to a title, `play` to the player. */
+/** A landscape tile: `progress` is 0..1; `target` links it to a title, `play` to
+ *  the player, and `held` is what its long press offers quick actions on. */
 export interface LandscapeTile {
   key: string;
   title: string;
@@ -40,6 +42,7 @@ export interface LandscapeTile {
   onPress: () => void;
   target?: TitleTarget;
   play?: PlayTarget;
+  held: HeldTitle;
 }
 
 /** How wide a landscape tile, and the art it asks for, is drawn in a page `pageWidth` wide. */
@@ -105,12 +108,23 @@ function LandscapeCard({ tile, height }: Readonly<{ tile: LandscapeTile; height:
   const { hovered, hoverProps } = useHover();
   const face = <LandscapeFace tile={tile} hovered={hovered} />;
   const link = linkOf(tile, platform, face);
+  const { TitleMenu } = platform;
 
   return (
     <Box w="100%" h={height} {...hoverProps}>
-      <Focusable label={tile.title} onPress={tile.onPress} style={s.hit} asChild={link !== null}>
-        {link ?? face}
-      </Focusable>
+      <TitleMenu title={tile.held}>
+        {(onLongPress) => (
+          <Focusable
+            label={tile.title}
+            onPress={tile.onPress}
+            onLongPress={onLongPress}
+            style={s.hit}
+            asChild={link !== null}
+          >
+            {link ?? face}
+          </Focusable>
+        )}
+      </TitleMenu>
     </Box>
   );
 }

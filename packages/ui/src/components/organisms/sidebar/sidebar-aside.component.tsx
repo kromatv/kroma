@@ -55,7 +55,7 @@ function ColumnBody({ label, look, children }: Readonly<ColumnProps>) {
     <Box
       role="navigation"
       accessibilityLabel={label}
-      flex
+      shrink={0}
       minH={0}
       z={1}
       w={columnWidth(look, size) + outer}

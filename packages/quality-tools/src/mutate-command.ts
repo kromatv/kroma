@@ -1,11 +1,25 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { changedFiles, mergeBase } from './git-changes';
 import { type Layout, layout } from './layout';
 import { type MergedCoverage, mergeCoverage } from './merged-coverage';
-import { type MutationRun, mutationRuns, mutatorArguments } from './mutate';
+import {
+  anyInTurn,
+  changedLines,
+  checkSurvivors,
+  type CoverageFlag,
+  coverageFlag,
+  type MutationRun,
+  mutableChanges,
+  mutationRuns,
+  mutatorArguments,
+  runsOver,
+  survivedBy,
+} from './mutate';
 import { root } from './root';
+import { type MutationScope, parseMutationScope } from './scope';
 import { streamTool } from './tool';
 import { trackedFiles } from './tracked-files';
-
-const SURVIVORS = 3;
 
 interface Session {
   at: Layout;
@@ -13,37 +27,45 @@ interface Session {
   extra: string[];
 }
 
-async function mutate(run: MutationRun | undefined, session: Session): Promise<void> {
-  if (run === undefined) {
-    return;
+interface Target {
+  runs: MutationRun[];
+  extra: string[];
+}
+
+const CHANGED_LINES = 'target/mutation/changed-lines.json';
+
+const COVERAGE_NOTE: Record<CoverageFlag, string> = {
+  '--use-existing-coverage': 'mutating the lines the coverage report hits',
+  '--no-coverage': 'no coverage report holds these files, so every site is run',
+};
+
+async function mutate(run: MutationRun, session: Session): Promise<boolean> {
+  const coverage = coverageFlag(run, session.coverage.measured);
+  console.log(`${run.language}: ${COVERAGE_NOTE[coverage]}`);
+  const args = mutatorArguments(run, coverage, session.extra);
+  return survivedBy(await streamTool(session.at, 'fast_mutate', args), run);
+}
+
+async function changedTarget(at: Layout, scope: MutationScope): Promise<Target> {
+  const changes = mutableChanges(await changedFiles(at.root, await mergeBase(at.root, scope.base)));
+  const table = join(at.root, CHANGED_LINES);
+  mkdirSync(dirname(table), { recursive: true });
+  writeFileSync(table, JSON.stringify(changedLines(changes)));
+  return { runs: runsOver(changes.map((change) => change.file)), extra: ['--changed-lines'] };
+}
+
+async function target(at: Layout, scope: MutationScope): Promise<Target> {
+  if (scope.changed) {
+    return changedTarget(at, scope);
   }
-  const measured = run.files.some(session.coverage.measured);
-  console.log(
-    measured
-      ? `${run.language}: mutating the lines the coverage report hits`
-      : `${run.language}: no coverage report holds these files, so every site is run`,
-  );
-  const coverage = measured ? '--use-existing-coverage' : '--no-coverage';
-  const code = await streamTool(
-    session.at,
-    'mutator',
-    mutatorArguments(run, coverage, session.extra),
-  );
-  if (code === SURVIVORS) {
-    console.log(`${run.language}: some mutants survived, the table above names them`);
-  } else if (code !== 0) {
-    throw new Error(`mutator exited ${code} on ${run.language}`);
-  }
+  return { runs: mutationRuns(scope.paths, await trackedFiles(at.root)), extra: [] };
 }
 
 export async function main(argv: string[]): Promise<void> {
-  const [path, ...extra] = argv;
-  if (path === undefined) {
-    throw new Error('usage: bun run quality:mutate <package path> [mutator options]');
-  }
+  const scope = parseMutationScope(argv);
   const at = layout(root);
-  const [first, second] = mutationRuns(path, await trackedFiles(at.root));
-  const session = { at, coverage: mergeCoverage(at, []), extra };
-  await mutate(first, session);
-  await mutate(second, session);
+  const { runs, extra } = await target(at, scope);
+  const session = { at, coverage: mergeCoverage(at, []), extra: [...extra, ...scope.extra] };
+  const survived = await anyInTurn(runs, (run) => mutate(run, session));
+  checkSurvivors({ changed: scope.changed, survived });
 }

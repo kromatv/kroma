@@ -22,9 +22,11 @@ function Video() {
   }, []);
   return <button onClick={() => setPosition((value) => value + 10)}>Video at {position}</button>;
 }
-const layout = (fullscreen: boolean) => (
+const BAND = { x: 0, y: 433, width: 626, height: 24 };
+const layout = (fullscreen: boolean, fold: typeof BAND | null = null) => (
   <PlayerLayout
     fullscreen={fullscreen}
+    fold={fold}
     video={<Video />}
     header={<span>Player header</span>}
     transport={<span>Playback strip</span>}
@@ -49,4 +51,27 @@ it('keeps the same video instance and playback state through fullscreen transiti
   expect(released).not.toHaveBeenCalled();
   unmount();
   expect(released).toHaveBeenCalledOnce();
+});
+
+it('keeps the same video instance as the screen folds and opens flat again', () => {
+  const { rerender } = render(layout(false));
+  fireEvent.click(screen.getByRole('button', { name: 'Video at 0' }));
+
+  rerender(layout(false, BAND));
+  const folded = screen.getByRole('button', { name: 'Video at 10' });
+  rerender(layout(false));
+
+  expect(folded).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Video at 10' })).toBeTruthy();
+  expect(mounted).toHaveBeenCalledOnce();
+  expect(released).not.toHaveBeenCalled();
+});
+
+it('draws every control on the far side of the fold, even after a fullscreen press', () => {
+  render(layout(true, BAND));
+
+  expect(screen.getByText('Player header')).toBeTruthy();
+  expect(screen.getByText('Playback strip')).toBeTruthy();
+  expect(screen.getByText('Title and tracks')).toBeTruthy();
+  expect(screen.getByText('Panels')).toBeTruthy();
 });

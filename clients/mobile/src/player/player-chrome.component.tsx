@@ -42,6 +42,7 @@ export function PlayerChrome({
   onPip,
   onCast,
   compact = false,
+  folded,
   external,
   onFullscreen,
 }: Readonly<{
@@ -63,6 +64,7 @@ export function PlayerChrome({
   onPip?(): void;
   onCast?(): void;
   compact?: boolean;
+  folded?: boolean;
   external?: boolean;
   onFullscreen?(): void;
 }>) {
@@ -124,7 +126,9 @@ export function PlayerChrome({
             <UpNextCard next={next} onPlayNext={onPlayNext} bottom={40 + insets.bottom} />
           ) : null}
 
-          {visible && compact ? <PortraitControls engine={engine} poke={poke} /> : null}
+          {visible && compact ? (
+            <PortraitControls engine={engine} poke={poke} folded={folded} />
+          ) : null}
           {visible && !compact ? (
             <ControlsLayer
               engine={engine}
@@ -139,6 +143,7 @@ export function PlayerChrome({
               onPlayNext={onPlayNext}
               onPip={onPip}
               onCast={onCast}
+              casting={external}
               onFullscreen={onFullscreen}
               onBarLayout={onBarLayout}
             />

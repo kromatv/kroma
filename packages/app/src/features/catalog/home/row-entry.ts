@@ -1,6 +1,6 @@
 import type { CardSection } from '@kromatv/client/media';
-import { entryId, type HomeEntry } from '@kromatv/core';
-import type { TitleTarget } from '#app/shared/platform/app-platform';
+import { entryId, entryTitle, type HomeEntry } from '@kromatv/core';
+import type { HeldTitle, TitleTarget } from '#app/shared/platform/app-platform';
 
 /** A title of a row: `rank` is its place in the server's section from 1, kept through a filter. */
 export interface RowEntry {
@@ -22,3 +22,8 @@ export const titleTarget = (entry: HomeEntry): TitleTarget => ({
   type: entry.type,
   id: entryId(entry),
 });
+
+export const heldPage = (entry: HomeEntry): HeldTitle =>
+  entry.type === 'movie'
+    ? { kind: 'movie', id: entry.item.id, name: entryTitle(entry) }
+    : { kind: 'show', id: entry.show.id, name: entryTitle(entry) };

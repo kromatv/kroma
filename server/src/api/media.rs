@@ -13,7 +13,7 @@ use serde::Deserialize;
 use crate::api::error::json_error;
 use crate::api::util::query;
 use crate::api::visibility::{self, AuthViewer, Title};
-use crate::api::etag;
+use crate::api::{etag, sent};
 use crate::db;
 use crate::i18n::ContentLocale;
 use crate::model::{MediaCard, MediaItem, Show, ShowCard, ShowLanguages};
@@ -21,6 +21,8 @@ use crate::services::settings;
 use crate::state::SharedState;
 use axum::routing::get;
 use axum::Router;
+
+mod cards;
 
 /// Unauthenticated: `/splash` is the deliberate exception to "no catalogue data
 /// before a session": a fixed-size random sample of covers for the sign-in
@@ -40,6 +42,7 @@ pub fn routes() -> Router<SharedState> {
         .route("/shows/{id}", get(get_show))
         .route("/items/{id}", get(get_item))
         .route_layer(axum::middleware::from_fn(etag::revalidate))
+        .route_layer(axum::middleware::from_fn(sent::encode))
 }
 
 #[derive(Debug, Deserialize)]
@@ -114,40 +117,19 @@ pub async fn list_movies(
     Query(q): Query<ListQuery>,
 ) -> Result<Response, Response> {
     let library = q.library;
-    let cards = matches!(q.view, Some(ListView::Card));
-    let shared = state.clone();
-    let (mut items, subtitle_files) = query(&state.db, move |pool| {
-        if cards {
-            let movies = shared
-                .listings
-                .movie_cards(&pool, library.as_deref(), locale)?;
-            return Ok((movies, Some(shared.listings.subtitle_files(&pool)?)));
-        }
+    if matches!(q.view, Some(ListView::Card)) {
+        let view = cards::CardView { locale, library };
+        let shared = state.clone();
+        return query(&state.db, move |pool| view.answer(&shared, &pool, &viewer)).await;
+    }
+    let mut items = query(&state.db, move |pool| {
         let mut items = db::list_movies(&pool, library.as_deref())?;
         db::localize::overlay_items(&pool, &mut items, locale)?;
-        Ok((items, None))
+        Ok(items)
     })
     .await?;
     visibility::keep_items(&state, &viewer, &mut items).await?;
-    let Some(subtitle_files) = subtitle_files else {
-        return Ok(items_in_view(items, q.view));
-    };
-    Ok(Json(movie_cards(items, &subtitle_files)).into_response())
-}
-
-fn movie_cards(
-    items: Vec<MediaItem>,
-    subtitle_files: &HashMap<String, Vec<String>>,
-) -> Vec<MediaCard> {
-    items
-        .into_iter()
-        .map(|item| {
-            let mut card = MediaCard::from(item);
-            let outside = subtitle_files.get(&card.id).into_iter().flatten();
-            outside.for_each(|code| card.languages.read(Some(code)));
-            card
-        })
-        .collect()
+    Ok(Json(items).into_response())
 }
 
 /// `items` as JSON, each cut down to a [`MediaCard`] when the caller asked for

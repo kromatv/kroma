@@ -10,9 +10,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { movieEntry, showEntry } from '#mobile/lib/home-entry.fixture';
 import { View, type ViewProps } from 'react-native';
 import { planHome, titleRoute } from '#mobile/lib/home-sections';
+import type { PhoneTitleMenuProps } from '#mobile/components/title-menu/title-menu-props';
 
 const app = vi.hoisted(() => ({ push: vi.fn() }));
 
+vi.mock('#mobile/components/title-menu/title-menu.component', () => ({
+  TitleMenu: ({ children }: Readonly<PhoneTitleMenuProps>) => children(undefined),
+}));
 vi.mock('expo-router', () => ({
   useRouter: () => ({ push: app.push }),
 }));
@@ -55,6 +59,7 @@ const PHONE: AppPlatform = {
   MyList: ({ children }) => children({ inList: false, toggle: () => undefined }),
   PageInFront: ({ children }) => children(true),
   EdgeDock: ({ children }) => children,
+  TitleMenu: ({ children }) => children(undefined),
 };
 
 const movie = (id: string, title: string, overview?: string) => movieEntry(id, { title, overview });

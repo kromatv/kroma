@@ -2,7 +2,7 @@
 // from the trigger's position, with a press-through backdrop. Pure RN Animated,
 // reusable for any small option list (seasons, sort, ...).
 
-import { Box, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Icon, styles, Text, useStyles, useWindowZoom, WindowZoom } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
 import {
   Animated,
@@ -53,6 +53,7 @@ export function PopoverMenu({
   const s = useStyles(sDefinition);
 
   const { width: screenW, height: screenH } = useWindowDimensions();
+  const zoom = useWindowZoom();
   const [scale] = useState(() => new Animated.Value(0.85));
   const [opacity] = useState(() => new Animated.Value(0));
 
@@ -76,47 +77,51 @@ export function PopoverMenu({
   if (!anchor) {
     return null;
   }
-  const left = Math.max(spacing.md, Math.min(anchor.x, screenW - MENU_WIDTH - spacing.md));
-  const below = anchor.y + anchor.height + 8;
+  const x = anchor.x / zoom;
+  const y = anchor.y / zoom;
+  const left = Math.max(spacing.md, Math.min(x, screenW - MENU_WIDTH - spacing.md));
+  const below = y + anchor.height / zoom + 8;
   const maxHeight = Math.min(items.length * 50 + 16, screenH * 0.5);
-  const top = below + maxHeight > screenH - 40 ? Math.max(40, anchor.y - maxHeight - 8) : below;
+  const top = below + maxHeight > screenH - 40 ? Math.max(40, y - maxHeight - 8) : below;
 
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
-      <Pressable style={s.backdrop} onPress={onClose} />
-      <Animated.View
-        style={[
-          s.menu,
-          {
-            left,
-            top,
-            maxHeight,
-            opacity,
-            transform: [{ scale }],
-          },
-        ]}
-      >
-        <ScrollView showsVerticalScrollIndicator={false}>
-          {items.map((item) => (
-            <Pressable
-              key={item.key}
-              onPress={() => {
-                item.onPress();
-                onClose();
-              }}
-              style={({ pressed }) => [s.row, pressed && s.rowPressed]}
-            >
-              <Text style={[s.label, item.active && s.labelActive]}>{item.label}</Text>
-              <Box style={s.right}>
-                {item.detail ? <Text style={s.detail}>{item.detail}</Text> : null}
-                {item.active ? (
-                  <Icon name="check" size={16} thickness={2.4} color="accentText" />
-                ) : null}
-              </Box>
-            </Pressable>
-          ))}
-        </ScrollView>
-      </Animated.View>
+      <WindowZoom>
+        <Pressable style={s.backdrop} onPress={onClose} />
+        <Animated.View
+          style={[
+            s.menu,
+            {
+              left,
+              top,
+              maxHeight,
+              opacity,
+              transform: [{ scale }],
+            },
+          ]}
+        >
+          <ScrollView showsVerticalScrollIndicator={false}>
+            {items.map((item) => (
+              <Pressable
+                key={item.key}
+                onPress={() => {
+                  item.onPress();
+                  onClose();
+                }}
+                style={({ pressed }) => [s.row, pressed && s.rowPressed]}
+              >
+                <Text style={[s.label, item.active && s.labelActive]}>{item.label}</Text>
+                <Box style={s.right}>
+                  {item.detail ? <Text style={s.detail}>{item.detail}</Text> : null}
+                  {item.active ? (
+                    <Icon name="check" size={16} thickness={2.4} color="accentText" />
+                  ) : null}
+                </Box>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </Animated.View>
+      </WindowZoom>
     </Modal>
   );
 }

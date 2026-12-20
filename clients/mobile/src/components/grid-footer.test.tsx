@@ -2,7 +2,11 @@
 
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { PhoneTitleMenuProps } from '#mobile/components/title-menu/title-menu-props';
 
+vi.mock('#mobile/components/title-menu/title-menu.component', () => ({
+  TitleMenu: ({ children }: Readonly<PhoneTitleMenuProps>) => children(undefined),
+}));
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),

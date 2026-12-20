@@ -20,7 +20,8 @@ bun run quality:setup                    clone the tools at their pins, one venv
 bun run quality:crap [path ...]          CRAP per function, from the coverage already on disk
 bun run quality:dry [path ...]           structural duplicates between functions
 bun run quality:report [path ...]        both, and .metrics/summary.md
-bun run quality:mutate <package path>    mutation testing, one package at a time
+bun run quality:mutate <path ...>        mutation testing of every source file under the paths
+bun run quality:mutate --changed         mutation testing of the lines this branch changed
 bun run quality:gates [--base <ref>]     the merge gate on this branch, against origin/main
 ```
 
@@ -84,12 +85,36 @@ killed. A mutant they still pass on survived, and each survivor is a bug the
 tests would not have caught. The score is killed over killed plus survived. A
 site on a line the coverage report does not hit is not run.
 
-`bun run quality:mutate packages/core` mutates one package. TypeScript runs
-under `vitest run --bail=1 <package>`, Rust under `cargo test --manifest-path`
-of the crate at or below the path. Anything after the path goes to mutator as
-it is: `--mutate-all` reruns mutants an earlier run already killed,
-`--max-workers 4` limits the parallel runs, `--lines 12,13` narrows to a few
-lines. Start with one small package: every mutant is a test run.
+`bun run quality:mutate packages/core` mutates every source file under the
+paths it is given. `bun run quality:mutate --changed` mutates only the lines
+the branch adds or rewrites against `origin/main` (`--base <ref>` names
+another), every line of a file it adds, and exits 1 when one of those mutants
+survives. Anything after the paths, or after `--changed`, goes to mutator as it
+is: `--mutate-all` reruns mutants an earlier run already killed,
+`--max-workers 2` limits the parallel runs, `--lines 12,13` narrows to a few
+lines.
+
+mutator chooses the sites and keeps the snapshot. Running each mutant is
+`packages/quality-tools/python/fast_mutate.py`'s job, because a fresh test run
+per mutant spends most of its time starting up:
+
+- **TypeScript.** One Vitest per worker stays up for the whole run
+  (`src/mutation/vitest-engine.ts`, Node 22.18 or newer). A mutant is served
+  from memory in place of its file, so nothing is written to disk, and only
+  the test files that reach that file through their imports run, nearest
+  first, stopping at the first failure. The first engine finds them by running
+  the file's package's tests once and reading Vite's module graph, so a test in
+  another package that the engine has already loaded counts too. A mutant costs
+  a fraction of a second where a fresh `vitest run` cost several.
+- **Rust.** Each worker keeps a copy of the tree and a target directory under
+  `target/mutation/rust/`, from one run to the next. A mutant is written into
+  the copy and costs an incremental build of its crate and its unit tests
+  (`cargo test -p <crate> --lib`, or `--bins` for a binary). The first run of a
+  crate builds it once per worker; later runs start warm. Half the cores run
+  Rust mutants, since each build already uses more than one.
+
+A file whose baseline fails is not mutated, and the run says which test
+failed.
 
 ## What a run writes
 
@@ -274,13 +299,15 @@ mutator takes its function names from crapper, so the two move together.
 - **Test code inside a Rust file.** dryer skips `mod tests` by itself. Other
   `#[cfg(test)]` items are found from rustfmt's layout: the item ends at the
   first later line that is a lone `}` at its own indentation.
-- **Slow mutants.** mutator calls a mutant killed when its test run times out,
-  and the timeout is a multiple of the baseline run. Its default of 10 is too
-  low here in both directions: a busy vitest run times out, and on macOS
-  mutator then crashes; a Rust mutant still compiling is counted as killed,
-  which inflates the score. The runs use 30 for TypeScript and 300 for Rust.
-- **Tests outside the package.** A mutation run uses the package's own tests.
-  A mutant that only a test elsewhere would catch is reported as a survivor.
+- **Slow mutants.** A mutant that runs past its timeout counts as killed, as
+  mutator counts it. The timeout is a multiple of the warm baseline: ten times
+  the TypeScript tests that reach the file, at least 10 seconds, and three
+  times an incremental Rust build with its tests, at least 60.
+- **Tests the engine has not loaded.** A TypeScript mutant runs the tests that
+  import its file and that the engine has seen: its package's, and those of
+  packages run earlier in the same run. A mutant that only a test elsewhere
+  would catch is reported as a survivor. A Rust mutant runs its own crate's
+  unit tests only.
 - **History.** A renamed or moved function is a new entry. Nothing matches one
   run against the last.
 

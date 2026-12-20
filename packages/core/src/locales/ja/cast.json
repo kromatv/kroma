@@ -1,4 +1,5 @@
 {
+  "cast.airplayHint": "Apple TV または AirPlay 対応テレビ",
   "cast.asleep": "電源オフ",
   "cast.connectedTo": "{device}に接続中",
   "cast.continueHere": "このスマートフォンで続ける",

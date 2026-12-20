@@ -4,6 +4,7 @@ import { ItemId } from '@kromatv/client/media';
 import { render, renderHook, screen } from '@testing-library/react';
 import { Text } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PhoneTitleMenuProps } from '#mobile/components/title-menu/title-menu-props';
 
 interface Fakes {
   serverUrl: string | null;
@@ -29,6 +30,9 @@ const SCREEN = vi.hoisted(() => ({ focused: true, play: vi.fn(), toggle: vi.fn()
 const GUTTERS = vi.hoisted(() => ({ paddingLeft: 47, paddingRight: 16 }));
 const INSETS = vi.hoisted(() => ({ top: 59, bottom: 0, left: 0, right: 0 }));
 
+vi.mock('#mobile/components/title-menu/title-menu.component', () => ({
+  TitleMenu: ({ children }: Readonly<PhoneTitleMenuProps>) => children(undefined),
+}));
 vi.mock('#mobile/lib/session', () => ({
   useSession: () => ({ serverUrl: app.serverUrl, client: app.client }),
 }));

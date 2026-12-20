@@ -54,12 +54,13 @@ describe('ControlCluster', () => {
     expect(getComputedStyle(right).width).toBe(`${metrics.clusterWidth}px`);
   });
 
-  it('draws AirPlay as a circle of its own that runs the AirPlay control', () => {
+  it('draws cast as one circle that runs the cast control', () => {
     const onActivate = vi.fn();
-    row(1920, { ...WEB_FLAGS, airplay: true }, onActivate);
+    row(1920, { ...WEB_FLAGS, cast: true }, onActivate);
 
-    fireEvent.click(screen.getByLabelText('AirPlay'));
+    fireEvent.click(screen.getByLabelText('Move to TV'));
 
-    expect(onActivate).toHaveBeenCalledWith('airplay');
+    expect(onActivate).toHaveBeenCalledWith('cast');
+    expect(screen.queryByLabelText('AirPlay')).toBeNull();
   });
 });

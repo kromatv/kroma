@@ -68,12 +68,6 @@ fn library() -> Vec<MonitoredTitle> {
 }
 
 #[test]
-fn a_name_is_cleaned_down_to_what_every_spelling_shares() {
-    assert_eq!(clean_title("Amélie & Co."), "amelieandco");
-    assert_eq!(clean_title("Money.Heist"), "moneyheist");
-}
-
-#[test]
 fn a_release_under_the_alias_finds_its_show() {
     let titles = library();
     let by_name = index_titles(&titles);
@@ -488,11 +482,6 @@ async fn a_season_pack_is_grabbed_for_every_row_of_its_season() {
 
     assert_eq!(summary.grabbed, 1);
     assert_eq!(fakes.grabbed_rows(), [["a", "b"]]);
-}
-
-#[test]
-fn every_accented_letter_folds_to_its_plain_one() {
-    assert_eq!(clean_title("àâä çéèêë îï ñ ôö ùûü ýÿ"), "aaaceeeeiinoouuuyy");
 }
 
 #[test]

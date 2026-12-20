@@ -8,30 +8,34 @@ use std::sync::Arc;
 use anyhow::Result;
 
 use crate::db::{self, Pool};
-use crate::model::{MediaItem, Show, ShowLanguages};
+use crate::model::{MediaCard, Show, ShowLanguages};
+use crate::services::sent_json::SentJson;
 use crate::services::watched::{Watched, WatchedBy};
 
 mod ahead;
+mod cards;
 
 pub use ahead::{keep_listings_ahead, warm_listings};
+pub use cards::ListedFor;
 
 /// What `GET /api/shows` and `GET /api/movies?view=card` read that is the same
 /// for every viewer.
 pub struct Listings {
     shows: WatchedBy<&'static str, Vec<Show>>,
     show_languages: Watched<HashMap<String, ShowLanguages>>,
-    movie_cards: WatchedBy<&'static str, Vec<MediaItem>>,
-    subtitle_files: Watched<HashMap<String, Vec<String>>>,
+    movie_cards: WatchedBy<&'static str, Vec<MediaCard>>,
+    movie_lists: WatchedBy<ListedFor, SentJson>,
 }
 
 impl Listings {
     pub fn new(pool: &Pool) -> Self {
         let localized = |tables: &[&'static str]| [tables, db::localize::LOCALIZED_FROM].concat();
+        let movies = localized(&[db::MOVIE_CARDS_FROM, db::SUBTITLE_FILES_FROM].concat());
         Self {
             shows: WatchedBy::new(pool, &localized(db::LISTED_SHOWS_FROM)),
             show_languages: Watched::new(pool, db::SHOW_LANGUAGES_FROM),
-            movie_cards: WatchedBy::new(pool, &localized(db::MOVIE_CARDS_FROM)),
-            subtitle_files: Watched::new(pool, db::SUBTITLE_FILES_FROM),
+            movie_cards: WatchedBy::new(pool, &movies),
+            movie_lists: WatchedBy::new(pool, &movies),
         }
     }
 
@@ -46,7 +50,7 @@ impl Listings {
         let listed = self
             .shows
             .get(pool, locale, |pool| shows_in(pool, locale))?;
-        Ok(in_library(&listed, library, |show| &show.library))
+        Ok(in_library(&listed, library))
     }
 
     /// [`db::show_languages`], answered from memory while none of the tables it
@@ -55,35 +59,39 @@ impl Listings {
         self.show_languages.get(pool, db::show_languages)
     }
 
-    /// [`db::list_movie_cards`], answered from memory while none of the tables
-    /// it reads was written.
-    pub fn movie_cards(
+    /// Every film's card in `locale`, answered from memory while none of the
+    /// tables it is read from was written.
+    pub fn movie_cards(&self, pool: &Pool, locale: &'static str) -> Result<Arc<Vec<MediaCard>>> {
+        self.movie_cards
+            .get(pool, locale, |pool| cards::movie_cards_in(pool, locale))
+    }
+
+    /// Every film's card as the JSON sent to whoever `listed` names, answered
+    /// from memory while none of the tables the cards are read from was
+    /// written. A compressed form is made the first time a caller asks for it.
+    pub fn movie_list(&self, pool: &Pool, listed: &ListedFor) -> Result<Arc<SentJson>> {
+        self.movie_lists.get(pool, listed.clone(), |pool| {
+            self.movie_list_in(pool, listed).map(SentJson::new)
+        })
+    }
+
+    /// Read every listing in each of `locales`, and the film list of each of
+    /// `lists`, now, so the first caller after a start finds it held.
+    pub fn read_in(
         &self,
         pool: &Pool,
-        library: Option<&str>,
-        locale: &'static str,
-    ) -> Result<Vec<MediaItem>> {
-        let listed = self
-            .movie_cards
-            .get(pool, locale, |pool| db::list_movie_cards(pool, locale))?;
-        Ok(in_library(&listed, library, |movie| &movie.library))
-    }
-
-    /// [`db::subtitle_file_languages`], answered from memory while none of the
-    /// tables it reads was written.
-    pub fn subtitle_files(&self, pool: &Pool) -> Result<Arc<HashMap<String, Vec<String>>>> {
-        self.subtitle_files.get(pool, db::subtitle_file_languages)
-    }
-
-    /// Read every listing in each of `locales` now, so the first caller after
-    /// a start finds it held.
-    pub fn read_in(&self, pool: &Pool, locales: &BTreeSet<&'static str>) -> Result<()> {
+        locales: &BTreeSet<&'static str>,
+        lists: &BTreeSet<ListedFor>,
+    ) -> Result<()> {
         let each = || locales.iter().copied();
         self.shows.read_each(pool, each(), shows_in)?;
         self.movie_cards
-            .read_each(pool, each(), db::list_movie_cards)?;
-        self.show_languages(pool)?;
-        self.subtitle_files(pool).map(drop)
+            .read_each(pool, each(), cards::movie_cards_in)?;
+        self.movie_lists
+            .read_each(pool, lists.iter().cloned(), |pool, listed| {
+                self.encoded_movie_list(pool, &listed)
+            })?;
+        self.show_languages(pool).map(drop)
     }
 
     /// Read again now every listing asked for once that a write moved since,
@@ -91,9 +99,9 @@ impl Listings {
     pub fn read_ahead(&self, pool: &Pool) -> Result<()> {
         self.shows.read_ahead(pool, shows_in)?;
         self.show_languages.read_ahead(pool, db::show_languages)?;
-        self.movie_cards.read_ahead(pool, db::list_movie_cards)?;
-        self.subtitle_files
-            .read_ahead(pool, db::subtitle_file_languages)
+        self.movie_cards.read_ahead(pool, cards::movie_cards_in)?;
+        self.movie_lists
+            .read_ahead(pool, |pool, listed| self.encoded_movie_list(pool, &listed))
     }
 
     /// A count that moves with every write to a table a listing reads.
@@ -102,10 +110,20 @@ impl Listings {
             self.shows.generation(),
             self.show_languages.generation(),
             self.movie_cards.generation(),
-            self.subtitle_files.generation(),
+            self.movie_lists.generation(),
         ]
         .into_iter()
         .fold(0, u64::wrapping_add)
+    }
+
+    fn movie_list_in(&self, pool: &Pool, listed: &ListedFor) -> Result<Vec<u8>> {
+        let cards = self.movie_cards(pool, listed.locale)?;
+        cards::listed_json(&cards, listed)
+    }
+
+    fn encoded_movie_list(&self, pool: &Pool, listed: &ListedFor) -> Result<SentJson> {
+        let json = self.movie_list_in(pool, listed)?;
+        Ok(SentJson::new(json).in_every_encoding())
     }
 }
 
@@ -115,10 +133,10 @@ fn shows_in(pool: &Pool, locale: &'static str) -> Result<Vec<Show>> {
     Ok(shows)
 }
 
-fn in_library<T: Clone>(listed: &[T], library: Option<&str>, of: impl Fn(&T) -> &String) -> Vec<T> {
+fn in_library(listed: &[Show], library: Option<&str>) -> Vec<Show> {
     listed
         .iter()
-        .filter(|title| library.is_none_or(|wanted| of(title) == wanted))
+        .filter(|show| library.is_none_or(|wanted| show.library == wanted))
         .cloned()
         .collect()
 }

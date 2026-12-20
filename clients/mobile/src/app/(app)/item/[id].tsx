@@ -15,7 +15,7 @@ import {
 import type { Translate } from '@kromatv/i18n';
 import { formatTimecode } from '@kromatv/ui/intl';
 import { Box, styles, useStyles } from '@kromatv/ui/kit';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
@@ -31,9 +31,11 @@ import { useT } from '#mobile/lib/i18n';
 import { SplitColumns, useGutters } from '#mobile/lib/layout';
 import { routeParam } from '#mobile/lib/nav';
 import { usePlay } from '#mobile/lib/play.hook';
+import { reportRoute } from '#mobile/lib/report-route';
 import { useClient } from '#mobile/lib/session';
 import { spacing } from '#mobile/lib/theme';
 import { titleLogo } from '#mobile/lib/title-logo';
+import { useWatchedMark } from '#mobile/lib/watched.hook';
 
 function episodeContext(media: MediaItem): string | undefined {
   if (media.kind !== 'episode' || !media.showTitle) {
@@ -64,8 +66,7 @@ function itemBackdrop(
 }
 
 function reportPath(media: MediaItem, title: string): string {
-  const kind = media.kind === 'episode' ? 'episode' : 'movie';
-  return `/report/${media.id}?kind=${kind}&title=${encodeURIComponent(title)}`;
+  return reportRoute(media.kind === 'episode' ? 'episode' : 'movie', media.id, title);
 }
 
 function ItemMeta({ media }: Readonly<{ media: MediaItem }>) {
@@ -94,7 +95,6 @@ function ItemDetail({ id }: Readonly<{ id: ItemId }>) {
   const { play, device } = usePlay();
   const frame = useWindowDimensions();
   const gutters = useGutters();
-  const queryClient = useQueryClient();
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => {
     scrollY.value = e.contentOffset.y;
@@ -103,16 +103,9 @@ function ItemDetail({ id }: Readonly<{ id: ItemId }>) {
   const item = useQuery(client.query.media.item(id));
   const media = useItemOrKept(id, item);
   const progress = useQuery({ ...client.query.playback.itemProgress(id), staleTime: 15_000 });
-  const watchedQuery = client.query.playback.watched();
-  const watchedIds = useQuery(watchedQuery);
   const similar = useQuery({ ...client.query.media.similar(id), staleTime: 10 * 60_000 });
 
-  const isWatched = (watchedIds.data ?? []).includes(id);
-  const toggleWatched = useMutation({
-    mutationFn: () =>
-      isWatched ? client.playback.unmarkWatched(id) : client.playback.markWatched(id),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: watchedQuery.queryKey }),
-  });
+  const watched = useWatchedMark(id);
 
   if (media === undefined) {
     return <UnansweredPage lookup={item} />;
@@ -148,8 +141,8 @@ function ItemDetail({ id }: Readonly<{ id: ItemId }>) {
           <DetailActions
             playLabel={playLabel(t, device?.name, resumeSec)}
             onPlay={() => void play(media.id, resumeSec * 1000)}
-            watched={isWatched}
-            onToggleWatched={() => toggleWatched.mutate()}
+            watched={watched.watched}
+            onToggleWatched={watched.toggle}
             onReport={() => router.push(reportPath(media, title))}
             item={media}
           />

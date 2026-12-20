@@ -90,6 +90,12 @@ describe('a refusal text', () => {
     ).toBe('acq.refusal.wrongEpisode {"unit":"S01E02","wanted":"S03E14"}');
   });
 
+  it('names the title a release of another one was searched for', () => {
+    expect(refusal('wrong-title', { title: 'The Banished Court', wantedTitle: 'The Court' })).toBe(
+      'acq.refusal.wrongTitle {"wantedTitle":"The Court"}',
+    );
+  });
+
   it('writes a blocklisted release', () => {
     expect(refusal('blocklist')).toBe('acq.refusal.blocklist');
   });

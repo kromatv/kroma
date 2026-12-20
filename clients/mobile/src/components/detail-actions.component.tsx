@@ -1,4 +1,3 @@
-import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import type { MediaItem } from '@kromatv/client/media';
 import { useCast } from '@kromatv/ui';
 import { Box, Button, type IconName, styles, useStyles } from '@kromatv/ui/kit';
@@ -16,6 +15,7 @@ import { useDownloadAction } from '#mobile/components/download-action.hook';
 import { useT } from '#mobile/lib/i18n';
 import { useModuleEntries } from '#mobile/lib/module-entries.hook';
 import { radius, spacing } from '#mobile/lib/theme';
+import type { SheetHandle } from '#mobile/components/ui';
 
 function DetailActionButton({
   primary = false,
@@ -126,7 +126,7 @@ export function DetailActions({
   // Always offered: a cast button that appears only when a receiver happens to be
   // awake is one nobody learns exists. With no TV the picker says so.
   const { playOn } = useCast();
-  const devices = useRef<BottomSheetModal>(null);
+  const devices = useRef<SheetHandle>(null);
   return (
     <Box style={s.actions}>
       <DetailActionButton primary icon="player-play-filled" label={playLabel} onPress={onPlay} />

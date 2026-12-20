@@ -25,6 +25,7 @@ function ContinueTiles({ entries, play }: Readonly<ContinueTilesProps>) {
     progress: watchedFraction(entry),
     onPress: () => play(entry.item.id),
     play: { id: entry.item.id },
+    held: { kind: 'resume', item: entry.item },
   }));
   return <LandscapeRail tiles={tiles} />;
 }

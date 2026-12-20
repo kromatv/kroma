@@ -6,9 +6,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const PHONE = { width: 390, height: 844 };
 const UNFOLDED = { width: 1020, height: 860 };
 
+const TYPE = vi.hoisted(() => ({ PHONE: 1, TABLET: 2, DESKTOP: 3 }));
 const device = vi.hoisted(() => ({
   os: 'ios' as 'ios' | 'android',
-  tablet: false,
+  type: 1,
   window: { width: 390, height: 844 },
 }));
 const lockAsync = vi.hoisted(() => vi.fn(() => Promise.resolve()));
@@ -27,9 +28,10 @@ vi.mock('expo-screen-orientation', () => ({
   lockAsync,
   unlockAsync,
 }));
-vi.mock('#mobile/lib/layout', () => ({
-  get isTablet() {
-    return device.tablet;
+vi.mock('expo-device', () => ({
+  DeviceType: TYPE,
+  get deviceType() {
+    return device.type;
   },
 }));
 
@@ -43,7 +45,7 @@ describe('orientation', () => {
     lockAsync.mockClear();
     unlockAsync.mockClear();
     device.os = 'ios';
-    device.tablet = false;
+    device.type = TYPE.PHONE;
     device.window = PHONE;
   });
 
@@ -55,11 +57,23 @@ describe('orientation', () => {
   });
 
   it('leaves an iPad free and locks nothing', async () => {
-    device.tablet = true;
+    device.type = TYPE.TABLET;
     const { lockUpright, uprightOrientation } = await load();
     lockUpright();
     expect(lockAsync).not.toHaveBeenCalled();
     expect(uprightOrientation(PHONE)).toBe('default');
+  });
+
+  it('leaves a Mac window free however small it is made, and locks nothing', async () => {
+    device.type = TYPE.DESKTOP;
+    device.window = { width: 520, height: 420 };
+    const { lockUpright, playerOrientation, uprightOrientation } = await load();
+
+    lockUpright();
+
+    expect(lockAsync).not.toHaveBeenCalled();
+    expect(uprightOrientation(device.window)).toBe('default');
+    expect(playerOrientation(true)).toBe('default');
   });
 
   it('tells the stack on an Android phone, where the screens apply it themselves', async () => {
@@ -72,7 +86,7 @@ describe('orientation', () => {
 
   it('lets an Android tablet rotate everywhere', async () => {
     device.os = 'android';
-    device.tablet = true;
+    device.type = TYPE.TABLET;
     const { uprightOrientation } = await load();
     expect(uprightOrientation(PHONE)).toBe('default');
   });
@@ -149,7 +163,7 @@ describe('orientation', () => {
   });
 
   it('keeps tablet fullscreen in its current orientation', async () => {
-    device.tablet = true;
+    device.type = TYPE.TABLET;
     const { lockPlayerOrientation } = await load();
     await lockPlayerOrientation(true);
     expect(lockAsync).not.toHaveBeenCalled();
@@ -159,7 +173,7 @@ describe('orientation', () => {
     const phone = await load();
     expect(phone.playerOrientation(false)).toBe('portrait');
     expect(phone.playerOrientation(true)).toBe('landscape');
-    device.tablet = true;
+    device.type = TYPE.TABLET;
     const tablet = await load();
     expect(tablet.playerOrientation(false)).toBe('default');
     expect(tablet.playerOrientation(true)).toBe('default');

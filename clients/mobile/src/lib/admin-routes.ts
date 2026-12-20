@@ -8,6 +8,7 @@ const CONSOLE_PREFIX = '/admin/';
 export const CONSOLE_INDEX: AdminPath = '/admin';
 
 const SCREENS: Partial<Record<AdminPath, string>> = {
+  '/': '/',
   '/$': APP_MODULE_PAGE,
   '/account': '/profile-pin',
   '/admin': '/admin/dashboard',
@@ -40,9 +41,19 @@ const SCREENS: Partial<Record<AdminPath, string>> = {
   '/shows/$id': '/show/$id',
 };
 
+const APP_SCREENS: Readonly<Record<string, string>> = {
+  '/downloads': '/downloads',
+  '/genres': '/genres',
+  '/movies': '/films',
+  '/my-list': '/mylist',
+  '/search': '/search',
+  '/shows': '/series',
+  '/watch/$id': '/player/$id',
+};
+
 const NAMED_SEGMENT = /\$(\w+)/g;
 
-const MATCHED = Object.entries(SCREENS)
+const MATCHED = Object.entries({ ...SCREENS, ...APP_SCREENS })
   .filter(([path]) => !path.endsWith('/$'))
   .map(([path, screen]) => ({
     pattern: new RegExp(`^${path.replaceAll(NAMED_SEGMENT, '(?<$1>[^/]+)')}$`),

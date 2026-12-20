@@ -43,6 +43,7 @@ mod permission;
 mod pin;
 mod plugin;
 mod point;
+mod presence;
 mod profiling;
 mod recommend;
 mod releases;
@@ -55,6 +56,7 @@ mod requests;
 mod router;
 pub mod seam;
 mod search;
+mod sent;
 mod server_status;
 mod spa;
 mod sso;
@@ -185,6 +187,8 @@ mod it_home_rows;
 #[cfg(test)]
 mod it_movie_cards;
 #[cfg(test)]
+mod it_movie_list_encoding;
+#[cfg(test)]
 mod it_member_reach;
 #[cfg(test)]
 mod it_monitoring;
@@ -220,6 +224,8 @@ mod it_playback;
 mod it_playback_faults;
 #[cfg(test)]
 mod it_viewings;
+#[cfg(test)]
+mod it_presence;
 #[cfg(test)]
 mod it_licenses;
 #[cfg(test)]

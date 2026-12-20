@@ -1,7 +1,6 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { audioTracksOf, langCode, preferredAudioIndex } from '@kromatv/core';
 import { useHeldSeek } from '@kromatv/core/react';
-import { useCast } from '@kromatv/ui';
 import { useQuery } from '@tanstack/react-query';
 import { type Href, usePreventRemove, useRouter } from 'expo-router';
 
@@ -26,6 +25,7 @@ import { useStoryboard } from '#mobile/player/use-storyboard.hook';
 import { useSubAppearance } from '#mobile/player/use-sub-appearance.hook';
 import { useSubtitles } from '#mobile/player/use-subtitles.hook';
 import { PortraitHeader } from './portrait-header.component';
+import { useExternalPlayback } from './use-external-playback.hook';
 import { PortraitPlaybackStrip } from './portrait-playback-strip.component';
 import { pipSubtitle } from './native-subtitle';
 import { audioOptions, subtitleLabel } from './track-options';
@@ -102,9 +102,7 @@ export function PlayerBody({
     staleTime: 10 * 60_000,
   });
 
-  // Handing this film to a TV: the position travels with it, so the set picks
-  // up exactly where the phone was rather than at the last saved beat.
-  const cast = useCast();
+  const airPlay = useExternalPlayback(engine.player);
   // Not the app's bottom sheet: this screen is a native fullScreenModal, which
   // @gorhom's host sits behind. <CastPanel> is the player's own shell.
   const [castOpen, setCastOpen] = useState(false);
@@ -194,10 +192,11 @@ export function PlayerBody({
   return (
     <PlayerLayout
       fullscreen={presentation.fullscreen}
+      fold={presentation.fold}
       header={
         <PortraitHeader
           onBack={exit}
-          airPlay
+          casting={airPlay}
           onCast={() => setCastOpen(true)}
           onSettings={() => setSheet('menu')}
         />
@@ -208,6 +207,7 @@ export function PlayerBody({
           chapters={chapters}
           tileFor={tileFor}
           onFullscreen={presentation.toggle}
+          folded={presentation.fold !== null}
         />
       }
       details={
@@ -250,6 +250,7 @@ export function PlayerBody({
             subtitle,
           )}
           fullscreen={presentation.fullscreen}
+          folded={presentation.fold !== null}
           onFullscreen={presentation.toggle}
           tileFor={tileFor}
           next={next.data ?? null}
@@ -266,19 +267,10 @@ export function PlayerBody({
       <CastPanel
         visible={castOpen}
         onClose={() => setCastOpen(false)}
-        onPick={async (id) => {
-          setCastOpen(false);
-          if (!id) {
-            return;
-          }
-          const failure = await cast.playOn(id, item.id, Math.round(engine.cur * 1000));
-          // Stop local playback once the TV picks up the same title, to avoid
-          // two screens playing it at once.
-          if (!failure) {
-            engine.shutdown();
-            goBack(router);
-          }
-        }}
+        item={item}
+        positionMs={() => Math.round(engine.cur * 1000)}
+        airPlay={airPlay}
+        onHanded={exit}
       />
       <TrackSheet
         visible={sheet !== null}

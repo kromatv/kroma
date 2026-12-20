@@ -1,9 +1,13 @@
 use std::collections::HashMap;
 
 use axum::http::StatusCode;
+use serde_json::{Value, json};
 
-use crate::api::test_support::{demo_item_id, get, test_app};
+use crate::api::test_support::{
+    demo_item_id, demo_library_ids, get, rate_item, seed_session, send, test_app,
+};
 use crate::db;
+use crate::model::Permission;
 
 fn first_file_of(item: &str) -> String {
     crate::services::demo::demo_data()
@@ -139,4 +143,53 @@ async fn similar_titles_come_as_cards_when_asked() {
             assert!(card.get(gone).is_none(), "{gone} in {card}");
         }
     }
+}
+
+fn card_in<'a>(list: &'a Value, id: &str) -> &'a Value {
+    list.as_array()
+        .unwrap()
+        .iter()
+        .find(|card| card["id"] == id)
+        .unwrap()
+}
+
+#[tokio::test]
+async fn one_librarys_card_view_lists_its_films_as_the_whole_list_draws_them() {
+    let t = test_app();
+    let (films, shows) = demo_library_ids();
+    let in_library = |id: &str| format!("/api/movies?view=card&library={id}");
+
+    let (_, every) = get(&t.app, "/api/movies?view=card", Some(&t.token)).await;
+    let (_, in_films) = get(&t.app, &in_library(&films), Some(&t.token)).await;
+    let (_, in_shows) = get(&t.app, &in_library(&shows), Some(&t.token)).await;
+
+    assert!(!ids(&every).is_empty());
+    assert_eq!(in_films, every);
+    assert_eq!(in_shows, json!([]));
+}
+
+#[tokio::test]
+async fn a_reader_of_another_ratings_country_gets_its_badge_on_a_card() {
+    let t = test_app();
+    let reader = seed_session(
+        &t.state,
+        "reader@test.dev",
+        "reader",
+        &[Permission::Playback],
+    )
+    .1;
+    let film = demo_item_id("The Matrix");
+    rate_item(&t.state.db, &film, &[("FR", "12"), ("US", "R")]);
+    let french = Some(json!({ "country": "fr" }));
+
+    let (_, before) = get(&t.app, "/api/movies?view=card", Some(&reader)).await;
+    send(&t.app, "PUT", "/api/auth/me/ratings", Some(&reader), french).await;
+    let (_, after) = get(&t.app, "/api/movies?view=card", Some(&reader)).await;
+
+    let badge = |list| card_in(list, &film)["metadata"]["ageRating"].clone();
+    assert_eq!(badge(&before)["country"], json!("US"));
+    assert_eq!(
+        badge(&after),
+        json!({ "label": "12", "country": "FR", "borrowed": false })
+    );
 }

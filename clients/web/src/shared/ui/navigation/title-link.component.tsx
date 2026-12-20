@@ -1,4 +1,4 @@
-import type { TitleTarget } from '@kromatv/app';
+import type { TitleMenuProps, TitleTarget } from '@kromatv/app';
 import type { useRouter } from '@tanstack/react-router';
 import type { ViewProps } from 'react-native';
 import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
@@ -10,6 +10,11 @@ export function TitleLink({ type, id, ...host }: Readonly<TitleTarget & ViewProp
   ) : (
     <RouteLink to="/movies/$id" params={{ id }} {...host} />
   );
+}
+
+/** A tile as it is: its title's link already opens the browser's own menu. */
+export function BrowserTitleMenu({ children }: Readonly<TitleMenuProps>) {
+  return children(undefined);
 }
 
 /** Goes to a film's or a show's own page from a press. */

@@ -13,7 +13,6 @@ export const CONTROL_SIZE: Record<ControlId, number> = {
   audio: 56,
   settings: 56,
   cast: 56,
-  airplay: 56,
   pip: 56,
   fullscreen: 56,
 };
@@ -56,7 +55,6 @@ const SHED: readonly (readonly ControlId[])[] = [
   ['subtitles'],
   ['next'],
   ['volume'],
-  ['airplay'],
   ['cast'],
   ['rewind', 'forward'],
 ];

@@ -176,6 +176,7 @@
   "acq.refusal.wrongEpisode": "{unit}（検索対象は{wanted}）",
   "acq.refusal.wrongSeason": "シーズン{season}（検索対象はシーズン{wantedSeason}）",
   "acq.refusal.wrongShape": "{found}（検索対象は{wanted}）",
+  "acq.refusal.wrongTitle": "別の作品（検索対象は{wantedTitle}）",
   "acq.refusal.wrongYear": "{year}年（作品は{wantedYear}年）",
   "acq.refusedBy": "拒否：{reason}",
   "acq.releaseTable": "見つかったリリース",

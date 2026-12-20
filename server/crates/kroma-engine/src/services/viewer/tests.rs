@@ -114,6 +114,36 @@ fn an_episode_is_held_to_its_shows_rating_and_counts_as_unrated_without_it() {
 }
 
 #[test]
+fn a_films_card_is_weighed_like_the_film_and_an_episodes_card_is_kept_from_a_held_profile() {
+    let kid = held(MaturityLevel::Ten);
+    let open = held(MaturityLevel::Adult);
+
+    assert!(kid.sees_film(&MediaCard::from(film(&[("FR", "TP")]))));
+    assert!(!kid.sees_film(&MediaCard::from(film(&[("FR", "12")]))));
+    assert!(!kid.sees_film(&MediaCard::from(episode())));
+    assert!(open.sees_film(&MediaCard::from(episode())));
+}
+
+#[test]
+fn a_films_card_outside_the_grant_is_kept_from_the_account() {
+    let mut open = held(MaturityLevel::Adult);
+    open.user.libraries = LibraryScope::Only(vec!["elsewhere".into()]);
+
+    assert!(!open.sees_film(&MediaCard::from(film(&[]))));
+}
+
+#[test]
+fn only_an_account_held_to_nothing_that_reads_the_households_country_takes_the_shared_lists() {
+    let household = held(MaturityLevel::Adult);
+    let mut american = held(MaturityLevel::Adult);
+    american.ceiling.reader = "US".into();
+
+    assert!(household.takes_shared_lists());
+    assert!(!american.takes_shared_lists());
+    assert!(!held(MaturityLevel::Ten).takes_shared_lists());
+}
+
+#[test]
 fn an_account_that_runs_the_server_is_never_held_to_a_ceiling() {
     let admin = viewer(MaturityLevel::All, vec![Permission::RequestsManage]);
 

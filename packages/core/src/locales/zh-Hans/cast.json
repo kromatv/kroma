@@ -1,4 +1,5 @@
 {
+  "cast.airplayHint": "Apple TV 或支持 AirPlay 的电视",
   "cast.asleep": "已关机",
   "cast.connectedTo": "已连接到“{device}”",
   "cast.continueHere": "在此手机上继续播放",

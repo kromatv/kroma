@@ -22,6 +22,7 @@ use crate::rules::files::judge_title_files;
 use crate::search::SearchTarget;
 use crate::search::hits::CachedRelease;
 use crate::search::judge::Judge;
+use crate::search::same_title::clean_title;
 use crate::search::verdict::{units_of, verdict_for};
 
 const LAST_RUN: &str = "rss_last_at";
@@ -91,29 +92,6 @@ fn due<S: HostStorage>(state: &S, now: i64, minutes: i64) -> Result<bool> {
         .and_then(|v| v.parse().ok())
         .unwrap_or(0);
     Ok(now - last >= minutes * 60_000)
-}
-
-/// A name as releases spell it, reduced to what survives every spelling:
-/// lowercase letters and digits, accents dropped, `&` read as `and`.
-pub(crate) fn clean_title(name: &str) -> String {
-    let mut out = String::with_capacity(name.len());
-    for c in name.to_lowercase().replace('&', " and ").chars() {
-        let folded = match c {
-            'à'..='å' => 'a',
-            'ç' => 'c',
-            'è'..='ë' => 'e',
-            'ì'..='ï' => 'i',
-            'ñ' => 'n',
-            'ò'..='ö' => 'o',
-            'ù'..='ü' => 'u',
-            'ý' | 'ÿ' => 'y',
-            other => other,
-        };
-        if folded.is_ascii_alphanumeric() {
-            out.push(folded);
-        }
-    }
-    out
 }
 
 fn index_titles(titles: &[MonitoredTitle]) -> HashMap<String, Vec<&MonitoredTitle>> {

@@ -9,6 +9,7 @@ pub mod interactive;
 pub mod judge;
 pub mod manual;
 pub mod remembered;
+pub mod same_title;
 pub mod subject;
 pub mod sweep;
 pub mod targets;

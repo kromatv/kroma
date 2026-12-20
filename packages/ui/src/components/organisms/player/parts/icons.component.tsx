@@ -2,8 +2,7 @@
 // rather than the drawing, so the chrome asks for "the rewind glyph".
 
 import { Icon, type IconName } from '#ui/components/atoms/icon';
-import { activeTheme, type ColorToken, color as paint, useStyleScope } from '#ui/core';
-import { Path, Svg } from '#ui/lib/host/svg.component';
+import type { ColorToken } from '#ui/core';
 
 type P = Readonly<{ size?: number; thickness?: number; color?: ColorToken | (string & {}) }>;
 
@@ -49,25 +48,3 @@ export const IconReport = glyph('flag', 22, 1.8);
 export const IconStop = glyph('player-stop-filled', 52);
 export const IconEndsAt = glyph('clock', 15, 1.8);
 export const IconRestart = glyph('rotate-clockwise-2', 18, 1.8);
-
-const AIRPLAY_SCREEN =
-  'M7 16h-3a1 1 0 0 1 -1 -1v-10a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-3';
-const AIRPLAY_TRIANGLE = 'M12 15l5 6h-10z';
-
-/** AirPlay's mark, a screen over a triangle, drawn in Tabler's outline style. */
-export function IconAirPlay({ size = 22, thickness = 1.8, color }: P) {
-  const scope = useStyleScope();
-  const stroke = {
-    fill: 'none',
-    stroke: paint(color ?? '#FFFFFF', activeTheme(scope.theme)),
-    strokeWidth: thickness,
-    strokeLinecap: 'round',
-    strokeLinejoin: 'round',
-  } as const;
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke}>
-      <Path d={AIRPLAY_SCREEN} {...stroke} />
-      <Path d={AIRPLAY_TRIANGLE} {...stroke} />
-    </Svg>
-  );
-}

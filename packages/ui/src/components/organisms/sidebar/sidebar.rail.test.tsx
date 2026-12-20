@@ -89,6 +89,16 @@ describe('the column beside the page on a notched screen', () => {
     expect(landmark().paddingLeft).toBe('44px');
   });
 
+  it('holds its own width beside a page that sizes to what it holds', () => {
+    inRoom(<Library defaultOpen />);
+
+    expect([landmark().flexGrow, landmark().flexShrink, landmark().width]).toEqual([
+      '0',
+      '0',
+      `${ASIDE_WIDTH.md}px`,
+    ]);
+  });
+
   it('starts under the status bar and ends over the home indicator', () => {
     inRoom(<Library />, NOTCHED);
 

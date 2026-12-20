@@ -12,6 +12,7 @@ export interface GlideRect {
  *  place. A native television has it jump instead (see glide-box.component.tsx). */
 export interface GlideBoxProps {
   rect: GlideRect | null;
+  /** A transition's length on the browser targets; on native, the response of the spring. */
   durationMs: number;
   /** Only x and width travel, x on the compositor; y and height are taken as given. */
   slideX?: boolean;

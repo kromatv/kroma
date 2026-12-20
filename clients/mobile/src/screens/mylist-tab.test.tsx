@@ -6,6 +6,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { movie } from '#mobile/lib/downloads/media-item.fixture';
+import type { PhoneTitleMenuProps } from '#mobile/components/title-menu/title-menu-props';
 
 const app = vi.hoisted(() => {
   const listed: string[] = [];
@@ -13,6 +14,9 @@ const app = vi.hoisted(() => {
   return { listed, movies };
 });
 
+vi.mock('#mobile/components/title-menu/title-menu.component', () => ({
+  TitleMenu: ({ children }: Readonly<PhoneTitleMenuProps>) => children(undefined),
+}));
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),

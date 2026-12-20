@@ -6,11 +6,15 @@
 // the payload names the action each button stands for.
 
 import type { KromaClient } from '@kromatv/client';
-import type { NotificationAction, NotificationId } from '@kromatv/client/notifications';
+import type { Notification, NotificationAction } from '@kromatv/client/notifications';
+import { notificationLink } from '@kromatv/core';
 import type * as Notifications from 'expo-notifications';
 import { z } from 'zod';
+import { type AdminDestination, pathDestination } from '#mobile/lib/admin-routes';
 
-import { mobileRoute, subjectRoute } from './route';
+import { notificationPath } from './route';
+
+const NO_MODULE_PAGES: ReadonlySet<string> = new Set();
 
 export const PushAction = z.object({
   id: z.string().nonempty(),
@@ -73,37 +77,43 @@ function jsonOrNull(raw: string): unknown {
   }
 }
 
-interface ListedAction {
-  id: NotificationId;
-  action: NotificationAction;
+async function listedRow(
+  client: KromaClient,
+  id: string | undefined,
+): Promise<Notification | undefined> {
+  if (!id) {
+    return undefined;
+  }
+  try {
+    const { notifications } = await client.notifications.list();
+    return notifications.find((n) => n.id === id);
+  } catch {
+    return undefined;
+  }
 }
 
-async function listedAction(
-  client: KromaClient,
+function tappedAction(
+  row: Notification,
   data: PushData,
   tapped: string,
-): Promise<ListedAction | null> {
-  if (!data.id || !data.actions.some((a) => a.id === tapped)) {
-    return null;
+): NotificationAction | undefined {
+  if (!data.actions.some((a) => a.id === tapped)) {
+    return undefined;
   }
-  const { notifications } = await client.notifications.list();
-  const row = notifications.find((n) => n.id === data.id);
-  const action = row?.actions.find((a) => a.id === tapped);
-  return row && action ? { id: row.id, action } : null;
+  return row.actions.find((a) => a.id === tapped);
 }
 
 async function ranInBackground(
   client: KromaClient,
-  data: PushData,
-  tapped: string,
+  row: Notification,
+  action: NotificationAction | undefined,
 ): Promise<boolean> {
+  if (!action || !isOneTap(action)) {
+    return false;
+  }
   try {
-    const listed = await listedAction(client, data, tapped);
-    if (!listed || !isOneTap(listed.action)) {
-      return false;
-    }
-    await client.notifications.runAction(listed.action);
-    await client.notifications.interacted(listed.id).catch(() => undefined);
+    await client.notifications.runAction(action);
+    await client.notifications.interacted(row.id).catch(() => undefined);
     return true;
   } catch {
     return false;
@@ -111,20 +121,28 @@ async function ranInBackground(
 }
 
 /**
- * Act on a tap. Returns the route to navigate to, or `null` when the tap needs
- * no navigation: an action that ran in the background, or a link with no phone
- * screen. A button runs the action the signed-in server lists under the same
- * id on the same notification, never the one the push carries, and only when
- * it POSTs to a request review or to a route under `/api/module/`; any other
- * button opens the app instead.
+ * Act on a tap. Returns where to go, or `null` when the tap needs no
+ * navigation: an action that ran in the background, or a push that points
+ * nowhere. A tap opens what the same notification opens in the inbox, read off
+ * the row the signed-in server lists, or off the push itself when that row is
+ * not listed or points nowhere.
+ * A button runs the action the server lists under the same id on that row,
+ * never the one the push carries, and only when it POSTs to a request review or
+ * to a route under `/api/module/`; any other button opens the app instead.
  */
 export async function handleTap(
   response: Notifications.NotificationResponse,
   client: KromaClient,
-): Promise<string | null> {
+): Promise<AdminDestination | null> {
   const data = pushData(response.notification);
-  if (await ranInBackground(client, data, response.actionIdentifier)) {
+  const row = await listedRow(client, data.id);
+  if (
+    row &&
+    (await ranInBackground(client, row, tappedAction(row, data, response.actionIdentifier)))
+  ) {
     return null;
   }
-  return subjectRoute(data.subject) ?? mobileRoute(data.link);
+  const path =
+    (row && notificationPath(row)) ?? notificationLink({ subject: data.subject, link: data.link });
+  return path === undefined ? null : pathDestination(path, client.baseUrl, NO_MODULE_PAGES);
 }

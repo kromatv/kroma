@@ -2,7 +2,7 @@ import { entryBackdrop, entryTitle, type HomeEntry } from '@kromatv/core';
 import { usePageWidth } from '#app/shared/layout/page-width.hook';
 import { useAppPlatform } from '#app/shared/platform/app-platform';
 import { LandscapeRail, type LandscapeTile, landscapeWidth } from './landscape-rail.component';
-import { type RowEntry, titleTarget } from './row-entry';
+import { heldPage, type RowEntry, titleTarget } from './row-entry';
 
 const progressOf = (entry: HomeEntry): number | null =>
   entry.type === 'show' && entry.show.progress != null ? entry.show.progress / 100 : null;
@@ -20,6 +20,7 @@ function useWideTiles(entries: readonly RowEntry[]): LandscapeTile[] {
       progress: progressOf(entry),
       onPress: () => openTitle(target),
       target,
+      held: heldPage(entry),
     };
   });
 }

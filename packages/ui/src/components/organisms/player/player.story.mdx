@@ -32,7 +32,7 @@ export const story = defineStory({
         <Box flex bg="#000000" overflow="hidden">
           <Player.Root
             controller={fakeController({ playing, aspect: ASPECTS[String(format)], ...(cue ? CUE_ON : {}) })}
-            flags={tv ? TV : { ...WEB, airplay: Boolean(elsewhere) }}
+            flags={tv ? TV : { ...WEB, cast: Boolean(elsewhere) }}
             title="Blade Runner 2049"
             onClose={() => {}}
           >
@@ -140,7 +140,7 @@ The chrome is composed, not configured. A part is a direct child, and there are 
 </Scene>
 
 <Scene name="Playing elsewhere" args={{ elsewhere: true, playing: true }}>
-  A `<Player.Elsewhere>` covers the picture while it plays on another screen, such as an AirPlay one: the page draws no subtitle and no glow, and every control still works, the AirPlay one included (`flags.airplay`).
+  A `<Player.Elsewhere>` covers the picture while it plays on another screen, such as an AirPlay one: the page draws no subtitle and no glow, and every control still works, the cast one included (`flags.cast`), whose picker lists the AirPlay screen beside the televisions.
 </Scene>
 
 <Scene name="Stopped" args={{ stopped: true }}>

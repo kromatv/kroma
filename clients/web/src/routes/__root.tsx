@@ -41,7 +41,11 @@ import { NavActionsProvider } from '#web/shared/ui/navigation/nav-actions';
 import { PlayLink, PlayPress } from '#web/shared/ui/navigation/play-link.component';
 import { PAGE_GUTTER, PAGE_TOP } from '#web/shared/ui/page/page';
 import { EdgeDock } from '#web/shared/ui/page/edge-dock.component';
-import { openTitle, TitleLink } from '#web/shared/ui/navigation/title-link.component';
+import {
+  BrowserTitleMenu,
+  openTitle,
+  TitleLink,
+} from '#web/shared/ui/navigation/title-link.component';
 
 // Dev-only: lazy so the devtools bundle never ships in the packaged SPA.
 const ReactQueryDevtools = import.meta.env.DEV
@@ -125,6 +129,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
       MyList: MyListMark,
       PageInFront: TabInFront,
       EdgeDock,
+      TitleMenu: BrowserTitleMenu,
     }),
     [runtime.client, router],
   );

@@ -176,6 +176,7 @@
   "acq.refusal.wrongEpisode": "是 {unit}，而不是 {wanted}",
   "acq.refusal.wrongSeason": "第 {season} 季，而不是第 {wantedSeason} 季",
   "acq.refusal.wrongShape": "找到的是{found}，而搜索需要的是{wanted}",
+  "acq.refusal.wrongTitle": "是另一部作品，而不是 {wantedTitle}",
   "acq.refusal.wrongYear": "年份为 {year}，而作品是 {wantedYear} 年的",
   "acq.refusedBy": "已拒绝：{reason}",
   "acq.releaseTable": "找到的资源",

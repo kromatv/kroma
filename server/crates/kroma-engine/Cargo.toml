@@ -44,6 +44,11 @@ kroma-perf = { workspace = true }
 # crates into those ports and injects them. kroma-engine names ZERO module crates.
 
 axum = { workspace = true }
+bytes = { workspace = true }
+# A held listing's gzip and brotli forms, made once instead of on every
+# response. Both are already in the tree under tower-http's compression.
+flate2 = "1"
+brotli = "9"
 tokio = { workspace = true }
 # Provider artwork over connections kept open between images. Already in the
 # binary for the module registry; http2 adds hyper's client half of h2.

@@ -10,12 +10,12 @@ import {
   Text,
   useStyles,
 } from '@kromatv/ui/kit';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable } from 'react-native';
 import { FadeImage } from '#mobile/components/fade-image.component';
 import { useT } from '#mobile/lib/i18n';
-import { mobileRoute, subjectRoute, useRefreshNotifications } from '#mobile/lib/notifications';
+import { usePathFollower } from '#mobile/lib/modules/router-stand-in';
+import { notificationPath, useRefreshNotifications } from '#mobile/lib/notifications';
 import { useClient } from '#mobile/lib/session';
 import { radius, spacing, type } from '#mobile/lib/theme';
 
@@ -33,11 +33,11 @@ export function NotificationRow({
   const s = useStyles(sDefinition);
   const t = useT();
   const client = useClient();
-  const router = useRouter();
+  const follow = usePathFollower();
   const refresh = useRefreshNotifications();
   const [busy, setBusy] = useState(false);
   const poster = client.media.artwork.resolve(row.imageUrl, 128);
-  const route = destinationOf(row);
+  const path = notificationPath(row);
   const glyph = eventGlyph(row.event);
   const unread = !row.read;
 
@@ -58,8 +58,8 @@ export function NotificationRow({
     if (unread) {
       void perform(() => client.notifications.markRead([row.id]));
     }
-    if (route) {
-      router.push(route);
+    if (path) {
+      follow(path);
     }
   }
 
@@ -150,27 +150,6 @@ export function NotificationRow({
       </IconButton>
     </Box>
   );
-}
-
-function destinationOf(row: Notification): string | null {
-  const about = subjectRoute(row.subject);
-  if (about) {
-    return about;
-  }
-  const own = mobileRoute(row.link);
-  if (own) {
-    return own;
-  }
-  for (const action of row.actions) {
-    if (action.kind !== 'link') {
-      continue;
-    }
-    const target = mobileRoute(action.href);
-    if (target) {
-      return target;
-    }
-  }
-  return null;
 }
 
 // The palette's `danger` is a signal red meant for fills; as a 20pt outline on

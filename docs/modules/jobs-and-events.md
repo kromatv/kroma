@@ -86,6 +86,7 @@ fires. These are the topics worth taking:
 | `viewing.credits` | a viewing | it reached the title's credits |
 | `viewing.ended` | a viewing | it stopped past the credits or the played threshold |
 | `viewing.stopped` | a viewing | it stopped short of them, or its player went silent |
+| `presence.browsing` | none | someone asked for a screen of the catalog, at most once a minute |
 
 A viewing is one player playing one title: `sessionId`, `userId` (the
 account playing it, from a server at 0.1.40), `device` (its `id` in the
@@ -95,6 +96,11 @@ gave), `itemId`, `kind` (`movie`, `episode` or `video`), `positionMs`,
 [TV pairing](../tv-pairing.md#the-house-the-server-sits-in) places a
 television. Only modules hear the `viewing.*` topics; no client does. A brief pause tells
 nothing, so a module that dims the lights does not flicker with every one.
+
+`presence.browsing` says someone is looking through KROMA: a home, a
+library, a search, a title or its artwork was asked for. It comes again each
+minute for as long as screens keep being asked for, so a module that saw none
+for a few minutes can take it that nobody is there. Only modules hear it.
 
 The full set is `ServerEvent` in
 [`server_event.rs`](../../server/crates/kroma-engine/src/infra/events/server_event.rs).
@@ -129,7 +135,8 @@ they cannot collide with another module's. A page takes them with
 
 The core answers `403` to a topic it sends itself, because clients act on
 those as its word: `hello`, and every topic under `cast.`, `playback.`,
-`screen.`, `notification.`, `viewing.`, `module.`, `job.` and `settings.`.
+`screen.`, `notification.`, `viewing.`, `presence.`, `module.`, `job.` and
+`settings.`.
 `request.updated` and `report.updated` stay open to a module that runs
 requests.
 

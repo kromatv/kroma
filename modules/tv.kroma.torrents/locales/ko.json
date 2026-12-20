@@ -234,8 +234,8 @@
   "common.save": "저장",
   "common.saved": "저장됨",
   "common.saving": "저장 중…",
-  "settings.downKbpsWhileWatching": "재생 중 다운로드 제한(KiB/s)",
-  "settings.downKbpsWhileWatchingHelp": "누군가 시청하는 동안 다운로드 속도를 이 값으로 낮춰 재생이 끊기지 않게 합니다. 0이면 평소 속도를 유지합니다.",
+  "settings.downKbpsWhileWatching": "시청·탐색 중 다운로드 제한(KiB/s)",
+  "settings.downKbpsWhileWatchingHelp": "누군가 시청하거나 KROMA를 둘러보는 동안 다운로드 속도를 이 값으로 낮춰 재생과 화면이 느려지지 않게 합니다. 0이면 평소 속도를 유지합니다.",
   "settings.utp": "uTP로도 연결",
   "settings.utpHelp": "VPN이 없으면 엔진은 많은 BitTorrent 클라이언트가 선호하는 uTP로도 피어에 연결하며, 이 서버에서 직접 연결합니다. 따라서 이 연결은 더 이상 네트워크에 표시되지 않습니다. 수신 포트를 UDP로도 포워딩하세요. VPN을 사용할 때는 uTP가 꺼진 상태로 유지됩니다."
 }

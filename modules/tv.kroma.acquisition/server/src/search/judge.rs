@@ -7,6 +7,7 @@ use crate::dtos::{FormatScoreView, RefusalView, ScoredReleaseView};
 use crate::points::indexer::{IndexerRef, Release};
 use crate::release_flags::{ReleaseFlag, flags_of};
 use crate::rules::files::{JudgedFile, title_runtime};
+use crate::search::same_title::same_title;
 use crate::search::targets::SearchTarget;
 
 /// What every release of one search is judged under.
@@ -60,7 +61,8 @@ impl<'a> Judge<'a> {
             runtime_minutes: self.runtime_minutes,
             original: self.original,
         };
-        let outcome = judge(&parsed, &facts, &candidate, &query, &self.rules);
+        let outcome = same_title(release, &parsed, &st.query)
+            .and_then(|()| judge(&parsed, &facts, &candidate, &query, &self.rules));
         let view = view_of(release, indexer, st, &facts, flags, &outcome);
         (view, outcome.ok())
     }
@@ -227,6 +229,26 @@ mod tests {
         let refusal = view.refusal.expect("a refusal");
         assert_eq!(refusal.rule, "quality");
         assert_eq!(refusal.params["quality"], "cam");
+    }
+
+    #[test]
+    fn a_release_of_another_title_is_refused_before_the_profile_reads_it() {
+        let rules = TestRules::new();
+        let other = crate::search::test_support::release(
+            "The.Show.Must.Go.On.S01E01.1080p.WEB-DL.x265",
+            Some(9),
+        );
+
+        let (view, judged) = rules.judge().release(
+            &other,
+            &crate::search::test_support::indexer(0),
+            &crate::search::test_support::episode_target(),
+        );
+
+        assert!(judged.is_none());
+        let refusal = view.refusal.expect("a refusal");
+        assert_eq!(refusal.rule, "wrong-title");
+        assert_eq!(refusal.params["wantedTitle"], "Show");
     }
 
     #[test]

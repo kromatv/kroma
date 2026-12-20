@@ -37,18 +37,24 @@ no server-side discovery or control.
 The sender stays the player. AVPlayer or Safari hands the URL to the TV, the TV fetches it,
 and the sender keeps the clock, the heartbeat and the progress reports.
 
-- **iPhone app.** expo-video's `VideoAirPlayButton` in the landscape controls and the
-  portrait header, with `allowsExternalPlayback`. While `isExternalPlaybackActive` is on,
+- **One cast button.** AirPlay is not a button of its own: it is one row of the cast
+  menu, beside the KROMA televisions and the Google Cast devices, in the portrait header
+  and the landscape controls alike.
+- **iPhone app.** The AirPlay row of the player's device list is expo-video's
+  `VideoAirPlayButton`, drawn clear over the whole row, since only the system's picker
+  lists AirPlay screens; the list closes once that picker does. `allowsExternalPlayback`
+  is on, and the cast button lights up while `isExternalPlaybackActive` is. While it is on,
   the phone shows the title's backdrop and where the picture went (`AirPlayStage` in
   `@kromatv/app`), and every control still drives the film. AVPlayer keeps the app alive
   with the phone locked, so the heartbeat and the resume point go on.
-- **Safari.** An AirPlay control beside the cast control, offered only while
+- **Safari.** An AirPlay row in the screen picker, offered only while
   `webkitplaybacktargetavailabilitychanged` reports a target and the engine plays a source
   AirPlay can carry: a direct file or Safari's own HLS, never Media Source Extensions. The
-  picker opens inside the press, because Safari opens it only from the viewer's gesture.
+  picker opens inside the press, because Safari opens it only from the viewer's gesture,
+  and when AirPlay is the only screen in reach the cast button opens it at once.
 - **The kit.** `Player.Elsewhere` covers the stage while the picture plays on another
-  screen, and the page draws no subtitle and no glow under it. `flags.airplay` adds the
-  control.
+  screen, and the page draws no subtitle and no glow under it. `flags.cast` stays the one
+  control, and the icon set draws the AirPlay mark (`<Icon name="airplay" />`).
 - **Subtitles.** From the iPhone, the chosen subtitle reaches the TV through the stream's
   WebVTT rendition, the road picture in picture already takes. From Safari, not yet: a
   source change remounts the video element, and the new element is not on AirPlay until the

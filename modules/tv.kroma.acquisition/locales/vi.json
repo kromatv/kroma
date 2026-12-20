@@ -176,6 +176,7 @@
   "acq.refusal.wrongEpisode": "{unit}, không phải {wanted}",
   "acq.refusal.wrongSeason": "phần {season}, không phải {wantedSeason}",
   "acq.refusal.wrongShape": "{found} trong khi cần tìm {wanted}",
+  "acq.refusal.wrongTitle": "tựa khác, không phải {wantedTitle}",
   "acq.refusal.wrongYear": "năm {year}, phim ra năm {wantedYear}",
   "acq.refusedBy": "Bị từ chối: {reason}",
   "acq.releaseTable": "Bản phát hành tìm được",

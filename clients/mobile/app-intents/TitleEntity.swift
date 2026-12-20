@@ -10,18 +10,21 @@ struct TitleEntity: AppEntity {
   @Property(title: "Name") var name: String
   var details: String?
   var otherNames: [String]
+  var poster: String?
 
   var displayRepresentation: DisplayRepresentation {
+    let image = SpotlightPosters.data(named: poster).map { DisplayRepresentation.Image(data: $0) }
     guard let details else {
-      return DisplayRepresentation(title: "\(name)")
+      return DisplayRepresentation(title: "\(name)", image: image)
     }
-    return DisplayRepresentation(title: "\(name)", subtitle: "\(details)")
+    return DisplayRepresentation(title: "\(name)", subtitle: "\(details)", image: image)
   }
 
   init(record: AppIntentEntityRecord) {
     id = record.id
     details = record.subtitle
     otherNames = record.synonyms
+    poster = record.metadata[TitleCatalog.posterKey]
     name = record.title
   }
 
@@ -56,4 +59,6 @@ struct TitleQuery: EntityStringQuery {
 
 enum TitleCatalog {
   static let kind = "title"
+  static let posterKey = "poster"
+  static let summaryKey = "summary"
 }

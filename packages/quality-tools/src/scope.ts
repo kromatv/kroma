@@ -28,3 +28,38 @@ export function parseGateScope(argv: string[]): GateScope {
   });
   return { base: values.base ?? 'origin/main', lcov: values.lcov ?? [] };
 }
+
+export interface MutationScope {
+  paths: string[];
+  changed: boolean;
+  base: string;
+  extra: string[];
+}
+
+function changedScope(rest: readonly string[]): MutationScope {
+  const [flag, ref, ...after] = rest;
+  if (flag === '--base' && ref !== undefined) {
+    return { paths: [], changed: true, base: ref, extra: after };
+  }
+  return { paths: [], changed: true, base: 'origin/main', extra: [...rest] };
+}
+
+/**
+ * What a mutation run covers: the paths before the first option, or with
+ * `--changed [--base <ref>]` the lines the branch changed against that ref,
+ * `origin/main` without one. Every later argument goes to mutator as it is.
+ */
+export function parseMutationScope(argv: readonly string[]): MutationScope {
+  const [first, ...rest] = argv;
+  if (first === '--changed') {
+    return changedScope(rest);
+  }
+  const options = argv.findIndex((arg) => arg.startsWith('-'));
+  const end = options === -1 ? argv.length : options;
+  if (end === 0) {
+    throw new Error(
+      'usage: bun run quality:mutate <path ...> | --changed [--base <ref>] [mutator options]',
+    );
+  }
+  return { paths: argv.slice(0, end), changed: false, base: 'origin/main', extra: argv.slice(end) };
+}

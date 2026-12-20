@@ -122,16 +122,16 @@ function tablerIconNames(uiDir: string): string[] {
 }
 
 /**
- * The kit derives `IconName` from `keyof typeof Tabler`. A module never
- * installs the icon set (the host draws the icons), so the emitted
- * declarations get the names spelled out instead, and the two files that
- * reached the package stop reaching it.
+ * The kit derives `IconName` from `keyof typeof Tabler` and its own marks. A
+ * module never installs the icon set (the host draws the icons), so the
+ * emitted declarations get Tabler's names spelled out instead, and the two
+ * files that reached the package stop reaching it.
  */
 function inlineIconNames(uiDir: string, typesDir: string): void {
   const glyphs = join(typesDir, 'src', 'lib', 'icons', 'glyphs.d.ts');
   const source = join(typesDir, 'src', 'lib', 'icons', 'glyph-source.d.ts');
   const importLine = "import type * as Tabler from '@tabler/icons-react-native';\n";
-  const derived = `type IconExport = Extract<keyof typeof Tabler, \`Icon\${string}\`>;`;
+  const derived = 'type IconExport = IconExportOf<typeof Tabler, typeof KIT_GLYPHS>;';
   const text = readFileSync(glyphs, 'utf8');
   if (!text.includes(importLine) || !text.includes(derived)) {
     throw new Error(`${glyphs}: the icon-name derivation moved; update inlineIconNames`);
@@ -141,7 +141,9 @@ function inlineIconNames(uiDir: string, typesDir: string): void {
     .join(' | ');
   writeFileSync(
     glyphs,
-    text.replace(importLine, '').replace(derived, `type IconExport = ${union};`),
+    text
+      .replace(importLine, '')
+      .replace(derived, `type IconExport = ${union} | keyof typeof KIT_GLYPHS;`),
   );
   writeFileSync(
     source,

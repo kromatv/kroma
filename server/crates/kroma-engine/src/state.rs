@@ -69,6 +69,7 @@ pub struct AppState {
     pub handoff: Handoff,
     pub playback: Registry,
     pub viewings: Viewings,
+    pub presence: crate::services::presence::Presence,
     pub last_seen: crate::services::last_seen::LastSeen,
     pub progress: Arc<ProgressWriter>,
     pub cast: crate::services::cast::Registry,
@@ -144,7 +145,6 @@ impl AppState {
         apply_media_settings(&settings);
         let jobs = job_manager(module_jobs, &db, &settings);
         recover_interrupted_work(&db);
-        let metrics = Metrics::new(db.clone());
         let network = Arc::new(crate::services::network::Network::new(
             db.clone(),
             settings.clone(),
@@ -164,6 +164,7 @@ impl AppState {
             storyboard: Storyboard::new(&config.data_dir),
             downloads: crate::services::offline::Downloads::new(&config.data_dir, &settings),
             viewings: Viewings::new(events.clone()),
+            presence: crate::services::presence::Presence::new(events.clone()),
             config,
             ffprobe_available,
             progress: Arc::new(ProgressWriter::new(db.clone())),
@@ -171,6 +172,7 @@ impl AppState {
             people: Watched::new(&db, crate::db::Credits::TABLES),
             listings: Listings::new(&db),
             account_cache: AccountCache::new(&db),
+            metrics: Metrics::new(db.clone()),
             db,
             settings,
             metadata_cache: Arc::new(metadata::Cache::new()),
@@ -186,7 +188,6 @@ impl AppState {
             last_seen: Default::default(),
             cast: crate::services::cast::Registry::new(),
             sockets: Default::default(),
-            metrics,
             embedder,
             network,
             vectors: Arc::new(VectorCache::new()),

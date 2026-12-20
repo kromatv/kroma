@@ -9,7 +9,7 @@
 // iOS blur needs a uniform native corner mask. Extending the docked edges
 // beyond a rectangular clip leaves only the exposed corners rounded.
 
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, useStyles, WindowZoom } from '@kromatv/ui/kit';
 import { BlurView } from 'expo-blur';
 import type { ReactNode } from 'react';
 import {
@@ -61,52 +61,57 @@ export function PlayerPanel({
       onRequestClose={onRequestClose ?? onClose}
       supportedOrientations={['portrait', 'landscape', 'landscape-left', 'landscape-right']}
     >
-      {/* A panel can hold a field (the code a television the server could not
-          place is printing), and this window is the player's own: nothing
-          outside it moves for the keyboard. iOS is padded here; Android resizes
-          the window itself (`adjustResize` in the manifest). */}
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={landscape ? s.overlayRow : s.overlayColumn}
-      >
-        <Pressable style={s.backdrop} onPress={onClose} />
-        <Box
-          style={[
-            corners,
-            landscape
-              ? [
-                  s.sidePanel,
-                  {
-                    width: Math.min(400, width * 0.46),
-                    paddingTop: insets.top + spacing.sm,
-                    paddingBottom: Math.max(insets.bottom, spacing.md),
-                    paddingRight: Math.max(insets.right, spacing.md),
-                  },
-                ]
-              : [s.bottomPanel, { minHeight, paddingBottom: Math.max(insets.bottom, spacing.md) }],
-          ]}
+      <WindowZoom>
+        {/* A panel can hold a field (the code a television the server could not
+            place is printing), and this window is the player's own: nothing
+            outside it moves for the keyboard. iOS is padded here; Android resizes
+            the window itself (`adjustResize` in the manifest). */}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={landscape ? s.overlayRow : s.overlayColumn}
         >
-          <Box pointerEvents="none" style={[StyleSheet.absoluteFill, s.blurBounds]}>
-            <Box
-              collapsable={false}
-              style={[s.blurClip, landscape ? s.extendRight : s.extendBottom]}
-            >
-              <BlurView
-                tint="dark"
-                intensity={Platform.OS === 'ios' ? 60 : 0}
-                style={[
-                  StyleSheet.absoluteFill,
-                  s.roundedBlur,
-                  Platform.OS !== 'ios' && s.androidPanelBg,
-                ]}
-              />
+          <Pressable style={s.backdrop} onPress={onClose} />
+          <Box
+            style={[
+              corners,
+              landscape
+                ? [
+                    s.sidePanel,
+                    {
+                      width: Math.min(400, width * 0.46),
+                      paddingTop: insets.top + spacing.sm,
+                      paddingBottom: Math.max(insets.bottom, spacing.md),
+                      paddingRight: Math.max(insets.right, spacing.md),
+                    },
+                  ]
+                : [
+                    s.bottomPanel,
+                    { minHeight, paddingBottom: Math.max(insets.bottom, spacing.md) },
+                  ],
+            ]}
+          >
+            <Box pointerEvents="none" style={[StyleSheet.absoluteFill, s.blurBounds]}>
+              <Box
+                collapsable={false}
+                style={[s.blurClip, landscape ? s.extendRight : s.extendBottom]}
+              >
+                <BlurView
+                  tint="dark"
+                  intensity={Platform.OS === 'ios' ? 60 : 0}
+                  style={[
+                    StyleSheet.absoluteFill,
+                    s.roundedBlur,
+                    Platform.OS !== 'ios' && s.androidPanelBg,
+                  ]}
+                />
+              </Box>
             </Box>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
+              {children}
+            </ScrollView>
           </Box>
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
-            {children}
-          </ScrollView>
-        </Box>
-      </KeyboardAvoidingView>
+        </KeyboardAvoidingView>
+      </WindowZoom>
     </Modal>
   );
 }

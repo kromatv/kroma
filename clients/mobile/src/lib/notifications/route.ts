@@ -1,68 +1,20 @@
-// Where a notification's link goes on a phone.
-//
-// Kept apart from the hooks so it is what it looks like: a pure string mapping,
-// testable without an Expo runtime (`lib/session` pulls in native modules the
-// moment it is imported).
+import { tmdbKindOf } from '@kromatv/client/discovery';
+import { type Notification, RequestEventData } from '@kromatv/client/notifications';
+import { notificationLink } from '@kromatv/core';
 
-import type { NotificationSubject } from '@kromatv/client/notifications';
+const REQUESTS_HUB = '/requests';
 
 /**
- * The screen for a notification's subject, or `null` when this app has none:
- * the admin queues, a request and a report are web-only, so those rows fall
- * back to {@link mobileRoute} and usually stay a message.
+ * The address of the web app a notification opens on a phone: the one
+ * {@link notificationLink} names, except a request whose title is not in the
+ * library yet, which opens that title's discovery page, as the phone has no
+ * requests page. `undefined` when the notification points nowhere.
  */
-export function subjectRoute(subject: NotificationSubject | undefined): string | null {
-  if (!subject?.id) {
-    return null;
+export function notificationPath(row: Notification): string | undefined {
+  const link = notificationLink(row);
+  if (link !== REQUESTS_HUB) {
+    return link;
   }
-  switch (subject.kind) {
-    case 'movie':
-    case 'episode':
-      return `/item/${subject.id}`;
-    case 'show':
-      return `/show/${subject.id}`;
-    default:
-      return null;
-  }
-}
-
-/**
- * Translates a server link (written for the web app's routes) into this app's
- * route, or `null` when the phone has no matching screen; e.g. `/watch/:id`
- * on the web maps to `/player/:id` here.
- */
-export function mobileRoute(link: string | undefined | null): string | null {
-  if (!link) {
-    return null;
-  }
-  const [path] = link.split('?');
-  if (!path?.startsWith('/')) {
-    return null;
-  }
-  const [, head, id] = path.split('/');
-  switch (head) {
-    case '':
-      return '/';
-    case 'movies':
-      return id ? `/item/${id}` : '/';
-    case 'shows':
-      return id ? `/show/${id}` : '/';
-    // An older self-hosted server still sends these links.
-    case 'films':
-    case 'series':
-      return '/';
-    case 'movie':
-    case 'item':
-      return id ? `/item/${id}` : null;
-    case 'show':
-      return id ? `/show/${id}` : null;
-    case 'watch':
-      return id ? `/player/${id}` : null;
-    case 'downloads':
-      return '/downloads';
-    // `/admin/*` and `/requests` have no screen on the phone yet: the row stays
-    // a message rather than a dead end.
-    default:
-      return null;
-  }
+  const request = RequestEventData.safeParse(row.data).data;
+  return request ? `/discover/${tmdbKindOf(request.kind)}/${request.tmdbId}` : link;
 }

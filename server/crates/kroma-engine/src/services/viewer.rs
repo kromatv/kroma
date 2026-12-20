@@ -6,8 +6,8 @@ use std::collections::{HashMap, HashSet};
 
 use crate::db::TitleAccess;
 use crate::domain::{
-    Ceiling, CountryRatings, Kind, LibraryScope, MediaItem, Metadata, SectionItem, Show, TitleRule,
-    User, Weighed,
+    Ceiling, CountryRatings, Kind, LibraryScope, MediaCard, MediaItem, Metadata, SectionItem, Show,
+    TitleRule, User, Weighed,
 };
 use crate::services::account_cache::Profile;
 use crate::services::settings;
@@ -111,6 +111,16 @@ impl Viewer {
         }
     }
 
+    /// A film's card by its own metadata. An episode is held to its show's
+    /// rating, which its card does not carry, so an episode's card is kept
+    /// from any account a ceiling or a block holds.
+    pub fn sees_film(&self, card: &MediaCard) -> bool {
+        let judged = card.kind != Kind::Episode || !self.is_held();
+        judged
+            && self.sees_library(&card.library)
+            && self.admits_metadata(&card.id, card.metadata.as_ref())
+    }
+
     /// A home or search entry, which is always a film or a show.
     pub fn sees_entry(&self, entry: &SectionItem) -> bool {
         match entry {
@@ -133,6 +143,13 @@ impl Viewer {
     /// stored was picked for the household's own country.
     pub fn reads_elsewhere(&self) -> bool {
         self.ceiling.reader != self.ceiling.server
+    }
+
+    /// Nothing is kept from this account and it reads its badges in the
+    /// household's ratings country, so a list held for every viewer is handed
+    /// to it as it is.
+    pub fn takes_shared_lists(&self) -> bool {
+        self.keeps_nothing() && !self.reads_elsewhere()
     }
 
     /// Point a title's badge at this account's ratings country (ACCT-105).

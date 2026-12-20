@@ -1,18 +1,25 @@
 import { breakpoint } from '@kromatv/ui/tokens';
+import * as Device from 'expo-device';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { useEffect } from 'react';
 import { Dimensions, Platform, type ScaledSize, useWindowDimensions } from 'react-native';
-import { isTablet } from '#mobile/lib/layout';
 
 type StackOrientation = 'default' | 'portrait' | 'landscape';
 
 type WindowSize = Pick<ScaledSize, 'width' | 'height'>;
 
-/** Whether a window this size turns freely, as on a tablet: a tablet's always
- *  does, and a phone's once its shorter side reaches the regular width, as on a
+const FREE_WINDOWS: ReadonlySet<Device.DeviceType | null> = new Set([
+  Device.DeviceType.TABLET,
+  Device.DeviceType.DESKTOP,
+]);
+
+/** Whether a window this size turns freely: a tablet's and a Mac's always do,
+ *  and a phone's once its shorter side reaches the regular width, as on a
  *  foldable's inner screen. */
 export function turnsFreely(window: WindowSize): boolean {
-  return isTablet || Math.min(window.width, window.height) >= breakpoint.md;
+  return (
+    FREE_WINDOWS.has(Device.deviceType) || Math.min(window.width, window.height) >= breakpoint.md
+  );
 }
 
 /** `turnsFreely` of the live window, so it changes as a foldable opens and
