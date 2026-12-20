@@ -33,8 +33,38 @@ pub struct Aim<'a> {
     pub tmdb_id: u64,
     pub files: &'a [JudgedFile],
     pub blocked: &'a [Blocked],
-    pub accept: &'a dyn Fn(Verdict, &ScoredReleaseView) -> bool,
+    pub accept: Accept<'a>,
     pub held: &'a [String],
+}
+
+/// What a sweep grabs: a verdict it wants, of a release that covers no row a
+/// download already answers for.
+#[derive(Clone, Copy)]
+pub struct Accept<'a> {
+    verdict: fn(Verdict) -> bool,
+    wanted: &'a [WantedRow],
+    covered: &'a HashSet<String>,
+}
+
+impl<'a> Accept<'a> {
+    pub fn unless_covered(
+        verdict: fn(Verdict) -> bool,
+        wanted: &'a [WantedRow],
+        covered: &'a HashSet<String>,
+    ) -> Self {
+        Self {
+            verdict,
+            wanted,
+            covered,
+        }
+    }
+
+    fn takes(&self, verdict: Verdict, view: &ScoredReleaseView) -> bool {
+        (self.verdict)(verdict)
+            && !super::wanted_ids_for(self.wanted, view)
+                .iter()
+                .any(|id| self.covered.contains(id))
+    }
 }
 
 pub(crate) fn in_flight(wanted: &[WantedRow]) -> HashSet<String> {
@@ -43,17 +73,6 @@ pub(crate) fn in_flight(wanted: &[WantedRow]) -> HashSet<String> {
         .filter(|w| w.status == "grabbed")
         .map(|w| w.id.clone())
         .collect()
-}
-
-pub(crate) fn overlaps(
-    wanted: &[WantedRow],
-    covered: &HashSet<String>,
-    view: &ScoredReleaseView,
-) -> bool {
-    !covered.is_empty()
-        && super::wanted_ids_for(wanted, view)
-            .iter()
-            .any(|id| covered.contains(id))
 }
 
 pub fn best_release<S: HostStorage>(
@@ -107,7 +126,7 @@ fn consider(
         aim.files,
         aim.judge.profile(),
     );
-    if !(aim.accept)(verdict, &view) {
+    if !aim.accept.takes(verdict, &view) {
         return;
     }
     let magnet_or_url = release
@@ -187,13 +206,14 @@ mod tests {
             let rules = TestRules::new();
             let judge = rules.judge();
             let target = dune();
+            let covered = HashSet::new();
             let aim = Aim {
                 target: &target,
                 judge: &judge,
                 tmdb_id: 438631,
                 files: &[],
                 blocked: &blocked,
-                accept: &|verdict, _| fills(verdict),
+                accept: Accept::unless_covered(fills, &[], &covered),
                 held: &held,
             };
             let mut errors = Vec::new();

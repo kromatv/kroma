@@ -15,7 +15,7 @@ use kroma_scene::ParsedRelease;
 
 mod picks;
 
-use picks::{Picks, grab_picks, keep_best};
+use picks::{Pick, Picks, grab_picks, keep_best};
 use crate::points::indexer::{IndexerRef, Query, Release};
 use crate::rules::RuleBook;
 use crate::rules::files::judge_title_files;
@@ -78,12 +78,12 @@ pub fn rss_pass<S: HostStorage>(state: &S, log: &dyn Fn(String)) -> Result<RssSu
             if held.contains(&release.protocol) {
                 continue;
             }
-            if let Some((pick, rows)) = judge_for(state, &book, title, &release, indexer)? {
-                keep_best(&mut picks, title, pick, rows);
+            if let Some((candidate, rows)) = judge_for(state, &book, title, &release, indexer)? {
+                keep_best(&mut picks, title, Pick { candidate, rows });
             }
         }
     }
-    summary.grabbed = grab_picks(state, &titles, picks, log)?;
+    summary.grabbed = grab_picks(state, picks, log);
     Ok(summary)
 }
 

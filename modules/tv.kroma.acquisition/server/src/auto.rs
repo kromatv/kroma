@@ -20,7 +20,7 @@ use crate::rules::blocklist::Blocked;
 use crate::rules::files::judge_title_files;
 use crate::rules::RuleBook;
 use crate::search::backoff::base_delay_ms;
-use crate::search::best::{best_release, in_flight, overlaps, Aim};
+use crate::search::best::{best_release, in_flight, Accept, Aim};
 use crate::search::judge::Judge;
 use crate::search::{targets_for_wanted, wanted_ids_by, wanted_ids_for, SearchTarget};
 
@@ -235,7 +235,7 @@ pub(crate) fn search_title<S: HostStorage>(
             tmdb_id,
             files: &files,
             blocked: &blocked,
-            accept: &|verdict, view| fills(verdict) && !overlaps(&wanted, &covered, view),
+            accept: Accept::unless_covered(fills, &wanted, &covered),
             held: pass.held,
         };
         let outcome = best_release(state, pass.indexers, &aim, &mut summary.errors);
