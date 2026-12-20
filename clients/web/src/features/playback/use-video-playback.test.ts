@@ -105,11 +105,17 @@ describe('useVideoPlayback transport', () => {
 describe('useVideoPlayback seeking (direct play)', () => {
   it('seekTo sets an absolute currentTime clamped to [0, dur-1]', () => {
     const { result, v } = render();
-    act(() => result.current.seekTo(50));
+    act(() => {
+      result.current.seekTo(50);
+    });
     expect(v.currentTime).toBe(50);
-    act(() => result.current.seekTo(10_000)); // clamps to dur-1
+    act(() => {
+      result.current.seekTo(10_000);
+    }); // clamps to dur-1
     expect(v.currentTime).toBe(99);
-    act(() => result.current.seekTo(-5)); // floors at 0
+    act(() => {
+      result.current.seekTo(-5);
+    }); // floors at 0
     expect(v.currentTime).toBe(0);
   });
 
