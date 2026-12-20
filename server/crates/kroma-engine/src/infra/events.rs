@@ -3,7 +3,7 @@
 //! Fans server events out to every WebSocket client (`GET /api/events`); a no-op with no subscribers.
 
 use std::future::Future;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 use std::sync::Arc;
 
 use serde::Serialize;
@@ -103,6 +103,7 @@ impl Envelope {
 pub struct Bus {
     tx: broadcast::Sender<Envelope>,
     catalog: Arc<AtomicU64>,
+    catalog_at_ms: Arc<AtomicI64>,
 }
 
 impl Bus {
@@ -112,15 +113,19 @@ impl Bus {
         Self {
             tx,
             catalog: Arc::default(),
+            catalog_at_ms: Arc::new(AtomicI64::new(i64::MIN)),
         }
     }
 
     /// Fan an event out to the subscribers its [`ServerEvent::audience`] admits.
     /// No-op when there are none, except that a catalogue change is always
-    /// counted in [`Self::catalog_version`].
+    /// counted in [`Self::catalog_version`] and timed in
+    /// [`Self::catalog_changed_at_ms`].
     pub fn publish(&self, event: ServerEvent) {
         if event.changes_catalog() {
             self.catalog.fetch_add(1, Ordering::Release);
+            self.catalog_at_ms
+                .store(kroma_primitives::now_ms(), Ordering::Release);
         }
         self.send(event.audience(), &event);
     }
@@ -130,6 +135,12 @@ impl Bus {
     /// none was published in between.
     pub fn catalog_version(&self) -> u64 {
         self.catalog.load(Ordering::Acquire)
+    }
+
+    /// When the last catalogue change was published, in ms since the epoch, or
+    /// `i64::MIN` before the first.
+    pub fn catalog_changed_at_ms(&self) -> i64 {
+        self.catalog_at_ms.load(Ordering::Acquire)
     }
 
     /// Fan an event out to one user's sockets only. Used for notifications, whose

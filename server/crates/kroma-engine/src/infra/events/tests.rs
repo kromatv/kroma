@@ -157,6 +157,25 @@ fn a_catalogue_change_is_counted_with_nobody_listening() {
 }
 
 #[test]
+fn a_catalogue_change_is_timed_when_it_is_published() {
+    let bus = Bus::new();
+    let before = kroma_primitives::now_ms();
+
+    bus.publish(ServerEvent::LibraryUpdated);
+
+    assert!(bus.catalog_changed_at_ms() >= before);
+}
+
+#[test]
+fn playback_activity_leaves_the_last_catalogue_change_where_it_was() {
+    let bus = Bus::new();
+
+    bus.publish(ServerEvent::PlaybackUpdated { count: 1 });
+
+    assert_eq!(bus.catalog_changed_at_ms(), i64::MIN);
+}
+
+#[test]
 fn playback_activity_is_not_a_catalogue_change() {
     let bus = Bus::new();
     let before = bus.catalog_version();
