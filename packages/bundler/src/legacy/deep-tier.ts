@@ -29,6 +29,7 @@ import polyfillCorejs3 from 'babel-plugin-polyfill-corejs3';
 import { build } from 'esbuild';
 import postcss, { parse as parseCss } from 'postcss';
 import customProperties from 'postcss-custom-properties';
+import { walkTree } from './ast-walk.ts';
 
 const THEME_ATTR = /\[data-theme\s*=\s*["']?([\w-]+)["']?\]/g;
 const COLOR_SCHEME = /prefers-color-scheme\s*:\s*([\w-]+)/;
@@ -122,27 +123,6 @@ export async function lowerJs(
   }
 }
 
-function walk(node: unknown, visit: (type: string, kind: unknown) => void): void {
-  if (node === null || typeof node !== 'object') {
-    return;
-  }
-  if (Array.isArray(node)) {
-    for (const child of node) {
-      walk(child, visit);
-    }
-    return;
-  }
-  const type: unknown = Reflect.get(node, 'type');
-  if (typeof type === 'string') {
-    visit(type, Reflect.get(node, 'kind'));
-  }
-  for (const [key, value] of Object.entries(node)) {
-    if (key !== 'type') {
-      walk(value, visit);
-    }
-  }
-}
-
 /** Names the syntax in `code` that Chromium 47 cannot parse, empty when there is
  * none. An AST walk rather than a scan: this bundle carries generated code as
  * string literals (zod writes `const ...` into one), and a regex reads those as
@@ -156,14 +136,14 @@ export function syntaxAboveDeepFloor(code: string): string[] {
     sourceType: 'script',
     allowReturnOutsideFunction: true,
   });
-  walk(ast, (type, kind) => {
-    if (type === 'VariableDeclaration' && (kind === 'let' || kind === 'const')) {
-      found.add(`${kind} declaration`);
-    } else if (type === 'ClassDeclaration' || type === 'ClassExpression') {
+  walkTree(ast, (node) => {
+    if (node.type === 'VariableDeclaration' && (node.kind === 'let' || node.kind === 'const')) {
+      found.add(`${node.kind} declaration`);
+    } else if (node.type === 'ClassDeclaration' || node.type === 'ClassExpression') {
       found.add('class');
-    } else if (type === 'ObjectPattern' || type === 'ArrayPattern') {
+    } else if (node.type === 'ObjectPattern' || node.type === 'ArrayPattern') {
       found.add('destructuring');
-    } else if (type === 'AssignmentPattern') {
+    } else if (node.type === 'AssignmentPattern') {
       found.add('default parameter');
     }
   });

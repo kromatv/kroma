@@ -34,7 +34,10 @@ webOS uses, driven by `tv.target.ts` through the shared factory in
 `packages/bundler/src/shell/shell.ts`.
 
 Authoring rules that keep the legacy tier working: flex only (no CSS grid), no
-`/opacity` colour modifiers, spacing via `gap-*` (shimmed) or margins.
+`/opacity` colour modifiers, spacing via `gap-*` (shimmed) or margins, and no
+regex with a unicode property escape (`\p{L}`), a lookbehind or the `d` and `v`
+flags: the oldest engines the tier serves refuse to compile one, and the app
+then dies before its first screen. `check-legacy.ts` names each one it finds.
 
 ## One package per Tizen version
 

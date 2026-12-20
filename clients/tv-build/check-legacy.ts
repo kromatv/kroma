@@ -4,6 +4,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { syntaxAboveDeepFloor } from '@kromatv/bundler/deep-tier';
+import { regExpAboveFloor } from '@kromatv/bundler/regexp-floor';
 
 const dist = (p: string): string => join(process.cwd(), 'dist', p);
 
@@ -77,14 +78,26 @@ function check(path: string, checks: Check[], prepare = (text: string) => text):
   }
 }
 
+function checkRegExps(dir: string, chrome: number): void {
+  const blocked = regExpAboveFloor(readFileSync(dist(join(dir, 'index.js')), 'utf8'), chrome);
+  for (const regex of blocked) {
+    console.error(
+      `\n[check-legacy] dist/${dir}/index.js: ${regex}, which Chromium ${chrome} cannot compile`,
+    );
+  }
+  failed ||= blocked.length > 0;
+}
+
 check(join('legacy', 'index.js'), JS_CHECKS);
 check(join('legacy', 'style.css'), CSS_CHECKS, withoutMarkedGaps);
+checkRegExps('legacy', 53);
 
 // Only the shells whose tv.target sets `deepLegacyChrome` emit this tier.
 const hasDeep = existsSync(dist('deep'));
 if (hasDeep) {
   check(join('deep', 'index.js'), JS_CHECKS);
   check(join('deep', 'style.css'), [...CSS_CHECKS, ...DEEP_CSS_CHECKS], withoutMarkedGaps);
+  checkRegExps('deep', 47);
   const above = syntaxAboveDeepFloor(readFileSync(dist(join('deep', 'index.js')), 'utf8'));
   if (above.length > 0) {
     console.error(

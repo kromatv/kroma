@@ -27,6 +27,7 @@
     "./polyfills-legacy": "./src/polyfills/polyfills-legacy.ts",
     "./props-docs": "./src/props-docs/props-docs.ts",
     "./react-compiler": "./src/react-compiler/react-compiler.ts",
+    "./regexp-floor": "./src/legacy/regexp-floor.ts",
     "./rnw": "./src/rnw.ts",
     "./shell": "./src/shell/shell.ts",
     "./site": "./src/site/site.ts",

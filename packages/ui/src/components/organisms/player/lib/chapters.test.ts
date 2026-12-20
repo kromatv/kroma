@@ -96,17 +96,34 @@ const credits = { kind: 'credits', startMs: 2_400_000, endMs: 2_580_000 } as con
 const DUR = 2_580_000;
 
 describe('chapterTitle', () => {
-  it.each(['Chapter 01', 'Chapitre 3', 'Kapitel 12', '07', '00:05:12.000', '1:02:03', '  '])(
-    'drops %j, a name that only numbers or times the chapter',
-    (title) => {
-      expect(chapterTitle(title)).toBe('');
-    },
-  );
+  it.each([
+    'Chapter 01',
+    'Chapitre 3',
+    'Kapitel 12',
+    'Capítulo 4',
+    'Глава 2',
+    'チャプター1',
+    'Chapter.05',
+    '#3',
+    '07',
+    '00:05:12.000',
+    '1:02:03',
+    '  ',
+  ])('drops %j, a name that only numbers or times the chapter', (title) => {
+    expect(chapterTitle(title)).toBe('');
+  });
 
   it('keeps a real name, trimmed', () => {
     expect(chapterTitle('  The heist ')).toBe('The heist');
     expect(chapterTitle(null)).toBe('');
   });
+
+  it.each(['Act 2: The heist', 'Mission: 2', 'R2D2', 'Part 2 of 3'])(
+    'keeps %j, a name that says more than a number',
+    (title) => {
+      expect(chapterTitle(title)).toBe(title);
+    },
+  );
 });
 
 describe('chapterTrack', () => {
