@@ -8,7 +8,11 @@ export function TransportControls({
   engine,
   poke,
   compact,
-}: Readonly<{ engine: Transport; poke(): void; compact: boolean }>) {
+}: Readonly<{
+  engine: Pick<Transport, 'playing' | 'waiting' | 'togglePlay' | 'skip'>;
+  poke(): void;
+  compact: boolean;
+}>) {
   const s = useStyles(definition);
   const t = useT();
   return (

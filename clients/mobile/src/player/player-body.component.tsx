@@ -192,6 +192,7 @@ export function PlayerBody({
   return (
     <PlayerLayout
       fullscreen={presentation.fullscreen}
+      fold={presentation.fold}
       header={
         <PortraitHeader
           onBack={exit}
@@ -206,6 +207,7 @@ export function PlayerBody({
           chapters={chapters}
           tileFor={tileFor}
           onFullscreen={presentation.toggle}
+          folded={presentation.fold !== null}
         />
       }
       details={
@@ -248,6 +250,7 @@ export function PlayerBody({
             subtitle,
           )}
           fullscreen={presentation.fullscreen}
+          folded={presentation.fold !== null}
           onFullscreen={presentation.toggle}
           tileFor={tileFor}
           next={next.data ?? null}

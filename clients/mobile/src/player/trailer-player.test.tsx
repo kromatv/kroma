@@ -43,7 +43,12 @@ vi.mock('#mobile/player/clip/use-clip-engine.hook', () => ({
   },
 }));
 vi.mock('#mobile/player/use-player-presentation.hook', () => ({
-  usePlayerPresentation: () => ({ fullscreen: false, collapse: vi.fn(), toggle: vi.fn() }),
+  usePlayerPresentation: () => ({
+    fullscreen: false,
+    fold: null,
+    collapse: vi.fn(),
+    toggle: vi.fn(),
+  }),
 }));
 vi.mock('#mobile/player/video-surface.component', () => ({
   VideoSurface: ({ children }: { children: (pip: unknown) => ReactNode }) =>

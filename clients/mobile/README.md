@@ -150,6 +150,18 @@ Dev auto-login: put `EXPO_PUBLIC_KROMA_SERVER` and
 `EXPO_PUBLIC_KROMA_DEV_LOGIN=user:pass` in `.env.local` (gitignored) to boot
 straight into a session.
 
+## Foldable screens
+
+On a partly folded iPhone Duo the player splits at the fold, as Netflix and
+Prime Video do: stood like a laptop, the picture fills the upright half and the
+header, timeline, transport and details go on the half lying flat; held like a
+book, the picture takes the leading page and the controls the trailing one.
+Nothing is drawn on the fold, and fullscreen waits until the screen opens flat.
+
+The split is `src/player/stage-panes.ts`, the native half
+`modules/window-fold`, and the platform facts behind both
+[docs/reference/iphone-duo.md](../../docs/reference/iphone-duo.md).
+
 ## Download storage in system settings
 
 Android supports a custom `android:manageSpaceActivity` to open the app's
