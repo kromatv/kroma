@@ -1,25 +1,28 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SeekRoute } from '#web/features/playback/video-engine';
 import { type RoomTransport, WebRoomPlayer } from '#web/features/playback/web-room-player';
 
 interface Shape {
   readyState?: number;
   seeking?: boolean;
+  paused?: boolean;
+  ended?: boolean;
 }
 
-function element({ readyState = 4, seeking = false }: Shape = {}) {
+function element({ readyState = 4, seeking = false, paused = true, ended = false }: Shape = {}) {
   const el = document.createElement('video');
-  const now = { readyState, seeking };
-  Object.defineProperty(el, 'readyState', { get: () => now.readyState });
-  Object.defineProperty(el, 'seeking', { get: () => now.seeking });
+  const now = { readyState, seeking, paused, ended };
+  for (const key of ['readyState', 'seeking', 'paused', 'ended'] as const) {
+    Object.defineProperty(el, key, { get: () => now[key] });
+  }
   document.body.append(el);
   const settle = (type: string) => {
     now.readyState = 4;
     now.seeking = false;
     el.dispatchEvent(new Event(type));
   };
-  return { el, settle };
+  return { el, settle, now };
 }
 
 function driven(route: SeekRoute = 'inPlace', first: HTMLVideoElement | null = element().el) {
@@ -229,5 +232,120 @@ describe('WebRoomPlayer', () => {
     const { player } = driven();
 
     expect(player.canChangeRate()).toBe(true);
+  });
+});
+
+function tab({ hidden, pip = null }: { hidden: boolean; pip?: Element | null }) {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+  Object.defineProperty(document, 'pictureInPictureElement', {
+    configurable: true,
+    get: () => pip,
+  });
+}
+
+function heard(target: HTMLVideoElement, type: 'play' | 'pause'): Event {
+  const event = new Event(type);
+  target.dispatchEvent(event);
+  return event;
+}
+
+describe('WebRoomPlayer.outside', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'hidden');
+    Reflect.deleteProperty(document, 'pictureInPictureElement');
+  });
+
+  it('hears a pause the room did not ask for', () => {
+    const video = element({ paused: false });
+    const { player } = driven('inPlace', video.el);
+    player.play();
+    video.now.paused = true;
+
+    expect(player.outside(heard(video.el, 'pause'))).toBe('pause');
+  });
+
+  it('hears a play the room did not ask for', () => {
+    const video = element();
+    const { player } = driven('inPlace', video.el);
+    player.pause();
+    video.now.paused = false;
+
+    expect(player.outside(heard(video.el, 'play'))).toBe('play');
+  });
+
+  it('goes by what the element does now rather than by the event', () => {
+    const video = element();
+    const { player } = driven('inPlace', video.el);
+    player.pause();
+    player.play();
+    video.now.paused = false;
+
+    expect(player.outside(heard(video.el, 'pause'))).toBeNull();
+  });
+
+  it('hears a pause from the picture in picture window in a hidden tab', () => {
+    const video = element({ paused: false });
+    const { player } = driven('inPlace', video.el);
+    player.play();
+    video.now.paused = true;
+    tab({ hidden: true, pip: video.el });
+
+    expect(player.outside(heard(video.el, 'pause'))).toBe('pause');
+  });
+
+  it.each<[string, (video: ReturnType<typeof element>, player: WebRoomPlayer) => Event]>([
+    ['before the room asked anything', (video) => heard(video.el, 'pause')],
+    [
+      'for a pause the room asked for',
+      (video, player) => {
+        player.pause();
+        return heard(video.el, 'pause');
+      },
+    ],
+    [
+      'for another element',
+      (_video, player) => {
+        player.play();
+        return heard(element().el, 'pause');
+      },
+    ],
+    [
+      'at the end',
+      (video, player) => {
+        player.play();
+        video.now.ended = true;
+        return heard(video.el, 'pause');
+      },
+    ],
+    [
+      'for an element no longer on the page',
+      (video, player) => {
+        player.play();
+        video.el.remove();
+        return heard(video.el, 'pause');
+      },
+    ],
+    [
+      'in a hidden tab',
+      (video, player) => {
+        player.play();
+        tab({ hidden: true });
+        return heard(video.el, 'pause');
+      },
+    ],
+  ])('hears nothing %s', (_case, act) => {
+    const video = element();
+    const { player } = driven('inPlace', video.el);
+
+    const event = act(video, player);
+
+    expect(player.outside(event)).toBeNull();
+  });
+
+  it('hears nothing without an element', () => {
+    const { player } = driven('none', null);
+    player.play();
+
+    expect(player.outside(new Event('pause'))).toBeNull();
   });
 });

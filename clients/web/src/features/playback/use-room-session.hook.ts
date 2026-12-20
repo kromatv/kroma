@@ -54,10 +54,32 @@ function useAway(session: RoomSession | null, { pip }: Pick<RoomPlayer, 'pip'>):
   }, [session, away]);
 }
 
+function useOutsideToggles(session: RoomSession | null, player: WebRoomPlayer): void {
+  useEffect(() => {
+    if (!session) {
+      return undefined;
+    }
+    const heard = (event: Event) => {
+      const now = player.outside(event);
+      if (now === 'pause') {
+        session.pause();
+      } else if (now === 'play') {
+        session.play();
+      }
+    };
+    const stop = new AbortController();
+    for (const type of ['play', 'pause']) {
+      document.addEventListener(type, heard, { capture: true, signal: stop.signal });
+    }
+    return () => stop.abort();
+  }, [session, player]);
+}
+
 /** Runs the {@link RoomSession} of `room` over the web player for as long as the
  * player is mounted, and leaves the room when it closes. It tells the room when
  * the player can play, when it stalls, and when the tab goes to the background
- * outside picture in picture. Null without a room. */
+ * outside picture in picture, and asks the room to play or pause when the
+ * person does it without the player's controls. Null without a room. */
 export function useRoomSession({ room, pb, pip }: RoomPlayer): RoomSession | null {
   const webRuntime = useWebRuntime();
   const [player] = useState(() => new WebRoomPlayer());
@@ -81,5 +103,6 @@ export function useRoomSession({ room, pb, pip }: RoomPlayer): RoomSession | nul
   }, [session]);
   useReports(session, pb);
   useAway(session, { pip });
+  useOutsideToggles(session, player);
   return session;
 }

@@ -40,6 +40,14 @@ function until(ready: () => boolean): Promise<void> {
   return done;
 }
 
+function aside(v: HTMLVideoElement, target: EventTarget | null): boolean {
+  const unseen = document.hidden && document.pictureInPictureElement !== v;
+  return target !== v || !v.isConnected || v.ended || unseen;
+}
+
+/** What the element now does: play or pause. */
+export type RoomToggle = 'play' | 'pause';
+
 const IDLE: RoomTransport = {
   video: () => null,
   getPosition: () => 0,
@@ -51,9 +59,12 @@ const IDLE: RoomTransport = {
 /** A {@link TogetherPlayer} over the web player, driven through the transport
  * `drive` last handed it. A seek goes through the player's own re-anchoring
  * seek and settles once the element that plays the target can play there, or
- * after 20 s; the rate is the element's, pitch kept. */
+ * after 20 s; the rate is the element's, pitch kept. `outside` tells a play or
+ * pause the room asked for from one the person made without the player's
+ * controls. */
 export class WebRoomPlayer implements TogetherPlayer {
   private transport = IDLE;
+  private wanted: RoomToggle | null = null;
 
   drive(transport: RoomTransport): void {
     this.transport = transport;
@@ -64,11 +75,27 @@ export class WebRoomPlayer implements TogetherPlayer {
   }
 
   play(): void {
+    this.wanted = 'play';
     this.transport.play();
   }
 
   pause(): void {
+    this.wanted = 'pause';
     this.transport.pause();
+  }
+
+  /** What the element now does, when a play or pause `event` on it leaves it
+   * doing other than the room last asked: a media key, or the picture in
+   * picture window. Null before the room asked anything, for another element,
+   * at the end, and in a hidden tab outside picture in picture, where the
+   * browser pauses on its own. */
+  outside(event: Event): RoomToggle | null {
+    const v = this.transport.video();
+    if (v === null || this.wanted === null || aside(v, event.target)) {
+      return null;
+    }
+    const now: RoomToggle = v.paused ? 'pause' : 'play';
+    return now === this.wanted ? null : now;
   }
 
   seek(positionMs: number): Promise<void> {

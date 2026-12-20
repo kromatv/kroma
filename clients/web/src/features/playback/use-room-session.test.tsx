@@ -229,3 +229,70 @@ describe('useRoomSession', () => {
     expect(pb.play).toHaveBeenCalled();
   });
 });
+
+describe('useRoomSession, played or paused without the controls', () => {
+  function video(paused: boolean) {
+    const el = document.createElement('video');
+    const now = { paused };
+    Object.defineProperty(el, 'paused', { get: () => now.paused });
+    document.body.append(el);
+    return { el, now };
+  }
+
+  it('asks the room to pause when the person pauses with a media key', () => {
+    const shown = video(false);
+    const playing = heldRoom({
+      phase: 'playing',
+      anchor: { positionMs: 30_000, atServerMs: Date.now() },
+    });
+    const { commands } = open(playing, {
+      pb: engine({ videoRef: { current: shown.el } }),
+      pip: false,
+    });
+    shown.now.paused = true;
+
+    act(() => shown.el.dispatchEvent(new Event('pause')));
+
+    expect(commands.map(({ type }) => type)).toEqual(['pause']);
+  });
+
+  it('asks the room to play when the person plays from the picture in picture window', () => {
+    const shown = video(true);
+    const { commands } = open(heldRoom(), {
+      pb: engine({ videoRef: { current: shown.el } }),
+      pip: true,
+    });
+    shown.now.paused = false;
+
+    act(() => shown.el.dispatchEvent(new Event('play')));
+
+    expect(commands.map(({ type }) => type)).toEqual(['play']);
+  });
+
+  it('stops listening as the player closes', () => {
+    const shown = video(true);
+    const { hook, commands } = open(heldRoom(), {
+      pb: engine({ videoRef: { current: shown.el } }),
+      pip: false,
+    });
+    hook.unmount();
+    shown.now.paused = false;
+
+    shown.el.dispatchEvent(new Event('play'));
+
+    expect(commands).toEqual([]);
+  });
+
+  it('listens to nothing without a room', () => {
+    const shown = video(true);
+    const { commands } = open(null, {
+      pb: engine({ videoRef: { current: shown.el } }),
+      pip: false,
+    });
+    shown.now.paused = false;
+
+    shown.el.dispatchEvent(new Event('play'));
+
+    expect(commands).toEqual([]);
+  });
+});
