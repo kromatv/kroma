@@ -4,6 +4,13 @@ use crate::infra::metrics::DiskInfo;
 use crate::model::{AdminUser, WatchTotals};
 use crate::services::settings::SettingGroup;
 
+/// `GET /api/server/time`.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServerTime {
+    pub now_ms: i64,
+}
+
 /// `GET /api/health`.
 #[derive(Serialize)]
 pub struct Health {

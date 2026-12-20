@@ -1,5 +1,6 @@
-//! The server's own status: the public health and status probes, the log tail,
-//! a manual rescan and the licenses of the crates it was built with.
+//! The server's own status: the public health and status probes, its clock,
+//! the log tail, a manual rescan and the licenses of the crates it was built
+//! with.
 
 use std::net::SocketAddr;
 
@@ -29,6 +30,7 @@ pub fn routes() -> Router<SharedState> {
     Router::new()
         .route("/logs", get(logs))
         .route("/scan", post(rescan))
+        .route("/server/time", get(time))
         .route(
             "/licenses",
             get(licenses).route_layer(axum::middleware::from_fn(etag::revalidate)),
@@ -70,6 +72,18 @@ pub async fn health(
         shows: counts.shows,
     })
     .into_response())
+}
+
+/// `GET /api/server/time`: the server's clock in Unix milliseconds, never
+/// cached, so a client can measure its offset from the round trip.
+pub async fn time() -> Response {
+    (
+        [(header::CACHE_CONTROL, "no-store")],
+        Json(super::dto::ServerTime {
+            now_ms: crate::services::jobs::now_ms(),
+        }),
+    )
+        .into_response()
 }
 
 /// `POST /api/scan` → trigger a full library rescan. Routed through the tracked
