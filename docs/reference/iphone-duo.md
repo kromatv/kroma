@@ -60,7 +60,7 @@ Documented, and read from the SDK headers.
 ## Bars on the side
 
 Sources: the two Apple pages above, and the SDK's `UIVerticalBarEdge.h`.
-Documented. Not yet seen on a device or a simulator.
+Documented, and the insets seen on the simulator (below).
 
 - On the outer display, and on the inner display in landscape, the system
   stacks the Dynamic Island, the status bar, the toolbar and the tab bar
@@ -75,15 +75,38 @@ Documented. Not yet seen on a device or a simulator.
 
 ## Simulator
 
-Seen on Maxime's Mac, Xcode 27.3, 2026-12-20.
+Seen on Maxime's Mac, Xcode 27.3 with the iOS 27.3 simulator runtime (24C64),
+2026-12-20. Measured in a Release build of `clients/mobile`, from
+`useWindowDimensions`, `useSafeAreaInsets` and the fold module, in points.
 
 - The iPhone Duo device type is `com.apple.CoreSimulator.SimDeviceType.iPhone-Duo`
   (model `iPhone19,4`) and needs an iOS 27.1 or later runtime: the iOS 27.0
   runtime does not list it.
+- The simulator app is Device Hub. Its posture control opens, closes and folds
+  the device; `xcrun simctl` has no posture command, and Device Hub's menus
+  have none either.
+- The device has two displays, `primary` (outer) and `primary-1` (inner), so
+  `xcrun simctl io` needs `--display` to take a screenshot.
+
+| Pose | Window | Safe-area insets | Fold band |
+| --- | --- | --- | --- |
+| Closed, outer display | 466 x 678 | right 84, bottom 34 | none |
+| Open flat, inner display | 951 x 669 | not recorded | none |
+| Partly open like a book (110 degrees) | 951 x 669 | right 84, bottom 34 | x 455.5, y 0, 40 x 669 |
+| Partly open, inner turned upright (90 degrees) | 669 x 951 | top 82, bottom 34 | x 0, y 455.5, 669 x 40 |
+
+- The inner display is wider than it is tall when the device is held upright,
+  so a phone held as usual opens onto a landscape window.
+- The safe-area insets include the column of bars on the side: 84 points on the
+  right, the camera's side, on the outer display and on the inner display held
+  upright. Turned upright, the inner display keeps its bars at the top.
+- The fold band arrives in window points, centered on the crease, 40 points
+  wide.
+- One or two renders after a change still carry the previous band, for less
+  than 30 ms, before the new one arrives.
 
 ## Open questions
 
-- Whether the safe-area insets include the vertical bar on the inner display in
-  landscape. The book pose pads the stage by them on the assumption that they
-  do.
 - How wide the division's frame is, margins included, on a real device.
+- Whether the column of bars stays while the status bar is hidden, as in the
+  fullscreen player.

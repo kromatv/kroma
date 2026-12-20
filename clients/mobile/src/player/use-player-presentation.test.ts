@@ -22,6 +22,7 @@ const state = vi.hoisted(() => ({
   width: 402,
   height: 874,
   tablet: false,
+  largeScreen: false,
   available: true as boolean | null,
   physical: 'portrait' as 'portrait' | 'landscape' | null,
   back: null as (() => boolean) | null,
@@ -40,6 +41,7 @@ vi.mock('react-native', () => ({
 }));
 vi.mock('#mobile/lib/orientation', () => ({
   useTurnsFreely: () => state.tablet,
+  isLargeScreenDevice: () => state.largeScreen,
   lockUpright: state.restore,
   lockPlayerOrientation: state.rotate,
   allowPlayerRotation: state.allow,
@@ -74,6 +76,7 @@ beforeEach(() => {
     width: 402,
     height: 874,
     tablet: false,
+    largeScreen: false,
     available: true,
     physical: 'portrait',
     fold: null,
@@ -217,6 +220,35 @@ describe('portrait-first playback', () => {
       orientation: 'default',
       autoHideHomeIndicator: true,
     });
+  });
+});
+
+describe('on a foldable phone opened flat', () => {
+  it('fills the inner screen while it is wider than it is tall, however the phone was last held', () => {
+    Object.assign(state, { tablet: true, width: 951, height: 669, physical: 'portrait' });
+
+    const { result } = renderHook(() => usePlayerPresentation());
+    nextFrame();
+
+    expect(result.current.fullscreen).toBe(true);
+    expect(state.rotate).not.toHaveBeenCalled();
+    expect(state.allow).toHaveBeenCalled();
+  });
+
+  it('stays inline on the inner screen turned upright', () => {
+    Object.assign(state, { tablet: true, width: 669, height: 951, physical: 'landscape' });
+
+    const { result } = renderHook(() => usePlayerPresentation());
+
+    expect(result.current.fullscreen).toBe(false);
+  });
+
+  it('leaves a tablet lying on its side inline', () => {
+    Object.assign(state, { tablet: true, largeScreen: true, width: 1180, height: 820 });
+
+    const { result } = renderHook(() => usePlayerPresentation());
+
+    expect(result.current.fullscreen).toBe(false);
   });
 });
 

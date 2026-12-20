@@ -189,6 +189,17 @@ describe('orientation', () => {
     expect(lockAsync).not.toHaveBeenCalled();
   });
 
+  it('counts a tablet and a Mac as large screens, and an unfolded phone as a phone', async () => {
+    device.window = UNFOLDED;
+    const unfolded = (await load()).isLargeScreenDevice();
+    device.type = TYPE.TABLET;
+    const tablet = (await load()).isLargeScreenDevice();
+    device.type = TYPE.DESKTOP;
+    const mac = (await load()).isLargeScreenDevice();
+
+    expect({ unfolded, tablet, mac }).toEqual({ unfolded: false, tablet: true, mac: true });
+  });
+
   it('follows whether the live window turns freely', async () => {
     const { useTurnsFreely } = await load();
     const { result, rerender } = renderHook(() => useTurnsFreely());

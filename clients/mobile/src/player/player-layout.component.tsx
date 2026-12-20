@@ -41,8 +41,8 @@ export function PlayerLayout({
       {panes.pane ? (
         <Box key="pane" style={panes.pane}>
           {header}
+          <Box style={s.paneBody}>{details}</Box>
           {transport}
-          {details}
         </Box>
       ) : null}
       {children}
@@ -53,4 +53,5 @@ export function PlayerLayout({
 const definition = styles({
   stage: { flex: true, bg: 'bg' },
   video: { w: '100%', bg: 'black' },
+  paneBody: { flex: true },
 });

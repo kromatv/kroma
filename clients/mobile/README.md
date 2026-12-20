@@ -157,6 +157,9 @@ Prime Video do: stood like a laptop, the picture fills the upright half and the
 header, timeline, transport and details go on the half lying flat; held like a
 book, the picture takes the leading page and the controls the trailing one.
 Nothing is drawn on the fold, and fullscreen waits until the screen opens flat.
+Opened flat, the inner screen is wider than it is tall, so the picture fills it
+as on a phone turned on its side. Closed, the outer screen keeps a column of
+system bars on one side, and the inline player stays clear of it.
 
 The split is `src/player/stage-panes.ts`, the native half
 `modules/window-fold`, and the platform facts behind both

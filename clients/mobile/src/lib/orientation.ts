@@ -17,9 +17,13 @@ const FREE_WINDOWS: ReadonlySet<Device.DeviceType | null> = new Set([
  *  and a phone's once its shorter side reaches the regular width, as on a
  *  foldable's inner screen. */
 export function turnsFreely(window: WindowSize): boolean {
-  return (
-    FREE_WINDOWS.has(Device.deviceType) || Math.min(window.width, window.height) >= breakpoint.md
-  );
+  return isLargeScreenDevice() || Math.min(window.width, window.height) >= breakpoint.md;
+}
+
+/** Whether this device is a tablet or a Mac, rather than a phone, whatever
+ *  shape its window has: a foldable phone's inner screen is still a phone's. */
+export function isLargeScreenDevice(): boolean {
+  return FREE_WINDOWS.has(Device.deviceType);
 }
 
 /** `turnsFreely` of the live window, so it changes as a foldable opens and

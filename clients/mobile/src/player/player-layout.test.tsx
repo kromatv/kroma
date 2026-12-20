@@ -75,3 +75,12 @@ it('draws every control on the far side of the fold, even after a fullscreen pre
   expect(screen.getByText('Title and tracks')).toBeTruthy();
   expect(screen.getByText('Panels')).toBeTruthy();
 });
+
+it('docks the transport at the bottom of the far side, under the title and tracks', () => {
+  render(layout(false, BAND));
+
+  const details = screen.getByText('Title and tracks');
+  const transport = screen.getByText('Playback strip');
+
+  expect(details.compareDocumentPosition(transport) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
