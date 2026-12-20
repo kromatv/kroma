@@ -79,8 +79,10 @@ export interface TvEngine {
   // upfront answers optimistically and corrects itself later through
   // `onAudioFilterUnavailable`.
   audioFilterSupported?(): boolean;
-  // Playback speed. Only the engines that can vary it implement this; the shared
-  // chrome hides the row where it is absent.
+  /** Whether this backend, on this device, plays at 0.95x to 1.05x with the pitch
+   *  kept and no seek or rebuffer (`docs/reference/tv-playback-rate.md`). */
+  canChangeRate(): boolean;
+  // Playback speed, as a multiple of normal: a no-op where `canChangeRate` fails.
   setRate?(rate: number): void;
   // Rows for the stats panel that only this engine can answer, already
   // localized. The panel shows what it is given and asks for nothing.

@@ -9,7 +9,7 @@ use anyhow::{Context, Result};
 use rsa::pkcs8::DecodePrivateKey;
 use rsa::PrivateKey;
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{json, Value};
 
 use crate::{jwt, PushRequest, Urgency};
 
@@ -134,25 +134,17 @@ impl FcmKey {
 
 pub use crate::Alert;
 
-/// Build the send request for one device token. `access_token` comes from
-/// [`FcmKey::cached_token`] or a fresh [`FcmKey::token_request`].
-pub fn build_request(
-    key: &FcmKey,
-    access_token: &str,
-    device_token: &str,
-    alert: &Alert<'_>,
-    urgency: Urgency,
-) -> Result<PushRequest> {
-    if device_token.trim().is_empty() {
-        anyhow::bail!("FCM device token is empty");
-    }
-    let mut notification = json!({ "title": alert.title, "body": alert.body });
-    if let Some(image) = alert.image_url {
-        notification["image"] = json!(image);
-    }
+const CHANNELS: [&str; 2] = ["request_review", "media_available"];
 
-    // Everything the app needs on tap rides in `data`, which survives both the
-    // foreground and background paths; `notification` only drives the shade.
+fn channel_of(category: Option<&str>) -> &str {
+    category
+        .filter(|category| CHANNELS.contains(category))
+        .unwrap_or("default")
+}
+
+// Everything the app needs on tap rides in `data`, which survives both the
+// foreground and background paths; `notification` only drives the shade.
+fn fcm_data(alert: &Alert<'_>) -> Value {
     let mut data = json!({ "id": alert.id });
     if let Some((kind, id)) = alert.subject {
         data["subject"] = json!(json!({ "kind": kind, "id": id }).to_string());
@@ -175,15 +167,34 @@ pub fn build_request(
         )
         .unwrap_or_else(|_| "[]".into()));
     }
+    data
+}
 
+fn buttons_message(alert: &Alert<'_>, category: &str, priority: &str) -> Value {
+    let mut data = fcm_data(alert);
+    data["title"] = json!(alert.title);
+    data["message"] = json!(alert.body);
+    data["categoryId"] = json!(category);
+    data["channelId"] = json!(channel_of(Some(category)));
+    let mut android = json!({ "priority": priority });
+    if let Some(key) = alert.collapse_key {
+        android["collapse_key"] = json!(key);
+        data["tag"] = json!(key);
+    }
+    json!({ "data": data, "android": android })
+}
+
+fn shade_message(alert: &Alert<'_>, priority: &str) -> Value {
+    let mut notification = json!({ "title": alert.title, "body": alert.body });
+    if let Some(image) = alert.image_url {
+        notification["image"] = json!(image);
+    }
     let mut android = json!({
-        "priority": match urgency {
-            Urgency::Low => "normal",
-            Urgency::Normal | Urgency::High => "high",
-        },
+        "priority": priority,
         "notification": {
-            // Android 8+ requires a channel; the app creates one per category.
-            "channel_id": alert.category.unwrap_or("default"),
+            // Android 8+ requires a channel; the app creates one per category
+            // it knows.
+            "channel_id": channel_of(alert.category),
             // No `click_action`: it names an intent action the app declares no
             // <intent-filter> for, so a tap resolves to nothing. Absent, Firebase
             // builds the content intent from the launcher activity.
@@ -197,15 +208,30 @@ pub fn build_request(
         android["collapse_key"] = json!(key);
         android["notification"]["tag"] = json!(key);
     }
+    json!({ "notification": notification, "data": fcm_data(alert), "android": android })
+}
 
-    let message = json!({
-        "message": {
-            "token": device_token,
-            "notification": notification,
-            "data": data,
-            "android": android,
-        }
-    });
+/// Build the send request for one device token. `access_token` comes from
+/// [`FcmKey::cached_token`] or a fresh [`FcmKey::token_request`].
+pub fn build_request(
+    key: &FcmKey,
+    access_token: &str,
+    device_token: &str,
+    alert: &Alert<'_>,
+    urgency: Urgency,
+) -> Result<PushRequest> {
+    if device_token.trim().is_empty() {
+        anyhow::bail!("FCM device token is empty");
+    }
+    let priority = match urgency {
+        Urgency::Low => "normal",
+        Urgency::Normal | Urgency::High => "high",
+    };
+    let mut message = match alert.category {
+        Some(category) if !alert.actions.is_empty() => buttons_message(alert, category, priority),
+        _ => shade_message(alert, priority),
+    };
+    message["token"] = json!(device_token);
 
     Ok(PushRequest {
         url: format!(
@@ -216,7 +242,7 @@ pub fn build_request(
             ("authorization".into(), format!("Bearer {access_token}")),
             ("content-type".into(), "application/json".into()),
         ],
-        body: message.to_string().into_bytes(),
+        body: json!({ "message": message }).to_string().into_bytes(),
         http2: false,
     })
 }
@@ -396,6 +422,76 @@ mod tests {
         let body: serde_json::Value = serde_json::from_slice(&req.body).unwrap();
         assert!(body["message"]["notification"].get("image").is_none());
         assert!(body["message"]["data"].get("link").is_none());
+        assert_eq!(
+            body["message"]["android"]["notification"]["channel_id"],
+            "default"
+        );
+    }
+
+    #[test]
+    fn an_alert_with_buttons_travels_as_data_for_the_app_to_draw_them() {
+        let key = key();
+        let actions = [(
+            "later".to_string(),
+            "POST".to_string(),
+            "/api/together/rooms/r1/decline".to_string(),
+        )];
+        let invite = Alert {
+            category: Some("kroma.join.later"),
+            actions: &actions,
+            ..alert()
+        };
+
+        let req = build_request(&key, "t", "D", &invite, Urgency::High).unwrap();
+
+        let body: serde_json::Value = serde_json::from_slice(&req.body).unwrap();
+        let data = &body["message"]["data"];
+        assert!(body["message"].get("notification").is_none());
+        assert_eq!(data["title"], "Ready to watch");
+        assert_eq!(data["message"], "Dune is now in your library.");
+        assert_eq!(data["categoryId"], "kroma.join.later");
+        assert_eq!(data["channelId"], "default");
+        assert_eq!(data["tag"], "media.added:movie:ab12");
+        assert_eq!(
+            body["message"]["android"],
+            json!({ "priority": "high", "collapse_key": "media.added:movie:ab12" })
+        );
+    }
+
+    #[test]
+    fn a_review_with_buttons_keeps_its_channel_and_a_bare_one_has_no_tag() {
+        let key = key();
+        let actions = [(
+            "approve".to_string(),
+            "POST".to_string(),
+            "/api/requests/r1/approve".to_string(),
+        )];
+        let review = Alert {
+            category: Some("request_review"),
+            collapse_key: None,
+            actions: &actions,
+            ..alert()
+        };
+
+        let req = build_request(&key, "t", "D", &review, Urgency::Low).unwrap();
+
+        let body: serde_json::Value = serde_json::from_slice(&req.body).unwrap();
+        assert_eq!(body["message"]["data"]["channelId"], "request_review");
+        assert!(body["message"]["data"].get("tag").is_none());
+        assert_eq!(body["message"]["android"], json!({ "priority": "normal" }));
+    }
+
+    #[test]
+    fn a_category_the_app_made_no_channel_for_lands_on_the_default_one() {
+        let key = key();
+        let named = Alert {
+            category: Some("kroma.watch"),
+            ..alert()
+        };
+
+        let req = build_request(&key, "t", "D", &named, Urgency::Normal).unwrap();
+
+        let body: serde_json::Value = serde_json::from_slice(&req.body).unwrap();
         assert_eq!(
             body["message"]["android"]["notification"]["channel_id"],
             "default"

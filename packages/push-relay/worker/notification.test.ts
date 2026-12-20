@@ -67,9 +67,9 @@ describe('fcmMessage', () => {
     expect(message.data.link).toBe('/show/42');
   });
 
-  it('sends the category as the Android channel and as data', () => {
+  it('sends a known category as the Android channel and as data', () => {
     const { message } = fcmMessage(
-      notification({ category: 'library', imageUrl: 'https://img/1.jpg' }),
+      notification({ category: 'media_available', imageUrl: 'https://img/1.jpg' }),
       'DEVICE-A',
     ) as {
       message: {
@@ -78,9 +78,54 @@ describe('fcmMessage', () => {
         android: { notification: { channel_id: string } };
       };
     };
-    expect(message.data.category).toBe('library');
-    expect(message.android.notification.channel_id).toBe('library');
+    expect(message.data.category).toBe('media_available');
+    expect(message.android.notification.channel_id).toBe('media_available');
     expect(message.notification.image).toBe('https://img/1.jpg');
+  });
+
+  it('lands a category the app made no channel for on the default one', () => {
+    expect(fcmMessage(notification({ category: 'kroma.watch' }), 'DEVICE-A')).toMatchObject({
+      message: { android: { notification: { channel_id: 'default' } } },
+    });
+  });
+
+  it('sends a notification with buttons as data only, for the app to draw with them', () => {
+    const invite = notification({
+      body: 'They are 42 minutes in.',
+      category: 'kroma.join.later',
+      imageUrl: 'https://img/1.jpg',
+      urgency: 'low',
+      actions: [{ id: 'later', href: '/api/together/rooms/r1/decline' }],
+    });
+
+    expect(fcmMessage(invite, 'DEVICE-A')).toEqual({
+      message: {
+        token: 'DEVICE-A',
+        data: {
+          id: 'n1',
+          category: 'kroma.join.later',
+          actions: JSON.stringify([
+            { id: 'later', method: 'POST', href: '/api/together/rooms/r1/decline' },
+          ]),
+          title: 'Ready to watch',
+          message: 'They are 42 minutes in.',
+          categoryId: 'kroma.join.later',
+          channelId: 'default',
+        },
+        android: { priority: 'normal' },
+      },
+    });
+  });
+
+  it('keeps a review on its own channel when it travels as data', () => {
+    const review = notification({
+      category: 'request_review',
+      actions: [{ id: 'approve', href: '/api/a' }],
+    });
+
+    expect(fcmMessage(review, 'DEVICE-A')).toMatchObject({
+      message: { data: { channelId: 'request_review' }, android: { priority: 'high' } },
+    });
   });
 
   it('falls back to the default channel and demotes only a low-urgency push', () => {

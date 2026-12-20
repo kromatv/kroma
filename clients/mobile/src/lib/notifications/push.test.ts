@@ -143,15 +143,17 @@ describe('turning push on', () => {
 });
 
 describe('the labels handed to the OS', () => {
+  const french = ((key: string) => `fr:${key}`) as never;
+
   it('registers the action buttons in the reader s language', async () => {
-    await registerCategories(((key: string) => `fr:${key}`) as never);
+    await registerCategories(french);
 
     const [name, actions] = notifications.setNotificationCategoryAsync.mock.calls[0] ?? [];
     expect(name).toBe('request_review');
     expect(actions?.[0]).toEqual({
       identifier: 'approve',
       buttonTitle: 'fr:notifications.action.approve',
-      options: { opensAppToForeground: false },
+      options: { opensAppToForeground: false, isDestructive: false },
     });
   });
 
@@ -163,8 +165,38 @@ describe('the labels handed to the OS', () => {
         actions[0]?.options,
       ]),
     );
-    expect(opens.get('media_available')).toEqual({ opensAppToForeground: true });
-    expect(opens.get('request_review')).toEqual({ opensAppToForeground: false });
+    expect(opens.get('media_available')).toEqual({
+      opensAppToForeground: true,
+      isDestructive: false,
+    });
+    expect(opens.get('request_review')).toEqual({
+      opensAppToForeground: false,
+      isDestructive: false,
+    });
+  });
+
+  it('registers a banner set for every one or two verbs, each button named by its verb', async () => {
+    await registerCategories(french);
+    const sets = new Map(notifications.setNotificationCategoryAsync.mock.calls);
+
+    expect(sets.size).toBe(2 + 10 + 10 * 9);
+    expect(sets.get('kroma.join.later')).toEqual([
+      {
+        identifier: 'join',
+        buttonTitle: 'fr:notifications.action.join',
+        options: { opensAppToForeground: true, isDestructive: false },
+      },
+      {
+        identifier: 'later',
+        buttonTitle: 'fr:notifications.action.later',
+        options: { opensAppToForeground: false, isDestructive: false },
+      },
+    ]);
+    expect(sets.get('kroma.decline')?.[0]?.options).toEqual({
+      opensAppToForeground: false,
+      isDestructive: true,
+    });
+    expect(sets.has('kroma.join.join')).toBe(false);
   });
 
   it('registers no category on a build with no native push module', async () => {

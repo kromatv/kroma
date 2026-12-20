@@ -56,7 +56,7 @@ one takes, so each person's preferences still decide whether it reaches them
 
 ## What a row shows, and where it leads
 
-Status: **SHIPPED**, except ACCT-44, which is **AGREED**.
+Status: **SHIPPED**.
 
 **ACCT-42** (SHIPPED) - A row says what happened in the reader's own language, names the
 title, show or job it is about, and carries that title's artwork where there is one. The
@@ -66,7 +66,7 @@ already have in the new one.
 **ACCT-43** (SHIPPED) - A row leads to the screen it is about, and opening it goes there. A
 row with nowhere to go offers nothing rather than a link that fails.
 
-**ACCT-44** (AGREED) - A row may carry up to a few actions, such as approving a request or
+**ACCT-44** (SHIPPED) - A row may carry up to a few actions, such as approving a request or
 opening a title, and pressing one does that from the inbox without a detour through the
 screen that owns it.
 
@@ -156,10 +156,10 @@ to nobody.
 try again, decline, deny, not now and dismiss. A button that says a verb reads in every
 language the server offers without its sender writing the words.
 
-**ACCT-198** (AGREED) - A banner on a phone shows a notification's first two buttons when both
+**ACCT-198** (SHIPPED) - A banner on a phone shows a notification's first two buttons when both
 say a verb.
 
-**ACCT-199** (AGREED) - A new kind of notification shows its banner buttons on phones without
+**ACCT-199** (SHIPPED) - A new kind of notification shows its banner buttons on phones without
 waiting for a new version of the app.
 
 **ACCT-200** (AGREED) - The sender of a notification chooses how loudly it interrupts: quietly
@@ -168,7 +168,7 @@ into the list, as a banner, or as urgent.
 **ACCT-201** (AGREED) - An urgent notification rings through a phone's focus modes where the
 person allows it.
 
-**ACCT-202** (AGREED) - A television that is on shows an urgent notification as a prompt with
+**ACCT-202** (SHIPPED) - A television that is on shows an urgent notification as a prompt with
 its buttons. The invitation to watch together is one (PLAY-93).
 
 ## The inbox

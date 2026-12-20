@@ -5,7 +5,7 @@
 
 import { KromaEvents } from '@kromatv/client/events';
 import type { NotificationsView } from '@kromatv/client/notifications';
-import type { QueryClient } from '@kromatv/client/query';
+import { inboxListener, type QueryClient } from '@kromatv/client/query';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
 import { useClient, useSession } from '#mobile/lib/session';
@@ -27,16 +27,7 @@ export function useNotificationStream(): void {
     const events = new KromaEvents(client.baseUrl, {
       token: () => client.sessionToken,
       refresh: () => client.refreshSession(),
-      onEvent: (e) => {
-        if (e.type !== 'notification.created' && e.type !== 'notification.read') {
-          return;
-        }
-        const counts = { unread: e.unread, unseen: e.unseen ?? e.unread };
-        queryClient.setQueryData(queryKey, (prev: NotificationsView | undefined) =>
-          prev ? { ...prev, ...counts } : prev,
-        );
-        void queryClient.invalidateQueries({ queryKey, refetchType: 'active' });
-      },
+      onEvent: inboxListener(queryClient, queryKey),
     });
     events.connect();
     return () => events.close();

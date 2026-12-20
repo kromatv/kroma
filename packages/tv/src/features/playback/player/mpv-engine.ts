@@ -293,6 +293,14 @@ export class MpvEngine extends BaseTvEngine {
     return this.baseSec + Math.max(this.elSec, this.cacheSec);
   }
 
+  canChangeRate(): boolean {
+    return true;
+  }
+
+  setRate(rate: number): void {
+    this.setProp('speed', rate);
+  }
+
   debugRows(): { label: string; value: string }[] {
     return [
       { label: 'Plane', value: 'mpv' },
@@ -364,6 +372,7 @@ export class MpvEngine extends BaseTvEngine {
       un();
     }
     this.unlisten.length = 0;
+    this.setProp('speed', 1);
     // Keep the mpv process alive for the next item; just stop the current file so
     // it idles behind the UI (the shell kills the process on app exit).
     this.cmd('stop');

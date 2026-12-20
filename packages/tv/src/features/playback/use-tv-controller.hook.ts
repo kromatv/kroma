@@ -104,7 +104,7 @@ export function useTvController(
   );
 
   // Speed is engine state, so it lives here rather than in the playback hook: only
-  // an engine that implements `setRate` gets the row, and the value has to survive
+  // an engine that can change its rate gets the row, and the value has to survive
   // the engine being rebuilt under it (a filter change reopens the stream).
   const [rate, setRate] = useState(1);
   // `engineRef` is a ref, so a rebuilt engine (a filter change reopens the stream)
@@ -160,6 +160,7 @@ export function useTvController(
     toggleMute: NOOP,
     rate,
     setRate,
+    rateSupported: pb.rateSupported,
     audioTracks: pb.audioTracks,
     audioIndex: pb.audioIndex,
     setAudio,

@@ -150,6 +150,7 @@ export abstract class BaseTvEngine implements TvEngine {
 
   protected abstract reanchor(absSec: number): void;
 
+  abstract canChangeRate(): boolean;
   abstract play(): void;
   abstract pause(): void;
   abstract bufferedEnd(): number | null;

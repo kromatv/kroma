@@ -13,6 +13,7 @@ vi.mock('react-native', () => ({
 
 import {
   nativeBufferBudget,
+  nativeFineRate,
   nativePlayerDevice,
   nativePlayerOs,
   nativePlayerPlane,
@@ -73,5 +74,19 @@ describe('the native player', () => {
     rn.os = 'tizen';
 
     expect(nativeBufferBudget()).toBeNull();
+  });
+});
+
+describe('nativeFineRate', () => {
+  it.each(['ios', 'android'] as const)('trusts the %s player with a rate', (os) => {
+    rn.os = os;
+
+    expect(nativeFineRate()).toBe(true);
+  });
+
+  it.each(['tizen', 'webos'] as const)('keeps the %s player at its normal rate', (os) => {
+    rn.os = os;
+
+    expect(nativeFineRate()).toBe(false);
   });
 });

@@ -50,7 +50,7 @@
 - **ACCT-41** (SHIPPED) - An admin can write a notification by hand and send it to one account, <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-42** (SHIPPED) - A row says what happened in the reader's own language, names the <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-43** (SHIPPED) - A row leads to the screen it is about, and opening it goes there. A <sub>[notifications.md](accounts/notifications.md)</sub>
-- **ACCT-44** (AGREED) - A row may carry up to a few actions, such as approving a request or <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-44** (SHIPPED) - A row may carry up to a few actions, such as approving a request or <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-45** (SHIPPED) - A row records **what it is about** (a request, a title, an episode, a <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-46** (SHIPPED) - A destination is never frozen into a stored row. Renaming a screen <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-47** (SHIPPED) - The person a row names is read when the row is read, so a renamed <sub>[notifications.md](accounts/notifications.md)</sub>
@@ -174,11 +174,11 @@
 - **ACCT-195** (SHIPPED) - A press on a settled or expired row is refused. <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-196** (SHIPPED) - A notification that is already expired when it would be sent is sent <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-197** (SHIPPED) - A button can say one of ten verbs: open, watch, join, accept, approve, <sub>[notifications.md](accounts/notifications.md)</sub>
-- **ACCT-198** (AGREED) - A banner on a phone shows a notification's first two buttons when both <sub>[notifications.md](accounts/notifications.md)</sub>
-- **ACCT-199** (AGREED) - A new kind of notification shows its banner buttons on phones without <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-198** (SHIPPED) - A banner on a phone shows a notification's first two buttons when both <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-199** (SHIPPED) - A new kind of notification shows its banner buttons on phones without <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-200** (AGREED) - The sender of a notification chooses how loudly it interrupts: quietly <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-201** (AGREED) - An urgent notification rings through a phone's focus modes where the <sub>[notifications.md](accounts/notifications.md)</sub>
-- **ACCT-202** (AGREED) - A television that is on shows an urgent notification as a prompt with <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-202** (SHIPPED) - A television that is on shows an urgent notification as a prompt with <sub>[notifications.md](accounts/notifications.md)</sub>
 
 ## ADMIN - [admin](admin/)
 

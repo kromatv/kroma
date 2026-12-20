@@ -24,6 +24,7 @@ import {
   useState,
 } from 'react';
 import { HomeConsentPrompt } from '#tv/shared/home-reach/home-consent-prompt.component';
+import { UrgentNoticePrompt } from '#tv/shared/notifications/urgent-notice-prompt.component';
 import { ARTWORK_SCALE, useArtworkPref, useStoredPref } from '#tv/shared/settings/store';
 import { loadDevStack, useDevStackMirror } from './dev-stack';
 import { useDevicePreferences } from '#tv/shared/settings/device-preferences';
@@ -265,6 +266,7 @@ export function TvOutlet() {
                 remote: outside one, `useLockFocusBehind` is a documented no-op and
                 the panel's own buttons never register with a navigator. */}
               <HomeConsentPrompt />
+              <UrgentNoticePrompt />
             </ConfirmHost>
           </FocusScope>
         </Suspense>

@@ -61,6 +61,10 @@ export class VlcEngine extends BaseTvEngine implements TvEngine {
     this.filter = mode;
   }
 
+  canChangeRate(): boolean {
+    return true;
+  }
+
   setRate(rate: number): void {
     this.rate = rate;
   }

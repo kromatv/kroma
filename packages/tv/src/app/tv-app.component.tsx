@@ -45,6 +45,10 @@ import { useRouteGuards } from '#tv/app/use-route-guards.hook';
 import { useScreenResponder } from '#tv/app/use-screen-responder.hook';
 import type { HomeRequest } from '#tv/shared/home-reach/lan-responder';
 import { HomeConsentProvider, useHomeReach } from '#tv/shared/home-reach/use-home-reach.hook';
+import {
+  UrgentNoticesProvider,
+  useUrgentNoticeFeed,
+} from '#tv/shared/notifications/use-urgent-notices.hook';
 import { type VoiceSearchBackend, VoiceSearchProvider } from '#tv/shared/search/voice-search';
 import { HandoffBeaconProvider } from '#tv/features/accounts/handoff-beacon-provider.component';
 import { CastReceiverProvider } from '#tv/features/cast/cast-receiver-provider.component';
@@ -131,7 +135,7 @@ export function TvApp({
   const [devicePreferences] = useState(() => createDevicePreferences(storage));
   const [artworkPref] = useState(() => createArtworkPref(storage));
   const artworkScale = useCallback(() => ARTWORK_SCALE[artworkPref.get()], [artworkPref]);
-  const { connection, client, activeServerUrl, setActiveServer, setSignedIn, events } =
+  const { connection, client, activeServerUrl, setActiveServer, setSignedIn, events, openLink } =
     useCatalogue(platform, serverBrowse ?? undefined, deepLinks, artworkScale);
   const kitConfig = useMemo(
     () => ({
@@ -148,6 +152,7 @@ export function TvApp({
   const name = useDeviceName(deviceName, platform);
   useScreenResponder(events, { screenId: identity(), name, platform });
   const homeConsent = useHomeReach(events, homeRequest, client);
+  const urgentNotices = useUrgentNoticeFeed(events, client, openLink);
   const screens = useMemo(
     () => ({ ...SCREENS, player: playback.Player, trailer: playback.Trailer }),
     [playback.Player, playback.Trailer],
@@ -208,7 +213,11 @@ export function TvApp({
                                                   <OverlayHost>
                                                     <ServerOwnerProvider client={client}>
                                                       <HomeConsentProvider value={homeConsent}>
-                                                        <TvRouterGuard />
+                                                        <UrgentNoticesProvider
+                                                          value={urgentNotices}
+                                                        >
+                                                          <TvRouterGuard />
+                                                        </UrgentNoticesProvider>
                                                       </HomeConsentProvider>
                                                     </ServerOwnerProvider>
                                                     {/* Above the router so notices survive a screen

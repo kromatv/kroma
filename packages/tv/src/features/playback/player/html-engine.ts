@@ -27,6 +27,7 @@ import {
 } from '#tv/features/playback/player/html-events';
 import { attachMseMaster, type ShakaPlayerLike } from '#tv/features/playback/player/html-mse';
 import { engineRescue } from '#tv/features/playback/player/engine-rescue';
+import { htmlChangesRate } from '#tv/features/playback/player/html-rate';
 
 type HlsInstance = import('hls.js').default;
 
@@ -267,6 +268,17 @@ export class HtmlEngine implements TvEngine {
     this.reanchor(absSec);
   }
 
+  canChangeRate(): boolean {
+    return htmlChangesRate();
+  }
+
+  setRate(rate: number): void {
+    if (this.canChangeRate()) {
+      this.v.defaultPlaybackRate = rate;
+      this.v.playbackRate = rate;
+    }
+  }
+
   setAudioRendition(rendition: number): void {
     if (rendition === this.rendition || this.opts.direct) {
       return;
@@ -281,6 +293,7 @@ export class HtmlEngine implements TvEngine {
     this.destroyed = true;
     this.cleanupEvents();
     this.release();
+    this.v.defaultPlaybackRate = 1;
     this.v.load();
   }
 }

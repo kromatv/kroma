@@ -646,3 +646,28 @@ describe('MpvEngine property and event edge cases', () => {
     expect(t.loads().some((l) => l.url === 'master:v9:false:40:2')).toBe(true);
   });
 });
+
+describe('MpvEngine rate', () => {
+  it('can change its rate, because mpv keeps the pitch at any speed', () => {
+    const { e } = startedForEnd();
+
+    expect(e.canChangeRate()).toBe(true);
+  });
+
+  it('plays at the rate it is given', () => {
+    const { e, t } = startedForEnd();
+
+    e.setRate(1.05);
+
+    expect(t.cmds()).toContainEqual(['set_property', 'speed', 1.05]);
+  });
+
+  it('leaves the mpv process at the normal rate for the next item', () => {
+    const { e, t } = startedForEnd();
+    e.setRate(1.05);
+
+    e.destroy();
+
+    expect(t.cmds()).toContainEqual(['set_property', 'speed', 1]);
+  });
+});

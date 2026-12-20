@@ -9,6 +9,7 @@
 
 import type { MediaItem } from '@kromatv/client/media';
 import { AT_FILM_START_SEC, audioTracksOf, resolveMasterStart } from '@kromatv/core';
+import { nativeFineRate } from '@kromatv/ui/native-player';
 import type { VideoPlayer, VideoPlayerEvents } from 'expo-video';
 import {
   BaseTvEngine,
@@ -36,6 +37,7 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
   private clockSettled = true;
   private ended = false;
   private startSeq = 0;
+  private rate = 1;
   private readonly rescue = new MasterRescue({
     refreshSession: () => this.client.refreshSession(),
     restart: () => this.reanchor(this.position()),
@@ -120,6 +122,7 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
     add('playingChange', (payload: { isPlaying: boolean }) => {
       this.paused = !payload.isPlaying;
       if (payload.isPlaying) {
+        this.applyRate();
         this.rescue.playing();
         this.listeners.onPlay();
       } else {
@@ -276,6 +279,23 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
   pause(): void {
     this.player?.pause();
     this.paused = true;
+  }
+
+  canChangeRate(): boolean {
+    return nativeFineRate();
+  }
+
+  setRate(rate: number): void {
+    this.rate = rate;
+    if (!this.paused) {
+      this.applyRate();
+    }
+  }
+
+  private applyRate(): void {
+    if (this.player && this.canChangeRate()) {
+      this.player.playbackRate = this.rate;
+    }
   }
 
   debugRows(): { label: string; value: string }[] {

@@ -434,7 +434,7 @@
     "domain": "ACCT",
     "space": "accounts",
     "number": 44,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "A row may carry up to a few actions, such as approving a request or",
     "file": "docs/spec/accounts/notifications.md",
     "line": 69
@@ -1674,7 +1674,7 @@
     "domain": "ACCT",
     "space": "accounts",
     "number": 198,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "A banner on a phone shows a notification's first two buttons when both",
     "file": "docs/spec/accounts/notifications.md",
     "line": 159
@@ -1684,7 +1684,7 @@
     "domain": "ACCT",
     "space": "accounts",
     "number": 199,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "A new kind of notification shows its banner buttons on phones without",
     "file": "docs/spec/accounts/notifications.md",
     "line": 162
@@ -1714,7 +1714,7 @@
     "domain": "ACCT",
     "space": "accounts",
     "number": 202,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "A television that is on shows an urgent notification as a prompt with",
     "file": "docs/spec/accounts/notifications.md",
     "line": 171

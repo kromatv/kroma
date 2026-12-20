@@ -26,10 +26,13 @@ const tryRead = <T>(get: () => T): T | null => {
 };
 
 /** A platform player for `url`, held to this platform's buffer budget, which
- * survives `replace`, so a re-anchor keeps the bounds the player opened with. */
+ * survives `replace`, so a re-anchor keeps the bounds the player opened with. It
+ * keeps the pitch at every speed, which expo-video's Android player does not do
+ * unless asked. */
 export function createPlayer(url: string): VideoPlayer {
   const player = createVideoPlayer({ uri: url });
   player.timeUpdateEventInterval = TIME_UPDATE_SEC;
+  player.preservesPitch = true;
   const budget = nativeBufferBudget();
   if (budget) {
     player.bufferOptions = budget;
