@@ -125,6 +125,33 @@ inferred, the reason given. Nothing here was measured on a television.
 The expo-video and VLC engines report the target the moment `seekTo` is
 called, so `EngineTogetherPlayer` ignores what is reported during that call.
 
+### An AVPlay seek is checked, not trusted
+
+- `seekTo` is asynchronous: "During this async operation, the other API would
+  not be allowed" (D [AVPlay]). The engine keeps one seek in flight and holds
+  only the newest one asked for meanwhile. Until AVPlay answers, its time
+  reports still come from where the film was (I, from the same flush and
+  rebuffer), so the engine keeps its clock on the target: a second skip then
+  counts from the first one's target instead of from the old position.
+- "For HTTP streaming, this method is successful even when the specified
+  timestamp is invalid", and "For LIVE stream case, seek position must be within
+  DVR range" (D [AVPlay], `seekTo`). Samsung's HLS tag table lists
+  `EXT-X-PLAYLIST-TYPE` as not supported
+  ([General Specifications](https://developer.samsung.com/smarttv/develop/specifications/general-specifications.html)), D,
+  so the server's EVENT master with no `EXT-X-ENDLIST` reads as live there, I,
+  which matches AVPlay opening it at its live edge (`hls-start-position.md`).
+- A developer reports AVPlay freezing on one frame after a `seekTo` in a live
+  HLS stream, with no answer from Samsung
+  ([forum](https://forum.developer.samsung.com/t/live-hls-rewind-not-working-avplay-api/1239)). D, a report.
+- So `AvplaySeeks` (`packages/tv/src/features/playback/player/avplay-seeks.ts`)
+  reopens the source at the target when AVPlay refuses a seek, leaves it
+  unanswered for 8 s, or answers it while its next three time reports stay more
+  than 2 s from the target without jumping 3 s from the report before. The clock
+  stays on the target until one of those reports passes. A reopened
+  master is anchored at the target by the server, so it lands. On 2026-12-20 a
+  2017 Samsung (Tizen 3.0) did nothing on the player's 10 s skips; which of these
+  cases it was is not known.
+
 [HTML]: https://html.spec.whatwg.org/multipage/media.html
 [AVPlay]: https://developer.samsung.com/smarttv/develop/api-references/samsung-product-api-references/avplay-api.html
 [manual]: https://mpv.io/manual/stable/
