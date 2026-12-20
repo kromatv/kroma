@@ -1,0 +1,15 @@
+{
+  "notifications.action.accept": "接受",
+  "notifications.action.approve": "批准",
+  "notifications.action.decline": "拒绝",
+  "notifications.action.deny": "拒绝",
+  "notifications.action.dismiss": "关闭",
+  "notifications.action.join": "加入",
+  "notifications.action.later": "稍后",
+  "notifications.action.open": "打开",
+  "notifications.action.retry": "重试",
+  "notifications.action.review": "审核",
+  "notifications.action.setPin": "设置 PIN 码",
+  "notifications.action.view": "查看",
+  "notifications.action.watch": "观看"
+}

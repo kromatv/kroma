@@ -1,0 +1,15 @@
+{
+  "notifications.action.accept": "Accept",
+  "notifications.action.approve": "Approve",
+  "notifications.action.decline": "Decline",
+  "notifications.action.deny": "Deny",
+  "notifications.action.dismiss": "Dismiss",
+  "notifications.action.join": "Join",
+  "notifications.action.later": "Not now",
+  "notifications.action.open": "Open",
+  "notifications.action.retry": "Try again",
+  "notifications.action.review": "Review",
+  "notifications.action.setPin": "Set a PIN",
+  "notifications.action.view": "View",
+  "notifications.action.watch": "Watch"
+}
