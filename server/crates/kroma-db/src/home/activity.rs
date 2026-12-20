@@ -19,6 +19,17 @@ pub(super) const STAMP: &str = "SELECT \
    (SELECT COUNT(*) FROM my_list WHERE user_id = ?1), \
    (SELECT MAX(added_at) FROM my_list WHERE user_id = ?1)";
 
+/// The tables [`home_activity`] reads, so that a holder of its answer can tell
+/// when to read it again.
+pub const HOME_ACTIVITY_TABLES: &[&str] = &[
+    "progress",
+    "watched",
+    "play_history",
+    "user_taste",
+    "item_vectors",
+    "my_list",
+];
+
 /// Counts plus newest timestamps, so an insert, an update and a delete all move
 /// it. Two equal stamps mean the rows behind them are the same.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,6 +73,22 @@ mod tests {
                 params![id, user, ended_at],
             )
             .unwrap();
+    }
+
+    #[test]
+    fn the_tables_named_are_the_ones_the_stamp_reads() {
+        let mut read: Vec<&str> = STAMP
+            .split("FROM ")
+            .skip(1)
+            .filter_map(|after| after.split_whitespace().next())
+            .map(|table| table.trim_end_matches([')', ',']))
+            .collect();
+        read.sort_unstable();
+        read.dedup();
+        let mut named = HOME_ACTIVITY_TABLES.to_vec();
+        named.sort_unstable();
+
+        assert_eq!(read, named);
     }
 
     #[test]

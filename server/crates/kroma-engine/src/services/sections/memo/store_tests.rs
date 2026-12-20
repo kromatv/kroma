@@ -1,7 +1,7 @@
 use super::candidates::{Slot, CANDIDATES_FRESH_FOR_MS};
-use super::{
-    HomeActivity, Inputs, Key, PartOfDay, Recalled, Shelf, Stamp, FRESH_FOR_MS, KEPT_FOR_MS,
-};
+use super::{Inputs, Key, Recalled, Shelf, Stamp, FRESH_FOR_MS, KEPT_FOR_MS};
+use crate::db::HomeActivity;
+use crate::services::sections::context::PartOfDay;
 
 fn inputs() -> Inputs {
     Inputs {

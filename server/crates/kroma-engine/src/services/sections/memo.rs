@@ -12,27 +12,24 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use anyhow::Result;
-use time::OffsetDateTime;
-
-use crate::db::{self, HeroCandidate, HomeActivity, Pool};
-use crate::model::{Section, SectionItem, WatchThresholds};
+use crate::db::{HeroCandidate, Pool};
+use crate::model::{Section, SectionItem};
 use crate::services::jobs::now_ms;
-use crate::services::settings;
 use crate::state::SharedState;
 
-use super::context::PartOfDay;
 use super::{featured, BandAsk};
 
 mod ahead;
 mod behind;
 mod candidates;
+mod inputs;
 mod miss;
 mod phrases;
 
 pub use ahead::keep_homes_ahead;
 use behind::Recipe;
 use candidates::Slot;
+use inputs::{Activity, Inputs};
 use miss::Miss;
 use phrases::Phrases;
 
@@ -41,40 +38,6 @@ pub(super) use candidates::hero_candidates;
 const FRESH_FOR_MS: i64 = 10 * 60_000;
 const KEPT_FOR_MS: i64 = 2 * DAY_MS;
 const DAY_MS: i64 = 86_400_000;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Inputs {
-    catalog: u64,
-    activity: HomeActivity,
-    moved: u64,
-    day: i64,
-    part_of_day: PartOfDay,
-    show_recent: bool,
-    thresholds: WatchThresholds,
-}
-
-impl Inputs {
-    fn read(state: &SharedState, pool: &Pool, user_id: &str, now_ms: i64) -> Result<Self> {
-        let hour = OffsetDateTime::from_unix_timestamp(now_ms.div_euclid(1000))?.hour();
-        Ok(Self {
-            catalog: state.events.catalog_version(),
-            activity: db::home_activity(pool, user_id)?,
-            moved: state.home.moves.of(user_id),
-            day: now_ms.div_euclid(DAY_MS),
-            part_of_day: PartOfDay::at(hour),
-            show_recent: state.settings.get_bool("showRecentHome", true),
-            thresholds: settings::watch_thresholds(&state.settings),
-        })
-    }
-
-    fn alike_but_for_what_may_lag(&self, other: &Self) -> bool {
-        let mut lagged = other.clone();
-        lagged.activity.plays.clone_from(&self.activity.plays);
-        lagged.activity.vectors.clone_from(&self.activity.vectors);
-        (lagged.day, lagged.part_of_day) = (self.day, self.part_of_day);
-        lagged == *self
-    }
-}
 
 #[derive(Debug, Clone)]
 struct Stamp {
@@ -159,9 +122,9 @@ impl<V: Clone> Shelf<V> {
 /// The remembered homes and heroes, one per viewer and locale, and the hero
 /// candidates every viewer shares. Entries are held before any library grant
 /// is applied, so the caller filters every answer for the viewer asking.
-#[derive(Default)]
 pub struct HomeMemo {
     sections: Shelf<Arc<Vec<Section>>>,
+    activity: Activity,
     moves: Moves,
     hero: Shelf<SectionItem>,
     bands: Shelf<Arc<Vec<Section>>>,
@@ -173,6 +136,23 @@ pub struct HomeMemo {
 }
 
 impl HomeMemo {
+    /// Nothing remembered yet. Each viewer's activity stamp is read from
+    /// `pool` once, then again only after a write to its tables through it.
+    pub fn new(pool: &Pool) -> Self {
+        Self {
+            sections: Shelf::default(),
+            activity: Activity::new(pool),
+            moves: Moves::default(),
+            hero: Shelf::default(),
+            bands: Shelf::default(),
+            candidates: Slot::default(),
+            catalog: Default::default(),
+            world: Default::default(),
+            phrases: Phrases::default(),
+            noted: Default::default(),
+        }
+    }
+
     /// Has every remembered home and hero of `user_id` built again on the next
     /// visit. For a write the stamps of [`HomeActivity`] cannot see: a row
     /// rewritten with an older time keeps its table's count and newest time.
@@ -263,7 +243,7 @@ where
     B: FnOnce(&SharedState, &Pool, &Key) -> Option<V> + Send + 'static,
 {
     let now = now_ms();
-    let inputs = match Inputs::read(state, pool, &recipe.key.user_id, now) {
+    let inputs = match Inputs::read(state, &recipe.key.user_id, now) {
         Ok(inputs) => inputs,
         Err(e) => {
             tracing::warn!(target: "sections", "reading the home's stamp failed: {e:#}");
