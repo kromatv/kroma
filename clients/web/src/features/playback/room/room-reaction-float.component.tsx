@@ -32,7 +32,7 @@ function Float({ shown: { by, reaction } }: Readonly<{ shown: RoomReaction }>) {
   const s = useStyles(sDefinition);
   const said = t('together.reacted', {
     name: by.name,
-    reaction: t(`together.reaction.${reaction}`),
+    reaction: t(`together.reactionName.${reaction}`),
   });
   return (
     <Box style={s.corner} accessibilityLiveRegion="polite">

@@ -37,7 +37,7 @@ function Reactions({ session }: Readonly<{ session: RoomSession }>) {
             key={reaction}
             value={reaction}
             icon={REACTION_GLYPH[reaction]}
-            label={t(`together.reaction.${reaction}`)}
+            label={t(`together.reactionName.${reaction}`)}
           />
         ))}
       </ReactionPicker.Root>
