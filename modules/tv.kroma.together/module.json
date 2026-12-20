@@ -62,6 +62,7 @@
     }
   ],
   "storage": {},
+  "permissions": {},
   "notifications": [
     {
       "type": "tv.kroma.together/invited",
