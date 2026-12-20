@@ -41,7 +41,11 @@ async fn a_kids_session_sends_a_reaction() {
     let ask = h.ask_of("react");
     assert_eq!(
         ask,
-        json!({ "roomId": "r-7", "by": { "userId": kid.id, "name": "Léo" }, "reaction": "laugh" })
+        json!({
+            "roomId": "r-7",
+            "by": { "userId": kid.id, "name": "Léo", "kids": true },
+            "reaction": "laugh"
+        })
     );
 }
 

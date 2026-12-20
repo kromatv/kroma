@@ -4,7 +4,6 @@ use axum::Json;
 use serde::Deserialize;
 
 use super::caller::{AtRoom, Caller};
-use crate::api::accounts;
 use crate::api::error::json_error;
 use crate::model::together::{self, MemberReport, Reaction, Room, RoomCommand};
 use crate::services::together::{Together, Unanswered};
@@ -62,7 +61,7 @@ pub async fn react(
     AtRoom(room): AtRoom,
     Json(body): Json<ReactionBody>,
 ) -> Result<StatusCode, Response> {
-    let by = caller.watcher();
+    let by = caller.watcher().await?;
     settled(caller, move |rooms, _| {
         rooms.react(&room, &by, body.reaction)
     })
@@ -76,7 +75,8 @@ pub async fn message(
     AtRoom(room): AtRoom,
     Json(body): Json<MessageBody>,
 ) -> Result<StatusCode, Response> {
-    if accounts::wears_kids(&caller.state, &caller.viewer.user).await? {
+    let by = caller.watcher().await?;
+    if by.kids {
         return Err(json_error(
             StatusCode::FORBIDDEN,
             "a Kids session sends no message",
@@ -88,7 +88,6 @@ pub async fn message(
             "a message is 1 to 200 characters",
         ));
     };
-    let by = caller.watcher();
     settled(caller, move |rooms, _| rooms.message(&room, &by, &text)).await
 }
 

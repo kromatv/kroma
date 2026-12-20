@@ -13,7 +13,7 @@ use crate::domain::together::{MemberReport, Reaction, Room, RoomCommand, RoomId,
 use crate::point::{Allowance, Point, Silence};
 
 pub use asks::Start;
-pub use people::{invitable, who_may_watch};
+pub use people::{invitable, watcher, who_may_watch};
 
 use asks::{ByUser, Commanding, InRoom, Inviting, Joining, Messaging, Reacting, Reporting};
 

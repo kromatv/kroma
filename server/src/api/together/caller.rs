@@ -6,6 +6,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 
 use crate::api::error::{json_error, lerr_for};
+use crate::api::extract::profile_of;
 use crate::api::util::blocking;
 use crate::api::visibility::{self, AuthViewer, Viewer};
 use crate::model::together::{Room, RoomId, Watcher};
@@ -61,8 +62,9 @@ impl Caller {
         self.viewer.user.id.clone()
     }
 
-    pub(super) fn watcher(&self) -> Watcher {
-        Watcher::from(&self.viewer.user)
+    pub(super) async fn watcher(&self) -> Result<Watcher, Response> {
+        let profile = profile_of(&self.state, self.id()).await?;
+        Ok(together::watcher(&self.viewer.user, &profile))
     }
 
     /// `call` on the module, off the runtime, with its silence answered as

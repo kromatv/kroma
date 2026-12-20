@@ -144,6 +144,29 @@ async fn joining_reads_the_room_for_the_caller_then_joins_it_as_the_core_names_t
 }
 
 #[tokio::test]
+async fn a_kids_session_joins_wearing_the_kids_experience() {
+    let film = demo_item_id("Spirited Away");
+    let h = holding_a_room_on(&film);
+    rate_item(&h.t.state.db, &film, &[("US", "G")]);
+    let kid = h.kids("Mia");
+
+    let (status, _) = send(
+        &h.t.app,
+        "POST",
+        &format!("{ROOM}/join"),
+        Some(&kid.token),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        h.ask_of("join")["by"],
+        json!({ "userId": kid.id, "name": "Mia", "kids": true })
+    );
+}
+
+#[tokio::test]
 async fn an_invitation_goes_only_to_those_who_may_see_the_room_s_title() {
     let h = holding_a_room_on(&demo_item_id("Islands"));
     let (bob, zoe) = (h.film_watcher("bob"), h.member("zoe"));

@@ -154,3 +154,16 @@ fn a_start_may_leave_its_position_out() {
 
     assert_eq!(read.position_ms, None);
 }
+
+#[test]
+fn a_watcher_wearing_kids_says_so_and_one_who_does_not_leaves_kids_out() {
+    let people = json!([
+        { "userId": "u-4", "name": "Mia", "kids": true },
+        { "userId": "u-1", "name": "Ana" }
+    ]);
+
+    let read: Vec<Watcher> = serde_json::from_value(people.clone()).unwrap();
+
+    assert_eq!((read[0].kids, read[1].kids), (true, false));
+    assert_eq!(serde_json::to_value(&read).unwrap(), people);
+}

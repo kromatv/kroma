@@ -529,13 +529,13 @@
       "version": 1,
       "revision": 1,
       "answers": "one",
-      "doc": "Rooms where people watch one title at the same moment, each on their own device. The provider holds the rooms, their members and their clock, and tells the members through publish_to and notify. The core checks who may see a title before it asks: every Watcher it sends is an account that may see the room's title, named as the core knows it. An Err means the room is gone, or the user is neither in it nor invited, and the core answers it as a room that does not exist (PLAY-98).",
+      "doc": "Rooms where people watch one title at the same moment, each on their own device. The provider holds the rooms, their members and their clock, and tells the members through publish_to and notify. The core checks who may see a title before it asks: every Watcher it sends is an account that may see the room's title, named as the core knows it. An Err means the room is gone or full, or the user is neither in it nor invited, and the core answers it as a room that does not exist (PLAY-98).",
       "methods": {
         "start": {
           "ask": "RoomStartAsk",
           "answer": "Room",
           "limits": { "askBytes": 16384, "seconds": 5 },
-          "doc": "Opens a room on a title, playing at once for the starter, and invites the others. The core reads at most 64 KiB.",
+          "doc": "Opens a room on a title, playing at once for the starter, and invites the others. Err when the starter and the invited are more than 8 (PLAY-91). The core reads at most 64 KiB.",
           "examples": [
             {
               "ask": {
@@ -606,19 +606,34 @@
           "ask": "RoomJoinAsk",
           "answer": "Room",
           "limits": { "seconds": 5 },
-          "doc": "Puts an invited user in the room, where the others are, and settles their invitation on every device. The core has read the room for them first. The core reads at most 64 KiB.",
+          "doc": "Puts an invited user in the room, where the others are, and settles their invitation on every device. The room plays on, and the joiner comes in loading and catches up. Err when the room already holds 8 people, members and open invitations, and the user is not one of them (PLAY-91). The core has read the room for them first. The core reads at most 64 KiB.",
           "examples": [
             {
               "ask": { "roomId": "r-7", "by": { "userId": "u-2", "name": "Léo" } },
               "answer": {
                 "id": "r-7",
                 "itemId": "a1b2c3",
-                "phase": "starting",
+                "phase": "playing",
                 "anchor": { "positionMs": 120000, "atServerMs": 1766230120000 },
                 "seq": 4,
                 "members": [
                   { "userId": "u-1", "name": "Ana", "state": "watching" },
                   { "userId": "u-2", "name": "Léo", "state": "loading" }
+                ]
+              }
+            },
+            {
+              "ask": { "roomId": "r-7", "by": { "userId": "u-4", "name": "Mia", "kids": true } },
+              "answer": {
+                "id": "r-7",
+                "itemId": "a1b2c3",
+                "phase": "playing",
+                "anchor": { "positionMs": 120000, "atServerMs": 1766230120000 },
+                "seq": 5,
+                "members": [
+                  { "userId": "u-1", "name": "Ana", "state": "watching" },
+                  { "userId": "u-2", "name": "Léo", "state": "watching" },
+                  { "userId": "u-4", "name": "Mia", "state": "loading" }
                 ]
               }
             },
@@ -643,7 +658,7 @@
           "ask": "RoomInviteAsk",
           "answer": "unit",
           "limits": { "askBytes": 16384, "seconds": 5 },
-          "doc": "A member invites more people. The core has left out whoever may not see the room's title.",
+          "doc": "A member invites more people. The core has left out whoever may not see the room's title. The provider invites them in order while the room holds fewer than 8 people, members and open invitations (PLAY-91).",
           "examples": [
             {
               "ask": { "roomId": "r-7", "by": "u-1", "invite": [{ "userId": "u-3", "name": "Sam" }] },
@@ -713,7 +728,7 @@
           "ask": "RoomMessageAsk",
           "answer": "unit",
           "limits": { "askBytes": 4096, "seconds": 2 },
-          "doc": "A short message, which the provider passes on to the other members and keeps no longer than the room lasts. The core sends none from a Kids session, and the provider passes none to a Kids profile (PLAY-135).",
+          "doc": "A short message, which the provider passes on to the other members and keeps no longer than the room lasts. The core sends none from a Kids session, and the provider passes none to a member whose Watcher has kids (PLAY-135).",
           "examples": [
             {
               "ask": { "roomId": "r-7", "by": { "userId": "u-1", "name": "Ana" }, "text": "Encore cinq minutes ?" },
@@ -1198,7 +1213,8 @@
       "fields": {
         "userId": "string",
         "name": "string",
-        "avatarUrl": { "type": "string?", "omit": "none", "doc": "Absent when the account has no picture." }
+        "avatarUrl": { "type": "string?", "omit": "none", "doc": "Absent when the account has no picture." },
+        "kids": { "type": "bool", "omit": "empty", "doc": "The session wears the Kids experience, so the provider passes it no message (PLAY-135). Absent when false." }
       }
     },
     "RoomStartAsk": {

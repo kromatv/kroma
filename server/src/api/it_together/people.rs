@@ -1,4 +1,5 @@
 use axum::http::StatusCode;
+use serde_json::json;
 
 use super::{holding_a_room_on, names};
 use crate::api::test_support::{demo_item_id, get, hold_at, rate_item, seed_waiting};
@@ -54,15 +55,18 @@ async fn someone_held_below_the_title_s_rating_is_not_among_the_people() {
 }
 
 #[tokio::test]
-async fn a_kids_profile_is_among_the_people_for_a_title_under_its_ceiling() {
+async fn a_kids_profile_is_among_the_people_for_a_title_under_its_ceiling_and_says_so() {
     let film = demo_item_id("Spirited Away");
     let h = holding_a_room_on(&film);
     rate_item(&h.t.state.db, &film, &[("US", "G")]);
-    h.kids("Léo");
+    let kid = h.kids("Léo");
 
     let (_, people) = get(&h.t.app, &people_of(&film), Some(&h.t.token)).await;
 
-    assert_eq!(names(&people), ["Léo"]);
+    assert_eq!(
+        people,
+        json!([{ "userId": kid.id, "name": "Léo", "kids": true }])
+    );
 }
 
 #[tokio::test]

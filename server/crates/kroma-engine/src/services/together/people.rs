@@ -3,8 +3,20 @@ use std::collections::HashSet;
 use crate::db;
 use crate::domain::together::Watcher;
 use crate::domain::User;
+use crate::services::account_cache::Profile;
 use crate::services::viewer::Viewer;
 use crate::state::SharedState;
+
+/// `user` as the module is told of them, wearing the Kids experience when
+/// their `profile` does.
+pub fn watcher(user: &User, profile: &Profile) -> Watcher {
+    Watcher {
+        user_id: user.id.clone(),
+        name: user.username.clone(),
+        avatar_url: user.avatar_url.clone(),
+        kids: profile.wears_kids(),
+    }
+}
 
 /// Every account but `caller` that may see `item_id`, by its own library
 /// grant, maturity ceiling and title rules (PLAY-89), sorted by name.
@@ -46,9 +58,10 @@ fn watchers(
         .into_iter()
         .filter(|user| keep(user))
     {
-        let viewer = Viewer::load(state, user)?;
-        if viewer.sees(&title) {
-            found.push(Watcher::from(&viewer.user));
+        let profile = state.account_cache.profile(&user.id)?;
+        let watcher = watcher(&user, &profile);
+        if Viewer::of(state, user, profile).sees(&title) {
+            found.push(watcher);
         }
     }
     Ok(found)

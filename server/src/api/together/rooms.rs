@@ -39,7 +39,7 @@ pub async fn people(
 pub async fn start(caller: Caller, Json(body): Json<RoomStart>) -> Result<Json<Room>, Response> {
     visibility::gate(&caller.state, &caller.viewer, Title::Item(&body.item_id)).await?;
     let invite = caller.invitable(&body.item_id, &body.invite).await?;
-    let by = caller.watcher();
+    let by = caller.watcher().await?;
     let started = caller
         .asked(move |rooms| {
             let start = Start {
@@ -71,7 +71,7 @@ pub async fn room(caller: Caller, AtRoom(room): AtRoom) -> Result<Json<Room>, Re
 /// are, in a room they are invited to on a title they may see.
 pub async fn join(caller: Caller, AtRoom(room): AtRoom) -> Result<Json<Room>, Response> {
     let found = caller.room(room).await?;
-    let by = caller.watcher();
+    let by = caller.watcher().await?;
     let joined = caller
         .asked(move |rooms| rooms.join(&found.id, &by))
         .await?;

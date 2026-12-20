@@ -6,8 +6,6 @@
 use serde::de::Error;
 use serde::{Deserialize, Deserializer, Serialize};
 
-use crate::accounts::User;
-
 const MAX_ROOM_ID_BYTES: usize = 64;
 const MAX_MESSAGE_UNITS: usize = 200;
 const MAX_SAFE_MS: f64 = 9_007_199_254_740_991.0;
@@ -45,16 +43,10 @@ pub struct Watcher {
     pub name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub avatar_url: Option<String>,
-}
-
-impl From<&User> for Watcher {
-    fn from(user: &User) -> Self {
-        Self {
-            user_id: user.id.clone(),
-            name: user.username.clone(),
-            avatar_url: user.avatar_url.clone(),
-        }
-    }
+    /// The session wears the Kids experience: no message reaches it
+    /// (PLAY-135).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub kids: bool,
 }
 
 /// What one member's player is doing. A state a newer module invents reads as
