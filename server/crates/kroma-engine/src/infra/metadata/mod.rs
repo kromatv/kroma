@@ -2,6 +2,7 @@
 //! `KROMA_TMDB_API_KEY`; inert without one. Lookups go over the connections
 //! [`kept`] holds once it is installed, and through `curl` otherwise.
 
+mod answers;
 mod cache;
 mod client;
 pub mod company_search;
@@ -10,6 +11,7 @@ pub mod kept;
 pub mod person;
 pub mod person_search;
 mod search;
+pub mod title_detail;
 mod videos;
 
 use kroma_requests::tmdb::{certifications, common};
@@ -20,7 +22,7 @@ pub use cache::Cache;
 pub(crate) use client::country_of;
 pub use client::{facts_by_id, lookup, lookup_all, lookup_all_by_id, Target, TitleFacts};
 pub(crate) use find::{find_id, Catalogue};
-pub use videos::{title_videos, TitleVideos};
+pub use videos::{kept_title_videos, TitleVideos, VideosAsk};
 pub use kroma_requests::tmdb::{
     discover, season_episodes, season_episodes_multi, EpisodeArt, SeasonData,
 };

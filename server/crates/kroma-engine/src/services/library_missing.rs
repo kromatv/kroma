@@ -10,9 +10,10 @@ use anyhow::{anyhow, Result};
 
 use kroma_module_host::HostStorage;
 
-use crate::db;
-use crate::infra::metadata::{self, discover};
-use crate::model::RequestKind;
+use crate::db::{self, Pool};
+use crate::infra::metadata;
+use crate::infra::metadata::discover::{self, DiscoverRawDetail};
+use crate::infra::metadata::title_detail::{keep_title_detail, TitleAsk};
 use crate::services::jobs::now_ms;
 use crate::services::requests::today_ymd;
 
@@ -91,9 +92,7 @@ fn scan_one<S: HostStorage>(
     show_id: &str,
     tmdb_id: u64,
 ) -> Result<(Option<String>, Vec<Gap>)> {
-    let detail = discover::detail(key, lang, RequestKind::Show, tmdb_id)
-        .map_err(|()| anyhow!("TMDB lookup failed"))?
-        .ok_or_else(|| anyhow!("show not found on TMDB"))?;
+    let detail = read_show(state.db(), TitleAsk::show(key, lang, tmdb_id))?;
 
     let conn = state.db().get()?;
     let present: HashSet<(u32, u32)> = db::episodes_present(&conn, show_id)?.into_iter().collect();
@@ -114,6 +113,14 @@ fn scan_one<S: HostStorage>(
         }
     }
     Ok((detail.poster_url, gaps))
+}
+
+fn read_show(pool: &Pool, ask: TitleAsk) -> Result<DiscoverRawDetail> {
+    let detail = discover::detail(&ask.api_key, &ask.language, ask.kind, ask.tmdb_id)
+        .map_err(|()| anyhow!("TMDB lookup failed"))?
+        .ok_or_else(|| anyhow!("show not found on TMDB"))?;
+    keep_title_detail(pool, &ask, &detail);
+    Ok(detail)
 }
 
 fn season_on_disk(season: u32, episode_count: u32, present: &HashSet<(u32, u32)>) -> bool {

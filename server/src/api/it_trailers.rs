@@ -1,7 +1,10 @@
 use axum::http::StatusCode;
+use kroma_requests::testing::FakeTmdb;
 use serde_json::json;
 
-use crate::api::test_support::{get, media_ticket_for, raw, send, test_app, ticketed, TestApp};
+use crate::api::test_support::{
+    get, media_ticket_for, raw, send, test_app, test_app_with_tmdb, ticketed, TestApp,
+};
 
 const STREAM: &str = "/api/trailers/movie/1061474/qu5n7RALVpE/stream";
 
@@ -94,4 +97,21 @@ async fn a_trailer_never_prepared_is_a_404_even_with_a_ticket() {
     let (status, _, _) = raw(&t.app, "GET", &ticketed(STREAM, &ticket), None, None, &[]).await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn a_list_asked_again_is_answered_the_same_without_asking_tmdb() {
+    let t = test_app_with_tmdb();
+    let trailer = json!({ "key": "qu5n7RALVpE", "site": "YouTube", "type": "Trailer", "iso_639_1": "en", "name": "Official Trailer", "official": true });
+    let tmdb = FakeTmdb::start_shared(move |_| {
+        (200, json!({ "original_language": "en", "videos": { "results": [trailer.clone()] } }))
+    });
+    let (_, first) = get(&t.app, "/api/trailers/movie/1061474", Some(&t.token)).await;
+
+    let (status, again) = get(&t.app, "/api/trailers/movie/1061474", Some(&t.token)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(again, first);
+    assert_eq!(again["trailers"][0]["video"], "qu5n7RALVpE");
+    assert_eq!(tmdb.requests().len(), 1);
 }

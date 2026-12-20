@@ -29,6 +29,7 @@ const REBUILT_FROM_THE_MEDIA_AND_ITS_PROVIDERS: &[&str] = &[
     "pictures_read",
     "pipeline_tasks",
     "season_meta",
+    "tmdb_answers",
     "translations",
     "user_taste",
 ];
