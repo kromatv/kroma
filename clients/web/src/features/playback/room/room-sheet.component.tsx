@@ -46,7 +46,14 @@ export function RoomSheet({ session, room, title, onClose }: Readonly<RoomSheetP
         {inviting ? (
           <InviteActions invite={invite} onBack={() => setInviting(false)} />
         ) : (
-          <RoomActions onInvite={() => setInviting(true)} onLeave={() => void session.leave()} />
+          <Dialog.Actions onConfirm={() => setInviting(true)} confirmLabel={t('together.invite')}>
+            <Button
+              variant="ghost"
+              size="sm"
+              label={t('together.leave')}
+              onPress={() => void session.leave()}
+            />
+          </Dialog.Actions>
         )}
       </Dialog.Footer>
     </Dialog.Root>
@@ -79,18 +86,6 @@ function Member({ member }: Readonly<{ member: RoomMember }>) {
       <ListRow.Label>{member.name}</ListRow.Label>
       {heldUp ? <ListRow.Hint>{t(heldUp)}</ListRow.Hint> : null}
     </ListRow.Root>
-  );
-}
-
-function RoomActions({
-  onInvite,
-  onLeave,
-}: Readonly<{ onInvite: () => void; onLeave: () => void }>) {
-  const t = useT();
-  return (
-    <Dialog.Actions onConfirm={onInvite} confirmLabel={t('together.invite')}>
-      <Button variant="ghost" size="sm" label={t('together.leave')} onPress={onLeave} />
-    </Dialog.Actions>
   );
 }
 
