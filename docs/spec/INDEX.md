@@ -174,8 +174,8 @@
 - **ACCT-195** (SHIPPED) - A press on a settled or expired row is refused. <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-196** (SHIPPED) - A notification that is already expired when it would be sent is sent <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-197** (SHIPPED) - A button can say one of ten verbs: open, watch, join, accept, approve, <sub>[notifications.md](accounts/notifications.md)</sub>
-- **ACCT-198** (AGREED) - A banner on a phone shows a notification's first two buttons when both <sub>[notifications.md](accounts/notifications.md)</sub>
-- **ACCT-199** (AGREED) - A new kind of notification shows its banner buttons on phones without <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-198** (SHIPPED) - A banner on a phone shows a notification's first two buttons when both <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-199** (SHIPPED) - A new kind of notification shows its banner buttons on phones without <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-200** (AGREED) - The sender of a notification chooses how loudly it interrupts: quietly <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-201** (AGREED) - An urgent notification rings through a phone's focus modes where the <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-202** (AGREED) - A television that is on shows an urgent notification as a prompt with <sub>[notifications.md](accounts/notifications.md)</sub>

@@ -156,10 +156,10 @@ to nobody.
 try again, decline, deny, not now and dismiss. A button that says a verb reads in every
 language the server offers without its sender writing the words.
 
-**ACCT-198** (AGREED) - A banner on a phone shows a notification's first two buttons when both
+**ACCT-198** (SHIPPED) - A banner on a phone shows a notification's first two buttons when both
 say a verb.
 
-**ACCT-199** (AGREED) - A new kind of notification shows its banner buttons on phones without
+**ACCT-199** (SHIPPED) - A new kind of notification shows its banner buttons on phones without
 waiting for a new version of the app.
 
 **ACCT-200** (AGREED) - The sender of a notification chooses how loudly it interrupts: quietly

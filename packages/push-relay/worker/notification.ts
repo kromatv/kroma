@@ -36,15 +36,16 @@ export function apnsPayload(n: Notification): Record<string, unknown> {
   return payload;
 }
 
-export function fcmMessage(n: Notification, deviceToken: string): Record<string, unknown> {
-  const notification: Record<string, unknown> = { title: n.title, body: n.body };
-  if (n.imageUrl) {
-    notification.image = n.imageUrl;
-  }
+const CHANNELS: ReadonlySet<string> = new Set(['request_review', 'media_available']);
 
-  // `data` is the only part that survives both the foreground and background
-  // delivery paths, so everything the app needs on tap rides there.
-  const data: Record<string, unknown> = { id: n.id };
+function channelOf(category: string | undefined): string {
+  return category && CHANNELS.has(category) ? category : 'default';
+}
+
+// `data` is the only part that survives both the foreground and background
+// delivery paths, so everything the app needs on tap rides there.
+function fcmData(n: Notification): Record<string, string> {
+  const data: Record<string, string> = { id: n.id };
   if (n.subject) {
     data.subject = JSON.stringify(n.subject);
   }
@@ -58,12 +59,27 @@ export function fcmMessage(n: Notification, deviceToken: string): Record<string,
     // Every `data` value must be a string on FCM, so the list travels encoded.
     data.actions = JSON.stringify(n.actions);
   }
+  return data;
+}
 
+type Priority = 'normal' | 'high';
+
+function buttonsMessage(n: Notification & { category: string }, token: string, priority: Priority) {
+  const shown = { title: n.title, message: n.body, categoryId: n.category };
+  const data = { ...fcmData(n), ...shown, channelId: channelOf(n.category) };
+  return { message: { token, data, android: { priority } } };
+}
+
+function shadeMessage(n: Notification, token: string, priority: Priority) {
+  const notification: Record<string, unknown> = { title: n.title, body: n.body };
+  if (n.imageUrl) {
+    notification.image = n.imageUrl;
+  }
   const android: Record<string, unknown> = {
-    priority: n.urgency === 'low' ? 'normal' : 'high',
+    priority,
     notification: {
-      // Android 8+ requires a channel; the app creates one per category.
-      channel_id: n.category ?? 'default',
+      // Android 8+ requires a channel; the app creates one per category it knows.
+      channel_id: channelOf(n.category),
       // No `click_action`: it names an intent action an activity must declare an
       // <intent-filter> for, and the app declares none, so a tap resolves to
       // nothing. Absent, Firebase builds the content intent from the launcher
@@ -74,6 +90,17 @@ export function fcmMessage(n: Notification, deviceToken: string): Record<string,
       // is the client's job (a group key on the channel).
     },
   };
+  return { message: { token, notification, data: fcmData(n), android } };
+}
 
-  return { message: { token: deviceToken, notification, data, android } };
+/** The Firebase message. A notification with buttons travels as data only, so
+ * Android hands it to the app, which draws it with the buttons its category
+ * registered; a `notification` message in the background is drawn by the
+ * system with none. That message has no picture: the app reads one only off
+ * `notification`. */
+export function fcmMessage(n: Notification, deviceToken: string): Record<string, unknown> {
+  const priority = n.urgency === 'low' ? 'normal' : 'high';
+  return n.category && n.actions.length
+    ? buttonsMessage({ ...n, category: n.category }, deviceToken, priority)
+    : shadeMessage(n, deviceToken, priority);
 }
