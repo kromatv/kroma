@@ -1,3 +1,9 @@
 {
-  "together.roomGone": "La sesión para ver juntos ha terminado."
+  "together.full": "La sesión está completa.",
+  "together.nobody": "Nadie más puede ver este título.",
+  "together.people": "Personas para invitar",
+  "together.roomGone": "La sesión para ver juntos ha terminado.",
+  "together.start": "Empezar",
+  "together.startFailed": "No se ha podido empezar la sesión. Vuelve a intentarlo.",
+  "together.watch": "Ver en grupo"
 }

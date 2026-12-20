@@ -14,7 +14,7 @@ import {
   SimilarRail,
 } from '#web/features/catalog/detail/detail.component';
 import { SeasonSection } from '#web/features/catalog/detail/episode-list.component';
-import { TitleHero } from '#web/features/catalog/detail/title-hero.component';
+import { type TogetherAction, TitleHero } from '#web/features/catalog/detail/title-hero.component';
 import { useTitleCommands } from '#web/features/catalog/commands/use-title-commands.hook';
 import { useTitleRequest } from '#web/features/catalog/detail/use-title-request.hook';
 import { useAuth } from '#web/shared/lib/providers/auth';
@@ -162,7 +162,13 @@ export function TitleDetail({
   initial,
   season,
   similar,
-}: Readonly<{ initial: TitleView; season?: number; similar?: readonly SimilarTarget[] }>) {
+  together,
+}: Readonly<{
+  initial: TitleView;
+  season?: number;
+  similar?: readonly SimilarTarget[];
+  together: TogetherAction;
+}>) {
   const webRuntime = useWebRuntime();
 
   const s = useStyles(sDefinition);
@@ -234,6 +240,7 @@ export function TitleDetail({
         onPlay={play}
         onRequest={onRequestClick}
         onBack={back}
+        together={together}
       />
 
       <TitleBody

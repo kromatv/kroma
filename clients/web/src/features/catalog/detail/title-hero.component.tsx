@@ -1,7 +1,8 @@
 import { RequestStatusChip } from '@kromatv/admin';
-import type { ItemId, SubjectId } from '@kromatv/client/media';
+import type { ItemId, MediaItem, SubjectId } from '@kromatv/client/media';
 import { useT } from '@kromatv/ui';
 import { Button } from '@kromatv/ui/kit';
+import type { ComponentType } from 'react';
 import {
   audioFlagLabel,
   audioString,
@@ -16,6 +17,10 @@ import { RateButton } from '#web/features/catalog/detail/title-rate.component';
 import { savedTitleId } from '#web/shared/lib/catalog/saved-title-id';
 import { runtimeText, type TitleView, tmdbMetaLine } from '#web/shared/lib/catalog/title-view';
 
+/** What a shell draws beside Play to watch the title's playable item with
+ *  other people. `item` is null when the title has nothing to play here. */
+export type TogetherAction = ComponentType<{ item: MediaItem | null; title: string }>;
+
 export function TitleHero({
   view,
   owned,
@@ -29,6 +34,7 @@ export function TitleHero({
   onPlay,
   onRequest,
   onBack,
+  together: Together,
 }: Readonly<{
   view: TitleView;
   owned: boolean;
@@ -42,6 +48,7 @@ export function TitleHero({
   onPlay: (id: ItemId) => void;
   onRequest: () => void;
   onBack: () => void;
+  together: TogetherAction;
 }>) {
   const t = useT();
   const playable = owned ? view.playable : null;
@@ -89,6 +96,7 @@ export function TitleHero({
       themeUrl={view.themeUrl}
       inList={listState.inList}
       onToggleList={listState.onToggleList}
+      togetherAction={<Together item={playable} title={view.title} />}
       primaryAction={
         owned ? undefined : <RequestCta view={view} busy={busy} onRequest={onRequest} />
       }

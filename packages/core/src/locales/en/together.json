@@ -1,3 +1,9 @@
 {
-  "together.roomGone": "Watching together has ended."
+  "together.full": "The session is full.",
+  "together.nobody": "Nobody else can watch this title.",
+  "together.people": "People to invite",
+  "together.roomGone": "Watching together has ended.",
+  "together.start": "Start",
+  "together.startFailed": "Couldn't start watching together. Try again.",
+  "together.watch": "Watch together"
 }

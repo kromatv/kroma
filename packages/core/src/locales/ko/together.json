@@ -1,3 +1,9 @@
 {
-  "together.roomGone": "함께 보기가 종료되었습니다."
+  "together.full": "인원이 가득 찼습니다.",
+  "together.nobody": "이 작품을 볼 수 있는 다른 사람이 없습니다.",
+  "together.people": "초대할 사람",
+  "together.roomGone": "함께 보기가 종료되었습니다.",
+  "together.start": "시작",
+  "together.startFailed": "함께 보기를 시작하지 못했습니다. 다시 시도하세요.",
+  "together.watch": "함께 보기"
 }

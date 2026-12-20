@@ -1,3 +1,9 @@
 {
-  "together.roomGone": "一起看已结束。"
+  "together.full": "人数已满。",
+  "together.nobody": "没有其他人可以观看此作品。",
+  "together.people": "要邀请的人",
+  "together.roomGone": "一起看已结束。",
+  "together.start": "开始",
+  "together.startFailed": "无法开始一起看。请重试。",
+  "together.watch": "一起看"
 }

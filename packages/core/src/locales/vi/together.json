@@ -1,3 +1,9 @@
 {
-  "together.roomGone": "Phiên xem chung đã kết thúc."
+  "together.full": "Phiên xem chung đã đủ người.",
+  "together.nobody": "Không có ai khác xem được phim này.",
+  "together.people": "Người để mời",
+  "together.roomGone": "Phiên xem chung đã kết thúc.",
+  "together.start": "Bắt đầu",
+  "together.startFailed": "Không thể bắt đầu xem chung. Hãy thử lại.",
+  "together.watch": "Xem chung"
 }

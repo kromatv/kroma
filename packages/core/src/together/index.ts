@@ -5,6 +5,7 @@ export { PlaybackCoordinator } from './playback-coordinator';
 export type { RoomClockOptions } from './room-clock';
 export { RoomClock } from './room-clock';
 export { roomPositionMs } from './room-position';
+export { isRoomFull } from './room-size';
 export type {
   RoomFrameListener,
   RoomSessionClient,
