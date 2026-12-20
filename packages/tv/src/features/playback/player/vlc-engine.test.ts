@@ -102,6 +102,12 @@ describe('VlcEngine controls', () => {
     expect(engine().e.audioFilterSupported()).toBe(true);
   });
 
+  it('can change its rate, because libVLC stretches the audio to keep the pitch', () => {
+    const { e } = engine();
+
+    expect(e.canChangeRate()).toBe(true);
+  });
+
   // There is no anchored master to re-anchor onto, and nothing to draw ahead of
   // the picture: this backend never reports a buffered range at all.
   it('seeks natively and never claims a buffered range', () => {

@@ -9,6 +9,8 @@ export class FakeVideoPlayer {
   uri: string;
   currentTime = 0;
   timeUpdateEventInterval = 0;
+  playbackRate = 1;
+  preservesPitch = false;
   availableAudioTracks: { id: string; language?: string | null }[] = [];
   claimed: unknown = null;
   asked: unknown[] = [];
