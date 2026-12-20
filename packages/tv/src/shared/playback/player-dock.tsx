@@ -12,6 +12,7 @@ import {
   useState,
 } from 'react';
 import { HomeConsentPrompt } from '#tv/shared/home-reach/home-consent-prompt.component';
+import { UrgentNoticePrompt } from '#tv/shared/notifications/urgent-notice-prompt.component';
 
 export interface PlayerDock {
   docked: MediaItem | null;
@@ -70,7 +71,12 @@ export function usePlayerSlot(): PlayerSlotState {
 }
 
 function SlotPrompt({ docked }: Readonly<{ docked: boolean }>) {
-  return docked ? null : <HomeConsentPrompt />;
+  return docked ? null : (
+    <>
+      <HomeConsentPrompt />
+      <UrgentNoticePrompt />
+    </>
+  );
 }
 
 /** Where the player screen renders, on screen or docked: one tree position for

@@ -168,7 +168,7 @@ into the list, as a banner, or as urgent.
 **ACCT-201** (AGREED) - An urgent notification rings through a phone's focus modes where the
 person allows it.
 
-**ACCT-202** (AGREED) - A television that is on shows an urgent notification as a prompt with
+**ACCT-202** (SHIPPED) - A television that is on shows an urgent notification as a prompt with
 its buttons. The invitation to watch together is one (PLAY-93).
 
 ## The inbox

@@ -1714,7 +1714,7 @@
     "domain": "ACCT",
     "space": "accounts",
     "number": 202,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "A television that is on shows an urgent notification as a prompt with",
     "file": "docs/spec/accounts/notifications.md",
     "line": 171
