@@ -8,8 +8,9 @@ import { useInputGate } from '../input/input-gate';
 // about - Back, the transport keys, and swallowing a held OK's auto-repeats so
 // one long press cannot fire a control dozens of times.
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { dispatchRemoteKey, registerTvMediaKeys } from '#ui/lib/keys/remote-keys';
+import { type BackSlot, holdBackSlot, isNewestBackSlot, offerBack } from './back-order';
 import { useFocusEntry } from './focus-entry';
 import type { FocusNavHandlers } from './focus-types';
 
@@ -18,11 +19,24 @@ function inTextField(): boolean {
   return active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement;
 }
 
+function backFrom(slot: BackSlot, ev: KeyboardEvent): false | undefined {
+  if (!isNewestBackSlot(slot) || ev.defaultPrevented) {
+    return false;
+  }
+  if (ev.key === 'Backspace' && inTextField()) {
+    return false;
+  }
+  return offerBack();
+}
+
 export function useFocusNav({ onBack, onPlayPause, resetKey }: FocusNavHandlers): void {
   const { armPressGuard } = useInputGate();
   const { resetFocusEntry } = useFocusEntry();
+  const slot = useRef<BackSlot>({ onBack: undefined });
+  useEffect(() => holdBackSlot(slot.current), []);
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- resetKey is an intentional re-run trigger (a view switch re-focuses the first element); it is not read inside the effect.
   useEffect(() => {
+    slot.current.onBack = onBack;
     registerTvMediaKeys();
     // Media keys keep their native default (no preventDefault): handlers that
     // return `false` are treated as "not handled" by dispatchRemoteKey.
@@ -37,28 +51,10 @@ export function useFocusNav({ onBack, onPlayPause, resetKey }: FocusNavHandlers)
     resetFocusEntry();
 
     const onKey = (e: KeyboardEvent) => {
-      // When a text field is focused, let it own the horizontal keys (cursor)
-      // and Backspace (edit); only the vertical keys leave the field. Otherwise
-      // typing a server URL is impossible.
-      const inText = inTextField();
       dispatchRemoteKey(
         e,
         {
-          Back: (ev) => {
-            // Already consumed by the on-screen keyboard's typing bridge (which
-            // preventDefaults the Backspace it turned into a delete). Both
-            // listeners sit on window, so without this one press would delete a
-            // character AND leave the screen.
-            if (ev.defaultPrevented) {
-              return false;
-            }
-            // In a real text field a physical Backspace edits the value (native);
-            // only Escape / a remote Back button leaves the screen.
-            if (inText && ev.key === 'Backspace') {
-              return false;
-            }
-            return onBack?.();
-          },
+          Back: (ev) => backFrom(slot.current, ev),
           Play: media,
           Pause: media,
           PlayPause: media,
