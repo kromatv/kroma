@@ -41,7 +41,7 @@ export interface ChapterTrack {
 
 const MIN_SEGMENT_MS = 1000;
 
-const GENERIC_TITLE = /^\p{L}*[\s._#-]*\d+$/u;
+const GENERIC_TITLE = /^[^\s!-@[-`{-~]*[\s._#-]*\d+$/;
 const TIMESTAMP_TITLE = /^\d{1,2}(?::\d{2}){1,2}(?:[.,]\d+)?$/;
 
 /** A chapter's own name, or `''` when the file names it only by its number or
