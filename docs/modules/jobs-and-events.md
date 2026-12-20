@@ -100,7 +100,10 @@ nothing, so a module that dims the lights does not flicker with every one.
 `presence.browsing` says someone is looking through KROMA: a home, a
 library, a search, a title or its artwork was asked for. It comes again each
 minute for as long as screens keep being asked for, so a module that saw none
-for a few minutes can take it that nobody is there. Only modules hear it.
+for a few minutes can take it that nobody is there. A screen asked for in the
+half minute after the catalog changed does not count, since an open app asks
+for it again on its own. Only modules hear it. The core's own background
+passes give way on the same signal.
 
 The full set is `ServerEvent` in
 [`server_event.rs`](../../server/crates/kroma-engine/src/infra/events/server_event.rs).

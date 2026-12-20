@@ -1,6 +1,7 @@
 //! Reading a season's episodes for detection: each episode's chapter titles
 //! and, when fingerprinting, the fingerprint of its opening and ending, on a
-//! bounded pool of workers that yields to live playback.
+//! bounded pool of workers that gives way to live playback and to someone
+//! browsing.
 
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -12,7 +13,8 @@ use super::episode;
 use super::fingerprint::{self, WindowFp};
 use crate::infra::probe::{markers_from_chapters, probe_file};
 use crate::model::{MarkerKind, MediaItem};
-use crate::services::jobs::JobContext;
+use crate::services::jobs::{now_ms, JobContext};
+use crate::services::presence::anyone_there;
 
 const PAUSE_POLL_S: u64 = 4;
 
@@ -81,7 +83,7 @@ impl<'a> Pool<'a> {
             if i >= slots.len() || self.ctx.cancelled() {
                 break;
             }
-            self.yield_to_playback();
+            self.give_way();
             if self.ctx.cancelled() {
                 break;
             }
@@ -90,24 +92,24 @@ impl<'a> Pool<'a> {
         }
     }
 
-    /// Blocks while any playback session is live, logging the pause and the
-    /// resume once each.
-    pub(super) fn yield_to_playback(&self) {
-        while !self.ctx.cancelled() && self.playing() {
+    /// Blocks while any playback session is live or someone browses, logging
+    /// the pause and the resume once each.
+    pub(super) fn give_way(&self) {
+        while !self.ctx.cancelled() && self.someone_there() {
             thread::sleep(Duration::from_secs(PAUSE_POLL_S));
         }
     }
 
-    fn playing(&self) -> bool {
-        let live = !self.ctx.state.playback.list().is_empty();
-        if self.paused.swap(live, Ordering::Relaxed) != live {
-            self.ctx.info(if live {
-                "  ⏸ playback active - pausing (playback has priority)"
+    fn someone_there(&self) -> bool {
+        let there = anyone_there(&self.ctx.state, now_ms());
+        if self.paused.swap(there, Ordering::Relaxed) != there {
+            self.ctx.info(if there {
+                "  ⏸ someone is watching or browsing - pausing (they have priority)"
             } else {
-                "  ▶ playback ended - resuming"
+                "  ▶ nobody is watching or browsing - resuming"
             });
         }
-        live
+        there
     }
 }
 
@@ -130,7 +132,7 @@ fn decode_one(pool: &Pool, plan: Plan, e: &MediaItem) -> EpData {
     }
     let duration_s = duration_ms.unwrap_or(0) as f64 / 1000.0;
     let start = fingerprint::fingerprint_window(path, episode::intro_window(duration_s));
-    pool.yield_to_playback();
+    pool.give_way();
     let end = fingerprint::fingerprint_window(path, episode::credits_window(duration_s));
     match (start, end) {
         (Ok(start), Ok(end)) => EpData {
@@ -149,9 +151,22 @@ fn decode_one(pool: &Pool, plan: Plan, e: &MediaItem) -> EpData {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
+    use tokio::sync::broadcast::Receiver;
+
     use super::*;
+    use crate::infra::events::Envelope;
+    use crate::services::jobs::RunHandle;
     use crate::services::markers::test_support::someone_watches;
     use crate::test_support::test_state;
+
+    fn logged(rx: &mut Receiver<Envelope>) -> Vec<String> {
+        std::iter::from_fn(|| rx.try_recv().ok())
+            .filter_map(|env| serde_json::from_str::<serde_json::Value>(env.payload_unrouted()).ok())
+            .filter_map(|event| event["message"].as_str().map(str::to_string))
+            .collect()
+    }
 
     #[test]
     fn a_live_session_holds_the_pool_until_it_ends() {
@@ -159,13 +174,47 @@ mod tests {
         let ctx = JobContext::for_test(state.clone());
         let pool = Pool::new(&ctx, 1);
         someone_watches(&state);
+        let mut rx = state.events.subscribe();
 
-        let held = (pool.playing(), pool.playing());
+        let held = (pool.someone_there(), pool.someone_there());
         state.playback.remove("watching");
-        let freed = pool.playing();
+        let freed = pool.someone_there();
 
         assert_eq!(held, (true, true));
         assert!(!freed);
+        assert_eq!(
+            logged(&mut rx),
+            [
+                "  ⏸ someone is watching or browsing - pausing (they have priority)",
+                "  ▶ nobody is watching or browsing - resuming",
+            ]
+        );
         assert_eq!(pool.run(2, |i| i * 10), vec![0, 10]);
+    }
+
+    #[test]
+    fn a_cancelled_pass_does_not_wait_for_someone_browsing() {
+        let state = test_state();
+        let handle = Arc::new(RunHandle::new("r".into(), "k".into()));
+        let ctx = JobContext::from_handle(state.clone(), handle.clone());
+        let pool = Pool::new(&ctx, 1);
+        state.presence.seen(now_ms());
+        handle.request_cancel();
+        let mut rx = state.events.subscribe();
+
+        pool.give_way();
+
+        assert!(logged(&mut rx).is_empty());
+    }
+
+    #[test]
+    fn someone_browsing_holds_the_pool() {
+        let state = test_state();
+        let ctx = JobContext::for_test(state.clone());
+        let pool = Pool::new(&ctx, 1);
+
+        state.presence.seen(now_ms());
+
+        assert!(pool.someone_there());
     }
 }

@@ -2,19 +2,21 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
 
-use crate::services::jobs::JobContext;
+use crate::services::jobs::{now_ms, JobContext};
+use crate::services::presence::anyone_there;
 
 use super::PAUSE_POLL_S;
 
 // Blocks while the global pipeline pause is set, or (for a playback-sensitive
-// stage) a stream is live. Logs the hold/resume transition once per worker.
+// stage) a stream is live or someone browses. Logs the hold/resume transition
+// once per worker.
 pub(super) fn wait_while_held(ctx: &JobContext, paused: &AtomicBool, pause_for_playback: bool) {
     loop {
         if ctx.cancelled() {
             return;
         }
         let admin_hold = ctx.state.jobs.pipeline_paused();
-        let playback_hold = pause_for_playback && !ctx.state.playback.list().is_empty();
+        let playback_hold = pause_for_playback && anyone_there(&ctx.state, now_ms());
         if !admin_hold && !playback_hold {
             if paused.swap(false, Ordering::Relaxed) {
                 ctx.info("resuming");
@@ -33,7 +35,7 @@ fn hold_reason(admin_hold: bool) -> &'static str {
     if admin_hold {
         "paused (pipeline held by admin)"
     } else {
-        "playback active, pausing (playback has priority)"
+        "someone is watching or browsing, pausing (they have priority)"
     }
 }
 
@@ -48,7 +50,7 @@ mod tests {
         assert_eq!(hold_reason(true), "paused (pipeline held by admin)");
         assert_eq!(
             hold_reason(false),
-            "playback active, pausing (playback has priority)"
+            "someone is watching or browsing, pausing (they have priority)"
         );
     }
 
@@ -61,6 +63,19 @@ mod tests {
         // leaves the local CAS flag cleared.
         wait_while_held(&ctx, &paused, false);
         assert!(!paused.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn a_stage_that_does_not_pause_for_playback_goes_on_while_someone_browses() {
+        let state = test_support::test_state();
+        let ctx = JobContext::for_test(state.clone());
+        let paused = AtomicBool::new(false);
+        state.presence.seen(now_ms());
+        let started = std::time::Instant::now();
+
+        wait_while_held(&ctx, &paused, false);
+
+        assert!(started.elapsed() < Duration::from_secs(PAUSE_POLL_S));
     }
 
     #[test]
