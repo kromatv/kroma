@@ -2,8 +2,8 @@ use std::cell::Cell;
 use std::collections::BTreeMap;
 
 use super::*;
-use crate::infra::events::ServerEvent;
 use crate::test_support::{seed_movie, test_state};
+use crate::{db, infra::events::ServerEvent};
 
 fn catalogue(state: &SharedState) {
     for i in 0..6 {
@@ -180,9 +180,9 @@ fn an_empty_catalogue_is_not_remembered_as_having_no_hero() {
 fn the_evening_reads_as_new_inputs() {
     let state = test_state();
     let ann = viewer(&state, "ann");
-    let noon = Inputs::read(&state, &state.db, &ann, NOON).unwrap();
+    let noon = Inputs::read(&state, &ann, NOON).unwrap();
 
-    let evening = Inputs::read(&state, &state.db, &ann, EVENING).unwrap();
+    let evening = Inputs::read(&state, &ann, EVENING).unwrap();
 
     assert_ne!(noon, evening);
 }
@@ -191,13 +191,13 @@ fn the_evening_reads_as_new_inputs() {
 fn turning_the_recently_added_row_off_reads_as_new_inputs() {
     let state = test_state();
     let ann = viewer(&state, "ann");
-    let before = Inputs::read(&state, &state.db, &ann, NOON).unwrap();
+    let before = Inputs::read(&state, &ann, NOON).unwrap();
 
     state.settings.set_patch(
         &state.db,
         BTreeMap::from([("showRecentHome".to_string(), serde_json::json!(false))]),
     );
-    let after = Inputs::read(&state, &state.db, &ann, NOON).unwrap();
+    let after = Inputs::read(&state, &ann, NOON).unwrap();
 
     assert_ne!(before, after);
 }
