@@ -11,6 +11,8 @@ import type { EngineListeners } from '#tv/shared/playback/engine';
 const H = vi.hoisted(() => ({
   stalled: false,
   vlc: false,
+  unmounted: false,
+  fineRate: true,
   listeners: null as EngineListeners | null,
   setStartSec: vi.fn(),
   engine: {
@@ -19,6 +21,7 @@ const H = vi.hoisted(() => ({
     destroy: vi.fn(),
     setAudioRendition: vi.fn(),
     audioFilterSupported: () => true,
+    canChangeRate: () => H.fineRate,
   },
 }));
 
@@ -40,7 +43,7 @@ const BACKEND = {
   }),
   createTvEngine: (args: { listeners: EngineListeners }) => {
     H.listeners = args.listeners;
-    return H.engine;
+    return H.unmounted ? null : H.engine;
   },
 };
 
@@ -189,5 +192,37 @@ describe('useEngineLifecycle VLC fallback', () => {
     act(() => on.onError());
 
     expect(H.setStartSec).not.toHaveBeenCalled();
+  });
+});
+
+describe('useEngineLifecycle rate', () => {
+  beforeEach(() => {
+    H.listeners = null;
+  });
+  afterEach(() => {
+    H.unmounted = false;
+    H.fineRate = true;
+  });
+
+  it('offers a rate where the engine can change it', () => {
+    const { result } = open();
+
+    expect(result.current.rateSupported).toBe(true);
+  });
+
+  it('offers no rate where the engine cannot change it', () => {
+    H.fineRate = false;
+
+    const { result } = open();
+
+    expect(result.current.rateSupported).toBe(false);
+  });
+
+  it('offers no rate before there is an engine to ask', () => {
+    H.unmounted = true;
+
+    const { result } = open();
+
+    expect(result.current.rateSupported).toBe(false);
   });
 });

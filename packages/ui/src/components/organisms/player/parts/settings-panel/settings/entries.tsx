@@ -201,13 +201,13 @@ export function menuEntries(
       activate: () => at.go('appearance'),
     },
     ...ambientEntries(t, at),
-    {
+    ...when(c.rateSupported !== false, {
       id: 'speed',
       icon: <IconSpeed />,
       label: t('player.speed'),
       value: c.rate === 1 ? t('player.normalSpeed') : `${c.rate}×`,
       activate: () => at.go('speed'),
-    },
+    }),
     {
       id: 'stats',
       icon: <IconStats />,

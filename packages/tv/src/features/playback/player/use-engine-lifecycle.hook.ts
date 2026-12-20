@@ -34,6 +34,7 @@ export interface EngineLifecycle {
   enginePref: EnginePref;
   setEngine: (p: EnginePref) => void;
   audioFilterSupported: boolean;
+  rateSupported: boolean;
   verdict: DirectPlayVerdict | null;
   error: PlayerFailure | null;
   ready: boolean;
@@ -81,6 +82,7 @@ export function useEngineLifecycle(
   const [loadBeat, setLoadBeat] = useState(0);
   // Optimistic: an engine can only learn it has no DSP on the first real attempt.
   const [audioFilterSupported, setAudioFilterSupported] = useState(true);
+  const [rateSupported, setRateSupported] = useState(false);
   const [cur, setCur] = useState(0);
   const [dur, setDur] = useState(item.durationMs ? item.durationMs / 1000 : 0);
   const [bufEnd, setBufEnd] = useState<number | null>(null);
@@ -238,6 +240,7 @@ export function useEngineLifecycle(
     } // <video> surface not mounted yet; rebuild next render
     engineRef.current = engine;
     setAudioFilterSupported(engine.audioFilterSupported?.() ?? true);
+    setRateSupported(engine.canChangeRate());
     return () => {
       engineRef.current = null;
       engine.destroy();
@@ -316,6 +319,7 @@ export function useEngineLifecycle(
     enginePref,
     setEngine,
     audioFilterSupported,
+    rateSupported,
     verdict: playVerdict,
     error,
     ready,

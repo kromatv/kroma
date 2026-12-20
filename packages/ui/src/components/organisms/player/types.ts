@@ -249,6 +249,9 @@ export interface PlayerController {
 
   rate: number;
   setRate: (r: number) => void;
+  /** Whether `setRate` changes anything here; the speed row hides when false.
+   *  Left out, the row shows. */
+  rateSupported?: boolean;
 
   audioTracks: PlayerAudioTrack[];
   audioIndex: number;

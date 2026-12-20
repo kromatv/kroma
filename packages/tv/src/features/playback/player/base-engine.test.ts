@@ -51,6 +51,9 @@ class TestEngine extends BaseTvEngine {
   protected reanchor(absSec: number): void {
     this.reanchorCalls.push(absSec);
   }
+  canChangeRate(): boolean {
+    return false;
+  }
   play(): void {}
   pause(): void {}
   bufferedEnd(): number {

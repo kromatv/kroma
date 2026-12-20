@@ -26,6 +26,7 @@ export interface Playback {
   setPlaneRect: (rect: PlaneRect | null) => void;
   setAudioFilter: (mode: AudioFilterMode) => void;
   audioFilterSupported: boolean;
+  rateSupported: boolean;
   verdict: DirectPlayVerdict | null;
   error: PlayerFailure | null;
   terminated: string | null;
@@ -192,6 +193,7 @@ export function useDirectPlayback(
     setPlaneRect,
     setAudioFilter,
     audioFilterSupported: engine.audioFilterSupported,
+    rateSupported: engine.rateSupported,
     verdict: engine.verdict,
     error: engine.error,
     terminated,

@@ -757,3 +757,55 @@ describe('AvplayEngine no-ops', () => {
     expect(a.calls().filter((c) => c.m === 'open')).toHaveLength(1);
   });
 });
+
+describe('AvplayEngine rate and seek landing', () => {
+  it('cannot change its rate, because AVPlay only takes whole speeds', () => {
+    const { e } = make({ direct: true });
+
+    expect(e.canChangeRate()).toBe(false);
+  });
+
+  it('seeks a running master relative to its anchor', () => {
+    const { e, lastArgs } = make({ direct: false, startSec: 30 });
+
+    e.seekTo(50);
+
+    expect(lastArgs('seekTo')).toEqual([20000]);
+  });
+
+  it('seeks a running master to its anchor at zero', () => {
+    const { e, lastArgs } = make({ direct: false, startSec: 30 });
+
+    e.seekTo(30);
+
+    expect(lastArgs('seekTo')).toEqual([0]);
+  });
+
+  it('reports the time once a direct seek lands', () => {
+    const { e, a, listeners } = make({ direct: true });
+    e.seekTo(50);
+
+    a.seekLanded();
+
+    expect(listeners.onTime).toHaveBeenLastCalledWith(50);
+  });
+
+  it('reports the time once a seek inside a running master lands', () => {
+    const { e, a, listeners } = make({ direct: false, startSec: 30 });
+    e.seekTo(50);
+
+    a.seekLanded();
+
+    expect(listeners.onTime).toHaveBeenLastCalledWith(50);
+  });
+
+  it('reports nothing for a seek that lands after the engine is gone', () => {
+    const { e, a, listeners } = make({ direct: true });
+    e.seekTo(50);
+    e.destroy();
+
+    a.seekLanded();
+
+    expect(listeners.onTime).not.toHaveBeenCalled();
+  });
+});

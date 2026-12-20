@@ -249,22 +249,33 @@ export class AvplayEngine extends BaseTvEngine {
     ];
   }
 
+  canChangeRate(): boolean {
+    return false;
+  }
+
   seekTo(absSec: number): void {
+    const landed = () => this.seekLanded();
     if (this.mode === 'direct') {
       this.elSec = Math.max(0, absSec);
-      this.direct.seekTo(absSec);
+      this.direct.seekTo(absSec, landed);
       return;
     }
     if (insideRunningMaster(absSec, this.baseSec, this.position())) {
       this.elSec = absSec - this.baseSec;
       try {
-        this.api.seekTo(Math.max(0, Math.round((absSec - this.baseSec) * 1000)));
+        this.api.seekTo(Math.max(0, Math.round((absSec - this.baseSec) * 1000)), landed);
       } catch {
         this.reanchor(absSec);
       }
       return;
     }
     this.reanchor(absSec);
+  }
+
+  private seekLanded(): void {
+    if (!this.destroyed) {
+      this.listeners.onTime(this.position());
+    }
   }
 
   /** Reopen the current mode's source at `absSec` (master: a new anchor; direct:

@@ -18,10 +18,10 @@ export interface NativeBufferBudget {
 }
 
 const PLAYERS = {
-  ios: { plane: 'AVPlayer', device: 'Apple TV' },
-  android: { plane: 'media3', device: 'Android TV' },
-  tizen: { plane: 'capi-media-player', device: 'Samsung TV' },
-  webos: { plane: 'uMediaServer', device: 'LG TV' },
+  ios: { plane: 'AVPlayer', device: 'Apple TV', fineRate: true },
+  android: { plane: 'media3', device: 'Android TV', fineRate: true },
+  tizen: { plane: 'capi-media-player', device: 'Samsung TV', fineRate: false },
+  webos: { plane: 'uMediaServer', device: 'LG TV', fineRate: false },
 } as const;
 
 type NativePlayerOs = keyof typeof PLAYERS;
@@ -42,6 +42,13 @@ export function nativePlayerOs(): NativePlayerOs {
 /** The platform player's name, as the stats panel and the logs spell it. */
 export function nativePlayerPlane(): NativePlayer['plane'] {
   return PLAYERS[nativePlayerOs()].plane;
+}
+
+/** Whether the platform player plays a few percent faster or slower with the
+ * pitch kept: AVPlayer and Media3 do, while Samsung's player mutes and LG's does
+ * not support any rate but 1 (`docs/reference/tv-playback-rate.md`). */
+export function nativeFineRate(): boolean {
+  return PLAYERS[nativePlayerOs()].fineRate;
 }
 
 /** The buffer bounds to hand expo-video's `bufferOptions`, or null where the
