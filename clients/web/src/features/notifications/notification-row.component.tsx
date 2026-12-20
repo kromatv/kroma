@@ -28,12 +28,13 @@ import {
 } from '@kromatv/ui/kit';
 import { useNavigate } from '@tanstack/react-router';
 import { imageUrl } from '#web/shared/lib/connection/api';
+import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 import {
   useRelativeTime,
   useStandaloneTime,
 } from '#web/features/notifications/notification-time.hook';
 import { useArchive } from '#web/features/notifications/use-archive.hook';
-import { usePressFlow } from '#web/features/notifications/use-press.hook';
+import { usePress } from '#web/features/notifications/use-press.hook';
 import { useReadState } from '#web/features/notifications/use-notifications';
 import { NotificationButtons, NotificationCard } from '@kromatv/admin';
 
@@ -139,7 +140,7 @@ function RowButtons({
   archived,
   onNavigate,
 }: Readonly<{ one: Notification; archived: boolean; onNavigate: () => void }>) {
-  const press = usePressFlow();
+  const press = usePress();
   if (archived) {
     return null;
   }
@@ -147,7 +148,10 @@ function RowButtons({
     <NotificationButtons
       actions={one.actions}
       inset={TEXT_INSET}
-      onPress={(action) => press({ id: one.id, action }, onNavigate)}
+      link={linkClosing(onNavigate)}
+      onPress={async (action) => {
+        await press({ id: one.id, action });
+      }}
     />
   );
 }
@@ -188,6 +192,18 @@ function RestoreButton({ title, id }: Readonly<{ title: string; id: Notification
     >
       <Icon name="restore" size={16} color="textDim" />
     </IconButton>
+  );
+}
+
+function linkClosing(onNavigate: () => void) {
+  return (href: string, onFollow: () => void) => (
+    <RouteLink
+      to={href}
+      onClick={() => {
+        onNavigate();
+        onFollow();
+      }}
+    />
   );
 }
 

@@ -66,3 +66,22 @@ it('holds the other buttons while one is running, and lets them go after', async
   fireEvent.click(screen.getByRole('button', { name: 'Deny' }));
   expect(onPress).toHaveBeenCalledTimes(2);
 });
+
+it('makes a link button the anchor the shell gives, and hands it the press once followed', () => {
+  const onPress = vi.fn(() => Promise.resolve());
+  render(
+    <NotificationButtons
+      actions={ACTIONS}
+      inset={82}
+      link={(href, onFollow) => <a href={href} onClick={onFollow} aria-label="Watch" />}
+      onPress={onPress}
+    />,
+  );
+
+  const watch = screen.getByText('Watch').closest('a');
+  fireEvent.click(screen.getByText('Watch'));
+
+  expect(watch?.getAttribute('href')).toBe('/movies/ab12');
+  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Approve', 'Deny']);
+  expect(onPress).toHaveBeenCalledWith('watch');
+});

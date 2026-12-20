@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
-import { usePressFlow } from './use-press.hook';
+import { usePress, usePressFlow } from './use-press.hook';
 
 const seen = vi.hoisted(() => ({ navigate: vi.fn(), toast: vi.fn() }));
 
@@ -25,7 +25,7 @@ afterEach(() => {
 
 const N1 = NotificationId.parse('n1');
 
-function flow(press: (...args: unknown[]) => Promise<unknown>) {
+function hooked<T>(hook: () => T, press: (...args: unknown[]) => Promise<unknown>) {
   const runtime = createWebTestRuntime({ notifications: { press: vi.fn(press) } });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={new QueryClient()}>
@@ -34,31 +34,42 @@ function flow(press: (...args: unknown[]) => Promise<unknown>) {
       </WebRuntimeProvider>
     </QueryClientProvider>
   );
-  const { result } = renderHook(() => usePressFlow(), { wrapper });
+  const { result } = renderHook(hook, { wrapper });
   return { run: result.current, press: runtime.client.notifications.press };
 }
+
+const flow = (press: (...args: unknown[]) => Promise<unknown>) => hooked(usePressFlow, press);
 
 const answered = (href?: string) => () => Promise.resolve({ href, unread: 0, unseen: 0 });
 
 it('presses the button on the server and stays put when it answers no destination', async () => {
   const { run, press } = flow(answered());
-  const onNavigate = vi.fn();
 
-  await run({ id: N1, action: 'approve' }, onNavigate);
+  await run({ id: N1, action: 'approve' });
 
   expect(press).toHaveBeenCalledWith(N1, 'approve');
-  expect(onNavigate).not.toHaveBeenCalled();
   expect(seen.navigate).not.toHaveBeenCalled();
 });
 
-it('closes the drawer and goes where a link button answered', async () => {
+it('goes where a link button answered', async () => {
   const { run } = flow(answered('/movies/ab12'));
-  const onNavigate = vi.fn();
 
-  await run({ id: N1, action: 'watch' }, onNavigate);
+  await run({ id: N1, action: 'watch' });
 
-  expect(onNavigate).toHaveBeenCalledTimes(1);
   expect(seen.navigate).toHaveBeenCalledWith({ href: '/movies/ab12' });
+});
+
+it('hands the drawer the destination without going there itself', async () => {
+  const { run } = hooked(usePress, answered('/movies/ab12'));
+
+  await expect(run({ id: N1, action: 'watch' })).resolves.toBe('/movies/ab12');
+  expect(seen.navigate).not.toHaveBeenCalled();
+});
+
+it('answers no destination when the server refused the press', async () => {
+  const { run } = hooked(usePress, () => Promise.reject(new Error('offline')));
+
+  await expect(run({ id: N1, action: 'watch' })).resolves.toBeUndefined();
 });
 
 it('says why the server refused the press', async () => {

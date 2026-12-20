@@ -6,22 +6,31 @@ import { useNavigate } from '@tanstack/react-router';
 import { type Press, pressNotification } from '#web/features/notifications/press-notification';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
-/** What a press does on this page: a link button closes the drawer and goes
- *  where the server answered, a refusal is said in a notice. */
-export function usePressFlow(): (press: Press, onNavigate?: () => void) => Promise<void> {
+/** Presses a row's button with this tab's session, and says a refusal in a
+ *  notice. Resolves where a link button goes, once the server answered. */
+export function usePress(): (press: Press) => Promise<string | undefined> {
   const runtime = useWebRuntime();
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const t = useT();
-  return async (press, onNavigate) => {
+  return async (press) => {
     try {
-      const href = await pressNotification(runtime, queryClient, press);
-      if (href) {
-        onNavigate?.();
-        await navigate({ href });
-      }
+      return await pressNotification(runtime, queryClient, press);
     } catch (error) {
       toast({ message: apiErrorText(error, t('error.serverBody')), icon: 'alert-triangle' });
+      return undefined;
+    }
+  };
+}
+
+/** A press that reached this tab from outside the page, pressed like one in
+ *  the drawer, after which the tab goes where a link button answered. */
+export function usePressFlow(): (press: Press) => Promise<void> {
+  const press = usePress();
+  const navigate = useNavigate();
+  return async (one) => {
+    const href = await press(one);
+    if (href) {
+      await navigate({ href });
     }
   };
 }
