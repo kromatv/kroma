@@ -121,6 +121,6 @@ describe('the banner of a player in a room', () => {
   it('draws nothing without a room', () => {
     drawn(<RoomBanner session={null} viewer={VIEWER} />);
 
-    expect(document.body.textContent).toBe('');
+    expect(document.querySelector('[aria-live]')).toBeNull();
   });
 });

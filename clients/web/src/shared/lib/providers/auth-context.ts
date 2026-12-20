@@ -39,3 +39,8 @@ export const AuthContext = createContext<AuthValue | null>(null);
 export function useAuth(): AuthValue {
   return useRequiredContext(AuthContext, 'useAuth must be used within <AuthProvider>');
 }
+
+/** The id of the person signed in, or null while nobody is. */
+export function useViewerId(): UserId | null {
+  return useAuth().user?.id ?? null;
+}

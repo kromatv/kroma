@@ -147,6 +147,18 @@ describe('useRoomSession', () => {
     expect(together.leave).toHaveBeenCalledWith('room-1');
   });
 
+  it('leaves a room only once when the person left it before the player closed', async () => {
+    const { hook, together } = open();
+    await act(async () => {
+      await hook.result.current?.leave();
+    });
+
+    hook.unmount();
+    vi.advanceTimersByTime(2000);
+
+    expect(together.leave).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps its place in the room when a player opens in it again at once', () => {
     const first = open();
     first.hook.unmount();

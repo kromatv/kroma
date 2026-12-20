@@ -28,13 +28,16 @@ const sDefinition = styles({
 /** The banner a player in a room shows at the top of the picture, clear of the
  *  subtitles, when someone other than `viewer` plays, pauses, seeks, joins,
  *  leaves, stalls or is left to catch up. One at a time, for about three
- *  seconds, whether the controls show or not. */
+ *  seconds, whether the controls show or not. Nothing without a room. */
 export function RoomBanner({
   session,
   viewer,
 }: Readonly<{ session: RoomSession | null; viewer: UserId | null }>) {
   const s = useStyles(sDefinition);
   const shown = useRoomBanner(session, viewer);
+  if (!session) {
+    return null;
+  }
   return (
     <Box style={s.lane} accessibilityLiveRegion="polite">
       {shown ? <Banner shown={shown} /> : null}
