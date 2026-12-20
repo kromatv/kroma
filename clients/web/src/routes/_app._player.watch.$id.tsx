@@ -4,7 +4,7 @@ import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { Player } from '#web/features/playback/player.component';
-import { roomToWatch, validateRoomSearch } from '#web/features/together/room-url';
+import { playerKey, roomToWatch, validateRoomSearch } from '#web/features/together/room-url';
 import { isAuthed } from '#web/shared/lib/connection/api';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
@@ -43,7 +43,7 @@ function WatchPage() {
   const navigate = useNavigate();
   return (
     <Player
-      key={room ? `${item.id}:${room.id}` : item.id}
+      key={playerKey(item.id, room)}
       room={room}
       item={item}
       next={next}
