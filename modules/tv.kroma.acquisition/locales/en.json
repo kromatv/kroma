@@ -182,6 +182,7 @@
   "acq.refusal.wrongEpisode": "{unit}, not {wanted}",
   "acq.refusal.wrongSeason": "season {season}, not {wantedSeason}",
   "acq.refusal.wrongShape": "{found} where the search wants {wanted}",
+  "acq.refusal.wrongTitle": "another title, not {wantedTitle}",
   "acq.refusal.wrongYear": "year {year}, the title is from {wantedYear}",
   "acq.refusedBy": "Refused: {reason}",
   "acq.releaseTable": "Releases found",

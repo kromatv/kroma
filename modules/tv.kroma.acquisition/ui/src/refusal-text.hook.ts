@@ -99,6 +99,10 @@ const SENTENCES = new Map<string, Sentence>([
       }),
   ],
   [
+    'wrong-title',
+    ({ t, params }) => t('acq.refusal.wrongTitle', { wantedTitle: text(params, 'wantedTitle') }),
+  ],
+  [
     'wrong-season',
     ({ t, params }) =>
       t('acq.refusal.wrongSeason', {

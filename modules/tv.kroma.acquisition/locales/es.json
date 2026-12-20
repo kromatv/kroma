@@ -181,6 +181,7 @@
   "acq.refusal.wrongEpisode": "{unit}, no {wanted}",
   "acq.refusal.wrongSeason": "temporada {season}, no {wantedSeason}",
   "acq.refusal.wrongShape": "{found} cuando la búsqueda quiere {wanted}",
+  "acq.refusal.wrongTitle": "otro título, no {wantedTitle}",
   "acq.refusal.wrongYear": "año {year}, el título es de {wantedYear}",
   "acq.refusedBy": "Rechazada: {reason}",
   "acq.releaseTable": "Versiones encontradas",
