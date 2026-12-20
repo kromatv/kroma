@@ -321,9 +321,12 @@ same moment. The decision is per device, not per title.
 **PLAY-47** (AGREED) - Sessions interleave into one continue-watching state under the
 furthest-position rule, so two devices on the same title do not fight; they both advance it.
 
-**PLAY-48** (AGREED) - KROMA does not hand off an active session between devices as a
-first-class gesture. A person resumes on the second device from shared progress, which
+**PLAY-48** (AGREED) - Outside watching together (PLAY-137), KROMA does not hand off an active
+session between devices as a first-class gesture. A person resumes on the second device from shared progress, which
 achieves the same end without a pairing dance.
+
+Several people watching the same title at the same moment, each on their own device, is
+[`together.md`](together.md).
 
 ## Failure
 

@@ -315,6 +315,7 @@ over their own account is total, except over the maturity ceiling an admin set f
 | Manage own settings and preferences | ✓ | ✓ |
 | Manage own devices (list, revoke) | ✓ | ✓ |
 | Pair a television to own account | ✓ | ✓ |
+| Watch together with other people on the server | ✓ | ✓ |
 | See all libraries | ✓ | only those granted |
 | Invite / remove users | ✓ | no |
 | Set another user's library visibility | ✓ | no |

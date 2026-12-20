@@ -1,0 +1,157 @@
+# RFC NNNN: watching together
+
+- Status: **DRAFT**
+- PR: #NNNN
+- Affects: `docs/spec/playback/together.md` (new), `docs/spec/playback/README.md` (PLAY-48),
+  `docs/spec/accounts/README.md` (ACCT-23), `docs/spec/accounts/notifications.md` (ACCT-186),
+  `docs/spec/accounts/kids.md`, areas `area/server` `area/web` `area/mobile` `area/tv`
+  `area/modules`
+
+## Summary
+
+People on one server watch the same title at the same moment, each on their own device: a
+*Watch together* button beside *Play*, a list of people, *Start*. Anyone can pause or seek and
+everyone follows, within 100 ms on players that can change speed and half a second on those
+that can only seek. Each person keeps their own audio, subtitles, volume, stream and progress.
+Invitations are notifications with *Join* and *Not now*; reactions and short messages are one
+button each.
+
+The core owns the contract, the clock and the player side. A first-party module,
+`tv.kroma.together`, owns the sessions, the way the `acquisition` point carries requests today.
+A server without the module shows no button.
+
+## Motivation
+
+[Issue #1289](https://github.com/kromatv/kroma/issues/1289) asks for it, and the big services
+show both the demand and the cost. Plex removed Watch Together from its new apps in February
+2025 and people cancelled Plex Pass over it. Disney+ ended GroupWatch on 18 September 2023.
+Prime Video ended Watch Party in 2024. Jellyfin's SyncPlay is the only self-hosted answer, and
+its own issues report visible jumps when it corrects and transcoding viewers trailing by about
+two seconds.
+
+A self-hosted server is where this belongs: the people are already accounts on it, the files
+are already there, and nothing has to leave the house except the streams that already do.
+
+## Proposal
+
+### The experience
+
+The spec chapter is the behaviour ([`playback/together.md`](../spec/playback/together.md)). It
+follows SharePlay on purpose: one entry point, no setup, no lobby, no host, the player's usual
+controls for everything personal, and a small banner for what someone else did. It differs
+where KROMA has no FaceTime call underneath: the session itself is what you start, and the
+invitation is a notification.
+
+A clickable simulation of the phone, the television and the web, and a lab that shows players
+correcting their drift, was built while writing this RFC and is linked from the PR.
+
+### Where each part lives
+
+| Part | Lives in | What it holds |
+|---|---|---|
+| Wire types | `packages/client/src/api/together/` | zod schemas for a session, a member, a command and the `together.*` event frames |
+| Contract | core point `together` in `server/crates/kroma/points/core.json` | create, join, leave, command, status, react, message, invite; answered by one module |
+| Clock | `GET /api/time` in the core | the server's clock, answered without a hop to the module |
+| Core routes | `server/src/api/together.rs` | `/api/together/*`: checks the caller may see the title (ACCT-21, the maturity ceiling) before forwarding to the module |
+| Player side | `packages/core/src/together/` | `RoomClock` and `PlaybackCoordinator`, pure TypeScript, one code for every shell |
+| Screens | `packages/app`, `packages/tv`, `clients/web` | the button, the people list, banners, reactions, messages; drawn only when a module answers `together` |
+| Sessions | `modules/tv.kroma.together` | sessions and members in its own SQLite, the state machine, presence, invitations through `notify` |
+
+The module needs no network permission. It reaches people through the host's `publish_to`
+and `notify`, and the core checks every member's right to the title, including on a change of
+title, so a module cannot widen what anyone sees.
+
+### One truth per session
+
+The module holds, per session, a state (`starting`, `playing`, `paused`, `waiting`, `ended`), an
+anchor `{ positionMs, atServerMs }` and a `seq` bumped by every change. While playing, the
+session is at `positionMs + (now - atServerMs)`. Every frame carries the whole state, so a lost
+frame costs nothing and a socket that reconnects fetches the session once.
+
+A command names the `seq` it was based on; an older one is answered with the current state, so
+two people pressing pause at once produce one pause. A pause snaps to the originator's frame.
+A play is scheduled a moment ahead (the slowest member's one-way delay plus 150 ms, between 200
+and 600 ms) so every player starts on the same server instant. A seek waits in `starting` until
+every member reports it can play.
+
+### Keeping time
+
+Each client estimates the server's clock the NTP way: eight samples of `GET /api/time`, keeping
+the one with the smallest round trip, again every 30 s, on returning to the foreground and when
+the estimate moves by more than 50 ms. Every 250 ms the coordinator compares where the player
+is with where the session is:
+
+| Drift | What the player does |
+|---|---|
+| under 50 ms | nothing |
+| 50 ms to 1.5 s | plays at 0.95x to 1.05x until under 20 ms |
+| over 1.5 s | seeks, aimed ahead by how long its own last seek took |
+
+Two engines cannot change speed: Samsung's AVPlay takes only whole-number rates, and LG's
+packaged player ignores `playbackRate`. They tolerate 500 ms and then seek, at most once every
+10 s. Every TV engine learns to report its speed support and its measured seek time.
+
+### Stalls and presence
+
+A stalled member puts the session in `waiting` for 8 s at most, or not at all after 3 stalls in
+2 minutes. A member in the background without picture in picture is `away` and never waited
+for. Presence is a beat every 15 s; a member silent for 2 minutes is `gone`.
+
+### Invitations
+
+An invitation is a module notification to named accounts, with the inviter as actor, the
+session as subject, the poster as image, an expiry, and two actions: *Join*, a link that opens
+the session, and *Not now*, a call to the module that records the decline. The actions carry
+the `join` and `later` verbs, which name their label in every language and the push button set
+a phone registers once, so no app release is needed. *Not now* goes through a core route rather
+than `/api/module/...`, because a Kids session is refused module routes (ACCT-139) and may still
+be invited (PLAY-135). A time-sensitive invitation is what a
+television shows as a toast. It settles for everyone when the session ends, and for one person
+when they join from another device (ACCT-52). Buttons on push notifications for any feature are
+separate work, and this waits on it.
+
+### Order of work
+
+1. This RFC and the spec chapter.
+2. `feat(client)`: the together domain and `GET /api/time`.
+3. `feat(server)`: the `/api/together/*` routes and their visibility checks.
+4. `feat(modules)`: `tv.kroma.together`.
+5. `feat(core)`: `RoomClock` and `PlaybackCoordinator`.
+6. `feat(tv)`: speed support and measured seek time on every engine.
+7. `feat(web)`: watching together in the web player, with a two-browser Playwright test.
+8. The phone, then the television, then sending a session to a TV.
+9. Reactions, messages, and the next episode for everyone.
+
+The first gate is two browsers within 50 ms at p95; the second, an iPhone on 4G within 100 ms
+and a Samsung within 500 ms.
+
+## What this costs
+
+- A new core point and a domain the clients must keep in step with the module across tags.
+- Every TV engine gains speed and seek-time reporting, which must be checked on real devices.
+- A promise that is hard to walk back once people use it on a film night, as Plex learned.
+- Load is small: one frame per member per change, a beat every 15 s, the clock samples. Eight
+  people cost the server eight streams, which they would cost watching apart.
+
+## Compatibility
+
+Nothing breaks. A server without the module shows no button. An older client sees nothing
+new; it can still play the title alone. A newer client against an older server sees no
+`together` point and shows no button.
+
+## Alternatives
+
+- **All in the core.** One hop less and simpler to ship, but every server carries it whether
+  its admin wants it or not. Kept as the fallback if the module boundary proves too costly.
+- **Clients following one host's player.** Simpler, but the session dies when the host leaves,
+  and every player inherits the host's network.
+- **Seek-only correction, as SyncPlay does.** Visible jumps; speed comes first here.
+- **Peer to peer.** No server state to trust for visibility, and NAT traversal for TVs.
+- **Do nothing.** People keep counting down over the phone.
+
+## Unresolved
+
+- Voice: left out of version 1; people use the call they already have.
+- Watching with someone on another server: out of scope until servers can vouch for each other.
+- Whether 8 is the right ceiling: decided after the third gate, a session of four on a real
+  server.

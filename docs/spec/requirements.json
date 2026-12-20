@@ -237,7 +237,7 @@
     "status": "SHIPPED",
     "text": "**Per-user**: watch state, meaning resume points, watched flags and",
     "file": "docs/spec/accounts/README.md",
-    "line": 337
+    "line": 338
   },
   {
     "id": "ACCT-25",
@@ -247,7 +247,7 @@
     "status": "SHIPPED",
     "text": "**Per-server**: the libraries and their contents, metadata and",
     "file": "docs/spec/accounts/README.md",
-    "line": 342
+    "line": 343
   },
   {
     "id": "ACCT-26",
@@ -257,7 +257,7 @@
     "status": "SHIPPED",
     "text": "Watch state is per user and never per device: resume a film on the",
     "file": "docs/spec/accounts/README.md",
-    "line": 346
+    "line": 347
   },
   {
     "id": "ACCT-27",
@@ -267,7 +267,7 @@
     "status": "SHIPPED",
     "text": "Deletion destroys the account's credentials, all of its sessions and",
     "file": "docs/spec/accounts/README.md",
-    "line": 356
+    "line": 357
   },
   {
     "id": "ACCT-28",
@@ -277,7 +277,7 @@
     "status": "SHIPPED",
     "text": "Everything per-server survives. Libraries, media, metadata and",
     "file": "docs/spec/accounts/README.md",
-    "line": 360
+    "line": 361
   },
   {
     "id": "ACCT-29",
@@ -287,7 +287,7 @@
     "status": "AGREED",
     "text": "The owner account cannot be deleted while it is the only admin.",
     "file": "docs/spec/accounts/README.md",
-    "line": 364
+    "line": 365
   },
   {
     "id": "ACCT-30",
@@ -297,7 +297,7 @@
     "status": "AGREED",
     "text": "A user may request deletion of their own account, which revokes their",
     "file": "docs/spec/accounts/README.md",
-    "line": 368
+    "line": 369
   },
   {
     "id": "ACCT-31",
@@ -307,7 +307,7 @@
     "status": "SHIPPED",
     "text": "Revocation stops a session doing anything new. It cannot fetch, refresh",
     "file": "docs/spec/accounts/README.md",
-    "line": 377
+    "line": 378
   },
   {
     "id": "ACCT-32",
@@ -317,7 +317,7 @@
     "status": "AGREED",
     "text": "Bytes already downloaded for offline viewing sit in local storage the",
     "file": "docs/spec/accounts/README.md",
-    "line": 380
+    "line": 381
   },
   {
     "id": "ACCT-33",
@@ -327,7 +327,7 @@
     "status": "AGREED",
     "text": "The guarantee is that a revoked device gains nothing new and loses its",
     "file": "docs/spec/accounts/README.md",
-    "line": 384
+    "line": 385
   },
   {
     "id": "ACCT-34",
@@ -377,7 +377,7 @@
     "status": "SHIPPED",
     "text": "A notification is addressed to one account, to everyone, to the",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 34
+    "line": 38
   },
   {
     "id": "ACCT-39",
@@ -387,7 +387,7 @@
     "status": "SHIPPED",
     "text": "New media is announced as a **digest**, never per file. A scan that",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 39
+    "line": 43
   },
   {
     "id": "ACCT-40",
@@ -397,7 +397,7 @@
     "status": "SHIPPED",
     "text": "A job that fails again on its next run says nothing. Only the first",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 44
+    "line": 48
   },
   {
     "id": "ACCT-41",
@@ -407,7 +407,7 @@
     "status": "SHIPPED",
     "text": "An admin can write a notification by hand and send it to one account,",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 48
+    "line": 52
   },
   {
     "id": "ACCT-42",
@@ -417,7 +417,7 @@
     "status": "SHIPPED",
     "text": "A row says what happened in the reader's own language, names the",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 57
+    "line": 61
   },
   {
     "id": "ACCT-43",
@@ -427,7 +427,7 @@
     "status": "SHIPPED",
     "text": "A row leads to the screen it is about, and opening it goes there. A",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 62
+    "line": 66
   },
   {
     "id": "ACCT-44",
@@ -437,7 +437,7 @@
     "status": "SHIPPED",
     "text": "A row may carry up to a few actions, such as approving a request or",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 65
+    "line": 69
   },
   {
     "id": "ACCT-45",
@@ -447,7 +447,7 @@
     "status": "SHIPPED",
     "text": "A row records **what it is about** (a request, a title, an episode, a",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 69
+    "line": 73
   },
   {
     "id": "ACCT-46",
@@ -457,7 +457,7 @@
     "status": "SHIPPED",
     "text": "A destination is never frozen into a stored row. Renaming a screen",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 74
+    "line": 78
   },
   {
     "id": "ACCT-47",
@@ -467,7 +467,7 @@
     "status": "SHIPPED",
     "text": "The person a row names is read when the row is read, so a renamed",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 79
+    "line": 83
   },
   {
     "id": "ACCT-48",
@@ -477,7 +477,7 @@
     "status": "SHIPPED",
     "text": "Repeats of one thing read as one row with a count, so a run of",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 86
+    "line": 90
   },
   {
     "id": "ACCT-49",
@@ -487,7 +487,7 @@
     "status": "SHIPPED",
     "text": "A repeat folds into the row the person already has: its count rises,",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 89
+    "line": 93
   },
   {
     "id": "ACCT-50",
@@ -497,7 +497,7 @@
     "status": "SHIPPED",
     "text": "A folded group raises a banner at most once an hour, and repeats in",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 94
+    "line": 98
   },
   {
     "id": "ACCT-51",
@@ -507,7 +507,7 @@
     "status": "SHIPPED",
     "text": "A second telling of something a person already holds is dropped",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 97
+    "line": 101
   },
   {
     "id": "ACCT-52",
@@ -517,7 +517,7 @@
     "status": "SHIPPED",
     "text": "A notification that asked for a decision stops asking once the decision",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 105
+    "line": 109
   },
   {
     "id": "ACCT-53",
@@ -527,7 +527,7 @@
     "status": "SHIPPED",
     "text": "A settled row is not deleted behind the reader's back. It stays where",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 110
+    "line": 114
   },
   {
     "id": "ACCT-54",
@@ -537,7 +537,7 @@
     "status": "SHIPPED",
     "text": "Settling a row leaves a banner already delivered to a device alone.",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 113
+    "line": 117
   },
   {
     "id": "ACCT-55",
@@ -547,7 +547,7 @@
     "status": "SHIPPED",
     "text": "The inbox opens from the bell on any screen, lists rows newest first",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 121
+    "line": 125
   },
   {
     "id": "ACCT-56",
@@ -557,7 +557,7 @@
     "status": "SHIPPED",
     "text": "Every open screen agrees on the badge within a moment of one of them",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 125
+    "line": 129
   },
   {
     "id": "ACCT-57",
@@ -567,7 +567,7 @@
     "status": "SHIPPED",
     "text": "The badge counts rows the person has **not seen**: opening the panel",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 128
+    "line": 132
   },
   {
     "id": "ACCT-58",
@@ -577,7 +577,7 @@
     "status": "SHIPPED",
     "text": "A reader **archives** a row rather than deleting it. An archived row",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 135
+    "line": 139
   },
   {
     "id": "ACCT-59",
@@ -587,7 +587,7 @@
     "status": "SHIPPED",
     "text": "An inbox holds two hundred rows per person. Beyond that rows go in the",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 139
+    "line": 143
   },
   {
     "id": "ACCT-60",
@@ -597,7 +597,7 @@
     "status": "SHIPPED",
     "text": "What goes first is archived rows, then the oldest rows that were read.",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 142
+    "line": 146
   },
   {
     "id": "ACCT-61",
@@ -607,7 +607,7 @@
     "status": "SHIPPED",
     "text": "The inbox is on the web client and on the phone. The television has",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 146
+    "line": 150
   },
   {
     "id": "ACCT-62",
@@ -617,7 +617,7 @@
     "status": "AGREED",
     "text": "The television routes no subject kinds. It gains them with the inbox,",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 150
+    "line": 154
   },
   {
     "id": "ACCT-63",
@@ -627,7 +627,7 @@
     "status": "SHIPPED",
     "text": "Each person decides, per category (requests, media, reports,",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 157
+    "line": 164
   },
   {
     "id": "ACCT-64",
@@ -637,7 +637,7 @@
     "status": "SHIPPED",
     "text": "A category whose inbox switch is off writes no row at all. Muting is",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 161
+    "line": 168
   },
   {
     "id": "ACCT-65",
@@ -647,7 +647,7 @@
     "status": "SHIPPED",
     "text": "The same choice is available per notification type, a module's own",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 165
+    "line": 172
   },
   {
     "id": "ACCT-66",
@@ -657,7 +657,7 @@
     "status": "SHIPPED",
     "text": "A device asks to receive banners, and nothing is sent to a device that",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 173
+    "line": 180
   },
   {
     "id": "ACCT-67",
@@ -667,7 +667,7 @@
     "status": "SHIPPED",
     "text": "A banner that cannot be delivered costs the banner, never the",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 177
+    "line": 184
   },
   {
     "id": "ACCT-68",
@@ -677,7 +677,7 @@
     "status": "AGREED",
     "text": "Every delivery attempt is recorded with its outcome (delivered, failed,",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 180
+    "line": 187
   },
   {
     "id": "ACCT-69",
@@ -687,7 +687,7 @@
     "status": "SHIPPED",
     "text": "A module tells people through this same inbox rather than inventing",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 189
+    "line": 196
   },
   {
     "id": "ACCT-70",
@@ -697,7 +697,7 @@
     "status": "SHIPPED",
     "text": "A module addresses the audiences the core addresses and no others: one",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 193
+    "line": 200
   },
   {
     "id": "ACCT-71",
@@ -707,7 +707,7 @@
     "status": "SHIPPED",
     "text": "A module declares the kinds of notification it sends and ships their",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 197
+    "line": 204
   },
   {
     "id": "ACCT-72",
@@ -1497,7 +1497,7 @@
     "status": "SHIPPED",
     "text": "A profile at a kids level (All, 7+ or 10+) sees only titles made for",
     "file": "docs/spec/accounts/kids.md",
-    "line": 222
+    "line": 226
   },
   {
     "id": "ACCT-181",
@@ -1507,7 +1507,7 @@
     "status": "SHIPPED",
     "text": "A title among whose genres are Horror, Thriller, Crime or War, or for",
     "file": "docs/spec/accounts/kids.md",
-    "line": 226
+    "line": 230
   },
   {
     "id": "ACCT-182",
@@ -1517,7 +1517,7 @@
     "status": "SHIPPED",
     "text": "Genres are read by the metadata provider's own identifiers, never by",
     "file": "docs/spec/accounts/kids.md",
-    "line": 230
+    "line": 234
   },
   {
     "id": "ACCT-183",
@@ -1527,7 +1527,7 @@
     "status": "SHIPPED",
     "text": "A title enriched before its genre identifiers were kept counts as not",
     "file": "docs/spec/accounts/kids.md",
-    "line": 233
+    "line": 237
   },
   {
     "id": "ACCT-184",
@@ -1537,7 +1537,7 @@
     "status": "SHIPPED",
     "text": "A title an admin allowed for the profile passes a kids level whatever",
     "file": "docs/spec/accounts/kids.md",
-    "line": 237
+    "line": 241
   },
   {
     "id": "ACCT-185",
@@ -1547,7 +1547,17 @@
     "status": "SHIPPED",
     "text": "13+, 16+ and 18+ weigh a title's rating alone.",
     "file": "docs/spec/accounts/kids.md",
-    "line": 240
+    "line": 244
+  },
+  {
+    "id": "ACCT-186",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 186,
+    "status": "AGREED",
+    "text": "An invitation to watch together is addressed to the person invited",
+    "file": "docs/spec/accounts/notifications.md",
+    "line": 34
   },
   {
     "id": "ADMIN-1",
@@ -7995,7 +8005,7 @@
     "space": "playback",
     "number": 48,
     "status": "AGREED",
-    "text": "KROMA does not hand off an active session between devices as a",
+    "text": "Outside watching together (PLAY-137), KROMA does not hand off an active",
     "file": "docs/spec/playback/README.md",
     "line": 324
   },
@@ -8007,7 +8017,7 @@
     "status": "AGREED",
     "text": "When a stream dies mid-playback, whether the network drops, a transcode",
     "file": "docs/spec/playback/README.md",
-    "line": 332
+    "line": 335
   },
   {
     "id": "PLAY-50",
@@ -8017,7 +8027,7 @@
     "status": "AGREED",
     "text": "A **transient** failure, a network drop or a brief server hiccup, is",
     "file": "docs/spec/playback/README.md",
-    "line": 337
+    "line": 340
   },
   {
     "id": "PLAY-51",
@@ -8027,7 +8037,7 @@
     "status": "SHIPPED",
     "text": "A **fatal** failure, a source gone, a transcode that cannot start, or",
     "file": "docs/spec/playback/README.md",
-    "line": 340
+    "line": 343
   },
   {
     "id": "PLAY-52",
@@ -8037,7 +8047,7 @@
     "status": "SHIPPED",
     "text": "When a television's older decoder cannot play a file a modern phone",
     "file": "docs/spec/playback/README.md",
-    "line": 348
+    "line": 351
   },
   {
     "id": "PLAY-53",
@@ -8057,7 +8067,7 @@
     "status": "SHIPPED",
     "text": "A detail page offers a trailer button only when the server can play the",
     "file": "docs/spec/playback/README.md",
-    "line": 366
+    "line": 369
   },
   {
     "id": "PLAY-55",
@@ -8067,7 +8077,7 @@
     "status": "SHIPPED",
     "text": "The trailer offered is the best one for the viewer's language: spoken in",
     "file": "docs/spec/playback/README.md",
-    "line": 370
+    "line": 373
   },
   {
     "id": "PLAY-56",
@@ -8077,7 +8087,7 @@
     "status": "SHIPPED",
     "text": "The button says when the trailer is not spoken in the viewer's language:",
     "file": "docs/spec/playback/README.md",
-    "line": 374
+    "line": 377
   },
   {
     "id": "PLAY-57",
@@ -8087,7 +8097,7 @@
     "status": "SHIPPED",
     "text": "A trailer never plays an AI-dubbed audio track. It plays the track its",
     "file": "docs/spec/playback/README.md",
-    "line": 377
+    "line": 380
   },
   {
     "id": "PLAY-58",
@@ -8097,7 +8107,7 @@
     "status": "SHIPPED",
     "text": "The first play of a trailer may wait while the server fetches it, and the",
     "file": "docs/spec/playback/README.md",
-    "line": 380
+    "line": 383
   },
   {
     "id": "PLAY-59",
@@ -8107,7 +8117,7 @@
     "status": "SHIPPED",
     "text": "A trailer saves no progress, marks nothing watched and offers no next",
     "file": "docs/spec/playback/README.md",
-    "line": 384
+    "line": 387
   },
   {
     "id": "PLAY-60",
@@ -8117,7 +8127,7 @@
     "status": "SHIPPED",
     "text": "When a trailer cannot be fetched, the player says so plainly. Where the",
     "file": "docs/spec/playback/README.md",
-    "line": 387
+    "line": 390
   },
   {
     "id": "PLAY-61",
@@ -8378,6 +8388,546 @@
     "text": "No frame, and nothing computed from a face, ever leaves the server. Only",
     "file": "docs/spec/playback/README.md",
     "line": 227
+  },
+  {
+    "id": "PLAY-87",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 87,
+    "status": "AGREED",
+    "text": "A title page offers *Watch together* beside *Play*, and the player offers",
+    "file": "docs/spec/playback/together.md",
+    "line": 21
+  },
+  {
+    "id": "PLAY-88",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 88,
+    "status": "AGREED",
+    "text": "*Watch together* opens one list of people with *Start*. There is no",
+    "file": "docs/spec/playback/together.md",
+    "line": 24
+  },
+  {
+    "id": "PLAY-89",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 89,
+    "status": "AGREED",
+    "text": "The list holds only people who may see the title, after their library",
+    "file": "docs/spec/playback/together.md",
+    "line": 27
+  },
+  {
+    "id": "PLAY-90",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 90,
+    "status": "AGREED",
+    "text": "*Start* plays the title at once for the person who started. Nobody waits",
+    "file": "docs/spec/playback/together.md",
+    "line": 31
+  },
+  {
+    "id": "PLAY-91",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 91,
+    "status": "DRAFT",
+    "text": "At most 8 people watch together, and the list says so once it is full. No",
+    "file": "docs/spec/playback/together.md",
+    "line": 34
+  },
+  {
+    "id": "PLAY-92",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 92,
+    "status": "AGREED",
+    "text": "An invited person is told through their notifications (ACCT-186), with",
+    "file": "docs/spec/playback/together.md",
+    "line": 38
+  },
+  {
+    "id": "PLAY-93",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 93,
+    "status": "AGREED",
+    "text": "A television that is switched on shows the invitation as a prompt on",
+    "file": "docs/spec/playback/together.md",
+    "line": 41
+  },
+  {
+    "id": "PLAY-94",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 94,
+    "status": "AGREED",
+    "text": "*Join* opens the title where the others are, already in step with them.",
+    "file": "docs/spec/playback/together.md",
+    "line": 44
+  },
+  {
+    "id": "PLAY-95",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 95,
+    "status": "AGREED",
+    "text": "An invitation settles under ACCT-52 for everyone invited once everyone",
+    "file": "docs/spec/playback/together.md",
+    "line": 46
+  },
+  {
+    "id": "PLAY-96",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 96,
+    "status": "AGREED",
+    "text": "An invitation settles for one person once they join from any of their",
+    "file": "docs/spec/playback/together.md",
+    "line": 49
+  },
+  {
+    "id": "PLAY-97",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 97,
+    "status": "AGREED",
+    "text": "While the people who invited someone are still watching, a *Watching",
+    "file": "docs/spec/playback/together.md",
+    "line": 52
+  },
+  {
+    "id": "PLAY-98",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 98,
+    "status": "AGREED",
+    "text": "Who is watching what together is visible only to the people watching and",
+    "file": "docs/spec/playback/together.md",
+    "line": 55
+  },
+  {
+    "id": "PLAY-99",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 99,
+    "status": "AGREED",
+    "text": "Anyone watching can play, pause and seek, and it happens for everyone.",
+    "file": "docs/spec/playback/together.md",
+    "line": 62
+  },
+  {
+    "id": "PLAY-100",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 100,
+    "status": "AGREED",
+    "text": "Anyone watching can skip the intro or the credits, or go to the next",
+    "file": "docs/spec/playback/together.md",
+    "line": 65
+  },
+  {
+    "id": "PLAY-101",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 101,
+    "status": "AGREED",
+    "text": "The player shows who is watching, and from there a person can invite",
+    "file": "docs/spec/playback/together.md",
+    "line": 68
+  },
+  {
+    "id": "PLAY-102",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 102,
+    "status": "AGREED",
+    "text": "From the same place, a person can leave.",
+    "file": "docs/spec/playback/together.md",
+    "line": 71
+  },
+  {
+    "id": "PLAY-103",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 103,
+    "status": "AGREED",
+    "text": "A shared action is announced to the others in a short banner that names",
+    "file": "docs/spec/playback/together.md",
+    "line": 73
+  },
+  {
+    "id": "PLAY-104",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 104,
+    "status": "AGREED",
+    "text": "The person who acted sees no banner for their own action.",
+    "file": "docs/spec/playback/together.md",
+    "line": 76
+  },
+  {
+    "id": "PLAY-105",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 105,
+    "status": "AGREED",
+    "text": "A banner never covers subtitles.",
+    "file": "docs/spec/playback/together.md",
+    "line": 78
+  },
+  {
+    "id": "PLAY-106",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 106,
+    "status": "AGREED",
+    "text": "A pause stops everyone on the frame the person who paused was seeing.",
+    "file": "docs/spec/playback/together.md",
+    "line": 80
+  },
+  {
+    "id": "PLAY-107",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 107,
+    "status": "AGREED",
+    "text": "Audio track, subtitles and their size, volume and picture in picture",
+    "file": "docs/spec/playback/together.md",
+    "line": 82
+  },
+  {
+    "id": "PLAY-108",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 108,
+    "status": "AGREED",
+    "text": "Dragging along the timeline previews on that person's screen alone.",
+    "file": "docs/spec/playback/together.md",
+    "line": 85
+  },
+  {
+    "id": "PLAY-109",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 109,
+    "status": "AGREED",
+    "text": "On a player that can change its playback speed, everyone sees the same",
+    "file": "docs/spec/playback/together.md",
+    "line": 88
+  },
+  {
+    "id": "PLAY-110",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 110,
+    "status": "AGREED",
+    "text": "On a player that can only jump, such as some televisions' built-in",
+    "file": "docs/spec/playback/together.md",
+    "line": 91
+  },
+  {
+    "id": "PLAY-111",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 111,
+    "status": "AGREED",
+    "text": "A player that drifts comes back by playing faster or slower, never by",
+    "file": "docs/spec/playback/together.md",
+    "line": 94
+  },
+  {
+    "id": "PLAY-112",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 112,
+    "status": "AGREED",
+    "text": "A player that is more than 1.5 seconds off jumps to where the others",
+    "file": "docs/spec/playback/together.md",
+    "line": 97
+  },
+  {
+    "id": "PLAY-113",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 113,
+    "status": "AGREED",
+    "text": "Each person's progress and *watched* mark stay their own and advance as",
+    "file": "docs/spec/playback/together.md",
+    "line": 100
+  },
+  {
+    "id": "PLAY-114",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 114,
+    "status": "AGREED",
+    "text": "A shared seek backwards never lowers anyone's stored progress (PLAY-47).",
+    "file": "docs/spec/playback/together.md",
+    "line": 103
+  },
+  {
+    "id": "PLAY-115",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 115,
+    "status": "AGREED",
+    "text": "When one person's stream stalls, everyone pauses under a banner naming",
+    "file": "docs/spec/playback/together.md",
+    "line": 109
+  },
+  {
+    "id": "PLAY-116",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 116,
+    "status": "AGREED",
+    "text": "The others wait 8 seconds at most. Then they play on under a banner that",
+    "file": "docs/spec/playback/together.md",
+    "line": 112
+  },
+  {
+    "id": "PLAY-117",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 117,
+    "status": "AGREED",
+    "text": "Someone whose stream stalled 3 times in 2 minutes is not waited for",
+    "file": "docs/spec/playback/together.md",
+    "line": 115
+  },
+  {
+    "id": "PLAY-118",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 118,
+    "status": "AGREED",
+    "text": "Someone who steps away, with the app in the background or a phone call",
+    "file": "docs/spec/playback/together.md",
+    "line": 118
+  },
+  {
+    "id": "PLAY-119",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 119,
+    "status": "AGREED",
+    "text": "A player that loses its connection keeps playing on its own.",
+    "file": "docs/spec/playback/together.md",
+    "line": 121
+  },
+  {
+    "id": "PLAY-120",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 120,
+    "status": "AGREED",
+    "text": "When the connection returns, the player falls back in step without a",
+    "file": "docs/spec/playback/together.md",
+    "line": 123
+  },
+  {
+    "id": "PLAY-121",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 121,
+    "status": "AGREED",
+    "text": "Someone silent for 2 minutes is shown as gone: they leave the list of who",
+    "file": "docs/spec/playback/together.md",
+    "line": 126
+  },
+  {
+    "id": "PLAY-122",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 122,
+    "status": "AGREED",
+    "text": "Leaving, or closing the player, stops only the person who left. The",
+    "file": "docs/spec/playback/together.md",
+    "line": 133
+  },
+  {
+    "id": "PLAY-123",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 123,
+    "status": "AGREED",
+    "text": "Watching together ends when the last person leaves.",
+    "file": "docs/spec/playback/together.md",
+    "line": 136
+  },
+  {
+    "id": "PLAY-124",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 124,
+    "status": "AGREED",
+    "text": "At the end of an episode, the next one starts for everyone after 10",
+    "file": "docs/spec/playback/together.md",
+    "line": 138
+  },
+  {
+    "id": "PLAY-125",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 125,
+    "status": "AGREED",
+    "text": "Anyone can say *Not now* during those 10 seconds. It stops the next",
+    "file": "docs/spec/playback/together.md",
+    "line": 141
+  },
+  {
+    "id": "PLAY-126",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 126,
+    "status": "AGREED",
+    "text": "After the last episode of a show, or the end of a film, nothing starts",
+    "file": "docs/spec/playback/together.md",
+    "line": 145
+  },
+  {
+    "id": "PLAY-127",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 127,
+    "status": "AGREED",
+    "text": "Someone who may no longer see the title being watched, or may not see",
+    "file": "docs/spec/playback/together.md",
+    "line": 148
+  },
+  {
+    "id": "PLAY-128",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 128,
+    "status": "AGREED",
+    "text": "An invited person whose app is too old to watch together is told to",
+    "file": "docs/spec/playback/together.md",
+    "line": 151
+  },
+  {
+    "id": "PLAY-129",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 129,
+    "status": "AGREED",
+    "text": "A person can send a reaction. There are six: heart, laugh, wow, sad,",
+    "file": "docs/spec/playback/together.md",
+    "line": 158
+  },
+  {
+    "id": "PLAY-130",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 130,
+    "status": "AGREED",
+    "text": "A reaction floats over the picture for the others for two seconds, with",
+    "file": "docs/spec/playback/together.md",
+    "line": 161
+  },
+  {
+    "id": "PLAY-131",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 131,
+    "status": "AGREED",
+    "text": "On a phone or a computer, people can write short messages to everyone",
+    "file": "docs/spec/playback/together.md",
+    "line": 164
+  },
+  {
+    "id": "PLAY-132",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 132,
+    "status": "AGREED",
+    "text": "A message from someone else shows as a banner. Until the person opens",
+    "file": "docs/spec/playback/together.md",
+    "line": 167
+  },
+  {
+    "id": "PLAY-133",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 133,
+    "status": "AGREED",
+    "text": "Messages last only as long as people are watching together and are gone",
+    "file": "docs/spec/playback/together.md",
+    "line": 170
+  },
+  {
+    "id": "PLAY-134",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 134,
+    "status": "AGREED",
+    "text": "A television shows the others' reactions and messages, and sends",
+    "file": "docs/spec/playback/together.md",
+    "line": 173
+  },
+  {
+    "id": "PLAY-135",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 135,
+    "status": "AGREED",
+    "text": "A Kids profile watches together on titles under its ceiling. It sends",
+    "file": "docs/spec/playback/together.md",
+    "line": 176
+  },
+  {
+    "id": "PLAY-136",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 136,
+    "status": "AGREED",
+    "text": "A television joins from the invitation prompt (PLAY-93), or from the",
+    "file": "docs/spec/playback/together.md",
+    "line": 184
+  },
+  {
+    "id": "PLAY-137",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 137,
+    "status": "AGREED",
+    "text": "Someone watching together on a phone can move onto a KROMA television on",
+    "file": "docs/spec/playback/together.md",
+    "line": 187
+  },
+  {
+    "id": "PLAY-138",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 138,
+    "status": "AGREED",
+    "text": "After moving onto a television, the phone stays that person's remote, and",
+    "file": "docs/spec/playback/together.md",
+    "line": 191
+  },
+  {
+    "id": "PLAY-139",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 139,
+    "status": "AGREED",
+    "text": "Watching together is an optional part of a server",
+    "file": "docs/spec/playback/together.md",
+    "line": 198
+  },
+  {
+    "id": "PLAY-140",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 140,
+    "status": "AGREED",
+    "text": "If it is removed while people are watching, each of them keeps playing on",
+    "file": "docs/spec/playback/together.md",
+    "line": 201
   },
   {
     "id": "SURF-1",

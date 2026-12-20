@@ -9,7 +9,7 @@ notification nobody acts on is one that should not have been sent.
 
 ## What a person is told about
 
-Status: **SHIPPED**
+Status: **SHIPPED**, except ACCT-186, which is **AGREED**.
 
 **ACCT-36** (SHIPPED) - A notification belongs to an **account**, not to a device. Every
 screen signed into that account shows the same inbox and the same badge, and reading a row on
@@ -30,6 +30,10 @@ to them:
 
 Downloads and a disk filling up have names in the same vocabulary, and nothing in the core
 raises them today. A module that owns downloads is what would.
+
+**ACCT-186** (AGREED) - An invitation to watch together is addressed to the person invited
+([`playback/together.md`](../playback/together.md), PLAY-92). It is a notification type of its
+own, listed under the media category, so a person can mute invitations alone (ACCT-65).
 
 **ACCT-38** (SHIPPED) - A notification is addressed to one account, to everyone, to the
 holders of one permission, or to the people following one show. There is no way to be told
@@ -149,6 +153,9 @@ on ([`surfaces/`](../surfaces/)).
 
 **ACCT-62** (AGREED) - The television routes no subject kinds. It gains them with the inbox,
 if it ever gets one.
+
+The one notification a television shows is an invitation to watch together, as a prompt while
+it is switched on (PLAY-93), never as a row.
 
 ## Preferences
 
