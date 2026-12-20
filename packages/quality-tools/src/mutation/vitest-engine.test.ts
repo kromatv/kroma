@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { PassThrough } from 'node:stream';
@@ -24,6 +24,28 @@ it('flaky', () => {
 });
 `;
 
+const COUNTED = `import { appendFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { one } from './one';
+import { two } from './two';
+
+it('counted', () => {
+  appendFileSync(new URL('./runs', import.meta.url), 'ran\\n');
+  expect(one + two).toBe(3);
+});
+`;
+
+const NOISY = `import { expect, it } from 'vitest';
+import { noisy } from './noisy';
+
+it('noisy', () => {
+  setTimeout(() => {
+    throw new Error('late');
+  }, 0);
+  expect(noisy).toBe(1);
+});
+`;
+
 const FIXTURE: Record<string, string> = {
   'package.json': PACKAGE,
   'vitest.config.mjs': 'export default {};\n',
@@ -40,6 +62,13 @@ const FIXTURE: Record<string, string> = {
   'broken/other.test.ts': testOf('other', 'other', 'expect(other).toBe(1)'),
   'broken/flaky.ts': 'export const flaky = 1;\n',
   'broken/flaky.test.ts': FLAKY,
+  'counted/package.json': PACKAGE,
+  'counted/one.ts': 'export const one = 1;\n',
+  'counted/two.ts': 'export const two = 2;\n',
+  'counted/counted.test.ts': COUNTED,
+  'noisy/package.json': PACKAGE,
+  'noisy/noisy.ts': 'export const noisy = 1;\n',
+  'noisy/noisy.test.ts': NOISY,
 };
 
 const SUBTRACTS = 'export const add = (a: number, b: number) => a - b;\n';
@@ -90,7 +119,7 @@ describe('serve', { timeout: 60_000 }, () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it('picks the tests that reach a file, nearest first, and times their baseline', async () => {
+  it("picks the tests that reach a file, nearest first, and times them from their package's run", async () => {
     const started = performance.now();
     const selected = await engine.ask({ op: 'select', file: at('math/add.ts') });
     const wall = (performance.now() - started) / 1000;
@@ -142,5 +171,26 @@ describe('serve', { timeout: 60_000 }, () => {
     const selected = await engine.ask({ op: 'select', file: at('broken/flaky.ts') });
 
     expect(selected).toMatchObject({ tests: [at('broken/flaky.test.ts')], passed: true });
+  });
+
+  it("runs a package's tests once for all of its files", async () => {
+    const one = await engine.ask({ op: 'select', file: at('counted/one.ts') });
+    const two = await engine.ask({ op: 'select', file: at('counted/two.ts') });
+
+    expect([one, two]).toMatchObject([
+      { tests: [at('counted/counted.test.ts')], passed: true },
+      { tests: [at('counted/counted.test.ts')], passed: true },
+    ]);
+    expect(readFileSync(at('counted/runs'), 'utf8')).toBe('ran\n');
+  });
+
+  it("runs the baseline again when the package's run ended with an unhandled error", async () => {
+    const selected = await engine.ask({ op: 'select', file: at('noisy/noisy.ts') });
+
+    expect(selected).toMatchObject({
+      tests: [at('noisy/noisy.test.ts')],
+      passed: false,
+      output: 'an unhandled error',
+    });
   });
 });

@@ -95,7 +95,8 @@ class VitestProcess:
 
 
 class VitestPool:
-    """The first engine picks a file's tests and may use every core; the others run one test file at a time."""
+    """The first engine picks a file's tests and may use every core; it never runs a mutant, so a mutant that hangs
+    never costs it the packages it has already run. The others run the mutants, one test file at a time."""
 
     minimum_timeout = 10.0
 
@@ -124,7 +125,7 @@ class VitestPool:
             outcomes.update({site.mutation_id: "survived" for site in batch.sites})
             return
         count = worker_count(len(batch.sites), batch.max_workers)
-        engines = [self._engine(index) for index in range(count)]
+        engines = [self._engine(index) for index in range(1, count + 1)]
         tests = batch.plan.tests
         file = str(batch.source.path)
 

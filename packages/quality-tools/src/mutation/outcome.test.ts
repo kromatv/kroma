@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { failedModules, failures, packageOf } from './outcome';
+import { failedModules, failures, packageOf, passingSeconds, secondsFor } from './outcome';
 
 describe('packageOf', () => {
   const manifests = new Set(['/repo/packages/core/package.json', '/repo/package.json']);
@@ -62,5 +62,62 @@ describe('failedModules', () => {
     };
 
     expect(failedModules(result, [{ moduleId: 'a.test.ts' }])).toEqual(['a.test.ts']);
+  });
+});
+
+const timed = (moduleId: string, state: 'passed' | 'failed') => ({
+  moduleId,
+  ok: () => state === 'passed',
+  diagnostic: () => ({
+    environmentSetupDuration: 100,
+    prepareDuration: 200,
+    collectDuration: 300,
+    setupDuration: 400,
+    duration: 1000,
+  }),
+});
+
+describe('passingSeconds', () => {
+  it('times each passing module of this run, setup and imports included', () => {
+    const result = {
+      testModules: [
+        timed('a.test.ts', 'passed'),
+        timed('b.test.ts', 'failed'),
+        timed('old.test.ts', 'passed'),
+      ],
+      unhandledErrors: [],
+    };
+
+    const times = passingSeconds(result, [{ moduleId: 'a.test.ts' }, { moduleId: 'b.test.ts' }]);
+
+    expect(times).toEqual(new Map([['a.test.ts', 2]]));
+  });
+
+  it('times nothing in a run that ended with an unhandled error', () => {
+    const result = {
+      testModules: [timed('a.test.ts', 'passed')],
+      unhandledErrors: [new Error('late')],
+    };
+
+    expect(passingSeconds(result, [{ moduleId: 'a.test.ts' }]).size).toBe(0);
+  });
+});
+
+describe('secondsFor', () => {
+  const times = new Map([
+    ['a.test.ts', 1.5],
+    ['b.test.ts', 2],
+  ]);
+
+  it('adds up the times of the tests', () => {
+    expect(secondsFor(times, ['a.test.ts', 'b.test.ts'])).toBe(3.5);
+  });
+
+  it('is zero for no tests', () => {
+    expect(secondsFor(times, [])).toBe(0);
+  });
+
+  it('is undefined when one test has no time', () => {
+    expect(secondsFor(times, ['a.test.ts', 'c.test.ts'])).toBeUndefined();
   });
 });
