@@ -13,25 +13,38 @@ import { radius, spacing, type } from '#mobile/lib/theme';
 
 const STACKED = { budget: 160, lines: undefined } as const;
 const BESIDE = { budget: 320, lines: 6 } as const;
+const COPY = { share: 0.38, min: 280, max: 520 } as const;
+
+function besideCopyWidth(width: number): number {
+  return Math.min(Math.max(width * COPY.share, COPY.min), COPY.max);
+}
 
 function useSpotlightFrame() {
   const gutters = useGutters();
-  return { width: usePageWidth() - gutters.left - gutters.right, marginStart: gutters.left };
+  return { width: usePageWidth() - gutters.left - gutters.right, start: gutters.left };
 }
 
 type Layout = 'beside' | 'stacked';
 
-function useLook(layout: Layout) {
+function useLook(layout: Layout, width: number) {
   const s = useStyles(sDefinition);
   return layout === 'beside'
     ? {
         ...BESIDE,
         card: s.cardBeside,
         text: s.textBeside,
+        textWidth: besideCopyWidth(width),
         title: s.titleBeside,
         overview: s.overviewBeside,
       }
-    : { ...STACKED, card: s.card, text: s.text, title: s.title, overview: s.overview };
+    : {
+        ...STACKED,
+        card: s.card,
+        text: s.text,
+        textWidth: undefined,
+        title: s.title,
+        overview: s.overview,
+      };
 }
 
 type Look = ReturnType<typeof useLook>;
@@ -44,7 +57,7 @@ function SpotlightText({ entry, note, look }: Readonly<RowEntry & { look: Look }
   );
 
   return (
-    <Box style={look.text}>
+    <Box style={look.text} w={look.textWidth}>
       {note ? (
         <Text lines={1} style={s.note}>
           {note}
@@ -97,26 +110,28 @@ export function SpotlightCard({ row }: Readonly<{ row: RowEntry }>) {
   const frame = useSpotlightFrame();
   const layout: Layout = useIsWide() ? 'beside' : 'stacked';
   const beside = layout === 'beside';
-  const look = useLook(layout);
+  const look = useLook(layout, frame.width);
   const art = <SpotlightArt entry={row.entry} width={frame.width} beside={beside} />;
 
   return (
-    <TitleMenu title={heldPage(row.entry)} radius={radius.lg}>
-      {(onLongPress) => (
-        <Pressable
-          onPress={() => router.push(entryRoute(row.entry))}
-          onLongPress={onLongPress}
-          accessibilityRole="button"
-          accessibilityLabel={entryTitle(row.entry)}
-          accessibilityHint={t('content.seeDetails')}
-          style={({ pressed }) => [look.card, frame, pressed && s.cardPressed]}
-        >
-          {beside ? null : art}
-          <SpotlightText {...row} look={look} />
-          {beside ? art : null}
-        </Pressable>
-      )}
-    </TitleMenu>
+    <Box ms={frame.start}>
+      <TitleMenu title={heldPage(row.entry)} radius={radius.lg}>
+        {(onLongPress) => (
+          <Pressable
+            onPress={() => router.push(entryRoute(row.entry))}
+            onLongPress={onLongPress}
+            accessibilityRole="button"
+            accessibilityLabel={entryTitle(row.entry)}
+            accessibilityHint={t('content.seeDetails')}
+            style={({ pressed }) => [look.card, { width: frame.width }, pressed && s.cardPressed]}
+          >
+            {beside ? null : art}
+            <SpotlightText {...row} look={look} />
+            {beside ? art : null}
+          </Pressable>
+        )}
+      </TitleMenu>
+    </Box>
   );
 }
 
@@ -135,10 +150,7 @@ const sDefinition = styles({
   fill: { absolute: true, top: 0, bottom: 0, start: 0, end: 0 },
   text: { gap: spacing.xs, p: spacing.md },
   textBeside: {
-    basis: '38%',
     shrink: 0,
-    minW: 280,
-    maxW: 520,
     justify: 'center',
     gap: spacing.sm,
     p: spacing.xl,
