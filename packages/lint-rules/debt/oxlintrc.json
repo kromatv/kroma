@@ -111,7 +111,6 @@
         "clients/web/src/shared/lib/device/push.test.ts",
         "clients/web/src/shared/lib/device/push.ts",
         "clients/web/src/shared/ui/posters/poster.component.tsx",
-        "clients/web/src/sw.ts",
         "docs/spec/scripts/spec-index.ts",
         "modules/tv.kroma.acquisition/ui/src/condition-text.hook.ts",
         "modules/tv.kroma.acquisition/ui/src/condition-value.component.tsx",
