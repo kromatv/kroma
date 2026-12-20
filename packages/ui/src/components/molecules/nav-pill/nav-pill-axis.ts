@@ -147,17 +147,23 @@ export interface Measurable {
   measureInWindow(found: (x: number, y: number) => void): void;
 }
 
-/** Hands `found` where the capsule starts along `axis`: from the page's box,
- *  scroll included, on the web, from the window natively. */
+const scrolled = (offset: number) => (Number.isFinite(offset) ? offset : 0);
+
+/** Hands `found` where the capsule starts along `axis`: from its box, with the
+ *  page's scroll where there is a page, else from the window. */
 export function measureStart(
   node: Measurable | null,
   axis: Axis,
   found: (start: number) => void,
 ): void {
   if (node?.getBoundingClientRect) {
-    const { scrollX, scrollY } = globalThis;
     const box = node.getBoundingClientRect();
-    found(axis.start({ left: box.left + scrollX, top: box.top + scrollY }));
+    found(
+      axis.start({
+        left: box.left + scrolled(globalThis.scrollX),
+        top: box.top + scrolled(globalThis.scrollY),
+      }),
+    );
     return;
   }
   node?.measureInWindow((x, y) => found(axis.start({ left: x, top: y })));

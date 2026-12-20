@@ -123,6 +123,21 @@ describe('measureStart', () => {
     expect(found).toHaveBeenCalledWith(10);
   });
 
+  it('starts at its box on a native element that answers like the page but has no scroll', () => {
+    vi.stubGlobal('scrollX', undefined);
+    vi.stubGlobal('scrollY', undefined);
+    const found = vi.fn();
+
+    measureStart(
+      { getBoundingClientRect: box, measureInWindow: vi.fn() },
+      axisOf('vertical'),
+      found,
+    );
+    measureStart({ getBoundingClientRect: box, measureInWindow: vi.fn() }, axisOf(), found);
+
+    expect(found.mock.calls).toEqual([[20], [10]]);
+  });
+
   it('asks a native view where it stands in the window', () => {
     const found = vi.fn();
     const node = { measureInWindow: (at: (x: number, y: number) => void) => at(7, 9) };
