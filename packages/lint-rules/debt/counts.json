@@ -178,7 +178,7 @@
     "packages/core/src/direct/lan-base.ts": 2,
     "packages/core/src/format/format.ts": 1,
     "packages/core/src/handoff/nearby.test.ts": 1,
-    "packages/core/src/hevc/audio-support.ts": 2,
+    "packages/core/src/hevc/audio-support.ts": 1,
     "packages/core/src/hevc/capabilities.ts": 1,
     "packages/core/src/hevc/directplay.fixture.ts": 1,
     "packages/core/src/hevc/directplay.ts": 2,
