@@ -7,7 +7,7 @@ import {
   RNHostView,
   Section,
 } from '@expo/ui/swift-ui';
-import { contentShape, shapes } from '@expo/ui/swift-ui/modifiers';
+import { background, contentShape, shapes } from '@expo/ui/swift-ui/modifiers';
 import { onPaper, useTheme } from '@kromatv/ui/kit';
 import { radius } from '#mobile/lib/theme';
 import { type QuickAction, type QuickActions, useQuickActions } from './quick-actions.hook';
@@ -42,6 +42,11 @@ function MenuItems({ actions }: Readonly<{ actions: QuickActions }>) {
   );
 }
 
+function liftedOn(fill: string, corner: number) {
+  const lifted = shapes.roundedRectangle({ cornerRadius: corner });
+  return [background(fill, lifted), contentShape(lifted, 'contextMenuPreview')];
+}
+
 /** A tile the system lifts into its context menu when held, with its haptic,
  *  the title's quick actions under it. */
 export function TitleMenu({
@@ -50,13 +55,13 @@ export function TitleMenu({
   radius: corner = radius.sm,
 }: Readonly<PhoneTitleMenuProps>) {
   const actions = useQuickActions(title);
-  const scheme = onPaper(useTheme()) ? 'light' : 'dark';
-  const lifted = shapes.roundedRectangle({ cornerRadius: corner });
+  const theme = useTheme();
+  const scheme = onPaper(theme) ? 'light' : 'dark';
   return (
     <Host colorScheme={scheme} ignoreSafeArea="all">
       <ContextMenu>
         <ContextMenu.Trigger>
-          <Group modifiers={[contentShape(lifted, 'contextMenuPreview')]}>
+          <Group modifiers={liftedOn(theme.colors.bg, corner)}>
             <RNHostView matchContents boundedByHost>
               <>{children(undefined)}</>
             </RNHostView>

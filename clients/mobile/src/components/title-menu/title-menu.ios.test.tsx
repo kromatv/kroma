@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { QuickAction, QuickActions } from './quick-actions.hook';
 
 const ran = vi.hoisted(() => vi.fn());
-const ground = vi.hoisted(() => ({ paper: false }));
+const ground = vi.hoisted(() => ({ paper: false, colors: { bg: '#0A0A0C' } }));
 
 vi.mock('@expo/ui/swift-ui', async () => {
   const { createElement } = await import('react');
@@ -27,7 +27,11 @@ vi.mock('@expo/ui/swift-ui', async () => {
     ),
     ContextMenu,
     ControlGroup: part('row'),
-    Group: part('group'),
+    Group: ({ children, modifiers }: Readonly<{ children: ReactNode; modifiers: object[] }>) => (
+      <div data-part="group" data-modifiers={JSON.stringify(modifiers)}>
+        {children}
+      </div>
+    ),
     RNHostView: part('hosted'),
     Section: part('section'),
     Button: ({ label, onPress }: Readonly<{ label: string; onPress: () => void }>) => (
@@ -38,6 +42,7 @@ vi.mock('@expo/ui/swift-ui', async () => {
   };
 });
 vi.mock('@expo/ui/swift-ui/modifiers', () => ({
+  background: (fill: string, shape: object) => ({ fill, shape }),
   contentShape: (shape: object, kind: string) => ({ shape, kind }),
   shapes: { roundedRectangle: (shape: object) => shape },
 }));
@@ -101,6 +106,16 @@ describe('a held tile on iOS', () => {
 
     expect(handed).toEqual([undefined]);
     expect(container.querySelector('[data-part="trigger"]')?.textContent).toBe('Dune poster');
+  });
+
+  it('lifts the tile on the page color, in the shape it is drawn in', () => {
+    const { container } = drawMenu();
+
+    const group = container.querySelector('[data-part="group"]');
+    expect(JSON.parse(group?.getAttribute('data-modifiers') ?? '[]')).toEqual([
+      { fill: '#0A0A0C', shape: { cornerRadius: 6 } },
+      { shape: { cornerRadius: 6 }, kind: 'contextMenuPreview' },
+    ]);
   });
 
   it('lists the actions in sections, the reactions on one row', () => {
