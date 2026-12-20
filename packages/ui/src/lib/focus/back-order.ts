@@ -20,7 +20,7 @@ export function holdBackSlot(slot: BackSlot): () => void {
 
 /** Whether `slot` is the newest one held, the one that offers each Back. */
 export function isNewestBackSlot(slot: BackSlot): boolean {
-  return slots[slots.length - 1] === slot;
+  return slots.at(-1) === slot;
 }
 
 /** Offers Back to each slot from the newest down, and stops at the first that
