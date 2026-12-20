@@ -1,7 +1,8 @@
-"""What the warm engines share: a baseline plan, the mutated text of a site, and a queue of sites over engines."""
+"""What the warm engines share: a baseline plan, a batch of sites, the mutated text of a site, and a queue of sites over engines."""
 
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from pathlib import Path
 from queue import Empty, Queue
 from threading import Lock
 
@@ -14,6 +15,21 @@ class Plan:
     seconds: float
     output: str = ""
     tests: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Source:
+    path: Path
+    original: bytes
+
+
+@dataclass
+class Batch:
+    source: Source
+    sites: list
+    plan: Plan
+    timeout: float
+    max_workers: int | None
 
 
 def mutated_text(original: bytes, site) -> str | None:

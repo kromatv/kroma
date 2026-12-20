@@ -1,0 +1,126 @@
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { createInterface } from 'node:readline';
+import { PassThrough } from 'node:stream';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { root } from '../root';
+import { serve } from './vitest-engine';
+
+const PACKAGE = '{ "private": true, "type": "module" }\n';
+
+const testOf = (module: string, name: string, check: string) =>
+  `import { expect, it } from 'vitest';\nimport { ${name} } from './${module}';\n\nit('${name}', () => {\n  ${check};\n});\n`;
+
+const FIXTURE: Record<string, string> = {
+  'package.json': PACKAGE,
+  'vitest.config.mjs': 'export default {};\n',
+  'math/package.json': PACKAGE,
+  'math/add.ts': 'export const add = (a: number, b: number) => a + b;\n',
+  'math/double.ts':
+    "import { add } from './add';\n\nexport const double = (n: number) => add(n, n);\n",
+  'math/add.test.ts': testOf('add', 'add', 'expect(add(2, 3)).toBe(5)'),
+  'math/double.test.ts': testOf('double', 'double', 'expect(double(2)).toBe(4)'),
+  'broken/package.json': PACKAGE,
+  'broken/flag.ts': 'export const flag = 1;\n',
+  'broken/flag.test.ts': testOf('flag', 'flag', 'expect(flag).toBe(2)'),
+};
+
+const SUBTRACTS = 'export const add = (a: number, b: number) => a - b;\n';
+const SWAPPED = 'export const add = (a: number, b: number) => b + a;\n';
+
+function writeFixture(): string {
+  mkdirSync(join(root, 'target'), { recursive: true });
+  const dir = realpathSync(mkdtempSync(join(root, 'target', 'vitest-engine-')));
+  for (const [file, text] of Object.entries(FIXTURE)) {
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
+    writeFileSync(join(dir, file), text);
+  }
+  return dir;
+}
+
+interface Connection {
+  ask: (request: object) => Promise<unknown>;
+  done: Promise<void>;
+  end: () => void;
+}
+
+function connect(dir: string): Connection {
+  const input = new PassThrough();
+  const output = new PassThrough();
+  const answers = createInterface({ input: output })[Symbol.asyncIterator]();
+  const done = serve({ root: dir, workers: 1, input, output });
+  const ask = async (request: object): Promise<unknown> => {
+    input.write(`${JSON.stringify(request)}\n`);
+    const answer = await answers.next();
+    return JSON.parse(String(answer.value));
+  };
+  return { ask, done, end: () => input.end() };
+}
+
+describe('serve', { timeout: 60_000 }, () => {
+  let dir = '';
+  let engine: Connection;
+  const at = (file: string) => join(dir, file);
+
+  beforeAll(() => {
+    dir = writeFixture();
+    engine = connect(dir);
+  });
+
+  afterAll(async () => {
+    engine.end();
+    await engine.done;
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('picks the tests that reach a file, nearest first, and times their baseline', async () => {
+    const started = performance.now();
+    const selected = await engine.ask({ op: 'select', file: at('math/add.ts') });
+    const wall = (performance.now() - started) / 1000;
+
+    expect(selected).toMatchObject({
+      tests: [at('math/add.test.ts'), at('math/double.test.ts')],
+      passed: true,
+      output: '',
+      seconds: expect.toSatisfy((seconds: number) => seconds > 0 && seconds <= wall),
+    });
+  });
+
+  it('kills a mutant through a test that reaches it only through an importer', async () => {
+    await engine.ask({ op: 'select', file: at('math/add.ts') });
+
+    const ran = await engine.ask({
+      op: 'run',
+      file: at('math/add.ts'),
+      text: SUBTRACTS,
+      tests: [at('math/double.test.ts')],
+    });
+
+    expect(ran).toMatchObject({ failed: true, seconds: expect.any(Number) });
+  });
+
+  it('lets an equivalent mutant survive and serves the disk again after a mutant', async () => {
+    const file = at('math/add.ts');
+    const tests = [at('math/add.test.ts'), at('math/double.test.ts')];
+    await engine.ask({ op: 'select', file });
+
+    const outcomes = [
+      await engine.ask({ op: 'run', file, text: SWAPPED, tests }),
+      await engine.ask({ op: 'run', file, text: SUBTRACTS, tests }),
+      await engine.ask({ op: 'run', file, text: null, tests }),
+    ];
+
+    expect(outcomes).toMatchObject([{ failed: false }, { failed: true }, { failed: false }]);
+  });
+
+  it('reports a package whose own tests fail instead of picking tests in it', async () => {
+    const selected = await engine.ask({ op: 'select', file: at('broken/flag.ts') });
+
+    expect(selected).toEqual({
+      tests: [],
+      passed: false,
+      seconds: 0,
+      output: at('broken/flag.test.ts'),
+    });
+  });
+});

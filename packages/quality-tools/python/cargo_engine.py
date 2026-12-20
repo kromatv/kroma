@@ -18,7 +18,7 @@ from pathlib import Path
 
 from mutator.workers import worker_count
 
-from mutant_pool import Plan, mutated_text, run_sites
+from mutant_pool import Batch, Plan, Source, mutated_text, run_sites
 
 RUST_WORKERS = max(1, (os.cpu_count() or 2) // 2)
 BUILD_ENV = {
@@ -171,21 +171,22 @@ class CargoPool:
         crate = crate_of(self.root, path)
         return f"cargo test -p {crate.name} {' '.join(crate.targets)} in {crate.workspace.relative_to(self.root)}"
 
-    def plan(self, path: Path, original: bytes) -> Plan:
-        crate = crate_of(self.root, path)
+    def plan(self, source: Source) -> Plan:
+        crate = crate_of(self.root, source.path)
         first = self._worker(0)
         failure = first.ready(crate)
         if failure is not None:
             return Plan(False, 0.0, "\n".join(failure.output.splitlines()[-20:]))
-        warm = first.run(crate, path.relative_to(self.root), original.decode("utf-8"), None)
+        relative = source.path.relative_to(self.root)
+        warm = first.run(crate, relative, source.original.decode("utf-8"), None)
         if warm.code != 0:
             return Plan(False, 0.0, "\n".join(warm.output.splitlines()[-20:]))
         return Plan(True, warm.seconds)
 
-    def run_all(self, path, original, selected, plan, timeout, outcomes, max_workers) -> None:
-        crate = crate_of(self.root, path)
-        relative = path.relative_to(self.root)
-        count = min(worker_count(len(selected), max_workers), RUST_WORKERS)
+    def run_all(self, batch: Batch, outcomes: dict[str, str]) -> None:
+        crate = crate_of(self.root, batch.source.path)
+        relative = batch.source.path.relative_to(self.root)
+        count = min(worker_count(len(batch.sites), batch.max_workers), RUST_WORKERS)
         workers = [self._worker(index) for index in range(count)]
 
         def warm(worker: CargoWorker) -> bool:
@@ -197,13 +198,13 @@ class CargoPool:
         usable = [workers[0], *(worker for worker, ok in zip(workers[1:], warmed) if ok)]
 
         def attempt(worker: CargoWorker, site) -> str:
-            text = mutated_text(original, site)
+            text = mutated_text(batch.source.original, site)
             if text is None:
                 return "survived"
-            finished = worker.run(crate, relative, text, timeout)
+            finished = worker.run(crate, relative, text, batch.timeout)
             return "killed" if finished.timed_out or finished.code != 0 else "survived"
 
-        run_sites(usable, selected, attempt, outcomes)
+        run_sites(usable, batch.sites, attempt, outcomes)
 
     def close(self) -> None:
         return None

@@ -5,6 +5,7 @@ import {
   checkSurvivors,
   coverageFlag,
   type MutationRun,
+  mutableChanges,
   mutationRuns,
   mutatorArguments,
   runsOver,
@@ -152,5 +153,25 @@ describe('checkSurvivors', () => {
   it('only reports otherwise', () => {
     expect(() => checkSurvivors({ changed: false, survived: true })).not.toThrow();
     expect(() => checkSurvivors({ changed: true, survived: false })).not.toThrow();
+  });
+});
+
+const change = (file: string) => ({ file, added: false, lines: [{ start: 1, end: 2 }] });
+
+describe('mutableChanges', () => {
+  it('keeps the measured source files and drops tests, test support and other files', () => {
+    const changes = [
+      change('packages/core/src/hevc.ts'),
+      change('packages/core/src/hevc.test.ts'),
+      change('packages/core/src/hevc.fixtures.ts'),
+      change('packages/ui/src/components/atoms/button/button.demo.tsx'),
+      change('README.md'),
+      change('server/src/main.rs'),
+    ];
+
+    expect(mutableChanges(changes).map((kept) => kept.file)).toEqual([
+      'packages/core/src/hevc.ts',
+      'server/src/main.rs',
+    ]);
   });
 });

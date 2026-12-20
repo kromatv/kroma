@@ -10,13 +10,15 @@ from pathlib import Path
 
 from mutator.workers import worker_count
 
-from mutant_pool import Plan, mutated_text, run_sites
+from mutant_pool import Batch, Plan, Source, mutated_text, run_sites
 
 ENGINE = Path(__file__).resolve().parent.parent / "src" / "mutation" / "vitest-engine.ts"
 BOOT = (
     "const [url, root, workers, responses] = process.argv.slice(1);"
+    "const { createWriteStream } = await import('node:fs');"
     "const engine = await import(url);"
-    "await engine.serve({ root, workers: Number(workers), responses: Number(responses) });"
+    "const output = createWriteStream('', { fd: Number(responses) });"
+    "await engine.serve({ root, workers: Number(workers), input: process.stdin, output });"
 )
 
 
@@ -111,27 +113,29 @@ class VitestPool:
     def describe(self, path: Path) -> str:
         return f"the Vitest tests that import {path}"
 
-    def plan(self, path: Path, original: bytes) -> Plan:
-        answer = self._engine(0).ask({"op": "select", "file": str(path)}, None)
+    def plan(self, source: Source) -> Plan:
+        answer = self._engine(0).ask({"op": "select", "file": str(source.path)}, None)
         if answer is None:
             return Plan(False, 0.0, "the Vitest engine stopped while it ran the package's tests")
         return Plan(answer["passed"], answer["seconds"], answer["output"], answer["tests"])
 
-    def run_all(self, path, original, selected, plan, timeout, outcomes, max_workers) -> None:
-        if not plan.tests:
-            outcomes.update({site.mutation_id: "survived" for site in selected})
+    def run_all(self, batch: Batch, outcomes: dict[str, str]) -> None:
+        if not batch.plan.tests:
+            outcomes.update({site.mutation_id: "survived" for site in batch.sites})
             return
-        engines = [self._engine(index) for index in range(worker_count(len(selected), max_workers))]
+        count = worker_count(len(batch.sites), batch.max_workers)
+        engines = [self._engine(index) for index in range(count)]
+        tests = batch.plan.tests
+        file = str(batch.source.path)
 
         def attempt(engine: VitestProcess, site) -> str:
-            text = mutated_text(original, site)
+            text = mutated_text(batch.source.original, site)
             if text is None:
                 return "survived"
-            request = {"op": "run", "file": str(path), "text": text, "tests": plan.tests}
-            answer = engine.ask(request, timeout)
+            answer = engine.ask({"op": "run", "file": file, "text": text, "tests": tests}, batch.timeout)
             return "killed" if answer is None or answer["failed"] else "survived"
 
-        run_sites(engines, selected, attempt, outcomes)
+        run_sites(engines, batch.sites, attempt, outcomes)
 
     def close(self) -> None:
         for engine in self.engines:

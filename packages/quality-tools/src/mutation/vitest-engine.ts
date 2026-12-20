@@ -1,5 +1,5 @@
-import { createWriteStream } from 'node:fs';
 import { createInterface } from 'node:readline';
+import type { Readable, Writable } from 'node:stream';
 import { createVitest, type TestSpecification, type Vitest } from 'vitest/node';
 import { importersAbove, type ModuleGraph, nearestTests } from './nearest-tests.ts';
 import { failures, packageOf } from './outcome.ts';
@@ -32,7 +32,6 @@ const startVitest = (root: string, workers: number) =>
     root,
     watch: false,
     reporters: [],
-    silent: true,
     maxWorkers: workers,
     bail: 1,
     fsModuleCache: false,
@@ -72,7 +71,7 @@ async function specsFor(engine: Engine, files: readonly string[]): Promise<TestS
 async function runFiles(engine: Engine, files: readonly string[]): Promise<Timed> {
   const started = performance.now();
   const specs = await specsFor(engine, files);
-  const output = failures(await engine.vitest.runTestSpecifications(specs, false), specs);
+  const output = failures(await engine.vitest.runTestSpecifications(specs), specs);
   return { failed: output !== '', seconds: (performance.now() - started) / 1000, output };
 }
 
@@ -83,7 +82,7 @@ async function packageRun(engine: Engine, dir: string): Promise<string> {
   }
   const specs = await engine.vitest.globTestSpecifications([`${dir}/`]);
   specs.forEach((spec) => engine.tests.add(spec.moduleId));
-  const output = failures(await engine.vitest.runTestSpecifications(specs, false), specs);
+  const output = failures(await engine.vitest.runTestSpecifications(specs), specs);
   engine.packages.set(dir, output);
   return output;
 }
@@ -122,15 +121,16 @@ const answer = (engine: Engine, request: Request) =>
 export interface ServeOptions {
   root: string;
   workers: number;
-  responses: number;
+  input: Readable;
+  output: Writable;
 }
 
 /**
- * Answers the mutation bridge's requests, one JSON line each on stdin, with
- * one JSON line each on the `responses` file descriptor, from one Vitest that
+ * Answers the mutation bridge's requests, one JSON line each read from
+ * `input`, with one JSON line each written to `output`, from one Vitest that
  * stays warm between mutants. A mutant never touches the disk.
  */
-export async function serve({ root, workers, responses: fd }: ServeOptions): Promise<void> {
+export async function serve({ root, workers, input, output }: ServeOptions): Promise<void> {
   const source = overrideSource();
   const engine: Engine = {
     vitest: await startVitest(root, workers),
@@ -140,10 +140,12 @@ export async function serve({ root, workers, responses: fd }: ServeOptions): Pro
     tests: new Set(),
     specs: new Map(),
   };
-  const responses = createWriteStream('', { fd });
-  for await (const line of createInterface({ input: process.stdin })) {
-    responses.write(`${JSON.stringify(await answer(engine, parseRequest(line)))}\n`);
+  try {
+    for await (const line of createInterface({ input })) {
+      output.write(`${JSON.stringify(await answer(engine, parseRequest(line)))}\n`);
+    }
+  } finally {
+    source.restore();
+    await engine.vitest.close();
   }
-  source.restore();
-  await engine.vitest.close();
 }

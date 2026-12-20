@@ -1,5 +1,12 @@
 import type { ChangedFile, LineRange } from './changes';
-import { cleanPath, type Language, languageOf, sourceFiles, underPaths } from './sources';
+import {
+  cleanPath,
+  isTestSupport,
+  type Language,
+  languageOf,
+  sourceFiles,
+  underPaths,
+} from './sources';
 
 export interface MutationRun {
   language: Language;
@@ -33,6 +40,13 @@ export function mutationRuns(paths: readonly string[], tracked: readonly string[
     throw new Error(`no measured source file under ${paths.map(cleanPath).join(', ')}`);
   }
   return runs;
+}
+
+/** The changes a mutation run takes: measured source files, never a test or its support. */
+export function mutableChanges(changes: readonly ChangedFile[]): ChangedFile[] {
+  return changes.filter(
+    (change) => sourceFiles([change.file]).length > 0 && !isTestSupport(change.file),
+  );
 }
 
 const linesOf = (range: LineRange) =>

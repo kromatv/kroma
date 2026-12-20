@@ -10,6 +10,7 @@ import {
   type CoverageFlag,
   coverageFlag,
   type MutationRun,
+  mutableChanges,
   mutationRuns,
   mutatorArguments,
   runsOver,
@@ -17,7 +18,6 @@ import {
 } from './mutate';
 import { root } from './root';
 import { type MutationScope, parseMutationScope } from './scope';
-import { isTestSupport, sourceFiles } from './sources';
 import { streamTool } from './tool';
 import { trackedFiles } from './tracked-files';
 
@@ -32,6 +32,8 @@ interface Target {
   extra: string[];
 }
 
+const CHANGED_LINES = 'target/mutation/changed-lines.json';
+
 const COVERAGE_NOTE: Record<CoverageFlag, string> = {
   '--use-existing-coverage': 'mutating the lines the coverage report hits',
   '--no-coverage': 'no coverage report holds these files, so every site is run',
@@ -45,13 +47,11 @@ async function mutate(run: MutationRun, session: Session): Promise<boolean> {
 }
 
 async function changedTarget(at: Layout, scope: MutationScope): Promise<Target> {
-  const changes = (await changedFiles(at.root, await mergeBase(at.root, scope.base))).filter(
-    (change) => sourceFiles([change.file]).length > 0 && !isTestSupport(change.file),
-  );
-  const table = join(at.root, 'target/mutation/changed-lines.json');
+  const changes = mutableChanges(await changedFiles(at.root, await mergeBase(at.root, scope.base)));
+  const table = join(at.root, CHANGED_LINES);
   mkdirSync(dirname(table), { recursive: true });
   writeFileSync(table, JSON.stringify(changedLines(changes)));
-  return { runs: runsOver(changes.map((change) => change.file)), extra: ['--lines-of', table] };
+  return { runs: runsOver(changes.map((change) => change.file)), extra: ['--changed-lines'] };
 }
 
 async function target(at: Layout, scope: MutationScope): Promise<Target> {

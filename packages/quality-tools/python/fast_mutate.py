@@ -12,10 +12,11 @@ snapshot and the table stay mutator's; only the running changes.
 - Rust: one copy of the tree per worker, each with its own target directory
   that outlives the run, so a mutant costs an incremental build of one crate.
 
-    python -m fast_mutate [--lines-of <json>] <mutator options and paths>
+    python -m fast_mutate [--changed-lines] <mutator options and paths>
 
-`--lines-of` names a JSON object of file to line list: each file is mutated on
-its own lines only, as `--lines` does for every file at once.
+`--changed-lines` reads `target/mutation/changed-lines.json`, an object of file
+to line list written by `quality:mutate --changed`: each file is mutated on its
+own lines only, as `--lines` does for every file at once.
 """
 
 import json
@@ -26,9 +27,11 @@ import mutator.cli as cli
 import mutator.engine as engine
 
 from cargo_engine import CargoPool
+from mutant_pool import Batch, Source
 from vitest_engine import VitestPool
 
 POOLS = {"typescript": VitestPool, "rust": CargoPool}
+CHANGED_LINES = Path("target/mutation/changed-lines.json")
 _open: dict = {}
 
 
@@ -71,21 +74,21 @@ def _apply_selected(
             outcomes,
             max_workers,
         )
-    plan = pool.plan(path, original)
+    source = Source(path, original)
+    plan = pool.plan(source)
     if not plan.passed:
         return engine._baseline_failure(file_key, pool.describe(path), plan.output)
     timeout = max(pool.minimum_timeout, plan.seconds * timeout_factor)
-    pool.run_all(path, original, selected, plan, timeout, outcomes, max_workers)
+    pool.run_all(Batch(source, selected, plan, timeout, max_workers), outcomes)
     return None
 
 
-def _lines_of(argv: list[str]) -> tuple[dict[str, set[int]], list[str]]:
-    if "--lines-of" not in argv:
+def _changed_lines(argv: list[str]) -> tuple[dict[str, set[int]], list[str]]:
+    if "--changed-lines" not in argv:
         return {}, argv
-    at = argv.index("--lines-of")
-    table = json.loads(Path(argv[at + 1]).read_text(encoding="utf-8"))
+    table = json.loads(CHANGED_LINES.read_text(encoding="utf-8"))
     by_file = {str(Path(file).resolve()): set(lines) for file, lines in table.items()}
-    return by_file, argv[:at] + argv[at + 2 :]
+    return by_file, [arg for arg in argv if arg != "--changed-lines"]
 
 
 def _per_file_lines(by_file: dict[str, set[int]]):
@@ -103,7 +106,7 @@ ORIGINAL_MUTATE_FILE = cli.mutate_file
 
 
 def main() -> None:
-    by_file, argv = _lines_of(sys.argv[1:])
+    by_file, argv = _changed_lines(sys.argv[1:])
     engine._apply_selected = _apply_selected
     cli.mutate_file = _per_file_lines(by_file)
     try:
