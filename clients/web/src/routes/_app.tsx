@@ -4,6 +4,7 @@ import { createFileRoute, Outlet } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { CatalogModalHosts } from '#web/features/catalog/modal-hosts.component';
 import { AppSidebar, MobileTopbar } from '#web/app/sidebar.component';
+import { NotificationPresses } from '#web/features/notifications/notification-presses.component';
 import { useNotificationStream } from '#web/features/notifications/use-notifications';
 import { CastBar } from '#web/features/playback/cast/cast-bar.component';
 import { ResumeSetup } from '#web/features/setup/resume-setup.component';
@@ -74,6 +75,7 @@ function AppLayout() {
         <AppCastBar />
         <DirectOffer />
         <ResumeSetup />
+        <NotificationPresses />
       </AppSidebar>
       <Box z={CAST_PICKER_Z}>
         <CastPicker />

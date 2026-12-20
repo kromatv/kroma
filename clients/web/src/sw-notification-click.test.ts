@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fetchAt, load } from '#web/sw.fixture';
+import { load } from '#web/sw.fixture';
 
 const clickEvent = (over: Record<string, unknown> = {}) => {
   const close = vi.fn();
@@ -12,6 +12,28 @@ const clickEvent = (over: Record<string, unknown> = {}) => {
     close,
   };
 };
+
+const approve = { id: 'approve', kind: 'api', href: '/api/requests/r1/approve', method: 'POST' };
+const watch = { id: 'watch', kind: 'link', href: '/movies/ab12' };
+
+function press(action: string, actions: object[]) {
+  return clickEvent({
+    action,
+    notification: { close: vi.fn(), data: { id: 'n1', link: '/requests', actions } },
+  }).event;
+}
+
+function takingTab() {
+  const posted: unknown[] = [];
+  return {
+    url: 'https://kroma.test/library',
+    posted,
+    postMessage: (message: unknown, ports: MessagePort[]) => {
+      posted.push(message);
+      ports[0]?.postMessage('taken');
+    },
+  };
+}
 
 describe('notificationclick', () => {
   it('opens the linked page and dismisses the notification', async () => {
@@ -54,43 +76,74 @@ describe('notificationclick', () => {
     expect(sw.opened).toEqual([]);
   });
 
-  it('calls the server directly for an api action without opening the app', async () => {
-    const sw = load();
-    const { event } = clickEvent({
-      action: 'approve',
-      notification: {
-        close: vi.fn(),
-        data: {
-          link: '/requests',
-          actions: [
-            { id: 'approve', kind: 'api', href: '/api/requests/r1/approve', method: 'POST' },
-          ],
-        },
-      },
-    });
-    await sw.fire('notificationclick', event);
+  it('hands an api press to the open tab and leaves it where it is', async () => {
+    const tab = takingTab();
+    const sw = load([tab]);
+    await sw.fire('notificationclick', press('approve', [approve]));
 
-    expect(sw.fetches).toHaveLength(1);
-    expect(fetchAt(sw, 0).url).toBe('/api/requests/r1/approve');
-    expect(fetchAt(sw, 0).init).toMatchObject({ method: 'POST', credentials: 'include' });
+    expect(tab.posted).toEqual([{ type: 'kroma.notification.press', id: 'n1', action: 'approve' }]);
+    expect(sw.fetches).toEqual([]);
+    expect(sw.focused).toBe(0);
+    expect(sw.navigated).toEqual([]);
     expect(sw.opened).toEqual([]);
   });
 
-  it('refuses to send credentials to an api action on another origin', async () => {
+  it('brings the tab forward for a link press it handed over', async () => {
+    const tab = takingTab();
+    const sw = load([tab]);
+    await sw.fire('notificationclick', press('watch', [watch]));
+
+    expect(tab.posted).toHaveLength(1);
+    expect(sw.focused).toBe(1);
+    expect(sw.navigated).toEqual([]);
+  });
+
+  it('opens the app with the press in its address when no tab is open', async () => {
+    const sw = load();
+    await sw.fire('notificationclick', press('approve', [approve]));
+
+    expect(sw.fetches).toEqual([]);
+    expect(sw.opened).toEqual(['https://kroma.test/requests#press=n1/approve']);
+  });
+
+  it('opens a link press at its own destination', async () => {
+    const sw = load();
+    await sw.fire('notificationclick', press('watch', [watch]));
+
+    expect(sw.opened).toEqual(['https://kroma.test/movies/ab12#press=n1/watch']);
+  });
+
+  it('moves a tab that never takes the press to the address that carries it', async () => {
+    vi.useFakeTimers();
+    const tab = { url: 'https://kroma.test/library', postMessage: () => undefined };
+    const sw = load([tab]);
+
+    const done = sw.fire('notificationclick', press('approve', [approve]));
+    await vi.advanceTimersByTimeAsync(1500);
+    await done;
+
+    expect(sw.focused).toBe(1);
+    expect(sw.navigated).toEqual(['https://kroma.test/requests#press=n1/approve']);
+  });
+
+  it('keeps a press away from another origin', async () => {
+    const sw = load();
+    await sw.fire(
+      'notificationclick',
+      press('watch', [{ id: 'watch', kind: 'link', href: 'https://elsewhere.test/steal' }]),
+    );
+
+    expect(sw.opened).toEqual(['https://kroma.test/#press=n1/watch']);
+  });
+
+  it('opens the app without a press for a push that named no row', async () => {
     const sw = load();
     const { event } = clickEvent({
       action: 'approve',
-      notification: {
-        close: vi.fn(),
-        data: {
-          link: '/requests',
-          actions: [{ id: 'approve', kind: 'api', href: 'https://elsewhere.test/steal' }],
-        },
-      },
+      notification: { close: vi.fn(), data: { link: '/requests', actions: [approve] } },
     });
     await sw.fire('notificationclick', event);
 
-    expect(sw.fetches).toEqual([]);
     expect(sw.opened).toEqual(['https://kroma.test/requests']);
   });
 
@@ -102,44 +155,6 @@ describe('notificationclick', () => {
     await sw.fire('notificationclick', event);
 
     expect(sw.opened).toEqual(['https://kroma.test']);
-  });
-
-  it('opens the app when an api action fails, so the user can act by hand', async () => {
-    const sw = load();
-    sw.setFetch(async () => {
-      throw new Error('offline');
-    });
-    const { event } = clickEvent({
-      action: 'approve',
-      notification: {
-        close: vi.fn(),
-        data: {
-          link: '/requests',
-          actions: [{ id: 'approve', kind: 'api', href: '/api/requests/r1/approve' }],
-        },
-      },
-    });
-    await sw.fire('notificationclick', event);
-
-    expect(sw.opened).toEqual(['https://kroma.test/requests']);
-  });
-
-  it('navigates to a link action rather than the notification body link', async () => {
-    const sw = load();
-    const { event } = clickEvent({
-      action: 'watch',
-      notification: {
-        close: vi.fn(),
-        data: {
-          link: '/requests',
-          actions: [{ id: 'watch', kind: 'link', href: '/movies/ab12' }],
-        },
-      },
-    });
-    await sw.fire('notificationclick', event);
-
-    expect(sw.opened).toEqual(['https://kroma.test/movies/ab12']);
-    expect(sw.fetches).toEqual([]);
   });
 
   it('falls back to the root when a notification carries no link at all', async () => {

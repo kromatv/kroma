@@ -33,8 +33,9 @@ import {
   useStandaloneTime,
 } from '#web/features/notifications/notification-time.hook';
 import { useArchive } from '#web/features/notifications/use-archive.hook';
+import { usePressFlow } from '#web/features/notifications/use-press.hook';
 import { useReadState } from '#web/features/notifications/use-notifications';
-import { NotificationCard } from '@kromatv/admin';
+import { NotificationButtons, NotificationCard } from '@kromatv/admin';
 
 function foldLabels(
   one: Notification,
@@ -128,7 +129,26 @@ export function NotificationEntry({
           )}
         </Box>
       </Box>
+      <RowButtons one={one} archived={archived} onNavigate={onNavigate} />
     </Box>
+  );
+}
+
+function RowButtons({
+  one,
+  archived,
+  onNavigate,
+}: Readonly<{ one: Notification; archived: boolean; onNavigate: () => void }>) {
+  const press = usePressFlow();
+  if (archived) {
+    return null;
+  }
+  return (
+    <NotificationButtons
+      actions={one.actions}
+      inset={TEXT_INSET}
+      onPress={(action) => press({ id: one.id, action }, onNavigate)}
+    />
   );
 }
 
@@ -170,6 +190,8 @@ function RestoreButton({ title, id }: Readonly<{ title: string; id: Notification
     </IconButton>
   );
 }
+
+const TEXT_INSET = 82;
 
 // Room at the right for the toggle laid over the row, so a long title ellipses
 // before it reaches the button rather than running under it.

@@ -28,6 +28,9 @@ vi.mock('#web/features/catalog/modal-hosts.component', () => ({ CatalogModalHost
 vi.mock('#web/features/notifications/use-notifications', () => ({
   useNotificationStream: () => undefined,
 }));
+vi.mock('#web/features/notifications/notification-presses.component', () => ({
+  NotificationPresses: () => null,
+}));
 vi.mock('#web/features/playback/cast/cast-bar.component', () => ({
   CastBar: ({ inset }: { inset: number }) => <div data-testid="bar" data-inset={inset} />,
 }));

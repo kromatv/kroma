@@ -5,6 +5,7 @@ import { useKromaClient, useWebRuntime } from '#web/shared/lib/providers/web-run
 
 import { KromaEvents } from '@kromatv/client/events';
 import type { NotificationId, NotificationsView } from '@kromatv/client/notifications';
+import { inboxListener } from '@kromatv/client/query';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { apiBase } from '#web/shared/lib/connection/api';
@@ -20,23 +21,7 @@ export function useNotificationStream(): void {
     const ev = new KromaEvents(apiBase(), {
       token: () => eventClient.sessionToken,
       refresh: () => eventClient.refreshSession(),
-
-      onEvent: (e) => {
-        if (e.type !== 'notification.created' && e.type !== 'notification.read') {
-          return;
-        }
-        // Patch the badge from the event's own count, so it is right even when
-        // the panel is closed and the list is never refetched.
-        const counts = { unread: e.unread, unseen: e.unseen ?? e.unread };
-        queryClient.setQueryData(
-          webRuntime.queries.userQueries.notifications().queryKey,
-          (prev: NotificationsView | undefined) => (prev ? { ...prev, ...counts } : prev),
-        );
-        void queryClient.invalidateQueries({
-          queryKey: webRuntime.queries.userQueries.notifications().queryKey,
-          refetchType: 'active',
-        });
-      },
+      onEvent: inboxListener(queryClient, webRuntime.queries.userQueries.notifications().queryKey),
     });
     ev.connect();
     return () => ev.close();

@@ -1,6 +1,7 @@
 // KROMA service worker: the half of Web Push that runs when the app is closed.
 import * as z from 'zod/mini';
 import { bytesToBase64Url } from './shared/lib/accounts/base64url';
+import { PRESS_MESSAGE, type PressTab, pressButton } from './shared/lib/device/push-press';
 
 // lib.webworker types `self` as the generic WorkerGlobalScope, which has no
 // clients/registration/skipWaiting. Narrowing it here is the standard idiom.
@@ -38,11 +39,11 @@ const Payload = z.object({
   actions,
 });
 
-const NotificationData = z.pick(Payload, { link: true, actions: true });
+const NotificationData = z.pick(Payload, { id: true, link: true, actions: true });
+
+const TAKEN_MS = 1500;
 
 const EMPTY = Payload.parse({});
-
-type PushAction = z.infer<typeof Action>;
 
 // Three fields lib.dom omits because they are only specified for persistent
 // (service-worker) notifications, which is exactly what these are: `image` is
@@ -74,7 +75,7 @@ self.addEventListener('push', (event) => {
     // Collapse a repeat, and a retried delivery, instead of stacking them.
     tag: data.groupKey ?? data.id,
     renotify: Boolean(data.groupKey ?? data.id),
-    data: { link: data.link, actions: data.actions },
+    data: { id: data.id, link: data.link, actions: data.actions },
     // Chrome shows at most two; the server orders them most-useful-first.
     actions: data.actions.slice(0, 2).map((a) => ({ action: a.id, title: a.label })),
   };
@@ -87,12 +88,16 @@ self.addEventListener('notificationclick', (event) => {
   // Guarded on `event.action`: a body click passes `''`, which would otherwise
   // match an action whose id failed validation and caught to `''`.
   const chosen = event.action ? clicked?.actions.find((a) => a.id === event.action) : undefined;
-  event.waitUntil(handleClick(chosen, clicked?.link));
+  event.waitUntil(
+    chosen && clicked
+      ? pressButton({ button: chosen, row: clicked }, PRESS_ROUTES)
+      : openApp(clicked?.link ?? '/'),
+  );
 });
 
 // Every url in the payload is resolved against this origin and rejected if it
-// leaves it: the api call below carries the browser's credentials, and a
-// notification is opened long after the push that carried it was trusted.
+// leaves it: a notification is opened long after the push that carried it was
+// trusted.
 function sameOriginUrl(path: string): string | null {
   try {
     const url = new URL(path, self.location.origin);
@@ -102,23 +107,27 @@ function sameOriginUrl(path: string): string | null {
   }
 }
 
-async function handleClick(action: PushAction | undefined, link: string | undefined) {
-  const href = action?.kind === 'api' ? action.href : undefined;
-  if (href && sameOriginUrl(href)) {
-    try {
-      await fetch(href, { method: action?.method ?? 'POST', credentials: 'include' });
-      return;
-    } catch {
-      // Fall through to opening the app so the user can act by hand.
-    }
-  }
-  await openApp((action?.kind === 'link' ? action.href : link) ?? '/');
+async function ownTab(): Promise<PressTab | undefined> {
+  const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  return open.find((client) => new URL(client.url).origin === self.location.origin);
+}
+
+function handOver(tab: PressTab, id: string, action: string): Promise<boolean> {
+  const channel = new MessageChannel();
+  return new Promise<boolean>((resolve) => {
+    const timer = setTimeout(() => resolve(false), TAKEN_MS);
+    channel.port1.addEventListener('message', () => {
+      clearTimeout(timer);
+      resolve(true);
+    });
+    channel.port1.start();
+    tab.postMessage({ type: PRESS_MESSAGE, id, action }, [channel.port2]);
+  }).finally(() => channel.port1.close());
 }
 
 async function openApp(path: string) {
   const url = sameOriginUrl(path) ?? self.location.origin;
-  const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-  const existing = open.find((client) => new URL(client.url).origin === self.location.origin);
+  const existing = await ownTab();
   if (!existing) {
     await self.clients.openWindow(url);
     return;
@@ -130,6 +139,8 @@ async function openApp(path: string) {
     // Cross-origin or unsupported: the focus alone is still useful.
   }
 }
+
+const PRESS_ROUTES = { origin: self.location.origin, ownTab, handOver, openApp };
 
 self.addEventListener('pushsubscriptionchange', (event) => {
   event.waitUntil(
