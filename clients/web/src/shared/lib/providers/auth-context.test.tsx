@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { AuthContext, type AuthValue, useAuth, useViewerId } from './auth-context';
 
 const SIGNED_IN = { user: { id: 'u1' }, ready: true } as unknown as AuthValue;
-const SIGNED_OUT = { user: null, ready: true } as unknown as AuthValue;
+const SIGNED_OUT: AuthValue = { ...SIGNED_IN, user: null };
 
 const provider = (value: AuthValue) => (props: { children: ReactNode }) => (
   <AuthContext.Provider value={value}>{props.children}</AuthContext.Provider>

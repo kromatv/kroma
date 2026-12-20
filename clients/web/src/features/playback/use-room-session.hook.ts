@@ -77,6 +77,21 @@ function useOutsideToggles(session: RoomSession | null, player: WebRoomPlayer): 
   }, [session, player]);
 }
 
+function useRunning(session: RoomSession | null): void {
+  useEffect(() => {
+    if (!session) {
+      return undefined;
+    }
+    stayIn(session);
+    session.start();
+    return () => leaveSoon(session);
+  }, [session]);
+}
+
+function useLiveSession(session: RoomSession | null): RoomSession | null {
+  return useLiveRoom(session) ? session : null;
+}
+
 /** Runs the {@link RoomSession} of `room` over the web player for as long as the
  * player is mounted, and leaves the room two seconds after it closes unless a
  * player opens in that room again. It tells the room when the player can play,
@@ -101,15 +116,8 @@ export function useRoomSession({ room, pb, pip }: RoomPlayer): RoomSession | nul
         listen: roomEvents(webRuntime.client),
       }),
   );
-  useEffect(() => {
-    if (!session) {
-      return undefined;
-    }
-    stayIn(session);
-    session.start();
-    return () => leaveSoon(session);
-  }, [session]);
-  const live = useLiveRoom(session) ? session : null;
+  useRunning(session);
+  const live = useLiveSession(session);
   useReports(live, pb);
   useAway(live, { pip });
   useOutsideToggles(live, player);
