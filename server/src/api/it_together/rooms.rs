@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use serde_json::{json, Value};
 
-use super::{holding_a_room_on, refusing};
+use super::{answering, holding_a_room_on, refusing};
 use crate::api::test_support::{demo_item_id, get, hold_at, rate_item, send, test_app};
 use crate::model::MaturityLevel;
 
@@ -199,6 +199,40 @@ async fn a_room_on_a_title_the_caller_may_no_longer_see_is_hidden() {
 
     assert_eq!((ids(&for_ana), ids(&for_bob)), (vec!["r-7"], Vec::new()));
     assert_eq!(one, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn a_start_the_module_refuses_is_a_failed_dependency() {
+    let h = refusing();
+    let body = json!({ "itemId": demo_item_id("Blade Runner 2049"), "invite": [] });
+
+    let (status, _) = send(
+        &h.t.app,
+        "POST",
+        "/api/together/rooms",
+        Some(&h.t.token),
+        Some(body),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::FAILED_DEPENDENCY);
+}
+
+#[tokio::test]
+async fn a_start_answered_with_nothing_readable_is_a_failed_dependency() {
+    let h = answering(|_, _| json!(null));
+    let body = json!({ "itemId": demo_item_id("Blade Runner 2049"), "invite": [] });
+
+    let (status, _) = send(
+        &h.t.app,
+        "POST",
+        "/api/together/rooms",
+        Some(&h.t.token),
+        Some(body),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::FAILED_DEPENDENCY);
 }
 
 #[tokio::test]

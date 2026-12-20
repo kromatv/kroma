@@ -13,6 +13,11 @@ pub fn lerr(locale: &str, status: StatusCode, key: &str) -> Response {
     lerr_with(locale, status, key, &[])
 }
 
+/// [`lerr`] in `user`'s own language.
+pub fn lerr_for(user: &crate::model::User, status: StatusCode, key: &str) -> Response {
+    lerr(crate::i18n::user_locale(user), status, key)
+}
+
 /// [`lerr`] for a message with placeholders, which `vars` fill.
 pub fn lerr_with(locale: &str, status: StatusCode, key: &str, vars: &[(&str, &str)]) -> Response {
     let message = crate::i18n::t(locale, key, vars);

@@ -5,10 +5,9 @@ use axum::http::request::Parts;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 
-use crate::api::error::{json_error, lerr};
+use crate::api::error::{json_error, lerr_for};
 use crate::api::util::blocking;
 use crate::api::visibility::{self, AuthViewer, Viewer};
-use crate::i18n;
 use crate::model::together::{Room, RoomId, Watcher};
 use crate::model::User;
 use crate::services::together::{self, Together, Unanswered};
@@ -117,11 +116,7 @@ impl Caller {
 }
 
 fn module_absent(user: &User) -> Response {
-    lerr(
-        i18n::user_locale(user),
-        StatusCode::NOT_FOUND,
-        "error.moduleDisabled",
-    )
+    lerr_for(user, StatusCode::NOT_FOUND, "error.moduleDisabled")
 }
 
 fn room_not_found() -> Response {
