@@ -178,49 +178,19 @@ describe('EngineTogetherPlayer', () => {
     expect(engine.seeks).toEqual([90]);
   });
 
-  it('lands once the engine reports a time near the target', async () => {
+  it.each([
+    [90.4, 'landed'],
+    [90.5, 'landed'],
+    [89.4, 'pending'],
+    [10, 'pending'],
+    [120, 'pending'],
+  ])('a seek to 90 s reported at %s s is %s', async (reportedSec, expected) => {
     const { player, listeners } = rig();
     const seek = player.seek(90_000);
 
-    listeners.onTime(90.4);
+    listeners.onTime(reportedSec);
 
-    await expect(outcome(seek)).resolves.toBe('landed');
-  });
-
-  it('lands on a time half a second past the target', async () => {
-    const { player, listeners } = rig();
-    const seek = player.seek(90_000);
-
-    listeners.onTime(90.5);
-
-    await expect(outcome(seek)).resolves.toBe('landed');
-  });
-
-  it('stays open on a time just over half a second short of the target', async () => {
-    const { player, listeners } = rig();
-    const seek = player.seek(90_000);
-
-    listeners.onTime(89.4);
-
-    await expect(outcome(seek)).resolves.toBe('pending');
-  });
-
-  it('stays open on a time far before the target', async () => {
-    const { player, listeners } = rig();
-    const seek = player.seek(90_000);
-
-    listeners.onTime(10);
-
-    await expect(outcome(seek)).resolves.toBe('pending');
-  });
-
-  it('stays open on a time far past the target', async () => {
-    const { player, listeners } = rig();
-    const seek = player.seek(90_000);
-
-    listeners.onTime(120);
-
-    await expect(outcome(seek)).resolves.toBe('pending');
+    await expect(outcome(seek)).resolves.toBe(expected);
   });
 
   it('ignores what the engine reports while its seek call runs', async () => {
