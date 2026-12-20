@@ -1,3 +1,9 @@
 {
-  "together.roomGone": "انتهت المشاهدة الجماعية."
+  "together.full": "اكتمل عدد المشاهدين.",
+  "together.nobody": "لا يمكن لأي شخص آخر مشاهدة هذا العمل.",
+  "together.people": "أشخاص لدعوتهم",
+  "together.roomGone": "انتهت المشاهدة الجماعية.",
+  "together.start": "بدء",
+  "together.startFailed": "تعذّر بدء المشاهدة معًا. أعد المحاولة.",
+  "together.watch": "المشاهدة معًا"
 }

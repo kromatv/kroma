@@ -97,6 +97,7 @@ export interface DetailHeroProps {
   onPlay?: () => void;
   inList?: boolean;
   onToggleList?: () => void;
+  togetherAction?: ReactNode;
   rateAction?: ReactNode;
   moreAction?: ReactNode;
   playable?: MediaItem | null;
@@ -130,6 +131,7 @@ export function DetailHero({
   onPlay,
   inList,
   onToggleList,
+  togetherAction,
   rateAction,
   moreAction,
   playable,
@@ -241,6 +243,7 @@ export function DetailHero({
                     onPress={onPlay}
                   />
                 ) : null)}
+              {togetherAction}
               <ListButton inList={inList} onToggle={onToggleList} />
               {rateAction}
               {moreAction}

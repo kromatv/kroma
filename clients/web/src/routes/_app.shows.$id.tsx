@@ -4,6 +4,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { validateShowSearch } from '#web/shared/lib/catalog/show-search';
 import { TitleDetail } from '#web/features/catalog/detail/title-detail.component';
+import { WatchTogether } from '#web/features/together/watch-together.component';
 import { isAuthed } from '#web/shared/lib/connection/api';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { buildTitleView } from '#web/shared/lib/catalog/title-view';
@@ -44,5 +45,7 @@ function ShowDetailPage() {
     upNext,
     discover,
   });
-  return <TitleDetail key={detail.show.id} initial={view} season={season} />;
+  return (
+    <TitleDetail key={detail.show.id} initial={view} season={season} together={WatchTogether} />
+  );
 }

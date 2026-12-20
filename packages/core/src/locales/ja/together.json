@@ -1,3 +1,9 @@
 {
-  "together.roomGone": "同時視聴は終了しました。"
+  "together.full": "定員に達しました。",
+  "together.nobody": "この作品を視聴できるほかのユーザーはいません。",
+  "together.people": "招待する人",
+  "together.roomGone": "同時視聴は終了しました。",
+  "together.start": "開始",
+  "together.startFailed": "同時視聴を開始できませんでした。もう一度お試しください。",
+  "together.watch": "同時視聴"
 }

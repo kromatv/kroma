@@ -1,3 +1,9 @@
 {
-  "together.roomGone": "Das gemeinsame Schauen ist beendet."
+  "together.full": "Die Gruppe ist voll.",
+  "together.nobody": "Sonst kann niemand diesen Titel ansehen.",
+  "together.people": "Personen zum Einladen",
+  "together.roomGone": "Das gemeinsame Schauen ist beendet.",
+  "together.start": "Starten",
+  "together.startFailed": "Das gemeinsame Schauen konnte nicht starten. Versuche es erneut.",
+  "together.watch": "Gemeinsam schauen"
 }
