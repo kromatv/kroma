@@ -229,7 +229,7 @@ const sDefinition = styles({
   upNextText: { flex: true, gap: 2 },
   upNextLabel: { ...type.small, color: 'accentText', fontWeight: '700' },
   upNextTitle: { ...type.body, fontWeight: '600' },
-  episode: { row: true, align: 'center', gap: 12, p: 8, radius: radius.md },
+  episode: { row: true, align: 'center', gap: 12, p: 8, w: '100%', radius: radius.md },
   episodePressed: { bg: 'surface1' },
   epThumb: { w: 140, h: 79 },
   epPlayBadge: { fill: true, center: true },
