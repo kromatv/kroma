@@ -1,7 +1,7 @@
 # Watching together
 
 Status: **AGREED**. Nothing here is built yet. The design and the reasons for it are in
-[RFC NNNN](../../rfcs/NNNN-watch-together.md).
+[RFC 1289](../../rfcs/1289-watch-together.md).
 
 People on one server watch the same film or episode at the same moment, each on their own
 screen and in their own home. It is meant to feel as simple as watching alone: one button to

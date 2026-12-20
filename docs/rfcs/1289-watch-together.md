@@ -1,7 +1,7 @@
-# RFC NNNN: watching together
+# RFC 1289: watching together
 
-- Status: **DRAFT**
-- PR: #NNNN
+- Status: **ACCEPTED**
+- PR: #1549, for issue #1289
 - Affects: `docs/spec/playback/together.md` (new), `docs/spec/playback/README.md` (PLAY-48),
   `docs/spec/accounts/README.md` (ACCT-23), `docs/spec/accounts/notifications.md` (ACCT-186),
   `docs/spec/accounts/kids.md`, areas `area/server` `area/web` `area/mobile` `area/tv`
@@ -51,7 +51,7 @@ correcting their drift, was built while writing this RFC and is linked from the 
 |---|---|---|
 | Wire types | `packages/client/src/api/together/` | zod schemas for a session, a member, a command and the `together.*` event frames |
 | Contract | core point `together` in `server/crates/kroma/points/core.json` | create, join, leave, command, status, react, message, invite; answered by one module |
-| Clock | `GET /api/time` in the core | the server's clock, answered without a hop to the module |
+| Clock | `GET /api/server/time` in the core | the server's clock, answered without a hop to the module |
 | Core routes | `server/src/api/together.rs` | `/api/together/*`: checks the caller may see the title (ACCT-21, the maturity ceiling) before forwarding to the module |
 | Player side | `packages/core/src/together/` | `RoomClock` and `PlaybackCoordinator`, pure TypeScript, one code for every shell |
 | Screens | `packages/app`, `packages/tv`, `clients/web` | the button, the people list, banners, reactions, messages; drawn only when a module answers `together` |
@@ -76,10 +76,10 @@ every member reports it can play.
 
 ### Keeping time
 
-Each client estimates the server's clock the NTP way: eight samples of `GET /api/time`, keeping
-the one with the smallest round trip, again every 30 s, on returning to the foreground and when
-the estimate moves by more than 50 ms. Every 250 ms the coordinator compares where the player
-is with where the session is:
+Each client estimates the server's clock the NTP way: eight samples of
+`GET /api/server/time`, keeping the one with the smallest round trip, again every 30 s, on
+returning to the foreground and when the estimate moves by more than 50 ms. Every 250 ms the
+coordinator compares where the player is with where the session is:
 
 | Drift | What the player does |
 |---|---|
@@ -113,7 +113,7 @@ separate work, and this waits on it.
 ### Order of work
 
 1. This RFC and the spec chapter.
-2. `feat(client)`: the together domain and `GET /api/time`.
+2. `feat(client)`: the together domain and `GET /api/server/time`.
 3. `feat(server)`: the `/api/together/*` routes and their visibility checks.
 4. `feat(modules)`: `tv.kroma.together`.
 5. `feat(core)`: `RoomClock` and `PlaybackCoordinator`.
