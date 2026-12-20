@@ -117,7 +117,7 @@ pub async fn details(
         name: name.clone(),
         tmdb_id,
     };
-    let (person, credits) = blocking(move || Ok(asked.fetch())).await?;
+    let (person, credits) = blocking(move || Ok(asked.side_by_side())).await?;
     Ok(Json(PersonDetailResponse {
         name,
         person,
@@ -156,16 +156,24 @@ struct ProviderAsk {
 }
 
 impl ProviderAsk {
-    fn fetch(self) -> (Option<PersonDetail>, Vec<TmdbCredit>) {
-        let found =
-            metadata::person::detail(&self.api_key, &self.language, &self.name, self.tmdb_id);
-        let person = found.map(|p| with_local_portrait(p, &self.data_dir));
+    fn side_by_side(&self) -> (Option<PersonDetail>, Vec<TmdbCredit>) {
+        std::thread::scope(|scope| {
+            let credits = scope.spawn(kroma_perf::carry(|| self.filmography()));
+            let person = self.person();
+            (person, credits.join().unwrap_or_default())
+        })
+    }
+
+    fn person(&self) -> Option<PersonDetail> {
+        metadata::person::detail(&self.api_key, &self.language, &self.name, self.tmdb_id)
+            .map(|p| with_local_portrait(p, &self.data_dir))
+    }
+
+    fn filmography(&self) -> Vec<TmdbCredit> {
         if self.held {
-            return (person, Vec::new());
+            return Vec::new();
         }
-        let credits =
-            metadata::person::filmography(&self.api_key, &self.language, &self.name, self.tmdb_id);
-        (person, credits)
+        metadata::person::filmography(&self.api_key, &self.language, &self.name, self.tmdb_id)
     }
 }
 

@@ -43,11 +43,6 @@ export class AvplayDirectSource {
     return target;
   }
 
-  /** Seek the file, and call `landed` once AVPlay says the seek is done. */
-  seekTo(absSec: number, landed: () => void): void {
-    bestEffort(() => this.api.seekTo(Math.max(0, Math.round(absSec * 1000)), landed));
-  }
-
   /** The file's own runtime in seconds, 0 where the firmware will not say. */
   runtime(): number {
     let seconds = 0;

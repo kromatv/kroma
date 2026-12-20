@@ -34,6 +34,7 @@ pub mod network;
 pub mod notify;
 pub mod offline;
 pub mod pairing;
+pub mod people;
 pub mod people_found;
 pub mod pipeline;
 pub mod presence;
