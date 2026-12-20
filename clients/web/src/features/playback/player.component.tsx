@@ -15,7 +15,10 @@ import { useCallback, useMemo, useState } from 'react';
 import { airPlayElsewhere } from '#web/features/playback/airplay-elsewhere';
 import { castOffer } from '#web/features/playback/cast/cast-offer';
 import { RoomBanner } from '#web/features/playback/room/room-banner.component';
+import { RoomMessages } from '#web/features/playback/room/room-messages.component';
 import { RoomPeople } from '#web/features/playback/room/room-people.component';
+import { RoomReactionFloat } from '#web/features/playback/room/room-reaction-float.component';
+import { RoomReactions } from '#web/features/playback/room/room-reactions.component';
 import { useAirPlay } from '#web/features/playback/use-airplay.hook';
 import { usePlaybackSession } from '#web/features/playback/use-playback-session.hook';
 import { useResumeProgress } from '#web/features/playback/use-resume-progress.hook';
@@ -25,6 +28,7 @@ import { useWebController } from '#web/features/playback/use-web-controller.hook
 import type { MovieView } from '#web/shared/lib/connection/api';
 import { useStoryboard } from '#web/shared/lib/playback/use-storyboard.hook';
 import { useViewerId } from '#web/shared/lib/providers/auth';
+import { useKidsSession } from '#web/shared/lib/providers/use-kids-session.hook';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { useCastFromPlayer } from '#web/shared/ui/cast/cast-from-player.hook';
 
@@ -68,6 +72,7 @@ export function Player({
   const { videoRef, pb, subtitleGen } = wc;
   const session = useRoomSession({ room, pb, pip: wc.controller.pipActive });
   const viewer = useViewerId();
+  const kids = useKidsSession();
   const controller = useRoomController(wc.controller, session, pb.getPosition);
   const [appearance, setAppearance] = useSubtitleAppearance();
   const storyboard = useStoryboard(item.id);
@@ -159,6 +164,8 @@ export function Player({
       <UnifiedPlayer.Subtitle>{playerSubtitle(t, item)}</UnifiedPlayer.Subtitle>
       {warn ? <UnifiedPlayer.Warning>{warn}</UnifiedPlayer.Warning> : null}
       <UnifiedPlayer.Actions>
+        <RoomReactions session={session} />
+        <RoomMessages session={session} viewer={viewer} kids={kids} />
         <RoomPeople session={session} title={item.title} />
       </UnifiedPlayer.Actions>
       <UnifiedPlayer.Transport chapters={chapters} tileAt={tileAt} />
@@ -183,7 +190,8 @@ export function Player({
       {resumeAt != null ? <UnifiedPlayer.Resume at={resumeAt} art={art} /> : null}
       <UnifiedPlayer.Media>{surface}</UnifiedPlayer.Media>
       {airPlayElsewhere(airplay, art)}
-      <RoomBanner session={session} viewer={viewer} />
+      <RoomBanner session={session} viewer={viewer} kids={kids} />
+      <RoomReactionFloat session={session} viewer={viewer} />
       {terminated ? (
         <UnifiedPlayer.Panel>
           <Box fill z={80} center gap={20} px={32} bg="black/85" style={s.frost}>

@@ -1,18 +1,25 @@
 import { type KromaClient, KromaApiError } from '@kromatv/client';
 import {
   type MemberReport,
+  MessageText,
+  type Reaction,
   type Room,
   type RoomChange,
   type RoomCommand,
   TogetherEvent,
+  type Watcher,
 } from '@kromatv/client/together';
 import { Listeners } from '../cast/google-cast/listeners';
 import { PlaybackCoordinator } from './playback-coordinator';
+import { RoomChat, type RoomChatFeed } from './room-chat';
 import { RoomClock } from './room-clock';
 import { monotonicNow, type Schedule, scheduleTimeout } from './timing';
 import type { TogetherPlayer } from './together-player';
 
 const GONE = 404;
+
+const roomIdOf = (event: TogetherEvent) =>
+  event.type === 'together.room' ? event.room.id : event.roomId;
 
 /** What hears the event socket for a {@link RoomSession}: `onOpen` on every
  * connect and reconnect, `onEvent` with every frame as it came. */
@@ -23,7 +30,10 @@ export interface RoomFrameListener {
 
 /** The calls a {@link RoomSession} makes. */
 export interface RoomSessionClient {
-  together: Pick<KromaClient['together'], 'room' | 'command' | 'report' | 'leave'>;
+  together: Pick<
+    KromaClient['together'],
+    'room' | 'command' | 'report' | 'leave' | 'react' | 'message'
+  >;
   server: Pick<KromaClient['server'], 'time'>;
 }
 
@@ -53,13 +63,16 @@ export interface RoomSessionOptions {
  * reports sent for it. It stops when the room ends, which halts the player, and
  * when the server answers that the room is gone or the person leaves, which
  * leaves the player playing on its own. `subscribe` and `snapshot` are the shape
- * `useSyncExternalStore` takes. */
+ * `useSyncExternalStore` takes. `chat` holds what is said in the room while it
+ * runs, the person's own messages among them, and forgets it once it stops. */
 export class RoomSession {
   private readonly client: RoomSessionClient;
   private readonly listen: RoomSessionOptions['listen'];
   private readonly clock: RoomClock;
   private readonly coordinator: PlaybackCoordinator;
   private readonly watchers = new Listeners();
+  private readonly talk = new RoomChat();
+  readonly chat: RoomChatFeed = this.talk;
   private state: RoomSessionState;
   private running = false;
   private unlisten: (() => void) | null = null;
@@ -146,6 +159,22 @@ export class RoomSession {
     this.unlisten = null;
     this.clock.stop();
     this.coordinator.stop();
+    this.talk.clear();
+  }
+
+  react(reaction: Reaction): Promise<void> {
+    return this.client.together.react(this.state.room.id, reaction);
+  }
+
+  /** Sends `text`, trimmed, to the others, and keeps it as `from` said it once
+   * the server took it: the server tells only the others. Rejects a text that
+   * is not a message, and what the server refused. */
+  async message(text: string, from: Watcher): Promise<void> {
+    const said = MessageText.parse(text);
+    await this.client.together.message(this.state.room.id, said);
+    if (this.running) {
+      this.talk.keep({ by: from, text: said, atMs: Date.now() });
+    }
   }
 
   subscribe = (watcher: () => void): (() => void) => this.watchers.add(watcher);
@@ -153,10 +182,18 @@ export class RoomSession {
   snapshot = (): RoomSessionState => this.state;
 
   private heard(frame: unknown): void {
-    const event = TogetherEvent.safeParse(frame);
-    if (event.data?.type === 'together.room' && event.data.room.id === this.state.room.id) {
-      const { room, change = null } = event.data;
+    const event = TogetherEvent.safeParse(frame).data;
+    if (event && roomIdOf(event) === this.state.room.id) {
+      this.take(event);
+    }
+  }
+
+  private take(event: TogetherEvent): void {
+    if (event.type === 'together.room') {
+      const { room, change = null } = event;
       this.follow(room, change);
+    } else {
+      this.talk.heard(event);
     }
   }
 
