@@ -1,0 +1,202 @@
+# Watching together
+
+Status: **AGREED**. Nothing here is built yet. The design and the reasons for it are in
+[RFC 1289](../../rfcs/1289-watch-together.md).
+
+People on one server watch the same film or episode at the same moment, each on their own
+screen and in their own home. It is meant to feel as simple as watching alone: one button to
+start, nothing to set up, and the player people already know. Watching together adds a few
+things on screen and changes nothing else.
+
+A person here is an account, which is what the profile picker shows, Kids profiles included
+([`accounts/kids.md`](../accounts/kids.md)). Each person still plays their own stream
+([Multiple clients at once](README.md#multiple-clients-at-once)), and who may see a title is
+decided as everywhere else ([`accounts/`](../accounts/)). There is no voice: people who want to
+talk use the call they already have.
+
+## Starting and inviting
+
+Status: **AGREED**
+
+**PLAY-87** (AGREED) - A title page offers *Watch together* beside *Play*, and the player offers
+it for what is already playing.
+
+**PLAY-88** (AGREED) - *Watch together* opens one list of people with *Start*. There is no
+setting to choose, no waiting room and no countdown.
+
+**PLAY-89** (AGREED) - The list holds only people who may see the title, after their library
+visibility (ACCT-21) and their maturity ceiling (ACCT-110). Someone who may not is left out, so
+nobody is invited into a refusal.
+
+**PLAY-90** (AGREED) - *Start* plays the title at once for the person who started. Nobody waits
+for the people invited.
+
+**PLAY-91** (DRAFT) - At most 8 people watch together, and the list says so once it is full. No
+other limit applies (PLAY-45). The number is settled once a group of four has watched on a real
+server.
+
+**PLAY-92** (AGREED) - An invited person is told through their notifications (ACCT-186), with
+two actions: *Join* and *Not now*.
+
+**PLAY-93** (AGREED) - A television that is switched on shows the invitation as a prompt on
+screen, with the same two actions. It is not an inbox row (ACCT-61).
+
+**PLAY-94** (AGREED) - *Join* opens the title where the others are, already in step with them.
+
+**PLAY-95** (AGREED) - An invitation settles under ACCT-52 for everyone invited once everyone
+has stopped watching.
+
+**PLAY-96** (AGREED) - An invitation settles for one person once they join from any of their
+devices.
+
+**PLAY-97** (AGREED) - While the people who invited someone are still watching, a *Watching
+together now* row at the top of that person's home shows it, so *Not now* is never final.
+
+**PLAY-98** (AGREED) - Who is watching what together is visible only to the people watching and
+the people they invited.
+
+## While watching
+
+Status: **AGREED**
+
+**PLAY-99** (AGREED) - Anyone watching can play, pause and seek, and it happens for everyone.
+Nobody holds more control than the others.
+
+**PLAY-100** (AGREED) - Anyone watching can skip the intro or the credits, or go to the next
+episode, and it happens for everyone.
+
+**PLAY-101** (AGREED) - The player shows who is watching, and from there a person can invite
+someone else.
+
+**PLAY-102** (AGREED) - From the same place, a person can leave.
+
+**PLAY-103** (AGREED) - A shared action is announced to the others in a short banner that names
+who did it, such as *Ana paused*.
+
+**PLAY-104** (AGREED) - The person who acted sees no banner for their own action.
+
+**PLAY-105** (AGREED) - A banner never covers subtitles.
+
+**PLAY-106** (AGREED) - A pause stops everyone on the frame the person who paused was seeing.
+
+**PLAY-107** (AGREED) - Audio track, subtitles and their size, volume and picture in picture
+belong to each person and change nothing for the others.
+
+**PLAY-108** (AGREED) - Dragging along the timeline previews on that person's screen alone.
+Letting go moves everyone.
+
+**PLAY-109** (AGREED) - On a player that can change its playback speed, everyone sees the same
+frame within 100 ms, at least 95% of the time.
+
+**PLAY-110** (AGREED) - On a player that can only jump, such as some televisions' built-in
+players, everyone sees the same frame within 500 ms, at least 95% of the time.
+
+**PLAY-111** (AGREED) - A player that drifts comes back by playing faster or slower, never by
+more than 5%.
+
+**PLAY-112** (AGREED) - A player that is more than 1.5 seconds off jumps to where the others
+are, aiming ahead by how long its own jumps take, rather than catching up by speed.
+
+**PLAY-113** (AGREED) - Each person's progress and *watched* mark stay their own and advance as
+they would watching alone (PLAY-47).
+
+**PLAY-114** (AGREED) - A shared seek backwards never lowers anyone's stored progress (PLAY-47).
+
+## When something goes wrong
+
+Status: **AGREED**
+
+**PLAY-115** (AGREED) - When one person's stream stalls, everyone pauses under a banner naming
+who they wait for, and plays on together once that stream is ready again.
+
+**PLAY-116** (AGREED) - The others wait 8 seconds at most. Then they play on under a banner that
+says the person will catch up, and that person catches up on their own when they can.
+
+**PLAY-117** (AGREED) - Someone whose stream stalled 3 times in 2 minutes is not waited for
+again until it has played for 2 minutes without stalling.
+
+**PLAY-118** (AGREED) - Someone who steps away, with the app in the background or a phone call
+coming in, is not waited for. Coming back puts them on the moment the others are at.
+
+**PLAY-119** (AGREED) - A player that loses its connection keeps playing on its own.
+
+**PLAY-120** (AGREED) - When the connection returns, the player falls back in step without a
+word.
+
+**PLAY-121** (AGREED) - Someone silent for 2 minutes is shown as gone: they leave the list of who
+is watching and no longer count toward the limit (PLAY-91).
+
+## Leaving and the end
+
+Status: **AGREED**
+
+**PLAY-122** (AGREED) - Leaving, or closing the player, stops only the person who left. The
+others keep watching and are told who left.
+
+**PLAY-123** (AGREED) - Watching together ends when the last person leaves.
+
+**PLAY-124** (AGREED) - At the end of an episode, the next one starts for everyone after 10
+seconds.
+
+**PLAY-125** (AGREED) - Anyone can say *Not now* during those 10 seconds. It stops the next
+episode for everyone, who stay together on the episode that ended, and anyone can start the
+next one later.
+
+**PLAY-126** (AGREED) - After the last episode of a show, or the end of a film, nothing starts
+on its own.
+
+**PLAY-127** (AGREED) - Someone who may no longer see the title being watched, or may not see
+the next one, is told why and leaves. The others go on.
+
+**PLAY-128** (AGREED) - An invited person whose app is too old to watch together is told to
+update it when they press *Join*.
+
+## Reactions and messages
+
+Status: **AGREED**
+
+**PLAY-129** (AGREED) - A person can send a reaction. There are six: heart, laugh, wow, sad,
+fire and star, drawn as icons and never as emoji.
+
+**PLAY-130** (AGREED) - A reaction floats over the picture for the others for two seconds, with
+the sender's name.
+
+**PLAY-131** (AGREED) - On a phone or a computer, people can write short messages to everyone
+watching.
+
+**PLAY-132** (AGREED) - A message from someone else shows as a banner. Until the person opens
+the messages, the button that opens them shows a dot.
+
+**PLAY-133** (AGREED) - Messages last only as long as people are watching together and are gone
+once they stop. Nothing of them is kept.
+
+**PLAY-134** (AGREED) - A television shows the others' reactions and messages, and sends
+neither. People send theirs from a phone or a computer.
+
+**PLAY-135** (AGREED) - A Kids profile watches together on titles under its ceiling. It sends
+and sees reactions, and neither sends nor sees messages (see
+[`accounts/kids.md`](../accounts/kids.md)).
+
+## On a television
+
+Status: **AGREED**
+
+**PLAY-136** (AGREED) - A television joins from the invitation prompt (PLAY-93), or from the
+*Watching together now* row on its home (PLAY-97).
+
+**PLAY-137** (AGREED) - Someone watching together on a phone can move onto a KROMA television on
+the same network ([`discovery/`](../discovery/)), keeping their place with the others. This is
+the one handoff between devices KROMA offers (PLAY-48).
+
+**PLAY-138** (AGREED) - After moving onto a television, the phone stays that person's remote, and
+the place where they react and write.
+
+## Turning it off
+
+Status: **AGREED**
+
+**PLAY-139** (AGREED) - Watching together is an optional part of a server
+([`modules/`](../modules/)). An admin can leave it out, and then no client offers it.
+
+**PLAY-140** (AGREED) - If it is removed while people are watching, each of them keeps playing on
+their own from where they were.

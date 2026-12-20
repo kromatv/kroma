@@ -3,7 +3,7 @@
 
 # Requirement index
 
-902 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
+957 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
 
 ## ACCT - [accounts](accounts/)
 
@@ -162,6 +162,7 @@
 - **ACCT-183** (SHIPPED) - A title enriched before its genre identifiers were kept counts as not <sub>[kids.md](accounts/kids.md)</sub>
 - **ACCT-184** (SHIPPED) - A title an admin allowed for the profile passes a kids level whatever <sub>[kids.md](accounts/kids.md)</sub>
 - **ACCT-185** (SHIPPED) - 13+, 16+ and 18+ weigh a title's rating alone. <sub>[kids.md](accounts/kids.md)</sub>
+- **ACCT-186** (AGREED) - An invitation to watch together is addressed to the person invited <sub>[notifications.md](accounts/notifications.md)</sub>
 
 ## ADMIN - [admin](admin/)
 
@@ -780,92 +781,146 @@
 
 ## PLAY - [playback](playback/)
 
-- **PLAY-1** (SHIPPED) - Direct play means the client fetches the original file, byte for byte,
-- **PLAY-2** (AGREED) - The client declares it can demux the **container**
-- **PLAY-3** (AGREED) - The client can decode the **video stream**, meaning codec, profile,
-- **PLAY-4** (AGREED) - Every **audio stream the person might select** is decodable by the
-- **PLAY-5** (AGREED) - The chosen **subtitle**, if any, is either a format the client renders
-- **PLAY-6** (AGREED) - The **link** sustains the file's peak bitrate. On a local network this
-- **PLAY-7** (AGREED) - When a title cannot direct-play, KROMA walks a fixed ladder and stops at
-- **PLAY-8** (AGREED) - Change the least: the video stream is never touched while a cheaper
-- **PLAY-9** (SHIPPED) - Rung 1, **direct play**. The original file, untouched. No compromise.
-- **PLAY-10** (SHIPPED) - Rung 2, **remux**, also called direct stream. The video and audio
-- **PLAY-11** (SHIPPED) - Rung 3, **audio-only fallback**. The video is still copied and one
-- **PLAY-12** (AGREED) - Video is never touched to solve an audio problem.
-- **PLAY-13** (AGREED) - Rung 4, **subtitle burn-in**. Only when a selected subtitle can
-- **PLAY-14** (SHIPPED) - Rung 5, **video transcode**, the last resort. The video stream is
-- **PLAY-15** (AGREED) - KROMA takes the highest rung that satisfies the client and does not
-- **PLAY-16** (AGREED) - Transcode is a tolerated last resort, not a headline feature. KROMA is
-- **PLAY-17** (AGREED) - Transcode is always the lowest rung and is never the default for a
-- **PLAY-18** (AGREED) - An admin may **cap or disable** video transcode per server and per
-- **PLAY-19** (AGREED) - KROMA ships no adaptive multi-bitrate ladder, no quality knobs and no
-- **PLAY-20** (SHIPPED) - Any rung below direct play is a compromise, and the client always shows
-- **PLAY-21** (AGREED) - **Video transcode** and **subtitle burn-in** are shown as *reduced
-- **PLAY-22** (SHIPPED) - **Audio downmix** and **audio transcode** are shown as *audio
-- **PLAY-23** (SHIPPED) - **Remux** is shown as *repackaged*. Quality is untouched, so this is
-- **PLAY-24** (SHIPPED) - Direct play shows nothing. The absence of a notice *is* the signal
-- **PLAY-25** (AGREED) - KROMA never re-encodes video to save bandwidth unless the device
-- **PLAY-26** (AGREED) - KROMA never tone-maps HDR without saying so.
-- **PLAY-27** (AGREED) - KROMA never burns in subtitles the person did not ask to see.
-- **PLAY-28** (AGREED) - When the only playable path is one a person or an admin has disabled,
-- **PLAY-29** (SHIPPED) - Under **direct play and remux**, seeking is instant and exact. The
-- **PLAY-30** (AGREED) - Under **transcode**, the stream is produced live from a play position,
-- **PLAY-31** (AGREED) - KROMA anchors at the requested position rather than pre-producing the
-- **PLAY-32** (AGREED) - Seeking accuracy is never silently coarsened. A transcoded seek lands
-- **PLAY-33** (SHIPPED) - Progress is **per person, per media version**, stored on the server. It
-- **PLAY-34** (SHIPPED) - The playing client reports position on a steady heartbeat while
-- **PLAY-35** (AGREED) - The write is idempotent on the person, the version, the position and
-- **PLAY-36** (SHIPPED) - Reopening a title in progress offers *Resume* from the stored position
-- **PLAY-37** (SHIPPED) - A title is **watched** at a credits or end marker where the media has
-- **PLAY-38** (SHIPPED) - At the watched threshold, continue-watching drops the title and, for
-- **PLAY-39** (AGREED) - Between the resume threshold and the watched threshold, progress is
-- **PLAY-40** (AGREED) - Starting a watched title again resets it to unwatched and clears the
-- **PLAY-41** (SHIPPED) - A device watching offline queues its unsent progress reports and, on
-- **PLAY-42** (AGREED) - When queued reports from two offline sessions land for the same person
-- **PLAY-43** (AGREED) - An explicit **reset to start**, from finishing a title or choosing
-- **PLAY-44** (AGREED) - If either device crossed the watched threshold, the title is watched.
-- **PLAY-45** (AGREED) - One account may play on several clients at once. KROMA enforces no
-- **PLAY-46** (AGREED) - Each playing client is an independent session with its own fallback
-- **PLAY-47** (AGREED) - Sessions interleave into one continue-watching state under the
-- **PLAY-48** (AGREED) - KROMA does not hand off an active session between devices as a
-- **PLAY-49** (AGREED) - When a stream dies mid-playback, whether the network drops, a transcode
-- **PLAY-50** (AGREED) - A **transient** failure, a network drop or a brief server hiccup, is
-- **PLAY-51** (SHIPPED) - A **fatal** failure, a source gone, a transcode that cannot start, or
-- **PLAY-52** (SHIPPED) - When a television's older decoder cannot play a file a modern phone
-- **PLAY-53** (AGREED) - A settled seek also reports, so jumping and then losing the client does
-- **PLAY-54** (SHIPPED) - A detail page offers a trailer button only when the server can play the
-- **PLAY-55** (SHIPPED) - The trailer offered is the best one for the viewer's language: spoken in
-- **PLAY-56** (SHIPPED) - The button says when the trailer is not spoken in the viewer's language:
-- **PLAY-57** (SHIPPED) - A trailer never plays an AI-dubbed audio track. It plays the track its
-- **PLAY-58** (SHIPPED) - The first play of a trailer may wait while the server fetches it, and the
-- **PLAY-59** (SHIPPED) - A trailer saves no progress, marks nothing watched and offers no next
-- **PLAY-60** (SHIPPED) - When a trailer cannot be fetched, the player says so plainly. Where the
-- **PLAY-61** (SHIPPED) - A position short of the **resume threshold** does not resume: the title
-- **PLAY-62** (SHIPPED) - Both thresholds judge the stored position each time it is read, so
-- **PLAY-63** (SHIPPED) - When a title's file marks two chapters or more, the progress bar is cut
-- **PLAY-64** (SHIPPED) - Hovering or scrubbing the bar names the chapter at that point, above the
-- **PLAY-65** (SHIPPED) - A chapter the file leaves unnamed, or names only with a number or a
-- **PLAY-66** (SHIPPED) - The intro and the credits are named as such and drawn in their own tint
-- **PLAY-67** (SHIPPED) - A title whose file marks fewer than two chapters has its bar cut only
-- **PLAY-68** (SHIPPED) - On the web and on a television, the player's settings list every
-- **PLAY-69** (SHIPPED) - Picking a chapter in that list plays from its start and closes the
-- **PLAY-70** (SHIPPED) - Where there is a pointer, the chapter's name next to the time opens the
-- **PLAY-71** (SHIPPED) - Chapters show for files that were in the library before KROMA read
-- **PLAY-72** (SHIPPED) - While an episode plays inside its intro, the player offers *Skip intro*.
-- **PLAY-73** (SHIPPED) - The intro is the title sequence an episode shares with the other
-- **PLAY-74** (SHIPPED) - A chapter the file names as the intro or the opening is the intro only
-- **PLAY-75** (SHIPPED) - A recap is never the intro. A chapter named *Recap*, *Previously on*,
-- **PLAY-76** (SHIPPED) - A title sequence cut to a different length in some episodes, or with
-- **PLAY-77** (SHIPPED) - The intro is looked for in the first third of an episode, up to fifteen
-- **PLAY-78** (SHIPPED) - An episode alone in its season on disk, or whose title sequence runs
-- **PLAY-79** (DRAFT) - On pause, and on request while playing, the player lists the cast members
-- **PLAY-80** (DRAFT) - Picking a cast member opens their page. Coming back plays on from where the
-- **PLAY-81** (DRAFT) - The song playing at that moment is named, with its artist, when KROMA
-- **PLAY-82** (DRAFT) - A cast member is named only when the server is sure. A face it cannot
-- **PLAY-83** (DRAFT) - Faces are recognised only once an admin turns recognition on, and only on
-- **PLAY-84** (DRAFT) - Naming a song takes an outside recognition service. It is off until an
-- **PLAY-85** (DRAFT) - The server reads a title for its cast and songs in the background, and
-- **PLAY-86** (DRAFT) - No frame, and nothing computed from a face, ever leaves the server. Only
+- **PLAY-1** (SHIPPED) - Direct play means the client fetches the original file, byte for byte, <sub>[README.md](playback/README.md)</sub>
+- **PLAY-2** (AGREED) - The client declares it can demux the **container** <sub>[README.md](playback/README.md)</sub>
+- **PLAY-3** (AGREED) - The client can decode the **video stream**, meaning codec, profile, <sub>[README.md](playback/README.md)</sub>
+- **PLAY-4** (AGREED) - Every **audio stream the person might select** is decodable by the <sub>[README.md](playback/README.md)</sub>
+- **PLAY-5** (AGREED) - The chosen **subtitle**, if any, is either a format the client renders <sub>[README.md](playback/README.md)</sub>
+- **PLAY-6** (AGREED) - The **link** sustains the file's peak bitrate. On a local network this <sub>[README.md](playback/README.md)</sub>
+- **PLAY-7** (AGREED) - When a title cannot direct-play, KROMA walks a fixed ladder and stops at <sub>[README.md](playback/README.md)</sub>
+- **PLAY-8** (AGREED) - Change the least: the video stream is never touched while a cheaper <sub>[README.md](playback/README.md)</sub>
+- **PLAY-9** (SHIPPED) - Rung 1, **direct play**. The original file, untouched. No compromise. <sub>[README.md](playback/README.md)</sub>
+- **PLAY-10** (SHIPPED) - Rung 2, **remux**, also called direct stream. The video and audio <sub>[README.md](playback/README.md)</sub>
+- **PLAY-11** (SHIPPED) - Rung 3, **audio-only fallback**. The video is still copied and one <sub>[README.md](playback/README.md)</sub>
+- **PLAY-12** (AGREED) - Video is never touched to solve an audio problem. <sub>[README.md](playback/README.md)</sub>
+- **PLAY-13** (AGREED) - Rung 4, **subtitle burn-in**. Only when a selected subtitle can <sub>[README.md](playback/README.md)</sub>
+- **PLAY-14** (SHIPPED) - Rung 5, **video transcode**, the last resort. The video stream is <sub>[README.md](playback/README.md)</sub>
+- **PLAY-15** (AGREED) - KROMA takes the highest rung that satisfies the client and does not <sub>[README.md](playback/README.md)</sub>
+- **PLAY-16** (AGREED) - Transcode is a tolerated last resort, not a headline feature. KROMA is <sub>[README.md](playback/README.md)</sub>
+- **PLAY-17** (AGREED) - Transcode is always the lowest rung and is never the default for a <sub>[README.md](playback/README.md)</sub>
+- **PLAY-18** (AGREED) - An admin may **cap or disable** video transcode per server and per <sub>[README.md](playback/README.md)</sub>
+- **PLAY-19** (AGREED) - KROMA ships no adaptive multi-bitrate ladder, no quality knobs and no <sub>[README.md](playback/README.md)</sub>
+- **PLAY-20** (SHIPPED) - Any rung below direct play is a compromise, and the client always shows <sub>[README.md](playback/README.md)</sub>
+- **PLAY-21** (AGREED) - **Video transcode** and **subtitle burn-in** are shown as *reduced <sub>[README.md](playback/README.md)</sub>
+- **PLAY-22** (SHIPPED) - **Audio downmix** and **audio transcode** are shown as *audio <sub>[README.md](playback/README.md)</sub>
+- **PLAY-23** (SHIPPED) - **Remux** is shown as *repackaged*. Quality is untouched, so this is <sub>[README.md](playback/README.md)</sub>
+- **PLAY-24** (SHIPPED) - Direct play shows nothing. The absence of a notice *is* the signal <sub>[README.md](playback/README.md)</sub>
+- **PLAY-25** (AGREED) - KROMA never re-encodes video to save bandwidth unless the device <sub>[README.md](playback/README.md)</sub>
+- **PLAY-26** (AGREED) - KROMA never tone-maps HDR without saying so. <sub>[README.md](playback/README.md)</sub>
+- **PLAY-27** (AGREED) - KROMA never burns in subtitles the person did not ask to see. <sub>[README.md](playback/README.md)</sub>
+- **PLAY-28** (AGREED) - When the only playable path is one a person or an admin has disabled, <sub>[README.md](playback/README.md)</sub>
+- **PLAY-29** (SHIPPED) - Under **direct play and remux**, seeking is instant and exact. The <sub>[README.md](playback/README.md)</sub>
+- **PLAY-30** (AGREED) - Under **transcode**, the stream is produced live from a play position, <sub>[README.md](playback/README.md)</sub>
+- **PLAY-31** (AGREED) - KROMA anchors at the requested position rather than pre-producing the <sub>[README.md](playback/README.md)</sub>
+- **PLAY-32** (AGREED) - Seeking accuracy is never silently coarsened. A transcoded seek lands <sub>[README.md](playback/README.md)</sub>
+- **PLAY-33** (SHIPPED) - Progress is **per person, per media version**, stored on the server. It <sub>[README.md](playback/README.md)</sub>
+- **PLAY-34** (SHIPPED) - The playing client reports position on a steady heartbeat while <sub>[README.md](playback/README.md)</sub>
+- **PLAY-35** (AGREED) - The write is idempotent on the person, the version, the position and <sub>[README.md](playback/README.md)</sub>
+- **PLAY-36** (SHIPPED) - Reopening a title in progress offers *Resume* from the stored position <sub>[README.md](playback/README.md)</sub>
+- **PLAY-37** (SHIPPED) - A title is **watched** at a credits or end marker where the media has <sub>[README.md](playback/README.md)</sub>
+- **PLAY-38** (SHIPPED) - At the watched threshold, continue-watching drops the title and, for <sub>[README.md](playback/README.md)</sub>
+- **PLAY-39** (AGREED) - Between the resume threshold and the watched threshold, progress is <sub>[README.md](playback/README.md)</sub>
+- **PLAY-40** (AGREED) - Starting a watched title again resets it to unwatched and clears the <sub>[README.md](playback/README.md)</sub>
+- **PLAY-41** (SHIPPED) - A device watching offline queues its unsent progress reports and, on <sub>[README.md](playback/README.md)</sub>
+- **PLAY-42** (AGREED) - When queued reports from two offline sessions land for the same person <sub>[README.md](playback/README.md)</sub>
+- **PLAY-43** (AGREED) - An explicit **reset to start**, from finishing a title or choosing <sub>[README.md](playback/README.md)</sub>
+- **PLAY-44** (AGREED) - If either device crossed the watched threshold, the title is watched. <sub>[README.md](playback/README.md)</sub>
+- **PLAY-45** (AGREED) - One account may play on several clients at once. KROMA enforces no <sub>[README.md](playback/README.md)</sub>
+- **PLAY-46** (AGREED) - Each playing client is an independent session with its own fallback <sub>[README.md](playback/README.md)</sub>
+- **PLAY-47** (AGREED) - Sessions interleave into one continue-watching state under the <sub>[README.md](playback/README.md)</sub>
+- **PLAY-48** (AGREED) - Outside watching together (PLAY-137), KROMA does not hand off an active <sub>[README.md](playback/README.md)</sub>
+- **PLAY-49** (AGREED) - When a stream dies mid-playback, whether the network drops, a transcode <sub>[README.md](playback/README.md)</sub>
+- **PLAY-50** (AGREED) - A **transient** failure, a network drop or a brief server hiccup, is <sub>[README.md](playback/README.md)</sub>
+- **PLAY-51** (SHIPPED) - A **fatal** failure, a source gone, a transcode that cannot start, or <sub>[README.md](playback/README.md)</sub>
+- **PLAY-52** (SHIPPED) - When a television's older decoder cannot play a file a modern phone <sub>[README.md](playback/README.md)</sub>
+- **PLAY-53** (AGREED) - A settled seek also reports, so jumping and then losing the client does <sub>[README.md](playback/README.md)</sub>
+- **PLAY-54** (SHIPPED) - A detail page offers a trailer button only when the server can play the <sub>[README.md](playback/README.md)</sub>
+- **PLAY-55** (SHIPPED) - The trailer offered is the best one for the viewer's language: spoken in <sub>[README.md](playback/README.md)</sub>
+- **PLAY-56** (SHIPPED) - The button says when the trailer is not spoken in the viewer's language: <sub>[README.md](playback/README.md)</sub>
+- **PLAY-57** (SHIPPED) - A trailer never plays an AI-dubbed audio track. It plays the track its <sub>[README.md](playback/README.md)</sub>
+- **PLAY-58** (SHIPPED) - The first play of a trailer may wait while the server fetches it, and the <sub>[README.md](playback/README.md)</sub>
+- **PLAY-59** (SHIPPED) - A trailer saves no progress, marks nothing watched and offers no next <sub>[README.md](playback/README.md)</sub>
+- **PLAY-60** (SHIPPED) - When a trailer cannot be fetched, the player says so plainly. Where the <sub>[README.md](playback/README.md)</sub>
+- **PLAY-61** (SHIPPED) - A position short of the **resume threshold** does not resume: the title <sub>[README.md](playback/README.md)</sub>
+- **PLAY-62** (SHIPPED) - Both thresholds judge the stored position each time it is read, so <sub>[README.md](playback/README.md)</sub>
+- **PLAY-63** (SHIPPED) - When a title's file marks two chapters or more, the progress bar is cut <sub>[README.md](playback/README.md)</sub>
+- **PLAY-64** (SHIPPED) - Hovering or scrubbing the bar names the chapter at that point, above the <sub>[README.md](playback/README.md)</sub>
+- **PLAY-65** (SHIPPED) - A chapter the file leaves unnamed, or names only with a number or a <sub>[README.md](playback/README.md)</sub>
+- **PLAY-66** (SHIPPED) - The intro and the credits are named as such and drawn in their own tint <sub>[README.md](playback/README.md)</sub>
+- **PLAY-67** (SHIPPED) - A title whose file marks fewer than two chapters has its bar cut only <sub>[README.md](playback/README.md)</sub>
+- **PLAY-68** (SHIPPED) - On the web and on a television, the player's settings list every <sub>[README.md](playback/README.md)</sub>
+- **PLAY-69** (SHIPPED) - Picking a chapter in that list plays from its start and closes the <sub>[README.md](playback/README.md)</sub>
+- **PLAY-70** (SHIPPED) - Where there is a pointer, the chapter's name next to the time opens the <sub>[README.md](playback/README.md)</sub>
+- **PLAY-71** (SHIPPED) - Chapters show for files that were in the library before KROMA read <sub>[README.md](playback/README.md)</sub>
+- **PLAY-72** (SHIPPED) - While an episode plays inside its intro, the player offers *Skip intro*. <sub>[README.md](playback/README.md)</sub>
+- **PLAY-73** (SHIPPED) - The intro is the title sequence an episode shares with the other <sub>[README.md](playback/README.md)</sub>
+- **PLAY-74** (SHIPPED) - A chapter the file names as the intro or the opening is the intro only <sub>[README.md](playback/README.md)</sub>
+- **PLAY-75** (SHIPPED) - A recap is never the intro. A chapter named *Recap*, *Previously on*, <sub>[README.md](playback/README.md)</sub>
+- **PLAY-76** (SHIPPED) - A title sequence cut to a different length in some episodes, or with <sub>[README.md](playback/README.md)</sub>
+- **PLAY-77** (SHIPPED) - The intro is looked for in the first third of an episode, up to fifteen <sub>[README.md](playback/README.md)</sub>
+- **PLAY-78** (SHIPPED) - An episode alone in its season on disk, or whose title sequence runs <sub>[README.md](playback/README.md)</sub>
+- **PLAY-79** (DRAFT) - On pause, and on request while playing, the player lists the cast members <sub>[README.md](playback/README.md)</sub>
+- **PLAY-80** (DRAFT) - Picking a cast member opens their page. Coming back plays on from where the <sub>[README.md](playback/README.md)</sub>
+- **PLAY-81** (DRAFT) - The song playing at that moment is named, with its artist, when KROMA <sub>[README.md](playback/README.md)</sub>
+- **PLAY-82** (DRAFT) - A cast member is named only when the server is sure. A face it cannot <sub>[README.md](playback/README.md)</sub>
+- **PLAY-83** (DRAFT) - Faces are recognised only once an admin turns recognition on, and only on <sub>[README.md](playback/README.md)</sub>
+- **PLAY-84** (DRAFT) - Naming a song takes an outside recognition service. It is off until an <sub>[README.md](playback/README.md)</sub>
+- **PLAY-85** (DRAFT) - The server reads a title for its cast and songs in the background, and <sub>[README.md](playback/README.md)</sub>
+- **PLAY-86** (DRAFT) - No frame, and nothing computed from a face, ever leaves the server. Only <sub>[README.md](playback/README.md)</sub>
+- **PLAY-87** (AGREED) - A title page offers *Watch together* beside *Play*, and the player offers <sub>[together.md](playback/together.md)</sub>
+- **PLAY-88** (AGREED) - *Watch together* opens one list of people with *Start*. There is no <sub>[together.md](playback/together.md)</sub>
+- **PLAY-89** (AGREED) - The list holds only people who may see the title, after their library <sub>[together.md](playback/together.md)</sub>
+- **PLAY-90** (AGREED) - *Start* plays the title at once for the person who started. Nobody waits <sub>[together.md](playback/together.md)</sub>
+- **PLAY-91** (DRAFT) - At most 8 people watch together, and the list says so once it is full. No <sub>[together.md](playback/together.md)</sub>
+- **PLAY-92** (AGREED) - An invited person is told through their notifications (ACCT-186), with <sub>[together.md](playback/together.md)</sub>
+- **PLAY-93** (AGREED) - A television that is switched on shows the invitation as a prompt on <sub>[together.md](playback/together.md)</sub>
+- **PLAY-94** (AGREED) - *Join* opens the title where the others are, already in step with them. <sub>[together.md](playback/together.md)</sub>
+- **PLAY-95** (AGREED) - An invitation settles under ACCT-52 for everyone invited once everyone <sub>[together.md](playback/together.md)</sub>
+- **PLAY-96** (AGREED) - An invitation settles for one person once they join from any of their <sub>[together.md](playback/together.md)</sub>
+- **PLAY-97** (AGREED) - While the people who invited someone are still watching, a *Watching <sub>[together.md](playback/together.md)</sub>
+- **PLAY-98** (AGREED) - Who is watching what together is visible only to the people watching and <sub>[together.md](playback/together.md)</sub>
+- **PLAY-99** (AGREED) - Anyone watching can play, pause and seek, and it happens for everyone. <sub>[together.md](playback/together.md)</sub>
+- **PLAY-100** (AGREED) - Anyone watching can skip the intro or the credits, or go to the next <sub>[together.md](playback/together.md)</sub>
+- **PLAY-101** (AGREED) - The player shows who is watching, and from there a person can invite <sub>[together.md](playback/together.md)</sub>
+- **PLAY-102** (AGREED) - From the same place, a person can leave. <sub>[together.md](playback/together.md)</sub>
+- **PLAY-103** (AGREED) - A shared action is announced to the others in a short banner that names <sub>[together.md](playback/together.md)</sub>
+- **PLAY-104** (AGREED) - The person who acted sees no banner for their own action. <sub>[together.md](playback/together.md)</sub>
+- **PLAY-105** (AGREED) - A banner never covers subtitles. <sub>[together.md](playback/together.md)</sub>
+- **PLAY-106** (AGREED) - A pause stops everyone on the frame the person who paused was seeing. <sub>[together.md](playback/together.md)</sub>
+- **PLAY-107** (AGREED) - Audio track, subtitles and their size, volume and picture in picture <sub>[together.md](playback/together.md)</sub>
+- **PLAY-108** (AGREED) - Dragging along the timeline previews on that person's screen alone. <sub>[together.md](playback/together.md)</sub>
+- **PLAY-109** (AGREED) - On a player that can change its playback speed, everyone sees the same <sub>[together.md](playback/together.md)</sub>
+- **PLAY-110** (AGREED) - On a player that can only jump, such as some televisions' built-in <sub>[together.md](playback/together.md)</sub>
+- **PLAY-111** (AGREED) - A player that drifts comes back by playing faster or slower, never by <sub>[together.md](playback/together.md)</sub>
+- **PLAY-112** (AGREED) - A player that is more than 1.5 seconds off jumps to where the others <sub>[together.md](playback/together.md)</sub>
+- **PLAY-113** (AGREED) - Each person's progress and *watched* mark stay their own and advance as <sub>[together.md](playback/together.md)</sub>
+- **PLAY-114** (AGREED) - A shared seek backwards never lowers anyone's stored progress (PLAY-47). <sub>[together.md](playback/together.md)</sub>
+- **PLAY-115** (AGREED) - When one person's stream stalls, everyone pauses under a banner naming <sub>[together.md](playback/together.md)</sub>
+- **PLAY-116** (AGREED) - The others wait 8 seconds at most. Then they play on under a banner that <sub>[together.md](playback/together.md)</sub>
+- **PLAY-117** (AGREED) - Someone whose stream stalled 3 times in 2 minutes is not waited for <sub>[together.md](playback/together.md)</sub>
+- **PLAY-118** (AGREED) - Someone who steps away, with the app in the background or a phone call <sub>[together.md](playback/together.md)</sub>
+- **PLAY-119** (AGREED) - A player that loses its connection keeps playing on its own. <sub>[together.md](playback/together.md)</sub>
+- **PLAY-120** (AGREED) - When the connection returns, the player falls back in step without a <sub>[together.md](playback/together.md)</sub>
+- **PLAY-121** (AGREED) - Someone silent for 2 minutes is shown as gone: they leave the list of who <sub>[together.md](playback/together.md)</sub>
+- **PLAY-122** (AGREED) - Leaving, or closing the player, stops only the person who left. The <sub>[together.md](playback/together.md)</sub>
+- **PLAY-123** (AGREED) - Watching together ends when the last person leaves. <sub>[together.md](playback/together.md)</sub>
+- **PLAY-124** (AGREED) - At the end of an episode, the next one starts for everyone after 10 <sub>[together.md](playback/together.md)</sub>
+- **PLAY-125** (AGREED) - Anyone can say *Not now* during those 10 seconds. It stops the next <sub>[together.md](playback/together.md)</sub>
+- **PLAY-126** (AGREED) - After the last episode of a show, or the end of a film, nothing starts <sub>[together.md](playback/together.md)</sub>
+- **PLAY-127** (AGREED) - Someone who may no longer see the title being watched, or may not see <sub>[together.md](playback/together.md)</sub>
+- **PLAY-128** (AGREED) - An invited person whose app is too old to watch together is told to <sub>[together.md](playback/together.md)</sub>
+- **PLAY-129** (AGREED) - A person can send a reaction. There are six: heart, laugh, wow, sad, <sub>[together.md](playback/together.md)</sub>
+- **PLAY-130** (AGREED) - A reaction floats over the picture for the others for two seconds, with <sub>[together.md](playback/together.md)</sub>
+- **PLAY-131** (AGREED) - On a phone or a computer, people can write short messages to everyone <sub>[together.md](playback/together.md)</sub>
+- **PLAY-132** (AGREED) - A message from someone else shows as a banner. Until the person opens <sub>[together.md](playback/together.md)</sub>
+- **PLAY-133** (AGREED) - Messages last only as long as people are watching together and are gone <sub>[together.md](playback/together.md)</sub>
+- **PLAY-134** (AGREED) - A television shows the others' reactions and messages, and sends <sub>[together.md](playback/together.md)</sub>
+- **PLAY-135** (AGREED) - A Kids profile watches together on titles under its ceiling. It sends <sub>[together.md](playback/together.md)</sub>
+- **PLAY-136** (AGREED) - A television joins from the invitation prompt (PLAY-93), or from the <sub>[together.md](playback/together.md)</sub>
+- **PLAY-137** (AGREED) - Someone watching together on a phone can move onto a KROMA television on <sub>[together.md](playback/together.md)</sub>
+- **PLAY-138** (AGREED) - After moving onto a television, the phone stays that person's remote, and <sub>[together.md](playback/together.md)</sub>
+- **PLAY-139** (AGREED) - Watching together is an optional part of a server <sub>[together.md](playback/together.md)</sub>
+- **PLAY-140** (AGREED) - If it is removed while people are watching, each of them keeps playing on <sub>[together.md](playback/together.md)</sub>
 
 ## SURF - [surfaces](surfaces/)
 
