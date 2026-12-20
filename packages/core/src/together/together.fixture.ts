@@ -8,6 +8,8 @@ const SERVER_AHEAD_MS = 1_000_000;
 
 export const serverNow = () => Date.now() + SERVER_AHEAD_MS;
 
+const serverClock: Pick<RoomClock, 'serverNow'> = { serverNow };
+
 export function room(overrides: Partial<Omit<Room, 'id' | 'itemId'>> = {}): Room {
   return Room.parse({
     id: 'room-1',
@@ -81,11 +83,7 @@ export class FakePlayer implements TogetherPlayer {
   }
 }
 
-export function coordinated(
-  held: Room,
-  player = new FakePlayer(),
-  clock: Pick<RoomClock, 'serverNow'> = { serverNow },
-) {
+export function coordinated(held: Room, player = new FakePlayer(), clock = serverClock) {
   const commands: RoomCommand[] = [];
   const reports: MemberReport[] = [];
   const answers: Array<(answer: Room) => void> = [];
