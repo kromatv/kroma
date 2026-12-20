@@ -186,8 +186,10 @@ jobs:
           # one - so a plugin edit changes prebuild's output while leaving
           # every manifest untouched. Without them in the key, a cache hit
           # skips prebuild and silently rebuilds the OLD project: the arm64
-          # fix would have been cached straight over.
-          key: ios-tvnative-v4-${{ env.XCODE_VERSION }}-${{ hashFiles('bun.lock', 'clients/tv-native/package.json', 'clients/tv-native/app.config.ts', 'clients/tv-native/plugins/**') }}
+          # fix would have been cached straight over. The same goes for the
+          # local modules under modules/, which are pods, and for targets/, whose
+          # sources prebuild copies into the project.
+          key: ios-tvnative-v4-${{ env.XCODE_VERSION }}-${{ hashFiles('bun.lock', 'clients/tv-native/package.json', 'clients/tv-native/app.json', 'clients/tv-native/app.config.ts', 'clients/tv-native/plugins/**', 'clients/tv-native/modules/*/expo-module.config.json', 'clients/tv-native/modules/*/ios/**', 'clients/tv-native/targets/**') }}
 
       # The build number is minutes-since-2020, so a restored project carries
       # the one from the run that cached it and App Store Connect would refuse
