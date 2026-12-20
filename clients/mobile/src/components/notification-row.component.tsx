@@ -13,6 +13,7 @@ import {
 import { useState } from 'react';
 import { Alert, Pressable } from 'react-native';
 import { FadeImage } from '#mobile/components/fade-image.component';
+import { NotificationRowButtons } from '#mobile/components/notification-row-buttons.component';
 import { useT } from '#mobile/lib/i18n';
 import { usePathFollower } from '#mobile/lib/modules/router-stand-in';
 import { notificationPath, useRefreshNotifications } from '#mobile/lib/notifications';
@@ -148,6 +149,7 @@ export function NotificationRow({
       >
         <Icon name="dots" size={19} color="textDim" />
       </IconButton>
+      <NotificationRowButtons row={row} archived={archived} onError={onError} />
     </Box>
   );
 }

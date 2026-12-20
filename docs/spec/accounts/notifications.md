@@ -56,7 +56,7 @@ one takes, so each person's preferences still decide whether it reaches them
 
 ## What a row shows, and where it leads
 
-Status: **SHIPPED**, except ACCT-44, which is **AGREED**.
+Status: **SHIPPED**.
 
 **ACCT-42** (SHIPPED) - A row says what happened in the reader's own language, names the
 title, show or job it is about, and carries that title's artwork where there is one. The
@@ -66,7 +66,7 @@ already have in the new one.
 **ACCT-43** (SHIPPED) - A row leads to the screen it is about, and opening it goes there. A
 row with nowhere to go offers nothing rather than a link that fails.
 
-**ACCT-44** (AGREED) - A row may carry up to a few actions, such as approving a request or
+**ACCT-44** (SHIPPED) - A row may carry up to a few actions, such as approving a request or
 opening a title, and pressing one does that from the inbox without a detour through the
 screen that owns it.
 

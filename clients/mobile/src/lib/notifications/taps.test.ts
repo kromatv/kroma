@@ -100,11 +100,20 @@ function row(actions: unknown[], link = '/movies/ab12') {
   };
 }
 
-function serverListing(rows: unknown[], failing: { path?: string } = {}) {
+const BEFORE_PRESSES = { ok: false, status: 404, json: { error: 'not found' } };
+
+function serverListing(
+  rows: unknown[],
+  failing: { path?: string } = {},
+  presses: Record<string, unknown> = BEFORE_PRESSES,
+) {
   return recordingClient(
     (url, init) => {
       if (failing.path && url.endsWith(failing.path)) {
         return { ok: false, status: 500, json: { error: 'boom' } };
+      }
+      if (url.includes('/actions/')) {
+        return presses;
       }
       return (init?.method ?? 'GET') === 'GET' ? { json: { notifications: rows, unread: 1 } } : {};
     },
@@ -112,12 +121,22 @@ function serverListing(rows: unknown[], failing: { path?: string } = {}) {
   );
 }
 
+function current(answer: Record<string, unknown>) {
+  return serverListing([row([REVIEW])], {}, answer);
+}
+
 function screen(href: string) {
   return { kind: 'screen', href };
 }
 
 function sent(calls: { method: string; path: string }[]): string[] {
-  return calls.filter((c) => c.method !== 'GET').map((c) => `${c.method} ${c.path}`);
+  return calls
+    .filter((c) => c.method !== 'GET' && !c.path.includes('/actions/'))
+    .map((c) => `${c.method} ${c.path}`);
+}
+
+function all(calls: { method: string; path: string }[]): string[] {
+  return calls.map((c) => `${c.method} ${c.path}`);
 }
 
 describe('handleTap', () => {
@@ -352,5 +371,55 @@ describe('handleTap', () => {
       'POST /module/tv.kroma.torrents/jobs/7/retry',
       'POST /notifications/n1/interacted',
     ]);
+  });
+});
+
+describe('handleTap on a server that presses buttons', () => {
+  it('presses the tapped button and stays in the background once it ran', async () => {
+    const { client, calls } = current({ json: { href: null, unread: 0, unseen: 0 } });
+
+    const route = await handleTap(response({ id: 'n1', actions: [APPROVE] }, 'approve'), client);
+
+    expect(all(calls)).toEqual(['POST /notifications/n1/actions/approve']);
+    expect(route).toBeNull();
+  });
+
+  it('presses a button the banner names by its verb', async () => {
+    const { client, calls } = current({ json: { href: null, unread: 0, unseen: 0 } });
+
+    await handleTap(response({ id: 'n1', actions: [] }, 'later'), client);
+
+    expect(all(calls)).toEqual(['POST /notifications/n1/actions/later']);
+  });
+
+  it('opens where a link button answered', async () => {
+    const { client } = current({ json: { href: '/movies/ab12', unread: 0, unseen: 0 } });
+
+    const route = await handleTap(response({ id: 'n1', actions: [] }, 'watch'), client);
+
+    expect(route).toEqual(screen('/item/ab12'));
+  });
+
+  it('opens the app, and runs nothing again, when the server refused the press', async () => {
+    const { client, calls } = current({ ok: false, status: 409, json: { error: 'settled' } });
+
+    const route = await handleTap(
+      response({ id: 'n1', link: '/movie/ab12', actions: [APPROVE] }, 'approve'),
+      client,
+    );
+
+    expect(sent(calls)).toEqual([]);
+    expect(route).toEqual(screen('/item/ab12'));
+  });
+
+  it('opens a body tap without pressing anything', async () => {
+    const { client, calls } = current({ json: { href: null, unread: 0, unseen: 0 } });
+
+    await handleTap(
+      response({ id: 'n1', actions: [APPROVE] }, 'expo.modules.notifications.actions.DEFAULT'),
+      client,
+    );
+
+    expect(all(calls)).toEqual(['GET /notifications']);
   });
 });
