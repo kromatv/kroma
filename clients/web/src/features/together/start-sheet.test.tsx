@@ -56,6 +56,14 @@ describe('the sheet that starts watching together', () => {
     expect(screen.queryByText('Nobody else can watch this title.')).toBeNull();
   });
 
+  it('lists the one person who may watch the title', async () => {
+    stubServer(listing(crowd(1)));
+
+    await open();
+
+    expect(await screen.findByRole('checkbox', { name: 'Person 0' })).toBeTruthy();
+  });
+
   it('picks a person when their row is pressed, and lets them go on a second press', async () => {
     stubServer(listing(PEOPLE));
     await open();

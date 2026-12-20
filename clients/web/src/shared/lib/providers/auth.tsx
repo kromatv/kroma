@@ -11,7 +11,7 @@ import { AuthContext, type AuthValue } from '#web/shared/lib/providers/auth-cont
 import { getPasskey } from '#web/shared/lib/accounts/webauthn';
 
 export type { AuthValue } from '#web/shared/lib/providers/auth-context';
-export { useAuth } from '#web/shared/lib/providers/auth-context';
+export { useAuth, useViewerId } from '#web/shared/lib/providers/auth-context';
 
 export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   const webRuntime = useWebRuntime();

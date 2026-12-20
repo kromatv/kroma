@@ -147,6 +147,18 @@ describe('useRoomSession', () => {
     expect(together.leave).toHaveBeenCalledWith('room-1');
   });
 
+  it('leaves a room only once when the person left it before the player closed', async () => {
+    const { hook, together } = open();
+    await act(async () => {
+      await hook.result.current?.leave();
+    });
+
+    hook.unmount();
+    vi.advanceTimersByTime(2000);
+
+    expect(together.leave).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps its place in the room when a player opens in it again at once', () => {
     const first = open();
     first.hook.unmount();
@@ -313,6 +325,24 @@ describe('useRoomSession, played or paused without the controls', () => {
     shown.now.paused = false;
 
     shown.el.dispatchEvent(new Event('play'));
+
+    expect(commands).toEqual([]);
+  });
+
+  it('asks nothing of the room once the person left it', async () => {
+    const shown = video({ paused: true });
+    const { hook, commands } = open(heldRoom(), {
+      pb: engine({ videoRef: { current: shown.el } }),
+      pip: false,
+    });
+    await act(async () => {
+      await hook.result.current?.leave();
+    });
+    shown.now.paused = false;
+
+    act(() => {
+      shown.el.dispatchEvent(new Event('play'));
+    });
 
     expect(commands).toEqual([]);
   });

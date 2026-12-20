@@ -1,9 +1,22 @@
 {
+  "together.away": "Đang vắng mặt",
+  "together.didJoin": "{name} đã tham gia",
+  "together.didLeave": "{name} đã rời đi",
+  "together.didPause": "{name} đã tạm dừng",
+  "together.didPlay": "{name} đã phát tiếp",
+  "together.didSeek": "{name} đã chuyển đến {time}",
   "together.full": "Phiên xem chung đã đủ người.",
+  "together.invite": "Mời",
+  "together.inviteFailed": "Không thể gửi lời mời. Hãy thử lại.",
+  "together.leave": "Rời khỏi",
   "together.nobody": "Không có ai khác xem được phim này.",
   "together.people": "Người để mời",
   "together.roomGone": "Phiên xem chung đã kết thúc.",
   "together.start": "Bắt đầu",
   "together.startFailed": "Không thể bắt đầu xem chung. Hãy thử lại.",
-  "together.watch": "Xem chung"
+  "together.waitingFor": "Đang chờ {name}",
+  "together.waitingForThem": "Đang tải",
+  "together.watch": "Xem chung",
+  "together.watching": "{count} người đang xem",
+  "together.willCatchUp": "{name} sẽ theo kịp sau"
 }

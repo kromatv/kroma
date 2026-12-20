@@ -11,4 +11,12 @@ describe('isRoomFull', () => {
   it('has room while six are invited', () => {
     expect(isRoomFull(invited(6))).toBe(false);
   });
+
+  it('is full once the picks and the people already watching make eight', () => {
+    expect(isRoomFull(invited(3), 5)).toBe(true);
+  });
+
+  it('has room while the picks and the people already watching make seven', () => {
+    expect(isRoomFull(invited(2), 5)).toBe(false);
+  });
 });

@@ -1,9 +1,26 @@
 {
+  "together.away": "غير متواجد",
+  "together.didJoin": "انضم {name}",
+  "together.didLeave": "غادر {name}",
+  "together.didPause": "أوقف {name} التشغيل مؤقتًا",
+  "together.didPlay": "استأنف {name} التشغيل",
+  "together.didSeek": "انتقل {name} إلى {time}",
   "together.full": "اكتمل عدد المشاهدين.",
+  "together.invite": "دعوة",
+  "together.inviteFailed": "تعذّر إرسال الدعوات. أعد المحاولة.",
+  "together.leave": "مغادرة",
   "together.nobody": "لا يمكن لأي شخص آخر مشاهدة هذا العمل.",
   "together.people": "أشخاص لدعوتهم",
   "together.roomGone": "انتهت المشاهدة الجماعية.",
   "together.start": "بدء",
   "together.startFailed": "تعذّر بدء المشاهدة معًا. أعد المحاولة.",
-  "together.watch": "المشاهدة معًا"
+  "together.waitingFor": "في انتظار {name}",
+  "together.waitingForThem": "جارٍ التحميل",
+  "together.watch": "المشاهدة معًا",
+  "together.watching": "{count} شخص يشاهدون",
+  "together.watching_few": "{count} أشخاص يشاهدون",
+  "together.watching_many": "{count} شخصًا يشاهدون",
+  "together.watching_two": "شخصان يشاهدان",
+  "together.watching_one": "شخص واحد يشاهد",
+  "together.willCatchUp": "سيلحق بكم {name}"
 }

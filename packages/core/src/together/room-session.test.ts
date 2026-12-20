@@ -422,6 +422,19 @@ describe('RoomSession stopping', () => {
     ]);
   });
 
+  it('reads its room as ended once left, and leaves the player playing', async () => {
+    const { session, player, told } = joined(playingAt(1));
+    await settle();
+
+    await session.leave();
+
+    expect([session.snapshot(), player.playing, told.mock.calls.length]).toEqual([
+      { room: { ...playingAt(1), phase: 'ended' }, change: null },
+      true,
+      1,
+    ]);
+  });
+
   it('settles a leave the server refused', async () => {
     const { session, together } = joined();
     together.leave.mockRejectedValueOnce(gone());
