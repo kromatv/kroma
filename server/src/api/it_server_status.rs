@@ -1,5 +1,5 @@
 //! Integration tests for the server-status surface (`server_status.rs`): the
-//! public health and status probes, the log tail and a manual rescan.
+//! public health and status probes, the clock, the log tail and a manual rescan.
 
 use axum::http::StatusCode;
 use serde_json::json;
@@ -47,6 +47,30 @@ async fn a_health_probe_answers_from_the_counts_it_last_read() {
     let (_, body) = get(&t.app, "/api/health", None).await;
 
     assert_eq!(body["libraries"], json!(2));
+}
+
+#[tokio::test]
+async fn the_clock_tells_a_signed_in_caller_the_time_in_unix_milliseconds_and_is_never_cached() {
+    let t = test_app();
+    let before = crate::services::jobs::now_ms();
+
+    let (status, headers, body) =
+        raw(&t.app, "GET", "/api/server/time", Some(&t.token), None, &[]).await;
+    let after = crate::services::jobs::now_ms();
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers.get("cache-control").unwrap(), "no-store");
+    let now = body["nowMs"].as_i64().unwrap();
+    assert!((before..=after).contains(&now));
+}
+
+#[tokio::test]
+async fn the_clock_is_not_read_without_a_session() {
+    let t = test_app();
+
+    let (status, _) = get(&t.app, "/api/server/time", None).await;
+
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
 
 #[tokio::test]
