@@ -8,6 +8,8 @@ import {
   playerOrientation,
   useTurnsFreely,
 } from '#mobile/lib/orientation';
+import { useWindowFold } from '../../modules/window-fold';
+import { wantsFullscreen } from './fullscreen-choice';
 import type { PhysicalOrientation } from './physical-orientation';
 import { usePhysicalOrientation } from './use-physical-orientation.hook';
 
@@ -20,7 +22,13 @@ export function usePlayerPresentation() {
   const [requested, setRequested] = useState<boolean | null>(null);
   const physicalLandscape =
     physical.orientation === null ? landscape : physical.orientation === 'landscape';
-  const fullscreen = requested ?? (!tablet && physicalLandscape);
+  const fold = useWindowFold();
+  const fullscreen = wantsFullscreen({
+    folded: fold !== null,
+    requested,
+    tablet,
+    landscape: physicalLandscape,
+  });
   const manualRevision = useRef(0);
   const previousPhysical = useRef<PhysicalOrientation | null>(null);
   const choose = useCallback((value: boolean) => {
@@ -87,5 +95,5 @@ export function usePlayerPresentation() {
     return () => subscription.remove();
   }, [fullscreen, collapse]);
 
-  return { fullscreen, collapse, toggle };
+  return { fullscreen, fold, collapse, toggle };
 }

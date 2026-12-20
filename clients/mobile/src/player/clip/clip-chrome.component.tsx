@@ -15,6 +15,7 @@ export function ClipChrome({
   onZoom,
   notice,
   compact,
+  folded,
   onBack,
   onPip,
   onFullscreen,
@@ -26,6 +27,7 @@ export function ClipChrome({
   onZoom(fill: boolean): void;
   notice?: string | null;
   compact: boolean;
+  folded?: boolean;
   onBack(): void;
   onPip(): void;
   onFullscreen(): void;
@@ -36,7 +38,7 @@ export function ClipChrome({
       return null;
     }
     if (compact) {
-      return <PortraitControls engine={clip} poke={frame.poke} />;
+      return <PortraitControls engine={clip} poke={frame.poke} folded={folded} />;
     }
     return (
       <ControlsFrame

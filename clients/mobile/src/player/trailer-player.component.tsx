@@ -84,8 +84,15 @@ export function TrailerPlayer({
   return (
     <PlayerLayout
       fullscreen={presentation.fullscreen}
+      fold={presentation.fold}
       header={<PortraitHeader onBack={exit} />}
-      transport={<PortraitPlaybackStrip engine={clip} onFullscreen={presentation.toggle} />}
+      transport={
+        <PortraitPlaybackStrip
+          engine={clip}
+          onFullscreen={presentation.toggle}
+          folded={presentation.fold !== null}
+        />
+      }
       details={<ClipDetails title={title} label={label} />}
       video={
         <VideoSurface player={clip.player} fill={fill}>
@@ -98,6 +105,7 @@ export function TrailerPlayer({
               onZoom={setFill}
               notice={state === 'preparing' ? t('trailer.preparing') : null}
               compact={!presentation.fullscreen}
+              folded={presentation.fold !== null}
               onBack={presentation.fullscreen ? presentation.collapse : exit}
               onPip={startPip}
               onFullscreen={presentation.toggle}
