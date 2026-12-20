@@ -2,7 +2,7 @@ import { createInterface } from 'node:readline';
 import type { Readable, Writable } from 'node:stream';
 import { createVitest, type TestSpecification, type Vitest } from 'vitest/node';
 import { importersAbove, type ModuleGraph, nearestTests } from './nearest-tests.ts';
-import { failedModules, failures, packageOf } from './outcome.ts';
+import { failedModules, failures, packageOf, passingSeconds, secondsFor } from './outcome.ts';
 import {
   parseRequest,
   type Ran,
@@ -16,7 +16,9 @@ interface Engine {
   vitest: Vitest;
   source: SourceOverride;
   root: string;
-  packages: Map<string, ReadonlySet<string>>;
+  packages: Set<string>;
+  broken: Set<string>;
+  seconds: Map<string, number>;
   tests: Set<string>;
   specs: Map<string, TestSpecification[]>;
 }
@@ -75,26 +77,32 @@ async function runFiles(engine: Engine, files: readonly string[]): Promise<Timed
 }
 
 async function failing(engine: Engine, specs: TestSpecification[]): Promise<TestSpecification[]> {
-  const failed = new Set(failedModules(await engine.vitest.runTestSpecifications(specs), specs));
+  const result = await engine.vitest.runTestSpecifications(specs);
+  for (const [test, seconds] of passingSeconds(result, specs)) {
+    engine.seconds.set(test, seconds);
+  }
+  const failed = new Set(failedModules(result, specs));
   return specs.filter((spec) => failed.has(spec.moduleId));
 }
 
-async function brokenIn(engine: Engine, dir: string): Promise<ReadonlySet<string>> {
-  const known = engine.packages.get(dir);
-  if (known !== undefined) {
-    return known;
+async function runPackage(engine: Engine, dir: string): Promise<void> {
+  if (engine.packages.has(dir)) {
+    return;
   }
   const specs = await engine.vitest.globTestSpecifications([`${dir}/`]);
   specs.forEach((spec) => engine.tests.add(spec.moduleId));
   const again = await failing(engine, await failing(engine, specs));
-  const broken = new Set(again.map((spec) => spec.moduleId));
-  engine.packages.set(dir, broken);
-  return broken;
+  again.forEach((spec) => engine.broken.add(spec.moduleId));
+  engine.packages.add(dir);
 }
 
 async function select(engine: Engine, file: string): Promise<Selected> {
-  const broken = await brokenIn(engine, packageOf(engine.root, file));
-  const tests = nearestTests(graphOf(engine), file).filter((test) => !broken.has(test));
+  await runPackage(engine, packageOf(engine.root, file));
+  const tests = nearestTests(graphOf(engine), file).filter((test) => !engine.broken.has(test));
+  const seconds = secondsFor(engine.seconds, tests);
+  if (seconds !== undefined) {
+    return { tests, passed: true, seconds, output: '' };
+  }
   const baseline = await runFiles(engine, tests);
   return { tests, passed: !baseline.failed, seconds: baseline.seconds, output: baseline.output };
 }
@@ -146,7 +154,9 @@ export async function serve({ root, workers, input, output }: ServeOptions): Pro
     vitest: await startVitest(root, workers),
     source,
     root,
-    packages: new Map(),
+    packages: new Set(),
+    broken: new Set(),
+    seconds: new Map(),
     tests: new Set(),
     specs: new Map(),
   };
