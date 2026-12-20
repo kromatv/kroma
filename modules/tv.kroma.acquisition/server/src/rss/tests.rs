@@ -6,7 +6,7 @@ use serde_json::json;
 
 use super::*;
 use crate::rules::blocklist::{self, Blocked};
-use crate::search::best::test_world::{host, monitor, monitored, want, wanted_row, Fakes};
+use crate::search::best::test_world::{host, hold_file, monitor, monitored, want, wanted_row, Fakes};
 
 fn title(
     kind: RequestKind,
@@ -443,6 +443,28 @@ async fn a_closed_kill_switch_reads_nothing() {
 }
 
 #[tokio::test]
+async fn a_weekly_pack_prevents_separate_grabs_of_its_episodes() {
+    let fakes = Fakes::new().offering(&[
+        "The Court.S01E18.720p.WEB-DL.x264-GRP",
+        "The Court.S01E19.720p.WEB-DL.x264-GRP",
+        "The Court.S01E20.720p.WEB-DL.x264-GRP",
+        "The Court (2026) S01 EP (17-20) TRUE WEB-DL - 720p - AVC",
+    ]);
+    let host = host(&fakes).await;
+    let show = monitored(RequestKind::Show, 7, "The Court", None);
+    monitor(&host, &show);
+    let rows = [17, 18, 19, 20].map(|ep| {
+        wanted_row(&ep.to_string(), &show, Some(1), Some(ep), "wanted")
+    });
+    want(&host, &rows);
+
+    let (summary, lines) = rss(host).await;
+
+    assert_eq!(summary.grabbed, 1, "{lines:?}");
+    assert_eq!(fakes.grabbed_rows(), [["17", "18", "19", "20"]]);
+}
+
+#[tokio::test]
 async fn a_season_pack_is_grabbed_for_every_row_of_its_season() {
     let fakes = Fakes::new().offering(&["Show.S01.1080p.BluRay.x264-GRP"]);
     let host = host(&fakes).await;
@@ -511,4 +533,59 @@ async fn a_release_better_than_the_copy_held_is_grabbed_as_an_upgrade() {
 
     assert_eq!(summary.grabbed, 1);
     assert_eq!(fakes.grabbed_rows(), [["m1"]]);
+}
+
+#[tokio::test]
+async fn a_better_single_episode_beats_a_wider_release_of_lower_quality() {
+    let fakes = Fakes::new().offering(&[
+        "The Court.S01E18.1080p.BluRay.x264-GRP",
+        "The Court.S01E19.1080p.BluRay.x264-GRP",
+        "The Court (2026) S01 EP (18-19) TRUE WEB-DL - 720p - AVC",
+    ]);
+    let host = host(&fakes).await;
+    let show = monitored(RequestKind::Show, 7, "The Court", None);
+    monitor(&host, &show);
+    let rows = [18, 19].map(|ep| wanted_row(&ep.to_string(), &show, Some(1), Some(ep), "wanted"));
+    want(&host, &rows);
+
+    let (summary, lines) = rss(host).await;
+
+    assert_eq!(summary.grabbed, 2, "{lines:?}");
+    assert_eq!(fakes.grabbed_rows(), [["18"], ["19"]]);
+    let grabs = fakes.grabs.lock().unwrap();
+    assert!(grabs.iter().all(|g| g["title"] == "The Court"));
+}
+
+#[tokio::test]
+async fn a_span_that_would_lower_another_episode_it_holds_is_not_taken_from_the_feed() {
+    let fakes = Fakes::new().offering(&["Show.S01E17-E18.1080p.WEB-DL.x264-GRP"]);
+    let host = host(&fakes).await;
+    let show = monitored(RequestKind::Show, 7, "Show", None);
+    monitor(&host, &show);
+    want(
+        &host,
+        &[
+            wanted_row("a", &show, Some(1), Some(17), "available"),
+            wanted_row("b", &show, Some(1), Some(18), "available"),
+        ],
+    );
+    hold_file(
+        &host,
+        &show,
+        Some(1),
+        Some(17),
+        "Show.S01E17.720p.WEB-DL.x264-GRP.mkv",
+    );
+    hold_file(
+        &host,
+        &show,
+        Some(1),
+        Some(18),
+        "Show.S01E18.1080p.BluRay.REMUX.AVC-GRP.mkv",
+    );
+
+    let (summary, lines) = rss(host).await;
+
+    assert_eq!(summary.grabbed, 0, "{lines:?}");
+    assert!(fakes.grabbed_rows().is_empty());
 }

@@ -1,6 +1,7 @@
 import type { Room } from '@kromatv/client/together';
 import { RoomSession, roomPositionMs } from '@kromatv/core';
 import { useEffect, useRef, useState } from 'react';
+import { leaveSoon, stayIn } from '#web/features/playback/room-departure';
 import { roomEvents } from '#web/features/playback/room-events';
 import type { HeldStart, VideoPlayback } from '#web/features/playback/video-engine';
 import { WebRoomPlayer } from '#web/features/playback/web-room-player';
@@ -76,10 +77,11 @@ function useOutsideToggles(session: RoomSession | null, player: WebRoomPlayer): 
 }
 
 /** Runs the {@link RoomSession} of `room` over the web player for as long as the
- * player is mounted, and leaves the room when it closes. It tells the room when
- * the player can play, when it stalls, and when the tab goes to the background
- * outside picture in picture, and asks the room to play or pause when the
- * person does it without the player's controls. Null without a room. */
+ * player is mounted, and leaves the room two seconds after it closes unless a
+ * player opens in that room again. It tells the room when the player can play,
+ * when it stalls, and when the tab goes to the background outside picture in
+ * picture, and asks the room to play or pause when the person does it without
+ * the player's controls. Null without a room. */
 export function useRoomSession({ room, pb, pip }: RoomPlayer): RoomSession | null {
   const webRuntime = useWebRuntime();
   const [player] = useState(() => new WebRoomPlayer());
@@ -98,8 +100,12 @@ export function useRoomSession({ room, pb, pip }: RoomPlayer): RoomSession | nul
       }),
   );
   useEffect(() => {
-    session?.start();
-    return () => void session?.leave();
+    if (!session) {
+      return undefined;
+    }
+    stayIn(session);
+    session.start();
+    return () => leaveSoon(session);
   }, [session]);
   useReports(session, pb);
   useAway(session, { pip });

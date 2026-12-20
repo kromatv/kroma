@@ -1,7 +1,9 @@
 //! A release judged by the title's rules, and what grabbing it would do to
 //! the files the title already holds.
 
-use kroma_scene::{Candidate, Facts, Judged, Language, QualityProfile, Query, Rules, judge};
+use kroma_scene::{
+    Candidate, Facts, Judged, Language, ParsedRelease, QualityProfile, Query, Rules, Target, judge,
+};
 
 use crate::dtos::{FormatScoreView, RefusalView, ScoredReleaseView};
 use crate::points::indexer::{IndexerRef, Release};
@@ -63,8 +65,20 @@ impl<'a> Judge<'a> {
         };
         let outcome = same_title(release, &parsed, &st.query)
             .and_then(|()| judge(&parsed, &facts, &candidate, &query, &self.rules));
-        let view = view_of(release, indexer, st, &facts, flags, &outcome);
+        let mut view = view_of(release, indexer, st, &facts, flags, &outcome);
+        view.episodes = spanned(st, &parsed);
         (view, outcome.ok())
+    }
+}
+
+fn spanned(st: &SearchTarget, parsed: &ParsedRelease) -> Option<Vec<u32>> {
+    match (st.target, parsed.season, parsed.episode, parsed.episode_end) {
+        (Target::Episode { season, episode }, Some(s), Some(first), Some(last))
+            if s == season && (first..=last).contains(&episode) =>
+        {
+            Some((first..=last).collect())
+        }
+        _ => st.episodes.clone(),
     }
 }
 
@@ -264,5 +278,62 @@ mod tests {
         assert!(view.refusal.is_none());
         let quality = view.breakdown.iter().find(|l| l.code == "quality").unwrap();
         assert_eq!(quality.params["quality"], "webdl-1080p");
+    }
+
+    fn judged_for_episode_one(title: &str) -> ScoredReleaseView {
+        let rules = TestRules::new();
+        let release = crate::search::test_support::release(title, Some(9));
+
+        rules
+            .judge()
+            .release(
+                &release,
+                &crate::search::test_support::indexer(0),
+                &crate::search::test_support::episode_target(),
+            )
+            .0
+    }
+
+    #[test]
+    fn a_release_spanning_several_episodes_answers_for_every_one_of_them() {
+        let view = judged_for_episode_one("Show (2026) S01 EP (01-04) TRUE WEB-DL - 1080p - AVC");
+
+        assert_eq!(view.episodes, Some(vec![1, 2, 3, 4]));
+        let spec = crate::search::grab_spec_from_release(
+            &view,
+            "magnet:?xt=1",
+            42,
+            None,
+            None,
+            None,
+            Vec::new(),
+            false,
+        );
+        assert_eq!(spec.episodes, Some(vec![1, 2, 3, 4]));
+    }
+
+    #[test]
+    fn a_span_without_the_episode_searched_answers_only_for_that_episode() {
+        let view = judged_for_episode_one("Show.S01E05-E08.1080p.WEB-DL.x265");
+
+        assert_eq!(view.episodes, Some(vec![1]));
+        assert_eq!(
+            view.refusal.map(|r| r.rule),
+            Some("wrong-episode".to_string())
+        );
+    }
+
+    #[test]
+    fn a_span_of_another_season_answers_only_for_the_episode_searched() {
+        let view = judged_for_episode_one("Show.S02E01-E02.1080p.WEB-DL.x265");
+
+        assert_eq!(view.episodes, Some(vec![1]));
+    }
+
+    #[test]
+    fn a_single_episode_answers_for_the_episode_searched() {
+        let view = judged_for_episode_one("Show.S01E01.1080p.WEB-DL.x265");
+
+        assert_eq!(view.episodes, Some(vec![1]));
     }
 }
