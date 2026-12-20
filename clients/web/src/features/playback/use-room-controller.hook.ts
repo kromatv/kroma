@@ -28,6 +28,7 @@ function roomControls(
     seekTo: seek,
     skip: (delta) => seek(positionSec() + delta),
     rate: 1,
+    rateSupported: false,
     setRate: () => undefined,
   };
 }
@@ -40,8 +41,8 @@ function useRoomOver(session: RoomSession | null): boolean {
 
 /** `controller` with the person's play, pause, seek, skip and the drop of a
  * drag asked of the room, so everyone sees the same thing; a drag still
- * previews on this screen alone, and the speed stays normal. `controller`
- * itself without a session, and once the room is over. */
+ * previews on this screen alone, and the speed stays normal with its row
+ * hidden. `controller` itself without a session, and once the room is over. */
 export function useRoomController(
   controller: PlayerController,
   session: RoomSession | null,

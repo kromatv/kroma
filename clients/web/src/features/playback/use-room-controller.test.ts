@@ -175,6 +175,12 @@ describe('useRoomController', () => {
     expect(controller.setRate).not.toHaveBeenCalled();
   });
 
+  it('hides the speed row in a room', () => {
+    const { hook } = inRoom({ rateSupported: true });
+
+    expect(controls(hook).rateSupported).toBe(false);
+  });
+
   it('leaves the sound and the rest to this person', () => {
     const { hook, controller } = inRoom();
 
