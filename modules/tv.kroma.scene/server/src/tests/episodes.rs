@@ -137,3 +137,79 @@ fn malformed_episode_codes_are_refused_rather_than_half_read() {
         (None, None)
     );
 }
+
+#[test]
+fn a_weekly_episode_span_written_as_ep_brackets_is_an_episode_range_not_a_pack() {
+    let weekly = p(
+        "The Court (2026) S01 EP (05-08) TRUE WEB-DL - 480p - AVC - UNTOUCHED - [Tamil + Telugu + Malayalam] - (AAC 2.0) - 450MB - ESub",
+    );
+
+    assert_eq!(
+        (weekly.season, weekly.episode, weekly.episode_end),
+        (Some(1), Some(5), Some(8))
+    );
+    assert!(!weekly.full_season);
+}
+
+#[test]
+fn a_single_ep_marker_is_one_episode() {
+    let one = p("Show S01 EP 03 1080p WEB");
+
+    assert_eq!(
+        (one.season, one.episode, one.episode_end),
+        (Some(1), Some(3), None)
+    );
+}
+
+#[test]
+fn an_ep_span_with_no_space_before_its_bracket_is_the_same_range() {
+    let weekly = p("Raathiri (2026) S01 EP(01-03) UHD - 1080p - AVC - [Tamil + Telugu] - 700MB");
+
+    assert_eq!(
+        (weekly.season, weekly.episode, weekly.episode_end),
+        (Some(1), Some(1), Some(3))
+    );
+}
+
+#[test]
+fn a_season_followed_by_an_episode_word_and_no_number_is_still_the_whole_season() {
+    let pack = p("Show S01 EP Guide 1080p WEB");
+
+    assert_eq!((pack.season, pack.episode), (Some(1), None));
+    assert!(pack.full_season);
+}
+
+#[test]
+fn an_episode_word_glued_to_its_number_is_that_episode_not_a_pack() {
+    let weekly = p("The Court (2026) S01 EP17 TRUE WEB-DL - 1080p - AVC - 1.2GB - ESub");
+
+    assert_eq!(
+        (weekly.season, weekly.episode, weekly.episode_end),
+        (Some(1), Some(17), None)
+    );
+    assert!(!weekly.full_season);
+}
+
+#[test]
+fn an_episode_word_glued_to_a_span_is_that_range() {
+    let weekly = p("The Court (2026) S01 EP17-20 TRUE WEB-DL - 1080p");
+    let words = p("Show S01 EPS01-04 1080p WEB");
+
+    assert_eq!((weekly.episode, weekly.episode_end), (Some(17), Some(20)));
+    assert_eq!((words.episode, words.episode_end), (Some(1), Some(4)));
+}
+
+#[test]
+fn an_episode_word_glued_to_the_season_marker_is_that_episode() {
+    let glued = p("The.Court.S01EP17.1080p.WEB-DL");
+
+    assert_eq!((glued.season, glued.episode), (Some(1), Some(17)));
+}
+
+#[test]
+fn a_word_that_only_starts_like_an_episode_word_is_not_an_episode() {
+    let pack = p("Show S01 Epic 1080p WEB");
+
+    assert_eq!((pack.season, pack.episode), (Some(1), None));
+    assert!(pack.full_season);
+}

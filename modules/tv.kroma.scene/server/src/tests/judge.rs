@@ -197,6 +197,35 @@ fn a_season_pack_size_limit_covers_every_episode() {
 }
 
 #[test]
+fn a_release_spanning_several_episodes_is_sized_for_all_of_them() {
+    let f = fixture();
+    let target = Target::Episode {
+        season: 1,
+        episode: 2,
+    };
+
+    let judged = f
+        .judge("Show.S01E01-E04.1080p.WEB-DL.x265-GRP", 8, 30, target)
+        .unwrap();
+
+    assert_eq!(judged.episode_count, 4);
+    assert!(judged.breakdown.iter().any(|l| l.rule == "season-pack"));
+}
+
+#[test]
+fn a_single_episode_keeps_the_size_of_one_episode() {
+    let f = fixture();
+    let target = Target::Episode {
+        season: 1,
+        episode: 2,
+    };
+
+    let result = f.judge("Show.S01E02.1080p.WEB-DL.x265-GRP", 8, 30, target);
+
+    assert_eq!(rule(result), "too-big");
+}
+
+#[test]
 fn a_pack_of_another_season_is_refused() {
     let f = fixture();
     let target = Target::Season {

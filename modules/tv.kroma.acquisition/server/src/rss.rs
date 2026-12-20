@@ -13,7 +13,9 @@ use kroma_module_sdk::requests::lifecycle::today_ymd;
 use kroma::host::HostStorage;
 use kroma_scene::ParsedRelease;
 
-use crate::auto::{Grab, grab_candidate};
+mod picks;
+
+use picks::{Pick, Picks, grab_picks, keep_best};
 use crate::points::indexer::{IndexerRef, Query, Release};
 use crate::rules::RuleBook;
 use crate::rules::files::judge_title_files;
@@ -52,8 +54,7 @@ pub fn rss_pass<S: HostStorage>(state: &S, log: &dyn Fn(String)) -> Result<RssSu
     let by_name = index_titles(&titles);
     let book = crate::rules::load(state)?;
     let mut summary = RssSummary::default();
-    let mut picks: HashMap<(RequestKind, u64, String), (CachedRelease, Vec<String>)> =
-        HashMap::new();
+    let mut picks = Picks::new();
     for indexer in &indexers {
         let latest = match crate::search_indexer(
             state,
@@ -77,29 +78,12 @@ pub fn rss_pass<S: HostStorage>(state: &S, log: &dyn Fn(String)) -> Result<RssSu
             if held.contains(&release.protocol) {
                 continue;
             }
-            if let Some((pick, rows)) = judge_for(state, &book, title, &release, indexer)? {
-                keep_best(&mut picks, title, pick, rows);
+            if let Some((candidate, rows)) = judge_for(state, &book, title, &release, indexer)? {
+                keep_best(&mut picks, title, Pick { candidate, rows });
             }
         }
     }
-    for ((kind, tmdb_id, _), (candidate, rows)) in picks {
-        let conn = state.db().get()?;
-        let request_id = db::find_open_request(&conn, kind, tmdb_id)?.map(|r| r.id);
-        drop(conn);
-        let title = titles
-            .iter()
-            .find(|t| (t.kind, t.tmdb_id) == (kind, tmdb_id));
-        log(format!("rss: grabbing \"{}\"", candidate.view.title));
-        let grab = Grab {
-            title: title.map(|t| (t.title.clone(), t.year)),
-            request_id,
-            rows,
-        };
-        match grab_candidate(state, &candidate, grab) {
-            Ok(()) => summary.grabbed += 1,
-            Err(e) => log(format!("rss: grab failed: {e:#}")),
-        }
-    }
+    summary.grabbed = grab_picks(state, picks, log);
     Ok(summary)
 }
 
@@ -264,26 +248,6 @@ fn judge_for<S: HostStorage>(
         },
         covered,
     )))
-}
-
-fn keep_best(
-    picks: &mut HashMap<(RequestKind, u64, String), (CachedRelease, Vec<String>)>,
-    title: &MonitoredTitle,
-    pick: CachedRelease,
-    rows: Vec<String>,
-) {
-    let mut unit = rows.clone();
-    unit.sort();
-    let key = (title.kind, title.tmdb_id, unit.join(","));
-    let better = picks
-        .get(&key)
-        .is_none_or(|(held, _)| match (&pick.judged, &held.judged) {
-            (Some(new), Some(old)) => kroma_scene::rank(new, old).is_gt(),
-            _ => false,
-        });
-    if better {
-        picks.insert(key, (pick, rows));
-    }
 }
 
 #[cfg(test)]
