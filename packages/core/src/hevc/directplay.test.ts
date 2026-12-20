@@ -166,6 +166,9 @@ describe('canDirectPlay', () => {
     } as unknown as MediaItem;
 
     expect(canDirectPlay(item, MSE_CAPS).canDirectPlay).toBe(true);
+    expect(canDirectPlay({ ...item, defaultFileId: null }, MSE_CAPS).messageKey).toBe(
+      'player.fileUnreadable',
+    );
   });
 });
 
@@ -267,6 +270,12 @@ describe('decoderMaxFrame', () => {
     expect(decoderMaxFrame(undefined, MIXED)).toEqual({ width: 1920, height: 1088 });
     expect(decoderMaxFrame(probedItem({}), MIXED)).toEqual({ width: 1920, height: 1088 });
   });
+
+  it('declares no ceiling when the device limits neither the copy nor the re-encode', () => {
+    const vp9Only = { ...MSE_CAPS, frameLimits: { vp9: { width: 3840, height: 2160 } } };
+
+    expect(decoderMaxFrame(makeItem({ videoCodec: 'hevc', audio: [] }), vp9Only)).toBeUndefined();
+  });
 });
 
 describe('the probed runtime as the default engine', () => {
@@ -284,5 +293,20 @@ describe('the probed runtime as the default engine', () => {
     expect(canDecodeAudioCodec('aac')).toBe(false);
     expect(canSeamlessAudioSwitch(item)).toBe(false);
     expect(masterNeedsAac(item)).toBe(true);
+  });
+
+  it('reads no frame limit and no Dolby Vision decoder from a runtime that declares neither', () => {
+    const profile5 = makeItem({
+      videoCodec: 'hevc',
+      width: 7680,
+      height: 4320,
+      hdrFormat: 'dolbyVision',
+      dolbyVisionProfile: 5,
+      audio: [],
+    });
+
+    expect(beyondDecoder(profile5)).toBeNull();
+    expect(decoderMaxFrame(profile5)).toBeUndefined();
+    expect(canRenderHdr(profile5)).toBe(false);
   });
 });
