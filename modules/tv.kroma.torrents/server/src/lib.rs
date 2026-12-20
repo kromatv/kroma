@@ -120,8 +120,11 @@ mod tests {
     }
 
     #[test]
-    fn the_module_hears_every_turn_of_a_viewing_its_end_included() {
-        assert_eq!(DownloadsModule.events().topics(), downloads::VIEWING_TOPICS);
+    fn the_module_hears_every_turn_of_a_viewing_its_end_included_and_someone_browsing() {
+        let mut topics = downloads::VIEWING_TOPICS.to_vec();
+        topics.push(downloads::BROWSING_TOPIC);
+
+        assert_eq!(DownloadsModule.events().topics(), topics);
     }
 
     #[test]

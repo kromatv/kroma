@@ -18,9 +18,9 @@ use super::spa::{accepts_html, spa_cache_headers};
 use super::{
     accounts, admin, cast, chapters, chosen_art, diagnostics, direct, discover, handoff, home,
     images, inbound, invites, mail, media, metadata, modules, monitoring, notifications,
-    online_subs, origin, passkeys, people, pin, playback, plugin, profiling, recommend, releases,
-    rematch, remote_art, reports, requests, search, server_status, sso, stream, suggest, themes,
-    title_edits, trailers, ui_actions, ws,
+    online_subs, origin, passkeys, people, pin, playback, plugin, presence, profiling, recommend,
+    releases, rematch, remote_art, reports, requests, search, server_status, sso, stream, suggest,
+    themes, title_edits, trailers, ui_actions, ws,
 };
 use crate::api::error::json_error;
 use crate::api::extract::{Authenticated, bearer_from_headers, session_user};
@@ -129,8 +129,8 @@ fn public_routes(state: &SharedState) -> Router<SharedState> {
         .merge(handoff::public_routes(state.clone()))
         .merge(invites::routes())
         .merge(mail::routes())
-        .merge(images::routes())
-        .merge(remote_art::routes())
+        .merge(presence::browsed(state, images::routes()))
+        .merge(presence::browsed(state, remote_art::routes()))
         .merge(media::public_routes())
         .merge(server_status::public_routes())
         .merge(direct::public_routes())
@@ -150,22 +150,18 @@ fn content_routes(state: &SharedState) -> Router<SharedState> {
     // publicly above: an <audio> element can't attach a bearer and a theme song
     // is not library bytes.
     Router::new()
-        .merge(media::routes())
+        .merge(browsed_content_routes(state))
         .merge(chapters::routes())
         .merge(server_status::routes())
         .merge(direct::routes())
         .merge(stream::protected_routes())
-        .merge(search::routes())
-        .merge(people::routes())
         .merge(metadata::routes())
         .merge(recommend::routes())
         .merge(suggest::routes())
         .merge(online_subs::routes())
-        .merge(home::routes())
         .merge(playback::routes())
         .merge(cast::routes())
         .merge(handoff::routes())
-        .merge(accounts::kept_from_kids(state, discover::routes()))
         .merge(trailers::routes())
         .merge(rematch::routes())
         .merge(chosen_art::routes())
@@ -177,6 +173,16 @@ fn content_routes(state: &SharedState) -> Router<SharedState> {
         .merge(releases::routes())
         .merge(modules::routes().merge(ui_actions::routes(state)))
         .route_layer(from_fn_with_state(state.clone(), require_session))
+}
+
+fn browsed_content_routes(state: &SharedState) -> Router<SharedState> {
+    let routes = Router::new()
+        .merge(media::routes())
+        .merge(search::routes())
+        .merge(people::routes())
+        .merge(home::routes())
+        .merge(accounts::kept_from_kids(state, discover::routes()));
+    presence::browsed(state, routes)
 }
 
 fn with_web_shell(app: Router<SharedState>, state: &SharedState) -> Router<SharedState> {

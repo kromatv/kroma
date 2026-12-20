@@ -242,8 +242,8 @@
   "common.save": "Salvar",
   "common.saved": "Salvo",
   "common.saving": "Salvando…",
-  "settings.downKbpsWhileWatching": "Limite de download durante a reprodução (KiB/s)",
-  "settings.downKbpsWhileWatchingHelp": "Enquanto alguém assiste, os downloads ficam limitados a essa velocidade para a reprodução não travar. Com 0, eles mantêm a velocidade normal.",
+  "settings.downKbpsWhileWatching": "Limite de download enquanto alguém assiste ou navega (KiB/s)",
+  "settings.downKbpsWhileWatchingHelp": "Enquanto alguém assiste ou navega pelo KROMA, os downloads ficam limitados a essa velocidade para a reprodução e as páginas continuarem rápidas. Com 0, eles mantêm a velocidade normal.",
   "settings.utp": "Conectar também por uTP",
   "settings.utpHelp": "Sem VPN, o mecanismo também alcança os pares por uTP, que muitos clientes BitTorrent preferem, e se conecta a eles diretamente deste servidor, então essas conexões deixam de aparecer em Rede. Redirecione também a porta de escuta para UDP. Com uma VPN, o uTP fica desligado."
 }

@@ -236,8 +236,8 @@
     "protocol.usenet": "db918956 db918956 mt",
     "requests.actionFailed": "bf9511f3 3f661a74",
     "requests.seedersN": "124cb1dc a691c844",
-    "settings.downKbpsWhileWatching": "452f0711 598f1966",
-    "settings.downKbpsWhileWatchingHelp": "61bab7aa 2f235f1c",
+    "settings.downKbpsWhileWatching": "0717facb a7597b5e",
+    "settings.downKbpsWhileWatchingHelp": "075d6839 1e9538d8",
     "settings.utp": "bd8cb274 1fbe9d89 mt",
     "settings.utpHelp": "2740f222 8adabaad mt"
   }
