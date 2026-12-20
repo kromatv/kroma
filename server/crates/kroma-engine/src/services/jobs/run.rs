@@ -216,7 +216,7 @@ fn chain_after(
         return;
     }
     for next in manager.jobs_for_trigger(Trigger::AfterJob(job)) {
-        if let Err(e) = manager.trigger(state.clone(), next, "chain") {
+        if let Err(e) = manager.trigger_after(state.clone(), next, "chain") {
             warn!(job = key, next = %next, error = ?e, "chained job did not start");
         }
     }

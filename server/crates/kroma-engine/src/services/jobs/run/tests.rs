@@ -2,7 +2,9 @@ use std::sync::atomic::Ordering;
 
 use super::*;
 use crate::model::Category;
-use crate::services::jobs::test_support::{noop_run, test_pool, wait_idle, TEST_BUILTIN};
+use crate::services::jobs::test_support::{
+    finished_runs, noop_run, test_pool, wait_idle, TEST_BUILTIN,
+};
 use crate::services::jobs::Builtin;
 use crate::test_support;
 
@@ -174,7 +176,7 @@ static CHAINED_BUILTIN: Builtin = Builtin {
 };
 
 #[tokio::test]
-async fn a_dependent_still_running_from_the_last_pass_is_not_started_twice() {
+async fn a_dependent_still_running_when_its_upstream_ends_runs_once_more_after_it() {
     let state = test_support::test_state();
     let manager = Arc::new({
         let mut m = JobManager::new();
@@ -188,19 +190,17 @@ async fn a_dependent_still_running_from_the_last_pass_is_not_started_twice() {
         .expect("triggered");
 
     chain_after(&manager, &state, JobKey("test.job"), "test.job", "success");
+    chain_after(&manager, &state, JobKey("test.job"), "test.job", "success");
 
-    assert_eq!(
-        manager.running_count(),
-        1,
-        "the chain must not queue a second run"
-    );
+    assert_eq!(manager.running_count(), 1);
     CHAIN_GATE.store(true, Ordering::Relaxed);
+    assert_eq!(finished_runs(&state, "test.chained", 2).await, 2);
     wait_idle(&manager).await;
     assert_eq!(
         db::list_job_runs(&state.db, "test.chained", 10)
             .unwrap()
             .len(),
-        1
+        2
     );
 }
 
