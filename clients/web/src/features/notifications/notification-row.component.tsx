@@ -28,13 +28,15 @@ import {
 } from '@kromatv/ui/kit';
 import { useNavigate } from '@tanstack/react-router';
 import { imageUrl } from '#web/shared/lib/connection/api';
+import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 import {
   useRelativeTime,
   useStandaloneTime,
 } from '#web/features/notifications/notification-time.hook';
 import { useArchive } from '#web/features/notifications/use-archive.hook';
+import { usePress } from '#web/features/notifications/use-press.hook';
 import { useReadState } from '#web/features/notifications/use-notifications';
-import { NotificationCard } from '@kromatv/admin';
+import { NotificationButtons, NotificationCard } from '@kromatv/admin';
 
 function foldLabels(
   one: Notification,
@@ -128,7 +130,29 @@ export function NotificationEntry({
           )}
         </Box>
       </Box>
+      <RowButtons one={one} archived={archived} onNavigate={onNavigate} />
     </Box>
+  );
+}
+
+function RowButtons({
+  one,
+  archived,
+  onNavigate,
+}: Readonly<{ one: Notification; archived: boolean; onNavigate: () => void }>) {
+  const press = usePress();
+  if (archived) {
+    return null;
+  }
+  return (
+    <NotificationButtons
+      actions={one.actions}
+      inset={TEXT_INSET}
+      link={linkClosing(onNavigate)}
+      onPress={async (action) => {
+        await press({ id: one.id, action });
+      }}
+    />
   );
 }
 
@@ -170,6 +194,20 @@ function RestoreButton({ title, id }: Readonly<{ title: string; id: Notification
     </IconButton>
   );
 }
+
+function linkClosing(onNavigate: () => void) {
+  return (href: string, onFollow: () => void) => (
+    <RouteLink
+      to={href}
+      onClick={() => {
+        onNavigate();
+        onFollow();
+      }}
+    />
+  );
+}
+
+const TEXT_INSET = 82;
 
 // Room at the right for the toggle laid over the row, so a long title ellipses
 // before it reaches the button rather than running under it.

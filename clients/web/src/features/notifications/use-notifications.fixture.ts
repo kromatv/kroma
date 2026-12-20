@@ -4,7 +4,7 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 
-export type ServerFrame = { type: string; unread: number; unseen?: number };
+export type ServerFrame = { type: string; unread?: number; unseen?: number; id?: string };
 export type Listener = (e: ServerFrame) => void;
 
 const freshClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });

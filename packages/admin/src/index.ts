@@ -86,6 +86,7 @@ export { NetworkDestinations } from './shared/network/network-destinations.compo
 export { FlowTable } from './shared/network/network-flow-table.component';
 export type { NetworkTab } from './features/network/network-tabs';
 export { NETWORK_TABS } from './features/network/network-tabs';
+export { NotificationButtons } from './features/notifications/notification-buttons.component';
 export { NotificationCard } from './features/notifications/notification-card.component';
 export { NotificationsScreen } from './features/notifications/notifications.component';
 export { accessLabel, LibraryVisibility } from './shared/access/library-visibility.component';

@@ -19,3 +19,4 @@ export * from './people';
 export * from './playback';
 export * from './progress-queue';
 export * from './subtitles';
+export * from './together';

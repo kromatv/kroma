@@ -123,6 +123,20 @@ describe('the bell badge', () => {
     await expectBadge(() => result.current, 4);
   });
 
+  it('fetches the inbox again when one of its rows changed elsewhere', async () => {
+    listNotifications.mockResolvedValue(view(5, 2));
+    const { result } = render(() => {
+      useNotificationStream();
+      return useUnseenCount();
+    });
+    await expectBadge(() => result.current, 2);
+
+    listNotifications.mockResolvedValue(view(4, 1));
+    await push({ type: 'notification.updated', id: 'n1' });
+
+    await expectBadge(() => result.current, 1);
+  });
+
   it('clears as the panel opens, before the server answers', async () => {
     markNotificationsSeen.mockReturnValue(new Promise(() => {}));
     listNotifications.mockReturnValue(new Promise(() => {}));
