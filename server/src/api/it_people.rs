@@ -5,8 +5,10 @@ use kroma_requests::testing::FakeTmdb;
 use serde_json::json;
 
 use crate::api::test_support::{
-    demo_item_id, demo_library_ids, demo_show_id, get, test_app, test_app_with_tmdb,
+    demo_item_id, demo_library_ids, demo_show_id, get, hold_at, seed_session, test_app,
+    test_app_with_tmdb,
 };
+use crate::model::{MaturityLevel, Permission};
 use serde_json::Value;
 
 #[tokio::test]
@@ -203,4 +205,58 @@ async fn person_details_ask_the_provider_for_the_id_the_credits_hold() {
         .requests()
         .iter()
         .any(|asked| asked.contains("/person/4242")));
+}
+
+#[tokio::test]
+async fn person_details_ask_the_provider_for_the_filmography_beside_the_person() {
+    let t = test_app_with_tmdb();
+    let tmdb = FakeTmdb::start_shared(|path| {
+        if path.ends_with("/person/4343") {
+            (200, json!({"id": 4343, "name": "Ada Lovelace"}))
+        } else {
+            (404, json!({}))
+        }
+    });
+    credit_on(
+        &t,
+        "The Matrix",
+        r#"{"tmdbId":1,"tmdbUrl":"","genres":[],"cast":[{"name":"Ada Lovelace","tmdbId":4343}]}"#,
+    );
+
+    let (status, body): (StatusCode, Value) = get(
+        &t.app,
+        "/api/people/details?name=ada-lovelace",
+        Some(&t.token),
+    )
+    .await;
+    let asked = tmdb.requests();
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["person"]["tmdbId"], json!(4343));
+    assert!(asked
+        .iter()
+        .any(|path| path.contains("/person/4343/combined_credits")));
+}
+
+#[tokio::test]
+async fn a_held_viewer_s_person_details_never_ask_for_a_filmography() {
+    let t = test_app_with_tmdb();
+    let tmdb = FakeTmdb::start_shared(|_| (404, json!({})));
+    credit_on(
+        &t,
+        "The Matrix",
+        r#"{"tmdbId":1,"tmdbUrl":"","genres":[],"cast":[{"name":"Ada Lovelace","tmdbId":4444}]}"#,
+    );
+    let (kid_id, kid) = seed_session(&t.state, "kid@test.dev", "kid", &[Permission::Playback]);
+    hold_at(&t.state.db, &kid_id, MaturityLevel::Ten);
+
+    let (status, _): (StatusCode, Value) =
+        get(&t.app, "/api/people/details?name=ada-lovelace", Some(&kid)).await;
+    let asked = tmdb.requests();
+
+    assert_eq!(status, StatusCode::OK);
+    assert!(asked.iter().any(|path| path.contains("/person/4444")));
+    assert!(!asked
+        .iter()
+        .any(|path| path.contains("/person/4444/combined_credits")));
 }

@@ -5,7 +5,6 @@
 use std::collections::BTreeSet;
 use std::time::Duration;
 
-use anyhow::Result;
 use tokio::task::JoinHandle;
 
 use super::ListedFor;
@@ -14,6 +13,7 @@ use crate::i18n;
 use crate::services::sections;
 use crate::services::settle::{self, Follow};
 use crate::services::viewer::Viewer;
+use crate::services::watched::warn_unread;
 use crate::state::SharedState;
 
 const QUIET: Duration = Duration::from_secs(60);
@@ -49,7 +49,8 @@ fn warm(state: &SharedState) {
         .iter()
         .filter_map(|(user_id, locale)| list_of(state, user_id, i18n::content_locale(locale)))
         .collect();
-    warned(state.listings.read_in(&state.db, &locales, &lists));
+    let read = state.listings.read_in(&state.db, &locales, &lists);
+    warn_unread("the listings", read);
 }
 
 fn list_of(state: &SharedState, user_id: &str, locale: &'static str) -> Option<ListedFor> {
@@ -59,13 +60,7 @@ fn list_of(state: &SharedState, user_id: &str, locale: &'static str) -> Option<L
 }
 
 fn read_ahead(state: &SharedState) {
-    warned(state.listings.read_ahead(&state.db));
-}
-
-fn warned(read: Result<()>) {
-    if let Err(e) = read {
-        tracing::warn!(target: "listings", "the listings could not be read before a visit: {e:#}");
-    }
+    warn_unread("the listings", state.listings.read_ahead(&state.db));
 }
 
 #[cfg(test)]

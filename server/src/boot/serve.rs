@@ -153,8 +153,10 @@ fn after_modules_start(
     spawn_module_auto_update(state, supervisor);
     kroma_engine::services::sections::warm_up(state.clone());
     kroma_engine::services::sections::keep_homes_ahead(state.clone());
-    kroma_engine::services::listings::warm_listings(state.clone());
+    let listed = kroma_engine::services::listings::warm_listings(state.clone());
+    kroma_engine::services::people::warm_credits_after(state.clone(), listed);
     kroma_engine::services::listings::keep_listings_ahead(state.clone());
+    kroma_engine::services::people::keep_credits_ahead(state.clone());
 }
 
 fn spawn_module_auto_update(
