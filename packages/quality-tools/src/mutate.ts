@@ -1,64 +1,53 @@
+import type { ChangedFile, LineRange } from './changes';
 import { cleanPath, type Language, languageOf, sourceFiles, underPaths } from './sources';
 
 export interface MutationRun {
   language: Language;
   files: string[];
-  testCommand: string;
   timeoutFactor: number;
 }
 
-type CoverageFlag = '--use-existing-coverage' | '--no-coverage';
+export type CoverageFlag = '--use-existing-coverage' | '--no-coverage';
 
-const PACKAGE_PATH = /^[\w@.-]+(?:\/[\w@.-]+)*$/;
+const LANGUAGES: readonly Language[] = ['typescript', 'rust'];
 
-const VITEST_TIMEOUT_FACTOR = 30;
-const CARGO_TIMEOUT_FACTOR = 300;
-
-const isManifest = (file: string) => file === 'Cargo.toml' || file.endsWith('/Cargo.toml');
-
-function manifestUnder(target: string, tracked: readonly string[]): string {
-  const [nearest] = underPaths(tracked.filter(isManifest), [target]).sort(
-    (a, b) => a.length - b.length,
-  );
-  if (nearest === undefined) {
-    throw new Error(`no Cargo.toml under ${target}: name the crate's own directory`);
-  }
-  return nearest;
-}
+const TIMEOUT_FACTOR: Record<Language, number> = { typescript: 10, rust: 3 };
 
 /**
- * One mutator run per language found under a package directory, each with the
- * test command and the timeout factor that language needs here. The factors
- * are far above mutator's 10: a busy vitest run otherwise times out, and a
- * Rust mutant that is still compiling would count as killed.
+ * One run per language among `files`. A mutant's timeout is the run's factor
+ * times its file's warm baseline: the tests that reach a TypeScript file, or an
+ * incremental build of a Rust crate with its tests.
  */
-export function mutationRuns(path: string, tracked: readonly string[]): MutationRun[] {
-  const target = cleanPath(path);
-  if (!PACKAGE_PATH.test(target)) {
-    throw new Error(`'${path}' is not a package directory`);
-  }
-  const files = underPaths(sourceFiles(tracked), [target]);
-  const ofLanguage = (language: Language) => files.filter((file) => languageOf(file) === language);
-  const runs: MutationRun[] = [];
-  const scripts = ofLanguage('typescript');
-  if (scripts.length > 0) {
-    const testCommand = `node_modules/.bin/vitest run --bail=1 ${target}`;
-    runs.push({
-      language: 'typescript',
-      files: scripts,
-      testCommand,
-      timeoutFactor: VITEST_TIMEOUT_FACTOR,
-    });
-  }
-  const rust = ofLanguage('rust');
-  if (rust.length > 0) {
-    const testCommand = `cargo test --manifest-path ${manifestUnder(target, tracked)}`;
-    runs.push({ language: 'rust', files: rust, testCommand, timeoutFactor: CARGO_TIMEOUT_FACTOR });
-  }
+export function runsOver(files: readonly string[]): MutationRun[] {
+  return LANGUAGES.map((language) => ({
+    language,
+    files: files.filter((file) => languageOf(file) === language),
+    timeoutFactor: TIMEOUT_FACTOR[language],
+  })).filter((run) => run.files.length > 0);
+}
+
+/** The runs over every measured source file under the given directories or files. */
+export function mutationRuns(paths: readonly string[], tracked: readonly string[]): MutationRun[] {
+  const runs = runsOver(underPaths(sourceFiles(tracked), paths));
   if (runs.length === 0) {
-    throw new Error(`no measured source file under ${target}`);
+    throw new Error(`no measured source file under ${paths.map(cleanPath).join(', ')}`);
   }
   return runs;
+}
+
+const linesOf = (range: LineRange) =>
+  Array.from({ length: range.end - range.start + 1 }, (_, offset) => range.start + offset);
+
+/**
+ * The lines a change adds or rewrites, per modified file. A file the change
+ * adds is left out of the table, so all of it is mutated.
+ */
+export function changedLines(changes: readonly ChangedFile[]): Record<string, number[]> {
+  return Object.fromEntries(
+    changes
+      .filter((change) => !change.added)
+      .map((change) => [change.file, change.lines.flatMap(linesOf)]),
+  );
 }
 
 /** mutator's argument list for one run. `extra` comes last among the options, so a caller's flag wins. */
@@ -67,13 +56,44 @@ export function mutatorArguments(
   coverage: CoverageFlag,
   extra: readonly string[],
 ): string[] {
-  return [
-    coverage,
-    '--timeout-factor',
-    String(run.timeoutFactor),
-    '--test-command',
-    run.testCommand,
-    ...extra,
-    ...run.files,
-  ];
+  return [coverage, '--timeout-factor', String(run.timeoutFactor), ...extra, ...run.files];
+}
+
+const SURVIVORS = 3;
+
+/** Whether a run left mutants alive, from mutator's exit code; any other failure throws. */
+export function survivedBy(code: number, run: Pick<MutationRun, 'language'>): boolean {
+  if (code !== 0 && code !== SURVIVORS) {
+    throw new Error(`mutator exited ${code} on ${run.language}`);
+  }
+  return code === SURVIVORS;
+}
+
+/** The coverage flag for a run: the existing report when it holds one of the run's files. */
+export function coverageFlag(run: MutationRun, measured: (file: string) => boolean): CoverageFlag {
+  return run.files.some(measured) ? '--use-existing-coverage' : '--no-coverage';
+}
+
+/** Runs `each` over `items` one after the other, and tells whether any returned true. */
+export function anyInTurn<T>(
+  items: readonly T[],
+  each: (item: T) => Promise<boolean>,
+): Promise<boolean> {
+  return items.reduce<Promise<boolean>>(async (before, item) => {
+    const earlier = await before;
+    return (await each(item)) || earlier;
+  }, Promise.resolve(false));
+}
+
+/** Fails a `--changed` run that left a mutant alive; a run over whole paths only reports. */
+export function checkSurvivors({
+  changed,
+  survived,
+}: {
+  changed: boolean;
+  survived: boolean;
+}): void {
+  if (changed && survived) {
+    throw new Error('a mutant of a changed line survived: the table above names it');
+  }
 }

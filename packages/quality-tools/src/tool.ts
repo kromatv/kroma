@@ -28,7 +28,9 @@ function requireInstalled(at: Layout): void {
   }
 }
 
-function invoke(at: Layout, tool: ToolName | 'functions', args: readonly string[]) {
+type Module = ToolName | 'functions' | 'fast_mutate';
+
+function invoke(at: Layout, tool: Module, args: readonly string[]) {
   requireInstalled(at);
   const PYTHONPATH = [...TOOLS.map((name) => join(toolDir(at, name), 'src')), at.scripts].join(':');
   return $`${at.python} -P -m ${tool} ${[...args]}`
@@ -39,7 +41,7 @@ function invoke(at: Layout, tool: ToolName | 'functions', args: readonly string[
 
 /**
  * Runs a tool from the repository root and hands back what it printed, whatever
- * its exit code. `functions` is this package's own `python/functions.py`.
+ * its exit code. `functions` and `fast_mutate` are this package's own Python.
  */
 export async function captureTool(
   at: Layout,
@@ -57,7 +59,7 @@ export async function captureTool(
 /** Runs a tool from the repository root with its output on the terminal, and resolves to its exit code. */
 export async function streamTool(
   at: Layout,
-  tool: ToolName,
+  tool: Module,
   args: readonly string[],
 ): Promise<number> {
   return (await invoke(at, tool, args)).exitCode;
