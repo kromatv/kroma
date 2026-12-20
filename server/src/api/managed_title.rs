@@ -9,12 +9,11 @@ use axum::http::request::Parts;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 
-use crate::api::error::lerr;
+use crate::api::error::lerr_for;
 use crate::api::extract::AuthUser;
 use crate::api::permission::require;
 use crate::db::art_beside::SEASON;
 use crate::db::metadata_core::{ITEM, SHOW};
-use crate::i18n;
 use crate::model::{Permission, User};
 use crate::state::SharedState;
 
@@ -29,11 +28,7 @@ pub(super) struct Managed {
 
 /// The answer for a title, or a part of one, that is not there.
 pub(super) fn not_found(user: &User) -> Response {
-    lerr(
-        i18n::user_locale(user),
-        StatusCode::NOT_FOUND,
-        "error.itemNotFound",
-    )
+    lerr_for(user, StatusCode::NOT_FOUND, "error.itemNotFound")
 }
 
 impl Managed {
