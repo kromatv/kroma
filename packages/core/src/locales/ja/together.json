@@ -1,9 +1,22 @@
 {
+  "together.away": "離席中",
+  "together.didJoin": "{name}さんが参加しました",
+  "together.didLeave": "{name}さんが退出しました",
+  "together.didPause": "{name}さんが一時停止しました",
+  "together.didPlay": "{name}さんが再生しました",
+  "together.didSeek": "{name}さんが{time}に移動しました",
   "together.full": "定員に達しました。",
+  "together.invite": "招待",
+  "together.inviteFailed": "招待を送信できませんでした。もう一度お試しください。",
+  "together.leave": "退出",
   "together.nobody": "この作品を視聴できるほかのユーザーはいません。",
   "together.people": "招待する人",
   "together.roomGone": "同時視聴は終了しました。",
   "together.start": "開始",
   "together.startFailed": "同時視聴を開始できませんでした。もう一度お試しください。",
-  "together.watch": "同時視聴"
+  "together.waitingFor": "{name}さんを待っています",
+  "together.waitingForThem": "読み込み中",
+  "together.watch": "同時視聴",
+  "together.watching": "{count}人が視聴中",
+  "together.willCatchUp": "{name}さんはあとから追いつきます"
 }

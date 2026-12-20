@@ -28,7 +28,7 @@ export interface RoomSessionClient {
 
 /** The room as the session last heard it, and the change its frame came with:
  * null when it came from a fetch or from this person's own command. `room`
- * reads `ended` once the server no longer knows it. */
+ * reads `ended` once the server no longer knows it, and once this person left. */
 export interface RoomSessionState {
   room: Room;
   change: RoomChange | null;
@@ -50,8 +50,8 @@ export interface RoomSessionOptions {
  * {@link PlaybackCoordinator} fed with every frame for this room, the room
  * fetched again on every open of the socket, and the person's commands and
  * reports sent for it. It stops when the room ends, which halts the player, and
- * when the server answers that the room is gone, which leaves the player
- * playing on its own. `subscribe` and `snapshot` are the shape
+ * when the server answers that the room is gone or the person leaves, which
+ * leaves the player playing on its own. `subscribe` and `snapshot` are the shape
  * `useSyncExternalStore` takes. */
 export class RoomSession {
   private readonly client: RoomSessionClient;
@@ -135,7 +135,7 @@ export class RoomSession {
   }
 
   async leave(): Promise<void> {
-    this.stop();
+    this.end();
     await this.client.together.leave(this.state.room.id).catch(() => undefined);
   }
 
@@ -207,10 +207,14 @@ export class RoomSession {
 
   private failed(error: unknown): void {
     if (this.running && error instanceof KromaApiError && error.status === GONE) {
-      this.stop();
-      this.state = { room: { ...this.state.room, phase: 'ended' }, change: null };
-      this.tell();
+      this.end();
     }
+  }
+
+  private end(): void {
+    this.stop();
+    this.state = { room: { ...this.state.room, phase: 'ended' }, change: null };
+    this.tell();
   }
 
   private tell(): void {

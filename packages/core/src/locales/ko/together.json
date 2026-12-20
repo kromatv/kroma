@@ -1,9 +1,22 @@
 {
+  "together.away": "자리 비움",
+  "together.didJoin": "{name} 님이 참여했습니다",
+  "together.didLeave": "{name} 님이 나갔습니다",
+  "together.didPause": "{name} 님이 일시정지했습니다",
+  "together.didPlay": "{name} 님이 다시 재생했습니다",
+  "together.didSeek": "{name} 님이 {time}(으)로 이동했습니다",
   "together.full": "인원이 가득 찼습니다.",
+  "together.invite": "초대",
+  "together.inviteFailed": "초대를 보내지 못했습니다. 다시 시도하세요.",
+  "together.leave": "나가기",
   "together.nobody": "이 작품을 볼 수 있는 다른 사람이 없습니다.",
   "together.people": "초대할 사람",
   "together.roomGone": "함께 보기가 종료되었습니다.",
   "together.start": "시작",
   "together.startFailed": "함께 보기를 시작하지 못했습니다. 다시 시도하세요.",
-  "together.watch": "함께 보기"
+  "together.waitingFor": "{name} 님을 기다리는 중",
+  "together.waitingForThem": "불러오는 중",
+  "together.watch": "함께 보기",
+  "together.watching": "{count}명 시청 중",
+  "together.willCatchUp": "{name} 님이 곧 따라옵니다"
 }

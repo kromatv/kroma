@@ -14,6 +14,8 @@ import { Box, Button, backdropBlur, classes, Icon, styles, Text, useStyles } fro
 import { useCallback, useMemo, useState } from 'react';
 import { airPlayElsewhere } from '#web/features/playback/airplay-elsewhere';
 import { castOffer } from '#web/features/playback/cast/cast-offer';
+import { RoomBanner } from '#web/features/playback/room/room-banner.component';
+import { RoomPeople } from '#web/features/playback/room/room-people.component';
 import { useAirPlay } from '#web/features/playback/use-airplay.hook';
 import { usePlaybackSession } from '#web/features/playback/use-playback-session.hook';
 import { useResumeProgress } from '#web/features/playback/use-resume-progress.hook';
@@ -22,6 +24,7 @@ import { heldStartIn, useRoomSession } from '#web/features/playback/use-room-ses
 import { useWebController } from '#web/features/playback/use-web-controller.hook';
 import type { MovieView } from '#web/shared/lib/connection/api';
 import { useStoryboard } from '#web/shared/lib/playback/use-storyboard.hook';
+import { useAuth } from '#web/shared/lib/providers/auth';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { useCastFromPlayer } from '#web/shared/ui/cast/cast-from-player.hook';
 
@@ -60,6 +63,7 @@ export function Player({
   const wc = useWebController(item, held);
   const { videoRef, pb, subtitleGen } = wc;
   const session = useRoomSession({ room, pb, pip: wc.controller.pipActive });
+  const viewer = useAuth().user?.id ?? null;
   const controller = useRoomController(wc.controller, session, pb.getPosition);
   const [appearance, setAppearance] = useSubtitleAppearance();
   const storyboard = useStoryboard(item.id);
@@ -150,6 +154,11 @@ export function Player({
       <UnifiedPlayer.Title>{item.title}</UnifiedPlayer.Title>
       <UnifiedPlayer.Subtitle>{playerSubtitle(t, item)}</UnifiedPlayer.Subtitle>
       {warn ? <UnifiedPlayer.Warning>{warn}</UnifiedPlayer.Warning> : null}
+      {session ? (
+        <UnifiedPlayer.Actions>
+          <RoomPeople session={session} title={item.title} />
+        </UnifiedPlayer.Actions>
+      ) : null}
       <UnifiedPlayer.Transport chapters={chapters} tileAt={tileAt} />
       <UnifiedPlayer.Subtitles
         appearance={appearance}
@@ -172,6 +181,7 @@ export function Player({
       {resumeAt != null && !room ? <UnifiedPlayer.Resume at={resumeAt} art={art} /> : null}
       <UnifiedPlayer.Media>{surface}</UnifiedPlayer.Media>
       {airPlayElsewhere(airplay, art)}
+      {session ? <RoomBanner session={session} viewer={viewer} /> : null}
       {terminated ? (
         <UnifiedPlayer.Panel>
           <Box fill z={80} center gap={20} px={32} bg="black/85" style={s.frost}>

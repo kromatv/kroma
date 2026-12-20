@@ -1,34 +1,19 @@
 // @vitest-environment jsdom
 import type { PlayerController } from '@kromatv/ui';
-import { RoomSession } from '@kromatv/core';
+import type { RoomSession } from '@kromatv/core';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  heldRoom,
-  roomServer,
-  roomSocket,
-  stillController,
-} from '#web/features/playback/room.fixture';
+import { startedSession, stillController } from '#web/features/playback/room.fixture';
 import { useRoomController } from '#web/features/playback/use-room-controller.hook';
-import { WebRoomPlayer } from '#web/features/playback/web-room-player';
 
 const running: RoomSession[] = [];
 
 function inRoom(over: Partial<PlayerController> = {}, positionSec = () => 40) {
-  const held = heldRoom();
-  const api = roomServer(held);
-  const wire = roomSocket();
-  const session = new RoomSession({
-    client: api,
-    room: held,
-    player: new WebRoomPlayer(),
-    listen: wire.listen,
-  });
-  session.start();
-  running.push(session);
+  const started = startedSession();
+  running.push(started.session);
   const controller = stillController(over);
-  const hook = renderHook(() => useRoomController(controller, session, positionSec));
-  return { controller, hook, held, ...api, ...wire };
+  const hook = renderHook(() => useRoomController(controller, started.session, positionSec));
+  return { controller, hook, ...started };
 }
 
 const controls = (hook: { result: { current: PlayerController } }) => hook.result.current;
@@ -193,6 +178,16 @@ describe('useRoomController', () => {
 
     act(() => {
       send({ type: 'together.room', room: { ...held, phase: 'ended', seq: 5 } });
+    });
+
+    expect(controls(hook)).toBe(controller);
+  });
+
+  it('hands the controls back once the person left the room', async () => {
+    const { hook, controller, session } = inRoom();
+
+    await act(async () => {
+      await session.leave();
     });
 
     expect(controls(hook)).toBe(controller);

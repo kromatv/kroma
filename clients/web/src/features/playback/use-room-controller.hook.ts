@@ -1,10 +1,7 @@
-import type { RoomSession, RoomSessionState } from '@kromatv/core';
+import type { RoomSession } from '@kromatv/core';
 import type { PlayerController } from '@kromatv/ui';
-import { useRef, useSyncExternalStore } from 'react';
-
-const unchanging = () => () => undefined;
-
-const alone = (): RoomSessionState | null => null;
+import { useRef } from 'react';
+import { useLiveRoom } from '#web/features/playback/use-live-room.hook';
 
 function withinTitle(sec: number, durSec: number): number {
   return Math.max(0, durSec > 0 ? Math.min(durSec - 1, sec) : sec) * 1000;
@@ -33,24 +30,19 @@ function roomControls(
   };
 }
 
-function useRoomOver(session: RoomSession | null): boolean {
-  const subscribe = session ? session.subscribe : unchanging;
-  const snapshot = session ? session.snapshot : alone;
-  return useSyncExternalStore(subscribe, snapshot, snapshot)?.room.phase === 'ended';
-}
-
 /** `controller` with the person's play, pause, seek, skip and the drop of a
  * drag asked of the room, so everyone sees the same thing; a drag still
  * previews on this screen alone, and the speed stays normal with its row
- * hidden. `controller` itself without a session, and once the room is over. */
+ * hidden. `controller` itself without a session, once the room is over, and
+ * once the person left it. */
 export function useRoomController(
   controller: PlayerController,
   session: RoomSession | null,
   positionSec: () => number,
 ): PlayerController {
   const dragged = useRef<number | null>(null);
-  const over = useRoomOver(session);
-  if (!session || over) {
+  const live = useLiveRoom(session);
+  if (!session || !live) {
     return controller;
   }
   const controls = roomControls(controller, session, positionSec);

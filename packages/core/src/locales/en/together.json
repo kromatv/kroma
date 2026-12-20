@@ -1,9 +1,23 @@
 {
+  "together.away": "Away",
+  "together.didJoin": "{name} joined",
+  "together.didLeave": "{name} left",
+  "together.didPause": "{name} paused",
+  "together.didPlay": "{name} resumed",
+  "together.didSeek": "{name} jumped to {time}",
   "together.full": "The session is full.",
+  "together.invite": "Invite",
+  "together.inviteFailed": "Couldn't send the invites. Try again.",
+  "together.leave": "Leave",
   "together.nobody": "Nobody else can watch this title.",
   "together.people": "People to invite",
   "together.roomGone": "Watching together has ended.",
   "together.start": "Start",
   "together.startFailed": "Couldn't start watching together. Try again.",
-  "together.watch": "Watch together"
+  "together.waitingFor": "Waiting for {name}",
+  "together.waitingForThem": "Loading",
+  "together.watch": "Watch together",
+  "together.watching": "{count} people watching",
+  "together.watching_one": "{count} person watching",
+  "together.willCatchUp": "{name} will catch up"
 }

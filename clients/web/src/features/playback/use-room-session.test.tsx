@@ -287,6 +287,24 @@ describe('useRoomSession, played or paused without the controls', () => {
     expect(commands).toEqual([]);
   });
 
+  it('asks nothing of the room once the person left it', async () => {
+    const shown = video({ paused: true });
+    const { hook, commands } = open(heldRoom(), {
+      pb: engine({ videoRef: { current: shown.el } }),
+      pip: false,
+    });
+    await act(async () => {
+      await hook.result.current?.leave();
+    });
+    shown.now.paused = false;
+
+    act(() => {
+      shown.el.dispatchEvent(new Event('play'));
+    });
+
+    expect(commands).toEqual([]);
+  });
+
   it('listens to nothing without a room', () => {
     const shown = video({ paused: true });
     const { commands } = open(null, {

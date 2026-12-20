@@ -1,9 +1,23 @@
 {
+  "together.away": "Ausente",
+  "together.didJoin": "{name} entrou",
+  "together.didLeave": "{name} saiu",
+  "together.didPause": "{name} pausou",
+  "together.didPlay": "{name} retomou",
+  "together.didSeek": "{name} pulou para {time}",
   "together.full": "A sessão está cheia.",
+  "together.invite": "Convidar",
+  "together.inviteFailed": "Não foi possível enviar os convites. Tente novamente.",
+  "together.leave": "Sair",
   "together.nobody": "Ninguém mais pode assistir a este título.",
   "together.people": "Pessoas para convidar",
   "together.roomGone": "A sessão para assistir juntos terminou.",
   "together.start": "Começar",
   "together.startFailed": "Não foi possível começar a sessão. Tente novamente.",
-  "together.watch": "Assistir junto"
+  "together.waitingFor": "Aguardando {name}",
+  "together.waitingForThem": "Carregando",
+  "together.watch": "Assistir junto",
+  "together.watching": "{count} pessoas assistindo",
+  "together.watching_one": "{count} pessoa assistindo",
+  "together.willCatchUp": "{name} vai alcançar vocês"
 }

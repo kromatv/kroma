@@ -1,9 +1,22 @@
 {
+  "together.away": "暂时离开",
+  "together.didJoin": "{name} 已加入",
+  "together.didLeave": "{name} 已离开",
+  "together.didPause": "{name} 已暂停",
+  "together.didPlay": "{name} 已继续播放",
+  "together.didSeek": "{name} 跳到了 {time}",
   "together.full": "人数已满。",
+  "together.invite": "邀请",
+  "together.inviteFailed": "无法发送邀请。请重试。",
+  "together.leave": "退出",
   "together.nobody": "没有其他人可以观看此作品。",
   "together.people": "要邀请的人",
   "together.roomGone": "一起看已结束。",
   "together.start": "开始",
   "together.startFailed": "无法开始一起看。请重试。",
-  "together.watch": "一起看"
+  "together.waitingFor": "正在等待 {name}",
+  "together.waitingForThem": "正在加载",
+  "together.watch": "一起看",
+  "together.watching": "{count} 人正在观看",
+  "together.willCatchUp": "{name} 稍后会跟上"
 }

@@ -1,7 +1,8 @@
 import type { PlayerController } from '@kromatv/ui';
 import { type MemberReport, Room, type RoomCommand } from '@kromatv/client/together';
-import type { RoomFrameListener } from '@kromatv/core';
+import { type RoomFrameListener, RoomSession } from '@kromatv/core';
 import { vi } from 'vitest';
+import { WebRoomPlayer } from '#web/features/playback/web-room-player';
 
 /** A room paused 30 seconds in, with Ana watching, as the server sends it. */
 export function heldRoom(over: Partial<Room> = {}): Room {
@@ -50,6 +51,21 @@ export function roomSocket() {
   };
   const send = (frame: unknown) => heard.listener?.onEvent(frame);
   return { heard, listen, send };
+}
+
+/** A {@link RoomSession} on `held`, started over {@link roomServer} and
+ * {@link roomSocket}, and its server and socket. The test stops it. */
+export function startedSession(held: Room = heldRoom()) {
+  const api = roomServer(held);
+  const wire = roomSocket();
+  const session = new RoomSession({
+    client: api,
+    room: held,
+    player: new WebRoomPlayer(),
+    listen: wire.listen,
+  });
+  session.start();
+  return { session, held, ...api, ...wire };
 }
 
 function stillState() {
