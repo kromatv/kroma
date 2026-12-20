@@ -29,6 +29,10 @@ const PREVIEW_W = 176;
 
 const sDefinition = styles({ frost: backdropBlur(4), inheritCorner: { borderRadius: 'inherit' } });
 
+function soloResume(at: number | null, room: Room | null): number | null {
+  return room ? null : at;
+}
+
 /** Adapts the web engine to the shared unified `<Player>`; layers on web-only
  *  concerns (admin-stop overlay, session heartbeat). */
 export function Player({
@@ -39,7 +43,7 @@ export function Player({
   onPlayItem,
   onGoHome,
   onClose,
-  room = null,
+  room,
 }: Readonly<{
   item: MovieView;
   next?: MediaItem | null;
@@ -48,7 +52,7 @@ export function Player({
   onPlayItem?: (id: string) => void;
   onGoHome?: () => void;
   onClose: () => void;
-  room?: Room | null;
+  room: Room | null;
 }>) {
   const webRuntime = useWebRuntime();
 
@@ -80,7 +84,7 @@ export function Player({
     webRuntime.client.media.artwork.posterFor(item);
 
   const position = useMemo(() => ({ getPosition: pb.getPosition }), [pb.getPosition]);
-  const resumeAt = useResumeProgress(videoRef, item, position);
+  const resumeAt = soloResume(useResumeProgress(videoRef, item, position), room);
   const [terminated, setTerminated] = useState<string | null>(null);
 
   usePlaybackSession({
@@ -169,7 +173,7 @@ export function Player({
           onSkip={() => controller.seekTo(intro.endMs / 1000)}
         />
       ) : null}
-      {resumeAt != null && !room ? <UnifiedPlayer.Resume at={resumeAt} art={art} /> : null}
+      {resumeAt != null ? <UnifiedPlayer.Resume at={resumeAt} art={art} /> : null}
       <UnifiedPlayer.Media>{surface}</UnifiedPlayer.Media>
       {airPlayElsewhere(airplay, art)}
       {terminated ? (

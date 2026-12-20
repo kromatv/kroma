@@ -37,6 +37,41 @@ export type VideoTransport = Pick<
   | 'onBarMove'
 >;
 
+type SeekPlace = Pick<
+  VideoTransportOptions,
+  'decisionKind' | 'baseSec' | 'anchor' | 'knownDurationMs' | 'setAnchor'
+>;
+
+function playVideo(v: HTMLVideoElement | null): void {
+  const p = v?.play();
+  if (typeof p?.then === 'function') {
+    p.catch(() => undefined);
+  }
+}
+
+function pauseVideo(v: HTMLVideoElement | null): void {
+  v?.pause();
+}
+
+// A target inside the anchored stream's produced range is a native seek;
+// otherwise it re-anchors, remounting the <video> with a fresh remux.
+function seekVideo(v: HTMLVideoElement, absSec: number, place: SeekPlace): SeekRoute {
+  const { decisionKind, baseSec, anchor, knownDurationMs, setAnchor } = place;
+  const total = knownDurationMs ? knownDurationMs / 1000 : 0;
+  const target = Math.max(0, total ? Math.min(total - 1, absSec) : absSec);
+  if (decisionKind === 'direct') {
+    v.currentTime = target;
+    return 'inPlace';
+  }
+  const rel = target - baseSec;
+  if (isPlayableAt(v.buffered, rel)) {
+    v.currentTime = Math.max(0, rel);
+    return 'inPlace';
+  }
+  setAnchor(target);
+  return target === anchor ? 'inPlace' : 'reanchor';
+}
+
 /** Every action the player chrome can take on the element, plus the scrub-bar
  * state that only those actions read. Positions crossing this boundary are
  * absolute; the anchored HLS clock is converted against `baseSec`. */
@@ -62,16 +97,8 @@ export function useVideoTransport(opts: VideoTransportOptions): VideoTransport {
     setPreviewSec(value);
   }, []);
 
-  const play = useCallback(() => {
-    const p = videoRef.current?.play();
-    if (typeof p?.then === 'function') {
-      p.catch(() => undefined);
-    }
-  }, [videoRef]);
-
-  const pause = useCallback(() => {
-    videoRef.current?.pause();
-  }, [videoRef]);
+  const play = useCallback(() => playVideo(videoRef.current), [videoRef]);
+  const pause = useCallback(() => pauseVideo(videoRef.current), [videoRef]);
 
   const togglePlay = useCallback(() => {
     const v = videoRef.current;
@@ -85,28 +112,13 @@ export function useVideoTransport(opts: VideoTransportOptions): VideoTransport {
     }
   }, [videoRef, play, pause]);
 
-  // A target inside the anchored stream's produced range is a native seek;
-  // otherwise it re-anchors, remounting the <video> with a fresh remux.
   const seekTo = useCallback(
     (absSec: number): SeekRoute => {
       const v = videoRef.current;
       if (!v) {
         return 'none';
       }
-      const total = knownDurationMs ? knownDurationMs / 1000 : 0;
-      const target = Math.max(0, total ? Math.min(total - 1, absSec) : absSec);
-
-      if (decisionKind === 'direct') {
-        v.currentTime = target;
-        return 'inPlace';
-      }
-      const rel = target - baseSec;
-      if (isPlayableAt(v.buffered, rel)) {
-        v.currentTime = Math.max(0, rel);
-        return 'inPlace';
-      }
-      setAnchor(target);
-      return target === anchor ? 'inPlace' : 'reanchor';
+      return seekVideo(v, absSec, { decisionKind, baseSec, anchor, knownDurationMs, setAnchor });
     },
     [decisionKind, baseSec, anchor, knownDurationMs, videoRef, setAnchor],
   );
