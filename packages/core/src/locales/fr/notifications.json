@@ -1,10 +1,4 @@
 {
-  "notifications.action.approve": "Approuver",
-  "notifications.action.deny": "Refuser",
-  "notifications.action.review": "Examiner",
-  "notifications.action.setPin": "Définir un code PIN",
-  "notifications.action.view": "Voir",
-  "notifications.action.watch": "Regarder",
   "notifications.actions": "Actions de la notification",
   "notifications.archive": "Archiver",
   "notifications.archiveRead": "Archiver les notifications lues",

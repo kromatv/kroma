@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 
 use kroma_domain::{
-    ActionSpec, NotificationCategory, NotificationEvent, NotificationSpec, NotificationSubject,
-    ParamValue, PushCategory,
+    ActionSpec, Interruption, NotificationCategory, NotificationEvent, NotificationSpec,
+    NotificationSubject, ParamValue, PushCategory,
 };
 
 use crate::Row;
@@ -13,7 +13,7 @@ use crate::Row;
 pub(super) const NOTIFICATION_COLS: &str = "id, category, event, title_key, body_key, params, \
     link, image_url, actions, push_category, read_at, created_at, subject_kind, subject_id, \
     actor_id, data, dedupe_key, group_key, count, COALESCE(updated_at, created_at), \
-    resolved_at, resolved_by, module_type";
+    resolved_at, resolved_by, module_type, expires_at, interruption";
 
 /// The ceiling on an event's `data`, enforced where the row is written so a
 /// module's object is bounded like any other cross-process body.
@@ -42,6 +42,8 @@ pub struct StoredNotification {
     pub image_url: Option<String>,
     pub actions: Vec<ActionSpec>,
     pub push_category: Option<PushCategory>,
+    pub expires_at: Option<i64>,
+    pub interruption: Interruption,
     pub read: bool,
     pub created_at: i64,
 }
@@ -72,9 +74,17 @@ impl StoredNotification {
             image_url: spec.image_url.clone(),
             actions: spec.actions.clone(),
             push_category: spec.push_category,
+            expires_at: spec.expires_at,
+            interruption: spec.interruption,
             read: false,
             created_at,
         }
+    }
+
+    /// Whether the row no longer asks anything at `now`: someone settled it, or
+    /// it expired.
+    pub fn settled_at(&self, now: i64) -> bool {
+        self.resolved_at.is_some() || self.expires_at.is_some_and(|at| at <= now)
     }
 }
 
@@ -85,9 +95,8 @@ pub(super) fn row_to_notification(r: &Row) -> rusqlite::Result<StoredNotificatio
     let actions: String = r.get(8)?;
     let push_category: Option<String> = r.get(9)?;
     let read_at: Option<i64> = r.get(10)?;
-    let subject_kind: Option<String> = r.get(12)?;
-    let subject_id: Option<String> = r.get(13)?;
     let data: Option<String> = r.get(15)?;
+    let (expires_at, interruption) = lifetime_of(r)?;
     Ok(StoredNotification {
         id: r.get(0)?,
         // Unknown category (written by a newer build): fall back rather than drop the row.
@@ -97,9 +106,7 @@ pub(super) fn row_to_notification(r: &Row) -> rusqlite::Result<StoredNotificatio
         title_key: r.get(3)?,
         body_key: r.get(4)?,
         params: serde_json::from_str(&params).unwrap_or_default(),
-        subject: subject_kind
-            .zip(subject_id)
-            .map(|(kind, id)| NotificationSubject { kind, id }),
+        subject: subject_of(r)?,
         actor_id: r.get(14)?,
         data: data.as_deref().and_then(|raw| serde_json::from_str(raw).ok()),
         dedupe_key: r.get(16)?,
@@ -113,9 +120,23 @@ pub(super) fn row_to_notification(r: &Row) -> rusqlite::Result<StoredNotificatio
         image_url: r.get(7)?,
         actions: serde_json::from_str(&actions).unwrap_or_default(),
         push_category: push_category.as_deref().and_then(PushCategory::parse),
+        expires_at,
+        interruption,
         read: read_at.is_some(),
         created_at: r.get(11)?,
     })
+}
+
+fn subject_of(r: &Row) -> rusqlite::Result<Option<NotificationSubject>> {
+    let kind: Option<String> = r.get(12)?;
+    let id: Option<String> = r.get(13)?;
+    Ok(kind.zip(id).map(|(kind, id)| NotificationSubject { kind, id }))
+}
+
+fn lifetime_of(r: &Row) -> rusqlite::Result<(Option<i64>, Interruption)> {
+    let level: Option<String> = r.get(24)?;
+    let level = level.as_deref().and_then(Interruption::parse);
+    Ok((r.get(23)?, level.unwrap_or_default()))
 }
 
 pub(super) fn data_column(n: &StoredNotification) -> Option<String> {

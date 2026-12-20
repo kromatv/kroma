@@ -9,8 +9,8 @@ use axum::http::StatusCode;
 use axum::response::Response;
 
 use kroma_module_wire::{
-    Audience, EpisodeInfo, LanFailure, MatchCandidate, NotificationEvent, NotificationSpec,
-    NotificationSubject, Permission, PinnedAnswer, PinnedRequest, User,
+    Audience, EpisodeInfo, LanFailure, MatchCandidate, NotificationEvent, NotificationSettle,
+    NotificationSpec, NotificationSubject, Permission, PinnedAnswer, PinnedRequest, User,
 };
 
 use super::{Contribution, Event, LibraryFolders};
@@ -58,14 +58,18 @@ pub trait HostCtx: Send + Sync + 'static {
     // each recipient's per-category preferences.
     fn notify(&self, audience: &Audience, spec: &NotificationSpec) -> usize;
     // Say that a subject no longer needs anyone: every row about it raised by
-    // `event` loses its actions and names who settled it, for every recipient.
-    // Returns how many rows moved.
+    // `event` loses its actions and names who settled it, for every holder or
+    // for the one `settle.user` names. Returns how many rows moved.
+    fn settle_notifications(&self, settle: &NotificationSettle) -> usize;
+    // `settle_notifications` for every holder.
     fn resolve_notifications(
         &self,
         subject: &NotificationSubject,
         event: NotificationEvent,
         by: Option<&str>,
-    ) -> usize;
+    ) -> usize {
+        self.settle_notifications(&NotificationSettle::every(subject.clone(), event, by))
+    }
     // Trigger a background job by its key (e.g. `"acquisition.import"`). No-op if
     // the key is unknown or already running.
     fn trigger_job(&self, key: &'static str, reason: &'static str);
@@ -183,13 +187,8 @@ impl<T: HostCtx + ?Sized> HostCtx for std::sync::Arc<T> {
     fn notify(&self, audience: &Audience, spec: &NotificationSpec) -> usize {
         (**self).notify(audience, spec)
     }
-    fn resolve_notifications(
-        &self,
-        subject: &NotificationSubject,
-        event: NotificationEvent,
-        by: Option<&str>,
-    ) -> usize {
-        (**self).resolve_notifications(subject, event, by)
+    fn settle_notifications(&self, settle: &NotificationSettle) -> usize {
+        (**self).settle_notifications(settle)
     }
     fn trigger_job(&self, key: &'static str, reason: &'static str) {
         (**self).trigger_job(key, reason)
@@ -282,6 +281,14 @@ mod tests {
             [(Some("ana".to_string()), "notification.created".to_string())]
         );
         assert_eq!(
+            host.settlements(),
+            [NotificationSettle::every(
+                NotificationSubject::request("req-7"),
+                NotificationEvent::RequestSubmitted,
+                Some("ana"),
+            )]
+        );
+        assert_eq!(
             host.notifications()
                 .iter()
                 .map(|(_, s)| s.event.as_str())
@@ -348,13 +355,8 @@ mod tests {
             self.note("notify");
             7
         }
-        fn resolve_notifications(
-            &self,
-            _subject: &NotificationSubject,
-            _event: NotificationEvent,
-            _by: Option<&str>,
-        ) -> usize {
-            self.note("resolve_notifications");
+        fn settle_notifications(&self, _settle: &NotificationSettle) -> usize {
+            self.note("settle_notifications");
             7
         }
         fn trigger_job(&self, key: &'static str, _reason: &'static str) {

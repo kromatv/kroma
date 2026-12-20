@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import { UserId } from '../accounts';
+import { ItemId } from '../media';
+import { checkEndpoint, type Endpoint } from '../../endpoints.fixture';
+import { recordingClient } from '../../kroma-client.fixture';
+import { RoomId } from './ids';
+
+const room = RoomId.parse('r-1');
+const ana = UserId.parse('u-ana');
+const film = ItemId.parse('film-1');
+
+const ROOM = {
+  id: 'r-1',
+  itemId: 'film-1',
+  phase: 'playing',
+  anchor: { positionMs: 1000, atServerMs: 1_766_229_000_000 },
+  seq: 4,
+  members: [{ userId: 'u-ana', name: 'Ana', state: 'watching' }],
+};
+
+describe('the together endpoints', () => {
+  it.each<Endpoint>([
+    {
+      name: 'people',
+      call: (c) => c.together.people(film),
+      method: 'GET',
+      path: '/together/people?itemId=film-1',
+    },
+    { name: 'rooms', call: (c) => c.together.rooms(), method: 'GET', path: '/together/rooms' },
+    {
+      name: 'room',
+      call: (c) => c.together.room(room),
+      method: 'GET',
+      path: '/together/rooms/r-1',
+    },
+    {
+      name: 'start',
+      call: (c) => c.together.start({ itemId: film, invite: [ana], positionMs: 5000 }),
+      method: 'POST',
+      path: '/together/rooms',
+      body: { itemId: 'film-1', invite: ['u-ana'], positionMs: 5000 },
+    },
+    {
+      name: 'join',
+      call: (c) => c.together.join(room),
+      method: 'POST',
+      path: '/together/rooms/r-1/join',
+    },
+    {
+      name: 'leave',
+      call: (c) => c.together.leave(room),
+      method: 'POST',
+      path: '/together/rooms/r-1/leave',
+    },
+    {
+      name: 'invite',
+      call: (c) => c.together.invite(room, [ana]),
+      method: 'POST',
+      path: '/together/rooms/r-1/invite',
+      body: { userIds: ['u-ana'] },
+    },
+    {
+      name: 'decline',
+      call: (c) => c.together.decline(room),
+      method: 'POST',
+      path: '/together/rooms/r-1/decline',
+    },
+    {
+      name: 'command',
+      call: (c) => c.together.command(room, { type: 'pause', seq: 4, positionMs: 61_250 }),
+      method: 'POST',
+      path: '/together/rooms/r-1/commands',
+      body: { type: 'pause', seq: 4, positionMs: 61_250 },
+    },
+    {
+      name: 'report',
+      call: (c) => c.together.report(room, { state: 'stalled', seq: 4 }),
+      method: 'POST',
+      path: '/together/rooms/r-1/report',
+      body: { state: 'stalled', seq: 4 },
+    },
+    {
+      name: 'react',
+      call: (c) => c.together.react(room, 'heart'),
+      method: 'POST',
+      path: '/together/rooms/r-1/reactions',
+      body: { reaction: 'heart' },
+    },
+    {
+      name: 'message',
+      call: (c) => c.together.message(room, 'On revient au début ?'),
+      method: 'POST',
+      path: '/together/rooms/r-1/messages',
+      body: { text: 'On revient au début ?' },
+    },
+  ])('$name', checkEndpoint);
+});
+
+describe('sending a command', () => {
+  it('resolves with the room the server holds after it', async () => {
+    const { client } = recordingClient(() => ({ json: { ...ROOM, phase: 'paused', seq: 5 } }));
+
+    const after = await client.together.command(room, { type: 'pause', seq: 4, positionMs: 1000 });
+
+    expect(after).toMatchObject({ phase: 'paused', seq: 5 });
+  });
+});

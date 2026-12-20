@@ -198,6 +198,8 @@ mod it_network;
 #[cfg(test)]
 mod it_not_interested;
 #[cfg(test)]
+mod it_notification_buttons;
+#[cfg(test)]
 mod it_notification_images;
 #[cfg(test)]
 mod it_notification_inbox;

@@ -68,6 +68,7 @@ export const ServerEvent = z.discriminatedUnion('type', [
     unseen: z.number().optional(),
   }),
   frame('notification.read', { unread: z.number(), unseen: z.number().optional() }),
+  frame('notification.updated', { id: NotificationId }),
 ]);
 export type ServerEvent = z.infer<typeof ServerEvent>;
 

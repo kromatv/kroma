@@ -119,13 +119,8 @@ impl HostCtx for AppState {
         crate::services::notify::emit(self, audience, &spec)
     }
 
-    fn resolve_notifications(
-        &self,
-        subject: &kroma_module_host::NotificationSubject,
-        event: kroma_module_host::NotificationEvent,
-        by: Option<&str>,
-    ) -> usize {
-        crate::services::notify::resolve(self, subject, event, by)
+    fn settle_notifications(&self, settle: &kroma_module_host::NotificationSettle) -> usize {
+        crate::services::notify::settle(self, settle)
     }
 
     fn trigger_job(&self, key: &'static str, reason: &'static str) {

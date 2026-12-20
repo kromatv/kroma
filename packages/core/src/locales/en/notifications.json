@@ -1,10 +1,4 @@
 {
-  "notifications.action.approve": "Approve",
-  "notifications.action.deny": "Deny",
-  "notifications.action.review": "Review",
-  "notifications.action.setPin": "Set a PIN",
-  "notifications.action.view": "View",
-  "notifications.action.watch": "Watch",
   "notifications.actions": "Notification actions",
   "notifications.archive": "Archive",
   "notifications.archiveRead": "Archive read notifications",

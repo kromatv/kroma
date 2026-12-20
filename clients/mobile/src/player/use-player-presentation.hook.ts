@@ -3,13 +3,14 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { BackHandler, useWindowDimensions } from 'react-native';
 import {
   allowPlayerRotation,
+  isLargeScreenDevice,
   lockPlayerOrientation,
   lockUpright,
   playerOrientation,
   useTurnsFreely,
 } from '#mobile/lib/orientation';
 import { useWindowFold } from '../../modules/window-fold';
-import { wantsFullscreen } from './fullscreen-choice';
+import { liesOnItsSide, wantsFullscreen } from './fullscreen-choice';
 import type { PhysicalOrientation } from './physical-orientation';
 import { usePhysicalOrientation } from './use-physical-orientation.hook';
 
@@ -20,14 +21,12 @@ export function usePlayerPresentation() {
   const physical = usePhysicalOrientation(!tablet);
   const landscape = width > height;
   const [requested, setRequested] = useState<boolean | null>(null);
-  const physicalLandscape =
-    physical.orientation === null ? landscape : physical.orientation === 'landscape';
   const fold = useWindowFold();
   const fullscreen = wantsFullscreen({
     folded: fold !== null,
     requested,
-    tablet,
-    landscape: physicalLandscape,
+    largeScreen: isLargeScreenDevice(),
+    landscape: liesOnItsSide({ turnsFreely: tablet, posture: physical.orientation, landscape }),
   });
   const manualRevision = useRef(0);
   const previousPhysical = useRef<PhysicalOrientation | null>(null);
@@ -38,7 +37,7 @@ export function usePlayerPresentation() {
   const collapse = useCallback(() => choose(false), [choose]);
   const toggle = useCallback(() => choose(!fullscreen), [choose, fullscreen]);
   const automaticInterface = physical.available === false && requested === null;
-  const orientation = automaticInterface ? 'default' : playerOrientation(fullscreen);
+  const orientation = playerOrientation({ fullscreen, automatic: automaticInterface });
 
   useLayoutEffect(() => {
     navigation.setOptions({ orientation, autoHideHomeIndicator: fullscreen });

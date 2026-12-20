@@ -28,7 +28,9 @@ export interface StagePanes {
  *  puts the picture on the upright half and the controls on the half lying
  *  flat; one that runs down it, the phone held like a book, puts the picture on
  *  the leading page and the controls on the trailing one. A fold outranks
- *  fullscreen. */
+ *  fullscreen. Inline, the stage keeps inside the safe area on every side, so
+ *  the column of system bars beside a closed iPhone Duo's screen never covers
+ *  the picture. */
 export function stagePanes({
   fullscreen,
   fold,
@@ -48,13 +50,22 @@ export function stagePanes({
   if (fullscreen) {
     return { inline: false, stage: {}, video: { flex: 1 }, pane: null };
   }
+  return inlinePanes(window, insets);
+}
+
+function inlinePanes(window: Size, insets: Edges): StagePanes {
   const height = Math.min(
-    (window.width * 9) / 16,
+    ((window.width - insets.left - insets.right) * 9) / 16,
     (window.height - insets.top - insets.bottom) * 0.55,
   );
   return {
     inline: true,
-    stage: { paddingTop: insets.top, paddingBottom: insets.bottom },
+    stage: {
+      paddingTop: insets.top,
+      paddingBottom: insets.bottom,
+      paddingLeft: insets.left,
+      paddingRight: insets.right,
+    },
     video: { height },
     pane: null,
   };

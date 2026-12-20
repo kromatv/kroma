@@ -1,0 +1,15 @@
+{
+  "notifications.action.accept": "수락",
+  "notifications.action.approve": "승인",
+  "notifications.action.decline": "거절",
+  "notifications.action.deny": "거부",
+  "notifications.action.dismiss": "닫기",
+  "notifications.action.join": "참여",
+  "notifications.action.later": "나중에",
+  "notifications.action.open": "열기",
+  "notifications.action.retry": "다시 시도",
+  "notifications.action.review": "검토",
+  "notifications.action.setPin": "PIN 설정",
+  "notifications.action.view": "보기",
+  "notifications.action.watch": "시청"
+}

@@ -109,7 +109,7 @@ fn only_a_ready_to_watch_notification_gets_a_button() {
     assert_eq!(available.actions.len(), 1);
     let watch = &available.actions[0];
     assert_eq!(watch.id, "watch");
-    assert_eq!(watch.kind, ActionKind::Link);
+    assert_eq!(watch.kind, crate::model::ActionKind::Link);
     assert_eq!(watch.href, "/movie/abc");
     assert_eq!(watch.method, None);
     assert_eq!(available.link.as_deref(), Some("/movie/abc"));
@@ -145,12 +145,12 @@ fn moderators_can_decide_from_the_notification_itself() {
     let ids: Vec<&str> = spec.actions.iter().map(|a| a.id.as_str()).collect();
     assert_eq!(ids, ["approve", "deny"]);
     for action in &spec.actions {
-        assert_eq!(action.kind, ActionKind::Api);
+        assert_eq!(action.kind, crate::model::ActionKind::Api);
         assert_eq!(action.method.as_deref(), Some("POST"));
         assert!(action.href.contains("req-7"), "{}", action.href);
     }
-    assert_eq!(sent[0].1.actions[0].style, ActionStyle::Primary);
-    assert_eq!(sent[0].1.actions[1].style, ActionStyle::Danger);
+    assert_eq!(sent[0].1.actions[0].style, crate::model::ActionStyle::Primary);
+    assert_eq!(sent[0].1.actions[1].style, crate::model::ActionStyle::Danger);
 }
 
 #[test]

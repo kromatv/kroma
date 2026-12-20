@@ -59,9 +59,11 @@ describe('audioTracksOf', () => {
       container: 'mp4',
       video: { codec: 'h264' },
       audio: { codec: 'aac', channels: 2 },
-      audioTracks: [],
     } as unknown as MediaItem;
-    expect(audioTracksOf(legacy)).toEqual([{ codec: 'aac', channels: 2, index: 0 }]);
+    const numbered = [{ codec: 'aac', channels: 2, index: 0 }];
+
+    expect(audioTracksOf(legacy)).toEqual(numbered);
+    expect(audioTracksOf({ ...legacy, audioTracks: [] })).toEqual(numbered);
   });
 
   it('is empty for an item with no audio at all', () => {
@@ -126,6 +128,15 @@ describe('resolveAudioRelativeIndex', () => {
     expect(resolveAudioRelativeIndex(tracks, want)).toBe(1);
   });
 
+  it('falls back to the default track when an untagged wish meets only tagged tracks', () => {
+    const tracks: AudioTrack[] = [
+      track({ index: 0, language: 'en', channels: 6 }),
+      track({ index: 1, language: 'de', channels: 6, default: true }),
+    ];
+    const want = { index: 9, language: null, title: null, channels: null };
+    expect(resolveAudioRelativeIndex(tracks, want)).toBe(1);
+  });
+
   it('falls back to the first track when nothing matches and there is no default', () => {
     const tracks: AudioTrack[] = [
       track({ index: 0, language: 'en', channels: 6 }),
@@ -139,6 +150,24 @@ describe('resolveAudioRelativeIndex', () => {
     expect(
       resolveAudioRelativeIndex([], { index: 0, language: null, title: null, channels: null }),
     ).toBe(0);
+  });
+
+  it('keeps an empty title, an empty language and zero channels as the track gives them', () => {
+    expect(audioTrackId(track({ index: 2, language: '', title: '', channels: 0 }))).toEqual({
+      index: 2,
+      language: '',
+      title: '',
+      channels: 0,
+    });
+  });
+
+  it('falls back to a default track at index 0 even when it is not listed first', () => {
+    const tracks: AudioTrack[] = [
+      track({ index: 3, language: 'en', channels: 6 }),
+      track({ index: 0, language: 'de', channels: 6, default: true }),
+    ];
+    const want = { index: 9, language: 'ja', title: null, channels: 2 };
+    expect(resolveAudioRelativeIndex(tracks, want)).toBe(0);
   });
 
   it('reads an untagged track as an all-null identity', () => {

@@ -3,7 +3,7 @@
 
 # Requirement index
 
-957 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
+973 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
 
 ## ACCT - [accounts](accounts/)
 
@@ -50,7 +50,7 @@
 - **ACCT-41** (SHIPPED) - An admin can write a notification by hand and send it to one account, <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-42** (SHIPPED) - A row says what happened in the reader's own language, names the <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-43** (SHIPPED) - A row leads to the screen it is about, and opening it goes there. A <sub>[notifications.md](accounts/notifications.md)</sub>
-- **ACCT-44** (SHIPPED) - A row may carry up to a few actions, such as approving a request or <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-44** (AGREED) - A row may carry up to a few actions, such as approving a request or <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-45** (SHIPPED) - A row records **what it is about** (a request, a title, an episode, a <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-46** (SHIPPED) - A destination is never frozen into a stored row. Renaming a screen <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-47** (SHIPPED) - The person a row names is read when the row is read, so a renamed <sub>[notifications.md](accounts/notifications.md)</sub>
@@ -163,6 +163,22 @@
 - **ACCT-184** (SHIPPED) - A title an admin allowed for the profile passes a kids level whatever <sub>[kids.md](accounts/kids.md)</sub>
 - **ACCT-185** (SHIPPED) - 13+, 16+ and 18+ weigh a title's rating alone. <sub>[kids.md](accounts/kids.md)</sub>
 - **ACCT-186** (AGREED) - An invitation to watch together is addressed to the person invited <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-187** (SHIPPED) - What a button does is decided where the row is kept. A device names <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-188** (SHIPPED) - A press the row did not offer, such as one changed on the way or <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-189** (SHIPPED) - A press acts with the rights of the person who pressed. A button that <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-190** (SHIPPED) - A button that answers from where the person is, such as approve or <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-191** (SHIPPED) - A button that goes somewhere leads there and settles nothing. <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-192** (SHIPPED) - Pressing any button reads the row. <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-193** (SHIPPED) - A row can settle for one person while the others who hold a row about <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-194** (SHIPPED) - A notification can carry a moment after which it asks nothing. Past <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-195** (SHIPPED) - A press on a settled or expired row is refused. <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-196** (SHIPPED) - A notification that is already expired when it would be sent is sent <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-197** (SHIPPED) - A button can say one of ten verbs: open, watch, join, accept, approve, <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-198** (AGREED) - A banner on a phone shows a notification's first two buttons when both <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-199** (AGREED) - A new kind of notification shows its banner buttons on phones without <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-200** (AGREED) - The sender of a notification chooses how loudly it interrupts: quietly <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-201** (AGREED) - An urgent notification rings through a phone's focus modes where the <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-202** (AGREED) - A television that is on shows an urgent notification as a prompt with <sub>[notifications.md](accounts/notifications.md)</sub>
 
 ## ADMIN - [admin](admin/)
 

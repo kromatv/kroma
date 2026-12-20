@@ -18,6 +18,12 @@ describe('the server endpoints', () => {
       method: 'GET',
       path: '/server/direct',
     },
+    {
+      name: 'time',
+      call: (c) => c.server.time(),
+      method: 'GET',
+      path: '/server/time',
+    },
   ])('$name', checkEndpoint);
 
   it('asks for the direct route on the configured base while a direct route is in use', async () => {
@@ -28,5 +34,15 @@ describe('the server endpoints', () => {
 
     expect(calls[0]?.url).toBe('http://kroma.test/api/server/direct');
     expect(offer).toEqual(OFFER);
+  });
+
+  it('reads the clock down the direct route while one is in use', async () => {
+    const { client, calls } = recordingClient(() => ({ json: { nowMs: 1_766_229_000_123 } }));
+    client.route.useDirect('http://192.168.1.2:4040');
+
+    const time = await client.server.time();
+
+    expect(calls[0]?.url).toBe('http://192.168.1.2:4040/api/server/time');
+    expect(time.nowMs).toBe(1_766_229_000_123);
   });
 });

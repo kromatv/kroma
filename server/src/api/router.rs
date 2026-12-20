@@ -74,19 +74,7 @@ fn module_routes() -> Router<SharedState> {
 /// and tracing layers. The host callbacks are on the core's own socket only
 /// ([`seam::router`]).
 pub fn router(state: SharedState, supervisor: Arc<Supervisor>) -> Router {
-    // The admin subtree self-gates per-handler (permission checks), so it lives
-    // outside the blanket content layer.
-    let api = public_routes(&state)
-        .merge(content_routes(&state))
-        .merge(accounts::kept_from_kids(&state, module_routes()))
-        .nest("/admin", admin::routes(state.clone()))
-        .layer(from_fn_with_state(state.clone(), remote_art::serve_art))
-        .layer(Extension(supervisor.clone()))
-        .layer(Extension(Arc::new(DevEntries::default())))
-        .route_layer(from_fn_with_state(
-            (state.clone(), supervisor),
-            profiling::profile,
-        ));
+    let api = api_routes(&state, supervisor);
 
     // Installed modules' frontend (Module Federation) assets, served from
     // `<data>/modules/<id>/fe/` at `/modules/<id>/*`, same origin as the API and
@@ -113,6 +101,27 @@ pub fn router(state: SharedState, supervisor: Arc<Supervisor>) -> Router {
         .layer(axum::middleware::from_fn(spa_cache_headers))
         .layer(TraceLayer::new_for_http())
         .with_state(state)
+}
+
+// The admin subtree self-gates per-handler (permission checks), so it lives
+// outside the blanket content layer. A notification button runs these same
+// routes, so a press passes every gate a direct call would.
+fn api_routes(state: &SharedState, supervisor: Arc<Supervisor>) -> Router<SharedState> {
+    let presses = notifications::ButtonRoutes::default();
+    let api = public_routes(state)
+        .merge(content_routes(state))
+        .merge(accounts::kept_from_kids(state, module_routes()))
+        .nest("/admin", admin::routes(state.clone()))
+        .layer(from_fn_with_state(state.clone(), remote_art::serve_art))
+        .layer(Extension(supervisor.clone()))
+        .layer(Extension(Arc::new(DevEntries::default())))
+        .layer(Extension(presses.clone()))
+        .route_layer(from_fn_with_state(
+            (state.clone(), supervisor),
+            profiling::profile,
+        ));
+    presses.hold(api.clone().with_state(state.clone()));
+    api
 }
 
 fn public_routes(state: &SharedState) -> Router<SharedState> {

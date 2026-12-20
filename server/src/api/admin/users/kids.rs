@@ -136,6 +136,7 @@ fn pin_notice() -> NotificationSpec {
         href: SECURITY.into(),
         method: None,
         style: ActionStyle::Primary,
+        verb: None,
     })
 }
 

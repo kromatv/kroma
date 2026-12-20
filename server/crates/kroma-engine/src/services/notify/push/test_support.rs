@@ -20,6 +20,7 @@ pub(super) fn notification(category: NotificationCategory) -> Notification {
             href: "/movie/ab12".into(),
             method: None,
             style: kroma_domain::ActionStyle::Primary,
+            verb: None,
         }],
         push_category: None,
         read: false,
@@ -28,5 +29,7 @@ pub(super) fn notification(category: NotificationCategory) -> Notification {
         count: 1,
         created_at: 1_700_000_000_000,
         updated_at: 1_700_000_000_000,
+        interruption: kroma_domain::Interruption::Active,
+        expires_at: None,
     }
 }

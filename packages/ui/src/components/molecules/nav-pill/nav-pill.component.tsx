@@ -1,21 +1,24 @@
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react';
-import { PanResponder, type StyleProp, type View, type ViewStyle } from 'react-native';
+import type { StyleProp, View, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Frost, useFloatsOnGlass } from '#ui/components/atoms/frost';
 import { RING_ROOM } from '#ui/core';
 import { useWindowZoom } from '#ui/lib/layout/window-zoom';
 import { HAND } from '#ui/lib/pointer/cursor';
+import { sameRect } from '#ui/lib/motion/glide-rect';
 import { panHandlers } from '#ui/lib/pointer/pan-gestures';
 import { sortParts } from '#ui/lib/parts/parts';
 import {
   type LensRect,
   NavPillContext,
   type NavPillLabels,
+  type NavPillOrientation,
   type NavPillSize,
   type NavPillTone,
   type SlideTarget,
   useNavPill,
 } from './nav-pill-context';
+import { axisOf, type Drag, measureStart, slideResponder, slideTarget } from './nav-pill-axis';
 import { Item } from './nav-pill-item';
 import { Lens } from './nav-pill-lens.component';
 
@@ -26,9 +29,6 @@ import { Lens } from './nav-pill-lens.component';
 // where two concentric lines a couple of pixels apart read as a drawing mistake.
 const HAIRLINE = 6;
 const PAD = { tv: RING_ROOM, sm: HAIRLINE } as const;
-
-// Inside the slop a touch is a tap and belongs to the item's own pressable.
-const SLIDE_SLOP = 8;
 
 const CAPSULE = {
   solid: { bg: 'surface1/78', border: 'borderStrong' },
@@ -72,6 +72,9 @@ interface NavPillRootProps {
    *  lens travels. Defaults to the size's own. */
   labels?: NavPillLabels;
   slide?: boolean;
+  /** Lays the items in a row, or in a column whose lens and slide run top to
+   *  bottom, as in a bar beside the screen. A row by default. */
+  orientation?: NavPillOrientation;
   /** Called with the label under the finger at each crossing, null when the slide ends. */
   onPreview?: (label: string | null) => void;
   /** A `<NavPill.Backdrop>` must be a DIRECT child to sit behind the items;
@@ -86,10 +89,12 @@ function Root({
   tone = 'accent',
   labels,
   slide = true,
+  orientation,
   onPreview,
   children,
   style,
 }: Readonly<NavPillRootProps>) {
+  const axis = axisOf(orientation);
   const labelPolicy = labels ?? (size === 'tv' ? 'all' : 'active');
   // Yoga has no `order` and the capsule's fill depends on whether it wears a
   // backdrop, so the Root sorts its direct children once and publishes the size
@@ -98,11 +103,7 @@ function Root({
   const face = useCapsule(backdrop);
   const [lens, setLens] = useState<{ id: string; rect: LensRect } | null>(null);
   const claim = (id: string, rect: LensRect) => {
-    setLens((prev) =>
-      prev?.id === id && prev.rect.x === rect.x && prev.rect.width === rect.width
-        ? prev
-        : { id, rect },
-    );
+    setLens((prev) => (prev?.id === id && sameRect(prev.rect, rect) ? prev : { id, rect }));
   };
   const release = (id: string) => {
     setLens((prev) => (prev?.id === id ? null : prev));
@@ -133,7 +134,7 @@ function Root({
     onPreview?.(id === null ? null : (targets.current.get(id)?.label ?? null));
   });
   const capsule = useRef<View>(null);
-  const originX = useRef<number | null>(null);
+  const origin = useRef<number | null>(null);
   const zoom = useWindowZoom();
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -149,37 +150,21 @@ function Root({
     if (settle.current) {
       clearTimeout(settle.current);
     }
-    originX.current = null;
+    origin.current = null;
     preview(lens?.id ?? null, true);
-    const node = capsule.current;
-    if (node?.getBoundingClientRect) {
-      const scrollX = (globalThis as { scrollX?: number }).scrollX ?? 0;
-      originX.current = node.getBoundingClientRect().left + scrollX;
-    } else {
-      node?.measureInWindow((x) => {
-        originX.current = x;
-      });
-    }
+    measureStart(capsule.current, axis, (start) => {
+      origin.current = start;
+    });
   });
 
-  const drag = useEffectEvent((moveX: number) => {
-    if (originX.current === null) {
-      return;
-    }
-    const x = (moveX - originX.current) / zoom;
-    let hit: string | null = null;
-    let gap = Number.POSITIVE_INFINITY;
-    for (const [id, target] of targets.current) {
-      const rect = target.rect();
-      if (!rect) {
-        continue;
-      }
-      const away = Math.abs(x - (rect.x + rect.width / 2));
-      if (away < gap) {
-        gap = away;
-        hit = id;
-      }
-    }
+  const drag = useEffectEvent((gesture: Drag) => {
+    const hit = slideTarget({
+      targets: targets.current,
+      drag: gesture,
+      origin: origin.current,
+      zoom,
+      axis,
+    });
     if (hit && hit !== hoverRef.current) {
       preview(hit);
     }
@@ -199,20 +184,16 @@ function Root({
     settle.current = setTimeout(() => preview(null), 64);
   });
 
-  // Built once: the handlers are effect events, so the one responder always
+  // Built once: the handlers are effect events, so each responder always
   // sees the current items without ever being recreated.
-  const [pan] = useState(() =>
-    PanResponder.create({
-      onMoveShouldSetPanResponderCapture: (_event, gesture) =>
-        Math.abs(gesture.dx) > SLIDE_SLOP && Math.abs(gesture.dx) > Math.abs(gesture.dy),
-      onPanResponderGrant: () => grab(),
-      onPanResponderMove: (_event, gesture) => drag(gesture.moveX),
-      // Once a slide owns the touch, no ancestor scroll view takes it back.
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderRelease: () => drop(),
-      onPanResponderTerminate: () => preview(null),
-    }),
-  );
+  const [pans] = useState(() => {
+    const on = { grab, drag, drop, cancel: () => preview(null) };
+    return {
+      horizontal: slideResponder(axisOf('horizontal'), on),
+      vertical: slideResponder(axisOf('vertical'), on),
+    };
+  });
+  const pan = pans[axis.name];
 
   // Left to the React Compiler, which memoises this on the inputs it actually
   // reads.
@@ -233,9 +214,9 @@ function Root({
         {...(slide ? panHandlers(pan) : null)}
         accessibilityRole="tablist"
         accessibilityLabel={label}
-        row
+        row={axis.row}
         align="center"
-        self={size === 'sm' ? 'stretch' : undefined}
+        self={size === 'sm' ? axis.span : undefined}
         gap={size === 'sm' ? 0 : 4}
         p={PAD[size]}
         radius="pill"
@@ -244,7 +225,12 @@ function Root({
         style={[HAND, style]}
       >
         {backdrop}
-        <Lens rect={hover?.rect ?? lens?.rect ?? null} chase={hover !== null} tone={tone} />
+        <Lens
+          rect={hover?.rect ?? lens?.rect ?? null}
+          chase={hover !== null}
+          tone={tone}
+          slideX={axis.slideX}
+        />
         {items}
       </Box>
     </NavPillContext>
@@ -273,5 +259,5 @@ function Root({
 const NavPill = { Root, Item, Backdrop };
 
 export type { NavPillIcon, NavPillItemProps } from './nav-pill-item';
-export type { NavPillLabels, NavPillRootProps, NavPillSize, NavPillTone };
+export type { NavPillLabels, NavPillOrientation, NavPillRootProps, NavPillSize, NavPillTone };
 export { NavPill };

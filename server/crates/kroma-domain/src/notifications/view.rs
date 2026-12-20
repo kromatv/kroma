@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::push::PushCategory;
 
 use super::{
-    NotificationAction, NotificationActor, NotificationCategory, NotificationEvent,
+    Interruption, NotificationAction, NotificationActor, NotificationCategory, NotificationEvent,
     NotificationSubject,
 };
 
@@ -38,12 +38,17 @@ pub struct Notification {
     // launch, so this names one. Ignored by the web client, which uses `actions`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub push_category: Option<PushCategory>,
+    pub interruption: Interruption,
     pub read: bool,
-    /// Set once the subject no longer needs anyone. A settled row keeps its
-    /// place and its words, and carries no actions.
+    /// Set once the subject no longer needs anyone, or once `expires_at` has
+    /// passed. A settled row keeps its place and its words, and carries no
+    /// actions.
     pub resolved: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub resolved_by: Option<NotificationActor>,
+    /// When the row stops asking anything, in epoch milliseconds.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<i64>,
     /// Emissions this row stands for. `1` for a row nothing folded into, which
     /// is how a client built before folding reads every row.
     pub count: u32,

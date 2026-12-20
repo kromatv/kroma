@@ -10,8 +10,8 @@ mod view;
 
 pub use data::*;
 pub use kroma_module_wire::{
-    ActionKind, ActionSpec, ActionStyle, NotificationAction, NotificationActor,
-    NotificationCategory, NotificationEvent, NotificationSpec, NotificationSubject,
-    NotificationType, ParamValue, SubjectKind,
+    banner_set, ActionKind, ActionSpec, ActionStyle, ActionVerb, Interruption, NotificationAction,
+    NotificationActor, NotificationCategory, NotificationEvent, NotificationSettle,
+    NotificationSpec, NotificationSubject, NotificationType, ParamValue, SubjectKind,
 };
 pub use view::*;

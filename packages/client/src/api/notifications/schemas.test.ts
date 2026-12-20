@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   DeliveriesView,
   InboxCounts,
+  Notification,
   NotificationDelivery,
   NotificationPrefs,
   NotificationsView,
+  PressAnswer,
 } from './schemas';
 
 const SENT = {
@@ -99,5 +101,49 @@ describe('the inbox counts', () => {
     expect(view.unseen).toBe(4);
     expect(view.canArchive).toBe(false);
     expect(InboxCounts.parse({ unread: 2 })).toEqual({ unread: 2, unseen: 2 });
+  });
+});
+
+const INVITE = {
+  id: 'n9',
+  category: 'media',
+  event: 'custom',
+  title: 'Ana is watching Dune',
+  body: 'Join her',
+  read: false,
+  createdAt: 1_800_000_000_000,
+  actions: [
+    { id: 'join', label: 'Join', kind: 'link', href: '/together/r1', verb: 'join' },
+    { id: 'later', label: 'Not now', kind: 'api', href: '/api/x', verb: 'later' },
+  ],
+};
+
+describe('a row with buttons', () => {
+  it('keeps each button’s verb, the expiry and how loudly it may break in', () => {
+    const row = Notification.parse({
+      ...INVITE,
+      expiresAt: 1_800_000_600_000,
+      interruption: 'time_sensitive',
+    });
+
+    expect(row.actions.map((a) => a.verb)).toEqual(['join', 'later']);
+    expect(row.expiresAt).toBe(1_800_000_600_000);
+    expect(row.interruption).toBe('time_sensitive');
+  });
+
+  it('drops a level it does not know, which then reads as a plain banner', () => {
+    const unknown = Notification.parse({ ...INVITE, interruption: 'critical' });
+
+    expect(unknown.interruption).toBeUndefined();
+  });
+});
+
+describe('a press', () => {
+  it('answers where a link goes and nothing for a call the server ran', () => {
+    const link = PressAnswer.parse({ href: '/together/r1', unread: 0, unseen: 0 });
+    const call = PressAnswer.parse({ href: null, unread: 2, unseen: 1 });
+
+    expect(link.href).toBe('/together/r1');
+    expect(call).toEqual({ href: undefined, unread: 2, unseen: 1 });
   });
 });

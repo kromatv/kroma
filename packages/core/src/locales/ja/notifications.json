@@ -1,10 +1,4 @@
 {
-  "notifications.action.approve": "承認",
-  "notifications.action.deny": "却下",
-  "notifications.action.review": "確認",
-  "notifications.action.setPin": "PINを設定",
-  "notifications.action.view": "表示",
-  "notifications.action.watch": "視聴する",
   "notifications.actions": "通知の操作",
   "notifications.archive": "アーカイブ",
   "notifications.archiveRead": "既読の通知をアーカイブ",

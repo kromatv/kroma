@@ -81,10 +81,41 @@ describe('a stage on a flat screen', () => {
 
     expect(panes).toEqual({
       inline: true,
-      stage: { paddingTop: 44, paddingBottom: 20 },
+      stage: { paddingTop: 44, paddingBottom: 20, paddingLeft: 0, paddingRight: 0 },
       video: { height: 226.125 },
       pane: null,
     });
+  });
+
+  it('keeps the picture clear of the column of system bars beside a closed iPhone Duo screen', () => {
+    const panes = stagePanes({
+      fullscreen: false,
+      fold: null,
+      window: { width: 466, height: 678 },
+      insets: { top: 0, right: 84, bottom: 34, left: 0 },
+      direction: 'ltr',
+    });
+
+    expect(panes.stage).toEqual({
+      paddingTop: 0,
+      paddingBottom: 34,
+      paddingLeft: 0,
+      paddingRight: 84,
+    });
+    expect(panes.video).toEqual({ height: 214.875 });
+  });
+
+  it('keeps the picture clear of the column when it stands on the left of the screen', () => {
+    const panes = stagePanes({
+      fullscreen: false,
+      fold: null,
+      window: { width: 466, height: 678 },
+      insets: { top: 0, right: 0, bottom: 34, left: 84 },
+      direction: 'ltr',
+    });
+
+    expect(panes.stage).toMatchObject({ paddingLeft: 84, paddingRight: 0 });
+    expect(panes.video).toEqual({ height: 214.875 });
   });
 
   it('gives the picture the whole stage in fullscreen', () => {

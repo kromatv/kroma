@@ -11,7 +11,7 @@ use kroma_db::notifications::AddedTitle;
 use kroma_module_host::{HostCtx, HostStorage};
 
 use kroma_domain::{
-    ActionKind, ActionSpec, ActionStyle, MediaAddedData, MediaEpisodeData, NotificationEvent,
+    ActionSpec, ActionVerb, MediaAddedData, MediaEpisodeData, NotificationEvent,
     NotificationSpec, NotificationSubject, PushCategory, User,
 };
 
@@ -171,14 +171,10 @@ fn movie_spec(movie: &AddedTitle) -> NotificationSpec {
     .link(format!("/movies/{}", movie.id))
     .image(movie.poster_url.clone())
     .push_category(PushCategory::MediaAvailable)
-    .action(ActionSpec {
-        id: "watch".into(),
-        label_key: "notifications.action.watch".into(),
-        kind: ActionKind::Link,
-        href: format!("/movies/{}", movie.id),
-        method: None,
-        style: ActionStyle::Primary,
-    })
+    .action(ActionSpec::says(
+        ActionVerb::Watch,
+        format!("/movies/{}", movie.id),
+    ))
 }
 
 fn announce_shows(

@@ -1,10 +1,4 @@
 {
-  "notifications.action.approve": "批准",
-  "notifications.action.deny": "拒绝",
-  "notifications.action.review": "审核",
-  "notifications.action.setPin": "设置 PIN 码",
-  "notifications.action.view": "查看",
-  "notifications.action.watch": "观看",
   "notifications.actions": "通知操作",
   "notifications.archive": "归档",
   "notifications.archiveRead": "归档已读通知",

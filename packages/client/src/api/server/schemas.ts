@@ -17,3 +17,7 @@ export const DirectProof = z.object({
   answer: z.string().max(256),
 });
 export type DirectProof = z.infer<typeof DirectProof>;
+
+/** `GET /api/server/time`: the server's clock, in Unix milliseconds. */
+export const ServerTime = z.object({ nowMs: z.number() });
+export type ServerTime = z.infer<typeof ServerTime>;
