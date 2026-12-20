@@ -1865,7 +1865,6 @@
         "clients/mobile/src/player/player-layout.test.tsx",
         "clients/mobile/src/player/use-physical-orientation.hook.ts",
         "clients/mobile/src/player/use-pip-subtitles.hook.ts",
-        "clients/mobile/src/player/use-player-presentation.test.ts",
         "clients/mobile/src/player/use-storyboard.hook.ts",
         "clients/mobile/src/player/use-visible-playback.hook.ts",
         "clients/tizen/scripts/simulator-check.ts",

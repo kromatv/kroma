@@ -157,6 +157,10 @@ Prime Video do: stood like a laptop, the picture fills the upright half and the
 header, timeline, transport and details go on the half lying flat; held like a
 book, the picture takes the leading page and the controls the trailing one.
 Nothing is drawn on the fold, and fullscreen waits until the screen opens flat.
+Opened flat, the inner screen is wider than it is tall, so the picture fills it
+as on a phone turned on its side, and the pages and the player turn with it to
+every side, upside down included. Closed, the outer screen keeps a column of
+system bars on one side, and the inline player stays clear of it.
 
 Where the system stacks its bars in a column beside the screen, on the closed
 iPhone Duo and on its inner screen held sideways, the tab bar stands upright at

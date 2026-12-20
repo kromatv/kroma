@@ -1,10 +1,19 @@
 // @vitest-environment jsdom
 
+import { declared } from '@kromatv/ui/testing';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { spacing } from '#mobile/lib/theme';
+
+const scrub = vi.hoisted((): { compact?: boolean } => ({}));
 
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
-vi.mock('./scrub-bar.component', () => ({ ScrubBar: () => null }));
+vi.mock('./scrub-bar.component', () => ({
+  ScrubBar: (props: { compact?: boolean }) => {
+    scrub.compact = props.compact;
+    return null;
+  },
+}));
 
 const { PortraitPlaybackStrip } = await import('./portrait-playback-strip.component');
 
@@ -42,5 +51,27 @@ describe('the playback strip under the picture', () => {
     expect(transport.togglePlay).toHaveBeenCalledOnce();
     expect(transport.skip).toHaveBeenCalledWith(10);
     expect(screen.queryByRole('button', { name: 'player.fullscreen' })).toBeNull();
+  });
+
+  it('keeps a slim timeline under the picture on a flat screen', () => {
+    const { container } = render(
+      <PortraitPlaybackStrip engine={engine()} onFullscreen={vi.fn()} />,
+    );
+
+    expect(scrub.compact).toBe(true);
+    expect(
+      container.firstElementChild && declared(container.firstElementChild, 'padding-top'),
+    ).toBe('0px');
+  });
+
+  it('gives the timeline its full height and room around it on the folded half', () => {
+    const { container } = render(
+      <PortraitPlaybackStrip engine={engine()} onFullscreen={vi.fn()} folded />,
+    );
+
+    expect(scrub.compact).toBe(false);
+    expect(
+      container.firstElementChild && declared(container.firstElementChild, 'padding-top'),
+    ).toBe(`${spacing.sm}px`);
   });
 });

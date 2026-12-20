@@ -60,7 +60,7 @@ Documented, and read from the SDK headers.
 ## Bars on the side
 
 Sources: the two Apple pages above, and the SDK's `UIVerticalBarEdge.h`.
-Documented. Not yet seen on a device or a simulator.
+Documented, and the insets seen on the simulator (below).
 
 - On the outer display, and on the inner display in landscape, the system
   stacks the Dynamic Island, the status bar, the toolbar and the tab bar
@@ -84,15 +84,64 @@ Documented. Not yet seen on a device or a simulator.
 
 ## Simulator
 
-Seen on Maxime's Mac, Xcode 27.3, 2026-12-20.
+Seen on Maxime's Mac, Xcode 27.3 with the iOS 27.3 simulator runtime (24C64),
+2026-12-20. Measured in a Release build of `clients/mobile`, from
+`useWindowDimensions`, `useSafeAreaInsets` and the fold module, in points.
 
 - The iPhone Duo device type is `com.apple.CoreSimulator.SimDeviceType.iPhone-Duo`
   (model `iPhone19,4`) and needs an iOS 27.1 or later runtime: the iOS 27.0
   runtime does not list it.
+- The simulator app is Device Hub. Its posture control opens, closes and folds
+  the device; `xcrun simctl` has no posture command, and Device Hub's menus
+  have none either.
+- The device has two displays, `primary` (outer) and `primary-1` (inner), so
+  `xcrun simctl io` needs `--display` to take a screenshot.
+
+| Pose | Window | Safe-area insets | Fold band |
+| --- | --- | --- | --- |
+| Closed, outer display | 466 x 678 | right 84, bottom 34 | none |
+| Open flat, inner display | 951 x 669 | not recorded | none |
+| Partly open like a book (110 degrees) | 951 x 669 | right 84, bottom 34 | x 455.5, y 0, 40 x 669 |
+| Partly open, inner turned upright (90 degrees) | 669 x 951 | top 82, bottom 34 | x 0, y 455.5, 669 x 40 |
+
+- The inner display is wider than it is tall when the device is held upright,
+  so a phone held as usual opens onto a landscape window.
+- The safe-area insets include the column of bars on the side: 84 points on the
+  right, the camera's side, on the outer display and on the inner display held
+  upright. Turned upright, the inner display keeps its bars at the top.
+- The fold band arrives in window points, centered on the crease, 40 points
+  wide.
+- One or two renders after a change still carry the previous band, for less
+  than 30 ms, before the new one arrives.
+- Opened flat and turned a quarter at a time, Safari turns to all four sides,
+  so iOS lets the inner display turn upside down.
+- In the fullscreen player on the inner display the clock still shows, in a
+  pill over the top right corner of the picture.
+
+## Turning to every side
+
+Sources, read at the versions the app pins: react-native-screens 4.30.0
+`ios/RNSScreen.mm` (`UIInterfaceOrientationMask:`), expo-screen-orientation
+58.0.3 `ios/ScreenOrientationUtilities.swift`,
+`ios/ScreenOrientationViewController.swift` and
+`ios/ScreenOrientationRegistry.swift`.
+
+- A screen's `orientation: 'default'` is `UIInterfaceOrientationMaskAllButUpsideDown`
+  on iOS, and `'all'` is `UIInterfaceOrientationMaskAll`.
+- expo-screen-orientation takes a positive bottom safe-area inset for a notch,
+  and on such a device refuses a lock that includes upside down (`lockAsync`
+  throws). `unlockAsync` sets every side but upside down and asks the window to
+  turn to one of them. The iPhone Duo has a bottom inset, so this module can
+  never let it turn upside down.
+- While a react-native-screens screen sets an orientation, the module's root
+  view controller answers with that screen's mask, and its own locks only nudge
+  the window. KROMA's stacks always set one, so where the window turns freely
+  the pages and the player ask for `'all'` and leave the module alone.
+- Before this, KROMA turned to three sides of the open inner display on the
+  simulator and stayed sideways on the fourth, upside down.
 
 ## Open questions
 
-- Whether the safe-area insets include the vertical bar on the inner display in
-  landscape. The book pose pads the stage by them on the assumption that they
-  do.
 - How wide the division's frame is, margins included, on a real device.
+- Whether the whole column of bars stays while the status bar is hidden, as in
+  the fullscreen player, or only the clock.

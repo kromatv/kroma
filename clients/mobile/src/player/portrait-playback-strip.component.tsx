@@ -24,9 +24,9 @@ export function PortraitPlaybackStrip({
   const s = useStyles(definition);
   const t = useT();
   return (
-    <Box style={s.strip}>
+    <Box style={[s.strip, folded && s.dock]}>
       <ScrubBar
-        compact
+        compact={!folded}
         cur={engine.cur}
         dur={engine.dur}
         buffered={engine.buffered}
@@ -65,7 +65,8 @@ function stayPut() {
 
 const definition = styles({
   strip: { px: spacing.md },
-  transport: { h: 88 },
+  dock: { pt: spacing.sm, pb: spacing.md },
+  transport: { h: 96 },
   row: { row: true, between: true, align: 'center', mt: -spacing.sm },
   time: { ...type.caption, color: 'text', fontVariant: ['tabular-nums'] },
   duration: { color: 'textDim' },
