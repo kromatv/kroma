@@ -45,8 +45,11 @@ vi.mock('#mobile/lib/orientation', () => ({
   lockUpright: state.restore,
   lockPlayerOrientation: state.rotate,
   allowPlayerRotation: state.allow,
-  playerOrientation: (fullscreen: boolean) => {
+  playerOrientation: ({ fullscreen, automatic }: { fullscreen: boolean; automatic: boolean }) => {
     if (state.tablet) {
+      return 'all';
+    }
+    if (automatic) {
       return 'default';
     }
     return fullscreen ? 'landscape' : 'portrait';
@@ -192,6 +195,10 @@ describe('portrait-first playback', () => {
     const { result, rerender } = renderHook(() => usePlayerPresentation());
     nextFrame();
     expect(state.allow).toHaveBeenCalledOnce();
+    expect(state.setOptions).toHaveBeenCalledWith({
+      orientation: 'default',
+      autoHideHomeIndicator: false,
+    });
     state.width = 874;
     state.height = 402;
     rerender();
@@ -217,7 +224,7 @@ describe('portrait-first playback', () => {
     expect(result.current.fullscreen).toBe(true);
     expect(state.rotate).not.toHaveBeenCalled();
     expect(state.setOptions).toHaveBeenLastCalledWith({
-      orientation: 'default',
+      orientation: 'all',
       autoHideHomeIndicator: true,
     });
   });
@@ -278,7 +285,7 @@ describe('on a partly folded screen', () => {
     renderHook(() => usePlayerPresentation());
 
     expect(state.setOptions).toHaveBeenLastCalledWith({
-      orientation: 'default',
+      orientation: 'all',
       autoHideHomeIndicator: false,
     });
   });

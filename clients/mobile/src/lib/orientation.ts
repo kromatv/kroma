@@ -4,7 +4,7 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import { useEffect } from 'react';
 import { Dimensions, Platform, type ScaledSize, useWindowDimensions } from 'react-native';
 
-type StackOrientation = 'default' | 'portrait' | 'landscape';
+type StackOrientation = 'all' | 'default' | 'portrait' | 'landscape';
 
 type WindowSize = Pick<ScaledSize, 'width' | 'height'>;
 
@@ -32,10 +32,10 @@ export function useTurnsFreely(): boolean {
   return turnsFreely(useWindowDimensions());
 }
 
-/** The orientation a screen asks for in a window this size: free where the
- *  window turns freely, upright otherwise. */
+/** The orientation a screen asks for in a window this size: every side,
+ *  upside down included, where the window turns freely, upright otherwise. */
 export function uprightOrientation(window: WindowSize): StackOrientation {
-  return turnsFreely(window) ? 'default' : 'portrait';
+  return turnsFreely(window) ? 'all' : 'portrait';
 }
 
 /** `uprightOrientation` of the live window, so it changes as a foldable opens
@@ -44,19 +44,24 @@ export function useUprightOrientation(): StackOrientation {
   return uprightOrientation(useWindowDimensions());
 }
 
-export function playerOrientation(fullscreen: boolean): StackOrientation {
+/** The orientation the player asks for: every side where the window turns
+ *  freely; the system's own choice while the phone cannot tell how it is held
+ *  (`automatic`); otherwise landscape in fullscreen and upright inline. */
+export function playerOrientation({
+  fullscreen,
+  automatic,
+}: Readonly<{ fullscreen: boolean; automatic: boolean }>): StackOrientation {
   if (turnsFreely(Dimensions.get('window'))) {
+    return 'all';
+  }
+  if (automatic) {
     return 'default';
   }
   return fullscreen ? 'landscape' : 'portrait';
 }
 
 function applyUpright(orientation: StackOrientation): void {
-  if (Platform.OS !== 'ios') {
-    return;
-  }
-  if (orientation === 'default') {
-    void allowPlayerRotation();
+  if (Platform.OS !== 'ios' || orientation === 'all') {
     return;
   }
   void lockPlayerOrientation(false);
@@ -77,8 +82,8 @@ export function useUprightScene({
   return upright;
 }
 
-/** Reapply the iPhone scene's portrait lock after a player modal dismisses, or
- *  release it while the window is large enough to turn freely. */
+/** Reapply the iPhone scene's portrait lock after a player modal dismisses,
+ *  unless the window is large enough to turn freely. */
 export function lockUpright(): void {
   applyUpright(uprightOrientation(Dimensions.get('window')));
 }
@@ -94,6 +99,12 @@ export async function lockPlayerOrientation(fullscreen: boolean): Promise<void> 
   await ScreenOrientation.lockAsync(lock).catch(() => undefined);
 }
 
+/** Lifts a phone's lock so the player turns with the device. A window that
+ *  turns freely is left to its stack's orientation, which reaches every side:
+ *  unlocking would steer it back to every side but upside down. */
 export async function allowPlayerRotation(): Promise<void> {
+  if (turnsFreely(Dimensions.get('window'))) {
+    return;
+  }
   await ScreenOrientation.unlockAsync().catch(() => undefined);
 }

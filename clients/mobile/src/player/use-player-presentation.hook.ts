@@ -37,7 +37,7 @@ export function usePlayerPresentation() {
   const collapse = useCallback(() => choose(false), [choose]);
   const toggle = useCallback(() => choose(!fullscreen), [choose, fullscreen]);
   const automaticInterface = physical.available === false && requested === null;
-  const orientation = automaticInterface ? 'default' : playerOrientation(fullscreen);
+  const orientation = playerOrientation({ fullscreen, automatic: automaticInterface });
 
   useLayoutEffect(() => {
     navigation.setOptions({ orientation, autoHideHomeIndicator: fullscreen });

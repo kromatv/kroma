@@ -104,9 +104,35 @@ Seen on Maxime's Mac, Xcode 27.3 with the iOS 27.3 simulator runtime (24C64),
   wide.
 - One or two renders after a change still carry the previous band, for less
   than 30 ms, before the new one arrives.
+- Opened flat and turned a quarter at a time, Safari turns to all four sides,
+  so iOS lets the inner display turn upside down.
+- In the fullscreen player on the inner display the clock still shows, in a
+  pill over the top right corner of the picture.
+
+## Turning to every side
+
+Sources, read at the versions the app pins: react-native-screens 4.30.0
+`ios/RNSScreen.mm` (`UIInterfaceOrientationMask:`), expo-screen-orientation
+58.0.3 `ios/ScreenOrientationUtilities.swift`,
+`ios/ScreenOrientationViewController.swift` and
+`ios/ScreenOrientationRegistry.swift`.
+
+- A screen's `orientation: 'default'` is `UIInterfaceOrientationMaskAllButUpsideDown`
+  on iOS, and `'all'` is `UIInterfaceOrientationMaskAll`.
+- expo-screen-orientation takes a positive bottom safe-area inset for a notch,
+  and on such a device refuses a lock that includes upside down (`lockAsync`
+  throws). `unlockAsync` sets every side but upside down and asks the window to
+  turn to one of them. The iPhone Duo has a bottom inset, so this module can
+  never let it turn upside down.
+- While a react-native-screens screen sets an orientation, the module's root
+  view controller answers with that screen's mask, and its own locks only nudge
+  the window. KROMA's stacks always set one, so where the window turns freely
+  the pages and the player ask for `'all'` and leave the module alone.
+- Before this, KROMA turned to three sides of the open inner display on the
+  simulator and stayed sideways on the fourth, upside down.
 
 ## Open questions
 
 - How wide the division's frame is, margins included, on a real device.
-- Whether the column of bars stays while the status bar is hidden, as in the
-  fullscreen player.
+- Whether the whole column of bars stays while the status bar is hidden, as in
+  the fullscreen player, or only the clock.
