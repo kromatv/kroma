@@ -320,7 +320,10 @@ jobs:
           # fix would have been cached straight over. The widget extension is
           # generated the same way, from the widgets the app defines, their
           # gallery texts and the engine's Swift sources, two of them from ios/.
-          key: ios-mobile-v5-${{ env.XCODE_VERSION }}-${{ hashFiles('bun.lock', 'clients/mobile/package.json', 'clients/mobile/app.json', 'clients/mobile/app.config.ts', 'clients/mobile/plugins/**', 'clients/mobile/widgets.ts', 'packages/widgets/plugin/**', 'packages/widgets/src/**', 'packages/widgets/ios-extension/Sources/**', 'packages/widgets/ios/*.swift', 'packages/app/src/features/widgets/**', 'packages/core/src/locales/*/widgets.json', 'packages/ui/src/core/tokens/**') }}
+          # A local module under modules/ is a pod: pod install lists its files
+          # and the app's module provider names it, so a new one, or a new file
+          # in one, ships only once the project is generated again.
+          key: ios-mobile-v5-${{ env.XCODE_VERSION }}-${{ hashFiles('bun.lock', 'clients/mobile/package.json', 'clients/mobile/app.json', 'clients/mobile/app.config.ts', 'clients/mobile/plugins/**', 'clients/mobile/modules/*/expo-module.config.json', 'clients/mobile/modules/*/ios/**', 'clients/mobile/widgets.ts', 'packages/widgets/plugin/**', 'packages/widgets/src/**', 'packages/widgets/ios-extension/Sources/**', 'packages/widgets/ios/*.swift', 'packages/app/src/features/widgets/**', 'packages/core/src/locales/*/widgets.json', 'packages/ui/src/core/tokens/**') }}
 
       # Read the checkout's state BEFORE the stamp below rewrites the tracked
       # app.json, or the build reports itself `-dirty` (see the android job).

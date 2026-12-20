@@ -618,7 +618,7 @@ copies go before anything a run still reads.
 | `desktop-check` | ~0.4 GB | ci.yml on main |
 | `desktop-release` x4 (both Macs, Windows, Linux) | ~1.6 GB | _release-desktop.yml, desktop-autoupdate.yml |
 | `dd-tvnative-v1-*`, `dd-mobile-v1-*` | ~0.8 + 0.6 GB, one each | the Apple jobs, pruned to one |
-| `ios-tvnative-v4-*`, `ios-mobile-v4-*` | ~0.2 GB each | the Apple jobs, keyed by config hash |
+| `ios-tvnative-v4-*`, `ios-mobile-v5-*` | ~0.2 GB each | the Apple jobs, keyed by the config and the local native sources |
 | `ccache-tvnative-v2-*`, `ccache-mobile-ios-v2-*` | measured on their first save | the Apple jobs, keyed by Xcode and `bun.lock` |
 | Gradle dependencies + build cache, per app | ~0.9 GB each | the release Android jobs |
 | `ccache-androidtv-release-v2-*`, `ccache-mobile-release-v2-*`, `ccache-androidtv-debug-v2-*` | measured on their first save, at most 1 GB each | the release Android jobs, ci.yml on main |
