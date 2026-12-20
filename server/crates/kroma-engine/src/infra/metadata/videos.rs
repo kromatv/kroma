@@ -1,19 +1,19 @@
-use std::collections::HashMap;
-use std::sync::{Mutex, OnceLock};
-use std::time::{Duration, Instant};
-
-use serde::Deserialize;
+use anyhow::anyhow;
+use serde::{Deserialize, Serialize};
 
 use kroma_domain::TmdbVideo;
 
+use crate::db::Pool;
+
+use super::answers::{kept, Kept};
 use super::client::{api, tmdb_json, Target};
 
-const FRESH_FOR: Duration = Duration::from_secs(12 * 60 * 60);
+const FRESH_FOR_MS: i64 = 12 * 60 * 60_000;
 const PURPOSE: &str = kroma_requests::tmdb::PURPOSE;
 
 /// What TMDB lists for one title: its videos in the languages asked for, and
 /// the language the title was made in.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct TitleVideos {
     pub original_language: Option<String>,
     pub videos: Vec<TmdbVideo>,
@@ -32,18 +32,35 @@ struct VideoList {
     results: Vec<TmdbVideo>,
 }
 
-static CACHE: OnceLock<Mutex<HashMap<String, (Instant, TitleVideos)>>> = OnceLock::new();
+/// One title's videos for a viewer speaking `viewer`, read with the TMDB key
+/// `api_key`.
+#[derive(Debug, Clone)]
+pub struct VideosAsk {
+    pub api_key: String,
+    pub target: Target,
+    pub tmdb_id: u64,
+    pub viewer: String,
+}
 
-fn cache() -> std::sync::MutexGuard<'static, HashMap<String, (Instant, TitleVideos)>> {
-    CACHE
-        .get_or_init(|| Mutex::new(HashMap::new()))
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
+/// [`title_videos`] for `ask`, kept between asks: fresh for half a day, past
+/// that answered as it is and read again behind. `None` when TMDB did not
+/// answer and nothing is kept.
+pub fn kept_title_videos(pool: &Pool, ask: VideosAsk) -> Option<TitleVideos> {
+    let path = ask.target.detail_path();
+    let key = format!("videos:{path}:{}:{}", ask.tmdb_id, ask.viewer);
+    let kept_under = Kept {
+        key: &key,
+        fresh_ms: FRESH_FOR_MS,
+    };
+    kept(pool, &kept_under, move || {
+        title_videos(&ask.api_key, ask.target, ask.tmdb_id, &ask.viewer)
+            .ok_or_else(|| anyhow!("TMDB listed no videos"))
+    })
+    .ok()
 }
 
 /// The videos TMDB lists for a title in `viewer`'s language, in English, and in
 /// the language the title was made in, or `None` when TMDB did not answer.
-/// Kept for half a day; a failure is not kept, so the next ask tries again.
 pub fn title_videos(
     api_key: &str,
     target: Target,
@@ -51,12 +68,6 @@ pub fn title_videos(
     viewer: &str,
 ) -> Option<TitleVideos> {
     let path = target.detail_path();
-    let key = format!("{path}:{tmdb_id}:{viewer}");
-    if let Some((at, found)) = cache().get(&key).cloned() {
-        if at.elapsed() < FRESH_FOR {
-            return Some(found);
-        }
-    }
     let base = api();
     let detail: Detail = tmdb_json(
         PURPOSE,
@@ -83,20 +94,28 @@ pub fn title_videos(
         .ok()?;
         videos.extend(more.results);
     }
-    let found = TitleVideos {
+    Some(TitleVideos {
         original_language: original,
         videos,
-    };
-    cache().insert(key, (Instant::now(), found.clone()));
-    Some(found)
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    use kroma_db::testing::temp_pool;
     use kroma_requests::testing::FakeTmdb;
     use serde_json::json;
+
+    fn ask(tmdb_id: u64) -> VideosAsk {
+        VideosAsk {
+            api_key: "key".to_owned(),
+            target: Target::Tv,
+            tmdb_id,
+            viewer: "fr".to_owned(),
+        }
+    }
 
     fn video(key: &str, lang: &str) -> serde_json::Value {
         json!({ "key": key, "site": "YouTube", "type": "Trailer", "iso_639_1": lang, "name": "Trailer", "official": true })
@@ -143,10 +162,32 @@ mod tests {
     #[test]
     fn a_failed_lookup_is_not_kept() {
         let _tmdb = FakeTmdb::start(|_| (500, json!({})));
+        let pool = temp_pool("videos-failed");
 
-        let failed = title_videos("key", Target::Tv, 1399, "fr");
+        let failed = kept_title_videos(&pool, ask(1399));
 
         assert!(failed.is_none());
-        assert!(!cache().contains_key("tv:1399:fr"));
+        assert!(kroma_db::tmdb_answers::tmdb_answer(&pool, "videos:tv:1399:fr")
+            .unwrap()
+            .is_none());
+    }
+
+    #[test]
+    fn the_videos_read_once_answer_the_next_ask_without_tmdb() {
+        let tmdb = FakeTmdb::start(|path| match path {
+            "/tv/1396" => (
+                200,
+                json!({ "original_language": "en", "videos": { "results": [video("bb", "en")] } }),
+            ),
+            _ => (404, json!({})),
+        });
+        let pool = temp_pool("videos-kept");
+        kept_title_videos(&pool, ask(1396)).unwrap();
+
+        let again = kept_title_videos(&pool, ask(1396)).unwrap();
+
+        assert_eq!(again.videos[0].key, "bb");
+        assert_eq!(again.original_language.as_deref(), Some("en"));
+        assert_eq!(tmdb.requests().len(), 1);
     }
 }

@@ -25,8 +25,16 @@ static RUNTIME: LazyLock<Option<Runtime>> = LazyLock::new(|| {
         .ok()
 });
 
-static CLIENT: LazyLock<reqwest::Client> =
-    LazyLock::new(|| reqwest::Client::builder().build().unwrap_or_default());
+const PING_EVERY: Duration = Duration::from_secs(30);
+
+static CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
+    reqwest::Client::builder()
+        .pool_idle_timeout(None)
+        .http2_keep_alive_interval(PING_EVERY)
+        .http2_keep_alive_while_idle(true)
+        .build()
+        .unwrap_or_default()
+});
 
 /// Has every TMDB lookup of this process go over the kept connections.
 pub fn install() {

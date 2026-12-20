@@ -4,6 +4,8 @@
 //! structs the services layer flags against the local catalog + open requests
 //! before they become wire types.
 
+use serde::{Deserialize, Serialize};
+
 use crate::model::metadata::{CastMember, CrewMember};
 use crate::model::{CountryRatings, RequestKind};
 
@@ -29,7 +31,7 @@ const MAX_CREW: usize = 6;
 const MAX_SIMILAR: usize = 12;
 
 /// One search/trending hit, unflagged.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DiscoverHit {
     pub kind: RequestKind,
     pub tmdb_id: u64,
@@ -51,7 +53,7 @@ pub struct DiscoverPage {
 }
 
 /// A title's detail for the request flow (movie runtime / show seasons).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DiscoverRawDetail {
     pub kind: RequestKind,
     pub tmdb_id: u64,
@@ -96,7 +98,7 @@ pub struct DiscoverRawDetail {
     pub origin_country: Option<String>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RawSeason {
     pub season: u32,
     pub name: Option<String>,

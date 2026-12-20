@@ -21,7 +21,7 @@ use crate::api::media_ticket::MediaViewer;
 use crate::api::util::blocking;
 use crate::api::visibility::{self, AuthViewer, Title};
 use crate::i18n::{self, AskedLocale};
-use crate::infra::metadata::{title_videos, Target};
+use crate::infra::metadata::{kept_title_videos, Target, VideosAsk};
 use crate::infra::metrics::ByteSink;
 use crate::model::{rank_trailers, RequestKind, Trailer, User};
 use crate::services::settings;
@@ -67,10 +67,16 @@ fn viewer_language(state: &SharedState, user: &User, reader: Option<&str>) -> St
 }
 
 fn ranked(state: &SharedState, target: Target, tmdb_id: u64, viewer: &str) -> Vec<Trailer> {
-    let Some(key) = state.config.tmdb_api_key.as_deref() else {
+    let Some(api_key) = state.config.tmdb_api_key.clone() else {
         return Vec::new();
     };
-    title_videos(key, target, tmdb_id, viewer)
+    let ask = VideosAsk {
+        api_key,
+        target,
+        tmdb_id,
+        viewer: viewer.to_owned(),
+    };
+    kept_title_videos(&state.db, ask)
         .map(|found| rank_trailers(&found.videos, viewer, found.original_language.as_deref()))
         .unwrap_or_default()
 }

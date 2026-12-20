@@ -20,6 +20,7 @@ use crate::api::permission::require;
 use crate::api::util::blocking;
 use crate::i18n;
 use crate::i18n::AskedLocale;
+use crate::infra::metadata::title_detail::{title_detail, TitleAsk};
 use crate::infra::metadata::{discover, season_episodes};
 use crate::model::{
     DiscoverDetail, DiscoverEpisode, DiscoverResponse, Permission, RequestKind, User,
@@ -202,8 +203,13 @@ struct DetailAsk {
 impl DetailAsk {
     fn fetch(self) -> anyhow::Result<Option<DiscoverDetail>> {
         let (kind, tmdb_id) = self.title;
-        let detail = discover::detail(&self.key, &self.language, kind, tmdb_id)
-            .map_err(|()| anyhow::anyhow!("TMDB detail failed"))?;
+        let ask = TitleAsk {
+            api_key: self.key,
+            language: self.language,
+            kind,
+            tmdb_id,
+        };
+        let detail = title_detail(&self.engine.db, ask)?;
         let conn = self.engine.db.get()?;
         detail
             .map(|d| flag_detail(&conn, d, &self.viewer))

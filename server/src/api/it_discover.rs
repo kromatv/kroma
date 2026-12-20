@@ -134,3 +134,16 @@ async fn a_show_detail_names_its_network_and_its_rating() {
     assert_eq!(body["seasons"].as_array().map(Vec::len), Some(1));
     assert_eq!(body["nextAirDate"], "2027-01-17");
 }
+
+#[tokio::test]
+async fn a_detail_asked_again_is_answered_the_same_without_asking_tmdb() {
+    let t = test_app_with_tmdb();
+    let tmdb = FakeTmdb::start_shared(|_| (200, sender()));
+    let (_, first) = read_in_french(&t, "/api/discover/movie/1464544").await;
+
+    let (status, again) = read_in_french(&t, "/api/discover/movie/1464544").await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(again, first);
+    assert_eq!(tmdb.requests().len(), 1);
+}

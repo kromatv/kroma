@@ -9,7 +9,7 @@ use words::{PROMOTION_WORDS, SUBTITLED, TRAILER_WORDS};
 const MAX_TRAILERS: usize = 12;
 
 /// One video TMDB lists for a title, as its `videos` endpoint answers it.
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct TmdbVideo {
     pub key: String,
