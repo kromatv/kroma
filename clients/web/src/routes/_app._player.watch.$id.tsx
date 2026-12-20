@@ -1,22 +1,30 @@
+import { loadSession } from '@kromatv/client/accounts';
 import { ItemId } from '@kromatv/client/media';
 import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { Player } from '#web/features/playback/player.component';
+import { playerKey, roomToWatch, validateRoomSearch } from '#web/features/together/room-url';
 import { isAuthed } from '#web/shared/lib/connection/api';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 const sDefinition = styles({ black: { position: 'fixed', inset: 0, bg: 'black' } });
 export const Route = createFileRoute('/_app/_player/watch/$id')({
-  loader: async ({ params, context: { runtime: webRuntime, queryClient } }) => {
+  validateSearch: validateRoomSearch,
+  loaderDeps: ({ search }) => ({ room: search.room }),
+  loader: async ({ params, deps, context: { runtime: webRuntime, queryClient } }) => {
     if (!isAuthed()) {
       throw redirect({ to: '/' });
     }
-    // The next episode (for the Netflix-style "up next" autoplay) is sequence-based
-    // and public, so it loads alongside the item.
-    await queryClient.ensureQueryData(
-      webRuntime.queries.catalogQueries.watch(ItemId.parse(params.id)),
-    );
+    const id = ItemId.parse(params.id);
+    const viewer = loadSession()?.user.id ?? null;
+    const [room] = await Promise.all([
+      roomToWatch(webRuntime.client.together, deps.room, { itemId: id, viewer }),
+      // The next episode (for the Netflix-style "up next" autoplay) is sequence-based
+      // and public, so it loads alongside the item.
+      queryClient.ensureQueryData(webRuntime.queries.catalogQueries.watch(id)),
+    ]);
+    return { room };
   },
   // Player is fullscreen with its own buffering spinner; a black hold beats a
   // structural skeleton here.
@@ -28,13 +36,15 @@ function WatchPage() {
   const webRuntime = useWebRuntime();
 
   const id = ItemId.parse(Route.useParams().id);
+  const { room } = Route.useLoaderData();
   const {
     data: { item, next, following },
   } = useSuspenseQuery(webRuntime.queries.catalogQueries.watch(id));
   const navigate = useNavigate();
   return (
     <Player
-      key={item.id}
+      key={playerKey(item.id, room)}
+      room={room}
       item={item}
       next={next}
       following={following}

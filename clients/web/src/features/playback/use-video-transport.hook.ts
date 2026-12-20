@@ -1,6 +1,6 @@
 import { type EngineDecision, isPlayableAt } from '@kromatv/core';
 import { useCallback, useRef, useState } from 'react';
-import type { VideoPlayback } from '#web/features/playback/video-engine';
+import type { SeekRoute, VideoPlayback } from '#web/features/playback/video-engine';
 
 export interface VideoTransportOptions {
   videoRef: React.RefObject<HTMLVideoElement | null>;
@@ -8,6 +8,7 @@ export interface VideoTransportOptions {
   barRef: React.RefObject<HTMLDivElement | null>;
   decisionKind: EngineDecision['kind'];
   baseSec: number;
+  anchor: number;
   knownDurationMs: number;
   dur: number;
   setAnchor: (sec: number) => void;
@@ -23,6 +24,8 @@ export type VideoTransport = Pick<
   | 'hover'
   | 'setHover'
   | 'togglePlay'
+  | 'play'
+  | 'pause'
   | 'skip'
   | 'seekTo'
   | 'getPosition'
@@ -34,11 +37,56 @@ export type VideoTransport = Pick<
   | 'onBarMove'
 >;
 
+type SeekPlace = Pick<
+  VideoTransportOptions,
+  'decisionKind' | 'baseSec' | 'anchor' | 'knownDurationMs' | 'setAnchor'
+>;
+
+function playVideo(v: HTMLVideoElement | null): void {
+  const p = v?.play();
+  if (typeof p?.then === 'function') {
+    p.catch(() => undefined);
+  }
+}
+
+function pauseVideo(v: HTMLVideoElement | null): void {
+  v?.pause();
+}
+
+// A target inside the anchored stream's produced range is a native seek;
+// otherwise it re-anchors, remounting the <video> with a fresh remux.
+function seekVideo(v: HTMLVideoElement, absSec: number, place: SeekPlace): SeekRoute {
+  const { decisionKind, baseSec, anchor, knownDurationMs, setAnchor } = place;
+  const total = knownDurationMs ? knownDurationMs / 1000 : 0;
+  const target = Math.max(0, total ? Math.min(total - 1, absSec) : absSec);
+  if (decisionKind === 'direct') {
+    v.currentTime = target;
+    return 'inPlace';
+  }
+  const rel = target - baseSec;
+  if (isPlayableAt(v.buffered, rel)) {
+    v.currentTime = Math.max(0, rel);
+    return 'inPlace';
+  }
+  setAnchor(target);
+  return target === anchor ? 'inPlace' : 'reanchor';
+}
+
 /** Every action the player chrome can take on the element, plus the scrub-bar
  * state that only those actions read. Positions crossing this boundary are
  * absolute; the anchored HLS clock is converted against `baseSec`. */
 export function useVideoTransport(opts: VideoTransportOptions): VideoTransport {
-  const { videoRef, frame, barRef, decisionKind, baseSec, knownDurationMs, dur, setAnchor } = opts;
+  const {
+    videoRef,
+    frame,
+    barRef,
+    decisionKind,
+    baseSec,
+    anchor,
+    knownDurationMs,
+    dur,
+    setAnchor,
+  } = opts;
 
   const [hover, setHover] = useState<{ x: number; t: number; w: number } | null>(null);
   const [scrubbing, setScrubbing] = useState(false);
@@ -49,44 +97,30 @@ export function useVideoTransport(opts: VideoTransportOptions): VideoTransport {
     setPreviewSec(value);
   }, []);
 
+  const play = useCallback(() => playVideo(videoRef.current), [videoRef]);
+  const pause = useCallback(() => pauseVideo(videoRef.current), [videoRef]);
+
   const togglePlay = useCallback(() => {
     const v = videoRef.current;
     if (!v) {
       return;
     }
     if (v.paused) {
-      const p = v.play();
-      if (typeof p?.then === 'function') {
-        p.catch(() => undefined);
-      }
+      play();
     } else {
-      v.pause();
+      pause();
     }
-  }, [videoRef]);
+  }, [videoRef, play, pause]);
 
-  // A target inside the anchored stream's produced range is a native seek;
-  // otherwise it re-anchors, remounting the <video> with a fresh remux.
   const seekTo = useCallback(
-    (absSec: number) => {
+    (absSec: number): SeekRoute => {
       const v = videoRef.current;
       if (!v) {
-        return;
+        return 'none';
       }
-      const total = knownDurationMs ? knownDurationMs / 1000 : 0;
-      const target = Math.max(0, total ? Math.min(total - 1, absSec) : absSec);
-
-      if (decisionKind === 'direct') {
-        v.currentTime = target;
-        return;
-      }
-      const rel = target - baseSec;
-      if (isPlayableAt(v.buffered, rel)) {
-        v.currentTime = Math.max(0, rel);
-      } else {
-        setAnchor(target);
-      }
+      return seekVideo(v, absSec, { decisionKind, baseSec, anchor, knownDurationMs, setAnchor });
     },
-    [decisionKind, baseSec, knownDurationMs, videoRef, setAnchor],
+    [decisionKind, baseSec, anchor, knownDurationMs, videoRef, setAnchor],
   );
 
   const getPosition = useCallback(
@@ -232,6 +266,8 @@ export function useVideoTransport(opts: VideoTransportOptions): VideoTransport {
     scrubToClientX,
     commitScrub,
     togglePlay,
+    play,
+    pause,
     skip,
     seekTo,
     getPosition,

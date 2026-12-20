@@ -22,6 +22,7 @@ import { useVideoPlayback } from '#web/features/playback/use-video-playback.hook
 import { useVolumeBoost, VOLUME_BOOST_MAX } from '#web/features/playback/use-volume-boost.hook';
 import { useWebSubtitles } from '#web/features/playback/use-web-subtitles.hook';
 import { buildWebStats } from '#web/features/playback/web-stats';
+import type { HeldStart } from '#web/features/playback/video-engine';
 import type { MovieView } from '#web/shared/lib/connection/api';
 import { useLangPrefs } from '#web/shared/lib/settings/lang-pref.hook';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
@@ -52,12 +53,12 @@ export interface WebController {
  * `<Player>` consumes. Everything web-specific (HLS remux, PiP-as-shell, the
  * one-shot bitrate probe) is hidden behind the contract.
  */
-export function useWebController(item: MovieView): WebController {
+export function useWebController(item: MovieView, held?: HeldStart): WebController {
   const webRuntime = useWebRuntime();
 
   const t = useT();
   const locale = useLocale();
-  const pb = useVideoPlayback(item);
+  const pb = useVideoPlayback(item, held);
   const subs = useWebSubtitles(item, t);
   const loud = useVolumeBoost(pb);
   const filter = useAudioFilter(pb.videoRef, `${pb.anchor}:${pb.audioIndex}`, loud.boost);

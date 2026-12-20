@@ -52,6 +52,17 @@ interface ShakaStatic {
   polyfill: { installAll(): void };
 }
 
+/** What a seek did: nothing without an element, moved the element there is
+ * (`inPlace`), or opened the stream again at the target, which mounts a new
+ * element (`reanchor`). */
+export type SeekRoute = 'none' | 'inPlace' | 'reanchor';
+
+/** Where a viewing opens when something other than the stored progress decides
+ * it, such as a room: at `atSec`, paused until something asks it to play. */
+export interface HeldStart {
+  atSec: number;
+}
+
 export interface VideoPlayback {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   barRef: React.RefObject<HTMLDivElement | null>;
@@ -88,8 +99,10 @@ export interface VideoPlayback {
   hover: { x: number; t: number; w: number } | null;
   setHover: (h: { x: number; t: number; w: number } | null) => void;
   togglePlay: () => void;
+  play: () => void;
+  pause: () => void;
   skip: (delta: number) => void;
-  seekTo: (absSec: number) => void;
+  seekTo: (absSec: number) => SeekRoute;
   getPosition: () => number;
   setVol: (val: number) => void;
   toggleMute: () => void;

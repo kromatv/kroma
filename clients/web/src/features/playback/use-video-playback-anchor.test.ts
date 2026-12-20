@@ -65,14 +65,18 @@ describe('useVideoPlayback seeking (HLS remux)', () => {
     result.current.videoRef.current = fakeVideo({
       buffered: { length: 1, start: () => 0, end: () => 100 },
     }) as unknown as HTMLVideoElement;
-    act(() => result.current.seekTo(50));
+    act(() => {
+      result.current.seekTo(50);
+    });
     expect(result.current.videoRef.current?.currentTime).toBe(50);
     expect(result.current.anchor).toBe(0);
 
     result.current.videoRef.current = fakeVideo({
       buffered: { length: 1, start: () => 0, end: () => 10 },
     }) as unknown as HTMLVideoElement;
-    act(() => result.current.seekTo(80));
+    act(() => {
+      result.current.seekTo(80);
+    });
     await settle();
     expect(result.current.anchor).toBe(80);
   });
@@ -92,7 +96,9 @@ describe('useVideoPlayback seeking (HLS remux)', () => {
       buffered: { length: 1, start: () => 0, end: () => 100 },
     }) as unknown as HTMLVideoElement;
 
-    act(() => result.current.seekTo(30));
+    act(() => {
+      result.current.seekTo(30);
+    });
 
     expect(result.current.baseSec).toBe(12);
     expect(result.current.videoRef.current?.currentTime).toBe(18);

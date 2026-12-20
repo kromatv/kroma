@@ -39,7 +39,8 @@ interface StreamHooks {
   onEvent: (e: Record<string, unknown>) => void;
 }
 
-vi.mock('@kromatv/client/accounts', () => ({
+vi.mock('@kromatv/client/accounts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@kromatv/client/accounts')>()),
   createAccountStorage: () => ({
     loadSession: H.loadSession,
     forgetServer: H.forgetServer,

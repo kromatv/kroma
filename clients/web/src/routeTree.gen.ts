@@ -56,6 +56,7 @@ import { Route as AppMoviesIdRouteImport } from './routes/_app.movies.$id';
 import { Route as AppPeoplePersonRouteImport } from './routes/_app.people.$person';
 import { Route as AppShowsIndexRouteImport } from './routes/_app.shows.index';
 import { Route as AppShowsIdRouteImport } from './routes/_app.shows.$id';
+import { Route as AppTogetherRoomIdRouteImport } from './routes/_app.together.$roomId';
 import { Route as AppTrendingIndexRouteImport } from './routes/_app.trending.index';
 import { Route as AppTrendingTypeRouteImport } from './routes/_app.trending.$type';
 import { Route as AdminModulesIndexRouteImport } from './routes/admin.modules.index';
@@ -300,6 +301,11 @@ const AppShowsIdRoute = AppShowsIdRouteImport.update({
   path: '/shows/$id',
   getParentRoute: () => AppRoute,
 } as any);
+const AppTogetherRoomIdRoute = AppTogetherRoomIdRouteImport.update({
+  id: '/together/$roomId',
+  path: '/together/$roomId',
+  getParentRoute: () => AppRoute,
+} as any);
 const AppTrendingIndexRoute = AppTrendingIndexRouteImport.update({
   id: '/trending/',
   path: '/trending/',
@@ -396,6 +402,7 @@ export interface FileRoutesByFullPath {
   '/movies/$id': typeof AppMoviesIdRoute;
   '/people/$person': typeof AppPeoplePersonRoute;
   '/shows/$id': typeof AppShowsIdRoute;
+  '/together/$roomId': typeof AppTogetherRoomIdRoute;
   '/trending/$type': typeof AppTrendingTypeRoute;
   '/admin/modules/$id': typeof AdminModulesIdRoute;
   '/admin/requests/$id': typeof AdminRequestsIdRoute;
@@ -452,6 +459,7 @@ export interface FileRoutesByTo {
   '/movies/$id': typeof AppMoviesIdRoute;
   '/people/$person': typeof AppPeoplePersonRoute;
   '/shows/$id': typeof AppShowsIdRoute;
+  '/together/$roomId': typeof AppTogetherRoomIdRoute;
   '/trending/$type': typeof AppTrendingTypeRoute;
   '/admin/modules/$id': typeof AdminModulesIdRoute;
   '/admin/requests/$id': typeof AdminRequestsIdRoute;
@@ -512,6 +520,7 @@ export interface FileRoutesById {
   '/_app/movies/$id': typeof AppMoviesIdRoute;
   '/_app/people/$person': typeof AppPeoplePersonRoute;
   '/_app/shows/$id': typeof AppShowsIdRoute;
+  '/_app/together/$roomId': typeof AppTogetherRoomIdRoute;
   '/_app/trending/$type': typeof AppTrendingTypeRoute;
   '/admin/modules/$id': typeof AdminModulesIdRoute;
   '/admin/requests/$id': typeof AdminRequestsIdRoute;
@@ -571,6 +580,7 @@ export interface FileRouteTypes {
     | '/movies/$id'
     | '/people/$person'
     | '/shows/$id'
+    | '/together/$roomId'
     | '/trending/$type'
     | '/admin/modules/$id'
     | '/admin/requests/$id'
@@ -627,6 +637,7 @@ export interface FileRouteTypes {
     | '/movies/$id'
     | '/people/$person'
     | '/shows/$id'
+    | '/together/$roomId'
     | '/trending/$type'
     | '/admin/modules/$id'
     | '/admin/requests/$id'
@@ -686,6 +697,7 @@ export interface FileRouteTypes {
     | '/_app/movies/$id'
     | '/_app/people/$person'
     | '/_app/shows/$id'
+    | '/_app/together/$roomId'
     | '/_app/trending/$type'
     | '/admin/modules/$id'
     | '/admin/requests/$id'
@@ -1043,6 +1055,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppShowsIdRouteImport;
       parentRoute: typeof AppRoute;
     };
+    '/_app/together/$roomId': {
+      id: '/_app/together/$roomId';
+      path: '/together/$roomId';
+      fullPath: '/together/$roomId';
+      preLoaderRoute: typeof AppTogetherRoomIdRouteImport;
+      parentRoute: typeof AppRoute;
+    };
     '/_app/trending/': {
       id: '/_app/trending/';
       path: '/trending';
@@ -1146,6 +1165,7 @@ interface AppRouteChildren {
   AppMoviesIdRoute: typeof AppMoviesIdRoute;
   AppPeoplePersonRoute: typeof AppPeoplePersonRoute;
   AppShowsIdRoute: typeof AppShowsIdRoute;
+  AppTogetherRoomIdRoute: typeof AppTogetherRoomIdRoute;
   AppTrendingTypeRoute: typeof AppTrendingTypeRoute;
   AppGenresIndexRoute: typeof AppGenresIndexRoute;
   AppMoviesIndexRoute: typeof AppMoviesIndexRoute;
@@ -1170,6 +1190,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMoviesIdRoute: AppMoviesIdRoute,
   AppPeoplePersonRoute: AppPeoplePersonRoute,
   AppShowsIdRoute: AppShowsIdRoute,
+  AppTogetherRoomIdRoute: AppTogetherRoomIdRoute,
   AppTrendingTypeRoute: AppTrendingTypeRoute,
   AppGenresIndexRoute: AppGenresIndexRoute,
   AppMoviesIndexRoute: AppMoviesIndexRoute,
