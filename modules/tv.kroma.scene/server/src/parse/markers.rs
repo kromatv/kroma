@@ -94,7 +94,7 @@ impl EpisodeMarker {
     }
 }
 
-pub(super) fn parse_episode_marker(t: &str, next: Option<&str>) -> Option<EpisodeMarker> {
+pub(super) fn parse_episode_marker(t: &str, next: &[String]) -> Option<EpisodeMarker> {
     if let Some(rest) = t.strip_prefix('s') {
         return parse_s_marker(rest, next);
     }
@@ -105,7 +105,7 @@ pub(super) fn parse_episode_marker(t: &str, next: Option<&str>) -> Option<Episod
     None
 }
 
-fn parse_s_marker(rest: &str, next: Option<&str>) -> Option<EpisodeMarker> {
+fn parse_s_marker(rest: &str, next: &[String]) -> Option<EpisodeMarker> {
     let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
     if digits.is_empty() || digits.len() > 2 {
         return None;
@@ -113,13 +113,31 @@ fn parse_s_marker(rest: &str, next: Option<&str>) -> Option<EpisodeMarker> {
     let season: u32 = digits.parse().ok()?;
     let tail = &rest[digits.len()..];
     if tail.is_empty() {
-        let apart = next.and_then(|next| parse_episodes(season, &next.to_ascii_lowercase()));
+        let apart = episodes_apart(season, next);
         return Some(apart.unwrap_or_else(|| EpisodeMarker::whole_season(season)));
     }
     if let Some(end) = last_season(tail, season) {
         return Some(EpisodeMarker::seasons(season, end));
     }
-    parse_episodes(season, tail)
+    parse_episodes(season, &spelled_out(tail))
+}
+
+const EPISODE_WORDS: &[&str] = &["episodes", "episode", "eps", "ep"];
+
+fn episodes_apart(season: u32, next: &[String]) -> Option<EpisodeMarker> {
+    let word = next.first()?.to_ascii_lowercase();
+    if !EPISODE_WORDS.contains(&word.as_str()) {
+        return parse_episodes(season, &spelled_out(&word));
+    }
+    parse_episodes(season, &format!("e{}", next.get(1)?))
+}
+
+fn spelled_out(word: &str) -> String {
+    EPISODE_WORDS
+        .iter()
+        .find_map(|spelling| word.strip_prefix(spelling))
+        .filter(|number| number.starts_with(|c: char| c.is_ascii_digit()))
+        .map_or_else(|| word.to_string(), |number| format!("e{number}"))
 }
 
 fn last_season(tail: &str, season: u32) -> Option<u32> {

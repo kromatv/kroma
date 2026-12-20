@@ -111,6 +111,68 @@ describe('useFocusNav and a key another listener already consumed', () => {
   });
 });
 
+describe('useFocusNav with an overlay over a screen', () => {
+  it('offers Back to the newest first', () => {
+    const screen = vi.fn();
+    const overlay = vi.fn();
+    renderHook(() => useFocusNav({ onBack: screen }));
+    renderHook(() => useFocusNav({ onBack: overlay }));
+
+    key('Escape');
+
+    expect(overlay).toHaveBeenCalledTimes(1);
+    expect(screen).not.toHaveBeenCalled();
+  });
+
+  it('passes Back down when the newest answers not handled', () => {
+    const screen = vi.fn();
+    renderHook(() => useFocusNav({ onBack: screen }));
+    renderHook(() => useFocusNav({ onBack: () => false }));
+
+    key('Escape');
+
+    expect(screen).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves Back unhandled when no one takes it', () => {
+    renderHook(() => useFocusNav({ onBack: () => false }));
+    renderHook(() => useFocusNav({ onBack: () => false }));
+    const back = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+
+    act(() => {
+      window.dispatchEvent(back);
+    });
+
+    expect(back.defaultPrevented).toBe(false);
+  });
+
+  it('keeps the overlay first when the screen below changes its handler', () => {
+    const overlay = vi.fn();
+    const screen = renderHook(({ onBack }) => useFocusNav({ onBack }), {
+      initialProps: { onBack: vi.fn() },
+    });
+    renderHook(() => useFocusNav({ onBack: overlay }));
+    const later = vi.fn();
+    screen.rerender({ onBack: later });
+
+    key('Escape');
+
+    expect(overlay).toHaveBeenCalledTimes(1);
+    expect(later).not.toHaveBeenCalled();
+  });
+
+  it('gives Back to the screen again once the overlay is gone', () => {
+    const screen = vi.fn();
+    renderHook(() => useFocusNav({ onBack: screen }));
+    const overlay = renderHook(() => useFocusNav({ onBack: vi.fn() }));
+    overlay.unmount();
+
+    key('Escape');
+
+    expect(screen).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('useFocusNav text-field handling', () => {
   it('leaves Backspace to a text field but lets Escape leave the screen', () => {
     const input = document.createElement('input');
