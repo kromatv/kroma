@@ -50,7 +50,7 @@
 - **ACCT-41** (SHIPPED) - An admin can write a notification by hand and send it to one account, <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-42** (SHIPPED) - A row says what happened in the reader's own language, names the <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-43** (SHIPPED) - A row leads to the screen it is about, and opening it goes there. A <sub>[notifications.md](accounts/notifications.md)</sub>
-- **ACCT-44** (AGREED) - A row may carry up to a few actions, such as approving a request or <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-44** (SHIPPED) - A row may carry up to a few actions, such as approving a request or <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-45** (SHIPPED) - A row records **what it is about** (a request, a title, an episode, a <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-46** (SHIPPED) - A destination is never frozen into a stored row. Renaming a screen <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-47** (SHIPPED) - The person a row names is read when the row is read, so a renamed <sub>[notifications.md](accounts/notifications.md)</sub>

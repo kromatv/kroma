@@ -5,8 +5,13 @@
 // must not launch the app. APNs only shows pre-registered button labels, so
 // the payload names the action each button stands for.
 
-import type { KromaClient } from '@kromatv/client';
-import type { Notification, NotificationAction } from '@kromatv/client/notifications';
+import { type KromaClient, KromaApiError } from '@kromatv/client';
+import {
+  KnownActionVerb,
+  type Notification,
+  type NotificationAction,
+  NotificationId,
+} from '@kromatv/client/notifications';
 import { notificationLink } from '@kromatv/core';
 import type * as Notifications from 'expo-notifications';
 import { z } from 'zod';
@@ -120,28 +125,73 @@ async function ranInBackground(
   }
 }
 
+type Pressed = { href: string | undefined } | 'unanswered' | 'refused';
+
+const NO_PRESS_ROUTE: ReadonlySet<number> = new Set([404, 405]);
+
+function isButton(data: PushData, tapped: string): boolean {
+  return data.actions.some((a) => a.id === tapped) || KnownActionVerb.safeParse(tapped).success;
+}
+
+async function press(client: KromaClient, id: NotificationId, tapped: string): Promise<Pressed> {
+  try {
+    const answer = await client.notifications.press(id, tapped);
+    return { href: answer.href };
+  } catch (error) {
+    return error instanceof KromaApiError && NO_PRESS_ROUTE.has(error.status)
+      ? 'unanswered'
+      : 'refused';
+  }
+}
+
+async function ranTheOldWay(client: KromaClient, data: PushData, tapped: string): Promise<boolean> {
+  const row = await listedRow(client, data.id);
+  return Boolean(row && (await ranInBackground(client, row, tappedAction(row, data, tapped))));
+}
+
+async function pressedButton(
+  client: KromaClient,
+  data: PushData,
+  tapped: string,
+): Promise<AdminDestination | null | undefined> {
+  const id = NotificationId.safeParse(data.id);
+  if (!id.success || !isButton(data, tapped)) {
+    return undefined;
+  }
+  const pressed = await press(client, id.data, tapped);
+  if (pressed === 'unanswered') {
+    return (await ranTheOldWay(client, data, tapped)) ? null : undefined;
+  }
+  if (pressed === 'refused') {
+    return undefined;
+  }
+  return pressed.href === undefined
+    ? null
+    : pathDestination(pressed.href, client.baseUrl, NO_MODULE_PAGES);
+}
+
 /**
  * Act on a tap. Returns where to go, or `null` when the tap needs no
- * navigation: an action that ran in the background, or a push that points
- * nowhere. A tap opens what the same notification opens in the inbox, read off
- * the row the signed-in server lists, or off the push itself when that row is
- * not listed or points nowhere.
- * A button runs the action the server lists under the same id on that row,
- * never the one the push carries, and only when it POSTs to a request review or
- * to a route under `/api/module/`; any other button opens the app instead.
+ * navigation: a button the server ran, or a push that points nowhere. A
+ * button, named by its id or its verb, is pressed on the server, which reads
+ * what it does from its own row and runs it with this session; a link button
+ * opens where the server answers. A server from before presses runs the
+ * button the old way, and only when it POSTs to a request review or to a route
+ * under `/api/module/`. A body tap, or a button the server refused, opens what
+ * the same notification opens in the inbox, read off the row the signed-in
+ * server lists, or off the push itself when that row is not listed or points
+ * nowhere.
  */
 export async function handleTap(
   response: Notifications.NotificationResponse,
   client: KromaClient,
 ): Promise<AdminDestination | null> {
   const data = pushData(response.notification);
-  const row = await listedRow(client, data.id);
-  if (
-    row &&
-    (await ranInBackground(client, row, tappedAction(row, data, response.actionIdentifier)))
-  ) {
-    return null;
+  const pressed = await pressedButton(client, data, response.actionIdentifier);
+  if (pressed !== undefined) {
+    return pressed;
   }
+  const row = await listedRow(client, data.id);
   const path =
     (row && notificationPath(row)) ?? notificationLink({ subject: data.subject, link: data.link });
   return path === undefined ? null : pathDestination(path, client.baseUrl, NO_MODULE_PAGES);

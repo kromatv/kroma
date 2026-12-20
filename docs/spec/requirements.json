@@ -434,7 +434,7 @@
     "domain": "ACCT",
     "space": "accounts",
     "number": 44,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "A row may carry up to a few actions, such as approving a request or",
     "file": "docs/spec/accounts/notifications.md",
     "line": 69

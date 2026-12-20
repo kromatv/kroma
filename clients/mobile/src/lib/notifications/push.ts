@@ -3,7 +3,13 @@
 // an Expo push token) and is traded at push.kroma.tv for a grant before it's
 // ever registered with the server.
 
-import type { PushBlocker, PushCapability, SubscribeBody } from '@kromatv/client/notifications';
+import {
+  KNOWN_ACTION_VERBS,
+  type KnownActionVerb,
+  type PushBlocker,
+  type PushCapability,
+  type SubscribeBody,
+} from '@kromatv/client/notifications';
 import { createTranslator, DEFAULT_LOCALE } from '@kromatv/core';
 import type { MessageKey, Translate } from '@kromatv/i18n';
 import * as Device from 'expo-device';
@@ -19,12 +25,16 @@ import { forgetGrant, grantFor, storedGrant } from './relay';
 // change the translator underneath an in-flight permission request.
 const DEFAULT_TRANSLATE: Translate = createTranslator(DEFAULT_LOCALE);
 
+interface BannerButton {
+  identifier: string;
+  titleKey: MessageKey;
+  opensApp: boolean;
+  destructive?: boolean;
+}
+
 // APNs/Android only show actions from a category registered up front; add a
 // variant on both sides (kroma-domain's `PushCategory`) when adding one.
-const CATEGORIES: Record<
-  string,
-  { identifier: string; titleKey: MessageKey; opensApp: boolean }[]
-> = {
+const CATEGORIES: Record<string, BannerButton[]> = {
   request_review: [
     { identifier: 'approve', titleKey: 'notifications.action.approve', opensApp: false },
     { identifier: 'deny', titleKey: 'notifications.action.deny', opensApp: false },
@@ -33,6 +43,32 @@ const CATEGORIES: Record<
     { identifier: 'watch', titleKey: 'notifications.action.watch', opensApp: true },
   ],
 };
+
+const OPENS_APP: ReadonlySet<string> = new Set<KnownActionVerb>(['open', 'watch', 'join']);
+const DESTRUCTIVE: ReadonlySet<string> = new Set<KnownActionVerb>(['decline', 'deny']);
+
+function verbButton(verb: KnownActionVerb): BannerButton {
+  return {
+    identifier: verb,
+    titleKey: `notifications.action.${verb}`,
+    opensApp: OPENS_APP.has(verb),
+    destructive: DESTRUCTIVE.has(verb),
+  };
+}
+
+/** Every banner set a server may name for a notification whose first buttons
+ *  say verbs: `kroma.<verb>` for one, `kroma.<first>.<second>` for two, each
+ *  button identified by its verb, which the server presses by. */
+export function bannerSets(): Record<string, BannerButton[]> {
+  const sets: Record<string, BannerButton[]> = {};
+  for (const first of KNOWN_ACTION_VERBS) {
+    sets[`kroma.${first}`] = [verbButton(first)];
+    for (const second of KNOWN_ACTION_VERBS.filter((verb) => verb !== first)) {
+      sets[`kroma.${first}.${second}`] = [verbButton(first), verbButton(second)];
+    }
+  }
+  return sets;
+}
 
 function transportFor(type: string): 'apns' | 'fcm' | null {
   if (type === 'ios') {
@@ -52,13 +88,13 @@ export async function registerCategories(translate: Translate = DEFAULT_TRANSLAT
     return;
   }
   await Promise.all(
-    Object.entries(CATEGORIES).map(([name, actions]) =>
+    Object.entries({ ...CATEGORIES, ...bannerSets() }).map(([name, actions]) =>
       Notifications.setNotificationCategoryAsync(
         name,
         actions.map((a) => ({
           identifier: a.identifier,
           buttonTitle: translate(a.titleKey),
-          options: { opensAppToForeground: a.opensApp },
+          options: { opensAppToForeground: a.opensApp, isDestructive: a.destructive ?? false },
         })),
       ),
     ),
