@@ -1,7 +1,8 @@
 use std::collections::BTreeMap;
 
 use kroma_domain::{
-    ActionKind, ActionSpec, ActionStyle, NotificationCategory, NotificationEvent, ParamValue,
+    ActionKind, ActionSpec, ActionStyle, ActionVerb, Interruption, NotificationCategory, NotificationEvent,
+    ParamValue,
 };
 
 use super::*;
@@ -34,10 +35,13 @@ fn stored() -> StoredNotification {
             href: "/watch/ab12".into(),
             method: None,
             style: ActionStyle::Primary,
+            verb: None,
         }],
         push_category: None,
         read: false,
         created_at: 1_700_000_000_000,
+        interruption: Interruption::Active,
+        expires_at: None,
     }
 }
 
@@ -275,6 +279,7 @@ fn a_module_row_still_reads_the_core_for_a_key_its_module_does_not_hold() {
         href: "/admin/downloads".into(),
         method: None,
         style: ActionStyle::Default,
+        verb: None,
     }];
 
     let out = render(&row, "en", &Subjects::default(), &types);
@@ -292,4 +297,34 @@ fn a_module_row_with_its_module_gone_shows_its_keys_rather_than_nothing() {
     );
 
     assert_eq!(out.title, "notifications.completed.title");
+}
+
+#[test]
+fn a_button_with_a_verb_and_no_words_of_its_own_says_its_verb() {
+    let mut row = stored();
+    row.actions = vec![ActionSpec::says(
+        ActionVerb::Later,
+        "/api/together/rooms/r1/decline",
+    )];
+
+    let en = render(&row, "en", &Subjects::default(), &NotificationTypes::default());
+    let fr = render(&row, "fr", &Subjects::default(), &NotificationTypes::default());
+
+    assert_eq!(en.actions[0].label, "Not now");
+    assert_eq!(fr.actions[0].label, "Plus tard");
+    assert_eq!(en.actions[0].verb, Some(ActionVerb::Later));
+}
+
+#[test]
+fn a_row_past_its_expiry_reads_settled_and_offers_no_button() {
+    let mut row = stored();
+    row.expires_at = Some(1);
+    row.interruption = Interruption::TimeSensitive;
+
+    let out = render(&row, "en", &Subjects::default(), &NotificationTypes::default());
+
+    assert!(out.resolved);
+    assert!(out.actions.is_empty());
+    assert_eq!(out.expires_at, Some(1));
+    assert_eq!(out.interruption, Interruption::TimeSensitive);
 }

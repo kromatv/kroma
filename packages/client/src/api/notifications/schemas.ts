@@ -40,6 +40,25 @@ export type ActionKind = z.infer<typeof ActionKind>;
 export const ActionStyle = z.enum(['default', 'primary', 'danger']);
 export type ActionStyle = z.infer<typeof ActionStyle>;
 
+/** The verbs the server names today. A phone shows banner buttons only from
+ * sets it registered at launch, one per run of one or two of these
+ * (`kroma.join.later`), each button named by its verb. The wire field is an open
+ * string: a verb added later still renders in the inbox with its label. */
+export const KnownActionVerb = z.enum([
+  'open',
+  'watch',
+  'join',
+  'accept',
+  'approve',
+  'retry',
+  'decline',
+  'deny',
+  'later',
+  'dismiss',
+]);
+export type KnownActionVerb = z.infer<typeof KnownActionVerb>;
+export const KNOWN_ACTION_VERBS = KnownActionVerb.options;
+
 export const NotificationAction = z.object({
   id: z.string(),
   label: z.string(),
@@ -47,8 +66,17 @@ export const NotificationAction = z.object({
   href: z.string(),
   method: z.string().optional(),
   style: ActionStyle.default('default'),
+  /** What the button says it does, when it is one of the common verbs. */
+  verb: z.string().optional(),
 });
 export type NotificationAction = z.infer<typeof NotificationAction>;
+
+/** How loudly a row may break in: `passive` without a sound, `active` as a
+ * banner, `time_sensitive` through a phone's focus modes and over what a
+ * television plays. An absent level, or one this client does not know, is
+ * `active`. */
+export const Interruption = z.enum(['passive', 'active', 'time_sensitive']);
+export type Interruption = z.infer<typeof Interruption>;
 
 /** The core names `request`, `movie`, `show`, `episode`, `report` and `job`; a
  * module names its own as `<module id>/<local name>`. The field is an open
@@ -88,6 +116,10 @@ export const Notification = z.object({
    * actions and says who settled it. */
   resolved: z.boolean().default(false),
   resolvedBy: NotificationActor.optional(),
+  /** When the row stops asking anything, in epoch milliseconds. Past it the
+   * server reads the row settled and refuses a press. */
+  expiresAt: z.number().optional(),
+  interruption: Interruption.optional().catch(undefined),
   /** Emissions this row stands for. A server built before folding sends none,
    * which reads as the `1` an unfolded row has. */
   count: z.number().default(1),
@@ -107,6 +139,13 @@ export const InboxCounts = z
   .object({ unread: z.number(), unseen: z.number().optional() })
   .transform((v) => ({ unread: v.unread, unseen: v.unseen ?? v.unread }));
 export type InboxCounts = z.infer<typeof InboxCounts>;
+
+/** What a press answers: where a `link` button goes, `null` for an `api` one
+ * the server ran, and the counts it leaves, since a pressed row is read. */
+export const PressAnswer = z
+  .object({ href: z.string().nullable(), unread: z.number(), unseen: z.number() })
+  .transform((v) => ({ href: v.href ?? undefined, unread: v.unread, unseen: v.unseen }));
+export type PressAnswer = z.infer<typeof PressAnswer>;
 
 /** `GET /api/notifications`: the inbox, or with `archived` the rows put away,
  * plus the counts. `canArchive` is whether the server keeps an archive at all;

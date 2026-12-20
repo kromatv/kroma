@@ -101,6 +101,8 @@ mod tests {
             push_category: None,
             read: false,
             created_at: 0,
+            interruption: kroma_domain::Interruption::Active,
+            expires_at: None,
         }
     }
 

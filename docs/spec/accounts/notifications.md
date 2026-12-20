@@ -56,7 +56,7 @@ one takes, so each person's preferences still decide whether it reaches them
 
 ## What a row shows, and where it leads
 
-Status: **SHIPPED**
+Status: **SHIPPED**, except ACCT-44, which is **AGREED**.
 
 **ACCT-42** (SHIPPED) - A row says what happened in the reader's own language, names the
 title, show or job it is about, and carries that title's artwork where there is one. The
@@ -66,7 +66,7 @@ already have in the new one.
 **ACCT-43** (SHIPPED) - A row leads to the screen it is about, and opening it goes there. A
 row with nowhere to go offers nothing rather than a link that fails.
 
-**ACCT-44** (SHIPPED) - A row may carry up to a few actions, such as approving a request or
+**ACCT-44** (AGREED) - A row may carry up to a few actions, such as approving a request or
 opening a title, and pressing one does that from the inbox without a detour through the
 screen that owns it.
 
@@ -117,6 +117,59 @@ it is and reads as settled, because "this was dealt with" is itself worth knowin
 **ACCT-54** (SHIPPED) - Settling a row leaves a banner already delivered to a device alone.
 Taking it back would cost a second delivery per decision, and the inbox already reads as
 settled.
+
+## Buttons
+
+Status: **SHIPPED** in part; each requirement carries its own.
+
+**ACCT-187** (SHIPPED) - What a button does is decided where the row is kept. A device names
+the row and the button it pressed, and nothing else.
+
+**ACCT-188** (SHIPPED) - A press the row did not offer, such as one changed on the way or
+naming a button the row lacks, is refused and changes nothing.
+
+**ACCT-189** (SHIPPED) - A press acts with the rights of the person who pressed. A button that
+leads to something they may not do is refused as a direct request would be, and the row stays
+as it was. A Kids session pressing a button that leads into a module is refused this way
+(ACCT-139).
+
+**ACCT-190** (SHIPPED) - A button that answers from where the person is, such as approve or
+not now, settles the presser's own row once the answer went through. When that answer decides
+something others were asked about too, such as a request, ACCT-52 settles their rows as well.
+
+**ACCT-191** (SHIPPED) - A button that goes somewhere leads there and settles nothing.
+
+**ACCT-192** (SHIPPED) - Pressing any button reads the row.
+
+**ACCT-193** (SHIPPED) - A row can settle for one person while the others who hold a row about
+the same thing keep theirs. PLAY-96 settles an invitation this way.
+
+**ACCT-194** (SHIPPED) - A notification can carry a moment after which it asks nothing. Past
+it, the row reads as settled and offers no button.
+
+**ACCT-195** (SHIPPED) - A press on a settled or expired row is refused.
+
+**ACCT-196** (SHIPPED) - A notification that is already expired when it would be sent is sent
+to nobody.
+
+**ACCT-197** (SHIPPED) - A button can say one of ten verbs: open, watch, join, accept, approve,
+try again, decline, deny, not now and dismiss. A button that says a verb reads in every
+language the server offers without its sender writing the words.
+
+**ACCT-198** (AGREED) - A banner on a phone shows a notification's first two buttons when both
+say a verb.
+
+**ACCT-199** (AGREED) - A new kind of notification shows its banner buttons on phones without
+waiting for a new version of the app.
+
+**ACCT-200** (AGREED) - The sender of a notification chooses how loudly it interrupts: quietly
+into the list, as a banner, or as urgent.
+
+**ACCT-201** (AGREED) - An urgent notification rings through a phone's focus modes where the
+person allows it.
+
+**ACCT-202** (AGREED) - A television that is on shows an urgent notification as a prompt with
+its buttons. The invitation to watch together is one (PLAY-93).
 
 ## The inbox
 

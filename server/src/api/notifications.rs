@@ -36,7 +36,10 @@ use crate::state::SharedState;
 
 mod inbox;
 mod prefs;
+mod press;
 mod titles;
+
+pub(crate) use press::ButtonRoutes;
 
 // The store keeps 200 rows per user (`db::notifications::RETENTION_PER_USER`);
 // the bell only ever shows a page.
@@ -58,6 +61,7 @@ pub fn routes() -> Router<SharedState> {
         .route("/notifications/unarchive", post(inbox::unarchive))
         .route("/notifications/{id}", axum::routing::delete(inbox::remove))
         .route("/notifications/{id}/interacted", post(inbox::interacted))
+        .route("/notifications/{id}/actions/{action}", post(press::press))
         .route(
             "/notifications/prefs",
             get(prefs::get_prefs).put(prefs::put_prefs),

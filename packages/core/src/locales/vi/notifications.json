@@ -1,10 +1,4 @@
 {
-  "notifications.action.approve": "Duyệt",
-  "notifications.action.deny": "Từ chối",
-  "notifications.action.review": "Xem xét",
-  "notifications.action.setPin": "Đặt mã PIN",
-  "notifications.action.view": "Xem chi tiết",
-  "notifications.action.watch": "Xem ngay",
   "notifications.actions": "Thao tác với thông báo",
   "notifications.archive": "Lưu trữ",
   "notifications.archiveRead": "Lưu trữ thông báo đã đọc",

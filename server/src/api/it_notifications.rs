@@ -39,6 +39,7 @@ fn notify_user(t: &TestApp, user_id: &str, title: &str) {
         href: "/watch/ab12".into(),
         method: None,
         style: crate::model::ActionStyle::Primary,
+        verb: None,
     });
     let sent = crate::services::notify::emit(&t.state, &Audience::user(user_id), &spec);
     assert_eq!(sent, 1, "notification should have been delivered");

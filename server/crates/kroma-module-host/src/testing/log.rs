@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
-use kroma_module_wire::{Audience, NotificationEvent, NotificationSpec, NotificationSubject};
+use kroma_module_wire::{Audience, NotificationSettle, NotificationSpec};
 
 /// One thing that went onto the event bus: the addressee (`None` for a
 /// broadcast) and the event's topic.
@@ -37,17 +37,8 @@ macro_rules! records_into_log {
                 .push((audience.clone(), spec.clone()));
             1
         }
-        fn resolve_notifications(
-            &self,
-            subject: &kroma_module_wire::NotificationSubject,
-            event: kroma_module_wire::NotificationEvent,
-            by: Option<&str>,
-        ) -> usize {
-            self.log.resolved.lock().unwrap().push((
-                subject.clone(),
-                event,
-                by.map(str::to_string),
-            ));
+        fn settle_notifications(&self, settle: &kroma_module_wire::NotificationSettle) -> usize {
+            self.log.settled.lock().unwrap().push(settle.clone());
             1
         }
     };
@@ -61,7 +52,7 @@ pub(super) use records_into_log;
 pub(super) struct Log {
     pub(super) published: Mutex<Vec<Published>>,
     pub(super) notified: Mutex<Vec<(Audience, NotificationSpec)>>,
-    pub(super) resolved: Mutex<Vec<(NotificationSubject, NotificationEvent, Option<String>)>>,
+    pub(super) settled: Mutex<Vec<NotificationSettle>>,
     pub(super) jobs: Mutex<Vec<(&'static str, &'static str)>>,
     pub(super) settings_written: Mutex<Vec<BTreeMap<String, serde_json::Value>>>,
 }
@@ -80,6 +71,9 @@ impl Log {
     }
     pub(super) fn notifications(&self) -> Vec<(Audience, NotificationSpec)> {
         self.notified.lock().unwrap().clone()
+    }
+    pub(super) fn settlements(&self) -> Vec<NotificationSettle> {
+        self.settled.lock().unwrap().clone()
     }
     pub(super) fn jobs(&self) -> Vec<(&'static str, &'static str)> {
         self.jobs.lock().unwrap().clone()

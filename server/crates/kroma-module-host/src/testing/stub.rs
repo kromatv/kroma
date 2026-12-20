@@ -280,6 +280,11 @@ impl StubHost {
         self.log.notifications()
     }
 
+    /// Every `settle_notifications()` call, `resolve_notifications()` included.
+    pub fn settlements(&self) -> Vec<kroma_module_wire::NotificationSettle> {
+        self.log.settlements()
+    }
+
     /// Every `trigger_job()` call, as `(key, reason)`.
     pub fn jobs(&self) -> Vec<(&'static str, &'static str)> {
         self.log.jobs()

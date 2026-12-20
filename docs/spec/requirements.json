@@ -434,7 +434,7 @@
     "domain": "ACCT",
     "space": "accounts",
     "number": 44,
-    "status": "SHIPPED",
+    "status": "AGREED",
     "text": "A row may carry up to a few actions, such as approving a request or",
     "file": "docs/spec/accounts/notifications.md",
     "line": 69
@@ -547,7 +547,7 @@
     "status": "SHIPPED",
     "text": "The inbox opens from the bell on any screen, lists rows newest first",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 125
+    "line": 178
   },
   {
     "id": "ACCT-56",
@@ -557,7 +557,7 @@
     "status": "SHIPPED",
     "text": "Every open screen agrees on the badge within a moment of one of them",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 129
+    "line": 182
   },
   {
     "id": "ACCT-57",
@@ -567,7 +567,7 @@
     "status": "SHIPPED",
     "text": "The badge counts rows the person has **not seen**: opening the panel",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 132
+    "line": 185
   },
   {
     "id": "ACCT-58",
@@ -577,7 +577,7 @@
     "status": "SHIPPED",
     "text": "A reader **archives** a row rather than deleting it. An archived row",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 139
+    "line": 192
   },
   {
     "id": "ACCT-59",
@@ -587,7 +587,7 @@
     "status": "SHIPPED",
     "text": "An inbox holds two hundred rows per person. Beyond that rows go in the",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 143
+    "line": 196
   },
   {
     "id": "ACCT-60",
@@ -597,7 +597,7 @@
     "status": "SHIPPED",
     "text": "What goes first is archived rows, then the oldest rows that were read.",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 146
+    "line": 199
   },
   {
     "id": "ACCT-61",
@@ -607,7 +607,7 @@
     "status": "SHIPPED",
     "text": "The inbox is on the web client and on the phone. The television has",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 150
+    "line": 203
   },
   {
     "id": "ACCT-62",
@@ -617,7 +617,7 @@
     "status": "AGREED",
     "text": "The television routes no subject kinds. It gains them with the inbox,",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 154
+    "line": 207
   },
   {
     "id": "ACCT-63",
@@ -627,7 +627,7 @@
     "status": "SHIPPED",
     "text": "Each person decides, per category (requests, media, reports,",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 164
+    "line": 217
   },
   {
     "id": "ACCT-64",
@@ -637,7 +637,7 @@
     "status": "SHIPPED",
     "text": "A category whose inbox switch is off writes no row at all. Muting is",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 168
+    "line": 221
   },
   {
     "id": "ACCT-65",
@@ -647,7 +647,7 @@
     "status": "SHIPPED",
     "text": "The same choice is available per notification type, a module's own",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 172
+    "line": 225
   },
   {
     "id": "ACCT-66",
@@ -657,7 +657,7 @@
     "status": "SHIPPED",
     "text": "A device asks to receive banners, and nothing is sent to a device that",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 180
+    "line": 233
   },
   {
     "id": "ACCT-67",
@@ -667,7 +667,7 @@
     "status": "SHIPPED",
     "text": "A banner that cannot be delivered costs the banner, never the",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 184
+    "line": 237
   },
   {
     "id": "ACCT-68",
@@ -677,7 +677,7 @@
     "status": "AGREED",
     "text": "Every delivery attempt is recorded with its outcome (delivered, failed,",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 187
+    "line": 240
   },
   {
     "id": "ACCT-69",
@@ -687,7 +687,7 @@
     "status": "SHIPPED",
     "text": "A module tells people through this same inbox rather than inventing",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 196
+    "line": 249
   },
   {
     "id": "ACCT-70",
@@ -697,7 +697,7 @@
     "status": "SHIPPED",
     "text": "A module addresses the audiences the core addresses and no others: one",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 200
+    "line": 253
   },
   {
     "id": "ACCT-71",
@@ -707,7 +707,7 @@
     "status": "SHIPPED",
     "text": "A module declares the kinds of notification it sends and ships their",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 204
+    "line": 257
   },
   {
     "id": "ACCT-72",
@@ -1558,6 +1558,166 @@
     "text": "An invitation to watch together is addressed to the person invited",
     "file": "docs/spec/accounts/notifications.md",
     "line": 34
+  },
+  {
+    "id": "ACCT-187",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 187,
+    "status": "SHIPPED",
+    "text": "What a button does is decided where the row is kept. A device names",
+    "file": "docs/spec/accounts/notifications.md",
+    "line": 125
+  },
+  {
+    "id": "ACCT-188",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 188,
+    "status": "SHIPPED",
+    "text": "A press the row did not offer, such as one changed on the way or",
+    "file": "docs/spec/accounts/notifications.md",
+    "line": 128
+  },
+  {
+    "id": "ACCT-189",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 189,
+    "status": "SHIPPED",
+    "text": "A press acts with the rights of the person who pressed. A button that",
+    "file": "docs/spec/accounts/notifications.md",
+    "line": 131
+  },
+  {
+    "id": "ACCT-190",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 190,
+    "status": "SHIPPED",
+    "text": "A button that answers from where the person is, such as approve or",
+    "file": "docs/spec/accounts/notifications.md",
+    "line": 136
+  },
+  {
+    "id": "ACCT-191",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 191,
+    "status": "SHIPPED",
+    "text": "A button that goes somewhere leads there and settles nothing.",
+    "file": "docs/spec/accounts/notifications.md",
+    "line": 140
+  },
+  {
+    "id": "ACCT-192",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 192,
+    "status": "SHIPPED",
+    "text": "Pressing any button reads the row.",
+    "file": "docs/spec/accounts/notifications.md",
+    "line": 142
+  },
+  {
+    "id": "ACCT-193",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 193,
+    "status": "SHIPPED",
+    "text": "A row can settle for one person while the others who hold a row about",
+    "file": "docs/spec/accounts/notifications.md",
+    "line": 144
+  },
+  {
+    "id": "ACCT-194",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 194,
+    "status": "SHIPPED",
+    "text": "A notification can carry a moment after which it asks nothing. Past",
+    "file": "docs/spec/accounts/notifications.md",
+    "line": 147
+  },
+  {
+    "id": "ACCT-195",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 195,
+    "status": "SHIPPED",
+    "text": "A press on a settled or expired row is refused.",
+    "file": "docs/spec/accounts/notifications.md",
+    "line": 150
+  },
+  {
+    "id": "ACCT-196",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 196,
+    "status": "SHIPPED",
+    "text": "A notification that is already expired when it would be sent is sent",
+    "file": "docs/spec/accounts/notifications.md",
+    "line": 152
+  },
+  {
+    "id": "ACCT-197",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 197,
+    "status": "SHIPPED",
+    "text": "A button can say one of ten verbs: open, watch, join, accept, approve,",
+    "file": "docs/spec/accounts/notifications.md",
+    "line": 155
+  },
+  {
+    "id": "ACCT-198",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 198,
+    "status": "AGREED",
+    "text": "A banner on a phone shows a notification's first two buttons when both",
+    "file": "docs/spec/accounts/notifications.md",
+    "line": 159
+  },
+  {
+    "id": "ACCT-199",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 199,
+    "status": "AGREED",
+    "text": "A new kind of notification shows its banner buttons on phones without",
+    "file": "docs/spec/accounts/notifications.md",
+    "line": 162
+  },
+  {
+    "id": "ACCT-200",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 200,
+    "status": "AGREED",
+    "text": "The sender of a notification chooses how loudly it interrupts: quietly",
+    "file": "docs/spec/accounts/notifications.md",
+    "line": 165
+  },
+  {
+    "id": "ACCT-201",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 201,
+    "status": "AGREED",
+    "text": "An urgent notification rings through a phone's focus modes where the",
+    "file": "docs/spec/accounts/notifications.md",
+    "line": 168
+  },
+  {
+    "id": "ACCT-202",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 202,
+    "status": "AGREED",
+    "text": "A television that is on shows an urgent notification as a prompt with",
+    "file": "docs/spec/accounts/notifications.md",
+    "line": 171
   },
   {
     "id": "ADMIN-1",

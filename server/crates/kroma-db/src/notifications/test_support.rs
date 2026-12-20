@@ -5,7 +5,7 @@ use crate::testing::TempPool;
 use crate::Pool;
 
 use kroma_domain::{
-    ActionKind, ActionSpec, ActionStyle, NotificationEvent, NotificationSubject, ParamValue,
+    ActionKind, ActionSpec, ActionStyle, Interruption, NotificationEvent, NotificationSubject, ParamValue,
     PushCategory,
 };
 
@@ -48,8 +48,11 @@ pub(super) fn new(id: &str, created_at: i64) -> StoredNotification {
             href: "/movie/ab12".into(),
             method: None,
             style: ActionStyle::Primary,
+            verb: None,
         }],
         push_category: Some(PushCategory::MediaAvailable),
+        expires_at: None,
+        interruption: Interruption::Active,
         read: false,
         created_at,
     }

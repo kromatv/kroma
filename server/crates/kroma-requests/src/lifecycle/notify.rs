@@ -4,7 +4,7 @@ use kroma_module_host::{Event, HostStorage};
 
 use crate::db;
 use crate::model::{
-    ActionKind, ActionSpec, ActionStyle, Audience, MediaRequest, NotificationEvent,
+    ActionSpec, ActionVerb, Audience, MediaRequest, NotificationEvent,
     NotificationSpec, NotificationSubject, Permission, PushCategory, RequestEventData,
     RequestKind, RequestStatus, User,
 };
@@ -74,14 +74,7 @@ pub(crate) fn notify_requester<S: HostStorage>(
     if available {
         spec = spec
             .push_category(PushCategory::MediaAvailable)
-            .action(ActionSpec {
-                id: "watch".into(),
-                label_key: "notifications.action.watch".into(),
-                kind: ActionKind::Link,
-                href: link.to_string(),
-                method: None,
-                style: ActionStyle::Primary,
-            });
+            .action(ActionSpec::says(ActionVerb::Watch, link));
     }
     state.notify(&Audience::user(user_id), &spec);
 }
@@ -100,22 +93,14 @@ pub(super) fn notify_moderators<S: HostStorage>(state: &S, req: &MediaRequest, r
     .image(req.poster_url.clone())
     .link(format!("/admin/requests/{}", req.id))
     .push_category(PushCategory::RequestReview)
-    .action(ActionSpec {
-        id: "approve".into(),
-        label_key: "notifications.action.approve".into(),
-        kind: ActionKind::Api,
-        href: format!("/api/requests/{}/approve", req.id),
-        method: Some("POST".into()),
-        style: ActionStyle::Primary,
-    })
-    .action(ActionSpec {
-        id: "deny".into(),
-        label_key: "notifications.action.deny".into(),
-        kind: ActionKind::Api,
-        href: format!("/api/requests/{}/deny", req.id),
-        method: Some("POST".into()),
-        style: ActionStyle::Danger,
-    });
+    .action(ActionSpec::says(
+        ActionVerb::Approve,
+        format!("/api/requests/{}/approve", req.id),
+    ))
+    .action(ActionSpec::says(
+        ActionVerb::Deny,
+        format!("/api/requests/{}/deny", req.id),
+    ));
     state.notify(&Audience::permission(Permission::RequestsManage), &spec);
 }
 

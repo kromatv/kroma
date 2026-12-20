@@ -1,0 +1,15 @@
+{
+  "notifications.action.accept": "承諾",
+  "notifications.action.approve": "承認",
+  "notifications.action.decline": "辞退",
+  "notifications.action.deny": "却下",
+  "notifications.action.dismiss": "閉じる",
+  "notifications.action.join": "参加する",
+  "notifications.action.later": "後で",
+  "notifications.action.open": "開く",
+  "notifications.action.retry": "再試行",
+  "notifications.action.review": "確認",
+  "notifications.action.setPin": "PINを設定",
+  "notifications.action.view": "表示",
+  "notifications.action.watch": "視聴する"
+}

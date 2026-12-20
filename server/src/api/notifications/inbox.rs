@@ -32,12 +32,12 @@ pub struct IdsBody {
 }
 
 #[derive(Clone, Copy)]
-struct Counts {
-    unread: u32,
-    unseen: u32,
+pub(super) struct Counts {
+    pub unread: u32,
+    pub unseen: u32,
 }
 
-fn counts(pool: &db::Pool, user_id: &str) -> anyhow::Result<Counts> {
+pub(super) fn counts(pool: &db::Pool, user_id: &str) -> anyhow::Result<Counts> {
     let conn = pool.get()?;
     Ok(Counts {
         unread: db::notifications::unread_count(&conn, user_id)?,

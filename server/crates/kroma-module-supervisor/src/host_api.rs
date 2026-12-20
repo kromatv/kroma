@@ -212,20 +212,11 @@ fn refused_button(caller: &Caller, spec: &kroma_module_host::NotificationSpec) -
     ))
 }
 
-#[derive(serde::Deserialize)]
-struct ResolveBody {
-    subject: kroma_module_host::NotificationSubject,
-    event: kroma_module_host::NotificationEvent,
-    #[serde(default)]
-    by: Option<String>,
-}
-
 async fn resolve_notifications<S: HostCtx>(
     State(host): State<S>,
-    Json(body): Json<ResolveBody>,
+    Json(settle): Json<kroma_module_host::NotificationSettle>,
 ) -> Json<Value> {
-    let resolved = host.resolve_notifications(&body.subject, body.event, body.by.as_deref());
-    Json(json!({ "resolved": resolved }))
+    Json(json!({ "resolved": host.settle_notifications(&settle) }))
 }
 
 #[derive(serde::Deserialize)]

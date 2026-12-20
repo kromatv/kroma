@@ -1,0 +1,15 @@
+{
+  "notifications.action.accept": "قبول",
+  "notifications.action.approve": "موافقة",
+  "notifications.action.decline": "رفض",
+  "notifications.action.deny": "رفض",
+  "notifications.action.dismiss": "إغلاق",
+  "notifications.action.join": "انضمام",
+  "notifications.action.later": "ليس الآن",
+  "notifications.action.open": "فتح",
+  "notifications.action.retry": "إعادة المحاولة",
+  "notifications.action.review": "مراجعة",
+  "notifications.action.setPin": "تعيين رمز PIN",
+  "notifications.action.view": "عرض",
+  "notifications.action.watch": "مشاهدة"
+}

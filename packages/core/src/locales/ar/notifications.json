@@ -1,10 +1,4 @@
 {
-  "notifications.action.approve": "موافقة",
-  "notifications.action.deny": "رفض",
-  "notifications.action.review": "مراجعة",
-  "notifications.action.setPin": "تعيين رمز PIN",
-  "notifications.action.view": "عرض",
-  "notifications.action.watch": "مشاهدة",
   "notifications.actions": "إجراءات الإشعار",
   "notifications.archive": "أرشفة",
   "notifications.archiveRead": "أرشفة الإشعارات المقروءة",

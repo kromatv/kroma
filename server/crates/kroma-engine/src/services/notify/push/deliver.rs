@@ -4,7 +4,8 @@ use kroma_db::push_subs::{self, PushSubscription};
 use kroma_module_host::HostStorage;
 
 use kroma_domain::{
-    DeliveryStatus, Notification, NotificationCategory, NotificationEvent, PushTransport, User,
+    DeliveryStatus, Interruption, Notification, NotificationCategory, NotificationEvent,
+    PushTransport, User,
 };
 
 use crate::infra::reach::public_reach;
@@ -88,6 +89,7 @@ fn outgoing<'a, S: HostStorage>(
         urgency: urgency_of(notification),
         actions: transports::native_actions(notification),
         native_image: art::native_image_url(notification, public_url_of(state).as_deref()),
+        category: transports::push_category(notification),
     }
 }
 
@@ -117,9 +119,11 @@ pub fn send_test<S: HostStorage>(state: &S, user: &User) -> anyhow::Result<usize
         image_url: None,
         actions: Vec::new(),
         push_category: None,
+        interruption: Interruption::Active,
         read: false,
         resolved: false,
         resolved_by: None,
+        expires_at: None,
         count: 1,
         created_at: now_ms(),
         updated_at: now_ms(),

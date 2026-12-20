@@ -50,6 +50,12 @@ describe('the notification-centre endpoints', () => {
       path: '/notifications/n%201/interacted',
     },
     {
+      name: 'press',
+      call: (c) => c.notifications.press(notification, 'join'),
+      method: 'POST',
+      path: '/notifications/n%201/actions/join',
+    },
+    {
       name: 'markRead',
       call: (c) => c.notifications.markRead([notification]),
       method: 'POST',

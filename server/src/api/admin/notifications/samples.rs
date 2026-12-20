@@ -159,5 +159,6 @@ fn link_action(id: &str, label_key: &str, href: &str) -> ActionSpec {
         href: href.into(),
         method: None,
         style: ActionStyle::Primary,
+        verb: None,
     }
 }

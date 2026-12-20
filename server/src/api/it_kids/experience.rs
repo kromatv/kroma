@@ -6,7 +6,9 @@ use super::opening::{member_device, open};
 use crate::api::test_support::{
     TestApp, demo_item_id, get, hold_at, installed_module, rate_item, send, test_app,
 };
-use crate::model::MaturityLevel;
+use crate::model::{
+    ActionSpec, Audience, MaturityLevel, NotificationCategory, NotificationSpec,
+};
 
 async fn kids_session(t: &TestApp) -> (String, String) {
     let kid = kids_profile(t, "Léo").await;
@@ -105,6 +107,26 @@ async fn a_kids_session_sees_no_module_and_reaches_no_module_route() {
 
     assert_eq!(modules, json!([]));
     assert_eq!(routed, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn a_kids_session_reaches_no_module_route_through_a_notification_button() {
+    let t = test_app();
+    let (kid, session) = kids_session(&t).await;
+    let spec = NotificationSpec::custom(NotificationCategory::System, "Join", "Ana is watching")
+        .action(ActionSpec::api("join", "/api/module/tv.kroma.trailers/join"));
+    crate::services::notify::emit(&t.state, &Audience::user(&kid), &spec);
+    let (_, inbox) = get(&t.app, "/api/notifications", Some(&session)).await;
+    let id = inbox["notifications"][0]["id"].as_str().unwrap().to_string();
+
+    let pressed = status(
+        &t,
+        ("POST", &format!("/api/notifications/{id}/actions/join")),
+        &session,
+    )
+    .await;
+
+    assert_eq!(pressed, StatusCode::FORBIDDEN);
 }
 
 #[tokio::test]
