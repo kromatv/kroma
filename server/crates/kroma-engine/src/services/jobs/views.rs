@@ -4,30 +4,29 @@
 use time::OffsetDateTime;
 
 use super::journal::LINES_SHOWN;
-use super::{now_local, Cron, JobKey, JobManager, RUNS_KEPT};
+use super::{now_local, Cron, JobKey, JobManager, RunHandle, RUNS_KEPT};
 use crate::db;
-use crate::model::{JobDetail, JobInfo, JobLog};
+use crate::model::{JobDetail, JobInfo, JobLog, JobRun};
 use crate::state::SharedState;
 
 impl JobManager {
     /// In registration order: the built-ins first, then the remote module jobs.
     pub fn list(&self, state: &SharedState) -> Vec<JobInfo> {
         let now = now_local(state);
-        let pool = state.db.clone();
+        let mut latest = db::latest_job_runs(&state.db).unwrap_or_default();
         let remote = self.remote_order.read().unwrap().clone();
         self.order
             .iter()
             .copied()
             .chain(remote)
-            .filter_map(|job| self.info_for(&pool, now, job))
+            .filter_map(|job| self.info_for(now, job, latest.remove(job.as_str())))
             .collect()
     }
 
     pub fn detail(&self, state: &SharedState, job: JobKey) -> Option<JobDetail> {
         let now = now_local(state);
-        let pool = state.db.clone();
-        let info = self.info_for(&pool, now, job)?;
-        let runs = db::list_job_runs(&pool, job.as_str(), RUNS_KEPT).unwrap_or_default();
+        let runs = db::list_job_runs(&state.db, job.as_str(), RUNS_KEPT).unwrap_or_default();
+        let info = self.info_for(now, job, runs.first().cloned())?;
         Some(JobDetail { info, runs })
     }
 
@@ -43,7 +42,12 @@ impl JobManager {
         }
     }
 
-    fn info_for(&self, pool: &db::Pool, now: OffsetDateTime, job: JobKey) -> Option<JobInfo> {
+    fn info_for(
+        &self,
+        now: OffsetDateTime,
+        job: JobKey,
+        last_run: Option<JobRun>,
+    ) -> Option<JobInfo> {
         let st = self.schedules.read().unwrap().get(&job).cloned()?;
 
         let (category, default_schedule) = match self.jobs.get(&job) {
@@ -66,13 +70,7 @@ impl JobManager {
         };
 
         let running = self.running.read().unwrap().get(&job).cloned();
-        let (progress_done, progress_total) = match &running {
-            Some(h) => {
-                let (d, t) = h.progress();
-                (Some(d), Some(t))
-            }
-            None => (None, None),
-        };
+        let (progress_done, progress_total) = progress_of(running.as_deref());
 
         Some(JobInfo {
             key: job.as_str().to_string(),
@@ -88,9 +86,16 @@ impl JobManager {
             progress_done,
             progress_total,
             next_run_at,
-            last_run: db::last_job_run(pool, job.as_str()).ok().flatten(),
+            last_run,
         })
     }
+}
+
+fn progress_of(running: Option<&RunHandle>) -> (Option<i64>, Option<i64>) {
+    running.map_or((None, None), |h| {
+        let (done, total) = h.progress();
+        (Some(done), Some(total))
+    })
 }
 
 #[cfg(test)]
@@ -207,6 +212,21 @@ mod tests {
         assert_eq!(info.schedule.as_deref(), Some("0 5 * * *"));
         assert!(info.default_schedule.is_some());
         assert_ne!(info.schedule, info.default_schedule);
+    }
+
+    #[test]
+    fn the_list_and_the_detail_carry_a_job_s_newest_run() {
+        let state = test_state();
+        let job = state.jobs.resolve(KNOWN).unwrap();
+        crate::db::insert_job_run(&state.db, "old", KNOWN, "manual", 10).unwrap();
+        crate::db::insert_job_run(&state.db, "new", KNOWN, "schedule", 20).unwrap();
+
+        let listed = state.jobs.list(&state).into_iter().find(|i| i.key == KNOWN);
+        let detail = state.jobs.detail(&state, job).unwrap();
+
+        let newest = |run: Option<crate::model::JobRun>| run.map(|r| r.id);
+        assert_eq!(newest(listed.unwrap().last_run).as_deref(), Some("new"));
+        assert_eq!(newest(detail.info.last_run).as_deref(), Some("new"));
     }
 
     #[test]

@@ -1,6 +1,8 @@
 //! Persistence for the background job system: schedule overrides, run records
 //! and per-run log lines. All timestamps are epoch milliseconds.
 
+use std::collections::HashMap;
+
 use rusqlite::OptionalExtension;
 
 use super::{params, Connection, Pool, Result, Row};
@@ -214,16 +216,17 @@ pub fn list_job_runs(pool: &Pool, key: &str, limit: usize) -> Result<Vec<JobRun>
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
-pub fn last_job_run(pool: &Pool, key: &str) -> Result<Option<JobRun>> {
+const LATEST: &str = "FROM job_runs r \
+     WHERE started_at=(SELECT MAX(started_at) FROM job_runs WHERE job_key=r.job_key)";
+
+/// The newest run of every job that ever ran, by its key, in one read.
+pub fn latest_job_runs(pool: &Pool) -> Result<HashMap<String, JobRun>> {
     let conn = pool.get()?;
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {RUN_COLS} FROM job_runs WHERE job_key=?1 ORDER BY started_at DESC LIMIT 1",
-    ))?;
-    let mut rows = stmt.query_map(params![key], row_to_run)?;
-    match rows.next() {
-        Some(r) => Ok(Some(r?)),
-        None => Ok(None),
-    }
+    let runs = conn
+        .prepare(&format!("SELECT {RUN_COLS} {LATEST}"))?
+        .query_map([], |r| row_to_run(r).map(|run| (run.job_key.clone(), run)))?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(runs)
 }
 
 /// Mark every run still flagged `running` as `failed`; called once at startup, since
@@ -256,17 +259,11 @@ pub fn reconcile_running_runs(pool: &Pool) -> Result<usize> {
     Ok(n)
 }
 
-const CUT_SHORT: &str = "SELECT job_key FROM job_runs r WHERE error=?1 \
-     AND started_at=(SELECT MAX(started_at) FROM job_runs WHERE job_key=r.job_key)";
-
 /// The jobs whose newest run a restart cut short.
 pub fn interrupted_jobs(pool: &Pool) -> Result<Vec<String>> {
-    let conn = pool.get()?;
-    let keys = conn
-        .prepare(CUT_SHORT)?
-        .query_map([INTERRUPTED], |r| r.get(0))?
-        .collect::<rusqlite::Result<_>>()?;
-    Ok(keys)
+    let latest = latest_job_runs(pool)?.into_values();
+    let cut = latest.filter(|run| run.error.as_deref() == Some(INTERRUPTED));
+    Ok(cut.map(|run| run.job_key).collect())
 }
 
 const OLDER_RUNS: &str = "SELECT id FROM job_runs WHERE job_key=?1 AND id NOT IN \

@@ -103,8 +103,11 @@ fn the_last_run_is_the_newest_and_a_job_that_never_ran_has_none() {
     let p = pool();
     insert_job_run(&p, "r1", "library.scan", "manual", 10).unwrap();
     insert_job_run(&p, "r2", "library.scan", "schedule", 20).unwrap();
-    assert_eq!(last_job_run(&p, "library.scan").unwrap().unwrap().id, "r2");
-    assert!(last_job_run(&p, "library.never-ran").unwrap().is_none());
+
+    let latest = latest_job_runs(&p).unwrap();
+
+    assert_eq!(latest["library.scan"].id, "r2");
+    assert!(!latest.contains_key("library.never-ran"));
 }
 
 fn busy() -> anyhow::Error {
@@ -171,10 +174,7 @@ fn pruning_keeps_the_newest_runs_of_a_job_and_drops_the_logs_of_the_rest() {
         .collect();
     assert_eq!(kept, ["new", "mid"]);
     assert_eq!(logged_runs(&p), ["mid", "new", "other"]);
-    assert_eq!(
-        last_job_run(&p, "cache.cleanup").unwrap().unwrap().id,
-        "other"
-    );
+    assert_eq!(latest_job_runs(&p).unwrap()["cache.cleanup"].id, "other");
 }
 
 #[test]
