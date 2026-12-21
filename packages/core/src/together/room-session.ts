@@ -268,13 +268,15 @@ export class RoomSession {
     }
   }
 
-  private end(
-    last: RoomSessionState = { room: this.state.room, change: null, leftOut: null },
-  ): void {
+  private end(last: RoomSessionState = this.unchanged()): void {
     this.stop();
     this.talk.clear();
     this.state = { ...last, room: { ...last.room, phase: 'ended' } };
     this.tell();
+  }
+
+  private unchanged(): RoomSessionState {
+    return { room: this.state.room, change: null, leftOut: null };
   }
 
   private tell(): void {

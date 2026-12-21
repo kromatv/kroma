@@ -49,20 +49,21 @@ export function server(held: Room) {
   const commands: RoomCommand[] = [];
   const reports: MemberReport[] = [];
   const together = {
-    room: vi.fn(async () => held),
-    command: vi.fn(async (_roomId: string, command: RoomCommand) => {
+    room: vi.fn(() => Promise.resolve(held)),
+    command: vi.fn((_roomId: string, command: RoomCommand) => {
       commands.push(command);
-      return held;
+      return Promise.resolve(held);
     }),
-    report: vi.fn(async (_roomId: string, report: MemberReport) => {
+    report: vi.fn((_roomId: string, report: MemberReport) => {
       reports.push(report);
+      return Promise.resolve();
     }),
-    watch: vi.fn(async (_roomId: string, _watch: RoomWatch) => held),
-    leave: vi.fn(async () => undefined),
-    react: vi.fn(async () => undefined),
-    message: vi.fn(async () => undefined),
+    watch: vi.fn((_roomId: string, _watch: RoomWatch) => Promise.resolve(held)),
+    leave: vi.fn(() => Promise.resolve()),
+    react: vi.fn(() => Promise.resolve()),
+    message: vi.fn(() => Promise.resolve()),
   };
-  const time = vi.fn(async () => ({ nowMs: serverNow() }));
+  const time = vi.fn(() => Promise.resolve({ nowMs: serverNow() }));
   return { client: { together, server: { time } }, together, time, commands, reports };
 }
 
