@@ -1,8 +1,8 @@
-import { KromaEvents, type ServerEvent } from '@kromatv/client/events';
+import type { ServerEvent } from '@kromatv/client/events';
 import { ItemId, ShowId } from '@kromatv/client/media';
 import { type QueryKey, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { apiBase } from '#web/shared/lib/connection/api';
+import { watchEvents } from '#web/shared/lib/events/watch-events';
 import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
 import { useKromaClient, useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
@@ -16,37 +16,6 @@ const HOME_TRIGGERS: ReadonlySet<string> = new Set<ServerEvent['type']>([
   'show.updated',
   'enrich.completed',
 ]);
-
-interface Watch {
-  client: WebRuntime['client'];
-  wants: (event: ServerEvent) => boolean;
-  refresh: () => void;
-  windowMs: number;
-}
-
-function watchEvents({ client, wants, refresh, windowMs }: Watch): () => void {
-  let pending: ReturnType<typeof setTimeout> | null = null;
-  const events = new KromaEvents(apiBase(), {
-    token: () => client.sessionToken,
-    refresh: () => client.refreshSession(),
-    onEvent: (event) => {
-      if (pending || !wants(event)) {
-        return;
-      }
-      pending = setTimeout(() => {
-        pending = null;
-        refresh();
-      }, windowMs);
-    },
-  });
-  events.connect();
-  return () => {
-    if (pending) {
-      clearTimeout(pending);
-    }
-    events.close();
-  };
-}
 
 const subjectKey = (kind: 'item' | 'show', id: string, webRuntime: WebRuntime): QueryKey =>
   kind === 'show'

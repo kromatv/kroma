@@ -13,6 +13,7 @@
   "together.messages": "消息",
   "together.noMessages": "还没有消息。",
   "together.nobody": "没有其他人可以观看此作品。",
+  "together.now": "正在一起看",
   "together.people": "要邀请的人",
   "together.react": "回应",
   "together.reactFailed": "无法发送回应。",
@@ -32,6 +33,9 @@
   "together.waitingForThem": "正在加载",
   "together.watch": "一起看",
   "together.watching": "{count} 人正在观看",
+  "together.whoWatches.more": "{name} 和另外 {count} 人正在观看",
+  "together.whoWatches.one": "{name} 正在观看",
+  "together.whoWatches.two": "{first} 和 {second} 正在观看",
   "together.willCatchUp": "{name} 稍后会跟上",
   "together.write": "输入消息"
 }

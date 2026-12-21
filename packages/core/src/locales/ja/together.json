@@ -13,6 +13,7 @@
   "together.messages": "メッセージ",
   "together.noMessages": "まだメッセージはありません。",
   "together.nobody": "この作品を視聴できるほかのユーザーはいません。",
+  "together.now": "同時視聴中",
   "together.people": "招待する人",
   "together.react": "リアクション",
   "together.reactFailed": "リアクションを送信できませんでした。",
@@ -32,6 +33,9 @@
   "together.waitingForThem": "読み込み中",
   "together.watch": "同時視聴",
   "together.watching": "{count}人が視聴中",
+  "together.whoWatches.more": "{name}さんほか{count}人が視聴中",
+  "together.whoWatches.one": "{name}さんが視聴中",
+  "together.whoWatches.two": "{first}さんと{second}さんが視聴中",
   "together.willCatchUp": "{name}さんはあとから追いつきます",
   "together.write": "メッセージを入力"
 }

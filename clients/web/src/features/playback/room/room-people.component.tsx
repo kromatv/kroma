@@ -1,13 +1,11 @@
-import type { Room } from '@kromatv/client/together';
 import type { RoomSession } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { AvatarGroup, Focusable, sv, Text } from '@kromatv/ui/kit';
+import { Focusable, sv, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { RoomSheet } from '#web/features/playback/room/room-sheet.component';
 import { useLiveRoom } from '#web/features/playback/use-live-room.hook';
-import { UserAvatar } from '#web/shared/ui/accounts/user-avatar.component';
+import { RoomFaces } from '#web/shared/ui/together/room-faces.component';
 
-const FACES = 3;
 const FACE_SIZE = 24;
 
 const pill = sv({
@@ -43,7 +41,7 @@ export function RoomPeople({
   return (
     <>
       <Focusable sv={pill} label={t('together.watching', { count })} onPress={() => setOpen(true)}>
-        <Faces room={room} />
+        <RoomFaces people={room.members} size={FACE_SIZE} />
         <Text variant="meta" color="white">
           {String(count)}
         </Text>
@@ -52,21 +50,5 @@ export function RoomPeople({
         <RoomSheet session={session} room={room} title={title} onClose={() => setOpen(false)} />
       ) : null}
     </>
-  );
-}
-
-function Faces({ room }: Readonly<{ room: Room }>) {
-  return (
-    <AvatarGroup.Root label={room.members.map(({ name }) => name).join(', ')} size={FACE_SIZE}>
-      {room.members.slice(0, FACES).map((member) => (
-        <UserAvatar
-          key={member.userId}
-          name={member.name}
-          avatarUrl={member.avatarUrl}
-          seed={member.userId}
-          size={FACE_SIZE}
-        />
-      ))}
-    </AvatarGroup.Root>
   );
 }

@@ -13,6 +13,7 @@
   "together.messages": "메시지",
   "together.noMessages": "아직 메시지가 없습니다.",
   "together.nobody": "이 작품을 볼 수 있는 다른 사람이 없습니다.",
+  "together.now": "지금 함께 보는 중",
   "together.people": "초대할 사람",
   "together.react": "반응",
   "together.reactFailed": "반응을 보내지 못했습니다.",
@@ -32,6 +33,9 @@
   "together.waitingForThem": "불러오는 중",
   "together.watch": "함께 보기",
   "together.watching": "{count}명 시청 중",
+  "together.whoWatches.more": "{name} 님 외 {count}명이 시청 중",
+  "together.whoWatches.one": "{name} 님이 시청 중",
+  "together.whoWatches.two": "{first} 님과 {second} 님이 시청 중",
   "together.willCatchUp": "{name} 님이 곧 따라옵니다",
   "together.write": "메시지 입력"
 }
