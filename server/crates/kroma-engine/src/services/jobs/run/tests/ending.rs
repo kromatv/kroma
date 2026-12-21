@@ -55,7 +55,7 @@ fn the_lines_a_run_logged_land_with_its_end_in_order() {
     let logs = db::list_job_logs(&state.db, "run-1", 10).unwrap();
     assert_eq!(messages(logs), ["one", "two", "three"]);
     assert_eq!(
-        db::last_job_run(&state.db, KEY).unwrap().unwrap().status,
+        db::latest_job_runs(&state.db).unwrap()[KEY].status,
         "success"
     );
 }
