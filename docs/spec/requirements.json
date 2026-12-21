@@ -8974,7 +8974,7 @@
     "domain": "PLAY",
     "space": "playback",
     "number": 129,
-    "status": "SHIPPED",
+    "status": "AGREED",
     "text": "A person can send a reaction. There are six: heart, laugh, wow, sad,",
     "file": "docs/spec/playback/together.md",
     "line": 159
@@ -8984,7 +8984,7 @@
     "domain": "PLAY",
     "space": "playback",
     "number": 130,
-    "status": "SHIPPED",
+    "status": "AGREED",
     "text": "A reaction pops up over the picture, floats up with the sender's name",
     "file": "docs/spec/playback/together.md",
     "line": 162
@@ -9284,7 +9284,7 @@
     "domain": "PLAY",
     "space": "playback",
     "number": 162,
-    "status": "SHIPPED",
+    "status": "AGREED",
     "text": "The person who sends a reaction sees it float at once, with no name",
     "file": "docs/spec/playback/together.md",
     "line": 165
@@ -9294,7 +9294,7 @@
     "domain": "PLAY",
     "space": "playback",
     "number": 163,
-    "status": "SHIPPED",
+    "status": "AGREED",
     "text": "Reactions show only over the picture. The conversation keeps messages",
     "file": "docs/spec/playback/together.md",
     "line": 168

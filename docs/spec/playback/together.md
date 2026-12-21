@@ -156,16 +156,16 @@ update it when they press *Join*.
 
 Status: **AGREED**
 
-**PLAY-129** (SHIPPED) - A person can send a reaction. There are six: heart, laugh, wow, sad,
+**PLAY-129** (AGREED) - A person can send a reaction. There are six: heart, laugh, wow, sad,
 fire and star, drawn in colour as faces and never as emoji.
 
-**PLAY-130** (SHIPPED) - A reaction pops up over the picture, floats up with the sender's name
+**PLAY-130** (AGREED) - A reaction pops up over the picture, floats up with the sender's name
 and fades, in under three seconds. Several sent together float side by side.
 
-**PLAY-162** (SHIPPED) - The person who sends a reaction sees it float at once, with no name
+**PLAY-162** (AGREED) - The person who sends a reaction sees it float at once, with no name
 under it.
 
-**PLAY-163** (SHIPPED) - Reactions show only over the picture. The conversation keeps messages
+**PLAY-163** (AGREED) - Reactions show only over the picture. The conversation keeps messages
 and what people did, never reactions.
 
 **PLAY-131** (AGREED) - On a phone or a computer, people can write short messages to everyone
