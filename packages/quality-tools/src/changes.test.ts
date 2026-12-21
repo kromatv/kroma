@@ -107,6 +107,7 @@ describe('touches', () => {
   });
 
   it('counts every line of an untracked file as changed', () => {
+    expect(addedFile('new.rs').added).toBe(true);
     expect(touches(addedFile('new.rs'), { start: 900, end: 910 })).toBe(true);
   });
 });

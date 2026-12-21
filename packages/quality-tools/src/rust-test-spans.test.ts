@@ -66,6 +66,21 @@ describe('rustTestSpans', () => {
     expect(rustTestSpans(file)).toEqual([]);
   });
 
+  it('takes no attribute, comment or blank line for the item it covers', () => {
+    const file = source(
+      '#[cfg(test)]',
+      '#[allow(unused_imports)]',
+      '// only the tests import it',
+      '',
+      'use std::fmt;',
+      '',
+      'fn real() {',
+      '}',
+    );
+
+    expect(rustTestSpans(file)).toEqual([]);
+  });
+
   it('ignores an attribute that is not about tests, and one with nothing after it', () => {
     expect(rustTestSpans(source('#[cfg(feature = "local")]', 'fn f() {', '}'))).toEqual([]);
     expect(rustTestSpans(source('fn f() {', '}', '#[cfg(test)]', ''))).toEqual([]);

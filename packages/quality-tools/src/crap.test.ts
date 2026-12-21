@@ -93,6 +93,13 @@ describe('summarizeCrap', () => {
     expect(summary.worst.map((e) => e.name)).toEqual(['worst', 'tangled', 'untested']);
     expect(summary.worstTested.map((e) => e.name)).toEqual(['tangled', 'risky', 'covered']);
     expect(summary.mostComplex.map((e) => e.name)).toEqual(['tangled', 'worst', 'covered']);
+    expect(summary.uncovered).toBe(2);
+  });
+
+  it('counts a function any test reaches as tested, however little', () => {
+    const summary = summarizeCrap([scored('barely', 8, 1), scored('never', 2, 0)], 5);
+
+    expect(summary.worstTested.map((e) => e.name)).toEqual(['barely']);
   });
 
   it('breaks a tie by name, so two runs print the same table', () => {

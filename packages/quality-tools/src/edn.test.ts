@@ -65,4 +65,11 @@ describe('readEdn', () => {
   it('refuses to nest without end', () => {
     expect(() => readEdn('['.repeat(40))).toThrow(/nests too deep/);
   });
+
+  it('reads forms nested exactly as deep as it allows, and not one level more', () => {
+    const deepest = `${'['.repeat(33)}${']'.repeat(33)}`;
+
+    expect(readEdn(deepest)).toHaveLength(1);
+    expect(() => readEdn(`[${deepest}]`)).toThrow(/nests too deep/);
+  });
 });

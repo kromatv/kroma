@@ -79,6 +79,7 @@ describe('mergeLcov', () => {
 
   it('drops the records crapper does not read and the lines it cannot parse', () => {
     const noisy = report(
+      'BRDA:1,0,0,1',
       'DA:1,1',
       'TN:suite',
       'SF:a.ts',
@@ -96,6 +97,7 @@ describe('mergeLcov', () => {
       'LH:1',
       'end_of_record',
       'DA:8,8',
+      'BRDA:8,0,0,8',
     );
 
     expect(mergeLcov([noisy], ROOT)).toBe(report('TN:', 'SF:a.ts', 'DA:4,1', 'end_of_record'));
@@ -106,6 +108,35 @@ describe('mergeLcov', () => {
 
     expect(mergeLcov([windows], ROOT)).toBe(
       report('TN:', 'SF:a.ts', 'BRDA:1,0,a,b,3', 'end_of_record'),
+    );
+  });
+
+  it('sorts branches by line, block and name, and lines by number', () => {
+    const shuffled = report(
+      'SF:a.ts',
+      'BRDA:4,1,0,1',
+      'BRDA:4,0,1,1',
+      'BRDA:4,0,0,1',
+      'BRDA:2,0,0,-',
+      'DA:9,1',
+      'DA:2,1',
+      'DA:5,1',
+      'end_of_record',
+    );
+
+    expect(mergeLcov([shuffled], ROOT)).toBe(
+      report(
+        'TN:',
+        'SF:a.ts',
+        'BRDA:2,0,0,0',
+        'BRDA:4,0,0,1',
+        'BRDA:4,0,1,1',
+        'BRDA:4,1,0,1',
+        'DA:2,1',
+        'DA:5,1',
+        'DA:9,1',
+        'end_of_record',
+      ),
     );
   });
 

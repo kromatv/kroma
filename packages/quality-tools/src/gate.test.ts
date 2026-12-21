@@ -115,4 +115,44 @@ describe('duplicateFindings', () => {
 
     expect(finding?.inherited).toBe(false);
   });
+
+  it('judges a pair only by the touched functions that overlap its side', () => {
+    const measured: Measurements = {
+      changes: [
+        {
+          file: 'server/src/a.rs',
+          added: false,
+          lines: [
+            { start: 22, end: 23 },
+            { start: 45, end: 46 },
+          ],
+        },
+      ],
+      now: [fn('older', 20), fn('fresh', 40), fn('untouched', 60)],
+      before: [fn('older', 18)],
+    };
+
+    const [finding] = duplicateFindings([pair(20, 'server/src/b.rs')], measured);
+
+    expect(finding?.inherited).toBe(true);
+  });
+
+  it('counts a function that shares only the first or the last line of a side', () => {
+    const startsOnLast: Measurements = {
+      changes: [modified(29, 29)],
+      now: [fn('fresh', 29)],
+      before: [fn('other', 1)],
+    };
+    const endsOnFirst: Measurements = {
+      changes: [modified(20, 20)],
+      now: [fn('fresh', 11)],
+      before: [fn('other', 1)],
+    };
+
+    const findings = [startsOnLast, endsOnFirst].flatMap((measured) =>
+      duplicateFindings([pair(20, 'server/src/b.rs')], measured),
+    );
+
+    expect(findings.map((finding) => finding.inherited)).toEqual([false, false]);
+  });
 });
