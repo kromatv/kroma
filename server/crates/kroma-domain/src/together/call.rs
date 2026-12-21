@@ -13,12 +13,6 @@ const MAX_FRAGMENT_BYTES: usize = 256;
 #[serde(try_from = "String")]
 pub struct PeerId(String);
 
-impl PeerId {
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
 impl TryFrom<String> for PeerId {
     type Error = &'static str;
 
@@ -78,12 +72,6 @@ pub struct Candidate {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "String")]
 pub struct Text<const MAX: usize>(String);
-
-impl<const MAX: usize> Text<MAX> {
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
 
 impl<const MAX: usize> TryFrom<String> for Text<MAX> {
     type Error = &'static str;
