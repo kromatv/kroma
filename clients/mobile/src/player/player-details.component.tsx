@@ -7,6 +7,7 @@ import { ExpandableText } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { radius, spacing, type } from '#mobile/lib/theme';
 import { PlayerRelated } from './player-related.component';
+import { OutsideRoom } from './room/room-chrome.component';
 import { PlayerTitleActions } from './player-title-actions.component';
 import type { SheetView } from './track-sheet.component';
 
@@ -83,11 +84,13 @@ export function PlayerDetails({
             />
           </Box>
           <Box style={s.tools}>
-            <QuickControl
-              icon="gauge"
-              label={`${t('player.speed')} · ${rate}×`}
-              onPress={() => onOpenSheet('speed')}
-            />
+            <OutsideRoom>
+              <QuickControl
+                icon="gauge"
+                label={`${t('player.speed')} · ${rate}×`}
+                onPress={() => onOpenSheet('speed')}
+              />
+            </OutsideRoom>
             <QuickControl icon="picture-in-picture" label={t('player.pip')} onPress={onPip} />
           </Box>
         </Box>

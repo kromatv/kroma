@@ -111,6 +111,30 @@ describe('useKromaEngine', () => {
     expect(result.current.cur).toBe(41);
   });
 
+  it('reads the position from the native clock between two time updates', async () => {
+    const { result } = open();
+    await reachReady();
+    await playFor(60);
+
+    player().currentTime = 61.25;
+
+    expect(result.current.positionSec()).toBe(61.25);
+  });
+
+  it('falls back to the last time update once the native player is released', async () => {
+    const { result } = open();
+    await reachReady();
+    await playFor(60);
+
+    Object.defineProperty(player(), 'currentTime', {
+      get: () => {
+        throw new Error('released');
+      },
+    });
+
+    expect(result.current.positionSec()).toBe(60);
+  });
+
   it('drops the old source depth rather than drawing it against the new anchor', async () => {
     const { result } = open();
     await waitFor(() => expect(player().replaceAsync).toHaveBeenCalledTimes(1));

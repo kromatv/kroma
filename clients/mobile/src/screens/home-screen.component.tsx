@@ -15,6 +15,7 @@ import { HomeFilterChips } from '#mobile/components/home-filter-chips.component'
 import { HomeHeader } from '#mobile/components/home/home-header.component';
 import { HomeSection } from '#mobile/components/home/home-section.component';
 import { MyListRail } from '#mobile/components/home/my-list-rail.component';
+import { RoomsNowRail } from '#mobile/components/home/rooms-now-rail.component';
 import { NoAnswer } from '#mobile/components/no-answer.component';
 import { SectionTitle } from '#mobile/components/ui';
 import { useHomeFeed } from '#mobile/lib/home-feed.hook';
@@ -89,6 +90,7 @@ export default function Home() {
           resumable={resumable}
         />
       ) : null}
+      <RoomsNowRail />
       {resume.length > 0 ? (
         <Box>
           <SectionTitle>{t('content.continueWatching')}</SectionTitle>

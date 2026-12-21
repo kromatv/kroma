@@ -1,0 +1,48 @@
+import { useLiveSession, useRoomSession } from '@kromatv/app';
+import type { Room } from '@kromatv/client/together';
+import type { RoomSession } from '@kromatv/core';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
+import { EngineRoomPlayer } from '#mobile/player/room/engine-room-player';
+import type { PlayerRoom } from '#mobile/player/room/player-room';
+
+const heedApp = (changed: () => void) => {
+  const subscription = AppState.addEventListener('change', changed);
+  return () => subscription.remove();
+};
+
+const inBackground = () => AppState.currentState === 'background';
+
+function useOutsideToggles({
+  session,
+  player,
+  away,
+}: Readonly<{ session: RoomSession | null; player: EngineRoomPlayer; away: boolean }>): void {
+  useEffect(() => {
+    if (!session || away) {
+      return undefined;
+    }
+    return player.onToggle((now) => {
+      if (now === 'pause') {
+        session.pause();
+      } else {
+        session.play();
+      }
+    });
+  }, [session, player, away]);
+}
+
+/** Runs the session of `room` over the phone's engine for as long as the
+ *  caller is mounted, as `useRoomSession` does over any player: the room hears
+ *  this person is away while the app is in the background with the picture on
+ *  no other screen, and a play or pause they make outside the player's
+ *  controls is asked of the room. */
+export function useRoomPlayer(room: Room): PlayerRoom {
+  const [player] = useState(() => new EngineRoomPlayer());
+  const [elsewhere, setElsewhere] = useState(false);
+  const readiness = useSyncExternalStore(player.subscribe, player.readiness);
+  const away = useSyncExternalStore(heedApp, inBackground) && !elsewhere;
+  const session = useRoomSession({ room, player, readiness, away });
+  useOutsideToggles({ session: useLiveSession(session), player, away });
+  return useMemo(() => ({ player, session, see: setElsewhere }), [player, session]);
+}

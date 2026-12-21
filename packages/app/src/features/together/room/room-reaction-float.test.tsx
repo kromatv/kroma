@@ -108,4 +108,16 @@ describe('a reaction floating over the picture of a room', () => {
 
     expect(document.querySelector('[aria-live]')).toBeNull();
   });
+
+  it('floats from the top it is given', () => {
+    const started = startedSession();
+    running.push(started.session);
+    drawn(<RoomReactionFloat session={started.session} viewer={VIEWER} top={96} />);
+
+    act(() => {
+      started.send({ type: 'together.reaction', roomId: 'room-1', by: ANA, reaction: 'heart' });
+    });
+
+    expect(document.querySelector<HTMLElement>('[aria-live="polite"]')?.style.top).toBe('96px');
+  });
 });

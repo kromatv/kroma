@@ -21,7 +21,6 @@ const MESSAGE_WIDTH = 560;
 const sDefinition = styles({
   lane: {
     position: 'absolute',
-    top: BELOW_TOP_BAR,
     start: 0,
     end: 0,
     z: 30,
@@ -39,19 +38,29 @@ interface RoomBannerProps {
   kids: boolean;
 }
 
-/** The banners a player in a room shows at the top of the picture, clear of
- *  the subtitles, whether the controls show or not. One when someone other
- *  than `viewer` plays, pauses, seeks, joins, leaves, stalls or is left to
- *  catch up, for about three seconds, and under it the last message someone
- *  else wrote, for five, but to a Kids profile. Nothing without a room. */
-export function RoomBanner({ session, viewer, kids }: Readonly<RoomBannerProps>) {
+interface RoomBannerPlace extends RoomBannerProps {
+  top?: number;
+}
+
+/** The banners a player in a room shows at the top of the picture, `top`
+ *  points down, clear of the subtitles, whether the controls show or not. One
+ *  when someone other than `viewer` plays, pauses, seeks, joins, leaves, stalls
+ *  or is left to catch up, for about three seconds, and under it the last
+ *  message someone else wrote, for five, but to a Kids profile. Nothing without
+ *  a room. */
+export function RoomBanner({
+  session,
+  viewer,
+  kids,
+  top = BELOW_TOP_BAR,
+}: Readonly<RoomBannerPlace>) {
   const s = useStyles(sDefinition);
   const shown = useRoomBanner(session, viewer);
   if (!session) {
     return null;
   }
   return (
-    <Box style={s.lane} accessibilityLiveRegion="polite">
+    <Box style={[s.lane, { top }]} accessibilityLiveRegion="polite">
       {shown ? <Banner shown={shown} /> : null}
       <MessageBanner session={session} viewer={viewer} kids={kids} />
     </Box>

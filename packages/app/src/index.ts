@@ -51,6 +51,10 @@ export { RoomMessages } from './features/together/room/room-messages.component';
 export { RoomPeople } from './features/together/room/room-people.component';
 export { RoomReactionFloat } from './features/together/room/room-reaction-float.component';
 export { RoomReactions } from './features/together/room/room-reactions.component';
-export { useRoomController } from './features/together/room/use-room-controller.hook';
+export type { RoomTransport } from './features/together/room/use-room-controller.hook';
+export {
+  roomTransport,
+  useRoomController,
+} from './features/together/room/use-room-controller.hook';
 export type { RoomReadiness } from './features/together/room/use-room-session.hook';
 export { useLiveSession, useRoomSession } from './features/together/room/use-room-session.hook';

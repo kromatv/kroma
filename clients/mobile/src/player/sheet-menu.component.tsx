@@ -1,5 +1,6 @@
 import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import type { useT } from '#mobile/lib/i18n';
+import { OutsideRoom } from '#mobile/player/room/room-chrome.component';
 import { MenuRow } from '#mobile/player/track-sheet-rows.component';
 
 export type SheetView =
@@ -65,12 +66,14 @@ export function SheetMenu(
         value={at.appearance}
         onPress={() => at.go('appearance')}
       />
-      <MenuRow
-        icon="gauge"
-        label={at.t('player.speed')}
-        value={at.speed}
-        onPress={() => at.go('speed')}
-      />
+      <OutsideRoom>
+        <MenuRow
+          icon="gauge"
+          label={at.t('player.speed')}
+          value={at.speed}
+          onPress={() => at.go('speed')}
+        />
+      </OutsideRoom>
       <MenuRow
         icon="chart-bar"
         label={at.t('player.stats')}

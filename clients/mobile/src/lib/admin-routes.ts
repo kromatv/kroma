@@ -48,6 +48,7 @@ const APP_SCREENS: Readonly<Record<string, string>> = {
   '/my-list': '/mylist',
   '/search': '/search',
   '/shows': '/series',
+  '/together/$roomId': '/together/$roomId',
   '/watch/$id': '/player/$id',
 };
 

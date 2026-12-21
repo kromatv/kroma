@@ -33,8 +33,9 @@ import type { StoryboardTile } from '#mobile/player/use-storyboard.hook';
 import { PlayerScrubRow } from './scrub-row.component';
 import { TransportControls } from './transport-controls.component';
 
-/** The full-screen controls every phone player shares. `start` and `end` are
- * the two groups of shortcuts under the scrub bar. */
+/** The full-screen controls every phone player shares. `actions` sit at the
+ * end of the title bar; `start` and `end` are the two groups of shortcuts under
+ * the scrub bar. */
 export function ControlsFrame({
   engine,
   title,
@@ -46,6 +47,7 @@ export function ControlsFrame({
   hold,
   onBack,
   onBarLayout,
+  actions,
   start,
   end,
 }: Readonly<{
@@ -59,6 +61,7 @@ export function ControlsFrame({
   hold?(): () => void;
   onBack(): void;
   onBarLayout(height: number): void;
+  actions?: ReactNode;
   start?: ReactNode;
   end?: ReactNode;
 }>) {
@@ -114,6 +117,7 @@ export function ControlsFrame({
             </Text>
           ) : null}
         </Box>
+        {actions}
       </Box>
 
       <TransportControls engine={engine} poke={poke} compact={false} />

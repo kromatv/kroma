@@ -33,6 +33,15 @@ export interface Controls {
   setFilter: (mode: AudioFilterMode) => void;
   setRate: (rate: number) => void;
   shutdown: () => void;
+  positionSec: () => number;
+}
+
+function nativePositionSec(core: EngineCore, player: VideoPlayer): number {
+  try {
+    return core.baseSec + player.currentTime;
+  } catch {
+    return core.baseSec + core.elSec;
+  }
 }
 
 export function useEngineControls(deps: ControlDeps): Controls {
@@ -165,5 +174,7 @@ export function useEngineControls(deps: ControlDeps): Controls {
     [player, core, setRateState],
   );
 
-  return { togglePlay, seekTo, skip, setAudio, setFilter, setRate, shutdown };
+  const positionSec = useCallback(() => nativePositionSec(core, player), [core, player]);
+
+  return { togglePlay, seekTo, skip, setAudio, setFilter, setRate, shutdown, positionSec };
 }

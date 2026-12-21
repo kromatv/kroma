@@ -10,7 +10,6 @@ import type {
   PlayTarget,
   TitleTarget,
 } from '@kromatv/app';
-import type { Room } from '@kromatv/client/together';
 import { lanBeacon } from '@kromatv/lan-beacon';
 import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import * as Haptics from 'expo-haptics';
@@ -24,6 +23,7 @@ import { titleRoute } from '#mobile/lib/home-sections';
 import { useGutters } from '#mobile/lib/layout';
 import { useMyList } from '#mobile/lib/my-list.hook';
 import { usePlay } from '#mobile/lib/play.hook';
+import { playerInRoom } from '#mobile/lib/room-routes';
 import { useSession } from '#mobile/lib/session';
 
 const lan = lanBeacon ?? undefined;
@@ -50,10 +50,6 @@ function TitleHost(props: TitleTarget & ViewProps) {
 
 function PlayHost(props: PlayTarget & ViewProps) {
   return <View {...props} />;
-}
-
-function playerIn(room: Room) {
-  return { pathname: '/player/[id]', params: { id: room.itemId, room: room.id } } as const;
 }
 
 function PageGutters({ children }: Readonly<PageGuttersProps>) {
@@ -117,8 +113,8 @@ export function useMobileAppPlatform(): AppPlatform {
       PageInFront,
       EdgeDock,
       TitleMenu,
-      openRoom: (room) => router.push(playerIn(room)),
-      watchInRoom: (room) => router.push(playerIn(room)),
+      openRoom: (room) => router.push(playerInRoom(room)),
+      watchInRoom: (room) => router.push(playerInRoom(room)),
     }),
     [serverUrl, clientFor, client, router],
   );

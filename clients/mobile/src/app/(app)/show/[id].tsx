@@ -16,6 +16,7 @@ import { HeroMeta } from '#mobile/components/hero-meta.component';
 import { type PopoverAnchor, PopoverMenu } from '#mobile/components/popover-menu.component';
 import { MoreActions } from '#mobile/components/more-actions.component';
 import { MyListRound, RateRound, RoundRow } from '#mobile/components/secondary-actions.component';
+import { PlayRow } from '#mobile/components/play-row.component';
 import { TrailerButton } from '#mobile/components/trailer-button.component';
 import { SeasonOverview } from '#mobile/components/season-overview.component';
 import { EpisodeRow, SeasonDownload, UpNextCard } from '#mobile/components/show-episodes.component';
@@ -125,11 +126,13 @@ function ShowDetail({ id }: Readonly<{ id: ShowId }>) {
         const info = (
           <>
             {next ? (
-              <Button
-                icon="player-play-filled"
-                label={playLabel}
-                onPress={() => void play(next.id)}
-              />
+              <PlayRow item={next} title={title}>
+                <Button
+                  icon="player-play-filled"
+                  label={playLabel}
+                  onPress={() => void play(next.id)}
+                />
+              </PlayRow>
             ) : null}
             <RoundRow>
               <MyListRound id={show.id} />

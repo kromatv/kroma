@@ -199,4 +199,13 @@ describe('the message banner of a player in a room', () => {
 
     expect(screen.queryByText('Popcorn?')).toBeNull();
   });
+
+  it('hangs its banners from the top it is given', () => {
+    const started = startedSession();
+    running.push(started.session);
+
+    drawn(<RoomBanner session={started.session} viewer={VIEWER} kids={false} top={80} />);
+
+    expect(document.querySelector<HTMLElement>('[aria-live="polite"]')?.style.top).toBe('80px');
+  });
 });

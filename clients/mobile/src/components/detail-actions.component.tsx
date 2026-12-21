@@ -4,6 +4,7 @@ import { Box, Button, type IconName, styles, useStyles } from '@kromatv/ui/kit';
 import { useRef } from 'react';
 import { CastSheet } from '#mobile/components/cast/cast-sheet.component';
 import { MoreActions, type MoreEntry } from '#mobile/components/more-actions.component';
+import { PlayRow } from '#mobile/components/play-row.component';
 import {
   MyListRound,
   RateRound,
@@ -112,6 +113,7 @@ export function DetailActions({
   onToggleWatched,
   onReport,
   item,
+  listed,
 }: Readonly<{
   playLabel: string;
   onPlay(): void;
@@ -119,6 +121,7 @@ export function DetailActions({
   onToggleWatched?(): void;
   onReport?(): void;
   item: MediaItem;
+  listed?: MediaItem | undefined;
 }>) {
   const s = useStyles(sDefinition);
 
@@ -129,7 +132,9 @@ export function DetailActions({
   const devices = useRef<SheetHandle>(null);
   return (
     <Box style={s.actions}>
-      <DetailActionButton primary icon="player-play-filled" label={playLabel} onPress={onPlay} />
+      <PlayRow item={listed} title={title}>
+        <DetailActionButton primary icon="player-play-filled" label={playLabel} onPress={onPlay} />
+      </PlayRow>
       <DownloadButton item={item} />
       <RoundRow>
         <MyListRound id={item.id} />
