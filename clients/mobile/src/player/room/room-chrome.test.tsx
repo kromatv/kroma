@@ -119,6 +119,19 @@ describe('what a phone player tells its room of where the picture is', () => {
 
     expect(room.see).toHaveBeenCalledWith(true);
   });
+
+  it('lets the player draw outside a room', () => {
+    render(
+      onScreen(
+        <>
+          <RoomSight elsewhere />
+          <span>picture</span>
+        </>,
+      ),
+    );
+
+    expect(screen.getByText('picture')).toBeTruthy();
+  });
 });
 
 describe('a speed control of a phone player', () => {

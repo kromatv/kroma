@@ -96,6 +96,17 @@ describe('a room playing and pausing the phone player', () => {
     expect(first.player.pause).toHaveBeenCalledOnce();
   });
 
+  it('pauses an engine handed over after the room asked it to pause', () => {
+    const room = new EngineRoomPlayer();
+    room.pause();
+    room.drive(engine({ ready: false }));
+    const loaded = engine();
+
+    room.drive(loaded);
+
+    expect(loaded.player.pause).toHaveBeenCalledOnce();
+  });
+
   it('pauses again what the engine starts on its own once a load is ready', () => {
     const { room } = driven();
     room.pause();
@@ -107,12 +118,29 @@ describe('a room playing and pausing the phone player', () => {
     expect(loaded.player.pause).toHaveBeenCalledOnce();
   });
 
+  it('starts again what a load stopped once it is ready, while the room plays', () => {
+    const { room } = driven();
+    room.play();
+    room.drive(engine({ ready: false }));
+    const loaded = engine();
+
+    room.drive(loaded);
+
+    expect(loaded.togglePlay).toHaveBeenCalledOnce();
+  });
+
   it('changes the speed keeping the pitch', () => {
     const { room, first } = driven();
 
     room.setRate(1.03);
 
     expect(first.player).toMatchObject({ playbackRate: 1.03, preservesPitch: true });
+  });
+
+  it('changes no speed before an engine is driven', () => {
+    const room = new EngineRoomPlayer();
+
+    expect(() => room.setRate(1.03)).not.toThrow();
   });
 
   it('can change the speed', () => {
@@ -131,6 +159,15 @@ describe('a room seeking the phone player', () => {
     const { room, settled } = seeking(62_000);
 
     room.drive(engine({ cur: 62 }));
+    await flushed();
+
+    expect(settled).toHaveBeenCalledOnce();
+  });
+
+  it('settles once the engine can play half a second from the target', async () => {
+    const { room, settled } = seeking(62_000);
+
+    room.drive(engine({ cur: 61.5 }));
     await flushed();
 
     expect(settled).toHaveBeenCalledOnce();
@@ -306,12 +343,20 @@ describe('a play or pause made outside the player in a room', () => {
     expect(toggles).toEqual(['play']);
   });
 
-  it('is not told at the end of the title', () => {
-    const { room, toggles } = playingAsAsked({ cur: 99 });
+  it('is not told in the last two seconds of the title', () => {
+    const { room, toggles } = playingAsAsked({ cur: 97 });
 
-    room.drive(engine({ cur: 99.5 }));
+    room.drive(engine({ cur: 98 }));
 
     expect(toggles).toEqual([]);
+  });
+
+  it('is told when the person pauses a title whose length is not known', () => {
+    const { room, toggles } = playingAsAsked({ dur: 0 });
+
+    room.drive(engine({ dur: 0 }));
+
+    expect(toggles).toEqual(['pause']);
   });
 
   it('is not told while a seek of the room lands', () => {

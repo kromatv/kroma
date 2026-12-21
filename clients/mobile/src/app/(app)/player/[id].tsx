@@ -149,16 +149,16 @@ function RoomPlayerScreen({ id, roomId }: Readonly<{ id: ItemId; roomId: RoomId 
   if (room.data === null) {
     return <Redirect href={roomEntry(roomId)} />;
   }
-  const waiting =
-    waitingScreen({ item: room, progress: item, unreachable: false }, router, t) ??
-    waitingScreen({ item, progress: room, unreachable: false }, router, t);
-  if (waiting || room.data === undefined || item.data === undefined) {
-    return waiting;
+  if (room.isSuccess && item.isSuccess) {
+    return (
+      <PlayerInRoom room={room.data}>
+        <RoomPlayer item={item.data} room={room.data} />
+      </PlayerInRoom>
+    );
   }
   return (
-    <PlayerInRoom room={room.data}>
-      <RoomPlayer item={item.data} room={room.data} />
-    </PlayerInRoom>
+    waitingScreen({ item: room, progress: item, unreachable: false }, router, t) ??
+    waitingScreen({ item, progress: room, unreachable: false }, router, t)
   );
 }
 

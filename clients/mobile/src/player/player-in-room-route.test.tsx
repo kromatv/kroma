@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
 import { heldRoom } from '@kromatv/app/test';
 import type { Room } from '@kromatv/client/together';
-import { cleanup, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { type ReactNode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
 interface Lookup {
   data: unknown;
   isPending: boolean;
   isError: boolean;
+  isSuccess: boolean;
   refetch: () => void;
 }
 
@@ -19,10 +20,18 @@ interface State {
   watched: Mock;
 }
 
+const unread = vi.hoisted(() => (): Lookup => ({
+  data: undefined,
+  isPending: true,
+  isError: false,
+  isSuccess: false,
+  refetch: vi.fn(),
+}));
+
 const state = vi.hoisted((): State => ({
   params: { id: 'm1', room: 'room-1' },
-  room: { data: undefined, isPending: true, isError: false, refetch: () => undefined },
-  item: { data: undefined, isPending: true, isError: false, refetch: () => undefined },
+  room: unread(),
+  item: unread(),
   watched: vi.fn(),
 }));
 
@@ -63,19 +72,28 @@ vi.mock('#mobile/player/room/player-in-room.component', () => ({
   ),
 }));
 vi.mock('#mobile/player/player-body.component', () => ({
-  PlayerBody: ({ startSec }: { startSec: number }) => <span>{`playing from ${startSec}`}</span>,
+  PlayerBody: ({
+    startSec,
+    onRetry,
+  }: {
+    startSec: number;
+    onRetry: (positionSec: number) => void;
+  }) => {
+    const [openedAt] = useState(startSec);
+    return <button type="button" onClick={() => onRetry(42)}>{`playing from ${openedAt}`}</button>;
+  },
 }));
 
 const { default: PlayerRoute } = await import('#mobile/app/(app)/player/[id]');
 
 function answered(lookup: Lookup, data: unknown) {
-  Object.assign(lookup, { data, isPending: false });
+  Object.assign(lookup, { data, isPending: false, isSuccess: true });
 }
 
 beforeEach(() => {
   state.params = { id: 'm1', room: 'room-1' };
-  state.room = { data: undefined, isPending: true, isError: false, refetch: vi.fn() };
-  state.item = { data: undefined, isPending: true, isError: false, refetch: vi.fn() };
+  state.room = unread();
+  state.item = unread();
   state.watched.mockClear();
 });
 
@@ -89,6 +107,16 @@ describe('the player of a room', () => {
     render(<PlayerRoute />);
 
     expect(screen.getByRole('region', { name: 'in room-1' }).textContent).toBe('playing from 30');
+  });
+
+  it('opens a fresh player where the last one stopped when the person retries', () => {
+    answered(state.room, heldRoom());
+    answered(state.item, { id: 'm1' });
+    render(<PlayerRoute />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'playing from 30' }));
+
+    expect(screen.getByRole('region', { name: 'in room-1' }).textContent).toBe('playing from 42');
   });
 
   it('sends a viewer who does not watch this title in the room to the invitation', () => {
@@ -110,6 +138,15 @@ describe('the player of a room', () => {
   it('says the room could not be read, with a retry', () => {
     Object.assign(state.room, { isPending: false, isError: true, error: new Error('offline') });
     answered(state.item, { id: 'm1' });
+
+    render(<PlayerRoute />);
+
+    expect(screen.getByRole('button', { name: 'error.retry' })).toBeTruthy();
+  });
+
+  it('says the title could not be read, with a retry', () => {
+    answered(state.room, heldRoom());
+    Object.assign(state.item, { isPending: false, isError: true, error: new Error('offline') });
 
     render(<PlayerRoute />);
 

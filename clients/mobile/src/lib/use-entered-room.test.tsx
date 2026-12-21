@@ -11,9 +11,11 @@ const server = vi.hoisted(() => ({
   join: vi.fn<(roomId: string) => Promise<Room>>(),
 }));
 
+const account = vi.hoisted((): { user: { id: string } | null } => ({ user: { id: 'u-max' } }));
+
 vi.mock('#mobile/lib/session', () => ({
   useClient: () => ({ together: server }),
-  useSession: () => ({ user: { id: 'u-max' } }),
+  useSession: () => account,
 }));
 
 const { useEnteredRoom } = await import('#mobile/lib/use-entered-room.hook');
@@ -29,6 +31,7 @@ function entered(roomId: RoomId | null) {
 }
 
 beforeEach(() => {
+  account.user = { id: 'u-max' };
   server.room.mockResolvedValue(heldRoom());
   server.join.mockResolvedValue(heldRoom({ seq: 5 }));
 });
@@ -48,6 +51,22 @@ describe('useEnteredRoom', () => {
 
     await waitFor(() => expect(result.current.data).toEqual(heldRoom({ members: [MAX] })));
     expect(server.join).not.toHaveBeenCalled();
+  });
+
+  it('joins the room while no one is signed in', async () => {
+    account.user = null;
+
+    const { result } = entered(RoomId.parse('room-1'));
+
+    await waitFor(() => expect(result.current.data).toEqual(heldRoom({ seq: 5 })));
+  });
+
+  it('says at once that the room could not be read', async () => {
+    server.room.mockRejectedValue(new Error('offline'));
+
+    const { result } = entered(RoomId.parse('room-1'));
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
   });
 
   it('opens nothing once the room is over', async () => {

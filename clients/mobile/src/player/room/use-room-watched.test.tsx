@@ -9,9 +9,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const server = vi.hoisted(() => ({ room: vi.fn<(roomId: string) => Promise<Room>>() }));
 
+const account = vi.hoisted((): { user: { id: string } | null } => ({ user: { id: 'u-max' } }));
+
 vi.mock('#mobile/lib/session', () => ({
   useClient: () => ({ together: server }),
-  useSession: () => ({ user: { id: 'u-max' } }),
+  useSession: () => account,
 }));
 
 const { useRoomWatched } = await import('#mobile/player/room/use-room-watched.hook');
@@ -31,6 +33,7 @@ function watched(itemId: string) {
 }
 
 beforeEach(() => {
+  account.user = { id: 'u-max' };
   server.room.mockResolvedValue(WATCHING);
 });
 
@@ -45,5 +48,21 @@ describe('useRoomWatched', () => {
     const { result } = watched('m2');
 
     await waitFor(() => expect(result.current.data).toBeNull());
+  });
+
+  it('opens nothing while no one is signed in', async () => {
+    account.user = null;
+
+    const { result } = watched('m1');
+
+    await waitFor(() => expect(result.current.data).toBeNull());
+  });
+
+  it('says at once that the room could not be read', async () => {
+    server.room.mockRejectedValue(new Error('offline'));
+
+    const { result } = watched('m1');
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
   });
 });

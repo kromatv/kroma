@@ -48,7 +48,7 @@ function steadyPair(before: RoomEngine, now: RoomEngine): boolean {
 }
 
 function atEnd({ cur, dur }: RoomEngine): boolean {
-  return dur > 0 && cur >= dur - END_SLACK_SEC;
+  return dur !== 0 && cur >= dur - END_SLACK_SEC;
 }
 
 /**
@@ -98,8 +98,10 @@ export class EngineRoomPlayer implements TogetherPlayer {
 
   pause(): void {
     this.wanted = 'pause';
-    const player = this.engine?.player;
-    quietly(() => player?.pause(), undefined);
+    const engine = this.engine;
+    if (engine) {
+      quietly(() => engine.player.pause(), undefined);
+    }
   }
 
   seek(positionMs: number): Promise<void> {
