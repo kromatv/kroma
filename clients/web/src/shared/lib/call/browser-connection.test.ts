@@ -47,7 +47,7 @@ describe('BrowserConnection', () => {
 
     expect(sdp).toBe('v=0 offer');
     expect(peer.transceivers).toEqual([['audio', { direction: 'recvonly' }]]);
-    expect(peer.described).toEqual([{ local: { type: 'offer', sdp: 'v=0 offer' } }]);
+    expect(peer.setLocalDescription.mock.calls).toEqual([[{ type: 'offer', sdp: 'v=0 offer' }]]);
   });
 
   it('answers a listener with the voice it sends', async () => {
@@ -61,10 +61,8 @@ describe('BrowserConnection', () => {
 
     expect(sdp).toBe('v=0 answer');
     expect(peer.added).toHaveLength(1);
-    expect(peer.described).toEqual([
-      { remote: { type: 'offer', sdp: 'v=0 offer' } },
-      { local: { type: 'answer', sdp: 'v=0 answer' } },
-    ]);
+    expect(peer.setRemoteDescription.mock.calls).toEqual([[{ type: 'offer', sdp: 'v=0 offer' }]]);
+    expect(peer.setLocalDescription.mock.calls).toEqual([[{ type: 'answer', sdp: 'v=0 answer' }]]);
   });
 
   it('sends nothing with a voice another platform recorded', async () => {
@@ -80,7 +78,7 @@ describe('BrowserConnection', () => {
 
     await connection.accept('v=0 answer');
 
-    expect(peer.described).toEqual([{ remote: { type: 'answer', sdp: 'v=0 answer' } }]);
+    expect(peer.setRemoteDescription.mock.calls).toEqual([[{ type: 'answer', sdp: 'v=0 answer' }]]);
   });
 
   it('tries each path the other side found', async () => {
@@ -88,7 +86,7 @@ describe('BrowserConnection', () => {
 
     await connection.path(PATH);
 
-    expect(peer.paths).toEqual([PATH]);
+    expect(peer.addIceCandidate.mock.calls).toEqual([[PATH]]);
   });
 
   it('passes on each path it finds', () => {
@@ -132,7 +130,7 @@ describe('BrowserConnection', () => {
     peer.fire('track', { streams: [stream] });
 
     expect(speaker.srcObject).toBe(stream);
-    expect(speaker.playing).toBe(true);
+    expect(speaker.play).toHaveBeenCalledOnce();
   });
 
   it('plays nothing for a track that came with no stream', () => {
@@ -150,7 +148,7 @@ describe('BrowserConnection', () => {
     connection.close();
 
     expect(peer.closed).toBe(true);
-    expect(speaker.playing).toBe(false);
+    expect(speaker.pause).toHaveBeenCalledOnce();
     expect(speaker.srcObject).toBeNull();
   });
 });

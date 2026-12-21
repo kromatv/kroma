@@ -127,6 +127,6 @@ describe('BrowserVoice', () => {
     voice.stop();
 
     expect(recorded.tracks.map((track) => track.stopped)).toEqual([true]);
-    expect(only(FakeContext.made, 'sound context').closed).toBe(true);
+    expect(only(FakeContext.made, 'sound context').close).toHaveBeenCalledOnce();
   });
 });

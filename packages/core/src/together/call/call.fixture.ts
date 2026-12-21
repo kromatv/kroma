@@ -9,7 +9,6 @@ import {
   type SignalSend,
 } from '@kromatv/client/together';
 import { vi } from 'vitest';
-import { Listeners } from '../../cast/google-cast/listeners';
 import { socket } from '../room-session.fixture';
 import { room } from '../together.fixture';
 import type {
@@ -49,6 +48,13 @@ export const signalFrame = (
   signal,
 });
 
+function keeping<T, R>(into: T[], answer: R): (value: T) => Promise<R> {
+  return (value) => {
+    into.push(value);
+    return Promise.resolve(answer);
+  };
+}
+
 export class FakeConnection implements CallConnection {
   events: CallConnectionEvents | null = null;
   offers = 0;
@@ -66,20 +72,11 @@ export class FakeConnection implements CallConnection {
     return Promise.resolve('v=0 offer');
   };
 
-  answer = (sdp: string): Promise<string> => {
-    this.answered.push(sdp);
-    return Promise.resolve('v=0 answer');
-  };
+  answer = keeping(this.answered, 'v=0 answer');
 
-  accept = (sdp: string): Promise<void> => {
-    this.accepted.push(sdp);
-    return Promise.resolve();
-  };
+  accept = keeping(this.accepted, undefined);
 
-  path = (candidate: IceCandidate): Promise<void> => {
-    this.paths.push(candidate);
-    return Promise.resolve();
-  };
+  path = keeping(this.paths, undefined);
 
   close = (): void => {
     this.closed = true;
@@ -115,20 +112,23 @@ export function fakeMedia(voice: CallVoice | MicrophoneRefusal = new FakeVoice()
 }
 
 export class FakeSession {
-  private readonly watchers = new Listeners();
+  private readonly watchers = new Set<() => void>();
   private held: Room;
 
   constructor(held: Room) {
     this.held = held;
   }
 
-  subscribe = (watcher: () => void): (() => void) => this.watchers.add(watcher);
+  subscribe = (watcher: () => void): (() => void) => {
+    this.watchers.add(watcher);
+    return () => this.watchers.delete(watcher);
+  };
 
   snapshot = (): { room: Room } => ({ room: this.held });
 
   set(next: Room): void {
     this.held = next;
-    this.watchers.notify();
+    this.watchers.forEach((watcher) => watcher());
   }
 }
 

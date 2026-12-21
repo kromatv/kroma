@@ -27,12 +27,12 @@ export class FakeStream {
 }
 
 /** The browser's sound context: every one made, the samples its analyser
- * reads, and whether it closed. */
+ * reads, and its closing. */
 export class FakeContext {
   static readonly made: FakeContext[] = [];
   samples: number[] = [];
-  closed = false;
   readonly sources: unknown[] = [];
+  readonly close = vi.fn(() => Promise.resolve());
 
   constructor() {
     FakeContext.made.push(this);
@@ -52,11 +52,6 @@ export class FakeContext {
     this.sources.push(stream);
     return { connect: () => undefined };
   }
-
-  close(): Promise<void> {
-    this.closed = true;
-    return Promise.resolve();
-  }
 }
 
 /** The browser's peer connection: every one made, what each was told, and
@@ -65,10 +60,11 @@ export class FakePeer {
   static readonly made: FakePeer[] = [];
   readonly config: unknown;
   readonly listeners = new Map<string, (event: object) => void>();
-  readonly described: unknown[] = [];
   readonly added: unknown[][] = [];
-  readonly paths: unknown[] = [];
   readonly transceivers: unknown[][] = [];
+  readonly setLocalDescription = vi.fn((_description: unknown) => Promise.resolve());
+  readonly setRemoteDescription = vi.fn((_description: unknown) => Promise.resolve());
+  readonly addIceCandidate = vi.fn((_candidate: unknown) => Promise.resolve());
   connectionState = 'new';
   closed = false;
 
@@ -97,21 +93,6 @@ export class FakePeer {
     return Promise.resolve({ type: 'answer', sdp: 'v=0 answer' });
   }
 
-  setLocalDescription(description: unknown): Promise<void> {
-    this.described.push({ local: description });
-    return Promise.resolve();
-  }
-
-  setRemoteDescription(description: unknown): Promise<void> {
-    this.described.push({ remote: description });
-    return Promise.resolve();
-  }
-
-  addIceCandidate(candidate: unknown): Promise<void> {
-    this.paths.push(candidate);
-    return Promise.resolve();
-  }
-
   close(): void {
     this.closed = true;
   }
@@ -122,24 +103,16 @@ export class FakePeer {
   }
 }
 
-/** The browser's audio element: every one made, what it plays, and whether it
- * plays. */
+/** The browser's audio element: every one made, what it plays, and its
+ * playing and pausing. */
 export class FakeSpeaker {
   static readonly made: FakeSpeaker[] = [];
   srcObject: unknown = null;
-  playing = false;
+  readonly play = vi.fn(() => Promise.resolve());
+  readonly pause = vi.fn();
 
   constructor() {
     FakeSpeaker.made.push(this);
-  }
-
-  play(): Promise<void> {
-    this.playing = true;
-    return Promise.resolve();
-  }
-
-  pause(): void {
-    this.playing = false;
   }
 }
 
