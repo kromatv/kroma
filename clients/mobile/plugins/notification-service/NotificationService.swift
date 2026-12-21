@@ -18,14 +18,15 @@ final class NotificationService: UNNotificationServiceExtension {
       contentHandler(request.content)
       return
     }
+    let task = URLSession.shared.dataTask(with: url) { [weak self] data, response, _ in
+      self?.received(Self.picture(data, response))
+    }
     queue.sync {
       deliver = contentHandler
       self.content = content
-      download = URLSession.shared.dataTask(with: url) { [weak self] data, response, _ in
-        self?.queue.async { self?.finish(with: Self.picture(data, response)) }
-      }
-      download?.resume()
+      download = task
     }
+    task.resume()
   }
 
   override func serviceExtensionTimeWillExpire() {
@@ -33,6 +34,10 @@ final class NotificationService: UNNotificationServiceExtension {
       download?.cancel()
       finish(with: nil)
     }
+  }
+
+  private func received(_ picture: UNNotificationAttachment?) {
+    queue.async { self.finish(with: picture) }
   }
 
   private func finish(with picture: UNNotificationAttachment?) {
