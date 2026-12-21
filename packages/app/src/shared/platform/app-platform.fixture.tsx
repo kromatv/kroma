@@ -50,6 +50,8 @@ function NoMenu({ children }: Readonly<TitleMenuProps>) {
   return children(undefined);
 }
 
+/** A platform whose every member does as little as it can, each replaceable
+ *  through `over`. */
 export function testPlatform(over: Partial<AppPlatform> = {}): AppPlatform {
   return {
     imageUrl: (path) => path,
@@ -64,6 +66,8 @@ export function testPlatform(over: Partial<AppPlatform> = {}): AppPlatform {
     PageInFront: AlwaysInFront,
     EdgeDock: InPlace,
     TitleMenu: NoMenu,
+    openRoom: () => undefined,
+    watchInRoom: () => undefined,
     ...over,
   };
 }

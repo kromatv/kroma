@@ -1,3 +1,4 @@
+import { modulesQuery } from '@kromatv/app';
 import {
   type ModuleContributions,
   type ModuleHostState,
@@ -15,7 +16,6 @@ import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react
 import { useModuleHost } from '#web/modules/host.hook';
 import { watchHotModules } from '#web/modules/hot-swap';
 import { createModuleRuntime } from '#web/modules/registry';
-import { modulesQuery } from '#web/modules/remotes';
 import { useAuth } from '#web/shared/lib/providers/auth';
 
 const NO_CONTRIBUTIONS: ModuleContributions = { nav: [], routes: [], panels: [] };

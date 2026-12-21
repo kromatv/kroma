@@ -15,7 +15,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./widgets": "./src/features/widgets/index.ts",
-    "./widget-templates": "./src/features/widgets/templates.ts"
+    "./widget-templates": "./src/features/widgets/templates.ts",
+    "./test": "./src/test.fixture.ts"
   },
   "imports": {
     "#app/*": "./src/*"
@@ -29,7 +30,8 @@
     "@kromatv/core": "workspace:*",
     "@kromatv/i18n": "workspace:*",
     "@kromatv/ui": "workspace:*",
-    "@kromatv/widgets": "workspace:*"
+    "@kromatv/widgets": "workspace:*",
+    "@tanstack/react-query": "^5.108.7"
   },
   "peerDependencies": {
     "react": "^19.3.0",

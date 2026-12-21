@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { createKromaClient } from '@kromatv/client';
+import { createQueryClient } from '@kromatv/client/query';
 import { Metadata } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
 import { Sidebar } from '@kromatv/ui/kit';
@@ -14,7 +14,7 @@ import { CinematicHero, type CinematicHeroProps } from './cinematic-hero.compone
 import { movieEntry, rowsOf, showEntry, startedFilm } from './row-entry.fixture';
 import { TURN_EVERY_MS } from './use-hero-pager.hook';
 
-const client = createKromaClient({ baseUrl: 'https://nas.test' });
+const client = createQueryClient({ baseUrl: 'https://nas.test' });
 
 const heist = Metadata.parse({
   provider: 'tmdb',

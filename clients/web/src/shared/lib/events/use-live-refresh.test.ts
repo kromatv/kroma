@@ -99,7 +99,7 @@ afterEach(() => {
 describe('the stream it opens', () => {
   it('connects to the server the app is talking to', () => {
     renderHook(() => useCatalogLiveRefresh('item', 'itm_1'));
-    expect(stream().base).toBe('https://kroma.test');
+    expect(stream().base).toBe(c.baseUrl);
     expect(stream().connected).toBe(1);
   });
 
@@ -204,7 +204,7 @@ describe('the stream the home opens', () => {
     rerender();
 
     expect(streams).toHaveLength(1);
-    expect(stream().base).toBe('https://kroma.test');
+    expect(stream().base).toBe(c.baseUrl);
     expect(stream().connected).toBe(1);
   });
 

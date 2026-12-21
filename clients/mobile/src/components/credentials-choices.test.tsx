@@ -34,6 +34,8 @@ const NO_SERVER: AppPlatform = {
   PageInFront: () => null,
   EdgeDock: () => null,
   TitleMenu: () => null,
+  openRoom: () => undefined,
+  watchInRoom: () => undefined,
 };
 
 interface Shown {

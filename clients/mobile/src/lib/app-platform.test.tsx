@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { ItemId } from '@kromatv/client/media';
+import { Room } from '@kromatv/client/together';
 import { render, renderHook, screen } from '@testing-library/react';
 import { Text } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,6 +27,15 @@ const app = vi.hoisted((): Fakes => ({
 
 const BEACON = vi.hoisted(() => ({ browse: vi.fn() }));
 const ROUTER = vi.hoisted(() => ({ push: vi.fn() }));
+
+const ROOM = Room.parse({
+  id: 'room-1',
+  itemId: 'itm_1',
+  phase: 'playing',
+  anchor: { positionMs: 0, atServerMs: 0 },
+  seq: 1,
+  members: [],
+});
 const SCREEN = vi.hoisted(() => ({ focused: true, play: vi.fn(), toggle: vi.fn() }));
 const GUTTERS = vi.hoisted(() => ({ paddingLeft: 47, paddingRight: 16 }));
 const INSETS = vi.hoisted(() => ({ top: 59, bottom: 0, left: 0, right: 0 }));
@@ -145,6 +155,20 @@ describe('the phone platform the shared screens read', () => {
 
     expect(ROUTER.push).toHaveBeenCalledWith('/show/shw_1');
   });
+
+  it.each(['openRoom', 'watchInRoom'] as const)(
+    'opens the player on the title of a room, handed the room (%s)',
+    (member) => {
+      const { result } = renderHook(() => useMobileAppPlatform());
+
+      result.current[member](ROOM);
+
+      expect(ROUTER.push).toHaveBeenCalledWith({
+        pathname: '/player/[id]',
+        params: { id: 'itm_1', room: 'room-1' },
+      });
+    },
+  );
 
   it("draws what a title's link holds, the press being the control's", () => {
     const { result } = renderHook(() => useMobileAppPlatform());

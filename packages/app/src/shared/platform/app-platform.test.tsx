@@ -1,10 +1,17 @@
 // @vitest-environment jsdom
 
 import { ItemId } from '@kromatv/client/media';
+import { createQueryClient } from '@kromatv/client/query';
+import { Room } from '@kromatv/client/together';
 import { render, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
-import { type AppPlatform, AppPlatformContext, useAppPlatform } from './app-platform';
+import {
+  type AppPlatform,
+  AppPlatformContext,
+  useAppPlatform,
+  useSignedInClient,
+} from './app-platform';
 import { testPlatform } from './app-platform.fixture';
 
 const SHELL: AppPlatform = testPlatform({
@@ -42,8 +49,23 @@ function UnmountedDock() {
   return <EdgeDock>{null}</EdgeDock>;
 }
 
+const ROOM = Room.parse({
+  id: 'room-1',
+  itemId: 'itm_1',
+  phase: 'paused',
+  anchor: { positionMs: 0, atServerMs: 0 },
+  seq: 1,
+  members: [],
+});
+
 function inShell({ children }: Readonly<{ children: ReactNode }>) {
   return <AppPlatformContext value={SHELL}>{children}</AppPlatformContext>;
+}
+
+function signedIn(platform: AppPlatform) {
+  return ({ children }: Readonly<{ children: ReactNode }>) => (
+    <AppPlatformContext value={platform}>{children}</AppPlatformContext>
+  );
 }
 
 describe('the platform a shell hands its screens', () => {
@@ -108,5 +130,35 @@ describe('the platform a shell hands its screens', () => {
 
   it("refuses to pin a control to the screen's edge outside a shell", () => {
     expect(() => render(<UnmountedDock />)).toThrow(/AppPlatformContext/);
+  });
+
+  it('refuses to open a room outside a shell', () => {
+    const { result } = renderHook(useAppPlatform);
+
+    expect(() => result.current.openRoom(ROOM)).toThrow(/AppPlatformContext/);
+  });
+
+  it('refuses to watch in a room outside a shell', () => {
+    const { result } = renderHook(useAppPlatform);
+
+    expect(() => result.current.watchInRoom(ROOM)).toThrow(/AppPlatformContext/);
+  });
+});
+
+describe('the signed-in client', () => {
+  it('is the client of the shell once someone signed in', () => {
+    const client = createQueryClient({ baseUrl: 'https://kroma.test' });
+
+    const { result } = renderHook(useSignedInClient, {
+      wrapper: signedIn(testPlatform({ client })),
+    });
+
+    expect(result.current).toBe(client);
+  });
+
+  it('is refused before anyone signed in', () => {
+    expect(() => renderHook(useSignedInClient, { wrapper: signedIn(testPlatform()) })).toThrow(
+      /signed in/,
+    );
   });
 });

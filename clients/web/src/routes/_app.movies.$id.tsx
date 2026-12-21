@@ -1,9 +1,9 @@
+import { WatchTogether } from '@kromatv/app';
 import { type MediaCard, type MediaItem, ItemId } from '@kromatv/client/media';
 import { useT } from '@kromatv/ui';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { TitleDetail } from '#web/features/catalog/detail/title-detail.component';
-import { WatchTogether } from '#web/features/together/watch-together.component';
 import { isAuthed } from '#web/shared/lib/connection/api';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { buildTitleView, movieSimilarTargets } from '#web/shared/lib/catalog/title-view';

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { createKromaClient } from '@kromatv/client';
+import { createQueryClient } from '@kromatv/client/query';
 import { I18nProvider } from '@kromatv/ui';
 import { Sidebar } from '@kromatv/ui/kit';
 import { windowWidth } from '@kromatv/ui/testing';
@@ -16,7 +16,7 @@ import { TURN_EVERY_MS } from './use-hero-pager.hook';
 
 const PHONE_WIDTH = 390;
 const REGULAR_WIDTH = 1440;
-const client = createKromaClient({ baseUrl: 'https://nas.test' });
+const client = createQueryClient({ baseUrl: 'https://nas.test' });
 const scroll = vi.fn();
 const turns = () => scroll.mock.calls.filter(([to]) => to.behavior === 'smooth');
 const twoTitles = rowsOf(movieEntry('itm_1', 'Heat'), showEntry('shw_1', 'Andor'));

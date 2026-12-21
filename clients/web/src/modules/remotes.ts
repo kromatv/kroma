@@ -1,3 +1,4 @@
+import { modulesQuery } from '@kromatv/app';
 import type { KromaClient } from '@kromatv/client';
 import { EntryReads, type ModuleInfo } from '@kromatv/client/modules';
 import {
@@ -7,7 +8,7 @@ import {
   remoteSharedUrl,
   settleModules,
 } from '@kromatv/module-sdk';
-import { type QueryClient, queryOptions } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { apiBase } from '#web/shared/lib/connection/api';
 import { installShared, provideEntryShared, provideShared } from './shared-scope';
 
@@ -17,15 +18,6 @@ type RemoteSpec = { id: string; entry: string; dev?: true } & (
 );
 
 const MAX_DECLARATION_BYTES = 64 * 1024;
-
-/** One cache entry for the module list, so the remote loader, the host and the
- *  nav read a single response per boot. */
-export const modulesQuery = (client: KromaClient) =>
-  queryOptions({
-    queryKey: ['modules'],
-    queryFn: () => client.modules.list(),
-    staleTime: 60_000,
-  });
 
 /** Reads the module list into `queryClient` once `client` holds a session, so
  *  the list travels with the first page's data rather than after the signed-in

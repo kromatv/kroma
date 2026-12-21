@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { createKromaClient } from '@kromatv/client';
+import { createQueryClient } from '@kromatv/client/query';
 import type { ItemId } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
 import { Sidebar } from '@kromatv/ui/kit';
@@ -18,7 +18,7 @@ import { recordingMenus, testPlatform } from '#app/shared/platform/app-platform.
 import { ContinueRail } from './continue-rail.component';
 import { startedEpisode, startedFilm } from './row-entry.fixture';
 
-const SHELL = testPlatform({ client: createKromaClient({ baseUrl: 'https://nas.test' }) });
+const SHELL = testPlatform({ client: createQueryClient({ baseUrl: 'https://nas.test' }) });
 
 function draw(ui: ReactElement, shell: AppPlatform = SHELL) {
   return render(

@@ -1,8 +1,8 @@
+import { watchEvents } from '@kromatv/app';
 import type { ServerEvent } from '@kromatv/client/events';
 import { ItemId, ShowId } from '@kromatv/client/media';
 import { type QueryKey, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { watchEvents } from '#web/shared/lib/events/watch-events';
 import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
 import { useKromaClient, useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
