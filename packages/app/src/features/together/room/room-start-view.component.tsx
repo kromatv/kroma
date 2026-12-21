@@ -22,29 +22,33 @@ export function RoomStartView({
     <>
       <RoomPanelSubHeader title={t('together.watch')} hint={title} />
       <ScrollArea flex>
-        <Box gap={12} p={16}>
+        <Box p={16}>
           <PeopleList people={people.data} invite={picked.invite} onInvite={picked.setInvite} />
-          {picked.failed ? <StartFailed /> : null}
         </Box>
       </ScrollArea>
-      <Box p={16}>
-        <Button
-          variant="primary"
-          icon="users-group"
-          label={t('together.start')}
-          loading={picked.busy}
-          onPress={picked.start}
-        />
-      </Box>
+      <StartFoot picked={picked} />
     </>
   );
 }
 
-function StartFailed() {
+type Picked = Pick<ReturnType<typeof useRoomStart>, 'failed' | 'busy' | 'start'>;
+
+function StartFoot({ picked }: Readonly<{ picked: Picked }>) {
   const t = useT();
   return (
-    <Text variant="meta" color="danger">
-      {t('together.startFailed')}
-    </Text>
+    <Box gap={8} p={16}>
+      {picked.failed ? (
+        <Text variant="meta" color="danger">
+          {t('together.startFailed')}
+        </Text>
+      ) : null}
+      <Button
+        variant="primary"
+        icon="users-group"
+        label={t('together.start')}
+        loading={picked.busy}
+        onPress={picked.start}
+      />
+    </Box>
   );
 }
