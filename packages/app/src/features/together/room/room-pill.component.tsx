@@ -27,7 +27,7 @@ const pill = sv({
     align: 'center',
     gap: 8,
     h: 44,
-    ps: 4,
+    ps: 5,
     pe: 14,
     radius: 'pill',
     bg: 'black/46',
@@ -83,6 +83,7 @@ function Pill({ session, room, kids }: Readonly<RoomPillProps & { room: Room }>)
   const unread = useRoomChat(session).unread > 0;
   const count = room.members.length;
   const ink: ColorValue = panel.open ? 'accentInk' : 'white';
+  const ring: ColorValue = panel.open ? 'white' : 'black/46';
   return (
     <Focusable
       sv={pill}
@@ -92,7 +93,7 @@ function Pill({ session, room, kids }: Readonly<RoomPillProps & { room: Room }>)
       expanded={panel.open}
       onPress={panel.toggle}
     >
-      <RoomFaces people={room.members} size={FACE_SIZE} />
+      <RoomFaces people={room.members} size={FACE_SIZE} ring={ring} />
       <Text variant="label" color={ink}>
         {String(count)}
       </Text>

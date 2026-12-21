@@ -78,4 +78,34 @@ describe('AvatarGroup', () => {
     const alone = screen.getByLabelText('Alone').firstElementChild ?? document.body;
     expect(css(member(0)).borderTopLeftRadius).toBe(css(alone).borderTopLeftRadius);
   });
+
+  it('rings its members in the colour it sits on', () => {
+    render(
+      <Box>
+        <AvatarGroup.Root label="Team">
+          <Avatar name="shadcn" />
+        </AvatarGroup.Root>
+        <AvatarGroup.Root label="On white" ring="white">
+          <Avatar name="shadcn" />
+        </AvatarGroup.Root>
+      </Box>,
+    );
+
+    const onWhite =
+      screen.getByRole('group', { name: 'On white' }).firstElementChild ?? document.body;
+    expect(css(onWhite).backgroundColor).toBe('rgb(255, 255, 255)');
+    expect(css(rings()[0] ?? document.body).backgroundColor).not.toBe('rgb(255, 255, 255)');
+  });
+
+  it('sits where its parent aligns it', () => {
+    render(
+      <Box row align="center" h={44}>
+        <AvatarGroup.Root label="Team" size={28}>
+          <Avatar name="shadcn" />
+        </AvatarGroup.Root>
+      </Box>,
+    );
+
+    expect(css(screen.getByRole('group', { name: 'Team' })).alignSelf).not.toBe('flex-start');
+  });
 });
