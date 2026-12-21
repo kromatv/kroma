@@ -48,6 +48,7 @@ export { useRoomsNow } from './features/together/use-rooms-now.hook';
 export { useRoomTiles } from './features/together/use-room-tiles.hook';
 export { RoomBanner } from './features/together/room/room-banner.component';
 export { RoomDock } from './features/together/room/room-dock.component';
+export { RoomMic } from './features/together/room/room-mic.component';
 export type { RoomPanelProps } from './features/together/room/room-panel.component';
 export { RoomPanel } from './features/together/room/room-panel.component';
 export type { RoomPanelState } from './features/together/room/room-panel-state';
@@ -56,6 +57,7 @@ export { RoomPill } from './features/together/room/room-pill.component';
 export { RoomReactionFloat } from './features/together/room/room-reaction-float.component';
 export { RoomReactions } from './features/together/room/room-reactions.component';
 export { RoomStage } from './features/together/room/room-stage.component';
+export { useRoomCall } from './features/together/room/use-room-call.hook';
 export type { RoomTransport } from './features/together/room/use-room-controller.hook';
 export {
   roomTransport,

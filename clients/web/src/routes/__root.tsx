@@ -24,6 +24,7 @@ import { ModuleHostProvider } from '#web/modules/module-host-provider.component'
 import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
 import { AuthProvider } from '#web/shared/lib/providers/auth';
 import { BlurPreferenceProvider } from '#web/shared/lib/settings/blur-pref';
+import { browserCallMedia } from '#web/shared/lib/call/browser-call-media';
 import { CommandMenuProvider } from '#web/shared/lib/commands/command-menu';
 import { imageUrl } from '#web/shared/lib/connection/api';
 import { TabInFront } from '#web/shared/lib/device/tab-in-front.component';
@@ -121,6 +122,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
     () => ({
       imageUrl,
       client: runtime.client,
+      callMedia: browserCallMedia(),
       TitleLink,
       openTitle: (target) => openTitle(router, target),
       PageGutters: PaddedPage,
