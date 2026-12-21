@@ -116,10 +116,10 @@ export function SpotlightCard({ row }: Readonly<{ row: RowEntry }>) {
   return (
     <Box ms={frame.start}>
       <TitleMenu title={heldPage(row.entry)} radius={radius.lg}>
-        {(onLongPress) => (
+        {(hold) => (
           <Pressable
+            {...hold}
             onPress={() => router.push(entryRoute(row.entry))}
-            onLongPress={onLongPress}
             accessibilityRole="button"
             accessibilityLabel={entryTitle(row.entry)}
             accessibilityHint={t('content.seeDetails')}

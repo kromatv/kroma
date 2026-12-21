@@ -90,11 +90,11 @@ function LandscapeCard({ tile, height }: Readonly<{ tile: LandscapeTile; height:
   return (
     <Box w="100%" h={height} {...hoverProps}>
       <TitleMenu title={tile.held}>
-        {(onLongPress) => (
+        {(hold) => (
           <Focusable
+            {...hold}
             label={tile.title}
             onPress={tile.onPress}
-            onLongPress={onLongPress}
             style={s.hit}
             asChild={link !== null}
           >

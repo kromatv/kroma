@@ -1,4 +1,4 @@
-import { posterWidth } from '@kromatv/app';
+import { posterWidth, type TileHold } from '@kromatv/app';
 import type { KromaClient } from '@kromatv/client';
 import type { MediaCard, Show } from '@kromatv/client/media';
 import { type HomeEntry, sizedImageUrl } from '@kromatv/core';
@@ -72,10 +72,10 @@ interface PosterTileProps {
   card: CardModel;
   width: number | '100%';
   labelled: boolean;
-  onLongPress?: () => void;
+  hold?: TileHold;
 }
 
-function PosterTile({ card, width, labelled, onLongPress }: Readonly<PosterTileProps>) {
+function PosterTile({ card, width, labelled, hold }: Readonly<PosterTileProps>) {
   const s = useStyles(sDefinition);
 
   const router = useRouter();
@@ -85,8 +85,8 @@ function PosterTile({ card, width, labelled, onLongPress }: Readonly<PosterTileP
       : { width, aspectRatio: 2 / 3 };
   return (
     <Pressable
+      {...hold}
       onPress={() => router.push(card.route)}
-      onLongPress={onLongPress}
       style={({ pressed }) => [{ width, opacity: pressed ? 0.75 : 1 }]}
     >
       <Box style={[size, s.art]}>
@@ -117,11 +117,7 @@ export const PosterCard = memo(function PosterCard({
   if (!card.held) {
     return <PosterTile {...tile} />;
   }
-  return (
-    <TitleMenu title={card.held}>
-      {(onLongPress) => <PosterTile {...tile} onLongPress={onLongPress} />}
-    </TitleMenu>
-  );
+  return <TitleMenu title={card.held}>{(hold) => <PosterTile {...tile} hold={hold} />}</TitleMenu>;
 });
 
 function PosterLabel({ card }: Readonly<{ card: CardModel }>) {

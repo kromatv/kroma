@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import type { TileHold } from '@kromatv/app';
 import { ItemId } from '@kromatv/client/media';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode, Ref } from 'react';
@@ -67,17 +68,17 @@ vi.mock('./quick-actions.hook', () => ({ useQuickActions: () => ACTIONS }));
 
 const { TitleMenu } = await import('./title-menu.component');
 
-function holdable() {
-  let hold: (() => void) | undefined;
+function draw() {
+  const handed: (TileHold | undefined)[] = [];
   render(
     <TitleMenu title={{ kind: 'movie', id: ItemId.parse('itm_1'), name: 'Dune' }}>
-      {(onLongPress) => {
-        hold = onLongPress;
+      {(hold) => {
+        handed.push(hold);
         return <button type="button">Dune</button>;
       }}
     </TitleMenu>,
   );
-  return () => act(() => hold?.());
+  return { handed, press: () => act(() => handed.at(-1)?.onLongPress()) };
 }
 
 beforeEach(() => {
@@ -86,17 +87,17 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('a held tile where the system has no context menu', () => {
-  it('hands the tile a long press, and shows nothing until it is held', () => {
-    const hold = holdable();
+  it('hands the tile a long press on the system delay, and shows nothing until it is held', () => {
+    const { handed } = draw();
 
-    expect(hold).toBeTypeOf('function');
+    expect(handed.map((hold) => hold?.delayLongPress)).toEqual([undefined]);
     expect(screen.queryByText('say play')).toBeNull();
   });
 
   it('buzzes and opens a drawer of the title, its actions in the menu order', () => {
-    const hold = holdable();
+    const { press } = draw();
 
-    hold();
+    press();
 
     expect(haptics.perform).toHaveBeenCalledWith('long-press');
     const rows = screen
@@ -115,8 +116,8 @@ describe('a held tile where the system has no context menu', () => {
   });
 
   it('closes the drawer, then runs the row chosen', () => {
-    const hold = holdable();
-    hold();
+    const { press } = draw();
+    press();
 
     fireEvent.click(screen.getByRole('button', { name: 'say list' }));
 
@@ -125,8 +126,8 @@ describe('a held tile where the system has no context menu', () => {
   });
 
   it('closes the drawer, then gives the reaction chosen', () => {
-    const hold = holdable();
-    hold();
+    const { press } = draw();
+    press();
 
     fireEvent.click(screen.getByRole('button', { name: 'say love' }));
 

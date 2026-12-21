@@ -23,6 +23,7 @@ function Painted({
   pressedStyle,
   onPress,
   onLongPress,
+  delayLongPress,
   hitSlop,
   role,
   a11yState,
@@ -32,6 +33,7 @@ function Painted({
   pressedStyle?: StyleProp<ViewStyle>;
   onPress: () => void;
   onLongPress?: () => void;
+  delayLongPress?: number;
   hitSlop?: number | Insets;
   role: FocusRole;
   a11yState: A11yState;
@@ -47,6 +49,7 @@ function Painted({
           pressedStyle={pressedStyle}
           onPress={onPress}
           onLongPress={onLongPress}
+          delayLongPress={delayLongPress}
           hitSlop={hitSlop}
           role={role}
           a11yState={a11yState}
@@ -79,6 +82,7 @@ function TouchPressable({
   pressedStyle,
   onPress,
   onLongPress,
+  delayLongPress,
   onHoverIn,
   onHoverOut,
   onFocus,
@@ -98,6 +102,7 @@ function TouchPressable({
   pressedStyle?: StyleProp<ViewStyle>;
   onPress: () => void;
   onLongPress?: () => void;
+  delayLongPress?: number;
   onHoverIn?: () => void;
   onHoverOut?: () => void;
   onFocus?: () => void;
@@ -125,6 +130,7 @@ function TouchPressable({
       accessibilityLabel={label}
       onPress={onPress}
       onLongPress={onLongPress}
+      delayLongPress={delayLongPress}
       onHoverIn={onHoverIn}
       onHoverOut={onHoverOut}
       onFocus={onFocus}

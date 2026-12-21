@@ -101,6 +101,7 @@ function TouchForm({ at }: Readonly<{ at: TouchAt }>): ReactNode {
       pressedStyle={at.pressedStyle}
       onPress={hosted ? IGNORE : at.onPress}
       onLongPress={hosted ? undefined : at.onLongPress}
+      delayLongPress={at.delayLongPress}
       onHoverIn={at.onHoverIn}
       onHoverOut={at.onHoverOut}
       onFocus={at.onFocus}
@@ -165,6 +166,7 @@ function NavigatorForm({
     onPointerDown: () => void;
     onPointerUp: () => void;
     onLongPress: FocusableProps['onLongPress'];
+    delayLongPress: FocusableProps['delayLongPress'];
     onLongSelect: (() => void) | undefined;
     onKey: FocusableProps['onKey'];
     preferred: boolean;
@@ -228,6 +230,7 @@ function NavigatorForm({
           pressedStyle={at.pressedStyle}
           onPress={at.pointerPress}
           onLongPress={at.onLongPress}
+          delayLongPress={at.delayLongPress}
           hitSlop={at.hitSlop}
           role={at.role}
           a11yState={at.a11yState}

@@ -10,6 +10,7 @@ export type {
   PagePadding,
   PlayPressProps,
   PlayTarget,
+  TileHold,
   TitleMenuProps,
   TitleTarget,
 } from './shared/platform/app-platform';

@@ -62,9 +62,11 @@ export function TitleMenu({ title, children }: Readonly<PhoneTitleMenuProps>) {
   const [held, setHeld] = useState(false);
   return (
     <>
-      {children(() => {
-        buzz();
-        setHeld(true);
+      {children({
+        onLongPress: () => {
+          buzz();
+          setHeld(true);
+        },
       })}
       {held ? <QuickSheet title={title} onClose={() => setHeld(false)} /> : null}
     </>

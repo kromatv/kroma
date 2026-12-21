@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import type { TileHold } from '@kromatv/app';
 import { ItemId } from '@kromatv/client/media';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -78,11 +79,11 @@ const { TitleMenu } = await import('./title-menu.component.ios');
 const DUNE = { kind: 'movie', id: ItemId.parse('itm_1'), name: 'Dune' } as const;
 
 function drawMenu() {
-  const handed: ((() => void) | undefined)[] = [];
+  const handed: (TileHold | undefined)[] = [];
   const { container } = render(
     <TitleMenu title={DUNE}>
-      {(onLongPress) => {
-        handed.push(onLongPress);
+      {(hold) => {
+        handed.push(hold);
         return <span>Dune poster</span>;
       }}
     </TitleMenu>,
@@ -101,11 +102,18 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('a held tile on iOS', () => {
-  it('leaves the long press to the system, the tile drawn inside its trigger', () => {
-    const { container, handed } = drawMenu();
+  it('draws the tile inside the trigger the system lifts', () => {
+    const { container } = drawMenu();
 
-    expect(handed).toEqual([undefined]);
     expect(container.querySelector('[data-part="trigger"]')?.textContent).toBe('Dune poster');
+  });
+
+  it('ends a tap where the lift begins, the menu left to the system', () => {
+    const { handed } = drawMenu();
+
+    expect(handed.map((hold) => hold?.delayLongPress)).toEqual([150]);
+    expect(handed[0]?.onLongPress()).toBeUndefined();
+    expect(ran).not.toHaveBeenCalled();
   });
 
   it('lifts the tile on the page color, in the shape it is drawn in', () => {
