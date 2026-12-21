@@ -54,13 +54,13 @@ impl ExternalSubtitle {
 /// video included; a release holding one video also lends it the loose files in
 /// its `Subs/` folder, which in a season pack would belong to every episode.
 pub fn beside(video: &Path, files: &[PathBuf]) -> Vec<ExternalSubtitle> {
-    let holds = match files
+    let videos = files
         .iter()
-        .filter(|file| crate::video::has_video_extension(file))
-        .count()
-    {
-        0 | 1 => Release::OneVideo,
-        _ => Release::Several,
+        .filter(|file| crate::video::has_video_extension(file));
+    let holds = if videos.count() > 1 {
+        Release::Several
+    } else {
+        Release::OneVideo
     };
     let mut found: Vec<ExternalSubtitle> = files
         .iter()

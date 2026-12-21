@@ -30,20 +30,22 @@ pub fn epoch_ms(at: SystemTime) -> i64 {
     })
 }
 
+const EPOCH_ISO8601: &str = "1970-01-01T00:00:00Z";
+
 /// Current time as an RFC3339 / ISO8601 string (UTC).
 pub fn now_iso8601() -> String {
-    OffsetDateTime::now_utc()
-        .format(&Rfc3339)
-        .unwrap_or_else(|_| "1970-01-01T00:00:00Z".to_string())
+    rfc3339(OffsetDateTime::now_utc())
 }
 
 /// `secs`, epoch seconds, as the RFC3339 string [`now_iso8601`] writes. A time
 /// no calendar holds is the epoch.
 pub fn iso8601_of_secs(secs: i64) -> String {
-    OffsetDateTime::from_unix_timestamp(secs)
-        .ok()
-        .and_then(|at| at.format(&Rfc3339).ok())
-        .unwrap_or_else(|| "1970-01-01T00:00:00Z".to_string())
+    OffsetDateTime::from_unix_timestamp(secs).map_or_else(|_| EPOCH_ISO8601.to_string(), rfc3339)
+}
+
+fn rfc3339(at: OffsetDateTime) -> String {
+    at.format(&Rfc3339)
+        .unwrap_or_else(|_| EPOCH_ISO8601.to_string())
 }
 
 /// Lowercase hex SHA-256 of `input`, all 64 characters.
@@ -83,16 +85,18 @@ pub fn random_bytes(n: usize) -> Vec<u8> {
 /// host's `wasi:random` is the same CSPRNG.
 #[cfg(not(target_family = "wasm"))]
 pub fn random_bytes(n: usize) -> Vec<u8> {
+    read_first([Path::new("/dev/urandom"), Path::new("/dev/random")], n)
+        .expect("kroma-primitives: OS CSPRNG unavailable; refusing to generate insecure randomness")
+}
+
+#[cfg(not(target_family = "wasm"))]
+fn read_first<'a>(paths: impl IntoIterator<Item = &'a Path>, n: usize) -> Option<Vec<u8>> {
     use std::io::Read;
-    let mut buf = vec![0u8; n];
-    for path in ["/dev/urandom", "/dev/random"] {
-        if let Ok(mut f) = std::fs::File::open(path) {
-            if f.read_exact(&mut buf).is_ok() {
-                return buf;
-            }
-        }
-    }
-    panic!("kroma-primitives: OS CSPRNG unavailable; refusing to generate insecure randomness");
+    paths.into_iter().find_map(|path| {
+        let mut buf = vec![0u8; n];
+        File::open(path).ok()?.read_exact(&mut buf).ok()?;
+        Some(buf)
+    })
 }
 
 /// A fresh opaque session token: 32 random bytes, hex-encoded (64 chars).
@@ -102,8 +106,7 @@ pub fn random_token() -> String {
 
 /// A random `u32` (used to pick Quick Connect numeric codes).
 pub fn random_u32() -> u32 {
-    let b = random_bytes(4);
-    u32::from_le_bytes([b[0], b[1], b[2], b[3]])
+    u32::from_le_bytes(random_bytes(4).try_into().expect("four random bytes"))
 }
 
 /// The shape every self-declared device id must have: 8-64 of
@@ -138,6 +141,28 @@ mod tests {
     }
 
     #[test]
+    fn now_counts_the_milliseconds_epoch_ms_reads_off_the_clock() {
+        let before = epoch_ms(SystemTime::now());
+
+        let now = now_ms();
+
+        assert!(
+            (before..before + 1_000).contains(&now),
+            "{before} then {now}"
+        );
+    }
+
+    #[test]
+    fn now_is_written_as_the_current_instant() {
+        let before = epoch_ms(SystemTime::now()) / 1_000;
+
+        let written = now_iso8601();
+
+        let seconds = [before, before + 1].map(|secs| iso8601_of_secs(secs)[..19].to_string());
+        assert!(seconds.contains(&written[..19].to_string()), "{written}");
+    }
+
+    #[test]
     fn a_time_before_the_epoch_reads_as_zero() {
         let at = UNIX_EPOCH - Duration::from_secs(1);
 
@@ -156,6 +181,55 @@ mod tests {
         let written = iso8601_of_secs(i64::MAX);
 
         assert_eq!(written, "1970-01-01T00:00:00Z");
+    }
+
+    #[test]
+    fn a_time_before_year_zero_is_written_as_the_epoch() {
+        let written = iso8601_of_secs(-100_000_000_000);
+
+        assert_eq!(written, "1970-01-01T00:00:00Z");
+    }
+
+    #[test]
+    fn random_bytes_come_from_the_first_source_that_holds_enough() {
+        let dir = kroma_testing::temp_dir("random-sources");
+        let short = dir.path().join("short");
+        let long = dir.path().join("long");
+        std::fs::write(&short, b"ab").unwrap();
+        std::fs::write(&long, b"abcdefgh").unwrap();
+
+        let read = read_first([dir.path().join("absent").as_path(), &short, &long], 4);
+        let none = read_first([short.as_path()], 4);
+
+        assert_eq!(read, Some(b"abcd".to_vec()));
+        assert_eq!(none, None);
+    }
+
+    #[test]
+    fn hashes_text_to_its_sha256_hex_and_shortens_it_to_sixteen_characters() {
+        let digest = sha256_hex("abc");
+
+        assert_eq!(
+            digest,
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+        assert_eq!(short_hash("abc"), "ba7816bf8f01cfea");
+    }
+
+    #[test]
+    fn random_bytes_come_in_the_length_asked_and_differ_each_time() {
+        let tokens: Vec<String> = (0..4).map(|_| random_token()).collect();
+        let numbers: std::collections::HashSet<u32> = (0..8).map(|_| random_u32()).collect();
+
+        assert_eq!(random_bytes(0).len(), 0);
+        assert_eq!(random_bytes(17).len(), 17);
+        assert!(
+            tokens
+                .iter()
+                .all(|token| token.len() == 64 && hex::decode(token).is_ok())
+        );
+        assert_ne!(tokens[0], tokens[1]);
+        assert!(numbers.len() > 1);
     }
 
     #[test]

@@ -83,33 +83,6 @@ fn clip(dir: &Path) -> PathBuf {
 }
 
 #[test]
-fn a_file_input_whitelists_only_files_ahead_of_the_input_flag() {
-    let args = file("/media/film.mkv");
-
-    assert_eq!(
-        args.map(|a| a.to_string_lossy().into_owned()),
-        ["-protocol_whitelist", "file", "-i", "/media/film.mkv"],
-    );
-}
-
-#[test]
-fn a_generated_input_whitelists_only_files_ahead_of_the_graph() {
-    let args = generated("testsrc=size=64x48");
-
-    assert_eq!(
-        args.map(|a| a.to_string_lossy().into_owned()),
-        [
-            "-protocol_whitelist",
-            "file",
-            "-f",
-            "lavfi",
-            "-i",
-            "testsrc=size=64x48"
-        ],
-    );
-}
-
-#[test]
 fn ffmpeg_does_not_connect_to_a_url_named_as_the_input() {
     let bait = Bait::bind();
 

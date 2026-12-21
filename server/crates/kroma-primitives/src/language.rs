@@ -191,4 +191,10 @@ mod tests {
         assert_eq!(track_region(Some("fre"), None), None);
         assert_eq!(track_region(Some("en-gb"), None).as_deref(), Some("GB"));
     }
+
+    #[test]
+    fn a_script_or_a_numeric_area_in_the_tag_is_not_a_region() {
+        assert_eq!(track_region(Some("zh-Hans"), None), None);
+        assert_eq!(track_region(Some("es-41"), None), None);
+    }
 }
